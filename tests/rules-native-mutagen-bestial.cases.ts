@@ -11,7 +11,7 @@ import {dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/b
 import {weaponReady} from '../src/lib/playerEquipmentRules';
 import {advanceCombatOwnedEffects} from '../src/lib/rules/integration/liveCompiledEffects';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
-const conditionOnly={conditions:[]} as Combatant;
+const conditionOnly={conditions:[]} as unknown as Combatant;
 assert.equal(reconcileMutagenWeapons(conditionOnly),conditionOnly);
 for(const [id,level,bonus,seconds,dice,clawDie,jawsDie] of [
  ['IQK9N2mEOyAj3iWU',1,1,60,1,4,6],['VISk5uLPVIvNWovB',3,2,600,2,6,8],
