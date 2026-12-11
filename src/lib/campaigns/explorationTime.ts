@@ -20,7 +20,7 @@ export function actionMinutes(override:number|undefined,fallback:number):number{
 type TimedSkillAction={skill?:SkillKey;timeMinutes?:number;checkAction?:ExplorationHotspot['checkAction']};
 // Preserve explicit campaign time estimates. Full Gather Information and
 // Coerce and Identify Magic use their published durations when no estimate was supplied.
-const actionDefaultMinutes=(action:TimedSkillAction['checkAction'],fallback:number)=>action==='gather-information'?120:action==='coerce'?1:action==='lie'?0.1:action==='identify-magic'||action==='identify-magic-item'?10:fallback;
+const actionDefaultMinutes=(action:TimedSkillAction['checkAction'],fallback:number)=>action==='gather-information'?120:action==='coerce'?1:action==='lie'||action==='sense-motive'?0.1:action==='impersonate-simple'||action==='impersonate-noble-simple'?1:action==='identify-magic'||action==='identify-magic-item'?10:fallback;
 const timeRules=[
  {action:'gather-information',skill:'diplomacy',source:'feats:4RjDxgvNXNl5GG9d',factor:.5}, // Hobnobber
  {action:'coerce',skill:'intimidation',source:'feats:ar2DUlvDK4LDcH9J',factor:.1}, // Quick Coercion
@@ -32,6 +32,11 @@ const rankTimeRules=[{
 }] as const;
 function skillActivityMinutes(action:TimedSkillAction['checkAction'],minutes:number,actor?:CharacterSheet,actualSkill?:SkillKey){
  if(action==='lie')return Math.max(.1,minutes);
+ // These explicit simple disguise activities include the preparation time;
+ // a Lore alternative is not a disguise check and receives no feat reduction.
+ if((action==='impersonate-simple'||action==='impersonate-noble-simple')&&actor&&(actualSkill==='deception'||actualSkill==='society')&&
+  (actor.skills?.deception?.profRank??0)>=4&&ownsActionSource(actor,'feats:e4KB4pSkx2lDBNw3',2))
+  return Math.max(.1,(actor.skills.deception.profRank>=6?0.1:Math.ceil(gameTimeTicks(minutes)*.1)/10));
  if(actor&&actualSkill&&action){
   for(const row of rankTimeRules){
    if(!row.actions.some(a=>a===action))continue;
@@ -49,7 +54,7 @@ export function dialogueMinutes(option:TimedSkillAction,actor?:CharacterSheet,ac
  const fallback=option.skill==='diplomacy'?EXPLORATION_TIME.negotiate:EXPLORATION_TIME.dialogue;
  return skillActivityMinutes(option.checkAction,actionMinutes(option.timeMinutes,actionDefaultMinutes(option.checkAction,fallback)),actor,actualSkill);
 }
-export function hotspotMinutes(h:ExplorationHotspot,actor?:CharacterSheet,actualSkill=h.skill):number{
+export function hotspotMinutes(h:ExplorationHotspot,actor?:CharacterSheet,actualSkill=h.alternateLore?undefined:h.skill):number{
  const fallback=/search|rummage|survey|inspect thoroughly/i.test(h.label??'')?EXPLORATION_TIME.search:
  h.skill==='thievery'?EXPLORATION_TIME.disable:
  h.skill==='arcana'||h.skill==='religion'||h.skill==='occultism'||h.skill==='society'||h.skill==='nature'?EXPLORATION_TIME.recall:

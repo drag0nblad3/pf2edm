@@ -1,3 +1,4 @@
+import {creationMutagenSkillChoices,temporaryMutagenSkillRules} from '../lib/rules/integration/temporaryMutagenSkills';
 import React, { useMemo, useState } from 'react';
 import { Shield } from 'lucide-react';
 import type { CharacterSheet, InventoryItemCategory, ItemCarryState } from '../types/pf2e';
@@ -29,6 +30,9 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
 }) => {
   const [newName, setNewName] = useState('');
   const [sourceId,setSourceId]=useState<string>();
+  const [mutagenSkill,setMutagenSkill]=useState('');
+  const [mutagenLore,setMutagenLore]=useState('');
+  const creationChoices=creationMutagenSkillChoices(sourceId);
   const [purchase,setPurchase]=useState(false);
   const wallet=readRecordedWallet(selected.sheetDetails?.currency);
   const [newQty, setNewQty] = useState(1);
@@ -52,6 +56,7 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
     const result = (purchase?purchaseInventoryItem:addInventoryItem)(selected, {
       name: newName,
       equipmentSourceId:sourceId,
+      ...(creationChoices?{mutagenCreationSkill:mutagenSkill==='lore'?'lore:'+mutagenLore:mutagenSkill}:{}),
       quantity: newQty,
       category: newCategory === 'auto' ? undefined : newCategory,
       carryState: newCarryState,
@@ -79,7 +84,7 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
             type="text"
             required
             value={newName}
-            onChange={(e) => {setNewName(e.target.value);setSourceId(undefined);setNewBulk('');}}
+            onChange={(e) => {setNewName(e.target.value);setSourceId(undefined);setNewBulk('');setMutagenSkill('');setMutagenLore('');}}
             placeholder="e.g. Coyote Cloak, Goggles of Night, Torch..."
             className="w-full px-2.5 py-1.5 rounded bg-[#1A1F2B] border border-white/15 text-[#F3F4F6]"
           />
@@ -91,7 +96,8 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
                   type="button"
                   onClick={() => {
                     setNewName(rec.n);
-                    setSourceId(rec.id);
+                    setSourceId(rec.id);setMutagenSkill('');setMutagenLore('');
+                    if(Object.hasOwn(temporaryMutagenSkillRules,rec.id)){setNewCategory('auto');setNewCarryState('stowed');setNewHands(1);setNewWornSlot('');}
                     setNewBulk(recordedCompendiumBulk(rec.bulk)!==undefined?String(rec.bulk):'');
                     setNewInvestable(rec.t.includes('invested'));
                     if (rec.usage?.startsWith('worn')) {
@@ -143,6 +149,13 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
         </div>
       </div>
 
+      {creationChoices&&<div className="rounded border border-[#D4A24C]/40 p-2 space-y-1">
+        <label className="block text-[#E5B85C]">Skill selected at creation (fixed for these doses)</label>
+        <select required value={mutagenSkill} onChange={e=>setMutagenSkill(e.target.value)} className="w-full bg-[#1A1F2B] p-2 rounded">
+          <option value="">Select a skill</option>{creationChoices.map(s=><option key={s.key} value={s.key}>{s.label}</option>)}<option value="lore">Named Lore</option>
+        </select>
+        {mutagenSkill==='lore'&&<input required value={mutagenLore} onChange={e=>setMutagenLore(e.target.value)} placeholder="Lore subject (e.g. Sailing)" className="w-full bg-[#1A1F2B] p-2 rounded"/>}
+      </div>}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-center">
         <div>
           <label className="block text-[10px] uppercase text-[#9CA3AF] mb-0.5">Category</label>

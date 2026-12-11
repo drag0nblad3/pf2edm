@@ -121,6 +121,8 @@ export interface ImportedFeat {
 }
 
 export interface ConsumableItem {
+  /** Fixed at creation; exact source and physical dose identity survive transfers/saves. */
+  mutagenSkillChoice?: import('../../lib/rules/integration/temporaryMutagenSkills').TemporaryMutagenSkillChoice;
   /** Exact published spell and fixed rank inscribed on an owned scroll. */
   scrollSpell?: { sourceId: string; name: string; rank: number };
   /** Stable published equipment identity, independent of display name. */
@@ -374,6 +376,8 @@ export interface CharacterSheet {
   sheetDetails?: CharacterSheetDetails;
   id: string;
   source: 'pathbuilder' | 'iconic' | 'builder';
+  /** Presentation and recommended advancement preset, independent of mechanical origin. */
+  iconicPresetId?:string;
   pathbuilderId?: string;
   pathbuilderBlueprint?: PathbuilderBlueprint;
   /** Pending half-boosts from native advancement (legacy field name); no effect until paired. */

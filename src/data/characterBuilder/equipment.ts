@@ -1,6 +1,18 @@
 import type { WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from './types';
 
 export const WEAPON_CATALOG: WeaponCatalogItem[] = [
+  { id: 'shield_boss', category:'martial', name:'Shield Boss', group:'shield', die:6, damageType:'bludgeoning', isRanged:false, reachFt:5, reload:0, traits:['Attached to Shield'], hands:1 },
+  { id: 'sling', category:'simple', name:'Sling', group:'sling', die:6, damageType:'bludgeoning', isRanged:true, rangeIncrementFt:50, reachFt:5, reload:1, traits:['Propulsive'], hands:1 },
+  { id: 'heavy_crossbow', category:'simple', name:'Heavy Crossbow', group:'crossbow', die:10, damageType:'piercing', isRanged:true, rangeIncrementFt:120, reachFt:5, reload:2, traits:[], hands:2 },
+  { id: 'dwarven_war_axe', category:'advanced', name:'Dwarven War Axe', group:'axe', die:8, damageType:'slashing', isRanged:false, reachFt:5, reload:0, traits:['Dwarf','Sweep','Two-Hand d12'], hands:1 },
+  { id: 'clan_dagger', category:'simple', name:'Clan Dagger', group:'knife', die:4, damageType:'piercing', isRanged:false, reachFt:5, reload:0, traits:['Agile','Dwarf','Parry','Versatile B'], hands:1 },
+  { id: 'hatchet', category:'martial', name:'Hatchet', group:'axe', die:6, damageType:'slashing', isRanged:false, reachFt:5, reload:0, traits:['Agile','Sweep','Thrown 10 ft'], hands:1 },
+  { id: 'bastard_sword', category:'martial', name:'Bastard Sword', group:'sword', die:8, damageType:'slashing', isRanged:false, reachFt:5, reload:0, traits:['Two-Hand d12'], hands:1 },
+  { id: 'javelin', category:'simple', name:'Javelin', group:'dart', die:6, damageType:'piercing', isRanged:true, rangeIncrementFt:30, reachFt:5, reload:0, traits:['Thrown 30 ft'], hands:1 },
+  { id: 'sickle', category:'simple', name:'Sickle', group:'knife', die:4, damageType:'slashing', isRanged:false, reachFt:5, reload:0, traits:['Agile','Finesse','Trip'], hands:1 },
+  { id: 'temple_sword', category:'martial', name:'Temple Sword', group:'sword', die:8, damageType:'slashing', isRanged:false, reachFt:5, reload:0, traits:['Monk','Trip'], hands:1 },
+  { id: 'dart', category:'simple', name:'Dart', group:'dart', die:4, damageType:'piercing', isRanged:true, rangeIncrementFt:20, reachFt:5, reload:0, traits:['Agile','Thrown 20 ft'], hands:1 },
+  { id: 'dogslicer', category:'martial', name:'Dogslicer', group:'sword', die:6, damageType:'slashing', isRanged:false, reachFt:5, reload:0, traits:['Agile','Backstabber','Finesse','Goblin'], hands:1 },
   { id: 'longsword', category: 'martial', name: 'Longsword', group: 'sword', die: 8, damageType: 'slashing', isRanged: false, reachFt: 5, reload: 0, traits: ['Versatile P'], hands: 1 },
   { id: 'greatsword', category: 'martial', name: 'Greatsword', group: 'sword', die: 12, damageType: 'slashing', isRanged: false, reachFt: 5, reload: 0, traits: ['Versatile P'], hands: 2 },
   { id: 'rapier', category: 'martial', name: 'Rapier', group: 'sword', die: 6, damageType: 'piercing', isRanged: false, reachFt: 5, reload: 0, traits: ['Deadly d8', 'Disarm', 'Finesse'], hands: 1 },
@@ -21,6 +33,8 @@ export const WEAPON_CATALOG: WeaponCatalogItem[] = [
 export const ARMOR_CATALOG: ArmorCatalogItem[] = [
   { id: 'unarmored', name: 'Unarmored', category: 'unarmored', acBonus: 0, dexCap: 10 },
   { id: 'explorers_clothing', name: "Explorer's Clothing", category: 'unarmored', acBonus: 0, dexCap: 5 },
+  { id:'padded_armor', name:'Padded Armor', category:'light', acBonus:1, dexCap:3 },
+  { id:'scale_mail', name:'Scale Mail', category:'medium', acBonus:3, dexCap:2 },
   { id: 'leather', name: 'Leather Armor', category: 'light', acBonus: 1, dexCap: 4 },
   { id: 'studded_leather', name: 'Studded Leather', category: 'light', acBonus: 2, dexCap: 3 },
   { id: 'chain_shirt', name: 'Chain Shirt', category: 'light', acBonus: 2, dexCap: 3 },

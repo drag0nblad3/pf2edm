@@ -5,10 +5,33 @@ import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 import {advanceAdditionalLores,builderAdditionalLores,loreIdentity} from '../src/lib/rules/exploration/skillTrainingFeats';
 import {collectActionGrants} from '../src/lib/rules/imports/actionGrants';
 import {criticalSpecializationActive,planCriticalSpecialization} from '../src/lib/rules/integration/criticalSpecialization';
-import {advancementFeatSlots,advancementFeatCandidates,suggestAdvancementFeatChoices,settleAdvancementFeatChoices} from '../src/lib/advancementFeatChoices';
+import {acquireAdvancementFeat,advancementFeatSlots,advancementFeatCandidates,suggestAdvancementFeatChoices,settleAdvancementFeatChoices} from '../src/lib/advancementFeatChoices';
 
 type Build=(cls:string,level:number,patch:Partial<CharacterBuilderDraft>)=>ReturnType<typeof buildCharacterSheetFromDraft>;
 export function runArchetypeWeaponLoreCases(build:Build){
+ // Archer's familiarity must be settled during native level-up, not just
+ // initial creation, and the expert predicate follows the actual group.
+ {
+   const patch={primaryWeaponId:'longbow',secondaryWeaponId:'rapier'};
+   const before=build('Wizard',2,patch);
+   const after=build('Wizard',2,{...patch,freeArchetypeFeats:['Archer Dedication']});
+   const bow=(pc:typeof before)=>pc.weapons.find(w=>w.id==='wpn-b-longbow')!;
+   assert.ok(bow(before)&&bow(after));
+   const index=advancementFeatSlots('Wizard',2,true)!.findIndex(s=>s.kind==='free-archetype');
+   const source=lookupCompendiumFeat('Archer Dedication')!;
+   assert.equal(advancementFeatCandidates(before,index,[source],true)[0]?.status,'eligible');
+   const result=acquireAdvancementFeat(before,{slotIndex:index,sourceId:source.sourceId!},true);
+   assert.ok(result.ok,JSON.stringify(result));
+   assert.equal(bow(result.character).attackBonus,bow(after).attackBonus);
+   assert.equal(result.character.hasShieldBlock,before.hasShieldBlock);
+   assert.equal(result.character.weapons.find(w=>w.id==='wpn-b-rapier')?.attackBonus,before.weapons.find(w=>w.id==='wpn-b-rapier')?.attackBonus);
+   const actor=(pc:typeof before)=>({...pc,side:'pc',conditions:[],criticalSpecializationFromClass:false,hasCritSpecialization:false}) as unknown as Combatant;
+   assert.equal(criticalSpecializationActive(actor(after),bow(after)),false);
+   const fighter=build('Fighter',2,{...patch,freeArchetypeFeats:['Archer Dedication']});
+   assert.equal(criticalSpecializationActive(actor(fighter),bow(fighter)),true);
+   assert.equal(criticalSpecializationActive(actor(fighter),{...bow(fighter),equipmentSourceId:'equipment:forged'}),false);
+   assert.equal(criticalSpecializationActive({...actor(fighter),feats:[]},bow(fighter)),false);
+ }
  // Viking's proficiency and critical specialization are limited to the
  // published base weapons and require the actual acquired follow-up.
  {

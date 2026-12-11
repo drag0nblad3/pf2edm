@@ -102,8 +102,14 @@ function legacyConditions(spell:SpellEntry,degree:DegreeOfSuccess,rank:number,co
 }
 /** Carry the originating save DC to conditions whose core recovery uses it.
  * Missing DCs remain manual; never substitute a level-based DC. */
-function withRecoveryDC(conditions:ConditionInstance[],dc:number|undefined):ConditionInstance[]{
- return positive(dc)?conditions.map(c=>c.name==='Sickened'?{...c,spellDC:dc}:c):conditions;
+const treatable=new Set(['Clumsy','Enfeebled','Sickened','Frightened','Stupefied','Stunned']);
+function withPersistentOrigin(persistent:PersistentDamageComponent[],dc:number|undefined,rank:number):PersistentDamageComponent[]{
+ return positive(dc)&&positive(rank)&&rank<=10?persistent.map(p=>p.type==='bleed'?{...p,counteractTarget:{kind:'spell' as const,rank,dc}}:p):persistent;
+}
+function withRecoveryDC(conditions:ConditionInstance[],dc:number|undefined,rank:number):ConditionInstance[]{
+ return positive(dc)?conditions.map(c=>({...c,...(c.name==='Sickened'?{spellDC:dc}:{}),
+   ...(positive(rank)&&rank<=10&&treatable.has(c.name)&&positive(c.value)&&!c.sustainClock?
+     {counteractTarget:{kind:'spell' as const,rank,dc}}:{})})):conditions;
 }
 /** Resolve one creature's already-adjusted save degree. No dice, mutation,
  * action debit, or HP settlement. Damage packets may be shared across targets. */
@@ -113,12 +119,13 @@ export function resolveSpellSaveOutcome(spell:SpellEntry,degree:DegreeOfSuccess,
  const rank=effectiveSpellRank(spell,context.casterLevel);
  if(spell.saveOutcomes){
    const outcome=resolveExplicitSaveOutcome(spell.saveOutcomes,degree,basePackets,{originId:context.casterId,targetId:context.targetId,rank},true);
-   outcome.conditions=withRecoveryDC(outcome.conditions,context.spellDC).map(c=>c.sustainClock?{...c,sustainSourceKind:'spell',...(spell.traits?.some(t=>t.toLowerCase()==='hex')?{sustainPatronTrigger:true}:{})}:c);
+   outcome.conditions=withRecoveryDC(outcome.conditions,context.spellDC,rank).map(c=>c.sustainClock?{...c,sustainSourceKind:'spell',...(spell.traits?.some(t=>t.toLowerCase()==='hex')?{sustainPatronTrigger:true}:{})}:c);
+   outcome.persistent=withPersistentOrigin(outcome.persistent,context.spellDC,rank);
    return outcome;
  }
  return {explicit:false,packets:scaleBasicPackets(basePackets,degree),
-   conditions:withRecoveryDC(legacyConditions(spell,degree,rank,context),context.spellDC),
-   persistent:degree==='criticalFailure'&&spell.persistentDamage?[{...spell.persistentDamage}]:[]};
+   conditions:withRecoveryDC(legacyConditions(spell,degree,rank,context),context.spellDC,rank),
+   persistent:withPersistentOrigin(degree==='criticalFailure'&&spell.persistentDamage?[{...spell.persistentDamage}]:[],context.spellDC,rank)};
 }
 /** Spell-specific compatibility mapping belongs here; generic grants own
  * immunity, stacking, vitality and source-owned pool consequences. */

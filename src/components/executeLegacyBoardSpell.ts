@@ -23,6 +23,7 @@ import { deduceSaveModFromHiddenSave, mergeBound, updateCombatantsWithEnemyIntel
 import { degreeLabel, formatMod, rollD20, rollFormula } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { recordPsychicCast, psycheDamageBonus } from '../lib/rules/integration/psychicPsyche';
+import {sereneSpellDamageFormula} from '../lib/rules/integration/sereneMutagenRules';
 import { vitalSpellMode, rollSpellDamagePackets, scaleSpellAttackPackets, addSpellStatusDamage, sorcerousPotency } from '../lib/spellEffects';
 import {bloodMagicChoices,bloodMagicEligible} from '../lib/rules/integration/sorcererBloodMagic';
 import { effectiveSpellRank, resolveSpellAttackRoll, resolveSpellSave, resolveSpellDC } from '../lib/rules/integration/spellChecks';
@@ -84,9 +85,10 @@ export function executeLegacyBoardSpell(ports:Ports,
         : undefined) ?? activeCombatant.spellcasters?.[0];
     const devotion=championDevotionStatistic(activeCombatant.className,spell.name,spell.isFocus===true,activeCombatant.level,activeCombatant.playerAttributes?.cha);
     const spellAbility=devotion?.ability??sc?.ability;
-    const spellDC = resolveSpellDC(activeCombatant,devotion?.spellDC ?? sc?.spellDC ?? 10 + activeCombatant.level + 6,spellAbility).total;
-    const spellAtk = devotion?.attackBonus ?? sc?.attackBonus ?? activeCombatant.level + 6;
     const lowerSpellName = spell.name.toLowerCase();
+    const offensive=!['heal','harm','lay on hands'].includes(lowerSpellName)&&(['singleEnemy','multiEnemy'].includes(spell.targetType)||!!spell.saveType&&['aoeCone','aoeBurst','aoeLine','emanation'].includes(spell.targetType));
+    const spellDC = resolveSpellDC(activeCombatant,devotion?.spellDC ?? sc?.spellDC ?? 10 + activeCombatant.level + 6,spellAbility,[],offensive).total;
+    const spellAtk = devotion?.attackBonus ?? sc?.attackBonus ?? activeCombatant.level + 6;
     const stabilization=spell.publishedSpellSourceId==='spells:SnjhtQYexDtNDdEg'&&!spell.manualOnly&&spell.isCantrip&&spell.actions===2&&spell.targetType==='singleAlly';
     if(stabilization&&(!castPlan?.ok||!chosenTarget||chosenTarget.side==='enemy'||chosenTarget.defeated||chosenTarget.currentHp!==0||!hasCondition(chosenTarget,'Dying')||!vitalSpellMode('heal',chosenTarget,true).includes('heal'))){
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Choose a living, dying ally.'});return;
@@ -503,9 +505,9 @@ export function executeLegacyBoardSpell(ports:Ports,
       const {total:atkMod,rollTotal:total,degree:deg,rawDegree,mapPenalty:spellMap}=attackOf(nat);
       const acNote = recordEnemyAcDeduction(primaryTarget, nat, total, rawDegree, ac);
       if (deg === 'success' || deg === 'criticalSuccess') {
-        const packets=scaleSpellAttackPackets(addSpellStatusDamage(rollSpellDamagePackets(spell,f=>rollFormula(f).total),damagePotency,activeCombatant,spell.rank),deg);
+        const packets=scaleSpellAttackPackets(addSpellStatusDamage(rollSpellDamagePackets(spell,f=>rollFormula(f).total,activeCombatant),damagePotency,activeCombatant,spell.rank),deg);
         const dmg=packets.reduce((sum,p)=>sum+p.amount,0);
-        const persistent=deg==='criticalSuccess'&&spell.persistentDamage?[spell.persistentDamage]:undefined;
+        const persistent=deg==='criticalSuccess'&&spell.persistentDamage?[{...spell.persistentDamage,formula:sereneSpellDamageFormula(activeCombatant.conditions,spell.persistentDamage.formula)}]:undefined;
         const mainSpellType = resolveMainDamageType(spell.damageType ?? 'force', packets);
         const mainSpellCols = vfxColorForDamageType(mainSpellType);
         spawnVfx(
@@ -604,7 +606,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     let totalDamageDealt = 0;
     let hadCritFail = false;
     // Area damage is rolled once and applied to every creature (each saves separately).
-    const spellPackets=addSpellStatusDamage(rollSpellDamagePackets(spell,f=>rollFormula(f).total),damagePotency,activeCombatant,spell.rank);
+    const spellPackets=addSpellStatusDamage(rollSpellDamagePackets(spell,f=>rollFormula(f).total,activeCombatant),damagePotency,activeCombatant,spell.rank);
     const isArea = spell.targetType === 'aoeBurst' || spell.targetType === 'aoeCone' || spell.targetType === 'aoeLine' || spell.targetType === 'emanation';
     let pushPreviewState=combatants;
     for (const foe of targets) {
@@ -640,6 +642,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       }
 
       const outcome=resolveSpellSaveOutcome(spell,deg,spellPackets,{casterId:activeCombatant.id,casterLevel:activeCombatant.level,targetId:foe.id,spellDC});
+      outcome.persistent=outcome.persistent.map(p=>({...p,formula:sereneSpellDamageFormula(activeCombatant.conditions,p.formula)}));
       const preDamage=outcome.conditions.filter(c=>c.name==='Daze Weakness');
       if(preDamage.length)setCombatants(prev=>settleSpellOutcomeConditions(prev,foe.id,preDamage,castOrigin));
       const dmg=outcome.packets.reduce((sum,p)=>sum+p.amount,0);

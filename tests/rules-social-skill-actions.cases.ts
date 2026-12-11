@@ -120,3 +120,32 @@ const afterAllyAction=applyCombatActionDebit(allyDone.state,planCombatActionDebi
 assert.equal(detectionFor(afterAllyAction[1].conditions,bonTarget.id),'observed');
 const noAlly=dispatchCombatAction(allyStart,distractingPerformanceRequest('invalid-recipient',dancing.id,bonTarget.id,[sharp.id]),0,bonGeometry,{next:()=>{throw Error('invalid recipient must not roll');}}).snapshot;
 assert.equal(noAlly.state[0].actionsRemaining,3);
+
+ // Staged mutagen choices must affect the actual opposed-check resolver, not
+ // just the displayed modifier. This fixture does not bypass the drink gate.
+import {prepareTemporaryMutagenGrant,effectiveCombatSkillRank} from '../src/lib/rules/integration/temporaryMutagenSkills';
+import {timedConsumableGrant} from '../src/lib/rules/integration/timedConsumableEffects';
+import {fascinatingPerformanceLimit} from '../src/lib/rules/integration/socialSkillActions';
+const silverDose={id:'social-silver-dose',name:'Silvertongue Mutagen (Lesser)',equipmentSourceId:'equipment:YwRAHWW8yUI07sy9',category:'elixir' as const,quantity:1,usedThisSession:0};
+const silverActor:Combatant={...bonActor,sourceCharacterId:'silver-character',playerAttributes:{str:0,dex:0,con:0,int:3,wis:0,cha:3},skills:{diplomacy:7,arcana:7,performance:9},skillRanks:{diplomacy:2,arcana:2,performance:4}};
+const silverGrant=prepareTemporaryMutagenGrant(silverDose,silverActor,'arcana')!;
+assert.ok(silverGrant);
+const silverEffect=timedConsumableGrant(silverDose,120,silverActor.id,silverGrant)!;
+assert.ok(silverEffect);
+const silverGeometry={...bonGeometry,strike:{...bonGeometry.strike,nowSeconds:120}};
+const silverStart=initialCombatantSnapshot([{...silverActor,conditions:[silverEffect]},bonTarget]);
+const silverBon=dispatchCombatAction(silverStart,bonMotRequest('silver-bon',silverActor.id,bonTarget.id),0,silverGeometry,{next:()=>0});
+assert.equal(silverBon.snapshot.state[0].actionsRemaining,2);
+const silverCheck=silverBon.snapshot.receipts[0].events.find(e=>e.type==='check.after');
+assert.equal(silverCheck?.data.degree,'failure');
+assert.equal(silverBon.snapshot.state[0].conditions.some(c=>c.name==='Bon Mot'),false);
+const plainBon=dispatchCombatAction(initialCombatantSnapshot([silverActor,bonTarget]),bonMotRequest('plain-bon',silverActor.id,bonTarget.id),0,silverGeometry,{next:()=>0});
+assert.equal(plainBon.snapshot.state[0].conditions.some(c=>c.name==='Bon Mot'),true);
+const lostDiplomacy=timedConsumableGrant(silverDose,120,silverActor.id,prepareTemporaryMutagenGrant(silverDose,silverActor,'diplomacy'))!;
+const untrainedSocial={...silverActor,conditions:[lostDiplomacy]};
+assert.equal(effectiveCombatSkillRank(untrainedSocial,'diplomacy'),0);
+const rankRejected=dispatchCombatAction(initialCombatantSnapshot([untrainedSocial,bonTarget]),bonMotRequest('silver-rank',silverActor.id,bonTarget.id),0,silverGeometry,{next:()=>{throw Error('Lost trained rank must not roll');}});
+assert.equal(rankRejected.snapshot.state[0].actionsRemaining,3);
+const lostPerformance=timedConsumableGrant(silverDose,120,silverActor.id,prepareTemporaryMutagenGrant(silverDose,silverActor,'performance'))!;
+assert.equal(fascinatingPerformanceLimit({...silverActor,conditions:[lostPerformance]}),1);
+assert.equal(fascinatingPerformanceLimit(silverActor),4);

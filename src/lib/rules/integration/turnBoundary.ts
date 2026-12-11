@@ -30,7 +30,7 @@ export interface TurnBoundaryGeometry {
 }
 /** Shared deterministic turn boundary. Select initiative only after all damage
  * and recovery have settled; no UI writes or random draws. */
-export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,round:number,endingUnitIds:ReadonlySet<string>,{sizeGeometry,auraGeometry,encounterStartSeconds}:TurnBoundaryGeometry,beforeStart?:(state:Combatant[],nextId:string,skipped:readonly string[])=>Combatant[],startContacts?:(state:Combatant[],nextId:string,startIds:readonly string[])=>Combatant[]){
+export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,round:number,endingUnitIds:ReadonlySet<string>,{sizeGeometry,auraGeometry,encounterStartSeconds}:TurnBoundaryGeometry,beforeStart?:(state:Combatant[],nextId:string,skipped:readonly string[],nowSeconds?:number)=>Combatant[],startContacts?:(state:Combatant[],nextId:string,startIds:readonly string[])=>Combatant[]){
  const turnIndex=combatants.findIndex(c=>c.id===turnOwnerId),turnOwner=combatants[turnIndex];
  if(!turnOwner||turnOwner.masterCombatantId)throw Error('Invalid turn owner');
  const terrainBoundary=(state:Combatant[],ids:readonly string[],phase:'start'|'end')=>{
@@ -165,7 +165,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
       // A recipient's start occurs after the previous owner's end and any
       // crossed inactive slots. Regeneration therefore sees the HP cap after
       // those expirations, but before its own start-duration expiration.
-      const startInput=beforeStart?beforeStart(timedState,nextActor.id,skippedPrimaryIds):timedState;
+      const startInput=beforeStart?beforeStart(timedState,nextActor.id,skippedPrimaryIds,now):timedState;
       // Legacy fast-healing conditions and compiled members are different
       // ownership stores for the same non-stacking mechanic.
       const beforeGrants=selectRecurringHealingGrants(startInput,startIds,[

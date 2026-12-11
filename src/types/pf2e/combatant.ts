@@ -237,6 +237,8 @@ export interface Combatant {
   shieldAgileGrip?: boolean;
   /** Distinct explicitly attributed damage sources since this creature's last turn ended. */
   damageSourceIdsSinceTurnEnd?: string[];
+  /** Encounter-local explicitly attributed damage history for reviewed retaliation rules. */
+  damageSourceIdsThisEncounter?: string[];
   heldWeaponHands?:Record<string,number>;
   /** Occupied hands of nonweapon inventory instances at encounter start. */
   heldItemHands?:Record<string,number>;

@@ -28,7 +28,7 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
  if(name==='Vomit Swarm'){
   assert.equal(option.spell.saveOutcomes?.failure.conditions[0]?.name,'Sickened');
   assert.deepEqual(option.spell.saveOutcomes?.success.conditions,[]);
-  for(const id of request.targetIds){const sick:Combatant['conditions'][number] | undefined=result.snapshot.state.find(c=>c.id===id)?.conditions.find(c=>c.name==='Sickened');assert.equal(sick?.value,1);assert.equal(sick?.spellDC,30);}
+  for(const id of request.targetIds){const sick:Combatant['conditions'][number] | undefined=result.snapshot.state.find(c=>c.id===id)?.conditions.find(c=>c.name==='Sickened');assert.equal(sick?.value,1);assert.equal(sick?.spellDC,30);assert.deepEqual(sick?.counteractTarget,{kind:'spell',rank,dc:30});}
  }
  if(name==="Eagle's Cry"){
   assert.equal(option.spell.saveOutcomes?.success.conditions[0]?.value,1);
@@ -85,6 +85,32 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
   assert.equal(result.snapshot.receipts.at(-1)?.changes.find(c=>c.type==='primitive.native-forced-movement')?.data.distanceFt,10,name);
   if(focus){assert.equal(result.snapshot.state.find(a=>a.id===caster.id)?.focusPointsCurrent,0);assert.ok(after.conditions.some(c=>c.name==='Prone'));}
  }
+
+// Grim Tendrils: a living-only line with a non-basic shared void roll and a
+// rank-scaled persistent bleed rider on each failing recipient. Undead in the
+// line are not recipients of any effect. The scroll form spends the scroll.
+{
+ const spell=resolvePrimitiveSpell('Grim Tendrils',1,'arcane',1);
+ assert.equal(spell.manualOnly,false);
+ assert.deepEqual(spell.saveOutcomes?.failure.persistent,[{formula:'1',type:'bleed'}]);
+ assert.deepEqual(spell.saveOutcomes?.criticalFailure.persistent,[{formula:'2',type:'bleed'}]);
+ assert.equal(spell.saveOutcomes?.success.persistent,undefined);
+ const caster={...spellHero,level:1,heroPoints:0,saves:{fortitude:0,reflex:0,will:0},currentHp:500,maxHp:500,spellcasters:[{...directCaster,tradition:'arcane' as const,spellDC:30,slotsMax:{1:1},slotsUsed:{},spells:[spell]}]};
+ const living={...saveEnemy,currentHp:100,maxHp:100,tempHp:0,immunities:[],resistances:[],weaknesses:[],conditions:[]};
+ const undead={...living,id:'tendril-undead',x:living.x+1,traits:['undead','mindless'],voidHealing:true};
+ const initial=initialCombatantSnapshot([caster,living,undead]),option=buildCastOptions(caster).find(o=>o.spell.name==='Grim Tendrils')!;
+ const profile=primitiveSpellRow(option.spell,caster,2);assert.equal(profile?.area?.type,'line');
+ const request=compiledAreaSpellRequest('grim-tendrils',{actorId:caster.id,optionKey:option.key,rank:1,actionCost:2},{x:undead.x,y:undead.y},initial.state,option.spell,spellGeometry)!;
+ assert.deepEqual([...request.targetIds].sort(),[living.id,undead.id].sort());
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ const hit=result.snapshot.state.find(c=>c.id===living.id)!,spared=result.snapshot.state.find(c=>c.id===undead.id)!;
+ // Critical failure: double the shared 2d4 (both dice 1) and double bleed.
+ assert.equal(hit.currentHp,96);
+ assert.deepEqual(hit.conditions.filter(c=>c.name==='Persistent Damage').map(c=>[c.damageType,c.damageFormula]),[['bleed','2']]);
+ assert.equal(spared.currentHp,undead.currentHp);assert.deepEqual(spared.conditions,[]);
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+}
 
 // Fixed ground areas are action-scoped: an empty battlefield location is legal,
  // the spell is paid once, and no fabricated creature recipient enters the receipt.

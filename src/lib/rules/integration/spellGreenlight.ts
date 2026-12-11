@@ -145,13 +145,15 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
        const vitalAlly={...ally,voidHealing:vital?.energy==='void',currentHp:10};
        const vitalFoe={...foe,voidHealing:vital?.energy==='vitality'};
        const closeArea=primitiveProfile?.area?.type==='emanation'&&primitiveProfile.area.value===5;
+       // An activated item that affects only its bearer targets the caster.
+       const bearer=resolved.itemActivation?.recipient==='bearer';
        const illuminates=!!primitiveProfile&&(primitiveProfile.steps as {primitive?:unknown}[]).some(step=>step?.primitive==='effect.illumination');
        const arms=(primitiveProfile?.steps as {primitive?:unknown;input?:{grant?:unknown}}[]|undefined)?.find(step=>step?.primitive==='effect.armed-check-bonus')?.input?.grant;
        const stabilizes=!!primitiveProfile&&(primitiveProfile.steps as {primitive?:unknown}[]).some(step=>step?.primitive==='vitality.stabilize');
        const dyingAlly={...ally,currentHp:0,conditions:[{name:'Dying',value:2},{name:'Unconscious'}]} as Combatant;
        const primitiveSnapshot=stabilizes?initialCombatantSnapshot([caster,dyingAlly,foe]):actionTargets?initialCombatantSnapshot([caster,...selectedAllies,foe]):closeArea?initialCombatantSnapshot([caster,{...foe,x:1},{...ally,x:0,y:1}]):vital?initialCombatantSnapshot([caster,vitalAlly,vitalFoe]):multi?initialCombatantSnapshot([caster,ally,foe,second]):primitiveProfile?.row.targetText==='1 creature that is undead or otherwise has void healing'?initialCombatantSnapshot([caster,ally,{...foe,voidHealing:true}]):snapshot;
        const areaIds=primitiveProfile?.emanation?primitiveEmanationTargets(primitiveSnapshot.state,caster,primitiveProfile,geometry):undefined;
-       const primitiveRequest=primitiveProfile?.area?compiledAreaSpellRequest('greenlight:primitive:'+seed,selection,primitiveProfile.area.type==='emanation'?undefined:{x:foe.x,y:foe.y},primitiveSnapshot.state,resolved,geometry):primitiveProfile?.allocation?compiledAllocatedSpellRequest('greenlight:primitive:'+seed,selection,Array.from({length:primitiveProfile.allocation.count},(_,i)=>i%2?second.id:foe.id)):primitiveProfile?compiledEffectSpellRequest('greenlight:primitive:'+seed,selection,areaIds??(actionTargets?selectedAllies.map(a=>a.id):primitiveProfile.row.target==='self'?caster.id:multi?[foe.id,second.id]:vital||primitiveProfile.row.target==='ally'?ally.id:foe.id)):undefined;
+       const primitiveRequest=primitiveProfile?.area?compiledAreaSpellRequest('greenlight:primitive:'+seed,selection,primitiveProfile.area.type==='emanation'?undefined:{x:foe.x,y:foe.y},primitiveSnapshot.state,resolved,geometry):primitiveProfile?.allocation?compiledAllocatedSpellRequest('greenlight:primitive:'+seed,selection,Array.from({length:primitiveProfile.allocation.count},(_,i)=>i%2?second.id:foe.id)):primitiveProfile?compiledEffectSpellRequest('greenlight:primitive:'+seed,selection,areaIds??(actionTargets?selectedAllies.map(a=>a.id):(bearer||primitiveProfile.row.target==='self')?caster.id:multi?[foe.id,second.id]:vital||primitiveProfile.row.target==='ally'?ally.id:foe.id)):undefined;
        if(primitiveRequest&&previewCompiledEffectSpell(primitiveSnapshot,primitiveRequest,geometry,resolved).allowed){
         route='compiled-effect';
         const result=executeCompiledEffectSpell(primitiveSnapshot,primitiveRequest,primitiveSnapshot.revision,geometry,random,resolved);
@@ -159,8 +161,11 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
         else if(result.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:incorrect-action-debit');
         else if(illuminates){
          // The bearer carries the source-owned emitter, projected at its live position.
-         const lights=carriedIlluminationLights(result.snapshot.state).filter(l=>l.attachedToCombatantId===ally.id);
-         if(lights.length!==1||lights[0].x!==ally.x||lights[0].y!==ally.y||!lights[0].magical)modeIssues.add('probe:illumination-not-projected');
+         const bearerActor=bearer?caster:ally;
+         const lights=carriedIlluminationLights(result.snapshot.state).filter(l=>l.attachedToCombatantId===bearerActor.id);
+         if(lights.length!==1||lights[0].x!==bearerActor.x||lights[0].y!==bearerActor.y||!lights[0].magical)modeIssues.add('probe:illumination-not-projected');
+         // A bearer-only activation never lights another creature.
+         if(bearer&&previewCompiledEffectSpell(primitiveSnapshot,compiledEffectSpellRequest('greenlight:bearer-only:'+seed,selection,ally.id),geometry,resolved).allowed)modeIssues.add('probe:item-activation-recipient-not-bearer');
         }
         else if(arms){
          // The recipient holds the one-use bonus and its immunity; arming and consumption are the shared check paths.

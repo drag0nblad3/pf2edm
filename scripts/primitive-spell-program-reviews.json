@@ -1910,6 +1910,20 @@
         },
         "criticalSuccess": null
       }
+    },
+    {
+      "sourceId": "spells:k34hDOfIIMAxNL4a",
+      "sourceFingerprint": "b9275fb4e073a4c9bbf8c29e1651ca7a8531787b438eddc551fcf7820001742e",
+      "target": "area",
+      "explicitDamageDegrees": true,
+      "persistentRider": {
+        "type": "bleed",
+        "living": true,
+        "degrees": {
+          "failure": 1,
+          "criticalFailure": 2
+        }
+      }
     }
   ]
 }

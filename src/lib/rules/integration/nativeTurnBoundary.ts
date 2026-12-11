@@ -5,7 +5,7 @@ import type {ActionDefinition,ActionRequest,RandomSource,RuleEvent,StateChange,J
 import type {RuleSnapshot} from '../core/transactions';
 import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
 import {RuleRegistry} from '../core/ruleRegistry';
-import {dieRollerFromRandom,type DieRoller} from '../resolution/checks';
+import {applyIncapacitation,dieRollerFromRandom,type DieRoller} from '../resolution/checks';
 import {planPersistentDamageBatch} from './persistentDamage';
 import {isAirborne} from '../combat/groundContact';
 import {combatTerrainRoster,planTemporaryTerrainDamage} from './temporaryBattlefieldTerrain';
@@ -18,6 +18,9 @@ import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
 import {planDamageTriggeredRetaliation} from './ruggedTravel';
 import {settleTurnBoundary,type TurnBoundaryGeometry} from './turnBoundary';
 import {reconcileCombatMutation} from './basicCombatState';
+import {advancePersistentAfflictions} from './afflictionConditions';
+import {resolveRolledEffectSave} from '../combat/statistics';
+import {encounterRoundSeconds} from './encounterTime';
 import {settleDyingRecovery,settleHeroicRecovery,ownedRecoveryCheckDC} from './dyingState';
 import {hasCondition,getConditionValue} from '../combat/conditionState';
 import {evaluateDegreeOfSuccess} from '../../pf2eRules';
@@ -116,14 +119,27 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
  const curse=oracleCurseFireDamage(owner);
  if(curse>0&&!owner.defeated)damage(owner.id,{targetId:owner.id,rawDamage:curse,damageType:'fire'},'Curse of Engulfing Flames');
  event('turn.end',r.actorId,{round:g.round});
- const boundary=settleTurnBoundary(regeneration.end(working),r.actorId,g.round,ids,g,regeneration.beforeStart,(state,nextId,startIds)=>{
+ const boundary=settleTurnBoundary(regeneration.end(working),r.actorId,g.round,ids,g,(actors,nextId,skipped,now)=>{
+  const ready=regeneration.beforeStart(actors,nextId,skipped);
+  if(now===undefined)return ready;
+  return ready.map(actor=>{
+   if(actor.defeated)return actor;
+   const settled=advancePersistentAfflictions(actor.conditions,actor.id,now,input=>{
+    const natural=roll(20),check=resolveRolledEffectSave({...actor,conditions:[...input.conditions]},input.save,natural,input.dc,input.traits,input.modifiers,undefined,{effectClock:{nowSeconds:input.nowSeconds},affliction:input.affliction});
+    const degree=applyIncapacitation({source:{kind:'non-spell',generatingLevel:input.sourceLevel},targetLevel:actor.level,checkRole:'target-resisting',traits:input.traits},check.degree).degree;
+    event('check.degree',actor.id,{label:'Poison save',natural,total:check.rollTotal,dc:input.dc,degree,saveType:input.save});return degree;
+   },roll,'poison');
+   if(settled.dead)throw Error('Terminal poison stage requires vitality authority');
+   return settled.settled?{...actor,conditions:settled.conditions}:actor;
+  });
+ }, (state,nextId,startIds)=>{
   working=state;
   for(const id of startIds)terrain(id,'turn-start',nextId);
   return working;
  });
  windows.finish();
  // Preserve the exact same hold, temporary HP and reach reconciliation as ordinary combat mutations.
- const final=reconcileCombatMutation(state,boundary.state);
+ const final=reconcileCombatMutation(state,boundary.state,encounterRoundSeconds(g.encounterStartSeconds,g.round));
  for(const log of boundary.logs)event('turn.end',r.actorId,{log:json(log)});
  const next=final[boundary.nextIdx];
  if(next&&!next.defeated)event('turn.start',next.id,{round:boundary.nextRound});
