@@ -122,3 +122,33 @@ console.log('Pistolero Raconteur reload composes the existing observer-relative 
   assert.equal(dispatchCombatAction(initialCombatantSnapshot([forged,observer]),cover,0,geometry,new SeededRandom(42)).snapshot.revision,0);
  }
 }
+
+
+// Covered Reload offers Hide as well as Take Cover. The secret check is
+// shared across eligible observers; a failed check still reloads the weapon.
+{
+ const draft=createRecommendedDraft('Gunslinger',1);
+ draft.taggedClassChoices=[{sourceId:'class-features:LDqVxLKrwEqSegiu',flag:'way',value:'Way of the Sniper'}];
+ const sheet=buildCharacterSheetFromDraft(draft);
+ const sniper:Combatant={...pistolero,feats:sheet.feats,conditions:[],skills:{...pistolero.skills,stealth:30}};
+ const near:Combatant={...observer,vision:'normal',perception:0,x:2};
+ const far:Combatant={...near,id:'high-perception',perception:100,y:2};
+ const encounter={...geometry.encounter,id:'covered-hide-test',ambientLight:'dim' as const};
+ const g={...geometry,encounter,strike:{...geometry.strike,encounter,turnOwnerId:sniper.id}};
+ const initial=initialCombatantSnapshot([sniper,near,far]);
+ const req=equipmentRequest('covered-hide',sniper.id,COVERED_RELOAD,{kind:'weapon',weaponId:pistol.id,coverMode:'hide'});
+ const done=dispatchCombatAction(initial,req,0,g,new SeededRandom(42)).snapshot;
+ assert.equal(done.receipts[0]?.status,'completed');
+ assert.equal(done.state[0].actionsRemaining,2);
+ assert.equal(done.state[0].weapons[0].loaded,true);
+ assert.ok(done.state[0].conditions.some(c=>c.name==='Hidden'&&c.vsId===near.id));
+ assert.ok(!done.state[0].conditions.some(c=>c.name==='Hidden'&&c.vsId===far.id));
+ assert.equal(done.receipts[0].changes.filter(c=>c.type==='equipment.covered-hide').length,1);
+ assert.equal(initial.state[0].weapons[0].loaded,false);
+ const bright={...encounter,ambientLight:'bright' as const};
+ assert.equal(dispatchCombatAction(initial,req,0,{...g,encounter:bright,strike:{...g.strike,encounter:bright}},new SeededRandom(42)).snapshot.revision,0);
+ const failed=dispatchCombatAction(initialCombatantSnapshot([{...sniper,skills:{...sniper.skills,stealth:-100}},near,far]),req,0,g,new SeededRandom(42)).snapshot;
+ assert.equal(failed.receipts[0]?.status,'completed');
+ assert.equal(failed.state[0].weapons[0].loaded,true);
+ assert.ok(!failed.state[0].conditions.some(c=>c.name==='Hidden'));
+}
