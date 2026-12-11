@@ -1,6 +1,7 @@
 import type { Combatant, DailyResources } from '../../../types/pf2e';
 import type { NumericModifier } from '../resolution/modifiers';
 import { hasCondition } from '../combat/conditionState';
+import {ownsMedicDedication} from '../imports/archetypeRecovery';
 
 /**
  * Combat and recovery effects of archetype dedications that need live state:
@@ -19,16 +20,16 @@ export function dedicationRageAcModifier(c: Pick<Combatant, 'conditions' | 'clas
 }
 
 /** Medic Dedication: +5 HP at DC 20, +10 at DC 30, +15 at DC 40 on a successful Battle Medicine or Treat Wounds. */
-export function medicHealingBonus(medic: FeatOwner, dc: number): number {
-  if (!hasFeat(medic, 'Medic Dedication')) return 0;
+export function medicHealingBonus(medic: Pick<Combatant,'feats'|'level'>, dc: number): number {
+  if (!ownsMedicDedication(medic)) return 0;
   return dc >= 40 ? 15 : dc >= 30 ? 10 : dc >= 20 ? 5 : 0;
 }
 
 /** A trusted campaign time is available in authored encounters. Never
  * manufacture elapsed hours from the number of encounters played. */
 const validMedicTime=(value:unknown):value is number=>typeof value==='number'&&Number.isSafeInteger(value)&&value>=0&&value<=Number.MAX_SAFE_INTEGER-3600;
-export function medicImmunityOverrideAvailable(medic: Pick<Combatant, 'feats' | 'daily' | 'skillRanks' | 'medicOverrideUsedThisEncounter'>,nowSeconds?:number): boolean {
-  if (!hasFeat(medic, 'Medic Dedication')) return false;
+export function medicImmunityOverrideAvailable(medic: Pick<Combatant, 'level' | 'feats' | 'daily' | 'skillRanks' | 'medicOverrideUsedThisEncounter'>,nowSeconds?:number): boolean {
+  if (!ownsMedicDedication(medic)) return false;
   const spent=medic.medicOverrideUsedThisEncounter||medic.daily?.medicOverrideUsed||medic.daily?.medicOverrideReadyAtSeconds!==undefined;
   if(!spent)return true;
   if((medic.skillRanks?.medicine??0)<6)return false;

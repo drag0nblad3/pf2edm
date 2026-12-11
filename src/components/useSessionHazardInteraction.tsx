@@ -3,7 +3,7 @@ import {commitFrozenAction,frozenChoices,type FrozenAction} from '../lib/campaig
 import {useRef,useState} from 'react';
 import {flushSync} from 'react-dom';
 import type {CharacterSheet,SessionModule,SessionNode} from '../types/pf2e';
-import {sideOfficeProjection,sideOfficeChoices,supportedSoloHazardScene,soloHazardPlacement,supplyTunnelSceneId} from '../lib/campaigns/sideOfficeHazard';
+import {sideOfficeProjection,sideOfficeChoices,supportedSoloHazardScene,soloHazardPlacement,supplyTunnelSceneId,latchSceneId} from '../lib/campaigns/sideOfficeHazard';
 import {executeCampaignHazardAttempt,resolvePendingCampaignHazard} from '../lib/campaigns/hazardInteraction';
 import {commitPitAction,pitEntryChoices,pitTurnChoices,type PitAction} from '../lib/campaigns/pitCampaign';
 import {pendingHazardIssue} from '../lib/campaigns/explorationAttempts';
@@ -61,8 +61,8 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
     if(hazardLock.current||currentNode?.type!=='exploration'||!supportedSoloHazardScene(currentNode.id))return;
     const choice=hazardChoices.find(p=>p.id===actorId),actor=party.find(p=>p.id===actorId);
     if(kind==='resume'?!pendingHazard:!choice||!actor||pendingHazard||kind==='disable'&&!choice.disable||kind==='counteract'&&!choice.counteracts.some(c=>c.key===optionKey&&c.rank===rank))return;
-    const tunnel=currentNode.id===supplyTunnelSceneId;
-    if(!window.confirm(kind==='counteract'?'Cast Dispel Magic from the clear approach to the discovered rune? The selected spell slot will be spent even if the attempt fails. A critical failure can trigger the hazard.':tunnel?'Send one agent into the optional supply tunnel while the others wait outside the burst area? Optional defensive reactions are not yet supported.':'Proceed with this approach? Shield Block will be offered when available; other optional defensive reactions are not yet supported.'))return;
+    const tunnel=currentNode.id===supplyTunnelSceneId,latch=currentNode.id===latchSceneId;
+    if(!window.confirm(kind==='counteract'?'Cast Dispel Magic from the clear approach to the discovered rune? The selected spell slot will be spent even if the attempt fails. A critical failure can trigger the hazard.':latch?'Proceed with one agent grasping or working on the optional lockup latch? Optional defensive reactions are not yet supported.':tunnel?'Send one agent into the optional supply tunnel while the others wait outside the burst area? Optional defensive reactions are not yet supported.':'Proceed with this approach? Shield Block will be offered when available; other optional defensive reactions are not yet supported.'))return;
     hazardLock.current=true;
     flushSync(()=>{setHazardBusy(true);setHazardMessage('');});
     try{
@@ -84,7 +84,7 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
         // fabricated map collision. The native eligibility is checked again.
         const liveChoice=sideOfficeChoices(currentNode,progress,party).find(p=>p.id===actorId);
         if(!actor||!liveChoice||kind==='disable'&&!liveChoice.disable||kind==='counteract'&&!liveChoice.counteracts.some(c=>c.key===optionKey&&c.rank===rank))throw Error('Approach unavailable');
-        const request=kind==='entry'?{kind,actor,transactionId,pressureConfirmed:true,triggerSettlementReady:true}:
+        const request=kind==='entry'?{kind,actor,transactionId,pressureConfirmed:!latch,latchContactConfirmed:latch,triggerSettlementReady:true}:
           kind==='counteract'?{kind,actor,transactionId,optionKey:optionKey!,rank:rank!,lineOfEffectAndRangeReady:true,triggerSettlementReady:true}:
           {kind,actor,transactionId,authority:{accessAndToolkitReady:true,triggerSettlementReady:true}};
         const result=await executeCampaignHazardAttempt(campaignId,session,progress,party,request,projector,random,adoptHazard);

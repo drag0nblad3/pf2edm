@@ -12,6 +12,11 @@ const duration=v=>v===null||exact(v,['value','unit'])&&pos(v.value)&&unit(v.unit
 const declaration=(kind,data,requires)=>({declaration:kind,data,requires});
 const incrementFormula=v=>typeof v==='string'&&/^(?:[1-9][0-9]{0,2}d(?:4|6|8|10|12|20)(?:\+[0-9]{1,4})?|[1-9][0-9]{0,3})$/.test(v);
 export const sourceContracts={
+ 'attack.environmental-strike':i=>{
+  if(!exact(i,['recipient','strikeId','bonus','formula','damageType'],['deadlyDie'])||i.recipient!=='recipient'||!text(i.strikeId)||!Number.isSafeInteger(i.bonus)||typeof i.formula!=='string'||!/^([1-9][0-9]?)d(4|6|8|10|12|20)(\+[0-9]{1,4})?$/.test(i.formula)||!['bludgeoning','piercing','slashing'].includes(i.damageType)||i.deadlyDie!==undefined&&![4,6,8,10,12].includes(i.deadlyDie))return issue('Expected reviewed fixed environmental Strike');
+  return {scope:'target',operation:'attack.environmental-strike',data:i,requires:['environmental-action-owner','strike-profile-authority','response-window-authority'],output:{kind:'degree',values:['criticalFailure','failure','success','criticalSuccess'],aliases:[]}};
+ },
+ 'condition.environmental-hold':i=>exact(i,['recipient','strikeId','escapeDC','suspension'])&&i.recipient==='recipient'&&text(i.strikeId)&&pos(i.escapeDC)&&i.suspension==='board-owned'?{scope:'target',operation:'condition.environmental-hold',data:i,requires:['owning-application','restraint-source-authority','suspension-and-release-authority']}:issue('Expected source-owned restraint and board-owned suspension'),
  'vitality.stabilize':i=>exact(i,['recipient'])&&i.recipient==='recipient'?{scope:'target',operation:'vitality.stabilize',data:{recipient:i.recipient},requires:['stabilize-policy']}:issue('Expected the reviewed recipient to lose Dying'),
  'composition.area-trigger':i=>{
   if(!record(i)||!pos(i.count)||i.count>128||
