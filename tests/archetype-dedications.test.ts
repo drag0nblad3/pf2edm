@@ -8,7 +8,12 @@ import { dedicationRageAcModifier, medicHealingBonus, medicImmunityOverrideAvail
 import { surpriseAttackApplies } from '../src/lib/rules/combat/statistics';
 import { blastDamageDice, knownKineticElements, panacheSpeedBonus, rageDamageProfile, stylishBonus, swashbucklerBravado } from '../src/lib/playerRules';
 import { combatStatusBonus } from '../src/lib/rules/integration/combatConditionModifiers';
-import type { Combatant } from '../src/types/pf2e';
+import type { Combatant,ImportedFeat,SpellcasterProfile } from '../src/types/pf2e';
+import {reviewedArchetypeSlots,archetypeSpellChoices,acquireArchetypeSpell} from '../src/lib/rules/spellcasting/archetypeSlots';
+import {dedicationAttackCantrips} from '../src/lib/archetypeDedications';
+import {buildCastOptions} from '../src/lib/spellcasting';
+import {planCastResources} from '../src/lib/rules/integration/spellCastResources';
+import {lookupCompendiumSpell} from '../src/lib/pf2eRulesCompendium';
 
 // ---------------------------------------------------------------- Data vs the Foundry archive
 const archive = new Map<string, any>();
@@ -276,6 +281,50 @@ const weapon = (sheet: ReturnType<typeof build>, id: string) => sheet.weapons.fi
   assert.deepEqual(knownKineticElements(kin.specials ?? []), ['fire']);
   const swash = build('Fighter', 2, { selectedFeats: ['Swashbuckler Dedication'], dedicationChoices: { 'Swashbuckler Dedication': { option: 'Fencer' } } });
   assert.ok((swash.specials ?? []).includes('Style: Fencer'));
+}
+
+// Source-owned follow-up slot grants: two more archetypes use the same
+// progression, acquisition choices, and cast resource transaction.
+{
+  const sheet=build('Fighter',8,{});
+  const feat=(name:string,level:number):ImportedFeat=>{
+    const source=lookupCompendiumFeat(name)!;
+    assert.ok(source.sourceId&&archive.has(source.sourceId.replace(/^feats:/,'')),name);
+    return {...sheet.feats[0],id:'archetype-fixture-'+name,name,category:'Archetype',publishedFeatSourceId:source.sourceId,level,slot:'Free Archetype '+level};
+  };
+  const ea=[feat('Eldritch Archer Dedication',6),feat('Basic Eldritch Archer Spellcasting',8)];
+  const pool:SpellcasterProfile={name:'Eldritch Archer Dedication (Arcane)',tradition:'arcane',castingType:'spontaneous',castingSource:'archetype',archetypeDedicationSourceId:ea[0].publishedFeatSourceId,ability:'cha',proficiencyRank:2,attackBonus:10,spellDC:20,slotsMax:{},slotsUsed:{},spells:[]};
+  const entitled=reviewedArchetypeSlots(pool,ea,8,{});
+  assert.deepEqual(entitled?.slotsMax,{1:1,2:1,3:1});
+  assert.deepEqual(reviewedArchetypeSlots(pool,ea.slice(0,1),8,{})?.slotsMax,{});
+  const advanced=[...ea,feat('Expert Eldritch Archer Spellcasting',12),feat('Master Eldritch Archer Spellcasting',18)];
+  assert.equal(reviewedArchetypeSlots(pool,advanced,18,{})?.rank,6);
+  assert.equal(reviewedArchetypeSlots(pool,advanced,18,{})?.slotsMax[7],1);
+  const ready={...pool,slotsMax:entitled!.slotsMax};
+  const learned=acquireArchetypeSpell(ready,ea,8,{},1,'Force Barrage');
+  assert.equal(learned.spells[0]?.publishedSpellSourceId,lookupCompendiumSpell('Force Barrage')?.sourceId);
+  const actor={...sheet,spellcasters:[learned]};
+  const option=buildCastOptions(actor).find(o=>o.spell.name==='Force Barrage'&&o.kind==='spontaneous')!;
+  assert.ok(option?.usable);
+  const paid=planCastResources(actor,{actorId:actor.id,optionKey:option.key,rank:1});
+  assert.ok(paid.ok);
+  assert.equal(paid.resources.spellcasters?.[0].slotsUsed[1],1);
+  assert.equal(learned.slotsUsed[1]??0,0);
+  assert.equal(acquireArchetypeSpell(ready,ea,8,{},1,'Heal'),ready,'wrong tradition');
+  const attackCantrips=dedicationAttackCantrips('arcane');
+  assert.ok(attackCantrips.length>0);
+  assert.ok(attackCantrips.every(n=>lookupCompendiumSpell(n)?.atk));
+  assert.ok(!attackCantrips.includes('Electric Arc'));
+
+  const necro=[feat('Necromancer Dedication',2),feat('Basic Necromancer Spellcasting',4),feat('Expert Necromancer Spellcasting',12)];
+  const dirge:SpellcasterProfile={...pool,name:'Necromancer Dedication (Occult)',tradition:'occult',castingType:'prepared',archetypeDedicationSourceId:necro[0].publishedFeatSourceId,ability:'int',preparationAccess:'known',slotsMax:{1:1,2:1,3:1}};
+  assert.equal(reviewedArchetypeSlots(dirge,necro,12,{occultism:4})?.rank,2);
+  assert.equal(reviewedArchetypeSlots(dirge,necro,12,{occultism:6})?.rank,4);
+  assert.deepEqual(archetypeSpellChoices(dirge,necro,8,{occultism:2}),[{rank:1,remaining:2},{rank:2,remaining:2},{rank:3,remaining:2}]);
+  const withSoothe=acquireArchetypeSpell(dirge,necro,8,{occultism:2},1,'Soothe');
+  assert.equal(withSoothe.spells[0]?.publishedSpellSourceId,lookupCompendiumSpell('Soothe')?.sourceId);
+  assert.equal(archetypeSpellChoices(withSoothe,necro,8,{occultism:2})[0]?.remaining,1);
+  assert.equal(reviewedArchetypeSlots({...dirge,archetypeDedicationSourceId:'feats:forged'},necro,8,{occultism:2}),undefined);
 }
 
 console.log(`Archetype dedication regressions passed (${DEDICATIONS.length} dedications).`);
