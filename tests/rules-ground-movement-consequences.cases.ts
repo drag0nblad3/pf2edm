@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
 import {buildTileMap} from '../src/lib/combatEngine';
-import {initialCombatantSnapshot,dispatchCombatAction,moveRequest,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
+import {initialCombatantSnapshot,dispatchCombatAction,moveRequest,previewBasicAction,standRequest} from '../src/lib/rules/integration/basicCombatActions';
 const mover={id:'hero',name:'Hero',side:'pc',x:0,y:0,zFt:0,speedFt:25,reactionAvailable:true,conditions:[]} as unknown as Combatant;
 const geometry={encounter:{gridWidth:8,gridHeight:8} as CombatEncounterData,tileMap:buildTileMap([])};
 
@@ -176,4 +176,24 @@ import {computeReachableCells as swimReachable} from '../src/lib/rules/combat/re
  assert.equal(move(legendary,6).state[0].x,6);
  assert.equal(swimReachable({...actor,side:'enemy'},g.encounter,tiles,[],'swim').size,0);
  assert.equal(swimReachable({...actor,x:7},g.encounter,tiles,[],'swim').size,0);
+}
+
+ // Kip Up uses the existing condition transition with an owned free action.
+{
+ const actor={...mover,level:7,initiative:15,currentHp:20,maxHp:20,tempHp:0,actionsRemaining:0,conditions:[{name:'Prone' as const}],weapons:[],skillRanks:{acrobatics:6 as const},feats:[classifyImportedFeat('Kip Up','Skill',7)],saves:{fortitude:0,reflex:0,will:0},attacksThisTurn:0,defeated:false};
+ const g={...geometry,movementConsequences:{encounterLevel:7,hazardsDisabled:false,turnOwnerId:actor.id}};
+ const request=standRequest('kip-up',actor.id,true);
+ const start=initialCombatantSnapshot([actor]);
+ const preview=previewBasicAction(start,request,g);
+ assert.ok(preview.route==='resolver'&&preview.result.allowed);
+ const done=dispatchCombatAction(start,request,0,g,{next:()=>{throw Error('Kip Up must not roll');}}).snapshot;
+ assert.equal(done.receipts[0].status,'completed');
+ assert.equal(done.state[0].actionsRemaining,0);
+ assert.ok(!done.state[0].conditions.some(c=>c.name==='Prone'));
+ for(const rejected of [{...actor,feats:[]},{...actor,skillRanks:{acrobatics:4 as const}}]){
+  const check=previewBasicAction(initialCombatantSnapshot([rejected]),request,g);
+  assert.ok(check.route==='resolver'&&!check.result.allowed);
+ }
+ const offTurn=previewBasicAction(start,request,{...g,movementConsequences:{...g.movementConsequences,turnOwnerId:'other'}});
+ assert.ok(offTurn.route==='resolver'&&!offTurn.result.allowed);
 }

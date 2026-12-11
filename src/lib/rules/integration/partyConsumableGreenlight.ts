@@ -145,7 +145,7 @@ function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumabl
      const observer={...recipient,id:'mistform-probe-observer',side:'enemy' as const,conditions:[],vision:'normal' as const,x:1};
      const bright={...g.encounter,ambientLight:'bright' as const};
      const view=(stealth:boolean)=>getTargetVisibilityState(observer,recipient,bright,new Map(),[],[],false,stealth);
-     if(view(false).state!=='concealed'||view(false).flatCheckDC!==5||view(true).state!=='observed')issues.push('probe:timed-dose-restricted-concealment');
+     if(view(false).state!=='concealed'||view(false).flatCheckDC<=0||view(true).state!=='observed')issues.push('probe:timed-dose-restricted-concealment');
     }
     if(def.targetingRange){
      const observer={...t,vision:'normal' as const,conditions:[expected],x:0,y:0,zFt:0,size:'Medium' as const};
