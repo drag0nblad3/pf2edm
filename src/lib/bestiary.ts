@@ -1,3 +1,4 @@
+import {isHomunculusReservoir} from './rules/imports/publishedAfflictions';
 import {kroothRoot} from './rules/integration/krooth';
 import {makeSedacthyJaws} from './rules/integration/sedacthy';
 import { normalizeCreatureSize } from './rules/combat/gridGeometry';
@@ -55,7 +56,7 @@ export function instantiateCreature(ref:CreatureReference):EnemyStatblock{
  if(!c.strikes.length)throw Error(c.name+' has no supported Strike; author a custom statblock.');
  if(!ref.id||!Number.isInteger(ref.spawnX)||!Number.isInteger(ref.spawnY))throw Error('Creature references require ID and integer spawn coordinates.');
  if(ref.template!==undefined&&!['none','elite','weak'].includes(ref.template))throw Error('Invalid creature template.');
- const weapons:WeaponAttack[]=c.strikes.map(({damageComponents,attackEffects,...w})=>({...w,damageComponents:damageComponents.map(d=>({...d})),attackEffects:[...attackEffects],traits:[...w.traits],group:'other',propertyRunes:[],loaded:w.isRanged?true:undefined}));
+ const weapons:WeaponAttack[]=c.strikes.map(({damageComponents,attackEffects,...w})=>({...w,damageComponents:damageComponents.map(d=>({...d})),attackEffects:[...attackEffects],traits:[...w.traits],group:'other',propertyRunes:[],loaded:w.isRanged||isHomunculusReservoir(c.id,w.id)?true:undefined}));
  if(c.id===dockhandRootId&&!weapons.some(w=>w.id===DOCKHAND_BOTTLE_ID))weapons.push(makeDockhandBottle());
  if(c.id===orcScrapperRootId&&!weapons.some(w=>w.id===ORC_JAVELIN_ID))weapons.push(makeOrcJavelin());
  if(c.id===SCAVENGER_ROOT&&!weapons.some(w=>w.id===SCAVENGER_DAGGER_ID))weapons.push(makeScavengerDagger());

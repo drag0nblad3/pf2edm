@@ -1,3 +1,4 @@
+import {REFILL_RESERVOIR,reservoirRefillIssue} from './strikeAffliction';
 import {createConsecutiveStrideHandler} from './consecutiveStrideActivity';
 import {finalSurgeBinding} from './ownedDoseActivity';
 import {basicCombatContext} from './basicCombatContext';
@@ -167,6 +168,7 @@ if(geometry?.strike){
  localEffects.register(createWeaponReadyHandler(id=>registry.action(id),reviewedReadinessWeapon,
   (state,actor,id,clock)=>id===GUARD_RELOAD?guardReloadIssue(actor,state,clock,geometry.strike!.tileMap):
    id===DOCKHAND_DRAW_BOTTLE?bottleDrawIssue(actor,state,clock,geometry.strike!.tileMap):
+   id===REFILL_RESERVOIR?(npcRangedThreat(actor,state,geometry.strike!.tileMap)?'Interact reaction not migrated':reservoirRefillIssue(actor)):
     npcRangedThreat(actor,state,geometry.strike!.tileMap)?'Reload reaction not migrated':publishedReloadIssue(actor,id,clock,geometry.strike!.encounter),
   {encounterId:geometry.strike.encounter.id,round:geometry.strike.round},geometry.strike.turnOwnerId));
  localEffects.register(createHeftCrateHandler(geometry.strike));
