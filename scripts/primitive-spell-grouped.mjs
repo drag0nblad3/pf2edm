@@ -93,3 +93,20 @@ export function armedCheckBonusProgramRow(s,review,{cantrip,focus,traits,cost,ra
  }
  return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles};
 }
+
+/** Reviewed riders on an ordinary shared area save program. A rank-scaled
+ * inline persistent rider (`@Damage[(@item.level)[type]]`) is carried by each
+ * recipient's shared damage leaf on the reviewed degrees with the reviewed
+ * multiplier; `living` wraps the save so only living recipients are affected. */
+export function areaRiders(review,sys,rank,requireThat,steps){
+ const rider=review.persistentRider;
+ if(!rider)return steps;
+ const text=String(sys.description?.value??'');
+ requireThat(['bleed','fire','acid','cold','electricity','poison','void','mental'].includes(rider.type)&&text.includes('@Damage[(@item.level)['+rider.type+']]')&&
+  rider.degrees&&Object.keys(rider.degrees).every(d=>['failure','criticalFailure'].includes(d))&&Object.values(rider.degrees).every(m=>[1,2].includes(m))&&
+  (!rider.living||/\bto living creatures\b/.test(text)&&/\bEach living creature\b/.test(text)),'Unsupported area persistent rider');
+ const [amount,save,table]=steps,branches={...table.input.branches};
+ for(const [d,m] of Object.entries(rider.degrees))branches[d]=branches[d].map(leaf=>leaf.using==='shared-amount'?{...leaf,input:{...leaf.input,persistent:[{formula:String(rank*m),type:rider.type}]}}:leaf);
+ const out=[save,{...table,input:{...table.input,branches}}];
+ return rider.living?[amount,{primitive:'composition.branch',input:{when:{recipient:{trait:'living'}},then:out}}]:[amount,...out];
+}
