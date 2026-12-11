@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import type {Combatant,DegreeOfSuccess} from '../src/types/pf2e';
-import {resolveRolledEffectSave,maneuverDefenseDC} from '../src/lib/rules/combat/statistics';
+import {resolveRolledEffectSave,maneuverDefenseDC,resolveAthleticsDefenseDC} from '../src/lib/rules/combat/statistics';
 import {ancestryFallingDamage,heritageAthleticsDegree,heritageAthleticsModifiers,heritageManeuverDefense} from '../src/lib/ancestryHeritageRules';
 const pc=(playerAncestry:string,playerHeritage:string)=>({id:'pc',sourceCharacterId:'pc',side:'pc',playerAncestry,playerHeritage,level:1,feats:[],conditions:[],saves:{fortitude:5,reflex:5,will:5},skills:{},skillRanks:{},freeHands:1,hasCatFall:false} as unknown as Combatant);
 const rows=[["Bugbear","Koblak Bugbear","H16ph8CHJG0fpyqA",["emotion"],"success","criticalSuccess"],["Fleshwarp","Discarded Fleshwarp","OtqOC3ElpF444qMe",["transmutation"],"success","criticalSuccess"],["Sprite","Dijiang","TXBsQbzDg1AjJnop",["emotion"],"failure","success"],["Fetchling","Resolute Fetchling","VAo6NnrCEAAOUSkc",["emotion"],"success","criticalSuccess"],["Fleshwarp","Technological Fleshwarp","n2DKA0OQQcfvZRly",["emotion"],"success","criticalSuccess"],["Tengu","Jinxed Tengu","g4FRxyuHndZu4KTo",["curse","misfortune"],"success","criticalSuccess"],["Poppet","Wishborn Poppet","w5801ArZQCU8IXnU",["emotion","fear"],"success","criticalSuccess"]] as const;
@@ -18,6 +18,8 @@ for(const [a,h] of [['Ghoran','Strong Oak'],['Nagaji','Sacred Nagaji'],['Tripkee
  const actor=pc(a,h);
  assert.equal(maneuverDefenseDC(actor,'reflex','trip')-maneuverDefenseDC({...actor,playerHeritage:'other'},'reflex','trip'),2);
  assert.equal(heritageManeuverDefense(actor,'escape').length,0);
+ if(a==='Tripkee')assert.equal(maneuverDefenseDC(actor,'reflex','disarm')-maneuverDefenseDC({...actor,playerHeritage:'other'},'reflex','disarm'),2);
+ else assert.equal(resolveAthleticsDefenseDC(actor,'fortitude','grapple')-resolveAthleticsDefenseDC(actor,'fortitude'),2);
 }
 const wind=pc('Tripkee','Windweb Tripkee');
 assert.equal(ancestryFallingDamage(wind,30),0);
