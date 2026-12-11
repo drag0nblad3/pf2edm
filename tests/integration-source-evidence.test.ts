@@ -9,7 +9,7 @@ import {writeFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {loadArchive} from '../scripts/foundry-content-automation.mjs';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
-import {initializeCombatants,resolveCombatSkillCheck,resolveCombatPerceptionCheck,resolveRolledEffectSave,getEffectiveSave} from '../src/lib/combatEngine';
+import {initializeCombatants,resolveCombatSkillCheck,resolveCombatPerceptionCheck,resolveRolledEffectSave,resolveEffectiveSave,getEffectiveSave} from '../src/lib/combatEngine';
 import {setWornItemRule,activeWornItems} from '../src/lib/rules/imports/wornItemModifiers';
 import type {CharacterSheet,CombatEncounterData,SkillKey,Combatant,SpellSaveOutcome} from '../src/types/pf2e';
 import wornSaves from '../src/data/compendium/runtime-worn-save-rules.json';
@@ -184,7 +184,7 @@ for(const item of wornSaves.records){
  for(const m of item.saveModifiers){
   const id=item.id+'/rule:'+m.index,rule=raw.system.rules[m.index];
   assert.equal(rule.key,'FlatModifier',id);assert.equal(rule.type,m.type,id);assert.notEqual(rule.ignored,true,id);
-  assert.deepEqual(m.selectors,[rule.selector].flat().filter(s=>['saving-throw',...saveKeys].includes(s)),id);
+  assert.deepEqual(m.selectors,[rule.selector].flat().filter(s=>['saving-throw',...saveKeys,...saveKeys.map(k=>k+'-dc')].includes(s)),id);
   if('variant' in m&&m.variant){
    assert.equal(item.id,'equipment:P9v4lpVpLlL7AGnw');
    assert.equal(m.variant,'fear');assert.equal(m.value,3);assert.deepEqual(m.predicate,['item:trait:fear']);
@@ -202,10 +202,13 @@ for(const item of wornSaves.records){
    const baseStat=base.saves[save],rune={type:'item',value:tier};
    const staticMods=item.saveModifiers.filter(m=>(m.selectors.includes(save)||m.selectors.includes('saving-throw'))&&!m.predicate.length);
    assert.equal(getEffectiveSave(actor,save),baseStat+typedSubtotal([rune,...staticMods]),item.id+' static save');
-   for(const traits of traitSets){
+   for(const defenseDC of item.saveModifiers.some(m=>m.selectors.includes(save+'-dc'))?[false,true]:[false])for(const traits of traitSets){
     wornSaveContexts++;
-    const expected=item.saveModifiers.filter(m=>(m.selectors.includes(save)||m.selectors.includes('saving-throw'))&&matchesAll(m.predicate as Positive[],traits));
-    const roll=resolveRolledEffectSave(actor,save,10,baseStat+10,traits);
+    const expected=item.saveModifiers.filter(m=>(m.selectors.includes(save)||m.selectors.includes('saving-throw')||defenseDC&&m.selectors.includes(save+'-dc'))&&matchesAll(m.predicate as Positive[],traits));
+    const context={magical:traits.includes('item:magical'),forcedMovement:traits.includes('forced-movement'),inflictsProne:traits.includes('inflicts:prone'),inflictedConditions:traits.includes('inflicts:dazzled')?['Dazzled']:[]};
+    const effectTraits=traits.filter(t=>!['item:magical','forced-movement','inflicts:prone','inflicts:dazzled'].includes(t));
+    const resolve=(subject:Combatant,extra:Parameters<typeof resolveRolledEffectSave>[5]=[])=>defenseDC?resolveEffectiveSave(subject,save,extra,effectTraits,undefined,undefined,{...context,defenseDC:true}):resolveRolledEffectSave(subject,save,10,baseStat+10,effectTraits,extra,[],{magical:context.magical,movement:context});
+    const roll=resolve(actor);
     assert.equal(roll.total,baseStat+typedSubtotal([rune,...expected]),item.id+' '+save+' '+tier+' '+traits);
     for(const m of item.saveModifiers){
      const id=item.id+'/rule:'+m.index+('variant' in m&&m.variant?'/'+m.variant:'');
@@ -214,24 +217,24 @@ for(const item of wornSaves.records){
      if(found.length)assert.equal(found[0].modifier.value,m.value,id);
     }
     const extra={source:'fixture:competitor',type:'item' as const,value:4};
-    assert.equal(resolveRolledEffectSave(actor,save,10,baseStat+10,traits,[extra]).total,baseStat+typedSubtotal([rune,...expected,extra]),item.id+' stacking');
+    assert.equal(resolve(actor,[extra]).total,baseStat+typedSubtotal([rune,...expected,extra]),item.id+' stacking');
     for(const bad of rejected){
-     const result=resolveRolledEffectSave(bad,save,10,baseStat+10,traits);
+     const result=resolve(bad);
      assert.equal(result.total,sheet.saves[save],item.id+' invalid ownership/provenance');
      assert.ok(!result.trace.some(t=>t.modifier.source.startsWith(item.id+'/rule:')));
     }
     const duplicate={...actor,wornSaveState:{resilient:tier,sourceIds:[item.id,item.id]}};
-    assert.equal(resolveRolledEffectSave(duplicate,save,10,baseStat+10,traits).total,roll.total,item.id+' duplicate source');
+    assert.equal(resolve(duplicate).total,roll.total,item.id+' duplicate source');
     // An unowned source inserted into the persisted combat projection must not
     // be mistaken for an acquired item. Record current adapter boundary.
     const forged={...rejected[0],wornSaveState:{resilient:tier,sourceIds:[item.id]}};
-    for(const t of resolveRolledEffectSave(forged,save,10,baseStat+10,traits).trace){
+    for(const t of resolve(forged).trace){
      if(t.modifier.source.startsWith(item.id+'/rule:')){
       const id=item.id+'/rule:'+item.saveModifiers.find(m=>t.modifier.source.startsWith(item.id+'/rule:'+m.index))!.index;
       wornSaveOwnershipGaps.add(id);
       if(!wornCheckpointGaps.has(id)){
        const restored=checkpointRoundTrip(rejected[0],[{...equipped,equipment:[]}],encounter,c=>({...c,wornSaveState:{resilient:tier,sourceIds:[item.id]}}));
-       if(restored&&resolveRolledEffectSave(restored,save,10,baseStat+10,traits).trace.some(t=>t.modifier.source===id||t.modifier.source.startsWith(id+'/')))wornCheckpointGaps.add(id);
+       if(restored&&resolve(restored).trace.some(t=>t.modifier.source===id||t.modifier.source.startsWith(id+'/')))wornCheckpointGaps.add(id);
       }
      }
     }
