@@ -25,6 +25,7 @@ const grants={
  sentinel:{feat:{id:'feats:8foxmfC6FFT3oYpV',name:'Sentinel Dedication',level:2}},
  steelSkin:{root:{id:'feats:8foxmfC6FFT3oYpV',name:'Sentinel Dedication',level:2},feat:{id:'feats:uxwHHjWs3ehqtG4b',name:'Steel Skin',level:4}},
  wrestler:{feat:{id:'feats:5npovgLMUlvtot2J',name:'Wrestler Dedication',level:2}},
+ suplex:{root:{id:'feats:5npovgLMUlvtot2J',name:'Wrestler Dedication',level:2},feat:{id:'feats:9yko78REsaw7i2gr',name:'Suplex',level:4}},
  stageFighting:{root:{id:'feats:Dm0YMEvSY0qg0jA0',name:'Gladiator Dedication',level:2},feat:{id:'feats:1wTXeBrYU6BVEEOn',name:'Stage Fighting',level:4}},
  reactiveShield:{feat:{id:'feats:s6wXcQYmHbew14gC',name:'Bastion Dedication',level:2}},
  flurryOfBlows:{root:{id:'feats:renUpSO6MJXPSXow',name:'Monk Dedication',level:2},feat:{id:'feats:bBORql3kKsSyXllk',name:"Monk's Flurry",level:10},recharge:{kind:'recharge',clock:'round',delay:{kind:'die',sides:4}}},

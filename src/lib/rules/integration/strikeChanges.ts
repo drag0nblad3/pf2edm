@@ -1,3 +1,4 @@
+import {SUPLEX_SETTLE,applySuplexSettlement} from './wrestlerSuplex';
 import {STRIKE_CRITICAL_RECHARGE,applyPublishedCriticalRecharge} from './publishedCriticalRecharge';
 import {applyCrashReverberation} from './exemplarCrash';
 import {CRASH_AGAINST_ME} from '../imports/scopedClassRules';
@@ -140,6 +141,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
     const next=spendCarriedThrow(actor,{encounterId:d.encounterId,round:d.round},change.type==='strike.dagger-throw'?SCAVENGER_DAGGER_ID:change.type==='strike.javelin-throw'?ORC_JAVELIN_ID:DOCKHAND_BOTTLE_ID);
     return state.map(c=>c.id===actor.id?next:c);
   }
+  if(change.type===SUPLEX_SETTLE)return applySuplexSettlement(state,change);
   if(change.type==='strike.consume'){
    return state.map(c=>c.id===change.entityId?{...consumeFeintAttackEffects(c,String(d.targetId),d.ranged===false),
      conditions:consumeWhispersOfWeakness((c.weapons.some(w=>w.id===d.weaponId&&isReviewedWispShock(c,w))?revealWispShock(c,removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')):removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')),String(d.targetId)),
