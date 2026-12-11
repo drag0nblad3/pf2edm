@@ -40,8 +40,10 @@ export interface PrimitiveNativeContract<S,A> {
  readonly degreeInput?:{readonly producerType:string;readonly outcomes:readonly string[]};
  /** Guard against simultaneously reachable applications of what must be one native effect. */
  readonly maxPlanOccurrences?:number;
+ /** A reviewed unconditional operation separate from the degree outcome table. */
+ readonly independentOfEmptyOutcome?:true;
  /** A lifetime consumer may reference an earlier native grant in the same recipient and reachable branch. */
- readonly lifetimeInput?:{readonly producerType:string};
+ readonly lifetimeInput?:{readonly producerType:string}|{readonly producerTypes:readonly string[]};
  /** Only the exact operation is supplied, never the source name or neighboring
   * tree. Return native effect data after binding each requested requirement. */
  bind(operation:PrimitiveOperation,review:PrimitiveActionReview,authority:A,prior?:{producer:PrimitiveOperation;outcome:string},lifetimeProducer?:PrimitiveOperation):{ok:true;data:Readonly<Record<string,Json>>}|{ok:false;reason:string};
@@ -89,7 +91,7 @@ export class PrimitiveNativeRegistry<S,A>{
   const fanout=review.targetFanout==='independent';
   const target=review.action.target;
   const multi=target.min!==1||target.max!==1;
-  if(fanout&&(!Number.isSafeInteger(target.min)||!Number.isSafeInteger(target.max)||target.min<1||target.max<target.min||target.max>128))
+  if(fanout&&(!Number.isSafeInteger(target.min)||!Number.isSafeInteger(target.max)||target.min<(target.kind==='area'&&plan.operations.some(o=>o.type==='terrain.zone'&&o.scope==='action')?0:1)||target.max<target.min||target.max>128))
    fail(review.action.id,'invalid-target-fanout','Independent fanout needs bounded nonempty target cardinality');
   const hasAction=plan.operations.some(o=>o.scope==='action'),hasTarget=plan.operations.some(o=>o.scope==='target');
   const mixed=multi&&hasAction&&hasTarget;
@@ -98,6 +100,7 @@ export class PrimitiveNativeRegistry<S,A>{
   if(!mixed&&review.targetOrder!==undefined)
    fail(review.action.id,'unexpected-target-order','Mixed-scope ordering is not applicable');
   const effects:EffectDefinition[]=[];
+  const independentOfEmptyOutcome=new Set<string>();
   const domains=new Map<string,readonly string[]>();
   const producers=new Map<string,PrimitiveOperation>();
   const numericProducers=new Map<string,PrimitiveOperation>();
@@ -156,6 +159,7 @@ export class PrimitiveNativeRegistry<S,A>{
     if(bound.ok===false){fail(op.id,'native-binding-rejected',bound.reason);return false;}
     if(!isRecord(bound.data)||!isJson(bound.data)){fail(op.id,'invalid-native-data','Nonserializable native binding');return false;}
     effects.push({id,type:contract.handler.type,scope:op.scope,data:bound.data,...(gate?{when:gate}:{}),...(read?{read}:{})});
+    if(contract.independentOfEmptyOutcome&&!gate&&!read)independentOfEmptyOutcome.add(id);
     return true;
    };
    if(Object.hasOwn(op.data,'valueOutput')){
@@ -174,7 +178,7 @@ export class PrimitiveNativeRegistry<S,A>{
     const id=op.data.producerId,prior=isNonemptyString(id)?grantProducers.get(id):undefined;
     const guard=prior?.when&&validEffectOutcomeGate(prior.when)?effectOutcomeTests(prior.when):[];
     const tests=when?effectOutcomeTests(when):[];
-    if(!prior||!contract.lifetimeInput||prior.type!==contract.lifetimeInput.producerType||prior.scope!=='target'||op.scope!=='target'||!effects.some(e=>e.id===prior.id)||!guard.every(g=>tests.some(t=>t.effectId===g.effectId&&t.outcomes.every(v=>g.outcomes.includes(v))))){fail(op.id,'unsupported-lifetime-edge','Lifetime requires a reachable prior grant on the same recipient');continue;}
+    if(!prior||!contract.lifetimeInput||!('producerType' in contract.lifetimeInput?prior.type===contract.lifetimeInput.producerType:contract.lifetimeInput.producerTypes.includes(prior.type))||prior.scope!=='target'||op.scope!=='target'||!effects.some(e=>e.id===prior.id)||!guard.every(g=>tests.some(t=>t.effectId===g.effectId&&t.outcomes.every(v=>g.outcomes.includes(v))))){fail(op.id,'unsupported-lifetime-edge','Lifetime requires a reachable prior grant on the same recipient');continue;}
     if(emit(op.id,when,undefined,undefined,prior))grantProducers.set(op.id,occurrence);
    }else if(Object.hasOwn(op.data,'producerId')){
     const id=op.data.producerId;
@@ -209,7 +213,7 @@ export class PrimitiveNativeRegistry<S,A>{
    };
    tests.forEach(t=>visit(t.effectId));
    if(!tests.every(t=>domains.get(t.effectId)&&t.outcomes.every(v=>domains.get(t.effectId)!.includes(v)))||
-    effects.some(e=>!tests.some(t=>t.effectId===e.id)&&!upstream.has(e.id)&&e.scope==='target'&&
+    effects.some(e=>!tests.some(t=>t.effectId===e.id)&&!(m.outcome==='explicit-empty'&&independentOfEmptyOutcome.has(e.id))&&!upstream.has(e.id)&&e.scope==='target'&&
       (!e.when||!effectOutcomeTests(e.when).some(t=>tests.some(m=>m.effectId===t.effectId&&!m.outcomes.some(v=>t.outcomes.includes(v)))))))
     fail(m.id,'conflicting-outcome-marker','No-effect marker conflicts with another recipient effect or lacks a producer');
   }

@@ -1,3 +1,5 @@
+import {resolveSpellDC,resolveSpellAttackModifier} from './spellChecks';
+import {sereneSharedSpellDamage} from './sereneMutagenRules';
 import {settleConditionRecurringHealing} from './conditionRecurringHealing';
 import {grantRecurringConsumableTemporaryHp,settleCombatTemporaryHp} from './combatTemporaryHp';
 import {getTargetVisibilityState} from '../combat/visibility';
@@ -206,6 +208,19 @@ function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumabl
      const active={...baseline,conditions:[expected]};
      const check=(context:Parameters<typeof resolveCombatPerceptionCheck>[1])=>resolveCombatPerceptionCheck(active,context).trace.find(m=>m.modifier.source===expected.sourceId)?.modifier.value;
      if(check({})!==def.bonus||check({initiative:true})!==def.bonus||check({findingTrap:true})!==def.discoveryBonus||check({findingSecretDoor:true})!==def.discoveryBonus||resolveCombatPerceptionDC(active).total!==resolveCombatPerceptionDC(baseline).total)issues.push('probe:timed-dose-perception-context');
+    }
+    if(def.serene){
+     const clear={...t,conditions:[],feats:[],className:undefined,compiledEffects:undefined};
+     const active={...clear,conditions:[expected]};
+     if(resolveEffectSave(active,'will',['mental']).total-resolveEffectSave(clear,'will',['mental']).total!==Math.min(4,def.bonus+1)||
+      resolveEffectSave(active,'will').total-resolveEffectSave(clear,'will').total!==def.bonus||
+      resolveCombatPerceptionCheck(active,{}).total-resolveCombatPerceptionCheck(clear,{}).total!==def.bonus||
+      resolveCombatSkillCheck(active,'medicine').total-resolveCombatSkillCheck(clear,'medicine').total!==def.bonus||
+      applySaveFeatures(active,'will','success',{traits:['mental']})!==(def.bonus>=3?'criticalSuccess':'success')||
+      applySaveFeatures(active,'will','criticalFailure',{traits:['mental']})!==(def.bonus===4?'failure':'criticalFailure')||
+      resolveSpellDC(active,20,undefined,[],true).total!==19||resolveSpellDC(active,20).total!==20||
+      resolveSpellAttackModifier(active,10,{onOwnTurn:true}).total!==resolveSpellAttackModifier(clear,10,{onOwnTurn:true}).total-1||
+      sereneSharedSpellDamage(active.conditions,12,'4d6')!==8)issues.push('probe:mutagen-serene');
     }
     if(def.ommatophoric){
      const clear:Combatant={...t,x:2,y:2,size:'Medium',vision:'normal',conditions:[],compiledEffects:undefined};

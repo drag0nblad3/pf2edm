@@ -7,6 +7,8 @@ import {compiledEffectSpellRequest,executeCompiledEffectSpell} from '../src/lib/
 import {planCastExecution} from '../src/lib/rules/integration/spellCastResources';
 import {carriedIlluminationLights,illuminationGrant,LIGHT_SOURCE} from '../src/lib/rules/integration/illumination';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
+import {planRayLightCounteract} from '../src/lib/rules/integration/lightCounteract';
+import {resolveSpellDC} from '../src/lib/rules/integration/spellChecks';
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
 import type {StrikeGeometry} from '../src/lib/rules/integration/atomicStrike';
 
@@ -32,6 +34,11 @@ const first=cast(state,ezren.id,1);
 assert.equal(first.status,'completed');
 state=first.snapshot.state;
 assert.equal(state.find(c=>c.id===ezren.id)!.actionsRemaining,1);
+const light=state.find(c=>c.id===ezren.id)!.conditions.find(c=>illuminationGrant(c)?.sourceId===LIGHT_SOURCE)!;
+const statistic=ezren.spellcasters![option.casterIndex];
+const proof={rank:1,dc:resolveSpellDC(ezren,statistic.spellDC,statistic.ability).total};
+assert.deepEqual(illuminationGrant(light)?.counteract,proof);
+assert.deepEqual(planRayLightCounteract(state,foe,ezren,[],geometry.tileMap),[{bearerId:ezren.id,applicationId:light.applicationId!,...proof}]);
 const again=cast(state,ezren.id,2);
 assert.equal(again.status,'completed');
 const owned=(s:readonly Combatant[])=>s.flatMap(c=>c.conditions.filter(k=>illuminationGrant(k)?.ownerId===ezren.id));

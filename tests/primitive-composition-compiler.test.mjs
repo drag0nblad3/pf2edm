@@ -216,3 +216,40 @@ test('actual translated recipient condition compiles to one native predicate pro
  assert.equal(compilePrimitiveSteps([op('composition.branch',{when:{recipient:{trait:'unknown'}},then:[hit]})]).status,'blocked');
  assert.equal(compilePrimitiveSteps([op('damage.combat-application',{recipient:'recipient',formula:'1d6',type:'fire',formulaBinding:'prior-amount-review'})]).status,'blocked');
 });
+
+test('exact prior condition lifetimes and trait-selected damage packets compile fail closed',()=>{
+ const parent={...op('condition.apply',{recipient:'recipient',conditionId:'conditions:frightened',name:'Frightened',value:2}),result:'parent'};
+ const child={...op('condition.apply',{recipient:'recipient',conditionId:'conditions:slowed',name:'Slowed',value:1,lifetimeBinding:{kind:'prior-condition',conditionId:'conditions:frightened',name:'Frightened'}}),using:'parent'};
+ const linked=compilePrimitiveSteps([parent,child]);
+ assert.equal(linked.status,'compiled-unbound',JSON.stringify(linked.issues));
+ assert.equal(linked.operations[1].data.producerId,linked.operations[0].id);
+ assert.equal(compilePrimitiveSteps([child,parent]).status,'blocked');
+ assert.equal(compilePrimitiveSteps([parent,{...child,input:{...child.input,duration:{value:1,unit:'round'}}}]).status,'blocked');
+ const grouped=(packets)=>op('damage.combat-application',{recipient:'recipient',packets,multiplier:2,rounding:'whole-roll'});
+ const base={formula:'1d6',type:'cold'},extra={formula:'1d6',type:'spirit',recipientTrait:'holy'};
+ const plan=compilePrimitiveSteps([grouped([base,extra])]);
+ assert.equal(plan.status,'compiled-unbound',JSON.stringify(plan.issues));
+ assert.deepEqual(plan.operations[0].data.packets,[base,extra]);
+ assert.equal(compilePrimitiveSteps([grouped([extra])]).status,'blocked');
+ assert.equal(compilePrimitiveSteps([grouped([base,{...extra,recipientTrait:'unknown'}])]).status,'blocked');
+});
+
+test('effective condition lifetime requires an earlier condition producer and rejects conflicting duration',()=>{
+ const parent={...op('condition.apply',{recipient:'recipient',conditionId:'conditions:frightened',name:'Frightened',value:2}),result:'parent'};
+ const child={...op('condition.apply',{recipient:'recipient',conditionId:'conditions:slowed',name:'Slowed',value:1,lifetimeBinding:{kind:'effective-condition',conditionId:'conditions:frightened',name:'Frightened'}}),using:'parent'};
+ const plan=compilePrimitiveSteps([parent,child]);
+ assert.equal(plan.status,'compiled-unbound',JSON.stringify(plan.issues));
+ assert.equal(plan.operations[1].data.producerId,plan.operations[0].id);
+ assert.equal(compilePrimitiveSteps([child,parent]).status,'blocked');
+ assert.equal(compilePrimitiveSteps([parent,{...child,input:{...child.input,duration:{value:1,unit:'round'}}}]).status,'blocked');
+});
+
+test('temporary terrain lowers only explicit finite ground zone policies',()=>{
+ const policy={anchor:'target-space',difficult:false,duration:{boundary:'end',owner:'recipient',turn:'next'},damage:{formula:'2d6',type:'fire',trigger:'end-turn'}};
+ const plan=compilePrimitiveSteps([op('effect.terrain-zone',policy)]);
+ assert.equal(plan.status,'compiled-unbound',JSON.stringify(plan.issues));assert.equal(plan.operations[0].type,'terrain.zone');assert.equal(plan.operations[0].scope,'target');
+ const area={...policy,anchor:'cast-area',difficult:true,duration:{value:1,unit:'round'},damage:{formula:'1d4',type:'piercing',trigger:'enter-square',save:{statistic:'reflex',basic:true}}};
+ const result=compilePrimitiveSteps([op('effect.terrain-zone',area)]);assert.equal(result.status,'compiled-unbound');assert.equal(result.operations[0].scope,'action');
+ assert.equal(compilePrimitiveSteps([op('effect.terrain-zone',{...policy,anchor:'cast-area'})]).status,'blocked');
+ assert.equal(compilePrimitiveSteps([op('effect.terrain-zone',{...policy,damage:{...policy.damage,trigger:'anything'}})]).status,'blocked');
+});

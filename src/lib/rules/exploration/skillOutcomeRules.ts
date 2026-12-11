@@ -1,7 +1,8 @@
-import type {ImportedFeat} from '../../../types/pf2e';
+import {stagedChoiceSkillDegrees} from '../integration/temporaryMutagenSkills';
+import type {ConditionInstance,ImportedFeat} from '../../../types/pf2e';
 import type {DegreeAdjustment} from '../resolution/checks';
 
-type SkillOwner={level:number;feats?:readonly ImportedFeat[]};
+type SkillOwner={level:number;feats?:readonly ImportedFeat[];conditions?:readonly ConditionInstance[];persistentConditions?:readonly ConditionInstance[]};
 type SkillOutcomeRule={
  source:string;minimumLevel:number;action:string;skill:string|readonly string[];minimumRank:number;
  degreeAdjustments?:readonly DegreeAdjustment[];
@@ -38,6 +39,6 @@ export function skillOutcomeContributions(owner:SkillOwner,action:string,skill:s
   owner.level>=rule.minimumLevel&&owner.feats?.some(f=>f.level>=rule.minimumLevel&&f.level<=owner.level&&
    (f.sourceLink?f.sourceLink.documentId===rule.source&&f.sourceLink.revision===revision&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===rule.source):
     (f.publishedFeatSourceId??f.id)===rule.source)));
- return {degreeAdjustments:applicable.flatMap(r=>r.degreeAdjustments??[]),
+ return {degreeAdjustments:[...applicable.flatMap(r=>r.degreeAdjustments??[]),...stagedChoiceSkillDegrees(owner.conditions??owner.persistentConditions??[],skill,action)],
   extraCriticalFacts:Math.max(0,...applicable.map(r=>r.extraCriticalFacts&&rank!>=r.extraCriticalFacts.minimumRank?r.extraCriticalFacts.count:0))};
 }

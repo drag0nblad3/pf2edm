@@ -1,3 +1,4 @@
+import {groupedDamage} from './primitiveGroupedDamageContract.mjs';
 import {sourceContracts} from './primitiveSourceContracts.mjs';
 import {movementContracts} from './primitiveMovementContracts.mjs';
 const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
@@ -11,16 +12,6 @@ const formula=x=>typeof x==='string'&&/^(?:[1-9][0-9]{0,2}d(?:4|6|8|10|12|20)(?:
 const damageTypes=['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void','positive','negative'];
 // A shared area roll may carry each recipient's own persistent rider.
 const sharedPersistent=v=>v===undefined||Array.isArray(v)&&v.length>=1&&v.length<=8&&v.every(p=>exact(p,['formula','type'])&&formula(p.formula)&&damageTypes.includes(p.type))&&new Set(v.map(p=>p.type)).size===v.length;
-const groupedDamage=i=>{
- const packet=p=>exact(p,['formula','type'])&&formula(p.formula)&&damageTypes.includes(p.type);
- const persistent=p=>packet(p)||exact(p,['formula','type','persistentMultiplier'])&&formula(p.formula)&&damageTypes.includes(p.type)&&p.persistentMultiplier===.5;
- if(!exact(i,['recipient','packets','multiplier','rounding'],['persistent','repeat','lifetimeBinding'])||i.recipient!=='recipient'||!Array.isArray(i.packets)||(!i.packets.length&&(!Array.isArray(i.persistent)||!i.persistent.length||i.multiplier!==1))||i.packets.length>8||!i.packets.every(packet)||![0.5,1,2].includes(i.multiplier)||!['whole-roll','per-type'].includes(i.rounding)||
-  i.repeat!==undefined&&(i.repeat!=='allocated-units'||i.packets.length!==1||i.multiplier!==1||i.persistent?.length)||
-  i.persistent!==undefined&&(!Array.isArray(i.persistent)||i.persistent.length>8||!i.persistent.every(persistent)||new Set(i.persistent.map(p=>p.type)).size!==i.persistent.length))return problem('unsupported-input','Expected explicit grouped damage and independently scaled persistent packets');
- const link=i.lifetimeBinding;
- if(link!==undefined&&(!exact(link,['kind','conditionId','name'])||link.kind!=='prior-condition'||!text(link.conditionId)||!text(link.name)||!i.persistent?.length||i.repeat!==undefined))return problem('unsupported-input','Expected exact prior condition grant');
- return {scope:'target',operation:'damage.apply',data:{recipient:i.recipient,packets:i.packets,multiplier:i.multiplier,rounding:i.rounding,persistent:i.persistent??[],...(i.repeat?{repeat:i.repeat}:{}),...(link?{lifetimeBinding:link}:{})},requires:['damage-policy','roll-identity','grouped-packet-policy','owning-application',...(link?['prior-condition-ownership']:[])],...(link?{input:{kind:'condition-grant',explicit:true}}:{}),output:{kind:'damage-amount',aliases:[]}};
-};
 const scopeOf=x=>x==='origin'?'action':'target';
 const problem=(code,message)=>({code,message});
 /** Lower one primitive; runtime binds source authority. */
@@ -50,11 +41,11 @@ const leafContracts={
  },
  'effect.duration':i=>exact(i,['policy'])&&i.policy==='end-owning-effect'?{scope:'target',operation:'effect.remove-owning',data:{},requires:['owning-application']}:problem('unsupported-input','Duration declaration is not an effect removal'),
  'vitality.healing':i=>{
-  if(!exact(i,['recipient'],['formula','valueBinding'])||!actor(i.recipient)||Object.hasOwn(i,'formula')===Object.hasOwn(i,'valueBinding')||
+  if(!exact(i,['recipient'],['formula','valueBinding','recoveryPolicy'])||!actor(i.recipient)||Object.hasOwn(i,'formula')===Object.hasOwn(i,'valueBinding')||i.recoveryPolicy!==undefined&&(i.recoveryPolicy!=='preserve-wounded'||!Object.hasOwn(i,'formula'))||
    (Object.hasOwn(i,'formula')?!formula(i.formula):!['source-instance-listed-value','prior-damage','prior-hp-lost','prior-shared-roll'].includes(i.valueBinding)))return problem('unsupported-input','Expected one reviewed healing amount');
   const value=Object.hasOwn(i,'formula')?{kind:'formula',formula:i.formula}:{kind:i.valueBinding};
   const prior=['prior-damage','prior-hp-lost','prior-shared-roll'].includes(value.kind);
-  return {scope:scopeOf(i.recipient),operation:'vitality.healing',data:{recipient:i.recipient,value,...(prior?{valueOutput:value.kind==='prior-damage'?'damage':value.kind==='prior-shared-roll'?'rolled-amount':'hp-lost'}:{})},requires:['healing-policy',...(value.kind==='formula'?['roll-identity']:prior?['prior-native-amount']:['source-instance-listed-value'])],...(prior?{input:{kind:value.kind==='prior-shared-roll'?'shared-amount':'damage-amount',explicit:true}}:{})};
+  return {scope:scopeOf(i.recipient),operation:'vitality.healing',data:{recipient:i.recipient,value,...(i.recoveryPolicy?{recoveryPolicy:i.recoveryPolicy}:{}),...(prior?{valueOutput:value.kind==='prior-damage'?'damage':value.kind==='prior-shared-roll'?'rolled-amount':'hp-lost'}:{})},requires:['healing-policy',...(value.kind==='formula'?['roll-identity']:prior?['prior-native-amount']:['source-instance-listed-value'])],...(prior?{input:{kind:value.kind==='prior-shared-roll'?'shared-amount':'damage-amount',explicit:true}}:{})};
  },
  'vitality.temporary-hp':i=>{
   const d=i.duration,rounds=d===null?null:d?.unit==='round'||d?.unit==='rounds'?d.value:d?.unit==='minute'||d?.unit==='minutes'?d.value*10:0;

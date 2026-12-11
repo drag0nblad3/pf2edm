@@ -405,7 +405,7 @@ export const DEDICATIONS: DedicationDefinition[] = [
   {
     name: 'Wrestler Dedication', foundryId: '5npovgLMUlvtot2J', source: PC2, level: 2, group: 'martial',
     summary: 'Expert in Athletics and Titan Wrestler; no penalty for lethal unarmed attacks; +2 Fortitude DC against Grapple and Swallow Whole.',
-    skills: [{ kind: 'expert', skill: 'athletics' }], grants: ['Titan Wrestler'], lethalUnarmed: true,
+    skills: [{ kind: 'expert', skill: 'athletics' }], grants: ['Titan Wrestler'],
     manual: ['+2 circumstance bonus to Fortitude DC against Grapple and Swallow Whole.'],
   },
   {

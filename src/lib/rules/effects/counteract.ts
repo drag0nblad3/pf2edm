@@ -2,6 +2,14 @@ import type {SaveDegree} from './afflictions';
 export type CounteractTarget =
   | {kind:'spell';rank:number;dc:number}
   | {kind:'nonspell';level:number;dc:number};
+/** Independently bound original-source data; reject extra or ambiguous fields. */
+export function validCounteractTarget(value:unknown):value is CounteractTarget{
+ if(!value||typeof value!=='object'||Array.isArray(value))return false;
+ const v=value as Record<string,unknown>;
+ if(Object.keys(v).length!==3||typeof v.dc!=='number'||!Number.isSafeInteger(v.dc)||v.dc<=0)return false;
+ return v.kind==='spell'?typeof v.rank==='number'&&Number.isSafeInteger(v.rank)&&v.rank>=0&&v.rank<=10:
+   v.kind==='nonspell'&&typeof v.level==='number'&&Number.isSafeInteger(v.level)&&v.level>=-1;
+}
 export function counteractRank(target:CounteractTarget):number{
   const n=target.kind==='spell'?target.rank:target.level;
   if(!Number.isSafeInteger(n)||(target.kind==='spell'&&n<0)||!Number.isSafeInteger(target.dc)||target.dc<0)throw new Error('Invalid counteract target');

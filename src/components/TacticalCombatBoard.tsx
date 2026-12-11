@@ -725,7 +725,7 @@ function useTacticalBoardController({
   /**
    * Use Consumable (tracks expended items for Post-Session Character Changes!)
    */
-  const handleUseConsumable = (itemId: string) => executeBoardConsumable({ pendingHeroReroll, tryNativeDamageItem, tryNativeHealingItem, tryNativeBomb:(itemId,targetId)=>tryNativeBomb({kind:'held',itemId},targetId), activeCombatant, activeActionsRemaining, combatants, selectedTarget, showResultBanner, spendActions, focusActionAndReturn, spawnVfx, applyDamageToCombatant, pushLog, tileMap, recordEnemyAcDeduction, setCombatants, healCombatant, spawnFloat, setConsumablesUsedByPc }, itemId);
+  const handleUseConsumable = (itemId: string,mutagenSkill?:string) => executeBoardConsumable({ pendingHeroReroll, tryNativeDamageItem, tryNativeHealingItem, tryNativeBomb:(itemId,targetId)=>tryNativeBomb({kind:'held',itemId},targetId), activeCombatant, activeActionsRemaining, combatants, selectedTarget, showResultBanner, spendActions, focusActionAndReturn, spawnVfx, applyDamageToCombatant, pushLog, tileMap, recordEnemyAcDeduction, setCombatants, healCombatant, spawnFloat, setConsumablesUsedByPc }, itemId,mutagenSkill);
 
   /**
    * PF2e Remastered Companion, Eidolon & Minion RAW Controls
@@ -766,7 +766,7 @@ function useTacticalBoardController({
       publishTurnBoundary(result);
       return;
     }
-    if(nativeRegeneration){setPilotError('Native turn boundary unavailable; legacy advancement refused.');return;}
+    if(nativeRegeneration||combatants.some(a=>a.temporaryTerrain?.length)){setPilotError('Native turn boundary unavailable; legacy advancement refused.');return;}
     if(recovery&&!legacyRecovery){
       executeBoardDyingRecovery({activeCombatant,setCombatants,pushLog,handleEndTurn:()=>finishTurn(undefined,true)},recovery==='heroic');return;
     }

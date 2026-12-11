@@ -26,12 +26,13 @@ export function projectCombatToolkit(pc:CharacterSheet,item:InventoryItemEntry):
 }
 /** Worn tools can be drawn and replaced within their activity. A held kit
  * uses the hand already allocated to it; no implicit draw or borrowing. */
-export function battleMedicineToolkit(actor:Combatant):CombatToolkitFacts|undefined{
+export function readyHealingToolkitItem(actor:Combatant){
  if(actor.side!=='pc'||!actor.heldWeaponHands)return;
  return actor.carriedItems?.filter(i=>i.toolkit?.kind==='healing'&&
   (i.toolkit.worn?availableHands(actor)>0:actor.heldItemHands?.[i.id]===i.hands&&(!i.initialContainerId||actor.unpackedItemIds?.includes(i.id))))
-  .map(i=>i.toolkit!).sort((a,b)=>b.bonus-a.bonus)[0];
+  .sort((a,b)=>b.toolkit!.bonus-a.toolkit!.bonus)[0];
 }
+export function battleMedicineToolkit(actor:Combatant):CombatToolkitFacts|undefined{return readyHealingToolkitItem(actor)?.toolkit;}
 /** Repair needs both hands, including any hand already holding the kit. */
 export function combatRepairToolkit(actor:Combatant):CombatToolkitFacts|undefined{
  if(actor.side!=='pc'||!actor.heldWeaponHands)return;
