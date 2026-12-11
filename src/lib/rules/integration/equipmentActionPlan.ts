@@ -99,11 +99,11 @@ export function planEquipmentAction(state:readonly Combatant[],actorId:string,id
  if(id!==PICKUP_PHYSICAL&&publishedReloadEquipmentOwner(actor)&&(selection.kind==='shield'?!publishedPhysicalShield(actor):!weapon||publishedPhysicalWeaponHands(actor,weapon.id)!==weaponHands(weapon)))return {route:'rejected',reason:'Unbound physical NPC equipment'};
  if(isCrossbowAce(id)&&(!geometry||!hasCrossbowAce(actor)||!weapon||weapon.group!=='crossbow'||weapon.reload!==1||weapon.loaded!==false||!actor.heldWeaponHands||!canReloadWeapon(actor,weapon)))return {route:'rejected',reason:'Requires Crossbow Ace and held unloaded reload-1 crossbow'};
  if(id===RACONTEUR_DEMORALIZE){
-   if(!geometry?.strike||geometry.strike.turnOwnerId!==actor.id||!weapon||!['firearm','crossbow'].includes(weapon.group)||selection.kind!=='weapon'||!hasRaconteurReload(actor))return {route:'rejected',reason:'Requires Pistolero and a reloadable firearm or crossbow'};
-   const ids=raconteurObservers(selection);
-   if(selection.diversionMode==='diversion'){
+   if(!geometry?.strike||geometry.strike.turnOwnerId!==actor.id||!weapon||!['firearm','crossbow'].includes(weapon.group)||requested.kind!=='weapon'||!hasRaconteurReload(actor))return {route:'rejected',reason:'Requires Pistolero and a reloadable firearm or crossbow'};
+   const ids=raconteurObservers(requested);
+   if(requested.diversionMode==='diversion'){
      if(!ids.length||new Set(ids).size!==ids.length||ids.some(id=>!spokenDiversionEligible(actor,state.find(c=>c.id===id),geometry.tileMap)))return {route:'rejected',reason:'Select eligible distracting-words observers'};
-   }else if(selection.diversionMode!==undefined&&selection.diversionMode!=='demoralize'||selection.diversionTargetIds!==undefined||!raconteurTargetEligible(state,actor,state.find(c=>c.id===selection.diversionTargetId),geometry.tileMap))return {route:'rejected',reason:'Select one eligible Demoralize target'};
+   }else if(requested.diversionMode!==undefined&&requested.diversionMode!=='demoralize'||requested.diversionTargetIds!==undefined||!raconteurTargetEligible(state,actor,state.find(c=>c.id===requested.diversionTargetId),geometry.tileMap))return {route:'rejected',reason:'Select one eligible Demoralize target'};
  }
  if(id===COVERED_RELOAD&&(!geometry||geometry.strike?.turnOwnerId!==actor.id||!hasCoveredReload(actor)||!weapon||!['firearm','crossbow'].includes(weapon.group)||weapon.reload!==1||weapon.loaded!==false||!actor.heldWeaponHands||!canReloadWeapon(actor,weapon)))return {route:'rejected',reason:'Requires Sniper Covered Reload and held unloaded reload-1 firearm or crossbow'};
  if(isCoverReload(id)&&(!geometry||!canTakeCoverForCrossbow(state,actor,geometry)))return {route:'rejected',reason:'Requires a valid Take Cover position'};
