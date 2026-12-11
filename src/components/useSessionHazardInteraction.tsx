@@ -47,7 +47,7 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
     if(!progress||progress.currentNodeId!==currentNode?.id||JSON.stringify(progress.partyHp)!==JSON.stringify(partyHp)||JSON.stringify(progress.partyConditions??{})!==JSON.stringify(partyConditions??{})||JSON.stringify(progress.simpleHazardStates??{})!==JSON.stringify(simpleHazardStates??{})||JSON.stringify(progress.sessionFlags)!==JSON.stringify(sessionFlags))throw Error('Area hazard checkpoint not current');
     const result=await commitAreaApproach(campaignId,session,progress,party,action,crypto.randomUUID(),{next:Math.random});
     adoptHazard(result.progress);
-    setHazardMessage('The hazard is spent. '+result.receipt.request.targetIds.length+' agent(s) were in the affected area.');
+    setHazardMessage(result.receipt.request.actionId==='hazard:disable'?(result.receipt.events[0]?.data.degree==='success'||result.receipt.events[0]?.data.degree==='criticalSuccess'?'The hazard is disabled.':'Disable attempt failed; the hazard remains armed.'):'The hazard is spent. '+result.receipt.request.targetIds.length+' agent(s) were in the affected area.');
    }catch(error){setHazardMessage(String(error));}
    finally{hazardLock.current=false;setHazardBusy(false);}
   };
