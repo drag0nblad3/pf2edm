@@ -215,3 +215,33 @@ for(const [id,value,kind] of tonicRows){
  assert.equal(proof.activationVerified,true,JSON.stringify(proof));
 }
 console.log('Ten tonic variants: action and stock, initial temp HP, actual start boundary, expiry and competing pools');
+
+import {resolveCombatPerceptionCheck,resolveCombatPerceptionDC} from '../src/lib/rules/combat/statistics';
+for(const [id,bonus] of [['7Y2yOr4ltpP2tyuL',1],['lPcnDlBGz5QwCMYw',2],['xWCdsGSwLLTeX6tQ',3]] as const){
+ const source=lookupEquipment('equipment:'+id)!;
+ assert.ok(source.d.includes('+'+bonus+' item bonus'));
+ const dose:ConsumableItem={...item,name:source.n,equipmentSourceId:source.id,healFormula:undefined};
+ const owner:Combatant={...actor,perception:5,conditions:[],feats:[],className:undefined,consumables:[dose],carriedItems:actor.carriedItems!.map(i=>({...i,name:dose.name}))};
+ const result=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'perception-dose:'+id,owner.id,dose.id,{...geometry,nowSeconds:120},{next:()=>{throw Error('No healing roll for a perception dose');}});
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('Perception dose failed: '+id);
+ const after=result.result.snapshot.state[0];
+ const check=(a:Combatant,context:Parameters<typeof resolveCombatPerceptionCheck>[1]={})=>resolveCombatPerceptionCheck(a,context).total;
+ assert.equal(check(after)-check(owner),bonus);
+ assert.equal(check(after,{initiative:true})-check(owner,{initiative:true}),bonus);
+ assert.equal(check(after,{findingTrap:true})-check(owner,{findingTrap:true}),bonus+1);
+ assert.equal(check(after,{findingSecretDoor:true})-check(owner,{findingSecretDoor:true}),bonus+1);
+ assert.equal(check(after,{initiative:true,findingTrap:true})-check(owner,{initiative:true,findingTrap:true}),bonus);
+ assert.equal(resolveCombatPerceptionDC(after).dc,resolveCombatPerceptionDC(owner).dc);
+ assert.equal(resolveCombatPerceptionCheck(after,{},[{source:'stronger-item',type:'item',value:5}]).total,check(owner)+5);
+ assert.equal(after.actionsRemaining,2);
+ assert.equal(after.currentHp,owner.currentHp);
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+ const effect=after.conditions.find(c=>c.sourceId===source.id)!;
+ assert.equal(effect.expiresAtSeconds,3720);
+ const expired={...after,conditions:advanceElapsedConditions(after.conditions,3720)};
+ assert.equal(check(expired,{findingTrap:true}),check(owner,{findingTrap:true}));
+ assert.equal(check({...after,conditions:[{...effect,value:99}]}),check(owner));
+ assert.equal(probePartyConsumables({...owner,sourceCharacterId:'eagle-eye-probe'},geometry.encounter)[0].activationVerified,true);
+}
+assert.equal(isNativeDrinkConsumable({...item,equipmentSourceId:'equipment:kicNrnZz1KjJYRVI',healFormula:undefined}),false);
+console.log('Eagle Eye: three exact tiers, ordinary, initiative and discovery checks, no passive DC, expiry and stacking');
