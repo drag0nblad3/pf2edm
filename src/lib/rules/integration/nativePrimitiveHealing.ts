@@ -104,6 +104,7 @@ export function nativePrimitiveHealing(lookup:(actionId:string)=>ActionDefinitio
   handler,fanout:'independent',
   bind(op,_review,authority):{ok:true;data:Readonly<Record<string,Json>>}|{ok:false;reason:string}{
    const d=op.data;
+   const preserve=d.recoveryPolicy==='preserve-wounded';
    const polarity=authority?.healingPolarity;
    if(polarity!==undefined&&polarity!=='vitality'&&polarity!=='void')return {ok:false,reason:'Invalid reviewed healing polarity'};
    const typed:Record<string,Json>=polarity?{healingPolarity:polarity}:{};
@@ -117,10 +118,10 @@ export function nativePrimitiveHealing(lookup:(actionId:string)=>ActionDefinitio
     exact(d,['recipient','value'])&&['origin','recipient'].includes(String(d.recipient))&&exact(d.value,['kind'])&&d.value.kind==='source-instance-listed-value')
      return {ok:true,data:{recipient:d.recipient as string,valueBinding:'source-instance-listed-value',magical:authority.magical,...typed}};
    if(!authority||authority.ordinaryHealing!==true||authority.rollPolicy!=='individual'||typeof authority.magical!=='boolean'||
-    !(exact(d,['recipient','value'])||exact(d,['recipient','value','recoveryPolicy'])&&d.recoveryPolicy==='preserve-wounded')||!['origin','recipient'].includes(String(d.recipient))||
+    !(exact(d,['recipient','value'])||exact(d,['recipient','value','recoveryPolicy'])&&preserve)||!['origin','recipient'].includes(String(d.recipient))||
     !exact(d.value,['kind','formula'])||d.value.kind!=='formula'||!literal(d.value.formula))
      return {ok:false,reason:'Only independently reviewed ordinary literal/formula healing supported'};
-   return {ok:true,data:{recipient:d.recipient as string,formula:d.value.formula,magical:authority.magical,...typed,...(d.recoveryPolicy==='preserve-wounded'?{recoveryPolicy:d.recoveryPolicy}:{})}};
+   return {ok:true,data:{recipient:d.recipient as string,formula:d.value.formula,magical:authority.magical,...typed,...(preserve?{recoveryPolicy:'preserve-wounded'}:{})}};
   }
  },mutate(state,change:StateChange){
   const d=change.data;
