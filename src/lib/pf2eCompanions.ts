@@ -1,4 +1,4 @@
-import {createPrototypeConstruct,validConstructChoice} from './rules/integration/constructCompanion';
+import {createPrototypeConstruct,validConstructChoice,projectedConstructStage,type ConstructStage} from './rules/integration/constructCompanion';
 import {rescaledCompanionHp,recoverCompanionHp} from './campaigns/companionVitality';
 import { applyFamiliarStats } from './characterCompanionStats';
 import {
@@ -506,7 +506,7 @@ export function rescaleCompanionToLevel(
   newMasterAc: number,
   /** Whether the master has a Mature ... Companion feat (see hasMatureCompanionFeat). */
   mature = comp.isMature ?? false,
-  advancedConstruct=comp.constructAdvanced===true
+  advancedConstruct:ConstructStage|boolean=projectedConstructStage(comp)
 ): CompanionProfile {
   const rebuilt =
     comp.kind==='minion'&&validConstructChoice(comp.constructPrototype)
