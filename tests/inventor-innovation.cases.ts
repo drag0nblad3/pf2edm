@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {projectWeaponInnovation,innovationWeaponTraits,wieldedInnovation,isInnovationStartingGrant} from '../src/lib/rules/integration/inventorInnovation';
+import {classCriticalEligibility} from '../src/lib/rules/integration/classCriticalPredicates';
+import {criticalSpecializationActive,criticalSpecializationSupported} from '../src/lib/rules/integration/criticalSpecialization';
 import type {Combatant} from '../src/types/pf2e';
 const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Inventor',1),primaryWeaponId:'longsword',secondaryWeaponId:'mace'});
 const i=projectWeaponInnovation(pc);assert.ok(i);
@@ -14,3 +16,18 @@ assert.equal(wieldedInnovation(actor)?.id,i.weaponId);
 assert.equal(wieldedInnovation({...actor,heldWeaponHands:{}}),undefined);
 assert.equal(projectWeaponInnovation({...pc,inventory:pc.inventory?.filter(row=>row.id!==i.itemId)}),undefined);
 assert.equal(projectWeaponInnovation({...pc,feats:[]}),undefined);
+
+/** The level-five class rule grants specialization only to the tracked weapon. */
+const expert=buildCharacterSheetFromDraft({...createRecommendedDraft('Inventor',5),primaryWeaponId:'longsword',secondaryWeaponId:'mace'});
+const expertInnovation=projectWeaponInnovation(expert);assert.ok(expertInnovation);
+const expertWeapon=expert.weapons.find(w=>w.id===expertInnovation.weaponId)!;
+const backup=expert.weapons.find(w=>w.id!==expertInnovation.weaponId)!;
+const expertActor:Combatant={...actor,id:'comb-pc-'+expert.id,level:5,feats:expert.feats,weapons:expert.weapons,weaponInnovation:expertInnovation,heldWeaponHands:{[expertWeapon.id]:1},conditions:[],criticalSpecializationFromClass:true,classDC:expert.classDC};
+assert.equal(classCriticalEligibility(expertActor,expertWeapon),true);
+assert.equal(criticalSpecializationActive(expertActor,expertWeapon),true);
+assert.equal(classCriticalEligibility(expertActor,backup),false);
+assert.equal(criticalSpecializationSupported(expertActor,backup),true);
+assert.equal(classCriticalEligibility({...expertActor,level:4},expertWeapon),false);
+assert.equal(classCriticalEligibility({...expertActor,weaponInnovation:undefined},expertWeapon),false);
+assert.equal(classCriticalEligibility({...expertActor,feats:[]},expertWeapon),false);
+assert.equal(classCriticalEligibility(expertActor,{...expertWeapon,id:'other-copy'}),false);
