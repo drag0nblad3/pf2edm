@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import type {Combatant,ConditionInstance,SkillKey} from '../src/types/pf2e';
 import {hero} from './rules-atomic-strike.core-reactions-checkpoints.cases';
-import {temporaryMutagenSkillRules,temporarySkillProficiency,bindTemporaryMutagenSkillChoice,projectTemporarySkill,projectCombatTemporarySkill,createdMutagenChoice,storedMutagenChoice,combatTemporaryLores,mutagenLoreSubject} from '../src/lib/rules/integration/temporaryMutagenSkills';
+import {temporaryMutagenSkillRules,temporarySkillProficiency,bindTemporaryMutagenSkillChoice,projectTemporarySkill,projectCombatTemporarySkill,createdMutagenChoice,storedMutagenChoice,combatTemporaryLores,mutagenLoreSubject,prepareTemporaryMutagenGrant,activationMutagenSkillOptions} from '../src/lib/rules/integration/temporaryMutagenSkills';
 import {applyDegreeAdjustments} from '../src/lib/rules/resolution/checks';
 import {skillOutcomeContributions} from '../src/lib/rules/exploration/skillOutcomeRules';
 import {timedConsumableSkillModifiers,timedConsumableWeaponAttackDrawbacks} from '../src/lib/rules/integration/timedConsumableEffects';
@@ -73,3 +73,16 @@ assert.deepEqual(loreActor.lores,[]);
 assert.deepEqual(combatTemporaryLores({...loreActor,conditions:[]}),[]);
 const conflicting={...loreActor,lores:[{name:'Sailing Lore',modifier:3,profRank:0 as const},{name:'sailing',modifier:3,profRank:0 as const}]};
 assert.deepEqual(combatTemporaryLores(conflicting),conflicting.lores);
+
+const silver='equipment:YwRAHWW8yUI07sy9';
+const silverItem={id:'silver-dose',name:'Silvertongue',equipmentSourceId:silver,category:'elixir' as const,quantity:1,usedThisSession:0};
+const target:Combatant={...hero,sourceCharacterId:'character',level:10,conditions:[],companionKind:undefined,masterCombatantId:undefined,playerAttributes:{str:0,dex:0,con:0,int:3,wis:0,cha:3},skills:{diplomacy:15,arcana:3},skillRanks:{diplomacy:2,arcana:0},lores:[{name:'Sailing Lore',modifier:15,profRank:2}]};
+assert.deepEqual(activationMutagenSkillOptions(silverItem,target).map(s=>s.key).sort(),['diplomacy','lore:sailing']);
+assert.equal(prepareTemporaryMutagenGrant(silverItem,target,'diplomacy')?.originalRank,2);
+assert.equal(prepareTemporaryMutagenGrant(silverItem,target,'arcana'),undefined);
+assert.equal(prepareTemporaryMutagenGrant(silverItem,target,'lore:sailing')?.originalRank,2);
+assert.equal(prepareTemporaryMutagenGrant(silverItem,target,undefined),undefined);
+assert.equal(prepareTemporaryMutagenGrant({...silverItem,mutagenSkillChoice:stored},target,'diplomacy'),undefined);
+const cognitiveItem={id:doseId,name:'Cognitive',equipmentSourceId:sourceId,category:'elixir' as const,quantity:1,usedThisSession:0,mutagenSkillChoice:stored};
+assert.equal(prepareTemporaryMutagenGrant(cognitiveItem,target)?.originalRank,2);
+assert.equal(prepareTemporaryMutagenGrant(cognitiveItem,target,'arcana'),undefined);

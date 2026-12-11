@@ -1,3 +1,4 @@
+import {validTemporaryMutagenGrant,temporaryMutagenSkillRules} from './temporaryMutagenSkills';
 import type {ConditionInstance} from '../../../types/pf2e';
 import {counteract} from '../effects/counteract';
 import {evaluateCheckDegree} from '../resolution/checks';
@@ -5,7 +6,13 @@ import {lookupEquipment} from '../../equipmentCompendium';
 
 /** Pinned Stone Body Mutagen tiers. The counteract numbers are the
  * ordinary item-level DCs, not the imbiber's spell DC or level. */
-export const reviewedMutagens:Readonly<Record<string,{level:number;dc:number;seconds:number;value:number;family:'stone-body'|'juggernaut'|'quicksilver'|'ommatophoric'|'cognitive'|'bestial'|'bendy-arm'|'serene';temporaryHp?:number;speedBonus?:number;fortitudeUpgrade?:'success'|'both'}>>={
+export const reviewedMutagens:Readonly<Record<string,{level:number;dc:number;seconds:number;value:number;family:'stone-body'|'juggernaut'|'quicksilver'|'ommatophoric'|'cognitive'|'bestial'|'bendy-arm'|'serene'|'silvertongue';temporaryHp?:number;speedBonus?:number;fortitudeUpgrade?:'success'|'both'}>>={
+ 'equipment:ZGojRKG1yYiVWemR':{level:11,dc:28,seconds:3600,value:3,family:'cognitive'},
+ 'equipment:VBK9i74dry8yf8f0':{level:17,dc:36,seconds:3600,value:4,family:'cognitive'},
+ 'equipment:YwRAHWW8yUI07sy9':{level:1,dc:15,seconds:60,value:1,family:'silvertongue'},
+ 'equipment:lIExlUFBKvBue8hb':{level:3,dc:18,seconds:600,value:2,family:'silvertongue'},
+ 'equipment:uggpIk6vguWFXVli':{level:11,dc:28,seconds:3600,value:3,family:'silvertongue'},
+ 'equipment:uD5vRYVOXNJ53sEE':{level:17,dc:36,seconds:3600,value:4,family:'silvertongue'},
  'equipment:bOPQDM54W8ZDoULY':{level:1,dc:15,seconds:60,value:1,family:'serene'},
  'equipment:XEYveTvLH1lJ4jeI':{level:3,dc:18,seconds:600,value:2,family:'serene'},
  'equipment:Yej7lnnDYDZybGqo':{level:11,dc:28,seconds:3600,value:3,family:'serene'},
@@ -45,7 +52,7 @@ export function isPublishedMutagen(sourceId:string|undefined):boolean{
 export function activeReviewedMutagens(conditions:readonly ConditionInstance[]){
  return conditions.filter(c=>{
   const d=reviewedMutagen(c.sourceId);
-  return !!d&&c.name==='Consumable Effect'&&c.applicationId==='activation:preventive-dose'&&c.value===d.value&&
+  return !!d&&(!c.sourceId||!Object.hasOwn(temporaryMutagenSkillRules,c.sourceId)||validTemporaryMutagenGrant(c))&&c.name==='Consumable Effect'&&c.applicationId==='activation:preventive-dose'&&c.value===d.value&&
    (Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds!>=0&&c.durationRounds===undefined&&c.expiresAt===undefined&&c.expiresOnId===undefined||
     c.expiresAtSeconds===undefined&&Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&c.durationRounds!<=d.seconds/6&&c.expiresAt==='start'&&!!c.expiresOnId);
  });

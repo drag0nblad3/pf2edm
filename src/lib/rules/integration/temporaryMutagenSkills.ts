@@ -171,3 +171,41 @@ export function effectiveCombatSkillRank(actor:CombatRankOwner,skill:SkillKey){
  const row=skillRow(skill);
  return row?projectTemporarySkill(actor.conditions??[],{recipientId:actor.sourceCharacterId??actor.id,level:actor.level!,skill,rank:original,base:actor.skills[skill]??0,attribute:actor.playerAttributes[row.ability]})?.rank??original:original;
 }
+
+export function validTemporaryMutagenGrant(condition:ConditionInstance):boolean{
+ return !!stagedChoiceEffect([condition]);
+}
+/** Activation is tied to current, known, unmodified proficiency. A saved
+ * creation choice is never replaced by the request's activation choice. */
+function choiceBasis(actor:Combatant,skill:TemporarySkillKey,allowNewLore:boolean){
+ if(!actor.sourceCharacterId||actor.side!=='pc'||actor.companionKind||actor.masterCombatantId||!actor.playerAttributes||!Number.isSafeInteger(actor.level)||actor.level<1||actor.level>20)return;
+ if(skill.startsWith('lore:')){
+  const subject=skill.slice(5),lores=(actor.lores??[]).filter(l=>mutagenLoreSubject(l.name)===subject);
+  if(lores.length>1||!lores.length&&!allowNewLore)return;
+  const original=lores[0]??{profRank:0,modifier:actor.playerAttributes.int};
+  return {rank:original.profRank,base:original.modifier,attribute:actor.playerAttributes.int};
+ }
+ const row=skillRow(skill);
+ return row?{rank:actor.skillRanks?.[row.key],base:actor.skills?.[row.key],attribute:actor.playerAttributes[row.ability]}:undefined;
+}
+export function prepareTemporaryMutagenGrant(item:ConsumableItem,actor:Combatant,activationSkill?:string):TemporaryMutagenSkillGrant|undefined{
+ const sourceId=item.equipmentSourceId,rule=sourceId&&ruleFor(sourceId);
+ if(!sourceId||!rule||!item.id||item.infused||item.quickAlchemyExpiry||item.category!=='elixir')return;
+ const selected=rule.phase==='creation'?activationSkill===undefined?storedMutagenChoice(item):undefined:
+  item.mutagenSkillChoice===undefined&&activationSkill?parseTemporarySkillKey(activationSkill):undefined;
+ const choice=typeof selected==='string'?{sourceId,itemId:item.id,skill:selected,selectedAt:'activation' as const}:selected;
+ if(!choice)return;
+ const basis=choiceBasis(actor,choice.skill,rule.mode==='at-least-trained');
+ if(!basis||!rank(basis.rank)||!Number.isSafeInteger(basis.attribute)||basis.base!==basis.attribute!+temporarySkillProficiency(actor.level,basis.rank))return;
+ return bindTemporaryMutagenSkillChoice(sourceId,item.id,choice,actor.sourceCharacterId!,basis.rank);
+}
+export function activationMutagenSkillOptions(item:ConsumableItem,actor:Combatant):{key:TemporarySkillKey;label:string}[]{
+ if(!item.equipmentSourceId||ruleFor(item.equipmentSourceId)?.phase!=='activation')return [];
+ const skills=ALL_SKILLS.map(s=>({key:s.key as TemporarySkillKey,label:s.label}));
+ const lores=(actor.lores??[]).flatMap(l=>{const s=mutagenLoreSubject(l.name);return s?[{key:('lore:'+s) as TemporarySkillKey,label:l.name}]:[];});
+ return [...skills,...lores].filter(s=>!!prepareTemporaryMutagenGrant(item,actor,s.key));
+}
+/** Coverage gate, not a UI override or default rank choice. The transaction
+ * plumbing is ready, but do not spend a dose until remaining rank-sensitive
+ * gameplay consumers and social degree outcomes are independently verified. */
+export const temporaryMutagenActivationIssue='Temporary skill choice activation awaits rank-sensitive action and social outcome verification.';
