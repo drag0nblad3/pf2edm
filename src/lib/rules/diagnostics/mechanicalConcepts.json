@@ -1774,5 +1774,44 @@
       "symbol": "reconcileDailyOwnedResources"
     },
     "testCandidate": "tests/additional-class-construction.test.ts"
+  },
+  {
+    "id": "equipment.armor-class-composition",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/resolution/armorClass.ts",
+      "symbol": "composeArmorClass"
+    },
+    "testCandidate": "tests/rules-native-mutagen-drakeheart-staged.cases.ts",
+    "integrationEvidence": [
+      "src/lib/inventoryArmor.ts: knownArmorAC and verifiedWornArmorClassBasis",
+      "src/lib/rules/combat/statistics.ts: getEffectiveAC delegates typed armor composition"
+    ]
+  },
+  {
+    "id": "movement.consecutive-strides",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/consecutiveStrideActivity.ts",
+      "symbol": "createConsecutiveStrideHandler"
+    },
+    "testCandidate": "tests/rules-native-mutagen-drakeheart-staged.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/basicCombatResolver.ts: registers shared consecutive Stride handler",
+      "src/lib/rules/integration/suddenCharge.ts: shared consecutive Stride preflight"
+    ]
+  },
+  {
+    "id": "effect.bound-dose-expiry",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/ownedDoseActivity.ts",
+      "symbol": "applyBoundDoseExpiration"
+    },
+    "testCandidate": "tests/rules-native-mutagen-drakeheart-staged.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/basicCombatState.ts: applies exact bound dose expiration",
+      "src/lib/rules/integration/ownedDoseActivity.ts: Final Surge source-bound cleanup"
+    ]
   }
 ]
