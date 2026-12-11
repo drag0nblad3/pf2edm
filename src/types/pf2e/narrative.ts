@@ -463,6 +463,14 @@ export interface InfluenceScene extends NodeRestRules {
   nextNodeId: string;
 }
 
+/** Map-owned rope route for an abstract short climb. A larger drop needs
+ * the native spatial falling consequence, not only chase-point loss. */
+export interface ChaseRopeClimb {
+  requiredRopeFt: number;
+  maxDropFt: number;
+  anchor: {kind:'fixed'} | {kind:'thrown-hook';dc:number};
+}
+
 export interface ChaseObstacle {
   id: string;
   stageNumber: number;
@@ -476,6 +484,7 @@ export interface ChaseObstacle {
     dc: number;
     flavor: string;
     checkAction?: ExplorationHotspot['checkAction'];
+    ropeClimb?: ChaseRopeClimb;
   }>;
 }
 
