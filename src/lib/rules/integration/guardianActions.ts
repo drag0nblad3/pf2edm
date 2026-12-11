@@ -1,5 +1,5 @@
 import type {Combatant,CombatEncounterData,GridTile,MapLightSource,DarknessZone,DamagePacket} from '../../../types/pf2e';
-import {characterSourceRevision,classLevelFeatureRequirements} from '../../characterSourceFacts';
+import {ownsLiteralClassAction} from '../imports/classChoiceAuthority';
 import {exclusiveScopedEffect,replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
 import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
 import {actionDisruption} from '../effects/conditionChecks';
@@ -16,16 +16,10 @@ import {hasCondition} from '../combat/conditionState';
 import {planGroundMovement,type GroundGeometry} from './groundMovement';
 import type {NumericModifier} from '../resolution/modifiers';
 
-const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 export const TAUNT='actions:4DYFJ4TUsNkgFBDb';
 export const INTERCEPT_ATTACK='actions:vhO1f7oTD2s3Ncg9';
 function owns(actor:Combatant,sourceId:string,parentId:string,actions:1|'reaction'){
- if(characterSourceRevision!==revision||actor.side!=='pc'||actor.className!=='Guardian'||actor.level<1)return false;
- const parent=classLevelFeatureRequirements('Guardian',1)?.find(g=>g.sourceId===parentId);
- if(!parent||actor.masterCombatantId)return false;
- const prefix='class-edge:'+parent.classId+':'+parent.edge;
- const exact=(id:string,doc:string,cost:1|'reaction'|'passive')=>actor.feats?.filter(f=>f.id===id&&f.publishedFeatSourceId===doc&&f.actions===cost&&f.level===1&&(!f.sourceLink||f.sourceLink.documentId===doc&&f.sourceLink.revision===revision)).length===1;
- return exact(prefix,parentId,'passive')&&exact(prefix+':grant:'+sourceId,sourceId,actions);
+ return !actor.masterCombatantId&&ownsLiteralClassAction(actor,{className:'Guardian',level:1,parentId,actionId:sourceId,cost:actions});
 }
 const ownsTaunt=(actor:Combatant)=>owns(actor,TAUNT,'class-features:e6PhXRpuyZkVoCQb',1);
 const ownsIntercept=(actor:Combatant)=>owns(actor,INTERCEPT_ATTACK,'class-features:uSRq2tneVCknhI0P','reaction');
