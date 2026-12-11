@@ -362,7 +362,7 @@ import {directClassFeatureRecords} from '../src/lib/compendium/directClassFeatur
  const sheet=buildCharacterSheetFromDraft({...draft,taggedClassChoices:starting});
  const original=sheet.companions?.find(c=>c.constructPrototype);assert.ok(original);
  const options=taggedClassChoiceOptions('Inventor',7,sheet.feats).find(o=>o.sourceId===BREAKTHROUGH_INNOVATION)!;
- assert.ok(options);assert.deepEqual(options.options,['Durable Construction','Marvelous Gears','Climbing Limbs','Antimagic Construction']);
+ assert.ok(options);assert.deepEqual(options.options,['Durable Construction','Marvelous Gears','Climbing Limbs','Antimagic Construction','Advanced Weaponry — primary attack (Entangling Form)','Advanced Weaponry — secondary attack (Entangling Form)']);
  const pick={sourceId:BREAKTHROUGH_INNOVATION,flag:options.flag,value:'Marvelous Gears'};
  assert.ok(taggedConstructionOptions('Inventor',7,starting).some(o=>o.sourceId===pick.sourceId));
  assert.ok(validTaggedConstructionChoices('Inventor',7,[...starting,pick]));
@@ -410,4 +410,19 @@ import {movementTraversalStep,movementTraversalProfile} from '../src/lib/rules/c
  assert.deepEqual(constructSpellDefense(anti,false),[]);
  assert.deepEqual(constructSpellDefense(a,true),[]);
  assert.deepEqual(constructSpellDefense({...anti,level:6},true),[]);
+}
+
+{
+ const choice=constructChoiceOptions.find(o=>o.extra==='Medium:slashing:projectile-launcher-p')!.choice;
+ assert.ok(constructBreakthroughOptions(choice).some(o=>o.value==='turret-configuration'));
+ const other=constructChoiceOptions.find(o=>o.extra==='Medium:slashing:wonder-gears')!.choice;
+ assert.ok(!constructBreakthroughOptions(other).some(o=>o.value==='turret-configuration'));
+ for(const [selected,index] of [['advanced-weaponry-primary-entangling',0],['advanced-weaponry-secondary-entangling',1]] as const){
+  const p=createPrototypeConstruct('advanced-weaponry','Test',7,choice,1,selected);
+  for(const trait of ['Disarm','Grapple','Trip']){
+   assert.ok(p.weapons[index].traits.includes(trait));
+   assert.ok(!p.weapons[1-index].traits.includes(trait));
+   assert.ok(!p.weapons[2].traits.includes(trait));
+  }
+ }
 }
