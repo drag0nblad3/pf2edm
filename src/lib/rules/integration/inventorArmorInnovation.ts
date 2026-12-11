@@ -12,14 +12,16 @@ export const innovationSuits=[
 ] as const;
 /** Exact level-one choices, with data for the already supported resistance
  * and typed-statistic primitives. Restricted suits are explicit. */
-export const armorModifications=[
- {id:HARMONIC_OSCILLATOR,name:'Harmonic Oscillator',resistance:{types:['force','sonic'],base:3}},
- {id:'class-features:xndlv9T3JgYYUtf8',name:'Metallic Reactance',resistance:{types:['acid','electricity'],base:3}},
- {id:'class-features:5Xj38QeMKcFdrzqH',name:'Phlogistonic Regulator',resistance:{types:['cold','fire'],base:0}},
+type ArmorModification={id:string;name:string;suit?:string;resistance?:{types:string[];base:number;overdriveBonus?:number;otherworldly?:true};modifier?:{selector:string;type:'status'|'circumstance';base:number;overdrive:number;master?:number}};
+export const armorModifications:readonly ArmorModification[]=[
+ {id:HARMONIC_OSCILLATOR,name:'Harmonic Oscillator',resistance:{types:['force','sonic'],base:3,overdriveBonus:2}},
+ {id:'class-features:xndlv9T3JgYYUtf8',name:'Metallic Reactance',resistance:{types:['acid','electricity'],base:3,overdriveBonus:2}},
+ {id:'class-features:5Xj38QeMKcFdrzqH',name:'Phlogistonic Regulator',resistance:{types:['cold','fire'],base:0,overdriveBonus:2}},
  {id:'class-features:sTWY6PLqr1X7icgZ',name:'Speed Boosters',modifier:{selector:'land-speed',type:'status',base:5,overdrive:10}},
  {id:'class-features:OkxoJWrOXhM25mhi',name:'Muscular Exoskeleton',suit:innovationSuits[0].id,modifier:{selector:'athletics',type:'circumstance',base:0,overdrive:1,master:2}},
  {id:'class-features:X3TtVdNhrydeQ3SX',name:'Subtle Dampeners',suit:innovationSuits[1].id,modifier:{selector:'stealth',type:'circumstance',base:0,overdrive:1,master:2}},
-] satisfies readonly {id:string;name:string;suit?:string;resistance?:{types:string[];base:number};modifier?:{selector:string;type:'status'|'circumstance';base:number;overdrive:number;master?:number}}[];
+ {id:'class-features:jHE4fPwU0sSIAjMo',name:'Otherworldly Protection',resistance:{types:['spirit'],base:3,otherworldly:true}},
+];
 type Owner={id:string;className?:string;level:number;feats?:readonly ImportedFeat[]};
 function chosenSuit(a:Owner){
  const picks=a.feats?.filter(f=>f.publishedFeatSourceId===ARMOR_INNOVATION&&f.level===1&&f.actions==='passive')??[];
@@ -53,8 +55,17 @@ export function innovationArmorResistances(a:Combatant,overdriveActive=false):{t
  if(!wornArmorInnovationId(a))return [];
  const resistance=chosenSuit(a)?.modification.resistance;
  if(!resistance)return [];
- const value=resistance.base+Math.floor(a.level/2)+(overdriveActive?2:0);
- return value>0?resistance.types.map(type=>({type,value})):[];
+ const value=resistance.base+Math.floor(a.level/2)+(overdriveActive?(resistance.overdriveBonus??0):0);
+ const types=[...resistance.types];
+ if(resistance.otherworldly){
+  types.push(a.voidHealing?'vitality':'void');
+  // Positive wearer facts are captured from the owning sheet, never inferred
+  // from the source of an incoming sanctified attack or a feat name.
+  const sanctification=a.armorCheck?.wearerSanctification;
+  if(sanctification==='holy')types.push('unholy');
+  if(sanctification==='unholy')types.push('holy');
+ }
+ return value>0?types.map(type=>({type,value})):[];
 }
 /** Same typed modifier pipeline as other live statistic contributions. */
 export function innovationArmorModifiers(a:Combatant,selector:string,overdriveActive=false):NumericModifier[]{
