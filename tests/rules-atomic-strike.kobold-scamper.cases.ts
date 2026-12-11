@@ -6,6 +6,8 @@ import {monsterScamperRequest,scamperReachableCells} from '../src/lib/rules/inte
 import {ownsMonsterScamper} from '../src/lib/rules/integration/publishedScamper';
 import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
+import {decideEnemyAction} from '../src/lib/rules/combat/enemyAI';
+import {nativeEnemyDecisionRequest} from '../src/lib/rules/integration/enemyDecisionRequest';
 import {hero,geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 
 const placed=instantiateCreature({compendiumId:'pathfinder-monster-core:BIZfjoz8DZt75EDn',id:'kobold-scamper',spawnX:1,spawnY:0});
@@ -35,4 +37,8 @@ assert.equal(movementAllowanceFt(after,out.snapshot.state,'stride'),normal);
 assert.equal(dispatchCombatAction(initial,monsterScamperRequest('bad',kobold.id,1,1),0,g,new SeededRandom(2)).snapshot.revision,0);
 const detached=initialCombatantSnapshot([{...kobold,monsterSaveRoot:undefined},hero]);
 assert.equal(dispatchCombatAction(detached,request,0,g,new SeededRandom(1)).snapshot.revision,0);
+const wounded={...kobold,currentHp:Math.floor(kobold.maxHp/2),attacksThisTurn:1};
+const decision=decideEnemyAction(wounded,[wounded,hero],encounter,g.tileMap,1,[],[],g,()=>0.5);
+assert.equal(decision.type,'scamper');
+assert.equal(nativeEnemyDecisionRequest('kobold-ai',wounded,decision)?.actionId,request.actionId);
 console.log('Kobold Warrior Scamper: source authority, paid movement, extended range and expiry');
