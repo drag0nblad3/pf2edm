@@ -230,6 +230,7 @@ export interface CompanionProfile {
   constructStage?:import('../../lib/rules/integration/constructCompanion').ConstructStage;
   constructBreakthrough?:import('../../lib/rules/integration/constructCompanion').ConstructBreakthrough;
   constructRevolutionary?:boolean;
+  constructRevolution?:import('../../lib/rules/integration/constructCompanion').ConstructRevolution;
   constructDestroyed?:boolean;
   constructBreakage?:ConstructBreakage;
   constructVitalityAtSeconds?:number;
