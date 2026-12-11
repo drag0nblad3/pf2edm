@@ -24,7 +24,7 @@ export function packSeekRequest(id:string,actorId:string):ActionRequest{return {
 export const hasReviewedEnemySeek=(a:Combatant)=>a.side==='enemy'&&Number.isFinite(a.perception);
 const reviewedSeekActor=(actor:Combatant,state:readonly Combatant[])=>hasReviewedEnemySeek(actor)||Number.isFinite(actor.perception)&&constructTremorsenseRange(actor,state)!==undefined;
 export function packSeekIssue(actor:Combatant,g:StrikeGeometry,state:readonly Combatant[]=[actor]):string|undefined{
- if(!reviewedSeekActor(actor,state)||!actsOnOwnerTurn(actor,g.turnOwnerId)||cannotAct(actor)||combatActionRestrictions(actor,{id:PACK_SEEK,traits:['concentrate']}).length||actor.conditions.some(c=>['Raging','Confused','Fleeing','Controlled'].includes(c.name)))return 'Actor cannot Seek';
+ if(!reviewedSeekActor(actor,state)||!actsOnOwnerTurn(actor,g.turnOwnerId)||actor.side==='pc'&&!actor.commandedThisTurn||cannotAct(actor)||combatActionRestrictions(actor,{id:PACK_SEEK,traits:['concentrate']}).length||actor.conditions.some(c=>['Raging','Confused','Fleeing','Controlled'].includes(c.name)))return 'Actor cannot Seek';
 }
 type Detection='undetected'|'hidden';
 type Candidate={target:Combatant;previous:Detection;precise:boolean};
