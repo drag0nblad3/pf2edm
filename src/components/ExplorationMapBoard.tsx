@@ -4,7 +4,7 @@ import {inlineDialogueActor,inlineDialogueKey,inlineDialogueSpeakers,resolveInli
 import {canParticipate,bestChallengeActor} from '../lib/campaigns/challengeChecks';
 import {useExplorationMapZoom} from './useExplorationMapZoom';
 import {renderMarkerIcon as markerIcon,markerToneClass as markerTone,buildMarkerInspect as markerInspect} from './ExplorationMapMarkerPresentation';
-import { dialogueMinutes,mapTravelMinutes,hotspotMinutes } from '../lib/campaigns/explorationTime';
+import { dialogueMinutes,mapTravelMinutes,hotspotMinutes,explorationPartyTravelSpeed } from '../lib/campaigns/explorationTime';
 import {formatDuration} from '../lib/restTracking';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -204,7 +204,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
   const movePartyTo = (nextX: number, nextY: number, explicitMarkerId?: string) => {
     const cx = Math.max(4, Math.min(96, nextX));
     const cy = Math.max(6, Math.min(94, nextY));
-    const pace=Math.min(...party.map(p=>p.speedFt).filter(speed=>Number.isFinite(speed)&&speed>0));
+    const pace=explorationPartyTravelSpeed(party);
     const minutes=mapTravelMinutes(partyPos,{x:cx,y:cy},mapConfig,pace,hubTravel);
     if(minutes>0)onAdvanceTime?.(minutes,`Walk through ${sceneTitle}`);
     setPrevPos(partyPos);

@@ -1,8 +1,6 @@
 import {timedConsumableJumpActivity} from '../integration/timedConsumableEffects';
 import type {Combatant,CombatEncounterData,GridTile,DegreeOfSuccess} from '../../../types/pf2e';
-import {adjustedSpeed} from '../effects/movement';
-import {panacheSpeedBonus} from '../../playerRules';
-import {hasCondition,getConditionValue} from './conditionState';
+import {movementAllowanceFt} from './reachability';
 import {combatActionRestrictions} from '../integration/combatConditionProjection';
 import {canPlaceFootprint,footprintStepFits,footprintWidth,occupiedSquareKeys,diagonalSteps,getTileElevationFt,tileKey} from './gridGeometry';
 import type {ReachableCell} from './reachability';
@@ -21,7 +19,7 @@ export function powerfulLeapBonus(actor:Combatant):number{
  return owns(actor,'powerful leap')&&(actor.skillRanks?.athletics??0)>=4?5:0;
 }
 export function jumpLandSpeed(actor:Combatant):number{
- return adjustedSpeed(actor.speedFt,Math.max(actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeedBonus(actor.level):0,hasCondition(actor,'Bosun Command Speed')?10:0)-(hasCondition(actor,'Encumbered')?10:0)-Math.max(getConditionValue(actor,'Chilling Spray'),getConditionValue(actor,'Frost Vial')));
+ return movementAllowanceFt(actor,[actor],'stride');
 }
 export function horizontalLeapDistance(actor:Combatant):number{
  const speed=jumpLandSpeed(actor);

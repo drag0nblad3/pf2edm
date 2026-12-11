@@ -4,7 +4,7 @@ import {parsePathbuilderJson, sliceCharacterFromBlueprint} from '../src/lib/path
 import {initializeCombatants} from '../src/lib/combatEngine';
 import type {CharacterSheet, CombatEncounterData} from '../src/types/pf2e';
 import {buildTileMap} from '../src/lib/rules/combat/gridGeometry';
-import {computeReachableCells,nativeClassLandSpeedBonus} from '../src/lib/rules/combat/reachability';
+import {computeReachableCells,nativeClassLandSpeedBonus,movementAllowanceFt} from '../src/lib/rules/combat/reachability';
 import type {Combatant} from '../src/types/pf2e';
 import {strikeDamageSource,mysticStrikeIsMagical} from '../src/lib/rules/integration/strikeDamageSource';
 import {resolveReviewedMonsterDamage,monsterDamageRevision} from '../src/lib/rules/imports/monsterDamageDefenses';

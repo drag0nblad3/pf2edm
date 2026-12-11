@@ -13,6 +13,7 @@ const grants={
  magicalScholastics:{root:{id:'feats:PRKe5rWYZMZgEpFU',name:'Archaeologist Dedication',level:2},feat:{id:'feats:AuIE19F9rY3YvXf6',name:'Magical Scholastics',level:4}},
  archaeologist:{feat:{id:'feats:PRKe5rWYZMZgEpFU',name:'Archaeologist Dedication',level:2}},
  scout:{feat:{id:'feats:qMa2fIP2nqrFzHrq',name:'Scout Dedication',level:2}},
+ scoutSpeed:{root:{id:'feats:qMa2fIP2nqrFzHrq',name:'Scout Dedication',level:2},feat:{id:'feats:elbj75qsUerbM725',name:"Scout's Speed",level:6}},
  contortionist:{root:{id:'feats:aFygWxgSv82WyCsl',name:'Acrobat Dedication',level:2},feat:{id:'feats:JO3mcFvxjRp1V8XK',name:'Contortionist',level:4}},
  acrobat:{feat:{id:'feats:aFygWxgSv82WyCsl',name:'Acrobat Dedication',level:2}},
  doctorsVisitation:{root:{id:'feats:MJg24e9fJd7OASvF',name:'Medic Dedication',level:2},feat:{id:'feats:1fBHZpM3Z3MQtzvi',name:"Doctor's Visitation",level:4}},
@@ -71,4 +72,10 @@ export function reviewedScoutDedication(feat:{n:string;sourceId?:string}){
 }
 export function ownsScoutDedication(owner:GrantOwner){
  return !!ownedArchetypeGrant({...owner,side:owner.side??'pc'},'scout');
+}
+
+/** The same status candidate feeds tactical movement and travel. No mutation
+ * to the persisted base Speed and no granting a new movement mode. */
+export function scoutSpeedStatus(owner:GrantOwner,travel=false):number{
+ return ownedArchetypeGrant(owner,'scoutSpeed')?(travel?20:10):0;
 }
