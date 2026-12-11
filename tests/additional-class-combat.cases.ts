@@ -87,6 +87,16 @@ import {OVERDRIVE,planOverdrive,overdriveStrikeDamage} from '../src/lib/rules/in
 import {advanceCombatOwnedEffects} from '../src/lib/rules/integration/liveCompiledEffects';
 const overdriveActor={...thrallOwner,id:'inventor-overdrive',className:'Inventor',level:7,feats:inventor7.feats,skills:{crafting:inventor7.skills.crafting.modifier},playerAttributes:inventor7.attributes,maxHp:100,currentHp:100,tempHp:0,conditions:[],actionsRemaining:3} as Combatant;
 assert.ok(overdriveActor.feats?.some(f=>f.publishedFeatSourceId===OVERDRIVE));
+const overdriveGrant=overdriveActor.feats!.find(f=>f.publishedFeatSourceId===OVERDRIVE)!;
+for(const forged of [
+ {...overdriveActor,feats:[...overdriveActor.feats!,overdriveGrant]},
+ {...overdriveActor,feats:overdriveActor.feats!.filter(f=>f.publishedFeatSourceId!=='class-features:oP5zM5Yu41xcx3iu')},
+ {...overdriveActor,feats:overdriveActor.feats!.map(f=>f===overdriveGrant?{...f,id:'forged-overdrive'}:f)}
+]){
+ assert.equal(planOverdrive([forged],forged.id,forged.id,{encounterId:'forged',round:1},thrallTiles,()=>20).ok,false);
+ assert.equal(forged.actionsRemaining,3);
+}
+
 const overdriveClock={encounterId:'inventor-test',round:1};
 const firstOverdrive=planOverdrive([overdriveActor],overdriveActor.id,overdriveActor.id,overdriveClock,thrallTiles,()=>20);
 assert.ok(firstOverdrive.ok);
