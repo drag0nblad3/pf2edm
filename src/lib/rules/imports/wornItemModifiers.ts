@@ -273,8 +273,9 @@ export function wornSkillModifiers(actor:Pick<Combatant,'wornSkillState'>&Partia
 /** Only exact, explicitly imported potency on a qualifying melee weapon.
  * The caller owns weapon readiness and the chosen attack mode. */
 export function maneuverWeaponItemModifier(weapon:WeaponAttack|undefined,action:string):NumericModifier|undefined{
- if(!weapon||weapon.isRanged||!['trip','shove','grapple','disarm'].includes(action)||
-   !weapon.traits.some(t=>t.trim().toLowerCase()===action))return;
+ if(!weapon||!['trip','shove','grapple','disarm'].includes(action))return;
+ const trait=weapon.isRanged?(action==='trip'?'ranged-trip':undefined):action;
+ if(!trait||!weapon.traits.some(t=>t.trim().toLowerCase().replace(/\s+/g,'-')===trait))return;
  const potency=explicitRuneTier(weapon.potency);
  if(!potency)return;
  return {source:'weapon:'+weapon.id+':potency',type:'item',value:potency};
