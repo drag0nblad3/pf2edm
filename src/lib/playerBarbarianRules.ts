@@ -1,4 +1,4 @@
-import {timedConsumableDarkvision} from './rules/integration/timedConsumableEffects';
+import {timedConsumableDarkvision,timedConsumableAllAroundVision} from './rules/integration/timedConsumableEffects';
 import type {Combatant, ConditionInstance, WeaponAttack, DegreeOfSuccess} from '../types/pf2e';
 import {resistanceActorOptions} from './rules/imports/inheritedResistance';
 import {acquiredClassFeat,type ClassFeatActor} from './playerClassFeatOwnership';
@@ -77,7 +77,7 @@ export function elementalRageConceals(actor:Pick<Combatant,'conditions'|'side'|'
  return actor.side==='pc'&&actor.className?.toLowerCase()==='barbarian'&&actor.rageDamageMode==='elemental'&&actor.conditions.some(c=>c.name==='Raging');
 }
 export function effectiveRageVision(actor:ClassFeatActor&Pick<Combatant,'conditions'|'vision'>):Combatant['vision']{
- return timedConsumableDarkvision(actor.conditions)||actor.conditions.some(c=>c.name==='Raging')&&hasBarbarianFeat(actor,'acute vision')?'darkvision':actor.vision;
+ return timedConsumableDarkvision(actor.conditions)||actor.conditions.some(c=>c.name==='Raging')&&hasBarbarianFeat(actor,'acute vision')?'darkvision':timedConsumableAllAroundVision(actor.conditions)&&actor.vision!=='darkvision'?'low-light':actor.vision;
 }
 export function furiousFinishBonus(actor:ClassFeatActor&Pick<Combatant,'conditions'>):number{
  const rage=actor.conditions.find(c=>c.name==='Raging');
