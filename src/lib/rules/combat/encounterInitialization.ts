@@ -1,3 +1,4 @@
+import {ownsScoutDedication} from '../imports/archetypeGrants';
 import {lightHandCount,illuminationGrant} from '../integration/illumination';
 import {constructCombatFacts} from '../integration/constructCompanion';
 import {nativeArmorCheckProfile,nativeArmorSpeed,armorSkillCandidates} from '../../armorCheckRules';
@@ -97,14 +98,15 @@ export function initializeEncounterWithExploration(
 
   // Scout grants the party a +1 circumstance initiative bonus.
   const mobileParty=party.filter(p=>!explicitlyDowned(p));
-  const scoutPc = mobileParty.find((p) => p.explorationActivity === 'Scout');
+  const dedicationScouts=mobileParty.filter(p=>ownsScoutDedication(p)&&(p.explorationActivity==='Scout'||p.explorationActivity==='Avoid Notice'));
+  const scoutPc = dedicationScouts[0]??mobileParty.find((p) => p.explorationActivity === 'Scout');
   const hasPartyScout = Boolean(scoutPc);
   const improvedScoutIds = new Set(mobileParty.filter(p=>p.explorationActivity==='Scout'&&hasImprovedScout(p)).map(p=>p.id));
   if (scoutPc) {
     explorationLogs.push({
       actorName: scoutPc.name,
-      summary: improvedScoutIds.size ? 'Exploration · Scout (Eye of Ozem)' : 'Exploration · Scout (+1 Party Initiative)',
-      detail: improvedScoutIds.size ? 'Scouting grants +1 circumstance to initiative, or +2 to allies of an Eye of Ozem scout.' : `${scoutPc.name} scouts ahead, granting every Pathfinder ally a +1 circumstance bonus to Initiative.`,
+      summary: dedicationScouts.length?'Exploration · Scout Dedication (+2 Party Initiative)':improvedScoutIds.size ? 'Exploration · Scout (Eye of Ozem)' : 'Exploration · Scout (+1 Party Initiative)',
+      detail: dedicationScouts.length?'Scout Dedication grants a +2 circumstance bonus to party initiative; Avoid Notice may continue alongside scouting.':improvedScoutIds.size ? 'Scouting grants +1 circumstance to initiative, or +2 to allies of an Eye of Ozem scout.' : `${scoutPc.name} scouts ahead, granting every Pathfinder ally a +1 circumstance bonus to Initiative.`,
     });
   }
 
@@ -138,7 +140,7 @@ export function initializeEncounterWithExploration(
     }
 
     // Circumstance bonus to initiative (doesn't stack: Scout +1, flag +2, Follow the Expert +2)
-    let initCircBonus = [...improvedScoutIds].some(id=>id!==pc.id) ? 2 : hasPartyScout ? 1 : 0;
+    let initCircBonus = dedicationScouts.length||[...improvedScoutIds].some(id=>id!==pc.id) ? 2 : hasPartyScout ? 1 : 0;
     if (bonusInit) initCircBonus = Math.max(initCircBonus, 2);
 
     const armorCheck=nativeArmorCheckProfile(pc);
