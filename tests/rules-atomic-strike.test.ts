@@ -53,3 +53,7 @@ import './rules-atomic-strike.mitflit-defense.cases';
 import './rules-atomic-strike.mitflit-anger.cases';
 
 import './rules-atomic-strike.low-level-passives.cases';
+
+import './rules-atomic-strike.terrain-contact.cases';
+
+import './rules-atomic-strike.light-counteract.cases';

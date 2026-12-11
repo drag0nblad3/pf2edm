@@ -114,8 +114,8 @@ export function payment(state: readonly Combatant[], actor: Combatant,actionId:s
 export function reconcileCombatMutation(state:readonly Combatant[],updated:Combatant[],nowSeconds?:number):Combatant[]{
   return reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,recordOrdinaryCombatDeaths(state,updated,nowSeconds)))).map(reconcileCombatTemporaryHp).map(reconcileFullHealthTemporaryHp).map(reconcileExhaustedHeldItems).map(reconcilePackedEquipment).map(reconcileCombatInventoryBulk).map(reconcileMutagenWeapons).map(reconcileWeaponParry);
 }
-export function mutate(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap): Combatant[] {
-  const next=reconcileCombatMutation(state,mutateRaw(state,change,regeneration,geometry,tiles),geometry?.nowSeconds);
+export function mutate(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap,board:import('../../../types/pf2e').CombatEncounterData|undefined=geometry?.encounter): Combatant[] {
+  const next=reconcileCombatMutation(state,mutateRaw(state,change,regeneration,geometry,tiles,board),geometry?.nowSeconds);
   assertRegenerationMutation(state,next,change,regeneration);
   return next;
 }
@@ -132,7 +132,7 @@ export function resourceSpendEligible(actor:Combatant,source:RuleSource):boolean
 export const reviewedOrdinaryHealing=nativePrimitiveHealing(id=>registry.action(id),
  (state,origin,recipient,source)=>origin===recipient&&source.id===WISP_FEED&&
    state.some(a=>a.id===origin&&resourceSpendEligible(a,source)));
-function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap): Combatant[] {
+function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap,board:import('../../../types/pf2e').CombatEncounterData|undefined=geometry?.encounter): Combatant[] {
   if(change.type===INTERCEPT_CHANGE||change.type===INTERCEPT_CLEAR){if(!geometry)throw Error('Missing intercept geometry');return applyInterceptChange(state,change,geometry);}
   if(change.type===WEAPON_PARRY)return applyWeaponParryChange(state,change);
   if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
@@ -176,7 +176,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===STRIKE_SPLASH){if(!geometry)throw Error('Missing splash geometry');return applyStrikeSplashChange(state,change,geometry);}
   if(change.type===AUTHORED_NPC_STOCK){if(!geometry)throw Error('Missing authored stock geometry');return applyAuthoredNpcStockChange(state,change,geometry);}
   if(change.type.startsWith('strike.')||change.type===FORCED_STEP_EFFECT)return applyStrikeChange(state,change,regeneration);
-  if(change.type==='movement.entry-damage')return applyMovementEntryDamage(state,change,regeneration,tiles);
+  if(change.type==='movement.entry-damage')return applyMovementEntryDamage(state,change,regeneration,tiles,board);
   if(change.type==='movement.reveal'||change.type==='movement.skill-result'||change.type==='movement.sneak'||change.type==='movement.landing-prone')return applySpecialMovementChange(state,change);
   if(change.type==='ground.move'){
     const actor=actorFor(state,change.entityId)!;

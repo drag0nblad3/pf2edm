@@ -1,0 +1,25 @@
+import type {Combatant} from '../../../types/pf2e';
+import type {DieRoller} from '../resolution/checks';
+import {resolveRolledEffectSave} from '../combat/statistics';
+import {basicSaveMultiplier,scaleDamage} from '../resolution/damage';
+import {rollReviewedFormula} from './reviewedPrimitiveValues';
+import {resolveNativeSaveResponses,saveResponseData,applyNativeSaveResponses,saveResponsePossible} from './nativeSaveResponses';
+import type {createDamageWindows} from './nativeDamageWindows';
+import type {TerrainDamageContact} from './temporaryBattlefieldTerrain';
+import {explicitEffectTraitImmunities} from './creatureImmunity';
+
+/** One contact consumes the original cast DC and exact source traits. The
+ * invoking movement or turn transaction owns the dice tape and damage mutation. */
+export function resolveTerrainContact(state:readonly Combatant[],hit:TerrainDamageContact,roll:DieRoller,windows?:ReturnType<typeof createDamageWindows>){
+ const target=state.find(a=>a.id===hit.recipientId);
+ if(!target||target.defeated)throw Error('Invalid terrain recipient');
+ const traits=hit.sourceTraits??[];
+ if(explicitEffectTraitImmunities(target,traits).length)return {state,amount:0,critical:false};
+ if(!hit.save)return {state,amount:rollReviewedFormula(hit.formula,roll),critical:false};
+ const {statistic,dc}=hit.save,context={save:statistic,traits,magical:true};
+ if(!windows&&saveResponsePossible(target,context))throw Error('Terrain saving throw requires native response authority');
+ const check=resolveNativeSaveResponses(target,context,(actor,natural,extra)=>({...resolveRolledEffectSave(actor,statistic,natural,dc,traits,extra,undefined,{damaging:true}),natural,dc}),roll,windows,!!windows);
+ const paid=applyNativeSaveResponses(state,target.id,context,saveResponseData(check),!!windows);
+ const multiplier=basicSaveMultiplier(check.degree);
+ return {state:paid,amount:multiplier===0?0:scaleDamage(rollReviewedFormula(hit.formula,roll),multiplier),critical:check.degree==='criticalFailure',check:{natural:check.natural,total:check.rollTotal,dc,saveType:statistic,degree:check.degree,...saveResponseData(check)}};
+}

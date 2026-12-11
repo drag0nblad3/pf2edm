@@ -97,3 +97,30 @@ import './rules-reviewed-save-retry.cases';
 import './rules-reviewed-spell-retry-composition.cases';
 
 import './rules-reviewed-retry-clause-admission.cases';
+
+import {bindTemporaryTerrain,planTemporaryTerrainDamage,temporaryDifficultTerrainCells,advanceTemporaryTerrain,type TemporaryTerrainPolicy} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
+import type {GridTile} from '../src/types/pf2e';
+{
+ const board={id:'enc',gridWidth:8,gridHeight:8};
+ const tiles=new Map<string,GridTile>([['2,2',{x:2,y:2,terrain:'hazard'}],['3,2',{x:3,y:2,terrain:'open'}]]);
+ const squares=[{x:2,y:2},{x:3,y:2}];
+ const policy:TemporaryTerrainPolicy={anchor:'target-space',difficult:true,duration:{boundary:'end',owner:'recipient',turn:'next'},damage:{formula:'2d6',type:'fire',trigger:'end-turn'}};
+ const owner={id:'cast:terrain',sourceId:'spells:fixture'};
+ const zone=bindTemporaryTerrain(policy,owner,board,tiles,squares,bindingContext);
+ const large={id:'target',x:2,y:2,size:'Large',zFt:0};
+ const endContact=planTemporaryTerrainDamage([zone],board,tiles,{kind:'turn-end',actor:large});
+ assert.equal(endContact.length,1);assert.deepEqual(endContact[0].cells,['2,2','3,2']);
+ assert.equal(planTemporaryTerrainDamage([zone],board,tiles,{kind:'turn-end',actor:{...large,zFt:5}}).length,0);
+ assert.deepEqual(temporaryDifficultTerrainCells([zone],board,tiles),zone.cells);
+ assert.equal(tiles.get('2,2')!.terrain,'hazard');
+ assert.equal(advanceTemporaryTerrain([zone],board,end('caster')).active.length,1);
+ assert.equal(advanceTemporaryTerrain([zone],board,end('target')).active.length,0);
+ const movement=bindTemporaryTerrain({...policy,damage:{formula:'1d4',type:'piercing',trigger:'enter-square',save:{statistic:'reflex',basic:true}}},{...owner,id:'entry',saveDC:20},board,tiles,squares,bindingContext);
+ const hits=planTemporaryTerrainDamage([movement],board,tiles,{kind:'movement-entry',previous:{x:2,y:1,zFt:0,size:'Medium'},actor:large});
+ assert.equal(hits.length,2);assert.equal(hits[0].save?.dc,20);
+ assert.equal(planTemporaryTerrainDamage([movement],board,tiles,{kind:'movement-entry',previous:large,actor:large}).length,0);
+ const area={...movement,damage:{...movement.damage!,trigger:'enter-area' as const}};
+ assert.equal(planTemporaryTerrainDamage([area],board,tiles,{kind:'movement-entry',previous:{x:2,y:1,zFt:0},actor:large}).length,1);
+ assert.equal(planTemporaryTerrainDamage([area],board,tiles,{kind:'movement-entry',previous:{x:2,y:2,zFt:0},actor:large}).length,0);
+ assert.throws(()=>bindTemporaryTerrain(policy,owner,board,tiles,[{x:2,y:2},{x:2,y:2}],bindingContext));
+}

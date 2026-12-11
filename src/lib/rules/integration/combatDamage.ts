@@ -1,4 +1,7 @@
 import {recordEncounterDamageSource} from './monsterDamageHistory';
+import {resolveCombatDamageMitigation} from './combatDamageMitigation';
+export {resolveCombatDamageMitigation} from './combatDamageMitigation';
+import {compiledRegenerationGrants,compiledRegenerationPreventsDeath,suppressCompiledRegeneration} from './compiledRegeneration';
 import {regenerationPreventsDeath,suppressRegenerationFromDamage,regenerationActorState,type RegenerationActorState,type RegenerationGrant,type RegenerationSuppression} from './regeneration';
 import type {DurationClockContext} from '../effects/durations';
 import {fallRequiresProne} from '../effects/movement';
@@ -55,38 +58,6 @@ export interface DamageTransition {
  persistentRecovery?:ReturnType<typeof settlePersistentRecovery>['checks'];
  boneArmor?:{actorId:string;hits:{targetId:string;degree:string;amount:number;hpLost:number}[]};
 }
-/** Pure shared IWR projection, also used to authorize a damage response.
- * No HP, reaction, resource, or condition mutation occurs here. */
-export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:Combatant,input:CombatDamageInput){
- const {rawDamage,damageType,extra}=input;
- const source=extra?.attackerId?prev.find(c=>c.id===extra.attackerId):undefined;
-  const exploit=strikeExploit(source,target,extra?.physicalAttack===true);
-  // A reaction grants resistance against this event only. Merge with ordinary
-  // defenses before IWR rather than reducing raw damage and stacking twice.
-  const reactionResistance=extra?.reactionResistance;
-  // Cobra Stance: poison resistance equal to half level.
-  const poisonResistance=stancePoisonResistance(target);
-  const dragonResistance=source?.traits?.includes('dragon')?actorDraconicResistance(target,source):undefined;
-  // Oracular curse: weaknesses while cursebound; matching resistances and immunities are suppressed.
-  const curse=oracleCurseDefenses(target);
-  const firstType=(extra?.packets?.[0]?.type??damageType).toLowerCase();
-  const curseWeak=curse.weaknesses.flatMap(w=>w.type==='spells'?(extra?.spell?[{type:firstType,value:w.value}]:[]):[w]);
-  const kept=(list:{type:string;value:number}[]|undefined)=>(list??[]).filter(r=>!curse.suppressed.includes(r.type.toLowerCase()));
-  const reacted={...target,
-    ...(curse.suppressed.length?{immunities:(target.immunities??[]).filter(i=>!curse.suppressed.includes(i.toLowerCase()))}:{}),
-    weaknesses:curseWeak.length?[...(target.weaknesses??[]),...curseWeak]:target.weaknesses,
-    resistances:[...kept(target.resistances),
-    ...(dragonResistance?[dragonResistance]:[]),
-    ...(Number.isSafeInteger(reactionResistance)&&reactionResistance!>0?[{type:'all',value:reactionResistance!}]:[]),
-    ...(poisonResistance>0?[{type:'poison',value:poisonResistance}]:[])]};
-  // Phase Familiar: resistance to all damage and immunity to precision for this event.
-  const phase=extra?.phaseFamiliarResistance??0;
-  const defenseTarget=phase>0&&target.companionKind==='familiar'?{...reacted,hasPrecisionImmunity:true,resistances:[...(reacted.resistances??[]),{type:'all',value:phase}]}:reacted;
-  const incoming=extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}];
-  // Arcane Cascade: resistance to damage from spells, applied per damage type.
-  const result = resolveDamagePackets(defenseTarget, extra?.spell?withSpellResistance(incoming,arcaneCascadeSpellResistance(target)):incoming,exploit,extra?.damageSource);
- return result;
-}
 /** Pure post-reaction damage transition. The caller supplies the current turn
  * owner and explicit dice. Preserve existing packet mitigation and linked HP
  * semantics; this is not yet the new IWR or reaction executor. */
@@ -124,20 +95,28 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   let regenerationState:RegenerationActorState|undefined=target.regenerationState;
   let regenerationSuppressions=regenerationState?.suppressions;
   let protectedByRegeneration=false;
-  if(regeneration&&(grants.length||regenerationState)&&!target.defeated){
-    if(target.isSummoned||target.companionKind)throw Error('Companion regeneration requires reviewed lifecycle authority');
-    const turn=regeneration.recipientTurnIndices.get(targetId);
-    if(turn===undefined)throw Error('Missing regeneration recipient clock');
-    regenerationState=regenerationActorState(target,grants,regeneration.encounterId,turn);
+  let dynamicRecipient=target;
+  const dynamicGrants=compiledRegenerationGrants(target);
+  if((dynamicGrants.length||regeneration&&(grants.length||regenerationState))&&!target.defeated){
+    if(target.isSummoned||target.companionKind||dynamicGrants.length&&sharedPartnerId)throw Error('Companion regeneration requires reviewed lifecycle authority');
     if(dmg!==settledDamage)throw Error('Unattributed reaction damage with regeneration');
     const packets=result.mitigatedPackets;
     const eligible=(p:DamagePacket)=>magicHardness!==undefined||physicalDamage(p.type);
     const eligiblePackets=packets.filter(p=>eligible(p)&&p.amount>0);
     if(blocked&&blocked.prevented>0&&blocked.prevented<blockable&&eligiblePackets.length>1)throw Error('Ambiguous post-block regeneration damage types');
     const actual=blocked?packets.map(p=>eligible(p)?{...p,amount:blocked.prevented===blockable?0:Math.max(0,p.amount-blocked.prevented)}:p):packets;
-    regenerationSuppressions=suppressRegenerationFromDamage(grants,regenerationState.suppressions,targetId,actual,turn,regeneration.clock);
-    regenerationState={...regenerationState,suppressions:regenerationSuppressions};
-    protectedByRegeneration=regenerationPreventsDeath(grants,regenerationSuppressions,targetId,regeneration.clock);
+    if(dynamicGrants.length){
+      dynamicRecipient=suppressCompiledRegeneration(target,actual,turnOwnerId);
+      protectedByRegeneration=compiledRegenerationPreventsDeath(dynamicRecipient);
+    }
+    if(regeneration&&(grants.length||regenerationState)){
+      const turn=regeneration.recipientTurnIndices.get(targetId);
+      if(turn===undefined)throw Error('Missing regeneration recipient clock');
+      regenerationState=regenerationActorState(target,grants,regeneration.encounterId,turn);
+      regenerationSuppressions=suppressRegenerationFromDamage(grants,regenerationState.suppressions,targetId,actual,turn,regeneration.clock);
+      regenerationState={...regenerationState,suppressions:regenerationSuppressions};
+      protectedByRegeneration=protectedByRegeneration||regenerationPreventsDeath(grants,regenerationSuppressions,targetId,regeneration.clock);
+    }
   }
   const psychicDefenses=temporaryPsychicDefenses(target.conditions,target);
   // Temporary sources are not evidence of an inherent monster statistic.
@@ -222,6 +201,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
     return {
       ...settleCombatTemporaryHp(c,c.id===targetId?newTemp:c.tempHp),
       ...(c.id===targetId&&regenerationState?{regenerationState}:{}),
+      ...(c.id===targetId&&dynamicRecipient!==target?{compiledEffects:dynamicRecipient.compiledEffects}:{}),
       rageTempCooldown:newHp===0&&hasCondition(c,'Raging')?10:c.rageTempCooldown,
       rageSecondWind:newHp===0?false:c.rageSecondWind,
       kineticAuraActive:newHp===0?false:c.kineticAuraActive,

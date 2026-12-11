@@ -161,3 +161,5 @@ import {resolvePsiAcquisition} from '../src/lib/rules/spellcasting/psychicAcquis
  for(const recipient of [after,target])assert.equal(resolveDamagePackets(recipient,[{type:'fire',amount:15},{type:'cold',amount:15}]).total,20);
  assert.equal(executeCompiledEffectSpell(result.snapshot,request,0,spellGeometry,{next:()=>{throw Error('Replayed dice');}}).status,'replayed');
 }
+
+import './rules-atomic-strike.primitive-spell-recurring.cases';
