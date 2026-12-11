@@ -1,3 +1,4 @@
+import {timedConsumableFearSuccessUpgrade} from '../integration/timedConsumableEffects';
 import {armorSkillCandidates,armorSaveCandidates} from '../../armorCheckRules';
 import {weaponParryAC} from '../traits/weaponParry';
 import type {CompiledEffectClockContext} from '../effects/compiledEffects';
@@ -163,6 +164,7 @@ export function applySaveFeatures(
   degree: DegreeOfSuccess,
   opts?: { fear?: boolean; traits?: readonly string[] }
 ): DegreeOfSuccess {
+  if(degree==='success'&&(opts?.fear||opts?.traits?.some(t=>t.trim().toLowerCase()==='fear'))&&timedConsumableFearSuccessUpgrade(c.conditions))return 'criticalSuccess';
   if (save === 'will' && opts?.fear && c.hasBravery && degree === 'success') return 'criticalSuccess';
   const inherited=inheritedEffectSaveDegree(c,save,degree,opts?.traits).degree;
   // Evaluate each degree adjuster against the original degree: upgrades never cascade.

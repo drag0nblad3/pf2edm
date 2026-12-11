@@ -1,3 +1,5 @@
+import {effectiveRageVision} from '../../playerRules';
+import {resolveEffectSave,applySaveFeatures} from '../combat/statistics';
 import {movementAllowanceFt} from '../combat/reachability';
 import {projectPacketDefenses} from '../../damagePackets';
 import type {Combatant,CombatEncounterData} from '../../../types/pf2e';
@@ -113,10 +115,10 @@ function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumabl
     for(const save of ['fortitude','reflex','will'] as const){
      const count=(traits?:readonly string[])=>combatConditionCandidates(t,save,undefined,undefined,traits).filter(m=>m.source==='consumable-effect'&&m.type==='item').map(m=>m.value);
      for(const trait of ['poison','disease','fear'] as const){
-      const expectedBonus=def.traits.includes(trait)&&(!def.fortitudeOnly||save==='fortitude')?[def.bonus]:[];
+      const expectedBonus=def.willBonus&&save==='will'?[def.bonus,...(trait==='fear'&&def.fearBonus?[def.fearBonus]:[])]:def.traits.includes(trait)&&(!def.fortitudeOnly||save==='fortitude')?[def.bonus]:[];
       if(JSON.stringify(count([trait]))!==JSON.stringify(expectedBonus))issues.push('probe:healing-dose-save-predicate');
      }
-     if(count().length)issues.push('probe:healing-dose-save-predicate');
+     if(JSON.stringify(count())!==JSON.stringify(def.willBonus&&save==='will'?[def.bonus]:[]))issues.push('probe:healing-dose-save-predicate');
     }
     if(def.landSpeed){
      const baseline={...t,conditions:[],speedFt:25,side:'ally' as const,compiledEffects:undefined};
@@ -124,6 +126,13 @@ function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumabl
      if(movementAllowanceFt(withDose,[withDose],'stride')!==movementAllowanceFt(baseline,[baseline],'stride')+def.bonus)issues.push('probe:timed-dose-speed');
     }
     if(def.resistanceType&&!projectPacketDefenses(t).resistances.some(r=>r.type===def.resistanceType&&r.value>=def.bonus))issues.push('probe:timed-dose-resistance');
+    if(def.darkvision&&effectiveRageVision({...t,vision:'normal'})!=='darkvision')issues.push('probe:timed-dose-darkvision');
+    if(def.willBonus&&def.fearBonus){
+     const isolated={...t,conditions:[expected],wornSaveAcquisition:undefined,wornSaveState:undefined,feats:[],className:undefined,hasBravery:false,compiledEffects:undefined};
+     const clear={...isolated,conditions:[]};
+     if(resolveEffectSave(isolated,'will',['fear']).total-resolveEffectSave(clear,'will',['fear']).total!==def.fearBonus)issues.push('probe:timed-dose-fear-bonus');
+     if(def.fearSuccessUpgrade&&applySaveFeatures(isolated,'will','success',{fear:true})!=='criticalSuccess')issues.push('probe:timed-dose-fear-degree');
+    }
     if(advanceElapsedConditions(t.conditions,expected.expiresAtSeconds!-1).every(c=>c.sourceId!==expected.sourceId)||advanceElapsedConditions(t.conditions,expected.expiresAtSeconds).some(c=>c.sourceId===expected.sourceId))issues.push('probe:healing-dose-expiry');
    }
    if(a.heldItemHands?.[link.id])issues.push('probe:healing-consumable-dose-hand');

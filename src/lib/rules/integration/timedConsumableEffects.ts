@@ -4,7 +4,7 @@ import type {NumericModifier} from '../resolution/modifiers';
 
 // Reviewed archive activation rows. The native healing primitive owns the
 // HP change, the elapsed clock owns expiry, and the numeric stack owns bonuses.
-type DoseDefinition={formula?:string;bonus:number;seconds:number;traits:readonly string[];fortitudeOnly?:true;landSpeed?:true;resistanceType?:string};
+type DoseDefinition={formula?:string;bonus:number;seconds:number;traits:readonly string[];fortitudeOnly?:true;landSpeed?:true;resistanceType?:string;darkvision?:true;willBonus?:true;fearBonus?:number;fearSuccessUpgrade?:true};
 const definitions:Readonly<Record<string,DoseDefinition>>={
  'equipment:hDLbR56Id2OtU318':{formula:'1d6',bonus:1,seconds:600,traits:['disease','poison']},
  'equipment:TZUskLT7yvP7N2co':{formula:'3d6+6',bonus:1,seconds:600,traits:['disease','poison']},
@@ -38,6 +38,12 @@ const definitions:Readonly<Record<string,DoseDefinition>>={
  'equipment:tyt6rFtv32MZ4DT9':{bonus:5,seconds:60,traits:[],landSpeed:true},
  'equipment:AqLxu3ir4UGzdOaz':{bonus:10,seconds:600,traits:[],landSpeed:true},
  'equipment:t4X6GDybqLmt7UkN':{bonus:10,seconds:3600,traits:[],landSpeed:true},
+ 'equipment:88pGCHV0uKMskTVO':{bonus:1,seconds:600,traits:[],darkvision:true},
+ 'equipment:Y8115p3cmQJBqk5d':{bonus:1,seconds:3600,traits:[],darkvision:true},
+ 'equipment:bz8Y8bVUe7QfBk9g':{bonus:1,seconds:86400,traits:[],darkvision:true},
+ 'equipment:zM9VX3QwM81DzDUA':{bonus:1,seconds:3600,traits:[],willBonus:true,fearBonus:2},
+ 'equipment:oCuwJ9IUDAuzsUwa':{bonus:2,seconds:3600,traits:[],willBonus:true,fearBonus:3},
+ 'equipment:sWPkbSlWAEAStBqD':{bonus:3,seconds:3600,traits:[],willBonus:true,fearBonus:4,fearSuccessUpgrade:true},
 };
 export function healingDoseEffect(item:ConsumableItem){
  const source=item.equipmentSourceId;
@@ -77,7 +83,9 @@ export function isPersistentTimedConsumable(c:ConditionInstance){
 }
 export function timedConsumableCheckModifiers(c:ConditionInstance):readonly EffectCheckModifier[]{
  const def=reviewedGrant(c);
- if(!def||!def.traits.length)return [];
+ if(!def)return [];
+ if(def.willBonus)return [{kind:'check',selector:'save',attribute:'wis',type:'item',value:def.bonus},...(def.fearBonus?[{kind:'check' as const,selector:'save' as const,attribute:'wis' as const,type:'item' as const,value:def.fearBonus,anyEffectTraits:['fear']}]:[])];
+ if(!def.traits.length)return [];
  if(def.fortitudeOnly)return [{kind:'check',selector:'save',attribute:'con',type:'item',value:def.bonus,anyEffectTraits:def.traits}];
  return (['save','reflex'] as const).map(selector=>({kind:'check',selector,type:'item',value:def.bonus,anyEffectTraits:def.traits}));
 }
@@ -88,4 +96,11 @@ export function timedConsumableSpeedModifiers(conditions:readonly ConditionInsta
 }
 export function timedConsumableResistances(conditions:readonly ConditionInstance[]){
  return conditions.flatMap(c=>{const def=reviewedGrant(c);return def?.resistanceType?[{type:def.resistanceType,value:def.bonus}]:[];});
+}
+
+export function timedConsumableDarkvision(conditions:readonly ConditionInstance[]):boolean{
+ return conditions.some(c=>reviewedGrant(c)?.darkvision===true);
+}
+export function timedConsumableFearSuccessUpgrade(conditions:readonly ConditionInstance[]):boolean{
+ return conditions.some(c=>reviewedGrant(c)?.fearSuccessUpgrade===true);
 }
