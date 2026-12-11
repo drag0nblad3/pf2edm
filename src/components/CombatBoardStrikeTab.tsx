@@ -1,3 +1,4 @@
+import {elbowBreakerAvailable,elbowBreakerRequest} from '../lib/rules/integration/wrestlerElbowBreaker';
 import {suplexAvailable,suplexRequest} from '../lib/rules/integration/wrestlerSuplex';
 import {ThoughtfulReloadActions} from './ThoughtfulReloadActions';
 import {innovationWeaponDieStep} from '../lib/rules/integration/inventorInnovation';
@@ -110,6 +111,11 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                                   {held&&(grip===1||grip===2)&&weaponHands(w)===1&&(gripTraits.twoHand||gripTraits.fatalAim)&&<button type="button" disabled={gripAction!=='basic:release-grip'&&!canPay(activeCombatant,1)||grip===1&&availableHands(activeCombatant)<1||cannotAct(activeCombatant)||hasCondition(activeCombatant,'Restrained')} onClick={()=>{
                                     if(!dispatchEquipment(activeCombatant,gripAction,{kind:'weapon',weaponId:w.id}))pushLog({actorName:activeCombatant.name,side:'pc',action:'Grip unavailable',detail:'Unsupported reaction window; no action spent.'});
                                   }} className="px-2 min-h-[44px] rounded border border-white/20 text-xs disabled:opacity-40">{grip===1?'1H → 2H (1◆)':gripTraits.fatalAim?'2H → 1H (1◆)':'2H → 1H (free)'}</button>}
+                                  {elbowBreakerAvailable(activeCombatant,selectedTarget??undefined,w)&&(
+                                    <button type="button" className="px-2 min-h-[44px] rounded border border-[#D4A24C]/60 text-xs disabled:opacity-40"
+                                      disabled={!selectedTarget||!canPay(activeCombatant,1)||!(()=>{const p=previewBasicAction(combatantSnapshot,elbowBreakerRequest('preview:elbow:'+w.id,activeCombatant.id,selectedTarget!.id,w.id),boardStrikeGeometry());return p.route==='resolver'&&p.result.allowed;})()}
+                                      onClick={()=>selectedTarget&&dispatchBoardTransaction(elbowBreakerRequest('board:elbow:'+(++pilotSequence.current),activeCombatant.id,selectedTarget.id,w.id),boardStrikeGeometry())}>Elbow Breaker (1◆)</button>
+                                  )}
                                   {suplexAvailable(activeCombatant,selectedTarget??undefined,w)&&(
                                     <button type="button" className="px-2 min-h-[44px] rounded border border-[#D4A24C]/60 text-xs disabled:opacity-40"
                                       disabled={!selectedTarget||!canPay(activeCombatant,1)||!(()=>{const p=previewBasicAction(combatantSnapshot,suplexRequest('preview:suplex:'+w.id,activeCombatant.id,selectedTarget!.id,w.id),boardStrikeGeometry());return p.route==='resolver'&&p.result.allowed;})()}

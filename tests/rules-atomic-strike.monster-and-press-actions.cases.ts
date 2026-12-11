@@ -1,3 +1,5 @@
+import {elbowBreakerRequest,elbowBreakerAvailable,applyElbowBreakerSettlement,elbowBreakerSettlement} from '../src/lib/rules/integration/wrestlerElbowBreaker';
+import {enemyRegripWeapon,applyEnemyRegrip,elbowGripCondition} from '../src/lib/rules/integration/enemyEquipmentRecovery';
 import {suplexRequest,suplexAvailable,applySuplexSettlement,suplexSettlement} from '../src/lib/rules/integration/wrestlerSuplex';
 import {classifyImportedFeat as wrestlerFeat} from '../src/lib/pf2eCompendium';
 import type {Combatant as WrestlerActor} from '../src/types/pf2e';
@@ -61,6 +63,35 @@ import { sword, hero, enemy, encounter, tileMap, geometry, defensiveGeometry } f
  assert.ok(!miss.state[1].conditions.some(c=>c.name==='Grabbed'||c.name==='Prone'));
  assert.equal(miss.state[1].currentHp,heldTarget.currentHp);
 }
+{
+ const root=wrestlerFeat('Wrestler Dedication','Archetype',2),feat=wrestlerFeat('Elbow Breaker','Archetype',4);
+ const fist={...sword,id:'elbow-fist',name:'Fist',damageDie:4,damageType:'bludgeoning',group:'brawling' as const,traits:['agile','unarmed']};
+ const a={...hero,level:4,feats:[root,feat],weapons:[fist]} as WrestlerActor;
+ const hold={name:'Grabbed' as const,sourceId:a.id,holdingReachFt:5,durationRounds:2,expiresOnId:a.id,expiresAt:'end' as const,combatGrabHold:true};
+ const t={...enemy,conditions:[hold],currentHp:100,maxHp:100};
+ assert.ok(elbowBreakerAvailable(a,t,fist));
+ assert.ok(!elbowBreakerAvailable(a,{...t,weapons:[sword,{...sword,id:'second'}]},fist));
+ assert.ok(!elbowBreakerAvailable(a,{...t,heldWeaponHands:{[sword.id]:1}},fist));
+ assert.ok(!elbowBreakerAvailable({...a,feats:[feat]},t,fist));
+ for(const critical of [false,true]){
+  const result=applyElbowBreakerSettlement([a,t],elbowBreakerSettlement('elbow-'+critical,a,t,fist.id,critical));
+  const changed=result[1];
+  assert.ok(changed.conditions.some(c=>c.name==='Grabbed'&&c.sourceId===a.id));
+  assert.equal(changed.conditions.find(c=>c.name==='Disarmed')?.value,critical?2:1);
+  assert.equal(changed.conditions.some(elbowGripCondition),!critical);
+  const free={...changed,conditions:changed.conditions.filter(c=>c.name!=='Grabbed')};
+  assert.equal(enemyRegripWeapon(free)?.id,sword.id);
+  assert.ok(!applyEnemyRegrip(free,sword.id).conditions.some(c=>c.name==='Disarmed'));
+ }
+ const snap=initialCombatantSnapshot([a,t]),req=elbowBreakerRequest('elbow-crit',a.id,t.id,fist.id);
+ const result=dispatchCombatAction(snap,req,0,geometry,{next:()=>.999999}).snapshot;
+ assert.equal(result.receipts[0]?.status,'completed');
+ assert.equal(result.state[0].actionsRemaining,2);
+ assert.equal(result.state[0].attacksThisTurn,1);
+ assert.equal(result.state[1].conditions.find(c=>c.name==='Disarmed')?.value,2);
+ assert.ok(result.state[1].conditions.some(c=>c.name==='Grabbed'));
+}
+
 
 import { directSpell, directCaster, spellHero, spellGeometry, spellSelection } from './rules-atomic-strike.spell-transactions.cases';
 

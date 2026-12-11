@@ -1,3 +1,4 @@
+import {elbowGripCondition,enemyRegripWeapon} from '../integration/enemyEquipmentRecovery';
 import {scamperReachableCells,planScamperMove} from '../integration/ancestryActions';
 import {ownsMonsterScamper} from '../integration/publishedScamper';
 import {choosePublishedStrikeSeries,type StrikeSeriesSelection} from '../integration/publishedStrikeSeries';
@@ -105,7 +106,7 @@ export function decideEnemyAction(
     return {type:'end'};
   }
 
-  if (getConditionValue(enemy, 'Disarmed') >= 2 && enemy.actionsRemaining >= 1) {
+  if ((getConditionValue(enemy, 'Disarmed') >= 2||enemy.conditions.some(elbowGripCondition)&&!!enemyRegripWeapon(enemy)) && enemy.actionsRemaining >= 1) {
     return { type: 'regrip' };
   }
 

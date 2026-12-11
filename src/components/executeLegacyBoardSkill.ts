@@ -1,3 +1,4 @@
+import {elbowGripCondition} from '../lib/rules/integration/enemyEquipmentRecovery';
 import {effectiveCombatSkillRank,temporaryMutagenRolledDegree} from '../lib/rules/integration/temporaryMutagenSkills';
 import {isPrototypeConstruct} from '../lib/rules/integration/constructCompanion';
 import {commanderBannerFearModifiers} from '../lib/rules/integration/commanderBannerAura';
@@ -473,6 +474,7 @@ export function executeLegacyBoardSkill(ports:Ports,
         setCombatants((prev) =>
           prev.map((c) => {
             if (c.id !== target.id) return c;
+            if(deg==='success'&&c.conditions.some(elbowGripCondition))return c;
             const withoutOld = removeCondition(c.conditions, 'Disarmed');
             return {
               ...c,
