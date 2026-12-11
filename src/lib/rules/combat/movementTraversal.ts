@@ -1,5 +1,6 @@
 import {temporaryTerrainMovementKeys} from '../integration/temporaryBattlefieldTerrain';
 import {waterFootprint,canUseSwim} from './waterMovement';
+import {constructClimbSpeed} from '../integration/constructCompanion';
 import {ignoresMonsterTerrain} from '../integration/monsterTerrain';
 import type {Combatant,GridTile,CombatEncounterData} from '../../../types/pf2e';
 import {occupiedSquareKeys,getTileElevationFt} from './gridGeometry';
@@ -39,6 +40,8 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
  const up=Math.max(nextElev-currElev,...deltas),down=Math.min(nextElev-currElev,...deltas);
  const {mode,flying,blind,rugged}=profile;
  if(mode==='swim'&&(!canUseSwim(actor)||flying||up!==0||down!==0||!waterFootprint({...actor,...from},tileMap)||!waterFootprint({...actor,...to},tileMap)))return;
+ const nativeClimb=mode==='climb'&&constructClimbSpeed(actor)!==undefined;
+ if(nativeClimb&&tiles.some(t=>t?.terrain==='water'))return;
  if(!flying&&mode!=='climb'&&up>5)return;
  if(mode==='step'&&(up!==0||down!==0))return;
  const isDiag=dx!==0&&dy!==0;
@@ -52,8 +55,9 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
      if(rugged&&!ruggedUsed&&!entered.some(k=>profile.temporaryDifficult?.has(k))&&tiles.length===1&&tiles[0]?.terrain==='difficult'&&up===0&&down===0)ruggedUsed=true;
      else {if(mode==='step')return;cost+=5;}
    }else if(enemyAtNext&&mode==='tumble')cost+=5;
-   if(up>2.5&&up<=5)cost+=10;
+   if(nativeClimb)cost=Math.max(cost,Math.ceil(Math.max(up,-down)/5)*5);
+   else if(up>2.5&&up<=5)cost+=10;
    else if(up>0&&up<=2.5)cost+=5;
  }
- return {cost,diagonalCount:nextDiagCount,ruggedUsed,dropFt:!flying&&down<=-5?Math.abs(down):0};
+ return {cost,diagonalCount:nextDiagCount,ruggedUsed,dropFt:!flying&&!nativeClimb&&down<=-5?Math.abs(down):0};
 }
