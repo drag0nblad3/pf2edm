@@ -91,3 +91,19 @@ const inquiry:DialogueOption={id:'identify-dialogue',label:'Identify the item',s
 const outcome=resolveDialogueNarration(inquiry,masterIdentifier,[masterIdentifier],masterIdentifier.id,()=>10)!;
 assert.equal(outcome.actionSkill,'arcana');
 assert.equal(dialogueMinutes(inquiry,masterIdentifier,outcome.actionSkill),.1);
+
+// One-shot authored Lie: the listener DC is secret and Half-Truths permits
+// Diplomacy only when both expert ranks and the exact owned feat are present.
+const liar={...lockActor,level:4,skills:{...lockActor.skills,deception:{profRank:4 as const,modifier:8},diplomacy:{profRank:4 as const,modifier:12}},feats:[classifyImportedFeat('Half-Truths','Skill',2)]};
+assert.equal(liar.feats[0].publishedFeatSourceId,'feats:bmtf49jRKBCfdC5W');
+const lieOption:DialogueOption={id:'one-shot-lie',label:'Mislead the guard',skill:'deception',checkAction:'lie',dc:20,isSecret:true,outcomes:{success:'The guard believes you.',failure:'The guard is not convinced.'}};
+assert.equal(resolveDialogueCheck(lieOption,[liar],'auto')?.actionSkill,'diplomacy');
+assert.equal(resolveDialogueCheck(lieOption,[{...liar,feats:[]}],'auto')?.actionSkill,'deception');
+assert.equal(resolveDialogueCheck(lieOption,[{...liar,skills:{...liar.skills,deception:{profRank:2 as const,modifier:8}}}],'auto')?.actionSkill,'deception');
+assert.equal(resolveDialogueCheck({...lieOption,isSecret:false},[liar],'auto'),undefined);
+const believed=resolveDialogueNarration(lieOption,liar,[liar],liar.id,()=>10)!;
+assert.equal(believed.succeeded,true);assert.equal(believed.secret,true);assert.equal(believed.text,'The guard believes you.');
+const exposed=resolveDialogueNarration(lieOption,liar,[liar],liar.id,()=>1)!;
+assert.equal(exposed.succeeded,false);assert.match(exposed.text,/twisting words/);assert.equal(exposed.secret,true);
+assert.equal(dialogueMinutes(lieOption,liar,'diplomacy'),.1);
+assert.equal(dialogueMinutes({...lieOption,timeMinutes:2},liar,'diplomacy'),2);
