@@ -7,6 +7,8 @@ import {rollReviewedFormula,isReviewedAmountFormula} from '../integration/review
 import {settleSaveOutcome} from '../integration/saveOutcomeSettlement';
 import {spellEffectImmunity} from '../integration/spellDisruption';
 import {bindEnvironmentalSaveProfile} from '../integration/environmentalSaveBinding';
+import type {EnvironmentalConditionGrant} from '../integration/environmentalSaveCompilation';
+import {bindDurationTemplate} from '../effects/durationBinding';
 
 export interface PublishedHazardBinding{
  sourceId:string;triggerId:string;triggerDescription:string;routine:string;disableClause:string;reset:string;complex:boolean;
@@ -21,13 +23,15 @@ export function bindPublishedHazard(p:SceneHazardPlacement,record:unknown,b:Publ
  return {placementId:p.id,sourceId:p.sourceId,level:p.level,initiative,evidence:e,triggerId:b.triggerId};
 }
 export type BoundPublishedHazard=NonNullable<ReturnType<typeof bindPublishedHazard>>;
-export interface SaveEffectRow{multiplier:0|0.5|1|2;persistent?:{formula:string;type:string};increase?:{name:'Wounded'|'Drained';amount:number|string};prone?:true}
+export interface SaveEffectRow{multiplier:0|0.5|1|2;persistent?:{formula:string;type:string};increase?:{name:'Wounded'|'Drained';amount:number|string};prone?:true;conditions?:readonly EnvironmentalConditionGrant[]}
 export interface HazardSaveEffect{
  sourceId:string;spellSourceId?:string;save:SaveKey;dc:number;formula:string;damageType:string;traits:readonly string[];magical:boolean;extraPackets?:readonly {formula:string;type:string}[];rows:Readonly<Record<DegreeOfSuccess,SaveEffectRow>>;
 }
 export interface HazardArea{
  recipients:readonly {actorId:string;coverBonus:0|2|4}[];
  allRecipientsAndResponsesAuthorized:true;
+ /** Authoritative game clock required for elapsed condition grants. */
+ nowSeconds?:number;
 }
 export function validHazardArea(state:readonly Combatant[],area:HazardArea){
  return area.allRecipientsAndResponsesAuthorized===true&&new Set(state.map(a=>a.id)).size===state.length&&new Set(area.recipients.map(r=>r.actorId)).size===area.recipients.length&&area.recipients.every(r=>{
@@ -45,6 +49,8 @@ export function resolveHazardSaveEffect(review:HazardSaveEffect,state:readonly C
  const d=bindEnvironmentalSaveProfile(review);
  if(!d||!applicationId||!d.sourceId||!validHazardArea(state,area)||!Number.isSafeInteger(d.dc)||d.dc<=0||!isReviewedAmountFormula(d.formula)||
     Object.values(d.rows).some(r=>![0,.5,1,2].includes(r.multiplier)||r.persistent&&!isReviewedAmountFormula(r.persistent.formula)||r.increase&&(typeof r.increase.amount==='string'?!isReviewedAmountFormula(r.increase.amount):!Number.isSafeInteger(r.increase.amount)||r.increase.amount<=0)))return;
+ const timed=Object.values(d.rows).flatMap(row=>row.conditions??[]).filter(g=>g.name==='Fleeing');
+ if(timed.length&&(typeof area.nowSeconds!=='number'||!Number.isSafeInteger(area.nowSeconds)||area.nowSeconds<0||timed.some(g=>!Number.isSafeInteger(area.nowSeconds!+g.durationRounds*6))))return;
  const rolled=[{formula:d.formula,type:d.damageType},...(d.extraPackets??[])].map(p=>({type:p.type,amount:area.recipients.length?rollReviewedFormula(p.formula,roll):0}));
  const base=rolled.reduce((sum,p)=>sum+p.amount,0);
  let actors=structuredClone([...state]);
@@ -56,6 +62,14 @@ export function resolveHazardSaveEffect(review:HazardSaveEffect,state:readonly C
   const rule=d.rows[check.degree],packets=rolled.map(p=>({...p,amount:scaleDamage(p.amount,rule.multiplier)})).filter(p=>p.amount>0);
   const conditions:ConditionInstance[]=rule.persistent?[{name:'Persistent Damage',damageFormula:rule.persistent.formula,damageType:rule.persistent.type}]:[];
   if(rule.prone)conditions.push({name:'Prone'});
+  for(const grant of rule.conditions??[]){
+   if(grant.name==='Frightened')conditions.push({name:grant.name,value:grant.value});
+   else{
+    const duration=bindDurationTemplate({kind:'elapsed',seconds:grant.durationRounds*6},{originId:d.sourceId,recipientId:target.id,clock:{kind:'elapsed',nowSeconds:area.nowSeconds!}});
+    if(duration.kind!=='elapsed')throw Error('Unexpected environmental condition lifetime');
+    conditions.push({name:grant.name,expiresAtSeconds:duration.expiresAtSeconds});
+   }
+  }
   const conditionIncreases=rule.increase?[{name:rule.increase.name,amount:typeof rule.increase.amount==='number'?rule.increase.amount:rollReviewedFormula(rule.increase.amount,roll)}]:[];
   const result=settleSaveOutcome(actors,{packets,conditions,persistent:[],conditionIncreases},{
     originKind:'environment',originId:d.sourceId,applicationId,targetId:target.id,turnOwnerId:target.id,

@@ -102,3 +102,19 @@ const saved=resolveHazardSaveEffect(steam.profile,targets.map(a=>({...a,saves:{.
 assert.deepEqual(saved.state.map(a=>a.currentHp),[92,92],'half damage scales each typed packet independently');
 assert.ok(saved.state.every(a=>!a.conditions.some(c=>c.name==='Prone')));
 console.log('Published simple hazards: latch, fixed-square and mixed-packet steam damage use shared native settlement; Prone only on critical failure.');
+
+import {advanceElapsedConditions} from '../src/lib/rules/integration/elapsedConditions';
+const choirId='hazards:d3YklujLpBFC5HfB',choir=compilePublishedSimpleHazard(choirId,source(choirId))!;
+assert.ok(choir);
+assert.deepEqual(choir.trigger,{kind:'proximity',distanceFt:10,target:'living-source-radius',radiusFt:30});
+assert.equal(choir.profile.formula,'4d8+18');assert.equal(choir.profile.dc,24);
+assert.equal(resolveHazardSaveEffect(choir.profile,targets,scoped(['a']),'no-clock',()=>{throw Error('missing clock rolled');}),undefined);
+const chant=resolveHazardSaveEffect(choir.profile,targets,{...scoped(['a']),nowSeconds:60},'choir-test',sides=>sides===20?1:4)!;
+assert.equal(chant.base,34);
+assert.equal(chant.state[0].currentHp,32);
+assert.equal(chant.state[0].conditions.find(c=>c.name==='Frightened')?.value,3);
+assert.equal(chant.state[0].conditions.find(c=>c.name==='Fleeing')?.expiresAtSeconds,66);
+assert.ok(advanceElapsedConditions(chant.state[0].conditions,65).some(c=>c.name==='Fleeing'));
+assert.ok(!advanceElapsedConditions(chant.state[0].conditions,66).some(c=>c.name==='Fleeing'));
+assert.equal(chant.state[1].currentHp,100);
+console.log('Ghostly Choir source translation: fixed Frightened, one-round Fleeing, exact game-clock expiry and no unbound timed settlement.');
