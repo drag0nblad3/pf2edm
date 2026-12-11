@@ -11,7 +11,7 @@ import {isDniCompendiumFeat,isDniCompendiumSpell,isDniFeat,isDniSpell} from '../
 import {canonicalFeatName} from '../../../../lib/rulesFilter';
 import {ensurePreparedSlots} from '../../../../lib/rules/spellcasting/preparation';
 import {recommendedWizardBook} from '../../../../lib/rules/spellcasting/wizardSpellbook';
-import {PRESET_BOOSTS,PRESET_SUBCLASSES} from './nativePresetChoices';
+import {PRESET_BOOSTS,PRESET_SUBCLASSES,PRESET_CREATION_CHOICES} from './nativePresetChoices';
 import {openingIconicProfile} from './levelOne';
 import {getIconicPlan} from '../../../../lib/iconicLevelPlans';
 
@@ -85,19 +85,9 @@ export function buildNativeIconicPreset(reference:CharacterSheet):NativePresetRe
   physicalDescription:reference.physicalDescription??'',backgroundSummary:reference.backgroundSummary??'',personalHooks:reference.personalHooks??'',
   startingKit:{equipment:reference.equipment.map(g=>g==='Dwarven Waraxe'?'Dwarven War Axe':g==='Large Bastard Sword'?'Bastard Sword':g),consumables:reference.consumables.map(c=>({...c}))},
  };
- if(cls.name==='Wizard'){
-  draft.wizardThesis='Experimental Spellshaping';draft.wizardExperimentalFeat='Widen Spell';draft.bondedItemName='Staff';
- }
- if(cls.name==='Cleric'){
-  draft.clericDomain={deityId:'deities:BNycwu3I21dTh4D9',domain:'fire'};
-  draft.clericSanctification={deityId:'deities:BNycwu3I21dTh4D9',choice:'Holy'};
-  // A normal reviewed creation must commit the separate campaign journal;
-  // createStarterRoster historically returns sheets only.
-  missing(result,'acquisition:restricted-font-deity-and-domain-journal');
- }
- if(cls.name==='Champion')missing(result,'acquisition:champion-deity-sanctification-choice');
- if(cls.name==='Druid')draft.gnomeObsessionLore='Forest Lore';
- if(cls.name==='Witch')draft.witchInitialHex='Phase Familiar';
+ const selection=PRESET_CREATION_CHOICES[id];
+ Object.assign(draft,selection?.choices??{});
+ if(selection?.pendingAcquisition)missing(result,'acquisition:'+selection.pendingAcquisition);
  // Fixed class/background/heritage training and elective picks are separate.
  const locked=builderLockedSkills(draft);
  const available=(profile.trained.split(' ') as SkillKey[]).filter(k=>!locked.has(k));
@@ -113,7 +103,9 @@ export function buildNativeIconicPreset(reference:CharacterSheet):NativePresetRe
  if(!same(computeDraftAttributes(draft),reference.attributes)){missing(result,'choice:attribute-ledger-does-not-reproduce-reference');return result;}
  const budgetIssue=validateBuilderSkillChoices(draft,locked,builderFreeSkillBudget(draft,reference.attributes.int));
  if(budgetIssue)missing(result,'choice:'+budgetIssue);
- const native=buildCharacterSheetFromDraft(draft,undefined,undefined,{id:reference.id,createdAt:reference.lastUpdatedAt});
+ let native:CharacterSheet;
+ try{native=buildCharacterSheetFromDraft(draft,undefined,undefined,{id:reference.id,createdAt:reference.lastUpdatedAt});}
+ catch(error){missing(result,'build:'+(error instanceof Error?error.message:String(error)));return result;}
  const candidate:CharacterSheet={...native,iconicPresetId:reference.id,
   portraitColor:reference.portraitColor,portraitUrl:reference.portraitUrl,tokenArtRequest:reference.tokenArtRequest,
   spellcasters:native.spellcasters.map(ensurePreparedSlots),

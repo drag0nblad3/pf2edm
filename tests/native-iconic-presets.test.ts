@@ -5,6 +5,7 @@ import {buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {buildCastOptions} from '../src/lib/rules/spellcasting/castOptions';
 import {validateRestrictedSpellCampaign} from '../src/lib/rules/integration/restrictedSpellJournal';
 const rows=auditStarterRosterMigration(),roster=createStarterRoster(1);
+console.log(JSON.stringify(rows.map(r=>({id:r.presetId,status:r.issues.length?'blocked':'native',issues:r.issues,notes:r.notes})),null,2));
 assert.equal(rows.length,14);
 assert.equal(new Set(roster.map(pc=>pc.id)).size,14);
 for(const row of rows){
@@ -30,4 +31,3 @@ assert.equal(wizard.candidate.source,'builder');
 assert.equal(wizard.candidate.spellcasters[0].slotsMax[1],2);
 assert.ok(wizard.candidate.daily?.arcaneBond);
 assert.ok(buildCastOptions(wizard.candidate).some(o=>o.spell.name==='Force Barrage'&&o.usable));
-console.log(JSON.stringify(rows.map(r=>({id:r.presetId,status:r.issues.length?'blocked':'native',issues:r.issues,notes:r.notes})),null,2));

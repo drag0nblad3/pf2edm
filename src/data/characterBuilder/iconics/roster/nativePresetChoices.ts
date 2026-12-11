@@ -25,3 +25,14 @@ export const PRESET_SUBCLASSES:Readonly<Record<string,string>>={
  lem:'Maestro Muse',lini:'Animal Order',seoni:'Imperial (Arcane)',sajan:'Tiger Stance',
  fumbus:'Bomber',feiya:'The Resentment',talia:'Dragon Eidolon',
 };
+
+/** Authored selections, not class mechanics. These travel in an ordinary draft. */
+import type {CharacterBuilderDraft} from '../../../../lib/characterBuilderDraft';
+type PresetSelection={choices:Partial<CharacterBuilderDraft>;pendingAcquisition?:string};
+export const PRESET_CREATION_CHOICES:Readonly<Record<string,PresetSelection>>={
+ ezren:{choices:{wizardThesis:'Experimental Spellshaping',wizardExperimentalFeat:'Widen Spell',bondedItemName:'Staff'}},
+ kyra:{choices:{clericDomain:{deityId:'deities:BNycwu3I21dTh4D9',domain:'fire'},clericSanctification:{deityId:'deities:BNycwu3I21dTh4D9',choice:'Holy'}},pendingAcquisition:'restricted-font-deity-and-domain-journal'},
+ seelah:{choices:{},pendingAcquisition:'champion-deity-sanctification-choice'},
+ lini:{choices:{gnomeObsessionLore:'Forest Lore'}},
+ feiya:{choices:{witchInitialHex:'Phase Familiar'}},
+};
