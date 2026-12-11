@@ -1,3 +1,4 @@
+import {independentConstructDamageRecipient} from './constructCompanion';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
@@ -50,7 +51,7 @@ export function explodeIssue(state:readonly Combatant[],actorId:string,targetIds
  const targets=explodeTargets(state,a,g);
  if(!targets.length)return 'No creatures in the supported Explode emanation';
  if(targetIds.length!==targets.length||new Set(targetIds).size!==targetIds.length||targets.some(c=>!targetIds.includes(c.id)))return 'Explode must include every creature in its emanation';
- if(targets.some(c=>c.masterCombatantId||c.companionKind||c.mountedOnId||c.mountedRiderId||state.some(x=>x.masterCombatantId===c.id)||!Number.isSafeInteger(c.saves?.reflex)||saveResponsePossible(c,{save:'reflex',traits,magical:false})||unresolvedDamageReaction(state,c.id,false,false)))return 'A recipient needs a linked or interactive save/damage window';
+ if(targets.some(c=>((c.masterCombatantId||c.companionKind||state.some(x=>x.masterCombatantId===c.id))&&!independentConstructDamageRecipient(state,c))||c.mountedOnId||c.mountedRiderId||!Number.isSafeInteger(c.saves?.reflex)||saveResponsePossible(c,{save:'reflex',traits,magical:false})||unresolvedDamageReaction(state,c.id,false,false)))return 'A recipient needs a linked or interactive save/damage window';
 }
 export function explodeRequest(id:string,state:readonly Combatant[],a:Combatant,g:StrikeGeometry):ActionRequest{
  return {id,actorId:a.id,actionId:EXPLODE,targetIds:explodeTargets(state,a,g).map(c=>c.id)};
