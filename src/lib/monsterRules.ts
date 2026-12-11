@@ -1,3 +1,4 @@
+import {isLowLevelPrecisionRoot,reviewedLowLevelPrecision} from './rules/integration/lowLevelMonsterPassives';
 import type { EnemyAbility, Combatant, WeaponAttack } from '../types/pf2e';
 import rawCreatures from '../data/compendium/creatures.json';
 import saveCatalog from '../data/compendium/runtime-monster-save-rules.json';
@@ -76,6 +77,10 @@ export function monsterStrikeRiders(actor: Pick<Combatant,'abilities'|'monsterSn
   ['sneak-attack','off-guard',actor.monsterSneakFormula,'precision'],
   ['pack-attack','pack',actor.packAttackFormula,'ordinary'],
  ] as const) {
+  if(name==='sneak-attack'&&actor.monsterSaveRoot&&isLowLevelPrecisionRoot(actor.monsterSaveRoot.parentId)){
+   if(reviewedLowLevelPrecision(actor))result.push({formula:'1d4',category:'precision',predicate:'off-guard'});
+   continue;
+  }
   const sources=(actor.abilities??[]).filter(a=>monsterAbilityRuleKey(a)===name);
   if (sources.length===1) {
    const parsed=publishedMonsterStrikeRider(sources[0]);
