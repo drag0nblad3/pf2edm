@@ -59,7 +59,7 @@ export function applyFixedArchetypeFocusGrant(before:CharacterSheet,after:Charac
  const spell=resolveSpellEntry(g.spell,g.rank,g.root.tradition,after.level,true);
  if(!spell.isFocus||spell.publishedSpellSourceId!==g.spellId||spell.ruleStatus==='custom')return;
  const max=before.focusPointsMax,current=before.focusPointsCurrent;
- if(!Number.isSafeInteger(max)||max<0||max>3||!Number.isSafeInteger(current)||current<0||current>max)return;
+ if(typeof max!=='number'||typeof current!=='number'||!Number.isSafeInteger(max)||max<0||max>3||!Number.isSafeInteger(current)||current<0||current>max)return;
  const existing=after.spellcasters.filter(sc=>sc.archetypeDedicationSourceId===g.root.id);
  if(existing.length>1||existing.some(sc=>!focusPoolMatches(sc,g)))return;
  const ranks=after.spellcasters.map(sc=>advanceVerifiedCasterRank(sc,after.level,after.level,after.attributes[sc.ability],after.attributes[sc.ability],0));
