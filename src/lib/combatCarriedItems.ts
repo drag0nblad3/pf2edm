@@ -5,6 +5,7 @@ import {pincerAuthority,pincerCheckpointIssue} from './rules/integration/command
 import {apparitionAuthority,apparitionStateIssue,type ApparitionAuthority} from './rules/integration/animistAttunementAuthority';
 import {projectArcaneBondItem,type ArcaneBondItem} from './rules/spellcasting/wizardArcaneBond';
 import {projectCommanderBanner,type CommanderBanner} from './rules/integration/commanderBanner';
+import {stagedEquipmentProfile,actorVerifiedArmorClassBasis} from './rules/integration/stagedEquipmentModifiers';
 import {verifiedWornArmorClassBasis} from './inventoryArmor';
 import type {ArmorClassBasis} from './rules/resolution/armorClass';
 import {nativeArmorCheckProfile,type ArmorCheckProfile} from './armorCheckRules';
@@ -123,6 +124,7 @@ export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:
   const expected=trusted?[...trusted.items,...transient]:undefined;
   if(JSON.stringify(actor.armorCheck)!==JSON.stringify(trusted?.armorCheck))return 'Armor check profile differs from encounter-start inventory.';
   if(actor.armorClassBasis!==undefined&&JSON.stringify(actor.armorClassBasis)!==JSON.stringify(trusted?.armorClassBasis))return 'Armor Class basis differs from encounter-start inventory.';
+  if(stagedEquipmentProfile(actor.conditions)&&(!trusted?.armorClassBasis||!actorVerifiedArmorClassBasis(actor)))return 'Active equipment AC cap requires the independently verified armor basis.';
   if(JSON.stringify(actor.combatBulkBasis)!==JSON.stringify(trusted?.bulk))return 'Combat Bulk basis differs from encounter-start inventory.';
   if(trusted?.bulk){
    const bulk=liveCombatBulk(actor,trusted.bulk);
