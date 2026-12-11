@@ -1,3 +1,4 @@
+import {versatileStrikeDamageType} from '../traits/weaponProfile';
 import {EXPLODE} from './inventorInnovation';
 import {explodeIssue} from './inventorExplode';
 import {createUnstableHandler,applyUnstableChange,UNSTABLE_EFFECT} from './inventorUnstable';
@@ -169,7 +170,7 @@ localEffects.register({
  begin:(state,invocation,random)=>{
    const a=invocation.action.context;
    if(!geometry?.strike||!a.instance)throw Error('Strike geometry unavailable');
-   return strikeWindows!.begin(state,invocation.action,{instance:a.instance,targetId:a.targetIds[0],weaponId:String(a.facts['strike.weaponId']),...(typeof a.facts['strike.nonlethal']==='boolean'?{nonlethal:a.facts['strike.nonlethal']}:{})},random);
+   return strikeWindows!.begin(state,invocation.action,{instance:a.instance,targetId:a.targetIds[0],weaponId:String(a.facts['strike.weaponId']),...(typeof a.facts['strike.nonlethal']==='boolean'?{nonlethal:a.facts['strike.nonlethal']}:{}) ,...(typeof a.facts['strike.damageTypeChoice']==='string'?{damageTypeChoice:a.facts['strike.damageTypeChoice']}:{})},random);
  },
  resume:(state,invocation,continuation,decision,random)=>{
    if(!strikeWindows)throw Error('Strike continuation geometry unavailable');
@@ -294,6 +295,12 @@ const ports: ResolverPorts<Combatant[]> = {
       if(d.id===HUNTERS_AIM){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
       if(typeof r.choices?.weaponId==='string')facts['strike.weaponId']=r.choices.weaponId;
       if(r.choices?.groundLanding!==undefined&&(!geometry||d.id!==STRIKE||physicalLandingChoiceIssue(actorFor(state,r.actorId),r.choices.weaponId,r.choices.groundLanding,geometry.encounter,geometry.tileMap)))facts['strike.invalidChoice']=true;
+      if(r.choices?.damageType!==undefined){
+        const actor=actorFor(state,r.actorId),weapon=actor?.weapons.find(w=>w.id===r.choices?.weaponId);
+        const type=d.id===STRIKE&&actor?.side==='pc'&&weapon?versatileStrikeDamageType(weapon,r.choices.damageType):undefined;
+        if(type)facts['strike.damageTypeChoice']=type;
+        else facts['strike.invalidChoice']=true;
+      }
       if(r.choices?.nonlethal!==undefined){
         if(d.id===STRIKE&&typeof r.choices.nonlethal==='boolean')facts['strike.nonlethal']=r.choices.nonlethal;
         else facts['strike.invalidChoice']=true;
