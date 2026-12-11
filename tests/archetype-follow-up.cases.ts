@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {runArchetypeAdvancementActions} from './archetype-advancement-actions.cases';
 import type { Combatant,ImportedFeat,SpellcasterProfile } from '../src/types/pf2e';
 import type { CharacterBuilderDraft,buildCharacterSheetFromDraft } from '../src/lib/pf2eBuilderData';
 import { lookupCompendiumFeat } from '../src/lib/pf2eRulesCompendium';
@@ -15,6 +16,7 @@ import {ownedMaximumHpBonus,ownedMaximumHpDelta} from '../src/lib/rules/imports/
 type Build=(cls:string,level:number,patch:Partial<CharacterBuilderDraft>,boostsFor?:string[])=>ReturnType<typeof buildCharacterSheetFromDraft>;
 
 export function runArchetypeFollowUps(build:Build,archive:ReadonlyMap<string,unknown>){
+ runArchetypeAdvancementActions(build('Fighter',2,{}),build('Wizard',2,{}));
 // Source-owned follow-up slot grants: two more archetypes use the same
 // progression, acquisition choices, and cast resource transaction.
 {

@@ -15,6 +15,11 @@ const grants={
  reactiveStrike:{root:{id:'feats:mvNa9KfQooHYEXoA',name:'Fighter Dedication',level:2},feat:{id:'feats:OqU6QXkMrZqToEEi',name:'Reactive Striker',level:4}},
  sneakAttack:{root:{id:'feats:bCWieNDC1CD35tin',name:'Rogue Dedication',level:2},feat:{id:'feats:bCAvo59b5RyW12iI',name:'Sneak Attacker',level:4}},
 } as const;
+/** The complete acquisition effect of these reviewed roots is an existing
+ * action grant. Keep the identity authority shared with combat. */
+export function reviewedActionDedication(feat:{n:string;sourceId?:string}){
+ return Object.values(grants).some(g=>!('root' in g)&&g.feat.id===feat.sourceId&&g.feat.name===feat.n&&!isDniFeat(feat.n,g.feat.id));
+}
 export function ownedArchetypeGrant(owner:GrantOwner,key:keyof typeof grants){
  if(owner.side!=='pc'||!Number.isSafeInteger(owner.level))return;
  const owned=(spec:Root)=>{
