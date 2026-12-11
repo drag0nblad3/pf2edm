@@ -9,6 +9,7 @@ import {fighterWeaponRankInput} from './campaigns/classAdvancementChoices';
 import {getWeaponSpecializationBonus} from './pf2eClassProgression';
 import {isDniFeat} from './compendium/contentDni';
 import {classifyImportedFeat} from './pf2eCompendium';
+import {reviewedRecoveryDedication,ownsBattleMedicinePrerequisite} from './rules/imports/archetypeRecovery';
 
 /** Only for the complete, source-bound action-grant roots. Use explicit
  * recorded ranks first, and native class floors for otherwise missing ranks.
@@ -16,6 +17,11 @@ import {classifyImportedFeat} from './pf2eCompendium';
 export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ctx:CharacterFilterContext):CharacterFilterContext|undefined{
  if(feat.sourceId==='feats:j9Rp4fOZIxizyvYy'){
    if(!canAcquireArchetypeWeapon(pc,feat))return;
+ }
+ if(reviewedRecoveryDedication(feat)){
+   // Medicine rank and exact Battle Medicine ownership, not a legacy UI flag.
+   if((pc.skills.medicine?.profRank??0)<2||!ownsBattleMedicinePrerequisite(pc))return;
+   return {...ctx,owned:new Set([...ctx.owned,'battle medicine'])};
  }
  if(!reviewedActionDedication(feat))return ctx;
  const prof=pc.sheetDetails?.proficiencies;
