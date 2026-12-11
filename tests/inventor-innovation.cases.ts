@@ -36,7 +36,7 @@ import {replaceExclusiveScopedEffect} from '../src/lib/rules/effects/sourceScope
 import {nativeArmorCheckProfile} from '../src/lib/armorCheckRules';
 import {auditStartingGear} from '../src/lib/startingGearBudget';
 import {ownedArmorInnovation,innovationArmorResistances} from '../src/lib/rules/integration/inventorArmorInnovation';
-import {activeInnovationItemId,retuneInnovation} from '../src/lib/rules/integration/inventorInnovation';
+import {activeInnovationItemId,retuneInnovation,activeConstructInnovation,constructInnovationResourceId,planInnovationRetuning} from '../src/lib/rules/integration/inventorInnovation';
 import {resolveCombatDamageMitigation} from '../src/lib/rules/integration/combatDamage';
 import {taggedClassChoiceOptions} from '../src/lib/taggedClassChoices';
 const armorOptions=taggedClassChoiceOptions('Inventor',1).find(o=>o.flag==='innovation')!.options;
@@ -240,4 +240,21 @@ import {constructCheckpointIssue} from '../src/lib/campaigns/companionVitality';
  assert.equal(constructCheckpointIssue([owner],[unit]),undefined);
  assert.ok(constructCheckpointIssue([owner],[{...unit,actionsRemaining:1}]));
  assert.ok(constructCheckpointIssue([owner],[]));
+ // A construct uses the same owner ledger as equipment, with its own stable ID.
+ const ownerUnit:Combatant={...actor,id:'comb-pc-'+owner.id,feats:owner.feats,weaponInnovation:undefined,defeated:false};
+ const healthy={...unit,currentHp:construct.maxHp,constructBreakage:undefined,actionsRemaining:2,commandedThisTurn:true};
+ const resourceId=constructInnovationResourceId(construct.id);
+ assert.equal(activeConstructInnovation([ownerUnit,healthy],ownerUnit)?.itemId,resourceId);
+ assert.equal(activeConstructInnovation([ownerUnit,unit],ownerUnit),undefined);
+ assert.equal(activeConstructInnovation([ownerUnit,{...healthy,masterCombatantId:'other'}],ownerUnit),undefined);
+ assert.equal(activeConstructInnovation([ownerUnit,healthy,{...healthy,id:'comb-comp-other'}],ownerUnit),undefined);
+ const locked={unstableInnovationItemId:resourceId};
+ assert.deepEqual(retuneInnovation(owner,locked),{});
+ assert.equal(retuneInnovation(owner,{unstableInnovationItemId:'construct:other'})?.unstableInnovationItemId,'construct:other');
+ assert.equal(retuneInnovation({...owner,companions:[{...construct,currentHp:0}]},locked),locked);
+ assert.equal(retuneInnovation({...owner,companions:[{...construct,constructDestroyed:true}]},locked),locked);
+ const recovery=planInnovationRetuning([owner],{[owner.id]:locked});
+ assert.ok(recovery.ids.has(owner.id));
+ assert.deepEqual(recovery.apply({[owner.id]:locked})[owner.id],{});
+ assert.equal(planInnovationRetuning([owner],{[owner.id]:locked},owner.id).ids.size,0);
 }
