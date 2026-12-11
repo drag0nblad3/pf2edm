@@ -8,14 +8,14 @@ import {ATHLETICS_MANEUVER_OUTCOMES} from './athleticsOutcomeDefinitions';
 export {ATHLETICS_MANEUVER_OUTCOMES} from './athleticsOutcomeDefinitions';
 
 const titanSource='feats:KxaYlC50zzHysJj8';
-export function athleticsTargetSizeLimit(actor:Pick<Combatant,'level'|'feats'|'skillRanks'>){
+export function athleticsTargetSizeLimit(actor:Pick<Combatant,'level'|'feats'|'skillRanks'>&Partial<Pick<Combatant,'side'>>){
  const rank=actor.skillRanks?.athletics??0;
- const titan=rank>=2&&(!!ownedArchetypeGrant({...actor,side:'pc'},'wrestler')||actor.feats?.some(f=>f.level>=1&&f.level<=actor.level&&
+ const titan=rank>=2&&(!!ownedArchetypeGrant({...actor,side:actor.side??'pc'},'wrestler')||actor.feats?.some(f=>f.slot!=='Granted by Wrestler Dedication'&&f.level>=1&&f.level<=actor.level&&
    (f.sourceLink?f.sourceLink.revision===links.revision&&f.sourceLink.documentId===titanSource&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===titanSource):
    (f.publishedFeatSourceId??f.id)===titanSource)));
  return titan?(rank>=8?3:2):1;
 }
-export function athleticsTargetSizeAllowed(actor:Pick<Combatant,'level'|'feats'|'skillRanks'|'size'>,target:Pick<Combatant,'size'>){
+export function athleticsTargetSizeAllowed(actor:Pick<Combatant,'level'|'feats'|'skillRanks'|'size'>&Partial<Pick<Combatant,'side'>>,target:Pick<Combatant,'size'>){
  return creatureSizeRank(target.size)-creatureSizeRank(actor.size)<=athleticsTargetSizeLimit(actor);
 }
 export function heldByGrappler(target:Pick<Combatant,'conditions'>,actorId:string){
