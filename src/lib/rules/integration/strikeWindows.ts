@@ -25,12 +25,7 @@ export type StrikeInput={instance:ActionInstance;targetId:string;weaponId:string
 type SplashPhase={input:StrikeInput;followup:StrikeSplashFollowup;reactorId:string};
 type Phase=(SplashPhase&{kind:'splash-familiar'})|(SplashPhase&{kind:'splash-ferocity'})|{kind:'targeting';input:StrikeInput;reactionPaid:boolean}|{kind:'intercept'|'redirect'|'cringe';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
 export type PhaseResult={status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly [];collected?:PendingStrikeDamage}|{status:'window';event:RuleEvent;continuation:Json;changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []};
-const target=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
-const json=(x:unknown)=>JSON.parse(JSON.stringify(x)) as Json;
-const event=(input:StrikeInput,type:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({
- id:input.instance.id+':window:'+type+':'+String(data.window),type,transactionId:input.instance.rootId,actorId:input.instance.actorId,actionId:STRIKE,targetIds:[input.targetId],instance:input.instance,
- ...(input.parentEventId?{parentEventId:input.parentEventId}:{}),data,
-});
+import {target,json,event} from './strikeWindowEvents';
 const mutateStrike=(s:readonly Combatant[],c:StateChange,geometry?:StrikeGeometry)=>{
  if(c.type===INTERCEPT_CHANGE||c.type===INTERCEPT_CLEAR){if(!geometry)throw Error('Missing intercept geometry');return applyInterceptChange(s,c,geometry);}
  if(c.type===STRIKE_SPLASH){if(!geometry)throw Error('Missing splash geometry');return applyStrikeSplashChange(s,c,geometry);}
@@ -39,34 +34,7 @@ const mutateStrike=(s:readonly Combatant[],c:StateChange,geometry?:StrikeGeometr
 };
 const apply=(state:readonly Combatant[],changes:readonly StateChange[],geometry?:StrikeGeometry)=>applyChanges([...state],changes,(s,c)=>mutateStrike(s,c,geometry),new Set());
 const change=(id:string,type:string,entityId:string,data:StateChange['data']):StateChange=>({id,type,entityId,source:strikeSource,data});
-function finishDamageAndSplash(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeDamage,geometry:StrikeGeometry,random:RandomSource,priorChanges:readonly StateChange[]=[],priorEvents:readonly RuleEvent[]=[]):PhaseResult{
- const done=finishStrikeDamage(state,input.instance,plan,random,geometry.regeneration);
- const changes=[...priorChanges,...done.changes],events=[...priorEvents,...done.events.map(e=>input.parentEventId?{...e,parentEventId:input.parentEventId}:e)];
- return plan.splashFollowup?settleSplashQueue(done.state,input,plan.splashFollowup,geometry,random,changes,events):{status:'finished',changes,events,trace:[]};
-}
-function settleDamageWindows(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeDamage,geometry:StrikeGeometry,random:RandomSource,priorChanges:readonly StateChange[],priorEvents:readonly RuleEvent[],skipFamiliar=false,skipIntercept=false):PhaseResult{
- if(!skipIntercept&&geometry.defensiveWindows&&!geometry.regeneration?.grants.length&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!geometry.legacyDynamicStrike&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE&&!input.activity&&!plan.persistent.length&&!plan.boneArmor&&!plan.splashFollowup&&!plan.damageSource?.physicalDefenseAlternative&&rawPhysicalRedirectPackets(plan.packets)){
-  const trigger=event(input,'damage.before',{window:'redirect',responsePolicy:'first-accepted',packets:json(plan.packets),amount:plan.packets.reduce((n,p)=>n+p.amount,0)});
-  if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'redirect',input,plan}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
- }
- const defender=target(state,plan.targetId)!;
- const mitigated=resolveCombatDamageMitigation(state,defender,{targetId:plan.targetId,rawDamage:0,damageType:plan.damageType,isCrit:plan.critical,extra:{packets:plan.packets,attackerId:plan.attackerId,physicalAttack:true,strike:true,criticalAttack:plan.criticalAttack??plan.critical,damageSource:plan.damageSource}});
- // Ordinary direct damage is redirected before the original target's IWR/hardness is spent.
- if(!skipIntercept&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE&&!input.activity&&!plan.splashFollowup&&!plan.persistent.length&&!plan.boneArmor&&!plan.affliction&&!plan.damageSource?.physicalDefenseAlternative&&rawPhysicalInterceptPackets(plan.packets)){
-  const trigger=event(input,'damage.before',{window:'intercept',packets:json(plan.packets),amount:plan.packets.reduce((n,p)=>n+p.amount,0)});
-  if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'intercept',input,plan}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
- }
- const fam=skipFamiliar||!geometry.defensiveWindows||input.instance.mode!=='ordinary'&&!(input.instance.mode==='subordinate'&&input.activity&&!input.activity.collectDamage)?undefined:phaseFamiliarCandidate(state,plan.targetId);
- if(fam&&plan.packets.some(p=>p.amount>0)){
-  const e=event(input,'damage.before',{window:'phase-familiar',amount:plan.packets.reduce((n,p)=>n+p.amount,0)});
-  return {status:'window',event:e,continuation:json({kind:'phase-familiar',input,plan,reactorId:fam.caster.id}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
- }
- const trigger=event(input,'damage.before',{window:'damage',packets:json(mitigated.mitigatedPackets),critical:plan.critical,amount:mitigated.total,...(plan.damageSource?.magical===true?{magical:true}:{})});
- if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'damage',input,plan,blockHardness:effectiveShieldHardness(defender),magicShieldHardness:magicShieldHardnessFor(defender)}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
- const ferocityTrigger=event(input,'damage.before',{window:'ferocity',amount:mitigated.total,critical:plan.critical,nonlethal:plan.nonlethal===true});
- if(defensiveCandidates(state,ferocityTrigger,geometry).length)return {status:'window',event:ferocityTrigger,continuation:json({kind:'damage',input,plan}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
- return finishDamageAndSplash(state,input,plan,geometry,random,priorChanges,priorEvents);
-}
+import {finishDamageAndSplash,settleDamageWindows} from './strikeDamageWindows';
 function rollPhase(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry,random:RandomSource,dodge:boolean,reactionPaid:boolean):PhaseResult{
  const result=resolvePilotStrike(state,input.instance,input.targetId,input.weaponId,geometry,random,{dodge,deferCheck:true,reactionPaid,nonlethal:input.nonlethal,damageTypeChoice:input.damageTypeChoice,individualDamageWindow:!!input.activity&&(!input.activity.collectDamage||input.activity.combinedDamageWindow===true),...(input.activity?{mapOverride:input.activity.map,deferMap:input.activity.deferMap,attackBonusMod:input.activity.penalty,activityOffGuard:input.activity.offGuard===true}:{})});
  const events=result.events.map(e=>input.parentEventId?{...e,parentEventId:input.parentEventId}:e);
