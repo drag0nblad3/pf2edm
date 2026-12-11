@@ -12,6 +12,8 @@ on:
       - 'tests/progression-probe-ledger.test.mjs'
       - 'tests/compare-progression-evidence.test.mjs'
       - 'tests/integration-*'
+      - 'src/components/TacticalCombatBoard.tsx'
+      - '.github/workflows/reviewed-action-baseline.yml'
       - '.github/workflows/integration-verification.yml'
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
@@ -25,6 +27,8 @@ on:
       - 'tests/progression-probe-ledger.test.mjs'
       - 'tests/compare-progression-evidence.test.mjs'
       - 'tests/integration-*'
+      - 'src/components/TacticalCombatBoard.tsx'
+      - '.github/workflows/reviewed-action-baseline.yml'
       - '.github/workflows/integration-verification.yml'
   workflow_dispatch:
 permissions:
