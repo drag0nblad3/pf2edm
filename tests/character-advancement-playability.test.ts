@@ -157,15 +157,15 @@ for(const className of names){
    const hit=applyCombatDamage([injured],{targetId:injured.id,rawDamage:10,damageType:'slashing',isCrit:true},injured.id,()=>10).state[0];
    assert.equal(hit.currentHp,0);
    assert.equal(getConditionValue(hit,'Dying'),2);
-   assert.ok(hit.daily?.classFeatureDailyUses?.includes(TOUGH_TO_KILL));
+   assert.equal(hit.daily?.ownedPools?.find(p=>p.sourceId===TOUGH_TO_KILL)?.current,0);
    assert.equal(hit.defeated,false);
    const second=settleDyingRecovery(hit,'failure').actor;
    assert.equal(getConditionValue(second,'Dying'),3);
    const restedDaily=refreshDailyResources(next,hit.daily);
-   assert.ok(!restedDaily.classFeatureDailyUses?.includes(TOUGH_TO_KILL));
+   assert.equal(restedDaily.ownedPools?.find(p=>p.sourceId===TOUGH_TO_KILL)?.current,1);
    const recovered=settleDyingRecovery({...hit,daily:restedDaily},'failure').actor;
    assert.equal(getConditionValue(recovered,'Dying'),2);
-   assert.ok(recovered.daily?.classFeatureDailyUses?.includes(TOUGH_TO_KILL));
+   assert.equal(recovered.daily?.ownedPools?.find(p=>p.sourceId===TOUGH_TO_KILL)?.current,0);
    assert.equal(dyingMaximum({...guardian,feats:guardian.feats?.filter(f=>f.publishedFeatSourceId!==TOUGH_TO_KILL)}),4);
   }
   if(className==='Commander'){
