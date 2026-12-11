@@ -7,7 +7,7 @@ import type { ImportedFeat, SkillKey, ProficiencyRank, AttributeKey, WeaponAttac
 import type { NumericModifier } from './rules/resolution/modifiers';
 import { normalizeRulesName, listCompendiumFeats, lookupCompendiumFeat } from './pf2eRulesCompendium';
 import {archetypeWeaponCategory} from './rules/imports/archetypeWeaponRules';
-import {hasNativeAncestryFeat,ancestryLoreGrants,ownedFixedAncestrySource} from './ancestryAcquisition';
+import {hasNativeAncestryFeat,ancestryLoreGrants,ownedFixedAncestrySource,ownedFixedAncestrySkillGrants} from './ancestryAcquisition';
 import fixedStrikeCatalog from '../data/compendium/ancestry-fixed-strikes.json';
 export {hasNativeAncestryFeat,normalizeObsessionLore,resolveGnomeObsession,gnomeObsessionAssurance,ancestryLoreGrants,mergeAncestryLores,ownedFixedAncestryLore} from './ancestryAcquisition';
 export function ancestryTrainingPlan(base:Iterable<SkillKey>,heritage:readonly SkillKey[],feats:readonly ImportedFeat[],replaceableHeritage:readonly SkillKey[]=[]){
@@ -18,6 +18,9 @@ export function ancestryTrainingPlan(base:Iterable<SkillKey>,heritage:readonly S
  const fallbackFeats:AncestryBonusGrant[]=[];
  for(const lore of ancestryLoreGrants(feats,20,0))for(const skill of lore.skills){
    if(locked.has(skill))replacements++;else locked.add(skill);
+ }
+ for(const row of ownedFixedAncestrySkillGrants(feats)){
+   if(locked.has(row.skill))replacements++;else locked.add(row.skill);
  }
  for(const row of ancestryTrainingRows){
    if(!hasNativeAncestryFeat(feats,row.feat))continue;
@@ -202,7 +205,8 @@ const ancestryFixedBonusGrants:readonly AncestryBonusGrant[]=[
  {name:'Cat Fall',category:'Skill',sourceFeat:'Vestigial Wings'},
 ];
 export function ancestryFeatBonusGrants(feats:readonly ImportedFeat[],fallbackFeats:readonly AncestryBonusGrant[]=[]):AncestryBonusGrant[]{
- return [...ancestryFixedBonusGrants,...fallbackFeats].filter(g=>hasNativeAncestryFeat(feats,g.sourceFeat)).map(g=>({...g}));
+ return [...[...ancestryFixedBonusGrants,...fallbackFeats].filter(g=>hasNativeAncestryFeat(feats,g.sourceFeat)).map(g=>({...g})),
+   ...ownedFixedAncestrySkillGrants(feats).map(row=>({name:row.grant,category:'Skill' as const,sourceFeat:row.feat}))];
 }
 export function stepDamageDie(die:number,step:number):number{
  const steps=[4,6,8,10,12],i=steps.indexOf(die);
