@@ -1,6 +1,6 @@
 import type {Combatant,CombatEncounterData} from '../../../types/pf2e';
 import {strikeGreenlightIssues} from './strikeGreenlight';
-import {optionalGripIssues} from './partyWeaponGripGreenlight';
+import {optionalGripIssues,versatileModeIssues} from './partyWeaponGripGreenlight';
 
 /** Evidence is tied to the projected owner, physical weapon ID and published
  * source, not the weapon name. A stowed weapon is drawn only through a
@@ -31,7 +31,13 @@ export function probePartyWeapons(actor:Combatant,encounter:CombatEncounterData)
    if(!grip.length)verifiedModes.push('two-hand');
    else issues.push(...grip.map(i=>'probe:weapon-two-hand:'+i));
   }
-  if(additional.some(t=>!(verifiedModes.includes('two-hand')&&/^two-hand(?:\s|[-(]|$)/i.test(t.trim())))||w.reload>0)
+  if(!identityIssues&&additional.some(t=>/^versatile(?:\s|[-(]|$)/i.test(t.trim()))){
+   const versatile=versatileModeIssues(actor,w,encounter);
+   if(!versatile.length)verifiedModes.push('versatile');
+   else issues.push(...versatile.map(i=>'probe:weapon-versatile:'+i));
+  }
+  const verified=(t:string)=>verifiedModes.includes('two-hand')&&/^two-hand(?:\s|[-(]|$)/i.test(t.trim())||verifiedModes.includes('versatile')&&/^versatile(?:\s|[-(]|$)/i.test(t.trim());
+  if(additional.some(t=>!verified(t))||w.reload>0)
    issues.push('bind:additional-weapon-mode-verification-required');
   // Additional item mechanics are blockers for full certification, not
   // reasons to suppress execution evidence for the ordinary Strike itself.
