@@ -277,6 +277,7 @@ export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources 
   if (d.staff) d.staff = prepareStaff(pc, d.staff.name);
   d.innateUsed={};
   delete d.medicOverrideUsed;
+  delete d.medicOverrideReadyAtSeconds;
   delete d.familiarFocusDay;
   const items = syncArchetypeItems(pc, d, true);
   if (items) d.archetypeItems = items;

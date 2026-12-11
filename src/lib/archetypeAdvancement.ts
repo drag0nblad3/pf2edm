@@ -3,13 +3,20 @@ import type {CompendiumFeat} from './pf2eRulesCompendium';
 import type {CharacterFilterContext} from './rulesFilter';
 import {classProficiencyFloor} from './characterSourceFacts';
 import {classGrantsShieldBlock} from './rules/imports/actionGrants';
-import {reviewedActionDedication} from './rules/imports/archetypeGrants';
+import {reviewedActionDedication,ownedArchetypeGrant} from './rules/imports/archetypeGrants';
+import {nativeAncestryWeaponRank} from './ancestryFeatEffects';
+import {fighterWeaponRankInput} from './campaigns/classAdvancementChoices';
+import {getWeaponSpecializationBonus} from './pf2eClassProgression';
 import {isDniFeat} from './compendium/contentDni';
+import {classifyImportedFeat} from './pf2eCompendium';
 
 /** Only for the complete, source-bound action-grant roots. Use explicit
  * recorded ranks first, and native class floors for otherwise missing ranks.
  * Do not infer imported training from a held item or its attack bonus. */
 export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ctx:CharacterFilterContext):CharacterFilterContext|undefined{
+ if(feat.sourceId==='feats:j9Rp4fOZIxizyvYy'){
+   if(!canAcquireArchetypeWeapon(pc,feat))return;
+ }
  if(!reviewedActionDedication(feat))return ctx;
  const prof=pc.sheetDetails?.proficiencies;
  const floor=pc.source==='builder'?classProficiencyFloor(pc.className,pc.level,pc.subclass):undefined;
@@ -24,4 +31,28 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
  }
  const light=rank(prof?.armor?.light,'light'),simple=rank(prof?.weapons?.simple,'simple');
  return {...ctx,owned,...(light!==undefined?{armorRanks:{...ctx.armorRanks,light}}:{}),...(simple!==undefined?{weaponRanks:{...ctx.weaponRanks,simple}}:{})};
+}
+
+function canAcquireArchetypeWeapon(pc:CharacterSheet,feat:CompendiumFeat){
+ const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
+ if(candidate.publishedFeatSourceId!==feat.sourceId)return false;
+ const preview={...pc,side:'pc' as const,feats:[...pc.feats,candidate]};
+ return pc.source==='builder'&&!pc.feats.some(f=>/dedication$|weapon proficiency/i.test(f.name)&&f.publishedFeatSourceId!=='feats:JuEUNrvsxOYdXeYL')&&!!ownedArchetypeGrant(preview,'vikingWeapons');
+}
+
+/** Apply the new proficiency baseline only; never rebuild owned equipment
+ * or infer a different archetype's training. */
+export function applyArchetypeWeaponAcquisition(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
+ if(feat.sourceId!=='feats:j9Rp4fOZIxizyvYy')return after;
+ if(!canAcquireArchetypeWeapon(before,feat)||
+   !ownedArchetypeGrant({...after,side:'pc'},'vikingWeapons'))return;
+ const weapons=after.weapons.map(w=>{
+   const input=fighterWeaponRankInput(before,w);
+   if(!input)return w;
+   const rank=(pc:CharacterSheet)=>nativeAncestryWeaponRank(pc.className,pc.level,input,pc.feats,pc.fighterWeaponGroup,pc.subclass);
+   const old=rank(before),next=rank(after);
+   return old===next?w:{...w,attackBonus:w.attackBonus+(next?after.level+next:0)-(old?before.level+old:0),
+    damageBonus:w.damageBonus+getWeaponSpecializationBonus(after.className,after.level,next)-getWeaponSpecializationBonus(before.className,before.level,old)};
+ });
+ return {...after,weapons,hasShieldBlock:true};
 }
