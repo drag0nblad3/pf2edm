@@ -352,3 +352,38 @@ import {strikeDamageSource} from '../src/lib/rules/integration/strikeDamageSourc
 
 import {listCompendiumFeats} from '../src/lib/pf2eRulesCompendium';
 import {checkFeatEligibility,contextFromCharacter} from '../src/lib/rulesFilter';
+
+import {BREAKTHROUGH_INNOVATION,acquiredConstructBreakthrough,constructBreakthroughOptions} from '../src/lib/rules/integration/constructCompanion';
+import {taggedClassChoiceOptions,resolveTaggedClassChoices,taggedConstructionOptions,validTaggedConstructionChoices} from '../src/lib/taggedClassChoices';
+import {directClassFeatureRecords} from '../src/lib/compendium/directClassFeatureGrants';
+{
+ const draft=createRecommendedDraft('Inventor',1);
+ const choice=constructChoiceOptions.find(o=>o.extra==='Medium:slashing:wonder-gears')!;
+ const starting=draft.taggedClassChoices!.map(c=>c.flag==='innovation'?{...c,value:choice.label}:c);
+ const sheet=buildCharacterSheetFromDraft({...draft,taggedClassChoices:starting});
+ const original=sheet.companions?.find(c=>c.constructPrototype);assert.ok(original);
+ const options=taggedClassChoiceOptions('Inventor',7,sheet.feats).find(o=>o.sourceId===BREAKTHROUGH_INNOVATION)!;
+ assert.ok(options);assert.deepEqual(options.options,['Durable Construction','Marvelous Gears']);
+ const pick={sourceId:BREAKTHROUGH_INNOVATION,flag:options.flag,value:'Marvelous Gears'};
+ assert.ok(taggedConstructionOptions('Inventor',7,starting).some(o=>o.sourceId===pick.sourceId));
+ assert.ok(validTaggedConstructionChoices('Inventor',7,[...starting,pick]));
+ const records=directClassFeatureRecords('Inventor',7,[...starting,pick]).records;
+ const parent=records.filter(f=>f.publishedFeatSourceId===BREAKTHROUGH_INNOVATION);
+ assert.equal(parent.length,1);assert.equal(parent[0].extra,'marvelous-gears');
+ const owner={...sheet,level:7,feats:records};
+ assert.equal(acquiredConstructBreakthrough(owner),'marvelous-gears');
+ assert.equal(acquiredConstructBreakthrough({...owner,level:6}),undefined);
+ assert.equal(acquiredConstructBreakthrough({...owner,feats:[...records,parent[0]]}),undefined);
+ const normal=createPrototypeConstruct(original.id,original.name,7,choice.choice,1);
+ const durable=createPrototypeConstruct(original.id,original.name,7,choice.choice,1,'durable-construction');
+ assert.equal(durable.maxHp,normal.maxHp+7);
+ const marvelous=createPrototypeConstruct(original.id,original.name,7,choice.choice,1,'marvelous-gears');
+ assert.equal(marvelous.skills.stealth,normal.skills.stealth!+2);
+ const revolution=createPrototypeConstruct(original.id,original.name,15,choice.choice,3,'marvelous-gears',true);
+ assert.equal(revolution.skills.stealth,15+8+7);
+ const notWonder=constructChoiceOptions.find(o=>o.extra==='Medium:slashing:accelerated-mobility')!;
+ assert.equal(constructBreakthroughOptions(notWonder.choice).some(o=>o.value==='marvelous-gears'),false);
+ assert.throws(()=>createPrototypeConstruct(original.id,original.name,7,notWonder.choice,1,'marvelous-gears'));
+ const scaled=rescaleCompanionToLevel({...durable,currentHp:0,constructDestroyed:true},8,100,30);
+ assert.equal(scaled.constructBreakthrough,'durable-construction');assert.equal(scaled.id,original.id);assert.equal(scaled.currentHp,0);
+}
