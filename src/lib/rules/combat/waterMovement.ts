@@ -16,7 +16,7 @@ export function reviewedSwimTurn(state:readonly Combatant[],actor:Combatant,turn
  if(reviewedSwimSpeed(actor)===undefined||!actsOnOwnerTurn(actor,turnOwnerId))return false;
  if(actor.side==='enemy')return actor.id===turnOwnerId;
  const owner=state.find(c=>c.id===turnOwnerId);
- return !!owner&&!owner.defeated&&isOwnedConstructInnovation(state,owner,actor);
+ return !!owner&&!owner.defeated&&actor.commandedThisTurn===true&&isOwnedConstructInnovation(state,owner,actor);
 }
 export function waterFootprint(actor:Combatant,tiles:Map<string,GridTile>):boolean{
  return occupiedSquareKeys(actor).every(k=>{const t=tiles.get(k);return t?.terrain==='water'&&(t.elevationFt??0)===(actor.zFt??0);})&&getTileElevationFt(actor.x,actor.y,tiles)===(actor.zFt??0);
