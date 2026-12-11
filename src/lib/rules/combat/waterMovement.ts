@@ -11,3 +11,9 @@ export function reviewedSwimSpeed(actor:Combatant):number|undefined{
 export function waterFootprint(actor:Combatant,tiles:Map<string,GridTile>):boolean{
  return occupiedSquareKeys(actor).every(k=>{const t=tiles.get(k);return t?.terrain==='water'&&(t.elevationFt??0)===(actor.zFt??0);})&&getTileElevationFt(actor.x,actor.y,tiles)===(actor.zFt??0);
 }
+
+/** Players can Swim in ordinary water without an acquired swim Speed.
+ * Enemy movement remains limited to the reviewed native speed sources. */
+export function canUseSwim(actor:Combatant):boolean{
+ return actor.side==='pc'||reviewedSwimSpeed(actor)!==undefined;
+}

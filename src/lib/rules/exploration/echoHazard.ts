@@ -6,6 +6,7 @@ import {counteract} from '../effects/counteract';
 import {settleCheckProgress,multiSuccessCheckProgress} from '../resolution/checkProgress';
 import {settleOutcomeTargets,selectOutcomeTarget,validOutcomeTargetHistory} from '../resolution/outcomeTargets';
 import {isNextOwnedRound} from '../combat/initiativeOrder';
+import {compileEnvironmentalRoutine} from '../integration/environmentalRoutineCompilation';
 export const echoResetSeconds=24*60*60;
 export interface EchoHazardDefinition extends BoundPublishedHazard{
  radiusFt:number;triggerCount:number;triggerSeconds:number;disableSuccesses:number;resetSeconds:number;counteract:{rank:number;dc:number};effect:HazardSaveEffect;
@@ -17,7 +18,10 @@ export function bindEchoHazard(p:SceneHazardPlacement,record:unknown,b:Published
  if(!bound||!b.complex||!b.triggerDescription.includes('Three or more living creatures remain within 100 feet')||!b.triggerDescription.includes('6 seconds or longer')||
   !b.triggerDescription.includes('(DC 40)')||!b.routine.includes('one random creature that failed its save')||
   !b.routine.includes("increases the targets' drained condition values")||!b.routine.includes('critically succeeds')||!b.reset.includes('24 hours')||bound.evidence.disable.length!==2)return;
- return {...bound,radiusFt:100,triggerCount:3,triggerSeconds:6,disableSuccesses:3,resetSeconds:echoResetSeconds,counteract:{rank:9,dc:38},
+ const compiled=compileEnvironmentalRoutine({trigger:{mode:'dwell',count:3,radiusFt:100,seconds:6,eligible:'living'},turn:{initiativeModifier:bound.initiative,actions:1,actionPolicy:'prior-outcome-emitter'},disable:{required:3,criticalSuccess:2,budgetReduction:0}},bound.sourceId);
+ const policy=compiled?.policy;
+ if(!policy||policy.trigger.mode!=='dwell'||policy.turn.actionPolicy!=='prior-outcome-emitter'||policy.disable.budgetReduction!==0)return;
+ return {...bound,initiative:policy.turn.initiativeModifier,radiusFt:policy.trigger.radiusFt,triggerCount:policy.trigger.count,triggerSeconds:policy.trigger.seconds,disableSuccesses:policy.disable.required,resetSeconds:echoResetSeconds,counteract:{rank:9,dc:38},
   effect:{sourceId:b.sourceId,save:'fortitude',dc:40,formula:'8d10',damageType:'void',traits:['auditory','death','negative','void','arcane'],magical:true,
    rows:{criticalSuccess:{multiplier:0},success:{multiplier:1},failure:{multiplier:1,increase:{name:'Drained',amount:'1d4'}},criticalFailure:{multiplier:2,increase:{name:'Drained',amount:4}}}}};
 }

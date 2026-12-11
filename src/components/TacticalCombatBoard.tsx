@@ -486,7 +486,7 @@ function useTacticalBoardController({
   useEffect(()=>{setAbilityAimDraft(null);},[pendingSpellCast,activeCombatant?.id,round,turnIndex]);
   useEffect(()=>{if(moveMode!=='none')setAbilityAimDraft(null);},[moveMode]);
   useEffect(()=>{setMovementAim(null);setDrawnPath(null);lastMoveTap.current=null;},[moveMode,activeCombatant?.id,activeCombatant?.x,activeCombatant?.y,round,turnIndex,chargeDraft,pendingSpellCast]);
-  const canDrawMovement=!!activeCombatant&&(moveMode==='stride'||moveMode==='step'||moveMode==='crawl'||moveMode==='climb'||moveMode==='tumble'||moveMode==='fly'||moveMode==='sneak');
+  const canDrawMovement=!!activeCombatant&&(moveMode==='stride'||moveMode==='step'||moveMode==='crawl'||moveMode==='climb'||moveMode==='tumble'||moveMode==='fly'||moveMode==='sneak'||moveMode==='swim');
   const movementPreview=useMemo(()=>{
     if(!movementAim)return;
     const key=tileKey(movementAim.x,movementAim.y);
@@ -509,7 +509,7 @@ function useTacticalBoardController({
   const firstChargePreview=useMemo(()=>moveMode==='sudden_charge'&&activeCombatant&&chargeDraft?.actorId===activeCombatant.id&&chargeDraft.first?projectChargeFirstStride(activeCombatant,chargeDraft.first,encounter,tileMap,combatants):undefined,[activeCombatant,moveMode,chargeDraft,encounter,tileMap,combatants]);
   const routeDetails=useMemo(()=>activeCombatant&&movementPreview?previewMovementRoute(firstChargePreview?.actor??activeCombatant,moveMode,movementPreview,combatants,visibleTileMap,hazardsDisabled,knownTrapKeys,dmMode):undefined,[activeCombatant,firstChargePreview,moveMode,movementPreview,combatants,visibleTileMap,hazardsDisabled,knownTrapKeys,dmMode]);
   const forcedDraft:BoardActionDraft|undefined=activeCombatant&&repositionDraft&&selectedTarget?.id===repositionDraft.targetId&&repositionDraft.actorId===activeCombatant.id?{actorId:activeCombatant.id,kind:'ability',label:'Reposition',actionCost:1,aim:repositionPreview??null,targetIds:[repositionDraft.targetId],ready:!!repositionPreview&&!interactionBlocked()&&canPay(activeCombatant,1),warnings:repositionPreview&&repositionPreview.distanceFt>5?['Success: '+(repositionResult(repositionPreview,false)?.cost??0)+' ft · Critical success: '+repositionPreview.distanceFt+' ft']:undefined}:undefined;
-  const movementDraft:BoardActionDraft|undefined=activeCombatant&&moveMode!=='none'?{actorId:activeCombatant.id,kind:'movement',label:moveMode.replace(/_/g,' '),actionCost:moveMode==='sudden_charge'?2:1,aim:movementAim,ready:!!movementPreview&&!interactionBlocked()&&canPay(activeCombatant,moveMode==='sudden_charge'?2:1,moveMode),warnings:routeDetails?.warnings.map(w=>w.label),issue:drawnPath&&!movementPreview?'Invalid route':undefined}:undefined;
+  const movementDraft:BoardActionDraft|undefined=activeCombatant&&moveMode!=='none'?{actorId:activeCombatant.id,kind:'movement',label:moveMode.replace(/_/g,' '),actionCost:moveMode==='sudden_charge'||moveMode==='long_jump'?2:1,aim:movementAim,ready:!!movementPreview&&!interactionBlocked()&&canPay(activeCombatant,moveMode==='sudden_charge'||moveMode==='long_jump'?2:1,moveMode),warnings:routeDetails?.warnings.map(w=>w.label),issue:drawnPath&&!movementPreview?'Invalid route':undefined}:undefined;
   // Resolve a creature by stable identity, not merely by its shared tile.
   const selectSpellTargetId=(id:string,allocate=true)=>{
     if(interactionBlocked()||!pendingSpellCast||!activeCombatant)return;

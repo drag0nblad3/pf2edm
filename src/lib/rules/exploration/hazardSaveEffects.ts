@@ -6,6 +6,9 @@ import {scaleDamage} from '../resolution/damage';
 import {rollReviewedFormula,isReviewedAmountFormula} from '../integration/reviewedPrimitiveValues';
 import {settleSaveOutcome} from '../integration/saveOutcomeSettlement';
 import {spellEffectImmunity} from '../integration/spellDisruption';
+import {bindEnvironmentalSaveProfile} from '../integration/environmentalSaveBinding';
+import type {EnvironmentalConditionGrant} from '../integration/environmentalSaveCompilation';
+import {bindDurationTemplate} from '../effects/durationBinding';
 
 export interface PublishedHazardBinding{
  sourceId:string;triggerId:string;triggerDescription:string;routine:string;disableClause:string;reset:string;complex:boolean;
@@ -20,13 +23,15 @@ export function bindPublishedHazard(p:SceneHazardPlacement,record:unknown,b:Publ
  return {placementId:p.id,sourceId:p.sourceId,level:p.level,initiative,evidence:e,triggerId:b.triggerId};
 }
 export type BoundPublishedHazard=NonNullable<ReturnType<typeof bindPublishedHazard>>;
-export interface SaveEffectRow{multiplier:0|0.5|1|2;persistent?:{formula:string;type:string};increase?:{name:'Wounded'|'Drained';amount:number|string}}
+export interface SaveEffectRow{multiplier:0|0.5|1|2;persistent?:{formula:string;type:string};increase?:{name:'Wounded'|'Drained';amount:number|string};prone?:true;conditions?:readonly EnvironmentalConditionGrant[]}
 export interface HazardSaveEffect{
- sourceId:string;spellSourceId?:string;save:SaveKey;dc:number;formula:string;damageType:string;traits:readonly string[];magical:boolean;rows:Readonly<Record<DegreeOfSuccess,SaveEffectRow>>;
+ sourceId:string;spellSourceId?:string;save:SaveKey;dc:number;formula:string;damageType:string;traits:readonly string[];magical:boolean;extraPackets?:readonly {formula:string;type:string}[];rows:Readonly<Record<DegreeOfSuccess,SaveEffectRow>>;
 }
 export interface HazardArea{
  recipients:readonly {actorId:string;coverBonus:0|2|4}[];
  allRecipientsAndResponsesAuthorized:true;
+ /** Authoritative game clock required for elapsed condition grants. */
+ nowSeconds?:number;
 }
 export function validHazardArea(state:readonly Combatant[],area:HazardArea){
  return area.allRecipientsAndResponsesAuthorized===true&&new Set(state.map(a=>a.id)).size===state.length&&new Set(area.recipients.map(r=>r.actorId)).size===area.recipients.length&&area.recipients.every(r=>{
@@ -37,20 +42,36 @@ export function validHazardArea(state:readonly Combatant[],area:HazardArea){
 /** Shared native saves, damage and condition grants; outcomes need not use
  * basic-save multipliers. Geometry, response windows and commit belong to
  * the caller. All recipients are validated before any dice are consumed. */
-export function resolveHazardSaveEffect(d:HazardSaveEffect,state:readonly Combatant[],area:HazardArea,applicationId:string,roll:DieRoller){
- if(!applicationId||!d.sourceId||!validHazardArea(state,area)||!Number.isSafeInteger(d.dc)||d.dc<=0||!isReviewedAmountFormula(d.formula)||
+export function resolveHazardSaveEffect(review:HazardSaveEffect,state:readonly Combatant[],area:HazardArea,applicationId:string,roll:DieRoller){
+ // Source/trigger admission and transaction ownership remain with the
+ // existing hazard caller. Bind the compiler's normalized group before
+ // any dice or mutation, then use the same atomic native settlement.
+ const d=bindEnvironmentalSaveProfile(review);
+ if(!d||!applicationId||!d.sourceId||!validHazardArea(state,area)||!Number.isSafeInteger(d.dc)||d.dc<=0||!isReviewedAmountFormula(d.formula)||
     Object.values(d.rows).some(r=>![0,.5,1,2].includes(r.multiplier)||r.persistent&&!isReviewedAmountFormula(r.persistent.formula)||r.increase&&(typeof r.increase.amount==='string'?!isReviewedAmountFormula(r.increase.amount):!Number.isSafeInteger(r.increase.amount)||r.increase.amount<=0)))return;
- const base=area.recipients.length?rollReviewedFormula(d.formula,roll):0;
+ const timed=Object.values(d.rows).flatMap(row=>row.conditions??[]).filter(g=>g.name==='Fleeing');
+ if(timed.length&&(typeof area.nowSeconds!=='number'||!Number.isSafeInteger(area.nowSeconds)||area.nowSeconds<0||timed.some(g=>!Number.isSafeInteger(area.nowSeconds!+g.durationRounds*6))))return;
+ const rolled=[{formula:d.formula,type:d.damageType},...(d.extraPackets??[])].map(p=>({type:p.type,amount:area.recipients.length?rollReviewedFormula(p.formula,roll):0}));
+ const base=rolled.reduce((sum,p)=>sum+p.amount,0);
  let actors=structuredClone([...state]);
  const outcomes:{actorId:string;degree:DegreeOfSuccess|'immune';amount:number;hpLost:number}[]=[];
  for(const row of area.recipients){
   const target=actors.find(a=>a.id===row.actorId)!;
   if(spellEffectImmunity(target,{id:d.spellSourceId??d.sourceId,publishedSpellSourceId:d.spellSourceId,traits:[...d.traits],isSpellAttack:false}).length){outcomes.push({actorId:target.id,degree:'immune',amount:0,hpLost:0});continue;}
   const check=resolveRolledEffectSave(target,d.save,checkedDie(roll,20),d.dc,[...d.traits,'trap'],d.save==='reflex'&&row.coverBonus?[{source:'Area cover',type:'circumstance',value:row.coverBonus}]:[]);
-  const rule=d.rows[check.degree],amount=scaleDamage(base,rule.multiplier);
+  const rule=d.rows[check.degree],packets=rolled.map(p=>({...p,amount:scaleDamage(p.amount,rule.multiplier)})).filter(p=>p.amount>0);
   const conditions:ConditionInstance[]=rule.persistent?[{name:'Persistent Damage',damageFormula:rule.persistent.formula,damageType:rule.persistent.type}]:[];
+  if(rule.prone)conditions.push({name:'Prone'});
+  for(const grant of rule.conditions??[]){
+   if(grant.name==='Frightened')conditions.push({name:grant.name,value:grant.value});
+   else{
+    const duration=bindDurationTemplate({kind:'elapsed',seconds:grant.durationRounds*6},{originId:d.sourceId,recipientId:target.id,clock:{kind:'elapsed',nowSeconds:area.nowSeconds!}});
+    if(duration.kind!=='elapsed')throw Error('Unexpected environmental condition lifetime');
+    conditions.push({name:grant.name,expiresAtSeconds:duration.expiresAtSeconds});
+   }
+  }
   const conditionIncreases=rule.increase?[{name:rule.increase.name,amount:typeof rule.increase.amount==='number'?rule.increase.amount:rollReviewedFormula(rule.increase.amount,roll)}]:[];
-  const result=settleSaveOutcome(actors,{packets:amount?[{type:d.damageType,amount}]:[],conditions,persistent:[],conditionIncreases},{
+  const result=settleSaveOutcome(actors,{packets,conditions,persistent:[],conditionIncreases},{
     originKind:'environment',originId:d.sourceId,applicationId,targetId:target.id,turnOwnerId:target.id,
     fallbackDamageType:d.damageType,criticalDamage:check.degree==='criticalFailure',magical:d.magical,spell:!!d.spellSourceId,
     damageSource:{magical:d.magical,ghostTouch:false}},roll);

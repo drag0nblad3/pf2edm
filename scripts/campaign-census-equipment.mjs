@@ -21,7 +21,8 @@ export function addPartyEquipment({pc,where,weaponProbes,defense,equipmentSource
       nameKey(source.name)===nameKey(tier[2]+' ('+tier[1]+')')&&damage?.kind==='healing'&&
       typeof damage.formula==='string'&&typeof item.healFormula==='string'&&
       damage.formula.replace(/\s/g,'')===item.healFormula.replace(/\s/g,'')&&source.system?.uses?.max===1;
-    const consumableExact=!!item.equipmentSourceId&&source?.type==='consumable'&&(nameKey(source.name)===nameKey(item.name)||tierExact);
+    const bombExact=item.category==='bomb'&&source?.type==='weapon'&&source.system?.group==='bomb'&&arr(source.system?.traits?.value).includes('consumable')&&arr(source.system?.traits?.value).includes('bomb')&&(nameKey(source.name)===nameKey(item.name)||!!tier&&nameKey(source.name)===nameKey(tier[2]+' ('+tier[1]+')'));
+    const consumableExact=!!item.equipmentSourceId&&(bombExact||source?.type==='consumable'&&(nameKey(source.name)===nameKey(item.name)||tierExact));
     const consumableIssues=consumable?[...new Set([...consumable.issues,'bind:published-consumable-activation-not-fully-verified',...(!consumableExact?['bind:consumable-source-not-exact']:[])])]:!isWeapon&&consumableMatches.length>1?['bind:ambiguous-consumable-evidence']:undefined;
     const matching=arr(weaponProbes?.[pc.id]).filter(p=>p.weaponId===item.id&&p.sourceId===item.equipmentSourceId);
     const probe=isWeapon&&weaponProbes?matching.length===1?matching[0]:{issues:['bind:missing-or-ambiguous-weapon-probe']}:undefined;
