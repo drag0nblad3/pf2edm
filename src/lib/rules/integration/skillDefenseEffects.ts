@@ -12,6 +12,7 @@ import links from '../../../data/compendium/feats-source-links.json';
 import { guidanceBonus } from '../../playerRules';
 import { detectionFor,ACTION_BOUND_DETECTION } from '../combat/stealthDetection';
 import type {NumericModifier} from '../resolution/modifiers';
+import {effectiveCombatSkillRank,stagedChoiceSkillDegrees} from './temporaryMutagenSkills';
 
 const find=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
 const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
@@ -24,16 +25,16 @@ type DefenseGrant={
 };
 export type RankedHistoryAdjustment={sourceId:string;skill:SkillKey;minimumLevel:number;rankValues:readonly {rank:number;bonus:number}[]};
 export type SkillInteractionHistory={condition:ConditionInstance['name'];rounds:number;dcBonus:number;rankedAdjustment?:RankedHistoryAdjustment};
-function historyBonus(actor:Pick<Combatant,'level'|'feats'|'skillRanks'>|undefined,history:SkillInteractionHistory):number{
+function historyBonus(actor:(Pick<Combatant,'level'|'feats'|'skillRanks'>&Partial<Combatant>)|undefined,history:SkillInteractionHistory):number{
  const rule=history.rankedAdjustment;
  if(!actor||!rule||actor.level<rule.minimumLevel||!actor.feats?.some(f=>f.level>=rule.minimumLevel&&f.level<=actor.level&&
   (f.sourceLink?f.sourceLink.revision===links.revision&&f.sourceLink.documentId===rule.sourceId&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===rule.sourceId):(f.publishedFeatSourceId??f.id)===rule.sourceId)))return history.dcBonus;
- const rank=actor.skillRanks?.[rule.skill]??0;
+ const rank=effectiveCombatSkillRank(actor,rule.skill)??0;
  return [...rule.rankValues].sort((a,b)=>b.rank-a.rank).find(row=>rank>=row.rank)?.bonus??history.dcBonus;
 }
 /** Both native opposed checks and existing composed activities use the same
  * condition ownership, clock and typed circumstance contribution. */
-export function interactionHistoryModifiers(target:Combatant,actorId:string,history:SkillInteractionHistory,source:string,actor?:Pick<Combatant,'id'|'level'|'feats'|'skillRanks'>):NumericModifier[]{
+export function interactionHistoryModifiers(target:Combatant,actorId:string,history:SkillInteractionHistory,source:string,actor?:Pick<Combatant,'id'|'level'|'feats'|'skillRanks'>&Partial<Combatant>):NumericModifier[]{
  const bonus=historyBonus(actor?.id===actorId?actor:undefined,history);
  return bonus>0&&target.conditions.some(k=>k.name===history.condition&&k.vsId===actorId&&(k.sourceId===undefined||k.sourceId===actorId))?[{source,type:'circumstance',value:bonus}]:[];
 }
@@ -59,7 +60,7 @@ export type DefenseBinding={
 };
 const sameJson=(a:unknown,b:unknown)=>isJson(a)&&isJson(b)&&equalJson(a,b);
 export function ownsRankedSkillSource(actor:Combatant,rule:{sourceId:string;minimumLevel:number;skill:SkillKey;minimumRank:number}){
- return actor.side==='pc'&&actor.level>=rule.minimumLevel&&(actor.skillRanks?.[rule.skill]??0)>=rule.minimumRank&&actor.feats?.some(f=>f.level>=rule.minimumLevel&&f.level<=actor.level&&(f.sourceLink?f.sourceLink.revision===links.revision&&f.sourceLink.documentId===rule.sourceId&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===rule.sourceId):(f.publishedFeatSourceId??f.id)===rule.sourceId))===true;
+ return actor.side==='pc'&&actor.level>=rule.minimumLevel&&(effectiveCombatSkillRank(actor,rule.skill)??0)>=rule.minimumRank&&actor.feats?.some(f=>f.level>=rule.minimumLevel&&f.level<=actor.level&&(f.sourceLink?f.sourceLink.revision===links.revision&&f.sourceLink.documentId===rule.sourceId&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===rule.sourceId):(f.publishedFeatSourceId??f.id)===rule.sourceId))===true;
 }
 
 /** Shared registered skill-versus-defense mechanic. A single check is rolled
@@ -116,7 +117,8 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
         const dc=policy.defense==='perception'?resolveCombatPerceptionDC(target,actor.id,history?interactionHistoryModifiers(target,actor.id,history,definition.source.id+':interaction-history',actor):[]).dc:10+resolveEffectiveSave(target,policy.defense).total;
         const rolledDegree=evaluateCheckDegree(natural,total,dc);
         const initialDegree:DegreeOfSuccess=policy.totalThreshold?(total>=dc?(rolledDegree==='criticalSuccess'?'criticalSuccess':'success'):'failure'):rolledDegree;
-        const degree=policy.incapacitation&&target.level>actor.level?applyDegreeAdjustments(initialDegree,[{source:'trait:incapacitation',shift:-1}]).degree:initialDegree;
+        const traitDegree=policy.incapacitation&&target.level>actor.level?applyDegreeAdjustments(initialDegree,[{source:'trait:incapacitation',shift:-1}]).degree:initialDegree;
+        const degree=policy.totalThreshold?traitDegree:applyDegreeAdjustments(traitDegree,stagedChoiceSkillDegrees(actor.conditions,policy.skill,definition.id)).degree;
         const singleSuccess=policy.singleTargetSuccessSource&&c.targetIds.length===1&&actor.feats?.some(f=>f.level<=actor.level&&(f.sourceLink?f.sourceLink.revision===links.revision&&f.sourceLink.documentId===policy.singleTargetSuccessSource: (f.publishedFeatSourceId??f.id)===policy.singleTargetSuccessSource));
         lastDc=dc;lastDegree=degree;
         const event=(suffix:string,type:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({
