@@ -48,7 +48,7 @@ export function useRosterCompanions(selected: CharacterSheet | undefined, onUpda
       onUpdateCharacter({
         ...selected,
         companions: (selected.companions ?? []).map((c) =>
-          c.id === compId ? { ...c, portraitUrl: compressed, tokenArtRequest: undefined } : c
+          c.id === compId ? { ...c, portraitUrl: compressed, companionSpriteOverride:undefined, tokenArtRequest: undefined } : c
         ),
       });
     } catch (err) {
@@ -75,7 +75,7 @@ export function useRosterCompanions(selected: CharacterSheet | undefined, onUpda
           });
     if(!created)return undefined;
     const url=compArt?.scope===artScope?compArt.url:undefined;
-    return parseCompanionSpriteUri(url)?{...created,portraitUrl:url}:created;
+    return parseCompanionSpriteUri(url)?{...created,portraitUrl:url,companionSpriteOverride:true}:created;
   },[selected,compKind,compSubtype,compName,compMount,compArt,artScope]);
   const handleAddCompanion = () => {
     if (!selected || !companionPreview) return;
@@ -95,12 +95,12 @@ export function useRosterCompanions(selected: CharacterSheet | undefined, onUpda
     });
   };
 
-  const handleSelectCompanionSprite = (compId: string, portraitUrl: string) => {
+  const handleSelectCompanionSprite = (compId: string, portraitUrl: string, override=true) => {
     if (!selected) return;
     onUpdateCharacter({
       ...selected,
       companions: (selected.companions ?? []).map((c) =>
-        c.id === compId ? { ...c, portraitUrl, tokenArtRequest: undefined } : c
+        c.id === compId ? { ...c, portraitUrl, companionSpriteOverride:override||undefined, tokenArtRequest: undefined } : c
       ),
     });
   };
@@ -236,6 +236,7 @@ export function RosterCompanionsPanel({ selected, workflow }: {
                 <CompanionSpritePicker
                   companion={comp}
                   onSelect={(url) => handleSelectCompanionSprite(comp.id, url)}
+                  onAutoMatch={()=>handleSelectCompanionSprite(comp.id,resolveCompanionSpriteUri(comp),false)}
                   onClose={() => setOpenSpritePickerId(null)}
                 />
               )}

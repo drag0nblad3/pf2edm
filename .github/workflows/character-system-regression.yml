@@ -42,6 +42,13 @@ on:
       - 'src/lib/dailyResources.ts'
       - 'src/components/Roster*.tsx'
       - 'tests/character-*.test.ts'
+      - 'tests/builder-companion-art.test.ts'
+      - 'src/lib/builderCompanionArt.ts'
+      - 'src/lib/buildNativeCompanions.ts'
+      - 'src/components/*Sprite*Picker.tsx'
+      - 'src/components/BuilderCompanionArtPicker.tsx'
+      - 'src/components/CharacterBuilder*.tsx'
+      - 'src/data/pcSpriteAtlas.ts'
       - 'tests/additional-class-construction.test.ts'
       - 'src/lib/compendium/directClassFeatureGrants.ts'
       - 'src/data/characterBuilder/additionalClasses.ts'
@@ -75,6 +82,7 @@ jobs:
       - run: bun tests/level-advancement-transaction.test.ts
       - run: bun tests/character-archetype-mechanics.test.ts
       - run: bun tests/character-build-record.test.ts
+      - run: bun tests/builder-companion-art.test.ts
       - run: bun tests/character-inventory-state.test.ts
       - run: bun tests/character-sheet-presentation.test.ts
       - run: bun tests/character-lifecycle.test.ts

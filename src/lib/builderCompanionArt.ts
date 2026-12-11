@@ -16,6 +16,6 @@ export function applyBuilderCompanionArt(companions:CompanionProfile[],choices?:
  const keys=builderCompanionArtKeys(companions);
  return companions.map((comp,i)=>{
   const url=choices?.[keys[i]];
-  return parseCompanionSpriteUri(url)?{...comp,portraitUrl:url}:comp;
+  return parseCompanionSpriteUri(url)?{...comp,portraitUrl:url,companionSpriteOverride:true}:comp;
  });
 }
