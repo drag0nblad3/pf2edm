@@ -109,3 +109,17 @@ for(const id of ['hs-faction-banners','hs-s2-bramble-pack']){
 const warrant=Object.values(thirdNodes).flatMap(n=>n.type==='conversation'?Object.values(n.turns).flatMap(t=>t.options):[]).find(o=>o.id==='opt-s3-valsin-diplomacy')!;
 assert.equal(warrant.checkAction,'request');
 assert.equal(resolveDialogueCheck(warrant,[speaker],'auto')?.actionSkill,'deception');
+
+const identifierFeat=classifyImportedFeat('Quick Identification','Skill',1);
+assert.equal(identifierFeat.publishedFeatSourceId,'feats:IlOQuCQIhjJpig3S');
+const firstLevelIdentifier={...base,level:1,lores:[],skills:{...base.skills,arcana:{profRank:2 as const,modifier:8},religion:{profRank:2 as const,modifier:8}},feats:[identifierFeat]};
+const magicScenes=Object.values({...openingNodes,...secondNodes,...thirdNodes}).flatMap(n=>n.type==='exploration'?n.hotspots:[]);
+for(const id of ['hs-wayfinder-resonance','hs-s2-wayfinder-drizzle','hs-s3-harbor-shrine']){
+ const hotspot=magicScenes.find(h=>h.id===id)!;assert.ok(hotspot);
+ assert.equal(hotspot.checkAction,'identify-magic');assert.equal(hotspot.isSecret,true);
+ const check=resolveExplorationCheck(hotspot,[firstLevelIdentifier],'auto')!;
+ assert.equal(check.actionSkill,hotspot.skill);
+ assert.equal(hotspotMinutes(hotspot,check.actor,check.actionSkill),1);
+ assert.equal(hotspotMinutes(hotspot,{...firstLevelIdentifier,feats:[]},check.actionSkill),10);
+ assert.equal(resolveExplorationAttempt(hotspot,check,()=>15)?.succeeded,true);
+}
