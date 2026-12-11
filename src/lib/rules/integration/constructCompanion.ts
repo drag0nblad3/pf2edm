@@ -1,7 +1,22 @@
 import type {AttributeKey,CharacterSheet,Combatant,CompanionProfile,ProficiencyRank,SkillKey,WeaponAttack} from '../../../types/pf2e';
+import {characterSourceRevision} from '../../characterSourceFacts';
 import {ownsClassChoice} from '../imports/classChoiceAuthority';
 
 export const CONSTRUCT_INNOVATION='class-features:o70O2FysDd7BS9e0';
+export const ADVANCED_CONSTRUCT_COMPANION='feats:cTR67ZKDD1EKntXw';
+export function ownsAdvancedConstruct(a:Pick<CharacterSheet,'id'|'className'|'level'|'feats'>|Combatant){
+ return characterSourceRevision===constructPrototypeRules.revision&&ownsConstructInnovation(a)&&a.level>=4&&
+  a.feats?.filter(f=>f.publishedFeatSourceId===ADVANCED_CONSTRUCT_COMPANION&&f.level===4&&f.actions==='passive'&&(!f.sourceLink||f.sourceLink.documentId===ADVANCED_CONSTRUCT_COMPANION&&f.sourceLink.revision===characterSourceRevision)).length===1;
+}
+function constructAttributes(advanced:boolean):Record<AttributeKey,number>{
+ const a=constructPrototypeRules.attributes;
+ return advanced?{...a,str:a.str+1,dex:a.dex+1,con:a.con+1,wis:a.wis+1}:{...a};
+}
+function constructSkillRanks(choice:ConstructPrototypeChoice,advanced:boolean):Partial<Record<SkillKey,ProficiencyRank>>{
+ const ranks:Partial<Record<SkillKey,ProficiencyRank>>={acrobatics:2,athletics:2};
+ if(advanced||choice.modification==='wonder-gears')Object.assign(ranks,{intimidation:advanced&&choice.modification==='wonder-gears'?4:2,stealth:advanced&&choice.modification==='wonder-gears'?4:2,survival:advanced&&choice.modification==='wonder-gears'?4:2});
+ return ranks;
+}
 const innovationParent='class-features:jIAgXe2FetAKBwt7';
 /** Guns & Gears, Construct Companions, prototype baseline. Initial
  * modifications are published inside the pinned Construct Innovation feature,
@@ -37,27 +52,25 @@ export function selectedConstructChoice(a:Pick<CharacterSheet,'id'|'className'|'
  const picks=a.feats?.filter(f=>f.publishedFeatSourceId===CONSTRUCT_INNOVATION&&f.actions==='passive'&&f.level===1)??[];
  return picks.length===1?constructChoiceOptions.find(o=>o.extra===picks[0].extra)?.choice:undefined;
 }
-export function createPrototypeConstruct(id:string,name:string,level:number,choice:ConstructPrototypeChoice):CompanionProfile{
+export function createPrototypeConstruct(id:string,name:string,level:number,choice:ConstructPrototypeChoice,advanced=false):CompanionProfile{
  if(!id||!Number.isSafeInteger(level)||level<1||level>20||!validConstructChoice(choice))throw Error('Invalid prototype construct selection');
- const rules=constructPrototypeRules,attrs=rules.attributes,prof=level+2;
+ if(advanced&&level<4)throw Error('Advanced construct requires level 4');
+ const rules=constructPrototypeRules,attrs=constructAttributes(advanced),prof=level+2,saveProf=level+(advanced?4:2);
  const weapon=(key:string,label:string,die:number,damageType:string,traits:string[],ranged=false):WeaponAttack=>({
   id:id+':'+key,name:label,group:'brawling',weaponCategory:'unarmed',attackBonus:prof+(ranged?attrs.dex:attrs.str),attackAttribute:ranged?'dex':'str',
-  handsRequired:0,attackHands:0,damageDice:1,damageDie:die,damageBonus:ranged?Math.floor(attrs.str/2):attrs.str,damageType,
+  handsRequired:0,attackHands:0,damageDice:advanced?2:1,damageDie:die,damageBonus:ranged?Math.floor(attrs.str/2):attrs.str,damageType,
   propertyRunes:[],potency:0,striking:0,isRanged:ranged,reachFt:5,reload:0,traits:['Unarmed',...traits],...(ranged?{rangeIncrementFt:30}:{})
  });
- const skillRanks:Partial<Record<SkillKey,ProficiencyRank>>={acrobatics:2,athletics:2};
+ const ranks=constructSkillRanks(choice,advanced);
  const skills:Partial<Record<SkillKey,number>>={acrobatics:prof+attrs.dex,athletics:prof+attrs.str};
- if(choice.modification==='wonder-gears'){
-  Object.assign(skillRanks,{intimidation:2,stealth:2,survival:2});
-  Object.assign(skills,{intimidation:prof+attrs.cha,stealth:prof+attrs.dex,survival:prof+attrs.wis});
- }
+ if(ranks.intimidation!==undefined)Object.assign(skills,{intimidation:level+ranks.intimidation+attrs.cha,stealth:level+ranks.stealth!+attrs.dex,survival:level+ranks.survival!+attrs.wis});
  const weapons=[weapon('primary','Mechanical Slam',8,'bludgeoning',[]),weapon('secondary','Mechanical Blade',6,choice.secondary,['Agile','Finesse'])];
  if(choice.modification==='projectile-launcher-b'||choice.modification==='projectile-launcher-p')weapons.push(weapon('projectile','Projectile Launcher',4,choice.modification==='projectile-launcher-b'?'bludgeoning':'piercing',['Propulsive'],true));
  const maxHp=rules.hpBase+(rules.hpPerLevel+attrs.con)*level;
- return {id,name:name.trim()||'Prototype',kind:'minion',subtype:'Prototype Construct',constructPrototype:{...choice},
+ return {id,name:name.trim()||'Prototype',kind:'minion',subtype:advanced?'Advanced Construct':'Prototype Construct',constructAdvanced:advanced||undefined,constructPrototype:{...choice},
   size:choice.modification==='increased-size'?'Large':choice.size,maxHp,ac:10+prof+attrs.dex,
-  speedFt:choice.modification==='accelerated-mobility'?40:rules.speed,perception:prof+attrs.wis,vision:choice.modification==='sensory-array'?'darkvision':'normal',
-  saves:{fortitude:prof+attrs.con,reflex:prof+attrs.dex,will:prof+attrs.wis},skills,weapons,
+  speedFt:choice.modification==='accelerated-mobility'?40:rules.speed,perception:saveProf+attrs.wis,vision:choice.modification==='sensory-array'?'darkvision':'normal',
+  saves:{fortitude:saveProf+attrs.con,reflex:saveProf+attrs.dex,will:saveProf+attrs.wis},skills,weapons,
   portraitColor:'#7D8796'};
 }
 /** Bind exact independent companion identity and the acquired feature. The
@@ -69,9 +82,9 @@ export function ownedPrototype(owner:CharacterSheet,comp:CompanionProfile){
 }
 export function constructCombatFacts(owner:CharacterSheet,comp:CompanionProfile):Partial<Combatant>{
  if(!ownedPrototype(owner,comp))return {};
- const skillRanks:Partial<Record<SkillKey,ProficiencyRank>>={acrobatics:2,athletics:2};
- if(comp.constructPrototype?.modification==='wonder-gears')Object.assign(skillRanks,{intimidation:2,stealth:2,survival:2});
- return {constructPrototype:{...comp.constructPrototype!},constructBreakage:comp.constructBreakage?{...comp.constructBreakage,breakRounds:[...comp.constructBreakage.breakRounds]}:undefined,vision:comp.constructPrototype?.modification==='sensory-array'?'darkvision':'normal',traits:['construct','minion'],immunities:[...constructPrototypeRules.immunities],playerAttributes:{...constructPrototypeRules.attributes} as Record<AttributeKey,number>,skillRanks};
+ const advanced=ownsAdvancedConstruct(owner)===true;
+ const skillRanks=constructSkillRanks(comp.constructPrototype!,advanced);
+ return {constructAdvanced:advanced||undefined,constructPrototype:{...comp.constructPrototype!},constructBreakage:comp.constructBreakage?{...comp.constructBreakage,breakRounds:[...comp.constructBreakage.breakRounds]}:undefined,vision:comp.constructPrototype?.modification==='sensory-array'?'darkvision':'normal',traits:['construct','minion'],immunities:[...constructPrototypeRules.immunities],playerAttributes:constructAttributes(advanced),skillRanks};
 }
 export function isPrototypeConstruct(a:Partial<Pick<Combatant,'constructPrototype'|'companionKind'|'masterCombatantId'|'isSummoned'>>){
  return a.companionKind==='minion'&&!!a.masterCombatantId&&!a.isSummoned&&validConstructChoice(a.constructPrototype);
@@ -96,9 +109,9 @@ export function independentConstructDamageRecipient(state:readonly Combatant[],t
  * No generic Propulsive support for arbitrary player weapon records. */
 export function prototypeProjectile(a:Combatant,w:WeaponAttack){
  if(!isPrototypeConstruct(a)||!a.id.startsWith('comb-comp-')||!validConstructChoice(a.constructPrototype))return false;
- const expected=createPrototypeConstruct(a.id.slice('comb-comp-'.length),a.name,a.level,a.constructPrototype).weapons.find(x=>x.isRanged);
+ const expected=createPrototypeConstruct(a.id.slice('comb-comp-'.length),a.name,a.level,a.constructPrototype,a.constructAdvanced===true).weapons.find(x=>x.isRanged);
  if(!expected||a.weapons.filter(x=>x.id===w.id).length!==1)return false;
- return w.id===expected.id&&w.isRanged&&w.reload===0&&w.rangeIncrementFt===expected.rangeIncrementFt&&w.weaponCategory==='unarmed'&&w.attackAttribute==='dex'&&w.damageDice===1&&w.damageDie===4&&w.damageType===expected.damageType&&w.damageBonus===expected.damageBonus&&w.attackBonus===expected.attackBonus&&!w.propertyRunes.length&&!w.damageComponents?.length&&!w.attackEffects?.length&&w.traits.length===expected.traits.length&&expected.traits.every(t=>w.traits.includes(t));
+ return w.id===expected.id&&w.isRanged&&w.reload===0&&w.rangeIncrementFt===expected.rangeIncrementFt&&w.weaponCategory==='unarmed'&&w.attackAttribute==='dex'&&w.damageDice===expected.damageDice&&w.damageDie===4&&w.damageType===expected.damageType&&w.damageBonus===expected.damageBonus&&w.attackBonus===expected.attackBonus&&!w.propertyRunes.length&&!w.damageComponents?.length&&!w.attackEffects?.length&&w.traits.length===expected.traits.length&&expected.traits.every(t=>w.traits.includes(t));
 }
 /** A commanded minion acts during its owner's turn but spends its own pool. */
 export function actsOnOwnerTurn(a:Combatant,turnOwnerId:string|undefined){
