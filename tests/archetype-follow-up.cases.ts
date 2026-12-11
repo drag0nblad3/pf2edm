@@ -73,6 +73,13 @@ export function runArchetypeFollowUps(build:Build,archive:ReadonlyMap<string,unk
   };
   const fighter=[feat('Fighter Dedication',2),feat('Reactive Striker',4)];
   const rogue=[feat('Rogue Dedication',2),feat('Sneak Attacker',4)];
+  const archer=[feat('Archer Dedication',2),feat('Quick Shot',4)];
+  const archerOwner={id:'archer',side:'pc' as const,level:4,feats:archer};
+  assert.equal(collectActionGrants(archerOwner).find(g=>g.actionId==='activity:quick-shot')?.source.id,'feats:xRTlbvvBzURgC6M2');
+  assert.ok(!collectActionGrants({...archerOwner,feats:archer.slice(1)}).some(g=>g.actionId==='activity:quick-shot'));
+  assert.ok(!collectActionGrants({...archerOwner,feats:[...archer,archer[1]]}).some(g=>g.actionId==='activity:quick-shot'));
+  assert.ok(!collectActionGrants({...archerOwner,level:3}).some(g=>g.actionId==='activity:quick-shot'));
+  assert.ok(!collectActionGrants(archerOwner).some(g=>g.actionId==='activity:quick-draw'));
   const actor={id:'a',side:'pc',className:'Wizard',level:4,feats:fighter,hasReactiveStrike:false,sneakAttackDice:0,conditions:[],weapons:[]} as unknown as Combatant;
   assert.equal(collectActionGrants(actor).find(g=>g.actionId==='reaction:reactive-strike')?.source.id,'feats:OqU6QXkMrZqToEEi');
   assert.ok(!collectActionGrants({...actor,feats:fighter.slice(1)}).some(g=>g.actionId==='reaction:reactive-strike'));

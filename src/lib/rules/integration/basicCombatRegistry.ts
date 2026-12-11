@@ -19,7 +19,7 @@ import { goblinSongDefinition, catfolkDanceDefinition, graspingReachDefinition, 
 import {finalSurgeDefinition} from './ownedDoseActivity';
 import { suddenChargeDefinition } from './suddenCharge';
 import { runningReloadDefinition } from './runningReload';
-import { quickDrawDefinition } from './quickDraw';
+import { quickDrawDefinition,quickShotDefinition } from './quickDraw';
 import {reloadingStrikeDefinition} from './reloadingStrike';
 import {openingMoveDefinitions,openingMoveProfile} from './gunslingerOpeningMove';
 import {exemplarSparkDefinitions} from './exemplarSpark';
@@ -182,6 +182,7 @@ registry.registerAction(exploitDefinition);
 registry.registerAction(flingMagicDefinition);
 registry.registerAction(drinkChaliceDefinition);
 registry.registerAction(quickDrawDefinition);
+registry.registerAction(quickShotDefinition);
 registry.registerAction(reloadingStrikeDefinition);
 registry.registerAction(circleOfSpiritsDefinition);
 registry.registerAction(overdriveDefinition);
