@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import type {Combatant,WeaponAttack} from '../src/types/pf2e';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {initialCombatantSnapshot,previewBasicAction,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
-import {reloadingStrikeRequest,reloadingStrikeWeapons} from '../src/lib/rules/integration/reloadingStrike';
+import {reloadingStrikeRequest,reloadingStrikeWeapons,hasReloadingStrike} from '../src/lib/rules/integration/reloadingStrike';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 import {hero,enemy,sword,geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 
@@ -36,7 +36,7 @@ assert.equal(invalid.state[0].actionsRemaining,3);
 console.log('Drifter Reloading Strike: source ownership, paid native transaction, subordinate MAP, occupied hands and reload after either attack outcome.');
 
 import {equipmentRequest} from '../src/lib/rules/integration/basicCombatActions';
-import {RACONTEUR_DEMORALIZE,hasRaconteurReload} from '../src/lib/rules/integration/equipmentActions';
+import {RACONTEUR_DEMORALIZE,hasRaconteurReload,COVERED_RELOAD,hasCoveredReload} from '../src/lib/rules/integration/equipmentActions';
 const pistoleroDraft=createRecommendedDraft('Gunslinger',1);
 pistoleroDraft.taggedClassChoices=[{sourceId:'class-features:LDqVxLKrwEqSegiu',flag:'way',value:'Way of the Pistolero — intimidation'}];
 const pistoleroSheet=buildCharacterSheetFromDraft(pistoleroDraft);
@@ -89,4 +89,36 @@ console.log('Pistolero Raconteur reload composes the existing observer-relative 
  assert.ok(hasRaconteurReload(pistolero));
  assert.equal(hasRaconteurReload({...pistolero,feats:[...pistolero.feats!,grant]}),false);
  assert.equal(hasRaconteurReload({...pistolero,feats:pistolero.feats!.filter(f=>f.publishedFeatSourceId!=='class-features:LDqVxLKrwEqSegiu')}),false);
+}
+
+
+// All three ordinary level-one reload variants use the same acquisition
+// journal, so a copied action label or detached child cannot authorize play.
+{
+ const parent='class-features:LDqVxLKrwEqSegiu';
+ assert.ok(hasReloadingStrike(drifter));
+ const child=drifter.feats!.find(f=>f.publishedFeatSourceId==='actions:jSC5AYEfliOPpO3H')!;
+ assert.equal(hasReloadingStrike({...drifter,feats:drifter.feats!.filter(f=>f.publishedFeatSourceId!==parent)}),false);
+ assert.equal(hasReloadingStrike({...drifter,feats:[...drifter.feats!,child]}),false);
+ const sniperDraft=createRecommendedDraft('Gunslinger',1);
+ sniperDraft.taggedClassChoices=[{sourceId:parent,flag:'way',value:'Way of the Sniper'}];
+ const sniperSheet=buildCharacterSheetFromDraft(sniperDraft);
+ const sniper:Combatant={...pistolero,feats:sniperSheet.feats,conditions:[{name:'Prone'}]};
+ assert.ok(hasCoveredReload(sniper));
+ const cover=equipmentRequest('covered-reload-owned',sniper.id,COVERED_RELOAD,{kind:'weapon',weaponId:pistol.id});
+ const snapshot=initialCombatantSnapshot([sniper,observer]);
+ const result=dispatchCombatAction(snapshot,cover,0,geometry,new SeededRandom(42));
+ assert.equal(result.snapshot.receipts[0]?.status,'completed',JSON.stringify(result.route));
+ assert.equal(result.snapshot.state[0].actionsRemaining,2);
+ assert.equal(result.snapshot.state[0].weapons[0].loaded,true);
+ assert.ok(result.snapshot.state[0].conditions.some(c=>c.name==='Taking Cover'));
+ const coverGrant=sniper.feats!.find(f=>f.publishedFeatSourceId===COVERED_RELOAD)!;
+ for(const forged of [
+  {...sniper,feats:sniper.feats!.filter(f=>f.publishedFeatSourceId!==parent)},
+  {...sniper,feats:[...sniper.feats!,coverGrant]},
+  {...sniper,feats:sniper.feats!.map(f=>f===coverGrant?{...f,id:'copied-covered-reload'}:f)}
+ ]){
+  assert.equal(hasCoveredReload(forged),false);
+  assert.equal(dispatchCombatAction(initialCombatantSnapshot([forged,observer]),cover,0,geometry,new SeededRandom(42)).snapshot.revision,0);
+ }
 }
