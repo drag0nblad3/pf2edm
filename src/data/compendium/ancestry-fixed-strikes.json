@@ -9,6 +9,7 @@
     {"sourceId":"feats:J7BtszszVxpETMD7","feat":"Retractable Claws","strike":{"id":"J7BtszszVxpETMD7","name":"Claw","die":4,"type":"slashing","group":"brawling","traits":["agile","finesse","unarmed"]}},
     {"sourceId":"feats:Bn9yK3FBndHkbVsu","feat":"Spine Stabber","strike":{"id":"Bn9yK3FBndHkbVsu","name":"Quills","die":6,"type":"piercing","group":"knife","traits":["finesse","unarmed"]}},
     {"sourceId":"feats:0wuB3W7EeXrnhCmw","feat":"Powerful Tail","strike":{"id":"0wuB3W7EeXrnhCmw","name":"Tail","die":6,"type":"bludgeoning","group":"brawling","traits":["unarmed"]}},
-    {"sourceId":"feats:an8sq0RaJ8PW81EW","feat":"Puncturing Horn","strike":{"id":"an8sq0RaJ8PW81EW","name":"Horn","die":6,"type":"piercing","group":"brawling","traits":["finesse","unarmed"]},"heritageDie":{"heritages":["xyloshi","xyloshi kashrishi"],"die":8}}
+    {"sourceId":"feats:an8sq0RaJ8PW81EW","feat":"Puncturing Horn","strike":{"id":"an8sq0RaJ8PW81EW","name":"Horn","die":6,"type":"piercing","group":"brawling","traits":["finesse","unarmed"]},"heritageDie":{"heritages":["xyloshi","xyloshi kashrishi"],"die":8}},
+    {"sourceId":"feats:djQPfxfGXJL7i04C","feat":"My Claws are Daggers","strike":{"id":"djQPfxfGXJL7i04C","name":"Claw","die":6,"type":"slashing","group":"knife","traits":["agile","finesse","unarmed"]},"heritageMaterials":{"heritages":["house drake"],"materials":["silver"]}}
   ]
 }

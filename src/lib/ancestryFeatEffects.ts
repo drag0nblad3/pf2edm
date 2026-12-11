@@ -49,7 +49,7 @@ export function ancestryFeatWeapons(feats:readonly ImportedFeat[],level:number,m
  const fixed: {strike:StrikeSpec}[]=fixedStrikeCatalog.records.flatMap(row=>
    ownedFixedAncestrySource(feats,level,row,fixedStrikeCatalog.revision)&&
    (row.strike.group==='brawling'||row.strike.group==='knife')
-    ?[{strike:{...row.strike,die:row.heritageDie?.heritages.includes(ancestryIdentity(heritage))?row.heritageDie.die:row.strike.die,group:row.strike.group as WeaponGroup}}]:[]);
+    ?[{strike:{...row.strike,die:row.heritageDie?.heritages.includes(ancestryIdentity(heritage))?row.heritageDie.die:row.strike.die,group:row.strike.group as WeaponGroup,...(row.heritageMaterials?.heritages.includes(ancestryIdentity(heritage))?{materials:row.heritageMaterials.materials}: {})}}]:[]);
  return [...strikeRows.filter(r=>(!r.heritageTrait||matchesAncestryFeat([r.heritageTrait],ancestry,heritage))&&r.feats.some(n=>hasNativeAncestryFeat(feats,n))),...chosen,...fixed].map(({strike:s})=>{
   const finesse=s.traits.includes('finesse'),attribute=s.range||finesse&&mods.dex>mods.str?'dex':'str';
   return {id:'ancestry-feat-'+s.id,name:s.name,group:s.group??(s.range?'other':'brawling'),weaponCategory:'unarmed',attackBonus:mods[attribute]+(rank?level+rank:0),attackAttribute:attribute,

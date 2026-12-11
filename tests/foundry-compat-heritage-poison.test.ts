@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {advancePersistentAfflictions,settlePersistentAfflictionExposure} from '../src/lib/rules/integration/afflictionConditions';
 import {planAfflictionBoundary,type ReviewedAffliction,type AfflictionBoundary} from '../src/lib/rules/integration/afflictionComposition';
-const recipientId='comb-pc-hero',sourceItemId='K56mdzOHeveTvQ5D';
+const recipientId='comb-pc-hero',sourceItemId='pathfinder-monster-core:6aaBmiOgqZ5h2IhW/item:K56mdzOHeveTvQ5D';
 const exposed=settlePersistentAfflictionExposure([],sourceItemId,{kind:'expose',instanceId:'venom',ownerId:'foe',recipientId,nowSeconds:0},'criticalFailure',()=>1);
 assert.equal(exposed.conditions.find(c=>c.affliction)?.affliction?.occurrence.lifecycle.stage,2);
 const owners=[{id:'hero',ancestry:'Dwarf',heritage:'Strong-Blooded Dwarf',level:1},{id:'hero',ancestry:'Merfolk',heritage:'Reef Merfolk',level:1},{id:'hero',ancestry:'Vishkanya',heritage:'Venom-Resistant Vishkanya',level:1}];
