@@ -139,7 +139,7 @@ const profiles: Record<string,Profile> = {
     trained:'arcana deception diplomacy intimidation occultism society',lores:['Absalom Lore','Dragon Lore'],
     feats:[['Ancestry','Haughty Obstinacy'],['General','Toughness'],['Skill','Multilingual'],['Feature','Act Together']],
     strikes:[['Sling','sling',5,6,0,'bludgeoning',['Propulsive'],50,1]],gear:['Explorer’s Clothing','Sling','Sling Bullets (×10)'],
-    languages:['Common','Draconic','Taldane'],specials:['Dragon Eidolon (Aurex)','Shared HP Pool','Act Together (Tandem)'],
+    languages:['Common','Draconic','Dwarven','Elven','Goblin'],specials:['Dragon Eidolon (Aurex)','Shared HP Pool','Act Together (Tandem)'],
     spells:[['Electric Arc','Shield','Detect Magic','Light','Telekinetic Projectile'],['Force Barrage','Breathe Fire'],1],focus:[['Evolution Surge','Boost Eidolon'],1],keepCompanions:true,
   },
 };

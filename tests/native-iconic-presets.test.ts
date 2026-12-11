@@ -54,3 +54,23 @@ assert.equal(kyra.candidate.weapons.find(w=>w.name==='Scimitar')?.attackBonus,5)
 assert.equal(kyra.candidate.skills.medicine.profRank,2);
 assert.ok(validateRestrictedSpellCampaign({id:'kyra-native',roster:[kyra.candidate],restrictedSpellJournal:{version:1,campaignId:'kyra-native',approvals:[kyra.restrictedApproval]}}).ok);
 assert.equal(validateRestrictedSpellCampaign({id:'kyra-unapproved',roster:[kyra.candidate]}).ok,false);
+
+// Regional access is an ordinary choice permission, not a free grant.
+import {ancestryLanguagePlan,multilingualAllowance,advancementLanguageOptions} from '../src/lib/ancestryFeatSlots';
+import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
+const baseLanguages=ancestryLanguagePlan('Human','Versatile Human',0,['Kelish']);
+assert.equal(baseLanguages.selected.length,0);
+const kelish=ancestryLanguagePlan('Human','Versatile Human',0,['Kelish','Goblin'],{access:['kelesh']});
+assert.deepEqual(kelish.languages,['Common','Kelish']);
+assert.equal(ancestryLanguagePlan('Goblin','Charhide Goblin',4,['Draconic','Jotun','Orcish','Osiriani'],{access:['osirion']}).selected.length,4);
+assert.equal(ancestryLanguagePlan('Human','Versatile Human',0,['Taldane','Goblin']).languages.length,2);
+assert.ok(advancementLanguageOptions('Human','Versatile Human',['Common'],['kelesh']).includes('Kelish'));
+const source=lookupCompendiumFeat('Multilingual')!;
+const owned={id:'test-multilingual',name:'Multilingual',category:'Skill' as const,level:1,slot:'Background grant',publishedFeatSourceId:source.sourceId} as typeof roster[number]['feats'][number];
+assert.equal(multilingualAllowance([owned],2,1),2);
+assert.equal(multilingualAllowance([owned],6,7),3);
+assert.equal(multilingualAllowance([owned],8,15),4);
+assert.equal(multilingualAllowance([{...owned,slot:undefined}],2,1),0);
+assert.deepEqual(ancestryLanguagePlan('Human','Versatile Human',0,['Aklo','Diabolic','Kelish','Goblin'],{multilingual:2}).languages,['Common','Aklo','Diabolic','Goblin']);
+for(const row of rows){assert.ok(row.candidate,JSON.stringify(row.issues));assert.ok(!row.issues.some(i=>i.startsWith('parity:language:')),JSON.stringify(row.issues));}
+assert.ok(rows.find(r=>r.presetId==='iconic-talia')?.candidate?.languages.includes('Goblin'));

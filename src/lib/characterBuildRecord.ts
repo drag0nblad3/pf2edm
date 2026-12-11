@@ -82,6 +82,7 @@ function extractDraftClassChoices(d: CharacterBuilderDraft): Record<string, stri
   set('Champion Deity',d.championDeity?.deityId);
   set('Qi Spell',d.monkQiSpell);
   set('Background Additional Lore',d.backgroundAdditionalLore);
+  set('Language Access',d.languageAccess);
   set('Voice of Nature', d.className === 'Druid' && druidOrder(d.className, d.subclassName) ? resolveDruidVoiceOfNature(d.druidVoiceOfNature, d.selectedFeats) : undefined);
   set('Order Explorer', d.druidExploredOrder);
   set('Witch Initial Hex', d.witchInitialHex);

@@ -157,7 +157,7 @@ export function buildNativeIconicPreset(reference:CharacterSheet):NativePresetRe
  if(cls.name==='Wizard'&&!candidate.daily?.arcaneBond)missing(result,'acquisition:bonded-item');
  if(companion&&!candidate.companions?.some(c=>c.kind===companion.kind&&c.name===companion.name))missing(result,'parity:companion');
  if(candidate.feats.some(f=>isDniFeat(f.name,f.publishedFeatSourceId))||[...candidate.spellcasters.flatMap(s=>s.spells),...candidate.focusSpells].some(s=>isDniSpell(s.name,s.publishedSpellSourceId)))missing(result,'dni:retained-grant-needs-replacement');
- for(const l of reference.languages)if(!candidate.languages.includes(l))result.notes.push('language-choice-review:'+l);
+ for(const l of reference.languages)if(!candidate.languages.includes(l))missing(result,'parity:language:'+l);
  for(const l of reference.lores)if(!candidate.lores.some(c=>norm(c.name)===norm(l.name)))missing(result,'parity:lore:'+l.name);
  if(extraWizard)result.notes.push('Unspecified spellbook entries completed from normal wizard recommendations; prepared spells retain published order.');
  return result;
