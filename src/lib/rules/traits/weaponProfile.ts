@@ -58,8 +58,8 @@ export function weaponTraitProfile(raw:readonly string[],facts:WeaponTraitFacts,
   const fatalAim=facts.grip==='two-hand'?die('fatal-aim')?.sides:undefined;
   if(fatal!==undefined&&fatalAim!==undefined&&fatal!==fatalAim) diagnostics.push('fatal:conflicting-grip-dice');
   const fatalDie=fatal!==undefined&&fatalAim!==undefined&&fatal!==fatalAim?undefined:fatal??fatalAim;
-  const alternateType=parameter(set,'versatile','damage-type')?.value;
-  const damageTypes=[...new Set([facts.baseDamageType,...(alternateType?[alternateType]:[])])];
+  const alternateTypes=set.active.flatMap(t=>t.id==='versatile'&&t.parameter?.kind==='damage-type'?[t.parameter.value]:[]);
+  const damageTypes=[...new Set([facts.baseDamageType,...alternateTypes])];
   const reach=melee?(feet('reach')??facts.reachFeet):undefined;
   // A bare reach trait needs authoritative item/creature reach. Do not assume
   // a universal 10 ft for creatures of different size.
