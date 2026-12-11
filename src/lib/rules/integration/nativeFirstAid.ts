@@ -40,7 +40,7 @@ export function firstAidChoices(target:Combatant):Choice[]{
  if(target.currentHp===0&&dying>0)out.push({mode:'stabilize',dc:5+ownedRecoveryCheckDC(target,dying)});
  const bleed=strongestPersistentConditions(target.conditions).find(c=>persistentDamageType(c)==='bleed');
  const dc=bleed?.counteractTarget?.dc??bleed?.spellDC;
- if(bleed&&!bleed.afflictionGrant&&Number.isSafeInteger(dc)&&dc!>0)out.push({mode:'stop-bleeding',dc:dc!,bleed});
+ if(bleed&&!bleed.afflictionGrant&&typeof dc==='number'&&Number.isSafeInteger(dc)&&dc>0)out.push({mode:'stop-bleeding',dc,bleed});
  return out;
 }
 function eligible(state:readonly Combatant[],actorId:string,targetId:string|undefined,mode:unknown,assured:unknown,g?:StrikeGeometry){
