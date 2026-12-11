@@ -111,14 +111,19 @@ for(const [index,[id,p]] of Object.entries(energyProfiles).entries()){
 }
 console.log('Deadweight and Energy: eight paid tiers, scoped modifiers, size and source identity, damage and energy cone; Gecko and Blood Booster low-level dose regressions');
 
-import {quickJumpAvailable,jumpCells} from '../src/lib/rules/combat/jumping';
+import {quickJumpAvailable} from '../src/lib/rules/combat/jumping';
 {
- const {a,after}=drink(dose('equipment:uG3xtNrs26scOVgW'));
- assert.equal(quickJumpAvailable(a),false);
- assert.equal(quickJumpAvailable(after),true);
- assert.ok(jumpCells(after,'quick_jump',g.encounter,g.tileMap,[after]).size>0);
- const expired=advanceCombatOwnedEffects(after,{kind:'time',nowSeconds:180});
- assert.equal(quickJumpAvailable(expired),false);
+ // Pinned Leaper's Elixir (Lesser) is OGL-only; the ORC runtime catalog
+ // deliberately excludes it. Exercise rejection rather than fabricate a dose.
+ const sourceId='equipment:uG3xtNrs26scOVgW';
+ assert.equal(lookupEquipment(sourceId),undefined);
+ const item:ConsumableItem={id:'dose:'+sourceId,name:"Leaper's Elixir (Lesser)",equipmentSourceId:sourceId,category:'elixir',quantity:1,usedThisSession:0};
+ const actor=owner(item),snapshot=initialCombatantSnapshot([actor]);
+ assert.equal(isNativeDrinkConsumable(item),false);
+ assert.equal(routeNativeHealingConsumable(snapshot,'unadmitted-leaper',actor.id,item.id,g,noRoll).kind,'unsupported');
+ assert.equal(snapshot.state[0].actionsRemaining,actor.actionsRemaining);
+ assert.equal(snapshot.state[0].consumables?.[0].usedThisSession,0);
+ assert.equal(quickJumpAvailable(actor),false);
 }
 {
  // The exact pinned Antivenom Potion is OGL (Troubles in Otari), while the
@@ -140,4 +145,4 @@ import {quickJumpAvailable,jumpCells} from '../src/lib/rules/combat/jumping';
  const forged:Combatant={...actor,conditions:[poison,{name:'Consumable Effect',sourceId,applicationId:'activation:preventive-dose',value:1,expiresAtSeconds:180}]};
  assert.equal(resolveRolledEffectSave(forged,'fortitude',10,20,['poison'],[],[],{inflictsPersistentPoison:true}).total,resolveRolledEffectSave(actor,'fortitude',10,20,['poison']).total);
 }
-console.log('Leaper no-run-up horizontal activity and unadmitted Antivenom source boundary');
+console.log('Unadmitted Leaper and Antivenom source boundaries');
