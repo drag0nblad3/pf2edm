@@ -152,3 +152,45 @@ console.log('Pistolero Raconteur reload composes the existing observer-relative 
  assert.equal(failed.state[0].weapons[0].loaded,true);
  assert.ok(!failed.state[0].conditions.some(c=>c.name==='Hidden'));
 }
+
+
+import {grantGunslingerOpeningMove,openingMoveReady,openingMoveRequest,TEN_PACES_MOVE,INTO_FRAY_MOVE} from '../src/lib/rules/integration/gunslingerOpeningMove';
+import {settleClassInitiative} from '../src/lib/rules/combat/encounterPartyFacts';
+import {moveRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {planCombatActionDebit,applyCombatActionDebit} from '../src/lib/rules/integration/combatActionDebit';
+
+// Optional free draw and free first-turn movement have independent authority.
+{
+ const encounter={...geometry.encounter,id:'gunslinger-opening-movement'};
+ const g={...geometry,encounter,strike:{...geometry.strike,encounter,round:1,turnOwnerId:hero.id}};
+ const foe={...enemy,x:5,y:0};
+ for(const [way,actionId] of [['Way of the Pistolero — intimidation',TEN_PACES_MOVE],['Way of the Drifter',INTO_FRAY_MOVE]] as const){
+  const d=createRecommendedDraft('Gunslinger',1);
+  d.taggedClassChoices=[{sourceId:'class-features:LDqVxLKrwEqSegiu',flag:'way',value:way}];
+  const owner:Combatant={...hero,className:'Gunslinger',feats:buildCharacterSheetFromDraft(d).feats,weapons:[pistol],heldWeaponHands:{[pistol.id]:1},freeHands:1};
+  const logs:{actorName:string;summary:string;detail:string}[]=[];
+  const opened=settleClassInitiative([owner,foe],g,logs);
+  assert.ok(openingMoveReady(opened[0],actionId,g.strike));
+  assert.equal(opened[0].actionsRemaining,3);
+  const initial=initialCombatantSnapshot(opened);
+  const req=openingMoveRequest('opening:'+actionId,owner.id,actionId,2,0);
+  const result=dispatchCombatAction(initial,req,0,g,new SeededRandom(42));
+  assert.equal(result.snapshot.receipts[0]?.status,'completed',JSON.stringify(result.route));
+  assert.equal(result.snapshot.state[0].x,2);
+  assert.equal(result.snapshot.state[0].actionsRemaining,3);
+  assert.equal(openingMoveReady(result.snapshot.state[0],actionId,g.strike),false);
+  assert.equal(dispatchCombatAction(result.snapshot,{...req,id:'second-opening',choices:{x:3,y:0}},result.snapshot.revision,g,new SeededRandom(42)).snapshot.revision,result.snapshot.revision);
+  const paid=dispatchCombatAction(initial,moveRequest('paid-first',owner.id,'step',0,1),0,g,new SeededRandom(42)).snapshot;
+  assert.equal(paid.state[0].actionsRemaining,2);
+  assert.equal(openingMoveReady(paid.state[0],actionId,g.strike),false);
+  const debit=planCombatActionDebit(opened,owner.id,1,0,'ordinary')!;
+  assert.equal(openingMoveReady(applyCombatActionDebit(opened,debit)[0],actionId,g.strike),false);
+  assert.equal(dispatchCombatAction(initial,req,0,{...g,strike:{...g.strike,round:2}},new SeededRandom(42)).snapshot.revision,0);
+  assert.equal(dispatchCombatAction(initialCombatantSnapshot([owner,foe]),req,0,g,new SeededRandom(42)).snapshot.revision,0);
+  if(actionId===TEN_PACES_MOVE)assert.equal(dispatchCombatAction(initial,{...req,id:'too-far',choices:{x:3,y:0}},0,g,new SeededRandom(42)).snapshot.revision,0);
+  else {
+   const away=initialCombatantSnapshot([grantGunslingerOpeningMove({...owner,x:2,y:0}),foe]);
+   assert.equal(dispatchCombatAction(away,{...req,id:'away',choices:{x:1,y:0}},0,g,new SeededRandom(42)).snapshot.revision,0);
+  }
+ }
+}
