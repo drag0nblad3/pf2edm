@@ -1,3 +1,4 @@
+import {innovationArmorCatalog} from './rules/integration/inventorArmorInnovation';
 import { resolveDruidVoiceOfNature } from './druidVoiceOfNature';
 import { druidOrder } from './classFeatSlots';
 import { restoreImportedArmorInventory } from './inventoryArmor';
@@ -65,6 +66,8 @@ function extractDraftClassChoices(d: CharacterBuilderDraft): Record<string, stri
   };
   set('Subclass', d.subclassName);
   if(d.className==='Commander')set('Tactic folio', d.commanderTacticIds?.join(', '));
+  set('Attuned apparitions (primary first)',d.animistApparitions);
+  for(const choice of d.taggedClassChoices??[])set(choice.sourceId+':'+choice.flag,choice.value);
   set('Wizard Thesis', d.wizardThesis);
   set('Experimental Spellshaping Feat', d.wizardExperimentalFeat);
   set('Psychic Subconscious Mind', d.psychicSubconscious);
@@ -124,7 +127,7 @@ export function buildCreationRecordFromDraft(draft: CharacterBuilderDraft, sheet
   };
   const primaryWpn = WEAPON_CATALOG.find((w) => w.id === draft.primaryWeaponId)?.name;
   const secondaryWpn = draft.secondaryWeaponId && draft.secondaryWeaponId !== draft.primaryWeaponId ? WEAPON_CATALOG.find((w) => w.id === draft.secondaryWeaponId)?.name : undefined;
-  const armorName = ARMOR_CATALOG.find((a) => a.id === draft.armorId)?.name;
+  const armorName = innovationArmorCatalog(sheet)?.name ?? ARMOR_CATALOG.find((a) => a.id === draft.armorId)?.name;
   const shieldName = SHIELD_CATALOG.find((s) => s.id === draft.shieldId)?.name;
   const startingSpells = collectSheetSpells(sheet).filter((s) => s.rank <= 1 || s.isCantrip || s.isFocus);
   const classChoices = extractDraftClassChoices(draft);
