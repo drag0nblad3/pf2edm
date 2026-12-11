@@ -15,6 +15,8 @@ export interface Combatant {
   sourceScopedEffects?: SourceScopedEffect[];
   /** Recipient-owned, exact compiled effect occurrences in encounter state. */
   compiledEffects?: CompiledEffectState;
+  /** Fixed encounter terrain applications owned by this cast origin, even if defeated. */
+  temporaryTerrain?: import('../../lib/rules/integration/temporaryBattlefieldTerrain').TemporaryTerrainGrant[];
   /** Optional encounter-local reviewed action use history. */
   abilityResources?: import('../../lib/rules/integration/abilityResources').AbilityResourceState;
   regenerationState?: import('../../lib/rules/integration/regeneration').RegenerationActorState;

@@ -5,6 +5,7 @@ import {validateEffectCheckpointInventory,type EffectComponentState,type EffectC
 import {holdModifiersCheckpointIssue} from './monsterGrab';
 import {ancestryAuthorityIssue,type AncestryAuthority} from './ancestryAuthority';
 import {HEFT_CRATE,CRATE_TERRAIN_CHANGE,projectBattlefieldTiles,pendingCrateTerrainIssue} from './battlefieldObjects';
+import {validateCombatTerrainHistory} from './temporaryBattlefieldTerrain';
 import type { CombatEncounterData, Combatant, CombatLogEntry, MapLightSource, DarknessZone, MonsterSaveRoot, WornSaveAcquisition, EidolonWeaponLink } from '../../../types/pf2e';
 import type { RuleSnapshot } from '../core/transactions';
 import { validateEvents, validateRevision } from '../core/transactions';
@@ -171,6 +172,7 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
    if(!expectedBattlefield)throw Error('Crate terrain requires authoritative encounter map');
    projectBattlefieldTiles(expectedBattlefield,s.receipts,s.state);
  }
+ validateCombatTerrainHistory(s.state,s.receipts,expectedBattlefield);
  // Require independent aura authority.
  let auraAuthority:ReviewedAuraAuthority|undefined;
  if(value.auraGroups!==undefined||expectedAuras){
@@ -189,6 +191,7 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
    if(value.auraGroups?.length||auraAuthority?.applications.length)throw Error('Pending aura transaction requires working parent authority');
    const crateIssue=pendingCrateTerrainIssue(p);if(crateIssue)throw Error(crateIssue);
    checkState(p.workingState,expectedMonsterRoots,expectedWornAcquisitions,expectedWornSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells,expectedAncestries);
+   validateCombatTerrainHistory(s.state,s.receipts,expectedBattlefield,p.workingState);
    if(expectedCarried){const issue=carriedItemCheckpointIssue(p.workingState,expectedCarried);if(issue)throw Error(issue);}
    const regenIssue=regenerationCheckpointIssue(p.workingState,expectedBattlefield?.id,regenerationAuthority,true);if(regenIssue)throw Error(regenIssue);
    const ownedIssue=ownedResourceCheckpointIssue(p.workingState,expectedOwnedResources,true);if(ownedIssue)throw Error(ownedIssue);

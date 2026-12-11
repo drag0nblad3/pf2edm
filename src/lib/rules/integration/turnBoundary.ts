@@ -1,4 +1,5 @@
 import {advanceCombatOwnedEffects} from './liveCompiledEffects';
+import {advanceCombatTerrain} from './temporaryBattlefieldTerrain';
 import {encounterRoundSeconds} from './encounterTime';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
 import {recoverLiveActorTurn,recoverLiveReaction,reduceLiveCondition} from '../combat/conditionState';
@@ -32,6 +33,11 @@ export interface TurnBoundaryGeometry {
 export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,round:number,endingUnitIds:ReadonlySet<string>,{sizeGeometry,auraGeometry,encounterStartSeconds}:TurnBoundaryGeometry,beforeStart?:(state:Combatant[],nextId:string,skipped:readonly string[])=>Combatant[]){
  const turnIndex=combatants.findIndex(c=>c.id===turnOwnerId),turnOwner=combatants[turnIndex];
  if(!turnOwner||turnOwner.masterCombatantId)throw Error('Invalid turn owner');
+ const terrainBoundary=(state:Combatant[],ids:readonly string[],phase:'start'|'end')=>{
+  if(!state.some(a=>a.temporaryTerrain?.length))return state;
+  if(!auraGeometry)throw Error('Missing temporary terrain battlefield');
+  return advanceCombatTerrain(state,auraGeometry.encounter,ids.map(actorId=>({kind:'turn' as const,actorId,boundary:phase})));
+ };
  const logs:Omit<CombatLogEntry,'id'|'round'>[]=[];
  const pushLog=(entry:Omit<CombatLogEntry,'id'|'round'>)=>logs.push(entry);
     // Both a missed renewal and the declared maximum expire the summon.
@@ -63,7 +69,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
     const originalNext = combatants[nextIdx];
     if (!originalNext) {
       const expired=combatants.map(c=>advanceSummonSustain(c,turnOwner.id));
-      return {state:tickConditionDurations(expired,[...endingUnitIds],'end',sizeGeometry).combatants,nextIdx:turnIndex,nextRound:round,logs};
+      return {state:terrainBoundary(tickConditionDurations(expired,[...endingUnitIds],'end',sizeGeometry).combatants,[...endingUnitIds],'end'),nextIdx:turnIndex,nextRound:round,logs};
     }
     const startIds=[originalNext.id,...combatants.filter(c=>c.masterCombatantId===originalNext.id).map(c=>c.id)];
     const nextActor = originalNext;
@@ -150,7 +156,10 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
       const auraMapped=bearer&&auraGeometry&&sizeGeometry&&heldImplementBonus(bearer,'regalia')&&!bearer.defeated?mapped.map(c=>c.id!==bearer.id&&c.side===bearer.side&&!c.defeated&&!endingUnitIds.has(c.id)&&creatureDistanceFt(c,bearer)<=15&&!checkCreatureLine(c,bearer,sizeGeometry.tileMap).blocked&&!hasCondition(c,'Blinded')&&getTargetVisibilityState(c,bearer,auraGeometry.encounter,sizeGeometry.tileMap,auraGeometry.lightSources,auraGeometry.darknessZones).state!=='hidden'&&!c.immunities?.some(i=>['mental','emotion','visual'].includes(i.toLowerCase()))?{...c,conditions:lowerFrightened(c.conditions)}:c):mapped;
       // Condition durations: count down those that end at the end of this turn, then those that end at the start of the next.
       const endTick = tickConditionDurations(auraMapped, [...endingUnitIds], 'end',sizeGeometry);
-      const crossedState=skippedPrimaryIds.reduce((state,id)=>advanceInactiveTurnDurations(state,id,sizeGeometry),endTick.combatants);
+      const crossedState=skippedPrimaryIds.reduce((state,id)=>{
+       const ids=[id,...state.filter(c=>c.masterCombatantId===id).map(c=>c.id)];
+       return terrainBoundary(terrainBoundary(advanceInactiveTurnDurations(state,id,sizeGeometry),ids,'start'),ids,'end');
+      },terrainBoundary(endTick.combatants,[...endingUnitIds],'end'));
       const now=wrapped?encounterRoundSeconds(encounterStartSeconds,round+1):undefined;
       const timedState=now===undefined?crossedState:crossedState.map(c=>advanceCombatOwnedEffects(c,{kind:'time',nowSeconds:now}));
       // A recipient's start occurs after the previous owner's end and any
@@ -165,7 +174,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
       ]);
       const startHealed=settleSelectedRecurringHealing(startInput,beforeGrants);
       const startTick = tickConditionDurations(startHealed, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
-      const startState=startTick.combatants.map(c=>advanceSummonSustain(c,nextActor.id,'start'));
+      const startState=terrainBoundary(startTick.combatants,[nextActor.id,...nextLinkedIds],'start').map(c=>advanceSummonSustain(c,nextActor.id,'start'));
       const afterExpiry=expireHymnTurnGrants(startState,startIds);
       const afterGrants=selectRecurringHealingGrants(afterExpiry,startIds,projectConditionRecurringHealing(afterExpiry,startIds,'after-duration').map(g=>({...g,familyId:'fast-healing'})));
       const healedState=settleSelectedRecurringHealing(afterExpiry,afterGrants,beforeGrants);

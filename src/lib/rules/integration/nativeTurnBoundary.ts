@@ -5,6 +5,8 @@ import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
 import {RuleRegistry} from '../core/ruleRegistry';
 import {dieRollerFromRandom,type DieRoller} from '../resolution/checks';
 import {planPersistentDamageBatch} from './persistentDamage';
+import {combatTerrainRoster,planTemporaryTerrainDamage} from './temporaryBattlefieldTerrain';
+import {rollReviewedFormula} from './reviewedPrimitiveValues';
 import {nativeRegenerationIssue,createNativeRegenerationLifecycle,staticRegenerationAuthorityKey} from './nativeRegenerationAuthority';
 import {applyCombatDamage,type CombatDamageInput,type RegenerationDamageAuthority} from './combatDamage';
 import {oracleCurseFireDamage} from '../../oracleClass';
@@ -31,6 +33,10 @@ function capabilityIssue(state:readonly Combatant[],r:ActionRequest,g:NativeTurn
     !actor||actor.masterCombatantId||!Number.isSafeInteger(g.round)||g.round<1||new Set(state.map(c=>c.id)).size!==state.length)return 'Invalid turn boundary';
  const recovery=r.choices?.recovery;
  if(recovery!==undefined&&(!['check','heroic'].includes(String(recovery))||actor.defeated||!hasCondition(actor,'Dying')))return 'Invalid dying recovery choice';
+ if(state.some(a=>a.temporaryTerrain?.length)){
+  if(!g.auraGeometry||!g.sizeGeometry)return 'Temporary terrain requires authoritative battlefield geometry';
+  try{const zones=combatTerrainRoster(state,g.auraGeometry.encounter);if(zones.some(z=>z.difficult||z.damage?.trigger!=='end-turn'||z.damage.save))return 'Unsupported live terrain policy';}catch(e){return String(e);}
+ }
  return nativeRegenerationIssue(state,g.auraGeometry?.encounter.id??g.encounterId,g.regeneration);
 }
 export function endTurnRequest(id:string,actorId:string,recovery?:'check'|'heroic'):ActionRequest{return {id,actorId,actionId:END_TURN,targetIds:[],...(recovery?{choices:{recovery}}:{})};}
@@ -77,7 +83,17 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
  for(const unit of units){
    const current=working.find(c=>c.id===unit.id);
    if(!current||current.defeated)continue;
-   const ticks=planPersistentDamageBatch(current.conditions,roll);
+   if(g.auraGeometry&&g.sizeGeometry&&working.some(a=>a.temporaryTerrain?.length)){
+    const zones=combatTerrainRoster(working,g.auraGeometry.encounter);
+    for(const hit of planTemporaryTerrainDamage(zones,g.auraGeometry.encounter,g.sizeGeometry.tileMap,{kind:'turn-end',actor:current})){
+     if(working.find(a=>a.id===current.id)?.defeated)break;
+     const amount=rollReviewedFormula(hit.formula,roll);
+     damage(current.id,{targetId:current.id,rawDamage:amount,damageType:hit.damageType,extra:{spell:true,magical:true,attackerId:hit.originId}},'Temporary terrain: '+hit.sourceId);
+    }
+   }
+   const survivor=working.find(a=>a.id===current.id);
+   if(!survivor||survivor.defeated)continue;
+   const ticks=planPersistentDamageBatch(survivor.conditions,roll);
    if(ticks.length)damage(current.id,{targetId:current.id,rawDamage:ticks.reduce((sum,t)=>sum+t.rawDamage,0),damageType:ticks[0].type,extra:{packets:ticks.map(t=>({type:t.type,amount:t.rawDamage})),persistentRecovery:ticks.map(t=>t.condition)}},'Persistent Damage');
  }
  const owner=working.find(c=>c.id===r.actorId)!;
@@ -91,7 +107,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
  for(const log of boundary.logs)event('turn.end',r.actorId,{log:json(log)});
  const next=final[boundary.nextIdx];
  if(next&&!next.defeated)event('turn.start',next.id,{round:boundary.nextRound});
- return {state:final,events,nextIndex:boundary.nextIdx,nextRound:boundary.nextRound,regenerationClock:regeneration.clockReceipt()};
+ return {state:final,events,nextIndex:boundary.nextIdx,nextRound:boundary.nextRound,regenerationClock:regeneration.clockReceipt(),...(state.some(a=>a.temporaryTerrain?.length)&&g.auraGeometry?{terrainAfter:combatTerrainRoster(final,g.auraGeometry.encounter)}:{})};
 }
 function resolver(r:ActionRequest,g:NativeTurnGeometry){
  const regenerationKey=staticRegenerationAuthorityKey(g.regeneration);
@@ -100,7 +116,7 @@ function resolver(r:ActionRequest,g:NativeTurnGeometry){
  const issues=(state:readonly Combatant[])=>{const message=capabilityIssue(state,r,g);return message?[{code:'turn-boundary-unavailable',ruleId:END_TURN,message}]:[];};
  const run=(state:readonly Combatant[],rng:RandomSource,decisions:readonly DamageDecision[])=>{
   const result=settle(state,r,g,dieRollerFromRandom(rng),decisions);
-  const change:StateChange={id:r.id+':boundary',entityId:r.actorId,type:'lifecycle.turn-boundary',source,data:{nextIndex:result.nextIndex,nextRound:result.nextRound,regenerationClock:json(result.regenerationClock)}};
+  const change:StateChange={id:r.id+':boundary',entityId:r.actorId,type:'lifecycle.turn-boundary',source,data:{nextIndex:result.nextIndex,nextRound:result.nextRound,regenerationClock:json(result.regenerationClock),...(result.terrainAfter?{terrainAfter:json(result.terrainAfter)}:{})}};
   return {changes:[change],events:result.events,trace:[]};
  };
  const ports:ResolverPorts<Combatant[]>={
@@ -114,7 +130,7 @@ function resolver(r:ActionRequest,g:NativeTurnGeometry){
    if(change.type!=='lifecycle.turn-boundary'||change.entityId!==r.actorId||change.id!==r.id+':boundary')throw Error('Invalid turn boundary change');
    const tape=[...(change.data.tape as readonly number[])];
    const result=settle(state,r,g,dieRollerFromRandom({next:()=>{const value=tape.shift();if(value===undefined)throw Error('Missing turn damage draw');return value;}}),change.data.decisions as unknown as readonly DamageDecision[]);
-   if(tape.length||result.nextIndex!==change.data.nextIndex||result.nextRound!==change.data.nextRound||JSON.stringify(result.regenerationClock)!==JSON.stringify(change.data.regenerationClock))throw Error('Turn boundary replay mismatch');
+   if(tape.length||result.nextIndex!==change.data.nextIndex||result.nextRound!==change.data.nextRound||JSON.stringify(result.regenerationClock)!==JSON.stringify(change.data.regenerationClock)||JSON.stringify(result.terrainAfter)!==JSON.stringify(change.data.terrainAfter))throw Error('Turn boundary replay mismatch');
    return result.state;
   }
  };
