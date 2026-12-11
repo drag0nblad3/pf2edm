@@ -1,4 +1,6 @@
-import {INTERCEPT_ATTACK,interceptCandidates,interceptChange} from './guardianIntercept';
+import {INTERCEPT_ATTACK as LEGACY_INTERCEPT_ATTACK,interceptCandidates,interceptChange} from './guardianIntercept';
+import {guardianRestrictedReactionEligible} from './guardianReactionTime';
+import {guardianRedirectCandidates,guardianRedirectChange,INTERCEPT_ATTACK} from './guardianActions';
 import {phaseFamiliarCandidate,phaseFamiliarReactionChange} from './witchHexEffects';
 import {magicShieldHardnessFor} from './magicShieldBlock';
 import {unseenStateFor} from '../combat/conditionState';
@@ -24,6 +26,7 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
  const a=target(state,trigger.actorId),t=target(state,trigger.targetIds[0]);
  if(!a||!t)return [];
  if(trigger.data.window==='intercept')return interceptCandidates(state,trigger,geometry);
+ if(trigger.data.window==='redirect')return guardianRedirectCandidates(state,trigger,geometry.encounter.id,geometry);
  // A Hero Point is a fortune decision, not a reaction expenditure.
  if(trigger.data.window==='hero'){
    if(!geometry.outcomeWindows||a.side!=='pc'||a.heroPoints<1||trigger.data.fortune===true)return [];
@@ -33,7 +36,8 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
   const c=phaseFamiliarCandidate(state,t.id);
   return c&&Number(trigger.data.amount)>0?[{id:JSON.stringify([trigger.id,c.caster.id,'phase-familiar']),eventId:trigger.id,reactorId:c.caster.id,actionId:'reaction:phase-familiar'}]:[];
  }
- if(!canOfferReaction(t)||cannotAct(t)||hasCondition(t,'Confused')||t.side!=='pc')return [];
+ const regular=canOfferReaction(t),restrictedShield=trigger.data.window==='damage'&&guardianRestrictedReactionEligible(t,{id:'reaction:shield-block',traits:[]},geometry.encounter.id);
+ if((!regular&&!restrictedShield)||cannotAct(t)||hasCondition(t,'Confused')||t.side!=='pc')return [];
  const choices:ReactionChoice[]=[];
  const add=(ruleId:string,facts:Record<string,unknown>)=>{
    if(matchReactionTrigger(ruleId,trigger,t.id,{targetId:t.id,...facts}).eligible)
@@ -54,7 +58,7 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
      choices.push({id:JSON.stringify([trigger.id,t.id,'cringe']),eventId:trigger.id,reactorId:t.id,actionId:'reaction:cringe'});
  }
  if(trigger.data.window==='ferocity'&&orcFerocityEligible(t,Number(trigger.data.amount),trigger.data.critical===true,trigger.data.nonlethal===true))choices.push({id:JSON.stringify([trigger.id,t.id,'orc-ferocity']),eventId:trigger.id,reactorId:t.id,actionId:'reaction:orc-ferocity'});
- if(trigger.data.window==='damage'&&magicShieldHardnessFor(t)!==undefined&&Array.isArray(trigger.data.packets)&&
+ if(regular&&trigger.data.window==='damage'&&magicShieldHardnessFor(t)!==undefined&&Array.isArray(trigger.data.packets)&&
     (trigger.data.packets as unknown as PendingStrikeDamage['packets']).some(p=>p.amount>0&&(physicalDamage(p.type)||trigger.data.magical===true))){
    choices.push({id:JSON.stringify([trigger.id,t.id,'magic-shield-block']),eventId:trigger.id,reactorId:t.id,actionId:'reaction:magic-shield-block'});
  }
@@ -66,7 +70,8 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
 export function applyDefensiveReaction(state:readonly Combatant[],choice:ReactionChoice,trigger:RuleEvent,geometry:StrikeGeometry,random?:RandomSource):{status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []}{
  if(!defensiveCandidates(state,trigger,geometry).some(c=>c.id===choice.id))throw Error('Defensive reaction no longer eligible');
  const t=target(state,choice.reactorId)!;
- if(choice.actionId===INTERCEPT_ATTACK)return {status:'finished',changes:[interceptChange(choice,trigger)],events:[],trace:[]};
+ if(choice.actionId===LEGACY_INTERCEPT_ATTACK)return {status:'finished',changes:[interceptChange(choice,trigger)],events:[],trace:[]};
+ if(choice.actionId===INTERCEPT_ATTACK)return {status:'finished',changes:[guardianRedirectChange(state,choice,trigger,geometry.encounter.id,geometry)],events:[],trace:[]};
  if(choice.actionId==='reaction:phase-familiar'){
   if(!random)throw Error('Missing reaction RNG');
   return {status:'finished',changes:[phaseFamiliarReactionChange(state,trigger.targetIds[0],t.id,dieRollerFromRandom(random)(20),choice.id+':protect')],events:[],trace:[]};
@@ -74,7 +79,8 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
  if(choice.actionId==='reaction:orc-ferocity')return {status:'finished',changes:[change(choice.id+':choice','strike.ferocity-choice',t.id,{})],events:[],trace:[]}; // payment is atomic with damage settlement below
  if(choice.actionId==='fortune:hero-point')return {status:'finished',changes:[change(choice.id+':spend','strike.hero',t.id,{})],events:[],trace:[]};
  if(choice.actionId==='reaction:magic-shield-block')return {status:'finished',changes:[change(choice.id+':block','strike.magic-shield',t.id,{hardness:magicShieldHardnessFor(t)!,...(geometry.nowSeconds===undefined?{}:{nowSeconds:geometry.nowSeconds})})],events:[],trace:[]};
- const changes=[change(choice.id+':spend','strike.reaction',t.id,{})];
+ const restricted=choice.actionId==='reaction:shield-block'&&guardianRestrictedReactionEligible(t,{id:choice.actionId,traits:[]},geometry.encounter.id);
+ const changes=[restricted?change(choice.id+':spend','strike.restricted-reaction',t.id,{actionId:choice.actionId,encounterId:geometry.encounter.id}):change(choice.id+':spend','strike.reaction',t.id,{})];
  if(choice.actionId==='reaction:cringe'){
    changes.push(change(choice.id+':cringe','strike.cringe-choice',t.id,{penalty:cringeDamagePenalty(t)}));
    changes.push(sourceImmunityChange(choice.id+':immune',{id:CRINGE_IMMUNITY,kind:'feat',name:'Cringe'},t.id,trigger.actorId,combatImmunityClock(geometry)));
@@ -88,4 +94,17 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
    changes.push(change(choice.id+':shield','strike.shield',t.id,{hp:block.shieldHP!,broken:block.broken}));
  }
  return {status:'finished',changes,events:[],trace:[]};
+}
+
+export function applyCringePenalty(packets:PendingStrikeDamage['packets'],penalty:number):PendingStrikeDamage['packets']{
+ if(penalty<=0||!packets.length)return packets;
+ const total=packets.reduce((n,p)=>n+p.amount,0);
+ let drop=Math.min(penalty,Math.max(0,total-1));
+ return packets.flatMap((p,index)=>{
+  const cut=Math.min(drop,index===0?Math.max(0,p.amount-(packets.length===1?1:0)):p.amount);
+  drop-=cut;
+  const amount=p.amount-cut;
+  if(amount<=0)return [];
+  return [{...p,amount,...(p.precision!==undefined?{precision:Math.min(p.precision,amount)}:{})}];
+ });
 }
