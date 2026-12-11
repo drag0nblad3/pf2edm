@@ -104,8 +104,8 @@ const placements: Readonly<Record<string, readonly SceneHazardPlacement[]>> = {
  'node-s2-sewer-culvert':[{
   id:STARSTONE_NOOSE_PLACEMENT.placementId,sourceId:STARSTONE_NOOSE_PLACEMENT.sourceId,name:'Web Lurker Noose',level:2,complex:false,resolution:'manual',
   searchArea:{sceneId:STARSTONE_NOOSE_PLACEMENT.sceneId,label:'Search the abandoned culvert alcove'},
-  location:'An optional dry culvert alcove, apart from Milo’s drop. A short overhead web lifts the scout 2.5 feet above clear level ground; other agents wait outside.',
-  gmGuidance:'The native noose Strike, Grabbed, Escape and recurring damage apply. The normal culvert investigation remains accessible. Disable, destruction and unusual rescue responses are not yet integrated.',
+  location:'An optional dry culvert alcove, apart from Milo’s drop. A short overhead web lifts the scout 2.5 feet above clear level ground; other agents wait on the adjacent safe ledge with access to the lower web anchor.',
+  gmGuidance:'The native noose Strike, Grabbed, Escape and recurring damage apply. Allies on the ledge may Strike the published AC 18, Hardness 0, HP 10 mechanism to release the scout. The normal culvert investigation remains accessible. Disable and unusual rescue responses remain unbound.',
  }],
 
  'node-s4-stake-study':[{
