@@ -1,4 +1,6 @@
 import type {RuleSource} from '../core/contracts';
+import type {SpellEntry} from '../../../types/pf2e';
+import type {ReviewedPaidAuraCast} from './reviewedAuraCast';
 import type {ReviewedAuraDefinition} from './reviewedAuraMembership';
 import type {ReviewedAuraChildBinding} from './reviewedAuraEffects';
 
@@ -42,4 +44,16 @@ export function reviewedBlessAuraMembers():{definition:ReviewedAuraDefinition;bi
    {id:r.effect.id+'/rule:1',kind:'modifier',selectors:['attack'],type:'status',value:1,predicate:{all:[]},requiresEffectTraits:false}
   ]}}];
  return {definition,bindings};
+}
+/** The owned remaster Bless entry, admitted to the native paid aura cast only
+ * when its published shape matches the pinned review exactly. Counteracting
+ * Bane is not admitted (counteractPolicy none). */
+export function publishedBlessPaidAuraCast(spell:SpellEntry):ReviewedPaidAuraCast|undefined{
+ const r=blessAuraSourceReview;
+ if(spell.publishedSpellSourceId!==r.spell.id||spell.name!=='Bless'||spell.sourceBook!=='Pathfinder Player Core'||spell.rank!==r.rank||spell.actions!==r.actions||
+  spell.isFocus||spell.isCantrip||spell.manualOnly||spell.targetType!=='emanation'||spell.rangeFt!==0||spell.areaRadiusFt!==15||
+  [...(spell.traits??[])].sort().join('|')!=='aura|concentrate|manipulate|mental')return;
+ const {definition,bindings}=reviewedBlessAuraMembers();
+ return {spell,definition,bindings,durationSeconds:r.durationSeconds,counteractPolicy:'none',
+  grantedEffect:{spellSourceId:r.spell.id,spellSourceFingerprint:r.spell.fingerprint,revision:r.revision,effectSourceId:r.effect.id,effectSourceFingerprint:r.effect.fingerprint,reference:r.effectReference,identity:'reviewed-name'}};
 }

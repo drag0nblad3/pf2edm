@@ -1,5 +1,6 @@
 import {timedConsumableResistances} from './rules/integration/timedConsumableEffects';
 import {compiledDamageDefenses} from './rules/effects/compiledDamageDefenses';
+import {kineticistJunctionResistances} from './rules/integration/kineticistJunctions';
 import {indexPacketResistanceIgnores} from './rules/resolution/damageResistance';
 import {druidFireResistance} from './rules/imports/inheritedResistance';
 import {ownedDamageDefenses} from './rules/imports/ownedDamageDefenses';
@@ -29,7 +30,7 @@ export function groupDamage(packets: readonly DamagePacket[]): DamagePacket[] {
  return [...grouped.values()];
 }
 import {temporaryPsychicDefenses} from './rules/integration/psychicDefenses';
-type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} & Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'|'psychicPsyche'|'playerSubclass'|'playerSpecials'|'compiledEffects'>>;
+type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} & Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'|'psychicPsyche'|'playerSubclass'|'playerSpecials'|'kineticAuraActive'|'wearingArmor'|'wornArmorCategory'|'compiledEffects'>>;
 /** Shared damage-type matching for direct and persistent damage. */
 export function damageTypeMatches(defense:string,type:string):boolean{
  const d=canonicalDamageType(defense),t=canonicalDamageType(type);
@@ -60,7 +61,7 @@ export function projectPacketDefenses(target:Defenses){
  const immunities=[...new Set([...(target.immunities??[]).map(t=>defenseSelector(canonicalDamageType(t))),...(target.hasPrecisionImmunity?['precision']:[]),...(target.voidHealing?['void']:[])])];
  const weaknesses=strongest([...(target.weaknesses??[]),...owned.weaknesses,...timed.weaknesses,...psychic.weaknesses,...(target.conditions??[]).filter(c=>c.name==='Frostbite Weakness').map(c=>({type:'bludgeoning',value:c.value??1}))]);
  const druidResistance=druidPoisonResistance(target),fireResistance=druidFireResistance(target);
- const resistances=strongest([...(target.resistances??[]),...ownedResistances,...timed.resistances.filter(r=>!suppressed.includes(r.type)),...timedConsumableResistances(target.conditions??[]).filter(r=>!suppressed.includes(r.type)),...psychic.resistances,...(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1})),...(druidResistance?[{type:'poison',value:druidResistance}]:[]),...(fireResistance?[{type:'fire',value:fireResistance}]:[])]);
+ const resistances=strongest([...(target.resistances??[]),...ownedResistances,...kineticistJunctionResistances(target),...timed.resistances.filter(r=>!suppressed.includes(r.type)),...timedConsumableResistances(target.conditions??[]).filter(r=>!suppressed.includes(r.type)),...psychic.resistances,...(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1})),...(druidResistance?[{type:'poison',value:druidResistance}]:[]),...(fireResistance?[{type:'fire',value:fireResistance}]:[])]);
 
  return {immunities,weaknesses,resistances};
 }

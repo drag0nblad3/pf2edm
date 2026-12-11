@@ -13,6 +13,7 @@ import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {hasCondition} from '../combat/conditionState';
 import {isThaumaturge,implementHeld} from './thaumaturge';
+import {implementForActivity,applyImplementActivitySwap} from './implementActivitySwap';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
 import {applyCombatHealing} from './combatHealing';
 import {roundUseIssue,spendRoundUse,lastRoundUse} from './abilityResources';
@@ -32,8 +33,10 @@ export function chaliceCanDrain(actor:Combatant,round:number):boolean{
  return last===undefined||round-last>=100;
 }
 function chaliceIssue(state:readonly Combatant[],i:EffectInvocation,geometry?:GroundGeometry):string|undefined{
- const ctx=i.action.context,actor=state.find(c=>c.id===ctx.actorId),target=state.find(c=>c.id===ctx.targetIds[0]);
- if(!actor||!isThaumaturge(actor)||actor.thaumaturgeImplement!=='chalice'||!implementHeld(actor))return 'Held chalice required';
+ const ctx=i.action.context,original=state.find(c=>c.id===ctx.actorId),target=state.find(c=>c.id===ctx.targetIds[0]);
+ const actor=original&&implementForActivity(original,'chalice');
+ if(!actor)return 'Held or swappable chalice required';
+ if(actor!==original&&(!geometry||manipulateThreats(state,original!,geometry).length))return 'Free implement swap reaction requires manual settlement';
  if(!geometry?.strike||geometry.strike.turnOwnerId!==actor.id)return 'Acting turn required';
  const round=geometry.strike.round,mode=ctx.facts['chalice.mode'];
  const issue=roundUseIssue(actor,DRINK_CHALICE,{encounterId:geometry.strike.encounter.id,round});
@@ -46,6 +49,7 @@ function chaliceIssue(state:readonly Combatant[],i:EffectInvocation,geometry?:Gr
  if(manipulateThreats(state,actor,geometry).some(({reactor,weapon})=>strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length))return 'Unsupported Manipulate reaction; manual adjudication required';
 }
 export function applyChaliceChange(state:readonly Combatant[],change:StateChange):Combatant[]{
+ if(change.data.mode==='swap')return applyImplementActivitySwap(state,change,'chalice',DRINK_CHALICE);
  const actor=state.find(c=>c.id===change.entityId),d=change.data,round=d.round;
  if(!actor||change.source.id!==DRINK_CHALICE||!isThaumaturge(actor)||actor.thaumaturgeImplement!=='chalice'||typeof round!=='number'||!Number.isSafeInteger(round)||round<1||typeof d.encounterId!=='string')throw Error('Invalid chalice use');
  const clock={encounterId:d.encounterId,round},used=spendRoundUse(actor,DRINK_CHALICE,clock);
@@ -81,8 +85,13 @@ export function createChaliceHandler(geometry:GroundGeometry|undefined,mutate:Mu
   begin(state,i,random){
    const ctx=i.action.context,instance=ctx.instance;
    if(!instance||issue(state,i))throw Error('Drink from the Chalice unavailable');
+   const actor=state.find(c=>c.id===ctx.actorId)!;
+   const projected=implementForActivity(actor,'chalice')!;
+   const swap:StateChange[]=projected===actor?[]:[{id:i.occurrenceId+':swap',type:'thaumaturge.chalice',entityId:actor.id,source:chaliceSource,data:{mode:'swap',implement:'chalice',from:actor.thaumaturgeImplement!}}];
    const trigger:RuleEvent={id:i.occurrenceId+':manipulate',type:'action.started',transactionId:instance.rootId,actorId:ctx.actorId,actionId:DRINK_CHALICE,targetIds:ctx.targetIds,instance,data:{window:'equipment-manipulate'}};
-   return settle(state,i,random,driver.open(state,i.action,trigger,random).resolution as EventResolution,trigger);
+   const working=applyChanges([...state],swap,mutate,new Set());
+   const opened=driver.open(working,i.action,trigger,random).resolution as EventResolution;
+   return settle(state,i,random,{...opened,changes:[...swap,...opened.changes??[]]},trigger);
   },
   resume(state,i,value,decision:ReactionDecision,random){
    const saved=value as unknown as {kind:string;occurrenceId:string;inner:Json;regenerationKey?:string};
