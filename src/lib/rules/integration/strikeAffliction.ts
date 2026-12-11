@@ -85,7 +85,7 @@ export function settleExposure(state:readonly Combatant[],a:Combatant,t:Combatan
 function applyReceipt(state:readonly Combatant[],change:StateChange){
  const d=change.data,a=state.find(c=>c.id===d.attackerId),t=state.find(c=>c.id===change.entityId),w=a?.weapons.find(w=>w.id===d.weaponId);
  const b=a&&w&&sourceFor(a,w);
- if(!a||!t||!w||!b||change.type!==STRIKE_AFFLICTION||change.source.id!==b.sourceItemId||change.source.kind!=='creature'||!eligible(t,b)||
+ if(!a||!t||!w||!b||change.type!==STRIKE_AFFLICTION||change.source.id!==b.sourceItemId||change.source.kind!=='creature'||!eligible(t,b)||isHomunculusReservoir(b.source.rootId,w.id)&&w.loaded!==true||
    a.lastStrikeHit?.targetId!==t.id||a.lastStrikeHit.weaponId!==w.id||typeof d.nowSeconds!=='number'||!Number.isSafeInteger(d.nowSeconds)||d.nowSeconds<0||
    typeof d.natural!=='number'||!Number.isSafeInteger(d.natural)||d.natural<1||d.natural>20||!Array.isArray(d.intervalDice))throw Error('Invalid disease exposure receipt');
  const check=exposureCheck(t,a,b,d.natural,d.nowSeconds);
