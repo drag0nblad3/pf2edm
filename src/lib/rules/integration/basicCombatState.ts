@@ -40,6 +40,7 @@ import {nativeRegenerationIssue,regenerationBasicActionSupported} from './native
 import {isFreeStrikeFollowup} from './strikeFollowupDefinitions';
 import {STRIKE} from './atomicStrike';
 import { diagonalSteps } from '../combat/gridGeometry';
+import {applyClearPathShove} from './gunslingerClearPath';
 import {applyThoughtfulRecall} from './gunslingerThoughtfulReload';
 import { applyEquipmentChange,applyCoveredHide } from './equipmentActions';
 import {applyDrifterReload} from './reloadingStrike';
@@ -192,6 +193,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type==='class.primary-apparition')return applyCircleChange(state,change);
   if(change.type==='exemplar.spark')return applyExemplarSparkChange(state,change,geometry);
   if(change.type==='equipment.drifter-reload')return applyDrifterReload(state,change);
+  if(change.type==='equipment.clear-path-shove')return applyClearPathShove(state,change,geometry);
   if(change.type==='equipment.thoughtful-recall')return applyThoughtfulRecall(state,change,geometry);
   if(change.type==='equipment.covered-hide')return applyCoveredHide(state,change,geometry);
   if(change.type==='equipment.change'||change.type==='equipment.swap-flourish'||change.type==='equipment.cover'||change.type==='equipment.diversion'||change.type==='equipment.raconteur-demoralize')return applyEquipmentChange(state,change);
