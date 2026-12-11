@@ -34,6 +34,7 @@ import type { StealthShelter } from '../lib/rules/combat/stealthDetection';
 import { createBoardClassActions } from '../lib/rules/integration/boardClassActions';
 import { createBoardSecretChecks } from '../lib/rules/integration/boardSecretChecks';
 import { executeBoardConsumable, presentBombPlan, replayableRandom } from '../lib/rules/integration/boardConsumableActions';
+import { tryBoardObjectItem } from './boardObjectItems';
 import { planQuickAlchemy, planQuickBomber, planVialHeal, planImproviseAdmixture, combatResearchField, type QuickAlchemyChoice } from '../lib/rules/integration/alchemistActions';
 import { planNudgeTheScales, planWhispersOfWeakness } from '../lib/rules/integration/oracleActions';
 
@@ -725,7 +726,7 @@ function useTacticalBoardController({
   /**
    * Use Consumable (tracks expended items for Post-Session Character Changes!)
    */
-  const handleUseConsumable = (itemId: string) => executeBoardConsumable({ pendingHeroReroll, tryNativeDamageItem, tryNativeHealingItem, tryNativeBomb:(itemId,targetId)=>tryNativeBomb({kind:'held',itemId},targetId), activeCombatant, activeActionsRemaining, combatants, selectedTarget, showResultBanner, spendActions, focusActionAndReturn, spawnVfx, applyDamageToCombatant, pushLog, tileMap, recordEnemyAcDeduction, setCombatants, healCombatant, spawnFloat, setConsumablesUsedByPc }, itemId);
+  const handleUseConsumable = (itemId: string) => executeBoardConsumable({ tryObjectItem:id=>tryBoardObjectItem(activeCombatant,combatantSnapshot.state,id,inspectedTile,boardStrikeGeometry(),dispatchBoardTransaction,()=>++pilotSequence.current,showResultBanner), pendingHeroReroll, tryNativeDamageItem, tryNativeHealingItem, tryNativeBomb:(itemId,targetId)=>tryNativeBomb({kind:'held',itemId},targetId), activeCombatant, activeActionsRemaining, combatants, selectedTarget, showResultBanner, spendActions, focusActionAndReturn, spawnVfx, applyDamageToCombatant, pushLog, tileMap, recordEnemyAcDeduction, setCombatants, healCombatant, spawnFloat, setConsumablesUsedByPc }, itemId);
 
   /**
    * PF2e Remastered Companion, Eidolon & Minion RAW Controls

@@ -11,6 +11,7 @@ import { rollD20, rollFormula, evaluateDegreeOfSuccess, formatMod, degreeLabel }
 import { playSfx } from '../../sfx';
 import { cellsForCombatant, countFormulaDice, effectiveVfxDiceCount } from '../combat/attackVfx';
 import type { RandomSource } from '../core/contracts';
+import { objectItemReview } from '../../compendium/reviewedObjectItems';
 import { planBombStrike, combatResearchField, type BombStrikePlan } from './alchemistActions';
 
 /** A random source that replays the same numbers on every call of the returned
@@ -64,6 +65,7 @@ interface BoardConsumableContext {
   pendingHeroReroll: PendingHeroReroll | null;
   tryNativeBomb?:(itemId:string,targetId:string)=>boolean;
   tryNativeHealingItem?:(itemId:string,recipientId?:string)=>boolean;
+  tryObjectItem?:(itemId:string)=>boolean;
   tryNativeDamageItem?:(itemId:string,targetId:string)=>boolean;
   activeCombatant: Combatant | null | undefined;
   activeActionsRemaining: number;
@@ -84,7 +86,7 @@ interface BoardConsumableContext {
 }
 
 /** Legacy consumable execution, preserving targeting, action spending and inventory accounting. */
-export function executeBoardConsumable({ pendingHeroReroll, tryNativeDamageItem, tryNativeHealingItem, tryNativeBomb, activeCombatant, activeActionsRemaining, combatants, selectedTarget, showResultBanner, spendActions, focusActionAndReturn, spawnVfx, applyDamageToCombatant, pushLog, tileMap, recordEnemyAcDeduction, setCombatants, healCombatant, spawnFloat, setConsumablesUsedByPc }: BoardConsumableContext, itemId: string): void {
+export function executeBoardConsumable({ tryObjectItem, pendingHeroReroll, tryNativeDamageItem, tryNativeHealingItem, tryNativeBomb, activeCombatant, activeActionsRemaining, combatants, selectedTarget, showResultBanner, spendActions, focusActionAndReturn, spawnVfx, applyDamageToCombatant, pushLog, tileMap, recordEnemyAcDeduction, setCombatants, healCombatant, spawnFloat, setConsumablesUsedByPc }: BoardConsumableContext, itemId: string): void {
     if(pendingHeroReroll)return;
     if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
     const item = activeCombatant.consumables?.find((i) => i.id === itemId && i.quantity > i.usedThisSession);
@@ -92,6 +94,7 @@ export function executeBoardConsumable({ pendingHeroReroll, tryNativeDamageItem,
     // A malformed reviewed timed drink must never reach a legacy damage route.
     if(isPreventiveDoseSource(item)&&item.damageFormula){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Activation unavailable',detail:'This timed dose has an unsupported damage payload.',tone:'info'});return;}
     if(item.category==='bomb'&&item.equipmentSourceId&&item.riderManual){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Activation unavailable',detail:item.riderManual,tone:'info'});return;}
+    if(objectItemReview(item.equipmentSourceId)){tryObjectItem?.(item.id);return;}
     if(item.category==='scroll'&&item.scrollSpell){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Cast from scroll',detail:'Draw the scroll and use its entry in the Spells tab.',tone:'info'});return;}
 
     const distBetween = (a: Combatant, b: Combatant) =>
