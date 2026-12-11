@@ -17,6 +17,7 @@ export const actionRequirements:Record<NonNullable<ExplorationHotspot['checkActi
  'gather-information':{skills:['diplomacy'],minimumRank:0,label:'Gather Information',substitutions:[{skill:'society',minimumRank:2,source:'feats:X2jGFfLU5qI5XVot'}]},
  request:{skills:['diplomacy'],minimumRank:0,label:'Request',substitutions:[{skill:'deception',minimumRank:4,source:'feats:bmtf49jRKBCfdC5W',minimumLevel:2,requiresRanks:[{skill:'diplomacy',rank:4}]}]},
  coerce:{skills:['intimidation'],minimumRank:0,label:'Coerce'},
+ lie:{skills:['deception'],minimumRank:0,label:'Lie',substitutions:[{skill:'diplomacy',minimumRank:4,source:'feats:bmtf49jRKBCfdC5W',minimumLevel:2,requiresRanks:[{skill:'deception',rank:4}]}]},
  perform:{skills:['performance'],minimumRank:0,label:'Perform',substitutions:[{skill:'acrobatics',minimumRank:2,source:'feats:f0faBEUPtspdutKx'}]},
  'identify-magic':{skills:traditions,minimumRank:2,label:'Identify Magic'},
  'identify-magic-item':{skills:traditions,minimumRank:2,label:'Identify Magic',substitutions:[{skill:'crafting',minimumRank:2,source:'feats:voYr7ygVcWmlg1f4'}]},

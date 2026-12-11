@@ -1,3 +1,4 @@
+import './wizard-curriculum-advancement.cases';
 import {checkFreshRestrictedSession} from './restricted-session-entry.cases';
 import assert from 'node:assert/strict';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
@@ -248,11 +249,7 @@ for(const level of [1,2,3,4,5]){
  assert.equal(next.curriculum?.cantripName,'Shield');
  assert.equal(next.preparedSlots?.[1].filter(s=>s.expended).length,2);
  assert.equal(next.preparedSlots?.[1].find(s=>s.curriculum)?.expended,true);
- if(level===5){
-  assert.equal(curriculumProgressionValid(next,6),false);
-  assert.equal(buildCastOptions({level:leveled.level,spellcasters:[next]}).length,0);
-  continue;
- }
+
  assert.ok(curriculumProgressionValid(next,level+1));
  for(const rank of slotRanks(next)){
   assert.equal(next.slotsMax[rank],(level+1>=2*rank?3:2)+1);
