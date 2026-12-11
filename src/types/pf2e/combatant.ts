@@ -152,6 +152,8 @@ export interface Combatant {
   wornArmorCategory?: 'unarmored'|'light'|'medium'|'heavy';
   /** Native builder Speed excludes class status modifiers. Imported or opaque totals do not authorize this adjustment. */
   nativeClassLandSpeed?: 'unarmored-monk' | 'barbarian' | 'swashbuckler';
+  /** Builder base Speed excludes live archetype status bonuses. Imported or older opaque totals do not authorize another bonus. */
+  nativeArchetypeSpeedBaseline?: true;
   quickTemperAvailable?: boolean;
   hunterHitRound?: number;
   hunterHits?: number;

@@ -1,4 +1,5 @@
 import './campaign-crafting.cases';
+import {explorationPartyTravelSpeed,mapTravelMinutes as scoutMapTravelMinutes} from '../src/lib/campaigns/explorationTime';
 import './campaign-skill-retraining.cases';
 import './campaign-learn-spell.cases';
 import './campaign-authored-skill-actions.cases';
@@ -241,3 +242,14 @@ assert.deepEqual(resolveSqueeze(contortExpert,{...narrow,distanceFt:65},undefine
 assert.deepEqual(resolveSqueeze(contortMaster,{...narrow,distanceFt:65},undefined,10),{ok:true,crossed:true,stuck:false,rounds:3,minutes:.3,degree:'success',total:20});
 assert.deepEqual(resolveSqueeze({...contortMaster,feats:[contortFeat,contortChild]},narrow,undefined,10),{ok:true,crossed:true,stuck:false,minutes:3,degree:'success',total:20});
 assert.equal(resolveSqueeze({...contortMaster,speedFt:0},narrow,undefined,10).ok,false);
+{
+ const root=classifyImportedFeat('Scout Dedication','Archetype',2),speed=classifyImportedFeat("Scout's Speed",'Archetype',6);
+ const scout={source:'builder' as const,level:6,feats:[root,speed],speedFt:25};
+ const ally={...scout,feats:[]};
+ assert.equal(explorationPartyTravelSpeed([scout]),45);
+ assert.equal(explorationPartyTravelSpeed([scout,ally]),25);
+ assert.equal(explorationPartyTravelSpeed([{...scout,level:5}]),25);
+ assert.equal(explorationPartyTravelSpeed([{...scout,feats:[speed]}]),25);
+ assert.equal(explorationPartyTravelSpeed([{...scout,source:'pathbuilder'}]),25);
+ assert.equal(scoutMapTravelMinutes({x:0,y:0},{x:100,y:0},{widthFt:450},explorationPartyTravelSpeed([scout])),2);
+}
