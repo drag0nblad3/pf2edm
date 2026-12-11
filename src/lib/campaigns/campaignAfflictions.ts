@@ -57,7 +57,7 @@ export function planCampaignAfflictionAdvance(campaign:CampaignClock,active:Acti
    const damaged=isMassiveDamage(amount,before.maxHp)?{...before,hp:0,dying:0,dead:true}:loseHp(before,amount,false,true,sessionDeathMaximum(pc));
    nextHp[pc.id]=damaged.dead?0:damaged.hp;
    return {conditions:projectSessionVitality(rows,damaged),dead:damaged.dead};
-  });
+  },[pc]);
   if(!result.settled)continue;
   next[pc.id]=result.conditions;settled+=result.settled;
   if(result.dead){
