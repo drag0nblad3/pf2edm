@@ -100,11 +100,15 @@ export function craftProjectModifier(pc:CharacterSheet,item:EquipmentRecord){
  }
  return ordinary+stackModifiers([...candidates,...extra]).total-stackModifiers(candidates).total;
 }
-export interface CraftingPlan {campaignId:string;sessionNumber:number;actorId:string;sourceId:string;requestedDays:number;expectedUsed:number;natural:number;timestamp:string}
-function context(c:CampaignState,pcId:string,sourceId:string,days:number){
+/** Consumables are crafted in batches of up to four identical doses. Mundane gear retains its published lot. */
+export function craftBatchLimit(item:EquipmentRecord):number{return reviewedCraftConsumable(item,'craft-preview')?4:1;}
+export interface CraftingPlan {quantity?:number;campaignId:string;sessionNumber:number;actorId:string;sourceId:string;requestedDays:number;expectedUsed:number;natural:number;timestamp:string}
+function context(c:CampaignState,pcId:string,sourceId:string,days:number,quantity=1){
  const pc=c.roster.find(p=>p.id===pcId),item=lookupEquipment(sourceId);
  if(c.activeSessionId||!c.activePartyIds.includes(pcId)||!pc||!canParticipate(pc)||!craftable(item,pc)||!Number.isSafeInteger(days)||days<craftSetupDays(pc,item))return;
- const budget=getDowntimeBudget(c,pc),priceCopper=merchantCopper(item.priceGp!)!,balance=merchantCopper(c.treasuryGp??24);
+ if(!Number.isSafeInteger(quantity)||quantity<1||quantity>craftBatchLimit(item))return;
+ const budget=getDowntimeBudget(c,pc),unitCopper=merchantCopper(item.priceGp!)!,priceCopper=unitCopper*quantity,balance=merchantCopper(c.treasuryGp??24);
+ if(!Number.isSafeInteger(priceCopper))return;
  // Lodge workshop access is provided by this campaign downtime activity.
  // Require a full-price reserve so an already rolled success can always finish.
  if(!budget.sessionNumber||days>budget.remaining||balance===undefined||balance<priceCopper)return;
@@ -113,28 +117,29 @@ function context(c:CampaignState,pcId:string,sourceId:string,days:number){
  if(!Number.isSafeInteger(task.modifier))return;
  return {pc,item,budget,task,balance};
 }
-export function prepareCraftingProject(c:CampaignState,pcId:string,sourceId:string,days:number,roll:DieRoller,timestamp:string):CraftingPlan|undefined{
- const found=context(c,pcId,sourceId,days);
+export function prepareCraftingProject(c:CampaignState,pcId:string,sourceId:string,days:number,roll:DieRoller,timestamp:string,quantity=1):CraftingPlan|undefined{
+ const found=context(c,pcId,sourceId,days,quantity);
  if(!found)return;
  const result=resolveCraftTask(found.task,roll);
- return {campaignId:c.id,sessionNumber:found.budget.sessionNumber,actorId:pcId,sourceId,requestedDays:days,expectedUsed:found.budget.used,natural:result.natural,timestamp};
+ return {campaignId:c.id,sessionNumber:found.budget.sessionNumber,actorId:pcId,sourceId,requestedDays:days,expectedUsed:found.budget.used,natural:result.natural,timestamp,quantity};
 }
 export function settleCraftingProject(c:CampaignState,plan:CraftingPlan):CampaignState{
  if(plan.campaignId!==c.id||!Number.isSafeInteger(plan.natural)||plan.natural<1||plan.natural>20)return c;
- const found=context(c,plan.actorId,plan.sourceId,plan.requestedDays);
+ const found=context(c,plan.actorId,plan.sourceId,plan.requestedDays,plan.quantity??1);
  if(!found||found.budget.used!==plan.expectedUsed||found.budget.sessionNumber!==plan.sessionNumber)return c;
  const {pc,item,budget,balance}=found;
  const result=resolveCraftTask(found.task,()=>plan.natural);
  const id='craft-'+budget.sessionNumber+'-'+pc.id+'-'+budget.used;
  if(c.vaultItems?.some(v=>v.id===id)||c.downtimeLog?.some(r=>r.id===id))return c;
- const lotName=item.n+(item.pricePer>1?' (lot of '+item.pricePer+')':'');
+ const quantity=item.pricePer*(plan.quantity??1);
+ const lotName=item.n+(quantity>1?' (lot of '+quantity+')':'');
  const summary=pc.name+' crafted '+lotName+': '+result.total+' vs DC '+result.dc+' ('+result.degree+'). '+(result.completed?'Completed for '+result.costCopper/100+' gp; item assigned in the vault.':'No item completed; '+result.costCopper/100+' gp materials lost.');
  const entry:DowntimeActivityRecord={id,timestamp:plan.timestamp,afterSessionNumber:budget.sessionNumber,characterId:pc.id,characterName:pc.name,
   activityType:'downtime_project',projectKind:'Crafting',daysSpent:result.daysSpent,summary};
  const settled=settleDowntimeActivity(c,entry,budget.used);
  if(settled===c)return c;
  return {...settled,treasuryGp:(balance-result.costCopper)/100,
-  vaultItems:result.completed?[...(c.vaultItems??[]),{id,name:lotName,gpValue:item.priceGp!,description:item.d,originSession:budget.sessionNumber,
-   assignedToPcId:pc.id,equipmentSourceId:item.id,quantity:item.pricePer,isConsumable:!!reviewedCraftConsumable(item,'craft-preview')}]:c.vaultItems,
+  vaultItems:result.completed?[...(c.vaultItems??[]),{id,name:lotName,gpValue:found.task.priceCopper/100,description:item.d,originSession:budget.sessionNumber,
+   assignedToPcId:pc.id,equipmentSourceId:item.id,quantity,isConsumable:!!reviewedCraftConsumable(item,'craft-preview')}]:c.vaultItems,
   downtimeLog:(settled.downtimeLog??[]).map(r=>r.id===id?{...r,goldDeltaGp:-result.costCopper/100}:r)};
 }
