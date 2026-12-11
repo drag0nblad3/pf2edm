@@ -1,3 +1,4 @@
+import {versatileStrikeDamageType} from '../traits/weaponProfile';
 import {guardianTauntContributions} from './guardianActions';
 import {scopedIncomingAttackModifiers} from '../imports/scopedClassRules';
 import {planStrikeAffliction} from './strikeAffliction';
@@ -214,8 +215,9 @@ export interface PendingStrikeCheck {
  degreeAdjustments?:readonly DegreeAdjustment[];
  damageContributions?:StrikeDamageContributions;
  nonlethal?:boolean;
+ damageTypeChoice?:string;
 }
-export function resolvePilotStrike(state:readonly Combatant[],instance:ActionInstance,targetId:string,weaponId:string,geometry:StrikeGeometry,random:RandomSource,options:{dodge?:boolean;individualDamageWindow?:boolean;nonlethal?:boolean;deferDamage?:boolean;reactionPaid?:boolean;deferCheck?:boolean;mapOverride?:number;attackBonusMod?:number;deferMap?:boolean;activityOffGuard?:boolean;beforeRoll?:StrikeBeforeRollInput;checkContributions?:StrikeCheckContributions;damageContributions?:StrikeDamageContributions;ephemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]};defensiveEphemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]}}={}){
+export function resolvePilotStrike(state:readonly Combatant[],instance:ActionInstance,targetId:string,weaponId:string,geometry:StrikeGeometry,random:RandomSource,options:{dodge?:boolean;individualDamageWindow?:boolean;nonlethal?:boolean;damageTypeChoice?:string;deferDamage?:boolean;reactionPaid?:boolean;deferCheck?:boolean;mapOverride?:number;attackBonusMod?:number;deferMap?:boolean;activityOffGuard?:boolean;beforeRoll?:StrikeBeforeRollInput;checkContributions?:StrikeCheckContributions;damageContributions?:StrikeDamageContributions;ephemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]};defensiveEphemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]}}={}){
 
  const mode=instance.mode;
  if(options.nonlethal!==undefined&&(typeof options.nonlethal!=='boolean'||mode!=='ordinary'||instance.actionId!==STRIKE))throw Error('Invalid Strike lethality choice');
@@ -225,6 +227,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  if(issues.length)throw Error(issues.join('; '));
  const readState=geometry.legacyDynamicStrike?projectCombatReadState(state,geometry.tileMap):state;
  const attacker=readState.find(c=>c.id===instance.actorId)!,target=readState.find(c=>c.id===targetId)!,weapon=attacker.weapons.find(w=>w.id===weaponId)!;
+ if(options.damageTypeChoice!==undefined&&(mode!=='ordinary'||instance.actionId!==STRIKE||attacker.side!=='pc'||!versatileStrikeDamageType(weapon,options.damageTypeChoice)))throw Error('Invalid Strike damage type choice');
  const effectClock=strikeEffectClock(state,geometry);
  const compiledCandidates=options.beforeRoll?projectStrikeBeforeRoll(readState,instance,targetId,weaponId,geometry,options.beforeRoll):[];
  const exacting=instance.actionId===EXACTING_STRIKE,aim=instance.actionId===HUNTERS_AIM;
@@ -296,7 +299,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  const {fortune,misfortune,substitution,degreeAdjustments}=options.checkContributions??{};
  const check=rollStrikeCheck(attacker,targetId,weapon,bonus,ac,roll,{fortune,misfortune,substitution,degreeAdjustments});
   if(assistance.length)append('strike.assisting-shot-consume',targetId,{actorId:attacker.id});
- const plan:PendingStrikeCheck={attacker,target,weaponId,map,bonus,ac,natural:check.nat,useInt,offGuard:acInfo.isOffGuard,dodge:!!options.dodge,fortune:check.mode!=='normal'||check.fortuneCancelled,heroPoints:attacker.heroPoints,...(options.nonlethal===undefined?{}:{nonlethal:options.nonlethal}),degreeAdjustments:degreeAdjustments?.map(d=>({...d})),damageContributions};
+ const plan:PendingStrikeCheck={attacker,target,weaponId,map,bonus,ac,natural:check.nat,useInt,offGuard:acInfo.isOffGuard,dodge:!!options.dodge,fortune:check.mode!=='normal'||check.fortuneCancelled,heroPoints:attacker.heroPoints,...(options.nonlethal===undefined?{}:{nonlethal:options.nonlethal}),...(options.damageTypeChoice===undefined?{}:{damageTypeChoice:options.damageTypeChoice}),degreeAdjustments:degreeAdjustments?.map(d=>({...d})),damageContributions};
  if(options.deferCheck)return {status:'continue' as const,changes,events,trace:[],state:working,checkPlan:plan};
  const finished=finishStrikeCheck(working,instance,plan,geometry,random,!!options.deferDamage);
  return {...finished,changes:[...changes,...finished.changes],events:[...events,...finished.events]};
@@ -312,8 +315,10 @@ export function settlePendingStrikeRoll(plan:Pick<PendingStrikeCheck,'natural'|'
 /** Reuse pre-consumption inputs across outcome windows. */
 export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInstance,plan:PendingStrikeCheck,geometry:StrikeGeometry,random:RandomSource,deferDamage=true){
  const {attacker,target,weaponId,map,useInt,ac}=plan,targetId=target.id;
- const weapon=attacker.weapons.find(w=>w.id===weaponId);
- if(!weapon)throw Error('Missing saved Strike weapon');
+ const original=attacker.weapons.find(w=>w.id===weaponId);
+ if(!original)throw Error('Missing saved Strike weapon');
+ if(plan.damageTypeChoice!==undefined&&(instance.mode!=='ordinary'||instance.actionId!==STRIKE||attacker.side!=='pc'||!versatileStrikeDamageType(original,plan.damageTypeChoice)))throw Error('Invalid saved Strike damage type choice');
+ const weapon=plan.damageTypeChoice===undefined?original:{...original,damageType:plan.damageTypeChoice};
  const roll=dieRollerFromRandom(random),changes:StateChange[]=[],events:RuleEvent[]=[];
  let working=[...state];
  const append=(type:string,entityId:string,data:StateChange['data'])=>{
