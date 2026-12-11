@@ -237,3 +237,4 @@ import './rules-native-mutagen-cognitive.cases';
 import './rules-native-mutagen-bestial.cases';
 import './rules-native-mutagen-bendy-arm.cases';
 import './rules-native-mutagen-serene-staged.cases';
+import './rules-temporary-mutagen-skills.cases';

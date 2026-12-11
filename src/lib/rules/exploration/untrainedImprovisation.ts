@@ -1,3 +1,4 @@
+import {projectExplorationTemporarySkill} from '../integration/temporaryMutagenSkills';
 import {timedConsumableSkillModifiers} from '../integration/timedConsumableEffects';
 import {resolveWornItemModifier} from '../imports/wornItemModifiers';
 import {stackModifiers} from '../resolution/modifiers';
@@ -27,7 +28,8 @@ function untrainedAttributeBonus(owner:Owner,rank:number|undefined,base:number,a
 export function explorationSkillModifier(actor:CharacterSheet,skill:SkillKey,action?:string):number{
  const stat=actor.skills?.[skill];
  if(!stat)return 0;
- const base=stat.modifier+untrainedCheckBonus(actor,skill,stat.profRank,stat.modifier,actor.attributes);
+ const projection=projectExplorationTemporarySkill(actor,skill),raw=projection?.base??stat.modifier;
+ const base=raw+untrainedCheckBonus(actor,skill,projection?.rank??stat.profRank,raw,actor.attributes);
  // Only change the existing exploration path for a live reviewed contribution.
  // Source-native sheets expose an unprojected item base for correct stacking.
  const mods=timedConsumableSkillModifiers(actor.persistentConditions??[],skill,action);

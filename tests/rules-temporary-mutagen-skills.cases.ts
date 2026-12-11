@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import type {Combatant,ConditionInstance,SkillKey} from '../src/types/pf2e';
+import {hero} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import {temporaryMutagenSkillRules,temporarySkillProficiency,bindTemporaryMutagenSkillChoice,projectTemporarySkill,projectCombatTemporarySkill} from '../src/lib/rules/integration/temporaryMutagenSkills';
+import {resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
+import {advanceElapsedConditions} from '../src/lib/rules/integration/elapsedConditions';
+assert.equal(temporarySkillProficiency(10,0),0);
+assert.equal(temporarySkillProficiency(10,2),12);
+assert.throws(()=>temporarySkillProficiency(0,2));
+const ownerId='character',itemId='physical-dose',level=10,attribute=3;
+for(const [sourceId,rule] of Object.entries(temporaryMutagenSkillRules)){
+ const originalRank=rule.mode==='untrained'?6:0;
+ const skill:SkillKey=rule.intOnly?'arcana':'diplomacy';
+ const choice={sourceId,itemId,skill,selectedAt:rule.phase};
+ const grant=bindTemporaryMutagenSkillChoice(sourceId,itemId,choice,ownerId,originalRank)!;
+ assert.ok(grant);
+ assert.equal(bindTemporaryMutagenSkillChoice(sourceId,'other-dose',choice,ownerId,originalRank),undefined);
+ assert.equal(bindTemporaryMutagenSkillChoice(sourceId,itemId,{...choice,selectedAt:rule.phase==='creation'?'activation':'creation'},ownerId,originalRank),undefined);
+ if(rule.intOnly)assert.equal(bindTemporaryMutagenSkillChoice(sourceId,itemId,{...choice,skill:'athletics'},ownerId,originalRank),undefined);
+ if(rule.mode==='untrained')assert.equal(bindTemporaryMutagenSkillChoice(sourceId,itemId,choice,ownerId,0),undefined);
+ const effect:ConditionInstance={name:'Consumable Effect',sourceId,applicationId:'activation:preventive-dose',value:rule.value,expiresAtSeconds:120+rule.seconds,temporaryMutagenSkill:grant};
+ const base=attribute+temporarySkillProficiency(level,originalRank),basis={recipientId:ownerId,level,skill,rank:originalRank,base,attribute};
+ const effective=rule.mode==='untrained'?0:2,expected=attribute+temporarySkillProficiency(level,effective);
+ assert.deepEqual(projectTemporarySkill([effect],basis),{rank:effective,base:expected,sourceId,proficiencyDelta:expected-base});
+ assert.equal(projectTemporarySkill([effect],{...basis,base:base+1}),undefined);
+ assert.equal(projectTemporarySkill([effect],{...basis,recipientId:'other'}),undefined);
+ assert.equal(projectTemporarySkill([effect,effect],basis),undefined);
+ assert.equal(projectTemporarySkill([{...effect,value:999}],basis),undefined);
+ assert.equal(projectTemporarySkill([{...effect,durationRounds:1}],basis),undefined);
+ assert.equal(projectTemporarySkill([effect],{...basis,rank:8}),undefined);
+ const actor:Combatant={...hero,sourceCharacterId:ownerId,level,conditions:[effect],feats:[],playerAttributes:{str:0,dex:0,con:0,int:attribute,wis:0,cha:attribute},skills:{[skill]:base},skillRanks:{[skill]:originalRank}};
+ assert.equal(projectCombatTemporarySkill(actor,skill)?.base,expected);
+ assert.equal(resolveCombatSkillCheck(actor,skill).total,expected);
+ assert.equal(actor.skillRanks?.[skill],originalRank);assert.equal(actor.skills[skill],base);
+ const expired={...actor,conditions:advanceElapsedConditions(actor.conditions,120+rule.seconds)};
+ assert.equal(projectCombatTemporarySkill(expired,skill),undefined);
+ assert.equal(resolveCombatSkillCheck(expired,skill).total,base);
+ if(rule.mode==='at-least-trained'){
+  const higher=bindTemporaryMutagenSkillChoice(sourceId,itemId,choice,ownerId,8)!;
+  const b=attribute+temporarySkillProficiency(level,8);
+  assert.equal(projectTemporarySkill([{...effect,temporaryMutagenSkill:higher}],{...basis,rank:8,base:b})?.base,b);
+ }
+}
+console.log('Temporary mutagen skill rank: exact six source policies, physical item, phase, recipient, known proficiency decomposition, expiry and no permanent mutation');
