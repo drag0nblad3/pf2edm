@@ -170,11 +170,13 @@ for(const [name,tradition,focus,rank,dice,rider,rounds,persistent] of [
  ['Caustic Blast','arcane',false,1,1,undefined,undefined,'1'],
  ['Caustic Blast','arcane',false,2,1,undefined,undefined,'1'],
  ['Caustic Blast','arcane',false,3,2,undefined,undefined,'2'],
+ ['Timber','arcane',false,1,2,'Dazzled',1,undefined],
+ ['Timber','arcane',false,3,4,'Dazzled',1,undefined],
 ] as const){
  const level=rank*2-1;
  const spell=resolvePrimitiveSpell(name,focus?rank:0,focus?'focus':tradition,level,focus);
- const caster={...spellHero,level,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition,spellDC:30,slotsMax:{},slotsUsed:{},spells:focus?[]:[spell]}]};
- const foe={...saveEnemy,currentHp:100,maxHp:100,tempHp:0,conditions:[],immunities:[],resistances:[],weaknesses:[]};
+ const caster={...spellHero,level,heroPoints:0,reactionAvailable:false,saves:{fortitude:0,reflex:0,will:0},focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition,spellDC:30,slotsMax:{},slotsUsed:{},spells:focus?[]:[spell]}]};
+ const foe={...saveEnemy,x:name==='Caustic Blast'?3:1,currentHp:100,maxHp:100,tempHp:0,conditions:[],immunities:[],resistances:[],weaknesses:[]};
  const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
  assert.ok(option,name);
  const profile=primitiveSpellRow(option.spell,caster,2);assert.ok(profile?.area,name);assert.equal(profile.rank,rank);
@@ -193,12 +195,13 @@ for(const [name,tradition,focus,rank,dice,rider,rounds,persistent] of [
  }
  const request=compiledAreaSpellRequest('ready-area:'+name+':'+rank,{actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2},{x:foe.x,y:foe.y},initial.state,option.spell,spellGeometry)!;
  assert.ok(request?.targetIds.includes(foe.id),name);
- assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed,name);
+ const preview=previewCompiledEffectSpell(initial,request,spellGeometry);assert.ok(preview.allowed,name+': '+JSON.stringify(preview));
  const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});
  assert.equal(result.status,'completed',name+': '+JSON.stringify(result));
  const after=result.snapshot.state.find(c=>c.id===foe.id)!;
  assert.equal(after.currentHp,100-2*dice,name);
- if(rider)assert.equal(after.conditions.find(c=>c.name===rider)?.durationRounds,rounds,name);
+ if(rider&&name!=='Timber')assert.equal(after.conditions.find(c=>c.name===rider)?.durationRounds,rounds,name);
+ if(name==='Timber'){assert.ok(after.conditions.some(c=>c.name==='Dazzled'));assert.equal(projected.criticalFailure.conditions[0]?.expiresOn,'target');assert.equal(projected.criticalFailure.conditions[0]?.expiresAt,'end');}
  if(persistent)assert.deepEqual(after.conditions.filter(c=>c.name==='Persistent Damage').map(c=>[c.damageType,c.damageFormula]),[['acid',persistent]],name);
  const paid=result.snapshot.state.find(c=>c.id===caster.id)!;
  assert.equal(paid.actionsRemaining,1,name);
