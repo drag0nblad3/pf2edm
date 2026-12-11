@@ -39,3 +39,18 @@ export function compileVitalityRoot(record:SourceRecord,revision:string,actorId:
  if(!elements.length&&!issues.length)issue('empty-vitality-root',-1,'No vitality candidate elements');
  return {elements:issues.length?[]:elements,issues};
 }
+
+/** A bounded upgrade of the ordinary breath budget. Reservoir grants and
+ * additional rounds have distinct lifecycle/stacking requirements. Never
+ * evaluate arbitrary Foundry formula text. */
+export function translateBreathCapacityRule(raw:Record<string,unknown>,baseRounds:number):number|undefined{
+ if(!Number.isSafeInteger(baseRounds)||baseRounds<0||baseRounds>30||raw.key!=='ActiveEffectLike'||
+    raw.path!=='flags.system.remainingAir.rounds'||raw.mode!=='upgrade'||typeof raw.value!=='string'||
+    Object.keys(raw).some(k=>!['key','path','mode','value','ignored'].includes(k))||
+    (raw.ignored!==undefined&&raw.ignored!==false))return;
+ const match=/^(\d+) \* \(5 \+ @actor\.abilities\.con\.mod\)$/.exec(raw.value);
+ if(!match)return;
+ const multiplier=Number(match[1]);
+ if(!Number.isSafeInteger(multiplier)||multiplier<1||multiplier>100)return;
+ return baseRounds*multiplier;
+}
