@@ -1,4 +1,4 @@
-import {acquiredConstructStage,projectedConstructStage,ownedPrototype} from '../rules/integration/constructCompanion';
+import {acquiredConstructStage,projectedConstructStage,ownedPrototype,acquiredConstructBreakthrough,hasConstructRevolutionaryFeature} from '../rules/integration/constructCompanion';
 import {refreshGraveSpell,isGraveSpell} from '../necromancerGraveSpells';
 import {animistAdvanceIds,advanceAnimistPools} from './animistAdvancement';
 import {classLoreFloors} from '../animistApparitions';
@@ -405,8 +405,8 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   // Rebuild the independent construct only after the authoritative feat
   // acquisition step; ordinary level scaling never grants this feat.
   if(planned.character.companions?.some(c=>ownedPrototype(planned.character,c))){
-    const stage=acquiredConstructStage(planned.character);
-    planned.character={...planned.character,companions:planned.character.companions.map(c=>ownedPrototype(planned.character,c)&&projectedConstructStage(c)!==stage?rescaleCompanionToLevel(c,toLevel,planned.character.maxHp,newAc,false,stage):c)};
+    const stage=acquiredConstructStage(planned.character),breakthrough=acquiredConstructBreakthrough(planned.character),revolutionary=hasConstructRevolutionaryFeature(planned.character);
+    planned.character={...planned.character,companions:planned.character.companions.map(c=>ownedPrototype(planned.character,c)&&(projectedConstructStage(c)!==stage||c.constructBreakthrough!==breakthrough||!!c.constructRevolutionary!==revolutionary)?rescaleCompanionToLevel(c,toLevel,planned.character.maxHp,newAc,false,stage,breakthrough,revolutionary):c)};
   }
   highlights.push(...planned.highlights);
   const projected = applyFamiliarAbilities(applyClassSpellRules(planned.character));
