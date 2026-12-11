@@ -1,3 +1,4 @@
+import {constructCombatFacts} from '../integration/constructCompanion';
 import {nativeArmorCheckProfile,nativeArmorSpeed,armorSkillCandidates} from '../../armorCheckRules';
 import {companionHp} from '../../campaigns/companionVitality';
 import { familiarOwnerStatistics } from '../../characterCompanionStats';
@@ -476,6 +477,7 @@ export function initializeEncounterWithExploration(
               ? 'Familiar Minion'
               : `${comp.subtype} Companion${comp.isMature ? ' · Mature' : ''}`,
           defeated: isEidolon?downed:companionHp(comp)===0,
+          ...constructCombatFacts(pc,comp),
           companionKind: comp.kind,
           masterCombatantId: masterId,
           isMature: comp.isMature,
