@@ -17,7 +17,7 @@ export interface HazardCheckEvidence {
  rawDisable:string;
  unresolved:string[];
 }
-type SourceRecord={id?:unknown;type?:unknown;system?:{attributes?:{stealth?:{value?:unknown;details?:unknown}};details?:{disable?:unknown}}};
+type SourceRecord={id?:unknown;type?:unknown;system?:{attributes?:{stealth?:{value?:unknown;details?:unknown}};details?:{disable?:unknown;isComplex?:unknown}}};
 const ranks:Record<string,Rank>={untrained:0,trained:2,expert:4,master:6,legendary:8};
 const textOf=(value:unknown)=>typeof value==='string'?value.replace(/<\/?p>/g,'').trim():'';
 const validDc=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>0;
@@ -49,7 +49,7 @@ export function readHazardCheckEvidence(record:unknown,expectedSourceId:string):
  const explicit=rawStealth.match(/^@Check\[stealth\|dc:(\d+)\]$/);
  const initialDetection=typeof stealthBonus==='number'&&validDc(10+stealthBonus)&&Number.isSafeInteger(stealthBonus)
   ?rank?{sourceId:expectedSourceId,statistic:'perception' as const,dc:10+stealthBonus,minimumRank:ranks[rank[1]],clause:rank[0]}:
-   explicit&&Number(explicit[1])===10+stealthBonus?{sourceId:expectedSourceId,statistic:'perception' as const,dc:10+stealthBonus,minimumRank:0 as const,clause:explicit[0]}:undefined:undefined;
+   (explicit&&Number(explicit[1])===10+stealthBonus||stealth?.details===''&&source.system?.details?.isComplex===false)?{sourceId:expectedSourceId,statistic:'perception' as const,dc:10+stealthBonus,minimumRank:0 as const,clause:explicit?.[0]??''}:undefined:undefined;
  const additionalDetection=extractChecks(expectedSourceId,rawStealth),disable=extractChecks(expectedSourceId,rawDisable);
  const unresolved=['trigger and effect settlement','disable targets, access and retry authority'];
  if(!initialDetection)unresolved.push('initial detection');
