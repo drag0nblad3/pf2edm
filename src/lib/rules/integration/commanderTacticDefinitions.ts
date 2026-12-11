@@ -9,8 +9,8 @@ export const SHIELDS_UP='actions:LAo3ERyiaHx3E8qg';
 export const RELOAD_TACTIC='actions:NjS64g60oV74XZjq';
 export const reload='basic:reload';
 export const raise='basic:raise-shield';
-const tacticEffect='activity.delegated-tactic';
-const source=(id:string,name:string)=>({id,name,kind:'class' as const});
+export const tacticEffect='activity.delegated-tactic';
+export const source=(id:string,name:string)=>({id,name,kind:'class' as const});
 export const definitions=[
  {id:PASSAGE_OF_LINES,source:source(PASSAGE_OF_LINES,'Passage of Lines'),automation:'automated',traits:{action:['commander','tactic'].map(id=>({id}))},costs:[{id:PASSAGE_OF_LINES+':cost',resource:'actions',amount:1}],target:{min:1,max:20,kind:'creature'},effects:[{id:PASSAGE_OF_LINES+':swap',type:tacticEffect,data:{}}]},
  {id:COORDINATING_MANEUVERS,source:source(COORDINATING_MANEUVERS,'Coordinating Maneuvers'),automation:'automated',traits:{action:['brandish','commander','tactic'].map(id=>({id}))},costs:[{id:COORDINATING_MANEUVERS+':cost',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[{id:COORDINATING_MANEUVERS+':delegate',type:tacticEffect,data:{child:PINCER_STEP}}]},
