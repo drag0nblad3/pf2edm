@@ -68,3 +68,25 @@ assert.equal(retry.snapshot.state[0].attacksThisTurn,2);
 assert.equal(heldByGrappler(retry.snapshot.state[1],player.id).length,0);
 const tripped=dispatchCombatAction(initial,ordinaryAthleticsRequest('native-trip',player.id,enemy.id,'trip'),0,geom,{next:()=>.45});
 assert.equal(tripped.snapshot.state[1].conditions.some(c=>c.name==='Prone'),true);
+
+import {settleEscapeConditions} from '../src/lib/rules/integration/conditionRecoveryActions';
+import {consumeFeintAttackEffects,feintAttackOffGuard} from '../src/lib/rules/integration/feintAttackEffects';
+import {advanceScopedEffects} from '../src/lib/rules/effects/sourceScopedEffects';
+const acrobatRoot=classifyImportedFeat('Acrobat Dedication','Archetype',2);
+const contortionist=classifyImportedFeat('Contortionist','Archetype',4);
+const grabbed={name:'Grabbed' as const,sourceId:target.id};
+const acrobat={...base,feats:[acrobatRoot,contortionist],conditions:[grabbed]};
+const escaped=settleEscapeConditions(acrobat,grabbed,'success',{skill:'acrobatics',creatureId:target.id});
+assert.equal(feintAttackOffGuard(target,escaped,true),true);
+assert.equal(feintAttackOffGuard(target,escaped,false),true);
+assert.equal(feintAttackOffGuard({...target,id:'other'},escaped,true),false);
+assert.equal(feintAttackOffGuard(target,consumeFeintAttackEffects(escaped,'other',true),true),true);
+assert.equal(feintAttackOffGuard(target,consumeFeintAttackEffects(escaped,target.id,true),true),false);
+const boundary={kind:'turn' as const,actorId:acrobat.id,boundary:'end' as const};
+const once=advanceScopedEffects(escaped.sourceScopedEffects!,boundary).active;
+assert.equal(feintAttackOffGuard(target,{...escaped,sourceScopedEffects:once},true),true);
+assert.equal(feintAttackOffGuard(target,{...escaped,sourceScopedEffects:advanceScopedEffects(once,boundary).active},true),false);
+for(const [degree,skill,id] of [['success','athletics',target.id],['failure','acrobatics',target.id],['success','acrobatics','other']] as const){
+ assert.equal(feintAttackOffGuard(target,settleEscapeConditions(acrobat,grabbed,degree,{skill,creatureId:id}),true),false);
+}
+assert.equal(feintAttackOffGuard(target,settleEscapeConditions({...acrobat,feats:[contortionist]},grabbed,'success',{skill:'acrobatics',creatureId:target.id}),true),false);
