@@ -48,3 +48,5 @@ import './native-guidance-spell.cases';
 import './native-bless-board.cases';
 import './rules-atomic-strike.critical-recharge.cases';
 import './rules-atomic-strike.mitflit-defense.cases';
+
+import './rules-atomic-strike.mitflit-anger.cases';
