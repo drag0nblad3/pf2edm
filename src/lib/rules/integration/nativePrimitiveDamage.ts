@@ -26,6 +26,7 @@ export interface NativeDamageReview {
  readonly magical:boolean;
  readonly allocatedDamage?:true;
  readonly sharedDamage?:true;
+ readonly environmentalDamage?:true;
 }
 export interface NativeDamageAuthority {
  /** Native action provider has checked targeting, immunity, all before-damage
@@ -39,6 +40,7 @@ export interface NativeDamageAuthority {
  readonly formulaOverride?:{from:string;to:string};
 }
 type Authorize=(state:readonly Combatant[],origin:Combatant,recipient:Combatant,source:RuleSource)=>NativeDamageAuthority|undefined;
+type AuthorizeEnvironment=(state:readonly Combatant[],originId:string,recipient:Combatant,source:RuleSource)=>NativeDamageAuthority|undefined;
 const validPacket=(v:unknown):v is {formula:string;type:string}=>exact(v,['formula','type'])&&literal(v.formula)&&damageTypes.includes(String(v.type));
 type ImmediatePacket={formula:string;type:string;recipientTrait?:string};
 const validImmediate=(v:unknown):v is ImmediatePacket=>validPacket(v)||exact(v,['formula','type','recipientTrait'])&&literal(v.formula)&&damageTypes.includes(String(v.type))&&['holy','unholy','plant','wood'].includes(String(v.recipientTrait));
@@ -67,14 +69,15 @@ function policy(v:unknown){
  * into the same outcome gates used by other effects. Independent recipients
  * each settle one packet through the native kernel; shared damage is a
  * separate reviewed batch policy and is not inferred here. */
-export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition|undefined,authorize:Authorize):{contract:PrimitiveNativeContract<Combatant[],NativeDamageReview>;mutate:MutationPort<Combatant[]>}{
+export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition|undefined,authorize:Authorize,authorizeEnvironment?:AuthorizeEnvironment):{contract:PrimitiveNativeContract<Combatant[],NativeDamageReview>;mutate:MutationPort<Combatant[]>}{
  function target(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource,shared=false){
   const origin=state.find(a=>a.id===originId),recipient=state.find(a=>a.id===recipientId);
-  if(new Set(state.map(a=>a.id)).size!==state.length||!origin||!recipient||recipient.defeated||
+  const environmental=source.kind==='hazard';
+  if(new Set(state.map(a=>a.id)).size!==state.length||(environmental?!!origin||!authorizeEnvironment:!origin)||!recipient||recipient.defeated||
    recipient.masterCombatantId||recipient.companionKind||recipient.regenerationState||state.some(a=>a.masterCombatantId===recipientId))
    throw Error('Unbound or unsupported native damage recipient');
-  const a=authorize(state,origin,recipient,source);
-  if(!a||a.ordinarySettlementAuthorized!==true||origin.defeated&&!(shared&&a.finishSharedArea===true)||!state.some(x=>x.id===a.turnOwnerId))throw Error('Missing native damage authority');
+  const a=environmental?authorizeEnvironment!(state,originId,recipient,source):authorize(state,origin!,recipient,source);
+  if(!a||a.ordinarySettlementAuthorized!==true||origin?.defeated&&!(shared&&a.finishSharedArea===true)||!state.some(x=>x.id===a.turnOwnerId)||environmental&&(a.spellDamageBonus!==undefined||a.allocatedCount!==undefined||a.formulaOverride!==undefined))throw Error('Missing native damage authority');
   return a;
  }
  function repetition(data:NonNullable<ReturnType<typeof policy>>,authority:NativeDamageAuthority){
@@ -120,7 +123,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   const parentId=lifetime?JSON.stringify([transactionId,lifetime.effectId,recipientId]):undefined;
   const persistent=lifetime?recipient.conditions.some(c=>c.name===lifetime.name&&c.sourceId===originId&&c.applicationId===parentId)?data.persistent.map(p=>({...p,expiresWithCondition:{name:lifetime.name,sourceId:originId,applicationId:parentId!}})):[]:data.persistent;
   const result=settleSaveOutcome(state,{packets,conditions:[],persistent},{
-   originId,applicationId,targetId:recipientId,turnOwnerId:authority.turnOwnerId,fallbackDamageType:data.damageType,
+   originId,originKind:action.source.kind==='hazard'?'environment':'actor',applicationId,targetId:recipientId,turnOwnerId:authority.turnOwnerId,fallbackDamageType:data.damageType,
    criticalDamage:data.degree==='criticalFailure'||data.multiplier===2,nonlethal:traits.includes('nonlethal'),magical:data.magical,spell:action.source.kind==='spell',
    damageSource:{magical:data.magical,ghostTouch:false}},recorded);
   const after=result.state.find(a=>a.id===recipientId);
@@ -151,6 +154,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
    const d=op.data;
    if(!authority||authority.ordinaryDamage!==true||authority.rollPolicy!=='individual'||typeof authority.magical!=='boolean'||
     (review.action.target.min!==1||review.action.target.max!==1)&&review.targetFanout!=='independent'||op.scope!=='target'||d.recipient!=='recipient')return {ok:false,reason:'Only independently reviewed individual ordinary damage packets supported'};
+   if(review.action.source.kind==='hazard'&&(!authorizeEnvironment||authority.environmentalDamage!==true||Object.hasOwn(d,'repeat')||Object.hasOwn(d,'lifetimeBinding')||Array.isArray(d.persistent)&&d.persistent.length))return {ok:false,reason:'Reviewed immediate environmental damage authority required'};
    if(Object.hasOwn(d,'valueOutput')){
     if(prior||authority.sharedDamage!==true||!exact(d,['recipient','type','multiplier','valueOutput','producerId'])||d.valueOutput!=='rolled-amount'||!isNonemptyString(d.producerId))return {ok:false,reason:'Shared damage requires exact native roll authority'};
     const data={recipient:'recipient',damageType:d.type,magical:authority.magical,multiplier:d.multiplier,shared:true};

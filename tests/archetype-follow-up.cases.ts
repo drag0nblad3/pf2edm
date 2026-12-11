@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {runArchetypeAdvancementActions} from './archetype-advancement-actions.cases';
+import {advanceAdditionalLores,builderAdditionalLores,loreIdentity} from '../src/lib/rules/exploration/skillTrainingFeats';
 import type { Combatant,ImportedFeat,SpellcasterProfile } from '../src/types/pf2e';
 import type { CharacterBuilderDraft,buildCharacterSheetFromDraft } from '../src/lib/pf2eBuilderData';
 import { lookupCompendiumFeat } from '../src/lib/pf2eRulesCompendium';
@@ -17,6 +18,36 @@ type Build=(cls:string,level:number,patch:Partial<CharacterBuilderDraft>,boostsF
 
 export function runArchetypeFollowUps(build:Build,archive:ReadonlyMap<string,unknown>){
  runArchetypeAdvancementActions(build('Fighter',2,{}),build('Wizard',2,{}));
+ // A dedication's fixed Additional Lore grants are separate owned benefits,
+ // not one unparameterized skill feat. Check builder and progression paths.
+ for(const [level,rank] of [[2,2],[3,4],[7,6],[15,8]] as const){
+   const pc=build('Fighter',level,{trainedSkills:['athletics'],freeArchetypeFeats:['Viking Dedication']});
+   for(const name of ['sailing','warfare']){
+     const rows=pc.lores.filter(l=>loreIdentity(l.name)===name);
+     assert.equal(rows.length,1,name);
+     assert.equal(rows[0].profRank,rank,name+' level '+level);
+     assert.equal(rows[0].modifier,pc.attributes.int+level+rank);
+   }
+   if(level!==15){
+     const next=level===2?3:level===3?7:15;
+     // Exercise actual consecutive transitions at each rank boundary.
+     const previous=build('Fighter',next-1,{trainedSkills:['athletics'],freeArchetypeFeats:['Viking Dedication']});
+     const advanced=advanceAdditionalLores(previous,next,0);
+     for(const name of ['sailing','warfare'])assert.equal(advanced.find(l=>loreIdentity(l.name)===name)?.profRank,next===3?4:next===7?6:8);
+   }
+ }
+ {
+   const pc=build('Fighter',2,{trainedSkills:['athletics'],freeArchetypeFeats:['Viking Dedication']});
+   const root=pc.feats.find(f=>f.name==='Viking Dedication')!;
+   const source=lookupCompendiumFeat('Gladiator Dedication')!;
+   const gladiator:ImportedFeat={...root,name:source.n,id:'gladiator-lore-fixture',publishedFeatSourceId:source.sourceId,sourceLink:undefined};
+   const projected=builderAdditionalLores([gladiator],[{name:'Gladiatorial Lore',profRank:2,modifier:9}],7,0);
+   assert.deepEqual(projected,[{name:'Gladiatorial Lore',profRank:6,modifier:13}]);
+   assert.deepEqual(builderAdditionalLores([{...root,publishedFeatSourceId:'feats:forged',sourceLink:undefined}],[],7,0),[]);
+   assert.deepEqual(builderAdditionalLores([root,root],[],7,0),[]);
+   const missing={...pc,lores:pc.lores.filter(l=>loreIdentity(l.name)!=='sailing')};
+   assert.equal(advanceAdditionalLores(missing,3,0).find(l=>loreIdentity(l.name)==='sailing')?.profRank,4);
+ }
 // Source-owned follow-up slot grants: two more archetypes use the same
 // progression, acquisition choices, and cast resource transaction.
 {
