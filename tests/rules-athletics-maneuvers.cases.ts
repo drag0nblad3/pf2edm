@@ -1,3 +1,4 @@
+import {resolveAthleticsDefenseDC} from '../src/lib/rules/combat/statistics';
 import assert from 'node:assert/strict';
 import type {Combatant} from '../src/types/pf2e';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
@@ -12,6 +13,12 @@ const titan={...base,feats:[classifyImportedFeat('Titan Wrestler','Skill',1)]};
 assert.equal(athleticsTargetSizeAllowed(titan,{size:'Huge'}),true);
 assert.equal(athleticsTargetSizeAllowed(titan,{size:'Gargantuan'}),false);
 assert.equal(athleticsTargetSizeAllowed({...titan,level:15,skillRanks:{athletics:8}},{size:'Gargantuan'}),true);
+const wrestlerRoot=classifyImportedFeat('Wrestler Dedication','Archetype',2);
+const wrestler={...base,feats:[wrestlerRoot]};
+assert.equal(wrestlerRoot.publishedFeatSourceId,'feats:5npovgLMUlvtot2J');
+assert.equal(athleticsTargetSizeAllowed(wrestler,{size:'Huge'}),true);
+assert.equal(athleticsTargetSizeAllowed({...wrestler,feats:[{...wrestlerRoot,publishedFeatSourceId:'feats:forged',sourceLink:undefined}]},{size:'Huge'}),false);
+assert.equal(athleticsTargetSizeAllowed({...wrestler,level:1},{size:'Huge'}),false);
 const unrelated={name:'Grabbed' as const,sourceId:'another-grappler',durationRounds:2};
 const withOther={...target,conditions:[unrelated]};
 const first=settleOrdinaryGrapple([base,withOther],base.id,target.id,'success',5,true);
@@ -42,6 +49,9 @@ import {dispatchCombatAction,initialCombatantSnapshot} from '../src/lib/rules/in
 import type {CombatEncounterData} from '../src/types/pf2e';
 const player={...base,skills:{athletics:12},attacksThisTurn:0,actionsRemaining:3,heroPoints:0,reactionAvailable:false,immunities:[],resistances:[],weaknesses:[],vision:'normal' as const};
 const enemy={...target,saves:{fortitude:8,reflex:8,will:8},actionsRemaining:3,heroPoints:0,reactionAvailable:false,attacksThisTurn:0,immunities:[],resistances:[],weaknesses:[],vision:'normal' as const};
+const defender={...enemy,side:'pc' as const,feats:[wrestlerRoot]};
+assert.equal(resolveAthleticsDefenseDC(defender,'fortitude'),resolveAthleticsDefenseDC({...defender,feats:[]},'fortitude')+2);
+assert.equal(resolveAthleticsDefenseDC(defender,'reflex'),resolveAthleticsDefenseDC({...defender,feats:[]},'reflex'));
 const arena={id:'athletics-arena',gridWidth:10,gridHeight:10,ambientLight:'bright',terrainTiles:[]} as unknown as CombatEncounterData;
 const tileMap=new Map();const geom={encounter:arena,tileMap,strike:{encounter:arena,tileMap,round:1,turnOwnerId:player.id,lightSources:[],darknessZones:[],defensiveWindows:true,outcomeWindows:true}};
 const initial=initialCombatantSnapshot([player,enemy]);
