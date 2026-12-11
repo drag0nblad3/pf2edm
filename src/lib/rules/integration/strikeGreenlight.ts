@@ -41,7 +41,7 @@ export function strikeGreenlightIssues(actor:Combatant,weaponId:string,encounter
     let draw=dispatchCombatAction(initial,needsNpcDraw?dockhandBottleDrawRequest('greenlight:draw:'+seed,attacker.id):equipmentRequest('greenlight:draw:'+seed,attacker.id,'basic:draw',{kind:'weapon',weaponId}),initial.revision,geometry as never,random);
     // A bow may be stowed while an ordinary one-handed weapon is held.
     // Try a paid Stow followed by a paid Draw, never reset the owner's hands.
-    if(!needsNpcDraw&&draw.route.route==='resolver'&&draw.route.result.status!=='completed'||!needsNpcDraw&&draw.route.route!=='resolver'){
+    if(!needsNpcDraw&&(draw.route.route!=='resolver'||draw.route.result.status!=='completed')){
      const held=attacker.weapons.filter(w=>w.id!==weaponId&&weaponHeld(attacker,w));
      for(const w of held){
       const stow=dispatchCombatAction(initial,equipmentRequest('greenlight:stow:'+seed+':'+w.id,attacker.id,'basic:stow',{kind:'weapon',weaponId:w.id}),initial.revision,geometry as never,random);

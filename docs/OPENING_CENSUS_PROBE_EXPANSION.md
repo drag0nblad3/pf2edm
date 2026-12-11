@@ -17,3 +17,5 @@ via pinned rank and spell identities (no activation handler or spell automation
 claim). Failed routes remain blockers. Battle Medicine other recipients and
 tiers are not certified. Scene rows are inventory only. Next prioritize actual
 blocking feat and item routes from CI, not merely more metrics.
+
+Second slice: actual authored exploration and dialogue checks (normal and extreme dice), one-time hotspot result reservation, optional puzzle bypasses, and alternate route selection now receive independent scoped execution records using the default party. Other iconics get individual eligibility checks; they are not treated as one enormous party. Specialized scene types, hazard lifecycles, squeeze/utility spell checks and full scene settlement remain explicitly unprobed. CI publishes the compact expanded per-session summary in a PR comment; full evidence remains in the artifact.

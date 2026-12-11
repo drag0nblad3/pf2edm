@@ -112,6 +112,7 @@ try{
     `:''}
     ${censusMode?`
     const defaultParty=campaign.activePartyIds.map(id=>{const pc=campaign.roster.find(p=>p.id===id);if(!pc)throw Error('Missing active party member '+id);return pc;});
+    import {probeOpeningScenes} from './src/lib/campaigns/openingSceneGreenlight';
     export const partyProjectionFailures=[];
     export const parties=sessions.flatMap(s=>Array.from({length:s.levelRange.max-s.levelRange.min+1},(_,i)=>{
       const level=s.levelRange.min+i;
@@ -127,6 +128,14 @@ try{
         catch(error){partyProjectionFailures.push({session:s.sessionNumber,level,ownerId:start.id,ownerName:start.name,error:String(error)});return [];}
       });
     }).flat());
+    export const openingSceneProbes=${openingMode}?sessions.flatMap(s=>{
+      const levels=[...new Set(parties.filter(p=>p.session===s.sessionNumber).map(p=>p.level))];
+      return levels.flatMap(level=>{
+        const roster=parties.filter(p=>p.session===s.sessionNumber&&p.level===level).flatMap(p=>p.characters);
+        const party=defaultParty.map(p=>roster.find(c=>c.id===p.id)).filter(Boolean);
+        return probeOpeningScenes(s,level,party,roster);
+      });
+    }):undefined;
     `:''}
   `},
   define:{'import.meta.env':'{}','import.meta.glob':'__auditAssetGlob'},
@@ -138,7 +147,7 @@ try{
  });
  const output=join(temp,'audit.mjs');
  writeFileSync(output,outputFiles[0].text);
-const {sessions,allSessionNumbers,creatures,saves,parties,partyProjectionFailures,enemyStrikes,enemyAbilities,enemyTurns:rawEnemyTurns,statblockIssues,archiveStatistics}=await import(pathToFileURL(output).href);
+const {sessions,allSessionNumbers,creatures,saves,parties,partyProjectionFailures,openingSceneProbes,enemyStrikes,enemyAbilities,enemyTurns:rawEnemyTurns,statblockIssues,archiveStatistics}=await import(pathToFileURL(output).href);
  const used=new Set(sessions.flatMap(s=>Object.values(s.nodes).filter(n=>n.type==='combat').flatMap(n=>n.encounter.enemies.map(e=>e.compendiumId).filter(Boolean))));
  const archiveDir=join(root,'data/pf2e-source'),packs=new Set([...used].map(id=>id.split(':')[0])),archiveRoots=[];
  for(const file of readdirSync(archiveDir).sort()){
@@ -180,10 +189,13 @@ const {sessions,allSessionNumbers,creatures,saves,parties,partyProjectionFailure
     census.scope='Sessions 0–6; every authored iconic independently projected at each session level; campaign enemy placements counted once.';
     census.partyProjectionFailures=partyProjectionFailures;
     census.scopeComplete=partyProjectionFailures.length===0;
+    census.openingSceneProbes=openingSceneProbes;
+    census.openingSceneProbeSummary={};
+    for(const row of openingSceneProbes){const group=census.openingSceneProbeSummary[row.session]??={};const kind=group[row.kind]??={};kind[row.status]=(kind[row.status]??0)+1;}
   }
   const dest=args[1]??(openingMode?'opening-census.json':'campaign-census.json');
   writeFileSync(dest,JSON.stringify(census,null,2)+'\n');
-  console.log(JSON.stringify({revision,counts:census.counts,byKind:census.byKind,bySession:census.bySession,probeCoverage:census.probeCoverage,sceneInventorySummary:census.sceneInventory.summary,...(openingMode?{scopeComplete:census.scopeComplete,partyProjectionFailures}:{}),priorities:census.priorities,registryAdmission:census.registryAdmission,integrabilityCounts:census.integrabilityCounts,dniOccurrences:census.dniOccurrences,implicitClassFeatures:census.implicitClassFeatures,registryRootWorklist:census.registryRootWorklist,sourceReviewByKind:census.sourceReviewByKind,sourceReviewWorklist:census.sourceReviewWorklist,findings:census.findings},null,2));
+  console.log(JSON.stringify({revision,counts:census.counts,byKind:census.byKind,bySession:census.bySession,probeCoverage:census.probeCoverage.bySessionAndKind,sceneInventorySummary:census.sceneInventory.summary,...(openingMode?{scopeComplete:census.scopeComplete,partyProjectionFailures,openingSceneProbeSummary:census.openingSceneProbeSummary}:{}),priorities:census.priorities,registryAdmission:census.registryAdmission,integrabilityCounts:census.integrabilityCounts,dniOccurrences:census.dniOccurrences,implicitClassFeatures:census.implicitClassFeatures,registryRootWorklist:census.registryRootWorklist,sourceReviewByKind:census.sourceReviewByKind,sourceReviewWorklist:census.sourceReviewWorklist,findings:census.findings},null,2));
   if(report.findings.length)process.exitCode=1;
  }else{
  const dest=levelMode?((args[2]==='--all-sessions'?undefined:args[2])??'session-enemy-level-'+enemyLevel+'.json'):(args[0]==='--all-sessions'?undefined:args[0]);
