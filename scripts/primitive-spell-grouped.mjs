@@ -79,3 +79,17 @@ export function illuminationProgramRow(s,review,{cantrip,focus,traits,cost,range
  }
  return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles};
 }
+/** A one-use armed check bonus with temporary immunity, from the published
+ * text: bonus value and type, the until-your-next-turn lifetime, immunity hours. */
+export function armedCheckBonusProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram){
+ const sys=s.system,text=(sys.description?.value??'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+ const bonus=/granting the target a \+(\d+) (status) bonus to one attack roll, Perception check, saving throw, or skill check the target attempts before the duration ends/.exec(text),immune=/temporarily immune for (\d+) hours?/.exec(text);
+ requireThat(review.target==='ally'&&review.armedBonus===s.name&&cantrip&&!focus&&sys.target.value==='1 creature'&&rangeFt>0&&!attack&&!sys.defense&&!sys.area&&!sys.requirements&&!Object.keys(sys.damage??{}).length&&cost===1&&
+  sys.duration?.value==='until the start of your next turn'&&!sys.duration.sustained&&/If the target uses the bonus, the spell ends/.test(text)&&bonus&&immune&&!Object.keys(sys.overlays??{}).length&&!review.dependencies?.length,'Unsupported armed bonus source');
+ const profiles={};
+ for(let rank=1;rank<=10;rank++){
+  const steps=[{primitive:'effect.armed-check-bonus',input:{recipient:'recipient',grant:review.armedBonus,value:Number(bonus[1]),bonusType:bonus[2],expires:'origin-next-turn-start',immunityRounds:Number(immune[1])*600}}];
+  checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
+ }
+ return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles};
+}
