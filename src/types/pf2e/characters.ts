@@ -227,6 +227,7 @@ export interface CharacterSheetDetails extends ActorSheetDetails {
 export interface CompanionProfile {
   constructPrototype?: ConstructPrototypeChoice;
   constructAdvanced?:boolean;
+  constructStage?:import('../../lib/rules/integration/constructCompanion').ConstructStage;
   constructDestroyed?:boolean;
   constructBreakage?:ConstructBreakage;
   constructVitalityAtSeconds?:number;
