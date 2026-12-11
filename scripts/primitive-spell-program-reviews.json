@@ -1756,6 +1756,14 @@
       "sourceFingerprint": "c393ff6011383bf1a5a829ba29658114842d04b61016cfe772d5534e255b230c",
       "target": "ally",
       "stabilize": true
+    },
+    {
+      "sourceId": "spells:yAiSNmz39qXOIlco",
+      "sourceFingerprint": "73418b220ff75dbf36cb7137cff84c07841c92ec1c6541a3b5b6acb0c5d8057a",
+      "target": "area",
+      "areaTerrain": {
+        "difficult": true
+      }
     }
   ]
 }
