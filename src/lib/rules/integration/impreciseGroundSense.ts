@@ -1,3 +1,4 @@
+import {isOwnedConstructInnovation} from './constructCompanion';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {footprintCells,creatureDistanceFt,tileKey,getTileElevationFt} from '../combat/gridGeometry';
 import {isAirborne} from '../combat/groundContact';
@@ -19,6 +20,12 @@ export function publishedTremorsenseRange(actor:Combatant):number|undefined{
  return row.action==='passive'&&row.actions===null&&!row.traits.length&&ordinary(row.text)&&
   a.ruleSlug===slug(row)&&a.name===row.name&&a.type==='passive'&&a.actions==='free'&&!a.traits?.length&&
   a.description==='Published rule (manual unless separately automated): '+row.text?range:undefined;
+}
+
+/** The source-owned modification provides imprecise tremorsense at 30 ft. */
+export function constructTremorsenseRange(actor:Combatant,state:readonly Combatant[]):number|undefined{
+ const owner=state.find(c=>c.id===actor.masterCombatantId);
+ return owner&&actor.side==='pc'&&actor.constructPrototype?.modification==='sensory-array'&&isOwnedConstructInnovation(state,owner,actor)?30:undefined;
 }
 
 /** Ordinary same-surface vibration detection. Sparse tiles are ground;
