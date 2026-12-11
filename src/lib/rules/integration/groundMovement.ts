@@ -27,13 +27,13 @@ export type GroundPlan={route:'rejected';reason:string}|{route:'legacy';reason:s
   route:'resolver';x:number;y:number;zFt:number;fromX:number;fromY:number;cost:number;path:readonly string[];suppressReactions:boolean;passedEnemyId?:string;assured?:boolean;
 };
 /** Classify before dispatch; supported ground consequences share the movement transaction. */
-export function planGroundMovement(state:readonly Combatant[],actorId:string,mode:BoardMoveMode,x:number,y:number,geometry:GroundGeometry,exactPath?:readonly string[],assured=false,paidResolution=false):GroundPlan{
- const plan=classifyGroundMovement(state,actorId,mode,x,y,geometry,exactPath,assured,paidResolution);
+export function planGroundMovement(state:readonly Combatant[],actorId:string,mode:BoardMoveMode,x:number,y:number,geometry:GroundGeometry,exactPath?:readonly string[],assured=false,paidResolution=false,stepDistanceFt=5):GroundPlan{
+ const plan=classifyGroundMovement(state,actorId,mode,x,y,geometry,exactPath,assured,paidResolution,stepDistanceFt);
  if(plan.route==='legacy'&&state.some(c=>c.id===actorId&&isPrototypeConstruct(c)))return {route:'rejected',reason:'Construct movement requires native settlement'};
  if(plan.route==='legacy'&&geometry.strike?.regeneration?.grants.length)return {route:'rejected',reason:'Regeneration encounter cannot fall back to legacy movement: '+plan.reason};
  return plan;
 }
-function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:BoardMoveMode,x:number,y:number,geometry:GroundGeometry,exactPath?:readonly string[],assured=false,paidResolution=false):GroundPlan{
+function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:BoardMoveMode,x:number,y:number,geometry:GroundGeometry,exactPath?:readonly string[],assured=false,paidResolution=false,stepDistanceFt=5):GroundPlan{
   const actor=state.find(c=>c.id===actorId);
   if(!actor||!Number.isInteger(x)||!Number.isInteger(y))return {route:'rejected',reason:'Invalid actor or destination'};
   if(isPrototypeConstruct(actor)&&(!actsOnOwnerTurn(actor,geometry.strike?.turnOwnerId)||!constructDebitAllowed(state,actor,paidResolution?0:mode==='long_jump'?2:1,mode,paidResolution)))return {route:'rejected',reason:'Construct has no eligible movement action'};
@@ -52,7 +52,7 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   if(actor.mountedRiderId&&(!rider||rider.mountedOnId!==actor.id||rider.defeated||rider.x!==actor.x||rider.y!==actor.y||rider.zFt!==actor.zFt||special||mode==='fly'))return {route:'rejected',reason:'Unsupported mounted movement'};
   if(mode==='swim'&&((isPrototypeConstruct(actor)?!reviewedSwimTurn(state,actor,geometry.strike?.turnOwnerId):!canUseSwim(actor)||(actor.side==='pc'?geometry.movementConsequences?.turnOwnerId:geometry.strike?.turnOwnerId)!==actor.id)||actor.mountedRiderId||hasCondition(actor,'Flying')))return {route:'rejected',reason:'Swim requires an acting unmounted swimmer and encounter authority'};
   if(mode==='fly'&&(isPrototypeConstruct(actor)?!ownedConstructFly(state,actor,geometry.strike?.turnOwnerId):geometry.strike?.turnOwnerId!==actor.id))return {route:'rejected',reason:'Reviewed flight requires authoritative acting turn'};
-  const cells=jumping?jumpCells(actor,mode,encounter,tileMap,state,assured):mode==='fly'?reviewedHorizontalFlightCells(actor,encounter,tileMap,state,exactPath):computeReachableCells(actor,encounter,tileMap,[...state],mode,undefined,false,exactPath);
+  const cells=jumping?jumpCells(actor,mode,encounter,tileMap,state,assured):mode==='fly'?reviewedHorizontalFlightCells(actor,encounter,tileMap,state,exactPath):computeReachableCells(actor,encounter,tileMap,[...state],mode,undefined,false,exactPath,stepDistanceFt);
   const cell=cells.get(tileKey(x,y));
   if(!cell||(exactPath&&(exactPath.at(-1)!==tileKey(x,y)||cell.path.join(';')!==exactPath.join(';'))))return {route:'rejected',reason:'Destination or selected route is not reachable'};
   // A path with any actual ground consequence must not fall through to
