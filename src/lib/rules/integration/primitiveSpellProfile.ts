@@ -1,8 +1,9 @@
+import {hasPrimitiveOwnedConditionTiming} from '../../compendium/primitiveConditionTiming';
 import type {Combatant,SpellEntry} from '../../../types/pf2e';
 import {selectPrimitiveSpellProgram,primitiveRankTargetMaximum} from '../core/primitiveSpellProgramChoice.mjs';
 import {isJson,isRecord,equalJson} from '../core/predicates';
 import {itemActivationBound} from '../spellcasting/itemSpellActivation';
-import {projectPrimitiveSaveSpell,isPrimitiveGroupedAttack,hasPrimitiveForcedMovement,hasPrimitiveTemporaryHp,hasPrimitiveTimedDefense,hasPrimitiveRecurringHealing,hasPrimitiveOwnedConditionTiming,primitiveTargetMaximum} from '../../compendium/primitiveSpellDisplay';
+import {projectPrimitiveSaveSpell,isPrimitiveGroupedAttack,hasPrimitiveForcedMovement,hasPrimitiveTemporaryHp,hasPrimitiveTimedDefense,hasPrimitiveRecurringHealing,primitiveTargetMaximum} from '../../compendium/primitiveSpellDisplay';
 import {spellFromCompendium,lookupCompendiumSpell} from '../../pf2eRulesCompendium';
 import {effectiveSpellRank} from './spellChecks';
 import type {ProjectileRule} from './spellAllocation';
