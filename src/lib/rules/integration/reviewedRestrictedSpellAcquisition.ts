@@ -6,7 +6,7 @@ import type {ReviewedFeatSource} from './persistedFeatSources';
 import type {NativeBuilderLandSpeedObservation} from './reviewedDerivedSpeed';
 import catalog from '../../../data/compendium/reviewed-restricted-spell-sources.json';
 import {addReviewedWizardCurriculumBook} from '../spellcasting/wizardSpellbook';
-import {installReviewedCurriculum} from './curriculumResources';
+import {installReviewedCurriculum,REVIEWED_CURRICULUM_ADVANCEMENT_MAX_LEVEL} from './curriculumResources';
 import {bindReviewedFontChoice,fontChoiceEligible} from './fontChoice';
 import {bindNativeClericDomain,bindClericDeitySpells,bindNativeClericDeityBenefits} from './clericDomains';
 import {validateRestrictedSpellProfile,type RestrictedSpellAuthority} from './restrictedSpellAuthority';
@@ -25,7 +25,7 @@ function approvalMatches(a:RestrictedSpellApproval,b:RestrictedSpellApproval):bo
   a.kind==='font'&&b.kind==='font'&&a.deityId===b.deityId&&a.choice===b.choice;
 }
 function expectedRequest(sheet:CharacterSheet,pick:RestrictedSpellSelection):RestrictedSpellApproval|undefined{
- if(pick.revision!==catalog.revision||!Number.isSafeInteger(sheet.level)||sheet.level<1||sheet.level>5)return;
+ if(pick.revision!==catalog.revision||!Number.isSafeInteger(sheet.level)||sheet.level<1||sheet.level>(pick.kind==='curriculum'?REVIEWED_CURRICULUM_ADVANCEMENT_MAX_LEVEL:5))return;
  if(pick.kind==='curriculum'){
   const school=catalog.schools.find(s=>s.id===pick.schoolId&&s.curriculum!==null);
   if(!school||sheet.className!=='Wizard'||sheet.subclass!==school.name)return;
@@ -56,7 +56,7 @@ function bindNewRestrictedSpellCharacter(sheet:CharacterSheet,draft:CharacterBui
  review:RestrictedSpellReviewPort){
  const fail=(reason:string)=>({ok:false as const,reason});
  if(sheet.source!=='builder'||draft.className!==sheet.className||draft.subclassName!==sheet.subclass||
-  draft.level!==sheet.level)return fail('invalid-materialized-draft');
+  draft.level!==sheet.level||sheet.level>5)return fail('invalid-materialized-draft');
  const request=expectedRequest(sheet,pick);
  if(!request)return fail('invalid-explicit-restricted-choice');
  const approval=review(request);

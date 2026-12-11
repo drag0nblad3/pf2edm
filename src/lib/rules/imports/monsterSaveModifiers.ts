@@ -1,3 +1,4 @@
+import {isFlashBeetleRoot,isLowLevelPrecisionRoot} from '../integration/lowLevelMonsterPassives';
 import {isPublishedMonsterTerrainRoot} from '../integration/monsterTerrain';
 import {isPublishedRadialFollowupRoot} from '../integration/radialStrikeFollowup';
 import {isPublishedEnemyEphemeralRoot} from './enemyEphemeralOffGuard';
@@ -45,7 +46,7 @@ if(actionCatalog.revision===catalog.revision)for(const r of actionCatalog.record
   actionByParent.set(r.parentId,list);
  });
 }
-const savedParent=(id:string)=>byParent.has(id)||actionByParent.has(id)||isPublishedRadialFollowupRoot(id)||isPublishedMonsterTerrainRoot(id);
+const savedParent=(id:string)=>isFlashBeetleRoot(id)||isLowLevelPrecisionRoot(id)||byParent.has(id)||actionByParent.has(id)||isPublishedRadialFollowupRoot(id)||isPublishedMonsterTerrainRoot(id);
 
 export const orcScrapperRootId='pathfinder-monster-core:YReM6QbqwUz3UTP7';
 const byId=new Map(catalog.records.map(r=>[r.id,r]));
@@ -154,4 +155,25 @@ export function hasReviewedOrcFerocity(actor:MonsterOwner):boolean{
  if(root?.parentId!==orcScrapperRootId||monsterSaveOwnershipIssue(actor))return false;
  const rows=actor.abilities?.filter(a=>a.name==='Ferocity')??[];
  return rows.length===1&&rows[0].actions==='reaction'&&rows[0].type==='manual'&&rows[0].traits?.length===0&&rows[0].description==='Published rule (manual unless separately automated): [Reference: Ferocity]';
+}
+
+/** A source-reviewed action predicate modifies the defensive DC, not a
+ * rolled save. Keep the action context separate from effect-trait saves.
+ * The pinned Self-Loathing prose explicitly restricts all four action IDs. */
+export type MonsterWillDefenseAction='coerce'|'demoralize'|'make-an-impression'|'request';
+const selfLoathingSource='pathfinder-monster-core:kkAllKGsVCZVGFpf/item:3TfIMe12rJpDf9LZ';
+const selfLoathingText="Published rule (manual unless separately automated): A mitflit's self-loathing makes it easy to influence. It takes a -4 penalty to its Will DC against checks to @UUID[Compendium.pf2e.actionspf2e.Item.Coerce], @UUID[Compendium.pf2e.actionspf2e.Item.Demoralize], @UUID[Compendium.pf2e.actionspf2e.Item.Make an Impression], and @UUID[Compendium.pf2e.actionspf2e.Item.Request].";
+const selfLoathingActions=['action:coerce','action:demoralize','action:make-an-impression','action:request'];
+export function monsterWillDefenseModifiers(actor:MonsterOwner,action:MonsterWillDefenseAction):NumericModifier[]{
+ const root=currentRoot(actor);
+ if(!root||monsterSaveOwnershipIssue(actor)||actionCatalog.revision!==root.revision)return [];
+ const records=actionCatalog.records.filter(r=>r.id===selfLoathingSource&&r.parentId===root.parentId&&r.actionType==='passive'&&r.name==='Self-Loathing');
+ if(records.length!==1)return [];
+ const rows=actor.abilities?.filter(a=>a.name==='Self-Loathing'||a.ruleSlug==='self-loathing')??[];
+ if(rows.length!==1)return [];
+ const a=rows[0];
+ if(a.name!=='Self-Loathing'||a.ruleSlug!=='self-loathing'||a.type!=='passive'||a.actions!=='free'||a.description!==selfLoathingText||JSON.stringify([...(a.traits??[])].sort())!==JSON.stringify(['emotion','mental']))return [];
+ const rules:unknown=records[0].rules;
+ if(JSON.stringify(rules)!==JSON.stringify([{key:'FlatModifier',predicate:[{or:selfLoathingActions}],selector:'will',value:-4}])||!selfLoathingActions.includes('action:'+action))return [];
+ return [{source:selfLoathingSource+'/rule:0',type:'untyped',value:-4}];
 }

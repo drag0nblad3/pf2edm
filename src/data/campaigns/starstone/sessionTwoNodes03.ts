@@ -89,6 +89,14 @@ export const nodes: Record<string, SessionNode> = {
               flavor: 'Pop the wet padlock before the runner rounds the bend.',
             },
             {
+              id: 'obs-s2-3-pry',
+              label: 'Pry the rusted gate open (Athletics DC 16)',
+              skill: 'athletics',
+              dc: 16,
+              checkAction: 'force-open-pry',
+              flavor: 'Work the jammed latch loose from the narrow seam; a crowbar gives the necessary leverage.',
+            },
+            {
               id: 'obs-s2-3-intim',
               label: 'Roar a Watch halt-order that makes the runner stumble (Intimidation DC 16)',
               skill: 'intimidation',

@@ -130,7 +130,8 @@ const pack=ensureCharacterInventory(starter).find(i=>i.name==='Backpack')!;
 assert.equal(pack.equipmentSourceId,backpack.id);
 assert.equal(pack.priceGp,equipmentUnitPrice(backpack));
 const copied=linkAuthoredEquipment({...starter,equipment:['Backpack','Wayfinder','Unknown custom pack'],equipmentSourceIds:undefined,inventory:undefined});
-assert.deepEqual(copied.equipmentSourceIds,{Backpack:backpack.id});
+// The campaign's Wayfinder is the published GM Core item (Tyler, 2026-12-11).
+assert.deepEqual(copied.equipmentSourceIds,{Backpack:backpack.id,Wayfinder:'equipment:gbwr57aT9ou8yKWT'});
 const invalidIdentity=ensureCharacterInventory({...copied,equipmentSourceIds:{Backpack:'equipment:missing-test-source'}}).find(i=>i.name==='Backpack')!;
 assert.equal(invalidIdentity.equipmentSourceId,'equipment:missing-test-source');
 assert.equal(invalidIdentity.priceGp,undefined);

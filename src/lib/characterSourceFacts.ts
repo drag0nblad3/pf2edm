@@ -95,10 +95,14 @@ export function classLevelFeatureRequirements(className:string,level:number){
 /** Literal archived subclass flag references, scoped to the owning class and
  * the exact mandatory progression edge. No arbitrary actor flag evaluation. */
 export function classSubclassGrantTargets(className:string,subclass:string,level:number,parentId:string){
- if(key(className)!=='cleric')return undefined;
+ const namespace=key(className)==='cleric'?'flags.system.cleric.':key(className)==='alchemist'?'flags.system.alchemist.':undefined;
+ if(!namespace)return undefined;
  const parent=classLevelFeatureRequirements(className,level)?.find(g=>g.sourceId===parentId);
- if(!parent||parent.choices.length||!parent.grants.length)return undefined;
- const rows=raw.subclassGrantFlags.filter(r=>key(r.ownerName)===key(subclass));
+ if(!parent||parent.choices.length||!parent.grants.length||
+    parent.grants.some(g=>!g.uuid?.startsWith('{actor|'+namespace)))return undefined;
+ // Match only rows in the owning class's literal flag namespace; similarly
+ // named features outside that namespace cannot supply a class grant.
+ const rows=raw.subclassGrantFlags.filter(r=>r.uuid.startsWith('{actor|'+namespace)&&key(r.ownerName)===key(subclass));
  if(new Set(rows.map(r=>r.ownerId)).size!==1)return undefined;
  const targets=parent.grants.map(g=>{
   const matches=rows.filter(r=>r.uuid===g.uuid&&r.childLevel===level&&r.actionType==='passive'&&!r.hasChoices&&!r.hasGrants);

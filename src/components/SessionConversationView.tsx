@@ -166,7 +166,9 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                             .includes(opt.requiresTraitOrBgKeyword.toLowerCase());
                         const check = dialogueCheck(opt);
                         const mod = check?.modifier ?? 0;
-                        const unavailable = !actor || ((opt.skill || opt.isSecret || opt.dc!==undefined) && !check);
+                        const skillLabel = check?.label ?? opt.skill ?? (opt.checkAction==='sense-motive'?'Perception · Sense Motive':undefined);
+                        const checked = !!(opt.skill || opt.checkAction || opt.isSecret || opt.dc!==undefined);
+                        const unavailable = !actor || (checked && !check);
 
                         return (
                           <button
@@ -175,13 +177,13 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                             {...longPressProps(() => ({
                               title: opt.label,
                               subtitle: `${activeTurn.speakerName}${opt.topicTag ? ` · ${opt.topicTag}` : ''}`,
-                              badge: opt.skill ? formatMod(mod) : opt.concludesConversation ? 'Conclude' : 'Free',
+                              badge: checked ? formatMod(mod) : opt.concludesConversation ? 'Conclude' : 'Free',
                               accent: 'gold',
                               stats: [
                                 { label: 'Speaker', value: actor?.name ?? 'Party' },
-                                ...(opt.skill
+                                ...(checked
                                   ? [
-                                      { label: 'Skill', value: `${opt.skill} ${formatMod(mod)}` },
+                                      { label: 'Skill', value: `${skillLabel} ${formatMod(mod)}` },
                                       { label: 'Target DC', value: opt.isSecret ? 'Secret' : `DC ${opt.dc ?? '—'}` },
                                       ...(opt.isSecret ? [{ label: 'True DC', value: `DC ${opt.dc ?? '—'}`, dmOnly: true }] : []),
                                     ]
@@ -190,10 +192,10 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                               sections: [
                                 {
                                   heading: 'Dialogue Option',
-                                  body: opt.skill
+                                  body: checked
                                     ? opt.isSecret
-                                      ? `Secret ${opt.skill} check rolled by ${actor?.name ?? 'agent'} (${formatMod(mod)}).`
-                                      : `Open ${opt.skill} check (${formatMod(mod)}) against DC ${opt.dc}.`
+                                      ? `Secret ${skillLabel} check rolled by ${actor?.name ?? 'agent'} (${formatMod(mod)}).`
+                                      : `Open ${skillLabel} check (${formatMod(mod)}) against DC ${opt.dc}.`
                                     : 'Direct dialogue reply with no roll required.',
                                 },
                                 ...(bgMatch
@@ -241,10 +243,10 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                                 <span className="text-[11px] text-[#E5B85C]">· {actor?.name} Tie</span>
                               )}
                             </div>
-                            {opt.skill && (
+                            {checked && (
                               <span className="text-[11px] font-mono tabular-nums text-[#E5B85C] shrink-0">
                                 {unavailable ? 'No eligible speaker · ' : isAutoBest && actor ? `${actor.name} · ` : ''}
-                                {opt.isSecret ? `${opt.skill} (${formatMod(mod)})` : `${opt.skill} ${formatMod(mod)} vs DC ${opt.dc}`}
+                                {opt.isSecret ? `${skillLabel} (${formatMod(mod)})` : `${skillLabel} ${formatMod(mod)} vs DC ${opt.dc}`}
                                 {dmMode && opt.isSecret && (
                                   <span className={`ml-1 ${DM_DIM_TEXT_CLASS}`}>[DM: DC {opt.dc}]</span>
                                 )}

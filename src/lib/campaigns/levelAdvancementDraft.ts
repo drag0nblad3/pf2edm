@@ -8,10 +8,23 @@ import { ownedMaximumHpDelta } from '../rules/imports/ownedVitalityRuntime';
 import { advancementLanguageOptions } from '../ancestryFeatSlots';
 import { skillIncreaseChoiceSlots } from '../skillAdvancement';
 import { mandatoryClassChoiceOptions, resolveClassAdvancementChoices, type ClassAdvancementChoice } from './classAdvancementChoices';
+import {literalClassSkillGrant,literalClassActionChildren} from '../compendium/classLiteralGrants';
+import {exemplarEpithetEdge,settleExemplarEpithet} from './exemplarEpithetAdvancement';
+import {blessingChoiceEdge,settleChampionBlessing} from './championBlessingAdvancement';
+import {kineticistThresholdEdge,settleKineticistFork} from './kineticistThresholdAdvancement';
+import {secondImplementEdge,settleSecondImplement} from './secondImplementAdvancement';
 
 import type {OracleAccessChoice} from './oracleDivineAccess';
 import type {PreparedBookChoices} from './preparedBookAdvancement';
 import type {RepertoireAdvanceChoices} from './repertoireAdvancement';
+
+import {classSaveChoiceEdge,settleClassSaveChoice} from '../classSaveChoices';
+
+import {ensureDailyResources} from '../dailyResources';
+import {expertTacticEdge,settleExpertTactics} from '../commanderTactics';
+import {implementAdeptEdge,settleImplementAdept} from './implementAdeptAdvancement';
+
+import {TOUGH_TO_KILL,stageGuardianDiehard} from '../rules/integration/guardianVitality';
 
 const attributes:readonly AttributeKey[]=['str','dex','con','int','wis','cha'];
 
@@ -121,7 +134,7 @@ function addMandatoryFeatures(pc:CharacterSheet,records:readonly ImportedFeat[])
  const batchIds=new Set(records.map(r=>r.publishedFeatSourceId));
  for(const record of records){
   const owned=pc.feats.filter(f=>(f.sourceLink?.documentId??f.publishedFeatSourceId)===record.publishedFeatSourceId);
-  if(owned.length===1&&owned[0].category==='Feature'&&owned[0].level===record.level&&
+  if(owned.length===1&&owned[0].category===record.category&&owned[0].level===record.level&&
     (!record.extra||owned[0].extra===record.extra)&&
     (!owned[0].sourceLink||owned[0].sourceLink.revision===characterSourceRevision))continue;
   if(owned.length||[...pc.feats,...additions].some(f=>f.id===record.id||
@@ -153,8 +166,19 @@ export function stageDirectClassFeatures(pc:CharacterSheet,staged:CharacterSheet
     const extra=grant.sourceId&&selected?.ok?selected.resolved.get(grant.sourceId):undefined;
     const targets=draft&&grant.sourceId&&grant.grants.length
       ?classSubclassGrantTargets(pc.className,pc.subclass??'',staged.level,grant.sourceId):undefined;
-    const actionTargets=draft&&grant.sourceId&&grant.grants.length?classLiteralActionGrantTargets(pc.className,staged.level,grant.sourceId):undefined;
-    if(!edge||grant.choices.length&&!extra||grant.grants.length&&!targets&&!actionTargets){unresolved.push(grant);continue;}
+    const actionChildren=draft?literalClassActionChildren(pc.className,grant):undefined;
+    const skillChild=draft?literalClassSkillGrant(pc.className,grant):undefined;
+    const blessing=extra&&blessingChoiceEdge(grant)?settleChampionBlessing(pc,character,extra):undefined;
+    const fork=extra&&kineticistThresholdEdge(grant)?settleKineticistFork(pc,character,extra):undefined;
+    const second=extra&&secondImplementEdge(grant)?settleSecondImplement(pc,character,extra):undefined;
+    const adept=extra&&implementAdeptEdge(grant)?settleImplementAdept(pc,character,extra):undefined;
+    const commander=extra&&expertTacticEdge(grant)?settleExpertTactics(pc,character,extra):undefined;
+    const epithetFlag=exemplarEpithetEdge(grant);
+    const epithet=extra&&epithetFlag?settleExemplarEpithet(pc,character,epithetFlag,extra):undefined;
+    const guardian=grant.sourceId===TOUGH_TO_KILL&&draft?stageGuardianDiehard(character):undefined;
+    if(!edge||grant.choices.length&&!extra||grant.grants.length&&!targets&&!actionChildren&&!skillChild&&!blessing&&!fork&&!second&&!adept&&!guardian&&!commander&&!epithet){unresolved.push(grant);continue;}
+    const saveChoice=classSaveChoiceEdge(grant)&&extra?settleClassSaveChoice(pc,character,extra):undefined;
+    if(classSaveChoiceEdge(grant)&&!saveChoice){unresolved.push(grant);continue;}
     const parent=passiveClassEdgeFeat(edge);
     if(!parent){unresolved.push(grant);continue;}
     const record:ImportedFeat={...parent,id:'class-edge:'+edge.classId+':'+edge.edge,
@@ -164,17 +188,19 @@ export function stageDirectClassFeatures(pc:CharacterSheet,staged:CharacterSheet
       actions:'passive' as const,ruleStatus:'resolved' as const,publishedFeatSourceId:target.childId,sourceBook:target.childBook,
       summary:'Granted by '+edge.sourceName+' from '+target.ownerName,
     }]:[]);
-    for(const target of actionTargets??[]){
-      if(!target)continue;
-      const actions=target.actions as ImportedFeat['actions'];
-      children.push({id:record.id+':grant:'+target.childId,name:target.childName,category:'Feature',level:edge.level,
-        actions,traits:[...target.traits],ruleStatus:'resolved',publishedFeatSourceId:target.childId,sourceBook:target.childBook,
-        summary:'Granted by '+edge.sourceName});
-    }
-    const updated=addMandatoryFeatures(character,[record,...children]);
+    children.push(...(actionChildren??[]));
+    if(skillChild)children.push(skillChild);
+    if(epithet)children.push(epithet.child);
+    if(blessing)children.push(blessing.child);
+    if(fork)children.push(...fork.children);
+    if(second)children.push(...second.children);
+    if(adept)children.push(adept.child);
+    if(guardian)children.push(...guardian);
+    if(commander)children.push(...commander.children);
+    const updated=addMandatoryFeatures(epithet?.character??blessing?.character??fork?.character??second?.character??(adept?adept.character:undefined)??saveChoice??character,[record,...children]);
     if(!updated){unresolved.push(grant);continue;}
-    if(updated!==character)highlights.push('Class feature: '+edge.sourceName+(children.length?' — '+children.map(c=>c.name).join(', '):''));
-    character=updated;
+    if(updated!==character)highlights.push('Class feature: '+edge.sourceName+(saveChoice?' — '+extra+' mastery':children.length?' — '+children.map(c=>c.name).join(', '):'')+(adept&&adept.child.summary.includes('manually')?' (manual benefit)':''));
+    character=commander?{...updated,daily:ensureDailyResources(updated)}:updated;
   }
   return {ok:true as const,character,highlights,unresolved};
 }

@@ -2,6 +2,7 @@ import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
 import {getTileElevationFt,occupiedSquareKeys,canPlaceFootprint} from '../combat/gridGeometry';
 import {applyNonTraversalPlacement} from '../combat/legacyBoardMovement';
 import {grantEnvironmentalRestraint} from './environmentalRestraint';
+import {removeLiveConditionSource} from '../combat/conditionState';
 
 export type SuspensionBoard={encounter:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>;tiles:Map<string,GridTile>;heldZFt:number;releaseAuthorized:true};
 /** A short authored suspension, not a fabricated printed height. Require
@@ -18,4 +19,18 @@ export function suspendEnvironmentalHold(state:readonly Combatant[],authority:Pa
  if(!granted||!held?.conditions.some(c=>c.environmentalRestraint&&c.sourceId===authority.placementId&&c.applicationId===authority.applicationId))return;
  const placed=applyNonTraversalPlacement(granted,target.id,{x:target.x,y:target.y,zFt:heldZFt});
  return placed.map(a=>a.id!==target.id?a:{...a,conditions:a.conditions.map(c=>c.environmentalRestraint&&c.sourceId===authority.placementId&&c.applicationId===authority.applicationId?{...c,environmentalRestraint:{...c.environmentalRestraint,suspension:{x:target.x,y:target.y,groundZFt,heldZFt}}}:c)});
+}
+
+/** A destroyed mechanism releases only the hold owned by its exact
+ * placement/application. The board must still authorize the same clear
+ * short landing, even when the victim is unconscious. No Escape check. */
+export function releaseDestroyedEnvironmentalHold(state:readonly Combatant[],targetId:string,placementId:string,applicationId:string,board:SuspensionBoard){
+ const target=state.find(a=>a.id===targetId),matches=target?.conditions.filter(c=>c.name==='Grabbed'&&c.sourceId===placementId&&c.applicationId===applicationId&&c.environmentalRestraint?.suspension)??[];
+ const s=matches[0]?.environmentalRestraint?.suspension;
+ if(!target||matches.length!==1||!s||board.releaseAuthorized!==true||s.heldZFt!==board.heldZFt||target.x!==s.x||target.y!==s.y||target.zFt!==s.heldZFt||
+    s.heldZFt-s.groundZFt<=0||s.heldZFt-s.groundZFt>=5||getTileElevationFt(s.x,s.y,board.tiles)!==s.groundZFt||
+    target.conditions.some(c=>c!==matches[0]&&(c.environmentalRestraint?.suspension||c.name==='Flying'||c.name==='Climbing'))||
+    !canPlaceFootprint({...target,zFt:s.groundZFt},board.encounter,board.tiles,state))return;
+ const released={...target,conditions:removeLiveConditionSource(target.conditions,'Grabbed',placementId,applicationId),zFt:s.groundZFt};
+ return state.map(a=>a.id===targetId?released:a);
 }
