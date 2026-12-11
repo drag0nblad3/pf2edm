@@ -25,7 +25,7 @@ import {isShieldBroken} from '../../combatEngine';
 import {roundUseIssue,spendRoundUse} from './abilityResources';
 import {grantRestrictedReaction,spendRestrictedReaction,type RestrictedReactionPolicy} from './combatReactionDebit';
 
-import {COORDINATING_MANEUVERS,STRIKE_HARD,SHIELDS_UP,RELOAD_TACTIC,reload,raise,definitions} from './commanderTacticDefinitions';
+import {COORDINATING_MANEUVERS,STRIKE_HARD,SHIELDS_UP,RELOAD_TACTIC,reload,raise,definitions,tacticEffect,source} from './commanderTacticDefinitions';
 export {COORDINATING_MANEUVERS,STRIKE_HARD,SHIELDS_UP,RELOAD_TACTIC,commanderTacticDefinitions,commanderTacticIds} from './commanderTacticDefinitions';
 const freeMovementTactic=(id:string)=>id===DEFENSIVE_RETREAT||id===COORDINATING_MANEUVERS;
 const movementTactic=(id:string)=>id===COORDINATING_MANEUVERS||id===GATHER_TO_ME||id===PINCER_ATTACK||id===DEFENSIVE_RETREAT;
