@@ -1,3 +1,6 @@
+import {innovationWeaponDieStep} from '../lib/rules/integration/inventorInnovation';
+import {resolveWeaponDice} from '../lib/rules/resolution/weaponDamage';
+import {liveWeaponTraitProfile} from '../lib/rules/integration/weaponHistory';
 import {wieldedParryWeapon,weaponParryAC} from '../lib/rules/traits/weaponParry';
 import {versatileStrikeDamageType} from '../lib/rules/traits/weaponProfile';
 import {previewBasicAction,weaponParryRequest,strikeRequest} from '../lib/rules/integration/basicCombatActions';
@@ -65,6 +68,8 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                               const held=weaponHeld(activeCombatant,w);const ready=weaponReady(activeCombatant,w);
                               const grip=activeCombatant.heldWeaponHands?.[w.id],gripTraits=weaponGripTraits(w);
                               const gripAction=grip===1?'basic:grip-two':gripTraits.fatalAim?'basic:grip-one':'basic:release-grip';
+                              const shownWeapon=effectiveShieldWeapon(activeCombatant,w);
+                              const displayedDice=resolveWeaponDice({count:shownWeapon.damageDice,faces:liveWeaponTraitProfile(activeCombatant,shownWeapon,selectedTarget?.id??'preview').normalDie},false,innovationWeaponDieStep(activeCombatant,shownWeapon));
                               const alternatives=activeCombatant.side==='pc'?['bludgeoning','piercing','slashing'].filter(type=>type!==w.damageType&&versatileStrikeDamageType(w,type)):[];
                               const parryWeapon=wieldedParryWeapon(activeCombatant,w.id);
                               const parryPreview=parryWeapon?previewBasicAction(combatantSnapshot,weaponParryRequest('preview:parry:'+w.id,activeCombatant.id,w.id),boardStrikeGeometry()):undefined;
@@ -84,7 +89,7 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                                     <div className="min-w-0">
                                       <div className="font-semibold text-[#F3F4F6] truncate">{w.name} (1◆) {!held?' · Stowed':!ready?' · Needs free hand':''}</div>
                                       <div className="text-[10px] text-[#9CA3AF] truncate">
-                                        {w.damageDice}d{effectiveShieldWeapon(activeCombatant,w).damageDie}
+                                        {displayedDice.count}d{displayedDice.faces}
                                         {w.damageBonus >= 0 ? `+${w.damageBonus}` : w.damageBonus} {w.damageType}
                                         {w.isRanged ? ` · ${weaponRangeLabel(w,strikeRangeIncrement(activeCombatant,w))}` : ''}
                                       </div>
