@@ -175,7 +175,9 @@ export function nativeAncestryWeaponRank(className:string,level:number,weapon:Fa
  const archetype=archetypeWeaponCategory({level,feats},weapon);
  const archetypeRank=archetype?getClassWeaponRank(className,level,archetype,weapon.group,selectedGroup,subclass):0;
  const choice=acquiredClassChoiceRanks(className,level,feats);
- return Math.max(base,familiar,archetypeRank,choice[weapon.category]??0,choice[nativeFamiliarCategory(weapon,feats)]??0) as ProficiencyRank;
+ const proficiency=lookupCompendiumFeat('Weapon Proficiency');
+ const martial=weapon.category==='martial'&&proficiency?.sourceId&&feats.some(f=>f.category==='General'&&!!f.slot&&f.level<=level&&f.publishedFeatSourceId===proficiency.sourceId)?(level>=11?4:2):0;
+ return Math.max(base,familiar,archetypeRank,martial,choice[weapon.category]??0,choice[nativeFamiliarCategory(weapon,feats)]??0) as ProficiencyRank;
 }
 
 export interface AncestrySkillChoices {

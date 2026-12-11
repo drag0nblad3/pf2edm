@@ -3,7 +3,7 @@ import type {CharacterSheet,Combatant,DailyResources,WeaponAttack,InventoryItemE
 import {ARMOR_INNOVATION,ownedArmorInnovation,wornArmorInnovationId} from './inventorArmorInnovation';
 import {ownsClassChoice} from '../imports/classChoiceAuthority';
 import {normalizeTraits} from '../traits/traitRegistry';
-import {lookupEquipment} from '../../equipmentCompendium';
+import {equipmentWeaponRange,lookupEquipment} from '../../equipmentCompendium';
 
 export const INNOVATION='class-features:jIAgXe2FetAKBwt7';
 export const WEAPON_INNOVATION='class-features:bok3P78CMchFibxC';
@@ -26,18 +26,20 @@ export const weaponModificationChoices:readonly WeaponModificationChoice[]=[
 export type WeaponInnovation={itemId:string;weaponId:string;documentId:string;modification:Modification;versatile?:readonly Physical[]};
 export const MANIFOLD_ALLOY='class-features:y62b9R6RUBbkZECA',ATTACK_REFINER='class-features:ZcoOMwEY8FX7UzMo',DEADLY_STRIKE='class-features:KcK3d8zw0bCEoaEG',ENHANCED_DAMAGE='class-features:KmFz27FVNXYWwgIc',EXTENSIBLE_WEAPON='class-features:YQs4G9YK3VskY2F6',IMPOSSIBLE_ALLOY='class-features:2xVLO3JDe4gYlqv4',MOMENTUM_ENHANCER='class-features:g9UMdKV1TxNdhpDO';
 export const AERODYNAMIC_CONSTRUCTION='class-features:7Zw83ysONrNhJMr8';
+export const ADVANCED_RANGEFINDER='class-features:P1GbGEePC8zDi8K4',OMNIRANGE_STABILIZERS='class-features:GoMoEtTu9uP7nxkg';
 const weaponBreakthrough='class-features:78HIjRbGoONMpF31',weaponRevolution='class-features:tXbadIT3LzwuSR19';
 type WeaponChoiceRecord=Pick<NonNullable<Combatant['feats']>[number],'publishedFeatSourceId'>;
 export function weaponProgressionChoices(owned:readonly WeaponChoiceRecord[],level:number){
  const ids=new Set(owned.map(f=>f.publishedFeatSourceId));
  if(!ids.has(WEAPON_INNOVATION))return [];
  const melee=ids.has(ENTANGLING_FORM)||ids.has(DYNAMIC_WEIGHTING);
+ const ranged=ids.has(BLUNT_SHOT); // exact initial choice guarantees a supported ranged weapon
  // Only offer melee-only choices where the initial acquisition itself
  // guarantees a melee weapon. Complex Simplicity may be ranged.
- const earlier=[{id:MANIFOLD_ALLOY,name:'Manifold Alloy'},...(melee?[{id:ENTANGLING_FORM,name:'Entangling Form'},{id:AERODYNAMIC_CONSTRUCTION,name:'Aerodynamic Construction'}]:[])];
+ const earlier=[{id:MANIFOLD_ALLOY,name:'Manifold Alloy'},...(melee?[{id:ENTANGLING_FORM,name:'Entangling Form'},{id:AERODYNAMIC_CONSTRUCTION,name:'Aerodynamic Construction'}]:[]),...(ranged?[{id:ADVANCED_RANGEFINDER,name:'Advanced Rangefinder'}]:[])];
  if(level===7)return earlier.filter(m=>!ids.has(m.id));
  if(level!==15)return [];
- return [...earlier,{id:ATTACK_REFINER,name:'Attack Refiner'},{id:DEADLY_STRIKE,name:'Deadly Strike'},{id:IMPOSSIBLE_ALLOY,name:'Impossible Alloy'},...(!ids.has(COMPLEX_SIMPLICITY)?[{id:ENHANCED_DAMAGE,name:'Enhanced Damage'}]:[]),...(melee?[{id:EXTENSIBLE_WEAPON,name:'Extensible Weapon'},{id:MOMENTUM_ENHANCER,name:'Momentum Enhancer'}]:[])].filter(m=>!ids.has(m.id));
+ return [...earlier,{id:ATTACK_REFINER,name:'Attack Refiner'},{id:DEADLY_STRIKE,name:'Deadly Strike'},{id:IMPOSSIBLE_ALLOY,name:'Impossible Alloy'},...(!ids.has(COMPLEX_SIMPLICITY)?[{id:ENHANCED_DAMAGE,name:'Enhanced Damage'}]:[]),...(melee?[{id:EXTENSIBLE_WEAPON,name:'Extensible Weapon'},{id:MOMENTUM_ENHANCER,name:'Momentum Enhancer'}]:[]),...(ranged?[{id:OMNIRANGE_STABILIZERS,name:'Omnirange Stabilizers'}]:[])].filter(m=>!ids.has(m.id));
 }
 function acquiredWeaponUpgrade(a:Owner,level:7|15){
  if(!selectedModification(a))return;
@@ -46,7 +48,7 @@ function acquiredWeaponUpgrade(a:Owner,level:7|15){
 }
 function projectedUpgradeTraits(pc:CharacterSheet,w:WeaponAttack):WeaponAttack{
  const earlier=acquiredWeaponUpgrade(pc,7),upgrade=acquiredWeaponUpgrade(pc,15);
- let traits=[...w.traits],reachFt=w.reachFt;
+ let traits=[...w.traits],reachFt=w.reachFt,rangeIncrementFt=w.rangeIncrementFt;
  const add=(t:string)=>{if(!traits.some(x=>x.toLowerCase()===t.toLowerCase()))traits.push(t);};
  if(!w.isRanged){
   if(earlier===ENTANGLING_FORM||upgrade===ENTANGLING_FORM){add('Disarm');add('Grapple');add('Trip');}
@@ -68,7 +70,21 @@ function projectedUpgradeTraits(pc:CharacterSheet,w:WeaponAttack):WeaponAttack{
   reachFt=Math.max(reachFt,baseReach+(nativeReach?10:5));
   traits=traits.filter(t=>!/^reach(?:\s|-|$)/i.test(t));traits.push('Reach');
  }
- return {...w,traits,reachFt};
+ // Use the original compendium range so repeated character projection
+ // never compounds either upgrade. Both modifications may coexist.
+ if(w.isRanged){
+  const original=lookupEquipment(w.equipmentSourceId??'');
+  const base=equipmentWeaponRange(original);
+  const rangefinder=earlier===ADVANCED_RANGEFINDER||upgrade===ADVANCED_RANGEFINDER;
+  const stabilizers=upgrade===OMNIRANGE_STABILIZERS;
+  if(base!==undefined&&(rangefinder||stabilizers)){
+   const hadVolley=normalizeTraits(original?.t??[],'weapon').inputs.some(t=>t.id==='volley');
+   if(rangefinder)add('Backstabber');
+   if(stabilizers&&hadVolley)traits=traits.filter(t=>!/^volley(?:\s|-|$)/i.test(t));
+   rangeIncrementFt=base+(rangefinder?20:0)+(stabilizers&&!hadVolley?Math.max(50,base):0);
+  }
+ }
+ return {...w,traits,reachFt,rangeIncrementFt};
 }
 export function innovationWeaponMaterialGrants(a:Combatant,w:WeaponAttack):readonly string[]{
  if(wieldedInnovation(a)?.id!==w.id)return [];

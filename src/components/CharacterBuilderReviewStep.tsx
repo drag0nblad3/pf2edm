@@ -1,3 +1,7 @@
+import { useState } from 'react';
+import { PcSpriteStudioPicker } from './PcSpriteStudioPicker';
+import { BuilderCompanionArtPicker } from './BuilderCompanionArtPicker';
+import { builderCompanionArtKeys } from '../lib/builderCompanionArt';
 import { auditStartingGear } from '../lib/startingGearBudget';
 import {
   CompanionKind,
@@ -12,6 +16,10 @@ import type { CharacterBuilderViewContext } from './CharacterBuilder';
 export function CharacterBuilderReviewStep({context}: {context:CharacterBuilderViewContext}) {
   const { step, draft, setDraft, selectedClass, livePreview, order, druidCompanionKind, companionKind, secondCompanion } = context;
   const funding=auditStartingGear(livePreview);
+  const [showPcGallery,setShowPcGallery]=useState(false);
+  const companions=livePreview.companions??[];
+  const artKeys=builderCompanionArtKeys(companions);
+  const {pcSpriteState,skipSpriteArt,setSkipSpriteArt}=context;
   return (<>
           {/* STEP 5: Companion / Eidolon / Familiar + Final Verification */}
           {step === 5 && (
@@ -107,6 +115,17 @@ export function CharacterBuilderReviewStep({context}: {context:CharacterBuilderV
                   </div>
                 )}
               </div>
+
+              <section className="space-y-2 border-t border-white/10 pt-3">
+                <button type="button" aria-expanded={showPcGallery} onClick={()=>setShowPcGallery(v=>!v)} className="px-3 py-2 min-h-[44px] rounded bg-white/5 text-sm text-[#E5B85C]">
+                  {showPcGallery?'Close character sprite gallery':'Choose character sprite art'}
+                </button>
+                {showPcGallery&&<PcSpriteStudioPicker character={{...livePreview,pcSprite:pcSpriteState.selection}} onApply={(url,selection)=>{pcSpriteState.updateSelection(selection,url);setSkipSpriteArt(false);}} onClose={()=>setShowPcGallery(false)}/>}
+                <label className="flex items-center gap-2 text-xs text-[#B4BAC6] min-h-[40px]"><input type="checkbox" checked={skipSpriteArt} onChange={e=>setSkipSpriteArt(e.target.checked)}/> Use default token instead of selected character sprite</label>
+                {companions.map((comp,i)=><BuilderCompanionArtPicker key={artKeys[i]} companion={comp}
+                  onSelect={url=>setDraft(prev=>({...prev,companionSpriteChoices:{...prev.companionSpriteChoices,[artKeys[i]]:url}}))}
+                  onReset={()=>setDraft(prev=>{const next={...prev.companionSpriteChoices};delete next[artKeys[i]];return {...prev,companionSpriteChoices:next};})}/>)}
+              </section>
 
               <div className="pt-3 border-t border-white/10 space-y-2 text-xs text-[#B4BAC6]">
                 <div className="font-semibold text-[#E5B85C]">Ready to Deploy Summary</div>

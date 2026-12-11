@@ -123,3 +123,25 @@ for(const id of ['hs-wayfinder-resonance','hs-s2-wayfinder-drizzle','hs-s3-harbo
  assert.equal(hotspotMinutes(hotspot,{...firstLevelIdentifier,feats:[]},check.actionSkill),10);
  assert.equal(resolveExplorationAttempt(hotspot,check,()=>15)?.succeeded,true);
 }
+
+import {inlineDialogueActor,resolveInlineDialogue} from '../src/lib/campaigns/inlineDialogue';
+const earlyMapOptions=Object.values({...openingNodes,...lodgeNodes}).flatMap(n=>
+ n.type==='exploration'||n.type==='hub'?(n.mapConfig?.markers??[]).flatMap(m=>m.inlineDialogue?.options??[]):[]);
+const brambleRequest=earlyMapOptions.find(o=>o.id==='bramble-supplies')!;
+assert.equal(brambleRequest.checkAction,'request');
+assert.equal(resolveInlineDialogue(brambleRequest,[speaker],'auto',()=>15)?.actionSkill,'deception');
+assert.equal(resolveInlineDialogue(brambleRequest,[{...speaker,feats:[]}],'auto',()=>15)?.actionSkill,'diplomacy');
+const cacheLatch=earlyMapOptions.find(o=>o.id==='cache-disarm-trip')!;
+assert.equal(cacheLatch.checkAction,'disable-a-device');
+assert.ok(kit);
+const trainedLocksmith={...base,skills:{...base.skills,thievery:{profRank:2 as const,modifier:8}}};
+assert.ok(inlineDialogueActor(cacheLatch,[trainedLocksmith],'auto'));
+const missingKit={...trainedLocksmith,inventory:ensureCharacterInventory(trainedLocksmith).map(i=>i.id===kit.itemId?{...i,carryState:'dropped' as const}:i)};
+assert.equal(inlineDialogueActor(cacheLatch,[missingKit],'auto'),undefined);
+assert.equal(inlineDialogueActor(cacheLatch,[{...trainedLocksmith,skills:{...trainedLocksmith.skills,thievery:{profRank:0 as const,modifier:2}}}],'auto'),undefined);
+assert.equal(resolveInlineDialogue(cacheLatch,[trainedLocksmith],'auto',()=>15)?.succeeded,true);
+const cacheCipher=earlyMapOptions.find(o=>o.id==='cache-decode-cipher')!;
+assert.equal(cacheCipher.checkAction,'decipher-writing');assert.equal(cacheCipher.isSecret,true);
+const cipherReader={...base,skills:{...base.skills,society:{profRank:2 as const,modifier:8}}};
+assert.equal(resolveInlineDialogue(cacheCipher,[cipherReader],'auto',()=>15)?.secret,true);
+assert.equal(inlineDialogueActor(cacheCipher,[{...cipherReader,skills:{...cipherReader.skills,society:{profRank:0 as const,modifier:8}}}],'auto'),undefined);

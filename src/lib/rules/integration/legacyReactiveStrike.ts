@@ -1,3 +1,4 @@
+import {springTrapActive} from './gunslingerInitiativeDeeds';
 import {kroothTailRestricted,reviewedKroothTail} from './krooth';
 import { meleeReachFt } from '../combat/sizeEffects';
 import { withinCreatureReach } from '../combat/gridGeometry';
@@ -14,7 +15,8 @@ type Point = Pick<Combatant,'x'|'y'|'zFt'>;
  * This only discovers eligible reactions; the legacy Strike executor still
  * owns their execution and no new reaction resources are created. */
 export function reactiveStrikeCandidates(actor:Combatant, from:Point, combatants:readonly Combatant[], phase:LegacyTriggerPhase,
-  clearLine:(reactor:Combatant,point:Point)=>boolean):{reactor:Combatant;weapon:WeaponAttack}[]{
+  clearLine:(reactor:Combatant,point:Point)=>boolean,clock?:{turnOwnerId:string|undefined;round:number|undefined}):{reactor:Combatant;weapon:WeaponAttack}[]{
+  if(phase!=='manipulate'&&springTrapActive(actor,clock?.turnOwnerId,clock?.round))return [];
   const traits:TraitRef[]=phase==='manipulate'?[{id:'manipulate'}]:phase==='departure'||phase==='stationary'?[{id:'move'}]:[];
   const event:RuleEvent={id:'legacy:trigger',transactionId:'legacy:trigger',actorId:actor.id,actionId:'legacy:'+phase,
     targetIds:[],type:phase==='manipulate'?'action.started':phase==='ranged'?'check.before':phase==='departure'?'movement.leave':'action.completed',data:{}};
