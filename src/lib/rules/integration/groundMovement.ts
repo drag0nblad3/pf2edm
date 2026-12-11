@@ -1,3 +1,4 @@
+import {reviewedSwimTurn} from '../combat/waterMovement';
 import {jumpCells} from '../combat/jumping';
 import {contactsGroundDuringMove} from '../combat/groundContact';
 import {assuranceResult} from '../exploration/medicineFeats';
@@ -11,7 +12,7 @@ import { strikePilotIssues, type StrikeGeometry } from './atomicStrike';
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
 import { computeReachableCells, getTileElevationFt, tileKey, hasCondition } from '../../combatEngine';
 import { reactiveStrikeCandidates, movementSuppressesReactions } from './legacyReactiveStrike';
-import { reviewedHorizontalFlightCells,reviewedSwimSpeed } from '../combat/reachability';
+import { reviewedHorizontalFlightCells } from '../combat/reachability';
 export type GroundMoveMode='step'|'stride'|'crawl';
 export type BoardMoveMode=GroundMoveMode|'fly'|'swim'|'tumble'|'climb'|'sneak'|'leap'|'quick_jump';
 /** Only ordinary ground modes may use the transitional board fallback. */
@@ -42,7 +43,7 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   if(assured){const skill=mode==='tumble'?'acrobatics':mode==='sneak'?'stealth':'athletics';if((mode!=='climb'&&mode!=='tumble'&&mode!=='quick_jump'&&mode!=='sneak')||assuranceResult(actor,skill,actor.level,actor.skillRanks?.[skill]??0)===undefined)return {route:'rejected',reason:'Assurance unavailable'};}
   const rider=actor.mountedRiderId?state.find(c=>c.id===actor.mountedRiderId):undefined;
   if(actor.mountedRiderId&&(!rider||rider.mountedOnId!==actor.id||rider.defeated||rider.x!==actor.x||rider.y!==actor.y||rider.zFt!==actor.zFt||special||mode==='fly'))return {route:'rejected',reason:'Unsupported mounted movement'};
-  if(mode==='swim'&&(reviewedSwimSpeed(actor)===undefined||geometry.strike?.turnOwnerId!==actor.id||actor.mountedRiderId||hasCondition(actor,'Flying')))return {route:'rejected',reason:'Swim requires an acquired swim Speed and acting unmounted swimmer'};
+  if(mode==='swim'&&(!reviewedSwimTurn(state,actor,geometry.strike?.turnOwnerId)||actor.mountedRiderId||hasCondition(actor,'Flying')))return {route:'rejected',reason:'Swim requires an acquired swim Speed and acting unmounted swimmer'};
   if(mode==='fly'&&geometry.strike?.turnOwnerId!==actor.id)return {route:'rejected',reason:'Reviewed flight requires authoritative acting turn'};
   const cells=jumping?jumpCells(actor,mode,encounter,tileMap,state,assured):mode==='fly'?reviewedHorizontalFlightCells(actor,encounter,tileMap,state,exactPath):computeReachableCells(actor,encounter,tileMap,[...state],mode,undefined,false,exactPath);
   const cell=cells.get(tileKey(x,y));
