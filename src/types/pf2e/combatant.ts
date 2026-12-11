@@ -1,3 +1,4 @@
+import type {ConstructPrototypeChoice} from '../../lib/rules/integration/constructCompanion';
 import type { CompiledEffectState } from '../../lib/rules/effects/compiledEffects';
 import type { SourceScopedEffect } from '../../lib/rules/effects/sourceScopedEffects';
 import type { AttributeKey, SkillKey, SaveKey, ProficiencyRank, VisionType, ExplorationActivity, RangerTerrain } from './core';
@@ -178,6 +179,7 @@ export interface Combatant {
   defeated: boolean;
   // Minion, Eidolon & Animal Companion RAW fields
   companionKind?: CompanionKind;
+  constructPrototype?: ConstructPrototypeChoice;
   masterCombatantId?: string;
   size?: 'Tiny' | 'Small' | 'Medium' | 'Large' | 'Huge' | 'Gargantuan';
   spaceSquares?: number;
