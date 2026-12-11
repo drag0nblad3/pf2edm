@@ -1,3 +1,4 @@
+import {effectiveCombatSkillRank,temporaryMutagenRolledDegree} from '../lib/rules/integration/temporaryMutagenSkills';
 import {isPrototypeConstruct} from '../lib/rules/integration/constructCompanion';
 import {commanderBannerFearModifiers} from '../lib/rules/integration/commanderBannerAura';
 import {executeBoardShove} from './executeBoardShove';
@@ -66,7 +67,7 @@ export function executeLegacyBoardSkill(ports:Ports,
   const { encounter, encounterLevel, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, resolverPending, combatants, round, setScoundrelStepDraft, repositionDraft, setRepositionDraft, setMoveMode, focusActionAndReturn, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, turnOwner, checkpointBlocked, activeCombatant, canPay, selectedTarget, pushLog, boardStrikeGeometry, dispatchBoardTransaction, spawnFloat, spawnVfx, spawnImmunityOverlay, showResultBanner, triggerUnitSlide, recordEnemySaveOrPercDeduction, applyDamageToCombatant, spendActions, runChecksWithHeroPoints, resolvePreparedAid } = ports;
     if(pendingHeroReroll)return;
     if (!activeCombatant || activeCombatant.side !== 'pc' || !canPay(activeCombatant,1)) return;
-    if(assuranceSkill&&(!canPay(activeCombatant,1)||cannotAct(activeCombatant)||assuranceResult(activeCombatant,assuranceSkill,activeCombatant.level,activeCombatant.skillRanks?.[assuranceSkill]??0)===undefined))return;
+    if(assuranceSkill&&(!canPay(activeCombatant,1)||cannotAct(activeCombatant)||assuranceResult(activeCombatant,assuranceSkill,activeCombatant.level,effectiveCombatSkillRank(activeCombatant,assuranceSkill)??0)===undefined))return;
     if(assuranceSkill&&!(kind==='aid'?AID_ASSURANCE_SKILLS.some(s=>s===assuranceSkill):kind==='escape'?['athletics','acrobatics'].includes(assuranceSkill):kind==='demoralize'?assuranceSkill==='intimidation':kind==='feint'?assuranceSkill==='deception':['trip','shove','reposition','grapple','disarm'].includes(kind)&&assuranceSkill==='athletics'))return;
 
     if(overextend&&(kind!=='feint'||!ownsOverextendingFeint(activeCombatant)))return;
@@ -397,6 +398,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     if(!fixed)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:isAttackManeuver?consumeMonsterHunterReward(consumeGuidance(c.conditions),'Monster Hunter',target.id):consumeGuidance(c.conditions)}:c));
     // Hero Point: a failed maneuver can be rerolled before its outcome is applied.
     const maneuverActor = activeCombatant;
+    const rolledDegreeOf=(n:number)=>temporaryMutagenRolledDegree(maneuverActor.conditions,maneuverSkill,kind,evaluateDegreeOfSuccess(n,n+effectiveMod,skillMap.dc));
     if(fixed)finishManeuver(10);
     else runChecksWithHeroPoints([{
       pc: maneuverActor,
@@ -405,15 +407,16 @@ export function executeLegacyBoardSkill(ports:Ports,
       dc: skillMap.dc,
       nat: rollD20(),
       totalOf: (n) => n + effectiveMod,
-      degreeOf: (n) => evaluateDegreeOfSuccess(n, n + effectiveMod, skillMap.dc),
+      degreeOf: rolledDegreeOf,
       apply: (n) => finishManeuver(n),
     }]);
     function finishManeuver(nat: number) {
     if (!activeCombatant || !target || !skillMap) return;
     const total = fixed?.total??nat + effectiveMod;
-    const deg = fixed?.degree??evaluateDegreeOfSuccess(nat, total, skillMap.dc);
+    const rawDegree=evaluateDegreeOfSuccess(nat,total,skillMap.dc);
+    const deg = fixed?.degree??rolledDegreeOf(nat);
     if(bravado||skillStratagem)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:bravado?panacheAfterBravado(c.conditions,deg,c.id):c.conditions,devisedRoll:skillStratagem?null:c.devisedRoll}:c));
-    const statDeducedNote = fixed?'':recordEnemySaveOrPercDeduction(target, skillMap.stat, nat, total, deg, skillMap.dc);
+    const statDeducedNote = fixed?'':recordEnemySaveOrPercDeduction(target, skillMap.stat, nat, total, rawDegree, skillMap.dc);
     const succeeded = deg === 'success' || deg === 'criticalSuccess';
     playSfx(succeeded ? 'hit' : 'miss');
     focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, { x: target.x, y: target.y }], 880);
