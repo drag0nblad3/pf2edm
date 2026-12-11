@@ -183,12 +183,25 @@ for(const item of wornSaves.records){
  const ids=new Set<string>();
  for(const m of item.saveModifiers){
   const id=item.id+'/rule:'+m.index,rule=raw.system.rules[m.index];
-  assert.equal(rule.key,'FlatModifier',id);assert.equal(rule.type,m.type,id);assert.notEqual(rule.ignored,true,id);
-  assert.deepEqual(m.selectors,[rule.selector].flat().filter(s=>['saving-throw',...saveKeys,...saveKeys.map(k=>k+'-dc')].includes(s)),id);
+  assert.equal(rule.key,'FlatModifier',id);assert.notEqual(rule.ignored,true,id);
+  // Ordinary save projections intentionally exclude unbound DC modifiers.
+  // The two explicit prose-reviewed exceptions have separate source contracts.
+  const greaves=item.id==='equipment:jroRwrcUuYg9m1YU',everair=item.id==='equipment:cw3onzGfq0Ori5Mn';
+  assert.equal(m.type,everair?'item':rule.type,id);
+  assert.deepEqual(m.selectors,[rule.selector].flat().filter(s=>['saving-throw',...saveKeys,...(greaves?['fortitude-dc','reflex-dc']:[])].includes(s)),id);
   if('variant' in m&&m.variant){
    assert.equal(item.id,'equipment:P9v4lpVpLlL7AGnw');
    assert.equal(m.variant,'fear');assert.equal(m.value,3);assert.deepEqual(m.predicate,['item:trait:fear']);
    assert.match(raw.system.description.value,/bonus increases to \+3 if the effect has the fear trait/i);
+  }else if(greaves){
+   const option=m.index===1?'forced-movement':'inflicts:prone';
+   assert.deepEqual(rule.predicate,[{or:[option,'golden-greaves']}],id);
+   assert.deepEqual(m.predicate,[option],id);assert.equal(m.value,rule.value,id);
+  }else if(everair){
+   assert.deepEqual(rule.predicate,['inhaled'],id);
+   assert.deepEqual(m.predicate,['inhaled','item:trait:poison'],id);
+   assert.match(raw.system.description.value,/\+1 item bonus to Fortitude saving throws against inhaled poisons/);
+   assert.equal(m.value,rule.value,id);
   }else{assert.equal(rule.value,m.value,id);assert.deepEqual(rule.predicate??[],m.predicate,id);}
   ids.add(id);
  }
