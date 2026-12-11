@@ -23,7 +23,7 @@ export const armorModifications:readonly ArmorModification[]=[
  {id:'class-features:jHE4fPwU0sSIAjMo',name:'Otherworldly Protection',resistance:{types:['spirit'],base:3,otherworldly:true}},
 ];
 export const armorBreakthroughParent='class-features:78HIjRbGoONMpF31',armorRevolutionParent='class-features:tXbadIT3LzwuSR19';
-type ArmorUpgrade={id:string;name:string;physical?:string;initial?:readonly string[];breakthrough?:readonly string[]};
+type ArmorUpgrade={id:string;name:string;suit?:string;physical?:string;initial?:readonly string[];breakthrough?:readonly string[]};
 const armorPhysical:readonly ArmorUpgrade[]=[
  {id:'class-features:svGLZdD4PF7miAKA',name:'Dense Plating',physical:'slashing'},
  {id:'class-features:hwqaS9m2RwGe0kJk',name:'Layered Mesh',physical:'piercing'},
@@ -42,11 +42,18 @@ const revolutionaryUpgrades:readonly ArmorUpgrade[]=[
  {id:'class-features:82rxCGBb5qf9fwbp',name:'Incredible Resistance',breakthrough:armorPhysical.map(m=>m.id)},
  {id:'class-features:8jELNQUBMAXUj3zR',name:'Physical Protections',breakthrough:armorPhysical.map(m=>m.id)}
 ];
-type ArmorChoiceRecord=Pick<ImportedFeat,'publishedFeatSourceId'>;
+type ArmorChoiceRecord=Pick<ImportedFeat,'publishedFeatSourceId'|'extra'>;
 export function armorProgressionChoices(owned:readonly ArmorChoiceRecord[],level:number){
  const ids=new Set(owned.map(f=>f.publishedFeatSourceId));
  if(!ids.has(ARMOR_INNOVATION))return [];
- return (level===7?breakthroughUpgrades:level===15?revolutionaryUpgrades:[]).filter(m=>!ids.has(m.id)&&(!m.initial||m.initial.some(id=>ids.has(id)))&&(!m.breakthrough||m.breakthrough.some(id=>ids.has(id))));
+ const suits=owned.filter(f=>f.publishedFeatSourceId===ARMOR_INNOVATION);
+ const suit=suits.length===1?suits[0].extra:undefined;
+ const priorResistance=armorModifications.filter(m=>m.resistance&&ids.has(m.id));
+ // The source allows unused initial modifications in either later slot.
+ // Enhanced Resistance with multiple possible recipients needs its own
+ // explicit nested choice; never silently boost all of them.
+ const available:readonly ArmorUpgrade[]=level===7?[...breakthroughUpgrades,...armorModifications]:level===15?[...revolutionaryUpgrades,...armorModifications]:[];
+ return available.filter(m=>!ids.has(m.id)&&(!m.suit||m.suit===suit)&&(!m.initial||m.initial.some(id=>ids.has(id)))&&(!m.breakthrough||m.breakthrough.some(id=>ids.has(id)))&&(m.id!=='class-features:T3742fu7oIM3W6Gz'||priorResistance.length===1));
 }
 function acquiredArmorUpgrade(a:Owner,level:7|15){
  if(!chosenSuit(a))return;
@@ -84,13 +91,23 @@ export function wornArmorInnovationId(a:Combatant):string|undefined{
  const suit=innovationArmorCatalog(a);
  return a.side==='pc'&&!a.masterCombatantId&&suit&&a.armorCheck?.sourceId===suit.id&&a.armorCheck.grantedItemId?a.armorCheck.grantedItemId:undefined;
 }
+function activeArmorModifications(a:Owner,b:ArmorUpgrade|undefined,r:ArmorUpgrade|undefined):ArmorModification[]{
+ const initial=chosenSuit(a)?.modification;
+ if(!initial)return [];
+ return [initial,...armorModifications.filter(m=>m.id===b?.id||m.id===r?.id)];
+}
 export function innovationArmorResistances(a:Combatant,overdriveActive=false):{type:string;value:number}[]{
  if(!wornArmorInnovationId(a))return [];
- const resistance=chosenSuit(a)?.modification.resistance,b=acquiredArmorUpgrade(a,7),r=acquiredArmorUpgrade(a,15);
- const hasUpgrade=(id:string)=>b?.id===id||r?.id===id;
+ const b=acquiredArmorUpgrade(a,7),r=acquiredArmorUpgrade(a,15);
+ const mods=activeArmorModifications(a,b,r);
+ // A later initial resistance does not change the recipient of an
+ // already acquired Enhanced Resistance.
+ const enhanced=b?.id==='class-features:T3742fu7oIM3W6Gz'?mods[0].id:r?.id==='class-features:T3742fu7oIM3W6Gz'?mods.find(m=>m.resistance)?.id:undefined;
  const half=Math.floor(a.level/2),rows:{type:string;value:number}[]=[];
- if(resistance){
-  const value=resistance.base+(hasUpgrade('class-features:T3742fu7oIM3W6Gz')?a.level:half)+(overdriveActive?(resistance.overdriveBonus??0):0);
+ for(const m of mods){
+  const resistance=m.resistance;
+  if(!resistance)continue;
+  const value=resistance.base+(m.id===enhanced?a.level:half)+(overdriveActive?(resistance.overdriveBonus??0):0);
   const types=[...resistance.types];
   if(resistance.otherworldly){
    types.push(a.voidHealing?'vitality':'void');
@@ -114,10 +131,11 @@ export function innovationArmorSpellDefense(a:Combatant,actualSpell:boolean):Num
 /** Same typed modifier pipeline as other live statistic contributions. */
 export function innovationArmorModifiers(a:Combatant,selector:string,overdriveActive=false):NumericModifier[]{
  if(!wornArmorInnovationId(a))return [];
- const upgrade=[acquiredArmorUpgrade(a,7),acquiredArmorUpgrade(a,15)].find(u=>u?.id==='class-features:V5qmKLmI3RL68RGb');
+ const b=acquiredArmorUpgrade(a,7),r=acquiredArmorUpgrade(a,15);
+ const upgrade=[b,r].find(u=>u?.id==='class-features:V5qmKLmI3RL68RGb');
  if(selector==='land-speed'&&upgrade)return [{source:upgrade.id,type:'status',value:overdriveActive?(a.skillRanks?.crafting??0)>=8?30:20:10}];
- const m=chosenSuit(a)?.modification,rule=m?.modifier;
- if(!m||!rule||rule.selector!==selector)return [];
+ const m=activeArmorModifications(a,b,r).find(m=>m.modifier?.selector===selector),rule=m?.modifier;
+ if(!m||!rule)return [];
  const value=overdriveActive?(rule.master!==undefined&&(a.skillRanks?.crafting??0)>=6?rule.master:rule.overdrive):rule.base;
  return value?[{source:m.id,type:rule.type,value}]:[];
 }
