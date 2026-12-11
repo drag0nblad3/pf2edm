@@ -1,4 +1,5 @@
 import type {CharacterSheet,Combatant,DailyResources,WeaponAttack,InventoryItemEntry} from '../../../types/pf2e';
+import {ownedArmorInnovation,wornArmorInnovationId} from './inventorArmorInnovation';
 import {ownsClassChoice} from '../imports/classChoiceAuthority';
 import {lookupEquipment} from '../../equipmentCompendium';
 
@@ -49,8 +50,13 @@ export function wieldedInnovation(a:Combatant):WeaponAttack|undefined{
  return w&&eligibleWeapon(w)&&i.modification===ENTANGLING_FORM&&(a.heldWeaponHands?.[w.id]??0)>=(w.attackHands??w.handsRequired??1)?w:undefined;
 }
 
+/** Common physical item authority for weapon and worn armor activities. */
+export function activeInnovationItemId(a:Combatant):string|undefined{
+ if(a.defeated)return;
+ return wieldedInnovation(a)?a.weaponInnovation?.itemId:wornArmorInnovationId(a);
+}
 export function retuneInnovation(pc:CharacterSheet,daily:DailyResources|undefined):DailyResources|undefined{
- const innovation=projectWeaponInnovation(pc);
+ const innovation=projectWeaponInnovation(pc)??(ownedArmorInnovation(pc)?{itemId:ownedArmorInnovation(pc)!.id}:undefined);
  if(!innovation||daily?.unstableInnovationItemId!==innovation.itemId)return daily;
  const next={...daily};delete next.unstableInnovationItemId;return next;
 }
