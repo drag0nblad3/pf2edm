@@ -1,4 +1,5 @@
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {stagedEquipmentArmorClass} from '../integration/stagedEquipmentModifiers';
 import {sereneWillModifiers,sereneSaveDegree} from '../integration/sereneMutagenRules';
 import {timedConsumableFearSuccessUpgrade,timedConsumablePerceptionModifiers,timedConsumableSkillModifiers,timedConsumableScopedSaveModifiers,timedConsumableSaveDrawbacks,timedConsumableFortitudeDegree,timedConsumableDexAttackModifiers,timedConsumableBombCoverReduction,timedConsumableWeaponAttackDrawbacks,timedConsumableUnarmedAttackModifiers,type AfflictionSaveContext} from '../integration/timedConsumableEffects';
 import {lookupEquipment,isPublishedBomb} from '../../equipmentCompendium';
@@ -257,11 +258,13 @@ export function getEffectiveAC(
     if(isPublishedBomb(bomb)&&bomb.t.includes('alchemical'))coverBonus=Math.max(0,coverBonus-timedConsumableBombCoverReduction(attacker.conditions));
   }
   if(coverBonus>0)candidates.push({source:'Cover',type:'circumstance',value:coverBonus});
-  const resolved=stackModifiers([...candidates,...(opts?.extraModifiers??[])],opts?.modifierAdjustments);
+  const composed=stanceAcModifiers(target).item===0?stagedEquipmentArmorClass(target,[...candidates,...(opts?.extraModifiers??[])],opts?.modifierAdjustments):undefined;
+  const resolved=composed??stackModifiers([...candidates,...(opts?.extraModifiers??[])],opts?.modifierAdjustments);
   const applied=resolved.trace.filter(t=>t.applied).map(t=>t.modifier);
   const circumstanceBonus=applied.filter(m=>m.type==='circumstance'&&m.value>0).reduce((n,m)=>n+m.value,0);
-  const breakdown=[`Base ${target.ac}`,...applied.map(m=>`${m.value>0?'+':''}${m.value} ${m.source}`)];
-  return {ac:target.ac+resolved.total,isOffGuard,coverBonus,breakdown,circumstanceBonus,modifierTrace:resolved.trace,modifierAdjustmentTrace:resolved.adjustmentTrace,featIssues:owned.issues};
+  const baseAC=composed?.base??target.ac;
+  const breakdown=[`Base ${baseAC}`,...applied.map(m=>`${m.value>0?'+':''}${m.value} ${m.source}`)];
+  return {ac:baseAC+resolved.total,isOffGuard,coverBonus,breakdown,circumstanceBonus,modifierTrace:resolved.trace,modifierAdjustmentTrace:resolved.adjustmentTrace,featIssues:owned.issues};
 }
 
 /** Cover bonus to a Reflex save against an area effect originating from (ox, oy). */
