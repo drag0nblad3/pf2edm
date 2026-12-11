@@ -168,8 +168,10 @@ export function stageDirectClassFeatures(pc:CharacterSheet,staged:CharacterSheet
     if(!edge||grant.choices.length&&!extra&&!taggedTargets||grant.grants.length&&!targets&&!actionTargets&&!featTargets&&!taggedTargets){unresolved.push(grant);continue;}
     const parent=passiveClassEdgeFeat(edge);
     if(!parent){unresolved.push(grant);continue;}
-    const record:ImportedFeat={...parent,id:'class-edge:'+edge.classId+':'+edge.edge,
-      ...(extra?{extra}:{}),summary:'Mandatory class feature acquired at level '+edge.level};
+    const parentId='class-edge:'+edge.classId+':'+edge.edge;
+    const embedded=taggedTargets?.find(t=>t.id===parentId&&t.publishedFeatSourceId===grant.sourceId);
+    const record:ImportedFeat={...parent,id:parentId,
+      ...(embedded?.extra?{extra:embedded.extra}:extra?{extra}:{}),summary:'Mandatory class feature acquired at level '+edge.level};
     const children:ImportedFeat[]=(targets??[]).flatMap(target=>target?[{
       id:record.id+':grant:'+target.childId,name:target.childName,category:'Feature' as const,level:edge.level,
       actions:'passive' as const,ruleStatus:'resolved' as const,publishedFeatSourceId:target.childId,sourceBook:target.childBook,
@@ -182,7 +184,7 @@ export function stageDirectClassFeatures(pc:CharacterSheet,staged:CharacterSheet
         actions,traits:[...target.traits],ruleStatus:'resolved',publishedFeatSourceId:target.childId,sourceBook:target.childBook,
         summary:'Granted by '+edge.sourceName});
     }
-    children.push(...(featTargets??[]),...(taggedTargets??[]));
+    children.push(...(featTargets??[]),...(taggedTargets??[]).filter(t=>t.id!==parentId));
     const updated=addMandatoryFeatures(character,[record,...children]);
     if(!updated){unresolved.push(grant);continue;}
     if(updated!==character)highlights.push('Class feature: '+edge.sourceName+(children.length?' — '+children.map(c=>c.name).join(', '):''));
