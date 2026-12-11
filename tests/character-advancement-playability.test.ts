@@ -152,7 +152,13 @@ for(const className of names){
    assert.equal(guardian.wornArmorCategory,'medium');
    assert.equal(dyingMaximum(guardian),5);
    assert.ok(projectPacketDefenses(guardian).resistances.some(r=>r.type==='physical'&&r.value===2));
-   assert.ok(!projectPacketDefenses({...guardian,wornArmorCategory:'light'}).resistances.some(r=>r.type==='physical'));
+   // Test genuinely equipped light armor, not an inconsistent category label
+   // on an actor whose canonical armor source still identifies medium armor.
+   const lightSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Guardian',3),armorId:'leather'});
+   const lightGuardian=initializeCombatants([lightSheet],encounter,[]).find(c=>c.side==='pc')!;
+   assert.equal(lightGuardian.wornArmorCategory,'light');
+   assert.ok(lightGuardian.armorCheck&&lightGuardian.armorCheck.sourceId!==guardian.armorCheck?.sourceId);
+   assert.ok(!projectPacketDefenses(lightGuardian).resistances.some(r=>r.type==='physical'));
    const injured={...guardian,currentHp:1,conditions:[{name:'Wounded' as const,value:1}]};
    const hit=applyCombatDamage([injured],{targetId:injured.id,rawDamage:10,damageType:'slashing',isCrit:true},injured.id,()=>10).state[0];
    assert.equal(hit.currentHp,0);
