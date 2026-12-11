@@ -75,7 +75,7 @@ export function nativeClassLandSpeedBonus(actor:Combatant):number{
 }
 export type ReachableMovementMode='stride'|'step'|'tumble'|'climb'|'fly'|'swim'|'crawl'|'sneak';
 /** Shared effective movement allowance; legality is checked separately. */
-export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Combatant[],mode:ReachableMovementMode,customSpeedFt?:number):number{
+export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Combatant[],mode:ReachableMovementMode,customSpeedFt?:number,stepDistanceFt=5):number{
   const isFlying=mode!=='crawl'&&(mode==='fly'||hasCondition(actor,'Flying'));
   // Encumbered: -10 ft Speed (minimum 5 ft).
   const effects=projectCombatConditions(actor);
@@ -103,7 +103,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   if(speed===0||mode==='crawl'&&crawlDistance(actor,speed)===0)return derivedSwim??0;
   const maxCost =
     mode === 'crawl' ? crawlDistance(actor,speed) : mode === 'step'
-      ? 5
+      ? stepDistanceFt
       : mode === 'sneak'
       ? skillMovementAllowance(actor,mode,speed,verySneakyMaxDistance(actor,speed))
       : mode === 'climb'
@@ -123,7 +123,8 @@ export function computeReachableCells(
   mode: ReachableMovementMode = 'stride',
   customSpeedFt?: number,
   horizontalFlightOnly=false,
-  exactPath?:readonly string[]
+  exactPath?:readonly string[],
+  stepDistanceFt=5
 ): Map<string, ReachableCell> {
   // Use the same inherited movement permission as the transactional planner.
   if(combatActionRestrictions(actor,{id:mode,traits:['move']}).length)return new Map();
@@ -132,7 +133,7 @@ export function computeReachableCells(
   if(mode==='swim'&&(!waterFootprint(actor,tileMap)||actor.mountedOnId||actor.mountedRiderId||hasCondition(actor,'Flying')))return new Map();
   if(mode==='crawl'&&!hasCondition(actor,'Prone'))return new Map();
   const profile=movementTraversalProfile(actor,mode,allCombatants,encounter,tileMap);
-  const maxCost=movementAllowanceFt(actor,allCombatants,mode,customSpeedFt);
+  const maxCost=movementAllowanceFt(actor,allCombatants,mode,customSpeedFt,stepDistanceFt);
   if(maxCost===0)return new Map();
 
   const occupiedByEnemy = new Map<string, Set<string>>();
