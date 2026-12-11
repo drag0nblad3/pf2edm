@@ -1,3 +1,4 @@
+import {armorModifications,innovationSuits} from './rules/integration/inventorArmorInnovation';
 import {characterSourceRevision,classLevelFeatureRequirements} from './characterSourceFacts';
 import type {ImportedFeat,SkillKey} from '../types/pf2e';
 
@@ -45,7 +46,7 @@ const bodyIkons=[
 ];
 const groups:Group[]=[
  {className:'Inventor',level:1,parentId:'class-features:jIAgXe2FetAKBwt7',name:'Innovation',flags:['innovation'],options:[{...passive('inventor','Pathfinder Guns & Gears',[['bok3P78CMchFibxC','Weapon Innovation']])[0],selectionLabel:'Weapon Innovation — primary melee weapon (Entangling Form)',children:passive('inventor','Pathfinder Guns & Gears',[['Z1au5zxYcjZvdQpd','Entangling Form']])},
- ...([['equipment:N42lmp3Ft6EsSvzg','Power Suit'],['equipment:56CTZheeNhNPpLo1','Subterfuge Suit']] as const).map(([id,name])=>({...passive('inventor','Pathfinder Guns & Gears',[['fpwtpm8pdwO1I6MO','Armor Innovation']])[0],extra:id,selectionLabel:'Armor Innovation — '+name+' (Harmonic Oscillator; replaces starting armor)',children:passive('inventor','Pathfinder Guns & Gears',[['dsy2w4LfjMIWgy5D','Harmonic Oscillator']])}))]},
+ ...innovationSuits.flatMap(suit=>armorModifications.filter(m=>!m.suit||m.suit===suit.id).map(m=>({...passive('inventor','Pathfinder Guns & Gears',[['fpwtpm8pdwO1I6MO','Armor Innovation']])[0],extra:suit.id,selectionLabel:'Armor Innovation — '+suit.name+' ('+m.name+'; replaces starting armor)',children:passive('inventor','Pathfinder Guns & Gears',[[m.id.replace('class-features:',''),m.name]])})))]},
  {className:'Exemplar',level:1,parentId:'class-features:GtxSH6TudkQoKToW',name:'Divine Spark and Ikons',flags:['firstIkon','secondIkon','thirdIkon'],options:bodyIkons,fixed:{index:0,uuid:'Compendium.pf2e.actionspf2e.Item.Shift Immanence',option:exemplarAction('9cGJBXSJW6EpgibP','Shift Immanence',1,['divine','exemplar'])}},
  {className:'Animist',level:1,parentId:'class-features:P3rO6yeGY7YbccRG',name:'Animistic Practice',flags:['animisticPractice'],options:[
    animistPractice('NRQOorKeZ310FXuk','Seer',animistFeat('0CjMvMLW6kL1TO6e','Apparition Sense','passive',['animist','divine'])),
