@@ -13,21 +13,21 @@ export const constructPrototypeRules={
  hpBase:10,hpPerLevel:6,speed:25,
  immunities:['bleed','death-effects','disease','doomed','drained','fatigued','healing','necromancy','nonlethal-attacks','paralyzed','poison','sickened','unconscious'],
 } as const;
-export type ConstructModification='amphibious-construction'|'accelerated-mobility'|'increased-size'|'wonder-gears'|'projectile-launcher-b'|'projectile-launcher-p';
+export type ConstructModification='sensory-array'|'amphibious-construction'|'accelerated-mobility'|'increased-size'|'wonder-gears'|'projectile-launcher-b'|'projectile-launcher-p';
 export interface ConstructPrototypeChoice{
  sourceId:typeof CONSTRUCT_INNOVATION;
  size:'Small'|'Medium';
  secondary:'piercing'|'slashing';
  modification:ConstructModification;
 }
-export const modifications:readonly ConstructModification[]=['amphibious-construction','accelerated-mobility','increased-size','wonder-gears','projectile-launcher-b','projectile-launcher-p'];
+export const modifications:readonly ConstructModification[]=['sensory-array','amphibious-construction','accelerated-mobility','increased-size','wonder-gears','projectile-launcher-b','projectile-launcher-p'];
 export function validConstructChoice(c:ConstructPrototypeChoice|undefined):c is ConstructPrototypeChoice{
  return !!c&&c.sourceId===CONSTRUCT_INNOVATION&&['Small','Medium'].includes(c.size)&&['piercing','slashing'].includes(c.secondary)&&modifications.includes(c.modification);
 }
 export function ownsConstructInnovation(a:Pick<CharacterSheet,'id'|'className'|'level'|'feats'>|Combatant){
  return a.className==='Inventor'&&(!('side' in a)||a.side==='pc'&&!a.masterCombatantId)&&ownsClassChoice(a,{className:'Inventor',level:1,parentId:innovationParent,choiceId:CONSTRUCT_INNOVATION});
 }
-const modificationLabels:Record<ConstructModification,string>={'amphibious-construction':'Amphibious Construction','accelerated-mobility':'Accelerated Mobility','increased-size':'Increased Size','wonder-gears':'Wonder Gears','projectile-launcher-b':'Projectile Launcher (B)','projectile-launcher-p':'Projectile Launcher (P)'};
+const modificationLabels:Record<ConstructModification,string>={'sensory-array':'Sensory Array','amphibious-construction':'Amphibious Construction','accelerated-mobility':'Accelerated Mobility','increased-size':'Increased Size','wonder-gears':'Wonder Gears','projectile-launcher-b':'Projectile Launcher (B)','projectile-launcher-p':'Projectile Launcher (P)'};
 export const constructChoiceOptions=(['Small','Medium'] as const).flatMap(size=>(['piercing','slashing'] as const).flatMap(secondary=>modifications.map(modification=>{
  const choice:ConstructPrototypeChoice={sourceId:CONSTRUCT_INNOVATION,size,secondary,modification};
  return {choice,extra:[size,secondary,modification].join(':'),label:'Construct Innovation — '+(modification==='increased-size'?'Large (base '+size+')':size)+', '+secondary+', '+modificationLabels[modification]};
@@ -56,7 +56,7 @@ export function createPrototypeConstruct(id:string,name:string,level:number,choi
  const maxHp=rules.hpBase+(rules.hpPerLevel+attrs.con)*level;
  return {id,name:name.trim()||'Prototype',kind:'minion',subtype:'Prototype Construct',constructPrototype:{...choice},
   size:choice.modification==='increased-size'?'Large':choice.size,maxHp,ac:10+prof+attrs.dex,
-  speedFt:choice.modification==='accelerated-mobility'?40:rules.speed,perception:prof+attrs.wis,vision:'normal',
+  speedFt:choice.modification==='accelerated-mobility'?40:rules.speed,perception:prof+attrs.wis,vision:choice.modification==='sensory-array'?'darkvision':'normal',
   saves:{fortitude:prof+attrs.con,reflex:prof+attrs.dex,will:prof+attrs.wis},skills,weapons,
   portraitColor:'#7D8796'};
 }
@@ -71,7 +71,7 @@ export function constructCombatFacts(owner:CharacterSheet,comp:CompanionProfile)
  if(!ownedPrototype(owner,comp))return {};
  const skillRanks:Partial<Record<SkillKey,ProficiencyRank>>={acrobatics:2,athletics:2};
  if(comp.constructPrototype?.modification==='wonder-gears')Object.assign(skillRanks,{intimidation:2,stealth:2,survival:2});
- return {constructPrototype:{...comp.constructPrototype!},constructBreakage:comp.constructBreakage?{...comp.constructBreakage,breakRounds:[...comp.constructBreakage.breakRounds]}:undefined,traits:['construct','minion'],immunities:[...constructPrototypeRules.immunities],playerAttributes:{...constructPrototypeRules.attributes} as Record<AttributeKey,number>,skillRanks};
+ return {constructPrototype:{...comp.constructPrototype!},constructBreakage:comp.constructBreakage?{...comp.constructBreakage,breakRounds:[...comp.constructBreakage.breakRounds]}:undefined,vision:comp.constructPrototype?.modification==='sensory-array'?'darkvision':'normal',traits:['construct','minion'],immunities:[...constructPrototypeRules.immunities],playerAttributes:{...constructPrototypeRules.attributes} as Record<AttributeKey,number>,skillRanks};
 }
 export function isPrototypeConstruct(a:Partial<Pick<Combatant,'constructPrototype'|'companionKind'|'masterCombatantId'|'isSummoned'>>){
  return a.companionKind==='minion'&&!!a.masterCombatantId&&!a.isSummoned&&validConstructChoice(a.constructPrototype);
