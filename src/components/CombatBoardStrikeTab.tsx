@@ -1,5 +1,6 @@
 import {wieldedParryWeapon,weaponParryAC} from '../lib/rules/traits/weaponParry';
-import {previewBasicAction,weaponParryRequest} from '../lib/rules/integration/basicCombatActions';
+import {versatileStrikeDamageType} from '../lib/rules/traits/weaponProfile';
+import {previewBasicAction,weaponParryRequest,strikeRequest} from '../lib/rules/integration/basicCombatActions';
 import {effectiveShieldHardness,effectiveShieldWeapon,isShieldAttachment,strikeRangeIncrement} from '../lib/playerRules';
 import {weaponRangeLabel} from '../lib/rules/combat/weaponRange';
 import {lightningSwapAcquired,lightningSwapChoices,lightningSwapRequest,planLightningSwap} from '../lib/rules/integration/equipmentActions';
@@ -64,6 +65,7 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                               const held=weaponHeld(activeCombatant,w);const ready=weaponReady(activeCombatant,w);
                               const grip=activeCombatant.heldWeaponHands?.[w.id],gripTraits=weaponGripTraits(w);
                               const gripAction=grip===1?'basic:grip-two':gripTraits.fatalAim?'basic:grip-one':'basic:release-grip';
+                              const alternatives=activeCombatant.side==='pc'?['bludgeoning','piercing','slashing'].filter(type=>type!==w.damageType&&versatileStrikeDamageType(w,type)):[];
                               const parryWeapon=wieldedParryWeapon(activeCombatant,w.id);
                               const parryPreview=parryWeapon?previewBasicAction(combatantSnapshot,weaponParryRequest('preview:parry:'+w.id,activeCombatant.id,w.id),boardStrikeGeometry()):undefined;
                               const parryReady=parryPreview?.route==='resolver'&&parryPreview.result.allowed;
@@ -71,7 +73,7 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                                 buildWeaponInspect(w, atkInfo.bonus, atkInfo.breakdown)
                               );
                               return (
-                                <div key={w.id} className="flex gap-1.5">
+                                <div key={w.id} className="space-y-1"><div className="flex flex-wrap gap-1.5">
                                   <button
                                     type="button"
                                     {...wLp}
@@ -139,6 +141,17 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                                       Reload ({w.reload}◆)
                                     </button>
                                   )}
+                                </div>
+                                  {alternatives.length>0&&<div className="flex flex-wrap gap-1 text-xs" aria-label={w.name+' alternate Strike damage'}>
+                                    {alternatives.map(type=>{
+                                      const geometry=boardStrikeGeometry(true);
+                                      const request=selectedTarget?strikeRequest('preview:versatile:'+w.id+':'+type,activeCombatant.id,selectedTarget.id,w.id,lethality?.nonlethal,type):undefined;
+                                      const preview=request&&selectedTarget?.side==='enemy'&&ready&&!needsReload&&!activeCombatant.finisherUsed&&!stanceStrikeProblem(activeCombatant,w)&&canPay(activeCombatant,1,'strike')?previewBasicAction(combatantSnapshot,request,geometry):undefined;
+                                      const allowed=preview?.route==='resolver'&&preview.result.allowed;
+                                      return <button key={type} type="button" className="min-h-[36px] rounded border border-white/20 px-2 disabled:opacity-40" disabled={!allowed}
+                                        onClick={()=>selectedTarget&&dispatchBoardTransaction(strikeRequest('board:strike:'+(++pilotSequence.current),activeCombatant.id,selectedTarget.id,w.id,lethality?.nonlethal,type),boardStrikeGeometry(true))}>Strike · {type} (1◆)</button>;
+                                    })}
+                                  </div>}
                                 </div>
                               );
                             })}
