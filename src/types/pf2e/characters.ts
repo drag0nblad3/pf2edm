@@ -1,3 +1,5 @@
+import type {ConstructBreakage} from '../../lib/rules/integration/constructVitality';
+import type {ConstructPrototypeChoice} from '../../lib/rules/integration/constructCompanion';
 import type { AttributeKey, SkillKey, SaveKey, ProficiencyRank, VisionType, PfsFaction, ExplorationActivity, WeaponGroup, RangerTerrain } from './core';
 import type { InventoryItemEntry, WeaponAttack } from './equipment';
 import type { SpellEntry, SpellcasterProfile, DailyResources } from './spells';
@@ -230,6 +232,15 @@ export interface CharacterSheetDetails extends ActorSheetDetails {
 }
 
 export interface CompanionProfile {
+  constructPrototype?: ConstructPrototypeChoice;
+  constructAdvanced?:boolean;
+  constructStage?:import('../../lib/rules/integration/constructCompanion').ConstructStage;
+  constructBreakthrough?:import('../../lib/rules/integration/constructCompanion').ConstructBreakthrough;
+  constructRevolutionary?:boolean;
+  constructRevolution?:import('../../lib/rules/integration/constructCompanion').ConstructRevolution;
+  constructDestroyed?:boolean;
+  constructBreakage?:ConstructBreakage;
+  constructVitalityAtSeconds?:number;
   sheetDetails?: ActorSheetDetails;
   id: string;
   name: string;
@@ -424,6 +435,8 @@ export interface CharacterSheet {
   lores: Array<{ name: string; modifier: number; profRank: ProficiencyRank }>;
   weapons: WeaponAttack[];
   shield?: ShieldProfile;
+  /** Ordered source IDs for daily Animist attunement (first is primary). */
+  animistApparitions?: string[];
   spellcasters: SpellcasterProfile[];
   focusPointsMax: number;
   focusPointsCurrent: number;
@@ -443,6 +456,10 @@ export interface CharacterSheet {
   equipmentSourceIds?: Readonly<Record<string, string>>;
   /** Structured PF2e inventory tracking held, worn, stowed, dropped, bulk, and daily invested (attuned) state. */
   inventory?: InventoryItemEntry[];
+  /** Exact inventor innovation item; never derived from name or another copy. */
+  weaponInnovation?:import('../../lib/rules/integration/inventorInnovation').WeaponInnovation;
+  /** Exact granted armor instance; not an inferred equipment label. */
+  armorInnovationItemId?:string;
   /** Confirmed worn item source IDs; invested is an explicit daily choice. */
   wornItemRules?: {sourceId:string;invested:boolean}[];
   /** Explicit invested held weapon for the native Summoner eidolon. */

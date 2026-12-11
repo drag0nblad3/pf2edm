@@ -288,3 +288,5 @@ assert.ok(!previewReviewedSaveAbility(shieldAbilitySnapshot,{...reviewedAbility,
 }
 
 import './rules-atomic-strike.regeneration-boundary.cases';
+
+import './rules-atomic-strike.redirect.cases';

@@ -1,3 +1,4 @@
+import { checkChildAuthorization } from './rules-core-child-authorization.cases';
 import type { ActionDefinition, ActionRequest, RuleContext, RuleSource, StateChange } from '../src/lib/rules/core/contracts';
 import { EffectRegistry } from '../src/lib/rules/core/effectRegistry';
 import { ActionResolver, type ResolverPorts } from '../src/lib/rules/core/actionResolver';
@@ -290,11 +291,8 @@ assert(!resolver.prepareChild(initial.state, { parent, mode: 'reaction', request
 const reactionChild = resolver.prepareChild(initial.state, { parent, mode: 'reaction', request: { ...childRequest, actorId: 'b' } });
 assert(reactionChild.allowed && reactionChild.action?.costs.length === 2 && reactionChild.action.context.instance?.actorId === 'b', 'reaction retains own costs and actor identity');
 assert(initial.state.actions === 3 && initial.state.hits === 0, 'child preparation is pure');
+checkChildAuthorization(registry, ports, initial, parent, childRequest);
 
-const deniedChild = new ActionResolver(registry, { ...ports, authorizeChild: undefined });
-assert(!deniedChild.prepareChild(initial.state, { parent, mode: 'subordinate', request: childRequest }).allowed, 'missing child authorization fails closed');
-const restrictedChild = new ActionResolver(registry, { ...ports, authorizeChild: () => [{ code: 'not-a-step', ruleId: 'test:child', message: 'Not an active step' }] });
-assert(restrictedChild.prepareChild(initial.state, { parent, mode: 'subordinate', request: childRequest }).issues[0].code === 'not-a-step', 'activity authorization rejects unlisted step');
 assert(child.action, 'authorized prepared child available');
 const childScope = scoped.collectForChildRoll(initial.state, childRequest, child.action, { id: 'child-roll', kind: 'save', selector: 'reflex', subjectId: 'b' });
 assert(childScope.context.instance?.id === childRequest.id && childScope.context.instance.rootId === parent.id &&

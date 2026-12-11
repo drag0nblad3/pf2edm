@@ -71,3 +71,12 @@ test('fresh eligibility sees effects before another reaction is offered',()=>{
  const done=d.resumeStart({a:true,b:true},{},p.continuation,decision(p,'d',p.choices[0].id),rng);
  assert.equal(done.status,'continue');assert.equal(done.changes.length,2);
 });
+
+test('exclusive response closes after one accepted reactor, but decline offers the next',()=>{
+ const d=driver(),state={a:true,b:true},e={...event('redirect'),data:{responsePolicy:'first-accepted'}};
+ const p=d.onStart(state,{},e,rng);
+ const accepted=d.resumeStart(state,{},p.continuation,decision(p,'accept',p.choices[0].id),rng);
+ assert.equal(accepted.status,'continue');assert.deepEqual(apply(state,accepted),{a:false,b:true});
+ const declined=d.resumeStart(state,{},p.continuation,decision(p,'decline',null),rng);
+ assert.equal(declined.status,'pending');assert.equal(declined.choices[0].reactorId,'b');
+});

@@ -1,4 +1,6 @@
 import {isElapsedRecoveryLocked} from '../effects/elapsedRecoveryLock';
+import {turretActive} from '../integration/constructCompanion';
+import {isPrototypeConstruct} from '../integration/constructCompanion';
 import {advanceFirstActionCondition} from '../effects/firstActionCondition';
 import {reconcileCombatTemporaryHp,advanceCombatTemporaryHp} from '../integration/combatTemporaryHp';
 import {detectionFor} from './stealthDetection';
@@ -17,7 +19,7 @@ import { restoreExpiredSize, meleeReachFt, type SizeGeometry } from './sizeEffec
 import { creatureDistanceFt, withinCreatureReach } from './gridGeometry';
 
 export function hasCondition(c: Combatant, name: ConditionName): boolean {
-  return c.conditions.some(cond => cond.name===name || name==='Dazzled'&&cond.name==='Champion Revealing Light'&&(cond.value??1)>0);
+  return name==='Immobilized'&&turretActive(c)||c.conditions.some(cond => cond.name===name || name==='Dazzled'&&cond.name==='Champion Revealing Light'&&(cond.value??1)>0);
 }
 
 /** How `observer` perceives `c`: Undetected/Hidden apply to everyone, or only to `vsId` when set (Avoid Notice). */
@@ -189,6 +191,7 @@ export function tickConditionDurations(
 /** True when the creature can't act (for flanking, reactions and turns). */
 export function cannotAct(c: Combatant): boolean {
   return (
+    isPrototypeConstruct(c)&&c.currentHp===0 ||
     c.defeated ||
     hasCondition(c, 'Dying') ||
     hasCondition(c, 'Unconscious') ||

@@ -60,10 +60,14 @@ function ownsTacticParent(pc:CommanderOwner,id:string,level:number){
 export function ownedCommanderTacticNames(pc:CommanderOwner):string[]{
  if(pc.source!=='builder'||pc.className!=='Commander'||!ownsTacticParent(pc,COMMANDER_TACTICS,1))return [];
  return pc.feats.flatMap(f=>{
-  const entry=all.find(e=>f.publishedFeatSourceId==='actions:'+e[1]&&f.name===e[0]&&f.id==='commander-tactic:'+e[1]);
+  const entry=all.find(e=>f.publishedFeatSourceId==='actions:'+e[1]&&f.name===e[0]);
   if(!entry||f.category!=='Feature'||f.level>pc.level||!(f.level===1&&basic.some(e=>e[1]===entry[1])||f.level===7&&ownsTacticParent(pc,EXPERT_TACTICIAN,7))||
      f.isFreeArchetype||f.dailyChoice||f.sourceLink&&(f.sourceLink.documentId!==f.publishedFeatSourceId||f.sourceLink.revision!==characterSourceRevision)||
      pc.feats.filter(x=>x.publishedFeatSourceId===f.publishedFeatSourceId).length!==1)return [];
+  const edge=classLevelFeatureRequirements('Commander',f.level)?.find(g=>g.sourceId===(f.level===1?COMMANDER_TACTICS:EXPERT_TACTICIAN)&&g.identityResolved);
+  const parent=edge?'class-edge:'+edge.classId+':'+edge.edge:undefined;
+  const tagged=!!parent&&pc.feats.some(p=>p.id===parent&&p.publishedFeatSourceId===edge!.sourceId)&&f.id===parent+':grant:'+f.publishedFeatSourceId;
+  if(!tagged&&f.id!=='commander-tactic:'+entry[1])return [];
   const canonical=tacticRecord(entry,f.level);
   return canonical&&canonical.actions===f.actions?[entry[0]]:[];
  });
@@ -106,11 +110,11 @@ export function hasWornCommanderBanner(pc:CharacterSheet):boolean{
 export function commanderSquadLimit(pc:Pick<CharacterSheet,'attributes'>){return Math.max(0,2+pc.attributes.int);}
 export function commanderSquadmates(pc:CharacterSheet,party:readonly CharacterSheet[],daily:DailyResources):string[]{
  const legal=party.filter(a=>a.id!==pc.id).map(a=>a.id),limit=commanderSquadLimit(pc);
- return [...new Set(daily.squadmateIds??legal.slice(0,limit))].filter(id=>legal.includes(id)).slice(0,limit);
+ return [...new Set(daily.commanderSquadmateIds??daily.squadmateIds??legal.slice(0,limit))].filter(id=>legal.includes(id)).slice(0,limit);
 }
 export function toggleCommanderSquadmate(pc:CharacterSheet,party:readonly CharacterSheet[],daily:DailyResources,id:string):DailyResources{
  if(pc.className!=='Commander'||!party.some(a=>a.id===id&&a.id!==pc.id))return daily;
  const selected=commanderSquadmates(pc,party,daily);
- if(selected.includes(id))return {...daily,squadmateIds:selected.filter(x=>x!==id)};
- return selected.length<commanderSquadLimit(pc)?{...daily,squadmateIds:[...selected,id]}:daily;
+ if(selected.includes(id))return {...daily,squadmateIds:selected.filter(x=>x!==id),commanderSquadmateIds:selected.filter(x=>x!==id)};
+ return selected.length<commanderSquadLimit(pc)?{...daily,squadmateIds:[...selected,id],commanderSquadmateIds:[...selected,id]}:daily;
 }

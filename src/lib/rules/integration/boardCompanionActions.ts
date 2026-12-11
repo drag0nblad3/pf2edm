@@ -1,3 +1,6 @@
+import {minionCommandRequest} from './minionCommand';
+import type {ActionRequest} from '../core/contracts';
+import type {GroundGeometry} from './groundMovement';
 import { creatureDistanceFt, nearestLegalAnchor, footprintWidth, creatureSizeRank } from '../combat/gridGeometry';
 import type { Combatant, CombatEncounterData, CombatLogEntry, GridTile } from '../../../types/pf2e';
 import type { PlayerActionKind } from '../../playerRules';
@@ -24,13 +27,20 @@ interface BoardCompanionContext {
   setMoveMode: (mode: BoardMoveMode) => void;
   centerCameraOn: (x: number, y: number) => void;
   pushLog: PushLog;
+  boardStrikeGeometry:()=>GroundGeometry;
+  dispatchBoardTransaction:(request:ActionRequest,geometry:GroundGeometry)=>boolean;
+  nextCommandId:()=>string;
 }
 
 /** Legacy companion control, tandem actions, support and mounting. */
-export function createBoardCompanionActions({ turnOwner, ownerActionsRemaining, linkedCompanions, activeCombatant, encounter, tileMap, combatants, spendActions, setCombatants, setControlledUnitId, setMoveMode, centerCameraOn, pushLog }: BoardCompanionContext) {
-  const handleCommandOrSustainMinion = (comp: Combatant) => {
+export function createBoardCompanionActions({ turnOwner, ownerActionsRemaining, linkedCompanions, activeCombatant, encounter, tileMap, combatants, spendActions, setCombatants, setControlledUnitId, setMoveMode, centerCameraOn, pushLog, boardStrikeGeometry, dispatchBoardTransaction, nextCommandId }: BoardCompanionContext) {
+  const handleCommandOrSustainMinion = (comp: Combatant,extended=false) => {
     if (!turnOwner || comp.commandedThisTurn||comp.defeated||comp.masterCombatantId!==turnOwner.id) return;
-    if(comp.isSummoned){
+    const geometry=boardStrikeGeometry();
+    if(extended&&(comp.isSummoned||!geometry.strike))return;
+    if(!comp.isSummoned&&geometry.strike){
+      if(!dispatchBoardTransaction(minionCommandRequest(nextCommandId(),turnOwner.id,comp.id,extended),geometry))return;
+    }else if(comp.isSummoned){
       if(!planSustainSummon(combatants,turnOwner.id,turnOwner.id,comp.id))return;
       setCombatants(prev=>planSustainSummon(prev,turnOwner.id,turnOwner.id,comp.id)??prev);
     }else{
@@ -45,8 +55,8 @@ export function createBoardCompanionActions({ turnOwner, ownerActionsRemaining, 
     pushLog({
       actorName: turnOwner.name,
       side: 'pc',
-      action: comp.isSummoned ? `Sustain ${comp.name} (1◆)` : `Command ${comp.name} (1◆)`,
-      detail: `${comp.name} gained 2 Minion actions (◆ ◆) for this turn!`,
+      action: comp.isSummoned ? `Sustain ${comp.name} (1◆)` : `Command ${comp.name} (${extended?2:1}◆)`,
+      detail: `${comp.name} gained ${extended?3:2} Minion actions for this turn!`,
     });
   };
 

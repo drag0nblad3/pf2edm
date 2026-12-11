@@ -1,4 +1,5 @@
 import {sereneSpellDamageFormula,sereneSharedSpellDamage} from './sereneMutagenRules';
+import {independentConstructDamageRecipient} from './constructCompanion';
 import type {Combatant,DegreeOfSuccess,PersistentDamageComponent,ConditionName} from '../../../types/pf2e';
 import type {ActionDefinition,Json,RuleSource,StateChange} from '../core/contracts';
 import type {EffectInvocation} from '../core/effectRegistry';
@@ -39,6 +40,8 @@ export interface NativeDamageAuthority {
  readonly persistentSource?:import('../effects/counteract').CounteractTarget;
  /** A paid, already-rolled simultaneous area action finishes even if its origin is defeated by its own effect. */
  readonly finishSharedArea?:true;
+ /** Explicitly reviewed independent construct/owner vitality settlement. */
+ readonly independentConstructLinks?:true;
  readonly allocatedCount?:number;
  readonly formulaOverride?:{from:string;to:string};
  /** Exact source formula of the shared roll, before damage-only modifiers. */
@@ -82,10 +85,12 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
  function target(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource,shared=false){
   const origin=state.find(a=>a.id===originId),recipient=state.find(a=>a.id===recipientId);
   const environmental=source.kind==='hazard';
-  if(new Set(state.map(a=>a.id)).size!==state.length||(environmental?!!origin||!authorizeEnvironment:!origin)||!recipient||recipient.defeated||
-   recipient.masterCombatantId||recipient.companionKind||recipient.regenerationState||state.some(a=>a.masterCombatantId===recipientId))
+  if(new Set(state.map(a=>a.id)).size!==state.length||(environmental?!!origin||!authorizeEnvironment:!origin)||!recipient||recipient.defeated||recipient.regenerationState)
    throw Error('Unbound or unsupported native damage recipient');
   const a=environmental?authorizeEnvironment!(state,originId,recipient,source):authorize(state,origin!,recipient,source);
+  const linked=recipient.masterCombatantId||recipient.companionKind||state.some(x=>x.masterCombatantId===recipientId);
+  if(linked&&!(!environmental&&a?.independentConstructLinks===true&&independentConstructDamageRecipient(state,recipient)))
+   throw Error('Unbound or unsupported native damage recipient');
   if(!a||a.ordinarySettlementAuthorized!==true||origin?.defeated&&!(shared&&a.finishSharedArea===true)||!state.some(x=>x.id===a.turnOwnerId)||environmental&&(a.spellDamageBonus!==undefined||a.allocatedCount!==undefined||a.formulaOverride!==undefined||a.sharedFormula!==undefined))throw Error('Missing native damage authority');
   return a;
  }

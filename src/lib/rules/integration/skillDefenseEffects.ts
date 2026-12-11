@@ -1,5 +1,6 @@
+import {commanderBannerFearModifiers} from './commanderBannerAura';
 import type { Combatant, ConditionInstance, DegreeOfSuccess, SkillKey, SaveKey } from '../../../types/pf2e';
-import type { ActionDefinition, Json, RuleEvent, RuleIssue, StateChange } from '../core/contracts';
+import type { ActionDefinition, ActionInstance, Json, RandomSource, RuleEvent, RuleIssue, StateChange, EventResolution } from '../core/contracts';
 import type { EffectHandler, EffectInvocation } from '../core/effectRegistry';
 import type { StrikeGeometry } from './atomicStrike';
 import { equalJson, isJson } from '../core/predicates';
@@ -114,7 +115,7 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
           explicitEffectTraitImmunities(target,['auditory']).length>0||
           target.immunities?.some(t=>t.trim().toLowerCase()==='auditory'));
         const history=policy.interactionHistory;
-        const dc=policy.defense==='perception'?resolveCombatPerceptionDC(target,actor.id,history?interactionHistoryModifiers(target,actor.id,history,definition.source.id+':interaction-history',actor):[]).dc:10+resolveEffectiveSave(target,policy.defense).total;
+        const dc=policy.defense==='perception'?resolveCombatPerceptionDC(target,actor.id,history?interactionHistoryModifiers(target,actor.id,history,definition.source.id+':interaction-history',actor):[]).dc:10+resolveEffectiveSave(target,policy.defense,commanderBannerFearModifiers(state,target,policy.defense,definition.traits.action?.map(t=>t.id),geometry)).total;
         const rolledDegree=evaluateCheckDegree(natural,total,dc);
         const initialDegree:DegreeOfSuccess=policy.totalThreshold?(total>=dc?(rolledDegree==='criticalSuccess'?'criticalSuccess':'success'):'failure'):rolledDegree;
         const traitDegree=policy.incapacitation&&target.level>actor.level?applyDegreeAdjustments(initialDegree,[{source:'trait:incapacitation',shift:-1}]).degree:initialDegree;
@@ -172,3 +173,18 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
   };
 }
 
+
+/** The paid activity owner proves its exact source, ordered step and cost.
+ * Execute the same registered skill-defense effect as the ordinary action;
+ * the subordinate occurrence has its own targets and source, but no second debit.
+ * An unavailable or disrupted optional check never undoes an earlier child. */
+export function resolvePaidSkillDefenseChild(state:Readonly<Combatant[]>,parent:ActionInstance,binding:DefenseBinding,targetIds:readonly string[],geometry:StrikeGeometry,random:RandomSource,id:string):EventResolution{
+ const definition=binding.definition,effect=definition.effects[0];
+ if(!id||id===parent.id||!effect||definition.effects.length!==1||effect.type!==SKILL_DEFENSE_EFFECT)throw Error('Invalid skill defense child binding');
+ const instance:ActionInstance={id,rootId:parent.rootId,parentId:parent.id,actorId:parent.actorId,actionId:definition.id,mode:'subordinate'};
+ const action={definition,context:{actorId:parent.actorId,targetIds:[...targetIds],source:definition.source,actionId:definition.id,traits:definition.traits,options:[],facts:{},parentActionId:parent.actionId,instance},costs:[],modifiers:[],exceptions:[]};
+ const invocation:EffectInvocation={action,effect,index:0,occurrenceId:JSON.stringify([id,effect.id])};
+ const handler=createSkillDefenseHandler(geometry,new Map([[definition.id,binding]]));
+ if(handler.validate(state,invocation).length)return {status:'disrupted',changes:[],events:[],trace:[]};
+ return handler.begin(state,invocation,random);
+}

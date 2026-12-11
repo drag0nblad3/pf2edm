@@ -1,4 +1,10 @@
 import {STRIKE_CRITICAL_RECHARGE,applyPublishedCriticalRecharge} from './publishedCriticalRecharge';
+import {applyCrashReverberation} from './exemplarCrash';
+import {CRASH_AGAINST_ME} from '../imports/scopedClassRules';
+import {applyHostileConditionExpiry,HOSTILE_CONDITION_EXPIRY} from './hostileConditionExpiry';
+import type {StrikeGeometry} from './atomicStrike';
+import {settleTauntedHostileAction,applyGuardianRedirectChange} from './guardianActions';
+import {consumeSuccessfulStrikeRiders} from '../imports/strikeDamageRiders';
 import {STRIKE_AFFLICTION,applyStrikeAfflictionChange} from './strikeAffliction';
 import {PAIRED_RECHARGE,applyPairedRecharge} from './pairedActivityRecharge';
 import {settlePreparedAid} from './preparedAid';
@@ -10,6 +16,8 @@ import type {StateChange} from '../core/contracts';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import {validateStrikePhysicalDefenseReceipt} from './strikePhysicalDefense';
 import type {BoneArmorPlan} from './ruggedTravel';
+import {spendGuardianRestrictedReaction} from './guardianReactionTime';
+import {hasActionGrant} from '../imports/actionGrants';
 import {spendCombatReaction} from './combatReactionDebit';
 import {consumeWhispersOfWeakness} from '../../oracleClass';
 import {consumeFeintAttackEffects,consumeOverextendingFeint} from './feintAttackEffects';
@@ -35,17 +43,27 @@ import {reconcileReachBoundConditions} from '../combat/conditionState';
  * calls here. Damage reuses the same post-reaction state transition. */
 import {tauntOffGuard} from './guardianTaunt';
 
+export function applyStrikeChange(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority,encounterId?:string,geometry?:StrikeGeometry):Combatant[]{
+ const next=reconcileReachBoundConditions(applyStrikeChangeUnchecked(state,change,regeneration,encounterId,geometry));
 export function applyStrikeChange(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority):Combatant[]{
  const next=reconcileReachBoundConditions(applyStrikeChangeUnchecked(state,change,regeneration));
  assertRegenerationMutation(state,next,change,regeneration);
  return next;
 }
-function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority):Combatant[]{
+function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority,encounterId?:string,geometry?:StrikeGeometry):Combatant[]{
  if(change.type===STRIKE_AFFLICTION)return applyStrikeAfflictionChange(state,change);
  if(change.type===PAIRED_RECHARGE)return applyPairedRecharge(state,change);
  if(change.type===STRIKE_CRITICAL_RECHARGE)return applyPublishedCriticalRecharge(state,change);
  const d=change.data;
  if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
+ if(change.type===HOSTILE_CONDITION_EXPIRY)return applyHostileConditionExpiry(state,change);
+ if(change.type==='strike.redirect-recipient')return applyGuardianRedirectChange(state,change,encounterId,geometry);
+ if(change.type==='strike.taunt'){
+   if(typeof d.targetId!=='string')throw Error('Missing Taunt hostile target');
+   const next=settleTauntedHostileAction(state,change.entityId,[d.targetId],true,change.id);
+   if(!next)throw Error('Invalid Taunt settlement');
+   return next;
+ }
  if(change.type==='strike.debit'){
    const debit=planCombatActionDebit(state,change.entityId,Number(d.cost),Number(d.map),d.kind==='strike'?'strike':'ordinary');
    if(!debit)throw Error('Strike debit unavailable');
@@ -66,6 +84,11 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    const actor=state.find(c=>c.id===change.entityId);
    if(!actor)throw Error('Missing Cringe actor');
    return state.map(c=>c.id===actor.id?{...c,cringePenaltyAmount:undefined}:c);
+ }
+ if(change.type==='strike.restricted-reaction'){
+   const a=state.find(c=>c.id===change.entityId);
+   if(!a||d.actionId!=='reaction:shield-block'||!encounterId||d.encounterId!==encounterId||!hasActionGrant(a,'reaction:shield-block'))throw Error('Invalid restricted Shield Block debit');
+   return state.map(c=>c.id===a.id?spendGuardianRestrictedReaction(c,{id:'reaction:shield-block',traits:[]},encounterId):c);
  }
  if(change.type==='strike.reaction'){
    const a=state.find(c=>c.id===change.entityId);
@@ -134,8 +157,14 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    const entry:TurnWeaponAttempt={id:change.id,turnId:d.turnId,weaponId:d.weaponId,targetId:d.targetId,outcome};
    return state.map(c=>c.id===actor.id?{...c,weaponAttemptsThisTurn:recordWeaponAttempt(c,entry)}:c);
  }
+ if(change.type==='strike.crash-reverberation'){
+   if(change.source.id!==CRASH_AGAINST_ME||typeof d.targetId!=='string'||typeof d.weaponId!=='string')throw Error('Invalid Crash Against Me receipt');
+   return applyCrashReverberation(state,change.entityId,d.targetId,d.weaponId);
+ }
  if(change.type==='strike.check'){
-   let next=state.map(c=>{
+   const hitTarget=d.hit===true?state.find(c=>c.id===d.targetId):undefined;
+   let next=state.map(original=>{
+     const c=original.id===change.entityId&&hitTarget?consumeSuccessfulStrikeRiders(original,hitTarget,original.weapons.find(w=>w.id===d.weaponId)):original;
      if(c.id===change.entityId)return {...c,conditions:consumeMonsterHunterReward(removeCondition(c.side==='pc'?consumeGuidance(c.conditions):c.conditions,'Taking Cover'),'Monster Hunter',String(d.targetId)),
        targetsAttackedThisTurn:d.ordinary===true?[...new Set([...(c.targetsAttackedThisTurn??[]),String(d.targetId)])]:c.targetsAttackedThisTurn,
        ...(c.side==='enemy'&&d.ordinary===true?{lastStrikeHit:d.hit===true?{targetId:String(d.targetId),weaponId:String(d.weaponId)}:undefined}:{})};
@@ -149,7 +178,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
      const incoming=deduceBaseTargetFromRoll(Number(d.nat),Number(d.total),d.degree as Parameters<typeof deduceBaseTargetFromRoll>[2],Number(d.ac)-target.ac);
      next=updateCombatantsWithEnemyIntel(next,target.id,intel=>({...intel,baseAc:mergeBound(intel.baseAc,incoming)}));
    }
-   return next;
+   return d.hit===false&&(d.degree==='failure'||d.degree==='criticalFailure')&&typeof d.targetId==='string'&&typeof d.weaponId==='string'?applyCrashReverberation(next,change.entityId,d.targetId,d.weaponId):next;
  }
  if(change.type==='strike.prepared-aid'){
    if(typeof d.helpedId!=='string')throw Error('Invalid Aid recipient');

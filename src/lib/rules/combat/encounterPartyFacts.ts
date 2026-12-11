@@ -1,3 +1,12 @@
+import {projectWeaponInnovation} from '../integration/inventorInnovation';
+import {apparitionAuthority} from '../integration/animistAttunementAuthority';
+import {projectArcaneBondItem} from '../spellcasting/wizardArcaneBond';
+import {projectCommanderBanner} from '../integration/commanderBanner';
+import {grantGuardianInitiativeReactions} from '../integration/guardianReactionTime';
+import {settleInitiativeDeed} from '../integration/gunslingerInitiativeDeeds';
+import type {GroundGeometry} from '../integration/groundMovement';
+import type {Combatant} from '../../../types/pf2e';
+import {ownsPeerless} from '../imports/exemplarEpithet';
 import { ensureDailyResources } from '../../dailyResources';
 import {classCriticalRules,classSourceFacts} from '../../characterSourceFacts';
 import {computeProfAtLevel,getClassProgressionProfile,clampProfRank} from '../../pf2eClassProgression';
@@ -22,8 +31,8 @@ export function attackProfRankFor(className: string, level: number): Proficiency
 
 /** Availability of direct acquired source rules, not unconditional permission
  * to apply an effect to any weapon or target. */
-export function hasCritSpecializationFor(pc: Pick<CharacterSheet, 'className' | 'level' | 'subclass' | 'feats' | 'specials'>): boolean {
-  return classCriticalRules(pc.className,pc.level).length>0;
+export function hasCritSpecializationFor(pc: Pick<CharacterSheet, 'id' | 'className' | 'level' | 'subclass' | 'feats' | 'specials'>): boolean {
+  return classCriticalRules(pc.className,pc.level).length>0||ownsPeerless(pc);
 }
 
 /** Initialize alchemy resources only when daily preparations are absent. */
@@ -41,7 +50,8 @@ import {commanderSquadmates,hasWornCommanderBanner,WORN_BANNER_OPTION} from '../
 export function encounterPartyDailyResources(pc:CharacterSheet,party:readonly CharacterSheet[]):CharacterSheet{
  if(pc.className==='Commander'){
   const d=ensureDailyResources(pc);
-  return {...pc,daily:{...d,squadmateIds:commanderSquadmates(pc,party,d)}};
+  const ids=commanderSquadmates(pc,party,d);
+  return {...pc,daily:{...d,squadmateIds:ids,commanderSquadmateIds:ids}};
  }
  return initializeDailyAlchemy(pc);
 }
@@ -57,3 +67,16 @@ export function encounterImplementFacts(pc:CharacterSheet,kind:ImplementKind|und
  return {thaumaturgeImplement:kind,thaumaturgeFirstImplement:kind,thaumaturgeFirstWandType:wand,thaumaturgeWandType:wand,
  secondImplement:kind&&validSecondImplement(pc,pc.secondImplement)&&pc.secondImplement.kind!==kind?pc.secondImplement:undefined};
 }
+
+/** Actual initiative boundary, after initiative order is finalized. */
+export function settleClassInitiative(combatants:Combatant[],geometry:GroundGeometry,logs:{actorName:string;summary:string;detail:string}[]){
+ const ordered=combatants.map(actor=>grantGuardianInitiativeReactions(actor,geometry.encounter.id));
+ return ordered.map(actor=>{
+  const deed=settleInitiativeDeed(ordered,actor,geometry);
+  if(!deed)return actor;
+  logs.push({actorName:actor.name,summary:deed.name,detail:'Free initiative draw: '+deed.weapon});
+  return deed.actor;
+ });
+}
+
+export const classEquipmentFacts=(pc:CharacterSheet)=>({weaponInnovation:projectWeaponInnovation(pc),arcaneBondItem:projectArcaneBondItem(pc),commanderBanner:projectCommanderBanner(pc),animistApparitions:apparitionAuthority(pc)?.ids.slice()});

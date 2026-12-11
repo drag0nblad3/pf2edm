@@ -1,3 +1,4 @@
+import {wieldedInnovation} from './inventorInnovation';
 import {classCriticalRules} from '../../characterSourceFacts';
 import {getClassWeaponRank} from '../../pf2eClassProgression';
 import {weaponEquipmentSource} from '../../weaponEquipmentFacts';
@@ -16,6 +17,13 @@ export function classCriticalEligibility(actor:Combatant,weapon:WeaponAttack,tar
  const rank=category&&name?getClassWeaponRank(name,actor.level,category,weapon.group,actor.playerFighterWeaponGroup,actor.playerSubclass):undefined;
  function test(p:unknown):Result{
   if(typeof p==='string'){
+   // The pinned Inventor Weapon Expertise rule refers to the actor's
+   // tracked innovation, never to a weapon with the same display name.
+   if(p==='feature:weapon-innovation')return !!wieldedInnovation(actor);
+   if(p==='item:id:{actor|flags.system.innovationId}'){
+    const innovation=wieldedInnovation(actor);
+    return !!innovation&&weapon.id===innovation.id&&weapon.equipmentSourceId===innovation.equipmentSourceId;
+   }
    if(p==='item:melee')return !weapon.isRanged;
    if(p==='self:effect:rage')return actor.conditions.some(c=>c.name==='Raging');
    if(p==='target:mark:hunted-prey')return target?actor.huntedPreyId===target.id:undefined;

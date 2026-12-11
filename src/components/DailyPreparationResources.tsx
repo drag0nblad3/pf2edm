@@ -1,4 +1,8 @@
-import {commanderSquadLimit,commanderSquadmates} from '../lib/commanderTactics';
+import {commanderSquadLimit,commanderSquadmates as legacyCommanderSquadmates} from '../lib/commanderTactics';
+import {offensiveBoostDailyWeapons} from '../lib/rules/integration/inventorOffensiveBoost';
+import {ownsSkinIkon,skinAttunements} from '../lib/rules/imports/scopedClassRules';
+import {animistApparitions,selectPrimaryApparition} from '../lib/animistApparitions';
+import {commanderDrillAvailable,commanderSquadmateLimit,validCommanderDrill,commanderSquadmates} from '../lib/commanderDrill';
 import type {CharacterSheet,DailyResources} from '../types/pf2e';
 import type {DailyPrepPatch} from './DailyPreparationsPanel';
 import {witchPatron} from '../lib/rules/integration/witchPatrons';
@@ -9,16 +13,38 @@ import {advancedAlchemyOptions,bestItemForFormula} from '../lib/alchemistClass';
 const FAMILIAR_ABILITIES=listFamiliarAbilities();
 const ALL_STAVES=listStaves();
 interface DailyResourcePorts {
- characters:readonly CharacterSheet[];toggleSquadmate:(id:string)=>void;
+ opts:ReturnType<typeof dailyPrepOptionsFor>;draft:DailyPrepPatch;pc:CharacterSheet;characters:readonly CharacterSheet[];
+ toggleSquadmate:(id:string)=>void;
  opts:ReturnType<typeof dailyPrepOptionsFor>;draft:DailyPrepPatch;pc:CharacterSheet;
  famSearch:string;setFamSearch:(s:string)=>void;toggleFamiliarAbility:(famIndex:number,name:string,limit:number)=>void;
  staffCharges:number;owned:ReturnType<typeof ownedStaves>;daily:DailyResources;staffSearch:string;setStaffSearch:(s:string)=>void;chooseStaff:(name:string|null)=>void;
  mode:'daily'|'manage';alchemyUsed:number;alchemyLimit:number;alchemyPc:CharacterSheet;alchemyBatch:NonNullable<DailyResources['advancedAlchemy']>;
  setAlchemyCount:(formula:string,count:number)=>void;hasOracularWarning:boolean;updateDaily:(fn:(d:DailyResources)=>DailyResources)=>void;
+ onAnimistPrimary:(id:string)=>void;
  commander:boolean;tacticSearch:string;setTacticSearch:(s:string)=>void;togglePrepared:(name:string,max:number)=>void;toggleFolio:(name:string,max:number)=>void;
 }
-export function DailyPreparationResources({characters,toggleSquadmate,opts,draft,pc,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio}:DailyResourcePorts) {
+export function DailyPreparationResources({opts,draft,pc,characters,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio,toggleSquadmate,onAnimistPrimary}:DailyResourcePorts) {
+ const boostWeapons=offensiveBoostDailyWeapons(pc);
  return <>
+      {boostWeapons.length>0&&<label className="block rounded-lg border border-white/10 p-2.5 text-xs text-[#E5B85C]">Offensive Boost · armor innovation melee weapon
+        <select className="block w-full mt-2 rounded bg-[#11141B] text-[#F3F4F6] p-2" disabled={mode!=='daily'} value={daily.inventorBoostWeaponId??''} onChange={e=>updateDaily(d=>({...d,inventorBoostWeaponId:boostWeapons.find(w=>w.id===e.target.value)?.id}))}>
+          <option value="">Choose daily weapon</option>{boostWeapons.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}
+        </select><span className="block mt-1 text-[#9CA3AF]">Your melee unarmed Strikes are also boosted while wearing the innovation.</span>
+      </label>}
+      {ownsSkinIkon({...pc,side:'pc'})&&<label className="block rounded-lg border border-white/10 p-2.5 text-xs text-[#E5B85C]">Skin Hard as Horn · attuned damage type
+        <select className="block w-full mt-2 rounded bg-[#11141B] text-[#F3F4F6] p-2" value={daily.exemplarSkinDamageType??''} onChange={e=>{const selected=skinAttunements.find(t=>t===e.target.value);updateDaily(d=>({...d,exemplarSkinDamageType:selected}));}}>
+          <option value="">Choose attunement</option>{skinAttunements.map(type=><option key={type} value={type}>{type}</option>)}
+        </select><span className="block mt-1 text-[#9CA3AF]">Resistance while this ikon is empowered, except against critical hits.</span>
+      </label>}
+      {mode==='daily'&&pc.className==='Animist'&&pc.animistApparitions?.length&&selectPrimaryApparition(pc,pc.animistApparitions[0])&&(
+        <label className="block rounded-lg border border-white/10 bg-[#11141B]/60 p-2.5 text-xs text-[#E5B85C]">
+          Primary apparition · daily preparation
+          <select className="block w-full mt-2 rounded bg-[#11141B] text-[#F3F4F6] p-2" value={draft.animistPrimaryId??pc.animistApparitions[0]} onChange={e=>onAnimistPrimary(e.target.value)}>
+            {pc.animistApparitions.map(id=>{const a=animistApparitions.find(row=>row.id===id);return a&&<option key={id} value={id}>{a.name} · {a.vessel.name}</option>;})}
+          </select>
+          <span className="block mt-1 text-[#9CA3AF]">Choose the vessel spell from your attuned apparitions. Your spell slots and other focus spells do not change.</span>
+        </label>
+      )}
       {/* Familiar abilities */}
       {opts.familiarIndex >= 0 && draft.companions?.[opts.familiarIndex] && (() => {
         const fam = draft.companions![opts.familiarIndex];
@@ -223,8 +249,9 @@ export function DailyPreparationResources({characters,toggleSquadmate,opts,draft
       {commander && (() => {
         const folio = daily.folio ?? [];
         const prepared = daily.preparedTactics ?? [];
+        const nativeFolio = pc.source === 'builder';
         const maxFolio = folioSize(pc.level);
-        const squad=commanderSquadmates(pc,characters,daily),squadLimit=commanderSquadLimit(pc);
+        const squad=legacyCommanderSquadmates(pc,characters,daily),squadLimit=commanderSquadLimit(pc);
         const maxPrepared = preparedTacticLimit(pc.level);
         const q = tacticSearch.trim().toLowerCase();
         const addable = ALL_TACTICS.filter((t) => !folio.includes(t.n) && (!q || t.n.toLowerCase().includes(q)));
@@ -237,10 +264,20 @@ export function DailyPreparationResources({characters,toggleSquadmate,opts,draft
               Prepare {maxPrepared} tactics from your folio ({folio.length}/{maxFolio}) and drill your squadmates in them. Prepared
               tactics are selected from the acquired folio. The commander also counts as a squadmate. Native tactic execution is not yet complete.
             </p>
+            {!commanderDrillAvailable(pc)&&<>
             <div className="text-xs font-semibold">Squadmates ({squad.length}/{squadLimit})</div>
             <div className="flex flex-wrap gap-2">{characters.filter(c=>c.id!==pc.id).map(c=><label key={c.id} className="text-xs"><input type="checkbox" checked={squad.includes(c.id)} disabled={!squad.includes(c.id)&&squad.length>=squadLimit} onChange={()=>toggleSquadmate(c.id)}/> {c.name}</label>)}</div>
+            </>}
+            {nativeFolio&&mode==='daily'&&commanderDrillAvailable(pc)&&<div className="space-y-1">
+              <p className="text-[11px] text-[#B4BAC6]">Drilled squadmates ({commanderSquadmates(pc,characters,daily).length}/{commanderSquadmateLimit(pc)}; you count automatically)</p>
+              {characters.filter(a=>a.id!==pc.id).map(a=>{
+                const ids=commanderSquadmates(pc,characters,daily),on=ids.includes(a.id);
+                return <button key={a.id} type="button" disabled={!on&&ids.length>=commanderSquadmateLimit(pc)} onClick={()=>updateDaily(d=>({...d,commanderSquadmateIds:on?ids.filter(id=>id!==a.id):[...ids,a.id],squadmateIds:on?ids.filter(id=>id!==a.id):[...ids,a.id]}))} className={`px-2 py-1 min-h-[30px] rounded border text-xs disabled:opacity-40 ${on?'bg-[#D4A24C] text-[#11141B]':'border-white/15 text-[#B4BAC6]'}`}>{a.name}{on?' ✓':''}</button>;
+              })}
+              {!validCommanderDrill(pc,characters,prepared,commanderSquadmates(pc,characters,daily))&&<p className="text-[10px] text-[#E5B85C]">Select the required number of owned tactics before drilling.</p>}
+            </div>}
             {folio.length === 0 ? (
-              <p className="text-[11px] text-[#9CA3AF] italic">Your folio is empty.</p>
+              <p className="text-[11px] text-[#9CA3AF] italic">{nativeFolio ? 'No source-owned tactics. Select tactics during character construction or advancement.' : 'Your folio is empty. Add the tactics you know below.'}</p>
             ) : (
               <div className="flex flex-wrap gap-1">
                 {folio.map((n) => {
@@ -258,7 +295,7 @@ export function DailyPreparationResources({characters,toggleSquadmate,opts,draft
                       >
                         {n}
                       </button>
-                      {pc.source!=='builder'&&<button
+                      {!nativeFolio && <button
                         type="button"
                         title="Remove from folio"
                         onClick={() => toggleFolio(n, maxFolio)}
@@ -271,7 +308,7 @@ export function DailyPreparationResources({characters,toggleSquadmate,opts,draft
                 })}
               </div>
             )}
-            {pc.source!=='builder'&&folio.length < maxFolio && (
+            {!nativeFolio && folio.length < maxFolio && (
               <details className="text-[11px]">
                 <summary className="cursor-pointer text-[#B4BAC6]">Add tactics to the folio</summary>
                 <input

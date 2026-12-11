@@ -1,5 +1,10 @@
 import {lightHandCount} from './rules/integration/illumination';
+import {ownedArmorInnovation} from './rules/integration/inventorArmorInnovation';
+import {projectWeaponInnovation,type WeaponInnovation} from './rules/integration/inventorInnovation';
+import {pincerAuthority,pincerCheckpointIssue} from './rules/integration/commanderTacticAuthority';
+import {apparitionAuthority,apparitionStateIssue,type ApparitionAuthority} from './rules/integration/animistAttunementAuthority';
 import {projectArcaneBondItem,type ArcaneBondItem} from './rules/spellcasting/wizardArcaneBond';
+import {projectCommanderBanner,type CommanderBanner} from './rules/integration/commanderBanner';
 import {nativeArmorCheckProfile,type ArmorCheckProfile} from './armorCheckRules';
 import type { CharacterSheet, Combatant, InventoryItemEntry, ConsumableItem } from '../types/pf2e';
 import { combatBulkBasis,liveCombatBulk,INVENTORY_BULK_SOURCE,type CombatBulkBasis } from './inventoryEncumbrance';
@@ -99,13 +104,17 @@ export function reconcilePackedEquipment(actor:Combatant):Combatant{
  if(!retrieved.some(id=>!actor.unpackedItemIds?.includes(id)))return actor;
  return {...actor,unpackedItemIds:[...new Set([...(actor.unpackedItemIds??[]),...retrieved])].sort()};
 }
-export type CarriedItemAuthority=ReadonlyMap<string,{items:readonly CombatCarriedItem[];bulk?:CombatBulkBasis;armorCheck?:ArmorCheckProfile;links?:PackedEquipmentLink[];droppedWeapons?:string[];droppedShield?:boolean;arcaneBondItem?:ArcaneBondItem|null}>;
+export type CarriedItemAuthority=ReadonlyMap<string,{items:readonly CombatCarriedItem[];bulk?:CombatBulkBasis;armorCheck?:ArmorCheckProfile;links?:PackedEquipmentLink[];droppedWeapons?:string[];droppedShield?:boolean;arcaneBondItem?:ArcaneBondItem|null;commanderBanner?:CommanderBanner;apparitions?:ApparitionAuthority;pincerSquad?:readonly string[];weaponInnovation?:WeaponInnovation;armorInnovationItemId?:string}>;
 export function expectedCarriedItems(party:readonly CharacterSheet[]):CarriedItemAuthority{
- return new Map(party.map(p=>['comb-pc-'+p.id,{items:ordinaryCombatItems(p),arcaneBondItem:projectArcaneBondItem(p),bulk:combatBulkBasis(p),armorCheck:nativeArmorCheckProfile(p),links:packedEquipmentLinks(p),droppedWeapons:p.weapons.filter(w=>!availableEncounterWeapons(p).some(x=>x.id===w.id)).map(w=>w.id),droppedShield:!!p.shield&&!availableEncounterShield(p)}]));
+ return new Map(party.map(p=>['comb-pc-'+p.id,{items:ordinaryCombatItems(p),weaponInnovation:projectWeaponInnovation(p),armorInnovationItemId:ownedArmorInnovation(p)?.id,apparitions:apparitionAuthority(p),pincerSquad:pincerAuthority(p),commanderBanner:projectCommanderBanner(p),arcaneBondItem:projectArcaneBondItem(p),bulk:combatBulkBasis(p),armorCheck:nativeArmorCheckProfile(p),links:packedEquipmentLinks(p),droppedWeapons:p.weapons.filter(w=>!availableEncounterWeapons(p).some(x=>x.id===w.id)).map(w=>w.id),droppedShield:!!p.shield&&!availableEncounterShield(p)}]));
 }
 export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:CarriedItemAuthority):string|undefined{
  for(const actor of state){
   const trusted=authority.get(actor.id),items=actor.carriedItems,held=actor.heldItemHands;
+  if(JSON.stringify(actor.weaponInnovation)!==JSON.stringify(trusted?.weaponInnovation)||actor.daily?.unstableInnovationItemId!==undefined&&actor.daily.unstableInnovationItemId!==trusted?.weaponInnovation?.itemId&&actor.daily.unstableInnovationItemId!==trusted?.armorInnovationItemId)return 'Innovation differs from encounter-start physical item';
+  const pincerIssue=pincerCheckpointIssue(state,actor,trusted?.pincerSquad,true);if(pincerIssue)return pincerIssue;
+  const apparitionIssue=apparitionStateIssue(actor,trusted?.apparitions);if(apparitionIssue)return apparitionIssue;
+  if(JSON.stringify(actor.commanderBanner)!==JSON.stringify(trusted?.commanderBanner))return 'Commander banner possession differs from encounter-start inventory.';
   if(JSON.stringify(actor.arcaneBondItem)!==JSON.stringify(trusted?.arcaneBondItem))return 'Arcane Bond item possession differs from encounter-start inventory.';
   const transient=(actor.consumables??[]).flatMap(c=>{const link=quickHealingDoseLink(c);return link?[link]:[];});
   if(new Set(transient.map(i=>i.id)).size!==transient.length||transient.some(i=>trusted?.items.some(x=>x.id===i.id||x.consumableId===i.consumableId)))return 'Duplicate temporary healing dose identity.';

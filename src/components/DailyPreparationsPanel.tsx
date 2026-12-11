@@ -1,4 +1,6 @@
-import {commanderSquadmates,toggleCommanderSquadmate} from '../lib/commanderTactics';
+import {commanderSquadmates as legacyCommanderSquadmates,toggleCommanderSquadmate} from '../lib/commanderTactics';
+import {offensiveBoostDailyWeapons} from '../lib/rules/integration/inventorOffensiveBoost';
+import {ownsSkinIkon} from '../lib/rules/imports/scopedClassRules';
 import {archetypeCasterEntitlement,toggleArchetypeSignature,toggleArchetypePreparedCantrip} from '../lib/rules/spellcasting/archetypeSlots';
 import {ArchetypeSpellAcquisitionPanel} from './ArchetypeSpellAcquisitionPanel';
 import {DailyPreparationResources} from './DailyPreparationResources';
@@ -22,6 +24,7 @@ import { curriculumChoices, prepareCurriculumSpell, editPreparedSlot, fillUnspen
 import { dailyPrepOptionsFor, setDailyChoiceFeat } from '../lib/restTracking';
 import { classifyImportedFeat } from '../lib/pf2eCompendium';
 import { listFamiliarAbilities, listStaves, normalizeRulesName } from '../lib/pf2eRulesCompendium';
+import {commanderDrillAvailable,commanderSquadmates,validCommanderDrill} from '../lib/commanderDrill';
 import { applyFamiliarAbilities, ensureDailyResources, isCommander, ownedStaves, prepareStaff, staffChargesFor } from '../lib/dailyResources';
 import { contextFromCharacter } from '../lib/rulesFilter';
 import { advancedAlchemyLimit, advancedAlchemyPicks } from '../lib/alchemistClass';
@@ -32,6 +35,7 @@ export interface DailyPrepPatch {
   feats: ImportedFeat[];
   companions?: CompanionProfile[];
   daily?: DailyResources;
+  animistPrimaryId?: string;
 }
 
 const FAMILIAR_ABILITIES = listFamiliarAbilities();
@@ -64,7 +68,8 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
           spellcasters: pc.spellcasters.map(ensurePreparedSlots),
           feats: pc.feats,
           companions: pc.companions,
-          daily: (()=>{const d=ensureDailyResources(pc);return isCommander(pc)?{...d,squadmateIds:commanderSquadmates(pc,characters,d)}:d;})(),
+          daily: (()=>{const d=ensureDailyResources(pc);return isCommander(pc)?{...d,squadmateIds:commanderDrillAvailable(pc)?commanderSquadmates(pc,characters,d):legacyCommanderSquadmates(pc,characters,d)}:d;})(),
+          animistPrimaryId: pc.animistApparitions?.[0],
         },
       ])
     )
@@ -111,6 +116,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
 
   const toggleSignature = (casterIndex: number, name: string) =>
     updateCaster(casterIndex, (sc) => {
+      if(pc.className==='Animist'&&sc.castingSource==='class'&&sc.name==='Apparition (Divine)')return sc;
       if(sc.castingSource==='archetype')return toggleArchetypeSignature({...pc,feats:draft.feats},sc,name);
       const list = sc.signatureSpells ?? [];
       const has = list.some((n) => normalizeRulesName(n) === normalizeRulesName(name));
@@ -154,7 +160,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
 
   const toggleFolio = (name: string, max: number) =>
     updateDaily((d) => {
-      if(pc.source==='builder')return d;
+      if(pc.source==='builder'&&isCommander(pc))return d;
       const folio = d.folio ?? [];
       if (folio.includes(name)) return { ...d, folio: folio.filter((n) => n !== name), preparedTactics: (d.preparedTactics ?? []).filter((n) => n !== name) };
       return folio.length >= max ? d : { ...d, folio: [...folio, name] };
@@ -164,6 +170,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
     updateDaily((d) => {
       if(!(d.folio??[]).includes(name))return d;
       const list = d.preparedTactics ?? [];
+      if (!(d.folio ?? []).includes(name)) return d;
       if (list.includes(name)) return { ...d, preparedTactics: list.filter((n) => n !== name) };
       return list.length >= max ? d : { ...d, preparedTactics: [...list, name] };
     });
@@ -203,8 +210,8 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
     !!daily.advancedAlchemy ||
     hasOracularWarning ||
     !!daily.archetypeItems?.length ||
-    commander;
-  const mainCantripMax = cantripLimit({ companions: draft.companions, ...(draft.spellcasters.length===1?{className:pc.className,level:pc.level,feats:draft.feats}:{}) });
+    commander||ownsSkinIkon({...pc,side:'pc'})||offensiveBoostDailyWeapons(pc).length>0;
+  const mainCantripMax = cantripLimit({ companions: draft.companions, ...((draft.spellcasters.length===1||pc.className==='Animist')?{className:pc.className,level:pc.level,feats:draft.feats}:{}) });
 
   return (
     <div className="rounded-xl bg-[#1A1F2B] border border-[#7C8CF0]/45 p-3 md:p-4 space-y-3">
@@ -551,6 +558,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
         const sigs = new Set((sc.signatureSpells ?? []).map(normalizeRulesName));
         const repertoire = rankedSpells(sc).sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
         const bard=pc.className.toLowerCase()==='bard'&&sc.castingSource!=='archetype';
+        const apparition=pc.className==='Animist'&&sc.castingSource==='class'&&sc.name==='Apparition (Divine)';
         const signatureLimit=archetypeCasterEntitlement({...pc,feats:draft.feats},sc)?.signatureLimit??0;
         const owner={...pc,feats:draft.feats,spellcasters:draft.spellcasters};
         const poly=hasEsotericPolymath(owner,sc);
@@ -574,9 +582,9 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                   <button
                     key={s.id}
                     type="button"
-                    disabled={bard||sc.castingSource==='archetype'&&(mode!=='manage'||!on&&sigs.size>=signatureLimit)}
+                    disabled={bard||apparition||sc.castingSource==='archetype'&&(mode!=='manage'||!on&&sigs.size>=signatureLimit)}
                     onClick={() => toggleSignature(ci, s.name)}
-                    title={bard?'Permanent signature choice; set during creation or advancement.':on ? 'Signature spell — tap to unmark' : 'Mark as signature spell'}
+                    title={apparition?'All apparition ranked spells are signature spells.':bard?'Permanent signature choice; set during creation or advancement.':on ? 'Signature spell — tap to unmark' : 'Mark as signature spell'}
                     className={`inline-flex items-center gap-1 px-2 py-1 min-h-[30px] rounded-full border text-[11px] ${
                       on ? 'border-[#E5B85C] text-[#F3F4F6] bg-[#D4A24C]/15' : 'border-white/15 text-[#B4BAC6]'
                     }`}
@@ -601,7 +609,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
         );
       })}
 
-      <DailyPreparationResources {...{characters,opts,draft,pc,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio,toggleSquadmate:(id:string)=>updateDaily(d=>toggleCommanderSquadmate(pc,characters,d,id))}}/>
+      <DailyPreparationResources {...{opts,draft,pc,characters,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio,toggleSquadmate:(id:string)=>updateDaily(d=>toggleCommanderSquadmate(pc,characters,d,id))}} onAnimistPrimary={id=>setDrafts(prev=>({...prev,[pc.id]:{...prev[pc.id],animistPrimaryId:id}}))}/>
 
       {/* Daily feat choices */}
       {opts.featChoices.map((choice) => {
@@ -659,7 +667,17 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
         </button>
         <button
           type="button"
-          onClick={() => onSave(drafts)}
+          onClick={() => {
+            if(mode!=='daily')return onSave(drafts);
+            const next={...drafts};
+            for(const owner of characters.filter(commanderDrillAvailable)){
+              const patch=drafts[owner.id],d=patch.daily??{};
+              const ids=commanderSquadmates(owner,characters,d);
+              if(!validCommanderDrill(owner,characters,d.preparedTactics??[],ids))return;
+              next[owner.id]={...patch,daily:{...d,commanderSquadmateIds:ids,squadmateIds:ids}};
+            }
+            onSave(next);
+          }}
           className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-md bg-[#D4A24C] text-[#11141B] text-xs font-semibold"
         >
           <Check className="w-3.5 h-3.5" />

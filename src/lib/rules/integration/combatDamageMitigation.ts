@@ -1,3 +1,6 @@
+import {hasSuccessfulOverdrive} from './inventorOverdriveState';
+import {innovationArmorResistances} from './inventorArmorInnovation';
+import {scopedSkinResistance} from '../imports/scopedClassRules';
 import type {Combatant} from '../../../types/pf2e';
 import type {CombatDamageInput} from './combatDamage';
 import {oracleCurseDefenses} from '../../oracleClass';
@@ -22,10 +25,13 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const firstType=(extra?.packets?.[0]?.type??damageType).toLowerCase();
   const curseWeak=curse.weaknesses.flatMap(w=>w.type==='spells'?(extra?.spell?[{type:firstType,value:w.value}]:[]):[w]);
   const kept=(list:{type:string;value:number}[]|undefined)=>(list??[]).filter(r=>!curse.suppressed.includes(r.type.toLowerCase()));
+  const criticalHit=extra?.criticalAttack===true||extra?.criticalAttack===undefined&&input.isCrit===true&&(extra?.strike===true||extra?.physicalAttack===true);
+  const skin=scopedSkinResistance(target,criticalHit);
   const reacted={...target,
     ...(curse.suppressed.length?{immunities:(target.immunities??[]).filter(i=>!curse.suppressed.includes(i.toLowerCase()))}:{}),
     weaknesses:curseWeak.length?[...(target.weaknesses??[]),...curseWeak]:target.weaknesses,
-    resistances:[...kept(target.resistances),
+    resistances:[...kept(target.resistances),...kept(innovationArmorResistances(target,hasSuccessfulOverdrive(target))),
+    ...(skin?[skin]:[]),
     ...(dragonResistance?[dragonResistance]:[]),
     ...(Number.isSafeInteger(reactionResistance)&&reactionResistance!>0?[{type:'all',value:reactionResistance!}]:[]),
     ...(poisonResistance>0?[{type:'poison',value:poisonResistance}]:[])]};

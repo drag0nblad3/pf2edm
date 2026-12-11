@@ -1,3 +1,4 @@
+import {constructSparking,settleConstructRecovery} from './constructVitality';
 import {resolveTerrainContact} from './terrainContactResolution';
 import {unresolvedDamageReaction} from './damageReactionEligibility';
 import type {Combatant} from '../../../types/pf2e';
@@ -120,7 +121,13 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
  if(curse>0&&!owner.defeated)damage(owner.id,{targetId:owner.id,rawDamage:curse,damageType:'fire'},'Curse of Engulfing Flames');
  event('turn.end',r.actorId,{round:g.round});
  const boundary=settleTurnBoundary(regeneration.end(working),r.actorId,g.round,ids,g,(actors,nextId,skipped,now)=>{
-  const ready=regeneration.beforeStart(actors,nextId,skipped);
+  const ready=regeneration.beforeStart(actors,nextId,skipped).map(unit=>{
+   const stage=unit.masterCombatantId===nextId?constructSparking(unit):0;
+   if(!stage)return unit;
+   const dc=10+stage,natural=roll(20),degree=evaluateDegreeOfSuccess(natural,natural,dc);
+   event('turn.recover',unit.id,{label:'Construct recovery',natural,dc,degree,detail:'Sparking recovery check.'});
+   return settleConstructRecovery(unit,degree);
+  });
   if(now===undefined)return ready;
   return ready.map(actor=>{
    if(actor.defeated)return actor;

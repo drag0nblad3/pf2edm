@@ -42,6 +42,7 @@ import './rules-atomic-strike.manipulate-sequence.cases';
 
 import './rules-atomic-strike.campaign-bomb.cases';
 import './rules-atomic-strike.published-strike-series.cases';
+
 import './rules-compiled-penalty-recovery.cases';
 import './rules-atomic-strike.penalty-interact.cases';
 import './native-light-spell.cases';
@@ -49,6 +50,7 @@ import './native-guidance-spell.cases';
 import './native-bless-board.cases';
 import './rules-atomic-strike.critical-recharge.cases';
 import './rules-atomic-strike.mitflit-defense.cases';
+import './rules-atomic-strike.gunslinger-reloading-strike.cases';
 
 import './rules-atomic-strike.mitflit-anger.cases';
 
@@ -59,3 +61,9 @@ import './rules-atomic-strike.terrain-contact.cases';
 import './rules-atomic-strike.light-counteract.cases';
 import './rules-object-items.cases';
 import './rules-atomic-strike.guardian-raw-intercept.cases';
+
+import './rules-atomic-strike.guardian-taunt.cases';
+
+import './rules-atomic-strike.guardian-intercept.cases';
+
+import './rules-atomic-strike.inventor-blunt-shot.cases';

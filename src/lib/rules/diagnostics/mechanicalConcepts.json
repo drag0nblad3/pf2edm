@@ -960,7 +960,7 @@
     "id": "equipment.draw-stow",
     "stage": "implemented",
     "implementation": {
-      "path": "src/lib/rules/integration/equipmentActions.ts",
+      "path": "src/lib/rules/integration/equipmentActionPlan.ts",
       "symbol": "planEquipmentAction"
     },
     "testCandidate": "tests/rules-basic-combat-actions.test.ts"
@@ -969,7 +969,7 @@
     "id": "equipment.hands",
     "stage": "implemented",
     "implementation": {
-      "path": "src/lib/rules/integration/equipmentActions.ts",
+      "path": "src/lib/rules/integration/equipmentActionPlan.ts",
       "symbol": "planEquipmentAction"
     },
     "testCandidate": "tests/rules-basic-combat-actions.test.ts"
@@ -982,7 +982,7 @@
     "id": "equipment.reload",
     "stage": "implemented",
     "implementation": {
-      "path": "src/lib/rules/integration/equipmentActions.ts",
+      "path": "src/lib/rules/integration/equipmentActionPlan.ts",
       "symbol": "planEquipmentAction"
     },
     "testCandidate": "tests/rules-basic-combat-actions.test.ts"
@@ -1684,5 +1684,95 @@
       "symbol": "settleTargetOutcomeBoundary"
     },
     "testCandidate": "tests/rules-target-outcomes.test.ts"
+  },
+  {
+    "id": "check.class-dc-save",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveSave.ts",
+      "symbol": "nativePrimitiveSave"
+    },
+    "testCandidate": "tests/rules-primitive-class-save.cases.ts"
+  },
+  {
+    "id": "action.restricted-reaction-grant",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatReactionDebit.ts",
+      "symbol": "grantRestrictedReaction"
+    },
+    "testCandidate": "tests/rules-restricted-reaction.cases.ts"
+  },
+  {
+    "id": "action.restricted-reaction-debit",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatReactionDebit.ts",
+      "symbol": "spendRestrictedReaction"
+    },
+    "testCandidate": "tests/rules-restricted-reaction.cases.ts"
+  },
+  {
+    "id": "action.delegated-child",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/delegatedChild.ts",
+      "symbol": "delegatedChildCost"
+    },
+    "testCandidate": "tests/rules-core.test.ts"
+  },
+  {
+    "id": "damage.recipient-redirection",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/damageRedirection.ts",
+      "symbol": "redirectDamageRecipient"
+    },
+    "testCandidate": "tests/rules-atomic-strike.redirect.cases.ts"
+  },
+  {
+    "id": "effect.hostile-action-expiry",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/hostileConditionExpiry.ts",
+      "symbol": "planHostileConditionExpiry"
+    },
+    "testCandidate": "tests/rules-atomic-strike.redirect.cases.ts"
+  },
+  {
+    "id": "entity.owned-encounter-placement",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/ownedEncounterEntities.ts",
+      "symbol": "planOwnedEncounterEntities"
+    },
+    "testCandidate": "tests/additional-class-combat.cases.ts"
+  },
+  {
+    "id": "entity.owned-encounter-lifetime",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/ownedEncounterEntities.ts",
+      "symbol": "advanceOwnedEncounterEntities"
+    },
+    "testCandidate": "tests/additional-class-combat.cases.ts"
+  },
+  {
+    "id": "equipment.physical-instance-binding",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/actorSourceInventory.ts",
+      "symbol": "bindPhysicalWeaponSource"
+    },
+    "testCandidate": "tests/additional-class-construction.test.ts"
+  },
+  {
+    "id": "resource.daily-owned-pools",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/dailyOwnedResources.ts",
+      "symbol": "reconcileDailyOwnedResources"
+    },
+    "testCandidate": "tests/additional-class-construction.test.ts"
   }
 ]
