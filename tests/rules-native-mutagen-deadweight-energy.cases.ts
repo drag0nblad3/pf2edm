@@ -110,3 +110,34 @@ for(const [index,[id,p]] of Object.entries(energyProfiles).entries()){
  assert.equal(resolveCombatDamageMitigation([target],target,{targetId:target.id,rawDamage:10,damageType:'poison',extra:{persistentRecovery:[tick],packets:[{type:'poison',amount:10}]}}).total,5);
 }
 console.log('Deadweight and Energy: eight paid tiers, scoped modifiers, size and source identity, damage and energy cone; Gecko and Blood Booster low-level dose regressions');
+
+import {quickJumpAvailable,jumpCells} from '../src/lib/rules/combat/jumping';
+{
+ const {a,after}=drink(dose('equipment:uG3xtNrs26scOVgW'));
+ assert.equal(quickJumpAvailable(a),false);
+ assert.equal(quickJumpAvailable(after),true);
+ assert.ok(jumpCells(after,'quick_jump',g.encounter,g.tileMap,[after]).size>0);
+ const expired=advanceCombatOwnedEffects(after,{kind:'time',nowSeconds:180});
+ assert.equal(quickJumpAvailable(expired),false);
+}
+{
+ const item=dose('equipment:N3jcmW5XzEJZQVtJ','potion');
+ const poison:ConditionInstance={name:'Persistent Damage',damageType:'poison',damageFormula:'1d6',sourceId:'poison'};
+ const bleed:ConditionInstance={name:'Persistent Damage',damageType:'bleed',damageFormula:'1d6',sourceId:'bleed'};
+ for(const success of [false,true]){
+  const a={...owner(item),conditions:[poison,bleed]};
+  const r=routeNativeHealingConsumable(initialCombatantSnapshot([a]),'antivenom:'+success,a.id,item.id,g,{next:()=>success?0.99:0});
+  if(r.kind!=='native'||r.result.status!=='completed')throw Error('Antivenom dose unavailable');
+  const after=r.result.snapshot.state[0];
+  assert.equal(after.actionsRemaining,2);
+  assert.equal(after.consumables?.[0].usedThisSession,1);
+  assert.equal(after.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='poison'),!success);
+  assert.ok(after.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='bleed'));
+  assert.equal(resolveRolledEffectSave(after,'fortitude',10,20,['poison'],[],[],{inflictsPersistentPoison:true}).total,resolveRolledEffectSave(a,'fortitude',10,20,['poison']).total+1);
+  assert.equal(resolveRolledEffectSave(after,'fortitude',10,20,['poison']).total,resolveRolledEffectSave(a,'fortitude',10,20,['poison']).total);
+  assert.equal(resolveRolledEffectSave(after,'reflex',10,20,['poison'],[],[],{inflictsPersistentPoison:true}).total,resolveRolledEffectSave(a,'reflex',10,20,['poison']).total);
+ }
+ const {after}=drink(item);
+ assert.ok(after.conditions.some(c=>c.sourceId===item.equipmentSourceId));
+}
+console.log('Leaper no-run-up horizontal activity and Antivenom exact persistent recovery: positive/negative scopes and expiry');
