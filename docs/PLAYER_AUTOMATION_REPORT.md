@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`e0733704a8`](https://github.com/drag0nblad3/pf2edm/commit/e0733704a8750fc36264bb616447614ac765e18e). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`a2d212f33d`](https://github.com/drag0nblad3/pf2edm/commit/a2d212f33d4e0c8980a2e08a6557ad51163f1bc6). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -9,7 +9,7 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 ## Playable catalog by category
 | Group | Total | Engine | Legacy | Partial | Manual | Unimplemented | Unverified |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| All playable | 3548 | 3 | 0 | 183 | 3 | 3 | 3356 |
+| All playable | 3548 | 3 | 0 | 186 | 3 | 3 | 3353 |
 | familiar/familiar | 78 | 0 | 0 | 0 | 0 | 0 | 78 |
 | familiar/master | 6 | 0 | 0 | 0 | 0 | 0 | 6 |
 | feat/ancestry | 964 | 0 | 0 | 62 | 0 | 0 | 902 |
@@ -19,7 +19,7 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 | feat/skill | 156 | 0 | 0 | 0 | 0 | 0 | 156 |
 | spell/cantrip | 117 | 0 | 0 | 10 | 0 | 0 | 107 |
 | spell/focus | 292 | 0 | 0 | 12 | 3 | 0 | 277 |
-| spell/ranked | 577 | 0 | 0 | 28 | 0 | 0 | 549 |
+| spell/ranked | 577 | 0 | 0 | 31 | 0 | 0 | 546 |
 
 ## Per-class and ancestry/heritage groups (non-additive)
 | Group | Total | Engine | Legacy | Partial | Manual | Unimplemented | Unverified |
@@ -129,10 +129,10 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 | class/thaumaturge | 16 | 0 | 0 | 0 | 0 | 0 | 16 |
 | class/witch | 18 | 0 | 0 | 0 | 0 | 0 | 18 |
 | class/wizard | 17 | 0 | 0 | 0 | 0 | 0 | 17 |
-| ranked/arcane | 402 | 0 | 0 | 23 | 0 | 0 | 379 |
+| ranked/arcane | 402 | 0 | 0 | 26 | 0 | 0 | 376 |
 | ranked/divine | 215 | 0 | 0 | 8 | 0 | 0 | 207 |
-| ranked/occult | 329 | 0 | 0 | 18 | 0 | 0 | 311 |
-| ranked/primal | 340 | 0 | 0 | 15 | 0 | 0 | 325 |
+| ranked/occult | 329 | 0 | 0 | 19 | 0 | 0 | 310 |
+| ranked/primal | 340 | 0 | 0 | 17 | 0 | 0 | 323 |
 
 ## Archive roots (separate denominator, not playable coverage)
 | Group | Total | Engine | Legacy | Partial | Manual | Unimplemented | Unverified |
@@ -188,24 +188,24 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 - dedication-reminder: 23
 - import:automated: 46
 - import:resolved: 2432
-- manual-fallback: 1387
+- manual-fallback: 1382
 - rank-1:automated: 44
-- rank-1:manual-fallback: 369
+- rank-1:manual-fallback: 366
 - rank-1:resolved: 463
 - rank-1:reviewed-atomic-direct-save: 5
-- rank-1:save-outcomes: 29
+- rank-1:save-outcomes: 30
 - rank-2:automated: 48
-- rank-2:manual-fallback: 562
+- rank-2:manual-fallback: 558
 - rank-2:resolved: 692
 - rank-2:reviewed-atomic-direct-save: 11
-- rank-2:save-outcomes: 37
+- rank-2:save-outcomes: 38
 - rank-3:automated: 50
-- rank-3:manual-fallback: 752
+- rank-3:manual-fallback: 747
 - rank-3:resolved: 936
 - rank-3:reviewed-atomic-direct-save: 17
-- rank-3:save-outcomes: 48
+- rank-3:save-outcomes: 51
 - registered-stance: 6
-- scoped-spell-evidence: 48
+- scoped-spell-evidence: 51
 - structured-dedication: 60
 
 ## Catalog-wide rule registry structural readiness (not coverage)
