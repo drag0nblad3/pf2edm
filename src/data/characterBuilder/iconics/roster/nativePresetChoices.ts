@@ -29,10 +29,12 @@ export const PRESET_SUBCLASSES:Readonly<Record<string,string>>={
 
 /** Authored selections, not class mechanics. These travel in an ordinary draft. */
 import type {CharacterBuilderDraft} from '../../../../lib/characterBuilderDraft';
-type PresetSelection={choices:Partial<CharacterBuilderDraft>;pendingAcquisition?:string};
+import type {RestrictedSpellSelection} from '../../../../lib/rules/integration/reviewedRestrictedSpellAcquisition';
+import restrictedSources from '../../../compendium/reviewed-restricted-spell-sources.json';
+type PresetSelection={choices:Partial<CharacterBuilderDraft>;pendingAcquisition?:string;restrictedSelection?:RestrictedSpellSelection};
 export const PRESET_CREATION_CHOICES:Readonly<Record<string,PresetSelection>>={
  ezren:{choices:{wizardThesis:'Experimental Spellshaping',wizardExperimentalFeat:'Widen Spell',bondedItemName:'Staff'}},
- kyra:{choices:{clericDomain:{deityId:'deities:BNycwu3I21dTh4D9',domain:'fire'},clericSanctification:{deityId:'deities:BNycwu3I21dTh4D9',choice:'Holy'}},pendingAcquisition:'restricted-font-deity-and-domain-journal'},
+ kyra:{choices:{clericDomain:{deityId:'deities:BNycwu3I21dTh4D9',domain:'fire'},clericSanctification:{deityId:'deities:BNycwu3I21dTh4D9',choice:'Holy'}},restrictedSelection:{kind:'font',deityId:'deities:BNycwu3I21dTh4D9',choice:'heal',revision:restrictedSources.revision}},
  seelah:{choices:{championDeity:{deityId:'deities:eErEiVmBqltYXFJ6',sanctification:'Holy'}}},
  sajan:{choices:{monkQiSpell:'Qi Rush'}},
  fumbus:{choices:{backgroundAdditionalLore:'Cooking Lore'}},

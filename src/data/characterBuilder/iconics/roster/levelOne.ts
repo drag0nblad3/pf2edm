@@ -16,7 +16,7 @@ type Profile = {
   trained: string; lores:string[]; feats: [ImportedFeat['category'],string,string?][]; gear:string[];
   strikes: Strike[]; languages:string[]; subclass?:string; key?:AttributeKey; vision?:CharacterSheet['vision'];
   speed?:number; shield?:CharacterSheet['shield']; spells?:[string[],string[],number]; focus?:[string[],number];
-  supplies?:[string,number][]; specials:string[]; keepCompanions?:boolean;
+  supplies?:[string,number][]; specials:string[]; keepCompanions?:boolean; sanctification?:CharacterSheet['sanctification'];
 };
 const bow = (atk:number):Strike => ['Shortbow','bow',atk,6,0,'piercing',['Deadly d10'],60,0];
 const crossbow = (atk:number):Strike => ['Crossbow','crossbow',atk,8,0,'piercing',[],120,1];
@@ -34,12 +34,12 @@ const profiles: Record<string,Profile> = {
     supplies:[['Minor Healing Potion',1]],languages:['Common','Goblin','Kelish'],specials:['Expert Martial Weapons'],
   },
   kyra: {
-    attr:[2,1,0,0,4,2], defenses:[16,16,7,3,4,9], heritage:'Versatile Human',background:'Acolyte',subclass:'Cloistered Cleric of Sarenrae',
+    attr:[2,1,0,0,4,2], defenses:[16,16,7,3,4,9], heritage:'Versatile Human',background:'Acolyte',subclass:'Cloistered Cleric',sanctification:'Holy',
     trained:'athletics diplomacy medicine performance religion',lores:['Scribing Lore'],
     feats:[['Ancestry','Haughty Obstinacy'],['Class','Domain Initiate','Fire'],['General','Armor Proficiency'],['Skill','Student of the Canon']],
     strikes:[['Scimitar','sword',5,6,2,'slashing',['Forceful','Sweep']],['Sling','sling',4,6,1,'bludgeoning',['Propulsive'],50,1]],
     gear:['Chain Shirt','Healer’s Toolkit','Wooden Religious Symbol','Scimitar','Sling','Sling Bullets (×10)'],
-    supplies:[['Minor Healing Potion',1]],languages:['Common','Kelish'],specials:['Remastered Divine Font (4× Heal)','Holy Sanctification'],
+    supplies:[['Minor Healing Potion',1]],languages:['Common','Kelish'],specials:['Remastered Divine Font (4× Heal)','Holy Sanctification','Deity: Sarenrae'],
     spells:[['Daze','Divine Lance','Guidance','Light','Stabilize'],['Bless','Sanctuary','Heal'],2],focus:[['Fire Ray'],1],
   },
   ezren: {
@@ -75,7 +75,7 @@ const profiles: Record<string,Profile> = {
     languages:['Common','Hallit'],specials:['Giant Instinct (+6 Rage Damage)','Titan Mauler'],
   },
   seelah: {
-    attr:[3,1,2,0,0,3],defenses:[20,17,3,7,4,5],heritage:'Skilled Human',background:'Street Urchin',
+    attr:[3,1,2,0,0,3],defenses:[20,17,3,7,4,5],heritage:'Skilled Human',background:'Street Urchin',sanctification:'Holy',
     trained:'athletics crafting diplomacy intimidation religion society stealth thievery',lores:['Absalom Lore'],
     feats:[['Ancestry','Natural Skill'],['Class','Nimble Reprisal'],['Feature','Shield Block'],['Skill','Pickpocket'],['Feature','Retributive Strike'],['Feature','Lay on Hands']],
     strikes:[['Longsword','sword',6,8,3,'slashing',['Holy','Versatile P']],['Shortbow','bow',4,6,0,'piercing',['Deadly d10','Holy'],60]],
@@ -192,7 +192,7 @@ export function levelOneIconic(original:CharacterSheet):CharacterSheet {
   const has=(name:string)=>p.feats.some(([,n])=>n===name);
   return {...original,level:1,xp:0,pendingLevelUp:false,attributes,maxHp,currentHp:maxHp,ac,perception,classDC:17,
     saves:{fortitude,reflex,will},skills,lores:p.lores.map(name=>({name,modifier:int+3,profRank:2})),heritage:p.heritage,background:p.background,
-    subclass:p.subclass??original.subclass,keyAbility:p.key??original.keyAbility,vision:p.vision??original.vision,speedFt:p.speed??25,
+    subclass:p.subclass??original.subclass,sanctification:p.sanctification,keyAbility:p.key??original.keyAbility,vision:p.vision??original.vision,speedFt:p.speed??25,
     weapons:p.strikes.map((s,i)=>makeStrike(original.id,i,s)),shield:p.shield,feats,specials:p.specials,
     equipment,equipmentSourceIds:undefined,specialSourceIds:retainedSpecialSourceIds(original,p.specials),inventory:undefined,consumables,languages:p.languages,
     wizardThesis: original.id==='iconic-ezren'?'Experimental Spellshaping':undefined,

@@ -13,13 +13,15 @@ import {ensurePreparedSlots} from '../../../../lib/rules/spellcasting/preparatio
 import {recommendedWizardBook} from '../../../../lib/rules/spellcasting/wizardSpellbook';
 import {PRESET_BOOSTS,PRESET_SUBCLASSES,PRESET_CREATION_CHOICES} from './nativePresetChoices';
 import {openingIconicProfile} from './levelOne';
+import {buildReviewedRestrictedSpellCharacter,type RestrictedSpellApproval} from '../../../../lib/rules/integration/reviewedRestrictedSpellAcquisition';
+import {clericDeityBenefits} from '../../../../lib/rules/integration/clericDomains';
 import {getIconicPlan} from '../../../../lib/iconicLevelPlans';
 
 const norm=(s:string)=>s.toLowerCase().replace(/[’‘]/g,"'").trim();
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
 const weaponName=(name:string)=>name==='Dwarven Waraxe'?'Dwarven War Axe':name==='Large Bastard Sword'?'Bastard Sword':name==='Fist'?'Unarmed Strike':name;
 const unique=(names:string[])=>[...new Set(names)];
-export type NativePresetResult={presetId:string;draft?:CharacterBuilderDraft;candidate?:CharacterSheet;issues:string[];notes:string[]};
+export type NativePresetResult={presetId:string;draft?:CharacterBuilderDraft;candidate?:CharacterSheet;restrictedApproval?:RestrictedSpellApproval;issues:string[];notes:string[]};
 const missing=(r:NativePresetResult,key:string)=>r.issues.push(key);
 
 /** Convert audited selections into the same draft a player uses. Source
@@ -92,6 +94,10 @@ export function buildNativeIconicPreset(reference:CharacterSheet):NativePresetRe
  if(selection?.pendingAcquisition)missing(result,'acquisition:'+selection.pendingAcquisition);
  // Fixed class/background/heritage training and elective picks are separate.
  const locked=builderLockedSkills(draft);
+ // A selected deity skill is acquired by the reviewed creation transaction;
+ // it is not one of the draft's ordinary free training picks.
+ const deity=selection?.restrictedSelection?.kind==='font'?clericDeityBenefits(selection.restrictedSelection.deityId):undefined;
+ if(deity)locked.add(deity.skill);
  const available=(profile.trained.split(' ') as SkillKey[]).filter(k=>!locked.has(k));
  if(draft.heritageName==='Skilled Human'){draft.heritageSkillChoice=available.shift();if(draft.heritageSkillChoice)locked.add(draft.heritageSkillChoice);}
  if(picked.includes('Natural Skill')){draft.naturalSkillChoices=available.splice(0,2);draft.naturalSkillChoices.forEach(k=>locked.add(k));}
@@ -106,7 +112,19 @@ export function buildNativeIconicPreset(reference:CharacterSheet):NativePresetRe
  const budgetIssue=validateBuilderSkillChoices(draft,locked,builderFreeSkillBudget(draft,reference.attributes.int));
  if(budgetIssue)missing(result,'choice:'+budgetIssue);
  let native:CharacterSheet;
- try{native=buildCharacterSheetFromDraft(draft,undefined,undefined,{id:reference.id,createdAt:reference.lastUpdatedAt});}
+ try{
+  const identity={id:reference.id,createdAt:reference.lastUpdatedAt};
+  if(selection?.restrictedSelection){
+   // Trusted published preset choice, not approval derived from a loaded sheet.
+   // Return the approval separately and keep the raw roster on compatibility
+   // until the campaign host can commit its acquisition journal atomically.
+   const pick=selection.restrictedSelection;
+   const built=buildReviewedRestrictedSpellCharacter(draft,pick,request=>request.kind==='font'&&pick.kind==='font'&&request.deityId===pick.deityId&&request.choice===pick.choice&&request.revision===pick.revision&&request.ownerId===reference.id?request:undefined,identity);
+   if(!built.ok){missing(result,'acquisition:'+built.reason);return result;}
+   native=built.sheet;result.restrictedApproval=built.approval;
+   missing(result,'acquisition:restricted-font-deity-and-domain-journal');
+  }else native=buildCharacterSheetFromDraft(draft,undefined,undefined,identity);
+ }
  catch(error){missing(result,'build:'+(error instanceof Error?error.message:String(error)));return result;}
  const candidate:CharacterSheet={...native,iconicPresetId:reference.id,
   portraitColor:reference.portraitColor,portraitUrl:reference.portraitUrl,tokenArtRequest:reference.tokenArtRequest,

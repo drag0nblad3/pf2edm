@@ -46,3 +46,11 @@ assert.ok(sajan.candidate?.focusSpells.some(s=>s.name==='Qi Rush'),JSON.stringif
 assert.equal(sajan.candidate?.weapons.find(w=>w.name==='Temple Sword')?.attackBonus,5);
 const seelah=rows.find(r=>r.presetId==='iconic-seelah')!;
 assert.equal(seelah.candidate?.sanctification,'Holy');
+const kyra=rows.find(r=>r.presetId==='iconic-kyra')!;
+assert.ok(kyra.candidate&&kyra.restrictedApproval,JSON.stringify(kyra.issues));
+assert.equal(kyra.candidate.sanctification,'Holy');
+assert.ok(kyra.candidate.focusSpells.some(s=>s.name==='Fire Ray'));
+assert.equal(kyra.candidate.weapons.find(w=>w.name==='Scimitar')?.attackBonus,5);
+assert.equal(kyra.candidate.skills.medicine.profRank,2);
+assert.ok(validateRestrictedSpellCampaign({id:'kyra-native',roster:[kyra.candidate],restrictedSpellJournal:{version:1,campaignId:'kyra-native',approvals:[kyra.restrictedApproval]}}).ok);
+assert.equal(validateRestrictedSpellCampaign({id:'kyra-unapproved',roster:[kyra.candidate]}).ok,false);

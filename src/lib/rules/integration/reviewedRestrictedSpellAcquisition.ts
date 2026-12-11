@@ -47,10 +47,10 @@ function expectedRequest(sheet:CharacterSheet,pick:RestrictedSpellSelection):Res
  * A recommended school name, a matching source record, or a saved stamp
  * is never sufficient. No production UI invokes this candidate yet. */
 export function buildReviewedRestrictedSpellCharacter(draft:CharacterBuilderDraft,pick:RestrictedSpellSelection,
- review:RestrictedSpellReviewPort){
+ review:RestrictedSpellReviewPort,identity?:{id:string;createdAt:string}){
  // Do not bypass explicitly selected general feats in the standalone route.
  if(draft.reviewedGeneralChoices?.length)return {ok:false as const,reason:'combined-general-acquisition-required'};
- return bindNewRestrictedSpellCharacter(buildCharacterSheetFromDraft(draft),draft,pick,review);
+ return bindNewRestrictedSpellCharacter(buildCharacterSheetFromDraft(draft,undefined,undefined,identity),draft,pick,review);
 }
 function bindNewRestrictedSpellCharacter(sheet:CharacterSheet,draft:CharacterBuilderDraft,pick:RestrictedSpellSelection,
  review:RestrictedSpellReviewPort){
