@@ -1,4 +1,5 @@
-import {ownsScoutDedication} from '../imports/archetypeGrants';
+import {ownsScoutDedication,ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {grantCombatTemporaryHp} from '../integration/combatTemporaryHp';
 import {lightHandCount,illuminationGrant} from '../integration/illumination';
 import {constructCombatFacts} from '../integration/constructCompanion';
 import {nativeArmorCheckProfile,nativeArmorSpeed,armorSkillCandidates} from '../../armorCheckRules';
@@ -128,6 +129,7 @@ export function initializeEncounterWithExploration(
     const spawn=nearestLegalAnchor({...intended,size},encounter,tileMap,combatants);
     if(!spawn)throw new Error('No legal spawn space for '+pc.name);
     const downed=explicitlyDowned(pc),activity=downed?undefined:pc.explorationActivity;
+    const gladiator=encounter.hasSpectators===true&&!downed&&ownedArchetypeGrant({...pc,side:'pc'},'gladiator');
     let conditions: ConditionInstance[] = (pc.persistentConditions ?? []).filter(c=>c.sourceId!==INVENTORY_BULK_SOURCE).map(c=>({...c}));
     const burden=inventoryEncumbrance(pc);if(burden)conditions=addOrUpdateCondition(conditions,burden);
     if(downed)conditions=addOrUpdateCondition(addOrUpdateCondition(conditions,{name:'Unconscious'}),{name:'Prone'});
@@ -160,7 +162,10 @@ export function initializeEncounterWithExploration(
     let initBaseMod = pc.perception;
     let rolledInitTotal: number;
 
-    if(activity==='Deception Initiative (GM)'&&Number.isFinite(pc.skills?.deception?.modifier)){
+    if(activity==='Gladiator Performance Initiative'&&gladiator&&Number.isFinite(pc.skills?.performance?.modifier)){
+      rolledInitTotal=initiative(pc.skills.performance.modifier,initCircBonus,'performance');
+      explorationLogs.push({actorName:pc.name,summary:'Initiative · Gladiator Performance',detail:'Confirmed spectators allow Performance initiative.'});
+    }else if(activity==='Deception Initiative (GM)'&&Number.isFinite(pc.skills?.deception?.modifier)){
       rolledInitTotal=initiative(pc.skills.deception.modifier,initCircBonus,'deception');
       explorationLogs.push({actorName:pc.name,summary:'Initiative · Deception (GM-approved)',detail:'Roll Deception for initiative; no Avoid Notice benefits.'});
     } else if (activity === 'Avoid Notice') {
@@ -412,6 +417,12 @@ export function initializeEncounterWithExploration(
       size,
     });
 
+    if(gladiator){
+      const actor=combatants[combatants.length-1];
+      const next=grantCombatTemporaryHp(actor,actor.level,'feats:Dm0YMEvSY0qg0jA0:'+actor.id,actor.level>actor.tempHp,undefined,undefined,{kind:'turns',actorId:actor.id,boundary:'end',remaining:10});
+      combatants[combatants.length-1]=next;
+      if(next!==actor)explorationLogs.push({actorName:pc.name,summary:'Gladiator · Spectators',detail:'Gain '+actor.level+' temporary HP for 1 minute (10 rounds).'});
+    }
     if(downed){
       const actor=combatants[combatants.length-1];
       actor.defeated=actor.conditions.some(c=>c.name==='Dead'||c.name==='Dying'&&(c.value??0)>=deathThreshold(actor));
