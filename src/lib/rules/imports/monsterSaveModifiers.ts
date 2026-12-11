@@ -1,5 +1,5 @@
 import {isLowVenomRoot} from './publishedAfflictions';
-import {isFlashBeetleRoot,isLowLevelPrecisionRoot} from '../integration/lowLevelMonsterPassives';
+import {isCommonerMobRoot,isFlashBeetleRoot,isLowLevelPrecisionRoot} from '../integration/lowLevelMonsterPassives';
 import {isPublishedMonsterTerrainRoot} from '../integration/monsterTerrain';
 import {isPublishedRadialFollowupRoot} from '../integration/radialStrikeFollowup';
 import {isPublishedEnemyEphemeralRoot} from './enemyEphemeralOffGuard';
@@ -47,7 +47,7 @@ if(actionCatalog.revision===catalog.revision)for(const r of actionCatalog.record
   actionByParent.set(r.parentId,list);
  });
 }
-const savedParent=(id:string)=>isLowVenomRoot(id)||isFlashBeetleRoot(id)||isLowLevelPrecisionRoot(id)||byParent.has(id)||actionByParent.has(id)||isPublishedRadialFollowupRoot(id)||isPublishedMonsterTerrainRoot(id);
+const savedParent=(id:string)=>isLowVenomRoot(id)||isCommonerMobRoot(id)||isFlashBeetleRoot(id)||isLowLevelPrecisionRoot(id)||byParent.has(id)||actionByParent.has(id)||isPublishedRadialFollowupRoot(id)||isPublishedMonsterTerrainRoot(id);
 
 export const orcScrapperRootId='pathfinder-monster-core:YReM6QbqwUz3UTP7';
 const byId=new Map(catalog.records.map(r=>[r.id,r]));

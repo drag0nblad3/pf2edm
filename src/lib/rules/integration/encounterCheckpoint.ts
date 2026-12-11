@@ -1,6 +1,7 @@
 import {checkMedicineExpiry} from './encounterCheckpointIdentity';
 export {encounterCheckpointIdentity} from './encounterCheckpointIdentity';
-import {pincerCheckpointIssue} from './commanderTacticAuthority';
+import {springTrapCheckpointIssue} from './gunslingerInitiativeDeeds';
+import {pincerCheckpointIssue,commanderTrainingCheckpointIssue} from './commanderTacticAuthority';
 import {persistentAfflictionIssue} from './afflictionConditions';
 import { carriedItemCheckpointIssue,type CarriedItemAuthority } from '../../combatCarriedItems';
 import {weaponParryIssue} from '../traits/weaponParry';
@@ -129,7 +130,7 @@ function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<string,Monst
    if(c.temporaryHpTurnDuration!==undefined&&(!isValidEffectDuration(c.temporaryHpTurnDuration)||
      c.temporaryHpTurnDuration.kind!=='turns'||Object.keys(c.temporaryHpTurnDuration).length!==4||
      !string(c.temporaryHpSource)||c.tempHp<=0))throw Error('Malformed temporary HP duration');
-   if(c.sourceScopedEffects!==undefined){const issue=scopedInventoryIssue(c.sourceScopedEffects,c.id)??weaponParryIssue(c)??pincerCheckpointIssue(value as Combatant[],c);if(issue)throw Error(issue);}
+   if(c.sourceScopedEffects!==undefined){const issue=scopedInventoryIssue(c.sourceScopedEffects,c.id)??weaponParryIssue(c)??pincerCheckpointIssue(value as Combatant[],c)??springTrapCheckpointIssue(c)??commanderTrainingCheckpointIssue(value as Combatant[],c);if(issue)throw Error(issue);}
    if(c.abilityResources!==undefined){const issue=validateAbilityResourceState(c.abilityResources,c.id);if(issue)throw Error(issue);}
    if(c.compiledEffects!==undefined){
      const state=c.compiledEffects;

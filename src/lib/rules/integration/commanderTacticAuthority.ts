@@ -52,3 +52,29 @@ export function pincerCheckpointIssue(state:readonly Combatant[],owner:Combatant
      recipient.id!==owner.id&&(!recipient.sourceCharacterId||!owner.daily?.commanderSquadmateIds?.includes(recipient.sourceCharacterId)||requireTrusted&&!trusted?.includes(recipient.sourceCharacterId)))return 'Invalid Pincer Attack target, beneficiary or duration';
  }
 }
+
+export const NAVAL_TRAINING='actions:zuTNF3UEr0ZNleqR';
+export const MOUNTAINEERING_TRAINING='actions:bAXkEXAlnBx78S7t';
+export const trainingTactic=(id:string)=>id===NAVAL_TRAINING||id===MOUNTAINEERING_TRAINING;
+export const trainingTacticName=(id:string)=>id===NAVAL_TRAINING?'Naval Training':'Mountaineering Training';
+function validTrainingMark(actor:Combatant,e:NonNullable<Combatant['sourceScopedEffects']>[number]){
+ return actor.side==='pc'&&!actor.masterCombatantId&&trainingTactic(e.sourceId)&&isValidScopedEffect(e)&&e.ownerId===actor.id&&e.targetId===actor.id&&e.duration.kind==='turns'&&e.duration.actorId===e.option&&e.duration.boundary==='end'&&[1,2].includes(e.duration.remaining);
+}
+/** Speed grants are recipient-owned; the duration counts the actual
+ * commander's turn boundaries. They replace neither intrinsic speed nor
+ * greater acquired alternatives. */
+export function commanderTrainingSpeed(actor:Combatant,id:string):number|undefined{
+ return actor.sourceScopedEffects?.some(e=>e.sourceId===id&&validTrainingMark(actor,e))?20:undefined;
+}
+export function settleCommanderTraining(state:readonly Combatant[],commanderId:string,id:string,recipients:readonly string[]){
+ const commander=state.find(a=>a.id===commanderId);
+ if(!commander||!trainingTactic(id)||!ownsCommanderTacticGrant(commander,id,1)||!commander.daily?.preparedTactics?.includes(trainingTacticName(id)))throw Error('Unowned training tactic');
+ return state.map(a=>recipients.includes(a.id)?{...a,sourceScopedEffects:refreshScopedEffect(a.sourceScopedEffects??[],{ownerId:a.id,sourceId:id,targetId:a.id,option:commanderId},{kind:'turns',actorId:commanderId,boundary:'end',remaining:2})}:a);
+}
+export function commanderTrainingCheckpointIssue(state:readonly Combatant[],actor:Combatant):string|undefined{
+ for(const e of actor.sourceScopedEffects??[]){
+  if(!trainingTactic(e.sourceId))continue;
+  const owner=state.find(c=>c.id===e.option);
+  if(!validTrainingMark(actor,e)||!owner||!ownsCommanderTacticGrant(owner,e.sourceId,1)||!owner.daily?.preparedTactics?.includes(trainingTacticName(e.sourceId))||actor.id!==owner.id&&(!actor.sourceCharacterId||!owner.daily?.commanderSquadmateIds?.includes(actor.sourceCharacterId)))return 'Invalid Commander training speed grant';
+ }
+}
