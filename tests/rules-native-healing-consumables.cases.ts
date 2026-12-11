@@ -293,6 +293,7 @@ assert.equal(healingDoseReadiness(stackAfterUse,stackAfterUse.consumables![0]).h
 import './rules-alchemical-healing-doses.cases';
 
 import {isNativeDrinkConsumable} from '../src/lib/rules/integration/nativeHealingConsumable';
+import {resolveEffectSave} from '../src/lib/rules/combat/statistics';
 import {combatConditionCandidates} from '../src/lib/rules/integration/combatConditionModifiers';
 import {advanceElapsedConditions,persistentElapsedCondition} from '../src/lib/rules/integration/elapsedConditions';
 for(const [id,trait,bonus,seconds] of [
@@ -327,6 +328,10 @@ for(const [id,trait,bonus,seconds] of [
  assert.deepEqual(candidates('fortitude',[trait==='poison'?'disease':'poison']),[]);
  assert.deepEqual(candidates('will',[trait]),[]);
  assert.deepEqual(candidates('reflex',[trait]),[]);
+ assert.equal(resolveEffectSave(after,'fortitude',[trait]).total,resolveEffectSave(owner,'fortitude',[trait]).total+bonus);
+ const [preventiveProof]=probePartyConsumables({...owner,sourceCharacterId:'preventive-probe'},geometry.encounter);
+ assert.equal(preventiveProof.route,'native-preventive-consumable');
+ assert.equal(preventiveProof.activationVerified,true,JSON.stringify(preventiveProof));
  assert.equal(advanceElapsedConditions(after.conditions,120+seconds).some(c=>c.sourceId===source.id),false);
  assert.equal(routeNativeHealingConsumable(result.result.snapshot,'spent:'+id,owner.id,dose.id,g,{next:()=>0.5}).kind,'unsupported');
  assert.equal(isNativeDrinkConsumable({...dose,healFormula:'1d6'}),false);
