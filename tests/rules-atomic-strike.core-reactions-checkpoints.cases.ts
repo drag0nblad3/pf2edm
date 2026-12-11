@@ -317,10 +317,14 @@ import {classLevelFeatureRequirements} from '../src/lib/characterSourceFacts';
  const edge=classLevelFeatureRequirements('Inventor',1)?.find(g=>g.sourceId==='class-features:jIAgXe2FetAKBwt7');assert.ok(edge);
  const prefix='class-edge:'+edge.classId+':'+edge.edge;
  const inventor={...hero,className:'Inventor',feats:[{id:prefix,publishedFeatSourceId:edge.sourceId,level:1,actions:'passive'},{id:prefix+':grant:'+CONSTRUCT_INNOVATION,publishedFeatSourceId:CONSTRUCT_INNOVATION,level:1,actions:'passive'}]} as Combatant;
- const construct:Combatant={...pet,companionKind:'minion',traits:['construct','minion']};
+ const construct:Combatant={...pet,companionKind:'minion',traits:['construct','minion'],constructPrototype:{sourceId:CONSTRUCT_INNOVATION,size:'Medium',secondary:'slashing',modification:'accelerated-mobility'}};
  const extended=dispatchCombatAction(initialCombatantSnapshot([inventor,construct,enemy]),minionCommandRequest('extended-construct',hero.id,construct.id,true),0,geometry,new SeededRandom(42));
  assert.ok(extended.route.route==='resolver'&&extended.route.result.status==='completed',JSON.stringify(extended.route));
  assert.equal(extended.snapshot.state[0].actionsRemaining,1);
  assert.equal(extended.snapshot.state[1].actionsRemaining,3);
  assert.equal(extended.snapshot.state[1].commandedThisTurn,true);
+ const strike=dispatchCombatAction(extended.snapshot,strikeRequest('construct-strike',construct.id,enemy.id,sword.id),extended.snapshot.revision,geometry,new SeededRandom(42));
+ assert.ok(strike.route.route==='resolver'&&strike.route.result.status==='completed',JSON.stringify(strike.route));
+ assert.equal(strike.snapshot.state[0].actionsRemaining,1);
+ assert.equal(strike.snapshot.state[1].actionsRemaining,2);
 }
