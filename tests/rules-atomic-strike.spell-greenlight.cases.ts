@@ -30,6 +30,20 @@ const levelOneKyra=initializeCombatants(createStarterRoster(1).filter(pc=>pc.id=
 const stabilizeProbe=levelOneKyra.flatMap(c=>probeCasterSpells(c)).find(p=>p.name==='Stabilize');
 assert.equal(stabilizeProbe?.route,'compiled-effect',JSON.stringify(stabilizeProbe));
 assert.deepEqual(stabilizeProbe?.issues,[],JSON.stringify(stabilizeProbe));
+// Light attaches the shared source-owned emitter to a willing ally through the
+// illumination leaf, and the board's lighting projection follows the bearer.
+const lightProbe=byName('Light');
+assert.equal(lightProbe?.route,'compiled-effect',JSON.stringify(lightProbe));
+assert.deepEqual(lightProbe?.issues,[],JSON.stringify(lightProbe));
+// Guidance grants the one-use armed bonus and its immunity through the shared leaf.
+const guidanceProbe=levelOneKyra.flatMap(c=>probeCasterSpells(c)).find(p=>p.name==='Guidance');
+assert.equal(guidanceProbe?.route,'compiled-effect',JSON.stringify(guidanceProbe));
+assert.deepEqual(guidanceProbe?.issues,[],JSON.stringify(guidanceProbe));
+// Bless runs the native paid aura cast: the caster pays and the reviewed +1
+// status attack modifier reaches the caster and allies inside 15 feet only.
+const blessProbe=levelOneKyra.flatMap(c=>probeCasterSpells(c)).find(p=>p.name==='Bless');
+assert.equal(blessProbe?.route,'compiled-effect',JSON.stringify(blessProbe));
+assert.deepEqual(blessProbe?.issues,[],JSON.stringify(blessProbe));
 assert.deepEqual(byName('Grease')?.issues,['bind:manual-only-spell']);
 assert.equal(missingRoute({summonSubtype:'construct'} as SpellEntry),'summon');
 console.log('Spell greenlight: real level-5 campaign casters execute native compiled and direct/area save routes; unrouted spells name their missing route family passed');
