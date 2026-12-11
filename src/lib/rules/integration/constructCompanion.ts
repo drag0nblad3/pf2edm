@@ -13,8 +13,9 @@ export type ConstructStage=0|1|2|3;
 export const REVOLUTIONARY_INNOVATION='class-features:tXbadIT3LzwuSR19';
 export function acquiredConstructRevolution(a:ConstructOwner):ConstructRevolution|undefined{
  if(!hasConstructRevolutionaryFeature(a))return;
- const row=a.feats?.find(f=>f.publishedFeatSourceId===REVOLUTIONARY_INNOVATION&&f.level===15);
- return constructRevolutionOptions(selectedConstructChoice(a),acquiredConstructBreakthrough(a)).find(o=>o.value===row?.extra)?.value;
+ const rows=a.feats?.filter(f=>f.publishedFeatSourceId===REVOLUTIONARY_INNOVATION&&f.level===15)??[];
+ if(rows.length!==1)return;
+ return constructRevolutionOptions(selectedConstructChoice(a),acquiredConstructBreakthrough(a)).find(o=>o.value===rows[0].extra)?.value;
 }
 export const BREAKTHROUGH_INNOVATION='class-features:78HIjRbGoONMpF31';
 export function acquiredConstructBreakthrough(a:ConstructOwner):ConstructBreakthrough|undefined{
