@@ -276,3 +276,25 @@ import {projectCombatReadState,hasLegacyDynamicEffects} from '../src/lib/rules/i
  assert.equal(immune.snapshot.pending,undefined);
  assert.equal(immune.snapshot.state[1].reactionAvailable,true);
 }
+
+/** An ordinary Strike can select any owned Versatile type before rolling;
+ * the base weapon record remains unchanged and an invalid choice spends nothing. */
+{
+ const weapon={...sword,traits:['Versatile B','Versatile P']};
+ const attacker={...hero,weapons:[weapon]};
+ const defender={...enemy,currentHp:100,maxHp:100,immunities:['slashing','bludgeoning']};
+ const snapshot=initialCombatantSnapshot([attacker,defender]);
+ const rng=()=>({next:()=>0.75});
+ const normal=dispatchCombatAction(snapshot,strikeRequest('versatile-base',hero.id,enemy.id,weapon.id),0,geometry,rng());
+ assert.ok(normal.route.route==='resolver'&&normal.route.result.status==='completed',JSON.stringify(normal.route));
+ assert.equal(normal.snapshot.state[1].currentHp,100);
+ const piercing=dispatchCombatAction(snapshot,strikeRequest('versatile-piercing',hero.id,enemy.id,weapon.id,undefined,'piercing'),0,geometry,rng());
+ assert.ok(piercing.route.route==='resolver'&&piercing.route.result.status==='completed',JSON.stringify(piercing.route));
+ assert.ok(piercing.snapshot.state[1].currentHp<100);
+ assert.equal(piercing.snapshot.state[0].weapons[0].damageType,'slashing');
+ const blunt=dispatchCombatAction(snapshot,strikeRequest('versatile-blunt',hero.id,enemy.id,weapon.id,undefined,'bludgeoning'),0,geometry,rng());
+ assert.equal(blunt.snapshot.state[1].currentHp,100);
+ const rejected=dispatchCombatAction(snapshot,strikeRequest('versatile-invalid',hero.id,enemy.id,weapon.id,undefined,'fire'),0,geometry,rng());
+ assert.equal(rejected.snapshot.revision,0);
+ assert.equal(rejected.snapshot.state[0].actionsRemaining,3);
+}
