@@ -1,15 +1,12 @@
 import type {ConditionInstance,DegreeOfSuccess,SaveKey} from '../../../types/pf2e';
+import {reviewedMutagens,activeReviewedMutagens} from './reviewedMutagenLifecycle';
 import type {NumericModifier} from '../resolution/modifiers';
 import {perDieDamageModifier,damageFormulaDice,damageFormulaWithPerDiePenalty,adjustRolledDamagePerDie} from '../resolution/damagePerDie';
 
-/** Staged exact source review: activation deliberately remains unavailable
- * until special/legacy spell paths and campaign probes are verified. */
-export const sereneMutagenTiers:Readonly<Record<string,{value:number;seconds:number}>>={
- 'equipment:bOPQDM54W8ZDoULY':{value:1,seconds:60},
- 'equipment:XEYveTvLH1lJ4jeI':{value:2,seconds:600},
- 'equipment:Yej7lnnDYDZybGqo':{value:3,seconds:3600},
- 'equipment:ccrdVliTNBh2mNZf':{value:4,seconds:3600}
-};
+/** The shared polymorph table is the sole source of tier and duration authority. */
+export const sereneMutagenTiers:Readonly<Record<string,{value:number;seconds:number}>>=Object.fromEntries(
+ Object.entries(reviewedMutagens).filter(([,d])=>d.family==='serene').map(([id,d])=>[id,{value:d.value,seconds:d.seconds}])
+);
 export function sereneGrant(c:ConditionInstance){
  const source=c.sourceId;
  if(!source||!Object.hasOwn(sereneMutagenTiers,source)||c.name!=='Consumable Effect'||c.applicationId!=='activation:preventive-dose')return;
@@ -18,8 +15,8 @@ export function sereneGrant(c:ConditionInstance){
  return d;
 }
 function active(conditions:readonly ConditionInstance[]){
- const matches=conditions.filter(c=>!!sereneGrant(c));
- return matches.length===1?matches[0]:undefined;
+ const matches=activeReviewedMutagens(conditions);
+ return matches.length===1&&sereneGrant(matches[0])?matches[0]:undefined;
 }
 export function sereneAttackModifiers(conditions:readonly ConditionInstance[]):NumericModifier[]{
  const c=active(conditions);
