@@ -26,8 +26,16 @@ export const chosenAncestryCantrips=[
  {feat:'Studious Magic',sourceId:'feats:jNDjLsqpq13RqzD4',tradition:'arcane'},
  {feat:'Open Mind',sourceId:'feats:mAAlean6DuWd3wDT',tradition:'occult'},
  {feat:'Touch of the Sea',sourceId:'feats:va2ftf1UpJ01LXVD',tradition:'primal',options:['Gale Blast','Spout']},
+ {feat:'Gremlin Cantrips',sourceId:'feats:tY9OothqtV3vMQUe',tradition:'primal',damageOnly:true},
 ] as const;
-export const ancestryMagicFeats=['Otherworldly Magic','First World Magic',...chosenAncestryCantrips.map(r=>r.feat)] as const;
+// Persist a single explicit spell-and-tradition option in the existing choice
+// field; no arbitrary default when a feat grants a choice of traditions.
+export const multiTraditionAncestryCantrips=[
+ {feat:'Inner Fire (Naari)',sourceId:'feats:N3xyK9keDm00oUY6',traditions:['primal','arcane'],spell:'Ignition'},
+ {feat:'Springsoul',sourceId:'feats:eeXyNpzNvPcuOflc',traditions:['primal','arcane'],spell:'Tangle Vine'},
+ {feat:'Bone Magic',sourceId:'feats:fLDhS0e6fBDjiCUA',traditions:['occult','primal']},
+] as const;
+export const ancestryMagicFeats=['Otherworldly Magic','First World Magic',...chosenAncestryCantrips.map(r=>r.feat),...multiTraditionAncestryCantrips.map(r=>r.feat)] as const;
 export type AncestryMagicFeat=typeof ancestryMagicFeats[number];
 export type AncestryMagicChoices=Partial<Record<AncestryMagicFeat,string>>;
 export function ancestryFeatMagicTradition(feat:AncestryMagicFeat,ancestry:string,heritage:string,heritageChoice?:HeritageMagicChoice):Tradition{
@@ -38,14 +46,24 @@ export function ancestryFeatMagicTradition(feat:AncestryMagicFeat,ancestry:strin
  return wellspring?.required&&wellspring.complete?wellspring.tradition:'primal';
 }
 export function ancestryFeatCantripOptions(feat:AncestryMagicFeat,ancestry:string,heritage:string,heritageChoice?:HeritageMagicChoice){
+ const multi=multiTraditionAncestryCantrips.find(r=>r.feat===feat);
+ if(multi)return multi.traditions.flatMap(tradition=>{
+   // Fixed named grants are explicitly legal in the published traditions,
+   // even if the ordinary spell list omits the spell.
+   const fixed='spell' in multi?lookupCompendiumSpell(multi.spell):undefined;
+   const options='spell' in multi?(fixed&&!isDniCompendiumSpell(fixed)&&!fixed.fo&&(fixed.r===0||fixed.t.includes('cantrip'))?[fixed]:[]):heritageCantripOptions(tradition);
+   return options.map(s=>({...s,n:s.n+' ('+tradition+')',spellName:s.n,tradition}));
+ });
  const row=chosenAncestryCantrips.find(r=>r.feat===feat);
- const options=heritageCantripOptions(ancestryFeatMagicTradition(feat,ancestry,heritage,heritageChoice));
- return row&&'options' in row?options.filter(s=>row.options.some(n=>normalizeRulesName(n)===normalizeRulesName(s.n))):options;
+ const tradition=ancestryFeatMagicTradition(feat,ancestry,heritage,heritageChoice);
+ const options=heritageCantripOptions(tradition);
+ return options.filter(s=>(!row||!('options' in row)||row.options.some(n=>normalizeRulesName(n)===normalizeRulesName(s.n)))&&
+   (!row||!('damageOnly' in row)||!!s.dm?.some(d=>d.t!=='healing'))).map(s=>({...s,spellName:s.n,tradition}));
 }
 export function ancestryFeatInnateCasters(feats:readonly ImportedFeat[],ancestry:string,heritage:string,choices:AncestryMagicChoices|undefined,heritageChoice:HeritageMagicChoice|undefined,level:number,cha:number,rank:ProficiencyRank):SpellcasterProfile[]{
- const profile=(feat:string,spell:string,tradition:Tradition):SpellcasterProfile=>{
+ const profile=(feat:string,spell:string|string[],tradition:Tradition):SpellcasterProfile=>{
    const attackBonus=level+Math.max(2,rank)+cha;
-   return {name:feat+' (Innate)',tradition,castingType:'innate',ability:'cha',attackBonus,spellDC:10+attackBonus,slotsMax:{},slotsUsed:{},spells:[resolveSpellEntry(spell,0,tradition,level,false,true)]};
+   return {name:feat+' (Innate)',tradition,castingType:'innate',ability:'cha',attackBonus,spellDC:10+attackBonus,slotsMax:{},slotsUsed:{},spells:(typeof spell==='string'?[spell]:spell).map(name=>resolveSpellEntry(name,0,tradition,level,false,true))};
  };
  const fixed=[{feat:'Moon May',spell:'Guidance'},{feat:'Virga May',spell:'Electric Arc'}]
    .filter(r=>ancestryIdentity(heritage)==='changeling'&&hasNativeAncestryFeat(feats,r.feat))
@@ -57,11 +75,22 @@ export function ancestryFeatInnateCasters(feats:readonly ImportedFeat[],ancestry
    // A published fixed grant can be outside the normal tradition list.
    fixed.push(profile(row.feat,hit.n,row.tradition));
  }
+ // Fey Cantrips is a simultaneous grant, not a choice between spells.
+ const fey={feat:'Fey Cantrips',sourceId:'feats:gozOYxLVx7PQvOSj'};
+ if(ownedFixedAncestrySource(feats,level,fey,revision)){
+   const heritageKey=ancestryIdentity(heritage);
+   const names=['Figment','Light',...(heritageKey==='kirakor sprite'?['Detect Magic']:heritageKey==='draxie sprite'?['Prestidigitation']:[])];
+   const spells=names.map(name=>lookupCompendiumSpell(name));
+   if(spells.every(s=>s&&!isDniCompendiumSpell(s)&&!s.fo&&(s.r===0||s.t.includes('cantrip'))))
+     fixed.push(profile(fey.feat,names,heritageKey==='gandharva'?'divine':'primal'));
+ }
  return [...fixed,...ancestryMagicFeats.flatMap(feat=>{
-   const row=chosenAncestryCantrips.find(r=>r.feat===feat);
+   const row=chosenAncestryCantrips.find(r=>r.feat===feat)??multiTraditionAncestryCantrips.find(r=>r.feat===feat);
    if(row?!ownedFixedAncestrySource(feats,level,row,revision):!hasNativeAncestryFeat(feats,feat))return [];
-   const tradition=ancestryFeatMagicTradition(feat,ancestry,heritage,heritageChoice);
    const choice=ancestryFeatCantripOptions(feat,ancestry,heritage,heritageChoice).find(s=>normalizeRulesName(s.n)===normalizeRulesName(choices?.[feat]??''));
-   return choice?[profile(feat,choice.n,tradition)]:[];
+   // Makari changes the tradition of lizardfolk ancestry magic, not the
+   // spell list from which Bone Magic's original selection was made.
+   const tradition=feat==='Bone Magic'&&ancestryIdentity(ancestry)==='lizardfolk'&&ancestryIdentity(heritage)==='makari lizardfolk'?'divine':choice?.tradition;
+   return choice&&tradition?[profile(feat,choice.spellName,tradition)]:[];
  })];
 }
