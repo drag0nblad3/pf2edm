@@ -56,7 +56,7 @@ export function projectTemporarySkill(conditions:readonly ConditionInstance[],ba
  const delta=temporarySkillProficiency(basis.level,effective)-old;
  return {rank:effective,base:basis.base+delta,sourceId:g.sourceId,proficiencyDelta:delta};
 }
-export function projectCombatTemporarySkill(actor:Pick<Combatant,'id'|'level'|'conditions'|'skillRanks'|'skills'|'playerAttributes'|'sourceCharacterId'>,skill:SkillKey,base=actor.skills?.[skill]??0){
+export function projectCombatTemporarySkill(actor:Pick<Combatant,'id'|'level'|'conditions'|'skills'|'playerAttributes'|'sourceCharacterId'>&{skillRanks?:Partial<Record<SkillKey,number>>},skill:SkillKey,base=actor.skills?.[skill]??0){
  const row=skillRow(skill);
  return row?projectTemporarySkill(actor.conditions??[],{recipientId:actor.sourceCharacterId??actor.id,level:actor.level,skill,rank:actor.skillRanks?.[skill],base,attribute:actor.playerAttributes?.[row.ability]}):undefined;
 }
