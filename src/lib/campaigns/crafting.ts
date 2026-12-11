@@ -1,7 +1,7 @@
-import type {CampaignState,CharacterSheet,DowntimeActivityRecord} from '../../types/pf2e';
+import type {CampaignState,CharacterSheet,DowntimeActivityRecord,ProficiencyRank} from '../../types/pf2e';
 import {lookupEquipment,searchEquipment,type EquipmentRecord} from '../equipmentCompendium';
 import {getDowntimeBudget,settleDowntimeActivity} from '../campaignDowntime';
-import {canParticipate,sessionSkillModifiers} from './challengeChecks';
+import {canParticipate,challengeModifier,sessionSkillModifiers} from './challengeChecks';
 import {ownedToolkit,toolkitCheckModifier} from '../equipmentToolkits';
 import {getLevelDC} from '../pf2eRules';
 import {merchantCopper} from './merchantAccounting';
@@ -16,14 +16,30 @@ import type {DieRoller} from '../rules/resolution/checks';
 // scrolls, snares, and special crafting requirements retain separate contracts.
 const mundaneTypes=new Set(['weapon','armor','shield','ammo','equipment','backpack']);
 const excluded=new Set(['magical','alchemical','arcane','divine','occult','primal','invested','precious','artifact']);
+// Medical Researcher: source-pinned, nonmagical medical supplies already supported by Craft.
+// No medicine substitution for bombs, magical potions, ordinary mutagens or unrelated tools.
+const medicalResearcherSource='feats:6GO3dtFJnsNnSwWz';
+const medicalTools=new Set(['equipment:s1vB3HdXjMigYAnY','equipment:SGkOHFyBbzWdBk8D']);
+const medicalDoses=new Set([
+ 'equipment:hDLbR56Id2OtU318','equipment:TZUskLT7yvP7N2co', // Elixirs of Life
+ 'equipment:ktjFOp3U0wQD9t0Z','equipment:UqinuuCWePTYGhVO', // Antidote, Antiplague
+ 'equipment:zA2UPGE9RYwlLPZJ','equipment:RM7WoJYfd2edlNZ8', // Soothing Tonics
+ 'equipment:2Vd9v0TvEXdVyMTP','equipment:8g2U2PMC0lkPZEvq', // Affliction Suppressant, Blood Booster
+ 'equipment:V35j3JEJMUbuJZNX','equipment:7D6ENmL3mRfUOMwf', // Numbing Tonics
+]);
+function medicalCraftRank(pc:CharacterSheet,item:EquipmentRecord):ProficiencyRank|undefined{
+ const rank=pc.skills?.medicine?.profRank;
+ if(rank===undefined||![2,4,6,8].includes(rank)||!ownsActionSource(pc,medicalResearcherSource)||item.t.includes('magical'))return;
+ return medicalTools.has(item.id)||medicalDoses.has(item.id)&&!!reviewedCraftConsumable(item,'medical-craft-preview')?rank:undefined;
+}
 function craftable(item:EquipmentRecord|undefined,pc:CharacterSheet):item is EquipmentRecord{
  const rank=pc.skills?.crafting?.profRank??0;
- if(!item||!item.rm||!['ORC','OGL'].includes(item.license)||item.ra!=='common'||item.l>pc.level||![2,4,6,8].includes(rank)||
+ if(!item||!item.rm||!['ORC','OGL'].includes(item.license)||item.ra!=='common'||item.l>pc.level||(![2,4,6,8].includes(rank)&&medicalCraftRank(pc,item)===undefined)||
   !Number.isSafeInteger(item.pricePer)||item.pricePer<1||item.priceGp===undefined||(merchantCopper(item.priceGp)??0)<=0)return false;
  const dose=reviewedCraftConsumable(item,'craft-preview');
  if(dose)return item.t.includes('alchemical')?ownsActionSource(pc,'feats:is3Oz9wt11lNq62K'):
   rank>=4&&ownsActionSource(pc,'feats:xWY5omyIcILNR7y1',2);
- return mundaneTypes.has(item.type)&&item.l===0&&item.t.every(t=>!excluded.has(t));
+ return mundaneTypes.has(item.type)&&(item.l===0||medicalTools.has(item.id))&&item.t.every(t=>!excluded.has(t));
 }
 export function craftingChoices(pc:CharacterSheet){
  const seen=new Set<string>();
@@ -86,7 +102,7 @@ const specialties:Readonly<Record<string,string>>={
 };
 /** Only a recorded choice on the same exact acquired feat qualifies. No
  * material guesses from names, and no bonus to Repair or Earn Income. */
-export function craftProjectModifier(pc:CharacterSheet,item:EquipmentRecord){
+function ordinaryCraftProjectModifier(pc:CharacterSheet,item:EquipmentRecord){
  const ordinary=toolkitCheckModifier(pc,'crafting',ownedToolkit([pc],'craft'));
  const rank=pc.skills?.crafting?.profRank??0,specialty=reviewedCraftConsumable(item,'craft-preview')&&item.t.includes('alchemical')?'alchemy':specialties[item.id];
  if(!craftable(item,pc))return ordinary;
@@ -100,6 +116,19 @@ export function craftProjectModifier(pc:CharacterSheet,item:EquipmentRecord){
  }
  return ordinary+stackModifiers([...candidates,...extra]).total-stackModifiers(candidates).total;
 }
+/** Choose the legal statistic for the same Craft transaction, without mixing skill-specific bonuses.
+ * Ordinary Crafting wins ties; a higher Medicine modifier is selected only for reviewed medical projects.
+ */
+export function craftProjectStatistic(pc:CharacterSheet,item:EquipmentRecord):{skill:'crafting'|'medicine';rank:ProficiencyRank;modifier:number}{
+ const rank=pc.skills?.crafting?.profRank??0,ordinary=ordinaryCraftProjectModifier(pc,item);
+ const medicineRank=craftable(item,pc)?medicalCraftRank(pc,item):undefined;
+ if(medicineRank!==undefined){
+  const modifier=challengeModifier(pc,'medicine');
+  if(Number.isSafeInteger(modifier)&&(![2,4,6,8].includes(rank)||modifier>ordinary))return {skill:'medicine',rank:medicineRank,modifier};
+ }
+ return {skill:'crafting',rank,modifier:ordinary};
+}
+export function craftProjectModifier(pc:CharacterSheet,item:EquipmentRecord){return craftProjectStatistic(pc,item).modifier;}
 /** Consumables are crafted in batches of up to four identical doses. Mundane gear retains its published lot. */
 export function craftBatchLimit(item:EquipmentRecord):number{return reviewedCraftConsumable(item,'craft-preview')?4:1;}
 export interface CraftingPlan {quantity?:number;campaignId:string;sessionNumber:number;actorId:string;sourceId:string;requestedDays:number;expectedUsed:number;natural:number;timestamp:string}
@@ -112,10 +141,11 @@ function context(c:CampaignState,pcId:string,sourceId:string,days:number,quantit
  // Lodge workshop access is provided by this campaign downtime activity.
  // Require a full-price reserve so an already rolled success can always finish.
  if(!budget.sessionNumber||days>budget.remaining||balance===undefined||balance<priceCopper)return;
- const task={priceCopper,itemLevel:item.l,actorLevel:pc.level,rank:pc.skills.crafting.profRank,
-  modifier:craftProjectModifier(pc,item),dc:getLevelDC(item.l),requestedDays:days,setupDays:craftSetupDays(pc,item)};
+ const statistic=craftProjectStatistic(pc,item);
+ const task={priceCopper,itemLevel:item.l,actorLevel:pc.level,rank:statistic.rank,
+  modifier:statistic.modifier,dc:getLevelDC(item.l),requestedDays:days,setupDays:craftSetupDays(pc,item)};
  if(!Number.isSafeInteger(task.modifier))return;
- return {pc,item,budget,task,balance};
+ return {pc,item,budget,task,balance,statistic};
 }
 export function prepareCraftingProject(c:CampaignState,pcId:string,sourceId:string,days:number,roll:DieRoller,timestamp:string,quantity=1):CraftingPlan|undefined{
  const found=context(c,pcId,sourceId,days,quantity);
@@ -133,7 +163,7 @@ export function settleCraftingProject(c:CampaignState,plan:CraftingPlan):Campaig
  if(c.vaultItems?.some(v=>v.id===id)||c.downtimeLog?.some(r=>r.id===id))return c;
  const quantity=item.pricePer*(plan.quantity??1);
  const lotName=item.n+(quantity>1?' (lot of '+quantity+')':'');
- const summary=pc.name+' crafted '+lotName+': '+result.total+' vs DC '+result.dc+' ('+result.degree+'). '+(result.completed?'Completed for '+result.costCopper/100+' gp; item assigned in the vault.':'No item completed; '+result.costCopper/100+' gp materials lost.');
+ const summary=pc.name+' crafted '+lotName+(found.statistic.skill==='medicine'?' (Medicine)':'')+': '+result.total+' vs DC '+result.dc+' ('+result.degree+'). '+(result.completed?'Completed for '+result.costCopper/100+' gp; item assigned in the vault.':'No item completed; '+result.costCopper/100+' gp materials lost.');
  const entry:DowntimeActivityRecord={id,timestamp:plan.timestamp,afterSessionNumber:budget.sessionNumber,characterId:pc.id,characterName:pc.name,
   activityType:'downtime_project',projectKind:'Crafting',daysSpent:result.daysSpent,summary};
  const settled=settleDowntimeActivity(c,entry,budget.used);

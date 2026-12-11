@@ -179,3 +179,25 @@ assert.equal(craftProjectModifier(alchemySpecialist,life),craftProjectModifier({
 assert.equal(craftProjectModifier(alchemySpecialist,potion),craftProjectModifier({...alchemySpecialist,feats:[alchemical,magical]},potion));
 assert.equal(craftProjectModifier({...alchemySpecialist,feats:[...alchemySpecialist.feats,seasoned]},life),craftProjectModifier(alchemySpecialist,life));
 assert.equal(craftProjectModifier(alchemySpecialist,bomb),craftProjectModifier({...alchemySpecialist,feats:[alchemical,magical]},bomb)+1);
+
+// Medical Researcher substitutes the actual Medicine statistic only for admitted medical supplies.
+import {craftProjectStatistic} from '../src/lib/campaigns/crafting';
+const researcherFeat=classifyImportedFeat('Medical Researcher','Skill',1);
+assert.equal(researcherFeat.publishedFeatSourceId,'feats:6GO3dtFJnsNnSwWz');
+const researcher={...doseCrafter,skills:{...doseCrafter.skills,medicine:{profRank:4 as const,modifier:15}},feats:[alchemical,magical,researcherFeat]};
+assert.deepEqual(craftProjectStatistic(researcher,life),{skill:'medicine',rank:4,modifier:15});
+assert.equal(craftProjectStatistic(researcher,bomb).skill,'crafting');
+assert.equal(craftProjectStatistic(researcher,potion).skill,'crafting');
+assert.equal(craftProjectStatistic({...researcher,feats:[alchemical]},life).skill,'crafting');
+const medicineOnly={...researcher,skills:{...researcher.skills,crafting:{profRank:0 as const,modifier:0}},feats:[researcherFeat]};
+const healerKit=craftingChoices(medicineOnly).find(x=>x.id==='equipment:s1vB3HdXjMigYAnY')!;
+assert.ok(healerKit);
+assert.equal(craftingChoices(medicineOnly).some(x=>x.id===life.id),false); // Alchemical Crafting remains required.
+const medicineCampaign={...craftCampaign,roster:[medicineOnly]};
+const medPlan=prepareCraftingProject(medicineCampaign,medicineOnly.id,healerKit.id,2,()=>10,'2026-12-11')!;
+assert.ok(medPlan);
+const medDone=settleCraftingProject(medicineCampaign,medPlan);
+assert.equal(medDone.vaultItems?.[0].equipmentSourceId,healerKit.id);
+assert.equal(medDone.treasuryGp,1000-healerKit.priceGp!);
+assert.match(medDone.downtimeLog![0].summary,/Medicine/);
+assert.equal(craftingChoices({...medicineOnly,feats:[]}).some(x=>x.id===healerKit.id),false);
