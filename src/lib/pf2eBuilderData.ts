@@ -255,11 +255,11 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   // The witch patron skill is part of builderLockedSkills.
   const training=ancestryTrainingPlan(builderLockedSkills(draft),fixedHeritageSkills(anc.name,heritage.name),feats,replaceableHeritageSkills(anc.name,heritage.name));
   for(const grant of ancestryFeatBonusGrants(feats,training.fallbackFeats)){
-    const key=canonicalFeatName(grant.name);
-    if(seen.has(key))continue;
+    const key=generalSkillFeatIdentity(grant.extra?`${grant.name} (${grant.extra})`:grant.name);
+    if(seen.has(key)||feats.some(f=>generalSkillFeatIdentity(f.extra?`${f.name} (${f.extra})`:f.name)===key))continue;
     seen.add(key);
     const classified=classifyImportedFeat(grant.name,grant.category,1,grant.extra);
-    feats.push({...classified,slot:`${grant.sourceFeat} grant`});
+    feats.push({...classified,...(grant.extra?{id:`${classified.id}:${key}`}:{ }),slot:`${grant.sourceFeat} grant`});
   }
   const ancestrySkills=resolveAncestrySkillChoices(anc.name,heritage.name,training.locked,feats,draft);
   const baseTrained = new Set<SkillKey>([...ancestrySkills.locked,...draft.trainedSkills]);
