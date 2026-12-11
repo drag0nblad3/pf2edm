@@ -33,6 +33,9 @@ export interface CharacterBuilderDraft {
   useAlternateAncestryBoosts: boolean;
   ancestryFreeBoosts: AttributeKey[];
   backgroundName: string;
+  backgroundLore?:string;
+  backgroundTraining?:'acrobatics'|'athletics';
+  trainedLores?:string[];
   backgroundFixedBoost: AttributeKey;
   backgroundFreeBoost: AttributeKey;
   className: string;

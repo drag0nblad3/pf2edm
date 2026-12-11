@@ -45,7 +45,7 @@ import { findDedication, GRANTED_ABILITY_NOTES } from '../data/archetypes/dedica
 import { ORACLE_MYSTERIES, oracleMysteryName } from './oracleClass';
 import { alchemistResearchField } from './alchemistClass';
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
-import { BUILDER_BACKGROUNDS } from '../data/characterBuilder/backgrounds';
+import { BUILDER_BACKGROUNDS, resolveBuilderBackground } from '../data/characterBuilder/backgrounds';
 import { BUILDER_CLASSES, psychicSubconscious, PSYCHIC_SUBCONSCIOUS } from '../data/characterBuilder/classes';
 import { WEAPON_CATALOG, ARMOR_CATALOG, SHIELD_CATALOG } from '../data/characterBuilder/equipment';
 import { SPELL_POOL_BY_TRADITION } from '../data/characterBuilder/spellPools';
@@ -82,7 +82,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     Math.min(8, start + 2 * bumps.filter((b) => b <= lvl).length) as ProficiencyRank;
   const anc = BUILDER_ANCESTRIES.find((a) => a.name === draft.ancestryName) ?? BUILDER_ANCESTRIES[0];
   const heritage = anc.heritages.find((h) => h.name === draft.heritageName) ?? anc.heritages[0];
-  const bg = BUILDER_BACKGROUNDS.find((b) => b.name === draft.backgroundName) ?? BUILDER_BACKGROUNDS[0];
+  const bg = resolveBuilderBackground(draft);
   const cls = BUILDER_CLASSES.find((c) => c.name === draft.className) ?? BUILDER_CLASSES[0];
   const mods = computeDraftAttributes(draft);
   const bloodline = sorcererBloodline(cls.name, draft.subclassName);
@@ -162,7 +162,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }
   addFeat(bg.bonusFeat, 'Skill', 1);
   for(const name of fixedHeritageFeats(anc.name,heritage.name))addFeat(name,'Feature',1,'Heritage grant');
-  const generalAudit = auditGeneralFeatSlots({...draft,trainedSkills:Array.from(new Set([...builderLockedSkills(draft),...draft.trainedSkills])),trainedLores:[bg.loreName],intelligence:mods.int},feats.map(f=>f.name));
+  const generalAudit = auditGeneralFeatSlots({...draft,trainedSkills:Array.from(new Set([...builderLockedSkills(draft),...draft.trainedSkills])),trainedLores:[bg.loreName,...(draft.trainedLores??[])],intelligence:mods.int},feats.map(f=>f.name));
   const archetypeAudit = auditDraftArchetypes(draft);
   const paragon = [...generalAudit.assigned.keys()].some(i=>canonicalFeatName(draft.selectedFeats[i])==='ancestral paragon');
   const ancestryAudit = auditAncestryFeatSlots(draft,paragon);
@@ -537,7 +537,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       armor: armorRanks,
     } },
     skills,
-    lores: builderAdditionalLores(feats,[...mergeAncestryLores([bg.loreName, ...dedications.lores.filter((l) => l.toLowerCase() !== bg.loreName.toLowerCase() && !(cls.name==='Thaumaturge'&&l.toLowerCase()==='esoteric lore'))]
+    lores: builderAdditionalLores(feats,[...mergeAncestryLores([...new Set([bg.loreName,...(draft.trainedLores??[]).filter(n=>/^.{1,70} Lore$/i.test(n.trim()))]), ...dedications.lores.filter((l) => l.toLowerCase() !== bg.loreName.toLowerCase() && !(cls.name==='Thaumaturge'&&l.toLowerCase()==='esoteric lore'))]
       .map((name) => ({ name, modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank })),feats,lvl,mods.int), ...(cls.name==='Bard'&&(draft.subclassName==='Enigma Muse'||additionalMuse==='Enigma Muse')&&normalizeRulesName(bg.loreName)!=='bardic lore'?[{ name:'Bardic Lore', modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank }]:[]), ...(cls.name==='Thaumaturge'?[esotericLore(lvl,mods.cha)]:[]),...(mystery==='Lore'?[{ name: (draft.oracleLore?.trim()||'Academia Lore').replace(/^(?!.*Lore$)(.*)$/,'$1 Lore'), modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank }]:[])],lvl,mods.int),
     weapons,
     shield,

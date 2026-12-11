@@ -8,7 +8,9 @@ import { lookupCompendiumFeat, lookupCompendiumSpell } from '../src/lib/pf2eRule
 const roster = createStarterRoster(1);
 assert.equal(roster.length, 14);
 // Level-one builds keep the authored exact identity of decorated specials they still list.
-assert.deepEqual(roster.find(pc=>pc.id==='iconic-merisiel')?.specialSourceIds, {'Sneak Attack (1d6)':'class-features:j1JE61quDxdge4mg','Thief Racket (DEX to Damage)':'class-features:wAh2riuFRzz0edPl'});
+const merisiel=roster.find(pc=>pc.id==='iconic-merisiel')!;
+if(merisiel.source==='iconic')assert.deepEqual(merisiel.specialSourceIds, {'Sneak Attack (1d6)':'class-features:j1JE61quDxdge4mg','Thief Racket (DEX to Damage)':'class-features:wAh2riuFRzz0edPl'});
+else assert.equal(merisiel.creationRecord?.source,'builder');
 assert.deepEqual(roster.find(pc=>pc.id==='iconic-kyra')?.specialSourceIds, {'Remastered Divine Font (4× Heal)':'class-features:gblTFUOgolqFS9v4'});
 for (const pc of roster) for (const label of Object.keys(pc.specialSourceIds ?? {})) assert.ok(pc.specials.includes(label), pc.name+': '+label);
 for (const hero of roster) {

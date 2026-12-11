@@ -17,7 +17,7 @@ import { ORACLE_MYSTERIES, oracleMysteryName } from './oracleClass';
 import { alchemistResearchField, defaultFormulaBook, formulaBookBudget, formulaFamily } from './alchemistClass';
 import type { ClassOption } from '../data/characterBuilder/types';
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
-import { BUILDER_BACKGROUNDS } from '../data/characterBuilder/backgrounds';
+import { BUILDER_BACKGROUNDS, resolveBuilderBackground } from '../data/characterBuilder/backgrounds';
 import { BUILDER_CLASSES } from '../data/characterBuilder/classes';
 import { SPELL_POOL_BY_TRADITION } from '../data/characterBuilder/spellPools';
 
@@ -57,7 +57,7 @@ export function builderKeyAbility(draft:CharacterBuilderDraft):AttributeKey{
 }
 export function builderLockedSkillGrants(draft:CharacterBuilderDraft):SkillKey[]{
  const cls=BUILDER_CLASSES.find(c=>c.name===draft.className)??BUILDER_CLASSES[0];
- const bg=BUILDER_BACKGROUNDS.find(b=>b.name===draft.backgroundName)??BUILDER_BACKGROUNDS[0];
+ const bg = resolveBuilderBackground(draft);
  let racketSkills:SkillKey[]=[];
  if(cls.name==='Rogue')switch(rogueRacketName(draft.subclassName)){
   case 'thief':racketSkills=['thievery'];break;
@@ -234,7 +234,10 @@ export function validateBuilderSkillChoices(draft: CharacterBuilderDraft, locked
   const chosen = draft.trainedSkills.filter(skill => !locked.has(skill));
   if (draft.trainedSkills.some(skill => !known.has(skill)) || new Set(draft.trainedSkills).size !== draft.trainedSkills.length) return 'Choose distinct valid skills.';
   const required = Math.min(Math.max(0,budget), [...known].filter(skill => !locked.has(skill)).length);
-  if (chosen.length !== required) return 'Choose '+required+' free trained skills ('+chosen.length+' selected).';
+  const lores=draft.trainedLores??[];
+  const loreNames=lores.map(n=>n.trim().toLowerCase());
+  if(lores.some(n=>!/^.{1,70} Lore$/i.test(n.trim()))||new Set(loreNames).size!==lores.length||loreNames.includes(resolveBuilderBackground(draft).loreName.toLowerCase()))return 'Choose distinct additional Lore specialties.';
+  if (chosen.length+lores.length !== required) return 'Choose '+required+' free trained skills ('+(chosen.length+lores.length)+' selected).';
   return undefined;
 }
 

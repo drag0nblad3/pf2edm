@@ -12,6 +12,7 @@ import { createHarsk } from './harsk';
 import { createTalia } from './talia';
 import { createExtendedIconics } from './extended';
 import { levelOneIconic } from './levelOne';
+import {buildNativeIconicPreset,type NativePresetResult} from './nativePreset';
 
 /** New authored characters use the same resource owners as ordinary
  * preparation and daily casting. Existing saves and the level-two factory
@@ -28,11 +29,26 @@ function bindOpeningCasting(pc:CharacterSheet):CharacterSheet{
   return result;
 }
 
-// Preserve the legacy factory contract for existing consumers; new campaigns explicitly request level 1.
+/** The initial roster has stable campaign identities. The legacy records
+ * remain only as a migration reference and for older campaigns. */
+function authoredRoster(){
+  const originals=[createValeros(),createKyra(),createEzren(),createMerisiel(),...createExtendedIconics(),createHarsk(),createTalia()];
+  return originals;
+}
+function openingRoster(){
+ return authoredRoster().map(pc=>{
+  const reference=bindOpeningCasting(bindInitialIconicArmor(linkAuthoredEquipment(linkAuthoredClassFeatures(levelOneIconic(pc)))));
+  const migration=buildNativeIconicPreset(reference);
+  return {reference,migration};
+ });
+}
+/** Explicit report of normal builder admission and remaining blockers. */
+export function auditStarterRosterMigration():NativePresetResult[]{
+ return openingRoster().map(row=>row.migration);
+}
+// Level-two legacy factory remains available for existing consumers. New
+// level-one characters use native construction wherever parity is established.
 export function createStarterRoster(level: 1 | 2 = 2): CharacterSheet[] {
-  const [valeros, kyra, ezren, merisiel, harsk, talia] = [createValeros(), createKyra(), createEzren(), createMerisiel(), createHarsk(), createTalia()];
-  return [valeros, kyra, ezren, merisiel, ...createExtendedIconics(), harsk, talia].map(pc=>{
-    const acquired=linkAuthoredEquipment(linkAuthoredClassFeatures(level===1?levelOneIconic(pc):pc));
-    return level===1?bindOpeningCasting(bindInitialIconicArmor(acquired)):acquired;
-  });
+ if(level===2)return authoredRoster().map(pc=>linkAuthoredEquipment(linkAuthoredClassFeatures(pc)));
+ return openingRoster().map(({reference,migration})=>migration.candidate&&!migration.issues.length?migration.candidate:reference);
 }
