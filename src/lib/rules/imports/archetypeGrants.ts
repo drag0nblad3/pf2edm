@@ -8,6 +8,8 @@ import {isDniFeat} from '../../compendium/contentDni';
 type GrantOwner={side?:string;level?:number;feats?:readonly ImportedFeat[]};
 type Root={id:string;name:string;level:number};
 const grants={
+ doubleSlice:{feat:{id:'feats:YhnCjiHNlS3nCeoC',name:'Dual-Weapon Warrior Dedication',level:2}},
+ quickDraw:{feat:{id:'feats:r72qcTupGzyRDiGe',name:'Duelist Dedication',level:2}},
  reactiveStrike:{root:{id:'feats:mvNa9KfQooHYEXoA',name:'Fighter Dedication',level:2},feat:{id:'feats:OqU6QXkMrZqToEEi',name:'Reactive Striker',level:4}},
  sneakAttack:{root:{id:'feats:bCWieNDC1CD35tin',name:'Rogue Dedication',level:2},feat:{id:'feats:bCAvo59b5RyW12iI',name:'Sneak Attacker',level:4}},
 } as const;
@@ -20,7 +22,11 @@ export function ownedArchetypeGrant(owner:GrantOwner,key:keyof typeof grants){
    !isDniFeat(f.name,spec.id));
   return rows.length===1?rows[0]:undefined;
  };
- const spec=grants[key],root=owned(spec.root),feat=owned(spec.feat);
- if(!root||!feat||feat.level<root.level||root.slot&&feat.slot&&root.slot===feat.slot)return;
+ const spec=grants[key],feat=owned(spec.feat);
+ if(!feat)return;
+ if('root' in spec){
+  const root=owned(spec.root);
+  if(!root||feat.level<root.level||root.slot&&feat.slot&&root.slot===feat.slot)return;
+ }
  return {feat,sourceId:spec.feat.id};
 }

@@ -41,6 +41,11 @@ const scopedGrantSources:Partial<Record<GrantedActionId,string>>={
  'activity:double-slice':'feats:onde0SxLoxLBTnvm',
  'reaction:nimble-dodge':'feats:dNH8OHEvx3vI9NBQ',
 };
+const archetypeActions:Partial<Record<GrantedActionId,Parameters<typeof ownedArchetypeGrant>[1]>>={
+ 'reaction:reactive-strike':'reactiveStrike',
+ 'activity:double-slice':'doubleSlice',
+ 'activity:quick-draw':'quickDraw',
+};
 const canonical=(name:string)=>name.trim().toLowerCase().replace(/\s+/g,' ');
 export function collectActionGrants(actor:GrantOwner):ActionGrant[]{
  const grants:ActionGrant[]=[];
@@ -52,7 +57,8 @@ export function collectActionGrants(actor:GrantOwner):ActionGrant[]{
      (binding.id==='reaction:nimble-dodge'?f.actions==='reaction':f.actions===2)&&
      sourceRecords(f,catalog,{requireCompendiumId:true}).some(r=>r.id===scopedId)):
      actor.feats?.find(f=>binding.names.some(n=>canonical(n)===canonical(f.name)));
-   const archetype=binding.id==='reaction:reactive-strike'?ownedArchetypeGrant(actor,'reactiveStrike'):undefined;
+   const archetypeKey=archetypeActions[binding.id];
+   const archetype=archetypeKey?ownedArchetypeGrant(actor,archetypeKey):undefined;
    const flag=!scopedId&&'flag' in binding&&actor[binding.flag]===true;
    const inherited=expanded.find(g=>g.sourceId===classTargets[binding.id]);
    if(!feat&&!flag&&!inherited&&!archetype)continue;
