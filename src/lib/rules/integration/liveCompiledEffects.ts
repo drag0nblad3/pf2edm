@@ -1,3 +1,5 @@
+import {reconcileCombatInventoryBulk} from '../../inventoryEncumbrance';
+import {reconcileCombatTemporaryHp,advanceFullHealthTemporaryHp} from './combatTemporaryHp';
 import {availableHands} from '../../playerEquipmentRules';
 import {lightHandCount} from './illumination';
 import {grantCompiledSustainTemporaryHp,reconcileCompiledSustainTemporaryHp} from './compiledSustainTemporaryHp';
@@ -67,7 +69,8 @@ export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:C
  const ownedEidolon=recipient.masterCombatantId===origin.id&&recipient.companionKind==='eidolon'&&definition.members.every(m=>m.kind==='recurring-healing');
  if(origin.defeated||recipient.defeated||origin.masterCombatantId||recipient.masterCombatantId&&!ownedEidolon)throw Error('Unsupported activation recipient or origin');
  let state=recipient.compiledEffects??emptyCompiledEffects();
- const invalid=validateLiveCompiledEffects(state,recipient.id,ids);
+ // Reviewed aura children are owned and validated by the aura authority.
+ const invalid=validateLiveCompiledEffects(withoutAuraChildren(state),recipient.id,ids);
  if(invalid)throw Error(invalid);
  // Recasting a reviewed simple timed buff replaces its prior application
  // rather than stacking it or rejecting a valid fresh cast.
@@ -76,6 +79,11 @@ export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:C
  }
  const next=activateCompiledEffect(state,definition,{id:application.id,originId:origin.id,recipientId:recipient.id,clock:{kind:'combat',encounterId:application.encounterId,turnOwnerId:application.turnOwnerId,phase:'during-turn',turnCapOnly:true}},application.appendApplication===true);
  return actors.map(a=>a.id===recipient.id?grantCompiledSustainTemporaryHp(reconcileCompiledSustainTemporaryHp({...a,compiledEffects:next}),application.id):a);
+}
+/** The non-aura part of a recipient's compiled state. */
+export function withoutAuraChildren(state:CompiledEffectState):CompiledEffectState{
+ const aura=new Set(state.groups.filter(g=>g.auraParent).map(g=>g.id));
+ return aura.size?{...state,groups:state.groups.filter(g=>!aura.has(g.id)),modifiers:state.modifiers.filter(m=>!aura.has(m.groupId)),damageDefenses:state.damageDefenses?.filter(d=>!aura.has(d.groupId)),recurringHealing:state.recurringHealing?.filter(d=>!aura.has(d.groupId))}:state;
 }
 export function liveCompiledModifiers(actor:Pick<Combatant,'id'|'compiledEffects'>,selector:string,traits?:readonly string[],clock?:CompiledEffectClockContext):NumericModifier[]{
  return actor.compiledEffects&&liveSelectors.has(selector)?compiledEffectModifiers(actor.compiledEffects,actor.id,selector,traits,clock):[];
@@ -94,9 +102,9 @@ export function tickLiveCompiledEffects(actor:Combatant,ownerIds:readonly string
  * not advance legacy condition clocks, or invent a campaign elapsed clock. */
 export function advanceCombatOwnedEffects(actor:Combatant,event:DurationEvent):Combatant{
  if(!isValidDurationEvent(event))throw Error('Invalid duration event');
- let timed=event.kind==='time'?{...actor,conditions:advanceElapsedConditions(actor.conditions,event.nowSeconds)}:actor;
+ let timed=event.kind==='time'?advanceFullHealthTemporaryHp(reconcileCombatTemporaryHp({...actor,conditions:advanceElapsedConditions(actor.conditions,event.nowSeconds)}),event.nowSeconds):actor;
  if(timed!==actor&&actor.heldWeaponHands&&lightHandCount(actor.conditions)!==lightHandCount(timed.conditions))timed={...timed,freeHands:availableHands(timed)};
- const compiled=advanceLiveCompiledEvent(timed,event);
+ const compiled=reconcileCombatInventoryBulk(advanceLiveCompiledEvent(timed,event));
  if(!compiled.sourceScopedEffects?.length)return compiled;
  const next=advanceScopedEffects(compiled.sourceScopedEffects,event);
  return {...compiled,sourceScopedEffects:next.active};

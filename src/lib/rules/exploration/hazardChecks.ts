@@ -43,8 +43,13 @@ export function readHazardCheckEvidence(record:unknown,expectedSourceId:string):
  const rawStealth=textOf(stealth?.details),rawDisable=textOf(source.system?.details?.disable);
  const rank=rawStealth.match(/^\((untrained|trained|expert|master|legendary)\)(?:;|$)/);
  const stealthBonus=stealth?.value;
- const initialDetection=rank&&typeof stealthBonus==='number'&&validDc(10+stealthBonus)&&Number.isSafeInteger(stealthBonus)
-  ?{sourceId:expectedSourceId,statistic:'perception' as const,dc:10+stealthBonus,minimumRank:ranks[rank[1]],clause:rank[0]}:undefined;
+ // Some legacy simple hazards print an explicit Stealth DC with no rank
+ // requirement. Admit only the entire token and agreement with the bonus;
+ // an additional Seek clause or mismatched DC is not initial detection.
+ const explicit=rawStealth.match(/^@Check\[stealth\|dc:(\d+)\]$/);
+ const initialDetection=typeof stealthBonus==='number'&&validDc(10+stealthBonus)&&Number.isSafeInteger(stealthBonus)
+  ?rank?{sourceId:expectedSourceId,statistic:'perception' as const,dc:10+stealthBonus,minimumRank:ranks[rank[1]],clause:rank[0]}:
+   explicit&&Number(explicit[1])===10+stealthBonus?{sourceId:expectedSourceId,statistic:'perception' as const,dc:10+stealthBonus,minimumRank:0 as const,clause:explicit[0]}:undefined:undefined;
  const additionalDetection=extractChecks(expectedSourceId,rawStealth),disable=extractChecks(expectedSourceId,rawDisable);
  const unresolved=['trigger and effect settlement','disable targets, access and retry authority'];
  if(!initialDetection)unresolved.push('initial detection');

@@ -141,6 +141,14 @@ assert.equal(boundary(actors,{groups,applications:auraAuthority.applications}).a
  assert.equal(checkEvent.data.bonus,9);assert.equal(checkEvent.data.ac,17);
  assert.equal(struck.value.snapshot.state.find(a=>a.id===hero.id)?.actionsRemaining,hero.actionsRemaining-1);
  assert.equal(executeReviewedAuraStrike(struck.value,0,'aura-strike',hero.id,foe.id,sword.id,strikeGeometry,noRoll).status,'replayed');
+ // With the board's defensive and outcome windows on (Hero Points, reactions),
+ // the same aura still feeds the native attack roll.
+ const windowed={...strikeGeometry.strike,reviewedAuras:strikeValue.authority,defensiveWindows:true,outcomeWindows:true};
+ const heroic=dispatchCombatAction({...strikeValue.snapshot,state:strikeValue.snapshot.state.map(a=>a.id===hero.id?{...a,heroPoints:1}:a)},strikeRequest('aura-windowed',hero.id,foe.id,sword.id),0,{...strikeGeometry,strike:windowed},{next:()=>.525});
+ assert.equal(heroic.route.route,'resolver');
+ assert.ok(heroic.route.route==='resolver'&&['completed','pending'].includes(heroic.route.result.status),JSON.stringify(heroic.route));
+ const attackEvents=[...(heroic.snapshot.pending?.events??[]),...heroic.snapshot.receipts.flatMap(r=>r.events)].filter(e=>e.type==='check.before'&&e.data.kind==='attack');
+ assert.deepEqual(attackEvents.map(e=>e.data.bonus),[9],JSON.stringify(heroic.snapshot.pending??null).slice(0,300));
  const forged={...strikeValue,authority:{...strikeValue.authority,applications:[]}};
  assert.equal(executeReviewedAuraStrike(forged,0,'forged-aura-strike',hero.id,foe.id,sword.id,strikeGeometry,noRoll).status,'rejected');
  // Enemy kills an aura origin; the committed result also removes children.

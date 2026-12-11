@@ -1758,6 +1758,18 @@
       "stabilize": true
     },
     {
+      "sourceId": "spells:WBmvzNDfpwka3qT4",
+      "sourceFingerprint": "552d9dd54d21b811783553cd83a24606d58d93278039a2c2619a80c010694f19",
+      "target": "ally",
+      "illumination": true
+    },
+    {
+      "sourceId": "spells:izcxFQFwf3woCnFs",
+      "sourceFingerprint": "631ee968faeb921594745fd9f17b4f25704332582689c79ceccaa2b6e1f9bd6d",
+      "target": "ally",
+      "armedBonus": "Guidance"
+    },
+    {
       "sourceId": "spells:yAiSNmz39qXOIlco",
       "sourceFingerprint": "73418b220ff75dbf36cb7137cff84c07841c92ec1c6541a3b5b6acb0c5d8057a",
       "target": "area",

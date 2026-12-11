@@ -1,4 +1,5 @@
 import {compiledRegenerationPreventsDeath} from './compiledRegeneration';
+import {reviewedRecoveryLock} from './reviewedMutagenLifecycle';
 import {ownedRecoveryDcReduction} from '../imports/ownedVitalityRuntime';
 import {heritageRecoveryCheckDC} from '../../ancestryHeritageRules';
 import {deathThreshold as vitalityDeathThreshold,settleZeroHpDamage,resolveRecovery,effectiveMaxHp,setDrained,setDoomed,stabilizeVitality,type Vitality} from '../effects/vitality';
@@ -95,7 +96,7 @@ export function settleHeroicRecovery(actor:Combatant):Combatant|null{
 /** Live combat stores base max HP; the universal vitality record uses effective max HP. */
 export function combatVitality(actor:Combatant):Vitality{
  const drained=getConditionValue(actor,'Drained');
- return {hp:actor.currentHp,maxHp:effectiveMaxHp(actor.maxHp,drained,actor.level??1),temporaryHp:actor.tempHp,temporarySource:actor.temporaryHpSource,dying:getConditionValue(actor,'Dying'),wounded:getConditionValue(actor,'Wounded'),doomed:getConditionValue(actor,'Doomed'),drained,dead:actor.defeated};
+ return {hp:actor.currentHp,maxHp:effectiveMaxHp(actor.maxHp,drained,actor.level??1),unrecoverableHp:reviewedRecoveryLock(actor.conditions)||undefined,temporaryHp:actor.tempHp,temporarySource:actor.temporaryHpSource,dying:getConditionValue(actor,'Dying'),wounded:getConditionValue(actor,'Wounded'),doomed:getConditionValue(actor,'Doomed'),drained,dead:actor.defeated};
 }
 
 /** Resolve the unique encounter-local linked HP partner. Defeated/unmanifested

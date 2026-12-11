@@ -22,7 +22,7 @@ import { assuranceResult } from '../lib/rules/exploration/medicineFeats';
 import {
   buildConsumableInspect,
 } from './InspectOverlay';
-import {isOrdinaryHealingConsumable,healingDoseReadiness} from '../lib/rules/integration/nativeHealingConsumable';
+import {isNativeDrinkConsumable,healingDoseReadiness} from '../lib/rules/integration/nativeHealingConsumable';
 import {planEquipmentAction} from '../lib/rules/integration/equipmentActions';
 import {createDiversionRequest,spokenDiversionEligible,distractingPerformanceRequest,ownsDistractingPerformance} from '../lib/rules/integration/createDiversion';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
@@ -162,11 +162,11 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                                 {activeCombatant.consumables
                                   .filter((i) => i.quantity > i.usedThisSession)
                                   .map((item) => {
-                                    const healing=isOrdinaryHealingConsumable(item),ready=healing?healingDoseReadiness(activeCombatant,item):undefined;
+                                    const healing=isNativeDrinkConsumable(item),ready=healing?healingDoseReadiness(activeCombatant,item):undefined;
                                     const link=ready?.link,selection=link?{kind:'item' as const,itemId:link.id}:undefined;
                                     const drawAllowed=!!selection&&canPay(activeCombatant,1)&&planEquipmentAction(storedCombatants,activeCombatant.id,'basic:draw',selection,boardStrikeGeometry()).route==='resolver';
                                     const recipient=selectedTarget&&selectedTarget.side!=='enemy'?selectedTarget:activeCombatant;
-                                    const availableRecipient=!recipient.defeated&&!recipient.voidHealing&&!hasCondition(recipient,'Sickened')&&(recipient.id===activeCombatant.id||withinCreatureReach(activeCombatant,recipient,5)&&!checkCreatureLine(activeCombatant,recipient,boardStrikeGeometry().tileMap,5,true).blocked);
+                                    const availableRecipient=!recipient.defeated&&(!item.healFormula||!recipient.voidHealing)&&!hasCondition(recipient,'Sickened')&&(recipient.id===activeCombatant.id||withinCreatureReach(activeCombatant,recipient,5)&&!checkCreatureLine(activeCombatant,recipient,boardStrikeGeometry().tileMap,5,true).blocked);
                                     return <div key={item.id} className="space-y-1">
                                     <button
                                       key={item.id}

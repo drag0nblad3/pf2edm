@@ -1,7 +1,8 @@
+import {timedConsumableTargetingDC,timedConsumableTargetingConcealment} from '../integration/timedConsumableEffects';
 import {targetingRequirement,type Detection} from '../effects/conditionChecks';
 import { wispDarkState } from '../integration/wispVisibility';
 import type { Combatant, CombatEncounterData, GridTile, MapLightSource, DarknessZone, LightLevel } from '../../../types/pf2e';
-import { tileKey, getPf2eDistanceFt, getPf2eDistanceFt3D, withinCreatureReach, footprintCells, type Footprint } from './gridGeometry';
+import { tileKey, getPf2eDistanceFt, getPf2eDistanceFt3D, withinCreatureReach, footprintCells, creatureDistanceFt, type Footprint } from './gridGeometry';
 import { hasCondition, unseenStateFor } from './conditionState';
 import {effectiveRageVision,elementalRageConceals} from '../../playerRules';
 import {keenEyesTargetDC,type TargetingFlatDC} from '../integration/keenEyes';
@@ -122,13 +123,14 @@ export function getTargetVisibilityState(
   tileMap: Map<string, GridTile>,
   lightSources: MapLightSource[],
   darknessZones: DarknessZone[],
-  rangedAttack=false
+  rangedAttack=false,
+  forStealthShelter=false
 ): { state: 'observed' | 'concealed' | 'hidden'; flatCheckDC: TargetingFlatDC; reason?: string } {
   // The visibility calculation supplies the sense/geometry facts. The universal
   // targeting mechanic supplies the base DC; ancestry effects modify that DC.
   const dc=(detection:Detection,concealed:boolean)=>{
     const check=targetingRequirement({detection,concealed,area:false,guessedSpace:true}).check;
-    return keenEyesTargetDC(attacker,(check?.dc??0) as 0|5|11);
+    return timedConsumableTargetingDC(attacker.conditions,creatureDistanceFt(attacker,target),keenEyesTargetDC(attacker,(check?.dc??0) as 0|5|11),detection==='hidden');
   };
   const hiddenDC=dc('hidden',false),concealedDC=dc('observed',true);
   const vision=effectiveRageVision(attacker);
@@ -169,6 +171,11 @@ export function getTargetVisibilityState(
     };
   }
 
+  // Evaluate independent concealment (lighting, conditions, observer senses)
+  // first; restricted concealment never removes a valid stealth shelter.
+  if(!forStealthShelter&&timedConsumableTargetingConcealment(target.conditions)){
+    return {state:'concealed',flatCheckDC:concealedDC,reason:'Targeting-only concealment'};
+  }
   return { state: 'observed', flatCheckDC: 0 };
 }
 

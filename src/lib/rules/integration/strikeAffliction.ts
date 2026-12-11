@@ -40,7 +40,7 @@ function applyReceipt(state:readonly Combatant[],change:StateChange){
  if(!a||!t||!w||!b||change.type!==STRIKE_AFFLICTION||change.source.id!==b.sourceItemId||change.source.kind!=='creature'||!eligible(t,b)||
    a.lastStrikeHit?.targetId!==t.id||a.lastStrikeHit.weaponId!==w.id||typeof d.nowSeconds!=='number'||!Number.isSafeInteger(d.nowSeconds)||d.nowSeconds<0||
    typeof d.natural!=='number'||!Number.isSafeInteger(d.natural)||d.natural<1||d.natural>20||!Array.isArray(d.intervalDice))throw Error('Invalid disease exposure receipt');
- const check=resolveRolledEffectSave(t,b.save,d.natural,b.dc,['disease']);
+ const check=resolveRolledEffectSave(t,b.save,d.natural,b.dc,['disease'],[],a.traits,{effectClock:{nowSeconds:d.nowSeconds},affliction:{kind:'exposure'}});
  if(check.degree!==d.degree||check.rollTotal!==d.total)throw Error('Disease exposure save differs from live check');
  const dice=[...d.intervalDice];
  const result=settlePersistentAfflictionExposure(t.conditions,b.sourceItemId,{kind:'expose',instanceId:change.id,ownerId:a.id,recipientId:t.id,nowSeconds:d.nowSeconds},check.degree,sides=>{
@@ -56,7 +56,7 @@ export function settleStrikeAffliction(state:readonly Combatant[],instance:Actio
  const a=state.find(c=>c.id===instance.actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(w=>w.id===plan.weaponId),b=a&&w&&sourceFor(a,w);
  if(!a||!t||!b||b.sourceItemId!==plan.sourceItemId||instance.mode!=='ordinary'||instance.actionId!=='basic:strike')throw Error('Unbound disease Strike plan');
  if(!eligible(t,b))return {state:[...state],changes:[],events:[]};
- const roll=dieRollerFromRandom(random),natural=roll(20),check=resolveRolledEffectSave(t,b.save,natural,b.dc,['disease']);
+ const roll=dieRollerFromRandom(random),natural=roll(20),check=resolveRolledEffectSave(t,b.save,natural,b.dc,['disease'],[],a.traits,{effectClock:{nowSeconds:plan.nowSeconds},affliction:{kind:'exposure'}});
  const intervalDice:number[]=[];
  const id=instance.id+':affliction:'+targetId;
  settlePersistentAfflictionExposure(t.conditions,b.sourceItemId,{kind:'expose',instanceId:id,ownerId:a.id,recipientId:t.id,nowSeconds:plan.nowSeconds},check.degree,sides=>{const n=roll(sides);intervalDice.push(n);return n;});

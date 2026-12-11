@@ -1,5 +1,7 @@
+import {reviewedRecoveryLock} from './reviewedMutagenLifecycle';
 import {durationActivity,type EffectDuration,type DurationClockContext} from '../effects/durations';
 import {healHp} from '../effects/vitality';
+import {reconcileFullHealthTemporaryHp} from './combatTemporaryHp';
 import {combatVitality,sharedHpPartner,sharedEffectiveMaxHp,sharedCurrentHp} from './dyingState';
 import type {Combatant} from '../../../types/pf2e';
 import {oracleCurseHealingPenalty} from '../../oracleClass';
@@ -26,7 +28,7 @@ export function applyCombatHealing(state:Combatant[],targetId:string,amount:numb
  const poolHp=sharedCurrentHp(target,peer);
  const next=state.map(c=>{
    if((c.id!==targetId&&c.id!==sharedPartnerId)||c.defeated)return c;
-   const before={...combatVitality(c),maxHp:cap,hp:poolHp};
+   const before={...combatVitality(c),maxHp:cap,hp:poolHp,unrecoverableHp:Math.max(reviewedRecoveryLock(target.conditions),peer&&!peer.defeated?reviewedRecoveryLock(peer.conditions):0)};
    const healed=healHp(before,amount,opts.preserveWoundedOnRecovery);
    const hp=healed.hp;
    let conditions=c.conditions;
@@ -37,7 +39,8 @@ export function applyCombatHealing(state:Combatant[],targetId:string,amount:numb
      }
      conditions=opts.regeneration&&healed.wounded>=4?addOrUpdateCondition(conditions,{name:'Unconscious'}):removeCondition(conditions,'Unconscious');
    }
-   return {...c,currentHp:hp,conditions};
+   const observed=reconcileFullHealthTemporaryHp({...c,conditions});
+   return reconcileFullHealthTemporaryHp({...observed,currentHp:hp});
  });
  const healed=next.find(c=>c.id===targetId)!;
  return {state:next,restored:Math.max(0,healed.currentHp-target.currentHp),recoveredFromDying:hasCondition(target,'Dying')&&!hasCondition(healed,'Dying')};

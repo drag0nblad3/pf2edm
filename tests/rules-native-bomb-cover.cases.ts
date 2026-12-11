@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import type {Combatant,ConsumableItem} from '../src/types/pf2e';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
+import {routeNativeHealingConsumable} from '../src/lib/rules/integration/nativeHealingConsumable';
+import {hero,enemy,defensiveGeometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import {lookupEquipment} from '../src/lib/equipmentCompendium';
+import {getEffectiveAC} from '../src/lib/rules/combat/statistics';
+import {planBombStrike} from '../src/lib/rules/integration/alchemistActions';
+import {advanceElapsedConditions} from '../src/lib/rules/integration/elapsedConditions';
+import {timedConsumableBombCoverReduction} from '../src/lib/rules/integration/timedConsumableEffects';
+
+const bombSource='equipment:yd3kEK21YknZLlcT';
+const fire:ConsumableItem={id:'cover-bomb',name:lookupEquipment(bombSource)!.n,category:'bomb',equipmentSourceId:bombSource,quantity:1,usedThisSession:0,damageFormula:'1d8',damageType:'fire',splashDamage:1};
+for(const [id,reduction] of [['T4ouD4mVFHA3EHs6',1],['lasqzrPVEHI5MkQd',2]] as const){
+ const source=lookupEquipment('equipment:'+id)!;
+ assert.ok(source.d.includes('from cover by '+reduction));
+ const dose:ConsumableItem={id:'cover-dose',name:source.n,category:'elixir',equipmentSourceId:source.id,quantity:1,usedThisSession:0};
+ const owner:Combatant={...hero,x:0,y:0,zFt:0,size:'Medium',currentHp:20,maxHp:30,tempHp:0,actionsRemaining:3,attacksThisTurn:0,conditions:[],feats:[],className:undefined,consumables:[dose,fire],heldWeaponHands:{},heldItemHands:{'held-dose':1,'held-bomb':1},carriedItems:[{id:'held-dose',name:dose.name,hands:1,drawAllowed:true,consumableId:dose.id},{id:'held-bomb',name:fire.name,hands:1,drawAllowed:true,consumableId:fire.id}],freeHands:0};
+ const target:Combatant={...enemy,x:2,y:0,zFt:0,size:'Medium',conditions:[{name:'Taking Cover'}],feats:[],shield:undefined};
+ const tiles=new Map();
+ const geometry={...defensiveGeometry.strike!,turnOwnerId:owner.id,nowSeconds:120,tileMap:tiles};
+ const result=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'bomber-eye:'+id,owner.id,dose.id,geometry,{next:()=>{throw Error('Bomber eye drink must not roll');}});
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('Bomber eye activation failed: '+id);
+ const after=result.result.snapshot.state[0],effect=after.conditions.find(c=>c.sourceId===source.id)!;
+ assert.equal(effect.expiresAtSeconds,420);
+ assert.equal(after.currentHp,owner.currentHp);
+ assert.equal(after.actionsRemaining,2);
+ assert.equal(after.consumables?.find(c=>c.id===dose.id)?.usedThisSession,1);
+ assert.equal(timedConsumableBombCoverReduction(after.conditions),reduction);
+ assert.equal(timedConsumableBombCoverReduction([{...effect,value:99}]),0);
+ const ac=(a:Combatant,t:Combatant,bombSourceId?:string)=>getEffectiveAC(t,a,[a,t],tiles,{ranged:true,bombSourceId});
+ assert.equal(ac(owner,target).coverBonus,2);
+ assert.equal(ac(after,target,bombSource).coverBonus,2-reduction);
+ assert.equal(ac(after,target).ac,ac(owner,target).ac);
+ assert.equal(ac(after,target,'equipment:forged').ac,ac(owner,target).ac);
+ const noCover={...target,conditions:[]};
+ assert.equal(ac(after,noCover,bombSource).ac,ac(owner,noCover).ac);
+ const shielded:Combatant={...target,conditions:[...target.conditions,{name:'Magic Shield'}]};
+ assert.equal(ac(after,shielded,bombSource).ac,ac(owner,shielded).ac-1);
+ const expired={...after,conditions:advanceElapsedConditions(after.conditions,420)};
+ assert.equal(ac(expired,target,bombSource).coverBonus,2);
+ const thrown=planBombStrike([after,target],after.id,after.id,target.id,fire.id,{next:()=>0.5},tiles);
+ if(!thrown.ok)throw Error('Bomb plan failed');
+ assert.equal(thrown.plan.ac,ac(after,target,bombSource).ac);
+ assert.equal(thrown.state.find(c=>c.id===after.id)?.consumables?.find(c=>c.id===fire.id)?.usedThisSession,1);
+}
+console.log('Both Bomber Eye tiers: owned activation, actual bomb Strike, cover-only typed stacking and expiry');

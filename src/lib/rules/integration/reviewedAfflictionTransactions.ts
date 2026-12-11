@@ -92,10 +92,12 @@ export function commitReviewedAfflictionBoundary(value:ReviewedAfflictionEncount
    const prior=value.snapshot.receipts.flatMap(r=>r.changes.filter(c=>c.type==='affliction.stage'&&c.data.applicationKey===applicationKey)).at(-1);
    if(treatment&&prior&&typeof prior.data.dueAt==='number'&&treatment.startedAt<prior.data.dueAt)return reject('Treatment predates the current stage');
    const modifiers=afflictionTreatmentModifiers(treatmentTarget,treatment);
-   const preflight=resolveEffectSave(recipient,'fortitude',traits,modifiers,authority.originTraits);
+   const stage=profile.definition.stages[app.state.stage-1];
+   const affliction={kind:'stage' as const,intervalSeconds:stage.intervalSeconds*(stage.intervalDie??1)};
+   const preflight=resolveEffectSave(recipient,'fortitude',traits,modifiers,authority.originTraits,undefined,{nowSeconds:due.dueAt},affliction);
    if(preflight.issues.length||!Number.isSafeInteger(preflight.total))return reject('Unresolved native Fortitude contributions');
    const natural=checkedDie(dieRollerFromRandom(random),20);
-   const check=resolveRolledEffectSave(recipient,'fortitude',natural,due.dc,traits,modifiers,authority.originTraits);
+   const check=resolveRolledEffectSave(recipient,'fortitude',natural,due.dc,traits,modifiers,authority.originTraits,{effectClock:{nowSeconds:due.dueAt},affliction});
    if(!Number.isSafeInteger(check.rollTotal)||check.issues.length)return reject('Unresolved native Fortitude save');
    degree=check.degree;
    events.push({id:request.id+':save',transactionId:request.id,type:'check.degree',actorId:recipient.id,actionId,targetIds:[recipient.id],
