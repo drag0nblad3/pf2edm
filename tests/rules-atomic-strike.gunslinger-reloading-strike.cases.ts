@@ -263,3 +263,44 @@ import {getEnemyKnowledge} from '../src/lib/rules/combat/enemyDeduction';
  const bad=equipmentRequest('invalid-thoughtful',spellshot.id,THOUGHTFUL_RELOAD,{kind:'weapon',weaponId:pistol.id,recall:{targetId:foe.id,skillId:'forged',question:'lowest_save'}});
  assert.equal(dispatchCombatAction(initial,bad,0,geometry,{next:()=>0.5}).snapshot.revision,0);
 }
+
+
+import {SPRING_THE_TRAP,springTrapActive,springTrapCheckpointIssue} from '../src/lib/rules/integration/gunslingerInitiativeDeeds';
+import {reactiveStrikeCandidates} from '../src/lib/rules/integration/legacyReactiveStrike';
+import {advanceScopedEffects} from '../src/lib/rules/effects/sourceScopedEffects';
+import {planGroundMovement} from '../src/lib/rules/integration/groundMovement';
+
+// The initial deed independently protects the first turn, not just the
+// optional weapon draw. Manipulate remains an ordinary reaction trigger.
+{
+ const draft=createRecommendedDraft('Gunslinger',1);
+ draft.taggedClassChoices=[{sourceId:'class-features:LDqVxLKrwEqSegiu',flag:'way',value:'Way of the Triggerbrand'}];
+ const triggerbrand:Combatant={...pistolero,feats:buildCharacterSheetFromDraft(draft).feats,weapons:[{...pistol,loaded:true}]};
+ const encounter={...geometry.encounter,id:'spring-trap-test'};
+ const g={...geometry,encounter,strike:{...geometry.strike,encounter}};
+ const foe:Combatant={...enemy,hasReactiveStrike:true};
+ const opened=settleClassInitiative([triggerbrand,foe],g,[])[0];
+ assert.ok(springTrapActive(opened,opened.id,1));
+ assert.equal(springTrapCheckpointIssue(opened),undefined);
+ assert.equal(opened.actionsRemaining,3);
+ const ready=reactiveStrikeCandidates(triggerbrand,triggerbrand,[triggerbrand,foe],'departure',()=>true,g.strike);
+ assert.ok(ready.length>0);
+ for(const phase of ['ranged','departure','stationary'] as const){
+  assert.equal(reactiveStrikeCandidates(opened,opened,[opened,foe],phase,()=>true,g.strike).length,0);
+  assert.ok(reactiveStrikeCandidates(opened,opened,[opened,foe],phase,()=>true,{...g.strike,round:2}).length>0);
+ }
+ assert.ok(reactiveStrikeCandidates(opened,opened,[opened,foe],'manipulate',()=>true,g.strike).length>0);
+ const plan=planGroundMovement([opened,foe],opened.id,'stride',0,2,g);
+ assert.ok(plan.route==='resolver'&&plan.suppressReactions);
+ const moved=dispatchCombatAction(initialCombatantSnapshot([opened,foe]),moveRequest('spring-trap-stride',opened.id,'stride',0,2),0,g,new SeededRandom(42)).snapshot;
+ assert.equal(moved.receipts[0]?.status,'completed');
+ assert.equal(moved.state[0].actionsRemaining,2);
+ assert.equal(moved.state[0].y,2);
+ assert.equal(moved.state[1].reactionAvailable,true);
+ assert.ok(springTrapActive(moved.state[0],opened.id,1));
+ const expired={...opened,sourceScopedEffects:advanceScopedEffects(opened.sourceScopedEffects??[],{kind:'turn',actorId:opened.id,boundary:'end'}).active};
+ assert.equal(springTrapActive(expired,opened.id,1),false);
+ assert.ok(springTrapCheckpointIssue({...opened,feats:[]}));
+ assert.equal(springTrapActive({...opened,feats:[]},opened.id,1),false);
+ assert.equal(opened.sourceScopedEffects?.filter(e=>e.sourceId===SPRING_THE_TRAP).length,1);
+}

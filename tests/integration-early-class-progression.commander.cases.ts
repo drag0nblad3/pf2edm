@@ -32,3 +32,57 @@ const toggled=toggleCommanderSquadmate(pc,party,explicit,'squad-1');
 assert.deepEqual(toggled.squadmateIds,[]);
 assert.deepEqual(encounterPartyDailyResources({...pc,daily:toggled},party).daily?.squadmateIds,[]);
 console.log('Commander source-owned folio, preparation, banner and squad selection regression passed.');
+
+
+import type {Combatant} from '../src/types/pf2e';
+import {defaultTaggedClassChoices} from '../src/lib/taggedClassChoices';
+import {projectCommanderBanner} from '../src/lib/rules/integration/commanderBanner';
+import {commanderTacticRequest,commanderTacticIssue,commanderPrepared,NAVAL_TRAINING,MOUNTAINEERING_TRAINING} from '../src/lib/rules/integration/commanderTactics';
+import {commanderTrainingSpeed,commanderTrainingCheckpointIssue} from '../src/lib/rules/integration/commanderTacticAuthority';
+import {reviewedSwimSpeed} from '../src/lib/rules/combat/waterMovement';
+import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
+import {advanceCombatOwnedEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+import {initialCombatantSnapshot,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {hero,enemy,geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+
+// Both training tactics are source-acquired, paid once by the Commander,
+// require consenting squadmates, and expire on the commander's next end.
+{
+ const draft=createRecommendedDraft('Commander',1);
+ const choices=defaultTaggedClassChoices('Commander',1);
+ const names=['Naval Training','Mountaineering Training','Gather to Me!','Shields Up!','Strike Hard!'];
+ draft.taggedClassChoices=choices.map((choice,i)=>({...choice,value:names[i]}));
+ const sheet=buildCharacterSheetFromDraft(draft);
+ const commander:Combatant={...hero,className:'Commander',feats:sheet.feats,commanderBanner:projectCommanderBanner(sheet),daily:{...sheet.daily,preparedTactics:names.slice(0,3),commanderSquadmateIds:['ally-character']}};
+ const ally:Combatant={...hero,id:'trained-ally',sourceCharacterId:'ally-character',x:0,y:1};
+ const stranger:Combatant={...ally,id:'stranger',sourceCharacterId:'stranger-character',x:0,y:2};
+ const encounter={...geometry.encounter,id:'commander-training'};
+ const g={...geometry,encounter,strike:{...geometry.strike,encounter}};
+ assert.ok(commanderPrepared(commander,NAVAL_TRAINING));
+ assert.ok(commanderPrepared(commander,MOUNTAINEERING_TRAINING));
+ let snapshot=initialCombatantSnapshot([commander,ally,stranger,{...enemy,x:7,y:7}]);
+ for(const actionId of [NAVAL_TRAINING,MOUNTAINEERING_TRAINING]){
+  const selection={commanderId:commander.id,actionId,bannerConfirmed:true,recipients:[{recipientId:commander.id},{recipientId:ally.id}]};
+  assert.equal(commanderTacticIssue(snapshot.state,selection,g.strike),undefined);
+  assert.ok(commanderTacticIssue(snapshot.state,{...selection,recipients:[...selection.recipients,{recipientId:stranger.id}]},g.strike));
+  const req=commanderTacticRequest('train:'+actionId,selection);
+  const out=dispatchCombatAction(snapshot,req,snapshot.revision,g,{next:()=>{throw Error('Training does not roll');}});
+  assert.equal(out.snapshot.receipts.at(-1)?.status,'completed',JSON.stringify(out.route));
+  snapshot=out.snapshot;
+  assert.equal(commanderTrainingSpeed(snapshot.state[0],actionId),20);
+  assert.equal(commanderTrainingSpeed(snapshot.state[1],actionId),20);
+  assert.equal(commanderTrainingSpeed(snapshot.state[2],actionId),undefined);
+  assert.equal(commanderTrainingCheckpointIssue(snapshot.state,snapshot.state[1]),undefined);
+ }
+ assert.equal(snapshot.state[0].actionsRemaining,1);
+ assert.equal(snapshot.state[1].actionsRemaining,3);
+ assert.equal(snapshot.state[1].reactionAvailable,true);
+ assert.equal(reviewedSwimSpeed(snapshot.state[1]),20);
+ assert.equal(movementAllowanceFt(snapshot.state[1],snapshot.state,'climb'),20);
+ const end=(actor:Combatant)=>advanceCombatOwnedEffects(actor,{kind:'turn',actorId:commander.id,boundary:'end'});
+ const afterEnd=end(snapshot.state[1]);
+ assert.equal(reviewedSwimSpeed(afterEnd),20);
+ assert.equal(reviewedSwimSpeed(end(afterEnd)),undefined);
+ assert.equal(commanderTrainingSpeed(end(afterEnd),MOUNTAINEERING_TRAINING),undefined);
+ assert.ok(commanderTrainingCheckpointIssue([ {...snapshot.state[0],feats:[]},...snapshot.state.slice(1)],snapshot.state[1]));
+}
