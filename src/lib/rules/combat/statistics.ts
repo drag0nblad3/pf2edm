@@ -1,5 +1,5 @@
 import {constructSpellDefense} from '../integration/constructCompanion';
-import {innovationArmorModifiers} from '../integration/inventorArmorInnovation';
+import {innovationArmorModifiers,innovationArmorSpellDefense} from '../integration/inventorArmorInnovation';
 import {hasSuccessfulOverdrive} from '../integration/inventorOverdriveState';
 import {livingFortificationAC} from '../integration/gunslingerInitiativeDeeds';
 import {scopedClassModifiers,crashWeaponModifiers} from '../imports/scopedClassRules';
@@ -192,7 +192,7 @@ export function getEffectiveAC(
   // sign-specific typed stacking. Do not count inherited Off-Guard twice.
   const candidates:NumericModifier[]=[
     ...owned.candidates,
-    ...constructSpellDefense(target,opts?.spell===true),
+    ...constructSpellDefense(target,opts?.spell===true),...innovationArmorSpellDefense(target,opts?.spell===true),
     ...scopedClassModifiers(target,'ac',{ranged:opts?.area?undefined:opts?.ranged,originTraits:attacker?.traits}),
     ...livingFortificationAC(target),
     ...combatConditionCandidates(target,'ac',undefined,attacker?.id).filter(m=>m.source!=='off-guard'),
