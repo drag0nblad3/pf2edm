@@ -1,3 +1,4 @@
+import {stagedEquipmentProfile} from './stagedEquipmentModifiers';
 import {checkMedicineExpiry} from './encounterCheckpointIdentity';
 export {encounterCheckpointIdentity} from './encounterCheckpointIdentity';
 import {pincerCheckpointIssue} from './commanderTacticAuthority';
@@ -152,6 +153,7 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
  const s=value.snapshot;
  if(!object(s))throw Error('Missing rules snapshot');
  validateRevision(s.revision);checkState(s.state,expectedMonsterRoots,expectedWornAcquisitions,expectedWornSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells,expectedAncestries,!!expectedAuras);
+ if(!expectedCarried&&s.state.some(c=>stagedEquipmentProfile(c.conditions)))throw Error('Equipment AC cap requires authoritative encounter inventory');
  if(expectedCarried){const issue=carriedItemCheckpointIssue(s.state,expectedCarried);if(issue)throw Error(issue);}
  if(s.state.some(c=>c.orcFerocityChoice!==undefined))throw Error('Unexpected committed Ferocity choice');
  if(!string(value.ownerId)||!s.state.some(c=>c.id===value.ownerId)||!integer(value.round,1)||!integer(value.sequence)||!integer(value.presentedReceipts)||
@@ -191,6 +193,7 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
    const crateIssue=pendingCrateTerrainIssue(p);if(crateIssue)throw Error(crateIssue);
    checkState(p.workingState,expectedMonsterRoots,expectedWornAcquisitions,expectedWornSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells,expectedAncestries);
    validateCombatTerrainHistory(s.state,s.receipts,expectedBattlefield,p.workingState);
+   if(!expectedCarried&&p.workingState.some(c=>stagedEquipmentProfile(c.conditions)))throw Error('Pending equipment AC cap requires authoritative encounter inventory');
    if(expectedCarried){const issue=carriedItemCheckpointIssue(p.workingState,expectedCarried);if(issue)throw Error(issue);}
    const regenIssue=regenerationCheckpointIssue(p.workingState,expectedBattlefield?.id,regenerationAuthority,true);if(regenIssue)throw Error(regenIssue);
    const ownedIssue=ownedResourceCheckpointIssue(p.workingState,expectedOwnedResources,true);if(ownedIssue)throw Error(ownedIssue);
