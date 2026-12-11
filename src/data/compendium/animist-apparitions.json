@@ -2,202 +2,74 @@
   "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "records": [
     {
-      "id": "class-features:2XlUg9JXtwnSbWOY",
-      "name": "Speaker in Sibilance",
+      "id": "class-features:csrF8UOWPl1rr6st",
+      "name": "Crafter in the Vault",
       "rarity": "common",
       "lore": [
-        "Fortune-Telling Lore",
-        "Mountain Lore"
+        "Architecture Lore",
+        "Engineering Lore"
       ],
       "spells": [
         {
-          "name": "Puff of Poison",
+          "name": "Sigil",
           "rank": 0,
-          "sourceId": "spells:D7ZEhTNIDWDLC2J4"
+          "sourceId": "spells:AUctDF2fqPZN2w4W"
         },
         {
-          "name": "Ill Omen",
+          "name": "Mending",
           "rank": 1,
-          "sourceId": "spells:6ZIKB0151LUR19Rw"
+          "sourceId": "spells:dINQzhqGmIsqGMUY"
         },
         {
-          "name": "Stupefy",
+          "name": "Knock",
           "rank": 2,
-          "sourceId": "spells:CQb8HtQ1BPeZmu9h"
+          "sourceId": "spells:6Ot4N22t5tPD51BO"
         },
         {
-          "name": "Hypercognition",
+          "name": "Ghostly Weapon",
           "rank": 3,
-          "sourceId": "spells:ZYoC630tNGutgbE0"
+          "sourceId": "spells:AMEu5zzLN7uCX645"
         },
         {
-          "name": "Snake Fangs",
+          "name": "Creation",
           "rank": 4,
-          "sourceId": "spells:wLWMswY7aBHEFTRb"
+          "sourceId": "spells:TUj8eugNqAvB1vVR"
         },
         {
-          "name": "Slither",
+          "name": "Impaling Spike",
           "rank": 5,
-          "sourceId": "spells:xFp4EwVcYwSG336t"
+          "sourceId": "spells:oXeEbcUdgJGWHGEJ"
         },
         {
-          "name": "Petrify",
+          "name": "Wall of Metal",
           "rank": 6,
-          "sourceId": "spells:znv4ECL7ZtuiagtA"
+          "sourceId": "spells:CB5TlGv5ZghtMifi"
         },
         {
-          "name": "Mask of Terror",
+          "name": "Beheading Buzz Saw",
           "rank": 7,
-          "sourceId": "spells:O6VQC1Bs4aSYDa6R"
+          "sourceId": "spells:dKWc83KKiXoIJkhp"
         },
         {
-          "name": "Unrelenting Observation",
+          "name": "Ferrous Form",
           "rank": 8,
-          "sourceId": "spells:y2cQYLr5mljDSu1G"
+          "sourceId": "spells:89Hj5QuqvcwVXcqj"
         },
         {
-          "name": "Unfathomable Song",
+          "name": "Resplendent Mansion",
           "rank": 9,
-          "sourceId": "spells:FmNDwqMEjeTEGPrY"
+          "sourceId": "spells:KPDHmmjJiw7PhTYF"
         }
       ],
       "vessel": {
-        "name": "Crown of Prophets",
-        "rank": 1,
-        "sourceId": "spells:h2DLv8TQV0Z83tQp"
-      }
-    },
-    {
-      "id": "class-features:95maDg6AsCTLPAmS",
-      "name": "Monarch of the Fey Courts",
-      "rarity": "common",
-      "lore": [
-        "Art Lore",
-        "Fey Lore"
-      ],
-      "spells": [
-        {
-          "name": "Tangle Vine",
-          "rank": 0,
-          "sourceId": "spells:uZK2BYzPnxUBnDjr"
-        },
-        {
-          "name": "Charm",
-          "rank": 1,
-          "sourceId": "spells:vLA0q0WOK2YPuJs6"
-        },
-        {
-          "name": "Create Food",
-          "rank": 2,
-          "sourceId": "spells:Mt6ZzkVX8Q4xigFq"
-        },
-        {
-          "name": "Enthrall",
-          "rank": 3,
-          "sourceId": "spells:IihxWhRfpsBgQ5jS"
-        },
-        {
-          "name": "Suggestion",
-          "rank": 4,
-          "sourceId": "spells:qwlh6aDgi86U3Q7H"
-        },
-        {
-          "name": "Hallucination",
-          "rank": 5,
-          "sourceId": "spells:U58aQWJ47VrI36yP"
-        },
-        {
-          "name": "Dominate",
-          "rank": 6,
-          "sourceId": "spells:OsOhx3TGIZ7AhD0P"
-        },
-        {
-          "name": "Mask of Terror",
-          "rank": 7,
-          "sourceId": "spells:O6VQC1Bs4aSYDa6R"
-        },
-        {
-          "name": "Uncontrollable Dance",
-          "rank": 8,
-          "sourceId": "spells:Jvyy6oVIQsD34MHB"
-        },
-        {
-          "name": "Unfathomable Song",
-          "rank": 9,
-          "sourceId": "spells:FmNDwqMEjeTEGPrY"
-        }
-      ],
-      "vessel": {
-        "name": "Nymph's Grace",
-        "rank": 1,
-        "sourceId": "spells:SAmyaiVKTDrUNjot"
-      }
-    },
-    {
-      "id": "class-features:9PYHXFMmbHyp4aTL",
-      "name": "Reveler in Lost Glee",
-      "rarity": "common",
-      "lore": [
-        "Circus Lore",
-        "Fortune-Telling Lore"
-      ],
-      "spells": [
-        {
-          "name": "Prestidigitation",
-          "rank": 0,
-          "sourceId": "spells:Qw3fnUlaUbnn7ipC"
-        },
-        {
-          "name": "Dizzying Colors",
-          "rank": 1,
-          "sourceId": "spells:UKsIOWmMx4hSpafl"
-        },
-        {
-          "name": "Laughing Fit",
-          "rank": 2,
-          "sourceId": "spells:tlSE7Ly8vi1Dgddv"
-        },
-        {
-          "name": "Hypnotize",
-          "rank": 3,
-          "sourceId": "spells:K2WpC3FFoHrqX9Q5"
-        },
-        {
-          "name": "Confusion",
-          "rank": 4,
-          "sourceId": "spells:LiGbewa9pO0yjbsY"
-        },
-        {
-          "name": "Illusory Scene",
-          "rank": 5,
-          "sourceId": "spells:Ucf8eynbZMfUucjE"
-        },
-        {
-          "name": "Vibrant Pattern",
-          "rank": 6,
-          "sourceId": "spells:RQjSQVZRG497cJhX"
-        },
-        {
-          "name": "Warp Mind",
-          "rank": 7,
-          "sourceId": "spells:8kJbiBEjMWG4VUjs"
-        },
-        {
-          "name": "Quandary",
-          "rank": 8,
-          "sourceId": "spells:Oj1PJBMQD9vuwCv7"
-        },
-        {
-          "name": "Wails of the Damned",
-          "rank": 9,
-          "sourceId": "spells:FEsuyf203wTNE2et"
-        }
-      ],
-      "vessel": {
-        "name": "Trickster's Mirrors",
-        "rank": 1,
-        "sourceId": "spells:cuKVbWWNzJj1GDpZ"
-      }
+        "name": "Traveling Workshop",
+        "sourceId": "spells:rzcXUF5YmJYxgxEa",
+        "rank": 1
+      },
+      "lores": [
+        "Architecture Lore",
+        "Engineering Lore"
+      ]
     },
     {
       "id": "class-features:EyRHVD4h2eZYIsk5",
@@ -261,9 +133,83 @@
       ],
       "vessel": {
         "name": "Garden of Healing",
-        "rank": 1,
-        "sourceId": "spells:w4M6Vqvq8k6MOFvj"
-      }
+        "sourceId": "spells:w4M6Vqvq8k6MOFvj",
+        "rank": 1
+      },
+      "lores": [
+        "Farming Lore",
+        "Herbalism Lore"
+      ]
+    },
+    {
+      "id": "class-features:UbOFa3BBHO8HwLJR",
+      "name": "Echo of Lost Moments",
+      "rarity": "common",
+      "lore": [
+        "Fortune-Telling Lore",
+        "Genealogy Lore"
+      ],
+      "spells": [
+        {
+          "name": "Figment",
+          "rank": 0,
+          "sourceId": "spells:0zU8CPejjQFnhZFI"
+        },
+        {
+          "name": "Déjà Vu",
+          "rank": 1,
+          "sourceId": "spells:rerNA6YZsdxuJYt3"
+        },
+        {
+          "name": "Dispel Magic",
+          "rank": 2,
+          "sourceId": "spells:9HpwDN4MYQJnW0LG"
+        },
+        {
+          "name": "Curse of Lost Time",
+          "rank": 3,
+          "sourceId": "spells:B3eLlbaPxOYHcs1o"
+        },
+        {
+          "name": "Vision of Death",
+          "rank": 4,
+          "sourceId": "spells:Jmxru8zMdYMRuO5n"
+        },
+        {
+          "name": "Illusory Scene",
+          "rank": 5,
+          "sourceId": "spells:Ucf8eynbZMfUucjE"
+        },
+        {
+          "name": "Phantasmal Calamity",
+          "rank": 6,
+          "sourceId": "spells:0XP2XOxT9VSiXFDr"
+        },
+        {
+          "name": "Retrocognition",
+          "rank": 7,
+          "sourceId": "spells:rsZ5c0AUyywe5yoK"
+        },
+        {
+          "name": "Quandary",
+          "rank": 8,
+          "sourceId": "spells:Oj1PJBMQD9vuwCv7"
+        },
+        {
+          "name": "Foresight",
+          "rank": 9,
+          "sourceId": "spells:qsNeG9KZpODSACMq"
+        }
+      ],
+      "vessel": {
+        "name": "Store Time",
+        "sourceId": "spells:FZMVLL7HvasjiM6D",
+        "rank": 1
+      },
+      "lores": [
+        "Fortune-Telling Lore",
+        "Genealogy Lore"
+      ]
     },
     {
       "id": "class-features:Gss5cYmRySgi1UxP",
@@ -327,207 +273,13 @@
       ],
       "vessel": {
         "name": "Discomfiting Whispers",
-        "rank": 1,
-        "sourceId": "spells:t1e3U2eluRsp2izf"
-      }
-    },
-    {
-      "id": "class-features:ILGq8LQBnwsAz2jK",
-      "name": "Steward of Stone and Fire",
-      "rarity": "common",
-      "lore": [
-        "Mountain Lore",
-        "Volcano Lore"
-      ],
-      "spells": [
-        {
-          "name": "Ignition",
-          "rank": 0,
-          "sourceId": "spells:6DfLZBl8wKIV03Iq"
-        },
-        {
-          "name": "Interposing Earth",
-          "rank": 1,
-          "sourceId": "spells:HokKyQl5g655xx9U"
-        },
-        {
-          "name": "Exploding Earth",
-          "rank": 2,
-          "sourceId": "spells:v89KwyaBd6g5rWVS"
-        },
-        {
-          "name": "Fireball",
-          "rank": 3,
-          "sourceId": "spells:sxQZ6yqTn0czJxVd"
-        },
-        {
-          "name": "Wall of Fire",
-          "rank": 4,
-          "sourceId": "spells:IarZrgCeaiUqOuRu"
-        },
-        {
-          "name": "Wall of Stone",
-          "rank": 5,
-          "sourceId": "spells:kOa055FIrO9Smnya"
-        },
-        {
-          "name": "Petrify",
-          "rank": 6,
-          "sourceId": "spells:znv4ECL7ZtuiagtA"
-        },
-        {
-          "name": "Volcanic Eruption",
-          "rank": 7,
-          "sourceId": "spells:O7ZEqWjwdKyo2CUv"
-        },
-        {
-          "name": "Earthquake",
-          "rank": 8,
-          "sourceId": "spells:x7SPrsRxGb2Vy2nu"
-        },
-        {
-          "name": "Falling Stars",
-          "rank": 9,
-          "sourceId": "spells:jrBa9deU2ULFWvSl"
-        }
-      ],
-      "vessel": {
-        "name": "Earth's Bile",
-        "rank": 1,
-        "sourceId": "spells:PrlR2sLWeiuTcPF2"
-      }
-    },
-    {
-      "id": "class-features:ImJ09rEZW5WtS26L",
-      "name": "Stalker in Darkened Boughs",
-      "rarity": "common",
-      "lore": [
-        "Forest Lore",
-        "Hunting Lore"
-      ],
-      "spells": [
-        {
-          "name": "Gouging Claw",
-          "rank": 0,
-          "sourceId": "spells:MPxbKoR54gkYkqLO"
-        },
-        {
-          "name": "Runic Body",
-          "rank": 1,
-          "sourceId": "spells:EE7Q5BHIrfWNCPtT"
-        },
-        {
-          "name": "Vomit Swarm",
-          "rank": 2,
-          "sourceId": "spells:cB17yFc9456Pyfec"
-        },
-        {
-          "name": "Wall of Thorns",
-          "rank": 3,
-          "sourceId": "spells:KsWhliKfUs3IpW3c"
-        },
-        {
-          "name": "Bestial Curse",
-          "rank": 4,
-          "sourceId": "spells:VuPDHoVEPLbMfCJC"
-        },
-        {
-          "name": "Moon Frenzy",
-          "rank": 5,
-          "sourceId": "spells:YtesyvfAIwXOqISq"
-        },
-        {
-          "name": "Tangling Creepers",
-          "rank": 6,
-          "sourceId": "spells:JbAcSLu62TU1OgNF"
-        },
-        {
-          "name": "Unfettered Pack",
-          "rank": 7,
-          "sourceId": "spells:bVtkBJvGLP69qVGI"
-        },
-        {
-          "name": "Monstrosity Form",
-          "rank": 8,
-          "sourceId": "spells:8AMvNVOUEtxBCDvJ"
-        },
-        {
-          "name": "Wrathful Storm",
-          "rank": 9,
-          "sourceId": "spells:yLJROsQtyrPIKcDx"
-        }
-      ],
-      "vessel": {
-        "name": "Darkened Forest Form",
-        "rank": 1,
-        "sourceId": "spells:BhJtCTLbngvZm8EA"
-      }
-    },
-    {
-      "id": "class-features:M3q0KIyuMvSgUZH7",
-      "name": "Vanguard of Roaring Waters",
-      "rarity": "common",
-      "lore": [
-        "Mountain Lore",
-        "River Lore"
-      ],
-      "spells": [
-        {
-          "name": "Rousing Splash",
-          "rank": 0,
-          "sourceId": "spells:zhDIiQlJmrd4UDNC"
-        },
-        {
-          "name": "Hydraulic Push",
-          "rank": 1,
-          "sourceId": "spells:jfVCuOpzC6mUrf6f"
-        },
-        {
-          "name": "Mist",
-          "rank": 2,
-          "sourceId": "spells:9XHmC2JgTUIQ1CCm"
-        },
-        {
-          "name": "Crashing Wave",
-          "rank": 3,
-          "sourceId": "spells:T4QKmtYPeCgYxVGe"
-        },
-        {
-          "name": "Hydraulic Torrent",
-          "rank": 4,
-          "sourceId": "spells:Y3G6Y6EDgCY0s3fq"
-        },
-        {
-          "name": "Control Water",
-          "rank": 5,
-          "sourceId": "spells:zfn5RqAdF63neqpP"
-        },
-        {
-          "name": "Personal Ocean",
-          "rank": 6,
-          "sourceId": "spells:K2bTUhucPyhXlzjw"
-        },
-        {
-          "name": "Dancing Fountain",
-          "rank": 7,
-          "sourceId": "spells:smiVuoFMSgY2FTOO"
-        },
-        {
-          "name": "Whirlpool",
-          "rank": 8,
-          "sourceId": "spells:0fjz8qc9NfkmWmJZ"
-        },
-        {
-          "name": "Wrathful Storm",
-          "rank": 9,
-          "sourceId": "spells:yLJROsQtyrPIKcDx"
-        }
-      ],
-      "vessel": {
-        "name": "River Carving Mountains",
-        "rank": 1,
-        "sourceId": "spells:ew4ToaTU3o8ahKio"
-      }
+        "sourceId": "spells:t1e3U2eluRsp2izf",
+        "rank": 1
+      },
+      "lores": [
+        "Fortune-Telling Lore",
+        "Underworld Lore"
+      ]
     },
     {
       "id": "class-features:NNVkvA9fmyFy68ag",
@@ -591,9 +343,573 @@
       ],
       "vessel": {
         "name": "Devouring Dark Form",
-        "rank": 1,
-        "sourceId": "spells:wTldMJx0vyBAehrI"
-      }
+        "sourceId": "spells:wTldMJx0vyBAehrI",
+        "rank": 1
+      },
+      "lores": [
+        "Ocean Lore",
+        "Sailing Lore"
+      ]
+    },
+    {
+      "id": "class-features:95maDg6AsCTLPAmS",
+      "name": "Monarch of the Fey Courts",
+      "rarity": "common",
+      "lore": [
+        "Art Lore",
+        "Fey Lore"
+      ],
+      "spells": [
+        {
+          "name": "Tangle Vine",
+          "rank": 0,
+          "sourceId": "spells:uZK2BYzPnxUBnDjr"
+        },
+        {
+          "name": "Charm",
+          "rank": 1,
+          "sourceId": "spells:vLA0q0WOK2YPuJs6"
+        },
+        {
+          "name": "Create Food",
+          "rank": 2,
+          "sourceId": "spells:Mt6ZzkVX8Q4xigFq"
+        },
+        {
+          "name": "Enthrall",
+          "rank": 3,
+          "sourceId": "spells:IihxWhRfpsBgQ5jS"
+        },
+        {
+          "name": "Suggestion",
+          "rank": 4,
+          "sourceId": "spells:qwlh6aDgi86U3Q7H"
+        },
+        {
+          "name": "Hallucination",
+          "rank": 5,
+          "sourceId": "spells:U58aQWJ47VrI36yP"
+        },
+        {
+          "name": "Dominate",
+          "rank": 6,
+          "sourceId": "spells:OsOhx3TGIZ7AhD0P"
+        },
+        {
+          "name": "Mask of Terror",
+          "rank": 7,
+          "sourceId": "spells:O6VQC1Bs4aSYDa6R"
+        },
+        {
+          "name": "Uncontrollable Dance",
+          "rank": 8,
+          "sourceId": "spells:Jvyy6oVIQsD34MHB"
+        },
+        {
+          "name": "Unfathomable Song",
+          "rank": 9,
+          "sourceId": "spells:FmNDwqMEjeTEGPrY"
+        }
+      ],
+      "vessel": {
+        "name": "Nymph's Grace",
+        "sourceId": "spells:SAmyaiVKTDrUNjot",
+        "rank": 1
+      },
+      "lores": [
+        "Art Lore",
+        "Fey Lore"
+      ]
+    },
+    {
+      "id": "class-features:9PYHXFMmbHyp4aTL",
+      "name": "Reveler in Lost Glee",
+      "rarity": "common",
+      "lore": [
+        "Circus Lore",
+        "Fortune-Telling Lore"
+      ],
+      "spells": [
+        {
+          "name": "Prestidigitation",
+          "rank": 0,
+          "sourceId": "spells:Qw3fnUlaUbnn7ipC"
+        },
+        {
+          "name": "Dizzying Colors",
+          "rank": 1,
+          "sourceId": "spells:UKsIOWmMx4hSpafl"
+        },
+        {
+          "name": "Laughing Fit",
+          "rank": 2,
+          "sourceId": "spells:tlSE7Ly8vi1Dgddv"
+        },
+        {
+          "name": "Hypnotize",
+          "rank": 3,
+          "sourceId": "spells:K2WpC3FFoHrqX9Q5"
+        },
+        {
+          "name": "Confusion",
+          "rank": 4,
+          "sourceId": "spells:LiGbewa9pO0yjbsY"
+        },
+        {
+          "name": "Illusory Scene",
+          "rank": 5,
+          "sourceId": "spells:Ucf8eynbZMfUucjE"
+        },
+        {
+          "name": "Vibrant Pattern",
+          "rank": 6,
+          "sourceId": "spells:RQjSQVZRG497cJhX"
+        },
+        {
+          "name": "Warp Mind",
+          "rank": 7,
+          "sourceId": "spells:8kJbiBEjMWG4VUjs"
+        },
+        {
+          "name": "Quandary",
+          "rank": 8,
+          "sourceId": "spells:Oj1PJBMQD9vuwCv7"
+        },
+        {
+          "name": "Wails of the Damned",
+          "rank": 9,
+          "sourceId": "spells:FEsuyf203wTNE2et"
+        }
+      ],
+      "vessel": {
+        "name": "Trickster's Mirrors",
+        "sourceId": "spells:cuKVbWWNzJj1GDpZ",
+        "rank": 1
+      },
+      "lores": [
+        "Circus Lore",
+        "Fortune-Telling Lore"
+      ]
+    },
+    {
+      "id": "class-features:aFVxfp7uQ0ac87GN",
+      "name": "Shepherd of Errant Winds",
+      "rarity": "common",
+      "lore": [
+        "Sailing Lore",
+        "Scouting Lore"
+      ],
+      "spells": [
+        {
+          "name": "Slashing Gust",
+          "rank": 0,
+          "sourceId": "spells:1Yoipc5jNcMehtEW"
+        },
+        {
+          "name": "Tailwind",
+          "rank": 1,
+          "sourceId": "spells:KcLVELhCUcKXxiKE"
+        },
+        {
+          "name": "Propulsive Breeze",
+          "rank": 2,
+          "sourceId": "spells:jlOAXuIOM3YxZKmn"
+        },
+        {
+          "name": "Wall of Wind",
+          "rank": 3,
+          "sourceId": "spells:it4ZsAi6XgvGcodc"
+        },
+        {
+          "name": "Vapor Form",
+          "rank": 4,
+          "sourceId": "spells:V8wXOsoejQhe6CyG"
+        },
+        {
+          "name": "Scouting Eye",
+          "rank": 5,
+          "sourceId": "spells:Ek5XI0aEdZhBgm21"
+        },
+        {
+          "name": "Mislead",
+          "rank": 6,
+          "sourceId": "spells:WPXzPl7YbMEIGWfi"
+        },
+        {
+          "name": "Vacuum",
+          "rank": 7,
+          "sourceId": "spells:kk7JKox6MdGAWmCH"
+        },
+        {
+          "name": "Punishing Winds",
+          "rank": 8,
+          "sourceId": "spells:wi405lBjPcbF1DeR"
+        },
+        {
+          "name": "Wrathful Storm",
+          "rank": 9,
+          "sourceId": "spells:yLJROsQtyrPIKcDx"
+        }
+      ],
+      "vessel": {
+        "name": "Gift of the Anemos",
+        "sourceId": "spells:x2Gf3lt64eoMocMd",
+        "rank": 1
+      },
+      "lores": [
+        "Sailing Lore",
+        "Scouting Lore"
+      ]
+    },
+    {
+      "id": "class-features:2XlUg9JXtwnSbWOY",
+      "name": "Speaker in Sibilance",
+      "rarity": "common",
+      "lore": [
+        "Fortune-Telling Lore",
+        "Mountain Lore"
+      ],
+      "spells": [
+        {
+          "name": "Puff of Poison",
+          "rank": 0,
+          "sourceId": "spells:D7ZEhTNIDWDLC2J4"
+        },
+        {
+          "name": "Ill Omen",
+          "rank": 1,
+          "sourceId": "spells:6ZIKB0151LUR19Rw"
+        },
+        {
+          "name": "Stupefy",
+          "rank": 2,
+          "sourceId": "spells:CQb8HtQ1BPeZmu9h"
+        },
+        {
+          "name": "Hypercognition",
+          "rank": 3,
+          "sourceId": "spells:ZYoC630tNGutgbE0"
+        },
+        {
+          "name": "Snake Fangs",
+          "rank": 4,
+          "sourceId": "spells:wLWMswY7aBHEFTRb"
+        },
+        {
+          "name": "Slither",
+          "rank": 5,
+          "sourceId": "spells:xFp4EwVcYwSG336t"
+        },
+        {
+          "name": "Petrify",
+          "rank": 6,
+          "sourceId": "spells:znv4ECL7ZtuiagtA"
+        },
+        {
+          "name": "Mask of Terror",
+          "rank": 7,
+          "sourceId": "spells:O6VQC1Bs4aSYDa6R"
+        },
+        {
+          "name": "Unrelenting Observation",
+          "rank": 8,
+          "sourceId": "spells:y2cQYLr5mljDSu1G"
+        },
+        {
+          "name": "Unfathomable Song",
+          "rank": 9,
+          "sourceId": "spells:FmNDwqMEjeTEGPrY"
+        }
+      ],
+      "vessel": {
+        "name": "Crown of Prophets",
+        "sourceId": "spells:h2DLv8TQV0Z83tQp",
+        "rank": 1
+      },
+      "lores": [
+        "Fortune-Telling Lore",
+        "Mountain Lore"
+      ]
+    },
+    {
+      "id": "class-features:ImJ09rEZW5WtS26L",
+      "name": "Stalker in Darkened Boughs",
+      "rarity": "common",
+      "lore": [
+        "Forest Lore",
+        "Hunting Lore"
+      ],
+      "spells": [
+        {
+          "name": "Gouging Claw",
+          "rank": 0,
+          "sourceId": "spells:MPxbKoR54gkYkqLO"
+        },
+        {
+          "name": "Runic Body",
+          "rank": 1,
+          "sourceId": "spells:EE7Q5BHIrfWNCPtT"
+        },
+        {
+          "name": "Vomit Swarm",
+          "rank": 2,
+          "sourceId": "spells:cB17yFc9456Pyfec"
+        },
+        {
+          "name": "Wall of Thorns",
+          "rank": 3,
+          "sourceId": "spells:KsWhliKfUs3IpW3c"
+        },
+        {
+          "name": "Bestial Curse",
+          "rank": 4,
+          "sourceId": "spells:VuPDHoVEPLbMfCJC"
+        },
+        {
+          "name": "Moon Frenzy",
+          "rank": 5,
+          "sourceId": "spells:YtesyvfAIwXOqISq"
+        },
+        {
+          "name": "Tangling Creepers",
+          "rank": 6,
+          "sourceId": "spells:JbAcSLu62TU1OgNF"
+        },
+        {
+          "name": "Unfettered Pack",
+          "rank": 7,
+          "sourceId": "spells:bVtkBJvGLP69qVGI"
+        },
+        {
+          "name": "Monstrosity Form",
+          "rank": 8,
+          "sourceId": "spells:8AMvNVOUEtxBCDvJ"
+        },
+        {
+          "name": "Wrathful Storm",
+          "rank": 9,
+          "sourceId": "spells:yLJROsQtyrPIKcDx"
+        }
+      ],
+      "vessel": {
+        "name": "Darkened Forest Form",
+        "sourceId": "spells:BhJtCTLbngvZm8EA",
+        "rank": 1
+      },
+      "lores": [
+        "Forest Lore",
+        "Hunting Lore"
+      ]
+    },
+    {
+      "id": "class-features:ILGq8LQBnwsAz2jK",
+      "name": "Steward of Stone and Fire",
+      "rarity": "common",
+      "lore": [
+        "Mountain Lore",
+        "Volcano Lore"
+      ],
+      "spells": [
+        {
+          "name": "Ignition",
+          "rank": 0,
+          "sourceId": "spells:6DfLZBl8wKIV03Iq"
+        },
+        {
+          "name": "Interposing Earth",
+          "rank": 1,
+          "sourceId": "spells:HokKyQl5g655xx9U"
+        },
+        {
+          "name": "Exploding Earth",
+          "rank": 2,
+          "sourceId": "spells:v89KwyaBd6g5rWVS"
+        },
+        {
+          "name": "Fireball",
+          "rank": 3,
+          "sourceId": "spells:sxQZ6yqTn0czJxVd"
+        },
+        {
+          "name": "Wall of Fire",
+          "rank": 4,
+          "sourceId": "spells:IarZrgCeaiUqOuRu"
+        },
+        {
+          "name": "Wall of Stone",
+          "rank": 5,
+          "sourceId": "spells:kOa055FIrO9Smnya"
+        },
+        {
+          "name": "Petrify",
+          "rank": 6,
+          "sourceId": "spells:znv4ECL7ZtuiagtA"
+        },
+        {
+          "name": "Volcanic Eruption",
+          "rank": 7,
+          "sourceId": "spells:O7ZEqWjwdKyo2CUv"
+        },
+        {
+          "name": "Earthquake",
+          "rank": 8,
+          "sourceId": "spells:x7SPrsRxGb2Vy2nu"
+        },
+        {
+          "name": "Falling Stars",
+          "rank": 9,
+          "sourceId": "spells:jrBa9deU2ULFWvSl"
+        }
+      ],
+      "vessel": {
+        "name": "Earth's Bile",
+        "sourceId": "spells:PrlR2sLWeiuTcPF2",
+        "rank": 1
+      },
+      "lores": [
+        "Mountain Lore",
+        "Volcano Lore"
+      ]
+    },
+    {
+      "id": "class-features:M3q0KIyuMvSgUZH7",
+      "name": "Vanguard of Roaring Waters",
+      "rarity": "common",
+      "lore": [
+        "Mountain Lore",
+        "River Lore"
+      ],
+      "spells": [
+        {
+          "name": "Rousing Splash",
+          "rank": 0,
+          "sourceId": "spells:zhDIiQlJmrd4UDNC"
+        },
+        {
+          "name": "Hydraulic Push",
+          "rank": 1,
+          "sourceId": "spells:jfVCuOpzC6mUrf6f"
+        },
+        {
+          "name": "Mist",
+          "rank": 2,
+          "sourceId": "spells:9XHmC2JgTUIQ1CCm"
+        },
+        {
+          "name": "Crashing Wave",
+          "rank": 3,
+          "sourceId": "spells:T4QKmtYPeCgYxVGe"
+        },
+        {
+          "name": "Hydraulic Torrent",
+          "rank": 4,
+          "sourceId": "spells:Y3G6Y6EDgCY0s3fq"
+        },
+        {
+          "name": "Control Water",
+          "rank": 5,
+          "sourceId": "spells:zfn5RqAdF63neqpP"
+        },
+        {
+          "name": "Personal Ocean",
+          "rank": 6,
+          "sourceId": "spells:K2bTUhucPyhXlzjw"
+        },
+        {
+          "name": "Dancing Fountain",
+          "rank": 7,
+          "sourceId": "spells:smiVuoFMSgY2FTOO"
+        },
+        {
+          "name": "Whirlpool",
+          "rank": 8,
+          "sourceId": "spells:0fjz8qc9NfkmWmJZ"
+        },
+        {
+          "name": "Wrathful Storm",
+          "rank": 9,
+          "sourceId": "spells:yLJROsQtyrPIKcDx"
+        }
+      ],
+      "vessel": {
+        "name": "River Carving Mountains",
+        "sourceId": "spells:ew4ToaTU3o8ahKio",
+        "rank": 1
+      },
+      "lores": [
+        "Mountain Lore",
+        "River Lore"
+      ]
+    },
+    {
+      "id": "class-features:k9P2mXRjyy5X24rH",
+      "name": "Witness to Ancient Battles",
+      "rarity": "common",
+      "lore": [
+        "Battlegrounds Lore",
+        "Heraldry Lore"
+      ],
+      "spells": [
+        {
+          "name": "Shield",
+          "rank": 0,
+          "sourceId": "spells:TVKNbcgTee19PXZR"
+        },
+        {
+          "name": "Sure Strike",
+          "rank": 1,
+          "sourceId": "spells:Gb7SeieEvd0pL2Eh"
+        },
+        {
+          "name": "Enlarge",
+          "rank": 2,
+          "sourceId": "spells:wzctak6BxOW8xvFV"
+        },
+        {
+          "name": "Ghostly Weapon",
+          "rank": 3,
+          "sourceId": "spells:AMEu5zzLN7uCX645"
+        },
+        {
+          "name": "Weapon Storm",
+          "rank": 4,
+          "sourceId": "spells:8M03UxGXjYyDFAoy"
+        },
+        {
+          "name": "Invoke Spirits",
+          "rank": 5,
+          "sourceId": "spells:hghGRzOSzEl4UXdS"
+        },
+        {
+          "name": "Phantasmal Calamity",
+          "rank": 6,
+          "sourceId": "spells:0XP2XOxT9VSiXFDr"
+        },
+        {
+          "name": "True Target",
+          "rank": 7,
+          "sourceId": "spells:AlbpWWN87yGegoAF"
+        },
+        {
+          "name": "Canticle of Everlasting Grief",
+          "rank": 8,
+          "sourceId": "spells:qlxM7Ik3uUeUIOcv"
+        },
+        {
+          "name": "Weapon of Judgment",
+          "rank": 9,
+          "sourceId": "spells:ZqmP9gijBmK7y8Xy"
+        }
+      ],
+      "vessel": {
+        "name": "Embodiment of Battle",
+        "sourceId": "spells:X4On99Nti8gjWywG",
+        "rank": 1
+      },
+      "lores": [
+        "Battlegrounds Lore",
+        "Heraldry Lore"
+      ]
     },
     {
       "id": "class-features:QWkvHt0godCcBAxG",
@@ -659,271 +975,11 @@
         "name": "Wish Market",
         "rank": 1,
         "sourceId": "spells:cYW9M2yE16dTTnCF"
-      }
-    },
-    {
-      "id": "class-features:UbOFa3BBHO8HwLJR",
-      "name": "Echo of Lost Moments",
-      "rarity": "common",
-      "lore": [
-        "Fortune-Telling Lore",
-        "Genealogy Lore"
-      ],
-      "spells": [
-        {
-          "name": "Figment",
-          "rank": 0,
-          "sourceId": "spells:0zU8CPejjQFnhZFI"
-        },
-        {
-          "name": "Déjà Vu",
-          "rank": 1,
-          "sourceId": "spells:rerNA6YZsdxuJYt3"
-        },
-        {
-          "name": "Dispel Magic",
-          "rank": 2,
-          "sourceId": "spells:9HpwDN4MYQJnW0LG"
-        },
-        {
-          "name": "Curse of Lost Time",
-          "rank": 3,
-          "sourceId": "spells:B3eLlbaPxOYHcs1o"
-        },
-        {
-          "name": "Vision of Death",
-          "rank": 4,
-          "sourceId": "spells:Jmxru8zMdYMRuO5n"
-        },
-        {
-          "name": "Illusory Scene",
-          "rank": 5,
-          "sourceId": "spells:Ucf8eynbZMfUucjE"
-        },
-        {
-          "name": "Phantasmal Calamity",
-          "rank": 6,
-          "sourceId": "spells:0XP2XOxT9VSiXFDr"
-        },
-        {
-          "name": "Retrocognition",
-          "rank": 7,
-          "sourceId": "spells:rsZ5c0AUyywe5yoK"
-        },
-        {
-          "name": "Quandary",
-          "rank": 8,
-          "sourceId": "spells:Oj1PJBMQD9vuwCv7"
-        },
-        {
-          "name": "Foresight",
-          "rank": 9,
-          "sourceId": "spells:qsNeG9KZpODSACMq"
-        }
-      ],
-      "vessel": {
-        "name": "Store Time",
-        "rank": 1,
-        "sourceId": "spells:FZMVLL7HvasjiM6D"
-      }
-    },
-    {
-      "id": "class-features:aFVxfp7uQ0ac87GN",
-      "name": "Shepherd of Errant Winds",
-      "rarity": "common",
-      "lore": [
-        "Sailing Lore",
-        "Scouting Lore"
-      ],
-      "spells": [
-        {
-          "name": "Slashing Gust",
-          "rank": 0,
-          "sourceId": "spells:1Yoipc5jNcMehtEW"
-        },
-        {
-          "name": "Tailwind",
-          "rank": 1,
-          "sourceId": "spells:KcLVELhCUcKXxiKE"
-        },
-        {
-          "name": "Propulsive Breeze",
-          "rank": 2,
-          "sourceId": "spells:jlOAXuIOM3YxZKmn"
-        },
-        {
-          "name": "Wall of Wind",
-          "rank": 3,
-          "sourceId": "spells:it4ZsAi6XgvGcodc"
-        },
-        {
-          "name": "Vapor Form",
-          "rank": 4,
-          "sourceId": "spells:V8wXOsoejQhe6CyG"
-        },
-        {
-          "name": "Scouting Eye",
-          "rank": 5,
-          "sourceId": "spells:Ek5XI0aEdZhBgm21"
-        },
-        {
-          "name": "Mislead",
-          "rank": 6,
-          "sourceId": "spells:WPXzPl7YbMEIGWfi"
-        },
-        {
-          "name": "Vacuum",
-          "rank": 7,
-          "sourceId": "spells:kk7JKox6MdGAWmCH"
-        },
-        {
-          "name": "Punishing Winds",
-          "rank": 8,
-          "sourceId": "spells:wi405lBjPcbF1DeR"
-        },
-        {
-          "name": "Wrathful Storm",
-          "rank": 9,
-          "sourceId": "spells:yLJROsQtyrPIKcDx"
-        }
-      ],
-      "vessel": {
-        "name": "Gift of the Anemos",
-        "rank": 1,
-        "sourceId": "spells:x2Gf3lt64eoMocMd"
-      }
-    },
-    {
-      "id": "class-features:csrF8UOWPl1rr6st",
-      "name": "Crafter in the Vault",
-      "rarity": "common",
-      "lore": [
-        "Architecture Lore",
-        "Engineering Lore"
-      ],
-      "spells": [
-        {
-          "name": "Sigil",
-          "rank": 0,
-          "sourceId": "spells:AUctDF2fqPZN2w4W"
-        },
-        {
-          "name": "Mending",
-          "rank": 1,
-          "sourceId": "spells:dINQzhqGmIsqGMUY"
-        },
-        {
-          "name": "Knock",
-          "rank": 2,
-          "sourceId": "spells:6Ot4N22t5tPD51BO"
-        },
-        {
-          "name": "Ghostly Weapon",
-          "rank": 3,
-          "sourceId": "spells:AMEu5zzLN7uCX645"
-        },
-        {
-          "name": "Creation",
-          "rank": 4,
-          "sourceId": "spells:TUj8eugNqAvB1vVR"
-        },
-        {
-          "name": "Impaling Spike",
-          "rank": 5,
-          "sourceId": "spells:oXeEbcUdgJGWHGEJ"
-        },
-        {
-          "name": "Wall of Metal",
-          "rank": 6,
-          "sourceId": "spells:CB5TlGv5ZghtMifi"
-        },
-        {
-          "name": "Beheading Buzz Saw",
-          "rank": 7,
-          "sourceId": "spells:dKWc83KKiXoIJkhp"
-        },
-        {
-          "name": "Ferrous Form",
-          "rank": 8,
-          "sourceId": "spells:89Hj5QuqvcwVXcqj"
-        },
-        {
-          "name": "Resplendent Mansion",
-          "rank": 9,
-          "sourceId": "spells:KPDHmmjJiw7PhTYF"
-        }
-      ],
-      "vessel": {
-        "name": "Traveling Workshop",
-        "rank": 1,
-        "sourceId": "spells:rzcXUF5YmJYxgxEa"
-      }
-    },
-    {
-      "id": "class-features:k9P2mXRjyy5X24rH",
-      "name": "Witness to Ancient Battles",
-      "rarity": "common",
-      "lore": [
-        "Battlegrounds Lore",
-        "Heraldry Lore"
-      ],
-      "spells": [
-        {
-          "name": "Shield",
-          "rank": 0,
-          "sourceId": "spells:TVKNbcgTee19PXZR"
-        },
-        {
-          "name": "Sure Strike",
-          "rank": 1,
-          "sourceId": "spells:Gb7SeieEvd0pL2Eh"
-        },
-        {
-          "name": "Enlarge",
-          "rank": 2,
-          "sourceId": "spells:wzctak6BxOW8xvFV"
-        },
-        {
-          "name": "Ghostly Weapon",
-          "rank": 3,
-          "sourceId": "spells:AMEu5zzLN7uCX645"
-        },
-        {
-          "name": "Weapon Storm",
-          "rank": 4,
-          "sourceId": "spells:8M03UxGXjYyDFAoy"
-        },
-        {
-          "name": "Invoke Spirits",
-          "rank": 5,
-          "sourceId": "spells:hghGRzOSzEl4UXdS"
-        },
-        {
-          "name": "Phantasmal Calamity",
-          "rank": 6,
-          "sourceId": "spells:0XP2XOxT9VSiXFDr"
-        },
-        {
-          "name": "True Target",
-          "rank": 7,
-          "sourceId": "spells:AlbpWWN87yGegoAF"
-        },
-        {
-          "name": "Canticle of Everlasting Grief",
-          "rank": 8,
-          "sourceId": "spells:qlxM7Ik3uUeUIOcv"
-        },
-        {
-          "name": "Weapon of Judgment",
-          "rank": 9,
-          "sourceId": "spells:ZqmP9gijBmK7y8Xy"
-        }
-      ],
-      "vessel": {
-        "name": "Embodiment of Battle",
-        "rank": 1,
-        "sourceId": "spells:X4On99Nti8gjWywG"
-      }
+      },
+      "lores": [
+        "Legal Lore",
+        "Scribing Lore"
+      ]
     }
   ]
 }
