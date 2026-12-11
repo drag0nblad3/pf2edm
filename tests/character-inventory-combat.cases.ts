@@ -40,6 +40,7 @@ import {previewBattleMedicine,planBattleMedicine,settleBattleMedicineUse} from '
 import {initializeCombatants} from '../src/lib/combatEngine';
 import type {CombatEncounterData} from '../src/types/pf2e';
 import {conditionTreatmentChoices} from '../src/lib/rules/integration/nativeConditionTreatment';
+import {recentOrdinaryDeath} from '../src/lib/rules/integration/dyingState';
 import {settleCombatConditionGrants} from '../src/lib/rules/integration/combatConditionGrants';
 import {advanceElapsedConditions} from '../src/lib/rules/integration/elapsedConditions';
 import {preventativeTreatmentRequest,firstAidRequest,doctorsFirstAidVisitRequest,doctorsConditionVisitRequest,treatConditionRequest,doctorsVisitationRequest,battleMedicineRequest,dispatchCombatAction,initialCombatantSnapshot,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
@@ -154,6 +155,14 @@ import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/s
  assert.ok(untrainedPreview.route==='resolver'&&untrainedPreview.result.allowed,'Administer First Aid is an untrained Medicine action');
  const aidFail=dispatchCombatAction(initialCombatantSnapshot([m,dyingPatient]),aid,0,geometry,{next:()=>0}).snapshot;
  assert.equal(aidFail.state.find(c=>c.id===p.id)?.conditions.find(c=>c.name==='Dying')?.value,3);
+ const nearDeath={...dyingPatient,conditions:dyingPatient.conditions.map(c=>c.name==='Dying'?{...c,value:3}:c)};
+ const lethalAid=dispatchCombatAction(initialCombatantSnapshot([m,nearDeath]),aid,0,geometry,{next:()=>0}).snapshot;
+ const dead=lethalAid.state.find(c=>c.id===p.id)!;
+ assert.equal(dead.defeated,true);
+ assert.equal(dead.conditions.find(c=>c.name==='Dead')?.deathAtSeconds,0);
+ assert.equal(recentOrdinaryDeath(dead,18),true);
+ assert.equal(recentOrdinaryDeath(dead,19),false);
+ assert.equal(recentOrdinaryDeath({...dead,conditions:dead.conditions.filter(c=>c.name!=='Dead')},0),false);
  const aidVisit=doctorsFirstAidVisitRequest('visit-first-aid',doctor.id,p.id,3,1,'stabilize');
  const aidMoved=dispatchCombatAction(initialCombatantSnapshot([doctor,{...dyingPatient,x:4}]),aidVisit,0,geometry,{next:()=>0.95}).snapshot;
  assert.equal(aidMoved.receipts[0]?.status,'completed');

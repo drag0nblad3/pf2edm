@@ -230,6 +230,8 @@ export interface ConditionInstance {
   counteractTarget?: import('../../lib/rules/effects/counteract').CounteractTarget;
   /** Secret check snapshot, consumed at the next matching condition grant. */
   preparedConditionTreatment?: import('../../lib/rules/effects/conditionTreatment').PreparedConditionTreatment;
+  /** Trusted encounter time of an ordinary lethal Dying transition; absent for unbound deaths. */
+  deathAtSeconds?: number;
   affectedIds?: string[];
   /** Single temporary size transformation; the natural size is restored on expiry. */
   sizeChange?: { originalSize?: Combatant['size']; originalSpaceSquares?:number; reachBonusFt:number; meleeDamageBonus:number };

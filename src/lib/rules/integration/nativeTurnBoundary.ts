@@ -14,6 +14,7 @@ import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
 import {planDamageTriggeredRetaliation} from './ruggedTravel';
 import {settleTurnBoundary,type TurnBoundaryGeometry} from './turnBoundary';
 import {reconcileCombatMutation} from './basicCombatState';
+import {encounterRoundSeconds} from './encounterTime';
 import {settleDyingRecovery,settleHeroicRecovery,ownedRecoveryCheckDC} from './dyingState';
 import {hasCondition,getConditionValue} from '../combat/conditionState';
 import {evaluateDegreeOfSuccess} from '../../pf2eRules';
@@ -93,7 +94,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
  event('turn.end',r.actorId,{round:g.round});
  const boundary=settleTurnBoundary(regeneration.end(working),r.actorId,g.round,ids,g,regeneration.beforeStart);
  // Preserve the exact same hold, temporary HP and reach reconciliation as ordinary combat mutations.
- const final=reconcileCombatMutation(state,boundary.state);
+ const final=reconcileCombatMutation(state,boundary.state,encounterRoundSeconds(g.encounterStartSeconds,g.round));
  for(const log of boundary.logs)event('turn.end',r.actorId,{log:json(log)});
  const next=final[boundary.nextIdx];
  if(next&&!next.defeated)event('turn.start',next.id,{round:boundary.nextRound});
