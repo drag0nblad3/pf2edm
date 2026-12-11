@@ -34,7 +34,7 @@ function choicesFor(pc:CharacterSheet,b:NonNullable<ReturnType<typeof book>>):Le
 }
 export function spellLearningChoices(pc:CharacterSheet){const b=book(pc);return b?choicesFor(pc,b):[];}
 // The existing result and rank-time primitives compose the published feat.
-const shorthandTime={source:'feats:v7Bt6hjmzYnLFLeG',skills:['arcana','nature','occultism','religion'],minutesByRank:{2:6000,4:10,6:10,8:10}} as const;
+const shorthandTime={source:'feats:v7Bt6hjmzYnLFLeG',skills:['arcana','nature','occultism','religion'],minutesByRank:{2:10,4:10,6:10,8:10}} as const;
 function learningResult(pc:CharacterSheet,skill:SkillKey,rank:number,modifier:number,roll:DieRoller){
  const adjustments=skillOutcomeContributions(pc,'learn-a-spell',skill,pc.skills?.[skill]?.profRank).degreeAdjustments;
  const minutes=adjustments.length?rankedActivityTime(pc,skill,shorthandTime):undefined;
