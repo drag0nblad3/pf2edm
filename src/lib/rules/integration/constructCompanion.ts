@@ -118,7 +118,7 @@ export function createPrototypeConstruct(id:string,name:string,level:number,choi
  const maxHp=rules.hpBase+(rules.hpPerLevel+attrs.con+(hasModification(mods,'durable-construction')?1:0))*level;
  return {id,name:name.trim()||'Prototype',kind:'minion',subtype:['Prototype Construct','Advanced Construct','Incredible Construct','Paragon Construct'][stage],constructAdvanced:stage>=1||undefined,constructStage:stage>=2?stage:undefined,constructBreakthrough:breakthrough,constructRevolutionary:revolutionary||undefined,constructRevolution:revolution,constructPrototype:{...choice},
   size:hasModification(mods,'increased-size')?'Large':choice.size,maxHp,ac:10+acProf+attrs.dex,
-  speedFt:hasModification(mods,'accelerated-mobility')?40:rules.speed,perception:saveProf+attrs.wis,vision:choice.modification==='sensory-array'?'darkvision':'normal',
+  speedFt:hasModification(mods,'accelerated-mobility')?40:rules.speed,perception:saveProf+attrs.wis,vision:hasModification(mods,'sensory-array')?'darkvision':'normal',
   saves:{fortitude:saveProf+attrs.con,reflex:saveProf+attrs.dex,will:saveProf+attrs.wis},skills,weapons,
   portraitColor:'#7D8796'};
 }
@@ -135,7 +135,7 @@ export function constructCombatFacts(owner:CharacterSheet,comp:CompanionProfile)
  const breakthrough=acquiredConstructBreakthrough(owner);
  const revolutionary=hasConstructRevolutionaryFeature(owner),revolution=acquiredConstructRevolution(owner);
  const skillRanks=constructSkillRanks(comp.constructPrototype!,stage,breakthrough,revolutionary,revolution);
- return {constructAdvanced:stage>=1||undefined,constructStage:stage>=2?stage:undefined,constructBreakthrough:breakthrough,constructRevolutionary:revolutionary||undefined,constructRevolution:revolution,constructPrototype:{...comp.constructPrototype!},constructBreakage:comp.constructBreakage?{...comp.constructBreakage,breakRounds:[...comp.constructBreakage.breakRounds]}:undefined,vision:comp.constructPrototype?.modification==='sensory-array'?'darkvision':'normal',traits:['construct','minion'],immunities:[...constructPrototypeRules.immunities],playerAttributes:constructAttributes(stage),skillRanks};
+ return {constructAdvanced:stage>=1||undefined,constructStage:stage>=2?stage:undefined,constructBreakthrough:breakthrough,constructRevolutionary:revolutionary||undefined,constructRevolution:revolution,constructPrototype:{...comp.constructPrototype!},constructBreakage:comp.constructBreakage?{...comp.constructBreakage,breakRounds:[...comp.constructBreakage.breakRounds]}:undefined,vision:hasModification({constructPrototype:comp.constructPrototype,constructBreakthrough:breakthrough,constructRevolution:revolution},'sensory-array')?'darkvision':'normal',traits:['construct','minion'],immunities:[...constructPrototypeRules.immunities],playerAttributes:constructAttributes(stage),skillRanks};
 }
 export function isPrototypeConstruct(a:Partial<Pick<Combatant,'constructPrototype'|'companionKind'|'masterCombatantId'|'isSummoned'>>){
  return a.companionKind==='minion'&&!!a.masterCombatantId&&!a.isSummoned&&validConstructChoice(a.constructPrototype);
