@@ -1798,7 +1798,8 @@
     "integrationEvidence": [
       "src/lib/rules/integration/strikeAffliction.ts: settleExposure delegates stage packets to applyCombatDamage",
       "src/lib/rules/integration/afflictionConditions.ts: caller-owned stage damage port",
-      "src/lib/campaigns/campaignAfflictions.ts: planCampaignAfflictionAdvance delegates mitigation and vitality"
+      "src/lib/campaigns/campaignAfflictions.ts: planCampaignAfflictionAdvance delegates mitigation and vitality",
+      "src/lib/rules/integration/reviewedSaveAbility.ts: occupied-space failed saves use shared settleExposure inside save batch recovery tape"
     ],
     "testCandidate": "tests/rules-effects-venom-damage.cases.ts"
   },
@@ -1901,5 +1902,18 @@
       "src/lib/rules/integration/reviewedSaveAbility.ts: reviewed effect magical provenance",
       "src/lib/rules/imports/wornSaveModifiers.ts: condition-outcome scope for Sun Goggles"
     ]
+  },
+  {
+    "id": "affliction.area-exposure",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/reviewedSaveAbility.ts",
+      "symbol": "settle"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/publishedMonsterSaveAbilities.ts: bindSwarmSave routes pinned swarm abilities through native save transaction",
+      "src/lib/rules/integration/reviewedSaveAbility.ts: planReviewedSaveAbilityTargets selects overlapping hostile footprints; settle composes secondary Fortitude exposure and replay dice"
+    ],
+    "testCandidate": "tests/rules-effects-venom-damage.cases.ts"
   }
 ]

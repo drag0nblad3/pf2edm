@@ -94,7 +94,7 @@ const sources=[
 export function publishedAffliction(rootId:string){
  if(rootId===spiderSwarm.rootId){
   const root=lookupCreature(rootId);
-  if(!root||root.level!==0||root.abilities.filter(a=>a.name==='Spider Swarm Venom'&&a.action==='passive'&&a.actions===null&&JSON.stringify(a.traits)===JSON.stringify(['poison'])&&a.text==='Saving Throw @Check[fortitude|dc:14]\\n\\n\\nMaximum Duration 4 rounds\\n\\nStage 1 @Damage[1[poison]] and Enfeebled 1 (1 round)\\n\\nStage 2 @Damage[1d4[poison]] and enfeebled 1 (1 round)'.replace(/\\\\n/g,'\n')).length!==1||root.abilities.filter(a=>a.name==='Swarming Bites'&&a.action==='action'&&a.actions===1&&a.text===swarmText&&a.traits.length===0).length!==1)return;
+  if(!root||root.level!==0||root.abilities.filter(a=>a.name==='Spider Swarm Venom'&&a.action==='passive'&&a.actions===null&&JSON.stringify(a.traits)===JSON.stringify(['poison'])&&a.text==="Saving Throw @Check[fortitude|dc:14]\n\n\nMaximum Duration 4 rounds\n\nStage 1 @Damage[1[poison]] and Enfeebled 1 (1 round)\n\nStage 2 @Damage[1d4[poison]] and enfeebled 1 (1 round)").length!==1||root.abilities.filter(a=>a.name==='Swarming Bites'&&a.action==='action'&&a.actions===1&&a.text===swarmText&&a.traits.length===0).length!==1)return;
   return {source:{...spiderSwarm},save:'fortitude' as const,dc:14,review:structuredClone(swarmVenom),traits:['poison'] as readonly string[],sourceLevel:0};
  }
  const venom=lowVenoms.find(s=>s.rootId===rootId);
