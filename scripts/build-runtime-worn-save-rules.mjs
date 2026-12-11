@@ -21,9 +21,10 @@ const reviewed=[
   "equipment:KFWi1lxXJi46VDmz",
   "equipment:YafmTpwzMsKiAg5b",
   "equipment:uT8HoQ3BKI5La8Fu",
-  "equipment:iljqRzp23l8BdqVv"
+  "equipment:iljqRzp23l8BdqVv",
+  "equipment:ksNUlyRHFUSK9xmz"
 ];
-const domain=["fear","emotion","mental","light","visual","detection","revelation","scrying","illusion"];
+const domain=["fear","emotion","mental","light","visual","detection","revelation","scrying","illusion","auditory"];
 const saveSelectors=["saving-throw","fortitude","reflex","will"];
 function positivePredicate(p){
  if(typeof p==='string')return domain.includes(p.replace(/^item:trait:/,''));
