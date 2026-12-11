@@ -1,4 +1,4 @@
-import {constructClimbSpeed} from '../integration/constructCompanion';
+import {constructClimbSpeed,constructFlySpeed} from '../integration/constructCompanion';
 import {innovationArmorModifiers} from '../integration/inventorArmorInnovation';
 import {hasSuccessfulOverdrive} from '../integration/inventorOverdriveState';
 import {liveCompiledModifiers} from '../integration/liveCompiledEffects';
@@ -23,7 +23,7 @@ import { hasReviewedWispImmunity } from '../integration/wispSpellImmunity';
 /** Exact pinned Monster Core actor KgJq51AeYrENo3Db has land Speed 0
  * and fly Speed 50. Only acquired, source-verified actors receive it. */
 export function reviewedFlySpeed(actor:Combatant):number|undefined{
-  return hasReviewedWispImmunity(actor)?50:undefined;
+  return hasReviewedWispImmunity(actor)?50:constructFlySpeed(actor);
 }
 /** Binary airborne movement: terrain reference follows the map, without an altitude field.
  * The reviewed fly-only source ignores ground hazards and terrain penalties. */
@@ -123,7 +123,7 @@ export function computeReachableCells(
   // Use the same inherited movement permission as the transactional planner.
   if(combatActionRestrictions(actor,{id:mode,traits:['move']}).length)return new Map();
 
-  if(reviewedFlySpeed(actor)!==undefined&&mode!=='fly')return new Map();
+  if(hasReviewedWispImmunity(actor)&&mode!=='fly')return new Map();
   if(mode==='swim'&&(!waterFootprint(actor,tileMap)||actor.mountedOnId||actor.mountedRiderId||hasCondition(actor,'Flying')))return new Map();
   if(mode==='crawl'&&!hasCondition(actor,'Prone'))return new Map();
   const profile=movementTraversalProfile(actor,mode);
