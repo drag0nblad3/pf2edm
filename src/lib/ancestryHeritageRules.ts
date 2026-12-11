@@ -5,6 +5,7 @@ import { heritagePassive } from '../data/characterBuilder/ancestryArchive';
 import naturalStrikeArchive from '../data/characterBuilder/ancestryNaturalStrikes.json';
 import { listCompendiumSpells, lookupCompendiumSpell } from './pf2eRulesCompendium';
 import { resolveSpellEntry } from './pf2eCompendium';
+import {isDniCompendiumSpell} from './compendium/contentDni';
 import { calculateFallingDamage } from './pf2eRules';
 import type { NumericModifier } from './rules/resolution/modifiers';
 import { ancestryIdentity } from './ancestryFeatSlots';
@@ -63,7 +64,7 @@ export function heritageNaturalWeapons(ancestry:string,heritage:string,level:num
 
 type InnateTradition='arcane'|'divine'|'occult'|'primal';
 export interface HeritageMagicChoice {tradition?:InnateTradition;cantrip?:string}
-type MagicRow={ancestry:string|null;heritage:string;traditions:readonly InnateTradition[];fixed?:string};
+type MagicRow={ancestry:string|null;heritage:string;traditions:readonly InnateTradition[];fixed?:string;additionalFixed?:readonly string[]};
 const magicRows:readonly MagicRow[]=[
   {ancestry:'Elf',heritage:'Seer Elf',traditions:['arcane'],fixed:'Detect Magic'},
   {ancestry:'Catfolk',heritage:'Liminal Catfolk',traditions:['occult'],fixed:'Detect Magic'},
@@ -81,6 +82,9 @@ const magicRows:readonly MagicRow[]=[
   {ancestry:'Kholo',heritage:'Witch Kholo',traditions:['occult'],fixed:'Figment'},
   {ancestry:'Goloma',heritage:'Vigilant Goloma',traditions:['arcane'],fixed:'Detect Magic'},
   {ancestry:null,heritage:'Talos',traditions:['arcane'],fixed:'Detect Metal'},
+  // Pinned heritages:WczVM4KQq7xybsPZ and heritages:wHO5luJMODbDLXNi.
+  {ancestry:'Yaksha',heritage:'Respite of Loam and Leaf',traditions:['primal']},
+  {ancestry:'Fetchling',heritage:'Bright Fetchling',traditions:['occult'],fixed:'Light',additionalFixed:['Shield']},
 ];
 export function heritageMagicSpec(ancestry:string,heritage:string){return magicRows.find(r=>heritageMatches(ancestry,heritage,r));}
 export function heritageCantripOptions(tradition:InnateTradition){
@@ -93,7 +97,8 @@ export function resolveHeritageMagic(ancestry:string,heritage:string,choice?:Her
   if(!tradition||!spec.traditions.includes(tradition))return {required:true,complete:false} as const;
   const name=spec.fixed??choice?.cantrip;
   const spell=name?lookupCompendiumSpell(name):undefined;
-  if(!spell||!(spell.r===0||spell.t.includes('cantrip'))||spell.fo||!spell.tr.includes(tradition)||(spell.ra&&spell.ra!=='common'))return {required:true,complete:false} as const;
+  if(!spell||isDniCompendiumSpell(spell)||!(spell.r===0||spell.t.includes('cantrip'))||spell.fo||(!spec.fixed&&(!spell.tr.includes(tradition)||(spell.ra&&spell.ra!=='common'))))return {required:true,complete:false} as const;
+  if(spec.additionalFixed?.some(name=>{const s=lookupCompendiumSpell(name);return !s||isDniCompendiumSpell(s)||s.fo||!(s.r===0||s.t.includes('cantrip'));}))return {required:true,complete:false} as const;
   return {required:true,complete:true,tradition,name:spell.n} as const;
 }
 export function heritageInnateCaster(ancestry:string,heritage:string,choice:HeritageMagicChoice|undefined,level:number,cha:number,rank:ProficiencyRank):SpellcasterProfile|undefined{
@@ -101,7 +106,7 @@ export function heritageInnateCaster(ancestry:string,heritage:string,choice:Heri
   if(!magic.required||!magic.complete)return undefined;
   const attackBonus=level+Math.max(2,rank)+cha;
   return {name:heritage+' (Innate)',tradition:magic.tradition,castingType:'innate',ability:'cha',attackBonus,spellDC:10+attackBonus,
-    slotsMax:{},slotsUsed:{},spells:[resolveSpellEntry(magic.name,0,magic.tradition,level,false,true)]};
+    slotsMax:{},slotsUsed:{},spells:[magic.name,...(heritageMagicSpec(ancestry,heritage)?.additionalFixed??[])].map(name=>resolveSpellEntry(name,0,magic.tradition,level,false,true))};
 }
 
 /** Ancestry identity is projected from the owning character at encounter
