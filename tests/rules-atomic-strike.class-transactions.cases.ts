@@ -143,3 +143,25 @@ import {ordinaryCombatItems} from '../src/lib/combatCarriedItems';
  assert.equal(result.snapshot.state[0].actionsRemaining,1);assert.equal(result.snapshot.state[1].x,1);
  assert.equal(result.snapshot.state[1].reactionAvailable,false);assert.equal(result.snapshot.state[1].actionsRemaining,0);
 }
+
+import {explodeRequest} from '../src/lib/rules/integration/inventorExplode';
+import {EXPLODE} from '../src/lib/rules/integration/inventorInnovation';
+import {retuneInnovation} from '../src/lib/rules/integration/inventorUnstable';
+{
+ const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Inventor',3)),innovation=pc.weaponInnovation!;
+ assert.ok(innovation);
+ const inventor:Combatant={...hero,id:'exploding-inventor',className:'Inventor',level:3,classDC:19,feats:pc.feats,weapons:pc.weapons,weaponInnovation:innovation,heldWeaponHands:{[innovation.weaponId]:1},daily:{}};
+ const foe:Combatant={...hero,id:'explode-foe',side:'enemy',x:1,y:0,saves:{reflex:0,fortitude:0,will:0},heroPoints:0};
+ const ally:Combatant={...foe,id:'explode-ally',side:'pc',x:0,y:1};
+ const encounter={...defensiveGeometry.encounter,id:'explode-test'};
+ const g={...defensiveGeometry,encounter,strike:{...defensiveGeometry.strike,encounter,turnOwnerId:inventor.id,defensiveWindows:false,outcomeWindows:false}};
+ const start=initialCombatantSnapshot([inventor,foe,ally]),request=explodeRequest('explode-native',start.state,inventor,g.strike);
+ assert.equal(request.actionId,EXPLODE);assert.deepEqual(request.targetIds,[foe.id,ally.id]);
+ assert.equal(dispatchCombatAction(start,{...request,targetIds:[foe.id]},0,g,{next:()=>.45}).snapshot.revision,0);
+ const result=dispatchCombatAction(start,request,0,g,{next:()=>.45});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.ok(result.snapshot.state[1].currentHp<foe.currentHp&&result.snapshot.state[2].currentHp<ally.currentHp);
+ assert.equal(result.snapshot.state[0].daily?.unstableInnovationItemId,innovation.itemId);
+ assert.equal(retuneInnovation(pc,result.snapshot.state[0].daily)?.unstableInnovationItemId,undefined);
+}

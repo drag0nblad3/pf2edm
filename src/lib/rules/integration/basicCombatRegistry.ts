@@ -1,3 +1,4 @@
+import {explodeDefinition} from './inventorExplode';
 import {overdriveDefinition} from './inventorOverdriveAction';
 import {circleOfSpiritsDefinition} from './animistCircle';
 import {commanderTacticDefinitions} from './commanderTactics';
@@ -150,6 +151,7 @@ registry.registerAction(quickDrawDefinition);
 registry.registerAction(reloadingStrikeDefinition);
 registry.registerAction(circleOfSpiritsDefinition);
 registry.registerAction(overdriveDefinition);
+registry.registerAction(explodeDefinition);
 for(const definition of exemplarSparkDefinitions)registry.registerAction(definition);
 for(const definition of commanderTacticDefinitions)registry.registerAction(definition);
 registry.registerAction(runningReloadDefinition);
