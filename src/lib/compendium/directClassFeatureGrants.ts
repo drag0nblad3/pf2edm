@@ -39,7 +39,9 @@ export function directClassFeatureRecords(className:string,level:number,choices:
    const feats=req.sourceId&&req.grants.length?classLiteralFeatGrantRecords(className,at,req.sourceId):undefined;
    const tagged=req.sourceId?selected?.get(req.sourceId):undefined;
    if(!edge||!parent||req.choices.length&&!tagged||req.grants.length&&!actions&&!feats&&!tagged){unresolved.push(req.name);continue;}
-   const record={...parent,id:'class-edge:'+edge.classId+':'+edge.edge,summary:'Mandatory class feature acquired at level '+at};
+   const parentId='class-edge:'+edge.classId+':'+edge.edge;
+   const embedded=tagged?.find(t=>t.id===parentId&&t.publishedFeatSourceId===req.sourceId);
+   const record={...parent,id:parentId,...(embedded?.extra?{extra:embedded.extra}:{}),summary:'Mandatory class feature acquired at level '+at};
    // Put a granted action before its same-name passive wrapper so legacy
    // display lookups do not mistake a passive parent for the action.
    for(const target of actions??[])if(target)records.push({
@@ -47,7 +49,7 @@ export function directClassFeatureRecords(className:string,level:number,choices:
     actions:target.actions as ImportedFeat['actions'],traits:[...target.traits],ruleStatus:'resolved',
     publishedFeatSourceId:target.childId,sourceBook:target.childBook,summary:'Granted by '+edge.sourceName,
    });
-   records.push(...(feats??[]),...(tagged??[]),record);
+   records.push(...(feats??[]),...(tagged??[]).filter(t=>t.id!==parentId),record);
   }
  }
  return {records,unresolved};
