@@ -95,9 +95,9 @@ assert.ok(made.ok, !made.ok ? made.reason : '');
 assert.equal(made.state.find(c => c.id === fum.id)!.daily?.vials?.current, fum.daily!.vials!.current - 1);
 assert.equal(planQuickAlchemy(state, fum.id, fum.id, { mode: 'consumable', formula: 'Skunk Bomb' }, 1).ok, false, 'formula must be in the book');
 
-// Infused Bomb Strike: proficiency, crit, splash, persistent, MAP and selective splash.
-// Purchased stock is tested separately through native held-item acquisition.
-const fire = { ...alchemicalItemByName("Alchemist's Fire (Moderate)")!, id: 'af', infused: true, alchemicalCreatorId: bomberPc.id, quantity: 1, usedThisSession: 0 };
+// Infused bombs; purchased stock has separate held-item tests.
+const infusedSource={infused:true,alchemicalCreatorId:bomberPc.id};
+const fire = { ...alchemicalItemByName("Alchemist's Fire (Moderate)")!, id: 'af', ...infusedSource, quantity: 1, usedThisSession: 0 };
 const withFire = state.map(c => c.id === fum.id ? { ...c, consumables: [...(c.consumables ?? []), fire] } : c);
 const ally = { ...foe({ id: 'ally', name: 'Ally', side: 'pc', x: 3, y: 2, weaknesses: [] }) } as Combatant;
 const crit = planBombStrike([...withFire, ally], fum.id, fum.id, 'foe', 'af', rng(0.99, 0.5, 0.5), tiles);
@@ -120,14 +120,14 @@ assert.ok(miss.ok && miss.plan.degree === 'criticalFailure' && miss.plan.damage.
 checkSplashRecipients(withFire,fum,ally,fire,tiles,foe,fight());
 
 // Riders: Dread Ampoule frightened 1/2, Frost Vial speed penalty, Ghost Charge only vs undead.
-const dread = { ...alchemicalItemByName('Dread Ampoule (Lesser)')!, id: 'da', infused: true, alchemicalCreatorId: bomberPc.id, quantity: 2, usedThisSession: 0 };
+const dread = { ...alchemicalItemByName('Dread Ampoule (Lesser)')!, id: 'da', ...infusedSource, quantity: 2, usedThisSession: 0 };
 const dreadState = state.map(c => c.id === fum.id ? { ...c, consumables: [dread] } : c);
 const dreadCrit = planBombStrike(dreadState, fum.id, fum.id, 'foe', 'da', rng(0.99, 0.5), tiles);
 assert.ok(dreadCrit.ok && dreadCrit.plan.condition?.condition.name === 'Frightened' && dreadCrit.plan.condition.condition.value === 2);
-const frost = { ...alchemicalItemByName('Frost Vial (Lesser)')!, id: 'fv', infused: true, alchemicalCreatorId: bomberPc.id, quantity: 1, usedThisSession: 0 };
+const frost = { ...alchemicalItemByName('Frost Vial (Lesser)')!, id: 'fv', ...infusedSource, quantity: 1, usedThisSession: 0 };
 const frostHit = planBombStrike(state.map(c => c.id === fum.id ? { ...c, consumables: [frost] } : c), fum.id, fum.id, 'foe', 'fv', rng(0.8, 0.5), tiles);
 assert.ok(frostHit.ok && frostHit.plan.condition?.condition.name === 'Frost Vial' && frostHit.plan.condition.condition.value === 5);
-const ghost = { ...alchemicalItemByName('Ghost Charge (Lesser)')!, id: 'gc', infused: true, alchemicalCreatorId: bomberPc.id, quantity: 1, usedThisSession: 0 };
+const ghost = { ...alchemicalItemByName('Ghost Charge (Lesser)')!, id: 'gc', ...infusedSource, quantity: 1, usedThisSession: 0 };
 const ghostState = state.map(c => c.id === fum.id ? { ...c, consumables: [ghost] } : c);
 const ghostLiving = planBombStrike(ghostState, fum.id, fum.id, 'foe', 'gc', rng(0.8, 0.5), tiles);
 assert.ok(ghostLiving.ok && !ghostLiving.plan.condition, 'no enfeebled on the living');
