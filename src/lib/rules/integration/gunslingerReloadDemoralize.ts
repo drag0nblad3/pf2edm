@@ -1,6 +1,6 @@
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import type {StateChange} from '../core/contracts';
-import {characterSourceRevision,classLevelFeatureRequirements} from '../../characterSourceFacts';
+import {ownsClassChoice} from '../imports/classChoiceAuthority';
 import {resolveCombatSkillCheck,getEffectiveSave} from '../combat/statistics';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
@@ -16,11 +16,7 @@ import {findPreparedAider} from './preparedAid';
 export const RACONTEUR_DEMORALIZE='actions:RADNqsvAt4gP9FOX';
 const source={id:RACONTEUR_DEMORALIZE,kind:'feat',name:"Raconteur's Reload (Demoralize)"} as const;
 export function hasRaconteurReload(actor:Combatant){
- const req=classLevelFeatureRequirements('Gunslinger',1)?.find(r=>r.sourceId==='class-features:LDqVxLKrwEqSegiu');
- if(!req||actor.side!=='pc'||actor.className!=='Gunslinger'||actor.level<1||characterSourceRevision!=='7d3884d3ef447afbb4434ec4d0802cceaa615ac7')return false;
- const prefix='class-edge:'+req.classId+':'+req.edge+':grant:';
- return !!actor.feats?.some(f=>f.id===prefix+RACONTEUR_DEMORALIZE&&f.publishedFeatSourceId===RACONTEUR_DEMORALIZE&&f.level===1&&f.actions===1)&&
-  !!actor.feats?.some(f=>f.id===prefix+'class-features:qRLRrHf0kzaJ7xt0'&&f.publishedFeatSourceId==='class-features:qRLRrHf0kzaJ7xt0');
+ return actor.side==='pc'&&actor.className==='Gunslinger'&&!actor.masterCombatantId&&ownsClassChoice(actor,{className:'Gunslinger',level:1,parentId:'class-features:LDqVxLKrwEqSegiu',choiceId:'class-features:qRLRrHf0kzaJ7xt0',action:{id:RACONTEUR_DEMORALIZE,cost:1}});
 }
 const traits=(actor:Combatant)=>['concentrate','emotion','fear','mental',demoralizeHasIntimidatingGlare(actor)?'visual':'auditory'];
 function canDemoralize(state:readonly Combatant[],actor:Combatant,target:Combatant){
