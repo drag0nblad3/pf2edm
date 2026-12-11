@@ -1,4 +1,5 @@
-import type {DegreeOfSuccess,ImportedFeat,SkillKey} from '../../../types/pf2e';
+import {projectCombatTemporarySkill} from '../integration/temporaryMutagenSkills';
+import type {Combatant,DegreeOfSuccess,ImportedFeat,SkillKey} from '../../../types/pf2e';
 import {evaluateCheckDegree} from '../resolution/checks';
 import {ALL_SKILLS} from '../../pf2eRules';
 type FeatOwner={feats?:readonly Pick<ImportedFeat,'name'|'extra'>[]};
@@ -82,8 +83,9 @@ export function recordBattleMedicineImmunity(medic:MedicineImmunityOwner,patient
 
 /** Fixed skill checks never roll a die; 10 is only a neutral degree evaluator
  * argument, not an actual natural result or eligible fortune reroll. */
-export function resolveSkillAssurance(owner:FeatOwner&{level:number;skillRanks?:Partial<Record<SkillKey,number>>},skill:SkillKey,dc:number){
- const total=assuranceResult(owner,skill,owner.level,owner.skillRanks?.[skill]??0);
+export function resolveSkillAssurance(owner:FeatOwner&{level:number;skillRanks?:Partial<Record<SkillKey,number>>}&Partial<Pick<Combatant,'id'|'conditions'|'skills'|'playerAttributes'|'sourceCharacterId'>>,skill:SkillKey,dc:number){
+ const projected=owner.id&&owner.conditions&&owner.skills?projectCombatTemporarySkill({id:owner.id,level:owner.level,conditions:owner.conditions,skills:owner.skills,skillRanks:owner.skillRanks,playerAttributes:owner.playerAttributes,sourceCharacterId:owner.sourceCharacterId},skill):undefined;
+ const total=assuranceResult(owner,skill,owner.level,projected?.rank??owner.skillRanks?.[skill]??0);
  if(total===undefined||!Number.isSafeInteger(dc))return undefined;
  return {total,degree:evaluateCheckDegree(10,total,dc)};
 }

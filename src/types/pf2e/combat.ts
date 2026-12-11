@@ -164,6 +164,8 @@ export interface ConditionInstance {
   fullHpSinceSeconds?: number;
   /** Actual HP lost during a source-owned activation, not a max-HP penalty. */
   unrecoverableHp?: number;
+  /** Staged source-bound choice; never a permanent character proficiency write. */
+  temporaryMutagenSkill?: import('../../lib/rules/integration/temporaryMutagenSkills').TemporaryMutagenSkillGrant;
   expiresOnId?: string;
   expiresAt?: 'start' | 'end';
   /** Creature that caused it (e.g. the grappler for Grabbed). */
