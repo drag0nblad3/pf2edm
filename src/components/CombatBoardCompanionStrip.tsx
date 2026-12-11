@@ -12,7 +12,7 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
   if(!activeCombatant)return null;
   return (<>
               {/* Slim Companion Switcher Strip (only when active hero has companions/eidolons) */}
-              {turnOwner && linkedCompanions.length > 0 && !hasCondition(turnOwner, 'Dying') && (
+              {turnOwner && (linkedCompanions.length > 0||combatants.some(c=>c.side==='pc'&&constructSparking(c)>0)) && !hasCondition(turnOwner, 'Dying') && (
                 <div className="px-2 py-1 border-b border-white/10 bg-[#11141B] shrink-0 flex items-center gap-1 overflow-x-auto no-scrollbar">
                   <button
                     type="button"
