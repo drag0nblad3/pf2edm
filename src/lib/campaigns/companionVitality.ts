@@ -1,4 +1,4 @@
-import {validConstructChoice,ownedPrototype,isPrototypeConstruct,acquiredConstructStage,projectedConstructStage,acquiredConstructBreakthrough,hasConstructRevolutionaryFeature} from '../rules/integration/constructCompanion';
+import {validConstructChoice,ownedPrototype,isPrototypeConstruct,acquiredConstructStage,projectedConstructStage,acquiredConstructBreakthrough,hasConstructRevolutionaryFeature,turretActive,turretEligible,reviewedConstructWeapon,BREAKTHROUGH_INNOVATION} from '../rules/integration/constructCompanion';
 import type {ConstructBreakage} from '../rules/integration/constructVitality';
 import type {CharacterSheet,CompanionProfile,Combatant} from '../../types/pf2e';
 
@@ -126,6 +126,8 @@ export function constructCheckpointIssue(party:readonly CharacterSheet[],actors:
   if(!constructVitalityValid({hp:actor.currentHp,destroyed:actor.defeated,breakage:actor.constructBreakage??{sparking:0,breakRounds:[]}},comp.maxHp))return 'Invalid construct lifecycle: '+comp.id;
   if(comp.constructDestroyed&&!actor.defeated)return 'Destroyed construct cannot recover during combat: '+comp.id;
   if(actor.currentHp===0&&actor.actionsRemaining!==0)return 'Broken construct cannot act: '+comp.id;
+  if(actor.sourceScopedEffects?.some(e=>e.sourceId===BREAKTHROUGH_INNOVATION)&&(!turretEligible(actor)||!turretActive(actor)))return 'Invalid construct turret mode: '+comp.id;
+  if(turretEligible(actor)&&(!actor.weapons.some(w=>w.id===comp.id+':projectile')||actor.weapons.some(w=>!reviewedConstructWeapon(actor,w))))return 'Invalid construct turret weapon: '+comp.id;
   if(actor.matureFreeActionUsed&&(!actor.constructAdvanced||actor.commandedThisTurn||actor.actionsRemaining>1||actor.quickenedAction||actor.tandemBonusAction))return 'Invalid autonomous construct allowance: '+comp.id;
  }
  if(actors.some(a=>(a.constructPrototype!==undefined||a.constructBreakage!==undefined)&&!expected.some(({comp})=>a.id==='comb-comp-'+comp.id)))return 'Unbound construct lifecycle';
