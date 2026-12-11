@@ -56,6 +56,7 @@ import { WOLF_KNOCKDOWN } from './packAnimals';
 import { TELEPORT_EFFECT, applyTeleportChange } from './astralBlink';
 import { CRATE_TERRAIN_CHANGE } from './battlefieldObjects';
 import { applyHeftCrateChange } from './dockhandHeftCrate';
+import { OBJECT_TERRAIN_CHANGE,applyObjectItemChange } from './transformedObjectItems';
 import { GUARD_RELOAD, reviewedGuardCrossbow, guardBoltIssue } from './guardWeapons';
 import {publishedReloadWeapon,publishedReloadIssue} from './publishedReloadStock';
 import { DOCKHAND_DRAW_BOTTLE, reviewedCarriedThrow, carriedThrowStockIssue } from './dockhandBottle';
@@ -159,6 +160,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===TELEPORT_EFFECT)return applyTeleportChange(state,change);
   if(change.type==='wisp.dark')return applyWispGoDarkChange(state,change);
   if(change.type===CRATE_TERRAIN_CHANGE||change.type==='dockhand.crate-damage')return applyHeftCrateChange(state,change);
+  if(change.type===OBJECT_TERRAIN_CHANGE)return applyObjectItemChange(state,change);
   if(change.type===WEAPON_READY_EFFECT)return applyWeaponReadyChange(state,change,id=>registry.action(id),reviewedReadinessWeapon,
     (actor,id,clock)=>id===GUARD_RELOAD?guardBoltIssue(actor,clock):id===DOCKHAND_DRAW_BOTTLE?carriedThrowStockIssue(actor,clock):publishedReloadIssue(actor,id,clock));
   if(change.type.startsWith('bosun.command-'))return applyBosunCommandChange(state,change);

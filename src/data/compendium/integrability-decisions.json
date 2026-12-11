@@ -7,6 +7,11 @@
       "decision": "alternative",
       "note": "PF2EDM campaign policy: use existing authored task availability and downtime budgets; a source-owned trained-action permission allows a rank-zero attempt, but the published table has no untrained column. Keep actual rank and check modifier; use the trained earnings column as the lowest payout tier. No fixed proficiency result at rank zero. This is a game-specific extension, not a claim of published RAW.",
       "replacement": "Earn Income: permitted untrained Crafting, Performance and known Lore checks use the lowest published earnings tier; actual proficiency, check modifier, degree, task level, days and job-ending rules remain independent."
+    },
+    {
+      "id": "equipment:3cWko20JPnjeoofV",
+      "decision": "integrable",
+      "note": "Scan false positive (decided by Tyler 2026-12-11): the miniature becomes a bounded battlefield object. Activate (1 action, manipulate) places a permanent 20-foot wooden ladder on clear ground in an adjacent square (item:transform-into-object); climbs that use it are the Player Core untrained sample Climb task (DC 10)."
     }
   ]
 }

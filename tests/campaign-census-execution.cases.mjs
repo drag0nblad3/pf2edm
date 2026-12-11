@@ -17,6 +17,8 @@ test('whole enemy consumes only its exact final ability execution evidence',()=>
  assert.equal(get('one').status,'automated');
  for(const id of ['two','three','four'])assert.notEqual(get(id).status,'automated',id);
  assert.equal(report.entries.find(e=>e.kind==='ability'&&e.ownerId==='four').status,'partial');
+ const decided=buildCampaignCensus({...input,integrability:{rows:[{...input.integrability.rows[0],decision:'integrable'}]}});
+ assert.equal(decided.entries.find(e=>e.kind==='ability'&&e.ownerId==='four').status,'automated');
  const scoped=buildCampaignCensus({...input,enemyAudit:{...enemyAudit,roots:[{id:'root',requirements:[{...requirement,status:'scoped-native-evidence'}]}]}});
  assert.notEqual(scoped.entries.find(e=>e.kind==='enemy'&&e.ownerId==='two').status,'automated');
 });

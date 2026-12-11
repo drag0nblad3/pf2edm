@@ -8,10 +8,10 @@ The sections overlap and must not be summed. A registration or implementation is
 
 | Evidence | Count |
 | --- | ---: |
-| Canonical mechanical concepts | 195 |
+| Canonical mechanical concepts | 196 |
 | defined | 68 |
 | implemented | 70 |
-| integrated | 57 |
+| integrated | 58 |
 | exclusive | 0 |
 | verified | 0 |
 | Native spell operation IDs | 17 |
@@ -19,8 +19,8 @@ The sections overlap and must not be summed. A registration or implementation is
 | Native primitive factory modules | 20 |
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
-| Basic combat factory registration names | 38 |
-| Rules modules indexed for reuse review | 639 |
+| Basic combat factory registration names | 39 |
+| Rules modules indexed for reuse review | 641 |
 
 ## Native spell operation bindings
 
@@ -141,6 +141,7 @@ Basic combat factory registrations from [src/lib/rules/integration/basicCombatRe
 - `createHeldTargetDamageHandler`
 - `createManipulateSequenceHandler`
 - `createMoveThenActionHandler`
+- `createObjectItemHandler`
 - `createOrdinaryAthleticsHandler`
 - `createPackSeekHandler`
 - `createPairedActivityHandler`
@@ -317,6 +318,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `equipment.reload` | implemented | [src/lib/rules/integration/equipmentActions.ts](../src/lib/rules/integration/equipmentActions.ts) · `planEquipmentAction` | [tests/rules-basic-combat-actions.test.ts](../tests/rules-basic-combat-actions.test.ts) |
 | `equipment.rune-transfer` | defined | — | — |
 | `equipment.spell-activation` | integrated | [src/lib/rules/spellcasting/itemSpellActivation.ts](../src/lib/rules/spellcasting/itemSpellActivation.ts) · `itemActivationCastOptions` | [tests/rules-item-spell-activation.cases.ts](../tests/rules-item-spell-activation.cases.ts) |
+| `equipment.transform-into-object` | integrated | [src/lib/rules/integration/transformedObjectItems.ts](../src/lib/rules/integration/transformedObjectItems.ts) · `createObjectItemHandler` | [tests/rules-object-items.cases.ts](../tests/rules-object-items.cases.ts) |
 | `exploration.activity` | integrated | [src/lib/campaignExploration.ts](../src/lib/campaignExploration.ts) · `resolveExplorationAttempt` | [tests/campaign-exploration.test.ts](../tests/campaign-exploration.test.ts) |
 | `exploration.transition` | defined | — | — |
 | `modifier.proficiency` | implemented | [src/lib/rules/resolution/modifiers.ts](../src/lib/rules/resolution/modifiers.ts) · `proficiencyBonus` | [tests/rules-numerics.test.ts](../tests/rules-numerics.test.ts) |
@@ -804,6 +806,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/partyItemActivationGreenlight.ts](../src/lib/rules/integration/partyItemActivationGreenlight.ts)
 - [src/lib/rules/integration/partyMedicineGreenlight.ts](../src/lib/rules/integration/partyMedicineGreenlight.ts)
 - [src/lib/rules/integration/partyMovementReactionGreenlight.ts](../src/lib/rules/integration/partyMovementReactionGreenlight.ts)
+- [src/lib/rules/integration/partyObjectItemGreenlight.ts](../src/lib/rules/integration/partyObjectItemGreenlight.ts)
 - [src/lib/rules/integration/partyPairedGreenlight.ts](../src/lib/rules/integration/partyPairedGreenlight.ts)
 - [src/lib/rules/integration/partyWeaponGreenlight.ts](../src/lib/rules/integration/partyWeaponGreenlight.ts)
 - [src/lib/rules/integration/partyWeaponGripGreenlight.ts](../src/lib/rules/integration/partyWeaponGripGreenlight.ts)
@@ -962,6 +965,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/thaumaturge.ts](../src/lib/rules/integration/thaumaturge.ts)
 - [src/lib/rules/integration/thaumaturgeActions.ts](../src/lib/rules/integration/thaumaturgeActions.ts)
 - [src/lib/rules/integration/timedConsumableEffects.ts](../src/lib/rules/integration/timedConsumableEffects.ts)
+- [src/lib/rules/integration/transformedObjectItems.ts](../src/lib/rules/integration/transformedObjectItems.ts)
 - [src/lib/rules/integration/turnBoundary.ts](../src/lib/rules/integration/turnBoundary.ts)
 - [src/lib/rules/integration/weaponHistory.ts](../src/lib/rules/integration/weaponHistory.ts)
 - [src/lib/rules/integration/weaponParryAction.ts](../src/lib/rules/integration/weaponParryAction.ts)
