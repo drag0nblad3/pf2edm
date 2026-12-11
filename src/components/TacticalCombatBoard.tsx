@@ -212,7 +212,7 @@ function useTacticalBoardController({
   };
 
   // Ordinary Strike uses the shared read projection; other actions retain the guard.
-  const {reviewedAuras,setReviewedAuras}=useBoardReviewedAuras(encounter,combatantSnapshot,setCombatantSnapshot,encounterRoundSeconds(trustedStartSeconds,round),!nativeRegeneration,setPilotError);
+  const {reviewedAuras,setReviewedAuras}=useBoardReviewedAuras(encounter,combatantSnapshot,setCombatantSnapshot,encounterRoundSeconds(trustedStartSeconds,round),!nativeRegeneration,setPilotError,encounterState.restoredAuras);
   const boardStrikeGeometry=(allowDynamicStrike=false):GroundGeometry=>{
     const base:GroundGeometry={encounter,tileMap,movementConsequences:turnOwner?{encounterLevel,hazardsDisabled:nativeRegeneration?false:hazardsDisabled,turnOwnerId:pilotOwnerRef.current??turnOwner.id}:undefined};
     const dynamic=hasLegacyDynamicEffects(storedCombatants);
@@ -308,7 +308,7 @@ function useTacticalBoardController({
     presentTacticalReceipts({setConsumablesUsedByPc,combatantSnapshot, presentedPilotReceipts, setReachSpellActive, pushLog, spawnFloat, spawnVfx, spawnSaveOverlay, spawnDefenseOverlay, spawnImmunityOverlay, focusActionAndReturn, showResultBanner, triggerUnitSlide, enemyStepDelayRef, combatants, triggerReactiveStrikes});
   }, [combatantSnapshot]);
 
-  useTacticalCheckpointPersistence(encounter,checkpointKey,checkpointBlocked,turnOwner,encounterState,presentationState);
+  useTacticalCheckpointPersistence(encounter,checkpointKey,checkpointBlocked,turnOwner,encounterState,presentationState,reviewedAuras);
 
   const {spawnFloat, spawnVfx, spawnSaveOverlay, spawnDefenseOverlay, spawnImmunityOverlay, showResultBanner, triggerUnitSlide}=createTacticalVfxActions({setFloatingTexts,setVfxEvents,setMovingUnits,setResultBanner,bannerTimerRef,focusActionAndReturn});
 
