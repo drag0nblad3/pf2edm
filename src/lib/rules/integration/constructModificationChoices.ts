@@ -1,13 +1,13 @@
 import type {ConstructPrototypeChoice,ConstructModification} from './constructCompanion';
 
-type PassiveInitial='accelerated-mobility'|'increased-size'|'wonder-gears'|'projectile-launcher-b'|'projectile-launcher-p';
+type PassiveInitial='amphibious-construction'|'sensory-array'|'accelerated-mobility'|'increased-size'|'wonder-gears'|'projectile-launcher-b'|'projectile-launcher-p';
 type PassiveBreakthrough='durable-construction'|'marvelous-gears'|'climbing-limbs'|'antimagic-construction';
 export type ConstructRevolution='flight-chassis'|'resistant-coating'|PassiveInitial|PassiveBreakthrough;
 type ModificationSlots={level?:number;constructRevolutionary?:boolean;constructPrototype?:ConstructPrototypeChoice;constructBreakthrough?:ConstructBreakthrough;constructRevolution?:ConstructRevolution};
 export function hasModification(a:ModificationSlots,mod:ConstructModification|PassiveBreakthrough){
- return a.constructPrototype?.modification===mod||a.constructBreakthrough===mod||a.constructRevolution===mod&&(a.level===undefined||a.level>=15&&a.constructRevolutionary===true);
+ return a.constructPrototype?.modification===mod||a.constructBreakthrough===mod&&(a.level===undefined||a.level>=7)||a.constructRevolution===mod&&(a.level===undefined||a.level>=15&&a.constructRevolutionary===true);
 }
-const passiveInitialOptions:readonly {value:PassiveInitial;label:string}[]=[{value:'accelerated-mobility',label:'Accelerated Mobility'},{value:'increased-size',label:'Increased Size'},{value:'wonder-gears',label:'Wonder Gears'},{value:'projectile-launcher-b',label:'Projectile Launcher (B)'},{value:'projectile-launcher-p',label:'Projectile Launcher (P)'}];
+const passiveInitialOptions:readonly {value:PassiveInitial;label:string}[]=[{value:'accelerated-mobility',label:'Accelerated Mobility'},{value:'increased-size',label:'Increased Size'},{value:'wonder-gears',label:'Wonder Gears'},{value:'projectile-launcher-b',label:'Projectile Launcher (B)'},{value:'projectile-launcher-p',label:'Projectile Launcher (P)'},{value:'amphibious-construction',label:'Amphibious Construction'},{value:'sensory-array',label:'Sensory Array'}];
 export function constructProjectileType(a:ModificationSlots):'bludgeoning'|'piercing'|undefined{
  const b=hasModification(a,'projectile-launcher-b'),p=hasModification(a,'projectile-launcher-p');
  return b===p?undefined:b?'bludgeoning':'piercing';
