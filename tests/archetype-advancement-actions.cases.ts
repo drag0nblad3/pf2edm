@@ -57,6 +57,15 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
  const expert=applyOwnedDedicationSkillFloors(trained);
  assert.equal(expert.skills.society.profRank,4);
  assert.equal(expert.skills.thievery.profRank,4);
+ // Stage Fighting can be selected from a real level-four slot only with
+ // a source-bound Gladiator root, not a name-only saved feat.
+ const gladiator:ImportedFeat={...acrobat,id:'gladiator-root',name:'Gladiator Dedication',publishedFeatSourceId:'feats:Dm0YMEvSY0qg0jA0'};
+ const levelFour={...base,level:4,feats:[...base.feats,gladiator]};
+ const faFour=advancementFeatSlots(levelFour.className,4,true)!.findIndex(s=>s.kind==='free-archetype');
+ const stage=lookupCompendiumFeat('Stage Fighting')!;
+ assert.equal(advancementFeatCandidates(levelFour,faFour,[stage],true)[0]?.status,'eligible');
+ assert.equal(advancementFeatCandidates({...levelFour,feats:base.feats},faFour,[stage],true).length,0);
+ assert.equal(advancementFeatCandidates({...levelFour,feats:[...base.feats,{...gladiator,publishedFeatSourceId:'feats:forged'}]},faFour,[stage],true).length,0);
  const forged={...lookupCompendiumFeat('Dual-Weapon Warrior Dedication')!,sourceId:'feats:forged'};
  assert.equal(advancementFeatCandidates(fighter,classIndex,[forged],true).length,0);
 }
