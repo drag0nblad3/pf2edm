@@ -1,3 +1,4 @@
+import {tickConditionDurations} from '../src/lib/rules/combat/conditionState';
 import assert from 'node:assert/strict';
 import type {Combatant} from '../src/types/pf2e';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
@@ -201,10 +202,34 @@ for(const [name,tradition,focus,rank,dice,rider,rounds,persistent] of [
  const after=result.snapshot.state.find(c=>c.id===foe.id)!;
  assert.equal(after.currentHp,100-2*dice,name);
  if(rider&&name!=='Timber')assert.equal(after.conditions.find(c=>c.name===rider)?.durationRounds,rounds,name);
- if(name==='Timber'){assert.ok(after.conditions.some(c=>c.name==='Dazzled'));assert.equal(projected.criticalFailure.conditions[0]?.expiresOn,'target');assert.equal(projected.criticalFailure.conditions[0]?.expiresAt,'end');}
+ if(name==='Timber'){
+  assert.ok(after.conditions.some(c=>c.name==='Dazzled'&&c.expiresOnId===foe.id&&c.expiresAt==='end'));
+  assert.equal(projected.criticalFailure.conditions[0]?.expiresOn,'target');assert.equal(projected.criticalFailure.conditions[0]?.expiresAt,'end');
+  const castEnd=tickConditionDurations(result.snapshot.state,[caster.id],'end').combatants;
+  assert.ok(castEnd.find(c=>c.id===foe.id)?.conditions.some(c=>c.name==='Dazzled'));
+  const targetStart=tickConditionDurations(castEnd,[foe.id],'start').combatants;
+  assert.ok(targetStart.find(c=>c.id===foe.id)?.conditions.some(c=>c.name==='Dazzled'));
+  const targetEnd=tickConditionDurations(targetStart,[foe.id],'end').combatants;
+  assert.equal(targetEnd.find(c=>c.id===foe.id)?.conditions.some(c=>c.name==='Dazzled'),false);
+ }
  if(persistent)assert.deepEqual(after.conditions.filter(c=>c.name==='Persistent Damage').map(c=>[c.damageType,c.damageFormula]),[['acid',persistent]],name);
  const paid=result.snapshot.state.find(c=>c.id===caster.id)!;
  assert.equal(paid.actionsRemaining,1,name);
  assert.equal(paid.focusPointsCurrent,focus?0:1,name);
  assert.deepEqual(paid.spellcasters?.[0].slotsUsed,{},name);
+}
+
+// Auditory immunity prevents the entire Haunting Hymn outcome, not just its
+// Deafened rider. The caster still pays for the legal cast.
+{
+ const spell=resolvePrimitiveSpell('Haunting Hymn',0,'divine',1);
+ const caster={...spellHero,heroPoints:0,spellcasters:[{...directCaster,tradition:'divine' as const,spellDC:30,slotsMax:{},slotsUsed:{},spells:[spell]}]};
+ const foe={...saveEnemy,currentHp:100,maxHp:100,tempHp:0,conditions:[{name:'Deafened' as const}],immunities:[],resistances:[],weaknesses:[]};
+ const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ const request=compiledAreaSpellRequest('haunting-hymn:auditory-immunity',{actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2},{x:foe.x,y:foe.y},initial.state,option.spell,spellGeometry)!;
+ assert.ok(request?.targetIds.includes(foe.id));
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ assert.equal(result.snapshot.state.find(c=>c.id===foe.id)?.currentHp,100);
+ assert.equal(result.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining,1);
 }
