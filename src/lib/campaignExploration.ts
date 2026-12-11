@@ -15,7 +15,7 @@ export const requiresExplorationCheck=(hotspot:ExplorationHotspot)=>!!(hotspot.s
 /** Explicit authoring establishes the action context, not generic prose. */
 const validActionContext=(h:ExplorationHotspot)=>h.checkAction===undefined||
  (Object.hasOwn(actionRequirements,h.checkAction)&&h.skill!==undefined&&actionRequirements[h.checkAction].skills.includes(h.skill)&&
-  (!h.alternateLore||actionRequirements[h.checkAction].allowAlternateLore===true)&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell);
+  (!h.alternateLore||actionRequirements[h.checkAction].allowAlternateLore===true)&&(h.checkAction!=='lie'||h.isSecret===true)&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell);
 function actionToolkit(h:ExplorationHotspot,party:readonly CharacterSheet[]){
  const kind=h.checkAction&&actionRequirements[h.checkAction]?.toolkit;
  return kind?ownedToolkit(party,kind):undefined;
@@ -96,7 +96,10 @@ export function resolveExplorationAttempt(hotspot:ExplorationHotspot,check:Explo
   degree==='success'?hotspot.outcomes.success:
   degree==='criticalFailure'?(hotspot.outcomes.criticalFailure??hotspot.outcomes.failure??'The investigation reveals nothing conclusive.'):
   (hotspot.outcomes.failure??'The investigation reveals nothing conclusive.');
- return {succeeded,narrative,check:{natural:result.natural,total:result.total,degree,modifier:check.modifier,dc:check.dc}};
+ // Half-Truths changes what the listener notices when the attempt fails.
+ const outcome=hotspot.checkAction==='lie'&&check.actionSkill==='diplomacy'&&!succeeded
+  ?`${narrative} The listener realizes you were twisting words rather than outright lying.`:narrative;
+ return {succeeded,narrative:outcome,check:{natural:result.natural,total:result.total,degree,modifier:check.modifier,dc:check.dc}};
 }
 export const APPROACH_UNAVAILABLE = 'Unavailable: the party already committed to another approach.';
 export function hotspotAttempted(results: Record<string,string>, id: string) { return Boolean(results[id] && results[id] !== APPROACH_UNAVAILABLE); }
