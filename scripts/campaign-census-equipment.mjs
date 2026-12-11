@@ -2,7 +2,22 @@
 import {nameKey} from './campaign-census-source-review.mjs';
 const arr=value=>Array.isArray(value)?value:[];
 
-export function addPartyEquipment({pc,where,weaponProbes,defense,equipmentSources,identity,sourceReview,add}){
+// Gear whose exact published source states no rule: no rule elements, no
+// inline @Check/@Damage/@UUID links and no mechanical wording (checks,
+// bonuses, Bulk, actions, durations, distances, requirements). Such items
+// have nothing for the engine to run, so the census lists them separately
+// instead of counting them as automated or as manual gaps. Anything that
+// mentions a rule (Backpack Bulk, toolkits, Caltrops, Rope length) stays.
+const MECHANICAL_WORDING=/@\w+\[|\b(?:checks?|DC|bonus|penalty|attack|damage|Bulk|actions?|Strikes?|Climb\w*|Interact|Activate|necessary|requires?|required|need|hours?|minutes?|rounds?|feet|scrolls?|fire|flame|light|spell|heal\w*)\b/i;
+export function noCombatMechanics(source){
+  if(!source||!['equipment','consumable'].includes(source.type))return false;
+  if(arr(source.system?.rules).length)return false;
+  if(source.type==='consumable'&&(source.system?.damage||arr(source.system?.traits?.value).some(t=>['ammunition','bomb','potion','elixir','scroll','talisman','oil','poison','drug','snare'].includes(t))))return false;
+  const text=String(source.system?.description?.value??'').replace(/<[^>]+>/g,' ');
+  return !MECHANICAL_WORDING.test(text);
+}
+
+export function addPartyEquipment({pc,where,weaponProbes,defense,equipmentSources,identity,sourceReview,add,noMechanics=()=>{}}){
   // Prefer structured inventory records. The equipment array is a display
   // inventory; retain unmatched labels without pretending they have IDs.
   const structured=[...arr(pc.weapons).filter(w=>w.weaponCategory!=='unarmed'&&!w.requiresStance&&!w.requiresBeastkinHybrid&&!w.bestialRageAttack),...arr(pc.consumables)];
@@ -62,6 +77,7 @@ export function addPartyEquipment({pc,where,weaponProbes,defense,equipmentSource
     const label=name.replace(/\s*\(×\d+\)\s*$/,'');
     const exactSource=(pc.shield?.name===label?pc.shield.equipmentSourceId:undefined)??identity.equipment(pc,label);
     const proof=shieldEvidence(exactSource,label),armor=armorEvidence(exactSource,label);
+    if (!structuredNames.has(label)&&!proof&&!armor&&exactSource&&noCombatMechanics(equipmentSources.get(exactSource))) { noMechanics(where,'item','label:'+i,name,exactSource); continue; }
     if (!structuredNames.has(label)) add(where,'item','label:'+i,name,exactSource??null,proof&&!proof.issues.length||armor?.acVerified&&!armor.issues.length?'automated':armor?.acVerified?'partial':'manual',proof?.issues??armor?.issues??[exactSource?'equipment-runtime-verification-required':'missing-exact-source-identity','equipment-evidence-not-yet-indexed'],
       {...(exactSource?{}:{sourceReview:sourceReview('item',{name:label})}),...(proof?{equipmentRoute:'shield-defense',equipmentProbe:proof.issues}:armor?{equipmentRoute:'armor-ac',equipmentProbe:armor.issues,armorAcVerified:armor.acVerified}:{})});
   }
