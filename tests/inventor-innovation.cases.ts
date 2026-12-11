@@ -100,3 +100,29 @@ assert.deepEqual(innovationWeaponDieStep(simpleActor,simple.weapons.find(w=>w.id
 assert.deepEqual(innovationWeaponDieStep({...simpleActor,feats:[]},simplified),[]);
 assert.equal(projectWeaponInnovation(buildModifiedWeapon('longsword',COMPLEX_SIMPLICITY,['bludgeoning','piercing'])),undefined);
 assert.equal(projectWeaponInnovation({...simple,weaponInnovation:{...simpleBinding,versatile:['bludgeoning','slashing']}}),undefined);
+
+/** Otherworldly Protection is an ordinary resistance projection, not an
+ * Overdrive enhancement. Opposed sanctification uses the damage source tag. */
+{
+ const draft=createRecommendedDraft('Inventor',3);
+ const value=taggedClassChoiceOptions('Inventor',1).find(o=>o.flag==='innovation')!.options.find(o=>o.includes('Power Suit (Otherworldly Protection;'))!;
+ assert.ok(value);
+ const sheet=buildCharacterSheetFromDraft({...draft,taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='innovation'?{...c,value}:c)});
+ const armorCheck=nativeArmorCheckProfile(sheet);assert.ok(armorCheck?.grantedItemId);
+ const a:Combatant={...actor,id:'comb-pc-'+sheet.id,level:3,feats:sheet.feats,weaponInnovation:undefined,armorCheck,conditions:[],resistances:[]};
+ assert.deepEqual(innovationArmorResistances(a),[{type:'spirit',value:4},{type:'void',value:4}]);
+ assert.deepEqual(innovationArmorResistances(a,true),innovationArmorResistances(a));
+ const voidHealing={...a,voidHealing:true};
+ assert.deepEqual(innovationArmorResistances(voidHealing),[{type:'spirit',value:4},{type:'vitality',value:4}]);
+ const damage=(target:Combatant,type:string,extra?:Parameters<typeof resolveCombatDamageMitigation>[2]['extra'])=>resolveCombatDamageMitigation([target],target,{targetId:target.id,rawDamage:10,damageType:type,extra}).total;
+ assert.equal(damage(a,'spirit'),6);
+ assert.equal(damage(voidHealing,'vitality'),6);
+ assert.equal(damage(a,'fire'),10);
+ for(const [wearer,opposite] of [['Holy','unholy'],['Unholy','holy']] as const){
+  const sanctified={...a,armorCheck:nativeArmorCheckProfile({...sheet,sanctification:wearer})};
+  assert.ok(sanctified.armorCheck?.grantedItemId);
+  assert.equal(damage(sanctified,'fire',{damageSource:{sanctification:opposite}}),6);
+  assert.equal(damage(sanctified,'fire'),10);
+  assert.equal(damage(sanctified,'spirit',{damageSource:{sanctification:opposite}}),6);
+ }
+}
