@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import {createCampaignState} from '../src/data/campaigns/factory';
+import {areaApproachChoices,planAreaApproach} from '../src/lib/campaigns/publishedAreaCampaign';
+import {explorationCheckpointIssue} from '../src/lib/campaigns/explorationAttempts';
+import {hazardDetectionArea} from '../src/lib/campaigns/hazardSearch';
+import type {SavedSessionProgress} from '../src/lib/campaigns/sessionProgress';
+import type {CharacterSheet,ExplorationScene} from '../src/types/pf2e';
+import {newRestClock} from '../src/lib/restTracking';
+const campaign=createCampaignState(),template=campaign.roster[0];
+const makeParty=(level:number)=>['a','b','c'].map(id=>({...template,id:'area-'+id,level,ancestry:'Human',heritage:'Versatile Human',currentHp:100,maxHp:100,tempHp:0,companions:[],persistentConditions:[],explorationActivity:'Search',saves:{fortitude:0,reflex:0,will:0},perception:20,speedFt:25} as CharacterSheet));
+const progressFor=(node:string,party:CharacterSheet[])=>({currentNodeId:node,partyIds:party.map(pc=>pc.id),partyHp:Object.fromEntries(party.map(pc=>[pc.id,100])),partyConditions:Object.fromEntries(party.map(pc=>[pc.id,[]])),partyCasters:Object.fromEntries(party.map(pc=>[pc.id,pc.spellcasters??[]])),partyFocus:Object.fromEntries(party.map(pc=>[pc.id,0])),partyHeroPoints:Object.fromEntries(party.map(pc=>[pc.id,1])),sessionFlags:[],simpleHazardStates:{},simpleHazardReceipts:{},restClock:newRestClock(),xpLedger:[],hotspotResults:{},squeezeProgress:{}} as unknown as SavedSessionProgress);
+for(const [sceneId,placementId,level,dc,rank,damage] of [
+ ['node-s4-stake-study','hazard-s4-hollow-deadfall',3,23,0,4],
+ ['node-s5-customs-walkin','hazard-s5-customs-steam',4,22,2,12],
+] as const){
+ const session=campaign.sessions.find(s=>s.nodes[sceneId])!,scene=session.nodes[sceneId] as ExplorationScene,party=makeParty(level),base=progressFor(sceneId,party);
+ const evidence=hazardDetectionArea(scene);
+ assert.equal(evidence?.hazard.detection.dc,dc);
+ assert.equal(evidence?.hazard.detection.minimumRank,rank);
+ assert.equal(areaApproachChoices(scene,base,party).length,6);
+ const actorId=party[0].id;
+ const solo=planAreaApproach(session,base,party,{actorId,formation:'scout'},'solo-'+placementId,{next:()=>0})!;
+ assert.ok(solo,'Native solo approach must settle');
+ assert.deepEqual(solo.receipt.request.targetIds,['comb-pc-'+actorId]);
+ assert.deepEqual(Object.values(solo.progress.partyHp),[100-damage,100,100]);
+ assert.equal(solo.receipts[0].request.actionId,'basic:step');
+ const close=planAreaApproach(session,base,party,{actorId,formation:'close'},'close-'+placementId,{next:()=>0})!;
+ assert.ok(close,'Native close approach must settle');
+ assert.equal(close.receipt.request.targetIds.length,3);
+ assert.deepEqual(Object.values(close.progress.partyHp),[100-damage,100-damage,100-damage]);
+ assert.equal(close.progress.simpleHazardStates?.[placementId].phase,'spent');
+ assert.equal(close.progress.xpLedger?.length,1);
+ assert.equal(close.progress.xpLedger?.[0].xp,8);
+ if(level===4){
+  assert.equal(close.receipts.filter(r=>r.request.actionId==='basic:stand').length,3);
+  assert.ok(Object.values(close.progress.partyConditions??{}).every(c=>!c.some(k=>k.name==='Prone')));
+ }
+ const restored=JSON.parse(JSON.stringify(close.progress)) as SavedSessionProgress;
+ assert.equal(explorationCheckpointIssue(session,restored,party.map(pc=>pc.id)),undefined);
+ assert.equal(areaApproachChoices(scene,restored,party).length,0);
+ assert.equal(planAreaApproach(session,restored,party,{actorId,formation:'close'},'retry',{next:()=>{throw Error('Spent hazard rolled');}}),undefined);
+ assert.deepEqual(Object.values(base.partyHp),[100,100,100]);
+ assert.equal(base.xpLedger?.length,0);
+ const altered=structuredClone(restored);
+ altered.simpleHazardReceipts![placementId]={...close.receipt,request:{...close.receipt.request,targetIds:['foreign',...close.receipt.request.targetIds.slice(1)]}};
+ assert.equal(explorationCheckpointIssue(session,altered,party.map(pc=>pc.id)),'Invalid hazard receipt');
+}
+console.log('Live published area approaches: actual Starstone scenes, native paid Step, solo/close area, Stand, durable receipts and one-time XP.');

@@ -15,6 +15,8 @@ import {createDamageWindows,NativeDamageWindow,type DamageDecision} from './nati
 import {settleSaveOutcome} from './saveOutcomeSettlement';
 import {advanceElapsedConditions} from './elapsedConditions';
 import {getEffectiveAC} from '../combat/statistics';
+import {carriedIlluminationLights} from './illumination';
+import {paidAuraReview,probePaidAuraCast} from './paidAuraGreenlight';
 import {tickConditionDurations} from '../combat/conditionState';
 import {directSaveSpellRequest,areaSaveSpellRequest,canRouteDirectSaveSpell,executeDirectSaveSpell} from './atomicSpellSave';
 import type {StrikeGeometry} from './atomicStrike';
@@ -80,6 +82,8 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
     if(!plan.ok)modeIssues.add('bind:'+plan.reason);
     else {
      const resolved=plan.spell;
+     if(paidAuraReview(resolved)){route='compiled-effect';for(const seed of SPELL_GREENLIGHT_SEEDS)for(const i of probePaidAuraCast(caster,ally,foe,selection,resolved,encounter,seed))modeIssues.add(i);}
+     else
      for(const seed of SPELL_GREENLIGHT_SEEDS){
       const snapshot=initialCombatantSnapshot([caster,ally,foe]);
       const random=new SeededRandom(seed);
@@ -135,6 +139,8 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
        const vitalAlly={...ally,voidHealing:vital?.energy==='void',currentHp:10};
        const vitalFoe={...foe,voidHealing:vital?.energy==='vitality'};
        const closeArea=primitiveProfile?.area?.type==='emanation'&&primitiveProfile.area.value===5;
+       const illuminates=!!primitiveProfile&&(primitiveProfile.steps as {primitive?:unknown}[]).some(step=>step?.primitive==='effect.illumination');
+       const arms=(primitiveProfile?.steps as {primitive?:unknown;input?:{grant?:unknown}}[]|undefined)?.find(step=>step?.primitive==='effect.armed-check-bonus')?.input?.grant;
        const stabilizes=!!primitiveProfile&&(primitiveProfile.steps as {primitive?:unknown}[]).some(step=>step?.primitive==='vitality.stabilize');
        const dyingAlly={...ally,currentHp:0,conditions:[{name:'Dying',value:2},{name:'Unconscious'}]} as Combatant;
        const primitiveSnapshot=stabilizes?initialCombatantSnapshot([caster,dyingAlly,foe]):closeArea?initialCombatantSnapshot([caster,{...foe,x:1},{...ally,x:0,y:1}]):vital?initialCombatantSnapshot([caster,vitalAlly,vitalFoe]):multi?initialCombatantSnapshot([caster,ally,foe,second]):primitiveProfile?.row.targetText==='1 creature that is undead or otherwise has void healing'?initialCombatantSnapshot([caster,ally,{...foe,voidHealing:true}]):snapshot;
@@ -145,6 +151,16 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
         const result=executeCompiledEffectSpell(primitiveSnapshot,primitiveRequest,primitiveSnapshot.revision,geometry,random,resolved);
         if(result.status!=='completed')modeIssues.add('probe:primitive-'+result.status+(('issues' in result&&result.issues?.[0])?': '+result.issues[0].message:''));
         else if(result.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:incorrect-action-debit');
+        else if(illuminates){
+         // The bearer carries the source-owned emitter, projected at its live position.
+         const lights=carriedIlluminationLights(result.snapshot.state).filter(l=>l.attachedToCombatantId===ally.id);
+         if(lights.length!==1||lights[0].x!==ally.x||lights[0].y!==ally.y||!lights[0].magical)modeIssues.add('probe:illumination-not-projected');
+        }
+        else if(arms){
+         // The recipient holds the one-use bonus and its immunity; arming and consumption are the shared check paths.
+         const after=result.snapshot.state.find(c=>c.id===ally.id)?.conditions??[];
+         if(!after.some(c=>c.name===arms&&c.expiresOnId===caster.id&&c.expiresAt==='start')||!after.some(c=>c.name===arms+' Immunity'))modeIssues.add('probe:armed-bonus-not-granted');
+        }
         else if(stabilizes){
          const after=result.snapshot.state.find(c=>c.id===ally.id);
          if(!after||after.currentHp!==0||after.conditions.some(c=>c.name==='Dying')||after.conditions.find(c=>c.name==='Wounded')?.value!==1||!after.conditions.some(c=>c.name==='Unconscious'))modeIssues.add('probe:stabilize-settlement');
