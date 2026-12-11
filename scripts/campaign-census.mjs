@@ -1,5 +1,6 @@
 // Campaign occurrence inventory. This report never authorizes runtime content.
 import {textCoverage} from './owned-text-coverage.mjs';
+import {registryCensusWorklists} from './campaign-census-registry-worklists.mjs';
 const arr = value => Array.isArray(value) ? value : [];
 const key = (...parts) => JSON.stringify(parts);
 const unique = values => [...new Set(values)].sort();
@@ -9,6 +10,7 @@ import {createCampaignSourceReview,nameKey} from './campaign-census-source-revie
 export {createCampaignSourceReview};
 import {noteCovered,foundryAction,isAbilityRequirement,abilityRequirementGreen} from './campaign-census-enemy.mjs';
 import {addPartyEquipment} from './campaign-census-equipment.mjs';
+import {campaignProbeCoverage,inventoryCampaignScenes} from './campaign-census-probe-coverage.mjs';
 import {createLabelIdentity} from './campaign-census-identity.mjs';
 export {noteCovered,foundryAction};
 
@@ -32,8 +34,8 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   const abilityProbes = new Map(arr(enemyAbilities).map(r=>[key(r.session,r.nodeId,r.enemyId,r.index),r.issues]));
   const turnCapability = enemyTurns ? new Map(enemyTurns.map(r=>[key(r.session,r.nodeId,r.enemyId),r])) : undefined;
   const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-  // Integrability marks from the whole-archive scan. Strong tiers block
-  // automation: the mechanic needs a redesigned alternative or removal.
+  // Whole-archive scan marks: strong tiers block automation unless a
+  // recorded decision overturns them.
   const STRONG_INTEGRABILITY=new Set(['not-integrable','needs-ruling','likely-not-integrable']);
   const integrabilityById=new Map(), integrabilityByAbility=new Map();
   for (const r of integrability?.rows??[]) {
@@ -52,7 +54,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
     delete details.integrabilityRoot;
     if (mark) {
       details={...details,integrability:{status:mark.status,codes:mark.codes??mark.flags.map(f=>f.code)}};
-      if (STRONG_INTEGRABILITY.has(mark.status)) { blockers=[...blockers,'integrability:'+mark.status]; if (status==='automated') status='partial'; }
+      if (STRONG_INTEGRABILITY.has(mark.status)&&mark.decision!=='integrable') { blockers=[...blockers,'integrability:'+mark.status]; if (status==='automated') status='partial'; }
     }
     if(dni) {
       details={...details,suitability:{status:'DNI',id:dni.id,reason:dni.reason}};
@@ -244,31 +246,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   const counts=rows=>({total:rows.length,automated:rows.filter(r=>r.status==='automated').length,partial:rows.filter(r=>r.status==='partial').length,manual:rows.filter(r=>r.status==='manual').length});
   const byKind=Object.fromEntries(unique(entries.map(e=>e.kind)).map(kind=>[kind,counts(entries.filter(e=>e.kind===kind))]));
   const bySession=Object.fromEntries(sessions.map(s=>[s.sessionNumber,counts(entries.filter(e=>e.session===s.sessionNumber))]));
-  const blocked=new Map();
-  for(const e of entries) for(const blocker of e.blockers) {
-    if(e.suitability?.status==='DNI') continue;
-    const b=blocked.get(blocker)??{blocker,occurrences:0,firstSession:e.session,sourceIds:new Set()};
-    b.occurrences++; if(e.sourceId)b.sourceIds.add(e.sourceId); blocked.set(blocker,b);
-  }
-  const priorities=[...blocked.values()].map(b=>({...b,sourceIds:undefined,uniqueExactSources:b.sourceIds.size})).sort((a,b)=>b.occurrences-a.occurrences||a.firstSession-b.firstSession||sort(a.blocker,b.blocker));
-  const registryAdmission=Object.fromEntries(unique(entries.filter(e=>e.registryAdmission).map(e=>e.registryAdmission.status)).map(status=>[status,entries.filter(e=>e.registryAdmission?.status===status).length]));
-  // Keep exact occurrence counts and actionable roots separate. A root
-  // blocked by multiple keys is not a one-handler unlock.
-  const registryRoots=new Map();
-  for(const e of entries){
-    if(!e.sourceId||!e.registryAdmission||e.suitability?.status==='DNI')continue;
-    const r=registryRoots.get(e.sourceId)??{sourceId:e.sourceId,names:new Set(),sessions:new Set(),statuses:{},blockers:new Map(),occurrences:0};
-    r.names.add(e.name);r.sessions.add(e.session);r.occurrences++;
-    const status=e.registryAdmission.status;r.statuses[status]=(r.statuses[status]??0)+1;
-    const blockers=unique(e.blockers.filter(b=>b.startsWith('registry:')));
-    for(const blocker of blockers){
-      const b=r.blockers.get(blocker)??{blocker,occurrences:0,soleOccurrences:0};
-      b.occurrences++;if(blockers.length===1)b.soleOccurrences++;
-      r.blockers.set(blocker,b);
-    }
-    registryRoots.set(e.sourceId,r);
-  }
-  const registryRootWorklist=[...registryRoots.values()].map(r=>({...r,names:[...r.names].sort(sort),sessions:[...r.sessions].sort((a,b)=>a-b),blockers:[...r.blockers.values()].sort((a,b)=>b.occurrences-a.occurrences||sort(a.blocker,b.blocker))})).sort((a,b)=>((b.statuses.blocked??0)+(b.statuses['implicit-unbound']??0))-((a.statuses.blocked??0)+(a.statuses['implicit-unbound']??0))||b.occurrences-a.occurrences||sort(a.sourceId,b.sourceId));
+  const {priorities,registryAdmission,registryRootWorklist}=registryCensusWorklists(entries);
   const sourceReviewByKind=Object.fromEntries(['spell','item'].map(kind=>{
     const rows=entries.filter(e=>e.kind===kind);
     const counts={exact:0,'unique-candidate':0,ambiguous:0,unmatched:0,'not-searched':0};
@@ -290,5 +268,5 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
     scope:'Default authored active party at each session level; all combat nodes, placements, abilities, strikes, and explicit hazard tiles, including conditional routes. Occurrences, not unique roots.',
     limitations:['Automated means default-on registry admission of the whole exact source (handler-proven element types). Other reviewed or scoped evidence remains partial until its route is native and default-on. A placed enemy Strike is automated when its weapon passes every static native Strike gate (strikeWeaponNativeIssues); context-dependent windows can still route an individual Strike to the legacy board path at runtime. Manual includes unverified, not only known unsupported mechanics.','Inventory is default starting gear plus native level advancement, not purchases or player choices. Mandatory class progression edges are inventoried; unmatched/decorated feature labels and equipment stay unresolved.','Gear whose exact source states no rule is listed under noCombatMechanics, outside counts.','Narrative-only hazards, unselected grants and equipment acquisition are not yet independently censused. Archive display matches are review leads only and never authorize execution or change automation status.'],
     noCombatMechanics:{total:noMechanicsEntries.length,entries:noMechanicsEntries},
-    counts:counts(entries),byKind,bySession,priorities,findings:enemyAudit.findings,entries};
+    counts:counts(entries),byKind,bySession,priorities,probeCoverage:campaignProbeCoverage(entries),sceneInventory:inventoryCampaignScenes(sessions),findings:enemyAudit.findings,entries};
 }

@@ -1,6 +1,9 @@
+import {monsterDamageHistoryModifiers} from './monsterDamageHistory';
+import {sereneSpellDamageFormula} from './sereneMutagenRules';
+import {timedConsumableStrikeDamageModifiers} from './timedConsumableEffects';
 import {innovationWeaponDieStep} from './inventorInnovation';
 import {overdriveStrikeDamage} from './inventorOverdrive';
-import {collectWeaponGroupPrecision,collectClassStrikeFlats} from '../imports/weaponGroupPrecision';
+import {collectClassStrikeFlats} from '../imports/weaponGroupPrecision';
 import { arcaneCascadeStrikeDamage } from '../../earlyClassFeatures';
 import {pointBlankDamage} from './fighterStances';
 import { championStrikeSpiritDamage } from '../progression/champion';
@@ -11,7 +14,7 @@ import { creatureDistanceFt } from '../combat/gridGeometry';
 import { liveWeaponTraitProfile,gravityWeaponDamage } from './weaponHistory';
 import { burnItAlchemicalFireBonus, applyBurnItPersistentFire } from '../../ancestryFeatEffects';
 import {collectOwnedWeaponSteps} from './weaponStepRules';
-import { collectStrikeDamageRiders,settleStrikeDamageRiders } from '../imports/strikeDamageRiders';
+import { collectStrikeDamageRiders,settleStrikeDamageRiders,ownedWeaponGroupPrecision } from '../imports/strikeDamageRiders';
 import { inheritedStrikeDamage } from '../imports/strikeFeatModifiers';
 import { stackModifiers } from '../resolution/modifiers';
 import {publishedKickbackModifiers} from '../imports/publishedKickback';
@@ -88,6 +91,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const damageModifiers=stackModifiers([
       {source:'Overdrive',type:'untyped',value:overdrive.base},
       ...publishedKickbackModifiers(attacker,weapon).damage,
+      ...monsterDamageHistoryModifiers(attacker,target),
+      ...timedConsumableStrikeDamageModifiers(attacker.conditions,weapon.damageDice),
       {source:'damage:status-bonus',type:'status',value:dmgStatusBonus},
       {source:'Gravity Weapon',type:'status',value:gravityWeaponDamage(attacker,weapon,round)},
       {source:'feat:Burn It! (alchemical fire)',type:'status',value:burnItAlchemicalFireBonus(attacker,weapon,weapon.sourceItemLevel)},
@@ -111,12 +116,9 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     // Forceful participates in the same typed stack, based on this weapon's attempts.
 
     // Precision damage (doubled on a crit; ignored by precision-immune targets).
-    const groupPrecision=collectWeaponGroupPrecision(attacker,weapon);
-    let precisionDmg = groupPrecision.flat;
-    for(const term of groupPrecision.dice){
-      baseDiceCount+=term.count;
-      for(let i=0;i<term.count;i++)precisionDmg+=roll(term.sides);
-    }
+    const groupPrecision=ownedWeaponGroupPrecision(attacker,weapon,roll);
+    let precisionDmg=groupPrecision.amount;
+    baseDiceCount+=groupPrecision.dice;
     const sneakWeaponOk = rogueSneakAttackWeaponEligible(attacker,weapon,profile.normalDie);
     const sneak=sneakAttackProfile(attacker);
     if (sneak.count > 0 && isOffGuard && sneakWeaponOk) {
@@ -259,9 +261,9 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     let spellExtra = 0;
     if (options?.extraSpellDamage) {
       baseDiceCount += countFormulaDice(options.extraSpellDamage.formula);
-      spellExtra = formula(options.extraSpellDamage.formula).total * immediateMultiplier;
+      spellExtra = formula(sereneSpellDamageFormula(attacker.conditions,options.extraSpellDamage.formula)).total * immediateMultiplier;
       extraPackets.push({amount:spellExtra,type:options.extraSpellDamage.type});
-      if(isCrit&&options.extraSpellDamage.persistent)persistentOnHit.push(options.extraSpellDamage.persistent);
+      if(isCrit&&options.extraSpellDamage.persistent)persistentOnHit.push({...options.extraSpellDamage.persistent,formula:sereneSpellDamageFormula(attacker.conditions,options.extraSpellDamage.persistent.formula)});
       runeNotes.push(`+${spellExtra} ${options.extraSpellDamage.type} (Spellstrike)`);
     }
 

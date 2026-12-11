@@ -1,3 +1,4 @@
+import {timedConsumableAllAroundVision} from '../integration/timedConsumableEffects';
 import {pincerAttackOffGuard} from '../integration/commanderTacticAuthority';
 import {publishedEnemyOffGuard} from '../imports/enemyEphemeralOffGuard';
 import type {Combatant} from '../../../types/pf2e';
@@ -27,6 +28,7 @@ export function isFlankedBy(
   attacker: Combatant,
   allCombatants: Combatant[]
 ): boolean {
+  if(timedConsumableAllAroundVision(target.conditions))return false;
   // Tiny creatures have 0 reach, so they can flank only with a reach weapon (RAW: the target must be in reach).
   if (attacker.size === 'Tiny' && !tinyHasReach(attacker)) return false;
 

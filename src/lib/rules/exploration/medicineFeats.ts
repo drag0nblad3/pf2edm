@@ -1,4 +1,5 @@
-import type {DegreeOfSuccess,ImportedFeat,SkillKey} from '../../../types/pf2e';
+import {projectCombatTemporarySkill} from '../integration/temporaryMutagenSkills';
+import type {Combatant,DegreeOfSuccess,ImportedFeat,SkillKey} from '../../../types/pf2e';
 import {evaluateCheckDegree} from '../resolution/checks';
 import {ALL_SKILLS} from '../../pf2eRules';
 type FeatOwner={feats?:readonly Pick<ImportedFeat,'name'|'extra'>[]};
@@ -59,9 +60,13 @@ export function treatWoundsDegree(mode:TreatWoundsMode,baseModifier:number,dc:nu
  return {total,degree};
 }
 
-/** A six-second round; the patient's feat, not the medic's, determines duration. */
+/** The investigator methodology and patient feats independently shorten immunity. */
+export function forensicMedicine(actor:{className?:string;playerSubclass?:string}):boolean{
+ return actor.className?.trim().toLowerCase()==='investigator'&&actor.playerSubclass?.trim().toLowerCase()==='forensic medicine';
+}
+/** One hour is 600 six-second encounter rounds. */
 export const GODLESS_BATTLE_MEDICINE_ROUNDS=600;
-type MedicineImmunityOwner={battleMedicineUsedOn?:readonly string[];battleMedicineUntilRound?:Readonly<Record<string,number>>};
+type MedicineImmunityOwner={className?:string;playerSubclass?:string;battleMedicineUsedOn?:readonly string[];battleMedicineUntilRound?:Readonly<Record<string,number>>};
 export function battleMedicineImmune(medic:MedicineImmunityOwner,patientId:string,round:number):boolean{
  return !!medic.battleMedicineUsedOn?.includes(patientId)||(medic.battleMedicineUntilRound?.[patientId]??0)>round;
 }
@@ -70,7 +75,7 @@ export function recordBattleMedicineImmunity(medic:MedicineImmunityOwner,patient
  const battleMedicineUsedOn=[...(medic.battleMedicineUsedOn??[])];
  const battleMedicineUntilRound={...medic.battleMedicineUntilRound};
  if(!battleMedicineImmune(medic,patient.id,round)){
-   if(shortBattleMedicineImmunity(patient))battleMedicineUntilRound[patient.id]=round+GODLESS_BATTLE_MEDICINE_ROUNDS;
+   if(shortBattleMedicineImmunity(patient)||forensicMedicine(medic))battleMedicineUntilRound[patient.id]=round+GODLESS_BATTLE_MEDICINE_ROUNDS;
    else {delete battleMedicineUntilRound[patient.id];battleMedicineUsedOn.push(patient.id);}
  }
  return {battleMedicineUsedOn,battleMedicineUntilRound};
@@ -78,8 +83,9 @@ export function recordBattleMedicineImmunity(medic:MedicineImmunityOwner,patient
 
 /** Fixed skill checks never roll a die; 10 is only a neutral degree evaluator
  * argument, not an actual natural result or eligible fortune reroll. */
-export function resolveSkillAssurance(owner:FeatOwner&{level:number;skillRanks?:Partial<Record<SkillKey,number>>},skill:SkillKey,dc:number){
- const total=assuranceResult(owner,skill,owner.level,owner.skillRanks?.[skill]??0);
+export function resolveSkillAssurance(owner:FeatOwner&{level:number;skillRanks?:Partial<Record<SkillKey,number>>}&Partial<Pick<Combatant,'id'|'conditions'|'skills'|'playerAttributes'|'sourceCharacterId'>>,skill:SkillKey,dc:number){
+ const projected=owner.id&&owner.conditions&&owner.skills?projectCombatTemporarySkill({id:owner.id,level:owner.level,conditions:owner.conditions,skills:owner.skills,skillRanks:owner.skillRanks,playerAttributes:owner.playerAttributes,sourceCharacterId:owner.sourceCharacterId},skill):undefined;
+ const total=assuranceResult(owner,skill,owner.level,projected?.rank??owner.skillRanks?.[skill]??0);
  if(total===undefined||!Number.isSafeInteger(dc))return undefined;
  return {total,degree:evaluateCheckDegree(10,total,dc)};
 }

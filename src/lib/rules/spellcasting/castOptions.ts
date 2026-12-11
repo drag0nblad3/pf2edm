@@ -1,4 +1,5 @@
 import {scrollCastOptions,type ScrollHands} from './scrollCasting';
+import {itemActivationCastOptions} from './itemSpellActivation';
 import {isGraveSpell,refreshGraveSpell} from '../../necromancerGraveSpells';
 import { arcaneBondAvailable } from './wizardArcaneBond';
 import {witchHex} from '../integration/witchPatrons';
@@ -16,7 +17,7 @@ import { isPreparedCaster, slotRanks, freeSlots, rankedSpells, cantrips, ensureP
 // What can be cast right now
 // ---------------------------------------------------------------------------
 
-export type CastKind = 'cantrip' | 'prepared' | 'spontaneous' | 'focus' | 'innate' | 'staff' | 'scroll';
+export type CastKind = 'cantrip' | 'prepared' | 'spontaneous' | 'focus' | 'innate' | 'staff' | 'scroll' | 'item';
 
 export interface CastRankChoice {
   rank: number;
@@ -47,6 +48,8 @@ export interface CastOption {
   /** Staff spells: charges this casting costs. */
   staffCost?: number;
   scrollItemId?: string;
+  /** Reviewed item activation: the carried item that produces the spell. */
+  activationItemId?: string;
   usable: boolean;
 }
 
@@ -242,7 +245,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
   const focusRank = Math.max(1, Math.ceil(pc.level / 2));
   for (const sp of pc.focusSpells ?? []) {
     const isFocusCantrip = Boolean(sp.isCantrip||lookupCompendiumSpell(sp.name)?.t.includes('cantrip'));
-    const resolved = isGraveSpell(sp)?refreshGraveSpell(sp,pc.level)??{...sp,manualOnly:true}:isFocusCantrip ? refreshCantrip({...sp,isFocus:true,isCantrip:true,rank:0}, pc.level) : heightenSpell(refreshPublishedRanked(sp,pc.level), Math.max(sp.rank, focusRank));
+    const resolved = isGraveSpell(sp)?(pc.className==='Necromancer'?refreshGraveSpell(sp,pc.level):undefined)??{...sp,manualOnly:true}:isFocusCantrip ? refreshCantrip({...sp,isFocus:true,isCantrip:true,rank:0}, pc.level) : heightenSpell(refreshPublishedRanked(sp,pc.level), Math.max(sp.rank, focusRank));
     const focusSpell = resolveElementalToss(resolved, pc.className ?? '', pc.playerSubclass ?? pc.subclass ?? '', pc.level);
     out.push({
       key: `f-${sp.id}`,
@@ -255,7 +258,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
       usable: (isFocusCantrip || fp > 0) && !(pc.hexCastThisTurn&&witchHex(sp)),
     });
   }
-  return [...out,...scrollCastOptions(pc)];
+  return [...out,...scrollCastOptions(pc),...itemActivationCastOptions(pc)];
 }
 
 /** Spends the slot for casting `option` at `rank`. Returns the caster list unchanged if nothing applies. */

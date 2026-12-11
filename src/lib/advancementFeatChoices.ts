@@ -1,7 +1,9 @@
 import {findDedication} from '../data/archetypes/dedications';
+import featLinks from '../data/compendium/feats-source-links.json';
+import {isDniFeat} from './compendium/contentDni';
 import {reviewedActionDedication} from './rules/imports/archetypeGrants';
 import {reviewedRecoveryDedication,ownsMedicDedication} from './rules/imports/archetypeRecovery';
-import {actionDedicationContext,applyArchetypeWeaponAcquisition} from './archetypeAdvancement';
+import {actionDedicationContext,applyArchetypeWeaponAcquisition,reviewedWeaponDedication} from './archetypeAdvancement';
 import type { CharacterSheet, ImportedFeat, ProficiencyRank } from '../types/pf2e';
 import { classAdvancementEntitlements, type ClassAdvancementEntitlements } from './characterSourceFacts';
 import { fitsRestrictedSkill, isSkillSlotFeat, skillFeatSlots } from './generalFeatSlots';
@@ -10,6 +12,7 @@ import { classifyImportedFeat } from './pf2eCompendium';
 import { ownedMaximumHpDelta } from './rules/imports/ownedVitalityRuntime';
 import { advancementParameterKind, advancementParameterOptions, validateAdvancementParameter, applyAdvancementParameter } from './advancementFeatParameters';
 import { checkFeatEligibility, contextFromCharacter, featKind, canonicalFeatName } from './rulesFilter';
+import {knownKineticElements,blastElements} from './playerRules';
 
 export type AdvancementFeatEntitlement=ClassAdvancementEntitlements['featSlots'][number]|{kind:'free-archetype';restriction?:undefined};
 /** Authority is supplied by the campaign, never by a submitted feat pick. */
@@ -21,16 +24,21 @@ export function advancementFeatSlots(className:string,level:number,freeArchetype
  * are admitted. Other acquisition effects still need their own transaction. */
 function fixedSkillDedication(feat:CompendiumFeat){
  const def=findDedication(feat.n);
- return def&&feat.sourceId==='feats:'+def.foundryId&&def.skills?.length&&def.skills.every(g=>g.kind==='expert')&&
+ return def&&feat.sourceId==='feats:'+def.foundryId&&!isDniFeat(feat.n,feat.sourceId)&&def.skills?.length&&def.skills.every(g=>g.kind==='expert')&&
  !def.option&&(!def.manual?.length||reviewedRecoveryDedication(feat))&&!def.armor&&!def.martialWeapons&&!def.unarmedTrained&&!def.familiarity&&!def.fistD6&&!def.lethalUnarmed&&!def.grants?.length&&!def.grantsIfOwned?.length&&!def.bonusSkillFeat&&!def.focusSpells&&!def.classDC&&!def.spellcasting&&!def.companion&&!def.languages?.length&&!def.lores?.length?def:undefined;
 }
 export function applyOwnedDedicationSkillFloors(pc:CharacterSheet):CharacterSheet{
  const skills={...pc.skills};let changed=false;
  for(const feat of pc.feats){
-  if(feat.category!=='Archetype'||!feat.slot||feat.level>pc.level)continue;
+  if(feat.category!=='Archetype'||!feat.slot||!Number.isSafeInteger(feat.level)||feat.level>pc.level)continue;
   const def=findDedication(feat.name);
-  if(!def||feat.publishedFeatSourceId!=='feats:'+def.foundryId)continue;
-  if(reviewedRecoveryDedication({n:feat.name,sourceId:feat.publishedFeatSourceId})&&!ownsMedicDedication(pc))continue;
+  if(!def||feat.level<def.level||def.className?.toLowerCase()===pc.className.toLowerCase())continue;
+  const sourceId='feats:'+def.foundryId;
+  const ownsSource=(row:ImportedFeat)=>row.name===def.name&&row.category==='Archetype'&&!!row.slot&&
+   Number.isSafeInteger(row.level)&&row.level>=def.level&&row.level<=pc.level&&
+   (row.sourceLink?row.sourceLink.documentId===sourceId&&row.sourceLink.revision===featLinks.revision&&(!row.publishedFeatSourceId||row.publishedFeatSourceId===sourceId):row.publishedFeatSourceId===sourceId);
+  if(!ownsSource(feat)||isDniFeat(def.name,sourceId)||pc.feats.filter(ownsSource).length!==1)continue;
+  if(reviewedRecoveryDedication({n:feat.name,sourceId})&&!ownsMedicDedication(pc))continue;
   for(const g of def.skills??[]){
    if(g.kind!=='expert')continue;
    const current=skills[g.skill];if(!current)continue;
@@ -58,9 +66,14 @@ export function featNeedsSelection(feat:CompendiumFeat):boolean {
 
 function fitsSlot(pc:CharacterSheet,slot:AdvancementFeatEntitlement,feat:CompendiumFeat,extra?:string):boolean {
   const kind=featKind(feat);
-  if(slot.kind==='free-archetype')return kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&(!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat));
+  if(pc.className==='Kineticist'&&feat.t.includes('impulse')){
+    const owned=knownKineticElements([pc.subclass??'',...pc.specials]);
+    const elements=Object.keys(blastElements).filter(e=>feat.t.includes(e));
+    if(!owned.length||elements.some(e=>!owned.includes(e as typeof owned[number])))return false;
+  }
+  if(slot.kind==='free-archetype')return kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&(!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat)||reviewedWeaponDedication(feat));
   if(slot.kind==='class')return kind==='class'&&feat.t.includes(pc.className.trim().toLowerCase())||
-    kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&(!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat));
+    kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&(!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat)||reviewedWeaponDedication(feat));
   if(slot.kind==='general')return kind==='general'||kind==='skill'&&feat.t.includes('general');
   if(slot.kind==='ancestry')return kind==='ancestry'&&!feat.t.includes('lineage')&&
     !/you can (?:select|take) this feat only at (?:1st|first) level/i.test(feat.d);
@@ -163,7 +176,7 @@ export function settleAdvancementFeatChoices(
 
 /** One validated acquisition on the inert projection. Used by both explicit
  * settlement and automatic intent search; never publishes partial choices. */
-function acquireAdvancementFeat(character:CharacterSheet,pick:AdvancementFeatPick,freeArchetype=false):
+export function acquireAdvancementFeat(character:CharacterSheet,pick:AdvancementFeatPick,freeArchetype=false):
  {ok:true;character:CharacterSheet;record:ImportedFeat;highlight:string}|{ok:false;reason:string}{
     const slots=advancementFeatSlots(character.className,character.level,freeArchetype);
     if(!slots)return {ok:false,reason:'Unknown advancement level or class'};
@@ -250,4 +263,19 @@ export function nextAdvancementFeatOptions(staged:CharacterSheet,prefix:readonly
  }
  const slotIndex=prefix.length,complete=slotIndex===slots.length;
  return {ok:true,character,slotIndex,complete,candidates:complete?[]:advancementFeatCandidates(character,slotIndex,undefined,freeArchetype)};
+}
+
+/** Fill only the independently authorized bonus slot on an already projected
+ * saved iconic plan. Ordinary iconic acquisitions remain owned by that plan. */
+export function acquireSavedPlanFreeArchetype(staged:CharacterSheet):AdvancementFeatSettlement{
+ const slots=advancementFeatSlots(staged.className,staged.level,true);
+ const index=slots?.findIndex(s=>s.kind==='free-archetype')??-1;
+ if(index<0||staged.feats.some(f=>f.isFreeArchetype&&f.level===staged.level))
+  return {ok:false,reason:'Missing or already occupied Free Archetype entitlement'};
+ for(const candidate of advancementFeatCandidates(staged,index,undefined,true)){
+  if(candidate.status!=='eligible'||!candidate.feat.sourceId)continue;
+  const result=acquireAdvancementFeat(staged,{slotIndex:index,sourceId:candidate.feat.sourceId},true);
+  if(result.ok)return {ok:true,character:result.character,acquired:[result.record],highlights:[result.highlight]};
+ }
+ return {ok:false,reason:'No validated Free Archetype acquisition for this saved plan'};
 }

@@ -1,0 +1,212 @@
+import type {CharacterSheet,Combatant,ConditionInstance,ConsumableItem,SkillKey} from '../../../types/pf2e';
+import type {NumericModifier} from '../resolution/modifiers';
+import type {DegreeAdjustment} from '../resolution/checks';
+import {ALL_SKILLS} from '../../pf2eRules';
+
+type Rank=0|2|4|6|8;
+type ChoicePhase='creation'|'activation';
+export type TemporarySkillKey=SkillKey|`lore:${string}`;
+type Rule={phase:ChoicePhase;mode:'at-least-trained'|'untrained';value:number;seconds:number;intOnly?:true};
+export const temporaryMutagenSkillRules:Readonly<Record<string,Rule>>={
+ 'equipment:ZGojRKG1yYiVWemR':{phase:'creation',mode:'at-least-trained',value:3,seconds:3600,intOnly:true},
+ 'equipment:VBK9i74dry8yf8f0':{phase:'creation',mode:'at-least-trained',value:4,seconds:3600},
+ 'equipment:YwRAHWW8yUI07sy9':{phase:'activation',mode:'untrained',value:1,seconds:60},
+ 'equipment:lIExlUFBKvBue8hb':{phase:'activation',mode:'untrained',value:2,seconds:600},
+ 'equipment:uggpIk6vguWFXVli':{phase:'activation',mode:'untrained',value:3,seconds:3600},
+ 'equipment:uD5vRYVOXNJ53sEE':{phase:'activation',mode:'untrained',value:4,seconds:3600},
+};
+export interface TemporaryMutagenSkillChoice{
+ sourceId:string;itemId:string;skill:TemporarySkillKey;selectedAt:ChoicePhase;
+}
+export interface TemporaryMutagenSkillGrant extends TemporaryMutagenSkillChoice{
+ recipientId:string;originalRank:Rank;
+}
+const rank=(r:unknown):r is Rank=>typeof r==='number'&&[0,2,4,6,8].includes(r);
+const ruleFor=(id:string)=>Object.hasOwn(temporaryMutagenSkillRules,id)?temporaryMutagenSkillRules[id]:undefined;
+const skillRow=(s:string)=>ALL_SKILLS.find(k=>k.key===s);
+/** Stable ordinary Lore subject, matching saved Lore names without guessing
+ * from creature names. Special class statistics retain their own owners. */
+export function mutagenLoreSubject(name:string):string|undefined{
+ const subject=name.trim().toLowerCase().replace(/^lore[: ]+/,'').replace(/\s+lore$/,'').trim().replace(/\s+/g,' ');
+ if(!subject||subject.length>80||!/[a-z]/.test(subject)||!/^[-a-z0-9 '&]+$/.test(subject)||['bardic','esoteric','universal','lore'].includes(subject))return;
+ return subject;
+}
+export function parseTemporarySkillKey(raw:string):TemporarySkillKey|undefined{
+ if(typeof raw!=='string')return;
+ if(skillRow(raw))return raw as SkillKey;
+ if(!raw.startsWith('lore:'))return;
+ const subject=mutagenLoreSubject(raw.slice(5));
+ return subject?'lore:'+subject as TemporarySkillKey:undefined;
+}
+export function creationMutagenSkillChoices(sourceId:string|undefined){
+ const rule=sourceId?ruleFor(sourceId):undefined;
+ return rule?.phase==='creation'?ALL_SKILLS.filter(s=>!rule.intOnly||s.ability==='int'):undefined;
+}
+function validSkillForRule(rule:Rule,skill:TemporarySkillKey){
+ const normalized=parseTemporarySkillKey(skill),row=skillRow(skill);
+ return normalized===skill&&(!rule.intOnly||row?.ability==='int'||skill.startsWith('lore:'));
+}
+/** A creation choice is fixed to a distinct physical dose or homogeneous
+ * stack; activation selections must never be written onto a consumable. */
+export function createdMutagenChoice(sourceId:string,itemId:string,raw:string|undefined):TemporaryMutagenSkillChoice|undefined{
+ const rule=ruleFor(sourceId),skill=raw?parseTemporarySkillKey(raw):undefined;
+ if(rule?.phase!=='creation'||!itemId||!skill||!validSkillForRule(rule,skill))return;
+ return {sourceId,itemId,skill,selectedAt:'creation'};
+}
+export function storedMutagenChoice(item:ConsumableItem):TemporaryMutagenSkillChoice|undefined{
+ const c=item.mutagenSkillChoice;
+ if(!c||typeof c!=='object'||typeof c.skill!=='string'||!item.equipmentSourceId)return;
+ const validated=createdMutagenChoice(item.equipmentSourceId,item.id,c.skill);
+ return validated&&c.sourceId===validated.sourceId&&c.itemId===validated.itemId&&c.selectedAt==='creation'&&c.skill===validated.skill?validated:undefined;
+}
+export function temporarySkillProficiency(level:number,r:Rank):number{
+ if(!Number.isSafeInteger(level)||level<1||level>20||!rank(r))throw RangeError('Invalid temporary skill proficiency');
+ return r===0?0:level+r;
+}
+/** Validate creation-time choices against the exact physical item; activation
+ * choices are distinct and must not be silently synthesized at creation.
+ * Named Lore requires a separate stable identity and is not guessed here. */
+export function bindTemporaryMutagenSkillChoice(sourceId:string,itemId:string,choice:TemporaryMutagenSkillChoice|undefined,recipientId:string,originalRank:number|undefined):TemporaryMutagenSkillGrant|undefined{
+ const rule=ruleFor(sourceId);
+ if(!rule||!choice||!validSkillForRule(rule,choice.skill)||!itemId||!recipientId||choice.sourceId!==sourceId||choice.itemId!==itemId||choice.selectedAt!==rule.phase||!rank(originalRank)||rule.mode==='untrained'&&originalRank===0)return;
+ return {...choice,recipientId,originalRank};
+}
+export interface TemporarySkillBasis {recipientId:string;level:number;skill:TemporarySkillKey;rank:number|undefined;base:number;attribute:number|undefined}
+export interface TemporarySkillProjection{rank:Rank;base:number;sourceId:string;proficiencyDelta:number}
+/** Replace the actual rank contribution, not the entire statistic or a
+ * typed bonus. The caller must remove verified baked item contributions
+ * first. Unknown imported totals, duplicate grants, changed rank and
+ * foreign recipients fail closed; no permanent rank is mutated. */
+export function projectTemporarySkill(conditions:readonly ConditionInstance[],basis:TemporarySkillBasis):TemporarySkillProjection|undefined{
+ if(!rank(basis.rank)||!Number.isSafeInteger(basis.attribute)||!Number.isSafeInteger(basis.level)||basis.level<1||basis.level>20)return;
+ const matching=conditions.filter(c=>c.temporaryMutagenSkill!==undefined);
+ if(matching.length!==1)return;
+ const c=matching[0],g=c.temporaryMutagenSkill!,rule=ruleFor(g.sourceId);
+ if(!rule||c.name!=='Consumable Effect'||c.sourceId!==g.sourceId||c.applicationId!=='activation:preventive-dose'||c.value!==rule.value||
+  !Number.isSafeInteger(c.expiresAtSeconds)||c.expiresAtSeconds!<0||c.durationRounds!==undefined||c.expiresAt!==undefined||c.expiresOnId!==undefined||
+  g.recipientId!==basis.recipientId||g.skill!==basis.skill||g.originalRank!==basis.rank||
+  !bindTemporaryMutagenSkillChoice(g.sourceId,g.itemId,g,g.recipientId,basis.rank))return;
+ const old=temporarySkillProficiency(basis.level,basis.rank);
+ if(basis.base!==basis.attribute!+old)return;
+ const effective:Rank=rule.mode==='untrained'?0:Math.max(2,basis.rank) as Rank;
+ const delta=temporarySkillProficiency(basis.level,effective)-old;
+ return {rank:effective,base:basis.base+delta,sourceId:g.sourceId,proficiencyDelta:delta};
+}
+export function projectCombatTemporarySkill(actor:Pick<Combatant,'id'|'level'|'conditions'|'skills'|'playerAttributes'|'sourceCharacterId'>&{skillRanks?:Partial<Record<SkillKey,number>>},skill:SkillKey,base=actor.skills?.[skill]??0){
+ const row=skillRow(skill);
+ return row?projectTemporarySkill(actor.conditions??[],{recipientId:actor.sourceCharacterId??actor.id,level:actor.level,skill,rank:actor.skillRanks?.[skill],base,attribute:actor.playerAttributes?.[row.ability]}):undefined;
+}
+export function projectExplorationTemporarySkill(actor:CharacterSheet,skill:SkillKey){
+ const row=skillRow(skill),stat=actor.skills?.[skill];
+ return row&&stat?projectTemporarySkill(actor.persistentConditions??[],{recipientId:actor.id,level:actor.level,skill,rank:stat.profRank,base:stat.modifier,attribute:actor.attributes?.[row.ability]}):undefined;
+}
+
+/** Check-scope contributions for the same structurally verified staged grant.
+ * These are not item-admission authority; the native item owner must still
+ * prove the selected recipient and rank before publishing such a grant. */
+function stagedChoiceEffect(conditions:readonly ConditionInstance[]){
+ const candidates=conditions.filter(c=>c.temporaryMutagenSkill!==undefined);
+ if(candidates.length!==1)return;
+ const c=candidates[0],g=c.temporaryMutagenSkill!,rule=ruleFor(g.sourceId);
+ if(!rule||c.name!=='Consumable Effect'||c.sourceId!==g.sourceId||c.applicationId!=='activation:preventive-dose'||c.value!==rule.value||
+  !Number.isSafeInteger(c.expiresAtSeconds)||c.expiresAtSeconds!<0||c.durationRounds!==undefined||c.expiresOnId!==undefined||c.expiresAt!==undefined||
+  !bindTemporaryMutagenSkillChoice(g.sourceId,g.itemId,g,g.recipientId,g.originalRank))return;
+ return {g,rule};
+}
+const social=['deception','diplomacy','intimidation','performance'];
+const knowledge=['arcana','crafting','lore','occultism','society'];
+export function stagedChoiceSkillModifiers(conditions:readonly ConditionInstance[],skill:string,action?:string):NumericModifier[]{
+ const a=stagedChoiceEffect(conditions);if(!a)return [];
+ const {g,rule}=a,source=g.sourceId;
+ if(rule.mode==='untrained')return social.includes(skill)?[{source,type:'item',value:rule.value}]:knowledge.includes(skill)?[{source,type:'item',value:-2}]:[];
+ return [...(knowledge.includes(skill)||action==='recall-knowledge'?[{source,type:'item' as const,value:rule.value}]:[]),...(['athletics','acrobatics'].includes(skill)?[{source,type:'untyped' as const,value:-2}]:[])];
+}
+export function stagedChoiceSkillDegrees(conditions:readonly ConditionInstance[],skill:string,action:string):DegreeAdjustment[]{
+ const a=stagedChoiceEffect(conditions);if(!a)return [];
+ const {g,rule}=a,source=g.sourceId;
+ if(rule.mode==='untrained')return [...(social.includes(skill)?[{source,from:'criticalFailure' as const,to:'failure' as const}]:[]),...(action==='recall-knowledge'?[{source,from:'failure' as const,to:'criticalFailure' as const}]:[])];
+ return action==='recall-knowledge'?[{source,from:'criticalFailure',to:'failure'}]:[];
+}
+export function stagedChoiceWeaponAttackDrawbacks(conditions:readonly ConditionInstance[]):NumericModifier[]{
+ const a=stagedChoiceEffect(conditions);
+ return a?.rule.mode==='at-least-trained'?[{source:a.g.sourceId,type:'untyped',value:-2}]:[];
+}
+
+/** Existing named Lores have a single stable subject and decomposed
+ * Intelligence + proficiency base. An explicitly chosen new Cognitive Lore
+ * is a temporary trained statistic only; never append it to saved Lores. */
+type Lore={name:string;modifier:number;profRank?:Rank};
+type LoreOwner={recipientId:string;level:number;intelligence:number|undefined;lores:readonly Lore[];conditions:readonly ConditionInstance[]};
+export function projectTemporaryLores(owner:LoreOwner):Lore[]{
+ const a=stagedChoiceEffect(owner.conditions),raw=[...owner.lores];
+ if(!a||a.g.recipientId!==owner.recipientId||!a.g.skill.startsWith('lore:'))return raw;
+ const subject=a.g.skill.slice(5),matching=raw.filter(l=>mutagenLoreSubject(l.name)===subject);
+ if(matching.length>1)return raw;
+ const original=matching[0]??(a.rule.mode==='at-least-trained'&&Number.isSafeInteger(owner.intelligence)?{name:subject+' Lore',modifier:owner.intelligence!,profRank:0 as const}:undefined);
+ if(!original)return raw;
+ const projected=projectTemporarySkill(owner.conditions,{recipientId:owner.recipientId,level:owner.level,skill:a.g.skill,rank:original.profRank,base:original.modifier,attribute:owner.intelligence});
+ if(!projected)return raw;
+ const next={...original,modifier:projected.base,profRank:projected.rank};
+ return matching.length?raw.map(l=>l===original?next:l):[...raw,next];
+}
+export function combatTemporaryLores(actor:Pick<Combatant,'id'|'sourceCharacterId'|'level'|'lores'|'conditions'|'playerAttributes'>){
+ return projectTemporaryLores({recipientId:actor.sourceCharacterId??actor.id,level:actor.level,intelligence:actor.playerAttributes?.int,lores:actor.lores??[],conditions:actor.conditions??[]});
+}
+export function explorationTemporaryLores(actor:CharacterSheet){
+ return projectTemporaryLores({recipientId:actor.id,level:actor.level,intelligence:actor.attributes?.int,lores:actor.lores??[],conditions:actor.persistentConditions??[]});
+}
+
+/** Read effective ranks only at action/statistic consumers, never builder
+ * prerequisites or advancement. Partial legacy owners retain their recorded
+ * rank until a complete, independently decomposed temporary basis exists. */
+type ExplorationRankOwner=Pick<CharacterSheet,'skills'>&Partial<Pick<CharacterSheet,'id'|'level'|'attributes'|'persistentConditions'>>;
+export function effectiveExplorationSkillRank(actor:ExplorationRankOwner,skill:SkillKey){
+ const stat=actor.skills?.[skill],row=skillRow(skill);
+ if(!stat||!row||!actor.id||!Number.isSafeInteger(actor.level)||!actor.attributes)return stat?.profRank;
+ return projectTemporarySkill(actor.persistentConditions??[],{recipientId:actor.id,level:actor.level!,skill,rank:stat.profRank,base:stat.modifier,attribute:actor.attributes[row.ability]})?.rank??stat.profRank;
+}
+type CombatRankOwner={skillRanks?:Partial<Record<string,number>>}&Partial<Pick<Combatant,'id'|'level'|'conditions'|'skills'|'playerAttributes'|'sourceCharacterId'>>;
+export function effectiveCombatSkillRank(actor:CombatRankOwner,skill:SkillKey){
+ const original=actor.skillRanks?.[skill];
+ if(!actor.id||!actor.skills||!Number.isSafeInteger(actor.level)||!actor.playerAttributes)return original;
+ const row=skillRow(skill);
+ return row?projectTemporarySkill(actor.conditions??[],{recipientId:actor.sourceCharacterId??actor.id,level:actor.level!,skill,rank:original,base:actor.skills[skill]??0,attribute:actor.playerAttributes[row.ability]})?.rank??original:original;
+}
+
+export function validTemporaryMutagenGrant(condition:ConditionInstance):boolean{
+ return !!stagedChoiceEffect([condition]);
+}
+/** Activation is tied to current, known, unmodified proficiency. A saved
+ * creation choice is never replaced by the request's activation choice. */
+function choiceBasis(actor:Combatant,skill:TemporarySkillKey,allowNewLore:boolean){
+ if(!actor.sourceCharacterId||actor.side!=='pc'||actor.companionKind||actor.masterCombatantId||!actor.playerAttributes||!Number.isSafeInteger(actor.level)||actor.level<1||actor.level>20)return;
+ if(skill.startsWith('lore:')){
+  const subject=skill.slice(5),lores=(actor.lores??[]).filter(l=>mutagenLoreSubject(l.name)===subject);
+  if(lores.length>1||!lores.length&&!allowNewLore)return;
+  const original=lores[0]??{profRank:0,modifier:actor.playerAttributes.int};
+  return {rank:original.profRank,base:original.modifier,attribute:actor.playerAttributes.int};
+ }
+ const row=skillRow(skill);
+ return row?{rank:actor.skillRanks?.[row.key],base:actor.skills?.[row.key],attribute:actor.playerAttributes[row.ability]}:undefined;
+}
+export function prepareTemporaryMutagenGrant(item:ConsumableItem,actor:Combatant,activationSkill?:string):TemporaryMutagenSkillGrant|undefined{
+ const sourceId=item.equipmentSourceId,rule=sourceId&&ruleFor(sourceId);
+ if(!sourceId||!rule||!item.id||item.infused||item.quickAlchemyExpiry||item.category!=='elixir')return;
+ const selected=rule.phase==='creation'?activationSkill===undefined?storedMutagenChoice(item):undefined:
+  item.mutagenSkillChoice===undefined&&activationSkill?parseTemporarySkillKey(activationSkill):undefined;
+ const choice=typeof selected==='string'?{sourceId,itemId:item.id,skill:selected,selectedAt:'activation' as const}:selected;
+ if(!choice)return;
+ const basis=choiceBasis(actor,choice.skill,rule.mode==='at-least-trained');
+ if(!basis||!rank(basis.rank)||!Number.isSafeInteger(basis.attribute)||basis.base!==basis.attribute!+temporarySkillProficiency(actor.level,basis.rank))return;
+ return bindTemporaryMutagenSkillChoice(sourceId,item.id,choice,actor.sourceCharacterId!,basis.rank);
+}
+export function activationMutagenSkillOptions(item:ConsumableItem,actor:Combatant):{key:TemporarySkillKey;label:string}[]{
+ if(!item.equipmentSourceId||ruleFor(item.equipmentSourceId)?.phase!=='activation')return [];
+ const skills=ALL_SKILLS.map(s=>({key:s.key as TemporarySkillKey,label:s.label}));
+ const lores=(actor.lores??[]).flatMap(l=>{const s=mutagenLoreSubject(l.name);return s?[{key:('lore:'+s) as TemporarySkillKey,label:l.name}]:[];});
+ return [...skills,...lores].filter(s=>!!prepareTemporaryMutagenGrant(item,actor,s.key));
+}
+/** Coverage gate, not a UI override or default rank choice. The transaction
+ * plumbing is ready, but do not spend a dose until remaining rank-sensitive
+ * gameplay consumers and social degree outcomes are independently verified. */
+export const temporaryMutagenActivationIssue='Temporary skill choice activation awaits rank-sensitive action and social outcome verification.';

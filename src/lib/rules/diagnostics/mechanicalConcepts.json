@@ -992,6 +992,34 @@
     "stage": "defined"
   },
   {
+    "id": "equipment.spell-activation",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/spellcasting/itemSpellActivation.ts",
+      "symbol": "itemActivationCastOptions"
+    },
+    "testCandidate": "tests/rules-item-spell-activation.cases.ts",
+    "integrationEvidence": [
+      "src/lib/combatCarriedItems.ts: ordinaryCombatItems projects worn, invested activation links",
+      "src/lib/rules/spellcasting/castOptions.ts: buildCastOptions offers kind 'item' options",
+      "src/lib/rules/integration/primitiveSpellBinding.ts: primitiveSpellRow binds the activation cost, fixed rank and traits to the reviewed spell program"
+    ]
+  },
+  {
+    "id": "equipment.transform-into-object",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/transformedObjectItems.ts",
+      "symbol": "createObjectItemHandler"
+    },
+    "testCandidate": "tests/rules-object-items.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/basicCombatResolver.ts: registers the handler and the root Manipulate reaction policy",
+      "src/lib/rules/integration/battlefieldObjects.ts: projectBattlefieldTiles replays committed object receipts onto the map",
+      "src/lib/rules/integration/boardMovementHandler.ts: ladderClimbDc sets the Climb DC for climbs that use a placed ladder"
+    ]
+  },
+  {
     "id": "exploration.activity",
     "stage": "integrated",
     "implementation": {

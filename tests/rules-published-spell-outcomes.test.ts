@@ -64,6 +64,7 @@ const sand=heightenSpell(resolveSpellEntry('Glass Sand',3,'arcane',5),6);
 assert.equal(sand.damageFormula,'10d6');
 assert.equal(sand.areaRadiusFt,60);
 assert.deepEqual(resolveSpellSaveOutcome(sand,'failure',[],context).persistent,[{formula:'1',type:'bleed'}]);
+assert.deepEqual(resolveSpellSaveOutcome(sand,'failure',[],{...context,spellDC:28}).persistent,[{formula:'1',type:'bleed',counteractTarget:{kind:'spell',rank:6,dc:28}}]);
 assert.deepEqual(resolveSpellSaveOutcome(sand,'criticalFailure',[],context).persistent,[{formula:'2',type:'bleed'}]);
 const despair=heightenSpell(resolveSpellEntry('Agonizing Despair',3,'occult',5),5);
 assert.equal(despair.damageFormula,'8d6');
@@ -233,7 +234,7 @@ console.log('Player Core spell migration: condition-only spells, no damage roll,
    assert.equal(ash.rangeFt,120);
    for(const [i,degree] of degrees.entries()){
      const result=resolveSpellSaveOutcome(ash,degree,[],{...context,casterLevel:rank*2,spellDC:23});
-     assert.deepEqual(result.conditions,i<2?[]:[{name:'Sickened',value:i-1,spellDC:23}]);
+     assert.deepEqual(result.conditions,i<2?[]:[{name:'Sickened',value:i-1,spellDC:23,counteractTarget:{kind:'spell',rank,dc:23}}]);
      assert.deepEqual(result.packets,[]);
    }
  }
@@ -244,7 +245,7 @@ console.log('Player Core spell migration: condition-only spells, no damage roll,
    assert.equal(vomit.targetType,'aoeCone');
    for(const [i,degree] of degrees.entries()){
      const result=resolveSpellSaveOutcome(vomit,degree,[],{...context,spellDC:19});
-     assert.deepEqual(result.conditions,i<2?[]:[{name:'Sickened',value:1,spellDC:19}]);
+     assert.deepEqual(result.conditions,i<2?[]:[{name:'Sickened',value:1,spellDC:19,counteractTarget:{kind:'spell',rank,dc:19}}]);
    }
    assert.deepEqual(resolveSpellSaveOutcome(vomit,'failure',[],context).conditions,[{name:'Sickened',value:1}]);
  }
@@ -374,47 +375,5 @@ console.log('Player Core spell migration: condition-only spells, no damage roll,
      }
    }
  }
- {
-   const get=(name:string,rank:number,cost:1|2|3)=>{
-     const sp=heightenSpell(resolveSpellEntry(name,1,'arcane',1),rank);
-     const selected=resolveCastVariant(sp,cost,rank*2);
-     assert.ok(selected.ok);
-     return selected.spell;
-   };
-   for(let rank=1;rank<=10;rank++){
-     const one=get('Concordant Choir',rank,1),two=get('Concordant Choir',rank,2),three=get('Concordant Choir',rank,3);
-     assert.equal(one.damageFormula,rank+'d4');
-     assert.equal(two.damageFormula,(rank*2)+'d4');
-     assert.equal(three.damageFormula,(rank*2)+'d4');
-     assert.equal(one.traits?.includes('manipulate'),false);
-     assert.equal(two.traits?.includes('manipulate'),true);
-     assert.equal(three.areaRadiusFt,30);
-     const ram=get('Kinetic Ram',rank,2);
-     assert.equal(ram.damageFormula,'1d6');
-     assert.equal(resolveSpellSaveOutcome(ram,'failure',[{amount:6,type:'bludgeoning'}],context).packets.length,0);
-     const crit=resolveSpellSaveOutcome(ram,'criticalFailure',[{amount:6,type:'bludgeoning'}],context);
-     assert.equal(crit.packets[0].amount,6);
-     assert.deepEqual(crit.forcedMovement,{direction:'away',feet:40});
-     assert.deepEqual(crit.conditions,[{name:'Prone'}]);
-     const pull=get('Gravitational Pull',rank,3);
-     assert.deepEqual(pull.targetCount,{min:1,max:5});
-     assert.deepEqual(resolveSpellSaveOutcome(pull,'failure',[],context).forcedMovement,{direction:'toward',feet:10});
-     assert.deepEqual(resolveSpellSaveOutcome(get('Gravitational Pull',rank,2),'failure',[],context).forcedMovement,{direction:'toward',feet:20});
-   }
-   const hit=lookupCompendiumSpell('Concordant Choir')!;
-   const meta:Pick<SpellEntry,'id'|'name'|'rank'|'tradition'|'isFocus'|'isCantrip'|'isInnate'>={id:'choir',name:hit.n,rank:1,tradition:'divine'};
-   for(const wrong of [{...hit,src:'Other source'},{...hit,rng:'60 feet'},{...hit,a:'2'},{...hit,t:['concentrate','fire']}]){
-     const spell=spellFromCompendium(wrong,meta,1);
-     assert.equal(spell.rankProfiles,undefined);
-   }
-   const choir=resolveSpellEntry('Concordant Choir',1,'divine',1);
-   const bad=structuredClone(choir);
-   bad.castVariants!.variants[0].traits=['concentrate','fire'];
-   assert.ok(validateCastVariants(bad,1));
-   const caster={id:'caster',x:1,y:2,zFt:0,size:'Medium',side:'pc',conditions:[],weapons:[]} as unknown as Combatant;
-   const target={id:'target',x:5,y:2,zFt:0,size:'Medium',side:'enemy',conditions:[],weapons:[]} as unknown as Combatant;
-   const pulled=settleRadialForcedMovement([caster,target],caster.id,target.id,{direction:'toward',feet:20},{gridWidth:8,gridHeight:8},new Map());
-   assert.equal(pulled.status,'moved');
-   assert.equal(pulled.state[1].x,2);
-   assert.equal(pulled.distanceFt,15);
- }
+
+import './rules-published-spell-outcomes.variants.cases';

@@ -1,4 +1,5 @@
 import type {CharacterSheet,ImportedFeat,SkillKey} from '../../../types/pf2e';
+import {projectExplorationTemporarySkill} from '../integration/temporaryMutagenSkills';
 import {explorationSkillModifier} from './untrainedImprovisation';
 import {ownedUntrainedProficiency} from '../imports/ownedGrantRuntime';
 
@@ -29,6 +30,6 @@ export function canAttemptSkillAction(owner:SkillActionOwner,actualRank:number|u
 /** Select eligible practitioners by the same rolled modifier as resolution.
  * Missing skill/rank evidence is not an untrained statistic. */
 export function skillActionCandidates(party:readonly CharacterSheet[],skill:SkillKey,requiredRank:0|2|4|6|8):CharacterSheet[]{
- return party.filter(pc=>canAttemptSkillAction(pc,pc.skills?.[skill]?.profRank,requiredRank))
+ return party.filter(pc=>canAttemptSkillAction(pc,projectExplorationTemporarySkill(pc,skill)?.rank??pc.skills?.[skill]?.profRank,requiredRank))
   .sort((a,b)=>explorationSkillModifier(b,skill)-explorationSkillModifier(a,skill));
 }

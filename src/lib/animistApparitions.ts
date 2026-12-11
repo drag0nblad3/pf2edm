@@ -8,7 +8,7 @@ import {ensurePreparedSlots} from './rules/spellcasting/preparation';
 import {reducedPreparedCapacity} from './reducedPreparedCasting';
 import {ownsClassChoice} from './rules/imports/classChoiceAuthority';
 
-export const animistApparitions=catalog.revision===characterSourceRevision?catalog.records:[];
+export const animistApparitions=catalog.revision===characterSourceRevision?catalog.records.filter(a=>a.rarity==='common'):[];
 export const apparitionCount=(level:number)=>level>=15?4:level>=7?3:2;
 export const defaultApparitions=(level:number)=>animistApparitions.slice(0,apparitionCount(level)).map(a=>a.id);
 export function validApparitions(level:number,ids:readonly string[]|undefined){

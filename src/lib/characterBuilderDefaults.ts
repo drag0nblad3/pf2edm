@@ -26,7 +26,7 @@ import { auditArchetypeSlots, type ArchetypePick } from './archetypeFeatSlots';
 import { resolveDedications } from './archetypeDedications';
 import { findDedication } from '../data/archetypes/dedications';
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
-import { BUILDER_BACKGROUNDS } from '../data/characterBuilder/backgrounds';
+import { BUILDER_BACKGROUNDS, resolveBuilderBackground } from '../data/characterBuilder/backgrounds';
 import { BUILDER_CLASSES, psychicMind } from '../data/characterBuilder/classes';
 import { SPELL_POOL_BY_TRADITION } from '../data/characterBuilder/spellPools';
 
@@ -39,7 +39,7 @@ import { builderLockedSkills, resolveClassTradition, recommendedWitchBook, compu
  * from imported characters. Unknown prerequisites are flagged for review. */
 export function auditDraftArchetypes(draft: CharacterBuilderDraft) {
   const cls = BUILDER_CLASSES.find(c=>c.name===draft.className) ?? BUILDER_CLASSES[0];
-  const bg = BUILDER_BACKGROUNDS.find(b=>b.name===draft.backgroundName) ?? BUILDER_BACKGROUNDS[0];
+  const bg = resolveBuilderBackground(draft);
   const anc = BUILDER_ANCESTRIES.find(a=>a.name===draft.ancestryName) ?? BUILDER_ANCESTRIES[0];
   const heritage = anc.heritages.find(h=>h.name===draft.heritageName) ?? anc.heritages[0];
   const prog = getClassProgressionProfile(cls.name);
@@ -175,7 +175,7 @@ export function freshBuilderRankBase(draft:CharacterBuilderDraft):{
   const lvl=Math.max(1,Math.min(20,draft.level));
   const prog=getClassProgressionProfile(draft.className);
   const cls=BUILDER_CLASSES.find(c=>c.name===draft.className)??BUILDER_CLASSES[0];
-  const bg=BUILDER_BACKGROUNDS.find(b=>b.name===draft.backgroundName)??BUILDER_BACKGROUNDS[0];
+  const bg = resolveBuilderBackground(draft);
   const trained=new Set<SkillKey>([...(isAdditionalClass(cls.name)?builderLockedSkills(draft):[...cls.autoSkills,bg.trainedSkill]),...draft.trainedSkills]);
   const rankAt=(start:ProficiencyRank,bumps:number[]):ProficiencyRank=>
     Math.min(8,start+2*bumps.filter(b=>b<=lvl).length) as ProficiencyRank;

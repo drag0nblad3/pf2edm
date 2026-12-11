@@ -1,6 +1,7 @@
 import {handleAdditionalClassAction} from './boardAdditionalClassActions';
 import {ownsSpellshape,type SpellshapeMode} from '../spellcasting/wizardSpellshape';
-import {battleMedicineToolkit,combatToolkitCheck} from './combatToolkits';
+import {battleMedicineRequest,ownsNativeBattleMedicine} from './nativeBattleMedicine';
+import {previewBattleMedicine,planBattleMedicine,settleBattleMedicineUse} from './battleMedicinePlan';
 import {createBoardBlast} from './boardElementalBlast';
 import {grantCombatTemporaryHp,expireCombatTemporaryHp} from './combatTemporaryHp';
 import { exploitRequest } from './thaumaturgeActions';
@@ -13,16 +14,17 @@ import { creatureDistanceFt, withinCreatureReach } from '../combat/gridGeometry'
 import { checkCreatureLine } from '../combat/visibility';
 import type { Combatant, CombatEncounterData, CombatLogEntry, DamagePacket, DamageComponent, DarknessZone, GridTile, ImportedFeat, MapLightSource, PendingHeroReroll, SpellEntry, TurnWeaponAttempt, WeaponAttack } from '../../../types/pf2e';
 import type { PlayerActionKind } from '../../playerRules';
-import { devisedForStrike, forensicMedicine, forensicMedicineHealing, knownKineticElements, consumeGuidance, guidanceBonus, weaponReady, medicineChoices, combineStrikePackets, canDualWield, swashbucklerPrecision, eligibleSpellstrike, monkFlurryWeaponEligible, preciseStrikeWeaponEligible, strikeRangeIncrement, designateRangerPrey, hasRangerMonsterHunter } from '../../playerRules';
+import { devisedForStrike, forensicMedicine, knownKineticElements, consumeGuidance, weaponReady, combineStrikePackets, swashbucklerPrecision, eligibleSpellstrike, monkFlurryWeaponEligible, preciseStrikeWeaponEligible, strikeRangeIncrement, designateRangerPrey, hasRangerMonsterHunter } from '../../playerRules';
 import { cannotAct, hasCondition, checkLineAndCover, addOrUpdateCondition, removeCondition, resolveRolledEffectSave, unseenStateFor } from '../../combatEngine';
 import { rollD20, rollFormula, degreeLabel } from '../../pf2eRules';
 import { buildCastOptions, type CastOption } from '../../spellcasting';
 import { hasActionGrant } from '../imports/actionGrants';
-import { assuranceResult, medicineHealingBonus, treatWoundsDegree, battleMedicineImmune, recordBattleMedicineImmunity, shortBattleMedicineImmunity } from '../exploration/medicineFeats';
+import { shortBattleMedicineImmunity } from '../exploration/medicineFeats';
 import { resolveScopedModifier } from '../imports/scopedModifiers';
 import { SUDDEN_CHARGE } from './suddenCharge';
 import { recordedDragonRageType, hasMomentOfClarity, canQuickTemper, elementalRageChoices, hasBarbarianFeat, canSecondWind, applyRageFatigue, shakeItOffReduction, lowerFrightened, superstitionRageHealing } from '../../playerRules';
-import { medicHealingBonus, medicImmunityOverrideAvailable, spendMedicImmunityOverride, rageInstinctText, hasDedicationBlast } from './dedicationCombatEffects';
+import { rageInstinctText, hasDedicationBlast } from './dedicationCombatEffects';
+import {heldMeleePair} from './pairedHandOwnership';
 import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
 import { pairedActivityRequest, duelingParryRequest, twinParryRequest, exactingStrikeRequest, fighterShieldGripRequest, devotedGuardianRequest, unitedAssaultRequest, combatAssessmentRequest, fighterManeuverStrikeRequest, combatGrabRequest, assistingShotRequest, viciousSwingRequest, intimidatingStrikeRequest, snaggingStrikeRequest, lungeStrikeRequest, pointBlankStanceRequest, huntersAimRequest, goblinSongRequest, catfolkDanceRequest, graspingReachRequest, scamperRequest } from './basicCombatActions';
 import {bonMotRequest,fascinatingPerformanceRequest} from './socialSkillActions';
@@ -343,53 +345,27 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
       if (activeActionsRemaining < 1) return;
       const ally = chosenMedicineDC!==undefined&&medicineChoice?.actorId===activeCombatant.id?combatants.find(c=>c.id===medicineChoice.targetId):selectedTarget && selectedTarget.side === 'pc' ? selectedTarget : activeCombatant;
       if(!ally||ally.defeated||ally.side!=='pc'||!canPay(activeCombatant,1))return;
-      const kit=battleMedicineToolkit(activeCombatant);
-      if(!kit||combatActionRestrictions(activeCombatant,{id:'battle-medicine',traits:['manipulate','healing']}).length){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Battle Medicine requires a held healer’s toolkit, or a worn toolkit and a free hand.'});return;}
-      const rank=activeCombatant.skillRanks?.medicine??0;
-      const tiers=medicineChoices(rank);
-      if(!tiers.length){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Battle Medicine requires trained Medicine.'});return;}
-      if (ally.id !== activeCombatant.id && (!withinCreatureReach(activeCombatant,ally,5)||checkCreatureLine(activeCombatant,ally,tileMap,5,true).blocked)) {
-        pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Battle Medicine', detail: `${ally.name} must be adjacent (or yourself).` });
-        return;
-      }
-      const medicOverride = battleMedicineImmune(activeCombatant,ally.id,round) && medicImmunityOverrideAvailable(activeCombatant,nowSeconds);
-      if (battleMedicineImmune(activeCombatant,ally.id,round) && !medicOverride) {
-        pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Battle Medicine', detail: `${ally.name} is still immune to your Battle Medicine.` });
-        return;
-      }
+      const preview=previewBattleMedicine(activeCombatant,ally,tileMap,round,nowSeconds);
+      if(!preview.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:preview.reason});return;}
       if(chosenMedicineDC===undefined){setMedicineChoice({actorId:activeCombatant.id,targetId:ally.id,feat});return;}
       if(medicineChoice?.actorId!==activeCombatant.id||medicineChoice.targetId!==ally.id||!activeCombatant.feats?.some(f=>f.id===feat.id&&f.combatActionKey==='battle_medicine'))return;
-      const tier=tiers.find(t=>t.dc===chosenMedicineDC);if(!tier)return;
-      const fixed=useMedicineAssurance?assuranceResult(activeCombatant,'medicine',activeCombatant.level,rank):undefined;
-      if(useMedicineAssurance&&fixed===undefined)return;
-      setMedicineChoice(null);
-      spendActions(activeCombatant.id, 1);
-      // Assurance ignores all ability, item, status and circumstance modifiers.
-      // It does not consume Guidance because its bonus is not used.
-      const med = useMedicineAssurance?0:combatToolkitCheck(activeCombatant,'medicine',kit,[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)}]);
-      if(!useMedicineAssurance)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
-      const check=treatWoundsDegree(useMedicineAssurance?'assurance':'normal',med,tier.dc,useMedicineAssurance?undefined:rollD20(),fixed);
-      const deg=check.degree;
-      const medicBonus = medicHealingBonus(activeCombatant, tier.dc);
-      const healingBonus=medicineHealingBonus(ally,deg,medicBonus);
-      const medicIncrease=healingBonus-medicineHealingBonus(ally,deg);
-      const heal = forensicMedicineHealing(activeCombatant,
-        deg === 'criticalSuccess' ? rollFormula('4d8').total + tier.bonus : deg === 'success' ? rollFormula('2d8').total + tier.bonus : 0)+healingBonus;
-      if (heal > 0) healCombatant(ally.id, heal);
-      let hurt = 0;
-      if (deg === 'criticalFailure') {
-        hurt = rollFormula('1d8').total;
-        applyDamageToCombatant(ally.id, hurt, 'untyped', false, 'Battle Medicine');
+      const geometry=boardStrikeGeometry(),nativeActor=storedCombatants.find(c=>c.id===activeCombatant.id);
+      // An admitted native action owns its entire check, reaction, debit and
+      // receipt. Never retry a rejected/disrupted transaction via legacy.
+      if(geometry.strike&&nativeActor&&ownsNativeBattleMedicine(nativeActor)){
+        if(dispatchBoardTransaction(battleMedicineRequest('board:battle-medicine:'+(++pilotSequence.current),activeCombatant.id,ally.id,chosenMedicineDC,useMedicineAssurance),geometry))setMedicineChoice(null);
+        return;
       }
-      setCombatants((prev) =>
-        prev.map((c) =>
-          c.id === activeCombatant.id
-            ? medicOverride
-              ? spendMedicImmunityOverride(c,nowSeconds)
-              : { ...c, ...recordBattleMedicineImmunity(c,ally,round) }
-            : c
-        )
-      );
+      const plan=planBattleMedicine(activeCombatant,ally,tileMap,round,nowSeconds,chosenMedicineDC,useMedicineAssurance,sides=>sides===20?rollD20():rollFormula('1d'+sides).total);
+      if(!plan.ok)return;
+      const {check,tier,heal,hurt,medicIncrease,medicOverride}=plan;
+      const deg=check.degree;
+      setMedicineChoice(null);
+      spendActions(activeCombatant.id,1);
+      if(!useMedicineAssurance)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
+      if(heal>0)healCombatant(ally.id,heal);
+      if(hurt>0)applyDamageToCombatant(ally.id,hurt,'untyped',false,'Battle Medicine');
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?settleBattleMedicineUse(c,ally,plan,round,nowSeconds):c));
       pushLog({
         actorName: activeCombatant.name,
         side: 'pc',
@@ -443,14 +419,14 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
       dispatchBoardTransaction(viciousSwingRequest('board:vicious:'+(++pilotSequence.current),activeCombatant.id,target.id,meleeWpn.id),boardStrikeGeometry());
     } else if (key === 'twin_feint') {
       if(!canPay(activeCombatant,2))return;
-      const weapons=activeCombatant.weapons.filter(w=>canDualWield(w)&&weaponReady(activeCombatant,w)&&activeCombatant.heldWeaponHands?.[w.id]===1).slice(0,2);
+      const weapons=heldMeleePair(activeCombatant);
       const geometry=boardStrikeGeometry();
       const issues=geometry.strike?pairedActivityIssues(storedCombatants,'twin-feint',activeCombatant.id,target.id,weapons.map(w=>w.id),geometry.strike):['Missing Strike geometry'];
       if(issues.length){pushLog({actorName:activeCombatant.name,side:'pc',action:'Twin Feint unavailable',detail:issues.join('; ')});return;}
       dispatchBoardTransaction(pairedActivityRequest('board:twin-feint:'+(++pilotSequence.current),'twin-feint',activeCombatant.id,target.id,weapons.map(w=>w.id)),geometry);
     } else if (key === 'double_slice' && activeActionsRemaining >= 2 && meleeWpn) {
       // Double Slice: one Strike with each of two melee weapons, both at the current MAP; -2 on the second unless it is agile.
-      const melee = activeCombatant.weapons.filter(w=>canDualWield(w)&&weaponReady(activeCombatant,w));
+      const melee = heldMeleePair(activeCombatant);
       if (melee.length < 2) {
         pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Double Slice', detail: 'Requires a melee weapon in each hand.' });
         return;
@@ -474,8 +450,8 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Hunt Prey (1◆)', detail: `Designated ${target.name} as Hunted Prey!` });
       if(hasRangerMonsterHunter(activeCombatant))openHuntRecall(activeCombatant.id,target.id);
     } else if (key === 'hunted_shot' && activeActionsRemaining >= 1 && feat.name.toLowerCase() === 'twin takedown') {
-      const melee = activeCombatant.weapons.filter(w=>canDualWield(w)&&weaponReady(activeCombatant,w)&&activeCombatant.heldWeaponHands?.[w.id]===1);
-      if (!hasActionGrant(activeCombatant,'activity:twin-takedown')||activeCombatant.shieldHeld||melee.length < 2 || target.id !== activeCombatant.huntedPreyId) { pushLog({ actorName: activeCombatant.name, side: 'pc', action: feat.name, detail: 'Requires two melee weapons and your hunted prey.' }); return; }
+      const melee = heldMeleePair(activeCombatant);
+      if (!hasActionGrant(activeCombatant,'activity:twin-takedown')||melee.length < 2 || target.id !== activeCombatant.huntedPreyId) { pushLog({ actorName: activeCombatant.name, side: 'pc', action: feat.name, detail: 'Requires two melee weapons and your hunted prey.' }); return; }
       combined('Twin Takedown',melee.slice(0,2),1);
     } else if (key === 'hunted_shot' && activeActionsRemaining >= 1 && rangedWpn) {
       if (!hasActionGrant(activeCombatant,'activity:hunted-shot')||target.id !== activeCombatant.huntedPreyId) { pushLog({ actorName: activeCombatant.name, side: 'pc', action: feat.name, detail: 'Select your hunted prey.' }); return; }

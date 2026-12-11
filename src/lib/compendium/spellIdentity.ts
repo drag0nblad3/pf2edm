@@ -11,7 +11,9 @@ export function linkSpellAcquisition(spell:SpellEntry,hit:CompendiumSpell|null|u
  if(spell.publishedSpellSourceId||spell.ruleStatus==='custom'||!hit?.sourceId||
     !/^spells:[A-Za-z0-9]+$/.test(hit.sourceId)||norm(spell.name)!==norm(hit.n)||
     spell.sourceBook!==hit.src||!Number.isSafeInteger(spell.rank)||spell.rank<0||spell.rank>10)return spell;
- const cantrip=hit.r===0||hit.t.includes('cantrip'),focus=!!hit.fo||hit.t.includes('focus');
+ const cantrip=hit.r===0||hit.t.includes('cantrip');
+ // Hex cantrips have the Witch/hex traits and no ordinary tradition; the compact archive omits fo for these focus cantrips.
+ const focus=!!hit.fo||hit.t.includes('focus')||cantrip&&hit.tr.length===0&&hit.t.includes('hex')&&hit.t.includes('witch');
  if(cantrip!==!!spell.isCantrip||focus!==!!spell.isFocus)return spell;
  if(cantrip?spell.rank!==0:spell.rank<Math.max(1,hit.r))return spell;
  if(!focus&&!spell.isInnate&&['arcane','divine','occult','primal'].includes(spell.tradition)&&!hit.tr.includes(spell.tradition))return spell;

@@ -1,3 +1,4 @@
+import {commanderSquadmates as legacyCommanderSquadmates,toggleCommanderSquadmate} from '../lib/commanderTactics';
 import {offensiveBoostDailyWeapons} from '../lib/rules/integration/inventorOffensiveBoost';
 import {ownsSkinIkon} from '../lib/rules/imports/scopedClassRules';
 import {archetypeCasterEntitlement,toggleArchetypeSignature,toggleArchetypePreparedCantrip} from '../lib/rules/spellcasting/archetypeSlots';
@@ -67,7 +68,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
           spellcasters: pc.spellcasters.map(ensurePreparedSlots),
           feats: pc.feats,
           companions: pc.companions,
-          daily: ensureDailyResources(pc),
+          daily: (()=>{const d=ensureDailyResources(pc);return isCommander(pc)?{...d,squadmateIds:commanderDrillAvailable(pc)?commanderSquadmates(pc,characters,d):legacyCommanderSquadmates(pc,characters,d)}:d;})(),
           animistPrimaryId: pc.animistApparitions?.[0],
         },
       ])
@@ -167,6 +168,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
 
   const togglePrepared = (name: string, max: number) =>
     updateDaily((d) => {
+      if(!(d.folio??[]).includes(name))return d;
       const list = d.preparedTactics ?? [];
       if (!(d.folio ?? []).includes(name)) return d;
       if (list.includes(name)) return { ...d, preparedTactics: list.filter((n) => n !== name) };
@@ -607,7 +609,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
         );
       })}
 
-      <DailyPreparationResources {...{opts,draft,pc,characters,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio}} onAnimistPrimary={id=>setDrafts(prev=>({...prev,[pc.id]:{...prev[pc.id],animistPrimaryId:id}}))}/>
+      <DailyPreparationResources {...{opts,draft,pc,characters,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio,toggleSquadmate:(id:string)=>updateDaily(d=>toggleCommanderSquadmate(pc,characters,d,id))}} onAnimistPrimary={id=>setDrafts(prev=>({...prev,[pc.id]:{...prev[pc.id],animistPrimaryId:id}}))}/>
 
       {/* Daily feat choices */}
       {opts.featChoices.map((choice) => {
@@ -672,7 +674,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
               const patch=drafts[owner.id],d=patch.daily??{};
               const ids=commanderSquadmates(owner,characters,d);
               if(!validCommanderDrill(owner,characters,d.preparedTactics??[],ids))return;
-              next[owner.id]={...patch,daily:{...d,commanderSquadmateIds:ids}};
+              next[owner.id]={...patch,daily:{...d,commanderSquadmateIds:ids,squadmateIds:ids}};
             }
             onSave(next);
           }}

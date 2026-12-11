@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "records": [
+    {
+      "equipmentId": "equipment:gbwr57aT9ou8yKWT",
+      "activationName": "Light",
+      "cost": 1,
+      "traits": ["concentrate"],
+      "spellSourceId": "spells:WBmvzNDfpwka3qT4",
+      "spellName": "Light",
+      "rank": 1,
+      "recipient": "bearer",
+      "invested": true
+    }
+  ]
+}

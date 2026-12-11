@@ -69,9 +69,10 @@ export type WeaponAdjustment={
  addTraits?:readonly string[];
 };
 export type OwnedWeaponAdjustment=WeaponAdjustment&{sourceId:string};
-type Authority={kind:'ancestry';ancestry:string}|{kind:'equipment-mode'}|{kind:'stance'};
+type Authority={kind:'ancestry';ancestry:string}|{kind:'class';className:string;level:number}|{kind:'equipment-mode'}|{kind:'stance'};
 type WeaponAdjustmentRule=OwnedWeaponAdjustment&{authority:Authority;predicate:Predicate};
 const rules:readonly WeaponAdjustmentRule[]=[
+ {sourceId:'class-features:tmTlnyVxo6zPqJvh',authority:{kind:'class',className:'Exemplar',level:1},dieStep:'upgrade',predicate:{all:[{fact:'weapon.category',equals:'simple'},{fact:'weapon.held',equals:true}]}},
  {sourceId:TITAN_SLINGER_SOURCE,authority:{kind:'ancestry',ancestry:'halfling'},dieStep:'upgrade',predicate:{all:[
   {fact:'weapon.group',equals:'sling'},
   {any:['Large','Huge','Gargantuan'].map(size=>({fact:'target.size',equals:size}))}

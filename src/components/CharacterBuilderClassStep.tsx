@@ -27,7 +27,6 @@ import type { CharacterBuilderViewContext } from './CharacterBuilder';
 export function CharacterBuilderClassStep({context}: {context:CharacterBuilderViewContext}) {
   const { ATTRS, step, draft, setDraft, selectedAncestry, selectedBackground, selectedClass, requiredAncestryFree, order, companionKind, handleClassChange, toggleInList } = context;
   return (<>
-          {/* STEP 2: Class, Subclass & PF2e Remastered Attribute Boosts */}
           {step === 2 && (
             <div className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -197,8 +196,6 @@ export function CharacterBuilderClassStep({context}: {context:CharacterBuilderVi
                     </label>
                   )}
                 </div>
-
-                {/* Row 1: Ancestry Free Boosts */}
                 <div className="space-y-1.5">
                   <div className="text-[11px] text-[#9CA3AF]">
                     Ancestry ({draft.ancestryName}):{' '}
@@ -235,8 +232,6 @@ export function CharacterBuilderClassStep({context}: {context:CharacterBuilderVi
                     })}
                   </div>
                 </div>
-
-                {/* Row 2: Background Boosts */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[11px] text-[#9CA3AF] mb-1">
@@ -274,8 +269,6 @@ export function CharacterBuilderClassStep({context}: {context:CharacterBuilderVi
                     </select>
                   </div>
                 </div>
-
-                {/* Row 3: 4 Free Level-1 Boosts */}
                 <div className="space-y-1.5">
                   <div className="text-[11px] text-[#9CA3AF]">
                     Level 1 Free Boosts (Pick 4 distinct attributes: {draft.freeBoostsLvl1.length}/4)
@@ -305,8 +298,6 @@ export function CharacterBuilderClassStep({context}: {context:CharacterBuilderVi
                     })}
                   </div>
                 </div>
-
-                {/* Row 4: Level 5 Boosts (if Level >= 5) */}
                 {draft.level >= 5 && (
                   <div className="space-y-1.5">
                     <div className="text-[11px] text-[#9CA3AF]">

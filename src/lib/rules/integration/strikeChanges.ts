@@ -1,3 +1,4 @@
+import {STRIKE_CRITICAL_RECHARGE,applyPublishedCriticalRecharge} from './publishedCriticalRecharge';
 import {applyCrashReverberation} from './exemplarCrash';
 import {CRASH_AGAINST_ME} from '../imports/scopedClassRules';
 import {applyHostileConditionExpiry,HOSTILE_CONDITION_EXPIRY} from './hostileConditionExpiry';
@@ -40,14 +41,19 @@ import {reconcileReachBoundConditions} from '../combat/conditionState';
 
 /** Apply deterministic deltas emitted by the planner. No live dice or UI
  * calls here. Damage reuses the same post-reaction state transition. */
+import {tauntOffGuard} from './guardianTaunt';
+
 export function applyStrikeChange(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority,encounterId?:string,geometry?:StrikeGeometry):Combatant[]{
  const next=reconcileReachBoundConditions(applyStrikeChangeUnchecked(state,change,regeneration,encounterId,geometry));
+export function applyStrikeChange(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority):Combatant[]{
+ const next=reconcileReachBoundConditions(applyStrikeChangeUnchecked(state,change,regeneration));
  assertRegenerationMutation(state,next,change,regeneration);
  return next;
 }
 function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority,encounterId?:string,geometry?:StrikeGeometry):Combatant[]{
  if(change.type===STRIKE_AFFLICTION)return applyStrikeAfflictionChange(state,change);
  if(change.type===PAIRED_RECHARGE)return applyPairedRecharge(state,change);
+ if(change.type===STRIKE_CRITICAL_RECHARGE)return applyPublishedCriticalRecharge(state,change);
  const d=change.data;
  if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
  if(change.type===HOSTILE_CONDITION_EXPIRY)return applyHostileConditionExpiry(state,change);
@@ -166,6 +172,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
      return c;
    });
    const attacker=next.find(c=>c.id===change.entityId),target=next.find(c=>c.id===d.targetId);
+   if(attacker&&target)next=next.map(c=>c.id===attacker.id?tauntOffGuard(c,[target]):c);
    if(attacker?.side==='enemy')next=updateCombatantsWithEnemyIntel(next,attacker.id,intel=>({...intel,observedWeapons:[...new Set([...intel.observedWeapons,String(d.weaponName)])]}));
    if(target?.side==='enemy'){
      const incoming=deduceBaseTargetFromRoll(Number(d.nat),Number(d.total),d.degree as Parameters<typeof deduceBaseTargetFromRoll>[2],Number(d.ac)-target.ac);

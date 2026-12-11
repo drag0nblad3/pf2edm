@@ -6,6 +6,7 @@ import type {MutationPort} from '../core/transactions';
 import type {CompiledEffectDefinition} from '../effects/compiledEffects';
 import {equalJson,isJson,isRecord} from '../core/predicates';
 import {validCompiledDefense} from '../effects/compiledDamageDefenses';
+import {persistentPrimitiveApplication} from './persistentPrimitiveApplication';
 import {applyLiveCompiledEffect,liveCompiledEffectIssue} from './liveCompiledEffects';
 
 const type='primitive.native-timed-defense';
@@ -24,15 +25,15 @@ function definition(source:RuleSource,effect:EffectDefinition):CompiledEffectDef
 /** One parameterized finite damage-defense group. Reuse existing compiled effect
  * ownership, stacking, expiry and checkpoint validation. */
 export function nativePrimitiveTimedDefense(lookup:(id:string)=>ActionDefinition|undefined,eligible:Eligible,clock:{encounterId:string;turnOwnerId:string}):{contract:PrimitiveNativeContract<Combatant[],NativeTimedDefenseReview>;mutate:MutationPort<Combatant[]>}{
- function transition(state:readonly Combatant[],action:ActionDefinition,effect:EffectDefinition,originId:string,recipientId:string,applicationId:string){
+ function transition(state:readonly Combatant[],action:ActionDefinition,effect:EffectDefinition,originId:string,recipientId:string,applicationId:string,rootId:string){
   const def=definition(action.source,effect);
   if(!def||!eligible(state,originId,recipientId,action.source))throw Error('Unbound timed defense recipient');
-  return applyLiveCompiledEffect(state,def,{id:applicationId,originId,recipientId,...clock});
+  return applyLiveCompiledEffect(state,def,{...persistentPrimitiveApplication(action,rootId,recipientId,applicationId),originId,recipientId,...clock});
  }
  function invoke(state:readonly Combatant[],v:EffectInvocation){
   const action=v.action.definition,context=v.action.context,instance=context.instance,registered=lookup(action.id);
   if(!instance||instance.mode!=='ordinary'||!registered||!equalJson(json(registered),json(action))||v.effect.scope!=='target'||!v.targetId||!context.targetIds.includes(v.targetId))throw Error('Unbound timed defense invocation');
-  transition(state,action,v.effect,context.actorId,v.targetId,v.occurrenceId);
+  transition(state,action,v.effect,context.actorId,v.targetId,v.occurrenceId,instance.rootId);
   return {instance,targetId:v.targetId,originId:context.actorId};
  }
  return {contract:{maxPlanOccurrences:1,fanout:'independent',handler:{type,targetScoped:true,
@@ -51,6 +52,6 @@ export function nativePrimitiveTimedDefense(lookup:(id:string)=>ActionDefinition
   const action=lookup(String(d.actionId)),effect=action?.effects.find(e=>e.id===d.effectId&&e.type===type);
   const id=JSON.stringify([d.transactionId,d.effectId,change.entityId]);
   if(!action||!effect||!equalJson(json(action.source),json(change.source))||change.id!==id+':defense')throw Error('Unbound defense receipt');
-  return transition(state,action,effect,String(d.originId),change.entityId,id);
+  return transition(state,action,effect,String(d.originId),change.entityId,id,String(d.transactionId));
  }};
 }

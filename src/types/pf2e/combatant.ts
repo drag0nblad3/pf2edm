@@ -17,6 +17,8 @@ export interface Combatant {
   sourceScopedEffects?: SourceScopedEffect[];
   /** Recipient-owned, exact compiled effect occurrences in encounter state. */
   compiledEffects?: CompiledEffectState;
+  /** Fixed encounter terrain applications owned by this cast origin, even if defeated. */
+  temporaryTerrain?: import('../../lib/rules/integration/temporaryBattlefieldTerrain').TemporaryTerrainGrant[];
   /** Optional encounter-local reviewed action use history. */
   abilityResources?: import('../../lib/rules/integration/abilityResources').AbilityResourceState;
   regenerationState?: import('../../lib/rules/integration/regeneration').RegenerationActorState;
@@ -144,6 +146,8 @@ export interface Combatant {
   wearingArmor?: boolean;
   /** Encounter-start published armor check facts; skills retain their unpenalized baselines. */
   armorCheck?: import('../../lib/armorCheckRules').ArmorCheckProfile;
+  /** Single verified worn armor category projected from encounter inventory. */
+  wornArmorCategory?: 'unarmored'|'light'|'medium'|'heavy';
   /** Native builder Speed excludes class status modifiers. Imported or opaque totals do not authorize this adjustment. */
   nativeClassLandSpeed?: 'unarmored-monk' | 'barbarian' | 'swashbuckler';
   quickTemperAvailable?: boolean;
@@ -151,6 +155,9 @@ export interface Combatant {
   hunterHits?: number;
   /** First implement selection and its held equipment identity. */
   thaumaturgeImplement?: import('../../lib/rules/integration/thaumaturge').ImplementKind;
+  thaumaturgeFirstImplement?: import('../../lib/rules/integration/thaumaturge').ImplementKind;
+  thaumaturgeFirstWandType?: 'cold'|'electricity'|'fire';
+  secondImplement?: import('./characters').SecondImplementSelection;
   thaumaturgeImplementWeaponId?: string;
   thaumaturgeWandType?: 'cold'|'electricity'|'fire';
   lanternLit?: boolean;
@@ -241,6 +248,8 @@ export interface Combatant {
   shieldAgileGrip?: boolean;
   /** Distinct explicitly attributed damage sources since this creature's last turn ended. */
   damageSourceIdsSinceTurnEnd?: string[];
+  /** Encounter-local explicitly attributed damage history for reviewed retaliation rules. */
+  damageSourceIdsThisEncounter?: string[];
   heldWeaponHands?:Record<string,number>;
   /** Occupied hands of nonweapon inventory instances at encounter start. */
   heldItemHands?:Record<string,number>;

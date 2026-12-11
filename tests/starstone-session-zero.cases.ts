@@ -30,7 +30,7 @@ assert.equal(hero('valeros').weapons.find(w=>w.name==='Longsword')?.attackBonus,
 assert.equal(hero('kyra').shield,undefined);
 assert.match(hero('kyra').subclass??'',/Cloistered/);
 assert.equal(hero('merisiel').vision,'low-light');
-assert.equal(hero('harsk').companions,undefined);
+assert.equal(hero('harsk').companions?.length??0,0,'Harsk has no companion, regardless of sheet representation');
 assert.equal(hero('ezren').wizardThesis,'Experimental Spellshaping');
 assert.equal(hero('lini').shield?.name,'Buckler');
 assert.equal(hero('sajan').subclass,'Tiger Stance');

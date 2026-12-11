@@ -12,8 +12,9 @@ import {ordinaryItemDrawable,packedDrinkItem,ownedDrinkStack,containerRule,conta
 import {advancedAlchemyConsumables} from './alchemistClass';
 import { ensureCharacterInventory } from './inventorySynthesis';
 import {projectCombatToolkit} from './rules/integration/combatToolkits';
+import {reviewedItemSpellActivation} from './rules/spellcasting/itemSpellActivation';
 import { availableHands, weaponHands, weaponGripTraits } from './playerEquipmentRules';
-export interface CombatCarriedItem {id:string;name:string;hands:1|2;drawAllowed:boolean;initialContainerId?:string;consumableId?:string;packedDoseStack?:true;preparedDoseQuantity?:number;quickHealingDose?:true;toolkit?:import('./rules/integration/combatToolkits').CombatToolkitFacts}
+export interface CombatCarriedItem {id:string;name:string;hands:1|2;drawAllowed:boolean;initialContainerId?:string;consumableId?:string;packedDoseStack?:true;preparedDoseQuantity?:number;quickHealingDose?:true;toolkit?:import('./rules/integration/combatToolkits').CombatToolkitFacts;spellActivation?:{equipmentId:string}}
 /** Temporary healing doses are created in combat, never acquired from inventory.
  * Their links are derived from the live transient stock and removed on expiry. */
 export function quickHealingDoseLink(item:ConsumableItem):CombatCarriedItem|undefined{
@@ -56,6 +57,15 @@ export function ordinaryCombatItems(pc:CharacterSheet):CombatCarriedItem[]{
   const existing=physical.find(i=>i.id===item.id);
   if(existing)existing.toolkit=toolkit;
   else if(toolkit.worn)physical.push({id:item.id,name:item.name,hands:1,drawAllowed:false,toolkit});
+ }
+ // A worn item with a reviewed spell activation carries that authority into
+ // the encounter, but only while invested when its source requires it.
+ for(const item of inventory){
+  const review=reviewedItemSpellActivation(item.equipmentSourceId);
+  if(!review||item.quantity!==1||item.carryState!=='worn'||review.invested&&!item.invested||item.linkedWeaponId||item.linkedShield)continue;
+  const existing=physical.find(i=>i.id===item.id);
+  if(existing)existing.spellActivation={equipmentId:review.equipmentId};
+  else physical.push({id:item.id,name:item.name,hands:1,drawAllowed:false,spellActivation:{equipmentId:review.equipmentId}});
  }
  // Daily prepared elixirs have encounter-start stock authority, but are
  // not permanent inventory entries. The existing daily settlement owns

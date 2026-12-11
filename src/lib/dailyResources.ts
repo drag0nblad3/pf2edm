@@ -17,6 +17,7 @@ import { applyFamiliarStats } from './characterCompanionStats';
  *   of exploration, up to that maximum. Quick Alchemy spends one.
  * - Commander tactics: prepare 3 tactics from the folio (4 at 7th, 5 at 15th, 6 at 19th).
  */
+import {ownedCommanderTacticNames} from './commanderTactics';
 import { activeInvestmentCount } from './rules/imports/wornItemModifiers';
 import { ensureFamiliarArcaneBond } from './rules/spellcasting/wizardArcaneBond';
 import type { ArchetypeDailyItem, CharacterSheet, CompanionProfile, DailyResources, SpellcasterProfile } from '../types/pf2e';
@@ -230,9 +231,7 @@ export function folioSize(level: number): number {
  * Older imported characters still use the legacy sheet-name projection. */
 export function nativeCommanderFolio(pc: CharacterSheet): string[] | undefined {
   if (!isCommander(pc) || pc.source !== 'builder') return;
-  return [...new Set(pc.feats.filter(f => f.id.startsWith('class-edge:') &&
-    f.publishedFeatSourceId?.startsWith('actions:') && f.traits?.includes('tactic'))
-    .map(f => f.name))].slice(0, folioSize(pc.level));
+  return ownedCommanderTacticNames(pc).slice(0,folioSize(pc.level));
 }
 
 /** Tactics the sheet already names (Pathbuilder lists them among specials or feats). */
@@ -300,6 +299,7 @@ export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources 
   if (items) d.archetypeItems = items;
   d.ancestryUses=[];
   if(d.arcaneBond)d.arcaneBond={...d.arcaneBond,usedRanks:[]};
+  delete d.classFeatureDailyUses;
   delete d.monsterHunterDailyGrants;
   delete d.monsterHunterPending;
   if(pc.className.toLowerCase()==='psychic')d.psychicNonClassFocusSpent=false;
