@@ -335,3 +335,37 @@ import {resolveSpellSave} from '../src/lib/rules/integration/spellChecks';
   assert.equal(resolveSpellSave(hero,target,spell,save,10,20,larger).total,resolveSpellSave(hero,ordinary,spell,save,10,20,larger).total);
  }
 }
+
+import {TURRET_ACTION,turretActive,prototypeProjectile,BREAKTHROUGH_INNOVATION} from '../src/lib/rules/integration/constructCompanion';
+import {directClassFeatureRecords} from '../src/lib/compendium/directClassFeatureGrants';
+import {combatActionRestrictions} from '../src/lib/rules/integration/combatConditionProjection';
+{
+ const draft=createRecommendedDraft('Inventor',1);
+ const option=constructChoiceOptions.find(o=>o.extra==='Medium:slashing:projectile-launcher-p')!;
+ const start=draft.taggedClassChoices!.map(c=>c.flag==='innovation'?{...c,value:option.label}:c);
+ const sheet=buildCharacterSheetFromDraft({...draft,taggedClassChoices:start});
+ const prototype=sheet.companions?.find(c=>c.constructPrototype);assert.ok(prototype);
+ const feats=directClassFeatureRecords('Inventor',7,[...start,{sourceId:BREAKTHROUGH_INNOVATION,flag:'breakthroughModification',value:'Turret Configuration'}]).records;
+ const p=createPrototypeConstruct(prototype.id,prototype.name,7,option.choice,0,'turret-configuration');
+ const advanced={...sheet,level:7,feats,companions:[p]};
+ const owner:Combatant={...hero,id:'comb-pc-'+sheet.id,className:'Inventor',level:7,feats,x:0,y:0};
+ const comp:Combatant={...hero,...constructCombatFacts(advanced,p),id:'comb-comp-'+p.id,level:7,masterCombatantId:owner.id,companionKind:'minion',currentHp:p.maxHp,maxHp:p.maxHp,weapons:p.weapons,commandedThisTurn:true,actionsRemaining:2,reactionAvailable:false,x:2,y:0};
+ const encounter={...defensiveGeometry.encounter,id:'turret-test'};
+ const g={...defensiveGeometry,encounter,strike:{...defensiveGeometry.strike,encounter,turnOwnerId:owner.id,defensiveWindows:false,outcomeWindows:false}};
+ const initial=initialCombatantSnapshot([owner,comp]);
+ const request={id:'deploy-turret',actorId:comp.id,actionId:TURRET_ACTION,targetIds:[]};
+ const deployed=dispatchCombatAction(initial,request,0,g,rng);
+ assert.ok(deployed.route.route==='resolver'&&deployed.route.result.status==='completed',JSON.stringify(deployed.route));
+ const live=deployed.snapshot.state[1],projectile=live.weapons[2];
+ assert.equal(live.actionsRemaining,1);assert.equal(deployed.snapshot.state[0].actionsRemaining,3);
+ assert.equal(turretActive(live),true);assert.equal(projectile.damageDie,6);assert.equal(projectile.rangeIncrementFt,60);
+ assert.ok(prototypeProjectile(live,projectile));
+ assert.ok(combatActionRestrictions(live,{id:'stride',traits:['move']}).length);
+ assert.equal(dispatchCombatAction(deployed.snapshot,moveRequest('turret-stride',live.id,'stride',3,0),deployed.snapshot.revision,g,rng).snapshot.revision,deployed.snapshot.revision);
+ const retracted=dispatchCombatAction(deployed.snapshot,{...request,id:'retract-turret'},deployed.snapshot.revision,g,rng);
+ assert.ok(retracted.route.route==='resolver'&&retracted.route.result.status==='completed',JSON.stringify(retracted.route));
+ assert.equal(turretActive(retracted.snapshot.state[1]),false);assert.equal(retracted.snapshot.state[1].actionsRemaining,0);
+ assert.equal(retracted.snapshot.state[1].weapons[2].damageDie,4);assert.equal(retracted.snapshot.state[1].weapons[2].rangeIncrementFt,30);
+ const invalid=initialCombatantSnapshot([owner,{...comp,commandedThisTurn:false}]);
+ assert.equal(dispatchCombatAction(invalid,request,0,g,rng).snapshot.revision,0);
+}
