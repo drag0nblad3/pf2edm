@@ -1,4 +1,7 @@
-import {isNecromancerGraveSpell,refreshNecromancerGraveSpell} from '../rules/spellcasting/necromancerAcquisition';
+import {acquiredConstructStage,projectedConstructStage,ownedPrototype,acquiredConstructBreakthrough,hasConstructRevolutionaryFeature,acquiredConstructRevolution} from '../rules/integration/constructCompanion';
+import {refreshGraveSpell,isGraveSpell} from '../necromancerGraveSpells';
+import {animistAdvanceIds,advanceAnimistPools} from './animistAdvancement';
+import {classLoreFloors} from '../animistApparitions';
 import { seedAutomaticLevelDraft,suggestAutomaticSkillDraft } from './automaticLevelChoices';
 import { suggestAdvancementFeatChoices,applyOwnedDedicationSkillFloors } from '../advancementFeatChoices';
 import { levelDraftMatchesActor, stageLevelSkillChoices, stageDirectClassFeatures, stageLevelFeatChoices, type LevelAdvancementDraft } from './levelAdvancementDraft';
@@ -66,6 +69,8 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   }
   const iconicPlan = getIconicPlan(pc);
   if(draft&&(iconicPlan||pc.pathbuilderBlueprint&&toLevel<=pc.pathbuilderBlueprint.sourceLevel))return blocked('This level is owned by a saved character plan');
+  const animistIds=draft?animistAdvanceIds(pc,toLevel,draft.newApparition):undefined;
+  if(draft?.newApparition&&!animistIds)return blocked('Invalid new apparition');
   const explicitPrepared=draft&&pc.spellcasters.length?fullListAdvancementPool(pc,toLevel):undefined;
   const explicitBook=draft?preparedBookRequirements(pc,toLevel):undefined;
   if(draft&&automatic&&pc.className==='Oracle'&&toLevel===11){
@@ -74,13 +79,11 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     draft={...draft,oracleAccessChoice};
   }
   const explicitRepertoire=draft?repertoireRequirements(pc,toLevel,draft.oracleAccessChoice):undefined;
-  if(draft&&pc.spellcasters.length&&!explicitPrepared&&!explicitBook&&!explicitRepertoire)return blocked('Explicit spell advancement choices or resource provenance are unresolved');
+  if(draft&&pc.spellcasters.length&&!explicitPrepared&&!explicitBook&&!explicitRepertoire&&!animistIds)return blocked('Explicit spell advancement choices or resource provenance are unresolved');
   if(draft?.preparedBookChoices&&!explicitBook)return blocked('No supported prepared book choices for this level');
   if(draft?.oracleAccessChoice&&(pc.className!=='Oracle'||toLevel!==11||!explicitRepertoire))return blocked('Invalid Divine Access choice');
   if(draft?.repertoireChoices&&!explicitRepertoire)return blocked('No supported repertoire choices for this level');
 
-  // If this character has a higher-level Pathbuilder blueprint (e.g. a Level 20 build),
-  // advance them straight from their planned Pathbuilder build for exact feats, boosts & spells!
   if (pc.pathbuilderBlueprint && toLevel <= pc.pathbuilderBlueprint.sourceLevel) {
     const sliced = sliceCharacterFromBlueprint(pc, toLevel);
     if(sliced.level!==toLevel){
@@ -143,7 +146,6 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   const highlights: string[] = [];
   if(hasFighterChoice)highlights.push('Fighter weapon group: '+selectedGroup);
 
-  // 1. Ability Boosts at PF2e milestone levels (5, 10, 15, 20)
   const baseAttrs: Record<AttributeKey, number> = {
     str: normalizeAttrMod(pc.attributes?.str),
     dex: normalizeAttrMod(pc.attributes?.dex),
@@ -180,13 +182,11 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     }
   }
 
-  // 2. HP gain: only the delta of already-owned contributions is added to the saved base.
   const ownedHpGain = ownedMaximumHpDelta(pc,{...pc,level:toLevel},true);
   const retroConHp = attrDeltas.con > 0 ? fromLevel * attrDeltas.con : 0;
   const hpGain = Math.max(1, getClassHpPerLevel(pc.className) + baseAttrs.con + ownedHpGain + retroConHp);
   const newMaxHp = pc.maxHp + hpGain;
 
-  // 3. Class proficiency bumps; equipment changes only through ownership.
   const weaponProfBump = profile.weaponBumpLevels.includes(toLevel) ? 2 : 0;
   const armorProfBump = profile.armorBumpLevels.includes(toLevel) ? 2 : 0;
   const spellProfBump = profile.spellBumpLevels.includes(toLevel) ? 2 : 0;
@@ -213,7 +213,6 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   }
   if (percProfBump > 0) highlights.push('Perception Mastery (+2)');
 
-  // 4. AC, Perception, Class DC, Saves
   const armorAdvance = advanceVerifiedArmor(pc,toLevel,baseAttrs,armorProfBump,!!draft);
   const opaqueAc=armorAdvance?undefined:advanceOpaqueArmor(pc,toLevel,baseAttrs,armorProfBump,!!draft);
   const newAc=armorAdvance?.ac??opaqueAc??pc.ac;
@@ -228,7 +227,6 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     will: pc.saves.will + 1 + willProfBump + attrDeltas.wis,
   };
 
-  // 5. Elective skills and Lore: draft choices replace, not replay, the legacy heuristic.
   const skilledHuman=pc.source==='builder'&&pc.ancestry==='Human'&&pc.heritage==='Skilled Human'&&toLevel===5
     ? pc.specials.find(s=>s.startsWith('Skilled Human: '))?.slice('Skilled Human: '.length) as SkillKey|undefined:undefined;
   const mandatorySkill=skilledHuman&&pc.skills[skilledHuman]?.profRank===2?skilledHuman:undefined;
@@ -261,7 +259,6 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   if(draft&&updatedLores.some(l=>advancedLores.find(a=>a.name===l.name&&a.profRank<l.profRank)&&draft?.skillChoices.some(c=>c.kind==='lore'&&c.name.trim().toLowerCase().replace(/ lore$/,'')===l.name.trim().toLowerCase().replace(/ lore$/,''))))
     return blocked('Resolve automatic ancestry Lore progression before spending this choice');
 
-  // 6. Weapons (level, proficiency, ability and specialization only)
   const updatedWeapons = pc.weapons.map((w) => {
     if(pc.source==='builder'&&(w.id.startsWith('ancestry-heritage-')||w.id.startsWith('ancestry-feat-'))){
       const finesse=w.traits.includes('finesse'),oldRank=getClassWeaponRank(pc.className,fromLevel,'unarmed',w.group,pc.fighterWeaponGroup,pc.subclass),nextRank=getClassWeaponRank(pc.className,toLevel,'unarmed',w.group,selectedGroup,pc.subclass);
@@ -288,7 +285,6 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     };
   });
 
-  // 7. Rogue Sneak Attack Scaling (L5 -> 2d6, L11 -> 3d6, L17 -> 4d6)
   // Archetype Sneak Attacker: 1d4 -> 1d6 at 6th level, never more dice.
   let nextSneakAttackDice = pc.sneakAttackDice;
   let nextSneakAttackDie = pc.sneakAttackDie ?? 6;
@@ -305,6 +301,8 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     }
   }
 
+  const animist=animistIds?advanceAnimistPools(pc,toLevel,animistIds,baseAttrs.wis):undefined;
+  if(animistIds&&!animist)return blocked('Unresolved Animist spell pools');
   const {updatedSpellcasters,nativeSorcererPool,highestUnlockedRank}=advanceCharacterSpellcasting(pc,toLevel,profile,iconicPlan,baseAttrs,attrDeltas,spellProfBump,highlights,!!(explicitPrepared||explicitBook||explicitRepertoire),explicitRepertoire?.capacity??explicitBook?.capacity);
   if(explicitPrepared){
     const settled=settleFullListPreparedAdvance(explicitPrepared,updatedSpellcasters[0],toLevel);
@@ -336,15 +334,13 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     highlights.push(...settled.highlights);
   }
 
-  // Auto-heighten Focus Spells to Math.ceil(toLevel / 2)
   const updatedFocusSpells = pc.focusSpells.map((fs) =>
-    isNecromancerGraveSpell(fs)?(pc.className==='Necromancer'?refreshNecromancerGraveSpell(fs,pc.subclass??'',toLevel):undefined)??{...fs,manualOnly:true}:resolveSpellEntry(fs.name, Math.ceil(toLevel / 2), 'focus', toLevel, true, false)
+    isGraveSpell(fs)?(pc.className==='Necromancer'?refreshGraveSpell(fs,toLevel):undefined)??{...fs,manualOnly:true}:resolveSpellEntry(fs.name, Math.ceil(toLevel / 2), 'focus', toLevel, true, false)
   );
   if (toLevel % 2 === 1 && (pc.spellcasters.length > 0 || pc.focusSpells.length > 0)) {
     highlights.push(`Cantrips & Focus Spells → Rank ${highestUnlockedRank}`);
   }
 
-  // 9. Rescale Animal Companions, Eidolons & Familiars to new level!
   const updatedCompanions = pc.companions?.map((comp) =>
     rescaleCompanionToLevel(comp, toLevel, newMaxHp, newAc, hasMatureCompanionFeat(pc.feats, toLevel))
   );
@@ -359,7 +355,6 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     xp: nextXp,
     pendingLevelUp: toLevel < ICONIC_LEVEL_CAP && nextXp >= 1000,
     attributes: baseAttrs,
-    // Invalidate derived sheet facts until the advancement projection can certify them.
     sheetDetails: advanceVerifiedProficiencies(pc,toLevel,baseAttrs,{perception:newPerception,classDC:newClassDc,saves:newSaves},armorAdvance?.ranks),
     iconicPartialBoosts: [...iconicPartialBoosts],
     maxHp: newMaxHp,
@@ -382,7 +377,9 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     focusPointsMax: explicitRepertoire&&pc.className==='Psychic'?psychicFocusCapacity(toLevel):pc.focusPointsMax,
     focusPointsCurrent: pc.focusPointsCurrent,
     companions: updatedCompanions,
+    ...animist,
   };
+  if(pc.source==='builder')leveled.lores=classLoreFloors(leveled);
   let planned:{character:CharacterSheet;highlights:string[]};
   if(draft){
     const mandatory=stageDirectClassFeatures(pc,applyOwnedDedicationSkillFloors(leveled),draft);
@@ -405,6 +402,12 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   if (hasMatureCompanionFeat(planned.character.feats, toLevel) && planned.character.companions?.some(c => c.kind === 'animal_companion' && !c.isMature))
     planned.character = { ...planned.character, companions: planned.character.companions.map(c =>
       c.kind === 'animal_companion' && !c.isMature ? rescaleCompanionToLevel(c, toLevel, newMaxHp, newAc, true) : c) };
+  // Rebuild the independent construct only after the authoritative feat
+  // acquisition step; ordinary level scaling never grants this feat.
+  if(planned.character.companions?.some(c=>ownedPrototype(planned.character,c))){
+    const stage=acquiredConstructStage(planned.character),breakthrough=acquiredConstructBreakthrough(planned.character),revolutionary=hasConstructRevolutionaryFeature(planned.character),revolution=acquiredConstructRevolution(planned.character);
+    planned.character={...planned.character,companions:planned.character.companions.map(c=>ownedPrototype(planned.character,c)&&(projectedConstructStage(c)!==stage||c.constructBreakthrough!==breakthrough||!!c.constructRevolutionary!==revolutionary||c.constructRevolution!==revolution)?rescaleCompanionToLevel(c,toLevel,planned.character.maxHp,newAc,false,stage,breakthrough,revolutionary,revolution):c)};
+  }
   highlights.push(...planned.highlights);
   const projected = applyFamiliarAbilities(applyClassSpellRules(planned.character));
   const updated = {...projected,currentHp:preserveHitPointDeficit(pc.currentHp,pc.maxHp,projected.maxHp),

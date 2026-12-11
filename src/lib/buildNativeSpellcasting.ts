@@ -1,6 +1,7 @@
-import {necromancerInitialDirge,necromancerGraveSpells} from './rules/spellcasting/necromancerAcquisition';
-import {necromancerSlotCapacity} from './rules/spellcasting/lateClassSlots';
 import {remasteredMagusSlotCapacity,magusStudiousBookGrants} from './rules/spellcasting/magusSpellcasting';
+import {necromancerGraveSpells,necromancerFocusCapacity} from './necromancerGraveSpells';
+import {buildAnimistPrepared,apparitionSpellPool,primaryVessel,animistFocusCapacity} from './animistApparitions';
+import {buildNecromancerDirge} from './reducedPreparedCasting';
 import { reviewedArchetypeSlots } from './rules/spellcasting/archetypeSlots';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { resolveVersatileChoices, elfAtavismHeritage } from './versatileHeritageChoices';
@@ -42,14 +43,19 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
   const spellAbility = cls.spellcastingAbility ?? draft.keyAbility;
   const spellMod = mods[spellAbility];
 
-  if (tradition && cls.castingType) {
+  if(cls.name==='Necromancer'){
+    spellcasters.push(buildNecromancerDirge(draft,lvl,spellMod,spellProf,5+cantripExpansionBonus({className:cls.name,level:lvl,feats:feats.filter(f=>f.slot!==undefined)})));
+    focusSpells.push(...necromancerGraveSpells(lvl,feats));
+  }else if(cls.name==='Animist'){
+    spellcasters.push(buildAnimistPrepared(draft,lvl,spellMod,spellProf));
+    const ids=draft.animistApparitions??[];
+    const pool=apparitionSpellPool(ids,lvl,spellMod,spellProf),vessel=primaryVessel(ids,lvl);
+    if(pool&&vessel){spellcasters.push(pool);focusSpells.push(vessel);}
+  }else if (tradition && cls.castingType) {
     const maxRank = Math.min(cls.isBoundedCaster?9:10, Math.ceil(lvl / 2));
     const slotsMax: Record<number, number> = {};
     const slotsUsed: Record<number, number> = {};
-    if(cls.name==='Necromancer'){
-      Object.assign(slotsMax,necromancerSlotCapacity(lvl));
-      for(const r of Object.keys(slotsMax))slotsUsed[Number(r)]=0;
-    } else if (cls.isBoundedCaster) {
+    if (cls.isBoundedCaster) {
       Object.assign(slotsMax,cls.name==='Magus'?remasteredMagusSlotCapacity(lvl):pinnedBoundedSlotCapacity(lvl));
       for(const r of Object.keys(slotsMax))slotsUsed[Number(r)]=0;
     } else {
@@ -107,12 +113,6 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
       ...(maxRank >= 5 ? (bloodline?sorcererGiftRepertoire(bloodline,5,lvl,draft.selectedRank5Spells ?? []):mystery?oracleRank(5,draft.selectedRank5Spells ?? []):pickedRank(draft.selectedRank5Spells ?? [],5)).map((n) => resolveSpellEntry(n, 5, tradition, lvl)) : []),
     ];
 
-    if(cls.name==='Necromancer'){
-      const initial=necromancerInitialDirge(draft.selectedCantrips,draft.selectedRank1Spells,lvl);
-      const later=spells.filter(s=>s.rank>1);
-      spells.splice(0,spells.length,...initial,...later);
-      focusSpells.push(...necromancerGraveSpells(draft.subclassName,lvl));
-    }
     if(magus)for(const grant of magusStudiousBookGrants(draft.subclassName,lvl)??[]){
       if(!spells.some(s=>s.name.toLowerCase()===grant.name.toLowerCase()))spells.push(grant);
     }
@@ -156,7 +156,7 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
       ...(mystery && lvl >= 3 ? { signatureSpells: sorcererSignatureSpells(spells, lvl, draft.oracleSignatureChoices ?? defaultOracleSignatures(spells, lvl)) } : {}),
       ...(cls.name==='Summoner'&&lvl>=3?{signatureSpells:spells.filter(s=>s.rank>0&&!s.isCantrip).map(s=>s.name)}:{}),
       ...(cls.name==='Bard'&&lvl>=3?{signatureSpells:bardSignatureSpells(spells,lvl,draft.bardSignatureChoices)}:{}),
-      ...(cls.castingType==='prepared'?{preparedCantrips:(cls.name==='Necromancer'?spells.filter(s=>s.rank===0).map(s=>s.name):cantripNames).slice(0,cantripMax)}:{}),
+      ...(cls.castingType==='prepared'?{preparedCantrips:cantripNames.slice(0,cantripMax)}:{}),
     });
   }
 
@@ -248,7 +248,7 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
     if(feats.some(f=>f.category==='Class'&&f.slot&&canonicalFeatName(f.name)==='cackle'))focusSpells.push(resolveSpellEntry('Cackle',Math.ceil(lvl/2),patron.tradition,lvl,true));
   }
 
-  const focusPool = cls.name==='Necromancer'?Math.min(3,focusSpells.filter(s=>!s.isCantrip).length):(order||cls.name==='Ranger'||cls.name==='Oracle') ? Math.min(3,focusSpells.length) : focusSpells.length > 0 ? 1 : 0;
+  const focusPool = cls.name==='Necromancer'?necromancerFocusCapacity(focusSpells):cls.name==='Animist'&&focusSpells.length?animistFocusCapacity(feats,draft.animistApparitions??[],lvl,focusSpells.length):(order||cls.name==='Ranger'||cls.name==='Oracle') ? Math.min(3,focusSpells.length) : focusSpells.length > 0 ? 1 : 0;
 
   // Remaster: one proficiency for spell attacks/DCs, but each entry retains
   // its own attribute and spell slots. All of these ranks are native facts.

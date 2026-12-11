@@ -1,5 +1,6 @@
 import { ProficiencyRank, WeaponGroup } from '../types/pf2e';
 import { classSourceFacts } from './characterSourceFacts';
+import {isAdditionalClass} from '../data/characterBuilder/additionalClasses';
 import {sourceClassRankFloor,sourceNoncasterProfile,sourceClassProfile} from './sourceClassProgression';
 export { getMaxWeaponPotencyAtLevel, getMaxStrikingDiceAtLevel, getMaxArmorPotencyAtLevel, getMaxResilientBonusAtLevel, PF2E_EXPECTED_WEALTH_GP, getExpectedWealthGp, estimatePathbuilderGearValueGp } from './rules/progression/gearEconomics';
 
@@ -74,6 +75,10 @@ export function getClassProgressionProfile(className: string): ClassProgressionP
 
 function getBaseClassProgressionProfile(className: string): ClassProgressionProfile {
   const lower = className.trim().toLowerCase();
+  if (isAdditionalClass(className)) {
+    const sourced=sourceNoncasterProfile(className);
+    if(sourced)return sourced;
+  }
   if (['animist','necromancer'].includes(lower)) {
     const profile=sourceClassProfile(className);
     if(profile)return profile;
@@ -499,7 +504,16 @@ export function getClassWeaponRank(
     return computeProfAtLevel(startingRank, bumps, level);
   }
   // Known new classes have direct source category ranks rather than a caster fallback.
-  if(source&&['commander','guardian','exemplar','runesmith','inventor','animist','necromancer'].includes(name))return clampProfRank(sourceClassRankFloor(className,level,subclass)?.[category]??0);
+  if(source&&isAdditionalClass(className)){
+    const rank=sourceClassRankFloor(className,level,subclass)?.[category]??0;
+    // Pinned class MartialProficiency rules include firearms AND crossbows;
+    // at level 5 Weapon Mastery raises simple/martial to master, advanced to expert.
+    if(name==='gunslinger'&&(group==='firearm'||group==='crossbow')){
+      if(category==='advanced')return clampProfRank(level>=19?6:level>=13?6:level>=5?4:2);
+      if(category==='simple'||category==='martial')return clampProfRank(level>=19?8:level>=13?8:level>=5?6:4);
+    }
+    return clampProfRank(rank);
+  }
   return 0;
 }
 
