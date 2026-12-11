@@ -54,7 +54,7 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial
   if(options.mixed)return;
  }
  if(options.mixed)return;
- if(constructStrikeIsMagical(attacker,weapon))return {magical:true};
+ if(constructStrikeIsMagical(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
  if(weapon.isRanged){
   const exploit=exploitMakesStrikeMagical(attacker,options.targetId);
   if(options.targetTraits?.includes('incorporeal')&&ownsAncestryFeat(attacker,'duskwalker','Ghost Hunter')){
