@@ -28,7 +28,7 @@ export function runArchetypeFocusGrantCases(levelTwo:CharacterSheet,levelFour:Ch
   assert.equal(option.casterIndex,0);
   assert.equal(option.kind,'focus');
   assert.ok(option.usable);
-  const paid=planCastResources(pc,{actorId:pc.id,optionKey:option.key});
+  const paid=planCastResources(pc,{actorId:pc.id,optionKey:option.key,rank:option.spell.rank});
   assert.ok(paid.ok);
   assert.equal(paid.resources.focusPointsCurrent,0);
   assert.equal(pc.focusPointsCurrent,1);
