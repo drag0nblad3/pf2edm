@@ -1,3 +1,5 @@
+import {constructFirstAidRequest} from '../lib/rules/integration/constructFirstAid';
+import {constructSparking} from '../lib/rules/integration/constructVitality';
 import {isOwnedConstructInnovation,minionCommandRequest} from '../lib/rules/integration/minionCommand';
 import {previewBasicAction} from '../lib/rules/integration/basicCombatActions';
 import { hasCondition } from '../lib/combatEngine';
@@ -6,7 +8,7 @@ import { buildCombatantInspect } from './InspectOverlay';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewContext}) {
-  const { longPressProps, combatants, setMoveMode, centerCameraOn, setControlledUnitId, turnOwner, linkedCompanions, activeCombatant, getEffectiveActions, ownerActionsRemaining, handleCommandOrSustainMinion, handleActTogether, boardStrikeGeometry, combatantSnapshot } = context;
+  const { longPressProps, combatants, setMoveMode, centerCameraOn, setControlledUnitId, turnOwner, linkedCompanions, activeCombatant, getEffectiveActions, ownerActionsRemaining, handleCommandOrSustainMinion, handleActTogether, boardStrikeGeometry, combatantSnapshot, dispatchBoardTransaction, pilotSequence } = context;
   if(!activeCombatant)return null;
   return (<>
               {/* Slim Companion Switcher Strip (only when active hero has companions/eidolons) */}
@@ -76,6 +78,13 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                         {comp.isSummoned ? 'Sustain' : 'Command'} {comp.name.split(' ')[0]}
                       </button>
                     ))}
+                  {combatants.filter(comp=>comp.side==='pc'&&constructSparking(comp)>0).map(comp=>{
+                    const geometry=boardStrikeGeometry();
+                    const preview=geometry.strike&&previewBasicAction(combatantSnapshot,constructFirstAidRequest('preview:construct-aid:'+comp.id,turnOwner.id,comp.id),geometry);
+                    return <button key={'aid-'+comp.id} type="button" disabled={!preview||preview.route!=='resolver'||!preview.result.allowed}
+                      onClick={()=>dispatchBoardTransaction(constructFirstAidRequest('board:construct-aid:'+(++pilotSequence.current),turnOwner.id,comp.id),boardStrikeGeometry())}
+                      className="px-2 py-1 rounded border border-white/20 text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">Stabilize {comp.name} (2◆)</button>;
+                  })}
                   {linkedCompanions.filter(comp=>!comp.commandedThisTurn&&isOwnedConstructInnovation(combatants,turnOwner,comp)).map(comp=>{
                     const geometry=boardStrikeGeometry();
                     const preview=geometry.strike&&previewBasicAction(combatantSnapshot,minionCommandRequest('preview:extended-command:'+comp.id,turnOwner.id,comp.id,true),geometry);
