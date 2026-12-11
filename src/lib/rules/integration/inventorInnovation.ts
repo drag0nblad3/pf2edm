@@ -1,4 +1,4 @@
-import {CONSTRUCT_INNOVATION,ownedPrototype} from './constructCompanion';
+import {CONSTRUCT_INNOVATION,ownedPrototype,isOwnedConstructInnovation} from './constructCompanion';
 import type {CharacterSheet,Combatant,DailyResources,WeaponAttack,InventoryItemEntry} from '../../../types/pf2e';
 import {ARMOR_INNOVATION,ownedArmorInnovation,wornArmorInnovationId} from './inventorArmorInnovation';
 import {ownsClassChoice} from '../imports/classChoiceAuthority';
@@ -117,9 +117,19 @@ export function activeInnovationItemId(a:Combatant):string|undefined{
  if(a.defeated)return;
  return wieldedInnovation(a)?a.weaponInnovation?.itemId:wornArmorInnovationId(a);
 }
+/** Stable owner-ledger identity shared by encounter and recovery paths.
+ * Prefix separates independent companion IDs from equipment instance IDs. */
+export function constructInnovationResourceId(companionId:string){return 'construct:'+companionId;}
+export function activeConstructInnovation(state:readonly Combatant[],owner:Combatant){
+ if(owner.defeated)return;
+ const construct=state.find(c=>isOwnedConstructInnovation(state,owner,c));
+ if(!construct||construct.defeated||construct.currentHp<=0||!construct.id.startsWith('comb-comp-')||construct.id.length==='comb-comp-'.length)return;
+ return {construct,itemId:constructInnovationResourceId(construct.id.slice('comb-comp-'.length))};
+}
 export function retuneInnovation(pc:CharacterSheet,daily:DailyResources|undefined):DailyResources|undefined{
- const innovation=projectWeaponInnovation(pc)??(ownedArmorInnovation(pc)?{itemId:ownedArmorInnovation(pc)!.id}:undefined);
- if(!innovation||daily?.unstableInnovationItemId!==innovation.itemId)return daily;
+ const prototype=pc.companions?.find(c=>ownedPrototype(pc,c)&&!c.constructDestroyed&&(c.currentHp??c.maxHp)>0);
+ const itemId=projectWeaponInnovation(pc)?.itemId??ownedArmorInnovation(pc)?.id??(prototype?constructInnovationResourceId(prototype.id):undefined);
+ if(!itemId||daily?.unstableInnovationItemId!==itemId)return daily;
  const next={...daily};delete next.unstableInnovationItemId;return next;
 }
 export function planInnovationRetuning(eligible:readonly CharacterSheet[],daily:Readonly<Record<string,DailyResources>>,busyPcId?:string){
