@@ -1,0 +1,21 @@
+import type {ImportedFeat} from '../../../types/pf2e';
+import links from '../../../data/compendium/feats-source-links.json';
+import {isDniFeat} from '../../compendium/contentDni';
+
+type Owner={level?:number;feats?:readonly ImportedFeat[]};
+type Spec={id:string;name:string;level:number;category?:ImportedFeat['category']};
+const medic={id:'feats:MJg24e9fJd7OASvF',name:'Medic Dedication',level:2,category:'Archetype'} as const;
+const battleMedicine={id:'feats:wYerMk6F1RZb0Fwt',name:'Battle Medicine',level:1} as const;
+function owns(owner:Owner,spec:Spec){
+ if(!Number.isSafeInteger(owner.level)||owner.level!<spec.level||isDniFeat(spec.name,spec.id))return false;
+ const rows=(owner.feats??[]).filter(f=>f.name===spec.name&&(!spec.category||f.category===spec.category)&&
+   Number.isSafeInteger(f.level)&&f.level>=spec.level&&f.level<=owner.level!&&
+   (f.sourceLink?f.sourceLink.documentId===spec.id&&f.sourceLink.revision===links.revision&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===spec.id):f.publishedFeatSourceId===spec.id));
+ return rows.length===1;
+}
+/** Both acquisition and live recovery consume the same exact source identity. */
+export function reviewedRecoveryDedication(feat:{n:string;sourceId?:string}){
+ return feat.n===medic.name&&feat.sourceId===medic.id&&!isDniFeat(feat.n,feat.sourceId);
+}
+export function ownsMedicDedication(owner:Owner){return owns(owner,medic);}
+export function ownsBattleMedicinePrerequisite(owner:Owner){return owns(owner,battleMedicine);}
