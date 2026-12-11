@@ -1,8 +1,9 @@
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import type {Combatant,ConditionInstance,DegreeOfSuccess,SkillKey} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
 import links from '../../../data/compendium/feats-source-links.json';
 
-type Owner=Pick<Combatant,'feats'|'level'|'skillRanks'|'playerAttributes'>;
+type Owner=Pick<Combatant,'feats'|'level'|'skillRanks'|'playerAttributes'>&Partial<Pick<Combatant,'side'>>;
 type SkillContext={action:'demoralize'|'coerce';skill:SkillKey;physicalMenace:boolean;targetLevel:number;degree?:DegreeOfSuccess};
 type ActionRule={source:string;minimumLevel:number;minimumRank:number;minimumStrength?:number;actions:readonly SkillContext['action'][];
  physicalMenace?:true;circumstance?:number;increased?:{rank:number;strength:number;value:number};ignoreLanguagePenalty?:true;
@@ -74,11 +75,17 @@ export function climbMovementAllowance(actor:Owner,speed:number,degree:DegreeOfS
  return skillOutcomeMovementAllowance(actor,'climb',speed,ordinary,degree);
 }
 
+/** Degree upgrade belongs to an actual Swim check, not to the actor's other
+ * Athletics rolls or a fixed movement distance. Calm water is already critical. */
+export function swimCheckDegree(actor:Owner,degree:DegreeOfSuccess):DegreeOfSuccess{
+ return degree==='success'&&ownedArchetypeGrant(actor,'viking')?'criticalSuccess':degree;
+}
 /** The board's ordinary water tiles represent calm water, so the native
  * Swim action uses critical success without rolling. The budget also accepts
  * ordinary degrees for future explicit turbulence authority. */
 export function swimMovementAllowance(actor:Owner,speed:number,degree:DegreeOfSuccess):number{
  if(speed<=0)return 0;
+ degree=swimCheckDegree(actor,degree);
  const ordinary=10+5*Math.max(0,Math.floor(speed/20)-1)+(degree==='criticalSuccess'?5:0);
  return skillOutcomeMovementAllowance(actor,'swim',speed,ordinary,degree);
 }
