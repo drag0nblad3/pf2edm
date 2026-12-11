@@ -11,6 +11,8 @@ import {checkedDie,dieRollerFromRandom} from '../rules/resolution/checks';
 import {combatActionRestrictions} from '../rules/integration/combatConditionProjection';
 import {livingHazardTarget,flatHazardBoardValid,actorsOnHazardArea,mapHazardEmanation} from '../rules/exploration/hazardBoardGeometry';
 import {observeSpatialOccupancy,spatialDwell} from '../rules/combat/spatialOccupancy';
+import {orderInitiativeSlots} from '../rules/combat/initiativeOrder';
+import {beginRearmCooldown,rearmReady} from '../rules/effects/rearmLifecycle';
 import {creatureDistanceFt} from '../rules/combat/gridGeometry';
 import {projectHazardCampaignActors,canUseHazardToolkit,hazardDispelChoices} from './hazardCampaignActors';
 import {chamberBoard,galleryBoard,hazardCenter,hazardCell,initialChamberPosition,chamberTriggerCells,cardinalDirections,ordinaryHazardStride,chooseHauntPath,type Cardinal} from './complexHazardGeometry';
@@ -41,6 +43,10 @@ const rosterId=(a:Combatant)=>a.sourceCharacterId??'';
 const flag=(id:string)=>'hazard-overcome:'+id;
 const clock=(p:SavedSessionProgress)=>gameTimeTicks(p.restClock!.totalMinutes)*6;
 const eq=(a:unknown,b:unknown)=>equalJson(JSON.parse(JSON.stringify(a??null)) as Json,JSON.parse(JSON.stringify(b??null)) as Json);
+function rearmed(bound:Bound,p:SavedSessionProgress){
+ const state=p.simpleHazardStates?.[bound.placement.id];
+ return bound.definition.kind==='echo'&&state?.phase==='cooldown'&&state.sourceId===bound.placement.sourceId&&state.placementId===bound.placement.id&&!!p.restClock&&rearmReady(state,clock(p),bound.definition.value.resetSeconds);
+}
 const finished=(s:RoutineEncounterState)=>s.disabled||s.routine?.kind==='echo'&&s.routine.value.ended;
 const current=(e:ComplexHazardEncounter)=>e.order[e.cursor];
 const able=(a:Combatant)=>!a.defeated&&a.currentHp>0&&!a.conditions.some(c=>['Unconscious','Dying','Confused','Fleeing','Controlled','Paralyzed','Petrified'].includes(c.name));
@@ -60,7 +66,7 @@ function readyDisable(bound:Bound,p:SavedSessionProgress,party:readonly Characte
 }
 export function complexHazardChoices(scene:ExplorationScene,p:SavedSessionProgress,party:readonly CharacterSheet[]){
  const bound=area(scene);
- if(!bound||p.currentNodeId!==scene.id||!p.restClock||p.sessionFlags.includes(flag(bound.placement.id))||p.frozenEncounter||p.pitEncounter&&!p.pitEncounter.resolved||
+ if(!bound||p.currentNodeId!==scene.id||!p.restClock||(p.sessionFlags.includes(flag(bound.placement.id))||p.simpleHazardStates?.[bound.placement.id]?.phase==='cooldown')&&!rearmed(bound,p)||p.frozenEncounter||p.pitEncounter&&!p.pitEncounter.resolved||
   Object.values(p.squeezeProgress??{}).some(s=>s.stuck)||Object.values(p.simpleHazardStates??{}).some(s=>s.phase==='trigger-pending'))return [];
  const e=p.complexHazardEncounter,options:{action:ComplexHazardAction;label:string}[]=[];
  if(e){
@@ -79,7 +85,7 @@ export function complexHazardChoices(scene:ExplorationScene,p:SavedSessionProgre
  const actors=projectHazardCampaignActors(p,party,initialChamberPosition);
  if(!actors)return [];
  if(actors.filter(a=>bound.definition.kind==='moving'||livingHazardTarget(a)).length>=3)options.push({action:{kind:'enter'},label:bound.definition.kind==='moving'?'Enter preparation chamber together':'Enter gallery together and remain for 6 seconds'});
- if(bound.definition.kind==='echo'&&p.simpleHazardStates?.[bound.placement.id]?.phase==='discovered'){
+ if(bound.definition.kind==='echo'&&(p.simpleHazardStates?.[bound.placement.id]?.phase==='discovered'||rearmed(bound,p))){
   for(const a of actors){
    const pc=party.find(pc=>pc.id===rosterId(a))!;
    if(livingHazardTarget(a)&&(a.skillRanks?.thievery??0)>=6&&canUseHazardToolkit(pc,p))options.push({action:{kind:'pre-disable',actorId:pc.id},label:pc.name+' · Pierce larynx (DC 42)'});
@@ -105,6 +111,10 @@ export function planComplexHazardAction(session:SessionModule,progress:SavedSess
  if(!bound||node?.type!=='exploration'||!tx||complexHazardCheckpointIssue(session,progress,party.map(p=>p.id))||!complexHazardChoices(node,progress,party).some(c=>eq(c.action,action)))return;
  const p=structuredClone(progress),d=bound.definition,id=bound.placement.id,roll=dieRollerFromRandom(random);
  const old=p.complexHazardEncounter;
+ if(!old&&rearmed(bound,p)){
+  p.sessionFlags=p.sessionFlags.filter(f=>f!==flag(id));
+  p.simpleHazardStates={...p.simpleHazardStates,[id]:{placementId:id,sourceId:bound.placement.sourceId,phase:'discovered'}};
+ }
  const projection=old?.snapshot.state.combatants??projectHazardCampaignActors(p,party,(pc,i)=>action.kind==='enter'?initialChamberPosition(pc,i):'actorId' in action&&pc.id===action.actorId?hazardCenter:{x:29,y:i+1,zFt:0});
  if(!projection)return;
  let snapshot:RuleSnapshot<RoutineEncounterState>=old?.snapshot??{revision:0,receipts:[],state:{combatants:projection,disabled:false}};
@@ -209,7 +219,9 @@ export function planComplexHazardAction(session:SessionModule,progress:SavedSess
   if(r&&!finished(snapshot.state)){
    if(r.kind==='frozen')return;
    const entries=[{id,initiative:r.value.initiative},...snapshot.state.combatants.map(a=>({id:a.id,initiative:checkedDie(roll,20)+a.perception}))];
-   e.order=entries.sort((a,b)=>b.initiative-a.initiative||(a.id===id?-1:b.id===id?1:a.id.localeCompare(b.id))).map(x=>x.id);
+   const ordered=orderInitiativeSlots(entries.sort((a,b)=>a.id===id?-1:b.id===id?1:a.id.localeCompare(b.id)));
+   if(!ordered)return;
+   e.order=ordered.map(x=>x.id);
    e.cursor=0;if(!nextPc())return;
   }
  }else{
@@ -245,7 +257,10 @@ export function planComplexHazardAction(session:SessionModule,progress:SavedSess
  }
  if(over&&!hasBleed&&snapshot.state.combatants.some(able)){
   p.sessionFlags=[...p.sessionFlags,flag(id)];
-  p.simpleHazardStates={...p.simpleHazardStates,[id]:{placementId:id,sourceId:bound.placement.sourceId,phase:'disabled'}};
+  // Natural exhaustion recharges; a successful disable/counteract does not.
+  const cooldown=d.kind==='echo'&&!snapshot.state.disabled?beginRearmCooldown(clock(p),d.value.resetSeconds):undefined;
+  if(d.kind==='echo'&&!snapshot.state.disabled&&!cooldown)return;
+  p.simpleHazardStates={...p.simpleHazardStates,[id]:cooldown?{placementId:id,sourceId:bound.placement.sourceId,phase:'cooldown',...cooldown}:{placementId:id,sourceId:bound.placement.sourceId,phase:'disabled'}};
   const xp=creatureXp(bound.placement.level,hazardPartyLevel(p,party)!);
   if(xp&&snapshot.state.combatants.some(able)&&!p.xpLedger?.some(x=>x.id==='xp-hazard-'+id))p.xpLedger=[...(p.xpLedger??[]),{id:'xp-hazard-'+id,label:bound.placement.name+' — hazard overcome',xp,category:'combat'}];
   p.complexHazardEncounter=undefined;
