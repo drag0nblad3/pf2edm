@@ -67,7 +67,7 @@ for(const suit of ['Power Suit','Subterfuge Suit']){
  assert.equal(retuneInnovation(sheet,{unstableInnovationItemId:item.id})?.unstableInnovationItemId,undefined);
 }
 
-import {innovationWeaponDieStep,weaponModificationChoices,DYNAMIC_WEIGHTING,COMPLEX_SIMPLICITY} from '../src/lib/rules/integration/inventorInnovation';
+import {innovationConstructionIssue,innovationWeaponDieStep,weaponModificationChoices,DYNAMIC_WEIGHTING,COMPLEX_SIMPLICITY} from '../src/lib/rules/integration/inventorInnovation';
 import {liveWeaponTraitProfile} from '../src/lib/rules/integration/weaponHistory';
 import {resolveWeaponDice} from '../src/lib/rules/resolution/weaponDamage';
 import {normalizeTraits} from '../src/lib/rules/traits/traitRegistry';
@@ -79,6 +79,7 @@ function buildModifiedWeapon(primaryWeaponId:string,modification:string,types:st
 }
 const dynamic=buildModifiedWeapon('longsword',DYNAMIC_WEIGHTING,['bludgeoning']);
 const dynamicBinding=projectWeaponInnovation(dynamic);assert.ok(dynamicBinding);
+assert.equal(innovationConstructionIssue(dynamic),undefined);
 const weighted=dynamic.weapons.find(w=>w.id===dynamicBinding.weaponId)!;
 const weightedActor:Combatant={...actor,feats:dynamic.feats,weapons:dynamic.weapons,weaponInnovation:dynamicBinding,heldWeaponHands:{[weighted.id]:1}};
 assert.ok(weighted.traits.includes('Two-Hand d10'));
@@ -87,6 +88,7 @@ assert.equal(liveWeaponTraitProfile(weightedActor,weighted,'target').normalDie,8
 assert.equal(liveWeaponTraitProfile({...weightedActor,heldWeaponHands:{[weighted.id]:2}},weighted,'target').normalDie,10);
 assert.deepEqual(liveWeaponTraitProfile(weightedActor,weighted,'target').damageTypes.sort(),['bludgeoning','piercing','slashing']);
 assert.equal(projectWeaponInnovation(buildModifiedWeapon('shortsword',DYNAMIC_WEIGHTING,['bludgeoning'])),undefined);
+assert.ok(innovationConstructionIssue(buildModifiedWeapon('shortsword',DYNAMIC_WEIGHTING,['bludgeoning'])));
 assert.equal(projectWeaponInnovation(buildModifiedWeapon('longsword',DYNAMIC_WEIGHTING,['piercing'])),undefined);
 const simple=buildModifiedWeapon('mace',COMPLEX_SIMPLICITY,['piercing','slashing']);
 const simpleBinding=projectWeaponInnovation(simple);assert.ok(simpleBinding);
