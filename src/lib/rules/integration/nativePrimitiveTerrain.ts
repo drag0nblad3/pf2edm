@@ -23,7 +23,7 @@ function policy(d:unknown):TemporaryTerrainPolicy|undefined{
   !(exact(d.duration,['boundary','owner','turn'])&&['start','end'].includes(String(d.duration.boundary))&&['origin','recipient'].includes(String(d.duration.owner))&&d.duration.turn==='next'||
     exact(d.duration,['value','unit'])&&d.duration.unit==='round'&&typeof d.duration.value==='number'&&Number.isSafeInteger(d.duration.value)&&d.duration.value>=1&&d.duration.value<=600))return;
  if(d.damage!==undefined&&(!isRecord(d.damage)||!exact(d.damage,['formula','type','trigger',...(d.damage.save!==undefined?['save']:[])])||
-  typeof d.damage.formula!=='string'||typeof d.damage.type!=='string'||!['end-turn','enter-square','enter-area'].includes(String(d.damage.trigger))||
+  typeof d.damage.formula!=='string'||typeof d.damage.type!=='string'||!['start-turn','end-turn','enter-square','enter-area'].includes(String(d.damage.trigger))||
   d.damage.save!==undefined&&(!exact(d.damage.save,['statistic','basic'])||!['fortitude','reflex','will'].includes(String(d.damage.save.statistic))||d.damage.save.basic!==true)))return;
  if(d.anchor==='target-space'&&(d.difficult||!isRecord(d.damage)||d.damage.trigger!=='end-turn'||d.damage.save!==undefined))return;
  if(d.anchor==='cast-area'&&'owner' in d.duration&&d.duration.owner!=='origin')return;
@@ -35,7 +35,7 @@ export function nativePrimitiveTerrain(lookup:(id:string)=>ActionDefinition|unde
   if(!reviewed||!target||!state.some(a=>a.id===originId&&!a.defeated)|| (area?effect.scope!=='action'||recipientId!==originId:effect.scope!=='target'||!eligible(state,originId,recipientId,action.source)))throw Error('Unbound terrain placement');
   const cells=area?areaCells?.(state):footprintCells(target);
   if(!cells)throw Error('Missing authoritative terrain area');
-  return bindTemporaryTerrain(reviewed,{id:applicationId,sourceId:action.source.id,...(reviewed.damage?.save?{saveDC:castDC}:{})},g.encounter,g.tileMap,cells,
+  return bindTemporaryTerrain(reviewed,{id:applicationId,sourceId:action.source.id,...(reviewed.damage?.save?{saveDC:castDC,sourceTraits:[...new Set((action.traits.spell??[]).map(t=>t.id))]}:{})},g.encounter,g.tileMap,cells,
    {originId,recipientId,clock:{kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',turnCapOnly:true}});
  }
  function invoke(state:readonly Combatant[],v:EffectInvocation){
