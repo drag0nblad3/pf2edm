@@ -15,7 +15,6 @@ const ALL_STAVES=listStaves();
 interface DailyResourcePorts {
  opts:ReturnType<typeof dailyPrepOptionsFor>;draft:DailyPrepPatch;pc:CharacterSheet;characters:readonly CharacterSheet[];
  toggleSquadmate:(id:string)=>void;
- opts:ReturnType<typeof dailyPrepOptionsFor>;draft:DailyPrepPatch;pc:CharacterSheet;
  famSearch:string;setFamSearch:(s:string)=>void;toggleFamiliarAbility:(famIndex:number,name:string,limit:number)=>void;
  staffCharges:number;owned:ReturnType<typeof ownedStaves>;daily:DailyResources;staffSearch:string;setStaffSearch:(s:string)=>void;chooseStaff:(name:string|null)=>void;
  mode:'daily'|'manage';alchemyUsed:number;alchemyLimit:number;alchemyPc:CharacterSheet;alchemyBatch:NonNullable<DailyResources['advancedAlchemy']>;
