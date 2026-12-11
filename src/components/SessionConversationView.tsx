@@ -166,6 +166,7 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                             .includes(opt.requiresTraitOrBgKeyword.toLowerCase());
                         const check = dialogueCheck(opt);
                         const mod = check?.modifier ?? 0;
+                        const skillLabel = check?.label ?? opt.skill;
                         const unavailable = !actor || ((opt.skill || opt.isSecret || opt.dc!==undefined) && !check);
 
                         return (
@@ -181,7 +182,7 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                                 { label: 'Speaker', value: actor?.name ?? 'Party' },
                                 ...(opt.skill
                                   ? [
-                                      { label: 'Skill', value: `${opt.skill} ${formatMod(mod)}` },
+                                      { label: 'Skill', value: `${skillLabel} ${formatMod(mod)}` },
                                       { label: 'Target DC', value: opt.isSecret ? 'Secret' : `DC ${opt.dc ?? '—'}` },
                                       ...(opt.isSecret ? [{ label: 'True DC', value: `DC ${opt.dc ?? '—'}`, dmOnly: true }] : []),
                                     ]
@@ -192,8 +193,8 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                                   heading: 'Dialogue Option',
                                   body: opt.skill
                                     ? opt.isSecret
-                                      ? `Secret ${opt.skill} check rolled by ${actor?.name ?? 'agent'} (${formatMod(mod)}).`
-                                      : `Open ${opt.skill} check (${formatMod(mod)}) against DC ${opt.dc}.`
+                                      ? `Secret ${skillLabel} check rolled by ${actor?.name ?? 'agent'} (${formatMod(mod)}).`
+                                      : `Open ${skillLabel} check (${formatMod(mod)}) against DC ${opt.dc}.`
                                     : 'Direct dialogue reply with no roll required.',
                                 },
                                 ...(bgMatch

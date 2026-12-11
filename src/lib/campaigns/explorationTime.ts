@@ -20,7 +20,7 @@ export function actionMinutes(override:number|undefined,fallback:number):number{
 type TimedSkillAction={skill?:SkillKey;timeMinutes?:number;checkAction?:ExplorationHotspot['checkAction']};
 // Preserve explicit campaign time estimates. Full Gather Information and
 // Coerce and Identify Magic use their published durations when no estimate was supplied.
-const actionDefaultMinutes=(action:TimedSkillAction['checkAction'],fallback:number)=>action==='gather-information'?120:action==='coerce'?1:action==='identify-magic'||action==='identify-magic-item'?10:fallback;
+const actionDefaultMinutes=(action:TimedSkillAction['checkAction'],fallback:number)=>action==='gather-information'?120:action==='coerce'?1:action==='lie'?0.1:action==='identify-magic'||action==='identify-magic-item'?10:fallback;
 const timeRules=[
  {action:'gather-information',skill:'diplomacy',source:'feats:4RjDxgvNXNl5GG9d',factor:.5}, // Hobnobber
  {action:'coerce',skill:'intimidation',source:'feats:ar2DUlvDK4LDcH9J',factor:.1}, // Quick Coercion
@@ -31,6 +31,7 @@ const rankTimeRules=[{
  minutesByRank:{2:1,4:1,6:.1,8:.1}
 }] as const;
 function skillActivityMinutes(action:TimedSkillAction['checkAction'],minutes:number,actor?:CharacterSheet,actualSkill?:SkillKey){
+ if(action==='lie')return Math.max(.1,minutes);
  if(actor&&actualSkill&&action){
   for(const row of rankTimeRules){
    if(!row.actions.some(a=>a===action))continue;

@@ -5,6 +5,7 @@ import {isPredicate} from '../core/predicates';
 import {translatePredicate} from './foundryTranslation.mjs';
 import {sourceRecords,type FeatRuleCatalog} from './runtimeModifiers';
 import {checkedDie} from '../resolution/checks';
+import {getClassWeaponRank} from '../../pf2eClassProgression';
 import {alterDamageDice,type DamageDiceAlteration} from '../resolution/damageAlterations';
 import {countAlliesWithMeleeReach} from '../integration/meleeReach';
 import {sneakAttackWeaponEligible} from '../integration/sneakAttack';
@@ -138,4 +139,41 @@ export function settleStrikeDamageRiders(riders:readonly StrikeDamageRider[],cri
    notes.push(r.source.name+': +'+amount+' '+(r.category==='precision'?(norm(r.type)===norm(baseType)?'precision':r.type+' precision'):r.type));
  }
  return {precision,packets,persistent,notes,...(altered?{alterationTrace:altered.trace}:{})};
+}
+
+// Bounded native group-precision contribution. Use source identity and the
+// actual weapon group/traits; do not infer ownership from a class or name.
+// Slinger's Precision (vXbk7Nm1TOTTUNvF), rules 0–3, pinned Guns & Gears.
+// Combination-weapon proficiency (rules 4–6) is independently unresolved.
+const groupPrecisionRules=[
+ {sourceId:'class-features:vXbk7Nm1TOTTUNvF',className:'Gunslinger',upgradeSourceId:'class-features:ULOAZWZEokbJC6Rq',group:'crossbow',excludedTrait:'repeating',flat:2,die:0,upgradeFlat:3,upgradeDie:0},
+ {sourceId:'class-features:vXbk7Nm1TOTTUNvF',className:'Gunslinger',upgradeSourceId:'class-features:ULOAZWZEokbJC6Rq',group:'firearm',excludedTrait:'repeating',flat:0,die:4,upgradeFlat:0,upgradeDie:6},
+] as const;
+export function ownedWeaponGroupPrecision(owner:Combatant,weapon:WeaponAttack,roll:(sides:number)=>number){
+ const owns=(id:string)=>owner.feats?.some(f=>f.publishedFeatSourceId===id&&f.category==='Feature'&&f.level<=owner.level&&(f.actions===undefined||f.actions==='passive'));
+ let amount=0,dice=0;
+ if(owner.side!=='pc'||!weapon.isRanged)return {amount,dice};
+ for(const rule of groupPrecisionRules){
+  if(owner.className!==rule.className||weapon.group!==rule.group||weapon.traits.some(t=>norm(t)===rule.excludedTrait)||!owns(rule.sourceId))continue;
+  const upgraded=owns(rule.upgradeSourceId);
+  const flat=upgraded?rule.upgradeFlat:rule.flat,sides=upgraded?rule.upgradeDie:rule.die;
+  amount+=flat;if(sides){amount+=checkedDie(roll,sides);dice++;}
+ }
+ return {amount,dice};
+}
+
+// Source-bound fixed weapon damage contributions with separate damage types.
+const fixedWeaponDamageRules=[
+ {sourceId:'class-features:cAuV9xgPTwZ26Nj0',className:'Exemplar',level:7,selector:'proficiency',damageType:'spirit'},
+ {sourceId:'class-features:fEhjpcmxclOQVRYv',className:'Runesmith',level:7,selector:'striking',damageType:'weapon'},
+] as const;
+export function ownedFixedWeaponDamage(owner:Combatant,weapon:WeaponAttack){
+ if(owner.side!=='pc'||owner.masterCombatantId)return [];
+ return fixedWeaponDamageRules.flatMap(rule=>{
+  if(owner.className!==rule.className||owner.level<rule.level||!owner.feats?.some(f=>f.category==='Feature'&&f.publishedFeatSourceId===rule.sourceId&&f.level===rule.level&&(f.actions===undefined||f.actions==='passive')))return [];
+  const category=weapon.weaponCategory;
+  const rank=category?getClassWeaponRank(owner.className,owner.level,category,weapon.group,owner.playerFighterWeaponGroup,owner.playerSubclass):0;
+  const amount=rule.selector==='proficiency'?rank>=4?rank/2:0:category!=='unarmed'&&weapon.striking&&[1,2,3].includes(weapon.striking)?weapon.striking+1:0;
+  return amount?[{sourceId:rule.sourceId,amount,type:rule.damageType==='weapon'?weapon.damageType:rule.damageType}]:[];
+ });
 }

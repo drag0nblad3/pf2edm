@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {checkBomberDiscovery} from './bomber-discovery.cases';
 import type {Combatant,ConsumableItem,GridTile,CombatEncounterData} from '../src/types/pf2e';
 import {planBombStrike} from '../src/lib/rules/integration/alchemistActions';
 import {routeNativeBomb} from '../src/lib/rules/integration/nativeBomb';
@@ -46,6 +47,7 @@ export function checkPlayerSplashRecipients(withFire:Combatant[],fum:Combatant,a
  assert.equal(used.result.snapshot.state.find(c=>c.id==='ally')?.currentHp,ally.currentHp-2);
  assert.equal(used.result.snapshot.state.find(c=>c.id==='foe')?.currentHp,54);
 
+ checkBomberDiscovery(adjacent,fum,ally,fire,tiles);
  const selective=planBombStrike([...adjacent,ally],fum.id,fum.id,'foe','af',rng(0.99,0.5),tiles,{selectiveSplash:true});
  assert.ok(selective.ok&&selective.plan.damage.length===1,'owned Bomber choice still works');
 }

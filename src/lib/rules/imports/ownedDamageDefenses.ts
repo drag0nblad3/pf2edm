@@ -4,7 +4,8 @@ import {RuleRegistry} from '../core/ruleRegistry';
 import {collectDefaultCombatSources,type FeatOwner} from './runtimeModifiers';
 import {translateOwnedDamageDefense} from './ownedDefenseTranslation';
 
-type Owner=Partial<Pick<Combatant,'id'|'side'|'level'|'feats'>>;
+import {ownedClassArmorDefenseElements} from './ownedClassArmorDefenses';
+type Owner=Partial<Pick<Combatant,'id'|'side'|'level'|'feats'|'className'|'wearingArmor'|'wornArmorCategory'>>;
 const registry=new RuleRegistry();
 const selector='damage-mitigation';
 /** Collect source-backed defenses into the existing damage owner. Nothing is
@@ -18,7 +19,7 @@ export function ownedDamageDefenses(actor:Owner){
  const weakness=collectDefaultCombatSources(owner,new Set(),'Weakness');
  const ids=new Set([...resistance.ruleIds,...weakness.ruleIds]);
  const records=new Map(resistance.catalog.records.map(r=>[r.id,r]));
- const elements:RuleElement[]=[];
+ const elements:RuleElement[]=ownedClassArmorDefenseElements(actor);
  for(const r of records.values()){
   for(const [i,raw] of r.system.rules.entries()){
    if(!ids.has(r.id+'/rule:'+i))continue;

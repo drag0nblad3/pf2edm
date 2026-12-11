@@ -1,3 +1,4 @@
+import {canSyncCampaignBlueprint} from '../lib/campaigns/sessionLaunch';
 import React from 'react';
 import {
   AlertCircle,
@@ -199,9 +200,7 @@ export function CampaignHubWorkspace({context}: {context:CampaignHubViewContext}
                     const syncableCount = activeParty.filter(
                       (pc) =>
                         gate.outOfRangeIds.includes(pc.id) &&
-                        pc.pathbuilderBlueprint &&
-                        activeSession.levelRange.min >= 1 &&
-                        activeSession.levelRange.min <= pc.pathbuilderBlueprint.sourceLevel
+                        canSyncCampaignBlueprint(campaign,pc,activeSession.levelRange.min)
                     ).length;
                     return (
                       <div className="rounded-lg bg-[#E26A66]/10 border border-[#E26A66]/40 p-2.5 space-y-1.5 text-xs text-[#E26A66]">

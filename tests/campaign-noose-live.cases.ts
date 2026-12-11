@@ -33,9 +33,16 @@ console.log('Live noose: actual campaign scene, native paid Step and Strike, res
 import {bindPublishedRestraintObject} from '../src/lib/rules/integration/publishedRestraintObject';
 const mechanism=bindPublishedRestraintObject('hazards:Or0jjL8xS3GyiMq0')!;
 assert.equal(mechanism.ac,18);assert.equal(mechanism.maxHp,10);assert.equal(mechanism.hardness,0);
-const melee=campaign.roster.flatMap(p=>p.weapons).find(w=>!w.isRanged&&w.reload===0&&['slashing','piercing','bludgeoning'].includes(w.damageType)&&!w.propertyRunes.length&&!w.damageComponents?.length&&!w.attackEffects?.length&&!w.critPersistentDamage&&!w.bestialRageAttack&&w.traits.every(t=>/^(agile|finesse|unarmed|monk|reach|two-hand|versatile|deadly|fatal|trip|shove|disarm|grapple|thrown|parry)(?:-|$)/i.test(t)))!;
-assert.ok(melee,'Expected ordinary melee weapon from actual campaign roster');
-const ally={...pc,id:'noose-ally',name:'Rescuer',weapons:[{...melee,attackBonus:12,damageBonus:20}],inventory:[],shield:undefined} as CharacterSheet;
+import {ordinaryHazardActor} from '../src/lib/campaigns/sideOfficeHazard';
+import {objectStrikeWeapon} from '../src/lib/rules/integration/objectStrike';
+// Choose a genuinely usable ordinary weapon, not merely the first attack
+// whose printed traits look suitable (stance/grip/history may reject it).
+const candidateBase={...base,partyHp:{...base.partyHp,'noose-ally':100},partyConditions:{...base.partyConditions,'noose-ally':[]}};
+const ally=campaign.roster.flatMap(owner=>owner.weapons.map(w=>({...pc,id:'noose-ally',name:'Rescuer',weapons:[{...w,attackBonus:12,damageBonus:20}],inventory:[],shield:undefined} as CharacterSheet))).find(candidate=>{
+ const ready=ordinaryHazardActor(candidateBase,candidate);
+ return !!ready&&!!objectStrikeWeapon({...ready.actor,size:'Medium'},candidate.weapons[0].id,5);
+})!;
+assert.ok(ally,'Actual campaign roster must contain an ordinary, ready melee weapon');
 const duo=[pc,ally],duoBase={...base,partyIds:duo.map(a=>a.id),partyHp:{[pc.id]:100,[ally.id]:100},partyConditions:{[pc.id]:[],[ally.id]:[]},partyCasters:{[pc.id]:pc.spellcasters??[],[ally.id]:ally.spellcasters??[]},partyHeroPoints:{[pc.id]:1,[ally.id]:1},partyFocus:{[pc.id]:0,[ally.id]:0}};
 const snared=planNooseAction(session,duoBase,duo,enter,'duo-enter',{next:()=>.5})!;
 assert.ok(snared?.nooseEncounter);assert.equal(snared.nooseEncounter.objectHp,10);
