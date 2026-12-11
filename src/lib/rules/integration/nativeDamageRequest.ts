@@ -9,7 +9,7 @@ import {executeDirectSaveSpell,resumeDirectSaveSpell} from './atomicSpellSave';
 import {routeNativeAuthoredDamageItem,USE_AUTHORED_DAMAGE_ITEM} from './nativeAuthoredDamageItem';
 import {routeNativeBlast,ELEMENTAL_BLAST,type BlastActionChoice} from './nativeElementalBlast';
 import {routeNativeBomb,THROW_BOMB,QUICK_BOMBER,type BombChoice} from './nativeBomb';
-import {routePlayerSaveAbility} from './playerSaveAbilities';
+import {routePlayerSaveAbility,ENERGY_MUTAGEN_BURST} from './playerSaveAbilities';
 import {DRAGONBLOOD_BREATH_KEY} from './ancestryAuthority';
 import type {ActionRequest,ReactionDecision,RandomSource} from '../core/contracts';
 import type {RuleSnapshot} from '../core/transactions';
