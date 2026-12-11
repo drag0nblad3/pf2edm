@@ -61,7 +61,7 @@ export function constructCombatFacts(owner:CharacterSheet,comp:CompanionProfile)
  if(!ownedPrototype(owner,comp))return {};
  const skillRanks:Partial<Record<SkillKey,ProficiencyRank>>={acrobatics:2,athletics:2};
  if(comp.constructPrototype?.modification==='wonder-gears')Object.assign(skillRanks,{intimidation:2,stealth:2,survival:2});
- return {constructPrototype:{...comp.constructPrototype!},traits:['construct','minion'],immunities:[...constructPrototypeRules.immunities],playerAttributes:{...constructPrototypeRules.attributes} as Record<AttributeKey,number>,skillRanks};
+ return {constructPrototype:{...comp.constructPrototype!},constructBreakage:comp.constructBreakage?{...comp.constructBreakage,breakRounds:[...comp.constructBreakage.breakRounds]}:undefined,traits:['construct','minion'],immunities:[...constructPrototypeRules.immunities],playerAttributes:{...constructPrototypeRules.attributes} as Record<AttributeKey,number>,skillRanks};
 }
 export function isPrototypeConstruct(a:Partial<Pick<Combatant,'constructPrototype'|'companionKind'|'masterCombatantId'|'isSummoned'>>){
  return a.companionKind==='minion'&&!!a.masterCombatantId&&!a.isSummoned&&validConstructChoice(a.constructPrototype);
