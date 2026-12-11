@@ -101,7 +101,7 @@ export function finishSpecialMovement(state:readonly Combatant[],i:EffectInvocat
  if(assured&&fixed===undefined)return result([],[],true);
  const natural=fixed===undefined?dieRollerFromRandom(random)(20):10,seen={...actor,conditions:actor.conditions.filter(c=>c.name!=='Hidden'&&c.name!=='Undetected')};
  const rows=unseen.map(foe=>{
-   const shelter={cover:getEffectiveAC(seen,foe,[...state],geometry.tileMap,{ranged:true}).coverBonus,concealed:getTargetVisibilityState(foe,seen,geometry.encounter,geometry.tileMap,geometry.strike!.lightSources,geometry.strike!.darknessZones).state!=='observed'};
+   const shelter={cover:getEffectiveAC(seen,foe,[...state],geometry.tileMap,{ranged:true}).coverBonus,concealed:getTargetVisibilityState(foe,seen,geometry.encounter,geometry.tileMap,geometry.strike!.lightSources,geometry.strike!.darknessZones,false,true).state!=='observed'};
    const dc=resolveCombatPerceptionDC(foe,actor.id).dc;
    const total=fixed??natural+resolveCombatSkillCheck(actor,'stealth',[{source:'Cover',type:'circumstance',value:coverStealthBonus(shelter)}],'rolled-skill').total;
    const degree=evaluateCheckDegree(natural,total,dc);

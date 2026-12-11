@@ -1,4 +1,4 @@
-import {timedConsumableTargetingDC} from '../integration/timedConsumableEffects';
+import {timedConsumableTargetingDC,timedConsumableTargetingConcealment} from '../integration/timedConsumableEffects';
 import {targetingRequirement,type Detection} from '../effects/conditionChecks';
 import { wispDarkState } from '../integration/wispVisibility';
 import type { Combatant, CombatEncounterData, GridTile, MapLightSource, DarknessZone, LightLevel } from '../../../types/pf2e';
@@ -123,7 +123,8 @@ export function getTargetVisibilityState(
   tileMap: Map<string, GridTile>,
   lightSources: MapLightSource[],
   darknessZones: DarknessZone[],
-  rangedAttack=false
+  rangedAttack=false,
+  forStealthShelter=false
 ): { state: 'observed' | 'concealed' | 'hidden'; flatCheckDC: TargetingFlatDC; reason?: string } {
   // The visibility calculation supplies the sense/geometry facts. The universal
   // targeting mechanic supplies the base DC; ancestry effects modify that DC.
@@ -170,6 +171,11 @@ export function getTargetVisibilityState(
     };
   }
 
+  // Evaluate independent concealment (lighting, conditions, observer senses)
+  // first; restricted concealment never removes a valid stealth shelter.
+  if(!forStealthShelter&&timedConsumableTargetingConcealment(target.conditions)){
+    return {state:'concealed',flatCheckDC:concealedDC,reason:'Targeting-only concealment'};
+  }
   return { state: 'observed', flatCheckDC: 0 };
 }
 
