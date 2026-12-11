@@ -179,7 +179,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
       const afterGrants=selectRecurringHealingGrants(afterExpiry,startIds,projectConditionRecurringHealing(afterExpiry,startIds,'after-duration').map(g=>({...g,familyId:'fast-healing'})));
       const healedState=settleSelectedRecurringHealing(afterExpiry,afterGrants,beforeGrants);
       const contactState=startContacts?startContacts(healedState,nextActor.id,startIds):healedState;
-      const recoveredState=contactState.map(c=>c.id===nextActor.id?recoverLiveActorTurn(c):nextLinkedIds.includes(c.id)&&!c.defeated?{...c,reactionAvailable:recoverLiveReaction(c)}:c);
+      const recoveredState=contactState.map(c=>c.id===nextActor.id?(c.defeated?{...c,actionsRemaining:0,reactionAvailable:false}:recoverLiveActorTurn(c)):nextLinkedIds.includes(c.id)&&!c.defeated?{...c,reactionAvailable:recoverLiveReaction(c)}:c);
       return expireRestoreMind(recoveredState.map(c=>{
         if(c.side!=='pc')return c;
         if(endingUnitIds.has(c.id))c=closePsychicWindow({...c,quickTemperAvailable:false});
@@ -194,7 +194,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
     })();
     // Regain actions: 3 (+1 quickened), minus stunned (which overrides slowed) or slowed.
     const acting=state.find(c=>c.id===nextActor.id)!;
-    const helpless = cannotAct(acting);
+    const helpless = acting.defeated||cannotAct(acting);
 
     if (!helpless) {
       const behaviour = (['Confused', 'Controlled', 'Fleeing', 'Fascinated'] as ConditionName[]).filter((n) =>
@@ -220,5 +220,5 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
       }
     }
 
-    return {state,nextIdx,nextRound:wrapped?round+1:round,logs};
+    return {state,nextIdx:state.findIndex(c=>c.id===nextActor.id),nextRound:wrapped?round+1:round,logs};
 }

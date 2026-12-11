@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import {spellHero,saveEnemy,spellGeometry} from './rules-atomic-strike.spell-transactions.cases';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {bindTemporaryTerrain,grantCombatTerrain,type TerrainDamagePolicy} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
+import {executeEndTurn,endTurnRequest} from '../src/lib/rules/integration/nativeTurnBoundary';
+import {settleForcedTerrainContacts} from '../src/lib/rules/integration/forcedTerrainContacts';
+
+const {encounter,tileMap}=spellGeometry;
+const geometry={turnOwnerId:spellHero.id,round:1,sizeGeometry:{encounter,tileMap},auraGeometry:{encounter,lightSources:[],darknessZones:[]}};
+function terrain(trigger:TerrainDamagePolicy['trigger'],cells:{x:number;y:number}[],save=false){
+ return bindTemporaryTerrain({anchor:'cast-area',difficult:false,duration:{value:2,unit:'round'},damage:{formula:'1d6',type:'fire',trigger,...(save?{save:{statistic:'reflex' as const,basic:true as const}}:{})}},
+ {id:'test-zone:'+trigger,sourceId:'test:terrain',...(save?{saveDC:18,sourceTraits:['fire']}: {})},encounter,tileMap,cells,{originId:spellHero.id,recipientId:spellHero.id,clock:{kind:'combat',encounterId:encounter.id,turnOwnerId:spellHero.id}});
+}
+{
+ const foe={...saveEnemy,x:1,y:0,currentHp:20,maxHp:20,conditions:[],resistances:[],weaknesses:[],immunities:[]};
+ const zone=terrain('start-turn',[{x:1,y:0}],true);
+ const initial=initialCombatantSnapshot(grantCombatTerrain([spellHero,foe],encounter,zone));
+ const result=executeEndTurn(initial,endTurnRequest('terrain-start',spellHero.id),geometry,0,{next:()=>.01});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ assert.equal(result.snapshot.state.find(a=>a.id===foe.id)?.currentHp,18);
+ assert.equal(result.snapshot.receipts.at(-1)?.events.find(e=>e.type==='check.degree')?.data.dc,18);
+ const airborne={...foe,conditions:[{name:'Flying' as const}]};
+ const flying=executeEndTurn(initialCombatantSnapshot(grantCombatTerrain([spellHero,airborne],encounter,zone)),endTurnRequest('terrain-airborne',spellHero.id),geometry,0,{next:()=>{throw Error('Airborne unit must not roll ground contact');}});
+ assert.equal(flying.status,'completed',JSON.stringify(flying));
+ assert.equal(flying.snapshot.state.find(a=>a.id===foe.id)?.currentHp,20);
+}
+{
+ const foe={...saveEnemy,x:1,y:0,currentHp:20,maxHp:20,conditions:[],resistances:[],weaknesses:[],immunities:[]};
+ const zone=terrain('enter-square',[{x:2,y:0},{x:3,y:0}]);
+ const state=grantCombatTerrain([spellHero,foe],encounter,zone);
+ const path=[{x:2,y:0,zFt:0,cost:5},{x:3,y:0,zFt:0,cost:10}];
+ const result=settleForcedTerrainContacts(state,foe.id,path,{encounter,tileMap,turnOwnerId:spellHero.id},()=>1);
+ const after=result.state.find(a=>a.id===foe.id)!;
+ assert.equal(after.x,3);assert.equal(after.currentHp,18);
+ assert.equal(after.actionsRemaining,foe.actionsRemaining);
+ assert.equal(after.diagonalStepsThisTurn,foe.diagonalStepsThisTurn);
+ assert.equal(result.hits.length,2);assert.equal(result.distanceFt,10);
+ assert.equal(settleForcedTerrainContacts(state,foe.id,path,{encounter,tileMap,turnOwnerId:spellHero.id}).hits.length,0);
+}
