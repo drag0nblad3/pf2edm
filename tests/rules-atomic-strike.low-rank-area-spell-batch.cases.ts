@@ -19,7 +19,7 @@ for(const [name,rank,dice] of [['Bone Spray',2,2],['Bone Spray',3,3],['Noise Bla
  if(name==='Bone Spray'){
   assert.deepEqual(outcomes.failure.persistent,[{formula:String(rank-1),type:'bleed'}]);
   assert.deepEqual(outcomes.criticalFailure.persistent,[{formula:String(2*(rank-1)),type:'bleed'}]);
-  if(rank===3)assert.deepEqual(outcomes.success.persistent,[{formula:'1',type:'bleed'}]);
+  assert.deepEqual(outcomes.success.persistent,[{formula:'1',type:'bleed'}]);
  }else if(name==='Noise Blast'){
   assert.equal(outcomes.failure.conditions.find(c=>c.name==='Deafened')?.durationRounds,1);
   assert.equal(outcomes.criticalFailure.conditions.find(c=>c.name==='Deafened')?.durationRounds,10);
