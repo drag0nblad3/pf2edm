@@ -60,3 +60,30 @@ assert.equal(quickCraft.vaultItems?.[0].equipmentSourceId,rope.id);
 assert.equal(getDowntimeBudget(quickCraft,quickCraft.roster[0]).remaining,11);
 assert.equal(quickCraft.treasuryGp,1000-rope.priceGp!);
 assert.equal(prepareCraftingProject(improvisedCampaign,improvised.id,bedroll.id,1,()=>20,'2026-12-10'),undefined);
+
+import {craftProjectModifier} from '../src/lib/campaigns/crafting';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {getLevelDC} from '../src/lib/pf2eRules';
+const leather=gearChoices.find(g=>g.id==='equipment:4tIVTg9wj56RrveA')!;
+const chain=gearChoices.find(g=>g.id==='equipment:MPcM4Wt6KmWE2kGL')!;
+assert.ok(leather);assert.ok(chain);
+const specialty=classifyImportedFeat('Specialty Crafting','Skill',1,'Leatherworking');
+assert.equal(specialty.publishedFeatSourceId,'feats:QLeMH5mQgh28sa5o');
+const leatherworker={...crafter,level:1,skills:{...crafter.skills,crafting:{profRank:2 as const,modifier:4}},feats:[specialty]};
+assert.equal(craftProjectModifier(leatherworker,leather),5);
+assert.equal(craftProjectModifier(leatherworker,chain),4);
+assert.equal(craftProjectModifier(leatherworker,rope),4);
+assert.equal(craftProjectModifier({...leatherworker,feats:[{...specialty,extra:undefined}]},leather),4);
+assert.equal(craftProjectModifier({...leatherworker,feats:[{...specialty,publishedFeatSourceId:'invalid',sourceLink:undefined}]},leather),4);
+const master={...leatherworker,level:7,skills:{...leatherworker.skills,crafting:{profRank:6 as const,modifier:13}}};
+assert.equal(craftProjectModifier(master,leather),15);
+const ordinaryCrafter={...leatherworker,feats:[]};
+const exactRoll=getLevelDC(0)-5;
+for(const actor of [leatherworker,ordinaryCrafter]){
+ const c={...craftCampaign,roster:[actor]};
+ const plan=prepareCraftingProject(c,actor.id,leather.id,2,()=>exactRoll,'2026-12-11')!;
+ assert.ok(plan);
+ const settled=settleCraftingProject(c,plan);
+ assert.equal(settled.vaultItems?.some(v=>v.equipmentSourceId===leather.id)??false,actor.feats.length>0);
+ assert.equal(getDowntimeBudget(settled,settled.roster[0]).remaining,10);
+}
