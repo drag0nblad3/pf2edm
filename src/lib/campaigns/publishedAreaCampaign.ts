@@ -56,7 +56,7 @@ function prepareDisable(p:SavedSessionProgress,pc:CharacterSheet,sourceId:string
  if(!Number.isSafeInteger(modifier))return;
  return {evidence,actor:{id:projection.actor.id,currentHp:live.currentHp,statistic:skill,modifier,rank:stat.profRank}};
 }
-export function areaApproachChoices(scene:ExplorationScene,p:SavedSessionProgress,party:readonly CharacterSheet[]){
+export function areaApproachChoices(scene:ExplorationScene,p:SavedSessionProgress,party:readonly CharacterSheet[]):{action:AreaApproach;label:string}[]{
  const ready=available(scene,p,party);
  if(!ready)return [];
  return party.flatMap(pc=>[{action:{actorId:pc.id,formation:'scout' as const},label:pc.name+' · Approach alone'},
