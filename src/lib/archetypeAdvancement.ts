@@ -1,9 +1,12 @@
+import {builderAdditionalLores,loreIdentity,additionalLoreRank} from './rules/exploration/skillTrainingFeats';
 import type {CharacterSheet,ProficiencyRank} from '../types/pf2e';
 import type {CompendiumFeat} from './pf2eRulesCompendium';
 import type {CharacterFilterContext} from './rulesFilter';
 import {classProficiencyFloor} from './characterSourceFacts';
 import {classGrantsShieldBlock} from './rules/imports/actionGrants';
-import {reviewedActionDedication,ownedArchetypeGrant} from './rules/imports/archetypeGrants';
+import {reviewedActionDedication,ownedArchetypeGrant,reviewedScoutDedication,reviewedMartialArtist,reviewedSentinelDedication} from './rules/imports/archetypeGrants';
+import {sentinelArmorRanks} from './reviewedArmorRanks';
+import {reprojectVerifiedArmorRanks} from './inventoryArmor';
 import {nativeAncestryWeaponRank} from './ancestryFeatEffects';
 import {fighterWeaponRankInput} from './campaigns/classAdvancementChoices';
 import {getWeaponSpecializationBonus} from './pf2eClassProgression';
@@ -15,13 +18,23 @@ import {reviewedRecoveryDedication,ownsBattleMedicinePrerequisite} from './rules
  * recorded ranks first, and native class floors for otherwise missing ranks.
  * Do not infer imported training from a held item or its attack bonus. */
 export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ctx:CharacterFilterContext):CharacterFilterContext|undefined{
- if(feat.sourceId==='feats:1wTXeBrYU6BVEEOn'){
+ if(feat.sourceId==='feats:1wTXeBrYU6BVEEOn'||feat.sourceId==='feats:JO3mcFvxjRp1V8XK'||feat.sourceId==='feats:AuIE19F9rY3YvXf6'){
    const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
-   if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'stageFighting'))return;
+   const key=feat.sourceId==='feats:AuIE19F9rY3YvXf6'?'magicalScholastics':feat.sourceId==='feats:JO3mcFvxjRp1V8XK'?'contortionist':'stageFighting';
+   if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},key))return;
  }
  if(feat.sourceId==='feats:j9Rp4fOZIxizyvYy'||reviewedWeaponDedication(feat)){
    if(!canAcquireArchetypeWeapon(pc,feat))return;
  }
+ if(reviewedMartialArtist(feat)&&!canAcquireMartialArtist(pc,feat))return;
+ if(reviewedSentinelDedication(feat)&&!sentinelPreview(pc,feat))return;
+ if(feat.sourceId==='feats:uxwHHjWs3ehqtG4b'){
+   const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
+   if((pc.skills.survival?.profRank??0)<2||candidate.publishedFeatSourceId!==feat.sourceId||
+     !ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'steelSkin'))return;
+ }
+ if(reviewedLoreDedication(feat)&&!canAcquireLoreDedication(pc,feat))return;
+ if(reviewedScoutDedication(feat)&&((pc.skills.stealth?.profRank??0)<2||(pc.skills.survival?.profRank??0)<2))return;
  if(reviewedRecoveryDedication(feat)){
    // Medicine rank and exact Battle Medicine ownership, not a legacy UI flag.
    if((pc.skills.medicine?.profRank??0)<2||!ownsBattleMedicinePrerequisite(pc))return;
@@ -43,24 +56,31 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
  return {...ctx,owned,...(light!==undefined?{armorRanks:{...ctx.armorRanks,light}}:{}),...(simple!==undefined?{weaponRanks:{...ctx.weaponRanks,simple}}:{})};
 }
 
+function weaponDedicationGrant(feat:CompendiumFeat){
+ if(isDniFeat(feat.n,feat.sourceId))return;
+ if(feat.n==='Archer Dedication'&&feat.sourceId==='feats:4QFElZoWjg1X0vsg')return 'archerWeapons' as const;
+ if(feat.n==='Mauler Dedication'&&feat.sourceId==='feats:AimSmPyiMhJZVZRq')return 'maulerWeapons' as const;
+}
 export function reviewedWeaponDedication(feat:CompendiumFeat){
- return feat.n==='Archer Dedication'&&feat.sourceId==='feats:4QFElZoWjg1X0vsg'&&!isDniFeat(feat.n,feat.sourceId);
+ return weaponDedicationGrant(feat)!==undefined;
 }
 function canAcquireArchetypeWeapon(pc:CharacterSheet,feat:CompendiumFeat){
  const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
  if(candidate.publishedFeatSourceId!==feat.sourceId)return false;
  const preview={...pc,side:'pc' as const,feats:[...pc.feats,candidate]};
- const archer=reviewedWeaponDedication(feat);
- return pc.source==='builder'&&!pc.feats.some(f=>/dedication$|weapon proficiency/i.test(f.name)&&(!archer&&f.publishedFeatSourceId==='feats:JuEUNrvsxOYdXeYL'?false:true))&&!!ownedArchetypeGrant(preview,archer?'archerWeapons':'vikingWeapons');
+ const grant=weaponDedicationGrant(feat)??'vikingWeapons';
+ if(grant==='maulerWeapons'&&pc.attributes.str<2)return false;
+ return pc.source==='builder'&&!pc.feats.some(f=>/dedication$|weapon proficiency/i.test(f.name)&&(grant==='vikingWeapons'&&f.publishedFeatSourceId==='feats:JuEUNrvsxOYdXeYL'?false:true))&&!!ownedArchetypeGrant(preview,grant);
 }
 
 /** Apply the new proficiency baseline only; never rebuild owned equipment
  * or infer a different archetype's training. */
 export function applyArchetypeWeaponAcquisition(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
- const archer=reviewedWeaponDedication(feat);
- if(feat.sourceId!=='feats:j9Rp4fOZIxizyvYy'&&!archer)return after;
+ const dedication=weaponDedicationGrant(feat);
+ if(feat.sourceId!=='feats:j9Rp4fOZIxizyvYy'&&!dedication)return after;
+ const grant=dedication??'vikingWeapons';
  if(!canAcquireArchetypeWeapon(before,feat)||
-   !ownedArchetypeGrant({...after,side:'pc'},archer?'archerWeapons':'vikingWeapons'))return;
+   !ownedArchetypeGrant({...after,side:'pc'},grant))return;
  const weapons=after.weapons.map(w=>{
    const input=fighterWeaponRankInput(before,w);
    if(!input)return w;
@@ -69,5 +89,60 @@ export function applyArchetypeWeaponAcquisition(before:CharacterSheet,after:Char
    return old===next?w:{...w,attackBonus:w.attackBonus+(next?after.level+next:0)-(old?before.level+old:0),
     damageBonus:w.damageBonus+getWeaponSpecializationBonus(after.className,after.level,next)-getWeaponSpecializationBonus(before.className,before.level,old)};
  });
- return {...after,weapons,...(!archer?{hasShieldBlock:true}:{})};
+ return {...after,weapons,...(grant==='vikingWeapons'?{hasShieldBlock:true}:{})};
+}
+
+/** Only a native fist profile is projected; ancestry jaws, claws, stance
+ * attacks, runes, damage dice and equipment are not rebuilt. */
+function canAcquireMartialArtist(pc:CharacterSheet,feat:CompendiumFeat){
+ if(pc.source!=='builder'||!reviewedMartialArtist(feat))return false;
+ const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
+ return candidate.publishedFeatSourceId===feat.sourceId&&!!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'martialArtist');
+}
+export function applyMartialArtistAcquisition(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
+ if(!reviewedMartialArtist(feat))return after;
+ if(!canAcquireMartialArtist(before,feat)||!ownedArchetypeGrant({...after,side:'pc'},'martialArtist'))return;
+ return {...after,weapons:after.weapons.map(w=>w.id==='wpn-b-fist'&&w.weaponCategory==='unarmed'&&w.group==='brawling'&&w.damageDie===4&&w.traits.some(t=>t.toLowerCase()==='unarmed')?{...w,damageDie:6}:w)};
+}
+
+function sentinelPreview(pc:CharacterSheet,feat:CompendiumFeat){
+ if(pc.source!=='builder'||!reviewedSentinelDedication(feat))return;
+ const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
+ if(candidate.publishedFeatSourceId!==feat.sourceId)return;
+ const ranks=sentinelArmorRanks(pc.className,pc.subclass,pc.level,[...pc.feats,{...candidate,slot:'Sentinel preview'}]);
+ return ranks&&reprojectVerifiedArmorRanks(pc,ranks);
+}
+export function applySentinelAcquisition(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
+ if(!reviewedSentinelDedication(feat))return after;
+ if(!sentinelPreview(before,feat))return;
+ const ranks=sentinelArmorRanks(after.className,after.subclass,after.level,after.feats);
+ return ranks&&reprojectVerifiedArmorRanks(after,ranks);
+}
+
+/** Fixed Lore grants need no elective choice except the already-trained
+ * Gladiator case; that case remains closed until a real extra Lore picker. */
+export function reviewedLoreDedication(feat:CompendiumFeat){
+ return ((feat.sourceId==='feats:JuEUNrvsxOYdXeYL'&&feat.n==='Viking Dedication')||
+ (feat.sourceId==='feats:Dm0YMEvSY0qg0jA0'&&feat.n==='Gladiator Dedication'))&&!isDniFeat(feat.n,feat.sourceId);
+}
+function canAcquireLoreDedication(pc:CharacterSheet,feat:CompendiumFeat){
+ if(pc.source!=='builder')return false;
+ const viking=feat.sourceId==='feats:JuEUNrvsxOYdXeYL';
+ const ids=viking?['sailing','warfare']:['gladiatorial'];
+ if(ids.some(id=>pc.lores.filter(l=>loreIdentity(l.name)===id).length>1))return false;
+ if(viking)return (pc.skills.athletics?.profRank??0)>=2;
+ if(pc.lores.some(l=>loreIdentity(l.name)==='gladiatorial'&&l.profRank>=2))return false;
+ const impressive=pc.feats.filter(f=>f.name==='Impressive Performance'&&f.publishedFeatSourceId==='feats:xqAdXRd2gSQcqp5E'&&f.level>=1&&f.level<=pc.level&&!isDniFeat(f.name,f.publishedFeatSourceId));
+ return impressive.length===1;
+}
+export function applyArchetypeLoreAcquisition(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
+ if(!reviewedLoreDedication(feat))return after;
+ if(!canAcquireLoreDedication(before,feat))return;
+ const viking=feat.sourceId==='feats:JuEUNrvsxOYdXeYL';
+ const grant=ownedArchetypeGrant({...after,side:'pc'},viking?'viking':'gladiator');
+ if(!grant)return;
+ const lores=builderAdditionalLores([grant.feat],after.lores,after.level,after.attributes.int);
+ const ids=viking?['sailing','warfare']:['gladiatorial'];
+ if(!ids.every(id=>lores.some(l=>loreIdentity(l.name)===id&&l.profRank>=additionalLoreRank(after.level))))return;
+ return {...after,lores};
 }

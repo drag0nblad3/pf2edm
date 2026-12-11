@@ -49,7 +49,7 @@ export const CONTEXTUAL_ACTIONS=['climb','tumble-through','escape','aid','gather
 export const contextualActionOptions=()=>new Map<string,string>(CONTEXTUAL_ACTIONS.map(a=>['action:'+a,'action:'+a]));
 export const contextualRankSkills:readonly SkillKey[]=['acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery'];
 export const contextualRankFacts=()=>new Map<string,string>(contextualRankSkills.map(s=>['skill:'+s+':rank','skill.rank.'+s]));
-export const initiativeOptions=()=>new Map<string,string>(['perception','stealth','deception'].flatMap<[string,string]>(s=>[
+export const initiativeOptions=()=>new Map<string,string>(['perception','stealth','deception','performance'].flatMap<[string,string]>(s=>[
  [s,'initiative:'+s],['check:statistic:base:'+s,'initiative:'+s]
 ]));
 const contextualSkillSelectors=['skill-check','athletics','acrobatics','diplomacy','arcana','occultism','religion','society','performance'];

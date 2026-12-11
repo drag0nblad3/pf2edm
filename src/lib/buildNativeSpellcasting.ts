@@ -1,3 +1,4 @@
+import {magicalScholasticsCaster} from './rules/spellcasting/archetypeInnateCantrips';
 import {remasteredMagusSlotCapacity,magusStudiousBookGrants} from './rules/spellcasting/magusSpellcasting';
 import {necromancerGraveSpells,necromancerFocusCapacity} from './necromancerGraveSpells';
 import {buildAnimistPrepared,apparitionSpellPool,primaryVessel,animistFocusCapacity} from './animistApparitions';
@@ -256,6 +257,9 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
   }
 
   const focusPool = cls.name==='Necromancer'?necromancerFocusCapacity(focusSpells):cls.name==='Animist'&&focusSpells.length?animistFocusCapacity(feats,draft.animistApparitions??[],lvl,focusSpells.length):(order||cls.name==='Ranger'||cls.name==='Oracle') ? Math.min(3,focusSpells.length) : focusSpells.length > 0 ? 1 : 0;
+
+  const scholastics=magicalScholasticsCaster(feats,lvl,mods.cha,tradition?spellProf:2);
+  if(scholastics)spellcasters.push(scholastics);
 
   // Remaster: one proficiency for spell attacks/DCs, but each entry retains
   // its own attribute and spell slots. All of these ranks are native facts.

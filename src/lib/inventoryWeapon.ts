@@ -6,7 +6,15 @@ import { nativeAncestryWeaponRank } from './ancestryFeatEffects';
 import { rogueRacketName } from './rules/integration/sneakAttack';
 import { classSourceFacts } from './characterSourceFacts';
 import { resolveEquipmentReference, type EquipmentRecord } from './equipmentCompendium';
-const unsupportedWeaponTraining=(pc:CharacterSheet)=>pc.feats.some(f=>/dedication$|weapon proficiency/i.test(f.name)&&f.publishedFeatSourceId!=='feats:JuEUNrvsxOYdXeYL');
+import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
+const supportedWeaponTraining=['viking','archerWeapons','maulerWeapons','martialArtist'] as const;
+const unsupportedWeaponTraining=(pc:CharacterSheet)=>{
+ const supported=new Set(supportedWeaponTraining.flatMap(key=>{
+  const grant=ownedArchetypeGrant({...pc,side:'pc'},key);
+  return grant?[grant.feat]:[];
+ }));
+ return pc.feats.some(f=>/dedication$|weapon proficiency/i.test(f.name)&&!supported.has(f));
+};
 
 /** Attribute-only weapon contribution; the same calculation is used for
  * construction and advancement so positive propulsive Strength rounds once. */
@@ -70,7 +78,8 @@ export function acquiredMundaneWeapon(pc:CharacterSheet, record:EquipmentRecord|
   const item=WEAPON_CATALOG.find(w=>w.name.toLowerCase()===name.toLowerCase()&&w.category!=='unarmed');
   if(!item||!record||record.type!=='weapon'||record.l>0||record.n.toLowerCase()!==name.toLowerCase()||record.category!==item.category||record.group!==item.group)return;
   if(pc.source!=='builder'||!classSourceFacts(pc.className)||unsupportedWeaponTraining(pc))return;
-  const rank=nativeAncestryWeaponRank(pc.className,pc.level,{...item,equipmentSourceId:record.id},pc.feats,pc.fighterWeaponGroup,pc.subclass);
+  const input={...item,equipmentSourceId:record.id};
+  const rank=nativeAncestryWeaponRank(pc.className,pc.level,input,pc.feats,pc.fighterWeaponGroup,pc.subclass);
   return {...mundaneWeaponProfile(item,id,pc.className,pc.level,pc.attributes,rank,pc.className==='Rogue'&&rogueRacketName(pc.subclass??'')==='thief'),equipmentSourceId:record.id,sourceItemLevel:record.l};
 }
 export function acquiredMundaneShield(record:EquipmentRecord|undefined,name:string):ShieldProfile|undefined {
@@ -88,7 +97,8 @@ export function acquiredCatalogWeapon(pc:CharacterSheet,w:WeaponAttack):WeaponCa
 export function advanceAcquiredWeapon(pc:CharacterSheet,w:WeaponAttack,level:number,attributes:CharacterSheet['attributes'],selectedGroup:WeaponGroup|undefined=pc.fighterWeaponGroup):WeaponAttack|undefined {
  const item=acquiredCatalogWeapon(pc,w);
  if(!item||unsupportedWeaponTraining(pc))return;
- const rank=(l:number,group:WeaponGroup|undefined)=>nativeAncestryWeaponRank(pc.className,l,{...item,equipmentSourceId:w.equipmentSourceId},pc.feats,group,pc.subclass);
+ const input={...item,equipmentSourceId:w.equipmentSourceId};
+ const rank=(l:number,group:WeaponGroup|undefined)=>nativeAncestryWeaponRank(pc.className,l,input,pc.feats,group,pc.subclass);
  const thief=pc.className==='Rogue'&&rogueRacketName(pc.subclass??'')==='thief';
  const before=mundaneWeaponProfile(item,w.id,pc.className,pc.level,pc.attributes,rank(pc.level,pc.fighterWeaponGroup),thief);
  const after=mundaneWeaponProfile(item,w.id,pc.className,level,attributes,rank(level,selectedGroup),thief);

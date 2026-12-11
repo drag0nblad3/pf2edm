@@ -19,7 +19,7 @@ import { isAdditionalClass } from '../data/characterBuilder/additionalClasses';
 import { directClassFeatureRecords } from './compendium/directClassFeatureGrants';
 
 import {ensureDailyResources} from './dailyResources';
-import { reviewedClassArmorRanks } from './reviewedArmorRanks';
+import { reviewedClassArmorRanks,sentinelArmorRanks } from './reviewedArmorRanks';
 import { rogueRacketName } from './rules/integration/sneakAttack';
 import { esotericLore, eligibleImplementWeapon } from './rules/integration/thaumaturge';
 import { CharacterSheet, ChampionBlessing, ConsumableItem, ImportedFeat, ProficiencyRank, SaveKey, ShieldProfile, SkillKey, WeaponAttack } from '../types/pf2e';
@@ -32,6 +32,7 @@ import { findClassFeatureEdge, linkAuthoredClassFeature } from './compendium/cla
 
 import { getClassFistDie, getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup } from './pf2eClassProgression';
 import { auditClassFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant, druidOrder, druidExploration, DRUID_ORDERS } from './classFeatSlots';
+import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import { classGrantsShieldBlock } from './rules/imports/actionGrants';
 import { auditGeneralFeatSlots, generalSkillFeatIdentity, isSkillSlotFeat } from './generalFeatSlots';
 import {builderAdditionalLores,skillTrainingChoice} from './rules/exploration/skillTrainingFeats';
@@ -340,8 +341,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const armorPotency = 0;
   const classArmorCats = classArmorCategories(cls.name);
   const reviewedArmor=reviewedClassArmorRanks(cls.name,draft.subclassName,lvl,feats);
+  const sentinelRanks=sentinelArmorRanks(cls.name,draft.subclassName,lvl,feats);
   const armorRankFor = (category: typeof armor.category): ProficiencyRank => {
-    const dedicationRank=dedications.armor[category as 'light'|'medium'|'heavy']??0;
+    const dedicationRank=Math.max(dedications.armor[category as 'light'|'medium'|'heavy']??0,sentinelRanks?.[category]??0) as ProficiencyRank;
     if(additionalRanks)return Math.max(sourceRank(category,0),dedicationRank,acquiredClassChoiceRanks(cls.name,lvl,feats)[category]??0) as ProficiencyRank;
     if(reviewedArmor)return Math.max(reviewedArmor[category],dedicationRank) as ProficiencyRank;
     const classTrainsArmor=category==='unarmored'||!classArmorCats||classArmorCats.includes(category);
@@ -382,13 +384,18 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
 
   // Iron Fists: the native fist loses nonlethal and gains shove.
   const ironFists = feats.some(f=>canonicalFeatName(f.name)==='iron fists');
+  const martialArtist=!!ownedArchetypeGrant({side:'pc',level:lvl,feats},'martialArtist');
+  // Martial Artist waives the lethal-choice penalty at Strike resolution,
+  // not by changing the natural trait. Keep legacy Monk projection separate.
+  const otherFistUpgrade=dedications.applied.some(a=>!a.blocked&&a.def.fistD6&&a.def.foundryId!=='zn7arorE3VJLNYsb');
+  const otherLethalUnarmed=dedications.applied.some(a=>!a.blocked&&a.def.lethalUnarmed&&a.def.foundryId!=='zn7arorE3VJLNYsb');
   const makeWeapon = (wpnId: string): WeaponAttack | null => {
     const item = WEAPON_CATALOG.find((w) => w.id === wpnId);
     if (!item) return null;
     const profCategory = familiarCategory(dedications, item);
     const classWeaponProf = Math.max(getClassWeaponRank(cls.name, lvl, profCategory, item.group, fighterWeaponGroup, draft.subclassName),nativeAncestryWeaponRank(cls.name,lvl,item,feats,fighterWeaponGroup,draft.subclassName)) as ProficiencyRank;
     const weaponProf = (profCategory === 'martial' && dedications.martialWeapons ? Math.max(classWeaponProf, 2) : classWeaponProf) as ProficiencyRank;
-    return mundaneWeaponProfile(item,'wpn-b-'+item.id,cls.name,lvl,mods,weaponProf,isThief,{fistDie:item.id==='fist'?(dedications.fistD6?6:getClassFistDie(cls.name)):undefined,traits:item.id==='fist'&&ironFists?[...item.traits.filter(t=>t.toLowerCase()!=='nonlethal'),'Shove']:undefined,lethalUnarmed:dedications.lethalUnarmed});
+    return mundaneWeaponProfile(item,'wpn-b-'+item.id,cls.name,lvl,mods,weaponProf,isThief,{fistDie:item.id==='fist'?(martialArtist||otherFistUpgrade?Math.max(6,getClassFistDie(cls.name)):getClassFistDie(cls.name)):undefined,traits:item.id==='fist'&&ironFists?[...item.traits.filter(t=>t.toLowerCase()!=='nonlethal'),'Shove']:undefined,lethalUnarmed:otherLethalUnarmed});
   };
 
   const weapons: WeaponAttack[] = [];
