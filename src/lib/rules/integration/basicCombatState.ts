@@ -13,6 +13,7 @@ import {FIRST_ACTION_EXPIRY,applyFirstActionExpiry} from '../effects/firstAction
 import {INTERCEPT_CHANGE,INTERCEPT_CLEAR,applyInterceptChange} from './guardianIntercept';
 import {GUARDIAN_TAUNT,guardianTauntReady} from './guardianTaunt';
 import {reconcileExhaustedHeldItems,reconcilePackedEquipment} from '../../combatCarriedItems';
+import {EXPIRE_BOUND_DOSE,applyBoundDoseExpiration} from './ownedDoseActivity';
 import {reconcileMutagenWeapons} from './mutagenWeapons';
 import {reconcileCombatInventoryBulk} from '../../inventoryEncumbrance';
 import {WEAPON_PARRY,reconcileWeaponParry} from '../traits/weaponParry';
@@ -155,6 +156,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===EQUIPMENT_MODE_EFFECT)return applyEquipmentModeChange(state,change,id=>registry.action(id));
   if(change.type==='combat.midturn-stun')return applyMidTurnStunSettlement(state,change);
   if(change.type===FIRST_ACTION_EXPIRY)return applyFirstActionExpiry(state,change);
+  if(change.type===EXPIRE_BOUND_DOSE)return applyBoundDoseExpiration(state,change);
   if(change.type==='pack.seek')return applyPackSeekChange(state,change);
   if(change.type==='enemy.escape')return applyEnemyEscapeChange(state,change);
   if(change.type==='enemy.retch')return applyEnemyRetchChange(state,change,geometry);
