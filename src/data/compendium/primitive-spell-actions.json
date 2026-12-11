@@ -39057,6 +39057,166 @@
           }
         ]
       }
+    },
+    {
+      "sourceId": "spells:yAiSNmz39qXOIlco",
+      "sourceFingerprint": "73418b220ff75dbf36cb7137cff84c07841c92ec1c6541a3b5b6acb0c5d8057a",
+      "name": "Mud Pit",
+      "publication": "Pathfinder Player Core 2",
+      "baseRank": 1,
+      "cost": 3,
+      "rangeFt": 60,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "concentrate",
+        "earth",
+        "manipulate",
+        "water"
+      ],
+      "traditions": [
+        "arcane",
+        "primal"
+      ],
+      "target": "area",
+      "targetText": "",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": true,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": true,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": true,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": true,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": true,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": true,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": true,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": true,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": true,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": true,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ]
+      },
+      "area": {
+        "type": "burst",
+        "value": 15
+      },
+      "areaTerrain": true
     }
   ]
 }
