@@ -1,0 +1,89 @@
+import type {CharacterSheet} from '../../types/pf2e';
+import type {DailyPrepPatch} from '../../components/DailyPreparationsPanel';
+import type {SessionRecoveryContext} from './sessionRecovery';
+import {nightlyArmorOption} from '../inventoryArmor';
+import {settleNightlyVitality} from '../rules/integration/sessionVitality';
+import {nightlyRestHp,nightlyConditionReduction,takeDailyRest} from '../restTracking';
+import {recoverOwnedCompanion} from '../pf2eCompanions';
+import {companionVitality,projectCompanionVitality,resizeCompanionVitality} from './companionVitality';
+import {refreshSlots} from '../spellcasting';
+import {refreshDailyResources} from '../dailyResources';
+import {playSfx} from '../sfx';
+import {validCommanderDailyPrep} from '../commanderDrill';
+import {collectPrimaryApparitionChanges} from '../animistApparitions';
+
+export function createDailyRecoveryActions({party,partyHp,partyConditions,partyCasters,partyDaily,restClock,setPartyHp,setPartyConditions,setPartyCompanionHp,setBattleMedicineImmunity,setPartyFocus,setPartyCasters,setPartyDaily,setRestClock,setRecoveryLog,setConfirmDailyRest,setDailyPrep,onUpdateCharacter,eligible,dailyRestCheck}:Pick<SessionRecoveryContext,'party'|'partyHp'|'partyConditions'|'partyCasters'|'partyDaily'|'restClock'|'setPartyHp'|'setPartyConditions'|'setPartyCompanionHp'|'setBattleMedicineImmunity'|'setPartyFocus'|'setPartyCasters'|'setPartyDaily'|'setRestClock'|'setRecoveryLog'|'setConfirmDailyRest'|'setDailyPrep'|'onUpdateCharacter'>&{eligible:CharacterSheet[];dailyRestCheck:{allowed:boolean}}){
+  /** Rest for the night (8 hours) and make daily preparations. */
+  const handleDailyRest = (armoredSleepIds:readonly string[]=[]) => {
+    if (!dailyRestCheck.allowed||!Array.isArray(armoredSleepIds)||new Set(armoredSleepIds).size!==armoredSleepIds.length) return;
+    const options=new Map(eligible.flatMap(pc=>{const option=nightlyArmorOption(pc);return option?[[pc.id,option] as const]:[];}));
+    if(armoredSleepIds.some(id=>!options.has(id)))return;
+    const summary: string[] = [];
+    const armored=new Set(armoredSleepIds);
+    const rested=new Map(party.map(p=>[p.id,settleNightlyVitality(p,partyHp[p.id]??p.maxHp,partyConditions[p.id]??[],nightlyRestHp(p),nightlyConditionReduction(p),armored.has(p.id)&&options.get(p.id)?.causesFatigue===true)]));
+    for(const p of party)if(armored.has(p.id)){
+      const option=options.get(p.id)!;
+      summary.push(p.name+' slept in '+option.name+(option.causesFatigue?' and woke Fatigued.':' without armor-induced fatigue.'));
+    }
+    for(const p of party){const result=rested.get(p.id)!;const gain=result.hp-(partyHp[p.id]??p.maxHp);if(gain>0)summary.push(`${p.name} regains ${gain} HP (${result.hp}/${result.maxHp}).`);}
+    setPartyHp(prev=>({...prev,...Object.fromEntries([...rested].map(([id,result])=>[id,result.hp]))}));
+    setPartyConditions(prev=>({...prev,...Object.fromEntries([...rested].map(([id,result])=>[id,result.conditions]))}));
+    setPartyCompanionHp?.(prev=>companionVitality(party.map(pc=>{
+      const live=projectCompanionVitality(pc,prev[pc.id]);
+      return {...live,companions:live.companions?.map(c=>recoverOwnedCompanion(c,pc.level))};
+    })));
+    setBattleMedicineImmunity({});
+    setPartyFocus(Object.fromEntries(party.map((p) => [p.id, p.focusPointsMax])));
+    setPartyCasters((prev) =>
+      Object.fromEntries(party.map((p) => [p.id, (prev[p.id] ?? p.spellcasters).map(refreshSlots)]))
+    );
+    setPartyDaily((prev) => Object.fromEntries(party.map((p) => [p.id, refreshDailyResources({ ...p, spellcasters: partyCasters[p.id] ?? p.spellcasters }, prev[p.id])])));
+    if (party.some((p) => partyDaily[p.id]?.vials)) summary.push('Versatile vials refilled.');
+    if (party.some((p) => partyDaily[p.id]?.staff)) summary.push('Prepared staves recharged.');
+    if (party.some((p) => p.focusPointsMax > 0)) summary.push('Focus Points refilled.');
+    if (party.some((p) => p.spellcasters.length > 0)) summary.push('All spell slots restored.');
+    const nextDay = restClock.day + 1;
+    setRestClock((c) => takeDailyRest(c, `The party rests 8 hours and spends 1 hour on daily preparations. Day ${nextDay} begins.`));
+    setRecoveryLog((prev) => [`Night's rest: Day ${nextDay} begins.`, ...prev.slice(0, 12)]);
+    setConfirmDailyRest(false);
+    playSfx('heal');
+    setDailyPrep({ summary: [`Day ${nextDay} begins.`, ...summary] });
+  };
+
+  const handleSaveDailyPrep = (patches: Record<string, DailyPrepPatch>) => {
+    if(!validCommanderDailyPrep(party,patches))return;
+    const primaries=collectPrimaryApparitionChanges(party,patches);
+    if(!primaries)return;
+    setPartyCasters((prev) => {
+      const next = { ...prev };
+      for (const [id, patch] of Object.entries(patches)) next[id] = patch.spellcasters;
+      return next;
+    });
+    setPartyDaily((prev) => {
+      const next = { ...prev };
+      for (const [id, patch] of Object.entries(patches)) if (patch.daily) next[id] = patch.daily;
+      return next;
+    });
+    for (const [id, patch] of Object.entries(patches)) {
+      const pc = party.find((p) => p.id === id);
+      if (!pc || !onUpdateCharacter) continue;
+      // Resize live HP and committed roster HP independently; do not publish
+      // expedition damage early when only daily preparation choices changed.
+      const companions=patch.companions??pc.companions;
+      if(companions&&setPartyCompanionHp)setPartyCompanionHp(prev=>({...prev,[id]:resizeCompanionVitality(pc,companions,prev[id]??{})}));
+      const prepared={...pc,companions};
+      const persistent=companions?projectCompanionVitality(prepared,resizeCompanionVitality(pc,companions,{})):prepared;
+      // Save the preparations (not today's spent slots) so they carry into future days and sessions.
+      onUpdateCharacter({
+        ...persistent,
+        spellcasters: patch.spellcasters.map(refreshSlots),
+        feats: patch.feats,
+
+        daily: patch.daily ?? pc.daily,
+        ...primaries.get(id),
+      });
+    }
+    setDailyPrep(null);
+  };
+  return {handleDailyRest,handleSaveDailyPrep};
+}

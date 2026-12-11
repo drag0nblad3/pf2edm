@@ -1,3 +1,4 @@
+import {lookupEquipment} from '../../equipmentCompendium';
 import {bindEnergyGrant,storedEnergyChoice,validEnergyGrant} from './energyMutagenRules';
 import {deadweightManeuverModifiers} from './deadweightMutagenRules';
 import {stagedEquipmentModifiers} from './stagedEquipmentModifiers';
@@ -10,87 +11,8 @@ import type {NumericModifier} from '../resolution/modifiers';
 import {perDieDamageModifier} from '../resolution/damagePerDie';
 import {reviewedMutagens,isPublishedMutagen} from './reviewedMutagenLifecycle';
 
-// Reviewed archive activation rows. The native healing primitive owns the
-// HP change, the elapsed clock owns expiry, and the numeric stack owns bonuses.
-type DoseDefinition={formula?:string;bonus:number;seconds:number;traits:readonly string[];fortitudeOnly?:true;landSpeed?:true;resistanceType?:string;darkvision?:true;willBonus?:true;fearBonus?:number;fearSuccessUpgrade?:true;targetingRange?:number;swimSpeed?:number;temporaryHp?:true;fastHealing?:true;perceptionBonus?:true;discoveryBonus?:number;targetingConcealment?:true;climbSpeed?:number;swimEqualsLand?:true;afflictionSave?:true;devilSave?:true;stoneBody?:true;juggernautHp?:number;fortitudeUpgrade?:'success'|'both';quicksilverSpeed?:number;bombCoverReduction?:true;ommatophoric?:true;cognitive?:true;bestial?:true;bendyArm?:true;serene?:true;drakeheart?:true;deadweight?:true;energy?:true;gecko?:true;bloodBooster?:true;leaper?:true;antivenom?:true;choice?:true};
-const definitions:Readonly<Record<string,DoseDefinition>>={
- ...Object.fromEntries(Object.entries(reviewedMutagens).map(([id,d])=>[id,{bonus:d.value,seconds:d.seconds,traits:[],...(Object.hasOwn(temporaryMutagenSkillRules,id)?{choice:true as const}:d.family==='stone-body'?{stoneBody:true as const}:d.family==='quicksilver'?{quicksilverSpeed:d.speedBonus}:d.family==='ommatophoric'?{ommatophoric:true as const}:d.family==='cognitive'?{cognitive:true as const}:d.family==='bestial'?{bestial:true as const}:d.family==='bendy-arm'?{bendyArm:true as const}:d.family==='serene'?{serene:true as const}:d.family==='drakeheart'?{drakeheart:true as const}:d.family==='deadweight'?{deadweight:true as const}:d.family==='energy'?{energy:true as const}:{juggernautHp:d.temporaryHp,fortitudeUpgrade:d.fortitudeUpgrade})}])),
- 'equipment:uG3xtNrs26scOVgW':{bonus:1,seconds:60,traits:[],leaper:true},
- 'equipment:N3jcmW5XzEJZQVtJ':{bonus:1,seconds:60,traits:[],antivenom:true},
- 'equipment:hGw7Q1y2IEXRGAfv':{bonus:1,seconds:300,traits:[],gecko:true},
- 'equipment:8g2U2PMC0lkPZEvq':{bonus:5,seconds:600,traits:[],bloodBooster:true},
- 'equipment:hDLbR56Id2OtU318':{formula:'1d6',bonus:1,seconds:600,traits:['disease','poison']},
- 'equipment:TZUskLT7yvP7N2co':{formula:'3d6+6',bonus:1,seconds:600,traits:['disease','poison']},
- 'equipment:c21stU5rhN4F2fZl':{formula:'5d6+12',bonus:2,seconds:600,traits:['disease','poison']},
- 'equipment:mYozcVg9fQY6zO7C':{formula:'7d6+18',bonus:2,seconds:600,traits:['disease','poison']},
- 'equipment:AmxSqEoFhRLMYd1W':{formula:'8d6+21',bonus:3,seconds:600,traits:['disease','poison']},
- 'equipment:qK964kZz1ALcysOa':{formula:'10d6+27',bonus:4,seconds:600,traits:['disease','poison']},
- // Pinned lesser/moderate/greater preventive elixirs: one Interact,
- // no healing, Fortitude only, and no immediate neutralization rider.
- 'equipment:ktjFOp3U0wQD9t0Z':{bonus:2,seconds:21600,traits:['poison'],fortitudeOnly:true},
- 'equipment:AJ1dC7EtTIfBey0M':{bonus:3,seconds:21600,traits:['poison'],fortitudeOnly:true},
- 'equipment:XWkeL34yJK6t5qUE':{bonus:4,seconds:21600,traits:['poison'],fortitudeOnly:true},
- 'equipment:UqinuuCWePTYGhVO':{bonus:2,seconds:86400,traits:['disease'],fortitudeOnly:true},
- 'equipment:biRbqKo2C97XLfQ0':{bonus:3,seconds:86400,traits:['disease'],fortitudeOnly:true},
- 'equipment:ORDaAzMZLrf6Hn8A':{bonus:4,seconds:86400,traits:['disease'],fortitudeOnly:true},
- // Source rows for fixed damage defenses and land Speed; no name matching.
- 'equipment:u1gZaIZHnEfZDc1o':{bonus:5,seconds:3600,traits:[],resistanceType:'acid'},
- 'equipment:mRs24OwmGPjoIDvO':{bonus:5,seconds:3600,traits:[],resistanceType:'cold'},
- 'equipment:cAyxcRSSnfscGyMa':{bonus:5,seconds:3600,traits:[],resistanceType:'electricity'},
- 'equipment:bDnk4TSzvD5BQmE5':{bonus:5,seconds:3600,traits:[],resistanceType:'fire'},
- 'equipment:eSHX07MqMT4SM1zY':{bonus:5,seconds:3600,traits:[],resistanceType:'sonic'},
- 'equipment:yG6Za8FaG3hpXUGh':{bonus:10,seconds:3600,traits:[],resistanceType:'acid'},
- 'equipment:evdDpgFpiFZt9UyA':{bonus:10,seconds:3600,traits:[],resistanceType:'cold'},
- 'equipment:MHoghQhxbvZRyyaB':{bonus:10,seconds:3600,traits:[],resistanceType:'electricity'},
- 'equipment:kbjspHV7kwKKULmd':{bonus:10,seconds:3600,traits:[],resistanceType:'sonic'},
- 'equipment:vDgDrbSoGuiUIz2R':{bonus:15,seconds:3600,traits:[],resistanceType:'acid'},
- 'equipment:VZmUrseCZs9xMaxt':{bonus:15,seconds:3600,traits:[],resistanceType:'cold'},
- 'equipment:F8vrGctUqYIEkKOz':{bonus:15,seconds:3600,traits:[],resistanceType:'electricity'},
- 'equipment:1OJxRnPs0viJVrZq':{bonus:15,seconds:3600,traits:[],resistanceType:'fire'},
- 'equipment:GcllrP56XWEsYQ4j':{bonus:15,seconds:3600,traits:[],resistanceType:'sonic'},
- 'equipment:tyt6rFtv32MZ4DT9':{bonus:5,seconds:60,traits:[],landSpeed:true},
- 'equipment:AqLxu3ir4UGzdOaz':{bonus:10,seconds:600,traits:[],landSpeed:true},
- 'equipment:t4X6GDybqLmt7UkN':{bonus:10,seconds:3600,traits:[],landSpeed:true},
- 'equipment:88pGCHV0uKMskTVO':{bonus:1,seconds:600,traits:[],darkvision:true},
- 'equipment:Y8115p3cmQJBqk5d':{bonus:1,seconds:3600,traits:[],darkvision:true},
- 'equipment:bz8Y8bVUe7QfBk9g':{bonus:1,seconds:86400,traits:[],darkvision:true},
- 'equipment:zM9VX3QwM81DzDUA':{bonus:1,seconds:3600,traits:[],willBonus:true,fearBonus:2},
- 'equipment:oCuwJ9IUDAuzsUwa':{bonus:2,seconds:3600,traits:[],willBonus:true,fearBonus:3},
- 'equipment:sWPkbSlWAEAStBqD':{bonus:3,seconds:3600,traits:[],willBonus:true,fearBonus:4,fearSuccessUpgrade:true},
- 'equipment:T4ouD4mVFHA3EHs6':{bonus:1,seconds:300,traits:[],bombCoverReduction:true},
- 'equipment:lasqzrPVEHI5MkQd':{bonus:2,seconds:300,traits:[],bombCoverReduction:true},
- 'equipment:bQPRKEpnLakJBAAh':{bonus:1,seconds:60,traits:[],targetingRange:30},
- 'equipment:zcJgT5RS8p2MEbOB':{bonus:20,seconds:600,traits:[],swimSpeed:20},
- 'equipment:V35j3JEJMUbuJZNX':{bonus:2,seconds:60,traits:[],temporaryHp:true},
- 'equipment:7D6ENmL3mRfUOMwf':{bonus:5,seconds:60,traits:[],temporaryHp:true},
- 'equipment:WnJwPbObxmTNvYJy':{bonus:10,seconds:60,traits:[],temporaryHp:true},
- 'equipment:wuVD3kolQaFAEeBK':{bonus:15,seconds:60,traits:[],temporaryHp:true},
- 'equipment:EAgWYY1C4mDRfwqo':{bonus:20,seconds:60,traits:[],temporaryHp:true},
- 'equipment:7VDf5tQKh01XV6HQ':{bonus:25,seconds:60,traits:[],temporaryHp:true},
- 'equipment:zA2UPGE9RYwlLPZJ':{bonus:1,seconds:60,traits:[],fastHealing:true},
- 'equipment:RM7WoJYfd2edlNZ8':{bonus:3,seconds:60,traits:[],fastHealing:true},
- 'equipment:HIPkTfJLlLu4bWE3':{bonus:5,seconds:60,traits:[],fastHealing:true},
- 'equipment:UeUPNFw600HEdDgF':{bonus:10,seconds:60,traits:[],fastHealing:true},
- // Major additionally triggers proximity-based secret checks; not admitted.
- 'equipment:7Y2yOr4ltpP2tyuL':{bonus:1,seconds:3600,traits:[],perceptionBonus:true,discoveryBonus:2},
- 'equipment:lPcnDlBGz5QwCMYw':{bonus:2,seconds:3600,traits:[],perceptionBonus:true,discoveryBonus:3},
- 'equipment:xWCdsGSwLLTeX6tQ':{bonus:3,seconds:3600,traits:[],perceptionBonus:true,discoveryBonus:4},
- // Mistform obscures targeting, but does not by itself allow Hide or Sneak.
- 'equipment:GyO89RBVjAKFxsFm':{bonus:1,seconds:18,traits:[],targetingConcealment:true},
- 'equipment:Ax8XcBd0rRd1Z7hN':{bonus:1,seconds:60,traits:[],targetingConcealment:true},
- 'equipment:04giYigfDL5geu5f':{bonus:1,seconds:300,traits:[],targetingConcealment:true},
- 'equipment:HuyWiPnkDZoAVhW9':{bonus:1,seconds:60,traits:[],climbSpeed:15},
- 'equipment:L4Db3CncPcZFPzGN':{bonus:2,seconds:600,traits:[],climbSpeed:20},
- 'equipment:ETLSXa4Po518z9Qx':{bonus:3,seconds:3600,traits:[],climbSpeed:25},
- 'equipment:Eb4dEuV22QVlMumS':{bonus:1,seconds:600,traits:[],swimEqualsLand:true},
- 'equipment:OMJgFmy3jut79Iaj':{bonus:1,seconds:3600,traits:[],swimEqualsLand:true},
- 'equipment:2Vd9v0TvEXdVyMTP':{bonus:1,seconds:600,traits:[],afflictionSave:true},
- 'equipment:CrOj1a997n9tku6x':{bonus:2,seconds:600,traits:[],afflictionSave:true},
- 'equipment:F9VX2CR9NaFmbTj4':{bonus:3,seconds:600,traits:[],afflictionSave:true},
- 'equipment:gtDdDx9zbpkMoyLV':{bonus:1,seconds:600,traits:[],devilSave:true},
- 'equipment:BqxcT008uwb8vWik':{bonus:2,seconds:3600,traits:[],devilSave:true},
- 'equipment:mHTOxBHwCnChS12G':{bonus:3,seconds:28800,traits:[],devilSave:true},
-};
+import {definitions} from './timedConsumableDefinitions';
+
 export function healingDoseEffect(item:ConsumableItem){
  const source=item.equipmentSourceId;
  const def=source&&Object.hasOwn(definitions,source)?definitions[source]:undefined;
@@ -98,7 +20,8 @@ export function healingDoseEffect(item:ConsumableItem){
 }
 export function preventiveDoseEffect(item:ConsumableItem){
  const id=item.equipmentSourceId,def=id&&Object.hasOwn(definitions,id)?definitions[id]:undefined;
- return def&&(!def.energy||!!storedEnergyChoice(item))&&(!def.choice||(id&&temporaryMutagenSkillRules[id]?.phase==='creation'?!!storedMutagenChoice(item):item.mutagenSkillChoice===undefined))&&!def.formula&&item.category===(def.resistanceType||def.swimEqualsLand||def.gecko||def.antivenom?'potion':'elixir')&&item.healFormula===undefined&&!item.infused&&!item.quickAlchemyExpiry?def:undefined;
+ // A preventive source must be available in the admitted equipment catalog.
+ return def&&id&&lookupEquipment(id)&&(!def.energy||!!storedEnergyChoice(item))&&(!def.choice||(id&&temporaryMutagenSkillRules[id]?.phase==='creation'?!!storedMutagenChoice(item):item.mutagenSkillChoice===undefined))&&!def.formula&&item.category===(def.resistanceType||def.swimEqualsLand||def.gecko||def.antivenom?'potion':'elixir')&&item.healFormula===undefined&&!item.infused&&!item.quickAlchemyExpiry?def:undefined;
 }
 export function isPreventiveDoseSource(item:ConsumableItem){
  const id=item.equipmentSourceId;
@@ -124,6 +47,7 @@ export function timedConsumableGrant(item:ConsumableItem,nowSeconds:number|undef
 function reviewedGrant(c:ConditionInstance){
  if(c.name!=='Consumable Effect'||!c.sourceId||!Object.hasOwn(definitions,c.sourceId))return;
  const def=definitions[c.sourceId];
+ if(!def.formula&&!lookupEquipment(c.sourceId))return;
  if(def.choice&&!validTemporaryMutagenGrant(c)||def.energy&&!validEnergyGrant(c))return;
  if(c.value!==def.bonus||c.applicationId!==(def.formula?'activation:healing-dose':'activation:preventive-dose'))return;
  const absolute=Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds!>=0&&c.durationRounds===undefined&&c.expiresAt===undefined&&c.expiresOnId===undefined;
