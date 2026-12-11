@@ -1,3 +1,4 @@
+import {commanderTrainingSpeed,MOUNTAINEERING_TRAINING} from '../integration/commanderTacticAuthority';
 import {temporaryTerrainMovementKeys} from '../integration/temporaryBattlefieldTerrain';
 import {waterFootprint,canUseSwim} from './waterMovement';
 import {constructClimbSpeed} from '../integration/constructCompanion';
@@ -40,7 +41,7 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
  const up=Math.max(nextElev-currElev,...deltas),down=Math.min(nextElev-currElev,...deltas);
  const {mode,flying,blind,rugged}=profile;
  if(mode==='swim'&&(!canUseSwim(actor)||flying||up!==0||down!==0||!waterFootprint({...actor,...from},tileMap)||!waterFootprint({...actor,...to},tileMap)))return;
- const nativeClimb=mode==='climb'&&constructClimbSpeed(actor)!==undefined;
+ const nativeClimb=mode==='climb'&&(constructClimbSpeed(actor)!==undefined||commanderTrainingSpeed(actor,MOUNTAINEERING_TRAINING)!==undefined);
  if(nativeClimb&&tiles.some(t=>t?.terrain==='water'))return;
  if(!flying&&mode!=='climb'&&up>5)return;
  if(mode==='step'&&(up!==0||down!==0))return;

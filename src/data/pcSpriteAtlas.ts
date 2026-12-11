@@ -369,29 +369,16 @@ export function usePcSprite(
   const key = selection
     ? `${selection.ancestry}_${selection.gender}:${selection.archetype}:${selection.skinTone}:${outputHeightPx}`
     : undefined;
-
-  const [src, setSrc] = useState<string | undefined>(() =>
-    key ? recoloredCache.get(key) : undefined
-  );
-
+  const [resolved, setResolved] = useState<{key:string;url:string|undefined}>();
   useEffect(() => {
-    if (!selection || !key) {
-      setSrc(undefined);
-      return;
-    }
-    const cached = recoloredCache.get(key);
-    if (cached) {
-      setSrc(cached);
-      return;
-    }
+    if (!selection || !key) return;
     let alive = true;
-    resolvePcSpriteDataUrl(selection, outputHeightPx).then((url) => {
-      if (alive) setSrc(url);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [key, selection, outputHeightPx]);
-
-  return src;
+    resolvePcSpriteDataUrl(selection, outputHeightPx).then(
+      url => { if (alive) setResolved({key,url}); },
+      () => { if (alive) setResolved({key,url:undefined}); }
+    );
+    return () => { alive = false; };
+  }, [key, outputHeightPx]);
+  // Never show or commit an earlier selection while a new cutout is loading.
+  return key ? recoloredCache.get(key) ?? (resolved?.key === key ? resolved.url : undefined) : undefined;
 }
