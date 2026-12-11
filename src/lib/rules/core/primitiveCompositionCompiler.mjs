@@ -1,6 +1,5 @@
 import {groupedDamage} from './primitiveGroupedDamageContract.mjs';
 import {sourceContracts,recipientPredicateShape} from './primitiveSourceContracts.mjs';
-import {sourceContracts} from './primitiveSourceContracts.mjs';
 import {movementContracts} from './primitiveMovementContracts.mjs';
 const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const exact=(x,required,optional=[])=>record(x)&&required.every(k=>Object.hasOwn(x,k))&&Object.keys(x).every(k=>required.includes(k)||optional.includes(k));
