@@ -8,6 +8,7 @@ type Owner={level:number;feats?:readonly ImportedFeat[];side?:string};
 /** Reviewed MartialProficiency and CriticalSpecialization predicates from
  * Viking Weapon Familiarity. Base-item identity, not entire weapon groups. */
 const weaponRules=[
+ {grant:'performativeWeapons',bases:['bo-staff','dueling-cape','spiked-chain','sword-cane','trident','war-flail','whip'],category:'simple',criticalLevel:6},
  {grant:'vikingWeapons',bases:['battle-axe','hatchet','longsword','shield-boss','shield-spikes','shortsword'],category:'simple',criticalLevel:5},
 ] as const;
 function matches(owner:Owner,baseItem:string|undefined){

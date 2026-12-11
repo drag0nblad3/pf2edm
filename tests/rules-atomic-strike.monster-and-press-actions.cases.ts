@@ -1,3 +1,5 @@
+import {staggeringFireAvailable,staggeringFireCondition,staggeringFireSpeedModifiers} from '../src/lib/rules/integration/staggeringFire';
+import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
 import {elbowBreakerRequest,elbowBreakerAvailable,applyElbowBreakerSettlement,elbowBreakerSettlement} from '../src/lib/rules/integration/wrestlerElbowBreaker';
 import {enemyRegripWeapon,applyEnemyRegrip,elbowGripCondition} from '../src/lib/rules/integration/enemyEquipmentRecovery';
 import {suplexRequest,suplexAvailable,applySuplexSettlement,suplexSettlement} from '../src/lib/rules/integration/wrestlerSuplex';
@@ -23,6 +25,20 @@ import {dockhandSwigRequest,dockhandSwigIssue} from '../src/lib/rules/integratio
 import {dockhandSwigModifiers} from '../src/lib/rules/integration/combatConditionModifiers';
 import {exactingStrikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import { sword, hero, enemy, encounter, tileMap, geometry, defensiveGeometry } from './rules-atomic-strike.core-reactions-checkpoints.cases';
+{
+ const root=wrestlerFeat('Archer Dedication','Archetype',2),feat=wrestlerFeat('Staggering Fire','Archetype',6);
+ const bow={...sword,id:'stagger-bow',name:'Shortbow',group:'bow' as const,isRanged:true,reload:0,rangeIncrementFt:60};
+ const a={...hero,level:6,feats:[root,feat],weapons:[bow]};
+ assert.ok(staggeringFireAvailable(a,bow));
+ assert.ok(!staggeringFireAvailable(a,sword));
+ assert.ok(!staggeringFireAvailable({...a,level:5},bow));
+ assert.ok(!staggeringFireAvailable({...a,feats:[feat]},bow));
+ const t={...enemy,conditions:[staggeringFireCondition(a.id,enemy.id,false),staggeringFireCondition('other',enemy.id,true)]};
+ assert.equal(staggeringFireSpeedModifiers(t).length,2);
+ assert.equal(movementAllowanceFt(t,[a,t],'stride'),enemy.speedFt-10);
+ assert.equal(movementAllowanceFt(t,[a,t],'step'),5);
+}
+
 {
  const root=wrestlerFeat('Wrestler Dedication','Archetype',2),feat=wrestlerFeat('Suplex','Archetype',4);
  const fist={...sword,id:'suplex-fist',name:'Fist',damageDie:4,damageType:'bludgeoning',group:'brawling' as const,traits:['agile','unarmed']};

@@ -10,6 +10,9 @@ type Root={id:string;name:string;level:number};
 const grants={
  viking:{feat:{id:'feats:JuEUNrvsxOYdXeYL',name:'Viking Dedication',level:2}},
  gladiator:{feat:{id:'feats:Dm0YMEvSY0qg0jA0',name:'Gladiator Dedication',level:2}},
+ fancyMoves:{root:{id:'feats:Dm0YMEvSY0qg0jA0',name:'Gladiator Dedication',level:2},feat:{id:'feats:mwZzcwYVcTvxbXDl',name:'Fancy Moves',level:4}},
+ performativeWeapons:{root:{id:'feats:Dm0YMEvSY0qg0jA0',name:'Gladiator Dedication',level:2},feat:{id:'feats:SOG0yVNtiDsaNbIO',name:'Performative Weapons Training',level:6}},
+ staggeringFire:{root:{id:'feats:4QFElZoWjg1X0vsg',name:'Archer Dedication',level:2},feat:{id:'feats:fngPLUD4Sltho2kn',name:'Staggering Fire',level:6}},
  magicalScholastics:{root:{id:'feats:PRKe5rWYZMZgEpFU',name:'Archaeologist Dedication',level:2},feat:{id:'feats:AuIE19F9rY3YvXf6',name:'Magical Scholastics',level:4}},
  archaeologist:{feat:{id:'feats:PRKe5rWYZMZgEpFU',name:'Archaeologist Dedication',level:2}},
  scout:{feat:{id:'feats:qMa2fIP2nqrFzHrq',name:'Scout Dedication',level:2}},

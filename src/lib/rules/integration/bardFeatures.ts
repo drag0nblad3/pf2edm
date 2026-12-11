@@ -1,8 +1,9 @@
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import type { Combatant, ImportedFeat, SkillKey } from '../../../types/pf2e';
 import type { NumericModifier } from '../resolution/modifiers';
 import { inheritedEffectSaveModifiers } from '../imports/inheritedCheckEffects';
 
-type BardOwner={level:number;className?:string;feats?:readonly (Pick<ImportedFeat,'name'|'level'|'category'|'sourceBook'>&Partial<Pick<ImportedFeat,'id'|'sourceLink'|'actions'|'publishedFeatSourceId'>>)[]};
+type BardOwner={side?:string;skillRanks?:Partial<Record<SkillKey,number>>;level:number;className?:string;feats?:readonly (Pick<ImportedFeat,'name'|'level'|'category'|'sourceBook'>&Partial<Pick<ImportedFeat,'id'|'sourceLink'|'actions'|'publishedFeatSourceId'>>)[]};
 export function ownsBardFeat(owner:BardOwner,name:string):boolean{
  return owner.className?.trim().toLowerCase()==='bard'&&
   !!owner.feats?.some(f=>f.name.trim().toLowerCase()===name.toLowerCase()&&
@@ -17,8 +18,12 @@ export function wellVersedModifiers(owner:BardOwner,traits?:readonly string[]):N
  return inheritedEffectSaveModifiers({id:'compat:bard',level:owner.level,feats},'will',traits,
    new Set(['feats:iX5HEqRImhKzfPR2/rule:0'])).candidates.map(m=>({...m,source:'bard:well-versed'}));
 }
+export function canPerformanceDemoralize(owner:BardOwner):boolean{
+ return ownsBardFeat(owner,'Versatile Performance')||((owner.skillRanks?.performance??0)>=4&&!!ownedArchetypeGrant({...owner,feats:owner.feats as readonly ImportedFeat[]|undefined},'fancyMoves'));
+}
 /** Do not substitute Performance for Feint, Lie, Request or other actions. */
 export function bardSkillForAction(owner:BardOwner,action:string,ordinary:SkillKey,choosePerformance:boolean):SkillKey{
+ if(choosePerformance&&action==='demoralize'&&ordinary==='intimidation'&&canPerformanceDemoralize(owner))return 'performance';
  return choosePerformance&&ownsBardFeat(owner,'Versatile Performance')&&
  ((action==='demoralize'&&ordinary==='intimidation')||(action==='make-an-impression'&&ordinary==='diplomacy')||(action==='impersonate'&&ordinary==='deception'))
  ?'performance':ordinary;

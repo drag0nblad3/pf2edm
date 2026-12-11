@@ -28,7 +28,7 @@ export const quickShotDefinition:ActionDefinition={
  effects:[{id:QUICK_SHOT+':resolve',type:'activity.quick-draw',data:{}}]
 };
 export function quickShotWeapon(w:Combatant['weapons'][number]|undefined):boolean{
- return !!w&&w.isRanged&&['bow','crossbow'].includes(w.group)&&(w.reload===0||w.reload>0&&w.loaded===true);
+ return !!w&&w.isRanged&&['bow','crossbow'].includes(w.group??'')&&(w.reload===0||w.reload>0&&w.loaded===true);
 }
 export function quickDrawIssues(state:readonly Combatant[],actorId:string,targetId:string,weaponId:string,geometry?:GroundGeometry,action:DrawAction=QUICK_DRAW):string[]{
  const actor=state.find(c=>c.id===actorId);
