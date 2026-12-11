@@ -1,7 +1,7 @@
 import { objectItemReview } from '../lib/compendium/reviewedObjectItems';
 import { heldObjectItem } from '../lib/rules/integration/transformedObjectItems';
 import {useState} from 'react';
-import {activationMutagenSkillOptions,storedMutagenChoice,temporaryMutagenSkillRules,temporaryMutagenActivationIssue} from '../lib/rules/integration/temporaryMutagenSkills';
+import {activationMutagenSkillOptions,storedMutagenChoice,temporaryMutagenSkillRules,prepareTemporaryMutagenGrant,effectiveCombatSkillRank} from '../lib/rules/integration/temporaryMutagenSkills';
 import {AnimistCircleActions} from './AnimistCircleActions';
 import {CommanderTacticActions} from './CommanderTacticActions';
 import {cleanPenaltyEligible,cleanPenaltyRequest} from '../lib/rules/integration/compiledPenaltyInteract';
@@ -150,7 +150,7 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                             {ownsBardFeat(activeCombatant,'Versatile Performance')&&<button type="button" disabled={activeActionsRemaining<1||selectedTarget?.side!=='enemy'||Boolean(selectedTarget&&activeCombatant.demoralizedTargetIds?.includes(selectedTarget.id))} onClick={()=>handleTacticalSkill('demoralize',undefined,false,true)} className="w-full px-2 py-1.5 min-h-[38px] rounded-lg border border-[#E5B85C]/40 text-xs text-[#E5B85C] disabled:opacity-40">Demoralize with Performance (1◆)</button>}
 
                             {(['athletics','acrobatics','deception','intimidation'] as const).map(skill=>{
-                              const total=assuranceResult(activeCombatant,skill,activeCombatant.level,activeCombatant.skillRanks?.[skill]??0);
+                              const total=assuranceResult(activeCombatant,skill,activeCombatant.level,effectiveCombatSkillRank(activeCombatant,skill)??0);
                               if(total===undefined)return null;
                               const held=hasCondition(activeCombatant,'Grabbed')||hasCondition(activeCombatant,'Restrained')||hasCondition(activeCombatant,'Immobilized');
                               const kinds=skill==='athletics'?(['trip','shove','reposition','grapple','disarm',...(held?['escape' as const]:[])] as const):skill==='acrobatics'?(held?['escape' as const]:[]):skill==='deception'?['feint' as const]:['demoralize' as const];
@@ -158,7 +158,7 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                             })}
 
                             {AID_ASSURANCE_SKILLS.map(skill=>{
-                              const total=assuranceResult(activeCombatant,skill,activeCombatant.level,activeCombatant.skillRanks?.[skill]??0);
+                              const total=assuranceResult(activeCombatant,skill,activeCombatant.level,effectiveCombatSkillRank(activeCombatant,skill)??0);
                               if(total===undefined)return null;
                               return <button key={'aid-assurance-'+skill} type="button" disabled={!canPay(activeCombatant,1)||cannotAct(activeCombatant)||hasCondition(activeCombatant,'Restrained')||!selectedTarget||selectedTarget.id===activeCombatant.id||selectedTarget.side!=='pc'||selectedTarget.defeated||hasCondition(selectedTarget,'Dying')} onClick={()=>handleTacticalSkill('aid',undefined,false,false,skill)} className="px-2 py-1.5 min-h-[34px] rounded border border-[#D4A24C]/45 text-xs text-[#E5B85C] disabled:opacity-40">Prepare Aid · {skill} Assurance {total}</button>;
                             })}
@@ -183,12 +183,12 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                                     return <div key={item.id} className="space-y-1">
                                     {choiceRule?.phase==='creation'&&<div className="text-[11px] text-[#E5B85C]">Creation choice: {storedMutagenChoice(item)?.skill??'Unrecorded — unavailable'}</div>}
                                     {choiceRule?.phase==='activation'&&<select aria-label={'Skill to lose for '+item.name} value={selectedSkill} onChange={e=>setMutagenSelections(prev=>({...prev,[selectionKey]:e.target.value}))} className="w-full rounded bg-[#11141B] text-xs p-2"><option value="">Choose a trained skill to lose</option>{choiceOptions.map(s=><option key={s.key} value={s.key}>{s.label}</option>)}</select>}
-                                    {choiceRule&&<div className="text-[11px] text-amber-300">{temporaryMutagenActivationIssue}</div>}
+                                    {choiceRule&&!prepareTemporaryMutagenGrant(item,recipient,choiceRule.phase==='activation'?selectedSkill||undefined:undefined)&&<div className="text-[11px] text-amber-300">Choose a valid skill for this recipient.</div>}
                                     <button
                                       key={item.id}
                                       type="button"
                                       {...longPressProps(() => buildConsumableInspect(item))}
-                                      disabled={!!choiceRule||activeActionsRemaining < 1||!!healing&&(!ready?.held||!availableRecipient)||objectItem&&!ready?.held}
+                                      disabled={!!choiceRule&&(!healing||!prepareTemporaryMutagenGrant(item,recipient,choiceRule.phase==='activation'?selectedSkill||undefined:undefined))||activeActionsRemaining < 1||!!healing&&(!ready?.held||!availableRecipient)||objectItem&&!ready?.held}
                                       onClick={() => handleUseConsumable(item.id,choiceRule?.phase==='activation'?selectedSkill:undefined)}
                                       className="w-full px-2.5 py-1.5 min-h-[38px] rounded-lg bg-[#62C38E]/15 border border-[#62C38E]/35 text-xs text-[#62C38E] flex items-center justify-between gap-2 disabled:opacity-40 cursor-pointer"
                                     >
@@ -198,7 +198,7 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                                       </span>
                                       <span className="font-mono shrink-0">×{item.quantity - item.usedThisSession}</span>
                                     </button>
-                                    {(healing||objectItem)&&!choiceRule&&<div className="flex items-center justify-between gap-2 text-[11px] text-[#9CA3AF]">
+                                    {(healing||objectItem)&&<div className="flex items-center justify-between gap-2 text-[11px] text-[#9CA3AF]">
                                       <span>{ready?.held?(objectItem?'Ready · tap an adjacent square first':'Ready · '+recipient.name):link?(link.initialContainerId?'Packed':'Stowed')+' · draw one dose first':'No accessible carried dose'}{healing&&ready?.held&&!availableRecipient?' · invalid recipient':''}</span>
                                       {link&&!ready?.held&&selection&&<button type="button" disabled={!drawAllowed} className="border border-white/15 rounded px-2 py-1 min-h-[32px] disabled:opacity-40" onClick={()=>dispatchEquipment(activeCombatant,'basic:draw',selection)}>Draw 1◆</button>}
                                     </div>}
