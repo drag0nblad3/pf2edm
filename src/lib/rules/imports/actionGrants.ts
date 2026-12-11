@@ -2,6 +2,7 @@ import {classGrantInventory,classHasGrantedSource} from './classGrantInventory';
 import type { Combatant } from '../../../types/pf2e';
 import type { RuleSource } from '../core/contracts';
 import {sourceRecords} from './runtimeModifiers';
+import {ownedArchetypeGrant} from './archetypeGrants';
 import catalog from '../../../data/compendium/runtime-feat-rules.json';
 
 /** Authored bindings connect an acquired feat to an already implemented
@@ -51,13 +52,14 @@ export function collectActionGrants(actor:GrantOwner):ActionGrant[]{
      (binding.id==='reaction:nimble-dodge'?f.actions==='reaction':f.actions===2)&&
      sourceRecords(f,catalog,{requireCompendiumId:true}).some(r=>r.id===scopedId)):
      actor.feats?.find(f=>binding.names.some(n=>canonical(n)===canonical(f.name)));
+   const archetype=binding.id==='reaction:reactive-strike'?ownedArchetypeGrant(actor,'reactiveStrike'):undefined;
    const flag=!scopedId&&'flag' in binding&&actor[binding.flag]===true;
    const inherited=expanded.find(g=>g.sourceId===classTargets[binding.id]);
-   if(!feat&&!flag&&!inherited)continue;
+   if(!feat&&!flag&&!inherited&&!archetype)continue;
    const record=feat&&catalog.records.find(r=>scopedId?r.id===scopedId:canonical(r.name)===canonical(feat.name)&&(!feat.sourceBook||feat.sourceBook===r.publication.title));
-   const source:RuleSource=inherited?inherited.source:record?{id:record.id,kind:'feat',name:record.name,edition:record.publication.remaster?'remaster':'legacy',origin:'foundryvtt/pf2e@'+catalog.revision+':'+record.file}:
+   const source:RuleSource=inherited?inherited.source:archetype?{id:archetype.sourceId,kind:'feat',name:archetype.feat.name,edition:'remaster'}:record?{id:record.id,kind:'feat',name:record.name,edition:record.publication.remaster?'remaster':'legacy',origin:'foundryvtt/pf2e@'+catalog.revision+':'+record.file}:
     {id:feat?.id??'legacy:'+binding.id,kind:'feat',name:feat?.name??binding.names[0]};
-   grants.push({actionId:binding.id,ownerId:actor.id,source,occurrenceId:JSON.stringify([actor.id,binding.id,source.id]),provenance:inherited?'class-progression':feat?'acquired-feat':'legacy-capability'});
+   grants.push({actionId:binding.id,ownerId:actor.id,source,occurrenceId:JSON.stringify([actor.id,binding.id,source.id]),provenance:inherited?'class-progression':feat||archetype?'acquired-feat':'legacy-capability'});
  }
  return grants;
 }

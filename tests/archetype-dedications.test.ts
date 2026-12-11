@@ -14,6 +14,9 @@ import {dedicationAttackCantrips} from '../src/lib/archetypeDedications';
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {planCastResources} from '../src/lib/rules/integration/spellCastResources';
 import {lookupCompendiumSpell} from '../src/lib/pf2eRulesCompendium';
+import {collectActionGrants} from '../src/lib/rules/imports/actionGrants';
+import {sneakAttackProfile} from '../src/lib/rules/integration/sneakAttack';
+import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
 
 // ---------------------------------------------------------------- Data vs the Foundry archive
 const archive = new Map<string, any>();
@@ -325,6 +328,35 @@ const weapon = (sheet: ReturnType<typeof build>, id: string) => sheet.weapons.fi
   assert.equal(withSoothe.spells[0]?.publishedSpellSourceId,lookupCompendiumSpell('Soothe')?.sourceId);
   assert.equal(archetypeSpellChoices(withSoothe,necro,8,{occultism:2})[0]?.remaining,1);
   assert.equal(reviewedArchetypeSlots({...dirge,archetypeDedicationSourceId:'feats:forged'},necro,8,{occultism:2}),undefined);
+}
+
+// Actual action grant and ordinary Strike damage use the acquired follow-up,
+// not a separate archetype action or a fabricated class identity.
+{
+  const sheet=build('Fighter',4,{});
+  const feat=(name:string,level:number):ImportedFeat=>{
+    const source=lookupCompendiumFeat(name)!;
+    return {...sheet.feats[0],name,id:'archetype-grant-'+name,category:'Archetype',level,slot:'Free Archetype '+level,publishedFeatSourceId:source.sourceId,sourceLink:undefined};
+  };
+  const fighter=[feat('Fighter Dedication',2),feat('Reactive Striker',4)];
+  const rogue=[feat('Rogue Dedication',2),feat('Sneak Attacker',4)];
+  const actor={id:'a',side:'pc',className:'Wizard',level:4,feats:fighter,hasReactiveStrike:false,sneakAttackDice:0,conditions:[],weapons:[]} as unknown as Combatant;
+  assert.equal(collectActionGrants(actor).find(g=>g.actionId==='reaction:reactive-strike')?.source.id,'feats:OqU6QXkMrZqToEEi');
+  assert.ok(!collectActionGrants({...actor,feats:fighter.slice(1)}).some(g=>g.actionId==='reaction:reactive-strike'));
+  assert.ok(!collectActionGrants({...actor,level:3}).some(g=>g.actionId==='reaction:reactive-strike'));
+  const thief={...actor,feats:rogue};
+  assert.deepEqual(sneakAttackProfile(thief),{count:1,sides:4});
+  assert.deepEqual(sneakAttackProfile({...thief,level:6}),{count:1,sides:6});
+  assert.deepEqual(sneakAttackProfile({...thief,level:18}),{count:1,sides:6});
+  assert.deepEqual(sneakAttackProfile({...thief,feats:rogue.slice(1)}),{count:0,sides:6});
+  assert.deepEqual(sneakAttackProfile({...thief,className:'Rogue',sneakAttackDice:2}),{count:2,sides:6});
+  const weapon={...sheet.weapons[0],traits:['Finesse'],damageDice:1,damageDie:6,damageBonus:0,propertyRunes:[],isRanged:false};
+  const attacker={...thief,x:0,y:0,weapons:[weapon]};
+  const target={...actor,id:'t',side:'enemy' as const,feats:[],x:1,y:0};
+  const damage=(offGuard:boolean,critical=false)=>planStrikeDamage(attacker,target,weapon,[attacker,target],1,critical,offGuard,false,undefined,s=>s);
+  assert.equal(damage(true).precisionDmg,4);
+  assert.equal(damage(false).precisionDmg,0);
+  assert.equal(damage(true,true).precisionDmg,8);
 }
 
 console.log(`Archetype dedication regressions passed (${DEDICATIONS.length} dedications).`);
