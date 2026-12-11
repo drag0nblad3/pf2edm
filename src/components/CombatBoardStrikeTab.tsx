@@ -1,5 +1,9 @@
+import {innovationWeaponDieStep} from '../lib/rules/integration/inventorInnovation';
+import {resolveWeaponDice} from '../lib/rules/resolution/weaponDamage';
+import {liveWeaponTraitProfile} from '../lib/rules/integration/weaponHistory';
 import {wieldedParryWeapon,weaponParryAC} from '../lib/rules/traits/weaponParry';
-import {previewBasicAction,weaponParryRequest} from '../lib/rules/integration/basicCombatActions';
+import {versatileStrikeDamageType} from '../lib/rules/traits/weaponProfile';
+import {previewBasicAction,weaponParryRequest,strikeRequest} from '../lib/rules/integration/basicCombatActions';
 import {effectiveShieldHardness,effectiveShieldWeapon,isShieldAttachment,strikeRangeIncrement} from '../lib/playerRules';
 import {weaponRangeLabel} from '../lib/rules/combat/weaponRange';
 import {lightningSwapAcquired,lightningSwapChoices,lightningSwapRequest,planLightningSwap} from '../lib/rules/integration/equipmentActions';
@@ -10,8 +14,12 @@ import { weaponTurnId } from '../lib/rules/integration/weaponHistory';
 import { RUNNING_RELOAD } from '../lib/rules/integration/runningReload';
 import { quickDrawRequest } from '../lib/rules/integration/basicCombatActions';
 import { QUICK_DRAW, quickDrawIssues } from '../lib/rules/integration/quickDraw';
+import {reloadingStrikeWeapons,reloadingStrikeIssues,reloadingStrikeRequest} from '../lib/rules/integration/reloadingStrike';
 import { hasActionGrant } from '../lib/rules/imports/actionGrants';
-import { planEquipmentAction, CROSSBOW_ACE_COVER,CROSSBOW_ACE_DIVERSION,hasCrossbowAce } from '../lib/rules/integration/equipmentActions';
+import {spokenDiversionEligible} from '../lib/rules/integration/createDiversion';
+import {ownedBluntShot} from '../lib/rules/integration/inventorInnovation';
+import {ordinaryAthleticsRequest,ordinaryAthleticsAvailable} from '../lib/rules/integration/ordinaryAthleticsActions';
+import { planEquipmentAction, RACONTEUR_DEMORALIZE,hasRaconteurReload,COVERED_RELOAD,hasCoveredReload,CROSSBOW_ACE_COVER,CROSSBOW_ACE_DIVERSION,hasCrossbowAce } from '../lib/rules/integration/equipmentActions';
 import {
   Shield,
 } from 'lucide-react';
@@ -63,6 +71,10 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                               const held=weaponHeld(activeCombatant,w);const ready=weaponReady(activeCombatant,w);
                               const grip=activeCombatant.heldWeaponHands?.[w.id],gripTraits=weaponGripTraits(w);
                               const gripAction=grip===1?'basic:grip-two':gripTraits.fatalAim?'basic:grip-one':'basic:release-grip';
+                              const shownWeapon=effectiveShieldWeapon(activeCombatant,w);
+                              const displayedDice=resolveWeaponDice({count:shownWeapon.damageDice,faces:liveWeaponTraitProfile(activeCombatant,shownWeapon,selectedTarget?.id??'preview').normalDie},false,innovationWeaponDieStep(activeCombatant,shownWeapon));
+                              const diversionSelection={kind:'weapon' as const,weaponId:w.id,diversionMode:'diversion' as const,diversionTargetIds:hasRaconteurReload(activeCombatant)&&needsReload?storedCombatants.filter(c=>spokenDiversionEligible(activeCombatant,c,boardStrikeGeometry().tileMap)).map(c=>c.id):[]};
+                              const alternatives=activeCombatant.side==='pc'?['bludgeoning','piercing','slashing'].filter(type=>type!==w.damageType&&versatileStrikeDamageType(w,type)):[];
                               const parryWeapon=wieldedParryWeapon(activeCombatant,w.id);
                               const parryPreview=parryWeapon?previewBasicAction(combatantSnapshot,weaponParryRequest('preview:parry:'+w.id,activeCombatant.id,w.id),boardStrikeGeometry()):undefined;
                               const parryReady=parryPreview?.route==='resolver'&&parryPreview.result.allowed;
@@ -70,7 +82,7 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                                 buildWeaponInspect(w, atkInfo.bonus, atkInfo.breakdown)
                               );
                               return (
-                                <div key={w.id} className="flex gap-1.5">
+                                <div key={w.id} className="space-y-1"><div className="flex flex-wrap gap-1.5">
                                   <button
                                     type="button"
                                     {...wLp}
@@ -81,7 +93,7 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                                     <div className="min-w-0">
                                       <div className="font-semibold text-[#F3F4F6] truncate">{w.name} (1◆) {!held?' · Stowed':!ready?' · Needs free hand':''}</div>
                                       <div className="text-[10px] text-[#9CA3AF] truncate">
-                                        {w.damageDice}d{effectiveShieldWeapon(activeCombatant,w).damageDie}
+                                        {displayedDice.count}d{displayedDice.faces}
                                         {w.damageBonus >= 0 ? `+${w.damageBonus}` : w.damageBonus} {w.damageType}
                                         {w.isRanged ? ` · ${weaponRangeLabel(w,strikeRangeIncrement(activeCombatant,w))}` : ''}
                                       </div>
@@ -108,6 +120,11 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                                         onClick={()=>{setReloadMoveChoice({actorId:activeCombatant.id,weaponId:w.id});setMoveMode(mode==='stride'?'running_reload_stride':'running_reload_step');}}>Reload + {mode}</button>)}
                                     </div>
                                   )}
+                                  {needsReload&&reloadingStrikeWeapons(activeCombatant,w.id).map(melee=><button key={melee.id} type="button" className="px-2 min-h-[40px] rounded border border-[#D4A24C]/60 text-xs disabled:opacity-40" disabled={!selectedTarget||!canPay(activeCombatant,1)||reloadingStrikeIssues(storedCombatants,{actorId:activeCombatant.id,targetId:selectedTarget.id,weaponId:melee.id,reloadId:w.id},boardStrikeGeometry()).length>0} onClick={()=>selectedTarget&&dispatchBoardTransaction(reloadingStrikeRequest('board:reloading-strike:'+(++pilotSequence.current),{actorId:activeCombatant.id,targetId:selectedTarget.id,weaponId:melee.id,reloadId:w.id}),boardStrikeGeometry())}>Reloading Strike: {melee.name} (1◆)</button>)}
+                                  {ownedBluntShot(activeCombatant,w)&&w.reload===0&&<button type="button" className="px-2 min-h-[40px] rounded border border-[#D4A24C]/60 text-xs disabled:opacity-40" disabled={!selectedTarget||!canPay(activeCombatant,1)||!ordinaryAthleticsAvailable(storedCombatants,activeCombatant.id,selectedTarget.id,'trip',false,boardStrikeGeometry().strike,w.id)} onClick={()=>selectedTarget&&dispatchBoardTransaction(ordinaryAthleticsRequest('board:ranged-trip:'+(++pilotSequence.current),activeCombatant.id,selectedTarget.id,'trip',false,w.id),boardStrikeGeometry())}>Ranged Trip (1◆)</button>}
+                                  {needsReload&&w.reload===1&&['firearm','crossbow'].includes(w.group)&&hasRaconteurReload(activeCombatant)&&<button type="button" className="px-2 min-h-[40px] rounded border border-[#D4A24C]/60 text-xs disabled:opacity-40" disabled={!selectedTarget||!canPay(activeCombatant,1)||planEquipmentAction(storedCombatants,activeCombatant.id,RACONTEUR_DEMORALIZE,{kind:'weapon',weaponId:w.id,diversionTargetId:selectedTarget.id},boardStrikeGeometry()).route!=='resolver'} onClick={()=>selectedTarget&&dispatchEquipment(activeCombatant,RACONTEUR_DEMORALIZE,{kind:'weapon',weaponId:w.id,diversionTargetId:selectedTarget.id})}>Reload + Demoralize (1◆)</button>}
+                                  {needsReload&&w.reload===1&&['firearm','crossbow'].includes(w.group)&&hasRaconteurReload(activeCombatant)&&<button type="button" className="px-2 min-h-[40px] rounded border border-[#D4A24C]/60 text-xs disabled:opacity-40" disabled={!canPay(activeCombatant,1)||planEquipmentAction(storedCombatants,activeCombatant.id,RACONTEUR_DEMORALIZE,diversionSelection,boardStrikeGeometry()).route!=='resolver'} onClick={()=>dispatchEquipment(activeCombatant,RACONTEUR_DEMORALIZE,diversionSelection)}>Reload + Diversion ({diversionSelection.diversionTargetIds.length}, 1◆)</button>}
+                                  {needsReload&&w.reload===1&&['firearm','crossbow'].includes(w.group)&&hasCoveredReload(activeCombatant)&&<button type="button" className="px-2 min-h-[40px] rounded border border-[#D4A24C]/60 text-xs disabled:opacity-40" disabled={!canPay(activeCombatant,1)||planEquipmentAction(storedCombatants,activeCombatant.id,COVERED_RELOAD,{kind:'weapon',weaponId:w.id},boardStrikeGeometry()).route!=='resolver'} onClick={()=>dispatchEquipment(activeCombatant,COVERED_RELOAD,{kind:'weapon',weaponId:w.id})}>Covered Reload (1◆)</button>}
                                   {needsReload&&w.group==='crossbow'&&w.reload===1&&hasCrossbowAce(activeCombatant)&&<button type="button" className="px-2 min-h-[40px] rounded border border-[#D4A24C]/60 text-xs disabled:opacity-40" disabled={!canPay(activeCombatant,1)||planEquipmentAction(storedCombatants,activeCombatant.id,CROSSBOW_ACE_COVER,{kind:'weapon',weaponId:w.id},boardStrikeGeometry()).route!=='resolver'} onClick={()=>dispatchEquipment(activeCombatant,CROSSBOW_ACE_COVER,{kind:'weapon',weaponId:w.id})}>Crossbow Ace: Cover + Reload (1◆)</button>}
                                   {needsReload&&w.group==='crossbow'&&w.reload===1&&hasCrossbowAce(activeCombatant)&&<button type="button" className="px-2 min-h-[40px] rounded border border-[#D4A24C]/60 text-xs disabled:opacity-40" disabled={!selectedTarget||!canPay(activeCombatant,1)||planEquipmentAction(storedCombatants,activeCombatant.id,CROSSBOW_ACE_DIVERSION,{kind:'weapon',weaponId:w.id,diversionTargetId:selectedTarget.id},boardStrikeGeometry()).route!=='resolver'} onClick={()=>selectedTarget&&dispatchEquipment(activeCombatant,CROSSBOW_ACE_DIVERSION,{kind:'weapon',weaponId:w.id,diversionTargetId:selectedTarget.id})}>Crossbow Ace: Distract + Reload (1◆)</button>}
                                   {needsReload && (
@@ -134,6 +151,17 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                                       Reload ({w.reload}◆)
                                     </button>
                                   )}
+                                </div>
+                                  {alternatives.length>0&&<div className="flex flex-wrap gap-1 text-xs" aria-label={w.name+' alternate Strike damage'}>
+                                    {alternatives.map(type=>{
+                                      const geometry=boardStrikeGeometry(true);
+                                      const request=selectedTarget?strikeRequest('preview:versatile:'+w.id+':'+type,activeCombatant.id,selectedTarget.id,w.id,lethality?.nonlethal,type):undefined;
+                                      const preview=request&&selectedTarget?.side==='enemy'&&ready&&!needsReload&&!activeCombatant.finisherUsed&&!stanceStrikeProblem(activeCombatant,w)&&canPay(activeCombatant,1,'strike')?previewBasicAction(combatantSnapshot,request,geometry):undefined;
+                                      const allowed=preview?.route==='resolver'&&preview.result.allowed;
+                                      return <button key={type} type="button" className="min-h-[36px] rounded border border-white/20 px-2 disabled:opacity-40" disabled={!allowed}
+                                        onClick={()=>selectedTarget&&dispatchBoardTransaction(strikeRequest('board:strike:'+(++pilotSequence.current),activeCombatant.id,selectedTarget.id,w.id,lethality?.nonlethal,type),boardStrikeGeometry(true))}>Strike · {type} (1◆)</button>;
+                                    })}
+                                  </div>}
                                 </div>
                               );
                             })}

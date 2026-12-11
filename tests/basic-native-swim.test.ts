@@ -18,3 +18,40 @@ assert.equal(done.route.route,'resolver');
 assert.equal(done.snapshot.state[0].x,8);
 assert.equal(done.snapshot.state[0].actionsRemaining,2);
 console.log('Ordinary native Swim passed');
+
+import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
+import {constructChoiceOptions,constructCombatFacts,createPrototypeConstruct,BREAKTHROUGH_INNOVATION,REVOLUTIONARY_INNOVATION} from '../src/lib/rules/integration/constructCompanion';
+import {reviewedSwimSpeed} from '../src/lib/rules/combat/waterMovement';
+import {directClassFeatureRecords} from '../src/lib/compendium/directClassFeatureGrants';
+import {OFFENSIVE_BOOST} from '../src/lib/rules/integration/inventorOffensiveBoost';
+for(const level of [1,7,15] as const){
+ const draft=createRecommendedDraft('Inventor',1);
+ const choice=constructChoiceOptions.find(c=>c.extra==='Medium:slashing:'+(level===1?'amphibious-construction':'accelerated-mobility'))!;
+ assert.ok(choice);
+ const picks=draft.taggedClassChoices!.map(c=>c.flag==='innovation'?{...c,value:choice.label}:c);
+ const base=buildCharacterSheetFromDraft({...draft,taggedClassChoices:picks});
+ const original=base.companions?.find(c=>c.constructPrototype);assert.ok(original);
+ const selected=level===1?picks:[...picks,{sourceId:BREAKTHROUGH_INNOVATION,flag:'breakthroughModification',value:level===7?'Amphibious Construction':'Durable Construction'},...(level===15?[{sourceId:OFFENSIVE_BOOST,flag:'offensiveBoostDamage',value:'Ignition (fire)'},{sourceId:REVOLUTIONARY_INNOVATION,flag:'revolutionaryModification',value:'Amphibious Construction'}]:[])];
+ const feats=directClassFeatureRecords('Inventor',level,selected).records;
+ const prototype=createPrototypeConstruct(original.id,original.name,level,choice.choice,0,level===7?'amphibious-construction':level===15?'durable-construction':undefined,level===15,level===15?'amphibious-construction':undefined);
+ const sheet={...base,level,feats,companions:[prototype]};
+ const owner:Combatant={...actor,id:'comb-pc-'+sheet.id,side:'pc',className:'Inventor',level,feats:sheet.feats,monsterSaveRoot:undefined,sourceEnemyId:undefined,x:0,y:1};
+ const construct:Combatant={...actor,...constructCombatFacts(sheet,prototype),id:'comb-comp-'+prototype.id,side:'pc',masterCombatantId:owner.id,companionKind:'minion',level,commandedThisTurn:true,actionsRemaining:2,monsterSaveRoot:undefined,sourceEnemyId:undefined,vision:prototype.vision,speedFt:prototype.speedFt,currentHp:prototype.maxHp,maxHp:prototype.maxHp};
+ const geometry={...g,strike:{...g.strike,turnOwnerId:owner.id}};
+ const state=[owner,construct];
+ assert.equal(reviewedSwimSpeed(construct),25);
+ if(level>1)assert.equal(reviewedSwimSpeed({...construct,level:level-1}),undefined);
+ const cells=computeReachableCells(construct,encounter,tileMap,state,'swim');
+ assert.equal(cells.get('5,0')?.cost,25);
+ assert.equal(cells.has('6,0'),false);
+ assert.equal(planGroundMovement(state,construct.id,'swim',5,0,geometry).route,'resolver');
+ const request=moveRequest('construct-swim',construct.id,'swim',5,0);
+ const done=dispatchCombatAction(initialCombatantSnapshot(state),request,0,geometry,{next:()=>0.5});
+ assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route));
+ assert.equal(done.snapshot.state[0].actionsRemaining,3);
+ assert.equal(done.snapshot.state[1].actionsRemaining,1);
+ assert.equal(done.snapshot.state[1].x,5);
+ for(const invalid of [{...construct,commandedThisTurn:false},{...construct,masterCombatantId:'other'}]){
+  assert.equal(dispatchCombatAction(initialCombatantSnapshot([owner,invalid]),request,0,geometry,{next:()=>0.5}).snapshot.revision,0);
+ }
+}

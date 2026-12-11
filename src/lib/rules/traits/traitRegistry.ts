@@ -90,13 +90,16 @@ const definitions: TraitDefinition[] = [
   ...['acid','air','cold','earth','electricity','fire','force','metal','sonic','water','wood','void','vitality','holy','unholy','sanctified','light','darkness','shadow','magical','alchemical'].map(id => m(id,all,2,[['trait-context','A']])),
   ...['healing','polymorph','morph','curse','death','aura','teleportation','extradimensional','summon','summoned','incarnate','possession','sleep','olfactory','virulent','injury','ingested','inhaled','contact','poison','disease'].filter(id=>!['poison','disease'].includes(id))
     .map(id => m(id,all,2,[['effect-trait-context','D']])),
-  ...['esoterica','focus','cantrip','hex','composition','detection','prediction','scrying','mythic','evolution','exploration','downtime','consumable','wand','elixir','talisman','potion','spellheart','catalyst','gadget','tattoo','oil','artifact','grimoire','snare','trap','fulu','clockwork','mechanical','graft','whetstone','coda','staff','bomb','runesmith','necromancer'].map(id=>classification(id,all)),
+  ...['esoterica','focus','cantrip','hex','composition','detection','prediction','scrying','mythic','evolution','exploration','downtime','consumable','wand','elixir','talisman','potion','spellheart','catalyst','gadget','tattoo','oil','artifact','grimoire','snare','trap','fulu','clockwork','mechanical','graft','whetstone','coda','staff','bomb','runesmith','necromancer','apparition'].map(id=>classification(id,all)),
   m('spellshape',action,2,[['spellshape-sequence','E']]),
   m('metamagic',action,2,[['metamagic-sequence','E']]),
   m('impulse',action,2,[['impulse-permission','D']]),
   m('overflow',action,2,[['overflow-gate','D']]),
   m('subtle',action,2,[['subtle-casting','E']]),
   m('brandish',action,2,[['brandish-requirement','A']]),
+  m('transcendence',action,2,[['transcendence-permission','D']]),
+  m('tactic',action,2,[['tactic-permission','D']]),
+  m('unstable',action,2,[['unstable-permission','D']]),
   ...['backstabber','backswing','propulsive','brutal','concussive','kickback','twin','splash','razing'].map(id=>m(id,weapon,2,[['weapon-'+id,'C']])),
   ...['parry','combination','modular','free-hand','tethered','concealable','attached'].map(id=>m(id,weapon,2,[['weapon-'+id,'A']])),
   ...['invested','focused','cursed','apex','mutagen','comfort','flexible','bulwark','noisy','expandable'].map(id=>m(id,all,2,[['item-'+id,'D']])),
@@ -178,7 +181,8 @@ export function normalizeTraits(raw: readonly string[], scope: TraitScope): Trai
   for (const [id,group] of groups) {
     // Different parameters on one trait are ambiguous. Never choose silently.
     const values = new Set(group.map(t=>JSON.stringify(t.parameter ?? null)));
-    if (values.size > 1 || inputs.some(t=>t.id===id && t.status==='invalid-parameter')) conflicts.push(id);
+    if ((id!=='versatile'&&values.size > 1) || inputs.some(t=>t.id===id && t.status==='invalid-parameter')) conflicts.push(id);
+    else if(id==='versatile')active.push(...new Map(group.map(t=>[JSON.stringify(t.parameter),t])).values());
     else active.push(group[0]);
   }
   // RAW implications apply to the effect itself, not to every effect of a

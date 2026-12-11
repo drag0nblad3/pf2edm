@@ -1,3 +1,4 @@
+import {createPrototypeConstruct,selectedConstructChoice,acquiredConstructStage,acquiredConstructBreakthrough,hasConstructRevolutionaryFeature,acquiredConstructRevolution} from './rules/integration/constructCompanion';
 import { CompanionProfile, ImportedFeat } from '../types/pf2e';
 import { witchPatron } from './rules/integration/witchPatrons';
 import { createAnimalCompanion, acquireNativeEidolon, createFamiliar, hasMatureCompanionFeat } from './pf2eCompanions';
@@ -22,7 +23,10 @@ export function buildNativeCompanions({draft,cls,lvl,feats,order,exploration,ac,
   const companionKind=order?.companion ?? exploration?.order.companion ?? draft.companionKind;
   const attachCompanion=order && lvl<=3 ? Boolean(order.companion||exploration?.order.companion) : draft.attachCompanion || Boolean(order?.companion);
   const rangerCompanion=rangerAnimalCompanionGranted(draft);
-  if(cls.name==='Witch'){
+  const construct=selectedConstructChoice({id:'builder:construct',className:cls.name,level:lvl,feats});
+  if(construct){
+    companions.push(createPrototypeConstruct('comp-construct-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),draft.companionName||'Prototype',lvl,construct,acquiredConstructStage({id:'builder:construct',className:cls.name,level:lvl,feats}),acquiredConstructBreakthrough({id:'builder:construct',className:cls.name,level:lvl,feats}),hasConstructRevolutionaryFeature({id:'builder:construct',className:cls.name,level:lvl,feats}),acquiredConstructRevolution({id:'builder:construct',className:cls.name,level:lvl,feats})));
+  }else if(cls.name==='Witch'){
     const familiar=createFamiliar(lvl,ac,draft.companionName||'Pip');
     companions.push({...familiar,specialAbilities:[...(familiar.specialAbilities??[]),...(patron?[patron.familiarAbility]:[])]});
   }else if(rangerCompanion){
