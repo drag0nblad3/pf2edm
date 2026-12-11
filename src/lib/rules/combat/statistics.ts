@@ -1,5 +1,5 @@
 import {innovationArmorModifiers} from '../integration/inventorArmorInnovation';
-import {activeOverdrive} from '../integration/inventorOverdrive';
+import {hasSuccessfulOverdrive} from '../integration/inventorOverdriveState';
 import {livingFortificationAC} from '../integration/gunslingerInitiativeDeeds';
 import {scopedClassModifiers,crashWeaponModifiers} from '../imports/scopedClassRules';
 import {armorSkillCandidates,armorSaveCandidates} from '../../armorCheckRules';
@@ -90,7 +90,7 @@ function combatStatisticCandidates(c:Combatant,selector:SkillKey|'perception',co
  const worn=wornSkillModifiers(c,selector);
  const base=(selector==='perception'?c.perception:c.skills[selector]??0)-(worn?.included??0);
  const candidates=[
-   ...conditions,...(worn?.candidates??[]),...scopedClassModifiers(c,selector),...innovationArmorModifiers(c,selector,!!activeOverdrive(c)&&activeOverdrive(c)?.option!=='failure'),
+   ...conditions,...(worn?.candidates??[]),...scopedClassModifiers(c,selector),...innovationArmorModifiers(c,selector,hasSuccessfulOverdrive(c)),
    // Curse of Torrential Knowledge: status penalty to Perception equal to cursebound.
    ...(selector==='perception'?oracleCursePerceptionModifiers(c):[]),
    ...extra.map(m=>m.type==='proficiency'||(m.type==='item'&&!worn)
