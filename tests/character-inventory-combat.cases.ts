@@ -40,7 +40,7 @@ import {previewBattleMedicine,planBattleMedicine,settleBattleMedicineUse} from '
 import {initializeCombatants} from '../src/lib/combatEngine';
 import type {CombatEncounterData} from '../src/types/pf2e';
 import {conditionTreatmentChoices} from '../src/lib/rules/integration/nativeConditionTreatment';
-import {treatConditionRequest,doctorsVisitationRequest,battleMedicineRequest,dispatchCombatAction,initialCombatantSnapshot,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
+import {doctorsConditionVisitRequest,treatConditionRequest,doctorsVisitationRequest,battleMedicineRequest,dispatchCombatAction,initialCombatantSnapshot,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
 import {applyBattleMedicineChange} from '../src/lib/rules/integration/nativeBattleMedicine';
 import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/starter';
 {
@@ -119,6 +119,14 @@ import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/s
  assert.equal(treated.state.find(c=>c.id===healer.id)?.actionsRemaining,1);
  assert.equal(treated.state.find(c=>c.id===p.id)?.conditions.find(c=>c.applicationId==='cast1')?.value,1);
  assert.equal(treated.state.find(c=>c.id===p.id)?.conditions.find(c=>c.applicationId==='cast2')?.value,2);
+ const conditionDoctor={...healer,feats:[...healer.feats,classifyImportedFeat("Doctor's Visitation",'Archetype',4)]};
+ const remoteCondition={...patientWithCondition,x:4};
+ const movingTreatment=doctorsConditionVisitRequest('visit-condition',conditionDoctor.id,remoteCondition.id,3,1,treatments[0].id);
+ const afterVisit=dispatchCombatAction(initialCombatantSnapshot([conditionDoctor,remoteCondition]),movingTreatment,0,geometry,{next:()=>0.45}).snapshot;
+ assert.equal(afterVisit.receipts[0]?.status,'completed');
+ assert.equal(afterVisit.state.find(c=>c.id===conditionDoctor.id)?.x,3);
+ assert.equal(afterVisit.state.find(c=>c.id===conditionDoctor.id)?.actionsRemaining,1);
+ assert.equal(afterVisit.state.find(c=>c.id===p.id)?.conditions.find(c=>c.applicationId==='cast1')?.value,1);
  const doctor={...m,feats:[...m.feats!,classifyImportedFeat("Doctor's Visitation",'Archetype',4)]};
  const remote={...p,x:4};
  const visit=doctorsVisitationRequest('visit',doctor.id,remote.id,3,1,20);
