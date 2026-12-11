@@ -12,7 +12,7 @@ import { runicWeaponEligible } from '../../playerRules';
 import { validateSpellPoint, spellAreaShape, resolveSpellArea, spellAreaTargets } from './spellTargeting';
 
 type Point = { x: number; y: number };
-export type BoardMoveMode = 'none' | 'stride' | 'step' | 'crawl' | 'tumble' | 'climb' | 'fly' | 'sudden_charge' | 'running_reload_stride' | 'running_reload_step' | 'leap' | 'quick_jump' | 'sneak';
+export type BoardMoveMode = 'none' | 'stride' | 'step' | 'crawl' | 'tumble' | 'climb' | 'fly' | 'swim' | 'sudden_charge' | 'running_reload_stride' | 'running_reload_step' | 'leap' | 'quick_jump' | 'sneak';
 export interface ChargePreviewDraft { actorId: string; first?: Point; second?: Point }
 
 interface MapContext {
