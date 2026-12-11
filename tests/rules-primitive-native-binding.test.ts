@@ -92,3 +92,4 @@ import {combatTerrainRoster,planTemporaryTerrainDamage,advanceCombatTerrain,vali
 }
 
 import './rules-native-environmental-composition.cases';
+import './rules-native-noose-composition.cases';
