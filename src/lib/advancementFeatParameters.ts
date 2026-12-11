@@ -35,7 +35,7 @@ export function advancementParameterOptions(pc:CharacterSheet,feat:CompendiumFea
  const kind=advancementParameterKind(feat);
  if(!kind)return undefined;
  const used=new Set(pc.feats.map(f=>chosenIdentity(kind,f.name,f.extra)).filter(Boolean));
- const options=kind==='specialty-crafting'?(pc.skills.crafting?.profRank>=2?CRAFT_SPECIALTIES.filter(s=>!used.has(s)):[]):kind==='assurance'?[...ALL_SKILLS.filter(s=>pc.skills[s.key]?.profRank>=2&&!used.has('skill:'+s.key)).map(s=>s.key),
+ const options=kind==='specialty-crafting'?(pc.skills.crafting?.profRank>=2&&!pc.feats.some(f=>f.publishedFeatSourceId===feat.sourceId||f.sourceLink?.documentId===feat.sourceId||specialtyCraftingChoice(f.name,f.extra))?[...CRAFT_SPECIALTIES]:[]):kind==='assurance'?[...ALL_SKILLS.filter(s=>pc.skills[s.key]?.profRank>=2&&!used.has('skill:'+s.key)).map(s=>s.key),
   ...pc.lores.filter(l=>l.profRank>=2&&!used.has('lore:'+loreIdentity(l.name))&&pc.lores.filter(x=>loreIdentity(x.name)===loreIdentity(l.name)).length===1).map(l=>loreIdentity(l.name)+' Lore')]:
   kind==='automatic-knowledge'?[...RECALL_KNOWLEDGE_SKILLS.filter(skill=>pc.skills[skill]?.profRank>=4&&hasSkillAssurance(pc,skill)&&!used.has('skill:'+skill)),
    ...pc.lores.filter(l=>l.profRank>=4&&pc.lores.filter(x=>loreIdentity(x.name)===loreIdentity(l.name)).length===1&&pc.feats.some(f=>loreAssuranceChoice(f.name,f.extra)===loreIdentity(l.name))&&!used.has('lore:'+loreIdentity(l.name))).map(l=>loreIdentity(l.name)+' Lore')]:
