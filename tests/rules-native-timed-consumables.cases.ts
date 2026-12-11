@@ -1,0 +1,169 @@
+import assert from 'node:assert/strict';
+import type {Combatant,ConsumableItem} from '../src/types/pf2e';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
+import {routeNativeHealingConsumable,isOrdinaryHealingConsumable} from '../src/lib/rules/integration/nativeHealingConsumable';
+import {hero,enemy,defensiveGeometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+
+const item:ConsumableItem={id:'healing-elixir',name:'Test elixir',category:'elixir',healFormula:'1d6+2',quantity:1,usedThisSession:0};
+const actor:Combatant={...hero,currentHp:10,maxHp:30,tempHp:0,actionsRemaining:3,conditions:[],consumables:[item],heldWeaponHands:{},heldItemHands:{'owned-elixir':1},carriedItems:[{id:'owned-elixir',name:item.name,hands:1,drawAllowed:true,consumableId:item.id}],freeHands:1,attacksThisTurn:2};
+const geometry={...defensiveGeometry.strike!,turnOwnerId:actor.id};
+import {lookupEquipment} from '../src/lib/equipmentCompendium';
+import {probePartyConsumables} from '../src/lib/rules/integration/partyConsumableGreenlight';
+import {isNativeDrinkConsumable} from '../src/lib/rules/integration/nativeHealingConsumable';
+import {resolveEffectSave} from '../src/lib/rules/combat/statistics';
+import {combatConditionCandidates} from '../src/lib/rules/integration/combatConditionModifiers';
+import {advanceElapsedConditions,persistentElapsedCondition} from '../src/lib/rules/integration/elapsedConditions';
+for(const [id,trait,bonus,seconds] of [
+ ['ktjFOp3U0wQD9t0Z','poison',2,21600],
+ ['AJ1dC7EtTIfBey0M','poison',3,21600],
+ ['XWkeL34yJK6t5qUE','poison',4,21600],
+ ['UqinuuCWePTYGhVO','disease',2,86400],
+ ['biRbqKo2C97XLfQ0','disease',3,86400],
+ ['ORDaAzMZLrf6Hn8A','disease',4,86400],
+] as const){
+ const source=lookupEquipment('equipment:'+id)!;
+ assert.ok(source?.d.includes('+'+bonus+' item bonus'));
+ const dose:ConsumableItem={...item,name:source.n,equipmentSourceId:source.id,healFormula:undefined};
+ assert.equal(isNativeDrinkConsumable(dose),true);
+ assert.equal(isOrdinaryHealingConsumable(dose),false);
+ const owner={...actor,consumables:[dose],carriedItems:actor.carriedItems!.map(i=>({...i,name:dose.name}))};
+ const start=initialCombatantSnapshot([owner]);
+ const g={...geometry,nowSeconds:120};
+ const result=routeNativeHealingConsumable(start,'preventive:'+id,owner.id,dose.id,g,{next:()=>{throw Error('Preventive dose must not roll healing');}});
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('Preventive dose failed: '+id);
+ const after=result.result.snapshot.state[0];
+ assert.equal(after.currentHp,owner.currentHp);
+ assert.equal(after.actionsRemaining,2);
+ assert.equal(after.attacksThisTurn,2);
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+ assert.equal(after.heldItemHands?.['owned-elixir'],undefined);
+ const effect=after.conditions.find(c=>c.sourceId===source.id)!;
+ assert.equal(effect.expiresAtSeconds,120+seconds);
+ assert.equal(persistentElapsedCondition(effect),true);
+ const candidates=(save:'fortitude'|'will'|'reflex',traits:string[])=>combatConditionCandidates(after,save,undefined,undefined,traits).filter(m=>m.source==='consumable-effect').map(m=>m.value);
+ assert.deepEqual(candidates('fortitude',[trait]),[bonus]);
+ assert.deepEqual(candidates('fortitude',[trait==='poison'?'disease':'poison']),[]);
+ assert.deepEqual(candidates('will',[trait]),[]);
+ assert.deepEqual(candidates('reflex',[trait]),[]);
+ assert.equal(resolveEffectSave(after,'fortitude',[trait]).total,resolveEffectSave(owner,'fortitude',[trait]).total+bonus);
+ const [preventiveProof]=probePartyConsumables({...owner,sourceCharacterId:'preventive-probe'},geometry.encounter);
+ assert.equal(preventiveProof.route,'native-preventive-consumable');
+ assert.equal(preventiveProof.activationVerified,true,JSON.stringify(preventiveProof));
+ assert.equal(advanceElapsedConditions(after.conditions,120+seconds).some(c=>c.sourceId===source.id),false);
+ assert.equal(routeNativeHealingConsumable(result.result.snapshot,'spent:'+id,owner.id,dose.id,g,{next:()=>0.5}).kind,'unsupported');
+ assert.equal(isNativeDrinkConsumable({...dose,healFormula:'1d6'}),false);
+}
+for(const id of ['ANzB9WzlGQXDn76G','kajpTXg3oHIJStQa'])assert.equal(isNativeDrinkConsumable({...item,equipmentSourceId:'equipment:'+id,healFormula:undefined}),false);
+console.log('Preventive elixirs: six exact owned sources, no HP changes, Fortitude trait scope, elapsed expiry and stock debit');
+
+import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
+import {resolveDamagePackets} from '../src/lib/damagePackets';
+const fixedDoseRows=[
+ ['u1gZaIZHnEfZDc1o','acid',5,3600],
+ ['mRs24OwmGPjoIDvO','cold',5,3600],
+ ['cAyxcRSSnfscGyMa','electricity',5,3600],
+ ['bDnk4TSzvD5BQmE5','fire',5,3600],
+ ['eSHX07MqMT4SM1zY','sonic',5,3600],
+ ['yG6Za8FaG3hpXUGh','acid',10,3600],
+ ['evdDpgFpiFZt9UyA','cold',10,3600],
+ ['MHoghQhxbvZRyyaB','electricity',10,3600],
+ ['kbjspHV7kwKKULmd','sonic',10,3600],
+ ['vDgDrbSoGuiUIz2R','acid',15,3600],
+ ['VZmUrseCZs9xMaxt','cold',15,3600],
+ ['F8vrGctUqYIEkKOz','electricity',15,3600],
+ ['1OJxRnPs0viJVrZq','fire',15,3600],
+ ['GcllrP56XWEsYQ4j','sonic',15,3600],
+ ['tyt6rFtv32MZ4DT9','speed',5,60],
+ ['AqLxu3ir4UGzdOaz','speed',10,600],
+ ['t4X6GDybqLmt7UkN','speed',10,3600],
+] as const;
+for(const [id,kind,value,seconds] of fixedDoseRows){
+ const source=lookupEquipment('equipment:'+id)!;
+ assert.ok(source);
+ const dose:ConsumableItem={...item,name:source.n,category:kind==='speed'?'elixir':'potion',equipmentSourceId:source.id,healFormula:undefined};
+ const owner:Combatant={...actor,side:'pc',speedFt:25,className:undefined,conditions:[],resistances:[],weaknesses:[],immunities:[],consumables:[dose],carriedItems:actor.carriedItems!.map(i=>({...i,name:dose.name}))};
+ const g={...geometry,nowSeconds:120};
+ const result=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'fixed-dose:'+id,owner.id,dose.id,g,{next:()=>0.5});
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('Fixed dose failed: '+id);
+ const after=result.result.snapshot.state[0];
+ assert.equal(after.currentHp,owner.currentHp);
+ assert.equal(after.actionsRemaining,2);
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+ const expired={...after,conditions:advanceElapsedConditions(after.conditions,120+seconds)};
+ if(kind==='speed'){
+  assert.equal(movementAllowanceFt(after,[after],'stride'),25+value);
+  assert.equal(movementAllowanceFt(expired,[expired],'stride'),25);
+  const alreadyFast:Combatant={...after,conditions:[...after.conditions,{name:'Bosun Command Speed'}]};
+  assert.equal(movementAllowanceFt(alreadyFast,[alreadyFast],'stride'),35);
+ }else{
+  assert.equal(resolveDamagePackets(after,[{type:kind,amount:20}]).total,20-value);
+  assert.equal(resolveDamagePackets(expired,[{type:kind,amount:20}]).total,20);
+  assert.equal(resolveDamagePackets({...after,resistances:[{type:kind,value:18}]},[{type:kind,amount:20}]).total,2);
+ }
+ assert.equal(after.conditions.find(c=>c.sourceId===source.id)?.expiresAtSeconds,120+seconds);
+}
+console.log('Fixed timed drinks: exact resistance variants and land Speed, typed stacking, ordinary activation and expiry');
+
+import {getTargetVisibilityState} from '../src/lib/rules/combat/visibility';
+import {applySaveFeatures} from '../src/lib/rules/combat/statistics';
+for(const [id,kind,value,seconds] of [
+ ['88pGCHV0uKMskTVO','vision',1,600],['Y8115p3cmQJBqk5d','vision',1,3600],['bz8Y8bVUe7QfBk9g','vision',1,86400],
+ ['zM9VX3QwM81DzDUA','will',1,3600],['oCuwJ9IUDAuzsUwa','will',2,3600],['sWPkbSlWAEAStBqD','will',3,3600],
+] as const){
+ const source=lookupEquipment('equipment:'+id)!;
+ const dose:ConsumableItem={...item,name:source.n,equipmentSourceId:source.id,healFormula:undefined};
+ const owner:Combatant={...actor,vision:'normal',className:undefined,feats:[],hasBravery:false,conditions:[],consumables:[dose],carriedItems:actor.carriedItems!.map(i=>({...i,name:dose.name}))};
+ const g={...geometry,nowSeconds:120};
+ const result=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'sense-dose:'+id,owner.id,dose.id,g,{next:()=>0.5});
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('Sense/save dose failed: '+id);
+ const after=result.result.snapshot.state[0];
+ const expired={...after,conditions:advanceElapsedConditions(after.conditions,120+seconds)};
+ if(kind==='vision'){
+  const target:Combatant={...enemy,x:owner.x+1,y:owner.y,conditions:[]};
+  const encounter={...g.encounter,ambientLight:'dark' as const};
+  const visible=(a:Combatant)=>getTargetVisibilityState(a,target,encounter,new Map(),[],[]).state;
+  assert.equal(visible(owner),'hidden');
+  assert.equal(visible(after),'observed');
+  assert.equal(visible(expired),'hidden');
+ }else{
+  const will=(a:Combatant,traits:string[])=>resolveEffectSave(a,'will',traits).total;
+  assert.equal(will(after,['mental']),will(owner,['mental'])+value);
+  assert.equal(will(after,['fear']),will(owner,['fear'])+value+1);
+  assert.equal(will(expired,['fear']),will(owner,['fear']));
+  assert.equal(applySaveFeatures(after,'will','success',{fear:true}),value===3?'criticalSuccess':'success');
+  assert.equal(applySaveFeatures(after,'will','failure',{fear:true}),'failure');
+ }
+ assert.equal(after.conditions.find(c=>c.sourceId===source.id)?.expiresAtSeconds,120+seconds);
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+}
+console.log('Darkvision and courage drinks: three tiers each, actual sight and Will saves, fear upgrade and elapsed expiry');
+
+import {reviewedSwimSpeed} from '../src/lib/rules/combat/waterMovement';
+for(const [id,kind,seconds] of [['bQPRKEpnLakJBAAh','targeting',60],['zcJgT5RS8p2MEbOB','swim',600]] as const){
+ const source=lookupEquipment('equipment:'+id)!;
+ const dose:ConsumableItem={...item,name:source.n,equipmentSourceId:source.id,healFormula:undefined};
+ const owner:Combatant={...actor,x:0,y:0,zFt:0,size:'Medium',vision:'normal',conditions:[],consumables:[dose],carriedItems:actor.carriedItems!.map(i=>({...i,name:dose.name}))};
+ const g={...geometry,nowSeconds:120};
+ const result=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'movement-sense-dose:'+id,owner.id,dose.id,g,{next:()=>0.5});
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('Movement/sense dose failed: '+id);
+ const after=result.result.snapshot.state[0];
+ const expired={...after,conditions:advanceElapsedConditions(after.conditions,120+seconds)};
+ if(kind==='targeting'){
+  const target:Combatant={...enemy,x:6,y:0,zFt:0,size:'Medium',conditions:[{name:'Concealed'}]};
+  const encounter={...g.encounter,ambientLight:'bright' as const};
+  const view=(a:Combatant,b:Combatant)=>getTargetVisibilityState(a,b,encounter,new Map(),[],[]);
+  assert.equal(view(after,target).state,'concealed');
+  assert.equal(view(after,target).flatCheckDC,0);
+  assert.ok(view(after,{...target,x:7}).flatCheckDC>0);
+  assert.ok(view(expired,target).flatCheckDC>0);
+  const dark={...encounter,ambientLight:'dark' as const};
+  assert.equal(getTargetVisibilityState(after,{...target,conditions:[]},dark,new Map(),[],[]).flatCheckDC,5);
+ }else{
+  assert.equal(reviewedSwimSpeed(after),20);
+  assert.equal(movementAllowanceFt(after,[after],'swim'),20);
+  assert.equal(reviewedSwimSpeed(expired),undefined);
+ }
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+ assert.equal(after.conditions.find(c=>c.sourceId===source.id)?.expiresAtSeconds,120+seconds);
+}
+console.log('Cat eye and sea touch: actual range-sensitive visibility and swim Speed consumption');
