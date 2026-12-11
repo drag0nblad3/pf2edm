@@ -8,6 +8,7 @@ import {nativeAncestryWeaponRank} from './ancestryFeatEffects';
 import {fighterWeaponRankInput} from './campaigns/classAdvancementChoices';
 import {getWeaponSpecializationBonus} from './pf2eClassProgression';
 import {isDniFeat} from './compendium/contentDni';
+import {classifyImportedFeat} from './pf2eCompendium';
 
 /** Only for the complete, source-bound action-grant roots. Use explicit
  * recorded ranks first, and native class floors for otherwise missing ranks.
@@ -33,7 +34,9 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
 }
 
 function canAcquireArchetypeWeapon(pc:CharacterSheet,feat:CompendiumFeat){
- const preview={...pc,side:'pc' as const,feats:[...pc.feats,{id:'candidate:'+feat.sourceId,name:feat.n,category:'Archetype' as const,level:pc.level,summary:'',publishedFeatSourceId:feat.sourceId}]};
+ const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
+ if(candidate.publishedFeatSourceId!==feat.sourceId)return false;
+ const preview={...pc,side:'pc' as const,feats:[...pc.feats,candidate]};
  return pc.source==='builder'&&!pc.feats.some(f=>/dedication$|weapon proficiency/i.test(f.name)&&f.publishedFeatSourceId!=='feats:JuEUNrvsxOYdXeYL')&&!!ownedArchetypeGrant(preview,'vikingWeapons');
 }
 
