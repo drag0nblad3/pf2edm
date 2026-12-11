@@ -1,4 +1,5 @@
 import type { CharacterSheet, Combatant, ConditionInstance, InventoryItemEntry } from '../types/pf2e';
+import {reviewedMutagenBulkReduction} from './rules/integration/reviewedMutagenLifecycle';
 import { computeBulkTotals,ensureCharacterInventory,normItemName,recordedCompendiumBulk } from './inventorySynthesis';
 import {containerRule,containerCapacityIssue,ordinaryItemDrawable,packedDrinkItem} from './inventoryContainers';
 import { ownsWarpriestArmor } from './reviewedArmorRanks';
@@ -19,7 +20,7 @@ export function characterBulkProjection(pc:CharacterSheet,items:readonly Invento
  const present=carried.filter(i=>i.quantity>0);
  const warpriest=ownsWarpriestArmor(pc.className,pc.subclass,pc.level,pc.feats);
  const bulkItems=warpriest?present.map(i=>i.category==='armor'&&i.carryState==='worn'&&i.bulk!==undefined&&i.bulk>=2?{...i,bulk:i.bulk-1}:i):present;
- const bulk=computeBulkTotals(bulkItems,Number.isFinite(pc.attributes.str)?pc.attributes.str:0,owned?2:0,size);
+ const bulk=computeBulkTotals(bulkItems,Number.isFinite(pc.attributes.str)?pc.attributes.str:0,owned?2:0,size,reviewedMutagenBulkReduction(pc.persistentConditions??[]));
  let issue:string|undefined;
  if(!pc.inventory||!Number.isFinite(pc.attributes.str))issue='Structured inventory or Strength not recorded.';
  else if(pc.size&&!normalizeCreatureSize(pc.size))issue='Creature size is invalid.';
@@ -83,7 +84,7 @@ export function liveCombatBulk(actor:Combatant,basis=actor.combatBulkBasis){
   if(stack&&packedDrinkItem(i))return {...i,quantity,carryState:actor.heldItemHands?.[i.id]?'held' as const:'stowed' as const};
   return {...i,quantity,...(unpacked.includes(i.id)?{containerId:undefined,carryState:(i.linkedWeaponId?actor.heldWeaponHands?.[i.linkedWeaponId]:i.linkedShield?actor.shieldHeld:actor.heldItemHands?.[i.id])?'held' as const:'stowed' as const}:{})};
  }).filter(i=>i.quantity>0);
- return computeBulkTotals(items,basis.strength,basis.capacityBonus,basis.size);
+ return computeBulkTotals(items,basis.strength,basis.capacityBonus,basis.size,reviewedMutagenBulkReduction(actor.conditions));
 }
 export function reconcileCombatInventoryBulk(actor:Combatant):Combatant{
  const bulk=liveCombatBulk(actor);
@@ -93,4 +94,14 @@ export function reconcileCombatInventoryBulk(actor:Combatant):Combatant{
  const conditions=actor.conditions.filter(c=>!(c.name==='Encumbered'&&c.sourceId===INVENTORY_BULK_SOURCE));
  if(bulk.isEncumbered)conditions.push({name:'Encumbered',sourceId:INVENTORY_BULK_SOURCE,applicationId:actor.sourceCharacterId});
  return {...actor,conditions};
+}
+
+/** Until forced dropping and overloaded inventory settlement are modeled,
+ * accept only a verified Small/Medium load that remains legal even if all
+ * containers are unpacked. No guessed capacity or free item disposal. */
+export function canApplyCognitiveMutagen(actor:Combatant):boolean{
+ const basis=actor.combatBulkBasis;
+ if(!basis||!liveCombatBulk(actor)||!['Small','Medium'].includes(basis.size))return false;
+ const unpacked=basis.items.map(i=>({...i,containerId:undefined}));
+ return !computeBulkTotals(unpacked,basis.strength,basis.capacityBonus,basis.size,{encumbered:2,maximum:4}).isOverloaded;
 }

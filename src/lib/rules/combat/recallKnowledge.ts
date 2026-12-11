@@ -1,3 +1,4 @@
+import {timedConsumableSkillModifiers,timedConsumableRecallDegreeAdjustments} from '../integration/timedConsumableEffects';
 import {creatureDistanceFt} from './gridGeometry';
 import {roundUseIssue,spendRoundUse,type AbilityClock} from '../integration/abilityResources';
 import { heldImplementBonus, lanternActive } from '../integration/thaumaturge';
@@ -154,7 +155,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
   for (const sk of coreSkills) {
     const keen = keenRecollectionBonus(actor,sk);
     const improvised=actor.side==='pc'&&actor.skills[sk]!==undefined?untrainedCheckBonus(actor,sk,actor.skillRanks?.[sk],actor.skills[sk],actor.playerAttributes):0;
-    const mod = resolveCombatSkillCheck(actor,sk,[{source:'Outwit',type:'circumstance',value:outwitBonus},{source:keen>=improvised?'Keen Recollection':'Untrained Improvisation',type:'untyped',value:Math.max(keen,improvised)},{source:'Skill Stratagem',type:'circumstance',value:stratagemBonus},{source:'Combat Assessment',type:'circumstance',value:assessmentBonus},{source:'Tome implement',type:'circumstance',value:tomeBonus},{source:'Lantern implement',type:'status',value:lanternBonus}]).total;
+    const mod = resolveCombatSkillCheck(actor,sk,[{source:'Outwit',type:'circumstance',value:outwitBonus},{source:keen>=improvised?'Keen Recollection':'Untrained Improvisation',type:'untyped',value:Math.max(keen,improvised)},{source:'Skill Stratagem',type:'circumstance',value:stratagemBonus},{source:'Combat Assessment',type:'circumstance',value:assessmentBonus},{source:'Tome implement',type:'circumstance',value:tomeBonus},{source:'Lantern implement',type:'status',value:lanternBonus}],'recall-knowledge').total;
     options.push({
       id: `skill:${sk}`,
       label: sk.charAt(0).toUpperCase() + sk.slice(1),
@@ -166,7 +167,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
 
   const bardic=bardicLoreModifier(actor);
   if(bardic!==undefined){
-    const mods=stackModifiers([...combatConditionCandidates(actor,'skill-mental','int'),{source:'Outwit',type:'circumstance',value:outwitBonus}]);
+    const mods=stackModifiers([...combatConditionCandidates(actor,'skill-mental','int'),...timedConsumableSkillModifiers(actor.conditions,'lore','recall-knowledge'),{source:'Outwit',type:'circumstance',value:outwitBonus}]);
     options.push({id:'lore:Bardic Lore',label:'Bardic Lore',modifier:bardic+mods.total,dcAdjustment:0,notes:'Any topic; standard DC'});
   }
 
@@ -184,7 +185,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
       options.push({
         id: `lore:${lore.name}`,
         label: lore.name,
-        modifier: lore.modifier+stackModifiers([...combatConditionCandidates(actor,'skill-mental','int'),
+        modifier: lore.modifier+stackModifiers([...combatConditionCandidates(actor,'skill-mental','int'),...timedConsumableSkillModifiers(actor.conditions,'lore','recall-knowledge'),
           {source:'Outwit',type:'circumstance',value:outwitBonus},{source:'Skill Stratagem',type:'circumstance',value:stratagemBonus},
           {source:'Combat Assessment',type:'circumstance',value:assessmentBonus},{source:'Tome implement',type:'circumstance',value:tomeBonus},
           {source:'Lantern implement',type:'status',value:lanternBonus}]).total,
@@ -317,7 +318,7 @@ function resolveRecallKnowledgeInner(
   const loreName=selectedId.startsWith('lore:')?selectedId.slice(5):undefined;
   const matchingLore=loreName===undefined?[]:(actor.lores??[]).filter(l=>l.name===loreName);
   const contributions=skillOutcomeContributions(actor,'recall-knowledge',loreName===undefined?'skill':'lore',matchingLore.length===1?matchingLore[0].profRank:undefined);
-  const degree=applyDegreeAdjustments(initialDegree,contributions.degreeAdjustments).degree;
+  const degree=applyDegreeAdjustments(initialDegree,[...contributions.degreeAdjustments,...timedConsumableRecallDegreeAdjustments(actor.conditions)]).degree;
   gm.degree=degree;
   gm.detail = `${skillOption.label}${fortune&&fixed===undefined?' (fortune: higher of two dice)':''}: ${fixed===undefined?formatSecretRollText(secretRoll!):'fixed '+fixed+' vs DC '+effectiveDC+' → '+degree}${
     degree === 'criticalFailure' ? ' (the recalled fact is FALSE)' : degree!==initialDegree?' (adjusted to '+degree+')':''

@@ -9,6 +9,8 @@ export type { Combatant } from './combatant';
 export type ConditionName =
   | 'Affliction'
   | 'Distracting Feint'
+  | 'Intercepting Attack'
+  | 'Taunted'
   | 'Off-Guard'
   | 'Frightened'
   | 'Prone'
@@ -75,6 +77,7 @@ export type ConditionName =
   | 'Lay on Hands Penalty'
   | 'Soothe'
   | 'Frostbite Weakness'
+  | 'Fling Magic (Cold)'
   | 'Chilling Spray'
   /** Frost Vial: status penalty to Speeds (value in feet). */
   | 'Frost Vial'
@@ -160,6 +163,10 @@ export interface ConditionInstance {
   durationRounds?: number;
   /** Absolute game-time expiry, mutually exclusive with a turn countdown. */
   expiresAtSeconds?: number;
+  /** Source-owned uninterrupted full-health observation; only advanced by an authoritative elapsed event. */
+  fullHpSinceSeconds?: number;
+  /** Actual HP lost during a source-owned activation, not a max-HP penalty. */
+  unrecoverableHp?: number;
   expiresOnId?: string;
   expiresAt?: 'start' | 'end';
   /** Creature that caused it (e.g. the grappler for Grabbed). */

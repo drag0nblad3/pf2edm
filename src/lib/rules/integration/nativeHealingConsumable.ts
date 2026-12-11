@@ -1,3 +1,6 @@
+import {canApplyCognitiveMutagen} from '../../inventoryEncumbrance';
+import {reviewedMutagen,activeReviewedMutagens,planReviewedMutagenReplacement,hasUnreviewedEquipmentPolymorph} from './reviewedMutagenLifecycle';
+import {grantRecurringConsumableTemporaryHp,activateFullHealthTemporaryHp,reconcileCombatTemporaryHp} from './combatTemporaryHp';
 import type {Combatant,ConsumableItem} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,RandomSource,StateChange,ReactionDecision,EventResolution,RuleEvent} from '../core/contracts';
 import {applyChanges,sameRequest,type RuleSnapshot} from '../core/transactions';
@@ -6,9 +9,13 @@ import {RuleRegistry} from '../core/ruleRegistry';
 import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {isReviewedAmountFormula,rollReviewedFormula} from './reviewedPrimitiveValues';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
-import {timedConsumableGrant,hasReviewedHealingDoseEffectSource,healingDoseEffect} from './timedConsumableEffects';
+import {timedConsumableGrant,hasReviewedHealingDoseEffectSource,healingDoseEffect,preventiveDoseEffect,isPreventiveDoseSource} from './timedConsumableEffects';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {applyCombatHealing} from './combatHealing';
+import {applyCombatDamage} from './combatDamage';
+import {grantCombatTemporaryHp} from './combatTemporaryHp';
+import {lookupEquipment} from '../../equipmentCompendium';
+import {alchemistResearchField} from '../../alchemistClass';
 import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
 import {createManipulateReactionDriver,manipulateThreats} from './manipulateReactionDriver';
 import {actionDisruption} from '../effects/conditionChecks';
@@ -36,9 +43,29 @@ registry.registerAction(definition);
 /** Migrate the existing ordinary one-action healing activation for self or an adjacent ally.
  * Published activation and non-healing riders require separate source-bound mechanics. */
 export function isOrdinaryHealingConsumable(item:ConsumableItem|undefined):item is ConsumableItem & {healFormula:string}{
- return !!item&&(item.category==='potion'||item.category==='elixir')&&isReviewedAmountFormula(item.healFormula)&&
+ return !!item&&!isPreventiveDoseSource(item)&&(item.category==='potion'||item.category==='elixir')&&isReviewedAmountFormula(item.healFormula)&&
   !item.damageFormula&&!item.damageType&&!item.autoHit&&!item.splashDamage&&!item.persistentDamage&&!item.appliesConditionToTarget&&
   !item.appliesConditionToSelf&&!item.partyBuffCondition&&!item.removesConditions?.length&&!item.riderManual&&(!hasReviewedHealingDoseEffectSource(item)||!!healingDoseEffect(item));
+}
+/** The same owned drink transaction can apply an effect without healing HP. */
+export function isNativeDrinkConsumable(item:ConsumableItem|undefined):boolean{
+ return isOrdinaryHealingConsumable(item)||!!item&&!!preventiveDoseEffect(item)&&
+  !item.damageFormula&&!item.damageType&&!item.autoHit&&!item.splashDamage&&!item.persistentDamage&&!item.appliesConditionToTarget&&
+  !item.appliesConditionToSelf&&!item.partyBuffCondition&&!item.removesConditions?.length&&!item.riderManual;
+}
+/** Infused healing elixir provenance is installed by native alchemy, not
+ * guessed from the name of the drinker or an imported infusion flag. */
+export function chirurgeonDiscoveryTempHp(state:readonly Combatant[],item:ConsumableItem):number{
+ if(!item.infused||item.category!=='elixir'||!item.alchemicalCreatorId||!item.equipmentSourceId)return 0;
+ const source=lookupEquipment(item.equipmentSourceId);
+ if(!source||source.type!=='consumable'||!['alchemical','elixir','healing'].every(t=>source.t.includes(t))||source.n!==item.name)return 0;
+ const owners=state.filter(c=>c.side==='pc'&&c.sourceCharacterId===item.alchemicalCreatorId&&!c.masterCombatantId);
+ if(owners.length!==1)return 0;
+ const owner=owners[0];
+ if(owner.className!=='Alchemist'||owner.level<5||alchemistResearchField(owner.playerSubclass)!=='Chirurgeon'||
+  !owner.feats?.some(f=>f.category==='Feature'&&f.level===5&&f.publishedFeatSourceId==='class-features:qC0Iz6SlG2i9gv6g'&&f.name==='Field Discovery (Chirurgeon)'))return 0;
+ const value=owner.playerAttributes?.int;
+ return Number.isSafeInteger(value)?Math.max(0,value!):0;
 }
 /** Shared physical-readiness check for board controls and the native resolver. */
 export function healingDoseReadiness(actor:Combatant,item:ConsumableItem):{held:boolean;link?:NonNullable<Combatant['carriedItems']>[number]}{
@@ -49,7 +76,7 @@ export function healingDoseReadiness(actor:Combatant,item:ConsumableItem):{held:
 function itemFor(actor:Combatant,itemId:string){
  const items=(actor.consumables??[]).filter(i=>i.id===itemId);
  const item=items.length===1?items[0]:undefined;
- return isOrdinaryHealingConsumable(item)&&Number.isSafeInteger(item.quantity)&&Number.isSafeInteger(item.usedThisSession)&&
+ return item&&isNativeDrinkConsumable(item)&&Number.isSafeInteger(item.quantity)&&Number.isSafeInteger(item.usedThisSession)&&
   item.usedThisSession>=0&&item.quantity>item.usedThisSession?item:undefined;
 }
 export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,itemId:string,g:StrikeGeometry,random:RandomSource,decision?:ReactionDecision,recipientId=actorId){
@@ -61,11 +88,17 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   if(regeneration)return regeneration;
   if(!a||a.side!=='pc'||a.id!==g.turnOwnerId||a.masterCombatantId||new Set(state.map(c=>c.id)).size!==state.length)return 'Invalid healing consumable owner or turn';
   const recipient=state.find(c=>c.id===recipientId);
-  if(!recipient||recipient.defeated||recipient.side==='enemy'||recipient.voidHealing)return 'Invalid living allied healing recipient';
+  if(!recipient||recipient.defeated||recipient.side==='enemy')return 'Invalid allied drink recipient';
   if(hasCondition(recipient,'Sickened'))return 'Recipient cannot willingly ingest a consumable';
   if(recipient.id!==a.id&&(!withinCreatureReach(a,recipient,5)||checkCreatureLine(a,recipient,g.tileMap,5,true).blocked))return 'Healing recipient must be adjacent and reachable';
   const item=itemFor(a,itemId);
-  if(!item)return 'Healing consumable unavailable or unsupported';
+  if(!item)return 'Drink consumable unavailable or unsupported';
+  if(reviewedMutagen(item.equipmentSourceId)?.family==='cognitive'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||!canApplyCognitiveMutagen(recipient)))return 'Cognitive mutagen requires verified carrying capacity and elapsed clock';
+  // Other polymorph owners and Mutagenist exceptions need their own independent authority.
+  if(reviewedMutagen(item.equipmentSourceId)?.family==='quicksilver'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||sharedHpPartner(state,recipient)||!Number.isSafeInteger(recipient.level)||recipient.level!<1||recipient.level!>20||recipient.currentHp<=0||hasCondition(recipient,'Confused')))return 'Quicksilver requires a trusted clock, living recipient and independent HP pool';
+  if(reviewedMutagen(item.equipmentSourceId)?.family==='juggernaut'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||sharedHpPartner(state,recipient)))return 'Juggernaut requires a trusted elapsed clock and independent HP pool';
+  if(reviewedMutagen(item.equipmentSourceId)&&(recipient.compiledEffects?.groups.length||recipient.conditions.some(c=>c.sizeChange)||hasUnreviewedEquipmentPolymorph(recipient.conditions)||activeReviewedMutagens(recipient.conditions).length>1||recipient.className==='Alchemist'))return 'Mutagen recipient requires reviewed polymorph authority';
+  if(item.healFormula&&recipient.voidHealing)return 'Invalid living allied healing recipient';
   if(!healingDoseReadiness(a,item).held)return 'Draw the owned healing consumable before drinking it';
   if(cannotAct(a)||['Restrained','Confused','Fleeing','Controlled'].some(n=>hasCondition(a,n as Parameters<typeof hasCondition>[1]))||
    combatActionRestrictions(a,{id:source.id,traits:['manipulate'],willinglyIngests:recipientId===actorId}).length||!paid&&!planCombatActionDebit(state,a.id,1))return 'Cannot drink healing consumable';
@@ -77,11 +110,14 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   const reason=issue(state,true);if(reason)throw Error(reason);
   const actor=state.find(c=>c.id===actorId)!,item=itemFor(actor,itemId)!;
   let cursor=0;
-  const amount=rollReviewedFormula(item.healFormula,sides=>{
+  const amount=item.healFormula?rollReviewedFormula(item.healFormula,sides=>{
    const value=dice[cursor++];
    if(!Number.isInteger(value)||value<1||value>sides)throw Error('Invalid healing die');
    return value;
-  });
+  }):0;
+  const recipient=state.find(c=>c.id===recipientId)!;
+  const mutagen=reviewedMutagen(item.equipmentSourceId);
+  const natural=mutagen&&activeReviewedMutagens(recipient.conditions).length?dice[cursor++]:undefined;
   if(cursor!==dice.length||!Number.isSafeInteger(amount)||amount<0)throw Error('Invalid healing amount or dice receipt');
   const paid=state.map(c=>{
    if(c.id!==actorId)return c;
@@ -92,12 +128,28 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
    const heldItemHands={...c.heldItemHands};delete heldItemHands[link.id];
    return {...next,heldItemHands,freeHands:availableHands({...next,heldItemHands}),...(link.packedDoseStack?{unpackedItemIds:(c.unpackedItemIds??[]).filter(id=>id!==link.id)}:{})};
   });
-  const healed=applyCombatHealing(paid,recipientId,amount,{magical:item.category==='potion'});
-  const grant=timedConsumableGrant(item,g.nowSeconds,recipientId);
-  const effected=grant?settleCombatConditionGrants(healed.state,recipientId,[grant]):healed.state;
-  const next=reconcileCombatMutation(state,effected);
+  const healed=item.healFormula?applyCombatHealing(paid,recipientId,amount,{magical:item.category==='potion'}):{state:paid,restored:0};
+  const incoming=timedConsumableGrant(item,g.nowSeconds,recipientId);
+  const replacement=mutagen&&incoming?planReviewedMutagenReplacement(recipient.conditions,incoming,natural):undefined;
+  const grant=replacement&&!replacement.apply?undefined:incoming;
+  const base=replacement?healed.state.map(c=>c.id===recipientId?reconcileCombatTemporaryHp({...c,conditions:replacement.conditions}):c):healed.state;
+  // The new polymorph must win before its mandatory damage applies. Use
+  // ordinary damage settlement, including temporary HP, IWR and zero HP.
+  let withDrawback=base,ownedGrant=grant;
+  if(grant&&mutagen?.family==='quicksilver'){
+   const before=base.find(c=>c.id===recipientId)!;
+   const damage=applyCombatDamage(base,{targetId:recipientId,rawDamage:2*recipient.level!,damageType:'untyped'},g.turnOwnerId,()=>{throw Error('Unsupported Quicksilver damage reaction');},g.regeneration);
+   withDrawback=damage.state;
+   const after=withDrawback.find(c=>c.id===recipientId)!;
+   ownedGrant={...grant,unrecoverableHp:Math.max(0,before.currentHp-after.currentHp)};
+  }
+  const effected=ownedGrant?settleCombatConditionGrants(withDrawback,recipientId,[ownedGrant]):withDrawback;
+  const withMutagen=grant?effected.map(c=>c.id===recipientId?activateFullHealthTemporaryHp(grantRecurringConsumableTemporaryHp(c,grant.sourceId),grant.sourceId,g.nowSeconds):c):effected;
+  const temporary=chirurgeonDiscoveryTempHp(state,item);
+  const withTemporary=temporary>0?withMutagen.map(c=>c.id===recipientId&&!c.defeated?grantCombatTemporaryHp(c,temporary,id+':chirurgeon',temporary>c.tempHp,undefined,undefined,{kind:'turns',actorId:recipientId,boundary:'start',remaining:10}):c):withMutagen;
+  const next=reconcileCombatMutation(state,withTemporary);
   assertRegenerationMutation(state,next,undefined,g.regeneration);
-  return {next,amount,restored:healed.restored};
+  return {next,amount,restored:healed.restored,counteract:replacement?.outcome};
  }
  const apply=(state:Readonly<Combatant[]>,change:StateChange):Combatant[]=>{
   if(change.type==='consumable.pay'){
@@ -108,7 +160,9 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
    assertRegenerationMutation(state,next,change,g.regeneration);
    return next;
   }
-  if(change.type==='consumable.heal'){
+  if(change.type==='consumable.heal'||change.type==='consumable.effect'){
+   const item=itemFor(state.find(c=>c.id===actorId)!,itemId);
+   if(!item||change.type!==(item.healFormula?'consumable.heal':'consumable.effect'))throw Error('Invalid drink effect type');
    if(change.id!==id+':heal'||change.entityId!==actorId||change.source.id!==source.id||change.data.itemId!==itemId||change.data.recipientId!==recipientId||!Array.isArray(change.data.dice))throw Error('Invalid healing consumable receipt');
    const result=settle(state,change.data.dice as readonly number[]);
    if(change.data.amount!==result.amount||change.data.restored!==result.restored)throw Error('Healing consumable outcome mismatch');
@@ -147,10 +201,12 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   resolve(state,_action,rng){
    const item=itemFor(state.find(c=>c.id===actorId)!,itemId)!;
    const roll=dieRollerFromRandom(rng),dice:number[]=[];
-   rollReviewedFormula(item.healFormula,sides=>{const n=roll(sides);dice.push(n);return n;});
-   const {amount,restored}=settle(state,dice);
-   const change:StateChange={id:id+':heal',type:'consumable.heal',entityId:actorId,source,data:{itemId,recipientId,dice,amount,restored}};
-   return {changes:[change],events:[{id:id+':healed',type:'effect.outcome',transactionId:id,actorId,actionId:source.id,targetIds:[recipientId],data:{kind:'healing',amount,restored,itemName:item.name,recipientId}}],trace:[]};
+   if(item.healFormula)rollReviewedFormula(item.healFormula,sides=>{const n=roll(sides);dice.push(n);return n;});
+   if(reviewedMutagen(item.equipmentSourceId)&&activeReviewedMutagens(state.find(c=>c.id===recipientId)!.conditions).length)dice.push(roll(20));
+   const {amount,restored,counteract}=settle(state,dice);
+   const change:StateChange={id:id+':heal',type:item.healFormula?'consumable.heal':'consumable.effect',entityId:actorId,source,data:{itemId,recipientId,dice,amount,restored}};
+   const event:RuleEvent={id:id+':healed',type:'effect.outcome',transactionId:id,actorId,actionId:source.id,targetIds:[recipientId],data:{kind:item.healFormula?'healing':'consumable-effect',amount,restored,itemName:item.name,recipientId,...(counteract?{counteract}: {})}};
+   return {changes:[change],events:[event],trace:[]};
   },
   mutate:apply,
  };
