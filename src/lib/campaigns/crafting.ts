@@ -5,25 +5,29 @@ import {canParticipate,sessionSkillModifiers} from './challengeChecks';
 import {ownedToolkit,toolkitCheckModifier} from '../equipmentToolkits';
 import {getLevelDC} from '../pf2eRules';
 import {merchantCopper} from './merchantAccounting';
-import {specialtyCraftingChoice} from '../rules/exploration/skillTrainingFeats';
+import {specialtyCraftingChoice,loreIdentity} from '../rules/exploration/skillTrainingFeats';
 import {ownsActionSource} from '../rules/exploration/authoredSkillActions';
+import {reviewedCraftConsumable} from './craftConsumables';
 import {resolveCraftTask} from '../rules/exploration/craft';
 import {stackModifiers} from '../rules/resolution/modifiers';
 import type {DieRoller} from '../rules/resolution/checks';
 
-// Individual physical gear only: kits/bundles, consumables, services and
-// treasure still need their own acquisition/quantity contracts.
+// Ordinary mundane equipment plus reviewed consumable stock. Kits/bundles,
+// scrolls, snares, and special crafting requirements retain separate contracts.
 const mundaneTypes=new Set(['weapon','armor','shield','ammo','equipment','backpack']);
 const excluded=new Set(['magical','alchemical','arcane','divine','occult','primal','invested','precious','artifact']);
 function craftable(item:EquipmentRecord|undefined,pc:CharacterSheet):item is EquipmentRecord{
  const rank=pc.skills?.crafting?.profRank??0;
- return !!item&&item.rm&&['ORC','OGL'].includes(item.license)&&item.ra==='common'&&mundaneTypes.has(item.type)&&item.l===0&&item.l<=pc.level&&
-  item.t.every(t=>!excluded.has(t))&&[2,4,6,8].includes(rank)&&
-  Number.isSafeInteger(item.pricePer)&&item.pricePer>=1&&item.priceGp!==undefined&&(merchantCopper(item.priceGp)??0)>0;
+ if(!item||!item.rm||!['ORC','OGL'].includes(item.license)||item.ra!=='common'||item.l>pc.level||![2,4,6,8].includes(rank)||
+  !Number.isSafeInteger(item.pricePer)||item.pricePer<1||item.priceGp===undefined||(merchantCopper(item.priceGp)??0)<=0)return false;
+ const dose=reviewedCraftConsumable(item,'craft-preview');
+ if(dose)return item.t.includes('alchemical')?ownsActionSource(pc,'feats:is3Oz9wt11lNq62K'):
+  rank>=4&&ownsActionSource(pc,'feats:xWY5omyIcILNR7y1',2);
+ return mundaneTypes.has(item.type)&&item.l===0&&item.t.every(t=>!excluded.has(t));
 }
 export function craftingChoices(pc:CharacterSheet){
  const seen=new Set<string>();
- return searchEquipment({commonOnly:true,maxLevel:0}).filter(item=>craftable(item,pc)&&!seen.has(item.n)&&!!seen.add(item.n))
+ return searchEquipment({commonOnly:true,maxLevel:Math.min(pc.level,5)}).filter(item=>craftable(item,pc)&&!seen.has(item.n)&&!!seen.add(item.n))
    .sort((a,b)=>a.n.localeCompare(b.n));
 }
 // Improvise Tool's explicit published formula-equivalent list. The common
@@ -85,11 +89,16 @@ const specialties:Readonly<Record<string,string>>={
 export function craftProjectModifier(pc:CharacterSheet,item:EquipmentRecord){
  const ordinary=toolkitCheckModifier(pc,'crafting',ownedToolkit([pc],'craft'));
  const rank=pc.skills?.crafting?.profRank??0,specialty=specialties[item.id];
- if(!craftable(item,pc)||!specialty||rank<2||!pc.feats?.some(feat=>
-  ownsActionSource({...pc,feats:[feat]},specialtySource)&&specialtyCraftingChoice(feat.name,feat.extra)===specialty))return ordinary;
- const candidates=sessionSkillModifiers(pc,'crafting');
- const withSpecialty=stackModifiers([...candidates,{source:specialtySource,type:'circumstance',value:rank>=6?2:1}]).total;
- return ordinary+withSpecialty-stackModifiers(candidates).total;
+ if(!craftable(item,pc))return ordinary;
+ const candidates=sessionSkillModifiers(pc,'crafting'),extra:import('../rules/resolution/modifiers').NumericModifier[]=[];
+ if(specialty&&rank>=2&&pc.feats?.some(feat=>ownsActionSource({...pc,feats:[feat]},specialtySource)&&specialtyCraftingChoice(feat.name,feat.extra)===specialty))
+  extra.push({source:specialtySource,type:'circumstance',value:rank>=6?2:1});
+ const dose=reviewedCraftConsumable(item,'craft-preview');
+ if(dose&&(dose.category==='elixir'||dose.category==='potion')&&ownsActionSource(pc,'feats:1Eceqc6zbMj2x0q9')){
+  const relevantRank=Math.max(rank,...(pc.lores??[]).filter(l=>['alcohol','cooking'].includes(loreIdentity(l.name))).map(l=>l.profRank));
+  if(relevantRank>=2)extra.push({source:'feats:1Eceqc6zbMj2x0q9',type:'circumstance',value:relevantRank>=6?2:1});
+ }
+ return ordinary+stackModifiers([...candidates,...extra]).total-stackModifiers(candidates).total;
 }
 export interface CraftingPlan {campaignId:string;sessionNumber:number;actorId:string;sourceId:string;requestedDays:number;expectedUsed:number;natural:number;timestamp:string}
 function context(c:CampaignState,pcId:string,sourceId:string,days:number){
@@ -126,6 +135,6 @@ export function settleCraftingProject(c:CampaignState,plan:CraftingPlan):Campaig
  if(settled===c)return c;
  return {...settled,treasuryGp:(balance-result.costCopper)/100,
   vaultItems:result.completed?[...(c.vaultItems??[]),{id,name:lotName,gpValue:item.priceGp!,description:item.d,originSession:budget.sessionNumber,
-   assignedToPcId:pc.id,equipmentSourceId:item.id,quantity:item.pricePer,isConsumable:false}]:c.vaultItems,
+   assignedToPcId:pc.id,equipmentSourceId:item.id,quantity:item.pricePer,isConsumable:!!reviewedCraftConsumable(item,'craft-preview')}]:c.vaultItems,
   downtimeLog:(settled.downtimeLog??[]).map(r=>r.id===id?{...r,goldDeltaGp:-result.costCopper/100}:r)};
 }

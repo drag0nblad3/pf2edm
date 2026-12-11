@@ -119,3 +119,39 @@ for(const [specialtyName,sourceId] of additionalSpecialtyCases){
 const mixed=craftingChoices(leatherworker).find(g=>g.id==='equipment:5fu6dCtqhdBnHNqh')!;
 assert.ok(mixed);
 assert.equal(craftProjectModifier({...leatherworker,feats:[classifyImportedFeat('Specialty Crafting','Skill',1,'woodworking')]},mixed),4);
+
+// Common consumables use real Craft checks, treasury and vault ownership.
+import {claimCampaignVaultItem} from '../src/lib/campaignMerchantTransactions';
+import {reviewedCraftConsumable} from '../src/lib/campaigns/craftConsumables';
+import {lookupEquipment} from '../src/lib/equipmentCompendium';
+const alchemical=classifyImportedFeat('Alchemical Crafting','Skill',1);
+const magical=classifyImportedFeat('Magical Crafting','Skill',2);
+const seasoned=classifyImportedFeat('Seasoned','Skill',1);
+const doseCrafter={...crafter,consumables:[],feats:[alchemical,magical,seasoned]};
+const potion=lookupEquipment('equipment:2RuepCemJhrpKKao')!;
+const life=lookupEquipment('equipment:hDLbR56Id2OtU318')!;
+const bomb=lookupEquipment('equipment:yd3kEK21YknZLlcT')!;
+const unaquired=new Set(craftingChoices({...doseCrafter,feats:[]}).map(x=>x.id));
+for(const item of [potion,life,bomb])assert.equal(unaquired.has(item.id),false);
+assert.equal(craftingChoices({...doseCrafter,skills:{crafting:{profRank:2,modifier:12}}} as CharacterSheet).some(x=>x.id===potion.id),false);
+assert.equal(craftingChoices({...doseCrafter,level:1,feats:[alchemical]}).some(x=>x.id==='equipment:TZUskLT7yvP7N2co'),false);
+assert.equal(craftProjectModifier(doseCrafter,life),13);
+assert.equal(craftProjectModifier(doseCrafter,potion),13);
+assert.equal(craftProjectModifier(doseCrafter,bomb),12);
+const doseChoices=craftingChoices(doseCrafter).filter(x=>!!reviewedCraftConsumable(x,'probe'));
+assert.ok(doseChoices.length>=35);
+for(const item of doseChoices){
+ const c={...craftCampaign,roster:[doseCrafter]};
+ const plan=prepareCraftingProject(c,doseCrafter.id,item.id,2,()=>20,'2026-12-11');
+ assert.ok(plan,item.id);
+ const settled=settleCraftingProject(c,plan);
+ const lot=settled.vaultItems?.[0];assert.ok(lot,item.id);
+ assert.equal(lot.equipmentSourceId,item.id);assert.equal(lot.isConsumable,true);
+ assert.equal(settled.treasuryGp,1000-item.priceGp!);
+ const claimed=claimCampaignVaultItem(settled,lot.id,doseCrafter.id);
+ assert.ok(claimed.ok,item.id);if(!claimed.ok)continue;
+ const acquired=claimed.campaign.roster[0].consumables[0];
+ assert.equal(acquired.equipmentSourceId,item.id);assert.equal(acquired.quantity,1);
+ assert.equal(acquired.infused,undefined);
+ assert.equal(claimCampaignVaultItem(claimed.campaign,lot.id,doseCrafter.id).ok,false);
+}
