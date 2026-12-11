@@ -64,6 +64,7 @@ import {CREATE_THRALL,advanceLiveThralls,liveThrallCheckpointIssue,thrallProfile
 import {COMMAND_THRALL,THRALL_CHARGE,thrallActionRequest,thrallCombatProjection} from '../src/lib/rules/integration/thrallCommands';
 import {initialCombatantSnapshot,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 import {computeReachableCells} from '../src/lib/rules/combat/reachability';
+import {normalizeTraits} from '../src/lib/rules/traits/traitRegistry';
 import {resolveRolledEffectSave,getEffectiveAC,isFlankedBy} from '../src/lib/rules/combat/statistics';
 import {inheritedEffectSaveDegree} from '../src/lib/rules/imports/inheritedCheckEffects';
 
@@ -93,8 +94,10 @@ import {inheritedEffectSaveDegree} from '../src/lib/rules/imports/inheritedCheck
  const tileMap=new Map(),strike={encounter,tileMap,turnOwnerId:owner.id,round:1,lightSources:[],darknessZones:[]},g={encounter,tileMap,strike};
  const initial=initialCombatantSnapshot([owner]);
  const request=thrallActionRequest('create-two',owner.id,CREATE_THRALL,{placements:[{x:1,y:0,size:'Small'},{x:0,y:1,size:'Medium'}]});
- const created=dispatchCombatAction(initial,request,0,g,{next:()=>{throw Error('Create does not roll');}}).snapshot;
- assert.equal(created.receipts[0]?.status,'completed');
+ assert.equal(normalizeTraits(['thrall'],'action').inputs[0]?.status,'recognized');
+ const creation=dispatchCombatAction(initial,request,0,g,{next:()=>{throw Error('Create does not roll');}});
+ const created=creation.snapshot;
+ assert.equal(created.receipts[0]?.status,'completed',JSON.stringify(creation.route));
  assert.equal(created.state.length,1,'No additional initiative entry');
  assert.equal(created.state[0].actionsRemaining,2);
  assert.equal(created.state[0].focusPointsCurrent,2);
