@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Grid2x2, ImagePlus, Trash2, Wand2 } from 'lucide-react';
 import type { CharacterSheet, CompanionKind, CompanionProfile } from '../types/pf2e';
 import { resolveRequestedTokenAsset } from '../data/tokenAssets';
@@ -6,6 +6,8 @@ import { resolveCompanionSpriteUri } from '../data/companionSpriteMetadata';
 import { compressUploadedPortraitFile, getCharacterInitials, useTransparentTokenSrc } from '../lib/portraitRenderer';
 import { formatMod } from '../lib/pf2eRules';
 import { CompanionSheetFields } from './RosterCharacterFacts';
+import { BuilderCompanionArtPicker } from './BuilderCompanionArtPicker';
+import { parseCompanionSpriteUri } from '../data/companionSpriteMetadata';
 import { CompanionSpritePicker } from './CompanionSpritePicker';
 import {
   ANIMAL_COMPANION_PRESETS,
@@ -57,8 +59,10 @@ export function useRosterCompanions(selected: CharacterSheet | undefined, onUpda
     }
   };
 
-  const handleAddCompanion = () => {
-    if (!selected) return;
+  const [compArt,setCompArt]=useState<{scope:string;url:string}>();
+  const artScope=JSON.stringify([selected?.id,compKind,compSubtype]);
+  const companionPreview=useMemo(()=>{
+    if (!selected) return undefined;
     const created =
       compKind === 'eidolon'
         ? acquireNativeEidolon(selected.className, compSubtype, selected.level, selected.maxHp, selected.companions, compName)
@@ -69,12 +73,18 @@ export function useRosterCompanions(selected: CharacterSheet | undefined, onUpda
             isMature: hasMatureCompanionFeat(selected.feats, selected.level),
             isMount: compMount,
           });
-    if (!created) return;
+    if(!created)return undefined;
+    const url=compArt?.scope===artScope?compArt.url:undefined;
+    return parseCompanionSpriteUri(url)?{...created,portraitUrl:url}:created;
+  },[selected,compKind,compSubtype,compName,compMount,compArt,artScope]);
+  const handleAddCompanion = () => {
+    if (!selected || !companionPreview) return;
     onUpdateCharacter({
       ...selected,
-      companions: [...(selected.companions ?? []), created],
+      companions: [...(selected.companions ?? []), companionPreview],
     });
     setCompName('');
+    setCompArt(undefined);
   };
 
   const handleRemoveCompanion = (compId: string) => {
@@ -109,6 +119,9 @@ export function useRosterCompanions(selected: CharacterSheet | undefined, onUpda
     handleRequestCompanionArt,
     handleUploadCompanionPortrait,
     handleSelectCompanionSprite,
+    companionPreview,
+    selectNewCompanionArt:(url:string)=>setCompArt({scope:artScope,url}),
+    resetNewCompanionArt:()=>setCompArt(undefined),
     handleAddCompanion,
     handleRemoveCompanion,
   };
@@ -324,6 +337,8 @@ export function RosterCompanionsPanel({ selected, workflow }: {
             </label>
           </div>
         )}
+
+        {workflow.companionPreview&&<BuilderCompanionArtPicker key={JSON.stringify([selected.id,compKind,compSubtype])} companion={workflow.companionPreview} onSelect={workflow.selectNewCompanionArt} onReset={workflow.resetNewCompanionArt}/>}
 
         <button
           type="button"
