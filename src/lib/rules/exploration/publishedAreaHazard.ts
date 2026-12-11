@@ -22,9 +22,16 @@ export function bindPublishedAreaHazard(placement:AreaHazardPlacement,board:Haza
  let cells:Set<string>;
  if(trigger.kind==='tripwire-entry'){
   const width=trigger.sideFeet/5;
-  if(!footprintFits({...origin,spaceSquares:width},board.encounter,tiles))return;
-  cells=new Set(footprintCells({...origin,spaceSquares:width}).map(c=>tileKey(c.x,c.y)));
-  if(cells.size!==width*width||!cells.has(placement.triggerCell))return;
+  if(!Number.isSafeInteger(width)||width<1||width>12)return;
+  cells=new Set<string>();
+  // A printed square is an area, not a creature of a particular size.
+  // spaceSquares is honored only for Gargantuan creatures by gridGeometry.
+  for(let y=0;y<width;y++)for(let x=0;x<width;x++){
+   const key=tileKey(origin.x+x,origin.y+y);
+   if(!hazardOriginFromCell(board,key))return;
+   cells.add(key);
+  }
+  if(!cells.has(placement.triggerCell))return;
  }else if(trigger.kind==='tripwire-pull-or-sever'){
   cells=getEmanationCells(origin.x,origin.y,trigger.radiusFt,board.encounter,tiles,true);
   if(!cells.has(placement.triggerCell))return;
