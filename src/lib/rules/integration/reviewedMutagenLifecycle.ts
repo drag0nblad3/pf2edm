@@ -5,7 +5,11 @@ import {lookupEquipment} from '../../equipmentCompendium';
 
 /** Pinned Stone Body Mutagen tiers. The counteract numbers are the
  * ordinary item-level DCs, not the imbiber's spell DC or level. */
-export const reviewedMutagens:Readonly<Record<string,{level:number;dc:number;seconds:number;value:number;family:'stone-body'|'juggernaut'|'quicksilver'|'ommatophoric'|'cognitive'|'bestial';temporaryHp?:number;speedBonus?:number;fortitudeUpgrade?:'success'|'both'}>>={
+export const reviewedMutagens:Readonly<Record<string,{level:number;dc:number;seconds:number;value:number;family:'stone-body'|'juggernaut'|'quicksilver'|'ommatophoric'|'cognitive'|'bestial'|'bendy-arm';temporaryHp?:number;speedBonus?:number;fortitudeUpgrade?:'success'|'both'}>>={
+ 'equipment:9F3d43xMDCJNIkDo':{level:1,dc:15,seconds:60,value:1,family:'bendy-arm'},
+ 'equipment:6VCaHBbUBk4eBlPC':{level:3,dc:18,seconds:600,value:2,family:'bendy-arm'},
+ 'equipment:RsAoEbp28Za4hlLH':{level:11,dc:28,seconds:3600,value:3,family:'bendy-arm'},
+ 'equipment:bvIVxDq1wh6IavHP':{level:17,dc:36,seconds:3600,value:4,family:'bendy-arm'},
  'equipment:IQK9N2mEOyAj3iWU':{level:1,dc:15,seconds:60,value:1,family:'bestial'},
  'equipment:VISk5uLPVIvNWovB':{level:3,dc:18,seconds:600,value:2,family:'bestial'},
  'equipment:gDheph8YteBtnyKp':{level:11,dc:28,seconds:3600,value:3,family:'bestial'},

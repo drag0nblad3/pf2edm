@@ -1,3 +1,6 @@
+import {timedConsumableSkillModifiers} from '../integration/timedConsumableEffects';
+import {resolveWornItemModifier} from '../imports/wornItemModifiers';
+import {stackModifiers} from '../resolution/modifiers';
 import type {AttributeKey,CharacterSheet,ImportedFeat,SkillKey} from '../../../types/pf2e';
 import {ALL_SKILLS} from '../../pf2eRules';
 import {lookupCompendiumFeat} from '../../pf2eRulesCompendium';
@@ -21,10 +24,16 @@ function untrainedAttributeBonus(owner:Owner,rank:number|undefined,base:number,a
  if(!owner.feats?.some(f=>!f.sourceLink&&!f.publishedFeatSourceId&&!f.id?.startsWith('feats:')&&f.name.trim().toLowerCase()==='untrained improvisation'&&f.sourceBook===source.src&&f.actions==='passive'&&f.level>=3&&f.level<=owner.level))return projected;
  return Math.max(projected,owner.level>=7?owner.level:owner.level>=5?owner.level-1:owner.level-2);
 }
-export function explorationSkillModifier(actor:CharacterSheet,skill:SkillKey):number{
+export function explorationSkillModifier(actor:CharacterSheet,skill:SkillKey,action?:string):number{
  const stat=actor.skills?.[skill];
  if(!stat)return 0;
- return stat.modifier+untrainedCheckBonus(actor,skill,stat.profRank,stat.modifier,actor.attributes);
+ const base=stat.modifier+untrainedCheckBonus(actor,skill,stat.profRank,stat.modifier,actor.attributes);
+ // Only change the existing exploration path for a live reviewed contribution.
+ // Source-native sheets expose an unprojected item base for correct stacking.
+ const mods=timedConsumableSkillModifiers(actor.persistentConditions??[],skill,action);
+ if(!mods.length)return base;
+ if(actor.passiveItemBase==='pathbuilder-skill-perception-v1')return resolveWornItemModifier(actor,skill,base,mods).total;
+ return base+stackModifiers(mods).total;
 }
 
 /** Lore uses Intelligence. Require a known Lore and attribute-only base,
