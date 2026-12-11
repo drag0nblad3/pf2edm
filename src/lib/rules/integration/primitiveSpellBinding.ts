@@ -107,6 +107,8 @@ export function primitiveLinkedRecipient(state:readonly Combatant[],casterId:str
  return matches.length===1?matches[0]:undefined;
 }
 export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,target:Combatant,spell:SpellEntry,plan:Debit,profile:BoundPlan,g:StrikeGeometry){
+ if('conditionalDice' in profile.row&&!Array.isArray(target.traits))return 'Unknown recipient traits';
+ if('lightCounteraction' in profile.row&&combatLightsForState(g.lightSources,state).length)return 'Light counteraction not migrated';
  if(profile.secondaryRecipientId){
   const ally=state.find(a=>a.id===profile.secondaryRecipientId);
   if(!isLiving(target)||!ally||ally.defeated||ally.side!==caster.side||ally.masterCombatantId||ally.mountedOnId||ally.mountedRiderId||ally.id!==caster.id&&!validateSpellPoint(caster,ally,profile.rangeFt,g.encounter,g.tileMap).ok)return 'Invalid damage-conditioned healing recipient';
@@ -132,12 +134,9 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
  const saveType=profile.vitality?(damaging?'fortitude':undefined):spell.saveType;
  if(saveType&&saveResponsePossible(target,{save:saveType,traits:spell.traits??[],magical:true}))return 'Save response not migrated';
 }
-/** Registers only native primitive contracts in the existing composition
- * registry; the existing compiled spell ActionResolver owns payment,
- * interruption, eligibility, receipts and publication. */
+/** The compiled ActionResolver owns payment and publication. */
 export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,profile:BoundPlan,plan:Debit,owner:Combatant,g:StrikeGeometry,allocatedCounts?:ReadonlyMap<string,number>,areaCover?:ReadonlyMap<string,number>,areaCells?:NativeTerrainArea){
  const {row,rank,steps}=profile,spell=plan.spell;
- // The original cast statistic owns both saves and any later condition recovery.
  const statistic=ownedSpellStatistic(owner,plan);
  const castDC=statistic?resolveSpellDC(owner,statistic.spellDC,statistic.ability).total:undefined;
  const traits=[...new Set([...row.traits,...('castTraits' in row?row.castTraits:[]),...(profile.vitality&&profile.cost>=2?['concentrate']:[])])];

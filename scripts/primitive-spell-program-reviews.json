@@ -1764,6 +1764,39 @@
       "areaTerrain": {
         "difficult": true
       }
+    },
+    {
+      "sourceId": "spells:sRfSBHWHdbIa0aGc",
+      "sourceFingerprint": "9861a2d61a6089106c70d74e246b367e52d799ffbc9d2914ac587af5ecdb69a8",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2
+        }
+      },
+      "conditionalDice": true,
+      "lightCounteraction": "ray"
     }
   ]
 }
