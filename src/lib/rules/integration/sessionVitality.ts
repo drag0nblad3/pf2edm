@@ -11,7 +11,7 @@ import {resolveCheck,type DieRoller} from '../resolution/checks';
 import {persistentElapsedCondition} from './elapsedConditions';
 import {applyRageFatigue} from '../../playerRules';
 import type {ConditionInstance,CharacterSheet,Combatant} from '../../../types/pf2e';
-import {effectiveMaxHp,finishRest,setDrained,healHp,clearWounded,loseHp,resolveRecovery,stabilizeVitality,type Vitality} from '../effects/vitality';
+import {effectiveMaxHp,finishRest,healHp,clearWounded,loseHp,resolveRecovery,stabilizeVitality,type Vitality} from '../effects/vitality';
 
 type Patient=Pick<CharacterSheet,'maxHp'|'level'>;
 export function sessionVitality(pc:Patient,hp:number,conditions:readonly ConditionInstance[]):Vitality{
@@ -31,7 +31,9 @@ export function settleNightlyVitality(pc:Patient,hp:number,conditions:readonly C
  // The same elapsed interval also expires other validated short-duration doses.
  const floor=Math.max(0,...conditions.filter(c=>c.name==='Drained'&&isElapsedRecoveryLocked(c)).map(c=>c.value??0));
  const restedBase=finishRest({...before,unrecoverableHp:undefined},pc.level,4,reduction);
- const rested=floor>restedBase.drained?setDrained(restedBase,floor,pc.level):restedBase;
+ // Lowering Drained restores maximum HP only. A locked floor is not a new
+ // Drained application and must never inflict HP loss again during rest.
+ const rested=floor>restedBase.drained?{...restedBase,drained:floor,maxHp:effectiveMaxHp(pc.maxHp,floor,pc.level),hp:Math.min(restedBase.hp,effectiveMaxHp(pc.maxHp,floor,pc.level))}:restedBase;
  const after=clearWounded(healHp(rested,healing),{kind:'rest',minutes:480});
  const next=conditions.flatMap(c=>{
   if(persistentAfflictionCondition(c)||isElapsedRecoveryLocked(c))return [c];
