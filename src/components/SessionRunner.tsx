@@ -9,7 +9,7 @@ import {resolveSceneRoute,sceneExitIssue,combatCompletionFlag,combatVictoryRecor
 import {hubLeadAvailable,hubSegmentsSpent} from '../lib/campaigns/hubProgress';
 import {buyExpeditionSupply,refundExpeditionSupply} from '../lib/campaigns/sessionCommerce';
 import {useSessionCommerce} from './useSessionCommerce';
-import {canParticipate,projectSessionParty,bestChallengeActor} from '../lib/campaigns/challengeChecks';
+import {canParticipate,projectSessionParty,sessionChallengeActor} from '../lib/campaigns/challengeChecks';
 import {campaignStorage} from '../lib/campaigns/indexedSaveStorage';
 import {awardSessionMilestoneXp} from '../lib/campaigns/sessionMilestoneXp';
 import { EXPLORATION_TIME, dialogueMinutes, hotspotMinutes, sceneTravel, utilityCastMinutes, remainingLeadMinutes, type LeadTimeWindow } from '../lib/campaigns/explorationTime';
@@ -457,22 +457,7 @@ function useSessionRunnerController({
   const isAutoBest = selectedPcId === 'auto';
   const activePc = party.find((p) => p.id === selectedPcId) ?? party[0];
 
-  const resolveSkillActor = (skill?: SkillKey, bgKeyword?: string): CharacterSheet | undefined => {
-    if (isAutoBest) {
-      if (skill) return bestChallengeActor(liveParty,skill);
-      if (bgKeyword) {
-        const kw = bgKeyword.toLowerCase();
-        const match = liveParty.filter(canParticipate).find((pc) =>
-          `${pc.background} ${pc.backgroundSummary} ${pc.personalHooks} ${pc.className}`
-            .toLowerCase()
-            .includes(kw)
-        );
-        if (match) return match;
-      }
-      return liveParty.find(canParticipate);
-    }
-    return liveParty.find(pc=>pc.id===activePc?.id&&canParticipate(pc));
-  };
+  const resolveSkillActor=(skill?:SkillKey,bgKeyword?:string)=>sessionChallengeActor(liveParty,activePc?.id,isAutoBest,skill,bgKeyword);
 
   const dialogueSpeakers=(opt:DialogueOption)=>availableDialogueSpeakers(opt,liveParty.filter(canParticipate),askedOptionIds,[...(campaign.choiceLog??[]),...storyChoices]);
   const dialogueCheck=(opt:DialogueOption)=>resolveDialogueCheck(opt,dialogueSpeakers(opt),selectedPcId);
