@@ -3,7 +3,7 @@ import {constructTremorsenseRange} from '../lib/rules/integration/impreciseGroun
 import {explodeRequest} from '../lib/rules/integration/inventorExplode';
 import {constructFirstAidRequest} from '../lib/rules/integration/constructFirstAid';
 import {constructSparking} from '../lib/rules/integration/constructVitality';
-import {isOwnedConstructInnovation,minionCommandRequest} from '../lib/rules/integration/minionCommand';
+import {isOwnedConstructInnovation,minionCommandRequest,autonomousConstructRequest} from '../lib/rules/integration/minionCommand';
 import {previewBasicAction} from '../lib/rules/integration/basicCombatActions';
 import { hasCondition } from '../lib/combatEngine';
 import { planSustainSummon, summonSustainReady } from '../lib/rules/integration/combatSustain';
@@ -11,7 +11,7 @@ import { buildCombatantInspect } from './InspectOverlay';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewContext}) {
-  const { longPressProps, combatants, setMoveMode, centerCameraOn, setControlledUnitId, turnOwner, linkedCompanions, activeCombatant, getEffectiveActions, ownerActionsRemaining, handleCommandOrSustainMinion, handleActTogether, boardStrikeGeometry, combatantSnapshot, dispatchBoardTransaction, pilotSequence } = context;
+  const { longPressProps, combatants, setMoveMode, centerCameraOn, setControlledUnitId, turnOwner, linkedCompanions, activeCombatant, setActionTab, setShowAdjudicate, getEffectiveActions, ownerActionsRemaining, handleCommandOrSustainMinion, handleActTogether, boardStrikeGeometry, combatantSnapshot, dispatchBoardTransaction, pilotSequence } = context;
   if(!activeCombatant)return null;
   return (<>
               {/* Slim Companion Switcher Strip (only when active hero has companions/eidolons) */}
@@ -69,7 +69,7 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                     </button>
                   )}
                   {linkedCompanions
-                    .filter((c) => c.companionKind !== 'eidolon' && !c.commandedThisTurn)
+                    .filter((c) => c.companionKind !== 'eidolon' && !c.commandedThisTurn && !c.matureFreeActionUsed)
                     .map((comp) => (
                       <button
                         key={`cmd-${comp.id}`}
@@ -81,6 +81,15 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                         {comp.isSummoned ? 'Sustain' : 'Command'} {comp.name.split(' ')[0]}
                       </button>
                     ))}
+                  {linkedCompanions.filter(comp=>comp.constructAdvanced&&!comp.commandedThisTurn&&!comp.matureFreeActionUsed).map(comp=>{
+                    const geometry=boardStrikeGeometry();
+                    const preview=geometry.strike&&previewBasicAction(combatantSnapshot,autonomousConstructRequest('preview:autonomous:'+comp.id,turnOwner.id,comp.id),geometry);
+                    return <button key={'autonomous-'+comp.id} type="button" disabled={!preview||preview.route!=='resolver'||!preview.result.allowed}
+                      onClick={()=>{
+                        if(!dispatchBoardTransaction(autonomousConstructRequest('board:autonomous:'+(++pilotSequence.current),turnOwner.id,comp.id),boardStrikeGeometry()))return;
+                        setControlledUnitId(comp.id);setMoveMode('none');setShowAdjudicate(false);setActionTab('strikes');centerCameraOn(comp.x,comp.y);
+                      }} className="px-2 py-1 rounded border border-[#62C38E]/40 text-[#62C38E] text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">Autonomous {comp.name.split(' ')[0]} (Stride/Strike)</button>;
+                  })}
                   {linkedCompanions.filter(comp=>comp.commandedThisTurn&&constructTremorsenseRange(comp,combatants)!==undefined).map(comp=>{
                     const geometry=boardStrikeGeometry();
                     const preview=geometry.strike&&previewBasicAction(combatantSnapshot,packSeekRequest('preview:construct-seek:'+comp.id,comp.id),geometry);
@@ -106,7 +115,7 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                       onClick={()=>dispatchBoardTransaction(constructFirstAidRequest('board:construct-aid:'+(++pilotSequence.current),turnOwner.id,comp.id),boardStrikeGeometry())}
                       className="px-2 py-1 rounded border border-white/20 text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">Stabilize {comp.name} (2◆)</button>;
                   })}
-                  {linkedCompanions.filter(comp=>!comp.commandedThisTurn&&isOwnedConstructInnovation(combatants,turnOwner,comp)).map(comp=>{
+                  {linkedCompanions.filter(comp=>!comp.commandedThisTurn&&!comp.matureFreeActionUsed&&isOwnedConstructInnovation(combatants,turnOwner,comp)).map(comp=>{
                     const geometry=boardStrikeGeometry();
                     const preview=geometry.strike&&previewBasicAction(combatantSnapshot,minionCommandRequest('preview:extended-command:'+comp.id,turnOwner.id,comp.id,true),geometry);
                     return <button key={'extended-'+comp.id} type="button" disabled={!preview||preview.route!=='resolver'||!preview.result.allowed} onClick={()=>handleCommandOrSustainMinion(comp,true)} className="px-2 py-1 rounded bg-[#62C38E]/20 text-[#62C38E] text-[10px] font-semibold border border-[#62C38E]/40 whitespace-nowrap shrink-0 disabled:opacity-40">Command {comp.name.split(' ')[0]} (2◆ → 3◆)</button>;
