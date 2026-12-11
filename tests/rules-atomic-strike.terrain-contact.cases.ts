@@ -9,7 +9,7 @@ const {encounter,tileMap}=spellGeometry;
 const geometry={turnOwnerId:spellHero.id,round:1,sizeGeometry:{encounter,tileMap},auraGeometry:{encounter,lightSources:[],darknessZones:[]}};
 function terrain(trigger:TerrainDamagePolicy['trigger'],cells:{x:number;y:number}[],save=false){
  return bindTemporaryTerrain({anchor:'cast-area',difficult:false,duration:{value:2,unit:'round'},damage:{formula:'1d6',type:'fire',trigger,...(save?{save:{statistic:'reflex' as const,basic:true as const}}:{})}},
- {id:'test-zone:'+trigger,sourceId:'test:terrain',...(save?{saveDC:18,sourceTraits:['fire']}: {})},encounter,tileMap,cells,{originId:spellHero.id,recipientId:spellHero.id,clock:{kind:'combat',encounterId:encounter.id,turnOwnerId:spellHero.id}});
+ {id:'test-zone:'+trigger,sourceId:'test:terrain',...(save?{saveDC:18,sourceTraits:['fire']}: {})},encounter,tileMap,cells,{originId:spellHero.id,recipientId:spellHero.id,clock:{kind:'combat',encounterId:encounter.id,turnOwnerId:spellHero.id,phase:'during-turn'}});
 }
 {
  const foe={...saveEnemy,x:1,y:0,currentHp:20,maxHp:20,conditions:[],resistances:[],weaknesses:[],immunities:[]};
