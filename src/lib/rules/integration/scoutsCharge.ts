@@ -45,7 +45,7 @@ function feintBinding(skill:Skill):DefenseBinding{
 }
 export function applyScoutFeintChange(state:readonly Combatant[],change:StateChange,g?:Pick<StrikeGeometry,'turnOwnerId'|'tileMap'>):Combatant[]{
  const {targetId,skill,degree}=change.data;
- if(!g||change.source.id!==source.id||change.source.name!==source.name||change.source.kind!==source.kind||typeof targetId!=='string'||(skill!=='stealth'&&skill!=='deception')||!['success','criticalSuccess','failure','criticalFailure'].includes(String(degree))||feintIssue(state,change.entityId,targetId,skill,g))throw Error('Invalid Scout Feint receipt');
+ if(!g||change.type!==SCOUT_FEINT_CHANGE||Object.keys(change.data).length!==3||change.source.edition!==source.edition||change.source.id!==source.id||change.source.name!==source.name||change.source.kind!==source.kind||typeof targetId!=='string'||(skill!=='stealth'&&skill!=='deception')||!['success','criticalSuccess','failure','criticalFailure'].includes(String(degree))||feintIssue(state,change.entityId,targetId,skill,g))throw Error('Invalid Scout Feint receipt');
  const a=state.find(c=>c.id===change.entityId)!;
  const d=degree as DegreeOfSuccess;
  const scoundrel=d==='success'||d==='criticalSuccess'?recordScoundrelFeint(a,targetId,d):a;

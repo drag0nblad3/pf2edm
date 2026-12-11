@@ -1,6 +1,9 @@
 import {useState} from 'react';
 import type {TacticalBoardViewContext} from './TacticalCombatBoard';
 import {ownedArchetypeGrant} from '../lib/rules/imports/archetypeGrants';
+import {withinCreatureReach} from '../lib/rules/combat/gridGeometry';
+import {meleeReachFt} from '../lib/rules/combat/sizeEffects';
+import {getTileElevationFt} from '../lib/combatEngine';
 import {computeReachableCells} from '../lib/rules/combat/reachability';
 import {planScoutsCharge,scoutsChargeRequest} from '../lib/rules/integration/scoutsCharge';
 
@@ -13,6 +16,7 @@ export function ScoutsChargeControls({context}:{context:TacticalBoardViewContext
  const g=boardStrikeGeometry(),weapon=a.weapons.find(w=>w.id===weaponId);
  const choices=t&&weapon&&!a.flourishUsed?Array.from(computeReachableCells(a,g.encounter,g.tileMap,state,'stride').keys()).filter(key=>{
   const [x,y]=key.split(',').map(Number);
+  if(!withinCreatureReach({...a,x,y,zFt:getTileElevationFt(x,y,g.tileMap)},t,meleeReachFt(a)))return false;
   return planScoutsCharge(state,{actorId:a.id,targetId:t.id,weaponId,x,y,skill},g).ok;
  }):[];
  const allowed=!!t&&!!weapon&&choices.includes(destination)&&canPay(a,2)&&!a.flourishUsed;
