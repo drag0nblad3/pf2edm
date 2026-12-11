@@ -8,50 +8,62 @@ import {footprintCells} from '../combat/gridGeometry';
 import {bindTemporaryTerrain,grantCombatTerrain,type TemporaryTerrainPolicy} from './temporaryBattlefieldTerrain';
 
 export const NATIVE_TERRAIN_CHANGE='primitive.native-terrain';
-export interface NativeTerrainReview {ordinaryTargetTerrain:true}
+export interface NativeTerrainReview {ordinaryTargetTerrain:true;ordinaryAreaTerrain?:true}
+export type NativeTerrainArea=(state:readonly Combatant[])=>readonly {x:number;y:number}[]|undefined;
 type Geometry={encounter:CombatEncounterData;tileMap:Map<string,GridTile>;turnOwnerId:string};
 type Eligible=(state:readonly Combatant[],originId:string,targetId:string,source:RuleSource)=>boolean;
 const json=(v:unknown):Json=>{if(!isJson(v))throw Error('Invalid terrain evidence');return v;};
 const exact=(v:unknown,keys:string[]):v is Record<string,unknown>=>isRecord(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
-/** First live slice: fixed target-space end-turn damage without a save.
- * Do not admit entry triggers, difficult terrain, or area placement until
- * their native movement and selection authorities are connected. */
+/** Accept only bounded policies already consumed by the shared movement and
+ * turn-boundary owners. A cast-area policy additionally requires independently
+ * resolved battlefield cells and the original spell statistic if it has a save. */
 function policy(d:unknown):TemporaryTerrainPolicy|undefined{
- if(!exact(d,['anchor','difficult','duration','damage'])||d.anchor!=='target-space'||d.difficult!==false||
-  !exact(d.damage,['formula','type','trigger'])||d.damage.trigger!=='end-turn'||typeof d.damage.formula!=='string'||typeof d.damage.type!=='string'||
+ if(!isRecord(d)||!exact(d,['anchor','difficult','duration',...(d.damage!==undefined?['damage']:[])])||
+  !['target-space','cast-area'].includes(String(d.anchor))||typeof d.difficult!=='boolean'||!d.difficult&&!d.damage||
   !(exact(d.duration,['boundary','owner','turn'])&&['start','end'].includes(String(d.duration.boundary))&&['origin','recipient'].includes(String(d.duration.owner))&&d.duration.turn==='next'||
     exact(d.duration,['value','unit'])&&d.duration.unit==='round'&&typeof d.duration.value==='number'&&Number.isSafeInteger(d.duration.value)&&d.duration.value>=1&&d.duration.value<=600))return;
+ if(d.damage!==undefined&&(!isRecord(d.damage)||!exact(d.damage,['formula','type','trigger',...(d.damage.save!==undefined?['save']:[])])||
+  typeof d.damage.formula!=='string'||typeof d.damage.type!=='string'||!['end-turn','enter-square','enter-area'].includes(String(d.damage.trigger))||
+  d.damage.save!==undefined&&(!exact(d.damage.save,['statistic','basic'])||!['fortitude','reflex','will'].includes(String(d.damage.save.statistic))||d.damage.save.basic!==true)))return;
+ if(d.anchor==='target-space'&&(d.difficult||!isRecord(d.damage)||d.damage.trigger!=='end-turn'||d.damage.save!==undefined))return;
+ if(d.anchor==='cast-area'&&'owner' in d.duration&&d.duration.owner!=='origin')return;
  return d as unknown as TemporaryTerrainPolicy;
 }
-export function nativePrimitiveTerrain(lookup:(id:string)=>ActionDefinition|undefined,eligible:Eligible,g:Geometry):{contract:PrimitiveNativeContract<Combatant[],NativeTerrainReview>;mutate:MutationPort<Combatant[]>}{
+export function nativePrimitiveTerrain(lookup:(id:string)=>ActionDefinition|undefined,eligible:Eligible,g:Geometry,areaCells?:NativeTerrainArea,castDC?:number):{contract:PrimitiveNativeContract<Combatant[],NativeTerrainReview>;mutate:MutationPort<Combatant[]>}{
  function grant(state:readonly Combatant[],action:ActionDefinition,effect:EffectDefinition,originId:string,recipientId:string,applicationId:string){
-  const reviewed=policy(effect.data),target=state.find(a=>a.id===recipientId);
-  if(!reviewed||!target||!eligible(state,originId,recipientId,action.source)||!state.some(a=>a.id===originId&&!a.defeated))throw Error('Unbound terrain placement');
-  return bindTemporaryTerrain(reviewed,{id:applicationId,sourceId:action.source.id},g.encounter,g.tileMap,footprintCells(target),
+  const reviewed=policy(effect.data),target=state.find(a=>a.id===recipientId),area=reviewed?.anchor==='cast-area';
+  if(!reviewed||!target||!state.some(a=>a.id===originId&&!a.defeated)|| (area?effect.scope!=='action'||recipientId!==originId:effect.scope!=='target'||!eligible(state,originId,recipientId,action.source)))throw Error('Unbound terrain placement');
+  const cells=area?areaCells?.(state):footprintCells(target);
+  if(!cells)throw Error('Missing authoritative terrain area');
+  return bindTemporaryTerrain(reviewed,{id:applicationId,sourceId:action.source.id,...(reviewed.damage?.save?{saveDC:castDC}:{})},g.encounter,g.tileMap,cells,
    {originId,recipientId,clock:{kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',turnCapOnly:true}});
  }
  function invoke(state:readonly Combatant[],v:EffectInvocation){
   const action=v.action.definition,context=v.action.context,instance=context.instance,registered=lookup(action.id);
-  if(!instance||instance.mode!=='ordinary'||!registered||!equalJson(json(registered),json(action))||v.effect.scope!=='target'||!v.targetId||!context.targetIds.includes(v.targetId))throw Error('Unbound terrain invocation');
-  const value=grant(state,action,v.effect,context.actorId,v.targetId,v.occurrenceId);
+  const area=v.effect.scope==='action',targetId=area?context.actorId:v.targetId;
+  if(!instance||instance.mode!=='ordinary'||!registered||!equalJson(json(registered),json(action))||!targetId||
+   (area?v.targetId!==undefined||context.targetIds.length!==0:v.effect.scope!=='target'||!context.targetIds.includes(targetId)))throw Error('Unbound terrain invocation');
+  const value=grant(state,action,v.effect,context.actorId,targetId,v.occurrenceId);
   grantCombatTerrain(state,g.encounter,value);
-  return {instance,value,targetId:v.targetId,originId:context.actorId};
+  return {instance,value,targetId,originId:context.actorId,area};
  }
  return {contract:{fanout:'independent',handler:{type:NATIVE_TERRAIN_CHANGE,targetScoped:true,
   validate(state,v){try{invoke(state,v);return [];}catch(e){return [{code:'primitive-terrain-preflight',ruleId:v.effect.id,message:String(e)}];}},
   begin(state,v){
-   const {instance,value,targetId,originId}=invoke(state,v);
+   const {instance,value,targetId,originId,area}=invoke(state,v);
    return {status:'continue',events:[],trace:[],changes:[{id:v.occurrenceId+':terrain',type:NATIVE_TERRAIN_CHANGE,entityId:targetId,source:v.action.definition.source,
-    data:{actionId:instance.actionId,effectId:v.effect.id,transactionId:instance.rootId,originId,grant:json(value)}}]};
+    data:{actionId:instance.actionId,effectId:v.effect.id,transactionId:instance.rootId,originId,grant:json(value),...(area?{anchor:'cast-area'}:{})}}]};
   }
  },bind(op,_review,authority){
-  return authority.ordinaryTargetTerrain&&op.scope==='target'&&policy(op.data)?{ok:true,data:op.data}:{ok:false,reason:'Only reviewed fixed target-space end-turn terrain supported'};
+  const p=policy(op.data);
+  return p&&(p.anchor==='target-space'?authority.ordinaryTargetTerrain&&op.scope==='target':authority.ordinaryAreaTerrain&&op.scope==='action'&&!!areaCells&&(!p.damage?.save||Number.isSafeInteger(castDC)&&castDC!>0))?{ok:true,data:op.data}:{ok:false,reason:'Reviewed terrain policy and authoritative placement required'};
  }},mutate(state,change){
   const d=change.data;
-  if(change.type!==NATIVE_TERRAIN_CHANGE||!exact(d,['actionId','effectId','transactionId','originId','grant'])||![d.actionId,d.effectId,d.transactionId,d.originId].every(isNonemptyString))throw Error('Invalid terrain receipt');
+  const area=d.anchor==='cast-area';
+  if(change.type!==NATIVE_TERRAIN_CHANGE||!exact(d,['actionId','effectId','transactionId','originId','grant',...(area?['anchor']:[])])||![d.actionId,d.effectId,d.transactionId,d.originId].every(isNonemptyString))throw Error('Invalid terrain receipt');
   const action=lookup(String(d.actionId)),effect=action?.effects.find(e=>e.id===d.effectId&&e.type===NATIVE_TERRAIN_CHANGE);
-  const id=JSON.stringify([d.transactionId,d.effectId,change.entityId]);
-  if(!action||!effect||!equalJson(json(action.source),json(change.source))||change.id!==id+':terrain')throw Error('Unbound terrain receipt');
+  const id=JSON.stringify(area?[d.transactionId,d.effectId]:[d.transactionId,d.effectId,change.entityId]);
+  if(!action||!effect||(area?effect.scope!=='action'||change.entityId!==d.originId:effect.scope!=='target')||!equalJson(json(action.source),json(change.source))||change.id!==id+':terrain')throw Error('Unbound terrain receipt');
   const value=grant(state,action,effect,String(d.originId),change.entityId,id);
   if(!equalJson(json(value),json(d.grant)))throw Error('Terrain placement evidence mismatch');
   return grantCombatTerrain(state,g.encounter,value);
