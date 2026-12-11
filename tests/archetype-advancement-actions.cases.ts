@@ -79,6 +79,14 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
    assert.equal(result.record.publishedFeatSourceId,wrestler.sourceId);
  }
  assert.equal(advancementFeatCandidates({...athletic,skills:{...athletic.skills,athletics:{...athletic.skills.athletics,profRank:0 as const}}},freeIndex,[wrestler],true).length,0);
+ // Contortionist uses its exact level-two root and grants Quick Squeeze.
+ const acrobatFour={...projected,level:4};
+ const contortionist=lookupCompendiumFeat('Contortionist')!;
+ const contortIndex=advancementFeatSlots(acrobatFour.className,4,true)!.findIndex(x=>x.kind==='free-archetype');
+ const contort=acquireAdvancementFeat(acrobatFour,{slotIndex:contortIndex,sourceId:contortionist.sourceId!},true);
+ assert.ok(contort.ok,JSON.stringify(contort));
+ assert.equal(contort.character.feats.find(f=>f.publishedFeatSourceId==='feats:3G8xUlgCjRmRJNfP')?.slot,'Granted by Contortionist');
+ assert.equal(advancementFeatCandidates({...acrobatFour,feats:base.feats},contortIndex,[contortionist],true).length,0);
  const forged={...lookupCompendiumFeat('Dual-Weapon Warrior Dedication')!,sourceId:'feats:forged'};
  assert.equal(advancementFeatCandidates(fighter,classIndex,[forged],true).length,0);
 }
