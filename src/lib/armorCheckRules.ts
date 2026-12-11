@@ -6,7 +6,7 @@ import {lookupCompendiumFeat} from './pf2eRulesCompendium';
 import type {NumericModifier} from './rules/resolution/modifiers';
 
 export interface ArmorCheckProfile {
- sourceId:string; grantedItemId?:string; strength:number; checkPenalty:number; speedPenalty:number;
+ sourceId:string; grantedItemId?:string; wearerSanctification?:'holy'|'unholy'; strength:number; checkPenalty:number; speedPenalty:number;
  flexible:boolean; noisy:boolean; bulwark?:true;
 }
 /** Native builder and fresh iconic sheets store unpenalized skill and ancestry
@@ -24,7 +24,9 @@ export function nativeArmorCheckProfile(pc:CharacterSheet):ArmorCheckProfile|und
  if(typeof checkPenalty!=='number'||!Number.isSafeInteger(checkPenalty)||checkPenalty>0||
     typeof speedPenalty!=='number'||!Number.isSafeInteger(speedPenalty)||speedPenalty>0||
     typeof strength!=='number'||!Number.isSafeInteger(strength))return;
- return {sourceId:source.id,...(ownedArmorInnovation(pc)?.id===item.id?{grantedItemId:item.id}:{}),strength,checkPenalty,speedPenalty,flexible:source.t.includes('flexible'),noisy:source.t.includes('noisy'),...(source.t.includes('bulwark')?{bulwark:true as const}:{})};
+ const granted=ownedArmorInnovation(pc)?.id===item.id;
+ const sanctification=pc.sanctification==='Holy'?'holy' as const:pc.sanctification==='Unholy'?'unholy' as const:undefined;
+ return {sourceId:source.id,...(granted?{grantedItemId:item.id,...(sanctification?{wearerSanctification:sanctification}:{})}:{}),strength,checkPenalty,speedPenalty,flexible:source.t.includes('flexible'),noisy:source.t.includes('noisy'),...(source.t.includes('bulwark')?{bulwark:true as const}:{})};
 }
 export function armorSkillCandidates(profile:ArmorCheckProfile|undefined,strength:number|undefined,skill:SkillKey|'lore'):NumericModifier[]{
  if(!profile||strength===undefined||!Number.isFinite(strength)||!['athletics','acrobatics','stealth','thievery'].includes(skill))return [];
