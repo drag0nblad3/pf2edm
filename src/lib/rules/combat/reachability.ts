@@ -1,3 +1,4 @@
+import {timedConsumableSpeedModifiers} from '../integration/timedConsumableEffects';
 import {liveCompiledModifiers} from '../integration/liveCompiledEffects';
 import {stackModifiers} from '../resolution/modifiers';
 import {reviewedSwimSpeed,waterFootprint,canUseSwim} from './waterMovement';
@@ -85,7 +86,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
     alternate===undefined&&!isFlying?nativeClassLandSpeedBonus(actor):0,
     alternate===undefined&&!isFlying?blessedSwiftnessSpeed(actor,allCombatants):0,
     alternate===undefined?Math.max(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0);
-  const stacked=stackModifiers([...compiled,{source:'legacy:status-speed',type:'status',value:legacyStatusBonus}]);
+  const stacked=stackModifiers([...compiled,...(alternate===undefined&&!isFlying?timedConsumableSpeedModifiers(actor.conditions):[]),{source:'legacy:status-speed',type:'status',value:legacyStatusBonus}]);
   const speedBonuses=stacked.trace.filter(t=>t.applied&&t.modifier.value>0).reduce((n,t)=>n+t.modifier.value,0);
   const speedPenalties=stacked.trace.filter(t=>t.applied&&t.modifier.value<0).map(t=>-t.modifier.value);
   const speed=adjustedSpeed(baseSpeed,speedBonuses
