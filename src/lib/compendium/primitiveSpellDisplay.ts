@@ -21,6 +21,16 @@ export function hasPrimitiveTimedDefense(steps:unknown):boolean{
 export function hasPrimitiveRecurringHealing(steps:unknown):boolean{
  return Array.isArray(steps)&&steps.some(s=>isRecord(s)&&(s.primitive==='effect.recurring-healing'||s.primitive==='composition.branch'&&isRecord(s.input)&&(hasPrimitiveRecurringHealing(s.input.then)||isRecord(s.input.branches)&&Object.values(s.input.branches).some(hasPrimitiveRecurringHealing))));
 }
+/** Linked recovery and explicit recipient boundaries are native-owned. */
+export function hasPrimitiveOwnedConditionTiming(steps:unknown):boolean{
+ return Array.isArray(steps)&&steps.some(s=>isRecord(s)&&(s.primitive==='condition.apply'&&isRecord(s.input)&&(s.input.lifetimeBinding!==undefined||isRecord(s.input.duration)&&s.input.duration.boundary!==undefined)||s.primitive==='composition.branch'&&isRecord(s.input)&&(hasPrimitiveOwnedConditionTiming(s.input.then)||isRecord(s.input.branches)&&Object.values(s.input.branches).some(hasPrimitiveOwnedConditionTiming))));
+}
+function projectConditionTiming(d:unknown):Pick<import('../../types/pf2e').SpellSaveOutcomeCondition,'durationRounds'|'expiresOn'|'expiresAt'>|undefined{
+ if(d===undefined)return {};
+ if(!isRecord(d))return;
+ if(d.unit==='round'&&typeof d.value==='number'&&Number.isSafeInteger(d.value)&&d.value>0&&Object.keys(d).length===2)return {durationRounds:d.value,expiresOn:'caster',expiresAt:'start'};
+ if(d.turn==='next'&&Object.keys(d).length===3&&(d.owner==='origin'||d.owner==='recipient')&&(d.boundary==='start'||d.boundary==='end'))return {durationRounds:1,expiresOn:d.owner==='origin'?'caster':'target',expiresAt:d.boundary};
+}
 function projectedMovement(leaf:unknown):{direction:'away'|'toward';feet:number}|undefined{
  if(!isRecord(leaf)||leaf.primitive!=='movement.forced'||!isRecord(leaf.input)||leaf.input.recipient!=='recipient'||(leaf.input.direction!=='away'&&leaf.input.direction!=='toward')||typeof leaf.input.feet!=='number'||!Number.isSafeInteger(leaf.input.feet)||leaf.input.feet<5||leaf.input.feet>60||leaf.input.feet%5)return;
  return {direction:leaf.input.direction,feet:leaf.input.feet};
@@ -183,8 +193,8 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
     const move=projectedMovement(leaf);if(move){table[degree].forcedMovement=move;continue;}
     if(!isRecord(leaf)||leaf.primitive!=='condition.apply'||!isRecord(leaf.input)||leaf.input.recipient!=='recipient'||typeof leaf.input.name!=='string'||!(leaf.input.value===null||typeof leaf.input.value==='number'&&Number.isSafeInteger(leaf.input.value)))return spell;
     const c=leaf.input,d=c.duration;
-    if(d!==undefined&&(!isRecord(d)||d.unit!=='round'||typeof d.value!=='number'||!Number.isSafeInteger(d.value)||d.value<1))return spell;
-    table[degree].conditions.push({name:c.name as ConditionName,...(c.value===null?{}:{value:Number(c.value)}),...(isRecord(d)?{durationRounds:Number(d.value),expiresOn:'caster' as const,expiresAt:'start' as const}:{})});
+    const timing=projectConditionTiming(d);if(!timing||leaf.using!==undefined||c.lifetimeBinding!==undefined)return spell;
+    table[degree].conditions.push({name:c.name as ConditionName,...(c.value===null?{}:{value:Number(c.value)}),...timing});
    }
   }
   return {...spell,rangeFt:row.rangeFt,areaRadiusFt:area.value,manualOnly:false,saveType:hit.sv,saveOutcomes:table,...(row.areaTerrain&&row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
@@ -204,12 +214,22 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
   }
   if(step.primitive!=='composition.branch'||input.on!=='save-degree'||!isRecord(input.when)||!degrees.includes(input.when.degree as typeof degrees[number])||!Array.isArray(input.then))return spell;
   const outcome=table[input.when.degree as typeof degrees[number]];
+  const conditionResults=new Map<string,{id:unknown;name:ConditionName}>();
   for(const leaf of input.then){
    const move=projectedMovement(leaf);if(move){outcome.forcedMovement=move;continue;}
    if(!isRecord(leaf)||leaf.primitive!=='condition.apply'||!isRecord(leaf.input)||leaf.input.recipient!=='recipient'||typeof leaf.input.name!=='string'||!(leaf.input.value===null||typeof leaf.input.value==='number'&&Number.isSafeInteger(leaf.input.value)))return spell;
    const c=leaf.input,d=c.duration;
-   if(d!==undefined&&(!isRecord(d)||d.unit!=='round'||typeof d.value!=='number'||!Number.isSafeInteger(d.value)||d.value<1))return spell;
-   outcome.conditions.push({name:c.name as ConditionName,...(c.value===null?{}:{value:Number(c.value)}),...(isRecord(d)?{durationRounds:Number(d.value),expiresOn:'caster' as const,expiresAt:'start' as const}:{})});
+   const timing=projectConditionTiming(d);if(!timing)return spell;
+   const link=c.lifetimeBinding;
+   let dependency:Pick<import('../../types/pf2e').SpellSaveOutcomeCondition,'expiresWhileCondition'|'expiresWithConditionName'>={};
+   if(link!==undefined){
+    if(d!==undefined||typeof leaf.using!=='string'||!isRecord(link)||(link.kind!=='effective-condition'&&link.kind!=='prior-condition'))return spell;
+    const parent=conditionResults.get(leaf.using);
+    if(!parent||parent.id!==link.conditionId||parent.name!==link.name||parent.name===c.name)return spell;
+    dependency=link.kind==='effective-condition'?{expiresWhileCondition:parent.name}:{expiresWithConditionName:parent.name};
+   }else if(leaf.using!==undefined)return spell;
+   if(typeof leaf.result==='string')conditionResults.set(leaf.result,{id:c.conditionId,name:c.name as ConditionName});
+   outcome.conditions.push({name:c.name as ConditionName,...(c.value===null?{}:{value:Number(c.value)}),...timing,...dependency});
   }
  }
  return {...spell,manualOnly:false,saveOutcomes:table};
