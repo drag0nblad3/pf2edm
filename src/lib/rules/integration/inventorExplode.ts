@@ -1,3 +1,4 @@
+import {ownsLiteralClassAction} from '../imports/classChoiceAuthority';
 import {independentConstructDamageRecipient} from './constructCompanion';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest} from '../core/contracts';
@@ -28,7 +29,7 @@ export const explodeDefinition:ActionDefinition={id:EXPLODE,source,automation:'a
 /** Actor geometry is separate from the source-owner's class DC and level. */
 export function explodeOwner(state:readonly Combatant[],a:Combatant,g:StrikeGeometry|undefined){
  const owner=g&&state.find(c=>c.id===g.turnOwnerId);
- if(!owner||!owner.feats?.some(f=>f.publishedFeatSourceId===EXPLODE&&f.actions===2&&f.level===1)||!Number.isSafeInteger(owner.classDC))return;
+ if(!owner||owner.masterCombatantId||!ownsLiteralClassAction(owner,{className:'Inventor',level:1,parentId:'class-features:pEm1RTNuzzQVKkR0',actionId:EXPLODE,cost:2})||!Number.isSafeInteger(owner.classDC))return;
  if(a.id===owner.id)return activeInnovationItemId(a)?owner:undefined;
  return activeConstructInnovation(state,owner,true)?.construct.id===a.id&&a.commandedThisTurn===true?owner:undefined;
 }
