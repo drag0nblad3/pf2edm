@@ -54,6 +54,7 @@ export function skillMovementAllowance(actor:Owner,action:string,speed:number,or
  * from the movement budget; the consumer owns the roll and path settlement. */
 type OutcomeMovementRule={source:string;minimumLevel:number;skill:SkillKey;minimumRank:number;action:string;extraFt:Partial<Record<DegreeOfSuccess,number>>;fullSpeedRank?:number};
 const outcomeMovementRules:readonly OutcomeMovementRule[]=[
+ {source:'feats:bFoh3267kNLk68cU',minimumLevel:7,skill:'athletics',minimumRank:6,action:'swim',extraFt:{success:5,criticalSuccess:10},fullSpeedRank:8},
  {source:'feats:P04Hw8E6WAWARKHP',minimumLevel:7,skill:'athletics',minimumRank:6,action:'climb',extraFt:{success:5,criticalSuccess:10},fullSpeedRank:8},
 ];
 function activeOutcomeMovementRules(actor:Owner,action:string){
@@ -71,6 +72,15 @@ export function climbMovementAllowance(actor:Owner,speed:number,degree:DegreeOfS
  if(speed<=0)return 0;
  const ordinary=5+5*Math.max(0,Math.floor(speed/20)-1)+(degree==='criticalSuccess'?5:0);
  return skillOutcomeMovementAllowance(actor,'climb',speed,ordinary,degree);
+}
+
+/** The board's ordinary water tiles represent calm water, so the native
+ * Swim action uses critical success without rolling. The budget also accepts
+ * ordinary degrees for future explicit turbulence authority. */
+export function swimMovementAllowance(actor:Owner,speed:number,degree:DegreeOfSuccess):number{
+ if(speed<=0)return 0;
+ const ordinary=10+5*Math.max(0,Math.floor(speed/20)-1)+(degree==='criticalSuccess'?5:0);
+ return skillOutcomeMovementAllowance(actor,'swim',speed,ordinary,degree);
 }
 
 /** Source-owned statistic alternatives for rolled skill actions. The calling
