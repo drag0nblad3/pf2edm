@@ -1,3 +1,4 @@
+import {TORCH_SOURCE} from './rules/integration/illumination';
 import {bulkForCarrier,sizeBulkLimit} from './inventoryBulkSize';
 import type {CreatureSize} from './rules/combat/gridGeometry';
 import { containerBulkAdjustment } from './inventoryContainers';
@@ -186,9 +187,9 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
 
   for (const c of sheet.consumables ?? []) {
     const remaining = Math.max(0, c.quantity - c.usedThisSession);
-    if (remaining <= 0 && !byConsumableId.has(c.id)) continue;
+    if (remaining <= 0 && !byConsumableId.has(c.id) && c.equipmentSourceId!==TORCH_SOURCE) continue;
     const prev = byConsumableId.get(c.id);
-    const rec = resolveEquipmentReference(c.equipmentSourceId, [c.name], 'consumable') ?? lookupEquipmentByName(c.name);
+    const rec = resolveEquipmentReference(c.equipmentSourceId, [c.name], c.equipmentSourceId===TORCH_SOURCE?'equipment':'consumable') ?? lookupEquipmentByName(c.name);
     result.push({
       id: prev?.id ?? `inv-cons-${c.id}`,
       name: c.name,
