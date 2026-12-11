@@ -221,6 +221,8 @@ export interface ConditionInstance {
   miseryExtended?: boolean;
   weaponId?: string;
   spellDC?: number;
+  /** Original effect rank and DC, carried by the effect owner for counteract checks. */
+  counteractTarget?: import('../../lib/rules/effects/counteract').CounteractTarget;
   affectedIds?: string[];
   /** Single temporary size transformation; the natural size is restored on expiry. */
   sizeChange?: { originalSize?: Combatant['size']; originalSpaceSquares?:number; reachBonusFt:number; meleeDamageBonus:number };
