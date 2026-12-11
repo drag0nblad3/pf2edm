@@ -1,3 +1,4 @@
+import {offensiveBoostDailyWeapons} from '../lib/rules/integration/inventorOffensiveBoost';
 import {ownsSkinIkon,skinAttunements} from '../lib/rules/imports/scopedClassRules';
 import {animistApparitions,selectPrimaryApparition} from '../lib/animistApparitions';
 import {commanderDrillAvailable,commanderSquadmateLimit,validCommanderDrill,commanderSquadmates} from '../lib/commanderDrill';
@@ -20,7 +21,13 @@ interface DailyResourcePorts {
  commander:boolean;tacticSearch:string;setTacticSearch:(s:string)=>void;togglePrepared:(name:string,max:number)=>void;toggleFolio:(name:string,max:number)=>void;
 }
 export function DailyPreparationResources({opts,draft,pc,characters,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio,onAnimistPrimary}:DailyResourcePorts) {
+ const boostWeapons=offensiveBoostDailyWeapons(pc);
  return <>
+      {boostWeapons.length>0&&<label className="block rounded-lg border border-white/10 p-2.5 text-xs text-[#E5B85C]">Offensive Boost · armor innovation melee weapon
+        <select className="block w-full mt-2 rounded bg-[#11141B] text-[#F3F4F6] p-2" disabled={mode!=='daily'} value={daily.inventorBoostWeaponId??''} onChange={e=>updateDaily(d=>({...d,inventorBoostWeaponId:boostWeapons.find(w=>w.id===e.target.value)?.id}))}>
+          <option value="">Choose daily weapon</option>{boostWeapons.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}
+        </select><span className="block mt-1 text-[#9CA3AF]">Your melee unarmed Strikes are also boosted while wearing the innovation.</span>
+      </label>}
       {ownsSkinIkon({...pc,side:'pc'})&&<label className="block rounded-lg border border-white/10 p-2.5 text-xs text-[#E5B85C]">Skin Hard as Horn · attuned damage type
         <select className="block w-full mt-2 rounded bg-[#11141B] text-[#F3F4F6] p-2" value={daily.exemplarSkinDamageType??''} onChange={e=>{const selected=skinAttunements.find(t=>t===e.target.value);updateDaily(d=>({...d,exemplarSkinDamageType:selected}));}}>
           <option value="">Choose attunement</option>{skinAttunements.map(type=><option key={type} value={type}>{type}</option>)}
