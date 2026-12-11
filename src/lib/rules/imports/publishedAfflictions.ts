@@ -49,11 +49,41 @@ const waspVenom:ReviewedAfflictionOperations={
 };
 const waspSource={rootId:'pathfinder-monster-core:6aaBmiOgqZ5h2IhW',itemId:'K56mdzOHeveTvQ5D',slug:'giant-wasp-venom',strikeId:'dIKN1uas299xNK54'} as const;
 const waspText='Saving Throw @Check[fortitude|dc:19]\n\n\nMaximum Duration 6 rounds\n\nStage 1 no effect (1 round)\n\nStage 2 Clumsy 2 (1 round)\n\nStage 3 @UUID[Compendium.pf2e.conditionitems.Item.Paralyzed] (1 round)';
+const lowVenoms=[
+ {rootId:'pathfinder-monster-core:1uVwkGlqYzyWaDMy',itemId:'TnaXi3v3iBDjotwd',slug:'viper-venom',strikeId:'iHa81hIBKMF5eXxi',name:'Viper Venom',dc:16,rounds:4,
+  text:'Saving Throw @Check[fortitude|dc:16]\n\n\nMaximum Duration 4 rounds\n\nStage 1 @Damage[1d8[poison]] (1 round).',
+  stages:[['d8']]},
+ {rootId:'pathfinder-monster-core:NRBgcu0LkXXp8mtp',itemId:'PIjZTZsbQlriq5X3',slug:'giant-centipede-venom',strikeId:'1U37Lsr3NMgzLqLM',name:'Giant Centipede Venom',dc:14,rounds:6,
+  text:'Saving Throw @Check[fortitude|dc:14]\nMaximum Duration 6 rounds\n\nStage 1 @Damage[1d4[poison]] damage (1 round)\n\nStage 2 1d4 poison damage and @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] (1 round)\n\nStage 3 1d4 poison damage, Clumsy 1, and @UUID[Compendium.pf2e.conditionitems.Item.Fatigued] (1 round)',
+  stages:[['d4'],['d4','off-guard'],['d4','clumsy','fatigued']]},
+ {rootId:'pathfinder-monster-core:uzH85ifDz5GU525p',itemId:'BIjOxLctW7PgHsOt',slug:'compsognathus-venom',strikeId:'Pq25te8zoxBzUMRN',name:'Compsognathus Venom',dc:16,rounds:4,
+  text:'Saving Throw @Check[fortitude|dc:16]\n\nMaximum Duration 4 rounds\n\nStage 1 @Damage[1d6[poison]] damage and Enfeebled 1 (1 round)\n\nStage 2 @Damage[1d8[poison]] damage and Enfeebled 1 (1 round)',
+  stages:[['d6','enfeebled'],['d8','enfeebled']]},
+] as const;
+export const isLowVenomRoot=(rootId:string)=>lowVenoms.some(s=>s.rootId===rootId);
+function lowVenomReview(s:typeof lowVenoms[number]):ReviewedAfflictionOperations{
+ const ids=[...new Set<string>(s.stages.flat())];
+ const operations:ReviewedAfflictionOperations['operations']=ids.map(effectId=>{
+  if(/^d[468]$/.test(effectId))return {effectId,kind:'damage',formula:'1'+effectId,damageType:'poison'};
+  if(effectId==='clumsy'||effectId==='enfeebled')return {effectId,kind:'condition',conditionId:effectId,name:effectId==='clumsy'?'Clumsy':'Enfeebled',value:1};
+  if(effectId==='off-guard'||effectId==='fatigued')return {effectId,kind:'condition',conditionId:effectId,name:effectId==='off-guard'?'Off-Guard':'Fatigued'};
+  throw Error('Unreviewed venom stage operation');
+ });
+ return {definition:{id:'poison:'+s.slug,kind:'poison',maximumSeconds:s.rounds*6,stages:s.stages.map(effectIds=>({intervalSeconds:6,effectIds}))},
+  effects:operations.map(o=>({effectId:o.effectId,lifetime:o.kind==='damage'?'instant':'stage-bound'})),operations};
+}
 const sources=[
  {rootId:'pathfinder-monster-core:iIJPJcDT8wlJ8z5M',itemId:'Mjlek9OZ25Tga7Cg',slug:'filth-fever',strikeId:'yLnwKltbJHYpn8qC'},
  {rootId:'pathfinder-monster-core:6wPW2dvpt86Ou6bL',itemId:'DiGgJNOY5Na3eYp8',abilityItemId:'LTwSnVSVWZeWrLAC'},
 ] as const;
 export function publishedAffliction(rootId:string){
+ const venom=lowVenoms.find(s=>s.rootId===rootId);
+ if(venom){
+  const root=lookupCreature(rootId);
+  if(!root||root.level!==-1||root.abilities.filter(a=>a.name===venom.name&&a.action==='passive'&&a.actions===null&&a.slug===venom.slug&&a.text===venom.text&&JSON.stringify(a.traits)===JSON.stringify(['poison'])).length!==1||root.strikes.filter(w=>w.id===venom.strikeId&&w.attackEffects.length===1&&w.attackEffects[0]===venom.slug).length!==1)return;
+  const {rootId,itemId,slug,strikeId}=venom;
+  return {source:{rootId,itemId,slug,strikeId},save:'fortitude' as const,dc:venom.dc,review:lowVenomReview(venom),traits:['poison'] as readonly string[],sourceLevel:-1};
+ }
  if(rootId===waspSource.rootId){
   const root=lookupCreature(rootId);
   if(!root||root.level!==3||root.abilities.filter(a=>a.name==='Giant Wasp Venom'&&a.action==='passive'&&a.actions===null&&a.slug===waspSource.slug&&a.text===waspText&&JSON.stringify(a.traits)===JSON.stringify(['incapacitation','poison'])).length!==1||!root.strikes.some(w=>w.id===waspSource.strikeId&&w.attackEffects.includes(waspSource.slug)))return;
@@ -70,6 +100,6 @@ export function publishedAffliction(rootId:string){
 
 /** Rebind the exact source item after the exposing creature leaves combat. */
 export function publishedAfflictionByItem(sourceItemId:string){
- const source=[...sources,waspSource].find(s=>s.rootId+'/item:'+s.itemId===sourceItemId);
+ const source=[...sources,waspSource,...lowVenoms].find(s=>s.rootId+'/item:'+s.itemId===sourceItemId);
  return source&&publishedAffliction(source.rootId);
 }
