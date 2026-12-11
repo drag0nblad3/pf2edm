@@ -23,15 +23,19 @@ export const weaponModificationChoices:readonly WeaponModificationChoice[]=[
 ];
 export type WeaponInnovation={itemId:string;weaponId:string;documentId:string;modification:Modification;versatile?:readonly Physical[]};
 export const MANIFOLD_ALLOY='class-features:y62b9R6RUBbkZECA',ATTACK_REFINER='class-features:ZcoOMwEY8FX7UzMo',DEADLY_STRIKE='class-features:KcK3d8zw0bCEoaEG',ENHANCED_DAMAGE='class-features:KmFz27FVNXYWwgIc',EXTENSIBLE_WEAPON='class-features:YQs4G9YK3VskY2F6',IMPOSSIBLE_ALLOY='class-features:2xVLO3JDe4gYlqv4',MOMENTUM_ENHANCER='class-features:g9UMdKV1TxNdhpDO';
+export const AERODYNAMIC_CONSTRUCTION='class-features:7Zw83ysONrNhJMr8';
 const weaponBreakthrough='class-features:78HIjRbGoONMpF31',weaponRevolution='class-features:tXbadIT3LzwuSR19';
 type WeaponChoiceRecord=Pick<NonNullable<Combatant['feats']>[number],'publishedFeatSourceId'>;
 export function weaponProgressionChoices(owned:readonly WeaponChoiceRecord[],level:number){
  const ids=new Set(owned.map(f=>f.publishedFeatSourceId));
  if(!ids.has(WEAPON_INNOVATION))return [];
- if(level===7)return [{id:MANIFOLD_ALLOY,name:'Manifold Alloy'}].filter(m=>!ids.has(m.id));
- if(level!==15)return [];
  const melee=ids.has(ENTANGLING_FORM)||ids.has(DYNAMIC_WEIGHTING);
- return [{id:ATTACK_REFINER,name:'Attack Refiner'},{id:DEADLY_STRIKE,name:'Deadly Strike'},{id:IMPOSSIBLE_ALLOY,name:'Impossible Alloy'},...(!ids.has(COMPLEX_SIMPLICITY)?[{id:ENHANCED_DAMAGE,name:'Enhanced Damage'}]:[]),...(melee?[{id:EXTENSIBLE_WEAPON,name:'Extensible Weapon'},{id:MOMENTUM_ENHANCER,name:'Momentum Enhancer'}]:[])].filter(m=>!ids.has(m.id));
+ // Only offer melee-only choices where the initial acquisition itself
+ // guarantees a melee weapon. Complex Simplicity may be ranged.
+ const earlier=[{id:MANIFOLD_ALLOY,name:'Manifold Alloy'},...(melee?[{id:ENTANGLING_FORM,name:'Entangling Form'},{id:AERODYNAMIC_CONSTRUCTION,name:'Aerodynamic Construction (versatile S)'}]:[])];
+ if(level===7)return earlier.filter(m=>!ids.has(m.id));
+ if(level!==15)return [];
+ return [...earlier,{id:ATTACK_REFINER,name:'Attack Refiner'},{id:DEADLY_STRIKE,name:'Deadly Strike'},{id:IMPOSSIBLE_ALLOY,name:'Impossible Alloy'},...(!ids.has(COMPLEX_SIMPLICITY)?[{id:ENHANCED_DAMAGE,name:'Enhanced Damage'}]:[]),...(melee?[{id:EXTENSIBLE_WEAPON,name:'Extensible Weapon'},{id:MOMENTUM_ENHANCER,name:'Momentum Enhancer'}]:[])].filter(m=>!ids.has(m.id));
 }
 function acquiredWeaponUpgrade(a:Owner,level:7|15){
  if(!selectedModification(a))return;
@@ -39,9 +43,13 @@ function acquiredWeaponUpgrade(a:Owner,level:7|15){
  return rows.length===1?rows[0].id:undefined;
 }
 function projectedUpgradeTraits(pc:CharacterSheet,w:WeaponAttack):WeaponAttack{
- const upgrade=acquiredWeaponUpgrade(pc,15);
+ const earlier=acquiredWeaponUpgrade(pc,7),upgrade=acquiredWeaponUpgrade(pc,15);
  let traits=[...w.traits],reachFt=w.reachFt;
  const add=(t:string)=>{if(!traits.some(x=>x.toLowerCase()===t.toLowerCase()))traits.push(t);};
+ if(!w.isRanged){
+  if(earlier===ENTANGLING_FORM||upgrade===ENTANGLING_FORM){add('Disarm');add('Grapple');add('Trip');}
+  if(earlier===AERODYNAMIC_CONSTRUCTION||upgrade===AERODYNAMIC_CONSTRUCTION){add('Sweep');add('Versatile S');}
+ }
  if(upgrade===ATTACK_REFINER){add('Backswing');add('Forceful');}
  if(upgrade===MOMENTUM_ENHANCER&&!w.isRanged&&w.reload===0)add('Agile');
  if(upgrade===DEADLY_STRIKE){
@@ -62,8 +70,9 @@ function projectedUpgradeTraits(pc:CharacterSheet,w:WeaponAttack):WeaponAttack{
 }
 export function innovationWeaponMaterialGrants(a:Combatant,w:WeaponAttack):readonly string[]{
  if(wieldedInnovation(a)?.id!==w.id)return [];
- if(acquiredWeaponUpgrade(a as Combatant&Owner,15)===IMPOSSIBLE_ALLOY)return ['abysium','adamantine','djezet','inubrix','noqual','orichalcum','siccatite',...(acquiredWeaponUpgrade(a as Combatant&Owner,7)===MANIFOLD_ALLOY?['cold-iron','silver']:[])];
- return acquiredWeaponUpgrade(a as Combatant&Owner,7)===MANIFOLD_ALLOY?['cold-iron','silver']:[];
+ const b=acquiredWeaponUpgrade(a as Combatant&Owner,7),r=acquiredWeaponUpgrade(a as Combatant&Owner,15);
+ const manifold=b===MANIFOLD_ALLOY||r===MANIFOLD_ALLOY;
+ return [...(r===IMPOSSIBLE_ALLOY?['abysium','adamantine','djezet','inubrix','noqual','orichalcum','siccatite']:[]),...(manifold?['cold-iron','silver']:[])];
 }
 type Owner=Pick<CharacterSheet,'id'|'className'|'level'|'feats'>;
 function selectedModification(pc:Owner){
