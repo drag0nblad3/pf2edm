@@ -89,6 +89,8 @@ export function executeBoardConsumable({ pendingHeroReroll, tryNativeDamageItem,
     if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
     const item = activeCombatant.consumables?.find((i) => i.id === itemId && i.quantity > i.usedThisSession);
     if (!item||item.equipmentSourceId===TORCH_SOURCE) return;
+    // A malformed reviewed timed drink must never reach a legacy damage route.
+    if(isPreventiveDoseSource(item)&&item.damageFormula){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Activation unavailable',detail:'This timed dose has an unsupported damage payload.',tone:'info'});return;}
     if(item.category==='bomb'&&item.equipmentSourceId&&item.riderManual){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Activation unavailable',detail:item.riderManual,tone:'info'});return;}
     if(item.category==='scroll'&&item.scrollSpell){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Cast from scroll',detail:'Draw the scroll and use its entry in the Spells tab.',tone:'info'});return;}
 
