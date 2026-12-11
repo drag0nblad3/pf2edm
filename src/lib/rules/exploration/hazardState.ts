@@ -1,6 +1,7 @@
 import type {SceneHazardPlacement} from '../../../types/pf2e';
 import {readHazardCheckEvidence,resolveHazardCheck,type HazardCheckActor} from './hazardChecks';
 import type {DieRoller} from '../resolution/checks';
+import {validRearmCooldown,type RearmCooldown} from '../effects/rearmLifecycle';
 
 type Evidence=NonNullable<ReturnType<typeof readHazardCheckEvidence>>;
 export type SimpleHazardBinding={
@@ -42,6 +43,7 @@ export function bindSimpleStrikeHazard(placement:SceneHazardPlacement,record:unk
 type Identity={placementId:string;sourceId:string};
 export type SimpleHazardState=Identity&(
  {phase:'hidden'|'discovered'|'disabled'}|
+ ({phase:'cooldown'}&RearmCooldown)|
  {phase:'trigger-pending';targetId:string;transactionId:string}|
  {phase:'spent';targetId:string;transactionId:string}
 );
@@ -78,6 +80,8 @@ export function restoreSimpleHazardState(hazard:Identity,value:unknown):SimpleHa
  if(v.placementId!==hazard.placementId||v.sourceId!==hazard.sourceId)return;
  const identity={placementId:hazard.placementId,sourceId:hazard.sourceId};
  if(v.phase==='hidden'||v.phase==='discovered'||v.phase==='disabled')return {...identity,phase:v.phase};
+ if(v.phase==='cooldown'&&typeof v.endedAtSeconds==='number'&&typeof v.readyAtSeconds==='number'&&validRearmCooldown({endedAtSeconds:v.endedAtSeconds,readyAtSeconds:v.readyAtSeconds}))
+  return {...identity,phase:'cooldown',endedAtSeconds:v.endedAtSeconds,readyAtSeconds:v.readyAtSeconds};
  if((v.phase==='trigger-pending'||v.phase==='spent')&&isId(v.targetId)&&isId(v.transactionId))
   return {...identity,phase:v.phase,targetId:v.targetId,transactionId:v.transactionId};
 }
