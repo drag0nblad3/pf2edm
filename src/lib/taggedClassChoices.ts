@@ -125,6 +125,7 @@ export function defaultTaggedClassChoices(className:string,level:number):TaggedC
  return picks;
 }
 export function taggedConstructionOptions(className:string,level:number,choices:readonly TaggedClassChoice[]=[]){
+ if(className!=='Inventor')return Array.from({length:Math.max(0,Math.min(20,level))},(_,i)=>taggedClassChoiceOptions(className,i+1)).flat();
  const known:ImportedFeat[]=[],result:TaggedClassChoiceOption[]=[];
  for(let at=1;at<=Math.max(0,Math.min(20,level));at++){
   // Preserve the original all-options display for existing class groups.
