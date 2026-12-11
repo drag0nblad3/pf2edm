@@ -1,5 +1,5 @@
 import {lightHandCount,illuminationGrant} from '../integration/illumination';
-import {projectArcaneBondItem} from '../spellcasting/wizardArcaneBond';
+import {constructCombatFacts} from '../integration/constructCompanion';
 import {nativeArmorCheckProfile,nativeArmorSpeed,armorSkillCandidates} from '../../armorCheckRules';
 import {companionHp} from '../../campaigns/companionVitality';
 import { familiarOwnerStatistics } from '../../characterCompanionStats';
@@ -27,7 +27,8 @@ import { bestialRageWeapons } from '../integration/bestialRage';
 import { playerClassFeatures, canQuickTemper } from '../../playerRules';
 import { initialHeldEquipmentFromSheet as initHeld } from '../../inventoryState';
 import { resolveEquipmentReference } from '../../equipmentCompendium';
-import { explicitlyDowned, attackProfRankFor, hasCritSpecializationFor, encounterArmorFacts, encounterPartyDailyResources, encounterPlayerSpecials, encounterImplementFacts } from './encounterPartyFacts';
+import { explicitlyDowned, attackProfRankFor, hasCritSpecializationFor, encounterArmorFacts, encounterPartyDailyResources, encounterPlayerSpecials, encounterImplementFacts, settleClassInitiative, classEquipmentFacts } from './encounterPartyFacts';
+import {innovationWeaponTraits} from '../integration/inventorInnovation';
 import { classifyNativeClassFeature, acquiredClassFeatureEdges } from '../../compendium/classFeatureIdentity';
 
 import { CharacterSheet, Combatant, CombatEncounterData, ConditionInstance, MapLightSource, WeaponAttack } from '../../../types/pf2e';
@@ -272,7 +273,7 @@ export function initializeEncounterWithExploration(
         : pc.className==='Swashbuckler'?'swashbuckler' as const:undefined
       :undefined;
     const quickTemperAvailable=pc.className.toLowerCase()==='barbarian'&&canQuickTemper(heavyArmor,conditions);
-    const playerWeapons=availableEncounterWeapons(pc).map(w=>{
+    const playerWeapons=availableEncounterWeapons(pc).map(base=>{const w=innovationWeaponTraits(pc,base);
       const name=w.name.replace(/^\+\d+\s*/,'').replace(/^(?:major |greater )?striking\s+/i,'').trim();
       const item=resolveEquipmentReference(w.equipmentSourceId,[name],'weapon'),usage=item?.usage??'';
       const hands=usage==='held-in-two-hands'?2:usage==='held-in-one-hand'||usage==='held-in-one-plus-hands'?1:undefined;
@@ -354,7 +355,7 @@ export function initializeEncounterWithExploration(
       focusPointsCurrent: pc.focusPointsCurrent,
       focusSpells: [...pc.focusSpells],
       daily: pc.daily ? { ...pc.daily } : undefined,
-      arcaneBondItem:projectArcaneBondItem(pc),
+      ...classEquipmentFacts(pc),
       feats: [...pc.feats,...playerClassFeatures(pc.className).filter(name=>!pc.feats.some(f=>f.name.toLowerCase()===name.toLowerCase())).map(name=>classifyNativeClassFeature(pc.className,pc.level,name))],
       consumables: [...pc.consumables.map((c) => ({ ...c })), ...advancedAlchemyConsumables(pc)],
       formulaBook: pc.formulaBook ? [...pc.formulaBook] : undefined,
@@ -474,7 +475,8 @@ export function initializeEncounterWithExploration(
               : comp.kind === 'familiar'
               ? 'Familiar Minion'
               : `${comp.subtype} Companion${comp.isMature ? ' · Mature' : ''}`,
-          defeated: isEidolon?downed:companionHp(comp)===0,
+          defeated: isEidolon?downed:comp.constructPrototype?comp.constructDestroyed===true:companionHp(comp)===0,
+          ...constructCombatFacts(pc,comp),
           companionKind: comp.kind,
           masterCombatantId: masterId,
           isMature: comp.isMature,
@@ -513,7 +515,7 @@ export function initializeEncounterWithExploration(
     explorationLogs.push({ actorName: pc.name, summary: 'Oracular Warning (cursebound)', detail: warned.detail });
   }
 
-  combatants=finalizeEncounterInitiative(combatants);
+  combatants=settleClassInitiative(finalizeEncounterInitiative(combatants),{encounter,tileMap},explorationLogs);
   return { combatants:refreshEidolonWeaponLinks(combatants), explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };
 }
 

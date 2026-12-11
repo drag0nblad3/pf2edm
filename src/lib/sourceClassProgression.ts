@@ -1,6 +1,7 @@
 import {classProficiencyFloor,classSourceFacts,characterSourceRevision} from './characterSourceFacts';
 import staticRanks from '../data/compendium/class-static-ranks.json';
-import type {ProficiencyRank} from '../types/pf2e';
+import {classLevelFeatureRequirements} from './characterSourceFacts';
+import type {ImportedFeat,ProficiencyRank} from '../types/pf2e';
 import type {ClassProgressionProfile} from './pf2eClassProgression';
 
 export function sourceClassRankFloor(className:string,level:number,subclass?:string){
@@ -53,4 +54,15 @@ export function sourceClassProfile(className:string):ClassProgressionProfile|und
 
 export function sourceNoncasterProfile(className:string):ClassProgressionProfile|undefined{
  return classSourceFacts(className)?.spellcasting===0?sourceClassProfile(className):undefined;
+}
+
+/** Additional rank floors from exact acquired mandatory class choices, not
+ * from the subclass display string. The Reaper's starting ranks are stated
+ * in the source prose; its later upgrades are declarative. */
+export function acquiredClassChoiceRanks(className:string,level:number,feats:readonly ImportedFeat[]):Partial<Record<string,ProficiencyRank>>{
+ if(characterSourceRevision!=='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'||className!=='Necromancer'||level<1)return {};
+ const parent=classLevelFeatureRequirements(className,1)?.find(g=>g.sourceId==='class-features:lM2qUPIKrxDGp5HQ');
+ const id='class-features:u9U4ySRgjX77gwsq';
+ if(!parent||!feats.some(f=>f.id==='class-edge:'+parent.classId+':'+parent.edge+':grant:'+id&&f.level===1&&f.publishedFeatSourceId===id&&(!f.sourceLink||f.sourceLink.documentId===id&&f.sourceLink.revision===characterSourceRevision)))return {};
+ return {martial:level>=11?4:2,medium:level>=13?4:2};
 }
