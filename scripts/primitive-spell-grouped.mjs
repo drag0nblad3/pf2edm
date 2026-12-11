@@ -67,7 +67,8 @@ export function linkedDefenseProgram(sys,effect,rank,requireThat){
  const defenses=rules.flatMap(rule=>{
   requireThat(['Resistance','Weakness'].includes(rule.key)&&Object.keys(rule).every(k=>['key','type','value'].includes(k)),'Unsupported contextual defense rule');
   const m=typeof rule.value==='string'&&/^@item\.level(?:\s*\*\s*([1-9]))?$/.exec(rule.value);
-  const value=m?rank*Number(m[1]??1):rule.value;
+  const f=typeof rule.value==='string'&&/^([1-9])\s*\*\s*floor\(@item\.level\/([2-9])\)$/.exec(rule.value);
+  const value=m?rank*Number(m[1]??1):f?Number(f[1])*Math.floor(rank/Number(f[2])):rule.value;
   const types=Array.isArray(rule.type)?rule.type:[rule.type];
   requireThat(Number.isSafeInteger(value)&&value>0&&types.length>0,'Unsupported defense amount or types');
   return types.map(damageType=>({defense:rule.key==='Resistance'?'resistance':'weakness',damageType,value}));
