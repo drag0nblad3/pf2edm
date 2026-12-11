@@ -51,13 +51,16 @@ const loreRows:readonly {feat:string;name:string;skills:readonly SkillKey[]}[]=[
 /** Source-reviewed fixed acquisitions. The character builder has already
  * validated ancestry/heritage eligibility and assigned the ancestry slot.
  * Exact identity, rather than an arbitrary matching display name, owns the grant. */
+export function ownedFixedAncestrySource(feats:readonly ImportedFeat[],level:number,row:{feat:string;sourceId:string},revision:string){
+ if(isDniFeat(row.feat,row.sourceId))return undefined;
+ return feats.find(f=>f.category==='Ancestry'&&!!f.slot&&f.name===row.feat&&
+   Number.isSafeInteger(f.level)&&f.level>=1&&f.level<=level&&
+   (f.sourceLink?f.sourceLink.documentId===row.sourceId&&f.sourceLink.revision===revision&&
+     (!f.publishedFeatSourceId||f.publishedFeatSourceId===row.sourceId):f.publishedFeatSourceId===row.sourceId));
+}
 export function ownedFixedAncestryLore(feats:readonly ImportedFeat[],level:number){
  return fixedLoreCatalog.records.flatMap(row=>{
-   if(isDniFeat(row.feat,row.sourceId))return [];
-   const root=feats.find(f=>f.category==='Ancestry'&&!!f.slot&&f.name===row.feat&&
-     Number.isSafeInteger(f.level)&&f.level>=1&&f.level<=level&&
-     (f.sourceLink?f.sourceLink.documentId===row.sourceId&&f.sourceLink.revision===fixedLoreCatalog.revision&&
-       (!f.publishedFeatSourceId||f.publishedFeatSourceId===row.sourceId):f.publishedFeatSourceId===row.sourceId));
+   const root=ownedFixedAncestrySource(feats,level,row,fixedLoreCatalog.revision);
    return root?[{...row,skills:row.skills as SkillKey[],root}]:[];
  });
 }
