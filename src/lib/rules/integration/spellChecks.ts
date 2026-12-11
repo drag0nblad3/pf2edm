@@ -55,8 +55,9 @@ export function spellSaveModifierCandidates(spell:SaveModifierSource,target:Comb
 }
 /** Rank of this actual cast, not the spell's minimum compendium rank. */
 export function effectiveSpellRank(spell:SpellRankSource,casterLevel:number):number{
- // An item activation fixes the rank; it never auto-heightens with the bearer.
- if(spell.itemActivation)return spell.itemActivation.rank;
+ // Fixed item activations use their listed rank. Innate cantrips granted by
+ // equipment follow the same automatic heightening as other cantrips.
+ if(spell.itemActivation)return spell.itemActivation.mode==='innate-cantrip'?Math.max(1,Math.ceil(casterLevel/2)):spell.itemActivation.rank;
  if(spell.isCantrip||spell.rank===0||spell.isFocus)return Math.max(1,spell.rank,Math.ceil(casterLevel/2));
  return spell.rank;
 }
