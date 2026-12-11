@@ -34,6 +34,12 @@ assert.deepEqual(strikeLethality({ traits: ['agile'] }, true), { nonlethal: true
 assert.deepEqual(strikeLethality({ traits: ['nonlethal', 'agile'] }), { nonlethal: true, penalty: 0 });
 assert.deepEqual(strikeLethality({ traits: ['Nonlethal'] }, false), { nonlethal: false, penalty: -2 });
 console.log('Nonlethal attack choice passed');
+const wrestlerLethality={side:'pc' as const,level:2,feats:[{id:'wrestler-root',name:'Wrestler Dedication',category:'Archetype',level:2,publishedFeatSourceId:'feats:5npovgLMUlvtot2J'} as ImportedFeat]};
+assert.deepEqual(strikeLethality({traits:['unarmed','nonlethal']},false,wrestlerLethality),{nonlethal:false,penalty:0});
+assert.deepEqual(strikeLethality({traits:['nonlethal']},false,wrestlerLethality),{nonlethal:false,penalty:-2});
+assert.deepEqual(strikeLethality({traits:['unarmed','nonlethal']},undefined,wrestlerLethality),{nonlethal:true,penalty:0});
+assert.equal(strikeLethality({traits:['unarmed','nonlethal']},false,{...wrestlerLethality,level:1}).penalty,-2);
+
 // Stage Fighting (Gladiator level 4) removes only the nonlethal-choice penalty.
 const gladiatorRoot={id:'gladiator-root',name:'Gladiator Dedication',category:'Archetype',level:2,slot:'Free Archetype 2',publishedFeatSourceId:'feats:Dm0YMEvSY0qg0jA0'} as ImportedFeat;
 const stageFighting={id:'stage-fighting',name:'Stage Fighting',category:'Archetype',level:4,slot:'Free Archetype 4',publishedFeatSourceId:'feats:1wTXeBrYU6BVEEOn'} as ImportedFeat;
