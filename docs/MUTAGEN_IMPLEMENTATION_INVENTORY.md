@@ -6,7 +6,7 @@ Pinned equipment catalog revision `7d3884d3ef447afbb4434ec4d0802cceaa615ac7`. Wo
 |---|---:|---|
 | Bendy-Arm Mutagen | 4/4 | Source-reviewed additive reach, scoped Acrobatics, general attack and Strike damage per base weapon die, skill penalties, and exploration Squeeze. Exact-head CI and broader legacy contexts remain unverified. |
 | Bestial Mutagen | 4/4 | Scoped native admission: exact unarmed proficiency, attributes, potency and specialization baseline, no property runes or unknown attack provenance; clock required. Ally/NPC, rune-bearing and broader contexts remain blocked. |
-| Cognitive Mutagen | 2/4 | Greater/Major have persisted creation choices, temporary standard skill/Lore and request/receipt plumbing; gated pending remaining rank-consumer verification. |
+| Cognitive Mutagen | 4/4 | Greater/Major require persisted creation choices, verified capacity and skill/Lore basis; draft activation pending CI. |
 | Deadweight Mutagen | 0/4 | Action-context maneuver check and defense DC, explicit force-movement/prone save context, non-removable source-owned Encumbered. |
 | Drakeheart Mutagen | 0/4 | Armor item bonus and Dex cap comparison against actual armor proficiency, Final Surge (two Strides and expiry), Recall Knowledge drawback. |
 | Energy Mutagen | 0/4 | Creation-time energy choice, typed melee damage rider, other-energy weaknesses; high tiers add active burst. |
@@ -21,7 +21,7 @@ Pinned equipment catalog revision `7d3884d3ef447afbb4434ec4d0802cceaa615ac7`. Wo
 | Quicksilver Mutagen | 4/4 | Exact-head regression and full lifecycle verification. |
 | Sanguine Mutagen | 0/4 | Save context for fatigue-producing effects, positive physical damage event and deterministic extra bleed settlement. |
 | Serene Mutagen | 4/4 | Provisional owned-drink admission; exact-head CI and full exceptional cast-path verification remain open. |
-| Silvertongue Mutagen | 0/4 | All four staged: recipient-specific choice, signed modifiers, temporary rank/Lore and request/receipt plumbing; remaining rank and social outcome verification gates drinking. |
+| Silvertongue Mutagen | 4/4 | Recipient-specific choice, signed modifiers, temporary rank/Lore and rolled social outcome projection; draft activation pending CI. |
 | Stone Body Mutagen | 3/3 | Exact-head regression and full lifecycle verification. |
 | Theatrical Mutagen | 0/4 | Temporary untrained proficiency substitution, action history per round, delayed off-guard drawback and Will/Perception penalties. |
 
@@ -45,8 +45,8 @@ Pinned equipment catalog revision `7d3884d3ef447afbb4434ec4d0802cceaa615ac7`. Wo
 
 - `equipment:wbr6rkyaVYnDhdgV` — Cognitive Mutagen (Lesser) (level 1): provisional native admission
 - `equipment:qpzL9UnTi4cDhy6J` — Cognitive Mutagen (Moderate) (level 3): provisional native admission
-- `equipment:ZGojRKG1yYiVWemR` — Cognitive Mutagen (Greater) (level 11): staged; choice activation coverage gate
-- `equipment:VBK9i74dry8yf8f0` — Cognitive Mutagen (Major) (level 17): staged; choice activation coverage gate
+- `equipment:ZGojRKG1yYiVWemR` — Cognitive Mutagen (Greater) (level 11): provisional native admission; draft verification pending
+- `equipment:VBK9i74dry8yf8f0` — Cognitive Mutagen (Major) (level 17): provisional native admission; draft verification pending
 
 ### Deadweight Mutagen
 
@@ -138,10 +138,10 @@ Pinned equipment catalog revision `7d3884d3ef447afbb4434ec4d0802cceaa615ac7`. Wo
 
 ### Silvertongue Mutagen
 
-- `equipment:YwRAHWW8yUI07sy9` — Silvertongue Mutagen (Lesser) (level 1): staged; choice activation coverage gate
-- `equipment:lIExlUFBKvBue8hb` — Silvertongue Mutagen (Moderate) (level 3): staged; choice activation coverage gate
-- `equipment:uggpIk6vguWFXVli` — Silvertongue Mutagen (Greater) (level 11): staged; choice activation coverage gate
-- `equipment:uD5vRYVOXNJ53sEE` — Silvertongue Mutagen (Major) (level 17): staged; choice activation coverage gate
+- `equipment:YwRAHWW8yUI07sy9` — Silvertongue Mutagen (Lesser) (level 1): provisional native admission; draft verification pending
+- `equipment:lIExlUFBKvBue8hb` — Silvertongue Mutagen (Moderate) (level 3): provisional native admission; draft verification pending
+- `equipment:uggpIk6vguWFXVli` — Silvertongue Mutagen (Greater) (level 11): provisional native admission; draft verification pending
+- `equipment:uD5vRYVOXNJ53sEE` — Silvertongue Mutagen (Major) (level 17): provisional native admission; draft verification pending
 
 ### Stone Body Mutagen
 
