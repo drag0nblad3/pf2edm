@@ -1,3 +1,4 @@
+import {combatTerrainRoster} from './temporaryBattlefieldTerrain';
 import {requiresPrimitiveSecondaryRecipient,requiresPrimitiveActionTargets} from '../../compendium/primitiveSpellDisplay';
 import {basicTimedBuffCoverageIssues} from '../../compendium/basicTimedBuffSpells';
 import type {Combatant,CombatEncounterData,SpellEntry} from '../../../types/pf2e';
@@ -186,6 +187,8 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
          else if(!harmed||harmed.currentHp>opposite.currentHp||harm.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:vitality-opposite-physiology-settlement');
          else if(!harm.receipt.events.some(e=>e.type==='check.degree'&&(e.data as {subjectId?:unknown;statistic?:unknown}).subjectId===opposite.id&&(e.data as {statistic?:unknown}).statistic==='fortitude'))modeIssues.add('probe:vitality-opposite-physiology-no-save');
         }
+        if(primitiveProfile?.areaTerrain&&result.status==='completed'&&!combatTerrainRoster(result.snapshot.state,geometry.encounter).some(z=>z.difficult))modeIssues.add('probe:terrain-not-settled');
+        if(primitiveProfile&&'lightCounteraction' in primitiveProfile.row)modeIssues.add('bind:light-counteraction-unmigrated');
         if(resolved.traits?.includes('attack'))modeIssues.add('bind:spell-attack-fortune-and-response-windows-unmigrated');
         continue;
        }
