@@ -13,7 +13,7 @@ export function DowntimeProjectPanel({pc,days,treasuryGp,freeArchetype,onRecord}
  const crafts=useMemo(()=>pc&&kind==='Crafting'?craftingChoices(pc):[],[pc,kind]);
  const spells=useMemo(()=>pc&&kind==='Learn a Spell'?spellLearningChoices(pc):[],[pc,kind]);
  const retraining=useMemo(()=>pc&&kind==='Retraining'?skillRetrainingChoices(pc,freeArchetype):[],[pc,kind,freeArchetype]);
- const destroyed=pc?.companions?.filter(c=>ownedPrototype(pc,c)&&c.constructDestroyed&&c.currentHp===0)??[];
+ const destroyed=pc?(pc.companions??[]).filter(c=>ownedPrototype(pc,c)&&c.constructDestroyed&&c.currentHp===0):[];
  const craft=crafts.find(e=>e.id===choice),spell=spells.find(s=>s.sourceId===choice),old=retraining.find(r=>r.oldId===oldId);
  const blocked=!pc||days<1||(kind==='Crafting'?(!craft||days<craftSetupDays(pc,craft)||treasuryGp<(craft?.priceGp??Infinity)):
  kind==='Reconstruct Construct'?!destroyed.some(c=>c.id===choice):
