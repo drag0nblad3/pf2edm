@@ -18,7 +18,7 @@ export function enemyEscapeRequest(id:string,actorId:string,stride=false):Action
  * Shared-MAP mounted/companion cases require their own binding. */
 export function nativeEnemyEscapeChoice(state:readonly Combatant[],actorId:string){
  const a=state.find(c=>c.id===actorId);
- if(!a||a.side!=='enemy'||cannotAct(a)||a.escapeLockedThisTurn||a.finisherUsed||a.companionKind||a.mountedOnId||a.mountedRiderId||state.some(c=>c.masterCombatantId===a.id&&c.companionKind==='eidolon')||
+ if(!a||a.side!=='enemy'&&!(a.side==='pc'&&a.conditions.filter(c=>['Grabbed','Restrained','Immobilized'].includes(c.name)).length===1&&a.conditions.some(c=>c.name==='Grabbed'&&c.environmentalRestraint?.suspension))||cannotAct(a)||a.escapeLockedThisTurn||a.finisherUsed||a.companionKind||a.mountedOnId||a.mountedRiderId||state.some(c=>c.masterCombatantId===a.id&&c.companionKind==='eidolon')||
   combatActionRestrictions(a,{id:'escape',traits:['attack']}).length||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name)))return;
  const choice=escapeChoices(a,state,s=>10+resolveCombatSkillCheck(s,'athletics',[]).total+pharyngealJawsBonus(s,a))[0];
  return choice?{a,choice}:undefined;
@@ -30,7 +30,7 @@ function resultFor(a:Combatant,dc:number,natural:number){
 }
 export function createEnemyEscapeHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
  const read=(state:readonly Combatant[],id:string)=>g.turnOwnerId===id?nativeEnemyEscapeChoice(state,id):undefined;
- return {type:ENEMY_ESCAPE,validate(state,i){return read(state,i.action.context.actorId)?[]:[{code:'escape-unavailable',ruleId:ENEMY_ESCAPE,message:'Requires source-backed restraint and eligible enemy acting turn',source}];},
+ return {type:ENEMY_ESCAPE,validate(state,i){return read(state,i.action.context.actorId)?[]:[{code:'escape-unavailable',ruleId:ENEMY_ESCAPE,message:'Requires source-backed restraint and eligible acting turn',source}];},
  begin(state,i,random){
   const row=read(state,i.action.context.actorId);if(!row)throw Error('Escape unavailable');
   const {a,choice}=row,natural=dieRollerFromRandom(random)(20),{total,degree}=resultFor(a,choice.dc,natural);

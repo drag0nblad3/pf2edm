@@ -9,7 +9,7 @@ import type {DieRoller} from '../resolution/checks';
  * approximation and no inferred mapping from a creature description. */
 export type AbilityFrequency='unlimited'|{kind:'scope';scope:'round'|'encounter';limit:number}|{kind:'recharge';clock?:'round';delay:{kind:'fixed';rounds:number}|{kind:'die';sides:4|6|8|10|12}};
 export interface AbilityClock {encounterId:string;round:number;actorTurnIndex?:number}
-export interface AbilityResourceEntry {key:string;policy:Exclude<AbilityFrequency,'unlimited'>;uses:UseRecord[];timers:RechargeTimer[];lastRound:number;lastActorTurn?:number;readyRound?:number}
+export interface AbilityResourceEntry {key:string;policy:Exclude<AbilityFrequency,'unlimited'>;uses:UseRecord[];timers:RechargeTimer[];lastRound:number;lastActorTurn?:number;readyRound?:number;reset?:{round:number;actorTurnIndex?:number}}
 export interface AbilityResourceState {ownerId:string;encounterId:string;entries:AbilityResourceEntry[]}
 const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const exact=(v:Record<string,unknown>,keys:readonly string[])=>Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
@@ -37,12 +37,16 @@ export function validateAbilityResourceState(v:unknown,ownerId:string):string|un
      const token=scopeId(v.encounterId,e.policy.scope,e.lastRound);
      if(e.uses.some(u=>!object(u)||!exact(u,['key','timeSeconds','scopeId'])||u.key!==e.key||u.timeSeconds!==0||u.scopeId!==token))return 'Invalid scope use record';
    }else if(e.policy.clock==='round'){
+     const reset=e.reset;
+     if(reset!==undefined&&(!object(reset)||!exact(reset,['round'])||!positive(reset.round)||reset.round<e.lastRound||!positive(e.readyRound)||reset.round>=e.readyRound))return 'Invalid round recharge reset';
      const max=e.policy.delay.kind==='fixed'?e.policy.delay.rounds:e.policy.delay.sides;
-     if(!exact(e,['key','policy','uses','timers','lastRound','readyRound'])||e.uses.length||e.timers.length||!positive(e.readyRound)||e.readyRound<=e.lastRound||e.readyRound-e.lastRound>max||e.policy.delay.kind==='fixed'&&e.readyRound-e.lastRound!==max)return 'Invalid round recharge state';
+     if(!exact(e,['key','policy','uses','timers','lastRound','readyRound',...(reset===undefined?[]:['reset'])])||e.uses.length||e.timers.length||!positive(e.readyRound)||e.readyRound<=e.lastRound||e.readyRound-e.lastRound>max||e.policy.delay.kind==='fixed'&&e.readyRound-e.lastRound!==max)return 'Invalid round recharge state';
    }else{
-     if(!exact(e,['key','policy','uses','timers','lastRound','lastActorTurn'])||!nonnegative(e.lastActorTurn)||e.uses.length||e.timers.length!==1)return 'Invalid recharge state';
+     const reset=e.reset;
+     if(!exact(e,['key','policy','uses','timers','lastRound','lastActorTurn',...(reset===undefined?[]:['reset'])])||!nonnegative(e.lastActorTurn)||e.uses.length||e.timers.length!==1)return 'Invalid recharge state';
      const timer=e.timers[0],max=e.policy.delay.kind==='fixed'?e.policy.delay.rounds:e.policy.delay.sides;
      if(!object(timer)||!exact(timer,['key','readyTurn'])||timer.key!==e.key||!positive(timer.readyTurn)||timer.readyTurn<=e.lastActorTurn||timer.readyTurn-e.lastActorTurn>max||e.policy.delay.kind==='fixed'&&timer.readyTurn-e.lastActorTurn!==max)return 'Invalid recharge timer';
+     if(reset!==undefined&&(!object(reset)||!exact(reset,['round','actorTurnIndex'])||!positive(reset.round)||reset.round<e.lastRound||!nonnegative(reset.actorTurnIndex)||reset.actorTurnIndex<e.lastActorTurn||reset.actorTurnIndex>=timer.readyTurn))return 'Invalid actor-turn recharge reset';
    }
  }
 }
@@ -54,7 +58,7 @@ function checkedEntry(state:AbilityResourceState|undefined,ownerId:string,key:st
    if(state.encounterId!==clock.encounterId)return {issue:'Encounter resource clock mismatch'};
    // The same owner/encounter clock governs every resource, not merely the
    // selected entry. A different resource key cannot rewind the ledger.
-   if(state.entries.some(e=>e.lastRound>clock.round||clock.actorTurnIndex!==undefined&&e.lastActorTurn!==undefined&&e.lastActorTurn>clock.actorTurnIndex))return {issue:'Reversed encounter resource clock'};
+   if(state.entries.some(e=>e.lastRound>clock.round||(e.reset?.round??0)>clock.round||clock.actorTurnIndex!==undefined&&((e.lastActorTurn??0)>clock.actorTurnIndex||(e.reset?.actorTurnIndex??0)>clock.actorTurnIndex)))return {issue:'Reversed encounter resource clock'};
  }
  const entry=state?.entries.find(e=>e.key===key);
  if(entry&&(!samePolicy(entry.policy,policy)||clock.round<entry.lastRound))return {issue:'Changed policy or reversed encounter clock'};
@@ -65,11 +69,11 @@ function checkedEntry(state:AbilityResourceState|undefined,ownerId:string,key:st
    if(!result.ok)return {issue:result.reason};
  }else if(policy.clock==='round'){
    if(clock.round>Number.MAX_SAFE_INTEGER-100)return {issue:'Invalid recharge round'};
-   if(entry?.readyRound!==undefined&&clock.round<entry.readyRound)return {issue:'Ability is recharging'};
+   if(!entry?.reset&&entry?.readyRound!==undefined&&clock.round<entry.readyRound)return {issue:'Ability is recharging'};
  }else{
    const turn=clock.actorTurnIndex;
    if(!nonnegative(turn)||turn>Number.MAX_SAFE_INTEGER-100||entry?.lastActorTurn!==undefined&&turn<entry.lastActorTurn)return {issue:'Authoritative actor turn index required'};
-   if(!rechargeReady(advanceRecharge(entry?.timers??[],turn),key))return {issue:'Ability is recharging'};
+   if(!entry?.reset&&!rechargeReady(advanceRecharge(entry?.timers??[],turn),key))return {issue:'Ability is recharging'};
  }
  return {entry};
 }
@@ -101,9 +105,18 @@ export function spendAbilityResource(state:AbilityResourceState|undefined,ownerI
    const max=policy.delay.kind==='fixed'?policy.delay.rounds:policy.delay.sides;
    if(!positive(delay)||delay>max||policy.delay.kind==='fixed'&&delay!==max)throw Error('Invalid recorded recharge delay');
    next=policy.clock==='round'?{key,policy:structuredClone(policy),uses:[],timers:[],lastRound:clock.round,readyRound:clock.round+delay}:
-    {key,policy:structuredClone(policy),uses:[],timers:commitRecharge(checked.entry?.timers??[],key,clock.actorTurnIndex!,delay),lastRound:clock.round,lastActorTurn:clock.actorTurnIndex!};
+    {key,policy:structuredClone(policy),uses:[],timers:commitRecharge(checked.entry?.reset?[]:checked.entry?.timers??[],key,clock.actorTurnIndex!,delay),lastRound:clock.round,lastActorTurn:clock.actorTurnIndex!};
  }
  return {ownerId,encounterId:clock.encounterId,entries:[...(state?.entries??[]).filter(e=>e.key!==key),next]};
+}
+
+/** A verified event can end a still-active recharge early. Keep the original
+ * debit and rolled delay plus the exact reset clock: deleting the entry would
+ * erase the ledger's anti-rewind evidence. A subsequent spend replaces it. */
+export function resetCoolingAbilityResource(state:AbilityResourceState|undefined,ownerId:string,key:string,policy:AbilityFrequency,clock:AbilityClock):AbilityResourceState|undefined{
+ if(!state||policy==='unlimited'||policy.kind!=='recharge'||abilityResourceIssue(state,ownerId,key,policy,clock)!=='Ability is recharging')return undefined;
+ const reset=policy.clock==='round'?{round:clock.round}:{round:clock.round,actorTurnIndex:clock.actorTurnIndex!};
+ return {...state,entries:state.entries.map(e=>e.key===key?{...e,reset}:e)};
 }
 
 /** Restore against the encounter's trusted round and, when available, exact
@@ -113,7 +126,7 @@ export function abilityResourceCheckpointIssue(state:AbilityResourceState|undefi
  if(!state)return;
  const issue=validateAbilityResourceState(state,ownerId);
  if(issue)return issue;
- if(!positive(round)||state.entries.some(e=>e.lastRound>round))return 'Ability resource debit is after the checkpoint round';
+ if(!positive(round)||state.entries.some(e=>e.lastRound>round||(e.reset?.round??0)>round))return 'Ability resource debit is after the checkpoint round';
  if(encounterId!==undefined&&state.encounterId!==encounterId)return 'Ability resource encounter differs from authoritative checkpoint';
 }
 

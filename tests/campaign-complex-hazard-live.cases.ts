@@ -1,3 +1,4 @@
+import './campaign-noose-live.cases';
 import './campaign-area-hazard-live.cases';
 import './campaign-hazard-compilation.cases';
 import assert from 'node:assert/strict';

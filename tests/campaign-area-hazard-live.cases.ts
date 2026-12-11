@@ -46,3 +46,27 @@ for(const [sceneId,placementId,level,dc,rank,damage] of [
  assert.equal(explorationCheckpointIssue(session,altered,party.map(pc=>pc.id)),'Invalid hazard receipt');
 }
 console.log('Live published area approaches: actual Starstone scenes, native paid Step, solo/close area, Stand, durable receipts and one-time XP.');
+
+import {publishedAreaDisableChecks} from '../src/lib/rules/exploration/publishedAreaDisable';
+for(const [sceneId,placementId,skill,level,dc,rank] of [
+ ['node-s4-stake-study','hazard-s4-hollow-deadfall','survival',3,20,2],
+ ['node-s5-customs-walkin','hazard-s5-customs-steam','crafting',4,24,4],
+] as const){
+ const session=campaign.sessions.find(s=>s.nodes[sceneId])!,scene=session.nodes[sceneId] as ExplorationScene;
+ const placement=scene.hazardPlacements!.find(h=>h.id===placementId)!;
+ assert.ok(publishedAreaDisableChecks(placement.sourceId).some(e=>e.statistic===skill&&e.dc===dc&&e.minimumRank===rank));
+ const party=makeParty(level).map(pc=>({...pc,skills:{...pc.skills,[skill]:{modifier:30,profRank:rank}},weapons:[],equipment:[],inventory:[]}));
+ const base=progressFor(sceneId,party);
+ base.simpleHazardStates={[placementId]:{placementId,sourceId:placement.sourceId,phase:'discovered'}};
+ const choice={actorId:party[0].id,formation:'scout' as const,disable:skill};
+ assert.ok(areaApproachChoices(scene,base,party).some(c=>c.action.disable===skill));
+ const success=planAreaApproach(session,base,party,choice,'disable-'+placementId,{next:()=>.99})!;
+ assert.ok(success);assert.equal(success.progress.simpleHazardStates?.[placementId].phase,'disabled');assert.equal(success.progress.xpLedger?.[0].xp,8);
+ const weak=party.map(pc=>({...pc,skills:{...pc.skills,[skill]:{modifier:0,profRank:rank}}}));
+ const failure=planAreaApproach(session,base,weak,choice,'bad-disable-'+placementId,{next:()=>0})!;
+ assert.ok(failure);assert.equal(failure.progress.simpleHazardStates?.[placementId].phase,'spent');
+ assert.deepEqual(failure.receipt.request.targetIds,['comb-pc-'+party[0].id]);
+ assert.ok(failure.progress.partyHp[party[0].id]<100);
+ assert.equal(explorationCheckpointIssue(session,failure.progress,party.map(pc=>pc.id)),undefined);
+}
+console.log('Published area disabling: alternative skills, source rank/DC, ordinary disable reward and critical failure area settlement.');
