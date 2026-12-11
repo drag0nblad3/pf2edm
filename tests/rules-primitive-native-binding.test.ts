@@ -211,6 +211,7 @@ console.log('Translated finite condition uses existing duration binder, native t
 import './rules-primitive-predicate.cases';
 
 import './rules-primitive-listed-healing.cases';
+import './rules-authored-forced-movement.cases';
 
  // A dependent condition uses the exact earlier grant, not a same-name
  // condition already present on the recipient.
