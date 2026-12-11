@@ -109,7 +109,7 @@ function resolverFor(actor:Combatant,request:ActionRequest,g:StrikeGeometry){
   if(!hit(state)||!target)throw Error('Post-Strike save requires an actual hit');
   if(target.defeated||target.currentHp<=0||explicitConditionImmunity(target,{name:'Stunned'}))return {changes:[],events:[],trace:[]};
   const window=createDamageWindows(request,decisions,0,g.nowSeconds);
-  const result=resolveNativeSaveResponses(target,saveContext,(subject,natural,extra)=>resolveRolledEffectSave(subject,b.save,natural,b.dc,[],extra),dieRollerFromRandom(random),window,g.outcomeWindows===true);
+  const result=resolveNativeSaveResponses(target,saveContext,(subject,natural,extra)=>resolveRolledEffectSave(subject,b.save,natural,b.dc,[],extra,actorFor(state,actor.id)?.traits),dieRollerFromRandom(random),window,g.outcomeWindows===true);
   window.finish();
   const outcome=resolveExplicitSaveOutcome(b.outcomes,result.degree,[],{originId:actor.id,targetId});
   const event=(suffix:string,type:'check.degree'|'condition.apply',data:Record<string,Json>)=>({id:i.occurrenceId+':'+suffix,type,transactionId:request.id,actorId:actor.id,actionId:b.source.id,targetIds:[targetId],data});

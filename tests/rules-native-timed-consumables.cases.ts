@@ -374,6 +374,11 @@ for(const [id,bonus,seconds,kind] of [
   assert.equal(value(after,origin,affliction,120+seconds),base);
   assert.equal(value({...after,conditions:[{...effect,value:99}]},origin,affliction),base);
   assert.equal(resolveRolledEffectSave(after,save,10,15,['poison'],[],origin,{affliction,effectClock:{nowSeconds:120}}).rollTotal,10+base+bonus);
+  const spell={id:'scoped-dose-spell',name:'Devil spell fixture',rank:1,traits:['divine']} as Parameters<typeof resolveSpellSave>[2];
+  const devil={level:1,id:'devil',traits:['devil']},demon={...devil,traits:['demon']};
+  const spellBase=resolveSpellSave(devil,owner,spell,save,10,15).rollTotal;
+  assert.equal(resolveSpellSave(devil,after,spell,save,10,15).rollTotal,spellBase+(kind==='devil'?bonus:0));
+  assert.equal(resolveSpellSave(demon,after,spell,save,10,15).rollTotal,resolveSpellSave(demon,owner,spell,save,10,15).rollTotal);
  }
  assert.equal(after.currentHp,owner.currentHp);
  assert.equal(after.actionsRemaining,2);
@@ -383,3 +388,5 @@ for(const [id,bonus,seconds,kind] of [
 console.log('Eight scoped/dynamic drink variants: swimming movement, actual save resolution, negative scopes and elapsed expiry');
 
 import {resolveRolledEffectSave} from '../src/lib/rules/combat/statistics';
+
+import {resolveSpellSave} from '../src/lib/rules/integration/spellChecks';
