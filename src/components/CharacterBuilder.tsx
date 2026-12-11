@@ -45,7 +45,7 @@ import { fixedHeritageSkills, replaceableHeritageSkills, heritageMagicSpec, heri
 import { auditAncestryFeatSlots, validAncestryBoosts, ancestryLanguagePlan } from '../lib/ancestryFeatSlots';
 import { auditGeneralFeatSlots, generalSkillFeatIdentity } from '../lib/generalFeatSlots';
 import {assuranceSkill} from '../lib/rules/exploration/medicineFeats';
-import {additionalLoreChoice,skillTrainingChoice,loreAssuranceChoice,loreIdentity} from '../lib/rules/exploration/skillTrainingFeats';
+import {additionalLoreChoice,skillTrainingChoice,loreAssuranceChoice,loreIdentity,specialtyCraftingChoice} from '../lib/rules/exploration/skillTrainingFeats';
 
 const isArchetypeFeat = (f: CompendiumFeat) => f.t.includes('archetype');
 const isDedicationFeat = (f: CompendiumFeat) => f.t.includes('archetype') && /dedication$/i.test(f.n);
@@ -275,6 +275,12 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
       const lore=additionalLoreChoice(name);
       if(!lore)return 'Enter Additional Lore (specific field) using the custom feat field.';
       if(lore===loreIdentity(selectedBackground.loreName)||draft.selectedFeats.some(f=>additionalLoreChoice(f)===lore))return 'Choose a new Lore field.';
+    }
+    if(canonicalFeatName(name)==='specialty crafting'){
+      const specialty=specialtyCraftingChoice(name);
+      if(!specialty)return 'Choose a specialty in the Specialty Crafting selector.';
+      if((builderCtx.skills.crafting??0)<2)return 'Specialty Crafting requires trained Crafting.';
+      if(draft.selectedFeats.some(f=>specialtyCraftingChoice(f)===specialty))return 'Specialty already selected.';
     }
     if(canonicalFeatName(name)==='skill training'){
       const skill=skillTrainingChoice(name);
