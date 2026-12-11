@@ -10,6 +10,7 @@
     {"sourceId":"feats:RcIJECtYnV9Vi8CK","feat":"Bugbear Lore","name":"Bugbear Lore","skills":["intimidation","stealth"],"additional":true},
     {"sourceId":"feats:tymFMTQHBXwdUoUg","feat":"Centaur Lore","name":"Centaur Lore","skills":["medicine","nature"],"additional":true},
     {"sourceId":"feats:kBxgo589ctJsBwJj","feat":"Conrasu Lore","name":"Conrasu Lore","skills":["crafting","occultism"],"additional":false},
+    {"sourceId":"feats:EuSnDtbpgphIpYNx","feat":"Faun Lore","name":"Faun Lore","skills":["acrobatics","performance"],"additional":true},
     {"sourceId":"feats:izuErgHfh90KctAL","feat":"Fetchling Lore","name":"Netherworld Lore","skills":["occultism","stealth"],"additional":true},
     {"sourceId":"feats:JQTP0XdI1XVAvBIn","feat":"Ghoran Lore","name":"Ghoran Lore","skills":["arcana","nature"],"additional":false},
     {"sourceId":"feats:vNDCXpumBONpk5JO","feat":"Goloma Lore","name":"Goloma Lore","skills":["survival","stealth"],"additional":false},
