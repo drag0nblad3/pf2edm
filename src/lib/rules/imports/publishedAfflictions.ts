@@ -80,11 +80,23 @@ function lowVenomReview(s:typeof lowVenoms[number]):ReviewedAfflictionOperations
  return {definition:{id:'poison:'+s.slug,kind:'poison',maximumSeconds:s.rounds*6,stages:s.stages.map(effectIds=>({intervalSeconds:6,effectIds}))},
   effects:operations.map(o=>({effectId:o.effectId,lifetime:o.kind==='damage'?'instant':'stage-bound'})),operations};
 }
+const spiderSwarm={rootId:'pathfinder-monster-core:NcYbJS5PWBGdNDqh',itemId:'NIgj8uAlgosxMdVf',abilityItemId:'bEsmMOS1PqhLHHbh'} as const;
+const swarmText="Each enemy in the spider swarm's space takes @Damage[1d4[piercing]|options:area-damage] damage with a @Check[reflex|dc:14|basic|options:area-effect] save.\n\nA creature that fails its save is exposed to spider swarm venom.";
+const swarmVenom:ReviewedAfflictionOperations={
+ definition:{id:'poison:spider-swarm-venom',kind:'poison',maximumSeconds:24,stages:[{intervalSeconds:6,effectIds:['one','enfeebled']},{intervalSeconds:6,effectIds:['d4','enfeebled']}]},
+ effects:[{effectId:'one',lifetime:'instant'},{effectId:'d4',lifetime:'instant'},{effectId:'enfeebled',lifetime:'stage-bound'}],
+ operations:[{effectId:'one',kind:'damage',formula:'1',damageType:'poison'},{effectId:'d4',kind:'damage',formula:'1d4',damageType:'poison'},{effectId:'enfeebled',kind:'condition',conditionId:'enfeebled',name:'Enfeebled',value:1}]
+};
 const sources=[
  {rootId:'pathfinder-monster-core:iIJPJcDT8wlJ8z5M',itemId:'Mjlek9OZ25Tga7Cg',slug:'filth-fever',strikeId:'yLnwKltbJHYpn8qC'},
  {rootId:'pathfinder-monster-core:6wPW2dvpt86Ou6bL',itemId:'DiGgJNOY5Na3eYp8',abilityItemId:'LTwSnVSVWZeWrLAC'},
 ] as const;
 export function publishedAffliction(rootId:string){
+ if(rootId===spiderSwarm.rootId){
+  const root=lookupCreature(rootId);
+  if(!root||root.level!==0||root.abilities.filter(a=>a.name==='Spider Swarm Venom'&&a.action==='passive'&&a.actions===null&&JSON.stringify(a.traits)===JSON.stringify(['poison'])&&a.text==='Saving Throw @Check[fortitude|dc:14]\\n\\n\\nMaximum Duration 4 rounds\\n\\nStage 1 @Damage[1[poison]] and Enfeebled 1 (1 round)\\n\\nStage 2 @Damage[1d4[poison]] and enfeebled 1 (1 round)'.replace(/\\\\n/g,'\n')).length!==1||root.abilities.filter(a=>a.name==='Swarming Bites'&&a.action==='action'&&a.actions===1&&a.text===swarmText&&a.traits.length===0).length!==1)return;
+  return {source:{...spiderSwarm},save:'fortitude' as const,dc:14,review:structuredClone(swarmVenom),traits:['poison'] as readonly string[],sourceLevel:0};
+ }
  const venom=lowVenoms.find(s=>s.rootId===rootId);
  if(venom){
   const root=lookupCreature(rootId);
@@ -109,6 +121,6 @@ export function publishedAffliction(rootId:string){
 
 /** Rebind the exact source item after the exposing creature leaves combat. */
 export function publishedAfflictionByItem(sourceItemId:string){
- const source=[...sources,waspSource,...lowVenoms].find(s=>s.rootId+'/item:'+s.itemId===sourceItemId);
+ const source=[...sources,waspSource,spiderSwarm,...lowVenoms].find(s=>s.rootId+'/item:'+s.itemId===sourceItemId);
  return source&&publishedAffliction(source.rootId);
 }

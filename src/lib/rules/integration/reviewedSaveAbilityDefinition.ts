@@ -5,6 +5,7 @@ import {validateExplicitSaveOutcomes} from './spellSaveOutcomes';
 import {validAbilityFrequency,type AbilityFrequency} from './abilityResources';
 import {isCompiledSpeedPenaltyMember,type CompiledEffectDefinition} from '../effects/compiledEffects';
 import {liveCompiledEffectIssue} from './liveCompiledEffects';
+import {publishedAfflictionByItem} from '../imports/publishedAfflictions';
 import type {DegreeOfSuccess} from '../../../types/pf2e';
 
 type TargetSpec={kind:'single-hostile';rangeFt:number}|{kind:'multi-hostile';rangeFt:number;min:number;max:number}|{kind:'area';shape:'burst'|'cone'|'line'|'emanation';rangeFt:number;sizeFt:number;includeOrigin:boolean};
@@ -32,6 +33,8 @@ export interface ReviewedSaveAbility {
  outcomes:SpellSaveOutcomes;
  /** Trusted linked effect applied only at the specified save degrees. */
  timedPenalty?:{definition:CompiledEffectDefinition;degrees:readonly DegreeOfSuccess[]};
+ /** Exact secondary exposure after a failed primary save in the origin footprint. */
+ occupiedAffliction?:{sourceItemId:string};
 }
 /** Trusted player-derived definition; only a native ownership binder may supply one. */
 export type OwnedDoseConsumption={sourceId:string;applicationId:string;expiresAtSeconds:number};
@@ -53,7 +56,7 @@ const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
  const raw:unknown=d;
  if(!record(raw))return 'Incomplete or unknown ability fields';
- const common=['id','source','frequency','actions','traits','save','dc','magical','target','damage','outcomes',...(Object.hasOwn(raw,'timedPenalty')?['timedPenalty']:[])];
+ const common=['id','source','frequency','actions','traits','save','dc','magical','target','damage','outcomes',...(Object.hasOwn(raw,'timedPenalty')?['timedPenalty']:[]),...(Object.hasOwn(raw,'occupiedAffliction')?['occupiedAffliction']:[])];
  if(!exact(raw,isOwnedSaveAbility(d)?[...common,'owner',...(Object.hasOwn(raw,'consumeDose')?['consumeDose']:[])]:[...common,'revision','fingerprint','creatureId','nativeAbility','review',...(Object.hasOwn(d,'authoredIndex')?['authoredIndex']:[])]))return 'Incomplete or unknown ability fields';
  if(!str(d.id)||!d.source||!str(d.source.id)||!str(d.source.name)||d.id!==d.source.id)return 'Missing source provenance';
  if(isOwnedSaveAbility(d)?d.owner!=='player'||(d.consumeDose?d.source.kind!=='item':d.source.kind!=='feat'):!str(d.revision)||!str(d.fingerprint)||!str(d.creatureId)||d.source.kind!=='creature'||!str(d.source.origin)||d.review!=='complete')return 'Missing source provenance';
@@ -77,6 +80,11 @@ export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
     new Set(p.degrees).size!==p.degrees.length||p.degrees.some(x=>x!=='failure'&&x!=='criticalFailure')||
     p.definition?.source?.kind!=='creature'||p.definition.members?.length!==1||!isCompiledSpeedPenaltyMember(p.definition.members[0])||
     p.definition.duration?.kind!=='origin-start-or-elapsed'||liveCompiledEffectIssue(p.definition))return 'Unsupported linked save penalty';
+ }
+ if(Object.hasOwn(raw,'occupiedAffliction')){
+  const p=d.occupiedAffliction,b=p&&publishedAfflictionByItem(p.sourceItemId);
+  if(isOwnedSaveAbility(d)||!p||!record(p)||!exact(p,['sourceItemId'])||!b||!('abilityItemId' in b.source)||b.source.rootId!==d.source.origin||
+    d.target.kind!=='area'||d.target.shape!=='emanation'||d.target.includeOrigin||d.target.sizeFt!==5||d.save!=='reflex'||d.magical||d.actions!==1||d.frequency!=='unlimited')return 'Unbound occupied-space affliction';
  }
  const outcomeIssue=validateExplicitSaveOutcomes(d.outcomes);
  if(outcomeIssue)return outcomeIssue;
