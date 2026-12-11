@@ -1,5 +1,5 @@
 import type {Combatant} from '../../../types/pf2e';
-import type {ActionDefinition,Json,RuleSource,StateChange} from '../core/contracts';
+import type {ActionDefinition,Json,RuleSource,StateChange,RuleEvent} from '../core/contracts';
 import type {EffectInvocation} from '../core/effectRegistry';
 import type {PrimitiveNativeContract} from '../core/primitiveNativeBinding';
 import type {MutationPort} from '../core/transactions';
@@ -42,7 +42,9 @@ export function nativePrimitiveEnvironmentalStrike(lookup:(id:string)=>ActionDef
   begin(state,v,rng){
    const {p,ctx,instance,a,targetId}=invoke(state,v),{r,dice}=settle(state,p,a,dieRollerFromRandom(rng));
    const event={transactionId:instance.rootId,actorId:ctx.actorId,actionId:instance.actionId,instance,targetIds:[targetId]};
-   return {status:'continue',outcome:r.check.degree,trace:[],events:[{...event,id:v.occurrenceId+':check',type:'check.degree',data:{natural:r.check.natural,total:r.check.total,dc:r.check.dc,degree:r.check.degree}},...(r.result?[{...event,id:v.occurrenceId+':damage',type:'damage.after' as const,data:{amount:r.result.damage,hpLost:r.hpLost,damageType:p.damageType}}]:[])],
+   const events:RuleEvent[]=[{...event,id:v.occurrenceId+':check',type:'check.degree',data:{natural:r.check.natural,total:r.check.total,dc:r.check.dc,degree:r.check.degree}}];
+   if(r.result)events.push({...event,id:v.occurrenceId+':damage',type:'damage.after',data:{amount:r.result.damage,hpLost:r.hpLost,damageType:p.damageType}});
+   return {status:'continue',outcome:r.check.degree,trace:[],events,
     changes:[{id:v.occurrenceId+':strike',type,entityId:targetId,source:v.action.definition.source,data:{actionId:v.action.definition.id,effectId:v.effect.id,transactionId:instance.rootId,originId:ctx.actorId,dice:json(dice),degree:r.check.degree,amount:r.amount,hpLost:r.hpLost}}]};
   }
  },bind(op,review,a){
