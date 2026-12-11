@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {timedConsumableGrant,reviewedTimedDoseExpiresWithin} from '../src/lib/rules/integration/timedConsumableEffects';
 import type {Combatant,ConsumableItem} from '../src/types/pf2e';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
 import {routeNativeHealingConsumable} from '../src/lib/rules/integration/nativeHealingConsumable';
@@ -76,3 +77,28 @@ for(const [id,bonus,speed,seconds] of [
  assert.equal(probePartyConsumables({...owner,sourceCharacterId:'quicksilver-probe'},g.encounter)[0].activationVerified,true);
 }
 console.log('Four Quicksilver tiers: actual damage, non-recoverable loss, temp HP, source expiry, combat/session healing and typed attack stacking');
+
+/** Nightly rest is a proven eight-hour interval, even without a precise clock.
+ * Do not perpetuate short timed bonuses, or truncate a 24-hour absolute grant. */
+{
+ const make=(id:string,now:number|undefined=120)=>{
+  const source=lookupEquipment('equipment:'+id)!;
+  const item:ConsumableItem={id:'rest-dose:'+id,name:source.n,equipmentSourceId:source.id,category:'elixir',quantity:1,usedThisSession:0};
+  const grant=timedConsumableGrant(item,now,hero.id);
+  assert.ok(grant);
+  return grant;
+ };
+ const short=['5ftFTiKY0BMvhzL9','FZ6SMwiei6NnEp3e','cqTCg6C0lvYUKQmx','xE0EdDrf734l2fQH','mj9i9GeQTADByNPZ','TMtQnY6yvIRCpK9v','1kNp6yOS0aZPBPzZ','ktjFOp3U0wQD9t0Z','mHTOxBHwCnChS12G'].map(id=>make(id));
+ const long=make('UqinuuCWePTYGhVO');
+ const forged={...short[0],sourceId:'equipment:unknown'};
+ const partialLong={...make('UqinuuCWePTYGhVO',NaN),durationRounds:120};
+ assert.ok(short.every(c=>reviewedTimedDoseExpiresWithin(c,28800)));
+ assert.equal(reviewedTimedDoseExpiresWithin(long,28800),false);
+ assert.equal(reviewedTimedDoseExpiresWithin(forged,28800),false);
+ assert.equal(reviewedTimedDoseExpiresWithin(partialLong,28800),true);
+ assert.equal(reviewedTimedDoseExpiresWithin(short[0],-1),false);
+ const pc={maxHp:50,level:5};
+ const rest=settleNightlyVitality(pc,40,[...short,long,forged,partialLong],10);
+ assert.deepEqual(rest.conditions,[long,forged]);
+ assert.equal(rest.hp,50);
+}
