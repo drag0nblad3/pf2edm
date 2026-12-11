@@ -85,6 +85,8 @@ export function afflictionTreatmentModifiers(target:Target,treatment:AfflictionT
 }
 
 /** The same validated receipt upgrades only its own next scheduled save. */
+export function afflictionTreatmentDegree(target:Target,treatment:AfflictionTreatment|undefined,degree:SaveDegree):SaveDegree;
+export function afflictionTreatmentDegree(target:Target,treatment:AfflictionTreatment|undefined,degree:SaveDegree|undefined):SaveDegree|undefined;
 export function afflictionTreatmentDegree(target:Target,treatment:AfflictionTreatment|undefined,degree:SaveDegree|undefined):SaveDegree|undefined{
  if(treatment)afflictionTreatmentModifiers(target,treatment);
  return degree==='success'&&treatment?.robustRecoveryOwner!==undefined?'criticalSuccess':degree;

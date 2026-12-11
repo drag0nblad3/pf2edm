@@ -308,7 +308,7 @@ assert.equal(planNativeEffectLifecycle(choiceState,'giver','giver','recipient','
 import {settlePersistentRecovery,persistentRecoveryDC} from '../src/lib/rules/integration/persistentDamage';
 import {classifyImportedFeat as recoveryFeat} from '../src/lib/pf2eCompendium';
 const persistentFire={name:'Persistent Damage' as const,damageType:'fire',damageFormula:'2'};
-const fireRecoveryActor={...turnActor,level:1,skillRanks:{nature:2},feats:[recoveryFeat('Stifle Flames','Skill',1)],conditions:[persistentFire]};
+const fireRecoveryActor={...turnActor,level:1,skillRanks:{nature:2 as const},feats:[recoveryFeat('Stifle Flames','Skill',1)],conditions:[persistentFire]};
 assert.equal(persistentRecoveryDC(fireRecoveryActor,'fire'),10);
 assert.equal(persistentRecoveryDC({...fireRecoveryActor,feats:[]},'fire'),15);
 assert.equal(persistentRecoveryDC(fireRecoveryActor,'bleed'),15);
