@@ -7,6 +7,7 @@ import type {RuleEvent,ReactionChoice} from '../core/contracts';
 import {createMovementWindowHandler,type MovementPoint} from './movementWindows';
 import type {GroundGeometry} from './groundMovement';
 import {actorFor,mutate} from './basicCombatState';
+import {openingMoveProfile} from './gunslingerOpeningMove';
 import {movementMode,FLY,SWIM} from './basicCombatRegistry';
 import {movementTraversalProfile,movementTraversalStep} from '../combat/movementTraversal';
 import {diagonalSteps} from '../combat/gridGeometry';
@@ -83,7 +84,7 @@ return createMovementWindowHandler<Combatant[]>({
     const step=movementTraversalStep(actor,from,to,geometry.tileMap,profile,diagonalSteps(actor),progress.ruggedUsed,blockingMovementEnemies(actor,to,state).length>0);
     if(!step)return null;
     const spentFt=progress.spentFt+step.cost;
-    const allowance=movementAllowanceFt(actor,state,mode,mode==='fly'?reviewedFlySpeed(actor):undefined);
+    const allowance=movementAllowanceFt(actor,state,mode,mode==='fly'?reviewedFlySpeed(actor):undefined,openingMoveProfile(invocation.action.definition.id)?.stepDistance);
     return spentFt<=allowance?{spentFt,ruggedUsed:step.ruggedUsed}:null;
   },
   start:(state,invocation)=>startSpecialMovement(state,invocation),
