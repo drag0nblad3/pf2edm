@@ -2,7 +2,7 @@ import type {ImportedFeat,SpellEntry} from '../../../types/pf2e';
 import {listCompendiumSpells,lookupCompendiumSpell,normalizeRulesName} from '../../pf2eRulesCompendium';
 import {resolveSpellEntry} from '../../pf2eCompendium';
 
-import {necromancerSelection} from './necromancerChoices';
+import {NECROMANCER_SUBCLASSES,necromancerSelection} from './necromancerChoices';
 export {NECROMANCER_SUBCLASSES,necromancerSelection} from './necromancerChoices';
 const book='Pathfinder Impossible Magic';
 export function necromancerChoiceFeatures(label:string):ImportedFeat[]{
@@ -34,14 +34,33 @@ export function necromancerInitialDirge(cantrips:readonly string[],ranked:readon
   // Harm is an explicit class grant, not an ordinary occult-list selection.
   ...(harm?.sourceId==='spells:wdA52JJnsuQWeyqz'&&harm.r===1&&!harm.fo?[{...resolveSpellEntry(harm.n,1,'occult',level),publishedSpellSourceId:harm.sourceId,sourceBook:harm.src}]:[])];
 }
+type GraveGrant=readonly [name:string,id:string,rank:0|1];
+const mandatoryGraveGrants:readonly GraveGrant[]=[
+ ['Necrotic Bomb','spells:cg1l2AxBenLU6JFE',1],['Create Thrall','spells:1JaRoJvlf8EPvnnD',0],['Thrall Charge','spells:NWDTNTpfPEc821pu',0],
+];
+function graveGrants(label:string):readonly GraveGrant[]{
+ const selected=necromancerSelection(label);
+ return selected?[...mandatoryGraveGrants,[selected.spell,selected.spellId,1]]:[];
+}
+const graveSourceIds=new Set(NECROMANCER_SUBCLASSES.flatMap(label=>graveGrants(label).map(g=>g[1])));
+export const isNecromancerGraveSpell=(spell:Pick<SpellEntry,'publishedSpellSourceId'>)=>graveSourceIds.has(spell.publishedSpellSourceId??'');
+/** A grave cantrip has no ordinary focus identity in the compact archive.
+ * Admit that exception only after the class grant selects the exact source. */
+function resolveGraveGrant([name,id,rank]:GraveGrant,level:number):SpellEntry|undefined{
+ const hit=lookupCompendiumSpell(name);
+ if(!Number.isSafeInteger(level)||level<1||level>20||hit?.sourceId!==id||hit.r!==rank||!hit.t.includes('necromancer')||
+   (rank===0?!hit.t.includes('cantrip'):!hit.fo))return;
+ const entry=resolveSpellEntry(hit.n,rank===0?0:Math.ceil(level/2),'focus',level,true);
+ if(entry.publishedSpellSourceId&&entry.publishedSpellSourceId!==id)return;
+ // Acquisition and display only. Do not substitute generic summon or damage.
+ return {...entry,publishedSpellSourceId:id,sourceBook:hit.src,traits:hit.t,description:hit.d,rank:rank===0?0:Math.ceil(level/2),tradition:'focus',isCantrip:rank===0,isFocus:true,manualOnly:true,ruleStatus:'resolved'};
+}
 export function necromancerGraveSpells(label:string,level:number):SpellEntry[]{
- const selected=necromancerSelection(label);if(!selected)return [];
- const grants=[['Necrotic Bomb','spells:cg1l2AxBenLU6JFE',1],[selected.spell,selected.spellId,1],['Create Thrall','spells:1JaRoJvlf8EPvnnD',0],['Thrall Charge','spells:NWDTNTpfPEc821pu',0]] as const;
- return grants.flatMap(([name,id,rank])=>{
-  const hit=lookupCompendiumSpell(name);
-  if(hit?.sourceId!==id||hit.r!==rank)return [];
-  const entry=resolveSpellEntry(hit.n,rank,'occult',level,true);
-  // Thrall lifecycle is not yet implemented; never substitute generic summon or damage.
-  return entry.publishedSpellSourceId===id?[{...entry,manualOnly:true}]:[];
- });
+ const spells=graveGrants(label).map(g=>resolveGraveGrant(g,level));
+ return spells.every((s):s is SpellEntry=>!!s)?spells:[];
+}
+export function refreshNecromancerGraveSpell(spell:SpellEntry,label:string,level:number):SpellEntry|undefined{
+ const grant=graveGrants(label).find(g=>g[0]===spell.name&&g[1]===spell.publishedSpellSourceId);
+ const fresh=grant&&resolveGraveGrant(grant,level);
+ return fresh?{...fresh,id:spell.id}:undefined;
 }
