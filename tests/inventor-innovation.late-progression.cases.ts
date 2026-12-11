@@ -125,3 +125,27 @@ function initial(label:string){
   else assert.equal(first.reachFt,10);
  }
 }
+
+/** Prior modifications can occupy later slots without replacing the original
+ * physical weapon or granting their effects to another copy. */
+{
+ const choices=taggedClassChoiceOptions('Inventor',1).find(o=>o.flag==='innovation')!.options;
+ const choice=choices.find(o=>o.includes('Dynamic Weighting, versatile B'))!;
+ const {picks,sheet}=initial(choice),binding=projectWeaponInnovation(sheet)!;
+ assert.ok(binding);
+ const base=sheet.weapons.find(w=>w.id===binding.weaponId)!;
+ for(const [label,traits] of [['Entangling Form',['Disarm','Grapple','Trip']],['Aerodynamic Construction',['Sweep','Versatile S']]] as const){
+  const selected=[...picks,breakPick(label),boost,revolutionPick('Manifold Alloy')];
+  assert.ok(validTaggedConstructionChoices('Inventor',15,selected));
+  const feats=directClassFeatureRecords('Inventor',15,selected).records,owner={...sheet,level:15,feats};
+  const projected=innovationWeaponTraits(owner,base);
+  for(const t of traits)assert.ok(projected.traits.includes(t));
+  assert.deepEqual(innovationWeaponTraits(owner,projected),projected);
+  const other={...base,id:'other-copy'};
+  assert.equal(innovationWeaponTraits(owner,other),other);
+  const a:Combatant={...actor,level:15,feats,weapons:[projected,other],weaponInnovation:binding,heldWeaponHands:{[base.id]:1}};
+  assert.deepEqual(innovationWeaponMaterialGrants(a,projected),['cold-iron','silver']);
+  assert.deepEqual(innovationWeaponMaterialGrants(a,other),[]);
+  assert.ok(!validTaggedConstructionChoices('Inventor',15,[...picks,breakPick(label),boost,revolutionPick(label)]));
+ }
+}
