@@ -132,7 +132,8 @@ import {applyCombatDamage as applyRegenerationDamage} from '../src/lib/rules/int
  const ally={...foe,id:'trade-healing-ally',side:'pc' as const,x:caster.x,y:caster.y+1,currentHp:1,maxHp:30};
  const option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
  assert.ok(option);assert.equal(option.kind,'cantrip');assert.equal(option.casterIndex,-1);
- assert.ok(primitiveSpellRow(option.spell,caster,1,ally.id)?.nativeOnly);
+ assert.equal(option.spell.publishedSpellSourceId,'spells:4U2ZV1v38D0y2CRl','Exact source identity for an owned focus hex cantrip');
+ assert.ok(primitiveSpellRow(option.spell,caster,1,ally.id)?.nativeOnly,JSON.stringify(option.spell));
  const initial=initialCombatantSnapshot([caster,foe,ally]);
  const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:1 as const};
  for(const programChoice of [undefined,foe.id,'absent-ally']){

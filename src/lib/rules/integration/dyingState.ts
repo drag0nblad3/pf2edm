@@ -65,7 +65,7 @@ export function settleDyingRecovery(actor:Combatant,degree:DegreeOfSuccess,regen
  if(!hasCondition(actor,'Dying')||actor.defeated)return {actor,value:old};
  const limit=deathThreshold(actor);
  const outcome=resolveRecovery(combatVitality(actor),degree,dyingMaximum(actor),regenerating||compiledRegenerationPreventsDeath(actor));
- const daily=outcome.dead?toughToKillProtection(actor,outcome.dying,limit,old):undefined;
+ const daily=toughToKillProtection(actor,outcome.dying,limit,old);
  const recovered=daily?{...outcome,dying:2,dead:false}:outcome;
  const value=Math.min(limit,recovered.dying);
  const without=removeCondition(actor.conditions,'Dying');
