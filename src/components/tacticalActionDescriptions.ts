@@ -1,3 +1,4 @@
+import {constructClimbSpeed} from '../lib/rules/integration/constructCompanion';
 import {reviewedSwimSpeed} from '../lib/rules/combat/waterMovement';
 import {reviewedFlySpeed} from '../lib/rules/combat/reachability';
 import type {Combatant} from '../types/pf2e';
@@ -44,8 +45,8 @@ export function tacticalActionDescriptions(activeCombatant:Combatant|undefined){
     {
       mode: 'climb',
       label: 'Climb',
-      shortDesc: 'Scale +7.5ft',
-      rules: 'Scale steep ledges or +7.5 ft elevation drops using Athletics.',
+      shortDesc: activeCombatant&&constructClimbSpeed(activeCombatant)!==undefined?constructClimbSpeed(activeCombatant)+' ft':'Scale +7.5ft',
+      rules: activeCombatant&&constructClimbSpeed(activeCombatant)!==undefined?'Use your climb Speed to ascend or descend ordinary climbable surfaces without an Athletics check.':'Scale steep ledges or +7.5 ft elevation drops using Athletics.',
     },
     {
       mode:'leap',label:'Leap',shortDesc:activeCombatant?horizontalLeapDistance(activeCombatant)+' ft':'Horizontal',rules:'Jump horizontally in a straight line without an Athletics check. This board supports level-ground trajectories.'
