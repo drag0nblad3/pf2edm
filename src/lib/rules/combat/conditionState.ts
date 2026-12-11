@@ -1,3 +1,4 @@
+import {isPrototypeConstruct} from '../integration/constructCompanion';
 import {advanceFirstActionCondition} from '../effects/firstActionCondition';
 import {reconcileCombatTemporaryHp,advanceCombatTemporaryHp} from '../integration/combatTemporaryHp';
 import {detectionFor} from './stealthDetection';
@@ -188,6 +189,7 @@ export function tickConditionDurations(
 /** True when the creature can't act (for flanking, reactions and turns). */
 export function cannotAct(c: Combatant): boolean {
   return (
+    isPrototypeConstruct(c)&&c.currentHp===0 ||
     c.defeated ||
     hasCondition(c, 'Dying') ||
     hasCondition(c, 'Unconscious') ||
