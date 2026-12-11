@@ -4,7 +4,7 @@ Pinned equipment catalog revision `7d3884d3ef447afbb4434ec4d0802cceaa615ac7`. Wo
 
 | Family | Provisional / total | Remaining authority |
 |---|---:|---|
-| Bendy-Arm Mutagen | 0/4 | Reach projection plus action-scoped Acrobatics, attack and per-die weapon damage penalties. |
+| Bendy-Arm Mutagen | 4/4 | Source-reviewed additive reach, scoped Acrobatics, general attack and Strike damage per base weapon die, skill penalties, and exploration Squeeze. Exact-head CI and broader legacy contexts remain unverified. |
 | Bestial Mutagen | 4/4 | Scoped native admission: exact unarmed proficiency, attributes, potency and specialization baseline, no property runes or unknown attack provenance; clock required. Ally/NPC, rune-bearing and broader contexts remain blocked. |
 | Cognitive Mutagen | 2/4 | Greater/Major require creation-time skill identity and temporary training (Intelligence-based for Greater). Ordinary tiers also require verified Bulk and elapsed clock; broader exploration/overload settlement unverified. |
 | Deadweight Mutagen | 0/4 | Action-context maneuver check and defense DC, explicit force-movement/prone save context, non-removable source-owned Encumbered. |
@@ -29,10 +29,10 @@ Pinned equipment catalog revision `7d3884d3ef447afbb4434ec4d0802cceaa615ac7`. Wo
 
 ### Bendy-Arm Mutagen
 
-- `equipment:9F3d43xMDCJNIkDo` — Bendy-Arm Mutagen (Lesser) (level 1): blocked; no native activation
-- `equipment:6VCaHBbUBk4eBlPC` — Bendy-Arm Mutagen (Moderate) (level 3): blocked; no native activation
-- `equipment:RsAoEbp28Za4hlLH` — Bendy-Arm Mutagen (Greater) (level 11): blocked; no native activation
-- `equipment:bvIVxDq1wh6IavHP` — Bendy-Arm Mutagen (Major) (level 17): blocked; no native activation
+- `equipment:9F3d43xMDCJNIkDo` — Bendy-Arm Mutagen (Lesser) (level 1): provisional native admission
+- `equipment:6VCaHBbUBk4eBlPC` — Bendy-Arm Mutagen (Moderate) (level 3): provisional native admission
+- `equipment:RsAoEbp28Za4hlLH` — Bendy-Arm Mutagen (Greater) (level 11): provisional native admission
+- `equipment:bvIVxDq1wh6IavHP` — Bendy-Arm Mutagen (Major) (level 17): provisional native admission
 
 ### Bestial Mutagen
 
@@ -160,8 +160,12 @@ Pinned equipment catalog revision `7d3884d3ef447afbb4434ec4d0802cceaa615ac7`. Wo
 
 1. Bestial temporary attack projection, specialization and fixed dice: implemented for verified baselines; finish CI and broaden provenance.
 
-2. Shared damage-per-die and offensive spell provenance for Serene and Bendy-Arm.
+2. Bendy-Arm: shared reach and damage-per-weapon-die primitive implemented; Serene still requires offensive spell DC provenance and spell damage settlement.
 3. Creation-bound choices and temporary proficiency for Cognitive, Silvertongue, Energy and Fury.
 4. Maneuver, sensory, action-history and trigger lifetimes for the remaining families.
 
 Do not bypass an unimplemented drawback, silently select a creation choice, or report activation as complete solely because an item consumed stock.
+
+### Bendy-Arm pinned effect review
+
+At `7d3884d3ef447afbb4434ec4d0802cceaa615ac7`, the linked effect uses `@weapon.system.damage.dice * -1` on `strike-damage`, not total rolled dice. Major item description and `reach.base` rule agree on +15 feet despite the effect's stale description. All four tiers now have provisional native admission. Spell damage is not affected by Bendy-Arm. Source-size limits remain unchanged; condition-only compatibility snapshots remain unchanged when no temporary weapon authority exists.
