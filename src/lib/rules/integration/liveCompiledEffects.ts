@@ -1,3 +1,5 @@
+import {reconcileCombatInventoryBulk} from '../../inventoryEncumbrance';
+import {reconcileCombatTemporaryHp,advanceFullHealthTemporaryHp} from './combatTemporaryHp';
 import {availableHands} from '../../playerEquipmentRules';
 import {lightHandCount} from './illumination';
 import {isBasicTimedBuffSource,THICKET_SOURCE} from '../../compendium/basicTimedBuffSpells';
@@ -89,9 +91,9 @@ export function tickLiveCompiledEffects(actor:Combatant,ownerIds:readonly string
  * not advance legacy condition clocks, or invent a campaign elapsed clock. */
 export function advanceCombatOwnedEffects(actor:Combatant,event:DurationEvent):Combatant{
  if(!isValidDurationEvent(event))throw Error('Invalid duration event');
- let timed=event.kind==='time'?{...actor,conditions:advanceElapsedConditions(actor.conditions,event.nowSeconds)}:actor;
+ let timed=event.kind==='time'?advanceFullHealthTemporaryHp(reconcileCombatTemporaryHp({...actor,conditions:advanceElapsedConditions(actor.conditions,event.nowSeconds)}),event.nowSeconds):actor;
  if(timed!==actor&&actor.heldWeaponHands&&lightHandCount(actor.conditions)!==lightHandCount(timed.conditions))timed={...timed,freeHands:availableHands(timed)};
- const compiled=advanceLiveCompiledEvent(timed,event);
+ const compiled=reconcileCombatInventoryBulk(advanceLiveCompiledEvent(timed,event));
  if(!compiled.sourceScopedEffects?.length)return compiled;
  const next=advanceScopedEffects(compiled.sourceScopedEffects,event);
  return {...compiled,sourceScopedEffects:next.active};

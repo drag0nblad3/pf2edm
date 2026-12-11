@@ -701,7 +701,7 @@ function useTacticalBoardController({
   const stealthShelterFrom=(actor:Combatant,observer:Combatant):StealthShelter=>{
     const seen={...actor,conditions:actor.conditions.filter(c=>c.name!=='Hidden'&&c.name!=='Undetected')};
     return {cover:getEffectiveAC(seen,observer,combatants,tileMap,{ranged:true}).coverBonus,
-      concealed:getTargetVisibilityState(observer,seen,encounter,tileMap,lightSources,darknessZones).state!=='observed'};
+      concealed:getTargetVisibilityState(observer,seen,encounter,tileMap,lightSources,darknessZones,false,true).state!=='observed'};
   };
   const { handleConfirmRecallKnowledge, handleSecretCombatCheck } = createBoardSecretChecks({ activeCombatant, activeActionsRemaining, encounterClock:{encounterId:encounter.id,round},turnOwnerId:turnOwner?.id,recallModalTargetId, huntRecallActorId:recallSelection?.hunterId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget,
     stealthShelterFrom });

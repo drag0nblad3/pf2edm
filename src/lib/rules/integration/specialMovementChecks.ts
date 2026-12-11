@@ -19,6 +19,7 @@ import {resolveSkillAssurance,assuranceResult} from '../exploration/medicineFeat
 import {detectionFor,setDetectionFor,sheltered,coverStealthBonus,sneakOutcome} from '../combat/stealthDetection';
 import {bestCombatSkillStatistic,climbMovementAllowance,skillMovementHasFullSpeed} from '../combat/skillActionContributions';
 import {movementAllowanceFt} from '../combat/reachability';
+import {timedConsumableClimbSpeed} from './timedConsumableEffects';
 
 const result=(changes:StateChange[]=[],events:RuleEvent[]=[],disrupted=false)=>({status:disrupted?'disrupted' as const:'continue' as const,changes,events,trace:[]});
 const success=(d:DegreeOfSuccess)=>d==='success'||d==='criticalSuccess';
@@ -50,6 +51,8 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  const skill=tumble?'acrobatics':'athletics',dc=tumble?10+getEffectiveSave(foe!,'reflex'):15;
  const assured=i.action.context.facts['movement.assured']===true;
  const speed=climb?movementAllowanceFt(actor,state,'stride'):0;
+ // Ordinary modeled surfaces do not require a check from a creature with an acquired climb Speed.
+ if(climb&&timedConsumableClimbSpeed(actor.conditions)!==undefined)return {...result(),budgetFt:movementAllowanceFt(actor,state,'climb')};
  if(climb&&!assured&&skillMovementHasFullSpeed(actor,'climb'))return {...result(),budgetFt:speed};
  const fixed=assured?resolveSkillAssurance(actor,skill,dc):undefined;
  if(assured&&!fixed)return result([],[],true);
@@ -101,7 +104,7 @@ export function finishSpecialMovement(state:readonly Combatant[],i:EffectInvocat
  if(assured&&fixed===undefined)return result([],[],true);
  const natural=fixed===undefined?dieRollerFromRandom(random)(20):10,seen={...actor,conditions:actor.conditions.filter(c=>c.name!=='Hidden'&&c.name!=='Undetected')};
  const rows=unseen.map(foe=>{
-   const shelter={cover:getEffectiveAC(seen,foe,[...state],geometry.tileMap,{ranged:true}).coverBonus,concealed:getTargetVisibilityState(foe,seen,geometry.encounter,geometry.tileMap,geometry.strike!.lightSources,geometry.strike!.darknessZones).state!=='observed'};
+   const shelter={cover:getEffectiveAC(seen,foe,[...state],geometry.tileMap,{ranged:true}).coverBonus,concealed:getTargetVisibilityState(foe,seen,geometry.encounter,geometry.tileMap,geometry.strike!.lightSources,geometry.strike!.darknessZones,false,true).state!=='observed'};
    const dc=resolveCombatPerceptionDC(foe,actor.id).dc;
    const total=fixed??natural+resolveCombatSkillCheck(actor,'stealth',[{source:'Cover',type:'circumstance',value:coverStealthBonus(shelter)}],'rolled-skill').total;
    const degree=evaluateCheckDegree(natural,total,dc);
