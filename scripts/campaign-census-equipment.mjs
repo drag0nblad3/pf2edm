@@ -54,14 +54,14 @@ export function addPartyEquipment({pc,where,weaponProbes,defense,equipmentSource
     const matches=arr(defense?.armor).filter(p=>p.sourceId===sourceId&&p.name===label);
     if(matches.length!==1)return matches.length?{issues:['bind:ambiguous-armor-evidence'],acVerified:false}:undefined;
     const probe=matches[0];
-    const issues=[...probe.issues,'bind:armor-speed-skill-and-traits-verification-required'];
+    const issues=[...probe.issues];
     return {issues:[...new Set(issues)],acVerified:probe.acVerified===true};
   }
   for (const [i,name] of arr(pc.equipment).entries()) {
     const label=name.replace(/\s*\(×\d+\)\s*$/,'');
     const exactSource=(pc.shield?.name===label?pc.shield.equipmentSourceId:undefined)??identity.equipment(pc,label);
     const proof=shieldEvidence(exactSource,label),armor=armorEvidence(exactSource,label);
-    if (!structuredNames.has(label)) add(where,'item','label:'+i,name,exactSource??null,proof&&!proof.issues.length?'automated':armor?.acVerified?'partial':'manual',proof?.issues??armor?.issues??[exactSource?'equipment-runtime-verification-required':'missing-exact-source-identity','equipment-evidence-not-yet-indexed'],
+    if (!structuredNames.has(label)) add(where,'item','label:'+i,name,exactSource??null,proof&&!proof.issues.length||armor?.acVerified&&!armor.issues.length?'automated':armor?.acVerified?'partial':'manual',proof?.issues??armor?.issues??[exactSource?'equipment-runtime-verification-required':'missing-exact-source-identity','equipment-evidence-not-yet-indexed'],
       {...(exactSource?{}:{sourceReview:sourceReview('item',{name:label})}),...(proof?{equipmentRoute:'shield-defense',equipmentProbe:proof.issues}:armor?{equipmentRoute:'armor-ac',equipmentProbe:armor.issues,armorAcVerified:armor.acVerified}:{})});
   }
   if (pc.shield && !arr(pc.equipment).includes(pc.shield.name) && !structuredNames.has(pc.shield.name)) {
