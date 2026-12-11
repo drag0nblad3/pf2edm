@@ -1002,7 +1002,9 @@
     "integrationEvidence": [
       "src/lib/combatCarriedItems.ts: ordinaryCombatItems projects worn, invested activation links",
       "src/lib/rules/spellcasting/castOptions.ts: buildCastOptions offers kind 'item' options",
-      "src/lib/rules/integration/primitiveSpellBinding.ts: primitiveSpellRow binds the activation cost, fixed rank and traits to the reviewed spell program"
+      "src/lib/rules/integration/primitiveSpellBinding.ts: primitiveSpellRow binds the activation cost, fixed rank and traits to the reviewed spell program",
+      "src/lib/rules/spellcasting/itemSpellActivation.ts: worn source grants ordinary automatically heightened innate cantrips",
+      "src/lib/combatCarriedItems.ts: worn spell source links are read-only and excluded from hand settlement"
     ]
   },
   {
