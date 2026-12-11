@@ -111,6 +111,14 @@ function reviewedGrant(c:ConditionInstance){
  const rounds=c.expiresAtSeconds===undefined&&Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&c.durationRounds!<=def.seconds/6&&c.expiresAt==='start'&&!!c.expiresOnId;
  if(absolute||rounds)return def;
 }
+/** An independently proven elapsed interval can exhaust a reviewed dose
+ * even when the absolute campaign clock is unavailable. For long absolute
+ * grants, leave expiry to the clock owner rather than guess time remaining. */
+export function reviewedTimedDoseExpiresWithin(c:ConditionInstance,seconds:number):boolean{
+ const def=reviewedGrant(c);
+ if(!def||!Number.isSafeInteger(seconds)||seconds<0)return false;
+ return def.seconds<=seconds||c.durationRounds!==undefined&&c.durationRounds*6<=seconds;
+}
 export function isPersistentTimedConsumable(c:ConditionInstance){
  return !!reviewedGrant(c)&&c.expiresAtSeconds!==undefined;
 }
