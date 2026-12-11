@@ -2,6 +2,7 @@ import type {CharacterSheet,SpellEntry,SpellcasterProfile} from '../../../types/
 import {characterSourceRevision} from '../../characterSourceFacts';
 import {resolveSpellEntry} from '../../pf2eCompendium';
 import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
+import {isDniCompendiumSpell} from '../../compendium/contentDni';
 import {animistAttunementCapacity,animistSlotCapacity} from './lateClassSlots';
 import catalog from '../../../data/compendium/animist-apparitions.json';
 
@@ -16,8 +17,19 @@ function owned(owner:Owner,sourceId:string,level:number){
 function resolveGrant(grant:{name:string;rank:number;sourceId:string|null},level:number,focus=false):SpellEntry|undefined{
  const hit=lookupCompendiumSpell(grant.name);
  if(!grant.sourceId||hit?.sourceId!==grant.sourceId||Boolean(hit.fo)!==focus||hit.r!==grant.rank)return;
- const entry=resolveSpellEntry(grant.name,grant.rank,'divine',level,focus);
- return entry.publishedSpellSourceId===grant.sourceId?entry:undefined;
+ // Apparition grants are explicitly divine for this owner even when the
+ // ordinary spell list is arcane, occult or primal. Resolve the exact
+ // printing through its ordinary legal tradition first; only this
+ // source-reviewed acquisition may project it into the apparition pool.
+ if(isDniCompendiumSpell(hit))return;
+ const ordinary=resolveSpellEntry(grant.name,grant.rank,'divine',level,focus);
+ if(ordinary.publishedSpellSourceId===grant.sourceId)return ordinary;
+ if(focus||hit.tr.includes('divine'))return;
+ const printed=hit.tr.find((t):t is 'arcane'|'occult'|'primal'=>t==='arcane'||t==='occult'||t==='primal');
+ if(!printed)return;
+ const entry=resolveSpellEntry(grant.name,grant.rank,printed,level,false);
+ if(entry.publishedSpellSourceId!==grant.sourceId)return;
+ return {...entry,id:ordinary.id,tradition:'divine'};
 }
 /** Build the apparition pool independently of the prepared divine pool.
  * Uncommon apparitions require a separate access authority (not yet supported).
