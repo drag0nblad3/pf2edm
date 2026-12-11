@@ -18,3 +18,32 @@ assert.equal(done.route.route,'resolver');
 assert.equal(done.snapshot.state[0].x,8);
 assert.equal(done.snapshot.state[0].actionsRemaining,2);
 console.log('Ordinary native Swim passed');
+
+import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
+import {constructChoiceOptions,constructCombatFacts} from '../src/lib/rules/integration/constructCompanion';
+import {reviewedSwimSpeed} from '../src/lib/rules/combat/waterMovement';
+{
+ const draft=createRecommendedDraft('Inventor',1);
+ const choice=constructChoiceOptions.find(c=>c.extra==='Medium:slashing:amphibious-construction')!;
+ assert.ok(choice);
+ const sheet=buildCharacterSheetFromDraft({...draft,taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='innovation'?{...c,value:choice.label}:c)});
+ const prototype=sheet.companions?.find(c=>c.constructPrototype);assert.ok(prototype);
+ const owner:Combatant={...actor,id:'comb-pc-'+sheet.id,side:'pc',className:'Inventor',level:1,feats:sheet.feats,monsterSaveRoot:undefined,sourceEnemyId:undefined,x:0,y:1};
+ const construct:Combatant={...actor,...constructCombatFacts(sheet,prototype),id:'comb-comp-'+prototype.id,side:'pc',masterCombatantId:owner.id,companionKind:'minion',level:1,commandedThisTurn:true,actionsRemaining:2,monsterSaveRoot:undefined,sourceEnemyId:undefined,vision:prototype.vision,speedFt:prototype.speedFt,currentHp:prototype.maxHp,maxHp:prototype.maxHp};
+ const geometry={...g,strike:{...g.strike,turnOwnerId:owner.id}};
+ const state=[owner,construct];
+ assert.equal(reviewedSwimSpeed(construct),25);
+ const cells=computeReachableCells(construct,encounter,tileMap,state,'swim');
+ assert.equal(cells.get('5,0')?.cost,25);
+ assert.equal(cells.has('6,0'),false);
+ assert.equal(planGroundMovement(state,construct.id,'swim',5,0,geometry).route,'resolver');
+ const request=moveRequest('construct-swim',construct.id,'swim',5,0);
+ const done=dispatchCombatAction(initialCombatantSnapshot(state),request,0,geometry,{next:()=>0.5});
+ assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route));
+ assert.equal(done.snapshot.state[0].actionsRemaining,3);
+ assert.equal(done.snapshot.state[1].actionsRemaining,1);
+ assert.equal(done.snapshot.state[1].x,5);
+ for(const invalid of [{...construct,commandedThisTurn:false},{...construct,masterCombatantId:'other'}]){
+  assert.equal(dispatchCombatAction(initialCombatantSnapshot([owner,invalid]),request,0,geometry,{next:()=>0.5}).snapshot.revision,0);
+ }
+}
