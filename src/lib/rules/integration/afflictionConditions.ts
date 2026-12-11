@@ -1,4 +1,4 @@
-import {resolveAfflictionTreatment,afflictionTreatmentModifiers,type AfflictionTreatment,type TreatmentWork} from '../effects/afflictionTreatment';
+import {resolveAfflictionTreatment,afflictionTreatmentModifiers,afflictionTreatmentDegree,type AfflictionTreatment,type TreatmentWork} from '../effects/afflictionTreatment';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {ConditionInstance,Combatant} from '../../../types/pf2e';
 import {publishedAfflictionByItem} from '../imports/publishedAfflictions';
@@ -147,7 +147,7 @@ export function settlePersistentAfflictionExposure(conditions:readonly Condition
 }
 /** The activity owner independently proves legal targeting, toolkit and full
  * time debit. Store the resolved attempt on the one persistent carrier. */
-export function settlePersistentAfflictionTreatment(conditions:readonly ConditionInstance[],recipientId:string,instanceId:string,practitioner:Combatant,work:TreatmentWork){
+export function settlePersistentAfflictionTreatment(conditions:readonly ConditionInstance[],recipientId:string,instanceId:string,practitioner:Combatant,work:TreatmentWork,recipient?:Combatant){
  requireState(conditions,recipientId);
  const carrier=conditions.find((c):c is Carrier=>isCarrier(c)&&c.affliction.occurrence.lifecycle.instanceId===instanceId);
  if(!carrier||conditions.some(c=>c.name==='Dead'))return;
@@ -155,7 +155,7 @@ export function settlePersistentAfflictionTreatment(conditions:readonly Conditio
  const stage=b.review.definition.stages[o.lifecycle.stage-1];
  // A rolled short interval cannot authorize eight hours of treatment.
  if(!stage||work.completedAt>=dueAt(carrier)||b.review.definition.kind==='disease'&&(stage.intervalDie!==undefined||work.startedAt<o.lifecycle.nextSaveAt-stage.intervalSeconds))return;
- const treatment=resolveAfflictionTreatment(treatmentTarget(b,o),practitioner,work,carrier.affliction.treatment?[carrier.affliction.treatment]:[]);
+ const treatment=resolveAfflictionTreatment(treatmentTarget(b,o),practitioner,work,carrier.affliction.treatment?[carrier.affliction.treatment]:[],recipient);
  if(!treatment)return;
  const next=conditions.map(c=>c===carrier?{...carrier,affliction:{...carrier.affliction,treatment}}:c);
  requireState(next,recipientId);
@@ -189,7 +189,7 @@ export function advancePersistentAfflictions(conditions:readonly ConditionInstan
   const modifiers=afflictionTreatmentModifiers(treatmentTarget(b,occurrence),carrier.affliction.treatment);
   const stage=b.review.definition.stages[occurrence.lifecycle.stage-1];
   const degree=needsSave?save({conditions:next,save:b.save,dc:b.dc,traits:b.traits,sourceLevel:b.sourceLevel,nowSeconds:command.nowSeconds,modifiers,affliction:{kind:'stage',intervalSeconds:stage.intervalSeconds*(stage.intervalDie??1)}}):undefined;
-  const plan=planAfflictionStageOperations(b.review,command,groups,degree,[],roll);
+  const plan=planAfflictionStageOperations(b.review,command,groups,afflictionTreatmentDegree(treatmentTarget(b,occurrence),carrier.affliction.treatment,degree),[],roll);
   const result=settle(next,carrier.affliction.sourceItemId,b,command,plan,roll,damagePort);
   next=result.conditions;dead=result.dead;settled++;
  }
