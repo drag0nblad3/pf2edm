@@ -1,3 +1,8 @@
+import {isPrototypeConstruct} from './constructCompanion';
+import {settleConstructZeroHp} from './constructVitality';
+import {settleDailyDyingPrevention,spendCombatDailyOwnedResource} from './dailyOwnedResources';
+import {characterSourceRevision,classLevelFeatureRequirements} from '../../characterSourceFacts';
+import {scopedClassDyingMaximum} from '../imports/scopedClassRules';
 import {compiledRegenerationPreventsDeath} from './compiledRegeneration';
 import {TOUGH_TO_KILL,guardianDiehardGrant,toughToKillProtection} from './guardianVitality';
 import {reviewedRecoveryLock} from './reviewedMutagenLifecycle';
@@ -5,18 +10,33 @@ import {ownedRecoveryDcReduction} from '../imports/ownedVitalityRuntime';
 import {heritageRecoveryCheckDC} from '../../ancestryHeritageRules';
 import {deathThreshold as vitalityDeathThreshold,settleZeroHpDamage,resolveRecovery,effectiveMaxHp,setDrained,setDoomed,stabilizeVitality,type Vitality} from '../effects/vitality';
 import {ownsHeritageDiehard} from './ancestryAuthority';
-import type {CharacterSheet,Combatant,DegreeOfSuccess,DiehardAcquisition} from '../../../types/pf2e';
+import type {CharacterSheet,Combatant,DailyResources,DegreeOfSuccess,DiehardAcquisition} from '../../../types/pf2e';
 import {addOrUpdateCondition,getConditionValue,hasCondition,removeCondition} from '../../combatEngine';
 
 import {generalFeatSlots} from '../../generalFeatSlots';
 import {lookupCompendiumFeat} from '../../pf2eRulesCompendium';
 
-/** Native builder selection, not an independently reviewed compiler source.
- * Require the exact printing and an exclusive legal general slot. */
+const guardianDiehard='feats:I0BhPWqYf1bbzEYg';
+const toughToKill='class-features:U9t3cmF4eXFiF7oI';
+type DiehardOwner=Partial<Pick<Combatant,'className'|'level'|'feats'>>;
+function classDiehardGrant(owner:DiehardOwner){
+ if(owner.className!=='Guardian'||typeof owner.level!=='number'||owner.level<3||owner.level>20||characterSourceRevision!=='7d3884d3ef447afbb4434ec4d0802cceaa615ac7')return;
+ const edge=classLevelFeatureRequirements('Guardian',3)?.find(g=>g.sourceId===toughToKill);
+ if(!edge||edge.choices.length||edge.grants.length!==1||edge.grants[0].uuid!=='Compendium.pf2e.feats-srd.Item.Diehard')return;
+ const parent='class-edge:'+edge.classId+':'+edge.edge;
+ const child='class-grant:'+edge.classId+':'+edge.edge+':'+guardianDiehard;
+ const matches=(owner.feats??[]).filter(f=>f.id===child&&f.name==='Diehard'&&f.publishedFeatSourceId===guardianDiehard&&f.actions==='passive'&&f.level===3&&f.category==='Feature'&&!f.isFreeArchetype&&!f.dailyChoice&&(!f.sourceLink||f.sourceLink.documentId===guardianDiehard&&f.sourceLink.revision===characterSourceRevision));
+ if(matches.length!==1||owner.feats?.filter(f=>f.id===parent&&f.publishedFeatSourceId===toughToKill&&f.level===3&&f.actions==='passive'&&f.category==='Feature').length!==1)return;
+ return {featId:child,slotLabel:parent};
+}
+/** Native builder selection or an exact mandatory class grant. A legal
+ * general slot or source-bound acquisition edge owns the benefit. */
 export function nativeDiehardAcquisition(sheet:CharacterSheet):DiehardAcquisition|undefined{
  if(sheet.source!=='builder'||!sheet.id||!Number.isSafeInteger(sheet.level)||sheet.level<1||sheet.level>20)return;
  const source=lookupCompendiumFeat('Diehard');
  if(!source?.rm||source.n!=='Diehard'||source.l!==1||source.c!=='general'||source.a!=='p'||source.pre||source.ra)return;
+ const classGrant=classDiehardGrant(sheet);
+ if(classGrant)return {characterId:sheet.id,...classGrant};
  const matches=sheet.feats.filter(f=>f.name.trim().toLowerCase()==='diehard');
  if(matches.length!==1)return;
  const feat=matches[0];
@@ -38,25 +58,40 @@ export function diehardCheckpointIssue(actor:Combatant,authority?:ReadonlyMap<st
  if(!expected||!actual||actor.side!=='pc'||actor.masterCombatantId||
     actor.id!==`comb-pc-${expected.characterId}`||actor.sourceCharacterId!==expected.characterId||
     actual.characterId!==expected.characterId||actual.featId!==expected.featId||actual.slotLabel!==expected.slotLabel||
-    Object.keys(actual).length!==3||dyingMaximum(actor)!==5)return 'Diehard acquisition differs from authoritative encounter input';
+    Object.keys(actual).length!==3||!hasProvenDiehard(actor))return 'Diehard acquisition differs from authoritative encounter input';
 }
-/** One native death threshold for damage and recovery. Diehard requires a
- * validated heritage grant or general-feat acquisition, never a feat name alone. */
-export function dyingMaximum(actor:Pick<Combatant,'id'>&Partial<Pick<Combatant,'side'|'sourceCharacterId'|'masterCombatantId'|'diehardAcquisition'|'feats'|'playerAncestry'|'playerHeritage'|'heritageDiehard'|'className'|'level'>>):number {
- // Heritage grants are projected at encounter creation and validated on restoration.
- if(ownsHeritageDiehard(actor))return 5;
+type DeathOwner=Pick<Combatant,'id'>&Partial<Pick<Combatant,'side'|'sourceCharacterId'|'masterCombatantId'|'diehardAcquisition'|'feats'|'playerAncestry'|'playerHeritage'|'heritageDiehard'|'className'|'level'|'sourceScopedEffects'>>;
+function hasProvenDiehard(actor:DeathOwner):boolean{
  const proof=actor.diehardAcquisition;
- return proof&&actor.side==='pc'&&!actor.masterCombatantId&&actor.sourceCharacterId===proof.characterId&&
-  actor.id===`comb-pc-${proof.characterId}`&&(proof.slotLabel===TOUGH_TO_KILL?guardianDiehardGrant(actor)?.id===proof.featId:actor.feats?.filter(f=>f.id===proof.featId&&f.name==='Diehard'&&f.slot===proof.slotLabel&&f.category==='General').length===1)?5:4;
+ if(!proof||actor.side!=='pc'||actor.masterCombatantId||actor.sourceCharacterId!==proof.characterId||actor.id!==`comb-pc-${proof.characterId}`)return false;
+ if(proof.slotLabel===TOUGH_TO_KILL)return guardianDiehardGrant(actor)?.id===proof.featId;
+ if(proof.slotLabel.startsWith('class-edge:')){
+  const grant=classDiehardGrant(actor);
+  return !!grant&&grant.featId===proof.featId&&grant.slotLabel===proof.slotLabel;
+ }
+ return actor.feats?.filter(f=>f.id===proof.featId&&f.name==='Diehard'&&f.slot===proof.slotLabel&&f.category==='General').length===1;
+}
+/** One native death threshold for damage and recovery. Every increase must
+ * be from a validated heritage, feat, class grant or live scoped rule. */
+export function dyingMaximum(actor:DeathOwner):number {
+ return ownsHeritageDiehard(actor)||scopedClassDyingMaximum(actor)===5||hasProvenDiehard(actor)?5:4;
 }
 export function deathThreshold(actor:Combatant):number {
  return vitalityDeathThreshold({doomed:getConditionValue(actor,'Doomed')},dyingMaximum(actor));
 }
-export function dyingAfterDamage(actor:Combatant,critical:boolean,regenerating=false):{value:number;dead:boolean;wasDying:boolean;daily?:Combatant['daily']} {
+/** A source-owned daily cap is settled before lethal threshold evaluation.
+ * The original vitality transition owns the resulting debit and condition. */
+function preventDyingIncrease(actor:Combatant,before:Vitality,after:Vitality):{vitality:Vitality;daily?:DailyResources}{
+ if(classDiehardGrant(actor))return settleDailyDyingPrevention(before,after,dyingMaximum(actor),()=>spendCombatDailyOwnedResource(actor,toughToKill,'tough-to-kill',1));
+ const daily=toughToKillProtection(actor,after.dying,deathThreshold(actor),before.dying);
+ return daily?{vitality:{...after,dying:2,dead:false},daily}:{vitality:after};
+}
+export function dyingAfterDamage(actor:Combatant,critical:boolean,regenerating=false):{value:number;dead:boolean;wasDying:boolean;daily?:DailyResources} {
  const wasDying=hasCondition(actor,'Dying');
- const settled=settleZeroHpDamage({...combatVitality(actor),hp:0},critical,true,dyingMaximum(actor),regenerating);
- const daily=toughToKillProtection(actor,settled.dying,deathThreshold(actor),getConditionValue(actor,'Dying'));
- return daily?{value:2,dead:false,wasDying,daily}:{value:Math.min(deathThreshold(actor),settled.dying),dead:settled.dead,wasDying};
+ const before=combatVitality(actor);
+ const settled=settleZeroHpDamage({...before,hp:0},critical,true,dyingMaximum(actor),regenerating);
+ const {vitality,daily}=preventDyingIncrease(actor,before,settled);
+ return {value:Math.min(deathThreshold(actor),vitality.dying),dead:vitality.dead,wasDying,...(daily?{daily}:{})};
 }
 /** Replace rather than max-stack Dying: a successful recovery must actually
  * decrease the condition. Wounded increases only when Dying is removed. */
@@ -64,9 +99,8 @@ export function settleDyingRecovery(actor:Combatant,degree:DegreeOfSuccess,regen
  const old=getConditionValue(actor,'Dying');
  if(!hasCondition(actor,'Dying')||actor.defeated)return {actor,value:old};
  const limit=deathThreshold(actor);
- const outcome=resolveRecovery(combatVitality(actor),degree,dyingMaximum(actor),regenerating||compiledRegenerationPreventsDeath(actor));
- const daily=toughToKillProtection(actor,outcome.dying,limit,old);
- const recovered=daily?{...outcome,dying:2,dead:false}:outcome;
+ const before=combatVitality(actor);
+ const {vitality:recovered,daily}=preventDyingIncrease(actor,before,resolveRecovery(before,degree,dyingMaximum(actor),regenerating||compiledRegenerationPreventsDeath(actor)));
  const value=Math.min(limit,recovered.dying);
  const without=removeCondition(actor.conditions,'Dying');
  let conditions=value===0
@@ -133,9 +167,8 @@ export function shiftKnockedOutInitiative(state:Combatant[],actorId:string,turnO
 /** A first knockout from non-damage HP loss uses the ordinary zero-HP
  * policy, but never damage mitigation, reactions or repeated Dying increases. */
 function settleVitalityKnockout(actor:Combatant,v:Vitality,regenerating=false):Combatant{
- const outcome=settleZeroHpDamage({...v,hp:0},false,true,dyingMaximum(actor),regenerating);
- const daily=toughToKillProtection(actor,outcome.dying,deathThreshold(actor),v.dying);
- const dying=daily?{...outcome,dying:2,dead:false}:outcome;
+ if(isPrototypeConstruct(actor))return settleConstructZeroHp(actor,false);
+ const {vitality:dying,daily}=preventDyingIncrease(actor,v,settleZeroHpDamage({...v,hp:0},false,true,dyingMaximum(actor),regenerating));
  let conditions=addOrUpdateCondition(addOrUpdateCondition(actor.conditions,{name:'Unconscious'}),{name:'Prone'});
  const defeated=actor.side==='enemy'&&!regenerating||!!actor.isSummoned||actor.companionKind==='eidolon'||actor.companionKind==='familiar'||dying.dead;
  if(!defeated&&dying.dying>0)conditions=addOrUpdateCondition(conditions,{name:'Dying',value:dying.dying});
