@@ -26,7 +26,7 @@ import {CREATE_DIVERSION, DISTRACTING_PERFORMANCE} from './createDiversion';
 import {GOBLIN_SONG, SCAMPER} from './ancestryActions';
 import {SUDDEN_CHARGE} from './suddenCharge';
 import {RUNNING_RELOAD} from './runningReload';
-import {QUICK_DRAW} from './quickDraw';
+import {QUICK_DRAW,QUICK_SHOT} from './quickDraw';
 import {RELOADING_STRIKE} from './reloadingStrike';
 import {SHIFT_IMMANENCE, NO_SCAR, MOMENT_UNENDING, CAPTIVATING_CHARM, CRASH_AGAINST_ME, exemplarSparkIssue} from './exemplarSpark';
 import {LIGHTNING_SWAP, equipmentActionIds} from './equipmentActions';
@@ -160,7 +160,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       if(r.choices?.mode==='step'||r.choices?.mode==='stride')facts['activity.mode']=r.choices.mode;
       if(typeof r.choices?.x==='number'&&typeof r.choices?.y==='number'){facts['activity.x']=r.choices.x;facts['activity.y']=r.choices.y;}
     }
-    if((d.id===QUICK_DRAW||d.id===RELOADING_STRIKE)&&typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
+    if((d.id===QUICK_DRAW||d.id===QUICK_SHOT||d.id===RELOADING_STRIKE)&&typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
     if(d.id===RELOADING_STRIKE&&typeof r.choices?.reloadId==='string')facts['activity.reloadId']=r.choices.reloadId;
     if(d.id===LIGHTNING_SWAP){
        if(Array.isArray(r.choices?.weaponIds)&&r.choices.weaponIds.every(id=>typeof id==='string'))facts['swap.weaponIds']=r.choices.weaponIds;

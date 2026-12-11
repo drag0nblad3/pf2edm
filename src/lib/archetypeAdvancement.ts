@@ -33,6 +33,10 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
    if((pc.skills.survival?.profRank??0)<2||candidate.publishedFeatSourceId!==feat.sourceId||
      !ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'steelSkin'))return;
  }
+ if(feat.sourceId==='feats:xRTlbvvBzURgC6M2'){
+   const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
+   if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'quickShot'))return;
+ }
  if(reviewedLoreDedication(feat)&&!canAcquireLoreDedication(pc,feat))return;
  if(reviewedScoutDedication(feat)&&((pc.skills.stealth?.profRank??0)<2||(pc.skills.survival?.profRank??0)<2))return;
  if(reviewedRecoveryDedication(feat)){
