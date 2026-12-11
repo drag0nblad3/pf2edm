@@ -11,7 +11,7 @@ import { hasNativeAncestryFeat, ancestryFeatCantripOptions } from '../lib/ancest
 import { fixedHeritageFeats } from '../lib/ancestryHeritageRules';
 import { REVIEWED_GENERAL_FEATS } from '../lib/generalFeatSlots';
 import {assuranceSkill} from '../lib/rules/exploration/medicineFeats';
-import {loreAssuranceChoice,loreIdentity,specialtyCraftingChoice,CRAFT_SPECIALTIES} from '../lib/rules/exploration/skillTrainingFeats';
+import {loreAssuranceChoice,loreIdentity,CRAFT_SPECIALTIES} from '../lib/rules/exploration/skillTrainingFeats';
 import { FeatBrowser } from './RulesBrowser';
 import type { CharacterBuilderViewContext } from './CharacterBuilder';
 
@@ -212,8 +212,8 @@ export function CharacterBuilderSkillsStep({context}: {context:CharacterBuilderV
                   </select>
                 </label>
                 <label className="block text-xs text-[#B4BAC6]">Specialty Crafting — choose a specialty (trained Crafting)
-                  <select value="" disabled={(builderCtx.skills.crafting??0)<2} onChange={e=>{if(e.target.value)handleAddCustomFeat('Specialty Crafting ('+e.target.value+')');}} className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]">
-                    <option value="">Select a specialty</option>{CRAFT_SPECIALTIES.filter(s=>!draft.selectedFeats.some(f=>specialtyCraftingChoice(f)===s)).map(s=><option key={s} value={s}>{s[0].toUpperCase()+s.slice(1)}</option>)}
+                  <select value="" disabled={(builderCtx.skills.crafting??0)<2||draft.selectedFeats.some(f=>canonicalFeatName(f)==='specialty crafting')} onChange={e=>{if(e.target.value)handleAddCustomFeat('Specialty Crafting ('+e.target.value+')');}} className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]">
+                    <option value="">Select a specialty</option>{CRAFT_SPECIALTIES.map(s=><option key={s} value={s}>{s[0].toUpperCase()+s.slice(1)}</option>)}
                   </select>
                   <span className="block mt-1">Reviewed mundane gear receives its crafting bonus automatically; other projects remain manual.</span>
                 </label>
