@@ -158,7 +158,7 @@ export function timedConsumableRecurringGrants(conditions:readonly ConditionInst
 
 /** Typed Perception check contributions; no passive DC change or detection grant. */
 export function timedConsumablePerceptionModifiers(conditions:readonly ConditionInstance[],discovery:boolean):NumericModifier[]{
- return conditions.flatMap(c=>{const d=reviewedGrant(c);return d?.juggernautHp?[{source:c.sourceId!,type:'untyped' as const,value:-2}]:d?.perceptionBonus?[{source:c.sourceId!,type:'item' as const,value:discovery?(d.discoveryBonus??d.bonus):d.bonus}]:[];});
+ return conditions.flatMap<NumericModifier>(c=>{const d=reviewedGrant(c);return d?.juggernautHp?[{source:c.sourceId!,type:'untyped' as const,value:-2}]:d?.perceptionBonus?[{source:c.sourceId!,type:'item' as const,value:discovery?(d.discoveryBonus??d.bonus):d.bonus}]:[];});
 }
 
 /** Restricted concealment leaves the recipient's position obvious. */
