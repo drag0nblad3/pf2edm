@@ -1060,7 +1060,18 @@
   },
   {
     "id": "movement.climb",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/campaigns/infiltrationSkillChecks.ts",
+      "symbol": "rollChaseApproach"
+    },
+    "testCandidate": "tests/campaign-rope-climb.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/exploration/ropeClimb.ts: ropeClimbPlan binds owned accessible 50-ft rope, fixed anchor or published grappling hook and short authored drop; resolveRopeAnchor uses the native check resolver",
+      "src/lib/campaigns/infiltrationSkillChecks.ts: rollChaseApproach composes the secret anchor and authored Athletics Climb",
+      "src/components/ChaseSubsystem.tsx: settles public climb or revealed anchor failure via ordinary chase points, preserving the secured anchor for a public Hero Point reroll",
+      "Scope: authored short rope climbs only; generic tactical Climb and taller falls remain unbound"
+    ]
   },
   {
     "id": "movement.diagonal-distance",
@@ -1774,5 +1785,19 @@
       "symbol": "reconcileDailyOwnedResources"
     },
     "testCandidate": "tests/additional-class-construction.test.ts"
+  },
+  {
+    "id": "affliction.stage-damage",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/afflictionComposition.ts",
+      "symbol": "rollAfflictionStageDamage"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeAffliction.ts: settleExposure delegates stage packets to applyCombatDamage",
+      "src/lib/rules/integration/afflictionConditions.ts: caller-owned stage damage port",
+      "src/lib/campaigns/campaignAfflictions.ts: planCampaignAfflictionAdvance delegates mitigation and vitality"
+    ],
+    "testCandidate": "tests/rules-effects-venom-damage.cases.ts"
   }
 ]

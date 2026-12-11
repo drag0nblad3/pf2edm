@@ -498,3 +498,4 @@ assert.equal(settleEffectAction(active,{...request,nowSeconds:undefined},binding
 import './rules-duration-primitives.cases';
 
 import './rules-effects-disease.cases';
+import './rules-effects-venom-damage.cases';
