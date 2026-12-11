@@ -226,3 +226,36 @@ import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
   assert.deepEqual(exemplarEpithetTargets([active,{...target,x:7}],active,strike),[]);
  }
 }
+
+
+import {BRAVE,CUNNING} from '../src/lib/rules/imports/exemplarEpithet';
+import {braveEpithetRoutes} from '../src/lib/rules/integration/exemplarSpark';
+{
+ const encounter={id:'epithet-children',gridWidth:8,gridHeight:8,ambientLight:'bright'} as import('../src/types/pf2e').CombatEncounterData;
+ const tileMap=new Map(),strike={encounter,tileMap,lightSources:[],darknessZones:[],round:2,turnOwnerId:actor.id,nowSeconds:100};
+ const geometry={encounter,tileMap,strike};
+ const fixture:Combatant={...actor,name:'Exemplar',x:0,y:0,zFt:0,vision:'normal',weapons:[weapon],attacksThisTurn:0,heroPoints:0,speedFt:25,reactionAvailable:true,initiative:20,ac:18,saves:{fortitude:8,reflex:6,will:6},skills:{deception:30} as Combatant['skills'],traits:[],immunities:[],languages:['Common'],perception:0};
+ const target:Combatant={...fixture,id:'foe',name:'Foe',side:'enemy',className:'Fighter',feats:[],x:4,skills:{}};
+ for(const [name,source] of [['The Brave',BRAVE],['The Cunning',CUNNING]] as const){
+  const draft=createRecommendedDraft('Exemplar',3);
+  const built=buildCharacterSheetFromDraft({...draft,taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='rootEpithet'?{...c,value:name}:c)});
+  const owner=settleInitiativeSpark({...fixture,feats:built.feats},encounter.id,scar)!;
+  assert.equal(ownedTranscendenceEpithet(owner),source);
+  const state=[owner,target],initial=initialCombatantSnapshot(state);
+  assert.ok(exemplarEpithetTargets(state,owner,strike).some(t=>t.id===target.id));
+  const request=exemplarSparkRequest('child:'+source,owner.id,NO_SCAR,gaze,undefined,target.id,source===BRAVE?'2,0':undefined);
+  const result=dispatchCombatAction(initial,request,0,geometry,{next:()=>0.5}).snapshot;
+  assert.equal(result.receipts[0]?.status,'completed');
+  assert.equal(result.state[0].actionsRemaining,2);
+  assert.equal(empoweredBodyIkon(result.state[0]),gaze);
+  if(source===BRAVE){
+   assert.equal(result.state[0].x,2);
+   assert.equal(braveEpithetRoutes(result.state,result.state[0],target.id,strike).length,0);
+   assert.equal(dispatchCombatAction(initial,exemplarSparkRequest('too-far',owner.id,NO_SCAR,gaze,undefined,target.id,'3,0'),0,geometry,new SeededRandom(42)).snapshot.revision,0);
+  }else{
+   assert.ok(result.state[0].conditions.some(c=>c.name==='Hidden'));
+   assert.ok(result.state[1].conditions.some(c=>c.name==='Diversion Alert'));
+   assert.equal(result.state[0].x,0);
+  }
+ }
+}
