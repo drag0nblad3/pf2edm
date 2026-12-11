@@ -233,3 +233,13 @@ test('exact prior condition lifetimes and trait-selected damage packets compile 
  assert.equal(compilePrimitiveSteps([grouped([extra])]).status,'blocked');
  assert.equal(compilePrimitiveSteps([grouped([base,{...extra,recipientTrait:'unknown'}])]).status,'blocked');
 });
+
+test('effective condition lifetime requires an earlier condition producer and rejects conflicting duration',()=>{
+ const parent={...op('condition.apply',{recipient:'recipient',conditionId:'conditions:frightened',name:'Frightened',value:2}),result:'parent'};
+ const child={...op('condition.apply',{recipient:'recipient',conditionId:'conditions:slowed',name:'Slowed',value:1,lifetimeBinding:{kind:'effective-condition',conditionId:'conditions:frightened',name:'Frightened'}}),using:'parent'};
+ const plan=compilePrimitiveSteps([parent,child]);
+ assert.equal(plan.status,'compiled-unbound',JSON.stringify(plan.issues));
+ assert.equal(plan.operations[1].data.producerId,plan.operations[0].id);
+ assert.equal(compilePrimitiveSteps([child,parent]).status,'blocked');
+ assert.equal(compilePrimitiveSteps([parent,{...child,input:{...child.input,duration:{value:1,unit:'round'}}}]).status,'blocked');
+});
