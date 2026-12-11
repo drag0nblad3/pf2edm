@@ -229,3 +229,5 @@ for(const [id,bonus,temp,seconds,upgrade] of [
  assert.equal(probePartyConsumables({...owner,sourceCharacterId:'juggernaut-probe'},geometry.encounter)[0].activationVerified,true);
 }
 console.log('Four Juggernaut tiers: initial pool, continuous full-health clock, reset, expiry, penalties and Fortitude degrees');
+
+import './rules-native-quicksilver.cases';
