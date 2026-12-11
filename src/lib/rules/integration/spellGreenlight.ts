@@ -134,7 +134,9 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
        const vitalAlly={...ally,voidHealing:vital?.energy==='void',currentHp:10};
        const vitalFoe={...foe,voidHealing:vital?.energy==='vitality'};
        const closeArea=primitiveProfile?.area?.type==='emanation'&&primitiveProfile.area.value===5;
-       const primitiveSnapshot=closeArea?initialCombatantSnapshot([caster,{...foe,x:1},{...ally,x:0,y:1}]):vital?initialCombatantSnapshot([caster,vitalAlly,vitalFoe]):multi?initialCombatantSnapshot([caster,ally,foe,second]):primitiveProfile?.row.targetText==='1 creature that is undead or otherwise has void healing'?initialCombatantSnapshot([caster,ally,{...foe,voidHealing:true}]):snapshot;
+       const stabilizes=!!primitiveProfile&&(primitiveProfile.steps as {primitive?:unknown}[]).some(step=>step?.primitive==='vitality.stabilize');
+       const dyingAlly={...ally,currentHp:0,conditions:[{name:'Dying',value:2},{name:'Unconscious'}]} as Combatant;
+       const primitiveSnapshot=stabilizes?initialCombatantSnapshot([caster,dyingAlly,foe]):closeArea?initialCombatantSnapshot([caster,{...foe,x:1},{...ally,x:0,y:1}]):vital?initialCombatantSnapshot([caster,vitalAlly,vitalFoe]):multi?initialCombatantSnapshot([caster,ally,foe,second]):primitiveProfile?.row.targetText==='1 creature that is undead or otherwise has void healing'?initialCombatantSnapshot([caster,ally,{...foe,voidHealing:true}]):snapshot;
        const areaIds=primitiveProfile?.emanation?primitiveEmanationTargets(primitiveSnapshot.state,caster,primitiveProfile,geometry):undefined;
        const primitiveRequest=primitiveProfile?.area?compiledAreaSpellRequest('greenlight:primitive:'+seed,selection,primitiveProfile.area.type==='emanation'?undefined:{x:foe.x,y:foe.y},primitiveSnapshot.state,resolved,geometry):primitiveProfile?.allocation?compiledAllocatedSpellRequest('greenlight:primitive:'+seed,selection,Array.from({length:primitiveProfile.allocation.count},(_,i)=>i%2?second.id:foe.id)):primitiveProfile?compiledEffectSpellRequest('greenlight:primitive:'+seed,selection,areaIds??(multi?[foe.id,second.id]:vital||primitiveProfile.row.target==='ally'?ally.id:foe.id)):undefined;
        if(primitiveRequest&&previewCompiledEffectSpell(primitiveSnapshot,primitiveRequest,geometry,resolved).allowed){
@@ -142,6 +144,13 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
         const result=executeCompiledEffectSpell(primitiveSnapshot,primitiveRequest,primitiveSnapshot.revision,geometry,random,resolved);
         if(result.status!=='completed')modeIssues.add('probe:primitive-'+result.status+(('issues' in result&&result.issues?.[0])?': '+result.issues[0].message:''));
         else if(result.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:incorrect-action-debit');
+        else if(stabilizes){
+         const after=result.snapshot.state.find(c=>c.id===ally.id);
+         if(!after||after.currentHp!==0||after.conditions.some(c=>c.name==='Dying')||after.conditions.find(c=>c.name==='Wounded')?.value!==1||!after.conditions.some(c=>c.name==='Unconscious'))modeIssues.add('probe:stabilize-settlement');
+         // A recipient that is not dying is refused before any debit.
+         const refused=executeCompiledEffectSpell(snapshot,{...primitiveRequest,id:'greenlight:stabilize-refused:'+seed},snapshot.revision,geometry,random,resolved);
+         if(refused.status!=='rejected'||refused.snapshot.revision!==snapshot.revision)modeIssues.add('probe:stabilize-healthy-recipient-not-refused');
+        }
         else if(vital&&!primitiveProfile?.emanation){
          // Single-target vitality/void spells choose heal or damage from the
          // recipient's physiology. Prove both: the ally cast above must heal,
