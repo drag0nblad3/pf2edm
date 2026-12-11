@@ -154,6 +154,23 @@ try{
   assert.ok(collectStampedFeatSources({...restored,sourceCharacterId:'unrelated'},[approved]).issues.length);
   cases++;
  }
+ // Scout Dedication benefits the party, including the scout, and uses
+ // the existing circumstance stacking and Avoid Notice initiative path.
+ const scoutFeat={id:'scout-regression',name:'Scout Dedication',category:'Archetype',level:2,publishedFeatSourceId:'feats:qMa2fIP2nqrFzHrq'};
+ const scoutBase={...bare,explorationActivity:'Avoid Notice'};
+ const ally={...bare,id:'scout-test-ally',name:'Ally',explorationActivity:'Search'};
+ const initiativeFor=(feats,activity='Avoid Notice',flags=[])=>{
+   const init=initializeEncounterWithExploration([{...scoutBase,feats,explorationActivity:activity},ally],{...encounter,pcSpawns:[{x:1,y:1},{x:2,y:1}]},flags);
+   return [scoutBase.id,ally.id].map(id=>init.combatants.find(a=>a.sourceCharacterId===id).initiative);
+ };
+ const without=initiativeFor([]);
+ const withDedication=initiativeFor([scoutFeat]);
+ assert.deepEqual(withDedication,without.map(n=>n+2));
+ assert.deepEqual(initiativeFor([scoutFeat],'Avoid Notice',['initiative-pilot-bonus']),withDedication);
+ assert.deepEqual(initiativeFor([{...scoutFeat,publishedFeatSourceId:'feats:forged'}]),without);
+ assert.deepEqual(initiativeFor([scoutFeat,scoutFeat]),without);
+ const ordinary=initiativeFor([],'Scout');
+ assert.deepEqual(initiativeFor([scoutFeat],'Scout'),ordinary.map(n=>n+1));
 }finally{Math.random=rng;}
 const rebuilt=preserveCampaignCharacterState(sheet,{...selected,id:sheet.id});
 assert.equal(collectStampedFeatSources(rebuilt,[approved]).sources.length,1);
