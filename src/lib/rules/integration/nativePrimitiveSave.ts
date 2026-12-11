@@ -26,6 +26,9 @@ export interface NativeSaveAuthority{
   * Only a normal single d20 with no additional transitions is admitted. */
  readonly ordinaryRollAuthorized:true;
  readonly dc:number;
+ /** When a delegated actor uses its controller's class statistic, the
+  * source owner must be explicitly authorized by the action-specific port. */
+ readonly classDcOwnerId?:string;
  readonly adjustments?:ScopedSpellCheckAdjustments;
  readonly extra?:readonly NumericModifier[];
 }
@@ -55,8 +58,9 @@ export function nativePrimitiveSave(lookup:(actionId:string)=>ActionDefinition|u
    !Number.isSafeInteger(origin.level)||!Number.isSafeInteger(recipient.level)||(!v.effect.when||!registered.effects.some(e=>e.type==='recipient.eligibility'))&&explicitEffectTraitImmunities(recipient,data.traits).length)
    throw Error('Unbound or unsupported native save scope');
   const authority=authorize(state,origin,recipient,context.source,data.statistic);
+  const dcOwner=authority?.classDcOwnerId?state.find(a=>a.id===authority.classDcOwnerId&&a.id===origin.masterCombatantId):origin;
   if(!authority||authority.ordinaryRollAuthorized!==true||!validDC(authority.dc)||
-   (data.kind==='spell'?(context.source.kind!=='spell'||data.dc!==null&&data.dc!==authority.dc):(!['class','feat'].includes(context.source.kind)||origin.side!=='pc'||origin.classDC!==authority.dc||authority.adjustments?.beforeRoll!==undefined||authority.adjustments?.ephemeral!==undefined)))
+   (data.kind==='spell'?(context.source.kind!=='spell'||data.dc!==null&&data.dc!==authority.dc):(!['class','feat'].includes(context.source.kind)||origin.side!=='pc'||dcOwner?.side!=='pc'||dcOwner.classDC!==authority.dc||authority.adjustments?.beforeRoll!==undefined||authority.adjustments?.ephemeral!==undefined)))
    throw Error('Missing native save authority or conflicting DC');
   return {data,origin,recipient,instance,authority};
  }
