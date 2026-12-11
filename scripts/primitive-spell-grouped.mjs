@@ -120,11 +120,13 @@ export function areaRiders(review,sys,rank,requireThat,steps){
  const rider=review.persistentRider;
  if(!rider)return steps;
  const text=String(sys.description?.value??'');
- requireThat(['bleed','fire','acid','cold','electricity','poison','void','mental'].includes(rider.type)&&text.includes('@Damage[(@item.level)['+rider.type+']]')&&
+ const stepped=rider.base!==undefined||rider.interval!==undefined;
+ const formula=stepped&&Number.isSafeInteger(rider.base)&&rider.base>0&&Number.isSafeInteger(rider.interval)&&rider.interval>0&&rider.interval===sys.heightening?.interval&&sys.level.value===1&&text.includes('@Damage[('+rider.base+'+floor((@item.rank -1)/'+rider.interval+'))[persistent,'+rider.type+']]')?rider.base+Math.floor((rank-sys.level.value)/rider.interval):undefined;
+ requireThat(['bleed','fire','acid','cold','electricity','poison','void','mental'].includes(rider.type)&&(stepped?formula!==undefined:text.includes('@Damage[(@item.level)['+rider.type+']]'))&&
   rider.degrees&&Object.keys(rider.degrees).every(d=>['failure','criticalFailure'].includes(d))&&Object.values(rider.degrees).every(m=>[1,2].includes(m))&&
   (!rider.living||/\bto living creatures\b/.test(text)&&/\bEach living creature\b/.test(text)),'Unsupported area persistent rider');
  const [amount,save,table]=steps,branches={...table.input.branches};
- for(const [d,m] of Object.entries(rider.degrees))branches[d]=branches[d].map(leaf=>leaf.using==='shared-amount'?{...leaf,input:{...leaf.input,persistent:[{formula:String(rank*m),type:rider.type}]}}:leaf);
+ for(const [d,m] of Object.entries(rider.degrees))branches[d]=branches[d].map(leaf=>leaf.using==='shared-amount'?{...leaf,input:{...leaf.input,persistent:[{formula:String((stepped?formula:rank)*m),type:rider.type}]}}:leaf);
  const out=[save,{...table,input:{...table.input,branches}}];
  return rider.living?[amount,{primitive:'composition.branch',input:{when:{recipient:{trait:'living'}},then:out}}]:[amount,...out];
 }
