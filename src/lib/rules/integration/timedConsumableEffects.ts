@@ -4,7 +4,7 @@ import type {NumericModifier} from '../resolution/modifiers';
 
 // Reviewed archive activation rows. The native healing primitive owns the
 // HP change, the elapsed clock owns expiry, and the numeric stack owns bonuses.
-type DoseDefinition={formula?:string;bonus:number;seconds:number;traits:readonly string[];fortitudeOnly?:true;landSpeed?:true;resistanceType?:string;darkvision?:true;willBonus?:true;fearBonus?:number;fearSuccessUpgrade?:true;targetingRange?:number;swimSpeed?:number;temporaryHp?:true;fastHealing?:true;perceptionBonus?:true;discoveryBonus?:number};
+type DoseDefinition={formula?:string;bonus:number;seconds:number;traits:readonly string[];fortitudeOnly?:true;landSpeed?:true;resistanceType?:string;darkvision?:true;willBonus?:true;fearBonus?:number;fearSuccessUpgrade?:true;targetingRange?:number;swimSpeed?:number;temporaryHp?:true;fastHealing?:true;perceptionBonus?:true;discoveryBonus?:number;targetingConcealment?:true};
 const definitions:Readonly<Record<string,DoseDefinition>>={
  'equipment:hDLbR56Id2OtU318':{formula:'1d6',bonus:1,seconds:600,traits:['disease','poison']},
  'equipment:TZUskLT7yvP7N2co':{formula:'3d6+6',bonus:1,seconds:600,traits:['disease','poison']},
@@ -60,6 +60,10 @@ const definitions:Readonly<Record<string,DoseDefinition>>={
  'equipment:7Y2yOr4ltpP2tyuL':{bonus:1,seconds:3600,traits:[],perceptionBonus:true,discoveryBonus:2},
  'equipment:lPcnDlBGz5QwCMYw':{bonus:2,seconds:3600,traits:[],perceptionBonus:true,discoveryBonus:3},
  'equipment:xWCdsGSwLLTeX6tQ':{bonus:3,seconds:3600,traits:[],perceptionBonus:true,discoveryBonus:4},
+ // Mistform obscures targeting, but does not by itself allow Hide or Sneak.
+ 'equipment:GyO89RBVjAKFxsFm':{bonus:1,seconds:18,traits:[],targetingConcealment:true},
+ 'equipment:Ax8XcBd0rRd1Z7hN':{bonus:1,seconds:60,traits:[],targetingConcealment:true},
+ 'equipment:04giYigfDL5geu5f':{bonus:1,seconds:300,traits:[],targetingConcealment:true},
 };
 export function healingDoseEffect(item:ConsumableItem){
  const source=item.equipmentSourceId;
@@ -141,4 +145,9 @@ export function timedConsumableRecurringGrants(conditions:readonly ConditionInst
 /** Typed Perception check contributions; no passive DC change or detection grant. */
 export function timedConsumablePerceptionModifiers(conditions:readonly ConditionInstance[],discovery:boolean):NumericModifier[]{
  return conditions.flatMap(c=>{const d=reviewedGrant(c);return d?.perceptionBonus?[{source:c.sourceId!,type:'item' as const,value:discovery?(d.discoveryBonus??d.bonus):d.bonus}]:[];});
+}
+
+/** Restricted concealment leaves the recipient's position obvious. */
+export function timedConsumableTargetingConcealment(conditions:readonly ConditionInstance[]):boolean{
+ return conditions.some(c=>reviewedGrant(c)?.targetingConcealment===true);
 }

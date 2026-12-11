@@ -245,3 +245,32 @@ for(const [id,bonus] of [['7Y2yOr4ltpP2tyuL',1],['lPcnDlBGz5QwCMYw',2],['xWCdsGS
 }
 assert.equal(isNativeDrinkConsumable({...item,equipmentSourceId:'equipment:kicNrnZz1KjJYRVI',healFormula:undefined}),false);
 console.log('Eagle Eye: three exact tiers, ordinary, initiative and discovery checks, no passive DC, expiry and stacking');
+
+for(const [id,seconds] of [['GyO89RBVjAKFxsFm',18],['Ax8XcBd0rRd1Z7hN',60],['04giYigfDL5geu5f',300]] as const){
+ const source=lookupEquipment('equipment:'+id)!;
+ assert.ok(source.d.includes('Hide')&&source.d.includes('Sneak'));
+ const dose:ConsumableItem={...item,name:source.n,equipmentSourceId:source.id,healFormula:undefined};
+ const owner:Combatant={...actor,x:0,y:0,zFt:0,size:'Medium',conditions:[],consumables:[dose],carriedItems:actor.carriedItems!.map(i=>({...i,name:dose.name}))};
+ const result=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'mistform:'+id,owner.id,dose.id,{...geometry,nowSeconds:120},{next:()=>{throw Error('Mistform does not roll healing');}});
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('Mistform failed: '+id);
+ const after=result.result.snapshot.state[0];
+ const observer:Combatant={...enemy,x:1,y:0,zFt:0,size:'Medium',vision:'normal',conditions:[]};
+ const bright={...geometry.encounter,ambientLight:'bright' as const};
+ const view=(target:Combatant,stealth=false,dim=false)=>getTargetVisibilityState(observer,target,{...bright,ambientLight:dim?'dim':'bright'},new Map(),[],[],false,stealth);
+ assert.equal(view(after).state,'concealed');
+ assert.equal(view(after).flatCheckDC,5);
+ assert.equal(view(after,true).state,'observed');
+ assert.equal(view(after,true,true).state,'concealed');
+ assert.equal(view({...after,conditions:[...after.conditions,{name:'Concealed'}]},true).state,'concealed');
+ assert.equal(view({...after,conditions:[...after.conditions,{name:'Hidden'}]}).state,'hidden');
+ const effect=after.conditions.find(c=>c.sourceId===source.id)!;
+ assert.equal(effect.expiresAtSeconds,120+seconds);
+ assert.equal(view({...after,conditions:advanceElapsedConditions(after.conditions,119+seconds)}).state,'concealed');
+ assert.equal(view({...after,conditions:advanceElapsedConditions(after.conditions,120+seconds)}).state,'observed');
+ assert.equal(view({...after,conditions:[{...effect,value:99}]}).state,'observed');
+ assert.equal(after.currentHp,owner.currentHp);
+ assert.equal(after.actionsRemaining,2);
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+ assert.equal(probePartyConsumables({...owner,sourceCharacterId:'mistform-probe'},geometry.encounter)[0].activationVerified,true);
+}
+console.log('Three Mistform tiers: targeting-only concealment, independent shelter, duration, stock and action debit');
