@@ -47593,7 +47593,13 @@
                       "recipient": "recipient",
                       "type": "piercing",
                       "multiplier": 0.5,
-                      "valueBinding": "prior-shared-roll"
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "formula": "1",
+                          "type": "bleed"
+                        }
+                      ]
                     }
                   }
                 ],
