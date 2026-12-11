@@ -49,7 +49,7 @@ export function ancestryFeatWeapons(feats:readonly ImportedFeat[],level:number,m
  const fixed: {strike:StrikeSpec}[]=fixedStrikeCatalog.records.flatMap(row=>
    ownedFixedAncestrySource(feats,level,row,fixedStrikeCatalog.revision)&&
    (row.strike.group==='brawling'||row.strike.group==='knife')
-    ?[{strike:{...row.strike,group:row.strike.group as WeaponGroup}}]:[]);
+    ?[{strike:{...row.strike,die:row.heritageDie?.heritages.includes(ancestryIdentity(heritage))?row.heritageDie.die:row.strike.die,group:row.strike.group as WeaponGroup}}]:[]);
  return [...strikeRows.filter(r=>(!r.heritageTrait||matchesAncestryFeat([r.heritageTrait],ancestry,heritage))&&r.feats.some(n=>hasNativeAncestryFeat(feats,n))),...chosen,...fixed].map(({strike:s})=>{
   const finesse=s.traits.includes('finesse'),attribute=s.range||finesse&&mods.dex>mods.str?'dex':'str';
   return {id:'ancestry-feat-'+s.id,name:s.name,group:s.group??(s.range?'other':'brawling'),weaponCategory:'unarmed',attackBonus:mods[attribute]+(rank?level+rank:0),attackAttribute:attribute,
@@ -211,7 +211,7 @@ const ancestryFixedBonusGrants:readonly AncestryBonusGrant[]=[
 ];
 export function ancestryFeatBonusGrants(feats:readonly ImportedFeat[],fallbackFeats:readonly AncestryBonusGrant[]=[]):AncestryBonusGrant[]{
  return [...[...ancestryFixedBonusGrants,...fallbackFeats].filter(g=>hasNativeAncestryFeat(feats,g.sourceFeat)).map(g=>({...g})),
-   ...ownedFixedAncestryBonusGrants(feats).map(row=>({name:row.grant,category:'Skill' as const,sourceFeat:row.feat})),
+   ...ownedFixedAncestryBonusGrants(feats).map(row=>({name:row.grant,category:row.category,sourceFeat:row.feat,...(row.extra?{extra:row.extra}:{})})),
    ...ownedFixedAncestrySkillGrants(feats).flatMap(row=>[row.extra,...(row.secondExtra?[row.secondExtra]:[])].map(extra=>({name:row.grant,category:'Skill' as const,sourceFeat:row.feat,...(extra?{extra}:{})})))];
 }
 export function stepDamageDie(die:number,step:number):number{
