@@ -1,3 +1,4 @@
+import {effectiveExplorationSkillRank} from './rules/integration/temporaryMutagenSkills';
 /**
  * In-game time for rests: 10-minute rests (Refocus, Treat Wounds, Repair) and the nightly
  * rest with daily preparations. Kept per session; a session starts on a fresh day with
@@ -92,22 +93,22 @@ export function takeShortRest(clock: RestClock, text: string, minutes:0.1|1|10=1
   return withLog({ ...next, shortRestsToday: next.shortRestsToday + 1 }, 'short', text);
 }
 
-type MedicinePractitioner=Pick<CharacterSheet,'skills'|'feats'>&Partial<Pick<CharacterSheet,'id'|'level'>>;
+type MedicinePractitioner=Pick<CharacterSheet,'skills'|'feats'>&Partial<Pick<CharacterSheet,'id'|'level'|'attributes'|'persistentConditions'>>;
 function hasMedicineFeat(medic:MedicinePractitioner,name:string):boolean {
   return (medic.feats??[]).some(f=>normalizeRulesName(f.name)===name);
 }
 export function treatWoundsImmunityMinutes(medic:MedicinePractitioner):number {
-  return (medic.skills?.medicine?.profRank??0)>=4&&hasMedicineFeat(medic,'continual recovery')?10:60;
+  return (effectiveExplorationSkillRank(medic,'medicine')??0)>=4&&hasMedicineFeat(medic,'continual recovery')?10:60;
 }
 export function wardMedicCapacity(medic:MedicinePractitioner):number {
-  const rank=medic.skills?.medicine?.profRank??0;
-  if(!canAttemptSkillAction(medic,medic.skills?.medicine?.profRank,2))return 0;
+  const rank=effectiveExplorationSkillRank(medic,'medicine')??0;
+  if(!canAttemptSkillAction(medic,effectiveExplorationSkillRank(medic,'medicine'),2))return 0;
   if(rank<4||!hasMedicineFeat(medic,'ward medic'))return 1;
   return rank>=8?8:rank>=6?4:2;
 }
 /** Validate all selected targets before rolling or spending the single activity. */
 export function canTreatWoundsTargets(clock:RestClock,medic:MedicinePractitioner,patientIds:readonly string[],skill:'medicine'|'nature'='medicine'):boolean {
-  const capacity=skill==='nature'?(canUseNaturalMedicine(medic,medic.skills?.nature?.profRank??0)?1:0):wardMedicCapacity(medic);
+  const capacity=skill==='nature'?(canUseNaturalMedicine(medic,effectiveExplorationSkillRank(medic,'nature')??0)?1:0):wardMedicCapacity(medic);
   return patientIds.length>0&&patientIds.length<=capacity&&
     new Set(patientIds).size===patientIds.length&&patientIds.every(id=>!!id&&treatWoundsCooldown(clock,id)===0);
 }

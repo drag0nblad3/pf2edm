@@ -1,3 +1,4 @@
+import {effectiveExplorationSkillRank} from '../integration/temporaryMutagenSkills';
 import type {CharacterSheet,ExplorationHotspot,SkillKey} from '../../../types/pf2e';
 import type {ToolkitKind,OwnedToolkit} from '../../equipmentToolkits';
 import {canAttemptSkillAction} from './skillActionAccess';
@@ -38,15 +39,15 @@ export function authoredSkillChoices(h:ExplorationHotspot,actor:CharacterSheet,k
  if(!rule||rule.toolkit&&!kit)return [];
  const choices:Choice[]=[{skill:h.skill,minimumRank:rule.minimumRank},...(rule.substitutions??[])];
  return [...new Set(choices.filter(c=>actor.skills?.[c.skill]&&
-  (c.requiresRanks??[]).every(r=>(actor.skills?.[r.skill]?.profRank??0)>=r.rank)&&
-  (c.source?(actor.skills[c.skill].profRank>=c.minimumRank&&ownsActionSource(actor,c.source,c.minimumLevel)):!c.minimumRank||canAttemptSkillAction(actor,actor.skills[c.skill].profRank,c.minimumRank))).map(c=>c.skill))];
+  (c.requiresRanks??[]).every(r=>(effectiveExplorationSkillRank(actor,r.skill)??0)>=r.rank)&&
+  (c.source?((effectiveExplorationSkillRank(actor,c.skill)??0)>=c.minimumRank&&ownsActionSource(actor,c.source,c.minimumLevel)):!c.minimumRank||canAttemptSkillAction(actor,effectiveExplorationSkillRank(actor,c.skill),c.minimumRank))).map(c=>c.skill))];
 }
 export function authoredSkillLabel(h:ExplorationHotspot,skill:SkillKey){
  return h.checkAction?skill.charAt(0).toUpperCase()+skill.slice(1)+' · '+actionRequirements[h.checkAction].label:skill;
 }
 export function authoredDegreeAdjustments(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey|undefined):DegreeAdjustment[]{
  if(!h.checkAction||!skill)return [];
- const shared=skillOutcomeContributions(actor,h.checkAction,skill,actor.skills?.[skill]?.profRank).degreeAdjustments;
+ const shared=skillOutcomeContributions(actor,h.checkAction,skill,effectiveExplorationSkillRank(actor,skill)).degreeAdjustments;
  return (h.checkAction==='identify-magic'||h.checkAction==='identify-magic-item')&&traditions.some(t=>t===skill)&&ownsActionSource(actor,'feats:XmF4q4rzKWg55vG4',2)
   ?[...shared,{source:'feats:XmF4q4rzKWg55vG4',from:'criticalFailure',to:'failure'}]:shared;
 }
