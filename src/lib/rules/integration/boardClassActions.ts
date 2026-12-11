@@ -1,3 +1,4 @@
+import {handleAdditionalClassAction} from './boardAdditionalClassActions';
 import {ownsSpellshape,type SpellshapeMode} from '../spellcasting/wizardSpellshape';
 import {battleMedicineRequest,ownsNativeBattleMedicine} from './nativeBattleMedicine';
 import {previewBattleMedicine,planBattleMedicine,settleBattleMedicineUse} from './battleMedicinePlan';
@@ -137,6 +138,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     const key = feat.combatActionKey;
     if(cannotAct(activeCombatant))return;
+    if(handleAdditionalClassAction(feat,activeCombatant,{boardStrikeGeometry,selectedTarget,encounter,tileMap,lightSources,darknessZones,storedCombatants,setCombatants,pushLog,round,dispatchBoardTransaction,pilotSequence}))return;
     if(key==='champion_aura'){
       if(activeCombatant.className?.toLowerCase()!=='champion'||!canPay(activeCombatant,1)||combatActionRestrictions(activeCombatant,{id:'champion:aura',traits:['concentrate']}).length)return;
       const suppressed=!activeCombatant.championAuraSuppressed;

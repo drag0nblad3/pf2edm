@@ -1,6 +1,13 @@
 import {actionIssues} from './basicCombatActionIssues';
 export {shieldIssues,standIssues,parryIssues,twinParryIssues,conditionTransitionWeapon,actionIssues} from './basicCombatActionIssues';
 import {conditionTransitionWeapon} from './basicCombatActionIssues';
+import {isPrototypeConstruct,constructDebitAllowed,actsOnOwnerTurn} from './constructCompanion';
+import {isConstructFirstAidChange,applyConstructFirstAidChange} from './constructFirstAid';
+import {MINION_ACTION_GRANT,applyMinionCommandChange,AUTONOMOUS_CONSTRUCT} from './minionCommand';
+import {EXPLODE} from './inventorInnovation';
+import {explodeIssue} from './inventorExplode';
+import {applyOverdriveChange,OVERDRIVE_EFFECT} from './inventorOverdriveAction';
+import {applyCircleChange} from './animistCircle';
 import {RADIAL_FOLLOWUP,isRadialFollowup,applyRadialFollowup} from './radialStrikeFollowup';
 import {FIRST_ACTION_EXPIRY,applyFirstActionExpiry} from '../effects/firstActionCondition';
 import {INTERCEPT_CHANGE,INTERCEPT_CLEAR,applyInterceptChange} from './guardianIntercept';
@@ -33,6 +40,8 @@ import {isFreeStrikeFollowup} from './strikeFollowupDefinitions';
 import {STRIKE} from './atomicStrike';
 import { diagonalSteps } from '../combat/gridGeometry';
 import { applyEquipmentChange } from './equipmentActions';
+import {applyDrifterReload} from './reloadingStrike';
+import {applyExemplarSparkChange} from './exemplarSpark';
 import { ACTIVATE_DEFENSES, clockworkDefenseRecipient, reconcileClockworkPlates } from './clockworkSoldier';
 import { applyBosunCommandChange } from './bosunCommand';
 import { applyPackSeekChange } from './packAnimalSeek';
@@ -136,6 +145,8 @@ export const reviewedOrdinaryHealing=nativePrimitiveHealing(id=>registry.action(
    state.some(a=>a.id===origin&&resourceSpendEligible(a,source)));
 function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap,board:import('../../../types/pf2e').CombatEncounterData|undefined=geometry?.encounter): Combatant[] {
   if(change.type===INTERCEPT_CHANGE||change.type===INTERCEPT_CLEAR){if(!geometry)throw Error('Missing intercept geometry');return applyInterceptChange(state,change,geometry);}
+  if(isConstructFirstAidChange(change))return applyConstructFirstAidChange(state,change,geometry);
+  if(change.type===MINION_ACTION_GRANT)return applyMinionCommandChange(state,change,geometry?.turnOwnerId);
   if(change.type===WEAPON_PARRY)return applyWeaponParryChange(state,change);
   if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
   if(change.type===reviewedOrdinaryHealing.contract.handler.type)return reviewedOrdinaryHealing.mutate([...state],change);
@@ -175,10 +186,14 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
       (s,id,origin,target)=>id===GUARDIAN_TAUNT?guardianTauntReady(actorFor(s,origin),actorFor(s,target),geometry?.tileMap):id===DEVOTED_GUARDIAN?devotedGuardianReady(actorFor(s,origin),actorFor(s,target)):
        id===ACTIVATE_DEFENSES&&clockworkDefenseRecipient(s,origin,target),
       (actor,binding)=>binding==='held-shield-protection'&&actor.shield?actor.shield.name.trim().toLowerCase()==='tower shield'?2:1:undefined);
-  if(change.type==='equipment.change'||change.type==='equipment.swap-flourish'||change.type==='equipment.cover'||change.type==='equipment.diversion')return applyEquipmentChange(state,change);
+  if(change.type===OVERDRIVE_EFFECT)return applyOverdriveChange(state,change,geometry);
+  if(change.type==='class.primary-apparition')return applyCircleChange(state,change);
+  if(change.type==='exemplar.spark')return applyExemplarSparkChange(state,change);
+  if(change.type==='equipment.drifter-reload')return applyDrifterReload(state,change);
+  if(change.type==='equipment.change'||change.type==='equipment.swap-flourish'||change.type==='equipment.cover'||change.type==='equipment.diversion'||change.type==='equipment.raconteur-demoralize')return applyEquipmentChange(state,change);
   if(change.type===STRIKE_SPLASH){if(!geometry)throw Error('Missing splash geometry');return applyStrikeSplashChange(state,change,geometry);}
   if(change.type===AUTHORED_NPC_STOCK){if(!geometry)throw Error('Missing authored stock geometry');return applyAuthoredNpcStockChange(state,change,geometry);}
-  if(change.type.startsWith('strike.')||change.type===FORCED_STEP_EFFECT)return applyStrikeChange(state,change,regeneration);
+  if(change.type.startsWith('strike.')||change.type===FORCED_STEP_EFFECT)return applyStrikeChange(state,change,regeneration,geometry?.encounter.id,geometry);
   if(change.type==='movement.entry-damage')return applyMovementEntryDamage(state,change,regeneration,tiles,board);
   if(change.type==='movement.reveal'||change.type==='movement.skill-result'||change.type==='movement.sneak'||change.type==='movement.landing-prone')return applySpecialMovementChange(state,change);
   if(change.type==='ground.move'){
@@ -218,16 +233,18 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
 export function validateBasicAction(state:Readonly<Combatant[]>,action:PreparedAction,geometry?:GroundGeometry):RuleIssue[]{
     const actor = actorFor(state, action.context.actorId);
     const errors = actionIssues(state, action.definition.id, action.context.actorId);
+    if(actor&&isPrototypeConstruct(actor)&&(!actsOnOwnerTurn(actor,geometry?.strike?.turnOwnerId)||!constructDebitAllowed(state,actor,action.costs[0]?.amount??0,action.definition.id)))errors.push({code:'construct-action-restricted',ruleId:action.definition.id,message:'Construct must be commanded or spend its autonomous Stride/Strike allowance on its owner’s turn'});
+    if(action.definition.id===EXPLODE){const issue=explodeIssue(state,action.context.actorId,action.context.targetIds,geometry?.strike);if(issue)errors.push({code:'explode-unavailable',ruleId:EXPLODE,message:issue});}
     const regen=geometry?.strike?.regeneration;
     const issue=nativeRegenerationIssue(state,geometry?.encounter.id,regen);
     if(issue||regen?.grants.length&&(!regenerationBasicActionSupported(action.definition)||action.context.actorId!==geometry?.strike?.turnOwnerId))errors.push({code:'regeneration-authority',ruleId:action.definition.id,message:issue??'Action has not been bound to regeneration settlement'});
     if(geometry?.strike?.legacyDynamicStrike&&action.definition.id!==STRIKE)errors.push({code:'dynamic-strike-only',ruleId:action.definition.id,source:action.definition.source,message:'Dynamic projection authority only admits ordinary Strike'});
     if(action.definition.id===KIP_UP&&(geometry?.strike?.turnOwnerId??geometry?.movementConsequences?.turnOwnerId)!==action.context.actorId)errors.push({code:'not-turn-owner',ruleId:KIP_UP,source:kipUpSource,message:'Kip Up requires your turn'});
-    if (actor && action.definition.id!==KIP_UP && action.definition.id!=='basic:release-grip' && !isFreeStrikeFollowup(action.definition.id) && !payment(state, actor,action.definition.id,action.costs[0]?.amount)) errors.push({code:'no-actions',ruleId:action.definition.id,source:action.definition.source,message:'Insufficient eligible actions'});
+    if (actor && action.definition.id!==KIP_UP && action.definition.id!==AUTONOMOUS_CONSTRUCT && action.definition.id!=='basic:release-grip' && !isFreeStrikeFollowup(action.definition.id) && !payment(state, actor,action.definition.id,action.costs[0]?.amount)) errors.push({code:'no-actions',ruleId:action.definition.id,source:action.definition.source,message:'Insufficient eligible actions'});
     return errors;
 }
 export function payBasicAction(state:Readonly<Combatant[]>,action:PreparedAction):readonly StateChange[]{
-    if((action.definition.id==='basic:release-grip'||isFreeStrikeFollowup(action.definition.id))&&action.costs.length===0)return [];
+    if((action.definition.id===AUTONOMOUS_CONSTRUCT||action.definition.id==='basic:release-grip'||isFreeStrikeFollowup(action.definition.id))&&action.costs.length===0)return [];
     const actor = actorFor(state, action.context.actorId);
     if(action.definition.id===KIP_UP&&action.costs.length===0&&actor&&skillFreeActionAvailable(actor,KIP_UP)){
       const id=action.context.instance!.id,source=action.definition.source;
