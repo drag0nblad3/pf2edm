@@ -13,6 +13,7 @@ const grants={
  magicalScholastics:{root:{id:'feats:PRKe5rWYZMZgEpFU',name:'Archaeologist Dedication',level:2},feat:{id:'feats:AuIE19F9rY3YvXf6',name:'Magical Scholastics',level:4}},
  archaeologist:{feat:{id:'feats:PRKe5rWYZMZgEpFU',name:'Archaeologist Dedication',level:2}},
  scout:{feat:{id:'feats:qMa2fIP2nqrFzHrq',name:'Scout Dedication',level:2}},
+ scoutCharge:{root:{id:'feats:qMa2fIP2nqrFzHrq',name:'Scout Dedication',level:2},feat:{id:'feats:6CE1nVGxt192AUGk',name:"Scout's Charge",level:4}},
  scoutSpeed:{root:{id:'feats:qMa2fIP2nqrFzHrq',name:'Scout Dedication',level:2},feat:{id:'feats:elbj75qsUerbM725',name:"Scout's Speed",level:6}},
  contortionist:{root:{id:'feats:aFygWxgSv82WyCsl',name:'Acrobat Dedication',level:2},feat:{id:'feats:JO3mcFvxjRp1V8XK',name:'Contortionist',level:4}},
  acrobat:{feat:{id:'feats:aFygWxgSv82WyCsl',name:'Acrobat Dedication',level:2}},

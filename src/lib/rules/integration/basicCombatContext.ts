@@ -24,6 +24,7 @@ import {combatStanceActionIds, combatStancePlan} from './classStanceActions';
 import {BON_MOT, FASCINATING_PERFORMANCE} from './socialSkillActions';
 import {CREATE_DIVERSION, DISTRACTING_PERFORMANCE} from './createDiversion';
 import {GOBLIN_SONG, SCAMPER} from './ancestryActions';
+import {SCOUTS_CHARGE} from './scoutsCharge';
 import {SUDDEN_CHARGE} from './suddenCharge';
 import {RUNNING_RELOAD} from './runningReload';
 import {QUICK_DRAW,QUICK_SHOT} from './quickDraw';
@@ -149,6 +150,13 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
     }
     if(d.id===LONG_JUMP){for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['jump.'+key]=v;}}
+    if(d.id===SCOUTS_CHARGE){
+      for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
+      if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
+      if(r.choices?.skill==='stealth'||r.choices?.skill==='deception')facts['activity.skill']=r.choices.skill;
+      facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
+      facts['trait.inEncounter']=true;
+    }
     if(d.id===SUDDEN_CHARGE||d.id===FINAL_SURGE){
       for(const key of ['firstX','firstY','secondX','secondY'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
       if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
