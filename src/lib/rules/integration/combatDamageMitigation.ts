@@ -1,0 +1,40 @@
+import type {Combatant} from '../../../types/pf2e';
+import type {CombatDamageInput} from './combatDamage';
+import {oracleCurseDefenses} from '../../oracleClass';
+import {actorDraconicResistance} from '../../versatileHeritageChoices';
+import { strikeExploit } from './thaumaturge';
+import {arcaneCascadeSpellResistance,withSpellResistance,stancePoisonResistance} from '../../earlyClassFeatures';
+import { damageTypeImmunity, physicalDamage, resolveDamagePackets } from '../../damagePackets';
+/** Pure shared IWR projection, also used to authorize a damage response.
+ * No HP, reaction, resource, or condition mutation occurs here. */
+export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:Combatant,input:CombatDamageInput){
+ const {rawDamage,damageType,extra}=input;
+ const source=extra?.attackerId?prev.find(c=>c.id===extra.attackerId):undefined;
+  const exploit=strikeExploit(source,target,extra?.physicalAttack===true);
+  // A reaction grants resistance against this event only. Merge with ordinary
+  // defenses before IWR rather than reducing raw damage and stacking twice.
+  const reactionResistance=extra?.reactionResistance;
+  // Cobra Stance: poison resistance equal to half level.
+  const poisonResistance=stancePoisonResistance(target);
+  const dragonResistance=source?.traits?.includes('dragon')?actorDraconicResistance(target,source):undefined;
+  // Oracular curse: weaknesses while cursebound; matching resistances and immunities are suppressed.
+  const curse=oracleCurseDefenses(target);
+  const firstType=(extra?.packets?.[0]?.type??damageType).toLowerCase();
+  const curseWeak=curse.weaknesses.flatMap(w=>w.type==='spells'?(extra?.spell?[{type:firstType,value:w.value}]:[]):[w]);
+  const kept=(list:{type:string;value:number}[]|undefined)=>(list??[]).filter(r=>!curse.suppressed.includes(r.type.toLowerCase()));
+  const reacted={...target,
+    ...(curse.suppressed.length?{immunities:(target.immunities??[]).filter(i=>!curse.suppressed.includes(i.toLowerCase()))}:{}),
+    weaknesses:curseWeak.length?[...(target.weaknesses??[]),...curseWeak]:target.weaknesses,
+    resistances:[...kept(target.resistances),
+    ...(dragonResistance?[dragonResistance]:[]),
+    ...(Number.isSafeInteger(reactionResistance)&&reactionResistance!>0?[{type:'all',value:reactionResistance!}]:[]),
+    ...(poisonResistance>0?[{type:'poison',value:poisonResistance}]:[])]};
+  // Phase Familiar: resistance to all damage and immunity to precision for this event.
+  const phase=extra?.phaseFamiliarResistance??0;
+  const defenseTarget=phase>0&&target.companionKind==='familiar'?{...reacted,hasPrecisionImmunity:true,resistances:[...(reacted.resistances??[]),{type:'all',value:phase}]}:reacted;
+  const packets=extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}];
+  const incoming=extra?.falling&&damageTypeImmunity(target,'fall-damage')?packets.map(p=>({...p,amount:0,precision:0})):packets;
+  // Arcane Cascade: resistance to damage from spells, applied per damage type.
+  const result = resolveDamagePackets(defenseTarget, extra?.spell?withSpellResistance(incoming,arcaneCascadeSpellResistance(target)):incoming,exploit,extra?.damageSource);
+ return result;
+}

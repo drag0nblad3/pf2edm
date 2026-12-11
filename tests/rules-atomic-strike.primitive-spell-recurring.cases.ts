@@ -1,3 +1,5 @@
+import {resolveDamagePackets} from '../src/lib/damagePackets';
+import {tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
 import assert from 'node:assert/strict';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {buildCastOptions} from '../src/lib/spellcasting';
