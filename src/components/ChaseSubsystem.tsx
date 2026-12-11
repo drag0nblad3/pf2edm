@@ -1,5 +1,5 @@
 import {canParticipate} from '../lib/campaigns/challengeChecks';
-import {infiltrationApproachCheck,rollInfiltrationApproach,type ChallengeApproach} from '../lib/campaigns/infiltrationSkillChecks';
+import {infiltrationApproachCheck,rollChaseApproach,type ChaseApproach} from '../lib/campaigns/infiltrationSkillChecks';
 import {readChallengeCheckpoint,saveChallengeCheckpoint} from '../lib/campaigns/challengeCheckpoint';
 import React, { useEffect, useState } from 'react';
 import {
@@ -39,7 +39,7 @@ interface ChaseLogEntry {
   earnedPts?: number;
 }
 
-interface PendingChaseReroll {pcId:string;label:string;skill:SkillKey;dc:number;points?:number;approachId?:string}
+interface PendingChaseReroll {pcId:string;label:string;skill:SkillKey;dc:number;points?:number;approachId?:string;securedAnchor?:boolean}
 interface SavedChaseState {
   pendingReroll?:PendingChaseReroll|null;
   round: number;
@@ -89,7 +89,7 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
   const canAct = isAutoBest ? unactedParty.length > 0 : Boolean(selectedPc && canParticipate(selectedPc) && !actedIds.includes(selectedPc.id));
   const latestLog = logs[0] ?? null;
 
-  const approachCheck=(approach:ChallengeApproach)=>infiltrationApproachCheck(approach,party,unactedParty.map(p=>p.id),isAutoBest?'AUTO_BEST':selectedPcId);
+  const approachCheck=(approach:ChaseApproach)=>infiltrationApproachCheck(approach,party,unactedParty.map(p=>p.id),isAutoBest?'AUTO_BEST':selectedPcId);
 
   const advanceChaseState = (actorId: string, earnedPoints: number) => {
     const newPts = Math.max(0, chasePoints + earnedPoints);
@@ -131,15 +131,16 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
 
   const handleAttempt = (
     pc: CharacterSheet,
-    approach: ChallengeApproach,
+    approach: ChaseApproach,
     isReroll = false
   ) => {
     if (outcome !== 'active' || !canParticipate(pc)) return;
     if (!isReroll && (actedIds.includes(pc.id) || pendingReroll)) return;
 
-    const check=rollInfiltrationApproach(approach,party,unactedParty.map(p=>p.id),pc.id,()=>rollD20());
+    if(isReroll&&(!pendingReroll||pendingReroll.pcId!==pc.id||pendingReroll.approachId&&pendingReroll.approachId!==approach.id||(heroPoints[pc.id]??0)<=0))return;
+    const check=rollChaseApproach(approach,party,unactedParty.map(p=>p.id),pc.id,()=>rollD20(),isReroll&&pendingReroll?.securedAnchor===true);
     if(!check)return;
-    const {total,degree:deg}=check;
+    const {degree:deg}=check;
     if(isReroll)setHeroPoints(prev=>({...prev,[pc.id]:Math.max(0,(prev[pc.id]??0)-1)}));
       const pts = deg === 'criticalSuccess' ? 2 : deg === 'success' ? 1 : deg === 'criticalFailure' ? -1 : 0;
 
@@ -150,15 +151,15 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
         id: `ch-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         round,
         actor: pc.name,
-        text: `${isReroll ? '[Hero Point] ' : ''}${approach.label} (${check.skillLabel} ${total} vs DC ${approach.dc}) → ${degreeLabel(deg)} (${pts >= 0 ? `+${pts}` : pts} CP).`,
+        text: check.kind==='anchor-failure'?`${approach.label}: ${check.narrative} (${pts} CP).`:`${isReroll ? '[Hero Point] ' : ''}${approach.label} (${check.skillLabel} ${check.total} vs DC ${approach.dc}) → ${degreeLabel(deg)} (${pts >= 0 ? `+${pts}` : pts} CP).`,
         degree: deg,
         earnedPts: pts,
       },
       ...prev,
     ]);
 
-    if (!isReroll && pts <= 0 && (heroPoints[pc.id] ?? 0) > 0) {
-      setPendingReroll({ pcId: pc.id, label: approach.label, skill: check.skill, dc: approach.dc, points:pts,approachId:approach.id });
+    if (!isReroll && check.kind==='skill' && pts <= 0 && (heroPoints[pc.id] ?? 0) > 0) {
+      setPendingReroll({ pcId: pc.id, label: approach.label, skill: check.skill, dc: approach.dc, points:pts,approachId:approach.id,securedAnchor:check.securedAnchor });
     } else {
       setPendingReroll(null);
       advanceChaseState(pc.id, pts);
@@ -500,6 +501,7 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
                       ],
                       sections: [
                         { heading: 'Maneuver', body: ap.flavor },
+                        ...(ap.ropeClimb?[{heading:'Equipment',body:ap.ropeClimb.anchor.kind==='thrown-hook'?'Accessible rope and grappling hook. Secret anchor attack before the public Athletics check.':'Accessible rope; fixed anchor on the map.'}]:[]),
                         {
                           heading: 'PF2e Chase Points',
                           body: 'Critical Success: +2 CP · Success: +1 CP · Failure: 0 CP · Critical Failure: −1 CP (failures can use a Hero Point reroll).',
