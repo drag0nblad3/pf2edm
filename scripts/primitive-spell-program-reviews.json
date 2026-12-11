@@ -1695,6 +1695,61 @@
         },
         "criticalSuccess": null
       }
+    },
+    {
+      "sourceId": "spells:oJKZi8OQgmVXHOc0",
+      "sourceFingerprint": "8d838491069c1e8db709b17820a3d9d89978af86e1fb1a5be76aaa1fa054b300",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": {
+          "packets": [],
+          "multiplier": 1,
+          "terrain": {
+            "baseDice": 1,
+            "die": 6,
+            "incrementDice": 1,
+            "interval": 1,
+            "type": "fire"
+          }
+        },
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1,
+          "terrain": {
+            "baseDice": 1,
+            "die": 6,
+            "incrementDice": 1,
+            "interval": 1,
+            "type": "fire"
+          }
+        },
+        "criticalSuccess": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2,
+          "terrain": {
+            "baseDice": 1,
+            "die": 6,
+            "incrementDice": 1,
+            "interval": 1,
+            "type": "fire"
+          }
+        }
+      }
     }
   ]
 }

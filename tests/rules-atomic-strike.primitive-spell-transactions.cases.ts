@@ -290,3 +290,33 @@ for(const [name,rank,tradition,focus,expectedDamage,expectedPersistent] of [
 import './rules-atomic-strike.primitive-spell-linked-lifetimes.cases';
 
 import './rules-atomic-strike.primitive-spell-vitality.cases';
+
+import {endTurnRequest,executeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
+import {combatTerrainRoster,validateCombatTerrainHistory} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
+// Fire Ray: a normal miss still ignites the ground. Critical failure does not.
+{
+ const spell=resolvePrimitiveSpell('Fire Ray',1,'focus',1,true);
+ const caster={...spellHero,level:1,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],spellcasters:[{...directCaster,tradition:'divine' as const,spells:[]}]};
+ const target={...saveEnemy,currentHp:100,maxHp:100,tempHp:0,ac:15,conditions:[],resistances:[],weaknesses:[],immunities:[]};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name==='Fire Ray')!;
+ assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly);
+ for(const [natural,hasZone,initialDamage] of [[1,false,0],[6,true,0],[12,true,2],[20,true,4]] as const){
+  const request=compiledEffectSpellRequest('fire-ray:'+natural,{actorId:caster.id,optionKey:option.key,rank:1,actionCost:2},target.id);
+  assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+  let draws=0;
+  const cast=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>draws++===0?(natural-.5)/20:.01});
+  assert.equal(cast.status,'completed',JSON.stringify(cast));
+  assert.equal(cast.snapshot.state[0].focusPointsCurrent,0);assert.equal(cast.snapshot.state[0].actionsRemaining,1);
+  assert.equal(cast.snapshot.state[1].currentHp,100-initialDamage);
+  const zones=combatTerrainRoster(cast.snapshot.state,spellGeometry.encounter);
+  assert.equal(zones.length,hasZone?1:0);
+  if(!hasZone)continue;
+  assert.equal(zones[0].damage?.formula,'1d6');
+  const g={turnOwnerId:target.id,round:1,sizeGeometry:{encounter:spellGeometry.encounter,tileMap:spellGeometry.tileMap},auraGeometry:{encounter:spellGeometry.encounter,lightSources:[],darknessZones:[]}};
+  const result=executeEndTurn(cast.snapshot,endTurnRequest('fire-ray-end:'+natural,target.id),g,cast.snapshot.revision,{next:()=>.01});
+  assert.equal(result.status,'completed',JSON.stringify(result));
+  assert.equal(result.snapshot.state.find(a=>a.id===target.id)?.currentHp,99-initialDamage);
+  assert.equal(combatTerrainRoster(result.snapshot.state,spellGeometry.encounter).length,0);
+  validateCombatTerrainHistory(result.snapshot.state,result.snapshot.receipts,spellGeometry.encounter);
+ }
+}

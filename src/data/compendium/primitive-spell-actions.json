@@ -37867,6 +37867,1090 @@
         ]
       },
       "rangeText": "touch"
+    },
+    {
+      "sourceId": "spells:oJKZi8OQgmVXHOc0",
+      "sourceFingerprint": "8d838491069c1e8db709b17820a3d9d89978af86e1fb1a5be76aaa1fa054b300",
+      "name": "Fire Ray",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 1,
+      "cost": 2,
+      "rangeFt": 60,
+      "cantrip": false,
+      "focus": true,
+      "traits": [
+        "attack",
+        "cleric",
+        "concentrate",
+        "fire",
+        "focus",
+        "manipulate"
+      ],
+      "traditions": [],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-space",
+                      "difficult": false,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      },
+                      "damage": {
+                        "formula": "1d6",
+                        "type": "fire",
+                        "trigger": "end-turn"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-space",
+                      "difficult": false,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      },
+                      "damage": {
+                        "formula": "1d6",
+                        "type": "fire",
+                        "trigger": "end-turn"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d6",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-space",
+                      "difficult": false,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      },
+                      "damage": {
+                        "formula": "1d6",
+                        "type": "fire",
+                        "trigger": "end-turn"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d6",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-space",
+                      "difficult": false,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      },
+                      "damage": {
+                        "formula": "2d6",
+                        "type": "fire",
+                        "trigger": "end-turn"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-space",
+                      "difficult": false,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      },
+                      "damage": {
+                        "formula": "2d6",
+                        "type": "fire",
+                        "trigger": "end-turn"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d6",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-space",
+                      "difficult": false,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      },
+                      "damage": {
+                        "formula": "2d6",
+                        "type": "fire",
+                        "trigger": "end-turn"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d6",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-space",
+                      "difficult": false,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      },
+                      "damage": {
+                        "formula": "3d6",
+                        "type": "fire",
+                        "trigger": "end-turn"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-space",
+                      "difficult": false,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      },
+                      "damage": {
+                        "formula": "3d6",
+                        "type": "fire",
+                        "trigger": "end-turn"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d6",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-space",
+                      "difficult": false,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      },
+                      "damage": {
+                        "formula": "3d6",
+                        "type": "fire",
+                        "trigger": "end-turn"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d6",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-space",
+                      "difficult": false,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      },
+                      "damage": {
+                        "formula": "4d6",
+                        "type": "fire",
+                        "trigger": "end-turn"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-space",
+                      "difficult": false,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      },
+                      "damage": {
+                        "formula": "4d6",
+                        "type": "fire",
+                        "trigger": "end-turn"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d6",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-space",
+                      "difficult": false,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      },
+                      "damage": {
+                        "formula": "4d6",
+                        "type": "fire",
+                        "trigger": "end-turn"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d6",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-space",
+                      "difficult": false,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      },
+                      "damage": {
+                        "formula": "5d6",
+                        "type": "fire",
+                        "trigger": "end-turn"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-space",
+                      "difficult": false,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      },
+                      "damage": {
+                        "formula": "5d6",
+                        "type": "fire",
+                        "trigger": "end-turn"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d6",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-space",
+                      "difficult": false,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      },
+                      "damage": {
+                        "formula": "5d6",
+                        "type": "fire",
+                        "trigger": "end-turn"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d6",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-space",
+                      "difficult": false,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      },
+                      "damage": {
+                        "formula": "6d6",
+                        "type": "fire",
+                        "trigger": "end-turn"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-space",
+                      "difficult": false,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      },
+                      "damage": {
+                        "formula": "6d6",
+                        "type": "fire",
+                        "trigger": "end-turn"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "12d6",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-space",
+                      "difficult": false,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      },
+                      "damage": {
+                        "formula": "6d6",
+                        "type": "fire",
+                        "trigger": "end-turn"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "12d6",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-space",
+                      "difficult": false,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      },
+                      "damage": {
+                        "formula": "7d6",
+                        "type": "fire",
+                        "trigger": "end-turn"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-space",
+                      "difficult": false,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      },
+                      "damage": {
+                        "formula": "7d6",
+                        "type": "fire",
+                        "trigger": "end-turn"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "14d6",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-space",
+                      "difficult": false,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      },
+                      "damage": {
+                        "formula": "7d6",
+                        "type": "fire",
+                        "trigger": "end-turn"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "14d6",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-space",
+                      "difficult": false,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      },
+                      "damage": {
+                        "formula": "8d6",
+                        "type": "fire",
+                        "trigger": "end-turn"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-space",
+                      "difficult": false,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      },
+                      "damage": {
+                        "formula": "8d6",
+                        "type": "fire",
+                        "trigger": "end-turn"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "16d6",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-space",
+                      "difficult": false,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      },
+                      "damage": {
+                        "formula": "8d6",
+                        "type": "fire",
+                        "trigger": "end-turn"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "16d6",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-space",
+                      "difficult": false,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      },
+                      "damage": {
+                        "formula": "9d6",
+                        "type": "fire",
+                        "trigger": "end-turn"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-space",
+                      "difficult": false,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      },
+                      "damage": {
+                        "formula": "9d6",
+                        "type": "fire",
+                        "trigger": "end-turn"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "18d6",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-space",
+                      "difficult": false,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      },
+                      "damage": {
+                        "formula": "9d6",
+                        "type": "fire",
+                        "trigger": "end-turn"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "18d6",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-space",
+                      "difficult": false,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      },
+                      "damage": {
+                        "formula": "10d6",
+                        "type": "fire",
+                        "trigger": "end-turn"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-space",
+                      "difficult": false,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      },
+                      "damage": {
+                        "formula": "10d6",
+                        "type": "fire",
+                        "trigger": "end-turn"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "20d6",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-space",
+                      "difficult": false,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      },
+                      "damage": {
+                        "formula": "10d6",
+                        "type": "fire",
+                        "trigger": "end-turn"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "20d6",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
     }
   ]
 }
