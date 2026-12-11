@@ -8,6 +8,7 @@ import type { NumericModifier } from './rules/resolution/modifiers';
 import { normalizeRulesName, listCompendiumFeats, lookupCompendiumFeat } from './pf2eRulesCompendium';
 import {archetypeWeaponCategory} from './rules/imports/archetypeWeaponRules';
 import {hasNativeAncestryFeat,ancestryLoreGrants,ownedFixedAncestrySource,ownedFixedAncestrySkillGrants} from './ancestryAcquisition';
+import {fixedAncestryWeaponTraining} from './ancestryWeaponFamiliarity';
 import fixedStrikeCatalog from '../data/compendium/ancestry-fixed-strikes.json';
 export {hasNativeAncestryFeat,normalizeObsessionLore,resolveGnomeObsession,gnomeObsessionAssurance,ancestryLoreGrants,mergeAncestryLores,ownedFixedAncestryLore} from './ancestryAcquisition';
 export function ancestryTrainingPlan(base:Iterable<SkillKey>,heritage:readonly SkillKey[],feats:readonly ImportedFeat[],replaceableHeritage:readonly SkillKey[]=[]){
@@ -88,19 +89,21 @@ const familiarityRows:readonly {feat:string;trait:string;names:readonly string[]
  {feat:'Duskwalker Weapon Familiarity',trait:'duskwalker',names:['bo staff','longbow','composite longbow','scythe','staff']},
 ];
 type FamiliarWeapon={name:string;category:WeaponProficiencyCategory;group:WeaponGroup;traits:readonly string[]};
-export function nativeFamiliarCategory(weapon:FamiliarWeapon,feats:readonly ImportedFeat[]):WeaponProficiencyCategory{
+export function nativeFamiliarCategory(weapon:FamiliarWeapon,feats:readonly ImportedFeat[],level=20):WeaponProficiencyCategory{
  const name=normalizeRulesName(weapon.name).replace(/^\+\d+\s+/,'').replace(/^(?:major |greater )?striking /,'');
  const traits=new Set(weapon.traits.map(normalizeRulesName));
  const match=familiarityRows.some(row=>hasNativeAncestryFeat(feats,row.feat)&&(row.names.includes(name)||traits.has(row.trait)));
- return !match?weapon.category:weapon.category==='advanced'?'martial':weapon.category==='martial'?'simple':weapon.category;
+ return match?(weapon.category==='advanced'?'martial':weapon.category==='martial'?'simple':weapon.category):fixedAncestryWeaponTraining({level,feats},weapon).category;
 }
 export function nativeAncestryWeaponRank(className:string,level:number,weapon:FamiliarWeapon,feats:readonly ImportedFeat[],selectedGroup?:WeaponGroup,subclass?:string):ProficiencyRank{
  const base=getClassWeaponRank(className,level,weapon.category,weapon.group,selectedGroup,subclass);
- const familiar=getClassWeaponRank(className,level,nativeFamiliarCategory(weapon,feats),weapon.group,selectedGroup,subclass);
+ const category=nativeFamiliarCategory(weapon,feats,level);
+ const familiar=getClassWeaponRank(className,level,category,weapon.group,selectedGroup,subclass);
+ const rankFloor=fixedAncestryWeaponTraining({level,feats},weapon).rankFloor;
  const archetype=archetypeWeaponCategory({level,feats},weapon);
  const archetypeRank=archetype?getClassWeaponRank(className,level,archetype,weapon.group,selectedGroup,subclass):0;
  const choice=acquiredClassChoiceRanks(className,level,feats);
- return Math.max(base,familiar,archetypeRank,choice[weapon.category]??0,choice[nativeFamiliarCategory(weapon,feats)]??0) as ProficiencyRank;
+ return Math.max(base,familiar,rankFloor,archetypeRank,choice[weapon.category]??0,choice[category]??0) as ProficiencyRank;
 }
 
 export interface AncestrySkillChoices {
