@@ -3,6 +3,8 @@ import { Combatant, SpellEntry } from '../types/pf2e';
 import { addOrUpdateCondition, getEmanationCells, getTargetVisibilityState, creatureDistanceFt, checkCreatureLine } from '../lib/combatEngine';
 import { degreeLabel, rollD20, rollFormula } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
+import {sereneSpellDamageFormula,sereneSharedSpellDamage,sereneOffensiveSpellDCModifiers} from '../lib/rules/integration/sereneMutagenRules';
+import {stackModifiers} from '../lib/rules/resolution/modifiers';
 import { basicDamage, vitalSpellMode, vitalSpellDice, panicTheDeadConditions, addSpellStatusDamage } from '../lib/spellEffects';
 import { effectiveSpellRank, resolveSpellSave } from '../lib/rules/integration/spellChecks';
 import { settleSpellOutcomeConditions } from '../lib/rules/integration/spellSaveOutcomes';
@@ -21,7 +23,8 @@ export function resolveLegacySpellDamageAndHealing(ports:Ports,activeCombatant:C
     if(['heal','harm','lay on hands'].includes(lowerSpellName)){
       const rank=Math.max(1,spell.rank),lay=lowerSpellName==='lay on hands',harm=lowerSpellName==='harm';
       const area=!lay&&cost===3;
-      const base=rollFormula(vitalSpellDice(activeCombatant,lowerSpellName,rank)).total+potency;
+      const vitalFormula=vitalSpellDice(activeCombatant,lowerSpellName,rank);
+      const base=rollFormula(vitalFormula).total+potency;
       const targets=area?combatants.filter(c=>!c.defeated&&creatureDistanceFt(activeCombatant,c)<=30&&!checkCreatureLine(activeCombatant,c,tileMap).blocked):chosenTarget?[chosenTarget]:[];
       const notes:string[]=[];
       const vitalDmgType = harm ? 'void' : 'vitality';
@@ -35,9 +38,10 @@ export function resolveLegacySpellDamageAndHealing(ports:Ports,activeCombatant:C
           healCombatant(target.id,amount);notes.push(target.name+' healed '+amount);
           if(lay&&target.id!==activeCombatant.id)setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Lay on Hands AC',value:2,durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'})}:c));
         }else if(mode==='damage'){
-          const nat=rollD20(),{degree:deg}=resolveSpellSave(activeCombatant,target,spell,'fortitude',nat,spellDC);
+          const dc=spellDC+stackModifiers(sereneOffensiveSpellDCModifiers(activeCombatant.conditions,true)).total;
+          const nat=rollD20(),{degree:deg}=resolveSpellSave(activeCombatant,target,spell,'fortitude',nat,dc);
           spawnSaveOverlay(target,deg,'fortitude');
-          const amount=basicDamage(base-potency+damagePotency,deg);
+          const amount=basicDamage(sereneSharedSpellDamage(activeCombatant.conditions,base-potency,vitalFormula)+damagePotency,deg);
           if(amount>0){
             if(area) dealtVitalAreaDamage = true;
             else spawnVfx({kind:'damage_icons',fromX:activeCombatant.x,fromY:activeCombatant.y,toX:target.x,toY:target.y,color:vitalCols.primary,secondaryColor:vitalCols.secondary,damageType:vitalDmgType,affectedCells:cellsForCombatant(target),isCrit:deg==='criticalFailure',diceCount:effectiveVfxDiceCount(rank,deg==='criticalFailure')},deg==='criticalFailure'?860:760);
@@ -66,7 +70,7 @@ export function resolveLegacySpellDamageAndHealing(ports:Ports,activeCombatant:C
     // Each projectile is allocated before casting; damage combines per target.
     if(projectileRule&&projectileAllocations?.ok){
       const notes:string[]=[];
-      const allocations=rollAllocatedProjectiles(projectileRule,projectileAllocations.allocations,f=>rollFormula(f).total);
+      const allocations=rollAllocatedProjectiles(projectileRule,projectileAllocations.allocations,f=>rollFormula(sereneSpellDamageFormula(activeCombatant.conditions,f)).total);
       focusActionAndReturn([activeCombatant,...allocations.map(a=>a.target)],900);
       for(const {target,count,packet:rawPacket} of allocations){
         const packet=addSpellStatusDamage([rawPacket],damagePotency,activeCombatant,spell.rank)[0];
@@ -93,7 +97,7 @@ export function resolveLegacySpellDamageAndHealing(ports:Ports,activeCombatant:C
       if (!target) return true;
       if(spellEffectImmunity(target,spell).length){spawnImmunityOverlay(target);spawnFloat(target.x,target.y,'IMMUNE','miss');playSfx('miss');pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:target.name+' is immune.'});return true;}
       let total = 0;
-      for (let i = 0; i < cost; i++) total += rollFormula(spell.damageFormula ?? '1d4+1').total;
+      for (let i = 0; i < cost; i++) total += rollFormula(sereneSpellDamageFormula(activeCombatant.conditions,spell.damageFormula ?? '1d4+1')).total;
       total+=damagePotency;
       focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, { x: target.x, y: target.y }], 900);
       const forceCols = vfxColorForDamageType('force');

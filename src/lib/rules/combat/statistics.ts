@@ -1,4 +1,6 @@
-import {timedConsumableFearSuccessUpgrade,timedConsumablePerceptionModifiers,timedConsumableSkillModifiers,timedConsumableScopedSaveModifiers,timedConsumableSaveDrawbacks,timedConsumableFortitudeDegree,timedConsumableDexAttackModifiers,timedConsumableBombCoverReduction,timedConsumableWeaponAttackDrawbacks,type AfflictionSaveContext} from '../integration/timedConsumableEffects';
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {sereneWillModifiers,sereneSaveDegree} from '../integration/sereneMutagenRules';
+import {timedConsumableFearSuccessUpgrade,timedConsumablePerceptionModifiers,timedConsumableSkillModifiers,timedConsumableScopedSaveModifiers,timedConsumableSaveDrawbacks,timedConsumableFortitudeDegree,timedConsumableDexAttackModifiers,timedConsumableBombCoverReduction,timedConsumableWeaponAttackDrawbacks,timedConsumableUnarmedAttackModifiers,type AfflictionSaveContext} from '../integration/timedConsumableEffects';
 import {lookupEquipment,isPublishedBomb} from '../../equipmentCompendium';
 import {armorSkillCandidates,armorSaveCandidates} from '../../armorCheckRules';
 import {weaponParryAC} from '../traits/weaponParry';
@@ -15,6 +17,7 @@ import {clockworkDefenseAC} from '../integration/clockworkSoldier';
 import {monsterHunterCandidates} from '../integration/monsterHunter';
 import { effectiveShieldWeapon, activeSkillStratagem, duelingParryBonus, twinParryBonus, strikeRangeIncrement, outwitAgainst, raisedShieldACBonus, barbarianEffectSaveBonus, adrenalineRushBonus, rangerPreyActive } from '../../playerRules';
 import { oracleCurseSaveModifiers, oracleCursePerceptionModifiers, oracleCurseAttackModifiers } from '../../oracleClass';
+import {projectCombatTemporarySkill} from '../integration/temporaryMutagenSkills';
 import {untrainedCheckBonus} from '../exploration/untrainedImprovisation';
 import { creatureDistanceFt } from './gridGeometry';
 import { checkCreatureLine } from './visibility';
@@ -67,11 +70,12 @@ export function resolveCombatSkillCheck(
   c: Combatant, skill: SkillKey,
   extra: readonly NumericModifier[] = [], action?: ContextualFeatAction|'rolled-skill'|'identify-magic'|'decipher-writing'|'recall-knowledge',
 ) {
-  const {base,candidates}=combatStatisticCandidates(c,skill,[...combatConditionCandidates(c,skillPenaltyTag(skill)),...timedConsumableSkillModifiers(c.conditions,skill,action)],[...extra,...(action?armorSkillCandidates(c.armorCheck,c.playerAttributes?.str,skill):[]),...(skill==='athletics'?heritageAthleticsModifiers(c,action):[]),...(['arcana','nature','occultism','religion'].includes(skill)?heritageMagicSkillModifiers(c,action):[]),...liveCompiledModifiers(c,skill),...(skill==='athletics'?songOfStrengthModifiers(c):[]),{source:'feat:adrenaline-rush',type:'status',value:adrenalineRushBonus(c,skill,action)},...(['deception','diplomacy','intimidation'].includes(skill)?[{source:'Regalia implement',type:'circumstance' as const,value:heldImplementBonus(c,'regalia')}]:[])]);
+  const {base:rawBase,candidates}=combatStatisticCandidates(c,skill,[...combatConditionCandidates(c,skillPenaltyTag(skill)),...timedConsumableSkillModifiers(c.conditions,skill,action)],[...extra,...(action?armorSkillCandidates(c.armorCheck,c.playerAttributes?.str,skill):[]),...(skill==='athletics'?heritageAthleticsModifiers(c,action):[]),...(['arcana','nature','occultism','religion'].includes(skill)?heritageMagicSkillModifiers(c,action):[]),...liveCompiledModifiers(c,skill),...(skill==='athletics'?songOfStrengthModifiers(c):[]),{source:'feat:adrenaline-rush',type:'status',value:adrenalineRushBonus(c,skill,action)},...(['deception','diplomacy','intimidation'].includes(skill)?[{source:'Regalia implement',type:'circumstance' as const,value:heldImplementBonus(c,'regalia')}]:[])]);
+  const projected=projectCombatTemporarySkill(c,skill,rawBase),base=projected?.base??rawBase,rank=projected?.rank??c.skillRanks?.[skill];
   // Explicit rolled skill checks only; the compatibility accessor also feeds DCs.
   const proficiency=action&&action!=='recall-knowledge'&&c.side==='pc'&&c.skills[skill]!==undefined?
-    untrainedCheckBonus(c,skill,c.skillRanks?.[skill],base,c.playerAttributes):0;
-  const thicket=action&&skill==='deception'&&c.side==='pc'&&c.skillRanks?.deception===0&&base===c.playerAttributes?.cha&&thicketUntrainedDeception(c)?c.level:0;
+    untrainedCheckBonus(c,skill,rank,base,c.playerAttributes):0;
+  const thicket=action&&skill==='deception'&&c.side==='pc'&&rank===0&&base===c.playerAttributes?.cha&&thicketUntrainedDeception(c)?c.level:0;
   const untrained=Math.max(proficiency,thicket);
   const applicable:NumericModifier[]=untrained?[...candidates,{source:thicket>=untrained?'Thicket of Knives':'Untrained Improvisation',type:'proficiency',value:untrained}]:candidates;
   if(action&&action!=='rolled-skill'&&action!=='identify-magic'&&action!=='decipher-writing'&&action!=='recall-knowledge')return resolveContextualFeatCheck(c,action,skill,base,applicable);
@@ -169,6 +173,7 @@ export function applySaveFeatures(
   degree: DegreeOfSuccess,
   opts?: { fear?: boolean; traits?: readonly string[] }
 ): DegreeOfSuccess {
+  const serene=sereneSaveDegree(c.conditions,save,degree,opts?.traits);if(serene!==degree)return serene;
   if(save==='fortitude'){const upgraded=timedConsumableFortitudeDegree(c.conditions,degree);if(upgraded!==degree)return upgraded;}
   if(degree==='success'&&(opts?.fear||opts?.traits?.some(t=>t.trim().toLowerCase()==='fear'))&&timedConsumableFearSuccessUpgrade(c.conditions))return 'criticalSuccess';
   if (save === 'will' && opts?.fear && c.hasBravery && degree === 'success') return 'criticalSuccess';
@@ -281,7 +286,7 @@ export function getEffectiveAttackBonus(
   if(alternate&&opts?.attackAttributeOverride&&opts.attackAttributeOverride!==alternate.attribute)throw Error('Conflicting Strike statistic attribute');
   const kickback=publishedKickbackModifiers(attacker,weapon);
   const attribute=alternate?.attribute??opts?.attackAttributeOverride??weaponConditionAttribute(weapon);
-  const dexItem=timedConsumableDexAttackModifiers(attacker.conditions,attribute);
+  const dexItem=[...timedConsumableDexAttackModifiers(attacker.conditions,attribute),...timedConsumableUnarmedAttackModifiers(attacker.conditions,weapon.traits)];
   const knownPotency=!alternate&&Number.isSafeInteger(weapon.potency)&&weapon.potency!>=0&&weapon.potency!<=4;
   const projectedDexItem=dexItem.length&&knownPotency?dexItem:[];
   const includedPotency=projectedDexItem.length&&knownPotency?weapon.potency!:0;
@@ -298,7 +303,7 @@ export function getEffectiveAttackBonus(
     ...tauntAttackModifiers(attacker,target),
     {source:'MAP',type:'untyped',value:mapPenalty},
     {source:'Overextending Feint',type:'circumstance',value:overextendingFeintPenalty(attacker,target)},
-    {source:'Lethality choice',type:'circumstance',value:strikeLethality(weapon,opts?.nonlethal).penalty},
+    {source:'Lethality choice',type:'circumstance',value:strikeLethality(weapon,opts?.nonlethal,attacker).penalty},
     ...combatConditionCandidates(attacker,weapon.isRanged?'attack-ranged':'attack-melee',alternate?.attribute??opts?.attackAttributeOverride??weaponConditionAttribute(weapon),target?.id),
     ...combatStatusCandidates(attacker,'attack'),
     ...liveCompiledModifiers(attacker,'attack',undefined,opts?.effectClock),
@@ -341,7 +346,7 @@ export function songOfStrengthModifiers(c:Pick<Combatant,'conditions'>):NumericM
  return c.conditions.some(e=>e.name==='Song of Strength')?[{source:'song-of-strength',type:'status',value:1}]:[];
 }
 export function resolveAthleticsDefenseDC(c:Combatant,save:'fortitude'|'reflex'):number{
- return 10+resolveEffectiveSave(c,save,songOfStrengthModifiers(c)).total;
+ return 10+resolveEffectiveSave(c,save,[...songOfStrengthModifiers(c),...(save==='fortitude'&&ownedArchetypeGrant(c,'wrestler')?[{source:'feats:5npovgLMUlvtot2J',type:'circumstance' as const,value:2}]:[])]).total;
 }
 export function maneuverDefenseDC(c:Combatant,save:'fortitude'|'reflex',action:'shove'|'trip'|'reposition'):number{
  return 10+resolveEffectiveSave(c,save,[...heritageManeuverDefense(c,action),...songOfStrengthModifiers(c)]).total;
@@ -365,6 +370,7 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
    ...worn.candidates,
    ...combatConditionCandidates(c,save,undefined,undefined,effectTraits),
    ...timedConsumableSaveDrawbacks(c.conditions,save,effectTraits),
+   ...sereneWillModifiers(c.conditions,save,effectTraits),
    ...trapFinderModifiers(c,effectTraits?.some(t=>t.trim().toLowerCase()==='trap')),
    {source:'Amped Daze',type:'status',value:save==='will'&&hasCondition(c,'Daze Weakness')?-1:0},
    {source:'Calculate Threats',type:'circumstance',value:save==='reflex'&&hasCondition(c,'Calculate Threats')?2:0},
@@ -410,9 +416,12 @@ export function resolveRolledEffectSave(c:Combatant,save:'fortitude'|'reflex'|'w
 export function nativeNonlethal(weapon:Pick<WeaponAttack,'traits'>):boolean{
   return weapon.traits.some(t=>t.trim().toLowerCase()==='nonlethal');
 }
-export function strikeLethality(weapon:Pick<WeaponAttack,'traits'>,requested?:boolean):{nonlethal:boolean;penalty:number}{
+export function strikeLethality(weapon:Pick<WeaponAttack,'traits'>,requested?:boolean,actor?:Pick<Combatant,'side'|'level'|'feats'>):{nonlethal:boolean;penalty:number}{
   const natural=nativeNonlethal(weapon),nonlethal=requested??natural;
-  return {nonlethal,penalty:nonlethal===natural?0:-2};
+  // Stage Fighting waives the penalty only for choosing nonlethal.
+  const stageFighting=nonlethal&&!natural&&actor&&ownedArchetypeGrant(actor,'stageFighting');
+  const wrestler=natural&&!nonlethal&&weapon.traits.some(t=>t.trim().toLowerCase()==='unarmed')&&actor&&ownedArchetypeGrant(actor,'wrestler');
+  return {nonlethal,penalty:nonlethal===natural||stageFighting||wrestler?0:-2};
 }
 
 /** The targeted skill boundary supplies real action and target context. Only a

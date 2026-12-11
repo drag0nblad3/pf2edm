@@ -15,6 +15,9 @@
  *   (drink, or Interact to throw at a willing creature within 20 feet).
  * - Improvise Admixture (feats:H6SL2F11nlMfqCQC): once a day, Crafting vs your level's DC.
  */
+import {timedConsumableStrikeDamageModifiers} from './timedConsumableEffects';
+import {stackModifiers} from '../resolution/modifiers';
+import {parseDamageFormula} from '../resolution/damageFormula';
 import type { Combatant, ConditionInstance, ConsumableItem, DegreeOfSuccess, GridTile, WeaponAttack } from '../../../types/pf2e';
 import type { RandomSource } from '../core/contracts';
 import { dieRollerFromRandom, type DieRoller } from '../resolution/checks';
@@ -187,7 +190,10 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
   const splash = alchemistBombSplash(a,item);
   const damage: BombDamage[] = [];
   if (hit) {
-    const base = rollFormula(item.damageFormula, roll).total + (opts.extraDamageBonus ?? 0);
+    const rolled=rollFormula(item.damageFormula,roll).total+(opts.extraDamageBonus??0);
+    const count=parseDamageFormula(item.damageFormula)?.reduce((n,t)=>n+(t.kind==='dice'?t.count:0),0)??0;
+    const penalty=stackModifiers(timedConsumableStrikeDamageModifiers(attacker.conditions,count)).total;
+    const base=penalty?Math.max(1,rolled+penalty):rolled;
     damage.push({ targetId, amount: (crit ? base * 2 : base) + splash, type: typeFor(t), isCrit: crit, splash: false,
       ...(item.persistentDamage ? { persistent: { formula: crit ? doubleFormula(item.persistentDamage.formula) : item.persistentDamage.formula, type: item.persistentDamage.type } } : {}) });
   } else if (degree === 'failure' && splash > 0) damage.push({ targetId, amount: splash, type: typeFor(t), isCrit: false, splash: true });

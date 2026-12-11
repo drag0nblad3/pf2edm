@@ -11,7 +11,8 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const throughNine=process.argv.includes('--through-session-9');
 const args=process.argv.slice(2).filter(arg=>arg!=='--through-session-9');
-const censusMode=args[0]==='--campaign-census';
+const openingMode=args[0]==='--opening-census';
+const censusMode=args[0]==='--campaign-census'||openingMode;
 const levelMode=args[0]==='--enemy-level';
 const fullMode=process.argv.includes('--all-sessions');
 if(censusMode&&(fullMode||throughNine))throw Error('Player census remains scoped to sessions 1–6');
@@ -32,7 +33,7 @@ try{
     export const allSessionNumbers=campaign.sessions.map(s=>s.sessionNumber);
     // Keep the established six-session census baseline; opt in to the
     // expanded enemy priority scope without including tutorial/later sessions.
-    export const sessions=${fullMode}?campaign.sessions:campaign.sessions.filter(s=>s.sessionNumber>=1&&s.sessionNumber<=${lastSession});
+    export const sessions=${fullMode}?campaign.sessions:campaign.sessions.filter(s=>s.sessionNumber>=${openingMode?0:1}&&s.sessionNumber<=${lastSession});
     const enemyLevel=${JSON.stringify(enemyLevel)??'undefined'};
     export {creatures,saves};
     ${probeMode?`
@@ -112,11 +113,30 @@ try{
     `:''}
     ${censusMode?`
     const defaultParty=campaign.activePartyIds.map(id=>{const pc=campaign.roster.find(p=>p.id===id);if(!pc)throw Error('Missing active party member '+id);return pc;});
+    import {probeOpeningScenes} from './src/lib/campaigns/openingSceneGreenlight';
+    export const partyProjectionFailures=[];
     export const parties=sessions.flatMap(s=>Array.from({length:s.levelRange.max-s.levelRange.min+1},(_,i)=>{
       const level=s.levelRange.min+i;
-      const characters=defaultParty.map(start=>{let pc=structuredClone(start);while(pc.level<level){const next=applyPf2eLevelUp(pc);if(next.level!==pc.level+1)throw Error('Advancement stalled '+pc.id);pc=next;}return pc;});
-      return {session:s.sessionNumber,level,characters,admission:Object.fromEntries(characters.map(pc=>[pc.id,inspectCombatOwnedFeats(pc)])),classFeatures:Object.fromEntries(characters.map(pc=>[pc.id,inspectImplicitClassFeatures(pc)])),spellProbes:spellProbesFor(characters),...partyProbesFor(characters)};
-    }));
+      const project=starts=>{
+        const characters=starts.map(start=>{let pc=structuredClone(start);while(pc.level<level){const next=applyPf2eLevelUp(pc);if(next.level!==pc.level+1)throw Error('Advancement stalled '+pc.id);pc=next;}if(pc.level!==level)throw Error('Incorrect projected level '+pc.id);return pc;});
+        return {session:s.sessionNumber,level,characters,admission:Object.fromEntries(characters.map(pc=>[pc.id,inspectCombatOwnedFeats(pc)])),classFeatures:Object.fromEntries(characters.map(pc=>[pc.id,inspectImplicitClassFeatures(pc)])),spellProbes:spellProbesFor(characters),...partyProbesFor(characters)};
+      };
+      if(!${openingMode})return [project(defaultParty)];
+      // Probe every selectable iconic independently: no phantom party slots,
+      // no extra copies of campaign enemies, and isolate failed projections.
+      return campaign.roster.flatMap(start=>{
+        try{return [project([start])];}
+        catch(error){partyProjectionFailures.push({session:s.sessionNumber,level,ownerId:start.id,ownerName:start.name,error:String(error)});return [];}
+      });
+    }).flat());
+    export const openingSceneProbes=${openingMode}?sessions.flatMap(s=>{
+      const levels=[...new Set(parties.filter(p=>p.session===s.sessionNumber).map(p=>p.level))];
+      return levels.flatMap(level=>{
+        const roster=parties.filter(p=>p.session===s.sessionNumber&&p.level===level).flatMap(p=>p.characters);
+        const party=defaultParty.map(p=>roster.find(c=>c.id===p.id)).filter(Boolean);
+        return probeOpeningScenes(s,level,party,roster);
+      });
+    }):undefined;
     `:''}
   `},
   define:{'import.meta.env':'{}','import.meta.glob':'__auditAssetGlob'},
@@ -128,7 +148,7 @@ try{
  });
  const output=join(temp,'audit.mjs');
  writeFileSync(output,outputFiles[0].text);
-const {sessions,allSessionNumbers,creatures,saves,parties,enemyStrikes,enemyAbilities,enemyTurns:rawEnemyTurns,statblockIssues,archiveStatistics}=await import(pathToFileURL(output).href);
+const {sessions,allSessionNumbers,creatures,saves,parties,partyProjectionFailures,openingSceneProbes,enemyStrikes,enemyAbilities,enemyTurns:rawEnemyTurns,statblockIssues,archiveStatistics}=await import(pathToFileURL(output).href);
  const used=new Set(sessions.flatMap(s=>Object.values(s.nodes).filter(n=>n.type==='combat').flatMap(n=>n.encounter.enemies.map(e=>e.compendiumId).filter(Boolean))));
  const archiveDir=join(root,'data/pf2e-source'),packs=new Set([...used].map(id=>id.split(':')[0])),archiveRoots=[];
  for(const file of readdirSync(archiveDir).sort()){
@@ -142,7 +162,7 @@ const {sessions,allSessionNumbers,creatures,saves,parties,enemyStrikes,enemyAbil
  }
  const report=auditSessionEnemies(sessions,creatures,saves.records,archiveRoots);
  report.revision=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
- const expectedSessions=fullMode?allSessionNumbers:Array.from({length:lastSession},(_,i)=>i+1);
+ const expectedSessions=fullMode?allSessionNumbers:Array.from({length:lastSession+(openingMode?1:0)},(_,i)=>i+(openingMode?0:1));
  if(report.sessionNumbers.length!==expectedSessions.length||!expectedSessions.every(n=>report.sessionNumbers.includes(n)))throw Error('Incomplete requested campaign enemy scope');
  if(levelMode){
   const archiveById=new Map(archiveRoots.map(r=>[r.id,r]));
@@ -152,7 +172,7 @@ const {sessions,allSessionNumbers,creatures,saves,parties,enemyStrikes,enemyAbil
   report.execution={level:enemyLevel,turns,strikes:enemyStrikes,abilities:enemyAbilities};
  }
  if(censusMode){
-  if(!parties?.length||sessions.length!==6)throw Error('Incomplete campaign scope');
+  if(!parties?.length||sessions.length!==(openingMode?7:6))throw Error('Incomplete campaign scope');
   execFileSync('bun',['scripts/player-automation-report.ts',temp],{cwd:root,stdio:['ignore','ignore','inherit']});
   const playerReport=JSON.parse(readFileSync(join(temp,'player-automation-report.json'),'utf8'));
   const revision=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
@@ -166,9 +186,17 @@ const {sessions,allSessionNumbers,creatures,saves,parties,enemyStrikes,enemyAbil
   const contentDni=JSON.parse(readFileSync(join(root,'src/data/compendium/content-dni.json'),'utf8'));
   if(contentDni.archiveRevision!==manifest.revision)throw Error('DNI catalog archive revision mismatch; review identities before refreshing');
   const census=buildCampaignCensus({sessions,parties,playerReport,enemyAudit:report,revision,archiveSources,enemyStrikes,enemyAbilities,enemyTurns,enemyArchive:archiveById,integrability,contentDni});
-  const dest=args[1]??'campaign-census.json';
+  if(openingMode){
+    census.scope='Sessions 0–6; every authored iconic independently projected at each session level; campaign enemy placements counted once.';
+    census.partyProjectionFailures=partyProjectionFailures;
+    census.scopeComplete=partyProjectionFailures.length===0;
+    census.openingSceneProbes=openingSceneProbes;
+    census.openingSceneProbeSummary={};
+    for(const row of openingSceneProbes){const group=census.openingSceneProbeSummary[row.session]??={};const kind=group[row.kind]??={};kind[row.status]=(kind[row.status]??0)+1;}
+  }
+  const dest=args[1]??(openingMode?'opening-census.json':'campaign-census.json');
   writeFileSync(dest,JSON.stringify(census,null,2)+'\n');
-  console.log(JSON.stringify({revision,counts:census.counts,byKind:census.byKind,bySession:census.bySession,priorities:census.priorities,registryAdmission:census.registryAdmission,integrabilityCounts:census.integrabilityCounts,dniOccurrences:census.dniOccurrences,implicitClassFeatures:census.implicitClassFeatures,registryRootWorklist:census.registryRootWorklist,sourceReviewByKind:census.sourceReviewByKind,sourceReviewWorklist:census.sourceReviewWorklist,findings:census.findings},null,2));
+  console.log(JSON.stringify({revision,counts:census.counts,byKind:census.byKind,bySession:census.bySession,probeCoverage:census.probeCoverage.bySessionAndKind,sceneInventorySummary:census.sceneInventory.summary,...(openingMode?{scopeComplete:census.scopeComplete,partyProjectionFailures,openingSceneProbeSummary:census.openingSceneProbeSummary}:{}),priorities:census.priorities,registryAdmission:census.registryAdmission,integrabilityCounts:census.integrabilityCounts,dniOccurrences:census.dniOccurrences,implicitClassFeatures:census.implicitClassFeatures,registryRootWorklist:census.registryRootWorklist,sourceReviewByKind:census.sourceReviewByKind,sourceReviewWorklist:census.sourceReviewWorklist,findings:census.findings},null,2));
   if(report.findings.length)process.exitCode=1;
  }else{
  const dest=levelMode?((args[2]==='--all-sessions'?undefined:args[2])??'session-enemy-level-'+enemyLevel+'.json'):(args[0]==='--all-sessions'?undefined:args[0]);

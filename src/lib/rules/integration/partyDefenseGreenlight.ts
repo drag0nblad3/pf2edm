@@ -73,12 +73,29 @@ function nimbleIssues(actor:Combatant,encounter:CombatEncounterData):string[]{
   return issues;
  }catch(e){return ['Nimble Dodge: '+error(e)];}
 }
+function reactiveShieldIssues(actor:Combatant,encounter:CombatEncounterData):string[]{
+ try{
+  if(!actor.shield||!actor.shieldHeld)return ['bind:reactive-shield-not-held'];
+  const bonus=getEffectiveAC(actor,null,[actor],new Map()).ac-11;
+  const control=attack(actor,encounter,'reaction:reactive-shield',false,bonus,3);
+  const raised=attack(actor,encounter,'reaction:reactive-shield',true,bonus,3);
+  const issues:string[]=[];
+  if(!control.offered||!raised.offered)issues.push('probe:reactive-shield-not-offered');
+  if(control.lost<=0||raised.lost!==0||!hasCondition(raised.after,'Shield Raised')||hasCondition(control.after,'Shield Raised'))issues.push('probe:reactive-shield-attack-outcome');
+  if(raised.after.reactionAvailable!==false||control.after.reactionAvailable!==true||raised.after.actionsRemaining!==actor.actionsRemaining)issues.push('probe:reactive-shield-debit');
+  if(attack({...actor,reactionAvailable:false},encounter,'reaction:reactive-shield',true,bonus,3).offered)issues.push('probe:reactive-shield-spent');
+  if(attack({...actor,shieldHeld:false},encounter,'reaction:reactive-shield',true,bonus,3).offered)issues.push('probe:reactive-shield-stowed');
+  return issues;
+ }catch(e){return ['probe:reactive-shield:'+error(e)];}
+}
 export function probePartyDefense(actorIn:Combatant,encounter:CombatEncounterData):PartyDefenseProbe{
  const result:PartyDefenseProbe={reactions:[]};
  if(actorIn.side!=='pc'||!actorIn.sourceCharacterId)return result;
  const actor={...actorIn,x:0,y:0,zFt:0,actionsRemaining:3,conditions:[],reactionAvailable:true,heroPoints:0,
   currentHp:999,maxHp:999,tempHp:0,defeated:false} as Combatant;
  const grants=collectActionGrants(actor);
+ const reactiveGrant=grants.find(g=>g.actionId==='reaction:reactive-shield');
+ if(reactiveGrant){const issues=reactiveShieldIssues(actor,encounter);result.reactions.push({sourceId:reactiveGrant.source.id,route:reactiveGrant.actionId,issues,verified:issues.length===0});}
  const shieldGrant=grants.find(g=>g.actionId==='reaction:shield-block');
  const nimbleGrant=grants.find(g=>g.actionId==='reaction:nimble-dodge');
  if(nimbleGrant)result.reactions.push({sourceId:nimbleGrant.source.id,route:'reaction:nimble-dodge',issues:nimbleIssues(actor,encounter)});

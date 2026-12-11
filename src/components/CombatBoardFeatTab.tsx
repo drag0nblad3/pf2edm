@@ -1,3 +1,5 @@
+import {RevivalControls} from './RevivalControls';
+import {MedicVisitControls} from './MedicVisitControls';
 import { AlchemistOracleActions } from './AlchemistOracleActions';
 import { spendArchetypeItem } from '../lib/dailyResources';
 import { ArchetypeItemCounters } from './ArchetypeItemCounters';
@@ -15,6 +17,8 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                         {/* TAB: Class Feats */}
                         {actionTab === 'feats' && (
                           <div className="space-y-1.5">
+                            <MedicVisitControls key={activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
+                            <RevivalControls key={'revival:'+activeCombatant.id} context={context}/>
                             <AlchemistOracleActions
                               actor={activeCombatant}
                               actionsRemaining={activeActionsRemaining}

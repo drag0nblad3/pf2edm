@@ -1,3 +1,4 @@
+import {compiledRegenerationPreventsDeath} from './compiledRegeneration';
 import {TOUGH_TO_KILL,guardianDiehardGrant,toughToKillProtection} from './guardianVitality';
 import {reviewedRecoveryLock} from './reviewedMutagenLifecycle';
 import {ownedRecoveryDcReduction} from '../imports/ownedVitalityRuntime';
@@ -63,7 +64,7 @@ export function settleDyingRecovery(actor:Combatant,degree:DegreeOfSuccess,regen
  const old=getConditionValue(actor,'Dying');
  if(!hasCondition(actor,'Dying')||actor.defeated)return {actor,value:old};
  const limit=deathThreshold(actor);
- const outcome=resolveRecovery(combatVitality(actor),degree,dyingMaximum(actor),regenerating);
+ const outcome=resolveRecovery(combatVitality(actor),degree,dyingMaximum(actor),regenerating||compiledRegenerationPreventsDeath(actor));
  const daily=toughToKillProtection(actor,outcome.dying,limit,old);
  const recovered=daily?{...outcome,dying:2,dead:false}:outcome;
  const value=Math.min(limit,recovered.dying);
@@ -207,4 +208,25 @@ export function settleCombatHpLoss(state:readonly Combatant[],targetId:string,am
 /** Native and compatibility rolls share this calculation; heritage owns the dying addend. */
 export function ownedRecoveryCheckDC(actor:Combatant,dying:number):number{
  return Math.max(1,heritageRecoveryCheckDC(actor,dying,false)-ownedRecoveryDcReduction(actor));
+}
+
+/** Record only observed lethal Dying transitions on primary PCs. A generic
+ * defeated token (nonlethal enemies, removed summons, massive damage, or old
+ * saves) does not establish a recent, intact death for a revival action. */
+export function recordOrdinaryCombatDeaths(before:readonly Combatant[],after:Combatant[],nowSeconds:number|undefined):Combatant[]{
+ if(typeof nowSeconds!=='number'||!Number.isSafeInteger(nowSeconds)||nowSeconds<0)return after;
+ return after.map(actor=>{
+  const old=before.find(c=>c.id===actor.id);
+  if(!old||old.defeated||!actor.defeated||actor.side!=='pc'||actor.masterCombatantId||actor.companionKind||actor.isSummoned||
+   actor.currentHp!==0||getConditionValue(actor,'Dying')<deathThreshold(actor)||actor.conditions.some(c=>c.name==='Dead'))return actor;
+  return {...actor,conditions:[...actor.conditions,{name:'Dead',deathAtSeconds:nowSeconds}]};
+ });
+}
+/** Only the authoritative ordinary-death record can qualify for the three
+ * round Resuscitate time window. This is not authority to revive a body. */
+export function recentOrdinaryDeath(actor:Combatant,nowSeconds:number|undefined):boolean{
+ if(!actor.defeated||actor.currentHp!==0||typeof nowSeconds!=='number'||!Number.isSafeInteger(nowSeconds))return false;
+ const markers=actor.conditions.filter(c=>c.name==='Dead');
+ const at=markers[0]?.deathAtSeconds;
+ return markers.length===1&&typeof at==='number'&&Number.isSafeInteger(at)&&at>=0&&nowSeconds>=at&&nowSeconds-at<=18;
 }

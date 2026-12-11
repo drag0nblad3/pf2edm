@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import type {Combatant,ConsumableItem,WeaponAttack} from '../src/types/pf2e';
+import {hero,enemy,defensiveGeometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
+import {routeNativeHealingConsumable} from '../src/lib/rules/integration/nativeHealingConsumable';
+import {lookupEquipment} from '../src/lib/equipmentCompendium';
+import {getEffectiveAttackBonus,resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
+import {resolveSpellAttackModifier} from '../src/lib/rules/integration/spellChecks';
+import {meleeReachFt} from '../src/lib/rules/combat/sizeEffects';
+import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
+import {advanceCombatOwnedEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+import {perDieDamageModifier} from '../src/lib/rules/resolution/damagePerDie';
+import {timedConsumableReachBonus,timedConsumableSkillModifiers} from '../src/lib/rules/integration/timedConsumableEffects';
+import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
+import {planBombStrike} from '../src/lib/rules/integration/alchemistActions';
+
+assert.deepEqual(perDieDamageModifier('source','untyped',-1,3),{source:'source',type:'untyped',value:-3});
+assert.throws(()=>perDieDamageModifier('source','untyped',-1,-1));
+assert.throws(()=>perDieDamageModifier('source','untyped',-1,1.5));
+for(const [id,bonus,seconds,reach] of [['9F3d43xMDCJNIkDo',1,60,5],['6VCaHBbUBk4eBlPC',2,600,5],['RsAoEbp28Za4hlLH',3,3600,10],['bvIVxDq1wh6IavHP',4,3600,15]] as const){
+ const source=lookupEquipment('equipment:'+id)!;
+ const item:ConsumableItem={id:'bendy-dose',name:source.n,equipmentSourceId:source.id,category:'elixir',quantity:1,usedThisSession:0};
+ const weapon:WeaponAttack={...hero.weapons[0],damageDice:3,damageBonus:5,propertyRunes:[{name:'Flaming',damageFormula:'1d6',damageType:'fire'}],traits:['agile','deadly d8'],reachFt:5};
+ const owner:Combatant={...hero,conditions:[],size:'Medium',skills:{acrobatics:5,athletics:5,stealth:5,thievery:5,society:5},className:undefined,feats:[],weapons:[weapon],consumables:[item],heldWeaponHands:{},heldItemHands:{dose:1},carriedItems:[{id:'dose',name:item.name,hands:1,drawAllowed:true,consumableId:item.id}],freeHands:1};
+ const g={...defensiveGeometry.strike!,turnOwnerId:owner.id,nowSeconds:120};
+ const r=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'bendy:'+id,owner.id,item.id,g,{next:()=>{throw Error('Uncontested Bendy-Arm rolled');}});
+ if(r.kind!=='native'||r.result.status!=='completed')throw Error('Bendy-Arm activation failed '+id);
+ const after=r.result.snapshot.state[0],grant=after.conditions.find(c=>c.sourceId===source.id)!;
+ assert.equal(grant.expiresAtSeconds,120+seconds);
+ assert.equal(after.actionsRemaining,2);assert.equal(after.consumables?.[0].usedThisSession,1);
+ assert.equal(meleeReachFt(after,weapon),5+reach);assert.equal(meleeReachFt(after),5+reach);
+ assert.equal(meleeReachFt(after,{...weapon,isRanged:true}),5);
+ assert.equal(meleeReachFt({...after,size:'Tiny'}),reach);
+ assert.equal(timedConsumableReachBonus([{...grant,value:99}]),0);
+ for(const sk of ['athletics','stealth','thievery'] as const)assert.equal(resolveCombatSkillCheck(after,sk).total,resolveCombatSkillCheck(owner,sk).total-1);
+ assert.equal(resolveCombatSkillCheck(after,'society').total,resolveCombatSkillCheck(owner,'society').total);
+ for(const action of ['escape','tumble-through'] as const)assert.equal(resolveCombatSkillCheck(after,'acrobatics',[],action).total,resolveCombatSkillCheck(owner,'acrobatics',[],action).total+bonus);
+ assert.equal(stackModifiers(timedConsumableSkillModifiers(after.conditions,'acrobatics','squeeze')).total,bonus);
+ assert.equal(resolveCombatSkillCheck(after,'acrobatics',[],'climb').total,resolveCombatSkillCheck(owner,'acrobatics',[],'climb').total);
+ assert.equal(getEffectiveAttackBonus(after,weapon,null,0).bonus,getEffectiveAttackBonus(owner,weapon,null,0).bonus-1);
+ assert.equal(resolveSpellAttackModifier(after,10,{onOwnTurn:true}).total,resolveSpellAttackModifier(owner,10,{onOwnTurn:true}).total-1);
+ for(const crit of [false,true]){
+  const a=planStrikeDamage(owner,enemy,weapon,[owner,enemy],1,crit,false,false,undefined,()=>3);
+  const b=planStrikeDamage(after,enemy,weapon,[after,enemy],1,crit,false,false,undefined,()=>3);
+  assert.equal(a.baseDmg-b.baseDmg,crit?6:3);
+  assert.deepEqual(a.extraPackets,b.extraPackets);
+ }
+ const bomb:ConsumableItem={id:'test-bomb',name:'Test bomb',quantity:1,usedThisSession:0,category:'bomb',damageFormula:'3d6',damageType:'fire',splashDamage:2};
+ const foe={...enemy,ac:1,currentHp:100,maxHp:100};
+ const thrower={...after,consumables:[bomb],heldItemHands:{}};
+ const clear={...thrower,conditions:[]};
+ const a=planBombStrike([clear,foe],clear.id,clear.id,foe.id,bomb.id,{next:()=>0.99},new Map());
+ const b=planBombStrike([thrower,foe],thrower.id,thrower.id,foe.id,bomb.id,{next:()=>0.99},new Map());
+ if(!a.ok||!b.ok)throw Error('Bomb damage fixture failed');
+ assert.equal(a.plan.degree,b.plan.degree);
+ assert.equal(a.plan.damage[0].amount-b.plan.damage[0].amount,6);
+ const expired=advanceCombatOwnedEffects(after,{kind:'time',nowSeconds:120+seconds});
+ assert.equal(meleeReachFt(expired,weapon),5);
+ assert.equal(resolveCombatSkillCheck(expired,'athletics').total,resolveCombatSkillCheck(owner,'athletics').total);
+}
+console.log('Bendy-Arm: four tiers, action-specific skills, reach, attack rolls, per-base-die Strike and bomb damage, expiry');

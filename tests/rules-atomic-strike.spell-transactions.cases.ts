@@ -4,7 +4,7 @@ import { initialCombatantSnapshot } from '../src/lib/rules/integration/basicComb
 import {planSpellCastDebit} from '../src/lib/rules/integration/spellCastDebit';
 import {directSaveSpellRequest,previewDirectSaveSpell,executeDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
 import {buildCastOptions} from '../src/lib/spellcasting';
-import type {SpellEntry,SpellcasterProfile} from '../src/types/pf2e';
+import type {Combatant,SpellEntry,SpellcasterProfile} from '../src/types/pf2e';
 import {canRouteDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
 import {applyLiveCompiledEffect,validateLiveCompiledEffects,liveCompiledEffectIssue} from '../src/lib/rules/integration/liveCompiledEffects';
 import type {CompiledEffectDefinition} from '../src/lib/rules/effects/compiledEffects';
@@ -223,3 +223,55 @@ import {reviewedAtomicDirectSaveSource as heightenedFearSource} from '../src/lib
  assert.equal(rejected.status,'rejected');assert.equal(rejected.snapshot,before);
 }
 console.log('Heightened Fear: five native recipients, one action/slot debit, sixth target rejected.');
+
+import {settleCompiledRecurringHealing} from '../src/lib/rules/integration/compiledRecurringHealing';
+import {settleTurnBoundary} from '../src/lib/rules/integration/turnBoundary';
+import {compiledSustainChoices,planLiveCompiledSustain} from '../src/lib/rules/integration/combatSustain';
+// Exact recurring members share the existing group clock and HP arbiter.
+{
+ const caster={...spellHero,currentHp:1,maxHp:30},ally={...saveEnemy,id:'recurring-ally',side:'pc' as const,currentHp:1,maxHp:30,conditions:[]};
+ const definition=(id:string,amount:number,sustained=false):CompiledEffectDefinition=>({source:{kind:'spell',id,name:id,origin:'Fixture'},duration:sustained?{kind:'sustained',maximumSeconds:24}:{kind:'origin-start-or-elapsed',seconds:24,rounds:4},members:[{id:id+'/rule:0',kind:'recurring-healing',family:'fast-healing',amount,eligibility:'living'}]});
+ const apply=(state:Combatant[],id:string,amount:number,sustained=false)=>applyLiveCompiledEffect(state,definition(id,amount,sustained),{id:'application:'+id,originId:caster.id,recipientId:ally.id,encounterId:'spell-test',turnOwnerId:caster.id});
+ let state=apply([caster,ally],'fixture:fixed',4);
+ state=apply(state,'fixture:sustained',6,true);
+ assert.equal(state[1].currentHp,1);
+ assert.equal(validateLiveCompiledEffects(state[1].compiledEffects!,ally.id,new Set([caster.id,ally.id])),undefined);
+ assert.equal(settleCompiledRecurringHealing(state,[caster.id])[1].currentHp,1);
+ assert.equal(settleCompiledRecurringHealing(state,[ally.id])[1].currentHp,7);
+ const boundary=settleTurnBoundary(state,caster.id,1,new Set([caster.id]),{});
+ assert.equal(boundary.state[1].currentHp,7);
+ // Old saves can contain condition-backed Life Boost and Hymn alongside
+ // compiled healing. The native turn boundary chooses only the largest.
+ const mixed=state.map(c=>c.id!==ally.id?c:{...c,conditions:[
+  {name:'Life Boost' as const,value:4,durationRounds:4,expiresAt:'start' as const,sourceId:caster.id},
+  {name:'Hymn of Healing' as const,value:8,durationRounds:2,expiresAt:'end' as const,expiresOnId:caster.id,sourceId:caster.id},
+ ]});
+ const mixedBoundary=settleTurnBoundary(mixed,caster.id,1,new Set([caster.id]),{});
+ assert.equal(mixedBoundary.state[1].currentHp,9);
+ const renewed=settleTurnBoundary(boundary.state,ally.id,1,new Set([ally.id]),{});
+ const choices=compiledSustainChoices(renewed.state,caster.id);
+ assert.equal(choices.length,1);
+ const paid=planLiveCompiledSustain(renewed.state,caster.id,caster.id,choices[0]);
+ assert.ok(paid);assert.equal(paid[0].actionsRemaining,renewed.state[0].actionsRemaining-1);
+ assert.equal(paid[1].compiledEffects?.groups.find(g=>g.id==='application:fixture:sustained')?.duration.kind,'sustained-turn');
+ const disrupted=planLiveCompiledSustain(renewed.state,caster.id,caster.id,choices[0],'disrupted');
+ assert.ok(disrupted);assert.equal(disrupted[1].compiledEffects?.recurringHealing?.length,1);
+ assert.equal(settleCompiledRecurringHealing(disrupted,[ally.id])[1].currentHp,11);
+}
+
+// Sustained effects can own a recurring grant plus first-Sustain temporary HP.
+{
+ const caster={...spellHero,currentHp:1,maxHp:40,tempHp:0},ally={...saveEnemy,id:'sustain-temp-ally',side:'pc' as const,currentHp:1,maxHp:40,tempHp:0,conditions:[]};
+ const definition:CompiledEffectDefinition={source:{kind:'spell',id:'fixture:sustain-temp',name:'Fixture',origin:'Fixture'},duration:{kind:'sustained',maximumSeconds:24},members:[{id:'fixture:sustain-temp/rule:0',kind:'recurring-healing',family:'fast-healing',amount:4,eligibility:'living',temporaryHpOnSustain:6}]};
+ let state=applyLiveCompiledEffect([caster,ally],definition,{id:'sustain-temp-group',originId:caster.id,recipientId:ally.id,encounterId:'spell-test',turnOwnerId:caster.id});
+ assert.equal(state[1].tempHp,6);assert.equal(state[1].currentHp,1);assert.ok(state[1].temporaryHpSource);
+ assert.equal(validateLiveCompiledEffects(state[1].compiledEffects!,ally.id,new Set([caster.id,ally.id])),undefined);
+ state=settleTurnBoundary(state,caster.id,1,new Set([caster.id]),{}).state;
+ assert.equal(state[1].currentHp,5);assert.equal(state[1].tempHp,6);
+ state=settleTurnBoundary(state,ally.id,1,new Set([ally.id]),{}).state;
+ assert.equal(state[1].tempHp,0);
+ const choice=compiledSustainChoices(state,caster.id)[0];assert.ok(choice);
+ const renewed=planLiveCompiledSustain(state,caster.id,caster.id,choice);assert.ok(renewed);assert.equal(renewed[1].tempHp,6);
+ assert.equal(planLiveCompiledSustain(renewed,caster.id,caster.id,choice),null);
+ const disrupted=planLiveCompiledSustain(state,caster.id,caster.id,choice,'disrupted');assert.ok(disrupted);assert.equal(disrupted[1].tempHp,0);assert.equal(disrupted[1].compiledEffects,undefined);
+}

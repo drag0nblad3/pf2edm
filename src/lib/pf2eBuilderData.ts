@@ -1,4 +1,6 @@
 import {necromancerChoiceFeatures,necromancerSelection} from './rules/spellcasting/necromancerAcquisition';
+import {linkNewAuthoredEquipment} from './compendium/authoredEquipmentIdentity';
+import {selectArcaneBond} from './rules/spellcasting/wizardArcaneBond';
 import { withStartingGearWallet } from './startingGearBudget';
 import {ownedMaximumHpBonus} from './rules/imports/ownedVitalityRuntime';
 import {buildNativeSpellcasting} from './buildNativeSpellcasting';
@@ -48,7 +50,7 @@ import { findDedication, GRANTED_ABILITY_NOTES } from '../data/archetypes/dedica
 import { ORACLE_MYSTERIES, oracleMysteryName } from './oracleClass';
 import { alchemistResearchField } from './alchemistClass';
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
-import { BUILDER_BACKGROUNDS } from '../data/characterBuilder/backgrounds';
+import { BUILDER_BACKGROUNDS, resolveBuilderBackground } from '../data/characterBuilder/backgrounds';
 import { BUILDER_CLASSES, psychicSubconscious, PSYCHIC_SUBCONSCIOUS } from '../data/characterBuilder/classes';
 import { WEAPON_CATALOG, ARMOR_CATALOG, SHIELD_CATALOG } from '../data/characterBuilder/equipment';
 import { SPELL_POOL_BY_TRADITION } from '../data/characterBuilder/spellPools';
@@ -74,7 +76,8 @@ export { SPELL_POOL_BY_TRADITION } from '../data/characterBuilder/spellPools';
 
 export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   onLandSpeed?: (observation: NativeBuilderLandSpeedObservation)=>void,
-  onDedications?: (result: DedicationResult)=>void): CharacterSheet {
+  onDedications?: (result: DedicationResult)=>void,
+  identity?:{id:string;createdAt:string}): CharacterSheet {
   const subconscious = draft.className === 'Psychic' ? psychicSubconscious(draft.psychicSubconscious,draft.keyAbility) : undefined;
   if(subconscious) draft={...draft,keyAbility:PSYCHIC_SUBCONSCIOUS[subconscious].ability};
   const lvl = Math.max(1, Math.min(20, draft.level));
@@ -84,7 +87,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     Math.min(8, start + 2 * bumps.filter((b) => b <= lvl).length) as ProficiencyRank;
   const anc = BUILDER_ANCESTRIES.find((a) => a.name === draft.ancestryName) ?? BUILDER_ANCESTRIES[0];
   const heritage = anc.heritages.find((h) => h.name === draft.heritageName) ?? anc.heritages[0];
-  const bg = BUILDER_BACKGROUNDS.find((b) => b.name === draft.backgroundName) ?? BUILDER_BACKGROUNDS[0];
+  const bg = resolveBuilderBackground(draft);
   const cls = BUILDER_CLASSES.find((c) => c.name === draft.className) ?? BUILDER_CLASSES[0];
   const mods = computeDraftAttributes(draft);
   const bloodline = sorcererBloodline(cls.name, draft.subclassName);
@@ -164,7 +167,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }
   addFeat(bg.bonusFeat, 'Skill', 1);
   for(const name of fixedHeritageFeats(anc.name,heritage.name))addFeat(name,'Feature',1,'Heritage grant');
-  const generalAudit = auditGeneralFeatSlots({...draft,trainedSkills:Array.from(new Set([...builderLockedSkills(draft),...draft.trainedSkills])),trainedLores:[bg.loreName],intelligence:mods.int},feats.map(f=>f.name));
+  const generalAudit = auditGeneralFeatSlots({...draft,trainedSkills:Array.from(new Set([...builderLockedSkills(draft),...draft.trainedSkills])),trainedLores:[bg.loreName,...(draft.trainedLores??[])],intelligence:mods.int},feats.map(f=>f.name));
   const archetypeAudit = auditDraftArchetypes(draft);
   const paragon = [...generalAudit.assigned.keys()].some(i=>canonicalFeatName(draft.selectedFeats[i])==='ancestral paragon');
   const ancestryAudit = auditAncestryFeatSlots(draft,paragon);
@@ -409,6 +412,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const w2 = makeWeapon(draft.secondaryWeaponId);
     if (w2) weapons.push(w2);
   }
+  for(const id of new Set(draft.additionalWeaponIds??[])){
+    if(id===draft.primaryWeaponId||id===draft.secondaryWeaponId)continue;
+    const weapon=makeWeapon(id);if(weapon)weapons.push(weapon);
+  }
   if (weapons.length === 0) {
     weapons.push(makeWeapon('dagger')!);
   }
@@ -522,10 +529,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       : a.def.className === 'Oracle' ? (() => { const m = oracleMysteryName(a.option.name); return m ? [`Mystery: ${m}`, ORACLE_MYSTERIES[m].curse.name] : []; })() : []),
   ];
 
-  const sheet: CharacterSheet = applyClassSpellRules({
-    id: `pc-b-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+  let sheet: CharacterSheet = applyClassSpellRules({
+    id: identity?.id ?? `pc-b-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     source: 'builder',
-    lastUpdatedAt: new Date().toISOString(),
+    lastUpdatedAt: identity?.createdAt??new Date().toISOString(),
     name: cleanName,
     ancestry: anc.name,
     versatileChoices: versatile.choices,
@@ -563,7 +570,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       armor: armorRanks,
     } },
     skills,
-    lores: builderAdditionalLores(feats,[...mergeAncestryLores([bg.loreName, ...dedications.lores.filter((l) => l.toLowerCase() !== bg.loreName.toLowerCase() && !(cls.name==='Thaumaturge'&&l.toLowerCase()==='esoteric lore'))]
+    lores: builderAdditionalLores(feats,[...mergeAncestryLores([...new Set([bg.loreName,...(draft.trainedLores??[]).filter(n=>/^.{1,70} Lore$/i.test(n.trim()))]), ...dedications.lores.filter((l) => l.toLowerCase() !== bg.loreName.toLowerCase() && !(cls.name==='Thaumaturge'&&l.toLowerCase()==='esoteric lore'))]
       .map((name) => ({ name, modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank })),feats,lvl,mods.int), ...(cls.name==='Bard'&&(draft.subclassName==='Enigma Muse'||additionalMuse==='Enigma Muse')&&normalizeRulesName(bg.loreName)!=='bardic lore'?[{ name:'Bardic Lore', modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank }]:[]), ...(cls.name==='Thaumaturge'?[esotericLore(lvl,mods.cha)]:[]),...(mystery==='Lore'?[{ name: (draft.oracleLore?.trim()||'Academia Lore').replace(/^(?!.*Lore$)(.*)$/,'$1 Lore'), modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank }]:[])],lvl,mods.int),
     weapons,
     shield,
@@ -578,8 +585,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     specials,
     ...(cls.name === 'Alchemist' || featLower.has('alchemist dedication') ? { formulaBook: alchemistFormulaBook(draft, cls.name !== 'Alchemist') } : {}),
     languages: [...new Set([...ancestryLanguagePlan(anc.name,heritage.name,mods.int,draft.additionalLanguages).languages,...versatileFeatLanguages(feats,heritage.name),...(order?['Wildsong']:[]),...dedications.languages])],
-    equipment,
-    consumables,
+    equipment: draft.startingKit?[...draft.startingKit.equipment]:equipment,
+    consumables: draft.startingKit?draft.startingKit.consumables.map(i=>({...i})):consumables,
     companions,
     hasReactiveStrike: cls.name === 'Fighter' || featLower.has('reactive strike') || featLower.has('attack of opportunity'),
     hasShieldBlock: directShieldGrant || featLower.has('shield block'),
@@ -604,6 +611,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     portraitColor: cls.portraitColor,
     sessionsPlayed: [],
   });
+  if(draft.startingKit)sheet=linkNewAuthoredEquipment(sheet);
+  if(draft.bondedItemName)sheet={...sheet,daily:selectArcaneBond(sheet,sheet.daily??{},draft.bondedItemName)};
   onLandSpeed?.(observeBuilderLandSpeed(sheet.id,anc.name,archiveHeritageLandSpeed(anc.name,heritage.name,anc.speedFt),feats,sheet.speedFt));
   const creationRecord = buildCreationRecordFromDraft(draft, sheet);
   const levelHistory = buildInitialLevelHistoryFromDraft(draft, sheet);

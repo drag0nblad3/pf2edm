@@ -1,0 +1,9 @@
+import type {Combatant} from '../../../types/pf2e';
+import {GODLESS_BATTLE_MEDICINE_ROUNDS} from '../exploration/medicineFeats';
+export function checkMedicineExpiry(actor:Combatant,round:number){
+ if(Object.values(actor.battleMedicineUntilRound??{}).some(expiry=>expiry>round+GODLESS_BATTLE_MEDICINE_ROUNDS))throw Error('Battle Medicine immunity exceeds one hour');
+}
+
+export function encounterCheckpointIdentity(scope:string,encounterId:string,subtier:string,party:readonly {id:string;level:number}[],flags:readonly string[]){
+ return JSON.stringify([scope,encounterId,subtier,party.map(c=>[c.id,c.level]),[...flags].sort()]);
+}

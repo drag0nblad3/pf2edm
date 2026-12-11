@@ -1,3 +1,4 @@
+import {timedConsumableAttackRollModifiers} from './timedConsumableEffects';
 import {painFrenzyActive} from './krooth';
 import {liveCompiledModifiers} from './liveCompiledEffects';
 import type { Combatant, WeaponAttack } from '../../../types/pf2e';
@@ -33,6 +34,7 @@ export function combatConditionCandidates(actor:Owner,tag:CombatPenaltyTag,attri
  const candidates:NumericModifier[]=conditionModifiers(effects,profile);
  // Existing spell/aura projection is separate from core conditions.
  if(tag.startsWith('attack-')){
+   candidates.push(...timedConsumableAttackRollModifiers(actor.conditions));
    const bane=conditionValue(effects,'baned',againstActorId);
    if(bane)candidates.push({source:'baned',type:'status',value:-bane});
  }
