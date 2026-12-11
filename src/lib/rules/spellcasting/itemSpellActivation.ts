@@ -3,6 +3,7 @@ import type {SpellEntry} from '../../../types/pf2e';
 import {lookupEquipment} from '../../equipmentCompendium';
 import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
 import {resolveSpellEntry} from '../../pf2eCompendium';
+import {getLevelDC} from '../../pf2eRules';
 import type {CastOption,CasterLike} from './castOptions';
 
 /** An item activation whose whole effect is "the item is targeted by (or
@@ -56,4 +57,10 @@ export function itemActivationBound(spell:SpellEntry,row:{sourceId:string;target
 /** The activation's own traits replace the spell's casting traits. */
 export function itemActivationTraits(spellTraits:readonly string[],a:NonNullable<SpellEntry['itemActivation']>):string[]{
  return [...new Set([...spellTraits.filter(t=>t!=='concentrate'&&t!=='manipulate'),...a.traits])];
+}
+/** An activated item that lists no DC of its own uses the standard DC for
+ * its item level (GM Core level-based DCs); it never borrows the bearer's. */
+export function itemActivationDC(a:NonNullable<SpellEntry['itemActivation']>):number|undefined{
+ const level=lookupEquipment(a.equipmentId)?.l;
+ return typeof level==='number'?getLevelDC(level):undefined;
 }

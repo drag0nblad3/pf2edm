@@ -5,7 +5,6 @@ import { rescaleCompanionToLevel } from '../../../../lib/pf2eCompanions';
 import {bindAuthoredScroll,scrollAcquisition} from '../../../../lib/rules/spellcasting/scrollCasting';
 import { matchLootToConsumable } from '../../../outfitterCatalog';
 import { objectItemSupply } from '../../../../lib/rules/integration/transformedObjectItems';
-import { bindAuthoredScroll } from '../../../../lib/rules/spellcasting/scrollCasting';
 
 // Numeric facts and selections from Paizo's Remastered level-one pregen sheets
 // (2023 Player Core / 2024 Player Core 2), not reverse-scaled level-two stats.
