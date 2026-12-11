@@ -4,7 +4,7 @@ import type {CompendiumFeat} from './pf2eRulesCompendium';
 import type {CharacterFilterContext} from './rulesFilter';
 import {classProficiencyFloor} from './characterSourceFacts';
 import {classGrantsShieldBlock} from './rules/imports/actionGrants';
-import {reviewedActionDedication,ownedArchetypeGrant,reviewedScoutDedication} from './rules/imports/archetypeGrants';
+import {reviewedActionDedication,ownedArchetypeGrant,reviewedScoutDedication,reviewedMartialArtist} from './rules/imports/archetypeGrants';
 import {nativeAncestryWeaponRank} from './ancestryFeatEffects';
 import {fighterWeaponRankInput} from './campaigns/classAdvancementChoices';
 import {getWeaponSpecializationBonus} from './pf2eClassProgression';
@@ -24,6 +24,7 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
  if(feat.sourceId==='feats:j9Rp4fOZIxizyvYy'||reviewedWeaponDedication(feat)){
    if(!canAcquireArchetypeWeapon(pc,feat))return;
  }
+ if(reviewedMartialArtist(feat)&&!canAcquireMartialArtist(pc,feat))return;
  if(reviewedLoreDedication(feat)&&!canAcquireLoreDedication(pc,feat))return;
  if(reviewedScoutDedication(feat)&&((pc.skills.stealth?.profRank??0)<2||(pc.skills.survival?.profRank??0)<2))return;
  if(reviewedRecoveryDedication(feat)){
@@ -81,6 +82,19 @@ export function applyArchetypeWeaponAcquisition(before:CharacterSheet,after:Char
     damageBonus:w.damageBonus+getWeaponSpecializationBonus(after.className,after.level,next)-getWeaponSpecializationBonus(before.className,before.level,old)};
  });
  return {...after,weapons,...(grant==='vikingWeapons'?{hasShieldBlock:true}:{})};
+}
+
+/** Only a native fist profile is projected; ancestry jaws, claws, stance
+ * attacks, runes, damage dice and equipment are not rebuilt. */
+function canAcquireMartialArtist(pc:CharacterSheet,feat:CompendiumFeat){
+ if(pc.source!=='builder'||!reviewedMartialArtist(feat))return false;
+ const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
+ return candidate.publishedFeatSourceId===feat.sourceId&&!!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'martialArtist');
+}
+export function applyMartialArtistAcquisition(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
+ if(!reviewedMartialArtist(feat))return after;
+ if(!canAcquireMartialArtist(before,feat)||!ownedArchetypeGrant({...after,side:'pc'},'martialArtist'))return;
+ return {...after,weapons:after.weapons.map(w=>w.id==='wpn-b-fist'&&w.weaponCategory==='unarmed'&&w.group==='brawling'&&w.damageDie===4&&w.traits.some(t=>t.toLowerCase()==='unarmed')?{...w,damageDie:6}:w)};
 }
 
 /** Fixed Lore grants need no elective choice except the already-trained

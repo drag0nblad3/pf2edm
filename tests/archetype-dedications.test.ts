@@ -6,7 +6,7 @@ import { SPELL_POOL_BY_TRADITION, auditDraftArchetypes, buildCharacterSheetFromD
 import { lookupCompendiumFeat } from '../src/lib/pf2eRulesCompendium';
 import { ensureDailyResources, refreshDailyResources, setPreparedInWilderness, spendArchetypeItem, vialMax } from '../src/lib/dailyResources';
 import { dedicationRageAcModifier, medicHealingBonus, medicImmunityOverrideAvailable, spendMedicImmunityOverride, withMarshalAura, hasSurpriseAttack, hasHuntPrey, rageInstinctText, hasPanache, stylishCombatantBonus, panacheSpeed, hasDedicationBlast, elementalBlastDice, impulseAttackModifier } from '../src/lib/rules/integration/dedicationCombatEffects';
-import { surpriseAttackApplies } from '../src/lib/rules/combat/statistics';
+import { surpriseAttackApplies,strikeLethality } from '../src/lib/rules/combat/statistics';
 import { blastDamageDice, knownKineticElements, panacheSpeedBonus, rageDamageProfile, stylishBonus, swashbucklerBravado } from '../src/lib/playerRules';
 import { combatStatusBonus } from '../src/lib/rules/integration/combatConditionModifiers';
 import type { Combatant } from '../src/types/pf2e';
@@ -192,6 +192,11 @@ const weapon = (sheet: ReturnType<typeof build>, id: string) => sheet.weapons.fi
   const monk = build('Fighter', 2, { primaryWeaponId: 'fist', secondaryWeaponId: '', freeArchetypeFeats: ['Monk Dedication'] });
   assert.equal(weapon(monk, 'fist').damageDie, 6);
   assert.ok(!weapon(monk, 'fist').traits.includes('Nonlethal'));
+  const artist=build('Fighter',2,{primaryWeaponId:'fist',secondaryWeaponId:'',freeArchetypeFeats:['Martial Artist Dedication']});
+  const artistFist=weapon(artist,'fist');
+  assert.equal(artistFist.damageDie,6);
+  assert.ok(artistFist.traits.includes('Nonlethal'));
+  assert.equal(strikeLethality(artistFist,false,{side:'pc',level:2,feats:artist.feats}).penalty,0);
   const blessed = build('Fighter', 2, { freeArchetypeFeats: ['Blessed One Dedication'] });
   assert.ok(blessed.focusSpells.some((s) => s.name === 'Lay on Hands'));
   assert.equal(blessed.focusPointsMax, 1);

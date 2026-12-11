@@ -4,6 +4,9 @@ import {magicalScholasticsCaster} from '../src/lib/rules/spellcasting/archetypeI
 import assert from 'node:assert/strict';
 import type {CharacterSheet,ImportedFeat,Combatant,WeaponAttack} from '../src/types/pf2e';
 import {archetypeWeaponCategory,archetypeWeaponCritical} from '../src/lib/rules/imports/archetypeWeaponRules';
+import {strikeLethality} from '../src/lib/rules/combat/statistics';
+import {mundaneWeaponProfile,acquiredMundaneWeapon,advanceAcquiredWeapon} from '../src/lib/inventoryWeapon';
+import {lookupEquipmentByName} from '../src/lib/equipmentCompendium';
 import {nativeAncestryWeaponRank} from '../src/lib/ancestryFeatEffects';
 import {WEAPON_CATALOG} from '../src/data/characterBuilder/equipment';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
@@ -173,6 +176,37 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
   assert.equal(archetypeWeaponCategory(owner,{...greatsword,equipmentSourceId:'equipment:invalid'}),undefined);
  }
  assert.equal(advancementFeatCandidates({...strongWizard,attributes:{...strongWizard.attributes,str:1}},maulerFree,[mauler],true).length,0);
+ // Martial Artist: native fist upgrade without erasing nonlethal.
+ const martial=lookupCompendiumFeat('Martial Artist Dedication')!;
+ const fistItem=WEAPON_CATALOG.find(w=>w.id==='fist')!;
+ const fist=mundaneWeaponProfile(fistItem,'wpn-b-fist','Fighter',2,fighter.attributes,4,false);
+ const claw={...fist,id:'ancestry-feat-claw',name:'Claw'};
+ const native={...fighter,source:'builder' as const,weapons:[{...fist,damageDice:2,striking:1},claw]};
+ for(const index of [classIndex,freeIndex]){
+  const acquired=acquireAdvancementFeat(native,{slotIndex:index,sourceId:martial.sourceId!},true);
+  assert.ok(acquired.ok,JSON.stringify(acquired));
+  const result=acquired.character.weapons[0];
+  assert.equal(result.damageDie,6);
+  assert.equal(result.damageDice,2);
+  assert.equal(result.striking,1);
+  assert.ok(result.traits.includes('Nonlethal'));
+  assert.deepEqual(acquired.character.weapons[1],claw);
+  const actor={side:'pc' as const,level:2,feats:acquired.character.feats};
+  assert.deepEqual(strikeLethality(result,undefined,actor),{nonlethal:true,penalty:0});
+  assert.deepEqual(strikeLethality(result,false,actor),{nonlethal:false,penalty:0});
+  assert.equal(strikeLethality(claw,false,actor).penalty,0);
+  assert.equal(strikeLethality({...result,traits:['Nonlethal']},false,actor).penalty,-2);
+  assert.equal(strikeLethality(result,false,{...actor,feats:[...actor.feats,acquired.record]}).penalty,-2);
+  assert.equal(strikeLethality(result,false,{...actor,feats:actor.feats.map(f=>f===acquired.record?{...f,publishedFeatSourceId:'feats:forged',sourceLink:undefined}:f)}).penalty,-2);
+ }
+ assert.equal(advancementFeatCandidates({...native,source:'pathbuilder'},freeIndex,[martial],true).length,0);
+ // Inventory purchases after Mauler acquisition use the same proficiency.
+ const trainedMauler=acquireAdvancementFeat(strongWizard,{slotIndex:maulerFree,sourceId:mauler.sourceId!},true);
+ assert.ok(trainedMauler.ok);
+ const bought=acquiredMundaneWeapon(trainedMauler.character,lookupEquipmentByName('Greatsword'),'Greatsword','wpn-inv-mauler-test');
+ assert.ok(bought);
+ assert.equal(bought.attackBonus,4+strongWizard.attributes.str);
+ assert.ok(advanceAcquiredWeapon(trainedMauler.character,bought,3,strongWizard.attributes));
  const forged={...lookupCompendiumFeat('Dual-Weapon Warrior Dedication')!,sourceId:'feats:forged'};
  assert.equal(advancementFeatCandidates(fighter,classIndex,[forged],true).length,0);
 }
