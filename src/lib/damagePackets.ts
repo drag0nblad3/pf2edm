@@ -1,3 +1,4 @@
+import {constructRevolutionActive} from './rules/integration/constructCompanion';
 import {compiledDamageDefenses} from './rules/effects/compiledDamageDefenses';
 import {indexPacketResistanceIgnores} from './rules/resolution/damageResistance';
 import {druidFireResistance} from './rules/imports/inheritedResistance';
@@ -28,7 +29,7 @@ export function groupDamage(packets: readonly DamagePacket[]): DamagePacket[] {
  return [...grouped.values()];
 }
 import {temporaryPsychicDefenses} from './rules/integration/psychicDefenses';
-type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} & Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'|'psychicPsyche'|'playerSubclass'|'playerSpecials'|'armorCheck'|'wearingArmor'|'compiledEffects'>>;
+type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} & Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'|'psychicPsyche'|'playerSubclass'|'playerSpecials'|'armorCheck'|'wearingArmor'|'compiledEffects'|'constructRevolutionary'|'constructRevolution'|'constructPrototype'|'companionKind'|'masterCombatantId'|'isSummoned'>>;
 /** Shared damage-type matching for direct and persistent damage. */
 export function damageTypeMatches(defense:string,type:string):boolean{
  const d=canonicalDamageType(defense),t=canonicalDamageType(type);
@@ -83,6 +84,11 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
  });
  const weaknesses=valued('weakness',projectedDefenses.weaknesses);
  const resistances=valued('resistance',projectedDefenses.resistances);
+ // Conditional defenses must remain distinct from ordinary all-damage resistance.
+ if(constructRevolutionActive(target,'resistant-coating')){
+  const id='construct:resistant-coating';labels.set(id,'all-damage (except adamantine)');
+  resistances.push({id,value:5,require:['all-damage'],except:['material:adamantine']});
+ }
  const defenses:DamageDefenses={immunities,weaknesses,resistances};
  const resistanceIgnores=context?.resistanceIgnores;
  const tags=damageSourceTraitTags(context);
