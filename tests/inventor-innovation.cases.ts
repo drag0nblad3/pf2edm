@@ -317,6 +317,13 @@ import {strikeDamageSource} from '../src/lib/rules/integration/strikeDamageSourc
  const paragon=feat(PARAGON_CONSTRUCT_COMPANION,'Paragon Companion',14);
  const owner={...base,level:14,feats:[...base.feats,advanced,incredible,paragon]};
  assert.equal(acquiredConstructStage(owner),3);
+ const prerequisites=[ADVANCED_CONSTRUCT_COMPANION,INCREDIBLE_CONSTRUCT_COMPANION,PARAGON_CONSTRUCT_COMPANION].map(id=>listCompendiumFeats().find(f=>f.sourceId===id)!);
+ assert.ok(prerequisites.every(Boolean));
+ for(let i=0;i<3;i++){
+  const stageOwner={...owner,feats:[...base.feats,...[advanced,incredible,paragon].slice(0,i)]};
+  assert.equal(checkFeatEligibility(prerequisites[i],contextFromCharacter(stageOwner)).status,'ok');
+  if(i>0)assert.equal(checkFeatEligibility(prerequisites[i],contextFromCharacter({...stageOwner,feats:base.feats})).status,'blocked');
+ }
  assert.equal(acquiredConstructStage({...owner,level:8}),2);
  assert.equal(acquiredConstructStage({...owner,feats:[...base.feats,advanced,paragon]}),1);
  assert.equal(acquiredConstructStage({...owner,feats:[...base.feats,incredible,paragon]}),0);
@@ -342,3 +349,6 @@ import {strikeDamageSource} from '../src/lib/rules/integration/strikeDamageSourc
  assert.equal(constructStrikeIsMagical({...live,constructStage:undefined},p.weapons[0]),false);
  assert.throws(()=>createPrototypeConstruct(original.id,original.name,7,option.choice,2));
 }
+
+import {listCompendiumFeats} from '../src/lib/pf2eRulesCompendium';
+import {checkFeatEligibility,contextFromCharacter} from '../src/lib/rulesFilter';
