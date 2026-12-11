@@ -39,6 +39,11 @@ assert.deepEqual(lightProbe?.issues,[],JSON.stringify(lightProbe));
 const guidanceProbe=levelOneKyra.flatMap(c=>probeCasterSpells(c)).find(p=>p.name==='Guidance');
 assert.equal(guidanceProbe?.route,'compiled-effect',JSON.stringify(guidanceProbe));
 assert.deepEqual(guidanceProbe?.issues,[],JSON.stringify(guidanceProbe));
+// Bless runs the native paid aura cast: the caster pays and the reviewed +1
+// status attack modifier reaches the caster and allies inside 15 feet only.
+const blessProbe=levelOneKyra.flatMap(c=>probeCasterSpells(c)).find(p=>p.name==='Bless');
+assert.equal(blessProbe?.route,'compiled-effect',JSON.stringify(blessProbe));
+assert.deepEqual(blessProbe?.issues,[],JSON.stringify(blessProbe));
 assert.deepEqual(byName('Grease')?.issues,['bind:manual-only-spell']);
 assert.equal(missingRoute({summonSubtype:'construct'} as SpellEntry),'summon');
 console.log('Spell greenlight: real level-5 campaign casters execute native compiled and direct/area save routes; unrouted spells name their missing route family passed');
