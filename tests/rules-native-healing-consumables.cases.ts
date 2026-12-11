@@ -293,3 +293,6 @@ assert.equal(healingDoseReadiness(stackAfterUse,stackAfterUse.consumables![0]).h
 import './rules-alchemical-healing-doses.cases';
 
 import './rules-native-timed-consumables.cases';
+
+import {checkChirurgeonDiscovery} from './chirurgeon-discovery.cases';
+checkChirurgeonDiscovery(actor,geometry);

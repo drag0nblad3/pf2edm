@@ -24,13 +24,16 @@ const sourceWeapons=weapons.map(([key,name,category,group])=>{
  return {key,name,category,group,id:candidates[0].id};
 });
 const weaponExpertise={
- 'class-features:9XLUh9iMepZesdmc':{classes:['Champion','Magus','Investigator','Swashbuckler','Thaumaturge'],clause:/simple weapons.*martial weapons|martial weapons.*simple weapons/i},
+ 'class-features:9nRT8aq05Fy2D3i3':{classes:['Gunslinger'],clause:/simple weapons, martial weapons, and unarmed attacks increases to expert/i},
+ 'class-features:VCJVuqByBxnUxQoH':{classes:['Commander'],clause:/martial weapons, simple weapons, and unarmed attacks increases to expert/i},
+ 'class-features:9XLUh9iMepZesdmc':{classes:['Champion','Magus','Investigator','Swashbuckler','Thaumaturge','Guardian'],clause:/simple weapons.*martial weapons|martial weapons.*simple weapons/i},
  'class-features:EEUTd0jAyfwTLzjk':{classes:['Barbarian'],clause:/simple weapons, martial weapons, and unarmed attacks increase to expert/i},
  'class-features:QhoW8ivPvYmWzyEZ':{classes:['Ranger'],clause:/martial weapons, simple weapons, and unarmed attacks increases to expert/i},
  'class-features:v8UNEJR5IDKi8yqa':{classes:['Rogue'],clause:/expert proficiency in simple weapons, martial weapons, and unarmed attacks/i},
  'class-features:VgZIutWjFl8oZQFi':{classes:['Monk'],clause:/unarmed attacks and simple weapons increase to expert/i},
 };
 for(const [id,review] of Object.entries(weaponExpertise))assert.ok(review.clause.test(features.get(id)!.system.description.value),id);
+assert.match(features.get('class-features:9XLUh9iMepZesdmc')!.system.description.value,/<strong>Guardian<\/strong>[^<]*simple weapons, martial weapons, and unarmed attacks increase to expert/i);
 const fighterMastery='class-features:gApJtAdNb9ST4Ms9';
 assert.match(features.get(fighterMastery)!.system.description.value,/Choose one weapon group/);
 const initialSlots:Record<string,{id:string;count:number;clause:RegExp}>={
