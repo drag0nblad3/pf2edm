@@ -13,6 +13,7 @@ import {projectEphemeralModifiers,type EphemeralModifierOccurrence} from './ephe
 import type {RuleContext,RuleRollScope} from '../core/contracts';
 import {oracleCurseSaveModifiers} from '../../oracleClass';
 import type {AttributeKey,Combatant,DegreeOfSuccess,SaveKey,SpellEntry} from '../../../types/pf2e';
+import {movementSaveContext} from './deadweightMutagenRules';
 import {resolveRolledEffectSave} from '../../combatEngine';
 import {overextendingFeintPenalty} from './feintAttackEffects';
 import {guidanceBonus,barbarianEffectSaveBonus} from '../../playerRules';
@@ -26,7 +27,7 @@ import {applyDegreeAdjustments,applyIncapacitation,incapacitationEligibility,eva
 import {circumstancePenaltyAdjustments,stackModifiers,type NumericModifierAdjustment,type NumericModifier} from '../resolution/modifiers';
 
 type SpellRankSource=Pick<SpellEntry,'rank'|'isCantrip'|'isFocus'|'traits'|'itemActivation'>;
-type SaveModifierSource=Pick<SpellEntry,'saveModifiers'|'damageFormula'|'damageComponents'|'persistentDamage'>;
+type SaveModifierSource=Pick<SpellEntry,'saveModifiers'|'damageFormula'|'damageComponents'|'persistentDamage'|'saveOutcomes'>;
 const persistentTypes=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
 // Bounded option domains: only projected target conditions and typed active persistence.
 function validSaveOption(value:unknown):value is string{
@@ -122,7 +123,7 @@ export interface ScopedSpellCheckAdjustments {
 export function resolveSpellSave(caster:Pick<Combatant,'level'>&Partial<Pick<Combatant,'id'|'traits'>>,target:Combatant,spell:SpellRankSource&SaveModifierSource,save:SaveKey,natural:number,dc:number,extra:readonly NumericModifier[]=[],adjustments:ScopedSpellCheckAdjustments={}){
  const projected=projectSpellEphemeral(adjustments.ephemeral,caster.id,target.id,'save',save);
  const compiled=projectSpellBeforeRoll(adjustments.beforeRoll,caster.id,target.id,spell,'save',save);
- const result=resolveRolledEffectSave(target,save,natural,dc,spell.traits,[...compiled,...projected.modifiers,...extra,...spellSaveModifierCandidates(spell,target,caster.id),...constructSpellDefense(target,true),...innovationArmorSpellDefense(target,true),{source:'barbarian:actual-spell-save',type:'status',value:barbarianEffectSaveBonus(target,spell.traits,true)},...monsterHunterCandidates(target,'Monster Warden',caster.id),...oracleCurseSaveModifiers(target,save,{spell:true}).filter(m=>m.source==='Curse of the Mortal Warrior')],caster.traits,{...adjustments,damaging:!!(spell.damageFormula||spell.damageComponents?.length||spell.persistentDamage)});
+ const result=resolveRolledEffectSave(target,save,natural,dc,spell.traits,[...compiled,...projected.modifiers,...extra,...spellSaveModifierCandidates(spell,target,caster.id),...constructSpellDefense(target,true),...innovationArmorSpellDefense(target,true),{source:'barbarian:actual-spell-save',type:'status',value:barbarianEffectSaveBonus(target,spell.traits,true)},...monsterHunterCandidates(target,'Monster Warden',caster.id),...oracleCurseSaveModifiers(target,save,{spell:true}).filter(m=>m.source==='Curse of the Mortal Warrior')],caster.traits,{...adjustments,damaging:!!(spell.damageFormula||spell.damageComponents?.length||spell.persistentDamage),movement:movementSaveContext(spell.saveOutcomes)});
  const adjusted=applySpellIncapacitation(spell,caster.level,target.level,'save',result.degree);
  return {...result,preIncapacitationDegree:result.degree,...adjusted,scopedDegreeAdjustmentTrace:result.adjustmentTrace,ephemeralModifierIds:projected.appliedIds};
 }
