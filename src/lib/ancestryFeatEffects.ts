@@ -9,77 +9,8 @@ import { resolveSpellEntry } from './pf2eCompendium';
 import type { NumericModifier } from './rules/resolution/modifiers';
 import { normalizeRulesName, listCompendiumFeats, lookupCompendiumFeat } from './pf2eRulesCompendium';
 import {archetypeWeaponCategory} from './rules/imports/archetypeWeaponRules';
-import fixedLoreCatalog from '../data/compendium/ancestry-fixed-lore-grants.json';
-import {isDniFeat} from './compendium/contentDni';
-/** Native builder grants require an assigned ancestry acquisition. No source
- * approval is inferred from a display name on an arbitrary imported sheet. */
-export const hasNativeAncestryFeat=(feats:readonly ImportedFeat[],name:string)=>
-  feats.some(f=>f.category==='Ancestry'&&!!f.slot&&normalizeRulesName(f.name)===normalizeRulesName(name));
-/** A player-defined Lore subcategory; not a substitute for another ordinary skill.
- * Topic breadth is adjudicated by the GM. The chosen string is persisted on
- * the ancestry acquisition so advancement does not need a transient draft. */
-export function normalizeObsessionLore(choice?:string):string|undefined{
- if(typeof choice!=='string')return undefined;
- const topic=choice.trim().replace(/\s+/g,' ').replace(/\s+Lore$/i,'').trim();
- if(!topic||topic.length>60||/^lore$/i.test(topic)||ALL_SKILLS.some(s=>normalizeRulesName(s.label)===normalizeRulesName(topic)||s.key===normalizeRulesName(topic)))return undefined;
- return topic+' Lore';
-}
-export function resolveGnomeObsession(feats:readonly ImportedFeat[],choice:string|undefined,existingLore:readonly string[]):string|undefined{
- if(!hasNativeAncestryFeat(feats,'Gnome Obsession'))return undefined;
- const name=normalizeObsessionLore(choice);
- return name&&!existingLore.some(l=>normalizeRulesName(l)===normalizeRulesName(name))?name:undefined;
-}
-/** Explicit opt-in Assurance result, excluding ability and other modifiers.
- * A live Lore check caller must choose this instead of rolling; it is not a
- * global minimum or a bonus to ordinary skill checks. */
-export function gnomeObsessionAssurance(feats:readonly ImportedFeat[],lores:readonly {name:string;profRank:ProficiencyRank}[],level:number,topic:string):number|undefined{
- const name=normalizeObsessionLore(topic);
- const root=feats.find(f=>f.category==='Ancestry'&&!!f.slot&&normalizeRulesName(f.name)==='gnome obsession');
- const key=normalizeRulesName(name??'');
- if(!name||!root||normalizeRulesName(root.extra??'')!==key||!Number.isSafeInteger(level)||level<1||level>20)return undefined;
- if(!feats.some(f=>f.slot==='Gnome Obsession grant'&&normalizeRulesName(f.name)==='assurance'&&normalizeRulesName(f.extra??'')===key))return undefined;
- const lore=lores.find(l=>normalizeRulesName(l.name)===key);
- return lore&&[2,4,6,8].includes(lore.profRank)?10+level+lore.profRank:undefined;
-}
-const loreRows:readonly {feat:string;name:string;skills:readonly SkillKey[]}[]=[
-  {feat:'Dwarven Lore',name:'Dwarf Lore',skills:['crafting','religion']},
-  {feat:'Elven Lore',name:'Elf Lore',skills:['arcana','nature']},
-  {feat:'Goblin Lore',name:'Goblin Lore',skills:['nature','stealth']},
-  {feat:'Halfling Lore',name:'Halfling Lore',skills:['acrobatics','stealth']},
-  {feat:'Orc Lore',name:'Orc Lore',skills:['athletics','survival']},
-  {feat:'Catfolk Lore',name:'Catfolk Lore',skills:['acrobatics','survival']},
-  {feat:'Kobold Lore',name:'Kobold Lore',skills:['stealth','thievery']},
-  {feat:'Leshy Lore',name:'Leshy Lore',skills:['nature','stealth']},
-  {feat:'Changeling Lore',name:'Hag Lore',skills:['deception','occultism']},
-  {feat:'Vampire Lore',name:'Vampire Lore',skills:['religion','society']},
-  {feat:'Dragon Lore',name:'Dragon Lore',skills:['diplomacy','intimidation']},
-  {feat:'Duskwalker Lore',name:'Boneyard Lore',skills:['medicine','religion']},
-];
-/** Source-reviewed fixed acquisitions. The character builder has already
- * validated ancestry/heritage eligibility and assigned the ancestry slot.
- * Exact identity, rather than an arbitrary matching display name, owns the grant. */
-export function ownedFixedAncestryLore(feats:readonly ImportedFeat[],level:number){
- return fixedLoreCatalog.records.flatMap(row=>{
-   if(isDniFeat(row.feat,row.sourceId))return [];
-   const root=feats.find(f=>f.category==='Ancestry'&&!!f.slot&&f.name===row.feat&&
-     Number.isSafeInteger(f.level)&&f.level>=1&&f.level<=level&&
-     (f.sourceLink?f.sourceLink.documentId===row.sourceId&&f.sourceLink.revision===fixedLoreCatalog.revision&&
-       (!f.publishedFeatSourceId||f.publishedFeatSourceId===row.sourceId):f.publishedFeatSourceId===row.sourceId));
-   return root?[{...row,skills:row.skills as SkillKey[],root}]:[];
- });
-}
-export function ancestryLoreGrants(feats:readonly ImportedFeat[],level:number,int:number){
-  const profRank:ProficiencyRank=level>=15?8:level>=7?6:level>=3?4:2;
-  const rows=loreRows.filter(r=>hasNativeAncestryFeat(feats,r.feat)).map(r=>({...r,profRank,modifier:int+level+profRank}));
-  for(const row of ownedFixedAncestryLore(feats,level)){
-    const rank:ProficiencyRank=row.additional?profRank:2;
-    rows.push({feat:row.feat,name:row.name,skills:row.skills,profRank:rank,modifier:int+level+rank});
-  }
-  const obsession=feats.find(f=>f.category==='Ancestry'&&!!f.slot&&normalizeRulesName(f.name)==='gnome obsession');
-  const name=normalizeObsessionLore(obsession?.extra);
-  if(name)rows.push({feat:'Gnome Obsession',name,skills:[],profRank,modifier:int+level+profRank});
-  return rows;
-}
+import {hasNativeAncestryFeat,ancestryLoreGrants} from './ancestryAcquisition';
+export {hasNativeAncestryFeat,normalizeObsessionLore,resolveGnomeObsession,gnomeObsessionAssurance,ancestryLoreGrants,mergeAncestryLores,ownedFixedAncestryLore} from './ancestryAcquisition';
 export function ancestryTrainingPlan(base:Iterable<SkillKey>,heritage:readonly SkillKey[],feats:readonly ImportedFeat[],replaceableHeritage:readonly SkillKey[]=[]){
  const locked=new Set(base);
  // Only source-reviewed duplicate replacement grants increase the free budget.
@@ -96,16 +27,6 @@ export function ancestryTrainingPlan(base:Iterable<SkillKey>,heritage:readonly S
    else replacements++;
  }
  return {locked,replacements,fallbackFeats,extraNaturalSkillPicks:hasNativeAncestryFeat(feats,'Natural Skill')?2:0};
-}
-export function mergeAncestryLores(base:readonly {name:string;modifier:number;profRank:ProficiencyRank}[],feats:readonly ImportedFeat[],level:number,int:number){
- const out=base.map(l=>({...l}));
- if(hasNativeAncestryFeat(feats,'Hellspawn')&&!out.some(l=>normalizeRulesName(l.name)==='legal lore'))out.push({name:'Legal Lore',profRank:2,modifier:int+level+2});
- for(const grant of ancestryLoreGrants(feats,level,int)){
-   const previous=out.find(l=>normalizeRulesName(l.name)===normalizeRulesName(grant.name));
-   if(previous){if(previous.profRank<grant.profRank){previous.profRank=grant.profRank;previous.modifier=grant.modifier;}}
-   else out.push({name:grant.name,profRank:grant.profRank,modifier:grant.modifier});
- }
- return out;
 }
 type StrikeSpec={id:string;name:string;die:number;type:string;traits:string[];range?:number;materials?:string[]};
 const strikeRows:readonly {feats:readonly string[];strike:StrikeSpec;heritageTrait?:string}[]=[
