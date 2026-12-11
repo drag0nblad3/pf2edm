@@ -88,7 +88,7 @@ const familiarityRows:readonly {feat:string;trait:string;names:readonly string[]
  {feat:'Kobold Weapon Familiarity',trait:'kobold',names:['greatpick','light pick','pick']},
  {feat:'Duskwalker Weapon Familiarity',trait:'duskwalker',names:['bo staff','longbow','composite longbow','scythe','staff']},
 ];
-type FamiliarWeapon={name:string;category:WeaponProficiencyCategory;group:WeaponGroup;traits:readonly string[]};
+type FamiliarWeapon={name:string;category:WeaponProficiencyCategory;group:WeaponGroup;traits:readonly string[];equipmentSourceId?:string};
 export function nativeFamiliarCategory(weapon:FamiliarWeapon,feats:readonly ImportedFeat[],level=20):WeaponProficiencyCategory{
  const name=normalizeRulesName(weapon.name).replace(/^\+\d+\s+/,'').replace(/^(?:major |greater )?striking /,'');
  const traits=new Set(weapon.traits.map(normalizeRulesName));
