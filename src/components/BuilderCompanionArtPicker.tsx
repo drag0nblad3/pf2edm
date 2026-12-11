@@ -15,11 +15,11 @@ export function BuilderCompanionArtPicker({companion,onSelect,onReset}:{companio
    </div>
    <div className="flex-1 min-w-0">
     <div className="text-sm font-semibold text-[#F3F4F6]">{companion.name} · {companion.subtype}</div>
-    <div className="text-xs text-[#9CA3AF]">{companion.portraitUrl?'Custom sprite':'Automatic sprite match'}</div>
+    <div className="text-xs text-[#9CA3AF]">{companion.companionSpriteOverride?'Custom sprite':'Automatic sprite match'}</div>
     <button type="button" aria-expanded={open} onClick={()=>setOpen(v=>!v)} className="min-h-[40px] px-2 text-xs text-[#E5B85C]">{open?'Close gallery':'Choose companion sprite art'}</button>
-    {companion.portraitUrl&&<button type="button" onClick={onReset} className="min-h-[40px] px-2 text-xs text-[#B4BAC6]">Use automatic art</button>}
+    {companion.companionSpriteOverride&&<button type="button" onClick={onReset} className="min-h-[40px] px-2 text-xs text-[#B4BAC6]">Use automatic art</button>}
    </div>
   </div>
-  {open&&<CompanionSpritePicker companion={companion} onSelect={onSelect} onClose={()=>setOpen(false)}/>}
+  {open&&<CompanionSpritePicker companion={companion} onSelect={onSelect} onAutoMatch={onReset} onClose={()=>setOpen(false)}/>}
  </div>;
 }

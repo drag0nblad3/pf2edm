@@ -130,6 +130,7 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     return [sheet, dedications] as const;
   }, [draft]);
   const pcSpriteState = useBuilderPcSprite(livePreview);
+  const [skipSpriteArt,setSkipSpriteArt]=useState(false);
   const restrictedPick=resolveRestrictedSpellSelection(draft,restrictedSelection);
   const chosenDeity=restrictedPick?.kind==='font'?restrictedPick.deityId:undefined;
   const deityBenefits=chosenDeity?clericDeityBenefits(chosenDeity):undefined;
@@ -408,8 +409,8 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     }
     setFeatError(null);
     if(restrictedCreationPending)return;
-    if(!pcSpriteState.bakedUrl){setFeatError('Character sprite is still loading or unavailable. Choose another sprite or retry before creating.');return;}
-    const creationDraft={...draft,pcSprite:pcSpriteState.selection,portraitUrl:pcSpriteState.bakedUrl};
+    if(!skipSpriteArt&&!pcSpriteState.bakedUrl){setFeatError('Character sprite is still loading or unavailable. Choose another sprite or use the default token before creating.');return;}
+    const creationDraft={...draft,pcSprite:skipSpriteArt?undefined:pcSpriteState.selection,portraitUrl:skipSpriteArt?undefined:pcSpriteState.bakedUrl};
     if(restrictedSelection){
       const pick=resolveRestrictedSpellSelection(draft,restrictedSelection);
       if(!pick||!onCreateRestricted){setFeatError('Restricted selection is stale or unavailable. Confirm it again.');setStep(4);return;}
@@ -427,7 +428,7 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     onCreate(baseSheet);
   };
 
-  return { pcSpriteState, onCreateRestricted, restrictedCreationPending, onCancel, freeArchetype, SPELL_PICK_ROWS, QUICK_GENERAL_FEATS, isArchetypeFeat, isDedicationFeat, FACTIONS, ATTRS, STEPS, step, setStep, draft, setDraft, restrictedSelection, setRestrictedSelection, faError, setFaError, showFeatBrowser, setShowFeatBrowser, showFaBrowser, setShowFaBrowser, spellBrowserRank, setSpellBrowserRank, selectedAncestry, selectedBackground, selectedClass, tradition, liveMods, livePreview, dedicationPreview, chosenDeity, deityBenefits, domainDeity, domainOptions, builderCtx, bonusSkillFeatOptions, generalAudit, ancestryAudit, slotAudit, languagePlan, heritageMagic, heritageTradition, heritageCantrips, activeAncestryMagic, generalTrainingActive, obsessionActive, trainingOptions, requiredAncestryFree, order, exploration, druidCompanionKind, companionKind, secondCompanion, bloodline, ancestrySkills, maxExtraTrainedSkills, lockedSkills, patron, basicLesson, extraTrainedCount, maxSpellRank, handleClassChange, handleAncestryChange, handleBackgroundChange, toggleInList, toggleSkill, featError, selectionIssue, toggleFeat, handleAddCustomFeat, faSlots, faFeats, archetypeAudit, handleAddFreeArchetypeFeat, handleRemoveFreeArchetypeFeat, handleFinish };
+  return { pcSpriteState, skipSpriteArt, setSkipSpriteArt, onCreateRestricted, restrictedCreationPending, onCancel, freeArchetype, SPELL_PICK_ROWS, QUICK_GENERAL_FEATS, isArchetypeFeat, isDedicationFeat, FACTIONS, ATTRS, STEPS, step, setStep, draft, setDraft, restrictedSelection, setRestrictedSelection, faError, setFaError, showFeatBrowser, setShowFeatBrowser, showFaBrowser, setShowFaBrowser, spellBrowserRank, setSpellBrowserRank, selectedAncestry, selectedBackground, selectedClass, tradition, liveMods, livePreview, dedicationPreview, chosenDeity, deityBenefits, domainDeity, domainOptions, builderCtx, bonusSkillFeatOptions, generalAudit, ancestryAudit, slotAudit, languagePlan, heritageMagic, heritageTradition, heritageCantrips, activeAncestryMagic, generalTrainingActive, obsessionActive, trainingOptions, requiredAncestryFree, order, exploration, druidCompanionKind, companionKind, secondCompanion, bloodline, ancestrySkills, maxExtraTrainedSkills, lockedSkills, patron, basicLesson, extraTrainedCount, maxSpellRank, handleClassChange, handleAncestryChange, handleBackgroundChange, toggleInList, toggleSkill, featError, selectionIssue, toggleFeat, handleAddCustomFeat, faSlots, faFeats, archetypeAudit, handleAddFreeArchetypeFeat, handleRemoveFreeArchetypeFeat, handleFinish };
 }
 
 export type CharacterBuilderViewContext = ReturnType<typeof useCharacterBuilderController>;

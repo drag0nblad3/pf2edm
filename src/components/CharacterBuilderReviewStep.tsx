@@ -19,7 +19,7 @@ export function CharacterBuilderReviewStep({context}: {context:CharacterBuilderV
   const [showPcGallery,setShowPcGallery]=useState(false);
   const companions=livePreview.companions??[];
   const artKeys=builderCompanionArtKeys(companions);
-  const {pcSpriteState}=context;
+  const {pcSpriteState,skipSpriteArt,setSkipSpriteArt}=context;
   return (<>
           {/* STEP 5: Companion / Eidolon / Familiar + Final Verification */}
           {step === 5 && (
@@ -120,7 +120,8 @@ export function CharacterBuilderReviewStep({context}: {context:CharacterBuilderV
                 <button type="button" aria-expanded={showPcGallery} onClick={()=>setShowPcGallery(v=>!v)} className="px-3 py-2 min-h-[44px] rounded bg-white/5 text-sm text-[#E5B85C]">
                   {showPcGallery?'Close character sprite gallery':'Choose character sprite art'}
                 </button>
-                {showPcGallery&&<PcSpriteStudioPicker character={{...livePreview,pcSprite:pcSpriteState.selection}} onApply={(url,selection)=>pcSpriteState.updateSelection(selection,url)} onClose={()=>setShowPcGallery(false)}/>}
+                {showPcGallery&&<PcSpriteStudioPicker character={{...livePreview,pcSprite:pcSpriteState.selection}} onApply={(url,selection)=>{pcSpriteState.updateSelection(selection,url);setSkipSpriteArt(false);}} onClose={()=>setShowPcGallery(false)}/>}
+                <label className="flex items-center gap-2 text-xs text-[#B4BAC6] min-h-[40px]"><input type="checkbox" checked={skipSpriteArt} onChange={e=>setSkipSpriteArt(e.target.checked)}/> Use default token instead of selected character sprite</label>
                 {companions.map((comp,i)=><BuilderCompanionArtPicker key={artKeys[i]} companion={comp}
                   onSelect={url=>setDraft(prev=>({...prev,companionSpriteChoices:{...prev.companionSpriteChoices,[artKeys[i]]:url}}))}
                   onReset={()=>setDraft(prev=>{const next={...prev.companionSpriteChoices};delete next[artKeys[i]];return {...prev,companionSpriteChoices:next};})}/>)}
