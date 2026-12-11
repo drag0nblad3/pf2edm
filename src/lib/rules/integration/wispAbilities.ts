@@ -1,3 +1,4 @@
+import {flashBeetleLights} from './lowLevelMonsterPassives';
 import {carriedIlluminationLights,projectAttachedLights} from './illumination';
 import {thaumaturgeLanternLights} from './thaumaturge';
 import type {Combatant,GridTile,MapLightSource,WeaponAttack} from '../../../types/pf2e';
@@ -36,7 +37,7 @@ export function reviewedWispLights(state:readonly Combatant[]):MapLightSource[]{
 /** Reproject derived auras against the current working state. A pending
  * move or reaction may have moved or defeated a bearer since UI preflight. */
 export function combatLightsForState(lights:readonly MapLightSource[],state:readonly Combatant[]):MapLightSource[]{
- return [...projectAttachedLights(lights.filter(l=>!l.id.startsWith('reviewed-wisp-glow:')&&!l.id.startsWith('thaumaturge-lantern:')),state),...reviewedWispLights(state),...thaumaturgeLanternLights(state),...carriedIlluminationLights(state)];
+ return [...projectAttachedLights(lights.filter(l=>!l.id.startsWith('reviewed-flash-beetle:')&&!l.id.startsWith('reviewed-wisp-glow:')&&!l.id.startsWith('thaumaturge-lantern:')),state),...reviewedWispLights(state),...flashBeetleLights(state),...thaumaturgeLanternLights(state),...carriedIlluminationLights(state)];
 }
 type ShockOwner=Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'>>;
 export function isReviewedWispShock(actor:ShockOwner,weapon:WeaponAttack):boolean{

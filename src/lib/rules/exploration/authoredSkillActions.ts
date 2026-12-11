@@ -2,6 +2,7 @@ import type {CharacterSheet,ExplorationHotspot,SkillKey} from '../../../types/pf
 import type {ToolkitKind,OwnedToolkit} from '../../equipmentToolkits';
 import {canAttemptSkillAction} from './skillActionAccess';
 import links from '../../../data/compendium/feats-source-links.json';
+import type {NumericModifier} from '../resolution/modifiers';
 import type {DegreeAdjustment} from '../resolution/checks';
 import {skillOutcomeContributions} from './skillOutcomeRules';
 
@@ -9,20 +10,27 @@ type Rank=0|2|4|6|8;
 type Choice={skill:SkillKey;minimumRank:Rank;source?:string;minimumLevel?:number;requiresRanks?:readonly {skill:SkillKey;rank:Rank}[]};
 type ActionRule={skills:readonly SkillKey[];minimumRank:0|2;label:string;toolkit?:ToolkitKind;allowAlternateLore?:boolean;substitutions?:readonly Choice[]};
 const traditions=['arcana','nature','occultism','religion'] as const;
+const courtly={skill:'society',minimumRank:2,source:'feats:JtjnFsOToBLnSRO9'} as const;
+const unified={skill:'arcana',minimumRank:8,source:'feats:hrq3NOpS6148aVY1',minimumLevel:15} as const;
+const performer={skill:'performance',minimumRank:2,source:'feats:xqAdXRd2gSQcqp5E'} as const;
 export const actionRequirements:Record<NonNullable<ExplorationHotspot['checkAction']>,ActionRule>={
  climb:{skills:['athletics'],minimumRank:0,label:'Climb'},
- // This context explicitly denotes an object without an easy grip.
+ // Explicit context: object without an easy grip.
  'force-open-pry':{skills:['athletics'],minimumRank:0,label:'Force Open (pry)'},
  'disable-a-device':{skills:['thievery'],minimumRank:2,label:'Disable a Device',toolkit:'thievery',substitutions:[{skill:'crafting',minimumRank:6,source:'feats:TkCy7jZUjhD8IypE',minimumLevel:7}]},
  'pick-a-lock':{skills:['thievery'],minimumRank:2,label:'Pick a Lock',toolkit:'thievery',allowAlternateLore:true,substitutions:[{skill:'crafting',minimumRank:6,source:'feats:TkCy7jZUjhD8IypE',minimumLevel:7}]},
- 'make-impression':{skills:['diplomacy'],minimumRank:0,label:'Make an Impression',substitutions:[{skill:'performance',minimumRank:2,source:'feats:xqAdXRd2gSQcqp5E'}]},
+ 'make-impression':{skills:['diplomacy'],minimumRank:0,label:'Make an Impression',substitutions:[performer]},
+ 'make-impression-noble':{skills:['diplomacy'],minimumRank:0,label:'Make an Impression',substitutions:[performer,courtly]},
+ 'impersonate-simple':{skills:['deception'],minimumRank:0,label:'Impersonate',allowAlternateLore:true},
+ 'impersonate-noble-simple':{skills:['deception'],minimumRank:0,label:'Impersonate',substitutions:[courtly]},
  'gather-information':{skills:['diplomacy'],minimumRank:0,label:'Gather Information',substitutions:[{skill:'society',minimumRank:2,source:'feats:X2jGFfLU5qI5XVot'}]},
  request:{skills:['diplomacy'],minimumRank:0,label:'Request',substitutions:[{skill:'deception',minimumRank:4,source:'feats:bmtf49jRKBCfdC5W',minimumLevel:2,requiresRanks:[{skill:'diplomacy',rank:4}]}]},
  coerce:{skills:['intimidation'],minimumRank:0,label:'Coerce'},
+ 'sense-motive':{skills:[],minimumRank:0,label:'Sense Motive'},
  lie:{skills:['deception'],minimumRank:0,label:'Lie',substitutions:[{skill:'diplomacy',minimumRank:4,source:'feats:bmtf49jRKBCfdC5W',minimumLevel:2,requiresRanks:[{skill:'deception',rank:4}]}]},
  perform:{skills:['performance'],minimumRank:0,label:'Perform',substitutions:[{skill:'acrobatics',minimumRank:2,source:'feats:f0faBEUPtspdutKx'}]},
- 'identify-magic':{skills:traditions,minimumRank:2,label:'Identify Magic'},
- 'identify-magic-item':{skills:traditions,minimumRank:2,label:'Identify Magic',substitutions:[{skill:'crafting',minimumRank:2,source:'feats:voYr7ygVcWmlg1f4'}]},
+ 'identify-magic':{skills:traditions,minimumRank:2,label:'Identify Magic',substitutions:[unified]},
+ 'identify-magic-item':{skills:traditions,minimumRank:2,label:'Identify Magic',substitutions:[{skill:'crafting',minimumRank:2,source:'feats:voYr7ygVcWmlg1f4'},unified]},
  'decipher-writing':{skills:['arcana','occultism','religion','society'],minimumRank:2,label:'Decipher Writing',substitutions:[{skill:'occultism',minimumRank:2,source:'feats:CR23F2O59fc70RXM',minimumLevel:4},{skill:'religion',minimumRank:2,source:'feats:CR23F2O59fc70RXM',minimumLevel:4}]},
  track:{skills:['survival'],minimumRank:2,label:'Track',allowAlternateLore:true},
  'track-settlement':{skills:['survival'],minimumRank:2,label:'Track',substitutions:[
@@ -43,6 +51,13 @@ export function authoredSkillChoices(h:ExplorationHotspot,actor:CharacterSheet,k
  return [...new Set(choices.filter(c=>actor.skills?.[c.skill]&&
   (c.requiresRanks??[]).every(r=>(actor.skills?.[r.skill]?.profRank??0)>=r.rank)&&
   (c.source?(actor.skills[c.skill].profRank>=c.minimumRank&&ownsActionSource(actor,c.source,c.minimumLevel)):!c.minimumRank||canAttemptSkillAction(actor,actor.skills[c.skill].profRank,c.minimumRank))).map(c=>c.skill))];
+}
+/** Explicit noble context, never inferred from narrative. Normal skill bonuses
+ * participate in the same typed stack as other circumstance modifiers. */
+export function authoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
+ const normal=h.checkAction==='make-impression-noble'?'diplomacy':h.checkAction==='impersonate-noble-simple'?'deception':undefined;
+ return skill===normal&&(actor.skills?.society?.profRank??0)>=2&&ownsActionSource(actor,courtly.source)
+  ?[{source:courtly.source,type:'circumstance',value:1}]:[];
 }
 export function authoredSkillLabel(h:ExplorationHotspot,skill:SkillKey){
  return h.checkAction?skill.charAt(0).toUpperCase()+skill.slice(1)+' · '+actionRequirements[h.checkAction].label:skill;

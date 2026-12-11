@@ -8,10 +8,10 @@ The sections overlap and must not be summed. A registration or implementation is
 
 | Evidence | Count |
 | --- | ---: |
-| Canonical mechanical concepts | 194 |
+| Canonical mechanical concepts | 195 |
 | defined | 68 |
 | implemented | 70 |
-| integrated | 56 |
+| integrated | 57 |
 | exclusive | 0 |
 | verified | 0 |
 | Native spell operation IDs | 14 |
@@ -20,7 +20,7 @@ The sections overlap and must not be summed. A registration or implementation is
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
 | Basic combat factory registration names | 33 |
-| Rules modules indexed for reuse review | 597 |
+| Rules modules indexed for reuse review | 606 |
 
 ## Native spell operation bindings
 
@@ -302,6 +302,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `equipment.investment` | defined | — | — |
 | `equipment.reload` | implemented | [src/lib/rules/integration/equipmentActions.ts](../src/lib/rules/integration/equipmentActions.ts) · `planEquipmentAction` | [tests/rules-basic-combat-actions.test.ts](../tests/rules-basic-combat-actions.test.ts) |
 | `equipment.rune-transfer` | defined | — | — |
+| `equipment.spell-activation` | integrated | [src/lib/rules/spellcasting/itemSpellActivation.ts](../src/lib/rules/spellcasting/itemSpellActivation.ts) · `itemActivationCastOptions` | [tests/rules-item-spell-activation.cases.ts](../tests/rules-item-spell-activation.cases.ts) |
 | `exploration.activity` | integrated | [src/lib/campaignExploration.ts](../src/lib/campaignExploration.ts) · `resolveExplorationAttempt` | [tests/campaign-exploration.test.ts](../tests/campaign-exploration.test.ts) |
 | `exploration.transition` | defined | — | — |
 | `modifier.proficiency` | implemented | [src/lib/rules/resolution/modifiers.ts](../src/lib/rules/resolution/modifiers.ts) · `proficiencyBonus` | [tests/rules-numerics.test.ts](../tests/rules-numerics.test.ts) |
@@ -495,6 +496,8 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/exploration/movingHazard.ts](../src/lib/rules/exploration/movingHazard.ts)
 - [src/lib/rules/exploration/paidHazardDispel.ts](../src/lib/rules/exploration/paidHazardDispel.ts)
 - [src/lib/rules/exploration/pitHazardRoutine.ts](../src/lib/rules/exploration/pitHazardRoutine.ts)
+- [src/lib/rules/exploration/pryingTools.ts](../src/lib/rules/exploration/pryingTools.ts)
+- [src/lib/rules/exploration/publishedAreaDisable.ts](../src/lib/rules/exploration/publishedAreaDisable.ts)
 - [src/lib/rules/exploration/publishedAreaHazard.ts](../src/lib/rules/exploration/publishedAreaHazard.ts)
 - [src/lib/rules/exploration/publishedAreaHazardTransactions.ts](../src/lib/rules/exploration/publishedAreaHazardTransactions.ts)
 - [src/lib/rules/exploration/repairFeats.ts](../src/lib/rules/exploration/repairFeats.ts)
@@ -696,6 +699,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/limitedActionGreenlight.ts](../src/lib/rules/integration/limitedActionGreenlight.ts)
 - [src/lib/rules/integration/liveCompiledEffects.ts](../src/lib/rules/integration/liveCompiledEffects.ts)
 - [src/lib/rules/integration/liveEffectInventory.ts](../src/lib/rules/integration/liveEffectInventory.ts)
+- [src/lib/rules/integration/lowLevelMonsterPassives.ts](../src/lib/rules/integration/lowLevelMonsterPassives.ts)
 - [src/lib/rules/integration/magicShieldBlock.ts](../src/lib/rules/integration/magicShieldBlock.ts)
 - [src/lib/rules/integration/maneuverGreenlight.ts](../src/lib/rules/integration/maneuverGreenlight.ts)
 - [src/lib/rules/integration/manipulateReactionDriver.ts](../src/lib/rules/integration/manipulateReactionDriver.ts)
@@ -705,6 +709,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/mapOverlayGeometry.ts](../src/lib/rules/integration/mapOverlayGeometry.ts)
 - [src/lib/rules/integration/meleeReach.ts](../src/lib/rules/integration/meleeReach.ts)
 - [src/lib/rules/integration/monsterConstrict.ts](../src/lib/rules/integration/monsterConstrict.ts)
+- [src/lib/rules/integration/monsterDamageHistory.ts](../src/lib/rules/integration/monsterDamageHistory.ts)
 - [src/lib/rules/integration/monsterGrab.ts](../src/lib/rules/integration/monsterGrab.ts)
 - [src/lib/rules/integration/monsterHunter.ts](../src/lib/rules/integration/monsterHunter.ts)
 - [src/lib/rules/integration/monsterSpellTargeting.ts](../src/lib/rules/integration/monsterSpellTargeting.ts)
@@ -759,6 +764,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/partyArmorGreenlight.ts](../src/lib/rules/integration/partyArmorGreenlight.ts)
 - [src/lib/rules/integration/partyConsumableGreenlight.ts](../src/lib/rules/integration/partyConsumableGreenlight.ts)
 - [src/lib/rules/integration/partyDefenseGreenlight.ts](../src/lib/rules/integration/partyDefenseGreenlight.ts)
+- [src/lib/rules/integration/partyItemActivationGreenlight.ts](../src/lib/rules/integration/partyItemActivationGreenlight.ts)
 - [src/lib/rules/integration/partyMovementReactionGreenlight.ts](../src/lib/rules/integration/partyMovementReactionGreenlight.ts)
 - [src/lib/rules/integration/partyWeaponGreenlight.ts](../src/lib/rules/integration/partyWeaponGreenlight.ts)
 - [src/lib/rules/integration/partyWeaponGripGreenlight.ts](../src/lib/rules/integration/partyWeaponGripGreenlight.ts)
@@ -777,13 +783,16 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/psychicFeats.ts](../src/lib/rules/integration/psychicFeats.ts)
 - [src/lib/rules/integration/psychicPsyche.ts](../src/lib/rules/integration/psychicPsyche.ts)
 - [src/lib/rules/integration/publishedAreaMovement.ts](../src/lib/rules/integration/publishedAreaMovement.ts)
+- [src/lib/rules/integration/publishedCriticalRecharge.ts](../src/lib/rules/integration/publishedCriticalRecharge.ts)
 - [src/lib/rules/integration/publishedEnemySaveSpells.ts](../src/lib/rules/integration/publishedEnemySaveSpells.ts)
 - [src/lib/rules/integration/publishedEnvironmentalStrike.ts](../src/lib/rules/integration/publishedEnvironmentalStrike.ts)
 - [src/lib/rules/integration/publishedManeuverSources.ts](../src/lib/rules/integration/publishedManeuverSources.ts)
 - [src/lib/rules/integration/publishedMonsterSaveAbilities.ts](../src/lib/rules/integration/publishedMonsterSaveAbilities.ts)
 - [src/lib/rules/integration/publishedNooseComposition.ts](../src/lib/rules/integration/publishedNooseComposition.ts)
+- [src/lib/rules/integration/publishedNooseReaction.ts](../src/lib/rules/integration/publishedNooseReaction.ts)
 - [src/lib/rules/integration/publishedPenaltySave.ts](../src/lib/rules/integration/publishedPenaltySave.ts)
 - [src/lib/rules/integration/publishedReloadStock.ts](../src/lib/rules/integration/publishedReloadStock.ts)
+- [src/lib/rules/integration/publishedRestraintObject.ts](../src/lib/rules/integration/publishedRestraintObject.ts)
 - [src/lib/rules/integration/publishedSenseSource.ts](../src/lib/rules/integration/publishedSenseSource.ts)
 - [src/lib/rules/integration/publishedSimpleHazardCompilation.ts](../src/lib/rules/integration/publishedSimpleHazardCompilation.ts)
 - [src/lib/rules/integration/publishedSlopeHazardComposition.ts](../src/lib/rules/integration/publishedSlopeHazardComposition.ts)
@@ -952,6 +961,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/spellcasting/bardAcquisition.ts](../src/lib/rules/spellcasting/bardAcquisition.ts)
 - [src/lib/rules/spellcasting/bardPolymath.ts](../src/lib/rules/spellcasting/bardPolymath.ts)
 - [src/lib/rules/spellcasting/castOptions.ts](../src/lib/rules/spellcasting/castOptions.ts)
+- [src/lib/rules/spellcasting/itemSpellActivation.ts](../src/lib/rules/spellcasting/itemSpellActivation.ts)
 - [src/lib/rules/spellcasting/lateClassSlots.ts](../src/lib/rules/spellcasting/lateClassSlots.ts)
 - [src/lib/rules/spellcasting/magusSpellcasting.ts](../src/lib/rules/spellcasting/magusSpellcasting.ts)
 - [src/lib/rules/spellcasting/necromancerAcquisition.ts](../src/lib/rules/spellcasting/necromancerAcquisition.ts)
