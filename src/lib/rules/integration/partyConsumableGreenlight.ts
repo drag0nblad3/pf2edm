@@ -3,9 +3,9 @@ import {dispatchCombatAction,equipmentRequest,initialCombatantSnapshot} from './
 import {routeNativeBomb} from './nativeBomb';
 import {routeNativeAuthoredDamageItem} from './nativeAuthoredDamageItem';
 import {routeNativeDamageRequest} from './nativeDamageRequest';
-import {isOrdinaryHealingConsumable,routeNativeHealingConsumable} from './nativeHealingConsumable';
+import {isOrdinaryHealingConsumable,isNativeDrinkConsumable,routeNativeHealingConsumable} from './nativeHealingConsumable';
 import {rollReviewedFormula} from './reviewedPrimitiveValues';
-import {timedConsumableGrant,healingDoseEffect} from './timedConsumableEffects';
+import {timedConsumableGrant,healingDoseEffect,preventiveDoseEffect} from './timedConsumableEffects';
 import {combatConditionCandidates} from './combatConditionModifiers';
 import {advanceElapsedConditions} from './elapsedConditions';
 import {heldConsumableLink} from '../../combatCarriedItems';
@@ -25,15 +25,15 @@ export function probePartyConsumables(actorIn:Combatant,encounter:CombatEncounte
  const g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,nowSeconds:0,turnOwnerId:actor.id,defensiveWindows:true,outcomeWindows:true};
  return (actor.consumables??[]).filter(i=>!i.infused&&!i.quickAlchemyExpiry).map(item=>{
   const issues:string[]=[];
-  const healing=isOrdinaryHealingConsumable(item),bomb=item.category==='bomb',result:ConsumableProbe={itemId:item.id,sourceId:item.equipmentSourceId,
-   route:healing?'native-healing-consumable':bomb?'native-bomb':item.damageFormula?'native-authored-damage-item':'native-consumable-activation',activationVerified:false,issues};
+  const healing=isOrdinaryHealingConsumable(item),drink=isNativeDrinkConsumable(item),bomb=item.category==='bomb',result:ConsumableProbe={itemId:item.id,sourceId:item.equipmentSourceId,
+   route:healing?'native-healing-consumable':drink?'native-preventive-consumable':bomb?'native-bomb':item.damageFormula?'native-authored-damage-item':'native-consumable-activation',activationVerified:false,issues};
   const source=item.equipmentSourceId&&lookupEquipment(item.equipmentSourceId);
   if(!source||source.type!=='consumable'&&!(bomb&&isPublishedBomb(source))||actor.consumables?.filter(i=>i.id===item.id).length!==1){
    issues.push('bind:consumable-source-or-instance-unverified');return result;
   }
-  if(healing){
+  if(drink){
    result.activationVerified=probeOwnedHealing(actor,item,g,issues);
-   issues.push('bind:published-consumable-activation-not-bound');return result;
+   issues.push(healing?'bind:published-consumable-activation-not-bound':'bind:published-preventive-affliction-lifecycle-not-fully-verified');return result;
   }
   if(!item.damageFormula){issues.push('bind:no-native-route:'+(item.healFormula?'consumable-healing':'consumable-effect'));return result;}
   if(item.quantity<=item.usedThisSession){issues.push('bind:consumable-stock-exhausted');return result;}
@@ -79,17 +79,17 @@ export function probePartyConsumables(actorIn:Combatant,encounter:CombatEncounte
 /** Verify actual owned stock and physical carry link; draw through the native
  * equipment resolver when necessary. Preserve all other inventory and hands.
  * Separate self/ally snapshots avoid charging the same physical dose twice. */
-function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumables']>[number]&{healFormula:string},g:import('./atomicStrike').StrikeGeometry,issues:string[]){
+function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumables']>[number],g:import('./atomicStrike').StrikeGeometry,issues:string[]){
  const links=actor.carriedItems?.filter(i=>i.consumableId===item.id)??[];
  if(links.length!==1||item.quantity<=item.usedThisSession){issues.push('bind:healing-consumable-physical-stock-unverified');return false;}
- const link=links[0],amount=rollReviewedFormula(item.healFormula,sides=>sides);
+ const link=links[0],amount=item.healFormula?rollReviewedFormula(item.healFormula,sides=>sides):0;
  const damaged={...actor,currentHp:1,maxHp:Math.max(actor.maxHp,amount+2),tempHp:0,defeated:false};
  const ally={...damaged,id:'healing-probe-ally',name:'Probe ally',x:1,y:0,side:'ally' as const,voidHealing:false,masterCombatantId:undefined,companionKind:undefined,consumables:[],carriedItems:undefined,heldItemHands:undefined,heldWeaponHands:undefined,combatBulkBasis:undefined,packedEquipmentLinks:undefined,unpackedItemIds:undefined,sourceCharacterId:undefined,conditions:[],weapons:[],shield:undefined,shieldHeld:false,actionsRemaining:1} as Combatant;
  try{
   for(const recipient of [damaged,ally]){
    // Void-healing owners cannot drink ordinary living-creature healing,
    // but may still administer it to a living ally.
-   if(recipient.id===damaged.id&&damaged.voidHealing)continue;
+   if(recipient.id===damaged.id&&damaged.voidHealing&&!!item.healFormula)continue;
    let start=initialCombatantSnapshot(recipient.id===damaged.id?[damaged]:[damaged,ally]);
    const held=damaged.heldItemHands?.[link.id]===link.hands;
    if(!held){
@@ -102,15 +102,19 @@ function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumabl
    const after=native.result.snapshot,a=after.state.find(c=>c.id===damaged.id)!,t=after.state.find(c=>c.id===recipient.id)!;
    const stock=a.consumables?.find(i=>i.id===item.id),before=start.state.find(c=>c.id===damaged.id)!;
    if(stock?.usedThisSession!==item.usedThisSession+1||stock.quantity!==item.quantity||a.actionsRemaining!==before.actionsRemaining-1||a.attacksThisTurn!==before.attacksThisTurn)issues.push('probe:healing-consumable-debit');
-   if(t.currentHp<=recipient.currentHp||t.currentHp>t.maxHp||recipient.id!==damaged.id&&(a.currentHp!==before.currentHp||t.actionsRemaining!==recipient.actionsRemaining))issues.push('probe:healing-consumable-recipient');
+   if((item.healFormula?t.currentHp<=recipient.currentHp||t.currentHp>t.maxHp:t.currentHp!==recipient.currentHp)||recipient.id!==damaged.id&&(a.currentHp!==before.currentHp||t.actionsRemaining!==recipient.actionsRemaining))issues.push('probe:healing-consumable-recipient');
    if(a.heldItemHands?.[link.id])issues.push('probe:healing-consumable-dose-hand');
    const expected=timedConsumableGrant(item,g.nowSeconds,recipient.id);
    if(expected){
-    const bonus=healingDoseEffect(item)!.bonus;
+    const def=(healingDoseEffect(item)??preventiveDoseEffect(item))!;
     if(!t.conditions.some(c=>c.name===expected.name&&c.sourceId===expected.sourceId&&c.expiresAtSeconds===expected.expiresAtSeconds))issues.push('probe:healing-dose-timed-effect');
     for(const save of ['fortitude','reflex','will'] as const){
      const count=(traits?:readonly string[])=>combatConditionCandidates(t,save,undefined,undefined,traits).filter(m=>m.source==='consumable-effect'&&m.type==='item').map(m=>m.value);
-     if(count(['poison'])[0]!==bonus||count(['disease'])[0]!==bonus||count(['fear']).length||count().length)issues.push('probe:healing-dose-save-predicate');
+     for(const trait of ['poison','disease','fear'] as const){
+      const expectedBonus=def.traits.includes(trait)&&(!def.fortitudeOnly||save==='fortitude')?[def.bonus]:[];
+      if(JSON.stringify(count([trait]))!==JSON.stringify(expectedBonus))issues.push('probe:healing-dose-save-predicate');
+     }
+     if(count().length)issues.push('probe:healing-dose-save-predicate');
     }
     if(advanceElapsedConditions(t.conditions,expected.expiresAtSeconds!-1).every(c=>c.sourceId!==expected.sourceId)||advanceElapsedConditions(t.conditions,expected.expiresAtSeconds).some(c=>c.sourceId===expected.sourceId))issues.push('probe:healing-dose-expiry');
    }
