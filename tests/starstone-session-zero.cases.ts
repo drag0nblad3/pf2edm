@@ -175,3 +175,120 @@ for(const skipped of [true,false]){
  assert.equal(untouched.completedSessions.length,0);
  assert.equal(milestoneLevel(untouched),1);
 }
+
+
+import {resolveExplorationCheck,resolveExplorationAttempt,requiresExplorationCheck,explorationLock} from '../src/lib/campaignExploration';
+import {reserveExplorationResult} from '../src/lib/campaigns/explorationAttempts';
+import {reserveChallengeCompletion} from '../src/lib/campaigns/challengeSettlement';
+import {combatCompletionFlag} from '../src/lib/campaigns/sceneRoutes';
+import {hubLeadAvailable,hubSegmentsSpent} from '../src/lib/campaigns/hubProgress';
+import {commitCampaignLevelUp,reviewCampaignLevelUp} from '../src/lib/campaigns/campaignLevelUp';
+import type {ExplorationHotspot,SessionNode} from '../src/types/pf2e';
+
+// One ordinary route through Sessions 0–2 with the actual default roster.
+// Combat and social challenge receipts are fixtures, NOT resolver evidence.
+{
+ let state=createCampaignState();
+ const selectedLeads:Record<number,string[]>={1:['lead-masters','lead-apothecary'],2:['lead-s2-sorrina','lead-s2-culvert']};
+ for(const number of [0,1,2]){
+  const session=state.sessions.find(s=>s.sessionNumber===number)!;
+  const party=state.roster.filter(pc=>state.activePartyIds.includes(pc.id));
+  assert.equal(party.length,4);
+  assert.ok(party.every(pc=>pc.level===session.levelRange.min));
+  assert.equal(sessionLaunchIssue(state,session,party),undefined,session.id);
+  const active={...state,activeSessionId:session.id};
+  const flags:string[]=[],visited:string[]=[],leads:string[]=[],ledger:XpLedgerEntry[]=[];
+  let id=session.startNodeId;
+  let actualChecks=0;
+  for(let step=0;step<100;step++){
+   const node:SessionNode=session.nodes[id];
+   assert.ok(node,'Unknown scene: '+id);
+   visited.push(id);
+   if(node.type==='debrief')break;
+   const ref={current:{} as Record<string,string>};
+   const exitState=()=>({flags,visitedLeadIds:leads,discoveredMarkerIds:[],hotspotResults:ref.current,xpLedger:ledger});
+   let target:string;
+   let authorizedLeadId:string|undefined;
+   if(node.type==='hub'){
+    if(hubSegmentsSpent(node,leads)<(node.minTimeSegmentsRequired??0)){
+     assert.ok(sceneExitIssue(session,id,node.climaxNodeId,exitState()),id+' premature climax');
+     const lead=node.leads.find(l=>selectedLeads[number]?.includes(l.id)&&!leads.includes(l.id)&&hubLeadAvailable(node,l,leads,flags));
+     assert.ok(lead,id+' no available ordinary lead');
+     target=lead.targetNodeId;authorizedLeadId=lead.id;
+    }else target=node.climaxNodeId;
+   }else{
+    if(node.type==='infiltration')throw Error('Choose an explicit infiltration fixture: '+id);
+    assert.ok(node.nextNodeId,id+' missing next scene');
+    target=node.nextNodeId;
+    if(node.type==='exploration'){
+     const attempt=(hotspot:ExplorationHotspot,die:number)=>{
+      if(hotspot.utilitySpell||hotspot.squeeze||hotspot.animalEmpathy||ref.current[hotspot.id])return false;
+      const check=resolveExplorationCheck(hotspot,party,'auto');
+      if(requiresExplorationCheck(hotspot)&&!check)return false;
+      const result=resolveExplorationAttempt(hotspot,check,()=>die);
+      if(!result)return false;
+      assert.ok(result.narrative,id+'/'+hotspot.id+' missing outcome');
+      assert.equal(reserveExplorationResult(ref,node,hotspot.id,result.narrative),true);
+      assert.equal(reserveExplorationResult(ref,node,hotspot.id,result.narrative),false);
+      if(result.check)actualChecks++;
+      if(result.succeeded&&hotspot.setFlagOnSuccess&&!flags.includes(hotspot.setFlagOnSuccess))flags.push(hotspot.setFlagOnSuccess);
+      return true;
+     };
+     if(explorationLock(node,ref.current))assert.ok(sceneExitIssue(session,id,target,exitState()),id+' unattempted gate');
+     for(const group of node.requiredAttemptGroups??[]){
+      assert.ok(node.hotspots.filter(h=>h.exclusiveGroup===group).some(h=>attempt(h,10)),id+' no legal check for '+group);
+     }
+     for(const hotspot of node.hotspots){
+      if(!explorationLock(node,ref.current)&&Object.keys(ref.current).length>0)break;
+      attempt(hotspot,1);
+     }
+     assert.equal(explorationLock(node,ref.current),null,id+' required investigations cannot be completed');
+    }
+    if(node.type==='combat'){
+     assert.ok(sceneExitIssue(session,id,target,exitState()),id+' unearned victory');
+     flags.push(combatCompletionFlag(session.id,id),node.victoryFlag);
+     ledger.push({id:'xp-combat-'+id,label:node.title,xp:node.encounter.xpReward??0,category:'combat'});
+    }
+    if(node.type==='influence'||node.type==='chase'){
+     assert.ok(sceneExitIssue(session,id,target,exitState()),id+' unresolved challenge');
+     const receipt=reserveChallengeCompletion(node,id,flags);
+     assert.ok(receipt,id+' cannot reserve challenge completion');
+     flags.push(...receipt);
+    }
+   }
+   assert.equal(sceneExitIssue(session,id,target,exitState(),authorizedLeadId),undefined,id+' -> '+target);
+   if(authorizedLeadId)leads.push(authorizedLeadId);
+   const route=resolveSceneRoute(session,id,target,flags);
+   flags.push(...route.earned);
+   id=route.targetId;
+  }
+  const debrief=session.nodes[id];
+  assert.ok(debrief?.type==='debrief',session.id+' never reached debrief');
+  assert.ok(actualChecks>0,session.id+' no real skill checks');
+  const earned=ledger.reduce((sum,item)=>sum+item.xp,0);
+  const record=buildCompletedSessionRecord({campaign:active,session,party,visitedLeadIds:leads,noticedSeeds:[],totalEarnedXp:earned,lootFound:[],purchasedConsumablesByPc:{},consumablesUsedByPc:{},sessionFlags:flags,trialActiveMs:0,trialTimingPartial:false,xpLedger:ledger,visitedNodes:visited,adjudicationNotes:[],storyChoices:[],reflection:{id:'early-journey-fixture',question:'What happened?',reason:'fixture'},debrief});
+  assert.equal(sessionCompletionIssue(active,record),undefined);
+  const gain={faction:debrief.factionAffected,amount:debrief.reputationAward};
+  const hp=Object.fromEntries(party.map(pc=>[pc.id,pc.currentHp]));
+  state=settleCompletedSession(active,record,flags,[],gain,hp);
+  assert.equal(state.completedSessions.length,number+1);
+  assert.equal(settleCompletedSession(state,record,flags,[],gain,hp),state);
+  const nextSession=state.sessions.find(s=>s.sessionNumber===number+1)!;
+  for(const pcId of state.activePartyIds){
+   const pc=state.roster.find(p=>p.id===pcId)!;
+   if(pc.level>=nextSession.levelRange.min)continue;
+   const review=reviewCampaignLevelUp(state,pc);
+   assert.ok(review.ok,pc.name+' level-up: '+(!review.ok?review.reason:''));
+   const advanced=commitCampaignLevelUp(state,pcId,undefined,undefined,'2026-12-11T00:00:00Z');
+   assert.notEqual(advanced,state,pc.name+' advancement did not settle');
+   const updated=advanced.roster.find(p=>p.id===pcId)!;
+   assert.equal(updated.level,pc.level+1,pc.name);
+   assert.ok(updated.maxHp>pc.maxHp,pc.name+' no HP advancement');
+   state=advanced;
+  }
+  state=migrateCampaignState(JSON.parse(JSON.stringify(state)));
+  const upgraded=state.roster.filter(pc=>state.activePartyIds.includes(pc.id));
+  assert.equal(sessionLaunchIssue(state,nextSession,upgraded),undefined,nextSession.id);
+  console.log('Early campaign route',number,'scenes',visited.length,'real skill checks',actualChecks,'combat outcome fixtures',ledger.length,'level',upgraded[0].level);
+ }
+}
