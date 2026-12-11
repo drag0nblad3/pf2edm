@@ -20,7 +20,7 @@ export interface ConstructPrototypeChoice{
  secondary:'piercing'|'slashing';
  modification:ConstructModification;
 }
-export const modifications:readonly ConstructModification[]=['sensory-array','amphibious-construction','accelerated-mobility','increased-size','wonder-gears','projectile-launcher-b','projectile-launcher-p'];
+export const modifications:readonly ConstructModification[]=['accelerated-mobility','increased-size','wonder-gears','projectile-launcher-b','projectile-launcher-p','amphibious-construction','sensory-array'];
 export function validConstructChoice(c:ConstructPrototypeChoice|undefined):c is ConstructPrototypeChoice{
  return !!c&&c.sourceId===CONSTRUCT_INNOVATION&&['Small','Medium'].includes(c.size)&&['piercing','slashing'].includes(c.secondary)&&modifications.includes(c.modification);
 }
