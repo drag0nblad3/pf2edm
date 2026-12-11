@@ -98,3 +98,12 @@ export function bestCombatSkillStatistic(actor:Combatant,action:string,defaultSk
  }
  return {skill,total};
 }
+
+/** Owned skill feats can grant a free variant of an existing native action.
+ * The existing action's restrictions and condition transition still apply. */
+const freeSkillActions:readonly {source:string;minimumLevel:number;skill:SkillKey;minimumRank:number;action:string}[]=[
+ {source:'feats:gBSPbQRXdagZTUwY',minimumLevel:7,skill:'acrobatics',minimumRank:6,action:'feat:kip-up'},
+];
+export function skillFreeActionAvailable(actor:Owner,action:string):boolean{
+ return freeSkillActions.some(r=>r.action===action&&(actor.skillRanks?.[r.skill]??0)>=r.minimumRank&&owns(actor,r));
+}
