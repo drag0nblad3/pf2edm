@@ -8,6 +8,18 @@ import {createMoveThenActionHandler} from './moveThenAction';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {BATTLE_MEDICINE,nativeBattleMedicineEligible,createBattleMedicineHandler} from './nativeBattleMedicine';
 import {LONG_JUMP,createRunUpJumpHandler} from './runUpJump';
+import {createConstructFirstAidHandler} from './constructFirstAid';
+import {actsOnOwnerTurn} from './constructCompanion';
+import {createMinionCommandHandler} from './minionCommand';
+import {versatileStrikeDamageType} from '../traits/weaponProfile';
+import {EXPLODE} from './inventorInnovation';
+import {explodeIssue} from './inventorExplode';
+import {createUnstableHandler,applyUnstableChange,UNSTABLE_EFFECT} from './inventorUnstable';
+import {TAUNT} from './guardianActions';
+import {createTauntHandler,applyTauntChange,TAUNT_EFFECT} from './guardianTauntAction';
+import {createOverdriveHandler} from './inventorOverdriveAction';
+import {CIRCLE_OF_SPIRITS,createCircleHandler} from './animistCircle';
+import {commanderTacticIds,commanderPrepared,commanderTacticBannerReady,createCommanderTacticHandler,applyDelegatedTacticDefense,applyDrilledReaction,applyGatherTactic} from './commanderTactics';
 import {CLEAN_PENALTY,cleanPenaltyEligible,createPenaltyRecoveryHandler} from './compiledPenaltyInteract';
 import {createOrdinaryAthleticsHandler,ordinaryAthleticsIds} from './ordinaryAthleticsActions';
 import {createRadialFollowupHandler} from './radialStrikeFollowup';
@@ -28,6 +40,9 @@ import { GOBLIN_SONG, SCAMPER, createSkillDefenseHandler, createScamperHandler }
 import { SUDDEN_CHARGE, createSuddenChargeHandler } from './suddenCharge';
 import { RUNNING_RELOAD, createRunningReloadHandler } from './runningReload';
 import { QUICK_DRAW, createQuickDrawHandler } from './quickDraw';
+import { RELOADING_STRIKE,createReloadingStrikeHandler } from './reloadingStrike';
+import {SHIFT_IMMANENCE,NO_SCAR,MOMENT_UNENDING,CAPTIVATING_CHARM,CRASH_AGAINST_ME,exemplarSparkIssue,createExemplarSparkHandler} from './exemplarSpark';
+import {classPrimitivePorts} from './classPrimitivePorts';
 import { LIGHTNING_SWAP, equipmentActionIds, createEquipmentHandler } from './equipmentActions';
 import { combatContextOptions } from './combatContextOptions';
 import { ACTIVATE_DEFENSES, clockworkDefenseRecipient } from './clockworkSoldier';
@@ -71,10 +86,13 @@ import {createWeaponReadyHandler} from './weaponReadiness';
 import { actorFor, actionIssues, validateBasicAction, payBasicAction, mutate as mutateCombatState, resourceSpendEligible, reviewedOrdinaryHealing, conditionTransitionWeapon, reviewedReadinessWeapon } from './basicCombatState';
 
 export function createResolver(geometry?:GroundGeometry){
- const mutate=(s:Readonly<Combatant[]>,c:StateChange)=>mutateCombatState(s,c,geometry?.strike?.regeneration,geometry?.strike,geometry?.tileMap,geometry?.encounter);
+ const composedClass=classPrimitivePorts(id=>registry.action(id),geometry?.strike);
+ const mutate=(s:Readonly<Combatant[]>,c:StateChange)=>c.type===TAUNT_EFFECT?applyTauntChange(s,c,geometry?.strike):c.type==='tactic.gather'?applyGatherTactic(s,c,geometry?.strike):c.type==='tactic.drilled-reaction'?applyDrilledReaction(s,c,geometry?.strike):c.type==='tactic.delegated-defense'?applyDelegatedTacticDefense(s,c,geometry?.strike,id=>registry.action(id)):c.type===UNSTABLE_EFFECT?applyUnstableChange(s,c,geometry?.strike):c.type===composedClass.sharedRoll.contract.handler.type?composedClass.sharedRoll.mutate([...s],c):c.type===composedClass.damage.contract.handler.type?composedClass.damage.mutate([...s],c):c.type===composedClass.condition.contract.handler.type?composedClass.condition.mutate([...s],c):mutateCombatState(s,c,geometry?.strike?.regeneration,geometry?.strike,geometry?.tileMap,geometry?.encounter);
 const localEffects=new EffectRegistry<Combatant[]>();
+localEffects.register(createMinionCommandHandler(geometry?.strike?.turnOwnerId));
+localEffects.register(createConstructFirstAidHandler(geometry?.strike));
 localEffects.register(createWeaponParryHandler(geometry?.strike&&{encounterId:geometry.strike.encounter.id,turnOwnerId:geometry.strike.turnOwnerId}));
- localEffects.register(createEquipmentModeHandler(id=>registry.action(id),geometry?.strike?.turnOwnerId));
+ localEffects.register(createEquipmentModeHandler(id=>registry.action(id),geometry?.strike?.turnOwnerId,geometry?.strike));
  localEffects.register(createEquipmentHandler(geometry,mutate));
 localEffects.register(createManipulateSequenceHandler(geometry,mutate,id=>registry.action(id),(state,i)=>{
  const actor=actorFor(state,i.action.context.actorId),g=geometry?.strike;
@@ -98,6 +116,17 @@ localEffects.register(createExploitHandler(geometry,mutate));
 localEffects.register(createWandHandler(geometry,mutate));
 localEffects.register(createChaliceHandler(geometry,mutate));
 localEffects.register(createQuickDrawHandler(geometry,mutate));
+localEffects.register(createReloadingStrikeHandler(geometry,mutate));
+localEffects.register(createExemplarSparkHandler(geometry));
+localEffects.register(createCircleHandler(geometry));
+localEffects.register(createOverdriveHandler(geometry?.strike));
+localEffects.register(createTauntHandler(geometry?.strike));
+localEffects.register(composedClass.save.handler);
+localEffects.register(composedClass.sharedRoll.contract.handler);
+localEffects.register(composedClass.damage.contract.handler);
+localEffects.register(createUnstableHandler(geometry?.strike));
+localEffects.register(composedClass.condition.contract.handler);
+localEffects.register(createCommanderTacticHandler(geometry?.strike,id=>registry.action(id)));
 const rangedStart=createRangedStrikeStart(geometry,mutate,{[HEFT_CRATE]:(state,action)=>!!geometry?.strike&&!!readHeftCratePlan(state,action,geometry.strike),[ACTIVATE_OBJECT_ITEM]:(state,action)=>!!geometry?.strike&&objectItemReady(state,action,geometry.strike)});
 const strikeWindows=geometry?.strike?createStrikeWindows(rangedStart.strikeGeometry!):undefined;
 localEffects.register(createConditionTransitionHandler(id=>registry.action(id),(state,actionId,actorId,targetId,phase)=>{
@@ -178,7 +207,7 @@ localEffects.register({
  begin:(state,invocation,random)=>{
    const a=invocation.action.context;
    if(!geometry?.strike||!a.instance)throw Error('Strike geometry unavailable');
-   return strikeWindows!.begin(state,invocation.action,{instance:a.instance,targetId:a.targetIds[0],weaponId:String(a.facts['strike.weaponId']),...(typeof a.facts['strike.nonlethal']==='boolean'?{nonlethal:a.facts['strike.nonlethal']}:{})},random);
+   return strikeWindows!.begin(state,invocation.action,{instance:a.instance,targetId:a.targetIds[0],weaponId:String(a.facts['strike.weaponId']),...(typeof a.facts['strike.nonlethal']==='boolean'?{nonlethal:a.facts['strike.nonlethal']}:{}) ,...(typeof a.facts['strike.damageTypeChoice']==='string'?{damageTypeChoice:a.facts['strike.damageTypeChoice']}:{})},random);
  },
  resume:(state,invocation,continuation,decision,random)=>{
    if(!strikeWindows)throw Error('Strike continuation geometry unavailable');
@@ -218,9 +247,10 @@ const ports: ResolverPorts<Combatant[]> = {
     }
     if(ordinaryAthleticsIds.includes(d.id)){
       facts['athletics.assured']=r.choices?.assured===true;
+      if(r.choices?.weaponId!==undefined)facts['athletics.weaponId']=r.choices.weaponId;
       facts['trait.attackLocked']=!!actorFor(state,r.actorId)?.finisherUsed;
       facts['trait.affectedByMAP']=true;
-      facts['trait.onOwnTurn']=geometry?.strike?.turnOwnerId===r.actorId;
+      facts['trait.onOwnTurn']=state.some(c=>c.id===r.actorId&&actsOnOwnerTurn(c,geometry?.strike?.turnOwnerId));
     }
     if(d.traits.action?.some(t=>t.id==='concentrate')){
       const actor=actorFor(state,r.actorId);
@@ -232,12 +262,30 @@ const ports: ResolverPorts<Combatant[]> = {
       facts['trait.inEncounter']=!!geometry?.strike;
       facts['trait.stanceAvailable']=!!a&&combatStancePlan(a,d.id,geometry?.strike?.turnOwnerId===a.id)?.ok===true;
     }
+    if(d.id===SHIFT_IMMANENCE||d.id===NO_SCAR||d.id===MOMENT_UNENDING||d.id===CAPTIVATING_CHARM||d.id===CRASH_AGAINST_ME){
+      const actor=actorFor(state,r.actorId),strike=geometry?.strike;
+      if(typeof r.choices?.nextIkon==='string')facts['exemplar.nextIkon']=r.choices.nextIkon;
+      if(actor)facts['trait.raging']=hasCondition(actor,'Raging');
+      if(d.id!==SHIFT_IMMANENCE)facts['trait.transcendenceAvailable']=!!actor&&!!strike&&!exemplarSparkIssue(actor,d.id,r.choices?.nextIkon,{encounterId:strike.encounter.id,round:strike.round},strike.turnOwnerId);
+    }
     if(d.id===DRINK_CHALICE&&(r.choices?.mode==='sip'||r.choices?.mode==='drain'))facts['chalice.mode']=r.choices.mode;
     if(d.id===FLING_MAGIC){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');if(typeof r.choices?.boost==='boolean')facts['wand.boost']=r.choices.boost;if(r.choices?.damageType!==undefined)facts['wand.damageType']=r.choices.damageType;}
     if(d.id===PACK_SEEK||d.id===WISP_FEED||d.id===WISP_DARK){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
     if(d.id===ASTRAL_BLINK){for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['blink.'+key]=v;}const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
     if(d.id===ACTIVATE_OBJECT_ITEM)objectItemFacts(r.choices,facts);
     if(d.id===HEFT_CRATE){for(const key of ['crateX','crateY','x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['crate.'+key]=v;}}
+    if(d.id===EXPLODE)facts['trait.unstableAvailable']=!explodeIssue(state,r.actorId,r.targetIds,geometry?.strike);
+    if(d.id===TAUNT){if(r.choices?.tauntMode!==undefined)facts['guardian.tauntMode']=r.choices.tauntMode;const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging')&&!hasCondition(actor,'Moment of Clarity');}
+    if(d.id===CIRCLE_OF_SPIRITS){
+      if(typeof r.choices?.primaryApparition==='string')facts['animist.primary']=r.choices.primaryApparition;
+      const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging')&&!hasCondition(actor,'Moment of Clarity');
+    }
+    if(commanderTacticIds.includes(d.id)){
+      facts['commander.bannerConfirmed']=r.choices?.bannerConfirmed===true;
+      const actor=actorFor(state,r.actorId);
+      facts['trait.tacticAvailable']=!!actor&&geometry?.strike?.turnOwnerId===actor.id&&commanderPrepared(actor,d.id)&&commanderTacticBannerReady(actor,d.id)&&r.choices?.bannerConfirmed===true;
+      if(Array.isArray(r.choices?.recipients))facts['commander.recipients']=r.choices.recipients;
+    }
     if(d.id===BOSUN_COMMAND){
       if(r.choices?.mode==='attack'||r.choices?.mode==='speed')facts['command.mode']=r.choices.mode;
       const speaker=actorFor(state,r.actorId);
@@ -285,7 +333,8 @@ const ports: ResolverPorts<Combatant[]> = {
       if(r.choices?.mode==='step'||r.choices?.mode==='stride')facts['activity.mode']=r.choices.mode;
       if(typeof r.choices?.x==='number'&&typeof r.choices?.y==='number'){facts['activity.x']=r.choices.x;facts['activity.y']=r.choices.y;}
     }
-    if(d.id===QUICK_DRAW&&typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
+    if((d.id===QUICK_DRAW||d.id===RELOADING_STRIKE)&&typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
+    if(d.id===RELOADING_STRIKE&&typeof r.choices?.reloadId==='string')facts['activity.reloadId']=r.choices.reloadId;
     if(d.id===LIGHTNING_SWAP){
        if(Array.isArray(r.choices?.weaponIds)&&r.choices.weaponIds.every(id=>typeof id==='string'))facts['swap.weaponIds']=r.choices.weaponIds;
        if(typeof r.choices?.shield==='boolean')facts['swap.shield']=r.choices.shield;
@@ -296,7 +345,7 @@ const ports: ResolverPorts<Combatant[]> = {
       if(r.choices?.kind==='item'&&typeof r.choices.itemId==='string'){facts['equipment.kind']='item';facts['equipment.itemId']=r.choices.itemId;}
        if(r.choices?.kind==='shield')facts['equipment.kind']='shield';
       if(r.choices?.kind==='implement')facts['equipment.kind']='implement';
-      if(r.choices?.kind==='weapon'&&typeof r.choices.weaponId==='string'){facts['equipment.kind']='weapon';facts['equipment.weaponId']=r.choices.weaponId;if(typeof r.choices.diversionTargetId==='string')facts['equipment.diversionTargetId']=r.choices.diversionTargetId;if(typeof r.choices.groundItemId==='string')facts['equipment.groundItemId']=r.choices.groundItemId;}
+      if(r.choices?.kind==='weapon'&&typeof r.choices.weaponId==='string'){facts['equipment.kind']='weapon';facts['equipment.weaponId']=r.choices.weaponId;if(typeof r.choices.diversionTargetId==='string')facts['equipment.diversionTargetId']=r.choices.diversionTargetId;if(r.choices.diversionTargetIds!==undefined)facts['equipment.diversionTargetIds']=r.choices.diversionTargetIds;if(r.choices.diversionMode!==undefined)facts['equipment.diversionMode']=r.choices.diversionMode;if(typeof r.choices.groundItemId==='string')facts['equipment.groundItemId']=r.choices.groundItemId;}
     }
     // Non-Strike Attack actions still need authoritative Finisher-lock facts.
     // Their handlers own the individual check/DC and MAP settlement.
@@ -309,11 +358,17 @@ const ports: ResolverPorts<Combatant[]> = {
       if(d.id===HUNTERS_AIM){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
       if(typeof r.choices?.weaponId==='string')facts['strike.weaponId']=r.choices.weaponId;
       if(r.choices?.groundLanding!==undefined&&(!geometry||d.id!==STRIKE||physicalLandingChoiceIssue(actorFor(state,r.actorId),r.choices.weaponId,r.choices.groundLanding,geometry.encounter,geometry.tileMap)))facts['strike.invalidChoice']=true;
+      if(r.choices?.damageType!==undefined){
+        const actor=actorFor(state,r.actorId),weapon=actor?.weapons.find(w=>w.id===r.choices?.weaponId);
+        const type=d.id===STRIKE&&actor?.side==='pc'&&weapon?versatileStrikeDamageType(weapon,r.choices.damageType):undefined;
+        if(type)facts['strike.damageTypeChoice']=type;
+        else facts['strike.invalidChoice']=true;
+      }
       if(r.choices?.nonlethal!==undefined){
         if(d.id===STRIKE&&typeof r.choices.nonlethal==='boolean')facts['strike.nonlethal']=r.choices.nonlethal;
         else facts['strike.invalidChoice']=true;
       }
-      facts['trait.onOwnTurn']=geometry?.strike?.turnOwnerId===r.actorId||state.some(c=>c.id===r.actorId&&c.companionKind==='eidolon'&&c.masterCombatantId===geometry?.strike?.turnOwnerId);
+      facts['trait.onOwnTurn']=state.some(c=>c.id===r.actorId&&actsOnOwnerTurn(c,geometry?.strike?.turnOwnerId));
       facts['trait.affectedByMAP']=(d.id!==EXACTING_STRIKE&&d.id!==ASSISTING_SHOT&&d.id!==COMBAT_GRAB&&d.id!==BRUTISH_SHOVE&&d.id!==DRAGGING_STRIKE)||!!(actorFor(state,r.actorId)?.attacksThisTurn);
       if(d.id===VICIOUS_SWING||d.id===UNITED_ASSAULT)facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
       facts['trait.attackLocked']=!!actorFor(state,r.actorId)?.finisherUsed;
