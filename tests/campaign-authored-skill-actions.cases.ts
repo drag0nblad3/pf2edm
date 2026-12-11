@@ -209,7 +209,7 @@ import {terrainExpertiseChoice} from '../src/lib/rules/exploration/skillTraining
 import {advancementParameterOptions,validateAdvancementParameter} from '../src/lib/advancementFeatParameters';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 const terrainFeat=lookupCompendiumFeat('Terrain Expertise')!;
-const plainsScout={...scout,feats:[classifyImportedFeat('Terrain Expertise (Plains)','Skill',1)]};
+const plainsScout={...scout,feats:[classifyImportedFeat('Terrain Expertise','Skill',1,'Plains')]};
 assert.equal(terrainExpertiseChoice(plainsScout.feats[0].name,plainsScout.feats[0].extra),'plains');
 assert.ok(advancementParameterOptions(plainsScout,terrainFeat)?.options.includes('swamp'));
 assert.equal(advancementParameterOptions(plainsScout,terrainFeat)?.options.includes('plains'),false);
