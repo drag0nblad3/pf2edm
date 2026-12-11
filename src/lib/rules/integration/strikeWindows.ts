@@ -33,7 +33,7 @@ const event=(input:StrikeInput,type:RuleEvent['type'],data:RuleEvent['data']):Ru
 const mutateStrike=(s:readonly Combatant[],c:StateChange,geometry?:StrikeGeometry)=>{
  if(c.type===STRIKE_SPLASH){if(!geometry)throw Error('Missing splash geometry');return applyStrikeSplashChange(s,c,geometry);}
  if(c.type===AUTHORED_NPC_STOCK){if(!geometry)throw Error('Missing authored stock geometry');return applyAuthoredNpcStockChange(s,c,geometry);}
- return applyStrikeChange(s,c,geometry?.regeneration,geometry?.encounter.id);
+ return applyStrikeChange(s,c,geometry?.regeneration,geometry?.encounter.id,geometry);
 };
 const apply=(state:readonly Combatant[],changes:readonly StateChange[],geometry?:StrikeGeometry)=>applyChanges([...state],changes,(s,c)=>mutateStrike(s,c,geometry),new Set());
 const change=(id:string,type:string,entityId:string,data:StateChange['data']):StateChange=>({id,type,entityId,source:strikeSource,data});
@@ -134,7 +134,7 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
   if(paid.length>1)throw Error('Multiple redirection recipients');
   const receipt=paid[0];
   const plan=receipt?redirectDamageRecipient(state,phase.plan,receipt.entityId):phase.plan;
-  if(!plan||receipt&&(receipt.data.eventId!==trigger.id||receipt.data.originalTargetId!==phase.plan.targetId))throw Error('Invalid redirection response');
+  if(!plan||receipt&&(receipt.data.eventId!==trigger.id||receipt.data.originalTargetId!==phase.plan.targetId||receipt.data.mode!==undefined&&receipt.data.attackerId!==trigger.actorId))throw Error('Invalid redirection response');
   return settleDamageWindows(state,{...phase.input,targetId:plan.targetId},plan,geometry,random,[],[],false,true);
  }
  const t=target(state,phase.input.targetId);
