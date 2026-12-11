@@ -124,8 +124,8 @@ export function areaRiders(review,sys,rank,requireThat,steps){
   const amount=Number(p.formula)+Math.floor((rank-sys.level.value)/h.interval)*Number(inc);
   const [roll,save,table]=steps,branches=Object.fromEntries(Object.entries(table.input.branches).map(([degree,leaves])=>[degree,leaves.map(leaf=>{
    if(leaf.using!=='shared-amount')return leaf;
-   const value=Math.floor(amount*leaf.input.multiplier);
-   return value>0?{...leaf,input:{...leaf.input,persistent:[{formula:String(value),type:p.type}]}}:leaf;
+   const value=Math.max(1,Math.floor(amount*leaf.input.multiplier));
+   return {...leaf,input:{...leaf.input,persistent:[{formula:String(value),type:p.type}]}};
   })]));
   return [roll,save,{...table,input:{...table.input,branches}}];
  }
