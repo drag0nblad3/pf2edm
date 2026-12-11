@@ -1,5 +1,6 @@
 // Campaign occurrence inventory. This report never authorizes runtime content.
 import {textCoverage} from './owned-text-coverage.mjs';
+import {registryCensusWorklists} from './campaign-census-registry-worklists.mjs';
 const arr = value => Array.isArray(value) ? value : [];
 const key = (...parts) => JSON.stringify(parts);
 const unique = values => [...new Set(values)].sort();
@@ -245,31 +246,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   const counts=rows=>({total:rows.length,automated:rows.filter(r=>r.status==='automated').length,partial:rows.filter(r=>r.status==='partial').length,manual:rows.filter(r=>r.status==='manual').length});
   const byKind=Object.fromEntries(unique(entries.map(e=>e.kind)).map(kind=>[kind,counts(entries.filter(e=>e.kind===kind))]));
   const bySession=Object.fromEntries(sessions.map(s=>[s.sessionNumber,counts(entries.filter(e=>e.session===s.sessionNumber))]));
-  const blocked=new Map();
-  for(const e of entries) for(const blocker of e.blockers) {
-    if(e.suitability?.status==='DNI') continue;
-    const b=blocked.get(blocker)??{blocker,occurrences:0,firstSession:e.session,sourceIds:new Set()};
-    b.occurrences++; if(e.sourceId)b.sourceIds.add(e.sourceId); blocked.set(blocker,b);
-  }
-  const priorities=[...blocked.values()].map(b=>({...b,sourceIds:undefined,uniqueExactSources:b.sourceIds.size})).sort((a,b)=>b.occurrences-a.occurrences||a.firstSession-b.firstSession||sort(a.blocker,b.blocker));
-  const registryAdmission=Object.fromEntries(unique(entries.filter(e=>e.registryAdmission).map(e=>e.registryAdmission.status)).map(status=>[status,entries.filter(e=>e.registryAdmission?.status===status).length]));
-  // Keep exact occurrence counts and actionable roots separate. A root
-  // blocked by multiple keys is not a one-handler unlock.
-  const registryRoots=new Map();
-  for(const e of entries){
-    if(!e.sourceId||!e.registryAdmission||e.suitability?.status==='DNI')continue;
-    const r=registryRoots.get(e.sourceId)??{sourceId:e.sourceId,names:new Set(),sessions:new Set(),statuses:{},blockers:new Map(),occurrences:0};
-    r.names.add(e.name);r.sessions.add(e.session);r.occurrences++;
-    const status=e.registryAdmission.status;r.statuses[status]=(r.statuses[status]??0)+1;
-    const blockers=unique(e.blockers.filter(b=>b.startsWith('registry:')));
-    for(const blocker of blockers){
-      const b=r.blockers.get(blocker)??{blocker,occurrences:0,soleOccurrences:0};
-      b.occurrences++;if(blockers.length===1)b.soleOccurrences++;
-      r.blockers.set(blocker,b);
-    }
-    registryRoots.set(e.sourceId,r);
-  }
-  const registryRootWorklist=[...registryRoots.values()].map(r=>({...r,names:[...r.names].sort(sort),sessions:[...r.sessions].sort((a,b)=>a-b),blockers:[...r.blockers.values()].sort((a,b)=>b.occurrences-a.occurrences||sort(a.blocker,b.blocker))})).sort((a,b)=>((b.statuses.blocked??0)+(b.statuses['implicit-unbound']??0))-((a.statuses.blocked??0)+(a.statuses['implicit-unbound']??0))||b.occurrences-a.occurrences||sort(a.sourceId,b.sourceId));
+  const {priorities,registryAdmission,registryRootWorklist}=registryCensusWorklists(entries);
   const sourceReviewByKind=Object.fromEntries(['spell','item'].map(kind=>{
     const rows=entries.filter(e=>e.kind===kind);
     const counts={exact:0,'unique-candidate':0,ambiguous:0,unmatched:0,'not-searched':0};
