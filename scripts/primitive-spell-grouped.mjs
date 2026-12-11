@@ -67,7 +67,8 @@ export function linkedDefenseProgram(sys,effect,rank,requireThat){
  const defenses=rules.flatMap(rule=>{
   requireThat(['Resistance','Weakness'].includes(rule.key)&&Object.keys(rule).every(k=>['key','type','value'].includes(k)),'Unsupported contextual defense rule');
   const m=typeof rule.value==='string'&&/^@item\.level(?:\s*\*\s*([1-9]))?$/.exec(rule.value);
-  const value=m?rank*Number(m[1]??1):rule.value;
+  const f=typeof rule.value==='string'&&/^([1-9])\s*\*\s*floor\(@item\.level\/([2-9])\)$/.exec(rule.value);
+  const value=m?rank*Number(m[1]??1):f?Number(f[1])*Math.floor(rank/Number(f[2])):rule.value;
   const types=Array.isArray(rule.type)?rule.type:[rule.type];
   requireThat(Number.isSafeInteger(value)&&value>0&&types.length>0,'Unsupported defense amount or types');
   return types.map(damageType=>({defense:rule.key==='Resistance'?'resistance':'weakness',damageType,value}));
@@ -117,6 +118,18 @@ export function armedCheckBonusProgramRow(s,review,{cantrip,focus,traits,cost,ra
  * recipient's shared damage leaf on the reviewed degrees with the reviewed
  * multiplier; `living` wraps the save so only living recipients are affected. */
 export function areaRiders(review,sys,rank,requireThat,steps){
+ const id=review.areaFlatPersistent;
+ if(id!==undefined){
+  const p=sys.damage?.[id],h=sys.heightening,inc=h?.damage?.[id],integer=s=>typeof s==='string'&&/^[1-9][0-9]{0,3}$/.test(s);
+  requireThat(typeof id==='string'&&!review.persistentRider&&sys.defense?.save?.basic===true&&Object.keys(sys.damage??{}).length===2&&p?.category==='persistent'&&p.type==='bleed'&&p.kinds?.length===1&&p.kinds[0]==='damage'&&!p.applyMod&&!p.materials?.length&&integer(p.formula)&&integer(inc)&&Number.isSafeInteger(h.interval)&&h.interval>0,'Unsupported structured flat persistent area damage');
+  const amount=Number(p.formula)+Math.floor((rank-sys.level.value)/h.interval)*Number(inc);
+  const [roll,save,table]=steps,branches=Object.fromEntries(Object.entries(table.input.branches).map(([degree,leaves])=>[degree,leaves.map(leaf=>{
+   if(leaf.using!=='shared-amount')return leaf;
+   const value=Math.max(1,Math.floor(amount*leaf.input.multiplier));
+   return {...leaf,input:{...leaf.input,persistent:[{formula:String(value),type:p.type}]}};
+  })]));
+  return [roll,save,{...table,input:{...table.input,branches}}];
+ }
  const rider=review.persistentRider;
  if(!rider)return steps;
  const text=String(sys.description?.value??'');
