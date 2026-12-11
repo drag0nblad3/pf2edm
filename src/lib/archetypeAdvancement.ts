@@ -33,7 +33,7 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
 }
 
 function canAcquireArchetypeWeapon(pc:CharacterSheet,feat:CompendiumFeat){
- const preview={...pc,side:'pc',feats:[...pc.feats,{id:'candidate:'+feat.sourceId,name:feat.n,category:'Archetype' as const,level:pc.level,summary:'',publishedFeatSourceId:feat.sourceId}]};
+ const preview={...pc,side:'pc' as const,feats:[...pc.feats,{id:'candidate:'+feat.sourceId,name:feat.n,category:'Archetype' as const,level:pc.level,summary:'',publishedFeatSourceId:feat.sourceId}]};
  return pc.source==='builder'&&!pc.feats.some(f=>/dedication$|weapon proficiency/i.test(f.name)&&f.publishedFeatSourceId!=='feats:JuEUNrvsxOYdXeYL')&&!!ownedArchetypeGrant(preview,'vikingWeapons');
 }
 
