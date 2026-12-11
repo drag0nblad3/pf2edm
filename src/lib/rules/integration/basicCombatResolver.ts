@@ -208,6 +208,7 @@ const ports: ResolverPorts<Combatant[]> = {
     if(combatRepairIds.includes(d.id))facts['repair.assured']=r.choices?.assured===true;
     if(ordinaryAthleticsIds.includes(d.id)){
       facts['athletics.assured']=r.choices?.assured===true;
+      if(r.choices?.weaponId!==undefined)facts['athletics.weaponId']=r.choices.weaponId;
       facts['trait.attackLocked']=!!actorFor(state,r.actorId)?.finisherUsed;
       facts['trait.affectedByMAP']=true;
       facts['trait.onOwnTurn']=state.some(c=>c.id===r.actorId&&actsOnOwnerTurn(c,geometry?.strike?.turnOwnerId));
