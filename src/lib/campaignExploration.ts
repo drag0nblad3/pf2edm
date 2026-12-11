@@ -5,7 +5,7 @@ import {assuranceResult} from './rules/exploration/medicineFeats';
 import {explorationSkillModifier} from './rules/exploration/untrainedImprovisation';
 import {resolveContextualFeatCheck} from './rules/imports/runtimeModifiers';
 import {loreAssuranceResult} from './rules/exploration/skillTrainingFeats';
-import {actionRequirements,authoredSkillChoices,authoredSkillLabel,authoredDegreeAdjustments} from './rules/exploration/authoredSkillActions';
+import {actionRequirements,authoredSkillChoices,authoredSkillLabel,authoredDegreeAdjustments,authoredSkillModifiers} from './rules/exploration/authoredSkillActions';
 import {ownedToolkit,toolkitCheckModifier} from './equipmentToolkits';
 import type { SqueezeProgress } from './rules/exploration/squeeze';
 import type { CharacterSheet, ExplorationHotspot, ExplorationScene, OptionalPuzzle, DialogueOption, SkillKey } from '../types/pf2e';
@@ -15,7 +15,7 @@ export const requiresExplorationCheck=(hotspot:ExplorationHotspot)=>!!(hotspot.s
 /** Explicit authoring establishes the action context, not generic prose. */
 const validActionContext=(h:ExplorationHotspot)=>h.checkAction===undefined||
  (Object.hasOwn(actionRequirements,h.checkAction)&&h.skill!==undefined&&actionRequirements[h.checkAction].skills.includes(h.skill)&&
-  (!h.alternateLore||actionRequirements[h.checkAction].allowAlternateLore===true)&&(h.checkAction!=='lie'||h.isSecret===true)&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell);
+  (!h.alternateLore||actionRequirements[h.checkAction].allowAlternateLore===true)&&(!['lie','impersonate-simple','impersonate-noble-simple'].includes(h.checkAction)||h.isSecret===true)&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell);
 function actionToolkit(h:ExplorationHotspot,party:readonly CharacterSheet[]){
  const kind=h.checkAction&&actionRequirements[h.checkAction]?.toolkit;
  return kind?ownedToolkit(party,kind):undefined;
@@ -44,7 +44,7 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
     if(validDc(hotspot.dc))for(const skill of authoredSkillChoices(hotspot,actor,kit)){
       const base=explorationSkillModifier(actor,skill);
       if(!Number.isSafeInteger(base))continue;
-      const modifiers=sessionSkillModifiers(actor,skill);
+      const modifiers=[...sessionSkillModifiers(actor,skill),...authoredSkillModifiers(hotspot,actor,skill)];
       const action=hotspot.checkAction;
       const modifier=action==='climb'||action==='gather-information'||action==='decipher-writing'||action==='perform'
         ?resolveContextualFeatCheck(actor,action,skill,base,modifiers).total
