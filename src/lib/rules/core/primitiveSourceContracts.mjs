@@ -18,6 +18,8 @@ export const sourceContracts={
  },
  'condition.environmental-hold':i=>exact(i,['recipient','strikeId','escapeDC','suspension'])&&i.recipient==='recipient'&&text(i.strikeId)&&pos(i.escapeDC)&&i.suspension==='board-owned'?{scope:'target',operation:'condition.environmental-hold',data:i,requires:['owning-application','restraint-source-authority','suspension-and-release-authority']}:issue('Expected source-owned restraint and board-owned suspension'),
  'vitality.stabilize':i=>exact(i,['recipient'])&&i.recipient==='recipient'?{scope:'target',operation:'vitality.stabilize',data:{recipient:i.recipient},requires:['stabilize-policy']}:issue('Expected the reviewed recipient to lose Dying'),
+ // A source-owned light emitter attached to the recipient; radii, lifetime and cap are reviewed source data.
+ 'effect.illumination':i=>exact(i,['recipient','brightRadiusFt','dimRadiusFt','magical','lifetime','maxActivePerOrigin'])&&i.recipient==='recipient'&&pos(i.brightRadiusFt)&&pos(i.dimRadiusFt)&&i.magical===true&&i.lifetime==='until-daily-preparations'&&pos(i.maxActivePerOrigin)?{scope:'target',operation:'effect.illumination',data:i,requires:['illumination-policy','owning-application']}:issue('Expected a reviewed attached light emitter'),
  'composition.area-trigger':i=>{
   if(!record(i)||!pos(i.count)||i.count>128||
     !(exact(i,['mode','count'])&&i.mode==='enter'||exact(i,['mode','count','radiusFt','seconds','eligible'])&&i.mode==='dwell'&&pos(i.radiusFt)&&pos(i.seconds)&&i.eligible==='living'))
