@@ -44,15 +44,19 @@ export interface NativeDamageAuthority {
 type Authorize=(state:readonly Combatant[],origin:Combatant,recipient:Combatant,source:RuleSource)=>NativeDamageAuthority|undefined;
 type AuthorizeEnvironment=(state:readonly Combatant[],originId:string,recipient:Combatant,source:RuleSource)=>NativeDamageAuthority|undefined;
 const validPacket=(v:unknown):v is {formula:string;type:string}=>exact(v,['formula','type'])&&literal(v.formula)&&damageTypes.includes(String(v.type));
-const validPersistent=(v:unknown):v is PersistentDamageComponent=>validPacket(v)||exact(v,['formula','type','persistentMultiplier'])&&literal(v.formula)&&damageTypes.includes(String(v.type))&&v.persistentMultiplier===.5;
+// Bleed exists only as persistent damage, never as an immediate packet.
+const persistentTypes=[...damageTypes,'bleed'];
+const persistentPacket=(v:unknown):v is {formula:string;type:string}=>exact(v,['formula','type'])&&literal(v.formula)&&persistentTypes.includes(String(v.type));
+const validPersistent=(v:unknown):v is PersistentDamageComponent=>persistentPacket(v)||exact(v,['formula','type','persistentMultiplier'])&&literal(v.formula)&&persistentTypes.includes(String(v.type))&&v.persistentMultiplier===.5;
 const conditionLifetime=(v:unknown):v is {effectId:string;name:ConditionName}=>exact(v,['effectId','name'])&&isNonemptyString(v.effectId)&&isNonemptyString(v.name)&&v.name!=='Persistent Damage';
 function groupedPolicy(v:unknown){
  if(!exact(v,['recipient','packets','persistent','multiplier','rounding','magical',...(isRecord(v)&&Object.hasOwn(v,'repeat')?['repeat']:[]),...(isRecord(v)&&Object.hasOwn(v,'lifetime')?['lifetime']:[])])||v.recipient!=='recipient'||!Array.isArray(v.packets)||(!v.packets.length&&(!Array.isArray(v.persistent)||!v.persistent.length||v.multiplier!==1))||v.packets.length>8||!v.packets.every(validPacket)||!Array.isArray(v.persistent)||v.persistent.length>8||!v.persistent.every(validPersistent)||
   new Set(v.persistent.map(p=>p.type)).size!==v.persistent.length||v.lifetime!==undefined&&(!conditionLifetime(v.lifetime)||!v.persistent.length||v.repeat!==undefined)||!([.5,1,2] as unknown[]).includes(v.multiplier)||!['whole-roll','per-type'].includes(String(v.rounding))||typeof v.magical!=='boolean'||v.repeat!==undefined&&(v.repeat!=='allocated-units'||v.packets.length!==1||v.multiplier!==1||v.persistent.length))return;
  return {packets:v.packets,persistent:v.persistent,damageType:(v.packets[0]??v.persistent[0]).type,magical:v.magical,degree:null,multiplier:v.multiplier as .5|1|2,rounding:v.rounding as 'whole-roll'|'per-type',allocated:v.repeat==='allocated-units',shared:false,lifetime:conditionLifetime(v.lifetime)?v.lifetime:undefined};
 }
+const sharedPersistent=(v:unknown):v is PersistentDamageComponent[]=>Array.isArray(v)&&v.length>=1&&v.length<=8&&v.every(persistentPacket)&&new Set(v.map(p=>p.type)).size===v.length;
 function policy(v:unknown){
- if(exact(v,['recipient','damageType','magical','multiplier','shared'])&&v.recipient==='recipient'&&v.shared===true&&damageTypes.includes(String(v.damageType))&&typeof v.magical==='boolean'&&[.5,1,2].includes(Number(v.multiplier))&&typeof v.multiplier==='number')return {packets:[{formula:'0',type:v.damageType as string}],persistent:[],damageType:v.damageType as string,magical:v.magical,degree:null,multiplier:v.multiplier as .5|1|2,rounding:undefined,allocated:false,shared:true,lifetime:undefined};
+ if(exact(v,['recipient','damageType','magical','multiplier','shared',...(isRecord(v)&&Object.hasOwn(v,'persistent')?['persistent']:[])])&&v.recipient==='recipient'&&v.shared===true&&damageTypes.includes(String(v.damageType))&&typeof v.magical==='boolean'&&[.5,1,2].includes(Number(v.multiplier))&&typeof v.multiplier==='number'&&(v.persistent===undefined||sharedPersistent(v.persistent)))return {packets:[{formula:'0',type:v.damageType as string}],persistent:(v.persistent??[]) as PersistentDamageComponent[],damageType:v.damageType as string,magical:v.magical,degree:null,multiplier:v.multiplier as .5|1|2,rounding:undefined,allocated:false,shared:true,lifetime:undefined};
  if(isRecord(v)&&Object.hasOwn(v,'packets'))return groupedPolicy(v);
  if(!exact(v,['recipient','formula','damageType','magical','degree',...(isRecord(v)&&Object.hasOwn(v,'multiplier')?['multiplier']:[])])||v.recipient!=='recipient'||!literal(v.formula)||
   !damageTypes.includes(String(v.damageType))||typeof v.magical!=='boolean'||
@@ -149,8 +153,8 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
     (review.action.target.min!==1||review.action.target.max!==1)&&review.targetFanout!=='independent'||op.scope!=='target'||d.recipient!=='recipient')return {ok:false,reason:'Only independently reviewed individual ordinary damage packets supported'};
    if(review.action.source.kind==='hazard'&&(!authorizeEnvironment||authority.environmentalDamage!==true||Object.hasOwn(d,'repeat')||Object.hasOwn(d,'lifetimeBinding')||Array.isArray(d.persistent)&&d.persistent.length))return {ok:false,reason:'Reviewed immediate environmental damage authority required'};
    if(Object.hasOwn(d,'valueOutput')){
-    if(prior||authority.sharedDamage!==true||!exact(d,['recipient','type','multiplier','valueOutput','producerId'])||d.valueOutput!=='rolled-amount'||!isNonemptyString(d.producerId))return {ok:false,reason:'Shared damage requires exact native roll authority'};
-    const data={recipient:'recipient',damageType:d.type,magical:authority.magical,multiplier:d.multiplier,shared:true};
+    if(prior||authority.sharedDamage!==true||!exact(d,['recipient','type','multiplier','valueOutput','producerId',...(Object.hasOwn(d,'persistent')?['persistent']:[])])||d.valueOutput!=='rolled-amount'||!isNonemptyString(d.producerId))return {ok:false,reason:'Shared damage requires exact native roll authority'};
+    const data={recipient:'recipient',damageType:d.type,magical:authority.magical,multiplier:d.multiplier,shared:true,...(Object.hasOwn(d,'persistent')?{persistent:d.persistent}:{})};
     return policy(data)?{ok:true,data}:{ok:false,reason:'Invalid shared damage policy'};
    }
    if(Object.hasOwn(d,'packets')){

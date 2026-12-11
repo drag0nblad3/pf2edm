@@ -9,6 +9,9 @@ type GrantOwner={side?:string;level?:number;feats?:readonly ImportedFeat[]};
 type Root={id:string;name:string;level:number};
 const grants={
  doctorsVisitation:{root:{id:'feats:MJg24e9fJd7OASvF',name:'Medic Dedication',level:2},feat:{id:'feats:1fBHZpM3Z3MQtzvi',name:"Doctor's Visitation",level:4}},
+ archerWeapons:{feat:{id:'feats:4QFElZoWjg1X0vsg',name:'Archer Dedication',level:2}},
+ wrestler:{feat:{id:'feats:5npovgLMUlvtot2J',name:'Wrestler Dedication',level:2}},
+ stageFighting:{root:{id:'feats:Dm0YMEvSY0qg0jA0',name:'Gladiator Dedication',level:2},feat:{id:'feats:1wTXeBrYU6BVEEOn',name:'Stage Fighting',level:4}},
  reactiveShield:{feat:{id:'feats:s6wXcQYmHbew14gC',name:'Bastion Dedication',level:2}},
  flurryOfBlows:{root:{id:'feats:renUpSO6MJXPSXow',name:'Monk Dedication',level:2},feat:{id:'feats:bBORql3kKsSyXllk',name:"Monk's Flurry",level:10},recharge:{kind:'recharge',clock:'round',delay:{kind:'die',sides:4}}},
  doubleSlice:{feat:{id:'feats:YhnCjiHNlS3nCeoC',name:'Dual-Weapon Warrior Dedication',level:2}},
@@ -20,7 +23,7 @@ const grants={
 /** The complete acquisition effect of these reviewed roots is an existing
  * action grant. Keep the identity authority shared with combat. */
 export function reviewedActionDedication(feat:{n:string;sourceId?:string}){
- return Object.values(grants).some(g=>!('root' in g)&&g.feat.id===feat.sourceId&&g.feat.name===feat.n&&!isDniFeat(feat.n,g.feat.id));
+ return [grants.reactiveShield,grants.doubleSlice,grants.quickDraw].some(g=>g.feat.id===feat.sourceId&&g.feat.name===feat.n&&!isDniFeat(feat.n,g.feat.id));
 }
 export function ownedArchetypeGrant(owner:GrantOwner,key:keyof typeof grants){
  if(owner.side!=='pc'||!Number.isSafeInteger(owner.level))return;

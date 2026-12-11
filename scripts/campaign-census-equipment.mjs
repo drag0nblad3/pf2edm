@@ -37,8 +37,17 @@ export function addPartyEquipment({pc,where,weaponProbes,defense,equipmentSource
       typeof damage.formula==='string'&&typeof item.healFormula==='string'&&
       damage.formula.replace(/\s/g,'')===item.healFormula.replace(/\s/g,'')&&source.system?.uses?.max===1;
     const bombExact=item.category==='bomb'&&source?.type==='weapon'&&source.system?.group==='bomb'&&arr(source.system?.traits?.value).includes('consumable')&&arr(source.system?.traits?.value).includes('bomb')&&(nameKey(source.name)===nameKey(item.name)||!!tier&&nameKey(source.name)===nameKey(tier[2]+' ('+tier[1]+')'));
-    const consumableExact=!!item.equipmentSourceId&&(bombExact||source?.type==='consumable'&&(nameKey(source.name)===nameKey(item.name)||tierExact));
-    const consumableIssues=consumable?[...new Set([...consumable.issues,'bind:published-consumable-activation-not-fully-verified',...(!consumableExact?['bind:consumable-source-not-exact']:[])])]:!isWeapon&&consumableMatches.length>1?['bind:ambiguous-consumable-evidence']:undefined;
+    // A spell scroll binds to the pinned generic scroll of its rank; its
+    // inscription (spell and rank) is part of the owned item's identity.
+    const inscription=item.category==='scroll'?item.scrollSpell:undefined;
+    const scrollExact=!!inscription&&source?.type==='consumable'&&source.system?.category==='scroll'&&Number.isSafeInteger(inscription.rank)&&
+      source.system?.level?.value===2*inscription.rank-1&&item.name==='Scroll of '+inscription.name+' (Rank '+inscription.rank+')';
+    const consumableExact=!!item.equipmentSourceId&&(bombExact||scrollExact||source?.type==='consumable'&&(nameKey(source.name)===nameKey(item.name)||tierExact));
+    // A consumable probe with no remaining issue executed the published
+    // activation end to end (the probe itself withholds that only when the
+    // native route is bound to the exact source), so it alone may be automated.
+    const consumableComplete=!!consumable&&consumableExact&&consumable.activationVerified===true&&!consumable.issues.length;
+    const consumableIssues=consumable?consumableComplete?[]:[...new Set([...consumable.issues,'bind:published-consumable-activation-not-fully-verified',...(!consumableExact?['bind:consumable-source-not-exact']:[])])]:!isWeapon&&consumableMatches.length>1?['bind:ambiguous-consumable-evidence']:undefined;
     const matching=arr(weaponProbes?.[pc.id]).filter(p=>p.weaponId===item.id&&p.sourceId===item.equipmentSourceId);
     const probe=isWeapon&&weaponProbes?matching.length===1?matching[0]:{issues:['bind:missing-or-ambiguous-weapon-probe']}:undefined;
     // A passing Strike alone cannot certify an unrelated or activated
@@ -51,7 +60,7 @@ export function addPartyEquipment({pc,where,weaponProbes,defense,equipmentSource
     const strikeExact=!!item.equipmentSourceId&&source?.type==='weapon'&&nameKey(source.name)===nameKey(item.name);
     const blockers=probe?[...probe.issues,...sourceIssues]:consumableIssues??
       [item.equipmentSourceId?'equipment-runtime-verification-required':'missing-exact-source-identity','equipment-evidence-not-yet-indexed'];
-    add(where,'item','structured:'+i,item.name,item.equipmentSourceId,probe&&!blockers.length?'automated':(strikeExact&&probe?.strikeVerified===true||consumableExact&&consumable?.activationVerified===true)?'partial':'manual',blockers,
+    add(where,'item','structured:'+i,item.name,item.equipmentSourceId,(probe||consumableComplete)&&!blockers.length?'automated':(strikeExact&&probe?.strikeVerified===true||consumableExact&&consumable?.activationVerified===true)?'partial':'manual',blockers,
       {...(item.equipmentSourceId?{}:{sourceReview:sourceReview('item',item,isWeapon?'weapon':item.quantity!==undefined?'consumable':undefined)}),...(probe?{equipmentRoute:'weapon-strike',equipmentProbe:probe.issues,strikeVerified:strikeExact&&probe.strikeVerified===true,verifiedModes:strikeExact?arr(probe.verifiedModes):[]}:consumable?{equipmentRoute:consumable.route,equipmentProbe:consumableIssues,activationVerified:consumableExact&&consumable.activationVerified===true}:{})});
     for (const [j,rune] of arr(item.propertyRunes).entries()) add(where,'item','rune:'+i+':'+j,rune.name,null,'manual',['rune-source-and-runtime-verification-required'],{sourceReview:sourceReview('item',rune)});
   }
@@ -73,10 +82,20 @@ export function addPartyEquipment({pc,where,weaponProbes,defense,equipmentSource
     const issues=[...probe.issues];
     return {issues:[...new Set(issues)],acVerified:probe.acVerified===true};
   }
+  // A worn item whose reviewed spell activation settled through the native
+  // cast route. Only the exact owned source and label count.
+  function activationEvidence(sourceId,label){
+    const source=equipmentSources.get(sourceId);
+    if(!sourceId||!source||nameKey(source.name)!==nameKey(label))return undefined;
+    const matches=arr(defense?.activations).filter(p=>p.sourceId===sourceId&&p.name===label);
+    if(matches.length!==1)return matches.length?{issues:['bind:ambiguous-item-activation-evidence'],verified:false}:undefined;
+    return {issues:[...new Set(matches[0].issues)],verified:matches[0].verified===true};
+  }
   for (const [i,name] of arr(pc.equipment).entries()) {
     const label=name.replace(/\s*\(×\d+\)\s*$/,'');
     const exactSource=(pc.shield?.name===label?pc.shield.equipmentSourceId:undefined)??identity.equipment(pc,label);
-    const proof=shieldEvidence(exactSource,label),armor=armorEvidence(exactSource,label);
+    const proof=shieldEvidence(exactSource,label),armor=armorEvidence(exactSource,label),activation=!proof&&!armor?activationEvidence(exactSource,label):undefined;
+    if (!structuredNames.has(label)&&activation) { add(where,'item','label:'+i,name,exactSource,activation.verified&&!activation.issues.length?'automated':'manual',activation.verified&&!activation.issues.length?[]:[...activation.issues,...(activation.issues.length?[]:['probe:item-activation-unverified'])],{equipmentRoute:'item-spell-activation',equipmentProbe:activation.issues}); continue; }
     if (!structuredNames.has(label)&&!proof&&!armor&&exactSource&&noCombatMechanics(equipmentSources.get(exactSource))) { noMechanics(where,'item','label:'+i,name,exactSource); continue; }
     if (!structuredNames.has(label)) add(where,'item','label:'+i,name,exactSource??null,proof&&!proof.issues.length||armor?.acVerified&&!armor.issues.length?'automated':armor?.acVerified?'partial':'manual',proof?.issues??armor?.issues??[exactSource?'equipment-runtime-verification-required':'missing-exact-source-identity','equipment-evidence-not-yet-indexed'],
       {...(exactSource?{}:{sourceReview:sourceReview('item',{name:label})}),...(proof?{equipmentRoute:'shield-defense',equipmentProbe:proof.issues}:armor?{equipmentRoute:'armor-ac',equipmentProbe:armor.issues,armorAcVerified:armor.acVerified}:{})});
