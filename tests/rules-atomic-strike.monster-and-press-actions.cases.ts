@@ -23,7 +23,7 @@ import {exactingStrikeRequest} from '../src/lib/rules/integration/basicCombatAct
 import { sword, hero, enemy, encounter, tileMap, geometry, defensiveGeometry } from './rules-atomic-strike.core-reactions-checkpoints.cases';
 {
  const root=wrestlerFeat('Wrestler Dedication','Archetype',2),feat=wrestlerFeat('Suplex','Archetype',4);
- const fist={...sword,id:'suplex-fist',name:'Fist',damageDie:4,damageType:'bludgeoning',traits:['agile','unarmed']};
+ const fist={...sword,id:'suplex-fist',name:'Fist',damageDie:4,damageType:'bludgeoning',group:'brawling' as const,traits:['agile','unarmed']};
  const a={...hero,level:4,feats:[root,feat],weapons:[fist]} as WrestlerActor;
  const owned={name:'Grabbed' as const,sourceId:a.id,holdingReachFt:5,expiresOnId:a.id,expiresAt:'end' as const,durationRounds:2,combatGrabHold:true};
  const other={...owned,sourceId:'other',expiresOnId:'other'};
@@ -38,6 +38,28 @@ import { sword, hero, enemy, encounter, tileMap, geometry, defensiveGeometry } f
   assert.ok(result[1].conditions.some(c=>c.name==='Grabbed'&&c.sourceId==='other'));
   assert.equal(result[1].conditions.some(c=>c.name==='Prone'),degree==='success'||degree==='criticalSuccess');
  }
+ const heldTarget={...t,conditions:[owned]};
+ const snapshot=initialCombatantSnapshot([a,heldTarget]);
+ const req=suplexRequest('suplex-critical',a.id,t.id,fist.id);
+ const pre=previewBasicAction(snapshot,req,geometry);
+ assert.ok(pre.route==='resolver'&&pre.result.allowed,JSON.stringify(pre));
+ const dice=()=>{let i=0;return {next:()=>i++===0?.999999:.5};};
+ const normal=dispatchCombatAction(snapshot,strikeRequest('suplex-control',a.id,t.id,fist.id),0,geometry,dice()).snapshot;
+ const result=dispatchCombatAction(snapshot,req,0,geometry,dice()).snapshot;
+ assert.equal(result.receipts[0]?.status,'completed');
+ assert.equal(result.state[0].actionsRemaining,2);
+ assert.equal(result.state[0].attacksThisTurn,1);
+ assert.ok(result.state[1].conditions.some(c=>c.name==='Prone'));
+ assert.ok(!result.state[1].conditions.some(c=>c.name==='Grabbed'));
+ const amount=(s:typeof result)=>Number(s.receipts[0].events.find(e=>e.type==='damage.before')?.data.amount);
+ assert.equal(amount(result)-amount(normal),8); // two d6 showing 4 each; not doubled
+ const weak={...a,weapons:[{...fist,attackBonus:-30}]};
+ const miss=dispatchCombatAction(initialCombatantSnapshot([weak,heldTarget]),suplexRequest('suplex-miss',a.id,t.id,fist.id),0,geometry,{next:()=>0}).snapshot;
+ assert.equal(miss.receipts[0]?.status,'completed');
+ assert.equal(miss.state[0].actionsRemaining,2);
+ assert.equal(miss.state[0].attacksThisTurn,1);
+ assert.ok(!miss.state[1].conditions.some(c=>c.name==='Grabbed'||c.name==='Prone'));
+ assert.equal(miss.state[1].currentHp,heldTarget.currentHp);
 }
 
 import { directSpell, directCaster, spellHero, spellGeometry, spellSelection } from './rules-atomic-strike.spell-transactions.cases';
