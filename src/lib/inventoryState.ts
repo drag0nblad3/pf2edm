@@ -309,7 +309,7 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
   const rec = exact ?? lookupEquipmentByName(cleanName) ?? lookupEquipmentByName(stripItemRunes(cleanName));
   const choiceRule=exact?.id&&Object.hasOwn(temporaryMutagenSkillRules,exact.id)?temporaryMutagenSkillRules[exact.id]:undefined;
   const energy=energyProfile(exact?.id);
-  const ordinaryDoseCategory=exact?.id==='equipment:hGw7Q1y2IEXRGAfv'?'potion':exact?.id==='equipment:8g2U2PMC0lkPZEvq'?'elixir':undefined;
+  const ordinaryDoseCategory=exact?.id&&['equipment:hGw7Q1y2IEXRGAfv','equipment:N3jcmW5XzEJZQVtJ'].includes(exact.id)?'potion':exact?.id&&['equipment:8g2U2PMC0lkPZEvq','equipment:uG3xtNrs26scOVgW'].includes(exact.id)?'elixir':undefined;
   const mutagenDose=!!choiceRule||!!reviewedMutagen(exact?.id)||!!energy||!!ordinaryDoseCategory;
   if(mutagenDose&&input.category&&input.category!=='consumable'||mutagenDose&&input.carryState==='worn')return {ok:false,reason:'Mutagen doses must be consumables, held or stowed.'};
   if(input.mutagenCreationSkill!==undefined&&choiceRule?.phase!=='creation')return {ok:false,reason:'Creation choice is not authorized for this exact item.'};
