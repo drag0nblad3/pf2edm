@@ -309,7 +309,8 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
   const rec = exact ?? lookupEquipmentByName(cleanName) ?? lookupEquipmentByName(stripItemRunes(cleanName));
   const choiceRule=exact?.id&&Object.hasOwn(temporaryMutagenSkillRules,exact.id)?temporaryMutagenSkillRules[exact.id]:undefined;
   const energy=energyProfile(exact?.id);
-  const mutagenDose=!!choiceRule||!!reviewedMutagen(exact?.id)||!!energy;
+  const ordinaryDoseCategory=exact?.id==='equipment:hGw7Q1y2IEXRGAfv'?'potion':exact?.id==='equipment:8g2U2PMC0lkPZEvq'?'elixir':undefined;
+  const mutagenDose=!!choiceRule||!!reviewedMutagen(exact?.id)||!!energy||!!ordinaryDoseCategory;
   if(mutagenDose&&input.category&&input.category!=='consumable'||mutagenDose&&input.carryState==='worn')return {ok:false,reason:'Mutagen doses must be consumables, held or stowed.'};
   if(input.mutagenCreationSkill!==undefined&&choiceRule?.phase!=='creation')return {ok:false,reason:'Creation choice is not authorized for this exact item.'};
   if(choiceRule?.phase==='creation'&&!input.mutagenCreationSkill)return {ok:false,reason:'Choose the skill fixed when this Cognitive dose was created.'};
@@ -362,7 +363,7 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
   if(choiceRule?.phase==='creation'&&!creationChoice)return {ok:false,reason:'Invalid source-bound Cognitive creation skill.'};
   const energyChoice=energy?createdEnergyChoice(exact!.id,'mutagen-'+newEntry.id,input.mutagenCreationEnergy):undefined;
   if(energy&&!energyChoice)return {ok:false,reason:'Invalid source-bound Energy creation choice.'};
-  const mutagen:ConsumableItem|undefined=mutagenDose?{id:'mutagen-'+newEntry.id,name:exact!.n,equipmentSourceId:exact!.id,category:'elixir',quantity,usedThisSession:0,itemLevel:exact!.l,traits:exact!.t,...(creationChoice?{mutagenSkillChoice:creationChoice}:{}),...(energyChoice?{mutagenEnergyChoice:energyChoice}:{})}:undefined;
+  const mutagen:ConsumableItem|undefined=mutagenDose?{id:'mutagen-'+newEntry.id,name:exact!.n,equipmentSourceId:exact!.id,category:ordinaryDoseCategory??'elixir',quantity,usedThisSession:0,itemLevel:exact!.l,traits:exact!.t,...(creationChoice?{mutagenSkillChoice:creationChoice}:{}),...(energyChoice?{mutagenEnergyChoice:energyChoice}:{})}:undefined;
   if(mutagen){newEntry.linkedConsumableId=mutagen.id;newEntry.category='consumable';newEntry.hands=1;}
   const fuel=exact?.id===TORCH_SOURCE&&carryState==='stowed'?torchStock('fuel-'+newEntry.id,quantity):undefined;
   if(fuel){newEntry.linkedConsumableId=fuel.id;newEntry.category='consumable';newEntry.hands=1;}
