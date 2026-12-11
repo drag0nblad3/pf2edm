@@ -10,6 +10,7 @@ import {previewReviewedSaveAbility,executeReviewedSaveAbility,resumeReviewedSave
 import {validateExplicitSaveOutcomes} from './spellSaveOutcomes';
 import {bindEnemySaveCantrip,enemySaveCantripId,ENEMY_SAVE_CANTRIP_PREFIX} from './publishedEnemySaveSpells';
 import {validAbilityFrequency} from './abilityResources';
+import {freshlyRechargedBreath} from './publishedCriticalRecharge';
 import catalog from '../../../data/compendium/runtime-monster-save-abilities.json';
 
 const same=(a:unknown,b:unknown)=>equalJson(JSON.parse(JSON.stringify(a)) as Json,JSON.parse(JSON.stringify(b)) as Json);
@@ -141,12 +142,14 @@ export function routePublishedMonsterSave(snapshot:RuleSnapshot<Combatant[]>,r:A
  * reading opponent HP, saves or damage defenses. */
 export function* publishedMonsterSaveCandidates(snapshot:RuleSnapshot<Combatant[]>,actorId:string,id:string,g:SaveAbilityGeometry):Generator<ActionRequest>{
  const actor=snapshot.state.find(a=>a.id===actorId);
- if(!actor||actor.attacksThisTurn!==0)return;
+ if(!actor)return;
+ const recharged=actor.attacksThisTurn!==0?freshlyRechargedBreath(actor,g):undefined;
+ if(actor.attacksThisTurn!==0&&!recharged)return;
  const targets=snapshot.state.filter(a=>a.side==='pc'&&!a.defeated&&packTargetKnown(actor,a)).sort((a,b)=>Math.hypot(a.x-actor.x,a.y-actor.y)-Math.hypot(b.x-actor.x,b.y-actor.y));
  const placed=g.encounter.enemies.find(e=>e.id===actor.sourceEnemyId);
  const authored=placed&&!placed.compendiumId?placed.abilities.map((_,i)=>authoredMonsterSaveId(placed.id,i)):[];
  const cantrips=placed?.compendiumId?placed.abilities.filter(a=>a.type==='spell'&&a.spell?.isCantrip).map(a=>enemySaveCantripId(placed.id,a.name)):[];
- for(const key of [...byAction.keys(),FILTH_WAVE_ACTION,...authored,...cantrips]){
+ for(const key of recharged?[recharged]:[...byAction.keys(),FILTH_WAVE_ACTION,...authored,...cantrips]){
   const d=bindPublishedMonsterSave(actor,key,g);
   if(!d)continue;
   for(const target of targets){
