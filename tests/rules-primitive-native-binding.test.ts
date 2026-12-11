@@ -177,6 +177,7 @@ console.log('Reviewed independent fanout preserves native recipient outcome isol
 
 // Reuse the preexisting reviewed duration binder and native condition clock.
 import {tickConditionDurations,removeLiveConditionSource} from '../src/lib/rules/combat/conditionState';
+import {reconcileConditionDependencies} from '../src/lib/rules/integration/conditionDependencies';
 import {compilePrimitiveSteps} from '../src/lib/rules/core/primitiveCompositionCompiler.mjs';
 const timedRules=new RuleRegistry();
 const timedNative=nativePrimitiveCondition(id=>timedRules.action(id),(_state,origin,recipient)=>origin==='caster'&&recipient==='target',()=>({kind:'combat',encounterId:'enc',turnOwnerId:'caster',phase:'during-turn',turnCapOnly:true}));
@@ -232,5 +233,31 @@ import './rules-primitive-listed-healing.cases';
   const immune={...initial,state:initial.state.map(a=>a.id==='target'?{...a,conditions:[other],immunities:['frightened']}:a)};
   const skipped=conditionResolver.execute(immune,tx,0,noDie);
   assert.equal(skipped.status,'completed');assert.equal(skipped.snapshot.state[1].conditions.some(c=>c.name==='Slowed'),false);
+  assert.equal(conditionResolver.execute(result.snapshot,tx,0,noDie).status,'replayed');
+ }
+
+ // Effective lifetime survives another source's active parent, but expires
+ // permanently at the first boundary where the last parent is gone.
+ {
+  const steps=[{primitive:'condition.apply',result:'parent',input:{recipient:'recipient',conditionId:'conditions:frightened',name:'Frightened',value:2}},
+   {primitive:'condition.apply',using:'parent',input:{recipient:'recipient',conditionId:'conditions:slowed',name:'Slowed',value:1,lifetimeBinding:{kind:'effective-condition',conditionId:'conditions:frightened',name:'Frightened'}}}];
+  assert.ok(isJson(steps));
+  const review:PrimitiveActionReview={...conditionReview,steps,action:{...conditionReview.action,id:'effective-condition'}};
+  const authority:NativeConditionReview={identities:{'conditions:frightened':'Frightened','conditions:slowed':'Slowed'}};
+  const bound=conditionRegistry.bind({...conditionCandidate,steps},review,authority);
+  assert.ok(bound.ok,JSON.stringify(bound));conditionRules.registerAction(bound.definition);
+  const tx={...fearReq,id:'effective-condition-tx',actionId:review.action.id};
+  const result=conditionResolver.execute(initial,tx,0,noDie);
+  assert.equal(result.status,'completed',JSON.stringify(result));
+  const target=result.snapshot.state[1],parent=target.conditions.find(c=>c.name==='Frightened')!,child=target.conditions.find(c=>c.name==='Slowed')!;
+  assert.ok(parent&&child);assert.equal(child.expiresWhileCondition,'Frightened');assert.equal(child.expiresWithCondition,undefined);
+  const other={...parent,sourceId:'other',applicationId:'other-fear'};
+  const retained=removeLiveConditionSource([...target.conditions,other],'Frightened','caster',parent.applicationId);
+  assert.ok(retained.includes(child));assert.ok(retained.includes(other));
+  assert.deepEqual(removeLiveConditionSource(retained,'Frightened','other',other.applicationId),[]);
+  assert.deepEqual(reconcileConditionDependencies([child,{...other,value:0}]),[{...other,value:0}]);
+  const cycleParent={...parent,expiresWhileCondition:'Slowed' as const};
+  assert.deepEqual(reconcileConditionDependencies([cycleParent,child]),[]);
+  assert.deepEqual(reconcileConditionDependencies([cycleParent,child,other]),[cycleParent,child,other]);
   assert.equal(conditionResolver.execute(result.snapshot,tx,0,noDie).status,'replayed');
  }

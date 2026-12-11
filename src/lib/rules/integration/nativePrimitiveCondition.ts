@@ -32,8 +32,8 @@ export interface NativeConditionReview {
 // lifetime; absent that authority, do not assume they last indefinitely.
 // Drained and Doomed are reduced by the shared full-night-rest vitality policy.
 const intrinsicRecovery=new Set(['Frightened','Stunned','Prone','Sickened','Fatigued','Drained','Doomed']);
-type LinkedLifetime={effectId:string;damageType:string}|{effectId:string;conditionName:ConditionInstance['name']};
-const linkedLifetime=(v:unknown):v is LinkedLifetime=>exact(v,['effectId','damageType'])&&isNonemptyString(v.effectId)&&isNonemptyString(v.damageType)||exact(v,['effectId','conditionName'])&&isNonemptyString(v.effectId)&&isNonemptyString(v.conditionName)&&v.conditionName!=='Persistent Damage';
+type LinkedLifetime={effectId:string;damageType:string}|{effectId:string;conditionName:ConditionInstance['name'];effective?:true};
+const linkedLifetime=(v:unknown):v is LinkedLifetime=>exact(v,['effectId','damageType'])&&isNonemptyString(v.effectId)&&isNonemptyString(v.damageType)||(exact(v,['effectId','conditionName'])||exact(v,['effectId','conditionName','effective'])&&v.effective===true)&&isNonemptyString(v.effectId)&&isNonemptyString(v.conditionName)&&v.conditionName!=='Persistent Damage';
 const nonnegative=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
 const validDC=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>0;
 type ClockProvider=(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource)=>DurationBindingContext['clock']|undefined;
@@ -70,7 +70,7 @@ export function bindReviewedConditionOperation(op:PrimitiveOperation,authority:N
    if(link!==undefined){
     if(!lifetimeProducer||lifetimeProducer.id!==d.producerId||lifetimeProducer.scope!=='target')return {ok:false,reason:'Missing exact prior recipient grant'};
     if(exact(link,['kind','damageType'])&&link.kind==='prior-persistent'&&isNonemptyString(link.damageType)&&lifetimeProducer.type==='damage.apply'&&Array.isArray(lifetimeProducer.data.persistent)&&lifetimeProducer.data.persistent.some(p=>isRecord(p)&&p.type===link.damageType))lifetime={effectId:lifetimeProducer.id,damageType:link.damageType};
-    else if(exact(link,['kind','conditionId','name'])&&link.kind==='prior-condition'&&isNonemptyString(link.conditionId)&&isNonemptyString(link.name)&&link.name!=='Persistent Damage'&&link.name!==d.name&&link.conditionId!==d.conditionId&&authority.identities[link.conditionId]===link.name&&lifetimeProducer.type==='condition.apply'&&lifetimeProducer.data.conditionId===link.conditionId&&lifetimeProducer.data.name===link.name)lifetime={effectId:lifetimeProducer.id,conditionName:authority.identities[link.conditionId]};
+    else if(exact(link,['kind','conditionId','name'])&&(link.kind==='prior-condition'||link.kind==='effective-condition')&&isNonemptyString(link.conditionId)&&isNonemptyString(link.name)&&link.name!=='Persistent Damage'&&link.name!==d.name&&link.conditionId!==d.conditionId&&authority.identities[link.conditionId]===link.name&&lifetimeProducer.type==='condition.apply'&&lifetimeProducer.data.conditionId===link.conditionId&&lifetimeProducer.data.name===link.name)lifetime={effectId:lifetimeProducer.id,conditionName:authority.identities[link.conditionId],...(link.kind==='effective-condition'?{effective:true as const}:{})};
     else return {ok:false,reason:'Missing exact prior condition or persistent grant'};
    }else if(lifetimeProducer)return {ok:false,reason:'Unexpected lifetime dependency'};
    const timing=authority.durations?.[op.id];
@@ -136,9 +136,10 @@ export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinit
    const parentId=JSON.stringify([transactionId,data.lifetime.effectId,recipientId]);
    const link=data.lifetime;
    const name='damageType' in link?'Persistent Damage':link.conditionName;
-   const parent=recipient.conditions.find(c=>c.name===name&&c.sourceId===originId&&c.applicationId===parentId&&(!('damageType' in link)||c.damageType?.toLowerCase()===link.damageType)&&(c.value??1)>0);
+   const effective='conditionName' in link&&link.effective===true;
+   const parent=recipient.conditions.find(c=>c.name===name&&(effective||c.sourceId===originId&&c.applicationId===parentId)&&(!('damageType' in link)||c.damageType?.toLowerCase()===link.damageType)&&(c.value??1)>0);
    if(!parent)return {state:[...state],applied:false};
-   condition={...condition,expiresWithCondition:{name,sourceId:originId,applicationId:parentId,...('damageType' in link?{damageType:link.damageType}:{})}};
+   condition=effective?{...condition,expiresWhileCondition:name}:{...condition,expiresWithCondition:{name,sourceId:originId,applicationId:parentId,...('damageType' in link?{damageType:link.damageType}:{})}};
   }
   const next=settleCombatConditionGrants(state,recipientId,[condition],{sourceId:originId,applicationId});
   return {state:next,applied:next.find(a=>a.id===recipientId)!.conditions.some(c=>c.name===data.condition.name&&c.sourceId===originId&&c.applicationId===applicationId)};
