@@ -1,4 +1,8 @@
 import {waterFootprint} from '../lib/rules/combat/waterMovement';
+import {constructClimbSpeed} from '../lib/rules/integration/constructCompanion';
+import {autonomousConstructAction} from '../lib/rules/integration/constructCompanion';
+import {isPrototypeConstruct} from '../lib/rules/integration/constructCompanion';
+import {reviewedSwimSpeed} from '../lib/rules/combat/waterMovement';
 import {reviewedFlySpeed} from '../lib/rules/combat/reachability';
 import {quickJumpAvailable,horizontalLeapDistance} from '../lib/rules/combat/jumping';
 import {
@@ -15,7 +19,7 @@ export function CombatBoardMovementTab({context}: {context:TacticalBoardViewCont
                         {/* TAB: Movement */}
                         {actionTab === 'move' && (
                           <div className="grid grid-cols-3 sm:grid-cols-2 gap-1.5">
-                            {movementActions.filter(m=>hasCondition(activeCombatant,'Prone')?m.mode==='crawl':m.mode!=='crawl'&&(m.mode!=='quick_jump'||quickJumpAvailable(activeCombatant))&&(m.mode!=='leap'||horizontalLeapDistance(activeCombatant)>0)&&(m.mode!=='swim'||waterFootprint(activeCombatant,tileMap))&&(m.mode==='fly'?reviewedFlySpeed(activeCombatant)!==undefined:reviewedFlySpeed(activeCombatant)===undefined)).map((m) => (
+                            {movementActions.filter(m=>!autonomousConstructAction(activeCombatant)||m.mode==='stride').filter(m=>hasCondition(activeCombatant,'Prone')?m.mode==='crawl':m.mode!=='crawl'&&(m.mode!=='quick_jump'||quickJumpAvailable(activeCombatant))&&(m.mode!=='leap'||horizontalLeapDistance(activeCombatant)>0)&&(m.mode!=='swim'||waterFootprint(activeCombatant,tileMap)&&(!isPrototypeConstruct(activeCombatant)||reviewedSwimSpeed(activeCombatant)!==undefined))&&(m.mode==='fly'?reviewedFlySpeed(activeCombatant)!==undefined:reviewedFlySpeed(activeCombatant)===undefined||isPrototypeConstruct(activeCombatant))).map((m) => (
                               <button
                                 key={m.mode}
                                 type="button"
@@ -40,7 +44,7 @@ export function CombatBoardMovementTab({context}: {context:TacticalBoardViewCont
                             ))}
                             {!hasCondition(activeCombatant,'Prone')&&(['climb','tumble','quick_jump','sneak'] as const).map(mode=>{
                               const skill=mode==='tumble'?'acrobatics':mode==='sneak'?'stealth':'athletics';
-                              if(mode==='quick_jump'&&!quickJumpAvailable(activeCombatant))return null;
+                              if(mode==='quick_jump'&&!quickJumpAvailable(activeCombatant)||mode==='climb'&&constructClimbSpeed(activeCombatant)!==undefined)return null;
                               const fixed=assuranceResult(activeCombatant,skill,activeCombatant.level,activeCombatant.skillRanks?.[skill]??0);
                               if(fixed===undefined)return null;
                               const chosen=moveAssurance?.actorId===activeCombatant.id&&moveAssurance.mode===mode&&moveMode===mode;
@@ -71,7 +75,7 @@ export function CombatBoardMovementTab({context}: {context:TacticalBoardViewCont
                                   accent: 'blue',
                                   sections: [{ heading: 'PF2e Rule', body: 'Take Cover raises standard cover to greater cover (+4 circumstance to AC, Reflex and Stealth), or gives +2 when you have no cover (or +4 against ranged attacks while prone). Lasts until you move, attack, become unconscious, or end it.' }],
                                 }))}
-                                disabled={activeActionsRemaining < 1}
+                                disabled={activeActionsRemaining < 1||!canPay(activeCombatant,1)}
                                 onClick={() => {
                                   spendActions(activeCombatant.id, 1);
                                   setCombatants((prev) =>

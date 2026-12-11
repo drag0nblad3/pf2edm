@@ -24,3 +24,9 @@ assert.equal(bindReviewedPrimitiveActivity(review,{...review,sourceFingerprint:'
 assert.equal(bindReviewedPrimitiveActivity(review,{...review,binding:{...review.binding,plan:{...review.binding.plan,mapTiming:'deferred'}}}).ok,false);
 assert.equal(bindReviewedPrimitiveActivity(review,{...review,binding:{...review.binding,plan:{...review.binding.plan,steps:[{actionId:'basic:stride'},{actionId:'basic:strike'}]}}}).ok,false);
 console.log('Translated subordinate activity reuses native child scheduling and parent payment binding');
+
+const tacticBinding={parentActionId:parent.actionId,plan:{id:'tactic-plan',mapTiming:'sequential' as const,steps:[{actionId:'basic:strike',optional:true,delegatedPayment:'reaction' as const}]},coveredActionCostIds:[['strike:action']]};
+const tactic=createActivity(tacticBinding.plan,parent.id),activeTactic=startActivityStep(tactic,tactic.revision);
+const ally=bindReviewedActivityChild(activeTactic.activity,activeTactic.activity.revision,parent,tacticBinding,{targetIds:['enemy'],delegation:{recipientId:'ally',grantId:'tactic-grant'}});
+assert.equal(ally.request.actorId,'ally');assert.equal(ally.mode,'reaction');assert.deepEqual(ally.delegation,{recipientId:'ally',grantId:'tactic-grant',payment:'reaction'});
+assert.throws(()=>bindReviewedActivityChild(activeTactic.activity,activeTactic.activity.revision,parent,tacticBinding,{targetIds:['enemy']}));

@@ -4,7 +4,7 @@
  */
 /** @typedef {import('./contracts').RuleEvent} RuleEvent */
 /** @typedef {import('./contracts').ReactionChoice} ReactionChoice */
-/** @typedef {{event: RuleEvent, moveInstanceId?: string, decided: string[], active: ReactionChoice | null, disrupted: boolean}} Frame */
+/** @typedef {{event: RuleEvent, moveInstanceId?: string, decided: string[], active: ReactionChoice | null, disrupted: boolean, responseAccepted?: boolean}} Frame */
 /** @typedef {{transactionId: string, revision: number, frames: Frame[], seenEvents: string[], moveOpportunities: string[]}} Schedule */
 function requireThat(ok, message) { if (!ok) throw new Error(message); }
 const top = schedule => schedule.frames.at(-1);
@@ -42,6 +42,7 @@ export function previewEventWindow(schedule, candidates) {
   const frame = top(schedule);
   requireThat(frame, 'No open reaction window');
   if (frame.active) return {status: 'resolving', choice: structuredClone(frame.active)};
+  if(frame.event.data?.responsePolicy==='first-accepted'&&frame.responseAccepted===true)return {status:'closable',disrupted:frame.disrupted};
   const ids = new Set(), eligible = [];
   for (const candidate of candidates) {
     requireThat(candidate.eventId === frame.event.id && candidate.id && candidate.reactorId && candidate.actionId, 'Invalid reaction candidate');
@@ -78,6 +79,7 @@ export function finishEventReaction(schedule, expectedRevision, choiceId, disrup
   const frame = top(next);
   requireThat(frame?.active && frame.active.id === choiceId, 'Reaction not active in current window');
   frame.active = null;
+  if(frame.event.data?.responsePolicy==='first-accepted')frame.responseAccepted=true;
   frame.disrupted ||= disruptsTrigger === true;
   return next;
 }

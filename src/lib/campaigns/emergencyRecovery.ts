@@ -1,6 +1,7 @@
-import type {CharacterSheet,ConditionInstance,SpellcasterProfile} from '../../types/pf2e';
+import type {CharacterSheet,ConditionInstance,DailyResources,SpellcasterProfile} from '../../types/pf2e';
 import {canParticipate,challengeModifier,projectSessionParty} from './challengeChecks';
 import {sessionVitality,sessionDeathMaximum,sessionRecoveryDc,projectSessionVitality,planSessionRecoveryRound} from '../rules/integration/sessionVitality';
+import {settleSheetDailyDying} from '../rules/integration/dailyOwnedResources';
 import {healHp,resolveRecovery,type Vitality} from '../rules/effects/vitality';
 import {resolveCheck,type DieRoller} from '../rules/resolution/checks';
 import {conditionRestrictions} from '../rules/effects/conditions';
@@ -22,14 +23,14 @@ import {ancestrySourceFacts} from '../characterSourceFacts';
 
 type Conditions=Record<string,ConditionInstance[]>;
 export type EmergencyAction={actorId:string;targetId:string;kind:'first-aid'|'dose'|'stabilize'|'heal';itemId?:string;rank?:number};
-type State={party:readonly CharacterSheet[];hp:Record<string,number>;conditions:Conditions;heroPoints:Record<string,number>;used:Record<string,string[]>;casters?:Record<string,SpellcasterProfile[]>};
+type State={party:readonly CharacterSheet[];hp:Record<string,number>;conditions:Conditions;heroPoints:Record<string,number>;used:Record<string,string[]>;casters?:Record<string,SpellcasterProfile[]>;daily?:Record<string,DailyResources>};
 const canonical=(s:string)=>s.toLowerCase().replace(/[’']/g,"'").trim();
 const heldHands=(pc:CharacterSheet)=>ensureCharacterInventory(pc).filter(i=>i.carryState==='held').reduce((n,i)=>n+(i.hands??1),0);
-function canAssist(pc:CharacterSheet){
+export function canAssist(pc:CharacterSheet){
  const effects=projectCombatConditions({conditions:pc.persistentConditions??[]});
  return canParticipate(pc)&&!pc.persistentConditions?.some(c=>['Grabbed','Confused','Fleeing','Controlled','Blinded'].includes(c.name))&&!conditionRestrictions(effects,{id:'emergency-aid',traits:['manipulate']}).length;
 }
-function toolkit(pc:CharacterSheet){
+export function emergencyFirstAidToolkit(pc:CharacterSheet){
  return ensureCharacterInventory(pc).some(i=>{
   if(i.quantity!==1||i.containerId||!['held','worn'].includes(i.carryState))return false;
   const source=resolveEquipmentReference(i.equipmentSourceId,[i.name],'equipment');
@@ -88,7 +89,7 @@ export function emergencyOptions(s:State):{action:EmergencyAction;label:string}[
   const physical=ordinaryCombatItems(actor),inventory=ensureCharacterInventory(actor);
   return patients.flatMap(patient=>{
    const rows:{action:EmergencyAction;label:string}[]=[];
-   if(patient.persistentConditions?.some(c=>c.name==='Dying')&&toolkit(actor)&&actor.skills?.medicine&&[0,2,4,6,8].includes(actor.skills.medicine.profRank))rows.push({action:{actorId:actor.id,targetId:patient.id,kind:'first-aid'},label:actor.name+' — First Aid for '+patient.name});
+   if(patient.persistentConditions?.some(c=>c.name==='Dying')&&emergencyFirstAidToolkit(actor)&&actor.skills?.medicine&&[0,2,4,6,8].includes(actor.skills.medicine.profRank))rows.push({action:{actorId:actor.id,targetId:patient.id,kind:'first-aid'},label:actor.name+' — First Aid for '+patient.name});
    if(living(patient)&&patient.persistentConditions?.some(c=>c.name==='Dying'))for(const spell of stabilizeOptions(actor,s.casters?.[actor.id])){
     rows.push({action:{actorId:actor.id,targetId:patient.id,kind:'stabilize',itemId:spell.key},label:actor.name+' — Stabilize '+patient.name});
    }
@@ -115,7 +116,7 @@ export function planEmergencyRound(s:State,actions:readonly EmergencyAction[],he
  const options=emergencyOptions(s);
  if(new Set(actions.map(a=>a.actorId)).size!==actions.length||new Set(actions.map(a=>a.targetId)).size!==actions.length||actions.some(a=>!options.some(o=>o.action.actorId===a.actorId&&o.action.targetId===a.targetId&&o.action.kind===a.kind&&o.action.itemId===a.itemId&&o.action.rank===a.rank))||heroic.some(id=>actions.some(a=>a.targetId===id)))return;
  if(new Set(heroic).size!==heroic.length||heroic.some(id=>!s.party.some(pc=>pc.id===id&&s.hp[id]===0&&s.conditions[id]?.some(c=>c.name==='Dying')&&!s.conditions[id]?.some(c=>c.name==='Dead'))||!Number.isSafeInteger(s.heroPoints[id])||s.heroPoints[id]<1||s.heroPoints[id]>3))return;
- const hp={...s.hp},conditions={...s.conditions},used={...s.used},casters={...s.casters},messages:string[]=[];
+ const hp={...s.hp},conditions={...s.conditions},used={...s.used},casters={...s.casters},daily={...s.daily},messages:string[]=[];
  // Check the complete chosen casting batch before consuming any randomness.
  const heals=new Map<string,NonNullable<ReturnType<typeof healPlan>>>();
  for(const action of actions.filter(a=>a.kind==='heal')){
@@ -131,7 +132,7 @@ export function planEmergencyRound(s:State,actions:readonly EmergencyAction[],he
   if(action.kind==='first-aid'){
    const dc=sessionRecoveryDc(target,before.dying)+5,check=resolveCheck({baseModifier:challengeModifier(actor,'medicine'),dc},roll);
    if(check.degree==='success'||check.degree==='criticalSuccess')after={...before,dying:0,wounded:before.wounded+1};
-   else if(check.degree==='criticalFailure')after=resolveRecovery(before,'failure',sessionDeathMaximum(target));
+   else if(check.degree==='criticalFailure'){const maximum=sessionDeathMaximum(target),settled=settleSheetDailyDying(target,daily[target.id]??target.daily,before,resolveRecovery(before,'failure',maximum),maximum);after=settled.vitality;if(settled.daily)daily[target.id]=settled.daily;}
    messages.push(actor.name+' First Aid: '+check.total+' vs DC '+dc+' — '+check.degree);
   }else if(action.kind==='stabilize'){
    const spell=stabilizeOptions(actor,casters[actor.id]).find(o=>o.key===action.itemId)!.spell;
@@ -161,7 +162,7 @@ export function planEmergencyRound(s:State,actions:readonly EmergencyAction[],he
   }
   hp[target.id]=after.dead?0:after.hp;conditions[target.id]=projectSessionVitality(conditions[target.id]??[],after);
  }
- const recovery=planSessionRecoveryRound(s.party,hp,conditions,s.heroPoints,heroic,roll);
+ const recovery=planSessionRecoveryRound(s.party,hp,conditions,s.heroPoints,heroic,roll,daily);
  if(!recovery&&!actions.length)return;
- return {hp,conditions:recovery?.conditions??conditions,heroPoints:recovery?.heroPoints??s.heroPoints,used,casters:s.casters?casters:undefined,messages:[...messages,...(recovery?.messages??[])]};
+ return {hp,conditions:recovery?.conditions??conditions,heroPoints:recovery?.heroPoints??s.heroPoints,daily:recovery?.daily??daily,used,casters:s.casters?casters:undefined,messages:[...messages,...(recovery?.messages??[])]};
 }

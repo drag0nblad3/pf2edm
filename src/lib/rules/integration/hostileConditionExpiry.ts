@@ -1,0 +1,28 @@
+import type {Combatant,ConditionInstance} from '../../../types/pf2e';
+import type {RuleSource,StateChange} from '../core/contracts';
+import {settleCombatConditionList} from './combatConditionGrants';
+import {settleLinkedVitality} from './dyingState';
+import {equalJson,isJson} from '../core/predicates';
+export const HOSTILE_CONDITION_EXPIRY='strike.hostile-condition-expiry';
+const key=(c:ConditionInstance)=>JSON.stringify([c.name,c.sourceId,c.applicationId,c.sourceHostilityExpiry]);
+/** The native action owner establishes that a real hostile action was used.
+ * Do not infer hostility from a name, target faction or arbitrary UI choice.
+ * Explicit source/recipient policy distinguishes Captivating Charm from the
+ * ordinary Fascinated condition. No unrelated applications are removed. */
+export function planHostileConditionExpiry(state:readonly Combatant[],occurrenceId:string,actorId:string,targetIds:readonly string[],source:RuleSource):StateChange[]{
+ if(!occurrenceId||!actorId||!targetIds.length||new Set(targetIds).size!==targetIds.length||new Set(state.map(c=>c.id)).size!==state.length||!state.some(c=>c.id===actorId)||targetIds.some(id=>!state.some(c=>c.id===id)))return [];
+ const targets=state.filter(c=>targetIds.includes(c.id));
+ return state.flatMap(recipient=>{
+  const keys=recipient.conditions.filter(c=>c.sourceId===actorId&&!!c.applicationId&&(c.sourceHostilityExpiry==='recipient'&&targetIds.includes(recipient.id)||c.sourceHostilityExpiry==='recipient-or-allies'&&targets.some(t=>t.side===recipient.side))).map(key);
+  if(!keys.length)return [];
+  return [{id:JSON.stringify([occurrenceId,recipient.id])+':hostile-expiry',type:HOSTILE_CONDITION_EXPIRY,entityId:recipient.id,source,data:{occurrenceId,actorId,targetIds:[...targetIds],keys}}];
+ });
+}
+export function applyHostileConditionExpiry(state:readonly Combatant[],change:StateChange):Combatant[]{
+ const d=change.data;
+ if(change.type!==HOSTILE_CONDITION_EXPIRY||typeof d.occurrenceId!=='string'||typeof d.actorId!=='string'||!Array.isArray(d.targetIds)||!d.targetIds.every(t=>typeof t==='string')||!Array.isArray(d.keys)||!d.keys.every(k=>typeof k==='string'))throw Error('Invalid hostility expiry receipt');
+ const expected=planHostileConditionExpiry(state,d.occurrenceId,d.actorId,d.targetIds as string[],change.source).find(c=>c.entityId===change.entityId);
+ if(!expected||expected.id!==change.id||!isJson(expected.data)||!equalJson(expected.data,change.data))throw Error('Unbound hostility expiry');
+ const keys=new Set(d.keys);
+ return settleLinkedVitality(state,change.entityId,(actor,peer)=>settleCombatConditionList(actor,actor.conditions.filter(c=>!keys.has(key(c))),peer));
+}

@@ -59,6 +59,11 @@ const actorValue: RuleElementHandler = {
         return invalid(element,'Expected a bound breath capacity upgrade');
       return {actorValues:[{id:element.id,source:element.source,selector,mode,value}]};
     }
+    if(selector==='dying-maximum'){
+      if(Object.keys(element.data).length!==3||mode!=='override'||value!==5||context.roll?.selector!==selector||context.roll.kind!=='other'||context.roll.subjectId!==context.actorId||context.targetIds.length!==0)
+        return invalid(element,'Expected a bound literal maximum Dying threshold');
+      return {actorValues:[{id:element.id,source:element.source,selector,mode,value}]};
+    }
     if(selector==='recovery-dc-base'){
       if(Object.keys(element.data).length!==3||mode!=='subtract'||context.roll?.selector!==selector||
          context.roll.kind!=='other'||context.roll.subjectId!==context.actorId||context.targetIds.length!==0||

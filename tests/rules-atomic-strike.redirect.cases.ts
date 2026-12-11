@@ -1,0 +1,215 @@
+import type {WeaponAttack} from '../src/types/pf2e';
+import assert from 'node:assert/strict';
+import {hero,enemy,defensiveGeometry,sword} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
+import {initialCombatantSnapshot,strikeRequest,dispatchCombatAction,resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
+import {INTERCEPT_ATTACK} from '../src/lib/rules/integration/guardianActions';
+import {redirectPhysicalDamageInput} from '../src/lib/rules/integration/damageRedirection';
+import {resolveCombatDamageMitigation} from '../src/lib/rules/integration/combatDamage';
+const guardianSheet=buildCharacterSheetFromDraft(createRecommendedDraft('Guardian',1));
+const defender={...hero,currentHp:100,maxHp:100,resistances:[{type:'slashing',value:10}]};
+const guardian={...hero,id:'guardian',name:'Guardian',className:'Guardian',feats:guardianSheet.feats,x:0,y:1,currentHp:100,maxHp:100,resistances:[{type:'slashing',value:3}]};
+const second={...guardian,id:'guardian-2',x:1,y:1};
+const actors=[enemy,defender,guardian,second];
+const raw={targetId:defender.id,rawDamage:20,damageType:'slashing',extra:{packets:[{type:'slashing',amount:20}],attackerId:enemy.id}};
+const redirect=redirectPhysicalDamageInput(actors,raw,guardian.id);
+assert.ok(redirect);
+assert.equal(resolveCombatDamageMitigation(actors,defender,raw).total,10);
+assert.equal(resolveCombatDamageMitigation(actors,guardian,redirect).total,17);
+assert.equal(redirectPhysicalDamageInput(actors,{...raw,extra:{...raw.extra,blockHardness:2}},guardian.id),undefined);
+const request=strikeRequest('redirect-test',enemy.id,defender.id,sword.id);
+const rng={next:()=>0.5};
+const start=initialCombatantSnapshot(actors);
+const pending=dispatchCombatAction(start,request,0,defensiveGeometry,rng);
+assert.ok(pending.snapshot.pending,JSON.stringify(pending.route));
+const prompt=pendingCombatPrompt(pending.snapshot)!;
+assert.equal(prompt.choices[0].actionId,INTERCEPT_ATTACK);
+assert.equal(prompt.reactorId,guardian.id);
+const accept=combatPromptDecision(prompt,prompt.choices[0].id);
+const done=resumeCombatAction(pending.snapshot,accept,pending.snapshot.revision,defensiveGeometry,rng);
+assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route));
+const state=done.snapshot.state;
+assert.equal(state.find(c=>c.id===defender.id)?.currentHp,100);
+assert.equal(state.find(c=>c.id===guardian.id)?.reactionAvailable,false);
+assert.equal(state.find(c=>c.id===second.id)?.reactionAvailable,true);
+const receipt=done.snapshot.receipts[0],packet=receipt.changes.find(c=>c.type==='strike.damage')!;
+assert.equal(packet.entityId,guardian.id);
+assert.equal(state.find(c=>c.id===guardian.id)?.currentHp,100-Math.max(0,Number(packet.data.amount)-3));
+assert.equal(receipt.changes.filter(c=>c.type==='strike.redirect-recipient').length,1);
+assert.deepEqual(resumeCombatAction(done.snapshot,accept,pending.snapshot.revision,defensiveGeometry,rng).snapshot,done.snapshot);
+console.log('Guardian intercept uses original physical packets, exclusive response and new recipient mitigation');
+
+import type {Combatant,ConditionInstance} from '../src/types/pf2e';
+const expiryRecipient:ConditionInstance={name:'Fascinated',sourceId:enemy.id,applicationId:'recipient-only',sourceHostilityExpiry:'recipient'};
+const expiryAllies:ConditionInstance={...expiryRecipient,applicationId:'allies-too',sourceHostilityExpiry:'recipient-or-allies'};
+const unrelated:ConditionInstance={...expiryRecipient,sourceId:'someone-else',applicationId:'unrelated'};
+const fascinated={...hero,currentHp:100,maxHp:100,conditions:[expiryRecipient,expiryAllies,unrelated]};
+const ally={...hero,id:'other-hero',x:1,y:1};
+const hostileInitial=initialCombatantSnapshot([enemy,fascinated,ally]);
+for(const [target,remaining] of [[fascinated.id,['unrelated']],[ally.id,['recipient-only','unrelated']]] as const){
+ const result=dispatchCombatAction(hostileInitial,strikeRequest('hostile-'+target,enemy.id,target,sword.id),0,defensiveGeometry,rng);
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.deepEqual(result.snapshot.state.find(c=>c.id===fascinated.id)?.conditions.filter(c=>c.name==='Fascinated').map(c=>c.applicationId),remaining);
+}
+
+import {settleTurnBoundary} from '../src/lib/rules/integration/turnBoundary';
+import {guardianRestrictedReactionEligible,grantGuardianInitiativeReactions,spendGuardianRestrictedReaction} from '../src/lib/rules/integration/guardianReactionTime';
+const reactionTimeSheet=buildCharacterSheetFromDraft(createRecommendedDraft('Guardian',7));
+const reactionTimeGuardian={...guardian,level:7,feats:reactionTimeSheet.feats};
+const reactionEncounter={...defensiveGeometry.encounter,id:'reaction-time-test'};
+const reactionGeometry={...defensiveGeometry,encounter:reactionEncounter,strike:{...defensiveGeometry.strike,encounter:reactionEncounter}};
+const clock={encounterId:reactionEncounter.id};
+const reactionAction={id:INTERCEPT_ATTACK,traits:['guardian']};
+const beforeTurn=[enemy,reactionTimeGuardian,defender];
+const started=settleTurnBoundary(beforeTurn,enemy.id,1,new Set([enemy.id]),clock).state;
+const startedGuardian=started.find(a=>a.id===guardian.id)!;
+assert.equal(guardianRestrictedReactionEligible(startedGuardian,reactionAction,clock.encounterId),true);
+assert.equal(guardianRestrictedReactionEligible(startedGuardian,{id:'reaction:nimble-dodge',traits:[]},clock.encounterId),false);
+assert.equal(guardianRestrictedReactionEligible(startedGuardian,reactionAction,'different-encounter'),false);
+const afterGuardian=settleTurnBoundary(started,guardian.id,1,new Set([guardian.id]),clock).state;
+const afterDefender=settleTurnBoundary(afterGuardian,defender.id,1,new Set([defender.id]),clock).state;
+const reactionStart=initialCombatantSnapshot(afterDefender);
+const offered=dispatchCombatAction(reactionStart,strikeRequest('guardian-reaction-time',enemy.id,defender.id,sword.id),0,reactionGeometry,rng);
+assert.ok(offered.snapshot.pending,JSON.stringify(offered.route));
+const offer=pendingCombatPrompt(offered.snapshot)!;
+const paid=resumeCombatAction(offered.snapshot,combatPromptDecision(offer,offer.choices.find(c=>c.actionId===INTERCEPT_ATTACK)!.id),offered.snapshot.revision,reactionGeometry,rng);
+assert.equal(paid.snapshot.receipts[0]?.status,'completed');
+const paidGuardian=paid.snapshot.state.find(a=>a.id===guardian.id)!;
+assert.equal(paidGuardian.reactionAvailable,true);
+assert.equal(guardianRestrictedReactionEligible(paidGuardian,reactionAction,clock.encounterId),false);
+assert.ok(paid.snapshot.receipts[0].changes.some(c=>c.type==='strike.redirect-recipient'&&c.data.restricted===true));
+const nextGuardian=settleTurnBoundary(paid.snapshot.state,enemy.id,2,new Set([enemy.id]),clock).state.find(a=>a.id===guardian.id)!;
+assert.equal(guardianRestrictedReactionEligible(nextGuardian,reactionAction,clock.encounterId),true);
+console.log('Guardian Reaction Time grants and consumes an independent source-owned reaction through the actual turn and Strike transaction owners.');
+
+import {blocker} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+const restrictedBlocker={...startedGuardian,hasShieldBlock:true,shieldHeld:true,shield:blocker.shield,conditions:[{name:'Shield Raised' as const}],reactionAvailable:false,resistances:[]};
+const shieldStart=initialCombatantSnapshot([enemy,restrictedBlocker]);
+const shieldRequest=strikeRequest('guardian-restricted-shield',enemy.id,guardian.id,sword.id);
+const shieldPending=dispatchCombatAction(shieldStart,shieldRequest,0,reactionGeometry,rng);
+assert.ok(shieldPending.snapshot.pending,JSON.stringify(shieldPending.route));
+const shieldOffer=pendingCombatPrompt(shieldPending.snapshot)!;
+const shieldChoice=shieldOffer.choices.find(c=>c.actionId==='reaction:shield-block');
+assert.ok(shieldChoice);
+const shieldPaid=resumeCombatAction(shieldPending.snapshot,combatPromptDecision(shieldOffer,shieldChoice.id),shieldPending.snapshot.revision,reactionGeometry,rng);
+const shieldDeclined=resumeCombatAction(shieldPending.snapshot,combatPromptDecision(shieldOffer,null),shieldPending.snapshot.revision,reactionGeometry,rng);
+const blockActor=shieldPaid.snapshot.state.find(a=>a.id===guardian.id)!;
+const declineActor=shieldDeclined.snapshot.state.find(a=>a.id===guardian.id)!;
+assert.equal(shieldPaid.snapshot.receipts[0]?.status,'completed');
+assert.equal(shieldDeclined.snapshot.receipts[0]?.status,'completed');
+assert.equal(blockActor.currentHp,declineActor.currentHp+5);
+assert.equal(guardianRestrictedReactionEligible(blockActor,{id:'reaction:shield-block',traits:[]},clock.encounterId),false);
+assert.equal(guardianRestrictedReactionEligible(declineActor,{id:'reaction:shield-block',traits:[]},clock.encounterId),true);
+assert.equal(declineActor.shield?.currentHp,100);
+
+
+// The linked defensive ephemeral modifier is applied to the actual enemy
+// attack roll, not stored as AC or a persistent attacker condition.
+import {SHIFT_IMMANENCE,applyExemplarSparkChange} from '../src/lib/rules/integration/exemplarSpark';
+import {scopedIncomingAttackModifiers} from '../src/lib/rules/imports/scopedClassRules';
+{
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Exemplar',3));
+ const exemplar={...hero,className:'Exemplar',level:3,feats:sheet.feats,currentHp:100,maxHp:100};
+ const eye='class-features:Em5gwwyVHql9cSW2';
+ const active=applyExemplarSparkChange([exemplar],{id:'eye-test',type:'exemplar.spark',entityId:exemplar.id,
+  source:{id:SHIFT_IMMANENCE,kind:'class',name:'Shift Immanence'},
+  data:{encounterId:'eye-encounter',round:1,nextIkon:eye,dice:[]}})[0];
+ const before=(target:Combatant,attacker=enemy)=>{
+  const result=dispatchCombatAction(initialCombatantSnapshot([attacker,target]),
+   strikeRequest('eye-strike',attacker.id,target.id,sword.id),0,defensiveGeometry,rng);
+  assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+  return result.snapshot.receipts[0].events.find(e=>e.type==='check.before'&&e.data.kind==='attack')!.data.bonus;
+ };
+ assert.equal(Number(before(exemplar))-Number(before({...active,feats:sheet.feats})),1);
+ assert.equal(before({...active,feats:sheet.feats},{...enemy,immunities:['mental']}),before(exemplar));
+ assert.equal(scopedIncomingAttackModifiers(enemy,active,true,true).length,0);
+ assert.equal(scopedIncomingAttackModifiers(enemy,active,false,false).length,0);
+ assert.equal(scopedIncomingAttackModifiers({...enemy,traits:['mindless']},active,false,true).length,0);
+ assert.equal(scopedIncomingAttackModifiers(enemy,{...active,feats:[]},false,true).length,0);
+}
+
+import {CAPTIVATING_CHARM,exemplarSparkRequest} from '../src/lib/rules/integration/exemplarSpark';
+{
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Exemplar',3));
+ const exemplar:Combatant={...hero,className:'Exemplar',level:3,feats:sheet.feats,classDC:20};
+ const eye='class-features:Em5gwwyVHql9cSW2',scar='class-features:9mYcuun58wYNL1Ci';
+ const active=applyExemplarSparkChange([exemplar],{id:'charm-shift',type:'exemplar.spark',entityId:exemplar.id,source:{id:SHIFT_IMMANENCE,kind:'class',name:'Shift Immanence'},data:{encounterId:'charm-encounter',round:1,nextIkon:eye,dice:[]}})[0];
+ const encounter={...defensiveGeometry.encounter,id:'charm-encounter'};
+ const g={...defensiveGeometry,encounter,strike:{...defensiveGeometry.strike,encounter,turnOwnerId:active.id}};
+ const target:Combatant={...enemy,saves:{fortitude:5,reflex:5,will:5}};
+ const req=exemplarSparkRequest('captivating-charm',active.id,CAPTIVATING_CHARM,scar,target.id);
+ const initial=initialCombatantSnapshot([active,target]);
+ const cast=dispatchCombatAction(initial,req,0,g,{next:()=>0.45});
+ assert.ok(cast.route.route==='resolver'&&cast.route.result.status==='completed',JSON.stringify(cast.route));
+ assert.equal(cast.snapshot.state[0].actionsRemaining,1);
+ const fascinated=cast.snapshot.state[1].conditions.find(c=>c.name==='Fascinated');
+ assert.equal(fascinated?.sourceHostilityExpiry,'recipient');
+ assert.equal(fascinated?.expiresOnId,active.id);
+ assert.equal(fascinated?.vsId,active.id);
+ assert.equal(cast.snapshot.receipts[0].events.find(e=>e.type==='check.degree')?.data.dc,20);
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([exemplar,target]),req,0,g,rng).snapshot.revision,0);
+}
+
+import {projectCommanderBanner,COMMANDER_BANNER_ITEM} from '../src/lib/rules/integration/commanderBanner';
+import {ordinaryCombatItems} from '../src/lib/combatCarriedItems';
+import {commanderTacticRequest,STRIKE_HARD,RELOAD_TACTIC} from '../src/lib/rules/integration/commanderTactics';
+{
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Commander',1));
+ const heldSheet={...sheet,inventory:sheet.inventory?.map(i=>i.id===COMMANDER_BANNER_ITEM?{...i,carryState:'held' as const}:i)};
+ const commander:Combatant={...hero,id:'commander',className:'Commander',feats:sheet.feats,commanderBanner:projectCommanderBanner(heldSheet),carriedItems:ordinaryCombatItems(heldSheet),heldItemHands:{[COMMANDER_BANNER_ITEM]:1},daily:{preparedTactics:['Strike Hard!'],commanderSquadmateIds:['ally-sheet']},x:0,y:1};
+ const ally:Combatant={...hero,id:'ally',sourceCharacterId:'ally-sheet',actionsRemaining:2,attacksThisTurn:2};
+ const encounter={...defensiveGeometry.encounter,id:'tactics-encounter'};
+ const g={...defensiveGeometry,encounter,strike:{...defensiveGeometry.strike,encounter,turnOwnerId:commander.id,defensiveWindows:false,outcomeWindows:false}};
+ const request=commanderTacticRequest('strike-hard', {commanderId:commander.id,actionId:STRIKE_HARD,bannerConfirmed:true,recipients:[{recipientId:ally.id,weaponId:sword.id}],targetId:enemy.id});
+ const initial=initialCombatantSnapshot([commander,ally,enemy]);
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([{...commander,heldItemHands:{}},ally,enemy]),request,0,g,rng).snapshot.revision,0);
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([{...commander,commanderBanner:undefined},ally,enemy]),request,0,g,rng).snapshot.revision,0);
+ const result=dispatchCombatAction(initial,request,0,g,rng);
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.equal(result.snapshot.state.find(c=>c.id===commander.id)?.actionsRemaining,1);
+ assert.equal(result.snapshot.state.find(c=>c.id===ally.id)?.actionsRemaining,2);
+ assert.equal(result.snapshot.state.find(c=>c.id===ally.id)?.reactionAvailable,false);
+ assert.equal(result.snapshot.state.find(c=>c.id===ally.id)?.attacksThisTurn,2);
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([commander,{...ally,reactionAvailable:false},enemy]),request,0,g,rng).snapshot.revision,0);
+ const drilled=commanderTacticRequest('drilled-strike',{commanderId:commander.id,actionId:STRIKE_HARD,bannerConfirmed:true,recipients:[{recipientId:ally.id,weaponId:sword.id,drilled:true}],targetId:enemy.id});
+ const extra=dispatchCombatAction(initialCombatantSnapshot([commander,ally,enemy]),drilled,0,g,rng);
+ assert.ok(extra.route.route==='resolver'&&extra.route.result.status==='completed',JSON.stringify(extra.route));
+ assert.equal(extra.snapshot.state.find(c=>c.id===ally.id)?.reactionAvailable,true);
+}
+
+{
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Commander',1));
+ const commander={...hero,id:'reload-commander',className:'Commander',feats:sheet.feats,commanderBanner:projectCommanderBanner(sheet),daily:{preparedTactics:['Reload!'],commanderSquadmateIds:['reload-ally']},x:0,y:1};
+ const crossbow:WeaponAttack={...sword,id:'crossbow',name:'Crossbow',group:'crossbow',isRanged:true,reload:1,loaded:false,handsRequired:2,traits:[]};
+ const ally={...hero,id:'reload-ally',sourceCharacterId:'reload-ally',weapons:[crossbow],heldWeaponHands:{crossbow:2},shieldHeld:false,freeHands:0};
+ const encounter={...defensiveGeometry.encounter,id:'reload-tactic'};
+ const g={...defensiveGeometry,encounter,strike:{...defensiveGeometry.strike,encounter,turnOwnerId:commander.id,defensiveWindows:false,outcomeWindows:false}};
+ const req=commanderTacticRequest('reload-tactic-test',{commanderId:commander.id,actionId:RELOAD_TACTIC,bannerConfirmed:true,recipients:[{recipientId:ally.id,weaponId:crossbow.id}]});
+ const result=dispatchCombatAction(initialCombatantSnapshot([commander,ally]),req,0,g,rng);
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.equal(result.snapshot.state[0].actionsRemaining,2);
+ assert.equal(result.snapshot.state[1].weapons[0].loaded,true);
+ assert.equal(result.snapshot.state[1].reactionAvailable,false);
+ assert.equal(result.snapshot.state[1].actionsRemaining,ally.actionsRemaining);
+}
+
+{
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Guardian',1));
+ const base:Combatant={...hero,className:'Guardian',feats:sheet.feats,firstTurnStarted:false};
+ const id='ever-ready-encounter',action={id:INTERCEPT_ATTACK,traits:[]};
+ const ready=grantGuardianInitiativeReactions(base,id);
+ assert.equal(ready.reactionAvailable,false);
+ assert.equal(guardianRestrictedReactionEligible(ready,action,id),true);
+ assert.equal(guardianRestrictedReactionEligible(spendGuardianRestrictedReaction(ready,action,id),action,id),false);
+ const seven=buildCharacterSheetFromDraft(createRecommendedDraft('Guardian',7));
+ const double=grantGuardianInitiativeReactions({...base,level:7,feats:seven.feats},id);
+ const once=spendGuardianRestrictedReaction(double,action,id);
+ assert.equal(guardianRestrictedReactionEligible(once,action,id),true);
+ assert.equal(guardianRestrictedReactionEligible(spendGuardianRestrictedReaction(once,action,id),action,id),false);
+ const first=grantGuardianInitiativeReactions({...base,level:7,feats:seven.feats,firstTurnStarted:true},id);
+ assert.equal(first.reactionAvailable,true);
+ assert.equal(guardianRestrictedReactionEligible(first,action,id),true);
+}
+
+import './rules-atomic-strike.class-transactions.cases';
