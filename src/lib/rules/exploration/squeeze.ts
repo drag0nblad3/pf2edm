@@ -20,7 +20,7 @@ export function squeezeEligibility(actor:CharacterSheet,passage:SqueezePassage):
   const skill=actor.skills?.acrobatics;
   if(passage.fitsWithoutCheckAtOrBelow&&rank<=creatureSizeRank(passage.fitsWithoutCheckAtOrBelow))return {ok:true,requiresCheck:false,modifier:skill?.modifier??0};
   if(!canAttemptSkillAction(actor,skill?.profRank,passage.minimumRank??2))return {ok:false,reason:passage.minimumRank===6?'Requires master Acrobatics':'Requires trained Acrobatics'};
-  return {ok:true,requiresCheck:true,modifier:explorationSkillModifier(actor,'acrobatics')+stackModifiers(conditionModifiers(effects,{kind:'check',selector:'skill',attribute:'dex'})).total};
+  return {ok:true,requiresCheck:true,modifier:explorationSkillModifier(actor,'acrobatics','squeeze')+stackModifiers(conditionModifiers(effects,{kind:'check',selector:'skill',attribute:'dex'})).total};
 }
 export type SqueezeResolution={ok:false;reason:string}|{ok:true;crossed:boolean;stuck:boolean;minutes:number;degree?:DegreeOfSuccess;total?:number;rounds?:number};
 /** One authored exploration attempt, or one one-minute check to get unstuck.

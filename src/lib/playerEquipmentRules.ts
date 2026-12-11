@@ -1,3 +1,4 @@
+import {mutagenWeaponAvailable} from './rules/integration/mutagenWeapons';
 import {lightHandCount} from './rules/integration/illumination';
 import type { Combatant, WeaponAttack } from '../types/pf2e';
 import {weaponUsageHands,weaponAttachedToShield} from './weaponEquipmentFacts';
@@ -58,7 +59,7 @@ export function changeWeaponGrip(actor:HandState,w:WeaponAttack,hands:1|2){
 }
 export function weaponReady(actor:HandState&Partial<Pick<Combatant,'className'|'playerSubclass'|'playerSpecials'|'conditions'|'beastkinForm'>>,w:WeaponAttack){
  if(w.requiresBeastkinHybrid&&actor.beastkinForm!=='hybrid')return false;
- if(!bestialWeaponAvailable(actor,w))return false;
+ if(!bestialWeaponAvailable(actor,w)||!mutagenWeaponAvailable(actor.conditions??[],w))return false;
  if(!actor.heldWeaponHands)return true;
  if(!weaponHeld(actor,w))return false;
  if(isShieldAttachment(w)&&actor.shieldHeld!==undefined)return actor.shieldHeld;

@@ -1,4 +1,4 @@
-import {timedConsumableFearSuccessUpgrade,timedConsumablePerceptionModifiers,timedConsumableSkillModifiers,timedConsumableScopedSaveModifiers,timedConsumableSaveDrawbacks,timedConsumableFortitudeDegree,timedConsumableDexAttackModifiers,timedConsumableBombCoverReduction,timedConsumableWeaponAttackDrawbacks,type AfflictionSaveContext} from '../integration/timedConsumableEffects';
+import {timedConsumableFearSuccessUpgrade,timedConsumablePerceptionModifiers,timedConsumableSkillModifiers,timedConsumableScopedSaveModifiers,timedConsumableSaveDrawbacks,timedConsumableFortitudeDegree,timedConsumableDexAttackModifiers,timedConsumableBombCoverReduction,timedConsumableWeaponAttackDrawbacks,timedConsumableUnarmedAttackModifiers,type AfflictionSaveContext} from '../integration/timedConsumableEffects';
 import {lookupEquipment,isPublishedBomb} from '../../equipmentCompendium';
 import {armorSkillCandidates,armorSaveCandidates} from '../../armorCheckRules';
 import {weaponParryAC} from '../traits/weaponParry';
@@ -280,7 +280,7 @@ export function getEffectiveAttackBonus(
   if(alternate&&opts?.attackAttributeOverride&&opts.attackAttributeOverride!==alternate.attribute)throw Error('Conflicting Strike statistic attribute');
   const kickback=publishedKickbackModifiers(attacker,weapon);
   const attribute=alternate?.attribute??opts?.attackAttributeOverride??weaponConditionAttribute(weapon);
-  const dexItem=timedConsumableDexAttackModifiers(attacker.conditions,attribute);
+  const dexItem=[...timedConsumableDexAttackModifiers(attacker.conditions,attribute),...timedConsumableUnarmedAttackModifiers(attacker.conditions,weapon.traits)];
   const knownPotency=!alternate&&Number.isSafeInteger(weapon.potency)&&weapon.potency!>=0&&weapon.potency!<=4;
   const projectedDexItem=dexItem.length&&knownPotency?dexItem:[];
   const includedPotency=projectedDexItem.length&&knownPotency?weapon.potency!:0;

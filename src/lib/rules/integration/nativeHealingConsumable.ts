@@ -1,3 +1,4 @@
+import {canApplyBestialMutagen} from './mutagenWeapons';
 import {canApplyCognitiveMutagen} from '../../inventoryEncumbrance';
 import {reviewedMutagen,activeReviewedMutagens,planReviewedMutagenReplacement,hasUnreviewedEquipmentPolymorph} from './reviewedMutagenLifecycle';
 import {grantRecurringConsumableTemporaryHp,activateFullHealthTemporaryHp,reconcileCombatTemporaryHp} from './combatTemporaryHp';
@@ -77,6 +78,8 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   const item=itemFor(a,itemId);
   if(!item)return 'Drink consumable unavailable or unsupported';
   if(reviewedMutagen(item.equipmentSourceId)?.family==='cognitive'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||!canApplyCognitiveMutagen(recipient)))return 'Cognitive mutagen requires verified carrying capacity and elapsed clock';
+  if(reviewedMutagen(item.equipmentSourceId)?.family==='bestial'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||!canApplyBestialMutagen(recipient)))return 'Bestial mutagen requires verified unarmed attack statistics and elapsed clock';
+  if(reviewedMutagen(item.equipmentSourceId)?.family==='bendy-arm'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0))return 'Bendy-Arm requires a trusted elapsed clock';
   // Other polymorph owners and Mutagenist exceptions need their own independent authority.
   if(reviewedMutagen(item.equipmentSourceId)?.family==='quicksilver'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||sharedHpPartner(state,recipient)||!Number.isSafeInteger(recipient.level)||recipient.level!<1||recipient.level!>20||recipient.currentHp<=0||hasCondition(recipient,'Confused')))return 'Quicksilver requires a trusted clock, living recipient and independent HP pool';
   if(reviewedMutagen(item.equipmentSourceId)?.family==='juggernaut'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||sharedHpPartner(state,recipient)))return 'Juggernaut requires a trusted elapsed clock and independent HP pool';
