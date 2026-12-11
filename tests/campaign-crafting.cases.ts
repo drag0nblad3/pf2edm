@@ -87,3 +87,35 @@ for(const actor of [leatherworker,ordinaryCrafter]){
  assert.equal(settled.vaultItems?.some(v=>v.equipmentSourceId===leather.id)??false,actor.feats.length>0);
  assert.equal(getDowntimeBudget(settled,settled.roster[0]).remaining,10);
 }
+
+const additionalSpecialtyCases=[
+ ['blacksmithing','equipment:1k3AsSW7lpU0kEpY'],
+ ['blacksmithing','equipment:MKSeXwUm56c15MZa'],
+ ['blacksmithing','equipment:dfum7DpOEkwxwTsT'],
+ ['leatherworking','equipment:wx7WY6YGvgMphDL1'],
+ ['tailoring','equipment:zBYEU9E7034ENCmh'],
+ ['woodworking','equipment:OdVDPN9vIpu3Zud3'],
+ ['woodworking','equipment:hIgqLgH3YcLZBeoT'],
+ ['pottery','equipment:Hg7btiITMu6Zf2EU'],
+ ['weaving','equipment:oCLYbeDKhhv7yEzK'],
+ ['bookmaking','equipment:qCEOZ6109Yo34tRx'],
+ ['bookmaking','equipment:w4Hd6nunVVqw3GWj'],
+] as const;
+for(const [specialtyName,sourceId] of additionalSpecialtyCases){
+ const item=craftingChoices(leatherworker).find(g=>g.id===sourceId)!;
+ assert.ok(item,sourceId);
+ const owner={...leatherworker,feats:[classifyImportedFeat('Specialty Crafting','Skill',1,specialtyName)]};
+ assert.equal(craftProjectModifier(owner,item),5,sourceId);
+ assert.equal(craftProjectModifier({...owner,feats:[]},item),4,sourceId);
+ const c={...craftCampaign,roster:[owner]};
+ const plan=prepareCraftingProject(c,owner.id,sourceId,2,()=>exactRoll,'2026-12-11')!;
+ assert.ok(plan,sourceId);
+ const settled=settleCraftingProject(c,plan);
+ assert.equal(settled.vaultItems?.[0].equipmentSourceId,sourceId);
+ assert.equal(settled.vaultItems?.[0].quantity,item.pricePer);
+}
+// The source describes Morningstar as a mixed-material example: do not
+// invent a full Woodworking bonus. The exact item remains craftable.
+const mixed=craftingChoices(leatherworker).find(g=>g.id==='equipment:5fu6dCtqhdBnHNqh')!;
+assert.ok(mixed);
+assert.equal(craftProjectModifier({...leatherworker,feats:[classifyImportedFeat('Specialty Crafting','Skill',1,'woodworking')]},mixed),4);
