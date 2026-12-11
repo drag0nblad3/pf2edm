@@ -3,7 +3,7 @@ import {scopedClassModifiers,scopedClassDyingMaximum} from '../src/lib/rules/imp
 import {dyingMaximum} from '../src/lib/rules/integration/dyingState';
 import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
-import {SHIFT_IMMANENCE,NO_SCAR,MOMENT_UNENDING,ownedBodyIkons,empoweredBodyIkon,exemplarSparkIssue,applyExemplarSparkChange} from '../src/lib/rules/integration/exemplarSpark';
+import {SHIFT_IMMANENCE,NO_SCAR,MOMENT_UNENDING,ownedBodyIkons,empoweredBodyIkon,exemplarSparkIssue,applyExemplarSparkChange,settleInitiativeSpark} from '../src/lib/rules/integration/exemplarSpark';
 import {collectStrikeDamageRiders,consumeSuccessfulStrikeRiders,settleStrikeDamageRiders} from '../src/lib/rules/imports/strikeDamageRiders';
 import {advanceScopedEffects} from '../src/lib/rules/effects/sourceScopedEffects';
 import type {Combatant,WeaponAttack} from '../src/types/pf2e';
@@ -157,3 +157,29 @@ import {settleInitiativeDeed,oneShotDice,ONE_SHOT,livingFortificationAC,LIVING_F
  assert.equal(fray.actor.freeHands,0);
  assert.equal(settleInitiativeDeed([d],{...d,weapons:[blade]},geometry),undefined);
 }
+
+
+// The actual encounter initiative owner takes the free Shift once; the
+// ordinary frequency remains spent for round 1 without reducing actions.
+{
+ const levelOne=buildCharacterSheetFromDraft(createRecommendedDraft('Exemplar',1));
+ const initial={...actor,level:1,feats:levelOne.feats,currentHp:20,maxHp:20,actionsRemaining:3};
+ const first=ownedBodyIkons(initial)[0].publishedFeatSourceId!;
+ const chosen=settleInitiativeSpark(initial,'opening-initiative',first);
+ assert.ok(chosen);
+ assert.equal(empoweredBodyIkon(chosen),first);
+ assert.equal(chosen.actionsRemaining,3);
+ const another=ownedBodyIkons(initial).find(f=>f.publishedFeatSourceId!==first)!.publishedFeatSourceId!;
+ assert.ok(exemplarSparkIssue(chosen,SHIFT_IMMANENCE,another,{encounterId:'opening-initiative',round:1},chosen.id));
+ assert.equal(exemplarSparkIssue(chosen,SHIFT_IMMANENCE,another,{encounterId:'opening-initiative',round:2},chosen.id),undefined);
+ assert.equal(settleInitiativeSpark(chosen,'opening-initiative',another),undefined);
+ assert.equal(settleInitiativeSpark(initial,'opening-initiative','unowned'),undefined);
+ assert.equal(settleInitiativeSpark({...initial,feats:[]},'opening-initiative',first),undefined);
+ const logs:{actorName:string;summary:string;detail:string}[]=[];
+ const opened=settleClassInitiative([initial],{encounter:{id:'opening-initiative'} as import('../src/types/pf2e').CombatEncounterData,tileMap:new Map()},logs)[0];
+ assert.equal(empoweredBodyIkon(opened),first);
+ assert.equal(opened.actionsRemaining,3);
+ assert.equal(logs[0]?.summary,'Shift Immanence');
+}
+
+import {settleClassInitiative} from '../src/lib/rules/combat/encounterPartyFacts';
