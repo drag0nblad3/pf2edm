@@ -50,6 +50,29 @@ export function skillMovementAllowance(actor:Owner,action:string,speed:number,or
   .map(r=>Math.min(speed,Math.floor(speed*r.speedFraction/5)*5)));
 }
 
+/** Outcome-dependent distance contributions. Keep check outcomes separate
+ * from the movement budget; the consumer owns the roll and path settlement. */
+type OutcomeMovementRule={source:string;minimumLevel:number;skill:SkillKey;minimumRank:number;action:string;extraFt:Partial<Record<DegreeOfSuccess,number>>;fullSpeedRank?:number};
+const outcomeMovementRules:readonly OutcomeMovementRule[]=[
+ {source:'feats:P04Hw8E6WAWARKHP',minimumLevel:7,skill:'athletics',minimumRank:6,action:'climb',extraFt:{success:5,criticalSuccess:10},fullSpeedRank:8},
+];
+function activeOutcomeMovementRules(actor:Owner,action:string){
+ return outcomeMovementRules.filter(r=>r.action===action&&(actor.skillRanks?.[r.skill]??0)>=r.minimumRank&&owns(actor,r));
+}
+export function skillMovementHasFullSpeed(actor:Owner,action:string){
+ return activeOutcomeMovementRules(actor,action).some(r=>r.fullSpeedRank!==undefined&&(actor.skillRanks?.[r.skill]??0)>=r.fullSpeedRank);
+}
+export function skillOutcomeMovementAllowance(actor:Owner,action:string,speed:number,ordinary:number,degree:DegreeOfSuccess):number{
+ if(degree!=='success'&&degree!=='criticalSuccess')return 0;
+ if(skillMovementHasFullSpeed(actor,action))return speed;
+ return Math.max(ordinary,...activeOutcomeMovementRules(actor,action).map(r=>Math.min(speed,ordinary+(r.extraFt[degree]??0))));
+}
+export function climbMovementAllowance(actor:Owner,speed:number,degree:DegreeOfSuccess):number{
+ if(speed<=0)return 0;
+ const ordinary=5+5*Math.max(0,Math.floor(speed/20)-1)+(degree==='criticalSuccess'?5:0);
+ return skillOutcomeMovementAllowance(actor,'climb',speed,ordinary,degree);
+}
+
 /** Source-owned statistic alternatives for rolled skill actions. The calling
  * action provides its existing contextual modifier calculation. */
 type SkillSubstitution={source:string;minimumLevel:number;action:string;from:SkillKey;to:SkillKey};
