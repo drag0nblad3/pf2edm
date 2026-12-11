@@ -160,6 +160,8 @@ export interface ConditionInstance {
   durationRounds?: number;
   /** Absolute game-time expiry, mutually exclusive with a turn countdown. */
   expiresAtSeconds?: number;
+  /** Source-owned uninterrupted full-health observation; only advanced by an authoritative elapsed event. */
+  fullHpSinceSeconds?: number;
   expiresOnId?: string;
   expiresAt?: 'start' | 'end';
   /** Creature that caused it (e.g. the grappler for Grabbed). */

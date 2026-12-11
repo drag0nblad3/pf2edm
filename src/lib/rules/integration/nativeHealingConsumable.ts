@@ -1,5 +1,5 @@
 import {reviewedMutagen,activeReviewedMutagens,planReviewedMutagenReplacement,hasUnreviewedEquipmentPolymorph} from './reviewedMutagenLifecycle';
-import {grantRecurringConsumableTemporaryHp} from './combatTemporaryHp';
+import {grantRecurringConsumableTemporaryHp,activateFullHealthTemporaryHp,reconcileCombatTemporaryHp} from './combatTemporaryHp';
 import type {Combatant,ConsumableItem} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,RandomSource,StateChange,ReactionDecision,EventResolution,RuleEvent} from '../core/contracts';
 import {applyChanges,sameRequest,type RuleSnapshot} from '../core/transactions';
@@ -75,6 +75,7 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   const item=itemFor(a,itemId);
   if(!item)return 'Drink consumable unavailable or unsupported';
   // Other polymorph owners and Mutagenist exceptions need their own independent authority.
+  if(reviewedMutagen(item.equipmentSourceId)?.family==='juggernaut'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||sharedHpPartner(state,recipient)))return 'Juggernaut requires a trusted elapsed clock and independent HP pool';
   if(reviewedMutagen(item.equipmentSourceId)&&(recipient.compiledEffects?.groups.length||recipient.conditions.some(c=>c.sizeChange)||hasUnreviewedEquipmentPolymorph(recipient.conditions)||activeReviewedMutagens(recipient.conditions).length>1||recipient.className==='Alchemist'))return 'Mutagen recipient requires reviewed polymorph authority';
   if(item.healFormula&&recipient.voidHealing)return 'Invalid living allied healing recipient';
   if(!healingDoseReadiness(a,item).held)return 'Draw the owned healing consumable before drinking it';
@@ -110,9 +111,9 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   const incoming=timedConsumableGrant(item,g.nowSeconds,recipientId);
   const replacement=mutagen&&incoming?planReviewedMutagenReplacement(recipient.conditions,incoming,natural):undefined;
   const grant=replacement&&!replacement.apply?undefined:incoming;
-  const base=replacement?healed.state.map(c=>c.id===recipientId?{...c,conditions:replacement.conditions}:c):healed.state;
+  const base=replacement?healed.state.map(c=>c.id===recipientId?reconcileCombatTemporaryHp({...c,conditions:replacement.conditions}):c):healed.state;
   const effected=grant?settleCombatConditionGrants(base,recipientId,[grant]):base;
-  const next=reconcileCombatMutation(state,grant?effected.map(c=>c.id===recipientId?grantRecurringConsumableTemporaryHp(c,grant.sourceId):c):effected);
+  const next=reconcileCombatMutation(state,grant?effected.map(c=>c.id===recipientId?activateFullHealthTemporaryHp(grantRecurringConsumableTemporaryHp(c,grant.sourceId),grant.sourceId,g.nowSeconds):c):effected);
   assertRegenerationMutation(state,next,undefined,g.regeneration);
   return {next,amount,restored:healed.restored,counteract:replacement?.outcome};
  }
