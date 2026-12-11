@@ -3,9 +3,7 @@ import { ancestryIdentity, matchesAncestryFeat } from './ancestryFeatSlots';
 import { ALL_SKILLS } from './pf2eRules';
 import {acquiredClassChoiceRanks} from './sourceClassProgression';
 import { getClassWeaponRank, type WeaponProficiencyCategory } from './pf2eClassProgression';
-import type { ImportedFeat, SkillKey, ProficiencyRank, AttributeKey, WeaponAttack, SpellcasterProfile, WeaponGroup, Combatant, GridTile, DegreeOfSuccess, DamageComponent } from '../types/pf2e';
-import { heritageCantripOptions, resolveHeritageMagic, type HeritageMagicChoice } from './ancestryHeritageRules';
-import { resolveSpellEntry } from './pf2eCompendium';
+import type { ImportedFeat, SkillKey, ProficiencyRank, AttributeKey, WeaponAttack, WeaponGroup, Combatant, GridTile, DegreeOfSuccess, DamageComponent } from '../types/pf2e';
 import type { NumericModifier } from './rules/resolution/modifiers';
 import { normalizeRulesName, listCompendiumFeats, lookupCompendiumFeat } from './pf2eRulesCompendium';
 import {archetypeWeaponCategory} from './rules/imports/archetypeWeaponRules';
@@ -70,28 +68,7 @@ export function resolveGeneralTraining(feats:readonly ImportedFeat[],choice?:str
  const hit=lookupCompendiumFeat(choice);
  return hit&&generalTrainingOptions(feats.map(f=>f.name)).some(f=>f.n===hit.n)?hit:undefined;
 }
-export const ancestryMagicFeats=['Otherworldly Magic','First World Magic'] as const;
-export type AncestryMagicFeat=typeof ancestryMagicFeats[number];
-export type AncestryMagicChoices=Partial<Record<AncestryMagicFeat,string>>;
-export function ancestryFeatMagicTradition(feat:AncestryMagicFeat,ancestry:string,heritage:string,heritageChoice?:HeritageMagicChoice){
- if(feat==='Otherworldly Magic')return 'arcane' as const;
- const wellspring=heritage==='Wellspring Gnome'?resolveHeritageMagic(ancestry,heritage,heritageChoice):undefined;
- return wellspring?.required&&wellspring.complete?wellspring.tradition:'primal' as const;
-}
-export function ancestryFeatCantripOptions(feat:AncestryMagicFeat,ancestry:string,heritage:string,heritageChoice?:HeritageMagicChoice){
- return heritageCantripOptions(ancestryFeatMagicTradition(feat,ancestry,heritage,heritageChoice));
-}
-export function ancestryFeatInnateCasters(feats:readonly ImportedFeat[],ancestry:string,heritage:string,choices:AncestryMagicChoices|undefined,heritageChoice:HeritageMagicChoice|undefined,level:number,cha:number,rank:ProficiencyRank):SpellcasterProfile[]{
- const fixed=[{feat:'Moon May',spell:'Guidance'},{feat:'Virga May',spell:'Electric Arc'}].filter(r=>ancestryIdentity(heritage)==='changeling'&&hasNativeAncestryFeat(feats,r.feat)).map(r=>({name:r.feat+' (Innate)',tradition:'occult' as const,castingType:'innate' as const,ability:'cha' as const,attackBonus:level+Math.max(2,rank)+cha,spellDC:10+level+Math.max(2,rank)+cha,slotsMax:{},slotsUsed:{},spells:[resolveSpellEntry(r.spell,0,'occult',level,false,true)]}));
- return [...fixed,...ancestryMagicFeats.flatMap(feat=>{
-   if(!hasNativeAncestryFeat(feats,feat))return [];
-   const tradition=ancestryFeatMagicTradition(feat,ancestry,heritage,heritageChoice);
-   const choice=ancestryFeatCantripOptions(feat,ancestry,heritage,heritageChoice).find(s=>normalizeRulesName(s.n)===normalizeRulesName(choices?.[feat]??''));
-   if(!choice)return [];
-   const attackBonus=level+Math.max(2,rank)+cha;
-   return [{name:feat+' (Innate)',tradition,castingType:'innate' as const,ability:'cha' as const,attackBonus,spellDC:10+attackBonus,slotsMax:{},slotsUsed:{},spells:[resolveSpellEntry(choice.n,0,tradition,level,false,true)]}];
- })];
-}
+export {ancestryMagicFeats,ancestryFeatMagicTradition,ancestryFeatCantripOptions,ancestryFeatInnateCasters,type AncestryMagicFeat,type AncestryMagicChoices} from './ancestryFeatMagic';
 
 /** Reviewed native weapon familiarity, limited to actual granted feats.
  * The listed familiar weapons are the named exceptions to the ancestry-trait
