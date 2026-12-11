@@ -5,6 +5,7 @@ import {FIRST_ACTION_EXPIRY,applyFirstActionExpiry} from '../effects/firstAction
 import {INTERCEPT_CHANGE,INTERCEPT_CLEAR,applyInterceptChange} from './guardianIntercept';
 import {GUARDIAN_TAUNT,guardianTauntReady} from './guardianTaunt';
 import {reconcileExhaustedHeldItems,reconcilePackedEquipment} from '../../combatCarriedItems';
+import {reconcileMutagenWeapons} from './mutagenWeapons';
 import {reconcileCombatInventoryBulk} from '../../inventoryEncumbrance';
 import {WEAPON_PARRY,reconcileWeaponParry} from '../traits/weaponParry';
 import {applyWeaponParryChange} from './weaponParryAction';
@@ -89,7 +90,8 @@ const issue = (code: string, message: string): RuleIssue => ({ code, ruleId: RAI
 export const actorFor = (state: readonly Combatant[], id: string) => state.find(c => c.id === id);
 
 export function initialCombatantSnapshot(state: Combatant[]): CombatantSnapshot {
-  return { revision: 0, state, receipts: [] };
+  const projected=state.map(reconcileMutagenWeapons);
+  return { revision: 0, state:projected.every((a,i)=>a===state[i])?state:projected, receipts: [] };
 }
 
 /** All existing board combatant writes advance the same revision. Pending
@@ -110,7 +112,7 @@ export function payment(state: readonly Combatant[], actor: Combatant,actionId:s
   return paid&&owner?{ownerId:owner.id,regular:owner.actionsRemaining-paid.regularCost,tandem:paid.useTandem,quickened:paid.useQuickened}:null;
 }
 export function reconcileCombatMutation(state:readonly Combatant[],updated:Combatant[],nowSeconds?:number):Combatant[]{
-  return reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,recordOrdinaryCombatDeaths(state,updated,nowSeconds)))).map(reconcileCombatTemporaryHp).map(reconcileFullHealthTemporaryHp).map(reconcileExhaustedHeldItems).map(reconcilePackedEquipment).map(reconcileCombatInventoryBulk).map(reconcileWeaponParry);
+  return reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,recordOrdinaryCombatDeaths(state,updated,nowSeconds)))).map(reconcileCombatTemporaryHp).map(reconcileFullHealthTemporaryHp).map(reconcileExhaustedHeldItems).map(reconcilePackedEquipment).map(reconcileCombatInventoryBulk).map(reconcileMutagenWeapons).map(reconcileWeaponParry);
 }
 export function mutate(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap): Combatant[] {
   const next=reconcileCombatMutation(state,mutateRaw(state,change,regeneration,geometry,tiles),geometry?.nowSeconds);

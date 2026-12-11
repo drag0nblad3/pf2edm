@@ -1,3 +1,4 @@
+import {effectiveExplorationSkillRank} from '../rules/integration/temporaryMutagenSkills';
 import {partyRecoveryToolkit,repairPractitionerEligible} from './recoveryToolkits';
 import {toolkitCheckModifier} from '../equipmentToolkits';
 import {recoverOwnedCompanion} from '../pf2eCompanions';
@@ -153,7 +154,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     const skill=mode==='nature'||mode==='nature-assurance'?'nature':'medicine';
     const assured=mode==='assurance'||mode==='nature-assurance';
     if(!canTreatWoundsTargets(restClock,practitioner,targets.map(p=>p.id),skill))return;
-    const rank = practitioner.skills?.[skill]?.profRank ?? 0;
+    const rank = effectiveExplorationSkillRank(practitioner,skill)??0;
     const mod=toolkitCheckModifier(practitioner,skill,toolkit);
     const fixed=assuranceResult(practitioner,skill,practitioner.level,rank);
     if(assured&&fixed===undefined)return;
@@ -208,7 +209,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     if(!practitioner||!patient?.shield||!repairPractitionerEligible(practitioner,toolkit))return;
     const shield=patient.shield;
     const cur=partyShieldHp[patient.id]??shield.currentHp;
-    if(cur<=0||cur>=shield.maxHp||!canAttemptSkillAction(practitioner,practitioner.skills?.crafting?.profRank,0))return;
+    if(cur<=0||cur>=shield.maxHp||!canAttemptSkillAction(practitioner,effectiveExplorationSkillRank(practitioner,'crafting'),0))return;
     const source=resolveEquipmentReference(shield.equipmentSourceId,[shield.name],'shield');
     if(shield.equipmentSourceId&&!source)return;
     const dc=getLevelDC(source?.l??0);

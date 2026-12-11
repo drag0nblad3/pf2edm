@@ -1,3 +1,4 @@
+import {sereneSpellDamageFormula,sereneSharedSpellDamage} from './sereneMutagenRules';
 import type {Combatant,DegreeOfSuccess,PersistentDamageComponent,ConditionName} from '../../../types/pf2e';
 import type {ActionDefinition,Json,RuleSource,StateChange} from '../core/contracts';
 import type {EffectInvocation} from '../core/effectRegistry';
@@ -40,6 +41,8 @@ export interface NativeDamageAuthority {
  readonly finishSharedArea?:true;
  readonly allocatedCount?:number;
  readonly formulaOverride?:{from:string;to:string};
+ /** Exact source formula of the shared roll, before damage-only modifiers. */
+ readonly sharedFormula?:string;
 }
 type Authorize=(state:readonly Combatant[],origin:Combatant,recipient:Combatant,source:RuleSource)=>NativeDamageAuthority|undefined;
 type AuthorizeEnvironment=(state:readonly Combatant[],originId:string,recipient:Combatant,source:RuleSource)=>NativeDamageAuthority|undefined;
@@ -76,7 +79,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
    recipient.masterCombatantId||recipient.companionKind||recipient.regenerationState||state.some(a=>a.masterCombatantId===recipientId))
    throw Error('Unbound or unsupported native damage recipient');
   const a=environmental?authorizeEnvironment!(state,originId,recipient,source):authorize(state,origin!,recipient,source);
-  if(!a||a.ordinarySettlementAuthorized!==true||origin?.defeated&&!(shared&&a.finishSharedArea===true)||!state.some(x=>x.id===a.turnOwnerId)||environmental&&(a.spellDamageBonus!==undefined||a.allocatedCount!==undefined||a.formulaOverride!==undefined))throw Error('Missing native damage authority');
+  if(!a||a.ordinarySettlementAuthorized!==true||origin?.defeated&&!(shared&&a.finishSharedArea===true)||!state.some(x=>x.id===a.turnOwnerId)||environmental&&(a.spellDamageBonus!==undefined||a.allocatedCount!==undefined||a.formulaOverride!==undefined||a.sharedFormula!==undefined))throw Error('Missing native damage authority');
   return a;
  }
  function repetition(data:NonNullable<ReturnType<typeof policy>>,authority:NativeDamageAuthority){
@@ -106,10 +109,12 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   if(data.degree==='criticalSuccess'||explicitEffectTraitImmunities(recipient,traits).length)return {state:[...state],raw:0,scaled:0,damage:0,hpDamage:0,hpLost:0,cappedDamage:0,dice};
   const count=repetition(data,authority);
   if(data.shared&&(typeof sharedAmount!=='number'||!Number.isSafeInteger(sharedAmount)||sharedAmount<0))throw Error('Missing shared damage roll');
-  const rolled=data.shared?[{type:data.damageType,amount:sharedAmount!}]:data.packets.map(p=>({type:p.type,amount:Array.from({length:count},()=>rollReviewedFormula(authority.formulaOverride?.from===p.formula?authority.formulaOverride.to:p.formula,recorded)).reduce((sum,n)=>sum+n,0)}));
+  const origin=state.find(a=>a.id===originId)!;
+  const spellConditions=action.source.kind==='spell'?origin.conditions:[];
+  const formula=(f:string)=>sereneSpellDamageFormula(spellConditions,authority.formulaOverride?.from===f?authority.formulaOverride.to:f);
+  const rolled=data.shared?[{type:data.damageType,amount:sereneSharedSpellDamage(spellConditions,sharedAmount!,authority.sharedFormula)}]:data.packets.map(p=>({type:p.type,amount:Array.from({length:count},()=>rollReviewedFormula(formula(p.formula),recorded)).reduce((sum,n)=>sum+n,0)}));
   const raw=rolled.reduce((sum,p)=>sum+p.amount,0);
   if(!Number.isSafeInteger(raw)||rolled.some(p=>!Number.isSafeInteger(p.amount)||p.amount<0))throw Error('Invalid rolled damage');
-  const origin=state.find(a=>a.id===originId)!;
   const bonus=authority.spellDamageBonus;
   if(new Set(rolled.map(p=>p.type)).size>1&&(bonus?.amount??0)>0)throw Error('Mixed damage requires a selected status bonus type');
   const base=bonus?addSpellStatusDamage(rolled,bonus.amount,origin,bonus.rank):rolled;
@@ -118,7 +123,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   const lifetime=data.lifetime;
   const parentId=lifetime?JSON.stringify([transactionId,lifetime.effectId,recipientId]):undefined;
   const persistentBase=lifetime?recipient.conditions.some(c=>c.name===lifetime.name&&c.sourceId===originId&&c.applicationId===parentId)?data.persistent.map(p=>({...p,expiresWithCondition:{name:lifetime.name,sourceId:originId,applicationId:parentId!}})):[]:data.persistent;
-  const persistent=persistentBase.map(p=>p.type==='bleed'&&authority.persistentSource?{...p,counteractTarget:structuredClone(authority.persistentSource)}:p);
+  const persistent=persistentBase.map(p=>({...p,formula:formula(p.formula),...(p.type==='bleed'&&authority.persistentSource?{counteractTarget:structuredClone(authority.persistentSource)}:{})}));
   const result=settleSaveOutcome(state,{packets,conditions:[],persistent},{
    originId,originKind:action.source.kind==='hazard'?'environment':'actor',applicationId,targetId:recipientId,turnOwnerId:authority.turnOwnerId,fallbackDamageType:data.damageType,
    criticalDamage:data.degree==='criticalFailure'||data.multiplier===2,nonlethal:traits.includes('nonlethal'),magical:data.magical,spell:action.source.kind==='spell',

@@ -1,3 +1,4 @@
+import {sereneSpellDamageFormula} from './sereneMutagenRules';
 import { hasLegacyDynamicEffects } from './combatReadProjection';
 import {reviewedAuraCheckClock} from './reviewedAuraBoundary';
 import {boneArmorTemplate} from './ruggedTravel';
@@ -104,7 +105,7 @@ function castCapabilityIssue(state:readonly Combatant[],selection:CastExecutionS
 function settle(state:readonly Combatant[],spell:SpellEntry,casterId:string,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:StrikeGeometry,roll:DieRoller,spellDC:number,applicationId:string,windows?:ReturnType<typeof createDamageWindows>){
  const caster=actorFor(state,casterId)!;
  const rawOutcome=resolveSpellSaveOutcome(spell,degree,base,{casterId,casterLevel:caster.level,targetId,spellDC});
- const outcome={...rawOutcome,persistent:applyBurnItPersistentFire(caster,rawOutcome.persistent)};
+ const outcome={...rawOutcome,persistent:applyBurnItPersistentFire(caster,rawOutcome.persistent.map(p=>({...p,formula:sereneSpellDamageFormula(caster.conditions,p.formula)})))};
  const consumed=state.map(c=>c.id===targetId?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',casterId)}:c);
  const result=settleSaveOutcome(consumed,outcome,{spell:true,originId:casterId,applicationId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:spell.damageType??'force',criticalDamage:degree==='criticalFailure',magical:true,damageSource:{magical:true,ghostTouch:false},tileMap:g.tileMap,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated)=>windows.protect(s,targetId,true,packets,spell.name,die,mitigated)}:{})},roll);
  return {...result,outcome,state:result.state.map(c=>c.id===targetId?applySpellSaveImmunity(c,spell,degree,casterId,g.encounter.id,{kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',nowSeconds:g.nowSeconds}):c)};
@@ -140,7 +141,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      const trace:{phase:'effect';ruleId:string;outcome:'suppressed';detail:string;source:RuleSource}[]=[];
      const suffix=(key:string,id:string)=>request.targetIds.length===1?key:key+':'+id;
      const perTarget=(id:string,key:string,type:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({...event(suffix(key,id),type,data),targetIds:[id]});
-     const sc=caster.spellcasters![plan.casterIndex],dc=resolveSpellDC(caster,sc.spellDC,sc.ability).total;
+     const sc=caster.spellcasters![plan.casterIndex],dc=resolveSpellDC(caster,sc.spellDC,sc.ability,[],true).total;
      const save=spell.saveType;
      const fortuneEnabled=g.outcomeWindows===true&&!g.reviewedAuras;
      const defensiveEnabled=g.defensiveWindows===true&&!g.reviewedAuras;
@@ -161,7 +162,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
          }
          return {kind:'resolved',check:resolveNativeSaveResponses(recipient,{save,traits:spell.traits??[],magical:true},(subject,natural,extra)=>resolveSpellSave(origin,subject,spell,save,natural,dc,[...(_plan.coverBonus?[{source:'area:cover',type:'circumstance' as const,value:_plan.coverBonus}]:[]),...extra],{effectClock}),die,windows,fortuneEnabled)};
        },
-       rollDamage:die=>addSpellStatusDamage(rollSpellDamagePackets(spell,f=>rollFormula(f,die).total),Math.max(sorcerousPotency(caster,plan.castKind,spell.rank),witchConditionValue(caster,'Stoke the Heart'),psycheDamageBonus(caster,spell,plan.castKind,sc)),caster,spell.rank),
+       rollDamage:die=>addSpellStatusDamage(rollSpellDamagePackets(spell,f=>rollFormula(f,die).total,caster),Math.max(sorcerousPotency(caster,plan.castKind,spell.rank),witchConditionValue(caster,'Stoke the Heart'),psycheDamageBonus(caster,spell,plan.castKind,sc)),caster,spell.rank),
        settle:(working,recipient,result,base,die)=>{
          const run=()=>settle(applyNativeSaveResponses(working,recipient.id,{save,traits:spell.traits??[],magical:true},saveResponseData(result),fortuneEnabled),spell,caster.id,recipient.id,result.degree,base,g,die,dc,request.id,defensiveEnabled?windows:undefined);
          return windows?windows.record(recipient.id,run):run();

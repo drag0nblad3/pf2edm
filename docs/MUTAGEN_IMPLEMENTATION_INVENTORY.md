@@ -1,12 +1,12 @@
 # Mutagen implementation inventory
 
-Pinned equipment catalog revision `7d3884d3ef447afbb4434ec4d0802cceaa615ac7`. Workstream PR #633. The count below is native admission, not completed campaign or CI verification. No source listed here is promoted in the automation census by this inventory.
+Pinned equipment catalog revision `7d3884d3ef447afbb4434ec4d0802cceaa615ac7`. Workstream: merged PR #633, followed by Bestial mutagen projection. The count below is native admission, not completed campaign or CI verification. No source listed here is promoted in the automation census by this inventory.
 
 | Family | Provisional / total | Remaining authority |
 |---|---:|---|
-| Bendy-Arm Mutagen | 0/4 | Reach projection plus action-scoped Acrobatics, attack and per-die weapon damage penalties. |
-| Bestial Mutagen | 0/4 | Source-owned temporary unarmed attack profiles, fixed dice excluding striking runes, unarmed proficiency/potency stacking, and Major specialization upgrade. |
-| Cognitive Mutagen | 2/4 | Greater/Major require creation-time skill identity and temporary training (Intelligence-based for Greater). Ordinary tiers also require verified Bulk and elapsed clock; broader exploration/overload settlement unverified. |
+| Bendy-Arm Mutagen | 4/4 | Source-reviewed additive reach, scoped Acrobatics, general attack and Strike damage per base weapon die, skill penalties, and exploration Squeeze. Exact-head CI and broader legacy contexts remain unverified. |
+| Bestial Mutagen | 4/4 | Scoped native admission: exact unarmed proficiency, attributes, potency and specialization baseline, no property runes or unknown attack provenance; clock required. Ally/NPC, rune-bearing and broader contexts remain blocked. |
+| Cognitive Mutagen | 2/4 | Greater/Major have persisted creation choices, temporary standard skill/Lore and request/receipt plumbing; gated pending remaining rank-consumer verification. |
 | Deadweight Mutagen | 0/4 | Action-context maneuver check and defense DC, explicit force-movement/prone save context, non-removable source-owned Encumbered. |
 | Drakeheart Mutagen | 0/4 | Armor item bonus and Dex cap comparison against actual armor proficiency, Final Surge (two Strides and expiry), Recall Knowledge drawback. |
 | Energy Mutagen | 0/4 | Creation-time energy choice, typed melee damage rider, other-energy weaknesses; high tiers add active burst. |
@@ -20,8 +20,8 @@ Pinned equipment catalog revision `7d3884d3ef447afbb4434ec4d0802cceaa615ac7`. Wo
 | Pallesthetic Mutagen | 0/1 | Precise echolocation and imprecise tremorsense geometry, sense-scoped Perception bonus and source-owned Blinded. |
 | Quicksilver Mutagen | 4/4 | Exact-head regression and full lifecycle verification. |
 | Sanguine Mutagen | 0/4 | Save context for fatigue-producing effects, positive physical damage event and deterministic extra bleed settlement. |
-| Serene Mutagen | 0/4 | Offensive spell DC/attack penalty, per-die weapon/unarmed/spell damage reduction, mental save outcomes and skill bonuses. |
-| Silvertongue Mutagen | 0/4 | Chosen trained skill temporary untraining, signed typed modifiers and separate skill/Recall Knowledge outcome adjustments. |
+| Serene Mutagen | 4/4 | Provisional owned-drink admission; exact-head CI and full exceptional cast-path verification remain open. |
+| Silvertongue Mutagen | 0/4 | All four staged: recipient-specific choice, signed modifiers, temporary rank/Lore and request/receipt plumbing; remaining rank and social outcome verification gates drinking. |
 | Stone Body Mutagen | 3/3 | Exact-head regression and full lifecycle verification. |
 | Theatrical Mutagen | 0/4 | Temporary untrained proficiency substitution, action history per round, delayed off-guard drawback and Will/Perception penalties. |
 
@@ -29,24 +29,24 @@ Pinned equipment catalog revision `7d3884d3ef447afbb4434ec4d0802cceaa615ac7`. Wo
 
 ### Bendy-Arm Mutagen
 
-- `equipment:9F3d43xMDCJNIkDo` — Bendy-Arm Mutagen (Lesser) (level 1): blocked; no native activation
-- `equipment:6VCaHBbUBk4eBlPC` — Bendy-Arm Mutagen (Moderate) (level 3): blocked; no native activation
-- `equipment:RsAoEbp28Za4hlLH` — Bendy-Arm Mutagen (Greater) (level 11): blocked; no native activation
-- `equipment:bvIVxDq1wh6IavHP` — Bendy-Arm Mutagen (Major) (level 17): blocked; no native activation
+- `equipment:9F3d43xMDCJNIkDo` — Bendy-Arm Mutagen (Lesser) (level 1): provisional native admission
+- `equipment:6VCaHBbUBk4eBlPC` — Bendy-Arm Mutagen (Moderate) (level 3): provisional native admission
+- `equipment:RsAoEbp28Za4hlLH` — Bendy-Arm Mutagen (Greater) (level 11): provisional native admission
+- `equipment:bvIVxDq1wh6IavHP` — Bendy-Arm Mutagen (Major) (level 17): provisional native admission
 
 ### Bestial Mutagen
 
-- `equipment:IQK9N2mEOyAj3iWU` — Bestial Mutagen (Lesser) (level 1): blocked; no native activation
-- `equipment:VISk5uLPVIvNWovB` — Bestial Mutagen (Moderate) (level 3): blocked; no native activation
-- `equipment:gDheph8YteBtnyKp` — Bestial Mutagen (Greater) (level 11): blocked; no native activation
-- `equipment:nS75vsM3x5jxlUqn` — Bestial Mutagen (Major) (level 17): blocked; no native activation
+- `equipment:IQK9N2mEOyAj3iWU` — Bestial Mutagen (Lesser) (level 1): provisional native admission
+- `equipment:VISk5uLPVIvNWovB` — Bestial Mutagen (Moderate) (level 3): provisional native admission
+- `equipment:gDheph8YteBtnyKp` — Bestial Mutagen (Greater) (level 11): provisional native admission
+- `equipment:nS75vsM3x5jxlUqn` — Bestial Mutagen (Major) (level 17): provisional native admission
 
 ### Cognitive Mutagen
 
 - `equipment:wbr6rkyaVYnDhdgV` — Cognitive Mutagen (Lesser) (level 1): provisional native admission
 - `equipment:qpzL9UnTi4cDhy6J` — Cognitive Mutagen (Moderate) (level 3): provisional native admission
-- `equipment:ZGojRKG1yYiVWemR` — Cognitive Mutagen (Greater) (level 11): blocked; no native activation
-- `equipment:VBK9i74dry8yf8f0` — Cognitive Mutagen (Major) (level 17): blocked; no native activation
+- `equipment:ZGojRKG1yYiVWemR` — Cognitive Mutagen (Greater) (level 11): staged; choice activation coverage gate
+- `equipment:VBK9i74dry8yf8f0` — Cognitive Mutagen (Major) (level 17): staged; choice activation coverage gate
 
 ### Deadweight Mutagen
 
@@ -131,17 +131,17 @@ Pinned equipment catalog revision `7d3884d3ef447afbb4434ec4d0802cceaa615ac7`. Wo
 
 ### Serene Mutagen
 
-- `equipment:bOPQDM54W8ZDoULY` — Serene Mutagen (Lesser) (level 1): blocked; no native activation
-- `equipment:XEYveTvLH1lJ4jeI` — Serene Mutagen (Moderate) (level 3): blocked; no native activation
-- `equipment:Yej7lnnDYDZybGqo` — Serene Mutagen (Greater) (level 11): blocked; no native activation
-- `equipment:ccrdVliTNBh2mNZf` — Serene Mutagen (Major) (level 17): blocked; no native activation
+- `equipment:bOPQDM54W8ZDoULY` — Serene Mutagen (Lesser) (level 1): provisional native admission
+- `equipment:XEYveTvLH1lJ4jeI` — Serene Mutagen (Moderate) (level 3): provisional native admission
+- `equipment:Yej7lnnDYDZybGqo` — Serene Mutagen (Greater) (level 11): provisional native admission
+- `equipment:ccrdVliTNBh2mNZf` — Serene Mutagen (Major) (level 17): provisional native admission
 
 ### Silvertongue Mutagen
 
-- `equipment:YwRAHWW8yUI07sy9` — Silvertongue Mutagen (Lesser) (level 1): blocked; no native activation
-- `equipment:lIExlUFBKvBue8hb` — Silvertongue Mutagen (Moderate) (level 3): blocked; no native activation
-- `equipment:uggpIk6vguWFXVli` — Silvertongue Mutagen (Greater) (level 11): blocked; no native activation
-- `equipment:uD5vRYVOXNJ53sEE` — Silvertongue Mutagen (Major) (level 17): blocked; no native activation
+- `equipment:YwRAHWW8yUI07sy9` — Silvertongue Mutagen (Lesser) (level 1): staged; choice activation coverage gate
+- `equipment:lIExlUFBKvBue8hb` — Silvertongue Mutagen (Moderate) (level 3): staged; choice activation coverage gate
+- `equipment:uggpIk6vguWFXVli` — Silvertongue Mutagen (Greater) (level 11): staged; choice activation coverage gate
+- `equipment:uD5vRYVOXNJ53sEE` — Silvertongue Mutagen (Major) (level 17): staged; choice activation coverage gate
 
 ### Stone Body Mutagen
 
@@ -158,9 +158,40 @@ Pinned equipment catalog revision `7d3884d3ef447afbb4434ec4d0802cceaa615ac7`. Wo
 
 ## Implementation order
 
-1. Temporary attack projection, specialization and fixed dice for Bestial.
-2. Shared damage-per-die and offensive spell provenance for Serene and Bendy-Arm.
+1. Bestial temporary attack projection, specialization and fixed dice: implemented for verified baselines; finish CI and broaden provenance.
+
+2. Bendy-Arm and Serene: provisional native admission; verify exact-head CI, full spell routes and exceptional recipient contexts.
 3. Creation-bound choices and temporary proficiency for Cognitive, Silvertongue, Energy and Fury.
 4. Maneuver, sensory, action-history and trigger lifetimes for the remaining families.
 
 Do not bypass an unimplemented drawback, silently select a creation choice, or report activation as complete solely because an item consumed stock.
+
+### Bendy-Arm pinned effect review
+
+At `7d3884d3ef447afbb4434ec4d0802cceaa615ac7`, the linked effect uses `@weapon.system.damage.dice * -1` on `strike-damage`, not total rolled dice. Major item description and `reach.base` rule agree on +15 feet despite the effect's stale description. All four tiers now have provisional native admission. Spell damage is not affected by Bendy-Arm. Source-size limits remain unchanged; condition-only compatibility snapshots remain unchanged when no temporary weapon authority exists.
+
+### Serene staged mechanics (not counted)
+
+Four exact source tiers now have staged Will/mental degree, skills, Perception, attack and Strike modifiers, explicit offensive spell DC, and a validated damage-per-formula-die primitive. Native grouped, allocated and shared damage consumers apply damage-only reductions before degree scaling, retaining the original shared healing roll; persistent formula and Spellstrike consumers preserve dice provenance. Ordinary native activation remains unavailable until special legacy spell paths and the full campaign/transaction regression cohort are proven. Legacy board direct damage, critical and save persistence, Heal/Harm damage-only shared settlement, and allocated/legacy projectiles now consume the same staged helpers; further cast-path and transaction audit remains required. Do not promote these four in census or treat the staged grant fixture as an admitted drink.
+
+### Temporary proficiency foundations (not counted)
+
+Greater/Major Cognitive require an exact creation-time choice stored against a physical item. Silvertongue requires an activation-time choice of an already trained or better skill. Six source rows are bound by the new temporary rank primitive with explicit recipient, original rank, item identity and phase. Greater restricts Intelligence-based standard skills; named Lore requires independent stable Lore identity. The primitive replaces only known level+rank proficiency, never a permanent character stat, and fails closed on unknown/changed base, duplicate, malformed or foreign grants. Combat skill checks, exploration checks, practitioner selection, Squeeze and Assurance have initial read adapters. Neither choice family is admitted; item creation/activation UI, receipt ownership, rank-sensitive feat/action gates and named Lore must still be migrated. Pinned Greater/Major Cognitive effect lacks the published choice and Major's second Bulk subtraction points at the wrong field; retain published item text rather than silently mirror the defective effect.
+
+The staged skill effects now also contribute Silvertongue social bonuses, typed Intelligence-skill penalties, social critical-failure upgrades and Recall Knowledge failure downgrades. Higher Cognitive contributes the ordinary family's skill/Recall Knowledge and attack drawbacks through the same bound choice. Shared outcome composition and the Recall Knowledge proficiency/Assurance reader consume the staged policies. No choice-bearing mutagen has been enabled for drinking.
+
+### Acquisition and named Lore checkpoint
+
+Exact source inventory addition and personal wallet purchase now record a Cognitive creation choice on a linked consumable dose (or homogeneous stack); roster form requires an allowed skill or explicitly named ordinary Lore, and Silvertongue is linked as an activation-choice dose. Choices survive JSON serialization, retain the source/instance identity, and cannot silently be rebound to a different dose. Named ordinary Lore can be projected temporarily even when not permanently owned; existing duplicate, special class Lore or opaque statistics fail closed. Recall Knowledge and Lore Assurance now read projected ordinary Lore lists, and exploration Lore modifiers use the projected contribution. Merchant treasury/vault and other acquisition sources still need explicit choice handling; native drink activation remains gated.
+
+### Serene provisional activation checkpoint
+
+The four Serene variants are now admitted through the ordinary native owned-drink transaction for independent player statistic owners with a trusted elapsed clock. The common polymorph table owns tier/DC/expiry and replacement; the direct native save path now consumes the offensive DC and damage/persistent formula adapters. Roster exact-source acquisition can create linked Serene doses. Native payment, expiry and missing-clock rejection fixtures and campaign probes are authored. Do not count them as verified until exact-head CI and full cast-route evidence pass; unknown offensive classification and further exceptional spell pathways still require review.
+
+Rank-sensitive read adapters now cover authored exploration action/substitution ranks, alternate Lore checks and Assurance, medicine recovery tier and capacity, ranked activity timing, and trained tactical Feint/Disarm permission. These are gameplay-only read projections, not acquisition or advancement ranks. Further consumers remain to be audited before enabling a temporary-rank mutation in production.
+
+### Activation choice request and receipt boundary
+
+The six choice-bearing rows are now recognized by the common polymorph/lifetime table only with a valid source-owned choice grant. Creation selections are fixed to the physical item; Silvertongue selection is recipient-specific, includes only trained or higher verified ordinary skills/Lore, and is carried through the board native request and replay receipt. Tactics displays the exact creation choice or a per-item/recipient activation selector. A deliberate coverage gate prevents spending a dose until the remaining rank-sensitive and social degree consumers pass independent verification. This is transaction plumbing, not production admission. Exact source fixture tests cover invalid, substituted, missing and stale choices. Serene is the only newly provisionally admitted family in this pass.
+
+Current inventory totals: **26/69 provisional native admission, 6 additional staged/gated, 37 not yet staged.** Tests include JSON round-trip of creation choice, choice-bound lifetime/Bulk grant, rejection of missing grant or clock, and rejection without stock/action expenditure at the staged Silvertongue activation gate. No verified census promotion.

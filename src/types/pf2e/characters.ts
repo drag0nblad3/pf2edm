@@ -121,6 +121,8 @@ export interface ImportedFeat {
 }
 
 export interface ConsumableItem {
+  /** Fixed at creation; exact source and physical dose identity survive transfers/saves. */
+  mutagenSkillChoice?: import('../../lib/rules/integration/temporaryMutagenSkills').TemporaryMutagenSkillChoice;
   /** Exact published spell and fixed rank inscribed on an owned scroll. */
   scrollSpell?: { sourceId: string; name: string; rank: number };
   /** Stable published equipment identity, independent of display name. */
