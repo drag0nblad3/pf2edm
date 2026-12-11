@@ -36,20 +36,34 @@ export function strikeGreenlightIssues(actor:Combatant,weaponId:string,encounter
   try{
    const random=new SeededRandom(seed);
    let initial=initialCombatantSnapshot([attacker,target]);
+   let readinessCost=0;
    if(requiresDraw){
-    const draw=dispatchCombatAction(initial,needsNpcDraw?dockhandBottleDrawRequest('greenlight:draw:'+seed,attacker.id):equipmentRequest('greenlight:draw:'+seed,attacker.id,'basic:draw',{kind:'weapon',weaponId}),initial.revision,geometry as never,random);
+    let draw=dispatchCombatAction(initial,needsNpcDraw?dockhandBottleDrawRequest('greenlight:draw:'+seed,attacker.id):equipmentRequest('greenlight:draw:'+seed,attacker.id,'basic:draw',{kind:'weapon',weaponId}),initial.revision,geometry as never,random);
+    // A bow may be stowed while an ordinary one-handed weapon is held.
+    // Try a paid Stow followed by a paid Draw, never reset the owner's hands.
+    if(!needsNpcDraw&&(draw.route.route!=='resolver'||draw.route.result.status!=='completed')){
+     const held=attacker.weapons.filter(w=>w.id!==weaponId&&weaponHeld(attacker,w));
+     for(const w of held){
+      const stow=dispatchCombatAction(initial,equipmentRequest('greenlight:stow:'+seed+':'+w.id,attacker.id,'basic:stow',{kind:'weapon',weaponId:w.id}),initial.revision,geometry as never,random);
+      const stowed=stow.snapshot.state.find(c=>c.id===attacker.id);
+      if(stow.route.route!=='resolver'||stow.route.result.status!=='completed'||!stowed||stowed.actionsRemaining!==2||weaponHeld(stowed,w))continue;
+      const next=dispatchCombatAction(stow.snapshot,equipmentRequest('greenlight:redraw:'+seed,attacker.id,'basic:draw',{kind:'weapon',weaponId}),stow.snapshot.revision,geometry as never,random);
+      if(next.route.route==='resolver'&&next.route.result.status==='completed'){draw=next;readinessCost=1;break;}
+     }
+    }
     const owner=draw.snapshot.state.find(c=>c.id===attacker.id);
-    if(draw.route.route!=='resolver'||draw.route.result.status!=='completed'||!owner||(needsNpcDraw?owner.weapons.find(w=>w.id===weaponId)?.loaded!==true:!weaponHeld(owner,weapon))||owner.actionsRemaining!==2||owner.attacksThisTurn!==0){
+    if(draw.route.route!=='resolver'||draw.route.result.status!=='completed'||!owner||(needsNpcDraw?owner.weapons.find(w=>w.id===weaponId)?.loaded!==true:!weaponHeld(owner,weapon))||owner.actionsRemaining!==2-readinessCost||owner.attacksThisTurn!==0){
      issues.add('Native Draw unavailable or did not settle exact hand and action cost');continue;
     }
     const drawnIssues=strikeWeaponNativeIssues(owner,owner.weapons.find(w=>w.id===weaponId)!,encounter);
     if(drawnIssues.length){drawnIssues.forEach(i=>issues.add(i));continue;}
+    readinessCost++;
     initial=draw.snapshot;
    }
    const {route,snapshot}=dispatchCombatAction(initial,strikeRequest('greenlight:'+seed,attacker.id,target.id,weapon.id),initial.revision,geometry as never,random);
    if(route.route!=='resolver')issues.add('Strike routed to '+route.route);
    else if(route.result.status!=='completed')issues.add('Native Strike '+route.result.status+((route.result as {issues?:{message?:string}[]}).issues?.[0]?.message?': '+(route.result as {issues?:{message?:string}[]}).issues![0].message:''));
-   else if(snapshot.state.find(c=>c.id===attacker.id)?.actionsRemaining!==(requiresDraw?1:2))issues.add('Native Strike did not debit one action');
+   else if(snapshot.state.find(c=>c.id===attacker.id)?.actionsRemaining!==2-readinessCost)issues.add('Native Strike did not debit one action');
    else if(requiresDraw&&snapshot.state.find(c=>c.id===attacker.id)?.attacksThisTurn!==1)issues.add('Draw-to-Strike did not record one attack');
   }catch(e){issues.add('Native Strike threw: '+(e instanceof Error?e.message:String(e)).slice(0,120));}
  }

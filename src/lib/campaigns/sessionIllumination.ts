@@ -1,3 +1,5 @@
+import {combatConditionCandidates} from '../rules/integration/combatConditionModifiers';
+import {stackModifiers} from '../rules/resolution/modifiers';
 import type {CharacterSheet,ConditionInstance,ConsumableItem} from '../../types/pf2e';
 import {canParticipate} from './challengeChecks';
 import {ensureCharacterInventory,initialHeldEquipmentFromSheet} from '../inventorySynthesis';
@@ -37,8 +39,11 @@ export function sessionLightPlan(caster:CharacterSheet,bearer:CharacterSheet,par
  const id=JSON.stringify([caster.id,bearer.id,LIGHT_SOURCE]);
  const owned=party.flatMap(p=>activeIllumination(p.persistentConditions??[],nowSeconds)).filter(c=>illuminationGrant(c)?.sourceId===LIGHT_SOURCE&&illuminationGrant(c)?.ownerId===caster.id);
  if(owned.length>=4&&!owned.some(c=>c.applicationId===id))return;
- const radius=Math.ceil(caster.level/2)>=4?60:20;
- return {grant:illuminationCondition({sourceId:LIGHT_SOURCE,ownerId:caster.id,brightRadiusFt:radius,dimRadiusFt:2*radius,magical:true,untilDailyPreparations:true},id),minutes:.1};
+ const rank=Math.ceil(caster.level/2),radius=rank>=4?60:20;
+ const statistic=caster.spellcasters?.[cast.option.casterIndex];
+ const dc=statistic?statistic.spellDC+stackModifiers(combatConditionCandidates({id:caster.id,conditions:caster.persistentConditions??[]},'spell-dc',statistic.ability)).total:undefined;
+ const counteract=Number.isSafeInteger(rank)&&rank>=1&&rank<=10&&typeof dc==='number'&&Number.isSafeInteger(dc)&&dc>0?{rank,dc}:undefined;
+ return {grant:illuminationCondition({sourceId:LIGHT_SOURCE,ownerId:caster.id,brightRadiusFt:radius,dimRadiusFt:2*radius,magical:true,untilDailyPreparations:true,...(counteract?{counteract}:{})},id),minutes:.1};
 }
 export function applyIlluminationGrant(conditions:ConditionInstance[],grant:ConditionInstance){
  return [...conditions.filter(c=>c.applicationId!==grant.applicationId),grant];

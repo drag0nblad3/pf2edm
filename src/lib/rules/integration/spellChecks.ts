@@ -1,3 +1,4 @@
+import {sereneOffensiveSpellDCModifiers} from './sereneMutagenRules';
 import {timedConsumableDexAttackModifiers} from './timedConsumableEffects';
 import type {CompiledEffectClockContext} from '../effects/compiledEffects';
 import {bindCombatRuntimeContext,type CombatContextInput} from './combatRuntimeContext';
@@ -124,8 +125,8 @@ export function resolveSpellSave(caster:Pick<Combatant,'level'>&Partial<Pick<Com
  return {...result,preIncapacitationDegree:result.degree,...adjusted,scopedDegreeAdjustmentTrace:result.adjustmentTrace,ephemeralModifierIds:projected.appliedIds};
 }
 
-export function resolveSpellDC(caster:Combatant,base:number,attribute?:AttributeKey,extra:readonly NumericModifier[]=[]){
- const resolved=stackModifiers([...combatConditionCandidates(caster,'spell-dc',attribute),...extra]);
+export function resolveSpellDC(caster:Combatant,base:number,attribute?:AttributeKey,extra:readonly NumericModifier[]=[],offensive=false){
+ const resolved=stackModifiers([...combatConditionCandidates(caster,'spell-dc',attribute),...sereneOffensiveSpellDCModifiers(caster.conditions,offensive),...extra]);
  return {base,total:base+resolved.total,trace:resolved.trace};
 }
 

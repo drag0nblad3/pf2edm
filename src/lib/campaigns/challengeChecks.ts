@@ -5,6 +5,7 @@ import { resolveCheck, type DieRoller } from '../rules/resolution/checks';
 import {ALL_SKILLS} from '../pf2eRules';
 import {conditionModifiers,effectiveConditions} from '../rules/effects/conditions';
 import {projectCombatConditions} from '../rules/integration/combatConditionProjection';
+import {resolveWornItemModifier} from '../rules/imports/wornItemModifiers';
 import {stackModifiers} from '../rules/resolution/modifiers';
 
 const effects=(pc:CharacterSheet)=>projectCombatConditions({conditions:pc.persistentConditions??[]});
@@ -22,6 +23,13 @@ export function projectSessionParty(party:readonly CharacterSheet[],hp:Record<st
 
 export function canParticipate(pc:CharacterSheet):boolean {
  return pc.currentHp>0 && !hasIncapacitatingCondition(pc);
+}
+/** Perception is a separate statistic, not a trained skill or Lore. */
+export function challengePerceptionModifier(pc:CharacterSheet):number{
+ const candidates=conditionModifiers(effects(pc),{kind:'check',selector:'perception',attribute:'wis'});
+ return pc.passiveItemBase==='pathbuilder-skill-perception-v1'&&pc.wornItemRules?.length
+  ?resolveWornItemModifier(pc,'perception',pc.perception,candidates).total
+  :pc.perception+stackModifiers(candidates).total;
 }
 export function challengeModifier(pc:CharacterSheet,skill:SkillKey):number {
  return explorationSkillModifier(pc,skill)+stackModifiers(sessionSkillModifiers(pc,skill)).total;

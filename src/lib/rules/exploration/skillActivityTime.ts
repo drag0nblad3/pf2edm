@@ -1,3 +1,4 @@
+import {effectiveExplorationSkillRank} from '../integration/temporaryMutagenSkills';
 import type {CharacterSheet,SkillKey} from '../../../types/pf2e';
 import {ownsActionSource} from './authoredSkillActions';
 
@@ -6,10 +7,10 @@ export type RankedActivityTime<Minutes extends number=number>={
  skills:readonly SkillKey[];
  minutesByRank:Readonly<Record<2|4|6|8,Minutes>>;
 };
-type SkillOwner=Pick<CharacterSheet,'level'|'skills'|'feats'>;
+type SkillOwner=Pick<CharacterSheet,'level'|'skills'|'feats'>&Partial<Pick<CharacterSheet,'id'|'attributes'|'persistentConditions'>>;
 /** Actual trained-or-higher rank with exact source acquisition. */
 export function rankedSkillSourceRank(actor:SkillOwner,skill:SkillKey,source:string):2|4|6|8|undefined{
- const rank=actor.skills?.[skill]?.profRank;
+ const rank=effectiveExplorationSkillRank(actor,skill);
  if(rank===undefined||![2,4,6,8].includes(rank)||!ownsActionSource(actor,source))return;
  return rank as 2|4|6|8;
 }

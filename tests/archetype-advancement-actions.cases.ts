@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import type {CharacterSheet} from '../src/types/pf2e';
+import type {CharacterSheet,ImportedFeat} from '../src/types/pf2e';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
-import {advancementFeatSlots,advancementFeatCandidates,suggestAdvancementFeatChoices,settleAdvancementFeatChoices} from '../src/lib/advancementFeatChoices';
+import {applyOwnedDedicationSkillFloors,advancementFeatSlots,advancementFeatCandidates,suggestAdvancementFeatChoices,settleAdvancementFeatChoices} from '../src/lib/advancementFeatChoices';
 import {collectActionGrants} from '../src/lib/rules/imports/actionGrants';
 
 export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:CharacterSheet){
@@ -37,6 +37,35 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
  assert.notEqual(candidate(wizard,wizardClassIndex,'Duelist Dedication')?.status,'eligible');
  const noLight={...fighter,sheetDetails:{...fighter.sheetDetails,proficiencies:{...fighter.sheetDetails?.proficiencies,armor:{light:0 as const}}}};
  assert.equal(candidate(noLight,classIndex,'Duelist Dedication'),undefined);
+ // Level-2 skill dedications project only exact acquired source rows.
+ const acrobat:ImportedFeat={...fighter.feats[0],id:'acrobat-floor',name:'Acrobat Dedication',category:'Archetype',level:2,slot:'Free Archetype 2',publishedFeatSourceId:'feats:aFygWxgSv82WyCsl',sourceLink:undefined};
+ const base={...fighter,skills:{...fighter.skills,acrobatics:{...fighter.skills.acrobatics,profRank:2 as const}}};
+ const owned={...base,feats:[...base.feats,acrobat]};
+ const projected=applyOwnedDedicationSkillFloors(owned);
+ assert.equal(projected.skills.acrobatics.profRank,4);
+ assert.equal(projected.skills.acrobatics.modifier,base.skills.acrobatics.modifier+2);
+ assert.equal(applyOwnedDedicationSkillFloors(projected),projected,'idempotent');
+ for(const rows of [[{...acrobat,level:1}],[acrobat,acrobat],[{...acrobat,publishedFeatSourceId:'feats:forged'}],[{...acrobat,slot:undefined}]]){
+  const forgedOwner={...base,feats:[...base.feats,...rows]};
+  assert.equal(applyOwnedDedicationSkillFloors(forgedOwner),forgedOwner);
+ }
+ const late={...owned,level:7};
+ assert.equal(applyOwnedDedicationSkillFloors(late).skills.acrobatics.profRank,6);
+ assert.equal(applyOwnedDedicationSkillFloors({...owned,level:15}).skills.acrobatics.profRank,8);
+ const archaeologist:ImportedFeat={...acrobat,id:'archaeologist-floor',name:'Archaeologist Dedication',publishedFeatSourceId:'feats:PRKe5rWYZMZgEpFU'};
+ const trained={...base,skills:{...base.skills,society:{...base.skills.society,profRank:2 as const},thievery:{...base.skills.thievery,profRank:2 as const}},feats:[...base.feats,archaeologist]};
+ const expert=applyOwnedDedicationSkillFloors(trained);
+ assert.equal(expert.skills.society.profRank,4);
+ assert.equal(expert.skills.thievery.profRank,4);
+ // Stage Fighting can be selected from a real level-four slot only with
+ // a source-bound Gladiator root, not a name-only saved feat.
+ const gladiator:ImportedFeat={...acrobat,id:'gladiator-root',name:'Gladiator Dedication',publishedFeatSourceId:'feats:Dm0YMEvSY0qg0jA0'};
+ const levelFour={...base,level:4,feats:[...base.feats,gladiator]};
+ const faFour=advancementFeatSlots(levelFour.className,4,true)!.findIndex(s=>s.kind==='free-archetype');
+ const stage=lookupCompendiumFeat('Stage Fighting')!;
+ assert.equal(advancementFeatCandidates(levelFour,faFour,[stage],true)[0]?.status,'eligible');
+ assert.equal(advancementFeatCandidates({...levelFour,feats:base.feats},faFour,[stage],true).length,0);
+ assert.equal(advancementFeatCandidates({...levelFour,feats:[...base.feats,{...gladiator,publishedFeatSourceId:'feats:forged'}]},faFour,[stage],true).length,0);
  const forged={...lookupCompendiumFeat('Dual-Weapon Warrior Dedication')!,sourceId:'feats:forged'};
  assert.equal(advancementFeatCandidates(fighter,classIndex,[forged],true).length,0);
 }
