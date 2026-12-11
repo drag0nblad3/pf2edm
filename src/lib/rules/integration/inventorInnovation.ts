@@ -32,7 +32,7 @@ export function weaponProgressionChoices(owned:readonly WeaponChoiceRecord[],lev
  const melee=ids.has(ENTANGLING_FORM)||ids.has(DYNAMIC_WEIGHTING);
  // Only offer melee-only choices where the initial acquisition itself
  // guarantees a melee weapon. Complex Simplicity may be ranged.
- const earlier=[{id:MANIFOLD_ALLOY,name:'Manifold Alloy'},...(melee?[{id:ENTANGLING_FORM,name:'Entangling Form'},{id:AERODYNAMIC_CONSTRUCTION,name:'Aerodynamic Construction (versatile S)'}]:[])];
+ const earlier=[{id:MANIFOLD_ALLOY,name:'Manifold Alloy'},...(melee?[{id:ENTANGLING_FORM,name:'Entangling Form'},{id:AERODYNAMIC_CONSTRUCTION,name:'Aerodynamic Construction'}]:[])];
  if(level===7)return earlier.filter(m=>!ids.has(m.id));
  if(level!==15)return [];
  return [...earlier,{id:ATTACK_REFINER,name:'Attack Refiner'},{id:DEADLY_STRIKE,name:'Deadly Strike'},{id:IMPOSSIBLE_ALLOY,name:'Impossible Alloy'},...(!ids.has(COMPLEX_SIMPLICITY)?[{id:ENHANCED_DAMAGE,name:'Enhanced Damage'}]:[]),...(melee?[{id:EXTENSIBLE_WEAPON,name:'Extensible Weapon'},{id:MOMENTUM_ENHANCER,name:'Momentum Enhancer'}]:[])].filter(m=>!ids.has(m.id));
