@@ -179,13 +179,13 @@ export function applySaveFeatures(
   c: Combatant,
   save: 'fortitude' | 'reflex' | 'will',
   degree: DegreeOfSuccess,
-  opts?: { fear?: boolean; traits?: readonly string[] }
+  opts?: { fear?: boolean; traits?: readonly string[]; originTraits?:readonly string[] }
 ): DegreeOfSuccess {
   const serene=sereneSaveDegree(c.conditions,save,degree,opts?.traits);if(serene!==degree)return serene;
   if(save==='fortitude'){const upgraded=timedConsumableFortitudeDegree(c.conditions,degree);if(upgraded!==degree)return upgraded;}
   if(degree==='success'&&(opts?.fear||opts?.traits?.some(t=>t.trim().toLowerCase()==='fear'))&&timedConsumableFearSuccessUpgrade(c.conditions))return 'criticalSuccess';
   if (save === 'will' && opts?.fear && c.hasBravery && degree === 'success') return 'criticalSuccess';
-  const inherited=inheritedEffectSaveDegree(c,save,degree,opts?.traits).degree;
+  const inherited=inheritedEffectSaveDegree(c,save,degree,opts?.traits,opts?.originTraits).degree;
   // Evaluate each degree adjuster against the original degree: upgrades never cascade.
   if(inherited!==degree)return inherited;
   const heritage=heritageSaveDegree(c,degree,opts?.traits);
@@ -421,7 +421,7 @@ export function resolveRolledEffectSave(c:Combatant,save:'fortitude'|'reflex'|'w
  ],originTraits,contributions.modifierAdjustments,contributions.effectClock,contributions.affliction,{...contributions.movement,magical:contributions.magical});
  const rollTotal=natural+result.total;
  const rawDegree=evaluateDegreeOfSuccess(natural,rollTotal,dc);
- const degree=applySaveFeatures(c,save,rawDegree,{fear,traits:normalized});
+ const degree=applySaveFeatures(c,save,rawDegree,{fear,traits:normalized,originTraits});
  return {...result,natural,rollTotal,dc,rawDegree,preAdjustmentDegree:degree,...applyDegreeAdjustments(degree,contributions.degreeAdjustments)};
 }
 

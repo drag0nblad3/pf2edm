@@ -43,8 +43,13 @@ export const reviewedDegreeIds:ReadonlySet<string>=new Set([
 ]);
 
 type DegreeScope={selector:SaveKey|SkillKey|'attack';selectors:readonly string[];kind:'save'|'skill'|'attack';options:ReadonlyMap<string,string>;activeOptions:readonly string[]};
-function saveScope(save:SaveKey,traits:readonly string[]|undefined):DegreeScope{
- return {kind:'save',selector:save,selectors:['saving-throw',save],...effectTraitScope(traits,SAVE_EFFECT_TRAITS)};
+function saveScope(save:SaveKey,traits:readonly string[]|undefined,originTraits?:readonly string[]):DegreeScope{
+ const scope=effectTraitScope(traits,SAVE_EFFECT_TRAITS);
+ // Keep effect and originating creature/hazard separate; absent context
+ // supplies no positive match. Do not broaden generic Foundry admission.
+ if(traits?.some(t=>t.trim().toLowerCase()==='possession'))scope.activeOptions.push('effect:trait:possession');
+ for(const t of ['undead','haunt'])if(originTraits?.some(v=>v.trim().toLowerCase()===t))scope.activeOptions.push('origin:trait:'+t);
+ return {kind:'save',selector:save,selectors:['saving-throw',save],...scope};
 }
 
 /** Save bonuses are tied to the effect being resisted, never to the
@@ -131,8 +136,8 @@ function inheritedDegree(owner:FeatOwner,initial:DegreeOfSuccess,scope:DegreeSco
  const resolved=applyDegreeAdjustments(initial,matches.slice(0,1));
  return {...resolved,issues:[...issues,...collected.issues],admissionIssues:automatic?.admissionIssues??[],matchingSources:matches.map(m=>m.source)};
 }
-export function inheritedEffectSaveDegree(owner:FeatOwner,save:SaveKey,initial:DegreeOfSuccess,traits?:readonly string[]){
- return inheritedDegree(owner,initial,saveScope(save,traits));
+export function inheritedEffectSaveDegree(owner:FeatOwner,save:SaveKey,initial:DegreeOfSuccess,traits?:readonly string[],originTraits?:readonly string[]){
+ return inheritedDegree(owner,initial,saveScope(save,traits,originTraits));
 }
 export function inheritedActionCheckDegree(owner:FeatOwner,action:'aid'|'escape',selector:SkillKey|'attack',initial:DegreeOfSuccess){
  return inheritedDegree(owner,initial,{
