@@ -1,3 +1,4 @@
+import {turretActive} from '../integration/constructCompanion';
 import {isPrototypeConstruct} from '../integration/constructCompanion';
 import {advanceFirstActionCondition} from '../effects/firstActionCondition';
 import {reconcileCombatTemporaryHp,advanceCombatTemporaryHp} from '../integration/combatTemporaryHp';
@@ -17,7 +18,7 @@ import { restoreExpiredSize, meleeReachFt, type SizeGeometry } from './sizeEffec
 import { creatureDistanceFt, withinCreatureReach } from './gridGeometry';
 
 export function hasCondition(c: Combatant, name: ConditionName): boolean {
-  return c.conditions.some(cond => cond.name===name || name==='Dazzled'&&cond.name==='Champion Revealing Light'&&(cond.value??1)>0);
+  return name==='Immobilized'&&turretActive(c)||c.conditions.some(cond => cond.name===name || name==='Dazzled'&&cond.name==='Champion Revealing Light'&&(cond.value??1)>0);
 }
 
 /** How `observer` perceives `c`: Undetected/Hidden apply to everyone, or only to `vsId` when set (Avoid Notice). */
