@@ -1,3 +1,4 @@
+import {offensiveBoostRider} from '../integration/inventorOffensiveBoost';
 import {ONE_SHOT,oneShotDice} from '../integration/gunslingerInitiativeDeeds';
 import type {Combatant,WeaponAttack,GridTile,DamageComponent} from '../../../types/pf2e';
 import type {RuleContext,RuleIssue,RuleSource,RuleElement,RuleDamageDice} from '../core/contracts';
@@ -72,6 +73,7 @@ export function collectStrikeDamageRiders(owner:Combatant,target:Combatant,weapo
   if(!damageTypes.has(weapon.damageType))continue;
   elements.push({id:JSON.stringify([owner.id,profile.id+'/rule:1']),source:{id:profile.id,kind:'class',name:profile.name,edition:'remaster',origin:profile.origin},type:'DamageDice',data:{selector:'strike-damage',count:profile.count,sides:profile.sides,type:weapon.damageType,category:'precision',criticalOnly:false}});
  }
+ const offensive=offensiveBoostRider(owner,weapon,combatants);if(offensive)elements.push(offensive);
  if(!owned.length&&!elements.length)return {riders:[] as StrikeDamageRider[],issues};
  const traits=new Set(weapon.traits.map(norm)),unarmed=traits.has('unarmed');
  const options=new Map<string,string>(),active:string[]=[];
