@@ -11,6 +11,10 @@ const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 // Player Core, exact published acquisition. Action, statistic and rank are
 // supplied by the executing consumer, not by the visible feat label.
 const rules:readonly SkillOutcomeRule[]=[{
+ // Magical Shorthand: the actual tradition statistic must be expert.
+ source:'feats:v7Bt6hjmzYnLFLeG',minimumLevel:2,action:'learn-a-spell',skill:['arcana','nature','occultism','religion'],minimumRank:4,
+ degreeAdjustments:[{source:'feats:v7Bt6hjmzYnLFLeG',from:'success',to:'criticalSuccess'}],
+},{
  source:'feats:XvX1EyxWbbBF32NV',minimumLevel:2,action:'recall-knowledge',skill:'lore',minimumRank:2,
  degreeAdjustments:[{source:'feats:XvX1EyxWbbBF32NV',from:'criticalFailure',to:'failure'}],
  extraCriticalFacts:{minimumRank:6,count:1},
