@@ -1,4 +1,5 @@
 import {groupedDamage} from './primitiveGroupedDamageContract.mjs';
+import {sourceContracts,recipientPredicateShape} from './primitiveSourceContracts.mjs';
 import {sourceContracts} from './primitiveSourceContracts.mjs';
 import {movementContracts} from './primitiveMovementContracts.mjs';
 const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
@@ -30,8 +31,8 @@ const leafContracts={
   if(!exact(i,['kind','statistic','actor'],['basic','dc','dcBinding','checkBinding','optional'])||i.kind!=='save'||!actor(i.actor)||i.actor==='origin'||!(stats.includes(i.statistic)||i.statistic===null)||i.basic!==undefined&&typeof i.basic!=='boolean'||i.optional!==undefined&&typeof i.optional!=='boolean')return problem('unsupported-input','Expected recipient save');
   const retry=i.checkBinding==='owning-effect-original-save-review';
   if(retry&&(Object.hasOwn(i,'dc')||Object.hasOwn(i,'dcBinding')||i.basic===true)||!retry&&Object.hasOwn(i,'checkBinding')||!retry&&i.statistic===null||Object.hasOwn(i,'dc')&&i.dc!==null&&Object.hasOwn(i,'dcBinding'))return problem('unsupported-input','Conflicting save bindings');
-  if(!retry&&i.dc!==undefined&&i.dc!==null&&!integer(i.dc)||!retry&&i.dcBinding!==undefined&&i.dcBinding!=='requires-review')return problem('unsupported-input','Unsupported DC binding');
-  return {scope:'target',operation:'check.save',data:{actor:i.actor,statistic:i.statistic,basic:i.basic??false,...(i.optional===true?{optional:true}:{}),dc:retry?{kind:'original-save'}:integer(i.dc)?{kind:'literal',value:i.dc}:{kind:'reviewed-dc'}},requires:retry?['original-save','current-roll-scope']:['current-roll-scope',...(!integer(i.dc)?['reviewed-dc']:[])],output:{kind:'degree',values:degrees,aliases:retry?['retry-save-degree','defender-degree','recipient-save-degree']:['defender-degree','recipient-save-degree']}};
+  if(!retry&&i.dc!==undefined&&i.dc!==null&&!integer(i.dc)||!retry&&i.dcBinding!==undefined&&!['requires-review','class-dc'].includes(i.dcBinding))return problem('unsupported-input','Unsupported DC binding');
+  return {scope:'target',operation:'check.save',data:{actor:i.actor,statistic:i.statistic,basic:i.basic??false,...(i.optional===true?{optional:true}:{}),dc:retry?{kind:'original-save'}:integer(i.dc)?{kind:'literal',value:i.dc}:{kind:i.dcBinding==='class-dc'?'class-dc':'reviewed-dc'}},requires:retry?['original-save','current-roll-scope']:['current-roll-scope',...(!integer(i.dc)?[i.dcBinding==='class-dc'?'class-dc':'reviewed-dc']:[])],output:{kind:'degree',values:degrees,aliases:retry?['retry-save-degree','defender-degree','recipient-save-degree']:['defender-degree','recipient-save-degree']}};
  },
  'effect.check-modifier':i=>{
   const selectors={'AC':['ac'],'Perception checks':['perception'],'Fortitude saves':['fortitude'],'Reflex saves':['reflex'],'Will saves':['will'],'saving throws':['fortitude','reflex','will'],'attack rolls':['attack']};
@@ -75,13 +76,6 @@ export function primitiveCompilationRegistry(additions={}){
   registry.set(id,lower);
  }
  return registry;
-}
-function recipientPredicateShape(raw){
- if(exact(raw,['not']))raw=raw.not;
- return exact(raw,['recipient'],['negated'])&&exact(raw.recipient,['trait'],['willing'])&&
-  ['living','undead','construct'].includes(raw.recipient.trait)&&
-  (!Object.hasOwn(raw.recipient,'willing')||raw.recipient.willing===true)&&
-  (!Object.hasOwn(raw,'negated')||raw.negated===true)&&!(raw.negated&&raw.recipient.willing);
 }
 function degreeSet(when){
  if(!exact(when,[],['degreeAtLeast','degreeAtMost','degree']))return;
