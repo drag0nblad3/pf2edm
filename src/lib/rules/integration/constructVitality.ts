@@ -37,11 +37,14 @@ export function settleConstructRecovery(a:Combatant,degree:DegreeOfSuccess):Comb
 }
 /** First Aid has its own Crafting check; critical failure increases the
  * sparking stage by one rather than rolling a second recovery check. */
+export function stabilizeSparkingVitality(v:Vitality,degree:DegreeOfSuccess):Vitality{
+ if(v.dead||v.hp!==0||!v.dying)return v;
+ const dying=degree==='criticalSuccess'||degree==='success'?0:degree==='criticalFailure'?v.dying+1:v.dying;
+ return {...v,dying,dead:dying>=4};
+}
 export function settleConstructStabilization(a:Combatant,degree:DegreeOfSuccess):Combatant{
  if(!constructSparking(a))return a;
- const v=asVitality(a);
- const dying=degree==='criticalSuccess'||degree==='success'?0:degree==='criticalFailure'?v.dying+1:v.dying;
- return apply(a,{...v,dying,dead:dying>=4},record(a).breakRounds);
+ return apply(a,stabilizeSparkingVitality(asVitality(a),degree),record(a).breakRounds);
 }
 export function advanceConstructBreakage(a:Combatant,rounds:number):Combatant{
  if(!isPrototypeConstruct(a)||!a.constructBreakage||!Number.isSafeInteger(rounds)||rounds<0)return a;
