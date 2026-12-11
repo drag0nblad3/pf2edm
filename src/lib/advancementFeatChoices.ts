@@ -22,6 +22,9 @@ export function advancementFeatSlots(className:string,level:number,freeArchetype
 }
 /** Fixed expert skill grants and the separately reviewed pure action grants
  * are admitted. Other acquisition effects still need their own transaction. */
+function reviewedWrestlerDedication(feat:CompendiumFeat){
+ return feat.n==='Wrestler Dedication'&&feat.sourceId==='feats:5npovgLMUlvtot2J'&&!isDniFeat(feat.n,feat.sourceId);
+}
 function fixedSkillDedication(feat:CompendiumFeat){
  const def=findDedication(feat.n);
  return def&&feat.sourceId==='feats:'+def.foundryId&&!isDniFeat(feat.n,feat.sourceId)&&def.skills?.length&&def.skills.every(g=>g.kind==='expert')&&
@@ -71,9 +74,9 @@ function fitsSlot(pc:CharacterSheet,slot:AdvancementFeatEntitlement,feat:Compend
     const elements=Object.keys(blastElements).filter(e=>feat.t.includes(e));
     if(!owned.length||elements.some(e=>!owned.includes(e as typeof owned[number])))return false;
   }
-  if(slot.kind==='free-archetype')return kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&(!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat)||reviewedWeaponDedication(feat));
+  if(slot.kind==='free-archetype')return kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&(!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat)||reviewedWeaponDedication(feat)||reviewedWrestlerDedication(feat));
   if(slot.kind==='class')return kind==='class'&&feat.t.includes(pc.className.trim().toLowerCase())||
-    kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&(!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat)||reviewedWeaponDedication(feat));
+    kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&(!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat)||reviewedWeaponDedication(feat)||reviewedWrestlerDedication(feat));
   if(slot.kind==='general')return kind==='general'||kind==='skill'&&feat.t.includes('general');
   if(slot.kind==='ancestry')return kind==='ancestry'&&!feat.t.includes('lineage')&&
     !/you can (?:select|take) this feat only at (?:1st|first) level/i.test(feat.d);
@@ -206,7 +209,15 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
       return {ok:false,reason:'Feat source identity changed during acquisition'};
     const record={...classified,...(choiceIdentity?{id:classified.id+':'+encodeURIComponent(choiceIdentity)}:{}),slot:advancementSlotLabel(character.level,pick.slotIndex,slot),...(slot.kind==='free-archetype'?{isFreeArchetype:true}:{})};
     if(character.feats.some(f=>f.id===record.id))return {ok:false,reason:'Duplicate feat acquisition'};
-    const acquiredCharacter={...character,feats:[...character.feats,record]};
+    let acquiredCharacter={...character,feats:[...character.feats,record]};
+    // A fixed child grant is not a purchased slot. Preserve an existing
+    // exact Titan Wrestler occurrence rather than creating a duplicate.
+    if(reviewedWrestlerDedication(feat)){
+      const child=classifyImportedFeat('Titan Wrestler','Feature',character.level);
+      if(child.publishedFeatSourceId!=='feats:KxaYlC50zzHysJj8'||isDniFeat(child.name,child.publishedFeatSourceId))return {ok:false,reason:'Titan Wrestler source unresolved'};
+      if(!character.feats.some(f=>f.publishedFeatSourceId===child.publishedFeatSourceId))
+        acquiredCharacter={...acquiredCharacter,feats:[...acquiredCharacter.feats,{...child,slot:'Granted by Wrestler Dedication'}]};
+    }
     const initial=parameter?applyAdvancementParameter(acquiredCharacter,feat,record):applyOwnedDedicationSkillFloors(acquiredCharacter);
     const next=initial&&applyArchetypeWeaponAcquisition(character,initial,feat);
     if(!next)return {ok:false,reason:'Feat acquisition effect unresolved'};
