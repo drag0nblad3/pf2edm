@@ -1,3 +1,4 @@
+import {constructClimbSpeed} from './constructCompanion';
 import {jumpCells,chooseJumpLanding,longJumpDistance,quickJumpAssurance} from '../combat/jumping';
 import {getTileElevationFt,tileKey} from '../combat/gridGeometry';
 import {addOrUpdateCondition} from '../combat/conditionState';
@@ -44,7 +45,7 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  const foe=foes[0];
  if(mode==='tumble'&&foe&&foe.id!==i.action.context.facts['movement.passedEnemyId'])return result([],[],true);
  const tumble=mode==='tumble'&&foe&&!footprintsOverlap({...actor,...from},foe);
- const climb=mode==='climb'&&index===1;
+ const climb=mode==='climb'&&index===1&&constructClimbSpeed(actor)===undefined;
  if(!tumble&&!climb)return result();
  const skill=tumble?'acrobatics':'athletics',dc=tumble?10+getEffectiveSave(foe!,'reflex'):15;
  const assured=i.action.context.facts['movement.assured']===true;
