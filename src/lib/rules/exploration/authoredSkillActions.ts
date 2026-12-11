@@ -15,6 +15,8 @@ const unified={skill:'arcana',minimumRank:8,source:'feats:hrq3NOpS6148aVY1',mini
 const performer={skill:'performance',minimumRank:2,source:'feats:xqAdXRd2gSQcqp5E'} as const;
 export const actionRequirements:Record<NonNullable<ExplorationHotspot['checkAction']>,ActionRule>={
  climb:{skills:['athletics'],minimumRank:0,label:'Climb'},
+ // Explicit context: object without an easy grip.
+ 'force-open-pry':{skills:['athletics'],minimumRank:0,label:'Force Open (pry)'},
  'disable-a-device':{skills:['thievery'],minimumRank:2,label:'Disable a Device',toolkit:'thievery',substitutions:[{skill:'crafting',minimumRank:6,source:'feats:TkCy7jZUjhD8IypE',minimumLevel:7}]},
  'pick-a-lock':{skills:['thievery'],minimumRank:2,label:'Pick a Lock',toolkit:'thievery',allowAlternateLore:true,substitutions:[{skill:'crafting',minimumRank:6,source:'feats:TkCy7jZUjhD8IypE',minimumLevel:7}]},
  'make-impression':{skills:['diplomacy'],minimumRank:0,label:'Make an Impression',substitutions:[performer]},
