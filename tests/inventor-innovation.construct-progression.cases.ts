@@ -33,7 +33,7 @@ import {checkFeatEligibility,contextFromCharacter} from '../src/lib/rulesFilter'
 import {BREAKTHROUGH_INNOVATION,acquiredConstructBreakthrough,constructBreakthroughOptions} from '../src/lib/rules/integration/constructCompanion';
 import {taggedClassChoiceOptions,taggedConstructionOptions,validTaggedConstructionChoices} from '../src/lib/taggedClassChoices';
 import {directClassFeatureRecords} from '../src/lib/compendium/directClassFeatureGrants';
-import {constructClimbSpeed,constructSpellDefense} from '../src/lib/rules/integration/constructCompanion';
+import {constructClimbSpeed,constructSpellDefense,constructRevolutionOptions,acquiredConstructRevolution,REVOLUTIONARY_INNOVATION,isOwnedConstructInnovation} from '../src/lib/rules/integration/constructCompanion';
 import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
 import {movementTraversalStep,movementTraversalProfile} from '../src/lib/rules/combat/movementTraversal';
 import {actor} from './inventor-innovation.weapon-armor.cases';
@@ -133,7 +133,7 @@ import {actor} from './inventor-innovation.weapon-armor.cases';
  const sheet=buildCharacterSheetFromDraft({...draft,taggedClassChoices:starting});
  const original=sheet.companions?.find(c=>c.constructPrototype);assert.ok(original);
  const options=taggedClassChoiceOptions('Inventor',7,sheet.feats).find(o=>o.sourceId===BREAKTHROUGH_INNOVATION)!;
- assert.ok(options);assert.deepEqual(options.options,['Durable Construction','Marvelous Gears','Climbing Limbs','Antimagic Construction','Advanced Weaponry — primary attack (Entangling Form)','Advanced Weaponry — secondary attack (Entangling Form)']);
+ assert.ok(options);assert.deepEqual(options.options,['Durable Construction','Marvelous Gears','Climbing Limbs','Antimagic Construction','Advanced Weaponry — primary attack (Entangling Form)','Advanced Weaponry — secondary attack (Entangling Form)','Accelerated Mobility','Increased Size']);
  const pick={sourceId:BREAKTHROUGH_INNOVATION,flag:options.flag,value:'Marvelous Gears'};
  assert.ok(taggedConstructionOptions('Inventor',7,starting).some(o=>o.sourceId===pick.sourceId));
  assert.ok(validTaggedConstructionChoices('Inventor',7,[...starting,pick]));
@@ -193,4 +193,56 @@ import {actor} from './inventor-innovation.weapon-armor.cases';
    assert.ok(!p.weapons[2].traits.includes(trait));
   }
  }
+}
+
+/** A later slot can add an earlier passive modification without losing its
+ * original physical construct. Both the level and actual owned prerequisite
+ * govern the composed profile. */
+{
+ const draft=createRecommendedDraft('Inventor',1);
+ const initial=constructChoiceOptions.find(o=>o.extra==='Medium:slashing:projectile-launcher-p')!;
+ const picks=draft.taggedClassChoices!.map(c=>c.flag==='innovation'?{...c,value:initial.label}:c);
+ const sheet=buildCharacterSheetFromDraft({...draft,taggedClassChoices:picks});
+ const original=sheet.companions!.find(c=>c.constructPrototype)!;
+ const boostOption=taggedClassChoiceOptions('Inventor',9,sheet.feats).find(o=>o.flag==='offensiveBoostDamage')!;
+ const boost={sourceId:boostOption.sourceId,flag:boostOption.flag,value:'Ignition (fire)'};
+ const selected=(b:string,r:string)=>[...picks,{sourceId:BREAKTHROUGH_INNOVATION,flag:'breakthroughModification',value:b},boost,{sourceId:REVOLUTIONARY_INNOVATION,flag:'revolutionaryModification',value:r}];
+ for(const [b,r,breakthrough,revolution] of [
+  ['Accelerated Mobility','Climbing Limbs','accelerated-mobility','climbing-limbs'],
+  ['Climbing Limbs','Accelerated Mobility','climbing-limbs','accelerated-mobility'],
+  ['Wonder Gears','Marvelous Gears','wonder-gears','marvelous-gears'],
+  ['Increased Size','Durable Construction','increased-size','durable-construction'],
+  ['Durable Construction','Antimagic Construction','durable-construction','antimagic-construction']
+ ] as const){
+  const choices=selected(b,r);
+  assert.ok(validTaggedConstructionChoices('Inventor',15,choices));
+  const feats=directClassFeatureRecords('Inventor',15,choices).records;
+  const comp=createPrototypeConstruct(original.id,original.name,15,initial.choice,0,breakthrough,true,revolution);
+  const owner={...sheet,level:15,feats,companions:[comp]};
+  assert.equal(acquiredConstructBreakthrough(owner),breakthrough);
+  assert.equal(acquiredConstructRevolution(owner),revolution);
+  const master:Combatant={...actor,id:'comb-pc-'+owner.id,className:'Inventor',level:15,feats,masterCombatantId:undefined};
+  const live:Combatant={...actor,...constructCombatFacts(owner,comp),id:'comb-comp-'+comp.id,level:15,masterCombatantId:master.id,companionKind:'minion',weapons:comp.weapons,speedFt:comp.speedFt};
+  assert.ok(isOwnedConstructInnovation([master,live],master,live));
+  assert.ok(!isOwnedConstructInnovation([master,{...live,constructRevolution:'flight-chassis'}],master,{...live,constructRevolution:'flight-chassis'}));
+  assert.ok(prototypeProjectile(live,comp.weapons[2]));
+  if(b==='Accelerated Mobility'||r==='Accelerated Mobility'){
+   assert.equal(comp.speedFt,40);assert.equal(constructClimbSpeed(live),20);
+   assert.equal(movementAllowanceFt(live,[live],'climb'),20);
+  }
+  if(b==='Wonder Gears')assert.equal(live.skillRanks?.stealth,6);
+  if(b==='Increased Size')assert.equal(comp.size,'Large');
+  if(r==='Durable Construction'||b==='Durable Construction')assert.equal(comp.maxHp,145);
+  if(r==='Antimagic Construction'){
+   assert.equal(constructSpellDefense(live,true)[0]?.value,2);
+   assert.deepEqual(constructSpellDefense({...live,level:14},true),[]);
+   assert.deepEqual(constructSpellDefense(live,false),[]);
+  }
+  const grant=feats.find(f=>f.publishedFeatSourceId===REVOLUTIONARY_INNOVATION)!;
+  assert.equal(acquiredConstructRevolution({...owner,feats:[...feats,grant]}),undefined);
+ }
+ assert.ok(!validTaggedConstructionChoices('Inventor',15,selected('Durable Construction','Durable Construction')));
+ assert.ok(!validTaggedConstructionChoices('Inventor',15,selected('Durable Construction','Marvelous Gears')));
+ assert.ok(!constructRevolutionOptions(initial.choice,'accelerated-mobility').some(o=>o.value==='accelerated-mobility'));
+ assert.throws(()=>createPrototypeConstruct(original.id,original.name,15,initial.choice,0,'durable-construction',true,'durable-construction'));
 }
