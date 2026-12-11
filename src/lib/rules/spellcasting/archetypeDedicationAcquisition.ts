@@ -1,19 +1,23 @@
 import type {CharacterSheet,ImportedFeat,ProficiencyRank,SkillKey,SpellcasterProfile} from '../../../types/pf2e';
-import {findDedication,type DedicationOption,type SpellTradition} from '../../../data/archetypes/dedications';
+import {findDedication,CLERIC_DEDICATION_DEITIES,type DedicationOption,type SpellTradition} from '../../../data/archetypes/dedications';
 import {isDniCompendiumFeat} from '../../compendium/contentDni';
 import {lookupCompendiumFeat,type CompendiumFeat} from '../../pf2eRulesCompendium';
 import {resolveDedications} from '../../archetypeDedications';
+import {ORACLE_MYSTERIES} from '../../oracleClass';
+import {createFamiliar} from '../../pf2eCompanions';
 import {advanceVerifiedCasterRank} from '../../characterSheetPresentation';
 
 const roots:Readonly<Record<string,string>>={
  'Bard Dedication':'feats:dIH771mt4PcVTyAs','Druid Dedication':'feats:vhw3n86TEs6laopA',
  'Magus Dedication':'feats:TxKWgxor49xntDlU','Sorcerer Dedication':'feats:5UQagWB13Z8xR5Z6',
  'Wizard Dedication':'feats:oQ6EZRFXbHWCx08C',
+ 'Cleric Dedication':'feats:smCDaPlpRDA47xjK','Oracle Dedication':'feats:OUNj8nXTHwGcEdlh',
+ 'Witch Dedication':'feats:y0vdu6DGhKKElmE6',
 };
 export function reviewedCastingDedication(feat:CompendiumFeat){
  return !!feat.sourceId&&roots[feat.n]===feat.sourceId&&feat.l===2&&!isDniCompendiumFeat(feat);
 }
-type Choice={label:string;option?:DedicationOption;skills:SkillKey[];tradition:SpellTradition};
+type Choice={label:string;option?:DedicationOption;skills:SkillKey[];tradition:SpellTradition;sanctification?:CharacterSheet['sanctification']};
 function choices(pc:CharacterSheet,feat:CompendiumFeat,settling=false):Choice[]{
  if(!reviewedCastingDedication(feat)||pc.source!=='builder'||pc.level<2)return [];
  const def=findDedication(feat.n),sc=def?.spellcasting;
@@ -21,9 +25,15 @@ function choices(pc:CharacterSheet,feat:CompendiumFeat,settling=false):Choice[]{
   pc.feats.filter(f=>f.publishedFeatSourceId===feat.sourceId||f.name===feat.n).length!==(settling?1:0)||
   pc.spellcasters.some(s=>s.archetypeDedicationSourceId===feat.sourceId||s.name.startsWith(def.name)))return [];
  if(pc.spellcasters.some(s=>advanceVerifiedCasterRank(s,pc.level,pc.level,pc.attributes[s.ability],pc.attributes[s.ability],0)===undefined))return [];
+ // An existing familiar needs an explicit replacement/ownership decision.
+ if(feat.n==='Witch Dedication'&&pc.companions?.some(p=>p.kind==='familiar'))return [];
  const options:readonly (DedicationOption|undefined)[]=def.option?.choices??[undefined];
  const result:Choice[]=[];
  for(const option of options){
+  if(feat.n==='Oracle Dedication'&&(!option||!Object.hasOwn(ORACLE_MYSTERIES,option.name)))continue;
+  const deity=feat.n==='Cleric Dedication'?CLERIC_DEDICATION_DEITIES.find(d=>d.name===option?.name):undefined;
+  if(feat.n==='Cleric Dedication'&&!deity)continue;
+  const sanctifications:readonly (CharacterSheet['sanctification'])[]=deity?deity.sanctification:[undefined];
   // A variable tradition with missing pinned data needs its own choice contract.
   const tradition=sc.tradition==='option'?option?.tradition:sc.tradition==='choice'?undefined:sc.tradition;
   if(!tradition)continue;
@@ -37,8 +47,12 @@ function choices(pc:CharacterSheet,feat:CompendiumFeat,settling=false):Choice[]{
   if(unsupported)continue;
   const walk=(index:number,trained:Set<SkillKey>,picks:SkillKey[])=>{
    if(index===fixed.length){
-    const label=[option&&def.option?def.option.label+': '+option.name:'Arcane spellbook',picks.length?'Skills: '+picks.join(', '):undefined].filter(Boolean).join(' · ');
-    result.push({label,option,skills:picks,tradition});return;
+    for(const sanctification of sanctifications){
+     if(sanctification&&pc.sanctification&&pc.sanctification!=='None'&&sanctification!=='None'&&sanctification!==pc.sanctification)continue;
+     const label=[option&&def.option?def.option.label+': '+option.name:'Arcane spellbook',sanctification?'Sanctification: '+sanctification:undefined,picks.length?'Skills: '+picks.join(', '):undefined].filter(Boolean).join(' · ');
+     result.push({label,option,skills:picks,tradition,sanctification});
+    }
+    return;
    }
    const skill=fixed[index];
    if(!trained.has(skill)){walk(index+1,new Set([...trained,skill]),picks);return;}
@@ -73,5 +87,10 @@ export function acquireCastingDedication(pc:CharacterSheet,feat:CompendiumFeat,r
   const prior=skills[key],next=resolved.skillRanks[key];
   if(next>prior.profRank)skills[key]={...prior,profRank:next,modifier:prior.modifier+next-prior.profRank+(prior.profRank===0?pc.level:0)};
  }
- return {...pc,skills,languages:[...new Set([...pc.languages,...resolved.languages])],spellcasters:[...pc.spellcasters.map(stat),caster]};
+ const companions=feat.n==='Witch Dedication'?[...(pc.companions??[]),{...createFamiliar(pc.level,pc.ac,'Familiar'),id:pc.id+':'+feat.sourceId+':familiar'}]:pc.companions;
+ const deity=picked.sanctification?CLERIC_DEDICATION_DEITIES.find(d=>d.name===picked.option?.name):undefined;
+ return {...pc,skills,languages:[...new Set([...pc.languages,...resolved.languages])],spellcasters:[...pc.spellcasters.map(stat),caster],
+  ...(companions?{companions}:{}),
+  ...(picked.sanctification&&picked.sanctification!=='None'?{sanctification:picked.sanctification}:{}),
+  ...(deity?{specials:[...pc.specials,'Deity: '+deity.name]}:{})};
 }
