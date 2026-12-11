@@ -34,3 +34,12 @@ export function advanceOwnedEncounterEntities<T extends OwnedEncounterEntity>(en
  if(event.kind==='encounter-end'&&event.encounterId===encounterId)return {active:[] as T[],expired:[] as T[]};
  return advanceEffects(entities,event);
 }
+
+/** A projected temporary actor may take a specifically authorized subordinate
+ * action on its owner's turn, but is never an independent turn or resource
+ * owner. The native action adapter supplies the exact owned entity list. */
+export function ownedEntityActorOnTurn(owner:Combatant|undefined,actor:Combatant,entities:readonly OwnedEncounterEntity[],encounterId:string):boolean{
+ if(!owner||owner.defeated||actor.masterCombatantId!==owner.id||actor.side!==owner.side||actor.companionKind||actor.sourceCharacterId||actor.actionsRemaining!==0)return false;
+ const found=entities.filter(e=>e.id===actor.id);
+ return found.length===1&&found[0].ownerId===owner.id&&found[0].encounterId===encounterId&&validClock(found[0].duration,owner.id,encounterId)&&found[0].x===actor.x&&found[0].y===actor.y&&found[0].zFt===actor.zFt&&found[0].size===actor.size;
+}

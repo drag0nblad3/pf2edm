@@ -7,6 +7,12 @@ import {combatActionRestrictions} from './combatConditionProjection';
 import {withinCreatureReach} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {multipleAttackPenalty} from '../resolution/checks';
+import {STRIKE,strikePilotIssues,applyStrikeChange} from './atomicStrike';
+import {beginStrikePhase} from './strikeWindows';
+import {boneArmorTemplate} from './ruggedTravel';
+import {phaseFamiliarCandidate} from './witchHexEffects';
+import {RecordedRandom} from '../core/transactionSupport';
+import {applyChanges} from '../core/transactions';
 
 export const COMMAND_THRALL='actions:Gja1hFvwLUVkcQC9';
 const command=COMMAND_THRALL;
@@ -80,7 +86,7 @@ export function planCreateAndStrideThrall(state:ThrallSnapshot,g:Geometry,r:Crea
 /** Strike intent uses the actual caster's occult class spell attack and MAP.
  * The common Strike executor still owns AC, concealment, reactions, damage
  * and commit; returning an intent does not spend resources or roll dice. */
-export function planCommandThrallStrike(state:ThrallSnapshot,g:Geometry,r:CommandRequest&{targetId:string;damageType:string}){
+export function planCommandThrallStrike(state:ThrallSnapshot,g:Geometry,r:CommandRequest&{targetId:string;damageType:string},alreadyPaid=false){
  if(g.encounter.id!==r.encounterId)return;
  const ctx=commandContext(state,r);if(!ctx)return;
  const target=state.combatants.find(c=>c.id===r.targetId&&!c.defeated);
@@ -89,15 +95,16 @@ export function planCommandThrallStrike(state:ThrallSnapshot,g:Geometry,r:Comman
  if(!target||(target.side==='enemy')===(ctx.owner.side==='enemy')||pools.length!==1||!Number.isFinite(pools[0].attackBonus)||
   !profile.damageTypes.includes(r.damageType)||!withinCreatureReach(ctx.actor,target,5)||checkCreatureLine(ctx.actor,target,g.tileMap,5,true).blocked||
   ctx.owner.finisherUsed||!Number.isSafeInteger(ctx.owner.attacksThisTurn)||ctx.owner.attacksThisTurn<0)return;
- const debit=planCombatActionDebit(state.combatants,ctx.owner.id,1,1,'ordinary');
+ const debit=planCombatActionDebit(state.combatants,ctx.owner.id,alreadyPaid?0:1,1,'ordinary');
  if(!debit)return;
  const map=multipleAttackPenalty({previousAttacks:ctx.owner.attacksThisTurn,onOwnTurn:true,agile:false});
  const weapon={...ctx.actor.weapons[0],attackBonus:pools[0].attackBonus,damageType:r.damageType};
- return {ownerId:ctx.owner.id,attacker:{...ctx.actor,weapons:[weapon]},weapon,targetId:target.id,map,debit};
+ const attacker={...ctx.actor,weapons:[weapon]};
+ return {ownerId:ctx.owner.id,attacker,weapon,targetId:target.id,map,previousAttacks:ctx.owner.attacksThisTurn,debit,projected:ctx.actors.map(c=>c.id===attacker.id?attacker:c)};
 }
 
 
-import type {ActionDefinition,ActionRequest,Json,StateChange} from '../core/contracts';
+import type {ActionDefinition,ActionRequest,Json,StateChange,RandomSource,ActionInstance} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import type {GroundGeometry} from './groundMovement';
 import {isRecord} from '../core/predicates';
@@ -110,7 +117,8 @@ export const thrallActionDefinitions:ActionDefinition[]=[
  {id:COMMAND_THRALL,source:{id:COMMAND_THRALL,kind:'class',name:'Command a Thrall'},automation:'automated',traits:{action:['concentrate','necromancer','thrall'].map(id=>({id}))},costs:[{id:COMMAND_THRALL+':cost',resource:'actions',amount:1}],target:{kind:'self',min:0,max:0},effects:[{id:COMMAND_THRALL+':stride',type:THRALL_EFFECT,data:{}}]}
 ];
 export const thrallActionIds=thrallActionDefinitions.map(d=>d.id);
-type ThrallChoice={placements:ThrallPlacement[];destination?:{x:number;y:number}}|{thrallId:string;destination:{x:number;y:number};mode?:'crawl'}|{thrallId:string;posture:'drop-prone'|'stand'};
+type ThrallStrikeChoice={thrallId:string;strikeTargetId:string;damageType:string};
+type ThrallChoice={placements:ThrallPlacement[];destination?:{x:number;y:number}}|{thrallId:string;destination:{x:number;y:number};mode?:'crawl'}|{thrallId:string;posture:'drop-prone'|'stand'}|ThrallStrikeChoice;
 const square=(v:unknown):v is {x:number;y:number}=>isRecord(v)&&Number.isSafeInteger(v.x)&&Number.isSafeInteger(v.y);
 function readChoice(id:string,raw:unknown):ThrallChoice|undefined{
  if(!isRecord(raw))return;
@@ -119,6 +127,7 @@ function readChoice(id:string,raw:unknown):ThrallChoice|undefined{
   return {placements:raw.placements.map(p=>({x:p.x,y:p.y,size:(p as ThrallPlacement).size} as ThrallPlacement)),...(raw.destination===undefined?{}:{destination:raw.destination as {x:number;y:number}})};
  }
  if(id===COMMAND_THRALL&&typeof raw.thrallId==='string'){
+  if(typeof raw.strikeTargetId==='string'&&typeof raw.damageType==='string'&&Object.keys(raw).every(k=>['thrallId','strikeTargetId','damageType'].includes(k)))return {thrallId:raw.thrallId,strikeTargetId:raw.strikeTargetId,damageType:raw.damageType};
   if(square(raw.destination)&&(raw.mode===undefined||raw.mode==='crawl')&&Object.keys(raw).every(k=>['thrallId','destination','mode'].includes(k)))return {thrallId:raw.thrallId,destination:raw.destination,...(raw.mode==='crawl'?{mode:'crawl' as const}:{})};
   if((raw.posture==='drop-prone'||raw.posture==='stand')&&Object.keys(raw).every(k=>['thrallId','posture'].includes(k)))return {thrallId:raw.thrallId,posture:raw.posture};
  }
@@ -142,12 +151,39 @@ function nativeThrallPlan(state:readonly Combatant[],actorId:string,actionId:str
  }
  if(actionId===COMMAND_THRALL&&'thrallId' in choice){
   const request={ownerId:actorId,turnOwnerId:strike.turnOwnerId,thrallId:choice.thrallId,encounterId:g.encounter.id};
+  if('strikeTargetId' in choice)return;
   return 'posture' in choice?posture(snapshot,g,{...request,posture:choice.posture}):stride(snapshot,g,{...request,...choice.destination,mode:choice.mode},false);
  }
 }
+/** Authorize only an ordinary enemy recipient with no unresolved temporary
+ * entity reaction or collateral-defense adapter. The shared Strike phase
+ * owns all rolls, mitigation and target changes. No temporary actor persists. */
+function nativeThrallStrikePlan(state:readonly Combatant[],actorId:string,choice:ThrallStrikeChoice,g?:GroundGeometry){
+ const strike=g?.strike;
+ if(!g||!strike||strike.legacyDynamicStrike||strike.reviewedAuras||strike.reviewedStrikeRiders||strike.regeneration?.grants.length||liveThrallCheckpointIssue(state,g.encounter,g.tileMap))return;
+ const plan=planCommandThrallStrike(liveThrallSnapshot(state),g,{ownerId:actorId,turnOwnerId:strike.turnOwnerId,encounterId:g.encounter.id,thrallId:choice.thrallId,targetId:choice.strikeTargetId,damageType:choice.damageType},true);
+ const target=state.find(c=>c.id===choice.strikeTargetId);
+ if(!plan||!target||target.side!=='enemy'||phaseFamiliarCandidate(state,target.id)||choice.damageType==='bludgeoning'&&boneArmorTemplate(target)!==undefined)return;
+ const geometry={...strike,tileMap:g.tileMap,ownedEntityStrikeActorId:plan.attacker.id};
+ if(strikePilotIssues(plan.projected,plan.attacker.id,target.id,plan.weapon.id,geometry,'subordinate',0,false,STRIKE,true).length)return;
+ return {plan,geometry};
+}
+function settleNativeThrallStrike(state:readonly Combatant[],actorId:string,choice:ThrallStrikeChoice,rootId:string,occurrenceId:string,random:RandomSource,g?:GroundGeometry){
+ const binding=nativeThrallStrikePlan(state,actorId,choice,g);
+ if(!binding)throw Error('Thrall Strike unavailable');
+ const {plan,geometry}=binding;
+ const instance:ActionInstance={id:occurrenceId+':strike',rootId,parentId:rootId,actionId:STRIKE,actorId:plan.attacker.id,mode:'subordinate'};
+ const result=beginStrikePhase(plan.projected,{instance,targetId:plan.targetId,weaponId:plan.weapon.id,activity:{map:plan.previousAttacks,deferMap:true,penalty:0,collectDamage:false}},geometry,random);
+ if(result.status!=='finished'||result.collected)throw Error('Thrall Strike needs unsupported reaction settlement');
+ const settled=applyChanges(plan.projected,result.changes,(s,c)=>applyStrikeChange(s,c,geometry.regeneration,geometry.encounter.id,geometry),new Set());
+ const ids=new Set(state.map(c=>c.id));
+ if(settled.some(c=>!ids.has(c.id)&&(c.defeated||c.currentHp!==1)))throw Error('Temporary entity damage requires its own destruction authority');
+ const combatants=applyCombatActionDebit(settled.filter(c=>ids.has(c.id)),plan.debit);
+ return {combatants,events:result.events};
+}
 /** Board previews use exactly the same geometry and source gates as resolution. */
 export function nativeThrallAvailable(state:readonly Combatant[],actorId:string,actionId:string,choice:ThrallChoice,g?:GroundGeometry){
- return !!nativeThrallPlan(state,actorId,actionId,'thrall-preview',choice,g);
+ return 'strikeTargetId' in choice?actionId===COMMAND_THRALL&&!!nativeThrallStrikePlan(state,actorId,choice,g):!!nativeThrallPlan(state,actorId,actionId,'thrall-preview',choice,g);
 }
 export function thrallStrideOptions(state:readonly Combatant[],actorId:string,thrallId:string,g:GroundGeometry){
  const owner=state.find(c=>c.id===actorId),t=owner?.thralls?.find(t=>t.id===thrallId);
@@ -160,6 +196,13 @@ export function thrallStrideOptions(state:readonly Combatant[],actorId:string,th
 export function applyNativeThrallChange(state:readonly Combatant[],change:StateChange,g?:GroundGeometry):Combatant[]{
  const d=change.data,choice=readChoice(change.source.id,d.choice);
  if(change.type!==THRALL_EFFECT||!choice||typeof d.occurrenceId!=='string'||change.id!==d.occurrenceId+':thrall')throw Error('Invalid thrall activity receipt');
+ if('strikeTargetId' in choice){
+  if(change.source.id!==COMMAND_THRALL||typeof d.rootId!=='string'||d.occurrenceId!==JSON.stringify([d.rootId,COMMAND_THRALL+':stride'])||!Array.isArray(d.draws)||d.draws.length>256||!d.draws.every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<1))throw Error('Invalid thrall Strike receipt');
+  const replay=new RecordedRandom({next:()=>{throw Error('Missing thrall Strike draw');}},{cursor:0,draws:d.draws as number[]});
+  const result=settleNativeThrallStrike(state,change.entityId,choice,d.rootId,d.occurrenceId,replay,g);
+  if(replay.checkpoint().cursor!==d.draws.length)throw Error('Unused thrall Strike draw');
+  return result.combatants;
+ }
  const result=nativeThrallPlan(state,change.entityId,change.source.id,d.occurrenceId,choice,g);
  if(!result)throw Error('Thrall activity unavailable');
  return storeThrallSnapshot(result);
@@ -167,11 +210,14 @@ export function applyNativeThrallChange(state:readonly Combatant[],change:StateC
 export function createNativeThrallHandler(g?:GroundGeometry):EffectHandler<Combatant[]>{
  const read=(state:readonly Combatant[],i:EffectInvocation)=>{
   const c=i.action.context,choice=readChoice(c.actionId,c.facts['thrall.choice']);
-  return choice&&c.instance?.mode==='ordinary'&&nativeThrallPlan(state,c.actorId,c.actionId,i.occurrenceId,choice,g)?choice:undefined;
+  return choice&&c.instance?.mode==='ordinary'&&('strikeTargetId' in choice?c.actionId===COMMAND_THRALL&&nativeThrallStrikePlan(state,c.actorId,choice,g):nativeThrallPlan(state,c.actorId,c.actionId,i.occurrenceId,choice,g))?choice:undefined;
  };
- return {type:THRALL_EFFECT,validate(state,i){return read(state,i)?[]:[{code:'thrall-action-unavailable',ruleId:i.effect.id,message:'Choose a valid owned thrall activity and safe placement or route'}];},begin(state,i){
+ return {type:THRALL_EFFECT,validate(state,i){return read(state,i)?[]:[{code:'thrall-action-unavailable',ruleId:i.effect.id,message:'Choose a valid owned thrall activity and safe placement or route'}];},begin(state,i,random){
   const choice=read(state,i);if(!choice)throw Error('Thrall activity unavailable');
-  return {status:'continue',changes:[{id:i.occurrenceId+':thrall',type:THRALL_EFFECT,entityId:i.action.context.actorId,source:i.action.definition.source,data:{occurrenceId:i.occurrenceId,choice:JSON.parse(JSON.stringify(choice)) as Json}}],events:[],trace:[]};
+  const rootId=i.action.context.instance!.rootId;
+  const recorded=new RecordedRandom(random);
+  const strike='strikeTargetId' in choice?settleNativeThrallStrike(state,i.action.context.actorId,choice,rootId,i.occurrenceId,recorded,g):undefined;
+  return {status:'continue',changes:[{id:i.occurrenceId+':thrall',type:THRALL_EFFECT,entityId:i.action.context.actorId,source:i.action.definition.source,data:{occurrenceId:i.occurrenceId,choice:JSON.parse(JSON.stringify(choice)) as Json,...(strike?{rootId,draws:[...recorded.checkpoint().draws]}:{})}}],events:strike?.events??[],trace:[]};
  }};
 }
 

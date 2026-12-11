@@ -52,7 +52,7 @@ import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf
 
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
 import {CREATE_THRALL,advanceLiveThralls,liveThrallCheckpointIssue,thrallProfile,ownsCommandThrall} from '../src/lib/rules/integration/thrallLifecycle';
-import {COMMAND_THRALL,thrallActionRequest} from '../src/lib/rules/integration/thrallCommands';
+import {COMMAND_THRALL,thrallActionRequest,thrallCombatProjection} from '../src/lib/rules/integration/thrallCommands';
 import {initialCombatantSnapshot,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 import {computeReachableCells} from '../src/lib/rules/combat/reachability';
 
@@ -105,6 +105,29 @@ import {computeReachableCells} from '../src/lib/rules/combat/reachability';
  assert.equal(stood.state[0].actionsRemaining,0);
  assert.equal(stood.state[0].thralls?.[0].prone,undefined);
  assert.equal(stood.state[0].thralls?.[0].x,1);
+ // Commanded melee Strike uses the real target and the owner's spell attack
+ // and MAP; the temporary actor is never inserted into persisted initiative.
+ const attackBonus=owner.spellcasters![0].attackBonus;
+ const victim:Combatant={...thrallCombatProjection(t,owner)!,id:'thrall-target',name:'Target',side:'enemy',x:2,y:0,ac:attackBonus+10,currentHp:20,maxHp:20,masterCombatantId:undefined,traits:[],immunities:[],weapons:[],conditions:[]};
+ const fight=dispatchCombatAction(initialCombatantSnapshot([owner,victim]),request,0,g,{next:()=>{throw Error('Placement does not roll');}}).snapshot;
+ assert.equal(fight.receipts.at(-1)?.status,'completed');
+ const live=fight.state[0].thralls![0];
+ const attackChoice={thrallId:live.id,strikeTargetId:victim.id,damageType:'slashing'};
+ const attack=thrallActionRequest('thrall-strike',owner.id,COMMAND_THRALL,attackChoice);
+ const hit=dispatchCombatAction(fight,attack,fight.revision,g,{next:()=>0.55}).snapshot;
+ assert.equal(hit.receipts.at(-1)?.status,'completed');
+ assert.equal(hit.state.length,2);
+ assert.equal(hit.state[0].actionsRemaining,1);
+ assert.equal(hit.state[0].attacksThisTurn,1);
+ assert.equal(hit.state[1].currentHp,16);
+ const again=thrallActionRequest('thrall-strike-map',owner.id,COMMAND_THRALL,attackChoice);
+ const miss=dispatchCombatAction(hit,again,hit.revision,g,{next:()=>0.55}).snapshot;
+ assert.equal(miss.receipts.at(-1)?.status,'completed');
+ assert.equal(miss.state[0].actionsRemaining,0);
+ assert.equal(miss.state[0].attacksThisTurn,2);
+ assert.equal(miss.state[1].currentHp,16);
+ const invalid=thrallActionRequest('thrall-strike-invalid',owner.id,COMMAND_THRALL,{...attackChoice,damageType:'fire'});
+ assert.equal(dispatchCombatAction(fight,invalid,fight.revision,g,{next:()=>{throw Error('Invalid Strike must not roll');}}).snapshot.revision,fight.revision);
  const overlap=thrallActionRequest('occupied',owner.id,CREATE_THRALL,{placements:[{x:3,y:0,size:'Small'},{x:3,y:0,size:'Small'}]});
  assert.equal(dispatchCombatAction(moved,overlap,moved.revision,g,{next:()=>0.5}).snapshot.revision,moved.revision);
  let expired=moved.state;

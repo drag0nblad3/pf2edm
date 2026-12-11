@@ -3,6 +3,7 @@ import {springTrapActive} from './gunslingerInitiativeDeeds';
 import {STRIKE_CRITICAL_RECHARGE,planPublishedCriticalRecharge} from './publishedCriticalRecharge';
 import {verifiedMutagenWeapon} from './mutagenWeapons';
 import {actsOnOwnerTurn} from './constructCompanion';
+import {ownedEntityActorOnTurn} from './ownedEncounterEntities';
 import {versatileStrikeDamageType} from '../traits/weaponProfile';
 import {guardianTauntContributions} from './guardianActions';
 import {scopedIncomingAttackModifiers} from '../imports/scopedClassRules';
@@ -151,6 +152,8 @@ export interface StrikeGeometry {
  immediateFollowupHit?:{actorId:string;targetId:string;weaponId:string;receiptId:string};
  /** Trusted last native action's attack history, never supplied by action choices. */
  previousAttackEvidence?:import('./gunslingerClearPath').PreviousAttackEvidence;
+ /** Trusted subordinate projection only; never a board request option. */
+ ownedEntityStrikeActorId?:string;
 }
 export {supportedStrikeTraits} from './strikeTraitAdmission';
 export type StrikeMode='ordinary'|'reaction'|'subordinate';
@@ -190,7 +193,10 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(actionId===ASSISTING_SHOT&&(mode!=='ordinary'||!assistingShotAvailable(a,w)||geometry.turnOwnerId!==a.id))return ['Assisting Shot requires an acquired Press feat, prior attack and ranged weapon on own turn'];
  const legality=validateStrike(a,t,w,state,geometry.tileMap,cost,mode==='ordinary'&&actionId===STRIKE,actionId===LUNGE_STRIKE?5:0);
  if(!legality.allowed)return [legality.reason];
- if(mode!=='reaction'&&!actsOnOwnerTurn(a,geometry.turnOwnerId))return ['Not the acting turn'];
+ if(mode!=='reaction'&&!actsOnOwnerTurn(a,geometry.turnOwnerId)){
+  const owner=state.find(c=>c.id===geometry.turnOwnerId);
+  if(mode!=='subordinate'||actionId!==STRIKE||geometry.ownedEntityStrikeActorId!==a.id||!ownedEntityActorOnTurn(owner,a,owner?.thralls??[],geometry.encounter.id))return ['Not the acting turn'];
+ }
  if(mode==='reaction'&&(painFrenzyActive(a)||kroothTailRestricted(a)&&!reviewedKroothTail(a,w)))return ['Krooth reaction unavailable or not its exact Tail'];
  if(mode==='reaction'&&!combatReactionEligible(a,{id:'strike',traits:['attack']},reactionPaid))return ['Reaction unavailable'];
  const riderCovered=!!geometry.reviewedStrikeRiders&&mode==='ordinary'&&actionId===STRIKE&&!geometry.legacyDynamicStrike&&!geometry.reviewedAuras&&!geometry.defensiveWindows&&!geometry.outcomeWindows&&geometry.reviewedStrikeRiders.supports(state,a,w,t);
