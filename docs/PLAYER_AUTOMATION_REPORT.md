@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`05ea0f452c`](https://github.com/drag0nblad3/pf2edm/commit/05ea0f452c4307795e0a9ee2b15b46fba6bb787d). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`b16117bba5`](https://github.com/drag0nblad3/pf2edm/commit/b16117bba5fd888e8b7dcccad13601a715e9db58). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -9,7 +9,7 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 ## Playable catalog by category
 | Group | Total | Engine | Legacy | Partial | Manual | Unimplemented | Unverified |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| All playable | 3548 | 3 | 0 | 186 | 3 | 3 | 3353 |
+| All playable | 3548 | 3 | 0 | 188 | 3 | 3 | 3351 |
 | familiar/familiar | 78 | 0 | 0 | 0 | 0 | 0 | 78 |
 | familiar/master | 6 | 0 | 0 | 0 | 0 | 0 | 6 |
 | feat/ancestry | 964 | 0 | 0 | 62 | 0 | 0 | 902 |
@@ -18,7 +18,7 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 | feat/general | 27 | 0 | 0 | 1 | 0 | 0 | 26 |
 | feat/skill | 156 | 0 | 0 | 0 | 0 | 0 | 156 |
 | spell/cantrip | 117 | 0 | 0 | 10 | 0 | 0 | 107 |
-| spell/focus | 292 | 0 | 0 | 12 | 3 | 0 | 277 |
+| spell/focus | 292 | 0 | 0 | 14 | 3 | 0 | 275 |
 | spell/ranked | 577 | 0 | 0 | 31 | 0 | 0 | 546 |
 
 ## Per-class and ancestry/heritage groups (non-additive)
@@ -188,38 +188,38 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 - dedication-reminder: 23
 - import:automated: 46
 - import:resolved: 2432
-- manual-fallback: 1382
+- manual-fallback: 1379
 - rank-1:automated: 44
-- rank-1:manual-fallback: 366
+- rank-1:manual-fallback: 364
 - rank-1:resolved: 463
 - rank-1:reviewed-atomic-direct-save: 5
-- rank-1:save-outcomes: 30
+- rank-1:save-outcomes: 32
 - rank-2:automated: 48
-- rank-2:manual-fallback: 558
+- rank-2:manual-fallback: 555
 - rank-2:resolved: 692
 - rank-2:reviewed-atomic-direct-save: 11
-- rank-2:save-outcomes: 38
+- rank-2:save-outcomes: 40
 - rank-3:automated: 50
-- rank-3:manual-fallback: 747
+- rank-3:manual-fallback: 744
 - rank-3:resolved: 936
 - rank-3:reviewed-atomic-direct-save: 17
-- rank-3:save-outcomes: 51
+- rank-3:save-outcomes: 53
 - registered-stance: 6
-- scoped-spell-evidence: 51
+- scoped-spell-evidence: 53
 - structured-dedication: 60
 
 ## Catalog-wide rule registry structural readiness (not coverage)
 
-Pinned rule-bearing roots: 4651; shape-admissible 64; shape-blocked 4587. 10274 active declarative elements. Runtime ownership and actual execution evidence remain separate.
+Pinned rule-bearing roots: 4651; shape-admissible 67; shape-blocked 4584. 10274 active declarative elements. Runtime ownership and actual execution evidence remain separate.
 
 | Rule key | Registered | Roots | Shape-admissible roots | Sole blocking key roots |
 |---|---|---:|---:|---:|
 | ItemAlteration | no | 897 | 0 | 364 |
 | GrantItem | yes | 857 | 2 | 284 |
 | ActiveEffectLike | yes | 782 | 7 | 210 |
-| FlatModifier | yes | 1580 | 35 | 185 |
+| FlatModifier | yes | 1580 | 37 | 184 |
 | Note | no | 414 | 0 | 77 |
-| AdjustDegreeOfSuccess | yes | 200 | 13 | 76 |
+| AdjustDegreeOfSuccess | yes | 200 | 15 | 75 |
 | BaseSpeed | no | 120 | 0 | 59 |
 | Resistance | yes | 232 | 15 | 28 |
 | AdjustModifier | no | 169 | 0 | 25 |
