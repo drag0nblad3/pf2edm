@@ -67,18 +67,18 @@ export function pairedActivityIssues(state:readonly Combatant[],id:PairedActivit
  return [];
 }
 type ActivityState=ReturnType<typeof createActivity>;
-type Saved={kind:'paired-activity-v1';activity:ActivityState;id:PairedActivityId;actorId:string;targetId:string;targetIds?:string[];weapons:string[];initialMap:number;hits:PendingStrikeDamage[];regenerationKey?:string;pikeHit?:boolean;child?:{id:string;continuation:Json};combined?:Json};
+type Saved={kind:'paired-activity-v1';activity:ActivityState;id:PairedActivityId;actorId:string;targetId:string;targetIds?:string[];stepTargetIds?:Json;weapons:string[];initialMap:number;hits:PendingStrikeDamage[];regenerationKey?:string;pikeHit?:boolean;child?:{id:string;continuation:Json};combined?:Json};
 export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandler<Combatant[]>{
  const windows=createStrikeWindows(geometry);
  const regenerationKey=staticRegenerationAuthorityKey(geometry.regeneration);
  const selections=(invocation:EffectInvocation)=>{
    const id=invocation.effect.data.activity as PairedActivityId,f=invocation.action.context.facts;
-   return {id,actorId:invocation.action.context.actorId,targetId:invocation.action.context.targetIds[0],targetIds:[...invocation.action.context.targetIds],weapons:Array.isArray(f['activity.weapons'])?f['activity.weapons'].map(String):[]};
+   return {id,actorId:invocation.action.context.actorId,targetId:invocation.action.context.targetIds[0],targetIds:[...invocation.action.context.targetIds],stepTargetIds:f['activity.stepTargetIds'],weapons:Array.isArray(f['activity.weapons'])?f['activity.weapons'].map(String):[]};
  };
  const validate=(state:readonly Combatant[],invocation:EffectInvocation):RuleIssue[]=>{
    const s=selections(invocation);
    if(!pairedActivityIds.includes(s.id))return [{code:'unsupported-activity',ruleId:invocation.action.definition.id,message:'Unsupported paired activity'}];
-   return (s.id==='published-strike-series'?publishedStrikeSeriesIssues(state,s.actorId,s.targetIds,s.weapons,geometry):pairedActivityIssues(state,s.id,s.actorId,s.targetId,s.weapons,geometry)).map(message=>({code:'unsupported-activity',ruleId:invocation.action.definition.id,source:invocation.action.definition.source,message}));
+   return (s.id==='published-strike-series'?publishedStrikeSeriesIssues(state,s.actorId,s.targetIds,s.weapons,geometry,s.stepTargetIds):pairedActivityIssues(state,s.id,s.actorId,s.targetId,s.weapons,geometry)).map(message=>({code:'unsupported-activity',ruleId:invocation.action.definition.id,source:invocation.action.definition.source,message}));
  };
  function run(state:readonly Combatant[],invocation:EffectInvocation,saved:Saved,random:RandomSource,response?:ReactionDecision):EventResolution{
    const parent=invocation.action.context.instance!;
@@ -86,8 +86,8 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
    if(issue||saved.regenerationKey!==regenerationKey)throw Error(issue??'Paired activity regeneration authority changed');
    if(saved.activity.instanceId!==parent.id||saved.actorId!==parent.actorId||saved.id!==invocation.effect.data.activity)throw Error('Activity continuation identity mismatch');
    const series=saved.id==='published-strike-series'?bindPublishedStrikeSeries(find(state,saved.actorId)!,geometry):undefined;
-   const stepTargets=series&&publishedSeriesTargets(series,saved.targetIds??[],saved.weapons);
-   if(saved.id==='published-strike-series'&&(!series||!stepTargets||saved.activity.plan.mapTiming!==series.mapTiming||JSON.stringify(saved.targetIds)!==JSON.stringify(invocation.action.context.targetIds)||JSON.stringify(saved.weapons)!==JSON.stringify(selections(invocation).weapons)))throw Error('Invalid published Strike series continuation');
+   const stepTargets=series&&publishedSeriesTargets(series,saved.targetIds??[],saved.weapons,saved.stepTargetIds);
+   if(saved.id==='published-strike-series'&&(!series||!stepTargets||saved.activity.plan.mapTiming!==series.mapTiming||JSON.stringify(saved.targetIds)!==JSON.stringify(invocation.action.context.targetIds)||JSON.stringify(saved.weapons)!==JSON.stringify(selections(invocation).weapons)||JSON.stringify(saved.stepTargetIds)!==JSON.stringify(selections(invocation).stepTargetIds)))throw Error('Invalid published Strike series continuation');
    let working=[...state];
    const changes:StateChange[]=[],events:RuleEvent[]=[],trace:RuleTrace[]=[];
    const seen=new Set<string>();
