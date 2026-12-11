@@ -10,8 +10,9 @@ const formula=x=>typeof x==='string'&&/^(?:[1-9][0-9]{0,2}d(?:4|6|8|10|12|20)(?:
 const damageTypes=['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void','positive','negative'];
 const groupedDamage=i=>{
  const packet=p=>exact(p,['formula','type'])&&formula(p.formula)&&damageTypes.includes(p.type);
+ const immediate=p=>packet(p)||exact(p,['formula','type','recipientTrait'])&&formula(p.formula)&&damageTypes.includes(p.type)&&['holy','unholy','plant','wood'].includes(p.recipientTrait);
  const persistent=p=>packet(p)||exact(p,['formula','type','persistentMultiplier'])&&formula(p.formula)&&damageTypes.includes(p.type)&&p.persistentMultiplier===.5;
- if(!exact(i,['recipient','packets','multiplier','rounding'],['persistent','repeat','lifetimeBinding'])||i.recipient!=='recipient'||!Array.isArray(i.packets)||(!i.packets.length&&(!Array.isArray(i.persistent)||!i.persistent.length||i.multiplier!==1))||i.packets.length>8||!i.packets.every(packet)||![0.5,1,2].includes(i.multiplier)||!['whole-roll','per-type'].includes(i.rounding)||
+ if(!exact(i,['recipient','packets','multiplier','rounding'],['persistent','repeat','lifetimeBinding'])||i.recipient!=='recipient'||!Array.isArray(i.packets)||(!i.packets.length&&(!Array.isArray(i.persistent)||!i.persistent.length||i.multiplier!==1))||i.packets.length>8||!i.packets.every(immediate)||i.packets.some(p=>p.recipientTrait!==undefined)&&(!i.packets.some(packet)||i.repeat!==undefined)||![0.5,1,2].includes(i.multiplier)||!['whole-roll','per-type'].includes(i.rounding)||
   i.repeat!==undefined&&(i.repeat!=='allocated-units'||i.packets.length!==1||i.multiplier!==1||i.persistent?.length)||
   i.persistent!==undefined&&(!Array.isArray(i.persistent)||i.persistent.length>8||!i.persistent.every(persistent)||new Set(i.persistent.map(p=>p.type)).size!==i.persistent.length))return problem('unsupported-input','Expected explicit grouped damage and independently scaled persistent packets');
  const link=i.lifetimeBinding;

@@ -176,7 +176,7 @@ assert.equal(noFanoutRegistry.bind(outcomeCandidate,multiReview,outcomeAuthority
 console.log('Reviewed independent fanout preserves native recipient outcome isolation and replay');
 
 // Reuse the preexisting reviewed duration binder and native condition clock.
-import {tickConditionDurations} from '../src/lib/rules/combat/conditionState';
+import {tickConditionDurations,removeLiveConditionSource} from '../src/lib/rules/combat/conditionState';
 import {compilePrimitiveSteps} from '../src/lib/rules/core/primitiveCompositionCompiler.mjs';
 const timedRules=new RuleRegistry();
 const timedNative=nativePrimitiveCondition(id=>timedRules.action(id),(_state,origin,recipient)=>origin==='caster'&&recipient==='target',()=>({kind:'combat',encounterId:'enc',turnOwnerId:'caster',phase:'during-turn',turnCapOnly:true}));
@@ -210,3 +210,27 @@ console.log('Translated finite condition uses existing duration binder, native t
 import './rules-primitive-predicate.cases';
 
 import './rules-primitive-listed-healing.cases';
+
+ // A dependent condition uses the exact earlier grant, not a same-name
+ // condition already present on the recipient.
+ {
+  const steps=[{primitive:'condition.apply',result:'parent',input:{recipient:'recipient',conditionId:'conditions:frightened',name:'Frightened',value:2}},
+   {primitive:'condition.apply',using:'parent',input:{recipient:'recipient',conditionId:'conditions:slowed',name:'Slowed',value:1,lifetimeBinding:{kind:'prior-condition',conditionId:'conditions:frightened',name:'Frightened'}}}];
+  assert.ok(isJson(steps));
+  const review:PrimitiveActionReview={...conditionReview,steps,action:{...conditionReview.action,id:'condition-dependent'}};
+  const authority:NativeConditionReview={identities:{'conditions:frightened':'Frightened','conditions:slowed':'Slowed'}};
+  const bound=conditionRegistry.bind({...conditionCandidate,steps},review,authority);
+  assert.ok(bound.ok,JSON.stringify(bound));conditionRules.registerAction(bound.definition);
+  const tx={...fearReq,id:'linked-condition-tx',actionId:review.action.id};
+  const result=conditionResolver.execute(initial,tx,0,noDie);
+  assert.equal(result.status,'completed',JSON.stringify(result));
+  const target=result.snapshot.state[1],parent=target.conditions.find(c=>c.name==='Frightened')!,child=target.conditions.find(c=>c.name==='Slowed')!;
+  assert.ok(parent&&child);
+  assert.deepEqual(child.expiresWithCondition,{name:'Frightened',sourceId:'caster',applicationId:parent.applicationId});
+  const other={...parent,sourceId:'other',applicationId:'other-fear'};
+  assert.deepEqual(removeLiveConditionSource([...target.conditions,other],'Frightened','caster',parent.applicationId),[other]);
+  const immune={...initial,state:initial.state.map(a=>a.id==='target'?{...a,conditions:[other],immunities:['frightened']}:a)};
+  const skipped=conditionResolver.execute(immune,tx,0,noDie);
+  assert.equal(skipped.status,'completed');assert.equal(skipped.snapshot.state[1].conditions.some(c=>c.name==='Slowed'),false);
+  assert.equal(conditionResolver.execute(result.snapshot,tx,0,noDie).status,'replayed');
+ }

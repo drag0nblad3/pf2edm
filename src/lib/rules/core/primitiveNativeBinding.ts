@@ -41,7 +41,7 @@ export interface PrimitiveNativeContract<S,A> {
  /** Guard against simultaneously reachable applications of what must be one native effect. */
  readonly maxPlanOccurrences?:number;
  /** A lifetime consumer may reference an earlier native grant in the same recipient and reachable branch. */
- readonly lifetimeInput?:{readonly producerType:string};
+ readonly lifetimeInput?:{readonly producerType:string}|{readonly producerTypes:readonly string[]};
  /** Only the exact operation is supplied, never the source name or neighboring
   * tree. Return native effect data after binding each requested requirement. */
  bind(operation:PrimitiveOperation,review:PrimitiveActionReview,authority:A,prior?:{producer:PrimitiveOperation;outcome:string},lifetimeProducer?:PrimitiveOperation):{ok:true;data:Readonly<Record<string,Json>>}|{ok:false;reason:string};
@@ -174,7 +174,7 @@ export class PrimitiveNativeRegistry<S,A>{
     const id=op.data.producerId,prior=isNonemptyString(id)?grantProducers.get(id):undefined;
     const guard=prior?.when&&validEffectOutcomeGate(prior.when)?effectOutcomeTests(prior.when):[];
     const tests=when?effectOutcomeTests(when):[];
-    if(!prior||!contract.lifetimeInput||prior.type!==contract.lifetimeInput.producerType||prior.scope!=='target'||op.scope!=='target'||!effects.some(e=>e.id===prior.id)||!guard.every(g=>tests.some(t=>t.effectId===g.effectId&&t.outcomes.every(v=>g.outcomes.includes(v))))){fail(op.id,'unsupported-lifetime-edge','Lifetime requires a reachable prior grant on the same recipient');continue;}
+    if(!prior||!contract.lifetimeInput||!('producerType' in contract.lifetimeInput?prior.type===contract.lifetimeInput.producerType:contract.lifetimeInput.producerTypes.includes(prior.type))||prior.scope!=='target'||op.scope!=='target'||!effects.some(e=>e.id===prior.id)||!guard.every(g=>tests.some(t=>t.effectId===g.effectId&&t.outcomes.every(v=>g.outcomes.includes(v))))){fail(op.id,'unsupported-lifetime-edge','Lifetime requires a reachable prior grant on the same recipient');continue;}
     if(emit(op.id,when,undefined,undefined,prior))grantProducers.set(op.id,occurrence);
    }else if(Object.hasOwn(op.data,'producerId')){
     const id=op.data.producerId;
