@@ -11,6 +11,8 @@ type ActionRule={skills:readonly SkillKey[];minimumRank:0|2;label:string;toolkit
 const traditions=['arcana','nature','occultism','religion'] as const;
 export const actionRequirements:Record<NonNullable<ExplorationHotspot['checkAction']>,ActionRule>={
  climb:{skills:['athletics'],minimumRank:0,label:'Climb'},
+ // This context explicitly denotes an object without an easy grip.
+ 'force-open-pry':{skills:['athletics'],minimumRank:0,label:'Force Open (pry)'},
  'disable-a-device':{skills:['thievery'],minimumRank:2,label:'Disable a Device',toolkit:'thievery',substitutions:[{skill:'crafting',minimumRank:6,source:'feats:TkCy7jZUjhD8IypE',minimumLevel:7}]},
  'pick-a-lock':{skills:['thievery'],minimumRank:2,label:'Pick a Lock',toolkit:'thievery',allowAlternateLore:true,substitutions:[{skill:'crafting',minimumRank:6,source:'feats:TkCy7jZUjhD8IypE',minimumLevel:7}]},
  'make-impression':{skills:['diplomacy'],minimumRank:0,label:'Make an Impression',substitutions:[{skill:'performance',minimumRank:2,source:'feats:xqAdXRd2gSQcqp5E'}]},
