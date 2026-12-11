@@ -3,6 +3,7 @@ import {apparitionAuthority} from '../integration/animistAttunementAuthority';
 import {projectArcaneBondItem} from '../spellcasting/wizardArcaneBond';
 import {projectCommanderBanner} from '../integration/commanderBanner';
 import {grantGuardianInitiativeReactions} from '../integration/guardianReactionTime';
+import {grantGunslingerOpeningMove} from '../integration/gunslingerOpeningMove';
 import {settleInitiativeDeed} from '../integration/gunslingerInitiativeDeeds';
 import {settleInitiativeSpark,ownedBodyIkons,empoweredBodyIkon} from '../integration/exemplarSpark';
 import type {GroundGeometry} from '../integration/groundMovement';
@@ -71,7 +72,7 @@ export function encounterImplementFacts(pc:CharacterSheet,kind:ImplementKind|und
 
 /** Actual initiative boundary, after initiative order is finalized. */
 export function settleClassInitiative(combatants:Combatant[],geometry:GroundGeometry,logs:{actorName:string;summary:string;detail:string}[]){
- const ordered=combatants.map(actor=>grantGuardianInitiativeReactions(actor,geometry.encounter.id));
+ const ordered=combatants.map(actor=>grantGunslingerOpeningMove(grantGuardianInitiativeReactions(actor,geometry.encounter.id)));
  return ordered.map(actor=>{
   // Default automated initiative policy: empower the first acquired body
   // ikon if the spark is in the soul. Preserve any existing active ikon.
