@@ -34,6 +34,9 @@ export interface CharacterBuilderDraft {
   ancestryFreeBoosts: AttributeKey[];
   backgroundName: string;
   backgroundLore?:string;
+  backgroundAdditionalLore?:string;
+  monkQiSpell?:'Qi Rush'|'Inner Upheaval';
+  championDeity?:{deityId:string;sanctification:NonNullable<CharacterSheet['sanctification']>};
   backgroundTraining?:'acrobatics'|'athletics';
   trainedLores?:string[];
   backgroundFixedBoost: AttributeKey;

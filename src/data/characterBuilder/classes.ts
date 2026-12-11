@@ -229,7 +229,7 @@ export const BUILDER_CLASSES: ClassOption[] = [
     weaponProfLvl1: 2,
     armorProfLvl1: 4,
     baseTrainedSkills: 4,
-    autoSkills: ['acrobatics', 'athletics'],
+    autoSkills: [],
     autoFeats: ['Flurry of Blows'],
     recommendedFeats: ['Mobility', 'Cat Fall', 'Toughness', 'Battle Medicine'],
     defaultWeaponId: 'fist',
