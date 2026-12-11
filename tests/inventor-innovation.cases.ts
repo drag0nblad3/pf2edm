@@ -31,3 +31,34 @@ assert.equal(classCriticalEligibility({...expertActor,level:4},expertWeapon),fal
 assert.equal(classCriticalEligibility({...expertActor,weaponInnovation:undefined},expertWeapon),false);
 assert.equal(classCriticalEligibility({...expertActor,feats:[]},expertWeapon),false);
 assert.equal(classCriticalEligibility(expertActor,{...expertWeapon,id:'other-copy'}),false);
+
+import {nativeArmorCheckProfile} from '../src/lib/armorCheckRules';
+import {auditStartingGear} from '../src/lib/startingGearBudget';
+import {ownedArmorInnovation,innovationArmorResistances} from '../src/lib/rules/integration/inventorArmorInnovation';
+import {activeInnovationItemId,retuneInnovation} from '../src/lib/rules/integration/inventorInnovation';
+import {resolveCombatDamageMitigation} from '../src/lib/rules/integration/combatDamage';
+import {taggedClassChoiceOptions} from '../src/lib/taggedClassChoices';
+const armorOptions=taggedClassChoiceOptions('Inventor',1).find(o=>o.flag==='innovation')!.options;
+for(const suit of ['Power Suit','Subterfuge Suit']){
+ const draft=createRecommendedDraft('Inventor',1);
+ const choice=armorOptions.find(o=>o.startsWith('Armor Innovation — '+suit))!;
+ assert.ok(choice);
+ const sheet=buildCharacterSheetFromDraft({...draft,taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='innovation'?{...c,value:choice}:c)});
+ const item=ownedArmorInnovation(sheet);assert.ok(item);
+ assert.equal(item.name,suit);assert.equal(sheet.weaponInnovation,undefined);
+ assert.equal(item.carryState,'worn');assert.deepEqual(item.armorRunes,{potency:0,resilient:0});
+ assert.equal(sheet.inventory?.filter(i=>i.category==='armor'&&i.carryState==='worn').length,1);
+ assert.ok(auditStartingGear(sheet).lines.some(l=>l.name===suit&&l.grant));
+ assert.equal(sheet.ac,10+Math.min(sheet.attributes.dex,suit==='Power Suit'?1:4)+(suit==='Power Suit'?5:2)+sheet.level+sheet.sheetDetails!.proficiencies!.armor!.medium!);
+ const armorCheck=nativeArmorCheckProfile(sheet);assert.equal(armorCheck?.grantedItemId,item.id);
+ const a:Combatant={...actor,id:'comb-pc-'+sheet.id,feats:sheet.feats,weaponInnovation:undefined,armorCheck,conditions:[],resistances:[]};
+ assert.equal(activeInnovationItemId(a),item.id);
+ assert.deepEqual(innovationArmorResistances(a),[{type:'force',value:3},{type:'sonic',value:3}]);
+ assert.equal(resolveCombatDamageMitigation([a],a,{targetId:a.id,rawDamage:9,damageType:'sonic'}).total,6);
+ assert.equal(resolveCombatDamageMitigation([a],{...a,resistances:[{type:'sonic',value:5}]},{targetId:a.id,rawDamage:9,damageType:'sonic'}).total,4);
+ assert.equal(resolveCombatDamageMitigation([a],a,{targetId:a.id,rawDamage:9,damageType:'fire'}).total,9);
+ assert.equal(activeInnovationItemId({...a,armorCheck:undefined}),undefined);
+ assert.deepEqual(innovationArmorResistances({...a,feats:[]}),[]);
+ assert.equal(ownedArmorInnovation({...sheet,inventory:sheet.inventory?.map(i=>i.id===item.id?{...i,id:'replacement'}:i)}),undefined);
+ assert.equal(retuneInnovation(sheet,{unstableInnovationItemId:item.id})?.unstableInnovationItemId,undefined);
+}
