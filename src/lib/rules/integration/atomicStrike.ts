@@ -147,6 +147,8 @@ export interface StrikeGeometry {
  reviewedStrikeRiders?:ReviewedStrikeRiderAuthority;
  /** Reconstructed at dispatch from the immediately preceding completed native Strike. */
  immediateFollowupHit?:{actorId:string;targetId:string;weaponId:string;receiptId:string};
+ /** Trusted last native action's attack history, never supplied by action choices. */
+ previousAttackEvidence?:import('./gunslingerClearPath').PreviousAttackEvidence;
 }
 export {supportedStrikeTraits} from './strikeTraitAdmission';
 export type StrikeMode='ordinary'|'reaction'|'subordinate';
