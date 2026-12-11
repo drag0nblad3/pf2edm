@@ -26,6 +26,7 @@ import { initialHeldEquipmentFromSheet as initHeld } from '../../inventoryState'
 import { resolveEquipmentReference } from '../../equipmentCompendium';
 import { explicitlyDowned, attackProfRankFor, hasCritSpecializationFor, initializeDailyAlchemy, settleClassInitiative, classEquipmentFacts } from './encounterPartyFacts';
 import { wornArmorCategories } from '../../inventoryArmor';
+import {innovationWeaponTraits} from '../integration/inventorInnovation';
 import { classifyNativeClassFeature, acquiredClassFeatureEdges } from '../../compendium/classFeatureIdentity';
 
 import { CharacterSheet, Combatant, CombatEncounterData, ConditionInstance, MapLightSource, WeaponAttack } from '../../../types/pf2e';
@@ -274,7 +275,7 @@ export function initializeEncounterWithExploration(
         : pc.className==='Swashbuckler'?'swashbuckler' as const:undefined
       :undefined;
     const quickTemperAvailable=pc.className.toLowerCase()==='barbarian'&&canQuickTemper(heavyArmor,conditions);
-    const playerWeapons=availableEncounterWeapons(pc).map(w=>{
+    const playerWeapons=availableEncounterWeapons(pc).map(base=>{const w=innovationWeaponTraits(pc,base);
       const name=w.name.replace(/^\+\d+\s*/,'').replace(/^(?:major |greater )?striking\s+/i,'').trim();
       const item=resolveEquipmentReference(w.equipmentSourceId,[name],'weapon'),usage=item?.usage??'';
       const hands=usage==='held-in-two-hands'?2:usage==='held-in-one-hand'||usage==='held-in-one-plus-hands'?1:undefined;

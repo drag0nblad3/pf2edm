@@ -18,7 +18,7 @@ const traits=['fire','inventor','manipulate','unstable'];
 const rollId=EXPLODE+':roll',saveId=EXPLODE+':save';
 // Source-reviewed primitive graph. One shared damage roll, independent saves,
 // finite basic-save branches, then the innovation's post-effect flat check.
-export const explodeDefinition:ActionDefinition={id:EXPLODE,source,automation:'automated',traits:{action:traits.map(id=>({id}))},costs:[{id:EXPLODE+':cost',resource:'actions',amount:2}],target:{min:0,max:100,kind:'creature'},effects:[
+export const explodeDefinition:ActionDefinition={id:EXPLODE,source,automation:'automated',traits:{action:traits.map(id=>({id}))},costs:[{id:EXPLODE+':cost',resource:'actions',amount:2}],target:{min:1,max:100,kind:'creature'},effects:[
  {id:rollId,type:'primitive.shared-amount-roll',data:{formula:'2d6'}},
  {id:saveId,type:'primitive.native-save',scope:'target',data:{statistic:'reflex',dc:'class-dc',traits,damaging:true}},
  ...([['criticalFailure',2],['failure',1],['success',.5]] as const).map(([degree,multiplier])=>({id:EXPLODE+':damage:'+degree,type:'primitive.native-damage',scope:'target' as const,when:{effectId:saveId,outcomes:[degree]},read:{effectId:rollId,output:'rolled-amount'},data:{recipient:'recipient',damageType:'fire',magical:false,multiplier,shared:true}})),
@@ -41,6 +41,7 @@ export function explodeIssue(state:readonly Combatant[],actorId:string,targetIds
  if(reactiveStrikeCandidates(a,a,state,'manipulate',(r,p)=>!checkCreatureLine(r,{...a,...p},g.tileMap).blocked).length)return 'Explode needs a manipulation reaction window';
  if(a.mountedOnId||a.mountedRiderId||state.some(c=>c.masterCombatantId===a.id)||unresolvedDamageReaction(state,a.id,false,false))return 'Unsupported inventor damage response';
  const targets=explodeTargets(state,a,g);
+ if(!targets.length)return 'No creatures in the supported Explode emanation';
  if(targetIds.length!==targets.length||new Set(targetIds).size!==targetIds.length||targets.some(c=>!targetIds.includes(c.id)))return 'Explode must include every creature in its emanation';
  if(targets.some(c=>c.masterCombatantId||c.companionKind||c.mountedOnId||c.mountedRiderId||state.some(x=>x.masterCombatantId===c.id)||!Number.isSafeInteger(c.saves?.reflex)||saveResponsePossible(c,{save:'reflex',traits,magical:false})||unresolvedDamageReaction(state,c.id,false,false)))return 'A recipient needs a linked or interactive save/damage window';
 }

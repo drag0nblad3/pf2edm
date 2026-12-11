@@ -1,19 +1,15 @@
-import type {Combatant,CharacterSheet,DailyResources} from '../../../types/pf2e';
+import type {Combatant} from '../../../types/pf2e';
 import type {EffectHandler} from '../core/effectRegistry';
 import type {StateChange,RuleEvent} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
-import {wieldedInnovation,projectWeaponInnovation,EXPLODE} from './inventorInnovation';
+import {wieldedInnovation,EXPLODE} from './inventorInnovation';
 import {checkedDie,dieRollerFromRandom,evaluateCheckDegree} from '../resolution/checks';
 import {applyCombatDamage} from './combatDamage';
 
 export const UNSTABLE_EFFECT='innovation.unstable-check';
 export const unstableReady=(a:Combatant)=>!!wieldedInnovation(a)&&!a.daily?.unstableInnovationItemId;
 export function unstableDC(a:Combatant){return (a.skillRanks?.crafting??0)>=8?13:15;}
-export function retuneInnovation(pc:CharacterSheet,daily:DailyResources|undefined):DailyResources|undefined{
- const innovation=projectWeaponInnovation(pc);
- if(!innovation||daily?.unstableInnovationItemId!==innovation.itemId)return daily;
- const {unstableInnovationItemId:_spent,...rest}=daily;return rest;
-}
+export {retuneInnovation} from './inventorInnovation';
 /** Post-effect flat check. It does not cancel the already settled activity.
  * The ordinary innovation remains usable; only unstable functions lock. */
 export function applyUnstableChange(state:readonly Combatant[],change:StateChange,g:StrikeGeometry|undefined){

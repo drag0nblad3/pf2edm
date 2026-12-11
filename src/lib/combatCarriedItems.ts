@@ -99,7 +99,7 @@ export function expectedCarriedItems(party:readonly CharacterSheet[]):CarriedIte
 export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:CarriedItemAuthority):string|undefined{
  for(const actor of state){
   const trusted=authority.get(actor.id),items=actor.carriedItems,held=actor.heldItemHands;
-  if(JSON.stringify(actor.weaponInnovation)!==JSON.stringify(trusted?.weaponInnovation))return 'Innovation differs from encounter-start physical item';
+  if(JSON.stringify(actor.weaponInnovation)!==JSON.stringify(trusted?.weaponInnovation)||actor.daily?.unstableInnovationItemId!==undefined&&actor.daily.unstableInnovationItemId!==trusted?.weaponInnovation?.itemId)return 'Innovation differs from encounter-start physical item';
   const pincerIssue=pincerCheckpointIssue(state,actor,trusted?.pincerSquad,true);if(pincerIssue)return pincerIssue;
   const apparitionIssue=apparitionStateIssue(actor,trusted?.apparitions);if(apparitionIssue)return apparitionIssue;
   if(JSON.stringify(actor.commanderBanner)!==JSON.stringify(trusted?.commanderBanner))return 'Commander banner possession differs from encounter-start inventory.';

@@ -1,4 +1,4 @@
-import type {CharacterSheet,Combatant,ImportedFeat,WeaponAttack,InventoryItemEntry} from '../../../types/pf2e';
+import type {CharacterSheet,Combatant,DailyResources,WeaponAttack,InventoryItemEntry} from '../../../types/pf2e';
 import {ownsClassChoice} from '../imports/classChoiceAuthority';
 import {lookupEquipment} from '../../equipmentCompendium';
 
@@ -47,4 +47,16 @@ export function wieldedInnovation(a:Combatant):WeaponAttack|undefined{
  if(a.side!=='pc'||a.masterCombatantId||a.defeated||!a.weaponInnovation||!ownsWeaponInnovation({id:a.id,className:a.className??'',level:a.level,feats:a.feats??[]}))return;
  const i=a.weaponInnovation,w=a.weapons.find(w=>w.id===i.weaponId&&w.equipmentSourceId===i.documentId);
  return w&&eligibleWeapon(w)&&i.modification===ENTANGLING_FORM&&(a.heldWeaponHands?.[w.id]??0)>=(w.attackHands??w.handsRequired??1)?w:undefined;
+}
+
+export function retuneInnovation(pc:CharacterSheet,daily:DailyResources|undefined):DailyResources|undefined{
+ const innovation=projectWeaponInnovation(pc);
+ if(!innovation||daily?.unstableInnovationItemId!==innovation.itemId)return daily;
+ const next={...daily};delete next.unstableInnovationItemId;return next;
+}
+export function planInnovationRetuning(eligible:readonly CharacterSheet[],daily:Readonly<Record<string,DailyResources>>,busyPcId?:string){
+ const retuning=eligible.filter(p=>p.id!==busyPcId&&retuneInnovation(p,daily[p.id])!==daily[p.id]);
+ return {ids:new Set(retuning.map(p=>p.id)),note:retuning.length?retuning.map(p=>p.name).join(', ')+' retune innovation':undefined,apply:(prev:Record<string,DailyResources>)=>{
+  const next={...prev};for(const p of retuning)next[p.id]=retuneInnovation(p,prev[p.id])??prev[p.id];return next;
+ }};
 }
