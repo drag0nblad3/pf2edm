@@ -1,5 +1,6 @@
 import {canParticipate} from '../lib/campaigns/challengeChecks';
-import {infiltrationApproachCheck,rollInfiltrationApproach,type ChallengeApproach} from '../lib/campaigns/infiltrationSkillChecks';
+import {ChaseApproachCards} from './ChaseApproachCards';
+import {infiltrationApproachCheck,rollChaseApproach,type ChaseApproach} from '../lib/campaigns/infiltrationSkillChecks';
 import {readChallengeCheckpoint,saveChallengeCheckpoint} from '../lib/campaigns/challengeCheckpoint';
 import React, { useEffect, useState } from 'react';
 import {
@@ -16,7 +17,6 @@ import { CharacterSheet, ChaseScene, DegreeOfSuccess, SkillKey } from '../types/
 import {
   degreeColorClass,
   degreeLabel,
-  formatMod,
   rollD20,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
@@ -39,7 +39,7 @@ interface ChaseLogEntry {
   earnedPts?: number;
 }
 
-interface PendingChaseReroll {pcId:string;label:string;skill:SkillKey;dc:number;points?:number;approachId?:string}
+interface PendingChaseReroll {pcId:string;label:string;skill:SkillKey;dc:number;points?:number;approachId?:string;securedAnchor?:boolean}
 interface SavedChaseState {
   pendingReroll?:PendingChaseReroll|null;
   round: number;
@@ -89,7 +89,7 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
   const canAct = isAutoBest ? unactedParty.length > 0 : Boolean(selectedPc && canParticipate(selectedPc) && !actedIds.includes(selectedPc.id));
   const latestLog = logs[0] ?? null;
 
-  const approachCheck=(approach:ChallengeApproach)=>infiltrationApproachCheck(approach,party,unactedParty.map(p=>p.id),isAutoBest?'AUTO_BEST':selectedPcId);
+  const approachCheck=(approach:ChaseApproach)=>infiltrationApproachCheck(approach,party,unactedParty.map(p=>p.id),isAutoBest?'AUTO_BEST':selectedPcId);
 
   const advanceChaseState = (actorId: string, earnedPoints: number) => {
     const newPts = Math.max(0, chasePoints + earnedPoints);
@@ -131,15 +131,16 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
 
   const handleAttempt = (
     pc: CharacterSheet,
-    approach: ChallengeApproach,
+    approach: ChaseApproach,
     isReroll = false
   ) => {
     if (outcome !== 'active' || !canParticipate(pc)) return;
     if (!isReroll && (actedIds.includes(pc.id) || pendingReroll)) return;
 
-    const check=rollInfiltrationApproach(approach,party,unactedParty.map(p=>p.id),pc.id,()=>rollD20());
+    if(isReroll&&(!pendingReroll||pendingReroll.pcId!==pc.id||pendingReroll.approachId&&pendingReroll.approachId!==approach.id||(heroPoints[pc.id]??0)<=0))return;
+    const check=rollChaseApproach(approach,party,unactedParty.map(p=>p.id),pc.id,()=>rollD20(),isReroll&&pendingReroll?.securedAnchor===true);
     if(!check)return;
-    const {total,degree:deg}=check;
+    const {degree:deg}=check;
     if(isReroll)setHeroPoints(prev=>({...prev,[pc.id]:Math.max(0,(prev[pc.id]??0)-1)}));
       const pts = deg === 'criticalSuccess' ? 2 : deg === 'success' ? 1 : deg === 'criticalFailure' ? -1 : 0;
 
@@ -150,15 +151,15 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
         id: `ch-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         round,
         actor: pc.name,
-        text: `${isReroll ? '[Hero Point] ' : ''}${approach.label} (${check.skillLabel} ${total} vs DC ${approach.dc}) → ${degreeLabel(deg)} (${pts >= 0 ? `+${pts}` : pts} CP).`,
+        text: check.kind==='anchor-failure'?`${approach.label}: ${check.narrative} (${pts} CP).`:`${isReroll ? '[Hero Point] ' : ''}${approach.label} (${check.skillLabel} ${check.total} vs DC ${approach.dc}) → ${degreeLabel(deg)} (${pts >= 0 ? `+${pts}` : pts} CP).`,
         degree: deg,
         earnedPts: pts,
       },
       ...prev,
     ]);
 
-    if (!isReroll && pts <= 0 && (heroPoints[pc.id] ?? 0) > 0) {
-      setPendingReroll({ pcId: pc.id, label: approach.label, skill: check.skill, dc: approach.dc, points:pts,approachId:approach.id });
+    if (!isReroll && check.kind==='skill' && pts <= 0 && (heroPoints[pc.id] ?? 0) > 0) {
+      setPendingReroll({ pcId: pc.id, label: approach.label, skill: check.skill, dc: approach.dc, points:pts,approachId:approach.id,securedAnchor:check.securedAnchor });
     } else {
       setPendingReroll(null);
       advanceChaseState(pc.id, pts);
@@ -480,52 +481,7 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
           </div>
 
           {canAct && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-              {currentObstacle.approaches.map((ap) => {
-                const check=approachCheck(ap),actor=check?.actor;
-                if(!check||!actor)return <div key={ap.id} className="rounded-lg border border-white/10 p-2 text-xs opacity-60">{ap.label} · No eligible character</div>;
-                return (
-                  <button
-                    key={ap.id}
-                    type="button"
-                    {...longPressProps(() => ({
-                      title: ap.label,
-                      subtitle: `Chase Approach · ${currentObstacle.title}`,
-                      badge: `${formatMod(check.modifier)} vs DC ${ap.dc}`,
-                      accent: 'gold',
-                      stats: [
-                        { label: 'Agent', value: actor.name },
-                        { label: 'Skill', value: `${check.label} ${formatMod(check.modifier)}` },
-                        { label: 'Target DC', value: `${ap.dc}` },
-                      ],
-                      sections: [
-                        { heading: 'Maneuver', body: ap.flavor },
-                        {
-                          heading: 'PF2e Chase Points',
-                          body: 'Critical Success: +2 CP · Success: +1 CP · Failure: 0 CP · Critical Failure: −1 CP (failures can use a Hero Point reroll).',
-                        },
-                      ],
-                    }))}
-                    onClick={() => handleAttempt(actor, ap)}
-                    className="text-left p-2.5 sm:p-3 min-h-[62px] rounded-lg bg-[#11141B] hover:bg-white/5 border border-white/10 hover:border-[#D4A24C]/55 flex flex-col justify-between gap-1.5 transition-colors cursor-pointer"
-                  >
-                    <div className="space-y-0.5">
-                      <div className="text-xs font-semibold text-[#F3F4F6]">{ap.label}</div>
-                      <p className="text-[11px] text-[#9CA3AF] leading-snug">{ap.flavor}</p>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/5 text-[11px] font-mono tabular-nums">
-                      <span className="text-[#9CA3AF] capitalize">
-                        {check.label} DC {ap.dc}
-                      </span>
-                      <span className="text-[#E5B85C] font-semibold">
-                        {isAutoBest ? `${actor.name} · ` : ''}
-                        {formatMod(check.modifier)}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+            <ChaseApproachCards currentObstacle={currentObstacle} approachCheck={approachCheck} handleAttempt={handleAttempt} isAutoBest={isAutoBest}/>
           )}
         </div>
       )}
