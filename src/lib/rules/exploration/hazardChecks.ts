@@ -4,7 +4,7 @@ import {classSourceFacts} from '../../characterSourceFacts';
 import {computeProfAtLevel,getClassProgressionProfile} from '../../pf2eClassProgression';
 
 type Rank=0|2|4|6|8;
-type Statistic='perception'|'thievery'|'athletics'|'religion';
+type Statistic='perception'|'thievery'|'athletics'|'religion'|'survival'|'crafting';
 type CheckEvidence={sourceId:string;statistic:Statistic;dc:number;minimumRank:Rank;clause:string};
 export interface HazardCheckEvidence {
  sourceId:string;

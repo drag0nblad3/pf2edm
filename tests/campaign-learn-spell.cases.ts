@@ -40,3 +40,23 @@ for(const pc of createStarterRoster(1).filter(p=>p.id==='iconic-ezren'||p.id==='
  assert.ok(next.roster[0].spellcasters[0].spells.some(s=>s.publishedSpellSourceId===option.sourceId));
  assert.equal(spellLearningChoices({...pc,spellcasters:[...pc.spellcasters,...pc.spellcasters]}).length,0);
 }
+
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+const shorthand=classifyImportedFeat('Magical Shorthand','Skill',2);
+assert.equal(shorthand.publishedFeatSourceId,'feats:v7Bt6hjmzYnLFLeG');
+const expert={...wizard,level:2,skills:{...wizard.skills,arcana:{modifier:8,profRank:4 as const}},feats:[shorthand]};
+const expertCampaign={...campaign,roster:[expert]};
+const ordinarySuccess=prepareLearnSpell(expertCampaign,expert.id,option.sourceId,()=>10,'2026-12-11')!;
+assert.ok(ordinarySuccess);
+const upgraded=settleLearnSpell(expertCampaign,ordinarySuccess);
+assert.equal(upgraded.treasuryGp,99);
+assert.match(upgraded.downtimeLog![0].summary,/10 min.*criticalSuccess/);
+assert.equal(upgraded.roster[0].spellcasters[0].spells[0].publishedSpellSourceId,option.sourceId);
+assert.equal(getDowntimeBudget(upgraded,upgraded.roster[0]).remaining,3);
+const trainedOnly={...expert,skills:{...expert.skills,arcana:{modifier:8,profRank:2 as const}}};
+const trainedCampaign={...campaign,roster:[trainedOnly]};
+const trainedPlan=prepareLearnSpell(trainedCampaign,trainedOnly.id,option.sourceId,()=>10,'2026-12-11')!;
+assert.equal(settleLearnSpell(trainedCampaign,trainedPlan).treasuryGp,98);
+const noFeatCampaign={...expertCampaign,roster:[{...expert,feats:[]}]};
+const noFeatPlan=prepareLearnSpell(noFeatCampaign,expert.id,option.sourceId,()=>10,'2026-12-11')!;
+assert.equal(settleLearnSpell(noFeatCampaign,noFeatPlan).treasuryGp,98);
