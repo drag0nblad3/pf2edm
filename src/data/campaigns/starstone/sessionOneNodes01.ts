@@ -39,9 +39,10 @@ export const nodes: Record<string, SessionNode> = {
         },
         {
           id: 'hs-wayfinder-resonance',
-          label: 'Inspect Your Newly Issued Brass Wayfinder',
+          label: 'Identify the Resonance in Your Newly Issued Brass Wayfinder',
           description:
-            'Every Pathfinder carries a Wayfinder—an ancient Azlanti compass replica that casts Light on command and holds magical aeon stones.',
+            'Every Pathfinder carries a Wayfinder—an ancient Azlanti compass replica that casts Light on command and holds magical aeon stones. Its needle is already humming faintly with an unexplained magical resonance; identify that effect.',
+          checkAction: 'identify-magic',
           skill: 'arcana',
           dc: 15,
           isSecret: true,
@@ -51,7 +52,7 @@ export const nodes: Record<string, SessionNode> = {
             criticalSuccess:
               'As you thumb the brass clasp, the compass needle refuses to settle on magnetic north—instead it shivers faintly toward the Starstone Cathedral, then clicks decisively toward the Cairnlands ridge to the north. Something beneath the ruined siege castles is broadcasting on a First Age Azlanti frequency.',
             success:
-              'Your Wayfinder’s needle gives a subtle metallic hum and drifts several degrees toward the Cairnlands siege towers before snapping back to true north.',
+              'You identify an external magical resonance briefly drawing your Wayfinder’s needle toward the Cairnlands siege towers before it snaps back to true north.',
             failure:
               'The craftsmanship is solid Grand Lodge brasswork—pushing the catch floods your palm with clean, steady torchlight.',
             criticalFailure:
