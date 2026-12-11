@@ -126,3 +126,11 @@ export const sourceContracts={
   return declaration('rank-increment',i,['rank-profile-review','rank-packet-binding']);
  },
 };
+
+export function recipientPredicateShape(raw){
+ if(exact(raw,['not']))raw=raw.not;
+ return exact(raw,['recipient'],['negated'])&&exact(raw.recipient,['trait'],['willing'])&&
+  ['living','undead','construct'].includes(raw.recipient.trait)&&
+  (!Object.hasOwn(raw.recipient,'willing')||raw.recipient.willing===true)&&
+  (!Object.hasOwn(raw,'negated')||raw.negated===true)&&!(raw.negated&&raw.recipient.willing);
+}
