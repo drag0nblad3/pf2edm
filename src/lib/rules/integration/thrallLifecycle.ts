@@ -9,8 +9,7 @@ import {isValidEffectDuration,type DurationEvent,type EffectDuration} from '../e
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {roundUseIssue,spendRoundUse,type AbilityClock} from './abilityResources';
 import {planOwnedEncounterEntities,advanceOwnedEncounterEntities} from './ownedEncounterEntities';
-import {CONSUME_THRALL,spendCombatDailyOwnedResource} from './dailyOwnedResources';
-import {combatActionRestrictions} from './combatConditionProjection';
+import {CONSUME_THRALL} from './dailyOwnedResources';
 import {isRecord} from '../core/predicates';
 import {planCastResources} from './spellCastResources';
 import {resolveSpellSave,resolveSpellDC} from './spellChecks';
@@ -146,17 +145,6 @@ export function settleThrallDestruction(state:ThrallSnapshot,ids:readonly string
   if(selectedFascination(owner)==='flesh')fleshChoices.push({ownerId:owner.id,thrallId:t.id,x:t.x,y:t.y,durationSeconds:600});
  }
  return {combatants,thralls:state.thralls.filter(t=>!ids.includes(t.id)),destroyed:destroyed as ThrallEntity[],healing,fleshChoices};
-}
-/** Free action, daily acquisition debit and exact owned destruction commit together. */
-export function planConsumeThrall(state:ThrallSnapshot,ownerId:string,thrallId:string,encounterId:string,tiles:Map<string,GridTile>){
- const owner=state.combatants.find(c=>c.id===ownerId);
- if(!owner||cannotAct(owner)||!thrallProfile(owner)||owner.focusPointsCurrent!==0||!Number.isSafeInteger(owner.focusPointsMax)||owner.focusPointsMax!<1||owner.daily?.graveFocusRestricted||
-  combatActionRestrictions(owner,{id:CONSUME_THRALL,traits:['concentrate','necromancer','occult']}).length||!planThrallSacrifice(state,ownerId,thrallId,encounterId,tiles))return;
- const daily=spendCombatDailyOwnedResource(owner,CONSUME_THRALL,'consume-thrall',1);
- if(!daily)return;
- const destroyed=settleThrallDestruction(state,[thrallId],encounterId);
- if(!destroyed)return;
- return {...destroyed,combatants:destroyed.combatants.map(c=>c.id===ownerId?{...c,focusPointsCurrent:1,daily:{...daily,graveFocusRestricted:true as const}}:c)};
 }
 /** Owner-start expiry is destruction under RAW, not just deletion. */
 export function settleThrallBoundary(state:ThrallSnapshot,event:DurationEvent,encounterId:string){
