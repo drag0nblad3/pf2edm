@@ -64,7 +64,8 @@ for(const [name,rank,tradition,focus,expectedDamage,expectedPersistent] of [
   assert.equal(option.spell.saveOutcomes?.failure.conditions[0]?.value,2);
   assert.equal(option.spell.saveOutcomes?.criticalSuccess.damageMultiplier,0);
   const request=compiledEffectSpellRequest('native-stop-heart:'+rank,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},target.id);
-  assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+  const preview=previewCompiledEffectSpell(initial,request,spellGeometry);
+  assert.ok(preview.allowed,'Stop Heart rank '+rank+': '+JSON.stringify(preview));
   const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});
   assert.equal(result.status,'completed',JSON.stringify(result));
   assert.equal(result.snapshot.state[1].currentHp,100-2*(rank+2));
