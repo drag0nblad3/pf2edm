@@ -386,3 +386,37 @@ for(const [id,kind,value,seconds] of fixedDoseRows){
  assert.equal(after.conditions.find(c=>c.sourceId===source.id)?.expiresAtSeconds,120+seconds);
 }
 console.log('Fixed timed drinks: exact resistance variants and land Speed, typed stacking, ordinary activation and expiry');
+
+import {getTargetVisibilityState} from '../src/lib/rules/combat/visibility';
+import {applySaveFeatures} from '../src/lib/rules/combat/statistics';
+for(const [id,kind,value,seconds] of [
+ ['88pGCHV0uKMskTVO','vision',1,600],['Y8115p3cmQJBqk5d','vision',1,3600],['bz8Y8bVUe7QfBk9g','vision',1,86400],
+ ['zM9VX3QwM81DzDUA','will',1,3600],['oCuwJ9IUDAuzsUwa','will',2,3600],['sWPkbSlWAEAStBqD','will',3,3600],
+] as const){
+ const source=lookupEquipment('equipment:'+id)!;
+ const dose:ConsumableItem={...item,name:source.n,equipmentSourceId:source.id,healFormula:undefined};
+ const owner:Combatant={...actor,vision:'normal',className:undefined,feats:[],hasBravery:false,conditions:[],consumables:[dose],carriedItems:actor.carriedItems!.map(i=>({...i,name:dose.name}))};
+ const g={...geometry,nowSeconds:120};
+ const result=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'sense-dose:'+id,owner.id,dose.id,g,{next:()=>0.5});
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('Sense/save dose failed: '+id);
+ const after=result.result.snapshot.state[0];
+ const expired={...after,conditions:advanceElapsedConditions(after.conditions,120+seconds)};
+ if(kind==='vision'){
+  const target:Combatant={...enemy,x:owner.x+1,y:owner.y,conditions:[]};
+  const encounter={...g.encounter,ambientLight:'dark' as const};
+  const visible=(a:Combatant)=>getTargetVisibilityState(a,target,encounter,new Map(),[],[]).state;
+  assert.equal(visible(owner),'hidden');
+  assert.equal(visible(after),'observed');
+  assert.equal(visible(expired),'hidden');
+ }else{
+  const will=(a:Combatant,traits:string[])=>resolveEffectSave(a,'will',traits).total;
+  assert.equal(will(after,['mental']),will(owner,['mental'])+value);
+  assert.equal(will(after,['fear']),will(owner,['fear'])+value+1);
+  assert.equal(will(expired,['fear']),will(owner,['fear']));
+  assert.equal(applySaveFeatures(after,'will','success',{fear:true}),value===3?'criticalSuccess':'success');
+  assert.equal(applySaveFeatures(after,'will','failure',{fear:true}),'failure');
+ }
+ assert.equal(after.conditions.find(c=>c.sourceId===source.id)?.expiresAtSeconds,120+seconds);
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+}
+console.log('Darkvision and courage drinks: three tiers each, actual sight and Will saves, fear upgrade and elapsed expiry');
