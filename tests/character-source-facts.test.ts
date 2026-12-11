@@ -116,3 +116,23 @@ assert.equal(classSubclassGrantTargets('Cleric','Unknown',3,secondDoctrine),unde
 assert.equal(classSubclassGrantTargets('Cleric','Warpriest',4,secondDoctrine),undefined);
 assert.equal(classSubclassGrantTargets('Rogue','Warpriest',3,secondDoctrine),undefined);
 assert.equal(classSubclassGrantTargets('Cleric','Warpriest',7,'class-features:gxNxfN9OBlQ1icus')?.[0]?.childId,'class-features:Zp81uTBItG1xlH4O');
+
+{
+ const discovery='class-features:IxxPEahbqXwIXum7';
+ const fields=[
+  ['Bomber','class-features:8QAFgy9U8PxEa7Dw'],
+  ['Chirurgeon','class-features:qC0Iz6SlG2i9gv6g'],
+  ['Mutagenist','class-features:V4Jt7eDnJBLv5bDj'],
+  ['Toxicologist','class-features:6zo2PJGYoig7nFpR'],
+ ] as const;
+ for(const [field,id] of fields){
+  const target=classSubclassGrantTargets('Alchemist',field,5,discovery);
+  assert.equal(target?.length,1);
+  assert.equal(target?.[0]?.childId,id);
+  assert.equal(target?.[0]?.childLevel,5);
+  assert.equal(classSubclassGrantTargets('Alchemist',field,4,discovery),undefined);
+  assert.equal(classSubclassGrantTargets('Cleric',field,5,discovery),undefined);
+ }
+ assert.equal(classSubclassGrantTargets('Alchemist','Unknown',5,discovery),undefined);
+ assert.equal(classSubclassGrantTargets('Alchemist','Warpriest',5,discovery),undefined);
+}
