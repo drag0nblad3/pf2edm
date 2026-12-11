@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import type {Combatant} from '../src/types/pf2e';
 import {instantiateCreature} from '../src/lib/bestiary';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {resolveWillDefenseDC,getEffectiveSave,resolveRolledEffectSave} from '../src/lib/rules/combat/statistics';
@@ -20,6 +21,6 @@ assert.equal(resolveWillDefenseDC({...actor,monsterSaveRoot:undefined},'demorali
 assert.equal(resolveWillDefenseDC({...actor,abilities:[]},'demoralize'),ordinary);
 const duplicate=actor.abilities!.find(a=>a.name==='Self-Loathing')!;
 assert.deepEqual(monsterWillDefenseModifiers({...actor,abilities:[...actor.abilities!,duplicate]},'demoralize'),[]);
-const frightened={...actor,conditions:[...actor.conditions,{name:'Frightened',value:1}]};
+const frightened:Combatant={...actor,conditions:[...actor.conditions,{name:'Frightened',value:1}]};
 assert.equal(resolveWillDefenseDC(frightened,'demoralize'),ordinary-5);
 console.log('Mitflit Self-Loathing: exact source, action-scoped Will DC and ordinary save isolation');
