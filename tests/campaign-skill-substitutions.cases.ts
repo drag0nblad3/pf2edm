@@ -47,3 +47,79 @@ const shameless={...speaker,level:7,skills:{...speaker.skills,diplomacy:{profRan
 const riskyRequest={...request,dc:30,outcomes:{success:'Allowed',failure:'Refused',criticalFailure:'Angered'}};
 assert.equal(resolveDialogueAttempt(riskyRequest,[shameless],'auto',()=>1)?.narrative,'Refused');
 assert.equal(resolveDialogueAttempt(riskyRequest,[{...shameless,feats:[]}],'auto',()=>1)?.narrative,'Angered');
+
+import {hotspotMinutes} from '../src/lib/campaigns/explorationTime';
+import {nodes as harborNodes} from '../src/data/campaigns/starstone/sessionFiveNodes01';
+const courtier={...base,lores:[],level:2,skills:{...base.skills,society:{profRank:2 as const,modifier:10},diplomacy:{profRank:2 as const,modifier:6},deception:{profRank:4 as const,modifier:5}},feats:[classifyImportedFeat('Courtly Graces','Skill',1),classifyImportedFeat('Quick Disguise','Skill',2)]};
+const noble:DialogueOption={id:'noble',label:'Greet the baroness',skill:'diplomacy',checkAction:'make-impression-noble',dc:15,outcomes:{success:'Welcomed',failure:'Refused'}};
+assert.equal(resolveDialogueCheck(noble,[courtier],'auto')?.actionSkill,'society');
+assert.equal(resolveDialogueAttempt(noble,[courtier],'auto',()=>10)?.succeeded,true);
+const diplomat={...courtier,skills:{...courtier.skills,diplomacy:{profRank:2 as const,modifier:12}}};
+assert.equal(resolveDialogueCheck(noble,[diplomat],'auto')?.modifier,13);
+assert.equal(resolveDialogueCheck({...noble,checkAction:'make-impression'},[diplomat],'auto')?.modifier,12);
+assert.equal(resolveDialogueCheck(noble,[{...diplomat,feats:[]}],'auto')?.modifier,12);
+const nobleDisguise:ExplorationHotspot={id:'noble-disguise',label:'Pass as a noble',description:'Use simple provided attire',skill:'deception',checkAction:'impersonate-noble-simple',isSecret:true,dc:15,outcomes:{success:'Believed',failure:'Exposed'}};
+assert.equal(resolveExplorationCheck(nobleDisguise,[courtier],'auto')?.actionSkill,'society');
+assert.equal(resolveExplorationCheck({...nobleDisguise,isSecret:false},[courtier],'auto'),undefined);
+assert.equal(hotspotMinutes(nobleDisguise,courtier,'society'),.1);
+const harbor=harborNodes['node-s5-sea-arrival'];assert.ok(harbor.type==='exploration');
+const disguise=harbor.hotspots.find(h=>h.id==='hs-s5-entry-disguise')!;
+assert.equal(disguise.checkAction,'impersonate-simple');assert.equal(disguise.isSecret,true);
+assert.equal(resolveExplorationCheck(disguise,[courtier],'auto')?.actionSkill,'deception');
+assert.equal(hotspotMinutes(disguise,courtier,'deception'),.1);
+assert.equal(hotspotMinutes(disguise,{...courtier,feats:[]},'deception'),1);
+assert.equal(hotspotMinutes(disguise,courtier,undefined),1); // explicit alternate Lore does not inherit Deception timing
+assert.equal(hotspotMinutes(disguise,{...courtier,skills:{...courtier.skills,deception:{profRank:2 as const,modifier:5}}},'deception'),1);
+const theorist={...base,level:15,skills:{...base.skills,arcana:{profRank:8 as const,modifier:25},religion:{profRank:0 as const,modifier:1}},feats:[classifyImportedFeat('Unified Theory','Skill',15)]};
+const divine:ExplorationHotspot={id:'divine',label:'Identify ward',description:'Identify a divine magical effect',skill:'religion',checkAction:'identify-magic',dc:30,isSecret:true,outcomes:{success:'Known',failure:'Unknown'}};
+assert.equal(resolveExplorationCheck(divine,[theorist],'auto')?.actionSkill,'arcana');
+assert.equal(resolveExplorationAttempt(divine,resolveExplorationCheck(divine,[theorist],'auto'),()=>10)?.succeeded,true);
+assert.equal(resolveExplorationCheck(divine,[{...theorist,feats:[]}],'auto'),undefined);
+assert.equal(resolveExplorationCheck(divine,[{...theorist,skills:{...theorist.skills,arcana:{profRank:6 as const,modifier:25}}}],'auto'),undefined);
+
+import {resolveDialogueNarration,resolveExplorationAssurance} from '../src/lib/campaignExploration';
+import {nodes as lodgeNodes} from '../src/data/campaigns/starstone/sessionOneNodes02';
+import {nodes as teahouseNodes} from '../src/data/campaigns/starstone/sessionOneNodes03';
+import {nodes as openingNodes} from '../src/data/campaigns/starstone/sessionOneNodes01';
+import {nodes as secondNodes} from '../src/data/campaigns/starstone/sessionTwoNodes01';
+import {nodes as thirdNodes} from '../src/data/campaigns/starstone/sessionThreeNodes01';
+const observer={...base,perception:8,skills:{...base.skills,society:{modifier:25,profRank:2 as const},deception:{modifier:25,profRank:2 as const}},persistentConditions:[]};
+const other={...observer,id:'other',perception:10};
+const observations=Object.values({...lodgeNodes,...teahouseNodes,...secondNodes}).flatMap(n=>n.type==='conversation'?Object.values(n.turns).flatMap(t=>t.options):[]).filter(o=>o.checkAction==='sense-motive');
+assert.equal(observations.length,3);
+for(const option of observations){
+ assert.equal(option.skill,undefined);assert.equal(option.isSecret,true);
+ const chosen=resolveDialogueCheck(option,[observer,other],'auto')!;
+ assert.equal(chosen.actor.id,other.id);assert.equal(chosen.modifier,10);
+ assert.equal(chosen.label,'Perception · Sense Motive');
+ const result=resolveDialogueNarration(option,observer,[observer],observer.id,()=>10)!;
+ assert.equal(result.secret,true);assert.equal(result.succeeded,true);
+ assert.match(result.gmDetail!,/Perception · Sense Motive/);
+ assert.equal(resolveDialogueCheck({...option,isSecret:false},[observer],'auto'),undefined);
+ assert.equal(resolveDialogueCheck({...option,skill:'deception'},[observer],'auto'),undefined);
+ assert.equal(resolveExplorationAssurance({id:option.id,label:option.label,description:option.label,checkAction:'sense-motive',isSecret:true,dc:15,outcomes:option.outcomes},[observer],'auto'),undefined);
+}
+
+const requests=Object.values({...openingNodes,...secondNodes,...thirdNodes}).flatMap(n=>n.type==='exploration'?n.hotspots.filter(h=>h.checkAction==='request'):[]);
+for(const id of ['hs-faction-banners','hs-s2-bramble-pack']){
+ const supply=requests.find(h=>h.id===id)!;assert.ok(supply);
+ assert.equal(resolveExplorationCheck(supply,[speaker],'auto')?.actionSkill,'deception');
+ assert.equal(resolveExplorationCheck(supply,[{...speaker,feats:[]}],'auto')?.actionSkill,'diplomacy');
+}
+const warrant=Object.values(thirdNodes).flatMap(n=>n.type==='conversation'?Object.values(n.turns).flatMap(t=>t.options):[]).find(o=>o.id==='opt-s3-valsin-diplomacy')!;
+assert.equal(warrant.checkAction,'request');
+assert.equal(resolveDialogueCheck(warrant,[speaker],'auto')?.actionSkill,'deception');
+
+const identifierFeat=classifyImportedFeat('Quick Identification','Skill',1);
+assert.equal(identifierFeat.publishedFeatSourceId,'feats:IlOQuCQIhjJpig3S');
+const firstLevelIdentifier={...base,level:1,lores:[],skills:{...base.skills,arcana:{profRank:2 as const,modifier:8},religion:{profRank:2 as const,modifier:8}},feats:[identifierFeat]};
+const magicScenes=Object.values({...openingNodes,...secondNodes,...thirdNodes}).flatMap(n=>n.type==='exploration'?n.hotspots:[]);
+for(const id of ['hs-wayfinder-resonance','hs-s2-wayfinder-drizzle','hs-s3-harbor-shrine']){
+ const hotspot=magicScenes.find(h=>h.id===id)!;assert.ok(hotspot);
+ assert.equal(hotspot.checkAction,'identify-magic');assert.equal(hotspot.isSecret,true);
+ const check=resolveExplorationCheck(hotspot,[firstLevelIdentifier],'auto')!;
+ assert.equal(check.actionSkill,hotspot.skill);
+ assert.equal(hotspotMinutes(hotspot,check.actor,check.actionSkill),1);
+ assert.equal(hotspotMinutes(hotspot,{...firstLevelIdentifier,feats:[]},check.actionSkill),10);
+ assert.equal(resolveExplorationAttempt(hotspot,check,()=>15)?.succeeded,true);
+}
