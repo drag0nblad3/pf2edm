@@ -1,5 +1,6 @@
 import { changeOrdinaryHeldItem } from '../../combatCarriedItems';
 import {ownsClassChoice} from '../imports/classChoiceAuthority';
+import {encounterHideShelter,hideObservers} from './combatHide';
 import {manipulateThreats} from './manipulateReactionDriver';
 export {manipulateThreats,createManipulateReactionDriver} from './manipulateReactionDriver';
 import {isPublishedReloadWeaponId,publishedReloadEquipmentOwner,publishedPhysicalWeaponHands,publishedPhysicalShield} from './publishedReloadStock';
@@ -41,7 +42,7 @@ export function canEnemyReload(state:readonly Combatant[],actor:Combatant,w:Comb
  return !!request&&(request.actionId==='basic:reload'||request.actionId===ENEMY_RELOAD_TWO)&&
   planEquipmentAction(state,actor.id,request.actionId,{kind:'weapon',weaponId:w.id},geometry).route==='resolver';
 }
-export type EquipmentSelection={kind:'shield'}|{kind:'implement'}|{kind:'item';itemId:string}|{kind:'weapon';weaponId:string;diversionTargetId?:string;diversionTargetIds?:string[];diversionMode?:'demoralize'|'diversion';groundItemId?:string;pickup?:PickupEvidence};
+export type EquipmentSelection={kind:'shield'}|{kind:'implement'}|{kind:'item';itemId:string}|{kind:'weapon';weaponId:string;diversionTargetId?:string;diversionTargetIds?:string[];diversionMode?:'demoralize'|'diversion';coverMode?:'cover'|'hide';groundItemId?:string;pickup?:PickupEvidence};
 /** The previous single-observer request remains valid; ambiguous mixed forms do not. */
 export function raconteurObservers(selection:Extract<EquipmentSelection,{kind:'weapon'}>):string[]{
  if(selection.diversionTargetIds!==undefined)return selection.diversionTargetId===undefined&&Array.isArray(selection.diversionTargetIds)&&selection.diversionTargetIds.every(id=>typeof id==='string'&&id.length>0)?selection.diversionTargetIds:[];
@@ -107,7 +108,12 @@ export function planEquipmentAction(state:readonly Combatant[],actorId:string,id
    }else if(requested.diversionMode!==undefined&&requested.diversionMode!=='demoralize'||requested.diversionTargetIds!==undefined||!raconteurTargetEligible(state,actor,state.find(c=>c.id===requested.diversionTargetId),geometry.tileMap))return {route:'rejected',reason:'Select one eligible Demoralize target'};
  }
  if(id===COVERED_RELOAD&&(!geometry||geometry.strike?.turnOwnerId!==actor.id||!hasCoveredReload(actor)||!weapon||!['firearm','crossbow'].includes(weapon.group)||weapon.reload!==1||weapon.loaded!==false||!actor.heldWeaponHands||!canReloadWeapon(actor,weapon)))return {route:'rejected',reason:'Requires Sniper Covered Reload and held unloaded reload-1 firearm or crossbow'};
- if(isCoverReload(id)&&(!geometry||!canTakeCoverForCrossbow(state,actor,geometry)))return {route:'rejected',reason:'Requires a valid Take Cover position'};
+ const hide=id===COVERED_RELOAD&&requested.kind==='weapon'&&requested.coverMode==='hide';
+ if(requested.kind==='weapon'&&requested.coverMode!==undefined&&(id!==COVERED_RELOAD||!['cover','hide'].includes(requested.coverMode)))return {route:'rejected',reason:'Invalid Covered Reload option'};
+ if(hide){
+   if(!geometry?.strike||!Number.isFinite(actor.skills?.stealth)||combatActionRestrictions(actor,{id:'hide',traits:['secret','skill']}).length||!hideObservers(state,actor,encounterHideShelter(state,actor,geometry.strike)).length)return {route:'rejected',reason:'Hide requires cover or concealment from an observer'};
+   if(manipulateThreats(state,actor,geometry).length)return {route:'rejected',reason:'Hide + Reload currently requires a safe Interact'};
+ }else if(isCoverReload(id)&&(!geometry||!canTakeCoverForCrossbow(state,actor,geometry)))return {route:'rejected',reason:'Requires a valid Take Cover position'};
  if(id===CROSSBOW_ACE_DIVERSION&&(!geometry||selection.kind!=='weapon'||!('diversionTargetId' in selection)||!spokenDiversionEligible(actor,state.find(c=>c.id===selection.diversionTargetId),geometry.tileMap)))return {route:'rejected',reason:'Select an opponent who can hear and understand your distracting words'};
  if(id===ENEMY_REGRIP){if(!weapon||enemyRegripWeapon(actor)?.id!==weapon.id||geometry?.strike?.turnOwnerId!==actor.id)return {route:'rejected',reason:'Unbound abstract enemy weapon recovery'};}
  else if(!actor.heldWeaponHands&&!(actor.side==='enemy'&&isReloadAction(id)&&weapon?.reload===reloadCost(id)&&!publishedReloadEquipmentOwner(actor)))return id==='basic:reload'&&weapon&&weapon.isRanged&&weapon.loaded===false&&weapon.reload>0?{route:'legacy',reason:'Legacy save without explicit hand state'}:{route:'rejected',reason:'Explicit held equipment state is required'};
