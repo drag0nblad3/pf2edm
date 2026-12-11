@@ -13,6 +13,7 @@ import { combatActionRestrictions } from './combatConditionProjection';
 import { strikePilotIssues, type StrikeGeometry } from './atomicStrike';
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
 import { computeReachableCells, getTileElevationFt, tileKey, hasCondition } from '../../combatEngine';
+import {springTrapActive} from './gunslingerInitiativeDeeds';
 import { reactiveStrikeCandidates, movementSuppressesReactions } from './legacyReactiveStrike';
 import {canUseSwim} from '../combat/waterMovement';
 import { reviewedHorizontalFlightCells } from '../combat/reachability';
@@ -75,7 +76,7 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
     const issue=movementConsequenceIssue(actor,cell.path,tileMap,geometry.movementConsequences,state,geometry.strike?.regeneration);
     if(issue)return {route:'rejected',reason:issue};
   }
-  const suppressReactions=movementSuppressesReactions(actor,mode,cell.cost);
+  const suppressReactions=movementSuppressesReactions(actor,mode,cell.cost)||springTrapActive(actor,geometry.strike?.turnOwnerId,geometry.strike?.round);
   if(!suppressReactions){
     for(const key of jumping?cell.path.slice(0,1):cell.path.slice(0,-1)){
       const [px,py]=key.split(',').map(Number);

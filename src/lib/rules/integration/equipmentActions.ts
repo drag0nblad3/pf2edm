@@ -1,3 +1,4 @@
+import {isRecord} from '../core/predicates';
 import {CLEAR_PATH,clearPathChange,applyClearPathShove} from './gunslingerClearPath';
 import {THOUGHTFUL_RELOAD,thoughtfulRecallChange,applyThoughtfulRecall,type ThoughtfulRecallSelection} from './gunslingerThoughtfulReload';
 import {encounterHideShelter,resolveCombatHide} from './combatHide';
@@ -30,7 +31,7 @@ export function createEquipmentHandler(geometry:GroundGeometry|undefined,mutate:
    }
    if(f['equipment.shoveTargetId']!==undefined&&(id!==CLEAR_PATH||typeof f['equipment.shoveTargetId']!=='string'))return {route:'rejected' as const,reason:'Invalid Shove selection'};
    const raw=f['equipment.recall'];
-   const recall=raw&&typeof raw==='object'&&!Array.isArray(raw)&&typeof raw.targetId==='string'&&typeof raw.skillId==='string'&&typeof raw.question==='string'?{targetId:raw.targetId,skillId:raw.skillId,question:raw.question as ThoughtfulRecallSelection['question']}:undefined;
+   const recall=isRecord(raw)&&typeof raw.targetId==='string'&&typeof raw.skillId==='string'&&typeof raw.question==='string'?{targetId:raw.targetId,skillId:raw.skillId,question:raw.question as ThoughtfulRecallSelection['question']}:undefined;
    if(raw!==undefined&&(!recall||id!==THOUGHTFUL_RELOAD))return {route:'rejected' as const,reason:'Invalid Recall Knowledge selection'};
    const selection:EquipmentSelection|null=f['equipment.kind']==='item'&&typeof f['equipment.itemId']==='string'?{kind:'item',itemId:f['equipment.itemId']}:f['equipment.kind']==='implement'?{kind:'implement'}:f['equipment.kind']==='shield'?{kind:'shield'}:f['equipment.kind']==='weapon'&&typeof f['equipment.weaponId']==='string'?{kind:'weapon',weaponId:f['equipment.weaponId'],...(typeof f['equipment.diversionTargetId']==='string'?{diversionTargetId:f['equipment.diversionTargetId']}:{}) ,...(Array.isArray(f['equipment.diversionTargetIds'])?{diversionTargetIds:f['equipment.diversionTargetIds'] as string[]}:{}) ,...(f['equipment.diversionMode']==='diversion'||f['equipment.diversionMode']==='demoralize'?{diversionMode:f['equipment.diversionMode']}:{}) ,...(f['equipment.coverMode']==='hide'||f['equipment.coverMode']==='cover'?{coverMode:f['equipment.coverMode']}:{}) ,...(typeof f['equipment.shoveTargetId']==='string'?{shoveTargetId:f['equipment.shoveTargetId']}:{}) ,...(recall?{recall}:{}) ,...(typeof f['equipment.groundItemId']==='string'?{groundItemId:f['equipment.groundItemId']}:{})}:null;
    if(f['equipment.coverMode']!==undefined&&(id!==COVERED_RELOAD||!['cover','hide'].includes(String(f['equipment.coverMode']))))return {route:'rejected' as const,reason:'Invalid Covered Reload mode'};
