@@ -258,3 +258,48 @@ import {constructCheckpointIssue} from '../src/lib/campaigns/companionVitality';
  assert.deepEqual(recovery.apply({[owner.id]:locked})[owner.id],{});
  assert.equal(planInnovationRetuning([owner],{[owner.id]:locked},owner.id).ids.size,0);
 }
+
+import {ADVANCED_CONSTRUCT_COMPANION,ownsAdvancedConstruct} from '../src/lib/rules/integration/constructCompanion';
+{
+ const draft=createRecommendedDraft('Inventor',1);
+ const value=constructChoiceOptions.find(o=>o.extra==='Medium:slashing:wonder-gears')!.label;
+ const base=buildCharacterSheetFromDraft({...draft,taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='innovation'?{...c,value}:c)});
+ const proto=base.companions?.find(c=>c.constructPrototype);assert.ok(proto);
+ const feat={...base.feats[0],id:'test:advanced-construct',name:'Advanced Construct Companion',level:4,actions:'passive' as const,publishedFeatSourceId:ADVANCED_CONSTRUCT_COMPANION,sourceLink:undefined};
+ const owner={...base,level:4,feats:[...base.feats,feat]};
+ assert.equal(ownsAdvancedConstruct(owner),true);
+ assert.equal(ownsAdvancedConstruct({...owner,level:3}),false);
+ assert.equal(ownsAdvancedConstruct({...owner,feats:[...base.feats,{...feat,publishedFeatSourceId:undefined}]}),false);
+ const ordinary=rescaleCompanionToLevel(proto,4,owner.maxHp,owner.ac,false);
+ assert.equal(ordinary.constructAdvanced,undefined);
+ assert.equal(ordinary.maxHp,42);
+ const advanced=rescaleCompanionToLevel({...ordinary,currentHp:30},4,owner.maxHp,owner.ac,false,true);
+ assert.equal(advanced.id,proto.id);
+ assert.equal(advanced.maxHp,46);
+ assert.equal(advanced.ac,20);
+ assert.deepEqual(advanced.saves,{fortitude:11,reflex:12,will:10});
+ assert.equal(advanced.perception,10);
+ assert.equal(advanced.skills.athletics,10);
+ assert.equal(advanced.skills.intimidation,8);
+ assert.equal(advanced.skills.stealth,12);
+ assert.equal(advanced.skills.survival,10);
+ assert.equal(advanced.weapons[0].damageDice,2);
+ assert.equal(advanced.weapons[0].attackBonus,10);
+ assert.equal(advanced.weapons[0].damageBonus,4);
+ assert.equal(advanced.weapons[0].striking,0);
+ const sheet={...owner,companions:[advanced]};
+ const facts=constructCombatFacts(sheet,advanced);
+ assert.deepEqual(facts.playerAttributes,{str:4,dex:4,con:3,int:-4,wis:2,cha:0});
+ assert.equal(facts.skillRanks?.stealth,4);
+ assert.equal(facts.constructAdvanced,true);
+ assert.equal(rescaleCompanionToLevel(advanced,5,owner.maxHp,owner.ac).weapons[0].damageDice,2);
+ const broken=rescaleCompanionToLevel({...ordinary,currentHp:0,constructDestroyed:true},4,owner.maxHp,owner.ac,false,true);
+ assert.equal(broken.currentHp,0);
+ assert.equal(broken.constructDestroyed,true);
+ const projectile=createPrototypeConstruct('test-projectile','Launcher',4,{sourceId:CONSTRUCT_INNOVATION,size:'Medium',secondary:'piercing',modification:'projectile-launcher-p'},true);
+ const ranged=projectile.weapons.find(w=>w.isRanged)!;
+ const unit={...actor,id:'comb-comp-'+projectile.id,level:4,masterCombatantId:'owner',companionKind:'minion' as const,constructPrototype:projectile.constructPrototype,constructAdvanced:true,weapons:projectile.weapons};
+ assert.equal(ranged.damageDice,2);
+ assert.ok(prototypeProjectile(unit,ranged));
+ assert.equal(prototypeProjectile(unit,{...ranged,damageDice:3}),false);
+}
