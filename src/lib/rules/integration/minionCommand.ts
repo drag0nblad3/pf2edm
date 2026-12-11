@@ -1,31 +1,21 @@
+import {CONSTRUCT_INNOVATION,isOwnedConstructInnovation} from './constructCompanion';
+export {CONSTRUCT_INNOVATION,isOwnedConstructInnovation,ownsConstructInnovation} from './constructCompanion';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
-import {ownsClassChoice} from '../imports/classChoiceAuthority';
 import {cannotAct,hasCondition} from '../combat/conditionState';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {equalJson,isJson} from '../core/predicates';
 
 export const COMMAND_MINION='basic:command-minion';
 export const COMMAND_CONSTRUCT_EXTENDED='class:command-construct-extended';
-export const CONSTRUCT_INNOVATION='class-features:o70O2FysDd7BS9e0';
 export const MINION_ACTION_GRANT='minion.grant-actions';
-const innovationParent='class-features:jIAgXe2FetAKBwt7';
 const definition=(id:string,cost:1|2,granted:2|3):ActionDefinition=>({
  id,source:{id:id===COMMAND_MINION?id:CONSTRUCT_INNOVATION,kind:id===COMMAND_MINION?'basic':'class',name:cost===1?'Command a Minion':'Extended Construct Command'},
  automation:'automated',traits:{action:[{id:'concentrate'}]},costs:[{id:id+':cost',resource:'actions',amount:cost}],
  target:{min:1,max:1,kind:'creature'},effects:[{id:id+':grant',type:MINION_ACTION_GRANT,data:{granted}}]
 });
 export const minionCommandDefinitions=[definition(COMMAND_MINION,1,2),definition(COMMAND_CONSTRUCT_EXTENDED,2,3)];
-export function ownsConstructInnovation(a:Combatant){
- return a.side==='pc'&&a.className==='Inventor'&&!a.masterCombatantId&&ownsClassChoice(a,{className:'Inventor',level:1,parentId:innovationParent,choiceId:CONSTRUCT_INNOVATION});
-}
-/** Non-summoned minion authority is distinct from shared eidolon action pools. */
-export function isOwnedConstructInnovation(state:readonly Combatant[],owner:Combatant,target:Combatant){
- return ownsConstructInnovation(owner)&&target.companionKind==='minion'&&target.masterCombatantId===owner.id&&
-  target.traits?.some(t=>t.toLowerCase()==='construct')===true&&!target.isSummoned&&
-  state.filter(c=>c.masterCombatantId===owner.id&&c.companionKind==='minion'&&!c.isSummoned&&c.traits?.some(t=>t.toLowerCase()==='construct')).length===1;
-}
 function commandIssue(state:readonly Combatant[],actorId:string,targetId:string,actionId:string,turnOwnerId:string|undefined){
  const owner=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
  if(!owner||!target||owner.side!=='pc'||target.side!=='pc'||owner.masterCombatantId||owner.id!==turnOwnerId||owner.defeated||target.defeated||cannotAct(owner)||cannotAct(target))return 'Requires a conscious owner on their turn and an available companion';
