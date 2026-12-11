@@ -33,7 +33,7 @@ const heritages=rows('heritages').map(r=>({
 // Resolve literal actor flag maps exported by a subclass feature. Do not
 // interpret arbitrary expressions, predicates or non-class-feature UUIDs.
 const subclassGrantFlags=featureRows.flatMap(owner=>(owner.system.rules??[]).flatMap((rule,index)=>{
- if(rule.key!=='ActiveEffectLike'||rule.mode!=='override'||rule.path!=='flags.system.cleric'||rule.predicate?.length||!rule.value||typeof rule.value!=='object'||Array.isArray(rule.value))return [];
+ if(rule.key!=='ActiveEffectLike'||rule.mode!=='override'||!['flags.system.cleric','flags.system.alchemist'].includes(rule.path)||rule.predicate?.length||!rule.value||typeof rule.value!=='object'||Array.isArray(rule.value))return [];
  return Object.entries(rule.value).flatMap(([flag,uuid])=>{
    if(typeof uuid!=='string')return [];
    const hits=featureRows.filter(x=>uuid==='Compendium.pf2e.classfeatures.Item.'+x.sourceId||uuid==='Compendium.pf2e.classfeatures.Item.'+x.name);

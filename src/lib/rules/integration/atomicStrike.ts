@@ -1,3 +1,4 @@
+import {STRIKE_CRITICAL_RECHARGE,planPublishedCriticalRecharge} from './publishedCriticalRecharge';
 import {verifiedMutagenWeapon} from './mutagenWeapons';
 import {planStrikeAffliction} from './strikeAffliction';
 import {magicShieldHardnessFor} from './magicShieldBlock';
@@ -330,6 +331,11 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  if(historyTurn)append('strike.attempt',attacker.id,{turnId:historyTurn,weaponId,targetId,outcome:check.degree});
  append('strike.check',attacker.id,{targetId,weaponId,weaponName:weapon.name,nat:check.nat,total:check.total,degree:check.degree,ac,hit,ranged:weapon.isRanged,ordinary:mode!=='reaction',...(splash?{splashRecipients:splash.recipients}: {})});
  events.push(event(instance,'check.after',targetId,{kind:'attack',weaponId,natural:check.nat,total:check.total,dc:ac,degree:check.degree}));
+ if(check.degree==='criticalSuccess'){
+   const owner=working.find(c=>c.id===attacker.id);
+   const reset=owner&&planPublishedCriticalRecharge(owner,geometry);
+   if(reset)append(STRIKE_CRITICAL_RECHARGE,attacker.id,reset);
+ }
  // Failure effects are not contingent on target size; successful effects
   // require a target no larger than the attacker. Never apply on crit failure.
   if((instance.actionId===BRUTISH_SHOVE||instance.actionId===DRAGGING_STRIKE)&&

@@ -92,7 +92,8 @@ for(const p of catalog.records){
 }
 assert.ok(counts.grab>=5,JSON.stringify({counts,rejections}));
 assert.ok(counts.knockdown>=2,JSON.stringify({counts,rejections}));
-assert.equal(counts['improved-grab'],3,JSON.stringify({counts,rejections}));
+// Three original low-level sources plus the reviewed ancient dragon source.
+assert.equal(counts['improved-grab'],4,JSON.stringify({counts,rejections}));
 // Real distinct Fangs and Claw ownership; the fixture advances only the
 // action budget between turns, retaining both native hold receipts.
 {

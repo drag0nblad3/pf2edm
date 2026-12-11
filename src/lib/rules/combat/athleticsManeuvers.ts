@@ -1,3 +1,4 @@
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import type {Combatant,ConditionInstance,DegreeOfSuccess} from '../../../types/pf2e';
 import {creatureSizeRank} from './gridGeometry';
 import {settleCombatConditionGrants} from '../integration/combatConditionGrants';
@@ -9,9 +10,9 @@ export {ATHLETICS_MANEUVER_OUTCOMES} from './athleticsOutcomeDefinitions';
 const titanSource='feats:KxaYlC50zzHysJj8';
 export function athleticsTargetSizeLimit(actor:Pick<Combatant,'level'|'feats'|'skillRanks'>){
  const rank=actor.skillRanks?.athletics??0;
- const titan=rank>=2&&actor.feats?.some(f=>f.level>=1&&f.level<=actor.level&&
+ const titan=rank>=2&&(!!ownedArchetypeGrant({...actor,side:'pc'},'wrestler')||actor.feats?.some(f=>f.level>=1&&f.level<=actor.level&&
    (f.sourceLink?f.sourceLink.revision===links.revision&&f.sourceLink.documentId===titanSource&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===titanSource):
-   (f.publishedFeatSourceId??f.id)===titanSource));
+   (f.publishedFeatSourceId??f.id)===titanSource)));
  return titan?(rank>=8?3:2):1;
 }
 export function athleticsTargetSizeAllowed(actor:Pick<Combatant,'level'|'feats'|'skillRanks'|'size'>,target:Pick<Combatant,'size'>){

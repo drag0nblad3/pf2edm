@@ -1,6 +1,12 @@
 import type {AttributeKey,CampaignState,CharacterSheet,DowntimeActivityRecord} from '../../types/pf2e';
 import {campaignLevelReady,usesMilestoneAdvancement,advanceToCampaignMilestone} from './milestoneAdvancement';
 import {getIconicPlan} from '../iconicLevelPlans';
+import {acquireSavedPlanFreeArchetype} from '../advancementFeatChoices';
+import {listCompendiumFeats,normalizeRulesName} from '../pf2eRulesCompendium';
+import {featKind} from '../rulesFilter';
+import {withLevelUpRecord} from '../characterBuildRecord';
+import {hasRestrictedSpellCandidate} from '../rules/integration/restrictedSpellAuthority';
+import {validateRestrictedSpellCampaign} from '../rules/integration/restrictedSpellJournal';
 import {applyPf2eLevelUp,previewPf2eLevelUp,planAutomaticPf2eLevelUp,applyPf2eLevelUpDraft,previewPf2eLevelUpDraft,type LevelUpPreview} from './characterAdvancement';
 import {levelDraftMatchesActor,saveLevelAdvancementDraft,discardLevelAdvancementDraft,type LevelAdvancementDraft} from './levelAdvancementDraft';
 
@@ -12,10 +18,58 @@ export type CampaignLevelReview={ok:true;mode:'saved-plan'|'automatic'|'manual';
 export function hasSavedLevelPlan(pc:CharacterSheet):boolean{
  return !!getIconicPlan(pc)||!!pc.pathbuilderBlueprint&&pc.level+1<=pc.pathbuilderBlueprint.sourceLevel;
 }
+/** Validate the variant entitlement independently of a saved plan. An import
+ * may record an explicit bonus slot, but cannot authorize one itself. */
+export function savedPlanVariantIssue(before:CharacterSheet,after:CharacterSheet,freeArchetype:boolean):string|undefined{
+ const required=freeArchetype&&after.level%2===0;
+ const old=new Set(before.feats.filter(f=>f.isFreeArchetype).map(f=>f.id));
+ const added=after.feats.filter(f=>f.isFreeArchetype&&!old.has(f.id));
+ if(added.length!==(required?1:0))return required?'Saved plan must supply exactly one Free Archetype feat at this level':'Saved plan contains an unauthorized Free Archetype acquisition';
+ if(!required)return;
+ const record=added[0];
+ const matches=listCompendiumFeats(f=>!!record.publishedFeatSourceId&&f.sourceId===record.publishedFeatSourceId);
+ const source=matches[0];
+ if(matches.length!==1||!source||normalizeRulesName(source.n)!==normalizeRulesName(record.name)||
+  record.level!==after.level||record.category!=='Archetype'||record.slot?.trim().toLowerCase()!=='free archetype '+after.level||
+  source.l>after.level||featKind(source)!=='archetype'||source.t.includes('skill')||source.c==='skill'||
+  before.feats.some(f=>f.publishedFeatSourceId===record.publishedFeatSourceId))
+  return 'Saved plan Free Archetype slot has an invalid source, level or duplicate acquisition';
+}
+/** Shared saved-plan settlement for Lodge and custom scenario alignment.
+ * Existing ordinary saved-plan mechanics retain their compatibility scope. */
+export function settleSavedPlanLevel(pc:CharacterSheet,freeArchetype:boolean,boosts?:readonly AttributeKey[]):
+ {ok:true;character:CharacterSheet;preview:LevelUpPreview}|Failure{
+ const preview=previewPf2eLevelUp(pc,boosts);
+ if(preview.toLevel!==pc.level+1)return {ok:false,reason:preview.proficiencyNote};
+ let character=applyPf2eLevelUp(pc,boosts);
+ if(character.level!==preview.toLevel)return {ok:false,reason:'Saved plan advancement failed'};
+ if(freeArchetype&&character.level%2===0&&getIconicPlan(pc)){
+  const bonus=acquireSavedPlanFreeArchetype(character);
+  if(!bonus.ok)return bonus;
+  character=withLevelUpRecord(pc,bonus.character,'iconic-plan',[...preview.highlights,...bonus.highlights],bonus.character.maxHp-pc.maxHp);
+  preview.highlights=[...preview.highlights,...bonus.highlights];
+  preview.proficiencyNote=preview.highlights.join(' · ');
+  preview.hpGain=character.maxHp-pc.maxHp;preview.newMaxHp=character.maxHp;
+ }
+ const issue=savedPlanVariantIssue(pc,character,freeArchetype);
+ return issue?{ok:false,reason:issue}:{ok:true,character,preview};
+}
+/** A restricted caster may advance only against the separately retained
+ * campaign approval. Validate the proposed roster without minting approval,
+ * changing its owner, or discarding a journal entry. */
+export function restrictedAdvancementIssue(campaign:CampaignState,pc:CharacterSheet):string|undefined{
+ const prior=campaign.roster.find(c=>c.id===pc.id);
+ if(!pc.spellcasters.some(hasRestrictedSpellCandidate)&&
+    !prior?.spellcasters.some(hasRestrictedSpellCandidate)&&
+    !campaign.restrictedSpellJournal?.approvals.some(a=>a.ownerId===pc.id))return;
+ if(campaign.roster.filter(c=>c.id===pc.id).length!==1)return 'Restricted spell advancement requires an existing campaign owner';
+ const result=validateRestrictedSpellCampaign({...campaign,roster:campaign.roster.map(c=>c.id===pc.id?pc:c)});
+ if(!result.ok)return 'Restricted spell advancement: '+result.reason;
+}
 function campaignIssue(campaign:CampaignState,pc:CharacterSheet):string|undefined{
  if(campaign.activeSessionId)return 'Finish the active expedition before advancing.';
  if(!campaignLevelReady(campaign,pc))return 'This character has not earned another level.';
-
+ return restrictedAdvancementIssue(campaign,pc);
 }
 function validatedPreview(pc:CharacterSheet,draft:LevelAdvancementDraft,mode:'manual'|'automatic',freeArchetype:boolean):CampaignLevelReview{
  if(!levelDraftMatchesActor(pc,draft))return {ok:false,reason:'Stale advancement draft; review this level again.'};
@@ -32,8 +86,8 @@ export function reviewCampaignLevelUp(campaign:CampaignState,pc:CharacterSheet,b
  if(draft)return validatedPreview(pc,draft,'manual',freeArchetype);
  if(pc.levelAdvancementDraft)return validatedPreview(pc,pc.levelAdvancementDraft,'manual',freeArchetype);
  if(hasSavedLevelPlan(pc)){
-  const preview=previewPf2eLevelUp(pc,boosts);
-  return preview.toLevel===pc.level+1?{ok:true,mode:'saved-plan',preview}:{ok:false,reason:preview.proficiencyNote};
+  const result=settleSavedPlanLevel(pc,freeArchetype,boosts);
+  return result.ok?{ok:true,mode:'saved-plan',preview:result.preview}:result;
  }
  const automatic=planAutomaticPf2eLevelUp(pc,boosts,freeArchetype);
  return automatic.ok?{ok:true,mode:'automatic',draft:automatic.draft,preview:automatic.preview}:automatic;
@@ -47,13 +101,19 @@ export function settleCampaignLevelUp(campaign:CampaignState,pc:CharacterSheet,b
  if(!review.ok)return review;
  let failure:string|undefined;
  const advance=(current:CharacterSheet)=>{
-  if(!review.draft)return applyPf2eLevelUp(current,boosts);
+  if(!review.draft){
+   const result=settleSavedPlanLevel(current,!!campaign.variantRules?.freeArchetype,boosts);
+   if(!result.ok){failure=result.reason;return current;}
+   return result.character;
+  }
   const settled=applyPf2eLevelUpDraft(current,review.draft,!!campaign.variantRules?.freeArchetype);
   if(!settled.ok){failure=settled.reason;return current;}
   return settled.character;
  };
  const next=usesMilestoneAdvancement(campaign)?advanceToCampaignMilestone(campaign,pc,pc.level+1,advance):advance(pc);
- return next.level===pc.level+1?{ok:true,character:next}:{ok:false,reason:failure??'Advancement was not settled.'};
+ if(next.level!==pc.level+1)return {ok:false,reason:failure??'Advancement was not settled.'};
+ const restrictedIssue=restrictedAdvancementIssue(campaign,next);
+ return restrictedIssue?{ok:false,reason:restrictedIssue}:{ok:true,character:next};
 }
 
 /** Pure campaign reducers keep UI callbacks thin and use current roster state. */
