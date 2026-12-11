@@ -1,3 +1,5 @@
+import {publishedBombItem} from '../lib/alchemistClass';
+import {resolveConsumableReference} from '../lib/equipmentCompendium';
 import {bindAuthoredScroll} from '../lib/rules/spellcasting/scrollCasting';
 import { ConsumableItem } from '../types/pf2e';
 
@@ -350,5 +352,8 @@ export function matchLootToConsumable(lootName:string,idPrefix:string,supplyCata
   const entry=matches[0];
   const item:ConsumableItem={id:`${idPrefix}-${entry.catalogId}`,quantity,usedThisSession:0,...entry.template};
   const inscription=entry.name.match(/^Scroll of (.+) \(Rank ([1-3])\)$/i);
-  return inscription?bindAuthoredScroll(item,inscription[1],Number(inscription[2])):item;
+  if(inscription)return bindAuthoredScroll(item,inscription[1],Number(inscription[2]));
+  const source=entry.category==='bomb'?resolveConsumableReference(undefined,entry.name):undefined;
+  const bomb=source&&publishedBombItem(source);
+  return bomb&&!bomb.riderManual?{...item,...bomb,name:item.name}:item;
 }

@@ -14,6 +14,7 @@ import type {Combatant} from '../types/pf2e';
 import type {RuleSnapshot} from '../lib/rules/core/transactions';
 import type {GroundGeometry} from '../lib/rules/integration/groundMovement';
 import {SeededRandom} from '../lib/rules/core/transactionSupport';
+import {isCompiledEffectSpellAction,resumeCompiledEffectSpell} from '../lib/rules/integration/atomicSpellEffect';
 import {routeNativeBomb,type BombChoice} from '../lib/rules/integration/nativeBomb';
 import {routePlayerSaveAbility,type PlayerSaveChoice} from '../lib/rules/integration/playerSaveAbilities';
 import {isAlchemistInfusion} from '../lib/rules/integration/boardConsumableActions';
@@ -118,6 +119,14 @@ export function resumeNativeAttackRoute(snapshot:RuleSnapshot<Combatant[]>,decis
  * responses. Only the committed item debit affects campaign use tracking. */
 export function resumeNativeBoardDamage(snapshot:RuleSnapshot<Combatant[]>,decision:ReactionDecision,g:StrikeGeometry,ports:Pick<Ports,'pilotBusyRef'|'setPilotError'|'setCombatantSnapshot'|'setConsumablesUsedByPc'>){
  try{
+  if(snapshot.pending&&isCompiledEffectSpellAction(snapshot.pending.request.actionId)){
+   // Native spell attack Hero Point window on a compiled cast.
+   const cast=resumeCompiledEffectSpell(snapshot,decision,snapshot.revision,g,new SeededRandom(Math.floor(Math.random()*0x100000000)));
+   if(cast.status==='rejected'){ports.setPilotError(cast.issues.map(i=>i.message).join('; '));return true;}
+   ports.pilotBusyRef.current=true;ports.setPilotError('');
+   ports.setCombatantSnapshot(previous=>previous.revision===snapshot.revision?cast.snapshot:previous);
+   return true;
+  }
   const native=resumeNativeAttackRoute(snapshot,decision,g);
   if(!native)return false;
   const {route,consumed}=native;

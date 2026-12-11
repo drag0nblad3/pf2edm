@@ -14,7 +14,7 @@
  * rules/integration/alchemistActions.ts.
  */
 import type { AttributeKey, ConsumableItem, DailyResources, ProficiencyRank } from '../types/pf2e';
-import { lookupEquipmentByName, searchEquipment, type EquipmentRecord } from './equipmentCompendium';
+import { lookupEquipmentByName, searchEquipment, isPublishedBomb, equipmentUnitPrice, equipmentWeaponRange, type EquipmentRecord } from './equipmentCompendium';
 
 export type ResearchFieldName = 'Bomber' | 'Chirurgeon' | 'Mutagenist' | 'Toxicologist';
 /** What the field's two free formulas must be (the "Formulas" line of the field). */
@@ -144,7 +144,7 @@ export function alchemicalItemFromRecord(r: EquipmentRecord): AlchemicalItem | u
     return {
       name: r.n, category: 'bomb', itemLevel: r.l, damageFormula: formula, damageType: dmg.damageType,
       splashDamage: s.splashDamage?.value ?? 0, ...(persistent ? { persistentDamage: persistent } : {}),
-      attackItemBonus: itemAttackBonus(r), rangeIncrementFt: 20, traits: r.t,
+      attackItemBonus: itemAttackBonus(r), rangeIncrementFt: equipmentWeaponRange(r)??20, traits: r.t,
       ...bombRider(family(r.n), r),
       effectNote: `${formula} ${dmg.damageType}${persistent ? ` + ${persistent.formula} persistent ${persistent.type}` : ''}${s.splashDamage?.value ? ` + ${s.splashDamage.value} splash` : ''} (Strike).`,
     };
@@ -155,6 +155,16 @@ export function alchemicalItemFromRecord(r: EquipmentRecord): AlchemicalItem | u
   return undefined;
 }
 
+/** Purchased/imported source ownership is separate from temporary formula stock.
+ * Reuse the existing alchemy projection; unknown riders remain unbound. */
+export function publishedBombItem(r:EquipmentRecord):AlchemicalItem|undefined{
+ if(!isPublishedBomb(r)||!['ORC','OGL'].includes(r.license))return;
+ const item=alchemicalItemFromRecord(r);
+ if(!item||item.category!=='bomb')return;
+ const reviewed=['Acid Flask',"Alchemist's Fire",'Blight Bomb','Bottled Lightning','Frost Vial'];
+ const riderManual=item.riderManual??(!reviewed.includes(family(r.n))?'Published bomb effect not fully bound.':undefined);
+ return {...item,equipmentSourceId:r.id,priceGp:equipmentUnitPrice(r),...(riderManual?{riderManual}: {})};
+}
 export function alchemicalItemByName(name: string): AlchemicalItem | undefined {
   const r = lookupEquipmentByName(name);
   return r ? alchemicalItemFromRecord(r) : undefined;

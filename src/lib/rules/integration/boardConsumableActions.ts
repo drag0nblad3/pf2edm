@@ -88,6 +88,7 @@ export function executeBoardConsumable({ pendingHeroReroll, tryNativeDamageItem,
     if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
     const item = activeCombatant.consumables?.find((i) => i.id === itemId && i.quantity > i.usedThisSession);
     if (!item||item.equipmentSourceId===TORCH_SOURCE) return;
+    if(item.category==='bomb'&&item.equipmentSourceId&&item.riderManual){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Activation unavailable',detail:item.riderManual,tone:'info'});return;}
     if(item.category==='scroll'&&item.scrollSpell){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Cast from scroll',detail:'Draw the scroll and use its entry in the Spells tab.',tone:'info'});return;}
 
     const distBetween = (a: Combatant, b: Combatant) =>
@@ -100,6 +101,7 @@ export function executeBoardConsumable({ pendingHeroReroll, tryNativeDamageItem,
         : combatants.filter(c => c.side !== activeCombatant.side && !c.defeated).sort((a, b) => distBetween(activeCombatant, a) - distBetween(activeCombatant, b))[0];
       if (!target) { showResultBanner({ actorName: activeCombatant.name, actionName: item.name, headline: 'No Target', detail: 'Select an enemy to throw at.', tone: 'info' }); return; }
       if(tryNativeBomb?.(item.id,target.id))return;
+      if(item.equipmentSourceId&&!item.infused&&!item.quickAlchemyExpiry){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Cannot Throw',detail:'Draw the owned bomb and use a supported native Strike target.',tone:'info'});return;}
       const rnd = replayableRandom();
       // Burn It!: fire alchemical items gain a status bonus of a quarter of the item level (minimum +1).
       const burnIt = burnItSpellBonus(activeCombatant, (item.itemLevel ?? 0) / 2, [{ type: item.damageType ?? 'acid', amount: 1 }]);
