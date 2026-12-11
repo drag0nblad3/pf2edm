@@ -27,3 +27,6 @@ export function ownsHolisticCare(owner:Owner){return ownsTreatCondition(owner)&&
 
 const preventativeTreatment:Spec={id:'feats:MSqgBffcAXTg700A',name:'Preventative Treatment',level:8,category:'Archetype'};
 export function ownsPreventativeTreatment(owner:Owner){return ownsTreatCondition(owner)&&owns(owner,preventativeTreatment);}
+
+const resuscitate:Spec={id:'feats:lleedxE6fTDSK6og',name:'Resuscitate',level:16,category:'Archetype'};
+export function ownsResuscitate(owner:Owner){return ownsMedicDedication(owner)&&owns(owner,resuscitate);}

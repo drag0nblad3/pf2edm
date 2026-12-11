@@ -1,4 +1,5 @@
 import type {ConditionInstance,ConditionName} from '../../../types/pf2e';
+import {isElapsedRecoveryLocked} from './elapsedRecoveryLock';
 import {counteract,counteractRank,validCounteractTarget} from './counteract';
 import {evaluateCheckDegree} from '../resolution/checks';
 
@@ -9,7 +10,7 @@ export function treatableCondition(c:ConditionInstance){
  return [...treatmentNames,...holisticTreatmentNames].some(name=>name===c.name)&&
    !!c.sourceId&&!!c.applicationId&&Number.isSafeInteger(c.value)&&c.value!>0&&
    validCounteractTarget(c.counteractTarget)&&counteractRank(c.counteractTarget)<=10&&
-   !c.affliction&&!c.afflictionGrant&&!c.vsId&&!c.sustainClock&&!c.expiresWithCondition&&
+   !isElapsedRecoveryLocked(c)&&!c.affliction&&!c.afflictionGrant&&!c.vsId&&!c.sustainClock&&!c.expiresWithCondition&&
    c.holdingReachFt===undefined&&!c.endsOutsideSourceHandReach&&
    !(c.name==='Stunned'&&c.durationRounds!==undefined);
 }
