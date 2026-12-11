@@ -120,8 +120,9 @@ export function activeInnovationItemId(a:Combatant):string|undefined{
 /** Stable owner-ledger identity shared by encounter and recovery paths.
  * Prefix separates independent companion IDs from equipment instance IDs. */
 export function constructInnovationResourceId(companionId:string){return 'construct:'+companionId;}
-export function activeConstructInnovation(state:readonly Combatant[],owner:Combatant){
- if(owner.defeated)return;
+/** Only an already-paid delegated action may continue after owner defeat. */
+export function activeConstructInnovation(state:readonly Combatant[],owner:Combatant,settlingPaidAction=false){
+ if(owner.defeated&&!settlingPaidAction)return;
  const construct=state.find(c=>isOwnedConstructInnovation(state,owner,c));
  if(!construct||construct.defeated||construct.currentHp<=0||!construct.id.startsWith('comb-comp-')||construct.id.length==='comb-comp-'.length)return;
  return {construct,itemId:constructInnovationResourceId(construct.id.slice('comb-comp-'.length))};
