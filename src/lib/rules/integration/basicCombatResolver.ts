@@ -1,3 +1,4 @@
+import {LONG_JUMP,createRunUpJumpHandler} from './runUpJump';
 import {CLEAN_PENALTY,cleanPenaltyEligible,createPenaltyRecoveryHandler} from './compiledPenaltyInteract';
 import {createOrdinaryAthleticsHandler,ordinaryAthleticsIds} from './ordinaryAthleticsActions';
 import {createRadialFollowupHandler} from './radialStrikeFollowup';
@@ -12,9 +13,8 @@ import {createEquipmentModeHandler} from './equipmentModeEffects';
 import { createExploitHandler, FLING_MAGIC, createWandHandler, DRINK_CHALICE, createChaliceHandler } from './thaumaturgeActions';
 import { createStanceEnterHandler, combatStanceActionIds, combatStancePlan } from './classStanceActions';
 import {BON_MOT,FASCINATING_PERFORMANCE} from './socialSkillActions';
-import {CREATE_DIVERSION} from './createDiversion';
+import {CREATE_DIVERSION,DISTRACTING_PERFORMANCE} from './createDiversion';
 import { GOBLIN_SONG, SCAMPER, createSkillDefenseHandler, createScamperHandler } from './ancestryActions';
-import {LONG_JUMP,createRunUpJumpHandler} from './runUpJump';
 import { SUDDEN_CHARGE, createSuddenChargeHandler } from './suddenCharge';
 import { RUNNING_RELOAD, createRunningReloadHandler } from './runningReload';
 import { QUICK_DRAW, createQuickDrawHandler } from './quickDraw';
@@ -194,13 +194,12 @@ const ports: ResolverPorts<Combatant[]> = {
       if(r.choices?.mode==='attack'||r.choices?.mode==='speed')facts['command.mode']=r.choices.mode;
       const speaker=actorFor(state,r.actorId);
       if(speaker){
-        // This reviewed spoken action uses the actual speaker's native
-        // incapacity/language inventory. Deafened affects disruption, not production.
         facts['trait.canProduceRequiredSound']=!cannotAct(speaker)&&!!speaker.languages?.length;
         facts['trait.raging']=hasCondition(speaker,'Raging');
       }
     }
-    if(d.id===GOBLIN_SONG||d.id===BON_MOT||d.id===FASCINATING_PERFORMANCE||d.id===CREATE_DIVERSION){
+    if(d.id===GOBLIN_SONG||d.id===BON_MOT||d.id===FASCINATING_PERFORMANCE||d.id===CREATE_DIVERSION||d.id===DISTRACTING_PERFORMANCE){
+      if(d.id===DISTRACTING_PERFORMANCE&&typeof r.choices?.observerRecipientId==='string')facts['observerGrant.recipientId']=r.choices.observerRecipientId;
       const singer=actorFor(state,r.actorId);
       if(singer){
         facts['trait.canProduceRequiredSound']=!cannotAct(singer)&&(singer.languages===undefined||singer.languages.length>0);

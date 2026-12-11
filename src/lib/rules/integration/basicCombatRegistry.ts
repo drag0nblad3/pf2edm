@@ -1,3 +1,4 @@
+import {LONG_JUMP_LEAP,longJumpDefinition} from './runUpJump';
 import {radialFollowupDefinitions} from './radialStrikeFollowup';
 import {weaponParryDefinition} from './weaponParryAction';
 import { POINT_BLANK_STANCE, pointBlankSource, EVERSTAND_STANCE, everstandSource, AGILE_SHIELD_GRIP } from './fighterStances';
@@ -5,10 +6,9 @@ import { exploitDefinition, flingMagicDefinition, drinkChaliceDefinition } from 
 import { classStanceDefinitions, STANCE_ENTER_EFFECT } from './classStanceActions';
 import {AGILE_SHIELD_MODE,equipmentModeAction} from './equipmentModeDefinitions';
 import {bonMotDefinition,fascinatingPerformanceDefinition} from './socialSkillActions';
-import {createDiversionDefinition} from './createDiversion';
+import {createDiversionDefinition,distractingPerformanceDefinition} from './createDiversion';
 import { goblinSongDefinition, catfolkDanceDefinition, graspingReachDefinition, scamperDefinition } from './ancestryActions';
 import { suddenChargeDefinition } from './suddenCharge';
-import {LONG_JUMP_LEAP,longJumpDefinition} from './runUpJump';
 import { runningReloadDefinition } from './runningReload';
 import { quickDrawDefinition } from './quickDraw';
 import { equipmentActionDefinitions } from './equipmentActions';
@@ -170,6 +170,7 @@ registry.registerAction(wispGoDarkDefinition);
 registry.registerAction(goblinSongDefinition);
 registry.registerAction(bonMotDefinition);
 registry.registerAction(createDiversionDefinition);
+ registry.registerAction(distractingPerformanceDefinition);
 registry.registerAction(fascinatingPerformanceDefinition);
 registry.registerAction(catfolkDanceDefinition);
 registry.registerAction(graspingReachDefinition);
