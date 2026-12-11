@@ -1,13 +1,14 @@
 import type {ConditionInstance,ConsumableItem} from '../../../types/pf2e';
 import type {EffectCheckModifier} from '../effects/conditions';
 import type {NumericModifier} from '../resolution/modifiers';
+import {perDieDamageModifier} from '../resolution/damagePerDie';
 import {reviewedMutagens,isPublishedMutagen} from './reviewedMutagenLifecycle';
 
 // Reviewed archive activation rows. The native healing primitive owns the
 // HP change, the elapsed clock owns expiry, and the numeric stack owns bonuses.
-type DoseDefinition={formula?:string;bonus:number;seconds:number;traits:readonly string[];fortitudeOnly?:true;landSpeed?:true;resistanceType?:string;darkvision?:true;willBonus?:true;fearBonus?:number;fearSuccessUpgrade?:true;targetingRange?:number;swimSpeed?:number;temporaryHp?:true;fastHealing?:true;perceptionBonus?:true;discoveryBonus?:number;targetingConcealment?:true;climbSpeed?:number;swimEqualsLand?:true;afflictionSave?:true;devilSave?:true;stoneBody?:true;juggernautHp?:number;fortitudeUpgrade?:'success'|'both';quicksilverSpeed?:number;bombCoverReduction?:true;ommatophoric?:true;cognitive?:true;bestial?:true};
+type DoseDefinition={formula?:string;bonus:number;seconds:number;traits:readonly string[];fortitudeOnly?:true;landSpeed?:true;resistanceType?:string;darkvision?:true;willBonus?:true;fearBonus?:number;fearSuccessUpgrade?:true;targetingRange?:number;swimSpeed?:number;temporaryHp?:true;fastHealing?:true;perceptionBonus?:true;discoveryBonus?:number;targetingConcealment?:true;climbSpeed?:number;swimEqualsLand?:true;afflictionSave?:true;devilSave?:true;stoneBody?:true;juggernautHp?:number;fortitudeUpgrade?:'success'|'both';quicksilverSpeed?:number;bombCoverReduction?:true;ommatophoric?:true;cognitive?:true;bestial?:true;bendyArm?:true};
 const definitions:Readonly<Record<string,DoseDefinition>>={
- ...Object.fromEntries(Object.entries(reviewedMutagens).map(([id,d])=>[id,{bonus:d.value,seconds:d.seconds,traits:[],...(d.family==='stone-body'?{stoneBody:true as const}:d.family==='quicksilver'?{quicksilverSpeed:d.speedBonus}:d.family==='ommatophoric'?{ommatophoric:true as const}:d.family==='cognitive'?{cognitive:true as const}:d.family==='bestial'?{bestial:true as const}:{juggernautHp:d.temporaryHp,fortitudeUpgrade:d.fortitudeUpgrade})}])),
+ ...Object.fromEntries(Object.entries(reviewedMutagens).map(([id,d])=>[id,{bonus:d.value,seconds:d.seconds,traits:[],...(d.family==='stone-body'?{stoneBody:true as const}:d.family==='quicksilver'?{quicksilverSpeed:d.speedBonus}:d.family==='ommatophoric'?{ommatophoric:true as const}:d.family==='cognitive'?{cognitive:true as const}:d.family==='bestial'?{bestial:true as const}:d.family==='bendy-arm'?{bendyArm:true as const}:{juggernautHp:d.temporaryHp,fortitudeUpgrade:d.fortitudeUpgrade})}])),
  'equipment:hDLbR56Id2OtU318':{formula:'1d6',bonus:1,seconds:600,traits:['disease','poison']},
  'equipment:TZUskLT7yvP7N2co':{formula:'3d6+6',bonus:1,seconds:600,traits:['disease','poison']},
  'equipment:c21stU5rhN4F2fZl':{formula:'5d6+12',bonus:2,seconds:600,traits:['disease','poison']},
@@ -185,6 +186,7 @@ export function timedConsumableClimbSpeed(conditions:readonly ConditionInstance[
 /** Only the explicitly rolled Climb action receives the printed item bonus. */
 export function timedConsumableSkillModifiers(conditions:readonly ConditionInstance[],skill:string,action?:string):NumericModifier[]{
  return conditions.flatMap<NumericModifier>(c=>{const d=reviewedGrant(c);if(!d)return [];
+  if(d.bendyArm)return skill==='acrobatics'&&['escape','squeeze','tumble-through'].includes(action??'')?[{source:c.sourceId!,type:'item',value:d.bonus}]:['athletics','stealth','thievery'].includes(skill)?[{source:c.sourceId!,type:'untyped',value:-1}]:[];
   if(d.bestial)return skill==='athletics'?[{source:c.sourceId!,type:'item',value:d.bonus}]:['acrobatics','stealth'].includes(skill)?[{source:c.sourceId!,type:'untyped',value:-2}]:[];
   if(d.cognitive)return [...(action==='recall-knowledge'||['arcana','crafting','lore','occultism','society'].includes(skill)?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:[]),...(['athletics','acrobatics'].includes(skill)?[{source:c.sourceId!,type:'untyped' as const,value:-2}]:[])];
   return d.climbSpeed&&skill==='athletics'&&action==='climb'||d.quicksilverSpeed&&['acrobatics','stealth','thievery'].includes(skill)?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:[];});
@@ -252,4 +254,18 @@ export function timedConsumableRecallDegreeAdjustments(conditions:readonly Condi
 export function timedConsumableUnarmedAttackModifiers(conditions:readonly ConditionInstance[],traits:readonly string[]):NumericModifier[]{
  if(!traits.some(t=>t.trim().toLowerCase()==='unarmed'))return [];
  return conditions.flatMap(c=>{const d=reviewedGrant(c);return d?.bestial?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:[];});
+}
+
+/** Pinned Bendy-Arm FlatModifier attack-roll, not just physical attacks. */
+export function timedConsumableAttackRollModifiers(conditions:readonly ConditionInstance[]):NumericModifier[]{
+ return conditions.flatMap(c=>reviewedGrant(c)?.bendyArm?[{source:c.sourceId!,type:'untyped' as const,value:-1}]:[]);
+}
+/** Pinned afterDerived additive reach.base; ranged increments and footprint
+ * size are separate. Major is +15 in the item and rule, despite stale effect prose. */
+export function timedConsumableReachBonus(conditions:readonly ConditionInstance[]):number{
+ return Math.max(0,...conditions.flatMap(c=>{const d=reviewedGrant(c);return d?.bendyArm?[d.bonus<=2?5:d.bonus===3?10:15]:[];}));
+}
+/** Foundry uses @weapon.system.damage.dice, not total damage expression dice. */
+export function timedConsumableStrikeDamageModifiers(conditions:readonly ConditionInstance[],weaponDice:number):NumericModifier[]{
+ return conditions.flatMap(c=>reviewedGrant(c)?.bendyArm?[perDieDamageModifier(c.sourceId!,'untyped',-1,weaponDice)]:[]);
 }

@@ -1,3 +1,4 @@
+import {timedConsumableReachBonus} from '../integration/timedConsumableEffects';
 import type { Combatant, CombatEncounterData, GridTile, ConditionInstance, SpellEntry, WeaponAttack } from '../../../types/pf2e';
 import { canPlaceFootprint, creatureSizeRank, footprintWidth, getTileElevationFt, nearestLegalAnchor } from './gridGeometry';
 
@@ -13,12 +14,13 @@ export function meleeReachFt(actor:SizeOwner,weapon?:Pick<WeaponAttack,'reachFt'
   const base=Math.max(natural,floor??0);
   if(weapon?.isRanged)return natural;
   if(effect?.name==='Shrunken')return 0;
+  const bonus=timedConsumableReachBonus(actor.conditions);
   if(effect?.name==='Enlarged'){
     const originalTiny=effect.sizeChange?.originalSize==='Tiny';
     const originalReach=originalTiny&&weapon?.reachFt===5?0:weapon?.reachFt??(originalTiny?0:5);
-    return Math.max(originalReach,floor??0)+(effect.sizeChange?.reachBonusFt??0);
+    return Math.max(originalReach,floor??0)+(effect.sizeChange?.reachBonusFt??0)+bonus;
   }
-  return actor.size==='Tiny'&&base===5?0:base;
+  return (actor.size==='Tiny'&&base===5?0:base)+bonus;
 }
 export function sizeMeleeDamageBonus(actor:SizeOwner):number{return sizeEffect(actor)?.sizeChange?.meleeDamageBonus??0;}
 export function isSizeSpell(spell:Pick<SpellEntry,'name'>):boolean{return ['enlarge','shrink'].includes(spell.name.trim().toLowerCase());}
