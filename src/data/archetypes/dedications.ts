@@ -109,7 +109,10 @@ const SORCERER_BLOODLINES: DedicationOption[] = [
   { name: 'Angelic', skills: ['diplomacy', 'religion'], tradition: 'divine' },
   { name: 'Demonic', skills: ['intimidation', 'religion'], tradition: 'divine' },
   { name: 'Diabolic', skills: ['deception', 'religion'], tradition: 'divine' },
-  { name: 'Draconic', skills: ['intimidation'] },
+  { name: 'Draconic (Arcane)', skills: ['intimidation','arcana'], tradition:'arcane' },
+  { name: 'Draconic (Divine)', skills: ['intimidation','religion'], tradition:'divine' },
+  { name: 'Draconic (Occult)', skills: ['intimidation','occultism'], tradition:'occult' },
+  { name: 'Draconic (Primal)', skills: ['intimidation','nature'], tradition:'primal' },
   { name: 'Elemental', skills: ['intimidation', 'nature'], tradition: 'primal' },
   { name: 'Fey', skills: ['deception', 'nature'], tradition: 'primal' },
   { name: 'Hag', skills: ['deception', 'occultism'], tradition: 'occult' },
@@ -117,6 +120,24 @@ const SORCERER_BLOODLINES: DedicationOption[] = [
   { name: 'Undead', skills: ['intimidation', 'religion'], tradition: 'divine' },
   { name: 'Aesir', skills: ['intimidation', 'religion'], tradition: 'divine' },
 ];
+
+/** Pinned Divine Mysteries deities with single associated skills.
+ * Keep deity identity and sanctification in the explicit advancement choice. */
+export const CLERIC_DEDICATION_DEITIES = [
+ {id:'deities:d56paSkcwvll2OhR',name:'Abadar',skill:'society',sanctification:['None','Holy','Unholy']},
+ {id:'deities:QRkcFciCOmFoxF1B',name:'Asmodeus',skill:'deception',sanctification:['Unholy']},
+ {id:'deities:AlL9GtlTldbqNoVm',name:'Calistria',skill:'deception',sanctification:['None','Holy','Unholy']},
+ {id:'deities:v67fHklTZ6LoU54q',name:'Cayden Cailean',skill:'athletics',sanctification:['None','Holy']},
+ {id:'deities:JgqH3BhuEuA4Zyqs',name:'Desna',skill:'acrobatics',sanctification:['None','Holy']},
+ {id:'deities:mm1j6UbHqFCI8fwB',name:'Erastil',skill:'survival',sanctification:['None','Holy']},
+ {id:'deities:swwwP7eVmlNuWTb7',name:'Gozreh',skill:'survival',sanctification:['None']},
+ {id:'deities:eErEiVmBqltYXFJ6',name:'Iomedae',skill:'intimidation',sanctification:['Holy']},
+ {id:'deities:qqqrbq4uCrelQvgH',name:'Irori',skill:'athletics',sanctification:['None','Holy','Unholy']},
+ {id:'deities:9EKyWmjLUu42evxC',name:'Nethys',skill:'arcana',sanctification:['None','Holy','Unholy']},
+ {id:'deities:QZD0u1jxwz0kj8uI',name:'Pharasma',skill:'medicine',sanctification:['None']},
+ {id:'deities:BNycwu3I21dTh4D9',name:'Sarenrae',skill:'medicine',sanctification:['None','Holy']},
+ {id:'deities:22n3N47sqbqbDxbp',name:'Urgathoa',skill:'intimidation',sanctification:['Unholy']},
+] as const;
 
 const WITCH_PATRONS: DedicationOption[] = [
   { name: 'Faith\'s Flamekeeper', skills: ['religion'], tradition: 'divine' },
@@ -204,7 +225,8 @@ export const DEDICATIONS: DedicationDefinition[] = [
   {
     name: 'Champion Dedication', foundryId: '0YjetnLVIUz9zQt5', source: PC2, level: 2, group: 'class', className: 'Champion',
     summary: 'Light and medium armor (heavy if already trained in both); Religion and your deity\'s skill; champion\'s aura, sanctification and a cause.',
-    skills: [{ kind: 'train', skill: 'religion' }, { kind: 'trainChoice', label: 'Deity\'s skill' }],
+    skills: [{ kind: 'train', skill: 'religion' }, { kind: 'trainOption' }],
+    option:{label:'Deity',choices:CLERIC_DEDICATION_DEITIES.map(d=>({name:d.name,skills:[d.skill]}))},
     armor: 'sentinel', classDC: ['str', 'dex'], grants: ['Champion\'s Aura'],
     option: { label: 'Cause', choices: opt(['Grandeur', 'Justice', 'Liberation', 'Obedience', 'Redemption', 'Desecration', 'Iniquity']) },
     manual: ['Bound by your deity\'s anathema and your cause\'s edicts and anathema.'],
