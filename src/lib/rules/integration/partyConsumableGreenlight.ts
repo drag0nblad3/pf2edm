@@ -3,7 +3,7 @@ import {grantRecurringConsumableTemporaryHp,settleCombatTemporaryHp} from './com
 import {getTargetVisibilityState} from '../combat/visibility';
 import {reviewedSwimSpeed} from '../combat/waterMovement';
 import {effectiveRageVision} from '../../playerRules';
-import {resolveEffectSave,applySaveFeatures} from '../combat/statistics';
+import {resolveEffectSave,applySaveFeatures,resolveCombatPerceptionCheck,resolveCombatPerceptionDC} from '../combat/statistics';
 import {movementAllowanceFt} from '../combat/reachability';
 import {projectPacketDefenses} from '../../damagePackets';
 import type {Combatant,CombatEncounterData} from '../../../types/pf2e';
@@ -134,6 +134,12 @@ function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumabl
     if(def.swimSpeed&&reviewedSwimSpeed(t)!==def.swimSpeed)issues.push('probe:timed-dose-swim-speed');
     if(def.temporaryHp&&(t.tempHp!==def.bonus||grantRecurringConsumableTemporaryHp(settleCombatTemporaryHp(t,0)).tempHp!==def.bonus))issues.push('probe:timed-dose-recurring-temporary-hp');
     if(def.fastHealing&&settleConditionRecurringHealing([t],[t.id],'after-duration','fast-healing')[0].currentHp!==Math.min(t.maxHp,t.currentHp+def.bonus))issues.push('probe:timed-dose-fast-healing');
+    if(def.perceptionBonus){
+     const baseline={...t,conditions:[],compiledEffects:undefined};
+     const active={...baseline,conditions:[expected]};
+     const check=(context:Parameters<typeof resolveCombatPerceptionCheck>[1])=>resolveCombatPerceptionCheck(active,context).trace.find(m=>m.modifier.source===expected.sourceId)?.modifier.value;
+     if(check({})!==def.bonus||check({initiative:true})!==def.bonus||check({findingTrap:true})!==def.discoveryBonus||check({findingSecretDoor:true})!==def.discoveryBonus||resolveCombatPerceptionDC(active).total!==resolveCombatPerceptionDC(baseline).total)issues.push('probe:timed-dose-perception-context');
+    }
     if(def.targetingRange){
      const observer={...t,vision:'normal' as const,conditions:[expected],x:0,y:0,zFt:0,size:'Medium' as const};
      const foe={...observer,id:'timed-dose-concealed',side:'enemy' as const,conditions:[{name:'Concealed' as const}],x:1};
