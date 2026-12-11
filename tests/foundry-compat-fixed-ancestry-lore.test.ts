@@ -218,3 +218,9 @@ assert.equal(resolveHeritageMagic('Yaksha','Respite of Loam and Leaf',undefined)
 assert.equal(heritageInnateCaster('Yaksha','Respite of Loam and Leaf',{cantrip:'Guidance'},1,2,2)?.spells[0].name,'Guidance');
 assert.equal(heritageInnateCaster('Elf','Bright Fetchling',undefined,1,2,2),undefined);
 console.log('Multi-tradition choices, damaging-only cantrips and simultaneous ancestry/heritage spell grants passed');
+
+const dragonetClaws={...classifyImportedFeat('My Claws are Daggers','Ancestry',1),slot:'Ancestry Feat 1'};
+assert.equal(dragonetClaws.publishedFeatSourceId,'feats:djQPfxfGXJL7i04C');
+assert.deepEqual(ancestryFeatWeapons([dragonetClaws],1,mods,2,0,false,'Dragonet','House Drake')[0].damageSourceInventory?.materials,['silver']);
+assert.deepEqual(ancestryFeatWeapons([dragonetClaws],1,mods,2,0,false,'Dragonet','Homing Drake')[0].damageSourceInventory?.materials,[]);
+console.log('Dragonet heritage-dependent claw material passed');
