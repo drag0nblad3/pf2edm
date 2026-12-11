@@ -2224,6 +2224,21 @@
         "success": [],
         "criticalSuccess": []
       }
+    },
+    {
+      "sourceId": "spells:YWrfKetOqDwVFut7",
+      "sourceFingerprint": "7609e71ea56bc6d7e10eb9aa0f0b6dd8b49e36dd871ecc5afd3d893019c089d3",
+      "target": "ally",
+      "dependencies": [
+        {
+          "id": "spell-effects:HoOujAdQWCN4E6sQ",
+          "fingerprint": "32b25205e53675ffd67e79d4f8e8e9d4bd5146ac2580ef150f07247b5dad7f14"
+        }
+      ],
+      "linkedDefense": true,
+      "manualFollowups": [
+        "The target's fire-triggered free Dismiss is not yet bound."
+      ]
     }
   ]
 }
