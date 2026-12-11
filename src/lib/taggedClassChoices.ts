@@ -80,7 +80,7 @@ function embeddedConstructGroups(owned:readonly OwnedChoiceRecord[],level:number
  const parentId=level===7?BREAKTHROUGH_INNOVATION:REVOLUTIONARY_INNOVATION,flag=level===7?'breakthroughModification':'revolutionaryModification',name=level===7?'Breakthrough Innovation':'Revolutionary Innovation';
  const req=classLevelFeatureRequirements('Inventor',level)?.find(g=>g.sourceId===parentId);
  if(!choice||!req||!req.identityResolved||req.choices.length!==1||req.choices[0].flag!==flag)return [];
- return [{className:'Inventor',level,parentId,name,flags:[flag],embedded:true,options:(level===7?constructBreakthroughOptions(choice):constructRevolutionOptions(choice)).map(o=>({id:parentId,name,actions:'passive',traits:['inventor'],book:'Pathfinder Guns & Gears',selectionLabel:o.label,extra:o.value}))}];
+ return [{className:'Inventor',level,parentId,name,flags:[flag],embedded:true,options:(level===7?constructBreakthroughOptions(choice):constructRevolutionOptions(choice,owned.filter(f=>f.publishedFeatSourceId===BREAKTHROUGH_INNOVATION).length===1?owned.find(f=>f.publishedFeatSourceId===BREAKTHROUGH_INNOVATION)?.extra:undefined)).map(o=>({id:parentId,name,actions:'passive',traits:['inventor'],book:'Pathfinder Guns & Gears',selectionLabel:o.label,extra:o.value}))}];
 }
 function armorProgressionGroups(owned:readonly OwnedChoiceRecord[],level:number):Group[]{
  const parentId=level===7?BREAKTHROUGH_INNOVATION:REVOLUTIONARY_INNOVATION,flag=level===7?'breakthroughModification':'revolutionaryModification',name=level===7?'Breakthrough Innovation':'Revolutionary Innovation';
