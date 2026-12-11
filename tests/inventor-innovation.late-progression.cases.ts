@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
+import type {Combatant} from '../src/types/pf2e';
+import {directClassFeatureRecords} from '../src/lib/compendium/directClassFeatureGrants';
+import {taggedClassChoiceOptions,validTaggedConstructionChoices} from '../src/lib/taggedClassChoices';
+import {BREAKTHROUGH_INNOVATION,REVOLUTIONARY_INNOVATION,constructChoiceOptions,acquiredConstructRevolution,createPrototypeConstruct,constructCombatFacts,constructFlySpeed} from '../src/lib/rules/integration/constructCompanion';
+import {OFFENSIVE_BOOST,acquiredOffensiveBoost,offensiveBoostRider} from '../src/lib/rules/integration/inventorOffensiveBoost';
+import {innovationArmorResistances,innovationArmorModifiers} from '../src/lib/rules/integration/inventorArmorInnovation';
+import {innovationWeaponTraits,innovationWeaponDieStep,innovationWeaponMaterialGrants,projectWeaponInnovation} from '../src/lib/rules/integration/inventorInnovation';
+import {nativeArmorCheckProfile} from '../src/lib/armorCheckRules';
+import {resolveDamagePackets} from '../src/lib/damagePackets';
+import {reviewedFlySpeed,movementAllowanceFt} from '../src/lib/rules/combat/reachability';
+import {actor} from './inventor-innovation.weapon-armor.cases';
+const boost={sourceId:OFFENSIVE_BOOST,flag:'offensiveBoostDamage',value:'Ignition (fire)'};
+const breakPick=(value:string)=>({sourceId:BREAKTHROUGH_INNOVATION,flag:'breakthroughModification',value});
+const revolutionPick=(value:string)=>({sourceId:REVOLUTIONARY_INNOVATION,flag:'revolutionaryModification',value});
+function initial(label:string){
+ const draft=createRecommendedDraft('Inventor',1);
+ const picks=draft.taggedClassChoices!.map(c=>c.flag==='innovation'?{...c,value:label}:c);
+ return {picks,sheet:buildCharacterSheetFromDraft({...draft,primaryWeaponId:'longsword',taggedClassChoices:picks})};
+}
+{
+ const option=constructChoiceOptions.find(o=>o.extra==='Medium:slashing:accelerated-mobility')!;
+ const {picks,sheet}=initial(option.label),p=sheet.companions!.find(c=>c.constructPrototype)!;
+ for(const [label,choice] of [['Flight Chassis','flight-chassis'],['Resistant Coating','resistant-coating']] as const){
+  const selected=[...picks,breakPick('Durable Construction'),boost,revolutionPick(label)];
+  assert.ok(validTaggedConstructionChoices('Inventor',15,selected));
+  const feats=directClassFeatureRecords('Inventor',15,selected).records;
+  const comp=createPrototypeConstruct(p.id,p.name,15,option.choice,0,'durable-construction',true,choice);
+  const owner={...sheet,level:15,feats,companions:[comp]};
+  assert.equal(acquiredConstructRevolution(owner),choice);
+  const live={...actor,...constructCombatFacts(owner,comp),id:'comb-comp-'+comp.id,level:15,masterCombatantId:'comb-pc-'+owner.id,companionKind:'minion',currentHp:comp.maxHp,maxHp:comp.maxHp,conditions:[],weapons:comp.weapons,speedFt:comp.speedFt} as Combatant;
+  assert.equal(constructFlySpeed(live),choice==='flight-chassis'?25:undefined);
+  assert.equal(reviewedFlySpeed(live),choice==='flight-chassis'?25:undefined);
+  assert.equal(movementAllowanceFt(live,[live],'stride'),40);
+  assert.equal(resolveDamagePackets(live,[{amount:12,type:'slashing'}],undefined,{materials:[]}).total,choice==='resistant-coating'?7:12);
+  assert.equal(resolveDamagePackets(live,[{amount:12,type:'slashing'}],undefined,{materials:['adamantine']}).total,12);
+  assert.equal(resolveDamagePackets(live,[{amount:12,type:'fire'}],undefined,{materials:['adamantine']}).total,choice==='resistant-coating'?7:12);
+  const origin={...actor,id:'comb-pc-'+owner.id,level:15,feats,conditions:[],currentHp:100,defeated:false} as Combatant;
+  assert.equal(offensiveBoostRider(live,live.weapons[0],[origin,live])?.data.type,'fire');
+ }
+}
+{
+ const choice=taggedClassChoiceOptions('Inventor',1).find(o=>o.flag==='innovation')!.options.find(o=>o.includes('Power Suit')&&o.includes('Harmonic Oscillator'))!;
+ const {picks,sheet}=initial(choice);
+ const feats=directClassFeatureRecords('Inventor',15,[...picks,breakPick('Dense Plating'),boost,revolutionPick('Incredible Resistance')]).records;
+ const a={...actor,id:'comb-pc-'+sheet.id,level:15,feats,weaponInnovation:undefined,armorCheck:nativeArmorCheckProfile(sheet),conditions:[],currentHp:100,defeated:false} as Combatant;
+ assert.ok(innovationArmorResistances(a).some(r=>r.type==='slashing'&&r.value===15));
+ assert.deepEqual(innovationArmorResistances({...a,armorCheck:undefined}),[]);
+ assert.equal(acquiredOffensiveBoost(a),'fire');
+ const weapon=sheet.weapons.find(w=>!w.isRanged)!;
+ const armed={...a,weapons:sheet.weapons,daily:{inventorBoostWeaponId:weapon.id}};
+ assert.equal(offensiveBoostRider(armed,weapon,[armed])?.data.count,1);
+ assert.equal(offensiveBoostRider({...armed,daily:{}},weapon,[armed]),undefined);
+ const speedChoice=taggedClassChoiceOptions('Inventor',1).find(o=>o.flag==='innovation')!.options.find(o=>o.includes('Power Suit')&&o.includes('Speed Boosters'))!;
+ const speed=initial(speedChoice),speedFeats=directClassFeatureRecords('Inventor',7,[...speed.picks,breakPick('Hyper Boosters')]).records;
+ const fast={...a,level:7,feats:speedFeats,armorCheck:nativeArmorCheckProfile(speed.sheet),skillRanks:{crafting:8 as const}};
+ assert.equal(innovationArmorModifiers(fast,'land-speed',false)[0]?.value,10);
+ assert.equal(innovationArmorModifiers(fast,'land-speed',true)[0]?.value,30);
+}
+{
+ const choice=taggedClassChoiceOptions('Inventor',1).find(o=>o.flag==='innovation')!.options.find(o=>o.includes('Entangling Form'))!;
+ const {picks,sheet}=initial(choice),binding=projectWeaponInnovation(sheet)!;
+ const base=sheet.weapons.find(w=>w.id===binding.weaponId)!;
+ const feats=directClassFeatureRecords('Inventor',15,[...picks,breakPick('Manifold Alloy'),boost,revolutionPick('Deadly Strike')]).records;
+ const owner={...sheet,level:15,feats};
+ const upgraded=innovationWeaponTraits(owner,base);
+ assert.ok(upgraded.traits.includes('Deadly d8'));
+ const a={...actor,id:'comb-pc-'+sheet.id,level:15,feats,weapons:[upgraded],weaponInnovation:binding,heldWeaponHands:{[base.id]:1},currentHp:100,defeated:false,conditions:[]} as Combatant;
+ assert.deepEqual(innovationWeaponMaterialGrants(a,upgraded),['cold-iron','silver']);
+ assert.equal(offensiveBoostRider(a,upgraded,[a])?.data.type,'fire');
+ assert.deepEqual(innovationWeaponMaterialGrants({...a,heldWeaponHands:{}},upgraded),[]);
+ const dieFeats=directClassFeatureRecords('Inventor',15,[...picks,breakPick('Manifold Alloy'),boost,revolutionPick('Enhanced Damage')]).records;
+ assert.equal(innovationWeaponDieStep({...a,feats:dieFeats},upgraded)[0]?.mode,'upgrade');
+}
