@@ -76,7 +76,7 @@ export function getClassProgressionProfile(className: string): ClassProgressionP
 function getBaseClassProgressionProfile(className: string): ClassProgressionProfile {
   const lower = className.trim().toLowerCase();
   if (isAdditionalClass(className)) {
-    const sourced=sourceNoncasterProfile(className);
+    const sourced=sourceClassProfile(className);
     if(sourced)return sourced;
   }
   if (['animist','necromancer'].includes(lower)) {
