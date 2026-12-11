@@ -1,5 +1,5 @@
 import type {CharacterSheet,Combatant,DailyResources,WeaponAttack,InventoryItemEntry} from '../../../types/pf2e';
-import {ownedArmorInnovation,wornArmorInnovationId} from './inventorArmorInnovation';
+import {ARMOR_INNOVATION,ownedArmorInnovation,wornArmorInnovationId} from './inventorArmorInnovation';
 import {ownsClassChoice} from '../imports/classChoiceAuthority';
 import {normalizeTraits} from '../traits/traitRegistry';
 import {lookupEquipment} from '../../equipmentCompendium';
@@ -72,6 +72,15 @@ export function projectWeaponInnovation(pc:CharacterSheet):WeaponInnovation|unde
  if(rows.length!==1||w.length!==1||rows[0].linkedWeaponId!==i.weaponId||rows[0].equipmentSourceId!==i.documentId||rows[0].quantity!==1||
  rows[0].category!=='weapon'||rows[0].carryState==='dropped'||w[0].equipmentSourceId!==i.documentId||!modificationEligible(w[0],m))return;
  return i;
+}
+/** Reject an otherwise valid tagged choice that failed physical acquisition.
+ * Preview sheets can stay incomplete while the user changes gear. */
+export function innovationConstructionIssue(pc:CharacterSheet):string|undefined{
+ if(pc.className!=='Inventor'||pc.source!=='builder')return;
+ const choices=pc.feats.filter(f=>f.publishedFeatSourceId===WEAPON_INNOVATION||f.publishedFeatSourceId===ARMOR_INNOVATION);
+ if(choices.length!==1)return 'Choose exactly one supported innovation.';
+ if(choices[0].publishedFeatSourceId===WEAPON_INNOVATION&&!projectWeaponInnovation(pc))return 'Choose a compatible primary weapon and modification. Versatile choices must add a damage type the weapon cannot already deal.';
+ if(choices[0].publishedFeatSourceId===ARMOR_INNOVATION&&!ownedArmorInnovation(pc))return 'The selected armor innovation could not be acquired. Choose a supported suit and modification.';
 }
 export function innovationWeaponTraits(pc:CharacterSheet,w:WeaponAttack):WeaponAttack{
  const i=projectWeaponInnovation(pc);
