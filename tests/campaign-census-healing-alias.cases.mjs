@@ -13,6 +13,11 @@ test('census recognizes mechanically matching healing dose aliases without promo
  assert.equal(report.entries[0].status,'partial');
  assert.equal(report.entries[0].activationVerified,true);
  assert.ok(!report.entries[0].blockers.includes('bind:consumable-source-not-exact'));
+ const bound=buildCampaignCensus({...inputs,parties:[{...inputs.parties[0],defenseProbes:{p:{consumables:[{...inputs.parties[0].defenseProbes.p.consumables[0],issues:[]}]}}}]});
+ assert.equal(bound.entries[0].status,'automated');
+ assert.deepEqual(bound.entries[0].blockers,[]);
+ const unverified=buildCampaignCensus({...inputs,parties:[{...inputs.parties[0],defenseProbes:{p:{consumables:[{...inputs.parties[0].defenseProbes.p.consumables[0],issues:[],activationVerified:false}]}}}]});
+ assert.equal(unverified.entries[0].status,'manual');
  const wrong=buildCampaignCensus({...inputs,parties:[{...inputs.parties[0],characters:[{...pc,consumables:[{...item,healFormula:'1d10'}]}]}]});
  assert.equal(wrong.entries[0].status,'manual');
  assert.ok(wrong.entries[0].blockers.includes('bind:consumable-source-not-exact'));

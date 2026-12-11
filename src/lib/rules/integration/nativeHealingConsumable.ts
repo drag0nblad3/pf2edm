@@ -73,10 +73,39 @@ export function healingDoseReadiness(actor:Combatant,item:ConsumableItem):{held:
  const link=links.length===1?links[0]:undefined;
  return {link,held:!!link&&(item.quickAlchemyExpiry?JSON.stringify(quickHealingDoseLink(item))===JSON.stringify(link):!item.infused||link.preparedDoseQuantity===item.quantity&&link.name===item.name)&&actor.heldItemHands?.[link.id]===link.hands&&(!link.initialContainerId||!!actor.unpackedItemIds?.includes(link.id))};
 }
+/** Published healing payload of the owned dose's exact source, if any. */
+function publishedHealing(item:ConsumableItem){
+ const source=item.equipmentSourceId?lookupEquipment(item.equipmentSourceId):undefined;
+ const damage=source?.type==='consumable'?(source.stats as {damage?:{formula?:unknown;kind?:unknown}}).damage:undefined;
+ return source&&damage?.kind==='healing'&&typeof damage.formula==='string'?{source,formula:damage.formula}:undefined;
+}
+const sameFormula=(a:string,b:string)=>a.replace(/\s/g,'')===b.replace(/\s/g,'');
+/** The authored heal amount may never disagree with the published source it
+ * names; the native transaction refuses such a dose rather than heal off-book. */
+function contradictsPublishedHealing(item:ConsumableItem){
+ const published=item.healFormula?publishedHealing(item):undefined;
+ return !!published&&!sameFormula(published.formula,item.healFormula!);
+}
+/** The native drink transaction is bound to the published activation when the
+ * exact source is a one-use, one-action manipulate healing consumable of the
+ * same category whose healing formula is the one rolled, and whose only other
+ * linked mechanic (if any) is a reviewed timed dose effect that the same
+ * transaction grants. */
+export function publishedHealingActivationBound(item:ConsumableItem|undefined):boolean{
+ if(!item||!isOrdinaryHealingConsumable(item))return false;
+ const published=publishedHealing(item);
+ if(!published||!sameFormula(published.formula,item.healFormula))return false;
+ const {source}=published,uses=(source.stats as {uses?:{max?:unknown}}).uses;
+ if(source.category!==item.category||uses?.max!==1||!source.t.includes('healing')||!source.t.includes('consumable'))return false;
+ if(!/^Activate (?:A|◆|1) \(manipulate\)\n/.test(source.d))return false;
+ const links=source.d.match(/@(?:UUID|Check|Template)\[[^\]]*\]/g)??[];
+ const damages=source.d.match(/@Damage\[[^\]]*\]/g)??[];
+ return damages.length===1&&(!links.length||links.length===1&&/^@UUID\[Compendium\.pf2e\.equipment-effects\./.test(links[0])&&!!healingDoseEffect(item));
+}
 function itemFor(actor:Combatant,itemId:string){
  const items=(actor.consumables??[]).filter(i=>i.id===itemId);
  const item=items.length===1?items[0]:undefined;
- return item&&isNativeDrinkConsumable(item)&&Number.isSafeInteger(item.quantity)&&Number.isSafeInteger(item.usedThisSession)&&
+ return item&&isNativeDrinkConsumable(item)&&!contradictsPublishedHealing(item)&&Number.isSafeInteger(item.quantity)&&Number.isSafeInteger(item.usedThisSession)&&
   item.usedThisSession>=0&&item.quantity>item.usedThisSession?item:undefined;
 }
 export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,itemId:string,g:StrikeGeometry,random:RandomSource,decision?:ReactionDecision,recipientId=actorId){
