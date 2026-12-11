@@ -11,7 +11,8 @@ import { blastDamageDice, knownKineticElements, panacheSpeedBonus, rageDamagePro
 import { combatStatusBonus } from '../src/lib/rules/integration/combatConditionModifiers';
 import type { Combatant } from '../src/types/pf2e';
 import {sentinelArmorRanks} from '../src/lib/reviewedArmorRanks';
-import {advanceVerifiedArmor} from '../src/lib/inventoryArmor';
+import {settleNightlyVitality} from '../src/lib/rules/integration/sessionVitality';
+import {nightlyArmorOption,advanceVerifiedArmor} from '../src/lib/inventoryArmor';
 import {acquireAdvancementFeat,advancementFeatSlots} from '../src/lib/advancementFeatChoices';
 import {runArchetypeFollowUps} from './archetype-follow-up.cases';
 
@@ -191,6 +192,29 @@ const weapon = (sheet: ReturnType<typeof build>, id: string) => sheet.weapons.fi
   assert.deepEqual(sentinelArmorRanks('Monk',monk.subclass,17,monk.feats),{light:4,medium:4});
   const warpriest=build('Cleric',2,{subclassName:'Warpriest',armorId:'half_plate',freeArchetypeFeats:['Sentinel Dedication']});
   assert.deepEqual(sentinelArmorRanks('Cleric','Warpriest',2,warpriest.feats),{heavy:2});
+  // Steel Skin occupies a skill slot, not a class or Free Archetype slot.
+  const armored=build('Ranger',4,{armorId:'half_plate',trainedSkills:['survival'],freeArchetypeFeats:['Sentinel Dedication']});
+  const steel=lookupCompendiumFeat('Steel Skin')!;
+  const skillIndex=advancementFeatSlots('Ranger',4,true)!.findIndex(s=>s.kind==='skill');
+  const acquired=acquireAdvancementFeat(armored,{slotIndex:skillIndex,sourceId:steel.sourceId!},true);
+  assert.ok(acquired.ok,JSON.stringify(acquired));
+  assert.equal(nightlyArmorOption(armored)?.causesFatigue,true);
+  const protectedPc=acquired.character;
+  assert.equal(nightlyArmorOption(protectedPc)?.causesFatigue,false);
+  const withoutParent={...protectedPc,feats:protectedPc.feats.filter(f=>f.publishedFeatSourceId!=='feats:8foxmfC6FFT3oYpV')};
+  assert.equal(nightlyArmorOption(withoutParent)?.causesFatigue,true);
+  assert.equal(nightlyArmorOption({...protectedPc,feats:[...protectedPc.feats,acquired.record]})?.causesFatigue,true);
+  const comfort=build('Wizard',2,{armorId:'padded_armor'});
+  assert.equal(nightlyArmorOption(comfort)?.causesFatigue,false);
+  const unarmored=build('Wizard',2,{armorId:'unarmored'});
+  assert.equal(nightlyArmorOption(unarmored),undefined);
+  const fatigue=(pc:typeof armored,sleep:boolean)=>settleNightlyVitality(pc,pc.maxHp,[{name:'Fatigued'}],0,1,sleep&&nightlyArmorOption(pc)?.causesFatigue===true).conditions;
+  assert.equal(fatigue(armored,false).some(c=>c.name==='Fatigued'),false);
+  assert.equal(fatigue(armored,true).some(c=>c.name==='Fatigued'),true);
+  assert.equal(fatigue(protectedPc,true).some(c=>c.name==='Fatigued'),false);
+  const freeSlot=advancementFeatSlots('Ranger',4,true)!.findIndex(s=>s.kind==='free-archetype');
+  assert.equal(acquireAdvancementFeat(armored,{slotIndex:freeSlot,sourceId:steel.sourceId!},true).ok,false);
+  assert.equal(acquireAdvancementFeat({...armored,feats:withoutParent.feats.filter(f=>f.publishedFeatSourceId!==steel.sourceId)},{slotIndex:skillIndex,sourceId:steel.sourceId!},true).ok,false);
 }
 
 // Skill dedications.

@@ -1,3 +1,4 @@
+import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import { explicitRuneTier, importedArmorRunes, importedArmorRuneTiers } from './rules/imports/equipmentProvenance';
 import { reviewedClassArmorRanks,sentinelArmorRanks } from './reviewedArmorRanks';
 import { classArmorCategories } from './archetypeDedications';
@@ -93,6 +94,19 @@ export function wornArmorCategories(pc:CharacterSheet):ArmorCategory[] {
     if(category==='unarmored'||category==='light'||category==='medium'||category==='heavy')categories.push(category);
   }
   return categories;
+}
+
+/** Sleeping in armor is an explicit rest choice, not inferred from the
+ * normal daytime equipment loadout. Only one identifiable worn suit can
+ * authorize it; Comfort and Steel Skin waive this cause of fatigue. */
+export function nightlyArmorOption(pc:CharacterSheet):{name:string;causesFatigue:boolean}|undefined{
+ const items=worn(ensureCharacterInventory(pc));
+ if(items.length!==1||items[0].quantity!==1)return;
+ const item=items[0],name=stripItemRunes(item.name);
+ const source=resolveEquipmentReference(item.equipmentSourceId,[name],'armor');
+ if(!source||normItemName(source.n)!==normItemName(name)||!['light','medium','heavy'].includes(source.category??''))return;
+ const steelSkin=(pc.skills.survival?.profRank??0)>=2&&!!ownedArchetypeGrant({...pc,side:'pc'},'steelSkin');
+ return {name:item.name,causesFatigue:!source.t.includes('comfort')&&!steelSkin};
 }
 
 const categories:readonly ArmorCategory[]=['unarmored','light','medium','heavy'];
