@@ -31,6 +31,35 @@ export const sourceContracts={
   if(!(exact(i,['recipient','amount','eligibility','duration'])||!sustained&&validRegen&&exact(i,['recipient','amount','eligibility','duration','regeneration'])||sustained&&exact(i,['recipient','amount','eligibility','duration','temporaryHpOnSustain'])&&pos(temp)&&temp<=100)||i.recipient!=='recipient'||!pos(i.amount)||i.amount>100||!['any','living','void-healing','undead'].includes(i.eligibility)||!(sustained||exact(i.duration,['value','unit']))||i.duration.unit!=='round'||!pos(rounds)||rounds>600)return issue('Expected fixed recurring healing and finite or sustained rounds');
   return {scope:'target',operation:'healing.recurring',data:{recipient:i.recipient,amount:i.amount,eligibility:i.eligibility,rounds,...(sustained?{sustained:true}:{}),...(temp===undefined?{}:{temporaryHpOnSustain:temp}),...(validRegen?{regeneration:regen}:{})},requires:['healing-policy','duration-policy','owning-application']};
  },
+ 'composition.area-trigger':i=>{
+  if(!record(i)||!pos(i.count)||i.count>128||
+    !(exact(i,['mode','count'])&&i.mode==='enter'||exact(i,['mode','count','radiusFt','seconds','eligible'])&&i.mode==='dwell'&&pos(i.radiusFt)&&pos(i.seconds)&&i.eligible==='living'))
+   return issue('Expected bounded entry or living occupancy trigger');
+  return declaration('area-trigger',i,['spatial-membership-authority','trigger-transaction-owner',...(i.mode==='dwell'?['clock-authority','continuous-occupancy']:[])]);
+ },
+ 'composition.environmental-turn':i=>{
+  if(!exact(i,['initiativeModifier','actions','actionPolicy'],['distanceFt'])||!Number.isSafeInteger(i.initiativeModifier)||!pos(i.actions)||i.actions>16||
+    !(i.actionPolicy==='swept-area'&&pos(i.distanceFt)||i.actionPolicy==='prior-outcome-emitter'&&i.actions===1&&i.distanceFt===undefined))
+   return issue('Expected fixed source-owned initiative routine');
+  return declaration('environmental-turn',i,['environmental-action-owner','initiative-authority','action-budget-authority',i.actionPolicy==='swept-area'?'movement-path-authority':'outcome-target-authority']);
+ },
+ 'composition.disable-objective':i=>{
+  if(!exact(i,['required','criticalSuccess','budgetReduction'])||!pos(i.required)||i.required>128||i.criticalSuccess!==2||![0,1].includes(i.budgetReduction))
+   return issue('Expected cumulative disable objective and explicit routine action reduction');
+  return declaration('disable-objective',i,['skill-check-authority','check-progress-owner','action-budget-authority']);
+ },
+ // A source's fixed environmental origin is a declaration, not a fabricated
+ // creature or permission to activate an action. Native binding must own it.
+ 'composition.environmental-origin':i=>{
+  if(!exact(i,['sourceId','traits','magical'],['spellSourceId'])||!text(i.sourceId)||!Array.isArray(i.traits)||!i.traits.every(text)||new Set(i.traits).size!==i.traits.length||typeof i.magical!=='boolean'||i.spellSourceId!==undefined&&!text(i.spellSourceId))
+   return issue('Expected exact environmental source, effect traits and magic policy');
+  return declaration('environmental-origin',i,['environmental-action-owner','origin-identity','effect-trait-policy','target-geometry-authority','response-window-authority']);
+ },
+ 'condition.increase':i=>{
+  if(!exact(i,['recipient','name','amount'])||i.recipient!=='recipient'||!text(i.name)||!(pos(i.amount)||incrementFormula(i.amount)))
+   return issue('Expected positive additive valued condition amount');
+  return {scope:'target',operation:'condition.increase',data:i,requires:['condition-identity','additive-condition-policy','owning-application',...(typeof i.amount==='string'?['roll-identity']:[])]};
+ },
  'effect.damage-defense':i=>{
   const rounds=i.duration?.unit==='round'?i.duration.value:i.duration?.unit==='minute'?i.duration.value*10:0;
   const types=['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void'];

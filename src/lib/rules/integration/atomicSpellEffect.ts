@@ -5,7 +5,7 @@ import {primitiveSpellRow,primitiveSpellIssue,bindPrimitiveSpellAction,primitive
 import {planMidTurnStunSettlement,applyMidTurnStunSettlement} from './combatTurnSettlement';
 import {combatLightsForState} from './wispAbilities';
 import type {Combatant,SpellEntry} from '../../../types/pf2e';
-import type {ActionRequest,RandomSource,RuleSource,RuleEvent} from '../core/contracts';
+import type {ActionRequest,RandomSource,RuleSource,RuleEvent,ReactionDecision} from '../core/contracts';
 import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
 import {RuleRegistry} from '../core/ruleRegistry';
 import {EffectRegistry,type EffectInvocation} from '../core/effectRegistry';
@@ -224,3 +224,12 @@ export function previewCompiledEffectSpell(snapshot:RuleSnapshot<Combatant[]>,re
 export function executeCompiledEffectSpell(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,revision:number,g:StrikeGeometry,random:RandomSource,expectedSpell?:SpellEntry){
  return makeResolver(snapshot,request,g,expectedSpell).execute(snapshot,request,revision,random);
 }
+/** Resume a pending compiled cast (the native spell attack's Hero Point
+ * window). The resolver is rebuilt from the published pre-action state and
+ * the pending request, so the same exact source, rank and plan are bound. */
+export function resumeCompiledEffectSpell(snapshot:RuleSnapshot<Combatant[]>,decision:ReactionDecision,revision:number,g:StrikeGeometry,random:RandomSource){
+ const request=snapshot.pending?.request;
+ if(!request||request.id!==decision.transactionId||!isCompiledEffectSpellAction(request.actionId))return {status:'rejected' as const,snapshot,issues:[{code:'unknown-pending-transaction',ruleId:decision.transactionId,message:'No pending compiled cast'}],trace:[]};
+ return makeResolver(snapshot,request,g).resume(snapshot,decision,revision,random);
+}
+export const isCompiledEffectSpellAction=(id:string)=>costs.some(c=>actionId(c)===id);

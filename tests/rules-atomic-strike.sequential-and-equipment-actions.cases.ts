@@ -9,6 +9,7 @@ import { equipmentRequest } from '../src/lib/rules/integration/basicCombatAction
 import { planEquipmentAction } from '../src/lib/rules/integration/equipmentActions';
 import { pairedActivityRequest } from '../src/lib/rules/integration/basicCombatActions';
 import assert from 'node:assert/strict';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import type { Combatant } from '../src/types/pf2e';
 import { initialCombatantSnapshot, previewBasicAction, strikeRequest, dispatchCombatAction, resumeCombatAction } from '../src/lib/rules/integration/basicCombatActions';
 import { SeededRandom } from '../src/lib/rules/core/transactionSupport';
@@ -29,6 +30,13 @@ assert.equal(quickDrawDone.state.find(c=>c.id==='hero')?.quickenedAction,true);
 assert.equal(quickDrawDone.state.find(c=>c.id==='hero')?.attacksThisTurn,2);
 assert.ok(quickDrawDone.receipts[0].events.some(e=>e.type==='check.before'&&e.instance?.mode==='subordinate'&&e.data.map===1));
 assert.equal(safeDrawState.state[0].heldWeaponHands?.[drawBlade.id],undefined);
+// Duelist's literal GrantItem uses the existing Draw/Strike transaction.
+const duelist={...quickDrawer,level:2,feats:[classifyImportedFeat('Duelist Dedication','Archetype',2)]};
+const duelDraw=dispatchCombatAction(initialCombatantSnapshot([duelist,enemy]),quickDraw,0,equipmentGeometry,new SeededRandom(42)).snapshot;
+assert.equal(duelDraw.receipts[0]?.status,'completed');
+assert.equal(duelDraw.state[0].heldWeaponHands?.[drawBlade.id],1);
+assert.equal(duelDraw.state[0].actionsRemaining,2);
+assert.equal(duelDraw.state[0].attacksThisTurn,2);
 assert.ok(quickDrawIssues([drawingHero,enemy],'hero','enemy',drawBlade.id,equipmentGeometry).length);
 assert.ok(quickDrawIssues([{...quickDrawer,finisherUsed:true},enemy],'hero','enemy',drawBlade.id,equipmentGeometry).length);
 const threatenedQuick=initialCombatantSnapshot([quickDrawer,manipulator]);

@@ -1,6 +1,6 @@
 import React from 'react';
 import type { AttributeKey, SkillKey } from '../types/pf2e';
-import type { DedicationChoice, DedicationChoices, DedicationResult } from '../lib/archetypeDedications';
+import {dedicationAttackCantrips,type DedicationChoice,type DedicationChoices,type DedicationResult} from '../lib/archetypeDedications';
 import type { SpellTradition } from '../data/archetypes/dedications';
 import { SPELL_POOL_BY_TRADITION } from '../lib/pf2eBuilderData';
 
@@ -91,7 +91,7 @@ export const DedicationChoicesPanel: React.FC<{
                   </label>
                 )}
                 {sc && Array.from({ length: sc.cantripsKnown }, (_, i) => {
-                  const pool = SPELL_POOL_BY_TRADITION[sc.tradition]?.cantrips ?? [];
+                  const pool = a.def.foundryId==='oyLkqhDGwGGj40ME'?dedicationAttackCantrips(sc.tradition):SPELL_POOL_BY_TRADITION[sc.tradition]?.cantrips ?? [];
                   const current = sc.cantrips[i] ?? '';
                   return (
                     <label key={`c${i}`}>

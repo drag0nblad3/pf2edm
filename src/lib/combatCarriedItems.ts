@@ -204,3 +204,17 @@ export function reconcileExhaustedHeldItems(actor:Combatant):Combatant{
  const removed=new Set(exhausted.filter(i=>i.packedDoseStack).map(i=>i.id));
  return {...actor,heldItemHands,freeHands:availableHands({...actor,heldItemHands}),...(removed.size?{unpackedItemIds:(actor.unpackedItemIds??[]).filter(id=>!removed.has(id))}:{})};
 }
+
+/** Shared held single-use stock settlement. Source-owned bombs and other
+ * single-use activations release the one drawn dose, not the entire stack. */
+export function heldConsumableLink(actor:Combatant,item:ConsumableItem){
+ const links=actor.carriedItems?.filter(i=>i.consumableId===item.id)??[];
+ const link=links.length===1?links[0]:undefined;
+ return link&&link.hands===1&&actor.heldItemHands?.[link.id]===1&&(!link.initialContainerId||actor.unpackedItemIds?.includes(link.id))?link:undefined;
+}
+export function releaseHeldConsumable(actor:Combatant,item:ConsumableItem):Combatant{
+ const link=heldConsumableLink(actor,item);
+ if(!link)return actor;
+ const heldItemHands={...actor.heldItemHands};delete heldItemHands[link.id];
+ return {...actor,heldItemHands,freeHands:availableHands({...actor,heldItemHands}),...(link.packedDoseStack?{unpackedItemIds:(actor.unpackedItemIds??[]).filter(id=>id!==link.id)}:{})};
+}
