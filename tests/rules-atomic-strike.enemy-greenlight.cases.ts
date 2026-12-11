@@ -74,6 +74,19 @@ assert.ok(!staffProof.issues.includes('bind:additional-weapon-mode-verification-
 assert.ok(optionalGripIssues({...staffOwner,shieldHeld:true,freeHands:0},staffWeapon,vault).length);
 assert.ok(optionalGripIssues(staffOwner,{...staffWeapon,traits:['monk','two-hand-d12']},vault).length);
 console.log('Exact Staff Two-Hand native grip, normal hit damage, free release and wrong-source/occupied-hand refusal');
+const longsword={...sword,id:'longsword',name:'Longsword',equipmentSourceId:'equipment:probe-longsword',traits:['Versatile P']};
+const longswordOwner:Combatant={...stowedOwner,weapons:[longsword],heldWeaponHands:{longsword:1},freeHands:1};
+const [longswordProof]=probePartyWeapons(longswordOwner,vault);
+assert.ok(longswordProof.verifiedModes?.includes('versatile'),JSON.stringify(longswordProof));
+assert.ok(!longswordProof.issues.includes('bind:additional-weapon-mode-verification-required'),JSON.stringify(longswordProof));
+const [disarmProof]=probePartyWeapons({...longswordOwner,weapons:[{...longsword,traits:['Versatile P','Disarm']}]},vault);
+assert.ok(disarmProof.issues.includes('bind:additional-weapon-mode-verification-required'),'Other unverified traits still block the item');
+const scimitar={...sword,id:'scimitar',name:'Scimitar',equipmentSourceId:'equipment:probe-scimitar',traits:['Forceful','Sweep']};
+const [scimitarProof]=probePartyWeapons({...stowedOwner,weapons:[scimitar],heldWeaponHands:{scimitar:1},freeHands:1},vault);
+assert.deepEqual(scimitarProof.issues,[],JSON.stringify(scimitarProof));
+assert.deepEqual([...(scimitarProof.verifiedModes??[])].sort(),['forceful','sweep']);
+console.log('Forceful and sweep: second native Strike adds one damage per die, and +1 circumstance only against a different target');
+console.log('Versatile weapon: native Strike picks the alternate damage type against base-type resistance and keeps the base type otherwise');
 
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {refreshCantrip} from '../src/lib/rules/spellcasting/preparation';
@@ -258,3 +271,22 @@ import {footprintWidth} from '../src/lib/rules/combat/gridGeometry';
  }
 }
 console.log('Living Waterfall Wave -> shared native Push/Pull, displacement and no MAP passed');
+
+import {probePartyArmor} from '../src/lib/rules/integration/partyArmorGreenlight';
+import {createStarterRoster as armorRoster} from '../src/lib/pathbuilderParser';
+import {initializeCombatants as projectParty} from '../src/lib/rules/combat/encounterInitialization';
+{
+ // Armor Speed and check penalties are proven from the published stats against
+ // production projections, for a strong wearer and for one below the threshold.
+ const armorArena={id:'armor-probe',gridWidth:8,gridHeight:8,enemies:[],terrainTiles:[],ambientLight:'bright',pcSpawns:[{x:0,y:0}]} as unknown as CombatEncounterData;
+ for(const str of [4,1]){
+  const base=armorRoster(1).find(h=>h.id==='iconic-valeros')!;
+  const pc={...base,attributes:{...base.attributes,str},playerAttributes:undefined} as typeof base;
+  const actor=projectParty([pc],armorArena,[]).find(c=>c.sourceCharacterId===pc.id)!;
+  const [proof]=probePartyArmor(pc,actor,armorArena);
+  assert.equal(proof.name,'Breastplate');
+  assert.equal(proof.acVerified,true,JSON.stringify(proof));
+  assert.deepEqual(proof.issues,[],JSON.stringify({str,proof}));
+ }
+ console.log('Armor: AC, Speed and check penalties verified against published Breastplate stats above and below its Strength threshold');
+}
