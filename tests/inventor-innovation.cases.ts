@@ -190,7 +190,7 @@ import {repairConstructVitality,rebuildConstruct} from '../src/lib/campaigns/con
  const edge=constructClassEdges('Inventor',1)?.find(e=>e.sourceId==='class-features:jIAgXe2FetAKBwt7');assert.ok(edge);
  const prefix='class-edge:'+edge.classId+':'+edge.edge;
  const parent=pc.feats.find(f=>f.id===prefix);assert.ok(parent);
- const owner={...pc,feats:[parent,{...parent,id:prefix+':grant:'+CONSTRUCT_INNOVATION,name:'Construct Innovation',publishedFeatSourceId:CONSTRUCT_INNOVATION,sourceLink:undefined}],companions:[proto]};
+ const owner={...pc,feats:[parent,{...parent,id:prefix+':grant:'+CONSTRUCT_INNOVATION,name:'Construct Innovation',publishedFeatSourceId:CONSTRUCT_INNOVATION,sourceLink:undefined,extra:'Medium:slashing:accelerated-mobility'}],companions:[proto]};
  const stable:ConstructCompanionVitality={hp:0,destroyed:false,breakage:{sparking:0,breakRounds:[98]},atSeconds:60};
  const saved={[owner.id]:{[proto.id]:stable}};
  assert.equal(companionVitalityIssue([owner],saved),undefined);
