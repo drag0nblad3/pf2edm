@@ -35,6 +35,12 @@ import type {CharacterSheet} from '../src/types/pf2e';
 
 
 import {battleMedicineToolkit,combatToolkitCheck} from '../src/lib/rules/integration/combatToolkits';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {previewBattleMedicine,planBattleMedicine,settleBattleMedicineUse} from '../src/lib/rules/integration/battleMedicinePlan';
+import {initializeCombatants} from '../src/lib/combatEngine';
+import type {CombatEncounterData} from '../src/types/pf2e';
+import {battleMedicineRequest,dispatchCombatAction,initialCombatantSnapshot,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
+import {applyBattleMedicineChange} from '../src/lib/rules/integration/nativeBattleMedicine';
 import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/starter';
 {
  const pc=createStarterRoster(1).find(p=>p.id==='iconic-kyra')!;
@@ -54,4 +60,53 @@ import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/s
  const expanded={...projected,inventory:projected.inventory.map(i=>i.id===kit.id?{...i,name:"Healer's Toolkit (Expanded)",equipmentSourceId:'equipment:SGkOHFyBbzWdBk8D'}:i),equipment:projected.equipment.map(n=>n===kit.name?"Healer's Toolkit (Expanded)":n)};
  const improved={...actor,carriedItems:ordinaryCombatItems(expanded)};
  assert.equal(combatToolkitCheck(improved,'medicine',battleMedicineToolkit(improved)!),pc.skills.medicine.modifier+1);
+ // The board and future subordinate activities can use exactly this planner.
+ const medic={...actor,x:1,y:1,level:4,skills:{medicine:10},skillRanks:{medicine:4 as const},feats:[classifyImportedFeat('Battle Medicine','Skill',1),classifyImportedFeat('Medic Dedication','Archetype',2),classifyImportedFeat('Assurance (Medicine)','Skill',2)],battleMedicineUsedOn:[]};
+ const patient={...actor,id:'patient',x:2,y:1,level:4,feats:[],currentHp:1};
+ const grid=new Map();
+ const plan=planBattleMedicine(medic,patient,grid,1,0,20,false,sides=>sides===20?10:4);
+ assert.ok(plan.ok,JSON.stringify(plan));assert.equal(plan.check.degree,'success');assert.equal(plan.heal,23);
+ const used=settleBattleMedicineUse(medic,patient,plan,1,0);
+ assert.deepEqual(used.battleMedicineUsedOn,['patient']);
+ assert.equal(previewBattleMedicine(used,patient,grid,2,6).ok,true,'Medic can override one immune patient');
+ const override=planBattleMedicine(used,patient,grid,2,6,20,false,sides=>sides===20?10:4);
+ assert.ok(override.ok);assert.equal(override.medicOverride,true);
+ const spent=settleBattleMedicineUse(used,patient,override,2,6);
+ assert.equal(previewBattleMedicine(spent,patient,grid,3,12).ok,false);
+ let rolls=0;
+ const assured=planBattleMedicine(medic,patient,grid,1,0,15,true,sides=>{assert.equal(sides,8);rolls++;return 4;});
+ assert.ok(assured.ok);assert.equal(assured.check.total,18);assert.equal(rolls,2);
+ assert.equal(planBattleMedicine(medic,{...patient,x:8},grid,1,0,20,false,()=>{throw Error('out of reach must not roll');}).ok,false);
+ assert.equal(planBattleMedicine(medic,patient,grid,1,0,30,false,()=>{throw Error('invalid DC must not roll');}).ok,false);
+ assert.equal(previewBattleMedicine({...medic,heldWeaponHands:{weapon:2}},patient,grid,1,0).ok,false);
+ // Use initialized combatants for the registered resolver, not the
+ // minimal planner fixture. Native costs and actual HP are journaled.
+ const encounter:CombatEncounterData={id:'native-medicine',title:'Medicine',subtitle:'Fixture',description:'Treatment',severity:'Low',xpReward:0,gridWidth:8,gridHeight:8,terrainTiles:[],pcSpawns:[{x:1,y:1},{x:2,y:1}],ambientLight:'bright',enemies:[]};
+ const initial=initializeCombatants([{...projected,id:'medic'},{...projected,id:'patient'}],encounter,[]);
+ const m0=initial.find(c=>c.sourceCharacterId==='medic')!,p0=initial.find(c=>c.sourceCharacterId==='patient')!;
+ const m={...m0,x:1,y:1,level:4,skills:{...m0.skills,medicine:10},skillRanks:{...m0.skillRanks,medicine:4 as const},feats:medic.feats,heldWeaponHands:{},heldItemHands:{},shieldHeld:false,carriedItems:medic.carriedItems,actionsRemaining:3,battleMedicineUsedOn:[]};
+ const p={...p0,x:2,y:1,maxHp:50,currentHp:1,feats:[]};
+ const snapshot=initialCombatantSnapshot([m,p]);
+ const strike={encounter,tileMap:grid,round:1,nowSeconds:0,turnOwnerId:m.id,lightSources:[],darknessZones:[],defensiveWindows:true,outcomeWindows:true};
+ const geometry={encounter,tileMap:grid,strike};
+ const req=battleMedicineRequest('native-treat',m.id,p.id,20);
+ const preview=previewBasicAction(snapshot,req,geometry);assert.ok(preview.route==='resolver'&&preview.result.allowed,JSON.stringify(preview));
+ const result=dispatchCombatAction(snapshot,req,0,geometry,{next:()=>0.45}).snapshot;
+ assert.equal(result.receipts[0]?.status,'completed');
+ assert.equal(result.state.find(c=>c.id===m.id)?.actionsRemaining,2);
+ assert.equal(result.state.find(c=>c.id===p.id)?.currentHp,24);
+ assert.deepEqual(result.state.find(c=>c.id===m.id)?.battleMedicineUsedOn,[p.id]);
+ assert.equal(snapshot.state[1].currentHp,1);
+ const receipt=result.receipts[0].changes.find(c=>c.type==='medicine.treatment')!;
+ assert.ok(receipt);
+ assert.throws(()=>applyBattleMedicineChange([m,p],{...receipt,data:{...receipt.data,heal:999}},strike),/replay mismatch/);
+ const failed=dispatchCombatAction(snapshot,battleMedicineRequest('failed-treatment',m.id,p.id,20),0,geometry,{next:()=>0}).snapshot;
+ assert.equal(failed.receipts[0]?.status,'completed');
+ assert.equal(failed.state.find(c=>c.id===p.id)?.currentHp,0);
+ assert.equal(failed.state.find(c=>c.id===m.id)?.actionsRemaining,2);
+ const out=initialCombatantSnapshot([m,{...p,x:6}]);
+ const rejected=dispatchCombatAction(out,battleMedicineRequest('too-far',m.id,p.id,20),0,geometry,{next:()=>{throw Error('Invalid treatment rolled');}}).snapshot;
+ assert.equal(rejected.revision,0);
+
+
 }

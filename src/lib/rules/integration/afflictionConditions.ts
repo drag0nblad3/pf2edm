@@ -145,7 +145,7 @@ export function settlePersistentAfflictionTreatment(conditions:readonly Conditio
  requireState(next,recipientId);
  return {conditions:next,treatment};
 }
-type SaveAtBoundary=(input:{conditions:readonly ConditionInstance[];save:'fortitude';dc:number;traits:readonly string[];nowSeconds:number;modifiers:readonly NumericModifier[]})=>SaveDegree;
+type SaveAtBoundary=(input:{conditions:readonly ConditionInstance[];save:'fortitude';dc:number;traits:readonly string[];nowSeconds:number;modifiers:readonly NumericModifier[];affliction:import('./timedConsumableEffects').AfflictionSaveContext})=>SaveDegree;
 /** Settle each due boundary against the CURRENT conditions, in chronological
  * order. The enclosing campaign or encounter transaction commits the result
  * atomically, including the returned terminal vitality intent. */
@@ -162,7 +162,8 @@ export function advancePersistentAfflictions(conditions:readonly ConditionInstan
   const command:AfflictionBoundary={kind:'advance',occurrence,nowSeconds:occurrence.lifecycle.nextSaveAt};
   const groups=groupsFor(next,carrier,b),needsSave=afflictionBoundaryRequiresSave(b.review,command,groups);
   const modifiers=afflictionTreatmentModifiers(treatmentTarget(b,occurrence),carrier.affliction.treatment);
-  const degree=needsSave?save({conditions:next,save:b.save,dc:b.dc,traits:['disease'],nowSeconds:command.nowSeconds,modifiers}):undefined;
+  const stage=b.review.definition.stages[occurrence.lifecycle.stage-1];
+  const degree=needsSave?save({conditions:next,save:b.save,dc:b.dc,traits:['disease'],nowSeconds:command.nowSeconds,modifiers,affliction:{kind:'stage',intervalSeconds:stage.intervalSeconds*(stage.intervalDie??1)}}):undefined;
   const plan=planAfflictionStageOperations(b.review,command,groups,degree,[],roll);
   const result=settle(next,carrier.affliction.sourceItemId,b,command,plan);
   next=result.conditions;dead=result.dead;settled++;

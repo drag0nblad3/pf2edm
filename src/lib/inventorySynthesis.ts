@@ -307,7 +307,7 @@ export interface InventoryBulkSummary {
   isOverloaded: boolean;
 }
 
-export function computeBulkTotals(items: readonly InventoryItemEntry[], strMod: number, capacityBonus=0,size:CreatureSize='Medium'): InventoryBulkSummary {
+export function computeBulkTotals(items: readonly InventoryItemEntry[], strMod: number, capacityBonus=0,size:CreatureSize='Medium',reduction:{encumbered:number;maximum:number}={encumbered:0,maximum:0}): InventoryBulkSummary {
   let whole = 0;
   let light = 0;
   for (const item of items) {
@@ -324,8 +324,8 @@ export function computeBulkTotals(items: readonly InventoryItemEntry[], strMod: 
   // combinations remain unverified rather than subtracting unlike units.
   if(size==='Small'||size==='Medium')light=Math.max(-whole*10,light+containerBulkAdjustment(items));
   const totalBulk = whole + Math.floor(light / 10);
-  const encumberedLimit = sizeBulkLimit(5 + strMod + capacityBonus,size);
-  const maxBulk = sizeBulkLimit(10 + strMod + capacityBonus,size);
+  const encumberedLimit = sizeBulkLimit(5 + strMod + capacityBonus-reduction.encumbered,size);
+  const maxBulk = sizeBulkLimit(10 + strMod + capacityBonus-reduction.maximum,size);
   return {
     totalBulk,
     remainderLight: ((light % 10)+10)%10,
