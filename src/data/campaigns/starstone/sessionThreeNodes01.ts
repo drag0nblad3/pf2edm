@@ -254,16 +254,18 @@ export const nodes: Record<string, SessionNode> = {
         },
         {
           id: 'hs-s3-harbor-shrine',
-          label: 'Inspect the Sunken Abadar & Gozreh Wharf Wards',
-          description: 'Old copper prayer-plaques hammered into the flooded bridge pilings still resonate faintly against illicit Aspis charms.',
+          label: 'Identify the Sunken Abadar & Gozreh Wharf Wards',
+          description: 'Old copper prayer-plaques hammered into the flooded bridge pilings still resonate faintly against illicit Aspis charms. Identify the active divine wards.',
+          checkAction: 'identify-magic',
           skill: 'religion',
           dc: 18,
+          isSecret: true,
           setFlagOnSuccess: 's3_shrine_ward_noted',
           outcomes: {
             criticalSuccess:
               'You recognize how old Puddles tide-wards short out pyrite alarm bells along the south seawall—a priceless edge during the infiltration!',
             success:
-              'You note the sacred boundary stones separating harbor watch jurisdiction from Aspis smuggling slips.',
+              'You identify a magical boundary ward protecting the sacred stones separating harbor watch jurisdiction from Aspis smuggling slips.',
             failure:
               'Salt moss has worn the old inscriptions nearly smooth.',
           },
