@@ -1,5 +1,5 @@
 import {innovationArmorModifiers} from '../integration/inventorArmorInnovation';
-import {activeOverdrive} from '../integration/inventorOverdrive';
+import {hasSuccessfulOverdrive} from '../integration/inventorOverdriveState';
 import {liveCompiledModifiers} from '../integration/liveCompiledEffects';
 import {stackModifiers} from '../resolution/modifiers';
 import {reviewedSwimSpeed,waterFootprint} from './waterMovement';
@@ -81,7 +81,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   if(mode==='swim'&&alternate===undefined)return 0;
   const baseSpeed = alternate ?? actor.speedFt;
   const conditionPenalties=conditionSpeedModifiers(effects).map(m=>-Math.min(0,m.value));
-  const speedMembers=[...liveCompiledModifiers(actor,'all-speeds'),...(alternate===undefined&&!isFlying?[...liveCompiledModifiers(actor,'land-speed'),...innovationArmorModifiers(actor,'land-speed',!!activeOverdrive(actor)&&activeOverdrive(actor)?.option!=='failure')]:[])];
+  const speedMembers=[...liveCompiledModifiers(actor,'all-speeds'),...(alternate===undefined&&!isFlying?[...liveCompiledModifiers(actor,'land-speed'),...innovationArmorModifiers(actor,'land-speed',hasSuccessfulOverdrive(actor))]:[])];
   const compiled=[...new Map(speedMembers.map(m=>[m.source,m])).values()];
   const legacyStatusBonus=Math.max(0,actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeed(actor,panacheSpeedBonus):0,hasCondition(actor,'Bosun Command Speed')?10:0,hasCondition(actor,'Scamper')?5:0,
     alternate===undefined&&!isFlying?nativeClassLandSpeedBonus(actor):0,
