@@ -298,3 +298,29 @@ import {projectCombatReadState,hasLegacyDynamicEffects} from '../src/lib/rules/i
  assert.equal(rejected.snapshot.revision,0);
  assert.equal(rejected.snapshot.state[0].actionsRemaining,3);
 }
+
+import {minionCommandRequest,CONSTRUCT_INNOVATION} from '../src/lib/rules/integration/minionCommand';
+import {classLevelFeatureRequirements} from '../src/lib/characterSourceFacts';
+{
+ const pet:Combatant={...hero,id:'pet',masterCombatantId:hero.id,companionKind:'animal_companion',actionsRemaining:0,commandedThisTurn:false};
+ const snapshot=initialCombatantSnapshot([hero,pet,enemy]);
+ const command=minionCommandRequest('command',hero.id,pet.id);
+ const result=dispatchCombatAction(snapshot,command,0,geometry,new SeededRandom(42));
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.equal(result.snapshot.state[0].actionsRemaining,2);
+ assert.equal(result.snapshot.state[1].actionsRemaining,2);
+ assert.equal(result.snapshot.state[1].commandedThisTurn,true);
+ const twice=dispatchCombatAction(result.snapshot,minionCommandRequest('command-again',hero.id,pet.id),result.snapshot.revision,geometry,new SeededRandom(42));
+ assert.equal(twice.snapshot.revision,result.snapshot.revision);
+ const denied=dispatchCombatAction(snapshot,minionCommandRequest('extended-animal',hero.id,pet.id,true),0,geometry,new SeededRandom(42));
+ assert.equal(denied.snapshot.revision,0);
+ const edge=classLevelFeatureRequirements('Inventor',1)?.find(g=>g.sourceId==='class-features:jIAgXe2FetAKBwt7');assert.ok(edge);
+ const prefix='class-edge:'+edge.classId+':'+edge.edge;
+ const inventor={...hero,className:'Inventor',feats:[{id:prefix,publishedFeatSourceId:edge.sourceId,level:1,actions:'passive'},{id:prefix+':grant:'+CONSTRUCT_INNOVATION,publishedFeatSourceId:CONSTRUCT_INNOVATION,level:1,actions:'passive'}]} as Combatant;
+ const construct:Combatant={...pet,companionKind:'minion',traits:['construct','minion']};
+ const extended=dispatchCombatAction(initialCombatantSnapshot([inventor,construct,enemy]),minionCommandRequest('extended-construct',hero.id,construct.id,true),0,geometry,new SeededRandom(42));
+ assert.ok(extended.route.route==='resolver'&&extended.route.result.status==='completed',JSON.stringify(extended.route));
+ assert.equal(extended.snapshot.state[0].actionsRemaining,1);
+ assert.equal(extended.snapshot.state[1].actionsRemaining,3);
+ assert.equal(extended.snapshot.state[1].commandedThisTurn,true);
+}
