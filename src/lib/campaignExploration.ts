@@ -1,4 +1,4 @@
-import {hasIncapacitatingCondition,sessionSkillModifiers} from './campaigns/challengeChecks';
+import {hasIncapacitatingCondition,sessionSkillModifiers,challengePerceptionModifier} from './campaigns/challengeChecks';
 import {stackModifiers} from './rules/resolution/modifiers';
 import {resolveCheck,evaluateCheckDegree,applyDegreeAdjustments,type DieRoller} from './rules/resolution/checks';
 import {assuranceResult} from './rules/exploration/medicineFeats';
@@ -13,7 +13,9 @@ export const normalizeLore = (name: string) => name.trim().toLowerCase().replace
 export type ExplorationCheck = { actor: CharacterSheet; label: string; modifier: number; dc: number; actionSkill?:SkillKey };
 export const requiresExplorationCheck=(hotspot:ExplorationHotspot)=>!!(hotspot.skill||hotspot.alternateLore||hotspot.animalEmpathy||hotspot.isSecret||hotspot.checkAction);
 /** Explicit authoring establishes the action context, not generic prose. */
-const validActionContext=(h:ExplorationHotspot)=>h.checkAction===undefined||
+const validActionContext=(h:ExplorationHotspot)=>h.checkAction==='sense-motive'
+ ? h.skill===undefined&&h.isSecret===true&&!h.alternateLore&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell
+ : h.checkAction===undefined||
  (Object.hasOwn(actionRequirements,h.checkAction)&&h.skill!==undefined&&actionRequirements[h.checkAction].skills.includes(h.skill)&&
   (!h.alternateLore||actionRequirements[h.checkAction].allowAlternateLore===true)&&(!['lie','impersonate-simple','impersonate-noble-simple'].includes(h.checkAction)||h.isSecret===true)&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell);
 function actionToolkit(h:ExplorationHotspot,party:readonly CharacterSheet[]){
@@ -34,6 +36,11 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
   const kit=actionToolkit(hotspot,party);
   for (const actor of actors) {
     if(actor.currentHp<=0||hasIncapacitatingCondition(actor))continue;
+    if(hotspot.checkAction==='sense-motive'){
+      const modifier=challengePerceptionModifier(actor);
+      if(validDc(hotspot.dc)&&Number.isSafeInteger(modifier))checks.push({actor,label:'Perception · Sense Motive',modifier,dc:hotspot.dc});
+      continue;
+    }
     if(hotspot.animalEmpathy){
       const context=hotspot.animalEmpathy;
       if(hasRangerAnimalEmpathy(actor)&&hotspot.skill==='diplomacy'&&!!actor.skills?.diplomacy&&validDc(hotspot.dc)&&
@@ -147,7 +154,7 @@ export function resolveDialogueCheck(opt:DialogueOption,party:CharacterSheet[],s
 }
 export function resolveDialogueAttempt(opt:DialogueOption,party:CharacterSheet[],selectedPcId:string,roll:DieRoller){
  const hotspot=dialogueCheckHotspot(opt);
- if(!opt.skill||!validDc(opt.dc))return undefined;
+ if((!opt.skill&&opt.checkAction!=='sense-motive')||!validDc(opt.dc))return undefined;
  const check=resolveExplorationCheck(hotspot,party,selectedPcId);
  if(!check)return undefined;
  const attempt=resolveExplorationAttempt(hotspot,check,roll);
