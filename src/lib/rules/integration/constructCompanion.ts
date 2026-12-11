@@ -70,8 +70,16 @@ export function isOwnedConstructInnovation(state:readonly Combatant[],owner:Comb
  return ownsConstructInnovation(owner)&&isPrototypeConstruct(target)&&target.masterCombatantId===owner.id&&
   state.filter(c=>c.masterCombatantId===owner.id&&isPrototypeConstruct(c)).length===1;
 }
+/** The ranged trait gate admits only the factory's exact unarmed projectile.
+ * No generic Propulsive support for arbitrary player weapon records. */
+export function prototypeProjectile(a:Combatant,w:WeaponAttack){
+ if(!isPrototypeConstruct(a)||!a.id.startsWith('comb-comp-')||!validConstructChoice(a.constructPrototype))return false;
+ const expected=createPrototypeConstruct(a.id.slice('comb-comp-'.length),a.name,a.level,a.constructPrototype).weapons.find(x=>x.isRanged);
+ if(!expected||a.weapons.filter(x=>x.id===w.id).length!==1)return false;
+ return w.id===expected.id&&w.isRanged&&w.reload===0&&w.rangeIncrementFt===expected.rangeIncrementFt&&w.weaponCategory==='unarmed'&&w.attackAttribute==='dex'&&w.damageDice===1&&w.damageDie===4&&w.damageType===expected.damageType&&w.damageBonus===expected.damageBonus&&w.attackBonus===expected.attackBonus&&!w.propertyRunes.length&&!w.damageComponents?.length&&!w.attackEffects?.length&&w.traits.length===expected.traits.length&&expected.traits.every(t=>w.traits.includes(t));
+}
 /** A commanded minion acts during its owner's turn but spends its own pool. */
 export function actsOnOwnerTurn(a:Combatant,turnOwnerId:string|undefined){
- return a.id===turnOwnerId&&!a.masterCombatantId||!!a.masterCombatantId&&a.masterCombatantId===turnOwnerId&&
-  (a.companionKind==='eidolon'||isPrototypeConstruct(a)&&a.commandedThisTurn===true);
+ if(isPrototypeConstruct(a))return a.masterCombatantId===turnOwnerId&&a.commandedThisTurn===true;
+ return turnOwnerId!==undefined&&turnOwnerId===(a.companionKind==='eidolon'?a.masterCombatantId:a.id);
 }
