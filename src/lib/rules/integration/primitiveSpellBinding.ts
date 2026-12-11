@@ -66,7 +66,10 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,
  }
  if(!isJson(steps)||!Array.isArray(steps))return;
  const shared=steps.some(step=>isRecord(step)&&step.primitive==='check.roll'&&isRecord(step.input)&&step.input.kind==='amount');
- const saveProgram=steps.some(step=>isRecord(step)&&step.primitive==='check.roll'&&isRecord(step.input)&&step.input.kind==='save');
+ // A recipient-predicate wrapper (e.g. living creatures only) may hold the save.
+ const hasSave=(list:readonly unknown[]):boolean=>list.some(step=>isRecord(step)&&(step.primitive==='check.roll'&&isRecord(step.input)&&step.input.kind==='save'||
+  step.primitive==='composition.branch'&&isRecord(step.input)&&isRecord(step.input.when)&&Array.isArray(step.input.then)&&hasSave(step.input.then)));
+ const saveProgram=hasSave(steps);
  if(saveProgram){
   const canonical=projectPrimitiveSaveSpell(spellFromCompendium(hit,{id:spell.id,name:spell.name,rank:spell.rank,tradition:spell.tradition,isFocus:spell.isFocus,isCantrip:spell.isCantrip,isInnate:spell.isInnate},rank),hit,rank);
   const projection=(entry:SpellEntry)=>JSON.parse(JSON.stringify({...entry,ruleStatus:'resolved',isSpellAttack:!!entry.isSpellAttack,isFocus:!!entry.isFocus,isCantrip:!!entry.isCantrip,isInnate:!!entry.isInnate,damageComponents:entry.damageComponents??(entry.damageFormula&&entry.damageType?[{formula:entry.damageFormula,type:entry.damageType}]:undefined)}));
@@ -156,7 +159,8 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  });
  const predicate=nativePrimitivePredicate(lookup,(state,origin,recipient,actionId,source)=>{
   const actor=state.find(a=>a.id===recipient),caster=state.find(a=>a.id===origin);
-  if(!profile.vitality||!actor||!caster||!eligible(state,origin,recipient))return;
+  // Physiology facts gate vitality spells and reviewed living-only areas.
+  if(!(profile.vitality||profile.area)||!actor||!caster||!eligible(state,origin,recipient))return;
   return {context:{actorId:origin,targetIds:[recipient],actionId,source,traits:{},options:[],facts:{'composition:recipient-id':recipient,'composition:recipient-living':isLiving(actor),'composition:recipient-undead':receivesVoidHealing(actor),'composition:recipient-willing':actor.side===caster.side}},selectors:[],knownOptions:[],completeTraits:[]};
  });
  const movement=nativePrimitiveForcedMovement(lookup,eligible,g,!!profile.area);

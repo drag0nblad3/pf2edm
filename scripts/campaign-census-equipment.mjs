@@ -37,7 +37,12 @@ export function addPartyEquipment({pc,where,weaponProbes,defense,equipmentSource
       typeof damage.formula==='string'&&typeof item.healFormula==='string'&&
       damage.formula.replace(/\s/g,'')===item.healFormula.replace(/\s/g,'')&&source.system?.uses?.max===1;
     const bombExact=item.category==='bomb'&&source?.type==='weapon'&&source.system?.group==='bomb'&&arr(source.system?.traits?.value).includes('consumable')&&arr(source.system?.traits?.value).includes('bomb')&&(nameKey(source.name)===nameKey(item.name)||!!tier&&nameKey(source.name)===nameKey(tier[2]+' ('+tier[1]+')'));
-    const consumableExact=!!item.equipmentSourceId&&(bombExact||source?.type==='consumable'&&(nameKey(source.name)===nameKey(item.name)||tierExact));
+    // A spell scroll binds to the pinned generic scroll of its rank; its
+    // inscription (spell and rank) is part of the owned item's identity.
+    const inscription=item.category==='scroll'?item.scrollSpell:undefined;
+    const scrollExact=!!inscription&&source?.type==='consumable'&&source.system?.category==='scroll'&&Number.isSafeInteger(inscription.rank)&&
+      source.system?.level?.value===2*inscription.rank-1&&item.name==='Scroll of '+inscription.name+' (Rank '+inscription.rank+')';
+    const consumableExact=!!item.equipmentSourceId&&(bombExact||scrollExact||source?.type==='consumable'&&(nameKey(source.name)===nameKey(item.name)||tierExact));
     // A consumable probe with no remaining issue executed the published
     // activation end to end (the probe itself withholds that only when the
     // native route is bound to the exact source), so it alone may be automated.
