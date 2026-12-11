@@ -730,7 +730,7 @@ function useTacticalBoardController({
   /**
    * PF2e Remastered Companion, Eidolon & Minion RAW Controls
    */
-  const { handleCommandOrSustainMinion, handleMatureFreeAction, handleActTogether, handleCompanionSupport, handleToggleMount } = createBoardCompanionActions({ turnOwner, ownerActionsRemaining, linkedCompanions, activeCombatant, encounter, tileMap, combatants, spendActions, setCombatants, setControlledUnitId, setMoveMode, centerCameraOn, pushLog });
+  const { handleCommandOrSustainMinion, handleMatureFreeAction, handleActTogether, handleCompanionSupport, handleToggleMount } = createBoardCompanionActions({ turnOwner, ownerActionsRemaining, linkedCompanions, activeCombatant, encounter, tileMap, combatants, spendActions, setCombatants, setControlledUnitId, setMoveMode, centerCameraOn, pushLog, boardStrikeGeometry, dispatchBoardTransaction, nextCommandId:()=> 'board:command:'+(++pilotSequence.current) });
 
   /**
    * End Turn: Handles Persistent Damage + DC 15 Flat Check, Frightened decay,
@@ -830,7 +830,7 @@ function useTacticalBoardController({
   const handleFinishEncounter = () => {
     if(battleOutcome==='active'||checkpointBlocked||pendingReaction||pendingHeroReroll||resolverPending||pilotBusyRef.current)return;
     if(battleOutcome==='defeat'&&onDefeat){onDefeat();return;}
-    const result = settleEncounter({ party, combatants, initialRestrictedAuthority, encounter, completedObjectiveIds, battleOutcome, round, consumablesUsedByPc, adjudicationNotes });
+    const result = settleEncounter({ party, combatants, initialRestrictedAuthority, encounter, completedObjectiveIds, battleOutcome, round, encounterStartSeconds:trustedStartSeconds, consumablesUsedByPc, adjudicationNotes });
     if (!result.ok) { setCheckpointWarning('Encounter settlement rejected: ' + result.reason); return; }
     onComplete(result.payload);
   };
