@@ -1924,6 +1924,98 @@
           "criticalFailure": 2
         }
       }
+    },
+    {
+      "sourceId": "spells:mlNYROcFrUF8nFgk",
+      "sourceFingerprint": "6e5abe4b6310500c5ee8980724ccc2765c5dbc4ceb083fc1e676cc3689a4ff8b",
+      "target": "area",
+      "explicitDamageDegrees": true,
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 3,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:b5BQbwmuBhgPXTyi",
+      "sourceFingerprint": "04bac6120432e125c7f314f047be57a0418d4ef47c5e8614881c05d14f0c763e",
+      "target": "area",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+              "name": "Deafened",
+              "value": null,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [],
+        "success": [],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:thAHF1zxNplLCJPO",
+      "sourceFingerprint": "1b253ad761421f147fc26a55ce633b632c0c3862318bfdc57ae8a10b9328ae31",
+      "target": "area",
+      "persistentRider": {
+        "type": "acid",
+        "degrees": {
+          "criticalFailure": 1
+        },
+        "base": 1,
+        "interval": 2
+      }
     }
   ]
 }
