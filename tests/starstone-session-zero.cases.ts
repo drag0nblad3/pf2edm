@@ -34,7 +34,8 @@ assert.equal(hero('harsk').companions?.length??0,0,'Harsk has no companion, rega
 assert.equal(hero('ezren').wizardThesis,'Experimental Spellshaping');
 assert.equal(hero('lini').shield?.name,'Buckler');
 assert.equal(hero('sajan').subclass,'Tiger Stance');
-assert.equal(hero('feiya').subclass,'The Resentment');
+// Native preset uses the canonical patron choice including its tradition.
+assert.equal(hero('feiya').subclass,'The Resentment (Occult)');
 const tutorial=INITIAL_SESSION_ZERO;
 assert.equal(tutorial.sessionNumber,0);
 assert.deepEqual(tutorial.levelRange,{min:1,max:1});
