@@ -27,10 +27,12 @@ const reviewed=[
   "equipment:cRmTTrgGzaACo7R3",
   "equipment:VaBeln7Uy8wHiQVW",
   "equipment:K1sodTXiNV4NumOS",
-  "equipment:jroRwrcUuYg9m1YU"
+  "equipment:jroRwrcUuYg9m1YU",
+  "equipment:kK0ClM2NkZYKVs2Z",
+  "equipment:cw3onzGfq0Ori5Mn"
 ];
 const domain=["fear","emotion","mental","light","visual","detection","revelation","scrying","illusion","auditory","olfactory","inhaled","disease","poison"];
-const contextualOptions=["forced-movement","inflicts:prone","item:magical"];
+const contextualOptions=["forced-movement","inflicts:prone","item:magical","inflicts:dazzled"];
 const saveSelectors=["saving-throw","fortitude","reflex","will"];
 function positivePredicate(p){
  if(typeof p==='string')return contextualOptions.includes(p)||domain.includes(p.replace(/^item:trait:/,''));
@@ -47,10 +49,17 @@ function projectSource(x){
   if(JSON.stringify(x.system.rules)!==JSON.stringify(expected)||!x.system.description?.value?.includes('Fortitude DC against forced movement effects')||!x.system.description?.value?.includes('Reflex DC against effects that would knock you'))throw Error('Changed reviewed movement defense: '+x.id);
   return {id:x.id,name:x.name,usage:x.system.usage.value,invested:x.system.traits.value.includes('invested'),publication:x.publication.title,file:x.file,saveModifiers:[{index:1,selectors:['fortitude-dc'],type:'item',value:1,predicate:['forced-movement']},{index:2,selectors:['reflex-dc'],type:'item',value:1,predicate:['inflicts:prone']}],unhandled:1};
  }
+ // The pinned Everair rule omits its type and poison qualification; the
+ // printed text explicitly supplies both. Never grant a bonus to all inhaled effects.
+ if(x.id==='equipment:cw3onzGfq0Ori5Mn'){
+  const expected=[{"key":"FlatModifier","predicate":["inhaled"],"selector":"fortitude","value":1}];
+  if(JSON.stringify(x.system.rules)!==JSON.stringify(expected)||!x.system.description?.value?.includes('+1 item bonus to Fortitude saving throws against inhaled poisons'))throw Error('Changed reviewed Everair mask source: '+x.id);
+  return {id:x.id,name:x.name,usage:x.system.usage.value,invested:x.system.traits.value.includes('invested'),publication:x.publication.title,file:x.file,saveModifiers:[{index:0,selectors:['fortitude'],type:'item',value:1,predicate:['inhaled','item:trait:poison']}],unhandled:1};
+ }
  const rule=x.system.rules?.[0],selectors=Array.isArray(rule?.selector)?rule.selector:[rule?.selector];
  const predicate=rule?.predicate??[];
  if(rule?.key!=='FlatModifier'||!['item','status','circumstance'].includes(rule.type)||!Number.isSafeInteger(rule.value)||!rule.value||rule.ignored===true||
-    Object.keys(rule).some(k=>!['key','selector','type','value','predicate','ignored','slug'].includes(k))||
+    Object.keys(rule).some(k=>!['key','selector','type','value','predicate','ignored','slug','label'].includes(k))||
     selectors.some(s=>![...saveSelectors,'ac','perception','will-dc'].includes(s))||
     !Array.isArray(predicate)||!predicate.every(positivePredicate))throw Error('Changed worn save rule: '+x.id);
  const selected=selectors.filter(s=>saveSelectors.includes(s));

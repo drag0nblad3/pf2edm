@@ -42,7 +42,7 @@ export function wornSaveOwnershipIssue(actor:WornSaveOwner,expected?:ReadonlyMap
 /** Reintroduce an explicitly included resilient bonus as a typed candidate,
  * so worn items and situational modifiers compete rather than double-count.
  * Old encounter saves without proven provenance retain their existing total. */
-export interface WornDefenseContext {forcedMovement?:boolean;inflictsProne?:boolean;magical?:boolean;defenseDC?:boolean}
+export interface WornDefenseContext {forcedMovement?:boolean;inflictsProne?:boolean;inflictedConditions?:readonly string[];magical?:boolean;defenseDC?:boolean}
 export function wornSaveModifiers(actor:WornSaveOwner,save:SaveKey,traits?:readonly string[],context?:WornDefenseContext){
  const state=actor.wornSaveState;
  const candidates:NumericModifier[]=[],issues:RuleIssue[]=[];
@@ -55,7 +55,7 @@ export function wornSaveModifiers(actor:WornSaveOwner,save:SaveKey,traits?:reado
  const scope=effectTraitScope(context?traits??[]:traits,domain);
  // Outcome and origin facts are separate from effect traits. Never authorize
  // these predicates from a user-supplied trait label or a damage type.
- for(const [key,present] of [['forced-movement',context?.forcedMovement],['inflicts:prone',context?.inflictsProne],['item:magical',context?.magical]] as const){
+ for(const [key,present] of [['forced-movement',context?.forcedMovement],['inflicts:prone',context?.inflictsProne],['item:magical',context?.magical],['inflicts:dazzled',context?.inflictedConditions?.includes('Dazzled')]] as const){
   const option='defense:context:'+key;scope.options.set(key,option);
   if(present===true)scope.activeOptions.push(option);
  }

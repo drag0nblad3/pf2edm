@@ -19,10 +19,11 @@ export function deadweightSizeLimit(conditions:readonly ConditionInstance[],acti
 }
 /** Only an explicit mechanical outcome, not a trait or a damage type,
  * authorizes a save bonus. Check all authored outcome branches pre-roll. */
-export type MovementSaveContext={forcedMovement?:boolean;inflictsProne?:boolean};
+export type MovementSaveContext={forcedMovement?:boolean;inflictsProne?:boolean;inflictedConditions?:readonly string[]};
 export function movementSaveContext(outcomes:Readonly<Record<string,{forcedMovement?:unknown;conditions?:readonly {name:string}[]}>>|undefined):MovementSaveContext{
  const branches=Object.values(outcomes??{});
- return {forcedMovement:branches.some(o=>!!o.forcedMovement),inflictsProne:branches.some(o=>o.conditions?.some(c=>c.name==='Prone'))};
+ const inflictedConditions=[...new Set(branches.flatMap(o=>(o.conditions??[]).map(c=>c.name)))].sort();
+ return {forcedMovement:branches.some(o=>!!o.forcedMovement),inflictsProne:inflictedConditions.includes('Prone'),inflictedConditions};
 }
 export function deadweightSaveModifiers(conditions:readonly ConditionInstance[],context:MovementSaveContext|undefined):NumericModifier[]{
  const c=activeDeadweight(conditions);

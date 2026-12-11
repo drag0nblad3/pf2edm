@@ -1826,7 +1826,8 @@
     "integrationEvidence": [
       "src/lib/rules/integration/spellChecks.ts: authored save outcomes identify forced movement and Prone",
       "src/lib/rules/integration/reviewedSaveAbility.ts: reviewed save batches supply movement outcome context",
-      "src/lib/rules/combat/statistics.ts: worn defenses reuse outcome context"
+      "src/lib/rules/combat/statistics.ts: worn defenses reuse outcome context",
+      "src/lib/rules/integration/deadweightMutagenRules.ts: authored outcome condition names exposed for contextual saves"
     ]
   },
   {
@@ -1870,7 +1871,8 @@
       "src/lib/rules/imports/wornSaveModifiers.ts: explicit outcome and magic facts, scoped defense DC selectors",
       "src/lib/rules/combat/statistics.ts: real maneuver defense and rolled effect save context",
       "src/lib/rules/integration/spellChecks.ts: actual spell magical provenance",
-      "src/lib/rules/integration/reviewedSaveAbility.ts: reviewed effect magical provenance"
+      "src/lib/rules/integration/reviewedSaveAbility.ts: reviewed effect magical provenance",
+      "src/lib/rules/imports/wornSaveModifiers.ts: condition-outcome scope for Sun Goggles"
     ]
   }
 ]

@@ -18,7 +18,7 @@ function checkpoint(actor:Combatant):EncounterCheckpoint{
 const decode=(actor:Combatant,sheet:CharacterSheet)=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(actor)),identity,new Map(),expectedWornSaveAcquisitions([sheet]),expectedEncounterWornSkills([sheet])).snapshot.state[0];
 type Term=string|{or:Term[]}|{and:Term[]};
 const tags=(p:Term):string[]=>typeof p==='string'?[p.replace(/^item:trait:/,'')]:('or'in p?p.or:p.and).flatMap(tags);
-const outcomeOptions=new Set(["forced-movement","inflicts:prone","item:magical"]);
+const outcomeOptions=new Set(["forced-movement","inflicts:prone","item:magical","inflicts:dazzled"]);
 const match=(p:Term,traits:readonly string[]):boolean=>typeof p==='string'?!outcomeOptions.has(p)&&traits.includes(tags(p)[0]):'or'in p?p.or.some(t=>match(t,traits)):p.and.every(t=>match(t,traits));
 let contexts=0,foreign=0;
 for(const item of catalog.records){
@@ -167,3 +167,24 @@ console.log('Additional low-level worn check and save scopes exercised');
  assert.equal(getEffectiveSave(greaves.actor,'reflex'),getEffectiveSave(greaves.plain,'reflex'));
 }
 console.log('Outcome-specific worn defenses: forced movement, Prone DC and magical mental effect scope');
+
+import {movementSaveContext} from '../src/lib/rules/integration/deadweightMutagenRules';
+{
+ const sheet:CharacterSheet={...base,equipment:['Sun Goggles'],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:0,wornItemRules:[]};
+ const active=setWornItemRule(sheet,'equipment:kK0ClM2NkZYKVs2Z',true),actor=spawn(active),plain=spawn(sheet);
+ const movement=movementSaveContext({failure:{conditions:[{name:'Dazzled'}]},success:{conditions:[]}});
+ assert.equal(resolveRolledEffectSave(actor,'reflex',10,20,[],[],undefined,{movement}).total,resolveRolledEffectSave(plain,'reflex',10,20,[],[],undefined,{movement}).total+1);
+ assert.equal(resolveRolledEffectSave(decode(actor,active),'reflex',10,20,[],[],undefined,{movement}).total,resolveRolledEffectSave(actor,'reflex',10,20,[],[],undefined,{movement}).total);
+ for(const unrelated of [movementSaveContext({failure:{conditions:[{name:'Blinded'}]}}),movementSaveContext({failure:{conditions:[{name:'Prone'}]}})]){
+  assert.equal(resolveRolledEffectSave(actor,'reflex',10,20,[],[],undefined,{movement:unrelated}).total,resolveRolledEffectSave(plain,'reflex',10,20).total);
+ }
+ assert.equal(resolveRolledEffectSave(actor,'reflex',10,20,['inflicts:dazzled']).total,resolveRolledEffectSave(plain,'reflex',10,20).total);
+}
+{
+ const sheet:CharacterSheet={...base,equipment:['Everair Mask (Lesser)'],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:0,wornItemRules:[]};
+ const actor=spawn(setWornItemRule(sheet,'equipment:cw3onzGfq0Ori5Mn',true)),plain=spawn(sheet);
+ assert.equal(resolveRolledEffectSave(actor,'fortitude',10,20,['inhaled','poison']).total,resolveRolledEffectSave(plain,'fortitude',10,20,['inhaled','poison']).total+1);
+ for(const traits of [['inhaled'],['poison'],['inhaled','disease']])assert.equal(resolveRolledEffectSave(actor,'fortitude',10,20,traits).total,resolveRolledEffectSave(plain,'fortitude',10,20,traits).total);
+ assert.equal(resolveRolledEffectSave(actor,'will',10,20,['inhaled','poison']).total,resolveRolledEffectSave(plain,'will',10,20,['inhaled','poison']).total);
+}
+console.log('Sun Goggles and Everair Mask: explicit condition-outcome and inhaled poison defense scopes');
