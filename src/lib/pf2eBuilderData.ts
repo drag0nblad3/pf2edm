@@ -1,3 +1,4 @@
+import {applyNativeChampionDeity} from './rules/progression/championDeity';
 import {linkNewAuthoredEquipment} from './compendium/authoredEquipmentIdentity';
 import {selectArcaneBond} from './rules/spellcasting/wizardArcaneBond';
 import {initialArmorInnovation,innovationArmorCatalog} from './rules/integration/inventorArmorInnovation';
@@ -44,9 +45,9 @@ import { wizardThesisChoice, wizardThesisFeatGrant } from './rules/spellcasting/
 
 import { resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
 import { canonicalFeatName, featKind } from './rulesFilter';
-import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, ancestryFeatBonusGrants, resolveAncestrySkillChoices, mergeAncestryLores, resolveGeneralTraining, resolveGnomeObsession, versatileFeatLanguages } from './ancestryFeatEffects';
+import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, ancestryFeatBonusGrants, resolveAncestrySkillChoices, mergeAncestryLores, ownedFixedAncestryLore, resolveGeneralTraining, resolveGnomeObsession, versatileFeatLanguages } from './ancestryFeatEffects';
 import { fixedHeritageFeats, fixedHeritageSkills, replaceableHeritageSkills, heritageAncestryHp, heritageNaturalWeapons } from './ancestryHeritageRules';
-import { auditAncestryFeatSlots, ancestryLanguagePlan, resolveAncestryVision } from './ancestryFeatSlots';
+import { auditAncestryFeatSlots, ancestryLanguagePlan, multilingualAllowance, resolveAncestryVision } from './ancestryFeatSlots';
 import { defaultAncestrySize } from './rules/combat/gridGeometry';
 import {validRangerTerrain} from './rules/integration/rangerTerrain';
 import { classArmorCategories, dedicationExtra, familiarCategory, resolveDedications, type DedicationResult } from './archetypeDedications';
@@ -177,7 +178,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     addFeat('Voice of Nature','Feature',1);
     addFeat('Wildsong','Feature',1);
   }
-  addFeat(bg.bonusFeat, 'Skill', 1);
+  addFeat(bg.bonusFeat, 'Skill', 1, 'Background grant');
   for(const name of fixedHeritageFeats(anc.name,heritage.name))addFeat(name,'Feature',1,'Heritage grant');
   const generalAudit = auditGeneralFeatSlots({...draft,trainedSkills:Array.from(new Set([...builderLockedSkills(draft),...draft.trainedSkills])),trainedLores:[bg.loreName,...(draft.trainedLores??[])],intelligence:mods.int},feats.map(f=>f.name));
   const archetypeAudit = auditDraftArchetypes(draft);
@@ -225,6 +226,13 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       const grant=classifyImportedFeat(name,'Skill',1);
       feats.push({...grant,id:obsessionFeat.id+'-'+name.toLowerCase().replace(/ /g,'-'),extra:obsessionLore,slot:'Gnome Obsession grant'});
     }
+  }
+  // Fixed Additional Lore children are granted by the acquired ancestry
+  // feat, not purchased from a skill/general slot.
+  for(const row of ownedFixedAncestryLore(feats,lvl)){
+    if(!row.additional)continue;
+    const grant=classifyImportedFeat('Additional Lore','Skill',row.root.level,row.name);
+    feats.push({...grant,id:row.root.id+'-additional-lore',extra:row.name,slot:row.feat+' grant'});
   }
   const additionalMuse=cls.name==='Bard'?resolveAdditionalMuse(draft.subclassName,draft.bardAdditionalMuse,lvl,feats):undefined;
   if(additionalMuse){
@@ -580,7 +588,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     feats,
     specials,
     ...(cls.name === 'Alchemist' || featLower.has('alchemist dedication') ? { formulaBook: alchemistFormulaBook(draft, cls.name !== 'Alchemist') } : {}),
-    languages: [...new Set([...ancestryLanguagePlan(anc.name,heritage.name,mods.int,draft.additionalLanguages).languages,...versatileFeatLanguages(feats,heritage.name),...(order?['Wildsong']:[]),...dedications.languages])],
+    languages: ancestryLanguagePlan(anc.name,heritage.name,mods.int,draft.additionalLanguages,{access:draft.languageAccess,multilingual:multilingualAllowance(feats,skills.society.profRank,lvl),granted:[...versatileFeatLanguages(feats,heritage.name),...(order?['Wildsong']:[]),...dedications.languages]}).languages,
     equipment: draft.startingKit?[...draft.startingKit.equipment]:equipment,
     consumables: draft.startingKit?draft.startingKit.consumables.map(i=>({...i})):consumables,
     ...(innovationArmor?{equipmentSourceIds:{[innovationArmor.name]:innovationArmor.id}}:{}),
@@ -606,8 +614,11 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       `${bg.summary} Recently inducted into the ${draft.faction} faction in Absalom.`,
     personalHooks: draft.personalHooks.trim(),
     portraitColor: cls.portraitColor,
+    ...(draft.pcSprite?{pcSprite:draft.pcSprite}:{}),
+    ...(draft.portraitUrl?{portraitUrl:draft.portraitUrl}:{}),
     sessionsPlayed: [],
   });
+  sheet=applyNativeChampionDeity(sheet,draft.championDeity);
   if(draft.startingKit)sheet=linkNewAuthoredEquipment(sheet);
   if(draft.bondedItemName)sheet={...sheet,daily:selectArcaneBond(sheet,sheet.daily??{},draft.bondedItemName)};
   onLandSpeed?.(observeBuilderLandSpeed(sheet.id,anc.name,archiveHeritageLandSpeed(anc.name,heritage.name,anc.speedFt),feats,sheet.speedFt));

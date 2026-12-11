@@ -100,7 +100,7 @@ export function guardianInterceptOptions(state:readonly Combatant[],guardianId:s
  });
  const steps=endpoints('step');
  const mode=taunted&&!stay.length&&!steps.length?'stride':'step';
- const routes=(mode==='step'?steps:endpoints('stride')).flatMap(p=>{
+ const routes=(mode==='step'?steps:endpoints('stride')).flatMap<InterceptOption>(p=>{
   const route=safeDelegatedMove(state,guardianId,mode,p.x,p.y,g.strike!,p.path);
   return route&&adjacent(route.x,route.y,route.zFt)?[{x:route.x,y:route.y,mode,path:route.path}]:[];
  });

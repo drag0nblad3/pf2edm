@@ -23,6 +23,11 @@ export function publishedManeuverWeapon(a:Combatant,w:WeaponAttack,effect:Effect
   w.name===p.name&&!w.isRanged&&w.reload===0&&w.reachFt===p.reachFt&&[-2,0,2].includes(delta)&&
   w.damageDice===p.damageDice&&w.damageDie===p.damageDie&&w.damageBonus===p.damageBonus+delta&&w.damageType===p.damageType&&
   w.traits.length===p.traits.length&&new Set(w.traits).size===p.traits.length&&p.traits.every(t=>w.traits.includes(t))&&
-  w.attackEffects?.length===1&&w.attackEffects[0]===effect&&!w.propertyRunes.length&&
+  JSON.stringify(w.attackEffects)===JSON.stringify('attackEffects' in p?p.attackEffects:[effect])&&!w.propertyRunes.length&&
   packets?.length===p.packets.length&&p.packets.every((part,i)=>packets[i].formula===part.formula&&packets[i].type===part.type&&!packets[i].category);
+}
+
+/** A mixed maneuver profile does not itself authorize the remaining hit effects. */
+export function publishedMixedManeuver(a:Combatant,w:WeaponAttack):boolean{
+ return (w.attackEffects?.length??0)>1&&(['grab','knockdown','improved-grab'] as const).some(effect=>publishedManeuverWeapon(a,w,effect));
 }

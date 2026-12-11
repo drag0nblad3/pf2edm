@@ -43,3 +43,12 @@ export function resolveChallengeCheck(pc:CharacterSheet,skill:SkillKey,dc:number
  if(!Number.isSafeInteger(baseModifier))return;
  return resolveCheck({baseModifier,dc},roll);
 }
+
+/** Common session actor selection, preserving explicit selection and background preference. */
+export function sessionChallengeActor(party:readonly CharacterSheet[],selectedId:string|undefined,auto:boolean,skill?:SkillKey,bgKeyword?:string){
+ if(!auto)return party.find(pc=>pc.id===selectedId&&canParticipate(pc));
+ if(skill)return bestChallengeActor(party,skill);
+ const eligible=party.filter(canParticipate);
+ const keyword=bgKeyword?.toLowerCase();
+ return (keyword?eligible.find(pc=>`${pc.background} ${pc.backgroundSummary} ${pc.personalHooks} ${pc.className}`.toLowerCase().includes(keyword)):undefined)??eligible[0];
+}

@@ -136,17 +136,17 @@ export const FrontierSiegesAndEpilogue: React.FC<FrontierSiegesAndEpilogueProps>
           {siegeReadiness.ok && (
             <div className="space-y-3">
               <div className="text-xs text-[#9CA3AF]">
-                Level {siegeReadiness.level} · Readiness: <strong className="text-[#E5B85C]">{siegeReadiness.readinessTier}</strong> ({siegeReadiness.metChecks.length}/3 checks met)
+                Level {siegeReadiness.level} · Readiness: <strong className="text-[#E5B85C]">{siegeReadiness.readinessTier}</strong> ({(siegeReadiness.metChecks??[]).length}/3 checks met)
               </div>
               <p className="text-sm text-[#D1D5DB]">{siegeReadiness.commandBrief}</p>
 
               <div className="space-y-2 text-xs">
-                {siegeReadiness.metChecks.map((m) => (
+                {(siegeReadiness.metChecks??[]).map((m) => (
                   <div key={m.id} className="rounded-lg bg-[#11141B] border border-[#62C38E]/30 p-2.5 text-[#D1D5DB]">
                     <strong className="text-[#62C38E]">Ready:</strong> {m.benefit}
                   </div>
                 ))}
-                {siegeReadiness.unmetChecks.map((u) => (
+                {(siegeReadiness.unmetChecks??[]).map((u) => (
                   <div key={u.id} className="rounded-lg bg-[#11141B] border border-white/10 p-2.5 text-[#9CA3AF]">
                     <strong>Unmet ({u.id}):</strong> Requires {u.requirement.buildingFamily ? `${u.requirement.buildingFamily} T${u.requirement.minTier}` : u.requirement.factionTreaty || u.requirement.legendaryProject}
                   </div>
@@ -311,7 +311,7 @@ export const FrontierSiegesAndEpilogue: React.FC<FrontierSiegesAndEpilogueProps>
         <section className="lg:col-span-2 rounded-xl bg-[#1A1F2B] border border-white/10 p-5 space-y-4">
           <SideCampaignPlaceholder
             title={epiloguePreview.title}
-            subtitle={`Path: ${epiloguePreview.policyLabel} · Settlement Tier ${epiloguePreview.settlementTier} · ${epiloguePreview.completedWonders.length} Wonders`}
+            subtitle={`Path: ${epiloguePreview.policyLabel} · Settlement Tier ${epiloguePreview.settlementTier} · ${(epiloguePreview.completedWonders??[]).length} Wonders`}
             aspect="card"
             slotLabel="Ending Tableau Placeholder"
           />
@@ -322,7 +322,7 @@ export const FrontierSiegesAndEpilogue: React.FC<FrontierSiegesAndEpilogueProps>
           <div className="pt-3 border-t border-white/10 space-y-2">
             <h4 className="font-display text-sm font-bold text-[#F3F4F6]">Six-Faction Frontier Legacy</h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-              {epiloguePreview.factionSummaries.map((f) => (
+              {(epiloguePreview.factionSummaries??[]).map((f:{factionId:string;allied:boolean;summary:string}) => (
                 <div key={f.factionId} className="rounded-lg bg-[#11141B] border border-white/10 p-3 space-y-1">
                   <div className="font-semibold text-[#F3F4F6]">
                     {FRONTIER_FACTION_LABELS[f.factionId]} ·{' '}

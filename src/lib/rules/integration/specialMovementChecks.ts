@@ -1,4 +1,5 @@
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {commanderTrainingSpeed,MOUNTAINEERING_TRAINING} from './commanderTacticAuthority';
 import {constructClimbSpeed} from './constructCompanion';
 import {jumpCells,chooseJumpLanding,longJumpDistance,quickJumpAssurance} from '../combat/jumping';
 import {getTileElevationFt,tileKey} from '../combat/gridGeometry';
@@ -55,7 +56,7 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  const assured=i.action.context.facts['movement.assured']===true;
  const speed=climb?movementAllowanceFt(actor,state,'stride'):0;
  // Ordinary modeled surfaces do not require a check from a creature with an acquired climb Speed.
- if(climb&&timedConsumableClimbSpeed(actor.conditions)!==undefined)return {...result(),budgetFt:movementAllowanceFt(actor,state,'climb')};
+ if(climb&&(timedConsumableClimbSpeed(actor.conditions)!==undefined||commanderTrainingSpeed(actor,MOUNTAINEERING_TRAINING)!==undefined))return {...result(),budgetFt:movementAllowanceFt(actor,state,'climb')};
  if(climb&&!assured&&skillMovementHasFullSpeed(actor,'climb'))return {...result(),budgetFt:speed};
  const fixed=assured?resolveSkillAssurance(actor,skill,dc):undefined;
  if(assured&&!fixed)return result([],[],true);

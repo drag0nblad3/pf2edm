@@ -79,7 +79,7 @@ export function levelAdvancementRequirements(pc:CharacterSheet,draft:LevelAdvanc
   return {
     boostCount:draft.toLevel%5===0?4:0,
     intelligenceGrant: draft.toLevel%5===0&&draft.boosts.includes('int')&&(pc.attributes.int<4||!!pc.iconicPartialBoosts?.includes('int')),
-    intelligenceLanguageOptions:advancementLanguageOptions(pc.ancestry,pc.heritage,pc.languages),
+    intelligenceLanguageOptions:advancementLanguageOptions(pc.ancestry,pc.heritage,pc.languages,Array.isArray(pc.creationRecord?.classChoices?.['Language Access'])?pc.creationRecord.classChoices['Language Access']:[]),
     skillSlots:skillIncreaseChoiceSlots(pc.className,classSkillBase(pc,draft).skills,draft.toLevel,style)!,
     featSlots:advancementFeatSlots(pc.className,draft.toLevel,freeArchetype)!.map((slot,index)=>({...slot,index})),
     classFeatures:classLevelFeatureRequirements(pc.className,draft.toLevel)!.map(g=>({...g,

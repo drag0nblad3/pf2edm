@@ -1,3 +1,4 @@
+import {openingMoveProfile} from './gunslingerOpeningMove';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {constructClimbSpeed,ownedConstructClimb,isPrototypeConstruct,ownedConstructFly} from './constructCompanion';
 import {reviewedSwimTurn} from '../combat/waterMovement';
@@ -82,7 +83,7 @@ return createMovementWindowHandler<Combatant[]>({
     }
     const profile=movementTraversalProfile(actor,mode,state,geometry.encounter,geometry.tileMap);
     const foes=blockingMovementEnemies(actor,to,state);
-    const allowance=movementAllowanceFt(actor,state,mode,mode==='fly'?reviewedFlySpeed(actor):undefined);
+    const allowance=movementAllowanceFt(actor,state,mode,mode==='fly'?reviewedFlySpeed(actor):undefined,openingMoveProfile(invocation.action.definition.id)?.stepDistance);
     const waived=mode==='tumble'&&!!ownedArchetypeGrant(actor,'acrobat')&&progress.tumbleTerrainWaived!==false;
     const step=movementTraversalStep(actor,from,to,geometry.tileMap,profile,diagonalSteps(actor),progress.ruggedUsed,foes.length>0&&!waived);
     // A normal success on an optimistic route must afford the entire crossing
