@@ -136,6 +136,9 @@ import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/s
  assert.equal(aidResult.state.find(c=>c.id===p.id)?.conditions.some(c=>c.name==='Dying'),false);
  assert.equal(aidResult.state.find(c=>c.id===p.id)?.conditions.find(c=>c.name==='Wounded')?.value,2);
  assert.equal(aidResult.state.find(c=>c.id===p.id)?.currentHp,0);
+ const untrained={...m,skillRanks:{...m.skillRanks,medicine:0 as const},skills:{...m.skills,medicine:0}};
+ const untrainedPreview=previewBasicAction(initialCombatantSnapshot([untrained,dyingPatient]),aid,geometry);
+ assert.ok(untrainedPreview.route==='resolver'&&untrainedPreview.result.allowed,'Administer First Aid is an untrained Medicine action');
  const aidFail=dispatchCombatAction(initialCombatantSnapshot([m,dyingPatient]),aid,0,geometry,{next:()=>0}).snapshot;
  assert.equal(aidFail.state.find(c=>c.id===p.id)?.conditions.find(c=>c.name==='Dying')?.value,3);
  const aidVisit=doctorsFirstAidVisitRequest('visit-first-aid',doctor.id,p.id,3,1,'stabilize');
