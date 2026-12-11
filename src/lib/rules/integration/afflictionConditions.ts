@@ -145,7 +145,7 @@ export function settlePersistentAfflictionTreatment(conditions:readonly Conditio
  const b=bind(carrier,recipientId),o=carrier.affliction.occurrence;
  const stage=b.review.definition.stages[o.lifecycle.stage-1];
  // A rolled short interval cannot authorize eight hours of treatment.
- if(!stage||b.review.definition.kind==='disease'&&(stage.intervalDie!==undefined||work.startedAt<o.lifecycle.nextSaveAt-stage.intervalSeconds))return;
+ if(!stage||work.completedAt>=dueAt(carrier)||b.review.definition.kind==='disease'&&(stage.intervalDie!==undefined||work.startedAt<o.lifecycle.nextSaveAt-stage.intervalSeconds))return;
  const treatment=resolveAfflictionTreatment(treatmentTarget(b,o),practitioner,work,carrier.affliction.treatment?[carrier.affliction.treatment]:[]);
  if(!treatment)return;
  const next=conditions.map(c=>c===carrier?{...carrier,affliction:{...carrier.affliction,treatment}}:c);
@@ -156,7 +156,7 @@ export function persistentPoisonChoices(conditions:readonly ConditionInstance[],
  if(!time(nowSeconds)||persistentAfflictionIssue(conditions,recipientId))return [];
  return conditions.filter(isCarrier).flatMap(c=>{
   const b=bind(c,recipientId),o=c.affliction.occurrence;
-  if(b.review.definition.kind!=='poison'||o.lifecycle.onsetPending||o.lifecycle.startedAt>nowSeconds||o.lifecycle.nextSaveAt<=nowSeconds||c.affliction.treatment)return [];
+  if(b.review.definition.kind!=='poison'||o.lifecycle.onsetPending||o.lifecycle.startedAt>nowSeconds||dueAt(c)<=nowSeconds||c.affliction.treatment)return [];
   return [{id:o.lifecycle.instanceId,source:b.review.definition.id,dc:b.dc}];
  });
 }
