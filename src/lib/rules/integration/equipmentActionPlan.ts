@@ -1,4 +1,5 @@
 import { changeOrdinaryHeldItem } from '../../combatCarriedItems';
+import {ownsClassChoice} from '../imports/classChoiceAuthority';
 import {manipulateThreats} from './manipulateReactionDriver';
 export {manipulateThreats,createManipulateReactionDriver} from './manipulateReactionDriver';
 import {isPublishedReloadWeaponId,publishedReloadEquipmentOwner,publishedPhysicalWeaponHands,publishedPhysicalShield} from './publishedReloadStock';
@@ -22,7 +23,7 @@ import {ENEMY_RELOAD_TWO,ENEMY_REGRIP,ordinaryEnemyReload,enemyReloadRequest,ene
 export {enemyReloadRequest} from './enemyEquipmentRecovery';
 
 export const COVERED_RELOAD='actions:gBhWEy3ToxQeCLQm' as const;
-export const hasCoveredReload=(actor:Combatant)=>actor.side==='pc'&&actor.className==='Gunslinger'&&!!actor.feats?.some(f=>f.publishedFeatSourceId===COVERED_RELOAD&&f.level===1&&f.actions===1)&&!!actor.feats?.some(f=>f.publishedFeatSourceId==='class-features:QWXvksGJhOjXbBqi'&&f.level===1);
+export const hasCoveredReload=(actor:Combatant)=>actor.side==='pc'&&actor.className==='Gunslinger'&&!actor.masterCombatantId&&ownsClassChoice(actor,{className:'Gunslinger',level:1,parentId:'class-features:LDqVxLKrwEqSegiu',choiceId:'class-features:QWXvksGJhOjXbBqi',action:{id:COVERED_RELOAD,cost:1}});
 export const CROSSBOW_ACE_COVER='activity:crossbow-ace-cover' as const;
 export const CROSSBOW_ACE_DIVERSION='activity:crossbow-ace-diversion' as const;
 const isCrossbowAce=(id:string)=>id===CROSSBOW_ACE_COVER||id===CROSSBOW_ACE_DIVERSION;
