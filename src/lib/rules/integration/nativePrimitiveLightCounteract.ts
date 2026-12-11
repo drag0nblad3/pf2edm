@@ -26,7 +26,7 @@ export function nativePrimitiveLightCounteract(lookup:(id:string)=>ActionDefinit
   if(!i||i.mode!=='ordinary'||!registered||!equalJson(json(registered),json(action))||v.effect.scope!=='target'||!v.targetId||!c.targetIds.includes(v.targetId)||!valid(v.effect.data))throw Error('Unbound light counteract invocation');
   return {instance:i,originId:c.actorId,targetId:v.targetId,...plan(state,c.actorId,v.targetId)};
  }
- return {contract:{maxPlanOccurrences:1,handler:{type:LIGHT_COUNTERACT_CHANGE,targetScoped:true,
+ return {contract:{maxPlanOccurrences:1,independentOfEmptyOutcome:true,handler:{type:LIGHT_COUNTERACT_CHANGE,targetScoped:true,
   validate(state,v){try{invoke(state,v);return [];}catch(e){return [{code:'light-counteract-preflight',ruleId:v.effect.id,message:String(e)}];}},
   begin(state,v,random){
    const {instance,originId,targetId,targets,bonus}=invoke(state,v);
