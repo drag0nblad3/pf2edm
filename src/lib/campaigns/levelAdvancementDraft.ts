@@ -1,9 +1,11 @@
+import {projectClassSkillFloors} from '../classSkillFloors';
 import type { AttributeKey, CharacterSheet, ImportedFeat } from '../../types/pf2e';
 import { classLevelFeatureRequirements, classSubclassGrantTargets, classLiteralActionGrantTargets, classSourceFacts, characterSourceRevision } from '../characterSourceFacts';
 import { advanceCharacterSkillChoices, trainIntelligenceSkill, type SkillAdvancementChoice } from '../skillAdvancement';
 import { advancementFeatSlots,settleAdvancementFeatChoices, type AdvancementFeatPick } from '../advancementFeatChoices';
 import { swashbucklerStyleSkill } from '../generalFeatSlots';
 import { acquiredClassFeatureEdges, passiveClassEdgeFeat } from '../compendium/classFeatureIdentity';
+import { classLiteralFeatGrantRecords } from '../compendium/directClassFeatureGrants';
 import { ownedMaximumHpDelta } from '../rules/imports/ownedVitalityRuntime';
 import { advancementLanguageOptions } from '../ancestryFeatSlots';
 import { skillIncreaseChoiceSlots } from '../skillAdvancement';
@@ -47,6 +49,7 @@ export interface LevelAdvancementDraft {
   repertoireChoices?:RepertoireAdvanceChoices;
   preparedBookChoices?:PreparedBookChoices;
   oracleAccessChoice?:OracleAccessChoice;
+  newApparition?:string;
 }
 
 export function createLevelAdvancementDraft(pc:CharacterSheet):LevelAdvancementDraft|undefined {
@@ -63,6 +66,11 @@ export function levelDraftMatchesActor(pc:CharacterSheet,draft:LevelAdvancementD
     draft.sourceRevision===expected.sourceRevision&&Array.isArray(draft.boosts)&&Array.isArray(draft.skillChoices)&&Array.isArray(draft.featChoices);
 }
 
+function classSkillBase(pc:CharacterSheet,draft:LevelAdvancementDraft){
+ const choice=resolveClassAdvancementChoices(pc,draft.toLevel,draft.classChoices);
+ return projectClassSkillFloors(pc,draft.toLevel,choice.ok?[...choice.tagged.values()].flat():[]);
+}
+
 /** Recompute requirements from the current actor and pinned source on resume.
  * A draft can be incomplete; this view never advances the character. */
 export function levelAdvancementRequirements(pc:CharacterSheet,draft:LevelAdvancementDraft,freeArchetype=false){
@@ -72,7 +80,7 @@ export function levelAdvancementRequirements(pc:CharacterSheet,draft:LevelAdvanc
     boostCount:draft.toLevel%5===0?4:0,
     intelligenceGrant: draft.toLevel%5===0&&draft.boosts.includes('int')&&(pc.attributes.int<4||!!pc.iconicPartialBoosts?.includes('int')),
     intelligenceLanguageOptions:advancementLanguageOptions(pc.ancestry,pc.heritage,pc.languages),
-    skillSlots:skillIncreaseChoiceSlots(pc.className,pc.skills,draft.toLevel,style)!,
+    skillSlots:skillIncreaseChoiceSlots(pc.className,classSkillBase(pc,draft).skills,draft.toLevel,style)!,
     featSlots:advancementFeatSlots(pc.className,draft.toLevel,freeArchetype)!.map((slot,index)=>({...slot,index})),
     classFeatures:classLevelFeatureRequirements(pc.className,draft.toLevel)!.map(g=>({...g,
       subclassTargets:g.sourceId?classSubclassGrantTargets(pc.className,pc.subclass??'',draft.toLevel,g.sourceId):undefined,
@@ -99,6 +107,7 @@ export function stageLevelSkillChoices(
   if(attributes.some(k=>!Number.isSafeInteger(delta[k])||delta[k]<0||delta[k]>1||
     delta[k]!== (draft.boosts.includes(k)&&(pc.attributes[k]<4||pc.iconicPartialBoosts?.includes(k))?1:0)))
     return {ok:false as const,reason:'Attribute projection does not match the boost choices'};
+  pc=classSkillBase(pc,draft);
   if(delta.int===0){
     if(draft.intelligenceTraining||draft.intelligenceLanguage)return {ok:false as const,reason:'No full Intelligence increase at this level'};
     const settled=advanceCharacterSkillChoices(pc,draft.toLevel,delta,draft.skillChoices);
@@ -178,11 +187,15 @@ export function stageDirectClassFeatures(pc:CharacterSheet,staged:CharacterSheet
     const guardian=grant.sourceId===TOUGH_TO_KILL&&draft?stageGuardianDiehard(character):undefined;
     if(!edge||grant.choices.length&&!extra||grant.grants.length&&!targets&&!actionChildren&&!skillChild&&!blessing&&!fork&&!second&&!adept&&!guardian&&!commander&&!epithet){unresolved.push(grant);continue;}
     const saveChoice=classSaveChoiceEdge(grant)&&extra?settleClassSaveChoice(pc,character,extra):undefined;
+    const featTargets=draft&&grant.sourceId&&grant.grants.length?classLiteralFeatGrantRecords(pc.className,staged.level,grant.sourceId):undefined;
+    const taggedTargets=grant.sourceId&&selected?.ok?selected.tagged.get(grant.sourceId):undefined;
     if(classSaveChoiceEdge(grant)&&!saveChoice){unresolved.push(grant);continue;}
     const parent=passiveClassEdgeFeat(edge);
     if(!parent){unresolved.push(grant);continue;}
-    const record:ImportedFeat={...parent,id:'class-edge:'+edge.classId+':'+edge.edge,
-      ...(extra?{extra}:{}),summary:'Mandatory class feature acquired at level '+edge.level};
+    const parentId='class-edge:'+edge.classId+':'+edge.edge;
+    const embedded=taggedTargets?.find(t=>t.id===parentId&&t.publishedFeatSourceId===grant.sourceId);
+    const record:ImportedFeat={...parent,id:parentId,
+      ...(embedded?.extra?{extra:embedded.extra}:extra?{extra}:{}),summary:'Mandatory class feature acquired at level '+edge.level};
     const children:ImportedFeat[]=(targets??[]).flatMap(target=>target?[{
       id:record.id+':grant:'+target.childId,name:target.childName,category:'Feature' as const,level:edge.level,
       actions:'passive' as const,ruleStatus:'resolved' as const,publishedFeatSourceId:target.childId,sourceBook:target.childBook,
@@ -195,12 +208,13 @@ export function stageDirectClassFeatures(pc:CharacterSheet,staged:CharacterSheet
     if(fork)children.push(...fork.children);
     if(second)children.push(...second.children);
     if(adept)children.push(adept.child);
-    if(guardian)children.push(...guardian);
-    if(commander)children.push(...commander.children);
+    if(guardian&&!featTargets)children.push(...guardian);
+    if(commander&&!taggedTargets)children.push(...commander.children);
+    children.push(...(featTargets??[]),...(taggedTargets??[]).filter(t=>t.id!==parentId));
     const updated=addMandatoryFeatures(epithet?.character??blessing?.character??fork?.character??second?.character??(adept?adept.character:undefined)??saveChoice??character,[record,...children]);
     if(!updated){unresolved.push(grant);continue;}
     if(updated!==character)highlights.push('Class feature: '+edge.sourceName+(saveChoice?' — '+extra+' mastery':children.length?' — '+children.map(c=>c.name).join(', '):'')+(adept&&adept.child.summary.includes('manually')?' (manual benefit)':''));
-    character=commander?{...updated,daily:ensureDailyResources(updated)}:updated;
+    character=commander||taggedTargets&&pc.className==='Commander'?{...updated,daily:ensureDailyResources(updated)}:updated;
   }
   return {ok:true as const,character,highlights,unresolved};
 }
