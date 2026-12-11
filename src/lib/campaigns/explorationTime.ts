@@ -1,4 +1,5 @@
 import {ownsActionSource} from '../rules/exploration/authoredSkillActions';
+import {rankedActivityTime} from '../rules/exploration/skillActivityTime';
 import type {CharacterSheet,SessionNode,ExplorationMapConfig,ExplorationHotspot,SkillKey,SessionModule,SpellEntry} from '../../types/pf2e';
 import {gameTimeTicks,advanceMinutes,newRestClock,formatDuration,type RestClock} from '../restTracking';
 
@@ -31,11 +32,10 @@ const rankTimeRules=[{
 }] as const;
 function skillActivityMinutes(action:TimedSkillAction['checkAction'],minutes:number,actor?:CharacterSheet,actualSkill?:SkillKey){
  if(actor&&actualSkill&&action){
-  const rank=actor.skills?.[actualSkill]?.profRank??0;
   for(const row of rankTimeRules){
-   if(row.actions.some(a=>a===action)&&row.skills.some(s=>s===actualSkill)&&ownsActionSource(actor,row.source)&&[2,4,6,8].includes(rank)){
-    return Math.min(minutes,row.minutesByRank[rank as keyof typeof row.minutesByRank]);
-   }
+   if(!row.actions.some(a=>a===action))continue;
+   const cap=rankedActivityTime(actor,actualSkill,row);
+   if(cap!==undefined)return Math.min(minutes,cap);
   }
  }
  const rule=timeRules.find(r=>r.action===action);
