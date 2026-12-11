@@ -41,7 +41,7 @@ export function isOrdinaryHealingConsumable(item:ConsumableItem|undefined):item 
   !item.appliesConditionToSelf&&!item.partyBuffCondition&&!item.removesConditions?.length&&!item.riderManual&&(!hasReviewedHealingDoseEffectSource(item)||!!healingDoseEffect(item));
 }
 /** The same owned drink transaction can apply an effect without healing HP. */
-export function isNativeDrinkConsumable(item:ConsumableItem|undefined):item is ConsumableItem{
+export function isNativeDrinkConsumable(item:ConsumableItem|undefined):boolean{
  return isOrdinaryHealingConsumable(item)||!!item&&!!preventiveDoseEffect(item)&&
   !item.damageFormula&&!item.damageType&&!item.autoHit&&!item.splashDamage&&!item.persistentDamage&&!item.appliesConditionToTarget&&
   !item.appliesConditionToSelf&&!item.partyBuffCondition&&!item.removesConditions?.length&&!item.riderManual;
@@ -55,7 +55,7 @@ export function healingDoseReadiness(actor:Combatant,item:ConsumableItem):{held:
 function itemFor(actor:Combatant,itemId:string){
  const items=(actor.consumables??[]).filter(i=>i.id===itemId);
  const item=items.length===1?items[0]:undefined;
- return isNativeDrinkConsumable(item)&&Number.isSafeInteger(item.quantity)&&Number.isSafeInteger(item.usedThisSession)&&
+ return item&&isNativeDrinkConsumable(item)&&Number.isSafeInteger(item.quantity)&&Number.isSafeInteger(item.usedThisSession)&&
   item.usedThisSession>=0&&item.quantity>item.usedThisSession?item:undefined;
 }
 export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,itemId:string,g:StrikeGeometry,random:RandomSource,decision?:ReactionDecision,recipientId=actorId){
