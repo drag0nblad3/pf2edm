@@ -1,3 +1,4 @@
+import './campaign-prying-tools.cases';
 import assert from 'node:assert/strict';
 import type {CharacterSheet} from '../src/types/pf2e';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';

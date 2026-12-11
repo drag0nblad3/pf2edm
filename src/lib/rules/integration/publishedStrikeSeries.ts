@@ -15,8 +15,22 @@ const profiles=[
  {root:'pathfinder-monster-core:qlxVPpwVFw5qIVQM',item:'IuK4DrLEyP6BmKi2',name:'Draconic Frenzy',text:'The flame drake makes two Fangs Strikes and one Tail Strike in any order.',weapons:['Fangs','Fangs','Tail'],min:3,penalty:0,count:'each',timing:'sequential'},
  {root:'pathfinder-monster-core:aYDbWuOj66nve8r4',item:'rw75XVfj9XlY7JGq',name:'Draconic Frenzy',text:'The jungle drake makes one Fangs Strike and two Stinger Strikes in any order.',weapons:['Fangs','Stinger','Stinger'],min:3,penalty:0,count:'each',timing:'sequential'},
  {root:'pathfinder-monster-core:2SixuEUfKpEyfOEY',item:'QmJkEvQgW1G9i7g9',name:'Draconic Frenzy',text:'The frost drake makes two Fangs Strikes and one Tail Strike in any order.',weapons:['Fangs','Fangs','Tail'],min:3,penalty:0,count:'each',timing:'sequential'},
+ {root:'pathfinder-monster-core:7Uf4Q9w3dCDEV30e',item:'aJ5Jw0ozWjNooF13',name:'Draconic Frenzy',text:"The dragon makes two claw Strikes and one wing Strike in any order.",weapons:["Claw","Claw","Wing"],min:3,penalty:0,count:'each',timing:'sequential'},
+ {root:'pathfinder-monster-core-2:X4zhNBhgxE74TPb5',item:'foIbgbTavh92IEGM',name:'Draconic Frenzy',text:"The dragon makes two claw Strikes and one tail Strike in any order.",weapons:["Claw","Claw","Tail"],min:3,penalty:0,count:'each',timing:'sequential'},
+ {root:'pathfinder-monster-core:DQbHmsmYuodcQ2KC',item:'IUwmirxfv4K0PcJf',name:'Draconic Frenzy',text:"The dragon makes two claw Strikes and one tail Strike in any order.",weapons:["Claw","Claw","Tail"],min:3,penalty:0,count:'each',timing:'sequential'},
+ {root:'pathfinder-monster-core:5lbXQ6MSn4AndglU',item:'Iv8LMCTGw5NLD5aD',name:'Draconic Frenzy',text:"The dragon makes two claw Strikes and one horn Strike in any order.",weapons:["Claw","Claw","Horn"],min:3,penalty:0,count:'each',timing:'sequential'},
+ {root:'pathfinder-monster-core-2:EhDNktwbMsq9C4yl',item:'Zhqu3PdvrWKykPMZ',name:'Draconic Frenzy',text:"The dragon makes two claw strikes and one tail strike in any order.",weapons:["Claw","Claw","Tail"],min:3,penalty:0,count:'each',timing:'sequential'},
+ {root:'pathfinder-monster-core-2:Z3qKSY1HK2wP9UVl',item:'tFsdlv6jCbltJ3u3',name:'Draconic Frenzy',text:"The dragon makes two claw Strikes and one tail Strike in any order.",weapons:["Claws","Claws","Tail"],min:3,penalty:0,count:'each',timing:'sequential'},
+ {root:'pathfinder-monster-core:kLhBdqKOMHDGjdFz',item:'Vst7qvKg3u5uhWKG',name:'Draconic Frenzy',text:"The dragon turtle makes two Claw Strikes and one Jaws Strike in any order.",weapons:["Claw","Claw","Jaws"],min:3,penalty:0,count:'each',timing:'sequential'},
+ {root:'pathfinder-monster-core:8JbgbskxcU0EloJX',item:'WMdK1rdUjXn9ZjQJ',name:'Draconic Frenzy',text:"The dragon makes two claw Strikes and one tail Strike in any order.",weapons:["Claws","Claws","Tail"],min:3,penalty:0,count:'each',timing:'sequential'},
+ {root:'pathfinder-monster-core-2:Akp3E1BEO0pTsTWY',item:'O6kyu3EStwpikOKy',name:'Draconic Frenzy',text:"The dragon makes two claw Strikes and one tail Strike in any order.",weapons:["Claw","Claw","Tail"],min:3,penalty:0,count:'each',timing:'sequential'},
+ {root:'pathfinder-monster-core-2:vj3LHkt40wGtJ3W1',item:'jJAaOJxctRpOQvaI',name:'Draconic Frenzy',text:"The dragon makes two claw Strikes and one wing Strike in any order.",weapons:["Claw","Claw","Wing"],min:3,penalty:0,count:'each',timing:'sequential'},
+ {root:'pathfinder-monster-core:6IBevff4lJOFl539',item:'1UjhkCYjIvtSrb71',name:'Draconic Frenzy',text:"The dragon makes two claw Strikes and one wing Strike in any order.",weapons:["Claws","Claws","Wing"],min:3,penalty:0,count:'each',timing:'sequential'},
+ {root:'pathfinder-monster-core:qtwhQEehDrMoWusV',item:'wlFjZPNirGsmZHEX',name:'Draconic Frenzy',text:"The dragon makes two claw Strikes and one tail Strike in any order.",weapons:["Claw","Claw","Tail"],min:3,penalty:0,count:'each',timing:'sequential'},
+ {root:'pathfinder-monster-core-2:wjcBIL5AuLGaYYXV',item:'Vwzh2ZT18smQFh7V',name:'Draconic Frenzy',text:"The dragon makes two claw Strikes and one tail Strike in any order.",weapons:["Claw","Claw","Tail"],min:3,penalty:0,count:'each',timing:'sequential'},
+ {root:'pathfinder-monster-core:CXoAvRxBt3bJ5IZQ',item:'HCxDD7AHLDXLnBaG',name:'Draconic Frenzy',text:"The dragon makes two claw Strikes and one tail Strike in any order.",weapons:["Claw","Claw","Tail"],min:3,penalty:0,count:'each',timing:'sequential'},
 ] as const;
-export type StrikeSeriesSelection={targetIds:string[];weaponIds:string[]};
+export type StrikeSeriesSelection={targetIds:string[];weaponIds:string[];stepTargetIds?:string[]};
 const prefix='Published rule (manual unless separately automated): ';
 const normalize=(s:string)=>s.trim().replace(/\s+/g,' ');
 export function bindPublishedStrikeSeries(actor:Combatant,g:StrikeGeometry){
@@ -40,16 +54,24 @@ export function bindPublishedStrikeSeries(actor:Combatant,g:StrikeGeometry){
  return {sourceId:p.root+'/item:'+p.item,name:p.name,weaponIds,min:p.min,penalty:p.penalty,mapCount:p.count,mapTiming:p.timing};
 }
 type SeriesBinding=NonNullable<ReturnType<typeof bindPublishedStrikeSeries>>;
-export function publishedSeriesTargets(b:SeriesBinding,targets:readonly string[],weapons:readonly string[]):string[]|undefined{
+export function publishedSeriesTargets(b:SeriesBinding,targets:readonly string[],weapons:readonly string[],stepTargetIds?:unknown):string[]|undefined{
  if(weapons.length<b.min||weapons.length>b.weaponIds.length||new Set(targets).size!==targets.length)return;
- if(b.mapTiming==='deferred')return targets.length===weapons.length&&weapons.every((w,i)=>w===b.weaponIds[i])?[...targets]:undefined;
+ if(b.mapTiming==='deferred')return stepTargetIds===undefined&&targets.length===weapons.length&&weapons.every((w,i)=>w===b.weaponIds[i])?[...targets]:undefined;
  if(weapons.length!==b.weaponIds.length||[...weapons].sort().join('|')!==[...b.weaponIds].sort().join('|'))return;
+ // Keep the root target contract unique. A separate ordered allocation
+ // names one already-declared recipient per child, with no unused recipients.
+ if(stepTargetIds!==undefined){
+  if(!Array.isArray(stepTargetIds)||stepTargetIds.length!==weapons.length||
+     stepTargetIds.some(t=>typeof t!=='string'||!targets.includes(t))||
+     JSON.stringify([...new Set(stepTargetIds)])!==JSON.stringify(targets))return;
+  return [...stepTargetIds];
+ }
  if(targets.length===1)return weapons.map(()=>targets[0]);
  if(targets.length===weapons.length)return [...targets];
 }
-export function publishedStrikeSeriesIssues(state:readonly Combatant[],actorId:string,targets:readonly string[],weapons:readonly string[],g:StrikeGeometry):string[]{
+export function publishedStrikeSeriesIssues(state:readonly Combatant[],actorId:string,targets:readonly string[],weapons:readonly string[],g:StrikeGeometry,stepTargetIds?:unknown):string[]{
  const actor=state.find(a=>a.id===actorId),b=actor&&bindPublishedStrikeSeries(actor,g);
- const steps=b&&publishedSeriesTargets(b,targets,weapons);
+ const steps=b&&publishedSeriesTargets(b,targets,weapons,stepTargetIds);
  if(!actor||!b||g.turnOwnerId!==actor.id||!steps)return ['Exact published Strike series, weapon and target selections required'];
  return steps.flatMap((t,i)=>strikePilotIssues(state,actor.id,t,weapons[i],g,'subordinate',0,false,STRIKE,true));
 }
@@ -59,6 +81,14 @@ export function choosePublishedStrikeSeries(actor:Combatant,state:readonly Comba
  const targets=state.filter(t=>t.side==='pc'&&!t.defeated&&unseenStateFor(t,actor)!=='undetected');
  if(b.mapTiming==='sequential'){
   for(const t of targets)if(!publishedStrikeSeriesIssues(state,actor.id,[t.id],b.weaponIds,g).length)return {targetIds:[t.id],weaponIds:[...b.weaponIds]};
+  // Each child may select a different known target, including a repeat.
+  // No target-dependent dice or hidden information enter the selection.
+  const steps=b.weaponIds.map(w=>targets.find(t=>!strikePilotIssues(state,actor.id,t.id,w,g,'subordinate',0,false,STRIKE,true).length)?.id);
+  if(steps.every((t):t is string=>t!==undefined)){
+   const unique=[...new Set(steps)];
+   return {targetIds:unique,weaponIds:[...b.weaponIds],stepTargetIds:steps};
+  }
+  return;
  }
  // Backtrack to match different weapon reaches; no use of unknown coordinates.
  function select(ids:string[],size:number):string[]|undefined{
@@ -70,5 +100,5 @@ export function choosePublishedStrikeSeries(actor:Combatant,state:readonly Comba
  for(let n=b.weaponIds.length;n>=Math.max(2,b.min);n--){const ids=select([],n);if(ids)return {targetIds:ids,weaponIds:b.weaponIds.slice(0,n)};}
 }
 export function publishedStrikeSeriesRequest(id:string,actorId:string,s:StrikeSeriesSelection):ActionRequest{
- return {id,actorId,actionId:'activity:published-strike-series',targetIds:s.targetIds,choices:{weaponIds:s.weaponIds}};
+ return {id,actorId,actionId:'activity:published-strike-series',targetIds:s.targetIds,choices:{weaponIds:s.weaponIds,...(s.stepTargetIds===undefined?{}:{stepTargetIds:s.stepTargetIds})}};
 }

@@ -1,10 +1,18 @@
 import {combatRepairIds,combatRepairEligible,createCombatRepairHandler} from './combatRepair';
+import {RESUSCITATE,nativeResuscitateEligible,createResuscitateHandler} from './nativeResuscitate';
+import {TREAT_POISON,nativePoisonTreatmentEligible,createPoisonTreatmentHandler} from './nativePoisonTreatment';
+import {FIRST_AID,nativeFirstAidEligible,createFirstAidHandler} from './nativeFirstAid';
+import {TREAT_CONDITION,PREPARE_CONDITION,nativeConditionTreatmentEligible,createConditionTreatmentHandler} from './nativeConditionTreatment';
+import {DOCTORS_VISITATION,DOCTORS_CONDITION_VISIT,DOCTORS_FIRST_AID_VISIT,DOCTORS_POISON_VISIT,doctorsVisitIds} from './medicActions';
+import {createMoveThenActionHandler} from './moveThenAction';
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {BATTLE_MEDICINE,nativeBattleMedicineEligible,createBattleMedicineHandler} from './nativeBattleMedicine';
 import {LONG_JUMP,createRunUpJumpHandler} from './runUpJump';
 import {CLEAN_PENALTY,cleanPenaltyEligible,createPenaltyRecoveryHandler} from './compiledPenaltyInteract';
 import {createOrdinaryAthleticsHandler,ordinaryAthleticsIds} from './ordinaryAthleticsActions';
 import {createRadialFollowupHandler} from './radialStrikeFollowup';
 import {planFirstActionExpiry} from '../effects/firstActionCondition';
+import {GUARDIAN_TAUNT,guardianTauntReady} from './guardianTaunt';
 import {createWeaponParryHandler} from './weaponParryAction';
 import {WEAPON_PARRY} from '../traits/weaponParry';
 import { projectCombatReadState } from './combatReadProjection';
@@ -69,6 +77,10 @@ localEffects.register(createWeaponParryHandler(geometry?.strike&&{encounterId:ge
  localEffects.register(createEquipmentHandler(geometry,mutate));
 localEffects.register(createManipulateSequenceHandler(geometry,mutate,id=>registry.action(id),(state,i)=>{
  const actor=actorFor(state,i.action.context.actorId),g=geometry?.strike;
+ if(i.action.definition.id===RESUSCITATE)return nativeResuscitateEligible(state,i,g);
+ if(i.action.definition.id===TREAT_POISON)return nativePoisonTreatmentEligible(state,i,g);
+ if(i.action.definition.id===FIRST_AID)return nativeFirstAidEligible(state,i,g);
+ if(i.action.definition.id===TREAT_CONDITION||i.action.definition.id===PREPARE_CONDITION)return nativeConditionTreatmentEligible(state,i,g);
  if(i.action.definition.id===BATTLE_MEDICINE)return nativeBattleMedicineEligible(state,i,g);
  if(combatRepairIds.includes(i.action.definition.id))return combatRepairEligible(state,i.action.context.actorId,i.action.context.targetIds[0],i.action.definition.id,i.action.context.facts['repair.assured']===true,g);
  if(i.action.definition.id===CLEAN_PENALTY)return cleanPenaltyEligible(state,i.action.context.actorId,i.action.context.targetIds[0],g);
@@ -77,6 +89,10 @@ localEffects.register(createManipulateSequenceHandler(geometry,mutate,id=>regist
 localEffects.register(createPenaltyRecoveryHandler(geometry));
 localEffects.register(createCombatRepairHandler(geometry));
 localEffects.register(createBattleMedicineHandler(geometry));
+localEffects.register(createConditionTreatmentHandler(geometry));
+localEffects.register(createFirstAidHandler(geometry));
+localEffects.register(createPoisonTreatmentHandler(geometry));
+localEffects.register(createResuscitateHandler(geometry));
 localEffects.register(createExploitHandler(geometry,mutate));
 localEffects.register(createWandHandler(geometry,mutate));
 localEffects.register(createChaliceHandler(geometry,mutate));
@@ -85,6 +101,10 @@ const rangedStart=createRangedStrikeStart(geometry,mutate,{[HEFT_CRATE]:(state,a
 const strikeWindows=geometry?.strike?createStrikeWindows(rangedStart.strikeGeometry!):undefined;
 localEffects.register(createConditionTransitionHandler(id=>registry.action(id),(state,actionId,actorId,targetId,phase)=>{
   const actor=actorFor(state,actorId);
+  if(actionId===GUARDIAN_TAUNT){
+   const g=geometry?.strike,target=targetId?actorFor(state,targetId):undefined;
+   return g?.turnOwnerId===actorId&&guardianTauntReady(actor,target,g.tileMap)?[]:[{code:'taunt-unavailable',ruleId:actionId,message:'Owned Taunt and enemy within 30 feet required'}];
+  }
   if(actionId===DEVOTED_GUARDIAN||actionId===ACTIVATE_DEFENSES){
    const g=geometry?.strike,target=targetId&&actorFor(state,targetId);
    const valid=!!g&&!!actor&&g.turnOwnerId===actorId&&!!target&&
@@ -174,18 +194,35 @@ localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,
 localEffects.register(createRunUpJumpHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createAstralPounceHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createScamperHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
+localEffects.register(createMoveThenActionHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!,id=>registry.action(id),()=>localEffects.ports(mutate),(actor,definition)=>doctorsVisitIds.includes(definition.id)&&!!ownedArchetypeGrant(actor,'doctorsVisitation')));
 const effectPorts=localEffects.ports(mutate);
 const riderOwner=geometry?.strike?.reviewedStrikeRiders;
 const ports: ResolverPorts<Combatant[]> = {
   context: (state,d,r)=>{
     const facts:Record<string,import('../core/contracts').Json>={};
     if(combatRepairIds.includes(d.id))facts['repair.assured']=r.choices?.assured===true;
-    if(d.id===BATTLE_MEDICINE&&typeof r.choices?.dc==='number'&&(r.choices?.assured===undefined||typeof r.choices.assured==='boolean')){facts['medicine.dc']=r.choices.dc;facts['medicine.assured']=r.choices?.assured===true;}
+    if((d.id===BATTLE_MEDICINE||d.id===DOCTORS_VISITATION)&&typeof r.choices?.dc==='number'&&(r.choices?.assured===undefined||typeof r.choices.assured==='boolean')){facts['medicine.dc']=r.choices.dc;facts['medicine.assured']=r.choices?.assured===true;}
+    if((d.id===TREAT_CONDITION||d.id===DOCTORS_CONDITION_VISIT||d.id===PREPARE_CONDITION)&&typeof r.choices?.conditionId==='string')facts['medicine.conditionId']=r.choices.conditionId;
+    if((d.id===FIRST_AID||d.id===DOCTORS_FIRST_AID_VISIT)&&(r.choices?.mode==='stabilize'||r.choices?.mode==='stop-bleeding')&&(r.choices.assured===undefined||typeof r.choices.assured==='boolean')){
+      facts['medicine.firstAidMode']=r.choices.mode;facts['medicine.assured']=r.choices.assured===true;
+    }
+    if((d.id===TREAT_POISON||d.id===DOCTORS_POISON_VISIT)&&typeof r.choices?.instanceId==='string'&&(r.choices.assured===undefined||typeof r.choices.assured==='boolean')){facts['medicine.poisonInstance']=r.choices.instanceId;facts['medicine.assured']=r.choices.assured===true;}
+    if(d.id===RESUSCITATE&&r.choices?.willing===true&&(r.choices.assured===undefined||typeof r.choices.assured==='boolean')){facts['medicine.willing']=true;facts['medicine.assured']=r.choices.assured===true;}
+    if(doctorsVisitIds.includes(d.id)){
+      if(typeof r.choices?.x==='number'&&typeof r.choices?.y==='number'){facts['activity.x']=r.choices.x;facts['activity.y']=r.choices.y;}
+      if(r.choices?.path!==undefined)facts['activity.path']=r.choices.path;
+      facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
+      facts['trait.inEncounter']=true;
+    }
     if(ordinaryAthleticsIds.includes(d.id)){
       facts['athletics.assured']=r.choices?.assured===true;
       facts['trait.attackLocked']=!!actorFor(state,r.actorId)?.finisherUsed;
       facts['trait.affectedByMAP']=true;
       facts['trait.onOwnTurn']=geometry?.strike?.turnOwnerId===r.actorId;
+    }
+    if(d.traits.action?.some(t=>t.id==='concentrate')){
+      const actor=actorFor(state,r.actorId);
+      if(actor)facts['trait.raging']=hasCondition(actor,'Raging')&&!hasCondition(actor,'Moment of Clarity');
     }
     if(d.id===WEAPON_PARRY&&typeof r.choices?.weaponId==='string')facts['parry.weaponId']=r.choices.weaponId;
     if(combatStanceActionIds.includes(d.id)){
@@ -194,7 +231,7 @@ const ports: ResolverPorts<Combatant[]> = {
       facts['trait.stanceAvailable']=!!a&&combatStancePlan(a,d.id,geometry?.strike?.turnOwnerId===a.id)?.ok===true;
     }
     if(d.id===DRINK_CHALICE&&(r.choices?.mode==='sip'||r.choices?.mode==='drain'))facts['chalice.mode']=r.choices.mode;
-    if(d.id===FLING_MAGIC){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');if(typeof r.choices?.boost==='boolean')facts['wand.boost']=r.choices.boost;}
+    if(d.id===FLING_MAGIC){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');if(typeof r.choices?.boost==='boolean')facts['wand.boost']=r.choices.boost;if(r.choices?.damageType!==undefined)facts['wand.damageType']=r.choices.damageType;}
     if(d.id===PACK_SEEK||d.id===WISP_FEED||d.id===WISP_DARK){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
     if(d.id===ASTRAL_BLINK){for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['blink.'+key]=v;}const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
     if(d.id===HEFT_CRATE){for(const key of ['crateX','crateY','x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['crate.'+key]=v;}}
@@ -202,6 +239,8 @@ const ports: ResolverPorts<Combatant[]> = {
       if(r.choices?.mode==='attack'||r.choices?.mode==='speed')facts['command.mode']=r.choices.mode;
       const speaker=actorFor(state,r.actorId);
       if(speaker){
+        // This reviewed spoken action uses the actual speaker's native
+        // incapacity/language inventory. Deafened affects disruption, not production.
         facts['trait.canProduceRequiredSound']=!cannotAct(speaker)&&!!speaker.languages?.length;
         facts['trait.raging']=hasCondition(speaker,'Raging');
       }
@@ -222,6 +261,7 @@ const ports: ResolverPorts<Combatant[]> = {
     const paired=pairedActivityIds.find(id=>pairedActionId(id)===d.id);
     if(paired){
       if(Array.isArray(r.choices?.weaponIds))facts['activity.weapons']=r.choices.weaponIds;
+      if(paired==='published-strike-series'&&r.choices?.stepTargetIds!==undefined)facts['activity.stepTargets']=r.choices.stepTargetIds;
       facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
       facts['trait.inEncounter']=true;
     }

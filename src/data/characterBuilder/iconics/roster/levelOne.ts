@@ -4,6 +4,7 @@ import { classifyImportedFeat, resolveSpellEntry } from '../../../../lib/pf2eCom
 import { rescaleCompanionToLevel } from '../../../../lib/pf2eCompanions';
 import {bindAuthoredScroll,scrollAcquisition} from '../../../../lib/rules/spellcasting/scrollCasting';
 import { matchLootToConsumable } from '../../../outfitterCatalog';
+import { bindAuthoredScroll } from '../../../../lib/rules/spellcasting/scrollCasting';
 
 // Numeric facts and selections from Paizo's Remastered level-one pregen sheets
 // (2023 Player Core / 2024 Player Core 2), not reverse-scaled level-two stats.
@@ -155,6 +156,14 @@ function retainedSpecialSourceIds(original:CharacterSheet,specials:readonly stri
   const kept=Object.entries(original.specialSourceIds??{}).filter(([label])=>specials.includes(label));
   return kept.length?Object.fromEntries(kept):undefined;
 }
+/** A pregen scroll that names its spell and rank binds to the pinned generic
+ * scroll record of that rank, like catalog scrolls; anything else stays a label. */
+function pinnedScroll(name:string,id:string){
+  const inscription=name.match(/^Scroll of (.+) \(Rank ([1-3])\)$/);
+  if(!inscription)return null;
+  const scroll=bindAuthoredScroll({id,name,category:'scroll',quantity:1,usedThisSession:0},inscription[1],Number(inscription[2]));
+  return scroll.scrollSpell?scroll:null;
+}
 /** Published profile retained as a migration reference, not native runtime authority. */
 export function openingIconicProfile(id:string){return profiles[id.replace(/^iconic-/,'')];}
 export function levelOneIconic(original:CharacterSheet):CharacterSheet {
@@ -172,7 +181,7 @@ export function levelOneIconic(original:CharacterSheet):CharacterSheet {
   const spellcasters=p.spells&&sc?[{...sc,attackBonus:7,spellDC:17,slotsMax:{1:p.spells[2]},slotsUsed:{1:0},preparedSlots:undefined,preparedCantrips:undefined,
     spells:[...p.spells[0].map(n=>resolveSpellEntry(n,0,sc.tradition,1)),...p.spells[1].map(n=>resolveSpellEntry(n,1,sc.tradition,1))]}]:[];
   const consumables=(p.supplies??[]).flatMap(([name,quantity],i)=>{
-    const item=matchLootToConsumable(name,original.id+'-l1-'+i);
+    const item=matchLootToConsumable(name,original.id+'-l1-'+i)??pinnedScroll(name,original.id+'-l1-'+i);
     if(item)return [{...item,quantity,usedThisSession:0}];
     // The authored rank is explicit; do not infer ranks from bare labels.
     const inscription=/^Scroll of (.+) \(Rank ([1-3])\)$/.exec(name);

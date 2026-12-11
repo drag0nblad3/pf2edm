@@ -1,10 +1,30 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
+// Reviewed higher-level dragon maneuvers; never broaden the original level-6 census implicitly.
+const dragonCohort=new Set([
+  "pathfinder-monster-core-2:5upnh1nfYmbEjAGK|grab",
+  "pathfinder-monster-core-2:wjcBIL5AuLGaYYXV|grab",
+  "pathfinder-monster-core-2:wjcBIL5AuLGaYYXV|knockdown",
+  "pathfinder-monster-core:CXoAvRxBt3bJ5IZQ|grab",
+  "pathfinder-monster-core:CXoAvRxBt3bJ5IZQ|knockdown",
+  "pathfinder-monster-core:hybmXlTxljL9L1dW|grab",
+  "pathfinder-monster-core:hybmXlTxljL9L1dW|knockdown",
+  "pathfinder-monster-core:KdUMMd6ol83JpP62|improved-grab",
+  "pathfinder-monster-core:KdUMMd6ol83JpP62|knockdown"
+]);
+const dragonRoots=new Set([
+  "pathfinder-monster-core-2:5upnh1nfYmbEjAGK",
+  "pathfinder-monster-core-2:wjcBIL5AuLGaYYXV",
+  "pathfinder-monster-core:CXoAvRxBt3bJ5IZQ",
+  "pathfinder-monster-core:hybmXlTxljL9L1dW",
+  "pathfinder-monster-core:KdUMMd6ol83JpP62"
+]);
 function collectManeuvers(rows){
  const result=[];
  for(const root of rows){
-  if(root.type!=='npc'||root.license!=='ORC'||root.publication?.remaster!==true||!Number.isInteger(root.system?.details?.level?.value)||root.system.details.level.value>6||!Number.isFinite(root.system?.skills?.athletics?.base))continue;
+  if(root.type!=='npc'||root.license!=='ORC'||root.publication?.remaster!==true||!Number.isInteger(root.system?.details?.level?.value)||(root.system.details.level.value>6&&!dragonRoots.has(root.id))||!Number.isFinite(root.system?.skills?.athletics?.base))continue;
   for(const effect of ['grab','knockdown','improved-grab']){
+   if(root.system.details.level.value>6&&!dragonCohort.has(root.id+'|'+effect))continue;
    const improved=effect==='improved-grab',name=improved?'Improved Grab':effect==='grab'?'Grab':'Knockdown',glossary=improved?'ImprovedGrab':name;
    const abilities=(root.items??[]).filter(i=>i.name===name||i.system?.slug===effect);
    if(abilities.length!==1)continue;

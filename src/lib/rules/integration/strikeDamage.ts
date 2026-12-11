@@ -1,3 +1,4 @@
+import {monsterDamageHistoryModifiers} from './monsterDamageHistory';
 import { arcaneCascadeStrikeDamage } from '../../earlyClassFeatures';
 import {pointBlankDamage} from './fighterStances';
 import { championStrikeSpiritDamage } from '../progression/champion';
@@ -8,7 +9,7 @@ import { creatureDistanceFt } from '../combat/gridGeometry';
 import { liveWeaponTraitProfile,gravityWeaponDamage } from './weaponHistory';
 import { burnItAlchemicalFireBonus, applyBurnItPersistentFire } from '../../ancestryFeatEffects';
 import {collectOwnedWeaponSteps} from './weaponStepRules';
-import { collectStrikeDamageRiders,settleStrikeDamageRiders } from '../imports/strikeDamageRiders';
+import { collectStrikeDamageRiders,settleStrikeDamageRiders,ownedWeaponGroupPrecision,ownedFixedWeaponDamage } from '../imports/strikeDamageRiders';
 import { inheritedStrikeDamage } from '../imports/strikeFeatModifiers';
 import { stackModifiers } from '../resolution/modifiers';
 import {publishedKickbackModifiers} from '../imports/publishedKickback';
@@ -83,6 +84,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const inherited=inheritedStrikeDamage(attacker,target,weapon);
     const damageModifiers=stackModifiers([
       ...publishedKickbackModifiers(attacker,weapon).damage,
+      ...monsterDamageHistoryModifiers(attacker,target),
       {source:'damage:status-bonus',type:'status',value:dmgStatusBonus},
       {source:'Gravity Weapon',type:'status',value:gravityWeaponDamage(attacker,weapon,round)},
       {source:'feat:Burn It! (alchemical fire)',type:'status',value:burnItAlchemicalFireBonus(attacker,weapon,weapon.sourceItemLevel)},
@@ -104,7 +106,9 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     // Forceful participates in the same typed stack, based on this weapon's attempts.
 
     // Precision damage (doubled on a crit; ignored by precision-immune targets).
-    let precisionDmg = 0;
+    const groupPrecision=ownedWeaponGroupPrecision(attacker,weapon,roll);
+    let precisionDmg=groupPrecision.amount;
+    baseDiceCount+=groupPrecision.dice;
     const sneakWeaponOk = rogueSneakAttackWeaponEligible(attacker,weapon,profile.normalDie);
     const sneak=sneakAttackProfile(attacker);
     if (sneak.count > 0 && isOffGuard && sneakWeaponOk) {
@@ -157,6 +161,10 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     // Property Runes + Boost Eidolon + Animal Companion Support Benefits
     let runeBonus = 0;
     const extraPackets: DamagePacket[] = [];
+    for(const contribution of ownedFixedWeaponDamage(attacker,weapon)){
+      if(contribution.type===weapon.damageType)baseDmg+=contribution.amount*immediateMultiplier;
+      else extraPackets.push({amount:contribution.amount*immediateMultiplier,type:contribution.type});
+    }
     const persistentOnHit: DamageComponent[] = [];
     if(rageProfile?.damageType&&rageProfile.damage)extraPackets.push({amount:rageProfile.damage*immediateMultiplier,type:rageProfile.damageType});
     const cascade=arcaneCascadeStrikeDamage(attacker,weapon,isOffGuard);

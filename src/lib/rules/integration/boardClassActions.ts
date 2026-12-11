@@ -1,4 +1,5 @@
 import {ownsSpellshape,type SpellshapeMode} from '../spellcasting/wizardSpellshape';
+import {battleMedicineRequest,ownsNativeBattleMedicine} from './nativeBattleMedicine';
 import {previewBattleMedicine,planBattleMedicine,settleBattleMedicineUse} from './battleMedicinePlan';
 import {createBoardBlast} from './boardElementalBlast';
 import {grantCombatTemporaryHp,expireCombatTemporaryHp} from './combatTemporaryHp';
@@ -346,6 +347,13 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
       if(!preview.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:preview.reason});return;}
       if(chosenMedicineDC===undefined){setMedicineChoice({actorId:activeCombatant.id,targetId:ally.id,feat});return;}
       if(medicineChoice?.actorId!==activeCombatant.id||medicineChoice.targetId!==ally.id||!activeCombatant.feats?.some(f=>f.id===feat.id&&f.combatActionKey==='battle_medicine'))return;
+      const geometry=boardStrikeGeometry(),nativeActor=storedCombatants.find(c=>c.id===activeCombatant.id);
+      // An admitted native action owns its entire check, reaction, debit and
+      // receipt. Never retry a rejected/disrupted transaction via legacy.
+      if(geometry.strike&&nativeActor&&ownsNativeBattleMedicine(nativeActor)){
+        if(dispatchBoardTransaction(battleMedicineRequest('board:battle-medicine:'+(++pilotSequence.current),activeCombatant.id,ally.id,chosenMedicineDC,useMedicineAssurance),geometry))setMedicineChoice(null);
+        return;
+      }
       const plan=planBattleMedicine(activeCombatant,ally,tileMap,round,nowSeconds,chosenMedicineDC,useMedicineAssurance,sides=>sides===20?rollD20():rollFormula('1d'+sides).total);
       if(!plan.ok)return;
       const {check,tier,heal,hurt,medicIncrease,medicOverride}=plan;

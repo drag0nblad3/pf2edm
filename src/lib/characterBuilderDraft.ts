@@ -40,6 +40,8 @@ export interface CharacterBuilderDraft {
   backgroundFreeBoost: AttributeKey;
   className: string;
   subclassName: string;
+  /** Ordered five initial tactic IDs, then two at level 7. */
+  commanderTacticIds?: string[];
   /** Explicit Empiricism methodology training; Arcana is the recommended default. */
   investigatorMethodologySkill?: 'arcana'|'crafting'|'occultism'|'society';
   wizardThesis?: WizardThesis;

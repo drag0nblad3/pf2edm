@@ -1,4 +1,5 @@
 import {scrollCastOptions,type ScrollHands} from './scrollCasting';
+import {itemActivationCastOptions} from './itemSpellActivation';
 import { arcaneBondAvailable } from './wizardArcaneBond';
 import {witchHex} from '../integration/witchPatrons';
 import { ownsPsiCantrip, psiBaseSpell, psiAmpSpell } from './psychicCantrips';
@@ -15,7 +16,7 @@ import { isPreparedCaster, slotRanks, freeSlots, rankedSpells, cantrips, ensureP
 // What can be cast right now
 // ---------------------------------------------------------------------------
 
-export type CastKind = 'cantrip' | 'prepared' | 'spontaneous' | 'focus' | 'innate' | 'staff' | 'scroll';
+export type CastKind = 'cantrip' | 'prepared' | 'spontaneous' | 'focus' | 'innate' | 'staff' | 'scroll' | 'item';
 
 export interface CastRankChoice {
   rank: number;
@@ -46,6 +47,8 @@ export interface CastOption {
   /** Staff spells: charges this casting costs. */
   staffCost?: number;
   scrollItemId?: string;
+  /** Reviewed item activation: the carried item that produces the spell. */
+  activationItemId?: string;
   usable: boolean;
 }
 
@@ -254,7 +257,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
       usable: (isFocusCantrip || fp > 0) && !(pc.hexCastThisTurn&&witchHex(sp)),
     });
   }
-  return [...out,...scrollCastOptions(pc)];
+  return [...out,...scrollCastOptions(pc),...itemActivationCastOptions(pc)];
 }
 
 /** Spends the slot for casting `option` at `rank`. Returns the caster list unchanged if nothing applies. */

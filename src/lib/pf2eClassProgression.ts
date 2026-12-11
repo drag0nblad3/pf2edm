@@ -1,6 +1,6 @@
 import { ProficiencyRank, WeaponGroup } from '../types/pf2e';
 import { classSourceFacts } from './characterSourceFacts';
-import {sourceClassRankFloor,sourceNoncasterProfile} from './sourceClassProgression';
+import {sourceClassRankFloor,sourceNoncasterProfile,sourceClassProfile} from './sourceClassProgression';
 export { getMaxWeaponPotencyAtLevel, getMaxStrikingDiceAtLevel, getMaxArmorPotencyAtLevel, getMaxResilientBonusAtLevel, PF2E_EXPECTED_WEALTH_GP, getExpectedWealthGp, estimatePathbuilderGearValueGp } from './rules/progression/gearEconomics';
 
 /** Monk Powerful Fist, progression edge iqbky, class-features:SB8UJ8rZmvbcBweJ.
@@ -74,6 +74,14 @@ export function getClassProgressionProfile(className: string): ClassProgressionP
 
 function getBaseClassProgressionProfile(className: string): ClassProgressionProfile {
   const lower = className.trim().toLowerCase();
+  if (['animist','necromancer'].includes(lower)) {
+    const profile=sourceClassProfile(className);
+    if(profile)return profile;
+  }
+  if (lower === 'gunslinger'||lower === 'inventor') {
+    const profile=sourceNoncasterProfile(className);
+    if(profile)return profile;
+  }
   if (lower === 'fighter') {
     return {
       weaponBumpLevels: [5, 13],
@@ -465,6 +473,15 @@ export function getClassWeaponRank(
   const name = className.trim().toLowerCase();
   const source=classSourceFacts(name);
   const startingRank=clampProfRank(2*(source?.attacks[category]??0));
+  // Pinned Gunslinger class MartialProficiency rules, Weapon Mastery
+  // (9nRT8aq05Fy2D3i3), Gunslinging Legend (ULOAZWZEokbJC6Rq).
+  if (name === 'gunslinger' && source) {
+    const mastery = source.grants.some(g => g.acquisition?.sourceId === 'class-features:9nRT8aq05Fy2D3i3' && g.level <= level);
+    const legend = source.grants.some(g => g.acquisition?.sourceId === 'class-features:ULOAZWZEokbJC6Rq' && g.level <= level);
+    const specialized = ['firearm','crossbow'].includes(group) && category !== 'unarmed';
+    if (specialized) return clampProfRank((category === 'advanced' ? 2 : 4) + (legend ? 4 : mastery ? 2 : 0));
+    return startingRank === 0 ? 0 : clampProfRank(startingRank + (legend ? 4 : mastery ? 2 : 0));
+  }
   if (name === 'fighter' && source) {
     const selected = isFighterWeaponGroup(selectedGroup) && selectedGroup === group;
     // Weapon Mastery (5), Weapon Legend (13), Versatile Legend (19).
@@ -482,7 +499,7 @@ export function getClassWeaponRank(
     return computeProfAtLevel(startingRank, bumps, level);
   }
   // Known new classes have direct source category ranks rather than a caster fallback.
-  if(source&&['commander','guardian','exemplar','runesmith'].includes(name))return clampProfRank(sourceClassRankFloor(className,level,subclass)?.[category]??0);
+  if(source&&['commander','guardian','exemplar','runesmith','inventor','animist','necromancer'].includes(name))return clampProfRank(sourceClassRankFloor(className,level,subclass)?.[category]??0);
   return 0;
 }
 
