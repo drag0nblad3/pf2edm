@@ -20,7 +20,7 @@ The sections overlap and must not be summed. A registration or implementation is
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
 | Basic combat factory registration names | 33 |
-| Rules modules indexed for reuse review | 605 |
+| Rules modules indexed for reuse review | 606 |
 
 ## Native spell operation bindings
 
@@ -496,6 +496,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/exploration/movingHazard.ts](../src/lib/rules/exploration/movingHazard.ts)
 - [src/lib/rules/exploration/paidHazardDispel.ts](../src/lib/rules/exploration/paidHazardDispel.ts)
 - [src/lib/rules/exploration/pitHazardRoutine.ts](../src/lib/rules/exploration/pitHazardRoutine.ts)
+- [src/lib/rules/exploration/pryingTools.ts](../src/lib/rules/exploration/pryingTools.ts)
 - [src/lib/rules/exploration/publishedAreaDisable.ts](../src/lib/rules/exploration/publishedAreaDisable.ts)
 - [src/lib/rules/exploration/publishedAreaHazard.ts](../src/lib/rules/exploration/publishedAreaHazard.ts)
 - [src/lib/rules/exploration/publishedAreaHazardTransactions.ts](../src/lib/rules/exploration/publishedAreaHazardTransactions.ts)
