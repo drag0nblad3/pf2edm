@@ -15,19 +15,20 @@ const amountValid=(value:unknown):value is number|string=>typeof value==='number
 export function bindEnvironmentalSaveProfile(review:HazardSaveEffect,candidateSteps?:unknown):HazardSaveEffect|undefined{
  if(!review.sourceId||!['fortitude','reflex','will'].includes(review.save)||!Number.isSafeInteger(review.dc)||review.dc<=0||
     !isReviewedAmountFormula(review.formula)||!exact(review.rows,degrees))return;
+ const packets=[{formula:review.formula,type:review.damageType},...(review.extraPackets??[])];
+ if(packets.length>8||new Set(packets.map(p=>p.type)).size!==packets.length||packets.some(p=>!exact(p,['formula','type'])||!isReviewedAmountFormula(p.formula)||typeof p.type!=='string'))return;
  for(const row of Object.values(review.rows)){
   if(!isRecord(row)||![0,.5,1,2].includes(row.multiplier as number)||
-     Object.keys(row).some(k=>!['multiplier','persistent','increase'].includes(k)))return;
+     Object.keys(row).some(k=>!['multiplier','persistent','increase','prone'].includes(k))||row.prone!==undefined&&row.prone!==true)return;
  }
  const {steps,plan}=compileEnvironmentalSaveProfile(review);
  if(candidateSteps!==undefined&&(!isJson(candidateSteps)||!isJson(steps)||!equalJson(candidateSteps,steps)))return;
  if(plan.status!=='compiled-unbound'||plan.issues.length||plan.schedules.length||plan.declarations.length!==1||
     plan.declarations[0].type!=='environmental-origin'||plan.operations.length<2)return;
  const origin=plan.declarations[0].data;
- const [shared,save,...effects]=plan.operations;
- if(shared.type!=='roll.shared-amount'||shared.scope!=='action'||shared.when||
-    save.type!=='check.save'||save.scope!=='target'||save.when||
-    !exact(shared.data,['formula'])||!isReviewedAmountFormula(shared.data.formula)||
+ const shared=plan.operations.slice(0,packets.length),save=plan.operations[packets.length],effects=plan.operations.slice(packets.length+1);
+ if(shared.length!==packets.length||shared.some((op,i)=>op.type!=='roll.shared-amount'||op.scope!=='action'||op.when||!exact(op.data,['formula'])||op.data.formula!==packets[i].formula)||
+    !save||save.type!=='check.save'||save.scope!=='target'||save.when||
     !exact(save.data,['actor','statistic','basic','dc'])||save.data.actor!=='recipient'||save.data.basic!==false||
     !exact(save.data.dc,['kind','value'])||save.data.dc.kind!=='literal'||save.data.dc.value!==review.dc||
     save.data.statistic!==review.save||origin.sourceId!==review.sourceId||origin.spellSourceId!==review.spellSourceId)return;
@@ -37,13 +38,14 @@ export function bindEnvironmentalSaveProfile(review:HazardSaveEffect,candidateSt
   const gate=op.when;
   if(op.scope!=='target'||!gate||gate.effectId!==save.id||gate.and?.length||gate.outcomes.length!==1||
      !degrees.includes(gate.outcomes[0] as DegreeOfSuccess)||op.data.recipient!=='recipient')return;
-  const degree=gate.outcomes[0] as DegreeOfSuccess,key=degree+':'+op.type;
+  const degree=gate.outcomes[0] as DegreeOfSuccess,key=degree+':'+op.type+(op.type==='damage.apply'?':'+op.data.type:'');
   if(seen.has(key))return;
   seen.add(key);
   const row=rows[degree],d=op.data;
   if(op.type==='damage.apply'){
-   if(!exact(d,['recipient','type','multiplier','valueOutput','producerId'])||d.type!==review.damageType||
-      d.producerId!==shared.id||d.valueOutput!=='rolled-amount'||![.5,1,2].includes(d.multiplier as number))return;
+   const index=packets.findIndex(p=>p.type===d.type);
+   if(!exact(d,['recipient','type','multiplier','valueOutput','producerId'])||index<0||
+      d.producerId!==shared[index].id||d.valueOutput!=='rolled-amount'||![.5,1,2].includes(d.multiplier as number)||row.multiplier!==0&&row.multiplier!==d.multiplier)return;
    row.multiplier=d.multiplier as .5|1|2;
   }else if(op.type==='damage.persistent'){
    if(!exact(d,['recipient','formula','type'])||typeof d.formula!=='string'||!isReviewedAmountFormula(d.formula)||typeof d.type!=='string')return;
@@ -51,9 +53,13 @@ export function bindEnvironmentalSaveProfile(review:HazardSaveEffect,candidateSt
   }else if(op.type==='condition.increase'){
    if(!exact(d,['recipient','name','amount'])||(d.name!=='Wounded'&&d.name!=='Drained')||!amountValid(d.amount))return;
    row.increase={name:d.name,amount:d.amount};
+  }else if(op.type==='condition.apply'){
+   if(!exact(d,['recipient','conditionId','name','value'])||d.conditionId!=='prone'||d.name!=='Prone'||d.value!==null)return;
+   row.prone=true;
   }else return;
  }
+ if(degrees.some(degree=>rows[degree].multiplier!==0&&packets.some(p=>!seen.has(degree+':damage.apply:'+p.type))))return;
  if(!isJson(rows)||!isJson(review.rows)||!equalJson(rows,review.rows))return;
  return {sourceId:review.sourceId,...(review.spellSourceId?{spellSourceId:review.spellSourceId}:{}),traits:[...review.traits],magical:review.magical,
-  save:save.data.statistic as SaveKey,dc:save.data.dc.value as number,formula:shared.data.formula as string,damageType:review.damageType,rows};
+  save:save.data.statistic as SaveKey,dc:save.data.dc.value as number,formula:shared[0].data.formula as string,damageType:review.damageType,...(packets.length>1?{extraPackets:packets.slice(1).map((p,i)=>({type:p.type,formula:shared[i+1].data.formula as string}))}:{}),rows};
 }

@@ -21,9 +21,9 @@ export function bindPublishedHazard(p:SceneHazardPlacement,record:unknown,b:Publ
  return {placementId:p.id,sourceId:p.sourceId,level:p.level,initiative,evidence:e,triggerId:b.triggerId};
 }
 export type BoundPublishedHazard=NonNullable<ReturnType<typeof bindPublishedHazard>>;
-export interface SaveEffectRow{multiplier:0|0.5|1|2;persistent?:{formula:string;type:string};increase?:{name:'Wounded'|'Drained';amount:number|string}}
+export interface SaveEffectRow{multiplier:0|0.5|1|2;persistent?:{formula:string;type:string};increase?:{name:'Wounded'|'Drained';amount:number|string};prone?:true}
 export interface HazardSaveEffect{
- sourceId:string;spellSourceId?:string;save:SaveKey;dc:number;formula:string;damageType:string;traits:readonly string[];magical:boolean;rows:Readonly<Record<DegreeOfSuccess,SaveEffectRow>>;
+ sourceId:string;spellSourceId?:string;save:SaveKey;dc:number;formula:string;damageType:string;traits:readonly string[];magical:boolean;extraPackets?:readonly {formula:string;type:string}[];rows:Readonly<Record<DegreeOfSuccess,SaveEffectRow>>;
 }
 export interface HazardArea{
  recipients:readonly {actorId:string;coverBonus:0|2|4}[];
@@ -45,17 +45,19 @@ export function resolveHazardSaveEffect(review:HazardSaveEffect,state:readonly C
  const d=bindEnvironmentalSaveProfile(review);
  if(!d||!applicationId||!d.sourceId||!validHazardArea(state,area)||!Number.isSafeInteger(d.dc)||d.dc<=0||!isReviewedAmountFormula(d.formula)||
     Object.values(d.rows).some(r=>![0,.5,1,2].includes(r.multiplier)||r.persistent&&!isReviewedAmountFormula(r.persistent.formula)||r.increase&&(typeof r.increase.amount==='string'?!isReviewedAmountFormula(r.increase.amount):!Number.isSafeInteger(r.increase.amount)||r.increase.amount<=0)))return;
- const base=area.recipients.length?rollReviewedFormula(d.formula,roll):0;
+ const rolled=[{formula:d.formula,type:d.damageType},...(d.extraPackets??[])].map(p=>({type:p.type,amount:area.recipients.length?rollReviewedFormula(p.formula,roll):0}));
+ const base=rolled.reduce((sum,p)=>sum+p.amount,0);
  let actors=structuredClone([...state]);
  const outcomes:{actorId:string;degree:DegreeOfSuccess|'immune';amount:number;hpLost:number}[]=[];
  for(const row of area.recipients){
   const target=actors.find(a=>a.id===row.actorId)!;
   if(spellEffectImmunity(target,{id:d.spellSourceId??d.sourceId,publishedSpellSourceId:d.spellSourceId,traits:[...d.traits],isSpellAttack:false}).length){outcomes.push({actorId:target.id,degree:'immune',amount:0,hpLost:0});continue;}
   const check=resolveRolledEffectSave(target,d.save,checkedDie(roll,20),d.dc,[...d.traits,'trap'],d.save==='reflex'&&row.coverBonus?[{source:'Area cover',type:'circumstance',value:row.coverBonus}]:[]);
-  const rule=d.rows[check.degree],amount=scaleDamage(base,rule.multiplier);
+  const rule=d.rows[check.degree],packets=rolled.map(p=>({...p,amount:scaleDamage(p.amount,rule.multiplier)})).filter(p=>p.amount>0);
   const conditions:ConditionInstance[]=rule.persistent?[{name:'Persistent Damage',damageFormula:rule.persistent.formula,damageType:rule.persistent.type}]:[];
+  if(rule.prone)conditions.push({name:'Prone'});
   const conditionIncreases=rule.increase?[{name:rule.increase.name,amount:typeof rule.increase.amount==='number'?rule.increase.amount:rollReviewedFormula(rule.increase.amount,roll)}]:[];
-  const result=settleSaveOutcome(actors,{packets:amount?[{type:d.damageType,amount}]:[],conditions,persistent:[],conditionIncreases},{
+  const result=settleSaveOutcome(actors,{packets,conditions,persistent:[],conditionIncreases},{
     originKind:'environment',originId:d.sourceId,applicationId,targetId:target.id,turnOwnerId:target.id,
     fallbackDamageType:d.damageType,criticalDamage:check.degree==='criticalFailure',magical:d.magical,spell:!!d.spellSourceId,
     damageSource:{magical:d.magical,ghostTouch:false}},roll);
