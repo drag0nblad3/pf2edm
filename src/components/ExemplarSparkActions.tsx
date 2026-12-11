@@ -1,16 +1,26 @@
+import {useState} from 'react';
+import {ownedTranscendenceEpithet,RADIANT} from '../lib/rules/imports/exemplarEpithet';
 import type {TacticalBoardViewContext} from './TacticalCombatBoard';
-import {SHIFT_IMMANENCE,NO_SCAR,MOMENT_UNENDING,CAPTIVATING_CHARM,CRASH_AGAINST_ME,type ExemplarSparkAction,ownedBodyIkons,empoweredBodyIkon,exemplarSparkIssue,exemplarSparkRequest} from '../lib/rules/integration/exemplarSpark';
+import {SHIFT_IMMANENCE,NO_SCAR,MOMENT_UNENDING,CAPTIVATING_CHARM,CRASH_AGAINST_ME,type ExemplarSparkAction,ownedBodyIkons,empoweredBodyIkon,exemplarSparkIssue,exemplarSparkRequest,exemplarEpithetTargets} from '../lib/rules/integration/exemplarSpark';
 
 export function ExemplarSparkActions({context}:{context:TacticalBoardViewContext}){
- const {activeCombatant:a,selectedTarget,canPay,boardStrikeGeometry,dispatchBoardTransaction,pilotSequence}=context;
+ const {activeCombatant:a,selectedTarget,canPay,boardStrikeGeometry,dispatchBoardTransaction,pilotSequence,storedCombatants}=context;
+ const [epithetSelection,setEpithetSelection]=useState<{actorId:string;targetId:string}|undefined>(undefined);
  if(!a)return null;
  const ikons=ownedBodyIkons(a);
  if(!ikons.length)return null;
  const current=empoweredBodyIkon(a),geometry=boardStrikeGeometry(),strike=geometry.strike;
+ const epithet=ownedTranscendenceEpithet(a),epithetTargets=exemplarEpithetTargets(storedCombatants,a,strike);
+ const epithetTargetId=epithetSelection?.actorId===a.id&&epithetTargets.some(t=>t.id===epithetSelection.targetId)?epithetSelection.targetId:undefined;
  const choices=[...ikons.map(f=>({id:f.publishedFeatSourceId!,name:f.name})),{id:'soul',name:'Soul'}];
  const available=(action:ExemplarSparkAction,id:string)=>!!strike&&canPay(a,action===CAPTIVATING_CHARM?2:1)&&(action!==CAPTIVATING_CHARM||!!selectedTarget)&&!exemplarSparkIssue(a,action,id,{encounterId:strike.encounter.id,round:strike.round},strike.turnOwnerId);
- const run=(action:ExemplarSparkAction,id:string)=>dispatchBoardTransaction(exemplarSparkRequest('board:exemplar-spark:'+(++pilotSequence.current),a.id,action,id,action===CAPTIVATING_CHARM?selectedTarget?.id:undefined),boardStrikeGeometry());
+ const run=(action:ExemplarSparkAction,id:string)=>dispatchBoardTransaction(exemplarSparkRequest('board:exemplar-spark:'+(++pilotSequence.current),a.id,action,id,action===CAPTIVATING_CHARM?selectedTarget?.id:undefined,action!==SHIFT_IMMANENCE?epithetTargetId:undefined),boardStrikeGeometry());
  return <div className="rounded-lg border border-[#D4A24C]/40 p-2 space-y-2 text-xs">
+  {epithet&&<label className="block">After transcendence — {epithet===RADIANT?'The Radiant (heal ally)':'The Mournful (dazzle witness)'}
+   <select aria-label="Root epithet recipient" className="block w-full rounded border p-1 bg-[#11141B]" value={epithetTargetId??''} onChange={e=>setEpithetSelection(e.target.value?{actorId:a.id,targetId:e.target.value}:undefined)}>
+    <option value="">Skip optional epithet</option>{epithetTargets.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}
+   </select>
+  </label>}
   <p className="font-semibold">Divine spark: {choices.find(i=>i.id===(current??'soul'))?.name??'Soul'}</p>
   <div className="flex flex-wrap gap-1">{choices.map(i=><button key={i.id} type="button" className="rounded border px-2 py-2 disabled:opacity-40" disabled={!available(SHIFT_IMMANENCE,i.id)} onClick={()=>run(SHIFT_IMMANENCE,i.id)}>Shift → {i.name} (1◆)</button>)}</div>
   {current==='class-features:9mYcuun58wYNL1Ci'&&<div className="flex flex-wrap gap-1">{ikons.filter(f=>f.publishedFeatSourceId!==current).map(f=><button key={f.id} type="button" className="rounded border px-2 py-2 disabled:opacity-40" disabled={!available(NO_SCAR,f.publishedFeatSourceId!)} onClick={()=>run(NO_SCAR,f.publishedFeatSourceId!)}>Heal + shift → {f.name} (1◆)</button>)}</div>}
