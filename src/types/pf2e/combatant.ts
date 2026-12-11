@@ -1,3 +1,4 @@
+import type {ConstructBreakage} from '../../lib/rules/integration/constructVitality';
 import type {ConstructPrototypeChoice} from '../../lib/rules/integration/constructCompanion';
 import type { CompiledEffectState } from '../../lib/rules/effects/compiledEffects';
 import type { SourceScopedEffect } from '../../lib/rules/effects/sourceScopedEffects';
@@ -180,6 +181,7 @@ export interface Combatant {
   // Minion, Eidolon & Animal Companion RAW fields
   companionKind?: CompanionKind;
   constructPrototype?: ConstructPrototypeChoice;
+  constructBreakage?: ConstructBreakage;
   masterCombatantId?: string;
   size?: 'Tiny' | 'Small' | 'Medium' | 'Large' | 'Huge' | 'Gargantuan';
   spaceSquares?: number;
