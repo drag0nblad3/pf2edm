@@ -1,3 +1,5 @@
+import {combatRepairIds,combatRepairEligible,createCombatRepairHandler} from './combatRepair';
+import {LONG_JUMP,createRunUpJumpHandler} from './runUpJump';
 import {createConstructFirstAidHandler} from './constructFirstAid';
 import {actsOnOwnerTurn} from './constructCompanion';
 import {createMinionCommandHandler} from './minionCommand';
@@ -22,7 +24,7 @@ import {createEquipmentModeHandler} from './equipmentModeEffects';
 import { createExploitHandler, FLING_MAGIC, createWandHandler, DRINK_CHALICE, createChaliceHandler } from './thaumaturgeActions';
 import { createStanceEnterHandler, combatStanceActionIds, combatStancePlan } from './classStanceActions';
 import {BON_MOT,FASCINATING_PERFORMANCE} from './socialSkillActions';
-import {CREATE_DIVERSION} from './createDiversion';
+import {CREATE_DIVERSION,DISTRACTING_PERFORMANCE} from './createDiversion';
 import { GOBLIN_SONG, SCAMPER, createSkillDefenseHandler, createScamperHandler } from './ancestryActions';
 import { SUDDEN_CHARGE, createSuddenChargeHandler } from './suddenCharge';
 import { RUNNING_RELOAD, createRunningReloadHandler } from './runningReload';
@@ -82,10 +84,12 @@ localEffects.register(createWeaponParryHandler(geometry?.strike&&{encounterId:ge
  localEffects.register(createEquipmentHandler(geometry,mutate));
 localEffects.register(createManipulateSequenceHandler(geometry,mutate,id=>registry.action(id),(state,i)=>{
  const actor=actorFor(state,i.action.context.actorId),g=geometry?.strike;
+ if(combatRepairIds.includes(i.action.definition.id))return combatRepairEligible(state,i.action.context.actorId,i.action.context.targetIds[0],i.action.definition.id,i.action.context.facts['repair.assured']===true,g);
  if(i.action.definition.id===CLEAN_PENALTY)return cleanPenaltyEligible(state,i.action.context.actorId,i.action.context.targetIds[0],g);
  return i.action.definition.id===DOCKHAND_SWIG&&!!actor&&!!g&&!dockhandSwigIssue(actor,state,{encounterId:g.encounter.id,round:g.round},g.tileMap,geometry);
 }));
 localEffects.register(createPenaltyRecoveryHandler(geometry));
+localEffects.register(createCombatRepairHandler(geometry));
 localEffects.register(createExploitHandler(geometry,mutate));
 localEffects.register(createWandHandler(geometry,mutate));
 localEffects.register(createChaliceHandler(geometry,mutate));
@@ -190,6 +194,7 @@ localEffects.register(movementHandler);
 if(geometry?.strike)localEffects.register(createEnemyEscapeActivity(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createRunningReloadHandler(geometry,mutate,movementHandler,{step:registry.action(STEP)!,stride:registry.action(STRIDE)!}));
 localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
+localEffects.register(createRunUpJumpHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createAstralPounceHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createScamperHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 const effectPorts=localEffects.ports(mutate);
@@ -197,6 +202,7 @@ const riderOwner=geometry?.strike?.reviewedStrikeRiders;
 const ports: ResolverPorts<Combatant[]> = {
   context: (state,d,r)=>{
     const facts:Record<string,import('../core/contracts').Json>={};
+    if(combatRepairIds.includes(d.id))facts['repair.assured']=r.choices?.assured===true;
     if(ordinaryAthleticsIds.includes(d.id)){
       facts['athletics.assured']=r.choices?.assured===true;
       facts['trait.attackLocked']=!!actorFor(state,r.actorId)?.finisherUsed;
@@ -235,13 +241,12 @@ const ports: ResolverPorts<Combatant[]> = {
       if(r.choices?.mode==='attack'||r.choices?.mode==='speed')facts['command.mode']=r.choices.mode;
       const speaker=actorFor(state,r.actorId);
       if(speaker){
-        // This reviewed spoken action uses the actual speaker's native
-        // incapacity/language inventory. Deafened affects disruption, not production.
         facts['trait.canProduceRequiredSound']=!cannotAct(speaker)&&!!speaker.languages?.length;
         facts['trait.raging']=hasCondition(speaker,'Raging');
       }
     }
-    if(d.id===GOBLIN_SONG||d.id===BON_MOT||d.id===FASCINATING_PERFORMANCE||d.id===CREATE_DIVERSION){
+    if(d.id===GOBLIN_SONG||d.id===BON_MOT||d.id===FASCINATING_PERFORMANCE||d.id===CREATE_DIVERSION||d.id===DISTRACTING_PERFORMANCE){
+      if(d.id===DISTRACTING_PERFORMANCE&&typeof r.choices?.observerRecipientId==='string')facts['observerGrant.recipientId']=r.choices.observerRecipientId;
       const singer=actorFor(state,r.actorId);
       if(singer){
         facts['trait.canProduceRequiredSound']=!cannotAct(singer)&&(singer.languages===undefined||singer.languages.length>0);
@@ -264,6 +269,7 @@ const ports: ResolverPorts<Combatant[]> = {
       if(r.choices?.firstMode==='blink'||r.choices?.firstMode==='stride')facts['activity.firstMode']=r.choices.firstMode;
       if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
     }
+    if(d.id===LONG_JUMP){for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['jump.'+key]=v;}}
     if(d.id===SUDDEN_CHARGE){
       for(const key of ['firstX','firstY','secondX','secondY'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
       if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;

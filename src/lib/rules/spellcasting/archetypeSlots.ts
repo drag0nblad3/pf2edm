@@ -2,15 +2,16 @@ import type {ImportedFeat,SpellcasterProfile,ProficiencyRank,SkillKey} from '../
 import {findDedication} from '../../../data/archetypes/dedications';
 import {lookupCompendiumFeat,lookupCompendiumSpell,normalizeRulesName} from '../../pf2eRulesCompendium';
 import {resolveSpellEntry} from '../../pf2eCompendium';
+import {isDniCompendiumFeat,isDniCompendiumSpell} from '../../compendium/contentDni';
 import {getArchetypeSlotsForRankAtLevel} from '../../pf2eClassProgression';
 
 type Skills=Partial<Record<SkillKey,number>>;
 const skillForTradition:Partial<Record<SpellcasterProfile['tradition'],SkillKey>>={arcane:'arcana',divine:'religion',occult:'occultism',primal:'nature'};
 const breadth:Readonly<Record<string,string>>={Bard:'Occult Breadth',Cleric:'Divine Breadth',Druid:'Primal Breadth',Oracle:'Mysterious Breadth',Sorcerer:'Bloodline Breadth',Witch:"Patron's Breadth",Wizard:'Arcane Breadth'};
-const reviewed=new Set(['Animist','Bard','Cleric','Druid','Magus','Oracle','Psychic','Sorcerer','Witch','Wizard']);
+const reviewed=new Set(['Animist','Bard','Cleric','Druid','Magus','Necromancer','Oracle','Psychic','Sorcerer','Witch','Wizard','Eldritch Archer']);
 function acquired(feats:readonly ImportedFeat[],name:string,level:number){
  const source=lookupCompendiumFeat(name);
- if(!source?.sourceId)return;
+ if(!source?.sourceId||isDniCompendiumFeat(source))return;
  const matches=feats.filter(f=>f.publishedFeatSourceId===source.sourceId&&f.name===source.n&&f.category==='Archetype'&&!!f.slot&&Number.isSafeInteger(f.level)&&f.level>=source.l&&f.level<=level);
  return matches.length===1?matches[0]:undefined;
 }
@@ -20,7 +21,7 @@ export function reviewedArchetypeSlots(sc:SpellcasterProfile,feats:readonly Impo
  const id=sc.archetypeDedicationSourceId;
  if(sc.castingSource!=='archetype'||!id||sc.castingType==='innate')return;
  const dedication=feats.find(f=>f.publishedFeatSourceId===id);
- const def=dedication&&findDedication(dedication.name),name=def?.className;
+ const def=dedication&&findDedication(dedication.name),name=def&&(def.className??def.name.replace(/ Dedication$/, ''));
  if(!def||!name||!reviewed.has(name)||'feats:'+def.foundryId!==id||!def.spellcasting)return;
  if(!acquired(feats,def.name,level)||sc.castingType!==def.spellcasting.castingType)return;
  const spec=def.spellcasting,abilities=Array.isArray(spec.ability)?spec.ability:[spec.ability];
@@ -32,8 +33,11 @@ export function reviewedArchetypeSlots(sc:SpellcasterProfile,feats:readonly Impo
  const master=expert&&acquired(feats,'Master '+name+' Spellcasting',level);
  const distinct=(...rows:(ImportedFeat|undefined)[])=>new Set(rows.map(f=>f?.slot)).size===rows.length;
  const basic=!!base&&base.level>dedication!.level&&distinct(dedication,base);
- const expertOwned=basic&&!!expert&&expert.level>base!.level&&distinct(dedication,base,expert)&&(skills[skill]??0)>=6;
- const masterOwned=expertOwned&&!!master&&master.level>expert!.level&&distinct(dedication,base,expert,master)&&(skills[skill]??0)>=8;
+ // Eldritch Archer's pinned expert/master feats require the preceding feat,
+ // not mastery of a tradition skill. All reviewed multiclass chains retain it.
+ const needsSkill=name!=='Eldritch Archer';
+ const expertOwned=basic&&!!expert&&expert.level>base!.level&&distinct(dedication,base,expert)&&(!needsSkill||(skills[skill]??0)>=6);
+ const masterOwned=expertOwned&&!!master&&master.level>expert!.level&&distinct(dedication,base,expert,master)&&(!needsSkill||(skills[skill]??0)>=8);
  const tiers={basic,expert:expertOwned,master:masterOwned};
  const slotsMax:Record<number,number>={};
  for(let r=1;r<=8;r++){const n=getArchetypeSlotsForRankAtLevel(level,r,tiers);if(n)slotsMax[r]=n;}
@@ -64,7 +68,7 @@ export function bindImportedArchetypePools(pools:readonly SpellcasterProfile[],f
   if(sc.castingType==='innate')return {...sc,castingSource:'innate' as const};
   const label=sc.name.trim().toLowerCase();
   const owned=feats.filter(f=>{
-   const def=findDedication(f.name),name=def?.className;
+   const def=findDedication(f.name),name=def&&(def.className??def.name.replace(/ Dedication$/, ''));
    if(!name||name.toLowerCase()===className.trim().toLowerCase()||!f.publishedFeatSourceId)return false;
    const owner=name.toLowerCase(),trad=sc.tradition;
    return [owner,owner+' dedication',owner+' ('+trad+')',owner+' dedication ('+trad+')',owner+' spellcasting'].includes(label);
@@ -88,7 +92,7 @@ export function archetypeSpellChoices(sc:SpellcasterProfile,feats:readonly Impor
  return Object.entries(entitlement.slotsMax).flatMap(([key,slots])=>{
   const rank=Number(key);
   if((sc.slotsMax[rank]??0)!==slots)return [];
-  const limit=sc.castingType==='spontaneous'?slots:['Wizard','Magus','Witch'].includes(entitlement.owner)?2:0;
+  const limit=sc.castingType==='spontaneous'?slots:['Wizard','Magus','Witch','Necromancer'].includes(entitlement.owner)?2:0;
   const known=sc.spells.filter(s=>s.rank===rank&&!s.isFocus&&!s.isCantrip&&!s.isInnate).length;
   return limit>known?[{rank,remaining:limit-known}]:[];
  });
@@ -96,7 +100,7 @@ export function archetypeSpellChoices(sc:SpellcasterProfile,feats:readonly Impor
 export function acquireArchetypeSpell(sc:SpellcasterProfile,feats:readonly ImportedFeat[],level:number,skills:Skills,rank:number,name:string):SpellcasterProfile{
  if(!archetypeSpellChoices(sc,feats,level,skills).some(c=>c.rank===rank))return sc;
  const spell=lookupCompendiumSpell(name);
- if(!spell?.sourceId||spell.r!==rank||spell.fo||!spell.tr.includes(sc.tradition)||spell.ra&&spell.ra!=='common'||sc.spells.some(s=>normalizeRulesName(s.name)===normalizeRulesName(spell.n)))return sc;
+ if(!spell?.sourceId||isDniCompendiumSpell(spell)||spell.r!==rank||spell.fo||!spell.tr.includes(sc.tradition)||spell.ra&&spell.ra!=='common'||sc.spells.some(s=>normalizeRulesName(s.name)===normalizeRulesName(spell.n)))return sc;
  return {...sc,spells:[...sc.spells,resolveSpellEntry(spell.n,rank,sc.tradition,level)]};
 }
 
@@ -124,6 +128,6 @@ export function toggleArchetypePreparedCantrip(pc:CasterOwner,sc:SpellcasterProf
  const source=lookupCompendiumSpell(name);
  // The dedication itself grants prepared cantrips for full-list classes.
  const fullList=['Cleric','Druid','Animist'].includes(entitled.owner);
- if(!known&&!(fullList&&source?.sourceId&&source.r===0&&!source.fo&&source.tr.includes(sc.tradition)&&(!source.ra||source.ra==='common')))return sc;
+ if(!known&&!(fullList&&source?.sourceId&&!isDniCompendiumSpell(source)&&source.r===0&&!source.fo&&source.tr.includes(sc.tradition)&&(!source.ra||source.ra==='common')))return sc;
  return {...sc,preparedCantrips:[...prior,known?.name??source!.n]};
 }

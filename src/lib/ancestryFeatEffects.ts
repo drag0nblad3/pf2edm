@@ -8,6 +8,7 @@ import { heritageCantripOptions, resolveHeritageMagic, type HeritageMagicChoice 
 import { resolveSpellEntry } from './pf2eCompendium';
 import type { NumericModifier } from './rules/resolution/modifiers';
 import { normalizeRulesName, listCompendiumFeats, lookupCompendiumFeat } from './pf2eRulesCompendium';
+import {archetypeWeaponCategory} from './rules/imports/archetypeWeaponRules';
 /** Native builder grants require an assigned ancestry acquisition. No source
  * approval is inferred from a display name on an arbitrary imported sheet. */
 export const hasNativeAncestryFeat=(feats:readonly ImportedFeat[],name:string)=>
@@ -171,8 +172,10 @@ export function nativeFamiliarCategory(weapon:FamiliarWeapon,feats:readonly Impo
 export function nativeAncestryWeaponRank(className:string,level:number,weapon:FamiliarWeapon,feats:readonly ImportedFeat[],selectedGroup?:WeaponGroup,subclass?:string):ProficiencyRank{
  const base=getClassWeaponRank(className,level,weapon.category,weapon.group,selectedGroup,subclass);
  const familiar=getClassWeaponRank(className,level,nativeFamiliarCategory(weapon,feats),weapon.group,selectedGroup,subclass);
+ const archetype=archetypeWeaponCategory({level,feats},weapon);
+ const archetypeRank=archetype?getClassWeaponRank(className,level,archetype,weapon.group,selectedGroup,subclass):0;
  const choice=acquiredClassChoiceRanks(className,level,feats);
- return Math.max(base,familiar,choice[weapon.category]??0,choice[nativeFamiliarCategory(weapon,feats)]??0) as ProficiencyRank;
+ return Math.max(base,familiar,archetypeRank,choice[weapon.category]??0,choice[nativeFamiliarCategory(weapon,feats)]??0) as ProficiencyRank;
 }
 
 export interface AncestrySkillChoices {

@@ -178,9 +178,8 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
       if(deg==='criticalSuccess')heal=rollFormula('4d8').total+tier.bonus;
       else if(deg==='success')heal=rollFormula('2d8').total+tier.bonus;
       else if(deg==='criticalFailure')heal=-rollFormula('1d8').total;
-      heal+=medicineHealingBonus(patient,deg);
-      // Medic Dedication adds healing by DC tier on a success.
-      if(deg==='success'||deg==='criticalSuccess')heal+=medicHealingBonus(practitioner,tier.dc);
+      // Resolve both circumstance bonuses together; Godless Healing is independent.
+      heal+=medicineHealingBonus(patient,deg,medicHealingBonus(practitioner,tier.dc));
       const snackBonus=hillockTreatWoundsBonus(patient,deg,snack);
       heal+=snackBonus;
       return {patient,heal,snackBonus};
@@ -228,7 +227,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     const next=Math.max(0,Math.min(shield.maxHp,cur+delta));
     const minutes=repairMinutes(practitioner);
     setPartyShieldHp(prev=>({...prev,[patient.id]:next}));
-    // One minute is insufficient for Refocus or other ten-minute activities.
+    // Faster Repair activities do not grant allies a full ten-minute activity.
     const parallelNotes=minutes===10?runParallel10MinRecovery(practitioner.id):[];
     playSfx(delta>0?'heal':'miss');
     const line=practitioner.name+' Repairs '+patient.name+"'s "+shield.name+

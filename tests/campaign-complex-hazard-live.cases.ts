@@ -1,3 +1,4 @@
+import './campaign-hazard-compilation.cases';
 import assert from 'node:assert/strict';
 import {createCampaignState} from '../src/data/campaigns/factory';
 import {complexHazardChoices,complexHazardCheckpointIssue,planComplexHazardAction} from '../src/lib/campaigns/complexHazardCampaign';
@@ -62,3 +63,20 @@ assert.ok(echoParty.every(a=>q.partyConditions?.[a.id].some(c=>c.name==='Drained
 assert.equal(complexHazardChoices(echoNode,q,echoParty).length,0);
 assert.equal(echoBase.partyHp[echoParty[0].id],500);
 console.log('Complex hazards campaign: two critical disable checks across turns, six-second echo trigger, recurring wail ends on critical successes, one XP reward each.');
+
+import {advanceMinutes} from '../src/lib/restTracking';
+import {settleOutcomeTargets,selectOutcomeTarget} from '../src/lib/rules/resolution/outcomeTargets';
+const history=settleOutcomeTargets({lastEligible:['a'],excluded:[]},[{actorId:'a',degree:'criticalSuccess'},{actorId:'b',degree:'failure'}],{eligible:['failure','criticalFailure'],exclude:['criticalSuccess']})!;
+assert.deepEqual(history,{lastEligible:['b'],excluded:['a']});
+const later=settleOutcomeTargets(history,[{actorId:'a',degree:'failure'},{actorId:'b',degree:'success'},{actorId:'c',degree:'failure'}],{eligible:['failure','criticalFailure'],exclude:['criticalSuccess']})!;
+assert.equal(selectOutcomeTarget(later,()=>{throw Error('single emitter rolled');}),'c');
+const cooldown=q.simpleHazardStates?.['hazard-s22-memorial-symphony'];
+assert.equal(cooldown?.phase,'cooldown');
+assert.ok(cooldown?.phase==='cooldown'&&cooldown.readyAtSeconds-cooldown.endedAtSeconds===86400);
+const early={...q,restClock:advanceMinutes(q.restClock!,1439)};
+assert.equal(complexHazardChoices(echoNode,early,echoParty).length,0);
+const ready={...q,restClock:advanceMinutes(q.restClock!,1440)};
+assert.ok(complexHazardChoices(echoNode,ready,echoParty).some(c=>c.action.kind==='enter'));
+const again=planComplexHazardAction(echoSession,ready,echoParty,{kind:'enter'},'echo-rearmed',{next:()=>.99})!;
+assert.ok(again);assert.equal(again.xpLedger?.length,1);
+console.log('Outcome selection and reset: permanent emitter exclusion, natural recharge and no duplicate XP.');

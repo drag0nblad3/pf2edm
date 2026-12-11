@@ -12,6 +12,41 @@ const duration=v=>v===null||exact(v,['value','unit'])&&pos(v.value)&&unit(v.unit
 const declaration=(kind,data,requires)=>({declaration:kind,data,requires});
 const incrementFormula=v=>typeof v==='string'&&/^(?:[1-9][0-9]{0,2}d(?:4|6|8|10|12|20)(?:\+[0-9]{1,4})?|[1-9][0-9]{0,3})$/.test(v);
 export const sourceContracts={
+ 'attack.environmental-strike':i=>{
+  if(!exact(i,['recipient','strikeId','bonus','formula','damageType'],['deadlyDie'])||i.recipient!=='recipient'||!text(i.strikeId)||!Number.isSafeInteger(i.bonus)||typeof i.formula!=='string'||!/^([1-9][0-9]?)d(4|6|8|10|12|20)(\+[0-9]{1,4})?$/.test(i.formula)||!['bludgeoning','piercing','slashing'].includes(i.damageType)||i.deadlyDie!==undefined&&![4,6,8,10,12].includes(i.deadlyDie))return issue('Expected reviewed fixed environmental Strike');
+  return {scope:'target',operation:'attack.environmental-strike',data:i,requires:['environmental-action-owner','strike-profile-authority','response-window-authority'],output:{kind:'degree',values:['criticalFailure','failure','success','criticalSuccess'],aliases:[]}};
+ },
+ 'condition.environmental-hold':i=>exact(i,['recipient','strikeId','escapeDC','suspension'])&&i.recipient==='recipient'&&text(i.strikeId)&&pos(i.escapeDC)&&i.suspension==='board-owned'?{scope:'target',operation:'condition.environmental-hold',data:i,requires:['owning-application','restraint-source-authority','suspension-and-release-authority']}:issue('Expected source-owned restraint and board-owned suspension'),
+ 'vitality.stabilize':i=>exact(i,['recipient'])&&i.recipient==='recipient'?{scope:'target',operation:'vitality.stabilize',data:{recipient:i.recipient},requires:['stabilize-policy']}:issue('Expected the reviewed recipient to lose Dying'),
+ 'composition.area-trigger':i=>{
+  if(!record(i)||!pos(i.count)||i.count>128||
+    !(exact(i,['mode','count'])&&i.mode==='enter'||exact(i,['mode','count','radiusFt','seconds','eligible'])&&i.mode==='dwell'&&pos(i.radiusFt)&&pos(i.seconds)&&i.eligible==='living'))
+   return issue('Expected bounded entry or living occupancy trigger');
+  return declaration('area-trigger',i,['spatial-membership-authority','trigger-transaction-owner',...(i.mode==='dwell'?['clock-authority','continuous-occupancy']:[])]);
+ },
+ 'composition.environmental-turn':i=>{
+  if(!exact(i,['initiativeModifier','actions','actionPolicy'],['distanceFt'])||!Number.isSafeInteger(i.initiativeModifier)||!pos(i.actions)||i.actions>16||
+    !(i.actionPolicy==='swept-area'&&pos(i.distanceFt)||i.actionPolicy==='prior-outcome-emitter'&&i.actions===1&&i.distanceFt===undefined))
+   return issue('Expected fixed source-owned initiative routine');
+  return declaration('environmental-turn',i,['environmental-action-owner','initiative-authority','action-budget-authority',i.actionPolicy==='swept-area'?'movement-path-authority':'outcome-target-authority']);
+ },
+ 'composition.disable-objective':i=>{
+  if(!exact(i,['required','criticalSuccess','budgetReduction'])||!pos(i.required)||i.required>128||i.criticalSuccess!==2||![0,1].includes(i.budgetReduction))
+   return issue('Expected cumulative disable objective and explicit routine action reduction');
+  return declaration('disable-objective',i,['skill-check-authority','check-progress-owner','action-budget-authority']);
+ },
+ // A source's fixed environmental origin is a declaration, not a fabricated
+ // creature or permission to activate an action. Native binding must own it.
+ 'composition.environmental-origin':i=>{
+  if(!exact(i,['sourceId','traits','magical'],['spellSourceId'])||!text(i.sourceId)||!Array.isArray(i.traits)||!i.traits.every(text)||new Set(i.traits).size!==i.traits.length||typeof i.magical!=='boolean'||i.spellSourceId!==undefined&&!text(i.spellSourceId))
+   return issue('Expected exact environmental source, effect traits and magic policy');
+  return declaration('environmental-origin',i,['environmental-action-owner','origin-identity','effect-trait-policy','target-geometry-authority','response-window-authority']);
+ },
+ 'condition.increase':i=>{
+  if(!exact(i,['recipient','name','amount'])||i.recipient!=='recipient'||!text(i.name)||!(pos(i.amount)||incrementFormula(i.amount)))
+   return issue('Expected positive additive valued condition amount');
+  return {scope:'target',operation:'condition.increase',data:i,requires:['condition-identity','additive-condition-policy','owning-application',...(typeof i.amount==='string'?['roll-identity']:[])]};
+ },
  'effect.damage-defense':i=>{
   const rounds=i.duration?.unit==='round'?i.duration.value:i.duration?.unit==='minute'?i.duration.value*10:0;
   const types=['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void'];

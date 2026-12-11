@@ -7,7 +7,8 @@ import {buildCastOptions,type CastOption} from '../spellcasting/castOptions';
 import {availableCastCosts} from './spellCastVariants';
 import {planCastResources,planCastExecution} from './spellCastResources';
 import {primitiveSpellRow,primitiveEmanationTargets} from './primitiveSpellBinding';
-import {compiledAreaSpellRequest,compiledAllocatedSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell} from './atomicSpellEffect';
+import {compiledAreaSpellRequest,compiledAllocatedSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell,resumeCompiledEffectSpell} from './atomicSpellEffect';
+import {HERO_POINT} from './nativePrimitiveSpellAttack';
 import {hasSelfConditionSpellSource,selfConditionSpellBinding} from './selfConditionSpell';
 import {magicShieldHardnessFor} from './magicShieldBlock';
 import {createDamageWindows,NativeDamageWindow,type DamageDecision} from './nativeDamageWindows';
@@ -134,7 +135,9 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
        const vitalAlly={...ally,voidHealing:vital?.energy==='void',currentHp:10};
        const vitalFoe={...foe,voidHealing:vital?.energy==='vitality'};
        const closeArea=primitiveProfile?.area?.type==='emanation'&&primitiveProfile.area.value===5;
-       const primitiveSnapshot=closeArea?initialCombatantSnapshot([caster,{...foe,x:1},{...ally,x:0,y:1}]):vital?initialCombatantSnapshot([caster,vitalAlly,vitalFoe]):multi?initialCombatantSnapshot([caster,ally,foe,second]):primitiveProfile?.row.targetText==='1 creature that is undead or otherwise has void healing'?initialCombatantSnapshot([caster,ally,{...foe,voidHealing:true}]):snapshot;
+       const stabilizes=!!primitiveProfile&&(primitiveProfile.steps as {primitive?:unknown}[]).some(step=>step?.primitive==='vitality.stabilize');
+       const dyingAlly={...ally,currentHp:0,conditions:[{name:'Dying',value:2},{name:'Unconscious'}]} as Combatant;
+       const primitiveSnapshot=stabilizes?initialCombatantSnapshot([caster,dyingAlly,foe]):closeArea?initialCombatantSnapshot([caster,{...foe,x:1},{...ally,x:0,y:1}]):vital?initialCombatantSnapshot([caster,vitalAlly,vitalFoe]):multi?initialCombatantSnapshot([caster,ally,foe,second]):primitiveProfile?.row.targetText==='1 creature that is undead or otherwise has void healing'?initialCombatantSnapshot([caster,ally,{...foe,voidHealing:true}]):snapshot;
        const areaIds=primitiveProfile?.emanation?primitiveEmanationTargets(primitiveSnapshot.state,caster,primitiveProfile,geometry):undefined;
        const primitiveRequest=primitiveProfile?.area?compiledAreaSpellRequest('greenlight:primitive:'+seed,selection,primitiveProfile.area.type==='emanation'?undefined:{x:foe.x,y:foe.y},primitiveSnapshot.state,resolved,geometry):primitiveProfile?.allocation?compiledAllocatedSpellRequest('greenlight:primitive:'+seed,selection,Array.from({length:primitiveProfile.allocation.count},(_,i)=>i%2?second.id:foe.id)):primitiveProfile?compiledEffectSpellRequest('greenlight:primitive:'+seed,selection,areaIds??(multi?[foe.id,second.id]:vital||primitiveProfile.row.target==='ally'?ally.id:foe.id)):undefined;
        if(primitiveRequest&&previewCompiledEffectSpell(primitiveSnapshot,primitiveRequest,geometry,resolved).allowed){
@@ -142,6 +145,13 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
         const result=executeCompiledEffectSpell(primitiveSnapshot,primitiveRequest,primitiveSnapshot.revision,geometry,random,resolved);
         if(result.status!=='completed')modeIssues.add('probe:primitive-'+result.status+(('issues' in result&&result.issues?.[0])?': '+result.issues[0].message:''));
         else if(result.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:incorrect-action-debit');
+        else if(stabilizes){
+         const after=result.snapshot.state.find(c=>c.id===ally.id);
+         if(!after||after.currentHp!==0||after.conditions.some(c=>c.name==='Dying')||after.conditions.find(c=>c.name==='Wounded')?.value!==1||!after.conditions.some(c=>c.name==='Unconscious'))modeIssues.add('probe:stabilize-settlement');
+         // A recipient that is not dying is refused before any debit.
+         const refused=executeCompiledEffectSpell(snapshot,{...primitiveRequest,id:'greenlight:stabilize-refused:'+seed},snapshot.revision,geometry,random,resolved);
+         if(refused.status!=='rejected'||refused.snapshot.revision!==snapshot.revision)modeIssues.add('probe:stabilize-healthy-recipient-not-refused');
+        }
         else if(vital&&!primitiveProfile?.emanation){
          // Single-target vitality/void spells choose heal or damage from the
          // recipient's physiology. Prove both: the ally cast above must heal,
@@ -162,7 +172,21 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
          else if(!harmed||harmed.currentHp>opposite.currentHp||harm.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:vitality-opposite-physiology-settlement');
          else if(!harm.receipt.events.some(e=>e.type==='check.degree'&&(e.data as {subjectId?:unknown;statistic?:unknown}).subjectId===opposite.id&&(e.data as {statistic?:unknown}).statistic==='fortitude'))modeIssues.add('probe:vitality-opposite-physiology-no-save');
         }
-        if(resolved.traits?.includes('attack'))modeIssues.add('bind:spell-attack-fortune-and-response-windows-unmigrated');
+        if(resolved.traits?.includes('attack')&&result.status==='completed'){
+         // A caster with a Hero Point gets the fortune window: decline keeps
+         // the roll, accept rerolls and spends exactly one Hero Point.
+         const heroCaster={...caster,heroPoints:1},heroState=primitiveSnapshot.state.map(c=>c.id===caster.id?heroCaster:c);
+         const heroSnapshot=initialCombatantSnapshot(heroState);
+         const heroRequest={...primitiveRequest,id:'greenlight:hero:'+seed};
+         const pending=executeCompiledEffectSpell(heroSnapshot,heroRequest,heroSnapshot.revision,geometry,new SeededRandom(seed),resolved);
+         if(pending.status!=='pending'||pending.pending.choices.length!==1||pending.pending.choices[0].actionId!==HERO_POINT){modeIssues.add('probe:spell-attack-hero-point-window-missing');continue;}
+         for(const accept of [false,true]){
+          const choice=pending.pending.choices[0];
+          const resumed=resumeCompiledEffectSpell(pending.snapshot,{id:'greenlight:hero-decision:'+seed+':'+accept,transactionId:heroRequest.id,windowId:pending.pending.windowId,choiceId:accept?choice.id:null},pending.snapshot.revision,geometry,new SeededRandom(seed+1));
+          const after=resumed.status==='completed'?resumed.snapshot.state.find(c=>c.id===caster.id):undefined;
+          if(!after||after.heroPoints!==(accept?0:1)||after.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:spell-attack-hero-point-'+(accept?'reroll':'decline')+'-settlement');
+         }
+        }
         continue;
        }
        if(primitiveProfile?.nativeOnly){modeIssues.add('bind:reviewed-primitive-preflight-rejected');break;}

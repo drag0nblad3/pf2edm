@@ -21,6 +21,7 @@ export interface NativeConditionReview {
  /** Independently reviewed native recovery semantics; arbitrary elapsed or
   * effect-owned durations and Sickened recovery DC need other bindings. */
  readonly lifetime?:'native-recovery';
+ readonly environmentalCondition?:true;
  /** Actual bound original save DC, when the action owner has it. */
  readonly recoveryDC?:number;
  /** Optional explicit source-hostile expiration on a condition application. */
@@ -97,10 +98,11 @@ export function bindReviewedConditionOperation(op:PrimitiveOperation,authority:N
    if(!policy(data))return {ok:false,reason:'Unsupported native condition or value'};
    return {ok:true,data};
   }
-export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinition|undefined,eligible:Eligible,clock?:ClockProvider,finishPaidArea=false):{contract:PrimitiveNativeContract<Combatant[],NativeConditionReview>;mutate:MutationPort<Combatant[]>}{
+export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinition|undefined,eligible:Eligible,clock?:ClockProvider,finishPaidArea=false,environmentalOrigins=false):{contract:PrimitiveNativeContract<Combatant[],NativeConditionReview>;mutate:MutationPort<Combatant[]>}{
  function target(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource,settling=false,linked=false){
   const origin=state.find(a=>a.id===originId),recipient=state.find(a=>a.id===recipientId);
-  if(new Set(state.map(a=>a.id)).size!==state.length||!origin||!recipient||(!settling||!finishPaidArea)&&(origin.defeated||recipient.defeated&&!(settling&&linked))||
+  const environmental=source.kind==='hazard';
+  if(new Set(state.map(a=>a.id)).size!==state.length||(environmental?!!origin||!environmentalOrigins:!origin)||!recipient||(!settling||!finishPaidArea)&&(origin?.defeated||recipient.defeated&&!(settling&&linked))||
    !eligible(state,originId,recipientId,source))throw Error('Unbound native condition recipient');
   return recipient;
  }
@@ -171,7 +173,10 @@ export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinit
  };
  return {contract:{
   handler,fanout:'independent',lifetimeInput:{producerType:'damage.apply'},
-  bind(op,_review,authority,_prior,lifetimeProducer){return bindReviewedConditionOperation(op,authority,!!clock,lifetimeProducer);}
+  bind(op,review,authority,_prior,lifetimeProducer){
+   if(review.action.source.kind==='hazard'&&(!environmentalOrigins||authority?.environmentalCondition!==true||op.data.recipient!=='recipient'||op.data.duration!=null||op.data.durationBinding!==undefined||op.data.lifetimeBinding!==undefined||op.data.valueBinding!==undefined))return {ok:false,reason:'Reviewed ordinary environmental condition authority required'};
+   return bindReviewedConditionOperation(op,authority,!!clock,lifetimeProducer);
+  }
 
  },mutate(state,change:StateChange){
   const d=change.data;

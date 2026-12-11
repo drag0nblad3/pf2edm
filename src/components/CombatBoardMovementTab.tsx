@@ -1,5 +1,7 @@
+import {waterFootprint} from '../lib/rules/combat/waterMovement';
 import {constructClimbSpeed} from '../lib/rules/integration/constructCompanion';
 import {autonomousConstructAction} from '../lib/rules/integration/constructCompanion';
+import {isPrototypeConstruct} from '../lib/rules/integration/constructCompanion';
 import {reviewedSwimSpeed} from '../lib/rules/combat/waterMovement';
 import {reviewedFlySpeed} from '../lib/rules/combat/reachability';
 import {quickJumpAvailable,horizontalLeapDistance} from '../lib/rules/combat/jumping';
@@ -11,24 +13,24 @@ import { assuranceResult } from '../lib/rules/exploration/medicineFeats';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardMovementTab({context}: {context:TacticalBoardViewContext}) {
-  const { longPressProps, setCombatants, moveMode, setMoveModeRaw, moveAssurance, setMoveAssurance, setMoveMode, actionTab, activeCombatant, activeActionsRemaining, canPay, pushLog, canStand, stand, spendActions, movementActions } = context;
+  const { longPressProps, setCombatants, moveMode, setMoveModeRaw, moveAssurance, setMoveAssurance, setMoveMode, actionTab, activeCombatant, activeActionsRemaining, canPay, pushLog, canStand, standFree, stand, spendActions, movementActions,tileMap } = context;
   if(!activeCombatant)return null;
   return (<>
                         {/* TAB: Movement */}
                         {actionTab === 'move' && (
                           <div className="grid grid-cols-3 sm:grid-cols-2 gap-1.5">
-                            {movementActions.filter(m=>!autonomousConstructAction(activeCombatant)||m.mode==='stride').filter(m=>hasCondition(activeCombatant,'Prone')?m.mode==='crawl':m.mode!=='crawl'&&(m.mode!=='swim'||reviewedSwimSpeed(activeCombatant)!==undefined)&&(m.mode!=='quick_jump'||quickJumpAvailable(activeCombatant))&&(m.mode!=='leap'||horizontalLeapDistance(activeCombatant)>0)&&(m.mode==='fly'?reviewedFlySpeed(activeCombatant)!==undefined:reviewedFlySpeed(activeCombatant)===undefined)).map((m) => (
+                            {movementActions.filter(m=>!autonomousConstructAction(activeCombatant)||m.mode==='stride').filter(m=>hasCondition(activeCombatant,'Prone')?m.mode==='crawl':m.mode!=='crawl'&&(m.mode!=='quick_jump'||quickJumpAvailable(activeCombatant))&&(m.mode!=='leap'||horizontalLeapDistance(activeCombatant)>0)&&(m.mode!=='swim'||waterFootprint(activeCombatant,tileMap)&&(!isPrototypeConstruct(activeCombatant)||reviewedSwimSpeed(activeCombatant)!==undefined))&&(m.mode==='fly'?reviewedFlySpeed(activeCombatant)!==undefined:reviewedFlySpeed(activeCombatant)===undefined)).map((m) => (
                               <button
                                 key={m.mode}
                                 type="button"
                                 {...longPressProps(() => ({
-                                  title: `${m.label} (1◆)`,
+                                  title: `${m.label} (${m.mode==='long_jump'?2:1}◆)`,
                                   subtitle: 'Movement Action',
                                   badge: m.shortDesc,
                                   accent: 'green',
                                   sections: [{ heading: 'PF2e Movement Rule', body: m.rules }],
                                 }))}
-                                disabled={!canPay(activeCombatant,1,m.mode)}
+                                disabled={!canPay(activeCombatant,m.mode==='long_jump'?2:1,m.mode)}
                                 onClick={() => setMoveMode(moveMode === m.mode&&!moveAssurance ? 'none' : m.mode)}
                                 className={`px-2 py-2 min-h-[44px] rounded-lg text-left border text-xs cursor-pointer ${
                                   moveMode === m.mode&&!moveAssurance
@@ -52,16 +54,16 @@ export function CombatBoardMovementTab({context}: {context:TacticalBoardViewCont
                               <button
                                 type="button"
                                 {...longPressProps(() => ({
-                                  title: 'Stand Up (1◆)',
+                                  title: standFree?'Kip Up (free)':'Stand Up (1◆)',
                                   subtitle: 'Move Action',
                                   accent: 'gold',
-                                  sections: [{ heading: 'PF2e Rule', body: 'Remove Prone if your space is not occupied by another non-Tiny creature. Crawl or Shove to clear your space first. Triggers Reactive Strike from foes within reach.' }],
+                                  sections: [{ heading: 'PF2e Rule', body: standFree?'Stand as a free action without triggering reactions. The normal standing-space restriction still applies.':'Remove Prone if your space is not occupied by another non-Tiny creature. Crawl or Shove to clear your space first. Triggers Reactive Strike from foes within reach.' }],
                                 }))}
                                 disabled={!canStand}
                                 onClick={stand}
                                 className="px-2 py-2 min-h-[44px] rounded-lg bg-[#D4A24C]/20 border border-[#D4A24C]/50 text-xs font-semibold text-[#E5B85C] cursor-pointer"
                               >
-                                Stand (1◆)
+                                {standFree?'Kip Up (free)':'Stand (1◆)'}
                               </button>
                             ) : (
                               <button

@@ -12,7 +12,7 @@ export function movementMotions(changes:readonly StateChange[],events:readonly R
    if(typeof x!=='number'||typeof y!=='number'||typeof fromX!=='number'||typeof fromY!=='number'||![x,y,fromX,fromY].every(Number.isFinite)||x===fromX&&y===fromY)continue;
    const route=routes[change.entityId],last=route?.points.at(-1);
    const points=last?.x===fromX&&last.y===fromY?route.points:[{x:fromX,y:fromY,hold:false,jump:false}];
-   points.push({x,y,hold:hazards.has(change.entityId+':'+x+','+y),jump:mode==='leap'||mode==='quick_jump'});
+   points.push({x,y,hold:hazards.has(change.entityId+':'+x+','+y),jump:mode==='leap'||mode==='quick_jump'||mode==='long_jump'});
    routes[change.entityId]={id:change.id,points,durationMs:0};
  }
  for(const motion of Object.values(routes)){

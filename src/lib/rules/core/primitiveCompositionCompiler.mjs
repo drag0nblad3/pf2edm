@@ -1,4 +1,5 @@
 import {sourceContracts,recipientPredicateShape} from './primitiveSourceContracts.mjs';
+import {movementContracts} from './primitiveMovementContracts.mjs';
 const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const exact=(x,required,optional=[])=>record(x)&&required.every(k=>Object.hasOwn(x,k))&&Object.keys(x).every(k=>required.includes(k)||optional.includes(k));
 const text=x=>typeof x==='string'&&x.trim().length>0;
@@ -23,6 +24,7 @@ const problem=(code,message)=>({code,message});
 /** Lower one primitive; runtime binds source authority. */
 const leafContracts={
  ...sourceContracts,
+ ...movementContracts,
  'check.roll':(i)=>{
   if(i.kind==='amount'){
    if(!exact(i,['kind','actor','formula','rollPolicy'])||i.actor!=='origin'||!formula(i.formula)||i.rollPolicy!=='shared-action')return problem('unsupported-input','Expected explicit shared amount roll');
@@ -44,7 +46,6 @@ const leafContracts={
   if(!exact(i,['recipient','value','type','selector','duration'],['effectTrait'])||i.recipient!=='recipient'||!integer(i.value)||!i.value||Math.abs(i.value)>20||!['status','circumstance'].includes(i.type)||!Object.hasOwn(selectors,i.selector)||!exact(i.duration,['value','unit'])||!integer(rounds)||rounds<1||rounds>600||i.effectTrait!==undefined&&(!text(i.effectTrait)||!selectors[i.selector].every(s=>stats.includes(s))))return problem('unsupported-input','Expected finite typed check modifier');
   return {scope:'target',operation:'modifier.timed',data:{recipient:i.recipient,selectors:selectors[i.selector],value:i.value,type:i.type,rounds,effectTrait:i.effectTrait??null},requires:['modifier-policy','duration-policy','owning-application']};
  },
- 'movement.forced':i=>exact(i,['recipient','direction','feet'])&&i.recipient==='recipient'&&['away','toward'].includes(i.direction)&&integer(i.feet)&&i.feet>=5&&i.feet<=60&&i.feet%5===0?{scope:'target',operation:'movement.forced',data:{recipient:i.recipient,direction:i.direction,feet:i.feet},requires:['forced-movement-authority','geometry','owning-application']}:problem('unsupported-input','Expected bounded radial forced displacement'),
  'effect.duration':i=>exact(i,['policy'])&&i.policy==='end-owning-effect'?{scope:'target',operation:'effect.remove-owning',data:{},requires:['owning-application']}:problem('unsupported-input','Duration declaration is not an effect removal'),
  'vitality.healing':i=>{
   if(!exact(i,['recipient'],['formula','valueBinding'])||!actor(i.recipient)||Object.hasOwn(i,'formula')===Object.hasOwn(i,'valueBinding')||

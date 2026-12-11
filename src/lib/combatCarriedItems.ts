@@ -1,3 +1,4 @@
+import {lightHandCount} from './rules/integration/illumination';
 import {ownedArmorInnovation} from './rules/integration/inventorArmorInnovation';
 import {projectWeaponInnovation,type WeaponInnovation} from './rules/integration/inventorInnovation';
 import {pincerAuthority,pincerCheckpointIssue} from './rules/integration/commanderTacticAuthority';
@@ -127,8 +128,8 @@ export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:
   if(items===undefined&&held===undefined){if(expected?.length)return 'Checkpoint lacks ordinary equipment ownership; restart or restore a compatible encounter.';continue;}
   if(!expected||actor.side!=='pc'||actor.masterCombatantId||!Array.isArray(items)||JSON.stringify(items)!==JSON.stringify(expected))return 'Ordinary equipment ownership differs from character sheet.';
   if(held!==undefined&&(!held||typeof held!=='object'||Array.isArray(held)||Object.entries(held).some(([id,h])=>!expected.some(i=>i.id===id&&i.hands===h&&!i.toolkit?.worn))))return 'Invalid ordinary held item.';
-  const used=Object.values(held??{}).reduce((n,h)=>n+h,0)+Object.values(actor.heldWeaponHands??{}).reduce((n,h)=>n+h,0)+Number(!!actor.shieldHeld)+(actor.combatGrabHands??0);
-  if(Object.keys(held??{}).length&&used>2)return 'Ordinary equipment exceeds available hands.';
+  const used=Object.values(held??{}).reduce((n,h)=>n+h,0)+Object.values(actor.heldWeaponHands??{}).reduce((n,h)=>n+h,0)+Number(!!actor.shieldHeld)+(actor.combatGrabHands??0)+lightHandCount(actor.conditions);
+  if((Object.keys(held??{}).length||lightHandCount(actor.conditions))&&used>2)return 'Ordinary equipment exceeds available hands.';
  }
 }
 
@@ -211,4 +212,18 @@ export function reconcileExhaustedHeldItems(actor:Combatant):Combatant{
  for(const item of exhausted)delete heldItemHands[item.id];
  const removed=new Set(exhausted.filter(i=>i.packedDoseStack).map(i=>i.id));
  return {...actor,heldItemHands,freeHands:availableHands({...actor,heldItemHands}),...(removed.size?{unpackedItemIds:(actor.unpackedItemIds??[]).filter(id=>!removed.has(id))}:{})};
+}
+
+/** Shared held single-use stock settlement. Source-owned bombs and other
+ * single-use activations release the one drawn dose, not the entire stack. */
+export function heldConsumableLink(actor:Combatant,item:ConsumableItem){
+ const links=actor.carriedItems?.filter(i=>i.consumableId===item.id)??[];
+ const link=links.length===1?links[0]:undefined;
+ return link&&link.hands===1&&actor.heldItemHands?.[link.id]===1&&(!link.initialContainerId||actor.unpackedItemIds?.includes(link.id))?link:undefined;
+}
+export function releaseHeldConsumable(actor:Combatant,item:ConsumableItem):Combatant{
+ const link=heldConsumableLink(actor,item);
+ if(!link)return actor;
+ const heldItemHands={...actor.heldItemHands};delete heldItemHands[link.id];
+ return {...actor,heldItemHands,freeHands:availableHands({...actor,heldItemHands}),...(link.packedDoseStack?{unpackedItemIds:(actor.unpackedItemIds??[]).filter(id=>id!==link.id)}:{})};
 }

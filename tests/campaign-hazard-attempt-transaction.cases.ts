@@ -1,3 +1,4 @@
+import './rules-environmental-strike.cases';
 import assert from 'node:assert/strict';
 import {planHazardAttempt} from '../src/lib/campaigns/hazardAttemptTransaction';
 import {newRestClock} from '../src/lib/restTracking';

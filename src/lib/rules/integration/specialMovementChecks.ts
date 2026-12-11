@@ -18,7 +18,8 @@ import {recordTumbleBehind} from './feintAttackEffects';
 import {heritageAthleticsDegree} from '../../ancestryHeritageRules';
 import {resolveSkillAssurance,assuranceResult} from '../exploration/medicineFeats';
 import {detectionFor,setDetectionFor,sheltered,coverStealthBonus,sneakOutcome} from '../combat/stealthDetection';
-import {bestCombatSkillStatistic} from '../combat/skillActionContributions';
+import {bestCombatSkillStatistic,climbMovementAllowance,skillMovementHasFullSpeed} from '../combat/skillActionContributions';
+import {movementAllowanceFt} from '../combat/reachability';
 
 const result=(changes:StateChange[]=[],events:RuleEvent[]=[],disrupted=false)=>({status:disrupted?'disrupted' as const:'continue' as const,changes,events,trace:[]});
 const success=(d:DegreeOfSuccess)=>d==='success'||d==='criticalSuccess';
@@ -49,6 +50,8 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  if(!tumble&&!climb)return result();
  const skill=tumble?'acrobatics':'athletics',dc=tumble?10+getEffectiveSave(foe!,'reflex'):15;
  const assured=i.action.context.facts['movement.assured']===true;
+ const speed=climb?movementAllowanceFt(actor,state,'stride'):0;
+ if(climb&&!assured&&skillMovementHasFullSpeed(actor,'climb'))return {...result(),budgetFt:speed};
  const fixed=assured?resolveSkillAssurance(actor,skill,dc):undefined;
  if(assured&&!fixed)return result([],[],true);
  const swash=!!tumble&&actor.side==='pc'&&hasPanache(actor);
@@ -60,7 +63,8 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  const degree=climb?heritageAthleticsDegree(actor,'climb',rolled):rolled;
  const id='step-check:'+index;
  const change=mutation(i,id,'movement.skill-result',{degree,assured,swash,...(tumble?{targetId:foe!.id}:{})});
- return result([change],[checkEvent(i,id+':event',{kind:'movement-skill',label:tumble?'Tumble Through':'Climb',skill:selected.skill,degree,total,dc,natural,assured,square:to.x+','+to.y})],!success(degree));
+ const resolved=result([change],[checkEvent(i,id+':event',{kind:'movement-skill',label:tumble?'Tumble Through':'Climb',skill:selected.skill,degree,total,dc,natural,assured,square:to.x+','+to.y})],!success(degree));
+ return climb?{...resolved,budgetFt:climbMovementAllowance(actor,speed,degree)}:resolved;
 }
 /** Airborne transit is one departure and one landing. The chosen landing can
  * shorten after the Long Jump check; no intermediate ground entries occur. */
@@ -68,9 +72,9 @@ export function resolveJumpStep(state:readonly Combatant[],i:EffectInvocation,to
  const actor=state.find(c=>c.id===i.action.context.actorId);
  if(!actor)return result([],[],true);
  const mode=movementMode(i.action.definition.id);
- if(mode!=='quick_jump')return result();
+ if(mode!=='quick_jump'&&mode!=='long_jump')return result();
  const assured=i.action.context.facts['movement.assured']===true;
- const fixed=assured?quickJumpAssurance(actor):undefined;
+ const fixed=assured?(mode==='quick_jump'?quickJumpAssurance(actor):resolveSkillAssurance(actor,'athletics',15)):undefined;
  if(assured&&!fixed)return result([],[],true);
  const natural=fixed?10:dieRollerFromRandom(random)(20);
  const total=fixed?.total??natural+resolveCombatSkillCheck(actor,'athletics',[{source:'guidance',type:'status',value:guidanceBonus(actor.conditions)}],'rolled-skill').total;
@@ -78,7 +82,7 @@ export function resolveJumpStep(state:readonly Combatant[],i:EffectInvocation,to
  const cells=jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,assured),requested=cells.get(tileKey(to.x,to.y));
  const landing=requested?chooseJumpLanding(cells,requested,longJumpDistance(actor,total,degree)):undefined;
  const changes=[mutation(i,'jump-check','movement.skill-result',{degree,assured,swash:false})];
- const events=[checkEvent(i,'jump-check:event',{kind:'movement-skill',label:'Quick Jump · Long Jump',degree,total,dc:15,natural,assured,landingFt:landing?.cell.cost??0})];
+ const events=[checkEvent(i,'jump-check:event',{kind:'movement-skill',label:mode==='quick_jump'?'Quick Jump · Long Jump':'Long Jump',degree,total,dc:15,natural,assured,landingFt:landing?.cell.cost??0})];
  const prone=degree==='criticalFailure'?[mutation(i,'jump-prone','movement.landing-prone',{})]:[];
  if(!landing)return result([...changes,...prone],events,true);
  const [x,y]=landing.key.split(',').map(Number);

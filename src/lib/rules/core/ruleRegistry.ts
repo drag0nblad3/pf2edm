@@ -54,6 +54,11 @@ const actorValue: RuleElementHandler = {
   type: 'ActiveEffectLike',
   collect(element, context) {
     const {selector,mode,valueFrom,value}=element.data;
+    if(selector==='breath-capacity'){
+      if(Object.keys(element.data).length!==3||mode!=='override'||context.roll?.selector!==selector||context.roll.kind!=='other'||context.roll.subjectId!==context.actorId||context.targetIds.length!==0||typeof value!=='number'||!Number.isSafeInteger(value)||value<0||value>3000)
+        return invalid(element,'Expected a bound breath capacity upgrade');
+      return {actorValues:[{id:element.id,source:element.source,selector,mode,value}]};
+    }
     if(selector==='dying-maximum'){
       if(Object.keys(element.data).length!==3||mode!=='override'||value!==5||context.roll?.selector!==selector||context.roll.kind!=='other'||context.roll.subjectId!==context.actorId||context.targetIds.length!==0)
         return invalid(element,'Expected a bound literal maximum Dying threshold');

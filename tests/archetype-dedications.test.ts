@@ -9,6 +9,7 @@ import { surpriseAttackApplies } from '../src/lib/rules/combat/statistics';
 import { blastDamageDice, knownKineticElements, panacheSpeedBonus, rageDamageProfile, stylishBonus, swashbucklerBravado } from '../src/lib/playerRules';
 import { combatStatusBonus } from '../src/lib/rules/integration/combatConditionModifiers';
 import type { Combatant } from '../src/types/pf2e';
+import {runArchetypeFollowUps} from './archetype-follow-up.cases';
 
 // ---------------------------------------------------------------- Data vs the Foundry archive
 const archive = new Map<string, any>();
@@ -215,7 +216,7 @@ const weapon = (sheet: ReturnType<typeof build>, id: string) => sheet.weapons.fi
   assert.equal(medicImmunityOverrideAvailable(medic), true);
   const used = spendMedicImmunityOverride(medic);
   assert.equal(medicImmunityOverrideAvailable(used), false);
-  assert.equal(medicImmunityOverrideAvailable({ ...used, medicOverrideUsedThisEncounter: false, skillRanks: { medicine: 6 } }), true, 'hourly at master');
+  assert.equal(medicImmunityOverrideAvailable({ ...used, medicOverrideUsedThisEncounter: false, skillRanks: { medicine: 6 } }), false, 'unknown elapsed time cannot reset hourly use');
   assert.equal(medicImmunityOverrideAvailable({ ...used, medicOverrideUsedThisEncounter: false }), false, 'daily at expert');
   const marshal = { id: 'm', side: 'pc', defeated: false, conditions: [], feats: [{ name: 'Marshal Dedication' }] } as unknown as Combatant;
   const ally = { id: 'a', side: 'pc', defeated: false, conditions: [], feats: [] } as unknown as Combatant;
@@ -277,5 +278,7 @@ const weapon = (sheet: ReturnType<typeof build>, id: string) => sheet.weapons.fi
   const swash = build('Fighter', 2, { selectedFeats: ['Swashbuckler Dedication'], dedicationChoices: { 'Swashbuckler Dedication': { option: 'Fencer' } } });
   assert.ok((swash.specials ?? []).includes('Style: Fencer'));
 }
+
+runArchetypeFollowUps(build,archive);
 
 console.log(`Archetype dedication regressions passed (${DEDICATIONS.length} dedications).`);

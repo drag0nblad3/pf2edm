@@ -74,5 +74,11 @@ export function settleEscapeConditions(actor:Combatant,selected:ConditionInstanc
  const effects:ConditionEffect[]=actor.conditions.map((c,i)=>({id:String(i),sourceId:c.sourceId??'unattributed',name:c.name.toLowerCase().replace(/\s+/g,'-'),duration:{kind:'until-removed'}}));
  const result=resolveEscape(effects,[String(chosen)],degree);
  const remaining=new Set(result.effects.map(c=>c.id));
- return reconcileCombatTemporaryHp({...actor,conditions:actor.conditions.filter((c,i)=>remaining.has(String(i))),...(result.escapeLockedThisTurn?{escapeLockedThisTurn:true}:{})});
+ const next=reconcileCombatTemporaryHp({...actor,conditions:actor.conditions.filter((c,i)=>remaining.has(String(i))),...(result.escapeLockedThisTurn?{escapeLockedThisTurn:true}:{})});
+ // A short board-authorized suspension owns its release position. Do not
+ // move on failure, remove another hold, or synthesize a fall from height.
+ const escaped=actor.conditions[chosen],s=escaped.environmentalRestraint?.suspension;
+ if(!remaining.has(String(chosen))&&s&&actor.x===s.x&&actor.y===s.y&&actor.zFt===s.heldZFt&&Number.isFinite(s.groundZFt)&&s.heldZFt-s.groundZFt>0&&s.heldZFt-s.groundZFt<5&&
+    !next.conditions.some(c=>c.environmentalRestraint?.suspension||c.name==='Flying'||c.name==='Climbing'))return {...next,zFt:s.groundZFt};
+ return next;
 }

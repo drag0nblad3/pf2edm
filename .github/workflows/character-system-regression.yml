@@ -18,6 +18,13 @@ on:
       - 'data/pf2e-source/manifest.json'
       - 'src/lib/campaigns/levelAdvancementDraft.ts'
       - 'src/lib/advancementFeatChoices.ts'
+      - 'src/lib/archetype*.ts'
+      - 'src/lib/ancestryFeatEffects.ts'
+      - 'src/lib/rules/imports/archetype*.ts'
+      - 'src/lib/rules/imports/actionGrants.ts'
+      - 'src/lib/rules/integration/criticalSpecialization.ts'
+      - 'src/lib/rules/exploration/skillTrainingFeats.ts'
+      - 'tests/archetype-*.cases.ts'
       - 'src/lib/advancementFeatParameters.ts'
       - 'src/lib/skillAdvancement.ts'
       - 'tests/skill-advancement.test.ts'
@@ -53,6 +60,7 @@ jobs:
       - run: bun tests/additional-class-construction.test.ts
       - run: bun tests/skill-advancement.test.ts
       - run: bun tests/level-advancement-transaction.test.ts
+      - run: bun tests/character-archetype-mechanics.test.ts
       - run: bun tests/character-build-record.test.ts
       - run: bun tests/character-inventory-state.test.ts
       - run: bun tests/character-sheet-presentation.test.ts

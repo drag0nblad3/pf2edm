@@ -1,0 +1,40 @@
+import type {ImportedFeat} from '../../../types/pf2e';
+import links from '../../../data/compendium/feats-source-links.json';
+import {isDniFeat} from '../../compendium/contentDni';
+
+/** Native literal follow-up grants from the pinned archive. A matching display
+ * name is not acquisition authority, and a root acquired after its follow-up
+ * cannot authorize the action. The shared runtime still executes each grant. */
+type GrantOwner={side?:string;level?:number;feats?:readonly ImportedFeat[]};
+type Root={id:string;name:string;level:number};
+const grants={
+ reactiveShield:{feat:{id:'feats:s6wXcQYmHbew14gC',name:'Bastion Dedication',level:2}},
+ flurryOfBlows:{root:{id:'feats:renUpSO6MJXPSXow',name:'Monk Dedication',level:2},feat:{id:'feats:bBORql3kKsSyXllk',name:"Monk's Flurry",level:10},recharge:{kind:'recharge',clock:'round',delay:{kind:'die',sides:4}}},
+ doubleSlice:{feat:{id:'feats:YhnCjiHNlS3nCeoC',name:'Dual-Weapon Warrior Dedication',level:2}},
+ quickDraw:{feat:{id:'feats:r72qcTupGzyRDiGe',name:'Duelist Dedication',level:2}},
+ reactiveStrike:{root:{id:'feats:mvNa9KfQooHYEXoA',name:'Fighter Dedication',level:2},feat:{id:'feats:OqU6QXkMrZqToEEi',name:'Reactive Striker',level:4}},
+ vikingWeapons:{root:{id:'feats:JuEUNrvsxOYdXeYL',name:'Viking Dedication',level:2},feat:{id:'feats:j9Rp4fOZIxizyvYy',name:'Viking Weapon Familiarity',level:4}},
+ sneakAttack:{root:{id:'feats:bCWieNDC1CD35tin',name:'Rogue Dedication',level:2},feat:{id:'feats:bCAvo59b5RyW12iI',name:'Sneak Attacker',level:4}},
+} as const;
+/** The complete acquisition effect of these reviewed roots is an existing
+ * action grant. Keep the identity authority shared with combat. */
+export function reviewedActionDedication(feat:{n:string;sourceId?:string}){
+ return Object.values(grants).some(g=>!('root' in g)&&g.feat.id===feat.sourceId&&g.feat.name===feat.n&&!isDniFeat(feat.n,g.feat.id));
+}
+export function ownedArchetypeGrant(owner:GrantOwner,key:keyof typeof grants){
+ if(owner.side!=='pc'||!Number.isSafeInteger(owner.level))return;
+ const owned=(spec:Root)=>{
+  const rows=(owner.feats??[]).filter(f=>f.name===spec.name&&f.category==='Archetype'&&
+   Number.isSafeInteger(f.level)&&f.level>=spec.level&&f.level<=owner.level!&&
+   (f.sourceLink?f.sourceLink.documentId===spec.id&&f.sourceLink.revision===links.revision&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===spec.id):f.publishedFeatSourceId===spec.id)&&
+   !isDniFeat(f.name,spec.id));
+  return rows.length===1?rows[0]:undefined;
+ };
+ const spec=grants[key],feat=owned(spec.feat);
+ if(!feat)return;
+ if('root' in spec){
+  const root=owned(spec.root);
+  if(!root||feat.level<root.level||root.slot&&feat.slot&&root.slot===feat.slot)return;
+ }
+ return {feat,sourceId:spec.feat.id,...('recharge' in spec?{recharge:spec.recharge}:{})};
+}

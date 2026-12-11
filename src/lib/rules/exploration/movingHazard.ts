@@ -2,8 +2,10 @@ import type {Combatant,SceneHazardPlacement} from '../../../types/pf2e';
 import {bindPublishedHazard,resolveHazardSaveEffect,type PublishedHazardBinding,type BoundPublishedHazard,type HazardArea,type HazardSaveEffect} from './hazardSaveEffects';
 import {resolveHazardCheck,type HazardCheckActor} from './hazardChecks';
 import {checkedDie,type DieRoller} from '../resolution/checks';
-import {spendAction} from '../resolution/resources';
+import {spendAction,loseActions} from '../resolution/resources';
+import {isNextOwnedRound} from '../combat/initiativeOrder';
 import {settleCheckProgress,multiSuccessCheckProgress} from '../resolution/checkProgress';
+import {compileEnvironmentalRoutine} from '../integration/environmentalRoutineCompilation';
 export interface MovingHazardDefinition extends BoundPublishedHazard{
  actions:number;distancePerAction:number;disableSuccesses:number;triggerCount:number;effect:HazardSaveEffect;
 }
@@ -14,7 +16,10 @@ export function bindMovingHazard(p:SceneHazardPlacement,record:unknown,b:Publish
   !r.includes('fourth success disables it completely')||!r.includes("reduces the haunt's movement by 30 feet")||
   !r.includes('increases its wounded value by 1')||!bound.evidence.rawDisable.includes('four successes are required')||
   bound.evidence.disable.length!==2||Number(move[1])!==3||Number(move[2])!==30)return;
- return {...bound,actions:3,distancePerAction:30,disableSuccesses:4,triggerCount:3,
+ const compiled=compileEnvironmentalRoutine({trigger:{mode:'enter',count:3},turn:{initiativeModifier:bound.initiative,actions:Number(move[1]),actionPolicy:'swept-area',distanceFt:Number(move[2])},disable:{required:4,criticalSuccess:2,budgetReduction:1}},bound.sourceId);
+ const policy=compiled?.policy;
+ if(!policy||policy.trigger.mode!=='enter'||policy.turn.actionPolicy!=='swept-area'||policy.disable.budgetReduction!==1)return;
+ return {...bound,initiative:policy.turn.initiativeModifier,actions:policy.turn.actions,distancePerAction:policy.turn.distanceFt,disableSuccesses:policy.disable.required,triggerCount:policy.trigger.count,
   effect:{sourceId:b.sourceId,save:'reflex',dc:Number(check[1]),formula:damage[1],damageType:'slashing',traits:['haunt'],magical:true,
    rows:{criticalSuccess:{multiplier:0},success:{multiplier:.5},failure:{multiplier:1,persistent:{formula:bleed[1],type:'bleed'}},criticalFailure:{multiplier:2,persistent:{formula:bleed[1],type:'bleed'},increase:{name:'Wounded',amount:1}}}}};
 }
@@ -27,8 +32,8 @@ export function activateMovingHazard(d:MovingHazardDefinition,tx:string,entered:
 }
 const matches=(d:MovingHazardDefinition,s:MovingHazardState)=>s.placementId===d.placementId&&!!s.transactionId&&Number.isSafeInteger(s.successes)&&s.successes>=0&&s.successes<=d.disableSuccesses;
 export function startMovingHazardTurn(d:MovingHazardDefinition,s:MovingHazardState,round:number,ownerId:string){
- if(!matches(d,s)||round!==s.round+1||ownerId!==d.placementId||s.actionsRemaining>0)return;
- return {...s,round,actionsRemaining:Math.max(0,d.actions-s.successes)};
+ if(!matches(d,s)||!isNextOwnedRound(d.placementId,s.round,{turnOwnerId:ownerId,round})||s.actionsRemaining>0)return;
+ return {...s,round,actionsRemaining:loseActions({regular:d.actions,quickened:0,quickenedActions:[],reactionAvailable:false},s.successes).regular};
 }
 export function disableMovingHazard(d:MovingHazardDefinition,s:MovingHazardState,actor:HazardCheckActor,authorized:boolean,roll:DieRoller){
  if(!matches(d,s)||s.successes>=d.disableSuccesses||!authorized)return;
@@ -39,7 +44,7 @@ export function disableMovingHazard(d:MovingHazardDefinition,s:MovingHazardState
  const progress=settleCheckProgress({required:d.disableSuccesses,completed:s.successes},check.degree,multiSuccessCheckProgress);
  if(!progress)return;
  const successes=progress.completed;
- return {check,state:{...s,successes,actionsRemaining:Math.min(s.actionsRemaining,Math.max(0,d.actions-successes))},disabled:progress.finished};
+ return {check,state:{...s,successes,actionsRemaining:Math.min(s.actionsRemaining,loseActions({regular:d.actions,quickened:0,quickenedActions:[],reactionAvailable:false},successes).regular)},disabled:progress.finished};
 }
 export interface MovingPath extends HazardArea{
  turnOwnerId:string;round:number;startPositionId:string;endPositionId:string;distanceFt:number;pathAndCollisionAuthorized:true;

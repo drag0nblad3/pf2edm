@@ -1,11 +1,12 @@
 import type {RuleIssue} from '../core/contracts';
+import type {SkillKey} from '../../../types/pf2e';
 import {RuleRegistry} from '../core/ruleRegistry';
 import {isPredicate} from '../core/predicates';
 import {translateRule,translatePredicate} from './foundryTranslation.mjs';
 import {effectTraitScope} from './effectTraitScope';
 import {translateOwnedDamageDefense} from './ownedDefenseTranslation';
 import {translateOwnedGrant,translateUntrainedProficiency} from './ownedGrantTranslation';
-import {translateVitalityRule} from './ownedVitalityTranslation';
+import {translateVitalityRule,translateBreathCapacityRule} from './ownedVitalityTranslation';
 import type {FeatOwner,FeatRuleCatalog,SourceRecord} from './runtimeModifiers';
 import inventory from '../../../data/compendium/owned-rule-inventory.json';
 import {translateEphemeralOffGuard,allEphemeralOptions,allEphemeralNumericFacts} from './ownedEphemeral';
@@ -44,12 +45,14 @@ export function translateVitalityDiceOverride(rule:Record<string,unknown>){
   return {code:translated.code??'unmapped-dice-predicate'} as const;
  return {sides:Number(die.slice(1)),predicate:translated.predicate} as const;
 }
-export const CONTEXTUAL_ACTIONS=['climb','tumble-through','escape','aid','gather-information','decipher-writing'] as const;
+export const CONTEXTUAL_ACTIONS=['climb','tumble-through','escape','aid','gather-information','decipher-writing','perform'] as const;
 export const contextualActionOptions=()=>new Map<string,string>(CONTEXTUAL_ACTIONS.map(a=>['action:'+a,'action:'+a]));
+export const contextualRankSkills:readonly SkillKey[]=['acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery'];
+export const contextualRankFacts=()=>new Map<string,string>(contextualRankSkills.map(s=>['skill:'+s+':rank','skill.rank.'+s]));
 export const initiativeOptions=()=>new Map<string,string>(['perception','stealth','deception'].flatMap<[string,string]>(s=>[
  [s,'initiative:'+s],['check:statistic:base:'+s,'initiative:'+s]
 ]));
-const contextualSkillSelectors=['skill-check','athletics','acrobatics','diplomacy','arcana','occultism','religion','society'];
+const contextualSkillSelectors=['skill-check','athletics','acrobatics','diplomacy','arcana','occultism','religion','society','performance'];
 // An explicit positive action conjunct confines the broad skill domain to
 // a connected native roll consumer.
 const scopedSkillPredicate=(p:unknown)=>Array.isArray(p)&&p.some(x=>typeof x==='string'&&contextualActionOptions().has(x));
@@ -114,7 +117,7 @@ export function defaultOwnedSourceIssues(source:SourceRecord):RuleIssue[]{
   if(rule.ignored===true)continue;
   const kind=typeof rule.key==='string'?rule.key:'unknown';
   if(!registry.hasElementHandler(kind)){fail('unsupported-element',index,'No production handler for '+kind);continue;}
-  if(translateVitalityRule(rule,20))continue;
+  if(translateVitalityRule(rule,20)||translateBreathCapacityRule(rule,5)!==undefined)continue;
   if(kind==='ActiveEffectLike'){
    const translated=translateDefaultActorValue(rule,OFF_GUARD_PROTECTION_OPTIONS);
    if('code' in translated)fail(translated.code??'unbound-actor-value',index,'No complete actor-value consumer for '+String(rule.path));
@@ -160,9 +163,9 @@ export function defaultOwnedSourceIssues(source:SourceRecord):RuleIssue[]{
      selector==='strike-attack-roll'?{selector:'attack',options:attackOptions}:
      selector==='ac'?{selector:'ac',options:acOptions}:
      selector==='initiative'?{selector:'initiative',options:initiativeOptions()}:
-     contextualSkillSelectors.includes(selector)&&scopedSkillPredicate(rule.predicate)?{selector:'skill-check',options:contextualActionOptions()}:undefined;
+     contextualSkillSelectors.includes(selector)&&scopedSkillPredicate(rule.predicate)?{selector:'skill-check',options:contextualActionOptions(),numericFacts:contextualRankFacts()}:undefined;
    if(!route){fail('unbound-selector',index,'No complete consumer for '+selector);continue;}
-   const translated=translateRule(source,rule,index,{selectors:new Map([[selector,route.selector]]),selectedSelector:route.selector,options:route.options,allowDisplayLabel:true});
+   const translated=translateRule(source,rule,index,{selectors:new Map([[selector,route.selector]]),selectedSelector:route.selector,options:route.options,numericFacts:'numericFacts' in route?route.numericFacts:undefined,allowDisplayLabel:true});
    if(translated.status!=='candidate'||!('modifier' in translated)||!translated.modifier||!Number.isSafeInteger(translated.modifier.value)||!isPredicate(translated.modifier.predicate)){
     fail(translated.code??'unsupported-modifier',index,'message' in translated?String(translated.message):'Unsupported modifier');
    }

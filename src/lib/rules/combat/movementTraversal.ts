@@ -1,5 +1,5 @@
+import {waterFootprint,canUseSwim} from './waterMovement';
 import {constructClimbSpeed} from '../integration/constructCompanion';
-import {waterFootprint,reviewedSwimSpeed} from './waterMovement';
 import {ignoresMonsterTerrain} from '../integration/monsterTerrain';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {occupiedSquareKeys,getTileElevationFt} from './gridGeometry';
@@ -36,9 +36,9 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
  const deltas=entered.map(k=>(tileMap.get(k)?.elevationFt??0)-currElev);
  const up=Math.max(nextElev-currElev,...deltas),down=Math.min(nextElev-currElev,...deltas);
  const {mode,flying,blind,rugged}=profile;
+ if(mode==='swim'&&(!canUseSwim(actor)||flying||up!==0||down!==0||!waterFootprint({...actor,...from},tileMap)||!waterFootprint({...actor,...to},tileMap)))return;
  const nativeClimb=mode==='climb'&&constructClimbSpeed(actor)!==undefined;
  if(nativeClimb&&tiles.some(t=>t?.terrain==='water'))return;
- if(mode==='swim'&&(reviewedSwimSpeed(actor)===undefined||flying||up!==0||down!==0||!waterFootprint({...actor,...from},tileMap)||!waterFootprint({...actor,...to},tileMap)))return;
  if(!flying&&mode!=='climb'&&up>5)return;
  if(mode==='step'&&(up!==0||down!==0))return;
  const isDiag=dx!==0&&dy!==0;
