@@ -1,3 +1,4 @@
+import {additionalClassOptions} from './additionalClassOptions';
 import {WITCH_PATRON_OPTIONS} from '../../lib/rules/integration/witchPatrons';
 import type { ClassOption } from './types';
 import { MONK_FIRST_LEVEL_FEATS, MAGUS_HYBRID_STUDIES, KINETIC_GATES, SUMMONER_LINK_FOCUS_SPELL } from '../../lib/earlyClassFeatures';
@@ -477,4 +478,5 @@ export const BUILDER_CLASSES: ClassOption[] = [
     portraitColor: '#4E9DA6',
     roleSummary: 'CON-based elemental channeler unleashing unlimited Elemental Blasts.',
   },
+  ...additionalClassOptions,
 ];

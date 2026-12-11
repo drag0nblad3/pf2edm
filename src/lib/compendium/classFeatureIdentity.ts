@@ -1,3 +1,5 @@
+import {classLevelFeatureRequirements} from '../characterSourceFacts';
+import {literalClassActionChildren,literalClassSkillGrant} from './classLiteralGrants';
 import { classifyImportedFeat } from './characterRules';
 import type {CharacterSheet,ImportedFeat} from '../../types/pf2e';
 import edges from '../../data/compendium/class-feature-edges.json';
@@ -52,4 +54,22 @@ export function classifyNativeClassFeature(className:string,level:number,name:st
  const acquired=edge&&edge.level<=level;
  const feature=classifyImportedFeat(name,'Feature',acquired?edge.level:1);
  return acquired?linkAuthoredClassFeature(className,feature):feature;
+}
+
+/** Build-time acquisition uses the same source identities as advancement.
+ * Only complete literal grant batches are added; missing choices remain absent. */
+export function nativeLiteralClassGrants(className:string,level:number,owned:readonly ImportedFeat[]):ImportedFeat[]{
+ const present=new Set(owned.map(f=>f.publishedFeatSourceId));
+ const children:ImportedFeat[]=[];
+ for(let rank=1;rank<=level;rank++){
+  for(const grant of classLevelFeatureRequirements(className,rank)??[]){
+   if(!grant.sourceId||!present.has(grant.sourceId))continue;
+   const skill=literalClassSkillGrant(className,grant);
+   for(const child of [...(literalClassActionChildren(className,grant)??[]),...(skill?[skill]:[])]){
+    if(present.has(child.publishedFeatSourceId))continue;
+    present.add(child.publishedFeatSourceId);children.push(child);
+   }
+  }
+ }
+ return children;
 }

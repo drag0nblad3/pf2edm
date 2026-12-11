@@ -9,6 +9,8 @@ import { effectTraitScope } from './effectTraitScope';
 import { translatePredicate } from './foundryTranslation.mjs';
 import raw from '../../../data/compendium/runtime-check-feat-rules.json';
 
+import {ownedClassSaveChoiceElements} from '../../classSaveChoices';
+
 const catalog:FeatRuleCatalog=raw;
 const registry=new RuleRegistry();
 const norm=(s:string)=>s.trim().toLowerCase().replace(/\s+/g,' ');
@@ -63,7 +65,7 @@ const degrees:readonly DegreeOfSuccess[]=['criticalFailure','failure','success',
  * not a prior upgrade; identical improvements never cascade. General
  * opposing/ordered effects and special fallback clauses require review. */
 function inheritedDegree(owner:FeatOwner,initial:DegreeOfSuccess,scope:DegreeScope){
- const issues:RuleIssue[]=[],elements:RuleElement[]=[];
+ const issues:RuleIssue[]=[],elements:RuleElement[]=scope.kind==='save'?ownedClassSaveChoiceElements(owner,scope.selector as SaveKey):[];
  const automatic=scope.kind==='save'&&scope.options.size?collectDefaultCombatSources(owner,reviewedDegreeIds,'AdjustDegreeOfSuccess'):undefined;
  const degreeCatalog=automatic?{...catalog,records:[...catalog.records,...automatic.catalog.records.filter(r=>r.system.rules.some((rule,i)=>rule.key==='AdjustDegreeOfSuccess'&&automatic.ruleIds.has(r.id+'/rule:'+i)&&!reviewedDegreeIds.has(r.id+'/rule:'+i)))]}:catalog;
  const degreeIds=automatic?.ruleIds??reviewedDegreeIds;
