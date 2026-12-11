@@ -34,7 +34,7 @@ import { heritageSaveModifiers, heritageSaveDegree, heritageManeuverDefense, her
 import { ancestryFeatSaveDegree, ancestrySourceCheckModifiers, ancestryIllusionModifiers, dragonsPresenceDemoralizeModifier, versatileFeatSaveModifiers } from '../../ancestryFeatEffects';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from '../imports/inheritedCheckEffects';
 import { monsterEffectSaveModifiers, monsterWillDefenseModifiers, type MonsterWillDefenseAction } from '../imports/monsterSaveModifiers';
-import { wornSaveModifiers } from '../imports/wornSaveModifiers';
+import { wornSaveModifiers,type WornDefenseContext } from '../imports/wornSaveModifiers';
 import {wornSkillModifiers,type WornCheckContext} from '../imports/wornItemModifiers';
 import { weaponHistoryProfile } from '../integration/weaponHistory';
 import {applyDegreeAdjustments,type DegreeAdjustment} from '../resolution/checks';
@@ -363,7 +363,7 @@ export function resolveAthleticsDefenseDC(c:Combatant,save:'fortitude'|'reflex')
  return 10+resolveEffectiveSave(c,save,[...songOfStrengthModifiers(c),...(save==='fortitude'&&ownedArchetypeGrant(c,'wrestler')?[{source:'feats:5npovgLMUlvtot2J',type:'circumstance' as const,value:2}]:[])]).total;
 }
 export function maneuverDefenseDC(c:Combatant,save:'fortitude'|'reflex',action:'shove'|'trip'|'reposition'|'disarm'):number{
- return 10+resolveEffectiveSave(c,save,[...deadweightManeuverModifiers(c.conditions,action),...timedConsumableManeuverDefense(c.conditions,save,action),...(action==='disarm'?[]:heritageManeuverDefense(c,action)),...songOfStrengthModifiers(c)]).total;
+ return 10+resolveEffectiveSave(c,save,[...deadweightManeuverModifiers(c.conditions,action),...timedConsumableManeuverDefense(c.conditions,save,action),...(action==='disarm'?[]:heritageManeuverDefense(c,action)),...songOfStrengthModifiers(c)],undefined,undefined,undefined,{defenseDC:true,forcedMovement:action==='shove'||action==='reposition',inflictsProne:action==='trip'}).total;
 }
 /** Action-specific Will DC uses the ordinary typed defense stack. It does
  * not alter the creature's actual saving throws or its general Will DC. */
@@ -376,8 +376,8 @@ export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'w
 
 /** The base save already includes sheet/item/proficiency statistics; add only
  * current encounter effects and explicitly provided situational candidates. */
-export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will',extra:readonly NumericModifier[]=[],effectTraits?:readonly string[],adjustments?:readonly NumericModifierAdjustment[],originTraits?:readonly string[]){
- const worn=wornSaveModifiers(c,save,effectTraits);
+export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will',extra:readonly NumericModifier[]=[],effectTraits?:readonly string[],adjustments?:readonly NumericModifierAdjustment[],originTraits?:readonly string[],wornContext?:WornDefenseContext){
+ const worn=wornSaveModifiers(c,save,effectTraits,wornContext);
  const owned=effectTraits===undefined?{candidates:[],issues:[]}:inheritedEffectSaveModifiers(c,save,effectTraits);
  const resolved=stackModifiers([
    ...owned.candidates,
@@ -401,9 +401,9 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
 
 /** Only actual saves against a known effect receive effect-specific feat
  * bonuses. Generic getEffectiveSave is also used for static DCs. */
-export function resolveEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',traits?:readonly string[],extra:readonly NumericModifier[]=[],originTraits?:readonly string[],adjustments?:readonly NumericModifierAdjustment[],effectClock?:CompiledEffectClockContext,affliction?:AfflictionSaveContext){
+export function resolveEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',traits?:readonly string[],extra:readonly NumericModifier[]=[],originTraits?:readonly string[],adjustments?:readonly NumericModifierAdjustment[],effectClock?:CompiledEffectClockContext,affliction?:AfflictionSaveContext,wornContext?:WornDefenseContext){
  const poison=traits?.some(t=>t.trim().toLowerCase()==='poison')&&druidPoisonResistance(c)>0;
- const result=resolveEffectiveSave(c,save,[...extra,...timedConsumableScopedSaveModifiers(c.conditions,originTraits,affliction,effectClock?.nowSeconds),...heritageSaveModifiers(c,traits,save),...versatileFeatSaveModifiers(c,save,traits),...ancestrySourceCheckModifiers(c,originTraits),...ancestryIllusionModifiers(c,save,traits),...liveCompiledModifiers(c,save,traits,effectClock),...monsterEffectSaveModifiers(c,save,traits),...(poison?[{source:'Poison Resistance',type:'status' as const,value:1}]:[]),{source:'barbarian:effect-save',type:'status',value:barbarianEffectSaveBonus(c,traits)}],traits,adjustments,originTraits);
+ const result=resolveEffectiveSave(c,save,[...extra,...timedConsumableScopedSaveModifiers(c.conditions,originTraits,affliction,effectClock?.nowSeconds),...heritageSaveModifiers(c,traits,save),...versatileFeatSaveModifiers(c,save,traits),...ancestrySourceCheckModifiers(c,originTraits),...ancestryIllusionModifiers(c,save,traits),...liveCompiledModifiers(c,save,traits,effectClock),...monsterEffectSaveModifiers(c,save,traits),...(poison?[{source:'Poison Resistance',type:'status' as const,value:1}]:[]),{source:'barbarian:effect-save',type:'status',value:barbarianEffectSaveBonus(c,traits)}],traits,adjustments,originTraits,wornContext);
  return {...result,issues:[...result.featIssues,...result.wornIssues]};
 }
 
@@ -411,14 +411,14 @@ export function resolveEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',t
 /** Resolve an actual effect save, preserving the unmodified roll degree for
  * deductions and applying inherited degree features only once. No trait
  * inference from a creature, damage type, condition name or effect prose. */
-export function resolveRolledEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',natural:number,dc:number,traits?:readonly string[],extra:readonly NumericModifier[]=[],originTraits?:readonly string[],contributions: {modifierAdjustments?:readonly NumericModifierAdjustment[];degreeAdjustments?:readonly DegreeAdjustment[];effectClock?:CompiledEffectClockContext;damaging?:boolean;affliction?:AfflictionSaveContext;movement?:MovementSaveContext;inflictsPersistentPoison?:boolean}={}){
+export function resolveRolledEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',natural:number,dc:number,traits?:readonly string[],extra:readonly NumericModifier[]=[],originTraits?:readonly string[],contributions: {modifierAdjustments?:readonly NumericModifierAdjustment[];degreeAdjustments?:readonly DegreeAdjustment[];effectClock?:CompiledEffectClockContext;damaging?:boolean;affliction?:AfflictionSaveContext;movement?:MovementSaveContext;inflictsPersistentPoison?:boolean;magical?:boolean}={}){
  const normalized=traits?.map(t=>t.trim().toLowerCase());
  const fear=normalized?.includes('fear')??false;
  const mental=normalized?.includes('mental')??false;
  const result=resolveEffectSave(c,save,normalized,[...extra,...deadweightSaveModifiers(c.conditions,contributions.movement),...timedPersistentPoisonSaveModifiers(c.conditions,save,contributions.inflictsPersistentPoison===true),...armorSaveCandidates(c.armorCheck,c.playerAttributes?.dex,save,contributions.damaging===true),
    {source:'effect:save-fear',type:'status',value:fear?Math.max(statusBonus(c,'save-fear'),heldImplementBonus(c,'regalia')):0},
    {source:'effect:soothe',type:'status',value:mental?getConditionValue(c,'Soothe'):0},
- ],originTraits,contributions.modifierAdjustments,contributions.effectClock,contributions.affliction);
+ ],originTraits,contributions.modifierAdjustments,contributions.effectClock,contributions.affliction,{...contributions.movement,magical:contributions.magical});
  const rollTotal=natural+result.total;
  const rawDegree=evaluateDegreeOfSuccess(natural,rollTotal,dc);
  const degree=applySaveFeatures(c,save,rawDegree,{fear,traits:normalized});

@@ -24,18 +24,29 @@ const reviewed=[
   "equipment:iljqRzp23l8BdqVv",
   "equipment:ksNUlyRHFUSK9xmz",
   "equipment:iYiA6CMR1N2E2Ny2",
-  "equipment:cRmTTrgGzaACo7R3"
+  "equipment:cRmTTrgGzaACo7R3",
+  "equipment:VaBeln7Uy8wHiQVW",
+  "equipment:K1sodTXiNV4NumOS",
+  "equipment:jroRwrcUuYg9m1YU"
 ];
 const domain=["fear","emotion","mental","light","visual","detection","revelation","scrying","illusion","auditory","olfactory","inhaled","disease","poison"];
+const contextualOptions=["forced-movement","inflicts:prone","item:magical"];
 const saveSelectors=["saving-throw","fortitude","reflex","will"];
 function positivePredicate(p){
- if(typeof p==='string')return domain.includes(p.replace(/^item:trait:/,''));
+ if(typeof p==='string')return contextualOptions.includes(p)||domain.includes(p.replace(/^item:trait:/,''));
  if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).length!==1)return false;
  return ['or','and'].some(key=>Array.isArray(p[key])&&p[key].length>0&&p[key].every(positivePredicate));
 }
 function projectSource(x){
  if(!reviewed.includes(x.id))return;
  if(x.type!=='equipment'||x.parentId||!x.system?.usage?.value?.startsWith('worn')||!['ORC','OGL'].includes(x.license))throw Error('Unverified worn save source: '+x.id);
+ // The Foundry toggle is a manual stand-in, not an unconditional game option.
+ // Use only the two printed outcome-specific DC clauses, never the toggle.
+ if(x.id==='equipment:jroRwrcUuYg9m1YU'){
+  const expected=[{"key":"RollOption","label":"PF2E.SpecificRule.Equipment.GoldenGreaves.ToggleLabel","option":"golden-greaves","toggleable":true},{"key":"FlatModifier","predicate":[{"or":["forced-movement","golden-greaves"]}],"selector":"fortitude-dc","type":"item","value":1},{"key":"FlatModifier","predicate":[{"or":["inflicts:prone","golden-greaves"]}],"selector":"reflex-dc","type":"item","value":1}];
+  if(JSON.stringify(x.system.rules)!==JSON.stringify(expected)||!x.system.description?.value?.includes('Fortitude DC against forced movement effects')||!x.system.description?.value?.includes('Reflex DC against effects that would knock you'))throw Error('Changed reviewed movement defense: '+x.id);
+  return {id:x.id,name:x.name,usage:x.system.usage.value,invested:x.system.traits.value.includes('invested'),publication:x.publication.title,file:x.file,saveModifiers:[{index:1,selectors:['fortitude-dc'],type:'item',value:1,predicate:['forced-movement']},{index:2,selectors:['reflex-dc'],type:'item',value:1,predicate:['inflicts:prone']}],unhandled:1};
+ }
  const rule=x.system.rules?.[0],selectors=Array.isArray(rule?.selector)?rule.selector:[rule?.selector];
  const predicate=rule?.predicate??[];
  if(rule?.key!=='FlatModifier'||!['item','status','circumstance'].includes(rule.type)||!Number.isSafeInteger(rule.value)||!rule.value||rule.ignored===true||
