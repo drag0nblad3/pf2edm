@@ -133,3 +133,30 @@ for(const feats of [[{...archaeology.feats[0],publishedFeatSourceId:'feats:forge
 }
 assert.equal(resolveExplorationAttempt(ancient,resolveExplorationCheck(ancient,[archaeology],'auto'),()=>10)?.succeeded,true);
 assert.equal(resolveExplorationAttempt(ancient,resolveExplorationCheck(ancient,[noArchaeology],'auto'),()=>10)?.succeeded,false);
+
+// Authored religious and secret-society contexts use the same exploration/dialogue
+// resolver, secret checks, skill ownership and activity time as ordinary actions.
+const occultSpeaker={...lockActor,skills:{...lockActor.skills,occultism:{profRank:2 as const,modifier:9},deception:{profRank:0 as const,modifier:1},diplomacy:{profRank:0 as const,modifier:1}},feats:[classifyImportedFeat('Deceptive Worship','Skill',1),classifyImportedFeat('Schooled in Secrets','Skill',1)]};
+const faithCover:DialogueOption={id:'faith-cover',label:'Pose as a typical worshipper',skill:'deception',checkAction:'impersonate-faith',isSecret:true,dc:15,outcomes:{success:'Accepted',failure:'Suspicious'}};
+assert.equal(resolveDialogueCheck(faithCover,[occultSpeaker],'auto')?.actionSkill,'occultism');
+assert.equal(resolveDialogueAttempt(faithCover,[occultSpeaker],'auto',()=>10)?.succeeded,true);
+assert.equal(resolveDialogueCheck({...faithCover,isSecret:false},[occultSpeaker],'auto'),undefined);
+assert.equal(resolveDialogueCheck({...faithCover,checkAction:'impersonate-simple'},[occultSpeaker],'auto')?.actionSkill,'deception');
+assert.equal(resolveDialogueCheck({...faithCover,checkAction:'lie-faith-membership'},[occultSpeaker],'auto')?.actionSkill,'occultism');
+assert.equal(resolveDialogueCheck({...faithCover,checkAction:'lie'},[occultSpeaker],'auto')?.actionSkill,'deception');
+assert.equal(dialogueMinutes({...faithCover,checkAction:'lie-faith-membership'},occultSpeaker,'occultism'),.1);
+const cultInquiry:DialogueOption={...faithCover,id:'cult-inquiry',label:'Ask about the secret society',skill:'diplomacy',checkAction:'gather-information-secret-society',isSecret:false};
+assert.equal(resolveDialogueCheck(cultInquiry,[occultSpeaker],'auto')?.actionSkill,'occultism');
+assert.equal(resolveDialogueCheck({...cultInquiry,checkAction:'gather-information'},[occultSpeaker],'auto')?.actionSkill,'diplomacy');
+assert.equal(dialogueMinutes(cultInquiry,occultSpeaker,'occultism'),120);
+assert.equal(resolveDialogueCheck({...faithCover,checkAction:'impersonate-secret-society'},[occultSpeaker],'auto')?.actionSkill,'occultism');
+assert.equal(resolveDialogueCheck(faithCover,[{...occultSpeaker,feats:[]}],'auto')?.actionSkill,'deception');
+const canonStudent={...lockActor,skills:{...lockActor.skills,religion:{profRank:2 as const,modifier:5}},feats:[classifyImportedFeat('Student of the Canon','Skill',1)]};
+const scripture:ExplorationHotspot={id:'scripture',label:'Read the scripture',description:'Religious writing',skill:'religion',checkAction:'decipher-writing-religious',dc:20,isSecret:true,outcomes:{success:'Understood',failure:'Unclear',criticalFailure:'Misread'}};
+assert.equal(resolveExplorationAttempt(scripture,resolveExplorationCheck(scripture,[canonStudent],'auto'),()=>1)?.check?.degree,'failure');
+assert.equal(resolveExplorationAttempt(scripture,resolveExplorationCheck(scripture,[{...canonStudent,feats:[]}],'auto'),()=>1)?.check?.degree,'criticalFailure');
+const secularWriting={...scripture,checkAction:'decipher-writing' as const};
+assert.equal(resolveExplorationAttempt(secularWriting,resolveExplorationCheck(secularWriting,[canonStudent],'auto'),()=>1)?.check?.degree,'criticalFailure');
+const tenets={...scripture,checkAction:'recall-knowledge-faith-tenets' as const};
+assert.equal(resolveExplorationAttempt(tenets,resolveExplorationCheck(tenets,[canonStudent],'auto'),()=>1)?.check?.degree,'failure');
+assert.equal(resolveExplorationCheck({...tenets,isSecret:false},[canonStudent],'auto'),undefined);

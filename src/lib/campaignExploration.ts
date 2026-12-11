@@ -7,7 +7,7 @@ import {assuranceResult} from './rules/exploration/medicineFeats';
 import {explorationSkillModifier} from './rules/exploration/untrainedImprovisation';
 import {resolveContextualFeatCheck} from './rules/imports/runtimeModifiers';
 import {loreAssuranceResult} from './rules/exploration/skillTrainingFeats';
-import {actionRequirements,authoredSkillChoices,authoredSkillLabel,authoredDegreeAdjustments,authoredSkillModifiers} from './rules/exploration/authoredSkillActions';
+import {actionRequirements,authoredSkillChoices,authoredSkillLabel,authoredDegreeAdjustments,authoredSkillModifiers,baseAuthoredSkillAction} from './rules/exploration/authoredSkillActions';
 import {ownedToolkit,toolkitCheckModifier} from './equipmentToolkits';
 import {canPryOpen,ownedPryingTool,pryingCheckModifier} from './rules/exploration/pryingTools';
 import type { SqueezeProgress } from './rules/exploration/squeeze';
@@ -20,7 +20,7 @@ const validActionContext=(h:ExplorationHotspot)=>h.checkAction==='sense-motive'
  ? h.skill===undefined&&h.isSecret===true&&!h.alternateLore&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell
  : h.checkAction===undefined||
  (Object.hasOwn(actionRequirements,h.checkAction)&&h.skill!==undefined&&actionRequirements[h.checkAction].skills.includes(h.skill)&&
-  (!h.alternateLore||actionRequirements[h.checkAction].allowAlternateLore===true)&&(!['lie','impersonate-simple','impersonate-noble-simple','recall-knowledge-ancient-history'].includes(h.checkAction)||h.isSecret===true)&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell);
+  (!h.alternateLore||actionRequirements[h.checkAction].allowAlternateLore===true)&&(!['lie','impersonate-simple','impersonate-noble-simple','recall-knowledge-ancient-history','recall-knowledge-faith-tenets'].includes(baseAuthoredSkillAction(h.checkAction)!)||h.isSecret===true)&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell);
 function actionToolkit(h:ExplorationHotspot,party:readonly CharacterSheet[]){
  const kind=h.checkAction&&actionRequirements[h.checkAction]?.toolkit;
  return kind?ownedToolkit(party,kind):undefined;
@@ -52,10 +52,10 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
       continue; // Lore and unqualified Diplomacy cannot bypass the permission.
     }
     if(validDc(hotspot.dc))for(const skill of authoredSkillChoices(hotspot,actor,kit)){
-      const base=explorationSkillModifier(actor,skill,hotspot.checkAction);
+      const base=explorationSkillModifier(actor,skill,baseAuthoredSkillAction(hotspot.checkAction));
       if(!Number.isSafeInteger(base))continue;
       const modifiers=[...sessionSkillModifiers(actor,skill),...authoredSkillModifiers(hotspot,actor,skill)];
-      const action=hotspot.checkAction;
+      const action=baseAuthoredSkillAction(hotspot.checkAction);
       const modifier=action==='force-open-pry'?pryingCheckModifier(actor,base):action==='climb'||action==='gather-information'||action==='decipher-writing'||action==='perform'
         ?resolveContextualFeatCheck(actor,action,skill,base,modifiers).total
         :kit?toolkitCheckModifier(actor,skill,kit):base+stackModifiers(modifiers).total;
@@ -109,7 +109,7 @@ export function resolveExplorationAttempt(hotspot:ExplorationHotspot,check:Explo
   degree==='criticalFailure'?(hotspot.outcomes.criticalFailure??hotspot.outcomes.failure??'The investigation reveals nothing conclusive.'):
   (hotspot.outcomes.failure??'The investigation reveals nothing conclusive.');
  // Half-Truths changes what the listener notices when the attempt fails.
- const outcome=hotspot.checkAction==='lie'&&check.actionSkill==='diplomacy'&&!succeeded
+ const outcome=baseAuthoredSkillAction(hotspot.checkAction)==='lie'&&check.actionSkill==='diplomacy'&&!succeeded
   ?`${narrative} The listener realizes you were twisting words rather than outright lying.`:narrative;
  return {succeeded,narrative:outcome,check:{natural:result.natural,total:result.total,degree,modifier:check.modifier,dc:check.dc}};
 }
