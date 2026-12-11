@@ -10,7 +10,7 @@ import { projectCombatConditions } from './combatConditionProjection';
 import { explicitConditionImmunity, explicitEffectTraitImmunities } from './creatureImmunity';
 import links from '../../../data/compendium/feats-source-links.json';
 import { guidanceBonus } from '../../playerRules';
-import { detectionFor } from '../combat/stealthDetection';
+import { detectionFor,ACTION_BOUND_DETECTION } from '../combat/stealthDetection';
 import type {NumericModifier} from '../resolution/modifiers';
 
 const find=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
@@ -43,7 +43,7 @@ export function interactionHistoryCondition(actorId:string,history:SkillInteract
 export type SkillDefensePolicy={
   skill:SkillKey; defense:SaveKey|'perception'; shared:boolean;
   interactionHistory?:SkillInteractionHistory;
-  observerGrant?:{state:'hidden';rounds:number};
+  observerGrant?:{state:'hidden';rounds:number;recipient?:'chosen-ally';criticalExtension?:{sourceId:string;minimumLevel:number;skill:SkillKey;minimumRank:number;extraRounds:number}};
   totalThreshold?:boolean;
   auditory:boolean; grants:readonly DefenseGrant[]; criticalFailureImmunity:boolean;
   incapacitation?:boolean;singleTargetSuccessSource?:string;
@@ -58,6 +58,9 @@ export type DefenseBinding={
   onCriticalFailure?:(id:string,actorId:string,targetId:string,geometry:StrikeGeometry)=>StateChange;
 };
 const sameJson=(a:unknown,b:unknown)=>isJson(a)&&isJson(b)&&equalJson(a,b);
+export function ownsRankedSkillSource(actor:Combatant,rule:{sourceId:string;minimumLevel:number;skill:SkillKey;minimumRank:number}){
+ return actor.side==='pc'&&actor.level>=rule.minimumLevel&&(actor.skillRanks?.[rule.skill]??0)>=rule.minimumRank&&actor.feats?.some(f=>f.level>=rule.minimumLevel&&f.level<=actor.level&&(f.sourceLink?f.sourceLink.revision===links.revision&&f.sourceLink.documentId===rule.sourceId&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===rule.sourceId):(f.publishedFeatSourceId??f.id)===rule.sourceId))===true;
+}
 
 /** Shared registered skill-versus-defense mechanic. A single check is rolled
  * once, target degrees remain independent, and native condition and immunity
@@ -83,14 +86,16 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
       throw Error('Invalid skill-versus-defense target inventory');
     const issue=binding.admit(state,c,geometry);
     if(issue)throw Error(issue);
-    return {actor,c,binding,policy};
+    const recipient=policy.observerGrant?.recipient==='chosen-ally'?state.find(t=>t.id===c.facts['observerGrant.recipientId']&&t.id!==actor.id&&t.side===actor.side&&!t.defeated):actor;
+    if(!recipient)throw Error('Choose a present ally for the observer effect');
+    return {actor,c,binding,policy,recipient};
   }
   return {type:SKILL_DEFENSE_EFFECT,
     validate(state,i):RuleIssue[]{
       try{read(state,i);return [];}catch(e){return [{code:'skill-defense-unavailable',ruleId:i.effect.id,message:String(e),source:i.action.definition.source}];}
     },
     begin(state,i,random){
-      const {actor,c,binding,policy}=read(state,i),{definition}=binding,source=definition.source;
+      const {actor,c,binding,policy,recipient}=read(state,i),{definition}=binding,source=definition.source;
       const roll=dieRollerFromRandom(random);
       const disruption=actionDisruption(projectCombatConditions(actor),{id:definition.id,traits:definition.traits.action?.map(t=>t.id)??[]});
       if(disruption&&!resolveFlatCheck(disruption.dc,roll).success)
@@ -109,7 +114,8 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
           target.immunities?.some(t=>t.trim().toLowerCase()==='auditory'));
         const history=policy.interactionHistory;
         const dc=policy.defense==='perception'?resolveCombatPerceptionDC(target,actor.id,history?interactionHistoryModifiers(target,actor.id,history,definition.source.id+':interaction-history',actor):[]).dc:10+resolveEffectiveSave(target,policy.defense).total;
-        const initialDegree:DegreeOfSuccess=policy.totalThreshold?(total>=dc?'success':'failure'):evaluateCheckDegree(natural,total,dc);
+        const rolledDegree=evaluateCheckDegree(natural,total,dc);
+        const initialDegree:DegreeOfSuccess=policy.totalThreshold?(total>=dc?(rolledDegree==='criticalSuccess'?'criticalSuccess':'success'):'failure'):rolledDegree;
         const degree=policy.incapacitation&&target.level>actor.level?applyDegreeAdjustments(initialDegree,[{source:'trait:incapacitation',shift:-1}]).degree:initialDegree;
         const singleSuccess=policy.singleTargetSuccessSource&&c.targetIds.length===1&&actor.feats?.some(f=>f.level<=actor.level&&(f.sourceLink?f.sourceLink.revision===links.revision&&f.sourceLink.documentId===policy.singleTargetSuccessSource: (f.publishedFeatSourceId??f.id)===policy.singleTargetSuccessSource));
         lastDc=dc;lastDegree=degree;
@@ -124,10 +130,12 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
           changes.push({id:i.occurrenceId+':interaction-history:'+tid,type:'ancestry.condition',entityId:tid,source,data:{condition:json(condition)}});
           events.push(event('interaction-history:'+tid,'condition.apply',{condition:condition.name,durationRounds:history.rounds}));
         }
-        if(policy.observerGrant&&(degree==='success'||degree==='criticalSuccess')&&detectionFor(actor.conditions,tid)==='observed'){
-          const condition:ConditionInstance={name:'Hidden',vsId:tid,sourceId:actor.id,durationRounds:policy.observerGrant.rounds,expiresOnId:actor.id,expiresAt:'end'};
-          changes.push({id:i.occurrenceId+':observer-detection:'+tid,type:'ancestry.condition',entityId:actor.id,source,data:{condition:json(condition)}});
-          events.push({...event('observer-detection:'+tid,'condition.apply',{condition:'Hidden',observerId:tid}),targetIds:[actor.id]});
+        if(policy.observerGrant&&(degree==='success'||degree==='criticalSuccess')&&detectionFor(recipient.conditions,tid)==='observed'){
+          const extension=policy.observerGrant.criticalExtension;
+          const rounds=policy.observerGrant.rounds+(degree==='criticalSuccess'&&extension&&ownsRankedSkillSource(actor,extension)?extension.extraRounds:0);
+          const condition:ConditionInstance={name:'Hidden',vsId:tid,sourceId:actor.id,applicationId:ACTION_BOUND_DETECTION,durationRounds:rounds,expiresOnId:recipient.id,expiresAt:'end'};
+          changes.push({id:i.occurrenceId+':observer-detection:'+tid,type:'ancestry.condition',entityId:recipient.id,source,data:{condition:json(condition)}});
+          events.push({...event('observer-detection:'+tid,'condition.apply',{condition:'Hidden',observerId:tid,durationRounds:rounds}),targetIds:[recipient.id]});
         }
         for(const grant of policy.grants){
           const durationRounds=degree==='criticalSuccess'?grant.criticalSuccessRounds:degree==='success'?(grant.successRounds??(singleSuccess?grant.criticalSuccessRounds:undefined)):undefined;

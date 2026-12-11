@@ -7,7 +7,7 @@ import {actionDisruption} from '../effects/conditionChecks';
 import {resolveFlatCheck,type DieRoller} from '../resolution/checks';
 import {hasCondition} from '../combat/conditionState';
 import type {ActionDefinition,ActionRequest} from '../core/contracts';
-import {defenseEffect,interactionHistoryModifiers,interactionHistoryCondition,type DefenseBinding,type SkillDefensePolicy,type SkillInteractionHistory} from './skillDefenseEffects';
+import {defenseEffect,interactionHistoryModifiers,interactionHistoryCondition,type DefenseBinding,type SkillDefensePolicy,type SkillInteractionHistory,ownsRankedSkillSource} from './skillDefenseEffects';
 const diversionHistory:SkillInteractionHistory={condition:'Diversion Alert',rounds:10,dcBonus:4,
  rankedAdjustment:{sourceId:'feats:6Z4e3B9vePYpibcy',skill:'deception',minimumLevel:2,rankValues:[{rank:4,bonus:2},{rank:6,bonus:1},{rank:8,bonus:0}]}};
 export const diversionHistoryCondition=(actorId:string)=>interactionHistoryCondition(actorId,diversionHistory);
@@ -36,7 +36,7 @@ export function rollSpokenDiversion(actor:Combatant,target:Combatant,die:DieRoll
 export const CREATE_DIVERSION='basic:create-a-diversion';
 const diversionPolicy:SkillDefensePolicy={skill:'deception',defense:'perception',shared:true,auditory:true,
  criticalFailureImmunity:false,grants:[],totalThreshold:true,
- interactionHistory:diversionHistory,observerGrant:{state:'hidden',rounds:1}};
+ interactionHistory:diversionHistory,observerGrant:{state:'hidden',rounds:1,criticalExtension:{sourceId:'feats:HEBXaS656MZTiWFu',minimumLevel:1,skill:'deception',minimumRank:2,extraRounds:1}}};
 export const createDiversionDefinition:ActionDefinition={id:CREATE_DIVERSION,
  source:{id:'actions:GkmbTGfg8KcgynOA',kind:'basic',name:'Create a Diversion (Distracting Words)'},automation:'automated',
  traits:{action:spokenTraits.map(id=>({id}))},costs:[{id:CREATE_DIVERSION+':action',resource:'actions',amount:1}],
@@ -49,4 +49,20 @@ export const createDiversionBinding:DefenseBinding={definition:createDiversionDe
 }};
 export function createDiversionRequest(id:string,actorId:string,targetIds:readonly string[]):ActionRequest{
  return {id,actorId,actionId:CREATE_DIVERSION,targetIds:[...targetIds]};
+}
+
+export const DISTRACTING_PERFORMANCE='feat:distracting-performance';
+const distractingSource={sourceId:'feats:4UXyMtXLaOxuH6Js',minimumLevel:2,skill:'performance' as const,minimumRank:4};
+export const ownsDistractingPerformance=(actor:Combatant)=>ownsRankedSkillSource(actor,distractingSource);
+const distractingPolicy:SkillDefensePolicy={...diversionPolicy,skill:'performance',observerGrant:{state:'hidden',rounds:1,recipient:'chosen-ally'}};
+export const distractingPerformanceDefinition:ActionDefinition={...createDiversionDefinition,id:DISTRACTING_PERFORMANCE,
+ source:{id:distractingSource.sourceId,kind:'feat',name:'Distracting Performance (Distracting Words)'},
+ costs:[{id:DISTRACTING_PERFORMANCE+':action',resource:'actions',amount:1}],effects:[defenseEffect(DISTRACTING_PERFORMANCE,distractingPolicy)]};
+export const distractingPerformanceBinding:DefenseBinding={definition:distractingPerformanceDefinition,admit:(state,c,g)=>{
+ const actor=state.find(x=>x.id===c.actorId);
+ if(!actor||!ownsDistractingPerformance(actor))return 'Distracting Performance requires the owned feat and expert Performance';
+ return createDiversionBinding.admit(state,c,g);
+}};
+export function distractingPerformanceRequest(id:string,actorId:string,allyId:string,observerIds:readonly string[]):ActionRequest{
+ return {id,actorId,actionId:DISTRACTING_PERFORMANCE,targetIds:[...observerIds],choices:{observerRecipientId:allyId}};
 }
