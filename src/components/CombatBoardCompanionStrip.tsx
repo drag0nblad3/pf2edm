@@ -1,10 +1,12 @@
+import {isOwnedConstructInnovation,minionCommandRequest} from '../lib/rules/integration/minionCommand';
+import {previewBasicAction} from '../lib/rules/integration/basicCombatActions';
 import { hasCondition } from '../lib/combatEngine';
 import { planSustainSummon, summonSustainReady } from '../lib/rules/integration/combatSustain';
 import { buildCombatantInspect } from './InspectOverlay';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewContext}) {
-  const { longPressProps, combatants, setMoveMode, centerCameraOn, setControlledUnitId, turnOwner, linkedCompanions, activeCombatant, getEffectiveActions, ownerActionsRemaining, handleCommandOrSustainMinion, handleActTogether } = context;
+  const { longPressProps, combatants, setMoveMode, centerCameraOn, setControlledUnitId, turnOwner, linkedCompanions, activeCombatant, getEffectiveActions, ownerActionsRemaining, handleCommandOrSustainMinion, handleActTogether, boardStrikeGeometry, combatantSnapshot } = context;
   if(!activeCombatant)return null;
   return (<>
               {/* Slim Companion Switcher Strip (only when active hero has companions/eidolons) */}
@@ -74,6 +76,11 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                         {comp.isSummoned ? 'Sustain' : 'Command'} {comp.name.split(' ')[0]}
                       </button>
                     ))}
+                  {linkedCompanions.filter(comp=>!comp.commandedThisTurn&&isOwnedConstructInnovation(combatants,turnOwner,comp)).map(comp=>{
+                    const geometry=boardStrikeGeometry();
+                    const preview=geometry.strike&&previewBasicAction(combatantSnapshot,minionCommandRequest('preview:extended-command:'+comp.id,turnOwner.id,comp.id,true),geometry);
+                    return <button key={'extended-'+comp.id} type="button" disabled={!preview||preview.route!=='resolver'||!preview.result.allowed} onClick={()=>handleCommandOrSustainMinion(comp,true)} className="px-2 py-1 rounded bg-[#62C38E]/20 text-[#62C38E] text-[10px] font-semibold border border-[#62C38E]/40 whitespace-nowrap shrink-0 disabled:opacity-40">Command {comp.name.split(' ')[0]} (2◆ → 3◆)</button>;
+                  })}
                 </div>
               )}
   </>);
