@@ -8,10 +8,18 @@ import type {Combatant} from '../src/types/pf2e';
  const lit=buildCharacterSheetFromDraft({...draft,taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='animisticPractice'?{...c,value:'Liturgist'}:c)});
  const authority=apparitionAuthority(lit)!;assert.ok(authority);
  assert.equal(lit.focusPointsMax,2);
- const actor={id:'comb-pc-'+lit.id,sourceCharacterId:lit.id,side:'pc',className:'Animist',level:1,feats:lit.feats,conditions:[],animistApparitions:lit.animistApparitions,focusSpells:lit.focusSpells,focusPointsCurrent:1,focusPointsMax:2,actionsRemaining:2} as Combatant;
+ const actor:Combatant={id:'comb-pc-'+lit.id,sourceCharacterId:lit.id,name:lit.name,side:'pc',className:'Animist',level:1,
+  vision:'normal',x:0,y:0,zFt:0,maxHp:20,currentHp:20,tempHp:0,ac:15,speedFt:25,perception:5,initiative:10,
+  saves:{fortitude:5,reflex:5,will:5},skills:{},weapons:[],hasReactiveStrike:false,hasShieldBlock:false,hasNimbleDodge:false,
+  hasChampionsReaction:false,hasBattleMedicine:false,hasGangUp:false,hasCatFall:false,hasBravery:false,battleMedicineUsedOn:[],
+  sneakAttackDice:0,reactionAvailable:true,attacksThisTurn:0,heroPoints:0,tokenColor:'#fff',subtitle:'Animist',defeated:false,
+  feats:lit.feats,conditions:[],animistApparitions:lit.animistApparitions,focusSpells:lit.focusSpells,focusPointsCurrent:1,focusPointsMax:2,actionsRemaining:2};
  const next=authority.ids[1],clock={encounterId:'circle',round:1};
  assert.equal(circleIssue(actor,next,clock,actor.id),undefined);
  assert.ok(circleIssue(actor,'foreign',clock,actor.id));
+ assert.ok(circleIssue({...actor,feats:[]},next,clock,actor.id));
+ assert.ok(circleIssue(actor,next,clock,'another-turn-owner'));
+ assert.ok(circleIssue(actor,authority.ids[0],clock,actor.id));
  const changed=applyCircleChange([actor],{id:'circle:1',type:'class.primary-apparition',entityId:actor.id,source:{id:CIRCLE_OF_SPIRITS,kind:'feat',name:'Circle of Spirits'},data:{primary:next,...clock}})[0];
  assert.equal(changed.animistApparitions?.[0],next);assert.equal(changed.focusPointsCurrent,1);
  assert.notEqual(changed.focusSpells?.[0].publishedSpellSourceId,actor.focusSpells?.[0].publishedSpellSourceId);
