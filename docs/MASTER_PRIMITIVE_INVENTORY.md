@@ -20,7 +20,7 @@ The sections overlap and must not be summed. A registration or implementation is
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
 | Basic combat factory registration names | 38 |
-| Rules modules indexed for reuse review | 619 |
+| Rules modules indexed for reuse review | 623 |
 
 ## Native spell operation bindings
 
@@ -728,6 +728,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/movementEntryConsequences.ts](../src/lib/rules/integration/movementEntryConsequences.ts)
 - [src/lib/rules/integration/movementPresentation.ts](../src/lib/rules/integration/movementPresentation.ts)
 - [src/lib/rules/integration/movementWindows.ts](../src/lib/rules/integration/movementWindows.ts)
+- [src/lib/rules/integration/mutagenWeapons.ts](../src/lib/rules/integration/mutagenWeapons.ts)
 - [src/lib/rules/integration/nativeAuthoredDamageFeat.ts](../src/lib/rules/integration/nativeAuthoredDamageFeat.ts)
 - [src/lib/rules/integration/nativeAuthoredDamageItem.ts](../src/lib/rules/integration/nativeAuthoredDamageItem.ts)
 - [src/lib/rules/integration/nativeBattleMedicine.ts](../src/lib/rules/integration/nativeBattleMedicine.ts)
@@ -887,6 +888,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/sedacthy.ts](../src/lib/rules/integration/sedacthy.ts)
 - [src/lib/rules/integration/selfConditionSpell.ts](../src/lib/rules/integration/selfConditionSpell.ts)
 - [src/lib/rules/integration/sequentialActivity.ts](../src/lib/rules/integration/sequentialActivity.ts)
+- [src/lib/rules/integration/sereneMutagenRules.ts](../src/lib/rules/integration/sereneMutagenRules.ts)
 - [src/lib/rules/integration/sessionTemporaryHp.ts](../src/lib/rules/integration/sessionTemporaryHp.ts)
 - [src/lib/rules/integration/sessionVitality.ts](../src/lib/rules/integration/sessionVitality.ts)
 - [src/lib/rules/integration/shadowReviewedCombatCheck.ts](../src/lib/rules/integration/shadowReviewedCombatCheck.ts)
@@ -931,6 +933,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/strikeWeaponCapability.ts](../src/lib/rules/integration/strikeWeaponCapability.ts)
 - [src/lib/rules/integration/strikeWindows.ts](../src/lib/rules/integration/strikeWindows.ts)
 - [src/lib/rules/integration/suddenCharge.ts](../src/lib/rules/integration/suddenCharge.ts)
+- [src/lib/rules/integration/temporaryMutagenSkills.ts](../src/lib/rules/integration/temporaryMutagenSkills.ts)
 - [src/lib/rules/integration/thaumaturge.ts](../src/lib/rules/integration/thaumaturge.ts)
 - [src/lib/rules/integration/thaumaturgeActions.ts](../src/lib/rules/integration/thaumaturgeActions.ts)
 - [src/lib/rules/integration/timedConsumableEffects.ts](../src/lib/rules/integration/timedConsumableEffects.ts)
@@ -963,6 +966,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/resolution/damageAlterations.ts](../src/lib/rules/resolution/damageAlterations.ts)
 - [src/lib/rules/resolution/damageFormula.ts](../src/lib/rules/resolution/damageFormula.ts)
 - [src/lib/rules/resolution/damageMitigation.ts](../src/lib/rules/resolution/damageMitigation.ts)
+- [src/lib/rules/resolution/damagePerDie.ts](../src/lib/rules/resolution/damagePerDie.ts)
 - [src/lib/rules/resolution/damageResistance.ts](../src/lib/rules/resolution/damageResistance.ts)
 - [src/lib/rules/resolution/modifiers.ts](../src/lib/rules/resolution/modifiers.ts)
 - [src/lib/rules/resolution/objectDurability.ts](../src/lib/rules/resolution/objectDurability.ts)
