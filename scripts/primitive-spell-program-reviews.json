@@ -1436,6 +1436,12 @@
       "sourceFingerprint": "c393ff6011383bf1a5a829ba29658114842d04b61016cfe772d5534e255b230c",
       "target": "ally",
       "stabilize": true
+    },
+    {
+      "sourceId": "spells:WBmvzNDfpwka3qT4",
+      "sourceFingerprint": "552d9dd54d21b811783553cd83a24606d58d93278039a2c2619a80c010694f19",
+      "target": "ally",
+      "illumination": true
     }
   ]
 }

@@ -30,6 +30,11 @@ const levelOneKyra=initializeCombatants(createStarterRoster(1).filter(pc=>pc.id=
 const stabilizeProbe=levelOneKyra.flatMap(c=>probeCasterSpells(c)).find(p=>p.name==='Stabilize');
 assert.equal(stabilizeProbe?.route,'compiled-effect',JSON.stringify(stabilizeProbe));
 assert.deepEqual(stabilizeProbe?.issues,[],JSON.stringify(stabilizeProbe));
+// Light attaches the shared source-owned emitter to a willing ally through the
+// illumination leaf, and the board's lighting projection follows the bearer.
+const lightProbe=byName('Light');
+assert.equal(lightProbe?.route,'compiled-effect',JSON.stringify(lightProbe));
+assert.deepEqual(lightProbe?.issues,[],JSON.stringify(lightProbe));
 assert.deepEqual(byName('Grease')?.issues,['bind:manual-only-spell']);
 assert.equal(missingRoute({summonSubtype:'construct'} as SpellEntry),'summon');
 console.log('Spell greenlight: real level-5 campaign casters execute native compiled and direct/area save routes; unrouted spells name their missing route family passed');
