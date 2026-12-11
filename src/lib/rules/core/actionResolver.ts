@@ -5,6 +5,7 @@ import { resolveException } from './exceptions';
 import { RuleRegistry } from './ruleRegistry';
 import { applyChanges, checkRevision, commitResolution, findReceipt, publishPending, sameRequest, sameDecision, type RuleSnapshot, type PendingTransaction } from './transactions';
 
+import { delegatedChildCost } from './delegatedChild';
 import { RecordedRandom, sourceCheckpoint, restoreSource } from './transactionSupport';
 
 import type {PreparedAction,ResolverPorts,ExecutionResult,Preparation,ChildPreparation} from './resolverContracts';
@@ -93,14 +94,16 @@ export class ActionResolver<S> {
       if (!parent.id || !parent.rootId || !request.id || request.id === parent.id || request.id === parent.rootId)
         return fail('Child requires a distinct execution ID and valid parent/root');
       if (mode !== 'subordinate' && mode !== 'reaction') return fail('Unknown child mode');
-      if (mode === 'subordinate' && request.actorId !== parent.actorId) return fail('Subordinate actor must match parent; linked-actor exceptions require explicit integration');
+      if (mode === 'subordinate' && request.actorId !== parent.actorId && !invocation.delegation) return fail('Subordinate actor must match parent; linked-actor exceptions require explicit integration');
       if (!this.ports.authorizeChild) return fail('Child authorization policy unavailable');
       const authorization = this.ports.authorizeChild(structuredClone(state), structuredClone(invocation));
       if (authorization.length) return { allowed: false, issues: authorization, trace: [] };
       const parentDefinition = this.registry.action(parent.actionId), definition = this.registry.action(request.actionId);
       if (!parentDefinition || !definition) return fail('Unregistered parent or child action');
       const covered = invocation.coveredActionCostIds ?? [];
-      if (mode !== 'subordinate' && covered.length) return fail('Reaction cannot inherit paid parent action costs');
+      const delegated=delegatedChildCost(state,invocation,definition,this.ports);
+      if(delegated.issue)return fail(delegated.issue);
+      if (mode !== 'subordinate' && covered.length && !invocation.delegation) return fail('Reaction cannot inherit paid parent action costs');
       if (new Set(covered).size !== covered.length) return fail('Repeated covered cost ID');
       const exceptions: RuleException[] = [];
       for (const id of covered) {
@@ -111,12 +114,12 @@ export class ActionResolver<S> {
       }
       const instance: ActionInstance = { id: request.id, rootId: parent.rootId, parentId: parent.id,
         actionId: request.actionId, actorId: request.actorId, mode };
-      return this.prepare(structuredClone(state), structuredClone(request), instance, exceptions);
+      return this.prepare(structuredClone(state), structuredClone(request), instance, exceptions, delegated.costs);
     } catch (error) { return fail(String(error)); }
   }
 
   private prepare(state: Readonly<S>, request: ActionRequest, instance = this.rootInstance(request),
-    extraExceptions: readonly RuleException[] = []): Preparation {
+    extraExceptions: readonly RuleException[] = [], extraCosts:readonly RuleCost[]=[]): Preparation {
     const issues: RuleIssue[] = [], trace: RuleTrace[] = [];
     const definition = this.registry.action(request.actionId);
     if (!definition) return { allowed: false, issues: [issue('unknown-action', request.actionId, 'Action is not registered')], trace };
@@ -156,7 +159,7 @@ export class ActionResolver<S> {
         trace.push({ phase: 'validation', ruleId: id, outcome: 'rejected', detail: requirement.message ?? 'Action requirement not met', source: requirement.source });
       } else trace.push({ phase: 'validation', ruleId: id, outcome: 'observed', detail: 'Requirement satisfied', source: requirement.source });
     }
-    const costs: RuleCost[] = [], costIds = new Set<string>();
+    const costs: RuleCost[] = [...extraCosts], costIds = new Set(extraCosts.map(c=>c.id));
     for (const cost of definition.costs) {
       if (!cost.id || costIds.has(cost.id) || !cost.resource || !Number.isSafeInteger(cost.amount) || cost.amount < 0) {
         issues.push(issue('invalid-cost', cost.id, 'Cost must have a unique ID, resource and nonnegative integer amount'));

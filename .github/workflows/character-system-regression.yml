@@ -67,6 +67,7 @@ jobs:
       - run: bun tests/character-source-facts.test.ts
       - run: bun tests/character-class-progression-matrix.test.ts
       - run: bun tests/character-advancement-playability.test.ts
+      - run: bun tests/additional-class-construction.test.ts
       - run: bun tests/skill-advancement.test.ts
       - run: bun tests/level-advancement-transaction.test.ts
       - run: bun tests/character-archetype-mechanics.test.ts

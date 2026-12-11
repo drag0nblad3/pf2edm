@@ -1,5 +1,7 @@
 import {useState} from 'react';
 import {activationMutagenSkillOptions,storedMutagenChoice,temporaryMutagenSkillRules,temporaryMutagenActivationIssue} from '../lib/rules/integration/temporaryMutagenSkills';
+import {AnimistCircleActions} from './AnimistCircleActions';
+import {CommanderTacticActions} from './CommanderTacticActions';
 import {cleanPenaltyEligible,cleanPenaltyRequest} from '../lib/rules/integration/compiledPenaltyInteract';
 import { AID_ASSURANCE_SKILLS } from '../lib/rules/integration/boardCheckActions';
 import {ownsOverextendingFeint} from '../lib/rules/integration/feintAttackEffects';
@@ -43,6 +45,8 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                         {/* TAB: Tactics, Secret Checks & Consumables */}
                         {actionTab === 'tactics' && (
                           <div className="space-y-2">
+                            <CommanderTacticActions context={context}/>
+                            <AnimistCircleActions context={context}/>
                             <div className="grid grid-cols-2 gap-1.5">
                               {(
                                 [

@@ -182,3 +182,5 @@ const eAttackRow:EphemeralModifierOccurrence={...eSaveRow,id:'ephemeral-attack',
 const ephemeralAttackResult=resolveSpellAttackRoll(scopedCaster,scopedTarget,ordinarySpell,10,8,20,{onOwnTurn:true,ephemeral:{context:eAttackContext,occurrences:[eAttackRow,eSaveRow]}});
 assert.equal(ephemeralAttackResult.degree,'success');
 assert.deepEqual(ephemeralAttackResult.ephemeralModifierIds,['ephemeral-attack']);
+
+import './rules-restricted-reaction.cases';

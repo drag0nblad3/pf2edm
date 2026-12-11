@@ -38,8 +38,8 @@ export function weaponParryAC(a:Owner):NumericModifier[]{
 /** Effect settlement only. The enclosing native action owns eligibility,
  * action debit, turn identity, and transaction/replay; this function never
  * grants a free action or mutates the supplied actor. */
-export function settleWeaponParry<T extends Owner>(a:T,weaponId:string,clock:{encounterId:string;turnOwnerId:string}):T{
- if(clock.turnOwnerId!==a.id||!wieldedParryWeapon(a,weaponId)||
+export function settleWeaponParry<T extends Owner>(a:T,weaponId:string,clock:{encounterId:string;turnOwnerId:string},mode:'ordinary'|'reaction'='ordinary'):T{
+ if((mode==='ordinary'&&clock.turnOwnerId!==a.id)||!wieldedParryWeapon(a,weaponId)||
     a.conditions.some(c=>['Confused','Fleeing','Controlled','Unconscious','Paralyzed','Stunned'].includes(c.name))||
     weaponParryIssue(a))throw Error('Weapon Parry unavailable');
  const duration=bindDurationTemplate({kind:'next-turn-boundary',subject:'origin',boundary:'start'},

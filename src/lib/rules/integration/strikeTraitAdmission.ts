@@ -1,3 +1,4 @@
+import {prototypeProjectile} from './constructCompanion';
 import type {Combatant,CombatEncounterData,WeaponAttack} from '../../../types/pf2e';
 import {lookupCreature} from '../../bestiary';
 import {applySubtierTemplate,templateForCreature} from '../../pf2eRules';
@@ -72,6 +73,7 @@ export function samePublishedRangedWeapon(source:PublishedStrike,other:Published
   JSON.stringify(other.attackEffects??[])===JSON.stringify(source.attackEffects);
 }
 export function publishedRangedTraitAuthority(a:Combatant,w:WeaponAttack,encounter:CombatEncounterData):boolean{
+ if(prototypeProjectile(a,w))return true;
  if(![0,1,2].includes(w.reload)||w.loaded!==true||!exactPublishedRangedPlacement(a,w,encounter))return false;
  const traits=normalizeTraits(w.traits,'weapon');
  return traits.conflicts.length===0&&traits.inputs.every(t=>t.status==='recognized')&&

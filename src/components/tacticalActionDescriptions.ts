@@ -1,3 +1,5 @@
+import {constructClimbSpeed} from '../lib/rules/integration/constructCompanion';
+import {reviewedSwimSpeed} from '../lib/rules/combat/waterMovement';
 import {reviewedFlySpeed} from '../lib/rules/combat/reachability';
 import type {Combatant} from '../types/pf2e';
 import {horizontalLeapDistance} from '../lib/rules/combat/jumping';
@@ -43,13 +45,13 @@ export function tacticalActionDescriptions(activeCombatant:Combatant|undefined){
     {
       mode: 'climb',
       label: 'Climb',
-      shortDesc: 'Scale +7.5ft',
-      rules: 'Scale steep ledges or +7.5 ft elevation drops using Athletics.',
+      shortDesc: activeCombatant&&constructClimbSpeed(activeCombatant)!==undefined?constructClimbSpeed(activeCombatant)+' ft':'Scale +7.5ft',
+      rules: activeCombatant&&constructClimbSpeed(activeCombatant)!==undefined?'Use your climb Speed to ascend or descend ordinary climbable surfaces without an Athletics check.':'Scale steep ledges or +7.5 ft elevation drops using Athletics.',
     },
     {
       mode:'leap',label:'Leap',shortDesc:activeCombatant?horizontalLeapDistance(activeCombatant)+' ft':'Horizontal',rules:'Jump horizontally in a straight line without an Athletics check. This board supports level-ground trajectories.'
     },
-    {mode:'swim',label:'Swim',shortDesc:'Calm water · 1 action',rules:'Move through calm water with automatic critical success. Quick Swim increases the distance; legendary Quick Swim grants a swim Speed equal to land Speed.'},
+    {mode:'swim',label:'Swim',shortDesc:activeCombatant&&reviewedSwimSpeed(activeCombatant)!==undefined?reviewedSwimSpeed(activeCombatant)+' ft · water':'Calm water · 1 action',rules:activeCombatant&&reviewedSwimSpeed(activeCombatant)!==undefined?'Use your swim Speed to move through water without an Athletics check.':'Move through calm water with automatic critical success. Quick Swim increases the distance; legendary Quick Swim grants a swim Speed equal to land Speed.'},
     {mode:'long_jump',label:'Long Jump',shortDesc:'Run + Leap · 2 actions',rules:'Stride at least 10 feet, then make an Athletics DC 15 check for a horizontal leap in the same direction. Select a landing; the board uses a straight two-square run-up.'},
     {mode:'quick_jump',label:'Quick Jump',shortDesc:'Long Jump · 1 action',rules:'Long Jump without a running start. Athletics DC 15; distance depends on result. Critical failure lands Prone.'},
     {

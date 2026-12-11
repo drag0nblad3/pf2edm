@@ -1,4 +1,5 @@
 import {NativeAuraSustainBar} from './NativeAuraSustainBar';
+import {autonomousConstructAction} from '../lib/rules/integration/constructCompanion';
 import React from 'react';
 import { Eye, Flame, Footprints, ScrollText, Sparkles, Swords, Zap, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { ConditionName } from '../types/pf2e';
@@ -17,6 +18,7 @@ import { CombatBoardLogTab } from './CombatBoardLogTab';
 
 export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewContext}) {
   const { onDefeat,round, setMoveMode, actionTab, setActionTab, logs, pendingReaction, showAdjudicate, setShowAdjudicate, adjNote, setAdjNote, adjHpDelta, setAdjHpDelta, adjCondition, setAdjCondition, battleOutcome, activeCombatant, selectedTarget, handleEndTurn, handleDyingRecovery, handleApplyAdjudication, handleFinishEncounter } = context;
+  const autonomous=!!activeCombatant&&autonomousConstructAction(activeCombatant);
   return (<>
         <div className="combat-dock-pane">
           {battleOutcome !== 'active' ? (
@@ -87,7 +89,7 @@ export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewCont
                         { id: 'tactics', label: 'Tactics', icon: <Eye className="w-3.5 h-3.5" /> },
                         { id: 'log', label: 'Log', icon: <ScrollText className="w-3.5 h-3.5" /> },
                       ] as Array<{ id: ActionTab; label: string; icon: React.ReactNode }>
-                    ).map((t) => (
+                    ).filter(t=>!autonomous||['strikes','move','log'].includes(t.id)).map((t) => (
                       <button
                         key={t.id}
                         type="button"
@@ -110,7 +112,7 @@ export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewCont
 
                   {/* Scrollable Action Area (Inner scroll only — outer page NEVER scrolls!) */}
                   <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-2 space-y-1.5">
-                    {showAdjudicate ? (
+                    {showAdjudicate&&!autonomous ? (
                       <div className="space-y-2 text-xs">
                         <div className="flex items-center justify-between">
                           <span className="font-semibold text-[#E5B85C]">Adjudicate Custom Stunt / Ruling</span>
@@ -166,9 +168,9 @@ export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewCont
                       <>
               <CombatBoardStrikeTab context={context}/>
               <CombatBoardMovementTab context={context}/>
-              <CombatBoardFeatTab context={context}/>
-              <CombatBoardSpellTab context={context}/>
-              <CombatBoardTacticsTab context={context}/>
+              {!autonomous&&<CombatBoardFeatTab context={context}/>}
+              {!autonomous&&<CombatBoardSpellTab context={context}/>}
+              {!autonomous&&<CombatBoardTacticsTab context={context}/>}
               <CombatBoardLogTab context={context}/>
                       </>
                     )}

@@ -1,5 +1,6 @@
 import type {Combatant,DamagePacket,WeaponAttack} from '../../../types/pf2e';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
+import {ownedBluntShot} from './inventorInnovation';
 import {normalizeTraits} from '../traits/traitRegistry';
 
 /** Positive owner-bound capability. No effect on unrelated packets, aliases
@@ -14,7 +15,7 @@ export function strikePhysicalDefenseAlternative(w:WeaponAttack):'piercing'|'blu
 }
 function ownedAlternative(actor:Combatant,w:WeaponAttack,packets:readonly DamagePacket[]){
  const owned=actor.weapons.filter(v=>v.id===w.id);
- if(actor.side!=='enemy'||owned.length!==1||strikePhysicalDefenseAlternative(owned[0])!==strikePhysicalDefenseAlternative(w)||
+ if((actor.side!=='enemy'&&!ownedBluntShot(actor,w))||owned.length!==1||strikePhysicalDefenseAlternative(owned[0])!==strikePhysicalDefenseAlternative(w)||
     owned[0].damageType!==w.damageType||packets.some(p=>p.type!==w.damageType))return;
  return strikePhysicalDefenseAlternative(w);
 }
