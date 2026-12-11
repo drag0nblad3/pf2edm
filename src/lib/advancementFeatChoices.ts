@@ -212,11 +212,13 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
     let acquiredCharacter={...character,feats:[...character.feats,record]};
     // A fixed child grant is not a purchased slot. Preserve an existing
     // exact Titan Wrestler occurrence rather than creating a duplicate.
-    if(reviewedWrestlerDedication(feat)){
-      const child=classifyImportedFeat('Titan Wrestler','Feature',character.level);
-      if(child.publishedFeatSourceId!=='feats:KxaYlC50zzHysJj8'||isDniFeat(child.name,child.publishedFeatSourceId))return {ok:false,reason:'Titan Wrestler source unresolved'};
-      if(!character.feats.some(f=>f.publishedFeatSourceId===child.publishedFeatSourceId))
-        acquiredCharacter={...acquiredCharacter,feats:[...acquiredCharacter.feats,{...child,slot:'Granted by Wrestler Dedication'}]};
+    const childGrant=reviewedWrestlerDedication(feat)?{name:'Titan Wrestler',id:'feats:KxaYlC50zzHysJj8'}:
+      feat.sourceId==='feats:JO3mcFvxjRp1V8XK'&&feat.n==='Contortionist'?{name:'Quick Squeeze',id:'feats:3G8xUlgCjRmRJNfP'}:undefined;
+    if(childGrant){
+      const child=classifyImportedFeat(childGrant.name,'Feature',character.level);
+      if(child.publishedFeatSourceId!==childGrant.id||isDniFeat(child.name,childGrant.id))return {ok:false,reason:childGrant.name+' source unresolved'};
+      if(!character.feats.some(f=>f.publishedFeatSourceId===childGrant.id))
+        acquiredCharacter={...acquiredCharacter,feats:[...acquiredCharacter.feats,{...child,slot:'Granted by '+feat.n}]};
     }
     const initial=parameter?applyAdvancementParameter(acquiredCharacter,feat,record):applyOwnedDedicationSkillFloors(acquiredCharacter);
     const next=initial&&applyArchetypeWeaponAcquisition(character,initial,feat);
