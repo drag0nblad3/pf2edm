@@ -1,3 +1,4 @@
+import {archetypeFocusCasterIndex} from './archetypeFocusGrants';
 import {scrollCastOptions,type ScrollHands} from './scrollCasting';
 import {itemActivationCastOptions} from './itemSpellActivation';
 import {isGraveSpell,refreshGraveSpell} from '../../necromancerGraveSpells';
@@ -250,7 +251,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
     out.push({
       key: `f-${sp.id}`,
       kind: isFocusCantrip ? 'cantrip' : 'focus',
-      casterIndex: -1,
+      casterIndex: archetypeFocusCasterIndex(pc,sp)??-1,
       spell: focusSpell,
       ranks: [],
       defaultRank: null,
