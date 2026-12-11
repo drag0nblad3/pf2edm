@@ -8,6 +8,8 @@ import {mainPreparedBookCaster} from '../rules/spellcasting/preparationAccess';
 import {slotRanks,preparesFromFullList} from '../spellcasting';
 import {merchantCopper} from './merchantAccounting';
 import {learnSpellMaterials,resolveLearnSpell} from '../rules/exploration/learnSpell';
+import {skillOutcomeContributions} from '../rules/exploration/skillOutcomeRules';
+import {rankedActivityTime} from '../rules/exploration/skillActivityTime';
 import type {DieRoller} from '../rules/resolution/checks';
 
 const skillForTradition:Partial<Record<SpellcasterProfile['tradition'],SkillKey>>={arcane:'arcana',divine:'religion',occult:'occultism',primal:'nature'};
@@ -31,6 +33,13 @@ function choicesFor(pc:CharacterSheet,b:NonNullable<ReturnType<typeof book>>):Le
  .sort((a,b)=>a.rank-b.rank||a.name.localeCompare(b.name));
 }
 export function spellLearningChoices(pc:CharacterSheet){const b=book(pc);return b?choicesFor(pc,b):[];}
+// The existing result and rank-time primitives compose the published feat.
+const shorthandTime={source:'feats:v7Bt6hjmzYnLFLeG',skills:['arcana','nature','occultism','religion'],minutesByRank:{2:10,4:10,6:10,8:10}} as const;
+function learningResult(pc:CharacterSheet,skill:SkillKey,rank:number,modifier:number,roll:DieRoller){
+ const adjustments=skillOutcomeContributions(pc,'learn-a-spell',skill,pc.skills?.[skill]?.profRank).degreeAdjustments;
+ const minutes=adjustments.length?rankedActivityTime(pc,skill,shorthandTime):undefined;
+ return resolveLearnSpell(rank,modifier,roll,adjustments,minutes);
+}
 export interface LearnSpellPlan {campaignId:string;sessionNumber:number;actorId:string;sourceId:string;expectedUsed:number;natural:number;timestamp:string}
 function context(c:CampaignState,pcId:string,sourceId:string){
  const pc=c.roster.find(p=>p.id===pcId);
@@ -46,7 +55,7 @@ function context(c:CampaignState,pcId:string,sourceId:string){
 }
 export function prepareLearnSpell(c:CampaignState,pcId:string,sourceId:string,roll:DieRoller,timestamp:string):LearnSpellPlan|undefined{
  const found=context(c,pcId,sourceId);if(!found)return;
- const result=resolveLearnSpell(found.option.rank,found.modifier,roll);
+ const result=learningResult(found.pc,found.b.skill,found.option.rank,found.modifier,roll);
  return {campaignId:c.id,sessionNumber:found.budget.sessionNumber,actorId:pcId,sourceId,expectedUsed:found.budget.used,natural:result.natural,timestamp};
 }
 export function settleLearnSpell(c:CampaignState,plan:LearnSpellPlan):CampaignState{
@@ -54,9 +63,9 @@ export function settleLearnSpell(c:CampaignState,plan:LearnSpellPlan):CampaignSt
  const found=context(c,plan.actorId,plan.sourceId);
  if(!found||found.budget.used!==plan.expectedUsed||found.budget.sessionNumber!==plan.sessionNumber)return c;
  const {pc,b,option,budget,balance,modifier,spell}=found;
- const result=resolveLearnSpell(option.rank,modifier,()=>plan.natural);
+ const result=learningResult(pc,b.skill,option.rank,modifier,()=>plan.natural);
  const id='learn-spell-'+budget.sessionNumber+'-'+pc.id+'-'+budget.used;
- const summary=pc.name+' studied '+option.name+' ('+result.hours+'h; 1 downtime day): '+result.total+' vs DC '+result.dc+' ('+result.degree+'). '+(result.learned?'Added to known spells.':'Retry after gaining a level.')+' Materials: '+result.costCopper/100+' gp.';
+ const summary=pc.name+' studied '+option.name+' ('+(result.minutes<60?result.minutes+' min':result.hours+'h')+'; 1 downtime day): '+result.total+' vs DC '+result.dc+' ('+result.degree+'). '+(result.learned?'Added to known spells.':'Retry after gaining a level.')+' Materials: '+result.costCopper/100+' gp.';
  const entry:DowntimeActivityRecord={id,timestamp:plan.timestamp,afterSessionNumber:budget.sessionNumber,characterId:pc.id,characterName:pc.name,activityType:'downtime_project',projectKind:'Learn a Spell',daysSpent:1,summary};
  const settled=settleDowntimeActivity(c,entry,budget.used);if(settled===c)return c;
  return {...settled,treasuryGp:(balance-result.costCopper)/100,
