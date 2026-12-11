@@ -84,7 +84,7 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
             party={party.map((p) => {
               const combinedConsumables=sessionInventory(p,purchasedConsumablesByPc[p.id]??[],lootFound,consumablesUsedByPc[p.id]??[]).map(row=>row.item);
               return {
-                ...projectCompanionVitality(p,partyCompanionHp[p.id]),
+                ...projectCompanionVitality(p,partyCompanionHp[p.id],campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock})),
                 currentHp: partyHp[p.id] ?? p.maxHp,
                 focusPointsCurrent: partyFocus[p.id] ?? p.focusPointsMax,
                 spellcasters: partyCasters[p.id] ?? p.spellcasters,
