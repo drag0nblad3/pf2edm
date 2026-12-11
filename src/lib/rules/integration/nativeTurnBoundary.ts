@@ -46,14 +46,6 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
   events.push({id:r.id+':turn:'+events.length,transactionId:r.id,actionId,actorId,targetIds:[targetId],type,data});
  };
  const recovery=r.choices?.recovery;
- for(const unit of units){
-  const stage=constructSparking(unit);
-  if(stage){
-   const dc=10+stage,natural=roll(20),degree=evaluateDegreeOfSuccess(natural,natural,dc);
-   working=working.map(c=>c.id===unit.id?settleConstructRecovery(c,degree):c);
-   event('turn.recover',unit.id,{label:'Construct recovery',natural,dc,degree,detail:'Sparking recovery check.'});
-  }
- }
  if(recovery){
    const owner=working.find(c=>c.id===r.actorId)!;
    const heroic=recovery==='heroic'?settleHeroicRecovery(owner):null;
@@ -94,7 +86,15 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
  if(curse>0&&!owner.defeated)damage(owner.id,{targetId:owner.id,rawDamage:curse,damageType:'fire'},'Curse of Engulfing Flames');
  windows.finish();
  event('turn.end',r.actorId,{round:g.round});
- const boundary=settleTurnBoundary(regeneration.end(working),r.actorId,g.round,ids,g,regeneration.beforeStart);
+ const boundary=settleTurnBoundary(regeneration.end(working),r.actorId,g.round,ids,g,(input,nextId,skipped)=>{
+  return regeneration.beforeStart(input,nextId,skipped).map(unit=>{
+   const stage=unit.masterCombatantId===nextId?constructSparking(unit):0;
+   if(!stage)return unit;
+   const dc=10+stage,natural=roll(20),degree=evaluateDegreeOfSuccess(natural,natural,dc);
+   event('turn.recover',unit.id,{label:'Construct recovery',natural,dc,degree,detail:'Sparking recovery check.'});
+   return settleConstructRecovery(unit,degree);
+  });
+ });
  // Preserve the exact same hold, temporary HP and reach reconciliation as ordinary combat mutations.
  const final=reconcileCombatMutation(state,boundary.state);
  for(const log of boundary.logs)event('turn.end',r.actorId,{log:json(log)});
