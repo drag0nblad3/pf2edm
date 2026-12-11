@@ -138,6 +138,8 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: node --test tests/campaign-census.test.mjs
+      - name: Native iconic preset migration and builder parity
+        run: bun tests/native-iconic-presets.test.ts
       - run: bun tests/opening-census-probes.test.ts
       - run: node scripts/run-session-enemy-audit.mjs --opening-census opening-census.json > /tmp/opening-census-full-summary.json
       - name: Summarize expanded census for review

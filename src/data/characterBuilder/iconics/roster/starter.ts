@@ -13,6 +13,7 @@ import { createTalia } from './talia';
 import { createExtendedIconics } from './extended';
 import { levelOneIconic } from './levelOne';
 import {buildNativeIconicPreset,type NativePresetResult} from './nativePreset';
+import {PRESET_CREATION_CHOICES} from './nativePresetChoices';
 
 /** New authored characters use the same resource owners as ordinary
  * preparation and daily casting. Existing saves and the level-two factory
@@ -24,8 +25,8 @@ function bindOpeningCasting(pc:CharacterSheet):CharacterSheet{
   // A reviewed deity choice requires the separate campaign journal.
   // The historical authored wizard carried a bonded cane; the level-one
   // profile carries a staff. Use that actual owned item as the default.
-  if(result.id==='iconic-ezren'&&result.subclass==='School of Unified Magical Theory')
-    result={...result,daily:selectArcaneBond(result,result.daily??{},'Staff')};
+  const bond=PRESET_CREATION_CHOICES[result.id.replace(/^iconic-/,'')]?.choices.bondedItemName;
+  if(bond)result={...result,daily:selectArcaneBond(result,result.daily??{},bond)};
   return result;
 }
 
