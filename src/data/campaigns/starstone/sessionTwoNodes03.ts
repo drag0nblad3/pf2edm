@@ -47,6 +47,13 @@ export const nodes: Record<string, SessionNode> = {
               dc: 15,
               flavor: 'Smash straight through the loose rafters.',
             },
+            {
+              id:'obs-s2-1-rope',
+              label:'Tie off a rope and climb the slick roof lip (Athletics DC 12)',
+              skill:'athletics',dc:12,checkAction:'climb',
+              ropeClimb:{requiredRopeFt:20,maxDropFt:4,anchor:{kind:'fixed'}},
+              flavor:'A sturdy ground-level mooring ring beside the debris permits a safe tie-off. Pull yourself across the low four-foot lip; the rope makes the climb easier.',
+            },
           ],
         },
         {
@@ -95,6 +102,13 @@ export const nodes: Record<string, SessionNode> = {
               dc: 16,
               checkAction: 'force-open-pry',
               flavor: 'Work the jammed latch loose from the narrow seam; a crowbar gives the necessary leverage.',
+            },
+            {
+              id:'obs-s2-3-hook',
+              label:'Hook the side-wall coping and climb around the gate (Athletics DC 10)',
+              skill:'athletics',dc:10,checkAction:'climb',
+              ropeClimb:{requiredRopeFt:15,maxDropFt:4,anchor:{kind:'thrown-hook',dc:20}},
+              flavor:'The narrow mossy side wall rises only four feet over a level pavement. Throw your grappling hook over its coping (secret simple-weapon attack DC 20) before climbing the tied rope.',
             },
             {
               id: 'obs-s2-3-intim',

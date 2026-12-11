@@ -1924,6 +1924,321 @@
           "criticalFailure": 2
         }
       }
+    },
+    {
+      "sourceId": "spells:mlNYROcFrUF8nFgk",
+      "sourceFingerprint": "6e5abe4b6310500c5ee8980724ccc2765c5dbc4ceb083fc1e676cc3689a4ff8b",
+      "target": "area",
+      "explicitDamageDegrees": true,
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 3,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:b5BQbwmuBhgPXTyi",
+      "sourceFingerprint": "04bac6120432e125c7f314f047be57a0418d4ef47c5e8614881c05d14f0c763e",
+      "target": "area",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+              "name": "Deafened",
+              "value": null,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [],
+        "success": [],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:thAHF1zxNplLCJPO",
+      "sourceFingerprint": "1b253ad761421f147fc26a55ce633b632c0c3862318bfdc57ae8a10b9328ae31",
+      "target": "area",
+      "persistentRider": {
+        "type": "acid",
+        "degrees": {
+          "criticalFailure": 1
+        },
+        "base": 1,
+        "interval": 2
+      }
+    },
+    {
+      "sourceId": "spells:XcMObj2p9nIBp53b",
+      "sourceFingerprint": "1317c587a2a1cf264d52b60029cddf964d21592ef228b6245a58eecc666db507",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 2
+            },
+            "result": "condition-grant"
+          },
+          {
+            "primitive": "condition.apply",
+            "using": "condition-grant",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+              "name": "Slowed",
+              "value": 1,
+              "lifetimeBinding": {
+                "kind": "effective-condition",
+                "conditionId": "conditions:fesd1n5eVhpCSS18",
+                "name": "Sickened"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 1
+            }
+          }
+        ],
+        "success": [],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:d2pi7laQkzlr3wrS",
+      "sourceFingerprint": "edb01aa7e03d17b56c872edcf0d0c197074b58298a943e3408c95b7df31ed4e9",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                "name": "Frightened",
+                "value": 2
+              }
+            }
+          ]
+        },
+        "failure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                "name": "Frightened",
+                "value": 1
+              }
+            }
+          ]
+        },
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 0.5
+        },
+        "criticalSuccess": null
+      }
+    },
+    {
+      "sourceId": "spells:9I8mp7RkjeXbkYfx",
+      "sourceFingerprint": "27e131f7b212ec8163546fa4b7a391c982da4385a607e8a11f88835fa5413b34",
+      "target": "area",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "boundary": "end",
+                "owner": "recipient",
+                "turn": "next"
+              }
+            }
+          }
+        ],
+        "failure": [],
+        "success": [],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:S708JF3E0kuhuRzG",
+      "sourceFingerprint": "db339f87185b5165fb1612930350fdb0c82403f76dcf55c837eb42972ab45675",
+      "target": "area",
+      "areaFlatPersistent": "1"
+    },
+    {
+      "sourceId": "spells:alG1y2mnNZGRywad",
+      "sourceFingerprint": "47b9238465405381d49b77a289c0a1bc87904d7c49fb98f58716c0d8c7dabb0b",
+      "target": "area",
+      "explicitDamageDegrees": true,
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:j91X7x0XSomq8d60",
+              "name": "Prone",
+              "value": null
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:j91X7x0XSomq8d60",
+              "name": "Prone",
+              "value": null
+            }
+          }
+        ],
+        "success": [],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:wzLkNU3AAqOSKFPR",
+      "sourceFingerprint": "9b5ce4fc5f3528d72164a84e08f96bc7ef58bfc9ffd9e554096e1930bee33809",
+      "target": "area",
+      "explicitDamageDegrees": true,
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+              "name": "Deafened",
+              "value": null,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:dfCMdR4wnpbYNTix",
+              "name": "Stunned",
+              "value": 1
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+              "name": "Deafened",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:YWrfKetOqDwVFut7",
+      "sourceFingerprint": "7609e71ea56bc6d7e10eb9aa0f0b6dd8b49e36dd871ecc5afd3d893019c089d3",
+      "target": "ally",
+      "dependencies": [
+        {
+          "id": "spell-effects:HoOujAdQWCN4E6sQ",
+          "fingerprint": "32b25205e53675ffd67e79d4f8e8e9d4bd5146ac2580ef150f07247b5dad7f14"
+        }
+      ],
+      "linkedDefense": true,
+      "manualFollowups": [
+        "The target's fire-triggered free Dismiss is not yet bound."
+      ]
     }
   ]
 }

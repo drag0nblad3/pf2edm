@@ -15,6 +15,12 @@ function choice(name:string,feat:string,extra?:string):string|undefined{
    n.startsWith(feat+':')?n.slice(feat.length+1).trim():n.startsWith(feat+' - ')?n.slice(feat.length+3).trim():undefined;
  return match&&(!e||e===match)?match:undefined;
 }
+// Published Specialty Crafting ChoiceSet; selection is explicit and normalized.
+export const CRAFT_SPECIALTIES=['alchemy','artistry','blacksmithing','bookmaking','glassmaking','leatherworking','pottery','shipbuilding','stonemasonry','tailoring','weaving','woodworking'] as const;
+export function specialtyCraftingChoice(name:string,extra?:string){
+ const selected=choice(name,'specialty crafting',extra);
+ return CRAFT_SPECIALTIES.find(s=>s===selected);
+}
 export const RECALL_KNOWLEDGE_SKILLS:readonly SkillKey[]=['arcana','crafting','medicine','nature','occultism','religion','society'];
 export function automaticKnowledgeChoice(name:string,extra?:string):{skill:SkillKey}|{lore:string}|undefined{
  const selected=choice(name,'automatic knowledge',extra);

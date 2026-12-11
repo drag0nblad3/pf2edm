@@ -9,9 +9,9 @@ The sections overlap and must not be summed. A registration or implementation is
 | Evidence | Count |
 | --- | ---: |
 | Canonical mechanical concepts | 207 |
-| defined | 68 |
+| defined | 67 |
 | implemented | 80 |
-| integrated | 59 |
+| integrated | 60 |
 | exclusive | 0 |
 | verified | 0 |
 | Native spell operation IDs | 17 |
@@ -20,7 +20,7 @@ The sections overlap and must not be summed. A registration or implementation is
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
 | Basic combat factory registration names | 48 |
-| Rules modules indexed for reuse review | 684 |
+| Rules modules indexed for reuse review | 690 |
 
 ## Native spell operation bindings
 
@@ -343,7 +343,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `modifier.proficiency` | implemented | [src/lib/rules/resolution/modifiers.ts](../src/lib/rules/resolution/modifiers.ts) · `proficiencyBonus` | [tests/rules-numerics.test.ts](../tests/rules-numerics.test.ts) |
 | `modifier.typed-stacking` | implemented | [src/lib/rules/resolution/modifiers.ts](../src/lib/rules/resolution/modifiers.ts) · `stackModifiers` | [tests/rules-numerics.test.ts](../tests/rules-numerics.test.ts) |
 | `movement.burrow` | defined | — | — |
-| `movement.climb` | defined | — | — |
+| `movement.climb` | integrated | [src/lib/campaigns/infiltrationSkillChecks.ts](../src/lib/campaigns/infiltrationSkillChecks.ts) · `rollChaseApproach` | [tests/campaign-rope-climb.cases.ts](../tests/campaign-rope-climb.cases.ts) |
 | `movement.diagonal-distance` | implemented | [src/lib/rules/combat/gridGeometry.ts](../src/lib/rules/combat/gridGeometry.ts) · `getPf2eDistanceFt` | [tests/rules-jumping.test.ts](../tests/rules-jumping.test.ts) |
 | `movement.difficult-terrain` | defined | — | — |
 | `movement.fall` | integrated | [src/lib/rules/effects/movement.ts](../src/lib/rules/effects/movement.ts) · `fallingDamage` | [tests/rules-combat-damage.test.ts](../tests/rules-combat-damage.test.ts) |
@@ -542,6 +542,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/exploration/publishedAreaHazard.ts](../src/lib/rules/exploration/publishedAreaHazard.ts)
 - [src/lib/rules/exploration/publishedAreaHazardTransactions.ts](../src/lib/rules/exploration/publishedAreaHazardTransactions.ts)
 - [src/lib/rules/exploration/repairFeats.ts](../src/lib/rules/exploration/repairFeats.ts)
+- [src/lib/rules/exploration/ropeClimb.ts](../src/lib/rules/exploration/ropeClimb.ts)
 - [src/lib/rules/exploration/skillActionAccess.ts](../src/lib/rules/exploration/skillActionAccess.ts)
 - [src/lib/rules/exploration/skillActivityTime.ts](../src/lib/rules/exploration/skillActivityTime.ts)
 - [src/lib/rules/exploration/skillOutcomeRules.ts](../src/lib/rules/exploration/skillOutcomeRules.ts)
@@ -624,6 +625,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/bardReactions.ts](../src/lib/rules/integration/bardReactions.ts)
 - [src/lib/rules/integration/basicCombatActionIssues.ts](../src/lib/rules/integration/basicCombatActionIssues.ts)
 - [src/lib/rules/integration/basicCombatActions.ts](../src/lib/rules/integration/basicCombatActions.ts)
+- [src/lib/rules/integration/basicCombatContext.ts](../src/lib/rules/integration/basicCombatContext.ts)
 - [src/lib/rules/integration/basicCombatRegistry.ts](../src/lib/rules/integration/basicCombatRegistry.ts)
 - [src/lib/rules/integration/basicCombatResolver.ts](../src/lib/rules/integration/basicCombatResolver.ts)
 - [src/lib/rules/integration/basicCombatState.ts](../src/lib/rules/integration/basicCombatState.ts)
@@ -667,6 +669,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/combatDamage.ts](../src/lib/rules/integration/combatDamage.ts)
 - [src/lib/rules/integration/combatDamageMitigation.ts](../src/lib/rules/integration/combatDamageMitigation.ts)
 - [src/lib/rules/integration/combatHealing.ts](../src/lib/rules/integration/combatHealing.ts)
+- [src/lib/rules/integration/combatHide.ts](../src/lib/rules/integration/combatHide.ts)
 - [src/lib/rules/integration/combatOwnedResources.ts](../src/lib/rules/integration/combatOwnedResources.ts)
 - [src/lib/rules/integration/combatPrompt.ts](../src/lib/rules/integration/combatPrompt.ts)
 - [src/lib/rules/integration/combatReactionDebit.ts](../src/lib/rules/integration/combatReactionDebit.ts)
@@ -755,8 +758,11 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/guardianTaunt.ts](../src/lib/rules/integration/guardianTaunt.ts)
 - [src/lib/rules/integration/guardianTauntAction.ts](../src/lib/rules/integration/guardianTauntAction.ts)
 - [src/lib/rules/integration/guardianVitality.ts](../src/lib/rules/integration/guardianVitality.ts)
+- [src/lib/rules/integration/gunslingerClearPath.ts](../src/lib/rules/integration/gunslingerClearPath.ts)
 - [src/lib/rules/integration/gunslingerInitiativeDeeds.ts](../src/lib/rules/integration/gunslingerInitiativeDeeds.ts)
+- [src/lib/rules/integration/gunslingerOpeningMove.ts](../src/lib/rules/integration/gunslingerOpeningMove.ts)
 - [src/lib/rules/integration/gunslingerReloadDemoralize.ts](../src/lib/rules/integration/gunslingerReloadDemoralize.ts)
+- [src/lib/rules/integration/gunslingerThoughtfulReload.ts](../src/lib/rules/integration/gunslingerThoughtfulReload.ts)
 - [src/lib/rules/integration/heldDamageDefinitions.ts](../src/lib/rules/integration/heldDamageDefinitions.ts)
 - [src/lib/rules/integration/heldDamageGreenlight.ts](../src/lib/rules/integration/heldDamageGreenlight.ts)
 - [src/lib/rules/integration/hostileConditionExpiry.ts](../src/lib/rules/integration/hostileConditionExpiry.ts)
