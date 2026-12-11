@@ -65,7 +65,7 @@ export function buildNativeIconicPreset(reference:CharacterSheet):NativePresetRe
   if(isDniCompendiumSpell(hit)){missing(result,'dni:spell:'+name);return false;}
   return true;
  });
- const cantrips=spellChoices(profile.spells?.[0]??[]),ranked=spellChoices(profile.spells?.[1]??[]);
+ const cantrips=spellChoices((profile.spells?.[0]??[]).filter(n=>n!=='Boost Eidolon')),ranked=spellChoices(profile.spells?.[1]??[]);
  const companion=profile.keepCompanions?reference.companions?.[0]:undefined;
  const extraWizard=cls.name==='Wizard'?recommendedWizardBook(1,subclass):undefined;
  const draft:CharacterBuilderDraft={...defaults,name:reference.name,faction:reference.faction,level:1,
@@ -87,6 +87,8 @@ export function buildNativeIconicPreset(reference:CharacterSheet):NativePresetRe
  };
  const selection=PRESET_CREATION_CHOICES[id];
  Object.assign(draft,selection?.choices??{});
+ const grantedBackground=resolveBuilderBackground(draft).bonusFeat;
+ draft.selectedFeats=draft.selectedFeats.filter(n=>canonicalFeatName(n)!==canonicalFeatName(grantedBackground));
  if(selection?.pendingAcquisition)missing(result,'acquisition:'+selection.pendingAcquisition);
  // Fixed class/background/heritage training and elective picks are separate.
  const locked=builderLockedSkills(draft);
@@ -132,6 +134,7 @@ export function buildNativeIconicPreset(reference:CharacterSheet):NativePresetRe
  }
  if(reference.shield&&(!candidate.shield||candidate.shield.name!==reference.shield.name||candidate.shield.maxHp!==reference.shield.maxHp))missing(result,'parity:shield');
  if(profile.spells&&candidate.spellcasters.find(s=>s.castingSource==='class')?.slotsMax[1]!==profile.spells[2]+(cls.name==='Cleric'?4:0))missing(result,'parity:rank-one-slot-count');
+ if(draft.championDeity&&candidate.sanctification!==draft.championDeity.sanctification)missing(result,'acquisition:champion-deity-sanctification-choice');
  if(reference.focusPointsMax!==candidate.focusPointsMax)missing(result,'parity:focus-pool');
  if(cls.name==='Wizard'&&!candidate.daily?.arcaneBond)missing(result,'acquisition:bonded-item');
  if(companion&&!candidate.companions?.some(c=>c.kind===companion.kind&&c.name===companion.name))missing(result,'parity:companion');

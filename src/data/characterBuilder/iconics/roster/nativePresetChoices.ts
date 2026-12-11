@@ -2,7 +2,7 @@ import type {AttributeKey} from '../../../../types/pf2e';
 /** Explicit legal boost allocations reproducing the audited published totals.
  * The sheet did not identify every boost step; these are deterministic
  * equivalent legal choices, not additional boosts. No totals are assigned
- * directly to a native sheet. Talia's old +10 total needs a design choice. */
+ * directly to a native sheet. Talia's original campaign build was corrected to nine boosts. */
 type Boosts={ancestry:AttributeKey[];background:[AttributeKey,AttributeKey];free:AttributeKey[];alternate?:boolean};
 export const PRESET_BOOSTS:Readonly<Record<string,Boosts>>={
  valeros:{ancestry:['str','dex'],background:['con','str'],free:['str','dex','con','int']},
@@ -17,13 +17,14 @@ export const PRESET_BOOSTS:Readonly<Record<string,Boosts>>={
  seoni:{ancestry:['dex','cha'],background:['con','cha'],free:['dex','int','wis','cha']},
  sajan:{ancestry:['str','dex'],background:['dex','wis'],free:['str','dex','con','wis']},
  fumbus:{ancestry:['int'],background:['dex','int'],free:['dex','con','int','wis']},
+ talia:{ancestry:['cha','dex'],background:['cha','con'],free:['cha','dex','con','int']},
  feiya:{ancestry:['dex','int'],background:['int','wis'],free:['dex','con','int','wis']},
 };
 export const PRESET_SUBCLASSES:Readonly<Record<string,string>>={
  valeros:'Sword & Board',kyra:'Cloistered Cleric',ezren:'School of Unified Magical Theory',
  merisiel:'Thief Racket',harsk:'Flurry Edge',amiri:'Giant Instinct',seelah:'Justice Cause',
  lem:'Maestro Muse',lini:'Animal Order',seoni:'Imperial (Arcane)',sajan:'Tiger Stance',
- fumbus:'Bomber',feiya:'The Resentment',talia:'Dragon Eidolon',
+ fumbus:'Bomber',feiya:'The Resentment (Occult)',talia:'Dragon Eidolon',
 };
 
 /** Authored selections, not class mechanics. These travel in an ordinary draft. */
@@ -32,7 +33,10 @@ type PresetSelection={choices:Partial<CharacterBuilderDraft>;pendingAcquisition?
 export const PRESET_CREATION_CHOICES:Readonly<Record<string,PresetSelection>>={
  ezren:{choices:{wizardThesis:'Experimental Spellshaping',wizardExperimentalFeat:'Widen Spell',bondedItemName:'Staff'}},
  kyra:{choices:{clericDomain:{deityId:'deities:BNycwu3I21dTh4D9',domain:'fire'},clericSanctification:{deityId:'deities:BNycwu3I21dTh4D9',choice:'Holy'}},pendingAcquisition:'restricted-font-deity-and-domain-journal'},
- seelah:{choices:{},pendingAcquisition:'champion-deity-sanctification-choice'},
+ seelah:{choices:{championDeity:{deityId:'deities:eErEiVmBqltYXFJ6',sanctification:'Holy'}}},
+ sajan:{choices:{monkQiSpell:'Qi Rush'}},
+ fumbus:{choices:{backgroundAdditionalLore:'Cooking Lore'}},
+ talia:{choices:{backgroundLore:'Absalom Lore'}},
  lini:{choices:{gnomeObsessionLore:'Forest Lore'}},
  feiya:{choices:{witchInitialHex:'Phase Familiar'}},
 };

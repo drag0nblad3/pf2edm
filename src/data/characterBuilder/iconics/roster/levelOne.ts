@@ -126,7 +126,7 @@ const profiles: Record<string,Profile> = {
     languages:['Common','Draconic','Goblin','Jotun','Orcish','Osiriani'],specials:['Bomber Field (Selective Splash)','Darkvision','Fire Resistance 1'],
   },
   feiya: {
-    attr:[0,2,1,4,2,0],defenses:[15,15,5,4,5,7],heritage:'Versatile Human',background:'Cultist',subclass:'The Resentment',
+    attr:[0,2,1,4,2,0],defenses:[15,15,5,4,5,7],heritage:'Versatile Human',background:'Cultist',subclass:'The Resentment (Occult)',
     trained:'arcana crafting medicine nature occultism religion stealth survival thievery',lores:['Witch Cult Lore'],
     feats:[['Ancestry','Natural Ambition'],['Class','Cackle'],['Skill','Oddity Identification'],['Skill','Schooled in Secrets'],['Feature','Familiar']],
     strikes:[staff,dagger(5),crossbow(5)],gear:['Crossbow','Bolts (×10)','Dagger','Healer’s Toolkit','Staff'],supplies:[['Scroll of Pet Cache',1]],
@@ -134,12 +134,12 @@ const profiles: Record<string,Profile> = {
     spells:[['Detect Magic','Forbidding Ward','Light','Shield','Telekinetic Projectile'],['Enfeeble','Soothe'],2],focus:[['Cackle','Evil Eye','Phase Familiar'],2],keepCompanions:true,
   },
   talia: {
-    attr:[0,2,2,1,1,4],defenses:[21,15,4,7,5,6],heritage:'Versatile Human',background:'Emissary',
-    trained:'arcana deception diplomacy intimidation occultism society',lores:['Dragon Lore'],
-    feats:[['Ancestry','Haughty Obstinacy'],['General','Toughness'],['Skill','Intimidating Glare'],['Feature','Act Together']],
+    attr:[0,2,2,1,0,4],defenses:[21,15,3,7,5,5],heritage:'Versatile Human',background:'Emissary',
+    trained:'arcana deception diplomacy intimidation occultism society',lores:['Absalom Lore','Dragon Lore'],
+    feats:[['Ancestry','Haughty Obstinacy'],['General','Toughness'],['Skill','Multilingual'],['Feature','Act Together']],
     strikes:[['Sling','sling',5,6,0,'bludgeoning',['Propulsive'],50,1]],gear:['Explorer’s Clothing','Sling','Sling Bullets (×10)'],
     languages:['Common','Draconic','Taldane'],specials:['Dragon Eidolon (Aurex)','Shared HP Pool','Act Together (Tandem)'],
-    spells:[['Boost Eidolon','Electric Arc','Shield','Detect Magic','Light','Telekinetic Projectile'],['Force Barrage','Breathe Fire'],1],focus:[['Reinforce Eidolon'],1],keepCompanions:true,
+    spells:[['Boost Eidolon','Electric Arc','Shield','Detect Magic','Light','Telekinetic Projectile'],['Force Barrage','Breathe Fire'],1],focus:[['Evolution Surge'],1],keepCompanions:true,
   },
 };
 function makeStrike(id:string,index:number,s:Strike):WeaponAttack {
