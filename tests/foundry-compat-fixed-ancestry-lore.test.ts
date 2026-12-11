@@ -119,8 +119,8 @@ for(const row of fixedAncestrySkillGrants){
  const training=ancestryTrainingPlan([],[],[feat,feat]);
  assert.ok(training.locked.has(row.skill));
  assert.equal(training.replacements,0);
- assert.equal(ancestryTrainingPlan([row.skill],[],[feat]).replacements,1);
- assert.deepEqual(ancestryFeatBonusGrants([feat,feat]),[{name:row.grant,category:'Skill',sourceFeat:row.feat}]);
+ assert.equal(ancestryTrainingPlan([row.skill],[],[feat]).replacements,row.replaceDuplicate===false?0:1);
+ assert.deepEqual(ancestryFeatBonusGrants([feat,feat]),[row.extra,...(row.secondExtra?[row.secondExtra]:[])].map(extra=>({name:row.grant,category:'Skill',sourceFeat:row.feat,...(extra?{extra}:{})})));
  assert.equal(ancestryFeatBonusGrants([{...feat,publishedFeatSourceId:undefined}]).length,0);
  assert.equal(ancestryFeatBonusGrants([{...feat,slot:undefined}]).length,0);
 }
@@ -162,3 +162,14 @@ const unrelated=lookupEquipment('equipment:LJdbVTOZog39EEbi')!;
 const minotaurFeat={...classifyImportedFeat('Minotaur Weapon Familiarity','Ancestry',1),slot:'Ancestry Feat 1'};
 assert.equal(fixedAncestryWeaponTraining({level:1,feats:[minotaurFeat]},{name:unrelated.n,category:'martial',group:'sword',equipmentSourceId:unrelated.id}).category,'martial');
 console.log('Pinned ancestry weapon training, level-five critical membership and unowned rejection passed');
+
+import {generalSkillFeatIdentity} from '../src/lib/generalFeatSlots';
+assert.notEqual(generalSkillFeatIdentity('Specialty Crafting (Blacksmithing)'),generalSkillFeatIdentity('Specialty Crafting (Stonemasonry)'));
+const appraiser={...classifyImportedFeat('Appraiser’s Eye','Ancestry',1),slot:'Ancestry Feat 1'};
+assert.equal(appraiser.publishedFeatSourceId,'feats:NgPNbMSlcuYOXZRW');
+assert.deepEqual(ancestryFeatBonusGrants([appraiser]),[{name:'Quick Identification',category:'Skill',sourceFeat:'Appraiser’s Eye'}]);
+const merfolk=BUILDER_ANCESTRIES.find(a=>a.name==='Merfolk')!;
+assert.ok(merfolk?.heritages.length);
+const appraisalSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Merfolk',heritageName:merfolk.heritages[0].name,selectedFeats:['Appraiser’s Eye'],attachCompanion:false});
+assert.ok(appraisalSheet.feats.some(f=>f.name==='Quick Identification'&&f.slot==='Appraiser’s Eye grant'));
+console.log('Fixed skill specialties, duplicate training and Appraiser’s Eye acquisition passed');
