@@ -50,7 +50,7 @@ assert.equal(resolveDialogueAttempt(riskyRequest,[{...shameless,feats:[]}],'auto
 
 import {hotspotMinutes} from '../src/lib/campaigns/explorationTime';
 import {nodes as harborNodes} from '../src/data/campaigns/starstone/sessionFiveNodes01';
-const courtier={...base,level:2,skills:{...base.skills,society:{profRank:2 as const,modifier:10},diplomacy:{profRank:2 as const,modifier:6},deception:{profRank:4 as const,modifier:5}},feats:[classifyImportedFeat('Courtly Graces','Skill',1),classifyImportedFeat('Quick Disguise','Skill',2)]};
+const courtier={...base,lores:[],level:2,skills:{...base.skills,society:{profRank:2 as const,modifier:10},diplomacy:{profRank:2 as const,modifier:6},deception:{profRank:4 as const,modifier:5}},feats:[classifyImportedFeat('Courtly Graces','Skill',1),classifyImportedFeat('Quick Disguise','Skill',2)]};
 const noble:DialogueOption={id:'noble',label:'Greet the baroness',skill:'diplomacy',checkAction:'make-impression-noble',dc:15,outcomes:{success:'Welcomed',failure:'Refused'}};
 assert.equal(resolveDialogueCheck(noble,[courtier],'auto')?.actionSkill,'society');
 assert.equal(resolveDialogueAttempt(noble,[courtier],'auto',()=>10)?.succeeded,true);
@@ -68,6 +68,8 @@ assert.equal(disguise.checkAction,'impersonate-simple');assert.equal(disguise.is
 assert.equal(resolveExplorationCheck(disguise,[courtier],'auto')?.actionSkill,'deception');
 assert.equal(hotspotMinutes(disguise,courtier,'deception'),.1);
 assert.equal(hotspotMinutes(disguise,{...courtier,feats:[]},'deception'),1);
+assert.equal(hotspotMinutes(disguise,courtier,undefined),1); // explicit alternate Lore does not inherit Deception timing
+assert.equal(hotspotMinutes(disguise,{...courtier,skills:{...courtier.skills,deception:{profRank:2 as const,modifier:5}}},'deception'),1);
 const theorist={...base,level:15,skills:{...base.skills,arcana:{profRank:8 as const,modifier:25},religion:{profRank:0 as const,modifier:1}},feats:[classifyImportedFeat('Unified Theory','Skill',15)]};
 const divine:ExplorationHotspot={id:'divine',label:'Identify ward',description:'Identify a divine magical effect',skill:'religion',checkAction:'identify-magic',dc:30,isSecret:true,outcomes:{success:'Known',failure:'Unknown'}};
 assert.equal(resolveExplorationCheck(divine,[theorist],'auto')?.actionSkill,'arcana');
