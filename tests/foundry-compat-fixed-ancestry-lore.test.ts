@@ -64,3 +64,49 @@ const clawSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter
  heritageName:kitsune.heritages[0].name,selectedFeats:['Retractable Claws'],attachCompanion:false});
 assert.ok(clawSheet.weapons.some(w=>w.id==='ancestry-feat-J7BtszszVxpETMD7'&&w.damageDie===4&&w.traits.includes('agile')));
 console.log('Fixed ancestry natural weapon grants use native character weapon construction');
+
+import {fixedAncestryCantrips,chosenAncestryCantrips,ancestryFeatInnateCasters,ancestryFeatCantripOptions} from '../src/lib/ancestryFeatMagic';
+const casters=(feats:Parameters<typeof ancestryFeatInnateCasters>[0],choices:Parameters<typeof ancestryFeatInnateCasters>[3],level=1)=>ancestryFeatInnateCasters(feats,'','',choices,undefined,level,2,2);
+for(const row of fixedAncestryCantrips){
+ const feat={...classifyImportedFeat(row.feat,'Ancestry',1),slot:'Ancestry Feat 1'};
+ assert.equal(feat.publishedFeatSourceId,row.sourceId,row.feat+' pinned source');
+ const profile=casters([feat,feat],undefined)[0];
+ assert.equal(casters([feat,feat],undefined).length,1);
+ assert.equal(profile.tradition,row.tradition);
+ assert.equal(profile.castingType,'innate');
+ assert.equal(profile.attackBonus,5);
+ assert.equal(profile.spellDC,15);
+ assert.equal(profile.spells[0].name,row.spell);
+ assert.equal(profile.spells[0].isCantrip,true);
+ assert.equal(profile.spells[0].isInnate,true);
+ assert.deepEqual(profile.slotsMax,{});
+ assert.equal(casters([{...feat,publishedFeatSourceId:undefined}],undefined).length,0);
+ assert.equal(casters([{...feat,slot:undefined}],undefined).length,0);
+ assert.equal(casters([feat],undefined,3)[0].spellDC,17);
+}
+for(const row of chosenAncestryCantrips){
+ const feat={...classifyImportedFeat(row.feat,'Ancestry',1),slot:'Ancestry Feat 1'};
+ assert.equal(feat.publishedFeatSourceId,row.sourceId,row.feat+' pinned source');
+ const options=ancestryFeatCantripOptions(row.feat,'','');
+ assert.ok(options.length,row.feat+' eligible choices');
+ if('options' in row)assert.ok(options.every(s=>row.options.some(n=>n===s.n)));
+ const pick=options[0].n;
+ assert.equal(casters([feat],undefined).length,0);
+ assert.equal(casters([feat],{[row.feat]:'not a spell'}).length,0);
+ const profile=casters([feat],{[row.feat]:pick})[0];
+ assert.equal(profile.tradition,row.tradition);
+ assert.equal(profile.spells[0].name,pick);
+ assert.equal(profile.spells[0].isInnate,true);
+ assert.equal(profile.spells[0].isCantrip,true);
+ assert.equal(casters([{...feat,publishedFeatSourceId:undefined}],{[row.feat]:pick}).length,0);
+}
+const tengu=BUILDER_ANCESTRIES.find(a=>a.name==='Tengu')!;
+const stormSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Tengu',
+ heritageName:tengu.heritages[0].name,selectedFeats:["Storm's Lash"],attachCompanion:false});
+assert.ok(stormSheet.spellcasters.some(c=>c.name==="Storm's Lash (Innate)"&&c.spells.some(s=>s.name==='Electric Arc'&&s.isInnate&&s.isCantrip)));
+const anadi=BUILDER_ANCESTRIES.find(a=>a.name==='Anadi')!;
+assert.ok(anadi?.heritages.length);
+const studiousSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Anadi',
+ heritageName:anadi.heritages[0].name,selectedFeats:['Studious Magic'],ancestryMagicChoices:{'Studious Magic':'Shield'},attachCompanion:false});
+assert.ok(studiousSheet.spellcasters.some(c=>c.name==='Studious Magic (Innate)'&&c.spells.some(s=>s.name==='Shield'&&s.isCantrip)));
+console.log('Fixed and chosen ancestry innate cantrips use ordinary builder acquisition and spell profiles');
