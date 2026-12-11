@@ -87,6 +87,14 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
  assert.ok(contort.ok,JSON.stringify(contort));
  assert.equal(contort.character.feats.find(f=>f.publishedFeatSourceId==='feats:3G8xUlgCjRmRJNfP')?.slot,'Granted by Contortionist');
  assert.equal(advancementFeatCandidates({...acrobatFour,feats:base.feats},contortIndex,[contortionist],true).length,0);
+ const scout=lookupCompendiumFeat('Scout Dedication')!;
+ const skilled={...fighter,skills:{...fighter.skills,stealth:{...fighter.skills.stealth,profRank:2 as const},survival:{...fighter.skills.survival,profRank:2 as const}}};
+ for(const index of [classIndex,freeIndex]){
+   const selected=acquireAdvancementFeat(skilled,{slotIndex:index,sourceId:scout.sourceId!},true);
+   assert.ok(selected.ok,JSON.stringify(selected));
+   assert.equal(selected.record.publishedFeatSourceId,'feats:qMa2fIP2nqrFzHrq');
+ }
+ assert.equal(advancementFeatCandidates({...skilled,skills:{...skilled.skills,survival:{...skilled.skills.survival,profRank:0 as const}}},freeIndex,[scout],true).length,0);
  const forged={...lookupCompendiumFeat('Dual-Weapon Warrior Dedication')!,sourceId:'feats:forged'};
  assert.equal(advancementFeatCandidates(fighter,classIndex,[forged],true).length,0);
 }
