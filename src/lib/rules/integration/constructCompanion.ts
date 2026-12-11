@@ -2,7 +2,7 @@ import type {AttributeKey,CharacterSheet,Combatant,CompanionProfile,ProficiencyR
 import {characterSourceRevision,classLevelFeatureRequirements} from '../../characterSourceFacts';
 import {exclusiveScopedEffect} from '../effects/sourceScopedEffects';
 import {ownsClassChoice} from '../imports/classChoiceAuthority';
-import {hasModification,constructBreakthroughOptions,constructRevolutionOptions,type ConstructBreakthrough,type ConstructRevolution} from './constructModificationChoices';
+import {hasModification,constructProjectileType,constructBreakthroughOptions,constructRevolutionOptions,type ConstructBreakthrough,type ConstructRevolution} from './constructModificationChoices';
 export {constructBreakthroughOptions,constructRevolutionOptions,type ConstructBreakthrough,type ConstructRevolution} from './constructModificationChoices';
 
 export const CONSTRUCT_INNOVATION='class-features:o70O2FysDd7BS9e0';
@@ -111,7 +111,8 @@ export function createPrototypeConstruct(id:string,name:string,level:number,choi
  const skills:Partial<Record<SkillKey,number>>={acrobatics:level+ranks.acrobatics!+attrs.dex,athletics:level+ranks.athletics!+attrs.str};
  if(ranks.intimidation!==undefined)Object.assign(skills,{intimidation:level+ranks.intimidation+attrs.cha,stealth:level+ranks.stealth!+attrs.dex,survival:level+ranks.survival!+attrs.wis});
  const weapons=[weapon('primary','Mechanical Slam',8,'bludgeoning',[]),weapon('secondary','Mechanical Blade',6,choice.secondary,['Agile','Finesse'])];
- if(choice.modification==='projectile-launcher-b'||choice.modification==='projectile-launcher-p')weapons.push(weapon('projectile','Projectile Launcher',4,choice.modification==='projectile-launcher-b'?'bludgeoning':'piercing',['Propulsive'],true));
+ const projectile=constructProjectileType(mods);
+ if(projectile)weapons.push(weapon('projectile','Projectile Launcher',4,projectile,['Propulsive'],true));
   const advancedWeapon=breakthrough==='advanced-weaponry-primary-entangling'?weapons[0]:breakthrough==='advanced-weaponry-secondary-entangling'?weapons[1]:undefined;
  if(advancedWeapon)advancedWeapon.traits=[...advancedWeapon.traits,'Disarm','Grapple','Trip'];
  const maxHp=rules.hpBase+(rules.hpPerLevel+attrs.con+(hasModification(mods,'durable-construction')?1:0))*level;
@@ -205,7 +206,8 @@ export function reviewedConstructWeapon(a:ConstructWeaponOwner,w:WeaponAttack):b
  if(a.side!=='pc'||!isPrototypeConstruct(a)||!a.id?.startsWith('comb-comp-')||!validConstructChoice(a.constructPrototype)||!Number.isSafeInteger(a.level))return false;
  const stage=projectedConstructStage(a);
  if(![0,1,2,3].includes(stage)||a.level!<[1,4,8,14][stage]||a.level!>20||!!a.constructAdvanced!==(stage>=1))return false;
- let expected=createPrototypeConstruct(a.id.slice('comb-comp-'.length),a.name??'Prototype',a.level!,a.constructPrototype,stage,a.constructBreakthrough,!!a.constructRevolutionary,a.constructRevolution).weapons.find(x=>x.id===w.id);
+ let expected:WeaponAttack|undefined;
+ try{expected=createPrototypeConstruct(a.id.slice('comb-comp-'.length),a.name??'Prototype',a.level!,a.constructPrototype,stage,a.constructBreakthrough,!!a.constructRevolutionary,a.constructRevolution).weapons.find(x=>x.id===w.id);}catch{return false;}
  if(expected?.id.endsWith(':projectile')&&turretActive(a))expected={...expected,damageDie:6,rangeIncrementFt:60};
  if(!expected||a.weapons?.filter(x=>x.id===w.id).length!==1)return false;
  return w.isRanged===expected.isRanged&&w.reload===expected.reload&&w.rangeIncrementFt===expected.rangeIncrementFt&&w.reachFt===expected.reachFt&&w.weaponCategory==='unarmed'&&w.attackAttribute===expected.attackAttribute&&w.damageDice===expected.damageDice&&w.damageDie===expected.damageDie&&w.damageType===expected.damageType&&w.damageBonus===expected.damageBonus&&w.attackBonus===expected.attackBonus&&w.potency===0&&w.striking===0&&!w.propertyRunes.length&&!w.damageComponents?.length&&!w.attackEffects?.length&&w.traits.length===expected.traits.length&&expected.traits.every(t=>w.traits.includes(t));
