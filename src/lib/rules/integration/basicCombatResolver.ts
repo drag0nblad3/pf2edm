@@ -1,6 +1,7 @@
 import {combatRepairIds,combatRepairEligible,createCombatRepairHandler} from './combatRepair';
+import {FIRST_AID,nativeFirstAidEligible,createFirstAidHandler} from './nativeFirstAid';
 import {TREAT_CONDITION,nativeConditionTreatmentEligible,createConditionTreatmentHandler} from './nativeConditionTreatment';
-import {DOCTORS_VISITATION,DOCTORS_CONDITION_VISIT,doctorsVisitIds} from './medicActions';
+import {DOCTORS_VISITATION,DOCTORS_CONDITION_VISIT,DOCTORS_FIRST_AID_VISIT,doctorsVisitIds} from './medicActions';
 import {createMoveThenActionHandler} from './moveThenAction';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {BATTLE_MEDICINE,nativeBattleMedicineEligible,createBattleMedicineHandler} from './nativeBattleMedicine';
@@ -73,6 +74,7 @@ localEffects.register(createWeaponParryHandler(geometry?.strike&&{encounterId:ge
  localEffects.register(createEquipmentHandler(geometry,mutate));
 localEffects.register(createManipulateSequenceHandler(geometry,mutate,id=>registry.action(id),(state,i)=>{
  const actor=actorFor(state,i.action.context.actorId),g=geometry?.strike;
+ if(i.action.definition.id===FIRST_AID)return nativeFirstAidEligible(state,i,g);
  if(i.action.definition.id===TREAT_CONDITION)return nativeConditionTreatmentEligible(state,i,g);
  if(i.action.definition.id===BATTLE_MEDICINE)return nativeBattleMedicineEligible(state,i,g);
  if(combatRepairIds.includes(i.action.definition.id))return combatRepairEligible(state,i.action.context.actorId,i.action.context.targetIds[0],i.action.definition.id,i.action.context.facts['repair.assured']===true,g);
@@ -83,6 +85,7 @@ localEffects.register(createPenaltyRecoveryHandler(geometry));
 localEffects.register(createCombatRepairHandler(geometry));
 localEffects.register(createBattleMedicineHandler(geometry));
 localEffects.register(createConditionTreatmentHandler(geometry));
+localEffects.register(createFirstAidHandler(geometry));
 localEffects.register(createExploitHandler(geometry,mutate));
 localEffects.register(createWandHandler(geometry,mutate));
 localEffects.register(createChaliceHandler(geometry,mutate));
@@ -189,6 +192,9 @@ const ports: ResolverPorts<Combatant[]> = {
     if(combatRepairIds.includes(d.id))facts['repair.assured']=r.choices?.assured===true;
     if((d.id===BATTLE_MEDICINE||d.id===DOCTORS_VISITATION)&&typeof r.choices?.dc==='number'&&(r.choices?.assured===undefined||typeof r.choices.assured==='boolean')){facts['medicine.dc']=r.choices.dc;facts['medicine.assured']=r.choices?.assured===true;}
     if((d.id===TREAT_CONDITION||d.id===DOCTORS_CONDITION_VISIT)&&typeof r.choices?.conditionId==='string')facts['medicine.conditionId']=r.choices.conditionId;
+    if((d.id===FIRST_AID||d.id===DOCTORS_FIRST_AID_VISIT)&&(r.choices?.mode==='stabilize'||r.choices?.mode==='stop-bleeding')&&(r.choices.assured===undefined||typeof r.choices.assured==='boolean')){
+      facts['medicine.firstAidMode']=r.choices.mode;facts['medicine.assured']=r.choices.assured===true;
+    }
     if(doctorsVisitIds.includes(d.id)){
       if(typeof r.choices?.x==='number'&&typeof r.choices?.y==='number'){facts['activity.x']=r.choices.x;facts['activity.y']=r.choices.y;}
       if(r.choices?.path!==undefined)facts['activity.path']=r.choices.path;
