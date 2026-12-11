@@ -90,7 +90,7 @@ export function isPrototypeConstruct(a:Partial<Pick<Combatant,'constructPrototyp
  return a.companionKind==='minion'&&!!a.masterCombatantId&&!a.isSummoned&&validConstructChoice(a.constructPrototype);
 }
 export function isOwnedConstructInnovation(state:readonly Combatant[],owner:Combatant,target:Combatant){
- return ownsConstructInnovation(owner)&&isPrototypeConstruct(target)&&JSON.stringify(selectedConstructChoice(owner))===JSON.stringify(target.constructPrototype)&&target.masterCombatantId===owner.id&&
+ return ownsConstructInnovation(owner)&&isPrototypeConstruct(target)&&!!target.constructAdvanced===(ownsAdvancedConstruct(owner)===true)&&JSON.stringify(selectedConstructChoice(owner))===JSON.stringify(target.constructPrototype)&&target.masterCombatantId===owner.id&&
   state.filter(c=>c.masterCombatantId===owner.id&&isPrototypeConstruct(c)).length===1;
 }
 /** Independent construct HP can use ordinary damage settlement without
