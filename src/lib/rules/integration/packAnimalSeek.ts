@@ -1,4 +1,5 @@
-import {publishedTremorsenseRange,groundSenseReaches} from './impreciseGroundSense';
+import {actsOnOwnerTurn} from './constructCompanion';
+import {publishedTremorsenseRange,groundSenseReaches,constructTremorsenseRange} from './impreciseGroundSense';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange,RuleEvent} from '../core/contracts';
 import type {EffectHandler} from '../core/effectRegistry';
@@ -21,8 +22,9 @@ export function packSeekRequest(id:string,actorId:string):ActionRequest{return {
 /** Seek is a basic action, not an acquired monster ability. Special senses
  * contribute to recipient detection, never gate the ordinary sight route. */
 export const hasReviewedEnemySeek=(a:Combatant)=>a.side==='enemy'&&Number.isFinite(a.perception);
-export function packSeekIssue(actor:Combatant,g:StrikeGeometry):string|undefined{
- if(!hasReviewedEnemySeek(actor)||actor.id!==g.turnOwnerId||cannotAct(actor)||combatActionRestrictions(actor,{id:PACK_SEEK,traits:['concentrate']}).length||actor.conditions.some(c=>['Raging','Confused','Fleeing','Controlled'].includes(c.name)))return 'Enemy cannot Seek';
+const reviewedSeekActor=(actor:Combatant,state:readonly Combatant[])=>hasReviewedEnemySeek(actor)||Number.isFinite(actor.perception)&&constructTremorsenseRange(actor,state)!==undefined;
+export function packSeekIssue(actor:Combatant,g:StrikeGeometry,state:readonly Combatant[]=[actor]):string|undefined{
+ if(!reviewedSeekActor(actor,state)||!actsOnOwnerTurn(actor,g.turnOwnerId)||cannotAct(actor)||combatActionRestrictions(actor,{id:PACK_SEEK,traits:['concentrate']}).length||actor.conditions.some(c=>['Raging','Confused','Fleeing','Controlled'].includes(c.name)))return 'Actor cannot Seek';
 }
 type Detection='undetected'|'hidden';
 type Candidate={target:Combatant;previous:Detection;precise:boolean};
@@ -33,11 +35,11 @@ type Candidate={target:Combatant;previous:Detection;precise:boolean};
  * existing observer-specific stealth records; global legacy Hide and
  * invisible/special sensory states need independent settlement. */
 export function packSeekCandidates(actor:Combatant,state:readonly Combatant[],g:StrikeGeometry):Candidate[]{
- if(packSeekIssue(actor,g))return [];
+ if(packSeekIssue(actor,g,state))return [];
  const lights=combatLightsForState(g.lightSources,state),out:Candidate[]=[];
- const wavesense=publishedWavesenseRange(actor),scent=publishedScentRange(actor),tremor=publishedTremorsenseRange(actor);
+ const wavesense=publishedWavesenseRange(actor),scent=publishedScentRange(actor),tremor=publishedTremorsenseRange(actor)??constructTremorsenseRange(actor,state);
  for(const t of state){
-  if(t.side!=='pc'||t.defeated||t.currentHp<=0||t.companionKind||t.masterCombatantId||t.zFt!==actor.zFt||!Number.isFinite(t.skills.stealth))continue;
+  if(t.side===actor.side||t.defeated||t.currentHp<=0||t.companionKind||t.masterCombatantId||t.zFt!==actor.zFt||!Number.isFinite(t.skills.stealth))continue;
   const rows=t.conditions.filter(c=>(c.name==='Hidden'||c.name==='Undetected')&&(!c.vsId||c.vsId===actor.id));
   if(rows.length!==1||rows[0].vsId!==actor.id)continue;
   // Use occupied squares, not the top-left anchor of a Large creature.
@@ -56,7 +58,7 @@ export function packSeekCandidates(actor:Combatant,state:readonly Combatant[],g:
 }
 export function applyPackSeekChange(state:readonly Combatant[],change:StateChange):Combatant[]{
  const d=change.data,a=state.find(c=>c.id===d.observerId),t=state.find(c=>c.id===change.entityId);
- if(change.type!=='pack.seek'||change.source.id!==PACK_SEEK||!a||!hasReviewedEnemySeek(a)||!t||t.side!=='pc'||!['undetected','hidden'].includes(String(d.previous))||!['hidden','observed'].includes(String(d.next))||(d.previous==='hidden'&&d.next!=='observed'))throw Error('Invalid pack Seek result');
+ if(change.type!=='pack.seek'||change.source.id!==PACK_SEEK||!a||!reviewedSeekActor(a,state)||!t||t.side===a.side||!['undetected','hidden'].includes(String(d.previous))||!['hidden','observed'].includes(String(d.next))||(d.previous==='hidden'&&d.next!=='observed'))throw Error('Invalid pack Seek result');
  const old=d.previous==='undetected'?'Undetected':'Hidden';
  const rows=t.conditions.filter(c=>(c.name==='Hidden'||c.name==='Undetected')&&(!c.vsId||c.vsId===a.id));
  if(rows.length!==1||rows[0].vsId!==a.id||rows[0].name!==old)throw Error('Stale observer-specific detection');
@@ -64,14 +66,14 @@ export function applyPackSeekChange(state:readonly Combatant[],change:StateChang
  return state.map(c=>c.id===t.id?{...c,conditions:d.next==='hidden'?[...conditions,{name:'Hidden',vsId:a.id}]:conditions}:c);
 }
 export function createPackSeekHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
- const read=(state:readonly Combatant[],actorId:string)=>{const a=state.find(c=>c.id===actorId);return a&&!packSeekIssue(a,g)?a:undefined;};
- return {type:PACK_SEEK,validate(state,i){return read(state,i.action.context.actorId)?[]:[{code:'pack-seek-unavailable',ruleId:PACK_SEEK,message:'Enemy and acting turn required',source}];},
+ const read=(state:readonly Combatant[],actorId:string)=>{const a=state.find(c=>c.id===actorId);return a&&!packSeekIssue(a,g,state)?a:undefined;};
+ return {type:PACK_SEEK,validate(state,i){return read(state,i.action.context.actorId)?[]:[{code:'pack-seek-unavailable',ruleId:PACK_SEEK,message:'Reviewed seeker and acting turn required',source}];},
  begin(state,i,random){
   const a=read(state,i.action.context.actorId);if(!a)throw Error('Pack Seek unavailable');
   const roll=dieRollerFromRandom(random),natural=roll(20),changes:StateChange[]=[],events:RuleEvent[]=[];
   for(const c of packSeekCandidates(a,state,g)){
    const dc=10+getEffectiveSkill(c.target,'stealth');
-   const check=resolveRolledPerceptionCheck(a,natural,dc,{againstActorId:c.target.id,hearingBased:false,visionOnlyPrecise:!hasReviewedPackScent(a)&&!hasReviewedWavesense(a)&&publishedTremorsenseRange(a)===undefined},keenEyesSeekModifiers(a,creatureDistanceFt(a,c.target),c.previous));
+   const check=resolveRolledPerceptionCheck(a,natural,dc,{againstActorId:c.target.id,hearingBased:false,visionOnlyPrecise:!hasReviewedPackScent(a)&&!hasReviewedWavesense(a)&&publishedTremorsenseRange(a)===undefined&&constructTremorsenseRange(a,state)===undefined},keenEyesSeekModifiers(a,creatureDistanceFt(a,c.target),c.previous));
    const next=check.degree==='criticalSuccess'&&c.precise||check.degree==='success'&&c.previous==='hidden'&&c.precise?'observed':(check.degree==='criticalSuccess'||check.degree==='success')&&c.previous==='undetected'?'hidden':undefined;
    if(next)changes.push({id:i.occurrenceId+':detect:'+c.target.id,type:'pack.seek',entityId:c.target.id,source,data:{observerId:a.id,previous:c.previous,next}});
    events.push({id:i.occurrenceId+':check:'+c.target.id,type:'check.degree',transactionId:i.action.context.instance!.rootId,actorId:a.id,actionId:PACK_SEEK,targetIds:[c.target.id],data:{degree:check.degree,secret:true}});
