@@ -74,7 +74,7 @@ return createMovementWindowHandler<Combatant[]>({
       const cell=jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,invocation.action.context.facts['movement.assured']===true).get(tileKey(to.x,to.y));
       return cell?{spentFt:cell.cost,ruggedUsed:false}:null;
     }
-    const profile=movementTraversalProfile(actor,mode);
+    const profile=movementTraversalProfile(actor,mode,state,geometry.encounter,geometry.tileMap);
     const step=movementTraversalStep(actor,from,to,geometry.tileMap,profile,diagonalSteps(actor),progress.ruggedUsed,blockingMovementEnemies(actor,to,state).length>0);
     if(!step)return null;
     const spentFt=progress.spentFt+step.cost;
@@ -84,7 +84,7 @@ return createMovementWindowHandler<Combatant[]>({
   start:(state,invocation)=>startSpecialMovement(state,invocation),
   beforeStep:(state,invocation,from,to,index,path,random)=>path.kind==='jump'&&geometry?resolveJumpStep(state,invocation,to,geometry,random):beforeSpecialMovementStep(state,invocation,from,to,index,random),
   finish:(state,invocation,path,_status,random)=>finishSpecialMovement(state,invocation,path,geometry,random),
-  enter:(state,invocation,from,to,index,_path,random)=>geometry?.movementConsequences&&invocation.action.definition.id!==FLY?resolveMovementEntry(state,invocation,from,to,index,geometry.tileMap,geometry.movementConsequences,random,geometry.strike?.regeneration):{status:'continue',changes:[],events:[],trace:[]},
+  enter:(state,invocation,from,to,index,_path,random)=>geometry?.movementConsequences&&invocation.action.definition.id!==FLY?resolveMovementEntry(state,invocation,from,to,index,geometry.tileMap,geometry.movementConsequences,random,geometry.strike?.regeneration,geometry.encounter):{status:'continue',changes:[],events:[],trace:[]},
   candidates:(state,action,event)=>event.type==='movement.leave'?candidatesFor(state,action.context.actorId,event).map(x=>x.choice):
     geometry?.strike?defensiveCandidates(state,event,geometry.strike):[],
   beginReaction:(state,action,choice,event,random)=>{
@@ -103,6 +103,6 @@ return createMovementWindowHandler<Combatant[]>({
     if(outcome.disrupted)return {status:'finished',changes:[],events:[],trace:[]};
     return resumeStrikePhase(state,continuation,outcome.event,geometry.strike,random);
   },
-  mutate:(state,change)=>mutate(state,change,geometry?.strike?.regeneration,geometry?.strike,geometry?.tileMap),
+  mutate:(state,change)=>mutate(state,change,geometry?.strike?.regeneration,geometry?.strike,geometry?.tileMap,geometry?.encounter),
 });
 }

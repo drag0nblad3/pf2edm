@@ -1,6 +1,7 @@
+import {temporaryTerrainMovementKeys} from '../integration/temporaryBattlefieldTerrain';
 import {waterFootprint,reviewedSwimSpeed} from './waterMovement';
 import {ignoresMonsterTerrain} from '../integration/monsterTerrain';
-import type {Combatant,GridTile} from '../../../types/pf2e';
+import type {Combatant,GridTile,CombatEncounterData} from '../../../types/pf2e';
 import {occupiedSquareKeys,getTileElevationFt} from './gridGeometry';
 import {hasCondition} from './conditionState';
 import {projectCombatConditions} from '../integration/combatConditionProjection';
@@ -15,11 +16,13 @@ export interface MovementTraversalProfile {
  flying:boolean;
  blind:boolean;
  rugged:boolean;
+ temporaryDifficult?:ReadonlySet<string>;
 }
-export function movementTraversalProfile(actor:Combatant,mode:ReachableMovementMode):MovementTraversalProfile{
+export function movementTraversalProfile(actor:Combatant,mode:ReachableMovementMode,state?:readonly Combatant[],encounter?:CombatEncounterData,tiles?:Map<string,GridTile>):MovementTraversalProfile{
  const flying=mode!=='crawl'&&(mode==='fly'||hasCondition(actor,'Flying'));
  const blind=conditionTerrain(projectCombatConditions(actor),true)==='difficult';
- return {mode,flying,blind,rugged:!flying&&!blind&&(mode==='step'||mode==='stride'||mode==='sneak')&&occupiedSquareKeys(actor).length===1&&hasReviewedRuggedTravel(actor)};
+ const temporaryDifficult=!flying&&mode!=='swim'&&state&&encounter&&tiles?temporaryTerrainMovementKeys(state,encounter,tiles):undefined;
+ return {mode,flying,blind,temporaryDifficult,rugged:!flying&&!blind&&(mode==='step'||mode==='stride'||mode==='sneak')&&occupiedSquareKeys(actor).length===1&&hasReviewedRuggedTravel(actor)};
 }
 type Point={x:number;y:number};
 /** Single terrain-cost primitive shared by search and live square traversal.
@@ -45,8 +48,8 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
    if(tiles.some(t=>t?.terrain==='greater_difficult')){
      if(mode==='step')return;
      cost+=10;
-   }else if(tiles.some(t=>(t?.terrain==='difficult'&&!ignoresRangerTerrain(actor,t)&&!ignoresAncestryTerrain(actor,t)&&!ignoresMonsterTerrain(actor,t))||t?.terrain==='water'&&mode!=='swim')||blind){
-     if(rugged&&!ruggedUsed&&tiles.length===1&&tiles[0]?.terrain==='difficult'&&up===0&&down===0)ruggedUsed=true;
+   }else if(entered.some(k=>profile.temporaryDifficult?.has(k))||tiles.some(t=>(t?.terrain==='difficult'&&!ignoresRangerTerrain(actor,t)&&!ignoresAncestryTerrain(actor,t)&&!ignoresMonsterTerrain(actor,t))||t?.terrain==='water'&&mode!=='swim')||blind){
+     if(rugged&&!ruggedUsed&&!entered.some(k=>profile.temporaryDifficult?.has(k))&&tiles.length===1&&tiles[0]?.terrain==='difficult'&&up===0&&down===0)ruggedUsed=true;
      else {if(mode==='step')return;cost+=5;}
    }else if(enemyAtNext&&mode==='tumble')cost+=5;
    if(up>2.5&&up<=5)cost+=10;

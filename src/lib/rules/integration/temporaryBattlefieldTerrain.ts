@@ -193,3 +193,11 @@ export function validateCombatTerrainHistory(state:readonly Combatant[],receipts
  const sorted=(g:readonly TemporaryTerrainGrant[])=>[...g].sort((a,b)=>a.id.localeCompare(b.id));
  if(!same(sorted(active),sorted(combatTerrainRoster(state,board)))||pending&&!same(sorted(active),sorted(combatTerrainRoster(pending,board))))throw Error('Terrain snapshot differs from committed history');
 }
+
+/** Shared search/live traversal projection. No authored terrain is overwritten;
+ * greater difficult terrain still wins and natural-terrain exemptions cannot
+ * accidentally waive magical difficult terrain. */
+export function temporaryTerrainMovementKeys(state:readonly Combatant[],board:Board,tiles:Map<string,GridTile>):ReadonlySet<string>|undefined{
+ if(!state.some(a=>a.temporaryTerrain?.some(g=>g.difficult)))return;
+ return new Set(temporaryDifficultTerrainCells(combatTerrainRoster(state,board),board,tiles).map(c=>tileKey(c.x,c.y)));
+}

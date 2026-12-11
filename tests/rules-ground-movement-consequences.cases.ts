@@ -132,3 +132,28 @@ import {allowsLegacyGroundMovement,planGroundMovement} from '../src/lib/rules/in
  assert.equal(full.state[0].x,5);assert.equal(full.state[0].actionsRemaining,2);
  assert.equal(full.receipts[0].events.filter(e=>e.data.kind==='movement-skill').length,0);
 }
+
+import {bindTemporaryTerrain,grantCombatTerrain} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
+import {computeReachableCells} from '../src/lib/rules/combat/reachability';
+{
+ const walker={...mover,level:1,initiative:15,currentHp:20,maxHp:20,tempHp:0,actionsRemaining:3,quickenedAction:false,tandemBonusAction:false,conditions:[],weapons:[],saves:{fortitude:0,reflex:0,will:0},attacksThisTurn:0,defeated:false};
+ const board={...geometry.encounter,id:'terrain-move'};
+ const tileMap=buildTileMap([{x:1,y:0,terrain:'hazard',hazardDamage:'20',hazardDC:15}]);
+ const g={encounter:board,tileMap,movementConsequences:{encounterLevel:1,hazardsDisabled:true,turnOwnerId:walker.id}};
+ const zone=bindTemporaryTerrain({anchor:'cast-area',difficult:true,duration:{value:1,unit:'round'},damage:{formula:'1d4',type:'piercing',trigger:'enter-square',save:{statistic:'reflex',basic:true}}},{id:'zone',sourceId:'spells:terrain-fixture',saveDC:15},board,tileMap,[{x:1,y:0},{x:2,y:0}],{originId:walker.id,recipientId:walker.id,clock:{kind:'combat',encounterId:board.id,turnOwnerId:walker.id,phase:'during-turn',turnCapOnly:true}});
+ const start=initialCombatantSnapshot(grantCombatTerrain([walker],board,zone));
+ const route=['0,0','1,0','2,0','3,0'];
+ assert.equal(tileMap.get('1,0')?.terrain,'hazard');
+ assert.equal(computeReachableCells(start.state[0],board,tileMap,start.state,'step').has('1,0'),false);
+ assert.equal(computeReachableCells(start.state[0],board,tileMap,start.state,'stride',undefined,false,route).get('3,0')?.cost,25);
+ const request=moveRequest('magical-zone-stride',walker.id,'stride',3,0,route);
+ const preview=previewBasicAction(start,request,g);assert.ok(preview.route==='resolver'&&preview.result.allowed);
+ const done=dispatchCombatAction(start,request,0,g,{next:()=>.5}).snapshot;
+ assert.equal(done.state[0].x,3);assert.equal(done.state[0].currentHp,14);assert.equal(done.state[0].actionsRemaining,2);
+ assert.deepEqual(done.receipts[0].events.filter(e=>e.type==='movement.enter').map(e=>e.data.spentFt),[10,20,25]);
+ assert.deepEqual(done.receipts[0].events.filter(e=>e.type==='check.degree'&&e.data.label==='Temporary terrain: spells:terrain-fixture').map(e=>e.data.dc),[15,15]);
+ const fragile=initialCombatantSnapshot(start.state.map(a=>({...a,currentHp:2})));
+ const interrupted=dispatchCombatAction(fragile,request,0,g,{next:()=>.5}).snapshot;
+ assert.equal(interrupted.receipts[0].status,'disrupted');assert.equal(interrupted.state[0].x,1);
+ assert.equal(interrupted.state[0].currentHp,0);
+}
