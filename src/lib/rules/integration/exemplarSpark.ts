@@ -9,7 +9,12 @@ import {applyCombatHealing} from './combatHealing';
 import {checkedDie,dieRollerFromRandom} from '../resolution/checks';
 import type {GroundGeometry} from './groundMovement';
 import type {StrikeGeometry} from './atomicStrike';
-import {RADIANT,MOURNFUL,ownedTranscendenceEpithet} from '../imports/exemplarEpithet';
+import {BRAVE,CUNNING,RADIANT,MOURNFUL,ownedTranscendenceEpithet} from '../imports/exemplarEpithet';
+import {safeDelegatedMove} from './delegatedTacticMovement';
+import {projectGroundMove} from './groundMovement';
+import {movementAllowanceFt} from '../combat/reachability';
+import {spokenDiversionEligible,createDiversionBinding} from './createDiversion';
+import {resolvePaidSkillDefenseChild} from './skillDefenseEffects';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
 import {combatLightsForState} from './wispAbilities';
@@ -60,14 +65,16 @@ const charmDefinition:ActionDefinition={
  ]};
 export const exemplarSparkDefinitions=[definition(SHIFT_IMMANENCE,shiftSource,shiftTraits),definition(NO_SCAR,scarSource,scarTraits),definition(MOMENT_UNENDING,momentSource,momentTraits),definition(CRASH_AGAINST_ME,crashSource,crashTraits),charmDefinition];
 export type ExemplarSparkAction=typeof SHIFT_IMMANENCE|typeof NO_SCAR|typeof MOMENT_UNENDING|typeof CAPTIVATING_CHARM|typeof CRASH_AGAINST_ME;
-export function exemplarSparkRequest(id:string,actorId:string,actionId:ExemplarSparkAction,nextIkon:string,targetId?:string,epithetTargetId?:string):ActionRequest{
- return {id,actorId,actionId,targetIds:targetId?[targetId]:[],choices:{nextIkon,...(epithetTargetId===undefined?{}:{epithetTargetId})}};
+export function exemplarSparkRequest(id:string,actorId:string,actionId:ExemplarSparkAction,nextIkon:string,targetId?:string,epithetTargetId?:string,epithetDestination?:string):ActionRequest{
+ return {id,actorId,actionId,targetIds:targetId?[targetId]:[],choices:{nextIkon,...(epithetTargetId===undefined?{}:{epithetTargetId}),...(epithetDestination===undefined?{}:{epithetDestination})}};
 }
 /** A selected rider is optional, but it must belong to the actual acquired
  * root epithet and qualify after the paid transcendence, not after Shift. */
 export function exemplarEpithetTargets(state:readonly Combatant[],actor:Combatant,g:StrikeGeometry|undefined):Combatant[]{
  const source=ownedTranscendenceEpithet(actor);
  if(!source||!g||actor.defeated||actor.masterCombatantId||g.turnOwnerId!==actor.id)return [];
+ if(source===CUNNING)return state.filter(t=>spokenDiversionEligible(actor,t,g.tileMap)&&Number.isFinite(actor.skills?.deception));
+ if(source===BRAVE)return state.filter(t=>t.side==='enemy'&&!t.defeated&&braveEpithetRoutes(state,actor,t.id,g).length>0);
  const lights=combatLightsForState(g.lightSources,state);
  const clock={encounterId:g.encounter.id,nowSeconds:g.nowSeconds};
  return state.filter(t=>t.id!==actor.id&&!t.defeated&&
@@ -80,16 +87,45 @@ export function exemplarEpithetTargets(state:readonly Combatant[],actor:Combatan
   (source===RADIANT||!explicitConditionImmunity(t,{name:'Dazzled'}))&&
   temporaryImmunityActivity(t.sourceScopedEffects??[],{sourceId:source,scope:'same-caster'},t.id,actor.id,clock)===false);
 }
-function epithetTargetIssue(state:readonly Combatant[],actor:Combatant,actionId:string,target:unknown,g?:StrikeGeometry){
- if(target===undefined)return;
- return actionId===SHIFT_IMMANENCE||typeof target!=='string'||!exemplarEpithetTargets(state,actor,g).some(t=>t.id===target)?'Choose an eligible root epithet recipient after transcendence':undefined;
+/** Use the existing safe delegated Stride and effective speed budget. The
+ * immediate route admits straight cardinal/diagonal paths only, and requires
+ * each square to approach the chosen perceived opponent. */
+export function braveEpithetRoutes(state:readonly Combatant[],actor:Combatant,targetId:string,g?:StrikeGeometry){
+ const target=state.find(t=>t.id===targetId&&t.side==='enemy'&&!t.defeated);
+ if(!g||!target||ownedTranscendenceEpithet(actor)!==BRAVE||g.turnOwnerId!==actor.id||actor.defeated||
+  checkCreatureLine(actor,target,g.tileMap).blocked||getTargetVisibilityState(actor,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state==='hidden'||
+  temporaryImmunityActivity(target.sourceScopedEffects??[],{sourceId:BRAVE,scope:'same-caster'},target.id,actor.id,{encounterId:g.encounter.id,nowSeconds:g.nowSeconds})!==false)return [];
+ const limit=movementAllowanceFt(actor,state,'stride')/2;
+ const routes:NonNullable<ReturnType<typeof safeDelegatedMove>>[]=[];
+ for(const dx of [-1,0,1])for(const dy of [-1,0,1]){
+  if(!dx&&!dy)continue;
+  let prior=creatureDistanceFt(actor,target);
+  const path=[actor.x+','+actor.y];
+  for(let n=1;n<=Math.floor(limit/5);n++){
+   const x=actor.x+n*dx,y=actor.y+n*dy,distance=creatureDistanceFt({...actor,x,y},target);
+   if(distance>=prior)break;
+   path.push(x+','+y);prior=distance;
+   const route=safeDelegatedMove(state,actor.id,'stride',x,y,g,[...path]);
+   if(!route||route.cost>limit||route.zFt!==actor.zFt||route.path.some(key=>(g.tileMap.get(key)?.elevationFt??0)!==(actor.zFt??0)))break;
+   routes.push(route);
+  }
+ }
+ return routes;
 }
-function settleTranscendenceEpithet(state:Combatant[],actorId:string,targetId:string,g:StrikeGeometry,applicationId:string):Combatant[]{
+function epithetTargetIssue(state:readonly Combatant[],actor:Combatant,actionId:string,target:unknown,g?:StrikeGeometry,destination?:unknown){
+ if(target===undefined)return destination===undefined?undefined:'Epithet destination requires an enemy';
+ if(actionId===SHIFT_IMMANENCE||typeof target!=='string'||!exemplarEpithetTargets(state,actor,g).some(t=>t.id===target))return 'Choose an eligible root epithet recipient after transcendence';
+ return ownedTranscendenceEpithet(actor)===BRAVE?typeof destination==='string'&&braveEpithetRoutes(state,actor,target,g).some(p=>p.x+','+p.y===destination)?undefined:'Choose a legal straight half-Speed Stride':destination===undefined?undefined:'Unexpected epithet destination';
+}
+function settleTranscendenceEpithet(state:Combatant[],actorId:string,targetId:string,g:StrikeGeometry,applicationId:string,destination?:string):Combatant[]{
  const actor=state.find(c=>c.id===actorId)!;
  const target=state.find(c=>c.id===targetId)!;
  const source=ownedTranscendenceEpithet(actor);
  if(!source||!target||!exemplarEpithetTargets(state,actor,g).some(t=>t.id===targetId))throw Error('Unavailable root epithet recipient');
- let next=source===RADIANT?applyCombatHealing(state,targetId,2+2*actor.level,{magical:true}).state:
+ if(source===CUNNING)return state; // shared skill-defense child settles the actual check
+ const move=source===BRAVE?braveEpithetRoutes(state,actor,targetId,g).find(p=>p.x+','+p.y===destination):undefined;
+ if(source===BRAVE&&!move)throw Error('Unavailable Brave movement');
+ let next=move?projectGroundMove(state,actor.id,move,{encounter:g.encounter,tileMap:g.tileMap,strike:g}):source===RADIANT?applyCombatHealing(state,targetId,2+2*actor.level,{magical:true}).state:
   settleCombatConditionGrants(state,targetId,[{name:'Dazzled',durationRounds:1,expiresOnId:actor.id,expiresAt:'start'}],{sourceId:actor.id,applicationId});
  // Reuse the existing recipient-owned temporary immunity clock. The
  // Mournful's immunity extends ten minutes beyond its one-round effect.
@@ -119,7 +155,7 @@ export function applyExemplarSparkChange(state:readonly Combatant[],change:State
  const actor=state.find(c=>c.id===change.entityId),d=change.data,id=change.source.id;
  if(change.type!=='exemplar.spark'||!actor||(id!==SHIFT_IMMANENCE&&id!==NO_SCAR&&id!==MOMENT_UNENDING&&id!==CAPTIVATING_CHARM&&id!==CRASH_AGAINST_ME)||typeof d.encounterId!=='string'||typeof d.round!=='number'||typeof d.nextIkon!=='string')throw Error('Invalid Exemplar spark receipt');
  const clock={encounterId:d.encounterId,round:d.round};
- if(exemplarSparkIssue(actor,id,d.nextIkon,clock,actor.id)||epithetTargetIssue(state,actor,id,d.epithetTargetId,g))throw Error('Unavailable Exemplar spark receipt');
+ if(exemplarSparkIssue(actor,id,d.nextIkon,clock,actor.id)||epithetTargetIssue(state,actor,id,d.epithetTargetId,g,d.epithetDestination))throw Error('Unavailable Exemplar spark receipt');
  if(d.epithetTargetId!==undefined&&(!g||g.encounter.id!==d.encounterId||g.round!==d.round))throw Error('Invalid epithet clock');
  const dice=d.dice;
  if(!Array.isArray(dice)||dice.length!==(id===NO_SCAR?Math.ceil(actor.level/2):0)||dice.some(n=>typeof n!=='number'||!Number.isSafeInteger(n)||n<1||n>8))throw Error('Invalid healing dice');
@@ -133,19 +169,25 @@ export function applyExemplarSparkChange(state:readonly Combatant[],change:State
   // Two owner turn ends: this turn and the next. A repeat refreshes, never stacks.
   return {...shifted,sourceScopedEffects:replaceExclusiveScopedEffect(shifted.sourceScopedEffects??[],actor.id,id,{targetId:actor.id,option:NEXT_SUCCESSFUL_STRIKE,duration:{kind:'turns',actorId:actor.id,boundary:'end',remaining:2}})};
  });
- return typeof d.epithetTargetId==='string'&&g?settleTranscendenceEpithet(next,actor.id,d.epithetTargetId,g,change.id):next;
+ return typeof d.epithetTargetId==='string'&&g?settleTranscendenceEpithet(next,actor.id,d.epithetTargetId,g,change.id,typeof d.epithetDestination==='string'?d.epithetDestination:undefined):next;
 }
 export function createExemplarSparkHandler(g:GroundGeometry|undefined):EffectHandler<Combatant[]>{
  function issue(state:readonly Combatant[],i:EffectInvocation){
   const ctx=i.action.context,actor=state.find(c=>c.id===ctx.actorId),strike=g?.strike;
-  return !strike||!actor||ctx.instance?.mode!=='ordinary'?'Requires supported encounter turn':exemplarSparkIssue(actor,ctx.actionId,ctx.facts['exemplar.nextIkon'],{encounterId:strike.encounter.id,round:strike.round},strike.turnOwnerId)??epithetTargetIssue(state,actor,ctx.actionId,ctx.facts['exemplar.epithetTargetId'],strike);
+  return !strike||!actor||ctx.instance?.mode!=='ordinary'?'Requires supported encounter turn':exemplarSparkIssue(actor,ctx.actionId,ctx.facts['exemplar.nextIkon'],{encounterId:strike.encounter.id,round:strike.round},strike.turnOwnerId)??epithetTargetIssue(state,actor,ctx.actionId,ctx.facts['exemplar.epithetTargetId'],strike,ctx.facts['exemplar.epithetDestination']);
  }
  return {type:'exemplar.spark',validate(state,i){const reason=issue(state,i);return reason?[{code:'exemplar-spark-unavailable',ruleId:i.action.definition.id,message:reason,source:i.action.definition.source}]:[];},
  begin(state,i,random){
   if(issue(state,i))throw Error('Exemplar spark action unavailable');
   const ctx=i.action.context,actor=state.find(c=>c.id===ctx.actorId)!,strike=g!.strike!;
   const dice=ctx.actionId===NO_SCAR?Array.from({length:Math.ceil(actor.level/2)},()=>checkedDie(dieRollerFromRandom(random),8)):[];
-  const change:StateChange={id:i.occurrenceId,type:'exemplar.spark',entityId:actor.id,source:i.action.definition.source,data:{encounterId:strike.encounter.id,round:strike.round,nextIkon:ctx.facts['exemplar.nextIkon'],dice,...(ctx.facts['exemplar.epithetTargetId']===undefined?{}:{epithetTargetId:ctx.facts['exemplar.epithetTargetId']})}};
+  const change:StateChange={id:i.occurrenceId,type:'exemplar.spark',entityId:actor.id,source:i.action.definition.source,data:{encounterId:strike.encounter.id,round:strike.round,nextIkon:ctx.facts['exemplar.nextIkon'],dice,...(ctx.facts['exemplar.epithetTargetId']===undefined?{}:{epithetTargetId:ctx.facts['exemplar.epithetTargetId']}),...(ctx.facts['exemplar.epithetDestination']===undefined?{}:{epithetDestination:ctx.facts['exemplar.epithetDestination']})}};
+  const target=ctx.facts['exemplar.epithetTargetId'];
+  if(typeof target==='string'&&ownedTranscendenceEpithet(actor)===CUNNING&&ctx.instance){
+   const after=applyExemplarSparkChange(state,change,strike);
+   const child=resolvePaidSkillDefenseChild(after,ctx.instance,createDiversionBinding,[target],strike,random,i.occurrenceId+':diversion');
+   return {status:'continue',changes:[change,...child.changes??[]],events:child.events??[],trace:child.trace??[]};
+  }
   return {status:'continue',changes:[change],events:[],trace:[]};
  }};
 }

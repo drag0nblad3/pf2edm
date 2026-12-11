@@ -89,6 +89,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       const actor=actorFor(state,r.actorId),strike=geometry?.strike;
       if(typeof r.choices?.nextIkon==='string')facts['exemplar.nextIkon']=r.choices.nextIkon;
       if(r.choices?.epithetTargetId!==undefined)facts['exemplar.epithetTargetId']=r.choices.epithetTargetId;
+      if(r.choices?.epithetDestination!==undefined)facts['exemplar.epithetDestination']=r.choices.epithetDestination;
       if(actor)facts['trait.raging']=hasCondition(actor,'Raging');
       if(d.id!==SHIFT_IMMANENCE)facts['trait.transcendenceAvailable']=!!actor&&!!strike&&!exemplarSparkIssue(actor,d.id,r.choices?.nextIkon,{encounterId:strike.encounter.id,round:strike.round},strike.turnOwnerId);
     }
