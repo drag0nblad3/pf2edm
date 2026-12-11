@@ -2,7 +2,7 @@ import { resolveDruidVoiceOfNature } from './druidVoiceOfNature';
 import { druidOrder } from './classFeatSlots';
 import { restoreImportedArmorInventory } from './inventoryArmor';
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
-import { BUILDER_BACKGROUNDS } from '../data/characterBuilder/backgrounds';
+import { BUILDER_BACKGROUNDS, resolveBuilderBackground } from '../data/characterBuilder/backgrounds';
 import { ARMOR_CATALOG, SHIELD_CATALOG, WEAPON_CATALOG } from '../data/characterBuilder/equipment';
 import type { CharacterBuilderDraft } from './characterBuilderDraft';
 import { builderKeyAbility, builderLockedSkills } from './characterBuilderChoices';
@@ -108,7 +108,7 @@ function extractDraftClassChoices(d: CharacterBuilderDraft): Record<string, stri
 
 export function buildCreationRecordFromDraft(draft: CharacterBuilderDraft, sheet: CharacterSheet): CharacterCreationRecord {
   const anc = BUILDER_ANCESTRIES.find((a) => a.name === draft.ancestryName) ?? BUILDER_ANCESTRIES[0];
-  const bg = BUILDER_BACKGROUNDS.find((b) => b.name === draft.backgroundName) ?? BUILDER_BACKGROUNDS[0];
+  const bg = resolveBuilderBackground(draft);
   const keyAbility = builderKeyAbility(draft);
   const lockedSkills = builderLockedSkills(draft);
   const attributeBoosts: AttributeBoostLedger = {

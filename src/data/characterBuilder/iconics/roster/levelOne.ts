@@ -155,6 +155,8 @@ function retainedSpecialSourceIds(original:CharacterSheet,specials:readonly stri
   const kept=Object.entries(original.specialSourceIds??{}).filter(([label])=>specials.includes(label));
   return kept.length?Object.fromEntries(kept):undefined;
 }
+/** Published profile retained as a migration reference, not native runtime authority. */
+export function openingIconicProfile(id:string){return profiles[id.replace(/^iconic-/,'')];}
 export function levelOneIconic(original:CharacterSheet):CharacterSheet {
   const p=profiles[original.id.replace(/^iconic-/,'')];
   if(!p)throw new Error('Missing level-one iconic profile: '+original.id);

@@ -20,6 +20,9 @@ export interface BackgroundOption {
   boostOptions: AttributeKey[]; // Pick 1 from this list + 1 Free
   trainedSkill: SkillKey;
   loreName: string;
+  /** Published background allows an explicit Lore specialty or training choice. */
+  loreChoice?:boolean;
+  martialTrainingChoice?:boolean;
   bonusFeat: string;
   summary: string;
 }
