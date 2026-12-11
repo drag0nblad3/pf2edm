@@ -90,6 +90,9 @@ export const nodes: Record<string, SessionNode> = {
             topicTag: 'Signal Bluff',
             stayOnTurn: true,
             skill: 'deception',
+            checkAction: 'lie',
+            isSecret: true,
+            timeMinutes: 0.5,
             dc: 22,
             setsFlag: 's7_selene_rattled',
             outcomes: {
