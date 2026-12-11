@@ -657,6 +657,28 @@
       "unhandled": 1
     },
     {
+      "id": "equipment:CFIAFefybUC27v9I",
+      "name": "Grippy Gloves",
+      "usage": "worngloves",
+      "invested": true,
+      "publication": "Pathfinder Battlecry!",
+      "file": "equipment/grippy-gloves.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "athletics",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "climb",
+            "grapple",
+            "reposition"
+          ]
+        }
+      ],
+      "unhandled": 0
+    },
+    {
       "id": "equipment:D2CGb29g3ZUNZNWk",
       "name": "Mask of Uncanny Breath",
       "usage": "wornmask",
@@ -2063,6 +2085,26 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:fvtbXlaadwtnTLnL",
+      "name": "Coral Aspect",
+      "usage": "wornmask",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens High Seas",
+      "file": "equipment/coral-aspect.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "athletics",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "swim"
+          ]
+        }
+      ],
+      "unhandled": 0
+    },
+    {
       "id": "equipment:g2oaOGSpttfH1q6W",
       "name": "Lifting Belt",
       "usage": "wornbelt",
@@ -2173,6 +2215,24 @@
         }
       ],
       "unhandled": 0
+    },
+    {
+      "id": "equipment:iYiA6CMR1N2E2Ny2",
+      "name": "Earplugs (PFS Guide)",
+      "usage": "worn",
+      "invested": false,
+      "publication": "Pathfinder Lost Omens Pathfinder Society Guide",
+      "file": "equipment/earplugs-pfs-guide.json",
+      "modifiers": [
+        {
+          "index": 1,
+          "selector": "perception",
+          "value": -2,
+          "type": "item",
+          "auditory": true
+        }
+      ],
+      "unhandled": 1
     },
     {
       "id": "equipment:ifAp8wHKBZltgHG0",
@@ -2508,6 +2568,26 @@
           "index": 0,
           "selector": "medicine",
           "value": 1
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:oC4ZMEdBJ3ia4ALm",
+      "name": "Cloak of Repute",
+      "usage": "worncloak",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens Character Guide",
+      "file": "equipment/cloak-of-repute.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "diplomacy",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "make-an-impression"
+          ]
         }
       ],
       "unhandled": 0
@@ -2929,6 +3009,26 @@
           "index": 0,
           "selector": "intimidation",
           "value": 2
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:wRZGJohTF0FFJBrq",
+      "name": "Diver's Gloves (Lesser)",
+      "usage": "worngloves",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens Firebrands",
+      "file": "equipment/divers-gloves-lesser.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "athletics",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "swim"
+          ]
         }
       ],
       "unhandled": 0

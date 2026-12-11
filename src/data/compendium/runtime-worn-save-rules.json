@@ -289,6 +289,43 @@
       "unhandled": 1
     },
     {
+      "id": "equipment:cRmTTrgGzaACo7R3",
+      "name": "Gas Mask of Clean Air",
+      "usage": "wornmask",
+      "invested": true,
+      "publication": "Pathfinder Battlecry!",
+      "file": "equipment/gas-mask-of-clean-air.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "item",
+          "value": 1,
+          "predicate": [
+            {
+              "or": [
+                "item:trait:olfactory",
+                {
+                  "and": [
+                    "item:trait:inhaled",
+                    {
+                      "or": [
+                        "item:trait:disease",
+                        "item:trait:poison"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
       "id": "equipment:dtiYqfBG2BcLHX92",
       "name": "Assassin's Bracers (Type II)",
       "usage": "wornbracers",
@@ -331,6 +368,28 @@
                 "item:trait:scrying"
               ]
             }
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
+      "id": "equipment:iYiA6CMR1N2E2Ny2",
+      "name": "Earplugs (PFS Guide)",
+      "usage": "worn",
+      "invested": false,
+      "publication": "Pathfinder Lost Omens Pathfinder Society Guide",
+      "file": "equipment/earplugs-pfs-guide.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "item",
+          "value": 1,
+          "predicate": [
+            "auditory"
           ]
         }
       ],
