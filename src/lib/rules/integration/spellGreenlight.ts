@@ -23,12 +23,9 @@ import {tickConditionDurations} from '../combat/conditionState';
 import {directSaveSpellRequest,areaSaveSpellRequest,canRouteDirectSaveSpell,executeDirectSaveSpell} from './atomicSpellSave';
 import type {StrikeGeometry} from './atomicStrike';
 
-/** Automatic greenlight for spells: bind each castable option to a native
- * route (compiled effect, direct save, area save) and execute it from the real
- * caster against probe recipients for several seeds. Route admission is the
- * existing native gate (`canRouteDirectSaveSpell`, compiled effect
- * resolution); this adds proof by execution and an exact reason when a spell
- * has no native route. No per-spell review. */
+/** Automatic spell greenlight: execute each castable option's native route
+ * (compiled effect, direct or area save) from the real caster for several
+ * seeds, or name the missing route. No per-spell review. */
 export const SPELL_GREENLIGHT_SEEDS=[3,11,42,2024] as const;
 export interface SpellProbe {key:string;name:string;sourceId?:string;rank:number;casterIndex?:number;kind?:CastOption['kind'];testedModes?:{rank:number;cost:1|2|3;route?:'compiled-effect'|'direct-save'|'area-save';issues:string[]}[];route?:'compiled-effect'|'direct-save'|'area-save';issues:string[]}
 
