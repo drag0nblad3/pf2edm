@@ -1,6 +1,7 @@
 import {commitComplexHazardAction,complexHazardChoices,type ComplexHazardAction} from '../lib/campaigns/complexHazardCampaign';
 import {commitFrozenAction,frozenChoices,type FrozenAction} from '../lib/campaigns/frozenCampaign';
 import {useRef,useState} from 'react';
+import {nooseChoices,commitNooseAction,type NooseAction} from '../lib/campaigns/nooseCampaign';
 import {areaApproachChoices,commitAreaApproach,type AreaApproach} from '../lib/campaigns/publishedAreaCampaign';
 import {flushSync} from 'react-dom';
 import type {CharacterSheet,SessionModule,SessionNode} from '../types/pf2e';
@@ -25,6 +26,19 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
   const complex=autosavePayload.complexHazardEncounter;
   const complexActions=currentNode?.type==='exploration'?complexHazardChoices(currentNode,autosavePayload,party):[];
   const areaChoices=currentNode?.type==='exploration'?areaApproachChoices(currentNode,autosavePayload,party):[];
+  const noose=autosavePayload.nooseEncounter;
+  const nooseActions=currentNode?.type==='exploration'?nooseChoices(currentNode,autosavePayload,party):[];
+  const handleNoose=async(action:NooseAction)=>{
+   if(hazardLock.current||pendingHazard||activePit||frozen||complex||!nooseActions.some(c=>JSON.stringify(c.action)===JSON.stringify(action)))return;
+   hazardLock.current=true;flushSync(()=>{setHazardBusy(true);setHazardMessage('');});
+   try{
+    const progress=loadSessionProgress(campaignId,session);
+    if(!progress||progress.currentNodeId!==currentNode?.id||JSON.stringify(progress.nooseEncounter)!==JSON.stringify(noose)||JSON.stringify(progress.partyHp)!==JSON.stringify(partyHp)||JSON.stringify(progress.partyConditions??{})!==JSON.stringify(partyConditions??{})||JSON.stringify(progress.simpleHazardStates??{})!==JSON.stringify(simpleHazardStates??{})||JSON.stringify(progress.sessionFlags)!==JSON.stringify(sessionFlags))throw Error('Noose checkpoint not current');
+    const result=await commitNooseAction(campaignId,session,progress,party,action,crypto.randomUUID(),{next:Math.random});
+    adoptHazard(result);setHazardMessage(result.nooseEncounter?'The scout is caught in the web.':'The noose is spent.');
+   }catch(error){setHazardMessage(String(error));}
+   finally{hazardLock.current=false;setHazardBusy(false);}
+  };
   const handleAreaApproach=async(action:AreaApproach)=>{
    if(hazardLock.current||pendingHazard||activePit||frozen||complex||!areaChoices.some(c=>JSON.stringify(c.action)===JSON.stringify(action)))return;
    hazardLock.current=true;flushSync(()=>{setHazardBusy(true);setHazardMessage('');});
@@ -111,11 +125,21 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
   };
 
 
- return {areaChoices,handleAreaApproach,hazardChoices,pendingHazard,hazardBusy,hazardMessage,handleSideOfficeHazard,pit,activePit,pitEntries,pitActions,pitTurnName,handlePit,frozen,frozenActions,handleFrozen,complex,complexActions,handleComplex,activeHazard:activePit||!!frozen||!!complex};
+ return {noose,nooseActions,handleNoose,areaChoices,handleAreaApproach,hazardChoices,pendingHazard,hazardBusy,hazardMessage,handleSideOfficeHazard,pit,activePit,pitEntries,pitActions,pitTurnName,handlePit,frozen,frozenActions,handleFrozen,complex,complexActions,handleComplex,activeHazard:activePit||!!frozen||!!complex||!!noose};
 }
 
 export function SessionHazardGate({context}:{context:ReturnType<typeof useSessionHazardInteraction>&{onRestoreRest:()=>void}}){
   if(context.hazardBusy)return <div role="status" className="p-6">Resolving optional hazard…</div>;
+  if(context.noose){
+   const e=context.noose,a=e.snapshot.state[0];
+   return <section className="p-4 space-y-3"><h2 className="font-bold">Web Lurker Noose · Round {e.round}</h2>
+    <p>{a.name} · {a.currentHp}/{a.maxHp} HP · {a.actionsRemaining} actions remaining</p>
+    <p>Grabbed and suspended. Escape DC 22. Each turn spent caught deals 1d6 bludgeoning damage.</p>
+    <p role="status">{context.hazardMessage}</p>
+    <div className="flex flex-wrap gap-2">{context.nooseActions.map(({action,label})=><button key={JSON.stringify(action)} className="rounded border p-2" onClick={()=>void context.handleNoose(action)}>{label}</button>)}</div>
+    {!context.nooseActions.length&&<p>The scout cannot act. Ally rescue and destruction of the mechanism are not yet integrated.</p>}
+    <button className="rounded border p-2" onClick={context.onRestoreRest}>Reload last rest</button></section>;
+  }
   if(context.complex){
    const e=context.complex,s=e.snapshot.state,r=s.routine,owner=s.combatants.find(a=>a.id===e.order[e.cursor]);
    return <section className="p-4 space-y-3"><h2 className="font-bold">{r?.kind==='moving'?'Flensing Blades':"Banshee's Symphony"} · Round {e.round}</h2>
