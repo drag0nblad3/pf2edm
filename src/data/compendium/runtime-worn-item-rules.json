@@ -179,6 +179,36 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:3R13WDcHOnc5pzfm",
+      "name": "Aerial Cloak",
+      "usage": "worncloak",
+      "invested": true,
+      "publication": "Pathfinder Rage of Elements",
+      "file": "equipment/aerial-cloak.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "athletics",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "leap"
+          ]
+        },
+        {
+          "index": 1,
+          "selector": "acrobatics",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "balance",
+            "maneuver-in-flight"
+          ]
+        }
+      ],
+      "unhandled": 0
+    },
+    {
       "id": "equipment:3jd8wUCHH5WhCTEJ",
       "name": "Crown of the Companion",
       "usage": "wornheadwear",
@@ -739,6 +769,26 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:Epc1e1Q9M9bcwOR0",
+      "name": "Dancing Scarf",
+      "usage": "wornbelt",
+      "invested": true,
+      "publication": "Pathfinder GM Core",
+      "file": "equipment/dancing-scarf.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "performance",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "perform:dance"
+          ]
+        }
+      ],
+      "unhandled": 0
+    },
+    {
       "id": "equipment:FNccUmKsyXKmfe5c",
       "name": "Armbands of Athleticism (Greater)",
       "usage": "wornarmbands",
@@ -1171,6 +1221,29 @@
       "unhandled": 5
     },
     {
+      "id": "equipment:MKupH1T018JubYJW",
+      "name": "Persona Mask",
+      "usage": "wornmask",
+      "invested": true,
+      "publication": "Pathfinder GM Core",
+      "file": "equipment/persona-mask.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "performance",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "perform:acting",
+            "perform:orating",
+            "perform:comedy",
+            "perform:singing"
+          ]
+        }
+      ],
+      "unhandled": 0
+    },
+    {
       "id": "equipment:MNBnZn0b80Q7yHJM",
       "name": "Cloak of Elvenkind",
       "usage": "worncloak",
@@ -1297,6 +1370,26 @@
         }
       ],
       "unhandled": 1
+    },
+    {
+      "id": "equipment:R1NuaPMcEP4rHBhU",
+      "name": "Bracelet of Buoyancy",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens Cheliax, Infernal Inheritance",
+      "file": "equipment/bracelet-of-buoyancy.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "athletics",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "swim"
+          ]
+        }
+      ],
+      "unhandled": 0
     },
     {
       "id": "equipment:R5llqYr6ruAiq4EU",
@@ -1430,6 +1523,27 @@
         }
       ],
       "unhandled": 1
+    },
+    {
+      "id": "equipment:UaOrOGrjcXgSeBvr",
+      "name": "Razmiri Mask",
+      "usage": "wornmask",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens Divine Mysteries",
+      "file": "equipment/razmiri-mask.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "deception",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "lie",
+            "feint"
+          ]
+        }
+      ],
+      "unhandled": 0
     },
     {
       "id": "equipment:VGOSmuflyPupOZas",
@@ -1603,6 +1717,27 @@
           "index": 0,
           "selector": "intimidation",
           "value": 1
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:ZEqAx8jEc6zhX3V1",
+      "name": "Tracker's Goggles",
+      "usage": "worneyepiece",
+      "invested": true,
+      "publication": "Pathfinder GM Core",
+      "file": "equipment/trackers-goggles.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "survival",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "sense-direction",
+            "track"
+          ]
         }
       ],
       "unhandled": 0
@@ -2147,6 +2282,24 @@
           "index": 0,
           "selector": "acrobatics",
           "value": 3
+        }
+      ],
+      "unhandled": 1
+    },
+    {
+      "id": "equipment:ksNUlyRHFUSK9xmz",
+      "name": "Earplugs",
+      "usage": "worn",
+      "invested": false,
+      "publication": "Pathfinder Guns & Gears",
+      "file": "equipment/earplugs.json",
+      "modifiers": [
+        {
+          "index": 1,
+          "selector": "perception",
+          "value": -2,
+          "type": "circumstance",
+          "auditory": true
         }
       ],
       "unhandled": 1
