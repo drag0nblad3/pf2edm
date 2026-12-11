@@ -8,11 +8,11 @@ export const INCREDIBLE_CONSTRUCT_COMPANION='feats:58LYCoLrCzG2Ll8b';
 export const PARAGON_CONSTRUCT_COMPANION='feats:R5hdEbfKdIVAQs24';
 export type ConstructStage=0|1|2|3;
 export const BREAKTHROUGH_INNOVATION='class-features:78HIjRbGoONMpF31';
-export type ConstructBreakthrough='durable-construction'|'marvelous-gears';
+export type ConstructBreakthrough='durable-construction'|'marvelous-gears'|'climbing-limbs'|'antimagic-construction';
 /** Embedded choices belong to the actual class feature, not invented item IDs. */
 export function constructBreakthroughOptions(choice:ConstructPrototypeChoice|undefined):{value:ConstructBreakthrough;label:string}[]{
  if(!choice)return [];
- return [{value:'durable-construction',label:'Durable Construction'},...(choice.modification==='wonder-gears'?[{value:'marvelous-gears' as const,label:'Marvelous Gears'}]:[])];
+ return [{value:'durable-construction',label:'Durable Construction'},...(choice.modification==='wonder-gears'?[{value:'marvelous-gears' as const,label:'Marvelous Gears'}]:[]),{value:'climbing-limbs',label:'Climbing Limbs'},{value:'antimagic-construction',label:'Antimagic Construction'}];
 }
 export function acquiredConstructBreakthrough(a:ConstructOwner):ConstructBreakthrough|undefined{
  const req=classLevelFeatureRequirements('Inventor',7)?.find(g=>g.sourceId===BREAKTHROUGH_INNOVATION);
@@ -132,6 +132,21 @@ export function isPrototypeConstruct(a:Partial<Pick<Combatant,'constructPrototyp
 export function isOwnedConstructInnovation(state:readonly Combatant[],owner:Combatant,target:Combatant){
  return ownsConstructInnovation(owner)&&isPrototypeConstruct(target)&&target.constructBreakthrough===acquiredConstructBreakthrough(owner)&&!!target.constructRevolutionary===hasConstructRevolutionaryFeature(owner)&&projectedConstructStage(target)===acquiredConstructStage(owner)&&!!target.constructAdvanced===(acquiredConstructStage(owner)>=1)&&JSON.stringify(selectedConstructChoice(owner))===JSON.stringify(target.constructPrototype)&&target.masterCombatantId===owner.id&&
   state.filter(c=>c.masterCombatantId===owner.id&&isPrototypeConstruct(c)).length===1;
+}
+/** Read-only projection; admission/settlement additionally check live ownership. */
+export function constructClimbSpeed(a:Combatant):number|undefined{
+ if(a.side!=='pc'||!isPrototypeConstruct(a)||a.level<7||a.constructBreakthrough!=='climbing-limbs')return;
+ return Math.floor((a.constructPrototype?.modification==='accelerated-mobility'?40:constructPrototypeRules.speed)/2);
+}
+export function ownedConstructClimb(state:readonly Combatant[],a:Combatant,turnOwnerId:string|undefined){
+ const owner=state.find(c=>c.id===turnOwnerId&&!c.defeated);
+ return constructClimbSpeed(a)!==undefined&&!!owner&&a.commandedThisTurn===true&&isOwnedConstructInnovation(state,owner,a);
+}
+/** Only actual spell contexts authorize this typed contribution; magical
+ * creature abilities and magical weapons are not spells. */
+export function constructSpellDefense(a:Combatant,spell:boolean){
+ return spell&&a.side==='pc'&&a.level>=7&&isPrototypeConstruct(a)&&a.constructBreakthrough==='antimagic-construction'
+  ?[{source:BREAKTHROUGH_INNOVATION+':antimagic-construction',type:'circumstance' as const,value:2}]:[];
 }
 /** Independent construct HP can use ordinary damage settlement without
  * admitting eidolon shared pools, nested companions or mounted links. */
