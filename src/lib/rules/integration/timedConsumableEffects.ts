@@ -1,3 +1,6 @@
+import {bindEnergyGrant,storedEnergyChoice,validEnergyGrant} from './energyMutagenRules';
+import {deadweightManeuverModifiers} from './deadweightMutagenRules';
+import {stagedEquipmentModifiers} from './stagedEquipmentModifiers';
 import {storedMutagenChoice,temporaryMutagenSkillRules,validTemporaryMutagenGrant,type TemporaryMutagenSkillGrant} from './temporaryMutagenSkills';
 import {stagedChoiceSkillModifiers,stagedChoiceWeaponAttackDrawbacks} from './temporaryMutagenSkills';
 import {sereneAttackModifiers,sereneSkillModifiers,sereneStrikeDamageModifiers} from './sereneMutagenRules';
@@ -9,9 +12,13 @@ import {reviewedMutagens,isPublishedMutagen} from './reviewedMutagenLifecycle';
 
 // Reviewed archive activation rows. The native healing primitive owns the
 // HP change, the elapsed clock owns expiry, and the numeric stack owns bonuses.
-type DoseDefinition={formula?:string;bonus:number;seconds:number;traits:readonly string[];fortitudeOnly?:true;landSpeed?:true;resistanceType?:string;darkvision?:true;willBonus?:true;fearBonus?:number;fearSuccessUpgrade?:true;targetingRange?:number;swimSpeed?:number;temporaryHp?:true;fastHealing?:true;perceptionBonus?:true;discoveryBonus?:number;targetingConcealment?:true;climbSpeed?:number;swimEqualsLand?:true;afflictionSave?:true;devilSave?:true;stoneBody?:true;juggernautHp?:number;fortitudeUpgrade?:'success'|'both';quicksilverSpeed?:number;bombCoverReduction?:true;ommatophoric?:true;cognitive?:true;bestial?:true;bendyArm?:true;serene?:true;choice?:true};
+type DoseDefinition={formula?:string;bonus:number;seconds:number;traits:readonly string[];fortitudeOnly?:true;landSpeed?:true;resistanceType?:string;darkvision?:true;willBonus?:true;fearBonus?:number;fearSuccessUpgrade?:true;targetingRange?:number;swimSpeed?:number;temporaryHp?:true;fastHealing?:true;perceptionBonus?:true;discoveryBonus?:number;targetingConcealment?:true;climbSpeed?:number;swimEqualsLand?:true;afflictionSave?:true;devilSave?:true;stoneBody?:true;juggernautHp?:number;fortitudeUpgrade?:'success'|'both';quicksilverSpeed?:number;bombCoverReduction?:true;ommatophoric?:true;cognitive?:true;bestial?:true;bendyArm?:true;serene?:true;drakeheart?:true;deadweight?:true;energy?:true;gecko?:true;bloodBooster?:true;leaper?:true;antivenom?:true;choice?:true};
 const definitions:Readonly<Record<string,DoseDefinition>>={
- ...Object.fromEntries(Object.entries(reviewedMutagens).map(([id,d])=>[id,{bonus:d.value,seconds:d.seconds,traits:[],...(Object.hasOwn(temporaryMutagenSkillRules,id)?{choice:true as const}:d.family==='stone-body'?{stoneBody:true as const}:d.family==='quicksilver'?{quicksilverSpeed:d.speedBonus}:d.family==='ommatophoric'?{ommatophoric:true as const}:d.family==='cognitive'?{cognitive:true as const}:d.family==='bestial'?{bestial:true as const}:d.family==='bendy-arm'?{bendyArm:true as const}:d.family==='serene'?{serene:true as const}:{juggernautHp:d.temporaryHp,fortitudeUpgrade:d.fortitudeUpgrade})}])),
+ ...Object.fromEntries(Object.entries(reviewedMutagens).map(([id,d])=>[id,{bonus:d.value,seconds:d.seconds,traits:[],...(Object.hasOwn(temporaryMutagenSkillRules,id)?{choice:true as const}:d.family==='stone-body'?{stoneBody:true as const}:d.family==='quicksilver'?{quicksilverSpeed:d.speedBonus}:d.family==='ommatophoric'?{ommatophoric:true as const}:d.family==='cognitive'?{cognitive:true as const}:d.family==='bestial'?{bestial:true as const}:d.family==='bendy-arm'?{bendyArm:true as const}:d.family==='serene'?{serene:true as const}:d.family==='drakeheart'?{drakeheart:true as const}:d.family==='deadweight'?{deadweight:true as const}:d.family==='energy'?{energy:true as const}:{juggernautHp:d.temporaryHp,fortitudeUpgrade:d.fortitudeUpgrade})}])),
+ 'equipment:uG3xtNrs26scOVgW':{bonus:1,seconds:60,traits:[],leaper:true},
+ 'equipment:N3jcmW5XzEJZQVtJ':{bonus:1,seconds:60,traits:[],antivenom:true},
+ 'equipment:hGw7Q1y2IEXRGAfv':{bonus:1,seconds:300,traits:[],gecko:true},
+ 'equipment:8g2U2PMC0lkPZEvq':{bonus:5,seconds:600,traits:[],bloodBooster:true},
  'equipment:hDLbR56Id2OtU318':{formula:'1d6',bonus:1,seconds:600,traits:['disease','poison']},
  'equipment:TZUskLT7yvP7N2co':{formula:'3d6+6',bonus:1,seconds:600,traits:['disease','poison']},
  'equipment:c21stU5rhN4F2fZl':{formula:'5d6+12',bonus:2,seconds:600,traits:['disease','poison']},
@@ -91,7 +98,7 @@ export function healingDoseEffect(item:ConsumableItem){
 }
 export function preventiveDoseEffect(item:ConsumableItem){
  const id=item.equipmentSourceId,def=id&&Object.hasOwn(definitions,id)?definitions[id]:undefined;
- return def&&(!def.choice||(id&&temporaryMutagenSkillRules[id]?.phase==='creation'?!!storedMutagenChoice(item):item.mutagenSkillChoice===undefined))&&!def.formula&&item.category===(def.resistanceType||def.swimEqualsLand?'potion':'elixir')&&item.healFormula===undefined&&!item.infused&&!item.quickAlchemyExpiry?def:undefined;
+ return def&&(!def.energy||!!storedEnergyChoice(item))&&(!def.choice||(id&&temporaryMutagenSkillRules[id]?.phase==='creation'?!!storedMutagenChoice(item):item.mutagenSkillChoice===undefined))&&!def.formula&&item.category===(def.resistanceType||def.swimEqualsLand||def.gecko||def.antivenom?'potion':'elixir')&&item.healFormula===undefined&&!item.infused&&!item.quickAlchemyExpiry?def:undefined;
 }
 export function isPreventiveDoseSource(item:ConsumableItem){
  const id=item.equipmentSourceId;
@@ -106,19 +113,22 @@ export function timedConsumableGrant(item:ConsumableItem,nowSeconds:number|undef
  const def=healingDoseEffect(item)??preventiveDoseEffect(item);
  if(!def)return;
  const clock=typeof nowSeconds==='number'&&Number.isSafeInteger(nowSeconds)&&nowSeconds>=0&&Number.isSafeInteger(nowSeconds+def.seconds);
+ if((def.drakeheart||def.deadweight||def.energy)&&!clock)return;
  if(def.choice&&(!clock||!choice||choice.sourceId!==item.equipmentSourceId||choice.itemId!==item.id)||!def.choice&&choice)return;
+ const energy=def.energy?bindEnergyGrant(item,recipientId):undefined;
+ if(def.energy&&!energy)return;
  const result:ConditionInstance={name:'Consumable Effect',sourceId:item.equipmentSourceId,applicationId:def.formula?'activation:healing-dose':'activation:preventive-dose',value:def.bonus,
-  ...(clock?{expiresAtSeconds:nowSeconds+def.seconds}:{durationRounds:def.seconds/6,expiresAt:'start',expiresOnId:recipientId}),...(choice?{temporaryMutagenSkill:choice}:{})};
+  ...(clock?{expiresAtSeconds:nowSeconds+def.seconds}:{durationRounds:def.seconds/6,expiresAt:'start',expiresOnId:recipientId}),...(choice?{temporaryMutagenSkill:choice}:{}),...(energy?{mutagenEnergy:energy}:{})};
  return !def.choice||validTemporaryMutagenGrant(result)?result:undefined;
 }
 function reviewedGrant(c:ConditionInstance){
  if(c.name!=='Consumable Effect'||!c.sourceId||!Object.hasOwn(definitions,c.sourceId))return;
  const def=definitions[c.sourceId];
- if(def.choice&&!validTemporaryMutagenGrant(c))return;
+ if(def.choice&&!validTemporaryMutagenGrant(c)||def.energy&&!validEnergyGrant(c))return;
  if(c.value!==def.bonus||c.applicationId!==(def.formula?'activation:healing-dose':'activation:preventive-dose'))return;
  const absolute=Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds!>=0&&c.durationRounds===undefined&&c.expiresAt===undefined&&c.expiresOnId===undefined;
  const rounds=c.expiresAtSeconds===undefined&&Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&c.durationRounds!<=def.seconds/6&&c.expiresAt==='start'&&!!c.expiresOnId;
- if(absolute||rounds)return def;
+ if(absolute||rounds&&!def.drakeheart&&!def.deadweight&&!def.energy)return def;
 }
 /** An independently proven elapsed interval can exhaust a reviewed dose
  * even when the absolute campaign clock is unavailable. For long absolute
@@ -176,7 +186,7 @@ export function timedConsumableRecurringGrants(conditions:readonly ConditionInst
 
 /** Typed Perception check contributions; no passive DC change or detection grant. */
 export function timedConsumablePerceptionModifiers(conditions:readonly ConditionInstance[],discovery:boolean,visual=false):NumericModifier[]{
- return [...sereneSkillModifiers(conditions,'perception'),...conditions.flatMap<NumericModifier>(c=>{const d=reviewedGrant(c);return d?.juggernautHp?[{source:c.sourceId!,type:'untyped' as const,value:-2}]:d?.ommatophoric&&visual?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:d?.perceptionBonus?[{source:c.sourceId!,type:'item' as const,value:discovery?(d.discoveryBonus??d.bonus):d.bonus}]:[];})];
+ return [...stagedEquipmentModifiers(conditions,'perception'),...sereneSkillModifiers(conditions,'perception'),...conditions.flatMap<NumericModifier>(c=>{const d=reviewedGrant(c);return d?.juggernautHp?[{source:c.sourceId!,type:'untyped' as const,value:-2}]:d?.ommatophoric&&visual?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:d?.perceptionBonus?[{source:c.sourceId!,type:'item' as const,value:discovery?(d.discoveryBonus??d.bonus):d.bonus}]:[];})];
 }
 
 /** Restricted concealment leaves the recipient's position obvious. */
@@ -191,7 +201,8 @@ export function timedConsumableClimbSpeed(conditions:readonly ConditionInstance[
 }
 /** Only the explicitly rolled Climb action receives the printed item bonus. */
 export function timedConsumableSkillModifiers(conditions:readonly ConditionInstance[],skill:string,action?:string):NumericModifier[]{
- return [...sereneSkillModifiers(conditions,skill),...stagedChoiceSkillModifiers(conditions,skill,action),...conditions.flatMap<NumericModifier>(c=>{const d=reviewedGrant(c);if(!d)return [];
+ return [...(skill==='athletics'?deadweightManeuverModifiers(conditions,action):[]),...stagedEquipmentModifiers(conditions,'skill-check',action),...sereneSkillModifiers(conditions,skill),...stagedChoiceSkillModifiers(conditions,skill,action),...conditions.flatMap<NumericModifier>(c=>{const d=reviewedGrant(c);if(!d)return [];
+  if(d.gecko)return skill==='athletics'&&action==='climb'||skill==='thievery'&&action==='palm-an-object'?[{source:c.sourceId!,type:'item',value:d.bonus}]:[];
   if(d.bendyArm)return skill==='acrobatics'&&['escape','squeeze','tumble-through'].includes(action??'')?[{source:c.sourceId!,type:'item',value:d.bonus}]:['athletics','stealth','thievery'].includes(skill)?[{source:c.sourceId!,type:'untyped',value:-1}]:[];
   if(d.bestial)return skill==='athletics'?[{source:c.sourceId!,type:'item',value:d.bonus}]:['acrobatics','stealth'].includes(skill)?[{source:c.sourceId!,type:'untyped',value:-2}]:[];
   if(d.cognitive)return [...(action==='recall-knowledge'||['arcana','crafting','lore','occultism','society'].includes(skill)?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:[]),...(['athletics','acrobatics'].includes(skill)?[{source:c.sourceId!,type:'untyped' as const,value:-2}]:[])];
@@ -221,7 +232,7 @@ export function timedConsumableAllSpeedModifiers(conditions:readonly ConditionIn
 /** Untyped mutagen drawbacks are not coerced into a typed penalty. */
 export function timedConsumableSaveDrawbacks(conditions:readonly ConditionInstance[],save:'fortitude'|'reflex'|'will',effectTraits?:readonly string[]):NumericModifier[]{
  const visual=effectTraits?.some(t=>t.trim().toLowerCase()==='visual');
- return conditions.flatMap(c=>{const d=reviewedGrant(c);return d?.ommatophoric&&visual||(d?.stoneBody||d?.bestial)&&save==='reflex'||d?.juggernautHp&&save==='will'||d?.quicksilverSpeed&&save==='fortitude'?[{source:c.sourceId!,type:'untyped' as const,value:-2}]:[];});
+ return [...stagedEquipmentModifiers(conditions,save),...conditions.flatMap(c=>{const d=reviewedGrant(c);return d?.ommatophoric&&visual||(d?.stoneBody||d?.bestial)&&save==='reflex'||d?.juggernautHp&&save==='will'||d?.quicksilverSpeed&&save==='fortitude'?[{source:c.sourceId!,type:'untyped' as const,value:-2}]:[];})];
 }
 export function timedConsumableFortitudeDegree(conditions:readonly ConditionInstance[],degree:import('../effects/afflictions').SaveDegree){
  const upgrades=conditions.map(c=>reviewedGrant(c)?.fortitudeUpgrade);
@@ -274,4 +285,28 @@ export function timedConsumableReachBonus(conditions:readonly ConditionInstance[
 /** Foundry uses @weapon.system.damage.dice, not total damage expression dice. */
 export function timedConsumableStrikeDamageModifiers(conditions:readonly ConditionInstance[],weaponDice:number):NumericModifier[]{
  return [...sereneStrikeDamageModifiers(conditions,weaponDice),...conditions.flatMap(c=>reviewedGrant(c)?.bendyArm?[perDieDamageModifier(c.sourceId!,'untyped',-1,weaponDice)]:[])];
+}
+
+export function timedConsumableManeuverDefense(conditions:readonly ConditionInstance[],save:string,action:string):NumericModifier[]{
+ return conditions.flatMap(c=>{const d=reviewedGrant(c);return d?.gecko&&save==='reflex'&&action==='disarm'?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:[];});
+}
+/** Blood Booster resistance applies only during a proven persistent tick.
+ * Ordinary poison/bleed damage and unverified recovery flags get nothing. */
+export function timedPersistentDamageResistance(conditions:readonly ConditionInstance[],type:string):number{
+ if(!['bleed','poison'].includes(type.trim().toLowerCase()))return 0;
+ return Math.max(0,...conditions.map(c=>{const d=reviewedGrant(c);return d?.bloodBooster?d.bonus:0;}));
+}
+
+/** A dose grants the same no-run-up Long Jump option as Quick Jump without
+ * requiring training or granting the feat. Vertical High Jump remains manual. */
+export function timedConsumableJumpActivity(conditions:readonly ConditionInstance[]):boolean{
+ return conditions.some(c=>reviewedGrant(c)?.leaper===true);
+}
+/** This printed bonus is untyped; it is not a generic poison or affliction save. */
+export function timedPersistentPoisonSaveModifiers(conditions:readonly ConditionInstance[],save:string,inflictsPersistentPoison:boolean):NumericModifier[]{
+ if(save!=='fortitude'||!inflictsPersistentPoison)return [];
+ return conditions.flatMap(c=>reviewedGrant(c)?.antivenom?[{source:c.sourceId!,type:'untyped' as const,value:1}]:[]);
+}
+export function outcomeInflictsPersistentPoison(outcomes:Readonly<Record<string,{persistent?:readonly {type:string}[]}>>|undefined):boolean{
+ return Object.values(outcomes??{}).some(o=>o.persistent?.some(p=>p.type.trim().toLowerCase()==='poison'));
 }

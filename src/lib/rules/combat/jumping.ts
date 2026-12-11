@@ -1,3 +1,4 @@
+import {timedConsumableJumpActivity} from '../integration/timedConsumableEffects';
 import type {Combatant,CombatEncounterData,GridTile,DegreeOfSuccess} from '../../../types/pf2e';
 import {adjustedSpeed} from '../effects/movement';
 import {panacheSpeedBonus} from '../../playerRules';
@@ -9,7 +10,7 @@ import {resolveSkillAssurance} from '../exploration/medicineFeats';
 export type JumpMode='leap'|'quick_jump'|'long_jump';
 const owns=(actor:Combatant,name:string)=>actor.feats?.some(f=>f.name.trim().toLowerCase()===name);
 export function quickJumpAvailable(actor:Combatant):boolean{
- return !!owns(actor,'quick jump')&&(actor.skillRanks?.athletics??0)>=2;
+ return timedConsumableJumpActivity(actor.conditions)||!!owns(actor,'quick jump')&&(actor.skillRanks?.athletics??0)>=2;
 }
 /** Fixed Athletics check for the existing one-action Long Jump activity.
  * Eligibility is checked again at execution, not inferred from the preview. */

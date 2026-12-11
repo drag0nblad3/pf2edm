@@ -1,3 +1,5 @@
+import {createConsecutiveStrideHandler} from './consecutiveStrideActivity';
+import {finalSurgeBinding} from './ownedDoseActivity';
 import {basicCombatContext} from './basicCombatContext';
 import {combatRepairIds,combatRepairEligible,createCombatRepairHandler} from './combatRepair';
 import {RESUSCITATE,nativeResuscitateEligible,createResuscitateHandler} from './nativeResuscitate';
@@ -224,6 +226,7 @@ localEffects.register(movementHandler);
 if(geometry?.strike)localEffects.register(createEnemyEscapeActivity(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createRunningReloadHandler(geometry,mutate,movementHandler,{step:registry.action(STEP)!,stride:registry.action(STRIDE)!}));
 localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
+localEffects.register(createConsecutiveStrideHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!,finalSurgeBinding));
 localEffects.register(createRunUpJumpHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createAstralPounceHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createScamperHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));

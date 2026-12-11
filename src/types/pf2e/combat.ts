@@ -170,6 +170,7 @@ export interface ConditionInstance {
   /** Actual HP lost during a source-owned activation, not a max-HP penalty. */
   unrecoverableHp?: number;
   /** Staged source-bound choice; never a permanent character proficiency write. */
+  mutagenEnergy?: import('../../lib/rules/integration/energyMutagenProfiles').EnergyGrant;
   temporaryMutagenSkill?: import('../../lib/rules/integration/temporaryMutagenSkills').TemporaryMutagenSkillGrant;
   expiresOnId?: string;
   expiresAt?: 'start' | 'end';

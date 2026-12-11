@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {createdMutagenChoice,combatTemporaryLores} from '../src/lib/rules/integration/temporaryMutagenSkills';
 import type {Combatant,ConsumableItem} from '../src/types/pf2e';
 import {hero,enemy,defensiveGeometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
@@ -9,9 +10,10 @@ import {getRecallSkillOptions,resolveOrganizedPlayRecallKnowledge} from '../src/
 import {liveCombatBulk,canApplyCognitiveMutagen} from '../src/lib/inventoryEncumbrance';
 import {advanceCombatOwnedEffects} from '../src/lib/rules/integration/liveCompiledEffects';
 
-for(const [id,bonus,seconds] of [['wbr6rkyaVYnDhdgV',1,60],['qpzL9UnTi4cDhy6J',2,600]] as const){
+for(const [id,bonus,seconds] of [['wbr6rkyaVYnDhdgV',1,60],['qpzL9UnTi4cDhy6J',2,600],['ZGojRKG1yYiVWemR',3,3600],['VBK9i74dry8yf8f0',4,3600]] as const){
  const source=lookupEquipment('equipment:'+id)!;
  const item:ConsumableItem={id:'cognitive-dose',name:source.n,category:'elixir',equipmentSourceId:source.id,quantity:1,usedThisSession:0};
+ if(bonus>=3)item.mutagenSkillChoice=createdMutagenChoice(source.id,item.id,'lore:sailing');
  const owner:Combatant={...hero,sourceCharacterId:'cognitive-owner',size:'Medium',level:3,playerAttributes:{str:0,dex:2,con:1,int:2,wis:1,cha:0},skills:{arcana:5,crafting:5,occultism:5,society:5,nature:5,athletics:5,acrobatics:5,stealth:5},conditions:[],feats:[],lores:[{name:'Animal Lore',modifier:5}],className:undefined,consumables:[item],heldWeaponHands:{},heldItemHands:{'cognitive-dose-link':1},carriedItems:[{id:'cognitive-dose-link',name:item.name,hands:1,drawAllowed:true,consumableId:item.id}],freeHands:1,combatBulkBasis:{ownerId:'cognitive-owner',size:'Medium',strength:0,capacityBonus:0,items:[{id:'load',name:'Load',quantity:4,category:'adventuring',carryState:'stowed',bulk:1,bulkVerified:true},{id:'cognitive-dose-link',name:item.name,quantity:1,category:'consumable',carryState:'held',bulk:0.1,bulkVerified:true,linkedConsumableId:item.id}],stock:[{id:item.id,name:item.name,quantity:1,used:0}]}};
  const g={...defensiveGeometry.strike!,turnOwnerId:owner.id,nowSeconds:120};
  assert.equal(canApplyCognitiveMutagen(owner),true);
@@ -19,6 +21,7 @@ for(const [id,bonus,seconds] of [['wbr6rkyaVYnDhdgV',1,60],['qpzL9UnTi4cDhy6J',2
  if(r.kind!=='native'||r.result.status!=='completed')throw Error('Cognitive activation failed: '+id);
  const after=r.result.snapshot.state[0];
  assert.equal(after.actionsRemaining,2);
+ if(bonus>=3)assert.ok(combatTemporaryLores(after).some(l=>l.name==='sailing Lore'&&l.profRank===2));
  assert.equal(after.consumables?.[0].usedThisSession,1);
  assert.equal(liveCombatBulk(after)?.encumberedLimit,3);
  assert.equal(liveCombatBulk(after)?.maxBulk,6);
@@ -45,4 +48,4 @@ for(const [id,bonus,seconds] of [['wbr6rkyaVYnDhdgV',1,60],['qpzL9UnTi4cDhy6J',2
  const overloaded={...owner,combatBulkBasis:{...owner.combatBulkBasis!,items:owner.combatBulkBasis!.items.map(i=>i.id==='load'?{...i,quantity:7}:i)}};
  assert.equal(canApplyCognitiveMutagen(overloaded),false);
 }
-console.log('Two Cognitive tiers: exact stock, skill and Recall Knowledge contributions, weapon drawback, verified carrying limits and expiration');
+console.log('Four Cognitive tiers: exact stock, skill and Recall Knowledge contributions, weapon drawback, verified carrying limits and expiration');
