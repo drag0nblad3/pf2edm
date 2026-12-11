@@ -40,16 +40,22 @@ export function bindPublishedStrikeSeries(actor:Combatant,g:StrikeGeometry){
  return {sourceId:p.root+'/item:'+p.item,name:p.name,weaponIds,min:p.min,penalty:p.penalty,mapCount:p.count,mapTiming:p.timing};
 }
 type SeriesBinding=NonNullable<ReturnType<typeof bindPublishedStrikeSeries>>;
-export function publishedSeriesTargets(b:SeriesBinding,targets:readonly string[],weapons:readonly string[]):string[]|undefined{
+export function publishedSeriesTargets(b:SeriesBinding,targets:readonly string[],weapons:readonly string[],stepTargets?:unknown):string[]|undefined{
  if(weapons.length<b.min||weapons.length>b.weaponIds.length||new Set(targets).size!==targets.length)return;
- if(b.mapTiming==='deferred')return targets.length===weapons.length&&weapons.every((w,i)=>w===b.weaponIds[i])?[...targets]:undefined;
+ if(b.mapTiming==='deferred')return stepTargets===undefined&&targets.length===weapons.length&&weapons.every((w,i)=>w===b.weaponIds[i])?[...targets]:undefined;
  if(weapons.length!==b.weaponIds.length||[...weapons].sort().join('|')!==[...b.weaponIds].sort().join('|'))return;
+ // Root targets remain unique; explicit child allocation may repeat a target.
+ if(stepTargets!==undefined){
+  if(!Array.isArray(stepTargets)||stepTargets.length!==weapons.length||!stepTargets.every(t=>typeof t==='string'&&targets.includes(t)))return;
+  if(new Set(stepTargets).size!==targets.length)return;
+  return [...stepTargets];
+ }
  if(targets.length===1)return weapons.map(()=>targets[0]);
  if(targets.length===weapons.length)return [...targets];
 }
-export function publishedStrikeSeriesIssues(state:readonly Combatant[],actorId:string,targets:readonly string[],weapons:readonly string[],g:StrikeGeometry):string[]{
+export function publishedStrikeSeriesIssues(state:readonly Combatant[],actorId:string,targets:readonly string[],weapons:readonly string[],g:StrikeGeometry,stepTargets?:unknown):string[]{
  const actor=state.find(a=>a.id===actorId),b=actor&&bindPublishedStrikeSeries(actor,g);
- const steps=b&&publishedSeriesTargets(b,targets,weapons);
+ const steps=b&&publishedSeriesTargets(b,targets,weapons,stepTargets);
  if(!actor||!b||g.turnOwnerId!==actor.id||!steps)return ['Exact published Strike series, weapon and target selections required'];
  return steps.flatMap((t,i)=>strikePilotIssues(state,actor.id,t,weapons[i],g,'subordinate',0,false,STRIKE,true));
 }
@@ -59,6 +65,12 @@ export function choosePublishedStrikeSeries(actor:Combatant,state:readonly Comba
  const targets=state.filter(t=>t.side==='pc'&&!t.defeated&&unseenStateFor(t,actor)!=='undetected');
  if(b.mapTiming==='sequential'){
   for(const t of targets)if(!publishedStrikeSeriesIssues(state,actor.id,[t.id],b.weaponIds,g).length)return {targetIds:[t.id],weaponIds:[...b.weaponIds]};
+  // Each weapon can independently select a reachable, known target. Do not
+  // require three distinct creatures when only two can be reached.
+  const allocation=b.weaponIds.map(w=>targets.find(t=>!strikePilotIssues(state,actor.id,t.id,w,g,'subordinate',0,false,STRIKE,true).length)?.id);
+  if(allocation.every((t):t is string=>t!==undefined)&&!publishedStrikeSeriesIssues(state,actor.id,[...new Set(allocation)],b.weaponIds,g,allocation).length)
+   return {targetIds:allocation,weaponIds:[...b.weaponIds]};
+  return;
  }
  // Backtrack to match different weapon reaches; no use of unknown coordinates.
  function select(ids:string[],size:number):string[]|undefined{
@@ -70,5 +82,6 @@ export function choosePublishedStrikeSeries(actor:Combatant,state:readonly Comba
  for(let n=b.weaponIds.length;n>=Math.max(2,b.min);n--){const ids=select([],n);if(ids)return {targetIds:ids,weaponIds:b.weaponIds.slice(0,n)};}
 }
 export function publishedStrikeSeriesRequest(id:string,actorId:string,s:StrikeSeriesSelection):ActionRequest{
- return {id,actorId,actionId:'activity:published-strike-series',targetIds:s.targetIds,choices:{weaponIds:s.weaponIds}};
+ const targetIds=[...new Set(s.targetIds)];
+ return {id,actorId,actionId:'activity:published-strike-series',targetIds,choices:{weaponIds:[...s.weaponIds],...(targetIds.length!==s.targetIds.length?{stepTargetIds:[...s.targetIds]}:{})}};
 }
