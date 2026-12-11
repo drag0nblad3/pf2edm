@@ -21,7 +21,7 @@ export function groupedDamageProgram(review,sys,rank,check,requireThat,formulaPa
   });
   const before=b.before??[],link=b.persistentLifetime,after=b.after??[];
   requireThat(Array.isArray(before)&&(link?before.length===1&&before[0].primitive==='condition.apply'&&before[0].result==='condition-grant'&&before[0].input?.conditionId===link.conditionId&&before[0].input?.name===link.name&&link.kind==='prior-condition'&&persistent.length&&before[0].input?.duration&&!after.length:!before.length),'Invalid prior condition lifetime review');
-  requireThat(Array.isArray(after)&&after.every(leaf=>leaf.primitive==='condition.apply'&&(leaf.using==='persistent-grant'&&leaf.input?.lifetimeBinding?.kind==='prior-persistent'&&persistent.some(p=>p.type===leaf.input.lifetimeBinding.damageType)||!leaf.using&&leaf.input?.duration)),'Invalid grouped lifetime rider');
+  requireThat(Array.isArray(after)&&after.every(leaf=>leaf.primitive==='condition.apply'&&(leaf.using==='persistent-grant'&&leaf.input?.lifetimeBinding?.kind==='prior-persistent'&&persistent.some(p=>p.type===leaf.input.lifetimeBinding.damageType)||!leaf.using&&(leaf.input?.duration||['Frightened','Stunned','Prone','Sickened','Fatigued','Drained','Doomed'].includes(leaf.input?.name)))),'Invalid grouped lifetime rider');
   table[d]=[...before,{primitive:'damage.combat-application',...(link?{using:'condition-grant'}:{}),...(after.some(leaf=>leaf.using)?{result:'persistent-grant'}:{}),input:{recipient:'recipient',packets:b.packets.map(id=>row(id)),multiplier:b.multiplier,rounding:'whole-roll',...(persistent.length?{persistent}:{}),...(link?{lifetimeBinding:link}:{})}},...after];
  }
  return [check,{primitive:'composition.branch',input:{on:check.result,branches:table}}];

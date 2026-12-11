@@ -1636,6 +1636,65 @@
         "success": [],
         "criticalSuccess": []
       }
+    },
+    {
+      "sourceId": "spells:rwbL3oBniZZeJc2f",
+      "sourceFingerprint": "13b04fcde463c6f6d0d7b4a62c18228f7b2f675bf087494c848893b10e5f356b",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "yafoXOQNRmMdkbZ0"
+          ],
+          "multiplier": 2,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:fesd1n5eVhpCSS18",
+                "name": "Sickened",
+                "value": 3
+              }
+            }
+          ]
+        },
+        "failure": {
+          "packets": [
+            "yafoXOQNRmMdkbZ0"
+          ],
+          "multiplier": 1,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:fesd1n5eVhpCSS18",
+                "name": "Sickened",
+                "value": 2
+              }
+            }
+          ]
+        },
+        "success": {
+          "packets": [
+            "yafoXOQNRmMdkbZ0"
+          ],
+          "multiplier": 0.5,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:fesd1n5eVhpCSS18",
+                "name": "Sickened",
+                "value": 1
+              }
+            }
+          ]
+        },
+        "criticalSuccess": null
+      }
     }
   ]
 }
