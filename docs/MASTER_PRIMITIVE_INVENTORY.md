@@ -19,8 +19,8 @@ The sections overlap and must not be summed. A registration or implementation is
 | Native primitive factory modules | 17 |
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
-| Basic combat factory registration names | 33 |
-| Rules modules indexed for reuse review | 606 |
+| Basic combat factory registration names | 38 |
+| Rules modules indexed for reuse review | 616 |
 
 ## Native spell operation bindings
 
@@ -121,20 +121,25 @@ Basic combat factory registrations from [src/lib/rules/integration/basicCombatRe
 - `createChaliceHandler`
 - `createCombatRepairHandler`
 - `createConditionTransitionHandler`
+- `createConditionTreatmentHandler`
 - `createEnemyEscapeActivity`
 - `createEnemyRetchHandler`
 - `createEquipmentHandler`
 - `createEquipmentModeHandler`
 - `createExploitHandler`
+- `createFirstAidHandler`
 - `createHeftCrateHandler`
 - `createHeldTargetDamageHandler`
 - `createManipulateSequenceHandler`
+- `createMoveThenActionHandler`
 - `createOrdinaryAthleticsHandler`
 - `createPackSeekHandler`
 - `createPairedActivityHandler`
 - `createPenaltyRecoveryHandler`
+- `createPoisonTreatmentHandler`
 - `createQuickDrawHandler`
 - `createRadialFollowupHandler`
+- `createResuscitateHandler`
 - `createRunUpJumpHandler`
 - `createRunningReloadHandler`
 - `createScamperHandler`
@@ -452,6 +457,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/effects/compiledPenaltyRecovery.ts](../src/lib/rules/effects/compiledPenaltyRecovery.ts)
 - [src/lib/rules/effects/compulsion.ts](../src/lib/rules/effects/compulsion.ts)
 - [src/lib/rules/effects/conditionChecks.ts](../src/lib/rules/effects/conditionChecks.ts)
+- [src/lib/rules/effects/conditionTreatment.ts](../src/lib/rules/effects/conditionTreatment.ts)
 - [src/lib/rules/effects/conditions.ts](../src/lib/rules/effects/conditions.ts)
 - [src/lib/rules/effects/counteract.ts](../src/lib/rules/effects/counteract.ts)
 - [src/lib/rules/effects/declarativeConditions.ts](../src/lib/rules/effects/declarativeConditions.ts)
@@ -461,6 +467,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/effects/effectComponentState.ts](../src/lib/rules/effects/effectComponentState.ts)
 - [src/lib/rules/effects/effectGroups.ts](../src/lib/rules/effects/effectGroups.ts)
 - [src/lib/rules/effects/elapsedBoundaries.ts](../src/lib/rules/effects/elapsedBoundaries.ts)
+- [src/lib/rules/effects/elapsedRecoveryLock.ts](../src/lib/rules/effects/elapsedRecoveryLock.ts)
 - [src/lib/rules/effects/firstActionCondition.ts](../src/lib/rules/effects/firstActionCondition.ts)
 - [src/lib/rules/effects/immunity.ts](../src/lib/rules/effects/immunity.ts)
 - [src/lib/rules/effects/incapacity.ts](../src/lib/rules/effects/incapacity.ts)
@@ -575,6 +582,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/bardFeatures.ts](../src/lib/rules/integration/bardFeatures.ts)
 - [src/lib/rules/integration/bardHymn.ts](../src/lib/rules/integration/bardHymn.ts)
 - [src/lib/rules/integration/bardReactions.ts](../src/lib/rules/integration/bardReactions.ts)
+- [src/lib/rules/integration/basicCombatActionIssues.ts](../src/lib/rules/integration/basicCombatActionIssues.ts)
 - [src/lib/rules/integration/basicCombatActions.ts](../src/lib/rules/integration/basicCombatActions.ts)
 - [src/lib/rules/integration/basicCombatRegistry.ts](../src/lib/rules/integration/basicCombatRegistry.ts)
 - [src/lib/rules/integration/basicCombatResolver.ts](../src/lib/rules/integration/basicCombatResolver.ts)
@@ -707,6 +715,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/manipulateSequenceDefinitions.ts](../src/lib/rules/integration/manipulateSequenceDefinitions.ts)
 - [src/lib/rules/integration/mapHazardKnowledge.ts](../src/lib/rules/integration/mapHazardKnowledge.ts)
 - [src/lib/rules/integration/mapOverlayGeometry.ts](../src/lib/rules/integration/mapOverlayGeometry.ts)
+- [src/lib/rules/integration/medicActions.ts](../src/lib/rules/integration/medicActions.ts)
 - [src/lib/rules/integration/meleeReach.ts](../src/lib/rules/integration/meleeReach.ts)
 - [src/lib/rules/integration/monsterConstrict.ts](../src/lib/rules/integration/monsterConstrict.ts)
 - [src/lib/rules/integration/monsterDamageHistory.ts](../src/lib/rules/integration/monsterDamageHistory.ts)
@@ -715,6 +724,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/monsterSpellTargeting.ts](../src/lib/rules/integration/monsterSpellTargeting.ts)
 - [src/lib/rules/integration/monsterTerrain.ts](../src/lib/rules/integration/monsterTerrain.ts)
 - [src/lib/rules/integration/morayJaws.ts](../src/lib/rules/integration/morayJaws.ts)
+- [src/lib/rules/integration/moveThenAction.ts](../src/lib/rules/integration/moveThenAction.ts)
 - [src/lib/rules/integration/movementEntryConsequences.ts](../src/lib/rules/integration/movementEntryConsequences.ts)
 - [src/lib/rules/integration/movementPresentation.ts](../src/lib/rules/integration/movementPresentation.ts)
 - [src/lib/rules/integration/movementWindows.ts](../src/lib/rules/integration/movementWindows.ts)
@@ -722,12 +732,15 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/nativeAuthoredDamageItem.ts](../src/lib/rules/integration/nativeAuthoredDamageItem.ts)
 - [src/lib/rules/integration/nativeBattleMedicine.ts](../src/lib/rules/integration/nativeBattleMedicine.ts)
 - [src/lib/rules/integration/nativeBomb.ts](../src/lib/rules/integration/nativeBomb.ts)
+- [src/lib/rules/integration/nativeConditionTreatment.ts](../src/lib/rules/integration/nativeConditionTreatment.ts)
 - [src/lib/rules/integration/nativeDamageRequest.ts](../src/lib/rules/integration/nativeDamageRequest.ts)
 - [src/lib/rules/integration/nativeDamageWindows.ts](../src/lib/rules/integration/nativeDamageWindows.ts)
 - [src/lib/rules/integration/nativeElementalBlast.ts](../src/lib/rules/integration/nativeElementalBlast.ts)
+- [src/lib/rules/integration/nativeFirstAid.ts](../src/lib/rules/integration/nativeFirstAid.ts)
 - [src/lib/rules/integration/nativeHealingConsumable.ts](../src/lib/rules/integration/nativeHealingConsumable.ts)
 - [src/lib/rules/integration/nativeHpCost.ts](../src/lib/rules/integration/nativeHpCost.ts)
 - [src/lib/rules/integration/nativePlannedAttack.ts](../src/lib/rules/integration/nativePlannedAttack.ts)
+- [src/lib/rules/integration/nativePoisonTreatment.ts](../src/lib/rules/integration/nativePoisonTreatment.ts)
 - [src/lib/rules/integration/nativePrimitiveArmedCheckBonus.ts](../src/lib/rules/integration/nativePrimitiveArmedCheckBonus.ts)
 - [src/lib/rules/integration/nativePrimitiveCondition.ts](../src/lib/rules/integration/nativePrimitiveCondition.ts)
 - [src/lib/rules/integration/nativePrimitiveDamage.ts](../src/lib/rules/integration/nativePrimitiveDamage.ts)
@@ -746,6 +759,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/nativePrimitiveTimedDefense.ts](../src/lib/rules/integration/nativePrimitiveTimedDefense.ts)
 - [src/lib/rules/integration/nativePrimitiveTimedModifier.ts](../src/lib/rules/integration/nativePrimitiveTimedModifier.ts)
 - [src/lib/rules/integration/nativeRegenerationAuthority.ts](../src/lib/rules/integration/nativeRegenerationAuthority.ts)
+- [src/lib/rules/integration/nativeResuscitate.ts](../src/lib/rules/integration/nativeResuscitate.ts)
 - [src/lib/rules/integration/nativeSaveResponses.ts](../src/lib/rules/integration/nativeSaveResponses.ts)
 - [src/lib/rules/integration/nativeStatisticBaseline.ts](../src/lib/rules/integration/nativeStatisticBaseline.ts)
 - [src/lib/rules/integration/nativeTurnBoundary.ts](../src/lib/rules/integration/nativeTurnBoundary.ts)
@@ -860,6 +874,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/reviewedSpellRetryPorts.ts](../src/lib/rules/integration/reviewedSpellRetryPorts.ts)
 - [src/lib/rules/integration/reviewedStrikeRiders.ts](../src/lib/rules/integration/reviewedStrikeRiders.ts)
 - [src/lib/rules/integration/reviewedTokenMarks.ts](../src/lib/rules/integration/reviewedTokenMarks.ts)
+- [src/lib/rules/integration/revivalResources.ts](../src/lib/rules/integration/revivalResources.ts)
 - [src/lib/rules/integration/ruggedTravel.ts](../src/lib/rules/integration/ruggedTravel.ts)
 - [src/lib/rules/integration/ruggedTravelGreenlight.ts](../src/lib/rules/integration/ruggedTravelGreenlight.ts)
 - [src/lib/rules/integration/runUpJump.ts](../src/lib/rules/integration/runUpJump.ts)

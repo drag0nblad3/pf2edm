@@ -140,7 +140,7 @@ export function planAfflictionBoundary(review:ReviewedAffliction,command:Afflict
  if(added.some(e=>groups.some(g=>g.id===e.groupId)))throw Error('Duplicate cure-locked affliction group');
  const afflictionGroupIds={...held,...Object.fromEntries(added.map(e=>[e.effectId,e.groupId]))};
  const newGroup=result.state&&apply.some(e=>e.lifetime==='stage-bound')?groupId(result.state.instanceId,command.nowSeconds,command.kind):undefined;
- if(newGroup&&groups.some(g=>g.id===newGroup))throw Error('Duplicate affliction boundary application');
+ if(newGroup&&groups.some(g=>g.id===newGroup)&&!(result.removeStageEffects&&previous?.stageGroupId===newGroup))throw Error('Duplicate affliction boundary application');
  const keptGroup=result.removeStageEffects?undefined:previous?.stageGroupId;
  const next=result.state?{ownerId,recipientId,lifecycle:result.state,...(newGroup??keptGroup?{stageGroupId:newGroup??keptGroup}:{}),...(Object.keys(afflictionGroupIds).length?{afflictionGroupIds}:{})}:null;
  return {next,reason:result.reason,apply,...(result.removeStageEffects&&previous?.stageGroupId?{removeGroup:{groupId:previous.stageGroupId,ownerId}}:{}),...(newGroup?{stageGroupId:newGroup}:{}),...(added.length?{afflictionGroups:added}:{}),...(!result.state&&Object.keys(held).length?{removeAfflictionGroups:Object.values(held).map(groupId=>({groupId,ownerId}))}:{})};
@@ -152,7 +152,7 @@ export function planAfflictionBoundary(review:ReviewedAffliction,command:Afflict
 export type AfflictionStageOperation=
  | {effectId:string;kind:'damage';formula:string;damageType:'poison'}
  | {effectId:string;kind:'condition';conditionId:string;name:'Clumsy'|'Enfeebled'|'Stupefied'|'Slowed'|'Sickened';value:number}
- | {effectId:string;kind:'condition';conditionId:string;name:'Unconscious';value?:never}
+ | {effectId:string;kind:'condition';conditionId:string;name:'Unconscious'|'Paralyzed';value?:never}
  | {effectId:string;kind:'death'};
 export interface ReviewedAfflictionOperations extends ReviewedAffliction {
  readonly operations:readonly AfflictionStageOperation[];
@@ -165,7 +165,7 @@ export function bindAfflictionStageOperations(review:ReviewedAfflictionOperation
  for(const e of review.effects){
   const o=byId.get(e.effectId);
   if(!o||o.kind==='damage'&&(e.lifetime!=='instant'||o.damageType!=='poison'||!isReviewedAmountFormula(o.formula))||
-    o.kind==='condition'&&(!['stage-bound','affliction-bound'].includes(e.lifetime)||!id(o.conditionId)||!['Clumsy','Enfeebled','Stupefied','Slowed','Sickened','Unconscious'].includes(o.name)||(o.name==='Unconscious'?o.value!==undefined:!validSpellOutcomeCondition({name:o.name,value:o.value})))||
+    o.kind==='condition'&&(!['stage-bound','affliction-bound'].includes(e.lifetime)||!id(o.conditionId)||!['Clumsy','Enfeebled','Stupefied','Slowed','Sickened','Unconscious','Paralyzed'].includes(o.name)||(['Unconscious','Paralyzed'].includes(o.name)?o.value!==undefined:!validSpellOutcomeCondition({name:o.name,value:o.value})))||
     o.kind==='death'&&(e.lifetime!=='instant'||!review.definition.stages.some(s=>s.terminal&&s.effectIds.includes(e.effectId))||review.definition.stages.some(s=>!s.terminal&&s.effectIds.includes(e.effectId)))||
     !['damage','condition','death'].includes(o.kind))throw Error('Unsupported affliction operation binding');
  }
