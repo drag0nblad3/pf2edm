@@ -173,3 +173,16 @@ assert.ok(merfolk?.heritages.length);
 const appraisalSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Merfolk',heritageName:merfolk.heritages[0].name,selectedFeats:['Appraiser’s Eye'],attachCompanion:false});
 assert.ok(appraisalSheet.feats.some(f=>f.name==='Quick Identification'&&f.slot==='Appraiser’s Eye grant'));
 console.log('Fixed skill specialties, duplicate training and Appraiser’s Eye acquisition passed');
+
+import {fixedAncestryBonusGrants} from '../src/lib/ancestryAcquisition';
+for(const row of fixedAncestryBonusGrants){
+ const feat={...classifyImportedFeat(row.feat,'Ancestry',1),slot:'Ancestry Feat 1'};
+ assert.equal(feat.publishedFeatSourceId,row.sourceId,row.feat+' pinned identity');
+ assert.deepEqual(ancestryFeatBonusGrants([feat,feat]),[{name:row.grant,category:row.category,sourceFeat:row.feat,...(row.extra?{extra:row.extra}:{})}]);
+ assert.equal(ancestryTrainingPlan([],[],[feat]).locked.size,0,row.feat+' no invented training');
+ assert.equal(ancestryFeatBonusGrants([{...feat,publishedFeatSourceId:undefined}]).length,0);
+}
+const horn={...classifyImportedFeat('Puncturing Horn','Ancestry',1),slot:'Ancestry Feat 1'};
+assert.equal(ancestryFeatWeapons([horn],1,mods,2,0,false,'Kashrishi','Xyloshi Kashrishi')[0].damageDie,8);
+assert.equal(ancestryFeatWeapons([horn],1,mods,2,0,false,'Kashrishi','Other Kashrishi')[0].damageDie,6);
+console.log('Expanded fixed ancestry bonuses and heritage-dependent natural attacks passed');
