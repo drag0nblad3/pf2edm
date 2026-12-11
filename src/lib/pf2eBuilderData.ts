@@ -1,3 +1,4 @@
+import {initialArmorInnovation,innovationArmorCatalog} from './rules/integration/inventorArmorInnovation';
 import {initialWeaponInnovation,innovationWeaponTraits} from './rules/integration/inventorInnovation';
 import {classSkillRankFloors} from './classSkillFloors';
 import {classLoreFloors} from './animistApparitions';
@@ -322,7 +323,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   };
 
   // Armor & AC
-  const armor = ARMOR_CATALOG.find((a) => a.id === draft.armorId) ?? ARMOR_CATALOG[0];
+  const innovationArmor=innovationArmorCatalog({id:'builder:armor',className:cls.name,level:lvl,feats});
+  const armor = innovationArmor ?? ARMOR_CATALOG.find((a) => a.id === draft.armorId) ?? ARMOR_CATALOG[0];
   const armorPotency = 0;
   const classArmorCats = classArmorCategories(cls.name);
   const reviewedArmor=reviewedClassArmorRanks(cls.name,draft.subclassName,lvl,feats);
@@ -563,6 +565,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     ...(cls.name === 'Alchemist' || featLower.has('alchemist dedication') ? { formulaBook: alchemistFormulaBook(draft, cls.name !== 'Alchemist') } : {}),
     languages: [...new Set([...ancestryLanguagePlan(anc.name,heritage.name,mods.int,draft.additionalLanguages).languages,...versatileFeatLanguages(feats,heritage.name),...(order?['Wildsong']:[]),...dedications.languages])],
     equipment,
+    ...(innovationArmor?{equipmentSourceIds:{[innovationArmor.name]:innovationArmor.id}}:{}),
     consumables,
     companions,
     hasReactiveStrike: cls.name === 'Fighter' || featLower.has('reactive strike') || featLower.has('attack of opportunity'),
@@ -593,7 +596,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const creationRecord = buildCreationRecordFromDraft(draft, sheet);
   const levelHistory = buildInitialLevelHistoryFromDraft(draft, sheet);
   const inventory = [...ensureCharacterInventory(sheet),...initialCommanderBanner(sheet)];
-  const initial={...sheet,creationRecord,levelHistory,inventory};
+  const initial=initialArmorInnovation({...sheet,creationRecord,levelHistory,inventory});
   const weaponInnovation=initialWeaponInnovation(initial,'wpn-b-'+draft.primaryWeaponId);
   const bound=weaponInnovation?{...initial,weaponInnovation}:initial;
   const built={...bound,weapons:bound.weapons.map(w=>innovationWeaponTraits(bound,w))};
