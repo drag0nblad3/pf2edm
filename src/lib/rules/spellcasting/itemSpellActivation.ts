@@ -6,10 +6,9 @@ import {resolveSpellEntry} from '../../pf2eCompendium';
 import {getLevelDC} from '../../pf2eRules';
 import type {CastOption,CasterLike} from './castOptions';
 
-/** An item activation whose whole effect is "the item is targeted by (or
- * casts) a fixed-rank spell". The reviewed row names the activation, its
- * action cost and traits; the spell program itself is the published spell's
- * reviewed primitive program at that rank. Not a Cast a Spell activity. */
+/** The physical worn item can authorize a fixed-rank activation or a
+ * check-free innate cantrip. Both reuse the published spell program; the
+ * latter keeps normal casting traits, targeting and automatic heightening. */
 export interface ItemSpellActivation {equipmentId:string;activationName:string;cost:1|2|3;traits:string[];spellSourceId:string;spellName:string;rank:number;recipient:'bearer'|'ally';invested:boolean;mode?:'innate-cantrip';tradition?:'arcane'|'divine'|'occult'|'primal'}
 const glyph:Record<number,string>={1:'A',2:'D',3:'T'};
 const ordinal=(n:number)=>n+(n===1?'st':n===2?'nd':n===3?'rd':'th');
@@ -39,14 +38,14 @@ export function reviewedItemSpellActivation(equipmentId:string|undefined):ItemSp
  return reviewed.get(equipmentId);
 }
 /** One activation option per carried activation link. The spell keeps its
- * published identity and traits; the activation's cost, traits, fixed rank
- * and bearer-only target travel on `itemActivation`. */
+ * published identity and traits; exact source, cost, rank policy and
+ * recipient scope travel on `itemActivation`. */
 export function itemActivationCastOptions(pc:CasterLike):CastOption[]{
  const out:CastOption[]=[];
  for(const link of pc.carriedItems??[]){
   const review=reviewedItemSpellActivation(link.spellActivation?.equipmentId);
   if(!review||pc.carriedItems!.filter(i=>i.id===link.id).length!==1)continue;
-  // Resolve the published spell as owned (a cantrip at rank 0); the activation fixes the rank.
+  // Resolve from the published base rank; innate grants heighten normally.
   const hit=lookupCompendiumSpell(review.spellName);
   if(!Number.isSafeInteger(pc.level)||pc.level<1||pc.level>20)continue;
   const rank=review.mode==='innate-cantrip'?Math.ceil(pc.level/2):review.rank;
@@ -58,13 +57,13 @@ export function itemActivationCastOptions(pc:CasterLike):CastOption[]{
  }
  return out;
 }
-/** A reviewed item activation supplies its own cost and fixed rank, and must
- * still be carried by this caster with the same reviewed activation link. */
+/** A reviewed item spell must retain its exact source, cost, rank policy,
+ * and uniquely owned physical activation link. */
 export function itemActivationBound(spell:SpellEntry,row:{sourceId:string;target:string}|undefined,caster:CasterLike):boolean{
  const a=spell.itemActivation,review=reviewedItemSpellActivation(a?.equipmentId);
  return !!a&&!!review&&!!row&&row.target==='ally'&&review.spellSourceId===row.sourceId&&(review.mode==='innate-cantrip'?Math.ceil(caster.level/2):review.rank)===a.rank&&review.cost===a.cost&&review.recipient===a.recipient&&review.mode===a.mode&&review.activationName===a.activationName&&
   (review.mode!=='innate-cantrip'||spell.tradition===review.tradition&&spell.isCantrip===true)&&
-  JSON.stringify(review.traits)===JSON.stringify(a.traits)&&caster.carriedItems?.filter(i=>i.id===a.carriedItemId&&i.spellActivation?.equipmentId===review.equipmentId).length===1;
+  JSON.stringify(review.traits)===JSON.stringify(a.traits)&&caster.carriedItems?.filter(i=>i.id===a.carriedItemId).length===1&&caster.carriedItems.some(i=>i.id===a.carriedItemId&&i.spellActivation?.equipmentId===review.equipmentId);
 }
 /** The activation's own traits replace the spell's casting traits. */
 export function itemActivationTraits(spellTraits:readonly string[],a:NonNullable<SpellEntry['itemActivation']>):string[]{
