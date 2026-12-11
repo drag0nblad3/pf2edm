@@ -173,9 +173,11 @@ export function validateCombatTerrainHistory(state:readonly Combatant[],receipts
  for(const receipt of receipts)for(const change of receipt.changes){
   if(change.type==='primitive.native-terrain'){
    const d=change.data,grant=d.grant as unknown as TemporaryTerrainGrant;
+   const area=d.anchor==='cast-area',aim=receipt.request.choices?.areaAim;
    if(receipt.status!=='completed'||!isRecord(grant)||d.transactionId!==receipt.request.id||d.originId!==receipt.request.actorId||
-    grant.originId!==d.originId||grant.sourceId!==change.source.id||change.source.kind!=='spell'||!receipt.request.targetIds.includes(change.entityId)||
-    grant.id!==JSON.stringify([d.transactionId,d.effectId,change.entityId])||change.id!==grant.id+':terrain')throw Error('Invalid terrain cast history');
+    grant.originId!==d.originId||grant.sourceId!==change.source.id||change.source.kind!=='spell'||
+    (area?change.entityId!==d.originId||receipt.request.targetIds.length!==0||!isRecord(aim)||!int(aim.x)||!int(aim.y)||!inside({x:aim.x,y:aim.y},board):d.anchor!==undefined||!receipt.request.targetIds.includes(change.entityId))||
+    grant.id!==JSON.stringify(area?[d.transactionId,d.effectId]:[d.transactionId,d.effectId,change.entityId])||change.id!==grant.id+':terrain')throw Error('Invalid terrain cast history');
    active=[...active,grant];validateRoster(active,board);
   }else if(change.type==='lifecycle.turn-boundary'&&(active.length||Object.hasOwn(change.data,'terrainAfter'))){
    const after=change.data.terrainAfter as unknown as TemporaryTerrainGrant[];

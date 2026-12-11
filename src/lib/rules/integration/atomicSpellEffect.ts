@@ -19,7 +19,7 @@ import {applyLiveCompiledEffect,liveCompiledEffectIssue} from './liveCompiledEff
 import {spellActionTraits,spellEffectImmunity,rollSpellDisruption,spellCastingIssue} from './spellDisruption';
 import {planProjectileAllocation} from './spellAllocation';
 import {resolveSpellTargetSelection} from './spellTargetSelection';
-import {validateSpellPoint} from './spellTargeting';
+import {validateSpellPoint,resolveSpellArea} from './spellTargeting';
 import {planAtomicSaveTargets} from './atomicSpellTargetPlan';
 import {isRecord} from '../core/predicates';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
@@ -47,6 +47,13 @@ export function compiledAllocatedSpellRequest(id:string,selection:CastExecutionS
 /** Area selections use the same authoritative geometry plan as native area
  * saves. Client coordinates are a choice, never a supplied recipient list. */
 export function compiledAreaSpellRequest(id:string,selection:CastExecutionSelection,aim:{x:number;y:number}|undefined,state:readonly Combatant[],spell:SpellEntry,g:StrikeGeometry):ActionRequest|undefined{
+ const caster=state.find(a=>a.id===selection.actorId);
+ const profile=caster&&primitiveSpellRow(spell,caster,selection.actionCost,selection.programChoice);
+ if(caster&&profile?.areaTerrain){
+  if(!aim||!resolveSpellArea(spell,caster,aim,profile.rangeFt,g.encounter,g.tileMap))return;
+  const request=compiledEffectSpellRequest(id,selection,[]);
+  return {...request,choices:{...request.choices,areaAim:{x:aim.x,y:aim.y}}};
+ }
  const plan=planAtomicSaveTargets(state,selection.actorId,spell,{kind:'area',aim},g.encounter,g.tileMap);
  if(!plan.ok||!plan.plan.targets.length)return;
  const request=compiledEffectSpellRequest(id,selection,plan.plan.targets.map(t=>t.id));
@@ -79,26 +86,34 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const areaPlanFor=(state:readonly Combatant[])=>{
   if(!profile?.area||!spell||aim===undefined||aim!==null&&(!isRecord(aim)||Object.keys(aim).length!==2||!Number.isSafeInteger(aim.x)||!Number.isSafeInteger(aim.y)))return;
   const point=aim===null?undefined:{x:Number(aim.x),y:Number(aim.y)};
+  if(profile.areaTerrain){
+   const caster=state.find(a=>a.id===request.actorId&&!a.defeated);
+   if(!caster||!point||request.targetIds.length)return;
+   const area=resolveSpellArea(spell,caster,point,profile.rangeFt,g.encounter,g.tileMap);
+   return area?{area,targets:[] as {id:string;coverBonus:number}[]}:undefined;
+  }
   const p=planAtomicSaveTargets(state,request.actorId,spell,{kind:'area',aim:point},g.encounter,g.tileMap);
   if(!p.ok||JSON.stringify(p.plan.targets.map(t=>t.id))!==JSON.stringify(request.targetIds))return;
   return p.plan;
  };
  const areaPlan=areaPlanFor(snapshot.state);
  const areaCover=areaPlan&&new Map(areaPlan.targets.map(t=>[t.id,t.coverBonus]));
+ const areaCells=profile?.areaTerrain?(state:readonly Combatant[])=>{const area=areaPlanFor(state)?.area;return area&&[...area.cells].filter(k=>g.tileMap.get(k)?.terrain!=='wall').map(k=>{const [x,y]=k.split(',').map(Number);return {x,y};});}:undefined;
  const registry=profile?new RuleRegistry():marker?conditionRegistry:compiledRegistry;
- const primitive=profile&&plan?.ok&&owner?bindPrimitiveSpellAction(registry,request.actionId,profile,plan,owner,g,allocatedCounts,areaCover):undefined;
+ const primitive=profile&&plan?.ok&&owner?bindPrimitiveSpellAction(registry,request.actionId,profile,plan,owner,g,allocatedCounts,areaCover,areaCells):undefined;
  const actualSource:RuleSource=primitive?registry.action(request.actionId)!.source:spell?{id:spell.id,kind:'spell',name:spell.name,...(spell.sourceBook?{origin:spell.sourceBook}:{})}:source;
- const application={id:request.id+':effect',originId:request.actorId,recipientId:request.targetIds[0],encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId};
+ const application={id:request.id+':effect',originId:request.actorId,recipientId:profile?.areaTerrain?request.actorId:request.targetIds[0],encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId};
  const getActors=(state:readonly Combatant[],recipientId=application.recipientId)=>({caster:state.find(c=>c.id===request.actorId),target:state.find(c=>c.id===recipientId)});
  const issueFor=(state:readonly Combatant[])=>{
   if(!selection||!plan?.ok||!spell||(!definition&&!marker&&!primitive))return 'Invalid or unavailable reviewed effect cast';
   if(projectileTargets!==undefined&&!profile?.allocation)return 'Unexpected projectile allocation';
   if(aim!==undefined&&!profile?.area)return 'Unexpected area aim';
-  if(request.targetIds.length<1||request.targetIds.length>(primitive&&profile?profile.maxTargets:1)||new Set(request.targetIds).size!==request.targetIds.length||new Set(state.map(c=>c.id)).size!==state.length)return 'Invalid target identity';
+  if(request.targetIds.length<(primitive&&profile?.areaTerrain?0:1)||request.targetIds.length>(primitive&&profile?profile.maxTargets:1)||new Set(request.targetIds).size!==request.targetIds.length||new Set(state.map(c=>c.id)).size!==state.length)return 'Invalid target identity';
   const {caster,target}=getActors(state);
   if(!caster||!target||caster.side!=='pc'||(!primitive&&target.side!=='pc')||target.defeated||caster.defeated||caster.id!==g.turnOwnerId||caster.masterCombatantId||caster.companionKind||(!profile?.linkedRecipient&&(target.masterCombatantId||target.companionKind)))return 'Unsupported recipient or caster';
   if(!marker&&!primitive&&(spell.manualOnly||spell.ruleStatus==='resolved'||!spell.rankProfiles||spell.castVariants||!Array.isArray(spell.traits)||spell.saveType||spell.isSpellAttack||spell.damageFormula||spell.damageComponents||spell.damageType||spell.healFormula||spell.persistentDamage||spell.conditionApplied||spell.saveOutcomes||spell.saveImmunity||spell.targetCount||spell.areaRadiusFt||spell.lightEffect||spell.summonSubtype))return 'Only explicit rank-profile effect-only casts supported';
   if(primitive&&profile){
+   if(profile.areaTerrain&&(caster.mountedOnId||caster.mountedRiderId||!areaCells?.(state)?.length))return 'Invalid ground area caster or placement';
    if(profile.allocation?!allocationFor(state):projectileTargets!==undefined)return 'Invalid projectile allocation';
    if(profile.area){if(!areaPlanFor(state))return 'Invalid area recipients or geometry';}
    else if(profile.emanation){
