@@ -12,6 +12,7 @@ const duration=v=>v===null||exact(v,['value','unit'])&&pos(v.value)&&unit(v.unit
 const declaration=(kind,data,requires)=>({declaration:kind,data,requires});
 const incrementFormula=v=>typeof v==='string'&&/^(?:[1-9][0-9]{0,2}d(?:4|6|8|10|12|20)(?:\+[0-9]{1,4})?|[1-9][0-9]{0,3})$/.test(v);
 export const sourceContracts={
+ 'vitality.stabilize':i=>exact(i,['recipient'])&&i.recipient==='recipient'?{scope:'target',operation:'vitality.stabilize',data:{recipient:i.recipient},requires:['stabilize-policy']}:issue('Expected the reviewed recipient to lose Dying'),
  'composition.area-trigger':i=>{
   if(!record(i)||!pos(i.count)||i.count>128||
     !(exact(i,['mode','count'])&&i.mode==='enter'||exact(i,['mode','count','radiusFt','seconds','eligible'])&&i.mode==='dwell'&&pos(i.radiusFt)&&pos(i.seconds)&&i.eligible==='living'))
