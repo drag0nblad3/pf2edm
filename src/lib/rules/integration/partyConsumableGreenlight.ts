@@ -134,6 +134,15 @@ function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumabl
     if(def.swimSpeed&&reviewedSwimSpeed(t)!==def.swimSpeed)issues.push('probe:timed-dose-swim-speed');
     if(def.temporaryHp&&(t.tempHp!==def.bonus||grantRecurringConsumableTemporaryHp(settleCombatTemporaryHp(t,0)).tempHp!==def.bonus))issues.push('probe:timed-dose-recurring-temporary-hp');
     if(def.fastHealing&&settleConditionRecurringHealing([t],[t.id],'after-duration','fast-healing')[0].currentHp!==Math.min(t.maxHp,t.currentHp+def.bonus))issues.push('probe:timed-dose-fast-healing');
+    if(def.swimEqualsLand){
+     const baseline={...t,conditions:[],speedFt:30,side:'pc' as const,compiledEffects:undefined};
+     const active={...baseline,conditions:[expected]};
+     if(movementAllowanceFt(active,[active],'swim')!==movementAllowanceFt(active,[active],'stride'))issues.push('probe:timed-dose-derived-swim');
+    }
+    if(def.afflictionSave||def.devilSave){
+     const check=(origin?:readonly string[],affliction?:import('./timedConsumableEffects').AfflictionSaveContext)=>resolveEffectSave(t,'will',['poison'],[],origin,undefined,undefined,affliction).trace.find(m=>m.modifier.source===expected.sourceId)?.modifier.value;
+     if(check()!==undefined||def.afflictionSave&&(check(undefined,{kind:'exposure'})!==def.bonus||check(undefined,{kind:'stage',intervalSeconds:600})!==def.bonus||check(undefined,{kind:'stage',intervalSeconds:86400})!==undefined)||def.devilSave&&(check(['devil'])!==def.bonus||check(['demon'])!==undefined))issues.push('probe:timed-dose-scoped-save');
+    }
     if(def.climbSpeed){
      const baseline={...t,conditions:[],skills:{...t.skills,athletics:5},side:'ally' as const,compiledEffects:undefined,feats:[],className:undefined,speedFt:30};
      const active={...baseline,conditions:[expected]};

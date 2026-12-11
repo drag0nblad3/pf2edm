@@ -319,3 +319,67 @@ for(const [id,speed,bonus,seconds] of [['HuyWiPnkDZoAVhW9',15,1,60],['L4Db3CncPc
  assert.equal(probePartyConsumables({...owner,sourceCharacterId:'spiderfoot-probe'},geometry.encounter)[0].activationVerified,true);
 }
 console.log('Spiderfoot: three acquired climb Speeds, native Climb without a roll on ordinary terrain, scoped Athletics bonuses and expiry');
+
+import {timedConsumableSwimEqualsLand} from '../src/lib/rules/integration/timedConsumableEffects';
+for(const [id,seconds] of [['Eb4dEuV22QVlMumS',600],['OMJgFmy3jut79Iaj',3600]] as const){
+ const source=lookupEquipment('equipment:'+id)!;
+ const dose:ConsumableItem={...item,category:'potion',name:source.n,equipmentSourceId:source.id,healFormula:undefined};
+ const owner:Combatant={...actor,x:0,y:0,zFt:0,size:'Medium',speedFt:25,conditions:[],consumables:[dose],carriedItems:actor.carriedItems!.map(i=>({...i,name:dose.name}))};
+ const result=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'swimming:'+id,owner.id,dose.id,{...geometry,nowSeconds:120},{next:()=>{throw Error('Swimming potion rolled');}});
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('Swimming potion failed: '+id);
+ const after=result.result.snapshot.state[0];
+ const effect=after.conditions.find(c=>c.sourceId===source.id)!;
+ assert.equal(effect.expiresAtSeconds,120+seconds);
+ assert.equal(movementAllowanceFt(after,[after],'swim'),25);
+ const cheetah=timedConsumableGrant({...dose,category:'elixir',equipmentSourceId:'equipment:tyt6rFtv32MZ4DT9'},120,owner.id)!;
+ const faster={...after,conditions:[...after.conditions,cheetah]};
+ assert.equal(movementAllowanceFt(faster,[faster],'swim'),30);
+ assert.equal(movementAllowanceFt(faster,[faster],'stride'),30);
+ const expired={...after,conditions:advanceElapsedConditions(after.conditions,120+seconds)};
+ assert.equal(timedConsumableSwimEqualsLand(expired.conditions),false);
+ assert.equal(timedConsumableSwimEqualsLand([{...effect,value:99}]),false);
+ assert.equal(movementAllowanceFt(expired,[expired],'swim'),15);
+ const encounter={...geometry.encounter,gridWidth:8,gridHeight:8};
+ const tiles=new Map(Array.from({length:7},(_,x)=>[x+',0',{x,y:0,terrain:'water' as const}]));
+ const g={encounter,tileMap:tiles,strike:{...geometry,encounter,tileMap:tiles},movementConsequences:{encounterLevel:1,hazardsDisabled:false,turnOwnerId:owner.id}};
+ const moved=dispatchCombatAction(initialCombatantSnapshot([after]),moveRequest('swimming-move:'+id,owner.id,'swim',5,0),0,g,{next:()=>{throw Error('Swimming potion movement rolled');}});
+ assert.ok(moved.route.route==='resolver'&&moved.route.result.status==='completed',JSON.stringify(moved.route));
+ assert.equal(moved.snapshot.state[0].x,5);
+ assert.equal(moved.snapshot.state[0].actionsRemaining,1);
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+ assert.equal(probePartyConsumables({...owner,sourceCharacterId:'swim-probe'},geometry.encounter)[0].activationVerified,true);
+}
+for(const [id,bonus,seconds,kind] of [
+ ['2Vd9v0TvEXdVyMTP',1,600,'affliction'],['CrOj1a997n9tku6x',2,600,'affliction'],['F9VX2CR9NaFmbTj4',3,600,'affliction'],
+ ['gtDdDx9zbpkMoyLV',1,600,'devil'],['BqxcT008uwb8vWik',2,3600,'devil'],['mHTOxBHwCnChS12G',3,28800,'devil']
+] as const){
+ const source=lookupEquipment('equipment:'+id)!;
+ const dose:ConsumableItem={...item,name:source.n,equipmentSourceId:source.id,healFormula:undefined};
+ const owner:Combatant={...actor,conditions:[],feats:[],className:undefined,consumables:[dose],carriedItems:actor.carriedItems!.map(i=>({...i,name:dose.name}))};
+ const result=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'scoped-save:'+id,owner.id,dose.id,{...geometry,nowSeconds:120},{next:()=>{throw Error('Scoped dose rolled');}});
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('Scoped dose failed: '+id);
+ const after=result.result.snapshot.state[0];
+ const effect=after.conditions.find(c=>c.sourceId===source.id)!;
+ assert.equal(effect.expiresAtSeconds,120+seconds);
+ for(const save of ['fortitude','reflex','will'] as const){
+  const value=(a:Combatant,origin?:readonly string[],affliction?:import('../src/lib/rules/integration/timedConsumableEffects').AfflictionSaveContext,nowSeconds=120)=>resolveEffectSave(a,save,['poison'],[],origin,undefined,{nowSeconds},affliction).total;
+  const base=value(owner);
+  assert.equal(value(after),base);
+  assert.equal(value(after,['devil']),base+(kind==='devil'?bonus:0));
+  assert.equal(value(after,['demon']),base);
+  assert.equal(value(after,undefined,{kind:'exposure'}),base+(kind==='affliction'?bonus:0));
+  assert.equal(value(after,undefined,{kind:'stage',intervalSeconds:600}),base+(kind==='affliction'?bonus:0));
+  assert.equal(value(after,undefined,{kind:'stage',intervalSeconds:86400}),base);
+  const origin=kind==='devil'?['devil']:undefined,affliction=kind==='affliction'?{kind:'exposure' as const}:undefined;
+  assert.equal(value(after,origin,affliction,120+seconds),base);
+  assert.equal(value({...after,conditions:[{...effect,value:99}]},origin,affliction),base);
+  assert.equal(resolveRolledEffectSave(after,save,10,15,['poison'],[],origin,{affliction,effectClock:{nowSeconds:120}}).rollTotal,10+base+bonus);
+ }
+ assert.equal(after.currentHp,owner.currentHp);
+ assert.equal(after.actionsRemaining,2);
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+ assert.equal(probePartyConsumables({...owner,sourceCharacterId:'scoped-dose-probe'},geometry.encounter)[0].activationVerified,true);
+}
+console.log('Eight scoped/dynamic drink variants: swimming movement, actual save resolution, negative scopes and elapsed expiry');
+
+import {resolveRolledEffectSave} from '../src/lib/rules/combat/statistics';

@@ -4,7 +4,7 @@ import type {NumericModifier} from '../resolution/modifiers';
 
 // Reviewed archive activation rows. The native healing primitive owns the
 // HP change, the elapsed clock owns expiry, and the numeric stack owns bonuses.
-type DoseDefinition={formula?:string;bonus:number;seconds:number;traits:readonly string[];fortitudeOnly?:true;landSpeed?:true;resistanceType?:string;darkvision?:true;willBonus?:true;fearBonus?:number;fearSuccessUpgrade?:true;targetingRange?:number;swimSpeed?:number;temporaryHp?:true;fastHealing?:true;perceptionBonus?:true;discoveryBonus?:number;targetingConcealment?:true;climbSpeed?:number};
+type DoseDefinition={formula?:string;bonus:number;seconds:number;traits:readonly string[];fortitudeOnly?:true;landSpeed?:true;resistanceType?:string;darkvision?:true;willBonus?:true;fearBonus?:number;fearSuccessUpgrade?:true;targetingRange?:number;swimSpeed?:number;temporaryHp?:true;fastHealing?:true;perceptionBonus?:true;discoveryBonus?:number;targetingConcealment?:true;climbSpeed?:number;swimEqualsLand?:true;afflictionSave?:true;devilSave?:true};
 const definitions:Readonly<Record<string,DoseDefinition>>={
  'equipment:hDLbR56Id2OtU318':{formula:'1d6',bonus:1,seconds:600,traits:['disease','poison']},
  'equipment:TZUskLT7yvP7N2co':{formula:'3d6+6',bonus:1,seconds:600,traits:['disease','poison']},
@@ -67,6 +67,14 @@ const definitions:Readonly<Record<string,DoseDefinition>>={
  'equipment:HuyWiPnkDZoAVhW9':{bonus:1,seconds:60,traits:[],climbSpeed:15},
  'equipment:L4Db3CncPcZFPzGN':{bonus:2,seconds:600,traits:[],climbSpeed:20},
  'equipment:ETLSXa4Po518z9Qx':{bonus:3,seconds:3600,traits:[],climbSpeed:25},
+ 'equipment:Eb4dEuV22QVlMumS':{bonus:1,seconds:600,traits:[],swimEqualsLand:true},
+ 'equipment:OMJgFmy3jut79Iaj':{bonus:1,seconds:3600,traits:[],swimEqualsLand:true},
+ 'equipment:2Vd9v0TvEXdVyMTP':{bonus:1,seconds:600,traits:[],afflictionSave:true},
+ 'equipment:CrOj1a997n9tku6x':{bonus:2,seconds:600,traits:[],afflictionSave:true},
+ 'equipment:F9VX2CR9NaFmbTj4':{bonus:3,seconds:600,traits:[],afflictionSave:true},
+ 'equipment:gtDdDx9zbpkMoyLV':{bonus:1,seconds:600,traits:[],devilSave:true},
+ 'equipment:BqxcT008uwb8vWik':{bonus:2,seconds:3600,traits:[],devilSave:true},
+ 'equipment:mHTOxBHwCnChS12G':{bonus:3,seconds:28800,traits:[],devilSave:true},
 };
 export function healingDoseEffect(item:ConsumableItem){
  const source=item.equipmentSourceId;
@@ -75,13 +83,13 @@ export function healingDoseEffect(item:ConsumableItem){
 }
 export function preventiveDoseEffect(item:ConsumableItem){
  const id=item.equipmentSourceId,def=id&&Object.hasOwn(definitions,id)?definitions[id]:undefined;
- return def&&!def.formula&&item.category===(def.resistanceType?'potion':'elixir')&&item.healFormula===undefined&&!item.infused&&!item.quickAlchemyExpiry?def:undefined;
+ return def&&!def.formula&&item.category===(def.resistanceType||def.swimEqualsLand?'potion':'elixir')&&item.healFormula===undefined&&!item.infused&&!item.quickAlchemyExpiry?def:undefined;
 }
 export function isPreventiveDoseSource(item:ConsumableItem){
  const id=item.equipmentSourceId;
  // Major variants have an additional immediate poison/disease cure save;
  // do not silently consume them or execute only their bonus.
- return !!id&&(id==='equipment:kicNrnZz1KjJYRVI'||id==='equipment:ANzB9WzlGQXDn76G'||id==='equipment:kajpTXg3oHIJStQa'||['equipment:V2TUEoiDwJ125qzN','equipment:dzfmP3WsA15puenS','equipment:ywYt2SyZaV95KcZH','equipment:2hc1EEcb3pfr7Hac','equipment:i4D4B7tpYv9vMvQY'].includes(id)||Object.hasOwn(definitions,id)&&!definitions[id].formula);
+ return !!id&&(id==='equipment:njXFDv63y1w0qvz0'||id==='equipment:kicNrnZz1KjJYRVI'||id==='equipment:ANzB9WzlGQXDn76G'||id==='equipment:kajpTXg3oHIJStQa'||['equipment:V2TUEoiDwJ125qzN','equipment:dzfmP3WsA15puenS','equipment:ywYt2SyZaV95KcZH','equipment:2hc1EEcb3pfr7Hac','equipment:i4D4B7tpYv9vMvQY'].includes(id)||Object.hasOwn(definitions,id)&&!definitions[id].formula);
 }
 export function hasReviewedHealingDoseEffectSource(item:ConsumableItem){
  return !!item.equipmentSourceId&&Object.hasOwn(definitions,item.equipmentSourceId);
@@ -164,4 +172,20 @@ export function timedConsumableClimbSpeed(conditions:readonly ConditionInstance[
 export function timedConsumableSkillModifiers(conditions:readonly ConditionInstance[],skill:string,action?:string):NumericModifier[]{
  if(skill!=='athletics'||action!=='climb')return [];
  return conditions.flatMap(c=>{const d=reviewedGrant(c);return d?.climbSpeed?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:[];});
+}
+
+export function timedConsumableSwimEqualsLand(conditions:readonly ConditionInstance[]):boolean{
+ return conditions.some(c=>reviewedGrant(c)?.swimEqualsLand===true);
+}
+/** Only affliction owners may declare exposure or a progression interval.
+ * A trait, damage type, or spell name is not evidence of an affliction. */
+export type AfflictionSaveContext={kind:'exposure'}|{kind:'stage';intervalSeconds:number};
+export function timedConsumableScopedSaveModifiers(conditions:readonly ConditionInstance[],originTraits?:readonly string[],affliction?:AfflictionSaveContext,nowSeconds?:number):NumericModifier[]{
+ const devil=originTraits?.some(t=>t.trim().toLowerCase()==='devil')===true;
+ const eligibleAffliction=affliction?.kind==='exposure'||affliction?.kind==='stage'&&Number.isSafeInteger(affliction.intervalSeconds)&&affliction.intervalSeconds>0&&affliction.intervalSeconds<=600;
+ return conditions.flatMap(c=>{
+  const d=reviewedGrant(c);
+  if(!d||nowSeconds!==undefined&&c.expiresAtSeconds!==undefined&&c.expiresAtSeconds<=nowSeconds)return [];
+  return d.afflictionSave&&eligibleAffliction||d.devilSave&&devil?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:[];
+ });
 }

@@ -1,4 +1,4 @@
-import {timedConsumableSwimSpeed} from '../integration/timedConsumableEffects';
+import {timedConsumableSwimSpeed,timedConsumableSwimEqualsLand} from '../integration/timedConsumableEffects';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {occupiedSquareKeys,getTileElevationFt} from './gridGeometry';
 import {isSedacthyRoot} from '../integration/sedacthy';
@@ -18,5 +18,5 @@ export function waterFootprint(actor:Combatant,tiles:Map<string,GridTile>):boole
 /** Players can Swim in ordinary water without an acquired swim Speed.
  * Enemy movement remains limited to the reviewed native speed sources. */
 export function canUseSwim(actor:Combatant):boolean{
- return actor.side==='pc'||reviewedSwimSpeed(actor)!==undefined;
+ return actor.side==='pc'||reviewedSwimSpeed(actor)!==undefined||timedConsumableSwimEqualsLand(actor.conditions);
 }
