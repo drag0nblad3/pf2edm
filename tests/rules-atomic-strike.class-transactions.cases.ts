@@ -312,3 +312,26 @@ import {moveRequest,strikeRequest,standRequest} from '../src/lib/rules/integrati
   assert.equal(dispatchCombatAction(initialCombatantSnapshot(bad),request,0,g,rng).snapshot.revision,0);
  }
 }
+
+import {getEffectiveAC} from '../src/lib/rules/combat/statistics';
+import {resolveSpellSave} from '../src/lib/rules/integration/spellChecks';
+{
+ const draft=createRecommendedDraft('Inventor',1);
+ const option=constructChoiceOptions.find(o=>o.extra==='Medium:slashing:accelerated-mobility')!;
+ const sheet=buildCharacterSheetFromDraft({...draft,taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='innovation'?{...c,value:option.label}:c)});
+ const prototype=sheet.companions?.find(c=>c.constructPrototype);assert.ok(prototype);
+ const p=createPrototypeConstruct(prototype.id,prototype.name,7,option.choice,0,'antimagic-construction');
+ const target:Combatant={...hero,id:'comb-comp-'+p.id,level:7,masterCombatantId:'comb-pc-'+sheet.id,companionKind:'minion',constructPrototype:p.constructPrototype,constructBreakthrough:'antimagic-construction',ac:p.ac,saves:p.saves,skills:p.skills,weapons:p.weapons};
+ const ordinary={...target,constructBreakthrough:undefined};
+ const tiles=new Map();
+ assert.equal(getEffectiveAC(target,null,[target],tiles,{spell:true}).ac,getEffectiveAC(ordinary,null,[ordinary],tiles,{spell:true}).ac+2);
+ assert.equal(getEffectiveAC(target,null,[target],tiles).ac,getEffectiveAC(ordinary,null,[ordinary],tiles).ac);
+ assert.equal(getEffectiveAC(target,null,[target],tiles,{spell:true,extraCircumstanceAC:4}).ac,getEffectiveAC(ordinary,null,[ordinary],tiles,{extraCircumstanceAC:4}).ac);
+ const spell={rank:3,isCantrip:false,isFocus:false,traits:['arcane']};
+ for(const save of ['fortitude','reflex','will'] as const){
+  const check=resolveSpellSave(hero,target,spell,save,10,20);
+  assert.equal(check.total,resolveSpellSave(hero,ordinary,spell,save,10,20).total+2);
+  const larger=[{source:'test:larger-circumstance',type:'circumstance' as const,value:4}];
+  assert.equal(resolveSpellSave(hero,target,spell,save,10,20,larger).total,resolveSpellSave(hero,ordinary,spell,save,10,20,larger).total);
+ }
+}
