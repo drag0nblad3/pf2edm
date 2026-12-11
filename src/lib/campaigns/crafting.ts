@@ -1,12 +1,13 @@
 import type {CampaignState,CharacterSheet,DowntimeActivityRecord} from '../../types/pf2e';
 import {lookupEquipment,searchEquipment,type EquipmentRecord} from '../equipmentCompendium';
 import {getDowntimeBudget,settleDowntimeActivity} from '../campaignDowntime';
-import {canParticipate} from './challengeChecks';
+import {canParticipate,sessionSkillModifiers} from './challengeChecks';
 import {ownedToolkit,toolkitCheckModifier} from '../equipmentToolkits';
 import {getLevelDC} from '../pf2eRules';
 import {merchantCopper} from './merchantAccounting';
 import {ownsActionSource} from '../rules/exploration/authoredSkillActions';
 import {resolveCraftTask} from '../rules/exploration/craft';
+import {stackModifiers} from '../rules/resolution/modifiers';
 import type {DieRoller} from '../rules/resolution/checks';
 
 // Individual physical gear only: kits/bundles, consumables, services and
@@ -36,6 +37,33 @@ const improvisedFormulaSources=new Set([
 export function craftSetupDays(pc:CharacterSheet,item:EquipmentRecord):1|2{
  return craftable(item,pc)&&improvisedFormulaSources.has(item.id)&&ownsActionSource(pc,'feats:3HChkcD1IRqv4DbA')?1:2;
 }
+// Reviewed unambiguous material/specialty pairs from the pinned equipment
+// descriptions. Mixed-material and unreviewed goods remain undecided by GM.
+const specialtySource='feats:QLeMH5mQgh28sa5o';
+const specialties:Readonly<Record<string,string>>={
+ 'equipment:4tIVTg9wj56RrveA':'leatherworking',
+ 'equipment:AnwzlOs0njF9Jqnr':'leatherworking',
+ 'equipment:Kd1WUWQnhagZGzjQ':'leatherworking',
+ 'equipment:Kf4eJEXnFPuAsseP':'blacksmithing',
+ 'equipment:MPcM4Wt6KmWE2kGL':'blacksmithing',
+ 'equipment:7fSnvJ2xoSfa6JXD':'blacksmithing',
+ 'equipment:Yr9yCuJiAlFh3QEB':'blacksmithing',
+ 'equipment:dDIPA1WE9ESF67EB':'tailoring',
+ 'equipment:ilbLQNy6TbBPW7sQ':'tailoring',
+ 'equipment:eH9QuNtPi5BkeKO7':'tailoring',
+ 'equipment:ezVp13Uw8cWW08Da':'woodworking',
+};
+/** Only a recorded choice on the same exact acquired feat qualifies. No
+ * material guesses from names, and no bonus to Repair or Earn Income. */
+export function craftProjectModifier(pc:CharacterSheet,item:EquipmentRecord){
+ const ordinary=toolkitCheckModifier(pc,'crafting',ownedToolkit([pc],'craft'));
+ const rank=pc.skills?.crafting?.profRank??0,specialty=specialties[item.id];
+ if(!craftable(item,pc)||!specialty||rank<2||!pc.feats?.some(feat=>
+  ownsActionSource({...pc,feats:[feat]},specialtySource)&&feat.extra?.trim().toLowerCase()===specialty))return ordinary;
+ const candidates=sessionSkillModifiers(pc,'crafting');
+ const withSpecialty=stackModifiers([...candidates,{source:specialtySource,type:'circumstance',value:rank>=6?2:1}]).total;
+ return ordinary+withSpecialty-stackModifiers(candidates).total;
+}
 export interface CraftingPlan {campaignId:string;sessionNumber:number;actorId:string;sourceId:string;requestedDays:number;expectedUsed:number;natural:number;timestamp:string}
 function context(c:CampaignState,pcId:string,sourceId:string,days:number){
  const pc=c.roster.find(p=>p.id===pcId),item=lookupEquipment(sourceId);
@@ -45,7 +73,7 @@ function context(c:CampaignState,pcId:string,sourceId:string,days:number){
  // Require a full-price reserve so an already rolled success can always finish.
  if(!budget.sessionNumber||days>budget.remaining||balance===undefined||balance<priceCopper)return;
  const task={priceCopper,itemLevel:item.l,actorLevel:pc.level,rank:pc.skills.crafting.profRank,
-  modifier:toolkitCheckModifier(pc,'crafting',ownedToolkit([pc],'craft')),dc:getLevelDC(item.l),requestedDays:days,setupDays:craftSetupDays(pc,item)};
+  modifier:craftProjectModifier(pc,item),dc:getLevelDC(item.l),requestedDays:days,setupDays:craftSetupDays(pc,item)};
  if(!Number.isSafeInteger(task.modifier))return;
  return {pc,item,budget,task,balance};
 }
