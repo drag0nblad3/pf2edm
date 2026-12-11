@@ -18,6 +18,13 @@ export const STARSTONE_SIMPLE_HAZARD_BINDINGS:Readonly<Record<string,SimpleHazar
 
 /** Reviewed save-based family, not live until area/checkpoint ownership. */
 export const STARSTONE_BASIC_SAVE_HAZARD_BINDINGS:Readonly<Record<string,BasicSaveHazardBinding>>={
+ 'hazard-s3-wharf-latch':{
+  sourceId:'hazards:491qhVbjsHnOuMZW',
+  triggerItemId:'hazards:491qhVbjsHnOuMZW/item:FzfgLXTt6R8bYmTP',
+  triggerDescription:'<p><strong>Trigger</strong> A creature grasps the door latch directly or with a tool</p>\n<hr />\n<p><strong>Effect</strong> The trap deals @Damage[3d12[electricity]] damage to the triggering creature (@Check[reflex|dc:22|basic] save).</p>',
+  disableClause:'@Check[thievery|dc:20|name:Scratch Out the Rune|traits:action:disable-a-device] (expert) to scratch out the rune without allowing electricity to flow, or @UUID[Compendium.pf2e.spells-srd.Item.Dispel Magic] (2nd rank; counteract DC 18) to counteract the rune',
+  radiusFt:0,triggerKind:'touch-latch',traits:['arcane','electricity'],
+ },
  'hazard-s8-citadel-fireball-rune':{
   sourceId:'hazards:2GAOUxDfoA48uCWP',
   triggerItemId:'hazards:2GAOUxDfoA48uCWP/item:uJpg7vUJ1qag7R3t',
@@ -78,6 +85,12 @@ export const STARSTONE_LATER_HAZARD_BINDINGS:Readonly<Record<string,PublishedHaz
  * the full published encounter until the shared hazard runtime is available.
  */
 const placements: Readonly<Record<string, readonly SceneHazardPlacement[]>> = {
+  'node-s3-heist-staging': [{
+    searchArea:{sceneId:'node-s3-heist-staging',label:'Search the disused wharf lockup latch'},
+    id:'hazard-s3-wharf-latch',sourceId:'hazards:491qhVbjsHnOuMZW',name:'Electric Latch Rune',level:3,complex:false,resolution:'manual',
+    location:'A disused lockup off the wharf approach, separate from the infiltration route. The latch can be examined without touching it; only the selected agent grasps the latch.',
+    gmGuidance:'The old smuggler lockup is optional. One agent may examine, scratch out, counteract or grasp the latch; other agents remain clear. The main heist route stays open. Use the native source-backed effect; unsupported defensive responses require adjudication.',
+  }],
   'node-s2-townhouse-entry': [{
     searchArea:{sceneId:'node-s2-townhouse-entry',label:'Search the side office threshold'},
     id: 'hazard-s2-vaelen-spear', sourceId: 'hazards:vlMuFskctUvjJe8X',
