@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import {runArchetypeAdvancementActions} from './archetype-advancement-actions.cases';
+import {criticalSpecializationActive,planCriticalSpecialization} from '../src/lib/rules/integration/criticalSpecialization';
+import {applyArchetypeWeaponAcquisition} from '../src/lib/archetypeAdvancement';
 import {advanceAdditionalLores,builderAdditionalLores,loreIdentity} from '../src/lib/rules/exploration/skillTrainingFeats';
 import type { Combatant,ImportedFeat,SpellcasterProfile } from '../src/types/pf2e';
 import type { CharacterBuilderDraft,buildCharacterSheetFromDraft } from '../src/lib/pf2eBuilderData';
@@ -18,6 +20,28 @@ type Build=(cls:string,level:number,patch:Partial<CharacterBuilderDraft>,boostsF
 
 export function runArchetypeFollowUps(build:Build,archive:ReadonlyMap<string,unknown>){
  runArchetypeAdvancementActions(build('Fighter',2,{}),build('Wizard',2,{}));
+ // Viking's proficiency and critical specialization are limited to the
+ // published base weapons and require the actual acquired follow-up.
+ {
+   const buildViking=(level:number,follow:boolean)=>build('Wizard',level,{trainedSkills:['athletics'],primaryWeaponId:'longsword',secondaryWeaponId:'rapier',freeArchetypeFeats:follow?['Viking Dedication','Viking Weapon Familiarity']:['Viking Dedication']});
+   const before=buildViking(4,false),after=buildViking(4,true);
+   const sword=(pc:typeof after)=>pc.weapons.find(w=>w.id==='wpn-b-longsword')!;
+   assert.ok(sword(after).attackBonus>sword(before).attackBonus);
+   assert.equal(after.weapons.find(w=>w.id==='wpn-b-rapier')?.attackBonus,before.weapons.find(w=>w.id==='wpn-b-rapier')?.attackBonus);
+   const grant=after.feats.find(f=>f.name==='Viking Weapon Familiarity')!;
+   const acquired=applyArchetypeWeaponAcquisition(before,{...before,feats:[...before.feats,grant]},lookupCompendiumFeat(grant.name)!);
+   assert.ok(acquired);
+   assert.equal(sword(acquired).attackBonus,sword(after).attackBonus);
+   const combat=(pc:typeof after)=>({...pc,side:'pc',conditions:[],criticalSpecializationFromClass:false,hasCritSpecialization:false}) as unknown as Combatant;
+   assert.ok(collectActionGrants(combat(after)).some(g=>g.actionId==='reaction:shield-block'));
+   assert.equal(criticalSpecializationActive(combat(after),sword(after)),false);
+   const five=buildViking(5,true),actor=combat(five),target={...actor,id:'target',side:'enemy' as const};
+   assert.equal(criticalSpecializationActive(actor,sword(five)),true);
+   assert.equal(planCriticalSpecialization(actor,target,sword(five),()=>10).conditions.some(c=>c.name==='Off-Guard'),true);
+   const bad={...sword(five),equipmentSourceId:'equipment:forged'};
+   assert.equal(criticalSpecializationActive(actor,bad),false);
+   assert.equal(criticalSpecializationActive({...actor,feats:actor.feats?.filter(f=>f.name!=='Viking Dedication')},sword(five)),false);
+ }
  // A dedication's fixed Additional Lore grants are separate owned benefits,
  // not one unparameterized skill feat. Check builder and progression paths.
  for(const [level,rank] of [[2,2],[3,4],[7,6],[15,8]] as const){

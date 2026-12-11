@@ -3,7 +3,10 @@ import type {CompendiumFeat} from './pf2eRulesCompendium';
 import type {CharacterFilterContext} from './rulesFilter';
 import {classProficiencyFloor} from './characterSourceFacts';
 import {classGrantsShieldBlock} from './rules/imports/actionGrants';
-import {reviewedActionDedication} from './rules/imports/archetypeGrants';
+import {reviewedActionDedication,ownedArchetypeGrant} from './rules/imports/archetypeGrants';
+import {nativeAncestryWeaponRank} from './ancestryFeatEffects';
+import {fighterWeaponRankInput} from './campaigns/classAdvancementChoices';
+import {getWeaponSpecializationBonus} from './pf2eClassProgression';
 import {isDniFeat} from './compendium/contentDni';
 
 /** Only for the complete, source-bound action-grant roots. Use explicit
@@ -24,4 +27,21 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
  }
  const light=rank(prof?.armor?.light,'light'),simple=rank(prof?.weapons?.simple,'simple');
  return {...ctx,owned,...(light!==undefined?{armorRanks:{...ctx.armorRanks,light}}:{}),...(simple!==undefined?{weaponRanks:{...ctx.weaponRanks,simple}}:{})};
+}
+
+/** Apply the new proficiency baseline only; never rebuild owned equipment
+ * or infer a different archetype's training. */
+export function applyArchetypeWeaponAcquisition(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
+ if(feat.sourceId!=='feats:j9Rp4fOZIxizyvYy')return after;
+ if(before.source!=='builder'||before.feats.some(f=>/dedication$|weapon proficiency/i.test(f.name)&&f.publishedFeatSourceId!=='feats:JuEUNrvsxOYdXeYL')||
+   !ownedArchetypeGrant({...after,side:'pc'},'vikingWeapons'))return;
+ const weapons=after.weapons.map(w=>{
+   const input=fighterWeaponRankInput(before,w);
+   if(!input)return w;
+   const rank=(pc:CharacterSheet)=>nativeAncestryWeaponRank(pc.className,pc.level,input,pc.feats,pc.fighterWeaponGroup,pc.subclass);
+   const old=rank(before),next=rank(after);
+   return old===next?w:{...w,attackBonus:w.attackBonus+(next?after.level+next:0)-(old?before.level+old:0),
+    damageBonus:w.damageBonus+getWeaponSpecializationBonus(after.className,after.level,next)-getWeaponSpecializationBonus(before.className,before.level,old)};
+ });
+ return {...after,weapons,hasShieldBlock:true};
 }
