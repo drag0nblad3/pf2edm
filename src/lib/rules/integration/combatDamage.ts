@@ -1,3 +1,4 @@
+import {activeOverdrive} from './inventorOverdrive';
 import {innovationArmorResistances} from './inventorArmorInnovation';
 import {scopedSkinResistance} from '../imports/scopedClassRules';
 import {regenerationPreventsDeath,suppressRegenerationFromDamage,regenerationActorState,type RegenerationActorState,type RegenerationGrant,type RegenerationSuppression} from './regeneration';
@@ -68,6 +69,7 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   // A critical save failure raises dying but is not a critical hit.
   const criticalHit=extra?.criticalAttack===true||extra?.criticalAttack===undefined&&input.isCrit===true&&(extra?.strike===true||extra?.physicalAttack===true);
   const skin=scopedSkinResistance(target,criticalHit);
+  const overdrive=activeOverdrive(target);
   // Cobra Stance: poison resistance equal to half level.
   const poisonResistance=stancePoisonResistance(target);
   const dragonResistance=source?.traits?.includes('dragon')?actorDraconicResistance(target,source):undefined;
@@ -79,7 +81,7 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const reacted={...target,
     ...(curse.suppressed.length?{immunities:(target.immunities??[]).filter(i=>!curse.suppressed.includes(i.toLowerCase()))}:{}),
     weaknesses:curseWeak.length?[...(target.weaknesses??[]),...curseWeak]:target.weaknesses,
-    resistances:[...kept(target.resistances),...kept(innovationArmorResistances(target)),
+    resistances:[...kept(target.resistances),...kept(innovationArmorResistances(target,!!overdrive&&overdrive.option!=='failure')),
     ...(dragonResistance?[dragonResistance]:[]),
     ...(skin?[skin]:[]),
     ...(Number.isSafeInteger(reactionResistance)&&reactionResistance!>0?[{type:'all',value:reactionResistance!}]:[]),
