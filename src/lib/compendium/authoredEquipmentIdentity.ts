@@ -1,3 +1,4 @@
+import {publishedBombItem} from '../alchemistClass';
 import {authoredTorchStock} from '../torchStock';
 import {bindAuthoredScroll} from '../rules/spellcasting/scrollCasting';
 import type {CharacterSheet,ShieldProfile,WeaponAttack,ConsumableItem} from '../../types/pf2e';
@@ -48,6 +49,12 @@ export function linkAuthoredShield(shield:ShieldProfile):ShieldProfile{
  * Resolve only exact healing consumable names/categories with matching base
  * formulas. Scroll payloads and custom effects still require explicit links. */
 export function linkAuthoredConsumable(item:ConsumableItem):ConsumableItem{
+ if(item.category==='bomb'){
+  const source=resolveConsumableReference(item.equipmentSourceId,item.name);
+  const payload=source&&publishedBombItem(source);
+  if(!payload||payload.riderManual||item.damageFormula!==payload.damageFormula||item.damageType!==payload.damageType||item.splashDamage!==payload.splashDamage||JSON.stringify(item.persistentDamage)!==JSON.stringify(payload.persistentDamage)||JSON.stringify(item.appliesConditionToTarget)!==JSON.stringify(payload.appliesConditionToTarget))return item;
+  return {...item,...payload,name:item.name};
+ }
  if(item.category==='scroll'){
   const explicit=item.name.match(/^Scroll of (.+) \(Rank ([1-3])\)$/i);
   if(explicit)return bindAuthoredScroll(item,explicit[1],Number(explicit[2]));
