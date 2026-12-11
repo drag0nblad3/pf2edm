@@ -268,20 +268,23 @@ export function resolveDedications(input: DedicationInput): DedicationResult {
     // Spellcasting -------------------------------------------------------
     const sc = def.spellcasting;
     if (sc && !(sc.onlyWithoutSlots && input.hasSlotSpellcasting)) {
+      const chosenTradition = (['arcane','divine','occult','primal'] as const).find(t=>t===choice.tradition);
       const tradition: SpellTradition =
-        sc.tradition === 'option' ? choice.tradition ?? option?.tradition ?? 'arcane'
-        : sc.tradition === 'choice' ? choice.tradition ?? 'arcane'
+        sc.tradition === 'option' ? option?.tradition ?? chosenTradition ?? 'arcane'
+        : sc.tradition === 'choice' ? chosenTradition ?? 'arcane'
         : sc.tradition;
       const abilities = Array.isArray(sc.ability) ? sc.ability : [sc.ability];
       const ability = choice.ability && abilities.includes(choice.ability) ? choice.ability : bestAttribute(input.attributes, abilities);
       const attackOnly=def.foundryId==='oyLkqhDGwGGj40ME';
       const pool = attackOnly ? dedicationAttackCantrips(tradition) : input.cantripPool(tradition);
-      const picked = (choice.cantrips ?? []).flatMap(n=>{
-        if(!n.trim())return [];
-        const exact=attackOnly?pool.find(p=>normalizeRulesName(p)===normalizeRulesName(n)):n;
+      // Resolve saved selections against the same eligible pool as the UI.
+      // Stale cross-tradition choices and duplicate aliases cannot grant spells.
+      const eligible = new Map(pool.map(n=>[normalizeRulesName(n),n]));
+      const picked = [...new Set((choice.cantrips ?? []).flatMap(n=>{
+        const exact=typeof n==='string'?eligible.get(normalizeRulesName(n)):undefined;
         return exact?[exact]:[];
-      }).slice(0, sc.cantripsKnown);
-      const cantrips = [...picked, ...pool.filter((n) => !picked.includes(n))].slice(0, sc.cantripsKnown);
+      }))].slice(0, sc.cantripsKnown);
+      const cantrips = [...picked, ...[...eligible.values()].filter(n=>!picked.includes(n))].slice(0,sc.cantripsKnown);
       result.spellcasting.push({
         dedication: def.name, className: def.className ?? def.name.replace(/ Dedication$/, ''), tradition,
         castingType: sc.castingType, ability, cantripsKnown: sc.cantripsKnown, cantripsPrepared: sc.cantripsPrepared, cantrips,
