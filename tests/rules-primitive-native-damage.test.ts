@@ -256,3 +256,25 @@ import {nativePrimitiveCondition,type NativeConditionReview} from '../src/lib/ru
 }
 
 import './rules-primitive-native-damage-temporary-hp.cases';
+
+ // Conditional extra damage remains one native settlement. Missing traits
+ // fail closed; a known nonmatching trait set does not consume extra dice.
+ {
+  const steps=[{primitive:'damage.combat-application',input:{recipient:'recipient',packets:[{formula:'1d6',type:'cold'},{formula:'1d6',type:'spirit',recipientTrait:'holy'}],multiplier:2,rounding:'whole-roll'}}];
+  assert.ok(isJson(steps));
+  const reviewed:PrimitiveActionReview={...review,steps,action:{...action,id:'conditional-packet'}};
+  const bound=registry.bind({...candidate,steps},reviewed,authority);
+  assert.ok(bound.ok,JSON.stringify(bound));rules.registerAction(bound.definition);
+  for(const holy of [false,true]){
+   const snapshot={...initial,state:initial.state.map(a=>a.id==='target'?{...a,tempHp:0,traits:holy?['holy']:[],resistances:[{type:'cold',value:1}]}:a)};
+   const tx={...req,id:'conditional:'+holy,actionId:reviewed.action.id};
+   let draws=0;const result=resolver.execute(snapshot,tx,0,{next:()=>{draws++;return .01;}});
+   assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error('Missing conditional damage receipt');
+   assert.equal(draws,holy?2:1);assert.equal(result.snapshot.state[1].currentHp,holy?27:29);
+   assert.equal(result.receipt.changes.length,1);assert.equal(result.receipt.events.filter(e=>e.type==='damage.after').length,1);
+   assert.deepEqual(result.receipt.events.find(e=>e.type==='damage.after')?.data.damageTypes,holy?['cold','spirit']:undefined);
+   assert.equal(resolver.execute(result.snapshot,tx,0,{next:()=>{throw Error('Replayed dice');}}).status,'replayed');
+  }
+  const unknown={...initial,state:initial.state.map(a=>a.id==='target'?{...a,traits:undefined}:a)};
+  assert.equal(resolver.execute(unknown,{...req,id:'conditional-unknown',actionId:reviewed.action.id},0,{next:()=>{throw Error('Missing traits rolled');}}).status,'rejected');
+ }

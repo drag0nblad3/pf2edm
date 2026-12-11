@@ -216,3 +216,20 @@ test('actual translated recipient condition compiles to one native predicate pro
  assert.equal(compilePrimitiveSteps([op('composition.branch',{when:{recipient:{trait:'unknown'}},then:[hit]})]).status,'blocked');
  assert.equal(compilePrimitiveSteps([op('damage.combat-application',{recipient:'recipient',formula:'1d6',type:'fire',formulaBinding:'prior-amount-review'})]).status,'blocked');
 });
+
+test('exact prior condition lifetimes and trait-selected damage packets compile fail closed',()=>{
+ const parent={...op('condition.apply',{recipient:'recipient',conditionId:'conditions:frightened',name:'Frightened',value:2}),result:'parent'};
+ const child={...op('condition.apply',{recipient:'recipient',conditionId:'conditions:slowed',name:'Slowed',value:1,lifetimeBinding:{kind:'prior-condition',conditionId:'conditions:frightened',name:'Frightened'}}),using:'parent'};
+ const linked=compilePrimitiveSteps([parent,child]);
+ assert.equal(linked.status,'compiled-unbound',JSON.stringify(linked.issues));
+ assert.equal(linked.operations[1].data.producerId,linked.operations[0].id);
+ assert.equal(compilePrimitiveSteps([child,parent]).status,'blocked');
+ assert.equal(compilePrimitiveSteps([parent,{...child,input:{...child.input,duration:{value:1,unit:'round'}}}]).status,'blocked');
+ const grouped=(packets)=>op('damage.combat-application',{recipient:'recipient',packets,multiplier:2,rounding:'whole-roll'});
+ const base={formula:'1d6',type:'cold'},extra={formula:'1d6',type:'spirit',recipientTrait:'holy'};
+ const plan=compilePrimitiveSteps([grouped([base,extra])]);
+ assert.equal(plan.status,'compiled-unbound',JSON.stringify(plan.issues));
+ assert.deepEqual(plan.operations[0].data.packets,[base,extra]);
+ assert.equal(compilePrimitiveSteps([grouped([extra])]).status,'blocked');
+ assert.equal(compilePrimitiveSteps([grouped([base,{...extra,recipientTrait:'unknown'}])]).status,'blocked');
+});
