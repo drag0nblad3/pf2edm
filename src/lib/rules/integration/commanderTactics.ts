@@ -1,6 +1,6 @@
-import {GATHER_TO_ME,GATHER_STRIDE,PINCER_STEP,DEFENSIVE_RETREAT,projectGatherStride,projectPincerStep,projectDefensiveRetreat} from './delegatedTacticMovement';
+import {GATHER_TO_ME,GATHER_STRIDE,PINCER_STEP,DEFENSIVE_RETREAT,projectGatherStride,projectPincerStep,projectDefensiveRetreat,PASSAGE_OF_LINES,projectAdjacentSwap} from './delegatedTacticMovement';
 import {PINCER_ATTACK,ownsCommanderTacticGrant,settlePincerAttack,NAVAL_TRAINING,MOUNTAINEERING_TRAINING,trainingTactic,trainingTacticName,settleCommanderTraining} from './commanderTacticAuthority';
-export {GATHER_TO_ME,gatherStrideOptions,pincerStepOptions,DEFENSIVE_RETREAT,defensiveRetreatOptions} from './delegatedTacticMovement';
+export {GATHER_TO_ME,gatherStrideOptions,pincerStepOptions,DEFENSIVE_RETREAT,defensiveRetreatOptions,PASSAGE_OF_LINES,projectAdjacentSwap} from './delegatedTacticMovement';
 export {PINCER_ATTACK,NAVAL_TRAINING,MOUNTAINEERING_TRAINING} from './commanderTacticAuthority';
 import {commanderBannerReady} from './commanderBanner';
 import {planEquipmentAction,applyEquipmentChange,manipulateThreats} from './equipmentActionPlan';
@@ -34,6 +34,7 @@ const raise='basic:raise-shield';
 const tacticEffect='activity.delegated-tactic';
 const source=(id:string,name:string)=>({id,name,kind:'class' as const});
 const definitions=[
+ {id:PASSAGE_OF_LINES,source:source(PASSAGE_OF_LINES,'Passage of Lines'),automation:'automated',traits:{action:['commander','tactic'].map(id=>({id}))},costs:[{id:PASSAGE_OF_LINES+':cost',resource:'actions',amount:1}],target:{min:1,max:20,kind:'creature'},effects:[{id:PASSAGE_OF_LINES+':swap',type:tacticEffect,data:{}}]},
  {id:COORDINATING_MANEUVERS,source:source(COORDINATING_MANEUVERS,'Coordinating Maneuvers'),automation:'automated',traits:{action:['brandish','commander','tactic'].map(id=>({id}))},costs:[{id:COORDINATING_MANEUVERS+':cost',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[{id:COORDINATING_MANEUVERS+':delegate',type:tacticEffect,data:{child:PINCER_STEP}}]},
  ...[NAVAL_TRAINING,MOUNTAINEERING_TRAINING].map(id=>({id,source:source(id,trainingTacticName(id)),automation:'automated' as const,traits:{action:['commander','tactic'].map(id=>({id}))},costs:[{id:id+':cost',resource:'actions' as const,amount:1}],target:{min:1,max:20,kind:'creature' as const},effects:[{id:id+':grant',type:tacticEffect,data:{speed:20}}]})),
  {id:STRIKE_HARD,source:source(STRIKE_HARD,'Strike Hard!'),automation:'automated',traits:{action:['brandish','commander','tactic'].map(id=>({id}))},costs:[{id:STRIKE_HARD+':cost',resource:'actions',amount:2}],target:{min:1,max:1,kind:'creature'},effects:[{id:STRIKE_HARD+':delegate',type:tacticEffect,data:{child:STRIKE}}]},
@@ -44,12 +45,12 @@ const definitions=[
  {id:DEFENSIVE_RETREAT,source:source(DEFENSIVE_RETREAT,'Defensive Retreat'),automation:'automated',traits:{action:['brandish','commander','tactic'].map(id=>({id}))},costs:[{id:DEFENSIVE_RETREAT+':cost',resource:'actions',amount:2}],target:{min:1,max:20,kind:'creature'},effects:[{id:DEFENSIVE_RETREAT+':delegate',type:tacticEffect,data:{child:PINCER_STEP}}]},
 ] satisfies ActionDefinition[];
 export const commanderTacticDefinitions:readonly ActionDefinition[]=definitions;
-export const commanderTacticIds=[STRIKE_HARD,SHIELDS_UP,RELOAD_TACTIC,GATHER_TO_ME,PINCER_ATTACK,DEFENSIVE_RETREAT,NAVAL_TRAINING,MOUNTAINEERING_TRAINING,COORDINATING_MANEUVERS];
+export const commanderTacticIds=[STRIKE_HARD,SHIELDS_UP,RELOAD_TACTIC,GATHER_TO_ME,PINCER_ATTACK,DEFENSIVE_RETREAT,NAVAL_TRAINING,MOUNTAINEERING_TRAINING,COORDINATING_MANEUVERS,PASSAGE_OF_LINES];
 const freeMovementTactic=(id:string)=>id===DEFENSIVE_RETREAT||id===COORDINATING_MANEUVERS;
 const movementTactic=(id:string)=>id===COORDINATING_MANEUVERS||id===GATHER_TO_ME||id===PINCER_ATTACK||id===DEFENSIVE_RETREAT;
 const movementChild=(id:string)=>id===GATHER_TO_ME?GATHER_STRIDE:PINCER_STEP;
 const childTraits=(id:string)=>id===STRIKE?['attack']:id===reload?['manipulate']:id===GATHER_STRIDE||id===PINCER_STEP?['move']:[];
-type Choice={recipientId:string;weaponId?:string;drilled?:boolean;x?:number;y?:number};
+type Choice={recipientId:string;swapWithId?:string;weaponId?:string;drilled?:boolean;x?:number;y?:number};
 const drilledSource='class-features:A5nOG2HuM8ZhMJ5p';
 function drilledReady(a:Combatant,g:StrikeGeometry){
  const edge=classLevelFeatureRequirements('Commander',1)?.find(e=>e.sourceId===drilledSource);
@@ -83,6 +84,12 @@ export function commanderTacticIssue(state:readonly Combatant[],s:Selection,g:St
  if(!s.recipients.length||new Set(s.recipients.map(p=>p.recipientId)).size!==s.recipients.length||(s.actionId===STRIKE_HARD||s.actionId===COORDINATING_MANEUVERS)&&s.recipients.length!==1||s.recipients.filter(p=>p.drilled).length>1)return 'Select eligible consenting squadmates';
  if(s.actionId===GATHER_TO_ME&&s.recipients.some((p,i)=>p.recipientId===a.id&&i!==s.recipients.length-1))return 'Resolve the Commander’s own movement last';
  const allowed=commanderSignalRecipients(state,a,g);
+ if(s.actionId!==PASSAGE_OF_LINES&&s.recipients.some(p=>p.swapWithId!==undefined))return 'Unexpected swap partner';
+ if(s.actionId===PASSAGE_OF_LINES){
+  const participants=s.recipients.flatMap(p=>[p.recipientId,p.swapWithId]);
+  if(new Set(participants).size!==participants.length||s.recipients.some(p=>p.drilled||p.weaponId!==undefined||p.x!==undefined||p.y!==undefined||typeof p.swapWithId!=='string'||!allowed.some(b=>b.id===p.recipientId)||!projectAdjacentSwap(state,p.recipientId,p.swapWithId,g)))return 'Choose disjoint consenting adjacent allies on safe level ground';
+  return;
+ }
  if(trainingTactic(s.actionId)){
   if(!s.recipients.some(p=>p.recipientId===a.id)||s.recipients.some(p=>p.drilled||p.weaponId!==undefined||p.x!==undefined||p.y!==undefined||!allowed.some(b=>b.id===p.recipientId)))return 'Training requires the Commander and eligible consenting squadmates';
   return;
@@ -105,11 +112,11 @@ export function commanderTacticIssue(state:readonly Combatant[],s:Selection,g:St
  }
 }
 export function commanderTacticRequest(id:string,s:Selection):ActionRequest{
- return {id,actorId:s.commanderId,actionId:s.actionId,targetIds:s.actionId===STRIKE_HARD?[s.targetId!]:s.recipients.map(p=>p.recipientId),choices:{bannerConfirmed:s.bannerConfirmed,recipients:s.recipients.map(p=>({recipientId:p.recipientId,...(p.weaponId?{weaponId:p.weaponId}:{}),...(p.drilled?{drilled:true}:{}),...(p.x===undefined?{}:{x:p.x}),...(p.y===undefined?{}:{y:p.y})}))}};
+ return {id,actorId:s.commanderId,actionId:s.actionId,targetIds:s.actionId===STRIKE_HARD?[s.targetId!]:s.recipients.map(p=>p.recipientId),choices:{bannerConfirmed:s.bannerConfirmed,recipients:s.recipients.map(p=>({recipientId:p.recipientId,...(p.swapWithId===undefined?{}:{swapWithId:p.swapWithId}),...(p.weaponId?{weaponId:p.weaponId}:{}),...(p.drilled?{drilled:true}:{}),...(p.x===undefined?{}:{x:p.x}),...(p.y===undefined?{}:{y:p.y})}))}};
 }
 function select(i:EffectInvocation):Selection{
  const c=i.action.context,raw=c.facts['commander.recipients'];
- if(!Array.isArray(raw)||raw.some(p=>!p||typeof p!=='object'||Array.isArray(p)||typeof p.recipientId!=='string'||p.weaponId!==undefined&&typeof p.weaponId!=='string'||p.drilled!==undefined&&typeof p.drilled!=='boolean'||p.x!==undefined&&typeof p.x!=='number'||p.y!==undefined&&typeof p.y!=='number'))throw Error('Invalid delegated recipients');
+ if(!Array.isArray(raw)||raw.some(p=>!p||typeof p!=='object'||Array.isArray(p)||typeof p.recipientId!=='string'||p.swapWithId!==undefined&&typeof p.swapWithId!=='string'||p.weaponId!==undefined&&typeof p.weaponId!=='string'||p.drilled!==undefined&&typeof p.drilled!=='boolean'||p.x!==undefined&&typeof p.x!=='number'||p.y!==undefined&&typeof p.y!=='number'))throw Error('Invalid delegated recipients');
  const recipients=raw.map(p=>p as Choice);
  if(c.actionId!==STRIKE_HARD&&(c.targetIds.length!==recipients.length||c.targetIds.some((id,j)=>id!==recipients[j].recipientId)))throw Error('Mismatched recipient selection');
  return {commanderId:c.actorId,actionId:c.actionId,bannerConfirmed:c.facts['commander.bannerConfirmed']===true,recipients,targetId:c.actionId===STRIKE_HARD?c.targetIds[0]:undefined};
@@ -159,6 +166,7 @@ export function createCommanderTacticHandler(g:StrikeGeometry|undefined,lookup:L
    const result=windows.begin(working,i.action,{instance,targetId:s.targetId!,weaponId:p.weaponId!},random,p.drilled===true);
    return {...result,changes:[...debit,...(result.changes??[])]};
   }
+  if(s.actionId===PASSAGE_OF_LINES)return {status:'continue',changes:[{id:parent.id+':swap',type:'tactic.swap',entityId:s.commanderId,source:i.action.definition.source,data:{parentId:parent.id,recipients:s.recipients.map(p=>({recipientId:p.recipientId,swapWithId:p.swapWithId!}))}}],events:[],trace:[]};
   if(trainingTactic(s.actionId))return {status:'continue',changes:[{id:parent.id+':training',type:'tactic.training',entityId:s.commanderId,source:i.action.definition.source,data:{parentId:parent.id,recipients:s.recipients.map(p=>p.recipientId)}}],events:[],trace:[]};
   if(movementTactic(s.actionId)){
    for(const p of s.recipients)delegatedInstance(state,s,p,parent,lookup,g);
@@ -221,4 +229,19 @@ export function applyCommanderTraining(state:readonly Combatant[],change:StateCh
  const ids=d.recipients as string[];
  if(commanderTacticIssue(state,{commanderId:change.entityId,actionId:change.source.id,bannerConfirmed:true,recipients:ids.map(recipientId=>({recipientId}))},g))throw Error('Training tactic unavailable');
  return settleCommanderTraining(state,change.entityId,change.source.id,ids);
+}
+
+
+export function applyPassageOfLines(state:readonly Combatant[],change:StateChange,g:StrikeGeometry|undefined){
+ const d=change.data;
+ if(!g||change.type!=='tactic.swap'||change.source.id!==PASSAGE_OF_LINES||typeof d.parentId!=='string'||change.id!==d.parentId+':swap'||!Array.isArray(d.recipients)||d.recipients.some(p=>!p||typeof p!=='object'||Array.isArray(p)||typeof p.recipientId!=='string'||typeof p.swapWithId!=='string'))throw Error('Invalid Passage of Lines receipt');
+ const recipients=d.recipients as Choice[];
+ if(commanderTacticIssue(state,{commanderId:change.entityId,actionId:PASSAGE_OF_LINES,bannerConfirmed:true,recipients},g))throw Error('Passage of Lines unavailable');
+ let working=[...state];
+ for(const p of recipients){
+  const next=projectAdjacentSwap(working,p.recipientId,p.swapWithId!,g);
+  if(!next)throw Error('Swap no longer legal');
+  working=next;
+ }
+ return working;
 }
