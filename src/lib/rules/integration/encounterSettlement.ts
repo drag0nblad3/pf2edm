@@ -1,3 +1,4 @@
+import {encounterRoundSeconds} from './encounterTime';
 import {apparitionAuthority,apparitionStateIssue} from './animistAttunementAuthority';
 import {persistentAfflictionIssue} from './afflictionConditions';
 import {settledEncounterVitality} from './sessionVitality';
@@ -52,6 +53,7 @@ interface EncounterSettlementContext {
   completedObjectiveIds: string[];
   battleOutcome: 'active' | 'victory' | 'defeat';
   round: number;
+  encounterStartSeconds?:number;
   consumablesUsedByPc: Record<string, string[]>;
   adjudicationNotes: string[];
 }
@@ -76,9 +78,9 @@ export function encounterConsumableInstances(initial:readonly ConsumableItem[],f
 }
 
 /** Validate restricted resources before producing any encounter completion payload. */
-export function settleEncounter({ party, combatants, initialRestrictedAuthority, encounter, completedObjectiveIds, battleOutcome, round, consumablesUsedByPc, adjudicationNotes }: EncounterSettlementContext):
+export function settleEncounter({ party, combatants, initialRestrictedAuthority, encounter, completedObjectiveIds, battleOutcome, round, encounterStartSeconds, consumablesUsedByPc, adjudicationNotes }: EncounterSettlementContext):
   { ok: true; payload: CombatCompletionPayload } | { ok: false; reason: string } {
-    const companion=collectCompanionVitality(party,combatants);if(!companion.ok)return companion;
+    const companion=collectCompanionVitality(party,combatants,encounterRoundSeconds(encounterStartSeconds,round+1));if(!companion.ok)return companion;
     const carryByPc:Record<string,CombatCarrySettlement>={},animistPrimaryByPc:Record<string,string>={};
     if(combatants.some(c=>c.carriedItems!==undefined)){const issue=carriedItemCheckpointIssue(combatants,expectedCarriedItems(party));if(issue)return {ok:false,reason:issue};}
     const restrictedSettlement=mergeRestrictedSpellSettlement(party,combatants,initialRestrictedAuthority);
