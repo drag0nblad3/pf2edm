@@ -1,3 +1,5 @@
+import {energyProfiles} from './energyMutagenProfiles';
+import {validEnergyGrant} from './energyMutagenRules';
 import {deadweightProfiles} from './deadweightMutagenProfiles';
 import drakeheartProfiles from '../../../data/compendium/staged-drakeheart-rules.json';
 import {validTemporaryMutagenGrant,temporaryMutagenSkillRules} from './temporaryMutagenSkills';
@@ -8,7 +10,8 @@ import {lookupEquipment} from '../../equipmentCompendium';
 
 /** Pinned Stone Body Mutagen tiers. The counteract numbers are the
  * ordinary item-level DCs, not the imbiber's spell DC or level. */
-export const reviewedMutagens:Readonly<Record<string,{level:number;dc:number;seconds:number;value:number;family:'stone-body'|'juggernaut'|'quicksilver'|'ommatophoric'|'cognitive'|'bestial'|'bendy-arm'|'serene'|'silvertongue'|'drakeheart'|'deadweight';temporaryHp?:number;speedBonus?:number;fortitudeUpgrade?:'success'|'both'}>>={
+export const reviewedMutagens:Readonly<Record<string,{level:number;dc:number;seconds:number;value:number;family:'stone-body'|'juggernaut'|'quicksilver'|'ommatophoric'|'cognitive'|'bestial'|'bendy-arm'|'serene'|'silvertongue'|'drakeheart'|'deadweight'|'energy';temporaryHp?:number;speedBonus?:number;fortitudeUpgrade?:'success'|'both'}>>={
+ ...Object.fromEntries(Object.entries(energyProfiles).filter(([,p])=>!('burst' in p)).map(([id,p])=>[id,{...p,family:'energy' as const}])),
  ...Object.fromEntries(Object.entries(deadweightProfiles).map(([id,p])=>[id,{...p,family:'deadweight' as const}])),
  ...Object.fromEntries(drakeheartProfiles.items.map(p=>[p.sourceId,{level:p.level,dc:p.dc,seconds:p.seconds,value:p.modifiers.find(m=>m.selector==='perception')!.value,family:'drakeheart' as const}])),
  'equipment:ZGojRKG1yYiVWemR':{level:11,dc:28,seconds:3600,value:3,family:'cognitive'},
@@ -56,9 +59,9 @@ export function isPublishedMutagen(sourceId:string|undefined):boolean{
 export function activeReviewedMutagens(conditions:readonly ConditionInstance[]){
  return conditions.filter(c=>{
   const d=reviewedMutagen(c.sourceId);
-  return !!d&&(!c.sourceId||!Object.hasOwn(temporaryMutagenSkillRules,c.sourceId)||validTemporaryMutagenGrant(c))&&c.name==='Consumable Effect'&&c.applicationId==='activation:preventive-dose'&&c.value===d.value&&
+  return !!d&&(d.family!=='energy'||validEnergyGrant(c))&&(!c.sourceId||!Object.hasOwn(temporaryMutagenSkillRules,c.sourceId)||validTemporaryMutagenGrant(c))&&c.name==='Consumable Effect'&&c.applicationId==='activation:preventive-dose'&&c.value===d.value&&
    (Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds!>=0&&c.durationRounds===undefined&&c.expiresAt===undefined&&c.expiresOnId===undefined||
-    !['drakeheart','deadweight'].includes(d.family)&&c.expiresAtSeconds===undefined&&Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&c.durationRounds!<=d.seconds/6&&c.expiresAt==='start'&&!!c.expiresOnId);
+    !['drakeheart','deadweight','energy'].includes(d.family)&&c.expiresAtSeconds===undefined&&Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&c.durationRounds!<=d.seconds/6&&c.expiresAt==='start'&&!!c.expiresOnId);
  });
 }
 /** An overlapping mutagen must counteract the existing polymorph, even when
