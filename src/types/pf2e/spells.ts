@@ -172,6 +172,8 @@ export interface SpellcasterProfile {
   magusSlotModel?: 'impossible-magic';
   /** Published dedication identity for its independently acquired slot pool. */
   archetypeDedicationSourceId?:string;
+  /** Native advancement opened explicit cantrip acquisition on this pool. */
+  archetypeCantripAcquisition?:true;
   /** Explicit source-provided rank; never infer it from the attack modifier or DC. */
   proficiencyRank?: ProficiencyRank;
   name: string;
