@@ -4,7 +4,8 @@ import {stackModifiers} from '../resolution/modifiers';
 import type {CharacterSheet,DegreeOfSuccess,SqueezePassage} from '../../../types/pf2e';
 import {creatureSizeRank,defaultAncestrySize} from '../combat/gridGeometry';
 import {evaluateDegreeOfSuccess} from '../../pf2eRules';
-import {assuranceResult,ownsMedicineFeat} from './medicineFeats';
+import {assuranceResult} from './medicineFeats';
+import {distanceActivityTime,rankedSkillSourceRank} from './skillActivityTime';
 import {canAttemptSkillAction} from './skillActionAccess';
 import {explorationSkillModifier} from './untrainedImprovisation';
 
@@ -23,8 +24,9 @@ export function squeezeEligibility(actor:CharacterSheet,passage:SqueezePassage):
 }
 export type SqueezeResolution={ok:false;reason:string}|{ok:true;crossed:boolean;stuck:boolean;minutes:number;degree?:DegreeOfSuccess;total?:number;rounds?:number};
 /** One authored exploration attempt, or one one-minute check to get unstuck.
- * Ordinary failure has no movement. The session clock is whole minutes; the
- * initial failed attempt costs one minute as an explicit campaign convention. */
+ * Ordinary failure has no movement; the initial failed attempt costs one
+ * minute as an explicit campaign convention. Successful travel uses the
+ * six-second session clock and the applicable source-owned rate. */
 export function resolveSqueeze(actor:CharacterSheet,passage:SqueezePassage,previous:SqueezeProgress|undefined,natural?:number,useAssurance=false):SqueezeResolution{
   if(previous?.stuck&&previous.actorId!==actor.id)return {ok:false,reason:'The stuck creature must attempt to get free'};
   const eligible=squeezeEligibility(actor,passage);
@@ -35,11 +37,10 @@ export function resolveSqueeze(actor:CharacterSheet,passage:SqueezePassage,previ
   const total=useAssurance?fixed!:natural!+eligible.modifier,degree=evaluateDegreeOfSuccess(useAssurance?10:natural!,total,passage.dc);
   if(previous?.stuck)return {ok:true,crossed:false,stuck:degree==='criticalFailure',minutes:1,degree,total};
   const crossed=degree==='success'||degree==='criticalSuccess';
-  const units=Math.ceil(passage.distanceFt/(degree==='criticalSuccess'?10:5));
-  if(crossed&&(actor.skills?.acrobatics?.profRank??0)>=2&&ownsMedicineFeat(actor,'quick squeeze')){
-    // Whole-minute exploration clock: retain exact rounds in the result,
-    // conservatively round up elapsed session time (never zero).
-    return {ok:true,crossed:true,stuck:false,rounds:units,minutes:Math.ceil(units/10),degree,total};
-  }
-  return {ok:true,crossed,stuck:degree==='criticalFailure',minutes:crossed?units:1,degree,total};
+  if(!crossed)return {ok:true,crossed:false,stuck:degree==='criticalFailure',minutes:1,degree,total};
+  const rank=rankedSkillSourceRank(actor,'acrobatics','feats:3G8xUlgCjRmRJNfP');
+  const ordinary=degree==='criticalSuccess'?10:5;
+  if(rank===8&&(!Number.isFinite(actor.speedFt)||actor.speedFt<=0))return {ok:false,reason:'Legendary Squeeze requires a positive recorded land Speed'};
+  const time=distanceActivityTime(passage.distanceFt,rank===8?actor.speedFt:ordinary,rank===undefined?10:1);
+  return {ok:true,crossed:true,stuck:false,minutes:time.minutes,...(rank!==undefined?{rounds:time.intervals}:{}),degree,total};
 }
