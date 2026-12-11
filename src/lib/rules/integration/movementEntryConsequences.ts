@@ -1,3 +1,4 @@
+import {ownedConstructClimb} from './constructCompanion';
 import type {Combatant,GridTile,SaveKey} from '../../../types/pf2e';
 import type {RuleEvent,StateChange,RandomSource} from '../core/contracts';
 import type {EffectInvocation} from '../core/effectRegistry';
@@ -95,7 +96,8 @@ export function resolveMovementEntry(state:readonly Combatant[],invocation:Effec
    }
  };
  const drop=Math.max(0,from.zFt-to.zFt);
- if(drop>=5&&get()){
+ const controlledDescent=invocation.action.definition.id==='basic:climb'&&!!get()&&ownedConstructClimb(working,get()!,authority.turnOwnerId);
+ if(drop>=5&&get()&&!controlledDescent){
    const id=invocation.occurrenceId+':entry:'+index+':fall';
    damage(id,ancestryFallingDamage(get()!,drop),'bludgeoning',false,true,'Fall '+drop+' ft',to.x+','+to.y);
  }
