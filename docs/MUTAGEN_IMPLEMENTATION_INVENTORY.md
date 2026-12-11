@@ -8,7 +8,7 @@ Pinned equipment catalog revision `7d3884d3ef447afbb4434ec4d0802cceaa615ac7`. Wo
 | Bestial Mutagen | 4/4 | Scoped native admission: exact unarmed proficiency, attributes, potency and specialization baseline, no property runes or unknown attack provenance; clock required. Ally/NPC, rune-bearing and broader contexts remain blocked. |
 | Cognitive Mutagen | 4/4 | Greater/Major require persisted creation choices, verified capacity and skill/Lore basis; draft activation pending CI. |
 | Deadweight Mutagen | 0/4 | Action-context maneuver check and defense DC, explicit force-movement/prone save context, non-removable source-owned Encumbered. |
-| Drakeheart Mutagen | 0/4 | Four source profiles staged. Shared verified AC decomposition and stacking implemented; live dose modifiers and Final Surge (two Strides and exact dose expiry) still require binding. |
+| Drakeheart Mutagen | 4/4 | Draft native admission with verified armor basis, typed AC/cap, Perception, Reflex/Will and Recall Knowledge, one-action Final Surge and exact dose expiry; CI pending. |
 | Energy Mutagen | 0/4 | Creation-time energy choice, typed melee damage rider, other-energy weaknesses; high tiers add active burst. |
 | Fury Cocktail | 0/3 | Creation-time additive choice, shared melee bonus and AC/Reflex drawbacks; selected extra effects including alternative attacks, resistance or size/reach. |
 | Hydra Mutagen | 0/1 | All-around vision, Intelligence/Wisdom skill context, once-per-dose optional mental save upgrade and Clumsy ownership. |
@@ -57,10 +57,10 @@ Pinned equipment catalog revision `7d3884d3ef447afbb4434ec4d0802cceaa615ac7`. Wo
 
 ### Drakeheart Mutagen
 
-- `equipment:GS4YvQieBS11JNYR` — Drakeheart Mutagen (Lesser) (level 1): blocked; no native activation
-- `equipment:xY2MogTwH9Fd8UPG` — Drakeheart Mutagen (Moderate) (level 3): blocked; no native activation
-- `equipment:WuzLBK78DgIt8SsN` — Drakeheart Mutagen (Greater) (level 11): blocked; no native activation
-- `equipment:M4ZOHOlne43ArjOC` — Drakeheart Mutagen (Major) (level 17): blocked; no native activation
+- `equipment:GS4YvQieBS11JNYR` — Drakeheart Mutagen (Lesser) (level 1): provisional native admission; draft verification pending
+- `equipment:xY2MogTwH9Fd8UPG` — Drakeheart Mutagen (Moderate) (level 3): provisional native admission; draft verification pending
+- `equipment:WuzLBK78DgIt8SsN` — Drakeheart Mutagen (Greater) (level 11): provisional native admission; draft verification pending
+- `equipment:M4ZOHOlne43ArjOC` — Drakeheart Mutagen (Major) (level 17): provisional native admission; draft verification pending
 
 ### Energy Mutagen
 
@@ -197,8 +197,12 @@ The six choice-bearing rows are now recognized by the common polymorph/lifetime 
 Prior #655 inventory totals: **26/69 provisional native admission, 6 additional staged/gated, 37 not yet staged.** Tests include JSON round-trip of creation choice, choice-bound lifetime/Bulk grant, rejection of missing grant or clock, and rejection without stock/action expenditure at the staged Silvertongue activation gate. No verified census promotion.
 
 
-### Current draft activation checkpoint (#687)
+### Historical skill-choice activation checkpoint (#687)
 The earlier staging notes above are historical. The six choice-bearing tiers now have candidate native paid activation through the same transaction, with the source-bound recipient choice, valid clock and (for Cognitive) verified carrying capacity required before payment. The shared opposed check, legacy Feint/Demoralize and reload-linked Demoralize use the temporary skill degree authority; action-rank contributions use effective rank. Native drink tests cover all six variants. **Draft inventory: 32/69 provisionally admitted, 37 remaining, 92 total timed consumable variants.** No new verified census entries. CI and main integration are pending; treasury/loot choices and exceptional consumers remain unproven.
 
-### Drakeheart next-slice checkpoint
+### Historical Drakeheart staging checkpoint
 All four pinned item and effect IDs plus Final Surge action `actions:EHa0owz6mccnmSBf` reviewed (not DNI). The staged source composition records AC and Perception item bonuses, Dexterity cap 2, untyped Reflex/Will/Recall Knowledge drawbacks, and one-action Stride/Stride/expire sequence. Shared armor-statistic composition reconstructs AC from worn armor rank, Dexterity, armor item bonus and potency; competing item bonuses do not stack and the lowest cap wins. Existing ordinary inventory armor AC reconstruction now reuses it. `verifiedWornArmorClassBasis` refuses ambiguous, opaque or inconsistent worn sources. Four-tier staged regression and non-admission tests added. Live AC, save, Perception and Recall Knowledge projection, authoritative encounter ownership and two-Stride action binding are still required. No additional executable or census credit for Drakeheart.
+
+
+### Current Drakeheart activation checkpoint (#687)
+The four pinned profiles now enter the shared native drink transaction with a trusted absolute clock and independently verified ordinary AC basis. Encounter initialization and carried-item checkpoint authority project and validate the basis; unknown or inconsistent armor sources remain unavailable. Ordinary AC, competing item bonuses (including potency and stance), minimum Dexterity cap, Perception and Perception-based initiative, Reflex/Will and Recall Knowledge use the native modifier stack. Native Final Surge uses one parent action, two existing subordinate Strides with live revalidation/reaction windows, then exact source/application/expiry removal; Tactics has two reachable-destination selectors. Its cleanup expires the dose when the paid parent ends, including interruption, not while paused. Existing Sudden Charge reuses the consecutive Stride planner. Added four-tier paid-drink/passive-check/expiry/Final-Surge regressions, invalid basis/clock/route and no second activation without the effect. Fixed the earlier Cognitive/Silvertongue board gate and re-enabled ordinary Draw controls after CI exposed the stale import. Updated canonical concept ledger and regenerated master primitive inventory from the tracked rules tree. **Draft inventory: 36/69 provisional native admission, 33 remaining, 96 timed consumable variants.** No local execution or new verified census credit. CI and cross-branch integration remain required; nonstandard source/armor contexts, exceptional pending-reaction restoration and other exploration consumers are not independently proven.
