@@ -4,17 +4,34 @@ import {ownsClassChoice} from '../imports/classChoiceAuthority';
 
 export const CONSTRUCT_INNOVATION='class-features:o70O2FysDd7BS9e0';
 export const ADVANCED_CONSTRUCT_COMPANION='feats:cTR67ZKDD1EKntXw';
-export function ownsAdvancedConstruct(a:Pick<CharacterSheet,'id'|'className'|'level'|'feats'>|Combatant){
- return characterSourceRevision===constructPrototypeRules.revision&&ownsConstructInnovation(a)&&a.level>=4&&
-  a.feats?.filter(f=>f.publishedFeatSourceId===ADVANCED_CONSTRUCT_COMPANION&&f.level===4&&f.actions==='passive'&&(!f.sourceLink||f.sourceLink.documentId===ADVANCED_CONSTRUCT_COMPANION&&f.sourceLink.revision===characterSourceRevision)).length===1;
+export const INCREDIBLE_CONSTRUCT_COMPANION='feats:58LYCoLrCzG2Ll8b';
+export const PARAGON_CONSTRUCT_COMPANION='feats:R5hdEbfKdIVAQs24';
+export type ConstructStage=0|1|2|3;
+type ConstructOwner=Pick<CharacterSheet,'id'|'className'|'level'|'feats'>|Combatant;
+function ownsProgressionFeat(a:ConstructOwner,id:string,level:number){
+ return a.level>=level&&a.feats?.filter(f=>f.publishedFeatSourceId===id&&f.level===level&&f.actions==='passive'&&(!f.sourceLink||f.sourceLink.documentId===id&&f.sourceLink.revision===characterSourceRevision)).length===1;
 }
-function constructAttributes(advanced:boolean):Record<AttributeKey,number>{
+export function acquiredConstructStage(a:ConstructOwner):ConstructStage{
+ if(characterSourceRevision!==constructPrototypeRules.revision||!ownsConstructInnovation(a)||!ownsProgressionFeat(a,ADVANCED_CONSTRUCT_COMPANION,4))return 0;
+ if(!ownsProgressionFeat(a,INCREDIBLE_CONSTRUCT_COMPANION,8))return 1;
+ return ownsProgressionFeat(a,PARAGON_CONSTRUCT_COMPANION,14)?3:2;
+}
+export function ownsAdvancedConstruct(a:ConstructOwner){return acquiredConstructStage(a)>=1;}
+export function projectedConstructStage(a:{constructAdvanced?:boolean;constructStage?:ConstructStage}):ConstructStage{
+ return a.constructStage??(a.constructAdvanced?1:0);
+}
+function constructAttributes(stage:ConstructStage):Record<AttributeKey,number>{
  const a=constructPrototypeRules.attributes;
- return advanced?{...a,str:a.str+1,dex:a.dex+1,con:a.con+1,wis:a.wis+1}:{...a};
+ const bonus=[0,1,3,4][stage];
+ return {...a,str:a.str+bonus,dex:a.dex+bonus,con:a.con+bonus,wis:a.wis+bonus};
 }
-function constructSkillRanks(choice:ConstructPrototypeChoice,advanced:boolean):Partial<Record<SkillKey,ProficiencyRank>>{
- const ranks:Partial<Record<SkillKey,ProficiencyRank>>={acrobatics:2,athletics:2};
- if(advanced||choice.modification==='wonder-gears')Object.assign(ranks,{intimidation:advanced&&choice.modification==='wonder-gears'?4:2,stealth:advanced&&choice.modification==='wonder-gears'?4:2,survival:advanced&&choice.modification==='wonder-gears'?4:2});
+function constructSkillRanks(choice:ConstructPrototypeChoice,stage:ConstructStage):Partial<Record<SkillKey,ProficiencyRank>>{
+ const rank:ProficiencyRank=stage===3?6:stage===2?4:2;
+ const ranks:Partial<Record<SkillKey,ProficiencyRank>>={acrobatics:rank,athletics:rank};
+ if(stage>=1||choice.modification==='wonder-gears'){
+  const extra=stage>=1&&choice.modification==='wonder-gears'?4:2;
+  Object.assign(ranks,{intimidation:extra,stealth:extra,survival:extra});
+ }
  return ranks;
 }
 const innovationParent='class-features:jIAgXe2FetAKBwt7';
@@ -52,23 +69,25 @@ export function selectedConstructChoice(a:Pick<CharacterSheet,'id'|'className'|'
  const picks=a.feats?.filter(f=>f.publishedFeatSourceId===CONSTRUCT_INNOVATION&&f.actions==='passive'&&f.level===1)??[];
  return picks.length===1?constructChoiceOptions.find(o=>o.extra===picks[0].extra)?.choice:undefined;
 }
-export function createPrototypeConstruct(id:string,name:string,level:number,choice:ConstructPrototypeChoice,advanced=false):CompanionProfile{
+export function createPrototypeConstruct(id:string,name:string,level:number,choice:ConstructPrototypeChoice,progression:ConstructStage|boolean=0):CompanionProfile{
  if(!id||!Number.isSafeInteger(level)||level<1||level>20||!validConstructChoice(choice))throw Error('Invalid prototype construct selection');
- if(advanced&&level<4)throw Error('Advanced construct requires level 4');
- const rules=constructPrototypeRules,attrs=constructAttributes(advanced),prof=level+2,saveProf=level+(advanced?4:2);
+ const stage:ConstructStage=typeof progression==='boolean'?(progression?1:0):progression;
+ if(![0,1,2,3].includes(stage)||level<[1,4,8,14][stage])throw Error('Invalid construct progression for level');
+ const rules=constructPrototypeRules,attrs=constructAttributes(stage),prof=level+(stage===3?4:2),saveProf=level+(stage===3?6:stage>=1?4:2);
+ const acProf=level+(stage===3?4:2),extraDamage=stage===3?4:stage===2?2:0;
  const weapon=(key:string,label:string,die:number,damageType:string,traits:string[],ranged=false):WeaponAttack=>({
   id:id+':'+key,name:label,group:'brawling',weaponCategory:'unarmed',attackBonus:prof+(ranged?attrs.dex:attrs.str),attackAttribute:ranged?'dex':'str',
-  handsRequired:0,attackHands:0,damageDice:advanced?2:1,damageDie:die,damageBonus:ranged?Math.floor(attrs.str/2):attrs.str,damageType,
+  handsRequired:0,attackHands:0,damageDice:stage===3?3:stage>=1?2:1,damageDie:die,damageBonus:(ranged?Math.floor(attrs.str/2):attrs.str)+extraDamage,damageType,
   propertyRunes:[],potency:0,striking:0,isRanged:ranged,reachFt:5,reload:0,traits:['Unarmed',...traits],...(ranged?{rangeIncrementFt:30}:{})
  });
- const ranks=constructSkillRanks(choice,advanced);
- const skills:Partial<Record<SkillKey,number>>={acrobatics:prof+attrs.dex,athletics:prof+attrs.str};
+ const ranks=constructSkillRanks(choice,stage);
+ const skills:Partial<Record<SkillKey,number>>={acrobatics:level+ranks.acrobatics!+attrs.dex,athletics:level+ranks.athletics!+attrs.str};
  if(ranks.intimidation!==undefined)Object.assign(skills,{intimidation:level+ranks.intimidation+attrs.cha,stealth:level+ranks.stealth!+attrs.dex,survival:level+ranks.survival!+attrs.wis});
  const weapons=[weapon('primary','Mechanical Slam',8,'bludgeoning',[]),weapon('secondary','Mechanical Blade',6,choice.secondary,['Agile','Finesse'])];
  if(choice.modification==='projectile-launcher-b'||choice.modification==='projectile-launcher-p')weapons.push(weapon('projectile','Projectile Launcher',4,choice.modification==='projectile-launcher-b'?'bludgeoning':'piercing',['Propulsive'],true));
  const maxHp=rules.hpBase+(rules.hpPerLevel+attrs.con)*level;
- return {id,name:name.trim()||'Prototype',kind:'minion',subtype:advanced?'Advanced Construct':'Prototype Construct',constructAdvanced:advanced||undefined,constructPrototype:{...choice},
-  size:choice.modification==='increased-size'?'Large':choice.size,maxHp,ac:10+prof+attrs.dex,
+ return {id,name:name.trim()||'Prototype',kind:'minion',subtype:['Prototype Construct','Advanced Construct','Incredible Construct','Paragon Construct'][stage],constructAdvanced:stage>=1||undefined,constructStage:stage>=2?stage:undefined,constructPrototype:{...choice},
+  size:choice.modification==='increased-size'?'Large':choice.size,maxHp,ac:10+acProf+attrs.dex,
   speedFt:choice.modification==='accelerated-mobility'?40:rules.speed,perception:saveProf+attrs.wis,vision:choice.modification==='sensory-array'?'darkvision':'normal',
   saves:{fortitude:saveProf+attrs.con,reflex:saveProf+attrs.dex,will:saveProf+attrs.wis},skills,weapons,
   portraitColor:'#7D8796'};
@@ -82,15 +101,15 @@ export function ownedPrototype(owner:CharacterSheet,comp:CompanionProfile){
 }
 export function constructCombatFacts(owner:CharacterSheet,comp:CompanionProfile):Partial<Combatant>{
  if(!ownedPrototype(owner,comp))return {};
- const advanced=ownsAdvancedConstruct(owner)===true;
- const skillRanks=constructSkillRanks(comp.constructPrototype!,advanced);
- return {constructAdvanced:advanced||undefined,constructPrototype:{...comp.constructPrototype!},constructBreakage:comp.constructBreakage?{...comp.constructBreakage,breakRounds:[...comp.constructBreakage.breakRounds]}:undefined,vision:comp.constructPrototype?.modification==='sensory-array'?'darkvision':'normal',traits:['construct','minion'],immunities:[...constructPrototypeRules.immunities],playerAttributes:constructAttributes(advanced),skillRanks};
+ const stage=acquiredConstructStage(owner);
+ const skillRanks=constructSkillRanks(comp.constructPrototype!,stage);
+ return {constructAdvanced:stage>=1||undefined,constructStage:stage>=2?stage:undefined,constructPrototype:{...comp.constructPrototype!},constructBreakage:comp.constructBreakage?{...comp.constructBreakage,breakRounds:[...comp.constructBreakage.breakRounds]}:undefined,vision:comp.constructPrototype?.modification==='sensory-array'?'darkvision':'normal',traits:['construct','minion'],immunities:[...constructPrototypeRules.immunities],playerAttributes:constructAttributes(stage),skillRanks};
 }
 export function isPrototypeConstruct(a:Partial<Pick<Combatant,'constructPrototype'|'companionKind'|'masterCombatantId'|'isSummoned'>>){
  return a.companionKind==='minion'&&!!a.masterCombatantId&&!a.isSummoned&&validConstructChoice(a.constructPrototype);
 }
 export function isOwnedConstructInnovation(state:readonly Combatant[],owner:Combatant,target:Combatant){
- return ownsConstructInnovation(owner)&&isPrototypeConstruct(target)&&!!target.constructAdvanced===(ownsAdvancedConstruct(owner)===true)&&JSON.stringify(selectedConstructChoice(owner))===JSON.stringify(target.constructPrototype)&&target.masterCombatantId===owner.id&&
+ return ownsConstructInnovation(owner)&&isPrototypeConstruct(target)&&projectedConstructStage(target)===acquiredConstructStage(owner)&&!!target.constructAdvanced===(acquiredConstructStage(owner)>=1)&&JSON.stringify(selectedConstructChoice(owner))===JSON.stringify(target.constructPrototype)&&target.masterCombatantId===owner.id&&
   state.filter(c=>c.masterCombatantId===owner.id&&isPrototypeConstruct(c)).length===1;
 }
 /** Independent construct HP can use ordinary damage settlement without
@@ -109,7 +128,7 @@ export function independentConstructDamageRecipient(state:readonly Combatant[],t
  * No generic Propulsive support for arbitrary player weapon records. */
 export function prototypeProjectile(a:Combatant,w:WeaponAttack){
  if(!isPrototypeConstruct(a)||!a.id.startsWith('comb-comp-')||!validConstructChoice(a.constructPrototype))return false;
- const expected=createPrototypeConstruct(a.id.slice('comb-comp-'.length),a.name,a.level,a.constructPrototype,a.constructAdvanced===true).weapons.find(x=>x.isRanged);
+ const expected=createPrototypeConstruct(a.id.slice('comb-comp-'.length),a.name,a.level,a.constructPrototype,projectedConstructStage(a)).weapons.find(x=>x.isRanged);
  if(!expected||a.weapons.filter(x=>x.id===w.id).length!==1)return false;
  return w.id===expected.id&&w.isRanged&&w.reload===0&&w.rangeIncrementFt===expected.rangeIncrementFt&&w.weaponCategory==='unarmed'&&w.attackAttribute==='dex'&&w.damageDice===expected.damageDice&&w.damageDie===4&&w.damageType===expected.damageType&&w.damageBonus===expected.damageBonus&&w.attackBonus===expected.attackBonus&&!w.propertyRunes.length&&!w.damageComponents?.length&&!w.attackEffects?.length&&w.traits.length===expected.traits.length&&expected.traits.every(t=>w.traits.includes(t));
 }
