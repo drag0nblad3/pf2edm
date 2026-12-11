@@ -2,6 +2,7 @@ import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import type {ActionInstance,RandomSource,StateChange,RuleEvent} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
 import {publishedAffliction} from '../imports/publishedAfflictions';
+import {publishedManeuverWeapon} from './publishedManeuverSources';
 import {monsterSaveOwnershipIssue} from '../imports/monsterSaveModifiers';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {resolveRolledEffectSave} from '../combat/statistics';
@@ -16,7 +17,9 @@ function sourceFor(a:Combatant,w:WeaponAttack){
  if(!root||monsterSaveOwnershipIssue(a)||a.side!=='enemy')return;
  const b=publishedAffliction(root.parentId);
  if(!b||!('strikeId' in b.source)||b.source.strikeId!==w.id||w.isRanged||
-  w.attackEffects?.length!==1||w.attackEffects[0]!==b.source.slug||a.weapons.filter(v=>v.id===w.id).length!==1)return;
+  a.weapons.filter(v=>v.id===w.id).length!==1)return;
+ const expected='attackEffects' in b.source?b.source.attackEffects??[b.source.slug]:[b.source.slug];
+ if(JSON.stringify(w.attackEffects)!==JSON.stringify(expected)||expected.some(effect=>effect!==b.source.slug&&(effect!=='grab'||!publishedManeuverWeapon(a,w,'grab'))))return;
  return {...b,sourceItemId:b.source.rootId+'/item:'+b.source.itemId};
 }
 export function planStrikeAffliction(a:Combatant,w:WeaponAttack,t:Combatant,g:StrikeGeometry,mode:string,actionId:string):StrikeAfflictionPlan|undefined{
