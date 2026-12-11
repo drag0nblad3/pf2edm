@@ -5,7 +5,7 @@ import {reviewedMutagens} from './reviewedMutagenLifecycle';
 
 // Reviewed archive activation rows. The native healing primitive owns the
 // HP change, the elapsed clock owns expiry, and the numeric stack owns bonuses.
-type DoseDefinition={formula?:string;bonus:number;seconds:number;traits:readonly string[];fortitudeOnly?:true;landSpeed?:true;resistanceType?:string;darkvision?:true;willBonus?:true;fearBonus?:number;fearSuccessUpgrade?:true;targetingRange?:number;swimSpeed?:number;temporaryHp?:true;fastHealing?:true;perceptionBonus?:true;discoveryBonus?:number;targetingConcealment?:true;climbSpeed?:number;swimEqualsLand?:true;afflictionSave?:true;devilSave?:true;stoneBody?:true;juggernautHp?:number;fortitudeUpgrade?:'success'|'both';quicksilverSpeed?:number};
+type DoseDefinition={formula?:string;bonus:number;seconds:number;traits:readonly string[];fortitudeOnly?:true;landSpeed?:true;resistanceType?:string;darkvision?:true;willBonus?:true;fearBonus?:number;fearSuccessUpgrade?:true;targetingRange?:number;swimSpeed?:number;temporaryHp?:true;fastHealing?:true;perceptionBonus?:true;discoveryBonus?:number;targetingConcealment?:true;climbSpeed?:number;swimEqualsLand?:true;afflictionSave?:true;devilSave?:true;stoneBody?:true;juggernautHp?:number;fortitudeUpgrade?:'success'|'both';quicksilverSpeed?:number;bombCoverReduction?:true};
 const definitions:Readonly<Record<string,DoseDefinition>>={
  ...Object.fromEntries(Object.entries(reviewedMutagens).map(([id,d])=>[id,{bonus:d.value,seconds:d.seconds,traits:[],...(d.family==='stone-body'?{stoneBody:true as const}:d.family==='quicksilver'?{quicksilverSpeed:d.speedBonus}:{juggernautHp:d.temporaryHp,fortitudeUpgrade:d.fortitudeUpgrade})}])),
  'equipment:hDLbR56Id2OtU318':{formula:'1d6',bonus:1,seconds:600,traits:['disease','poison']},
@@ -46,6 +46,8 @@ const definitions:Readonly<Record<string,DoseDefinition>>={
  'equipment:zM9VX3QwM81DzDUA':{bonus:1,seconds:3600,traits:[],willBonus:true,fearBonus:2},
  'equipment:oCuwJ9IUDAuzsUwa':{bonus:2,seconds:3600,traits:[],willBonus:true,fearBonus:3},
  'equipment:sWPkbSlWAEAStBqD':{bonus:3,seconds:3600,traits:[],willBonus:true,fearBonus:4,fearSuccessUpgrade:true},
+ 'equipment:T4ouD4mVFHA3EHs6':{bonus:1,seconds:300,traits:[],bombCoverReduction:true},
+ 'equipment:lasqzrPVEHI5MkQd':{bonus:2,seconds:300,traits:[],bombCoverReduction:true},
  'equipment:bQPRKEpnLakJBAAh':{bonus:1,seconds:60,traits:[],targetingRange:30},
  'equipment:zcJgT5RS8p2MEbOB':{bonus:20,seconds:600,traits:[],swimSpeed:20},
  'equipment:V35j3JEJMUbuJZNX':{bonus:2,seconds:60,traits:[],temporaryHp:true},
@@ -223,4 +225,9 @@ export function timedConsumableFullHealthGrants(conditions:readonly ConditionIns
 export function timedConsumableDexAttackModifiers(conditions:readonly ConditionInstance[],attribute:string|undefined):NumericModifier[]{
  if(attribute!=='dex')return [];
  return conditions.flatMap(c=>{const d=reviewedGrant(c);return d?.quicksilverSpeed?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:[];});
+}
+
+/** A source-validated reduction of cover, not a general attack bonus. */
+export function timedConsumableBombCoverReduction(conditions:readonly ConditionInstance[]):number{
+ return Math.max(0,...conditions.flatMap(c=>{const d=reviewedGrant(c);return d?.bombCoverReduction?[d.bonus]:[];}));
 }

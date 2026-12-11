@@ -1,4 +1,5 @@
-import {timedConsumableFearSuccessUpgrade,timedConsumablePerceptionModifiers,timedConsumableSkillModifiers,timedConsumableScopedSaveModifiers,timedConsumableSaveDrawbacks,timedConsumableFortitudeDegree,timedConsumableDexAttackModifiers,type AfflictionSaveContext} from '../integration/timedConsumableEffects';
+import {timedConsumableFearSuccessUpgrade,timedConsumablePerceptionModifiers,timedConsumableSkillModifiers,timedConsumableScopedSaveModifiers,timedConsumableSaveDrawbacks,timedConsumableFortitudeDegree,timedConsumableDexAttackModifiers,timedConsumableBombCoverReduction,type AfflictionSaveContext} from '../integration/timedConsumableEffects';
+import {lookupEquipment,isPublishedBomb} from '../../equipmentCompendium';
 import {armorSkillCandidates,armorSaveCandidates} from '../../armorCheckRules';
 import {weaponParryAC} from '../traits/weaponParry';
 import type {CompiledEffectClockContext} from '../effects/compiledEffects';
@@ -184,7 +185,7 @@ export function getEffectiveAC(
   attacker: Combatant | null,
   allCombatants: Combatant[],
   tileMap: Map<string, GridTile>,
-  opts?: { ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; activityOffGuard?:boolean; trapAttack?:boolean; ignoreLesserCover?:boolean; effectClock?:CompiledEffectClockContext; extraModifiers?:readonly NumericModifier[]; modifierAdjustments?:readonly NumericModifierAdjustment[] }
+  opts?: { ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; activityOffGuard?:boolean; trapAttack?:boolean; ignoreLesserCover?:boolean; bombSourceId?:string; effectClock?:CompiledEffectClockContext; extraModifiers?:readonly NumericModifier[]; modifierAdjustments?:readonly NumericModifierAdjustment[] }
 ) {
   const {offGuard,flanked}=isOffGuardAgainst(target,attacker,allCombatants,opts?.ranged===false&&!opts?.area);
   const isOffGuard=offGuard||opts?.activityOffGuard===true;
@@ -237,6 +238,10 @@ export function getEffectiveAC(
     else coverBonus = Math.max(coverBonus, 2);
   }
   if(opts?.ignoreLesserCover&&coverBonus===1)coverBonus=0;
+  if(attacker&&opts?.ranged&&!opts.area&&opts.bombSourceId){
+    const bomb=lookupEquipment(opts.bombSourceId);
+    if(isPublishedBomb(bomb)&&bomb.t.includes('alchemical'))coverBonus=Math.max(0,coverBonus-timedConsumableBombCoverReduction(attacker.conditions));
+  }
   if(coverBonus>0)candidates.push({source:'Cover',type:'circumstance',value:coverBonus});
   const resolved=stackModifiers([...candidates,...(opts?.extraModifiers??[])],opts?.modifierAdjustments);
   const applied=resolved.trace.filter(t=>t.applied).map(t=>t.modifier);
