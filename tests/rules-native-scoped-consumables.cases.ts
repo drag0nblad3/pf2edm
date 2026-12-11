@@ -155,7 +155,12 @@ for(const [id,resistance,seconds] of [['5ftFTiKY0BMvhzL9',5,600],['FZ6SMwiei6NnE
  assert.equal(after.currentHp,owner.currentHp);
  assert.equal(after.actionsRemaining,2);
  assert.equal(after.consumables?.[0].usedThisSession,1);
- const other=timedConsumableGrant({...dose,equipmentSourceId:'equipment:5ftFTiKY0BMvhzL9'},120,owner.id)!;
+ for(const type of ['piercing','slashing','bludgeoning','fire'] as const){
+  const baseline=resolveDamagePackets(owner,[{type,amount:20}]).total;
+  assert.equal(resolveDamagePackets(after,[{type,amount:20}]).total,baseline-(['piercing','slashing'].includes(type)?resistance:0));
+ }
+ assert.equal(probePartyConsumables({...owner,sourceCharacterId:'stone-body-probe'},geometry.encounter)[0].activationVerified,true);
+ const other=timedConsumableGrant(dose,60,owner.id)!;
  const original={...owner,conditions:[other,{name:'Frightened' as const,value:1}]};
  const failed=planReviewedMutagenReplacement(original.conditions,effect,1);
  assert.equal(failed.apply,false);assert.deepEqual(failed.conditions,original.conditions);
@@ -167,7 +172,13 @@ for(const [id,resistance,seconds] of [['5ftFTiKY0BMvhzL9',5,600],['FZ6SMwiei6NnE
   const recipient=contested.result.snapshot.state[0];
   assert.equal(activeReviewedMutagens(recipient.conditions).length,1);
   assert.equal(activeReviewedMutagens(recipient.conditions)[0].sourceId,expected);
+  assert.equal(activeReviewedMutagens(recipient.conditions)[0].expiresAtSeconds,natural===1?60+seconds:120+seconds);
   assert.equal(recipient.consumables?.[0].usedThisSession,1);
  }
 }
 console.log('Stone Body native grants, drawbacks, expiration and counteract receipt settlement');
+
+const lower=timedConsumableGrant({...item,healFormula:undefined,equipmentSourceId:'equipment:5ftFTiKY0BMvhzL9'},120,actor.id)!;
+const higher=timedConsumableGrant({...item,healFormula:undefined,equipmentSourceId:'equipment:cqTCg6C0lvYUKQmx'},120,actor.id)!;
+assert.equal(planReviewedMutagenReplacement([higher],lower,20).apply,false,'rank gap prevents even a critical-success replacement');
+assert.equal(planReviewedMutagenReplacement([lower],higher,1).apply,true,'failure can counteract a much lower rank');
