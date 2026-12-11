@@ -110,3 +110,9 @@ export const fixedAncestrySkillGrants:readonly {feat:string;sourceId:string;skil
 export function ownedFixedAncestrySkillGrants(feats:readonly ImportedFeat[]){
  return fixedAncestrySkillGrants.filter(row=>ownedFixedAncestrySource(feats,20,row,skillGrantRevision)&&!isDniFeat(row.grant));
 }
+
+/** Fixed bonus feats that do not confer skill training. */
+export function ownedFixedAncestryBonusGrants(feats:readonly ImportedFeat[]){
+ const rows=[{feat:'Appraiser’s Eye',sourceId:'feats:NgPNbMSlcuYOXZRW',grant:'Quick Identification'}];
+ return rows.filter(row=>ownedFixedAncestrySource(feats,20,row,skillGrantRevision)&&!isDniFeat(row.grant));
+}
