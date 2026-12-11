@@ -57,6 +57,12 @@ export function nooseCheckpointIssue(session:SessionModule,p:SavedSessionProgres
  !Number.isSafeInteger(e.objectHp)||e.objectHp<=0||e.objectHp>mechanism.maxHp||!s.state.some(a=>a.id===e.turnOwnerId)||new Set(s.state.map(a=>a.id)).size!==s.state.length||
  s.state.some(a=>!a.sourceCharacterId||!ids.includes(a.sourceCharacterId)||a.id!=='comb-pc-'+a.sourceCharacterId||a.currentHp!==p.partyHp[a.sourceCharacterId]||!eq(a.conditions,p.partyConditions?.[a.sourceCharacterId]??[]))||!hold(actor)||h?.phase!=='spent'||h.targetId!==actor.id||!r||h.transactionId!==r.request.id||
  !s.receipts.some(x=>eq(x,r))||r.request.actionId!==placement.triggerId)return 'Invalid noose checkpoint';
+ let hp=mechanism.maxHp;
+ for(const receipt of s.receipts)for(const change of receipt.changes??[])if(change.type==='hazard.object-damage'){
+  if(change.entityId!==placement.placementId+':mechanism'||change.source.id!==placement.sourceId||change.data.oldHp!==hp||typeof change.data.newHp!=='number'||!Number.isSafeInteger(change.data.newHp)||change.data.newHp<1||change.data.newHp>hp||change.data.destroyed!==false)return 'Invalid noose object durability';
+  hp=change.data.newHp;
+ }
+ if(hp!==e.objectHp)return 'Invalid noose object durability';
 }
 export function planNooseAction(session:SessionModule,progress:SavedSessionProgress,party:readonly CharacterSheet[],action:NooseAction,tx:string,random:RandomSource){
  const scene=session.nodes[progress.currentNodeId],definition=scene?.type==='exploration'?bound(scene):undefined;
