@@ -1,4 +1,7 @@
 import {timedConsumableSpeedModifiers,timedConsumableClimbSpeed,timedConsumableSwimEqualsLand,timedConsumableAllSpeedModifiers} from '../integration/timedConsumableEffects';
+import {constructClimbSpeed,constructFlySpeed} from '../integration/constructCompanion';
+import {innovationArmorModifiers} from '../integration/inventorArmorInnovation';
+import {hasSuccessfulOverdrive} from '../integration/inventorOverdriveState';
 import {liveCompiledModifiers} from '../integration/liveCompiledEffects';
 import {stackModifiers} from '../resolution/modifiers';
 import {reviewedSwimSpeed,waterFootprint,canUseSwim} from './waterMovement';
@@ -21,7 +24,7 @@ import { hasReviewedWispImmunity } from '../integration/wispSpellImmunity';
 /** Exact pinned Monster Core actor KgJq51AeYrENo3Db has land Speed 0
  * and fly Speed 50. Only acquired, source-verified actors receive it. */
 export function reviewedFlySpeed(actor:Combatant):number|undefined{
-  return hasReviewedWispImmunity(actor)?50:undefined;
+  return hasReviewedWispImmunity(actor)?50:constructFlySpeed(actor);
 }
 /** Binary airborne movement: terrain reference follows the map, without an altitude field.
  * The reviewed fly-only source ignores ground hazards and terrain penalties. */
@@ -76,14 +79,16 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   const isFlying=mode!=='crawl'&&(mode==='fly'||hasCondition(actor,'Flying'));
   // Encumbered: -10 ft Speed (minimum 5 ft).
   const effects=projectCombatConditions(actor);
-  const alternate=mode==='swim'?reviewedSwimSpeed(actor):mode==='climb'?timedConsumableClimbSpeed(actor.conditions):customSpeedFt;
+  const climbSpeed=mode==='climb'?constructClimbSpeed(actor):undefined;
+  const consumableClimb=mode==='climb'?timedConsumableClimbSpeed(actor.conditions):undefined;
+  const alternate=mode==='swim'?reviewedSwimSpeed(actor):mode==='climb'?(climbSpeed===undefined?consumableClimb:Math.max(climbSpeed,consumableClimb??0)):customSpeedFt;
   if(mode==='swim'&&!canUseSwim(actor))return 0;
   // The derived Swim Speed already includes live land modifiers; do not apply them twice.
   const derivedSwim=mode==='swim'&&timedConsumableSwimEqualsLand(actor.conditions)?movementAllowanceFt(actor,allCombatants,'stride'):undefined;
   if(derivedSwim!==undefined&&alternate===undefined)return derivedSwim;
   const baseSpeed = alternate ?? actor.speedFt;
   const conditionPenalties=conditionSpeedModifiers(effects).map(m=>-Math.min(0,m.value));
-  const speedMembers=[...liveCompiledModifiers(actor,'all-speeds'),...(alternate===undefined&&!isFlying?liveCompiledModifiers(actor,'land-speed'):[])];
+  const speedMembers=[...liveCompiledModifiers(actor,'all-speeds'),...(alternate===undefined&&!isFlying?[...liveCompiledModifiers(actor,'land-speed'),...innovationArmorModifiers(actor,'land-speed',hasSuccessfulOverdrive(actor))]:[])];
   const compiled=[...new Map(speedMembers.map(m=>[m.source,m])).values()];
   const legacyStatusBonus=Math.max(0,actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeed(actor,panacheSpeedBonus):0,hasCondition(actor,'Bosun Command Speed')?10:0,hasCondition(actor,'Scamper')?5:0,
     alternate===undefined&&!isFlying?nativeClassLandSpeedBonus(actor):0,
@@ -123,7 +128,7 @@ export function computeReachableCells(
   // Use the same inherited movement permission as the transactional planner.
   if(combatActionRestrictions(actor,{id:mode,traits:['move']}).length)return new Map();
 
-  if(reviewedFlySpeed(actor)!==undefined&&mode!=='fly')return new Map();
+  if(hasReviewedWispImmunity(actor)&&mode!=='fly')return new Map();
   if(mode==='swim'&&(!waterFootprint(actor,tileMap)||actor.mountedOnId||actor.mountedRiderId||hasCondition(actor,'Flying')))return new Map();
   if(mode==='crawl'&&!hasCondition(actor,'Prone'))return new Map();
   const profile=movementTraversalProfile(actor,mode,allCombatants,encounter,tileMap);
