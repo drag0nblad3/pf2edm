@@ -437,6 +437,8 @@ export interface CharacterSheet {
   inventory?: InventoryItemEntry[];
   /** Exact inventor innovation item; never derived from name or another copy. */
   weaponInnovation?:import('../../lib/rules/integration/inventorInnovation').WeaponInnovation;
+  /** Exact granted armor instance; not an inferred equipment label. */
+  armorInnovationItemId?:string;
   /** Confirmed worn item source IDs; invested is an explicit daily choice. */
   wornItemRules?: {sourceId:string;invested:boolean}[];
   /** Explicit invested held weapon for the native Summoner eidolon. */
