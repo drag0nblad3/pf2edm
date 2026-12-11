@@ -505,11 +505,12 @@ export function rescaleCompanionToLevel(
   newMasterMaxHp: number,
   newMasterAc: number,
   /** Whether the master has a Mature ... Companion feat (see hasMatureCompanionFeat). */
-  mature = comp.isMature ?? false
+  mature = comp.isMature ?? false,
+  advancedConstruct=comp.constructAdvanced===true
 ): CompanionProfile {
   const rebuilt =
     comp.kind==='minion'&&validConstructChoice(comp.constructPrototype)
-      ? createPrototypeConstruct(comp.id,comp.name,newMasterLevel,comp.constructPrototype)
+      ? createPrototypeConstruct(comp.id,comp.name,newMasterLevel,comp.constructPrototype,advancedConstruct)
       : comp.kind === 'eidolon'
       ? createEidolon(comp.subtype, newMasterLevel, newMasterMaxHp, comp.name)
       : comp.kind === 'familiar'
