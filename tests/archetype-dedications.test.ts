@@ -10,6 +10,9 @@ import { surpriseAttackApplies,strikeLethality } from '../src/lib/rules/combat/s
 import { blastDamageDice, knownKineticElements, panacheSpeedBonus, rageDamageProfile, stylishBonus, swashbucklerBravado } from '../src/lib/playerRules';
 import { combatStatusBonus } from '../src/lib/rules/integration/combatConditionModifiers';
 import type { Combatant } from '../src/types/pf2e';
+import {sentinelArmorRanks} from '../src/lib/reviewedArmorRanks';
+import {advanceVerifiedArmor} from '../src/lib/inventoryArmor';
+import {acquireAdvancementFeat,advancementFeatSlots} from '../src/lib/advancementFeatChoices';
 import {runArchetypeFollowUps} from './archetype-follow-up.cases';
 
 // ---------------------------------------------------------------- Data vs the Foundry archive
@@ -162,6 +165,32 @@ const weapon = (sheet: ReturnType<typeof build>, id: string) => sheet.weapons.fi
   const ranger = build('Ranger', 2, { armorId: 'half_plate', selectedFeats: ['Sentinel Dedication'] });
   const rangerPlain = build('Ranger', 2, { armorId: 'half_plate' }, ['Sentinel Dedication']);
   assert.equal(ranger.ac - rangerPlain.ac, 2 + 2, 'ranger already has light+medium, so heavy');
+  const feat=lookupCompendiumFeat('Sentinel Dedication')!;
+  for(const [base,built,category] of [[plain,sentinel,'medium'],[rangerPlain,ranger,'heavy']] as const){
+   for(const kind of ['class','free-archetype'] as const){
+    const index=advancementFeatSlots(base.className,2,true)!.findIndex(s=>s.kind===kind);
+    const acquired=acquireAdvancementFeat(base,{slotIndex:index,sourceId:feat.sourceId!},true);
+    assert.ok(acquired.ok,JSON.stringify(acquired));
+    assert.equal(acquired.character.ac,built.ac);
+    assert.equal(acquired.character.sheetDetails?.proficiencies?.armor?.[category],2);
+    assert.equal(acquired.character.armorPotency,base.armorPotency);
+    assert.equal(acquired.character.armorResilient,base.armorResilient);
+    assert.deepEqual(acquired.character.saves,base.saves);
+    const grant=acquired.record,owner=acquired.character;
+    assert.equal(sentinelArmorRanks(owner.className,owner.subclass,owner.level,[...owner.feats,grant]),undefined);
+    assert.equal(sentinelArmorRanks(owner.className,owner.subclass,owner.level,[{...grant,publishedFeatSourceId:'feats:forged',sourceLink:undefined}]),undefined);
+    assert.equal(sentinelArmorRanks(owner.className,owner.subclass,11,owner.feats)?.[category],category==='heavy'?4:2);
+    assert.equal(sentinelArmorRanks(owner.className,owner.subclass,13,owner.feats)?.[category],4);
+    assert.equal(sentinelArmorRanks(owner.className,owner.subclass,19,owner.feats)?.[category],category==='heavy'?6:4);
+    const advanced=advanceVerifiedArmor(owner,3,owner.attributes,0,true);
+    assert.ok(advanced);
+    assert.equal(advanced.ac,owner.ac+1);
+   }
+  }
+  const monk=build('Monk',2,{armorId:'breastplate',freeArchetypeFeats:['Sentinel Dedication']});
+  assert.deepEqual(sentinelArmorRanks('Monk',monk.subclass,17,monk.feats),{light:4,medium:4});
+  const warpriest=build('Cleric',2,{subclassName:'Warpriest',armorId:'half_plate',freeArchetypeFeats:['Sentinel Dedication']});
+  assert.deepEqual(sentinelArmorRanks('Cleric','Warpriest',2,warpriest.feats),{heavy:2});
 }
 
 // Skill dedications.
