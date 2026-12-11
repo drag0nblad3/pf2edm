@@ -92,6 +92,15 @@ const double=dispatchCombatAction(initialCombatantSnapshot([dual,armoredEnemy]),
 assert.ok(double.route.route==='resolver'&&double.route.result.status==='completed',JSON.stringify(double.route));
 assert.equal(double.snapshot.state[0].actionsRemaining,1);
 assert.equal(double.snapshot.state[0].attacksThisTurn,3);
+// A dedication alone grants the very same activity, without a synthetic
+// child feat on the saved sheet (e.g. after acquiring it during advancement).
+const dedicatedDual={...dual,level:2,feats:[classifyImportedFeat('Dual-Weapon Warrior Dedication','Archetype',2)]};
+const dedicatedDouble=dispatchCombatAction(initialCombatantSnapshot([dedicatedDual,armoredEnemy]),doubleRequest,0,outcomeGeometry,new SeededRandom(42));
+assert.equal(dedicatedDouble.snapshot.receipts[0]?.status,'completed');
+assert.equal(dedicatedDouble.snapshot.state[0].actionsRemaining,1);
+assert.equal(dedicatedDouble.snapshot.state[0].attacksThisTurn,3);
+const unlinkedDual={...dedicatedDual,feats:dedicatedDual.feats.map(f=>({...f,id:'unlinked',publishedFeatSourceId:undefined,sourceLink:undefined}))};
+assert.equal(dispatchCombatAction(initialCombatantSnapshot([unlinkedDual,armoredEnemy]),doubleRequest,0,outcomeGeometry,new SeededRandom(42)).snapshot.revision,0);
 export const doubleEvents=double.snapshot.receipts[0].events;
 const doubleChecks=doubleEvents.filter(e=>e.type==='check.before'&&e.data.kind==='attack');
 assert.equal(doubleChecks.length,2);
