@@ -32,7 +32,7 @@ function profile(rootId:string,abilities:readonly EnemyAbility[]|undefined){
  if(passive.length!==1||breath.length!==1||!exactAbility(abilities,passive[0])||!exactAbility(abilities,breath[0]))return;
  const rows=catalog.records.filter(v=>v.id===rootId+'/item:'+c.breathItem&&v.parentId===rootId&&v.name===c.breath&&v.level===root.level);
  if(rows.length!==1)return;
- const row=rows[0],policy=row.mechanics.frequency;
+ const row=rows[0],policy:unknown=row.mechanics.frequency;
  if(!validAbilityFrequency(policy)||policy==='unlimited'||policy.kind!=='recharge'||policy.clock!=='round')return;
  return {sourceId:rootId+'/item:'+c.item,key:'monster-save:'+rootId+'/'+slug(row),policy,level:root.level};
 }
