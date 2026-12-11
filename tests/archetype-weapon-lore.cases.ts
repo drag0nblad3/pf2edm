@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import type {Combatant,ImportedFeat} from '../src/types/pf2e';
+import type {CharacterBuilderDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
+import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
+import {advanceAdditionalLores,builderAdditionalLores,loreIdentity} from '../src/lib/rules/exploration/skillTrainingFeats';
+import {collectActionGrants} from '../src/lib/rules/imports/actionGrants';
+import {criticalSpecializationActive,planCriticalSpecialization} from '../src/lib/rules/integration/criticalSpecialization';
+import {advancementFeatSlots,advancementFeatCandidates,suggestAdvancementFeatChoices,settleAdvancementFeatChoices} from '../src/lib/advancementFeatChoices';
+
+type Build=(cls:string,level:number,patch:Partial<CharacterBuilderDraft>)=>ReturnType<typeof buildCharacterSheetFromDraft>;
+export function runArchetypeWeaponLoreCases(build:Build){
+ // Viking's proficiency and critical specialization are limited to the
+ // published base weapons and require the actual acquired follow-up.
+ {
+   const buildViking=(level:number,follow:boolean)=>build('Wizard',level,{trainedSkills:['athletics'],primaryWeaponId:'longsword',secondaryWeaponId:'rapier',freeArchetypeFeats:follow?['Viking Dedication','Viking Weapon Familiarity']:['Viking Dedication']});
+   const before=buildViking(4,false),after=buildViking(4,true);
+   const sword=(pc:typeof after)=>pc.weapons.find(w=>w.id==='wpn-b-longsword')!;
+   assert.ok(sword(after).attackBonus>sword(before).attackBonus);
+   assert.equal(after.weapons.find(w=>w.id==='wpn-b-rapier')?.attackBonus,before.weapons.find(w=>w.id==='wpn-b-rapier')?.attackBonus);
+   const grant=after.feats.find(f=>f.name==='Viking Weapon Familiarity')!;
+   const slots=advancementFeatSlots(before.className,before.level,true)!;
+   const index=slots.findIndex(s=>s.kind==='free-archetype');
+   assert.ok(index>=0);
+   const choice=advancementFeatCandidates(before,index,undefined,true).find(c=>c.feat.sourceId===grant.publishedFeatSourceId);
+   assert.equal(choice?.status,'eligible');
+   const suggested=suggestAdvancementFeatChoices(before,true);
+   assert.ok(suggested.ok,JSON.stringify(suggested));
+   const settled=settleAdvancementFeatChoices(before,suggested.picks.map(p=>p.slotIndex===index?{slotIndex:index,sourceId:grant.publishedFeatSourceId!}:p),true);
+   assert.ok(settled.ok,JSON.stringify(settled));
+   assert.equal(sword(settled.character).attackBonus,sword(after).attackBonus);
+   assert.equal(settled.character.hasShieldBlock,true);
+   const combat=(pc:typeof after)=>({...pc,side:'pc',conditions:[],criticalSpecializationFromClass:false,hasCritSpecialization:false}) as unknown as Combatant;
+   assert.ok(collectActionGrants(combat(after)).some(g=>g.actionId==='reaction:shield-block'));
+   assert.equal(criticalSpecializationActive(combat(after),sword(after)),false);
+   const five=buildViking(5,true),actor=combat(five),target={...actor,id:'target',side:'enemy' as const};
+   assert.equal(criticalSpecializationActive(actor,sword(five)),true);
+   assert.equal(planCriticalSpecialization(actor,target,sword(five),()=>10).conditions.some(c=>c.name==='Off-Guard'),true);
+   const bad={...sword(five),equipmentSourceId:'equipment:forged'};
+   assert.equal(criticalSpecializationActive(actor,bad),false);
+   assert.equal(criticalSpecializationActive({...actor,feats:actor.feats?.filter(f=>f.name!=='Viking Dedication')},sword(five)),false);
+ }
+ // A dedication's fixed Additional Lore grants are separate owned benefits,
+ // not one unparameterized skill feat. Check builder and progression paths.
+ for(const [level,rank] of [[2,2],[3,4],[7,6],[15,8]] as const){
+   const pc=build('Fighter',level,{trainedSkills:['athletics'],freeArchetypeFeats:['Viking Dedication']});
+   for(const name of ['sailing','warfare']){
+     const rows=pc.lores.filter(l=>loreIdentity(l.name)===name);
+     assert.equal(rows.length,1,name);
+     assert.equal(rows[0].profRank,rank,name+' level '+level);
+     assert.equal(rows[0].modifier,pc.attributes.int+level+rank);
+   }
+   if(level!==15){
+     const next=level===2?3:level===3?7:15;
+     // Exercise actual consecutive transitions at each rank boundary.
+     const previous=build('Fighter',next-1,{trainedSkills:['athletics'],freeArchetypeFeats:['Viking Dedication']});
+     const advanced=advanceAdditionalLores(previous,next,0);
+     for(const name of ['sailing','warfare'])assert.equal(advanced.find(l=>loreIdentity(l.name)===name)?.profRank,next===3?4:next===7?6:8);
+   }
+ }
+ {
+   const pc=build('Fighter',2,{trainedSkills:['athletics'],freeArchetypeFeats:['Viking Dedication']});
+   const root=pc.feats.find(f=>f.name==='Viking Dedication')!;
+   const source=lookupCompendiumFeat('Gladiator Dedication')!;
+   const gladiator:ImportedFeat={...root,name:source.n,id:'gladiator-lore-fixture',publishedFeatSourceId:source.sourceId,sourceLink:undefined};
+   const projected=builderAdditionalLores([gladiator],[{name:'Gladiatorial Lore',profRank:2,modifier:9}],7,0);
+   assert.deepEqual(projected,[{name:'Gladiatorial Lore',profRank:6,modifier:13}]);
+   assert.deepEqual(builderAdditionalLores([{...root,publishedFeatSourceId:'feats:forged',sourceLink:undefined}],[],7,0),[]);
+   assert.deepEqual(builderAdditionalLores([root,root],[],7,0),[]);
+   const missing={...pc,lores:pc.lores.filter(l=>loreIdentity(l.name)!=='sailing')};
+   assert.equal(advanceAdditionalLores(missing,3,0).find(l=>loreIdentity(l.name)==='sailing')?.profRank,4);
+ }
+
+}
