@@ -1,6 +1,6 @@
 {
   "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
-  "status": "staged-not-admitted",
+  "status": "native-candidate",
   "items": [
     {
       "sourceId": "equipment:GS4YvQieBS11JNYR",
@@ -50,7 +50,8 @@
             "effect": "expire-own-dose"
           }
         ]
-      }
+      },
+      "dc": 15
     },
     {
       "sourceId": "equipment:xY2MogTwH9Fd8UPG",
@@ -100,7 +101,8 @@
             "effect": "expire-own-dose"
           }
         ]
-      }
+      },
+      "dc": 18
     },
     {
       "sourceId": "equipment:WuzLBK78DgIt8SsN",
@@ -150,7 +152,8 @@
             "effect": "expire-own-dose"
           }
         ]
-      }
+      },
+      "dc": 28
     },
     {
       "sourceId": "equipment:M4ZOHOlne43ArjOC",
@@ -200,7 +203,8 @@
             "effect": "expire-own-dose"
           }
         ]
-      }
+      },
+      "dc": 36
     }
   ]
 }
