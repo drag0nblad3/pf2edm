@@ -9,6 +9,8 @@ import { resolveSpellEntry } from './pf2eCompendium';
 import type { NumericModifier } from './rules/resolution/modifiers';
 import { normalizeRulesName, listCompendiumFeats, lookupCompendiumFeat } from './pf2eRulesCompendium';
 import {archetypeWeaponCategory} from './rules/imports/archetypeWeaponRules';
+import fixedLoreCatalog from '../data/compendium/ancestry-fixed-lore-grants.json';
+import {isDniFeat} from './compendium/contentDni';
 /** Native builder grants require an assigned ancestry acquisition. No source
  * approval is inferred from a display name on an arbitrary imported sheet. */
 export const hasNativeAncestryFeat=(feats:readonly ImportedFeat[],name:string)=>
@@ -53,9 +55,26 @@ const loreRows:readonly {feat:string;name:string;skills:readonly SkillKey[]}[]=[
   {feat:'Dragon Lore',name:'Dragon Lore',skills:['diplomacy','intimidation']},
   {feat:'Duskwalker Lore',name:'Boneyard Lore',skills:['medicine','religion']},
 ];
+/** Source-reviewed fixed acquisitions. The character builder has already
+ * validated ancestry/heritage eligibility and assigned the ancestry slot.
+ * Exact identity, rather than an arbitrary matching display name, owns the grant. */
+export function ownedFixedAncestryLore(feats:readonly ImportedFeat[],level:number){
+ return fixedLoreCatalog.records.flatMap(row=>{
+   if(isDniFeat(row.feat,row.sourceId))return [];
+   const root=feats.find(f=>f.category==='Ancestry'&&!!f.slot&&f.name===row.feat&&
+     Number.isSafeInteger(f.level)&&f.level>=1&&f.level<=level&&
+     (f.sourceLink?f.sourceLink.documentId===row.sourceId&&f.sourceLink.revision===fixedLoreCatalog.revision&&
+       (!f.publishedFeatSourceId||f.publishedFeatSourceId===row.sourceId):f.publishedFeatSourceId===row.sourceId));
+   return root?[{...row,skills:row.skills as SkillKey[],root}]:[];
+ });
+}
 export function ancestryLoreGrants(feats:readonly ImportedFeat[],level:number,int:number){
   const profRank:ProficiencyRank=level>=15?8:level>=7?6:level>=3?4:2;
   const rows=loreRows.filter(r=>hasNativeAncestryFeat(feats,r.feat)).map(r=>({...r,profRank,modifier:int+level+profRank}));
+  for(const row of ownedFixedAncestryLore(feats,level)){
+    const rank:ProficiencyRank=row.additional?profRank:2;
+    rows.push({feat:row.feat,name:row.name,skills:row.skills,profRank:rank,modifier:int+level+rank});
+  }
   const obsession=feats.find(f=>f.category==='Ancestry'&&!!f.slot&&normalizeRulesName(f.name)==='gnome obsession');
   const name=normalizeObsessionLore(obsession?.extra);
   if(name)rows.push({feat:'Gnome Obsession',name,skills:[],profRank,modifier:int+level+profRank});
@@ -67,7 +86,7 @@ export function ancestryTrainingPlan(base:Iterable<SkillKey>,heritage:readonly S
  let replacements=0;
  for(const s of heritage){if(locked.has(s)&&replaceableHeritage.includes(s))replacements++;else locked.add(s);}
  const fallbackFeats:AncestryBonusGrant[]=[];
- for(const lore of ancestryLoreGrants(feats,1,0))for(const skill of lore.skills){
+ for(const lore of ancestryLoreGrants(feats,20,0))for(const skill of lore.skills){
    if(locked.has(skill))replacements++;else locked.add(skill);
  }
  for(const row of ancestryTrainingRows){
