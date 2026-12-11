@@ -1,5 +1,5 @@
 import {FIRST_AID} from '../lib/rules/integration/nativeFirstAid';
-import {TREAT_CONDITION} from '../lib/rules/integration/nativeConditionTreatment';
+import {TREAT_CONDITION,PREPARE_CONDITION} from '../lib/rules/integration/nativeConditionTreatment';
 import {DOCTORS_VISITATION,DOCTORS_CONDITION_VISIT,DOCTORS_FIRST_AID_VISIT} from '../lib/rules/integration/medicActions';
 import {BATTLE_MEDICINE} from '../lib/rules/integration/nativeBattleMedicine';
 import {presentDamageActivityEvent} from './presentDamageActivityEvent';
@@ -151,6 +151,9 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
         const target=combatantSnapshot.state.find(c=>c.id===receipt.request.targetIds[0]);
         const action=receipt.request.actionId===DOCTORS_FIRST_AID_VISIT?"Doctor's Visitation · First Aid (2◆)":"Administer First Aid (2◆)";
         pushLog({actorName:actor.name,side:actor.side,action,detail:check&&target?target.name+' · '+String(check.data.mode)+' · Medicine '+String(check.data.total)+' vs DC '+String(check.data.dc)+' · '+degreeLabel(check.data.degree as DegreeOfSuccess)+(check.data.recovery?' · bleeding stopped':check.data.damage?' · '+check.data.damage+' bleed damage':''):'First Aid interrupted.',...(check?{degree:check.data.degree as DegreeOfSuccess}:{})});
+      }
+      else if(receipt.request.actionId===PREPARE_CONDITION){
+        pushLog({actorName:actor.name,side:actor.side,action:'Preventative Treatment (2◆)',detail:receipt.status==='completed'?'Prepared '+String(receipt.request.choices?.conditionId)+' for one minute (secret check).':'Treatment interrupted.'});
       }
       else if(receipt.request.actionId===TREAT_CONDITION||receipt.request.actionId===DOCTORS_CONDITION_VISIT){
         const check=receipt.events.find(e=>e.type==='check.degree'&&e.data.kind==='condition-treatment');

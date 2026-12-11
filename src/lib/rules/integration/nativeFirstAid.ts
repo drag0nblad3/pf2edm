@@ -20,7 +20,7 @@ import type {GroundGeometry} from './groundMovement';
 
 export const FIRST_AID='basic:administer-first-aid',FIRST_AID_TREATMENT='medicine.first-aid';
 type AidMode='stabilize'|'stop-bleeding';
-const source={id:FIRST_AID,kind:'skill' as const,name:'Administer First Aid'};
+const source={id:'actions:MHLuKy4nQO2Z4Am1',kind:'skill' as const,name:'Administer First Aid'};
 const traits=['manipulate'];
 export const firstAidDefinition:ActionDefinition={
  id:FIRST_AID,source,automation:'automated',traits:{action:traits.map(id=>({id}))},

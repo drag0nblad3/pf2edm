@@ -7,6 +7,7 @@ export type { Combatant } from './combatant';
 // ---------- Tactical Combat & 24x30 Flip-Mat Types ----------
 
 export type ConditionName =
+  | 'Preventative Treatment'
   | 'Affliction'
   | 'Distracting Feint'
   | 'Off-Guard'
@@ -227,6 +228,8 @@ export interface ConditionInstance {
   spellDC?: number;
   /** Original effect rank and DC, carried by the effect owner for counteract checks. */
   counteractTarget?: import('../../lib/rules/effects/counteract').CounteractTarget;
+  /** Secret check snapshot, consumed at the next matching condition grant. */
+  preparedConditionTreatment?: import('../../lib/rules/effects/conditionTreatment').PreparedConditionTreatment;
   affectedIds?: string[];
   /** Single temporary size transformation; the natural size is restored on expiry. */
   sizeChange?: { originalSize?: Combatant['size']; originalSpaceSquares?:number; reachBonusFt:number; meleeDamageBonus:number };

@@ -40,7 +40,9 @@ import {previewBattleMedicine,planBattleMedicine,settleBattleMedicineUse} from '
 import {initializeCombatants} from '../src/lib/combatEngine';
 import type {CombatEncounterData} from '../src/types/pf2e';
 import {conditionTreatmentChoices} from '../src/lib/rules/integration/nativeConditionTreatment';
-import {firstAidRequest,doctorsFirstAidVisitRequest,doctorsConditionVisitRequest,treatConditionRequest,doctorsVisitationRequest,battleMedicineRequest,dispatchCombatAction,initialCombatantSnapshot,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
+import {settleCombatConditionGrants} from '../src/lib/rules/integration/combatConditionGrants';
+import {advanceElapsedConditions} from '../src/lib/rules/integration/elapsedConditions';
+import {preventativeTreatmentRequest,firstAidRequest,doctorsFirstAidVisitRequest,doctorsConditionVisitRequest,treatConditionRequest,doctorsVisitationRequest,battleMedicineRequest,dispatchCombatAction,initialCombatantSnapshot,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
 import {applyBattleMedicineChange} from '../src/lib/rules/integration/nativeBattleMedicine';
 import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/starter';
 {
@@ -119,6 +121,17 @@ import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/s
  assert.equal(treated.state.find(c=>c.id===healer.id)?.actionsRemaining,1);
  assert.equal(treated.state.find(c=>c.id===p.id)?.conditions.find(c=>c.applicationId==='cast1')?.value,1);
  assert.equal(treated.state.find(c=>c.id===p.id)?.conditions.find(c=>c.applicationId==='cast2')?.value,2);
+ const preventiveMedic={...healer,level:8,feats:[...healer.feats,classifyImportedFeat('Preventative Treatment','Archetype',8)]};
+ const preventative=preventativeTreatmentRequest('prevent-clumsy',preventiveMedic.id,p.id,'Clumsy');
+ const prepared=dispatchCombatAction(initialCombatantSnapshot([preventiveMedic,p]),preventative,0,geometry,{next:()=>0.45}).snapshot;
+ assert.equal(prepared.receipts[0]?.status,'completed');
+ assert.equal(prepared.state[0].actionsRemaining,1);
+ assert.ok(!prepared.receipts[0].events.some(e=>e.type==='check.degree'));
+ assert.equal(prepared.state[1].conditions.find(c=>c.name==='Preventative Treatment')?.expiresAtSeconds,60);
+ const granted=settleCombatConditionGrants(prepared.state,p.id,[patientWithCondition.conditions.find(c=>c.applicationId==='cast1')!]);
+ assert.equal(granted[1].conditions.find(c=>c.applicationId==='cast1')?.value,1);
+ assert.equal(granted[1].conditions.some(c=>c.name==='Preventative Treatment'),false);
+ assert.equal(advanceElapsedConditions(prepared.state[1].conditions,60).some(c=>c.name==='Preventative Treatment'),false);
  const conditionDoctor={...healer,feats:[...healer.feats,classifyImportedFeat("Doctor's Visitation",'Archetype',4)]};
  const remoteCondition={...patientWithCondition,x:4};
  const movingTreatment=doctorsConditionVisitRequest('visit-condition',conditionDoctor.id,remoteCondition.id,3,1,treatments[0].id);
