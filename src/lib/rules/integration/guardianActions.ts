@@ -1,7 +1,9 @@
 import type {Combatant,CombatEncounterData,GridTile,MapLightSource,DarknessZone,DamagePacket} from '../../../types/pf2e';
 import {characterSourceRevision,classLevelFeatureRequirements} from '../../characterSourceFacts';
 import {exclusiveScopedEffect,replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
-import {combatActionRestrictions} from './combatConditionProjection';
+import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
+import {actionDisruption} from '../effects/conditionChecks';
+import {combatLightsForState} from './wispAbilities';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {guardianRestrictedReactionEligible,spendGuardianRestrictedReaction} from './guardianReactionTime';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
@@ -20,26 +22,38 @@ export const INTERCEPT_ATTACK='actions:vhO1f7oTD2s3Ncg9';
 function owns(actor:Combatant,sourceId:string,parentId:string,actions:1|'reaction'){
  if(characterSourceRevision!==revision||actor.side!=='pc'||actor.className!=='Guardian'||actor.level<1)return false;
  const parent=classLevelFeatureRequirements('Guardian',1)?.find(g=>g.sourceId===parentId);
- return !!parent&&!!actor.feats?.some(f=>f.id==='class-edge:'+parent.classId+':'+parent.edge+':grant:'+sourceId&&f.publishedFeatSourceId===sourceId&&f.actions===actions&&f.level===1);
+ if(!parent||actor.masterCombatantId)return false;
+ const prefix='class-edge:'+parent.classId+':'+parent.edge;
+ const exact=(id:string,doc:string,cost:1|'reaction'|'passive')=>actor.feats?.filter(f=>f.id===id&&f.publishedFeatSourceId===doc&&f.actions===cost&&f.level===1&&(!f.sourceLink||f.sourceLink.documentId===doc&&f.sourceLink.revision===revision)).length===1;
+ return exact(prefix,parentId,'passive')&&exact(prefix+':grant:'+sourceId,sourceId,actions);
 }
 const ownsTaunt=(actor:Combatant)=>owns(actor,TAUNT,'class-features:e6PhXRpuyZkVoCQb',1);
 const ownsIntercept=(actor:Combatant)=>owns(actor,INTERCEPT_ATTACK,'class-features:uSRq2tneVCknhI0P','reaction');
 type Geometry={encounter:CombatEncounterData;tileMap:Map<string,GridTile>;lightSources:MapLightSource[];darknessZones:DarknessZone[]};
-type Mode='auditory'|'visual'|'both';
-/** Explicitly choose the sensory delivery, not a mental/fear check. Mindless
- * targets are eligible. Only a committed activity can create the mark. */
-export function planGuardianTaunt(state:readonly Combatant[],actorId:string,targetId:string,turnOwnerId:string,g:Geometry,mode:Mode){
+export type TauntMode='auditory'|'visual'|'both';
+export const tauntModes:readonly TauntMode[]=['auditory','visual','both'];
+export const tauntTraits=(mode:TauntMode)=>['concentrate','guardian',...(mode==='both'?['auditory','visual']:[mode])];
+export function tauntMode(value:unknown):value is TauntMode{return tauntModes.some(m=>m===value);}
+/** Mindless foes are eligible. Use actual observer senses and live attached light. */
+export function tauntIssue(state:readonly Combatant[],actorId:string,targetId:string,turnOwnerId:string|undefined,g:Geometry|undefined,mode:unknown){
  const actor=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
- if(!actor||!target||actor.id!==turnOwnerId||!ownsTaunt(actor)||target.defeated||target.side!=='enemy'||
-  !['auditory','visual','both'].includes(mode)||creatureDistanceFt(actor,target)>30||checkCreatureLine(actor,target,g.tileMap,30).blocked)return;
- const traits=['concentrate','guardian',...(mode==='both'?['auditory','visual']:[mode])];
- if(combatActionRestrictions(actor,{id:TAUNT,traits}).length)return;
- const hearing=mode!=='visual'&&!hasCondition(target,'Deafened')&&!target.immunities?.includes('auditory');
- const seeing=mode!=='auditory'&&!target.immunities?.includes('visual')&&getTargetVisibilityState(target,actor,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state!=='hidden';
- if(!hearing&&!seeing)return;
- const debit=planCombatActionDebit(state,actor.id,1);
- if(!debit)return;
- return applyCombatActionDebit(state,debit).map(c=>c.id===actor.id?{...c,sourceScopedEffects:replaceExclusiveScopedEffect(c.sourceScopedEffects??[],c.id,TAUNT,{targetId:target.id,option:mode,duration:{kind:'turns',actorId:c.id,boundary:'start',remaining:1}})}:c);
+ if(!g||!actor||!target||actor.id!==turnOwnerId||!ownsTaunt(actor)||target.defeated||target.side!=='enemy'||!tauntMode(mode)||creatureDistanceFt(actor,target)>30||checkCreatureLine(actor,target,g.tileMap,30).blocked)return 'Choose an eligible enemy within 30 feet';
+ if(actor.masterCombatantId||actor.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name))||combatActionRestrictions(actor,{id:TAUNT,traits:tauntTraits(mode)}).length)return 'Taunt is restricted';
+ const immune=(trait:string)=>target.immunities?.some(t=>t.trim().toLowerCase()===trait);
+ const hearing=mode!=='visual'&&!hasCondition(target,'Deafened')&&!hasCondition(target,'Unconscious')&&!immune('auditory');
+ const seeing=mode!=='auditory'&&!hasCondition(target,'Blinded')&&!hasCondition(target,'Unconscious')&&!immune('visual')&&getTargetVisibilityState(target,actor,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state!=='hidden';
+ if(!hearing&&!seeing)return 'The enemy cannot perceive that Taunt';
+}
+export function settlePaidTaunt(state:readonly Combatant[],actorId:string,targetId:string,turnOwnerId:string|undefined,g:Geometry,mode:TauntMode){
+ if(tauntIssue(state,actorId,targetId,turnOwnerId,g,mode))return;
+ return state.map(c=>c.id===actorId?{...c,sourceScopedEffects:replaceExclusiveScopedEffect(c.sourceScopedEffects??[],c.id,TAUNT,{targetId,option:mode,duration:{kind:'turns',actorId:c.id,boundary:'start',remaining:1}})}:c);
+}
+/** Compatibility planner; interactive disruption is handled by the native action. */
+export function planGuardianTaunt(state:readonly Combatant[],actorId:string,targetId:string,turnOwnerId:string,g:Geometry,mode:TauntMode){
+ const actor=state.find(c=>c.id===actorId);
+ if(!actor||tauntIssue(state,actorId,targetId,turnOwnerId,g,mode)||actionDisruption(projectCombatConditions(actor),{id:TAUNT,traits:tauntTraits(mode)}))return;
+ const debit=planCombatActionDebit(state,actorId,1);
+ return debit?settlePaidTaunt(applyCombatActionDebit(state,debit),actorId,targetId,turnOwnerId,g,mode):undefined;
 }
 export function tauntedEnemy(guardian:Combatant):string|undefined{
  if(!ownsTaunt(guardian)||guardian.defeated)return;
