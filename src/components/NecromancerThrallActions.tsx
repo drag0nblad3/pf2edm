@@ -1,12 +1,13 @@
 import {useState} from 'react';
 import type {TacticalBoardViewContext} from './TacticalCombatBoard';
 import {CREATE_THRALL,thrallProfile,liveThrallSnapshot,type ThrallPlacement} from '../lib/rules/integration/thrallLifecycle';
-import {COMMAND_THRALL,nativeThrallAvailable,thrallActionRequest,thrallStrideOptions} from '../lib/rules/integration/thrallCommands';
+import {COMMAND_THRALL,nativeThrallAvailable,thrallActionRequest,thrallStrideOptions,createThrallStrideOptions} from '../lib/rules/integration/thrallCommands';
 import {creatureDistanceFt,footprintsOverlap,footprintFits,getTileElevationFt} from '../lib/rules/combat/gridGeometry';
 import {checkCreatureLine} from '../lib/rules/combat/visibility';
 
 export function NecromancerThrallActions({context}:{context:TacticalBoardViewContext}){
  const {activeCombatant:a,storedCombatants,boardStrikeGeometry,dispatchBoardTransaction,pilotSequence,canPay}=context;
+ const [createMode,setCreateMode]=useState<'two'|'stride'>('two'),[createDestination,setCreateDestination]=useState('');
  const [first,setFirst]=useState(''),[second,setSecond]=useState(''),[third,setThird]=useState(''),[size,setSize]=useState<'Small'|'Medium'>('Medium'),[thrallId,setThrallId]=useState(''),[destination,setDestination]=useState('');
  if(!a||!thrallProfile(a))return null;
  const g=boardStrikeGeometry(),snapshot=liveThrallSnapshot(storedCombatants);
@@ -15,7 +16,10 @@ export function NecromancerThrallActions({context}:{context:TacticalBoardViewCon
   const p={x,y,size,zFt:getTileElevationFt(x,y,g.tileMap)};
   if(footprintFits(p,g.encounter,g.tileMap)&&creatureDistanceFt(a,p)<=30&&!checkCreatureLine(a,p,g.tileMap,30).blocked&&![...storedCombatants.filter(c=>!c.defeated),...snapshot.thralls].some(t=>footprintsOverlap(t,p)))squares.push({key:x+','+y,x,y});
  }
- const placements=[first,second,third].flatMap(key=>{const p=squares.find(s=>s.key===key);return p?[{x:p.x,y:p.y,size}]:[];}) as ThrallPlacement[];
+ const placements=(createMode==='two'?[first,second,third]:[first,third]).flatMap(key=>{const p=squares.find(s=>s.key===key);return p?[{x:p.x,y:p.y,size}]:[];}) as ThrallPlacement[];
+ const createRoutes=createMode==='stride'&&first?createThrallStrideOptions(storedCombatants,a.id,placements,g):[];
+ const createRoute=createRoutes.find(p=>p.x+','+p.y===createDestination);
+ const createChoice={placements,...(createMode==='stride'&&createRoute?{destination:createRoute}:{})};
  const chosen=a.thralls?.find(t=>t.id===thrallId)??a.thralls?.[0];
  const routes=chosen?thrallStrideOptions(storedCombatants,a.id,chosen.id,g):[];
  const route=routes.find(p=>p.x+','+p.y===destination);
@@ -24,8 +28,10 @@ export function NecromancerThrallActions({context}:{context:TacticalBoardViewCon
  return <div className="rounded border border-violet-400/50 p-2 space-y-2 text-xs">
   <p className="font-semibold">Create Thrall (1◆)</p>
   <label>Size <select value={size} onChange={e=>setSize(e.target.value as 'Small'|'Medium')} className="bg-[#11141B] border rounded"><option>Small</option><option>Medium</option></select></label>
-  {select('Thrall 1',first,setFirst)}{select('Thrall 2',second,setSecond)}{select('Optional Puppeteer extra',third,setThird)}
-  <button type="button" className="border rounded p-2 disabled:opacity-40" disabled={!first||!second||!canPay(a,1)||!nativeThrallAvailable(storedCombatants,a.id,CREATE_THRALL,{placements},g)} onClick={()=>run(CREATE_THRALL,{placements})}>Create thralls</button>
+  <label>Activity <select className="bg-[#11141B] rounded border" value={createMode} onChange={e=>{setCreateMode(e.target.value as 'two'|'stride');setCreateDestination('');}}><option value="two">Create two</option><option value="stride">Create one + Stride</option></select></label>
+  {select('Thrall 1',first,setFirst)}{createMode==='two'&&select('Thrall 2',second,setSecond)}{select('Optional Puppeteer extra',third,setThird)}
+  {createMode==='stride'&&<label>Immediate Stride<select className="block w-full bg-[#11141B] rounded border" value={createRoute?createDestination:''} onChange={e=>setCreateDestination(e.target.value)}><option value="">Choose destination</option>{createRoutes.map(p=><option key={p.x+','+p.y} value={p.x+','+p.y}>{p.x+1}, {p.y+1}</option>)}</select></label>}
+  <button type="button" className="border rounded p-2 disabled:opacity-40" disabled={!first||(createMode==='two'?!second:!createRoute)||!canPay(a,1)||!nativeThrallAvailable(storedCombatants,a.id,CREATE_THRALL,createChoice,g)} onClick={()=>run(CREATE_THRALL,createChoice)}>Create thralls</button>
   <p className="font-semibold">Command a Thrall · Stride (1◆)</p>
   {chosen?<><select aria-label="Thrall" className="block w-full bg-[#11141B] border rounded p-1" value={chosen.id} onChange={e=>{setThrallId(e.target.value);setDestination('');}}>{a.thralls!.map((t,i)=><option key={t.id} value={t.id}>T{i+1}: {t.x+1}, {t.y+1} · {t.duration.remaining} rounds</option>)}</select>
   <select aria-label="Stride destination" className="block w-full bg-[#11141B] border rounded p-1" value={route?destination:''} onChange={e=>setDestination(e.target.value)}><option value="">Choose destination</option>{routes.map(p=><option key={p.x+','+p.y} value={p.x+','+p.y}>{p.x+1}, {p.y+1}</option>)}</select>

@@ -48,3 +48,51 @@ import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf
  const bone=necromancerGraveSpells('Puppeteer — Bone',1).find(s=>s.name==='Bone Spear')!;
  assert.equal(refreshNecromancerGraveSpell(bone,'Puppeteer — Blood',3),undefined);
 }
+
+
+import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
+import {CREATE_THRALL,advanceLiveThralls,liveThrallCheckpointIssue,thrallProfile,ownsCommandThrall} from '../src/lib/rules/integration/thrallLifecycle';
+import {COMMAND_THRALL,thrallActionRequest} from '../src/lib/rules/integration/thrallCommands';
+import {initialCombatantSnapshot,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {computeReachableCells} from '../src/lib/rules/combat/reachability';
+
+{
+ const draft=createRecommendedDraft('Necromancer',1);
+ const pc=buildCharacterSheetFromDraft({...draft,subclassName:'Puppeteer — Blood'});
+ const owner={id:'necromancer',name:'Necromancer',side:'pc',className:'Necromancer',level:1,x:0,y:0,zFt:0,size:'Medium',currentHp:10,maxHp:20,tempHp:0,conditions:[],feats:pc.feats,focusSpells:pc.focusSpells,focusPointsCurrent:2,spellcasters:pc.spellcasters,weapons:[],skills:{},vision:'normal',initiative:20,speedFt:25,actionsRemaining:3,attacksThisTurn:0,reactionAvailable:true,heroPoints:0,defeated:false} as Combatant;
+ assert.ok(thrallProfile(owner));assert.ok(ownsCommandThrall(owner));
+ const encounter={id:'live-thralls',gridWidth:8,gridHeight:8,ambientLight:'bright'} as CombatEncounterData;
+ const tileMap=new Map(),strike={encounter,tileMap,turnOwnerId:owner.id,round:1,lightSources:[],darknessZones:[]},g={encounter,tileMap,strike};
+ const initial=initialCombatantSnapshot([owner]);
+ const request=thrallActionRequest('create-two',owner.id,CREATE_THRALL,{placements:[{x:1,y:0,size:'Small'},{x:0,y:1,size:'Medium'}]});
+ const created=dispatchCombatAction(initial,request,0,g,{next:()=>{throw Error('Create does not roll');}}).snapshot;
+ assert.equal(created.receipts[0]?.status,'completed');
+ assert.equal(created.state.length,1,'No additional initiative entry');
+ assert.equal(created.state[0].actionsRemaining,2);
+ assert.equal(created.state[0].focusPointsCurrent,2);
+ assert.equal(created.state[0].thralls?.length,2);
+ assert.equal(liveThrallCheckpointIssue(created.state,encounter,tileMap),undefined);
+ assert.equal(computeReachableCells(created.state[0],encounter,tileMap,created.state,'stride').has('1,0'),false);
+ const t=created.state[0].thralls![0];
+ const move=thrallActionRequest('command-stride',owner.id,COMMAND_THRALL,{thrallId:t.id,destination:{x:3,y:0}});
+ const moved=dispatchCombatAction(created,move,created.revision,g,{next:()=>0.5}).snapshot;
+ assert.equal(moved.receipts.at(-1)?.status,'completed');
+ assert.equal(moved.state[0].actionsRemaining,1);
+ assert.equal(moved.state[0].thralls?.find(t=>t.id===created.state[0].thralls![0].id)?.x,3);
+ assert.equal(moved.state[0].attacksThisTurn,0);
+ const overlap=thrallActionRequest('occupied',owner.id,CREATE_THRALL,{placements:[{x:3,y:0,size:'Small'},{x:3,y:0,size:'Small'}]});
+ assert.equal(dispatchCombatAction(moved,overlap,moved.revision,g,{next:()=>0.5}).snapshot.revision,moved.revision);
+ let expired=moved.state;
+ for(let i=0;i<9;i++)expired=advanceLiveThralls(expired,owner.id,encounter.id);
+ assert.equal(expired[0].thralls?.length,2);
+ expired=advanceLiveThralls(expired,owner.id,encounter.id);
+ assert.equal(expired[0].thralls?.length,0);
+ assert.equal(expired[0].currentHp,12);
+ assert.equal(liveThrallCheckpointIssue([{...created.state[0],thralls:[{...t,ownerId:'forged'}]}],encounter,tileMap),'Invalid owned thrall placement or authority');
+ const combined=thrallActionRequest('create-and-stride',owner.id,CREATE_THRALL,{placements:[{x:1,y:0,size:'Small'}],destination:{x:3,y:0}});
+ const together=dispatchCombatAction(initial,combined,0,g,{next:()=>0.5}).snapshot;
+ assert.equal(together.receipts[0]?.status,'completed');
+ assert.equal(together.state[0].actionsRemaining,2);
+ assert.equal(together.state[0].thralls?.[0].x,3);
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([{...owner,feats:[]}]),request,0,g,{next:()=>0.5}).snapshot.revision,0);
+}

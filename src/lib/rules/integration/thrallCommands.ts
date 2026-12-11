@@ -1,5 +1,5 @@
 import type {Combatant,CombatEncounterData,GridTile,WeaponAttack} from '../../../types/pf2e';
-import {CREATE_THRALL,createThrallPlacement,thrallProfile,validThrall,liveThrallSnapshot,storeThrallSnapshot,liveThrallCheckpointIssue,type ThrallSnapshot,type ThrallEntity,type CreateThrallRequest,type ThrallPlacement} from './thrallLifecycle';
+import {CREATE_THRALL,createThrallPlacement,thrallProfile,validThrall,liveThrallSnapshot,storeThrallSnapshot,liveThrallCheckpointIssue,ownsCommandThrall,type ThrallSnapshot,type ThrallEntity,type CreateThrallRequest,type ThrallPlacement} from './thrallLifecycle';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {planGroundMovement} from './groundMovement';
 import {cannotAct} from '../combat/conditionState';
@@ -27,7 +27,7 @@ export function thrallCombatProjection(t:ThrallEntity,owner:Combatant):Combatant
 function commandContext(state:ThrallSnapshot,r:CommandRequest){
  const owner=state.combatants.find(c=>c.id===r.ownerId),selected=state.thralls.filter(t=>t.id===r.thrallId);
  if(!owner||owner.id!==r.turnOwnerId||cannotAct(owner)||selected.length!==1||selected[0].ownerId!==owner.id||
-  !owner.feats?.some(f=>f.publishedFeatSourceId===command&&f.actions===1)||
+  !ownsCommandThrall(owner)||
   combatActionRestrictions(owner,{id:command,traits:['concentrate','necromancer','thrall']}).length||
   state.thralls.some(t=>!validThrall(t,r.encounterId)))return;
  const actor=thrallCombatProjection(selected[0],owner);
@@ -45,7 +45,7 @@ type StrideRequest=CommandRequest&{x:number;y:number;path?:readonly string[]};
 function stride(state:ThrallSnapshot,g:Geometry,r:StrideRequest,paid:boolean){
  if(g.encounter.id!==r.encounterId)return;
  const ctx=commandContext(state,r);if(!ctx)return;
- const route=planGroundMovement(ctx.actors,ctx.actor.id,'stride',r.x,r.y,g,r.path);
+ const route=planGroundMovement(ctx.actors,ctx.actor.id,'stride',r.x,r.y,{encounter:g.encounter,tileMap:g.tileMap},r.path);
  if(route.route!=='resolver')return;
  const debit=paid?planCombatActionDebit(state.combatants,ctx.owner.id,1,0,'ordinary'):undefined;
  if(paid&&!debit)return;
@@ -100,7 +100,7 @@ function readChoice(id:string,raw:unknown):ThrallChoice|undefined{
  if(!isRecord(raw))return;
  if(id===CREATE_THRALL&&Array.isArray(raw.placements)&&raw.placements.every(p=>square(p)&&isRecord(p)&&(p.size==='Small'||p.size==='Medium'))&&(raw.destination===undefined||square(raw.destination))){
   if(Object.keys(raw).some(k=>!['placements','destination'].includes(k)))return;
-  return {placements:raw.placements.map(p=>({x:p.x,y:p.y,size:p.size} as ThrallPlacement)),...(raw.destination===undefined?{}:{destination:raw.destination as {x:number;y:number}})};
+  return {placements:raw.placements.map(p=>({x:p.x,y:p.y,size:(p as ThrallPlacement).size} as ThrallPlacement)),...(raw.destination===undefined?{}:{destination:raw.destination as {x:number;y:number}})};
  }
  if(id===COMMAND_THRALL&&typeof raw.thrallId==='string'&&square(raw.destination)&&Object.keys(raw).every(k=>['thrallId','destination'].includes(k)))return {thrallId:raw.thrallId,destination:raw.destination};
 }
@@ -150,4 +150,16 @@ export function createNativeThrallHandler(g?:GroundGeometry):EffectHandler<Comba
   const choice=read(state,i);if(!choice)throw Error('Thrall activity unavailable');
   return {status:'continue',changes:[{id:i.occurrenceId+':thrall',type:THRALL_EFFECT,entityId:i.action.context.actorId,source:i.action.definition.source,data:{occurrenceId:i.occurrenceId,choice:JSON.parse(JSON.stringify(choice)) as Json}}],events:[],trace:[]};
  }};
+}
+
+
+export function createThrallStrideOptions(state:readonly Combatant[],actorId:string,placements:ThrallPlacement[],g:GroundGeometry){
+ const owner=state.find(c=>c.id===actorId),strike=g.strike;
+ if(!owner||!strike||placements.length<1||placements.length>2)return [];
+ const placed=createThrallPlacement(liveThrallSnapshot(state),{gridWidth:g.encounter.gridWidth,gridHeight:g.encounter.gridHeight,tiles:g.tileMap},{ownerId:actorId,turnOwnerId:strike.turnOwnerId,occurrenceId:'create-stride-preview',placements,clock:{encounterId:g.encounter.id,round:strike.round}},1,true);
+ if(!placed)return [];
+ const projection=thrallCombatProjection(placed.created[0],owner);
+ if(!projection)return [];
+ const cells=computeReachableCells(projection,g.encounter,g.tileMap,[...storeThrallSnapshot(placed),projection],'stride');
+ return [...cells.keys()].flatMap(key=>{const [x,y]=key.split(',').map(Number);return nativeThrallAvailable(state,actorId,CREATE_THRALL,{placements,destination:{x,y}},g)?[{x,y}]:[];});
 }

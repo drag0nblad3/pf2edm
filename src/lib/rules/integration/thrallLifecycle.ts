@@ -33,7 +33,7 @@ function ownedChoice(owner:Owner,parentId:string,childId:string){
 }
 function validOwner(owner:Owner){
  return characterSourceRevision===revision&&owner.side==='pc'&&owner.className==='Necromancer'&&Number.isInteger(owner.level)&&owner.level>=1&&
-  !!owner.feats?.some(f=>exact(f,grave)&&f.actions==='passive')&&!!owner.focusSpells?.some(s=>s.publishedSpellSourceId===create&&s.isCantrip&&s.isFocus);
+  !!classLevelFeatureRequirements('Necromancer',1)?.some(edge=>edge.sourceId===grave&&owner.feats?.some(f=>exact(f,grave)&&f.actions==='passive'&&f.id==='class-edge:'+edge.classId+':'+edge.edge))&&!!owner.focusSpells?.some(s=>s.publishedSpellSourceId===create&&s.isCantrip&&s.isFocus);
 }
 function selectedFascination(owner:Owner):Fascination|undefined{
  const matches=(Object.keys(fascinationIds) as Fascination[]).filter(k=>ownedChoice(owner,fascination,fascinationIds[k]));
@@ -57,7 +57,7 @@ export function thrallProfile(owner:Owner){
   bloodHealing:f==='blood'?Math.ceil(owner.level/4):0};
 }
 export function validThrall(t:ThrallEntity,encounterId:string){
- return !!t.id&&!!t.ownerId&&t.encounterId===encounterId&&t.sourceId===create&&Number.isInteger(t.x)&&Number.isInteger(t.y)&&Number.isFinite(t.zFt)&&
+ return !!t&&typeof t.id==='string'&&!!t.id&&typeof t.ownerId==='string'&&!!t.ownerId&&t.encounterId===encounterId&&t.sourceId===create&&Number.isInteger(t.x)&&Number.isInteger(t.y)&&Number.isFinite(t.zFt)&&
   ['Small','Medium'].includes(t.size)&&isValidEffectDuration(t.duration)&&t.duration.kind==='turns'&&
   t.duration.actorId===t.ownerId&&t.duration.boundary==='start'&&t.duration.remaining<=10;
 }
@@ -155,6 +155,7 @@ export function liveThrallCheckpointIssue(state:readonly Combatant[],encounter?:
  if(state.some(c=>c.thralls!==undefined&&!Array.isArray(c.thralls)))return 'Malformed thrall inventory';
  const all=liveThrallSnapshot(state).thralls;
  if(!all.length)return;
+ if(all.some(t=>!t||typeof t!=='object'||typeof t.id!=='string'))return 'Malformed thrall token';
  if(!encounter||!tiles||new Set([...state,...all].map(t=>t.id)).size!==state.length+all.length)return 'Missing battlefield or duplicate thrall identity';
  for(const owner of state)for(const t of owner.thralls??[]){
   if(!t||typeof t!=='object'||t.ownerId!==owner.id||!thrallProfile(owner)||!validThrall(t,encounter.id)||!footprintFits(t,encounter,tiles)||t.zFt!==getTileElevationFt(t.x,t.y,tiles)||all.some(other=>other.id!==t.id&&footprintsOverlap(t,other))||state.some(c=>!c.defeated&&footprintsOverlap(t,c)))return 'Invalid owned thrall placement or authority';
@@ -168,4 +169,10 @@ export function advanceLiveThralls(state:Combatant[],ownerId:string,encounterId:
  const next=settleThrallBoundary(snapshot,{kind:'turn',actorId:ownerId,boundary:'start'},encounterId);
  if(!next)throw Error('Invalid thrall boundary');
  return storeThrallSnapshot(next);
+}
+
+
+export function ownsCommandThrall(owner:Owner){
+ const edge=classLevelFeatureRequirements('Necromancer',1)?.find(g=>g.sourceId===grave);
+ return !!edge&&validOwner(owner)&&owner.feats?.filter(f=>exact(f,'actions:Gja1hFvwLUVkcQC9')&&f.actions===1&&f.id==='class-edge:'+edge.classId+':'+edge.edge+':grant:actions:Gja1hFvwLUVkcQC9').length===1;
 }
