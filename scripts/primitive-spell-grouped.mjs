@@ -13,7 +13,10 @@ export function groupedDamageProgram(review,sys,rank,check,requireThat,formulaPa
  for(const d of degrees){
   const b=branches[d];
   if(b===null){table[d]=[];continue;}
-  requireThat(b&&Array.isArray(b.packets)&&(b.packets.length||b.persistent?.length&&b.multiplier===1)&&new Set(b.packets).size===b.packets.length&&[.5,1,2].includes(b.multiplier),'Invalid degree packet selection');
+  const terrain=b.terrain;
+  const zone=terrain?{primitive:'effect.terrain-zone',input:{anchor:'target-space',difficult:false,duration:{boundary:'end',owner:'recipient',turn:'next'},damage:{formula:(terrain.baseDice+Math.floor((rank-base)/terrain.interval)*terrain.incrementDice)+'d'+terrain.die,type:terrain.type,trigger:'end-turn'}}}:undefined;
+  if(terrain)requireThat(check.input.kind==='attack'&&sys.duration?.value==="until the end of the target's next turn"&&!sys.duration.sustained&&[terrain.baseDice,terrain.die,terrain.incrementDice,terrain.interval].every(Number.isSafeInteger)&&terrain.baseDice>0&&terrain.incrementDice>=0&&terrain.interval>0&&Object.keys(terrain).length===5,'Unsupported reviewed fixed terrain rider');
+  requireThat(b&&Array.isArray(b.packets)&&(b.packets.length||b.persistent?.length&&b.multiplier===1||zone&&b.multiplier===1)&&new Set(b.packets).size===b.packets.length&&[.5,1,2].includes(b.multiplier),'Invalid degree packet selection');
   const persistent=(b.persistent??[]).map(p=>{
    if(p.sourceId){requireThat([.5,1,2].includes(p.multiplier),'Invalid structured persistent scaling');return {...row(p.sourceId,'persistent',p.multiplier===.5?1:p.multiplier),...(p.multiplier===.5?{persistentMultiplier:.5}:{})};}
    requireThat([p.baseDice,p.die,p.incrementDice,p.interval].every(Number.isSafeInteger)&&p.baseDice>0&&p.incrementDice>=0&&p.interval>0,'Invalid persistent rank formula');
@@ -22,7 +25,8 @@ export function groupedDamageProgram(review,sys,rank,check,requireThat,formulaPa
   const before=b.before??[],link=b.persistentLifetime,after=b.after??[];
   requireThat(Array.isArray(before)&&(link?before.length===1&&before[0].primitive==='condition.apply'&&before[0].result==='condition-grant'&&before[0].input?.conditionId===link.conditionId&&before[0].input?.name===link.name&&link.kind==='prior-condition'&&persistent.length&&before[0].input?.duration&&!after.length:!before.length),'Invalid prior condition lifetime review');
   requireThat(Array.isArray(after)&&after.every(leaf=>leaf.primitive==='condition.apply'&&(leaf.using==='persistent-grant'&&leaf.input?.lifetimeBinding?.kind==='prior-persistent'&&persistent.some(p=>p.type===leaf.input.lifetimeBinding.damageType)||!leaf.using&&(leaf.input?.duration||['Frightened','Stunned','Prone','Sickened','Fatigued','Drained','Doomed'].includes(leaf.input?.name)))),'Invalid grouped lifetime rider');
-  table[d]=[...before,{primitive:'damage.combat-application',...(link?{using:'condition-grant'}:{}),...(after.some(leaf=>leaf.using)?{result:'persistent-grant'}:{}),input:{recipient:'recipient',packets:b.packets.map(id=>row(id)),multiplier:b.multiplier,rounding:'whole-roll',...(persistent.length?{persistent}:{}),...(link?{lifetimeBinding:link}:{})}},...after];
+  if(zone&&!b.packets.length&&!persistent.length){requireThat(!before.length&&!after.length&&!link,'Unsupported terrain-only branch');table[d]=[zone];continue;}
+  table[d]=[...(zone?[zone]:[]),...before,{primitive:'damage.combat-application',...(link?{using:'condition-grant'}:{}),...(after.some(leaf=>leaf.using)?{result:'persistent-grant'}:{}),input:{recipient:'recipient',packets:b.packets.map(id=>row(id)),multiplier:b.multiplier,rounding:'whole-roll',...(persistent.length?{persistent}:{}),...(link?{lifetimeBinding:link}:{})}},...after];
  }
  return [check,{primitive:'composition.branch',input:{on:check.result,branches:table}}];
 }
