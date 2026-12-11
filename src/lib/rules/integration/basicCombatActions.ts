@@ -1,3 +1,4 @@
+import {TURRET_ACTION} from './constructCompanion';
 import {CONSTRUCT_FIRST_AID} from './constructFirstAid';
 import {COMMAND_MINION,COMMAND_CONSTRUCT_EXTENDED,AUTONOMOUS_CONSTRUCT} from './minionCommand';
 import {EXPLODE} from './inventorInnovation';
