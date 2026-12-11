@@ -1,4 +1,4 @@
-import {timedConsumableSpeedModifiers,timedConsumableClimbSpeed} from '../integration/timedConsumableEffects';
+import {timedConsumableSpeedModifiers,timedConsumableClimbSpeed,timedConsumableSwimEqualsLand} from '../integration/timedConsumableEffects';
 import {liveCompiledModifiers} from '../integration/liveCompiledEffects';
 import {stackModifiers} from '../resolution/modifiers';
 import {reviewedSwimSpeed,waterFootprint,canUseSwim} from './waterMovement';
@@ -78,6 +78,9 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   const effects=projectCombatConditions(actor);
   const alternate=mode==='swim'?reviewedSwimSpeed(actor):mode==='climb'?timedConsumableClimbSpeed(actor.conditions):customSpeedFt;
   if(mode==='swim'&&!canUseSwim(actor))return 0;
+  // The derived Swim Speed already includes live land modifiers; do not apply them twice.
+  const derivedSwim=mode==='swim'&&timedConsumableSwimEqualsLand(actor.conditions)?movementAllowanceFt(actor,allCombatants,'stride'):undefined;
+  if(derivedSwim!==undefined&&alternate===undefined)return derivedSwim;
   const baseSpeed = alternate ?? actor.speedFt;
   const conditionPenalties=conditionSpeedModifiers(effects).map(m=>-Math.min(0,m.value));
   const speedMembers=[...liveCompiledModifiers(actor,'all-speeds'),...(alternate===undefined&&!isFlying?liveCompiledModifiers(actor,'land-speed'):[])];
@@ -92,7 +95,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   const speed=adjustedSpeed(baseSpeed,speedBonuses
     +(alternate===undefined?Math.min(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)
     -ancestrySpeedPenalties(actor,[...conditionPenalties,...speedPenalties,Math.max(getConditionValue(actor,'Chilling Spray'),getConditionValue(actor,'Frost Vial'),...actor.conditions.filter(c=>c.name==='Clinging Ice').map(c=>c.value??0))]));
-  if(speed===0||mode==='crawl'&&crawlDistance(actor,speed)===0)return 0;
+  if(speed===0||mode==='crawl'&&crawlDistance(actor,speed)===0)return derivedSwim??0;
   const maxCost =
     mode === 'crawl' ? crawlDistance(actor,speed) : mode === 'step'
       ? 5
@@ -103,7 +106,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
       : mode==='swim'&&alternate===undefined?swimMovementAllowance(actor,speed,'criticalSuccess')
       : speed;
 
-  return maxCost;
+  return Math.max(maxCost,derivedSwim??0);
 }
 
 export interface ReachableCell { cost:number; passedEnemyId?:string; dropFt?:number; path:readonly string[] }
