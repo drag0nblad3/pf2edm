@@ -4,6 +4,7 @@ import {reconcileWornArmor} from '../../inventoryArmor';
 import {lookupEquipment} from '../../equipmentCompendium';
 import {initializeCombatants} from '../combat/encounterInitialization';
 import {getEffectiveAC} from '../../combatEngine';
+import {resolveCombatSkillCheck} from '../combat/statistics';
 
 export interface ArmorProbe {
  sourceId?:string;name:string;itemId:string;acVerified:boolean;issues:string[];
@@ -43,7 +44,26 @@ export function probePartyArmor(pc:CharacterSheet,actor:Combatant,encounter:Comb
     issues.push('probe:armor-effective-ac-delta-mismatch');return result;
    }
    result.acVerified=true;
-   issues.push('bind:armor-speed-skill-and-traits-verification-required');
+   // Speed and check penalties (Player Core, Armor): compare the same
+   // production projections against the published stats, not the engine's
+   // own helper. Strength at or above the threshold removes the check
+   // penalty and reduces the Speed penalty by 5 feet.
+   const stats=source.stats as {checkPenalty?:unknown;speedPenalty?:unknown;strength?:unknown};
+   const traits=source.t??[],str=reequipped.playerAttributes?.str;
+   const known=new Set(['flexible','noisy','comfort']);
+   if(![stats.checkPenalty,stats.speedPenalty,stats.strength].every(v=>typeof v==='number'&&Number.isSafeInteger(v))||typeof str!=='number'||traits.some(t=>!known.has(t))){
+    issues.push('bind:armor-speed-skill-and-traits-verification-required');return result;
+   }
+   const strong=str>=(stats.strength as number);
+   const speedPenalty=strong?Math.min(0,(stats.speedPenalty as number)+5):stats.speedPenalty as number;
+   if(reequipped.speedFt-naked.speedFt!==Math.max(-naked.speedFt,speedPenalty))issues.push('probe:armor-speed-penalty-mismatch');
+   for(const skill of ['acrobatics','athletics','stealth','thievery'] as const){
+    if(reequipped.skills[skill]===undefined)continue;
+    const exempt=traits.includes('flexible')&&(skill==='acrobatics'||skill==='athletics');
+    const penalty=exempt||strong&&!(traits.includes('noisy')&&skill==='stealth')?0:stats.checkPenalty as number;
+    const roll=(a:Combatant)=>resolveCombatSkillCheck(a,skill,[],'rolled-skill').total;
+    if(roll(reequipped)-roll(naked)!==penalty)issues.push('probe:armor-check-penalty-mismatch:'+skill);
+   }
   }catch(e){issues.push('probe:armor:'+ (e instanceof Error?e.message:String(e)));}
   return result;
  });
