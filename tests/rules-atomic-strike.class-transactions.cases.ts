@@ -264,3 +264,51 @@ import {constructInnovationResourceId} from '../src/lib/rules/integration/invent
  const sharedRequest=explodeRequest('construct-explode-shared-hp',shared.state,comp,g.strike);
  assert.equal(dispatchCombatAction(shared,sharedRequest,0,g,{next:()=>0}).snapshot.revision,0);
 }
+
+import {ADVANCED_CONSTRUCT_COMPANION,createPrototypeConstruct} from '../src/lib/rules/integration/constructCompanion';
+import {autonomousConstructRequest,minionCommandRequest} from '../src/lib/rules/integration/minionCommand';
+import {planCombatActionDebit} from '../src/lib/rules/integration/combatActionDebit';
+import {moveRequest,strikeRequest,standRequest} from '../src/lib/rules/integration/basicCombatActions';
+{
+ const draft=createRecommendedDraft('Inventor',1);
+ const choice=constructChoiceOptions.find(o=>o.extra==='Medium:slashing:accelerated-mobility')!;
+ const sheet=buildCharacterSheetFromDraft({...draft,taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='innovation'?{...c,value:choice.label}:c)});
+ const original=sheet.companions?.find(c=>c.constructPrototype);assert.ok(original);
+ const feat={...sheet.feats[0],id:'test:advanced-autonomous',name:'Advanced Construct Companion',level:4,actions:'passive' as const,publishedFeatSourceId:ADVANCED_CONSTRUCT_COMPANION,sourceLink:undefined};
+ const prototype=createPrototypeConstruct(original.id,original.name,4,choice.choice,true);
+ const advanced={...sheet,level:4,feats:[...sheet.feats,feat],companions:[prototype]};
+ const owner:Combatant={...hero,id:'comb-pc-'+sheet.id,className:'Inventor',level:4,feats:advanced.feats,actionsRemaining:0,x:0,y:0};
+ const comp:Combatant={...hero,...constructCombatFacts(advanced,prototype),id:'comb-comp-'+prototype.id,masterCombatantId:owner.id,companionKind:'minion',level:4,currentHp:prototype.maxHp,maxHp:prototype.maxHp,ac:prototype.ac,speedFt:prototype.speedFt,weapons:prototype.weapons,skills:prototype.skills,saves:prototype.saves,perception:prototype.perception,x:2,y:0,commandedThisTurn:false,matureFreeActionUsed:false,actionsRemaining:0,reactionAvailable:false};
+ const foe:Combatant={...hero,id:'autonomous-foe',side:'enemy',x:3,y:0,currentHp:100,maxHp:100};
+ const encounter={...defensiveGeometry.encounter,id:'construct-autonomous-test'};
+ const g={...defensiveGeometry,encounter,strike:{...defensiveGeometry.strike,encounter,turnOwnerId:owner.id,defensiveWindows:false,outcomeWindows:false}};
+ const initial=initialCombatantSnapshot([owner,comp,foe]);
+ const request=autonomousConstructRequest('construct-auto',owner.id,comp.id);
+ const activated=dispatchCombatAction(initial,request,0,g,rng);
+ assert.ok(activated.route.route==='resolver'&&activated.route.result.status==='completed',JSON.stringify(activated.route));
+ const snapshot=activated.snapshot,live=snapshot.state[1];
+ assert.equal(snapshot.state[0].actionsRemaining,0);
+ assert.equal(live.actionsRemaining,1);
+ assert.equal(live.matureFreeActionUsed,true);
+ assert.equal(live.commandedThisTurn,false);
+ assert.ok(planCombatActionDebit(snapshot.state,live.id,1,0,'stride'));
+ assert.ok(planCombatActionDebit(snapshot.state,live.id,1,0,'strike'));
+ for(const kind of ['ordinary','step','swim','basic:stand','basic:seek','basic:raise-shield'])assert.equal(planCombatActionDebit(snapshot.state,live.id,1,0,kind),null);
+ for(const req of [autonomousConstructRequest('construct-auto-repeat',owner.id,comp.id),minionCommandRequest('construct-auto-command',owner.id,comp.id),moveRequest('construct-auto-step',comp.id,'step',2,1),standRequest('construct-auto-stand',comp.id)]){
+  assert.equal(dispatchCombatAction(snapshot,req,snapshot.revision,g,rng).snapshot.revision,snapshot.revision);
+ }
+ const moved=dispatchCombatAction(snapshot,moveRequest('construct-auto-stride',comp.id,'stride',2,1),snapshot.revision,g,rng);
+ assert.ok(moved.route.route==='resolver'&&moved.route.result.status==='completed',JSON.stringify(moved.route));
+ assert.equal(moved.snapshot.state[1].actionsRemaining,0);
+ assert.equal(moved.snapshot.state[1].y,1);
+ assert.equal(moved.snapshot.state[0].actionsRemaining,0);
+ const attacked=dispatchCombatAction(snapshot,strikeRequest('construct-auto-strike',comp.id,foe.id,prototype.weapons[0].id),snapshot.revision,g,{next:()=>.999999});
+ assert.ok(attacked.route.route==='resolver'&&attacked.route.result.status==='completed',JSON.stringify(attacked.route));
+ assert.equal(attacked.snapshot.state[1].actionsRemaining,0);
+ assert.equal(attacked.snapshot.state[1].attacksThisTurn,1);
+ assert.ok(attacked.snapshot.state[2].currentHp<foe.currentHp);
+ assert.equal(dispatchCombatAction(attacked.snapshot,strikeRequest('construct-auto-strike-repeat',comp.id,foe.id,prototype.weapons[0].id),attacked.snapshot.revision,g,rng).snapshot.revision,attacked.snapshot.revision);
+ for(const bad of [[{...owner,feats:sheet.feats},comp,foe],[owner,{...comp,currentHp:0},foe],[owner,{...comp,commandedThisTurn:true},foe]]){
+  assert.equal(dispatchCombatAction(initialCombatantSnapshot(bad),request,0,g,rng).snapshot.revision,0);
+ }
+}
