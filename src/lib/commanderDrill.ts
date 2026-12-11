@@ -13,7 +13,7 @@ export function commanderDrillAvailable(pc:CharacterSheet){return ownsDrill(pc)&
 export function commanderSquadmates(pc:CharacterSheet,party:readonly CharacterSheet[],daily:DailyResources|undefined){
  if(!ownsDrill(pc))return [];
  const allowed=new Set(party.filter(c=>c.id!==pc.id).map(c=>c.id));
- return [...new Set((daily?.commanderSquadmateIds??[]).filter(id=>allowed.has(id)))].slice(0,commanderSquadmateLimit(pc));
+ return [...new Set((daily?.commanderSquadmateIds??daily?.squadmateIds??[]).filter(id=>allowed.has(id)))].slice(0,commanderSquadmateLimit(pc));
 }
 /** A drill is a full replacement; validate against the actual owned folio and
  * the current party, not display names or a caller-provided maximum. */

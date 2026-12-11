@@ -138,7 +138,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   const classChoice=draft?resolveClassAdvancementChoices(pc,toLevel,draft.classChoices):undefined;
   if(classChoice&&!classChoice.ok)return blocked(classChoice.reason);
   const selectedGroup=classChoice?.ok?classChoice.fighterGroup:pc.fighterWeaponGroup;
-  const hasFighterChoice=!!classChoice?.ok&&classChoice.resolved.size>0;
+  const hasFighterChoice=pc.className==='Fighter'&&!!classChoice?.ok&&classChoice.resolved.size>0;
   const fighterRankTransition=!!draft&&pc.className.trim().toLowerCase()==='fighter'&&[5,13,19].includes(toLevel);
   if(fighterRankTransition&&pc.weapons.some(w=>!fighterWeaponChoiceDelta(pc,w,toLevel,selectedGroup)))
     return blocked('Resolve weapon source identities before settling the selected weapon group');
@@ -335,7 +335,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   }
 
   const updatedFocusSpells = pc.focusSpells.map((fs) =>
-    isGraveSpell(fs)?refreshGraveSpell(fs,toLevel)??{...fs,manualOnly:true}:resolveSpellEntry(fs.name, Math.ceil(toLevel / 2), 'focus', toLevel, true, false)
+    isGraveSpell(fs)?(pc.className==='Necromancer'?refreshGraveSpell(fs,toLevel):undefined)??{...fs,manualOnly:true}:resolveSpellEntry(fs.name, Math.ceil(toLevel / 2), 'focus', toLevel, true, false)
   );
   if (toLevel % 2 === 1 && (pc.spellcasters.length > 0 || pc.focusSpells.length > 0)) {
     highlights.push(`Cantrips & Focus Spells → Rank ${highestUnlockedRank}`);

@@ -12,8 +12,8 @@ import { buildAreaWaveCells, cellsForCombatant, countSpellDice, effectiveVfxDice
 import { consumeMonsterHunterReward } from '../lib/rules/integration/monsterHunter';
 import { SeededRandom } from '../lib/rules/core/transactionSupport';
 import {areaSaveSpellRequest,canRouteDirectSaveSpell,directSaveSpellRequest,executeDirectSaveSpell} from '../lib/rules/integration/atomicSpellSave';
-import {requiresPrimitiveCastChoice} from '../lib/compendium/primitiveSpellDisplay';
-import {primitiveSpellRow,primitiveEmanationTargets} from '../lib/rules/integration/primitiveSpellBinding';
+import {requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveActionTargets} from '../lib/compendium/primitiveSpellDisplay';
+import {primitiveSpellRow,primitiveEmanationTargets,primitiveLinkedRecipient} from '../lib/rules/integration/primitiveSpellBinding';
 import {compiledAreaSpellRequest,compiledAllocatedSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell} from '../lib/rules/integration/atomicSpellEffect';
 import {hasSelfConditionSpellSource} from '../lib/rules/integration/selfConditionSpell';
 import { consumeFeintAttackEffects, consumeOverextendingFeint } from '../lib/rules/integration/feintAttackEffects';
@@ -24,6 +24,7 @@ import { deduceSaveModFromHiddenSave, mergeBound, updateCombatantsWithEnemyIntel
 import { degreeLabel, formatMod, rollD20, rollFormula } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { recordPsychicCast, psycheDamageBonus } from '../lib/rules/integration/psychicPsyche';
+import {sereneSpellDamageFormula} from '../lib/rules/integration/sereneMutagenRules';
 import { vitalSpellMode, rollSpellDamagePackets, scaleSpellAttackPackets, addSpellStatusDamage, sorcerousPotency } from '../lib/spellEffects';
 import {bloodMagicChoices,bloodMagicEligible} from '../lib/rules/integration/sorcererBloodMagic';
 import { effectiveSpellRank, resolveSpellAttackRoll, resolveSpellSave, resolveSpellDC } from '../lib/rules/integration/spellChecks';
@@ -38,6 +39,8 @@ import {spellTargetCount,validateSpellTargetCount,resolveSpellTargetSelection} f
 import { forceBarrageProjectiles, planProjectileAllocation } from '../lib/rules/integration/spellAllocation';
 import { championDevotionStatistic } from '../lib/rules/progression/champion';
 import { consumeGuidance, runicWeaponEligible } from '../lib/playerRules';
+import {paidAuraReview} from '../lib/rules/integration/paidAuraGreenlight';
+import {executeReviewedPaidAuraCast} from '../lib/rules/integration/reviewedAuraCast';
 import { buildCastOptions } from '../lib/spellcasting';
 import {applyWidenSpell,spellshapeRange,applyConcealSpell,spellCastingObservable,spellEffectPrivate} from '../lib/rules/spellcasting/wizardSpellshape';
 import { planCastResources, planCastExecution } from '../lib/rules/integration/spellCastResources';
@@ -45,7 +48,7 @@ import { availableCastCosts } from '../lib/rules/integration/spellCastVariants';
 import { vfxColorForDamageType } from './CombatVfxLayer';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
-type Ports = Pick<TacticalBoardViewContext,"encounter"|"restored"|"combatantSnapshot"|"setCombatantSnapshot"|"tileMap"|"setCombatants"|"pilotSequence"|"pilotBusyRef"|"pilotOwnerRef"|"setPilotError"|"resolverPending"|"combatants"|"round"|"spellshapeActive"|"reachSpellActive"|"widenSpellActive"|"setReachSpellActive"|"setRunicTargetId"|"multiSpellTargetIds"|"setMultiSpellTargetIds"|"setLightSources"|"lightSources"|"darknessZones"|"setDarknessZones"|"focusActionAndReturn"|"overtureSkill"|"setPendingSpellCast"|"bloodMagicSelection"|"castChoiceRef"|"setSpellHoverTile"|"pendingReaction"|"pendingHeroReroll"|"setShowAdjudicate"|"setAdjNote"|"setControlledUnitId"|"battleOutcome"|"turnOwner"|"checkpointBlocked"|"activeCombatant"|"canPay"|"pushLog"|"boardStrikeGeometry"|"spawnFloat"|"spawnVfx"|"spawnSaveOverlay"|"spawnImmunityOverlay"|"showResultBanner"|"recordEnemyAcDeduction"|"forcedMoveAway"|"applyDamageToCombatant"|"healCombatant"|"spendActions"|"runChecksWithHeroPoints"|"triggerReactiveStrikes"|"rollBaneSaves"> & {setConsumablesUsedByPc: React.Dispatch<React.SetStateAction<Record<string,string[]>>>};
+type Ports = Pick<TacticalBoardViewContext,"encounter"|"restored"|"combatantSnapshot"|"setCombatantSnapshot"|"tileMap"|"setCombatants"|"pilotSequence"|"pilotBusyRef"|"pilotOwnerRef"|"setPilotError"|"resolverPending"|"combatants"|"round"|"spellshapeActive"|"reachSpellActive"|"widenSpellActive"|"setReachSpellActive"|"setRunicTargetId"|"multiSpellTargetIds"|"setMultiSpellTargetIds"|"setLightSources"|"lightSources"|"darknessZones"|"setDarknessZones"|"focusActionAndReturn"|"overtureSkill"|"setPendingSpellCast"|"bloodMagicSelection"|"castChoiceRef"|"setSpellHoverTile"|"pendingReaction"|"pendingHeroReroll"|"setShowAdjudicate"|"setAdjNote"|"setControlledUnitId"|"battleOutcome"|"turnOwner"|"checkpointBlocked"|"activeCombatant"|"canPay"|"pushLog"|"boardStrikeGeometry"|"spawnFloat"|"spawnVfx"|"spawnSaveOverlay"|"spawnImmunityOverlay"|"showResultBanner"|"recordEnemyAcDeduction"|"forcedMoveAway"|"applyDamageToCombatant"|"healCombatant"|"spendActions"|"runChecksWithHeroPoints"|"triggerReactiveStrikes"|"rollBaneSaves"|"reviewedAuras"|"setReviewedAuras"> & {setConsumablesUsedByPc: React.Dispatch<React.SetStateAction<Record<string,string[]>>>};
 export function executeLegacyBoardSpell(ports:Ports,
     spell: SpellEntry,
     cost: 1 | 2 | 3,
@@ -53,7 +56,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     chosenTile?: { x: number; y: number } | null,
     selection?: {weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge';lingering?:boolean}
   ): void {
-  const { encounter, restored, combatantSnapshot, setCombatantSnapshot, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, setPilotError, resolverPending, combatants, round, spellshapeActive, reachSpellActive, widenSpellActive, setReachSpellActive, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, setLightSources, lightSources, darknessZones, setDarknessZones, focusActionAndReturn, overtureSkill, setPendingSpellCast, bloodMagicSelection, castChoiceRef, setSpellHoverTile, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, setControlledUnitId, battleOutcome, turnOwner, checkpointBlocked, activeCombatant, canPay, pushLog, boardStrikeGeometry, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, recordEnemyAcDeduction, forcedMoveAway, applyDamageToCombatant, healCombatant, spendActions, runChecksWithHeroPoints, triggerReactiveStrikes, rollBaneSaves } = ports;
+  const { encounter, restored, combatantSnapshot, setCombatantSnapshot, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, setPilotError, resolverPending, combatants, round, spellshapeActive, reachSpellActive, widenSpellActive, setReachSpellActive, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, setLightSources, lightSources, darknessZones, setDarknessZones, focusActionAndReturn, overtureSkill, setPendingSpellCast, bloodMagicSelection, castChoiceRef, setSpellHoverTile, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, setControlledUnitId, battleOutcome, turnOwner, checkpointBlocked, activeCombatant, canPay, pushLog, boardStrikeGeometry, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, recordEnemyAcDeduction, forcedMoveAway, applyDamageToCombatant, healCombatant, spendActions, runChecksWithHeroPoints, triggerReactiveStrikes, rollBaneSaves, reviewedAuras, setReviewedAuras } = ports;
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     if(checkpointBlocked||pilotBusyRef.current||resolverPending||pendingReaction||pendingHeroReroll||battleOutcome!=='active')return;
     if (!canPay(activeCombatant,cost)) return;
@@ -83,9 +86,10 @@ export function executeLegacyBoardSpell(ports:Ports,
         : undefined) ?? activeCombatant.spellcasters?.[0];
     const devotion=championDevotionStatistic(activeCombatant.className,spell.name,spell.isFocus===true,activeCombatant.level,activeCombatant.playerAttributes?.cha);
     const spellAbility=devotion?.ability??sc?.ability;
-    const spellDC = resolveSpellDC(activeCombatant,devotion?.spellDC ?? sc?.spellDC ?? 10 + activeCombatant.level + 6,spellAbility).total;
-    const spellAtk = devotion?.attackBonus ?? sc?.attackBonus ?? activeCombatant.level + 6;
     const lowerSpellName = spell.name.toLowerCase();
+    const offensive=!['heal','harm','lay on hands'].includes(lowerSpellName)&&(['singleEnemy','multiEnemy'].includes(spell.targetType)||!!spell.saveType&&['aoeCone','aoeBurst','aoeLine','emanation'].includes(spell.targetType));
+    const spellDC = resolveSpellDC(activeCombatant,devotion?.spellDC ?? sc?.spellDC ?? 10 + activeCombatant.level + 6,spellAbility,[],offensive).total;
+    const spellAtk = devotion?.attackBonus ?? sc?.attackBonus ?? activeCombatant.level + 6;
     const stabilization=spell.publishedSpellSourceId==='spells:SnjhtQYexDtNDdEg'&&!spell.manualOnly&&spell.isCantrip&&spell.actions===2&&spell.targetType==='singleAlly';
     if(stabilization&&(!castPlan?.ok||!chosenTarget||chosenTarget.side==='enemy'||chosenTarget.defeated||chosenTarget.currentHp!==0||!hasCondition(chosenTarget,'Dying')||!vitalSpellMode('heal',chosenTarget,true).includes('heal'))){
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Choose a living, dying ally.'});return;
@@ -205,12 +209,23 @@ export function executeLegacyBoardSpell(ports:Ports,
       const expected=combatantSnapshot.revision;
       publishAtomic(executeCompiledEffectSpell(combatantSnapshot,request,expected,geometry,atomicRandom(),spell),expected);return;
     }
+    // Reviewed paid auras (Bless) publish the cast and the board's aura authority together.
+    const auraReview=paidAuraReview(spell),auraGround=auraReview?boardStrikeGeometry():undefined;
+    if(auraReview&&castChoice&&castPlan?.ok&&auraGround?.strike&&!auraGround.strike.regeneration?.grants.length&&!spellshapeActive&&!reachSpellActive&&!widenSpellActive&&!bloodMagicSelection&&!selection?.weaponId&&!selection?.targetIds){
+      const result=executeReviewedPaidAuraCast({snapshot:combatantSnapshot,authority:reviewedAuras},combatantSnapshot.revision,'board:paid-aura:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},auraReview,auraGround,atomicRandom());
+      if(result.status==='rejected'){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Cast refused: '+result.reason});return;}
+      ++pilotSequence.current;setCombatantSnapshot(result.value.snapshot);setReviewedAuras(result.value.authority);
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:result.status==='disrupted'?'The spell was disrupted.':'15-ft aura: you and allies inside gain +1 status to attack rolls.'});return;
+    }
     // Declarative primitive spells enter the existing compiled cast owner.
     const primitiveProfile=primitiveSpellRow(spell,activeCombatant,cost,castChoice?.programChoice);
-    if(castChoice&&castPlan?.ok&&(chosenTarget||primitiveProfile?.emanation||primitiveProfile?.area&&preparedArea)&&!spellshapeActive&&!reachSpellActive&&!widenSpellActive&&!bloodMagicSelection&&(!selection?.targetIds||selectedTargets||projectileAllocations?.ok)&&!selection?.weaponId&&primitiveProfile){
+    // An attached light emitter with no chosen bearer attaches to the caster.
+    const primitiveTarget=chosenTarget??(primitiveProfile?.steps.some(step=>(step as {primitive?:unknown}).primitive==='effect.illumination')?activeCombatant:undefined);
+    const linkedRecipient=primitiveProfile?.linkedRecipient?primitiveLinkedRecipient(combatantSnapshot.state,activeCombatant.id,primitiveProfile):undefined;
+    if(castChoice&&castPlan?.ok&&(primitiveTarget||linkedRecipient||primitiveProfile?.emanation||primitiveProfile?.area&&preparedArea)&&!spellshapeActive&&!reachSpellActive&&!widenSpellActive&&!bloodMagicSelection&&(!selection?.targetIds||selectedTargets||projectileAllocations?.ok)&&!selection?.weaponId&&primitiveProfile){
       const geometry=boardStrikeGeometry().strike;
       const emanationIds=primitiveProfile.emanation&&geometry?primitiveEmanationTargets(combatantSnapshot.state,activeCombatant,primitiveProfile,geometry):undefined;
-      const request=primitiveProfile.area&&geometry&&preparedArea?compiledAreaSpellRequest('board:spell-composition:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},preparedArea.shape==='emanation'?undefined:preparedArea.aim,combatantSnapshot.state,spell,geometry):projectileAllocations?.ok&&selection?.targetIds?compiledAllocatedSpellRequest('board:spell-composition:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},selection.targetIds):compiledEffectSpellRequest('board:spell-composition:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},emanationIds??(selectedTargets?selectedTargets.map(t=>t.id):chosenTarget?.id??[]));
+      const request=primitiveProfile.area&&geometry&&preparedArea?compiledAreaSpellRequest('board:spell-composition:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},preparedArea.shape==='emanation'?undefined:preparedArea.aim,combatantSnapshot.state,spell,geometry):projectileAllocations?.ok&&selection?.targetIds?compiledAllocatedSpellRequest('board:spell-composition:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},selection.targetIds):compiledEffectSpellRequest('board:spell-composition:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},(linkedRecipient?[linkedRecipient.id]:emanationIds)??(selectedTargets?selectedTargets.map(t=>t.id):primitiveTarget?.id??[]));
       if(request&&geometry&&previewCompiledEffectSpell(combatantSnapshot,request,geometry,spell).allowed){
         ++pilotSequence.current;
         const expected=combatantSnapshot.revision;
@@ -218,8 +233,8 @@ export function executeLegacyBoardSpell(ports:Ports,
       }
     }
     // A grouped source cannot fall back to legacy single-packet attack behavior.
-    if(requiresPrimitiveCastChoice(spell)||primitiveProfile?.nativeOnly){
-      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'This cast requires the native grouped-damage route; current targeting or reaction state is unsupported.'});return;
+    if(requiresPrimitiveCastChoice(spell)||requiresPrimitiveSecondaryRecipient(spell)||requiresPrimitiveActionTargets(spell)||primitiveProfile?.nativeOnly){
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'This cast requires its reviewed native effect route; current targeting or reaction state is unsupported.'});return;
     }
     // Preflight before costs; unsupported circumstances keep the existing route.
     if(castChoice&&castPlan?.ok&&!spellshapeActive&&!selection?.weaponId&&(!selection?.targetIds||selectedTargets)){
@@ -491,9 +506,9 @@ export function executeLegacyBoardSpell(ports:Ports,
       const {total:atkMod,rollTotal:total,degree:deg,rawDegree,mapPenalty:spellMap}=attackOf(nat);
       const acNote = recordEnemyAcDeduction(primaryTarget, nat, total, rawDegree, ac);
       if (deg === 'success' || deg === 'criticalSuccess') {
-        const packets=scaleSpellAttackPackets(addSpellStatusDamage(rollSpellDamagePackets(spell,f=>rollFormula(f).total),damagePotency,activeCombatant,spell.rank),deg);
+        const packets=scaleSpellAttackPackets(addSpellStatusDamage(rollSpellDamagePackets(spell,f=>rollFormula(f).total,activeCombatant),damagePotency,activeCombatant,spell.rank),deg);
         const dmg=packets.reduce((sum,p)=>sum+p.amount,0);
-        const persistent=deg==='criticalSuccess'&&spell.persistentDamage?[spell.persistentDamage]:undefined;
+        const persistent=deg==='criticalSuccess'&&spell.persistentDamage?[{...spell.persistentDamage,formula:sereneSpellDamageFormula(activeCombatant.conditions,spell.persistentDamage.formula)}]:undefined;
         const mainSpellType = resolveMainDamageType(spell.damageType ?? 'force', packets);
         const mainSpellCols = vfxColorForDamageType(mainSpellType);
         spawnVfx(
@@ -592,7 +607,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     let totalDamageDealt = 0;
     let hadCritFail = false;
     // Area damage is rolled once and applied to every creature (each saves separately).
-    const spellPackets=addSpellStatusDamage(rollSpellDamagePackets(spell,f=>rollFormula(f).total),damagePotency,activeCombatant,spell.rank);
+    const spellPackets=addSpellStatusDamage(rollSpellDamagePackets(spell,f=>rollFormula(f).total,activeCombatant),damagePotency,activeCombatant,spell.rank);
     const isArea = spell.targetType === 'aoeBurst' || spell.targetType === 'aoeCone' || spell.targetType === 'aoeLine' || spell.targetType === 'emanation';
     let pushPreviewState=combatants;
     for (const foe of targets) {
@@ -628,6 +643,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       }
 
       const outcome=resolveSpellSaveOutcome(spell,deg,spellPackets,{casterId:activeCombatant.id,casterLevel:activeCombatant.level,targetId:foe.id,spellDC});
+      outcome.persistent=outcome.persistent.map(p=>({...p,formula:sereneSpellDamageFormula(activeCombatant.conditions,p.formula)}));
       const preDamage=outcome.conditions.filter(c=>c.name==='Daze Weakness');
       if(preDamage.length)setCombatants(prev=>settleSpellOutcomeConditions(prev,foe.id,preDamage,castOrigin));
       const dmg=outcome.packets.reduce((sum,p)=>sum+p.amount,0);

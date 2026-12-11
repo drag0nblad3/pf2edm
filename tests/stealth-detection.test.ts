@@ -128,3 +128,17 @@ const swiftWatcher={...watcher,x:7};
 const swiftMoved=move('sneak',swift,[swiftWatcher],false,5);
 assert.equal(detectionFor(swiftMoved.actor.conditions,swiftWatcher.id),'undetected');
 assert.equal(swiftMoved.draws,1);
+
+import {timedConsumableGrant} from '../src/lib/rules/integration/timedConsumableEffects';
+import {getTargetVisibilityState} from '../src/lib/rules/combat/visibility';
+const mist=timedConsumableGrant({id:'mistform',name:'Mistform Elixir',category:'elixir',equipmentSourceId:'equipment:GyO89RBVjAKFxsFm',quantity:1,usedThisSession:0},undefined,rogue.id)!;
+assert.ok(mist);
+const mistRogue={...rogue,conditions:[mist]};
+const mistWatcher={...watcher,vision:'normal' as const};
+const mistEncounter={id:'mist-shelter',gridWidth:8,gridHeight:8,ambientLight:'bright'} as CombatEncounterData;
+const mistShelter=(a:Combatant,o:Combatant)=>getTargetVisibilityState(o,a,mistEncounter,new Map(),[],[],false,true).state!=='observed';
+assert.equal(run('hide',[mistRogue,mistWatcher],mistRogue,mistShelter).spent,0);
+const mistSneaker={...sneaker,conditions:[...sneaker.conditions,mist]};
+const mistMoved=move('sneak',mistSneaker,[watcher,exposed]);
+assert.equal(detectionFor(mistMoved.actor.conditions,watcher.id),'undetected','actual cover still qualifies');
+assert.equal(detectionFor(mistMoved.actor.conditions,exposed.id),'observed','Mistform alone is not Sneak shelter');

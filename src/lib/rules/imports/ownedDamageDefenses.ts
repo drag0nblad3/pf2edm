@@ -6,7 +6,8 @@ import {collectDefaultCombatSources,type FeatOwner} from './runtimeModifiers';
 import {lookupEquipment} from '../../equipmentCompendium';
 import {translateOwnedDamageDefense} from './ownedDefenseTranslation';
 
-type Owner=Partial<Pick<Combatant,'id'|'side'|'className'|'level'|'feats'|'armorCheck'|'wearingArmor'>>;
+import {ownedClassArmorDefenseElements} from './ownedClassArmorDefenses';
+type Owner=Partial<Pick<Combatant,'id'|'side'|'level'|'feats'|'className'|'wearingArmor'|'wornArmorCategory'|'armorCheck'>>;
 const registry=new RuleRegistry();
 const selector='damage-mitigation';
 /** Collect source-backed defenses into the existing damage owner. Nothing is
@@ -20,7 +21,7 @@ export function ownedDamageDefenses(actor:Owner){
  const weakness=collectDefaultCombatSources(owner,new Set(),'Weakness');
  const ids=new Set([...resistance.ruleIds,...weakness.ruleIds]);
  const records=new Map(resistance.catalog.records.map(r=>[r.id,r]));
- const elements:RuleElement[]=[];
+ const elements:RuleElement[]=ownedClassArmorDefenseElements(actor);
  // Pinned Seer practice supplies both resistance types at level 9.
  if(actor.level!>=9&&ownsClassChoice({...actor,id:owner.id},{className:'Animist',level:1,parentId:'class-features:P3rO6yeGY7YbccRG',choiceId:'class-features:NRQOorKeZ310FXuk'})){
   for(const type of ['spirit','void'])elements.push({id:JSON.stringify([owner.id,'class-features:NRQOorKeZ310FXuk',type]),type:'Resistance',source:{id:'class-features:NRQOorKeZ310FXuk',kind:'class',name:'Seer'},data:{type,value:Math.floor(actor.level!/2)}});

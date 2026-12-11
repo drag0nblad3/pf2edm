@@ -1,3 +1,5 @@
+import {combatTemporaryLores,projectCombatTemporarySkill} from '../integration/temporaryMutagenSkills';
+import {timedConsumableSkillModifiers,timedConsumableRecallDegreeAdjustments} from '../integration/timedConsumableEffects';
 import {creatureDistanceFt} from './gridGeometry';
 import {roundUseIssue,spendRoundUse,type AbilityClock} from '../integration/abilityResources';
 import { heldImplementBonus, lanternActive } from '../integration/thaumaturge';
@@ -115,10 +117,11 @@ export function keenRecollectionBonus(actor:Combatant,skill:SkillKey):number{
   // Investigator progression edge lqbki, class-features:DZWQspPi4IkfXV2E.
   // An explicit untrained rank and a known unmodified ability base are needed.
   // Do not add the full level to an opaque or already-bonused imported total.
+  const projected=projectCombatTemporarySkill(actor,skill);
   if(actor.side!=='pc'||actor.className?.trim().toLowerCase()!=='investigator'||
-     !Number.isSafeInteger(actor.level)||actor.level<3||actor.skillRanks?.[skill]!==0)return 0;
+     !Number.isSafeInteger(actor.level)||actor.level<3||(projected?.rank??actor.skillRanks?.[skill])!==0)return 0;
   const ability=ALL_SKILLS.find(s=>s.key===skill)?.ability;
-  const base=actor.skills[skill];
+  const base=projected?.base??actor.skills[skill];
   if(!ability||!Number.isSafeInteger(base)||base!==actor.playerAttributes?.[ability])return 0;
   return actor.level;
 }
@@ -153,8 +156,9 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
   const lanternBonus=state.some(c=>c.side===actor.side&&lanternActive(c)&&creatureDistanceFt(c,actor)<=20&&creatureDistanceFt(c,target)<=20)?1:0;
   for (const sk of coreSkills) {
     const keen = keenRecollectionBonus(actor,sk);
-    const improvised=actor.side==='pc'&&actor.skills[sk]!==undefined?untrainedCheckBonus(actor,sk,actor.skillRanks?.[sk],actor.skills[sk],actor.playerAttributes):0;
-    const mod = resolveCombatSkillCheck(actor,sk,[{source:'Outwit',type:'circumstance',value:outwitBonus},{source:keen>=improvised?'Keen Recollection':'Untrained Improvisation',type:'untyped',value:Math.max(keen,improvised)},{source:'Skill Stratagem',type:'circumstance',value:stratagemBonus},{source:'Combat Assessment',type:'circumstance',value:assessmentBonus},{source:'Tome implement',type:'circumstance',value:tomeBonus},{source:'Lantern implement',type:'status',value:lanternBonus}]).total;
+    const temporary=projectCombatTemporarySkill(actor,sk);
+    const improvised=actor.side==='pc'&&actor.skills[sk]!==undefined?untrainedCheckBonus(actor,sk,temporary?.rank??actor.skillRanks?.[sk],temporary?.base??actor.skills[sk],actor.playerAttributes):0;
+    const mod = resolveCombatSkillCheck(actor,sk,[{source:'Outwit',type:'circumstance',value:outwitBonus},{source:keen>=improvised?'Keen Recollection':'Untrained Improvisation',type:'untyped',value:Math.max(keen,improvised)},{source:'Skill Stratagem',type:'circumstance',value:stratagemBonus},{source:'Combat Assessment',type:'circumstance',value:assessmentBonus},{source:'Tome implement',type:'circumstance',value:tomeBonus},{source:'Lantern implement',type:'status',value:lanternBonus}],'recall-knowledge').total;
     options.push({
       id: `skill:${sk}`,
       label: sk.charAt(0).toUpperCase() + sk.slice(1),
@@ -166,14 +170,14 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
 
   const bardic=bardicLoreModifier(actor);
   if(bardic!==undefined){
-    const mods=stackModifiers([...combatConditionCandidates(actor,'skill-mental','int'),{source:'Outwit',type:'circumstance',value:outwitBonus}]);
+    const mods=stackModifiers([...combatConditionCandidates(actor,'skill-mental','int'),...timedConsumableSkillModifiers(actor.conditions,'lore','recall-knowledge'),{source:'Outwit',type:'circumstance',value:outwitBonus}]);
     options.push({id:'lore:Bardic Lore',label:'Bardic Lore',modifier:bardic+mods.total,dcAdjustment:0,notes:'Any topic; standard DC'});
   }
 
   // Lore subjects are explicit encounter facts or exact taxonomy matches.
   // An evocative creature display name, subtitle, or arbitrary word overlap
   // cannot authorize a reduced DC.
-  for (const lore of actor.lores ?? []) {
+  for (const lore of combatTemporaryLores(actor)) {
     const subject=normalizeLoreSubject(lore.name);
     if(!subject||subject==='bardic')continue;
     const universal=subject==='esoteric'&&actor.className?.trim().toLowerCase()==='thaumaturge';
@@ -184,7 +188,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
       options.push({
         id: `lore:${lore.name}`,
         label: lore.name,
-        modifier: lore.modifier+stackModifiers([...combatConditionCandidates(actor,'skill-mental','int'),
+        modifier: lore.modifier+stackModifiers([...combatConditionCandidates(actor,'skill-mental','int'),...timedConsumableSkillModifiers(actor.conditions,'lore','recall-knowledge'),
           {source:'Outwit',type:'circumstance',value:outwitBonus},{source:'Skill Stratagem',type:'circumstance',value:stratagemBonus},
           {source:'Combat Assessment',type:'circumstance',value:assessmentBonus},{source:'Tome implement',type:'circumstance',value:tomeBonus},
           {source:'Lantern implement',type:'status',value:lanternBonus}]).total,
@@ -198,8 +202,8 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
   // Fixed choices use the same applicable skill/Lore and DC adjustment, never
   // the rolled modifier. Keep normal choices first (no hidden DC-based default).
   const fixedOptions=options.flatMap(opt=>{
-    const fixedTotal=opt.id.startsWith('skill:')?assuranceResult(actor,opt.id.slice(6) as SkillKey,actor.level,actor.skillRanks?.[opt.id.slice(6) as SkillKey]??0):
-      loreAssuranceResult(actor,opt.label);
+    const fixedTotal=opt.id.startsWith('skill:')?assuranceResult(actor,opt.id.slice(6) as SkillKey,actor.level,projectCombatTemporarySkill(actor,opt.id.slice(6) as SkillKey)?.rank??actor.skillRanks?.[opt.id.slice(6) as SkillKey]??0):
+      loreAssuranceResult({...actor,lores:combatTemporaryLores(actor)},opt.label);
     return fixedTotal===undefined?[]:[{...opt,id:'assurance:'+opt.id,label:opt.label+' · Assurance',modifier:0,fixedTotal,notes:undefined}];
   });
   // Sort by effective advantage: modifier - dcAdjustment (higher is better!)
@@ -221,12 +225,12 @@ function ownsAutomaticKnowledge(actor:Combatant,choice:string,kind:'skill'|'lore
 export function automaticRecallOption(actor:Combatant,option:RecallSkillOption,clock:AbilityClock):boolean{
  if(actor.side!=='pc'||option.fixedTotal===undefined||roundUseIssue(actor,automaticKnowledgeKey,clock))return false;
  if(option.id.startsWith('assurance:skill:')){
-  const skill=option.id.slice('assurance:skill:'.length) as SkillKey,rank=actor.skillRanks?.[skill]??0;
+  const skill=option.id.slice('assurance:skill:'.length) as SkillKey,rank=projectCombatTemporarySkill(actor,skill)?.rank??actor.skillRanks?.[skill]??0;
   return rank>=4&&ownsAutomaticKnowledge(actor,skill,'skill')&&assuranceResult(actor,skill,actor.level,rank)===option.fixedTotal;
  }
  if(option.id.startsWith('assurance:lore:')){
-  const name=option.id.slice('assurance:lore:'.length),lores=actor.lores?.filter(l=>l.name===name)??[];
-  return lores.length===1&&(lores[0].profRank??0)>=4&&ownsAutomaticKnowledge(actor,name,'lore')&&loreAssuranceResult(actor,name)===option.fixedTotal;
+  const name=option.id.slice('assurance:lore:'.length),lores=combatTemporaryLores(actor).filter(l=>l.name===name);
+  return lores.length===1&&(lores[0].profRank??0)>=4&&ownsAutomaticKnowledge(actor,name,'lore')&&loreAssuranceResult({...actor,lores:combatTemporaryLores(actor)},name)===option.fixedTotal;
  }
  return false;
 }
@@ -315,9 +319,11 @@ function resolveRecallKnowledgeInner(
   const initialDegree=fixed===undefined?secretRoll!.degree:evaluateCheckDegree(10,fixed,effectiveDC);
   const selectedId=current.id.replace(/^assurance:/,'');
   const loreName=selectedId.startsWith('lore:')?selectedId.slice(5):undefined;
-  const matchingLore=loreName===undefined?[]:(actor.lores??[]).filter(l=>l.name===loreName);
-  const contributions=skillOutcomeContributions(actor,'recall-knowledge',loreName===undefined?'skill':'lore',matchingLore.length===1?matchingLore[0].profRank:undefined);
-  const degree=applyDegreeAdjustments(initialDegree,contributions.degreeAdjustments).degree;
+  const matchingLore=loreName===undefined?[]:combatTemporaryLores(actor).filter(l=>l.name===loreName);
+  const selectedSkill=selectedId.startsWith('skill:')?ALL_SKILLS.find(s=>s.key===selectedId.slice(6))?.key:undefined;
+  const effectiveRank=selectedSkill?projectCombatTemporarySkill(actor,selectedSkill)?.rank??actor.skillRanks?.[selectedSkill]:matchingLore.length===1?matchingLore[0].profRank:undefined;
+  const contributions=skillOutcomeContributions(actor,'recall-knowledge',selectedSkill??(loreName===undefined?'skill':'lore'),effectiveRank);
+  const degree=applyDegreeAdjustments(initialDegree,[...contributions.degreeAdjustments,...timedConsumableRecallDegreeAdjustments(actor.conditions)]).degree;
   gm.degree=degree;
   gm.detail = `${skillOption.label}${fortune&&fixed===undefined?' (fortune: higher of two dice)':''}: ${fixed===undefined?formatSecretRollText(secretRoll!):'fixed '+fixed+' vs DC '+effectiveDC+' → '+degree}${
     degree === 'criticalFailure' ? ' (the recalled fact is FALSE)' : degree!==initialDegree?' (adjusted to '+degree+')':''

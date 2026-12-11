@@ -1,6 +1,8 @@
+import {reviewedRecoveryLock} from './reviewedMutagenLifecycle';
 import {isPrototypeConstruct} from './constructCompanion';
 import {durationActivity,type EffectDuration,type DurationClockContext} from '../effects/durations';
 import {healHp} from '../effects/vitality';
+import {reconcileFullHealthTemporaryHp} from './combatTemporaryHp';
 import {combatVitality,sharedHpPartner,sharedEffectiveMaxHp,sharedCurrentHp} from './dyingState';
 import type {Combatant} from '../../../types/pf2e';
 import {oracleCurseHealingPenalty} from '../../oracleClass';
@@ -15,7 +17,7 @@ export interface CombatHealingTransition {
  * (including vitality/void traits), checked costs and settled any reactions.
  * No spell names, target selection, dice, or UI. Preserve the legacy board's
  * Drained cap and shared eidolon HP policy for positive healing. */
-export function applyCombatHealing(state:Combatant[],targetId:string,amount:number,opts:{magical?:boolean}={}):CombatHealingTransition{
+export function applyCombatHealing(state:Combatant[],targetId:string,amount:number,opts:{magical?:boolean;regeneration?:boolean;preserveWoundedOnRecovery?:boolean}={}):CombatHealingTransition{
  if(!Number.isSafeInteger(amount)||amount<0)throw Error('Invalid healing amount');
  const target=state.find(c=>c.id===targetId);
  // Curse of Outpouring Life: magical healing to the oracle is reduced (status penalty).
@@ -27,18 +29,19 @@ export function applyCombatHealing(state:Combatant[],targetId:string,amount:numb
  const poolHp=sharedCurrentHp(target,peer);
  const next=state.map(c=>{
    if((c.id!==targetId&&c.id!==sharedPartnerId)||c.defeated)return c;
-   const before={...combatVitality(c),maxHp:cap,hp:poolHp};
-   const healed=healHp(before,amount);
+   const before={...combatVitality(c),maxHp:cap,hp:poolHp,unrecoverableHp:Math.max(reviewedRecoveryLock(target.conditions),peer&&!peer.defeated?reviewedRecoveryLock(peer.conditions):0)};
+   const healed=healHp(before,amount,opts.preserveWoundedOnRecovery);
    const hp=healed.hp;
    let conditions=c.conditions;
    if(hp>0){
      if(before.dying>0&&healed.dying===0){
        conditions=removeCondition(conditions,'Dying');
-       conditions=addOrUpdateCondition(conditions,{name:'Wounded',value:healed.wounded});
+       if(healed.wounded>0&&!opts.preserveWoundedOnRecovery)conditions=addOrUpdateCondition(conditions,{name:'Wounded',value:healed.wounded});
      }
-     conditions=removeCondition(conditions,'Unconscious');
+     conditions=opts.regeneration&&healed.wounded>=4?addOrUpdateCondition(conditions,{name:'Unconscious'}):removeCondition(conditions,'Unconscious');
    }
-   return {...c,currentHp:hp,conditions};
+   const observed=reconcileFullHealthTemporaryHp({...c,conditions});
+   return reconcileFullHealthTemporaryHp({...observed,currentHp:hp});
  });
  const healed=next.find(c=>c.id===targetId)!;
  return {state:next,restored:Math.max(0,healed.currentHp-target.currentHp),recoveredFromDying:hasCondition(target,'Dying')&&!hasCondition(healed,'Dying')};
@@ -62,7 +65,7 @@ export interface RecurringHealingGrant {
 /** Apply one strongest grant per reviewed family and actual linked HP pool.
  * The enclosing turn transition owns the boundary and replay; this helper
  * is pure and does not schedule, consume, or advance a duration itself. */
-export function settleRecurringHealing(state:Combatant[],startingIds:readonly string[],grants:readonly RecurringHealingGrant[],clock?:DurationClockContext):Combatant[]{
+export function selectRecurringHealingGrants(state:readonly Combatant[],startingIds:readonly string[],grants:readonly RecurringHealingGrant[],clock?:DurationClockContext):Map<string,RecurringHealingGrant>{
  const starting=new Set(startingIds);
  if(new Set(state.map(c=>c.id)).size!==state.length)throw Error('Duplicate recurring healing actor');
  const selected=new Map<string,RecurringHealingGrant>();
@@ -80,8 +83,19 @@ export function settleRecurringHealing(state:Combatant[],startingIds:readonly st
   const tie=JSON.stringify([grant.recipientId,grant.sourceId]);
   if(!previous||grant.amount>previous.amount||grant.amount===previous.amount&&tie<JSON.stringify([previous.recipientId,previous.sourceId]))selected.set(key,grant);
  }
+ return selected;
+}
+/** The prior selection is transient boundary evidence, not saved HP or a
+ * second lifetime store. A later phase may top up to a stronger grant but
+ * cannot stack another grant of the same family on the same HP pool. */
+export function settleSelectedRecurringHealing(state:Combatant[],selected:ReadonlyMap<string,RecurringHealingGrant>,prior?:ReadonlyMap<string,RecurringHealingGrant>):Combatant[]{
  let next=state;
- for(const [,grant] of [...selected.entries()].sort(([a],[b])=>a<b?-1:a>b?1:0))
-  next=applyCombatHealing(next,grant.recipientId,grant.amount).state;
+ for(const [key,grant] of [...selected.entries()].sort(([a],[b])=>a<b?-1:a>b?1:0)){
+  const amount=Math.max(0,grant.amount-(prior?.get(key)?.amount??0));
+  if(amount)next=applyCombatHealing(next,grant.recipientId,amount,{regeneration:grant.familyId==='regeneration'}).state;
+ }
  return next;
+}
+export function settleRecurringHealing(state:Combatant[],startingIds:readonly string[],grants:readonly RecurringHealingGrant[],clock?:DurationClockContext):Combatant[]{
+ return settleSelectedRecurringHealing(state,selectRecurringHealingGrants(state,startingIds,grants,clock));
 }

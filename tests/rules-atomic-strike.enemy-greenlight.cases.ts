@@ -290,3 +290,5 @@ import {initializeCombatants as projectParty} from '../src/lib/rules/combat/enco
  }
  console.log('Armor: AC, Speed and check penalties verified against published Breastplate stats above and below its Strength threshold');
 }
+
+import './rules-atomic-strike.dragon-maneuvers.cases';

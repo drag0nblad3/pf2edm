@@ -13,6 +13,7 @@ import { expectedWornSaveAcquisitions, expectedEncounterWornSkills } from '../li
 import { expectedMonsterSaveRoots } from '../lib/rules/imports/monsterSaveModifiers';
 import { expectedDiehardAcquisitions } from '../lib/rules/integration/dyingState';
 import { loadEncounterCheckpoint, encounterCheckpointIdentity } from '../lib/rules/integration/encounterCheckpoint';
+import {savedPaidAuraCensus,restoredBoardPaidAuras} from '../lib/rules/integration/boardPaidAuraCheckpoint';
 import {SeededRandom,type EncounterStartEvidence} from '../lib/rules/core/transactionSupport';
 import { pendingCombatPrompt } from '../lib/rules/integration/combatPrompt';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
@@ -37,13 +38,15 @@ export function useTacticalEncounterState({encounter,party,worldFlags,subtierTem
   const [initialRestrictedAuthority]=useState<RestrictedSpellAuthority>(()=>restrictedSpellAuthority??new Map());
   const [restoreRegeneration]=useState<RegenerationCheckpointBinding|undefined>(()=>nativeRegeneration?(checkpoint:EncounterCheckpoint)=>replayNativeRegenerationBoardCheckpoint(party,encounter,worldFlags,subtierTemplate,checkpoint,reviewedInitiativeAuthority,trustedStartSeconds):undefined);
   const [restoration,setRestoration]=useState(()=>{
-    try{const loaded=checkpointKey?loadEncounterCheckpoint(campaignStorage,checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions,trustedWornSkills,trustedEidolonWeapons,trustedEidolonArmor,initialRestrictedAuthority,encounter,trustedAncestries,trustedDiehard,undefined,restoreRegeneration,undefined,undefined,trustedCarried):{status:'empty' as const};
+    try{const loaded=checkpointKey?loadEncounterCheckpoint(campaignStorage,checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions,trustedWornSkills,trustedEidolonWeapons,trustedEidolonArmor,initialRestrictedAuthority,encounter,trustedAncestries,trustedDiehard,savedPaidAuraCensus(campaignStorage.getItem(checkpointKey),trustedStartSeconds),restoreRegeneration,undefined,undefined,trustedCarried):{status:'empty' as const};
       if(loaded.status==='loaded'){const issue=constructCheckpointIssue(party,loaded.value.snapshot.state);if(issue)return {status:'invalid' as const,reason:issue};}
       return loaded;
     }
     catch(e){return {status:'invalid' as const,reason:e instanceof Error?e.message:String(e)};}
   });
   const restored=restoration.status==='loaded'?restoration.value:undefined;
+  // The board's aura authority is rebuilt from the restored receipts, never adopted from the save.
+  const [restoredAuras]=useState(()=>{try{return restored?.auraGroups?.length&&!nativeRegeneration?restoredBoardPaidAuras(restored.snapshot,encounter,restored.round,encounterRoundSeconds(trustedStartSeconds,restored.round)!):undefined;}catch{return undefined;}});
   const [checkpointWarning,setCheckpointWarning]=useState(restoration.status==='invalid'?restoration.reason:'');
   // Old checkpoints have no reconstructible start; never attach a fresh seed to them.
   const [startEvidence]=useState<EncounterStartEvidence|undefined>(()=>restored?restored.startEvidence:restoration.status==='empty'?{algorithm:'mulberry32-v1',seed:Math.floor(Math.random()*0x100000000)}:undefined);
@@ -91,5 +94,5 @@ export function useTacticalEncounterState({encounter,party,worldFlags,subtierTem
   const [turnIndex, setTurnIndex] = useState(()=>restored?restored.snapshot.state.findIndex(c=>c.id===restored.ownerId):0);
   const turnIndexRef = useRef<number>(turnIndex);
   turnIndexRef.current = turnIndex;
-  return {regeneration:verified,regenerationIssue,restoreRegeneration,trustedAncestries, trustedWornAcquisitions, trustedWornSkills, trustedEidolonWeapons, trustedEidolonArmor, trustedMonsterRoots, trustedStartSeconds, checkpointIdentity, trustedDiehard, trustedCarried, initialRestrictedAuthority, restoration, setRestoration, restored, checkpointWarning, setCheckpointWarning, startEvidence, initBundle, combatantSnapshot, setCombatantSnapshot, storedCombatants, tileMap, setCombatants, pilotSequence, presentedPilotReceipts, pilotBusyRef, pilotOwnerRef, pilotError, setPilotError, resolverPending, combatants, turnIndex, setTurnIndex, turnIndexRef};
+  return {restoredAuras,regeneration:verified,regenerationIssue,restoreRegeneration,trustedAncestries, trustedWornAcquisitions, trustedWornSkills, trustedEidolonWeapons, trustedEidolonArmor, trustedMonsterRoots, trustedStartSeconds, checkpointIdentity, trustedDiehard, trustedCarried, initialRestrictedAuthority, restoration, setRestoration, restored, checkpointWarning, setCheckpointWarning, startEvidence, initBundle, combatantSnapshot, setCombatantSnapshot, storedCombatants, tileMap, setCombatants, pilotSequence, presentedPilotReceipts, pilotBusyRef, pilotOwnerRef, pilotError, setPilotError, resolverPending, combatants, turnIndex, setTurnIndex, turnIndexRef};
 }

@@ -1,3 +1,5 @@
+import {STRIKE_CRITICAL_RECHARGE,planPublishedCriticalRecharge} from './publishedCriticalRecharge';
+import {verifiedMutagenWeapon} from './mutagenWeapons';
 import {actsOnOwnerTurn} from './constructCompanion';
 import {versatileStrikeDamageType} from '../traits/weaponProfile';
 import {guardianTauntContributions} from './guardianActions';
@@ -164,11 +166,13 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(geometry.regeneration?.grants.length&&(geometry.legacyDynamicStrike||geometry.reviewedAuras||geometry.reviewedStrikeRiders))return ['Regeneration Strike authority requires native damage settlement'];
  if(geometry.legacyDynamicStrike&&(geometry.reviewedAuras||mode!=='ordinary'||actionId!==STRIKE))return ['Legacy dynamic projection is restricted to ordinary Strike'];
  if(hasLegacyDynamicEffects(state)&&!geometry.legacyDynamicStrike)return ['Legacy dynamic combat projection requires explicit Strike authority'];
- if(geometry.reviewedAuras&&(mode!=='ordinary'||actionId!==STRIKE||geometry.defensiveWindows||geometry.outcomeWindows))return ['Aura Strike requires uninterrupted ordinary transaction'];
+ // Reaction and outcome windows, and Reactive Strike, read the same validated aura clock; membership is re-settled after commit.
+ if(geometry.reviewedAuras&&(mode!=='ordinary'&&mode!=='reaction'||actionId!==STRIKE))return ['Aura Strike requires an ordinary or reaction Strike'];
  try{strikeEffectClock(state,geometry);}catch(e){return [e instanceof Error?e.message:String(e)];}
  if(geometry.legacyDynamicStrike)state=projectCombatReadState(state,geometry.tileMap);
  const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(w=>w.id===weaponId);
  if(!a||!t||!w||a.id===t.id||t.defeated||(a.side==='enemy')===(t.side==='enemy'))return ['Invalid hostile target or weapon'];
+ if(!verifiedMutagenWeapon(a,w))return ['Exact temporary mutagen Strike unavailable'];
  if(isReviewedThrownWeaponId(w.id)&&(mode!=='ordinary'||reviewedCarriedThrow(a)?.id!==w.id||reviewedCarriedThrow(a)?.loaded!==true||carriedThrowStockIssue(a,{encounterId:geometry.encounter.id,round:geometry.round},w.id)))return ['Held thrown weapon or carried stock unavailable'];
  if(w.id===GUARD_CROSSBOW_ID&&(mode!=='ordinary'||reviewedGuardCrossbow(a)?.loaded!==true||guardBoltIssue(a,{encounterId:geometry.encounter.id,round:geometry.round})))return ['Loaded Crossbow or carried bolt unavailable'];
  const reloadBinding=publishedReloadBinding(a,w.id),carriedIssue=publishedCarriedStrikeIssue(a,w,mode,actionId,geometry);
@@ -340,6 +344,11 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  if(historyTurn)append('strike.attempt',attacker.id,{turnId:historyTurn,weaponId,targetId,outcome:check.degree});
  append('strike.check',attacker.id,{targetId,weaponId,weaponName:weapon.name,nat:check.nat,total:check.total,degree:check.degree,ac,hit,ranged:weapon.isRanged,ordinary:mode!=='reaction',...(splash?{splashRecipients:splash.recipients}: {})});
  events.push(event(instance,'check.after',targetId,{kind:'attack',weaponId,natural:check.nat,total:check.total,dc:ac,degree:check.degree}));
+ if(check.degree==='criticalSuccess'){
+   const owner=working.find(c=>c.id===attacker.id);
+   const reset=owner&&planPublishedCriticalRecharge(owner,geometry);
+   if(reset)append(STRIKE_CRITICAL_RECHARGE,attacker.id,reset);
+ }
  // Failure effects are not contingent on target size; successful effects
   // require a target no larger than the attacker. Never apply on crit failure.
   if((instance.actionId===BRUTISH_SHOVE||instance.actionId===DRAGGING_STRIKE)&&

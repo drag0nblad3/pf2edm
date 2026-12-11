@@ -123,6 +123,8 @@ export interface ImportedFeat {
 }
 
 export interface ConsumableItem {
+  /** Fixed at creation; exact source and physical dose identity survive transfers/saves. */
+  mutagenSkillChoice?: import('../../lib/rules/integration/temporaryMutagenSkills').TemporaryMutagenSkillChoice;
   /** Exact published spell and fixed rank inscribed on an owned scroll. */
   scrollSpell?: { sourceId: string; name: string; rank: number };
   /** Stable published equipment identity, independent of display name. */
@@ -161,6 +163,8 @@ export interface ConsumableItem {
   quickAlchemyRound?: number;
   /** Advanced Alchemy infused item: gone at the next daily preparations. */
   infused?: boolean;
+  /** Native infused-item creator; legacy/imported items have no verified creator. */
+  alchemicalCreatorId?: string;
   /** Bomb rider value on a critical hit (Dread Ampoule: Frightened 2). */
   criticalConditionValue?: number;
   /** Bomb rider lasts until the start of the thrower's next turn (Ghost Charge, Bottled Lightning). */
@@ -173,6 +177,9 @@ export interface ConsumableItem {
 
 /** Explicit native Blessing of the Devoted choice. */
 export type ChampionBlessing = {kind:'shield'|'swiftness'} | {kind:'armament';weaponId:string;rune:'Ghost Touch'};
+
+/** Second implement choices with connected initiate activities. */
+export type SecondImplementSelection={kind:'chalice'}|{kind:'wand';wandType:'cold'|'electricity'|'fire'};
 
 export interface ShieldProfile {
   /** Pinned base equipment identity; authored HP and reinforcing state stay separate. */
@@ -380,6 +387,8 @@ export interface CharacterSheet {
   sheetDetails?: CharacterSheetDetails;
   id: string;
   source: 'pathbuilder' | 'iconic' | 'builder';
+  /** Presentation and recommended advancement preset, independent of mechanical origin. */
+  iconicPresetId?:string;
   pathbuilderId?: string;
   pathbuilderBlueprint?: PathbuilderBlueprint;
   /** Pending half-boosts from native advancement (legacy field name); no effect until paired. */
@@ -399,6 +408,7 @@ export interface CharacterSheet {
   subclass?: string;
   /** Exact weapon selected as the first Thaumaturge implement. */
   thaumaturgeImplementWeaponId?: string;
+  secondImplement?: SecondImplementSelection;
   championBlessing?: ChampionBlessing;
   wizardThesis?: WizardThesis;
   /** Explicit Fighter Weapon Mastery choice; absent on older or ambiguous imported sheets. */

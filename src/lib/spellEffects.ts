@@ -1,3 +1,4 @@
+import {sereneSpellDamageFormula} from './rules/integration/sereneMutagenRules';
 import { basicSaveMultiplier, scaleDamage } from './rules/resolution/damage';
 import type { Combatant, ConditionInstance, DegreeOfSuccess, DamagePacket, SpellEntry } from '../types/pf2e';
 import { matchesAncestryFeat } from './ancestryFeatSlots';
@@ -113,11 +114,11 @@ export function vitalSpellMode(name:string,target:Pick<Combatant,'traits'|'voidH
 
 /** Only explicitly defined direct damage is rolled. The caller rolls once per
  * shared spell damage event and applies individual degrees to copies. */
-export function rollSpellDamagePackets(spell:Pick<SpellEntry,'damageComponents'|'damageFormula'|'damageType'>,roll:(formula:string)=>number):DamagePacket[]{
+export function rollSpellDamagePackets(spell:Pick<SpellEntry,'damageComponents'|'damageFormula'|'damageType'>,roll:(formula:string)=>number,caster?:Pick<Combatant,'conditions'>):DamagePacket[]{
  const components=spell.damageComponents?.length?spell.damageComponents:
    spell.damageFormula?[{formula:spell.damageFormula,type:spell.damageType??'force'}]:[];
  return components.filter(c=>!('category' in c)||!c.category||c.category==='normal'||c.category==='precision').map(c=>{
-   const amount=Math.max(0,roll(c.formula));
+   const amount=Math.max(0,roll(caster?sereneSpellDamageFormula(caster.conditions,c.formula):c.formula));
    return {amount,type:c.type,...('category' in c&&c.category==='precision'?{precision:amount}:{})};
  }).filter(p=>p.amount>0);
 }

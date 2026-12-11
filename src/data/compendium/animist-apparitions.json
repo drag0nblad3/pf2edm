@@ -4,7 +4,8 @@
     {
       "id": "class-features:csrF8UOWPl1rr6st",
       "name": "Crafter in the Vault",
-      "lores": [
+      "rarity": "common",
+      "lore": [
         "Architecture Lore",
         "Engineering Lore"
       ],
@@ -62,13 +63,19 @@
       ],
       "vessel": {
         "name": "Traveling Workshop",
-        "sourceId": "spells:rzcXUF5YmJYxgxEa"
-      }
+        "sourceId": "spells:rzcXUF5YmJYxgxEa",
+        "rank": 1
+      },
+      "lores": [
+        "Architecture Lore",
+        "Engineering Lore"
+      ]
     },
     {
       "id": "class-features:EyRHVD4h2eZYIsk5",
       "name": "Custodian of Groves and Gardens",
-      "lores": [
+      "rarity": "common",
+      "lore": [
         "Farming Lore",
         "Herbalism Lore"
       ],
@@ -126,13 +133,19 @@
       ],
       "vessel": {
         "name": "Garden of Healing",
-        "sourceId": "spells:w4M6Vqvq8k6MOFvj"
-      }
+        "sourceId": "spells:w4M6Vqvq8k6MOFvj",
+        "rank": 1
+      },
+      "lores": [
+        "Farming Lore",
+        "Herbalism Lore"
+      ]
     },
     {
       "id": "class-features:UbOFa3BBHO8HwLJR",
       "name": "Echo of Lost Moments",
-      "lores": [
+      "rarity": "common",
+      "lore": [
         "Fortune-Telling Lore",
         "Genealogy Lore"
       ],
@@ -190,13 +203,19 @@
       ],
       "vessel": {
         "name": "Store Time",
-        "sourceId": "spells:FZMVLL7HvasjiM6D"
-      }
+        "sourceId": "spells:FZMVLL7HvasjiM6D",
+        "rank": 1
+      },
+      "lores": [
+        "Fortune-Telling Lore",
+        "Genealogy Lore"
+      ]
     },
     {
       "id": "class-features:Gss5cYmRySgi1UxP",
       "name": "Impostor in Hidden Places",
-      "lores": [
+      "rarity": "common",
+      "lore": [
         "Fortune-Telling Lore",
         "Underworld Lore"
       ],
@@ -254,13 +273,19 @@
       ],
       "vessel": {
         "name": "Discomfiting Whispers",
-        "sourceId": "spells:t1e3U2eluRsp2izf"
-      }
+        "sourceId": "spells:t1e3U2eluRsp2izf",
+        "rank": 1
+      },
+      "lores": [
+        "Fortune-Telling Lore",
+        "Underworld Lore"
+      ]
     },
     {
       "id": "class-features:NNVkvA9fmyFy68ag",
       "name": "Lurker in Devouring Dark",
-      "lores": [
+      "rarity": "common",
+      "lore": [
         "Ocean Lore",
         "Sailing Lore"
       ],
@@ -318,13 +343,19 @@
       ],
       "vessel": {
         "name": "Devouring Dark Form",
-        "sourceId": "spells:wTldMJx0vyBAehrI"
-      }
+        "sourceId": "spells:wTldMJx0vyBAehrI",
+        "rank": 1
+      },
+      "lores": [
+        "Ocean Lore",
+        "Sailing Lore"
+      ]
     },
     {
       "id": "class-features:95maDg6AsCTLPAmS",
       "name": "Monarch of the Fey Courts",
-      "lores": [
+      "rarity": "common",
+      "lore": [
         "Art Lore",
         "Fey Lore"
       ],
@@ -382,13 +413,19 @@
       ],
       "vessel": {
         "name": "Nymph's Grace",
-        "sourceId": "spells:SAmyaiVKTDrUNjot"
-      }
+        "sourceId": "spells:SAmyaiVKTDrUNjot",
+        "rank": 1
+      },
+      "lores": [
+        "Art Lore",
+        "Fey Lore"
+      ]
     },
     {
       "id": "class-features:9PYHXFMmbHyp4aTL",
       "name": "Reveler in Lost Glee",
-      "lores": [
+      "rarity": "common",
+      "lore": [
         "Circus Lore",
         "Fortune-Telling Lore"
       ],
@@ -446,13 +483,19 @@
       ],
       "vessel": {
         "name": "Trickster's Mirrors",
-        "sourceId": "spells:cuKVbWWNzJj1GDpZ"
-      }
+        "sourceId": "spells:cuKVbWWNzJj1GDpZ",
+        "rank": 1
+      },
+      "lores": [
+        "Circus Lore",
+        "Fortune-Telling Lore"
+      ]
     },
     {
       "id": "class-features:aFVxfp7uQ0ac87GN",
       "name": "Shepherd of Errant Winds",
-      "lores": [
+      "rarity": "common",
+      "lore": [
         "Sailing Lore",
         "Scouting Lore"
       ],
@@ -510,13 +553,19 @@
       ],
       "vessel": {
         "name": "Gift of the Anemos",
-        "sourceId": "spells:x2Gf3lt64eoMocMd"
-      }
+        "sourceId": "spells:x2Gf3lt64eoMocMd",
+        "rank": 1
+      },
+      "lores": [
+        "Sailing Lore",
+        "Scouting Lore"
+      ]
     },
     {
       "id": "class-features:2XlUg9JXtwnSbWOY",
       "name": "Speaker in Sibilance",
-      "lores": [
+      "rarity": "common",
+      "lore": [
         "Fortune-Telling Lore",
         "Mountain Lore"
       ],
@@ -574,13 +623,19 @@
       ],
       "vessel": {
         "name": "Crown of Prophets",
-        "sourceId": "spells:h2DLv8TQV0Z83tQp"
-      }
+        "sourceId": "spells:h2DLv8TQV0Z83tQp",
+        "rank": 1
+      },
+      "lores": [
+        "Fortune-Telling Lore",
+        "Mountain Lore"
+      ]
     },
     {
       "id": "class-features:ImJ09rEZW5WtS26L",
       "name": "Stalker in Darkened Boughs",
-      "lores": [
+      "rarity": "common",
+      "lore": [
         "Forest Lore",
         "Hunting Lore"
       ],
@@ -638,13 +693,19 @@
       ],
       "vessel": {
         "name": "Darkened Forest Form",
-        "sourceId": "spells:BhJtCTLbngvZm8EA"
-      }
+        "sourceId": "spells:BhJtCTLbngvZm8EA",
+        "rank": 1
+      },
+      "lores": [
+        "Forest Lore",
+        "Hunting Lore"
+      ]
     },
     {
       "id": "class-features:ILGq8LQBnwsAz2jK",
       "name": "Steward of Stone and Fire",
-      "lores": [
+      "rarity": "common",
+      "lore": [
         "Mountain Lore",
         "Volcano Lore"
       ],
@@ -702,13 +763,19 @@
       ],
       "vessel": {
         "name": "Earth's Bile",
-        "sourceId": "spells:PrlR2sLWeiuTcPF2"
-      }
+        "sourceId": "spells:PrlR2sLWeiuTcPF2",
+        "rank": 1
+      },
+      "lores": [
+        "Mountain Lore",
+        "Volcano Lore"
+      ]
     },
     {
       "id": "class-features:M3q0KIyuMvSgUZH7",
       "name": "Vanguard of Roaring Waters",
-      "lores": [
+      "rarity": "common",
+      "lore": [
         "Mountain Lore",
         "River Lore"
       ],
@@ -766,13 +833,19 @@
       ],
       "vessel": {
         "name": "River Carving Mountains",
-        "sourceId": "spells:ew4ToaTU3o8ahKio"
-      }
+        "sourceId": "spells:ew4ToaTU3o8ahKio",
+        "rank": 1
+      },
+      "lores": [
+        "Mountain Lore",
+        "River Lore"
+      ]
     },
     {
       "id": "class-features:k9P2mXRjyy5X24rH",
       "name": "Witness to Ancient Battles",
-      "lores": [
+      "rarity": "common",
+      "lore": [
         "Battlegrounds Lore",
         "Heraldry Lore"
       ],
@@ -830,8 +903,83 @@
       ],
       "vessel": {
         "name": "Embodiment of Battle",
-        "sourceId": "spells:X4On99Nti8gjWywG"
-      }
+        "sourceId": "spells:X4On99Nti8gjWywG",
+        "rank": 1
+      },
+      "lores": [
+        "Battlegrounds Lore",
+        "Heraldry Lore"
+      ]
+    },
+    {
+      "id": "class-features:QWkvHt0godCcBAxG",
+      "name": "Lamentation of Sinister Deals",
+      "rarity": "uncommon",
+      "lore": [
+        "Legal Lore",
+        "Scribing Lore"
+      ],
+      "spells": [
+        {
+          "name": "Message",
+          "rank": 0,
+          "sourceId": "spells:vLzFcIaSXs7YTIqJ"
+        },
+        {
+          "name": "Sure Strike",
+          "rank": 1,
+          "sourceId": "spells:Gb7SeieEvd0pL2Eh"
+        },
+        {
+          "name": "Blistering Invective",
+          "rank": 2,
+          "sourceId": "spells:hoR6w8BqX2F35Tdx"
+        },
+        {
+          "name": "Hypercognition",
+          "rank": 3,
+          "sourceId": "spells:ZYoC630tNGutgbE0"
+        },
+        {
+          "name": "Honeyed Words",
+          "rank": 4,
+          "sourceId": "spells:JyxTmqjYYn63V5LY"
+        },
+        {
+          "name": "Breath of Life",
+          "rank": 5,
+          "sourceId": "spells:Hnc7eGi7vyZenAIm"
+        },
+        {
+          "name": "Sacred Form",
+          "rank": 6,
+          "sourceId": "spells:MMCQsh12TPaDdPbV"
+        },
+        {
+          "name": "Contingency",
+          "rank": 7,
+          "sourceId": "spells:WG91Z5TiR6oO5FOw"
+        },
+        {
+          "name": "Moment of Renewal",
+          "rank": 8,
+          "sourceId": "spells:4MOew29Z1oCX8O28"
+        },
+        {
+          "name": "Resplendent Mansion",
+          "rank": 9,
+          "sourceId": "spells:KPDHmmjJiw7PhTYF"
+        }
+      ],
+      "vessel": {
+        "name": "Wish Market",
+        "rank": 1,
+        "sourceId": "spells:cYW9M2yE16dTTnCF"
+      },
+      "lores": [
+        "Legal Lore",
+        "Scribing Lore"
+      ]
     }
   ]
 }

@@ -1,11 +1,24 @@
+import {resolveSpellDC,resolveSpellAttackModifier} from './spellChecks';
+import {sereneSharedSpellDamage} from './sereneMutagenRules';
+import {settleConditionRecurringHealing} from './conditionRecurringHealing';
+import {grantRecurringConsumableTemporaryHp,settleCombatTemporaryHp} from './combatTemporaryHp';
+import {getTargetVisibilityState} from '../combat/visibility';
+import {reviewedSwimSpeed} from '../combat/waterMovement';
+import {isFlankedBy} from '../combat/defensiveGeometry';
+import {effectiveRageVision} from '../../playerRules';
+import {getEffectiveAC,resolveEffectSave,applySaveFeatures,resolveCombatPerceptionCheck,resolveCombatPerceptionDC,resolveCombatSkillCheck} from '../combat/statistics';
+import {movementAllowanceFt} from '../combat/reachability';
+import {projectPacketDefenses} from '../../damagePackets';
 import type {Combatant,CombatEncounterData} from '../../../types/pf2e';
 import {dispatchCombatAction,equipmentRequest,initialCombatantSnapshot} from './basicCombatActions';
 import {routeNativeBomb} from './nativeBomb';
 import {routeNativeAuthoredDamageItem} from './nativeAuthoredDamageItem';
 import {routeNativeDamageRequest} from './nativeDamageRequest';
-import {isOrdinaryHealingConsumable,routeNativeHealingConsumable} from './nativeHealingConsumable';
+import {isOrdinaryHealingConsumable,isNativeDrinkConsumable,routeNativeHealingConsumable,publishedHealingActivationBound} from './nativeHealingConsumable';
+import {probeObjectItem,objectItemReview} from './partyObjectItemGreenlight';
+import {freeHandAndDraw,probeScrollCast} from './partyConsumableDraw';
 import {rollReviewedFormula} from './reviewedPrimitiveValues';
-import {timedConsumableGrant,healingDoseEffect} from './timedConsumableEffects';
+import {timedConsumableGrant,healingDoseEffect,preventiveDoseEffect} from './timedConsumableEffects';
 import {combatConditionCandidates} from './combatConditionModifiers';
 import {advanceElapsedConditions} from './elapsedConditions';
 import {heldConsumableLink} from '../../combatCarriedItems';
@@ -13,9 +26,8 @@ import {lookupEquipment,isPublishedBomb} from '../../equipmentCompendium';
 
 export interface ConsumableProbe {itemId:string;sourceId?:string;route:string;activationVerified:boolean;issues:string[]}
 const rng={next:()=>0.999999};
-/** Exercise the actual board-routed native damage activation, including
- * expenditure. Compatibility damage items are not equivalent to RAW scroll
- * casting; successful settlement earns scoped evidence only. */
+/** Exercise the board-routed native activation, including expenditure.
+ * Compatibility damage items earn scoped evidence only. */
 export function probePartyConsumables(actorIn:Combatant,encounter:CombatEncounterData):ConsumableProbe[]{
  if(actorIn.side!=='pc'||!actorIn.sourceCharacterId)return [];
  const actor={...actorIn,x:0,y:0,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[],heroPoints:0} as Combatant;
@@ -25,15 +37,19 @@ export function probePartyConsumables(actorIn:Combatant,encounter:CombatEncounte
  const g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,nowSeconds:0,turnOwnerId:actor.id,defensiveWindows:true,outcomeWindows:true};
  return (actor.consumables??[]).filter(i=>!i.infused&&!i.quickAlchemyExpiry).map(item=>{
   const issues:string[]=[];
-  const healing=isOrdinaryHealingConsumable(item),bomb=item.category==='bomb',result:ConsumableProbe={itemId:item.id,sourceId:item.equipmentSourceId,
-   route:healing?'native-healing-consumable':bomb?'native-bomb':item.damageFormula?'native-authored-damage-item':'native-consumable-activation',activationVerified:false,issues};
+  const healing=isOrdinaryHealingConsumable(item),drink=isNativeDrinkConsumable(item),bomb=item.category==='bomb',scroll=item.category==='scroll'&&!!item.scrollSpell,result:ConsumableProbe={itemId:item.id,sourceId:item.equipmentSourceId,
+   route:healing?'native-healing-consumable':drink?'native-preventive-consumable':bomb?'native-bomb':scroll?'native-scroll-cast':item.damageFormula?'native-authored-damage-item':'native-consumable-activation',activationVerified:false,issues};
   const source=item.equipmentSourceId&&lookupEquipment(item.equipmentSourceId);
   if(!source||source.type!=='consumable'&&!(bomb&&isPublishedBomb(source))||actor.consumables?.filter(i=>i.id===item.id).length!==1){
    issues.push('bind:consumable-source-or-instance-unverified');return result;
   }
-  if(healing){
+  if(scroll){result.activationVerified=probeScrollCast(actor,item,g,issues);return result;}
+  if(objectItemReview(item.equipmentSourceId)){result.route='native-object-item';result.activationVerified=probeObjectItem(actor,target,item,g,issues,freeHandAndDraw,rng);return result;}
+  if(drink){
    result.activationVerified=probeOwnedHealing(actor,item,g,issues);
-   issues.push('bind:published-consumable-activation-not-bound');return result;
+   if(!healing)issues.push('bind:published-timed-consumable-lifecycle-not-fully-verified');
+   else if(!publishedHealingActivationBound(item))issues.push('bind:published-consumable-activation-not-bound');
+   return result;
   }
   if(!item.damageFormula){issues.push('bind:no-native-route:'+(item.healFormula?'consumable-healing':'consumable-effect'));return result;}
   if(item.quantity<=item.usedThisSession){issues.push('bind:consumable-stock-exhausted');return result;}
@@ -79,38 +95,134 @@ export function probePartyConsumables(actorIn:Combatant,encounter:CombatEncounte
 /** Verify actual owned stock and physical carry link; draw through the native
  * equipment resolver when necessary. Preserve all other inventory and hands.
  * Separate self/ally snapshots avoid charging the same physical dose twice. */
-function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumables']>[number]&{healFormula:string},g:import('./atomicStrike').StrikeGeometry,issues:string[]){
+function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumables']>[number],g:import('./atomicStrike').StrikeGeometry,issues:string[]){
  const links=actor.carriedItems?.filter(i=>i.consumableId===item.id)??[];
  if(links.length!==1||item.quantity<=item.usedThisSession){issues.push('bind:healing-consumable-physical-stock-unverified');return false;}
- const link=links[0],amount=rollReviewedFormula(item.healFormula,sides=>sides);
- const damaged={...actor,currentHp:1,maxHp:Math.max(actor.maxHp,amount+2),tempHp:0,defeated:false};
+ const link=links[0],amount=item.healFormula?rollReviewedFormula(item.healFormula,sides=>sides):0;
+ const quicksilver=preventiveDoseEffect(item)?.quicksilverSpeed!==undefined;
+ const damaged={...actor,currentHp:quicksilver?Math.max(50,2*(actor.level??1)+10):1,maxHp:Math.max(actor.maxHp,amount+2,30,quicksilver?Math.max(50,2*(actor.level??1)+10):0),tempHp:0,temporaryHpSource:undefined,temporaryHpExpiresWith:undefined,temporaryHpTurnDuration:undefined,defeated:false};
  const ally={...damaged,id:'healing-probe-ally',name:'Probe ally',x:1,y:0,side:'ally' as const,voidHealing:false,masterCombatantId:undefined,companionKind:undefined,consumables:[],carriedItems:undefined,heldItemHands:undefined,heldWeaponHands:undefined,combatBulkBasis:undefined,packedEquipmentLinks:undefined,unpackedItemIds:undefined,sourceCharacterId:undefined,conditions:[],weapons:[],shield:undefined,shieldHeld:false,actionsRemaining:1} as Combatant;
  try{
   for(const recipient of [damaged,ally]){
    // Void-healing owners cannot drink ordinary living-creature healing,
    // but may still administer it to a living ally.
-   if(recipient.id===damaged.id&&damaged.voidHealing)continue;
+   if(recipient.id===damaged.id&&damaged.voidHealing&&!!item.healFormula)continue;
    let start=initialCombatantSnapshot(recipient.id===damaged.id?[damaged]:[damaged,ally]);
-   const held=damaged.heldItemHands?.[link.id]===link.hands;
-   if(!held){
-    const draw=dispatchCombatAction(start,equipmentRequest('healing-probe:draw',damaged.id,'basic:draw',{kind:'item',itemId:link.id}),start.revision,{encounter:g.encounter,tileMap:g.tileMap,strike:g},rng);
-    if(draw.route.route!=='resolver'||draw.route.result.status!=='completed'){issues.push('probe:healing-consumable-draw-unavailable');return false;}
-    start=draw.snapshot;
+   if(damaged.heldItemHands?.[link.id]!==link.hands){
+    const drawn=freeHandAndDraw(start,damaged,link,g,issues,'healing-consumable');
+    if(!drawn)return false;
+    start=drawn;
    }
    const native=routeNativeHealingConsumable(start,'healing-probe:activate',damaged.id,item.id,g,rng,undefined,recipient.id);
    if(native.kind!=='native'||native.result.status!=='completed'){issues.push('probe:healing-consumable:'+ (native.kind==='unsupported'?native.reason:native.result.status));return false;}
    const after=native.result.snapshot,a=after.state.find(c=>c.id===damaged.id)!,t=after.state.find(c=>c.id===recipient.id)!;
    const stock=a.consumables?.find(i=>i.id===item.id),before=start.state.find(c=>c.id===damaged.id)!;
    if(stock?.usedThisSession!==item.usedThisSession+1||stock.quantity!==item.quantity||a.actionsRemaining!==before.actionsRemaining-1||a.attacksThisTurn!==before.attacksThisTurn)issues.push('probe:healing-consumable-debit');
-   if(t.currentHp<=recipient.currentHp||t.currentHp>t.maxHp||recipient.id!==damaged.id&&(a.currentHp!==before.currentHp||t.actionsRemaining!==recipient.actionsRemaining))issues.push('probe:healing-consumable-recipient');
+   if((item.healFormula?t.currentHp<=recipient.currentHp||t.currentHp>t.maxHp:quicksilver?t.currentHp!==recipient.currentHp-2*(recipient.level??1):t.currentHp!==recipient.currentHp)||recipient.id!==damaged.id&&(a.currentHp!==before.currentHp||t.actionsRemaining!==recipient.actionsRemaining))issues.push('probe:healing-consumable-recipient');
    if(a.heldItemHands?.[link.id])issues.push('probe:healing-consumable-dose-hand');
    const expected=timedConsumableGrant(item,g.nowSeconds,recipient.id);
    if(expected){
-    const bonus=healingDoseEffect(item)!.bonus;
+    const def=(healingDoseEffect(item)??preventiveDoseEffect(item))!;
     if(!t.conditions.some(c=>c.name===expected.name&&c.sourceId===expected.sourceId&&c.expiresAtSeconds===expected.expiresAtSeconds))issues.push('probe:healing-dose-timed-effect');
     for(const save of ['fortitude','reflex','will'] as const){
      const count=(traits?:readonly string[])=>combatConditionCandidates(t,save,undefined,undefined,traits).filter(m=>m.source==='consumable-effect'&&m.type==='item').map(m=>m.value);
-     if(count(['poison'])[0]!==bonus||count(['disease'])[0]!==bonus||count(['fear']).length||count().length)issues.push('probe:healing-dose-save-predicate');
+     for(const trait of ['poison','disease','fear'] as const){
+      const expectedBonus=(def.quicksilverSpeed&&save==='reflex'||def.juggernautHp&&save==='fortitude')?[def.bonus]:def.willBonus&&save==='will'?[def.bonus,...(trait==='fear'&&def.fearBonus?[def.fearBonus]:[])]:def.traits.includes(trait)&&(!def.fortitudeOnly||save==='fortitude')?[def.bonus]:[];
+      if(JSON.stringify(count([trait]))!==JSON.stringify(expectedBonus))issues.push('probe:healing-dose-save-predicate');
+     }
+     if(JSON.stringify(count())!==JSON.stringify((def.willBonus&&save==='will'||def.juggernautHp&&save==='fortitude'||def.quicksilverSpeed&&save==='reflex')?[def.bonus]:[]))issues.push('probe:healing-dose-save-predicate');
+    }
+    if(def.landSpeed){
+     const baseline={...t,conditions:[],speedFt:25,side:'ally' as const,compiledEffects:undefined};
+     const withDose={...baseline,conditions:[expected]};
+     if(movementAllowanceFt(withDose,[withDose],'stride')!==movementAllowanceFt(baseline,[baseline],'stride')+def.bonus)issues.push('probe:timed-dose-speed');
+    }
+    if(def.resistanceType&&!projectPacketDefenses(t).resistances.some(r=>r.type===def.resistanceType&&r.value>=def.bonus))issues.push('probe:timed-dose-resistance');
+    if(def.darkvision&&effectiveRageVision({...t,vision:'normal'})!=='darkvision')issues.push('probe:timed-dose-darkvision');
+    if(def.swimSpeed&&reviewedSwimSpeed(t)!==def.swimSpeed)issues.push('probe:timed-dose-swim-speed');
+    if(def.temporaryHp&&(t.tempHp!==def.bonus||grantRecurringConsumableTemporaryHp(settleCombatTemporaryHp(t,0)).tempHp!==def.bonus))issues.push('probe:timed-dose-recurring-temporary-hp');
+    if(def.fastHealing&&settleConditionRecurringHealing([t],[t.id],'after-duration','fast-healing')[0].currentHp!==Math.min(t.maxHp,t.currentHp+def.bonus))issues.push('probe:timed-dose-fast-healing');
+    if(def.quicksilverSpeed){
+     const baseline={...t,conditions:[],side:'ally' as const,speedFt:25,compiledEffects:undefined,feats:[],className:undefined};
+     const active={...baseline,conditions:t.conditions};
+     if(movementAllowanceFt(active,[active],'stride')!==25+def.quicksilverSpeed||resolveEffectSave(active,'fortitude').total!==resolveEffectSave(baseline,'fortitude').total-2||!t.conditions.some(c=>c.sourceId===expected.sourceId&&c.unrecoverableHp===2*(t.level??1)))issues.push('probe:mutagen-quicksilver');
+    }
+    if(def.juggernautHp){
+     const baseline={...t,conditions:[],compiledEffects:undefined};
+     const active={...baseline,conditions:[expected]};
+     if(t.tempHp!==def.juggernautHp||resolveEffectSave(active,'will').total!==resolveEffectSave(baseline,'will').total-2||resolveEffectSave(active,'fortitude').trace.every(m=>m.modifier.source!=='consumable-effect'||m.modifier.value!==def.bonus)||resolveCombatPerceptionCheck(active,{initiative:true}).total!==resolveCombatPerceptionCheck(baseline,{initiative:true}).total-2)issues.push('probe:mutagen-full-health');
+    }
+    if(def.stoneBody){
+     const baseline={...t,conditions:[],side:'ally' as const,speedFt:25,compiledEffects:undefined};
+     const active={...baseline,conditions:[expected]};
+     if(movementAllowanceFt(active,[active],'stride')!==15||resolveEffectSave(active,'reflex').total!==resolveEffectSave(baseline,'reflex').total-2||!projectPacketDefenses(active).resistances.some(r=>r.type==='piercing'&&r.value>=def.bonus)||!projectPacketDefenses(active).resistances.some(r=>r.type==='slashing'&&r.value>=def.bonus))issues.push('probe:mutagen-stone-body');
+    }
+    if(def.swimEqualsLand){
+     const baseline={...t,conditions:[],speedFt:30,side:'pc' as const,compiledEffects:undefined};
+     const active={...baseline,conditions:[expected]};
+     if(movementAllowanceFt(active,[active],'swim')!==movementAllowanceFt(active,[active],'stride'))issues.push('probe:timed-dose-derived-swim');
+    }
+    if(def.afflictionSave||def.devilSave){
+     const check=(origin?:readonly string[],affliction?:import('./timedConsumableEffects').AfflictionSaveContext)=>resolveEffectSave(t,'will',['poison'],[],origin,undefined,undefined,affliction).trace.find(m=>m.modifier.source===expected.sourceId)?.modifier.value;
+     if(check()!==undefined||def.afflictionSave&&(check(undefined,{kind:'exposure'})!==def.bonus||check(undefined,{kind:'stage',intervalSeconds:600})!==def.bonus||check(undefined,{kind:'stage',intervalSeconds:86400})!==undefined)||def.devilSave&&(check(['devil'])!==def.bonus||check(['demon'])!==undefined))issues.push('probe:timed-dose-scoped-save');
+    }
+    if(def.climbSpeed){
+     const baseline={...t,conditions:[],skills:{...t.skills,athletics:5},side:'ally' as const,compiledEffects:undefined,feats:[],className:undefined,speedFt:30};
+     const active={...baseline,conditions:[expected]};
+     const check=resolveCombatSkillCheck(active,'athletics',[],'climb');
+     if(movementAllowanceFt(active,[active],'climb')!==def.climbSpeed||!check.trace.some(m=>m.modifier.source===expected.sourceId&&m.modifier.value===def.bonus)||resolveCombatSkillCheck(active,'athletics').total!==resolveCombatSkillCheck(baseline,'athletics').total)issues.push('probe:timed-dose-climb');
+    }
+    if(def.perceptionBonus){
+     const baseline={...t,conditions:[],compiledEffects:undefined};
+     const active={...baseline,conditions:[expected]};
+     const check=(context:Parameters<typeof resolveCombatPerceptionCheck>[1])=>resolveCombatPerceptionCheck(active,context).trace.find(m=>m.modifier.source===expected.sourceId)?.modifier.value;
+     if(check({})!==def.bonus||check({initiative:true})!==def.bonus||check({findingTrap:true})!==def.discoveryBonus||check({findingSecretDoor:true})!==def.discoveryBonus||resolveCombatPerceptionDC(active).total!==resolveCombatPerceptionDC(baseline).total)issues.push('probe:timed-dose-perception-context');
+    }
+    if(def.serene){
+     const clear={...t,conditions:[],feats:[],className:undefined,compiledEffects:undefined};
+     const active={...clear,conditions:[expected]};
+     if(resolveEffectSave(active,'will',['mental']).total-resolveEffectSave(clear,'will',['mental']).total!==Math.min(4,def.bonus+1)||
+      resolveEffectSave(active,'will').total-resolveEffectSave(clear,'will').total!==def.bonus||
+      resolveCombatPerceptionCheck(active,{}).total-resolveCombatPerceptionCheck(clear,{}).total!==def.bonus||
+      resolveCombatSkillCheck(active,'medicine').total-resolveCombatSkillCheck(clear,'medicine').total!==def.bonus||
+      applySaveFeatures(active,'will','success',{traits:['mental']})!==(def.bonus>=3?'criticalSuccess':'success')||
+      applySaveFeatures(active,'will','criticalFailure',{traits:['mental']})!==(def.bonus===4?'failure':'criticalFailure')||
+      resolveSpellDC(active,20,undefined,[],true).total!==19||resolveSpellDC(active,20).total!==20||
+      resolveSpellAttackModifier(active,10,{onOwnTurn:true}).total!==resolveSpellAttackModifier(clear,10,{onOwnTurn:true}).total-1||
+      sereneSharedSpellDamage(active.conditions,12,'4d6')!==8)issues.push('probe:mutagen-serene');
+    }
+    if(def.ommatophoric){
+     const clear:Combatant={...t,x:2,y:2,size:'Medium',vision:'normal',conditions:[],compiledEffects:undefined};
+     const active={...clear,conditions:[expected]};
+     const left:Combatant={...clear,id:'vision-probe-left',side:'enemy',x:1,weapons:actor.weapons};
+     const right={...left,id:'vision-probe-right',x:3};
+     if(effectiveRageVision(active)!=='low-light'||resolveCombatPerceptionCheck(active,{requiresVision:true}).total!==resolveCombatPerceptionCheck(clear,{requiresVision:true}).total+def.bonus||resolveEffectSave(active,'will',['visual']).total!==resolveEffectSave(clear,'will',['visual']).total-2||isFlankedBy(active,left,[active,left,right]))issues.push('probe:mutagen-visual');
+    }
+    if(def.bombCoverReduction){
+     const a={...t,x:0,y:0,conditions:[expected],compiledEffects:undefined};
+     const foe:Combatant={...a,id:'bomb-cover-probe',x:2,side:'enemy',conditions:[{name:'Taking Cover'}],shield:undefined};
+     const cover=(bombSourceId?:string)=>getEffectiveAC(foe,a,[a,foe],new Map(),{ranged:true,bombSourceId}).coverBonus;
+     if(cover()!==2||cover('equipment:yd3kEK21YknZLlcT')!==2-def.bonus||cover('equipment:unknown')!==2)issues.push('probe:timed-dose-bomb-cover');
+    }
+    if(def.targetingConcealment){
+     const recipient={...t,conditions:[expected],x:0,y:0,zFt:0,size:'Medium' as const};
+     const observer={...recipient,id:'mistform-probe-observer',side:'enemy' as const,conditions:[],vision:'normal' as const,x:1};
+     const bright={...g.encounter,ambientLight:'bright' as const};
+     const view=(stealth:boolean)=>getTargetVisibilityState(observer,recipient,bright,new Map(),[],[],false,stealth);
+     if(view(false).state!=='concealed'||view(false).flatCheckDC<=0||view(true).state!=='observed')issues.push('probe:timed-dose-restricted-concealment');
+    }
+    if(def.targetingRange){
+     const observer={...t,vision:'normal' as const,conditions:[expected],x:0,y:0,zFt:0,size:'Medium' as const};
+     const foe={...observer,id:'timed-dose-concealed',side:'enemy' as const,conditions:[{name:'Concealed' as const}],x:1};
+     const bright={...g.encounter,ambientLight:'bright' as const};
+     const view=(x:number)=>getTargetVisibilityState(observer,{...foe,x},bright,new Map(),[],[]);
+     if(view(1).flatCheckDC!==0||view(1).state!=='concealed'||view(8).flatCheckDC===0)issues.push('probe:timed-dose-targeting-range');
+    }
+    if(def.willBonus&&def.fearBonus){
+     const isolated={...t,conditions:[expected],wornSaveAcquisition:undefined,wornSaveState:undefined,feats:[],className:undefined,hasBravery:false,compiledEffects:undefined};
+     const clear={...isolated,conditions:[]};
+     if(resolveEffectSave(isolated,'will',['fear']).total-resolveEffectSave(clear,'will',['fear']).total!==def.fearBonus)issues.push('probe:timed-dose-fear-bonus');
+     if(def.fearSuccessUpgrade&&applySaveFeatures(isolated,'will','success',{fear:true})!=='criticalSuccess')issues.push('probe:timed-dose-fear-degree');
     }
     if(advanceElapsedConditions(t.conditions,expected.expiresAtSeconds!-1).every(c=>c.sourceId!==expected.sourceId)||advanceElapsedConditions(t.conditions,expected.expiresAtSeconds).some(c=>c.sourceId===expected.sourceId))issues.push('probe:healing-dose-expiry');
    }

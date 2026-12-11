@@ -18,6 +18,9 @@ export interface SpellSaveOutcomeCondition {
   dismissibleBy?: 'source';
   /** Display projection of a native-only exact prior persistent grant. */
   expiresWithPersistentType?:string;
+  /** Display-only metadata for native condition-dependent lifetime. */
+  expiresWhileCondition?:ConditionName;
+  expiresWithConditionName?:ConditionName;
   durationRounds?: number;
   expiresOn?: 'caster' | 'target';
   expiresAt?: 'start' | 'end';
@@ -88,6 +91,8 @@ export interface SpellRankProfile {
 export interface SpellEntry {
   /** Exact reviewed published spell root, not the caster-local option ID. */
   publishedSpellSourceId?: string;
+  /** Fixed-rank spell produced by a reviewed item activation (not Cast a Spell). */
+  itemActivation?: {equipmentId:string;carriedItemId:string;activationName:string;rank:number;cost:1|2|3;traits:string[];recipient:'bearer'};
   /** Exclusive reviewed effect-only casting path; never execute as a legacy buff. */
   compiledEffect?: CompiledEffectDefinition;
   id: string;
@@ -163,6 +168,8 @@ export interface PreparedSlot {
 export interface SpellcasterProfile {
   /** Slot ownership, distinct from shared remastered spell proficiency. */
   castingSource?: 'class' | 'archetype' | 'innate' | 'focus';
+  /** Explicit fresh native Magus slot schedule; absent retains legacy bounded casting. */
+  magusSlotModel?: 'impossible-magic';
   /** Published dedication identity for its independently acquired slot pool. */
   archetypeDedicationSourceId?:string;
   /** Explicit source-provided rank; never infer it from the attack modifier or DC. */
@@ -208,6 +215,8 @@ export interface SpellcasterProfile {
 
 /** Resources set at daily preparations that aren't spell slots. */
 export interface DailyResources {
+  /** Source IDs of automatically spent once-per-day class features. */
+  classFeatureDailyUses?: string[];
   /** The exact innovation item requiring ten minutes of retuning. */
   unstableInnovationItemId?:string;
   /** One actual melee weapon chosen for armor innovation Offensive Boost. */
@@ -244,6 +253,8 @@ export interface DailyResources {
   folio?: string[];
   /** Commander: tactics prepared today. */
   preparedTactics?: string[];
+  /** Roster IDs drilled alongside the Commander; the Commander counts separately. */
+  squadmateIds?: string[];
   /** Stable character IDs explicitly drilled by this commander; self is implicit. */
   commanderSquadmateIds?: string[];
   /** Rest-clock day on which the familiar last used Familiar Focus. */

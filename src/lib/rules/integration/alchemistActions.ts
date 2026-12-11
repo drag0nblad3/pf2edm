@@ -15,6 +15,9 @@
  *   (drink, or Interact to throw at a willing creature within 20 feet).
  * - Improvise Admixture (feats:H6SL2F11nlMfqCQC): once a day, Crafting vs your level's DC.
  */
+import {timedConsumableStrikeDamageModifiers} from './timedConsumableEffects';
+import {stackModifiers} from '../resolution/modifiers';
+import {parseDamageFormula} from '../resolution/damageFormula';
 import type { Combatant, ConditionInstance, ConsumableItem, DegreeOfSuccess, GridTile, WeaponAttack } from '../../../types/pf2e';
 import type { RandomSource } from '../core/contracts';
 import { dieRollerFromRandom, type DieRoller } from '../resolution/checks';
@@ -42,6 +45,17 @@ const hasFeat = (a: Pick<Combatant, 'feats'>, name: string) => featNames(a).some
 
 export function combatResearchField(a: Pick<Combatant, 'className' | 'playerSubclass' | 'playerSpecials'>): ResearchFieldName | undefined {
   return norm(a.className) === 'alchemist' ? alchemistResearchField(a.playerSubclass, ...(a.playerSpecials ?? [])) : undefined;
+}
+/** Field Discovery (Bomber), archived AdjustModifier upgrade. The native
+ * bomb plan selects the better of normal splash and Intelligence; a zero
+ * splash item never becomes a splash weapon. Source identity and acquisition
+ * level are required rather than the research-field label alone. */
+export function alchemistBombSplash(a:Combatant,item:ConsumableItem):number{
+ const normal=item.splashDamage??0;
+ if(normal<=0||item.category!=='bomb'||combatResearchField(a)!=='Bomber'||a.side!=='pc'||a.level<5||
+  !a.feats?.some(f=>f.category==='Feature'&&f.level===5&&f.publishedFeatSourceId==='class-features:8QAFgy9U8PxEa7Dw'&&f.name==='Field Discovery (Bomber)'))return normal;
+ const intelligence=a.playerAttributes?.int;
+ return Number.isSafeInteger(intelligence)?Math.max(normal,1,intelligence!):normal;
 }
 /** Quick Alchemy comes from the alchemist class or Alchemist Dedication. */
 export function hasQuickAlchemy(a: Pick<Combatant, 'className' | 'feats'>): boolean {
@@ -75,7 +89,7 @@ export function quickAlchemyItem(a: Combatant, choice: QuickAlchemyChoice, round
   const made = bestItemForFormula(choice.formula, a.level);
   if (!made) return { reason: `${choice.formula} isn't automated yet` };
   const lasting = hasFeat(a, 'Enduring Alchemy') && made.category !== 'bomb';
-  return { item: { ...made, id: stableId??newId('quick-alchemy'), quantity: 1, usedThisSession: 0, infused: true, quickAlchemyExpiry: lasting ? 'end-next-turn' : 'start-next-turn', quickAlchemyRound: round }, spendsVial: true };
+  return { item: { ...made, id: stableId??newId('quick-alchemy'), quantity: 1, usedThisSession: 0, infused: true, ...(a.sourceCharacterId?{alchemicalCreatorId:a.sourceCharacterId}:{}), quickAlchemyExpiry: lasting ? 'end-next-turn' : 'start-next-turn', quickAlchemyRound: round }, spendsVial: true };
 }
 
 function addItem(state: Combatant[], actorId: string, item: ConsumableItem, spendsVial: boolean): Combatant[] {
@@ -163,7 +177,7 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
   const roll: DieRoller = dieRollerFromRandom(random);
   const attacker = state.find(c => c.id === actorId)!;
   const atk = getEffectiveAttackBonus(attacker, weapon, t);
-  const ac = getEffectiveAC(t, attacker, state, tiles, { ranged: true }).ac;
+  const ac = getEffectiveAC(t, attacker, state, tiles, { ranged: true, bombSourceId:item.equipmentSourceId }).ac;
   const natural = roll(20), total = natural + atk.bonus, degree = evaluateDegreeOfSuccess(natural, total, ac);
   // Field vials: Bomber's energy choice; Toxicologist poison (acid against poison-immune foes).
   const field = combatResearchField(a);
@@ -173,10 +187,13 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
   // The request may opt out, but cannot grant a research field benefit.
   const selective = field === 'Bomber' && (opts.selectiveSplash ?? true);
   const hit = degree === 'success' || degree === 'criticalSuccess', crit = degree === 'criticalSuccess';
-  const splash = item.splashDamage ?? 0;
+  const splash = alchemistBombSplash(a,item);
   const damage: BombDamage[] = [];
   if (hit) {
-    const base = rollFormula(item.damageFormula, roll).total + (opts.extraDamageBonus ?? 0);
+    const rolled=rollFormula(item.damageFormula,roll).total+(opts.extraDamageBonus??0);
+    const count=parseDamageFormula(item.damageFormula)?.reduce((n,t)=>n+(t.kind==='dice'?t.count:0),0)??0;
+    const penalty=stackModifiers(timedConsumableStrikeDamageModifiers(attacker.conditions,count)).total;
+    const base=penalty?Math.max(1,rolled+penalty):rolled;
     damage.push({ targetId, amount: (crit ? base * 2 : base) + splash, type: typeFor(t), isCrit: crit, splash: false,
       ...(item.persistentDamage ? { persistent: { formula: crit ? doubleFormula(item.persistentDamage.formula) : item.persistentDamage.formula, type: item.persistentDamage.type } } : {}) });
   } else if (degree === 'failure' && splash > 0) damage.push({ targetId, amount: splash, type: typeFor(t), isCrit: false, splash: true });

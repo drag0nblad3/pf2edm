@@ -47,7 +47,7 @@ export function planCampaignAfflictionAdvance(campaign:CampaignClock,active:Acti
   if(rows.some(c=>c.affliction&&c.affliction.occurrence.lifecycle.startedAt>nowSeconds))throw Error('Reversed campaign affliction clock');
   const result=advancePersistentAfflictions(rows,id,nowSeconds,input=>{
    const owner=campaignSaveOwner(pc,input.conditions,hp[pc.id]??pc.currentHp);
-   return resolveRolledEffectSave(owner,input.save,roll(20),input.dc,input.traits,input.modifiers,undefined,{effectClock:{nowSeconds:input.nowSeconds}}).degree;
+   return resolveRolledEffectSave(owner,input.save,roll(20),input.dc,input.traits,input.modifiers,undefined,{effectClock:{nowSeconds:input.nowSeconds},affliction:input.affliction}).degree;
   },roll);
   if(!result.settled)continue;
   next[pc.id]=result.conditions;settled+=result.settled;

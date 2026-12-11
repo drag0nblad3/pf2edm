@@ -1,3 +1,4 @@
+import {timedConsumableSpeedModifiers,timedConsumableClimbSpeed,timedConsumableSwimEqualsLand,timedConsumableAllSpeedModifiers} from '../integration/timedConsumableEffects';
 import {constructClimbSpeed,constructFlySpeed} from '../integration/constructCompanion';
 import {innovationArmorModifiers} from '../integration/inventorArmorInnovation';
 import {hasSuccessfulOverdrive} from '../integration/inventorOverdriveState';
@@ -6,7 +7,7 @@ import {stackModifiers} from '../resolution/modifiers';
 import {reviewedSwimSpeed,waterFootprint,canUseSwim} from './waterMovement';
 export {reviewedSwimSpeed} from './waterMovement';
 import {movementTraversalProfile,movementTraversalStep} from './movementTraversal';
-import {skillMovementAllowance,climbMovementAllowance,swimMovementAllowance} from './skillActionContributions';
+import {skillMovementAllowance,climbMovementAllowance,swimMovementAllowance,skillMovementHasFullSpeed} from './skillActionContributions';
 import { blessedSwiftnessSpeed } from '../progression/champion';
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
 import { stanceSpeedModifierFt } from '../../earlyClassFeatures';
@@ -79,8 +80,12 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   // Encumbered: -10 ft Speed (minimum 5 ft).
   const effects=projectCombatConditions(actor);
   const climbSpeed=mode==='climb'?constructClimbSpeed(actor):undefined;
-  const alternate=mode==='swim'?reviewedSwimSpeed(actor):climbSpeed??customSpeedFt;
+  const consumableClimb=mode==='climb'?timedConsumableClimbSpeed(actor.conditions):undefined;
+  const alternate=mode==='swim'?reviewedSwimSpeed(actor):mode==='climb'?(climbSpeed===undefined?consumableClimb:Math.max(climbSpeed,consumableClimb??0)):customSpeedFt;
   if(mode==='swim'&&!canUseSwim(actor))return 0;
+  // The derived Swim Speed already includes live land modifiers; do not apply them twice.
+  const derivedSwim=mode==='swim'&&timedConsumableSwimEqualsLand(actor.conditions)?movementAllowanceFt(actor,allCombatants,'stride'):undefined;
+  if(derivedSwim!==undefined&&alternate===undefined)return derivedSwim;
   const baseSpeed = alternate ?? actor.speedFt;
   const conditionPenalties=conditionSpeedModifiers(effects).map(m=>-Math.min(0,m.value));
   const speedMembers=[...liveCompiledModifiers(actor,'all-speeds'),...(alternate===undefined&&!isFlying?[...liveCompiledModifiers(actor,'land-speed'),...innovationArmorModifiers(actor,'land-speed',hasSuccessfulOverdrive(actor))]:[])];
@@ -89,24 +94,24 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
     alternate===undefined&&!isFlying?nativeClassLandSpeedBonus(actor):0,
     alternate===undefined&&!isFlying?blessedSwiftnessSpeed(actor,allCombatants):0,
     alternate===undefined?Math.max(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0);
-  const stacked=stackModifiers([...compiled,{source:'legacy:status-speed',type:'status',value:legacyStatusBonus}]);
+  const stacked=stackModifiers([...compiled,...timedConsumableAllSpeedModifiers(actor.conditions),...(alternate===undefined&&!isFlying?timedConsumableSpeedModifiers(actor.conditions):[]),{source:'legacy:status-speed',type:'status',value:legacyStatusBonus}]);
   const speedBonuses=stacked.trace.filter(t=>t.applied&&t.modifier.value>0).reduce((n,t)=>n+t.modifier.value,0);
   const speedPenalties=stacked.trace.filter(t=>t.applied&&t.modifier.value<0).map(t=>-t.modifier.value);
   const speed=adjustedSpeed(baseSpeed,speedBonuses
     +(alternate===undefined?Math.min(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)
-    -ancestrySpeedPenalties(actor,[...conditionPenalties,...speedPenalties,Math.max(getConditionValue(actor,'Chilling Spray'),getConditionValue(actor,'Frost Vial'),...actor.conditions.filter(c=>c.name==='Clinging Ice').map(c=>c.value??0))]));
-  if(speed===0||mode==='crawl'&&crawlDistance(actor,speed)===0)return 0;
+    -ancestrySpeedPenalties(actor,[...conditionPenalties,...speedPenalties,Math.max(getConditionValue(actor,'Fling Magic (Cold)'),getConditionValue(actor,'Chilling Spray'),getConditionValue(actor,'Frost Vial'),...actor.conditions.filter(c=>c.name==='Clinging Ice').map(c=>c.value??0))]));
+  if(speed===0||mode==='crawl'&&crawlDistance(actor,speed)===0)return derivedSwim??0;
   const maxCost =
     mode === 'crawl' ? crawlDistance(actor,speed) : mode === 'step'
       ? 5
       : mode === 'sneak'
       ? skillMovementAllowance(actor,mode,speed,verySneakyMaxDistance(actor,speed))
       : mode === 'climb'
-      ? climbSpeed!==undefined?speed:climbMovementAllowance(actor,speed,'criticalSuccess')
+      ? alternate===undefined?climbMovementAllowance(actor,speed,'criticalSuccess'):Math.max(speed,skillMovementHasFullSpeed(actor,'climb')?movementAllowanceFt(actor,allCombatants,'stride'):0)
       : mode==='swim'&&alternate===undefined?swimMovementAllowance(actor,speed,'criticalSuccess')
       : speed;
 
-  return maxCost;
+  return Math.max(maxCost,derivedSwim??0);
 }
 
 export interface ReachableCell { cost:number; passedEnemyId?:string; dropFt?:number; path:readonly string[] }
@@ -126,7 +131,7 @@ export function computeReachableCells(
   if(hasReviewedWispImmunity(actor)&&mode!=='fly')return new Map();
   if(mode==='swim'&&(!waterFootprint(actor,tileMap)||actor.mountedOnId||actor.mountedRiderId||hasCondition(actor,'Flying')))return new Map();
   if(mode==='crawl'&&!hasCondition(actor,'Prone'))return new Map();
-  const profile=movementTraversalProfile(actor,mode);
+  const profile=movementTraversalProfile(actor,mode,allCombatants,encounter,tileMap);
   const maxCost=movementAllowanceFt(actor,allCombatants,mode,customSpeedFt);
   if(maxCost===0)return new Map();
 

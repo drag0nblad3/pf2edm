@@ -3,6 +3,8 @@ export interface Vitality {
   hp: number;
   maxHp: number;
   temporaryHp: number;
+  /** Already lost HP that cannot be recovered while an exact effect is active. */
+  unrecoverableHp?: number;
   temporarySource?: string;
   dying: number;
   wounded: number;
@@ -55,11 +57,13 @@ export function resolveRecovery(v:Vitality,degree:SaveDegree,baseDeath=4,regener
 export function stabilizeVitality(v:Vitality):Vitality{
  return v.dead||v.dying===0?v:{...v,dying:0};
 }
-export function healHp(v:Vitality, healing:number):Vitality {
+export function healHp(v:Vitality, healing:number, preserveWoundedOnRecovery=false):Vitality {
   amount(healing);if(v.dead||healing===0)return v;
-  const hp=Math.min(v.maxHp,v.hp+healing);
+  const locked=amount(v.unrecoverableHp??0);
+  const ceiling=Math.max(0,v.maxHp-locked);
+  const hp=locked?Math.max(v.hp,Math.min(ceiling,v.hp+healing)):Math.min(v.maxHp,v.hp+healing);
   const recovered=hp>0&&v.dying>0;
-  return {...v,hp,dying:recovered?0:v.dying,wounded:v.wounded+Number(recovered)};
+  return {...v,hp,dying:recovered?0:v.dying,wounded:v.wounded+Number(recovered&&!preserveWoundedOnRecovery)};
 }
 /** Increasing drained lowers current and maximum HP by level per increase;
  * reducing drained restores maximum only. This is HP loss, not damage. */

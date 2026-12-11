@@ -16,6 +16,8 @@ on:
       - 'tests/runtime-monster-save-abilities.test.ts'
       - 'src/data/compendium/runtime-monster-save-abilities.json'
       - 'src/lib/rules/**'
+      - 'scripts/build-master-primitive-inventory.mjs'
+      - 'docs/MASTER_PRIMITIVE_INVENTORY.md'
       - 'src/components/TacticalCombatBoard.tsx'
       - 'src/lib/combatEngine.ts'
       - 'tests/*rules*.ts'
@@ -28,6 +30,8 @@ on:
     branches: [main]
     paths:
       - 'src/lib/rules/**'
+      - 'scripts/build-master-primitive-inventory.mjs'
+      - 'docs/MASTER_PRIMITIVE_INVENTORY.md'
       - 'src/components/TacticalCombatBoard.tsx'
       - 'src/lib/combatEngine.ts'
       - 'scripts/*foundry*'
@@ -54,6 +58,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
+      - name: Master primitive inventory freshness
+        run: node scripts/build-master-primitive-inventory.mjs --check
       - name: Core, traits and numerics
         run: |
           bun tests/rules-core.test.ts

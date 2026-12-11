@@ -1,3 +1,5 @@
+import {sereneOffensiveSpellDCModifiers} from './sereneMutagenRules';
+import {timedConsumableDexAttackModifiers} from './timedConsumableEffects';
 import {innovationArmorSpellDefense} from './inventorArmorInnovation';
 import {constructSpellDefense} from './constructCompanion';
 import type {CompiledEffectClockContext} from '../effects/compiledEffects';
@@ -23,7 +25,7 @@ import {nominalDamageMean} from '../resolution/damageFormula';
 import {applyDegreeAdjustments,applyIncapacitation,incapacitationEligibility,evaluateCheckDegree,multipleAttackPenalty,resolveD20,type D20Selection,type DieRoller,type DegreeAdjustment,type IncapacitationContext,type MAPCandidate} from '../resolution/checks';
 import {circumstancePenaltyAdjustments,stackModifiers,type NumericModifierAdjustment,type NumericModifier} from '../resolution/modifiers';
 
-type SpellRankSource=Pick<SpellEntry,'rank'|'isCantrip'|'isFocus'|'traits'>;
+type SpellRankSource=Pick<SpellEntry,'rank'|'isCantrip'|'isFocus'|'traits'|'itemActivation'>;
 type SaveModifierSource=Pick<SpellEntry,'saveModifiers'|'damageFormula'|'damageComponents'|'persistentDamage'>;
 const persistentTypes=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
 // Bounded option domains: only projected target conditions and typed active persistence.
@@ -51,6 +53,8 @@ export function spellSaveModifierCandidates(spell:SaveModifierSource,target:Comb
 }
 /** Rank of this actual cast, not the spell's minimum compendium rank. */
 export function effectiveSpellRank(spell:SpellRankSource,casterLevel:number):number{
+ // An item activation fixes the rank; it never auto-heightens with the bearer.
+ if(spell.itemActivation)return spell.itemActivation.rank;
  if(spell.isCantrip||spell.rank===0||spell.isFocus)return Math.max(1,spell.rank,Math.ceil(casterLevel/2));
  return spell.rank;
 }
@@ -123,8 +127,8 @@ export function resolveSpellSave(caster:Pick<Combatant,'level'>&Partial<Pick<Com
  return {...result,preIncapacitationDegree:result.degree,...adjusted,scopedDegreeAdjustmentTrace:result.adjustmentTrace,ephemeralModifierIds:projected.appliedIds};
 }
 
-export function resolveSpellDC(caster:Combatant,base:number,attribute?:AttributeKey,extra:readonly NumericModifier[]=[]){
- const resolved=stackModifiers([...combatConditionCandidates(caster,'spell-dc',attribute),...extra]);
+export function resolveSpellDC(caster:Combatant,base:number,attribute?:AttributeKey,extra:readonly NumericModifier[]=[],offensive=false){
+ const resolved=stackModifiers([...combatConditionCandidates(caster,'spell-dc',attribute),...sereneOffensiveSpellDCModifiers(caster.conditions,offensive),...extra]);
  return {base,total:base+resolved.total,trace:resolved.trace};
 }
 
@@ -143,6 +147,7 @@ export function resolveSpellAttackModifier(caster:Combatant,base:number,context:
  const mapPenalty=multipleAttackPenalty({previousAttacks:context.previousAttacks??caster.attacksThisTurn,onOwnTurn:context.onOwnTurn,agile:false,candidates:context.mapCandidates});
  const candidates:NumericModifier[]=[
    ...combatConditionCandidates(caster,'attack-spell',context.attribute),
+   ...timedConsumableDexAttackModifiers(caster.conditions,context.attribute),
    ...combatStatusCandidates(caster,'attack'),
    ...liveCompiledModifiers(caster,'attack',undefined,context.effectClock),
    {source:'guidance',type:'status',value:context.guidance?guidanceBonus(caster.conditions):0},

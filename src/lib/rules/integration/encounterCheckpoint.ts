@@ -1,3 +1,5 @@
+import {checkMedicineExpiry} from './encounterCheckpointIdentity';
+export {encounterCheckpointIdentity} from './encounterCheckpointIdentity';
 import {pincerCheckpointIssue} from './commanderTacticAuthority';
 import {persistentAfflictionIssue} from './afflictionConditions';
 import { carriedItemCheckpointIssue,type CarriedItemAuthority } from '../../combatCarriedItems';
@@ -5,7 +7,8 @@ import {weaponParryIssue} from '../traits/weaponParry';
 import {validateEffectCheckpointInventory,type EffectComponentState,type EffectComponentCheckpointAuthority} from '../effects/effectComponentState';
 import {holdModifiersCheckpointIssue} from './monsterGrab';
 import {ancestryAuthorityIssue,type AncestryAuthority} from './ancestryAuthority';
-import {HEFT_CRATE,CRATE_TERRAIN_CHANGE,projectBattlefieldTiles,pendingCrateTerrainIssue} from './battlefieldObjects';
+import {battlefieldTerrainReceipt,projectBattlefieldTiles,pendingCrateTerrainIssue} from './battlefieldObjects';
+import {validateCombatTerrainHistory} from './temporaryBattlefieldTerrain';
 import type { CombatEncounterData, Combatant, CombatLogEntry, MapLightSource, DarknessZone, MonsterSaveRoot, WornSaveAcquisition, EidolonWeaponLink } from '../../../types/pf2e';
 import type { RuleSnapshot } from '../core/transactions';
 import { validateEvents, validateRevision } from '../core/transactions';
@@ -34,7 +37,6 @@ import { RecordedRandom,SeededRandom,validEncounterStartEvidence,type EncounterS
 import {diehardCheckpointIssue} from './dyingState';
 import type {DiehardAcquisition} from '../../../types/pf2e';
 import {AID_ASSURANCE_SKILLS,preparedAidAssurance} from './boardCheckActions';
-import {GODLESS_BATTLE_MEDICINE_ROUNDS} from '../exploration/medicineFeats';
 
 export const ENCOUNTER_CHECKPOINT_VERSION=1;
 export const COMBAT_RULESET_VERSION='combatant-pilot-v8';
@@ -139,9 +141,6 @@ function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<string,Monst
  }
  const holdIssue=holdModifiersCheckpointIssue(value as Combatant[]);if(holdIssue)throw Error(holdIssue);
 }
-function checkMedicineExpiry(actor:Combatant,round:number){
- if(Object.values(actor.battleMedicineUntilRound??{}).some(expiry=>expiry>round+GODLESS_BATTLE_MEDICINE_ROUNDS))throw Error('Battle Medicine immunity exceeds one hour');
-}
 /** Versioned, JSON-only checkpoint. Do not initialize a new encounter from an
  * unreadable or mismatched pending action: that silently loses the decision. */
 export type RegenerationCheckpointBinding=RegenerationCheckpointAuthority|((checkpoint:EncounterCheckpoint)=>RegenerationCheckpointAuthority|undefined);
@@ -168,10 +167,11 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
       !['completed','disrupted'].includes(r.status)||!Array.isArray(r.changes)||!Array.isArray(r.events)||!Array.isArray(r.trace))throw Error('Malformed receipt history');
    validateEvents(r.request,r);ids.add(r.request.id);prior=r.revision;
  }
- if(s.receipts.some(r=>r.request.actionId===HEFT_CRATE||r.changes.some((c:import('../core/contracts').StateChange)=>c.type===CRATE_TERRAIN_CHANGE))){
+ if(s.receipts.some(battlefieldTerrainReceipt)){
    if(!expectedBattlefield)throw Error('Crate terrain requires authoritative encounter map');
    projectBattlefieldTiles(expectedBattlefield,s.receipts,s.state);
  }
+ validateCombatTerrainHistory(s.state,s.receipts,expectedBattlefield);
  // Require independent aura authority.
  let auraAuthority:ReviewedAuraAuthority|undefined;
  if(value.auraGroups!==undefined||expectedAuras){
@@ -190,6 +190,7 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
    if(value.auraGroups?.length||auraAuthority?.applications.length)throw Error('Pending aura transaction requires working parent authority');
    const crateIssue=pendingCrateTerrainIssue(p);if(crateIssue)throw Error(crateIssue);
    checkState(p.workingState,expectedMonsterRoots,expectedWornAcquisitions,expectedWornSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells,expectedAncestries);
+   validateCombatTerrainHistory(s.state,s.receipts,expectedBattlefield,p.workingState);
    if(expectedCarried){const issue=carriedItemCheckpointIssue(p.workingState,expectedCarried);if(issue)throw Error(issue);}
    const regenIssue=regenerationCheckpointIssue(p.workingState,expectedBattlefield?.id,regenerationAuthority,true);if(regenIssue)throw Error(regenIssue);
    const ownedIssue=ownedResourceCheckpointIssue(p.workingState,expectedOwnedResources,true);if(ownedIssue)throw Error(ownedIssue);
@@ -230,7 +231,4 @@ export function saveEncounterCheckpoint(storage:CheckpointStorage,key:string,val
  const raw=JSON.stringify(value);
  decodeEncounterCheckpoint(raw,value.identity,expectedMonsterRoots,expectedWornAcquisitions,expectedWornSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells,expectedBattlefield,expectedAncestries,expectedDiehard,expectedAuras,expectedRegeneration,expectedOwnedResources,expectedComposition,expectedCarried);
  storage.setItem(key,raw);
-}
-export function encounterCheckpointIdentity(scope:string,encounterId:string,subtier:string,party:readonly {id:string;level:number}[],flags:readonly string[]){
- return JSON.stringify([scope,encounterId,subtier,party.map(c=>[c.id,c.level]),[...flags].sort()]);
 }

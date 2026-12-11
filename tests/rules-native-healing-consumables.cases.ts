@@ -120,11 +120,19 @@ import {probePartyConsumables} from '../src/lib/rules/integration/partyConsumabl
 import {searchEquipment} from '../src/lib/equipmentCompendium';
 const published=searchEquipment({query:'Healing Potion',type:'consumable',maxLevel:1}).find(x=>/healing potion/i.test(x.n));
 assert.ok(published,'Pinned healing potion fixture missing');
-const owned={...actor,sourceCharacterId:'healing-probe',consumables:[{...item,category:'potion' as const,equipmentSourceId:published.id,name:published.n}]};
+const owned={...actor,sourceCharacterId:'healing-probe',consumables:[{...item,category:'potion' as const,equipmentSourceId:published.id,name:published.n,healFormula:'1d8'}]};
 const [proof]=probePartyConsumables(owned,geometry.encounter);
 assert.equal(proof.route,'native-healing-consumable');
 assert.equal(proof.activationVerified,true,JSON.stringify(proof));
-assert.ok(proof.issues.includes('bind:published-consumable-activation-not-bound'));
+assert.deepEqual(proof.issues,[],JSON.stringify(proof)); // bound to the pinned source
+const dose=owned.consumables[0],probeWith=(c:object)=>probePartyConsumables({...owned,...c},geometry.encounter)[0];
+const contradicted=probeWith({consumables:[{...dose,healFormula:'1d6+2'}]});
+assert.equal(contradicted.activationVerified,false);
+assert.ok(contradicted.issues.includes('bind:published-consumable-activation-not-bound'));
+assert.ok(probeWith({consumables:[{...dose,equipmentSourceId:undefined}]}).issues.includes('bind:consumable-source-or-instance-unverified'));
+// Full hands: Stow a one-handed weapon, then Draw and drink.
+const w=owned.weapons[0];assert.ok(w);
+assert.equal(probeWith({heldItemHands:{},heldWeaponHands:{[w.id]:1,w2:1},weapons:[...owned.weapons,{...w,id:'w2'}]}).activationVerified,true);
 const [missingLink]=probePartyConsumables({...owned,carriedItems:[]},geometry.encounter);
 assert.equal(missingLink.activationVerified,false);
 const [drawProof]=probePartyConsumables({...owned,heldItemHands:{}},geometry.encounter);
@@ -291,3 +299,8 @@ assert.equal(healingDoseReadiness({...stackHeld,unpackedItemIds:[]},stackHeld.co
 assert.equal(healingDoseReadiness(stackAfterUse,stackAfterUse.consumables![0]).held,false);
 
 import './rules-alchemical-healing-doses.cases';
+
+import './rules-native-timed-consumables.cases';
+
+import {checkChirurgeonDiscovery} from './chirurgeon-discovery.cases';
+checkChirurgeonDiscovery(actor,geometry);

@@ -34,6 +34,7 @@ const weaponExpertise={
  'class-features:VgZIutWjFl8oZQFi':{classes:['Monk'],clause:/unarmed attacks and simple weapons increase to expert/i},
 };
 for(const [id,review] of Object.entries(weaponExpertise))assert.ok(review.clause.test(features.get(id)!.system.description.value),id);
+assert.match(features.get('class-features:9XLUh9iMepZesdmc')!.system.description.value,/<strong>Guardian<\/strong>[^<]*simple weapons, martial weapons, and unarmed attacks increase to expert/i);
 const fighterMastery='class-features:gApJtAdNb9ST4Ms9';
 assert.match(features.get(fighterMastery)!.system.description.value,/Choose one weapon group/);
 const initialSlots:Record<string,{id:string;count:number;clause:RegExp}>={

@@ -2,6 +2,7 @@ import {type VersatileChoices} from './versatileHeritageChoices';
 import {
   AttributeKey,
   CharacterSheet,
+  ConsumableItem,
   CompanionKind,
   PfsFaction,
   RangerTerrain,
@@ -32,10 +33,15 @@ export interface CharacterBuilderDraft {
   useAlternateAncestryBoosts: boolean;
   ancestryFreeBoosts: AttributeKey[];
   backgroundName: string;
+  backgroundLore?:string;
+  backgroundTraining?:'acrobatics'|'athletics';
+  trainedLores?:string[];
   backgroundFixedBoost: AttributeKey;
   backgroundFreeBoost: AttributeKey;
   className: string;
   subclassName: string;
+  /** Ordered five initial tactic IDs, then two at level 7. */
+  commanderTacticIds?: string[];
   /** Explicit pinned class-feature choices, distinct from elective class feats. */
   /** Ordered attuned apparition IDs; the first is primary. */
   animistApparitions?: string[];
@@ -92,6 +98,11 @@ export interface CharacterBuilderDraft {
   startingGearFunding?: 'campaign-supplied'|'personal-15-gp';
   primaryWeaponId: string;
   secondaryWeaponId: string;
+  /** Additional ordinary purchased/supplied weapons, independent of the two UI quick picks. */
+  additionalWeaponIds?: string[];
+  /** Authored or otherwise explicitly supplied starting stock, not class-derived stats. */
+  startingKit?: {equipment:string[];consumables:ConsumableItem[]};
+  bondedItemName?:string;
   armorId: string;
   shieldId: string;
   selectedCantrips: string[];
