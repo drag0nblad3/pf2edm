@@ -3,7 +3,7 @@ import {grantRecurringConsumableTemporaryHp,settleCombatTemporaryHp} from './com
 import {getTargetVisibilityState} from '../combat/visibility';
 import {reviewedSwimSpeed} from '../combat/waterMovement';
 import {effectiveRageVision} from '../../playerRules';
-import {resolveEffectSave,applySaveFeatures,resolveCombatPerceptionCheck,resolveCombatPerceptionDC,resolveCombatSkillCheck} from '../combat/statistics';
+import {getEffectiveAC,resolveEffectSave,applySaveFeatures,resolveCombatPerceptionCheck,resolveCombatPerceptionDC,resolveCombatSkillCheck} from '../combat/statistics';
 import {movementAllowanceFt} from '../combat/reachability';
 import {projectPacketDefenses} from '../../damagePackets';
 import type {Combatant,CombatEncounterData} from '../../../types/pf2e';
@@ -170,6 +170,12 @@ function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumabl
      const active={...baseline,conditions:[expected]};
      const check=(context:Parameters<typeof resolveCombatPerceptionCheck>[1])=>resolveCombatPerceptionCheck(active,context).trace.find(m=>m.modifier.source===expected.sourceId)?.modifier.value;
      if(check({})!==def.bonus||check({initiative:true})!==def.bonus||check({findingTrap:true})!==def.discoveryBonus||check({findingSecretDoor:true})!==def.discoveryBonus||resolveCombatPerceptionDC(active).total!==resolveCombatPerceptionDC(baseline).total)issues.push('probe:timed-dose-perception-context');
+    }
+    if(def.bombCoverReduction){
+     const a={...t,x:0,y:0,conditions:[expected],compiledEffects:undefined};
+     const foe:Combatant={...a,id:'bomb-cover-probe',x:2,side:'enemy',conditions:[{name:'Taking Cover'}],shield:undefined};
+     const cover=(bombSourceId?:string)=>getEffectiveAC(foe,a,[a,foe],new Map(),{ranged:true,bombSourceId}).coverBonus;
+     if(cover()!==2||cover('equipment:yd3kEK21YknZLlcT')!==2-def.bonus||cover('equipment:unknown')!==2)issues.push('probe:timed-dose-bomb-cover');
     }
     if(def.targetingConcealment){
      const recipient={...t,conditions:[expected],x:0,y:0,zFt:0,size:'Medium' as const};
