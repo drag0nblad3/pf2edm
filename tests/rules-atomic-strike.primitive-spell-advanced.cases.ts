@@ -56,7 +56,9 @@ for(const [name,rank,tradition,focus,expectedDamage,expectedPersistent] of [
  // Stop Heart: reviewed grouped damage and an intrinsic (not timed) condition.
  for(const rank of [8,10]){
   const spell=resolvePrimitiveSpell('Stop Heart',rank,'divine',2*rank-1);
-  const caster={...spellHero,level:2*rank-1,heroPoints:0,spellcasters:[{...directCaster,tradition:'divine' as const,spellDC:30,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]}]};
+  // Rank 10 heightened spells must use an explicit prepared slot under the
+  // existing restricted spontaneous-slot policy. Do not forge a repertoire slot.
+  const caster={...spellHero,level:2*rank-1,heroPoints:0,spellcasters:[{...directCaster,tradition:'divine' as const,spellDC:30,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell],...(rank===10?{castingType:'prepared' as const,preparedSlots:{[rank]:[{spellName:spell.name,expended:false}]}}:{})}]};
   const target={...saveEnemy,x:caster.x+1,y:caster.y,currentHp:100,maxHp:100,tempHp:0,voidHealing:false,traits:[],conditions:[],resistances:[],weaknesses:[],immunities:[]};
   const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
   assert.ok(option);assert.equal(option.spell.manualOnly,false);assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly);
@@ -64,6 +66,13 @@ for(const [name,rank,tradition,focus,expectedDamage,expectedPersistent] of [
   assert.equal(option.spell.saveOutcomes?.failure.conditions[0]?.value,2);
   assert.equal(option.spell.saveOutcomes?.criticalSuccess.damageMultiplier,0);
   const request=compiledEffectSpellRequest('native-stop-heart:'+rank,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},target.id);
+  if(rank===10){
+   const restricted={...caster,spellcasters:[{...directCaster,tradition:'divine' as const,spellDC:30,slotsMax:{10:1},slotsUsed:{},spells:[spell]}]};
+   const restrictedOption=buildCastOptions(restricted).find(o=>o.spell.name===spell.name)!;
+   assert.ok(restrictedOption);
+   const denied=compiledEffectSpellRequest('restricted-stop-heart',{actorId:restricted.id,optionKey:restrictedOption.key,rank,actionCost:2},target.id);
+   assert.equal(previewCompiledEffectSpell(initialCombatantSnapshot([restricted,target]),denied,spellGeometry).allowed,false);
+  }
   const preview=previewCompiledEffectSpell(initial,request,spellGeometry);
   assert.ok(preview.allowed,'Stop Heart rank '+rank+': '+JSON.stringify(preview));
   const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});
