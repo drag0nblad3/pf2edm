@@ -44,7 +44,7 @@ import { wizardThesisChoice, wizardThesisFeatGrant } from './rules/spellcasting/
 
 import { resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
 import { canonicalFeatName, featKind } from './rulesFilter';
-import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, ancestryFeatBonusGrants, resolveAncestrySkillChoices, mergeAncestryLores, resolveGeneralTraining, resolveGnomeObsession, versatileFeatLanguages } from './ancestryFeatEffects';
+import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, ancestryFeatBonusGrants, resolveAncestrySkillChoices, mergeAncestryLores, ownedFixedAncestryLore, resolveGeneralTraining, resolveGnomeObsession, versatileFeatLanguages } from './ancestryFeatEffects';
 import { fixedHeritageFeats, fixedHeritageSkills, replaceableHeritageSkills, heritageAncestryHp, heritageNaturalWeapons } from './ancestryHeritageRules';
 import { auditAncestryFeatSlots, ancestryLanguagePlan, multilingualAllowance, resolveAncestryVision } from './ancestryFeatSlots';
 import { defaultAncestrySize } from './rules/combat/gridGeometry';
@@ -225,6 +225,13 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       const grant=classifyImportedFeat(name,'Skill',1);
       feats.push({...grant,id:obsessionFeat.id+'-'+name.toLowerCase().replace(/ /g,'-'),extra:obsessionLore,slot:'Gnome Obsession grant'});
     }
+  }
+  // Fixed Additional Lore children are granted by the acquired ancestry
+  // feat, not purchased from a skill/general slot.
+  for(const row of ownedFixedAncestryLore(feats,lvl)){
+    if(!row.additional)continue;
+    const grant=classifyImportedFeat('Additional Lore','Skill',row.root.level,row.name);
+    feats.push({...grant,id:row.root.id+'-additional-lore',extra:row.name,slot:row.feat+' grant'});
   }
   const additionalMuse=cls.name==='Bard'?resolveAdditionalMuse(draft.subclassName,draft.bardAdditionalMuse,lvl,feats):undefined;
   if(additionalMuse){
