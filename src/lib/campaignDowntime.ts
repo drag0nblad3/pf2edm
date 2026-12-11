@@ -1,3 +1,9 @@
+import {rebuildConstruct} from './campaigns/constructMaintenance';
+import {ownedPrototype} from './rules/integration/constructCompanion';
+import {campaignElapsedSeconds} from './campaigns/campaignElapsedTime';
+import {repairCheck} from './rules/exploration/repairFeats';
+import {ownedToolkit,toolkitCheckModifier} from './equipmentToolkits';
+import {getLevelDC} from './pf2eRules';
 import {canParticipate} from './campaigns/challengeChecks';
 import {nightlyRestHp,nightlyConditionReduction} from './restTracking';
 import {settleNightlyVitality} from './rules/integration/sessionVitality';
@@ -8,7 +14,7 @@ import {recordChapterDowntimeRecovery} from './campaigns/chapterRecovery';
 import {recordDowntimeGameTime} from './campaigns/campaignElapsedTime';
 import type { CampaignState, CharacterSheet, DowntimeActivityRecord } from '../types/pf2e';
 
-export const DOWNTIME_PROJECTS = ['Research', 'Crafting', 'Retraining', 'Learn a Spell', 'Faction service', 'Personal goal', 'Recovery'] as const;
+export const DOWNTIME_PROJECTS = ['Research', 'Crafting', 'Retraining', 'Learn a Spell', 'Faction service', 'Personal goal', 'Recovery', 'Reconstruct Construct'] as const;
 export type DowntimeProject = typeof DOWNTIME_PROJECTS[number];
 
 export function getDowntimeBudget(campaign: CampaignState, pc?: CharacterSheet) {
@@ -34,7 +40,7 @@ export function recoverDuringDowntime(pc:CharacterSheet,days:number):CharacterSh
 }
 
 /** Commit time, earned money and reviewed recovery once against the live campaign window. */
-export function settleDowntimeActivity(campaign:CampaignState,record:DowntimeActivityRecord,expectedUsed:number):CampaignState{
+export function settleDowntimeActivity(campaign:CampaignState,record:DowntimeActivityRecord,expectedUsed:number,reconstruction?:{companionId:string;natural:number}):CampaignState{
  if(record.activityType!=='earn_income'&&record.activityType!=='downtime_project')return campaign;
  if(record.projectKind!==undefined&&!DOWNTIME_PROJECTS.includes(record.projectKind))return campaign;
  const actor=campaign.roster.find(c=>c.id===record.characterId);
@@ -46,7 +52,19 @@ export function settleDowntimeActivity(campaign:CampaignState,record:DowntimeAct
  const budget=getDowntimeBudget(campaign,actor);
  if(!budget.sessionNumber||record.afterSessionNumber!==budget.sessionNumber||budget.used!==expectedUsed||days>budget.remaining)return campaign;
  const used=budget.used+days;
- const recovered=record.activityType==='downtime_project'&&record.projectKind==='Recovery'?recoverDuringDowntime(actor,days):actor;
+ let recovered=record.activityType==='downtime_project'&&record.projectKind==='Recovery'?recoverDuringDowntime(actor,days):actor;
+ if(record.projectKind==='Reconstruct Construct'){
+  if(!reconstruction||days!==1||!canParticipate(actor))return campaign;
+  const comp=actor.companions?.find(c=>c.id===reconstruction.companionId);
+  if(!comp||!ownedPrototype(actor,comp)||!comp.constructDestroyed||comp.currentHp!==0)return campaign;
+  const dc=getLevelDC(actor.level)+2;
+  const check=repairCheck(actor,dc,false,reconstruction.natural,toolkitCheckModifier(actor,'crafting',ownedToolkit([actor],'craft')));
+  if(!check)return campaign;
+  const rebuilt=rebuildConstruct(actor,comp,check.degree,campaignElapsedSeconds(campaign));
+  if(!rebuilt)return campaign;
+  recovered={...actor,companions:actor.companions?.map(c=>c.id===comp.id?rebuilt:c)};
+  record={...record,summary:actor.name+' reconstructs '+comp.name+': '+check.total+' vs DC '+dc+' ('+check.degree+'). '+(rebuilt===comp?'Still destroyed; one day spent.':'Rebuilt at full HP.')};
+ }else if(reconstruction)return campaign;
  if(record.projectKind==='Recovery'&&recovered===actor)return campaign;
  return {...campaign,treasuryGp:Math.round(((campaign.treasuryGp??24)+gold)*100)/100,
    completedSessions:record.projectKind==='Recovery'?recordChapterDowntimeRecovery(recordDowntimeGameTime(campaign.completedSessions,budget.sessionNumber,used),budget.sessionNumber,actor.id,used):recordDowntimeGameTime(campaign.completedSessions,budget.sessionNumber,used),
@@ -58,7 +76,7 @@ export function settleDowntimeActivity(campaign:CampaignState,record:DowntimeAct
  * captured budget guards the commit against stale UI events. */
 export function prepareDowntimeProject(campaign:CampaignState,pcId:string,kind:DowntimeProject,days:number,description:string){
  const pc=campaign.roster.find(c=>c.id===pcId);
- if(!pc||campaign.activeSessionId||!DOWNTIME_PROJECTS.includes(kind)||!Number.isSafeInteger(days)||days<1)return;
+ if(!pc||campaign.activeSessionId||kind==='Reconstruct Construct'||!DOWNTIME_PROJECTS.includes(kind)||!Number.isSafeInteger(days)||days<1)return;
  const budget=getDowntimeBudget(campaign,pc);
  if(!budget.sessionNumber||days>budget.remaining||(kind==='Recovery'?recoverDuringDowntime(pc,days)===pc:!description.trim()))return;
  const entry:DowntimeActivityRecord={

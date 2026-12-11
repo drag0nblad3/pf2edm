@@ -1,17 +1,26 @@
 import {LONG_JUMP_LEAP,longJumpDefinition} from './runUpJump';
+import {constructFirstAidDefinition} from './constructFirstAid';
+import {minionCommandDefinitions} from './minionCommand';
+import {explodeDefinition} from './inventorExplode';
+import {tauntDefinition} from './guardianTauntAction';
+import {overdriveDefinition} from './inventorOverdriveAction';
+import {circleOfSpiritsDefinition} from './animistCircle';
+import {commanderTacticDefinitions} from './commanderTactics';
 import {radialFollowupDefinitions} from './radialStrikeFollowup';
 import {guardianTauntDefinition} from './guardianTaunt';
 import {weaponParryDefinition} from './weaponParryAction';
 import { POINT_BLANK_STANCE, pointBlankSource, EVERSTAND_STANCE, everstandSource, AGILE_SHIELD_GRIP } from './fighterStances';
 import { exploitDefinition, flingMagicDefinition, drinkChaliceDefinition } from './thaumaturgeActions';
 import { classStanceDefinitions, STANCE_ENTER_EFFECT } from './classStanceActions';
-import {AGILE_SHIELD_MODE,equipmentModeAction} from './equipmentModeDefinitions';
+import {AGILE_SHIELD_MODE,TURRET_MODE,equipmentModeAction} from './equipmentModeDefinitions';
 import {bonMotDefinition,fascinatingPerformanceDefinition} from './socialSkillActions';
 import {createDiversionDefinition,distractingPerformanceDefinition} from './createDiversion';
 import { goblinSongDefinition, catfolkDanceDefinition, graspingReachDefinition, scamperDefinition } from './ancestryActions';
 import { suddenChargeDefinition } from './suddenCharge';
 import { runningReloadDefinition } from './runningReload';
 import { quickDrawDefinition } from './quickDraw';
+import {reloadingStrikeDefinition} from './reloadingStrike';
+import {exemplarSparkDefinitions} from './exemplarSpark';
 import { equipmentActionDefinitions } from './equipmentActions';
 import { clockworkDefenseDefinition } from './clockworkSoldier';
 import { bosunCommandDefinition } from './bosunCommand';
@@ -73,6 +82,8 @@ const definition: ActionDefinition = {
 };
 export const registry = new RuleRegistry();
 registry.registerAction(definition);
+registry.registerAction(constructFirstAidDefinition);
+for(const command of minionCommandDefinitions)registry.registerAction(command);
 registry.registerAction(weaponParryDefinition);
 for(const action of ordinaryAthleticsDefinitions)registry.registerAction(action);
 registry.registerAction(cleanPenaltyDefinition);
@@ -93,6 +104,7 @@ registry.registerAction({id:DEVOTED_GUARDIAN,source:devotedSource,automation:'au
  registry.registerAction({id:EVERSTAND_STANCE,source:everstandSource,automation:'automated',traits:{action:[{id:'stance'}]},
  costs:[{id:EVERSTAND_STANCE+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:EVERSTAND_STANCE+':activate',type:STANCE_ENTER_EFFECT,data:{stanceId:EVERSTAND_STANCE}}]});
  registry.registerAction(equipmentModeAction(AGILE_SHIELD_MODE));
+ registry.registerAction(equipmentModeAction(TURRET_MODE));
  export function fighterShieldGripRequest(id:string,actorId:string,stance:boolean):ActionRequest{return {id,actorId,actionId:stance?EVERSTAND_STANCE:AGILE_SHIELD_GRIP,targetIds:[]};}
  registry.registerAction({id:POINT_BLANK_STANCE,source:pointBlankSource,automation:'automated',traits:{action:[{id:'stance'}]},
  costs:[{id:POINT_BLANK_STANCE+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:POINT_BLANK_STANCE+':activate',type:STANCE_ENTER_EFFECT,data:{stanceId:POINT_BLANK_STANCE}}]});
@@ -168,6 +180,13 @@ registry.registerAction(exploitDefinition);
 registry.registerAction(flingMagicDefinition);
 registry.registerAction(drinkChaliceDefinition);
 registry.registerAction(quickDrawDefinition);
+registry.registerAction(reloadingStrikeDefinition);
+registry.registerAction(circleOfSpiritsDefinition);
+registry.registerAction(overdriveDefinition);
+registry.registerAction(tauntDefinition);
+registry.registerAction(explodeDefinition);
+for(const definition of exemplarSparkDefinitions)registry.registerAction(definition);
+for(const definition of commanderTacticDefinitions)registry.registerAction(definition);
 registry.registerAction(runningReloadDefinition);
 registry.registerAction(suddenChargeDefinition);
 registry.registerAction(longJumpDefinition);

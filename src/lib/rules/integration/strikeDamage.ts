@@ -1,6 +1,9 @@
 import {monsterDamageHistoryModifiers} from './monsterDamageHistory';
 import {sereneSpellDamageFormula} from './sereneMutagenRules';
 import {timedConsumableStrikeDamageModifiers} from './timedConsumableEffects';
+import {innovationWeaponDieStep} from './inventorInnovation';
+import {overdriveStrikeDamage} from './inventorOverdrive';
+import {collectClassStrikeFlats} from '../imports/weaponGroupPrecision';
 import { arcaneCascadeStrikeDamage } from '../../earlyClassFeatures';
 import {pointBlankDamage} from './fighterStances';
 import { championStrikeSpiritDamage } from '../progression/champion';
@@ -11,7 +14,7 @@ import { creatureDistanceFt } from '../combat/gridGeometry';
 import { liveWeaponTraitProfile,gravityWeaponDamage } from './weaponHistory';
 import { burnItAlchemicalFireBonus, applyBurnItPersistentFire } from '../../ancestryFeatEffects';
 import {collectOwnedWeaponSteps} from './weaponStepRules';
-import { collectStrikeDamageRiders,settleStrikeDamageRiders,ownedWeaponGroupPrecision,ownedFixedWeaponDamage } from '../imports/strikeDamageRiders';
+import { collectStrikeDamageRiders,settleStrikeDamageRiders,ownedWeaponGroupPrecision } from '../imports/strikeDamageRiders';
 import { inheritedStrikeDamage } from '../imports/strikeFeatModifiers';
 import { stackModifiers } from '../resolution/modifiers';
 import {publishedKickbackModifiers} from '../imports/publishedKickback';
@@ -64,7 +67,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     // base damage remains authoritative when a legacy save has no grip data.
     const fatalDie=isCrit?profile.fatalDie:undefined;
     const deadlyDie=isCrit?profile.deadly?.sides:undefined;
-    const diceOverrides:WeaponDiceOverride[]=[...(options?.diceOverrides??[]),...collectOwnedWeaponSteps(attacker,target,weapon)];
+    const diceOverrides:WeaponDiceOverride[]=[...(options?.diceOverrides??[]),...collectOwnedWeaponSteps(attacker,target,weapon),...innovationWeaponDieStep(attacker,weapon)];
     const baseProfile=resolveWeaponDice({count:weapon.damageDice,faces:profile.normalDie},isCrit,diceOverrides);
     const dieSides=fatalDie??baseProfile.faces;
     const totalDice = baseProfile.count + (options?.extraDice ?? 0);
@@ -84,7 +87,9 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const dmgStatusBonus = Math.max(statusBonus(attacker, 'damage'),boost,weapon.isRanged?0:sizeMeleeDamageBonus(attacker));
     const dmgStatusPen = !weapon.isRanged || isThrown || traitsLower.includes('propulsive') ? statusPenalty(attacker, 'damage-str') : 0;
     const inherited=inheritedStrikeDamage(attacker,target,weapon);
+    const overdrive=overdriveStrikeDamage(attacker,combatants);
     const damageModifiers=stackModifiers([
+      {source:'Overdrive',type:'untyped',value:overdrive.base},
       ...publishedKickbackModifiers(attacker,weapon).damage,
       ...monsterDamageHistoryModifiers(attacker,target),
       ...timedConsumableStrikeDamageModifiers(attacker.conditions,weapon.damageDice),
@@ -100,6 +105,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       ...(!weapon.isRanged?dockhandSwigModifiers(attacker,'melee-damage'):[]),
     ]);
     baseDmg += damageModifiers.total;
+    const classFlats=collectClassStrikeFlats(attacker,weapon);
+    baseDmg+=classFlats.filter(m=>m.type==='base').reduce((sum,m)=>sum+m.amount,0);
     const empowerment=implementsEmpowerment(attacker,weapon);
     baseDmg+=empowerment;
     // Rage: +2 on melee Strikes, halved for agile attacks.
@@ -164,10 +171,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     // Property Runes + Boost Eidolon + Animal Companion Support Benefits
     let runeBonus = 0;
     const extraPackets: DamagePacket[] = [];
-    for(const contribution of ownedFixedWeaponDamage(attacker,weapon)){
-      if(contribution.type===weapon.damageType)baseDmg+=contribution.amount*immediateMultiplier;
-      else extraPackets.push({amount:contribution.amount*immediateMultiplier,type:contribution.type});
-    }
+    if(overdrive.fire)extraPackets.push({amount:overdrive.fire*immediateMultiplier,type:'fire'});
     const persistentOnHit: DamageComponent[] = [];
     if(rageProfile?.damageType&&rageProfile.damage)extraPackets.push({amount:rageProfile.damage*immediateMultiplier,type:rageProfile.damageType});
     const cascade=arcaneCascadeStrikeDamage(attacker,weapon,isOffGuard);
@@ -180,6 +184,11 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     extraPackets.push(...riders.packets);
     persistentOnHit.push(...riders.persistent);
     const runeNotes: string[] = [...riders.notes];
+    for(const contribution of classFlats){
+      const amount=contribution.amount*immediateMultiplier;
+      if(contribution.type!=='base')extraPackets.push({amount,type:contribution.type});
+      runeNotes.push('+'+amount+' '+contribution.source);
+    }
     if(empowerment)runeNotes.push(`+${empowerment} Implements’ Empowerment${immediateMultiplier===2?' (doubled on critical hit)':''}`);
     if(cascade)runeNotes.push(`+${cascade.amount*immediateMultiplier} ${cascade.type} (Arcane Cascade)`);
     if(isCrit&&weapon.critPersistentDamage)runeNotes.push(`${weapon.critPersistentDamage.formula} persistent ${weapon.critPersistentDamage.type}`);

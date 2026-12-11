@@ -1,3 +1,5 @@
+import {isPrototypeConstruct} from './constructCompanion';
+import {settleConstructZeroHp} from './constructVitality';
 import {recordEncounterDamageSource} from './monsterDamageHistory';
 import {resolveCombatDamageMitigation} from './combatDamageMitigation';
 export {resolveCombatDamageMitigation} from './combatDamageMitigation';
@@ -165,6 +167,10 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
       if(recovery.requiredDC!==null&&!resolveConfusionRecovery(effects,attackOrSpell,roll(20)).effects.some(e=>e.name==='confused'))nextConditions=removeCondition(nextConditions,'Confused');
     }
 
+    if(isPrototypeConstruct(c)&&newHp===0&&(remDmg>0||c.currentHp>0||massive)){
+      const broken=settleConstructZeroHp({...c,conditions:nextConditions},isCrit,massive);
+      return {...settleCombatTemporaryHp(broken,c.id===targetId?newTemp:c.tempHp),...(c.id===targetId?{orcFerocityChoice:undefined}:{})};
+    }
     if(massive){
       defeated=true;nextActions=0;
       nextConditions=removeCondition(removeCondition(removeCondition(nextConditions,'Dying'),'Unconscious'),'Raging');

@@ -1,3 +1,5 @@
+import {constructClimbSpeed,ownedConstructClimb,isPrototypeConstruct,ownedConstructFly} from './constructCompanion';
+import {reviewedSwimTurn} from '../combat/waterMovement';
 import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import {jumpCells} from '../combat/jumping';
 import type {Combatant} from '../../../types/pf2e';
@@ -50,11 +52,12 @@ return createMovementWindowHandler<Combatant[]>({
   canContinue:(state,invocation,next)=>{
     const actor=actorFor(state,invocation.action.context.actorId);
     if(!actor||!geometry||combatActionRestrictions(actor,{id:movementMode(invocation.action.definition.id),traits:['move']}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return false;
-    if(invocation.action.definition.id===FLY&&(reviewedFlySpeed(actor)===undefined||geometry.strike?.turnOwnerId!==actor.id||
+    if(invocation.action.definition.id===FLY&&(reviewedFlySpeed(actor)===undefined||(isPrototypeConstruct(actor)?!ownedConstructFly(state,actor,geometry.strike?.turnOwnerId):geometry.strike?.turnOwnerId!==actor.id)||
       actor.mountedOnId||actor.mountedRiderId||
       actor.conditions.some(c=>['Flying','Blinded','Controlled'].includes(c.name))))return false;
-    if(invocation.action.definition.id===SWIM&&(!canUseSwim(actor)||(actor.side==='pc'?geometry.movementConsequences?.turnOwnerId:geometry.strike?.turnOwnerId)!==actor.id||actor.mountedOnId||actor.mountedRiderId||hasCondition(actor,'Flying')))return false;
+    if(invocation.action.definition.id===SWIM&&((isPrototypeConstruct(actor)?!reviewedSwimTurn(state,actor,geometry.strike?.turnOwnerId):!canUseSwim(actor)||(actor.side==='pc'?geometry.movementConsequences?.turnOwnerId:geometry.strike?.turnOwnerId)!==actor.id)||actor.mountedOnId||actor.mountedRiderId||hasCondition(actor,'Flying')))return false;
     const mode=movementMode(invocation.action.definition.id);
+    if(mode==='climb'&&constructClimbSpeed(actor)!==undefined&&!ownedConstructClimb(state,actor,geometry.strike?.turnOwnerId))return false;
     if(mode==='leap'||mode==='quick_jump'||mode==='long_jump')return jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,invocation.action.context.facts['movement.assured']===true).has(tileKey(next.x,next.y));
     const projected={...actor,...next};
     if(!footprintStepFits(actor,projected,geometry.encounter,geometry.tileMap)||(invocation.action.definition.id!==FLY&&!geometry.movementConsequences&&occupiedSquareKeys(projected).some(k=>geometry.tileMap.get(k)?.terrain==='hazard')))return false;

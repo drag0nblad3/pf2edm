@@ -42,6 +42,10 @@ export interface CharacterBuilderDraft {
   subclassName: string;
   /** Ordered five initial tactic IDs, then two at level 7. */
   commanderTacticIds?: string[];
+  /** Explicit pinned class-feature choices, distinct from elective class feats. */
+  /** Ordered attuned apparition IDs; the first is primary. */
+  animistApparitions?: string[];
+  taggedClassChoices?: import('./taggedClassChoices').TaggedClassChoice[];
   /** Explicit Empiricism methodology training; Arcana is the recommended default. */
   investigatorMethodologySkill?: 'arcana'|'crafting'|'occultism'|'society';
   wizardThesis?: WizardThesis;

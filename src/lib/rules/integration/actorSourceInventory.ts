@@ -3,6 +3,7 @@ import type { RuleIssue } from '../core/contracts';
 import type { RuntimeSource } from '../core/runtimeOwnership';
 import { inheritedClassGrants } from '../imports/actionGrants';
 import { wornSaveOwnershipIssue } from '../imports/wornSaveModifiers';
+import { lookupEquipment } from '../../equipmentCompendium';
 import { activeWornItems } from '../imports/wornItemModifiers';
 
 /** Trusted reviewed link to an actual saved acquisition. The legacy feat ID
@@ -91,4 +92,22 @@ export function collectConfirmedSheetItems(sheet:Pick<CharacterSheet,'id'|'equip
     ownerId:sheet.id,instanceId:JSON.stringify(['sheet-worn',documentId]),documentId,kind:'equipment',
     activation:sheet.wornItemRules===undefined?'unknown':active.some(item=>item.id===documentId)?'active':'inactive',
   }))};
+}
+
+/** Exact physical weapon occurrence. A name or the presence of a matching
+ * document elsewhere in the inventory cannot authorize a source-item rule.
+ * The selected grant/item relationship is supplied by the source owner. */
+export function bindPhysicalWeaponSource(sheet:CharacterSheet,actor:Combatant,binding:{itemId:string;documentId:string}):RuntimeSource|undefined{
+ if(!validId(binding.itemId)||!validId(binding.documentId)||actor.side!=='pc'||actor.masterCombatantId||actor.sourceCharacterId!==sheet.id||actor.id!=='comb-pc-'+sheet.id)return;
+ const source=lookupEquipment(binding.documentId);
+ if(!source||source.type!=='weapon'||!['ORC','OGL'].includes(source.license))return;
+ const entries=sheet.inventory?.filter(i=>i.id===binding.itemId)??[];
+ if(entries.length!==1)return;
+ const item=entries[0],weaponId=item.linkedWeaponId;
+ if(item.quantity!==1||item.category!=='weapon'||item.equipmentSourceId!==source.id||item.carryState==='dropped'||!weaponId||sheet.inventory?.filter(i=>i.linkedWeaponId===weaponId).length!==1)return;
+ const owned=sheet.weapons.filter(w=>w.id===weaponId),live=actor.weapons.filter(w=>w.id===weaponId);
+ if(owned.length!==1||live.length!==1||owned[0].equipmentSourceId!==source.id||live[0].equipmentSourceId!==source.id)return;
+ const hands=actor.heldWeaponHands?.[weaponId],required=live[0].handsRequired;
+ const activation:RuntimeSource['activation']=actor.heldWeaponHands===undefined||required===undefined||required===0?'unknown':Number.isSafeInteger(hands??0)&&(hands??0)>=required&&(hands??0)<=2?'active':'inactive';
+ return {ownerId:actor.id,instanceId:JSON.stringify(['equipment',item.id]),documentId:source.id,kind:'equipment',itemInstanceId:weaponId,activation};
 }

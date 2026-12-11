@@ -1,5 +1,6 @@
-import {recommendedNecromancerDirge} from './rules/spellcasting/necromancerAcquisition';
-import {defaultCommanderTacticIds} from './commanderTactics';
+import {classSkillRankFloors} from './classSkillFloors';
+import {directClassFeatureRecords} from './compendium/directClassFeatureGrants';
+import {recommendedAnimist} from './animistApparitions';
 import {
   AttributeKey,
   ProficiencyRank,
@@ -8,6 +9,10 @@ import {
 } from '../types/pf2e';
 import { witchPatron } from './rules/integration/witchPatrons';
 import { ALL_SKILLS } from './pf2eRules';
+import { isAdditionalClass } from '../data/characterBuilder/additionalClasses';
+import { sourceClassRankFloor } from './sourceClassProgression';
+import {defaultTaggedClassChoices} from './taggedClassChoices';
+import {recommendedDirge} from './reducedPreparedCasting';
 import { getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank } from './pf2eClassProgression';
 import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant } from './classFeatSlots';
 import { classGrantsShieldBlock } from './rules/imports/actionGrants';
@@ -51,7 +56,7 @@ export function auditDraftArchetypes(draft: CharacterBuilderDraft) {
     }
     const trained = new Set([...builderLockedSkills(draft),...draft.trainedSkills]);
     const baseSkillRanks = {} as Record<SkillKey, ProficiencyRank>;
-    for(const sk of ALL_SKILLS)baseSkillRanks[sk.key]=(trained.has(sk.key)?(level>=3&&cls.autoSkills.includes(sk.key)?4:2):0) as ProficiencyRank;
+    for(const sk of ALL_SKILLS)baseSkillRanks[sk.key]=(trained.has(sk.key)?(!isAdditionalClass(cls.name)&&level>=3&&cls.autoSkills.includes(sk.key)?4:2):0) as ProficiencyRank;
     const attributes=computeDraftAttributes({...draft,level});
     // Grants from dedications accepted earlier in slot order count toward later prerequisites.
     const dedications=resolveDedications({className:cls.name,level,
@@ -119,7 +124,7 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     backgroundFreeBoost: bgFree,
     className: cls.name,
     subclassName: cls.subclasses[0],
-    ...(cls.name==='Commander'?{commanderTacticIds:defaultCommanderTacticIds(level)}:{}),
+    ...(isAdditionalClass(cls.name)?{taggedClassChoices:defaultTaggedClassChoices(cls.name,level)}:{}),
     ...(cls.name==='Wizard'?{wizardThesis:'Spell Substitution' as const}:{}),
     ...(mind ? {psychicSubconscious: 'Gathered Lore' as const} : {}),
     keyAbility: key,
@@ -145,8 +150,8 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     selectedRank2Spells: witchBook?.selectedRank2Spells??(spellPool && level >= 3 ? mystery ? oracleDefaults(2,spellPool.rank2) : bloodline ? sorcererFreeChoices(bloodline, 2, level, spellPool.rank2) : spellPool.rank2.filter(n => !mind?.ranked.some(p => p === n)).slice(0, (mind||isSummoner) && level === 3 ? 1 : 2) : []),
     ...(cls.name === 'Wizard' && level<=3 ? recommendedWizardBook(level,cls.subclasses[0]) : {}),
     ...(cls.name==='Magus'&&level===1?recommendedMagusInitialBook():{}),
-    ...(cls.name==='Necromancer'?recommendedNecromancerDirge():{}),
     selectedRank3Spells: spellPool && level >= 5 ? mystery ? oracleDefaults(3,spellPool.rank3) : bloodline ? sorcererFreeChoices(bloodline,3,level,spellPool.rank3) : spellPool.rank3.slice(0, 2) : [],
+    ...(cls.name==='Necromancer'?recommendedDirge(level):cls.name==='Animist'?recommendedAnimist(level):{}),
     attachCompanion: isSummoner || isWitch || cls.subclasses[0].includes('Animal Order'),
     companionKind: isSummoner ? 'eidolon' : isWitch ? 'familiar' : 'animal_companion',
     companionSubtype: isSummoner ? 'Dragon Eidolon' : 'Wolf',
@@ -171,14 +176,19 @@ export function freshBuilderRankBase(draft:CharacterBuilderDraft):{
   const prog=getClassProgressionProfile(draft.className);
   const cls=BUILDER_CLASSES.find(c=>c.name===draft.className)??BUILDER_CLASSES[0];
   const bg = resolveBuilderBackground(draft);
-  const trained=new Set<SkillKey>([...cls.autoSkills,bg.trainedSkill,...draft.trainedSkills]);
+  const trained=new Set<SkillKey>([...(isAdditionalClass(cls.name)?builderLockedSkills(draft):[...cls.autoSkills,bg.trainedSkill]),...draft.trainedSkills]);
   const rankAt=(start:ProficiencyRank,bumps:number[]):ProficiencyRank=>
     Math.min(8,start+2*bumps.filter(b=>b<=lvl).length) as ProficiencyRank;
   const skills={} as Record<SkillKey,ProficiencyRank>;
-  for(const sk of ALL_SKILLS)skills[sk.key]=trained.has(sk.key)?(lvl>=3&&cls.autoSkills.includes(sk.key)?4:2):0;
-  return {perception:rankAt(cls.perceptionRank as ProficiencyRank,prog.perceptionBumpLevels),
-    saves:{fortitude:getReviewedEarlyClericRanks(draft.className,lvl,draft.subclassName)?.fortitude??rankAt(cls.saves.fortitude as ProficiencyRank,prog.fortBumpLevels),
-      reflex:rankAt(cls.saves.reflex as ProficiencyRank,prog.refBumpLevels),
-      will:rankAt(cls.saves.will as ProficiencyRank,prog.willBumpLevels)},skills};
+  for(const sk of ALL_SKILLS)skills[sk.key]=trained.has(sk.key)?(!isAdditionalClass(cls.name)&&lvl>=3&&cls.autoSkills.includes(sk.key)?4:2):0;
+  const grants=isAdditionalClass(cls.name)?directClassFeatureRecords(cls.name,lvl,draft.taggedClassChoices).records:[];
+  for(const [skill,rank] of Object.entries(classSkillRankFloors(cls.name,lvl,grants)) as [SkillKey,ProficiencyRank][])
+    skills[skill]=Math.max(skills[skill],rank) as ProficiencyRank;
+  const source=isAdditionalClass(cls.name)?sourceClassRankFloor(cls.name,lvl,draft.subclassName):undefined;
+  const floor=(key:string,fallback:ProficiencyRank)=>(source?.[key]??fallback) as ProficiencyRank;
+  return {perception:floor('perception',rankAt(cls.perceptionRank as ProficiencyRank,prog.perceptionBumpLevels)),
+    saves:{fortitude:floor('fortitude',getReviewedEarlyClericRanks(draft.className,lvl,draft.subclassName)?.fortitude??rankAt(cls.saves.fortitude as ProficiencyRank,prog.fortBumpLevels)),
+      reflex:floor('reflex',rankAt(cls.saves.reflex as ProficiencyRank,prog.refBumpLevels)),
+      will:floor('will',rankAt(cls.saves.will as ProficiencyRank,prog.willBumpLevels))},skills};
 }
 

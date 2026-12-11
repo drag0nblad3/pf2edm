@@ -1,3 +1,4 @@
+import {createPrototypeConstruct,validConstructChoice,projectedConstructStage,type ConstructStage,type ConstructBreakthrough,type ConstructRevolution} from './rules/integration/constructCompanion';
 import {rescaledCompanionHp,recoverCompanionHp} from './campaigns/companionVitality';
 import { applyFamiliarStats } from './characterCompanionStats';
 import {
@@ -504,10 +505,16 @@ export function rescaleCompanionToLevel(
   newMasterMaxHp: number,
   newMasterAc: number,
   /** Whether the master has a Mature ... Companion feat (see hasMatureCompanionFeat). */
-  mature = comp.isMature ?? false
+  mature = comp.isMature ?? false,
+  advancedConstruct:ConstructStage|boolean=projectedConstructStage(comp),
+  breakthrough:ConstructBreakthrough|undefined=comp.constructBreakthrough,
+  revolutionary=!!comp.constructRevolutionary,
+  revolution:ConstructRevolution|undefined=comp.constructRevolution
 ): CompanionProfile {
   const rebuilt =
-    comp.kind === 'eidolon'
+    comp.kind==='minion'&&validConstructChoice(comp.constructPrototype)
+      ? createPrototypeConstruct(comp.id,comp.name,newMasterLevel,comp.constructPrototype,advancedConstruct,breakthrough,revolutionary,revolution)
+      : comp.kind === 'eidolon'
       ? createEidolon(comp.subtype, newMasterLevel, newMasterMaxHp, comp.name)
       : comp.kind === 'familiar'
       ? createFamiliar(newMasterLevel, newMasterAc, comp.name)
@@ -523,6 +530,7 @@ export function rescaleCompanionToLevel(
     ...projected,
     id: comp.id,
     currentHp:rescaledCompanionHp(comp,projected.maxHp),
+    ...(validConstructChoice(comp.constructPrototype)?{constructDestroyed:comp.constructDestroyed,constructBreakage:comp.constructBreakage,constructVitalityAtSeconds:comp.constructVitalityAtSeconds}:{}),
     sheetDetails:comp.sheetDetails,
     tokenArtRequest: comp.tokenArtRequest,
     eidolonArmorBase: comp.kind==='eidolon' && comp.eidolonArmorBase?.version==='native-eidolon-ac-v1' && resolveNativeEidolonSubtype(comp.subtype) ? {version:'native-eidolon-ac-v1',includedPotency:newMasterLevel>=10?2:newMasterLevel>=2?1:0} : undefined,
@@ -533,7 +541,7 @@ export function rescaleCompanionToLevel(
 /** Rest recovery uses the same native preset Constitution as its HP builder.
  * Only recognized ordinary animal profiles are supported; familiar uses the minimum. */
 export function recoverOwnedCompanion(comp:CompanionProfile,level:number,days=1):CompanionProfile{
- if(comp.kind==='eidolon')return comp;
+ if(comp.kind==='eidolon'||validConstructChoice(comp.constructPrototype))return comp;
  const preset=ANIMAL_COMPANION_PRESETS.find(p=>p.subtype.toLowerCase()===comp.subtype.toLowerCase());
  const con=comp.kind==='animal_companion'&&preset?preset.conMod+(comp.isMature?1:0):undefined;
  return {...comp,currentHp:recoverCompanionHp(comp,level,con,days)};

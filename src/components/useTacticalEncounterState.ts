@@ -1,3 +1,4 @@
+import {constructCheckpointIssue} from '../lib/campaigns/companionVitality';
 import { expectedCarriedItems } from '../lib/combatCarriedItems';
 import {campaignStorage} from '../lib/campaigns/indexedSaveStorage';
 import {reconstructEncounterStart,replayBoundEncounterRegeneration,regenerationSnapshotBoundary,replayNativeRegenerationBoardCheckpoint} from '../lib/rules/integration/encounterStartReplay';
@@ -37,7 +38,10 @@ export function useTacticalEncounterState({encounter,party,worldFlags,subtierTem
   const [initialRestrictedAuthority]=useState<RestrictedSpellAuthority>(()=>restrictedSpellAuthority??new Map());
   const [restoreRegeneration]=useState<RegenerationCheckpointBinding|undefined>(()=>nativeRegeneration?(checkpoint:EncounterCheckpoint)=>replayNativeRegenerationBoardCheckpoint(party,encounter,worldFlags,subtierTemplate,checkpoint,reviewedInitiativeAuthority,trustedStartSeconds):undefined);
   const [restoration,setRestoration]=useState(()=>{
-    try{return checkpointKey?loadEncounterCheckpoint(campaignStorage,checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions,trustedWornSkills,trustedEidolonWeapons,trustedEidolonArmor,initialRestrictedAuthority,encounter,trustedAncestries,trustedDiehard,savedPaidAuraCensus(campaignStorage.getItem(checkpointKey),trustedStartSeconds),restoreRegeneration,undefined,undefined,trustedCarried):{status:'empty' as const};}
+    try{const loaded=checkpointKey?loadEncounterCheckpoint(campaignStorage,checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions,trustedWornSkills,trustedEidolonWeapons,trustedEidolonArmor,initialRestrictedAuthority,encounter,trustedAncestries,trustedDiehard,savedPaidAuraCensus(campaignStorage.getItem(checkpointKey),trustedStartSeconds),restoreRegeneration,undefined,undefined,trustedCarried):{status:'empty' as const};
+      if(loaded.status==='loaded'){const issue=constructCheckpointIssue(party,loaded.value.snapshot.state);if(issue)return {status:'invalid' as const,reason:issue};}
+      return loaded;
+    }
     catch(e){return {status:'invalid' as const,reason:e instanceof Error?e.message:String(e)};}
   });
   const restored=restoration.status==='loaded'?restoration.value:undefined;

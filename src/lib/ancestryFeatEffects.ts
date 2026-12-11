@@ -1,6 +1,7 @@
 import {resolveVersatileChoices,VERSATILE_ATTACKS,type VersatileChoices} from './versatileHeritageChoices';
 import { ancestryIdentity, matchesAncestryFeat } from './ancestryFeatSlots';
 import { ALL_SKILLS } from './pf2eRules';
+import {acquiredClassChoiceRanks} from './sourceClassProgression';
 import { getClassWeaponRank, type WeaponProficiencyCategory } from './pf2eClassProgression';
 import type { ImportedFeat, SkillKey, ProficiencyRank, AttributeKey, WeaponAttack, SpellcasterProfile, WeaponGroup, Combatant, GridTile, DegreeOfSuccess, DamageComponent } from '../types/pf2e';
 import { heritageCantripOptions, resolveHeritageMagic, type HeritageMagicChoice } from './ancestryHeritageRules';
@@ -173,7 +174,8 @@ export function nativeAncestryWeaponRank(className:string,level:number,weapon:Fa
  const familiar=getClassWeaponRank(className,level,nativeFamiliarCategory(weapon,feats),weapon.group,selectedGroup,subclass);
  const archetype=archetypeWeaponCategory({level,feats},weapon);
  const archetypeRank=archetype?getClassWeaponRank(className,level,archetype,weapon.group,selectedGroup,subclass):0;
- return Math.max(base,familiar,archetypeRank) as ProficiencyRank;
+ const choice=acquiredClassChoiceRanks(className,level,feats);
+ return Math.max(base,familiar,archetypeRank,choice[weapon.category]??0,choice[nativeFamiliarCategory(weapon,feats)]??0) as ProficiencyRank;
 }
 
 export interface AncestrySkillChoices {

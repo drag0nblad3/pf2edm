@@ -49,6 +49,8 @@ export interface ResolverPorts<S> {
    * Missing policy means no child execution is authorized.
    */
   authorizeChild?(state: Readonly<S>, invocation: ChildPreparation): readonly RuleIssue[];
+  /** Separately opt in to cross-actor delegation. Establish actual grant, consent, active parent and payment scope. */
+  authorizeDelegatedChild?(state: Readonly<S>, invocation: ChildPreparation): readonly RuleIssue[];
   contextForRoll?(state: Readonly<S>, definition: ActionDefinition, request: ActionRequest,
     scope: RuleRollScope, instance?: ActionInstance): RuleContext;
 }
@@ -67,5 +69,7 @@ export interface ChildPreparation {
   readonly request: ActionRequest;
   /** Explicit action-economy cost IDs covered by the parent's already-paid activity. */
   readonly coveredActionCostIds?: readonly string[];
+  /** Internal grant occurrence, never supplied by a public ActionRequest. */
+  readonly delegation?: {readonly grantId:string;readonly recipientId:string;readonly payment:'free'|'reaction'};
 }
 

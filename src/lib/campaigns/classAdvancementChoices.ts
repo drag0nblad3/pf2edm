@@ -1,4 +1,5 @@
-import type {CharacterSheet,WeaponGroup,WeaponAttack} from '../../types/pf2e';
+import {taggedClassChoiceOptions,resolveTaggedClassChoices,type TaggedClassChoiceOption} from '../taggedClassChoices';
+import type {ImportedFeat,CharacterSheet,WeaponGroup,WeaponAttack} from '../../types/pf2e';
 import {classLevelFeatureRequirements} from '../characterSourceFacts';
 import {exemplarEpithetEdge,exemplarEpithetOptions} from './exemplarEpithetAdvancement';
 import {FIGHTER_WEAPON_GROUPS,isFighterWeaponGroup,getWeaponSpecializationBonus} from '../pf2eClassProgression';
@@ -25,8 +26,8 @@ function fighterFlag(g:Requirement):string|undefined{
  const flag=g.sourceId&&Object.hasOwn(fighterFlags,g.sourceId)?fighterFlags[g.sourceId]:undefined;
  return flag&&g.identityResolved&&g.choices.length===1&&g.choices[0].flag===flag&&g.grants.length===0?flag:undefined;
 }
-export function mandatoryClassChoiceOptions(pc:CharacterSheet,level:number){
- return (classLevelFeatureRequirements(pc.className,level)??[]).flatMap(g=>{
+export function mandatoryClassChoiceOptions(pc:CharacterSheet,level:number):TaggedClassChoiceOption[]{
+ const fighter=(classLevelFeatureRequirements(pc.className,level)??[]).flatMap(g=>{
    const epithet=exemplarEpithetEdge(g);
    if(epithet&&g.sourceId)return [{sourceId:g.sourceId,flag:epithet,label:g.name,options:exemplarEpithetOptions(pc,epithet)}];
    if(expertTacticEdge(g)&&g.sourceId)return [{sourceId:g.sourceId,flag:'commanderTacticPair',label:'Expert Tactician — choose two tactics',options:expertTacticOptions(pc)}];
@@ -38,16 +39,23 @@ export function mandatoryClassChoiceOptions(pc:CharacterSheet,level:number){
    const flag=fighterFlag(g);
    return flag&&g.sourceId?[{sourceId:g.sourceId,flag,label:g.name,options:[...FIGHTER_WEAPON_GROUPS]}]:[];
  });
+ const tagged=taggedClassChoiceOptions(pc.className,level,pc.feats);
+ return [...fighter.filter(o=>!tagged.some(t=>t.sourceId===o.sourceId)),...tagged];
 }
 /** Validate source, exact choice flag, and legal value before any stat projection. */
 export function resolveClassAdvancementChoices(pc:CharacterSheet,level:number,choices:readonly ClassAdvancementChoice[]=[]):
- {ok:true;fighterGroup:WeaponGroup|undefined;resolved:ReadonlyMap<string,string>}|{ok:false;reason:string}{
+ {ok:true;fighterGroup:WeaponGroup|undefined;resolved:ReadonlyMap<string,string>;tagged:ReadonlyMap<string,ImportedFeat[]>}|{ok:false;reason:string}{
  const options=mandatoryClassChoiceOptions(pc,level);
  if(!Array.isArray(choices)||choices.length!==options.length)
    return {ok:false,reason:options.length?'Choose '+options.map(o=>o.label).join(', '):'Unexpected mandatory class choice'};
+ const taggedOptions=taggedClassChoiceOptions(pc.className,level,pc.feats);
+ const taggedPicks=choices.filter(c=>taggedOptions.some(o=>o.sourceId===c.sourceId&&o.flag===c.flag));
+ const tagged=resolveTaggedClassChoices(pc.className,level,taggedPicks,pc.feats);
+ if(!tagged)return {ok:false,reason:'Invalid or duplicate class feature selection'};
  const resolved=new Map<string,string>();
  let fighterGroup=pc.fighterWeaponGroup;
  for(const choice of choices){
+   if(taggedOptions.some(o=>o.sourceId===choice.sourceId&&o.flag===choice.flag))continue;
    const match=options.find(o=>o.sourceId===choice.sourceId&&o.flag===choice.flag);
    if(!match||resolved.has(match.sourceId)||!match.options.includes(choice.value))
      return {ok:false,reason:'Invalid mandatory class choice'};
@@ -57,7 +65,7 @@ export function resolveClassAdvancementChoices(pc:CharacterSheet,level:number,ch
    }
    resolved.set(match.sourceId,choice.value);
  }
- return {ok:true,fighterGroup,resolved};
+ return {ok:true,fighterGroup,resolved,tagged};
 }
 /** Exact native catalog or published weapon identity; never infer category
  * from display name. Imported opaque profiles remain unresolved. */

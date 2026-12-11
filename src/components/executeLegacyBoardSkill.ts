@@ -1,3 +1,5 @@
+import {isPrototypeConstruct} from '../lib/rules/integration/constructCompanion';
+import {commanderBannerFearModifiers} from '../lib/rules/integration/commanderBannerAura';
 import {executeBoardShove} from './executeBoardShove';
 import {ordinaryAthleticsAvailable,ordinaryAthleticsRequest} from '../lib/rules/integration/ordinaryAthleticsActions';
 import {athleticsTargetSizeAllowed,heldByGrappler,tripOutcome,settleOrdinaryGrapple} from '../lib/rules/combat/athleticsManeuvers';
@@ -254,6 +256,7 @@ export function executeLegacyBoardSkill(ports:Ports,
         dispatchBoardTransaction(ordinaryAthleticsRequest('board:athletics:'+(++pilotSequence.current),activeCombatant.id,target.id,kind,!!assuranceSkill),geometry);
         return;
       }
+      if(isPrototypeConstruct(activeCombatant))return;
     }
 
     if(kind==='demoralize'&&!canDemoralizeWhileRaging(activeCombatant)){
@@ -365,7 +368,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     );
 
     const skillMap = {
-      demoralize: { dc: resolveWillDefenseDC(target,'demoralize'), stat: 'will' as const, label: maneuverSkill==='performance'?'Demoralize (Performance)':'Demoralize' },
+      demoralize: { dc: resolveWillDefenseDC(target,'demoralize',commanderBannerFearModifiers(storedCombatants,target,'will',['fear'],strikeGeometry)), stat: 'will' as const, label: maneuverSkill==='performance'?'Demoralize (Performance)':'Demoralize' },
       trip: { dc: maneuverDefenseDC(target,'reflex','trip'), stat: 'reflex' as const, label: 'Trip' },
       shove: { dc: maneuverDefenseDC(target,'fortitude','shove'), stat: 'fortitude' as const, label: 'Shove' },
       reposition:{dc:maneuverDefenseDC(target,'fortitude','reposition'),stat:'fortitude' as const,label:'Reposition'},

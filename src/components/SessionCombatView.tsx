@@ -1,3 +1,5 @@
+import {sparkingConstructs} from '../lib/campaigns/constructEmergencyRecovery';
+import {selectPrimaryApparition} from '../lib/animistApparitions';
 import {projectCompanionVitality} from '../lib/campaigns/companionVitality';
 import {combatVictoryRecorded} from '../lib/campaigns/sceneRoutes';
 import {sessionInventory,rewardCashGp} from '../lib/campaigns/sessionInventory';
@@ -83,7 +85,7 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
             party={party.map((p) => {
               const combinedConsumables=sessionInventory(p,purchasedConsumablesByPc[p.id]??[],lootFound,consumablesUsedByPc[p.id]??[]).map(row=>row.item);
               return {
-                ...projectCompanionVitality(p,partyCompanionHp[p.id]),
+                ...projectCompanionVitality(p,partyCompanionHp[p.id],campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock})),
                 currentHp: partyHp[p.id] ?? p.maxHp,
                 focusPointsCurrent: partyFocus[p.id] ?? p.focusPointsMax,
                 spellcasters: partyCasters[p.id] ?? p.spellcasters,
@@ -103,7 +105,11 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
               // Defeat restores the frozen rest anchor, never a victory settlement.
               if(!payload.victory){onRestoreRest();return;}
               if(!claimCombatVictory())return;
-              if(payload.carryByPc&&onUpdateCharacter)for(const pc of party){const changes=payload.carryByPc[pc.id];if(changes)onUpdateCharacter(applyCombatCarrySettlement(pc,changes));}
+              if(onUpdateCharacter)for(const pc of party){
+                const carry=payload.carryByPc?.[pc.id],primary=payload.animistPrimaryByPc?.[pc.id];
+                const selection=primary?selectPrimaryApparition(pc,primary):undefined;
+                if(carry||selection)onUpdateCharacter({... (carry?applyCombatCarrySettlement(pc,carry):pc),...selection});
+              }
               setPartyHp((prev) => ({ ...prev, ...payload.survivingHp }));
               if(payload.companionHpByPc)setPartyCompanionHp(payload.companionHpByPc);
               if (payload.spellcastersByPc) setPartyCasters((prev) => ({ ...prev, ...payload.spellcastersByPc }));
@@ -173,7 +179,7 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
               advanceClockWithFatigue(encounterMinutes(payload.rounds), `Combat: ${currentNode.encounter.title}.`);
               if(payload.battleMedicineImmunity){const nextImmunity=payload.battleMedicineImmunity;setRestClock(clock=>recordForensicMedicine(clock,battleMedicineImmunity,nextImmunity,party,restClock.totalMinutes));}
               if(payload.battleMedicineTimedExpiryRounds)setRestClock(clock=>settleBattleMedicineClock(clock,restClock.totalMinutes,payload.battleMedicineTimedExpiryRounds!));
-              if(Object.values(payload.conditionsByPc??{}).some(cs=>cs.some(c=>c.name==='Dying'))||party.every(p=>(payload.survivingHp[p.id]??0)<=0)){setShowRecoveryBar(false);return;}
+              if(sparkingConstructs(party,payload.companionHpByPc).length||Object.values(payload.conditionsByPc??{}).some(cs=>cs.some(c=>c.name==='Dying'))||party.every(p=>(payload.survivingHp[p.id]??0)<=0)){setShowRecoveryBar(false);return;}
               navigateToNode(currentNode.nextNodeId);
               const nextNode = session.nodes[currentNode.nextNodeId];
               const nextRules = nextNode ? resolveNodeRestRules(nextNode) : null;

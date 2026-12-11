@@ -3,14 +3,14 @@ import type {ActionResolver,ChildPreparation,Preparation} from '../core/actionRe
 import {equalJson,isJson,isRecord} from '../core/predicates';
 import {compilePrimitiveSteps} from '../core/primitiveCompositionCompiler.mjs';
 
-export interface ReviewedActivityStep {actionId:string;optional?:boolean;damageGroup?:string;binding?:Json}
+export interface ReviewedActivityStep {actionId:string;optional?:boolean;damageGroup?:string;binding?:Json;delegatedPayment?:'free'|'reaction'}
 export interface ReviewedActivityPlan {id:string;mapTiming:'sequential'|'deferred';steps:readonly ReviewedActivityStep[]}
 export interface ReviewedActivityBinding {
  parentActionId:string;
  plan:ReviewedActivityPlan;
  coveredActionCostIds:readonly (readonly string[])[];
 }
-export interface ActivityChildSelection {targetIds:readonly string[];choices?:ActionRequest['choices']}
+export interface ActivityChildSelection {targetIds:readonly string[];choices?:ActionRequest['choices'];delegation?:{recipientId:string;grantId:string}}
 const id=(x:unknown):x is string=>typeof x==='string'&&x.trim()===x&&x.length>0;
 const count=(x:unknown):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=0;
 const json=(x:unknown):Json=>JSON.parse(JSON.stringify(x)) as Json;
@@ -24,7 +24,7 @@ export function bindReviewedActivityChild(activity:unknown,expectedRevision:numb
    !['ordinary','subordinate'].includes(parent.mode)||parent.mode==='ordinary'&&(parent.id!==parent.rootId||parent.parentId!==undefined)||parent.mode==='subordinate'&&(!id(parent.parentId)||parent.id===parent.rootId||parent.parentId===parent.id))throw Error('Invalid activity parent');
  const plan=review.plan;
  if(!plan||!id(plan.id)||!['sequential','deferred'].includes(plan.mapTiming)||!Array.isArray(plan.steps)||!plan.steps.length||plan.steps.length>16||
-   plan.steps.some((s:ReviewedActivityStep)=>!s||!id(s.actionId)||s.optional!==undefined&&typeof s.optional!=='boolean'||s.damageGroup!==undefined&&!id(s.damageGroup))||
+   plan.steps.some((s:ReviewedActivityStep)=>!s||!id(s.actionId)||s.optional!==undefined&&typeof s.optional!=='boolean'||s.damageGroup!==undefined&&!id(s.damageGroup)||s.delegatedPayment!==undefined&&!['free','reaction'].includes(s.delegatedPayment))||
    !Array.isArray(review.coveredActionCostIds)||review.coveredActionCostIds.length!==plan.steps.length||review.coveredActionCostIds.some((ids:unknown)=>!uniqueIds(ids))||!isJson(json(plan)))throw Error('Invalid reviewed activity plan');
  if(!isRecord(activity)||!count(expectedRevision)||activity.revision!==expectedRevision||activity.instanceId!==parent.id||activity.active!==true||activity.status!=='running'||
    !count(activity.index)||activity.index>=plan.steps.length||activity.revision!==activity.index*2+1||!count(activity.deferredMap)||
@@ -36,8 +36,10 @@ export function bindReviewedActivityChild(activity:unknown,expectedRevision:numb
  }
  if(!selection||!uniqueIds(selection.targetIds)||selection.choices!==undefined&&!isJson(selection.choices))throw Error('Invalid child selection');
  const step=plan.steps[activity.index];
- const request:ActionRequest={id:childId(parent.id,activity.index),actorId:parent.actorId,actionId:step.actionId,targetIds:[...selection.targetIds],...(selection.choices===undefined?{}:{choices:structuredClone(selection.choices)})};
- return {parent:structuredClone(parent),mode:'subordinate',request,coveredActionCostIds:[...review.coveredActionCostIds[activity.index]]};
+ const delegation=selection.delegation;
+ if(step.delegatedPayment?(!delegation||!id(delegation.recipientId)||!id(delegation.grantId)||delegation.recipientId===parent.actorId):delegation!==undefined)throw Error('Missing or unexpected delegated child selection');
+ const request:ActionRequest={id:childId(parent.id,activity.index),actorId:delegation?.recipientId??parent.actorId,actionId:step.actionId,targetIds:[...selection.targetIds],...(selection.choices===undefined?{}:{choices:structuredClone(selection.choices)})};
+ return {parent:structuredClone(parent),mode:step.delegatedPayment==='reaction'?'reaction':'subordinate',request,coveredActionCostIds:[...review.coveredActionCostIds[activity.index]],...(delegation&&step.delegatedPayment?{delegation:{...delegation,payment:step.delegatedPayment}}:{})};
 }
 export function prepareReviewedActivityChild<S>(resolver:ActionResolver<S>,state:Readonly<S>,activity:unknown,expectedRevision:number,parent:ActionInstance,review:ReviewedActivityBinding,selection:ActivityChildSelection):Preparation{
  try{return resolver.prepareChild(state,bindReviewedActivityChild(activity,expectedRevision,parent,review,selection));}

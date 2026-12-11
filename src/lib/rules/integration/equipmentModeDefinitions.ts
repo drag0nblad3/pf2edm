@@ -21,6 +21,7 @@ export type SelfModeProfile=EquipmentModeActionProfile&{
  readonly categories:readonly ('Class'|'Archetype')[];
  readonly blockedConditions:readonly string[];readonly incompatibleStances:readonly string[];
  readonly intactShield:boolean;readonly shieldAttachment:boolean;
+ readonly constructConfiguration?:true;
 };
 export type EquipmentModeProfile=WeaponModeProfile|SelfModeProfile;
 export const GRASPING_REACH_MODE:WeaponModeProfile={
@@ -34,7 +35,13 @@ export const AGILE_SHIELD_MODE:SelfModeProfile={
  categories:['Class','Archetype'],blockedConditions:['Dying','Unconscious','Paralyzed','Petrified'],
  incompatibleStances:[EVERSTAND_STANCE],intactShield:true,shieldAttachment:true
 };
-const modeProfiles:readonly EquipmentModeProfile[]=[GRASPING_REACH_MODE,AGILE_SHIELD_MODE];
+export const TURRET_MODE:SelfModeProfile={
+ actionId:'class:construct-turret',actionName:'Turret Configuration',effectSuffix:':toggle',actionTraits:['manipulate'],actionCost:1,
+ sourceId:'class-features:78HIjRbGoONMpF31',selection:'self',option:'construct:mode:turret',value:'turret',
+ categories:['Class'],blockedConditions:['Dying','Unconscious','Paralyzed','Petrified'],
+ incompatibleStances:[],intactShield:false,shieldAttachment:false,constructConfiguration:true
+};
+const modeProfiles:readonly EquipmentModeProfile[]=[GRASPING_REACH_MODE,AGILE_SHIELD_MODE,TURRET_MODE];
 export function equipmentModeProfile(sourceId:string):EquipmentModeProfile|undefined{
  return modeProfiles.find(p=>p.sourceId===sourceId);
 }
@@ -45,7 +52,7 @@ export function equipmentModeEffect(id:string,selection:EquipmentModeSelection):
  * Action and effect IDs remain stable; this is not a second execution path. */
 export function equipmentModeAction(profile:EquipmentModeProfile):ActionDefinition{
  const id=profile.actionId;
- return {id,source:{id:profile.sourceId,kind:'feat',name:profile.actionName},automation:'automated',
+ return {id,source:{id:profile.sourceId,kind:profile.selection==='self'&&profile.constructConfiguration?'class':'feat',name:profile.actionName},automation:'automated',
   traits:{action:profile.actionTraits.map(id=>({id}))},costs:[{id:id+':action',resource:'actions',amount:profile.actionCost}],
   target:{kind:'self',min:0,max:0},effects:[equipmentModeEffect(id+profile.effectSuffix,profile.selection)]};
 }
