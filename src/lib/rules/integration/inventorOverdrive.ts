@@ -1,3 +1,4 @@
+import {isOwnedConstructInnovation,isPrototypeConstruct} from './constructCompanion';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
 import {actionDisruption} from '../effects/conditionChecks';
@@ -14,12 +15,14 @@ import {applyCombatDamage} from './combatDamage';
 import {OVERDRIVE,activeOverdrive,owned,read,effect,cooldown,options,type Mode} from './inventorOverdriveState';
 export {OVERDRIVE,activeOverdrive} from './inventorOverdriveState';
 
-export function overdriveStrikeDamage(a:Combatant){
- const active=activeOverdrive(a);
- const int=a.playerAttributes?.int;
+export function overdriveStrikeDamage(a:Combatant,state:readonly Combatant[]=[]){
+ const owner=isPrototypeConstruct(a)?state.find(o=>isOwnedConstructInnovation(state,o,a)):a;
+ if(!owner)return {base:0,fire:0};
+ const active=activeOverdrive(owner);
+ const int=owner.playerAttributes?.int;
  if(!active||!Number.isSafeInteger(int))return {base:0,fire:0};
  if(active.option==='failure')return {base:0,fire:1};
- const training=a.level>=15?3:a.level>=7?2:a.level>=3?1:0;
+ const training=owner.level>=15?3:owner.level>=7?2:owner.level>=3?1:0;
  return {base:Math.max(0,(active.option==='critical-success'?int!:Math.floor(int!/2))+training),fire:0};
 }
 function set(a:Combatant,sourceId:string,option:string,remaining:number){
@@ -68,6 +71,8 @@ export function settlePaidOverdrive(state:readonly Combatant[],actorId:string,tu
  if(check.degree==='criticalFailure'){
   const result=applyCombatDamage(working,{targetId:actorId,rawDamage:Math.ceil(actor.level/2),damageType:'fire'},turnOwnerId,roll);
   working=result.state;damage=result.hpDamage;
+  const construct=working.find(c=>isOwnedConstructInnovation(working,actor,c)&&!c.defeated);
+  if(construct)working=applyCombatDamage(working,{targetId:construct.id,rawDamage:Math.ceil(actor.level/2),damageType:'fire'},turnOwnerId,roll).state;
  }
  return {ok:true as const,state:working,check,damage,recharge};
 }
