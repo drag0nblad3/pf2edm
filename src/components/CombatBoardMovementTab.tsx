@@ -1,3 +1,4 @@
+import {constructClimbSpeed} from '../lib/rules/integration/constructCompanion';
 import {autonomousConstructAction} from '../lib/rules/integration/constructCompanion';
 import {reviewedSwimSpeed} from '../lib/rules/combat/waterMovement';
 import {reviewedFlySpeed} from '../lib/rules/combat/reachability';
@@ -41,7 +42,7 @@ export function CombatBoardMovementTab({context}: {context:TacticalBoardViewCont
                             ))}
                             {!hasCondition(activeCombatant,'Prone')&&(['climb','tumble','quick_jump','sneak'] as const).map(mode=>{
                               const skill=mode==='tumble'?'acrobatics':mode==='sneak'?'stealth':'athletics';
-                              if(mode==='quick_jump'&&!quickJumpAvailable(activeCombatant))return null;
+                              if(mode==='quick_jump'&&!quickJumpAvailable(activeCombatant)||mode==='climb'&&constructClimbSpeed(activeCombatant)!==undefined)return null;
                               const fixed=assuranceResult(activeCombatant,skill,activeCombatant.level,activeCombatant.skillRanks?.[skill]??0);
                               if(fixed===undefined)return null;
                               const chosen=moveAssurance?.actorId===activeCombatant.id&&moveAssurance.mode===mode&&moveMode===mode;
