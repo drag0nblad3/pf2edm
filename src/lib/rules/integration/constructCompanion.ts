@@ -113,7 +113,7 @@ export function createPrototypeConstruct(id:string,name:string,level:number,choi
  const weapons=[weapon('primary','Mechanical Slam',8,'bludgeoning',[]),weapon('secondary','Mechanical Blade',6,choice.secondary,['Agile','Finesse'])];
  const projectile=constructProjectileType(mods);
  if(projectile)weapons.push(weapon('projectile','Projectile Launcher',4,projectile,['Propulsive'],true));
-  const advancedWeapon=breakthrough==='advanced-weaponry-primary-entangling'?weapons[0]:breakthrough==='advanced-weaponry-secondary-entangling'?weapons[1]:undefined;
+  const advancedWeapon=hasModification(mods,'advanced-weaponry-primary-entangling')?weapons[0]:hasModification(mods,'advanced-weaponry-secondary-entangling')?weapons[1]:undefined;
  if(advancedWeapon)advancedWeapon.traits=[...advancedWeapon.traits,'Disarm','Grapple','Trip'];
  const maxHp=rules.hpBase+(rules.hpPerLevel+attrs.con+(hasModification(mods,'durable-construction')?1:0))*level;
  return {id,name:name.trim()||'Prototype',kind:'minion',subtype:['Prototype Construct','Advanced Construct','Incredible Construct','Paragon Construct'][stage],constructAdvanced:stage>=1||undefined,constructStage:stage>=2?stage:undefined,constructBreakthrough:breakthrough,constructRevolutionary:revolutionary||undefined,constructRevolution:revolution,constructPrototype:{...choice},
