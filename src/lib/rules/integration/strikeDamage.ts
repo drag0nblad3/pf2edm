@@ -1,3 +1,4 @@
+import {timedConsumableStrikeDamageModifiers} from './timedConsumableEffects';
 import { arcaneCascadeStrikeDamage } from '../../earlyClassFeatures';
 import {pointBlankDamage} from './fighterStances';
 import { championStrikeSpiritDamage } from '../progression/champion';
@@ -83,6 +84,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const inherited=inheritedStrikeDamage(attacker,target,weapon);
     const damageModifiers=stackModifiers([
       ...publishedKickbackModifiers(attacker,weapon).damage,
+      ...timedConsumableStrikeDamageModifiers(attacker.conditions,weapon.damageDice),
       {source:'damage:status-bonus',type:'status',value:dmgStatusBonus},
       {source:'Gravity Weapon',type:'status',value:gravityWeaponDamage(attacker,weapon,round)},
       {source:'feat:Burn It! (alchemical fire)',type:'status',value:burnItAlchemicalFireBonus(attacker,weapon,weapon.sourceItemLevel)},
