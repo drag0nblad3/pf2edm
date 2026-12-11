@@ -2,16 +2,23 @@
 
 Independent of automation classifications: fresh baseline/scoped passes still need a dedicated whole-entry case. Stale or failed results are never counted as a current reviewed pass.
 
-Input revision: ba90c4853b62dc18e7758c9c8ea2fef92d9250d7
+Input revision: 05ea0f452c4307795e0a9ee2b15b46fba6bb787d
 
 | Outcome / freshness | Playable | Archive |
 |---|---:|---:|
+| baseline-pass-needs-case | 9 | 0 |
+| changed | 1 | 0 |
+| dedicated-scoped-pass-needs-case | 2 | 0 |
+| failed | 2 | 0 |
 | never | 84 | 788 |
-| stale | 3464 | 210 |
+| scoped-pass-needs-case | 51 | 0 |
+| stale | 3399 | 210 |
 
-Pending direct changes: 0
+Pending direct changes: 1
 
 ## Current failures and source-review blockers
+- feat:lunge: Error: Unsafe test path tests/rules-atomic-strike.fighter-strikes.cases.ts
+- feat:orc ferocity: Error: Unsafe test path tests/rules-atomic-strike.monster-and-press-actions.cases.ts
 
 ## How to read this
 - A baseline pass checks real materialization or archive identity, not complete gameplay.
