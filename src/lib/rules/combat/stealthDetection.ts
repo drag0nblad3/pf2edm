@@ -58,8 +58,10 @@ export const coverStealthBonus = (s: StealthShelter) => s.cover >= 4 ? 4 : s.cov
 
 /** Turn-bound observer detection is lost on an incompatible action. Ordinary
  * Hide and Sneak state is deliberately not matched. */
+export const ACTION_BOUND_DETECTION='observer-action-bound';
 export function isActionBoundDetection(c:ConditionInstance,actorId:string):boolean{
- return isDetection(c)&&!!c.vsId&&c.sourceId===actorId&&c.expiresOnId===actorId&&c.expiresAt==='end'&&c.durationRounds===1;
+ return isDetection(c)&&!!c.vsId&&c.expiresOnId===actorId&&c.expiresAt==='end'&&
+  (c.applicationId===ACTION_BOUND_DETECTION||c.sourceId===actorId&&c.durationRounds===1);
 }
 
 /** Payment paths share the same rule, independent of action economy or MAP.

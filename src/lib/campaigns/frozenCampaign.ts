@@ -81,7 +81,9 @@ export function frozenCheckpointIssue(session:SessionModule,p:SavedSessionProgre
   new Set(snapshot.state.combatants.map(a=>rosterId(a))).size!==partyIds.length||
   snapshot.state.combatants.some(a=>!partyIds.includes(rosterId(a))||a.id!=='comb-pc-'+rosterId(a)||a.currentHp!==p.partyHp[rosterId(a)]||
    !eq(a.conditions,p.partyConditions?.[rosterId(a)]??[])||a.spellcasters&&!eq(a.spellcasters,p.partyCasters?.[rosterId(a)]))||
-  r.value.targets.some(t=>!snapshot.state.combatants.some(a=>a.id===t.actorId&&a.conditions.some(c=>c.name==='Action Restriction'&&c.applicationId===r.value.transactionId))))return 'Invalid Frozen Moment checkpoint';
+  new Set(r.value.targets.map(t=>t.actorId)).size!==r.value.targets.length||
+  r.value.targets.some(t=>!Number.isSafeInteger(t.nextSaveSeconds)||t.nextSaveSeconds<0||!Number.isSafeInteger(t.nextSaveSeconds+bound.definition.value.intervalSeconds)||
+   !snapshot.state.combatants.some(a=>a.id===t.actorId&&a.conditions.some(c=>c.name==='Action Restriction'&&c.sourceId===bound.placement.sourceId&&c.applicationId===r.value.transactionId))))return 'Invalid Frozen Moment checkpoint';
 }
 /** This is an optional standalone scene: the selected scout approaches the
  * object; other agents wait 45 feet away with clear line of effect. Each
@@ -119,9 +121,13 @@ export function planFrozenAction(session:SessionModule,progress:SavedSessionProg
  p.restClock=advanceMinutes(p.restClock!,.1,'Frozen Moment');
  authority.nowSeconds=clock(p);
  // Only the authoritative game-time boundary can trigger another Will save.
- const active=snapshot.state.routine;
- if(active?.kind==='frozen'&&active.value.targets.some(t=>t.nextSaveSeconds<=authority.nowSeconds)){
-  if(!execute(request(tx+':elapsed','hazard:elapsed',placementId,[])))return;
+ let active=snapshot.state.routine,elapsedIndex=0;
+ while(active?.kind==='frozen'&&active.value.targets.some(t=>t.nextSaveSeconds<=authority.nowSeconds)){
+  // Every boundary owns a separate native receipt. Ordinary six-second
+  // actions reach at most one minute boundary; older overdue schedules
+  // catch up in chronological order without resetting the original clock.
+  if(!execute(request(tx+':elapsed:'+elapsedIndex++,'hazard:elapsed',placementId,[])))return;
+  active=snapshot.state.routine;
  }
  // Exploration activity window ends after its six-second cost. This restores
  // only ordinary action availability; spell slots and condition state persist.
