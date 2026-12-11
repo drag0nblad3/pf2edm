@@ -33931,6 +33931,160 @@
           }
         ]
       }
+    },
+    {
+      "sourceId": "spells:izcxFQFwf3woCnFs",
+      "sourceFingerprint": "631ee968faeb921594745fd9f17b4f25704332582689c79ceccaa2b6e1f9bd6d",
+      "name": "Guidance",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 0,
+      "cost": 1,
+      "rangeFt": 30,
+      "cantrip": true,
+      "focus": false,
+      "traits": [
+        "cantrip",
+        "concentrate"
+      ],
+      "traditions": [
+        "divine",
+        "occult",
+        "primal"
+      ],
+      "target": "ally",
+      "targetText": "1 creature",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "effect.armed-check-bonus",
+            "input": {
+              "recipient": "recipient",
+              "grant": "Guidance",
+              "value": 1,
+              "bonusType": "status",
+              "expires": "origin-next-turn-start",
+              "immunityRounds": 600
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "effect.armed-check-bonus",
+            "input": {
+              "recipient": "recipient",
+              "grant": "Guidance",
+              "value": 1,
+              "bonusType": "status",
+              "expires": "origin-next-turn-start",
+              "immunityRounds": 600
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "effect.armed-check-bonus",
+            "input": {
+              "recipient": "recipient",
+              "grant": "Guidance",
+              "value": 1,
+              "bonusType": "status",
+              "expires": "origin-next-turn-start",
+              "immunityRounds": 600
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "effect.armed-check-bonus",
+            "input": {
+              "recipient": "recipient",
+              "grant": "Guidance",
+              "value": 1,
+              "bonusType": "status",
+              "expires": "origin-next-turn-start",
+              "immunityRounds": 600
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "effect.armed-check-bonus",
+            "input": {
+              "recipient": "recipient",
+              "grant": "Guidance",
+              "value": 1,
+              "bonusType": "status",
+              "expires": "origin-next-turn-start",
+              "immunityRounds": 600
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "effect.armed-check-bonus",
+            "input": {
+              "recipient": "recipient",
+              "grant": "Guidance",
+              "value": 1,
+              "bonusType": "status",
+              "expires": "origin-next-turn-start",
+              "immunityRounds": 600
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "effect.armed-check-bonus",
+            "input": {
+              "recipient": "recipient",
+              "grant": "Guidance",
+              "value": 1,
+              "bonusType": "status",
+              "expires": "origin-next-turn-start",
+              "immunityRounds": 600
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "effect.armed-check-bonus",
+            "input": {
+              "recipient": "recipient",
+              "grant": "Guidance",
+              "value": 1,
+              "bonusType": "status",
+              "expires": "origin-next-turn-start",
+              "immunityRounds": 600
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "effect.armed-check-bonus",
+            "input": {
+              "recipient": "recipient",
+              "grant": "Guidance",
+              "value": 1,
+              "bonusType": "status",
+              "expires": "origin-next-turn-start",
+              "immunityRounds": 600
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "effect.armed-check-bonus",
+            "input": {
+              "recipient": "recipient",
+              "grant": "Guidance",
+              "value": 1,
+              "bonusType": "status",
+              "expires": "origin-next-turn-start",
+              "immunityRounds": 600
+            }
+          }
+        ]
+      }
     }
   ]
 }

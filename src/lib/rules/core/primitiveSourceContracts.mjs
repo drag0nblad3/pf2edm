@@ -20,6 +20,7 @@ export const sourceContracts={
  'vitality.stabilize':i=>exact(i,['recipient'])&&i.recipient==='recipient'?{scope:'target',operation:'vitality.stabilize',data:{recipient:i.recipient},requires:['stabilize-policy']}:issue('Expected the reviewed recipient to lose Dying'),
  // A source-owned light emitter attached to the recipient; radii, lifetime and cap are reviewed source data.
  'effect.illumination':i=>exact(i,['recipient','brightRadiusFt','dimRadiusFt','magical','lifetime','maxActivePerOrigin'])&&i.recipient==='recipient'&&pos(i.brightRadiusFt)&&pos(i.dimRadiusFt)&&i.magical===true&&i.lifetime==='until-daily-preparations'&&pos(i.maxActivePerOrigin)?{scope:'target',operation:'effect.illumination',data:i,requires:['illumination-policy','owning-application']}:issue('Expected a reviewed attached light emitter'),
+ 'effect.armed-check-bonus':i=>exact(i,['recipient','grant','value','bonusType','expires','immunityRounds'])&&i.recipient==='recipient'&&text(i.grant)&&pos(i.value)&&i.bonusType==='status'&&i.expires==='origin-next-turn-start'&&pos(i.immunityRounds)?{scope:'target',operation:'effect.armed-check-bonus',data:i,requires:['armed-bonus-consumption','owning-application']}:issue('Expected a one-use armed check bonus with temporary immunity'),
  'composition.area-trigger':i=>{
   if(!record(i)||!pos(i.count)||i.count>128||
     !(exact(i,['mode','count'])&&i.mode==='enter'||exact(i,['mode','count','radiusFt','seconds','eligible'])&&i.mode==='dwell'&&pos(i.radiusFt)&&pos(i.seconds)&&i.eligible==='living'))
