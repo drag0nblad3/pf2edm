@@ -39,6 +39,7 @@ import { MONSTER_GRAB, reconcileReviewedMonsterHolds } from './monsterGrab';
 import {STRIKE_FOLLOWUP} from './strikeFollowupDefinitions';
 import {applyStrikeFollowup} from './strikeFollowup';
 import {REPAIR_ITEM,applyCombatRepairChange} from './combatRepair';
+import {CONDITION_TREATMENT,applyConditionTreatmentChange} from './nativeConditionTreatment';
 import {MEDICINE_TREATMENT,applyBattleMedicineChange} from './nativeBattleMedicine';
 import {RECOVER_PENALTY,applyPenaltyRecoveryChange} from './compiledPenaltyInteract';
 import {ORDINARY_ATHLETICS,applyOrdinaryAthleticsChange} from './ordinaryAthleticsActions';
@@ -188,6 +189,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type==='enemy.retch')return applyEnemyRetchChange(state,change,geometry);
   if(change.type===HELD_TARGET_DAMAGE)return applyHeldTargetDamage(state,change,regeneration);
   if(change.type===STRIKE_FOLLOWUP)return applyStrikeFollowup(state,change,regeneration);
+  if(change.type===CONDITION_TREATMENT)return applyConditionTreatmentChange(state,change,geometry);
   if(change.type===MEDICINE_TREATMENT)return applyBattleMedicineChange(state,change,geometry);
   if(change.type===REPAIR_ITEM)return applyCombatRepairChange(state,change,geometry as import('./atomicStrike').StrikeGeometry|undefined);
   if(change.type===RECOVER_PENALTY)return applyPenaltyRecoveryChange(state,change,geometry);
