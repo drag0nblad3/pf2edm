@@ -34,6 +34,8 @@ export interface NativeDamageAuthority {
  readonly ordinarySettlementAuthorized:true;
  readonly turnOwnerId:string;
  readonly spellDamageBonus?:{amount:number;rank:number};
+ /** Original cast statistic captured by the authoritative spell owner. */
+ readonly persistentSource?:import('../effects/counteract').CounteractTarget;
  /** A paid, already-rolled simultaneous area action finishes even if its origin is defeated by its own effect. */
  readonly finishSharedArea?:true;
  readonly allocatedCount?:number;
@@ -111,7 +113,8 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   const scaled=packets.reduce((sum,p)=>sum+p.amount,0);
   const lifetime=data.lifetime;
   const parentId=lifetime?JSON.stringify([transactionId,lifetime.effectId,recipientId]):undefined;
-  const persistent=lifetime?recipient.conditions.some(c=>c.name===lifetime.name&&c.sourceId===originId&&c.applicationId===parentId)?data.persistent.map(p=>({...p,expiresWithCondition:{name:lifetime.name,sourceId:originId,applicationId:parentId!}})):[]:data.persistent;
+  const persistentBase=lifetime?recipient.conditions.some(c=>c.name===lifetime.name&&c.sourceId===originId&&c.applicationId===parentId)?data.persistent.map(p=>({...p,expiresWithCondition:{name:lifetime.name,sourceId:originId,applicationId:parentId!}})):[]:data.persistent;
+  const persistent=persistentBase.map(p=>p.type==='bleed'&&authority.persistentSource?{...p,counteractTarget:structuredClone(authority.persistentSource)}:p);
   const result=settleSaveOutcome(state,{packets,conditions:[],persistent},{
    originId,originKind:action.source.kind==='hazard'?'environment':'actor',applicationId,targetId:recipientId,turnOwnerId:authority.turnOwnerId,fallbackDamageType:data.damageType,
    criticalDamage:data.degree==='criticalFailure'||data.multiplier===2,nonlethal:traits.includes('nonlethal'),magical:data.magical,spell:action.source.kind==='spell',

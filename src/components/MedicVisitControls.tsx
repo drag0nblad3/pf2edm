@@ -21,7 +21,7 @@ export function MedicVisitControls({context}:{context:TacticalBoardViewContext})
  const target=selectedTarget?.side==='pc'?storedCombatants.find(c=>c.id===selectedTarget.id):undefined;
  const geometry=boardStrikeGeometry();
  const rank=actor.skillRanks?.medicine??0,tiers=medicineChoices(rank);
- const aid=target&&rank>=2?firstAidChoices(target):[];
+ const aid=target&&Number.isSafeInteger(actor.skills?.medicine)?firstAidChoices(target):[];
  if(!visit&&!treat&&!aid.length)return null;
  const selected=tiers.some(t=>t.dc===dc)?dc:15;
  const canAssure=assuranceResult(actor,'medicine',actor.level,rank)!==undefined;

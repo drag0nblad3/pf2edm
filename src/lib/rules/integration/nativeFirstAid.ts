@@ -51,7 +51,7 @@ function eligible(state:readonly Combatant[],actorId:string,targetId:string|unde
    sharedHpPartner(state,target)||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing')||
    combatActionRestrictions(actor,{id:FIRST_AID,traits}).length||
    !withinCreatureReach(actor,target,5)||checkCreatureLine(actor,target,g.tileMap,5,true).blocked||
-   (actor.skillRanks?.medicine??0)<2||typeof assured!=='boolean')return;
+   typeof assured!=='boolean'||!Number.isSafeInteger(actor.skills?.medicine))return;
  const kit=battleMedicineToolkit(actor),choice=firstAidChoices(target).find(c=>c.mode===mode);
  const fixed=assured?assuranceResult(actor,'medicine',actor.level,actor.skillRanks?.medicine??0):undefined;
  if(!kit||!choice||assured&&fixed===undefined)return;

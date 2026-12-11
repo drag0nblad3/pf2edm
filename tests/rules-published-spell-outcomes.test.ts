@@ -64,6 +64,7 @@ const sand=heightenSpell(resolveSpellEntry('Glass Sand',3,'arcane',5),6);
 assert.equal(sand.damageFormula,'10d6');
 assert.equal(sand.areaRadiusFt,60);
 assert.deepEqual(resolveSpellSaveOutcome(sand,'failure',[],context).persistent,[{formula:'1',type:'bleed'}]);
+assert.deepEqual(resolveSpellSaveOutcome(sand,'failure',[],{...context,spellDC:28}).persistent,[{formula:'1',type:'bleed',counteractTarget:{kind:'spell',rank:6,dc:28}}]);
 assert.deepEqual(resolveSpellSaveOutcome(sand,'criticalFailure',[],context).persistent,[{formula:'2',type:'bleed'}]);
 const despair=heightenSpell(resolveSpellEntry('Agonizing Despair',3,'occult',5),5);
 assert.equal(despair.damageFormula,'8d6');
