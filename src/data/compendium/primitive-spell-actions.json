@@ -39757,6 +39757,663 @@
       },
       "lightCounteraction": "ray",
       "conditionalDice": true
+    },
+    {
+      "sourceId": "spells:KEagmnwgsSbGmkme",
+      "sourceFingerprint": "20a47c5bfa8c7e88b1ac0a8bcabedbd173692ce29c9190a107f00851569f5f18",
+      "name": "Cave Fangs",
+      "publication": "Pathfinder Rage of Elements",
+      "baseRank": 3,
+      "cost": 2,
+      "rangeFt": 60,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "concentrate",
+        "earth",
+        "manipulate"
+      ],
+      "traditions": [
+        "arcane",
+        "primal"
+      ],
+      "target": "area",
+      "targetText": "",
+      "profiles": {
+        "3": [
+          {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": true,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "6d6",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 2,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 1,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 0.5,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": true,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "8d6",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 2,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 1,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 0.5,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": true,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "10d6",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 2,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 1,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 0.5,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": true,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "12d6",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 2,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 1,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 0.5,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": true,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "14d6",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 2,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 1,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 0.5,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": true,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "16d6",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 2,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 1,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 0.5,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": true,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "18d6",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 2,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 1,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 0.5,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": true,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "20d6",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 2,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 1,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 0.5,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ]
+      },
+      "area": {
+        "type": "burst",
+        "value": 20
+      },
+      "areaTerrain": true,
+      "areaTerrainDamage": true,
+      "manualFollowups": [
+        "Dismiss the terrain early at the caster’s choice."
+      ]
     }
   ]
 }

@@ -162,7 +162,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  // Creature leaves retain the existing eligibility dependency.
  const gate:EffectDefinition={id:'recipient',type:'recipient.eligibility',scope:'target',data:{}};
  const effects=result.definition.effects.map(e=>e.scope!=='target'?e:({...e,when:e.when?{...e.when,and:[...(e.when.and??[]),{effectId:gate.id,outcomes:['eligible']}]}:{effectId:gate.id,outcomes:['eligible']}}));
- const definition:ActionDefinition={...result.definition,effects:profile.areaTerrain?effects:[gate,...effects]};
+ const definition:ActionDefinition={...result.definition,effects:profile.terrainOnly?effects:[gate,...effects]};
  rules.registerAction(definition);
  return {effects:native.effects,mutate(state:readonly Combatant[],change:StateChange){
   switch(change.type){

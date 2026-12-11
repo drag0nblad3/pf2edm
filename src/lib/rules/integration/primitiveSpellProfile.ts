@@ -32,8 +32,8 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,
  }
  if(!isJson(steps)||!Array.isArray(steps))return;
  if(actionTargets&&(spell.targetType!=='singleAlly'||spell.rangeFt!==row.rangeFt||hit.ar?.t!=='emanation'||hit.ar.v!==row.rangeFt||spell.targetCount?.pairwiseWithinFt!==undefined||(cost>1?spell.targetCount?.min!==cost||spell.targetCount.max!==cost:spell.targetCount!==undefined)))return;
- const areaTerrain='areaTerrain' in row&&row.areaTerrain===true;
- if(areaTerrain&&(!area||area.type!=='burst'||spell.targetType!=='aoeBurst'||spell.rangeFt!==row.rangeFt||spell.areaRadiusFt!==area.value||spell.saveType||spell.isSpellAttack||spell.damageFormula||spell.damageComponents||spell.targetCount))return;
+ const areaTerrain=row.areaTerrain===true,terrainOnly=areaTerrain&&!('areaTerrainDamage' in row&&row.areaTerrainDamage===true);
+ if(areaTerrain&&(!area||area.type!=='burst'||spell.targetType!=='aoeBurst'||spell.rangeFt!==row.rangeFt||spell.areaRadiusFt!==area.value||spell.isSpellAttack||spell.targetCount||terrainOnly&&!!(spell.saveType||spell.damageFormula||spell.damageComponents)))return;
  const shared=steps.some(step=>isRecord(step)&&step.primitive==='check.roll'&&isRecord(step.input)&&step.input.kind==='amount');
  const saveProgram=steps.some(step=>isRecord(step)&&step.primitive==='check.roll'&&isRecord(step.input)&&step.input.kind==='save');
  if(saveProgram){
@@ -46,5 +46,5 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,
  const allocation:ProjectileRule|undefined=allocated?{formula:allocated.formula,type:allocated.type,count:cost*(allocated.baseCount+Math.floor((rank-row.baseRank)/allocated.interval)*allocated.increment)}:undefined;
  const vitality=vital&&(vital.energy==='vitality'||vital.energy==='void')?{energy:vital.energy as 'vitality'|'void'}:undefined;
  const emanation=!!vitality&&cost===3;
- return {row,rank,steps,shared,nativeOnly,cost,allocation,vitality,emanation,area,areaTerrain,linkedRecipient,secondaryRecipientId,rangeFt:vitality&&cost===1?5:row.rangeFt,minTargets:areaTerrain?0:actionTargets?cost:1,maxTargets:areaTerrain?0:actionTargets?cost:emanation||area?128:allocation?.count??primitiveTargetMaximum(row,rank)};
+ return {row,rank,steps,shared,nativeOnly,cost,allocation,vitality,emanation,area,areaTerrain,terrainOnly,linkedRecipient,secondaryRecipientId,rangeFt:vitality&&cost===1?5:row.rangeFt,minTargets:areaTerrain?0:actionTargets?cost:1,maxTargets:terrainOnly?0:actionTargets?cost:emanation||area?128:allocation?.count??primitiveTargetMaximum(row,rank)};
 }

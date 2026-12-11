@@ -49,13 +49,13 @@ export function compiledAllocatedSpellRequest(id:string,selection:CastExecutionS
 export function compiledAreaSpellRequest(id:string,selection:CastExecutionSelection,aim:{x:number;y:number}|undefined,state:readonly Combatant[],spell:SpellEntry,g:StrikeGeometry):ActionRequest|undefined{
  const caster=state.find(a=>a.id===selection.actorId);
  const profile=caster&&primitiveSpellRow(spell,caster,selection.actionCost,selection.programChoice);
- if(caster&&profile?.areaTerrain){
+ if(caster&&profile?.terrainOnly){
   if(!aim||!resolveSpellArea(spell,caster,aim,profile.rangeFt,g.encounter,g.tileMap))return;
   const request=compiledEffectSpellRequest(id,selection,[]);
   return {...request,choices:{...request.choices,areaAim:{x:aim.x,y:aim.y}}};
  }
  const plan=planAtomicSaveTargets(state,selection.actorId,spell,{kind:'area',aim},g.encounter,g.tileMap);
- if(!plan.ok||!plan.plan.targets.length)return;
+ if(!plan.ok||!plan.plan.targets.length&&!profile?.areaTerrain)return;
  const request=compiledEffectSpellRequest(id,selection,plan.plan.targets.map(t=>t.id));
  return {...request,choices:{...request.choices,areaAim:aim?{x:aim.x,y:aim.y}:null}};
 }
@@ -86,7 +86,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const areaPlanFor=(state:readonly Combatant[])=>{
   if(!profile?.area||!spell||aim===undefined||aim!==null&&(!isRecord(aim)||Object.keys(aim).length!==2||!Number.isSafeInteger(aim.x)||!Number.isSafeInteger(aim.y)))return;
   const point=aim===null?undefined:{x:Number(aim.x),y:Number(aim.y)};
-  if(profile.areaTerrain){
+  if(profile.terrainOnly){
    const caster=state.find(a=>a.id===request.actorId&&!a.defeated);
    if(!caster||!point||request.targetIds.length)return;
    const area=resolveSpellArea(spell,caster,point,profile.rangeFt,g.encounter,g.tileMap);
@@ -98,7 +98,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  };
  const areaPlan=areaPlanFor(snapshot.state);
  const areaCover=areaPlan&&new Map(areaPlan.targets.map(t=>[t.id,t.coverBonus]));
- const areaCells=profile?.areaTerrain?(state:readonly Combatant[])=>{const area=areaPlanFor(state)?.area;return area&&[...area.cells].filter(k=>g.tileMap.get(k)?.terrain!=='wall').map(k=>{const [x,y]=k.split(',').map(Number);return {x,y};});}:undefined;
+ const areaCells=profile?.areaTerrain?(state:readonly Combatant[])=>{const caster=state.find(a=>a.id===request.actorId&&!a.defeated);const area=caster&&spell&&isRecord(aim)&&Number.isSafeInteger(aim.x)&&Number.isSafeInteger(aim.y)?resolveSpellArea(spell,caster,{x:Number(aim.x),y:Number(aim.y)},profile.rangeFt,g.encounter,g.tileMap):undefined;return area&&[...area.cells].filter(k=>g.tileMap.get(k)?.terrain!=='wall').map(k=>{const [x,y]=k.split(',').map(Number);return {x,y};});}:undefined;
  const registry=profile?new RuleRegistry():marker?conditionRegistry:compiledRegistry;
  const primitive=profile&&plan?.ok&&owner?bindPrimitiveSpellAction(registry,request.actionId,profile,plan,owner,g,allocatedCounts,areaCover,areaCells):undefined;
  const actualSource:RuleSource=primitive?registry.action(request.actionId)!.source:spell?{id:spell.id,kind:'spell',name:spell.name,...(spell.sourceBook?{origin:spell.sourceBook}:{})}:source;

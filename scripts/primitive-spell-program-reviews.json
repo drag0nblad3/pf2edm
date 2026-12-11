@@ -1797,6 +1797,16 @@
       },
       "conditionalDice": true,
       "lightCounteraction": "ray"
+    },
+    {
+      "sourceId": "spells:KEagmnwgsSbGmkme",
+      "sourceFingerprint": "20a47c5bfa8c7e88b1ac0a8bcabedbd173692ce29c9190a107f00851569f5f18",
+      "target": "area",
+      "areaTerrain": {
+        "difficult": true,
+        "initialDamage": true,
+        "dismissible": true
+      }
     }
   ]
 }

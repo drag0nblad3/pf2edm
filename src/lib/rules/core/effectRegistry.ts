@@ -107,7 +107,7 @@ export class EffectRegistry<S> {
   private compositionIssues(action:PreparedAction):RuleIssue[]{
     const issues:RuleIssue[]=[],prior=new Map<string,{domain:readonly string[]|undefined;target:boolean}>();
     const targets=action.context.targetIds;
-    if(action.definition.effects.some(e=>e.scope==='target')&&(!targets.length||!targets.every(isNonemptyString)||new Set(targets).size!==targets.length))
+    if(action.definition.effects.some(e=>e.scope==='target')&&(!targets.length&&!(action.definition.target.kind==='area'&&action.definition.target.min===0&&action.definition.effects.some(e=>e.scope==='action'&&e.type==='primitive.native-terrain'))||!targets.every(isNonemptyString)||new Set(targets).size!==targets.length))
       issues.push({code:'invalid-effect-targets',ruleId:action.definition.id,message:'Target composition requires a nonempty unique authoritative target list'});
     for(const effect of action.definition.effects){
       const target=effect.scope==='target';

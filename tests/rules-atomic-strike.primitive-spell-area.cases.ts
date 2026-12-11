@@ -109,3 +109,27 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
  assert.ok(temporaryTerrainMovementKeys(cast.snapshot.state,spellGeometry.encounter,spellGeometry.tileMap)?.has(aim.x+','+aim.y));
  validateCombatTerrainHistory(cast.snapshot.state,cast.snapshot.receipts,spellGeometry.encounter);
 }
+
+// A mixed zone has one placement, one shared damage roll and geometry-owned
+// recipient checks. Empty casts still leave the terrain, without fake targets.
+for(const rank of [3,4])for(const occupied of [false,true]){
+ const spell=resolvePrimitiveSpell('Cave Fangs',rank,'arcane',2*rank-1);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:2*rank-1,heroPoints:0,currentHp:100,maxHp:100,spellcasters:[{...directCaster,spellDC:30,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]}]};
+ const foe={...saveEnemy,x:6,y:6,zFt:0,currentHp:100,maxHp:100,tempHp:0,conditions:[],resistances:[],weaknesses:[],immunities:[]};
+ const ally={...foe,id:'cave-fangs-ally',x:7,side:'pc' as const};
+ const geometry={...spellGeometry,encounter:{...spellGeometry.encounter,gridWidth:10,gridHeight:10,ambientLight:'bright' as const},tileMap:new Map()};
+ const initial=initialCombatantSnapshot(occupied?[caster,foe,ally]:[caster]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option);const profile=primitiveSpellRow(option.spell,caster,2);assert.ok(profile?.areaTerrain&&!profile.terrainOnly);
+ const aim={x:6,y:6},request=compiledAreaSpellRequest('cave-fangs:'+rank+':'+occupied,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},aim,initial.state,option.spell,geometry)!;
+ assert.ok(request);assert.deepEqual(request.targetIds,occupied?[foe.id,ally.id]:[]);
+ assert.ok(previewCompiledEffectSpell(initial,request,geometry).allowed);
+ assert.equal(previewCompiledEffectSpell(initial,{...request,targetIds:occupied?[]:[caster.id]},geometry).allowed,false);
+ const cast=executeCompiledEffectSpell(initial,request,0,geometry,{next:()=>.01});
+ assert.equal(cast.status,'completed',JSON.stringify(cast));
+ assert.equal(cast.snapshot.state.find(a=>a.id===caster.id)?.actionsRemaining,1);
+ assert.equal(cast.snapshot.state.find(a=>a.id===caster.id)?.spellcasters?.[0].slotsUsed[rank],1);
+ for(const id of request.targetIds)assert.equal(cast.snapshot.state.find(a=>a.id===id)?.currentHp,100-2*(2*rank));
+ const zones=combatTerrainRoster(cast.snapshot.state,geometry.encounter);assert.equal(zones.length,1);assert.equal(zones[0].duration.remaining,10);
+ assert.ok(temporaryTerrainMovementKeys(cast.snapshot.state,geometry.encounter,geometry.tileMap)?.has('6,6'));
+ validateCombatTerrainHistory(cast.snapshot.state,cast.snapshot.receipts,geometry.encounter);
+}
