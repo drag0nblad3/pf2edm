@@ -55,11 +55,11 @@ export function NecromancerThrallActions({context}:{context:TacticalBoardViewCon
   <label className="block">Strike target<select className="block w-full bg-[#11141B] rounded border" value={selectedTarget?.id??''} onChange={e=>setStrikeTarget(e.target.value)}><option value="">Choose adjacent enemy</option>{strikeTargets.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
   <button type="button" className="border rounded p-2 disabled:opacity-40" disabled={!strikeChoice||!canPay(a,1)} onClick={()=>strikeChoice&&run(COMMAND_THRALL,strikeChoice)}>Command Strike</button>
   {nativeThrallAvailable(storedCombatants,a.id,CONSUME_THRALL,{consumeThrallId:chosen.id},g)&&<button type="button" className="border rounded p-2" onClick={()=>run(CONSUME_THRALL,{consumeThrallId:chosen.id})}>Consume Thrall (free, 1/day; grave spell Focus Point)</button>}
-  {a.daily?.graveFocusRestricted&&<p>1 Focus Point is reserved for a grave spell.</p>}
   <p className="font-semibold">Thrall Charge (2◆) — uses selected movement destination</p>
   <label className="block">Charge target<select className="block w-full bg-[#11141B] rounded border" value={chargeVictim?.id??''} onChange={e=>setChargeTarget(e.target.value)}><option value="">Choose enemy adjacent to destination</option>{chargeTargets.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
   <label className="block"><input type="checkbox" checked={sacrifice} onChange={e=>setSacrifice(e.target.checked)}/> Destroy thrall for damage bonus (no optional Flesh terrain)</label>
   <button type="button" className="border rounded p-2 disabled:opacity-40" disabled={!chargeChoice||!canPay(a,2)} onClick={()=>chargeChoice&&run(THRALL_CHARGE,chargeChoice)}>Cast Thrall Charge</button></>:<p>No active thralls.</p>}
+  {a.daily?.graveFocusRestricted&&<p>1 Focus Point is reserved for a grave spell.</p>}
   <p>Other commands, enemy targeting and destruction effects requiring a choice remain manual.</p>
  </div>;
 }

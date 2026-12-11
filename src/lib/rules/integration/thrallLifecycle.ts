@@ -11,6 +11,7 @@ import {roundUseIssue,spendRoundUse,type AbilityClock} from './abilityResources'
 import {planOwnedEncounterEntities,advanceOwnedEncounterEntities} from './ownedEncounterEntities';
 import {CONSUME_THRALL,spendCombatDailyOwnedResource} from './dailyOwnedResources';
 import {combatActionRestrictions} from './combatConditionProjection';
+import {isRecord} from '../core/predicates';
 
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 const grave='class-features:oa47wZGEpPlVwPVz';
@@ -19,6 +20,8 @@ const fascination='class-features:PGUiN4995rreH3aU';
 const puppet='class-features:vt0idZAV9EDD1UN1';
 const proliferation=puppet+':thrall-proliferation';
 export const CREATE_THRALL='spells:1JaRoJvlf8EPvnnD';
+export const COMMAND_THRALL='actions:Gja1hFvwLUVkcQC9';
+export const THRALL_CHARGE='spells:NWDTNTpfPEc821pu';
 const create=CREATE_THRALL;
 const fascinationIds={
  bone:'class-features:4Y2Bt7bvuOeptAqS',blood:'class-features:gyN8OZZ3txxIAKLf',
@@ -210,4 +213,27 @@ export function thrallCombatProjection(t:ThrallEntity,owner:Combatant):Combatant
   saves:{fortitude:0,reflex:0,will:0},skills:{},weapons:[weapon],immunities:p.immunities,
   hasReactiveStrike:false,hasShieldBlock:false,hasNimbleDodge:false,hasChampionsReaction:false,hasBattleMedicine:false,hasGangUp:false,hasCatFall:false,hasBravery:false,battleMedicineUsedOn:[],sneakAttackDice:0,
   actionsRemaining:0,reactionAvailable:false,attacksThisTurn:0,conditions:t.prone?[{name:'Prone'}]:[],heroPoints:0,tokenColor:owner.tokenColor,subtitle:'Thrall',defeated:false,masterCombatantId:owner.id};
+}
+
+type StrikeChoice={strikeTargetId:string;damageType:string};
+export type ThrallStrikeChoice=StrikeChoice&{thrallId:string};
+type ThrallChargeChoice=ThrallStrikeChoice&{destination:{x:number;y:number};sacrifice:boolean};
+export type ThrallChoice={consumeThrallId:string}|{placements:ThrallPlacement[];destination?:{x:number;y:number};immediateStrike?:StrikeChoice}|{thrallId:string;destination:{x:number;y:number};mode?:'crawl'}|{thrallId:string;posture:'drop-prone'|'stand'}|ThrallStrikeChoice|ThrallChargeChoice;
+const strikeChoice=(v:unknown):v is StrikeChoice=>isRecord(v)&&typeof v.strikeTargetId==='string'&&typeof v.damageType==='string';
+export const thrallChoiceAttacks=(c:ThrallChoice)=>'strikeTargetId' in c||'placements' in c&&c.immediateStrike!==undefined;
+const square=(v:unknown):v is {x:number;y:number}=>isRecord(v)&&Number.isSafeInteger(v.x)&&Number.isSafeInteger(v.y);
+export function readThrallChoice(id:string,raw:unknown):ThrallChoice|undefined{
+ if(!isRecord(raw))return;
+ if(id===CONSUME_THRALL&&typeof raw.consumeThrallId==='string'&&Object.keys(raw).length===1)return {consumeThrallId:raw.consumeThrallId};
+ if(id===CREATE_THRALL&&Array.isArray(raw.placements)&&raw.placements.every(p=>isRecord(p)&&(p.size==='Small'||p.size==='Medium')&&square(p))&&(raw.destination===undefined||square(raw.destination))){
+  if(Object.keys(raw).some(k=>!['placements','destination','immediateStrike'].includes(k)))return;
+  if(raw.immediateStrike!==undefined&&(!strikeChoice(raw.immediateStrike)||Object.keys(raw.immediateStrike).some(k=>!['strikeTargetId','damageType'].includes(k))||raw.destination!==undefined))return;
+  return {placements:raw.placements.map(p=>({x:p.x,y:p.y,size:(p as ThrallPlacement).size} as ThrallPlacement)),...(raw.destination===undefined?{}:{destination:raw.destination as {x:number;y:number}}),...(strikeChoice(raw.immediateStrike)?{immediateStrike:{strikeTargetId:raw.immediateStrike.strikeTargetId,damageType:raw.immediateStrike.damageType}}:{})};
+ }
+ if(id===THRALL_CHARGE&&typeof raw.thrallId==='string'&&typeof raw.strikeTargetId==='string'&&typeof raw.damageType==='string'&&square(raw.destination)&&typeof raw.sacrifice==='boolean'&&Object.keys(raw).every(k=>['thrallId','strikeTargetId','damageType','destination','sacrifice'].includes(k)))return {thrallId:raw.thrallId,strikeTargetId:raw.strikeTargetId,damageType:raw.damageType,destination:raw.destination,sacrifice:raw.sacrifice};
+ if(id===COMMAND_THRALL&&typeof raw.thrallId==='string'){
+  if(typeof raw.strikeTargetId==='string'&&typeof raw.damageType==='string'&&Object.keys(raw).every(k=>['thrallId','strikeTargetId','damageType'].includes(k)))return {thrallId:raw.thrallId,strikeTargetId:raw.strikeTargetId,damageType:raw.damageType};
+  if(square(raw.destination)&&(raw.mode===undefined||raw.mode==='crawl')&&Object.keys(raw).every(k=>['thrallId','destination','mode'].includes(k)))return {thrallId:raw.thrallId,destination:raw.destination,...(raw.mode==='crawl'?{mode:'crawl' as const}:{})};
+  if((raw.posture==='drop-prone'||raw.posture==='stand')&&Object.keys(raw).every(k=>['thrallId','posture'].includes(k)))return {thrallId:raw.thrallId,posture:raw.posture};
+ }
 }

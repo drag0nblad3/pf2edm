@@ -1,5 +1,5 @@
 import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
-import {CREATE_THRALL,createThrallPlacement,thrallProfile,thrallCombatProjection,validThrall,liveThrallSnapshot,storeThrallSnapshot,liveThrallCheckpointIssue,ownsCommandThrall,planThrallSacrifice,settleThrallDestruction,planConsumeThrall,type ThrallSnapshot,type ThrallEntity,type CreateThrallRequest,type ThrallPlacement} from './thrallLifecycle';
+import {CREATE_THRALL,COMMAND_THRALL,THRALL_CHARGE,readThrallChoice as readChoice,thrallChoiceAttacks as attacks,type ThrallChoice,type ThrallStrikeChoice,createThrallPlacement,thrallProfile,thrallCombatProjection,validThrall,liveThrallSnapshot,storeThrallSnapshot,liveThrallCheckpointIssue,ownsCommandThrall,planThrallSacrifice,settleThrallDestruction,planConsumeThrall,type ThrallSnapshot,type ThrallEntity,type CreateThrallRequest,type ThrallPlacement} from './thrallLifecycle';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {planGroundMovement} from './groundMovement';
 import {cannotAct} from '../combat/conditionState';
@@ -17,8 +17,7 @@ import {spellCastingIssue,spellDisruptionRequirement} from './spellDisruption';
 
 import {CONSUME_THRALL} from './dailyOwnedResources';
 export {CONSUME_THRALL} from './dailyOwnedResources';
-export const COMMAND_THRALL='actions:Gja1hFvwLUVkcQC9';
-export const THRALL_CHARGE='spells:NWDTNTpfPEc821pu';
+export {COMMAND_THRALL,THRALL_CHARGE} from './thrallLifecycle';
 const command=COMMAND_THRALL;
 type Geometry={encounter:CombatEncounterData;tileMap:Map<string,GridTile>};
 type CommandRequest={ownerId:string;turnOwnerId:string;thrallId:string;encounterId:string};
@@ -100,7 +99,6 @@ export function planCommandThrallStrike(state:ThrallSnapshot,g:Geometry,r:Comman
 import type {ActionDefinition,ActionRequest,Json,StateChange,RandomSource,ActionInstance} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import type {GroundGeometry} from './groundMovement';
-import {isRecord} from '../core/predicates';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {computeReachableCells} from '../combat/reachability';
 
@@ -112,28 +110,6 @@ export const thrallActionDefinitions:ActionDefinition[]=[
  {id:THRALL_CHARGE,source:{id:THRALL_CHARGE,kind:'spell',name:'Thrall Charge'},automation:'automated',traits:{action:['cantrip','concentrate','manipulate','necromancer'].map(id=>({id}))},costs:[{id:THRALL_CHARGE+':cost',resource:'actions',amount:2}],target:{kind:'self',min:0,max:0},effects:[{id:THRALL_CHARGE+':activity',type:THRALL_EFFECT,data:{}}]}
 ];
 export const thrallActionIds=thrallActionDefinitions.map(d=>d.id);
-type StrikeChoice={strikeTargetId:string;damageType:string};
-type ThrallStrikeChoice=StrikeChoice&{thrallId:string};
-type ThrallChargeChoice=ThrallStrikeChoice&{destination:{x:number;y:number};sacrifice:boolean};
-type ThrallChoice={consumeThrallId:string}|{placements:ThrallPlacement[];destination?:{x:number;y:number};immediateStrike?:StrikeChoice}|{thrallId:string;destination:{x:number;y:number};mode?:'crawl'}|{thrallId:string;posture:'drop-prone'|'stand'}|ThrallStrikeChoice|ThrallChargeChoice;
-const strikeChoice=(v:unknown):v is StrikeChoice=>isRecord(v)&&typeof v.strikeTargetId==='string'&&typeof v.damageType==='string';
-const attacks=(c:ThrallChoice)=>'strikeTargetId' in c||'placements' in c&&c.immediateStrike!==undefined;
-const square=(v:unknown):v is {x:number;y:number}=>isRecord(v)&&Number.isSafeInteger(v.x)&&Number.isSafeInteger(v.y);
-function readChoice(id:string,raw:unknown):ThrallChoice|undefined{
- if(!isRecord(raw))return;
- if(id===CONSUME_THRALL&&typeof raw.consumeThrallId==='string'&&Object.keys(raw).length===1)return {consumeThrallId:raw.consumeThrallId};
- if(id===CREATE_THRALL&&Array.isArray(raw.placements)&&raw.placements.every(p=>isRecord(p)&&(p.size==='Small'||p.size==='Medium')&&square(p))&&(raw.destination===undefined||square(raw.destination))){
-  if(Object.keys(raw).some(k=>!['placements','destination','immediateStrike'].includes(k)))return;
-  if(raw.immediateStrike!==undefined&&(!strikeChoice(raw.immediateStrike)||Object.keys(raw.immediateStrike).some(k=>!['strikeTargetId','damageType'].includes(k))||raw.destination!==undefined))return;
-  return {placements:raw.placements.map(p=>({x:p.x,y:p.y,size:(p as ThrallPlacement).size} as ThrallPlacement)),...(raw.destination===undefined?{}:{destination:raw.destination as {x:number;y:number}}),...(strikeChoice(raw.immediateStrike)?{immediateStrike:{strikeTargetId:raw.immediateStrike.strikeTargetId,damageType:raw.immediateStrike.damageType}}:{})};
- }
- if(id===THRALL_CHARGE&&typeof raw.thrallId==='string'&&typeof raw.strikeTargetId==='string'&&typeof raw.damageType==='string'&&square(raw.destination)&&typeof raw.sacrifice==='boolean'&&Object.keys(raw).every(k=>['thrallId','strikeTargetId','damageType','destination','sacrifice'].includes(k)))return {thrallId:raw.thrallId,strikeTargetId:raw.strikeTargetId,damageType:raw.damageType,destination:raw.destination,sacrifice:raw.sacrifice};
- if(id===COMMAND_THRALL&&typeof raw.thrallId==='string'){
-  if(typeof raw.strikeTargetId==='string'&&typeof raw.damageType==='string'&&Object.keys(raw).every(k=>['thrallId','strikeTargetId','damageType'].includes(k)))return {thrallId:raw.thrallId,strikeTargetId:raw.strikeTargetId,damageType:raw.damageType};
-  if(square(raw.destination)&&(raw.mode===undefined||raw.mode==='crawl')&&Object.keys(raw).every(k=>['thrallId','destination','mode'].includes(k)))return {thrallId:raw.thrallId,destination:raw.destination,...(raw.mode==='crawl'?{mode:'crawl' as const}:{})};
-  if((raw.posture==='drop-prone'||raw.posture==='stand')&&Object.keys(raw).every(k=>['thrallId','posture'].includes(k)))return {thrallId:raw.thrallId,posture:raw.posture};
- }
-}
 export function thrallActionRequest(id:string,actorId:string,actionId:string,choice:ThrallChoice):ActionRequest{
  return {id,actorId,actionId,targetIds:[],choices:{thrall:JSON.parse(JSON.stringify(choice)) as Json}};
 }
