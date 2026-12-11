@@ -16,6 +16,7 @@ import {settleSaveOutcome} from './saveOutcomeSettlement';
 import {advanceElapsedConditions} from './elapsedConditions';
 import {getEffectiveAC} from '../combat/statistics';
 import {carriedIlluminationLights} from './illumination';
+import {paidAuraReview,probePaidAuraCast} from './paidAuraGreenlight';
 import {tickConditionDurations} from '../combat/conditionState';
 import {directSaveSpellRequest,areaSaveSpellRequest,canRouteDirectSaveSpell,executeDirectSaveSpell} from './atomicSpellSave';
 import type {StrikeGeometry} from './atomicStrike';
@@ -81,6 +82,8 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
     if(!plan.ok)modeIssues.add('bind:'+plan.reason);
     else {
      const resolved=plan.spell;
+     if(paidAuraReview(resolved)){route='compiled-effect';for(const seed of SPELL_GREENLIGHT_SEEDS)for(const i of probePaidAuraCast(caster,ally,foe,selection,resolved,encounter,seed))modeIssues.add(i);}
+     else
      for(const seed of SPELL_GREENLIGHT_SEEDS){
       const snapshot=initialCombatantSnapshot([caster,ally,foe]);
       const random=new SeededRandom(seed);
