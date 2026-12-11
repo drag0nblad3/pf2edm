@@ -1,3 +1,4 @@
+import {STRIKE_CRITICAL_RECHARGE,applyPublishedCriticalRecharge} from './publishedCriticalRecharge';
 import {STRIKE_AFFLICTION,applyStrikeAfflictionChange} from './strikeAffliction';
 import {PAIRED_RECHARGE,applyPairedRecharge} from './pairedActivityRecharge';
 import {settlePreparedAid} from './preparedAid';
@@ -40,6 +41,7 @@ export function applyStrikeChange(state:readonly Combatant[],change:StateChange,
 function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority):Combatant[]{
  if(change.type===STRIKE_AFFLICTION)return applyStrikeAfflictionChange(state,change);
  if(change.type===PAIRED_RECHARGE)return applyPairedRecharge(state,change);
+ if(change.type===STRIKE_CRITICAL_RECHARGE)return applyPublishedCriticalRecharge(state,change);
  const d=change.data;
  if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
  if(change.type==='strike.debit'){
