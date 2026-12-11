@@ -1,3 +1,4 @@
+import {innovationWeaponMaterialGrants} from './inventorInnovation';
 import {constructStrikeIsMagical} from './constructCompanion';
 import {ownsAncestryFeat} from '../../ancestryFeatEffects';
 import { exploitMakesStrikeMagical } from './thaumaturge';
@@ -45,7 +46,7 @@ export function alchemicalBombDamageSource(attacker:Pick<Combatant,'conditions'>
 /** Closed source facts belong to the actual weapon, not to an actor's other
  * inventory, display label, or the damage type. Ranged ammunition, mixed
  * damage riders and magical-light exposure require separate projections. */
-export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'|'className'|'level'|'feats'|'rageDamageMode'|'playerSubclass'|'playerSpecials'|'exploitedVulnerability'|'exploitPending'|'stanceState'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'masterCombatantId'|'name'|'constructPrototype'|'constructAdvanced'|'constructStage'|'constructBreakthrough'|'constructRevolutionary'|'constructRevolution'|'sourceScopedEffects'|'companionKind'|'isSummoned'>>,weapon:WeaponAttack,options:{mixed?:boolean;requireCompleteContext?:boolean;magicalLight?:boolean;targetId?:string;targetTraits?:readonly string[]}={}):DamageSourceContext|undefined{
+export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'|'className'|'level'|'feats'|'rageDamageMode'|'playerSubclass'|'playerSpecials'|'exploitedVulnerability'|'exploitPending'|'stanceState'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'masterCombatantId'|'name'|'constructPrototype'|'constructAdvanced'|'constructStage'|'constructBreakthrough'|'constructRevolutionary'|'constructRevolution'|'sourceScopedEffects'|'weaponInnovation'|'heldWeaponHands'|'defeated'|'companionKind'|'isSummoned'>>,weapon:WeaponAttack,options:{mixed?:boolean;requireCompleteContext?:boolean;magicalLight?:boolean;targetId?:string;targetTraits?:readonly string[]}={}):DamageSourceContext|undefined{
  const hasContext=hasMeleeDamageContextTrait(weapon.traits);
  if(hasContext&&!weapon.isRanged&&(options.mixed||!meleeDamageContextSupported(weapon))){
   if(options.requireCompleteContext)throw Error('Mixed or conflicting melee damage source traits require packet ownership');
@@ -54,6 +55,7 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial
   if(options.mixed)return;
  }
  if(options.mixed)return;
+ const grantedMaterials=attacker.weaponInnovation&&attacker.weapons&&attacker.feats&&attacker.id&&attacker.level!==undefined?innovationWeaponMaterialGrants(attacker as Combatant,weapon):[];
  if(constructStrikeIsMagical(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
  if(weapon.isRanged){
   const exploit=exploitMakesStrikeMagical(attacker,options.targetId);
@@ -62,7 +64,8 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial
    const magical=exploit||(weapon.potency??0)>0||(weapon.striking??0)>0||weapon.propertyRunes.length>0||attacker.conditions.some(c=>c.name==='Runic Weapon'&&c.weaponId===weapon.id);
    return {magical:true,...(magical?{ghostTouch:true}:{})};
   }
-  return exploit?{magical:true}:alchemicalBombDamageSource(attacker,weapon);
+  const source=exploit?{magical:true}:alchemicalBombDamageSource(attacker,weapon);
+  return grantedMaterials.length?{...source,materials:[...new Set(grantedMaterials)]}:source;
  }
  if(reviewedSedacthyTrident(attacker,weapon)||reviewedClockworkHalberd(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
  if(isReviewedWispShock(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
@@ -78,7 +81,7 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial
   (typeof weapon.potency==='number'&&weapon.potency>0)||(typeof weapon.striking==='number'&&weapon.striking>0)
   ?true:options.magicalLight===false&&inventory?.propertyRunesKnown===true&&weapon.potency===0&&weapon.striking===0&&runes.length===0?false:undefined;
  const closed=inventory?.materials;
- const knownMaterials=Array.isArray(closed)&&closed.every(m=>typeof m==='string'&&materials.has(m))?[...new Set(closed)]:undefined;
+ const knownMaterials=Array.isArray(closed)&&closed.every(m=>typeof m==='string'&&materials.has(m))?[...new Set([...closed,...grantedMaterials])]:grantedMaterials.length?[...new Set(grantedMaterials)]:undefined;
  const hunter=options.targetTraits?.includes('incorporeal')&&ownsAncestryFeat(attacker,'duskwalker','Ghost Hunter');
  if(hunter)return {magical:true,...(sanctification?{sanctification}:{}),...(magical===true?{ghostTouch:true}:ghostTouch===undefined?{}:{ghostTouch}),...(knownMaterials===undefined?{}:{materials:knownMaterials})};
  if(magical===undefined&&ghostTouch===undefined&&knownMaterials===undefined&&!sanctification)return;
