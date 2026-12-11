@@ -12,7 +12,8 @@ function hasTacticGrant(a:TacticOwner,id:string,cost:number){
   const edge=classLevelFeatureRequirements('Commander',level)?.find(g=>g.sourceId===(level===1?'class-features:2IysodKQuf62jmd7':'class-features:ZvsiPWL9mVZk5Tz1'));
   if(!edge)return false;
   const key='class-edge:'+edge.classId+':'+edge.edge;
-  return a.feats?.some(f=>f.id===key&&f.publishedFeatSourceId===edge.sourceId)&&a.feats.some(f=>f.id===key+':grant:'+id&&f.publishedFeatSourceId===id&&f.actions===cost);
+  const owns=(instance:string,document:string|undefined,actions:number|'passive')=>a.feats?.filter(f=>f.id===instance&&f.publishedFeatSourceId===document&&f.level===level&&f.actions===actions&&f.category==='Feature'&&!f.isFreeArchetype&&!f.dailyChoice&&(!f.sourceLink||f.sourceLink.documentId===document&&f.sourceLink.revision===characterSourceRevision)).length===1;
+  return owns(key,edge.sourceId,'passive')&&owns(key+':grant:'+id,id,cost);
  });
 }
 export function ownsCommanderTacticGrant(a:Combatant,id:string,cost:number){return a.side==='pc'&&!a.masterCombatantId&&hasTacticGrant(a,id,cost);}
