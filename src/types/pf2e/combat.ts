@@ -502,6 +502,8 @@ export interface CombatObjective {
 }
 
 export interface CombatEncounterData {
+  /** GM-authored fact: sapient, nonparticipating, nonassisting spectators observe the encounter. */
+  hasSpectators?: boolean;
   id: string;
   title: string;
   /** GM's per-creature Weak/Elite choices (GM Core), keyed by enemy id. Unset creatures use the session subtier. */
