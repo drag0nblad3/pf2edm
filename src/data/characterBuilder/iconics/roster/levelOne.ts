@@ -147,6 +147,13 @@ function makeStrike(id:string,index:number,s:Strike):WeaponAttack {
     ...(name==='Large Bastard Sword'?{titanMaulerOversized:true as const}:{}),
     ...(name==='Tiger Claw'?{requiresStance:'Tiger Stance',critPersistentDamage:{formula:'1d4',type:'bleed'}}:{})};
 }
+/** Keep the authored exact identity of decorated specials the level-one
+ * build still lists. Dropping it made the census treat "Sneak Attack (1d6)"
+ * as unidentified instead of the Sneak Attack class feature it labels. */
+function retainedSpecialSourceIds(original:CharacterSheet,specials:readonly string[]):CharacterSheet['specialSourceIds']{
+  const kept=Object.entries(original.specialSourceIds??{}).filter(([label])=>specials.includes(label));
+  return kept.length?Object.fromEntries(kept):undefined;
+}
 export function levelOneIconic(original:CharacterSheet):CharacterSheet {
   const p=profiles[original.id.replace(/^iconic-/,'')];
   if(!p)throw new Error('Missing level-one iconic profile: '+original.id);
@@ -171,7 +178,7 @@ export function levelOneIconic(original:CharacterSheet):CharacterSheet {
     saves:{fortitude,reflex,will},skills,lores:p.lores.map(name=>({name,modifier:int+3,profRank:2})),heritage:p.heritage,background:p.background,
     subclass:p.subclass??original.subclass,keyAbility:p.key??original.keyAbility,vision:p.vision??original.vision,speedFt:p.speed??25,
     weapons:p.strikes.map((s,i)=>makeStrike(original.id,i,s)),shield:p.shield,feats,specials:p.specials,
-    equipment,equipmentSourceIds:undefined,specialSourceIds:undefined,inventory:undefined,consumables,languages:p.languages,
+    equipment,equipmentSourceIds:undefined,specialSourceIds:retainedSpecialSourceIds(original,p.specials),inventory:undefined,consumables,languages:p.languages,
     wizardThesis: original.id==='iconic-ezren'?'Experimental Spellshaping':undefined,
     spellcasters,focusPointsMax:p.focus?.[1]??0,focusPointsCurrent:p.focus?.[1]??0,
     focusSpells:(p.focus?.[0]??[]).map(n=>resolveSpellEntry(n,n==='Courageous Anthem'||n==='Evil Eye'?0:1,'focus',1,true)),
