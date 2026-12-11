@@ -5,7 +5,9 @@ import {lookupEquipment} from '../../equipmentCompendium';
 
 /** Pinned Stone Body Mutagen tiers. The counteract numbers are the
  * ordinary item-level DCs, not the imbiber's spell DC or level. */
-export const reviewedMutagens:Readonly<Record<string,{level:number;dc:number;seconds:number;value:number;family:'stone-body'|'juggernaut'|'quicksilver'|'ommatophoric';temporaryHp?:number;speedBonus?:number;fortitudeUpgrade?:'success'|'both'}>>={
+export const reviewedMutagens:Readonly<Record<string,{level:number;dc:number;seconds:number;value:number;family:'stone-body'|'juggernaut'|'quicksilver'|'ommatophoric'|'cognitive';temporaryHp?:number;speedBonus?:number;fortitudeUpgrade?:'success'|'both'}>>={
+ 'equipment:wbr6rkyaVYnDhdgV':{level:1,dc:15,seconds:60,value:1,family:'cognitive'},
+ 'equipment:qpzL9UnTi4cDhy6J':{level:3,dc:18,seconds:600,value:2,family:'cognitive'},
  'equipment:I1GapZnTPSlbvX2Z':{level:7,dc:23,seconds:60,value:2,family:'ommatophoric'},
  'equipment:5ftFTiKY0BMvhzL9':{level:5,dc:20,seconds:600,value:5,family:'stone-body'},
  'equipment:FZ6SMwiei6NnEp3e':{level:12,dc:30,seconds:3600,value:5,family:'stone-body'},
@@ -70,4 +72,9 @@ export function reviewedRecoveryLock(conditions:readonly ConditionInstance[]):nu
 }
 export function isReviewedQuicksilverGrant(c:ConditionInstance):boolean{
  return reviewedMutagen(c.sourceId)?.family==='quicksilver'&&activeReviewedMutagens([c]).length===1;
+}
+
+/** A capacity effect modifies thresholds, not actual carried Bulk. */
+export function reviewedMutagenBulkReduction(conditions:readonly ConditionInstance[]){
+ return activeReviewedMutagens(conditions).some(c=>reviewedMutagen(c.sourceId)?.family==='cognitive')?{encumbered:2,maximum:4}:{encumbered:0,maximum:0};
 }
