@@ -130,6 +130,7 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     return [sheet, dedications] as const;
   }, [draft]);
   const pcSpriteState = useBuilderPcSprite(livePreview);
+  const [skipSpriteArt,setSkipSpriteArt]=useState(false);
   const restrictedPick=resolveRestrictedSpellSelection(draft,restrictedSelection);
   const chosenDeity=restrictedPick?.kind==='font'?restrictedPick.deityId:undefined;
   const deityBenefits=chosenDeity?clericDeityBenefits(chosenDeity):undefined;
@@ -194,6 +195,7 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
       physicalDescription: prev.physicalDescription,
       backgroundSummary: prev.backgroundSummary,
       personalHooks: prev.personalHooks,
+      companionSpriteChoices: prev.companionSpriteChoices,
     }));
   };
 
@@ -407,24 +409,26 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     }
     setFeatError(null);
     if(restrictedCreationPending)return;
+    if(!skipSpriteArt&&!pcSpriteState.bakedUrl){setFeatError('Character sprite is still loading or unavailable. Choose another sprite or use the default token before creating.');return;}
+    const creationDraft={...draft,pcSprite:skipSpriteArt?undefined:pcSpriteState.selection,portraitUrl:skipSpriteArt?undefined:pcSpriteState.bakedUrl};
     if(restrictedSelection){
       const pick=resolveRestrictedSpellSelection(draft,restrictedSelection);
       if(!pick||!onCreateRestricted){setFeatError('Restricted selection is stale or unavailable. Confirm it again.');setStep(4);return;}
-      const issue=onCreateRestricted(draft,pick);
+      const issue=onCreateRestricted(creationDraft,pick);
       if(issue)setFeatError(issue);
       return;
     }
     if(draft.reviewedGeneralChoices?.length){
-      const built=buildReviewedPilotCharacter(draft);
+      const built=buildReviewedPilotCharacter(creationDraft);
       if(!built.ok){setFeatError('Reviewed general feat acquisition failed: '+built.reason);return;}
-      onCreate(pcSpriteState.bakedUrl?{...built.sheet,portraitUrl:pcSpriteState.bakedUrl,pcSprite:pcSpriteState.selection}:built.sheet,built.approvals);
+      onCreate({...built.sheet,portraitUrl:creationDraft.portraitUrl,pcSprite:creationDraft.pcSprite},built.approvals);
       return;
     }
-    const baseSheet=buildCharacterSheetFromDraft(draft);
-    onCreate(pcSpriteState.bakedUrl?{...baseSheet,portraitUrl:pcSpriteState.bakedUrl,pcSprite:pcSpriteState.selection}:baseSheet);
+    const baseSheet=buildCharacterSheetFromDraft(creationDraft);
+    onCreate(baseSheet);
   };
 
-  return { pcSpriteState, onCreateRestricted, restrictedCreationPending, onCancel, freeArchetype, SPELL_PICK_ROWS, QUICK_GENERAL_FEATS, isArchetypeFeat, isDedicationFeat, FACTIONS, ATTRS, STEPS, step, setStep, draft, setDraft, restrictedSelection, setRestrictedSelection, faError, setFaError, showFeatBrowser, setShowFeatBrowser, showFaBrowser, setShowFaBrowser, spellBrowserRank, setSpellBrowserRank, selectedAncestry, selectedBackground, selectedClass, tradition, liveMods, livePreview, dedicationPreview, chosenDeity, deityBenefits, domainDeity, domainOptions, builderCtx, bonusSkillFeatOptions, generalAudit, ancestryAudit, slotAudit, languagePlan, heritageMagic, heritageTradition, heritageCantrips, activeAncestryMagic, generalTrainingActive, obsessionActive, trainingOptions, requiredAncestryFree, order, exploration, druidCompanionKind, companionKind, secondCompanion, bloodline, ancestrySkills, maxExtraTrainedSkills, lockedSkills, patron, basicLesson, extraTrainedCount, maxSpellRank, handleClassChange, handleAncestryChange, handleBackgroundChange, toggleInList, toggleSkill, featError, selectionIssue, toggleFeat, handleAddCustomFeat, faSlots, faFeats, archetypeAudit, handleAddFreeArchetypeFeat, handleRemoveFreeArchetypeFeat, handleFinish };
+  return { pcSpriteState, skipSpriteArt, setSkipSpriteArt, onCreateRestricted, restrictedCreationPending, onCancel, freeArchetype, SPELL_PICK_ROWS, QUICK_GENERAL_FEATS, isArchetypeFeat, isDedicationFeat, FACTIONS, ATTRS, STEPS, step, setStep, draft, setDraft, restrictedSelection, setRestrictedSelection, faError, setFaError, showFeatBrowser, setShowFeatBrowser, showFaBrowser, setShowFaBrowser, spellBrowserRank, setSpellBrowserRank, selectedAncestry, selectedBackground, selectedClass, tradition, liveMods, livePreview, dedicationPreview, chosenDeity, deityBenefits, domainDeity, domainOptions, builderCtx, bonusSkillFeatOptions, generalAudit, ancestryAudit, slotAudit, languagePlan, heritageMagic, heritageTradition, heritageCantrips, activeAncestryMagic, generalTrainingActive, obsessionActive, trainingOptions, requiredAncestryFree, order, exploration, druidCompanionKind, companionKind, secondCompanion, bloodline, ancestrySkills, maxExtraTrainedSkills, lockedSkills, patron, basicLesson, extraTrainedCount, maxSpellRank, handleClassChange, handleAncestryChange, handleBackgroundChange, toggleInList, toggleSkill, featError, selectionIssue, toggleFeat, handleAddCustomFeat, faSlots, faFeats, archetypeAudit, handleAddFreeArchetypeFeat, handleRemoveFreeArchetypeFeat, handleFinish };
 }
 
 export type CharacterBuilderViewContext = ReturnType<typeof useCharacterBuilderController>;

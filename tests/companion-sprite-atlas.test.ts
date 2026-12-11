@@ -71,21 +71,21 @@ test('construct, eidolon, familiar, and summon matchers map all core variants', 
   assert.equal(
     resolveCompanionSpriteId({
       kind: 'minion',
-      constructPrototype: { sourceId: CONSTRUCT_INNOVATION, size: 'Small', secondary: 'piercing', modification: 'accelerated-mobility' },
+      constructPrototype: { size: 'Small', secondary: 'piercing', modification: 'accelerated-mobility' },
     }),
     'inv_clockwork_hound'
   );
   assert.equal(
     resolveCompanionSpriteId({
       kind: 'minion',
-      constructPrototype: { sourceId: CONSTRUCT_INNOVATION, size: 'Medium', secondary: 'slashing', modification: 'increased-size' },
+      constructPrototype: { size: 'Medium', secondary: 'slashing', modification: 'increased-size' },
     }),
     'inv_brass_juggernaut'
   );
   assert.equal(
     resolveCompanionSpriteId({
       kind: 'minion',
-      constructPrototype: { sourceId: CONSTRUCT_INNOVATION, size: 'Medium', secondary: 'piercing', modification: 'projectile-launcher-p' },
+      constructPrototype: { size: 'Medium', secondary: 'piercing', modification: 'projectile-launcher-p' },
       constructBreakthrough: 'turret-configuration',
     }),
     'inv_mortar_turret'
@@ -93,7 +93,7 @@ test('construct, eidolon, familiar, and summon matchers map all core variants', 
   assert.equal(
     resolveCompanionSpriteId({
       kind: 'minion',
-      constructPrototype: { sourceId: CONSTRUCT_INNOVATION, size: 'Medium', secondary: 'piercing', modification: 'wonder-gears' },
+      constructPrototype: { size: 'Medium', secondary: 'piercing', modification: 'wonder-gears' },
       constructRevolution: 'flight-chassis',
     }),
     'inv_ornithopter_drone'

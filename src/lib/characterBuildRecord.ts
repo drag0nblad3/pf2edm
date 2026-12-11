@@ -157,7 +157,8 @@ export function buildCreationRecordFromDraft(draft: CharacterBuilderDraft, sheet
       ...(shieldName && shieldName !== 'None' && shieldName !== 'No Shield' ? { shield: shieldName } : {}),
       equipment: [...sheet.equipment],
     },
-    builderDraft: JSON.parse(JSON.stringify(draft)) as CharacterBuilderDraft,
+    // The rendered portrait lives on the character, not in the replay ledger.
+    builderDraft: JSON.parse(JSON.stringify({...draft,portraitUrl:undefined})) as CharacterBuilderDraft,
   };
 }
 

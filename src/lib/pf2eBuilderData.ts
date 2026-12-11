@@ -599,6 +599,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       `${bg.summary} Recently inducted into the ${draft.faction} faction in Absalom.`,
     personalHooks: draft.personalHooks.trim(),
     portraitColor: cls.portraitColor,
+    ...(draft.pcSprite?{pcSprite:draft.pcSprite}:{}),
+    ...(draft.portraitUrl?{portraitUrl:draft.portraitUrl}:{}),
     sessionsPlayed: [],
   });
   if(draft.startingKit)sheet=linkNewAuthoredEquipment(sheet);
