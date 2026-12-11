@@ -1,3 +1,4 @@
+import {constructFirstAidDefinition} from './constructFirstAid';
 import {minionCommandDefinitions} from './minionCommand';
 import {explodeDefinition} from './inventorExplode';
 import {overdriveDefinition} from './inventorOverdriveAction';
@@ -68,6 +69,7 @@ const definition: ActionDefinition = {
 };
 export const registry = new RuleRegistry();
 registry.registerAction(definition);
+registry.registerAction(constructFirstAidDefinition);
 for(const command of minionCommandDefinitions)registry.registerAction(command);
 registry.registerAction(weaponParryDefinition);
 for(const action of ordinaryAthleticsDefinitions)registry.registerAction(action);
