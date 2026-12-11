@@ -20,7 +20,7 @@ The sections overlap and must not be summed. A registration or implementation is
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
 | Basic combat factory registration names | 33 |
-| Rules modules indexed for reuse review | 602 |
+| Rules modules indexed for reuse review | 603 |
 
 ## Native spell operation bindings
 
@@ -697,6 +697,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/limitedActionGreenlight.ts](../src/lib/rules/integration/limitedActionGreenlight.ts)
 - [src/lib/rules/integration/liveCompiledEffects.ts](../src/lib/rules/integration/liveCompiledEffects.ts)
 - [src/lib/rules/integration/liveEffectInventory.ts](../src/lib/rules/integration/liveEffectInventory.ts)
+- [src/lib/rules/integration/lowLevelMonsterPassives.ts](../src/lib/rules/integration/lowLevelMonsterPassives.ts)
 - [src/lib/rules/integration/magicShieldBlock.ts](../src/lib/rules/integration/magicShieldBlock.ts)
 - [src/lib/rules/integration/maneuverGreenlight.ts](../src/lib/rules/integration/maneuverGreenlight.ts)
 - [src/lib/rules/integration/manipulateReactionDriver.ts](../src/lib/rules/integration/manipulateReactionDriver.ts)

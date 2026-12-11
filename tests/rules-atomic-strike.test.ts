@@ -50,3 +50,5 @@ import './rules-atomic-strike.critical-recharge.cases';
 import './rules-atomic-strike.mitflit-defense.cases';
 
 import './rules-atomic-strike.mitflit-anger.cases';
+
+import './rules-atomic-strike.low-level-passives.cases';
