@@ -1,3 +1,4 @@
+import {builderAdditionalLores,loreIdentity,additionalLoreRank} from './rules/exploration/skillTrainingFeats';
 import type {CharacterSheet,ProficiencyRank} from '../types/pf2e';
 import type {CompendiumFeat} from './pf2eRulesCompendium';
 import type {CharacterFilterContext} from './rulesFilter';
@@ -23,6 +24,7 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
  if(feat.sourceId==='feats:j9Rp4fOZIxizyvYy'||reviewedWeaponDedication(feat)){
    if(!canAcquireArchetypeWeapon(pc,feat))return;
  }
+ if(reviewedLoreDedication(feat)&&!canAcquireLoreDedication(pc,feat))return;
  if(reviewedScoutDedication(feat)&&((pc.skills.stealth?.profRank??0)<2||(pc.skills.survival?.profRank??0)<2))return;
  if(reviewedRecoveryDedication(feat)){
    // Medicine rank and exact Battle Medicine ownership, not a legacy UI flag.
@@ -72,4 +74,32 @@ export function applyArchetypeWeaponAcquisition(before:CharacterSheet,after:Char
     damageBonus:w.damageBonus+getWeaponSpecializationBonus(after.className,after.level,next)-getWeaponSpecializationBonus(before.className,before.level,old)};
  });
  return {...after,weapons,...(!archer?{hasShieldBlock:true}:{})};
+}
+
+/** Fixed Lore grants need no elective choice except the already-trained
+ * Gladiator case; that case remains closed until a real extra Lore picker. */
+export function reviewedLoreDedication(feat:CompendiumFeat){
+ return ((feat.sourceId==='feats:JuEUNrvsxOYdXeYL'&&feat.n==='Viking Dedication')||
+ (feat.sourceId==='feats:Dm0YMEvSY0qg0jA0'&&feat.n==='Gladiator Dedication'))&&!isDniFeat(feat.n,feat.sourceId);
+}
+function canAcquireLoreDedication(pc:CharacterSheet,feat:CompendiumFeat){
+ if(pc.source!=='builder')return false;
+ const viking=feat.sourceId==='feats:JuEUNrvsxOYdXeYL';
+ const ids=viking?['sailing','warfare']:['gladiatorial'];
+ if(ids.some(id=>pc.lores.filter(l=>loreIdentity(l.name)===id).length>1))return false;
+ if(viking)return (pc.skills.athletics?.profRank??0)>=2;
+ if(pc.lores.some(l=>loreIdentity(l.name)==='gladiatorial'&&l.profRank>=2))return false;
+ const impressive=pc.feats.filter(f=>f.name==='Impressive Performance'&&f.publishedFeatSourceId==='feats:xqAdXRd2gSQcqp5E'&&f.level>=1&&f.level<=pc.level&&!isDniFeat(f.name,f.publishedFeatSourceId));
+ return impressive.length===1;
+}
+export function applyArchetypeLoreAcquisition(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
+ if(!reviewedLoreDedication(feat))return after;
+ if(!canAcquireLoreDedication(before,feat))return;
+ const viking=feat.sourceId==='feats:JuEUNrvsxOYdXeYL';
+ const grant=ownedArchetypeGrant({...after,side:'pc'},viking?'viking':'gladiator');
+ if(!grant)return;
+ const lores=builderAdditionalLores([grant.feat],after.lores,after.level,after.attributes.int);
+ const ids=viking?['sailing','warfare']:['gladiatorial'];
+ if(!ids.every(id=>lores.some(l=>loreIdentity(l.name)===id&&l.profRank>=additionalLoreRank(after.level))))return;
+ return {...after,lores};
 }
