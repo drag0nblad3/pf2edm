@@ -115,3 +115,17 @@ export function collectCompanionVitality(party:readonly CharacterSheet[],actors:
  }
  return {ok:true,value};
 }
+
+/** Compare loaded construct state against its trusted encounter-entry sheet.
+ * Ordinary animal/familiar checkpoint validation remains unchanged. */
+export function constructCheckpointIssue(party:readonly CharacterSheet[],actors:readonly Combatant[]):string|undefined{
+ const expected=party.flatMap(owner=>(owner.companions??[]).filter(comp=>validConstructChoice(comp.constructPrototype)).map(comp=>({owner,comp})));
+ for(const {owner,comp} of expected){
+  const rows=actors.filter(a=>a.id==='comb-comp-'+comp.id),actor=rows[0];
+  if(rows.length!==1||!ownedPrototype(owner,comp)||!isPrototypeConstruct(actor)||actor.side!=='pc'||actor.masterCombatantId!=='comb-pc-'+owner.id||actor.maxHp!==comp.maxHp||JSON.stringify(actor.constructPrototype)!==JSON.stringify(comp.constructPrototype))return 'Missing or invalid construct actor: '+comp.id;
+  if(!constructVitalityValid({hp:actor.currentHp,destroyed:actor.defeated,breakage:actor.constructBreakage??{sparking:0,breakRounds:[]}},comp.maxHp))return 'Invalid construct lifecycle: '+comp.id;
+  if(comp.constructDestroyed&&!actor.defeated)return 'Destroyed construct cannot recover during combat: '+comp.id;
+  if(actor.currentHp===0&&actor.actionsRemaining!==0)return 'Broken construct cannot act: '+comp.id;
+ }
+ if(actors.some(a=>(a.constructPrototype!==undefined||a.constructBreakage!==undefined)&&!expected.some(({comp})=>a.id==='comb-comp-'+comp.id)))return 'Unbound construct lifecycle';
+}
