@@ -1,0 +1,19 @@
+# Opening census expansion (Stage 1)
+Existing Sessions 1–6 default-party census stays the regression baseline.
+Run `node scripts/run-session-enemy-audit.mjs --opening-census opening-census.json`
+to cover Sessions 0–6 and each authored iconic separately at each session level.
+An unsupported projection is reported explicitly; it is not a passing probe.
+All existing spell/weapon/defense/consumable/owned-action and enemy execution
+probes are reused. No duplicated enemy placements. The diagnostic scene inventory
+identifies exploration hazards, hotspots, dialogue options, combat loot and route
+alternatives without claiming execution. Per-session probe coverage and exact
+root worklist separate missing identity, execution evidence and DNI replacement.
+The expanded report is not comparable to the default-party denominator.
+
+First slices: Battle Medicine self-treatment from actual owned source, toolkit,
+skill and hand state; paid Stow/Draw/Strike when a projected PC's held weapon
+prevents an ordinary Draw; explicit level-one Grim Tendrils scroll acquisition
+via pinned rank and spell identities (no activation handler or spell automation
+claim). Failed routes remain blockers. Battle Medicine other recipients and
+tiers are not certified. Scene rows are inventory only. Next prioritize actual
+blocking feat and item routes from CI, not merely more metrics.

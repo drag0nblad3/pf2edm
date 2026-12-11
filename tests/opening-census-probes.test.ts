@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/starter';
+import {scrollAcquisition} from '../src/lib/rules/spellcasting/scrollCasting';
+const ezren=createStarterRoster(1).find(c=>c.id==='iconic-ezren')!;
+const expected=scrollAcquisition('Grim Tendrils',1);
+assert.ok(expected,'pinned rank-one scroll source');
+const scroll=ezren.consumables.find(c=>c.name==='Scroll of Grim Tendrils (Rank 1)');
+assert.ok(scroll,'authored scroll is acquired, not just a label');
+assert.equal(scroll.equipmentSourceId,expected.equipmentSourceId);
+assert.deepEqual(scroll.scrollSpell,expected.scrollSpell);
+assert.equal(scroll.quantity,1);
+assert.equal(scroll.usedThisSession,0);
+console.log('Opening roster: explicit rank-one scroll acquisition.');
