@@ -1,3 +1,6 @@
+import {suplexRequest,suplexAvailable,applySuplexSettlement,suplexSettlement} from '../src/lib/rules/integration/wrestlerSuplex';
+import {classifyImportedFeat as wrestlerFeat} from '../src/lib/pf2eCompendium';
+import type {Combatant as WrestlerActor} from '../src/types/pf2e';
 import { pairedActivityRequest } from '../src/lib/rules/integration/basicCombatActions';
 import assert from 'node:assert/strict';
 import { initialCombatantSnapshot, previewBasicAction, strikeRequest, dispatchCombatAction, resumeCombatAction } from '../src/lib/rules/integration/basicCombatActions';
@@ -18,6 +21,25 @@ import {dockhandSwigRequest,dockhandSwigIssue} from '../src/lib/rules/integratio
 import {dockhandSwigModifiers} from '../src/lib/rules/integration/combatConditionModifiers';
 import {exactingStrikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import { sword, hero, enemy, encounter, tileMap, geometry, defensiveGeometry } from './rules-atomic-strike.core-reactions-checkpoints.cases';
+{
+ const root=wrestlerFeat('Wrestler Dedication','Archetype',2),feat=wrestlerFeat('Suplex','Archetype',4);
+ const fist={...sword,id:'suplex-fist',name:'Fist',damageDie:4,damageType:'bludgeoning',traits:['agile','unarmed']};
+ const a={...hero,level:4,feats:[root,feat],weapons:[fist]} as WrestlerActor;
+ const owned={name:'Grabbed' as const,sourceId:a.id,holdingReachFt:5,expiresOnId:a.id,expiresAt:'end' as const,durationRounds:2,combatGrabHold:true};
+ const other={...owned,sourceId:'other',expiresOnId:'other'};
+ const t={...enemy,conditions:[owned,other],currentHp:100,maxHp:100};
+ assert.ok(suplexAvailable(a,t,fist));
+ assert.ok(!suplexAvailable(a,{...t,conditions:[other]},fist));
+ assert.ok(!suplexAvailable({...a,feats:[feat]},t,fist));
+ assert.ok(!suplexAvailable(a,t,sword));
+ for(const degree of ['success','criticalSuccess','failure','criticalFailure','flatFailure']){
+  const result=applySuplexSettlement([a,t],suplexSettlement('test-'+degree,a.id,t.id,fist.id,degree));
+  assert.ok(!result[1].conditions.some(c=>c.name==='Grabbed'&&c.sourceId===a.id));
+  assert.ok(result[1].conditions.some(c=>c.name==='Grabbed'&&c.sourceId==='other'));
+  assert.equal(result[1].conditions.some(c=>c.name==='Prone'),degree==='success'||degree==='criticalSuccess');
+ }
+}
+
 import { directSpell, directCaster, spellHero, spellGeometry, spellSelection } from './rules-atomic-strike.spell-transactions.cases';
 
 
