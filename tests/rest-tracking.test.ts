@@ -219,6 +219,22 @@ test('Godless Healing one-hour immunity belongs to the patient and is medic-spec
  assert.equal(battleMedicineImmune(both,'normal',900),true);
  assert.deepEqual(recordBattleMedicineImmunity({battleMedicineUsedOn:['patient']},patient,4).battleMedicineUsedOn,['patient']);
 });
+test('Forensic Medicine records the same precise one-hour immunity as patient feats',()=>{
+ const patient={id:'patient',feats:[]};
+ const investigator={className:'Investigator',playerSubclass:'Forensic Medicine'};
+ const first=recordBattleMedicineImmunity(investigator,patient,7);
+ assert.deepEqual(first.battleMedicineUsedOn,[]);
+ assert.equal(first.battleMedicineUntilRound.patient,607);
+ assert.equal(battleMedicineImmune(first,'patient',606),true);
+ assert.equal(battleMedicineImmune(first,'patient',607),false);
+ assert.deepEqual(recordBattleMedicineImmunity({...investigator,...first},patient,8),first);
+ assert.equal(recordBattleMedicineImmunity({...investigator,...first},patient,607).battleMedicineUntilRound.patient,1207);
+ assert.deepEqual(recordBattleMedicineImmunity({className:'Rogue',playerSubclass:'Forensic Medicine'},patient,7).battleMedicineUsedOn,['patient']);
+ const start=advanceMinutes(newRestClock(),20);
+ const clock=settleBattleMedicineClock(advanceMinutes(start,10),start.totalMinutes,{patient:{investigator:first.battleMedicineUntilRound.patient}});
+ assert.deepEqual(battleMedicineEncounterRounds(clock,'patient'),{investigator:507});
+ assert.deepEqual(battleMedicineEncounterRounds(advanceMinutes(clock,51),'patient'),{});
+});
 test('Timed Battle Medicine immunity survives save and encounters without restarting',()=>{
  const start=advanceMinutes(newRestClock(),20);
  const end=advanceMinutes(start,10);
