@@ -7,6 +7,7 @@ import {initializeCombatants,buildTileMap} from '../src/lib/combatEngine';
 import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {executeEndTurn,endTurnRequest} from '../src/lib/rules/integration/nativeTurnBoundary';
 import {STRIKE_AFFLICTION} from '../src/lib/rules/integration/strikeAffliction';
+import {monsterGrabRequest,reviewedGrabWeapon} from '../src/lib/rules/integration/monsterGrab';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {planCampaignAfflictionAdvance} from '../src/lib/campaigns/campaignAfflictions';
 
@@ -20,6 +21,7 @@ const fixtures=[
  ["pathfinder-monster-core:A4VgQIHsqJKssQOM",4,6,36],
  ["pathfinder-monster-core:nFhAJSpbJz1w71EU",4,4,36],
  ["pathfinder-monster-core-2:cneF8jYlvluvLkZM",6,6,36],
+ ["pathfinder-monster-core:Rr1u6WvZEdPw1s6v",6,6,24],
 ] as const;
 for(const [root,first,second,max] of fixtures){
  const b=publishedAffliction(root)!;
@@ -38,6 +40,7 @@ for(const [root,first,second,max] of fixtures){
  const next=advancePersistentAfflictions(restored,'victim',6,()=> 'failure',s=>s,'poison',port);
  assert.deepEqual(hits,first?[first,second]:[second]);
  if(root.includes('4Sfn'))assert.ok(initial.conditions.some(c=>c.name==='Stupefied'&&c.value===1));
+ if(root.includes('Rr1u'))assert.ok(next.conditions.some(c=>c.name==='Enfeebled'&&c.value===2));
  if(root.includes('nFhA'))assert.ok(next.conditions.some(c=>c.name==='Stupefied'&&c.value===2));
  if(root.includes('A4Vg')||root.includes('cneF')){
   const third=advancePersistentAfflictions(next.conditions,'victim',12,()=> 'failure',s=>s,'poison',port);
@@ -80,6 +83,17 @@ for(const [root,first,second,max] of fixtures){
  if(first)assert.ok(bitten.state.find(c=>c.id===victim.id)!.currentHp<immune.state.find(c=>c.id===victim.id)!.currentHp);
  assert.ok(!immune.receipts[0].changes.some(c=>c.type===STRIKE_AFFLICTION));
  const bittenTarget=bitten.state.find(c=>c.id===victim.id)!;
+ if(root.includes('Rr1u')){
+  assert.ok(reviewedGrabWeapon(attacker,weapon));
+  const blocked=dispatchCombatAction(initialCombatantSnapshot([attacker,victim]),strikeRequest('no-clock',attacker.id,victim.id,weapon.id),0,{...g,strike:{...g.strike,nowSeconds:undefined}},{next:()=>0.9});
+  assert.ok(blocked.route.route!=='resolver'||blocked.route.result.status!=='completed');
+  const follow=dispatchCombatAction(bitten,monsterGrabRequest('reefclaw-grab',attacker.id,victim.id),bitten.revision,g,{next:()=>0.99});
+  assert.ok(follow.route.route==='resolver'&&follow.route.result.status==='completed',JSON.stringify(follow.route));
+  const held=follow.snapshot.state.find(c=>c.id===victim.id)!;
+  assert.ok(held.conditions.some(c=>['Grabbed','Restrained'].includes(c.name)&&c.sourceId===attacker.id));
+  assert.ok(held.conditions.some(c=>c.affliction));
+  assert.equal(follow.snapshot.state.find(c=>c.id===attacker.id)!.actionsRemaining,1);
+ }
  const turn=endTurnRequest('venom-boundary',victim.id);
  const turnState=initialCombatantSnapshot([attacker,bittenTarget]);
  const advanced=executeEndTurn(turnState,turn,{turnOwnerId:victim.id,round:1,encounterStartSeconds:600,encounterId:encounter.id},0,{next:()=>0.1});

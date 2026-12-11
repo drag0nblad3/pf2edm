@@ -65,6 +65,7 @@ const lowVenoms=[
  {"rootId":"pathfinder-monster-core:A4VgQIHsqJKssQOM","itemId":"egV0y60X9Okkmuoc","slug":"hunting-spider-venom","strikeId":"IUA7ZWVTepsameDv","name":"Hunting Spider Venom","level":1,"dc":16,"rounds":6,"text":"Saving Throw @Check[fortitude|dc:16]\nMaximum Duration 6 rounds\n\nStage 1 @Damage[1d4[poison]] damage and @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] (1 round)\n\nStage 2 @Damage[1d6[poison]] damage, Clumsy 1, and off-guard (1 round)\n\nStage 3 1d6 poison damage, Clumsy 2, and off-guard (1 round)","stages":[["d4","off-guard"],["d6","clumsy","off-guard"],["d6","clumsy-2","off-guard"]]},
  {"rootId":"pathfinder-monster-core:nFhAJSpbJz1w71EU","itemId":"bgr9Qyvp6pX1W3KQ","slug":"raktavarna-venom","strikeId":"HeSYt5jeXQwluP8x","name":"Raktavarna Venom","level":1,"dc":16,"rounds":6,"text":"Saving Throw @Check[fortitude|dc:16]\n\n\nMaximum Duration 6 rounds\n\nStage 1 @Damage[1d4[poison]] damage and Stupefied 1 (1 round)\n\nStage 2 @Damage[1d4[poison]] damage and Stupefied 2 (1 round)","stages":[["d4","stupefied"],["d4","stupefied-2"]]},
  {"rootId":"pathfinder-monster-core-2:cneF8jYlvluvLkZM","itemId":"zVDg72KpqmTWTtgS","slug":"doru-venom","strikeId":"6jXWp7OM7AukkRT3","name":"Doru Venom","level":1,"dc":16,"rounds":6,"text":"Saving Throw @Check[fortitude|dc:16]\n\n\nMaximum Duration 6 rounds\n\nStage 1 @Damage[1d6[poison]] damage (1 round)\n\nStage 2 @Damage[1d6[poison]] damage and Stupefied 1 (1 round)\n\nStage 3 @Damage[1d6[poison]] damage and Stupefied 2 (1 round)","stages":[["d6"],["d6","stupefied"],["d6","stupefied-2"]]},
+ {"rootId":"pathfinder-monster-core:Rr1u6WvZEdPw1s6v","itemId":"We6LladGR4C687q0","slug":"reefclaw-venom","strikeId":"oGR3hLNhUlAR66Kw","name":"Reefclaw Venom","level":1,"dc":17,"rounds":4,"text":"Saving Throw @Check[fortitude|dc:17]\n\n\nMaximum Duration 4 rounds\n\nStage 1 @Damage[1d6[poison]] damage and Enfeebled 1 (1 round)\n\nStage 2 @Damage[1d6[poison]] damage and Enfeebled 2 (1 round)","stages":[["d6","enfeebled"],["d6","enfeebled-2"]],"attackEffects":["grab","reefclaw-venom"]},
 ] as const;
 export const isLowVenomRoot=(rootId:string)=>lowVenoms.some(s=>s.rootId===rootId);
 function lowVenomReview(s:typeof lowVenoms[number]):ReviewedAfflictionOperations{
@@ -87,9 +88,10 @@ export function publishedAffliction(rootId:string){
  const venom=lowVenoms.find(s=>s.rootId===rootId);
  if(venom){
   const root=lookupCreature(rootId);
-  if(!root||root.level!==venom.level||root.abilities.filter(a=>a.name===venom.name&&a.action==='passive'&&a.actions===null&&a.slug===venom.slug&&a.text===venom.text&&JSON.stringify(a.traits)===JSON.stringify(['poison'])).length!==1||root.strikes.filter(w=>w.id===venom.strikeId&&w.attackEffects.length===1&&w.attackEffects[0]===venom.slug).length!==1)return;
+  const attackEffects='attackEffects' in venom?venom.attackEffects:[venom.slug];
+  if(!root||root.level!==venom.level||root.abilities.filter(a=>a.name===venom.name&&a.action==='passive'&&a.actions===null&&a.slug===venom.slug&&a.text===venom.text&&JSON.stringify(a.traits)===JSON.stringify(['poison'])).length!==1||root.strikes.filter(w=>w.id===venom.strikeId&&JSON.stringify(w.attackEffects)===JSON.stringify(attackEffects)).length!==1)return;
   const {rootId:venomRootId,itemId,slug,strikeId}=venom;
-  return {source:{rootId:venomRootId,itemId,slug,strikeId},save:'fortitude' as const,dc:venom.dc,review:lowVenomReview(venom),traits:['poison'] as readonly string[],sourceLevel:venom.level};
+  return {source:{rootId:venomRootId,itemId,slug,strikeId,attackEffects},save:'fortitude' as const,dc:venom.dc,review:lowVenomReview(venom),traits:['poison'] as readonly string[],sourceLevel:venom.level};
  }
  if(rootId===waspSource.rootId){
   const root=lookupCreature(rootId);
