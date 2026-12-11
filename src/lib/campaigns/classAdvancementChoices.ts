@@ -39,7 +39,8 @@ export function mandatoryClassChoiceOptions(pc:CharacterSheet,level:number):Tagg
    const flag=fighterFlag(g);
    return flag&&g.sourceId?[{sourceId:g.sourceId,flag,label:g.name,options:[...FIGHTER_WEAPON_GROUPS]}]:[];
  });
- return [...fighter,...taggedClassChoiceOptions(pc.className,level,pc.feats)];
+ const tagged=taggedClassChoiceOptions(pc.className,level,pc.feats);
+ return [...fighter.filter(o=>!tagged.some(t=>t.sourceId===o.sourceId)),...tagged];
 }
 /** Validate source, exact choice flag, and legal value before any stat projection. */
 export function resolveClassAdvancementChoices(pc:CharacterSheet,level:number,choices:readonly ClassAdvancementChoice[]=[]):

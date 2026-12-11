@@ -1,4 +1,3 @@
-import {CommanderTacticFolio} from './CommanderTacticFolio';
 import {TaggedClassChoiceFields} from './TaggedClassChoiceFields';
 import {recommendedWitchBook} from '../lib/pf2eBuilderData';
 import {
@@ -137,7 +136,6 @@ export function CharacterBuilderClassStep({context}: {context:CharacterBuilderVi
                 <p className="text-xs text-[#B4BAC6]">Animal Empathy and Plant Empathy are not implemented in this game, so Voice of Nature grants a 1st-level druid feat instead.</p>
                 <p className="text-xs text-[#B4BAC6]">Order grants {order.feat}, trained {order.skill}, and {order.spells.join(', ')}.</p>
               </div>}
-              {selectedClass.name==='Commander'&&<CommanderTacticFolio context={context}/>}
               {selectedClass.name==='Wizard'&&(
                 <div className="space-y-2 border-t border-white/10 pt-2">
                   <label className="block text-xs font-medium text-[#B4BAC6]">Arcane thesis
