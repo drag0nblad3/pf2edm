@@ -2,6 +2,8 @@ import type {AttributeKey,CharacterSheet,Combatant,CompanionProfile,ProficiencyR
 import {characterSourceRevision,classLevelFeatureRequirements} from '../../characterSourceFacts';
 import {exclusiveScopedEffect} from '../effects/sourceScopedEffects';
 import {ownsClassChoice} from '../imports/classChoiceAuthority';
+import {hasModification,constructBreakthroughOptions,constructRevolutionOptions,type ConstructBreakthrough,type ConstructRevolution} from './constructModificationChoices';
+export {constructBreakthroughOptions,constructRevolutionOptions,type ConstructBreakthrough,type ConstructRevolution} from './constructModificationChoices';
 
 export const CONSTRUCT_INNOVATION='class-features:o70O2FysDd7BS9e0';
 export const ADVANCED_CONSTRUCT_COMPANION='feats:cTR67ZKDD1EKntXw';
@@ -9,33 +11,12 @@ export const INCREDIBLE_CONSTRUCT_COMPANION='feats:58LYCoLrCzG2Ll8b';
 export const PARAGON_CONSTRUCT_COMPANION='feats:R5hdEbfKdIVAQs24';
 export type ConstructStage=0|1|2|3;
 export const REVOLUTIONARY_INNOVATION='class-features:tXbadIT3LzwuSR19';
-type PassiveInitial='accelerated-mobility'|'increased-size'|'wonder-gears';
-type PassiveBreakthrough='durable-construction'|'marvelous-gears'|'climbing-limbs'|'antimagic-construction';
-export type ConstructRevolution='flight-chassis'|'resistant-coating'|PassiveInitial|PassiveBreakthrough;
-type ModificationSlots={constructPrototype?:ConstructPrototypeChoice;constructBreakthrough?:ConstructBreakthrough;constructRevolution?:ConstructRevolution};
-function hasModification(a:ModificationSlots,mod:ConstructModification|PassiveBreakthrough){
- return a.constructPrototype?.modification===mod||a.constructBreakthrough===mod||a.constructRevolution===mod;
-}
-const passiveInitialOptions:readonly {value:PassiveInitial;label:string}[]=[{value:'accelerated-mobility',label:'Accelerated Mobility'},{value:'increased-size',label:'Increased Size'},{value:'wonder-gears',label:'Wonder Gears'}];
-const passiveBreakthroughOptions:readonly {value:PassiveBreakthrough;label:string}[]=[{value:'durable-construction',label:'Durable Construction'},{value:'marvelous-gears',label:'Marvelous Gears'},{value:'climbing-limbs',label:'Climbing Limbs'},{value:'antimagic-construction',label:'Antimagic Construction'}];
-export function constructRevolutionOptions(choice:ConstructPrototypeChoice|undefined,breakthrough?:string):{value:ConstructRevolution;label:string}[]{
- if(!choice)return [];
- const previous=constructBreakthroughOptions(choice).find(o=>o.value===breakthrough)?.value;
- const earlier:ModificationSlots={constructPrototype:choice,constructBreakthrough:previous};
- return [{value:'flight-chassis',label:'Flight Chassis'},{value:'resistant-coating',label:'Resistant Coating'},...passiveInitialOptions.filter(o=>!hasModification(earlier,o.value)),...passiveBreakthroughOptions.filter(o=>!hasModification(earlier,o.value)&&(o.value!=='marvelous-gears'||hasModification(earlier,'wonder-gears')))];
-}
 export function acquiredConstructRevolution(a:ConstructOwner):ConstructRevolution|undefined{
  if(!hasConstructRevolutionaryFeature(a))return;
  const row=a.feats?.find(f=>f.publishedFeatSourceId===REVOLUTIONARY_INNOVATION&&f.level===15);
  return constructRevolutionOptions(selectedConstructChoice(a),acquiredConstructBreakthrough(a)).find(o=>o.value===row?.extra)?.value;
 }
 export const BREAKTHROUGH_INNOVATION='class-features:78HIjRbGoONMpF31';
-export type ConstructBreakthrough=PassiveInitial|PassiveBreakthrough|'turret-configuration'|'advanced-weaponry-primary-entangling'|'advanced-weaponry-secondary-entangling';
-/** Embedded choices belong to the actual class feature, not invented item IDs. */
-export function constructBreakthroughOptions(choice:ConstructPrototypeChoice|undefined):{value:ConstructBreakthrough;label:string}[]{
- if(!choice)return [];
- return [{value:'durable-construction',label:'Durable Construction'},...(choice.modification==='wonder-gears'?[{value:'marvelous-gears' as const,label:'Marvelous Gears'}]:[]),{value:'climbing-limbs',label:'Climbing Limbs'},{value:'antimagic-construction',label:'Antimagic Construction'},{value:'advanced-weaponry-primary-entangling',label:'Advanced Weaponry — primary attack (Entangling Form)'},{value:'advanced-weaponry-secondary-entangling',label:'Advanced Weaponry — secondary attack (Entangling Form)'},...(choice.modification.startsWith('projectile-launcher-')?[{value:'turret-configuration' as const,label:'Turret Configuration'}]:[]),...passiveInitialOptions.filter(o=>o.value!==choice.modification)];
-}
 export function acquiredConstructBreakthrough(a:ConstructOwner):ConstructBreakthrough|undefined{
  const req=classLevelFeatureRequirements('Inventor',7)?.find(g=>g.sourceId===BREAKTHROUGH_INNOVATION);
  if(a.level<7||!req||!ownsConstructInnovation(a))return;
