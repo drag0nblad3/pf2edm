@@ -74,7 +74,7 @@ export function createMovementWindowHandler<S>(ports:MovementWindowPorts<S>):Eff
      const r=ports.finish?.(working,invocation,path,status,random);if(r){append(r);if(r.status==='disrupted')status='disrupted';}
      const position=ports.position(working,instance.actorId);
      if(status==='continue'&&ports.completionWindow&&position&&!same(position,path.points[0])){
-       const complete:RuleEvent={id:occurrenceId+':move-completion',type:'action.completed',transactionId:instance.rootId,actorId:instance.actorId,actionId:instance.actionId,targetIds:[],instance,data:{movementCompleted:true,...position}};
+       const complete:RuleEvent={id:occurrenceId+':move-completion',type:'movement.completed',transactionId:instance.rootId,actorId:instance.actorId,actionId:instance.actionId,targetIds:[],instance,data:{movementCompleted:true,...position}};
        if(ports.candidates(working,action,complete).length){
         events.push(complete);
         const resolution=driver.open(working,action,complete,random,schedule).resolution as EventResolution;
