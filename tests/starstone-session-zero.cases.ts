@@ -34,7 +34,8 @@ assert.equal(hero('harsk').companions?.length??0,0,'Harsk has no companion, rega
 assert.equal(hero('ezren').wizardThesis,'Experimental Spellshaping');
 assert.equal(hero('lini').shield?.name,'Buckler');
 assert.equal(hero('sajan').subclass,'Tiger Stance');
-assert.equal(hero('feiya').subclass,'The Resentment');
+// Native preset uses the canonical patron choice including its tradition.
+assert.equal(hero('feiya').subclass,'The Resentment (Occult)');
 const tutorial=INITIAL_SESSION_ZERO;
 assert.equal(tutorial.sessionNumber,0);
 assert.deepEqual(tutorial.levelRange,{min:1,max:1});
@@ -186,6 +187,13 @@ import {commitCampaignLevelUp,reviewCampaignLevelUp} from '../src/lib/campaigns/
 import type {ExplorationHotspot,SessionNode} from '../src/types/pf2e';
 import {bestChallengeActor,resolveChallengeCheck} from '../src/lib/campaigns/challengeChecks';
 import {infiltrationApproachCheck,rollChaseApproach} from '../src/lib/campaigns/infiltrationSkillChecks';
+import {initializeEncounterWithExploration} from '../src/lib/rules/combat/encounterInitialization';
+import {buildTileMap,getPf2eDistanceFt} from '../src/lib/rules/combat/gridGeometry';
+import {computeReachableCells} from '../src/lib/rules/combat/reachability';
+import {initialCombatantSnapshot,dispatchCombatAction,moveRequest,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {planGroundMovement} from '../src/lib/rules/integration/groundMovement';
+import {strikePilotIssues} from '../src/lib/rules/integration/atomicStrike';
+import {hazardSearchChoices,attemptHazardSearch,prepareHazardDisable,attemptCampaignHazardDisable} from '../src/lib/campaigns/hazardSearch';
 
 // One ordinary route through Sessions 0–2 with the actual default roster.
 // Combat and social challenge receipts are fixtures, NOT resolver evidence.
@@ -198,6 +206,81 @@ import {infiltrationApproachCheck,rollChaseApproach} from '../src/lib/campaigns/
   assert.equal(party.length,4);
   assert.ok(party.every(pc=>pc.level===session.levelRange.min));
   assert.equal(sessionLaunchIssue(state,session,party),undefined,session.id);
+  // Actual tutorial map, actual roster, deterministic ordinary PC turn.
+  // No invented statistics, teleported actors, or fabricated damage.
+  if(number===0){
+   const node=session.nodes['node-s0-training'];
+   assert.ok(node.type==='combat');
+   const encounter=node.encounter;
+   const initialized=initializeEncounterWithExploration(party,encounter,[], 'none',[],{next:()=>.5});
+   const tileMap=buildTileMap(encounter.terrainTiles??[]);
+   let snapshot=initialCombatantSnapshot(initialized.combatants);
+   const valeros=snapshot.state.find(a=>a.sourceCharacterId==='iconic-valeros');
+   const target=snapshot.state.find(a=>a.side==='enemy');
+   assert.ok(valeros&&target,'Tutorial must spawn the actual fighter and automaton');
+   assert.equal(snapshot.state.filter(a=>a.side==='enemy').length,1);
+   const geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[...(encounter.lightSources??[]),...initialized.extraLightSources],darknessZones:encounter.darknessZones??[],round:1,turnOwnerId:valeros.id,defensiveWindows:true,outcomeWindows:true}};
+   let moved=0;
+   for(let step=0;step<2;step++){
+    const actor=snapshot.state.find(a=>a.id===valeros.id)!;
+    const distance=(x:number,y:number)=>getPf2eDistanceFt(x,y,target.x,target.y);
+    const weapon=actor.weapons.find(w=>!w.isRanged&&strikePilotIssues(snapshot.state,actor.id,target.id,w.id,geometry.strike,'ordinary',1).length===0);
+    if(weapon)break;
+    const choices=[...computeReachableCells(actor,encounter,tileMap,snapshot.state,'stride')].flatMap(([key,cell])=>{
+     const [x,y]=key.split(',').map(Number);
+     if(cell.cost<=0||distance(x,y)>=distance(actor.x,actor.y))return [];
+     const plan=planGroundMovement(snapshot.state,actor.id,'stride',x,y,geometry,cell.path);
+     return plan.route==='resolver'?[{x,y,path:cell.path}]:[];
+    }).sort((a,b)=>distance(a.x,a.y)-distance(b.x,b.y));
+    const destination=choices[0];
+    assert.ok(destination,'No native approach to the tutorial automaton');
+    const result=dispatchCombatAction(snapshot,moveRequest('early-tutorial-move-'+step,actor.id,'stride',destination.x,destination.y,destination.path),snapshot.revision,geometry,{next:()=>.99});
+    assert.equal(result.route.route,'resolver');
+    if(result.route.route!=='resolver')throw Error('Tutorial Stride not native');
+    assert.equal(result.route.result.status,'completed');
+    snapshot=result.snapshot;
+    const after=snapshot.state.find(a=>a.id===actor.id)!;
+    assert.equal(after.actionsRemaining,actor.actionsRemaining-1);
+    assert.deepEqual([after.x,after.y],[destination.x,destination.y]);
+    moved++;
+   }
+   const actor=snapshot.state.find(a=>a.id===valeros.id)!;
+   const choices=actor.weapons.filter(w=>!w.isRanged);
+   const weapon=choices.find(w=>strikePilotIssues(snapshot.state,actor.id,target.id,w.id,geometry.strike,'ordinary',1).length===0);
+   assert.ok(moved>0,'Tutorial should demonstrate ordinary movement');
+   assert.ok(weapon,'No native melee Strike: '+choices.map(w=>w.name+': '+strikePilotIssues(snapshot.state,actor.id,target.id,w.id,geometry.strike,'ordinary',1).join(', ')).join('; '));
+   const strike=dispatchCombatAction(snapshot,strikeRequest('early-tutorial-strike',actor.id,target.id,weapon.id),snapshot.revision,geometry,{next:()=>.99});
+   assert.equal(strike.route.route,'resolver');
+   if(strike.route.route!=='resolver')throw Error('Tutorial Strike not native');
+   assert.equal(strike.route.result.status,'completed');
+   assert.equal(strike.snapshot.state.find(a=>a.id===actor.id)?.actionsRemaining,actor.actionsRemaining-1);
+   assert.ok(strike.snapshot.state.find(a=>a.id===target.id)!.currentHp<target.currentHp,'Native Strike must damage the automaton');
+  }
+  // Both real Session 2 hazard search locations; the spear is disarmed using
+  // the actual roster's owned toolkit and rank. No fabricated hero stats.
+  if(number===2){
+   const searchParty=party.map(pc=>({...pc,explorationActivity:'Search' as const}));
+   for(const sceneId of ['node-s2-sewer-culvert','node-s2-townhouse-entry']){
+    const scene=session.nodes[sceneId];assert.ok(scene.type==='exploration');
+    const empty={states:{},flags:[]};
+    const choices=hazardSearchChoices(scene,empty,searchParty,{});
+    assert.ok(choices?.actors.length,sceneId+' no eligible Search actor');
+    const scout=choices.actors[0];
+    const found=attemptHazardSearch(scene,empty,searchParty,{},scout.id,()=>20);
+    assert.ok(found?.discovered,sceneId+' discovery failed');
+    const state={states:{[found.placementId]:found.state},flags:[found.flag]};
+    assert.equal(attemptHazardSearch(scene,state,searchParty,{},scout.id,()=>{throw Error('Repeated discovery consumed a die');}),undefined);
+    if(sceneId==='node-s2-townhouse-entry'){
+     // Trusted access/trigger authority supplied by this boundary fixture.
+     const authority={accessAndToolkitReady:true,triggerSettlementReady:true};
+     const disabler=party.find(pc=>prepareHazardDisable(scene,state,pc,{},authority));
+     assert.ok(disabler,'Default party lacks legal spear disable with toolkit');
+     const disabled=attemptCampaignHazardDisable(scene,state,disabler,{},authority,'early-spear-disable',()=>20);
+     assert.equal(disabled?.state.phase,'disabled');
+     assert.equal(attemptCampaignHazardDisable(scene,{...state,states:{[found.placementId]:disabled!.state}},disabler,{},authority,'early-spear-repeat',()=>{throw Error('Disabled hazard rolled again');}),undefined);
+    }
+   }
+  }
   // Probe real authored social/physical approaches with the same legal
   // levelled roster that is about to launch, independently of the route chosen.
   for(const scene of Object.values(session.nodes)){
