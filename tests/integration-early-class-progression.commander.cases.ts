@@ -32,3 +32,110 @@ const toggled=toggleCommanderSquadmate(pc,party,explicit,'squad-1');
 assert.deepEqual(toggled.squadmateIds,[]);
 assert.deepEqual(encounterPartyDailyResources({...pc,daily:toggled},party).daily?.squadmateIds,[]);
 console.log('Commander source-owned folio, preparation, banner and squad selection regression passed.');
+
+
+import type {Combatant} from '../src/types/pf2e';
+import {defaultTaggedClassChoices} from '../src/lib/taggedClassChoices';
+import {projectCommanderBanner} from '../src/lib/rules/integration/commanderBanner';
+import {commanderTacticRequest,commanderTacticIssue,commanderPrepared,NAVAL_TRAINING,MOUNTAINEERING_TRAINING} from '../src/lib/rules/integration/commanderTactics';
+import {commanderTrainingSpeed,commanderTrainingCheckpointIssue} from '../src/lib/rules/integration/commanderTacticAuthority';
+import {reviewedSwimSpeed} from '../src/lib/rules/combat/waterMovement';
+import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
+import {advanceCombatOwnedEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+import {initialCombatantSnapshot,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {hero,enemy,geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+
+// Both training tactics are source-acquired, paid once by the Commander,
+// require consenting squadmates, and expire on the commander's next end.
+{
+ const draft=createRecommendedDraft('Commander',1);
+ const choices=defaultTaggedClassChoices('Commander',1);
+ const names=['Naval Training','Mountaineering Training','Gather to Me!','Shields Up!','Strike Hard!'];
+ draft.taggedClassChoices=choices.map((choice,i)=>({...choice,value:names[i]}));
+ const sheet=buildCharacterSheetFromDraft(draft);
+ const commander:Combatant={...hero,className:'Commander',feats:sheet.feats,commanderBanner:projectCommanderBanner(sheet),daily:{...sheet.daily,preparedTactics:names.slice(0,3),commanderSquadmateIds:['ally-character']}};
+ const ally:Combatant={...hero,id:'trained-ally',sourceCharacterId:'ally-character',x:0,y:1};
+ const stranger:Combatant={...ally,id:'stranger',sourceCharacterId:'stranger-character',x:0,y:2};
+ const encounter={...geometry.encounter,id:'commander-training'};
+ const g={...geometry,encounter,strike:{...geometry.strike,encounter}};
+ assert.ok(commanderPrepared(commander,NAVAL_TRAINING));
+ assert.ok(commanderPrepared(commander,MOUNTAINEERING_TRAINING));
+ let snapshot=initialCombatantSnapshot([commander,ally,stranger,{...enemy,x:7,y:7}]);
+ for(const actionId of [NAVAL_TRAINING,MOUNTAINEERING_TRAINING]){
+  const selection={commanderId:commander.id,actionId,bannerConfirmed:true,recipients:[{recipientId:commander.id},{recipientId:ally.id}]};
+  assert.equal(commanderTacticIssue(snapshot.state,selection,g.strike),undefined);
+  assert.ok(commanderTacticIssue(snapshot.state,{...selection,recipients:[...selection.recipients,{recipientId:stranger.id}]},g.strike));
+  const req=commanderTacticRequest('train:'+actionId,selection);
+  const out=dispatchCombatAction(snapshot,req,snapshot.revision,g,{next:()=>{throw Error('Training does not roll');}});
+  assert.equal(out.snapshot.receipts.at(-1)?.status,'completed',JSON.stringify(out.route));
+  snapshot=out.snapshot;
+  assert.equal(commanderTrainingSpeed(snapshot.state[0],actionId),20);
+  assert.equal(commanderTrainingSpeed(snapshot.state[1],actionId),20);
+  assert.equal(commanderTrainingSpeed(snapshot.state[2],actionId),undefined);
+  assert.equal(commanderTrainingCheckpointIssue(snapshot.state,snapshot.state[1]),undefined);
+ }
+ assert.equal(snapshot.state[0].actionsRemaining,1);
+ assert.equal(snapshot.state[1].actionsRemaining,3);
+ assert.equal(snapshot.state[1].reactionAvailable,true);
+ assert.equal(reviewedSwimSpeed(snapshot.state[1]),20);
+ assert.equal(movementAllowanceFt(snapshot.state[1],snapshot.state,'climb'),20);
+ const end=(actor:Combatant)=>advanceCombatOwnedEffects(actor,{kind:'turn',actorId:commander.id,boundary:'end'});
+ const afterEnd=end(snapshot.state[1]);
+ assert.equal(reviewedSwimSpeed(afterEnd),20);
+ assert.equal(reviewedSwimSpeed(end(afterEnd)),undefined);
+ assert.equal(commanderTrainingSpeed(end(afterEnd),MOUNTAINEERING_TRAINING),undefined);
+ assert.ok(commanderTrainingCheckpointIssue([ {...snapshot.state[0],feats:[]},...snapshot.state.slice(1)],snapshot.state[1]));
+}
+
+
+import {COORDINATING_MANEUVERS} from '../src/lib/rules/integration/commanderTactics';
+import {COMMANDER_BANNER_ITEM} from '../src/lib/rules/integration/commanderBanner';
+import {ordinaryCombatItems} from '../src/lib/combatCarriedItems';
+
+{
+ const draft=createRecommendedDraft('Commander',1);
+ const names=['Coordinating Maneuvers','Gather to Me!','Shields Up!','Strike Hard!','Reload!'];
+ draft.taggedClassChoices=defaultTaggedClassChoices('Commander',1).map((c,i)=>({...c,value:names[i]}));
+ const pc=buildCharacterSheetFromDraft(draft);
+ const held={...pc,inventory:pc.inventory?.map(i=>i.id===COMMANDER_BANNER_ITEM?{...i,carryState:'held' as const}:i)};
+ const commander:Combatant={...hero,className:'Commander',feats:pc.feats,commanderBanner:projectCommanderBanner(held),carriedItems:ordinaryCombatItems(held),heldItemHands:{[COMMANDER_BANNER_ITEM]:1},daily:{...pc.daily,preparedTactics:names.slice(0,3),commanderSquadmateIds:['ally']}};
+ const ally:Combatant={...hero,id:'ally',sourceCharacterId:'ally',x:0,y:1,actionsRemaining:0,reactionAvailable:false};
+ const encounter={...geometry.encounter,id:'coordinating-maneuvers'};
+ const g={...geometry,encounter,strike:{...geometry.strike,encounter}};
+ const state=[commander,ally,{...enemy,x:7,y:7}];
+ const selection={commanderId:commander.id,actionId:COORDINATING_MANEUVERS,bannerConfirmed:true,recipients:[{recipientId:ally.id,x:1,y:1}]};
+ assert.equal(commanderTacticIssue(state,selection,g.strike),undefined);
+ const result=dispatchCombatAction(initialCombatantSnapshot(state),commanderTacticRequest('coordinating-step',selection),0,g,{next:()=>0.5}).snapshot;
+ assert.equal(result.receipts[0]?.status,'completed');
+ assert.equal(result.state[0].actionsRemaining,2);
+ assert.equal(result.state[1].x,1);
+ assert.equal(result.state[1].actionsRemaining,0);
+ assert.equal(result.state[1].reactionAvailable,false);
+ assert.ok(commanderTacticIssue(state,{...selection,recipients:[{...selection.recipients[0],drilled:true}]},g.strike));
+ assert.ok(commanderTacticIssue(state,{...selection,recipients:[...selection.recipients,{recipientId:commander.id,x:1,y:0}]},g.strike));
+}
+
+
+import {PASSAGE_OF_LINES,projectAdjacentSwap} from '../src/lib/rules/integration/commanderTactics';
+{
+ const draft=createRecommendedDraft('Commander',1),names=['Passage of Lines','Gather to Me!','Shields Up!','Strike Hard!','Reload!'];
+ draft.taggedClassChoices=defaultTaggedClassChoices('Commander',1).map((c,i)=>({...c,value:names[i]}));
+ const pc=buildCharacterSheetFromDraft(draft);
+ const commander:Combatant={...hero,className:'Commander',feats:pc.feats,commanderBanner:projectCommanderBanner(pc),daily:{...pc.daily,preparedTactics:names.slice(0,3),commanderSquadmateIds:['first']}};
+ const first:Combatant={...hero,id:'first',sourceCharacterId:'first',x:0,y:1,conditions:[{name:'Prone'},{name:'Taking Cover'}]};
+ const second:Combatant={...hero,id:'second',sourceCharacterId:'second',x:1,y:1};
+ const encounter={...geometry.encounter,id:'passage-of-lines'},g={...geometry,encounter,strike:{...geometry.strike,encounter}};
+ const state=[commander,first,second,{...enemy,x:7,y:7}];
+ const selection={commanderId:commander.id,actionId:PASSAGE_OF_LINES,bannerConfirmed:true,recipients:[{recipientId:first.id,swapWithId:second.id}]};
+ assert.equal(commanderTacticIssue(state,selection,g.strike),undefined);
+ const result=dispatchCombatAction(initialCombatantSnapshot(state),commanderTacticRequest('swap-allies',selection),0,g,{next:()=>0.5}).snapshot;
+ assert.equal(result.receipts[0]?.status,'completed');
+ assert.equal(result.state[0].actionsRemaining,2);
+ assert.equal(result.state[1].x,1);assert.equal(result.state[2].x,0);
+ assert.equal(result.state[1].actionsRemaining,3);assert.equal(result.state[2].reactionAvailable,true);
+ assert.ok(result.state[1].conditions.some(c=>c.name==='Prone'));
+ assert.ok(!result.state[1].conditions.some(c=>c.name==='Taking Cover'));
+ assert.equal(projectAdjacentSwap([commander,{...first,conditions:[{name:'Immobilized'}]},second],first.id,second.id,g.strike),undefined);
+ assert.ok(commanderTacticIssue(state,{...selection,recipients:[{recipientId:second.id,swapWithId:first.id}]},g.strike));
+ assert.ok(commanderTacticIssue(state,{...selection,recipients:[...selection.recipients,{recipientId:commander.id,swapWithId:first.id}]},g.strike));
+}
