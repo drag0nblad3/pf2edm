@@ -105,10 +105,21 @@ export function immediateNativeFollowupHit(snapshot:CombatantSnapshot){
  if(c.ordinary!==true||c.hit!==true||c.weaponId!==weaponId||c.targetId!==targetId||!['success','criticalSuccess'].includes(String(c.degree))||h.data.degree!==c.degree||h.data.weaponId!==weaponId||h.targetIds.length!==1||h.targetIds[0]!==targetId||h.data.natural!==c.nat||h.data.total!==c.total)return;
  return {actorId,targetId,weaponId,receiptId:id};
 }
+function previousAttackEvidence(snapshot:CombatantSnapshot){
+ const r=snapshot.receipts.at(-1);
+ if(snapshot.pending||!r||r.revision!==snapshot.revision||r.status!=='completed')return;
+ const actor=snapshot.state.find(a=>a.id===r.request.actorId);
+ if(!actor)return;
+ const strikes=r.events.filter(e=>e.type==='check.before'&&e.actorId===actor.id&&e.data.kind==='attack'&&e.instance?.mode!=='reaction').flatMap(e=>{
+  const weaponId=e.data.weaponId,map=e.data.map;
+  return typeof weaponId==='string'&&typeof map==='number'&&Number.isSafeInteger(map)&&map>=0&&actor.weapons.some(w=>w.id===weaponId&&w.isRanged)?[{weaponId,map}]:[];
+ });
+ return {actorId:actor.id,strikes};
+}
 function geometryForSnapshot(snapshot:CombatantSnapshot,g:GroundGeometry,actionId?:string):GroundGeometry{
  const tileMap=projectBattlefieldTiles(g.encounter,snapshot.receipts,snapshot.state,g.tileMap);
  const physicalGroundCopies=actionId===PICKUP_PHYSICAL&&g.strike?projectExpendedPhysicalCopies(snapshot,g.encounter,g.strike.round):undefined;
- return {...g,tileMap,physicalGroundCopies,...(g.strike?{strike:{...g.strike,tileMap,immediateFollowupHit:actionId===IMPROVED_GRAB?immediateNativeFollowupHit(snapshot):undefined}}:{})};
+ return {...g,tileMap,physicalGroundCopies,...(g.strike?{strike:{...g.strike,tileMap,previousAttackEvidence:previousAttackEvidence(snapshot),immediateFollowupHit:actionId===IMPROVED_GRAB?immediateNativeFollowupHit(snapshot):undefined}}:{})};
 }
 export function previewBasicAction(snapshot: CombatantSnapshot, request: ActionRequest,geometry?:GroundGeometry) {
   return createLegacyAdapter(new MemoryRuleSnapshotStore(snapshot), geometry?createResolver(geometryForSnapshot(snapshot,geometry,request.actionId)):resolver, ownership).preview(request);
