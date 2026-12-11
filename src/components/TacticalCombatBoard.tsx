@@ -766,7 +766,7 @@ function useTacticalBoardController({
       publishTurnBoundary(result);
       return;
     }
-    if(nativeRegeneration){setPilotError('Native turn boundary unavailable; legacy advancement refused.');return;}
+    if(nativeRegeneration||combatants.some(a=>a.temporaryTerrain?.length)){setPilotError('Native turn boundary unavailable; legacy advancement refused.');return;}
     if(recovery&&!legacyRecovery){
       executeBoardDyingRecovery({activeCombatant,setCombatants,pushLog,handleEndTurn:()=>finishTurn(undefined,true)},recovery==='heroic');return;
     }

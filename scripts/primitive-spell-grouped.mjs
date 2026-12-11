@@ -1,3 +1,15 @@
+/** Source-owned target-trait DamageDice rules can add a separately typed packet. */
+function conditionalDicePackets(sys,review,rank,requireThat){
+ if(!review.conditionalDice)return [];
+ requireThat(review.conditionalDice===true&&Array.isArray(sys.rules)&&sys.rules.length>0&&sys.rules.length<=4,'Missing reviewed conditional dice rules');
+ return sys.rules.map(rule=>{
+  const m=typeof rule.diceNumber==='string'&&/^\(@spell\.level\*([1-9])\)([+-][0-9]+)$/.exec(rule.diceNumber);
+  const count=m?rank*Number(m[1])+Number(m[2]):rule.diceNumber;
+  const pred=rule.predicate;
+  requireThat(rule.key==='DamageDice'&&Object.keys(rule).every(k=>['key','damageType','diceNumber','dieSize','predicate','selector'].includes(k))&&rule.selector==='{item|_id}-damage'&&Number.isSafeInteger(count)&&count>0&&count<=100&&['d4','d6','d8','d10','d12'].includes(rule.dieSize)&&typeof rule.damageType==='string'&&Array.isArray(pred)&&pred.length===1&&typeof pred[0]==='string'&&['target:trait:holy','target:trait:unholy','target:trait:plant','target:trait:wood'].includes(pred[0]),'Unsupported conditional damage dice source');
+  return {formula:count+rule.dieSize,type:rule.damageType,recipientTrait:pred[0].slice('target:trait:'.length)};
+ });
+}
 export function groupedDamageProgram(review,sys,rank,check,requireThat,formulaParts,degrees){
  const branches=review.damageBranches,base=sys.level.value,interval=sys.heightening?.interval,source=sys.damage??{},height=sys.heightening?.damage??{};
  requireThat(Object.keys(branches).length===4&&degrees.every(d=>Object.hasOwn(branches,d))&&Number.isSafeInteger(interval)&&interval>0,'Invalid grouped attack review');
@@ -9,11 +21,16 @@ export function groupedDamageProgram(review,sys,rank,check,requireThat,formulaPa
   const f=(flat+steps*df)*multiplier;
   return {formula:(n+steps*dn)*multiplier+'d'+die+(f?'+'+f:''),type:p.type};
  };
+ const conditional=conditionalDicePackets(sys,review,rank,requireThat);
+ requireThat(!conditional.length||check.input.kind==='attack','Conditional damage dice require an attack program');
  const table={};
  for(const d of degrees){
   const b=branches[d];
   if(b===null){table[d]=[];continue;}
-  requireThat(b&&Array.isArray(b.packets)&&(b.packets.length||b.persistent?.length&&b.multiplier===1)&&new Set(b.packets).size===b.packets.length&&[.5,1,2].includes(b.multiplier),'Invalid degree packet selection');
+  const terrain=b.terrain;
+  const zone=terrain?{primitive:'effect.terrain-zone',input:{anchor:'target-space',difficult:false,duration:{boundary:'end',owner:'recipient',turn:'next'},damage:{formula:(terrain.baseDice+Math.floor((rank-base)/terrain.interval)*terrain.incrementDice)+'d'+terrain.die,type:terrain.type,trigger:'end-turn'}}}:undefined;
+  if(terrain)requireThat(check.input.kind==='attack'&&sys.duration?.value==="until the end of the target's next turn"&&!sys.duration.sustained&&[terrain.baseDice,terrain.die,terrain.incrementDice,terrain.interval].every(Number.isSafeInteger)&&terrain.baseDice>0&&terrain.incrementDice>=0&&terrain.interval>0&&Object.keys(terrain).length===5,'Unsupported reviewed fixed terrain rider');
+  requireThat(b&&Array.isArray(b.packets)&&(b.packets.length||b.persistent?.length&&b.multiplier===1||zone&&b.multiplier===1)&&new Set(b.packets).size===b.packets.length&&[.5,1,2].includes(b.multiplier),'Invalid degree packet selection');
   const persistent=(b.persistent??[]).map(p=>{
    if(p.sourceId){requireThat([.5,1,2].includes(p.multiplier),'Invalid structured persistent scaling');return {...row(p.sourceId,'persistent',p.multiplier===.5?1:p.multiplier),...(p.multiplier===.5?{persistentMultiplier:.5}:{})};}
    requireThat([p.baseDice,p.die,p.incrementDice,p.interval].every(Number.isSafeInteger)&&p.baseDice>0&&p.incrementDice>=0&&p.interval>0,'Invalid persistent rank formula');
@@ -21,8 +38,9 @@ export function groupedDamageProgram(review,sys,rank,check,requireThat,formulaPa
   });
   const before=b.before??[],link=b.persistentLifetime,after=b.after??[];
   requireThat(Array.isArray(before)&&(link?before.length===1&&before[0].primitive==='condition.apply'&&before[0].result==='condition-grant'&&before[0].input?.conditionId===link.conditionId&&before[0].input?.name===link.name&&link.kind==='prior-condition'&&persistent.length&&before[0].input?.duration&&!after.length:!before.length),'Invalid prior condition lifetime review');
-  requireThat(Array.isArray(after)&&after.every(leaf=>leaf.primitive==='condition.apply'&&(leaf.using==='persistent-grant'&&leaf.input?.lifetimeBinding?.kind==='prior-persistent'&&persistent.some(p=>p.type===leaf.input.lifetimeBinding.damageType)||!leaf.using&&leaf.input?.duration)),'Invalid grouped lifetime rider');
-  table[d]=[...before,{primitive:'damage.combat-application',...(link?{using:'condition-grant'}:{}),...(after.some(leaf=>leaf.using)?{result:'persistent-grant'}:{}),input:{recipient:'recipient',packets:b.packets.map(id=>row(id)),multiplier:b.multiplier,rounding:'whole-roll',...(persistent.length?{persistent}:{}),...(link?{lifetimeBinding:link}:{})}},...after];
+  requireThat(Array.isArray(after)&&after.every((leaf,i)=>leaf.primitive==='condition.apply'&&(leaf.using==='persistent-grant'&&leaf.input?.lifetimeBinding?.kind==='prior-persistent'&&persistent.some(p=>p.type===leaf.input.lifetimeBinding.damageType)||!leaf.using&&(leaf.input?.duration||['Frightened','Stunned','Prone','Sickened','Fatigued','Drained','Doomed'].includes(leaf.input?.name))||i>0&&leaf.using&&['effective-condition','prior-condition'].includes(leaf.input?.lifetimeBinding?.kind)&&!leaf.input.duration&&after.slice(0,i).some(parent=>parent.primitive==='condition.apply'&&parent.result===leaf.using&&parent.input?.recipient===leaf.input.recipient&&parent.input?.conditionId===leaf.input.lifetimeBinding.conditionId&&parent.input?.name===leaf.input.lifetimeBinding.name))),'Invalid grouped lifetime rider');
+  if(zone&&!b.packets.length&&!persistent.length){requireThat(!before.length&&!after.length&&!link,'Unsupported terrain-only branch');table[d]=[zone];continue;}
+  table[d]=[...(zone?[zone]:[]),...before,{primitive:'damage.combat-application',...(link?{using:'condition-grant'}:{}),...(after.some(leaf=>leaf.using)?{result:'persistent-grant'}:{}),input:{recipient:'recipient',packets:[...b.packets.map(id=>row(id)),...(b.packets.length?conditional:[])],multiplier:b.multiplier,rounding:'whole-roll',...(persistent.length?{persistent}:{}),...(link?{lifetimeBinding:link}:{})}},...after];
  }
  return [check,{primitive:'composition.branch',input:{on:check.result,branches:table}}];
 }
@@ -109,4 +127,14 @@ export function areaRiders(review,sys,rank,requireThat,steps){
  for(const [d,m] of Object.entries(rider.degrees))branches[d]=branches[d].map(leaf=>leaf.using==='shared-amount'?{...leaf,input:{...leaf.input,persistent:[{formula:String(rank*m),type:rider.type}]}}:leaf);
  const out=[save,{...table,input:{...table.input,branches}}];
  return rider.living?[amount,{primitive:'composition.branch',input:{when:{recipient:{trait:'living'}},then:out}}]:[amount,...out];
+}
+
+/** Exact reviewed fixed ground area: no recipient check or per-target fanout. */
+export function fixedGroundAreaRow(s,review,checkProgram,requireThat){
+ const sys=s.system,traits=sys.traits.value,cantrip=traits.includes('cantrip'),focus=traits.includes('focus'),attack=traits.includes('attack'),baseRank=sys.level.value,cost=Number(sys.time.value),rangeFt=Number.parseInt(sys.range.value);
+   const a=sys.area,t=review.areaTerrain,minutes=/^([1-9][0-9]*) minute(?:s)?$/.exec(sys.duration?.value??''),rounds=minutes?Number(minutes[1])*10:0;
+   requireThat(review.target==='area'&&a?.type==='burst'&&!a.details&&Number.isSafeInteger(a.value)&&a.value>0&&rangeFt>0&&sys.range.value===rangeFt+' feet'&&sys.target.value===''&&[1,2,3].includes(cost)&&!attack&&!sys.defense&&!sys.duration.sustained&&rounds>0&&rounds<=600&&!sys.requirements&&!sys.counteraction&&!Object.keys(sys.damage??{}).length&&!sys.heightening&&!Object.keys(sys.overlays??{}).length&&!sys.rules.length&&t.difficult===true&&Object.keys(t).length===1,'Unsupported fixed ground terrain source');
+   const steps=[{primitive:'effect.terrain-zone',input:{anchor:'cast-area',difficult:true,duration:{value:rounds,unit:'round'}}}],profiles={};
+   for(let rank=baseRank;rank<=10;rank++){checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;}
+   return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,area:{type:a.type,value:a.value},areaTerrain:true};
 }

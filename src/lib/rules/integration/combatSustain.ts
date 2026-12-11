@@ -200,7 +200,7 @@ export interface CompiledSustainChoice {recipientId:string;recipientName:string;
 export function compiledSustainChoices(state:readonly Combatant[],ownerId:string):CompiledSustainChoice[]{
  return state.flatMap(target=>target.defeated?[]:(target.compiledEffects?.groups??[]).flatMap(group=>{
   if(group.ownerId!==ownerId||group.duration.kind!=='sustained-turn'||group.duration.remainingEnds!==1)return [];
-  const member=target.compiledEffects!.modifiers.find(m=>m.groupId===group.id);
+  const member=target.compiledEffects!.modifiers.find(m=>m.groupId===group.id)??target.compiledEffects!.recurringHealing?.find(m=>m.groupId===group.id);
   if(!member)return [];
   return [{recipientId:target.id,recipientName:target.name,groupId:group.id,sourceId:group.sourceId,name:member.source.name,key:JSON.stringify([target.id,group.id])}];
  }));

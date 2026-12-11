@@ -6,9 +6,10 @@ import {previewCompiledEffectSpell,executeCompiledEffectSpell} from '../src/lib/
 import {directCaster,spellHero,saveEnemy,spellGeometry} from './rules-atomic-strike.spell-transactions.cases';
 import {resolveSpellEntry as resolvePrimitiveSpell} from '../src/lib/pf2eCompendium';
 import {primitiveSpellRow} from '../src/lib/rules/integration/primitiveSpellBinding';
+import {combatTerrainRoster,temporaryTerrainMovementKeys,validateCombatTerrainHistory} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
 import {compiledAreaSpellRequest,compiledEffectSpellRequest} from '../src/lib/rules/integration/atomicSpellEffect';
 // Shared area programs derive all recipients, including allies, from geometry.
-for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false,3],['Acidic Burst',1,'arcane',false,2],['Lightning Bolt',3,'arcane',false,4],['Pulverizing Cascade',3,'focus',true,5],['Breathe Fire',1,'arcane',false,2],['Fireball',3,'arcane',false,6],['Vomit Swarm',2,'arcane',false,2],['Vomit Swarm',3,'arcane',false,3]] as const){
+for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false,3],['Acidic Burst',1,'arcane',false,2],['Lightning Bolt',3,'arcane',false,4],['Pulverizing Cascade',3,'focus',true,5],['Breathe Fire',1,'arcane',false,2],['Fireball',3,'arcane',false,6],['Vomit Swarm',2,'arcane',false,2],['Vomit Swarm',3,'arcane',false,3],["Eagle's Cry",3,'arcane',false,4],["Eagle's Cry",5,'arcane',false,7],['Arrow Salvo',6,'arcane',false,8]] as const){
  const spell=resolvePrimitiveSpell(name,rank,tradition,2*rank-1,focus);
  const caster={...spellHero,level:2*rank-1,heroPoints:0,saves:{fortitude:0,reflex:0,will:0},currentHp:500,maxHp:500,focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:focus?'primal' as const:tradition,spellDC:30,slotsMax:focus?{}:{[rank]:1},slotsUsed:{},spells:focus?[]:[spell]}]};
  const foe={...saveEnemy,currentHp:500,maxHp:500,tempHp:0,immunities:[],resistances:[],weaknesses:[]},ally={...foe,id:'area-ally',side:'pc' as const,x:1,y:1};
@@ -29,6 +30,11 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
   assert.deepEqual(option.spell.saveOutcomes?.success.conditions,[]);
   for(const id of request.targetIds){const sick:Combatant['conditions'][number] | undefined=result.snapshot.state.find(c=>c.id===id)?.conditions.find(c=>c.name==='Sickened');assert.equal(sick?.value,1);assert.equal(sick?.spellDC,30);assert.deepEqual(sick?.counteractTarget,{kind:'spell',rank,dc:30});}
  }
+ if(name==="Eagle's Cry"){
+  assert.equal(option.spell.saveOutcomes?.success.conditions[0]?.value,1);
+  for(const id of request.targetIds){const hit:Combatant=result.snapshot.state.find((c:Combatant)=>c.id===id)!;assert.equal(hit.conditions.find(c=>c.name==='Frightened')?.value,2);assert.ok(hit.conditions.some(c=>c.name==='Fleeing'&&c.durationRounds===1));}
+ }
+ if(name==='Arrow Salvo')for(const id of request.targetIds)assert.ok(result.snapshot.state.find(c=>c.id===id)?.conditions.some(c=>c.name==='Prone'));
  if(request.targetIds.length>1)assert.equal(previewCompiledEffectSpell(initial,{...request,targetIds:request.targetIds.slice(1)},spellGeometry).allowed,false);
 }
 
@@ -104,4 +110,52 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
  assert.deepEqual(hit.conditions.filter(c=>c.name==='Persistent Damage').map(c=>[c.damageType,c.damageFormula]),[['bleed','2']]);
  assert.equal(spared.currentHp,undead.currentHp);assert.deepEqual(spared.conditions,[]);
  assert.equal(result.snapshot.state[0].actionsRemaining,1);
+}
+
+// Fixed ground areas are action-scoped: an empty battlefield location is legal,
+ // the spell is paid once, and no fabricated creature recipient enters the receipt.
+{
+ const spell=resolvePrimitiveSpell('Mud Pit',1,'arcane',1);
+ const caster={...spellHero,heroPoints:0,spellcasters:[{...directCaster,slotsMax:{1:1},slotsUsed:{},spells:[spell]}]};
+ const initial=initialCombatantSnapshot([caster]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option);assert.equal(option.spell.manualOnly,false);
+ const profile=primitiveSpellRow(option.spell,caster,3);assert.ok(profile?.areaTerrain);
+ const aim={x:saveEnemy.x,y:saveEnemy.y};
+ const request=compiledAreaSpellRequest('mud-pit:empty',{actorId:caster.id,optionKey:option.key,rank:1,actionCost:3},aim,initial.state,option.spell,spellGeometry)!;
+ assert.ok(request);assert.deepEqual(request.targetIds,[]);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+ assert.equal(previewCompiledEffectSpell(initial,{...request,targetIds:[caster.id]},spellGeometry).allowed,false);
+ assert.equal(previewCompiledEffectSpell(initial,{...request,choices:{...request.choices,areaAim:{x:-1,y:0}}},spellGeometry).allowed,false);
+ const cast=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});
+ assert.equal(cast.status,'completed',JSON.stringify(cast));
+ assert.equal(cast.snapshot.state[0].actionsRemaining,0);
+ assert.equal(cast.snapshot.state[0].spellcasters?.[0].slotsUsed[1],1);
+ const zones=combatTerrainRoster(cast.snapshot.state,spellGeometry.encounter);
+ assert.equal(zones.length,1);assert.equal(zones[0].difficult,true);assert.equal(zones[0].duration.remaining,10);
+ assert.ok(temporaryTerrainMovementKeys(cast.snapshot.state,spellGeometry.encounter,spellGeometry.tileMap)?.has(aim.x+','+aim.y));
+ validateCombatTerrainHistory(cast.snapshot.state,cast.snapshot.receipts,spellGeometry.encounter);
+}
+
+// A mixed zone has one placement, one shared damage roll and geometry-owned
+// recipient checks. Empty casts still leave the terrain, without fake targets.
+for(const rank of [3,4])for(const occupied of [false,true]){
+ const spell=resolvePrimitiveSpell('Cave Fangs',rank,'arcane',2*rank-1);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:2*rank-1,heroPoints:0,currentHp:100,maxHp:100,spellcasters:[{...directCaster,spellDC:30,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]}]};
+ const foe={...saveEnemy,x:6,y:6,zFt:0,currentHp:100,maxHp:100,tempHp:0,conditions:[],resistances:[],weaknesses:[],immunities:[]};
+ const ally={...foe,id:'cave-fangs-ally',x:7,side:'pc' as const};
+ const geometry={...spellGeometry,encounter:{...spellGeometry.encounter,gridWidth:10,gridHeight:10,ambientLight:'bright' as const},tileMap:new Map()};
+ const initial=initialCombatantSnapshot(occupied?[caster,foe,ally]:[caster]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option);const profile=primitiveSpellRow(option.spell,caster,2);assert.ok(profile?.areaTerrain&&!profile.terrainOnly);
+ const aim={x:6,y:6},request=compiledAreaSpellRequest('cave-fangs:'+rank+':'+occupied,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},aim,initial.state,option.spell,geometry)!;
+ assert.ok(request);assert.deepEqual(request.targetIds,occupied?[foe.id,ally.id]:[]);
+ assert.ok(previewCompiledEffectSpell(initial,request,geometry).allowed);
+ assert.equal(previewCompiledEffectSpell(initial,{...request,targetIds:occupied?[]:[caster.id]},geometry).allowed,false);
+ const cast=executeCompiledEffectSpell(initial,request,0,geometry,{next:()=>.01});
+ assert.equal(cast.status,'completed',JSON.stringify(cast));
+ assert.equal(cast.snapshot.state.find(a=>a.id===caster.id)?.actionsRemaining,1);
+ assert.equal(cast.snapshot.state.find(a=>a.id===caster.id)?.spellcasters?.[0].slotsUsed[rank],1);
+ for(const id of request.targetIds)assert.equal(cast.snapshot.state.find(a=>a.id===id)?.currentHp,100-2*(2*rank));
+ const zones=combatTerrainRoster(cast.snapshot.state,geometry.encounter);assert.equal(zones.length,1);assert.equal(zones[0].duration.remaining,10);
+ assert.ok(temporaryTerrainMovementKeys(cast.snapshot.state,geometry.encounter,geometry.tileMap)?.has('6,6'));
+ validateCombatTerrainHistory(cast.snapshot.state,cast.snapshot.receipts,geometry.encounter);
 }

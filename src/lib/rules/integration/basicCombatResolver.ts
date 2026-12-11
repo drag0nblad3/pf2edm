@@ -70,7 +70,7 @@ import {createWeaponReadyHandler} from './weaponReadiness';
 import { actorFor, actionIssues, validateBasicAction, payBasicAction, mutate as mutateCombatState, resourceSpendEligible, reviewedOrdinaryHealing, conditionTransitionWeapon, reviewedReadinessWeapon } from './basicCombatState';
 
 export function createResolver(geometry?:GroundGeometry){
- const mutate=(s:Readonly<Combatant[]>,c:StateChange)=>mutateCombatState(s,c,geometry?.strike?.regeneration,geometry?.strike,geometry?.tileMap);
+ const mutate=(s:Readonly<Combatant[]>,c:StateChange)=>mutateCombatState(s,c,geometry?.strike?.regeneration,geometry?.strike,geometry?.tileMap,geometry?.encounter);
 const localEffects=new EffectRegistry<Combatant[]>();
 localEffects.register(createWeaponParryHandler(geometry?.strike&&{encounterId:geometry.strike.encounter.id,turnOwnerId:geometry.strike.turnOwnerId}));
  localEffects.register(createEquipmentModeHandler(id=>registry.action(id),geometry?.strike?.turnOwnerId));
@@ -81,18 +81,18 @@ localEffects.register(createManipulateSequenceHandler(geometry,mutate,id=>regist
  if(i.action.definition.id===TREAT_POISON)return nativePoisonTreatmentEligible(state,i,g);
  if(i.action.definition.id===FIRST_AID)return nativeFirstAidEligible(state,i,g);
  if(i.action.definition.id===TREAT_CONDITION||i.action.definition.id===PREPARE_CONDITION)return nativeConditionTreatmentEligible(state,i,g);
+ if(i.action.definition.id===CLEAN_PENALTY)return cleanPenaltyEligible(state,i.action.context.actorId,i.action.context.targetIds[0],g);
  if(i.action.definition.id===BATTLE_MEDICINE)return nativeBattleMedicineEligible(state,i,g);
  if(combatRepairIds.includes(i.action.definition.id))return combatRepairEligible(state,i.action.context.actorId,i.action.context.targetIds[0],i.action.definition.id,i.action.context.facts['repair.assured']===true,g);
- if(i.action.definition.id===CLEAN_PENALTY)return cleanPenaltyEligible(state,i.action.context.actorId,i.action.context.targetIds[0],g);
  return i.action.definition.id===DOCKHAND_SWIG&&!!actor&&!!g&&!dockhandSwigIssue(actor,state,{encounterId:g.encounter.id,round:g.round},g.tileMap,geometry);
 }));
-localEffects.register(createPenaltyRecoveryHandler(geometry));
 localEffects.register(createCombatRepairHandler(geometry));
 localEffects.register(createBattleMedicineHandler(geometry));
 localEffects.register(createConditionTreatmentHandler(geometry));
 localEffects.register(createFirstAidHandler(geometry));
 localEffects.register(createPoisonTreatmentHandler(geometry));
 localEffects.register(createResuscitateHandler(geometry));
+localEffects.register(createPenaltyRecoveryHandler(geometry));
 localEffects.register(createExploitHandler(geometry,mutate));
 localEffects.register(createWandHandler(geometry,mutate));
 localEffects.register(createChaliceHandler(geometry,mutate));

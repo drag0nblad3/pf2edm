@@ -1,3 +1,4 @@
+import {compiledRegenerationPreventsDeath} from './compiledRegeneration';
 import {TOUGH_TO_KILL,guardianDiehardGrant,toughToKillProtection} from './guardianVitality';
 import {reviewedRecoveryLock} from './reviewedMutagenLifecycle';
 import {ownedRecoveryDcReduction} from '../imports/ownedVitalityRuntime';
@@ -63,7 +64,7 @@ export function settleDyingRecovery(actor:Combatant,degree:DegreeOfSuccess,regen
  const old=getConditionValue(actor,'Dying');
  if(!hasCondition(actor,'Dying')||actor.defeated)return {actor,value:old};
  const limit=deathThreshold(actor);
- const outcome=resolveRecovery(combatVitality(actor),degree,dyingMaximum(actor),regenerating);
+ const outcome=resolveRecovery(combatVitality(actor),degree,dyingMaximum(actor),regenerating||compiledRegenerationPreventsDeath(actor));
  const daily=toughToKillProtection(actor,outcome.dying,limit,old);
  const recovered=daily?{...outcome,dying:2,dead:false}:outcome;
  const value=Math.min(limit,recovered.dying);

@@ -13,15 +13,18 @@ export interface IlluminationGrant {
  magical:boolean;
  heldHands?:1;
  untilDailyPreparations?:true;
+ /** Original cast evidence; older saved lights remain valid but cannot be counteracted automatically. */
+ counteract?:{rank:number;dc:number};
 }
 export function illuminationGrant(c:ConditionInstance):IlluminationGrant|undefined{
  const g=c.illumination;
  if(c.name!=='Illumination'||!g||!g.ownerId||!c.applicationId||
     c.durationRounds!==undefined||c.expiresOnId!==undefined||c.expiresAt!==undefined)return;
  if(g.sourceId===TORCH_SOURCE&&g.brightRadiusFt===20&&g.dimRadiusFt===40&&!g.magical&&g.heldHands===1&&
-    !g.untilDailyPreparations&&Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds!>=0)return g;
+    !g.untilDailyPreparations&&g.counteract===undefined&&Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds!>=0)return g;
  if(g.sourceId===LIGHT_SOURCE&&[20,60].includes(g.brightRadiusFt)&&g.dimRadiusFt===2*g.brightRadiusFt&&g.magical&&
-    !g.heldHands&&g.untilDailyPreparations===true&&c.expiresAtSeconds===undefined)return g;
+    !g.heldHands&&g.untilDailyPreparations===true&&c.expiresAtSeconds===undefined&&
+    (g.counteract===undefined||Number.isSafeInteger(g.counteract.rank)&&g.counteract.rank>=1&&g.counteract.rank<=10&&Number.isSafeInteger(g.counteract.dc)&&g.counteract.dc>0&&g.brightRadiusFt===(g.counteract.rank>=4?60:20)))return g;
 }
 export function illuminationCondition(g:IlluminationGrant,applicationId:string,expiresAtSeconds?:number):ConditionInstance{
  const condition:ConditionInstance={name:'Illumination',sourceId:g.sourceId,applicationId,illumination:g,...(expiresAtSeconds!==undefined?{expiresAtSeconds}:{})};
