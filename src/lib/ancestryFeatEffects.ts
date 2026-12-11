@@ -21,7 +21,7 @@ export function ancestryTrainingPlan(base:Iterable<SkillKey>,heritage:readonly S
    if(locked.has(skill))replacements++;else locked.add(skill);
  }
  for(const row of ownedFixedAncestrySkillGrants(feats)){
-   if(locked.has(row.skill))replacements++;else locked.add(row.skill);
+   if(locked.has(row.skill)){if(row.replaceDuplicate!==false)replacements++;}else locked.add(row.skill);
  }
  for(const row of ancestryTrainingRows){
    if(!hasNativeAncestryFeat(feats,row.feat))continue;
@@ -211,7 +211,7 @@ const ancestryFixedBonusGrants:readonly AncestryBonusGrant[]=[
 ];
 export function ancestryFeatBonusGrants(feats:readonly ImportedFeat[],fallbackFeats:readonly AncestryBonusGrant[]=[]):AncestryBonusGrant[]{
  return [...[...ancestryFixedBonusGrants,...fallbackFeats].filter(g=>hasNativeAncestryFeat(feats,g.sourceFeat)).map(g=>({...g})),
-   ...ownedFixedAncestrySkillGrants(feats).map(row=>({name:row.grant,category:'Skill' as const,sourceFeat:row.feat}))];
+   ...ownedFixedAncestrySkillGrants(feats).flatMap(row=>[row.extra,...(row.secondExtra?[row.secondExtra]:[])].map(extra=>({name:row.grant,category:'Skill' as const,sourceFeat:row.feat,...(extra?{extra}:{})})))];
 }
 export function stepDamageDie(die:number,step:number):number{
  const steps=[4,6,8,10,12],i=steps.indexOf(die);
