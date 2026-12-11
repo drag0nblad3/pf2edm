@@ -1,3 +1,5 @@
+import type {ConstructBreakage} from '../../lib/rules/integration/constructVitality';
+import type {ConstructPrototypeChoice} from '../../lib/rules/integration/constructCompanion';
 import type { CompiledEffectState } from '../../lib/rules/effects/compiledEffects';
 import type { SourceScopedEffect } from '../../lib/rules/effects/sourceScopedEffects';
 import type { AttributeKey, SkillKey, SaveKey, ProficiencyRank, VisionType, ExplorationActivity, RangerTerrain } from './core';
@@ -79,6 +81,8 @@ export interface Combatant {
   focusPointsMax?: number;
   focusPointsCurrent?: number;
   focusSpells?: SpellEntry[];
+  /** Authorized attuned set; first source ID is the live primary. */
+  animistApparitions?:string[];
   /** Encounter-local Unleash Psyche opportunity and recovery clocks. */
   psychicPsyche?: import('../../lib/rules/integration/psychicPsyche').PsychicPsycheState;
   daily?: DailyResources;
@@ -183,6 +187,13 @@ export interface Combatant {
   defeated: boolean;
   // Minion, Eidolon & Animal Companion RAW fields
   companionKind?: CompanionKind;
+  constructPrototype?: ConstructPrototypeChoice;
+  constructAdvanced?:boolean;
+  constructStage?:import('../../lib/rules/integration/constructCompanion').ConstructStage;
+  constructBreakthrough?:import('../../lib/rules/integration/constructCompanion').ConstructBreakthrough;
+  constructRevolutionary?:boolean;
+  constructRevolution?:import('../../lib/rules/integration/constructCompanion').ConstructRevolution;
+  constructBreakage?: ConstructBreakage;
   masterCombatantId?: string;
   size?: 'Tiny' | 'Small' | 'Medium' | 'Large' | 'Huge' | 'Gargantuan';
   spaceSquares?: number;
@@ -246,6 +257,8 @@ export interface Combatant {
   unpackedItemIds?:string[];
   packedEquipmentLinks?:import('../../lib/combatCarriedItems').PackedEquipmentLink[];
   carriedItems?:import('../../lib/combatCarriedItems').CombatCarriedItem[];
+  weaponInnovation?:import('../../lib/rules/integration/inventorInnovation').WeaponInnovation;
+  commanderBanner?:import('../../lib/rules/integration/commanderBanner').CommanderBanner;
   arcaneBondItem?:import('../../lib/rules/spellcasting/wizardArcaneBond').ArcaneBondItem|null;
   /** Verified immutable inventory facts for supported live quantity changes. */
   combatBulkBasis?:import('../../lib/inventoryEncumbrance').CombatBulkBasis;
