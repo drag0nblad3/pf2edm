@@ -131,13 +131,14 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
 export function SessionHazardGate({context}:{context:ReturnType<typeof useSessionHazardInteraction>&{onRestoreRest:()=>void}}){
   if(context.hazardBusy)return <div role="status" className="p-6">Resolving optional hazard…</div>;
   if(context.noose){
-   const e=context.noose,a=e.snapshot.state[0];
+   const e=context.noose,a=e.snapshot.state.find(a=>a.sourceCharacterId===e.scoutId)!,owner=e.snapshot.state.find(a=>a.id===e.turnOwnerId)!;
    return <section className="p-4 space-y-3"><h2 className="font-bold">Web Lurker Noose · Round {e.round}</h2>
-    <p>{a.name} · {a.currentHp}/{a.maxHp} HP · {a.actionsRemaining} actions remaining</p>
-    <p>Grabbed and suspended. Escape DC 22. Each turn spent caught deals 1d6 bludgeoning damage.</p>
+    <p>{a.name} · {a.currentHp}/{a.maxHp} HP · Grabbed and suspended</p>
+    <p>{owner.name}’s turn · {owner.actionsRemaining} actions remaining · Noose HP {e.objectHp}/10</p>
+    <p>Escape DC 22. The scout takes 1d6 bludgeoning damage at the end of each of their turns. Allies can Strike the webbing from the safe ledge.</p>
     <p role="status">{context.hazardMessage}</p>
     <div className="flex flex-wrap gap-2">{context.nooseActions.map(({action,label})=><button key={JSON.stringify(action)} className="rounded border p-2" onClick={()=>void context.handleNoose(action)}>{label}</button>)}</div>
-    {!context.nooseActions.length&&<p>The scout cannot act. Ally rescue and destruction of the mechanism are not yet integrated.</p>}
+    {!context.nooseActions.length&&<p>No conscious rescuer can act. Reload the last rest if the encounter cannot continue.</p>}
     <button className="rounded border p-2" onClick={context.onRestoreRest}>Reload last rest</button></section>;
   }
   if(context.complex){
