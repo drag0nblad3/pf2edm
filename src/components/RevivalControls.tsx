@@ -26,7 +26,7 @@ export function RevivalControls({context}:{context:TacticalBoardViewContext}){
    {canAssure&&<label className="flex items-center gap-1 text-white"><input type="checkbox" checked={useAssured} onChange={e=>setAssured(e.target.checked)}/> Assurance</label>}
    <button type="button" disabled={!allowed||!willing} className="rounded bg-[#D4A24C] text-[#11141B] disabled:opacity-50 px-2 py-2 font-semibold" onClick={()=>{
     dispatchBoardTransaction(resuscitateRequest('board:revive:'+(++pilotSequence.current),actor.id,patient.id,willing,useAssured),boardStrikeGeometry());
-    setWilling(false);
+    setWillingPatient('');
    }}>Attempt revival</button>
    {!allowed&&<p className="text-[#B4BAC6]">No legal revival: check adjacency, toolkit, actions, immunity and supported resources.</p>}</>:<p className="text-[#B4BAC6]">No recent ordinary death within the three-round window.</p>}
  </section>;
