@@ -45,7 +45,7 @@ const focused=initialCombatantSnapshot([{...performer,feats:[...performer.feats!
 assert.equal(perform(focused,.45).snapshot.state[1].conditions.some(k=>k.name==='Fascinated'),true);
 
 // Shared roll and independent observer/history effects, through the real resolver.
-import {createDiversionRequest,diversionAlertDC} from '../src/lib/rules/integration/createDiversion';
+import {createDiversionRequest,diversionAlertDC,distractingPerformanceRequest} from '../src/lib/rules/integration/createDiversion';
 import {detectionFor} from '../src/lib/rules/combat/stealthDetection';
 const trickster={...bonActor,skills:{deception:10},skillRanks:{deception:2},feats:[]} as Combatant;
 const sharp={...bonTarget,id:'sharp',perception:15};
@@ -97,3 +97,26 @@ const legacyStep=applyCombatActionDebit(legacyStart,planCombatActionDebit(legacy
 assert.equal(detectionFor(legacyStep[0].conditions,bonTarget.id),'hidden');
 const legacyHide=applyCombatActionDebit(legacyStart,planCombatActionDebit(legacyStart,trickster.id,1,0,'hide')!);
 assert.equal(detectionFor(legacyHide[0].conditions,bonTarget.id),'hidden');
+
+const lengthy={...trickster,feats:[socialFeat('Lengthy Diversion','Skill',1)]};
+const extended=dispatchCombatAction(initialCombatantSnapshot([lengthy,bonTarget,sharp]),createDiversionRequest('lengthy',lengthy.id,[bonTarget.id,sharp.id]),0,bonGeometry,{next:()=>.99}).snapshot;
+assert.equal(extended.state[0].conditions.find(c=>c.name==='Hidden'&&c.vsId===bonTarget.id)?.durationRounds,2);
+assert.equal(extended.state[0].conditions.find(c=>c.name==='Hidden'&&c.vsId===sharp.id)?.durationRounds,2);
+const extendedBreak=applyCombatActionDebit(extended.state,planCombatActionDebit(extended.state,lengthy.id,1)!);
+assert.equal(detectionFor(extendedBreak[0].conditions,bonTarget.id),'observed');
+const dancing={...performer,feats:[socialFeat('Distracting Performance','Skill',2)]};
+const ally={...trickster,id:'ally',x:1,y:2};
+const allyStart=initialCombatantSnapshot([dancing,ally,bonTarget,sharp]);
+const allyRequest=distractingPerformanceRequest('distract-ally',dancing.id,ally.id,[bonTarget.id,sharp.id]);
+const allyDone=dispatchCombatAction(allyStart,allyRequest,0,bonGeometry,{next:()=>.45}).snapshot;
+assert.equal(allyDone.state[0].actionsRemaining,2);
+assert.equal(allyDone.state[1].actionsRemaining,3);
+assert.equal(detectionFor(allyDone.state[0].conditions,bonTarget.id),'observed');
+assert.equal(detectionFor(allyDone.state[1].conditions,bonTarget.id),'hidden');
+assert.equal(detectionFor(allyDone.state[1].conditions,sharp.id),'observed');
+assert.equal(allyDone.state[1].conditions.find(c=>c.name==='Hidden')?.expiresOnId,ally.id);
+assert.equal(allyDone.state[2].conditions.find(c=>c.name==='Diversion Alert')?.vsId,dancing.id);
+const afterAllyAction=applyCombatActionDebit(allyDone.state,planCombatActionDebit(allyDone.state,ally.id,1)!);
+assert.equal(detectionFor(afterAllyAction[1].conditions,bonTarget.id),'observed');
+const noAlly=dispatchCombatAction(allyStart,distractingPerformanceRequest('invalid-recipient',dancing.id,bonTarget.id,[sharp.id]),0,bonGeometry,{next:()=>{throw Error('invalid recipient must not roll');}}).snapshot;
+assert.equal(noAlly.state[0].actionsRemaining,3);
