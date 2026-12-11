@@ -1,3 +1,4 @@
+import {actorVerifiedArmorClassBasis} from './stagedEquipmentModifiers';
 import {prepareTemporaryMutagenGrant,temporaryMutagenSkillRules} from './temporaryMutagenSkills';
 import {canApplyBestialMutagen} from './mutagenWeapons';
 import {canApplyCognitiveMutagen} from '../../inventoryEncumbrance';
@@ -134,6 +135,7 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   if(reviewedMutagen(item.equipmentSourceId)?.family==='bestial'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||!canApplyBestialMutagen(recipient)))return 'Bestial mutagen requires verified unarmed attack statistics and elapsed clock';
   if(reviewedMutagen(item.equipmentSourceId)?.family==='bendy-arm'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0))return 'Bendy-Arm requires a trusted elapsed clock';
   if(reviewedMutagen(item.equipmentSourceId)?.family==='serene'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||!recipient.sourceCharacterId||recipient.companionKind||recipient.masterCombatantId))return 'Serene requires a trusted clock and independent player statistic owner';
+  if(reviewedMutagen(item.equipmentSourceId)?.family==='drakeheart'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||!actorVerifiedArmorClassBasis(recipient)))return 'Drakeheart requires verified worn AC and elapsed clock';
   // Other polymorph owners and Mutagenist exceptions need their own independent authority.
   if(reviewedMutagen(item.equipmentSourceId)?.family==='quicksilver'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||sharedHpPartner(state,recipient)||!Number.isSafeInteger(recipient.level)||recipient.level!<1||recipient.level!>20||recipient.currentHp<=0||hasCondition(recipient,'Confused')))return 'Quicksilver requires a trusted clock, living recipient and independent HP pool';
   if(reviewedMutagen(item.equipmentSourceId)?.family==='juggernaut'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||sharedHpPartner(state,recipient)))return 'Juggernaut requires a trusted elapsed clock and independent HP pool';
