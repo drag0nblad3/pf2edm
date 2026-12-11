@@ -1,3 +1,4 @@
+import {retuneInnovation} from './rules/integration/inventorUnstable';
 import {ownsSkinIkon,skinAttunements} from './rules/imports/scopedClassRules';
 import {reconcileDailyOwnedResources,recoverDailyOwnedResources} from './rules/integration/dailyOwnedResources';
 import {companionHp} from './campaigns/companionVitality';
@@ -281,7 +282,7 @@ export function ensureDailyResources(pc: CharacterSheet): DailyResources {
 
 /** After a night's rest: vials and staff charges come back. */
 export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources | undefined): DailyResources {
-  const d = ensureDailyResources({ ...pc, daily });
+  const d = retuneInnovation(pc,ensureDailyResources({ ...pc, daily }))!;
   // Continuing to wear an invested item consumes a slot in the new day.
   d.investmentsUsed = activeInvestmentCount(pc);
   if (d.vials) d.vials = { ...d.vials, current: d.vials.max };

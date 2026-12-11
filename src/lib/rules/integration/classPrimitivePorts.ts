@@ -1,3 +1,7 @@
+import {EXPLODE,wieldedInnovation} from './inventorInnovation';
+import {explodeRecipient,explodeCover} from './inventorExplode';
+import {nativePrimitiveSharedRoll} from './nativePrimitiveSharedRoll';
+import {nativePrimitiveDamage} from './nativePrimitiveDamage';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,RuleSource} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
@@ -22,8 +26,11 @@ export function classPrimitivePorts(lookup:(id:string)=>ActionDefinition|undefin
   return getTargetVisibilityState(target,origin,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state!=='hidden';
  }
  const save=nativePrimitiveSave(lookup,(state,origin,target,source,statistic)=>
+  source.id===EXPLODE&&statistic==='reflex'&&g&&explodeRecipient(state,origin,target,g)?{ordinaryRollAuthorized:true,dc:origin.classDC!,extra:explodeCover(origin,target,g)}:
   statistic==='will'&&eligible(state,origin.id,target.id,source)?{ordinaryRollAuthorized:true,dc:origin.classDC!}:undefined,g);
  const condition=nativePrimitiveCondition(lookup,eligible,(_state,originId)=>g&&g.turnOwnerId===originId&&g.encounter.id?
   {kind:'combat',encounterId:g.encounter.id,turnOwnerId:originId,phase:'during-turn',turnCapOnly:true}:undefined);
- return {save,condition};
+ const sharedRoll=nativePrimitiveSharedRoll(lookup,(state,originId,source,formula)=>{const a=state.find(c=>c.id===originId);return source.id===EXPLODE&&formula==='2d6'&&a&&wieldedInnovation(a)?Math.max(2,a.level)+'d6':undefined;});
+ const damage=nativePrimitiveDamage(lookup,(state,origin,target,source)=>source.id===EXPLODE&&g&&explodeRecipient(state,origin,target,g)?{ordinarySettlementAuthorized:true,turnOwnerId:g.turnOwnerId}:undefined);
+ return {save,condition,sharedRoll,damage};
 }

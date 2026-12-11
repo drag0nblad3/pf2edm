@@ -99,6 +99,7 @@ const definitions: TraitDefinition[] = [
   m('brandish',action,2,[['brandish-requirement','A']]),
   m('transcendence',action,2,[['transcendence-permission','D']]),
   m('tactic',action,2,[['tactic-permission','D']]),
+  m('unstable',action,2,[['unstable-permission','D']]),
   ...['backstabber','backswing','propulsive','brutal','concussive','kickback','twin','splash','razing'].map(id=>m(id,weapon,2,[['weapon-'+id,'C']])),
   ...['parry','combination','modular','free-hand','tethered','concealable','attached'].map(id=>m(id,weapon,2,[['weapon-'+id,'A']])),
   ...['invested','focused','cursed','apex','mutagen','comfort','flexible','bulwark','noisy','expandable'].map(id=>m(id,all,2,[['item-'+id,'D']])),

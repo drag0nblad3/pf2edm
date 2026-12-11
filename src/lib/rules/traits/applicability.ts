@@ -34,6 +34,7 @@ export interface ActionTraitFacts {
   readonly stanceAvailable?:boolean;
   readonly transcendenceAvailable?:boolean;
   readonly tacticAvailable?:boolean;
+  readonly unstableAvailable?:boolean;
 }
 export function actionTraitRequirements(traits:TraitSet,facts:ActionTraitFacts):readonly TraitRequirement[]{
   if(traits.inputs.some(t=>t.scope!=='action')) throw Error('Action trait requirements need an action binding');
@@ -57,6 +58,7 @@ export function actionTraitRequirements(traits:TraitSet,facts:ActionTraitFacts):
     add('stance:cooldown',facts.stanceAvailable,'A stance action cannot be repeated until its one-round cooldown expires.');
   }
   if(hasTrait(traits,'transcendence')) add('transcendence:source',facts.transcendenceAvailable,'Transcendence requires an empowered owned ikon and available round use.');
+  if(hasTrait(traits,'unstable')) add('unstable:source',facts.unstableAvailable,'Unstable actions require a functioning innovation.');
   if(hasTrait(traits,'tactic')) add('tactic:source',facts.tacticAvailable,'Tactics require an acquired prepared tactic and a visible banner.');
   return checks;
 }

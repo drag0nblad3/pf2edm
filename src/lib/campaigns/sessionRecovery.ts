@@ -1,3 +1,4 @@
+import {retuneInnovation} from '../rules/integration/inventorUnstable';
 import {partyRecoveryToolkit,repairPractitionerEligible} from './recoveryToolkits';
 import {toolkitCheckModifier} from '../equipmentToolkits';
 import {recoverOwnedCompanion} from '../pf2eCompanions';
@@ -85,10 +86,13 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
   const runParallel10MinRecovery = (busyPcId?: string): string[] => {
     const notes: string[] = [];
     const gained: string[] = [];
+    const retuning=eligible.filter(p=>p.id!==busyPcId&&retuneInnovation(p,partyDaily[p.id])!==partyDaily[p.id]);
+    const retuningIds=new Set(retuning.map(p=>p.id));
+    if(retuning.length){setPartyDaily(prev=>{const next={...prev};for(const p of retuning)next[p.id]=retuneInnovation(p,prev[p.id])??prev[p.id];return next;});notes.push(retuning.map(p=>p.name).join(', ')+' retune innovation');}
     setPartyFocus((prev) => {
       const next = { ...prev };
       for (const p of eligible) {
-        if (p.id === busyPcId) continue;
+        if (p.id === busyPcId||retuningIds.has(p.id)) continue;
         const cur = prev[p.id] ?? p.focusPointsMax;
         if (p.focusPointsMax > 0 && cur < p.focusPointsMax) {
           const gain=p.className.toLowerCase()==='psychic'&&partyDaily[p.id]?.psychicNonClassFocusSpent!==true&&(partyDaily[p.id]?.psychicNonClassFocusSpent===false||p.focusSpells.length===0)?2:1;

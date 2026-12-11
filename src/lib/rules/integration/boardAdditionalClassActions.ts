@@ -1,3 +1,5 @@
+import {EXPLODE} from './inventorInnovation';
+import {explodeRequest,explodeIssue} from './inventorExplode';
 import type {Combatant,ImportedFeat} from '../../../types/pf2e';
 import type {BoardClassContext} from './boardClassActions';
 import {TAUNT,planGuardianTaunt} from './guardianActions';
@@ -15,6 +17,14 @@ export function handleAdditionalClassAction(feat:ImportedFeat,activeCombatant:Co
       if(!plan){pushLog({actorName:activeCombatant.name,side:'pc',action:'Taunt',detail:'Choose an enemy within 30 feet who can see or hear the Guardian.'});return true;}
       setCombatants(prev=>planGuardianTaunt(prev,activeCombatant.id,target.id,owner,geometry,'both')??prev);
       pushLog({actorName:activeCombatant.name,side:'pc',action:'Taunt',detail:target.name+' is taunted until your next turn.'});
+      return true;
+    }
+    if(feat.publishedFeatSourceId===EXPLODE){
+      const geometry=boardStrikeGeometry(),g=geometry.strike;if(!g)return true;
+      const request=explodeRequest('board:explode:'+(++pilotSequence.current),storedCombatants,activeCombatant,g);
+      const issue=explodeIssue(storedCombatants,activeCombatant.id,request.targetIds,g);
+      if(issue){pushLog({actorName:activeCombatant.name,side:'pc',action:'Explode',detail:issue});return true;}
+      if(window.confirm('Explode: all '+request.targetIds.length+' nearby creatures (including allies) attempt basic Reflex saves. Continue?'))dispatchBoardTransaction(request,geometry);
       return true;
     }
     if(feat.publishedFeatSourceId===OVERDRIVE){
