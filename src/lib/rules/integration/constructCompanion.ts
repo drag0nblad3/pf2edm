@@ -9,21 +9,32 @@ export const INCREDIBLE_CONSTRUCT_COMPANION='feats:58LYCoLrCzG2Ll8b';
 export const PARAGON_CONSTRUCT_COMPANION='feats:R5hdEbfKdIVAQs24';
 export type ConstructStage=0|1|2|3;
 export const REVOLUTIONARY_INNOVATION='class-features:tXbadIT3LzwuSR19';
-export type ConstructRevolution='flight-chassis'|'resistant-coating';
-export function constructRevolutionOptions(choice:ConstructPrototypeChoice|undefined):{value:ConstructRevolution;label:string}[]{
- return choice?[{value:'flight-chassis',label:'Flight Chassis'},{value:'resistant-coating',label:'Resistant Coating'}]:[];
+type PassiveInitial='accelerated-mobility'|'increased-size'|'wonder-gears';
+type PassiveBreakthrough='durable-construction'|'marvelous-gears'|'climbing-limbs'|'antimagic-construction';
+export type ConstructRevolution='flight-chassis'|'resistant-coating'|PassiveInitial|PassiveBreakthrough;
+type ModificationSlots={constructPrototype?:ConstructPrototypeChoice;constructBreakthrough?:ConstructBreakthrough;constructRevolution?:ConstructRevolution};
+function hasModification(a:ModificationSlots,mod:ConstructModification|PassiveBreakthrough){
+ return a.constructPrototype?.modification===mod||a.constructBreakthrough===mod||a.constructRevolution===mod;
+}
+const passiveInitialOptions:readonly {value:PassiveInitial;label:string}[]=[{value:'accelerated-mobility',label:'Accelerated Mobility'},{value:'increased-size',label:'Increased Size'},{value:'wonder-gears',label:'Wonder Gears'}];
+const passiveBreakthroughOptions:readonly {value:PassiveBreakthrough;label:string}[]=[{value:'durable-construction',label:'Durable Construction'},{value:'marvelous-gears',label:'Marvelous Gears'},{value:'climbing-limbs',label:'Climbing Limbs'},{value:'antimagic-construction',label:'Antimagic Construction'}];
+export function constructRevolutionOptions(choice:ConstructPrototypeChoice|undefined,breakthrough?:string):{value:ConstructRevolution;label:string}[]{
+ if(!choice)return [];
+ const previous=constructBreakthroughOptions(choice).find(o=>o.value===breakthrough)?.value;
+ const earlier:ModificationSlots={constructPrototype:choice,constructBreakthrough:previous};
+ return [{value:'flight-chassis',label:'Flight Chassis'},{value:'resistant-coating',label:'Resistant Coating'},...passiveInitialOptions.filter(o=>!hasModification(earlier,o.value)),...passiveBreakthroughOptions.filter(o=>!hasModification(earlier,o.value)&&(o.value!=='marvelous-gears'||hasModification(earlier,'wonder-gears')))];
 }
 export function acquiredConstructRevolution(a:ConstructOwner):ConstructRevolution|undefined{
  if(!hasConstructRevolutionaryFeature(a))return;
  const row=a.feats?.find(f=>f.publishedFeatSourceId===REVOLUTIONARY_INNOVATION&&f.level===15);
- return constructRevolutionOptions(selectedConstructChoice(a)).find(o=>o.value===row?.extra)?.value;
+ return constructRevolutionOptions(selectedConstructChoice(a),acquiredConstructBreakthrough(a)).find(o=>o.value===row?.extra)?.value;
 }
 export const BREAKTHROUGH_INNOVATION='class-features:78HIjRbGoONMpF31';
-export type ConstructBreakthrough='durable-construction'|'marvelous-gears'|'climbing-limbs'|'antimagic-construction'|'turret-configuration'|'advanced-weaponry-primary-entangling'|'advanced-weaponry-secondary-entangling';
+export type ConstructBreakthrough=PassiveInitial|PassiveBreakthrough|'turret-configuration'|'advanced-weaponry-primary-entangling'|'advanced-weaponry-secondary-entangling';
 /** Embedded choices belong to the actual class feature, not invented item IDs. */
 export function constructBreakthroughOptions(choice:ConstructPrototypeChoice|undefined):{value:ConstructBreakthrough;label:string}[]{
  if(!choice)return [];
- return [{value:'durable-construction',label:'Durable Construction'},...(choice.modification==='wonder-gears'?[{value:'marvelous-gears' as const,label:'Marvelous Gears'}]:[]),{value:'climbing-limbs',label:'Climbing Limbs'},{value:'antimagic-construction',label:'Antimagic Construction'},{value:'advanced-weaponry-primary-entangling',label:'Advanced Weaponry — primary attack (Entangling Form)'},{value:'advanced-weaponry-secondary-entangling',label:'Advanced Weaponry — secondary attack (Entangling Form)'},...(choice.modification.startsWith('projectile-launcher-')?[{value:'turret-configuration' as const,label:'Turret Configuration'}]:[])];
+ return [{value:'durable-construction',label:'Durable Construction'},...(choice.modification==='wonder-gears'?[{value:'marvelous-gears' as const,label:'Marvelous Gears'}]:[]),{value:'climbing-limbs',label:'Climbing Limbs'},{value:'antimagic-construction',label:'Antimagic Construction'},{value:'advanced-weaponry-primary-entangling',label:'Advanced Weaponry — primary attack (Entangling Form)'},{value:'advanced-weaponry-secondary-entangling',label:'Advanced Weaponry — secondary attack (Entangling Form)'},...(choice.modification.startsWith('projectile-launcher-')?[{value:'turret-configuration' as const,label:'Turret Configuration'}]:[]),...passiveInitialOptions.filter(o=>o.value!==choice.modification)];
 }
 export function acquiredConstructBreakthrough(a:ConstructOwner):ConstructBreakthrough|undefined{
  const req=classLevelFeatureRequirements('Inventor',7)?.find(g=>g.sourceId===BREAKTHROUGH_INNOVATION);
@@ -50,11 +61,13 @@ function constructAttributes(stage:ConstructStage):Record<AttributeKey,number>{
  const bonus=[0,1,3,4][stage];
  return {...a,str:a.str+bonus,dex:a.dex+bonus,con:a.con+bonus,wis:a.wis+bonus};
 }
-function constructSkillRanks(choice:ConstructPrototypeChoice,stage:ConstructStage,breakthrough?:ConstructBreakthrough,revolutionary=false):Partial<Record<SkillKey,ProficiencyRank>>{
+function constructSkillRanks(choice:ConstructPrototypeChoice,stage:ConstructStage,breakthrough?:ConstructBreakthrough,revolutionary=false,revolution?:ConstructRevolution):Partial<Record<SkillKey,ProficiencyRank>>{
  const rank:ProficiencyRank=stage===3?6:stage===2?4:2;
  const ranks:Partial<Record<SkillKey,ProficiencyRank>>={acrobatics:rank,athletics:rank};
- if(stage>=1||choice.modification==='wonder-gears'){
-  const extra:ProficiencyRank=breakthrough==='marvelous-gears'?(stage>=1?(revolutionary?8:6):(revolutionary?6:4)):stage>=1&&choice.modification==='wonder-gears'?4:2;
+ const mods={constructPrototype:choice,constructBreakthrough:breakthrough,constructRevolution:revolution};
+ const wonder=hasModification(mods,'wonder-gears'),marvelous=hasModification(mods,'marvelous-gears');
+ if(stage>=1||wonder){
+  const extra:ProficiencyRank=marvelous?(stage>=1?(revolutionary?8:6):(revolutionary?6:4)):stage>=1&&wonder?4:2;
   Object.assign(ranks,{intimidation:extra,stealth:extra,survival:extra});
  }
  return ranks;
@@ -103,7 +116,7 @@ export function createPrototypeConstruct(id:string,name:string,level:number,choi
  const stage:ConstructStage=typeof progression==='boolean'?(progression?1:0):progression;
  if(![0,1,2,3].includes(stage)||level<[1,4,8,14][stage])throw Error('Invalid construct progression for level');
  if(breakthrough&&(level<7||!constructBreakthroughOptions(choice).some(o=>o.value===breakthrough)))throw Error('Invalid construct breakthrough');
- if(revolution&&(!revolutionary||level<15||!constructRevolutionOptions(choice).some(o=>o.value===revolution)))throw Error('Invalid construct revolutionary choice');
+ if(revolution&&(!revolutionary||level<15||!constructRevolutionOptions(choice,breakthrough).some(o=>o.value===revolution)))throw Error('Invalid construct revolutionary choice');
  const rules=constructPrototypeRules,attrs=constructAttributes(stage),prof=level+(stage===3?4:2),saveProf=level+(stage===3?6:stage>=1?4:2);
  const acProf=level+(stage===3?4:2),extraDamage=stage===3?4:stage===2?2:0;
  const weapon=(key:string,label:string,die:number,damageType:string,traits:string[],ranged=false):WeaponAttack=>({
@@ -111,17 +124,18 @@ export function createPrototypeConstruct(id:string,name:string,level:number,choi
   handsRequired:0,attackHands:0,damageDice:stage===3?3:stage>=1?2:1,damageDie:die,damageBonus:(ranged?Math.floor(attrs.str/2):attrs.str)+extraDamage,damageType,
   propertyRunes:[],potency:0,striking:0,isRanged:ranged,reachFt:5,reload:0,traits:['Unarmed',...traits],...(ranged?{rangeIncrementFt:30}:{})
  });
- const ranks=constructSkillRanks(choice,stage,breakthrough,revolutionary);
+ const mods={constructPrototype:choice,constructBreakthrough:breakthrough,constructRevolution:revolution};
+ const ranks=constructSkillRanks(choice,stage,breakthrough,revolutionary,revolution);
  const skills:Partial<Record<SkillKey,number>>={acrobatics:level+ranks.acrobatics!+attrs.dex,athletics:level+ranks.athletics!+attrs.str};
  if(ranks.intimidation!==undefined)Object.assign(skills,{intimidation:level+ranks.intimidation+attrs.cha,stealth:level+ranks.stealth!+attrs.dex,survival:level+ranks.survival!+attrs.wis});
  const weapons=[weapon('primary','Mechanical Slam',8,'bludgeoning',[]),weapon('secondary','Mechanical Blade',6,choice.secondary,['Agile','Finesse'])];
  if(choice.modification==='projectile-launcher-b'||choice.modification==='projectile-launcher-p')weapons.push(weapon('projectile','Projectile Launcher',4,choice.modification==='projectile-launcher-b'?'bludgeoning':'piercing',['Propulsive'],true));
   const advancedWeapon=breakthrough==='advanced-weaponry-primary-entangling'?weapons[0]:breakthrough==='advanced-weaponry-secondary-entangling'?weapons[1]:undefined;
  if(advancedWeapon)advancedWeapon.traits=[...advancedWeapon.traits,'Disarm','Grapple','Trip'];
- const maxHp=rules.hpBase+(rules.hpPerLevel+attrs.con+(breakthrough==='durable-construction'?1:0))*level;
+ const maxHp=rules.hpBase+(rules.hpPerLevel+attrs.con+(hasModification(mods,'durable-construction')?1:0))*level;
  return {id,name:name.trim()||'Prototype',kind:'minion',subtype:['Prototype Construct','Advanced Construct','Incredible Construct','Paragon Construct'][stage],constructAdvanced:stage>=1||undefined,constructStage:stage>=2?stage:undefined,constructBreakthrough:breakthrough,constructRevolutionary:revolutionary||undefined,constructRevolution:revolution,constructPrototype:{...choice},
-  size:choice.modification==='increased-size'?'Large':choice.size,maxHp,ac:10+acProf+attrs.dex,
-  speedFt:choice.modification==='accelerated-mobility'?40:rules.speed,perception:saveProf+attrs.wis,vision:choice.modification==='sensory-array'?'darkvision':'normal',
+  size:hasModification(mods,'increased-size')?'Large':choice.size,maxHp,ac:10+acProf+attrs.dex,
+  speedFt:hasModification(mods,'accelerated-mobility')?40:rules.speed,perception:saveProf+attrs.wis,vision:choice.modification==='sensory-array'?'darkvision':'normal',
   saves:{fortitude:saveProf+attrs.con,reflex:saveProf+attrs.dex,will:saveProf+attrs.wis},skills,weapons,
   portraitColor:'#7D8796'};
 }
@@ -137,7 +151,7 @@ export function constructCombatFacts(owner:CharacterSheet,comp:CompanionProfile)
  const stage=acquiredConstructStage(owner);
  const breakthrough=acquiredConstructBreakthrough(owner);
  const revolutionary=hasConstructRevolutionaryFeature(owner),revolution=acquiredConstructRevolution(owner);
- const skillRanks=constructSkillRanks(comp.constructPrototype!,stage,breakthrough,revolutionary);
+ const skillRanks=constructSkillRanks(comp.constructPrototype!,stage,breakthrough,revolutionary,revolution);
  return {constructAdvanced:stage>=1||undefined,constructStage:stage>=2?stage:undefined,constructBreakthrough:breakthrough,constructRevolutionary:revolutionary||undefined,constructRevolution:revolution,constructPrototype:{...comp.constructPrototype!},constructBreakage:comp.constructBreakage?{...comp.constructBreakage,breakRounds:[...comp.constructBreakage.breakRounds]}:undefined,vision:comp.constructPrototype?.modification==='sensory-array'?'darkvision':'normal',traits:['construct','minion'],immunities:[...constructPrototypeRules.immunities],playerAttributes:constructAttributes(stage),skillRanks};
 }
 export function isPrototypeConstruct(a:Partial<Pick<Combatant,'constructPrototype'|'companionKind'|'masterCombatantId'|'isSummoned'>>){
@@ -161,8 +175,8 @@ export function ownedConstructFly(state:readonly Combatant[],a:Combatant,turnOwn
 }
 /** Read-only projection; admission/settlement additionally check live ownership. */
 export function constructClimbSpeed(a:Combatant):number|undefined{
- if(a.side!=='pc'||!isPrototypeConstruct(a)||a.level<7||a.constructBreakthrough!=='climbing-limbs')return;
- return Math.floor((a.constructPrototype?.modification==='accelerated-mobility'?40:constructPrototypeRules.speed)/2);
+ if(a.side!=='pc'||!isPrototypeConstruct(a)||a.level<7||!hasModification(a,'climbing-limbs'))return;
+ return Math.floor((hasModification(a,'accelerated-mobility')?40:constructPrototypeRules.speed)/2);
 }
 export function ownedConstructClimb(state:readonly Combatant[],a:Combatant,turnOwnerId:string|undefined){
  const owner=state.find(c=>c.id===turnOwnerId&&!c.defeated);
@@ -171,8 +185,8 @@ export function ownedConstructClimb(state:readonly Combatant[],a:Combatant,turnO
 /** Only actual spell contexts authorize this typed contribution; magical
  * creature abilities and magical weapons are not spells. */
 export function constructSpellDefense(a:Combatant,spell:boolean){
- return spell&&a.side==='pc'&&a.level>=7&&isPrototypeConstruct(a)&&a.constructBreakthrough==='antimagic-construction'
-  ?[{source:BREAKTHROUGH_INNOVATION+':antimagic-construction',type:'circumstance' as const,value:2}]:[];
+ return spell&&a.side==='pc'&&a.level>=7&&isPrototypeConstruct(a)&&hasModification(a,'antimagic-construction')
+  ?[{source:(a.constructRevolution==='antimagic-construction'?REVOLUTIONARY_INNOVATION:BREAKTHROUGH_INNOVATION)+':antimagic-construction',type:'circumstance' as const,value:2}]:[];
 }
 /** Independent construct HP can use ordinary damage settlement without
  * admitting eidolon shared pools, nested companions or mounted links. */
