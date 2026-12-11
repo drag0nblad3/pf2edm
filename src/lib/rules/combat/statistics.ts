@@ -23,7 +23,7 @@ import {liveCompiledModifiers,thicketUntrainedDeception} from '../integration/li
 import { heritageSaveModifiers, heritageSaveDegree, heritageManeuverDefense, heritageAthleticsModifiers, heritageMagicSkillModifiers, heritageSeekModifiers } from '../../ancestryHeritageRules';
 import { ancestryFeatSaveDegree, ancestrySourceCheckModifiers, ancestryIllusionModifiers, dragonsPresenceDemoralizeModifier, versatileFeatSaveModifiers } from '../../ancestryFeatEffects';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from '../imports/inheritedCheckEffects';
-import { monsterEffectSaveModifiers } from '../imports/monsterSaveModifiers';
+import { monsterEffectSaveModifiers, monsterWillDefenseModifiers, type MonsterWillDefenseAction } from '../imports/monsterSaveModifiers';
 import { wornSaveModifiers } from '../imports/wornSaveModifiers';
 import {wornSkillModifiers} from '../imports/wornItemModifiers';
 import { weaponHistoryProfile } from '../integration/weaponHistory';
@@ -345,6 +345,11 @@ export function resolveAthleticsDefenseDC(c:Combatant,save:'fortitude'|'reflex')
 }
 export function maneuverDefenseDC(c:Combatant,save:'fortitude'|'reflex',action:'shove'|'trip'|'reposition'):number{
  return 10+resolveEffectiveSave(c,save,[...heritageManeuverDefense(c,action),...songOfStrengthModifiers(c)]).total;
+}
+/** Action-specific Will DC uses the ordinary typed defense stack. It does
+ * not alter the creature's actual saving throws or its general Will DC. */
+export function resolveWillDefenseDC(c:Combatant,action:MonsterWillDefenseAction):number{
+ return 10+resolveEffectiveSave(c,'will',monsterWillDefenseModifiers(c,action)).total;
 }
 export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'will', context?:{trap?:boolean}): number {
   return resolveEffectiveSave(c,save,[],context?.trap===true?['trap']:undefined).total;
