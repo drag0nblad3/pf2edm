@@ -64,12 +64,31 @@ import {CREATE_THRALL,advanceLiveThralls,liveThrallCheckpointIssue,thrallProfile
 import {COMMAND_THRALL,THRALL_CHARGE,thrallActionRequest,thrallCombatProjection} from '../src/lib/rules/integration/thrallCommands';
 import {initialCombatantSnapshot,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 import {computeReachableCells} from '../src/lib/rules/combat/reachability';
+import {resolveRolledEffectSave} from '../src/lib/rules/combat/statistics';
+import {inheritedEffectSaveDegree} from '../src/lib/rules/imports/inheritedCheckEffects';
 
 {
  const draft=createRecommendedDraft('Necromancer',1);
  const pc=buildCharacterSheetFromDraft(withNecromancerChoices(draft,'Puppeteer','Blood'));
  const owner:Combatant={ac:17,perception:5,saves:{fortitude:5,reflex:5,will:7},hasReactiveStrike:false,hasShieldBlock:false,hasNimbleDodge:false,hasChampionsReaction:false,hasBattleMedicine:false,hasGangUp:false,hasCatFall:false,hasBravery:false,battleMedicineUsedOn:[],sneakAttackDice:0,tokenColor:'#fff',subtitle:'Necromancer',id:'necromancer',name:'Necromancer',side:'pc',className:'Necromancer',level:1,x:0,y:0,zFt:0,size:'Medium',currentHp:10,maxHp:20,tempHp:0,conditions:[],feats:pc.feats,focusSpells:pc.focusSpells,focusPointsCurrent:2,spellcasters:pc.spellcasters,weapons:[],skills:{},vision:'normal',initiative:20,speedFt:25,actionsRemaining:3,attacksThisTurn:0,reactionAvailable:true,heroPoints:0,defeated:false};
  assert.ok(thrallProfile(owner));assert.ok(ownsCommandThrall(owner));
+ // Level 3–4 Mental Wards: ordinary Will saves against actual undead/haunt
+ // mental or possession effects improve exactly one degree, never by label alone.
+ for(const level of [1,2,3,4]){
+  const built=buildCharacterSheetFromDraft(createRecommendedDraft('Necromancer',level));
+  const actor:Combatant={...owner,level,feats:built.feats,saves:built.saves};
+  const expected=level>=3?'criticalSuccess':'success';
+  assert.equal(inheritedEffectSaveDegree(actor,'will','success',['mental'],['undead']).degree,expected);
+  assert.equal(inheritedEffectSaveDegree(actor,'will','success',['possession'],['haunt']).degree,expected);
+  for(const origin of [undefined,['humanoid'],['mental']])assert.equal(inheritedEffectSaveDegree(actor,'will','success',['mental'],origin).degree,'success');
+  assert.equal(inheritedEffectSaveDegree(actor,'will','success',['fire'],['undead']).degree,'success');
+  assert.equal(inheritedEffectSaveDegree(actor,'fortitude','success',['mental'],['undead']).degree,'success');
+  assert.equal(inheritedEffectSaveDegree(actor,'will','failure',['mental'],['undead']).degree,'failure');
+  assert.equal(inheritedEffectSaveDegree({...actor,feats:[]},'will','success',['mental'],['undead']).degree,'success');
+  const dc=10+actor.saves.will;
+  const check=resolveRolledEffectSave(actor,'will',10,dc,['mental'],[],['undead']);
+  assert.equal(check.rawDegree,'success');assert.equal(check.degree,expected);
+ }
  const encounter={id:'live-thralls',gridWidth:8,gridHeight:8,ambientLight:'bright'} as CombatEncounterData;
  const tileMap=new Map(),strike={encounter,tileMap,turnOwnerId:owner.id,round:1,lightSources:[],darknessZones:[]},g={encounter,tileMap,strike};
  const initial=initialCombatantSnapshot([owner]);
