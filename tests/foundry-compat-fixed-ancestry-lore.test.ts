@@ -110,3 +110,24 @@ const studiousSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fig
  heritageName:anadi.heritages[0].name,selectedFeats:['Studious Magic'],ancestryMagicChoices:{'Studious Magic':'Shield'},attachCompanion:false});
 assert.ok(studiousSheet.spellcasters.some(c=>c.name==='Studious Magic (Innate)'&&c.spells.some(s=>s.name==='Shield'&&s.isCantrip)));
 console.log('Fixed and chosen ancestry innate cantrips use ordinary builder acquisition and spell profiles');
+
+import {fixedAncestrySkillGrants} from '../src/lib/ancestryAcquisition';
+import {ancestryFeatBonusGrants} from '../src/lib/ancestryFeatEffects';
+for(const row of fixedAncestrySkillGrants){
+ const feat={...classifyImportedFeat(row.feat,'Ancestry',1),slot:'Ancestry Feat 1'};
+ assert.equal(feat.publishedFeatSourceId,row.sourceId,row.feat+' pinned source');
+ const training=ancestryTrainingPlan([],[],[feat,feat]);
+ assert.ok(training.locked.has(row.skill));
+ assert.equal(training.replacements,0);
+ assert.equal(ancestryTrainingPlan([row.skill],[],[feat]).replacements,1);
+ assert.deepEqual(ancestryFeatBonusGrants([feat,feat]),[{name:row.grant,category:'Skill',sourceFeat:row.feat}]);
+ assert.equal(ancestryFeatBonusGrants([{...feat,publishedFeatSourceId:undefined}]).length,0);
+ assert.equal(ancestryFeatBonusGrants([{...feat,slot:undefined}]).length,0);
+}
+const jotunborn=BUILDER_ANCESTRIES.find(a=>a.name==='Jotunborn')!;
+assert.ok(jotunborn?.heritages.length);
+const grappler=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Jotunborn',
+ heritageName:jotunborn.heritages[0].name,selectedFeats:['Jotunborn Grappler'],attachCompanion:false});
+assert.ok(grappler.skills.athletics.profRank>=2);
+assert.ok(grappler.feats.some(f=>f.name==='Titan Wrestler'&&f.slot==='Jotunborn Grappler grant'));
+console.log('Fixed skill training and bonus feats use source-owned native builder grants');
