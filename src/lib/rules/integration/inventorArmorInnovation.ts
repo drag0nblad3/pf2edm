@@ -88,7 +88,7 @@ export function innovationArmorResistances(a:Combatant,overdriveActive=false):{t
  const resistance=chosenSuit(a)?.modification.resistance,b=acquiredArmorUpgrade(a,7),r=acquiredArmorUpgrade(a,15);
  const half=Math.floor(a.level/2),rows:{type:string;value:number}[]=[];
  if(resistance){
-  const value=resistance.base+(b?.name==='Enhanced Resistance'?a.level:half)+(overdriveActive?(resistance.overdriveBonus??0):0);
+  const value=resistance.base+(b?.id==='class-features:T3742fu7oIM3W6Gz'?a.level:half)+(overdriveActive?(resistance.overdriveBonus??0):0);
   const types=[...resistance.types];
   if(resistance.otherworldly){
    types.push(a.voidHealing?'vitality':'void');
@@ -98,21 +98,21 @@ export function innovationArmorResistances(a:Combatant,overdriveActive=false):{t
   }
   if(value>0)rows.push(...types.map(type=>({type,value})));
  }
- if(b?.physical)rows.push({type:b.physical,value:r?.name==='Incredible Resistance'?a.level:half});
- if(r?.name==='Physical Protections')rows.push(...['bludgeoning','piercing','slashing','bleed'].map(type=>({type,value:half})));
- if(r?.name==='Energy Barrier')rows.push(...['acid','cold','electricity','fire','force','sonic','vitality','void'].map(type=>({type,value:half+2})));
+ if(b?.physical)rows.push({type:b.physical,value:r?.id==='class-features:82rxCGBb5qf9fwbp'?a.level:half});
+ if(r?.id==='class-features:8jELNQUBMAXUj3zR')rows.push(...['bludgeoning','piercing','slashing','bleed'].map(type=>({type,value:half})));
+ if(r?.id==='class-features:vUt71oX9QNLAUmZn')rows.push(...['acid','cold','electricity','fire','force','sonic','vitality','void'].map(type=>({type,value:half+2})));
  return rows;
 }
 export function innovationArmorSpellDefense(a:Combatant,actualSpell:boolean):NumericModifier[]{
  if(!actualSpell||!wornArmorInnovationId(a))return [];
  const b=acquiredArmorUpgrade(a,7);
- return b?.name==='Antimagic Plating'?[{source:b.id,type:'circumstance',value:1}]:[];
+ return b?.id==='class-features:ySkTxnoNuDluk6Cb'?[{source:b.id,type:'circumstance',value:1}]:[];
 }
 /** Same typed modifier pipeline as other live statistic contributions. */
 export function innovationArmorModifiers(a:Combatant,selector:string,overdriveActive=false):NumericModifier[]{
  if(!wornArmorInnovationId(a))return [];
  const b=acquiredArmorUpgrade(a,7);
- if(selector==='land-speed'&&b?.name==='Hyper Boosters')return [{source:b.id,type:'status',value:overdriveActive?(a.skillRanks?.crafting??0)>=8?30:20:10}];
+ if(selector==='land-speed'&&b?.id==='class-features:V5qmKLmI3RL68RGb')return [{source:b.id,type:'status',value:overdriveActive?(a.skillRanks?.crafting??0)>=8?30:20:10}];
  const m=chosenSuit(a)?.modification,rule=m?.modifier;
  if(!m||!rule||rule.selector!==selector)return [];
  const value=overdriveActive?(rule.master!==undefined&&(a.skillRanks?.crafting??0)>=6?rule.master:rule.overdrive):rule.base;
