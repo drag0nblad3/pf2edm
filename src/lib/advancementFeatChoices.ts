@@ -1,7 +1,7 @@
 import {findDedication} from '../data/archetypes/dedications';
 import featLinks from '../data/compendium/feats-source-links.json';
 import {isDniFeat} from './compendium/contentDni';
-import {reviewedActionDedication} from './rules/imports/archetypeGrants';
+import {reviewedActionDedication,reviewedScoutDedication} from './rules/imports/archetypeGrants';
 import {reviewedRecoveryDedication,ownsMedicDedication} from './rules/imports/archetypeRecovery';
 import {actionDedicationContext,applyArchetypeWeaponAcquisition,reviewedWeaponDedication} from './archetypeAdvancement';
 import type { CharacterSheet, ImportedFeat, ProficiencyRank } from '../types/pf2e';
@@ -74,9 +74,9 @@ function fitsSlot(pc:CharacterSheet,slot:AdvancementFeatEntitlement,feat:Compend
     const elements=Object.keys(blastElements).filter(e=>feat.t.includes(e));
     if(!owned.length||elements.some(e=>!owned.includes(e as typeof owned[number])))return false;
   }
-  if(slot.kind==='free-archetype')return kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&(!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat)||reviewedWeaponDedication(feat)||reviewedWrestlerDedication(feat));
+  if(slot.kind==='free-archetype')return kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&(!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat)||reviewedWeaponDedication(feat)||reviewedWrestlerDedication(feat)||reviewedScoutDedication(feat));
   if(slot.kind==='class')return kind==='class'&&feat.t.includes(pc.className.trim().toLowerCase())||
-    kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&(!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat)||reviewedWeaponDedication(feat)||reviewedWrestlerDedication(feat));
+    kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&(!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat)||reviewedWeaponDedication(feat)||reviewedWrestlerDedication(feat)||reviewedScoutDedication(feat));
   if(slot.kind==='general')return kind==='general'||kind==='skill'&&feat.t.includes('general');
   if(slot.kind==='ancestry')return kind==='ancestry'&&!feat.t.includes('lineage')&&
     !/you can (?:select|take) this feat only at (?:1st|first) level/i.test(feat.d);
