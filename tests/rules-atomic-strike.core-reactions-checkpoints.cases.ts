@@ -285,7 +285,10 @@ import {projectCombatReadState,hasLegacyDynamicEffects} from '../src/lib/rules/i
  const defender={...enemy,currentHp:100,maxHp:100,immunities:['slashing','bludgeoning']};
  const snapshot=initialCombatantSnapshot([attacker,defender]);
  const rng=()=>({next:()=>0.75});
- const normal=dispatchCombatAction(snapshot,strikeRequest('versatile-base',hero.id,enemy.id,weapon.id),0,geometry,rng());
+ const automatic=dispatchCombatAction(snapshot,strikeRequest('versatile-auto',hero.id,enemy.id,weapon.id),0,geometry,rng());
+ assert.ok(automatic.route.route==='resolver'&&automatic.route.result.status==='completed',JSON.stringify(automatic.route));
+ assert.ok(automatic.snapshot.state[1].currentHp<100);
+ const normal=dispatchCombatAction(snapshot,strikeRequest('versatile-base',hero.id,enemy.id,weapon.id,undefined,'slashing'),0,geometry,rng());
  assert.ok(normal.route.route==='resolver'&&normal.route.result.status==='completed',JSON.stringify(normal.route));
  assert.equal(normal.snapshot.state[1].currentHp,100);
  const piercing=dispatchCombatAction(snapshot,strikeRequest('versatile-piercing',hero.id,enemy.id,weapon.id,undefined,'piercing'),0,geometry,rng());
