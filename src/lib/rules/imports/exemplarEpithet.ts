@@ -4,6 +4,6 @@ export function ownsPeerless(owner:ClassChoiceOwner){return ownsClassChoice(owne
 
 export const RADIANT='class-features:orqLdCTvno0mx2j8',MOURNFUL='class-features:t74H8o9zHFx43Bdg';
 export function ownedTranscendenceEpithet(owner:ClassChoiceOwner):typeof RADIANT|typeof MOURNFUL|undefined{
- const matches=([RADIANT,MOURNFUL] as const).filter(choiceId=>ownsClassChoice(owner,{className:'Exemplar',level:3,parentId:'class-features:Mlane2mQ7gCFQrfw',choiceId}));
- return matches.length===1?matches[0]:undefined;
+ const matches=[RADIANT,MOURNFUL,'class-features:GF9uIGA947DiC2dR','class-features:HkN5OePNW60bce77','class-features:Mu89z7bsdXfZTUwb','class-features:pa3Q4L7YwYGksuQK'].filter(choiceId=>ownsClassChoice(owner,{className:'Exemplar',level:3,parentId:'class-features:Mlane2mQ7gCFQrfw',choiceId}));
+ return matches.length===1&&(matches[0]===RADIANT||matches[0]===MOURNFUL)?matches[0]:undefined;
 }
