@@ -420,3 +420,33 @@ for(const [id,kind,value,seconds] of [
  assert.equal(after.consumables?.[0].usedThisSession,1);
 }
 console.log('Darkvision and courage drinks: three tiers each, actual sight and Will saves, fear upgrade and elapsed expiry');
+
+import {reviewedSwimSpeed} from '../src/lib/rules/combat/waterMovement';
+for(const [id,kind,seconds] of [['bQPRKEpnLakJBAAh','targeting',60],['zcJgT5RS8p2MEbOB','swim',600]] as const){
+ const source=lookupEquipment('equipment:'+id)!;
+ const dose:ConsumableItem={...item,name:source.n,equipmentSourceId:source.id,healFormula:undefined};
+ const owner:Combatant={...actor,x:0,y:0,zFt:0,size:'Medium',vision:'normal',conditions:[],consumables:[dose],carriedItems:actor.carriedItems!.map(i=>({...i,name:dose.name}))};
+ const g={...geometry,nowSeconds:120};
+ const result=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'movement-sense-dose:'+id,owner.id,dose.id,g,{next:()=>0.5});
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('Movement/sense dose failed: '+id);
+ const after=result.result.snapshot.state[0];
+ const expired={...after,conditions:advanceElapsedConditions(after.conditions,120+seconds)};
+ if(kind==='targeting'){
+  const target:Combatant={...enemy,x:6,y:0,zFt:0,size:'Medium',conditions:[{name:'Concealed'}]};
+  const encounter={...g.encounter,ambientLight:'bright' as const};
+  const view=(a:Combatant,b:Combatant)=>getTargetVisibilityState(a,b,encounter,new Map(),[],[]);
+  assert.equal(view(after,target).state,'concealed');
+  assert.equal(view(after,target).flatCheckDC,0);
+  assert.ok(view(after,{...target,x:7}).flatCheckDC>0);
+  assert.ok(view(expired,target).flatCheckDC>0);
+  const dark={...encounter,ambientLight:'dark' as const};
+  assert.equal(getTargetVisibilityState(after,{...target,conditions:[]},dark,new Map(),[],[]).flatCheckDC,5);
+ }else{
+  assert.equal(reviewedSwimSpeed(after),20);
+  assert.equal(movementAllowanceFt(after,[after],'swim'),20);
+  assert.equal(reviewedSwimSpeed(expired),undefined);
+ }
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+ assert.equal(after.conditions.find(c=>c.sourceId===source.id)?.expiresAtSeconds,120+seconds);
+}
+console.log('Cat eye and sea touch: actual range-sensitive visibility and swim Speed consumption');
