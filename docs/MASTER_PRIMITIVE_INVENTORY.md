@@ -8,10 +8,10 @@ The sections overlap and must not be summed. A registration or implementation is
 
 | Evidence | Count |
 | --- | ---: |
-| Canonical mechanical concepts | 195 |
+| Canonical mechanical concepts | 196 |
 | defined | 68 |
 | implemented | 70 |
-| integrated | 57 |
+| integrated | 58 |
 | exclusive | 0 |
 | verified | 0 |
 | Native spell operation IDs | 14 |
@@ -19,7 +19,7 @@ The sections overlap and must not be summed. A registration or implementation is
 | Native primitive factory modules | 17 |
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
-| Basic combat factory registration names | 33 |
+| Basic combat factory registration names | 34 |
 | Rules modules indexed for reuse review | 605 |
 
 ## Native spell operation bindings
@@ -129,6 +129,7 @@ Basic combat factory registrations from [src/lib/rules/integration/basicCombatRe
 - `createHeftCrateHandler`
 - `createHeldTargetDamageHandler`
 - `createManipulateSequenceHandler`
+- `createObjectItemHandler`
 - `createOrdinaryAthleticsHandler`
 - `createPackSeekHandler`
 - `createPairedActivityHandler`
@@ -303,6 +304,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `equipment.reload` | implemented | [src/lib/rules/integration/equipmentActions.ts](../src/lib/rules/integration/equipmentActions.ts) · `planEquipmentAction` | [tests/rules-basic-combat-actions.test.ts](../tests/rules-basic-combat-actions.test.ts) |
 | `equipment.rune-transfer` | defined | — | — |
 | `equipment.spell-activation` | integrated | [src/lib/rules/spellcasting/itemSpellActivation.ts](../src/lib/rules/spellcasting/itemSpellActivation.ts) · `itemActivationCastOptions` | [tests/rules-item-spell-activation.cases.ts](../tests/rules-item-spell-activation.cases.ts) |
+| `equipment.transform-into-object` | integrated | [src/lib/rules/integration/transformedObjectItems.ts](../src/lib/rules/integration/transformedObjectItems.ts) · `createObjectItemHandler` | [tests/rules-object-items.cases.ts](../tests/rules-object-items.cases.ts) |
 | `exploration.activity` | integrated | [src/lib/campaignExploration.ts](../src/lib/campaignExploration.ts) · `resolveExplorationAttempt` | [tests/campaign-exploration.test.ts](../tests/campaign-exploration.test.ts) |
 | `exploration.transition` | defined | — | — |
 | `modifier.proficiency` | implemented | [src/lib/rules/resolution/modifiers.ts](../src/lib/rules/resolution/modifiers.ts) · `proficiencyBonus` | [tests/rules-numerics.test.ts](../tests/rules-numerics.test.ts) |

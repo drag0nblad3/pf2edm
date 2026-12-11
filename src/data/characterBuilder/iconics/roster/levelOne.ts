@@ -3,6 +3,7 @@ import { ALL_SKILLS } from '../../../../lib/pf2eRules';
 import { classifyImportedFeat, resolveSpellEntry } from '../../../../lib/pf2eCompendium';
 import { rescaleCompanionToLevel } from '../../../../lib/pf2eCompanions';
 import { matchLootToConsumable } from '../../../outfitterCatalog';
+import { objectItemSupply } from '../../../../lib/rules/integration/transformedObjectItems';
 import { bindAuthoredScroll } from '../../../../lib/rules/spellcasting/scrollCasting';
 
 // Numeric facts and selections from Paizo's Remastered level-one pregen sheets
@@ -45,8 +46,8 @@ const profiles: Record<string,Profile> = {
     attr:[0,2,2,4,1,0],defenses:[16,15,4,5,5,6],heritage:'Skilled Human',background:'Merchant',subclass:'School of Unified Magical Theory',
     trained:'acrobatics arcana crafting diplomacy nature occultism religion society survival',lores:['Mercantile Lore'],
     feats:[['Ancestry','Cooperative Nature'],['Class','Reach Spell'],['Class','Widen Spell'],['Skill','Bargain Hunter']],
-    strikes:[staff],gear:['Explorer’s Clothing','Staff','Spellbook','Wayfinder','Grappling Hook','Writing Set','Marvelous Miniature (Ladder)'],
-    supplies:[['Minor Elixir of Life',2],['Scroll of Grim Tendrils (Rank 1)',1]],languages:['Common','Draconic','Dwarven','Halfling','Sakvroth','Varisian'],
+    strikes:[staff],gear:['Explorer’s Clothing','Staff','Spellbook','Wayfinder','Grappling Hook','Writing Set'],
+    supplies:[['Minor Elixir of Life',2],['Scroll of Grim Tendrils (Rank 1)',1],['Marvelous Miniature (Ladder)',1]],languages:['Common','Draconic','Dwarven','Halfling','Sakvroth','Varisian'],
     specials:['Drain Bonded Item','Unified Magical Theory'],spells:[['Caustic Blast','Detect Magic','Electric Arc','Light','Shield'],['Breathe Fire','Force Barrage'],2],focus:[['Hand of the Apprentice'],1],
   },
   merisiel: {
@@ -178,7 +179,7 @@ export function levelOneIconic(original:CharacterSheet):CharacterSheet {
   const spellcasters=p.spells&&sc?[{...sc,attackBonus:7,spellDC:17,slotsMax:{1:p.spells[2]},slotsUsed:{1:0},
     spells:[...p.spells[0].map(n=>resolveSpellEntry(n,0,sc.tradition,1)),...p.spells[1].map(n=>resolveSpellEntry(n,1,sc.tradition,1))]}]:[];
   const consumables=(p.supplies??[]).flatMap(([name,quantity],i)=>{
-    const item=matchLootToConsumable(name,original.id+'-l1-'+i)??pinnedScroll(name,original.id+'-l1-'+i);
+    const item=matchLootToConsumable(name,original.id+'-l1-'+i)??pinnedScroll(name,original.id+'-l1-'+i)??objectItemSupply(name,original.id+'-l1-'+i,quantity);
     return item?[{...item,quantity,usedThisSession:0}]:[];
   });
   const equipment=[...commonGear,...p.gear,...(p.supplies??[]).map(([name,qty])=>qty===1?name:name+' (×'+qty+')')];
