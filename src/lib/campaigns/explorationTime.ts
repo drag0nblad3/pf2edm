@@ -36,7 +36,7 @@ function skillActivityMinutes(action:TimedSkillAction['checkAction'],minutes:num
  // a Lore alternative is not a disguise check and receives no feat reduction.
  if((action==='impersonate-simple'||action==='impersonate-noble-simple')&&actor&&(actualSkill==='deception'||actualSkill==='society')&&
   (actor.skills?.deception?.profRank??0)>=4&&ownsActionSource(actor,'feats:e4KB4pSkx2lDBNw3',2))
-  return Math.max(.1,(actor.skills.deception.profRank>=6?.1:Math.ceil(gameTimeTicks(minutes)*.1)/10));
+  return Math.max(.1,(actor.skills.deception.profRank>=6?0.1:Math.ceil(gameTimeTicks(minutes)*.1)/10));
  if(actor&&actualSkill&&action){
   for(const row of rankTimeRules){
    if(!row.actions.some(a=>a===action))continue;
@@ -54,7 +54,7 @@ export function dialogueMinutes(option:TimedSkillAction,actor?:CharacterSheet,ac
  const fallback=option.skill==='diplomacy'?EXPLORATION_TIME.negotiate:EXPLORATION_TIME.dialogue;
  return skillActivityMinutes(option.checkAction,actionMinutes(option.timeMinutes,actionDefaultMinutes(option.checkAction,fallback)),actor,actualSkill);
 }
-export function hotspotMinutes(h:ExplorationHotspot,actor?:CharacterSheet,actualSkill=h.skill):number{
+export function hotspotMinutes(h:ExplorationHotspot,actor?:CharacterSheet,actualSkill=h.alternateLore?undefined:h.skill):number{
  const fallback=/search|rummage|survey|inspect thoroughly/i.test(h.label??'')?EXPLORATION_TIME.search:
  h.skill==='thievery'?EXPLORATION_TIME.disable:
  h.skill==='arcana'||h.skill==='religion'||h.skill==='occultism'||h.skill==='society'||h.skill==='nature'?EXPLORATION_TIME.recall:
