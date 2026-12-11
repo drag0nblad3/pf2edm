@@ -93,7 +93,8 @@ for(const [name,rank,tradition,focus,expectedDamage,expectedPersistent] of [
 // Missed Cue: real acquired cast, four degrees, rank scaling and effective-condition lifetime.
 for(const rank of [6,10]){
  const spell=resolvePrimitiveSpell('Missed Cue',rank,'arcane',rank*2-1);
- const caster={...spellHero,level:rank*2-1,heroPoints:0,spellcasters:[{...directCaster,spellDC:20,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]}]};
+ // Heightening to rank 10 uses a prepared slot, not a restricted spontaneous repertoire slot.
+ const caster={...spellHero,level:rank*2-1,heroPoints:0,spellcasters:[{...directCaster,spellDC:20,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell],...(rank===10?{castingType:'prepared' as const,preparedSlots:{[rank]:[{spellName:spell.name,expended:false}]}}:{})}]};
  const target={...saveEnemy,x:caster.x+1,y:caster.y,currentHp:200,maxHp:200,tempHp:0,traits:[],conditions:[],resistances:[],weaknesses:[],immunities:[]};
  const option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
  assert.ok(option);assert.equal(option.spell.manualOnly,false);assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly);
@@ -101,7 +102,8 @@ for(const rank of [6,10]){
  for(const [bonus,roll,mult,fear] of [[0,.01,2,3],[5,.5,1,2],[10,.5,.5,1],[20,.99,0,0]] as const){
   const initial=initialCombatantSnapshot([caster,{...target,saves:{...target.saves,will:bonus}}]);
   const request=compiledEffectSpellRequest('missed-cue:'+rank+':'+fear,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},target.id);
-  assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+  const preview=previewCompiledEffectSpell(initial,request,spellGeometry);
+  assert.ok(preview.allowed,'Missed Cue rank '+rank+': '+JSON.stringify(preview));
   let draws=0;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>++draws===1?roll:.01});
   assert.equal(result.status,'completed',JSON.stringify(result));
   const after=result.snapshot.state[1];
