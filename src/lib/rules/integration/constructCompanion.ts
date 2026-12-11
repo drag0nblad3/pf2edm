@@ -13,21 +13,21 @@ export const constructPrototypeRules={
  hpBase:10,hpPerLevel:6,speed:25,
  immunities:['bleed','death-effects','disease','doomed','drained','fatigued','healing','necromancy','nonlethal-attacks','paralyzed','poison','sickened','unconscious'],
 } as const;
-export type ConstructModification='accelerated-mobility'|'increased-size'|'wonder-gears'|'projectile-launcher-b'|'projectile-launcher-p';
+export type ConstructModification='amphibious-construction'|'accelerated-mobility'|'increased-size'|'wonder-gears'|'projectile-launcher-b'|'projectile-launcher-p';
 export interface ConstructPrototypeChoice{
  sourceId:typeof CONSTRUCT_INNOVATION;
  size:'Small'|'Medium';
  secondary:'piercing'|'slashing';
  modification:ConstructModification;
 }
-export const modifications:readonly ConstructModification[]=['accelerated-mobility','increased-size','wonder-gears','projectile-launcher-b','projectile-launcher-p'];
+export const modifications:readonly ConstructModification[]=['amphibious-construction','accelerated-mobility','increased-size','wonder-gears','projectile-launcher-b','projectile-launcher-p'];
 export function validConstructChoice(c:ConstructPrototypeChoice|undefined):c is ConstructPrototypeChoice{
  return !!c&&c.sourceId===CONSTRUCT_INNOVATION&&['Small','Medium'].includes(c.size)&&['piercing','slashing'].includes(c.secondary)&&modifications.includes(c.modification);
 }
 export function ownsConstructInnovation(a:Pick<CharacterSheet,'id'|'className'|'level'|'feats'>|Combatant){
  return a.className==='Inventor'&&(!('side' in a)||a.side==='pc'&&!a.masterCombatantId)&&ownsClassChoice(a,{className:'Inventor',level:1,parentId:innovationParent,choiceId:CONSTRUCT_INNOVATION});
 }
-const modificationLabels:Record<ConstructModification,string>={'accelerated-mobility':'Accelerated Mobility','increased-size':'Increased Size','wonder-gears':'Wonder Gears','projectile-launcher-b':'Projectile Launcher (B)','projectile-launcher-p':'Projectile Launcher (P)'};
+const modificationLabels:Record<ConstructModification,string>={'amphibious-construction':'Amphibious Construction','accelerated-mobility':'Accelerated Mobility','increased-size':'Increased Size','wonder-gears':'Wonder Gears','projectile-launcher-b':'Projectile Launcher (B)','projectile-launcher-p':'Projectile Launcher (P)'};
 export const constructChoiceOptions=(['Small','Medium'] as const).flatMap(size=>(['piercing','slashing'] as const).flatMap(secondary=>modifications.map(modification=>{
  const choice:ConstructPrototypeChoice={sourceId:CONSTRUCT_INNOVATION,size,secondary,modification};
  return {choice,extra:[size,secondary,modification].join(':'),label:'Construct Innovation — '+(modification==='increased-size'?'Large (base '+size+')':size)+', '+secondary+', '+modificationLabels[modification]};
