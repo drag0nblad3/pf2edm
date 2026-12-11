@@ -5,6 +5,7 @@ import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
 import {RuleRegistry} from '../core/ruleRegistry';
 import {dieRollerFromRandom,type DieRoller} from '../resolution/checks';
 import {planPersistentDamageBatch} from './persistentDamage';
+import {isAirborne} from '../combat/groundContact';
 import {combatTerrainRoster,planTemporaryTerrainDamage} from './temporaryBattlefieldTerrain';
 import {rollReviewedFormula} from './reviewedPrimitiveValues';
 import {nativeRegenerationIssue,createNativeRegenerationLifecycle,staticRegenerationAuthorityKey} from './nativeRegenerationAuthority';
@@ -35,7 +36,7 @@ function capabilityIssue(state:readonly Combatant[],r:ActionRequest,g:NativeTurn
  if(recovery!==undefined&&(!['check','heroic'].includes(String(recovery))||actor.defeated||!hasCondition(actor,'Dying')))return 'Invalid dying recovery choice';
  if(state.some(a=>a.temporaryTerrain?.length)){
   if(!g.auraGeometry||!g.sizeGeometry)return 'Temporary terrain requires authoritative battlefield geometry';
-  try{const zones=combatTerrainRoster(state,g.auraGeometry.encounter);if(zones.some(z=>z.difficult||z.damage?.trigger!=='end-turn'||z.damage.save))return 'Unsupported live terrain policy';}catch(e){return String(e);}
+  try{const zones=combatTerrainRoster(state,g.auraGeometry.encounter);if(zones.some(z=>z.damage?.trigger==='end-turn'&&z.damage.save))return 'Unsupported end-turn terrain save';}catch(e){return String(e);}
  }
  return nativeRegenerationIssue(state,g.auraGeometry?.encounter.id??g.encounterId,g.regeneration);
 }
@@ -83,7 +84,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
  for(const unit of units){
    const current=working.find(c=>c.id===unit.id);
    if(!current||current.defeated)continue;
-   if(g.auraGeometry&&g.sizeGeometry&&working.some(a=>a.temporaryTerrain?.length)){
+   if(g.auraGeometry&&g.sizeGeometry&&!isAirborne(current)&&working.some(a=>a.temporaryTerrain?.length)){
     const zones=combatTerrainRoster(working,g.auraGeometry.encounter);
     for(const hit of planTemporaryTerrainDamage(zones,g.auraGeometry.encounter,g.sizeGeometry.tileMap,{kind:'turn-end',actor:current})){
      if(working.find(a=>a.id===current.id)?.defeated)break;

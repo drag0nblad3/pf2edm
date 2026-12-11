@@ -121,7 +121,7 @@ export function computeReachableCells(
   if(reviewedFlySpeed(actor)!==undefined&&mode!=='fly')return new Map();
   if(mode==='swim'&&(!waterFootprint(actor,tileMap)||actor.mountedOnId||actor.mountedRiderId||hasCondition(actor,'Flying')))return new Map();
   if(mode==='crawl'&&!hasCondition(actor,'Prone'))return new Map();
-  const profile=movementTraversalProfile(actor,mode);
+  const profile=movementTraversalProfile(actor,mode,allCombatants,encounter,tileMap);
   const maxCost=movementAllowanceFt(actor,allCombatants,mode,customSpeedFt);
   if(maxCost===0)return new Map();
 
