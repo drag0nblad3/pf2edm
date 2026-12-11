@@ -66,3 +66,37 @@ for(const suit of ['Power Suit','Subterfuge Suit']){
  assert.equal(ownedArmorInnovation({...sheet,inventory:sheet.inventory?.map(i=>i.id===item.id?{...i,id:'replacement'}:i)}),undefined);
  assert.equal(retuneInnovation(sheet,{unstableInnovationItemId:item.id})?.unstableInnovationItemId,undefined);
 }
+
+import {innovationWeaponDieStep,weaponModificationChoices,DYNAMIC_WEIGHTING,COMPLEX_SIMPLICITY} from '../src/lib/rules/integration/inventorInnovation';
+import {liveWeaponTraitProfile} from '../src/lib/rules/integration/weaponHistory';
+import {resolveWeaponDice} from '../src/lib/rules/resolution/weaponDamage';
+import {normalizeTraits} from '../src/lib/rules/traits/traitRegistry';
+function buildModifiedWeapon(primaryWeaponId:string,modification:string,types:string[]){
+ const draft=createRecommendedDraft('Inventor',1);
+ const value=weaponModificationChoices.find(m=>m.id===modification&&m.types.join(',')===types.join(','))?.label;
+ assert.ok(value);
+ return buildCharacterSheetFromDraft({...draft,primaryWeaponId,secondaryWeaponId:primaryWeaponId==='mace'?'longsword':'mace',taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='innovation'?{...c,value}:c)});
+}
+const dynamic=buildModifiedWeapon('longsword',DYNAMIC_WEIGHTING,['bludgeoning']);
+const dynamicBinding=projectWeaponInnovation(dynamic);assert.ok(dynamicBinding);
+const weighted=dynamic.weapons.find(w=>w.id===dynamicBinding.weaponId)!;
+const weightedActor:Combatant={...actor,feats:dynamic.feats,weapons:dynamic.weapons,weaponInnovation:dynamicBinding,heldWeaponHands:{[weighted.id]:1}};
+assert.ok(weighted.traits.includes('Two-Hand d10'));
+assert.deepEqual(normalizeTraits(weighted.traits,'weapon').conflicts,[]);
+assert.equal(liveWeaponTraitProfile(weightedActor,weighted,'target').normalDie,8);
+assert.equal(liveWeaponTraitProfile({...weightedActor,heldWeaponHands:{[weighted.id]:2}},weighted,'target').normalDie,10);
+assert.deepEqual(liveWeaponTraitProfile(weightedActor,weighted,'target').damageTypes.sort(),['bludgeoning','piercing','slashing']);
+assert.equal(projectWeaponInnovation(buildModifiedWeapon('shortsword',DYNAMIC_WEIGHTING,['bludgeoning'])),undefined);
+assert.equal(projectWeaponInnovation(buildModifiedWeapon('longsword',DYNAMIC_WEIGHTING,['piercing'])),undefined);
+const simple=buildModifiedWeapon('mace',COMPLEX_SIMPLICITY,['piercing','slashing']);
+const simpleBinding=projectWeaponInnovation(simple);assert.ok(simpleBinding);
+const simplified=simple.weapons.find(w=>w.id===simpleBinding.weaponId)!;
+const simpleActor:Combatant={...actor,feats:simple.feats,weapons:simple.weapons,weaponInnovation:simpleBinding,heldWeaponHands:{[simplified.id]:1}};
+assert.deepEqual(liveWeaponTraitProfile(simpleActor,simplified,'target').damageTypes.sort(),['bludgeoning','piercing','slashing']);
+const steps=innovationWeaponDieStep(simpleActor,simplified);
+assert.equal(resolveWeaponDice({count:1,faces:simplified.damageDie},false,steps).faces,8);
+assert.equal(resolveWeaponDice({count:1,faces:simplified.damageDie},false,[...steps,{id:'test:other-upgrade',priority:0,mode:'upgrade'}]).faces,8);
+assert.deepEqual(innovationWeaponDieStep(simpleActor,simple.weapons.find(w=>w.id!==simplified.id)!),[]);
+assert.deepEqual(innovationWeaponDieStep({...simpleActor,feats:[]},simplified),[]);
+assert.equal(projectWeaponInnovation(buildModifiedWeapon('longsword',COMPLEX_SIMPLICITY,['bludgeoning','piercing'])),undefined);
+assert.equal(projectWeaponInnovation({...simple,weaponInnovation:{...simpleBinding,versatile:['bludgeoning','slashing']}}),undefined);
