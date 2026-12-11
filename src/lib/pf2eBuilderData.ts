@@ -1,3 +1,4 @@
+import {applyNativeChampionDeity} from './rules/progression/championDeity';
 import {linkNewAuthoredEquipment} from './compendium/authoredEquipmentIdentity';
 import {selectArcaneBond} from './rules/spellcasting/wizardArcaneBond';
 import {initialArmorInnovation,innovationArmorCatalog} from './rules/integration/inventorArmorInnovation';
@@ -18,7 +19,7 @@ import { isAdditionalClass } from '../data/characterBuilder/additionalClasses';
 import { directClassFeatureRecords } from './compendium/directClassFeatureGrants';
 
 import {ensureDailyResources} from './dailyResources';
-import { reviewedClassArmorRanks } from './reviewedArmorRanks';
+import { reviewedClassArmorRanks,sentinelArmorRanks } from './reviewedArmorRanks';
 import { rogueRacketName } from './rules/integration/sneakAttack';
 import { esotericLore, eligibleImplementWeapon } from './rules/integration/thaumaturge';
 import { CharacterSheet, ChampionBlessing, ConsumableItem, ImportedFeat, ProficiencyRank, SaveKey, ShieldProfile, SkillKey, WeaponAttack } from '../types/pf2e';
@@ -31,6 +32,7 @@ import { findClassFeatureEdge, linkAuthoredClassFeature } from './compendium/cla
 
 import { getClassFistDie, getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup } from './pf2eClassProgression';
 import { auditClassFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant, druidOrder, druidExploration, DRUID_ORDERS } from './classFeatSlots';
+import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import { classGrantsShieldBlock } from './rules/imports/actionGrants';
 import { auditGeneralFeatSlots, generalSkillFeatIdentity, isSkillSlotFeat } from './generalFeatSlots';
 import {builderAdditionalLores,skillTrainingChoice} from './rules/exploration/skillTrainingFeats';
@@ -43,9 +45,9 @@ import { wizardThesisChoice, wizardThesisFeatGrant } from './rules/spellcasting/
 
 import { resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
 import { canonicalFeatName, featKind } from './rulesFilter';
-import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, ancestryFeatBonusGrants, resolveAncestrySkillChoices, mergeAncestryLores, resolveGeneralTraining, resolveGnomeObsession, versatileFeatLanguages } from './ancestryFeatEffects';
+import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, ancestryFeatBonusGrants, resolveAncestrySkillChoices, mergeAncestryLores, ownedFixedAncestryLore, resolveGeneralTraining, resolveGnomeObsession, versatileFeatLanguages } from './ancestryFeatEffects';
 import { fixedHeritageFeats, fixedHeritageSkills, replaceableHeritageSkills, heritageAncestryHp, heritageNaturalWeapons } from './ancestryHeritageRules';
-import { auditAncestryFeatSlots, ancestryLanguagePlan, resolveAncestryVision } from './ancestryFeatSlots';
+import { auditAncestryFeatSlots, ancestryLanguagePlan, multilingualAllowance, resolveAncestryVision } from './ancestryFeatSlots';
 import { defaultAncestrySize } from './rules/combat/gridGeometry';
 import {validRangerTerrain} from './rules/integration/rangerTerrain';
 import { classArmorCategories, dedicationExtra, familiarCategory, resolveDedications, type DedicationResult } from './archetypeDedications';
@@ -176,7 +178,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     addFeat('Voice of Nature','Feature',1);
     addFeat('Wildsong','Feature',1);
   }
-  addFeat(bg.bonusFeat, 'Skill', 1);
+  addFeat(bg.bonusFeat, 'Skill', 1, 'Background grant');
   for(const name of fixedHeritageFeats(anc.name,heritage.name))addFeat(name,'Feature',1,'Heritage grant');
   const generalAudit = auditGeneralFeatSlots({...draft,trainedSkills:Array.from(new Set([...builderLockedSkills(draft),...draft.trainedSkills])),trainedLores:[bg.loreName,...(draft.trainedLores??[])],intelligence:mods.int},feats.map(f=>f.name));
   const archetypeAudit = auditDraftArchetypes(draft);
@@ -224,6 +226,13 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       const grant=classifyImportedFeat(name,'Skill',1);
       feats.push({...grant,id:obsessionFeat.id+'-'+name.toLowerCase().replace(/ /g,'-'),extra:obsessionLore,slot:'Gnome Obsession grant'});
     }
+  }
+  // Fixed Additional Lore children are granted by the acquired ancestry
+  // feat, not purchased from a skill/general slot.
+  for(const row of ownedFixedAncestryLore(feats,lvl)){
+    if(!row.additional)continue;
+    const grant=classifyImportedFeat('Additional Lore','Skill',row.root.level,row.name);
+    feats.push({...grant,id:row.root.id+'-additional-lore',extra:row.name,slot:row.feat+' grant'});
   }
   const additionalMuse=cls.name==='Bard'?resolveAdditionalMuse(draft.subclassName,draft.bardAdditionalMuse,lvl,feats):undefined;
   if(additionalMuse){
@@ -332,8 +341,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const armorPotency = 0;
   const classArmorCats = classArmorCategories(cls.name);
   const reviewedArmor=reviewedClassArmorRanks(cls.name,draft.subclassName,lvl,feats);
+  const sentinelRanks=sentinelArmorRanks(cls.name,draft.subclassName,lvl,feats);
   const armorRankFor = (category: typeof armor.category): ProficiencyRank => {
-    const dedicationRank=dedications.armor[category as 'light'|'medium'|'heavy']??0;
+    const dedicationRank=Math.max(dedications.armor[category as 'light'|'medium'|'heavy']??0,sentinelRanks?.[category]??0) as ProficiencyRank;
     if(additionalRanks)return Math.max(sourceRank(category,0),dedicationRank,acquiredClassChoiceRanks(cls.name,lvl,feats)[category]??0) as ProficiencyRank;
     if(reviewedArmor)return Math.max(reviewedArmor[category],dedicationRank) as ProficiencyRank;
     const classTrainsArmor=category==='unarmored'||!classArmorCats||classArmorCats.includes(category);
@@ -374,13 +384,18 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
 
   // Iron Fists: the native fist loses nonlethal and gains shove.
   const ironFists = feats.some(f=>canonicalFeatName(f.name)==='iron fists');
+  const martialArtist=!!ownedArchetypeGrant({side:'pc',level:lvl,feats},'martialArtist');
+  // Martial Artist waives the lethal-choice penalty at Strike resolution,
+  // not by changing the natural trait. Keep legacy Monk projection separate.
+  const otherFistUpgrade=dedications.applied.some(a=>!a.blocked&&a.def.fistD6&&a.def.foundryId!=='zn7arorE3VJLNYsb');
+  const otherLethalUnarmed=dedications.applied.some(a=>!a.blocked&&a.def.lethalUnarmed&&a.def.foundryId!=='zn7arorE3VJLNYsb');
   const makeWeapon = (wpnId: string): WeaponAttack | null => {
     const item = WEAPON_CATALOG.find((w) => w.id === wpnId);
     if (!item) return null;
     const profCategory = familiarCategory(dedications, item);
     const classWeaponProf = Math.max(getClassWeaponRank(cls.name, lvl, profCategory, item.group, fighterWeaponGroup, draft.subclassName),nativeAncestryWeaponRank(cls.name,lvl,item,feats,fighterWeaponGroup,draft.subclassName)) as ProficiencyRank;
     const weaponProf = (profCategory === 'martial' && dedications.martialWeapons ? Math.max(classWeaponProf, 2) : classWeaponProf) as ProficiencyRank;
-    return mundaneWeaponProfile(item,'wpn-b-'+item.id,cls.name,lvl,mods,weaponProf,isThief,{fistDie:item.id==='fist'?(dedications.fistD6?6:getClassFistDie(cls.name)):undefined,traits:item.id==='fist'&&ironFists?[...item.traits.filter(t=>t.toLowerCase()!=='nonlethal'),'Shove']:undefined,lethalUnarmed:dedications.lethalUnarmed});
+    return mundaneWeaponProfile(item,'wpn-b-'+item.id,cls.name,lvl,mods,weaponProf,isThief,{fistDie:item.id==='fist'?(martialArtist||otherFistUpgrade?Math.max(6,getClassFistDie(cls.name)):getClassFistDie(cls.name)):undefined,traits:item.id==='fist'&&ironFists?[...item.traits.filter(t=>t.toLowerCase()!=='nonlethal'),'Shove']:undefined,lethalUnarmed:otherLethalUnarmed});
   };
 
   const weapons: WeaponAttack[] = [];
@@ -573,7 +588,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     feats,
     specials,
     ...(cls.name === 'Alchemist' || featLower.has('alchemist dedication') ? { formulaBook: alchemistFormulaBook(draft, cls.name !== 'Alchemist') } : {}),
-    languages: [...new Set([...ancestryLanguagePlan(anc.name,heritage.name,mods.int,draft.additionalLanguages).languages,...versatileFeatLanguages(feats,heritage.name),...(order?['Wildsong']:[]),...dedications.languages])],
+    languages: ancestryLanguagePlan(anc.name,heritage.name,mods.int,draft.additionalLanguages,{access:draft.languageAccess,multilingual:multilingualAllowance(feats,skills.society.profRank,lvl),granted:[...versatileFeatLanguages(feats,heritage.name),...(order?['Wildsong']:[]),...dedications.languages]}).languages,
     equipment: draft.startingKit?[...draft.startingKit.equipment]:equipment,
     consumables: draft.startingKit?draft.startingKit.consumables.map(i=>({...i})):consumables,
     ...(innovationArmor?{equipmentSourceIds:{[innovationArmor.name]:innovationArmor.id}}:{}),
@@ -599,8 +614,11 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       `${bg.summary} Recently inducted into the ${draft.faction} faction in Absalom.`,
     personalHooks: draft.personalHooks.trim(),
     portraitColor: cls.portraitColor,
+    ...(draft.pcSprite?{pcSprite:draft.pcSprite}:{}),
+    ...(draft.portraitUrl?{portraitUrl:draft.portraitUrl}:{}),
     sessionsPlayed: [],
   });
+  sheet=applyNativeChampionDeity(sheet,draft.championDeity);
   if(draft.startingKit)sheet=linkNewAuthoredEquipment(sheet);
   if(draft.bondedItemName)sheet={...sheet,daily:selectArcaneBond(sheet,sheet.daily??{},draft.bondedItemName)};
   onLandSpeed?.(observeBuilderLandSpeed(sheet.id,anc.name,archiveHeritageLandSpeed(anc.name,heritage.name,anc.speedFt),feats,sheet.speedFt));

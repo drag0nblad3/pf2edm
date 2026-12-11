@@ -6,10 +6,14 @@ import { SPELL_POOL_BY_TRADITION, auditDraftArchetypes, buildCharacterSheetFromD
 import { lookupCompendiumFeat } from '../src/lib/pf2eRulesCompendium';
 import { ensureDailyResources, refreshDailyResources, setPreparedInWilderness, spendArchetypeItem, vialMax } from '../src/lib/dailyResources';
 import { dedicationRageAcModifier, medicHealingBonus, medicImmunityOverrideAvailable, spendMedicImmunityOverride, withMarshalAura, hasSurpriseAttack, hasHuntPrey, rageInstinctText, hasPanache, stylishCombatantBonus, panacheSpeed, hasDedicationBlast, elementalBlastDice, impulseAttackModifier } from '../src/lib/rules/integration/dedicationCombatEffects';
-import { surpriseAttackApplies } from '../src/lib/rules/combat/statistics';
+import { surpriseAttackApplies,strikeLethality } from '../src/lib/rules/combat/statistics';
 import { blastDamageDice, knownKineticElements, panacheSpeedBonus, rageDamageProfile, stylishBonus, swashbucklerBravado } from '../src/lib/playerRules';
 import { combatStatusBonus } from '../src/lib/rules/integration/combatConditionModifiers';
 import type { Combatant } from '../src/types/pf2e';
+import {sentinelArmorRanks} from '../src/lib/reviewedArmorRanks';
+import {settleNightlyVitality} from '../src/lib/rules/integration/sessionVitality';
+import {nightlyArmorOption,advanceVerifiedArmor} from '../src/lib/inventoryArmor';
+import {acquireAdvancementFeat,advancementFeatSlots} from '../src/lib/advancementFeatChoices';
 import {runArchetypeFollowUps} from './archetype-follow-up.cases';
 
 // ---------------------------------------------------------------- Data vs the Foundry archive
@@ -162,6 +166,55 @@ const weapon = (sheet: ReturnType<typeof build>, id: string) => sheet.weapons.fi
   const ranger = build('Ranger', 2, { armorId: 'half_plate', selectedFeats: ['Sentinel Dedication'] });
   const rangerPlain = build('Ranger', 2, { armorId: 'half_plate' }, ['Sentinel Dedication']);
   assert.equal(ranger.ac - rangerPlain.ac, 2 + 2, 'ranger already has light+medium, so heavy');
+  const feat=lookupCompendiumFeat('Sentinel Dedication')!;
+  for(const [base,built,category] of [[plain,sentinel,'medium'],[rangerPlain,ranger,'heavy']] as const){
+   for(const kind of ['class','free-archetype'] as const){
+    const index=advancementFeatSlots(base.className,2,true)!.findIndex(s=>s.kind===kind);
+    const acquired=acquireAdvancementFeat(base,{slotIndex:index,sourceId:feat.sourceId!},true);
+    assert.ok(acquired.ok,JSON.stringify(acquired));
+    assert.equal(acquired.character.ac,built.ac);
+    assert.equal(acquired.character.sheetDetails?.proficiencies?.armor?.[category],2);
+    assert.equal(acquired.character.armorPotency,base.armorPotency);
+    assert.equal(acquired.character.armorResilient,base.armorResilient);
+    assert.deepEqual(acquired.character.saves,base.saves);
+    const grant=acquired.record,owner=acquired.character;
+    assert.equal(sentinelArmorRanks(owner.className,owner.subclass,owner.level,[...owner.feats,grant]),undefined);
+    assert.equal(sentinelArmorRanks(owner.className,owner.subclass,owner.level,[{...grant,publishedFeatSourceId:'feats:forged',sourceLink:undefined}]),undefined);
+    assert.equal(sentinelArmorRanks(owner.className,owner.subclass,11,owner.feats)?.[category],category==='heavy'?4:2);
+    assert.equal(sentinelArmorRanks(owner.className,owner.subclass,13,owner.feats)?.[category],4);
+    assert.equal(sentinelArmorRanks(owner.className,owner.subclass,19,owner.feats)?.[category],category==='heavy'?6:4);
+    const advanced=advanceVerifiedArmor(owner,3,owner.attributes,0,true);
+    assert.ok(advanced);
+    assert.equal(advanced.ac,owner.ac+1);
+   }
+  }
+  const monk=build('Monk',2,{armorId:'breastplate',freeArchetypeFeats:['Sentinel Dedication']});
+  assert.deepEqual(sentinelArmorRanks('Monk',monk.subclass,17,monk.feats),{light:4,medium:4});
+  const warpriest=build('Cleric',2,{subclassName:'Warpriest',armorId:'half_plate',freeArchetypeFeats:['Sentinel Dedication']});
+  assert.deepEqual(sentinelArmorRanks('Cleric','Warpriest',2,warpriest.feats),{heavy:2});
+  // Steel Skin occupies a skill slot, not a class or Free Archetype slot.
+  const armored=build('Ranger',4,{armorId:'half_plate',trainedSkills:['survival'],freeArchetypeFeats:['Sentinel Dedication']});
+  const steel=lookupCompendiumFeat('Steel Skin')!;
+  const skillIndex=advancementFeatSlots('Ranger',4,true)!.findIndex(s=>s.kind==='skill');
+  const acquired=acquireAdvancementFeat(armored,{slotIndex:skillIndex,sourceId:steel.sourceId!},true);
+  assert.ok(acquired.ok,JSON.stringify(acquired));
+  assert.equal(nightlyArmorOption(armored)?.causesFatigue,true);
+  const protectedPc=acquired.character;
+  assert.equal(nightlyArmorOption(protectedPc)?.causesFatigue,false);
+  const withoutParent={...protectedPc,feats:protectedPc.feats.filter(f=>f.publishedFeatSourceId!=='feats:8foxmfC6FFT3oYpV')};
+  assert.equal(nightlyArmorOption(withoutParent)?.causesFatigue,true);
+  assert.equal(nightlyArmorOption({...protectedPc,feats:[...protectedPc.feats,acquired.record]})?.causesFatigue,true);
+  const comfort=build('Wizard',2,{armorId:'padded_armor'});
+  assert.equal(nightlyArmorOption(comfort)?.causesFatigue,false);
+  const unarmored=build('Wizard',2,{armorId:'unarmored'});
+  assert.equal(nightlyArmorOption(unarmored),undefined);
+  const fatigue=(pc:typeof armored,sleep:boolean)=>settleNightlyVitality(pc,pc.maxHp,[{name:'Fatigued'}],0,1,sleep&&nightlyArmorOption(pc)?.causesFatigue===true).conditions;
+  assert.equal(fatigue(armored,false).some(c=>c.name==='Fatigued'),false);
+  assert.equal(fatigue(armored,true).some(c=>c.name==='Fatigued'),true);
+  assert.equal(fatigue(protectedPc,true).some(c=>c.name==='Fatigued'),false);
+  const freeSlot=advancementFeatSlots('Ranger',4,true)!.findIndex(s=>s.kind==='free-archetype');
+  assert.equal(acquireAdvancementFeat(armored,{slotIndex:freeSlot,sourceId:steel.sourceId!},true).ok,false);
+  assert.equal(acquireAdvancementFeat({...armored,feats:withoutParent.feats.filter(f=>f.publishedFeatSourceId!==steel.sourceId)},{slotIndex:skillIndex,sourceId:steel.sourceId!},true).ok,false);
 }
 
 // Skill dedications.
@@ -192,6 +245,11 @@ const weapon = (sheet: ReturnType<typeof build>, id: string) => sheet.weapons.fi
   const monk = build('Fighter', 2, { primaryWeaponId: 'fist', secondaryWeaponId: '', freeArchetypeFeats: ['Monk Dedication'] });
   assert.equal(weapon(monk, 'fist').damageDie, 6);
   assert.ok(!weapon(monk, 'fist').traits.includes('Nonlethal'));
+  const artist=build('Fighter',2,{primaryWeaponId:'fist',secondaryWeaponId:'',freeArchetypeFeats:['Martial Artist Dedication']});
+  const artistFist=weapon(artist,'fist');
+  assert.equal(artistFist.damageDie,6);
+  assert.ok(artistFist.traits.includes('Nonlethal'));
+  assert.equal(strikeLethality(artistFist,false,{side:'pc',level:2,feats:artist.feats}).penalty,0);
   const blessed = build('Fighter', 2, { freeArchetypeFeats: ['Blessed One Dedication'] });
   assert.ok(blessed.focusSpells.some((s) => s.name === 'Lay on Hands'));
   assert.equal(blessed.focusPointsMax, 1);

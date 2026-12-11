@@ -1,3 +1,4 @@
+import {commanderTrainingSpeed,MOUNTAINEERING_TRAINING} from './commanderTacticAuthority';
 import {combatTerrainRoster,planTemporaryTerrainDamage} from './temporaryBattlefieldTerrain';
 import {isPrototypeConstruct,constructDebitAllowed,actsOnOwnerTurn,constructClimbSpeed,ownedConstructClimb,ownedConstructFly} from './constructCompanion';
 import {reviewedSwimTurn} from '../combat/waterMovement';
@@ -13,6 +14,7 @@ import { combatActionRestrictions } from './combatConditionProjection';
 import { strikePilotIssues, type StrikeGeometry } from './atomicStrike';
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
 import { computeReachableCells, getTileElevationFt, tileKey, hasCondition } from '../../combatEngine';
+import {springTrapActive} from './gunslingerInitiativeDeeds';
 import { reactiveStrikeCandidates, movementSuppressesReactions } from './legacyReactiveStrike';
 import {canUseSwim} from '../combat/waterMovement';
 import { reviewedHorizontalFlightCells } from '../combat/reachability';
@@ -27,23 +29,25 @@ export type GroundPlan={route:'rejected';reason:string}|{route:'legacy';reason:s
   route:'resolver';x:number;y:number;zFt:number;fromX:number;fromY:number;cost:number;path:readonly string[];suppressReactions:boolean;passedEnemyId?:string;assured?:boolean;
 };
 /** Classify before dispatch; supported ground consequences share the movement transaction. */
-export function planGroundMovement(state:readonly Combatant[],actorId:string,mode:BoardMoveMode,x:number,y:number,geometry:GroundGeometry,exactPath?:readonly string[],assured=false):GroundPlan{
- const plan=classifyGroundMovement(state,actorId,mode,x,y,geometry,exactPath,assured);
+export function planGroundMovement(state:readonly Combatant[],actorId:string,mode:BoardMoveMode,x:number,y:number,geometry:GroundGeometry,exactPath?:readonly string[],assured=false,paidResolution=false,stepDistanceFt=5):GroundPlan{
+ const plan=classifyGroundMovement(state,actorId,mode,x,y,geometry,exactPath,assured,paidResolution,stepDistanceFt);
  if(plan.route==='legacy'&&state.some(c=>c.id===actorId&&isPrototypeConstruct(c)))return {route:'rejected',reason:'Construct movement requires native settlement'};
  if(plan.route==='legacy'&&geometry.strike?.regeneration?.grants.length)return {route:'rejected',reason:'Regeneration encounter cannot fall back to legacy movement: '+plan.reason};
  return plan;
 }
-function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:BoardMoveMode,x:number,y:number,geometry:GroundGeometry,exactPath?:readonly string[],assured=false):GroundPlan{
+function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:BoardMoveMode,x:number,y:number,geometry:GroundGeometry,exactPath?:readonly string[],assured=false,paidResolution=false,stepDistanceFt=5):GroundPlan{
   const actor=state.find(c=>c.id===actorId);
   if(!actor||!Number.isInteger(x)||!Number.isInteger(y))return {route:'rejected',reason:'Invalid actor or destination'};
-  if(isPrototypeConstruct(actor)&&(!actsOnOwnerTurn(actor,geometry.strike?.turnOwnerId)||!constructDebitAllowed(state,actor,mode==='long_jump'?2:1,mode)))return {route:'rejected',reason:'Construct has no eligible movement action'};
+  if(isPrototypeConstruct(actor)&&(!actsOnOwnerTurn(actor,geometry.strike?.turnOwnerId)||!constructDebitAllowed(state,actor,paidResolution?0:mode==='long_jump'?2:1,mode,paidResolution)))return {route:'rejected',reason:'Construct has no eligible movement action'};
   const restrictions=combatActionRestrictions(actor,{id:mode,traits:['move']});
   if(restrictions.length)return {route:'rejected',reason:restrictions.map(r=>r.reason).join('; ')};
   if(actor.mountedOnId)return {route:'rejected',reason:'Mounted rider cannot move independently'};
   const {encounter,tileMap}=geometry;
   const jumping=mode==='leap'||mode==='quick_jump'||mode==='long_jump';
-  const nativeClimb=mode==='climb'&&constructClimbSpeed(actor)!==undefined;
-  if(nativeClimb&&(!ownedConstructClimb(state,actor,geometry.strike?.turnOwnerId)||assured))return {route:'rejected',reason:'Climb Speed requires a commanded construct; no Assurance check'};
+  const constructClimb=mode==='climb'&&constructClimbSpeed(actor)!==undefined;
+  const trainingClimb=mode==='climb'&&commanderTrainingSpeed(actor,MOUNTAINEERING_TRAINING)!==undefined;
+  const nativeClimb=constructClimb||trainingClimb;
+  if(nativeClimb&&(constructClimb&&!ownedConstructClimb(state,actor,geometry.strike?.turnOwnerId)||assured))return {route:'rejected',reason:'Climb Speed requires its valid source and does not use Assurance'};
   const special=mode==='tumble'||mode==='climb'||mode==='sneak'||jumping;
   if(special&&!geometry.movementConsequences)return {route:'rejected',reason:'Special movement requires encounter authority'};
   if(mode==='sneak'&&!geometry.strike)return {route:'rejected',reason:'Sneak requires visibility geometry'};
@@ -52,7 +56,7 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   if(actor.mountedRiderId&&(!rider||rider.mountedOnId!==actor.id||rider.defeated||rider.x!==actor.x||rider.y!==actor.y||rider.zFt!==actor.zFt||special||mode==='fly'))return {route:'rejected',reason:'Unsupported mounted movement'};
   if(mode==='swim'&&((isPrototypeConstruct(actor)?!reviewedSwimTurn(state,actor,geometry.strike?.turnOwnerId):!canUseSwim(actor)||(actor.side==='pc'?geometry.movementConsequences?.turnOwnerId:geometry.strike?.turnOwnerId)!==actor.id)||actor.mountedRiderId||hasCondition(actor,'Flying')))return {route:'rejected',reason:'Swim requires an acting unmounted swimmer and encounter authority'};
   if(mode==='fly'&&(isPrototypeConstruct(actor)?!ownedConstructFly(state,actor,geometry.strike?.turnOwnerId):geometry.strike?.turnOwnerId!==actor.id))return {route:'rejected',reason:'Reviewed flight requires authoritative acting turn'};
-  const cells=jumping?jumpCells(actor,mode,encounter,tileMap,state,assured):mode==='fly'?reviewedHorizontalFlightCells(actor,encounter,tileMap,state,exactPath):computeReachableCells(actor,encounter,tileMap,[...state],mode,undefined,false,exactPath);
+  const cells=jumping?jumpCells(actor,mode,encounter,tileMap,state,assured):mode==='fly'?reviewedHorizontalFlightCells(actor,encounter,tileMap,state,exactPath):computeReachableCells(actor,encounter,tileMap,[...state],mode,undefined,false,exactPath,stepDistanceFt);
   const cell=cells.get(tileKey(x,y));
   if(!cell||(exactPath&&(exactPath.at(-1)!==tileKey(x,y)||cell.path.join(';')!==exactPath.join(';'))))return {route:'rejected',reason:'Destination or selected route is not reachable'};
   // A path with any actual ground consequence must not fall through to
@@ -75,7 +79,7 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
     const issue=movementConsequenceIssue(actor,cell.path,tileMap,geometry.movementConsequences,state,geometry.strike?.regeneration);
     if(issue)return {route:'rejected',reason:issue};
   }
-  const suppressReactions=movementSuppressesReactions(actor,mode,cell.cost);
+  const suppressReactions=movementSuppressesReactions(actor,mode,cell.cost)||springTrapActive(actor,geometry.strike?.turnOwnerId,geometry.strike?.round);
   if(!suppressReactions){
     for(const key of jumping?cell.path.slice(0,1):cell.path.slice(0,-1)){
       const [px,py]=key.split(',').map(Number);

@@ -86,8 +86,9 @@ export const nodes: Record<string, SessionNode> = {
           id: 'hs-wall-dead-drop',
           label: 'Pry Open the Hollowed Marble Urn',
           description:
-            'A weathered memorial urn tucked into the ivy-shadowed alcove behind the far western edge of the Wall of Names.',
-          skill: 'thievery',
+            'A weathered memorial urn tucked into the ivy-shadowed alcove behind the far western edge of the Wall of Names. Its small lid has no easy grip; pry at the weakened mortar seam.',
+          checkAction: 'force-open-pry',
+          skill: 'athletics',
           dc: 14,
           setFlagOnSuccess: 'lodge_dead_drop_found',
           lootFound: {
@@ -97,11 +98,11 @@ export const nodes: Record<string, SessionNode> = {
           },
           outcomes: {
             criticalSuccess:
-              'Your fingers slide past the mortar seam without disturbing the ivy—inside rests a waxed oilcloth bundle holding a Potency Crystal and a torn charcoal rubbing of Siege Tower Seven’s cellar floorplan!',
+              'You lift the small lid cleanly at the mortar seam without disturbing the ivy—inside rests a waxed oilcloth bundle holding a Potency Crystal and a torn charcoal rubbing of Siege Tower Seven’s cellar floorplan!',
             success:
               'Inside the hollowed base of the urn you recover a Potency Crystal wrapped in faded Grand Archive parchment.',
             failure:
-              'The stone lid is fused tight with old mortar; forcing it in broad daylight would draw every initiate’s gaze.',
+              'The small lid resists your leverage; forcing it further in broad daylight would draw every initiate’s gaze.',
           },
         },
       ],
@@ -199,6 +200,7 @@ export const nodes: Record<string, SessionNode> = {
                   topicTag: 'Confirmation Kit',
                   stayOnTurn: true,
                   label: 'Chat warmly about your faction goals & request spare Confirmation supplies',
+                  checkAction: 'request',
                   skill: 'diplomacy',
                   dc: 14,
                   setsFlag: 'lodge_supplies_granted',

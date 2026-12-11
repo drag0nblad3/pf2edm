@@ -1,4 +1,5 @@
 import {createPrototypeConstruct,selectedConstructChoice,acquiredConstructStage,acquiredConstructBreakthrough,hasConstructRevolutionaryFeature,acquiredConstructRevolution} from './rules/integration/constructCompanion';
+import { applyBuilderCompanionArt } from './builderCompanionArt';
 import { CompanionProfile, ImportedFeat } from '../types/pf2e';
 import { witchPatron } from './rules/integration/witchPatrons';
 import { createAnimalCompanion, acquireNativeEidolon, createFamiliar, hasMatureCompanionFeat } from './pf2eCompanions';
@@ -77,5 +78,5 @@ export function buildNativeCompanions({draft,cls,lvl,feats,order,exploration,ac,
     }
   }
 
-  return companions;
+  return applyBuilderCompanionArt(companions,draft.companionSpriteChoices);
 }

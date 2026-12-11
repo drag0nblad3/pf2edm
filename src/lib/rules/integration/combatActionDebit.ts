@@ -1,3 +1,4 @@
+import {expireGunslingerOpeningMove} from './gunslingerOpeningMove';
 import {constructDebitAllowed} from './constructCompanion';
 import {liveQuickenedActions} from '../combat/conditionState';
 import {actionBreaksBoundDetection,breakBoundDetection} from '../combat/stealthDetection';
@@ -40,7 +41,7 @@ export function applyCombatActionDebit(state:readonly Combatant[],debit:CombatAc
    if(debit.cost>0&&(c.lastRaiseShieldAction||c.combatAssessmentOffer))next={...next,lastRaiseShieldAction:false,combatAssessmentOffer:undefined};
    if(debit.cost>0&&c.witchPatronTriggerRound!==undefined)next={...next,witchPatronTriggerRound:undefined};
    if(debit.cost>0&&c.witchPuppetWindow)next={...next,witchPuppetWindow:false};
-   if(debit.cost>0)next=closePsychicWindow(next);
+   if(debit.cost>0)next=expireGunslingerOpeningMove(closePsychicWindow(next));
    if(debit.cost>0&&actionBreaksBoundDetection(debit.kind)){
     const conditions=breakBoundDetection(next.conditions,c.id);
     if(conditions!==next.conditions)next={...next,conditions};
