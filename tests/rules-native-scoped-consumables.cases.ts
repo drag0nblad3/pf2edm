@@ -182,3 +182,46 @@ const lower=timedConsumableGrant({...item,healFormula:undefined,equipmentSourceI
 const higher=timedConsumableGrant({...item,healFormula:undefined,equipmentSourceId:'equipment:cqTCg6C0lvYUKQmx'},120,actor.id)!;
 assert.equal(planReviewedMutagenReplacement([higher],lower,20).apply,false,'rank gap prevents even a critical-success replacement');
 assert.equal(planReviewedMutagenReplacement([lower],higher,1).apply,true,'failure can counteract a much lower rank');
+
+import {activateFullHealthTemporaryHp,reconcileFullHealthTemporaryHp} from '../src/lib/rules/integration/combatTemporaryHp';
+import {reconcileCombatMutation} from '../src/lib/rules/integration/basicCombatState';
+for(const [id,bonus,temp,seconds,upgrade] of [
+ ['xE0EdDrf734l2fQH',1,5,60,'none'],['mj9i9GeQTADByNPZ',2,10,600,'none'],
+ ['TMtQnY6yvIRCpK9v',3,30,3600,'success'],['1kNp6yOS0aZPBPzZ',4,45,3600,'both']
+] as const){
+ const source=lookupEquipment('equipment:'+id)!;
+ const dose:ConsumableItem={...item,name:source.n,equipmentSourceId:source.id,healFormula:undefined};
+ const owner:Combatant={...actor,currentHp:30,maxHp:30,tempHp:0,perception:5,conditions:[],feats:[],className:undefined,consumables:[dose],carriedItems:actor.carriedItems!.map(i=>({...i,name:dose.name}))};
+ const result=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'juggernaut:'+id,owner.id,dose.id,{...geometry,nowSeconds:120},{next:()=>{throw Error('Uncontested Juggernaut rolled');}});
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('Juggernaut failed: '+id);
+ const after=result.result.snapshot.state[0],effect=activeReviewedMutagens(after.conditions)[0];
+ assert.equal(effect.expiresAtSeconds,120+seconds);
+ assert.equal(effect.fullHpSinceSeconds,120);
+ assert.equal(after.tempHp,temp);
+ assert.equal(resolveEffectSave(after,'fortitude').total,resolveEffectSave(owner,'fortitude').total+bonus);
+ assert.equal(resolveEffectSave(after,'will').total,resolveEffectSave(owner,'will').total-2);
+ assert.equal(resolveEffectSave(after,'reflex').total,resolveEffectSave(owner,'reflex').total);
+ for(const context of [{},{initiative:true}])assert.equal(resolveCombatPerceptionCheck(after,context).total,resolveCombatPerceptionCheck(owner,context).total-2);
+ assert.equal(applySaveFeatures(after,'fortitude','success'),upgrade==='none'?'success':'criticalSuccess');
+ assert.equal(applySaveFeatures(after,'fortitude','criticalFailure'),upgrade==='both'?'failure':'criticalFailure');
+ const spent=settleCombatTemporaryHp(after,0);
+ const tick=(a:Combatant,nowSeconds:number)=>advanceCombatOwnedEffects(a,{kind:'time',nowSeconds});
+ assert.equal(tick(spent,179).tempHp,0);
+ assert.equal(tick(spent,180).tempHp,seconds===60?0:temp);
+ const damaged=reconcileCombatMutation([after],[{...spent,currentHp:29}])[0];
+ assert.equal(activeReviewedMutagens(damaged.conditions)[0].fullHpSinceSeconds,undefined);
+ if(seconds>60){
+  const full=tick({...damaged,currentHp:30},180);
+  assert.equal(full.tempHp,0);
+  assert.equal(tick(full,239).tempHp,0);
+  assert.equal(tick(full,240).tempHp,temp);
+  const unrelated=grantCombatTemporaryHp(spent,temp+1,'unrelated');
+  assert.equal(tick(unrelated,180).temporaryHpSource,'unrelated');
+ }
+ assert.equal(tick(after,120+seconds).tempHp,0);
+ assert.equal(resolveEffectSave(tick(after,120+seconds),'fortitude').total,resolveEffectSave(owner,'fortitude').total);
+ assert.equal(after.actionsRemaining,2);
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+ assert.equal(probePartyConsumables({...owner,sourceCharacterId:'juggernaut-probe'},geometry.encounter)[0].activationVerified,true);
+}
+console.log('Four Juggernaut tiers: initial pool, continuous full-health clock, reset, expiry, penalties and Fortitude degrees');

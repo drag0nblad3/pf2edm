@@ -1,4 +1,4 @@
-import {timedConsumableFearSuccessUpgrade,timedConsumablePerceptionModifiers,timedConsumableSkillModifiers,timedConsumableScopedSaveModifiers,type AfflictionSaveContext} from '../integration/timedConsumableEffects';
+import {timedConsumableFearSuccessUpgrade,timedConsumablePerceptionModifiers,timedConsumableSkillModifiers,timedConsumableScopedSaveModifiers,timedConsumableSaveDrawbacks,timedConsumableFortitudeDegree,type AfflictionSaveContext} from '../integration/timedConsumableEffects';
 import {armorSkillCandidates,armorSaveCandidates} from '../../armorCheckRules';
 import {weaponParryAC} from '../traits/weaponParry';
 import type {CompiledEffectClockContext} from '../effects/compiledEffects';
@@ -167,6 +167,7 @@ export function applySaveFeatures(
   degree: DegreeOfSuccess,
   opts?: { fear?: boolean; traits?: readonly string[] }
 ): DegreeOfSuccess {
+  if(save==='fortitude'){const upgraded=timedConsumableFortitudeDegree(c.conditions,degree);if(upgraded!==degree)return upgraded;}
   if(degree==='success'&&(opts?.fear||opts?.traits?.some(t=>t.trim().toLowerCase()==='fear'))&&timedConsumableFearSuccessUpgrade(c.conditions))return 'criticalSuccess';
   if (save === 'will' && opts?.fear && c.hasBravery && degree === 'success') return 'criticalSuccess';
   const inherited=inheritedEffectSaveDegree(c,save,degree,opts?.traits).degree;
@@ -343,6 +344,7 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
    ...owned.candidates,
    ...worn.candidates,
    ...combatConditionCandidates(c,save,undefined,undefined,effectTraits),
+   ...timedConsumableSaveDrawbacks(c.conditions,save),
    ...trapFinderModifiers(c,effectTraits?.some(t=>t.trim().toLowerCase()==='trap')),
    {source:'Amped Daze',type:'status',value:save==='will'&&hasCondition(c,'Daze Weakness')?-1:0},
    {source:'Calculate Threats',type:'circumstance',value:save==='reflex'&&hasCondition(c,'Calculate Threats')?2:0},

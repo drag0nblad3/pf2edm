@@ -119,10 +119,10 @@ function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumabl
     for(const save of ['fortitude','reflex','will'] as const){
      const count=(traits?:readonly string[])=>combatConditionCandidates(t,save,undefined,undefined,traits).filter(m=>m.source==='consumable-effect'&&m.type==='item').map(m=>m.value);
      for(const trait of ['poison','disease','fear'] as const){
-      const expectedBonus=def.willBonus&&save==='will'?[def.bonus,...(trait==='fear'&&def.fearBonus?[def.fearBonus]:[])]:def.traits.includes(trait)&&(!def.fortitudeOnly||save==='fortitude')?[def.bonus]:[];
+      const expectedBonus=def.juggernautHp&&save==='fortitude'?[def.bonus]:def.willBonus&&save==='will'?[def.bonus,...(trait==='fear'&&def.fearBonus?[def.fearBonus]:[])]:def.traits.includes(trait)&&(!def.fortitudeOnly||save==='fortitude')?[def.bonus]:[];
       if(JSON.stringify(count([trait]))!==JSON.stringify(expectedBonus))issues.push('probe:healing-dose-save-predicate');
      }
-     if(JSON.stringify(count())!==JSON.stringify(def.willBonus&&save==='will'?[def.bonus]:[]))issues.push('probe:healing-dose-save-predicate');
+     if(JSON.stringify(count())!==JSON.stringify((def.willBonus&&save==='will'||def.juggernautHp&&save==='fortitude')?[def.bonus]:[]))issues.push('probe:healing-dose-save-predicate');
     }
     if(def.landSpeed){
      const baseline={...t,conditions:[],speedFt:25,side:'ally' as const,compiledEffects:undefined};
@@ -134,6 +134,11 @@ function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumabl
     if(def.swimSpeed&&reviewedSwimSpeed(t)!==def.swimSpeed)issues.push('probe:timed-dose-swim-speed');
     if(def.temporaryHp&&(t.tempHp!==def.bonus||grantRecurringConsumableTemporaryHp(settleCombatTemporaryHp(t,0)).tempHp!==def.bonus))issues.push('probe:timed-dose-recurring-temporary-hp');
     if(def.fastHealing&&settleConditionRecurringHealing([t],[t.id],'after-duration','fast-healing')[0].currentHp!==Math.min(t.maxHp,t.currentHp+def.bonus))issues.push('probe:timed-dose-fast-healing');
+    if(def.juggernautHp){
+     const baseline={...t,conditions:[],compiledEffects:undefined};
+     const active={...baseline,conditions:[expected]};
+     if(t.tempHp!==def.juggernautHp||resolveEffectSave(active,'will').total!==resolveEffectSave(baseline,'will').total-2||resolveEffectSave(active,'fortitude').trace.every(m=>m.modifier.source!=='consumable-effect'||m.modifier.value!==def.bonus)||resolveCombatPerceptionCheck(active,{initiative:true}).total!==resolveCombatPerceptionCheck(baseline,{initiative:true}).total-2)issues.push('probe:mutagen-full-health');
+    }
     if(def.stoneBody){
      const baseline={...t,conditions:[],side:'ally' as const,speedFt:25,compiledEffects:undefined};
      const active={...baseline,conditions:[expected]};

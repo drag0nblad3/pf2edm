@@ -1,6 +1,7 @@
-import {timedConsumableRecurringGrants} from './timedConsumableEffects';
+import {timedConsumableRecurringGrants,timedConsumableFullHealthGrants} from './timedConsumableEffects';
+import {reviewedMutagen} from './reviewedMutagenLifecycle';
 import type {Combatant} from '../../../types/pf2e';
-import {grantTemporaryHp,expireTemporaryHp,type Vitality} from '../effects/vitality';
+import {grantTemporaryHp,expireTemporaryHp,effectiveMaxHp,type Vitality} from '../effects/vitality';
 import {advanceDuration,isValidEffectDuration,type Boundary,type EffectDuration} from '../effects/durations';
 type TurnDuration=Extract<EffectDuration,{kind:'turns'}>;
 type Pool=Pick<Combatant,'tempHp'|'temporaryHpSource'|'temporaryHpExpiresWith'|'temporaryHpTurnDuration'|'rageTempHp'|'hymnTempHpSourceId'>;
@@ -79,4 +80,58 @@ export function grantRecurringConsumableTemporaryHp(actor:Combatant,sourceId?:st
  if(!strongest||strongest.amount<=actor.tempHp)return actor;
  const c=strongest.condition,source=JSON.stringify(['recurring-temporary-hp',actor.id,c.sourceId,c.applicationId]);
  return grantCombatTemporaryHp(actor,strongest.amount,source,true,{name:c.name,sourceId:c.sourceId,applicationId:c.applicationId});
+}
+
+/** A full-health grant uses the same single temporary pool and condition-bound
+ * lifetime as all other grants; the amount is not a healing transaction. */
+function atFullHealth(actor:Combatant):boolean{
+ const drained=Math.max(0,...actor.conditions.filter(c=>c.name==='Drained').map(c=>c.value??1));
+ const cap=effectiveMaxHp(actor.maxHp,drained,actor.level??1);
+ return !actor.defeated&&cap>0&&actor.currentHp===cap;
+}
+function setFullHealthClock(actor:Combatant,sourceId:string|undefined,since:number|undefined):Combatant{
+ let changed=false;
+ const conditions=actor.conditions.map(c=>{
+  if(c.sourceId!==sourceId||c.name!=='Consumable Effect'||c.fullHpSinceSeconds===since)return c;
+  changed=true;
+  const {fullHpSinceSeconds:old,...rest}=c;
+  return since===undefined?rest:{...rest,fullHpSinceSeconds:since};
+ });
+ return changed?{...actor,conditions}:actor;
+}
+function grantFullHealthPool(actor:Combatant,grant:ReturnType<typeof timedConsumableFullHealthGrants>[number]):Combatant{
+ const c=grant.condition,source=JSON.stringify(['full-health-temporary-hp',actor.id,c.sourceId,c.applicationId]);
+ return grantCombatTemporaryHp(actor,grant.amount,source,grant.amount>actor.tempHp,{name:c.name,sourceId:c.sourceId,applicationId:c.applicationId});
+}
+/** Start a new condition's initial pool and full-health observation at the
+ * actual activation time. Unanchored contexts cannot manufacture elapsed time. */
+export function activateFullHealthTemporaryHp(actor:Combatant,sourceId:string|undefined,nowSeconds:number|undefined):Combatant{
+ const grant=timedConsumableFullHealthGrants(actor.conditions).find(g=>g.condition.sourceId===sourceId);
+ if(!grant)return actor;
+ const now=Number.isSafeInteger(nowSeconds)&&nowSeconds!>=0?nowSeconds:undefined;
+ return setFullHealthClock(grantFullHealthPool(actor,grant),sourceId,atFullHealth(actor)?now:undefined);
+}
+/** Any observed loss of full HP invalidates the continuous interval, including
+ * legacy mutation reconciliation, not only at a round boundary. */
+export function reconcileFullHealthTemporaryHp(actor:Combatant):Combatant{
+ if(atFullHealth(actor))return actor;
+ return timedConsumableFullHealthGrants(actor.conditions).reduce((a,g)=>setFullHealthClock(a,g.condition.sourceId,undefined),actor);
+}
+/** Advance only on a trusted elapsed boundary. A missing start timestamp is
+ * established now rather than crediting unobserved time. No catch-up rolls. */
+export function advanceFullHealthTemporaryHp(actor:Combatant,nowSeconds:number):Combatant{
+ if(!Number.isSafeInteger(nowSeconds)||nowSeconds<0)throw Error('Invalid full-health clock');
+ if(!atFullHealth(actor))return reconcileFullHealthTemporaryHp(actor);
+ let next=actor;
+ for(const grant of timedConsumableFullHealthGrants(actor.conditions)){
+  const c=grant.condition,since=c.fullHpSinceSeconds;
+  if(c.expiresAtSeconds===undefined||c.expiresAtSeconds<=nowSeconds)continue;
+  const earliest=c.expiresAtSeconds-(reviewedMutagen(c.sourceId)?.seconds??0);
+  if(!Number.isSafeInteger(since)||since!<Math.max(0,earliest)||since!>nowSeconds){next=setFullHealthClock(next,c.sourceId,nowSeconds);continue;}
+  if(nowSeconds-since!>=grant.intervalSeconds){
+   next=grantFullHealthPool(next,grant);
+   next=setFullHealthClock(next,c.sourceId,nowSeconds);
+  }
+ }
+ return next;
 }
