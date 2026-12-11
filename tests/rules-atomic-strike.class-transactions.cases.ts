@@ -168,3 +168,49 @@ for(const armor of [false,true]){
  assert.equal(result.snapshot.state[0].daily?.unstableInnovationItemId,itemId);
  assert.equal(retuneInnovation(pc,result.snapshot.state[0].daily)?.unstableInnovationItemId,undefined);
 }
+
+import {innovationArmorResistances} from '../src/lib/rules/integration/inventorArmorInnovation';
+import {taggedClassChoiceOptions} from '../src/lib/taggedClassChoices';
+import {resolveCombatDamageMitigation} from '../src/lib/rules/integration/combatDamage';
+import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
+import {resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
+import {replaceExclusiveScopedEffect} from '../src/lib/rules/effects/sourceScopedEffects';
+{
+ const choices=taggedClassChoiceOptions('Inventor',1).find(o=>o.flag==='innovation')!.options;
+ assert.ok(!choices.some(c=>c.includes('Subterfuge Suit (Muscular Exoskeleton')));
+ assert.ok(!choices.some(c=>c.includes('Power Suit (Subtle Dampeners')));
+ function armorActor(suit:string,modification:string,level=1){
+  const draft=createRecommendedDraft('Inventor',level);
+  const value=choices.find(c=>c.includes(suit+' ('+modification+';'))!;
+  assert.ok(value);
+  const sheet=buildCharacterSheetFromDraft({...draft,taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='innovation'?{...c,value}:c)});
+  const armorCheck=nativeArmorCheckProfile(sheet);assert.ok(armorCheck?.grantedItemId);
+  const actor:Combatant={...hero,id:'armor-'+modification,className:'Inventor',level,feats:sheet.feats,armorCheck,wearingArmor:true,conditions:[],sourceScopedEffects:[],resistances:[],speedFt:25,skills:{...hero.skills,crafting:sheet.skills.crafting.modifier},skillRanks:{crafting:sheet.skills.crafting.profRank},playerAttributes:sheet.attributes};
+  return actor;
+ }
+ function overdriven(a:Combatant):Combatant{
+  return {...a,sourceScopedEffects:replaceExclusiveScopedEffect([],a.id,'feat-effects:1XlJ9xLzL19GHoOL',{targetId:a.id,option:'success',duration:{kind:'turns',actorId:a.id,boundary:'start',remaining:10}})};
+ }
+ const metallic=armorActor('Power Suit','Metallic Reactance',3);
+ assert.deepEqual(innovationArmorResistances(metallic),[{type:'acid',value:4},{type:'electricity',value:4}]);
+ const liveMetal=overdriven(metallic);
+ assert.equal(resolveCombatDamageMitigation([liveMetal],liveMetal,{targetId:liveMetal.id,rawDamage:10,damageType:'acid'}).total,4);
+ const thermal=armorActor('Subterfuge Suit','Phlogistonic Regulator',1);
+ assert.deepEqual(innovationArmorResistances(thermal),[]);
+ const hot=overdriven(thermal);
+ assert.equal(resolveCombatDamageMitigation([hot],hot,{targetId:hot.id,rawDamage:10,damageType:'fire'}).total,8);
+ const speed=armorActor('Power Suit','Speed Boosters');
+ assert.equal(movementAllowanceFt(speed,[speed],'stride'),30);
+ const fast=overdriven(speed);
+ assert.equal(movementAllowanceFt(fast,[fast],'stride'),35);
+ const unarmored={...fast,armorCheck:undefined};
+ assert.equal(movementAllowanceFt(unarmored,[unarmored],'stride'),25);
+ for(const [suit,mod,skill] of [['Power Suit','Muscular Exoskeleton','athletics'],['Subterfuge Suit','Subtle Dampeners','stealth']] as const){
+  const trained=armorActor(suit,mod),master=armorActor(suit,mod,7);
+  const check=(a:Combatant,extra:Parameters<typeof resolveCombatSkillCheck>[2]=[])=>resolveCombatSkillCheck(a,skill,extra,'rolled-skill').total;
+  assert.equal(check(overdriven(trained)),check(trained)+1);
+  assert.equal(check(overdriven(master)),check(master)+2);
+  const higher=[{source:'test:larger-circumstance',type:'circumstance' as const,value:3}];
+  assert.equal(check(overdriven(master),higher),check(master,higher));
+ }
+}
