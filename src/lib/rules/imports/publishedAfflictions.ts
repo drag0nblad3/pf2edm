@@ -81,8 +81,8 @@ export function publishedAffliction(rootId:string){
  if(venom){
   const root=lookupCreature(rootId);
   if(!root||root.level!==-1||root.abilities.filter(a=>a.name===venom.name&&a.action==='passive'&&a.actions===null&&a.slug===venom.slug&&a.text===venom.text&&JSON.stringify(a.traits)===JSON.stringify(['poison'])).length!==1||root.strikes.filter(w=>w.id===venom.strikeId&&w.attackEffects.length===1&&w.attackEffects[0]===venom.slug).length!==1)return;
-  const {rootId,itemId,slug,strikeId}=venom;
-  return {source:{rootId,itemId,slug,strikeId},save:'fortitude' as const,dc:venom.dc,review:lowVenomReview(venom),traits:['poison'] as readonly string[],sourceLevel:-1};
+  const {rootId:venomRootId,itemId,slug,strikeId}=venom;
+  return {source:{rootId:venomRootId,itemId,slug,strikeId},save:'fortitude' as const,dc:venom.dc,review:lowVenomReview(venom),traits:['poison'] as readonly string[],sourceLevel:-1};
  }
  if(rootId===waspSource.rootId){
   const root=lookupCreature(rootId);
