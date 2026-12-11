@@ -1,3 +1,4 @@
+import {advanceConstructBreakage} from './constructVitality';
 import {grantGuardianTurnReaction} from './guardianReactionTime';
 import {advanceCombatOwnedEffects} from './liveCompiledEffects';
 import {encounterRoundSeconds} from './encounterTime';
@@ -73,6 +74,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
     const state=(()=>{
       const mapped = settleConditionRecurringHealing(prev,startIds,'before-duration').map((c, idx) => {
         let updated = c.compositionUsedThisTurn?{...c,compositionUsedThisTurn:false}:c;
+        if(wrapped)updated=advanceConstructBreakage(updated,1);
         // Hex limit is per active creature's turn, not per witch's round.
         if(updated.hexCastThisTurn)updated={...updated,hexCastThisTurn:false};
         if(c.firstRoundActive===true&&wrapped)updated={...updated,firstRoundActive:false};
