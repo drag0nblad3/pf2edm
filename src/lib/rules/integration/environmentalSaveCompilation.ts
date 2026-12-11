@@ -1,10 +1,11 @@
 import type {DegreeOfSuccess,SaveKey} from '../../../types/pf2e';
 import {compilePrimitiveSteps} from '../core/primitiveCompositionCompiler.mjs';
 
+export type EnvironmentalConditionGrant={name:'Frightened';value:number}|{name:'Fleeing';durationRounds:number};
 export interface EnvironmentalSaveProfile {
  sourceId:string;spellSourceId?:string;save:SaveKey;dc:number;formula:string;damageType:string;
  traits:readonly string[];magical:boolean;extraPackets?:readonly {formula:string;type:string}[];
- rows:Readonly<Record<DegreeOfSuccess,{multiplier:0|.5|1|2;persistent?:{formula:string;type:string};increase?:{name:string;amount:number|string};prone?:true}>>;
+ rows:Readonly<Record<DegreeOfSuccess,{multiplier:0|.5|1|2;persistent?:{formula:string;type:string};increase?:{name:string;amount:number|string};prone?:true;conditions?:readonly EnvironmentalConditionGrant[]}>>;
 }
 const degrees=['criticalFailure','failure','success','criticalSuccess'] as const;
 /** Convert a reviewed fixed-DC environmental effect into the existing
@@ -21,6 +22,7 @@ export function compileEnvironmentalSaveProfile(profile:EnvironmentalSaveProfile
   if(row.persistent)body.push({primitive:'damage.persistent-apply',input:{recipient:'recipient',...row.persistent}});
   if(row.increase)body.push({primitive:'condition.increase',input:{recipient:'recipient',...row.increase}});
   if(row.prone)body.push({primitive:'condition.apply',input:{recipient:'recipient',conditionId:'prone',name:'Prone',value:null}});
+  for(const grant of row.conditions??[])body.push({primitive:'condition.apply',input:{recipient:'recipient',conditionId:grant.name.toLowerCase(),name:grant.name,value:grant.name==='Frightened'?grant.value:null,...(grant.name==='Fleeing'?{duration:{value:grant.durationRounds,unit:'round'}}:{})}});
   return [degree,body];
  }));
  const steps=[

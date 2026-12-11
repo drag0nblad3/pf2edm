@@ -19,7 +19,7 @@ export function bindEnvironmentalSaveProfile(review:HazardSaveEffect,candidateSt
  if(packets.length>8||new Set(packets.map(p=>p.type)).size!==packets.length||packets.some(p=>!exact(p,['formula','type'])||!isReviewedAmountFormula(p.formula)||typeof p.type!=='string'))return;
  for(const row of Object.values(review.rows)){
   if(!isRecord(row)||![0,.5,1,2].includes(row.multiplier as number)||
-     Object.keys(row).some(k=>!['multiplier','persistent','increase','prone'].includes(k))||row.prone!==undefined&&row.prone!==true)return;
+     Object.keys(row).some(k=>!['multiplier','persistent','increase','prone','conditions'].includes(k))||row.prone!==undefined&&row.prone!==true||row.conditions!==undefined&&(!Array.isArray(row.conditions)||!row.conditions.length||row.conditions.length>2||row.conditions.some(g=>!isRecord(g)||!(g.name==='Frightened'&&exact(g,['name','value'])&&typeof g.value==='number'&&Number.isSafeInteger(g.value)&&g.value>0||g.name==='Fleeing'&&exact(g,['name','durationRounds'])&&typeof g.durationRounds==='number'&&Number.isSafeInteger(g.durationRounds)&&g.durationRounds>0&&g.durationRounds<=600))))return;
  }
  const {steps,plan}=compileEnvironmentalSaveProfile(review);
  if(candidateSteps!==undefined&&(!isJson(candidateSteps)||!isJson(steps)||!equalJson(candidateSteps,steps)))return;
@@ -38,7 +38,7 @@ export function bindEnvironmentalSaveProfile(review:HazardSaveEffect,candidateSt
   const gate=op.when;
   if(op.scope!=='target'||!gate||gate.effectId!==save.id||gate.and?.length||gate.outcomes.length!==1||
      !degrees.includes(gate.outcomes[0] as DegreeOfSuccess)||op.data.recipient!=='recipient')return;
-  const degree=gate.outcomes[0] as DegreeOfSuccess,key=degree+':'+op.type+(op.type==='damage.apply'?':'+op.data.type:'');
+  const degree=gate.outcomes[0] as DegreeOfSuccess,key=degree+':'+op.type+(op.type==='damage.apply'?':'+op.data.type:op.type==='condition.apply'?':'+op.data.conditionId:'');
   if(seen.has(key))return;
   seen.add(key);
   const row=rows[degree],d=op.data;
@@ -54,8 +54,12 @@ export function bindEnvironmentalSaveProfile(review:HazardSaveEffect,candidateSt
    if(!exact(d,['recipient','name','amount'])||(d.name!=='Wounded'&&d.name!=='Drained')||!amountValid(d.amount))return;
    row.increase={name:d.name,amount:d.amount};
   }else if(op.type==='condition.apply'){
-   if(!exact(d,['recipient','conditionId','name','value'])||d.conditionId!=='prone'||d.name!=='Prone'||d.value!==null)return;
-   row.prone=true;
+   if(exact(d,['recipient','conditionId','name','value'])&&d.conditionId==='prone'&&d.name==='Prone'&&d.value===null)row.prone=true;
+   else if(exact(d,['recipient','conditionId','name','value'])&&d.conditionId==='frightened'&&d.name==='Frightened'&&typeof d.value==='number'&&Number.isSafeInteger(d.value)&&d.value>0)
+    row.conditions=[...(row.conditions??[]),{name:'Frightened',value:d.value}];
+   else if(exact(d,['recipient','conditionId','name','value','duration'])&&d.conditionId==='fleeing'&&d.name==='Fleeing'&&d.value===null&&exact(d.duration,['value','unit'])&&d.duration.unit==='round'&&typeof d.duration.value==='number'&&Number.isSafeInteger(d.duration.value)&&d.duration.value>0&&d.duration.value<=600)
+    row.conditions=[...(row.conditions??[]),{name:'Fleeing',durationRounds:d.duration.value}];
+   else return;
   }else return;
  }
  if(degrees.some(degree=>rows[degree].multiplier!==0&&packets.some(p=>!seen.has(degree+':damage.apply:'+p.type))))return;
