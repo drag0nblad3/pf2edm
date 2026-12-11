@@ -10,8 +10,7 @@ function options(state:readonly Combatant[],actor:Combatant,g:GroundGeometry){
  return [...computeReachableCells(actor,g.encounter,g.tileMap,[...state],'stride').entries()].flatMap(([key,cell])=>{
   const p=point(key);
   if(!p||cell.path.length<2)return [];
-  const plan=planGroundMovement(state,actor.id,'stride',p.x,p.y,g);
-  return plan.route==='resolver'?[{key,cost:plan.cost,x:p.x,y:p.y}]:[];
+  return [{key,cost:cell.cost,x:p.x,y:p.y}];
  });
 }
 export function FinalSurgeControls({context}:{context:TacticalBoardViewContext}){
@@ -31,6 +30,7 @@ export function FinalSurgeControls({context}:{context:TacticalBoardViewContext})
   <p className="font-semibold">Final Surge (1◆) · Stride twice, end Drakeheart</p>
   <label className="block">First destination<select className="block w-full rounded bg-[#11141B] p-2" value={first} onChange={e=>setChoices({key,first:e.target.value,second:''})}><option value="">Choose square</option>{options(storedCombatants,actor,g).map(o=><option key={o.key} value={o.key}>Square {o.x+1}, {o.y+1} ({o.cost} ft)</option>)}</select></label>
   <label className="block">Second destination<select className="block w-full rounded bg-[#11141B] p-2" disabled={!moved} value={second} onChange={e=>setChoices({key,first,second:e.target.value})}><option value="">Choose square</option>{projected&&moved?options(projected,moved,g).map(o=><option key={o.key} value={o.key}>Square {o.x+1}, {o.y+1} ({o.cost} ft)</option>):null}</select></label>
+  {p&&q&&!valid&&<p className="text-amber-300">Choose two supported Stride routes.</p>}
   <button type="button" className="w-full rounded border border-[#62C38E]/50 p-2 disabled:opacity-40" disabled={!canPay(actor,1)||!valid} onClick={()=>{if(p&&q&&valid)dispatchBoardTransaction(finalSurgeRequest('board:final-surge:'+(++pilotSequence.current),actor.id,p,q),g);}}>Use Final Surge</button>
  </div>;
 }
