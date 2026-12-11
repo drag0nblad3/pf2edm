@@ -212,7 +212,4 @@ export function activationMutagenSkillOptions(item:ConsumableItem,actor:Combatan
  const lores=(actor.lores??[]).flatMap(l=>{const s=mutagenLoreSubject(l.name);return s?[{key:('lore:'+s) as TemporarySkillKey,label:l.name}]:[];});
  return [...skills,...lores].filter(s=>!!prepareTemporaryMutagenGrant(item,actor,s.key));
 }
-/** Coverage gate, not a UI override or default rank choice. The transaction
- * plumbing is ready, but do not spend a dose until remaining rank-sensitive
- * gameplay consumers and social degree outcomes are independently verified. */
-export const temporaryMutagenActivationIssue='Temporary skill choice activation awaits rank-sensitive action and social outcome verification.';
+
