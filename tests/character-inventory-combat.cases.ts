@@ -39,7 +39,7 @@ import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {previewBattleMedicine,planBattleMedicine,settleBattleMedicineUse} from '../src/lib/rules/integration/battleMedicinePlan';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import type {CombatEncounterData} from '../src/types/pf2e';
-import {battleMedicineRequest,dispatchCombatAction,initialCombatantSnapshot,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
+import {doctorsVisitationRequest,battleMedicineRequest,dispatchCombatAction,initialCombatantSnapshot,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
 import {applyBattleMedicineChange} from '../src/lib/rules/integration/nativeBattleMedicine';
 import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/starter';
 {
@@ -107,6 +107,23 @@ import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/s
  const out=initialCombatantSnapshot([m,{...p,x:6}]);
  const rejected=dispatchCombatAction(out,battleMedicineRequest('too-far',m.id,p.id,20),0,geometry,{next:()=>{throw Error('Invalid treatment rolled');}}).snapshot;
  assert.equal(rejected.revision,0);
+ const doctor={...m,feats:[...m.feats!,classifyImportedFeat("Doctor's Visitation",'Archetype',4)]};
+ const remote={...p,x:4};
+ const visit=doctorsVisitationRequest('visit',doctor.id,remote.id,3,1,20);
+ const start=initialCombatantSnapshot([doctor,remote]);
+ const review=previewBasicAction(start,visit,geometry);
+ assert.ok(review.route==='resolver'&&review.result.allowed,JSON.stringify(review));
+ const visited=dispatchCombatAction(start,visit,0,geometry,{next:()=>0.45}).snapshot;
+ assert.equal(visited.receipts[0]?.status,'completed');
+ assert.equal(visited.state.find(c=>c.id===doctor.id)?.x,3);
+ assert.equal(visited.state.find(c=>c.id===doctor.id)?.actionsRemaining,2);
+ assert.equal(visited.state.find(c=>c.id===doctor.id)?.flourishUsed,true);
+ assert.equal(visited.state.find(c=>c.id===remote.id)?.currentHp,24);
+ for(const invalid of [m,{...doctor,flourishUsed:true},{...doctor,feats:doctor.feats.filter(f=>f.name!=='Medic Dedication')}]){
+   const attempt=dispatchCombatAction(initialCombatantSnapshot([invalid,remote]),visit,0,geometry,{next:()=>{throw Error('Illegal visit rolled');}}).snapshot;
+   assert.equal(attempt.revision,0);
+ }
+
 
 
 }
