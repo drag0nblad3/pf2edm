@@ -8,6 +8,15 @@ import {roundUseIssue,spendRoundUse,type AbilityClock} from './abilityResources'
 import {applyCombatHealing} from './combatHealing';
 import {checkedDie,dieRollerFromRandom} from '../resolution/checks';
 import type {GroundGeometry} from './groundMovement';
+import type {StrikeGeometry} from './atomicStrike';
+import {RADIANT,MOURNFUL,ownedTranscendenceEpithet} from '../imports/exemplarEpithet';
+import {creatureDistanceFt} from '../combat/gridGeometry';
+import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
+import {combatLightsForState} from './wispAbilities';
+import {explicitEffectTraitImmunities,explicitConditionImmunity} from './creatureImmunity';
+import {settleCombatConditionGrants} from './combatConditionGrants';
+import {grantTemporaryImmunity,temporaryImmunityActivity} from '../effects/temporaryImmunity';
+import type {EffectDuration} from '../effects/durations';
 
 import {SHIFT_IMMANENCE,NO_SCAR,MOMENT_UNENDING,NEXT_SUCCESSFUL_STRIKE,scarId,gazeId,skinId,skinAttunements,CRASH_AGAINST_ME,ownedBodyIkons,empoweredBodyIkon,ownsBodyTranscendence} from '../imports/scopedClassRules';
 export {SHIFT_IMMANENCE,NO_SCAR,MOMENT_UNENDING,CRASH_AGAINST_ME,NEXT_SUCCESSFUL_STRIKE,ownedBodyIkons,empoweredBodyIkon,ownsBodyTranscendence} from '../imports/scopedClassRules';
@@ -51,8 +60,43 @@ const charmDefinition:ActionDefinition={
  ]};
 export const exemplarSparkDefinitions=[definition(SHIFT_IMMANENCE,shiftSource,shiftTraits),definition(NO_SCAR,scarSource,scarTraits),definition(MOMENT_UNENDING,momentSource,momentTraits),definition(CRASH_AGAINST_ME,crashSource,crashTraits),charmDefinition];
 export type ExemplarSparkAction=typeof SHIFT_IMMANENCE|typeof NO_SCAR|typeof MOMENT_UNENDING|typeof CAPTIVATING_CHARM|typeof CRASH_AGAINST_ME;
-export function exemplarSparkRequest(id:string,actorId:string,actionId:ExemplarSparkAction,nextIkon:string,targetId?:string):ActionRequest{
- return {id,actorId,actionId,targetIds:targetId?[targetId]:[],choices:{nextIkon}};
+export function exemplarSparkRequest(id:string,actorId:string,actionId:ExemplarSparkAction,nextIkon:string,targetId?:string,epithetTargetId?:string):ActionRequest{
+ return {id,actorId,actionId,targetIds:targetId?[targetId]:[],choices:{nextIkon,...(epithetTargetId===undefined?{}:{epithetTargetId})}};
+}
+/** A selected rider is optional, but it must belong to the actual acquired
+ * root epithet and qualify after the paid transcendence, not after Shift. */
+export function exemplarEpithetTargets(state:readonly Combatant[],actor:Combatant,g:StrikeGeometry|undefined):Combatant[]{
+ const source=ownedTranscendenceEpithet(actor);
+ if(!source||!g||actor.defeated||actor.masterCombatantId||g.turnOwnerId!==actor.id)return [];
+ const lights=combatLightsForState(g.lightSources,state);
+ const clock={encounterId:g.encounter.id,nowSeconds:g.nowSeconds};
+ return state.filter(t=>t.id!==actor.id&&!t.defeated&&
+  (source===RADIANT?t.side===actor.side:t.side==='enemy')&&
+  creatureDistanceFt(actor,t)<=30&&!checkCreatureLine(actor,t,g.tileMap,30).blocked&&
+  getTargetVisibilityState(actor,t,g.encounter,g.tileMap,lights,g.darknessZones).state==='observed'&&
+  (source===RADIANT||getTargetVisibilityState(t,actor,g.encounter,g.tileMap,lights,g.darknessZones).state!=='hidden')&&
+  !t.traits?.some(x=>x.toLowerCase()==='mindless')&&!t.immunities?.some(x=>x.toLowerCase()==='emotion')&&
+  !explicitEffectTraitImmunities(t,['emotion','mental']).length&&
+  (source===RADIANT||!explicitConditionImmunity(t,{name:'Dazzled'}))&&
+  temporaryImmunityActivity(t.sourceScopedEffects??[],{sourceId:source,scope:'same-caster'},t.id,actor.id,clock)===false);
+}
+function epithetTargetIssue(state:readonly Combatant[],actor:Combatant,actionId:string,target:unknown,g?:StrikeGeometry){
+ if(target===undefined)return;
+ return actionId===SHIFT_IMMANENCE||typeof target!=='string'||!exemplarEpithetTargets(state,actor,g).some(t=>t.id===target)?'Choose an eligible root epithet recipient after transcendence':undefined;
+}
+function settleTranscendenceEpithet(state:Combatant[],actorId:string,targetId:string,g:StrikeGeometry,applicationId:string):Combatant[]{
+ const actor=state.find(c=>c.id===actorId)!;
+ const target=state.find(c=>c.id===targetId)!;
+ const source=ownedTranscendenceEpithet(actor);
+ if(!source||!target||!exemplarEpithetTargets(state,actor,g).some(t=>t.id===targetId))throw Error('Unavailable root epithet recipient');
+ let next=source===RADIANT?applyCombatHealing(state,targetId,2+2*actor.level,{magical:true}).state:
+  settleCombatConditionGrants(state,targetId,[{name:'Dazzled',durationRounds:1,expiresOnId:actor.id,expiresAt:'start'}],{sourceId:actor.id,applicationId});
+ // Reuse the existing recipient-owned temporary immunity clock. The
+ // Mournful's immunity extends ten minutes beyond its one-round effect.
+ const clock={encounterId:g.encounter.id,nowSeconds:g.nowSeconds};
+ const duration:EffectDuration=g.nowSeconds===undefined?{kind:'encounter',encounterId:g.encounter.id}:
+  {kind:'elapsed',expiresAtSeconds:g.nowSeconds+600+(source===MOURNFUL?6:0)};
+ return next.map(c=>c.id!==targetId?c:{...c,sourceScopedEffects:grantTemporaryImmunity(c.sourceScopedEffects??[],{sourceId:source,scope:'same-caster'},c.id,actorId,duration,clock)});
 }
 export function exemplarSparkIssue(actor:Combatant,actionId:string,next:unknown,clock:AbilityClock,ownerId:string|undefined){
  const list=ownedBodyIkons(actor),current=empoweredBodyIkon(actor);
@@ -71,16 +115,17 @@ export function exemplarSparkIssue(actor:Combatant,actionId:string,next:unknown,
  }else if(actionId!==NO_SCAR||current!==scarId||next==='soul'||actor.voidHealing||!ownsBodyTranscendence(actor,NO_SCAR,scarId))return 'Requires empowered Scar of the Survivor and a different owned ikon';
  return roundUseIssue(actor,transcendence,clock);
 }
-export function applyExemplarSparkChange(state:readonly Combatant[],change:StateChange):Combatant[]{
+export function applyExemplarSparkChange(state:readonly Combatant[],change:StateChange,g?:StrikeGeometry):Combatant[]{
  const actor=state.find(c=>c.id===change.entityId),d=change.data,id=change.source.id;
  if(change.type!=='exemplar.spark'||!actor||(id!==SHIFT_IMMANENCE&&id!==NO_SCAR&&id!==MOMENT_UNENDING&&id!==CAPTIVATING_CHARM&&id!==CRASH_AGAINST_ME)||typeof d.encounterId!=='string'||typeof d.round!=='number'||typeof d.nextIkon!=='string')throw Error('Invalid Exemplar spark receipt');
  const clock={encounterId:d.encounterId,round:d.round};
- if(exemplarSparkIssue(actor,id,d.nextIkon,clock,actor.id))throw Error('Unavailable Exemplar spark receipt');
+ if(exemplarSparkIssue(actor,id,d.nextIkon,clock,actor.id)||epithetTargetIssue(state,actor,id,d.epithetTargetId,g))throw Error('Unavailable Exemplar spark receipt');
+ if(d.epithetTargetId!==undefined&&(!g||g.encounter.id!==d.encounterId||g.round!==d.round))throw Error('Invalid epithet clock');
  const dice=d.dice;
  if(!Array.isArray(dice)||dice.length!==(id===NO_SCAR?Math.ceil(actor.level/2):0)||dice.some(n=>typeof n!=='number'||!Number.isSafeInteger(n)||n<1||n>8))throw Error('Invalid healing dice');
  let next=[...state];
  if(id===NO_SCAR)next=applyCombatHealing(next,actor.id,dice.reduce<number>((sum,n)=>sum+Number(n),0),{magical:true}).state;
- return next.map(c=>{
+ next=next.map(c=>{
   if(c.id!==actor.id)return c;
   const shifted=setSpark(spendRoundUse(c,id===SHIFT_IMMANENCE?SHIFT_IMMANENCE:transcendence,clock),d.nextIkon as string);
   if(id===CRASH_AGAINST_ME)return {...shifted,sourceScopedEffects:replaceExclusiveScopedEffect(shifted.sourceScopedEffects??[],actor.id,id,{targetId:actor.id,option:actor.daily!.exemplarSkinDamageType!,duration:{kind:'turns',actorId:actor.id,boundary:'start',remaining:1}})};
@@ -88,18 +133,19 @@ export function applyExemplarSparkChange(state:readonly Combatant[],change:State
   // Two owner turn ends: this turn and the next. A repeat refreshes, never stacks.
   return {...shifted,sourceScopedEffects:replaceExclusiveScopedEffect(shifted.sourceScopedEffects??[],actor.id,id,{targetId:actor.id,option:NEXT_SUCCESSFUL_STRIKE,duration:{kind:'turns',actorId:actor.id,boundary:'end',remaining:2}})};
  });
+ return typeof d.epithetTargetId==='string'&&g?settleTranscendenceEpithet(next,actor.id,d.epithetTargetId,g,change.id):next;
 }
 export function createExemplarSparkHandler(g:GroundGeometry|undefined):EffectHandler<Combatant[]>{
  function issue(state:readonly Combatant[],i:EffectInvocation){
   const ctx=i.action.context,actor=state.find(c=>c.id===ctx.actorId),strike=g?.strike;
-  return !strike||!actor||ctx.instance?.mode!=='ordinary'?'Requires supported encounter turn':exemplarSparkIssue(actor,ctx.actionId,ctx.facts['exemplar.nextIkon'],{encounterId:strike.encounter.id,round:strike.round},strike.turnOwnerId);
+  return !strike||!actor||ctx.instance?.mode!=='ordinary'?'Requires supported encounter turn':exemplarSparkIssue(actor,ctx.actionId,ctx.facts['exemplar.nextIkon'],{encounterId:strike.encounter.id,round:strike.round},strike.turnOwnerId)??epithetTargetIssue(state,actor,ctx.actionId,ctx.facts['exemplar.epithetTargetId'],strike);
  }
  return {type:'exemplar.spark',validate(state,i){const reason=issue(state,i);return reason?[{code:'exemplar-spark-unavailable',ruleId:i.action.definition.id,message:reason,source:i.action.definition.source}]:[];},
  begin(state,i,random){
   if(issue(state,i))throw Error('Exemplar spark action unavailable');
   const ctx=i.action.context,actor=state.find(c=>c.id===ctx.actorId)!,strike=g!.strike!;
   const dice=ctx.actionId===NO_SCAR?Array.from({length:Math.ceil(actor.level/2)},()=>checkedDie(dieRollerFromRandom(random),8)):[];
-  const change:StateChange={id:i.occurrenceId,type:'exemplar.spark',entityId:actor.id,source:i.action.definition.source,data:{encounterId:strike.encounter.id,round:strike.round,nextIkon:ctx.facts['exemplar.nextIkon'],dice}};
+  const change:StateChange={id:i.occurrenceId,type:'exemplar.spark',entityId:actor.id,source:i.action.definition.source,data:{encounterId:strike.encounter.id,round:strike.round,nextIkon:ctx.facts['exemplar.nextIkon'],dice,...(ctx.facts['exemplar.epithetTargetId']===undefined?{}:{epithetTargetId:ctx.facts['exemplar.epithetTargetId']})}};
   return {status:'continue',changes:[change],events:[],trace:[]};
  }};
 }
