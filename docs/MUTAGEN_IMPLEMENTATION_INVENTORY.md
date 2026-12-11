@@ -1,11 +1,11 @@
 # Mutagen implementation inventory
 
-Pinned equipment catalog revision `7d3884d3ef447afbb4434ec4d0802cceaa615ac7`. Workstream PR #633. The count below is native admission, not completed campaign or CI verification. No source listed here is promoted in the automation census by this inventory.
+Pinned equipment catalog revision `7d3884d3ef447afbb4434ec4d0802cceaa615ac7`. Workstream: merged PR #633, followed by Bestial mutagen projection. The count below is native admission, not completed campaign or CI verification. No source listed here is promoted in the automation census by this inventory.
 
 | Family | Provisional / total | Remaining authority |
 |---|---:|---|
 | Bendy-Arm Mutagen | 0/4 | Reach projection plus action-scoped Acrobatics, attack and per-die weapon damage penalties. |
-| Bestial Mutagen | 0/4 | Source-owned temporary unarmed attack profiles, fixed dice excluding striking runes, unarmed proficiency/potency stacking, and Major specialization upgrade. |
+| Bestial Mutagen | 4/4 | Scoped native admission: exact unarmed proficiency, attributes, potency and specialization baseline, no property runes or unknown attack provenance; clock required. Ally/NPC, rune-bearing and broader contexts remain blocked. |
 | Cognitive Mutagen | 2/4 | Greater/Major require creation-time skill identity and temporary training (Intelligence-based for Greater). Ordinary tiers also require verified Bulk and elapsed clock; broader exploration/overload settlement unverified. |
 | Deadweight Mutagen | 0/4 | Action-context maneuver check and defense DC, explicit force-movement/prone save context, non-removable source-owned Encumbered. |
 | Drakeheart Mutagen | 0/4 | Armor item bonus and Dex cap comparison against actual armor proficiency, Final Surge (two Strides and expiry), Recall Knowledge drawback. |
@@ -36,10 +36,10 @@ Pinned equipment catalog revision `7d3884d3ef447afbb4434ec4d0802cceaa615ac7`. Wo
 
 ### Bestial Mutagen
 
-- `equipment:IQK9N2mEOyAj3iWU` — Bestial Mutagen (Lesser) (level 1): blocked; no native activation
-- `equipment:VISk5uLPVIvNWovB` — Bestial Mutagen (Moderate) (level 3): blocked; no native activation
-- `equipment:gDheph8YteBtnyKp` — Bestial Mutagen (Greater) (level 11): blocked; no native activation
-- `equipment:nS75vsM3x5jxlUqn` — Bestial Mutagen (Major) (level 17): blocked; no native activation
+- `equipment:IQK9N2mEOyAj3iWU` — Bestial Mutagen (Lesser) (level 1): provisional native admission
+- `equipment:VISk5uLPVIvNWovB` — Bestial Mutagen (Moderate) (level 3): provisional native admission
+- `equipment:gDheph8YteBtnyKp` — Bestial Mutagen (Greater) (level 11): provisional native admission
+- `equipment:nS75vsM3x5jxlUqn` — Bestial Mutagen (Major) (level 17): provisional native admission
 
 ### Cognitive Mutagen
 
@@ -158,7 +158,8 @@ Pinned equipment catalog revision `7d3884d3ef447afbb4434ec4d0802cceaa615ac7`. Wo
 
 ## Implementation order
 
-1. Temporary attack projection, specialization and fixed dice for Bestial.
+1. Bestial temporary attack projection, specialization and fixed dice: implemented for verified baselines; finish CI and broaden provenance.
+
 2. Shared damage-per-die and offensive spell provenance for Serene and Bendy-Arm.
 3. Creation-bound choices and temporary proficiency for Cognitive, Silvertongue, Energy and Fury.
 4. Maneuver, sensory, action-history and trigger lifetimes for the remaining families.

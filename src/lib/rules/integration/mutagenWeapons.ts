@@ -38,7 +38,9 @@ export function canApplyBestialMutagen(a:Combatant):boolean{return !!baseline(a)
  * not inventory items or independently persistent weapons. Fixed published
  * damage dice deliberately ignore handwrap striking runes. */
 export function reconcileMutagenWeapons(a:Combatant):Combatant{
- const ordinary=a.weapons.filter(w=>!isGrant(w)),effect=bestialEffect(a.conditions);
+ const effect=bestialEffect(a.conditions);
+ if(!effect&&!a.weapons.some(isGrant))return a;
+ const ordinary=a.weapons.filter(w=>!isGrant(w));
  const d=reviewedMutagen(effect?.sourceId),b=effect?baseline(a):undefined,tier=d?tiers[d.value]:undefined;
  let grants:WeaponAttack[]=[];
  if(effect&&d&&b&&tier){
@@ -61,4 +63,12 @@ export function mutagenWeaponAvailable(conditions:readonly ConditionInstance[],w
  if(!effect||!tier)return false;
  const kind=w.id===prefix+effect.sourceId+':claw'?'claw':w.id===prefix+effect.sourceId+':jaws'?'jaws':undefined;
  return !!kind&&w.weaponCategory==='unarmed'&&unarmed(w)&&w.damageDice===tier.dice&&w.damageDie===tier[kind]&&w.striking===0&&!w.isRanged;
+}
+
+/** Check the actual stored profile against independently rebuilt authority.
+ * Do not permit a forged grant to smuggle arbitrary dice or modifiers. */
+export function verifiedMutagenWeapon(a:Combatant,w:WeaponAttack):boolean{
+ if(!isGrant(w))return true;
+ const expected=reconcileMutagenWeapons(a).weapons.find(k=>k.id===w.id);
+ return !!expected&&JSON.stringify(expected)===JSON.stringify(w);
 }
