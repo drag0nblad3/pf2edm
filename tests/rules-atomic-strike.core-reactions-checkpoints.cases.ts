@@ -299,6 +299,7 @@ import {projectCombatReadState,hasLegacyDynamicEffects} from '../src/lib/rules/i
  assert.equal(rejected.snapshot.state[0].actionsRemaining,3);
 }
 
+import {createPrototypeConstruct} from '../src/lib/rules/integration/constructCompanion';
 import {minionCommandRequest,CONSTRUCT_INNOVATION} from '../src/lib/rules/integration/minionCommand';
 import {classLevelFeatureRequirements} from '../src/lib/characterSourceFacts';
 {
@@ -316,14 +317,15 @@ import {classLevelFeatureRequirements} from '../src/lib/characterSourceFacts';
  assert.equal(denied.snapshot.revision,0);
  const edge=classLevelFeatureRequirements('Inventor',1)?.find(g=>g.sourceId==='class-features:jIAgXe2FetAKBwt7');assert.ok(edge);
  const prefix='class-edge:'+edge.classId+':'+edge.edge;
- const inventor={...hero,className:'Inventor',feats:[{id:prefix,publishedFeatSourceId:edge.sourceId,level:1,actions:'passive'},{id:prefix+':grant:'+CONSTRUCT_INNOVATION,publishedFeatSourceId:CONSTRUCT_INNOVATION,level:1,actions:'passive'}]} as Combatant;
- const construct:Combatant={...pet,companionKind:'minion',traits:['construct','minion'],constructPrototype:{sourceId:CONSTRUCT_INNOVATION,size:'Medium',secondary:'slashing',modification:'accelerated-mobility'}};
+ const inventor={...hero,className:'Inventor',feats:[{id:prefix,name:'Innovation',category:'Feature',summary:'',publishedFeatSourceId:edge.sourceId,level:1,actions:'passive'},{id:prefix+':grant:'+CONSTRUCT_INNOVATION,name:'Construct Innovation',category:'Feature',summary:'',publishedFeatSourceId:CONSTRUCT_INNOVATION,level:1,actions:'passive'}]} as Combatant;
+ const prototype=createPrototypeConstruct('test-prototype','Prototype',1,{sourceId:CONSTRUCT_INNOVATION,size:'Medium',secondary:'slashing',modification:'accelerated-mobility'});
+ const construct:Combatant={...pet,id:'comb-comp-'+prototype.id,companionKind:'minion',traits:['construct','minion'],constructPrototype:prototype.constructPrototype,maxHp:prototype.maxHp,currentHp:prototype.maxHp,weapons:prototype.weapons,speedFt:prototype.speedFt,ac:prototype.ac,skills:prototype.skills,perception:prototype.perception,saves:prototype.saves,playerAttributes:{str:3,dex:3,con:2,int:-4,wis:1,cha:0}};
  const extended=dispatchCombatAction(initialCombatantSnapshot([inventor,construct,enemy]),minionCommandRequest('extended-construct',hero.id,construct.id,true),0,geometry,new SeededRandom(42));
  assert.ok(extended.route.route==='resolver'&&extended.route.result.status==='completed',JSON.stringify(extended.route));
  assert.equal(extended.snapshot.state[0].actionsRemaining,1);
  assert.equal(extended.snapshot.state[1].actionsRemaining,3);
  assert.equal(extended.snapshot.state[1].commandedThisTurn,true);
- const strike=dispatchCombatAction(extended.snapshot,strikeRequest('construct-strike',construct.id,enemy.id,sword.id),extended.snapshot.revision,geometry,new SeededRandom(42));
+ const strike=dispatchCombatAction(extended.snapshot,strikeRequest('construct-strike',construct.id,enemy.id,prototype.weapons[0].id),extended.snapshot.revision,geometry,new SeededRandom(42));
  assert.ok(strike.route.route==='resolver'&&strike.route.result.status==='completed',JSON.stringify(strike.route));
  assert.equal(strike.snapshot.state[0].actionsRemaining,1);
  assert.equal(strike.snapshot.state[1].actionsRemaining,2);
