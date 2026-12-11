@@ -149,6 +149,13 @@ export function storeThrallSnapshot(state:ThrallSnapshot):Combatant[]{
   return owned.length||c.thralls!==undefined?{...c,thralls:owned}:c;
  });
 }
+/** Thralls can flank with a melee reach of 5 feet even outside a command.
+ * Return only source-owned, live tokens; never synthesize initiative actors. */
+export function liveThrallFlankers(state:readonly Combatant[],side:Combatant['side']):ThrallEntity[]{
+ const roster=new Set(state.map(c=>c.id));
+ const found=state.filter(c=>c.side===side&&thrallProfile(c)).flatMap(c=>(c.thralls??[]).filter(t=>t.ownerId===c.id&&validThrall(t,t.encounterId)&&!roster.has(t.id)));
+ return found.filter(t=>found.filter(other=>other.id===t.id).length===1);
+}
 /** Geometry-only occupancy. No fake AC, saving throw or initiative stats. */
 export function thrallOccupants(state:readonly Combatant[]):(OccupancyActor&{id:string})[]{
  return state.flatMap(c=>(c.thralls??[]).map(t=>({id:t.id,x:t.x,y:t.y,zFt:t.zFt,size:t.size,side:c.side})));
