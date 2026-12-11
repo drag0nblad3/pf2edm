@@ -5,6 +5,7 @@ import {PrimitiveNativeRegistry,type PrimitiveActionReview} from '../core/primit
 import {selectPrimitiveSpellProgram,primitiveRankTargetMaximum} from '../core/primitiveSpellProgramChoice.mjs';
 import {compilePrimitiveSteps} from '../core/primitiveCompositionCompiler.mjs';
 import {isJson,isRecord,equalJson} from '../core/predicates';
+import {itemActivationBound,itemActivationTraits} from '../spellcasting/itemSpellActivation';
 import {projectPrimitiveSaveSpell,isPrimitiveGroupedAttack,hasPrimitiveForcedMovement,hasPrimitiveTemporaryHp,hasPrimitiveTimedDefense,primitiveTargetMaximum} from '../../compendium/primitiveSpellDisplay';
 import {spellFromCompendium,lookupCompendiumSpell} from '../../pf2eRulesCompendium';
 import {effectiveSpellRank,resolveSpellDC} from './spellChecks';
@@ -51,9 +52,11 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,
  const allocated=row&&'allocation' in row?row.allocation:undefined;
  const vital=row&&'vitality' in row?row.vitality:undefined;
  const area=row&&'area' in row?row.area:undefined;
+ const activation=spell.itemActivation;
+ if(activation&&!itemActivationBound(spell,row,caster))return;
  const grantOwned=!!row&&row.cantrip&&!row.focus&&row.traditions.length===0&&(row.traits as readonly string[]).includes('psychic')&&caster.spellcasters?.some(sc=>ownsPsiCantrip(caster,sc,spell)&&sc.spells.some(s=>s.publishedSpellSourceId===row.sourceId&&s.isCantrip&&s.name===row.name));
  if(!row||!hit||hit.sourceId!==row.sourceId||spell.name!==row.name||spell.sourceBook!==row.publication||hit.src!==row.publication||hit.rm!==1||
-  hit.r!==row.baseRank||(vital?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2,3].includes(cost):allocated?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2,3].includes(cost):cost!==row.cost||String(cost)!==hit.a)||(vital?hit.rng!=='varies':area?hit.ar?.t!==area.type||hit.ar?.v!==area.value||(hit.rng??'')!==(area.type==='burst'?row.rangeFt+' feet':''):(hit.rng??'')!==('rangeText' in row?row.rangeText:row.rangeFt+' feet'))||(hit.tg??'')!==row.targetText||
+  hit.r!==row.baseRank||(activation?cost!==activation.cost||spell.actions!==activation.cost:vital?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2,3].includes(cost):allocated?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2,3].includes(cost):cost!==row.cost||String(cost)!==hit.a)||(vital?hit.rng!=='varies':area?hit.ar?.t!==area.type||hit.ar?.v!==area.value||(hit.rng??'')!==(area.type==='burst'?row.rangeFt+' feet':''):(hit.rng??'')!==('rangeText' in row?row.rangeText:row.rangeFt+' feet'))||(hit.tg??'')!==row.targetText||
   spell.ruleStatus==='custom'||spell.isInnate||spell.compiledEffect||spell.summonSubtype||spell.lightEffect&&!illuminationRow(row)||spell.conditionApplied||
   !!spell.isFocus!==row.focus||!!spell.isCantrip!==row.cantrip||!row.focus&&!(row.traditions as readonly string[]).includes(spell.tradition)&&!grantOwned||
   !Array.isArray(spell.traits)||[...spell.traits].sort().join('|')!==[...row.traits].sort().join('|')||[...hit.t].sort().join('|')!==[...row.traits].sort().join('|'))return;
@@ -104,6 +107,7 @@ export function primitiveEmanationTargets(state:readonly Combatant[],caster:Comb
 }
 export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,target:Combatant,spell:SpellEntry,plan:Debit,profile:BoundPlan,g:StrikeGeometry){
  if(profile.row.target==='self'&&target.id!==caster.id)return 'Requires self recipient';
+ if(spell.itemActivation?.recipient==='bearer'&&target.id!==caster.id)return 'The activated item affects only its bearer';
  if(caster.side!=='pc'||(profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side,profile.emanation)==='none':profile.area?false:profile.row.target==='enemy'?target.side!=='enemy'||caster.id===target.id:target.side!=='pc')||!profile.emanation&&!profile.area&&caster.id!==target.id&&!validateSpellPoint(caster,target,profile.rangeFt,g.encounter,g.tileMap).ok)return 'Invalid primitive spell target';
  if(profile.row.targetText==='1 creature that is undead or otherwise has void healing'&&!receivesVoidHealing(target))return 'Requires undead or void-healing recipient';
  if(profile.row.targetText==='1 living creature'&&!isLiving(target))return 'Requires living recipient';
@@ -132,7 +136,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  // The original cast statistic owns both saves and any later condition recovery.
  const statistic=ownedSpellStatistic(owner,plan);
  const castDC=statistic?resolveSpellDC(owner,statistic.spellDC,statistic.ability).total:undefined;
- const traits=[...new Set([...row.traits,...(profile.vitality&&profile.cost>=2?['concentrate']:[])])];
+ const traits=spell.itemActivation?itemActivationTraits(row.traits,spell.itemActivation):[...new Set([...row.traits,...(profile.vitality&&profile.cost>=2?['concentrate']:[])])];
  const action:PrimitiveActionReview['action']={id:actionId,source:{id:row.sourceId,kind:'spell',name:row.name,origin:row.publication},traits:{spell:traits.map(id=>({id})),action:traits.map(id=>({id}))},target:{kind:'creature',min:1,max:profile.maxTargets},costs:[{id:actionId+':actions',resource:'actions',amount:profile.cost}]};
  const lookup=(id:string)=>rules.action(id);
  const eligible=(state:readonly Combatant[],originId:string,targetId:string)=>{
