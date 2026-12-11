@@ -1,6 +1,7 @@
 import type {ConditionInstance} from '../../../types/pf2e';
 import {counteract} from '../effects/counteract';
 import {evaluateCheckDegree} from '../resolution/checks';
+import {lookupEquipment} from '../../equipmentCompendium';
 
 /** Pinned Stone Body Mutagen tiers. The counteract numbers are the
  * ordinary item-level DCs, not the imbiber's spell DC or level. */
@@ -38,4 +39,9 @@ export function planReviewedMutagenReplacement(conditions:readonly ConditionInst
  const total=natural!+source.dc-10,degree=evaluateCheckDegree(natural!,total,target.dc);
  const result=counteract(Math.ceil(source.level/2),{kind:'nonspell',level:target.level,dc:target.dc},degree);
  return {conditions:result.counteracted?conditions.filter(c=>c!==prior):[...conditions],apply:result.counteracted,outcome:{natural,total,degree,...result}};
+}
+
+/** Unknown equipment polymorphs are not silently cleared or stacked. */
+export function hasUnreviewedEquipmentPolymorph(conditions:readonly ConditionInstance[]):boolean{
+ return conditions.some(c=>!!c.sourceId&&lookupEquipment(c.sourceId)?.t.includes('polymorph')===true&&!activeReviewedMutagens([c]).length);
 }
