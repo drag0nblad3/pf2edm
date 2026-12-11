@@ -1,3 +1,4 @@
+import {commanderBannerFearModifiers} from '../lib/rules/integration/commanderBannerAura';
 import {settleOrdinaryStabilization} from '../lib/rules/integration/dyingState';
 import {resolveLegacySpellBuff} from './resolveLegacySpellBuff';
 import {resolveLegacySpellDamageAndHealing} from './resolveLegacySpellDamageAndHealing';
@@ -494,7 +495,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       const firstNat = sure?Math.max(rollD20(),rollD20()):rollD20();
       const spellCaster = activeCombatant;
       const spellTarget = primaryTarget;
-      const { ac } = getEffectiveAC(spellTarget, spellCaster, combatants, tileMap, { ranged: true });
+      const { ac } = getEffectiveAC(spellTarget, spellCaster, combatants, tileMap, { ranged: true, spell:true });
       setCombatants(prev=>prev.map(c=>c.id===spellTarget.id?consumeOverextendingFeint(c,spellCaster.id):c));
       const attackOf = (n: number) => resolveSpellAttackRoll(spellCaster,spellTarget,spell,spellAtk,n,ac,{onOwnTurn:true,attribute:spellAbility,ignoreCircumstancePenalties:sure,guidance:true});
       setCombatants(prev=>prev.map(c=>c.id===spellCaster.id?{...c,conditions:consumeMonsterHunterReward(consumeGuidance(removeCondition(c.conditions,'Sure Strike')),'Monster Hunter',spellTarget.id)}:c.id===spellTarget.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',spellCaster.id)}:c));
@@ -623,7 +624,7 @@ export function executeLegacyBoardSpell(ports:Ports,
         if(visibility.flatCheckDC&&rollD20()<visibility.flatCheckDC){summaryParts.push(foe.name+': missed (targeting flat check)');continue;}
       }
       const nat = rollD20();
-      const {total:saveMod,rawDegree,degree:deg}=resolveSpellSave(activeCombatant,foe,spell,saveKey,nat,spellDC,[{source:'area:cover',type:'circumstance',value:coverBonus}]);
+      const {total:saveMod,rawDegree,degree:deg}=resolveSpellSave(activeCombatant,foe,spell,saveKey,nat,spellDC,[{source:'area:cover',type:'circumstance',value:coverBonus},...commanderBannerFearModifiers(combatants,foe,saveKey,spell.traits,{encounter,tileMap,lightSources,darknessZones})]);
       spawnSaveOverlay(foe,deg,saveKey);
       if (deg === 'criticalFailure') hadCritFail = true;
       if (foe.side === 'enemy') {
