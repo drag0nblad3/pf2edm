@@ -90,7 +90,7 @@ export function mergeAncestryLores(base:readonly {name:string;modifier:number;pr
 /** Fixed trained skill plus fixed bonus skill feat, reviewed against the
  * pinned source. All use the existing native builder training/slot contract. */
 const skillGrantRevision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
-export const fixedAncestrySkillGrants:readonly {feat:string;sourceId:string;skill:SkillKey;grant:string}[]=[
+export const fixedAncestrySkillGrants:readonly {feat:string;sourceId:string;skill:SkillKey;grant:string;extra?:string;secondExtra?:string;replaceDuplicate?:boolean}[]=[
  {feat:'Miresoul',sourceId:'feats:xruboxaTF6nw8l7M',skill:'acrobatics',grant:'Quick Squeeze'},
  {feat:'Tangle of Limbs',sourceId:'feats:lXa8w9W4BIFkuagU',skill:'athletics',grant:'Titan Wrestler'},
  {feat:'Gemsoul',sourceId:'feats:o6MXyjSgavTzU5AS',skill:'performance',grant:'Impressive Performance'},
@@ -99,6 +99,13 @@ export const fixedAncestrySkillGrants:readonly {feat:string;sourceId:string;skil
  {feat:'Catch the Details',sourceId:'feats:9eDA2RLnrBBlCvce',skill:'society',grant:'Eye for Numbers'},
  {feat:'Suli-jann',sourceId:'feats:GPsYtPdkAkk710F3',skill:'survival',grant:'Forager'},
  {feat:'Startling Appearance (Fleshwarp)',sourceId:'feats:Iqa96LHn3Bs2xEJA',skill:'intimidation',grant:'Intimidating Glare'},
+ {feat:'Woodworker',sourceId:'feats:uofXCv2t8C2IRsr0',skill:'crafting',grant:'Specialty Crafting',extra:'Woodworking'},
+ {feat:'Elemental Trade',sourceId:'feats:QsPvKvt4S1PR7kr7',skill:'crafting',grant:'Specialty Crafting',extra:'Stonemasonry',secondExtra:'Blacksmithing'},
+ {feat:'Seasong',sourceId:'feats:dwleUePjjZAFRxRg',skill:'performance',grant:'Virtuosic Performer',extra:'Singing'},
+ {feat:'Skull Creeper',sourceId:'feats:VV7vbDzcO8vdD3OO',skill:'intimidation',grant:'Intimidating Glare'},
+ {feat:'Story Crooner',sourceId:'feats:Lug2p9E065L05Rhi',skill:'performance',grant:'Impressive Performance'},
+ {feat:'Sinister Appearance',sourceId:'feats:Hy8SPadSjukKq078',skill:'intimidation',grant:'Intimidating Glare'},
+ {feat:'You\'re So Cute!',sourceId:'feats:z5meCd4ZidBAPtUt',skill:'performance',grant:'Impressive Performance',replaceDuplicate:false},
 ];
 export function ownedFixedAncestrySkillGrants(feats:readonly ImportedFeat[]){
  return fixedAncestrySkillGrants.filter(row=>ownedFixedAncestrySource(feats,20,row,skillGrantRevision)&&!isDniFeat(row.grant));
