@@ -194,3 +194,72 @@ import {planCombatActionDebit,applyCombatActionDebit} from '../src/lib/rules/int
   }
  }
 }
+
+
+import {CLEAR_PATH,hasClearPath,clearPathChange} from '../src/lib/rules/integration/gunslingerClearPath';
+import {THOUGHTFUL_RELOAD,hasThoughtfulReload,thoughtfulRecallOptions} from '../src/lib/rules/integration/gunslingerThoughtfulReload';
+import {getEnemyKnowledge} from '../src/lib/rules/combat/enemyDeduction';
+
+// Level-one Vanguard: weapon-hand waiver applies to Shove, not a separate
+// paid Athletics action. The reload remains available on all check degrees.
+{
+ const draft=createRecommendedDraft('Gunslinger',1);
+ draft.taggedClassChoices=[{sourceId:'class-features:LDqVxLKrwEqSegiu',flag:'way',value:'Way of the Vanguard'}];
+ const sheet=buildCharacterSheetFromDraft(draft);
+ const rifle:WeaponAttack={...pistol,id:'vanguard-rifle',name:'Test long gun',handsRequired:2,attackHands:2,potency:1};
+ const owner:Combatant={...hero,className:'Gunslinger',size:'Medium',feats:sheet.feats,weapons:[rifle],heldWeaponHands:{[rifle.id]:2},freeHands:0,skills:{athletics:30} as Combatant['skills']};
+ const foe:Combatant={...enemy,size:'Medium',x:1,y:0,currentHp:100,maxHp:100,saves:{fortitude:0,reflex:0,will:0}};
+ assert.ok(hasClearPath(owner));
+ const req=equipmentRequest('clear-path-success',owner.id,CLEAR_PATH,{kind:'weapon',weaponId:rifle.id,shoveTargetId:foe.id});
+ const initial=initialCombatantSnapshot([owner,foe]);
+ const result=dispatchCombatAction(initial,req,0,geometry,{next:()=>0.5});
+ assert.equal(result.snapshot.receipts[0]?.status,'completed',JSON.stringify(result.route));
+ assert.equal(result.snapshot.state[0].actionsRemaining,2);
+ assert.equal(result.snapshot.state[0].attacksThisTurn,1);
+ assert.equal(result.snapshot.state[0].weapons[0].loaded,true);
+ assert.equal(result.snapshot.state[1].x,3);
+ assert.equal(result.snapshot.receipts[0].changes.find(c=>c.type==='equipment.clear-path-shove')?.data.degree,'criticalSuccess');
+ assert.equal(initial.state[1].x,1);
+ const weak={...owner,skills:{athletics:-100} as Combatant['skills']};
+ const failed=dispatchCombatAction(initialCombatantSnapshot([weak,foe]),req,0,geometry,{next:()=>0.5}).snapshot;
+ assert.equal(failed.receipts[0]?.status,'completed');
+ assert.equal(failed.state[0].weapons[0].loaded,true);
+ assert.equal(failed.state[0].attacksThisTurn,1);
+ assert.ok(failed.state[0].conditions.some(c=>c.name==='Prone'));
+ assert.equal(failed.state[1].x,1);
+ const afterStrike={...owner,attacksThisTurn:1};
+ const repeated=clearPathChange([afterStrike,foe],afterStrike.id,foe.id,rifle.id,{...geometry.strike,previousAttackEvidence:{actorId:owner.id,strikes:[{weaponId:rifle.id,map:0}]}},'same-map',{next:()=>0.5});
+ const ordinary=clearPathChange([afterStrike,foe],afterStrike.id,foe.id,rifle.id,{...geometry.strike,previousAttackEvidence:{actorId:owner.id,strikes:[]}},'ordinary-map',{next:()=>0.5});
+ assert.equal(repeated.data.mapIndex,0);assert.equal(ordinary.data.mapIndex,1);
+ assert.equal(Number(repeated.data.total)-Number(ordinary.data.total),5);
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([afterStrike,foe]),req,0,geometry,{next:()=>0.5}).snapshot.revision,0,'Unknown prior history must not invent a MAP waiver');
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([{...owner,feats:[]},foe]),req,0,geometry,{next:()=>0.5}).snapshot.revision,0);
+}
+
+// Spellshot class-archetype acquisition is intentionally not added to the
+// ordinary way picker. This fixture tests the exact future acquired grant,
+// not a claim that current character creation can acquire it.
+{
+ const oldWay='class-features:a3pSIKkDVTvvNSRO',newWay='class-features:OmgtSDV1FubDUqWR';
+ const oldAction='actions:jSC5AYEfliOPpO3H';
+ const feats=drifter.feats!.filter(f=>f.publishedFeatSourceId!=='actions:Uq2qy9aGNQ5JcPI1').map(f=>{
+  const id=f.publishedFeatSourceId===oldWay?newWay:f.publishedFeatSourceId===oldAction?THOUGHTFUL_RELOAD:undefined;
+  return id?{...f,id:f.id.replace(f.publishedFeatSourceId!,id),publishedFeatSourceId:id,sourceLink:f.sourceLink?{...f.sourceLink,documentId:id}:undefined}:f;
+ });
+ const spellshot:Combatant={...pistolero,feats,skills:{arcana:30,society:0} as Combatant['skills']};
+ const foe:Combatant={...observer,recallKnowledgeDC:10,recallKnowledgeSkills:['arcana'],saves:{fortitude:5,reflex:2,will:3}};
+ const initial=initialCombatantSnapshot([spellshot,foe]);
+ assert.ok(hasThoughtfulReload(spellshot));
+ assert.ok(thoughtfulRecallOptions(initial.state,spellshot,foe,geometry.strike).some(o=>o.id==='skill:arcana'));
+ const req=equipmentRequest('thoughtful-reload',spellshot.id,THOUGHTFUL_RELOAD,{kind:'weapon',weaponId:pistol.id,recall:{targetId:foe.id,skillId:'skill:arcana',question:'lowest_save'}});
+ const done=dispatchCombatAction(initial,req,0,geometry,{next:()=>0.5});
+ assert.equal(done.snapshot.receipts[0]?.status,'completed',JSON.stringify(done.route));
+ assert.equal(done.snapshot.state[0].actionsRemaining,2);
+ assert.equal(done.snapshot.state[0].weapons[0].loaded,true);
+ assert.ok(getEnemyKnowledge(done.snapshot.state[1]).recalledFacts.length>0);
+ assert.equal(getEnemyKnowledge(initial.state[1]).recalledFacts.length,0);
+ assert.equal(done.snapshot.receipts[0].changes.filter(c=>c.type==='equipment.thoughtful-recall').length,1);
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([pistolero,foe]),req,0,geometry,{next:()=>0.5}).snapshot.revision,0);
+ const bad=equipmentRequest('invalid-thoughtful',spellshot.id,THOUGHTFUL_RELOAD,{kind:'weapon',weaponId:pistol.id,recall:{targetId:foe.id,skillId:'forged',question:'lowest_save'}});
+ assert.equal(dispatchCombatAction(initial,bad,0,geometry,{next:()=>0.5}).snapshot.revision,0);
+}
