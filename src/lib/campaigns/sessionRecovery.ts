@@ -1,3 +1,5 @@
+import {repairConstructVitality} from './constructMaintenance';
+import {constructVitalityValid,companionVitalityEntry} from './companionVitality';
 import {planInnovationRetuning} from '../rules/integration/inventorInnovation';
 import {partyRecoveryToolkit,repairPractitionerEligible} from './recoveryToolkits';
 import {toolkitCheckModifier} from '../equipmentToolkits';
@@ -35,6 +37,7 @@ interface SessionRecoveryContext {
   shortRestsAtNode: ByPc<number>;
   partyHp: ByPc<number>;
   partyCompanionHp?:CompanionHpByOwner;
+  campaignNowSeconds?:number;
   setPartyCompanionHp?:Setter<CompanionHpByOwner>;
   partyFocus: ByPc<number>;
   partyDaily: ByPc<DailyResources>;
@@ -57,7 +60,7 @@ interface SessionRecoveryContext {
 }
 
 /** Session-scoped recovery actions; state remains owned by the session controller. */
-export function createSessionRecoveryActions({ party, currentNode, restClock, shortRestsAtNode, partyHp, partyFocus, partyDaily, partyConditions, partyShieldHp, partyCasters, partyCompanionHp, setRestClock, setPartyHp, setPartyCompanionHp, setPartyFocus, setPartyDaily, setPartyConditions, setPartyShieldHp, setPartyCasters, setShortRestsAtNode, setBattleMedicineImmunity, setRecoveryLog, setConfirmDailyRest, setDailyPrep, onUpdateCharacter }: SessionRecoveryContext) {
+export function createSessionRecoveryActions({ party, currentNode, restClock, shortRestsAtNode, partyHp, partyFocus, partyDaily, partyConditions, partyShieldHp, partyCasters, partyCompanionHp, campaignNowSeconds, setRestClock, setPartyHp, setPartyCompanionHp, setPartyFocus, setPartyDaily, setPartyConditions, setPartyShieldHp, setPartyCasters, setShortRestsAtNode, setBattleMedicineImmunity, setRecoveryLog, setConfirmDailyRest, setDailyPrep, onUpdateCharacter }: SessionRecoveryContext) {
   const liveParty=projectSessionParty(party,partyHp,partyConditions);
   const eligible=liveParty.filter(canParticipate);
   const currentRestRules = resolveNodeRestRules(currentNode);
@@ -240,6 +243,30 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     setRecoveryLog(prev=>[line,...prev.slice(0,12)]);
   };
 
+  const handleRepairConstruct=(crafter:CharacterSheet,owner:CharacterSheet,companionId:string,fixed=false)=>{
+    if(!shortRestCheck.allowed||!setPartyCompanionHp)return;
+    const practitioner=eligible.find(p=>p.id===crafter.id),patient=party.find(p=>p.id===owner.id);
+    const comp=patient?.companions?.find(c=>c.id===companionId);
+    const kit=partyRecoveryToolkit(liveParty,'repair');
+    if(!practitioner||!patient||!comp||!repairPractitionerEligible(practitioner,kit))return;
+    const entry=partyCompanionHp?.[patient.id]?.[comp.id]??companionVitalityEntry(comp);
+    if(!constructVitalityValid(entry,comp.maxHp)||entry.destroyed||entry.breakage.sparking||entry.hp>=comp.maxHp)return;
+    const dc=getLevelDC(patient.level),minutes=repairMinutes(practitioner);
+    const check=repairCheck(practitioner,dc,fixed,fixed?undefined:rollD20(),toolkitCheckModifier(practitioner,'crafting',kit));
+    if(!check)return;
+    const criticalDamage=check.degree==='criticalFailure'?rollFormula('2d6').total:0;
+    const result=repairConstructVitality(patient,comp,entry,check.rank,check.degree,criticalDamage,minutes,campaignNowSeconds);
+    if(!result)return;
+    setPartyCompanionHp(prev=>({...prev,[patient.id]:{...prev[patient.id],[comp.id]:result}}));
+    const parallel=minutes===10?runParallel10MinRecovery(practitioner.id):[];
+    const line=practitioner.name+' Repairs '+comp.name+' (Crafting '+check.total+' vs DC '+dc+' → '+degreeLabel(check.degree)+', '+minutes+' min): '+result.hp+'/'+comp.maxHp+' HP.'+(parallel.length?' Meanwhile: '+parallel.join('; ')+'.':'');
+    setShortRestsAtNode(prev=>({...prev,[currentNode.id]:(prev[currentNode.id]??0)+1}));
+    const nextClock=takeShortRest(restClock,line,minutes);
+    setRestClock(nextClock);applyAwakeFatigue(restClock,nextClock);
+    setPartyConditions(prev=>Object.fromEntries(Object.entries(prev).map(([id,conditions])=>[id,id===practitioner.id?conditions:recoverRageFatigue(conditions,isFatiguedFromAwakeTime(nextClock,id))])));
+    setRecoveryLog(prev=>[line,...prev.slice(0,12)]);playSfx(result.hp>entry.hp?'heal':'miss');
+  };
+
   /** 10-minute rest: each character with a focus pool Refocuses (+1 Focus Point). Shields need the Repair action. */
   const performShortRest = (extraNote?:string,busyPcId?:string) => {
     if (!shortRestCheck.allowed) return;
@@ -370,5 +397,5 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     }
     setDailyPrep(null);
   };
-  return { currentRestRules, shortRestsHere, shortRestCheck, dailyRestCheck, clockNow:()=>clockCursor.totalMinutes, advanceClockWithFatigue, handleTreatWounds, handleRepairShield, handleShortRest, handleFamiliarFocus, handleDailyRest, handleSaveDailyPrep, handleWizardSubstitution, handleAnimistRefocus, handleCommanderDrill };
+  return { currentRestRules, shortRestsHere, shortRestCheck, dailyRestCheck, clockNow:()=>clockCursor.totalMinutes, advanceClockWithFatigue, handleTreatWounds, handleRepairShield, handleRepairConstruct, handleShortRest, handleFamiliarFocus, handleDailyRest, handleSaveDailyPrep, handleWizardSubstitution, handleAnimistRefocus, handleCommanderDrill };
 }
