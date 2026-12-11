@@ -38,7 +38,8 @@ export function applyCombatHealing(state:Combatant[],targetId:string,amount:numb
      }
      conditions=removeCondition(conditions,'Unconscious');
    }
-   return reconcileFullHealthTemporaryHp({...reconcileFullHealthTemporaryHp(c),currentHp:hp,conditions:reconcileFullHealthTemporaryHp({...c,conditions}).conditions});
+   const observed=reconcileFullHealthTemporaryHp({...c,conditions});
+   return reconcileFullHealthTemporaryHp({...observed,currentHp:hp});
  });
  const healed=next.find(c=>c.id===targetId)!;
  return {state:next,restored:Math.max(0,healed.currentHp-target.currentHp),recoveredFromDying:hasCondition(target,'Dying')&&!hasCondition(healed,'Dying')};
