@@ -1,3 +1,4 @@
+import {commanderSquadLimit,commanderSquadmates} from '../lib/commanderTactics';
 import type {CharacterSheet,DailyResources} from '../types/pf2e';
 import type {DailyPrepPatch} from './DailyPreparationsPanel';
 import {witchPatron} from '../lib/rules/integration/witchPatrons';
@@ -8,6 +9,7 @@ import {advancedAlchemyOptions,bestItemForFormula} from '../lib/alchemistClass';
 const FAMILIAR_ABILITIES=listFamiliarAbilities();
 const ALL_STAVES=listStaves();
 interface DailyResourcePorts {
+ characters:readonly CharacterSheet[];toggleSquadmate:(id:string)=>void;
  opts:ReturnType<typeof dailyPrepOptionsFor>;draft:DailyPrepPatch;pc:CharacterSheet;
  famSearch:string;setFamSearch:(s:string)=>void;toggleFamiliarAbility:(famIndex:number,name:string,limit:number)=>void;
  staffCharges:number;owned:ReturnType<typeof ownedStaves>;daily:DailyResources;staffSearch:string;setStaffSearch:(s:string)=>void;chooseStaff:(name:string|null)=>void;
@@ -15,7 +17,7 @@ interface DailyResourcePorts {
  setAlchemyCount:(formula:string,count:number)=>void;hasOracularWarning:boolean;updateDaily:(fn:(d:DailyResources)=>DailyResources)=>void;
  commander:boolean;tacticSearch:string;setTacticSearch:(s:string)=>void;togglePrepared:(name:string,max:number)=>void;toggleFolio:(name:string,max:number)=>void;
 }
-export function DailyPreparationResources({opts,draft,pc,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio}:DailyResourcePorts) {
+export function DailyPreparationResources({characters,toggleSquadmate,opts,draft,pc,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio}:DailyResourcePorts) {
  return <>
       {/* Familiar abilities */}
       {opts.familiarIndex >= 0 && draft.companions?.[opts.familiarIndex] && (() => {
@@ -222,6 +224,7 @@ export function DailyPreparationResources({opts,draft,pc,famSearch,setFamSearch,
         const folio = daily.folio ?? [];
         const prepared = daily.preparedTactics ?? [];
         const maxFolio = folioSize(pc.level);
+        const squad=commanderSquadmates(pc,characters,daily),squadLimit=commanderSquadLimit(pc);
         const maxPrepared = preparedTacticLimit(pc.level);
         const q = tacticSearch.trim().toLowerCase();
         const addable = ALL_TACTICS.filter((t) => !folio.includes(t.n) && (!q || t.n.toLowerCase().includes(q)));
@@ -232,10 +235,12 @@ export function DailyPreparationResources({opts,draft,pc,famSearch,setFamSearch,
             </div>
             <p className="text-[10px] text-[#9CA3AF]">
               Prepare {maxPrepared} tactics from your folio ({folio.length}/{maxFolio}) and drill your squadmates in them. Prepared
-              tactics show on the commander’s Feats tab in combat.
+              tactics are selected from the acquired folio. The commander also counts as a squadmate. Native tactic execution is not yet complete.
             </p>
+            <div className="text-xs font-semibold">Squadmates ({squad.length}/{squadLimit})</div>
+            <div className="flex flex-wrap gap-2">{characters.filter(c=>c.id!==pc.id).map(c=><label key={c.id} className="text-xs"><input type="checkbox" checked={squad.includes(c.id)} disabled={!squad.includes(c.id)&&squad.length>=squadLimit} onChange={()=>toggleSquadmate(c.id)}/> {c.name}</label>)}</div>
             {folio.length === 0 ? (
-              <p className="text-[11px] text-[#9CA3AF] italic">Your folio is empty. Add the tactics you know below.</p>
+              <p className="text-[11px] text-[#9CA3AF] italic">Your folio is empty.</p>
             ) : (
               <div className="flex flex-wrap gap-1">
                 {folio.map((n) => {
@@ -253,20 +258,20 @@ export function DailyPreparationResources({opts,draft,pc,famSearch,setFamSearch,
                       >
                         {n}
                       </button>
-                      <button
+                      {pc.source!=='builder'&&<button
                         type="button"
                         title="Remove from folio"
                         onClick={() => toggleFolio(n, maxFolio)}
                         className="px-1.5 py-1 min-h-[30px] rounded-r-full border border-l-0 border-white/15 text-[11px] text-[#6B7280] hover:text-white"
                       >
                         ×
-                      </button>
+                      </button>}
                     </span>
                   );
                 })}
               </div>
             )}
-            {folio.length < maxFolio && (
+            {pc.source!=='builder'&&folio.length < maxFolio && (
               <details className="text-[11px]">
                 <summary className="cursor-pointer text-[#B4BAC6]">Add tactics to the folio</summary>
                 <input
