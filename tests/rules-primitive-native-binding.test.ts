@@ -90,3 +90,5 @@ import {combatTerrainRoster,planTemporaryTerrainDamage,advanceCombatTerrain,vali
  assert.equal(resolver.execute(result.snapshot,tx,0,noDie).status,'replayed');
  assert.throws(()=>validateCombatTerrainHistory(expired,result.snapshot.receipts,encounter));
 }
+
+import './rules-native-environmental-composition.cases';
