@@ -1,9 +1,10 @@
 import type {ConditionInstance,ConsumableItem} from '../../../types/pf2e';
 import type {EffectCheckModifier} from '../effects/conditions';
+import type {NumericModifier} from '../resolution/modifiers';
 
 // Reviewed archive activation rows. The native healing primitive owns the
 // HP change, the elapsed clock owns expiry, and the numeric stack owns bonuses.
-type DoseDefinition={formula?:string;bonus:number;seconds:number;traits:readonly string[];fortitudeOnly?:true};
+type DoseDefinition={formula?:string;bonus:number;seconds:number;traits:readonly string[];fortitudeOnly?:true;landSpeed?:true;resistanceType?:string};
 const definitions:Readonly<Record<string,DoseDefinition>>={
  'equipment:hDLbR56Id2OtU318':{formula:'1d6',bonus:1,seconds:600,traits:['disease','poison']},
  'equipment:TZUskLT7yvP7N2co':{formula:'3d6+6',bonus:1,seconds:600,traits:['disease','poison']},
@@ -19,6 +20,24 @@ const definitions:Readonly<Record<string,DoseDefinition>>={
  'equipment:UqinuuCWePTYGhVO':{bonus:2,seconds:86400,traits:['disease'],fortitudeOnly:true},
  'equipment:biRbqKo2C97XLfQ0':{bonus:3,seconds:86400,traits:['disease'],fortitudeOnly:true},
  'equipment:ORDaAzMZLrf6Hn8A':{bonus:4,seconds:86400,traits:['disease'],fortitudeOnly:true},
+ // Source rows for fixed damage defenses and land Speed; no name matching.
+ 'equipment:u1gZaIZHnEfZDc1o':{bonus:5,seconds:3600,traits:[],resistanceType:'acid'},
+ 'equipment:mRs24OwmGPjoIDvO':{bonus:5,seconds:3600,traits:[],resistanceType:'cold'},
+ 'equipment:cAyxcRSSnfscGyMa':{bonus:5,seconds:3600,traits:[],resistanceType:'electricity'},
+ 'equipment:bDnk4TSzvD5BQmE5':{bonus:5,seconds:3600,traits:[],resistanceType:'fire'},
+ 'equipment:eSHX07MqMT4SM1zY':{bonus:5,seconds:3600,traits:[],resistanceType:'sonic'},
+ 'equipment:yG6Za8FaG3hpXUGh':{bonus:10,seconds:3600,traits:[],resistanceType:'acid'},
+ 'equipment:evdDpgFpiFZt9UyA':{bonus:10,seconds:3600,traits:[],resistanceType:'cold'},
+ 'equipment:MHoghQhxbvZRyyaB':{bonus:10,seconds:3600,traits:[],resistanceType:'electricity'},
+ 'equipment:kbjspHV7kwKKULmd':{bonus:10,seconds:3600,traits:[],resistanceType:'sonic'},
+ 'equipment:vDgDrbSoGuiUIz2R':{bonus:15,seconds:3600,traits:[],resistanceType:'acid'},
+ 'equipment:VZmUrseCZs9xMaxt':{bonus:15,seconds:3600,traits:[],resistanceType:'cold'},
+ 'equipment:F8vrGctUqYIEkKOz':{bonus:15,seconds:3600,traits:[],resistanceType:'electricity'},
+ 'equipment:1OJxRnPs0viJVrZq':{bonus:15,seconds:3600,traits:[],resistanceType:'fire'},
+ 'equipment:GcllrP56XWEsYQ4j':{bonus:15,seconds:3600,traits:[],resistanceType:'sonic'},
+ 'equipment:tyt6rFtv32MZ4DT9':{bonus:5,seconds:60,traits:[],landSpeed:true},
+ 'equipment:AqLxu3ir4UGzdOaz':{bonus:10,seconds:600,traits:[],landSpeed:true},
+ 'equipment:t4X6GDybqLmt7UkN':{bonus:10,seconds:3600,traits:[],landSpeed:true},
 };
 export function healingDoseEffect(item:ConsumableItem){
  const source=item.equipmentSourceId;
@@ -27,13 +46,13 @@ export function healingDoseEffect(item:ConsumableItem){
 }
 export function preventiveDoseEffect(item:ConsumableItem){
  const id=item.equipmentSourceId,def=id&&Object.hasOwn(definitions,id)?definitions[id]:undefined;
- return def?.fortitudeOnly&&item.category==='elixir'&&item.healFormula===undefined&&!item.infused&&!item.quickAlchemyExpiry?def:undefined;
+ return def&&!def.formula&&item.category===(def.resistanceType?'potion':'elixir')&&item.healFormula===undefined&&!item.infused&&!item.quickAlchemyExpiry?def:undefined;
 }
 export function isPreventiveDoseSource(item:ConsumableItem){
  const id=item.equipmentSourceId;
  // Major variants have an additional immediate poison/disease cure save;
  // do not silently consume them or execute only their bonus.
- return !!id&&(id==='equipment:ANzB9WzlGQXDn76G'||id==='equipment:kajpTXg3oHIJStQa'||Object.hasOwn(definitions,id)&&definitions[id].fortitudeOnly===true);
+ return !!id&&(id==='equipment:ANzB9WzlGQXDn76G'||id==='equipment:kajpTXg3oHIJStQa'||['equipment:V2TUEoiDwJ125qzN','equipment:dzfmP3WsA15puenS','equipment:ywYt2SyZaV95KcZH'].includes(id)||Object.hasOwn(definitions,id)&&!definitions[id].formula);
 }
 export function hasReviewedHealingDoseEffectSource(item:ConsumableItem){
  return !!item.equipmentSourceId&&Object.hasOwn(definitions,item.equipmentSourceId);
@@ -42,13 +61,13 @@ export function timedConsumableGrant(item:ConsumableItem,nowSeconds:number|undef
  const def=healingDoseEffect(item)??preventiveDoseEffect(item);
  if(!def)return;
  const clock=typeof nowSeconds==='number'&&Number.isSafeInteger(nowSeconds)&&nowSeconds>=0&&Number.isSafeInteger(nowSeconds+def.seconds);
- return {name:'Consumable Effect',sourceId:item.equipmentSourceId,applicationId:def.fortitudeOnly?'activation:preventive-dose':'activation:healing-dose',value:def.bonus,
+ return {name:'Consumable Effect',sourceId:item.equipmentSourceId,applicationId:def.formula?'activation:healing-dose':'activation:preventive-dose',value:def.bonus,
   ...(clock?{expiresAtSeconds:nowSeconds+def.seconds}:{durationRounds:def.seconds/6,expiresAt:'start',expiresOnId:recipientId})};
 }
 function reviewedGrant(c:ConditionInstance){
  if(c.name!=='Consumable Effect'||!c.sourceId||!Object.hasOwn(definitions,c.sourceId))return;
  const def=definitions[c.sourceId];
- if(c.value!==def.bonus||c.applicationId!==(def.fortitudeOnly?'activation:preventive-dose':'activation:healing-dose'))return;
+ if(c.value!==def.bonus||c.applicationId!==(def.formula?'activation:healing-dose':'activation:preventive-dose'))return;
  const absolute=Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds!>=0&&c.durationRounds===undefined&&c.expiresAt===undefined&&c.expiresOnId===undefined;
  const rounds=c.expiresAtSeconds===undefined&&Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&c.durationRounds!<=def.seconds/6&&c.expiresAt==='start'&&!!c.expiresOnId;
  if(absolute||rounds)return def;
@@ -58,7 +77,15 @@ export function isPersistentTimedConsumable(c:ConditionInstance){
 }
 export function timedConsumableCheckModifiers(c:ConditionInstance):readonly EffectCheckModifier[]{
  const def=reviewedGrant(c);
- if(!def)return [];
+ if(!def||!def.traits.length)return [];
  if(def.fortitudeOnly)return [{kind:'check',selector:'save',attribute:'con',type:'item',value:def.bonus,anyEffectTraits:def.traits}];
  return (['save','reflex'] as const).map(selector=>({kind:'check',selector,type:'item',value:def.bonus,anyEffectTraits:def.traits}));
+}
+
+/** Only read validated live source grants; never write baked Speed or IWR. */
+export function timedConsumableSpeedModifiers(conditions:readonly ConditionInstance[]):NumericModifier[]{
+ return conditions.flatMap(c=>{const def=reviewedGrant(c);return def?.landSpeed?[{source:c.sourceId!,type:'status' as const,value:def.bonus}]:[];});
+}
+export function timedConsumableResistances(conditions:readonly ConditionInstance[]){
+ return conditions.flatMap(c=>{const def=reviewedGrant(c);return def?.resistanceType?[{type:def.resistanceType,value:def.bonus}]:[];});
 }

@@ -338,3 +338,51 @@ for(const [id,trait,bonus,seconds] of [
 }
 for(const id of ['ANzB9WzlGQXDn76G','kajpTXg3oHIJStQa'])assert.equal(isNativeDrinkConsumable({...item,equipmentSourceId:'equipment:'+id,healFormula:undefined}),false);
 console.log('Preventive elixirs: six exact owned sources, no HP changes, Fortitude trait scope, elapsed expiry and stock debit');
+
+import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
+import {resolveDamagePackets} from '../src/lib/damagePackets';
+const fixedDoseRows=[
+ ['u1gZaIZHnEfZDc1o','acid',5,3600],
+ ['mRs24OwmGPjoIDvO','cold',5,3600],
+ ['cAyxcRSSnfscGyMa','electricity',5,3600],
+ ['bDnk4TSzvD5BQmE5','fire',5,3600],
+ ['eSHX07MqMT4SM1zY','sonic',5,3600],
+ ['yG6Za8FaG3hpXUGh','acid',10,3600],
+ ['evdDpgFpiFZt9UyA','cold',10,3600],
+ ['MHoghQhxbvZRyyaB','electricity',10,3600],
+ ['kbjspHV7kwKKULmd','sonic',10,3600],
+ ['vDgDrbSoGuiUIz2R','acid',15,3600],
+ ['VZmUrseCZs9xMaxt','cold',15,3600],
+ ['F8vrGctUqYIEkKOz','electricity',15,3600],
+ ['1OJxRnPs0viJVrZq','fire',15,3600],
+ ['GcllrP56XWEsYQ4j','sonic',15,3600],
+ ['tyt6rFtv32MZ4DT9','speed',5,60],
+ ['AqLxu3ir4UGzdOaz','speed',10,600],
+ ['t4X6GDybqLmt7UkN','speed',10,3600],
+] as const;
+for(const [id,kind,value,seconds] of fixedDoseRows){
+ const source=lookupEquipment('equipment:'+id)!;
+ assert.ok(source);
+ const dose:ConsumableItem={...item,name:source.n,category:kind==='speed'?'elixir':'potion',equipmentSourceId:source.id,healFormula:undefined};
+ const owner:Combatant={...actor,side:'pc',speedFt:25,className:undefined,conditions:[],resistances:[],weaknesses:[],immunities:[],consumables:[dose],carriedItems:actor.carriedItems!.map(i=>({...i,name:dose.name}))};
+ const g={...geometry,nowSeconds:120};
+ const result=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'fixed-dose:'+id,owner.id,dose.id,g,{next:()=>0.5});
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('Fixed dose failed: '+id);
+ const after=result.result.snapshot.state[0];
+ assert.equal(after.currentHp,owner.currentHp);
+ assert.equal(after.actionsRemaining,2);
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+ const expired={...after,conditions:advanceElapsedConditions(after.conditions,120+seconds)};
+ if(kind==='speed'){
+  assert.equal(movementAllowanceFt(after,[after],'stride'),25+value);
+  assert.equal(movementAllowanceFt(expired,[expired],'stride'),25);
+  const alreadyFast:Combatant={...after,conditions:[...after.conditions,{name:'Bosun Command Speed'}]};
+  assert.equal(movementAllowanceFt(alreadyFast,[alreadyFast],'stride'),35);
+ }else{
+  assert.equal(resolveDamagePackets(after,[{type:kind,amount:20}]).total,20-value);
+  assert.equal(resolveDamagePackets(expired,[{type:kind,amount:20}]).total,20);
+  assert.equal(resolveDamagePackets({...after,resistances:[{type:kind,value:18}]},[{type:kind,amount:20}]).total,2);
+ }
+ assert.equal(after.conditions.find(c=>c.sourceId===source.id)?.expiresAtSeconds,120+seconds);
+}
+console.log('Fixed timed drinks: exact resistance variants and land Speed, typed stacking, ordinary activation and expiry');

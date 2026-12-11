@@ -1,3 +1,5 @@
+import {movementAllowanceFt} from '../combat/reachability';
+import {projectPacketDefenses} from '../../damagePackets';
 import type {Combatant,CombatEncounterData} from '../../../types/pf2e';
 import {dispatchCombatAction,equipmentRequest,initialCombatantSnapshot} from './basicCombatActions';
 import {routeNativeBomb} from './nativeBomb';
@@ -33,7 +35,7 @@ export function probePartyConsumables(actorIn:Combatant,encounter:CombatEncounte
   }
   if(drink){
    result.activationVerified=probeOwnedHealing(actor,item,g,issues);
-   issues.push(healing?'bind:published-consumable-activation-not-bound':'bind:published-preventive-affliction-lifecycle-not-fully-verified');return result;
+   issues.push(healing?'bind:published-consumable-activation-not-bound':'bind:published-timed-consumable-lifecycle-not-fully-verified');return result;
   }
   if(!item.damageFormula){issues.push('bind:no-native-route:'+(item.healFormula?'consumable-healing':'consumable-effect'));return result;}
   if(item.quantity<=item.usedThisSession){issues.push('bind:consumable-stock-exhausted');return result;}
@@ -116,6 +118,12 @@ function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumabl
      }
      if(count().length)issues.push('probe:healing-dose-save-predicate');
     }
+    if(def.landSpeed){
+     const baseline={...t,conditions:[],speedFt:25,side:'ally' as const,compiledEffects:undefined};
+     const withDose={...baseline,conditions:[expected]};
+     if(movementAllowanceFt(withDose,[withDose],'stride')!==movementAllowanceFt(baseline,[baseline],'stride')+def.bonus)issues.push('probe:timed-dose-speed');
+    }
+    if(def.resistanceType&&!projectPacketDefenses(t).resistances.some(r=>r.type===def.resistanceType&&r.value>=def.bonus))issues.push('probe:timed-dose-resistance');
     if(advanceElapsedConditions(t.conditions,expected.expiresAtSeconds!-1).every(c=>c.sourceId!==expected.sourceId)||advanceElapsedConditions(t.conditions,expected.expiresAtSeconds).some(c=>c.sourceId===expected.sourceId))issues.push('probe:healing-dose-expiry');
    }
    if(a.heldItemHands?.[link.id])issues.push('probe:healing-consumable-dose-hand');
