@@ -20,7 +20,7 @@ The sections overlap and must not be summed. A registration or implementation is
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
 | Basic combat factory registration names | 39 |
-| Rules modules indexed for reuse review | 641 |
+| Rules modules indexed for reuse review | 642 |
 
 ## Native spell operation bindings
 
@@ -801,6 +801,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/pairedHandOwnership.ts](../src/lib/rules/integration/pairedHandOwnership.ts)
 - [src/lib/rules/integration/partyActionGreenlight.ts](../src/lib/rules/integration/partyActionGreenlight.ts)
 - [src/lib/rules/integration/partyArmorGreenlight.ts](../src/lib/rules/integration/partyArmorGreenlight.ts)
+- [src/lib/rules/integration/partyConsumableDraw.ts](../src/lib/rules/integration/partyConsumableDraw.ts)
 - [src/lib/rules/integration/partyConsumableGreenlight.ts](../src/lib/rules/integration/partyConsumableGreenlight.ts)
 - [src/lib/rules/integration/partyDefenseGreenlight.ts](../src/lib/rules/integration/partyDefenseGreenlight.ts)
 - [src/lib/rules/integration/partyItemActivationGreenlight.ts](../src/lib/rules/integration/partyItemActivationGreenlight.ts)
