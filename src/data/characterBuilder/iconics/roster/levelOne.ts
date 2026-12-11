@@ -2,6 +2,7 @@ import type { AttributeKey, CharacterSheet, ImportedFeat, WeaponAttack } from '.
 import { ALL_SKILLS } from '../../../../lib/pf2eRules';
 import { classifyImportedFeat, resolveSpellEntry } from '../../../../lib/pf2eCompendium';
 import { rescaleCompanionToLevel } from '../../../../lib/pf2eCompanions';
+import {bindAuthoredScroll,scrollAcquisition} from '../../../../lib/rules/spellcasting/scrollCasting';
 import { matchLootToConsumable } from '../../../outfitterCatalog';
 
 // Numeric facts and selections from Paizo's Remastered level-one pregen sheets
@@ -45,7 +46,7 @@ const profiles: Record<string,Profile> = {
     trained:'acrobatics arcana crafting diplomacy nature occultism religion society survival',lores:['Mercantile Lore'],
     feats:[['Ancestry','Cooperative Nature'],['Class','Reach Spell'],['Class','Widen Spell'],['Skill','Bargain Hunter']],
     strikes:[staff],gear:['Explorer’s Clothing','Staff','Spellbook','Wayfinder','Grappling Hook','Writing Set','Marvelous Miniature (Ladder)'],
-    supplies:[['Minor Elixir of Life',2],['Scroll of Grim Tendrils',1]],languages:['Common','Draconic','Dwarven','Halfling','Sakvroth','Varisian'],
+    supplies:[['Minor Elixir of Life',2],['Scroll of Grim Tendrils (Rank 1)',1]],languages:['Common','Draconic','Dwarven','Halfling','Sakvroth','Varisian'],
     specials:['Drain Bonded Item','Unified Magical Theory'],spells:[['Caustic Blast','Detect Magic','Electric Arc','Light','Shield'],['Breathe Fire','Force Barrage'],2],focus:[['Hand of the Apprentice'],1],
   },
   merisiel: {
@@ -170,7 +171,11 @@ export function levelOneIconic(original:CharacterSheet):CharacterSheet {
     spells:[...p.spells[0].map(n=>resolveSpellEntry(n,0,sc.tradition,1)),...p.spells[1].map(n=>resolveSpellEntry(n,1,sc.tradition,1))]}]:[];
   const consumables=(p.supplies??[]).flatMap(([name,quantity],i)=>{
     const item=matchLootToConsumable(name,original.id+'-l1-'+i);
-    return item?[{...item,quantity,usedThisSession:0}]:[];
+    if(item)return [{...item,quantity,usedThisSession:0}];
+    // The authored rank is explicit; do not infer ranks from bare labels.
+    const inscription=/^Scroll of (.+) \(Rank ([1-3])\)$/.exec(name);
+    if(inscription&&scrollAcquisition(inscription[1],Number(inscription[2])))return [bindAuthoredScroll({id:original.id+'-l1-'+i,name,category:'scroll',quantity,usedThisSession:0,effectNote:''},inscription[1],Number(inscription[2]))];
+    return [];
   });
   const equipment=[...commonGear,...p.gear,...(p.supplies??[]).map(([name,qty])=>qty===1?name:name+' (×'+qty+')')];
   const has=(name:string)=>p.feats.some(([,n])=>n===name);

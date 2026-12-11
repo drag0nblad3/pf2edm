@@ -123,3 +123,26 @@ jobs:
           else
             gh api "repos/$REPO/issues/$PR/comments" -F body=@census-delta.md > /dev/null
           fi
+
+  opening-census:
+    # Expanded diagnostic is intentionally independent of the stable 1–6
+    # default-party regression gate; manual runs can refresh it on main.
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.head_ref == 'rules/opening-census-probe-expansion') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: node --test tests/campaign-census.test.mjs
+      - run: bun tests/opening-census-probes.test.ts
+      - run: node scripts/run-session-enemy-audit.mjs --opening-census opening-census.json
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opening-census
+          path: opening-census.json
+          if-no-files-found: error

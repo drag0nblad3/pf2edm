@@ -267,3 +267,14 @@ import './campaign-census-party.cases.mjs';
 import './campaign-census-healing-alias.cases.mjs';
 
 import './campaign-census-no-mechanics.cases.mjs';
+
+import {campaignProbeCoverage,inventoryCampaignScenes} from '../scripts/campaign-census-probe-coverage.mjs';
+test('opening diagnostics distinguish attempted probes, identity and DNI without promoting anything',()=>{
+ const base={session:0,kind:'feat',name:'Same label',status:'manual',blockers:[]};
+ const r=campaignProbeCoverage([{...base,id:'a',sourceId:'feats:a',actionProbe:['probe:failed']},{...base,id:'b',blockers:['missing-exact-source-identity']},{...base,id:'c',suitability:{status:'DNI'}}]);
+ assert.deepEqual(r.bySessionAndKind[0].feat,{'probe-with-blockers':1,'identity-required':1,'replacement-required':1});
+ assert.equal(r.worklist.length,2);
+ const scenes=inventoryCampaignScenes([{sessionNumber:0,nodes:{intro:{type:'exploration',hazardPlacements:[{id:'h',name:'Trap',sourceId:'hazards:x',resolution:'manual'}],hotspots:[{id:'check',label:'Look',skill:'perception',dc:15}]}},alternateRoutes:[{fromNodeId:'intro',targetNodeId:'exit',requiresFlag:'skip'}]}]);
+ assert.deepEqual(scenes.summary[0],{scene:1,'published-hazard':1,'exploration-check':1,'alternate-route':1});
+ assert.ok(scenes.entries.every(e=>e.status==='not-execution-probed'));
+});
