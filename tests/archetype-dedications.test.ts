@@ -211,7 +211,7 @@ const weapon = (sheet: ReturnType<typeof build>, id: string) => sheet.weapons.fi
   assert.equal(dedicationRageAcModifier(raging).value, -1);
   assert.equal(dedicationRageAcModifier({ ...raging, className: 'Barbarian' }).value, 0);
   assert.equal(dedicationRageAcModifier({ ...raging, conditions: [] }).value, 0);
-  const medic = { feats: [{ name: 'Medic Dedication' }], skillRanks: { medicine: 4 }, daily: {} } as unknown as Combatant;
+  const medic = { level:2, feats: [{ name: 'Medic Dedication',category:'Archetype',level:2,publishedFeatSourceId:'feats:MJg24e9fJd7OASvF' }], skillRanks: { medicine: 4 }, daily: {} } as unknown as Combatant;
   assert.deepEqual([15, 20, 30, 40].map((dc) => medicHealingBonus(medic, dc)), [0, 5, 10, 15]);
   assert.equal(medicImmunityOverrideAvailable(medic), true);
   const used = spendMedicImmunityOverride(medic);
