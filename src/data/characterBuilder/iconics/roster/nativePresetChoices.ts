@@ -33,12 +33,16 @@ import type {RestrictedSpellSelection} from '../../../../lib/rules/integration/r
 import restrictedSources from '../../../compendium/reviewed-restricted-spell-sources.json';
 type PresetSelection={choices:Partial<CharacterBuilderDraft>;pendingAcquisition?:string;restrictedSelection?:RestrictedSpellSelection};
 export const PRESET_CREATION_CHOICES:Readonly<Record<string,PresetSelection>>={
- ezren:{choices:{wizardThesis:'Experimental Spellshaping',wizardExperimentalFeat:'Widen Spell',bondedItemName:'Staff'}},
- kyra:{choices:{clericDomain:{deityId:'deities:BNycwu3I21dTh4D9',domain:'fire'},clericSanctification:{deityId:'deities:BNycwu3I21dTh4D9',choice:'Holy'}},restrictedSelection:{kind:'font',deityId:'deities:BNycwu3I21dTh4D9',choice:'heal',revision:restrictedSources.revision}},
- seelah:{choices:{championDeity:{deityId:'deities:eErEiVmBqltYXFJ6',sanctification:'Holy'}}},
- sajan:{choices:{monkQiSpell:'Qi Rush'}},
- fumbus:{choices:{backgroundAdditionalLore:'Cooking Lore'}},
+ valeros:{choices:{languageAccess:['kelesh']}},
+ amiri:{choices:{languageAccess:['realm-of-mammoth-lords']}},
+ lem:{choices:{languageAccess:['cheliax']}},
+ seoni:{choices:{languageAccess:['varisia']}},
+ ezren:{choices:{languageAccess:['varisia'],wizardThesis:'Experimental Spellshaping',wizardExperimentalFeat:'Widen Spell',bondedItemName:'Staff'}},
+ kyra:{choices:{languageAccess:['kelesh'],clericDomain:{deityId:'deities:BNycwu3I21dTh4D9',domain:'fire'},clericSanctification:{deityId:'deities:BNycwu3I21dTh4D9',choice:'Holy'}},restrictedSelection:{kind:'font',deityId:'deities:BNycwu3I21dTh4D9',choice:'heal',revision:restrictedSources.revision}},
+ seelah:{choices:{languageAccess:['osirion'],championDeity:{deityId:'deities:eErEiVmBqltYXFJ6',sanctification:'Holy'}}},
+ sajan:{choices:{languageAccess:['vudra'],monkQiSpell:'Qi Rush'}},
+ fumbus:{choices:{languageAccess:['osirion'],backgroundAdditionalLore:'Cooking Lore'}},
  talia:{choices:{backgroundLore:'Absalom Lore'}},
  lini:{choices:{gnomeObsessionLore:'Forest Lore'}},
- feiya:{choices:{witchInitialHex:'Phase Familiar'}},
+ feiya:{choices:{languageAccess:['occult-exposure','linnorm-kingdoms','tian-xia'],witchInitialHex:'Phase Familiar'}},
 };
