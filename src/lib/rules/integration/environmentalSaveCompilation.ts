@@ -3,8 +3,8 @@ import {compilePrimitiveSteps} from '../core/primitiveCompositionCompiler.mjs';
 
 export interface EnvironmentalSaveProfile {
  sourceId:string;spellSourceId?:string;save:SaveKey;dc:number;formula:string;damageType:string;
- traits:readonly string[];magical:boolean;
- rows:Readonly<Record<DegreeOfSuccess,{multiplier:0|.5|1|2;persistent?:{formula:string;type:string};increase?:{name:string;amount:number|string}}>>;
+ traits:readonly string[];magical:boolean;extraPackets?:readonly {formula:string;type:string}[];
+ rows:Readonly<Record<DegreeOfSuccess,{multiplier:0|.5|1|2;persistent?:{formula:string;type:string};increase?:{name:string;amount:number|string};prone?:true}>>;
 }
 const degrees=['criticalFailure','failure','success','criticalSuccess'] as const;
 /** Convert a reviewed fixed-DC environmental effect into the existing
@@ -14,16 +14,18 @@ const degrees=['criticalFailure','failure','success','criticalSuccess'] as const
  */
 export function compileEnvironmentalSaveProfile(profile:EnvironmentalSaveProfile){
  const {sourceId,spellSourceId,traits,magical,save,dc,formula,damageType,rows}=profile;
+ const packets=[{formula,type:damageType},...(profile.extraPackets??[])];
  const branches=Object.fromEntries(degrees.map(degree=>{
   const row=rows[degree],body:Record<string,unknown>[]=[];
-  if(row.multiplier!==0)body.push({primitive:'damage.combat-application',using:'environment-amount',input:{recipient:'recipient',type:damageType,multiplier:row.multiplier,valueBinding:'prior-shared-roll'}});
+  if(row.multiplier!==0)for(const [index,packet] of packets.entries())body.push({primitive:'damage.combat-application',using:'environment-amount-'+index,input:{recipient:'recipient',type:packet.type,multiplier:row.multiplier,valueBinding:'prior-shared-roll'}});
   if(row.persistent)body.push({primitive:'damage.persistent-apply',input:{recipient:'recipient',...row.persistent}});
   if(row.increase)body.push({primitive:'condition.increase',input:{recipient:'recipient',...row.increase}});
+  if(row.prone)body.push({primitive:'condition.apply',input:{recipient:'recipient',conditionId:'prone',name:'Prone',value:null}});
   return [degree,body];
  }));
  const steps=[
   {primitive:'composition.environmental-origin',input:{sourceId,traits:[...traits],magical,...(spellSourceId?{spellSourceId}:{})}},
-  {primitive:'check.roll',result:'environment-amount',input:{kind:'amount',actor:'origin',formula,rollPolicy:'shared-action'}},
+  ...packets.map((packet,index)=>({primitive:'check.roll',result:'environment-amount-'+index,input:{kind:'amount',actor:'origin',formula:packet.formula,rollPolicy:'shared-action'}})),
   {primitive:'check.roll',result:'environment-save',input:{kind:'save',statistic:save,actor:'recipient',dc}},
   {primitive:'composition.branch',input:{on:'environment-save',branches}},
  ];
