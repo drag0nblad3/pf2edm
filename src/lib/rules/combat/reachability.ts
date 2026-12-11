@@ -3,7 +3,7 @@ import {stackModifiers} from '../resolution/modifiers';
 import {reviewedSwimSpeed,waterFootprint} from './waterMovement';
 export {reviewedSwimSpeed} from './waterMovement';
 import {movementTraversalProfile,movementTraversalStep} from './movementTraversal';
-import {skillMovementAllowance} from './skillActionContributions';
+import {skillMovementAllowance,climbMovementAllowance} from './skillActionContributions';
 import { blessedSwiftnessSpeed } from '../progression/champion';
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
 import { stanceSpeedModifierFt } from '../../earlyClassFeatures';
@@ -98,7 +98,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
       : mode === 'sneak'
       ? skillMovementAllowance(actor,mode,speed,verySneakyMaxDistance(actor,speed))
       : mode === 'climb'
-      ? Math.max(5, Math.floor(speed / 2 / 5) * 5)
+      ? climbMovementAllowance(actor,speed,'criticalSuccess')
       : speed;
 
   return maxCost;

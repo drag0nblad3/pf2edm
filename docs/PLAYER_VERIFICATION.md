@@ -2,22 +2,23 @@
 
 Independent of automation classifications: fresh baseline/scoped passes still need a dedicated whole-entry case. Stale or failed results are never counted as a current reviewed pass.
 
-Input revision: a44cfc4ed0c10745319ab12fa2a946137554d740
+Input revision: ff52212c830117b584161989d9ec839318bdaa0c
 
 | Outcome / freshness | Playable | Archive |
 |---|---:|---:|
 | baseline-pass-needs-case | 10 | 0 |
+| dedicated-scoped-pass-needs-case | 2 | 0 |
 | failed | 3 | 0 |
 | never | 84 | 788 |
-| scoped-pass-needs-case | 4 | 0 |
-| stale | 3447 | 210 |
+| scoped-pass-needs-case | 16 | 0 |
+| stale | 3433 | 210 |
 
 Pending direct changes: 0
 
 ## Current failures and source-review blockers
 - feat:lunge: Error: Unsafe test path tests/rules-atomic-strike.fighter-strikes.cases.ts
-- spell:blood runs cold: Error: Linked persistent outcome requires native primitive composition
-- spell:phantom pain: Error: Linked persistent outcome requires native primitive composition
+- feat:orc ferocity: Error: Unsafe test path tests/rules-atomic-strike.monster-and-press-actions.cases.ts
+- spell:gravity weapon: Error: Unsafe test path tests/rules-atomic-strike.ranger-and-sustain.cases.ts
 
 ## How to read this
 - A baseline pass checks real materialization or archive identity, not complete gameplay.

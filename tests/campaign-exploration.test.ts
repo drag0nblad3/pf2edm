@@ -95,12 +95,18 @@ assert.equal(explorationSkillModifier({...improviser,skills:{...improviser.skill
 assert.equal(improviser.skills.arcana.profRank,0);
 console.log('Exploration Untrained Improvisation check-only proficiency passed.');
 
-const fastGymnast={...assuredGymnast,feats:[...assuredGymnast.feats,{name:'Quick Squeeze'}]} as CharacterSheet;
-assert.deepEqual(resolveSqueeze(fastGymnast,narrow,undefined,10),{ok:true,crossed:true,stuck:false,rounds:2,minutes:1,degree:'criticalSuccess',total:109});
-assert.deepEqual(resolveSqueeze(fastGymnast,{...narrow,distanceFt:65,dc:17},undefined,undefined,true),{ok:true,crossed:true,stuck:false,rounds:13,minutes:2,degree:'success',total:17});
+const fastGymnast={...assuredGymnast,feats:[...assuredGymnast.feats,classifyImportedFeat('Quick Squeeze','Skill',1)]} as CharacterSheet;
+assert.deepEqual(resolveSqueeze(fastGymnast,narrow,undefined,10),{ok:true,crossed:true,stuck:false,rounds:2,minutes:.2,degree:'criticalSuccess',total:109});
+assert.deepEqual(resolveSqueeze(fastGymnast,{...narrow,distanceFt:65,dc:17},undefined,undefined,true),{ok:true,crossed:true,stuck:false,rounds:13,minutes:1.3,degree:'success',total:17});
 assert.deepEqual(resolveSqueeze(fastGymnast,{...narrow,dc:27},undefined,undefined,true),{ok:true,crossed:false,stuck:true,minutes:1,degree:'criticalFailure',total:17});
 assert.deepEqual(resolveSqueeze(fastGymnast,{...narrow,dc:17},stuck,undefined,true),{ok:true,crossed:false,stuck:false,minutes:1,degree:'success',total:17});
-console.log('Quick Squeeze: round-rate crossing, conservative session time and unchanged stuck checks passed.');
+const legendaryGymnast={...fastGymnast,level:15,speedFt:30,skills:{...fastGymnast.skills,acrobatics:{modifier:99,profRank:8 as const}}};
+assert.deepEqual(resolveSqueeze(legendaryGymnast,{...narrow,distanceFt:65,dc:33},undefined,undefined,true),{ok:true,crossed:true,stuck:false,rounds:3,minutes:.3,degree:'success',total:33});
+assert.deepEqual(resolveSqueeze(legendaryGymnast,{...narrow,distanceFt:65,dc:23},undefined,undefined,true),{ok:true,crossed:true,stuck:false,rounds:3,minutes:.3,degree:'criticalSuccess',total:33});
+const fakeQuick={...fastGymnast,feats:[...assuredGymnast.feats,{name:'Quick Squeeze'}]} as CharacterSheet;
+assert.deepEqual(resolveSqueeze(fakeQuick,narrow,undefined,10),{ok:true,crossed:true,stuck:false,minutes:2,degree:'criticalSuccess',total:109});
+assert.equal(resolveSqueeze({...legendaryGymnast,speedFt:0},narrow,undefined,10).ok,false);
+console.log('Quick Squeeze: exact six-second clock, legendary Speed, source ownership and unchanged stuck checks passed.');
 
 const hiddenA={...h,isSecret:true,dc:30,alternateLore:{names:['Azlanti'],dc:1}};
 const hiddenB={...hiddenA,dc:1,alternateLore:{names:['Azlanti'],dc:30}};
@@ -223,3 +229,5 @@ assert.equal(resolveExplorationCheck(h,[afflicted],'auto')?.modifier,6);
 assert.equal(resolveChallengeCheck(afflicted,'arcana',18,()=>12)?.degree,'success');
 assert.equal(resolveExplorationCheck(h,[{...afflicted,persistentConditions:[{name:'Paralyzed'}]}],'auto'),undefined);
 
+
+import './session-illumination.cases';

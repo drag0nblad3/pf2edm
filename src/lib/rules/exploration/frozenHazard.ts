@@ -7,6 +7,8 @@ import {resolveSpellSave} from '../integration/spellChecks';
 import {checkedDie,type DieRoller} from '../resolution/checks';
 import {counteract} from '../effects/counteract';
 import {settleCombatConditionGrants} from '../integration/combatConditionGrants';
+import {selectNextElapsedBoundary} from '../effects/elapsedBoundaries';
+import {advanceElapsedConditions} from '../integration/elapsedConditions';
 export interface FrozenHazardDefinition extends BoundPublishedHazard{
  radiusFt:number;fortitudeDc:number;willDc:number;intervalSeconds:number;counteract:{rank:number;dc:number};
 }
@@ -59,15 +61,19 @@ export function triggerFrozenHazard(d:FrozenHazardDefinition,actors:readonly Com
 export function frozenActionAllowed(s:FrozenHazardState,actorId:string,actionId:string){
  return !s.targets.some(t=>t.actorId===actorId)||actionId==='recall-knowledge';
 }
-/** Process the earliest outstanding save boundary per target; call again to
- * catch up missed minutes. The owner commits independent confusion grants. */
+/** Process the earliest outstanding boundary using the shared elapsed
+ * selector. Simultaneous recipients settle in their existing source order.
+ * The transaction owner commits this boundary before selecting the next. */
 export function advanceFrozenHazard(d:FrozenHazardDefinition,s:FrozenHazardState,actors:readonly Combatant[],nowSeconds:number,roll:DieRoller){
- if(s.placementId!==d.placementId||!Number.isSafeInteger(nowSeconds)||nowSeconds<0)return;
- const due=s.targets.filter(t=>t.nextSaveSeconds<=nowSeconds);
- if(due.some(t=>!actors.some(a=>a.id===t.actorId)))return;
- const outcomes=due.map(t=>warp(d,actors.find(a=>a.id===t.actorId)!,roll));
- let state=[...actors];
- for(let i=0;i<due.length;i++)state=applyWarpOutcomes(state,s,[outcomes[i]],due[i].nextSaveSeconds);
+ if(s.placementId!==d.placementId||!s.transactionId||!Number.isSafeInteger(nowSeconds)||nowSeconds<0||
+    !Number.isSafeInteger(d.intervalSeconds)||d.intervalSeconds<=0||new Set(s.targets.map(t=>t.actorId)).size!==s.targets.length||
+    s.targets.some(t=>!t.actorId||!Number.isSafeInteger(t.nextSaveSeconds)||t.nextSaveSeconds<0||!Number.isSafeInteger(t.nextSaveSeconds+d.intervalSeconds)||!actors.some(a=>a.id===t.actorId)))return;
+ const boundary=selectNextElapsedBoundary([],s.targets.map(t=>({id:t.actorId,dueAt:t.nextSaveSeconds})),nowSeconds,0);
+ if(!boundary)return {routine:s,outcomes:[] as WarpOutcome[],state:[...actors]};
+ const due=s.targets.filter(t=>t.nextSaveSeconds===boundary.dueAt);
+ let state=actors.map(a=>({...a,conditions:advanceElapsedConditions(a.conditions,boundary.dueAt)}));
+ const outcomes=due.map(t=>warp(d,state.find(a=>a.id===t.actorId)!,roll));
+ for(let i=0;i<due.length;i++)state=applyWarpOutcomes(state,s,[outcomes[i]],boundary.dueAt);
  return {routine:{...s,targets:s.targets.map(t=>due.includes(t)?{...t,nextSaveSeconds:t.nextSaveSeconds+d.intervalSeconds}:t)},outcomes,state};
 }
 export function counteractFrozenTarget(d:FrozenHazardDefinition,s:FrozenHazardState,actorId:string,rank:number,degree:Parameters<typeof counteract>[2]){

@@ -89,6 +89,7 @@ export type ConditionName =
   | 'Guidance Armed'
   | 'Runic Weapon'
   | 'Magic Shield'
+  | 'Illumination'
   | 'Shield Spell Immunity'
   | 'Bane Aura'
   | 'Baned'
@@ -138,6 +139,7 @@ export type ConditionName =
 
 export interface ConditionInstance {
   name: ConditionName;
+  illumination?: import('../../lib/rules/integration/illumination').IlluminationGrant;
   /** Persistent affliction occurrence; only the carrier owns the lifecycle. */
   affliction?: import('../../lib/rules/integration/afflictionConditions').PersistentAffliction;
   /** A condition granted by an exact affliction effect group. */
