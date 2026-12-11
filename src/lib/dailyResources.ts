@@ -1,3 +1,7 @@
+import {offensiveBoostDailyWeapons} from './rules/integration/inventorOffensiveBoost';
+import {retuneInnovation} from './rules/integration/inventorInnovation';
+import {ownsSkinIkon,skinAttunements} from './rules/imports/scopedClassRules';
+import {reconcileDailyOwnedResources,recoverDailyOwnedResources} from './rules/integration/dailyOwnedResources';
 import {companionHp} from './campaigns/companionVitality';
 import { applyFamiliarStats } from './characterCompanionStats';
 /**
@@ -202,7 +206,7 @@ export function setPreparedInWilderness(pc: CharacterSheet, daily: DailyResource
   const d: DailyResources = { ...(daily ?? {}), preparedInWilderness: inWilderness };
   const items = syncArchetypeItems(pc, d, false);
   if (items) d.archetypeItems = items; else delete d.archetypeItems;
-  return d;
+  return reconcileDailyOwnedResources(pc,d);
 }
 
 // ---------------------------------------------------------------------------
@@ -221,6 +225,13 @@ export function preparedTacticLimit(level: number): number {
 /** Tactics in the folio: 5, plus 2 at 7th, 15th and 19th. */
 export function folioSize(level: number): number {
   return 5 + [7, 15, 19].filter((l) => level >= l).length * 2;
+}
+
+/** Native folio acquisition is owned by the validated class-choice transaction.
+ * Older imported characters still use the legacy sheet-name projection. */
+export function nativeCommanderFolio(pc: CharacterSheet): string[] | undefined {
+  if (!isCommander(pc) || pc.source !== 'builder') return;
+  return ownedCommanderTacticNames(pc).slice(0,folioSize(pc.level));
 }
 
 /** Tactics the sheet already names (Pathbuilder lists them among specials or feats). */
@@ -243,15 +254,20 @@ export const ALL_TACTICS = listTactics();
 /** Fills in daily resources a character should have but doesn't yet (older saves, imports). */
 export function ensureDailyResources(pc: CharacterSheet): DailyResources {
   const d: DailyResources = ensureFamiliarArcaneBond(pc,{ ...(pc.daily ?? {}) });
+  if(d.inventorBoostWeaponId&&!offensiveBoostDailyWeapons(pc).some(w=>w.id===d.inventorBoostWeaponId))delete d.inventorBoostWeaponId;
+  if(!ownsSkinIkon({...pc,side:'pc'})||!d.exemplarSkinDamageType||!skinAttunements.includes(d.exemplarSkinDamageType))delete d.exemplarSkinDamageType;
   const vmax = vialMax(pc);
   if (vmax > 0) d.vials = d.vials ? { current: Math.min(d.vials.current, vmax), max: vmax } : { current: vmax, max: vmax };
   else delete d.vials;
   if (isAlchemist(pc) && !d.advancedAlchemy) d.advancedAlchemy = advancedAlchemyPicks(pc, d.advancedAlchemyPlan ?? defaultAdvancedAlchemy(pc));
   if (isCommander(pc)) {
-    if(pc.source==='builder'){
-      d.folio=ownedCommanderTacticNames(pc);
-      d.preparedTactics=[...new Set(d.preparedTactics??d.folio.slice(0,preparedTacticLimit(pc.level)))].filter(n=>d.folio!.includes(n)).slice(0,preparedTacticLimit(pc.level));
-    }else{
+    const native = nativeCommanderFolio(pc);
+    if (native) {
+      d.folio = native;
+      d.preparedTactics = d.preparedTactics === undefined
+        ? native.slice(0, preparedTacticLimit(pc.level))
+        : [...new Set(d.preparedTactics.filter(n => native.includes(n)))].slice(0, preparedTacticLimit(pc.level));
+    } else {
       if (!d.folio) d.folio = tacticsOnSheet(pc).slice(0, folioSize(pc.level));
       if (!d.preparedTactics) d.preparedTactics = d.folio.slice(0, preparedTacticLimit(pc.level));
     }
@@ -262,12 +278,12 @@ export function ensureDailyResources(pc: CharacterSheet): DailyResources {
   }
   const items = syncArchetypeItems(pc, d, false);
   if (items) d.archetypeItems = items; else delete d.archetypeItems;
-  return d;
+  return reconcileDailyOwnedResources(pc,d);
 }
 
 /** After a night's rest: vials and staff charges come back. */
 export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources | undefined): DailyResources {
-  const d = ensureDailyResources({ ...pc, daily });
+  const d = retuneInnovation(pc,ensureDailyResources({ ...pc, daily }))!;
   // Continuing to wear an invested item consumes a slot in the new day.
   d.investmentsUsed = activeInvestmentCount(pc);
   if (d.vials) d.vials = { ...d.vials, current: d.vials.max };
@@ -287,7 +303,7 @@ export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources 
   delete d.monsterHunterDailyGrants;
   delete d.monsterHunterPending;
   if(pc.className.toLowerCase()==='psychic')d.psychicNonClassFocusSpent=false;
-  return d;
+  return recoverDailyOwnedResources(pc,d);
 }
 
 /** Spends staff charges for casting a spell of `rank` (cantrips cost nothing). */
