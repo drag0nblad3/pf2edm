@@ -78,3 +78,7 @@ console.log('Spell greenlight: real level-5 campaign casters execute native comp
   assert.deepEqual(proof.issues,[],JSON.stringify(proof));
  }
  console.log('Haunting Hymn and Feral Shades: basic native area casts through effective rank 3.');
+
+const lance=levelOneKyra.flatMap(c=>probeCasterSpells(c)).find(p=>p.name==='Divine Lance');
+assert.equal(lance?.route,'compiled-effect',JSON.stringify(lance));
+assert.deepEqual(lance?.issues,[],JSON.stringify(lance));
