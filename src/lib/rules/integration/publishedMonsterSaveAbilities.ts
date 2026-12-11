@@ -34,6 +34,10 @@ function bindSwarmSave(actor:Combatant,id:string,g:SaveAbilityGeometry):Reviewed
  const expected=root.abilities.filter(a=>a.name==='Swarming Bites'&&a.action==='action'&&a.actions===1&&a.traits.length===0);
  const authored=placed[0].abilities.filter(a=>a.name==='Swarming Bites'),owned=actor.abilities?.filter(a=>a.name==='Swarming Bites')??[];
  if(expected.length!==1||authored.length!==1||owned.length!==1||!same(authored[0],owned[0])||owned[0].actions!==1||owned[0].type!=='manual'||owned[0].description!=='Published rule (manual unless separately automated): '+expected[0].text)return;
+ const venom=root.abilities.filter(a=>a.action==='passive'&&a.traits.includes(b.review.definition.kind));
+ if(venom.length!==1)return;
+ const passive=actor.abilities?.filter(a=>a.name===venom[0].name)??[],placedPassive=placed[0].abilities.filter(a=>a.name===venom[0].name);
+ if(passive.length!==1||placedPassive.length!==1||!same(passive[0],placedPassive[0])||passive[0].type!=='passive'||passive[0].description!=='Published rule (manual unless separately automated): '+venom[0].text)return;
  const sourceItemId=b.source.rootId+'/item:'+b.source.itemId;
  return {id,source:{id,kind:'creature',name:'Swarming Bites',origin:row.root},revision:catalog.revision,fingerprint:JSON.stringify([b.source,expected[0].text,row]),creatureId:placed[0].id,nativeAbility:owned[0],review:'complete',actions:1,traits:[],save:'reflex',dc:row.dc,magical:false,target:{kind:'area',shape:'emanation',rangeFt:5,sizeFt:5,includeOrigin:false},damage:[{formula:row.formula,type:'piercing'}],frequency:'unlimited',occupiedAffliction:{sourceItemId},outcomes:{criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0.5,conditions:[]},failure:{damageMultiplier:1,conditions:[]},criticalFailure:{damageMultiplier:2,conditions:[]}}};
 }
