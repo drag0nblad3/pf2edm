@@ -15,9 +15,10 @@ import {reviewedRecoveryDedication,ownsBattleMedicinePrerequisite} from './rules
  * recorded ranks first, and native class floors for otherwise missing ranks.
  * Do not infer imported training from a held item or its attack bonus. */
 export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ctx:CharacterFilterContext):CharacterFilterContext|undefined{
- if(feat.sourceId==='feats:1wTXeBrYU6BVEEOn'){
+ if(feat.sourceId==='feats:1wTXeBrYU6BVEEOn'||feat.sourceId==='feats:JO3mcFvxjRp1V8XK'){
    const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
-   if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'stageFighting'))return;
+   const key=feat.sourceId==='feats:JO3mcFvxjRp1V8XK'?'contortionist':'stageFighting';
+   if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},key))return;
  }
  if(feat.sourceId==='feats:j9Rp4fOZIxizyvYy'||reviewedWeaponDedication(feat)){
    if(!canAcquireArchetypeWeapon(pc,feat))return;
