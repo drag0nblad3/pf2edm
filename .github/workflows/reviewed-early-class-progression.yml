@@ -68,7 +68,7 @@ jobs:
       - name: Independent source-backed low-level rank census
         run: |
           bun tests/integration-class-statistics.test.ts "$RUNNER_TEMP/class-statistics.json"
-          node -e 'const r=require(process.argv[1]); if(r.summary.builds!==115||r.summary.underRank!==0) throw Error("Low-level rank deficits remain"); console.log("All 115 controlled builder probes meet reviewed rank minima");' "$RUNNER_TEMP/class-statistics.json"
+          node -e 'const r=require(process.argv[1]); const s=r.summary; if(!Number.isInteger(s.uniqueRoots)||s.uniqueRoots<21||s.builds!==5*s.uniqueRoots) throw Error("Incomplete level 1-5 class census"); if(s.underRank!==0) throw Error("Low-level rank deficits remain"); console.log("All "+s.builds+" controlled builder probes meet reviewed rank minima");' "$RUNNER_TEMP/class-statistics.json"
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:

@@ -48,3 +48,12 @@ export function encounterPartyDailyResources(pc:CharacterSheet,party:readonly Ch
 export function encounterPlayerSpecials(pc:CharacterSheet){
  return [...(pc.specials??[]).filter(s=>s!==WORN_BANNER_OPTION),...(hasWornCommanderBanner(pc)?[WORN_BANNER_OPTION]:[])];
 }
+
+import {selectedWandType,type ImplementKind} from '../integration/thaumaturge';
+import {validSecondImplement} from '../integration/implementActivitySwap';
+/** Project the source-reviewed implement selection into the encounter. */
+export function encounterImplementFacts(pc:CharacterSheet,kind:ImplementKind|undefined){
+ const wand=kind==='wand'?selectedWandType([pc.subclass??'',...(pc.specials??[])]):undefined;
+ return {thaumaturgeImplement:kind,thaumaturgeFirstImplement:kind,thaumaturgeFirstWandType:wand,thaumaturgeWandType:wand,
+ secondImplement:kind&&validSecondImplement(pc,pc.secondImplement)&&pc.secondImplement.kind!==kind?pc.secondImplement:undefined};
+}

@@ -9,8 +9,7 @@ import {harmlesslyCuteInitiativeModifier} from '../../ancestryFeatEffects';
 import {resolveVersatileChoices} from '../../versatileHeritageChoices';
 import {ancestrySourceFacts} from '../../characterSourceFacts';
 import {versatileActorTraits,versatileHeritage,versatileHeritageAllowed} from '../../../data/characterBuilder/versatileHeritages';
-import { IMPLEMENT_HAND_ID, selectedImplement, resolveImplementWeapon, selectedWandType, esotericLore } from '../integration/thaumaturge';
-import {validSecondImplement} from '../integration/implementActivitySwap';
+import { IMPLEMENT_HAND_ID, selectedImplement, resolveImplementWeapon, esotericLore } from '../integration/thaumaturge';
 import { projectHeritageDiehard } from '../integration/ancestryAuthority';
 import { characterAncestryResistances } from '../../ancestryHeritageRules';
 import {restoreMonsterHunterRewards} from '../integration/monsterHunter';
@@ -27,7 +26,7 @@ import { bestialRageWeapons } from '../integration/bestialRage';
 import { playerClassFeatures, canQuickTemper } from '../../playerRules';
 import { initialHeldEquipmentFromSheet as initHeld } from '../../inventoryState';
 import { resolveEquipmentReference } from '../../equipmentCompendium';
-import { explicitlyDowned, attackProfRankFor, hasCritSpecializationFor, encounterArmorFacts, encounterPartyDailyResources, encounterPlayerSpecials } from './encounterPartyFacts';
+import { explicitlyDowned, attackProfRankFor, hasCritSpecializationFor, encounterArmorFacts, encounterPartyDailyResources, encounterPlayerSpecials, encounterImplementFacts } from './encounterPartyFacts';
 import { classifyNativeClassFeature, acquiredClassFeatureEdges } from '../../compendium/classFeatureIdentity';
 
 import { CharacterSheet, Combatant, CombatEncounterData, ConditionInstance, MapLightSource, WeaponAttack } from '../../../types/pf2e';
@@ -344,12 +343,8 @@ export function initializeEncounterWithExploration(
       unpackedItemIds:initialPackedDoseIds(carriedItems,held.heldItemHands),
       packedEquipmentLinks:packedEquipmentLinks(pc),
       combatBulkBasis:combatBulkBasis(pc),
-      thaumaturgeImplement,
-      thaumaturgeFirstImplement:thaumaturgeImplement,
-      thaumaturgeFirstWandType:thaumaturgeImplement==='wand'?selectedWandType([pc.subclass??'',...(pc.specials??[])]):undefined,
-      secondImplement:thaumaturgeImplement&&validSecondImplement(pc,pc.secondImplement)&&pc.secondImplement.kind!==thaumaturgeImplement?pc.secondImplement:undefined,
+      ...encounterImplementFacts(pc,thaumaturgeImplement),
       thaumaturgeImplementWeaponId,
-      thaumaturgeWandType:thaumaturgeImplement==='wand'?selectedWandType([pc.subclass??'',...(pc.specials??[])]):undefined,
       shield: availableEncounterShield(pc)?{...pc.shield!}:undefined,
       spellcasters: pc.spellcasters.map((sc) => ({
         ...sc,
