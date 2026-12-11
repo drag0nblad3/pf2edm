@@ -40,7 +40,7 @@ import {previewBattleMedicine,planBattleMedicine,settleBattleMedicineUse} from '
 import {initializeCombatants} from '../src/lib/combatEngine';
 import type {CombatEncounterData} from '../src/types/pf2e';
 import {conditionTreatmentChoices} from '../src/lib/rules/integration/nativeConditionTreatment';
-import {doctorsConditionVisitRequest,treatConditionRequest,doctorsVisitationRequest,battleMedicineRequest,dispatchCombatAction,initialCombatantSnapshot,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
+import {firstAidRequest,doctorsFirstAidVisitRequest,doctorsConditionVisitRequest,treatConditionRequest,doctorsVisitationRequest,battleMedicineRequest,dispatchCombatAction,initialCombatantSnapshot,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
 import {applyBattleMedicineChange} from '../src/lib/rules/integration/nativeBattleMedicine';
 import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/starter';
 {
@@ -128,6 +128,27 @@ import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/s
  assert.equal(afterVisit.state.find(c=>c.id===conditionDoctor.id)?.actionsRemaining,1);
  assert.equal(afterVisit.state.find(c=>c.id===p.id)?.conditions.find(c=>c.applicationId==='cast1')?.value,1);
  const doctor={...m,feats:[...m.feats!,classifyImportedFeat("Doctor's Visitation",'Archetype',4)]};
+ const dyingPatient={...p,currentHp:0,conditions:[{name:'Dying' as const,value:2},{name:'Unconscious' as const},{name:'Prone' as const},{name:'Wounded' as const,value:1}]};
+ const aid=firstAidRequest('aid-stabilize',m.id,p.id,'stabilize');
+ const aidResult=dispatchCombatAction(initialCombatantSnapshot([m,dyingPatient]),aid,0,geometry,{next:()=>0.95}).snapshot;
+ assert.equal(aidResult.receipts[0]?.status,'completed');
+ assert.equal(aidResult.state.find(c=>c.id===m.id)?.actionsRemaining,1);
+ assert.equal(aidResult.state.find(c=>c.id===p.id)?.conditions.some(c=>c.name==='Dying'),false);
+ assert.equal(aidResult.state.find(c=>c.id===p.id)?.conditions.find(c=>c.name==='Wounded')?.value,2);
+ assert.equal(aidResult.state.find(c=>c.id===p.id)?.currentHp,0);
+ const aidFail=dispatchCombatAction(initialCombatantSnapshot([m,dyingPatient]),aid,0,geometry,{next:()=>0}).snapshot;
+ assert.equal(aidFail.state.find(c=>c.id===p.id)?.conditions.find(c=>c.name==='Dying')?.value,3);
+ const aidVisit=doctorsFirstAidVisitRequest('visit-first-aid',doctor.id,p.id,3,1,'stabilize');
+ const aidMoved=dispatchCombatAction(initialCombatantSnapshot([doctor,{...dyingPatient,x:4}]),aidVisit,0,geometry,{next:()=>0.95}).snapshot;
+ assert.equal(aidMoved.receipts[0]?.status,'completed');
+ assert.equal(aidMoved.state.find(c=>c.id===doctor.id)?.x,3);
+ assert.equal(aidMoved.state.find(c=>c.id===doctor.id)?.actionsRemaining,1);
+ const bleedPatient={...p,currentHp:20,conditions:[{name:'Persistent Damage' as const,damageType:'bleed',damageFormula:'1d6',spellDC:18,sourceId:'source',applicationId:'bleed1'},{name:'Persistent Damage' as const,damageType:'fire',damageFormula:'1d4'}]};
+ const bleed=firstAidRequest('aid-bleed',m.id,p.id,'stop-bleeding');
+ const bleedResult=dispatchCombatAction(initialCombatantSnapshot([m,bleedPatient]),bleed,0,geometry,{next:()=>0.95}).snapshot;
+ assert.equal(bleedResult.receipts[0]?.status,'completed');
+ assert.equal(bleedResult.state.find(c=>c.id===p.id)?.conditions.some(c=>c.damageType==='bleed'),false);
+ assert.equal(bleedResult.state.find(c=>c.id===p.id)?.conditions.some(c=>c.damageType==='fire'),true);
  const remote={...p,x:4};
  const visit=doctorsVisitationRequest('visit',doctor.id,remote.id,3,1,20);
  const start=initialCombatantSnapshot([doctor,remote]);
