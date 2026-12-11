@@ -11,7 +11,7 @@ import {lookupEquipment} from '../../equipmentCompendium';
 /** Pinned Stone Body Mutagen tiers. The counteract numbers are the
  * ordinary item-level DCs, not the imbiber's spell DC or level. */
 export const reviewedMutagens:Readonly<Record<string,{level:number;dc:number;seconds:number;value:number;family:'stone-body'|'juggernaut'|'quicksilver'|'ommatophoric'|'cognitive'|'bestial'|'bendy-arm'|'serene'|'silvertongue'|'drakeheart'|'deadweight'|'energy';temporaryHp?:number;speedBonus?:number;fortitudeUpgrade?:'success'|'both'}>>={
- ...Object.fromEntries(Object.entries(energyProfiles).filter(([,p])=>!('burst' in p)).map(([id,p])=>[id,{...p,family:'energy' as const}])),
+ ...Object.fromEntries(Object.entries(energyProfiles).map(([id,p])=>[id,{...p,family:'energy' as const}])),
  ...Object.fromEntries(Object.entries(deadweightProfiles).map(([id,p])=>[id,{...p,family:'deadweight' as const}])),
  ...Object.fromEntries(drakeheartProfiles.items.map(p=>[p.sourceId,{level:p.level,dc:p.dc,seconds:p.seconds,value:p.modifiers.find(m=>m.selector==='perception')!.value,family:'drakeheart' as const}])),
  'equipment:ZGojRKG1yYiVWemR':{level:11,dc:28,seconds:3600,value:3,family:'cognitive'},
