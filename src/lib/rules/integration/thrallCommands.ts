@@ -1,5 +1,5 @@
 import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
-import {CREATE_THRALL,createThrallPlacement,thrallProfile,thrallCombatProjection,validThrall,liveThrallSnapshot,storeThrallSnapshot,liveThrallCheckpointIssue,ownsCommandThrall,planThrallSacrifice,settleThrallDestruction,type ThrallSnapshot,type ThrallEntity,type CreateThrallRequest,type ThrallPlacement} from './thrallLifecycle';
+import {CREATE_THRALL,createThrallPlacement,thrallProfile,thrallCombatProjection,validThrall,liveThrallSnapshot,storeThrallSnapshot,liveThrallCheckpointIssue,ownsCommandThrall,planThrallSacrifice,settleThrallDestruction,planConsumeThrall,type ThrallSnapshot,type ThrallEntity,type CreateThrallRequest,type ThrallPlacement} from './thrallLifecycle';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {planGroundMovement} from './groundMovement';
 import {cannotAct} from '../combat/conditionState';
@@ -15,6 +15,8 @@ import {RecordedRandom} from '../core/transactionSupport';
 import {applyChanges} from '../core/transactions';
 import {spellCastingIssue,spellDisruptionRequirement} from './spellDisruption';
 
+import {CONSUME_THRALL} from './dailyOwnedResources';
+export {CONSUME_THRALL} from './dailyOwnedResources';
 export const COMMAND_THRALL='actions:Gja1hFvwLUVkcQC9';
 export const THRALL_CHARGE='spells:NWDTNTpfPEc821pu';
 const command=COMMAND_THRALL;
@@ -104,6 +106,7 @@ import {computeReachableCells} from '../combat/reachability';
 
 export const THRALL_EFFECT='entity.owned-thrall';
 export const thrallActionDefinitions:ActionDefinition[]=[
+ {id:CONSUME_THRALL,source:{id:CONSUME_THRALL,kind:'class',name:'Consume Thrall'},automation:'automated',traits:{action:['concentrate','necromancer','occult'].map(id=>({id}))},costs:[],target:{kind:'self',min:0,max:0},effects:[{id:CONSUME_THRALL+':consume',type:THRALL_EFFECT,data:{}}]},
  {id:CREATE_THRALL,source:{id:CREATE_THRALL,kind:'spell',name:'Create Thrall'},automation:'automated',traits:{action:['cantrip','concentrate','manipulate','necromancer','thrall'].map(id=>({id}))},costs:[{id:CREATE_THRALL+':cost',resource:'actions',amount:1}],target:{kind:'self',min:0,max:0},effects:[{id:CREATE_THRALL+':placement',type:THRALL_EFFECT,data:{}}]},
  {id:COMMAND_THRALL,source:{id:COMMAND_THRALL,kind:'class',name:'Command a Thrall'},automation:'automated',traits:{action:['concentrate','necromancer','thrall'].map(id=>({id}))},costs:[{id:COMMAND_THRALL+':cost',resource:'actions',amount:1}],target:{kind:'self',min:0,max:0},effects:[{id:COMMAND_THRALL+':stride',type:THRALL_EFFECT,data:{}}]},
  {id:THRALL_CHARGE,source:{id:THRALL_CHARGE,kind:'spell',name:'Thrall Charge'},automation:'automated',traits:{action:['cantrip','concentrate','manipulate','necromancer'].map(id=>({id}))},costs:[{id:THRALL_CHARGE+':cost',resource:'actions',amount:2}],target:{kind:'self',min:0,max:0},effects:[{id:THRALL_CHARGE+':activity',type:THRALL_EFFECT,data:{}}]}
@@ -112,12 +115,13 @@ export const thrallActionIds=thrallActionDefinitions.map(d=>d.id);
 type StrikeChoice={strikeTargetId:string;damageType:string};
 type ThrallStrikeChoice=StrikeChoice&{thrallId:string};
 type ThrallChargeChoice=ThrallStrikeChoice&{destination:{x:number;y:number};sacrifice:boolean};
-type ThrallChoice={placements:ThrallPlacement[];destination?:{x:number;y:number};immediateStrike?:StrikeChoice}|{thrallId:string;destination:{x:number;y:number};mode?:'crawl'}|{thrallId:string;posture:'drop-prone'|'stand'}|ThrallStrikeChoice|ThrallChargeChoice;
+type ThrallChoice={consumeThrallId:string}|{placements:ThrallPlacement[];destination?:{x:number;y:number};immediateStrike?:StrikeChoice}|{thrallId:string;destination:{x:number;y:number};mode?:'crawl'}|{thrallId:string;posture:'drop-prone'|'stand'}|ThrallStrikeChoice|ThrallChargeChoice;
 const strikeChoice=(v:unknown):v is StrikeChoice=>isRecord(v)&&typeof v.strikeTargetId==='string'&&typeof v.damageType==='string';
 const attacks=(c:ThrallChoice)=>'strikeTargetId' in c||'placements' in c&&c.immediateStrike!==undefined;
 const square=(v:unknown):v is {x:number;y:number}=>isRecord(v)&&Number.isSafeInteger(v.x)&&Number.isSafeInteger(v.y);
 function readChoice(id:string,raw:unknown):ThrallChoice|undefined{
  if(!isRecord(raw))return;
+ if(id===CONSUME_THRALL&&typeof raw.consumeThrallId==='string'&&Object.keys(raw).length===1)return {consumeThrallId:raw.consumeThrallId};
  if(id===CREATE_THRALL&&Array.isArray(raw.placements)&&raw.placements.every(p=>isRecord(p)&&(p.size==='Small'||p.size==='Medium')&&square(p))&&(raw.destination===undefined||square(raw.destination))){
   if(Object.keys(raw).some(k=>!['placements','destination','immediateStrike'].includes(k)))return;
   if(raw.immediateStrike!==undefined&&(!strikeChoice(raw.immediateStrike)||Object.keys(raw.immediateStrike).some(k=>!['strikeTargetId','damageType'].includes(k))||raw.destination!==undefined))return;
@@ -140,6 +144,7 @@ function nativeThrallPlan(state:readonly Combatant[],actorId:string,actionId:str
  const owner=state.find(c=>c.id===actorId),strike=g?.strike;
  if(!g||!strike||!owner||owner.id!==strike.turnOwnerId||!thrallProfile(owner)||liveThrallCheckpointIssue(state,g.encounter,g.tileMap))return;
  const snapshot=liveThrallSnapshot(state);
+ if(actionId===CONSUME_THRALL&&'consumeThrallId' in choice)return planConsumeThrall(snapshot,actorId,choice.consumeThrallId,g.encounter.id,g.tileMap);
  if(actionId===CREATE_THRALL&&'placements' in choice&&!choice.immediateStrike){
   // The casting reaction window is not yet migrated for this entity effect.
   if(reactiveStrikeCandidates(owner,owner,state,'manipulate',(r,p)=>!checkCreatureLine(r,{...owner,...p},g.tileMap).blocked).length)return;
