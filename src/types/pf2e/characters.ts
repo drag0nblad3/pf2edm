@@ -1,3 +1,4 @@
+import type {ConstructPrototypeChoice} from '../../lib/rules/integration/constructCompanion';
 import type { AttributeKey, SkillKey, SaveKey, ProficiencyRank, VisionType, PfsFaction, ExplorationActivity, WeaponGroup, RangerTerrain } from './core';
 import type { InventoryItemEntry, WeaponAttack } from './equipment';
 import type { SpellEntry, SpellcasterProfile, DailyResources } from './spells';
@@ -223,6 +224,7 @@ export interface CharacterSheetDetails extends ActorSheetDetails {
 }
 
 export interface CompanionProfile {
+  constructPrototype?: ConstructPrototypeChoice;
   sheetDetails?: ActorSheetDetails;
   id: string;
   name: string;
