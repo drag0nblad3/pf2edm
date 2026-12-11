@@ -37,6 +37,7 @@ import {constructClimbSpeed,constructSpellDefense} from '../src/lib/rules/integr
 import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
 import {movementTraversalStep,movementTraversalProfile} from '../src/lib/rules/combat/movementTraversal';
 import {actor} from './inventor-innovation.weapon-armor.cases';
+const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Inventor',1),primaryWeaponId:'longsword',secondaryWeaponId:'mace'});
 {
  const choice={sourceId:CONSTRUCT_INNOVATION,size:'Medium',secondary:'piercing',modification:'projectile-launcher-b'} as const;
  const prototype=createPrototypeConstruct('prototype','Test',1,choice);

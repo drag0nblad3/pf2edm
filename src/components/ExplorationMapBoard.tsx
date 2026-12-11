@@ -1,7 +1,7 @@
 import {mapExitVisible} from '../lib/campaigns/sceneRoutes';
 import {hubLeadVisible} from '../lib/campaigns/hubProgress';
 import {inlineDialogueActor,inlineDialogueKey,inlineDialogueSpeakers,resolveInlineDialogue,type InlineDialogueResults} from '../lib/campaigns/inlineDialogue';
-import {canParticipate,challengeModifier,bestChallengeActor} from '../lib/campaigns/challengeChecks';
+import {canParticipate,bestChallengeActor} from '../lib/campaigns/challengeChecks';
 import {useExplorationMapZoom} from './useExplorationMapZoom';
 import {renderMarkerIcon as markerIcon,markerToneClass as markerTone,buildMarkerInspect as markerInspect} from './ExplorationMapMarkerPresentation';
 import { dialogueMinutes,mapTravelMinutes,hotspotMinutes } from '../lib/campaigns/explorationTime';
@@ -32,7 +32,7 @@ import {
   StoryChoiceRecord,
   StoryChoiceSpec,
 } from '../types/pf2e';
-import { resolveExplorationCheck, resolveExplorationAssurance, requiresExplorationCheck } from '../lib/campaignExploration';
+import { resolveExplorationCheck, resolveExplorationAssurance, requiresExplorationCheck, resolveDialogueCheck } from '../lib/campaignExploration';
 import { meetsFlagGate } from '../lib/storyChoices';
 import {
   formatMod,
@@ -858,7 +858,8 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                       {remainingOptions.map((opt) => {
                         const actor=inlineDialogueActor(opt,inlineSpeakers(activeMarker,opt),selectedPcId);
                         if(!actor)return null;
-                        const mod=opt.skill?challengeModifier(actor,opt.skill):0;
+                        const check=resolveDialogueCheck(opt,inlineSpeakers(activeMarker,opt),actor.id);
+                        const mod=check?.modifier??0, skillLabel=check?.label;
                         return (
                           <button
                             key={opt.id}
@@ -866,13 +867,13 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                             {...longPressProps(() => ({
                               title: opt.label,
                               subtitle: `${activeMarker.npcName || activeMarker.label}${opt.topicTag ? ` · ${opt.topicTag}` : ''}`,
-                              badge: opt.skill ? formatMod(mod) : 'Free',
+                              badge: check ? formatMod(mod) : 'Free',
                               accent: 'gold',
                               stats: [
                                 { label: 'Speaker', value: actor.name },
-                                ...(opt.skill
+                                ...(check
                                   ? [
-                                      { label: 'Skill', value: `${opt.skill} ${formatMod(mod)}` },
+                                      { label: 'Skill', value: `${skillLabel} ${formatMod(mod)}` },
                                       { label: 'Target DC', value: opt.isSecret ? 'Secret' : `DC ${opt.dc ?? '—'}` },
                                       ...(opt.isSecret ? [{ label: 'True DC', value: `DC ${opt.dc ?? '—'}`, dmOnly: true }] : []),
                                     ]
@@ -881,10 +882,10 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                               sections: [
                                 {
                                   heading: 'Dialogue Approach',
-                                  body: opt.skill
+                                  body: check
                                     ? opt.isSecret
-                                      ? `Attempts a Secret ${opt.skill} check using ${actor.name}'s modifier (${formatMod(mod)}).`
-                                      : `Attempts an open ${opt.skill} check (${formatMod(mod)}) against DC ${opt.dc}.`
+                                      ? `Attempts a Secret ${skillLabel} check using ${actor.name}'s modifier (${formatMod(mod)}).`
+                                      : `Attempts an open ${skillLabel} check (${formatMod(mod)}) against DC ${opt.dc}.`
                                     : 'Direct conversation question — no skill check required.',
                                 },
                               ],
@@ -899,7 +900,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                                   {opt.topicTag} ·
                                 </span>
                               )}
-                              <span>{opt.label} · {formatDuration(dialogueMinutes(opt))}</span>
+                              <span>{opt.label} · {formatDuration(dialogueMinutes(opt,actor,check?.actionSkill))}</span>
                               {opt.choice && (
                                 <span
                                   className="inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded bg-[#62C38E]/15 text-[#8FD9AE] text-[10px] font-bold uppercase tracking-wider"
@@ -910,12 +911,12 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                                 </span>
                               )}
                             </span>
-                            {opt.skill && (
+                            {check && (
                               <span className="text-[11px] font-mono tabular-nums text-[#E5B85C] shrink-0">
                                 {isAutoBest ? `${actor.name} · ` : ''}
                                 {opt.isSecret
-                                  ? `${opt.skill} (${formatMod(mod)})`
-                                  : `${opt.skill} ${formatMod(mod)} vs DC ${opt.dc}`}
+                                  ? `${skillLabel} (${formatMod(mod)})`
+                                  : `${skillLabel} ${formatMod(mod)} vs DC ${opt.dc}`}
                                 {dmMode && opt.isSecret && (
                                   <span className={`ml-1 ${DM_DIM_TEXT_CLASS}`}>[DM: DC {opt.dc}]</span>
                                 )}

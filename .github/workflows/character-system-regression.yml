@@ -6,6 +6,8 @@ on:
       - 'src/lib/runeTransfer.ts'
       - 'src/lib/character*.ts'
       - 'src/lib/pf2eBuilderData.ts'
+      - 'src/data/characterBuilder/iconics/**'
+      - 'tests/native-iconic-presets.test.ts'
       - 'src/lib/pf2eCompanions.ts'
       - 'src/lib/rules/combat/encounterInitialization.ts'
       - 'src/lib/rules/spellcasting/castOptions.ts'
@@ -42,6 +44,13 @@ on:
       - 'src/lib/dailyResources.ts'
       - 'src/components/Roster*.tsx'
       - 'tests/character-*.test.ts'
+      - 'tests/builder-companion-art.test.ts'
+      - 'src/lib/builderCompanionArt.ts'
+      - 'src/lib/buildNativeCompanions.ts'
+      - 'src/components/*Sprite*Picker.tsx'
+      - 'src/components/BuilderCompanionArtPicker.tsx'
+      - 'src/components/CharacterBuilder*.tsx'
+      - 'src/data/pcSpriteAtlas.ts'
       - 'tests/additional-class-construction.test.ts'
       - 'src/lib/compendium/directClassFeatureGrants.ts'
       - 'src/data/characterBuilder/additionalClasses.ts'
@@ -67,6 +76,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: node scripts/build-heritage-sheet-reference.mjs --check
       - run: node scripts/build-character-source-facts.mjs --check
+      - run: bun tests/native-iconic-presets.test.ts
       - run: bun tests/character-source-facts.test.ts
       - run: bun tests/character-class-progression-matrix.test.ts
       - run: bun tests/character-advancement-playability.test.ts
@@ -75,6 +85,7 @@ jobs:
       - run: bun tests/level-advancement-transaction.test.ts
       - run: bun tests/character-archetype-mechanics.test.ts
       - run: bun tests/character-build-record.test.ts
+      - run: bun tests/builder-companion-art.test.ts
       - run: bun tests/character-inventory-state.test.ts
       - run: bun tests/character-sheet-presentation.test.ts
       - run: bun tests/character-lifecycle.test.ts
