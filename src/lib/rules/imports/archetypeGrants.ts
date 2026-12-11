@@ -8,6 +8,7 @@ import {isDniFeat} from '../../compendium/contentDni';
 type GrantOwner={side?:string;level?:number;feats?:readonly ImportedFeat[]};
 type Root={id:string;name:string;level:number};
 const grants={
+ stageFighting:{root:{id:'feats:Dm0YMEvSY0qg0jA0',name:'Gladiator Dedication',level:2},feat:{id:'feats:1wTXeBrYU6BVEEOn',name:'Stage Fighting',level:4}},
  reactiveShield:{feat:{id:'feats:s6wXcQYmHbew14gC',name:'Bastion Dedication',level:2}},
  flurryOfBlows:{root:{id:'feats:renUpSO6MJXPSXow',name:'Monk Dedication',level:2},feat:{id:'feats:bBORql3kKsSyXllk',name:"Monk's Flurry",level:10},recharge:{kind:'recharge',clock:'round',delay:{kind:'die',sides:4}}},
  doubleSlice:{feat:{id:'feats:YhnCjiHNlS3nCeoC',name:'Dual-Weapon Warrior Dedication',level:2}},
