@@ -5,7 +5,7 @@ import {dispatchCombatAction,initialCombatantSnapshot,strikeRequest} from '../sr
 import {bindPublishedMonsterSave,choosePublishedMonsterSave} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
 import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamageRequest';
 import {abilityResourceIssue,spendAbilityResource,resetCoolingAbilityResource,validateAbilityResourceState,abilityResourceCheckpointIssue} from '../src/lib/rules/integration/abilityResources';
-import {planPublishedCriticalRecharge,applyPublishedCriticalRecharge,STRIKE_CRITICAL_RECHARGE} from '../src/lib/rules/integration/publishedCriticalRecharge';
+import {planPublishedCriticalRecharge,applyPublishedCriticalRecharge,STRIKE_CRITICAL_RECHARGE,freshlyRechargedBreath} from '../src/lib/rules/integration/publishedCriticalRecharge';
 import {hero,geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 
 for(const [root,key,item] of [
@@ -70,6 +70,33 @@ for(const [root,key,item] of [
  const miss=dispatchCombatAction(snapshot,strikeRequest('miss-tail',actor.id,t.id,tail.id),snapshot.revision,ground,{next:()=>0});
  assert.ok(miss.route.route==='resolver'&&miss.route.result.status==='completed');
  assert.equal(abilityResourceIssue(miss.snapshot.state[0].abilityResources,actor.id,id,def.frequency,clock),'Ability is recharging');
+ // Start a later turn while breath is still cooling, then land a critical
+ // first Strike. With two actions left the native selector must consider
+ // the actual recharged breath, not any unrelated save ability.
+ const nextGeometry={...g,round:2};
+ const nextGround={...ground,strike:nextGeometry};
+ const readyActor={...cooling,actionsRemaining:3,attacksThisTurn:0};
+ const nextStart=initialCombatantSnapshot([readyActor,t]);
+ const critical=dispatchCombatAction(nextStart,strikeRequest('first-critical',actor.id,t.id,tail.id),nextStart.revision,nextGround,{next:()=>.99});
+ assert.ok(critical.route.route==='resolver'&&critical.route.result.status==='completed');
+ const recharged=critical.snapshot.state.find(a=>a.id===actor.id)!;
+ assert.equal(recharged.actionsRemaining,2);
+ assert.equal(recharged.attacksThisTurn,1);
+ assert.equal(freshlyRechargedBreath(recharged,nextGeometry),id);
+ assert.equal(freshlyRechargedBreath(recharged,{...nextGeometry,round:3}),undefined);
+ assert.equal(freshlyRechargedBreath({...recharged,abilities:[]},nextGeometry),undefined);
+ const again=choosePublishedMonsterSave(critical.snapshot,actor.id,'recharged-breath',nextGeometry);
+ assert.ok(again);
+ assert.equal(again.actionId,id);
+ const recast=routeNativeDamageRequest(critical.snapshot,again,nextGeometry,{next:()=>.99});
+ assert.ok(recast?.route.kind==='native'&&recast.route.result.status==='completed');
+ const spent=recast.route.result.snapshot.state.find(a=>a.id===actor.id)!;
+ assert.equal(spent.actionsRemaining,0);
+ assert.equal(freshlyRechargedBreath(spent,nextGeometry),undefined);
+ assert.equal(choosePublishedMonsterSave(recast.route.result.snapshot,actor.id,'no-extra-breath',nextGeometry),undefined);
+ const ordinary=dispatchCombatAction(nextStart,strikeRequest('first-miss',actor.id,t.id,tail.id),nextStart.revision,nextGround,{next:()=>0});
+ assert.ok(ordinary.route.route==='resolver'&&ordinary.route.result.status==='completed');
+ assert.equal(choosePublishedMonsterSave(ordinary.snapshot,actor.id,'still-cooling',nextGeometry),undefined);
 }
 // Reset keeps the original debit and its authoritative clock even when it
 // is the only entry. Test both native recharge clock kinds independently.
