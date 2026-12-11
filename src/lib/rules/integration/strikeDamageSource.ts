@@ -1,3 +1,4 @@
+import {constructStrikeIsMagical} from './constructCompanion';
 import {ownsAncestryFeat} from '../../ancestryFeatEffects';
 import { exploitMakesStrikeMagical } from './thaumaturge';
 import type {Combatant,WeaponAttack,CombatEncounterData,GridTile,MapLightSource,DarknessZone} from '../../../types/pf2e';
@@ -44,7 +45,7 @@ export function alchemicalBombDamageSource(attacker:Pick<Combatant,'conditions'>
 /** Closed source facts belong to the actual weapon, not to an actor's other
  * inventory, display label, or the damage type. Ranged ammunition, mixed
  * damage riders and magical-light exposure require separate projections. */
-export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'|'className'|'level'|'feats'|'rageDamageMode'|'playerSubclass'|'playerSpecials'|'exploitedVulnerability'|'exploitPending'|'stanceState'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'masterCombatantId'>>,weapon:WeaponAttack,options:{mixed?:boolean;requireCompleteContext?:boolean;magicalLight?:boolean;targetId?:string;targetTraits?:readonly string[]}={}):DamageSourceContext|undefined{
+export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'|'className'|'level'|'feats'|'rageDamageMode'|'playerSubclass'|'playerSpecials'|'exploitedVulnerability'|'exploitPending'|'stanceState'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'masterCombatantId'|'name'|'constructPrototype'|'constructAdvanced'|'constructStage'|'companionKind'|'isSummoned'>>,weapon:WeaponAttack,options:{mixed?:boolean;requireCompleteContext?:boolean;magicalLight?:boolean;targetId?:string;targetTraits?:readonly string[]}={}):DamageSourceContext|undefined{
  const hasContext=hasMeleeDamageContextTrait(weapon.traits);
  if(hasContext&&!weapon.isRanged&&(options.mixed||!meleeDamageContextSupported(weapon))){
   if(options.requireCompleteContext)throw Error('Mixed or conflicting melee damage source traits require packet ownership');
@@ -53,6 +54,7 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial
   if(options.mixed)return;
  }
  if(options.mixed)return;
+ if(constructStrikeIsMagical(attacker,weapon))return {magical:true};
  if(weapon.isRanged){
   const exploit=exploitMakesStrikeMagical(attacker,options.targetId);
   if(options.targetTraits?.includes('incorporeal')&&ownsAncestryFeat(attacker,'duskwalker','Ghost Hunter')){
