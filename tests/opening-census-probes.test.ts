@@ -41,7 +41,7 @@ const font=buildCastOptions(healer).find(o=>o.preparedPool==='divine-font'&&o.sp
 assert.ok(font&&font.usable,'actual starting cleric can cast healing font');
 assert.equal(font.remaining,4);
 assert.equal(healer.spellcasters?.[0].slotsMax[1],6);
-assert.equal(healer.spellcasters?.[0].fontAcquisition?.ownerId,kyra.id);
+assert.equal(healer.spellcasters?.[0].fontAcquisition,undefined,'no restricted approval without campaign journal');
 const healPlan=planCastResources(healer,{actorId:healer.id,optionKey:font.key,rank:1});
 assert.ok(healPlan.ok);
 assert.equal(healPlan.resources.spellcasters?.[0].preparedSlots?.[1].filter(s=>s.font&&s.expended).length,1);
