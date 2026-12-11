@@ -47,3 +47,37 @@ for(const result of [interruptedDraw,interruptedDrink,drank]){
  assert.equal(a.abilityResources?.entries.find(e=>e.key===npcStockKey('whiskey'))?.uses.length??0,completed?1:0);
 }
 console.log('Sequential Manipulate primitive: distinct resumable draws and consumption, paid interruption, single stock expenditure and condition grant.');
+
+// Native Quick Repair uses the ordinary shield HP and Manipulate primitives.
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {quickRepairActionCost} from '../src/lib/rules/exploration/repairFeats';
+import {combatRepairToolkit} from '../src/lib/rules/integration/combatToolkits';
+import {combatRepairRequest} from '../src/lib/rules/integration/combatRepair';
+import {resolveEquipmentReference} from '../src/lib/equipmentCompendium';
+import type {Combatant} from '../src/types/pf2e';
+{
+ const feat=classifyImportedFeat('Quick Repair','Skill',1);
+ const item=resolveEquipmentReference(undefined,['Steel Shield'],'shield');
+ assert.ok(item);
+ const master:Combatant={...hero,level:7,skills:{crafting:15},skillRanks:{crafting:6},feats:[feat],heldWeaponHands:{},heldItemHands:{},shieldHeld:false,carriedItems:[{id:'kit',name:'Repair Toolkit',hands:2,drawAllowed:true,toolkit:{kind:'repair',sourceId:'equipment:vLGDUFrg4yGzpTQX',bonus:0,worn:true,nativeBaseVerified:true}}],shield:{name:'Steel Shield',acBonus:2,hardness:5,maxHp:20,currentHp:1}};
+ assert.equal(quickRepairActionCost(master),3);
+ assert.equal(quickRepairActionCost({...master,level:15,skillRanks:{crafting:8}}),1);
+ assert.equal(quickRepairActionCost({...master,skillRanks:{crafting:4}}),undefined);
+ assert.equal(quickRepairActionCost({...master,feats:[]}),undefined);
+ assert.ok(combatRepairToolkit(master));
+ assert.equal(combatRepairToolkit({...master,shieldHeld:true}),undefined);
+ assert.ok(combatRepairToolkit({...master,carriedItems:master.carriedItems!.map(i=>({...i,toolkit:{...i.toolkit!,worn:false}})),heldItemHands:{kit:2}}));
+ const done=dispatchCombatAction(initialCombatantSnapshot([master]),combatRepairRequest('quick-repair-master',master.id,master.id,3),0,geometry,{next:()=>.99});
+ assert.equal(done.snapshot.receipts.at(-1)?.status,'completed',JSON.stringify(done.route));
+ assert.equal(done.snapshot.state[0].shield?.currentHp,20);
+ assert.equal(done.snapshot.state[0].actionsRemaining,0);
+ const legendary:Combatant={...master,level:15,skillRanks:{crafting:8},feats:[feat,classifyImportedFeat('Assurance (Crafting)','Skill',1)]};
+ // Rolled legendary repair has the same check but costs one action.
+ const fast=dispatchCombatAction(initialCombatantSnapshot([legendary]),combatRepairRequest('quick-repair-legendary',legendary.id,legendary.id,1),0,geometry,{next:()=>.99});
+ assert.equal(fast.snapshot.state[0].actionsRemaining,2);
+ assert.equal(fast.snapshot.state[0].shield?.currentHp,20);
+ for(const actor of [{...master,actionsRemaining:2},{...master,feats:[]},{...master,shieldHeld:true},{...master,carriedItems:[]},{...master,shield:{...master.shield!,currentHp:0}}]){
+  const denied=dispatchCombatAction(initialCombatantSnapshot([actor]),combatRepairRequest('invalid-quick-repair',actor.id,actor.id,3),0,geometry,{next:()=>{throw Error('Rejected Repair rolled');}});
+  assert.equal(denied.snapshot.revision,0);
+ }
+}

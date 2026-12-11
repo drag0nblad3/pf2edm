@@ -27,9 +27,11 @@ function valid(s:BreathState){
   integer(s.lastTurn)&&s.lastTurn>=0&&(!s.checks||s.remaining===0)&&(!s.dead||s.remaining===0)&&
   new Set(s.airLossEvents).size===s.airLossEvents.length&&s.airLossEvents.every(Boolean);
 }
-export function startHoldingBreath(actorId:string,sourceId:string,constitutionModifier:number,lastCompletedTurn:number,mustHoldBreath:boolean){
+export function startHoldingBreath(actorId:string,sourceId:string,constitutionModifier:number,lastCompletedTurn:number,mustHoldBreath:boolean,capacity?:number){
  if(!actorId||!sourceId||!integer(constitutionModifier)||!integer(lastCompletedTurn)||lastCompletedTurn<0||!mustHoldBreath)return;
- const remaining=Math.max(0,5+constitutionModifier);
+ const base=Math.max(0,5+constitutionModifier);
+ if(capacity!==undefined&&(!integer(capacity)||capacity<base||capacity>3000))return;
+ const remaining=capacity??base;
  const state:BreathState={actorId,sourceId,remaining,checks:0,lastTurn:lastCompletedTurn,airLossEvents:[],dead:false};
  const effects:BreathEffect[]=remaining===0?[{kind:'suffocation-unconscious',sourceId}]:[];
  return {state,effects};

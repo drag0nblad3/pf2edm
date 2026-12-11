@@ -3,10 +3,10 @@ import {innovationArmorModifiers} from '../integration/inventorArmorInnovation';
 import {hasSuccessfulOverdrive} from '../integration/inventorOverdriveState';
 import {liveCompiledModifiers} from '../integration/liveCompiledEffects';
 import {stackModifiers} from '../resolution/modifiers';
-import {reviewedSwimSpeed,waterFootprint} from './waterMovement';
+import {reviewedSwimSpeed,waterFootprint,canUseSwim} from './waterMovement';
 export {reviewedSwimSpeed} from './waterMovement';
 import {movementTraversalProfile,movementTraversalStep} from './movementTraversal';
-import {skillMovementAllowance} from './skillActionContributions';
+import {skillMovementAllowance,climbMovementAllowance,swimMovementAllowance} from './skillActionContributions';
 import { blessedSwiftnessSpeed } from '../progression/champion';
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
 import { stanceSpeedModifierFt } from '../../earlyClassFeatures';
@@ -80,7 +80,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   const effects=projectCombatConditions(actor);
   const climbSpeed=mode==='climb'?constructClimbSpeed(actor):undefined;
   const alternate=mode==='swim'?reviewedSwimSpeed(actor):climbSpeed??customSpeedFt;
-  if(mode==='swim'&&alternate===undefined)return 0;
+  if(mode==='swim'&&!canUseSwim(actor))return 0;
   const baseSpeed = alternate ?? actor.speedFt;
   const conditionPenalties=conditionSpeedModifiers(effects).map(m=>-Math.min(0,m.value));
   const speedMembers=[...liveCompiledModifiers(actor,'all-speeds'),...(alternate===undefined&&!isFlying?[...liveCompiledModifiers(actor,'land-speed'),...innovationArmorModifiers(actor,'land-speed',hasSuccessfulOverdrive(actor))]:[])];
@@ -102,7 +102,8 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
       : mode === 'sneak'
       ? skillMovementAllowance(actor,mode,speed,verySneakyMaxDistance(actor,speed))
       : mode === 'climb'
-      ? climbSpeed!==undefined?speed:Math.max(5, Math.floor(speed / 2 / 5) * 5)
+      ? climbSpeed!==undefined?speed:climbMovementAllowance(actor,speed,'criticalSuccess')
+      : mode==='swim'&&alternate===undefined?swimMovementAllowance(actor,speed,'criticalSuccess')
       : speed;
 
   return maxCost;

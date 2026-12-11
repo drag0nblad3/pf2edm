@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`a44cfc4ed0`](https://github.com/drag0nblad3/pf2edm/commit/a44cfc4ed0c10745319ab12fa2a946137554d740). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`0495c45159`](https://github.com/drag0nblad3/pf2edm/commit/0495c45159cf0cac3d2918b0efbbd103ae09595b). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -188,19 +188,19 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 - dedication-reminder: 23
 - import:automated: 46
 - import:resolved: 2432
-- manual-fallback: 1388
+- manual-fallback: 1387
 - rank-1:automated: 44
 - rank-1:manual-fallback: 369
 - rank-1:resolved: 463
 - rank-1:reviewed-atomic-direct-save: 5
 - rank-1:save-outcomes: 29
 - rank-2:automated: 48
-- rank-2:manual-fallback: 563
+- rank-2:manual-fallback: 562
 - rank-2:resolved: 692
 - rank-2:reviewed-atomic-direct-save: 11
 - rank-2:save-outcomes: 37
 - rank-3:automated: 50
-- rank-3:manual-fallback: 753
+- rank-3:manual-fallback: 752
 - rank-3:resolved: 936
 - rank-3:reviewed-atomic-direct-save: 17
 - rank-3:save-outcomes: 48
@@ -210,16 +210,16 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 
 ## Catalog-wide rule registry structural readiness (not coverage)
 
-Pinned rule-bearing roots: 4651; shape-admissible 61; shape-blocked 4590. 10274 active declarative elements. Runtime ownership and actual execution evidence remain separate.
+Pinned rule-bearing roots: 4651; shape-admissible 63; shape-blocked 4588. 10274 active declarative elements. Runtime ownership and actual execution evidence remain separate.
 
 | Rule key | Registered | Roots | Shape-admissible roots | Sole blocking key roots |
 |---|---|---:|---:|---:|
 | ItemAlteration | no | 897 | 0 | 364 |
 | GrantItem | yes | 857 | 2 | 284 |
-| ActiveEffectLike | yes | 782 | 6 | 211 |
-| FlatModifier | yes | 1580 | 33 | 186 |
+| ActiveEffectLike | yes | 782 | 7 | 210 |
+| FlatModifier | yes | 1580 | 35 | 185 |
 | Note | no | 414 | 0 | 77 |
-| AdjustDegreeOfSuccess | yes | 200 | 12 | 76 |
+| AdjustDegreeOfSuccess | yes | 200 | 13 | 76 |
 | BaseSpeed | no | 120 | 0 | 59 |
 | Resistance | yes | 232 | 14 | 29 |
 | AdjustModifier | no | 169 | 0 | 25 |

@@ -1,6 +1,7 @@
 import type { AttributeKey, ProficiencyRank, SkillKey, WeaponGroup } from '../types/pf2e';
 import type { WeaponProficiencyCategory } from './pf2eClassProgression';
 import { ALL_SKILLS } from './pf2eRules';
+import {listCompendiumSpells,normalizeRulesName} from './pf2eRulesCompendium';
 import {
   findDedication,
   type DedicationDefinition,
@@ -122,6 +123,12 @@ export function dedicationFeatsOf(feats: { name: string; level: number }[]) {
 const ALL_SKILL_KEYS = ALL_SKILLS.map((s) => s.key);
 const bestAttribute = (attrs: Record<AttributeKey, number>, keys: AttributeKey[]) =>
   keys.reduce((best, k) => ((attrs[k] ?? 0) > (attrs[best] ?? 0) ? k : best), keys[0]);
+
+/** Published Eldritch Archer cantrips require a spell attack roll and a
+ * common source in the selected tradition. Use the same choices in the UI. */
+export function dedicationAttackCantrips(tradition:SpellTradition):string[]{
+  return listCompendiumSpells(s=>!!s.sourceId&&s.r===0&&!s.fo&&!!s.atk&&s.tr.includes(tradition)&&(!s.ra||s.ra==='common')).map(s=>s.n);
+}
 
 export function resolveDedications(input: DedicationInput): DedicationResult {
   const ranks = { ...input.baseSkillRanks };
@@ -267,8 +274,13 @@ export function resolveDedications(input: DedicationInput): DedicationResult {
         : sc.tradition;
       const abilities = Array.isArray(sc.ability) ? sc.ability : [sc.ability];
       const ability = choice.ability && abilities.includes(choice.ability) ? choice.ability : bestAttribute(input.attributes, abilities);
-      const pool = input.cantripPool(tradition);
-      const picked = (choice.cantrips ?? []).filter((n) => n.trim()).slice(0, sc.cantripsKnown);
+      const attackOnly=def.foundryId==='oyLkqhDGwGGj40ME';
+      const pool = attackOnly ? dedicationAttackCantrips(tradition) : input.cantripPool(tradition);
+      const picked = (choice.cantrips ?? []).flatMap(n=>{
+        if(!n.trim())return [];
+        const exact=attackOnly?pool.find(p=>normalizeRulesName(p)===normalizeRulesName(n)):n;
+        return exact?[exact]:[];
+      }).slice(0, sc.cantripsKnown);
       const cantrips = [...picked, ...pool.filter((n) => !picked.includes(n))].slice(0, sc.cantripsKnown);
       result.spellcasting.push({
         dedication: def.name, className: def.className ?? def.name.replace(/ Dedication$/, ''), tradition,

@@ -24,6 +24,12 @@ for(const mode of heal.testedModes){
  assert.deepEqual(mode.issues,[],JSON.stringify(mode));
 }
 assert.deepEqual(byName('Fire Ray')?.issues,['bind:no-native-route:spell-attack']);
+const levelOneKyra=initializeCombatants(createStarterRoster(1).filter(pc=>pc.id==='iconic-kyra'),arena,[]).filter(c=>c.side==='pc');
+// Stabilize runs the shared stabilization leaf on a dying ally (Dying removed,
+// Wounded +1, still Unconscious at 0 HP) and refuses a recipient that is not dying.
+const stabilizeProbe=levelOneKyra.flatMap(c=>probeCasterSpells(c)).find(p=>p.name==='Stabilize');
+assert.equal(stabilizeProbe?.route,'compiled-effect',JSON.stringify(stabilizeProbe));
+assert.deepEqual(stabilizeProbe?.issues,[],JSON.stringify(stabilizeProbe));
 assert.deepEqual(byName('Grease')?.issues,['bind:manual-only-spell']);
 assert.equal(missingRoute({summonSubtype:'construct'} as SpellEntry),'summon');
 console.log('Spell greenlight: real level-5 campaign casters execute native compiled and direct/area save routes; unrouted spells name their missing route family passed');
@@ -72,3 +78,7 @@ console.log('Spell greenlight: real level-5 campaign casters execute native comp
   assert.deepEqual(proof.issues,[],JSON.stringify(proof));
  }
  console.log('Haunting Hymn and Feral Shades: basic native area casts through effective rank 3.');
+
+const lance=levelOneKyra.flatMap(c=>probeCasterSpells(c)).find(p=>p.name==='Divine Lance');
+assert.equal(lance?.route,'compiled-effect',JSON.stringify(lance));
+assert.deepEqual(lance?.issues,[],JSON.stringify(lance));

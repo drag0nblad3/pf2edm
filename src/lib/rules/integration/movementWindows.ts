@@ -7,7 +7,7 @@ import { createReactionDriver } from '../resolution/reactions.mjs';
 
 export interface MovementPoint { x:number; y:number; zFt:number }
 export interface MovementPath { points:readonly MovementPoint[]; cost:number; suppressReactions:boolean; kind?:'jump' }
-export interface MovementProgress {spentFt:number;ruggedUsed:boolean}
+export interface MovementProgress {spentFt:number;ruggedUsed:boolean;budgetFt?:number}
 type ReactionResult={status:'finished';disruptsTrigger?:boolean;changes?:readonly StateChange[];events?:readonly RuleEvent[];trace?:readonly RuleTrace[]}
  |{status:'window';event:RuleEvent;moveInstanceId?:string;continuation:Json;changes?:readonly StateChange[];events?:readonly RuleEvent[];trace?:readonly RuleTrace[]};
 export interface MovementWindowPorts<S>{
@@ -21,7 +21,7 @@ export interface MovementWindowPorts<S>{
   step?(state:Readonly<S>,invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,progress:MovementProgress):MovementProgress|null;
   /** Start and pre-entry checks are transaction-owned; resume never repeats them. */
   start?(state:Readonly<S>,invocation:EffectInvocation,random:RandomSource):Extract<EventResolution,{status:'continue'|'disrupted'}>;
-  beforeStep?(state:Readonly<S>,invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,path:MovementPath,random:RandomSource):Extract<EventResolution,{status:'continue'|'disrupted'}>&{destination?:MovementPoint;afterPlacement?:readonly StateChange[]};
+  beforeStep?(state:Readonly<S>,invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,path:MovementPath,random:RandomSource):Extract<EventResolution,{status:'continue'|'disrupted'}>&{destination?:MovementPoint;afterPlacement?:readonly StateChange[];budgetFt?:number};
   finish?(state:Readonly<S>,invocation:EffectInvocation,path:MovementPath,status:'continue'|'disrupted',random:RandomSource):Extract<EventResolution,{status:'continue'|'disrupted'}>;
   enter?(state:Readonly<S>,invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,path:MovementPath,random:RandomSource):Extract<EventResolution,{status:'continue'|'disrupted'}>;
   candidates(state:Readonly<S>,action:PreparedAction,event:RuleEvent):readonly ReactionChoice[];
@@ -37,7 +37,7 @@ function validPath(path:MovementPath|null):path is MovementPath{
 type Saved={kind:'movement-windows-v1';occurrenceId:string;index:number;path:MovementPath;reaction:Json;progress?:MovementProgress;authorityKey?:string};
 function readSaved(value:Json,invocation:EffectInvocation):Saved{
  const c=value as unknown as Saved;
- if(!c||c.kind!=='movement-windows-v1'||c.occurrenceId!==invocation.occurrenceId||!validPath(c.path)||!Number.isSafeInteger(c.index)||c.index<1||c.index>=c.path.points.length||!c.reaction||(c.progress!==undefined&&(!Number.isFinite(c.progress.spentFt)||c.progress.spentFt<0||typeof c.progress.ruggedUsed!=='boolean')))throw Error('Invalid movement continuation');
+ if(!c||c.kind!=='movement-windows-v1'||c.occurrenceId!==invocation.occurrenceId||!validPath(c.path)||!Number.isSafeInteger(c.index)||c.index<1||c.index>=c.path.points.length||!c.reaction||(c.progress!==undefined&&(!Number.isFinite(c.progress.spentFt)||c.progress.spentFt<0||typeof c.progress.ruggedUsed!=='boolean'||c.progress.budgetFt!==undefined&&(!Number.isFinite(c.progress.budgetFt)||c.progress.budgetFt<0||c.progress.spentFt>c.progress.budgetFt))))throw Error('Invalid movement continuation');
  return c;
 }
 /** Phase runner: one departure window, then one square mutation and enter
@@ -73,7 +73,11 @@ export function createMovementWindowHandler<S>(ports:MovementWindowPorts<S>):Eff
    for(let index=start;index<path.points.length;index++){
      const from=path.points[index-1];let to=path.points[index];
      if(!(index===start&&response)&&(!same(ports.position(working,instance.actorId),from)||!ports.canContinue(working,invocation,to)))return finish('disrupted');
-     if(!(index===start&&response)&&progress&&ports.step&&!ports.step(working,invocation,from,to,progress))return finish('disrupted');
+     if(!(index===start&&response)&&progress&&ports.step){
+       const next=ports.step(working,invocation,from,to,progress);
+       if(!next)return finish('disrupted');
+       if(progress.budgetFt!==undefined&&next.spentFt>progress.budgetFt)return finish('continue');
+     }
      let result:ReturnType<typeof driver.open>|undefined;
      if(index===start&&response)result=driver.resume(working,action,response.reaction,response.decision,random);
      else{
@@ -92,9 +96,20 @@ export function createMovementWindowHandler<S>(ports:MovementWindowPorts<S>):Eff
      // teleport to the destination or debit the action again on resume.
      if(!same(ports.position(working,instance.actorId),from)||!ports.canContinue(working,invocation,to))return finish('disrupted');
      const before=ports.beforeStep?.(working,invocation,from,to,index,path,random);
-     if(before){append(before);if(before.status==='disrupted')return finish('disrupted');if(before.destination){if(path.kind!=='jump'||!validPoint(before.destination))throw Error('Invalid redirected landing');to=before.destination;}}
+     if(before){
+       append(before);if(before.status==='disrupted')return finish('disrupted');
+       if(before.budgetFt!==undefined){
+         if(!progress||!Number.isFinite(before.budgetFt)||before.budgetFt<progress.spentFt)throw Error('Invalid resolved movement budget');
+         progress={...progress,budgetFt:Math.min(progress.budgetFt??Infinity,before.budgetFt)};
+       }
+       if(before.destination){if(path.kind!=='jump'||!validPoint(before.destination))throw Error('Invalid redirected landing');to=before.destination;}
+     }
      if(!same(ports.position(working,instance.actorId),from)||!ports.canContinue(working,invocation,to))return finish('disrupted');
-     if(progress&&ports.step){const next=ports.step(working,invocation,from,to,progress);if(!next)return finish('disrupted');progress=next;}
+     if(progress&&ports.step){
+       const next=ports.step(working,invocation,from,to,progress);if(!next)return finish('disrupted');
+       if(progress.budgetFt!==undefined&&next.spentFt>progress.budgetFt)return finish('continue');
+       progress={...next,...(progress.budgetFt!==undefined?{budgetFt:progress.budgetFt}:{})};
+     }
      append({changes:ports.move(working,invocation,from,to,index,path)});
      if(!same(ports.position(working,instance.actorId),to))throw Error('Movement port did not reach requested square');
      const entered=event(index,'movement.enter',to);

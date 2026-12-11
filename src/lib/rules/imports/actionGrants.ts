@@ -2,6 +2,8 @@ import {classGrantInventory,classHasGrantedSource} from './classGrantInventory';
 import type { Combatant } from '../../../types/pf2e';
 import type { RuleSource } from '../core/contracts';
 import {sourceRecords} from './runtimeModifiers';
+import {ownedArchetypeGrant} from './archetypeGrants';
+import type {AbilityFrequency} from '../integration/abilityResources';
 import catalog from '../../../data/compendium/runtime-feat-rules.json';
 
 /** Authored bindings connect an acquired feat to an already implemented
@@ -23,7 +25,7 @@ const bindings=[
 ] as const;
 export type GrantedActionId=typeof bindings[number]['id'];
 type GrantOwner=Pick<Combatant,'id'|'feats'|'hasReactiveStrike'|'hasNimbleDodge'|'hasShieldBlock'>&Partial<Pick<Combatant,'side'|'className'|'level'>>;
-export type ActionGrant={actionId:GrantedActionId;ownerId:string;source:RuleSource;occurrenceId:string;provenance:'acquired-feat'|'legacy-capability'|'class-progression'};
+export type ActionGrant={actionId:GrantedActionId;ownerId:string;source:RuleSource;occurrenceId:string;grantedSourceId?:string;recharge?:Extract<AbilityFrequency,{kind:'recharge'}>;provenance:'acquired-feat'|'legacy-capability'|'class-progression'};
 const classTargets:Partial<Record<GrantedActionId,string>>={
  'activity:flurry-of-blows':'class-features:NLHHHiAcdnZ5ohc2',
  'reaction:shield-block':'feats:jM72TjJ965jocBV8',
@@ -40,6 +42,14 @@ const scopedGrantSources:Partial<Record<GrantedActionId,string>>={
  'activity:double-slice':'feats:onde0SxLoxLBTnvm',
  'reaction:nimble-dodge':'feats:dNH8OHEvx3vI9NBQ',
 };
+const archetypeActions:Partial<Record<GrantedActionId,Parameters<typeof ownedArchetypeGrant>[1]>>={
+ 'reaction:reactive-strike':'reactiveStrike',
+ 'activity:double-slice':'doubleSlice',
+ 'activity:quick-draw':'quickDraw',
+ 'reaction:reactive-shield':'reactiveShield',
+ 'reaction:shield-block':'vikingWeapons',
+ 'activity:flurry-of-blows':'flurryOfBlows',
+};
 const canonical=(name:string)=>name.trim().toLowerCase().replace(/\s+/g,' ');
 export function collectActionGrants(actor:GrantOwner):ActionGrant[]{
  const grants:ActionGrant[]=[];
@@ -51,13 +61,15 @@ export function collectActionGrants(actor:GrantOwner):ActionGrant[]{
      (binding.id==='reaction:nimble-dodge'?f.actions==='reaction':f.actions===2)&&
      sourceRecords(f,catalog,{requireCompendiumId:true}).some(r=>r.id===scopedId)):
      actor.feats?.find(f=>binding.names.some(n=>canonical(n)===canonical(f.name)));
+   const archetypeKey=archetypeActions[binding.id];
+   const archetype=archetypeKey?ownedArchetypeGrant(actor,archetypeKey):undefined;
    const flag=!scopedId&&'flag' in binding&&actor[binding.flag]===true;
    const inherited=expanded.find(g=>g.sourceId===classTargets[binding.id]);
-   if(!feat&&!flag&&!inherited)continue;
+   if(!feat&&!flag&&!inherited&&!archetype)continue;
    const record=feat&&catalog.records.find(r=>scopedId?r.id===scopedId:canonical(r.name)===canonical(feat.name)&&(!feat.sourceBook||feat.sourceBook===r.publication.title));
-   const source:RuleSource=inherited?inherited.source:record?{id:record.id,kind:'feat',name:record.name,edition:record.publication.remaster?'remaster':'legacy',origin:'foundryvtt/pf2e@'+catalog.revision+':'+record.file}:
+   const source:RuleSource=inherited?inherited.source:archetype?{id:archetype.sourceId,kind:'feat',name:archetype.feat.name,edition:'remaster'}:record?{id:record.id,kind:'feat',name:record.name,edition:record.publication.remaster?'remaster':'legacy',origin:'foundryvtt/pf2e@'+catalog.revision+':'+record.file}:
     {id:feat?.id??'legacy:'+binding.id,kind:'feat',name:feat?.name??binding.names[0]};
-   grants.push({actionId:binding.id,ownerId:actor.id,source,occurrenceId:JSON.stringify([actor.id,binding.id,source.id]),provenance:inherited?'class-progression':feat?'acquired-feat':'legacy-capability'});
+   grants.push({actionId:binding.id,ownerId:actor.id,source,occurrenceId:JSON.stringify([actor.id,binding.id,source.id]),...(!feat&&archetype&&scopedId?{grantedSourceId:scopedId}:{}),...(!inherited&&!feat&&archetype?.recharge?{recharge:archetype.recharge}:{}),provenance:inherited?'class-progression':feat||archetype?'acquired-feat':'legacy-capability'});
  }
  return grants;
 }

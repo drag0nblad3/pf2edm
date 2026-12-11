@@ -33668,6 +33668,112 @@
         "9": 5,
         "10": 5
       }
+    },
+    {
+      "sourceId": "spells:SnjhtQYexDtNDdEg",
+      "sourceFingerprint": "c393ff6011383bf1a5a829ba29658114842d04b61016cfe772d5534e255b230c",
+      "name": "Stabilize",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 0,
+      "cost": 2,
+      "rangeFt": 30,
+      "cantrip": true,
+      "focus": false,
+      "traits": [
+        "cantrip",
+        "concentrate",
+        "healing",
+        "manipulate",
+        "vitality"
+      ],
+      "traditions": [
+        "divine",
+        "primal"
+      ],
+      "target": "ally",
+      "targetText": "1 dying creature",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "vitality.stabilize",
+            "input": {
+              "recipient": "recipient"
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "vitality.stabilize",
+            "input": {
+              "recipient": "recipient"
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "vitality.stabilize",
+            "input": {
+              "recipient": "recipient"
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "vitality.stabilize",
+            "input": {
+              "recipient": "recipient"
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "vitality.stabilize",
+            "input": {
+              "recipient": "recipient"
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "vitality.stabilize",
+            "input": {
+              "recipient": "recipient"
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "vitality.stabilize",
+            "input": {
+              "recipient": "recipient"
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "vitality.stabilize",
+            "input": {
+              "recipient": "recipient"
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "vitality.stabilize",
+            "input": {
+              "recipient": "recipient"
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "vitality.stabilize",
+            "input": {
+              "recipient": "recipient"
+            }
+          }
+        ]
+      }
     }
   ]
 }
