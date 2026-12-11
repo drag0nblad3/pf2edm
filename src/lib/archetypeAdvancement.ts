@@ -13,6 +13,9 @@ import {isDniFeat} from './compendium/contentDni';
  * recorded ranks first, and native class floors for otherwise missing ranks.
  * Do not infer imported training from a held item or its attack bonus. */
 export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ctx:CharacterFilterContext):CharacterFilterContext|undefined{
+ if(feat.sourceId==='feats:j9Rp4fOZIxizyvYy'){
+   if(!canAcquireArchetypeWeapon(pc,feat))return;
+ }
  if(!reviewedActionDedication(feat))return ctx;
  const prof=pc.sheetDetails?.proficiencies;
  const floor=pc.source==='builder'?classProficiencyFloor(pc.className,pc.level,pc.subclass):undefined;
@@ -29,11 +32,16 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
  return {...ctx,owned,...(light!==undefined?{armorRanks:{...ctx.armorRanks,light}}:{}),...(simple!==undefined?{weaponRanks:{...ctx.weaponRanks,simple}}:{})};
 }
 
+function canAcquireArchetypeWeapon(pc:CharacterSheet,feat:CompendiumFeat){
+ const preview={...pc,side:'pc',feats:[...pc.feats,{id:'candidate:'+feat.sourceId,name:feat.n,category:'Archetype' as const,level:pc.level,summary:'',publishedFeatSourceId:feat.sourceId}]};
+ return pc.source==='builder'&&!pc.feats.some(f=>/dedication$|weapon proficiency/i.test(f.name)&&f.publishedFeatSourceId!=='feats:JuEUNrvsxOYdXeYL')&&!!ownedArchetypeGrant(preview,'vikingWeapons');
+}
+
 /** Apply the new proficiency baseline only; never rebuild owned equipment
  * or infer a different archetype's training. */
 export function applyArchetypeWeaponAcquisition(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
  if(feat.sourceId!=='feats:j9Rp4fOZIxizyvYy')return after;
- if(before.source!=='builder'||before.feats.some(f=>/dedication$|weapon proficiency/i.test(f.name)&&f.publishedFeatSourceId!=='feats:JuEUNrvsxOYdXeYL')||
+ if(!canAcquireArchetypeWeapon(before,feat)||
    !ownedArchetypeGrant({...after,side:'pc'},'vikingWeapons'))return;
  const weapons=after.weapons.map(w=>{
    const input=fighterWeaponRankInput(before,w);
