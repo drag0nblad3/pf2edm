@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import type {CharacterSheet,ImportedFeat} from '../src/types/pf2e';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
-import {applyOwnedDedicationSkillFloors,advancementFeatSlots,advancementFeatCandidates,suggestAdvancementFeatChoices,settleAdvancementFeatChoices} from '../src/lib/advancementFeatChoices';
+import {acquireAdvancementFeat,applyOwnedDedicationSkillFloors,advancementFeatSlots,advancementFeatCandidates,suggestAdvancementFeatChoices,settleAdvancementFeatChoices} from '../src/lib/advancementFeatChoices';
 import {collectActionGrants} from '../src/lib/rules/imports/actionGrants';
 
 export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:CharacterSheet){
@@ -66,6 +66,19 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
  assert.equal(advancementFeatCandidates(levelFour,faFour,[stage],true)[0]?.status,'eligible');
  assert.equal(advancementFeatCandidates({...levelFour,feats:base.feats},faFour,[stage],true).length,0);
  assert.equal(advancementFeatCandidates({...levelFour,feats:[...base.feats,{...gladiator,publishedFeatSourceId:'feats:forged'}]},faFour,[stage],true).length,0);
+ // Wrestler acquisition grants Athletics expert and a child without consuming a slot.
+ const wrestler=lookupCompendiumFeat('Wrestler Dedication')!;
+ const athletic={...fighter,skills:{...fighter.skills,athletics:{...fighter.skills.athletics,profRank:2 as const}}};
+ for(const index of [classIndex,freeIndex]){
+   const result=acquireAdvancementFeat(athletic,{slotIndex:index,sourceId:wrestler.sourceId!},true);
+   assert.ok(result.ok,JSON.stringify(result));
+   assert.equal(result.character.skills.athletics.profRank,4);
+   assert.equal(result.character.skills.athletics.modifier,athletic.skills.athletics.modifier+2);
+   assert.equal(result.character.feats.filter(f=>f.publishedFeatSourceId==='feats:KxaYlC50zzHysJj8').length,1);
+   assert.equal(result.character.feats.find(f=>f.publishedFeatSourceId==='feats:KxaYlC50zzHysJj8')?.slot,'Granted by Wrestler Dedication');
+   assert.equal(result.record.publishedFeatSourceId,wrestler.sourceId);
+ }
+ assert.equal(advancementFeatCandidates({...athletic,skills:{...athletic.skills,athletics:{...athletic.skills.athletics,profRank:0 as const}}},freeIndex,[wrestler],true).length,0);
  const forged={...lookupCompendiumFeat('Dual-Weapon Warrior Dedication')!,sourceId:'feats:forged'};
  assert.equal(advancementFeatCandidates(fighter,classIndex,[forged],true).length,0);
 }
