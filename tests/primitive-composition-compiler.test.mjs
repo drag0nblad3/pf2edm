@@ -243,3 +243,13 @@ test('effective condition lifetime requires an earlier condition producer and re
  assert.equal(compilePrimitiveSteps([child,parent]).status,'blocked');
  assert.equal(compilePrimitiveSteps([parent,{...child,input:{...child.input,duration:{value:1,unit:'round'}}}]).status,'blocked');
 });
+
+test('temporary terrain lowers only explicit finite ground zone policies',()=>{
+ const policy={anchor:'target-space',difficult:false,duration:{boundary:'end',owner:'recipient',turn:'next'},damage:{formula:'2d6',type:'fire',trigger:'end-turn'}};
+ const plan=compilePrimitiveSteps([op('effect.terrain-zone',policy)]);
+ assert.equal(plan.status,'compiled-unbound',JSON.stringify(plan.issues));assert.equal(plan.operations[0].type,'terrain.zone');assert.equal(plan.operations[0].scope,'target');
+ const area={...policy,anchor:'cast-area',difficult:true,duration:{value:1,unit:'round'},damage:{formula:'1d4',type:'piercing',trigger:'enter-square',save:{statistic:'reflex',basic:true}}};
+ const result=compilePrimitiveSteps([op('effect.terrain-zone',area)]);assert.equal(result.status,'compiled-unbound');assert.equal(result.operations[0].scope,'action');
+ assert.equal(compilePrimitiveSteps([op('effect.terrain-zone',{...policy,anchor:'cast-area'})]).status,'blocked');
+ assert.equal(compilePrimitiveSteps([op('effect.terrain-zone',{...policy,damage:{...policy.damage,trigger:'anything'}})]).status,'blocked');
+});
