@@ -342,7 +342,7 @@ export function songOfStrengthModifiers(c:Pick<Combatant,'conditions'>):NumericM
  return c.conditions.some(e=>e.name==='Song of Strength')?[{source:'song-of-strength',type:'status',value:1}]:[];
 }
 export function resolveAthleticsDefenseDC(c:Combatant,save:'fortitude'|'reflex'):number{
- return 10+resolveEffectiveSave(c,save,songOfStrengthModifiers(c)).total;
+ return 10+resolveEffectiveSave(c,save,[...songOfStrengthModifiers(c),...(save==='fortitude'&&ownedArchetypeGrant(c,'wrestler')?[{source:'feats:5npovgLMUlvtot2J',type:'circumstance' as const,value:2}]:[])]).total;
 }
 export function maneuverDefenseDC(c:Combatant,save:'fortitude'|'reflex',action:'shove'|'trip'|'reposition'):number{
  return 10+resolveEffectiveSave(c,save,[...heritageManeuverDefense(c,action),...songOfStrengthModifiers(c)]).total;
@@ -410,7 +410,8 @@ export function strikeLethality(weapon:Pick<WeaponAttack,'traits'>,requested?:bo
   const natural=nativeNonlethal(weapon),nonlethal=requested??natural;
   // Stage Fighting waives the penalty only for choosing nonlethal.
   const stageFighting=nonlethal&&!natural&&actor&&ownedArchetypeGrant(actor,'stageFighting');
-  return {nonlethal,penalty:nonlethal===natural||stageFighting?0:-2};
+  const wrestler=natural&&!nonlethal&&weapon.traits.some(t=>t.trim().toLowerCase()==='unarmed')&&actor&&ownedArchetypeGrant(actor,'wrestler');
+  return {nonlethal,penalty:nonlethal===natural||stageFighting||wrestler?0:-2};
 }
 
 /** The targeted skill boundary supplies real action and target context. Only a
