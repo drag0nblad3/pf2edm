@@ -49,9 +49,9 @@ export function ExplorationSceneIntro({node:currentNode,context}:{node:Explorati
                 <div className="flex flex-wrap gap-2">{context.hazardSearch.actors.map(pc=><button key={pc.id} type="button" disabled={currentNode.hotspots.some(h=>context.squeezeProgress[h.id]?.stuck)} onClick={()=>context.handleHazardSearch(pc.id)} className="px-3 py-2 rounded border border-[#D4A24C]/45 text-[#E5B85C]">{pc.name} · Search (10 min)</button>)}</div>
               ) : <p className="text-[#9CA3AF]">No further eligible search available. The main route remains open.</p>}
               {context.hazardChoices.length>0&&<div className="space-y-2">
-                <p>{currentNode.id==='node-s8-corin-cliff-run'?'Optional supply tunnel — one agent approaches alone; the rest wait outside the burst area.':'Optional side office — one agent approaches while the rest remain in the foyer.'} The main route stays open.</p>
+                <p>{currentNode.id==='node-s8-corin-cliff-run'?'Optional supply tunnel — one agent approaches alone; the rest wait outside the burst area.':currentNode.id==='node-s3-heist-staging'?'Optional wharf lockup — one agent grasps or examines the latch while the rest wait clear.':'Optional side office — one agent approaches while the rest remain in the foyer.'} The main route stays open.</p>
                 {context.hazardChoices.map(pc=><div key={pc.id} className="flex flex-wrap gap-2">
-                  <button type="button" className="px-3 py-2 rounded border" onClick={()=>void context.handleSideOfficeHazard('entry',pc.id)}>{pc.name} · {currentNode.id==='node-s8-corin-cliff-run'?'Enter supply tunnel':'Enter side office'}</button>
+                  <button type="button" className="px-3 py-2 rounded border" onClick={()=>void context.handleSideOfficeHazard('entry',pc.id)}>{pc.name} · {currentNode.id==='node-s8-corin-cliff-run'?'Enter supply tunnel':currentNode.id==='node-s3-heist-staging'?'Grasp latch':'Enter side office'}</button>
                   {pc.disable&&<button type="button" className="px-3 py-2 rounded border" onClick={()=>void context.handleSideOfficeHazard('disable',pc.id)}>{pc.name} · Disable a Device</button>}
                   {pc.counteracts.map(c=><button key={c.key+':'+c.rank} type="button" className="px-3 py-2 rounded border" onClick={()=>void context.handleSideOfficeHazard('counteract',pc.id,c.key,c.rank)}>{pc.name} · Dispel Magic (rank {c.rank})</button>)}
                 </div>)}
@@ -67,10 +67,10 @@ export function ExplorationSceneIntro({node:currentNode,context}:{node:Explorati
 
           {dmMode && currentNode.hazardPlacements?.map(h => (
             <details key={h.id} className="rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/35 p-3 text-xs space-y-2">
-              <summary className="cursor-pointer font-semibold text-[#E5B85C]">DM · {h.name} (Level {h.level}, {h.complex ? 'complex' : 'simple'}) · {['hazard-s2-vaelen-spear','hazard-s6-salvage-drowning-pit','hazard-s8-citadel-fireball-rune','hazard-s18-frozen-moment','hazard-s14-royal-flensing-blades','hazard-s22-memorial-symphony'].includes(h.id)?'Ordinary interaction':'Manual'}</summary>
+              <summary className="cursor-pointer font-semibold text-[#E5B85C]">DM · {h.name} (Level {h.level}, {h.complex ? 'complex' : 'simple'}) · {['hazard-s2-vaelen-spear','hazard-s3-wharf-latch','hazard-s6-salvage-drowning-pit','hazard-s8-citadel-fireball-rune','hazard-s18-frozen-moment','hazard-s14-royal-flensing-blades','hazard-s22-memorial-symphony'].includes(h.id)?'Ordinary interaction':'Manual'}</summary>
               <p className="text-[#D1D5DB]">{h.location}</p>
               <p className="text-[#D1D5DB]">{h.gmGuidance}</p>
-              <p className="text-[#9CA3AF] break-all">Published source: {h.sourceId}. {['hazard-s2-vaelen-spear','hazard-s6-salvage-drowning-pit','hazard-s8-citadel-fireball-rune','hazard-s18-frozen-moment','hazard-s14-royal-flensing-blades','hazard-s22-memorial-symphony'].includes(h.id)?'Use the available ordinary interaction; unsupported special responses remain manual.':'Resolve manually; the app does not yet execute or award XP for this hazard.'}</p>
+              <p className="text-[#9CA3AF] break-all">Published source: {h.sourceId}. {['hazard-s2-vaelen-spear','hazard-s3-wharf-latch','hazard-s6-salvage-drowning-pit','hazard-s8-citadel-fireball-rune','hazard-s18-frozen-moment','hazard-s14-royal-flensing-blades','hazard-s22-memorial-symphony'].includes(h.id)?'Use the available ordinary interaction; unsupported special responses remain manual.':'Resolve manually; the app does not yet execute or award XP for this hazard.'}</p>
             </details>
           ))}
 
