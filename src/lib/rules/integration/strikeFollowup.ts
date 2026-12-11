@@ -8,7 +8,7 @@ import {WOLF_KNOCKDOWN,wolfKnockdownDefinition,wolfKnockdownIssue,reviewedWolfJa
 import {STRIKE_FOLLOWUP,IMPROVED_GRAB,holdPolicy,pronePolicy,type FollowupPolicy} from './strikeFollowupDefinitions';
 import {publishedManeuverWeapon} from './publishedManeuverSources';
 import {getTargetVisibilityState} from '../combat/visibility';
-import {getEffectiveSkill,getEffectiveSave} from '../combat/statistics';
+import {getEffectiveSkill,getEffectiveSave,resolveAthleticsDefenseDC} from '../combat/statistics';
 import {addOrUpdateCondition} from '../combat/conditionState';
 import {withinCreatureReach,creatureSizeRank} from '../combat/gridGeometry';
 import {meleeReachFt} from '../combat/sizeEffects';
@@ -101,7 +101,7 @@ export function createStrikeFollowupHandler(g:StrikeGeometry):EffectHandler<Comb
   if(!existing){
    const visibility=getTargetVisibilityState(a,t,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
    const flat=visibility.flatCheckDC?resolveFlatCheck(visibility.flatCheckDC,roll):undefined;
-   const natural=flat&&!flat.success?0:roll(20),dc=10+getEffectiveSave(t,p.save),total=natural+getEffectiveSkill(a,'athletics');
+   const natural=flat&&!flat.success?0:roll(20),dc=p.renewHold?resolveAthleticsDefenseDC(t,'fortitude'):10+getEffectiveSave(t,p.save),total=natural+getEffectiveSkill(a,'athletics');
    degree=natural?evaluateCheckDegree(natural,total,dc):'flatFailure';
    events.push(natural?event('check','check.degree',{degree,natural,total,dc}):event('flat','check.after',{kind:'flat',natural:flat!.natural,dc:flat!.dc,success:false}));
   }
