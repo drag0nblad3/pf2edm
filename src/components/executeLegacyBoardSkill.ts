@@ -1,3 +1,4 @@
+import {isPrototypeConstruct} from '../lib/rules/integration/constructCompanion';
 import {commanderBannerFearModifiers} from '../lib/rules/integration/commanderBannerAura';
 import {executeBoardShove} from './executeBoardShove';
 import {ordinaryAthleticsAvailable,ordinaryAthleticsRequest} from '../lib/rules/integration/ordinaryAthleticsActions';
@@ -256,6 +257,7 @@ export function executeLegacyBoardSkill(ports:Ports,
         dispatchBoardTransaction(ordinaryAthleticsRequest('board:athletics:'+(++pilotSequence.current),activeCombatant.id,target.id,kind,!!assuranceSkill),geometry);
         return;
       }
+      if(isPrototypeConstruct(activeCombatant))return;
     }
 
     if(kind==='demoralize'&&!canDemoralizeWhileRaging(activeCombatant)){
