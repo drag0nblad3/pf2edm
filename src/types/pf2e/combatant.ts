@@ -181,6 +181,7 @@ export interface Combatant {
   // Minion, Eidolon & Animal Companion RAW fields
   companionKind?: CompanionKind;
   constructPrototype?: ConstructPrototypeChoice;
+  constructAdvanced?:boolean;
   constructBreakage?: ConstructBreakage;
   masterCombatantId?: string;
   size?: 'Tiny' | 'Small' | 'Medium' | 'Large' | 'Huge' | 'Gargantuan';
