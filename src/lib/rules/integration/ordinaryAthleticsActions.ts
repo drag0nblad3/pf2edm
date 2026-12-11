@@ -78,9 +78,9 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
 export function ordinaryAthleticsAvailable(state:readonly Combatant[],actorId:string,targetId:string,kind:Maneuver,assured:boolean,g?:StrikeGeometry){
  return !!readManeuver(state,actorId,targetId,kind,assured,g);
 }
-function damage(state:readonly Combatant[],actorId:string,targetId:string,amount:number,roll:DieRoller){
+function damage(state:readonly Combatant[],actorId:string,targetId:string,amount:number,roll:DieRoller,turnOwnerId:string){
  return applyCombatDamage([...state],{targetId,rawDamage:amount,damageType:'bludgeoning',isCrit:false,
- extra:{attackerId:actorId,criticalAttack:false,damageSource:{magical:false,ghostTouch:false,materials:[]}}},actorId,roll);
+ extra:{attackerId:actorId,criticalAttack:false,damageSource:{magical:false,ghostTouch:false,materials:[]}}},turnOwnerId,roll);
 }
 const validDegree=(d:unknown):d is DegreeOfSuccess=>['criticalSuccess','success','failure','criticalFailure'].includes(String(d));
 export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:StateChange,g?:StrikeGeometry):Combatant[]{
@@ -112,7 +112,7 @@ export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:S
  if(kind==='grapple'&&validDegree(degree))next=settleOrdinaryGrapple(next,actor.id,target.id,degree,reach,freeHand);
  if(outcome){next=settleCombatConditionGrants(next,target.id,outcome.target,{sourceId:actor.id,applicationId:change.id});next=settleCombatConditionGrants(next,actor.id,outcome.self);}
  const tape=[...data.recoveryDice];
- if(amount)next=damage(next,actor.id,target.id,amount,sides=>{const n=tape.shift();if(typeof n!=='number'||!Number.isInteger(n)||n<1||n>sides)throw Error('Invalid Athletics recovery die');return n;}).state;
+ if(amount)next=damage(next,actor.id,target.id,amount,sides=>{const n=tape.shift();if(typeof n!=='number'||!Number.isInteger(n)||n<1||n>sides)throw Error('Invalid Athletics recovery die');return n;},g!.turnOwnerId).state;
  if(tape.length)throw Error('Unused Athletics recovery dice');
  return next;
 }
@@ -134,7 +134,7 @@ export function createOrdinaryAthleticsHandler(g:StrikeGeometry):EffectHandler<C
   const total=blocked?null:fixed?.total??natural!+modifier;
   const degree=blocked?'flatFailure':fixed?.degree??evaluateCheckDegree(natural!,total!,dc);
   const amount=kind==='trip'&&degree==='criticalSuccess'?roll(6):0,recoveryDice:number[]=[];
-  if(amount)damage(state,actor.id,target.id,amount,sides=>{const n=roll(sides);recoveryDice.push(n);return n;});
+  if(amount)damage(state,actor.id,target.id,amount,sides=>{const n=roll(sides);recoveryDice.push(n);return n;},g!.turnOwnerId);
   const event:RuleEvent={id:i.occurrenceId+':check',transactionId:c.instance!.rootId,actorId:actor.id,actionId:d.id,targetIds:[target.id],instance:c.instance,type:'check.after',
    data:blocked?{kind:'flat',natural:flat!.natural,dc:flat!.dc,success:false}:{kind:'skill',skill:'athletics',natural,total,dc,degree,assured}};
   return {status:'continue',changes:[{id:i.occurrenceId+':settle',type:ORDINARY_ATHLETICS,entityId:actor.id,source,data:{kind,targetId:target.id,assured,natural,total,dc,degree,amount,recoveryDice}}],events:[event],
