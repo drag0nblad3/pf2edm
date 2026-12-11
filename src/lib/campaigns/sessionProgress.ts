@@ -100,6 +100,7 @@ export interface SavedSessionProgress {
   simpleHazardReceipts?:Record<string,TransactionReceipt>;
   pitEncounter?:import('./pitCampaign').PitEncounter;
   frozenEncounter?:import('./frozenCampaign').FrozenEncounter;
+  nooseEncounter?:import('./nooseCampaign').NooseEncounter;
   complexHazardEncounter?:import('./complexHazardCampaign').ComplexHazardEncounter;
   inlineDialogueResults?: import('./inlineDialogue').InlineDialogueResults;
   convTurnId: string | null;

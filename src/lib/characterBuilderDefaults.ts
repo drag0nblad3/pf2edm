@@ -1,3 +1,5 @@
+import {recommendedNecromancerDirge} from './rules/spellcasting/necromancerAcquisition';
+import {defaultCommanderTacticIds} from './commanderTactics';
 import {
   AttributeKey,
   ProficiencyRank,
@@ -19,7 +21,7 @@ import { auditArchetypeSlots, type ArchetypePick } from './archetypeFeatSlots';
 import { resolveDedications } from './archetypeDedications';
 import { findDedication } from '../data/archetypes/dedications';
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
-import { BUILDER_BACKGROUNDS } from '../data/characterBuilder/backgrounds';
+import { BUILDER_BACKGROUNDS, resolveBuilderBackground } from '../data/characterBuilder/backgrounds';
 import { BUILDER_CLASSES, psychicMind } from '../data/characterBuilder/classes';
 import { SPELL_POOL_BY_TRADITION } from '../data/characterBuilder/spellPools';
 
@@ -32,7 +34,7 @@ import { builderLockedSkills, resolveClassTradition, recommendedWitchBook, compu
  * from imported characters. Unknown prerequisites are flagged for review. */
 export function auditDraftArchetypes(draft: CharacterBuilderDraft) {
   const cls = BUILDER_CLASSES.find(c=>c.name===draft.className) ?? BUILDER_CLASSES[0];
-  const bg = BUILDER_BACKGROUNDS.find(b=>b.name===draft.backgroundName) ?? BUILDER_BACKGROUNDS[0];
+  const bg = resolveBuilderBackground(draft);
   const anc = BUILDER_ANCESTRIES.find(a=>a.name===draft.ancestryName) ?? BUILDER_ANCESTRIES[0];
   const heritage = anc.heritages.find(h=>h.name===draft.heritageName) ?? anc.heritages[0];
   const prog = getClassProgressionProfile(cls.name);
@@ -117,6 +119,7 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     backgroundFreeBoost: bgFree,
     className: cls.name,
     subclassName: cls.subclasses[0],
+    ...(cls.name==='Commander'?{commanderTacticIds:defaultCommanderTacticIds(level)}:{}),
     ...(cls.name==='Wizard'?{wizardThesis:'Spell Substitution' as const}:{}),
     ...(mind ? {psychicSubconscious: 'Gathered Lore' as const} : {}),
     keyAbility: key,
@@ -142,6 +145,7 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     selectedRank2Spells: witchBook?.selectedRank2Spells??(spellPool && level >= 3 ? mystery ? oracleDefaults(2,spellPool.rank2) : bloodline ? sorcererFreeChoices(bloodline, 2, level, spellPool.rank2) : spellPool.rank2.filter(n => !mind?.ranked.some(p => p === n)).slice(0, (mind||isSummoner) && level === 3 ? 1 : 2) : []),
     ...(cls.name === 'Wizard' && level<=3 ? recommendedWizardBook(level,cls.subclasses[0]) : {}),
     ...(cls.name==='Magus'&&level===1?recommendedMagusInitialBook():{}),
+    ...(cls.name==='Necromancer'?recommendedNecromancerDirge():{}),
     selectedRank3Spells: spellPool && level >= 5 ? mystery ? oracleDefaults(3,spellPool.rank3) : bloodline ? sorcererFreeChoices(bloodline,3,level,spellPool.rank3) : spellPool.rank3.slice(0, 2) : [],
     attachCompanion: isSummoner || isWitch || cls.subclasses[0].includes('Animal Order'),
     companionKind: isSummoner ? 'eidolon' : isWitch ? 'familiar' : 'animal_companion',
@@ -166,7 +170,7 @@ export function freshBuilderRankBase(draft:CharacterBuilderDraft):{
   const lvl=Math.max(1,Math.min(20,draft.level));
   const prog=getClassProgressionProfile(draft.className);
   const cls=BUILDER_CLASSES.find(c=>c.name===draft.className)??BUILDER_CLASSES[0];
-  const bg=BUILDER_BACKGROUNDS.find(b=>b.name===draft.backgroundName)??BUILDER_BACKGROUNDS[0];
+  const bg = resolveBuilderBackground(draft);
   const trained=new Set<SkillKey>([...cls.autoSkills,bg.trainedSkill,...draft.trainedSkills]);
   const rankAt=(start:ProficiencyRank,bumps:number[]):ProficiencyRank=>
     Math.min(8,start+2*bumps.filter(b=>b<=lvl).length) as ProficiencyRank;

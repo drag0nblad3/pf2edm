@@ -2,7 +2,7 @@ import { resolveDruidVoiceOfNature } from './druidVoiceOfNature';
 import { druidOrder } from './classFeatSlots';
 import { restoreImportedArmorInventory } from './inventoryArmor';
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
-import { BUILDER_BACKGROUNDS } from '../data/characterBuilder/backgrounds';
+import { BUILDER_BACKGROUNDS, resolveBuilderBackground } from '../data/characterBuilder/backgrounds';
 import { ARMOR_CATALOG, SHIELD_CATALOG, WEAPON_CATALOG } from '../data/characterBuilder/equipment';
 import type { CharacterBuilderDraft } from './characterBuilderDraft';
 import { builderKeyAbility, builderLockedSkills } from './characterBuilderChoices';
@@ -64,6 +64,7 @@ function extractDraftClassChoices(d: CharacterBuilderDraft): Record<string, stri
     if (Array.isArray(v) ? v.length > 0 : Boolean(v)) c[k] = Array.isArray(v) ? [...v] : v!;
   };
   set('Subclass', d.subclassName);
+  if(d.className==='Commander')set('Tactic folio', d.commanderTacticIds?.join(', '));
   set('Wizard Thesis', d.wizardThesis);
   set('Experimental Spellshaping Feat', d.wizardExperimentalFeat);
   set('Psychic Subconscious Mind', d.psychicSubconscious);
@@ -108,7 +109,7 @@ function extractDraftClassChoices(d: CharacterBuilderDraft): Record<string, stri
 
 export function buildCreationRecordFromDraft(draft: CharacterBuilderDraft, sheet: CharacterSheet): CharacterCreationRecord {
   const anc = BUILDER_ANCESTRIES.find((a) => a.name === draft.ancestryName) ?? BUILDER_ANCESTRIES[0];
-  const bg = BUILDER_BACKGROUNDS.find((b) => b.name === draft.backgroundName) ?? BUILDER_BACKGROUNDS[0];
+  const bg = resolveBuilderBackground(draft);
   const keyAbility = builderKeyAbility(draft);
   const lockedSkills = builderLockedSkills(draft);
   const attributeBoosts: AttributeBoostLedger = {
@@ -148,7 +149,7 @@ export function buildCreationRecordFromDraft(draft: CharacterBuilderDraft, sheet
     startingFeats: sheet.feats.filter((f) => f.level <= 1).map(toRecordedFeat),
     ...(startingSpells.length > 0 ? { startingSpells } : {}),
     startingGear: {
-      weapons: [primaryWpn, secondaryWpn].filter((w): w is string => Boolean(w)),
+      weapons: [...new Set([primaryWpn, secondaryWpn,...(draft.additionalWeaponIds??[]).map(id=>WEAPON_CATALOG.find(w=>w.id===id)?.name)].filter((w): w is string => Boolean(w)))],
       ...(armorName && armorName !== 'Unarmored' ? { armor: armorName } : {}),
       ...(shieldName && shieldName !== 'None' && shieldName !== 'No Shield' ? { shield: shieldName } : {}),
       equipment: [...sheet.equipment],

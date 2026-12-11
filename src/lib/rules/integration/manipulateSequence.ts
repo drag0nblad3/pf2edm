@@ -20,7 +20,10 @@ export function createManipulateSequenceHandler(geometry:GroundGeometry|undefine
   const root=i.action.context.instance,definition=lookup(i.action.definition.id);
   const effect=definition?.effects.find(e=>e.id===i.effect.id&&e.type===MANIPULATE_SEQUENCE);
   const steps=effect?.data.steps;
-  if(!root||root.mode!=='ordinary'||i.targetId!==undefined||!definition||json(definition)!==json(i.action.definition)||
+  const parent=i.action.context.parentActionId&&lookup(i.action.context.parentActionId);
+  const subordinate=root?.mode==='subordinate'&&root.parentId===root.rootId&&
+    !!parent&&parent.effects.some(e=>e.type==='activity.move-then-action'&&e.data.actionId===definition?.id);
+  if(!root||root.mode!=='ordinary'&&!subordinate||i.targetId!==undefined||!definition||json(definition)!==json(i.action.definition)||
     !effect||json(effect)!==json(i.effect)||!Array.isArray(steps)||!steps.length||steps.length>3||
     steps.some(s=>typeof s!=='string'||!supported.has(s as Step)))throw Error('Unbound Manipulate sequence');
   return {id:effect.id,mapTiming:'sequential' as const,steps:steps.map(s=>({actionId:'subordinate:manipulate:'+s}))};

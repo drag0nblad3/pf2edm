@@ -2,6 +2,7 @@ import {effectiveCombatSkillRank} from '../integration/temporaryMutagenSkills';
 import {thicketUntrainedDeception} from '../integration/liveCompiledEffects';
 import type {CompiledEffectState} from '../effects/compiledEffects';
 import type {CharacterSheet,Combatant,ImportedFeat,ProficiencyRank,SkillKey} from '../../../types/pf2e';
+import {warfareLoreRank} from '../../commanderTactics';
 import {ALL_SKILLS} from '../../pf2eRules';
 import {lookupCompendiumFeat} from '../../pf2eRulesCompendium';
 import {isDniFeat} from '../../compendium/contentDni';
@@ -101,7 +102,8 @@ export function advanceAdditionalLores(pc:CharacterSheet,toLevel:number,intellig
  const advanced=pc.lores.map(l=>{
    const id=loreIdentity(l.name);
    const feat=pc.source==='builder'&&pc.feats.find(f=>additionalLoreChoice(f.name,f.extra)===id&&f.category==='Skill'&&!!f.slot&&!f.isFreeArchetype&&f.sourceBook===lookupCompendiumFeat('Additional Lore')?.src&&f.level<=pc.level);
-   const rank:ProficiencyRank=(feat||fixed.has(id)&&pc.lores.filter(x=>loreIdentity(x.name)===id).length===1)?Math.max(l.profRank,additionalLoreRank(toLevel)) as ProficiencyRank:l.profRank;
+   const necromancerRank=pc.className==='Necromancer'&&id==='undead'&&pc.feats.some(f=>f.category==='Feature'&&f.publishedFeatSourceId==='class-features:kSSD172CQdHmfvoH'&&f.level===1)?(toLevel>=15?8:toLevel>=7?6:toLevel>=3?4:2):0;
+   const rank:ProficiencyRank=necromancerRank?Math.max(l.profRank,necromancerRank) as ProficiencyRank:pc.source==='builder'&&pc.className==='Commander'&&id==='warfare'&&pc.feats.some(f=>f.publishedFeatSourceId==='class-features:2IysodKQuf62jmd7')?Math.max(l.profRank,warfareLoreRank(toLevel)) as ProficiencyRank:(feat||fixed.has(id)&&pc.lores.filter(x=>loreIdentity(x.name)===id).length===1)?Math.max(l.profRank,additionalLoreRank(toLevel)) as ProficiencyRank:l.profRank;
    return {...l,profRank:rank,modifier:l.modifier+intelligenceDelta+(rank>0?toLevel+rank-(l.profRank>0?pc.level+l.profRank:0):0)};
  });
  // Older native sheets can have an unparameterized grant or missing row.
