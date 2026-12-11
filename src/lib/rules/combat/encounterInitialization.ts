@@ -476,7 +476,7 @@ export function initializeEncounterWithExploration(
               : comp.kind === 'familiar'
               ? 'Familiar Minion'
               : `${comp.subtype} Companion${comp.isMature ? ' · Mature' : ''}`,
-          defeated: isEidolon?downed:companionHp(comp)===0,
+          defeated: isEidolon?downed:comp.constructPrototype?comp.constructDestroyed===true:companionHp(comp)===0,
           ...constructCombatFacts(pc,comp),
           companionKind: comp.kind,
           masterCombatantId: masterId,
