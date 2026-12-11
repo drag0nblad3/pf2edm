@@ -1,3 +1,4 @@
+import {advanceCombatTemporaryHp} from '../src/lib/rules/integration/combatTemporaryHp';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {buildNativeHandoff} from '../scripts/foundry-native-handoff.mjs';
@@ -171,6 +172,27 @@ try{
  assert.deepEqual(initiativeFor([scoutFeat,scoutFeat]),without);
  const ordinary=initiativeFor([],'Scout');
  assert.deepEqual(initiativeFor([scoutFeat],'Scout'),ordinary.map(n=>n+1));
+ // Gladiator: confirmed spectators are the only context that grants
+ // the level-scaled pool and the optional Performance initiative roll.
+ const gladiatorFeat={id:'gladiator-test',name:'Gladiator Dedication',category:'Archetype',level:2,publishedFeatSourceId:'feats:Dm0YMEvSY0qg0jA0'};
+ const gladiator={...bare,feats:[gladiatorFeat],explorationActivity:'Gladiator Performance Initiative',tempHp:0,skills:{...bare.skills,performance:{...bare.skills.performance,modifier:12}}};
+ const enter=(pc,hasSpectators)=>initializeEncounterWithExploration([pc],{...encounter,hasSpectators},[]).combatants.find(a=>a.sourceCharacterId===pc.id);
+ const watched=enter(gladiator,true);
+ assert.equal(watched.initiativeStatistic,'performance');
+ assert.equal(watched.initiative,22);
+ assert.equal(watched.tempHp,gladiator.level);
+ assert.equal(watched.temporaryHpTurnDuration.remaining,10);
+ assert.equal(enter(gladiator,false).initiativeStatistic,'perception');
+ assert.equal(enter(gladiator,false).tempHp,0);
+ assert.equal(enter({...gladiator,feats:[]},true).initiativeStatistic,'perception');
+ assert.equal(enter({...gladiator,feats:[gladiatorFeat,gladiatorFeat]},true).tempHp,0);
+ assert.equal(enter({...gladiator,explorationActivity:'Search'},true).initiativeStatistic,'perception');
+ assert.equal(enter({...gladiator,explorationActivity:'Search'},true).tempHp,gladiator.level);
+ assert.equal(enter({...gladiator,tempHp:9},true).tempHp,9);
+ let expiring=watched;
+ for(let turn=0;turn<9;turn++)expiring=advanceCombatTemporaryHp(expiring,new Set([watched.id]),'end');
+ assert.equal(expiring.tempHp,gladiator.level);
+ assert.equal(advanceCombatTemporaryHp(expiring,new Set([watched.id]),'end').tempHp,0);
 }finally{Math.random=rng;}
 const rebuilt=preserveCampaignCharacterState(sheet,{...selected,id:sheet.id});
 assert.equal(collectStampedFeatSources(rebuilt,[approved]).sources.length,1);
