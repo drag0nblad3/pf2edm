@@ -45,6 +45,8 @@ const archetypeActions:Partial<Record<GrantedActionId,Parameters<typeof ownedArc
  'reaction:reactive-strike':'reactiveStrike',
  'activity:double-slice':'doubleSlice',
  'activity:quick-draw':'quickDraw',
+ 'reaction:reactive-shield':'reactiveShield',
+ 'activity:flurry-of-blows':'flurryOfBlows',
 };
 const canonical=(name:string)=>name.trim().toLowerCase().replace(/\s+/g,' ');
 export function collectActionGrants(actor:GrantOwner):ActionGrant[]{
