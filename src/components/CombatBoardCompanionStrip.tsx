@@ -1,3 +1,4 @@
+import {explodeRequest} from '../lib/rules/integration/inventorExplode';
 import {constructFirstAidRequest} from '../lib/rules/integration/constructFirstAid';
 import {constructSparking} from '../lib/rules/integration/constructVitality';
 import {isOwnedConstructInnovation,minionCommandRequest} from '../lib/rules/integration/minionCommand';
@@ -78,6 +79,17 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                         {comp.isSummoned ? 'Sustain' : 'Command'} {comp.name.split(' ')[0]}
                       </button>
                     ))}
+                  {linkedCompanions.filter(comp=>comp.commandedThisTurn&&isOwnedConstructInnovation(combatants,turnOwner,comp)).map(comp=>{
+                    const geometry=boardStrikeGeometry();
+                    const request=geometry.strike&&explodeRequest('preview:construct-explode:'+comp.id,combatantSnapshot.state,comp,geometry.strike);
+                    const preview=request&&previewBasicAction(combatantSnapshot,request,geometry);
+                    return <button key={'explode-'+comp.id} type="button" disabled={!preview||preview.route!=='resolver'||!preview.result.allowed}
+                      onClick={()=>{
+                        const g=boardStrikeGeometry();if(!g.strike)return;
+                        const live=explodeRequest('board:construct-explode:'+(++pilotSequence.current),combatantSnapshot.state,comp,g.strike);
+                        if(window.confirm('Explode: all '+live.targetIds.length+' nearby creatures (including allies) attempt basic Reflex saves. Continue?'))dispatchBoardTransaction(live,g);
+                      }} className="px-2 py-1 rounded border border-orange-400/40 text-orange-300 text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">Explode {comp.name.split(' ')[0]} (2◆)</button>;
+                  })}
                   {combatants.filter(comp=>comp.side==='pc'&&constructSparking(comp)>0).map(comp=>{
                     const geometry=boardStrikeGeometry();
                     const preview=geometry.strike&&previewBasicAction(combatantSnapshot,constructFirstAidRequest('preview:construct-aid:'+comp.id,turnOwner.id,comp.id),geometry);
