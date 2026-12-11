@@ -39,3 +39,28 @@ for(const ancestryName of ['Tengu','Android']){
  assert.equal(sheet.feats.some(f=>f.name==='Additional Lore'&&f.extra===row.name&&f.slot===row.feat+' grant'),row.additional);
 }
 console.log('Fixed ancestry Lore: exact source acquisition, two skills, duplicate replacement, Lore rank and native builder examples passed');
+
+import strikes from '../src/data/compendium/ancestry-fixed-strikes.json';
+import {ancestryFeatWeapons} from '../src/lib/ancestryFeatEffects';
+const mods={str:2,dex:3,con:1,int:0,wis:0,cha:0};
+for(const row of strikes.records){
+ const feat={...classifyImportedFeat(row.feat,'Ancestry',1),slot:'Ancestry Feat 1'};
+ assert.equal(feat.publishedFeatSourceId,row.sourceId);
+ const weapons=ancestryFeatWeapons([feat,feat],1,mods,2,0);
+ assert.equal(weapons.length,1,row.feat+' unique natural weapon');
+ const attack=weapons[0];
+ assert.equal(attack.damageDie,row.strike.die);
+ assert.equal(attack.damageType,row.strike.type);
+ assert.equal(attack.group,row.strike.group);
+ assert.equal(attack.weaponCategory,'unarmed');
+ assert.deepEqual(attack.traits,row.strike.traits);
+ assert.equal(attack.attackBonus,row.strike.traits.includes('finesse')?6:5);
+ assert.equal(attack.damageBonus,2);
+ assert.equal(ancestryFeatWeapons([{...feat,publishedFeatSourceId:undefined}],1,mods,2,0).length,0);
+}
+const kitsune=BUILDER_ANCESTRIES.find(a=>a.name==='Kitsune')!;
+assert.ok(kitsune?.heritages.length);
+const clawSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Kitsune',
+ heritageName:kitsune.heritages[0].name,selectedFeats:['Retractable Claws'],attachCompanion:false});
+assert.ok(clawSheet.weapons.some(w=>w.id==='ancestry-feat-J7BtszszVxpETMD7'&&w.damageDie===4&&w.traits.includes('agile')));
+console.log('Fixed ancestry natural weapon grants use native character weapon construction');
