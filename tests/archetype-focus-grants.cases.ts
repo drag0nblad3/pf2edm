@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import type {CharacterSheet} from '../src/types/pf2e';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
+import {acquireAdvancementFeat,advancementFeatSlots,advancementFeatCandidates} from '../src/lib/advancementFeatChoices';
+import {archetypeFocusCasterIndex} from '../src/lib/rules/spellcasting/archetypeFocusGrants';
+import {buildCastOptions} from '../src/lib/spellcasting';
+import {planCastResources} from '../src/lib/rules/integration/spellCastResources';
+
+export function runArchetypeFocusGrantCases(levelTwo:CharacterSheet,levelFour:CharacterSheet){
+ const root=lookupCompendiumFeat('Blessed One Dedication')!;
+ const slot=(pc:CharacterSheet,kind:'class'|'free-archetype')=>advancementFeatSlots(pc.className,pc.level,true)!.findIndex(s=>s.kind===kind);
+ const base={...levelTwo,source:'builder' as const,focusPointsMax:0,focusPointsCurrent:0,focusSpells:[],spellcasters:[]};
+ for(const kind of ['class','free-archetype'] as const){
+  const index=slot(base,kind);
+  const acquired=acquireAdvancementFeat(base,{slotIndex:index,sourceId:root.sourceId!},true);
+  assert.ok(acquired.ok,JSON.stringify(acquired));
+  const pc=acquired.character;
+  assert.equal(pc.focusPointsMax,1);
+  assert.equal(pc.focusPointsCurrent,1);
+  assert.equal(pc.focusSpells[0]?.publishedSpellSourceId,'spells:zNN9212H2FGfM7VS');
+  const sc=pc.spellcasters[0];
+  assert.equal(sc.castingSource,'focus');
+  assert.equal(sc.ability,'cha');
+  assert.equal(sc.tradition,'divine');
+  assert.equal(sc.spellDC,14+pc.attributes.cha);
+  const option=buildCastOptions(pc).find(o=>o.spell.name==='Lay on Hands')!;
+  assert.equal(option.casterIndex,0);
+  assert.equal(option.kind,'focus');
+  assert.ok(option.usable);
+  const paid=planCastResources(pc,{actorId:pc.id,optionKey:option.key});
+  assert.ok(paid.ok);
+  assert.equal(paid.resources.focusPointsCurrent,0);
+  assert.equal(pc.focusPointsCurrent,1);
+  assert.equal(archetypeFocusCasterIndex({...pc,feats:base.feats},pc.focusSpells[0]),undefined);
+  assert.equal(advancementFeatCandidates(pc,index,[root],true).length,0);
+ }
+ const acquired=acquireAdvancementFeat(base,{slotIndex:slot(base,'free-archetype'),sourceId:root.sourceId!},true);
+ assert.ok(acquired.ok);
+ const rootRecord=acquired.record;
+ const existing={...levelFour,source:'builder' as const,feats:[...levelFour.feats,rootRecord],focusSpells:acquired.character.focusSpells,
+  focusPointsMax:1,focusPointsCurrent:0,spellcasters:acquired.character.spellcasters.map(sc=>({...sc,attackBonus:levelFour.level+2+levelFour.attributes.cha,spellDC:12+levelFour.level+levelFour.attributes.cha}))};
+ const sacrifice=lookupCompendiumFeat('Blessed Sacrifice')!;
+ const gained=acquireAdvancementFeat(existing,{slotIndex:slot(existing,'free-archetype'),sourceId:sacrifice.sourceId!},true);
+ assert.ok(gained.ok,JSON.stringify(gained));
+ assert.equal(gained.character.focusPointsMax,2);
+ assert.equal(gained.character.focusPointsCurrent,1,'spent focus point remains spent');
+ assert.equal(gained.character.spellcasters.length,1);
+ assert.equal(gained.character.focusSpells[1]?.publishedSpellSourceId,'spells:rQYob0QMJ0I1U2sU');
+
+ const beast={...classifyImportedFeat('Beastmaster Dedication','Archetype',2),slot:'Free Archetype 2'};
+ const owner={...levelFour,source:'builder' as const,feats:[...levelFour.feats,beast],focusSpells:[],spellcasters:[],focusPointsMax:0,focusPointsCurrent:0};
+ for(const [name,id] of [['Heal Animal','spells:Zmh4ynfnCtwKeAYl'],['Spirit of the Beast','spells:wgAsL86ji5hulh7x']] as const){
+  const feat=lookupCompendiumFeat(name)!;
+  const index=slot(owner,'free-archetype');
+  const result=acquireAdvancementFeat(owner,{slotIndex:index,sourceId:feat.sourceId!},true);
+  assert.ok(result.ok,JSON.stringify(result));
+  assert.equal(result.character.focusSpells[0]?.publishedSpellSourceId,id);
+  assert.equal(result.character.spellcasters[0]?.tradition,'primal');
+  assert.equal(result.character.spellcasters[0]?.ability,'cha');
+  assert.equal(result.character.focusPointsMax,1);
+  assert.equal(advancementFeatCandidates({...owner,feats:levelFour.feats},index,[feat],true).length,0);
+ }
+}
