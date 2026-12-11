@@ -1,3 +1,4 @@
+import {actsOnOwnerTurn} from './constructCompanion';
 import {createMinionCommandHandler} from './minionCommand';
 import {versatileStrikeDamageType} from '../traits/weaponProfile';
 import {EXPLODE} from './inventorInnovation';
@@ -307,7 +308,7 @@ const ports: ResolverPorts<Combatant[]> = {
         if(d.id===STRIKE&&typeof r.choices.nonlethal==='boolean')facts['strike.nonlethal']=r.choices.nonlethal;
         else facts['strike.invalidChoice']=true;
       }
-      facts['trait.onOwnTurn']=geometry?.strike?.turnOwnerId===r.actorId||state.some(c=>c.id===r.actorId&&c.companionKind==='eidolon'&&c.masterCombatantId===geometry?.strike?.turnOwnerId);
+      facts['trait.onOwnTurn']=state.some(c=>c.id===r.actorId&&actsOnOwnerTurn(c,geometry?.strike?.turnOwnerId));
       facts['trait.affectedByMAP']=(d.id!==EXACTING_STRIKE&&d.id!==ASSISTING_SHOT&&d.id!==COMBAT_GRAB&&d.id!==BRUTISH_SHOVE&&d.id!==DRAGGING_STRIKE)||!!(actorFor(state,r.actorId)?.attacksThisTurn);
       if(d.id===VICIOUS_SWING||d.id===UNITED_ASSAULT)facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
       facts['trait.attackLocked']=!!actorFor(state,r.actorId)?.finisherUsed;
