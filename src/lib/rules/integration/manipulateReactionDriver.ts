@@ -15,7 +15,7 @@ export function manipulateThreats(state:readonly Combatant[],actor:Combatant,geo
  return reactiveStrikeCandidates(actor,actor,state,'manipulate',(r,p)=>!checkLineAndCover(r.x,r.y,p.x,p.y,geometry.tileMap).blocked);
 }
 export function rangedAttackThreats(state:readonly Combatant[],actor:Combatant,geometry:GroundGeometry){
- return reactiveStrikeCandidates(actor,actor,state,'ranged',(r,p)=>!checkCreatureLine(r,{...actor,...p},geometry.tileMap).blocked);
+ return reactiveStrikeCandidates(actor,actor,state,'ranged',(r,p)=>!checkCreatureLine(r,{...actor,...p},geometry.tileMap).blocked,geometry.strike);
 }
 /** Root Manipulate actions opt in only after binding their complete effect.
  * The shared driver must be able to execute every offered response, or the

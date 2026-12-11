@@ -11,7 +11,7 @@ export interface PreparedAction {
 
 /** All ports except injected randomness are deterministic and pure. No external writes or UI calls. */
 export interface ResolverPorts<S> {
-  context(state: Readonly<S>, definition: ActionDefinition, request: ActionRequest, instance?: ActionInstance): RuleContext;
+  context(state: Readonly<S>, definition: ActionDefinition, request: ActionRequest, instance?: ActionInstance, phase?: 'validation' | 'resolution'): RuleContext;
   /** Collect active actor/target/item/condition/trait contributions from authoritative state.
    * Called once at validation and again after the start window; never charges costs.
    * Target-specific predicates/selectors must remain scoped to the appropriate roll.
