@@ -11,7 +11,8 @@ import type {ActionDefinition,ActionInstance,ActionRequest,EventResolution,State
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import type {ChildPreparation} from '../core/resolverContracts';
 import {delegatedChildCost} from '../core/delegatedChild';
-import {classLevelFeatureRequirements} from '../../characterSourceFacts';
+import {classLevelFeatureRequirements,characterSourceRevision} from '../../characterSourceFacts';
+import {combatLightsForState} from './wispAbilities';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import {creatureDistanceFt} from '../combat/gridGeometry';
@@ -48,7 +49,7 @@ type Choice={recipientId:string;weaponId?:string;drilled?:boolean;x?:number;y?:n
 const drilledSource='class-features:A5nOG2HuM8ZhMJ5p';
 function drilledReady(a:Combatant,g:StrikeGeometry){
  const edge=classLevelFeatureRequirements('Commander',1)?.find(e=>e.sourceId===drilledSource);
- return !!edge&&a.feats?.some(f=>f.id==='class-edge:'+edge.classId+':'+edge.edge&&f.publishedFeatSourceId===drilledSource&&f.level===1)&&!roundUseIssue(a,drilledSource,{encounterId:g.encounter.id,round:g.round});
+ return !!edge&&a.feats?.filter(f=>f.id==='class-edge:'+edge.classId+':'+edge.edge&&f.publishedFeatSourceId===drilledSource&&f.level===1&&f.actions==='passive'&&f.category==='Feature'&&!f.isFreeArchetype&&!f.dailyChoice&&(!f.sourceLink||f.sourceLink.documentId===drilledSource&&f.sourceLink.revision===characterSourceRevision)).length===1&&!roundUseIssue(a,drilledSource,{encounterId:g.encounter.id,round:g.round});
 }
 type Selection={commanderId:string;actionId:string;bannerConfirmed:boolean;recipients:Choice[];targetId?:string};
 type Lookup=(id:string)=>ActionDefinition|undefined;
@@ -60,10 +61,10 @@ export function commanderPrepared(a:Combatant,id:string){return owns(a,id);}
 export function commanderTacticBannerReady(a:Combatant,id:string){return commanderBannerReady(a,definitions.some(d=>d.id===id&&d.traits.action.some(t=>t.id==='brandish')));}
 export function commanderSignalRecipients(state:readonly Combatant[],a:Combatant,g:StrikeGeometry){
  if(!commanderBannerReady(a))return [];
- const squad=new Set(a.daily?.commanderSquadmateIds??[]);
+ const squad=new Set(a.daily?.commanderSquadmateIds??[]),lights=combatLightsForState(g.lightSources,state);
  return state.filter(b=>b.side==='pc'&&!b.masterCombatantId&&!b.defeated&&(b.id===a.id||!!b.sourceCharacterId&&squad.has(b.sourceCharacterId))&&
   creatureDistanceFt(a,b)<=30&&!checkCreatureLine(a,b,g.tileMap,30).blocked&&
-  (a.id===b.id||getTargetVisibilityState(b,a,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state!=='hidden'));
+  (a.id===b.id||getTargetVisibilityState(b,a,g.encounter,g.tileMap,lights,g.darknessZones).state!=='hidden'));
 }
 function childId(s:Selection,p:Choice){return s.actionId===STRIKE_HARD?STRIKE:s.actionId===RELOAD_TACTIC?reload:movementTactic(s.actionId)?movementChild(s.actionId):p.weaponId?WEAPON_PARRY:raise;}
 function readyDefense(a:Combatant,p:Choice){
