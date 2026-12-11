@@ -37,6 +37,7 @@ const breakthroughUpgrades:readonly ArmorUpgrade[]=[
  {id:'class-features:ySkTxnoNuDluk6Cb',name:'Antimagic Plating'}
 ];
 const revolutionaryUpgrades:readonly ArmorUpgrade[]=[
+ ...armorPhysical,
  {id:'class-features:vUt71oX9QNLAUmZn',name:'Energy Barrier',initial:energyInitial},
  {id:'class-features:82rxCGBb5qf9fwbp',name:'Incredible Resistance',breakthrough:armorPhysical.map(m=>m.id)},
  {id:'class-features:8jELNQUBMAXUj3zR',name:'Physical Protections',breakthrough:armorPhysical.map(m=>m.id)}
@@ -98,6 +99,7 @@ export function innovationArmorResistances(a:Combatant,overdriveActive=false):{t
   }
   if(value>0)rows.push(...types.map(type=>({type,value})));
  }
+ if(r?.physical)rows.push({type:r.physical,value:half});
  if(b?.physical)rows.push({type:b.physical,value:r?.id==='class-features:82rxCGBb5qf9fwbp'?a.level:half});
  if(r?.id==='class-features:8jELNQUBMAXUj3zR')rows.push(...['bludgeoning','piercing','slashing','bleed'].map(type=>({type,value:half})));
  if(r?.id==='class-features:vUt71oX9QNLAUmZn')rows.push(...['acid','cold','electricity','fire','force','sonic','vitality','void'].map(type=>({type,value:half+2})));
