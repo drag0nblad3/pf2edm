@@ -280,7 +280,7 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
       const specialty=specialtyCraftingChoice(name);
       if(!specialty)return 'Choose a specialty in the Specialty Crafting selector.';
       if((builderCtx.skills.crafting??0)<2)return 'Specialty Crafting requires trained Crafting.';
-      if(draft.selectedFeats.some(f=>specialtyCraftingChoice(f)===specialty))return 'Specialty already selected.';
+      if(draft.selectedFeats.some(f=>canonicalFeatName(f)==='specialty crafting'))return 'Specialty Crafting already selected.';
     }
     if(canonicalFeatName(name)==='skill training'){
       const skill=skillTrainingChoice(name);
