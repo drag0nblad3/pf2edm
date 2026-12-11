@@ -19,6 +19,7 @@ const grants={
  archerWeapons:{feat:{id:'feats:4QFElZoWjg1X0vsg',name:'Archer Dedication',level:2}},
  maulerWeapons:{feat:{id:'feats:AimSmPyiMhJZVZRq',name:'Mauler Dedication',level:2}},
  martialArtist:{feat:{id:'feats:zn7arorE3VJLNYsb',name:'Martial Artist Dedication',level:2}},
+ sentinel:{feat:{id:'feats:8foxmfC6FFT3oYpV',name:'Sentinel Dedication',level:2}},
  wrestler:{feat:{id:'feats:5npovgLMUlvtot2J',name:'Wrestler Dedication',level:2}},
  stageFighting:{root:{id:'feats:Dm0YMEvSY0qg0jA0',name:'Gladiator Dedication',level:2},feat:{id:'feats:1wTXeBrYU6BVEEOn',name:'Stage Fighting',level:4}},
  reactiveShield:{feat:{id:'feats:s6wXcQYmHbew14gC',name:'Bastion Dedication',level:2}},
@@ -55,6 +56,10 @@ export function ownedArchetypeGrant(owner:GrantOwner,key:keyof typeof grants){
 /** Exact acquisition authority for the reviewed fist upgrade. */
 export function reviewedMartialArtist(feat:{n:string;sourceId?:string}){
  return feat.n===grants.martialArtist.feat.name&&feat.sourceId===grants.martialArtist.feat.id&&!isDniFeat(feat.n,feat.sourceId);
+}
+
+export function reviewedSentinelDedication(feat:{n:string;sourceId?:string}){
+ return feat.n===grants.sentinel.feat.name&&feat.sourceId===grants.sentinel.feat.id&&!isDniFeat(feat.n,feat.sourceId);
 }
 
 /** Scout can combine its exploration activity with Avoid Notice. Existing

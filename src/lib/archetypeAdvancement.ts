@@ -4,7 +4,9 @@ import type {CompendiumFeat} from './pf2eRulesCompendium';
 import type {CharacterFilterContext} from './rulesFilter';
 import {classProficiencyFloor} from './characterSourceFacts';
 import {classGrantsShieldBlock} from './rules/imports/actionGrants';
-import {reviewedActionDedication,ownedArchetypeGrant,reviewedScoutDedication,reviewedMartialArtist} from './rules/imports/archetypeGrants';
+import {reviewedActionDedication,ownedArchetypeGrant,reviewedScoutDedication,reviewedMartialArtist,reviewedSentinelDedication} from './rules/imports/archetypeGrants';
+import {sentinelArmorRanks} from './reviewedArmorRanks';
+import {reprojectVerifiedArmorRanks} from './inventoryArmor';
 import {nativeAncestryWeaponRank} from './ancestryFeatEffects';
 import {fighterWeaponRankInput} from './campaigns/classAdvancementChoices';
 import {getWeaponSpecializationBonus} from './pf2eClassProgression';
@@ -25,6 +27,7 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
    if(!canAcquireArchetypeWeapon(pc,feat))return;
  }
  if(reviewedMartialArtist(feat)&&!canAcquireMartialArtist(pc,feat))return;
+ if(reviewedSentinelDedication(feat)&&!sentinelPreview(pc,feat))return;
  if(reviewedLoreDedication(feat)&&!canAcquireLoreDedication(pc,feat))return;
  if(reviewedScoutDedication(feat)&&((pc.skills.stealth?.profRank??0)<2||(pc.skills.survival?.profRank??0)<2))return;
  if(reviewedRecoveryDedication(feat)){
@@ -95,6 +98,20 @@ export function applyMartialArtistAcquisition(before:CharacterSheet,after:Charac
  if(!reviewedMartialArtist(feat))return after;
  if(!canAcquireMartialArtist(before,feat)||!ownedArchetypeGrant({...after,side:'pc'},'martialArtist'))return;
  return {...after,weapons:after.weapons.map(w=>w.id==='wpn-b-fist'&&w.weaponCategory==='unarmed'&&w.group==='brawling'&&w.damageDie===4&&w.traits.some(t=>t.toLowerCase()==='unarmed')?{...w,damageDie:6}:w)};
+}
+
+function sentinelPreview(pc:CharacterSheet,feat:CompendiumFeat){
+ if(pc.source!=='builder'||!reviewedSentinelDedication(feat))return;
+ const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
+ if(candidate.publishedFeatSourceId!==feat.sourceId)return;
+ const ranks=sentinelArmorRanks(pc.className,pc.subclass,pc.level,[...pc.feats,{...candidate,slot:'Sentinel preview'}]);
+ return ranks&&reprojectVerifiedArmorRanks(pc,ranks);
+}
+export function applySentinelAcquisition(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
+ if(!reviewedSentinelDedication(feat))return after;
+ if(!sentinelPreview(before,feat))return;
+ const ranks=sentinelArmorRanks(after.className,after.subclass,after.level,after.feats);
+ return ranks&&reprojectVerifiedArmorRanks(after,ranks);
 }
 
 /** Fixed Lore grants need no elective choice except the already-trained
