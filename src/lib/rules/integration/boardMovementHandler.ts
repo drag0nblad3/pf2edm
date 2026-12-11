@@ -1,3 +1,4 @@
+import {constructClimbSpeed,ownedConstructClimb} from './constructCompanion';
 import {reviewedSwimTurn} from '../combat/waterMovement';
 import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import {jumpCells} from '../combat/jumping';
@@ -54,6 +55,7 @@ return createMovementWindowHandler<Combatant[]>({
       actor.conditions.some(c=>['Flying','Blinded','Controlled'].includes(c.name))))return false;
     if(invocation.action.definition.id===SWIM&&(!reviewedSwimTurn(state,actor,geometry.strike?.turnOwnerId)||actor.mountedOnId||actor.mountedRiderId||hasCondition(actor,'Flying')))return false;
     const mode=movementMode(invocation.action.definition.id);
+    if(mode==='climb'&&constructClimbSpeed(actor)!==undefined&&!ownedConstructClimb(state,actor,geometry.strike?.turnOwnerId))return false;
     if(mode==='leap'||mode==='quick_jump')return jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,invocation.action.context.facts['movement.assured']===true).has(tileKey(next.x,next.y));
     const projected={...actor,...next};
     if(!footprintStepFits(actor,projected,geometry.encounter,geometry.tileMap)||(invocation.action.definition.id!==FLY&&!geometry.movementConsequences&&occupiedSquareKeys(projected).some(k=>geometry.tileMap.get(k)?.terrain==='hazard')))return false;
