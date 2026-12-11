@@ -1915,5 +1915,19 @@
       "src/lib/rules/integration/reviewedSaveAbility.ts: planReviewedSaveAbilityTargets selects overlapping hostile footprints; settle composes secondary Fortitude exposure and replay dice"
     ],
     "testCandidate": "tests/rules-effects-venom-damage.cases.ts"
+  },
+  {
+    "id": "affliction.poison-reservoir",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/strikeAffliction.ts",
+      "symbol": "reservoirWeapon"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDamageCompletion.ts: completed injury damage gates single reservoir dose consumption",
+      "src/lib/rules/integration/basicCombatRegistry.ts: register paid refill using existing weapon.ready handler",
+      "src/lib/rules/combat/enemyAI.ts: consider refill before another bite"
+    ],
+    "testCandidate": "tests/rules-effects-venom-damage.cases.ts"
   }
 ]
