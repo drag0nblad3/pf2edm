@@ -73,3 +73,5 @@ import './rules-atomic-strike.low-rank-spell-conditions.cases';
 import './rules-atomic-strike.low-rank-area-spell-batch.cases';
 
 import './rules-atomic-strike.area-condition-spells.cases';
+
+import './rules-atomic-strike.additional-low-rank-spells.cases';

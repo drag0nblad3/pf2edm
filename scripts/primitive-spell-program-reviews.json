@@ -2362,6 +2362,49 @@
           "criticalSuccess": []
         }
       }
+    },
+    {
+      "sourceId": "spells:T4QKmtYPeCgYxVGe",
+      "sourceFingerprint": "6992c246b7efd720bfa74570b94451b94477f79ddc748a7eb26ede341189f277",
+      "target": "area",
+      "manualFollowups": [
+        "Extinguish non-magical fires in the affected area manually."
+      ]
+    },
+    {
+      "sourceId": "spells:k2QrUk7jWMAWozMh",
+      "sourceFingerprint": "cd8b993d150b739a69f8a4dfc1217496c53695d39fba175c922d4f66134b25df",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "On a failed save, choose a Recall Knowledge skill and resolve the check using the target’s skill modifier manually."
+      ]
+    },
+    {
+      "sourceId": "spells:IxhGEKl63R4QBvkj",
+      "sourceFingerprint": "d764b7233a6f8678f25a13de1d70e624345343eb80dbcafdca5d7bc3bad5f479",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [],
+        "criticalSuccess": []
+      },
+      "dependencies": [
+        {
+          "id": "spell-effects:DdqWMj7cuf4S1bgr",
+          "fingerprint": "a98dcc70c2c205f2bfb52069375cf5b4c11c01202c2d6a8ff29f353a01a971d5"
+        }
+      ],
+      "linkedSaveDefense": {
+        "degree": "criticalFailure",
+        "durationText": "until the start of your next turn"
+      }
     }
   ]
 }
