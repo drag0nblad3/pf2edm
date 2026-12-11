@@ -160,3 +160,24 @@ assert.equal(resolveExplorationAttempt(secularWriting,resolveExplorationCheck(se
 const tenets={...scripture,checkAction:'recall-knowledge-faith-tenets' as const};
 assert.equal(resolveExplorationAttempt(tenets,resolveExplorationCheck(tenets,[canonStudent],'auto'),()=>1)?.check?.degree,'failure');
 assert.equal(resolveExplorationCheck({...tenets,isSecret:false},[canonStudent],'auto'),undefined);
+
+// Explicitly authored contexts for four more level-one skill feats.
+const fireFighter={...lockActor,skills:{...lockActor.skills,nature:{profRank:2 as const,modifier:7},survival:{profRank:2 as const,modifier:7}},feats:[classifyImportedFeat('Stifle Flames','Skill',1)]};
+const wildfire:ExplorationHotspot={id:'wildfire',label:'Extinguish flames',description:'Ordinary burning brush',skill:'survival',checkAction:'extinguish-nonmagical-fire',dc:19,outcomes:{success:'Extinguished',failure:'Burning'}};
+assert.equal(resolveExplorationCheck(wildfire,[fireFighter],'auto')?.modifier,resolveExplorationCheck(wildfire,[{...fireFighter,feats:[]}],'auto')!.modifier+2);
+assert.equal(resolveExplorationCheck({...wildfire,checkAction:undefined},[fireFighter],'auto')?.modifier,resolveExplorationCheck({...wildfire,checkAction:undefined},[{...fireFighter,feats:[]}],'auto')?.modifier);
+const oddity={...occultSpeaker,skills:{...occultSpeaker.skills,arcana:{profRank:2 as const,modifier:4}},feats:[classifyImportedFeat('Oddity Identification','Skill',1)]};
+const fortuneEffect={...identify,checkAction:'identify-magic-oddity' as const};
+assert.equal(resolveExplorationCheck(fortuneEffect,[oddity],'auto')?.actionSkill,'occultism');
+assert.equal(resolveExplorationCheck(fortuneEffect,[oddity],'auto')?.modifier,11);
+assert.equal(resolveExplorationCheck({...fortuneEffect,checkAction:'identify-magic'},[oddity],'auto')?.actionSkill,'arcana');
+const glimpsed={...scripture,skill:'society' as const,checkAction:'decipher-writing-glimpsed' as const,outcomes:{success:'Read the message',failure:'Unclear',criticalFailure:'Owner notices the attempt'}};
+const glanceReader={...lockActor,skills:{...lockActor.skills,society:{profRank:2 as const,modifier:7}},feats:[classifyImportedFeat('Glean Contents','Skill',1)]};
+assert.equal(resolveExplorationCheck(glimpsed,[glanceReader],'auto')?.modifier,8);
+assert.equal(resolveExplorationCheck(glimpsed,[{...glanceReader,feats:[]}],'auto'),undefined);
+assert.equal(resolveExplorationAttempt(glimpsed,resolveExplorationCheck(glimpsed,[glanceReader],'auto'),()=>1)?.narrative,'Owner notices the attempt');
+const examiner={...lockActor,skills:{...lockActor.skills,medicine:{profRank:2 as const,modifier:7}},feats:[classifyImportedFeat('Forensic Acumen','Skill',1)]};
+const body={...scripture,skill:'medicine' as const,checkAction:'recall-knowledge-forensic' as const};
+assert.equal(hotspotMinutes(body,examiner,'medicine'),5);
+assert.equal(hotspotMinutes(body,{...examiner,feats:[]},'medicine'),10);
+assert.equal(hotspotMinutes({...body,timeMinutes:40},examiner,'medicine'),20);

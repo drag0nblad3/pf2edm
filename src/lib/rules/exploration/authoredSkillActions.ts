@@ -10,12 +10,13 @@ import {skillOutcomeContributions} from './skillOutcomeRules';
 
 type Rank=0|2|4|6|8;
 type Choice={skill:SkillKey;minimumRank:Rank;source?:string;minimumLevel?:number;requiresRanks?:readonly {skill:SkillKey;rank:Rank}[]};
-type ActionRule={skills:readonly SkillKey[];minimumRank:0|2;label:string;toolkit?:ToolkitKind;allowAlternateLore?:boolean;substitutions?:readonly Choice[]};
+type ActionRule={skills:readonly SkillKey[];minimumRank:0|2;label:string;toolkit?:ToolkitKind;allowAlternateLore?:boolean;requiresSource?:string;substitutions?:readonly Choice[]};
 const traditions=['arcana','nature','occultism','religion'] as const;
 const courtly={skill:'society',minimumRank:2,source:'feats:JtjnFsOToBLnSRO9'} as const;
 const unified={skill:'arcana',minimumRank:8,source:'feats:hrq3NOpS6148aVY1',minimumLevel:15} as const;
 const deceptiveWorship={skill:'occultism',minimumRank:2,source:'feats:r7cgrrHh75R8UEqN'} as const;
 const schooledInSecrets={skill:'occultism',minimumRank:2,source:'feats:lEgYzFHransLkSvI'} as const;
+const gleanSource='feats:WeQGWvlWdeLeOlCN',odditySource='feats:hDGosy2ZTwnyctEP',stifleSource='feats:TZDQM59QbGDLheEM';
 const performer={skill:'performance',minimumRank:2,source:'feats:xqAdXRd2gSQcqp5E'} as const;
 export const actionRequirements:Record<NonNullable<ExplorationHotspot['checkAction']>,ActionRule>={
  'recall-knowledge-ancient-history':{skills:['arcana','nature','occultism','religion','society'],minimumRank:0,label:'Recall Knowledge (ancient history)',allowAlternateLore:true},
@@ -35,6 +36,12 @@ export const actionRequirements:Record<NonNullable<ExplorationHotspot['checkActi
  'gather-information-secret-society':{skills:['diplomacy'],minimumRank:0,label:'Gather Information',substitutions:[schooledInSecrets,{skill:'society',minimumRank:2,source:'feats:X2jGFfLU5qI5XVot'}]},
  'decipher-writing-religious':{skills:['religion'],minimumRank:2,label:'Decipher Writing'},
  'recall-knowledge-faith-tenets':{skills:['religion'],minimumRank:0,label:'Recall Knowledge'},
+ 'extinguish-nonmagical-fire':{skills:['nature','survival','athletics'],minimumRank:0,label:'Extinguish fire'},
+ // Author verifies the mental, fortune/misfortune or revelation-family trait.
+ 'identify-magic-oddity':{skills:traditions,minimumRank:2,label:'Identify Magic',substitutions:[{skill:'occultism',minimumRank:2,source:odditySource},unified]},
+ // Glimpsed/reversed writing is not an ordinary deciphering opportunity.
+ 'decipher-writing-glimpsed':{skills:['society'],minimumRank:2,label:'Decipher Writing',requiresSource:gleanSource},
+ 'recall-knowledge-forensic':{skills:['medicine'],minimumRank:0,label:'Forensic examination'},
  'gather-information':{skills:['diplomacy'],minimumRank:0,label:'Gather Information',substitutions:[{skill:'society',minimumRank:2,source:'feats:X2jGFfLU5qI5XVot'}]},
  request:{skills:['diplomacy'],minimumRank:0,label:'Request',substitutions:[{skill:'deception',minimumRank:4,source:'feats:bmtf49jRKBCfdC5W',minimumLevel:2,requiresRanks:[{skill:'diplomacy',rank:4}]}]},
  coerce:{skills:['intimidation'],minimumRank:0,label:'Coerce'},
@@ -53,6 +60,7 @@ export const actionRequirements:Record<NonNullable<ExplorationHotspot['checkActi
 const contextualBaseActions:Partial<Record<NonNullable<ExplorationHotspot['checkAction']>,NonNullable<ExplorationHotspot['checkAction']>>>={
  'impersonate-faith':'impersonate-simple','lie-faith-membership':'lie','impersonate-secret-society':'impersonate-simple',
  'gather-information-secret-society':'gather-information','decipher-writing-religious':'decipher-writing',
+ 'identify-magic-oddity':'identify-magic','decipher-writing-glimpsed':'decipher-writing',
 };
 export function baseAuthoredSkillAction(action:ExplorationHotspot['checkAction']){
  return action===undefined?undefined:contextualBaseActions[action]??action;
@@ -66,7 +74,7 @@ export function authoredSkillChoices(h:ExplorationHotspot,actor:CharacterSheet,k
  if(!h.skill)return [];
  if(!h.checkAction)return actor.skills?.[h.skill]?[h.skill]:[];
  const rule=actionRequirements[h.checkAction];
- if(!rule||rule.toolkit&&!kit)return [];
+ if(!rule||rule.toolkit&&!kit||rule.requiresSource&&(!ownsActionSource(actor,rule.requiresSource)||!h.isSecret||(effectiveExplorationSkillRank(actor,h.skill)??0)<rule.minimumRank))return [];
  const choices:Choice[]=[{skill:h.skill,minimumRank:rule.minimumRank},...(rule.substitutions??[])];
  return [...new Set(choices.filter(c=>actor.skills?.[c.skill]&&
   (c.requiresRanks??[]).every(r=>(effectiveExplorationSkillRank(actor,r.skill)??0)>=r.rank)&&
@@ -75,6 +83,13 @@ export function authoredSkillChoices(h:ExplorationHotspot,actor:CharacterSheet,k
 /** Explicit noble context, never inferred from narrative. Normal skill bonuses
  * participate in the same typed stack as other circumstance modifiers. */
 export function authoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
+ const rank=effectiveExplorationSkillRank(actor,skill)??0;
+ if(h.checkAction==='extinguish-nonmagical-fire'&&ownsActionSource(actor,stifleSource)&&(['nature','survival'] as const).some(k=>(effectiveExplorationSkillRank(actor,k)??0)>=2))
+  return [{source:stifleSource,type:'circumstance',value:2}];
+ if(h.checkAction==='identify-magic-oddity'&&skill==='occultism'&&rank>=2&&ownsActionSource(actor,odditySource))
+  return [{source:odditySource,type:'circumstance',value:2}];
+ if(h.checkAction==='decipher-writing-glimpsed'&&skill==='society'&&rank>=2&&ownsActionSource(actor,gleanSource))
+  return [{source:gleanSource,type:'circumstance',value:1}];
  if(h.checkAction==='recall-knowledge-ancient-history'&&h.isSecret===true&&actionRequirements[h.checkAction].skills.includes(skill)&&ownedArchetypeGrant({...actor,side:'pc'},'archaeologist'))
   return [{source:'feats:PRKe5rWYZMZgEpFU',type:'circumstance',value:1}];
  const normal=h.checkAction==='make-impression-noble'?'diplomacy':h.checkAction==='impersonate-noble-simple'?'deception':undefined;
@@ -91,6 +106,6 @@ export function authoredDegreeAdjustments(h:ExplorationHotspot,actor:CharacterSh
  // The religious subject is explicitly authored, never inferred from text or from a skill alone.
  if((h.checkAction==='decipher-writing-religious'||h.checkAction==='recall-knowledge-faith-tenets')&&skill==='religion'&&(rank??0)>=2&&ownsActionSource(actor,'feats:x7EMZNMavris2aHY'))
   return [...shared,{source:'feats:x7EMZNMavris2aHY',from:'criticalFailure',to:'failure'}];
- return (h.checkAction==='identify-magic'||h.checkAction==='identify-magic-item')&&traditions.some(t=>t===skill)&&ownsActionSource(actor,'feats:XmF4q4rzKWg55vG4',2)
+ return (baseAuthoredSkillAction(h.checkAction)==='identify-magic'||h.checkAction==='identify-magic-item')&&traditions.some(t=>t===skill)&&ownsActionSource(actor,'feats:XmF4q4rzKWg55vG4',2)
   ?[...shared,{source:'feats:XmF4q4rzKWg55vG4',from:'criticalFailure',to:'failure'}]:shared;
 }
