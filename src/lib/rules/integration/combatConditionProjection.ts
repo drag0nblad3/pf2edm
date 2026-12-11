@@ -1,11 +1,11 @@
-import {isPrototypeConstruct} from './constructCompanion';
+import {isPrototypeConstruct,turretActive,TURRET_ACTION,turretEligible} from './constructCompanion';
 import {timedConsumableCheckModifiers} from './timedConsumableEffects';
 import {oracleCurseConditions} from '../../oracleClass';
 import {painFrenzyActive} from './krooth';
 import type { Combatant } from '../../../types/pf2e';
 import { conditionRestrictions, effectiveConditions, type ConditionAction, type ConditionEffect, type ConditionRestriction } from '../effects/conditions';
 
-type ProjectedOwner = Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'side'|'className'|'playerSubclass'|'playerSpecials'|'weapons'|'heldWeaponHands'|'constructPrototype'|'companionKind'|'masterCombatantId'|'isSummoned'>>;
+type ProjectedOwner = Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'side'|'className'|'playerSubclass'|'playerSpecials'|'weapons'|'heldWeaponHands'|'constructPrototype'|'constructBreakthrough'|'sourceScopedEffects'|'id'|'level'|'companionKind'|'masterCombatantId'|'isSummoned'>>;
 type ConditionOwner = ProjectedOwner&Pick<Combatant,'id'>;
 type ActingOwner = ProjectedOwner&Pick<Combatant,'defeated'>&Partial<Pick<Combatant,'currentHp'>>;
 
@@ -30,6 +30,7 @@ export function projectCombatConditions(actor:ProjectedOwner):ConditionEffect[]{
  // even outside Rage; stowing it removes the projection, not other Clumsy sources.
  if(actor.side==='pc'&&actor.className?.toLowerCase()==='barbarian'&&/giant instinct/i.test([actor.playerSubclass,...(actor.playerSpecials??[])].join(' '))&&actor.weapons?.some(w=>w.titanMaulerOversized===true&&(actor.heldWeaponHands?.[w.id]??0)>0))
    projected.push({id:'titan-mauler:clumsy',sourceId:'titan-mauler',name:'clumsy',value:1,duration:{kind:'until-removed'}});
+ if(turretActive(actor))projected.push({id:'construct:turret-immobilized',sourceId:'construct:turret',name:'immobilized',duration:{kind:'until-removed'}});
  // Oracular curse: Clumsy/Enfeebled/Stupefied equal to cursebound, projected so other sources stay separate.
  for(const k of oracleCurseConditions(actor as Combatant))projected.push({id:'oracle-curse:'+k.name,sourceId:'oracle-curse',name:k.name,value:k.value,duration:{kind:'until-removed'}});
  return projected;
@@ -39,7 +40,7 @@ export function projectCombatConditions(actor:ProjectedOwner):ConditionEffect[]{
  * Conditions with an observer-specific scope must not become global. */
 export function combatActionRestrictions(actor:ActingOwner,action:ConditionAction):ConditionRestriction[]{
  if(actor.defeated||isPrototypeConstruct(actor)&&actor.currentHp===0)return [{condition:'defeated',reason:'Cannot act'}];
- if(isPrototypeConstruct(actor)&&action.traits?.some(t=>t.toLowerCase()==='manipulate'))return [{condition:'construct-limbs',reason:'Prototype construct lacks manual dexterity'}];
+ if(isPrototypeConstruct(actor)&&action.traits?.some(t=>t.toLowerCase()==='manipulate')&&action.id!=='actions:naKVqd8POxcnGclz'&&!(action.id===TURRET_ACTION&&turretEligible(actor)))return [{condition:'construct-limbs',reason:'Prototype construct lacks manual dexterity'}];
  if((action.reaction||action.id.trim().toLowerCase()==='reaction')&&painFrenzyActive(actor))return [{condition:'krooth-pain-frenzy',reason:'Cannot use reactions during Pain Frenzy'}];
  return conditionRestrictions(projectCombatConditions(actor),action);
 }
