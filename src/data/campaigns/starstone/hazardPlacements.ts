@@ -99,7 +99,15 @@ export const STARSTONE_AREA_HAZARD_BINDINGS:Readonly<Record<string,StarstoneArea
   triggerId:'hazards:OSPYSuckHhHl4Cr9/item:SvqJNCRH2eI1jZk1',boardId:'customs-pipe-chamber',triggerCell:'3,3',effectCell:'3,3',
  },
 };
+export const STARSTONE_NOOSE_PLACEMENT={sceneId:'node-s2-sewer-culvert',placementId:'hazard-s2-culvert-noose',sourceId:'hazards:Or0jjL8xS3GyiMq0',triggerId:'hazards:Or0jjL8xS3GyiMq0/item:LZTjCUaLv54zwB8W'} as const;
 const placements: Readonly<Record<string, readonly SceneHazardPlacement[]>> = {
+ 'node-s2-sewer-culvert':[{
+  id:STARSTONE_NOOSE_PLACEMENT.placementId,sourceId:STARSTONE_NOOSE_PLACEMENT.sourceId,name:'Web Lurker Noose',level:2,complex:false,resolution:'manual',
+  searchArea:{sceneId:STARSTONE_NOOSE_PLACEMENT.sceneId,label:'Search the abandoned culvert alcove'},
+  location:'An optional dry culvert alcove, apart from Milo’s drop. A short overhead web lifts the scout 2.5 feet above clear level ground; other agents wait on the adjacent safe ledge with access to the lower web anchor.',
+  gmGuidance:'The native noose Strike, Grabbed, Escape and recurring damage apply. Allies on the ledge may Strike the published AC 18, Hardness 0, HP 10 mechanism to release the scout. The normal culvert investigation remains accessible. Disable and unusual rescue responses remain unbound.',
+ }],
+
  'node-s4-stake-study':[{
   id:'hazard-s4-hollow-deadfall',sourceId:'hazards:0dg9YrjsDi6Ap3jF',name:'Web Lurker Deadfall',level:3,complex:false,resolution:'manual',
   searchArea:{sceneId:'node-s4-stake-study',label:'Search the side hollow passage'},
