@@ -295,3 +295,22 @@ assert.equal(druidPoisonResistance(passiveOwner('Druid','Poison Resistance',2)),
 assert.equal(inheritedResistance(passiveOwner('Druid','Fire Resistance',4),'feats:qbH9ns3HMYBxIvEQ'),2);
 assert.equal(inheritedResistance(passiveOwner('Psychic','Mental Buffer',3),'feats:UtRW3hYBTFG8HQLh'),1);
 assert.equal(druidPoisonResistance(passiveOwner('Fighter','Poison Resistance',4)),0);
+
+import {reconcileClassFeatFocusGrants} from '../src/lib/rules/spellcasting/classFeatFocusGrants';
+import {reconcileClassFamiliarGrant,nativeEidolonEvolutionStats} from '../src/lib/pf2eCompanions';
+const baseBardGrant=buildCharacterSheetFromDraft({...createRecommendedDraft('Bard',4),selectedFeats:[]});
+const laterBardGrant={...baseBardGrant,feats:[...baseBardGrant.feats,{...classifyImportedFeat('Triple Time','Class',4),slot:'Class Feat 4'}]};
+const laterBard=reconcileClassFeatFocusGrants(laterBardGrant);
+assert.ok(buildCastOptions(laterBard).some(o=>o.spell.name==='Triple Time'&&o.kind==='cantrip'));
+assert.equal(laterBard.focusPointsMax,baseBardGrant.focusPointsMax);
+assert.deepEqual(reconcileClassFeatFocusGrants(laterBard),laterBard);
+const baseMagusGrant=buildCharacterSheetFromDraft({...createRecommendedDraft('Magus',2),attachCompanion:false,selectedFeats:[]});
+const laterMagus=reconcileClassFamiliarGrant({...baseMagusGrant,feats:[...baseMagusGrant.feats,{...classifyImportedFeat('Familiar','Class',2),slot:'Class Feat 2'}]});
+assert.equal(laterMagus.companions?.filter(c=>c.kind==='familiar').length,1);
+assert.deepEqual(reconcileClassFamiliarGrant(laterMagus),laterMagus);
+const evolved=buildCharacterSheetFromDraft({...createRecommendedDraft('Summoner',2),attachCompanion:true,companionKind:'eidolon',selectedFeats:['Expanded Senses','Alacritous Action']});
+const eidolon=evolved.companions?.find(c=>c.kind==='eidolon');
+assert.ok(eidolon);
+assert.equal(nativeEidolonEvolutionStats(evolved,eidolon!).speedFt,eidolon!.speedFt+10);
+assert.equal(nativeEidolonEvolutionStats(evolved,eidolon!).vision,'darkvision');
+assert.equal(nativeEidolonEvolutionStats({...evolved,feats:[]},eidolon!).speedFt,eidolon!.speedFt);
