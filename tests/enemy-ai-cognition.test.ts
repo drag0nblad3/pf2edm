@@ -103,3 +103,21 @@ for(const tactics of ['ranged_skirmisher','brute'] as const){
  const conflict={...caster,weapons:[{...ray,traits:['Range 30 ft.','Range 20 ft.']}]};
  assert.notEqual(decide(conflict,near).type,'strike','ambiguous range fails closed');
 }
+
+// --- Area abilities are not aimed where they would catch an ally ---
+{
+ const {INITIAL_SESSION_ONE}=await import('../src/data/initialCampaign');
+ const {spawnEncounterEnemies}=await import('../src/lib/rules/combat/encounterEnemies');
+ const encounter=(INITIAL_SESSION_ONE.nodes as Record<string,{encounter:CombatEncounterData}>)['node-sanctum-boss-combat'].encounter;
+ const spawned:Combatant[]=[];spawnEncounterEnemies(spawned,encounter,[],new Set(),new Map(),'none',undefined,undefined,()=>10);
+ const korvyn={...spawned.find(c=>c.sourceEnemyId==='factor-korvyn')!,x:2,y:2,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
+ const pc={...korvyn,id:'pc-target',side:'pc' as const,x:6,y:2,zFt:0,abilities:[],conditions:[{name:'Frightened' as const,value:1}],sourceEnemyId:undefined};
+ const ally={...spawned.find(c=>c.sourceEnemyId!=='factor-korvyn')!,x:7,y:2,zFt:0,conditions:[]};
+ const bombIndex=korvyn.abilities!.findIndex(a=>a.name==='Pyrite Flash Bomb');
+ const open={...encounter,terrainTiles:[]};
+ const alone=decideEnemyAction(korvyn,[korvyn,pc],open,new Map(),1,[],[],undefined,()=>0);
+ assert.deepEqual([alone.type,alone.abilityIndex],['ability',bombIndex],'burst with only PCs in it');
+ const crowded=decideEnemyAction(korvyn,[korvyn,pc,ally],open,new Map(),1,[],[],undefined,()=>0);
+ assert.ok(!(crowded.type==='ability'&&crowded.abilityIndex===bombIndex),'no burst that catches an ally');
+}
+console.log('Enemy AI does not aim area abilities at allies passed');

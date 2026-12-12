@@ -28,7 +28,7 @@ import { INITIAL_SESSION_TWENTY_SIX as s26 } from '../src/data/campaigns/starsto
 import { STANDALONE_ENCOUNTERS } from '../src/data/campaigns/starstone/standaloneEncounters';
 import { createStarterRoster } from '../src/lib/pathbuilderParser';
 import { initializeCombatants } from '../src/lib/rules/combat/encounterInitialization';
-import { buildTileMap, canShareFootprint, footprintFits, footprintWidth, footprintCells, normalizeCreatureSize } from '../src/lib/rules/combat/gridGeometry';
+import { getTileElevationFt, buildTileMap, canShareFootprint, footprintFits, footprintWidth, footprintCells, normalizeCreatureSize } from '../src/lib/rules/combat/gridGeometry';
 import { enemyCreatureSize, lookupCreature } from '../src/lib/bestiary';
 import type { CombatEncounterData } from '../src/types/pf2e';
 const encounters=new Map<string,CombatEncounterData>();
@@ -144,4 +144,11 @@ assert.ok(largePlacements>0,'Campaign must exercise larger published creatures')
 assert.equal(verifiedResizes.size,resized.size,'All named size variants must be exercised');
 assert.ok(hugePlacements>0,'Campaign must exercise Huge creatures');
 console.log(JSON.stringify({encounters:encounters.size,configurations,placements,largePlacements,hugePlacements,verifiedResizes:[...verifiedResizes],relocated:[...moved.values()]},null,2));
+// An explicit spawn elevation must sit on its tile. Native movement starts
+// from the tile elevation, so a mismatch cannot move at all (Session 2 specter).
+for(const encounter of encounters.values()){
+  const tiles=buildTileMap(encounter.terrainTiles);
+  for(const enemy of encounter.enemies)if(enemy.spawnElevationFt!==undefined)
+    assert.equal(enemy.spawnElevationFt,getTileElevationFt(enemy.spawnX,enemy.spawnY,tiles),encounter.id+" "+enemy.id+" spawn elevation");
+}
 console.log('All authored and standalone encounter spawn footprints are legal across conditional enemy rosters and two party sizes.');
