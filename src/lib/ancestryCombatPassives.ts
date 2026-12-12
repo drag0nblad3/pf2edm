@@ -41,6 +41,31 @@ export function shinyButtonEyes(actor:Owner,effectTraits?:readonly string[]):Num
  const tags=effectTraits?.map(t=>t.trim().toLowerCase())??[];
  return tags.includes('illusion')&&tags.includes('visual')&&owns(actor,roots.button)?[modifier(roots.button,1)]:[];
 }
+/** Level-five permanent energy choices. The allocated feat record owns the
+ * selection; do not infer it from a bloodline or substitute a default. */
+const energyResistanceChoices=[
+ {feat:'Nephilim Resistance',sourceId:'feats:8CSewrCVEmL8sjnk',trait:'nephilim',options:['acid','cold','electricity','fire','sonic']},
+ {feat:'Magical Resistance',sourceId:'feats:xoB4RDYkdAALt0U4',trait:'automaton',options:['cold','electricity','sonic']},
+] as const;
+type ResistanceOwner=Pick<CharacterSheet,'ancestry'|'heritage'|'level'|'feats'>;
+export function chosenAncestryResistanceSource(feat:{n:string;sourceId?:string;rm?:boolean}){
+ return feat.rm?energyResistanceChoices.find(r=>r.sourceId===feat.sourceId&&r.feat===feat.n):undefined;
+}
+export function ancestryResistanceOptions(pc:ResistanceOwner,feat:{n:string;sourceId?:string;rm?:boolean}):string[]{
+ const row=chosenAncestryResistanceSource(feat);
+ if(!row||pc.level<5||!matchesAncestryFeat([row.trait],pc.ancestry,pc.heritage)||pc.feats.some(f=>f.publishedFeatSourceId===row.sourceId||f.sourceLink?.documentId===row.sourceId))return [];
+ return [...row.options];
+}
+export function chosenAncestryResistances(pc:ResistanceOwner):NonNullable<Combatant['resistances']>{
+ return energyResistanceChoices.flatMap(row=>{
+  if(pc.level<5||!matchesAncestryFeat([row.trait],pc.ancestry,pc.heritage))return [];
+  const matching=pc.feats.filter(f=>f.publishedFeatSourceId===row.sourceId||f.sourceLink?.documentId===row.sourceId);
+  if(matching.length!==1)return [];
+  const root=ownedFixedAncestrySource(matching,pc.level,row,revision);
+  const type=row.options.find(o=>o===root?.extra);
+  return root&&root.level>=5&&type?[{type,value:5}]:[];
+ });
+}
 const passiveResistances=[
  {feat:'Fumesoul',sourceId:'feats:vWf6uykXkQp1Li0r',trait:'sylph',minimumLevel:1,type:'poison'},
  {feat:'Inured to the Heat',sourceId:'feats:qKNo7Sr1dtVqhhAa',trait:'shisk',minimumLevel:5,type:'fire',fixed:4},
@@ -51,7 +76,7 @@ const passiveResistances=[
 export function blastResistance(pc:Pick<CharacterSheet,'ancestry'|'heritage'|'level'|'feats'>):NonNullable<Combatant['resistances']>{
  const blast=matchesAncestryFeat(['dwarf'],pc.ancestry,pc.heritage)&&(ownedFixedAncestrySource(pc.feats,pc.level,roots.blast,revision)?.level??0)>=5?
  [{type:'fire',value:3},{type:'sonic',value:3}]:[];
- return [...blast,...passiveResistances.filter(r=>matchesAncestryFeat([r.trait],pc.ancestry,pc.heritage)&&(ownedFixedAncestrySource(pc.feats,pc.level,r,revision)?.level??0)>=r.minimumLevel).map(r=>({type:r.type,value:'fixed' in r?r.fixed:Math.max(1,Math.floor(pc.level/2))}))];
+ return [...blast,...chosenAncestryResistances(pc),...passiveResistances.filter(r=>matchesAncestryFeat([r.trait],pc.ancestry,pc.heritage)&&(ownedFixedAncestrySource(pc.feats,pc.level,r,revision)?.level??0)>=r.minimumLevel).map(r=>({type:r.type,value:'fixed' in r?r.fixed:Math.max(1,Math.floor(pc.level/2))}))];
 }
 /** Only the explicit target trait establishes the published base damage clause.
  * Bonuses are passed to the normal typed stack, not added after doubling. */
