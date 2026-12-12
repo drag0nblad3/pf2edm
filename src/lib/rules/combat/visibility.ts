@@ -1,6 +1,8 @@
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {detectionFor} from './stealthDetection';
 import {timedConsumableTargetingDC,timedConsumableTargetingConcealment} from '../integration/timedConsumableEffects';
 import {targetingRequirement,type Detection} from '../effects/conditionChecks';
-import { wispDarkState } from '../integration/wispVisibility';
+import { wispDarkState,wispUnseenFor } from '../integration/wispVisibility';
 import type { Combatant, CombatEncounterData, GridTile, MapLightSource, DarknessZone, LightLevel } from '../../../types/pf2e';
 import { tileKey, getPf2eDistanceFt, getPf2eDistanceFt3D, withinCreatureReach, footprintCells, creatureDistanceFt, type Footprint } from './gridGeometry';
 import { hasCondition, unseenStateFor } from './conditionState';
@@ -117,6 +119,29 @@ export function computeSquareLightLevel(
 /**
  * Resolves the attacker's senses, the target's lighting and Concealed/Hidden/Undetected into a flat check.
  */
+// These senses permit a location check, never precise vision or automatic
+// discovery of a creature that succeeded at Sneak or Avoid Notice.
+export function impreciseArchetypeSense(observer:Combatant,target:Combatant,tiles:Map<string,GridTile>){
+ if(observer.side!=='pc'||observer.id===target.id||observer.defeated||target.defeated)return;
+ if(ownedArchetypeGrant(observer,'tactileFeedback')&&
+    (target.hasPublishedSpells||target.spellcasters?.some(c=>c.spells.length)||target.focusSpells?.length||
+     target.abilities?.some(a=>a.type==='spell'&&a.spell))&&!checkCreatureLine(observer,target,tiles,60).blocked)return 'spellsense';
+ if(ownedArchetypeGrant(observer,'draconicScent')&&
+    !target.traits?.some(t=>['construct','undead','spirit','incorporeal','elemental'].includes(t.toLowerCase()))&&
+    !checkCreatureLine(observer,target,tiles,30).blocked)return 'scent';
+}
+export function spellsenseDetects(observer:Combatant,target:Combatant,tiles:Map<string,GridTile>){
+ return detectionFor(target.conditions,observer.id)!=='undetected'&&wispUnseenFor(target,observer)!=='undetected'&&
+   impreciseArchetypeSense(observer,target,tiles)==='spellsense';
+}
+/** Ignore only the stealth result while asking whether a successful Seek
+ * could actually see the subject. Keep lighting and independent conditions. */
+export function preciseSightPossible(a:Combatant,t:Combatant,encounter:CombatEncounterData,tiles:Map<string,GridTile>,lights:MapLightSource[],zones:DarknessZone[]){
+ if(checkCreatureLine(a,t,tiles).blocked)return false;
+ const visible={...t,conditions:t.conditions.filter(c=>c.name!=='Hidden'&&c.name!=='Undetected')};
+ return getTargetVisibilityState(a,visible,encounter,tiles,lights,zones).state!=='hidden';
+}
+
 export function getTargetVisibilityState(
   attacker: Combatant,
   target: Combatant,

@@ -24,6 +24,8 @@ Remember Your Training is a once-daily option on rolled Recall Knowledge checks 
 
 Deft Cooperation binds successful prepared Aid to attacks against the same foe or the same targeted skill and action on the next turn. AC Aid and non-creature tasks need separate trigger data. Watch and Learn duplicates the level proficiency already supplied by its required Agent dedication on supported untrained checks. A regression verifies the total and unchanged rank. No redundant reaction prompt is installed.
 
+Draconic Scent and Tactile Magic Feedback use 30-foot living scent and 60-foot spellsense with clear paths. The Recall Knowledge bonus requires a detected spellcaster. Observant Explorer gets a secret observer-specific check for ambushers in the existing 15-foot Seek radius. Imprecise senses alone cap discovery at hidden. Non-ambush Avoid Notice and discretionary wind changes remain open.
+
 The shared archetype check modifier collector now binds Dragon Disciple to sleep and paralysis effect traits or explicit Paralyzed outcomes, and Tricksterbane Oath to Recall Knowledge against a shapechanger trait. Both feed the existing circumstance stack. Quick Study uses the same temporary Lore projection in combat and exploration. Subject eligibility still requires player confirmation. Disguise detection and polymorph counteraction remain separate tasks.
 
 ## Execution contract

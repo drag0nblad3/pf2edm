@@ -13,7 +13,7 @@ export const hasThoughtfulReload=(a:Combatant)=>a.side==='pc'&&!a.masterCombatan
 export type ThoughtfulRecallSelection={targetId:string;skillId:string;question:RecallQuestionKey};
 export function thoughtfulRecallOptions(state:readonly Combatant[],actor:Combatant,target:Combatant|undefined,g:StrikeGeometry|undefined){
  if(!g||!hasThoughtfulReload(actor)||g.turnOwnerId!==actor.id||actor.defeated||!target||target.defeated||target.side!=='enemy'||combatActionRestrictions(actor,{id:'recall-knowledge',traits:['concentrate','secret','skill']}).length||checkCreatureLine(actor,target,g.tileMap).blocked||getTargetVisibilityState(actor,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state==='hidden')return [];
- return getRecallSkillOptions(actor,target,0,state);
+ return getRecallSkillOptions(actor,target,0,state,g.tileMap);
 }
 function read(state:readonly Combatant[],actorId:string,selection:ThoughtfulRecallSelection,g?:StrikeGeometry){
  const actor=state.find(a=>a.id===actorId),target=state.find(a=>a.id===selection.targetId);

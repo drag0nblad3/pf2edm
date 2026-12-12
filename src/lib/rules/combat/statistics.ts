@@ -150,9 +150,9 @@ export function resolveRolledPerceptionCheck(c:Combatant,natural:number,dc:numbe
  return {...result,natural,rollTotal,dc,degree};
 }
 /** Hunt Prey: target-scoped circumstance bonus for Seek only, not initiative or passive DC. */
-export function resolveSeekPerception(c:Combatant,targetId:string,sought?:{distanceFt:number;state:'observed'|'hidden'|'undetected'}){
+export function resolveSeekPerception(c:Combatant,targetId:string,sought?:{distanceFt:number;state:'observed'|'hidden'|'undetected'},nonAuditory=false){
  const hunting=rangerPreyActive(c,targetId);
- return resolveCombatPerceptionCheck(c,{hearingBased:true,againstActorId:targetId},[
+ return resolveCombatPerceptionCheck(c,{hearingBased:!nonAuditory,againstActorId:targetId},[
   {source:'Hunt Prey',type:'circumstance',value:hunting?2:0},
   {source:'Skill Stratagem',type:'circumstance',value:activeSkillStratagem(c,targetId)?1:0},
   ...(sought?heritageSeekModifiers(c,sought.distanceFt,sought.state):[]),

@@ -1,3 +1,4 @@
+import {impreciseArchetypeSense,checkCreatureLine} from '../combat/visibility';
 import {applyRecallResult,trainingAvailable,spendTraining} from '../combat/recallKnowledge';
 import type { Combatant, CombatLogEntry, PendingHeroReroll, RecallQuestionKey, GridTile } from '../../../types/pf2e';
 import type { CombatResultBanner } from '../../../components/CombatVfxLayer';
@@ -18,6 +19,7 @@ import { clearBardComposition } from './bardComposition';
 import { rollSpellDisruption } from './spellDisruption';
 
 interface BoardSecretContext {
+  preciseSight?:(actor:Combatant,target:Combatant)=>boolean;
   canSeeTarget?:(actor:Combatant,target:Combatant)=>boolean;
   activeCombatant: Combatant | null | undefined;
   activeActionsRemaining: number;
@@ -39,7 +41,7 @@ interface BoardSecretContext {
 }
 
 /** Recall Knowledge and secret visibility checks retain separate player and GM detail. */
-export function createBoardSecretChecks({ canSeeTarget,activeCombatant, activeActionsRemaining, encounterClock,turnOwnerId,recallModalTargetId, huntRecallActorId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget, stealthShelterFrom }: BoardSecretContext) {
+export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombatant, activeActionsRemaining, encounterClock,turnOwnerId,recallModalTargetId, huntRecallActorId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget, stealthShelterFrom }: BoardSecretContext) {
   const handleConfirmRecallKnowledge = (
     primaryQuestion: RecallQuestionKey,
     bonusQuestion: RecallQuestionKey | null,
@@ -61,7 +63,7 @@ export function createBoardSecretChecks({ canSeeTarget,activeCombatant, activeAc
     // Only the one modal opened by a paid Hunt Prey (or a Combat Assessment offer) can waive the check cost.
     const free=!offer&&huntRecallActorId!==undefined;
     if(free&&(huntRecallActorId!==activeCombatant.id||!hasRangerMonsterHunter(activeCombatant)||!rangerPreyActive(activeCombatant,target.id)))return;
-    const currentSkill=getRecallSkillOptions(activeCombatant,target,offer?.bonus??0,combatants).find(option=>option.id===skillOption.id);
+    const currentSkill=getRecallSkillOptions(activeCombatant,target,offer?.bonus??0,combatants,tileMap).find(option=>option.id===skillOption.id);
     if(!currentSkill)return;
     if(automatic&&(!encounterClock||turnOwnerId!==activeCombatant.id||offer||free||!automaticRecallOption(activeCombatant,currentSkill,encounterClock)))return;
     if(!offer&&!free&&!automatic&&activeActionsRemaining<1)return;
@@ -192,7 +194,10 @@ export function createBoardSecretChecks({ canSeeTarget,activeCombatant, activeAc
       const natural=rollD20();
       for (const foe of hiddenFoes) {
         const sought={distanceFt:getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,foe.x,foe.y,foe.zFt),state:detectionFor(foe.conditions,activeCombatant.id)};
-        const modifier=resolveSeekPerception(activeCombatant,foe.id,sought).total,total=natural+modifier;
+        const imprecise=impreciseArchetypeSense(activeCombatant,foe,tileMap);
+        const onlyImprecise=preciseSight?.(activeCombatant,foe)===false;
+        if(onlyImprecise&&!imprecise&&(activeCombatant.conditions.some(c=>c.name==='Deafened')||checkCreatureLine(activeCombatant,foe,tileMap,15).blocked))continue;
+        const modifier=resolveSeekPerception(activeCombatant,foe.id,sought,!!imprecise).total,total=natural+modifier;
         const dark=!!wispDarkState(foe);
         const dc=10+(Number.isFinite(foe.skills.stealth)?getEffectiveSkill(foe,'stealth'):5);
         const degree=evaluateDegreeOfSuccess(natural,total,dc);
@@ -205,7 +210,8 @@ export function createBoardSecretChecks({ canSeeTarget,activeCombatant, activeAc
           continue;
         }
         // Seek only changes how the seeker perceives the creature.
-        const previous=detectionFor(foe.conditions,activeCombatant.id),next=seekOutcome(previous,degree);
+        const previous=detectionFor(foe.conditions,activeCombatant.id),result=seekOutcome(previous,degree);
+        const next=onlyImprecise&&result==='observed'?'hidden':result;
         if(next!==previous){
           revealed++;
           const observerIds=combatants.filter(c=>c.side!==foe.side&&!c.defeated).map(c=>c.id);

@@ -36,6 +36,7 @@ export interface Combatant {
   beastkinForm?:'hybrid'|'humanoid';
   versatileChoices?: import('../../lib/versatileHeritageChoices').VersatileChoices;
   heritageDiehard?: import('../../lib/rules/integration/ancestryAuthority').HeritageDiehardAcquisition;
+  hasPublishedSpells?:true;
   recallCreatureId?:string;
   priorCreatureReports?:string[];
   sourceEnemyId?: string;
