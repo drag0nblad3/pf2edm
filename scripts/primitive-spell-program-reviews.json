@@ -2241,6 +2241,12 @@
       ]
     },
     {
+      "sourceId": "spells:BqJAOPimCq5uCcEJ",
+      "sourceFingerprint": "e7065d2336dd104c2d17068310afa74ea46876e8764e33dea06318009b0d19d3",
+      "target": "area",
+      "areaRecipients": "enemies"
+    },
+    {
       "sourceId": "spells:60sgbuMWN0268dB7",
       "sourceFingerprint": "c463fa785f39653208769fabd79807ed46b42711c89d0319fb3061d893f7bfcd",
       "target": "enemy",
