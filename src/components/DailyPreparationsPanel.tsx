@@ -145,7 +145,8 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
       const fam = comps[famIndex];
       if (!fam) return prev;
       const list = fam.dailyAbilities ?? [];
-      const next = list.includes(name) ? list.filter((n) => n !== name) : list.length >= limit ? list : [...list, name];
+      const next = list.includes(name) ? list.filter((n) => n !== name &&
+        !(name.startsWith('Resistance (') && (n === 'Greater Resistance' || n === 'Major Resistance'))) : list.length >= limit ? list : [...list, name];
       comps[famIndex] = { ...fam, dailyAbilities: next };
       // Apply what the abilities do (Spell Battery slot, Tough, Fast Movement, Darkvision) right away.
       const applied = applyFamiliarAbilities({ ...pc, spellcasters: prev[pc.id].spellcasters, companions: comps });

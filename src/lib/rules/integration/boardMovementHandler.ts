@@ -1,20 +1,18 @@
 import {thrallOccupants} from './thrallLifecycle';
 import {openingMoveProfile} from './gunslingerOpeningMove';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
-import {constructClimbSpeed,ownedConstructClimb,isPrototypeConstruct,ownedConstructFly} from './constructCompanion';
-import {reviewedSwimTurn} from '../combat/waterMovement';
+import {constructClimbSpeed,ownedConstructClimb} from './constructCompanion';
 import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import {jumpCells} from '../combat/jumping';
 import type {Combatant} from '../../../types/pf2e';
 import type {RuleEvent,ReactionChoice} from '../core/contracts';
 import {scuttleChoices,scuttleChange,isScuttleCompletion} from './publishedScuttle';
 import {createMovementWindowHandler,type MovementPoint} from './movementWindows';
-import type {GroundGeometry} from './groundMovement';
+import {movementTurnAllowed,type GroundGeometry} from './groundMovement';
 import {actorFor,mutate} from './basicCombatState';
 import {movementMode,FLY,SWIM} from './basicCombatRegistry';
 import {movementTraversalProfile,movementTraversalStep} from '../combat/movementTraversal';
 import {diagonalSteps} from '../combat/gridGeometry';
-import {canUseSwim} from '../combat/waterMovement';
 import {reviewedFlySpeed,movementAllowanceFt} from '../combat/reachability';
 import {getTileElevationFt,tileKey,checkCreatureLine,occupiedSquareKeys,canShareFootprint,footprintStepFits,cannotAct,hasCondition} from '../../combatEngine';
 import {combatActionRestrictions} from './combatConditionProjection';
@@ -57,10 +55,10 @@ return createMovementWindowHandler<Combatant[]>({
   canContinue:(state,invocation,next)=>{
     const actor=actorFor(state,invocation.action.context.actorId);
     if(!actor||!geometry||combatActionRestrictions(actor,{id:movementMode(invocation.action.definition.id),traits:['move']}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return false;
-    if(invocation.action.definition.id===FLY&&(reviewedFlySpeed(actor)===undefined||(isPrototypeConstruct(actor)?!ownedConstructFly(state,actor,geometry.strike?.turnOwnerId):geometry.strike?.turnOwnerId!==actor.id)||
+    if(invocation.action.definition.id===FLY&&(reviewedFlySpeed(actor)===undefined||!movementTurnAllowed(state,actor,geometry,'fly')||
       actor.mountedOnId||actor.mountedRiderId||
       actor.conditions.some(c=>['Flying','Blinded','Controlled'].includes(c.name))))return false;
-    if(invocation.action.definition.id===SWIM&&((isPrototypeConstruct(actor)?!reviewedSwimTurn(state,actor,geometry.strike?.turnOwnerId):!canUseSwim(actor)||(actor.side==='pc'?geometry.movementConsequences?.turnOwnerId:geometry.strike?.turnOwnerId)!==actor.id)||actor.mountedOnId||actor.mountedRiderId||hasCondition(actor,'Flying')))return false;
+    if(invocation.action.definition.id===SWIM&&(!movementTurnAllowed(state,actor,geometry,'swim')||actor.mountedOnId||actor.mountedRiderId||hasCondition(actor,'Flying')))return false;
     const mode=movementMode(invocation.action.definition.id);
     if(mode==='climb'&&constructClimbSpeed(actor)!==undefined&&!ownedConstructClimb(state,actor,geometry.strike?.turnOwnerId))return false;
     if(mode==='leap'||mode==='quick_jump'||mode==='long_jump')return jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,invocation.action.context.facts['movement.assured']===true).has(tileKey(next.x,next.y));

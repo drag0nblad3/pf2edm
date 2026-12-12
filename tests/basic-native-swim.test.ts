@@ -55,3 +55,32 @@ for(const level of [1,7,15] as const){
   assert.equal(dispatchCombatAction(initialCombatantSnapshot([owner,invalid]),request,0,geometry,{next:()=>0.5}).snapshot.revision,0);
  }
 }
+
+import {createFamiliar} from '../src/lib/pf2eCompanions';
+import {initializeCombatants} from '../src/lib/rules/combat/encounterInitialization';
+import {resolveDamagePackets} from '../src/lib/damagePackets';
+import {familiarOwnerStatistics, familiarAbilityAvailable} from '../src/lib/characterCompanionStats';
+{
+ const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Wizard',2));
+ const pair='Resistance (Cold, Fire)';
+ const familiar={...createFamiliar(pc.level,pc.ac),dailyAbilities:[pair,'Greater Resistance']};
+ const party=initializeCombatants([{...pc,companions:[familiar]}],{...encounter,pcSpawns:[{x:0,y:0}],terrainTiles:[]},[]);
+ const protectedActor=party.find(a=>a.companionKind==='familiar')!;
+ assert.equal(resolveDamagePackets(protectedActor,[{type:'fire',amount:9}]).total,5);
+ assert.equal(resolveDamagePackets(protectedActor,[{type:'acid',amount:9}]).total,9);
+ assert.equal(familiarAbilityAvailable('Major Resistance',[pair],7),false);
+ assert.equal(familiarAbilityAvailable('Greater Resistance',[],8),false);
+ assert.equal(familiarAbilityAvailable('Resistance (Acid, Cold)',[pair],8),false);
+ const major=familiarOwnerStatistics({...familiar,dailyAbilities:[pair,'Major Resistance']},{...pc,level:8});
+ assert.equal(major.resistances?.[0].value,8);
+ const movers=initializeCombatants([{...pc,companions:[{...familiar,dailyAbilities:['Flier','Amphibious']}]}],{...encounter,pcSpawns:[{x:0,y:0}],terrainTiles:[]},[]);
+ const master={...movers[0],x:0,y:1};
+ const pet={...movers.find(a=>a.companionKind==='familiar')!,x:0,y:0,commandedThisTurn:true,actionsRemaining:2};
+ for(const mode of ['fly','swim'] as const){
+   const geometry={...g,strike:{...g.strike,turnOwnerId:master.id}};
+   assert.equal(planGroundMovement([master,{...pet,commandedThisTurn:false}],pet.id,mode,5,0,geometry).route,'rejected');
+   const result=dispatchCombatAction(initialCombatantSnapshot([master,pet]),moveRequest(mode,pet.id,mode,5,0),0,geometry,{next:()=>0.5});
+   assert.equal(result.snapshot.state[1].x,5,JSON.stringify(result.route).slice(0,300));
+   assert.equal(result.snapshot.state[1].actionsRemaining,1);
+ }
+}

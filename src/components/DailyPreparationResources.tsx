@@ -11,7 +11,12 @@ import {dailyPrepOptionsFor} from '../lib/restTracking';
 import {listFamiliarAbilities,listStaves,lookupStaff} from '../lib/pf2eRulesCompendium';
 import {ALL_TACTICS,ownedStaves,folioSize,preparedTacticLimit,setPreparedInWilderness} from '../lib/dailyResources';
 import {advancedAlchemyOptions,bestItemForFormula} from '../lib/alchemistClass';
-const FAMILIAR_ABILITIES=listFamiliarAbilities();
+import { familiarAbilityAvailable, familiarSkillChoices, resistanceChoices } from '../lib/characterCompanionStats';
+
+const FAMILIAR_ABILITIES = listFamiliarAbilities().flatMap(a =>
+  a.n === 'Skilled' ? [a, ...familiarSkillChoices.map(({name}) => ({...a,n:name}))] :
+  a.n === 'Resistance' ? [a, ...resistanceChoices.map(({name}) => ({...a,n:name}))] : [a]
+);
 const ALL_STAVES=listStaves();
 interface DailyResourcePorts {
  opts:ReturnType<typeof dailyPrepOptionsFor>;draft:DailyPrepPatch;pc:CharacterSheet;characters:readonly CharacterSheet[];
@@ -71,16 +76,18 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
               Pick familiar or master abilities (master abilities marked M). The count includes Enhanced Familiar and a
               witch’s extra abilities. Spell Battery adds a slot above, Cantrip Connection an extra cantrip, Familiar Focus a
               once-a-day Focus Point on the rest panel, and Tough, Fast Movement and Darkvision change the familiar’s stats.
+              Flier grants a fly Speed, Climber grants a climb Speed and Amphibious grants a swim Speed. Each Skilled choice costs one ability. Pick one Resistance pair before upgrading it. Major Resistance requires level 8.
             </p>
             <div className="flex flex-wrap gap-1 max-h-48 overflow-y-auto">
-              {FAMILIAR_ABILITIES.filter((a) => !q || a.n.toLowerCase().includes(q) || chosen.includes(a.n)).map((a) => {
+              {FAMILIAR_ABILITIES.filter((a) => (!['Skilled','Resistance'].includes(a.n) || chosen.includes(a.n)) &&
+                (!q || a.n.toLowerCase().includes(q) || chosen.includes(a.n))).map((a) => {
                 const on = chosen.includes(a.n);
                 return (
                   <button
                     key={a.n}
                     type="button"
                     title={a.d}
-                    disabled={!on && chosen.length >= opts.familiarAbilityCount}
+                    disabled={!on && (chosen.length >= opts.familiarAbilityCount || !familiarAbilityAvailable(a.n,chosen,pc.level))}
                     onClick={() => toggleFamiliarAbility(opts.familiarIndex, a.n, opts.familiarAbilityCount)}
                     className={`px-2 py-1 min-h-[30px] rounded-full border text-[11px] disabled:opacity-40 ${
                       on ? 'bg-[#D4A24C] border-[#E5B85C] text-[#11141B] font-semibold' : 'border-white/15 text-[#B4BAC6]'
