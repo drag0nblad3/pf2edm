@@ -181,3 +181,13 @@ assert.equal(spellCastingIssue(student,fireCast,shallow),undefined);
 assert.equal(spellCastingIssue(landFoe,fireCast,tileMap),undefined);
 assert.equal(spellCastingIssue(student,{...fireCast,traits:['cold']},tileMap),undefined);
 assert.equal(spellCastingIssue({...student,conditions:[{name:'Flying'}]},fireCast,tileMap),undefined);
+
+import {aquaticNonFireComponents} from '../src/lib/rules/combat/waterMovement';
+assert.deepEqual(aquaticNonFireComponents(student,tileMap,mixedEnergy),[mixedEnergy[0],mixedEnergy[2]]);
+assert.deepEqual(aquaticNonFireComponents(landFoe,tileMap,mixedEnergy),mixedEnergy);
+assert.deepEqual(aquaticNonFireComponents(student,shallow,mixedEnergy),mixedEnergy);
+const acidTick={name:'Persistent Damage' as const,damageType:'acid',damageFormula:'8',sourceId:'acid-probe'};
+const ticking={...student,conditions:[acidTick]};
+const tickInput={targetId:ticking.id,rawDamage:8,damageType:'acid',extra:{aquaticResistance:true,persistentRecovery:[acidTick]}};
+assert.equal(resolveCombatDamageMitigation([ticking],ticking,tickInput).total,3);
+assert.equal(resolveCombatDamageMitigation([ticking],ticking,{...tickInput,extra:{...tickInput.extra,aquaticResistance:false}}).total,8);

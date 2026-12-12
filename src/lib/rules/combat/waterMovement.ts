@@ -163,3 +163,9 @@ export function aquaticAttackModifiers(attacker:Combatant,target:Combatant,weapo
 export function aquaticRangeIncrement(attacker:Combatant,target:Combatant,increment:number|undefined,tiles:Map<string,GridTile>):number|undefined{
  return increment!==undefined&&(submergedWaterFootprint(attacker,tiles)||submergedWaterFootprint(target,tiles))?increment/2:increment;
 }
+
+/** A submerged origin cannot produce the fire portion of a mixed effect.
+ * The other damage components are retained, not the whole effect cancelled. */
+export function aquaticNonFireComponents<T extends {type:string}>(actor:Combatant,tiles:Map<string,GridTile>,components:readonly T[]):T[]{
+ return submergedWaterFootprint(actor,tiles)?components.filter(p=>p.type.trim().toLowerCase()!=='fire'):[...components];
+}
