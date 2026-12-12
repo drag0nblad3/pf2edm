@@ -8,7 +8,7 @@ import programs from '../../data/compendium/primitive-spell-actions.json';
 /** A grouped attack is native-only until its full degree/packet behavior is
  * available in every fallback. Do not convert it to a single legacy packet. */
 export function isPrimitiveGroupedAttack(steps:unknown):boolean{
- return Array.isArray(steps)&&steps.some(step=>isRecord(step)&&step.primitive==='composition.branch'&&isRecord(step.input)&&isRecord(step.input.branches)&&Object.values(step.input.branches).some(branch=>Array.isArray(branch)&&branch.some(leaf=>isRecord(leaf)&&leaf.primitive==='damage.combat-application'&&isRecord(leaf.input)&&Array.isArray(leaf.input.packets))));
+ return Array.isArray(steps)&&steps.some(step=>isRecord(step)&&step.primitive==='composition.branch'&&isRecord(step.input)&&isRecord(step.input.branches)&&Object.values(step.input.branches).some(branch=>Array.isArray(branch)&&branch.some(leaf=>isRecord(leaf)&&leaf.primitive==='damage.combat-application'&&isRecord(leaf.input)&&Array.isArray(leaf.input.packets)||isRecord(leaf)&&leaf.primitive==='condition.apply'&&isRecord(steps[0])&&isRecord(steps[0].input)&&steps[0].input.kind==='attack')));
 }
 /** Native-only when displacement cannot be guaranteed by a fallback route. */
 export function hasPrimitiveForcedMovement(steps:unknown):boolean{

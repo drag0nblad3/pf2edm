@@ -4461,6 +4461,126 @@
       "manualFollowups": [
         "Unattended object targeting is not implemented by the creature-target program."
       ]
+    },
+    {
+      "sourceId": "spells:BH3sUerzMb2bWnv1",
+      "sourceFingerprint": "0519a85fbb9fde6975d7cc1c30c88042d08c5a68f523774f68c6f330bed21f0d",
+      "target": "enemy",
+      "legacy": true,
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "attackConditions": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 1
+            }
+          }
+        ],
+        "criticalSuccess": [
+          {
+            "primitive": "condition.apply",
+            "result": "sickened-grant",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 2
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "using": "sickened-grant",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+              "name": "Slowed",
+              "value": 1,
+              "lifetimeBinding": {
+                "kind": "effective-condition",
+                "conditionId": "conditions:fesd1n5eVhpCSS18",
+                "name": "Sickened"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "spells:FPnkOYyWIaOzkmqn",
+      "sourceFingerprint": "5a60aa544368076d9bc6e30ebd712941cd56811cfc8fcfe9eadef07647a3e36b",
+      "target": "self",
+      "legacy": true,
+      "temporaryHp": {
+        "recipient": "recipient",
+        "base": 15,
+        "increment": 5,
+        "duration": {
+          "value": 3,
+          "unit": "round"
+        }
+      }
+    },
+    {
+      "sourceId": "spells:xn0V2HDrmDWNzPEt",
+      "sourceFingerprint": "a011268cfd78ef975101b4743f812b9e1240acb5928ff732196d5396e299f856",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2,
+          "persistent": [
+            {
+              "type": "mental",
+              "baseDice": 2,
+              "die": 4,
+              "incrementDice": 2,
+              "interval": 1
+            }
+          ]
+        },
+        "failure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "type": "mental",
+              "baseDice": 1,
+              "die": 4,
+              "incrementDice": 1,
+              "interval": 1
+            }
+          ]
+        },
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 0.5
+        },
+        "criticalSuccess": null
+      },
+      "manualFollowups": [
+        "The caster's +1 status bonus to attacks and skill checks against the same target while its persistent mental damage lasts is not implemented."
+      ]
     }
   ]
 }

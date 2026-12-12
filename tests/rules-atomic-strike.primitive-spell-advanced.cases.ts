@@ -215,3 +215,35 @@ import speedSpellCatalog from '../src/data/compendium/primitive-spell-actions.js
  assert.equal(result.snapshot.state[1].x,3);assert.equal(result.snapshot.state[1].currentHp,94);
  assert.equal(result.snapshot.state[0].actionsRemaining,1);assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[1],1);
 }
+
+// Low-rank focus spell composition, including attacks that deal no damage.
+{
+ const catalog=speedSpellCatalog.records as unknown as {sourceId:string;profiles:Record<string,any[]>}[];
+ const get=(id:string,rank:number)=>catalog.find(r=>r.sourceId===id)!.profiles[String(rank)];
+ const call=get('spells:BH3sUerzMb2bWnv1',1)[1].input.branches;
+ assert.deepEqual(call.failure,[]);assert.equal(call.success[0].input.value,1);
+ assert.equal(call.criticalSuccess[0].input.value,2);
+ assert.equal(call.criticalSuccess[1].input.lifetimeBinding.kind,'effective-condition');
+ const buffer=get('spells:FPnkOYyWIaOzkmqn',5)[0].input;
+ assert.equal(buffer.formula,'25');assert.deepEqual(buffer.duration,{value:3,unit:'round'});
+ const sting=get('spells:xn0V2HDrmDWNzPEt',3)[1].input.branches;
+ assert.equal(sting.failure[0].input.packets[0].formula,'3d4');
+ assert.deepEqual(sting.criticalFailure[0].input.persistent,[{formula:'6d4',type:'mental'}]);
+ assert.equal(sting.success[0].input.persistent,undefined);
+}
+{
+ const spell=resolvePrimitiveSpell('Call of the Grave',1,'focus',1,true);
+ const caster={...spellHero,level:1,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],spellcasters:[{...directCaster,tradition:'arcane' as const,attackBonus:25,spellDC:25,spells:[]}]};
+ const target={...saveEnemy,x:1,y:0,ac:15,currentHp:100,maxHp:100,tempHp:0,conditions:[],traits:['human'],immunities:[],resistances:[],weaknesses:[]};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option);assert.equal(option.spell.manualOnly,false);assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly);
+ const request=compiledEffectSpellRequest('focus-call-grave',{actorId:caster.id,optionKey:option.key,rank:1,actionCost:2},target.id);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.975});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ assert.equal(result.snapshot.state[1].currentHp,100);
+ assert.equal(result.snapshot.state[1].conditions.find(c=>c.name==='Sickened')?.value,2);
+ assert.equal(result.snapshot.state[1].conditions.find(c=>c.name==='Slowed')?.expiresWhileCondition,'Sickened');
+ assert.equal(result.snapshot.state[0].focusPointsCurrent,0);
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+}
