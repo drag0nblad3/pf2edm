@@ -185,10 +185,12 @@ export function stageDirectClassFeatures(pc:CharacterSheet,staged:CharacterSheet
     const epithetFlag=exemplarEpithetEdge(grant);
     const epithet=extra&&epithetFlag?settleExemplarEpithet(pc,character,epithetFlag,extra):undefined;
     const guardian=grant.sourceId===TOUGH_TO_KILL&&draft?stageGuardianDiehard(character):undefined;
-    if(!edge||grant.choices.length&&!extra||grant.grants.length&&!targets&&!actionChildren&&!skillChild&&!blessing&&!fork&&!second&&!adept&&!guardian&&!commander&&!epithet){unresolved.push(grant);continue;}
-    const saveChoice=classSaveChoiceEdge(grant)&&extra?settleClassSaveChoice(pc,character,extra):undefined;
     const featTargets=draft&&grant.sourceId&&grant.grants.length?classLiteralFeatGrantRecords(pc.className,staged.level,grant.sourceId):undefined;
     const taggedTargets=grant.sourceId&&selected?.ok?selected.tagged.get(grant.sourceId):undefined;
+    // Tagged choices have already been validated against the live owner and
+    // pinned source. They fulfill the same mandatory edge as legacy choices.
+    if(!edge||grant.choices.length&&!extra&&!taggedTargets?.length||grant.grants.length&&!targets&&!actionChildren&&!skillChild&&!blessing&&!fork&&!second&&!adept&&!guardian&&!commander&&!epithet&&!featTargets?.length&&!taggedTargets?.length){unresolved.push(grant);continue;}
+    const saveChoice=classSaveChoiceEdge(grant)&&extra?settleClassSaveChoice(pc,character,extra):undefined;
     if(classSaveChoiceEdge(grant)&&!saveChoice){unresolved.push(grant);continue;}
     const parent=passiveClassEdgeFeat(edge);
     if(!parent){unresolved.push(grant);continue;}
