@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "shared": "a95a7b07b29085c9e02e5e15f49e4d15d61d43f2ddc246a68aad5026dbb8a237",
+  "shared": "c5a6d8377c06e08998c50be7de7bde1a463ab3d2b57e5f98d876e8e4f0c1c73a",
   "inventory": {
     "archive:ancestries:0Ifanej7hXhwNDEg": {
       "source": "8194a620e70839a3c3f9121aa33e43a6cf25d3e99ec0b10ec0e63ca8379d4dd4",
@@ -10340,7 +10340,7 @@
     },
     "feat:orc ferocity": {
       "source": "043f9fcf15dca30a13734a181517f1a258c311071fd83ecfb3187aa553222a31",
-      "direct": "b56124c25eded1578cd8c93c8811309017918bcfe49d8bdc65e1f53b1c28e5a5"
+      "direct": "db59e77461c76d1f4c50b669a07c80b04ea0fdb2eaecaf425139819c05a03ea2"
     },
     "feat:orc lore": {
       "source": "dc52308f3961c716c24abfecf0664a1a3fb7b9dd995461a406d9cf61f976546d",
@@ -38678,9 +38678,9 @@
     },
     "feat:orc ferocity": {
       "source": "043f9fcf15dca30a13734a181517f1a258c311071fd83ecfb3187aa553222a31",
-      "direct": "b56124c25eded1578cd8c93c8811309017918bcfe49d8bdc65e1f53b1c28e5a5",
-      "shared": "82e1fe95505fccbb6e5759b4c21134a5d8a14664441de65438f131c553e0c257",
-      "day": "2026-12-11",
+      "direct": "db59e77461c76d1f4c50b669a07c80b04ea0fdb2eaecaf425139819c05a03ea2",
+      "shared": "c5a6d8377c06e08998c50be7de7bde1a463ab3d2b57e5f98d876e8e4f0c1c73a",
+      "day": "2026-12-12",
       "outcome": "failed",
       "checks": [
         "catalog-exact-archive-identity",
