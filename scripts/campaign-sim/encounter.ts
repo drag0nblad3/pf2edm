@@ -4,6 +4,7 @@ import {SeededRandom} from '../../src/lib/rules/core/transactionSupport';
 import {initializeEncounterWithExploration} from '../../src/lib/rules/combat/encounterInitialization';
 import {buildTileMap,getPf2eDistanceFt} from '../../src/lib/rules/combat/gridGeometry';
 import {computeReachableCells} from '../../src/lib/rules/combat/reachability';
+import {canStandInFootprint} from '../../src/lib/rules/combat/gridGeometry';
 import {cannotAct,hasCondition} from '../../src/lib/rules/combat/conditionState';
 import {decideEnemyAction} from '../../src/lib/rules/combat/enemyAI';
 import {initialCombatantSnapshot,dispatchCombatAction,resumeCombatAction,moveRequest,strikeRequest,standRequest,previewBasicAction,equipmentRequest,shieldRequest,type CombatantSnapshot} from '../../src/lib/rules/integration/basicCombatActions';
@@ -36,7 +37,12 @@ const distance=(a:Pick<Combatant,'x'|'y'>,b:Pick<Combatant,'x'|'y'>)=>getPf2eDis
  * resource replenishment is invented. Unsupported requests stop the run. */
 function pcRequest(s:CombatantSnapshot,a:Combatant,g:GroundGeometry,id:string):ActionRequest|undefined{
  if(!g.strike||cannotAct(a)||a.actionsRemaining<=0)return;
- if(hasCondition(a,'Prone'))return standRequest(id,a.id);
+ if(hasCondition(a,'Prone')){
+  // Like enemyAI: Stand needs an unshared space, otherwise Crawl out first.
+  if(canStandInFootprint(a,s.state))return standRequest(id,a.id);
+  const dest=[...computeReachableCells(a,g.encounter,g.tileMap,s.state,'crawl').keys()].map(k=>k.split(',').map(Number)).find(([x,y])=>canStandInFootprint({...a,x,y},s.state));
+  return dest&&planGroundMovement(s.state,a.id,'crawl',dest[0],dest[1],g).route==='resolver'?moveRequest(id,a.id,'crawl',dest[0],dest[1]):undefined;
+ }
  const enemies=s.state.filter(t=>t.side==='enemy'&&live(t)).sort((x,y)=>distance(a,x)-distance(a,y));
  for(const target of enemies){
   const weapons=[...a.weapons].sort((x,y)=>y.attackBonus-x.attackBonus);
