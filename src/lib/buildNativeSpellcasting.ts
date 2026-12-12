@@ -1,3 +1,4 @@
+import {wizardSchoolSpells} from './rules/spellcasting/wizardSchoolFocus';
 import {magicalScholasticsCaster} from './rules/spellcasting/archetypeInnateCantrips';
 import {remasteredMagusSlotCapacity,magusStudiousBookGrants} from './rules/spellcasting/magusSpellcasting';
 import {necromancerGraveSpells,necromancerFocusCapacity} from './necromancerGraveSpells';
@@ -172,15 +173,7 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
   spellcasters.push(...ancestryFeatInnateCasters(feats,anc.name,heritage.name,draft.ancestryMagicChoices,draft.heritageMagic,lvl,mods.cha,tradition?spellProf:2));
 
   // School selection, not a generic wizard default, grants the initial focus spell.
-  const wizardSchoolSpells: Record<string, string> = {
-    'School of Battle Magic': 'Force Bolt',
-    'School of Ars Grammatica': 'Protective Wards',
-    'School of Civic Wizardry': 'Earthworks',
-    'School of Mentalism': 'Charming Push',
-    'School of Protean Form': 'Scramble Body',
-    'School of the Boundary': 'Fortify Summoning',
-    'School of Unified Magical Theory': 'Hand of the Apprentice',
-  };
+
   const schoolSpell = cls.name === 'Wizard' && Object.prototype.hasOwnProperty.call(wizardSchoolSpells, draft.subclassName)
     ? wizardSchoolSpells[draft.subclassName] : undefined;
   if(cls.name==='Bard') {
