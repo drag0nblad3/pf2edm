@@ -72,7 +72,7 @@ export function simulateRoute(state:CampaignState,session:SessionModule):RouteRu
    }
    const ref={current:{} as Record<string,string>};
    const exitState=()=>({flags,visitedLeadIds:leads,discoveredMarkerIds:[],hotspotResults:ref.current,xpLedger:ledger});
-   let target:string,authorizedLeadId:string|undefined;
+   let target:string|undefined,authorizedLeadId:string|undefined;
    if(node.type==='hub'){
     if(hubSegmentsSpent(node,leads)<(node.minTimeSegmentsRequired??0)){
      const lead=node.leads.find(l=>!leads.includes(l.id)&&hubLeadAvailable(node,l,leads,flags));
