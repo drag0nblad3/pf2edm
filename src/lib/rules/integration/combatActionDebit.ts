@@ -1,5 +1,5 @@
 import {constructDebitAllowed} from './constructCompanion';
-import {liveQuickenedActions} from '../combat/conditionState';
+import {hasDurationStun,liveQuickenedActions} from '../combat/conditionState';
 import {actionBreaksBoundDetection,breakBoundDetection} from '../combat/stealthDetection';
 import {closePsychicWindow} from './psychicPsyche';
 import type { Combatant } from '../../../types/pf2e';
@@ -13,7 +13,7 @@ export interface CombatActionDebit {
  * the shared mount/eidolon group, but only when the caller authorizes it. */
 export function planCombatActionDebit(state:readonly Combatant[],actorId:string,cost:number,addAttacks=0,kind:PlayerActionKind='ordinary'):CombatActionDebit|null{
  const actor=state.find(c=>c.id===actorId);
- if(!actor||!constructDebitAllowed(state,actor,cost,kind)||!Number.isSafeInteger(addAttacks)||addAttacks<0)return null;
+ if(!actor||hasDurationStun(actor)||!constructDebitAllowed(state,actor,cost,kind)||!Number.isSafeInteger(addAttacks)||addAttacks<0)return null;
  const ownerId=actor.companionKind==='eidolon'?actor.masterCombatantId:actor.id;
  const owner=state.find(c=>c.id===ownerId);
  if(!owner)return null;
@@ -29,7 +29,7 @@ export function planCombatActionDebit(state:readonly Combatant[],actorId:string,
 export function applyCombatActionDebit(state:readonly Combatant[],debit:CombatActionDebit):Combatant[]{
  const actor=state.find(c=>c.id===debit.actorId);
  const owner=state.find(c=>c.id===debit.ownerId);
- if(!actor||!owner||!constructDebitAllowed(state,actor,debit.cost,debit.kind)||owner.actionsRemaining<debit.regularCost)throw Error('Insufficient action resources');
+ if(!actor||!owner||hasDurationStun(actor)||!constructDebitAllowed(state,actor,debit.cost,debit.kind)||owner.actionsRemaining<debit.regularCost)throw Error('Insufficient action resources');
  if((actor.companionKind==='eidolon'?actor.masterCombatantId:actor.id)!==debit.ownerId)throw Error('Action owner changed');
  if(debit.useQuickened&&!playerActionPayment(0,!!actor.quickenedAction,false,debit.cost,debit.kind,liveQuickenedActions(actor.conditions))?.useQuickened)throw Error('Quickened permission changed');
  return state.map(c=>{
