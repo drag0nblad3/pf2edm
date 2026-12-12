@@ -100,3 +100,7 @@ assert.equal(resolveEffectSave(ward,'fortitude',[],[],['undead']).total,6);
 assert.equal(resolveEffectSave(ward,'fortitude',['disease'],[],['sahkil']).total,7);
 assert.equal(resolveEffectSave(ward,'fortitude',['fire'],[],['fiend']).total,5);
 assert.equal(resolveEffectSave({...ward,level:4},'fortitude',['death']).total,5);
+
+const windPillow={...pc('Human','Sylph'),feats:[{...classifyImportedFeat('Wind Pillow','Ancestry',1),slot:'Ancestry Feat 1'}]};
+assert.equal(ancestryFallingDamage(windPillow,30),10);
+assert.equal(ancestryFallingDamage({...windPillow,feats:[]},30),15);
