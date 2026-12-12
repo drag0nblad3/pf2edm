@@ -105,7 +105,7 @@ import type {GroundGeometry} from './groundMovement';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {computeReachableCells} from '../combat/reachability';
 
-import {THRALL_EFFECT} from './thrallActionDefinitions';
+import {THRALL_EFFECT,thrallActionDefinitions} from './thrallActionDefinitions';
 export {THRALL_EFFECT,thrallActionDefinitions,thrallActionIds,thrallActionRequest} from './thrallActionDefinitions';
 /** The ActionResolver owns the single action debit. The underlying headless
  * planners still support their original standalone paid calls. This port
