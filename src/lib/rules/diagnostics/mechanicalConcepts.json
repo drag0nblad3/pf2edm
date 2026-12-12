@@ -16,6 +16,15 @@
     "stage": "defined"
   },
   {
+    "id": "action.delegated-child",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/delegatedChild.ts",
+      "symbol": "delegatedChildCost"
+    },
+    "testCandidate": "tests/rules-core.test.ts"
+  },
+  {
     "id": "action.demoralize",
     "stage": "defined"
   },
@@ -25,6 +34,10 @@
   },
   {
     "id": "action.disarm",
+    "stage": "defined"
+  },
+  {
+    "id": "action.disrupt",
     "stage": "defined"
   },
   {
@@ -159,6 +172,24 @@
     "stage": "defined"
   },
   {
+    "id": "action.restricted-reaction-debit",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatReactionDebit.ts",
+      "symbol": "spendRestrictedReaction"
+    },
+    "testCandidate": "tests/rules-restricted-reaction.cases.ts"
+  },
+  {
+    "id": "action.restricted-reaction-grant",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatReactionDebit.ts",
+      "symbol": "grantRestrictedReaction"
+    },
+    "testCandidate": "tests/rules-restricted-reaction.cases.ts"
+  },
+  {
     "id": "action.retch",
     "stage": "integrated",
     "implementation": {
@@ -265,6 +296,20 @@
     ]
   },
   {
+    "id": "affliction.area-exposure",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/reviewedSaveAbilitySettlement.ts",
+      "symbol": "settleReviewedSaveAbilityOutcome"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/publishedMonsterSaveAbilities.ts: bindSwarmSave routes pinned swarm abilities through native save transaction",
+      "src/lib/rules/integration/reviewedSaveAbility.ts: planReviewedSaveAbilityTargets selects overlapping hostile footprints",
+      "src/lib/rules/integration/reviewedSaveAbilitySettlement.ts: settleReviewedSaveAbilityOutcome composes secondary Fortitude exposure and replay dice"
+    ],
+    "testCandidate": "tests/rules-effects-venom-damage.cases.ts"
+  },
+  {
     "id": "affliction.exposure",
     "stage": "implemented",
     "implementation": {
@@ -272,6 +317,20 @@
       "symbol": "exposeAffliction"
     },
     "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "affliction.poison-reservoir",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/strikeAffliction.ts",
+      "symbol": "reservoirWeapon"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDamageCompletion.ts: completed injury damage gates single reservoir dose consumption",
+      "src/lib/rules/integration/basicCombatRegistry.ts: register paid refill using existing weapon.ready handler",
+      "src/lib/rules/combat/enemyAI.ts: consider refill before another bite"
+    ],
+    "testCandidate": "tests/rules-effects-venom-damage.cases.ts"
   },
   {
     "id": "affliction.repeat-poison",
@@ -297,6 +356,21 @@
     ]
   },
   {
+    "id": "affliction.stage-damage",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/afflictionComposition.ts",
+      "symbol": "rollAfflictionStageDamage"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeAffliction.ts: settleExposure delegates stage packets to applyCombatDamage",
+      "src/lib/rules/integration/afflictionConditions.ts: caller-owned stage damage port",
+      "src/lib/campaigns/campaignAfflictions.ts: planCampaignAfflictionAdvance delegates mitigation and vitality",
+      "src/lib/rules/integration/reviewedSaveAbility.ts: occupied-space failed saves use shared settleExposure inside save batch recovery tape"
+    ],
+    "testCandidate": "tests/rules-effects-venom-damage.cases.ts"
+  },
+  {
     "id": "attack.map",
     "stage": "implemented",
     "implementation": {
@@ -304,6 +378,15 @@
       "symbol": "multipleAttackPenalty"
     },
     "testCandidate": "tests/rules-numerics.test.ts"
+  },
+  {
+    "id": "check.class-dc-save",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveSave.ts",
+      "symbol": "nativePrimitiveSave"
+    },
+    "testCandidate": "tests/rules-primitive-class-save.cases.ts"
   },
   {
     "id": "check.dc",
@@ -355,6 +438,21 @@
     "stage": "defined"
   },
   {
+    "id": "check.movement-outcome-save-context",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/deadweightMutagenRules.ts",
+      "symbol": "movementSaveContext"
+    },
+    "testCandidate": "tests/rules-native-mutagen-deadweight-energy.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/spellChecks.ts: authored save outcomes identify forced movement and Prone",
+      "src/lib/rules/integration/reviewedSaveAbility.ts: reviewed save batches supply movement outcome context",
+      "src/lib/rules/combat/statistics.ts: worn defenses reuse outcome context",
+      "src/lib/rules/integration/deadweightMutagenRules.ts: authored outcome condition names exposed for contextual saves"
+    ]
+  },
+  {
     "id": "check.roll",
     "stage": "implemented",
     "implementation": {
@@ -376,6 +474,215 @@
       "src/lib/campaignExploration.ts: secret candidate selection ignores DC, and narration is separated from numeric result",
       "src/components/SessionRunner.tsx: secret checks suppress degree-dependent audio"
     ]
+  },
+  {
+    "id": "check.spell-attack",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveSpellAttack.ts",
+      "symbol": "nativePrimitiveSpellAttack"
+    },
+    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/core/primitiveCompositionCompiler.mjs: check.roll attack with ranged or melee range mode",
+      "src/lib/rules/integration/spellGreenlight.ts: Hero Point fortune window and settlement probed"
+    ]
+  },
+  {
+    "id": "composition.action-restriction",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.attitude",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.branch",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/effectRegistry.ts",
+      "symbol": "EffectRegistry"
+    },
+    "testCandidate": "tests/rules-primitive-native-binding.test.ts"
+  },
+  {
+    "id": "composition.check-adjustment",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.checkpoint",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/effectComponentState.ts",
+      "symbol": "validateEffectComponentState"
+    }
+  },
+  {
+    "id": "composition.choice",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.counter",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.damage-adjustment",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.derived-mutation",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.event-trigger",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/lifecycleDispatch.ts",
+      "symbol": "LifecycleDispatch"
+    },
+    "testCandidate": "tests/rules-reviewed-lifecycle-effects.cases.ts"
+  },
+  {
+    "id": "composition.grant",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.immunity-window",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/temporaryImmunity.ts",
+      "symbol": "grantTemporaryImmunityFromTemplate"
+    },
+    "testCandidate": "tests/rules-native-roll-immunity.cases.ts"
+  },
+  {
+    "id": "composition.instance-state",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/effectComponentState.ts",
+      "symbol": "validateEffectComponentState"
+    }
+  },
+  {
+    "id": "composition.inventory-mutation",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.item-mutation",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.knowledge-state",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.predicate",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/runtimeOwnership.ts",
+      "symbol": "evaluateRuntimePredicate"
+    },
+    "testCandidate": "tests/rules-primitive-interface.cases.ts"
+  },
+  {
+    "id": "composition.preview",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.prose-review",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.rank-mode",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.roll-option",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/runtimeRollOptions.ts",
+      "symbol": "projectOwnedRollOptions"
+    }
+  },
+  {
+    "id": "composition.sequence",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/effectRegistry.ts",
+      "symbol": "EffectRegistry"
+    },
+    "testCandidate": "tests/rules-primitive-native-binding.test.ts"
+  },
+  {
+    "id": "composition.shared-roll",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/saveOutcomeBatch.ts",
+      "symbol": "composeSaveBatch"
+    },
+    "testCandidate": "tests/rules-native-roll-immunity.cases.ts"
+  },
+  {
+    "id": "composition.source-reference",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.spawn",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.suppression",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.target-eligibility",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.target-fanout",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/effectRegistry.ts",
+      "symbol": "EffectRegistry"
+    },
+    "testCandidate": "tests/rules-effect-composition.test.ts"
+  },
+  {
+    "id": "composition.target-history",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/targetOutcomeEvidence.ts",
+      "symbol": "deriveTargetOutcomeState"
+    }
+  },
+  {
+    "id": "composition.teleport",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.time-cost",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.transform",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.unknown-rule",
+    "stage": "defined"
+  },
+  {
+    "id": "composition.value-binding",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/reviewedPrimitiveValues.ts",
+      "symbol": "bindReviewedNumericValue"
+    },
+    "testCandidate": "tests/rules-primitive-interface.cases.ts"
+  },
+  {
+    "id": "composition.zone",
+    "stage": "defined"
   },
   {
     "id": "condition.apply",
@@ -592,6 +899,21 @@
     "testCandidate": "tests/rules-numerics.test.ts"
   },
   {
+    "id": "damage.immunity-suppression",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/damageImmunitySuppression.ts",
+      "symbol": "projectDamageImmunities"
+    },
+    "testCandidate": "tests/character-advancement-necromancer-grave-spells.cases.ts",
+    "integrationEvidence": [
+      "src/lib/damagePackets.ts: shared ordinary packet and persistent damage immunity admission",
+      "src/lib/rules/imports/monsterDamageDefenses.ts: reviewed exact-source packet immunity projection",
+      "src/lib/rules/integration/elapsedConditions.ts: absolute elapsed expiry and encounter carry",
+      "src/lib/rules/integration/thrallSaveActivities.ts: exact Blood Infusion save outcome grants suppression before persistent damage"
+    ]
+  },
+  {
     "id": "damage.iwr",
     "stage": "integrated",
     "implementation": {
@@ -647,6 +969,18 @@
     "testCandidate": "tests/rules-effects-lifecycle.test.ts"
   },
   {
+    "id": "damage.persistent-rank-amount",
+    "stage": "integrated",
+    "implementation": {
+      "path": "scripts/primitive-spell-grouped.mjs",
+      "symbol": "groupedDamageProgram"
+    },
+    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
+    "integrationEvidence": [
+      "src/data/compendium/primitive-spell-actions.json: Needle Darts critical bleed equal to spell rank"
+    ]
+  },
+  {
     "id": "damage.persistent-recovery",
     "stage": "integrated",
     "implementation": {
@@ -672,6 +1006,28 @@
       "src/lib/rules/integration/persistentDamage.ts: planPersistentDamageBatch delegates to rollPersistentDamage",
       "src/lib/rules/integration/boardTurnLifecycle.ts: simultaneous packet event"
     ]
+  },
+  {
+    "id": "damage.persistent-tick-resistance",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/timedConsumableEffects.ts",
+      "symbol": "timedPersistentDamageResistance"
+    },
+    "testCandidate": "tests/rules-native-mutagen-deadweight-energy.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatDamageMitigation.ts: only source-matched persistent tick defenses",
+      "src/lib/rules/integration/persistentDamage.ts: Blood Booster recovery DC"
+    ]
+  },
+  {
+    "id": "damage.recipient-redirection",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/damageRedirection.ts",
+      "symbol": "redirectDamageRecipient"
+    },
+    "testCandidate": "tests/rules-atomic-strike.redirect.cases.ts"
   },
   {
     "id": "damage.shield-block",
@@ -716,6 +1072,19 @@
       "symbol": "rollWeaponDamage"
     },
     "testCandidate": "tests/rules-numerics.test.ts"
+  },
+  {
+    "id": "defense.limited-target-effect-immunity",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/creatureImmunity.ts",
+      "symbol": "explicitEffectTraitImmunities"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/spellDisruption.ts: spellEffectImmunity supplies explicit single/multiple versus area target shape",
+      "src/lib/rules/integration/skillDefenseEffects.ts: createSkillDefenseHandler supplies fixed single-target action limit"
+    ],
+    "testCandidate": "tests/rules-effects-venom-damage.cases.ts"
   },
   {
     "id": "detection.hide",
@@ -787,6 +1156,20 @@
     "stage": "defined"
   },
   {
+    "id": "effect.bound-dose-expiry",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/ownedDoseActivity.ts",
+      "symbol": "applyBoundDoseExpiration"
+    },
+    "testCandidate": "tests/rules-native-mutagen-drakeheart-staged.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/basicCombatState.ts: applies exact bound dose expiration",
+      "src/lib/rules/integration/ownedDoseActivity.ts: Final Surge source-bound cleanup",
+      "src/lib/rules/integration/reviewedSaveAbility.ts: paid owned save activity finalizes exact source dose"
+    ]
+  },
+  {
     "id": "effect.check-modifier",
     "stage": "integrated",
     "implementation": {
@@ -814,6 +1197,33 @@
       "src/lib/rules/integration/atomicEffectAction.ts: same lifecycle settlement",
       "src/lib/rules/integration/witchHexEffects.ts: free Cackle of compiled spell effects"
     ]
+  },
+  {
+    "id": "effect.component-checkpoint-inventory",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/effectComponentState.ts",
+      "symbol": "validateEffectComponentState"
+    },
+    "testCandidate": "tests/rules-paid-aura-cast.cases.ts"
+  },
+  {
+    "id": "effect.composition-branch",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/effectRegistry.ts",
+      "symbol": "EffectRegistry"
+    },
+    "testCandidate": "tests/rules-effect-composition.test.ts"
+  },
+  {
+    "id": "effect.composition-outcome",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/effectRegistry.ts",
+      "symbol": "EffectRegistry"
+    },
+    "testCandidate": "tests/rules-effect-composition.test.ts"
   },
   {
     "id": "effect.counteract",
@@ -848,6 +1258,15 @@
     "testCandidate": "tests/rules-effects-lifecycle.test.ts"
   },
   {
+    "id": "effect.hostile-action-expiry",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/hostileConditionExpiry.ts",
+      "symbol": "planHostileConditionExpiry"
+    },
+    "testCandidate": "tests/rules-atomic-strike.redirect.cases.ts"
+  },
+  {
     "id": "effect.inactive-owner-duration",
     "stage": "integrated",
     "implementation": {
@@ -858,6 +1277,39 @@
     "integrationEvidence": [
       "src/lib/rules/integration/boardTurnLifecycle.ts: skipped defeated initiative slots"
     ]
+  },
+  {
+    "id": "effect.lifecycle-subscription",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/lifecycleDispatch.ts",
+      "symbol": "LifecycleDispatch"
+    },
+    "testCandidate": "tests/rules-lifecycle-dispatch.test.ts"
+  },
+  {
+    "id": "effect.next-attack-fortune",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveNextAttackFortune.ts",
+      "symbol": "nativePrimitiveNextAttackFortune"
+    },
+    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/primitiveSpellBinding.ts: registered as effect.next-attack-fortune on the primitive native registry",
+      "scripts/primitive-spell-grouped.mjs: nextAttackFortuneProgramRow compiles Sure Strike from its published text",
+      "src/lib/rules/integration/nativePrimitiveSpellAttack.ts: spell attack rolls twice, ignores circumstance penalties, offers no Hero Point reroll and consumes the grant",
+      "src/lib/rules/integration/strikeCheck.ts + strikeChanges.ts: Strike fortune, flat-check bypass and consumption"
+    ]
+  },
+  {
+    "id": "effect.recipient-eligibility-gate",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/compiledRecipientEffect.ts",
+      "symbol": "registerCompiledRecipientPrimitives"
+    },
+    "testCandidate": "tests/rules-reviewed-effect-aura.test.ts"
   },
   {
     "id": "effect.summon-sustain",
@@ -954,12 +1406,110 @@
     ]
   },
   {
+    "id": "effect.target-outcome-authority",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/targetOutcomeEvidence.ts",
+      "symbol": "deriveTargetOutcomeState"
+    },
+    "testCandidate": "tests/rules-target-outcome-evidence.test.ts"
+  },
+  {
+    "id": "effect.target-outcome-history",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/effects/targetOutcomes.ts",
+      "symbol": "settleTargetOutcomeBoundary"
+    },
+    "testCandidate": "tests/rules-target-outcomes.test.ts"
+  },
+  {
+    "id": "effect.weapon-rune-upgrade",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveWeaponRuneUpgrade.ts",
+      "symbol": "nativePrimitiveWeaponRuneUpgrade"
+    },
+    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/primitiveSpellBinding.ts: registered as effect.weapon-rune-upgrade; the chosen weapon id comes from the cast choice",
+      "scripts/primitive-spell-grouped.mjs: weaponRuneProgramRow compiles Runic Weapon tiers from its published heightened text",
+      "src/lib/rules/integration/combatReadProjection.ts: Strikes read the upgraded potency and damage dice (effectiveRunicWeapon)",
+      "src/components/executeLegacyBoardSpell.ts: the board's weapon pick is the native cast choice"
+    ]
+  },
+  {
+    "id": "entity.owned-encounter-lifetime",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/ownedEncounterEntities.ts",
+      "symbol": "advanceOwnedEncounterEntities"
+    },
+    "testCandidate": "tests/additional-class-combat.cases.ts"
+  },
+  {
+    "id": "entity.owned-encounter-placement",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/ownedEncounterEntities.ts",
+      "symbol": "planOwnedEncounterEntities"
+    },
+    "testCandidate": "tests/additional-class-combat.cases.ts"
+  },
+  {
+    "id": "equipment.armor-class-composition",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/resolution/armorClass.ts",
+      "symbol": "composeArmorClass"
+    },
+    "testCandidate": "tests/rules-native-mutagen-drakeheart-staged.cases.ts",
+    "integrationEvidence": [
+      "src/lib/inventoryArmor.ts: knownArmorAC and verifiedWornArmorClassBasis",
+      "src/lib/rules/combat/statistics.ts: getEffectiveAC delegates typed armor composition"
+    ]
+  },
+  {
     "id": "equipment.armor-penalty",
     "stage": "defined"
   },
   {
     "id": "equipment.bulk",
     "stage": "defined"
+  },
+  {
+    "id": "equipment.carried-illumination",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/campaigns/sessionIllumination.ts",
+      "symbol": "sessionTorchPlan"
+    },
+    "testCandidate": "tests/rules-atomic-strike.party-equipment.cases.ts",
+    "integrationEvidence": [
+      "src/components/SessionIlluminationView.tsx: the expedition lights a torch from exact stock with a reachable fire starter and a free hand",
+      "src/lib/rules/integration/illumination.ts: carriedIlluminationLights projects the held emitter from the bearer's live position",
+      "src/lib/rules/combat/encounterInitialization.ts: a lit torch carries into the encounter and occupies a hand",
+      "src/lib/rules/integration/partyTorchGreenlight.ts: probeTorchIllumination is the census evidence for the Torch"
+    ]
+  },
+  {
+    "id": "equipment.contextual-worn-check",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/imports/wornItemModifiers.ts",
+      "symbol": "wornSkillModifiers"
+    },
+    "testCandidate": "tests/rules-worn-save-ownership.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/statistics.ts: actual skill and auditory Perception scopes use verified worn subtotal",
+      "src/lib/rules/exploration/untrainedImprovisation.ts: authored action context passed to worn item resolver",
+      "src/lib/rules/imports/wornSaveModifiers.ts: explicit auditory save trait scope",
+      "src/lib/rules/imports/wornSaveModifiers.ts: explicit outcome and magic facts, scoped defense DC selectors",
+      "src/lib/rules/combat/statistics.ts: real maneuver defense and rolled effect save context",
+      "src/lib/rules/integration/spellChecks.ts: actual spell magical provenance",
+      "src/lib/rules/integration/reviewedSaveAbility.ts: reviewed effect magical provenance",
+      "src/lib/rules/imports/wornSaveModifiers.ts: condition-outcome scope for Sun Goggles"
+    ]
   },
   {
     "id": "equipment.draw-stow",
@@ -980,8 +1530,30 @@
     "testCandidate": "tests/rules-basic-combat-actions.test.ts"
   },
   {
+    "id": "equipment.immutable-creation-energy",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/energyMutagenProfiles.ts",
+      "symbol": "createdEnergyChoice"
+    },
+    "testCandidate": "tests/rules-native-mutagen-deadweight-energy.cases.ts",
+    "integrationEvidence": [
+      "src/lib/inventoryState.ts: exact physical dose acquisition",
+      "src/lib/rules/integration/timedConsumableEffects.ts: validates and binds stored choice to recipient"
+    ]
+  },
+  {
     "id": "equipment.investment",
     "stage": "defined"
+  },
+  {
+    "id": "equipment.physical-instance-binding",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/actorSourceInventory.ts",
+      "symbol": "bindPhysicalWeaponSource"
+    },
+    "testCandidate": "tests/additional-class-construction.test.ts"
   },
   {
     "id": "equipment.player-ammunition",
@@ -1064,6 +1636,19 @@
     "stage": "defined"
   },
   {
+    "id": "feat.passive-capacity-probe",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/partyPassiveFeatGreenlight.ts",
+      "symbol": "probePassiveFeats"
+    },
+    "testCandidate": "tests/rules-atomic-strike.party-equipment.cases.ts",
+    "integrationEvidence": [
+      "scripts/run-session-enemy-audit.mjs: passive feat probes join the owned-action probes the census credits",
+      "src/lib/rules/spellcasting/preparation.ts: cantripLimit (Cantrip Expansion) is the capacity daily preparations read"
+    ]
+  },
+  {
     "id": "modifier.proficiency",
     "stage": "implemented",
     "implementation": {
@@ -1101,6 +1686,32 @@
       "src/lib/rules/integration/specialMovementChecks.ts: acquired Climb Speed uses the same native movement budget without a check",
       "src/lib/rules/integration/movementEntryConsequences.ts: controlled descent bypasses fall damage",
       "Scope: authored rope climbs and tactical fixed-speed Climb; taller rope falls and terrain-dependent alternative speeds remain limited"
+    ]
+  },
+  {
+    "id": "movement.completion-reaction",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/movementWindows.ts",
+      "symbol": "createMovementWindowHandler"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/boardMovementHandler.ts: opens completed voluntary move reaction window independently of departure reactions",
+      "src/lib/rules/integration/publishedScuttle.ts: source-owned Goblin Scuttle composes reaction debit and native Step geometry"
+    ],
+    "testCandidate": "tests/rules-movement-windows.test.ts"
+  },
+  {
+    "id": "movement.consecutive-strides",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/consecutiveStrideActivity.ts",
+      "symbol": "createConsecutiveStrideHandler"
+    },
+    "testCandidate": "tests/rules-native-mutagen-drakeheart-staged.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/basicCombatResolver.ts: registers shared consecutive Stride handler",
+      "src/lib/rules/integration/suddenCharge.ts: shared consecutive Stride preflight"
     ]
   },
   {
@@ -1225,6 +1836,39 @@
     ]
   },
   {
+    "id": "reaction.death-entity-placement",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/ownedDeathReaction.ts",
+      "symbol": "ordinaryDeathEvent"
+    },
+    "testCandidate": "tests/rules-atomic-strike.inevitable-return.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDamageWindows.ts: settled direct enemy death publishes optional reaction window",
+      "src/lib/rules/integration/strikeDefensiveReactions.ts: existing reaction driver offers exact owned source",
+      "src/lib/rules/integration/strikeChanges.ts: deterministic reaction debit and shared owned placement",
+      "src/lib/rules/integration/basicCombatActions.ts: pending death evidence validated on resume",
+      "src/lib/rules/integration/encounterCheckpoint.ts: pending death evidence validated on import",
+      "src/lib/rules/integration/nativeDamageWindows.ts: ordered post-death response and deterministic replay",
+      "src/lib/rules/integration/atomicSpellSave.ts: actual direct-save lethal damage settlement and receipt replay"
+    ]
+  },
+  {
+    "id": "reaction.manipulate-ranged-window",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/manipulateReactionDriver.ts",
+      "symbol": "createManipulateReactionDriver"
+    },
+    "testCandidate": "tests/rules-atomic-strike.enemy-greenlight.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/equipmentActions.ts: Interact (Draw, Reload) opens the Manipulate window",
+      "src/lib/rules/integration/rangedStrikeTrigger.ts: ordinary ranged Strikes open the ranged-attack window",
+      "src/lib/rules/integration/spellCastReaction.ts: primitive spell casts open it for Manipulate spells and ranged spell attacks; a critical hit disrupts a Manipulate cast",
+      "src/lib/rules/integration/partyCastReactionGreenlight.ts: census probe of the casting trigger"
+    ]
+  },
+  {
     "id": "resource.cost",
     "stage": "implemented",
     "implementation": {
@@ -1232,6 +1876,24 @@
       "symbol": "spendResources"
     },
     "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+  },
+  {
+    "id": "resource.daily-owned-pools",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/dailyOwnedResources.ts",
+      "symbol": "reconcileDailyOwnedResources"
+    },
+    "testCandidate": "tests/additional-class-construction.test.ts"
+  },
+  {
+    "id": "resource.focus-point-restriction",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/spellcasting/castOptions.ts",
+      "symbol": "focusPointsAvailableForSpell"
+    },
+    "testCandidate": "tests/character-advancement-necromancer.cases.ts"
   },
   {
     "id": "resource.frequency",
@@ -1269,6 +1931,21 @@
     "stage": "defined"
   },
   {
+    "id": "spell.attack-variant-choice",
+    "stage": "integrated",
+    "implementation": {
+      "path": "scripts/primitive-spell-variants.mjs",
+      "symbol": "variantAttackRow"
+    },
+    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/primitiveSpellProfile.ts: chosen variant selects its program and range (variantRanges)",
+      "src/lib/compendium/primitiveSpellDisplay.ts: hostile cantrip variants offered as cast choices",
+      "src/lib/rules/integration/spellbookGreenlight.ts: every variant probed natively",
+      "src/data/compendium/primitive-spell-actions.json: Ignition, Telekinetic Projectile, Needle Darts"
+    ]
+  },
+  {
     "id": "spell.cast",
     "stage": "defined"
   },
@@ -1284,6 +1961,32 @@
   {
     "id": "spell.incapacitation",
     "stage": "defined"
+  },
+  {
+    "id": "spell.weapon-cast-choice",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/compendium/primitiveSpellDisplay.ts",
+      "symbol": "requiresPrimitiveWeaponChoice"
+    },
+    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/primitiveSpellProfile.ts: chosenWeaponId from programChoice; no choice, no program",
+      "src/lib/rules/integration/spellCastResources.ts: planCastExecution requires the weapon choice"
+    ]
+  },
+  {
+    "id": "strike.published-ranged-admission",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/strikeTraitAdmission.ts",
+      "symbol": "ownedPublishedRangedAuthority"
+    },
+    "testCandidate": "tests/rules-atomic-strike.party-equipment.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeWeaponCapability.ts: player ranged weapons matching their pinned source admit propulsive and reload traits",
+      "src/lib/inventoryWeapon.ts: propulsive Strength is projected into the weapon damage bonus"
+    ]
   },
   {
     "id": "target.area",
@@ -1482,696 +2185,6 @@
       "src/lib/rules/integration/combatConditionGrants.ts: linked condition settlement",
       "src/lib/rules/integration/combatDamage.ts: active shared current HP baseline",
       "src/lib/rules/integration/combatHealing.ts: same active shared current HP baseline"
-    ]
-  },
-  {
-    "id": "composition.sequence",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/core/effectRegistry.ts",
-      "symbol": "EffectRegistry"
-    },
-    "testCandidate": "tests/rules-primitive-native-binding.test.ts"
-  },
-  {
-    "id": "composition.branch",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/core/effectRegistry.ts",
-      "symbol": "EffectRegistry"
-    },
-    "testCandidate": "tests/rules-primitive-native-binding.test.ts"
-  },
-  {
-    "id": "composition.target-fanout",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/core/effectRegistry.ts",
-      "symbol": "EffectRegistry"
-    },
-    "testCandidate": "tests/rules-effect-composition.test.ts"
-  },
-  {
-    "id": "composition.shared-roll",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/integration/saveOutcomeBatch.ts",
-      "symbol": "composeSaveBatch"
-    },
-    "testCandidate": "tests/rules-native-roll-immunity.cases.ts"
-  },
-  {
-    "id": "composition.source-reference",
-    "stage": "defined"
-  },
-  {
-    "id": "composition.prose-review",
-    "stage": "defined"
-  },
-  {
-    "id": "composition.value-binding",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/integration/reviewedPrimitiveValues.ts",
-      "symbol": "bindReviewedNumericValue"
-    },
-    "testCandidate": "tests/rules-primitive-interface.cases.ts"
-  },
-  {
-    "id": "composition.choice",
-    "stage": "defined"
-  },
-  {
-    "id": "composition.predicate",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/core/runtimeOwnership.ts",
-      "symbol": "evaluateRuntimePredicate"
-    },
-    "testCandidate": "tests/rules-primitive-interface.cases.ts"
-  },
-  {
-    "id": "composition.event-trigger",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/core/lifecycleDispatch.ts",
-      "symbol": "LifecycleDispatch"
-    },
-    "testCandidate": "tests/rules-reviewed-lifecycle-effects.cases.ts"
-  },
-  {
-    "id": "composition.instance-state",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/effects/effectComponentState.ts",
-      "symbol": "validateEffectComponentState"
-    }
-  },
-  {
-    "id": "composition.target-history",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/effects/targetOutcomeEvidence.ts",
-      "symbol": "deriveTargetOutcomeState"
-    }
-  },
-  {
-    "id": "composition.zone",
-    "stage": "defined"
-  },
-  {
-    "id": "composition.grant",
-    "stage": "defined"
-  },
-  {
-    "id": "composition.suppression",
-    "stage": "defined"
-  },
-  {
-    "id": "composition.roll-option",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/core/runtimeRollOptions.ts",
-      "symbol": "projectOwnedRollOptions"
-    }
-  },
-  {
-    "id": "composition.derived-mutation",
-    "stage": "defined"
-  },
-  {
-    "id": "composition.item-mutation",
-    "stage": "defined"
-  },
-  {
-    "id": "composition.damage-adjustment",
-    "stage": "defined"
-  },
-  {
-    "id": "composition.check-adjustment",
-    "stage": "defined"
-  },
-  {
-    "id": "composition.spawn",
-    "stage": "defined"
-  },
-  {
-    "id": "composition.teleport",
-    "stage": "defined"
-  },
-  {
-    "id": "composition.transform",
-    "stage": "defined"
-  },
-  {
-    "id": "composition.inventory-mutation",
-    "stage": "defined"
-  },
-  {
-    "id": "composition.action-restriction",
-    "stage": "defined"
-  },
-  {
-    "id": "composition.immunity-window",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/effects/temporaryImmunity.ts",
-      "symbol": "grantTemporaryImmunityFromTemplate"
-    },
-    "testCandidate": "tests/rules-native-roll-immunity.cases.ts"
-  },
-  {
-    "id": "composition.time-cost",
-    "stage": "defined"
-  },
-  {
-    "id": "composition.rank-mode",
-    "stage": "defined"
-  },
-  {
-    "id": "composition.target-eligibility",
-    "stage": "defined"
-  },
-  {
-    "id": "composition.unknown-rule",
-    "stage": "defined"
-  },
-  {
-    "id": "composition.counter",
-    "stage": "defined"
-  },
-  {
-    "id": "composition.checkpoint",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/effects/effectComponentState.ts",
-      "symbol": "validateEffectComponentState"
-    }
-  },
-  {
-    "id": "composition.preview",
-    "stage": "defined"
-  },
-  {
-    "id": "action.disrupt",
-    "stage": "defined"
-  },
-  {
-    "id": "composition.attitude",
-    "stage": "defined"
-  },
-  {
-    "id": "composition.knowledge-state",
-    "stage": "defined"
-  },
-  {
-    "id": "effect.component-checkpoint-inventory",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/effects/effectComponentState.ts",
-      "symbol": "validateEffectComponentState"
-    },
-    "testCandidate": "tests/rules-paid-aura-cast.cases.ts"
-  },
-  {
-    "id": "effect.composition-branch",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/core/effectRegistry.ts",
-      "symbol": "EffectRegistry"
-    },
-    "testCandidate": "tests/rules-effect-composition.test.ts"
-  },
-  {
-    "id": "effect.composition-outcome",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/core/effectRegistry.ts",
-      "symbol": "EffectRegistry"
-    },
-    "testCandidate": "tests/rules-effect-composition.test.ts"
-  },
-  {
-    "id": "effect.lifecycle-subscription",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/core/lifecycleDispatch.ts",
-      "symbol": "LifecycleDispatch"
-    },
-    "testCandidate": "tests/rules-lifecycle-dispatch.test.ts"
-  },
-  {
-    "id": "effect.recipient-eligibility-gate",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/integration/compiledRecipientEffect.ts",
-      "symbol": "registerCompiledRecipientPrimitives"
-    },
-    "testCandidate": "tests/rules-reviewed-effect-aura.test.ts"
-  },
-  {
-    "id": "effect.target-outcome-authority",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/effects/targetOutcomeEvidence.ts",
-      "symbol": "deriveTargetOutcomeState"
-    },
-    "testCandidate": "tests/rules-target-outcome-evidence.test.ts"
-  },
-  {
-    "id": "effect.target-outcome-history",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/effects/targetOutcomes.ts",
-      "symbol": "settleTargetOutcomeBoundary"
-    },
-    "testCandidate": "tests/rules-target-outcomes.test.ts"
-  },
-  {
-    "id": "check.class-dc-save",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/integration/nativePrimitiveSave.ts",
-      "symbol": "nativePrimitiveSave"
-    },
-    "testCandidate": "tests/rules-primitive-class-save.cases.ts"
-  },
-  {
-    "id": "action.restricted-reaction-grant",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/integration/combatReactionDebit.ts",
-      "symbol": "grantRestrictedReaction"
-    },
-    "testCandidate": "tests/rules-restricted-reaction.cases.ts"
-  },
-  {
-    "id": "action.restricted-reaction-debit",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/integration/combatReactionDebit.ts",
-      "symbol": "spendRestrictedReaction"
-    },
-    "testCandidate": "tests/rules-restricted-reaction.cases.ts"
-  },
-  {
-    "id": "action.delegated-child",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/core/delegatedChild.ts",
-      "symbol": "delegatedChildCost"
-    },
-    "testCandidate": "tests/rules-core.test.ts"
-  },
-  {
-    "id": "damage.recipient-redirection",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/integration/damageRedirection.ts",
-      "symbol": "redirectDamageRecipient"
-    },
-    "testCandidate": "tests/rules-atomic-strike.redirect.cases.ts"
-  },
-  {
-    "id": "effect.hostile-action-expiry",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/integration/hostileConditionExpiry.ts",
-      "symbol": "planHostileConditionExpiry"
-    },
-    "testCandidate": "tests/rules-atomic-strike.redirect.cases.ts"
-  },
-  {
-    "id": "entity.owned-encounter-placement",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/integration/ownedEncounterEntities.ts",
-      "symbol": "planOwnedEncounterEntities"
-    },
-    "testCandidate": "tests/additional-class-combat.cases.ts"
-  },
-  {
-    "id": "entity.owned-encounter-lifetime",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/integration/ownedEncounterEntities.ts",
-      "symbol": "advanceOwnedEncounterEntities"
-    },
-    "testCandidate": "tests/additional-class-combat.cases.ts"
-  },
-  {
-    "id": "equipment.physical-instance-binding",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/integration/actorSourceInventory.ts",
-      "symbol": "bindPhysicalWeaponSource"
-    },
-    "testCandidate": "tests/additional-class-construction.test.ts"
-  },
-  {
-    "id": "resource.daily-owned-pools",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/integration/dailyOwnedResources.ts",
-      "symbol": "reconcileDailyOwnedResources"
-    },
-    "testCandidate": "tests/additional-class-construction.test.ts"
-  },
-  {
-    "id": "affliction.stage-damage",
-    "stage": "integrated",
-    "implementation": {
-      "path": "src/lib/rules/integration/afflictionComposition.ts",
-      "symbol": "rollAfflictionStageDamage"
-    },
-    "integrationEvidence": [
-      "src/lib/rules/integration/strikeAffliction.ts: settleExposure delegates stage packets to applyCombatDamage",
-      "src/lib/rules/integration/afflictionConditions.ts: caller-owned stage damage port",
-      "src/lib/campaigns/campaignAfflictions.ts: planCampaignAfflictionAdvance delegates mitigation and vitality",
-      "src/lib/rules/integration/reviewedSaveAbility.ts: occupied-space failed saves use shared settleExposure inside save batch recovery tape"
-    ],
-    "testCandidate": "tests/rules-effects-venom-damage.cases.ts"
-  },
-  {
-    "id": "equipment.armor-class-composition",
-    "stage": "integrated",
-    "implementation": {
-      "path": "src/lib/rules/resolution/armorClass.ts",
-      "symbol": "composeArmorClass"
-    },
-    "testCandidate": "tests/rules-native-mutagen-drakeheart-staged.cases.ts",
-    "integrationEvidence": [
-      "src/lib/inventoryArmor.ts: knownArmorAC and verifiedWornArmorClassBasis",
-      "src/lib/rules/combat/statistics.ts: getEffectiveAC delegates typed armor composition"
-    ]
-  },
-  {
-    "id": "movement.consecutive-strides",
-    "stage": "integrated",
-    "implementation": {
-      "path": "src/lib/rules/integration/consecutiveStrideActivity.ts",
-      "symbol": "createConsecutiveStrideHandler"
-    },
-    "testCandidate": "tests/rules-native-mutagen-drakeheart-staged.cases.ts",
-    "integrationEvidence": [
-      "src/lib/rules/integration/basicCombatResolver.ts: registers shared consecutive Stride handler",
-      "src/lib/rules/integration/suddenCharge.ts: shared consecutive Stride preflight"
-    ]
-  },
-  {
-    "id": "effect.bound-dose-expiry",
-    "stage": "integrated",
-    "implementation": {
-      "path": "src/lib/rules/integration/ownedDoseActivity.ts",
-      "symbol": "applyBoundDoseExpiration"
-    },
-    "testCandidate": "tests/rules-native-mutagen-drakeheart-staged.cases.ts",
-    "integrationEvidence": [
-      "src/lib/rules/integration/basicCombatState.ts: applies exact bound dose expiration",
-      "src/lib/rules/integration/ownedDoseActivity.ts: Final Surge source-bound cleanup",
-      "src/lib/rules/integration/reviewedSaveAbility.ts: paid owned save activity finalizes exact source dose"
-    ]
-  },
-  {
-    "id": "check.movement-outcome-save-context",
-    "stage": "integrated",
-    "implementation": {
-      "path": "src/lib/rules/integration/deadweightMutagenRules.ts",
-      "symbol": "movementSaveContext"
-    },
-    "testCandidate": "tests/rules-native-mutagen-deadweight-energy.cases.ts",
-    "integrationEvidence": [
-      "src/lib/rules/integration/spellChecks.ts: authored save outcomes identify forced movement and Prone",
-      "src/lib/rules/integration/reviewedSaveAbility.ts: reviewed save batches supply movement outcome context",
-      "src/lib/rules/combat/statistics.ts: worn defenses reuse outcome context",
-      "src/lib/rules/integration/deadweightMutagenRules.ts: authored outcome condition names exposed for contextual saves"
-    ]
-  },
-  {
-    "id": "equipment.immutable-creation-energy",
-    "stage": "integrated",
-    "implementation": {
-      "path": "src/lib/rules/integration/energyMutagenProfiles.ts",
-      "symbol": "createdEnergyChoice"
-    },
-    "testCandidate": "tests/rules-native-mutagen-deadweight-energy.cases.ts",
-    "integrationEvidence": [
-      "src/lib/inventoryState.ts: exact physical dose acquisition",
-      "src/lib/rules/integration/timedConsumableEffects.ts: validates and binds stored choice to recipient"
-    ]
-  },
-  {
-    "id": "damage.persistent-tick-resistance",
-    "stage": "integrated",
-    "implementation": {
-      "path": "src/lib/rules/integration/timedConsumableEffects.ts",
-      "symbol": "timedPersistentDamageResistance"
-    },
-    "testCandidate": "tests/rules-native-mutagen-deadweight-energy.cases.ts",
-    "integrationEvidence": [
-      "src/lib/rules/integration/combatDamageMitigation.ts: only source-matched persistent tick defenses",
-      "src/lib/rules/integration/persistentDamage.ts: Blood Booster recovery DC"
-    ]
-  },
-  {
-    "id": "equipment.contextual-worn-check",
-    "stage": "integrated",
-    "implementation": {
-      "path": "src/lib/rules/imports/wornItemModifiers.ts",
-      "symbol": "wornSkillModifiers"
-    },
-    "testCandidate": "tests/rules-worn-save-ownership.test.ts",
-    "integrationEvidence": [
-      "src/lib/rules/combat/statistics.ts: actual skill and auditory Perception scopes use verified worn subtotal",
-      "src/lib/rules/exploration/untrainedImprovisation.ts: authored action context passed to worn item resolver",
-      "src/lib/rules/imports/wornSaveModifiers.ts: explicit auditory save trait scope",
-      "src/lib/rules/imports/wornSaveModifiers.ts: explicit outcome and magic facts, scoped defense DC selectors",
-      "src/lib/rules/combat/statistics.ts: real maneuver defense and rolled effect save context",
-      "src/lib/rules/integration/spellChecks.ts: actual spell magical provenance",
-      "src/lib/rules/integration/reviewedSaveAbility.ts: reviewed effect magical provenance",
-      "src/lib/rules/imports/wornSaveModifiers.ts: condition-outcome scope for Sun Goggles"
-    ]
-  },
-  {
-    "id": "spell.attack-variant-choice",
-    "stage": "integrated",
-    "implementation": {
-      "path": "scripts/primitive-spell-variants.mjs",
-      "symbol": "variantAttackRow"
-    },
-    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
-    "integrationEvidence": [
-      "src/lib/rules/integration/primitiveSpellProfile.ts: chosen variant selects its program and range (variantRanges)",
-      "src/lib/compendium/primitiveSpellDisplay.ts: hostile cantrip variants offered as cast choices",
-      "src/lib/rules/integration/spellbookGreenlight.ts: every variant probed natively",
-      "src/data/compendium/primitive-spell-actions.json: Ignition, Telekinetic Projectile, Needle Darts"
-    ]
-  },
-  {
-    "id": "check.spell-attack",
-    "stage": "integrated",
-    "implementation": {
-      "path": "src/lib/rules/integration/nativePrimitiveSpellAttack.ts",
-      "symbol": "nativePrimitiveSpellAttack"
-    },
-    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
-    "integrationEvidence": [
-      "src/lib/rules/core/primitiveCompositionCompiler.mjs: check.roll attack with ranged or melee range mode",
-      "src/lib/rules/integration/spellGreenlight.ts: Hero Point fortune window and settlement probed"
-    ]
-  },
-  {
-    "id": "damage.persistent-rank-amount",
-    "stage": "integrated",
-    "implementation": {
-      "path": "scripts/primitive-spell-grouped.mjs",
-      "symbol": "groupedDamageProgram"
-    },
-    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
-    "integrationEvidence": [
-      "src/data/compendium/primitive-spell-actions.json: Needle Darts critical bleed equal to spell rank"
-    ]
-  },
-  {
-    "id": "effect.next-attack-fortune",
-    "stage": "integrated",
-    "implementation": {
-      "path": "src/lib/rules/integration/nativePrimitiveNextAttackFortune.ts",
-      "symbol": "nativePrimitiveNextAttackFortune"
-    },
-    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
-    "integrationEvidence": [
-      "src/lib/rules/integration/primitiveSpellBinding.ts: registered as effect.next-attack-fortune on the primitive native registry",
-      "scripts/primitive-spell-grouped.mjs: nextAttackFortuneProgramRow compiles Sure Strike from its published text",
-      "src/lib/rules/integration/nativePrimitiveSpellAttack.ts: spell attack rolls twice, ignores circumstance penalties, offers no Hero Point reroll and consumes the grant",
-      "src/lib/rules/integration/strikeCheck.ts + strikeChanges.ts: Strike fortune, flat-check bypass and consumption"
-    ]
-  },
-  {
-    "id": "effect.weapon-rune-upgrade",
-    "stage": "integrated",
-    "implementation": {
-      "path": "src/lib/rules/integration/nativePrimitiveWeaponRuneUpgrade.ts",
-      "symbol": "nativePrimitiveWeaponRuneUpgrade"
-    },
-    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
-    "integrationEvidence": [
-      "src/lib/rules/integration/primitiveSpellBinding.ts: registered as effect.weapon-rune-upgrade; the chosen weapon id comes from the cast choice",
-      "scripts/primitive-spell-grouped.mjs: weaponRuneProgramRow compiles Runic Weapon tiers from its published heightened text",
-      "src/lib/rules/integration/combatReadProjection.ts: Strikes read the upgraded potency and damage dice (effectiveRunicWeapon)",
-      "src/components/executeLegacyBoardSpell.ts: the board's weapon pick is the native cast choice"
-    ]
-  },
-  {
-    "id": "spell.weapon-cast-choice",
-    "stage": "integrated",
-    "implementation": {
-      "path": "src/lib/compendium/primitiveSpellDisplay.ts",
-      "symbol": "requiresPrimitiveWeaponChoice"
-    },
-    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
-    "integrationEvidence": [
-      "src/lib/rules/integration/primitiveSpellProfile.ts: chosenWeaponId from programChoice; no choice, no program",
-      "src/lib/rules/integration/spellCastResources.ts: planCastExecution requires the weapon choice"
-    ]
-  },
-  {
-    "id": "strike.published-ranged-admission",
-    "stage": "integrated",
-    "implementation": {
-      "path": "src/lib/rules/integration/strikeTraitAdmission.ts",
-      "symbol": "ownedPublishedRangedAuthority"
-    },
-    "testCandidate": "tests/rules-atomic-strike.party-equipment.cases.ts",
-    "integrationEvidence": [
-      "src/lib/rules/integration/strikeWeaponCapability.ts: player ranged weapons matching their pinned source admit propulsive and reload traits",
-      "src/lib/inventoryWeapon.ts: propulsive Strength is projected into the weapon damage bonus"
-    ]
-  },
-  {
-    "id": "reaction.manipulate-ranged-window",
-    "stage": "integrated",
-    "implementation": {
-      "path": "src/lib/rules/integration/manipulateReactionDriver.ts",
-      "symbol": "createManipulateReactionDriver"
-    },
-    "testCandidate": "tests/rules-atomic-strike.enemy-greenlight.cases.ts",
-    "integrationEvidence": [
-      "src/lib/rules/integration/equipmentActions.ts: Interact (Draw, Reload) opens the Manipulate window",
-      "src/lib/rules/integration/rangedStrikeTrigger.ts: ordinary ranged Strikes open the ranged-attack window",
-      "src/lib/rules/integration/spellCastReaction.ts: primitive spell casts open it for Manipulate spells and ranged spell attacks; a critical hit disrupts a Manipulate cast",
-      "src/lib/rules/integration/partyCastReactionGreenlight.ts: census probe of the casting trigger"
-    ]
-  },
-  {
-    "id": "feat.passive-capacity-probe",
-    "stage": "integrated",
-    "implementation": {
-      "path": "src/lib/rules/integration/partyPassiveFeatGreenlight.ts",
-      "symbol": "probePassiveFeats"
-    },
-    "testCandidate": "tests/rules-atomic-strike.party-equipment.cases.ts",
-    "integrationEvidence": [
-      "scripts/run-session-enemy-audit.mjs: passive feat probes join the owned-action probes the census credits",
-      "src/lib/rules/spellcasting/preparation.ts: cantripLimit (Cantrip Expansion) is the capacity daily preparations read"
-    ]
-  },
-  {
-    "id": "equipment.carried-illumination",
-    "stage": "integrated",
-    "implementation": {
-      "path": "src/lib/campaigns/sessionIllumination.ts",
-      "symbol": "sessionTorchPlan"
-    },
-    "testCandidate": "tests/rules-atomic-strike.party-equipment.cases.ts",
-    "integrationEvidence": [
-      "src/components/SessionIlluminationView.tsx: the expedition lights a torch from exact stock with a reachable fire starter and a free hand",
-      "src/lib/rules/integration/illumination.ts: carriedIlluminationLights projects the held emitter from the bearer's live position",
-      "src/lib/rules/combat/encounterInitialization.ts: a lit torch carries into the encounter and occupies a hand",
-      "src/lib/rules/integration/partyTorchGreenlight.ts: probeTorchIllumination is the census evidence for the Torch"
-    ]
-  },
-  {
-    "id": "movement.completion-reaction",
-    "stage": "integrated",
-    "implementation": {
-      "path": "src/lib/rules/integration/movementWindows.ts",
-      "symbol": "createMovementWindowHandler"
-    },
-    "integrationEvidence": [
-      "src/lib/rules/integration/boardMovementHandler.ts: opens completed voluntary move reaction window independently of departure reactions",
-      "src/lib/rules/integration/publishedScuttle.ts: source-owned Goblin Scuttle composes reaction debit and native Step geometry"
-    ],
-    "testCandidate": "tests/rules-movement-windows.test.ts"
-  },
-  {
-    "id": "affliction.area-exposure",
-    "stage": "integrated",
-    "implementation": {
-      "path": "src/lib/rules/integration/reviewedSaveAbilitySettlement.ts",
-      "symbol": "settleReviewedSaveAbilityOutcome"
-    },
-    "integrationEvidence": [
-      "src/lib/rules/integration/publishedMonsterSaveAbilities.ts: bindSwarmSave routes pinned swarm abilities through native save transaction",
-      "src/lib/rules/integration/reviewedSaveAbility.ts: planReviewedSaveAbilityTargets selects overlapping hostile footprints",
-      "src/lib/rules/integration/reviewedSaveAbilitySettlement.ts: settleReviewedSaveAbilityOutcome composes secondary Fortitude exposure and replay dice"
-    ],
-    "testCandidate": "tests/rules-effects-venom-damage.cases.ts"
-  },
-  {
-    "id": "affliction.poison-reservoir",
-    "stage": "integrated",
-    "implementation": {
-      "path": "src/lib/rules/integration/strikeAffliction.ts",
-      "symbol": "reservoirWeapon"
-    },
-    "integrationEvidence": [
-      "src/lib/rules/integration/strikeDamageCompletion.ts: completed injury damage gates single reservoir dose consumption",
-      "src/lib/rules/integration/basicCombatRegistry.ts: register paid refill using existing weapon.ready handler",
-      "src/lib/rules/combat/enemyAI.ts: consider refill before another bite"
-    ],
-    "testCandidate": "tests/rules-effects-venom-damage.cases.ts"
-  },
-  {
-    "id": "resource.focus-point-restriction",
-    "stage": "implemented",
-    "implementation": {
-      "path": "src/lib/rules/spellcasting/castOptions.ts",
-      "symbol": "focusPointsAvailableForSpell"
-    },
-    "testCandidate": "tests/character-advancement-necromancer.cases.ts"
-  },
-  {
-    "id": "damage.immunity-suppression",
-    "stage": "integrated",
-    "implementation": {
-      "path": "src/lib/rules/effects/damageImmunitySuppression.ts",
-      "symbol": "projectDamageImmunities"
-    },
-    "testCandidate": "tests/character-advancement-necromancer-grave-spells.cases.ts",
-    "integrationEvidence": [
-      "src/lib/damagePackets.ts: shared ordinary packet and persistent damage immunity admission",
-      "src/lib/rules/imports/monsterDamageDefenses.ts: reviewed exact-source packet immunity projection",
-      "src/lib/rules/integration/elapsedConditions.ts: absolute elapsed expiry and encounter carry",
-      "src/lib/rules/integration/thrallSaveActivities.ts: exact Blood Infusion save outcome grants suppression before persistent damage"
-    ]
-  },
-  {
-    "id": "reaction.death-entity-placement",
-    "stage": "integrated",
-    "implementation": {
-      "path": "src/lib/rules/integration/ownedDeathReaction.ts",
-      "symbol": "ordinaryDeathEvent"
-    },
-    "testCandidate": "tests/rules-atomic-strike.inevitable-return.cases.ts",
-    "integrationEvidence": [
-      "src/lib/rules/integration/strikeDamageWindows.ts: settled direct enemy death publishes optional reaction window",
-      "src/lib/rules/integration/strikeDefensiveReactions.ts: existing reaction driver offers exact owned source",
-      "src/lib/rules/integration/strikeChanges.ts: deterministic reaction debit and shared owned placement",
-      "src/lib/rules/integration/basicCombatActions.ts: pending death evidence validated on resume",
-      "src/lib/rules/integration/encounterCheckpoint.ts: pending death evidence validated on import",
-      "src/lib/rules/integration/nativeDamageWindows.ts: ordered post-death response and deterministic replay",
-      "src/lib/rules/integration/atomicSpellSave.ts: actual direct-save lethal damage settlement and receipt replay"
     ]
   }
 ]
