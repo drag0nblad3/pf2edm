@@ -19,7 +19,7 @@ import {spellCastingIssue,spellDisruptionRequirement} from './spellDisruption';
 
 import {CONSUME_THRALL} from './dailyOwnedResources';
 export {CONSUME_THRALL} from './dailyOwnedResources';
-export {COMMAND_THRALL,THRALL_CHARGE,DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR,LIFE_TAP} from './thrallLifecycle';
+export {COMMAND_THRALL,THRALL_CHARGE,DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR,LIFE_TAP,BLOOD_INFUSION} from './thrallLifecycle';
 const command=COMMAND_THRALL;
 type Geometry={encounter:CombatEncounterData;tileMap:Map<string,GridTile>};
 type CommandRequest={ownerId:string;turnOwnerId:string;thrallId:string;encounterId:string};

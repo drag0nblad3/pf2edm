@@ -2100,5 +2100,20 @@
       "symbol": "focusPointsAvailableForSpell"
     },
     "testCandidate": "tests/character-advancement-necromancer.cases.ts"
+  },
+  {
+    "id": "damage.immunity-suppression",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/damageImmunitySuppression.ts",
+      "symbol": "projectDamageImmunities"
+    },
+    "testCandidate": "tests/character-advancement-necromancer-grave-spells.cases.ts",
+    "integrationEvidence": [
+      "src/lib/damagePackets.ts: shared ordinary packet and persistent damage immunity admission",
+      "src/lib/rules/imports/monsterDamageDefenses.ts: reviewed exact-source packet immunity projection",
+      "src/lib/rules/integration/elapsedConditions.ts: absolute elapsed expiry and encounter carry",
+      "src/lib/rules/integration/thrallSaveActivities.ts: exact Blood Infusion save outcome grants suppression before persistent damage"
+    ]
   }
 ]
