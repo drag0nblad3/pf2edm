@@ -1,3 +1,4 @@
+import {publishedAffliction} from '../imports/publishedAfflictions';
 import {bindPublishedPenaltySave,FILTH_WAVE_ACTION} from './publishedPenaltySave';
 import type {Combatant,EnemyAbility} from '../../../types/pf2e';
 import type {ActionRequest,RandomSource,ReactionDecision,Json} from '../core/contracts';
@@ -21,6 +22,25 @@ type CatalogRecord={id:string;parentId:string;name:string;slug:string|null;level
 const records=catalog.records as unknown as CatalogRecord[];
 const actionId=(r:CatalogRecord)=>PUBLISHED_MONSTER_SAVE_PREFIX+r.parentId+'/'+slug(r);
 const byAction=new Map(records.map(r=>[actionId(r),r]));
+const swarmRows=[{root:'pathfinder-monster-core:NcYbJS5PWBGdNDqh',level:0,dc:14,formula:'1d4'},{root:'pathfinder-monster-core:6wPW2dvpt86Ou6bL',level:1,dc:17,formula:'1d6'}] as const;
+const swarmAction=(root:string)=>PUBLISHED_MONSTER_SAVE_PREFIX+root+'/swarming-bites';
+function bindSwarmSave(actor:Combatant,id:string,g:SaveAbilityGeometry):ReviewedSaveAbility|undefined{
+ const row=swarmRows.find(r=>swarmAction(r.root)===id);
+ if(!row||actor.side!=='enemy'||actor.level!==row.level||!actor.traits?.includes('swarm'))return;
+ const placed=g.encounter.enemies.filter(e=>e.id===actor.sourceEnemyId);
+ if(placed.length!==1||placed[0].compendiumId!==row.root||placed[0].level!==row.level||placed[0].appliedTemplate||templateForCreature(placed[0],g.encounter.creatureTemplates,'none')!=='none'||actor.id!=='comb-en-'+placed[0].id+'-'+g.encounter.enemies.indexOf(placed[0]))return;
+ const b=publishedAffliction(row.root),root=lookupCreature(row.root);
+ if(!b||!('abilityItemId' in b.source)||!root)return;
+ const expected=root.abilities.filter(a=>a.name==='Swarming Bites'&&a.action==='action'&&a.actions===1&&a.traits.length===0);
+ const authored=placed[0].abilities.filter(a=>a.name==='Swarming Bites'),owned=actor.abilities?.filter(a=>a.name==='Swarming Bites')??[];
+ if(expected.length!==1||authored.length!==1||owned.length!==1||!same(authored[0],owned[0])||owned[0].actions!==1||owned[0].type!=='manual'||owned[0].description!=='Published rule (manual unless separately automated): '+expected[0].text)return;
+ const venom=root.abilities.filter(a=>a.action==='passive'&&a.traits.includes(b.review.definition.kind));
+ if(venom.length!==1)return;
+ const passive=actor.abilities?.filter(a=>a.name===venom[0].name)??[],placedPassive=placed[0].abilities.filter(a=>a.name===venom[0].name);
+ if(passive.length!==1||placedPassive.length!==1||!same(passive[0],placedPassive[0])||passive[0].type!=='passive'||passive[0].description!=='Published rule (manual unless separately automated): '+venom[0].text)return;
+ const sourceItemId=b.source.rootId+'/item:'+b.source.itemId;
+ return {id,source:{id,kind:'creature',name:'Swarming Bites',origin:row.root},revision:catalog.revision,fingerprint:JSON.stringify([b.source,expected[0].text,row]),creatureId:placed[0].id,nativeAbility:owned[0],review:'complete',actions:1,traits:[],save:'reflex',dc:row.dc,magical:false,target:{kind:'area',shape:'emanation',rangeFt:5,sizeFt:5,includeOrigin:false},damage:[{formula:row.formula,type:'piercing'}],frequency:'unlimited',occupiedAffliction:{sourceItemId},outcomes:{criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0.5,conditions:[]},failure:{damageMultiplier:1,conditions:[]},criticalFailure:{damageMultiplier:2,conditions:[]}}};
+}
 
 /** Default-on (AGENTS.md plan step 3): every bestiary save ability the
  * generic Foundry reader consumed in full (runtime-monster-save-abilities.json,
@@ -34,6 +54,7 @@ export function bindPublishedMonsterSave(actor:Combatant,id:string,g:SaveAbility
  if(id.startsWith(ENEMY_SAVE_CANTRIP_PREFIX))return bindEnemySaveCantrip(actor,id,g);
  if(id.startsWith(AUTHORED_MONSTER_SAVE_PREFIX))return bindAuthoredMonsterSave(actor,id,g);
  if(id===FILTH_WAVE_ACTION)return bindPublishedPenaltySave(actor,id,g);
+ if(swarmRows.some(r=>swarmAction(r.root)===id))return bindSwarmSave(actor,id,g);
  const row=byAction.get(id);
  if(!row||actor.side!=='enemy'||!actor.sourceEnemyId)return;
  const matches=g.encounter.enemies.filter(e=>e.id===actor.sourceEnemyId);
@@ -149,7 +170,7 @@ export function* publishedMonsterSaveCandidates(snapshot:RuleSnapshot<Combatant[
  const placed=g.encounter.enemies.find(e=>e.id===actor.sourceEnemyId);
  const authored=placed&&!placed.compendiumId?placed.abilities.map((_,i)=>authoredMonsterSaveId(placed.id,i)):[];
  const cantrips=placed?.compendiumId?placed.abilities.filter(a=>a.type==='spell'&&a.spell?.isCantrip).map(a=>enemySaveCantripId(placed.id,a.name)):[];
- for(const key of recharged?[recharged]:[...byAction.keys(),FILTH_WAVE_ACTION,...authored,...cantrips]){
+ for(const key of recharged?[recharged]:[...byAction.keys(),...swarmRows.map(r=>swarmAction(r.root)),FILTH_WAVE_ACTION,...authored,...cantrips]){
   const d=bindPublishedMonsterSave(actor,key,g);
   if(!d)continue;
   for(const target of targets){

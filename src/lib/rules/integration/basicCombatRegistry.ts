@@ -1,3 +1,4 @@
+import {reservoirRefillDefinition} from './strikeAffliction';
 import {LONG_JUMP_LEAP,longJumpDefinition} from './runUpJump';
 import {constructFirstAidDefinition} from './constructFirstAid';
 import {minionCommandDefinitions} from './minionCommand';
@@ -200,6 +201,7 @@ registry.registerAction(dockhandSwigDefinition);
 registry.registerAction(dockhandBottleDrawDefinition);
 registry.registerAction(guardReloadDefinition);
 for(const d of publishedReloadDefinitions)registry.registerAction(d);
+registry.registerAction(reservoirRefillDefinition);
 registry.registerAction(heftCrateDefinition);
 registry.registerAction(objectItemDefinition);
 registry.registerAction(astralBlinkDefinition);

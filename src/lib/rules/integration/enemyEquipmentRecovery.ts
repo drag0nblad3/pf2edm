@@ -1,8 +1,9 @@
-import type {Combatant} from '../../../types/pf2e';
+import {reservoirRefillRequest,reservoirWeapon,reservoirRefillIssue} from './strikeAffliction';
+import type {Combatant,GridTile} from '../../../types/pf2e';
 import type {ActionRequest} from '../core/contracts';
 import {normalizeTraits} from '../traits/traitRegistry';
 import {isPublishedReloadWeaponId,publishedReloadRequest,publishedReloadEquipmentOwner} from './publishedReloadStock';
-import {GUARD_CROSSBOW_ID,guardReloadRequest} from './guardWeapons';
+import {GUARD_CROSSBOW_ID,guardReloadRequest,npcRangedThreat} from './guardWeapons';
 import {isReviewedThrownWeaponId} from './dockhandBottle';
 import {combatActionRestrictions} from './combatConditionProjection';
 
@@ -18,6 +19,7 @@ export function ordinaryEnemyReload(w:Combatant['weapons'][number]):boolean{
 /** Preserve exact source routes; ordinary NPC reloads use the same native
  * equipment action as PCs, with no invented ammunition inventory. */
 export function enemyReloadRequest(id:string,actor:Combatant,weapon:Combatant['weapons'][number]):ActionRequest|undefined{
+ const refill=reservoirRefillRequest(id,actor,weapon);if(refill)return refill;
  if(actor.side!=='enemy'||![1,2].includes(weapon.reload))return;
  if(isPublishedReloadWeaponId(weapon.id))return weapon.reload===1?publishedReloadRequest(id,actor,weapon.id):undefined;
  if(weapon.id===GUARD_CROSSBOW_ID)return weapon.reload===1?guardReloadRequest(id,actor.id):undefined;
@@ -40,4 +42,12 @@ export function enemyRegripWeapon(a:Combatant){
 export function applyEnemyRegrip(a:Combatant,weaponId:string):Combatant{
  if(enemyRegripWeapon(a)?.id!==weaponId)throw Error('Unbound abstract enemy weapon recovery');
  return {...a,conditions:a.conditions.filter(c=>c.name!=='Disarmed')};
+}
+
+import {withinCreatureReach} from '../combat/gridGeometry';
+import {meleeReachFt} from '../combat/sizeEffects';
+/** Prefer refill when time remains for an in-reach bite. */
+export function chooseRefill(enemy:Combatant,state:Combatant[],targets:Combatant[],tileMap:Map<string,GridTile>){
+ const w=reservoirWeapon(enemy);
+ return w?.loaded===false&&enemy.actionsRemaining>=2&&!reservoirRefillIssue(enemy)&&!npcRangedThreat(enemy,state,tileMap)&&targets.some(t=>withinCreatureReach(enemy,t,meleeReachFt(enemy,w)))?w:undefined;
 }

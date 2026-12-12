@@ -8,10 +8,10 @@ The sections overlap and must not be summed. A registration or implementation is
 
 | Evidence | Count |
 | --- | ---: |
-| Canonical mechanical concepts | 224 |
+| Canonical mechanical concepts | 226 |
 | defined | 67 |
 | implemented | 79 |
-| integrated | 78 |
+| integrated | 80 |
 | exclusive | 0 |
 | verified | 0 |
 | Native spell operation IDs | 19 |
@@ -20,7 +20,7 @@ The sections overlap and must not be summed. A registration or implementation is
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
 | Basic combat factory registration names | 49 |
-| Rules modules indexed for reuse review | 723 |
+| Rules modules indexed for reuse review | 724 |
 
 ## Native spell operation bindings
 
@@ -225,7 +225,9 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `action.trip` | defined | — | — |
 | `action.tumble-through` | defined | — | — |
 | `action.turn-budget` | integrated | [src/lib/rules/resolution/resources.ts](../src/lib/rules/resolution/resources.ts) · `recoverActions` | [tests/rules-effects-lifecycle.test.ts](../tests/rules-effects-lifecycle.test.ts) |
+| `affliction.area-exposure` | integrated | [src/lib/rules/integration/reviewedSaveAbilitySettlement.ts](../src/lib/rules/integration/reviewedSaveAbilitySettlement.ts) · `settleReviewedSaveAbilityOutcome` | [tests/rules-effects-venom-damage.cases.ts](../tests/rules-effects-venom-damage.cases.ts) |
 | `affliction.exposure` | implemented | [src/lib/rules/effects/afflictions.ts](../src/lib/rules/effects/afflictions.ts) · `exposeAffliction` | [tests/rules-effects-lifecycle.test.ts](../tests/rules-effects-lifecycle.test.ts) |
+| `affliction.poison-reservoir` | integrated | [src/lib/rules/integration/strikeAffliction.ts](../src/lib/rules/integration/strikeAffliction.ts) · `reservoirWeapon` | [tests/rules-effects-venom-damage.cases.ts](../tests/rules-effects-venom-damage.cases.ts) |
 | `affliction.repeat-poison` | implemented | [src/lib/rules/effects/afflictions.ts](../src/lib/rules/effects/afflictions.ts) · `repeatPoisonExposure` | [tests/rules-effects-lifecycle.test.ts](../tests/rules-effects-lifecycle.test.ts) |
 | `affliction.stage` | implemented | [src/lib/rules/effects/afflictions.ts](../src/lib/rules/effects/afflictions.ts) · `advanceAffliction` | [tests/rules-effects-lifecycle.test.ts](../tests/rules-effects-lifecycle.test.ts) |
 | `affliction.stage-damage` | integrated | [src/lib/rules/integration/afflictionComposition.ts](../src/lib/rules/integration/afflictionComposition.ts) · `rollAfflictionStageDamage` | [tests/rules-effects-venom-damage.cases.ts](../tests/rules-effects-venom-damage.cases.ts) |
@@ -1012,6 +1014,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/reviewedRetryClauseAdmission.ts](../src/lib/rules/integration/reviewedRetryClauseAdmission.ts)
 - [src/lib/rules/integration/reviewedSaveAbility.ts](../src/lib/rules/integration/reviewedSaveAbility.ts)
 - [src/lib/rules/integration/reviewedSaveAbilityDefinition.ts](../src/lib/rules/integration/reviewedSaveAbilityDefinition.ts)
+- [src/lib/rules/integration/reviewedSaveAbilitySettlement.ts](../src/lib/rules/integration/reviewedSaveAbilitySettlement.ts)
 - [src/lib/rules/integration/reviewedSaveRetry.ts](../src/lib/rules/integration/reviewedSaveRetry.ts)
 - [src/lib/rules/integration/reviewedSpellRetryComposition.ts](../src/lib/rules/integration/reviewedSpellRetryComposition.ts)
 - [src/lib/rules/integration/reviewedSpellRetryPorts.ts](../src/lib/rules/integration/reviewedSpellRetryPorts.ts)
