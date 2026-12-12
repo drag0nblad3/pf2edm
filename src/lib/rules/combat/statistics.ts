@@ -1,3 +1,4 @@
+import {deceptiveTacticsCheck} from '../integration/commanderWarfareLore';
 import {sparklingTargeSaveModifiers} from '../integration/magusHybridDefenses';
 import {classFeatSaveModifiers,classFeatSaveDegree,classFeatGroundDefense,classFeatMedicineAttributeDelta} from './classFeatPassives';
 import {constructHeartSaveModifiers,hallowedStrike} from '../integration/eidolonFeatures';
@@ -93,7 +94,9 @@ export function resolveCombatSkillCheck(
   const applicable:NumericModifier[]=untrained?[...candidates,{source:thicket>=untrained?'Thicket of Knives':'Untrained Improvisation',type:'proficiency',value:untrained}]:candidates;
   if(action&&action!=='rolled-skill'&&action!=='identify-magic'&&action!=='decipher-writing'&&action!=='recall-knowledge')return resolveContextualFeatCheck(c,action,skill,base,applicable);
   const result=stackModifiers(applicable);
-  return {base,total:base+result.total,trace:result.trace,issues:[]};
+  const normal={base,total:base+result.total,trace:result.trace,issues:[]};
+  const alternative=skill==='deception'&&action?deceptiveTacticsCheck(c,actionScope,extra):undefined;
+  return alternative&&alternative.total>normal.total?alternative:normal;
 }
 
 /** Compatibility numeric accessor. */
