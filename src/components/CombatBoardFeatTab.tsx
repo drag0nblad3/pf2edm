@@ -1,3 +1,4 @@
+import {DualThrowerControls} from './DualThrowerControls';
 import {ScoutsChargeControls} from './ScoutsChargeControls';
 import {RevivalControls} from './RevivalControls';
 import {MedicVisitControls} from './MedicVisitControls';
@@ -27,6 +28,7 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                             <RevivalControls key={'revival:'+activeCombatant.id} context={context}/>
                             <ExemplarSparkActions context={context}/>
                             <ScoutsChargeControls key={activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
+                            <DualThrowerControls context={context}/>
                             {activeFeats.some(ft=>ft.publishedFeatSourceId===TAUNT)&&<div className="rounded border border-white/15 p-2 space-y-1">
                               <div className="text-xs font-semibold">Taunt · 1 action</div>
                               <div className="text-[10px] text-[#9CA3AF]">{selectedTarget?'Target: '+selectedTarget.name:'Select an enemy within 30 ft'}</div>

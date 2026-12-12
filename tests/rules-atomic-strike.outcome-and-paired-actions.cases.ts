@@ -1,3 +1,5 @@
+import {pairedDoubleSliceHands} from '../src/lib/rules/integration/pairedHandOwnership';
+import {lookupEquipmentByName,equipmentWeaponRange,equipmentWeaponReload} from '../src/lib/equipmentCompendium';
 import { equipmentRequest } from '../src/lib/rules/integration/basicCombatActions';
 import { planEquipmentAction } from '../src/lib/rules/integration/equipmentActions';
 import { pairedActivityRequest } from '../src/lib/rules/integration/basicCombatActions';
@@ -124,6 +126,27 @@ assert.equal(doubleEvents.filter(e=>e.type==='damage.after').length,1);
 const raw=Number(doubleEvents.find(e=>e.type==='damage.before')?.data.amount);
 assert.equal(double.snapshot.state[1].currentHp,100-raw+5);
 assert.equal(dispatchCombatAction(initialCombatantSnapshot([dual,armoredEnemy]),pairedActivityRequest('same','double-slice','hero','enemy',['sword','sword']),0,outcomeGeometry,new SeededRandom(42)).snapshot.revision,0);
+// Dual Thrower reuses Double Slice's existing deferred MAP and damage transaction.
+{
+ const source=lookupEquipmentByName('Hand Crossbow')!;
+ assert.equal(source.usage,'held-in-one-hand');
+ const ranged={...firstWeapon,id:'hand-crossbow',name:source.n,equipmentSourceId:source.id,isRanged:true,rangeIncrementFt:equipmentWeaponRange(source),reload:equipmentWeaponReload(source)!,loaded:true,handsRequired:1 as const,attackHands:1 as const,traits:[],damageType:'piercing' as const};
+ const root=classifyImportedFeat('Dual-Weapon Warrior Dedication','Archetype',2),follow=classifyImportedFeat('Dual Thrower','Archetype',4);
+ const actor={...dual,level:4,feats:[root,follow],weapons:[ranged,secondWeapon],heldWeaponHands:{[ranged.id]:1,[secondWeapon.id]:1}};
+ assert.ok(pairedDoubleSliceHands(actor,ranged,secondWeapon));
+ assert.equal(pairedDoubleSliceHands({...actor,feats:[root]},ranged,secondWeapon),false);
+ assert.equal(pairedDoubleSliceHands({...actor,feats:[root,follow,follow]},ranged,secondWeapon),false);
+ assert.equal(pairedDoubleSliceHands(actor,{...ranged,attackHands:2},secondWeapon),false);
+ assert.equal(pairedDoubleSliceHands(actor,{...ranged,loaded:false},secondWeapon),false);
+ assert.equal(pairedDoubleSliceHands(actor,{...ranged,traits:['Thrown 20']},secondWeapon),false);
+ const request=pairedActivityRequest('dual-thrower','double-slice',actor.id,armoredEnemy.id,[ranged.id,secondWeapon.id]);
+ const snapshot=dispatchCombatAction(initialCombatantSnapshot([actor,armoredEnemy]),request,0,outcomeGeometry,new SeededRandom(42)).snapshot;
+ assert.equal(snapshot.state[0].actionsRemaining,1);
+ assert.equal(snapshot.state[0].attacksThisTurn,3);
+ assert.equal(snapshot.state[0].weapons[0].loaded,false);
+ assert.equal(snapshot.receipts[0].status,'completed');
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([{...actor,feats:[root]},armoredEnemy]),request,0,outcomeGeometry,new SeededRandom(42)).snapshot.revision,0);
+}
 const twinRequest=pairedActivityRequest('twin','twin-takedown','hero','enemy',['sword','other']);
 export const twin=dispatchCombatAction(initialCombatantSnapshot([dual,armoredEnemy]),twinRequest,0,outcomeGeometry,new SeededRandom(42));
 assert.ok(twin.route.route==='resolver'&&twin.route.result.status==='completed',JSON.stringify(twin.route));
