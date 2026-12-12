@@ -1,4 +1,4 @@
-import type {CampaignState,CharacterSheet,ExplorationHotspot,SessionModule,SessionNode} from '../../src/types/pf2e';
+import type {CampaignState,CharacterSheet,ExplorationHotspot,SessionModule,SessionNode,SessionCompletionExtras} from '../../src/types/pf2e';
 import {resolveExplorationCheck,resolveExplorationAttempt,requiresExplorationCheck,explorationLock} from '../../src/lib/campaignExploration';
 import {reserveExplorationResult} from '../../src/lib/campaigns/explorationAttempts';
 import {resolveSceneRoute,sceneExitIssue,combatCompletionFlag} from '../../src/lib/campaigns/sceneRoutes';
@@ -11,10 +11,15 @@ import {sessionLaunchIssue} from '../../src/lib/campaigns/sessionLaunch';
 import {commitCampaignLevelUp,reviewCampaignLevelUp,settleSavedPlanLevel} from '../../src/lib/campaigns/campaignLevelUp';
 import {milestoneLevel} from '../../src/lib/campaigns/milestoneAdvancement';
 import {migrateCampaignState} from '../../src/lib/campaigns/stateMigration';
+import {simulateEncounter,type EncounterRun} from './encounter';
+import {applyCombatCarrySettlement} from '../../src/lib/combatCarriedItems';
+import {projectCompanionVitality,companionVitality} from '../../src/lib/campaigns/companionVitality';
+import {projectSessionConsumables} from '../../src/lib/campaigns/sessionConsumables';
+import {reconcileConsumableInventory} from '../../src/lib/inventorySynthesis';
 import type {XpLedgerEntry} from '../../src/lib/campaigns/sessionProgress';
 
 export const activeParty=(state:CampaignState)=>state.roster.filter(pc=>state.activePartyIds.includes(pc.id));
-export type RouteRun={status:'settled'|'blocked';scenes:string[];actualChecks:number;fixtures:{nodeId:string;kind:string}[];reason?:string;state:CampaignState};
+export type RouteRun={status:'settled'|'blocked';scenes:string[];actualChecks:number;fixtures:{nodeId:string;kind:string}[];reason?:string;state:CampaignState;combatRuns?:{nodeId:string;run:EncounterRun}[]};
 /** Actual milestone transactions, never force level or edit ability scores. */
 export function advanceEarned(state:CampaignState):{state:CampaignState;reason?:string}{
  const level=milestoneLevel(state);
@@ -48,10 +53,12 @@ export function isolatedParty(state:CampaignState,level:number):{party:Character
 }
 /** One ordinary route. Combat/challenge/dialogue/downtime receipts are
  * explicitly labelled fixtures. No synthetic success for unresolved skills. */
-export function simulateRoute(state:CampaignState,session:SessionModule):RouteRun{
- const party=activeParty(state),scenes:string[]=[],fixtures:RouteRun['fixtures']=[],flags=[...state.worldFlags],leads:string[]=[],ledger:XpLedgerEntry[]=[];
+export function simulateRoute(state:CampaignState,session:SessionModule,native?:{seed:number;maxRounds:number}):RouteRun{
+ let party=activeParty(state);
+ const combatRuns:{nodeId:string;run:EncounterRun}[]=[],consumablesUsedByPc:Record<string,string[]>={};
+ const scenes:string[]=[],fixtures:RouteRun['fixtures']=[],flags=[...state.worldFlags],leads:string[]=[],ledger:XpLedgerEntry[]=[];
  let actualChecks=0,id=session.startNodeId;
- const blocked=(reason:string):RouteRun=>({status:'blocked',scenes,actualChecks,fixtures,reason,state});
+ const blocked=(reason:string):RouteRun=>({status:'blocked',scenes,actualChecks,fixtures,reason,state,combatRuns});
  const launch=sessionLaunchIssue(state,session,party);
  if(launch)return blocked('Launch: '+launch);
  const active={...state,activeSessionId:session.id};
@@ -61,14 +68,23 @@ export function simulateRoute(state:CampaignState,session:SessionModule):RouteRu
    if(!node)return blocked('Unknown scene '+id);
    scenes.push(id);
    if(node.type==='debrief'){
-    const record=buildCompletedSessionRecord({campaign:active,session,party,visitedLeadIds:leads,noticedSeeds:[],totalEarnedXp:ledger.reduce((n,x)=>n+x.xp,0),lootFound:[],purchasedConsumablesByPc:{},consumablesUsedByPc:{},sessionFlags:flags,trialActiveMs:0,trialTimingPartial:false,xpLedger:ledger,visitedNodes:scenes,adjudicationNotes:[],storyChoices:[],reflection:{id:'simulation-fixture',question:'What happened?',reason:'diagnostic'}},node);
+    const record=buildCompletedSessionRecord({campaign:active,session,party,visitedLeadIds:leads,noticedSeeds:[],totalEarnedXp:ledger.reduce((n,x)=>n+x.xp,0),lootFound:[],purchasedConsumablesByPc:{},consumablesUsedByPc,sessionFlags:flags,trialActiveMs:0,trialTimingPartial:false,xpLedger:ledger,visitedNodes:scenes,adjudicationNotes:[],storyChoices:[],reflection:{id:'simulation-fixture',question:'What happened?',reason:'diagnostic'}},node);
     const issue=sessionCompletionIssue(active,record);if(issue)return blocked('Debrief: '+issue);
     const hp=Object.fromEntries(party.map(pc=>[pc.id,pc.currentHp]));
-    const settled=settleCompletedSession(active,record,flags,[],{faction:node.factionAffected,amount:node.reputationAward},hp);
+    const extras:SessionCompletionExtras|undefined=native?{
+     partyConditions:Object.fromEntries(party.map(pc=>[pc.id,pc.persistentConditions??[]])),
+     partyShieldHp:Object.fromEntries(party.filter(pc=>pc.shield).map(pc=>[pc.id,pc.shield!.currentHp])),
+     partyDaily:Object.fromEntries(party.filter(pc=>pc.daily).map(pc=>[pc.id,pc.daily!])),
+     partyFocus:Object.fromEntries(party.map(pc=>[pc.id,pc.focusPointsCurrent])),
+     partyCasters:Object.fromEntries(party.map(pc=>[pc.id,pc.spellcasters])),
+     partyCompanionHp:companionVitality(party),remainingGoldGp:0,debriefGoldAwardPerPc:node.goldAwardPerPc,
+     lootFound:[],purchasedConsumablesByPc:{},consumablesUsedByPc
+    }:undefined;
+    const settled=settleCompletedSession(active,record,flags,[],{faction:node.factionAffected,amount:node.reputationAward},hp,extras);
     if(settled.completedSessions.length!==state.completedSessions.length+1)return blocked('Debrief did not settle');
     const earned=advanceEarned(settled);
     if(earned.reason)return {...blocked('Advancement: '+earned.reason),state:earned.state};
-    return {status:'settled',scenes,actualChecks,fixtures,state:migrateCampaignState(JSON.parse(JSON.stringify(earned.state)))};
+    return {status:'settled',scenes,actualChecks,fixtures,combatRuns,state:migrateCampaignState(JSON.parse(JSON.stringify(earned.state)))};
    }
    const ref={current:{} as Record<string,string>};
    const exitState=()=>({flags,visitedLeadIds:leads,discoveredMarkerIds:[],hotspotResults:ref.current,xpLedger:ledger});
@@ -100,7 +116,33 @@ export function simulateRoute(state:CampaignState,session:SessionModule):RouteRu
      if(lock)return blocked(id+': '+lock);
      if(node.hazardPlacements?.length)fixtures.push({nodeId:id,kind:'hazard-not-attempted'});
     }else if(node.type==='combat'){
-     fixtures.push({nodeId:id,kind:'combat-victory'});
+     if(native){
+      // The roster stays authoritative for spell acquisition; temporary
+      // encounter resources are carried in the actual deployed party.
+      const result=simulateEncounter(active,party,node.encounter,flags,(native.seed+combatRuns.length)>>>0,native.maxRounds);
+      combatRuns.push({nodeId:id,run:result});
+      if(result.status!=='victory'||!result.settlement)return blocked(id+': '+result.status+' '+(result.reason??''));
+      const payload=result.settlement;
+      const uses=payload.consumableExpendituresByPc??payload.consumablesUsedByPc;
+      for(const [owner,entries] of Object.entries(uses))(consumablesUsedByPc[owner]??=[]).push(...entries);
+      party=party.map(pc=>{
+       const owner=pc.id;
+       const carry=payload.carryByPc?.[owner];
+       const physical=carry?applyCombatCarrySettlement(pc,carry):pc;
+       const projected=projectCompanionVitality(physical,payload.companionHpByPc?.[owner]);
+       const stock=projectSessionConsumables(projected.consumables,uses[owner]??[]);
+       return {...reconcileConsumableInventory(projected,stock),
+        currentHp:payload.survivingHp[owner]??pc.currentHp,
+        persistentConditions:payload.conditionsByPc?.[owner]??pc.persistentConditions,
+        spellcasters:payload.spellcastersByPc?.[owner]??pc.spellcasters,
+        focusPointsCurrent:payload.focusByPc?.[owner]??pc.focusPointsCurrent,
+        daily:payload.dailyByPc?.[owner]??pc.daily,
+        shield:pc.shield?{...pc.shield,currentHp:payload.shieldHpByPc?.[owner]??pc.shield.currentHp}:undefined
+       };
+      });
+      if(payload.completedObjectiveFlags?.length)flags.push(...payload.completedObjectiveFlags);
+      if(node.encounter.objectives?.length)fixtures.push({nodeId:id,kind:'secondary-objectives-not-exercised'});
+     }else fixtures.push({nodeId:id,kind:'combat-victory'});
      flags.push(combatCompletionFlag(session.id,id),node.victoryFlag);
      ledger.push({id:'xp-combat-'+id,label:node.title,xp:node.encounter.xpReward??0,category:'combat'});
     }else if(node.type==='influence'||node.type==='chase'||node.type==='infiltration'){
