@@ -297,6 +297,24 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       return hit && featKind(hit) === 'skill' && hit.l <= lvl ? hit.n : undefined;
     },
   });
+  const owner={side:'pc',level:lvl,feats};
+  const follow=(key:Parameters<typeof ownedArchetypeGrant>[1])=>ownedArchetypeGrant(owner,key);
+  for(const [key,kind] of [['maskFamiliar','familiar'],['emissaryFamiliar','familiar'],['spiritCompanion','animal_companion']] as const){
+    const source=follow(key);
+    if(!source)continue;
+    if(key==='emissaryFamiliar'&&(cls.name==='Witch'||order?.companion==='familiar'||exploration?.order.companion==='familiar'||draft.attachCompanion&&draft.companionKind==='familiar'||dedications.companions.some(c=>c.kind==='familiar')))
+      dedications.grants.push({name:'Enhanced Familiar',level:source.feat.level,dedication:source.feat.name});
+    else dedications.companions.push({kind,dedication:source.feat.name});
+  }
+  for(const [key,name] of [['soothingPulse','Administer Ambient Magic'],['perfectWeaponry','Monastic Weaponry']] as const){
+    const source=follow(key);
+    if(source)dedications.grants.push({name,level:source.feat.level,dedication:source.feat.name});
+  }
+  if(follow('blessedSacrifice'))dedications.focusSpells.push({name:"Protector's Sacrifice",tradition:'divine',ability:'cha',dedication:'Blessed One Dedication'});
+  if(follow('perfectStrike'))dedications.focusSpells.push({name:'Perfect Strike',tradition:'occult',ability:'wis',dedication:'Student of Perfection Dedication'});
+  if(follow('mountainSkin'))dedications.armor.medium=dedications.armor.heavy=2;
+  const upgradedLores=new Set(dedications.applied.flatMap(a=>!a.blocked&&a.def.upgradeKnownLore?a.def.lores??[]:[])
+    .filter(name=>[bg.loreName,...(draft.trainedLores??[])].some(l=>l.toLowerCase()===name.toLowerCase())));
   onDedications?.(dedications);
   for (const applied of dedications.applied) {
     const feat = feats.find((f) => f.category === 'Archetype' && canonicalFeatName(f.name) === canonicalFeatName(applied.def.name));
@@ -351,7 +369,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   };
   const armorRanks = { unarmored: armorRankFor('unarmored'), light: armorRankFor('light'), medium: armorRankFor('medium'), heavy: armorRankFor('heavy') };
   const armorProf = armorRanks[armor.category];
-  const ac = 10 + Math.min(mods.dex, armor.dexCap) + armor.acBonus + (armorProf > 0 ? lvl + armorProf : 0) + armorPotency;
+  const scales=armor.category==='unarmored'&&follow('scales');
+  const ac = 10 + Math.min(mods.dex, scales?3:armor.dexCap) + (scales?2:armor.acBonus) + (armorProf > 0 ? lvl + armorProf : 0) + armorPotency;
 
   // Shield
   const shieldDef = SHIELD_CATALOG.find((s) => s.id === draft.shieldId);
@@ -388,7 +407,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   // Martial Artist waives the lethal-choice penalty at Strike resolution,
   // not by changing the natural trait. Keep legacy Monk projection separate.
   const otherFistUpgrade=dedications.applied.some(a=>!a.blocked&&a.def.fistD6&&a.def.foundryId!=='zn7arorE3VJLNYsb');
-  const otherLethalUnarmed=dedications.applied.some(a=>!a.blocked&&a.def.lethalUnarmed&&a.def.foundryId!=='zn7arorE3VJLNYsb');
+  const otherLethalUnarmed=dedications.applied.some(a=>!a.blocked&&a.def.lethalUnarmed&&a.def.foundryId!=='zn7arorE3VJLNYsb'&&a.def.foundryId!=='lxfVXvlOK8id3MqA');
   const makeWeapon = (wpnId: string): WeaponAttack | null => {
     const item = WEAPON_CATALOG.find((w) => w.id === wpnId);
     if (!item) return null;
@@ -437,6 +456,19 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     }
   }
   const naturalRank=getClassWeaponRank(cls.name,lvl,'unarmed','brawling',fighterWeaponGroup,draft.subclassName);
+  const fist=makeWeapon('fist');
+  if(fist&&follow('spiritWarrior')){
+    const existing=weapons.find(w=>w.id===fist.id);
+    const attack=existing??fist;
+    attack.traits=[...new Set([...attack.traits,'Parry'])];
+    if(!existing)weapons.push(attack);
+  }
+  const unarmed=WEAPON_CATALOG.find(w=>w.id==='fist');
+  if(unarmed)for(const [key,name,die,damageType] of [['claws','Claws',6,'slashing'],['wings','Wing',4,'bludgeoning']] as const){
+    const source=follow(key);
+    if(source)weapons.push(mundaneWeaponProfile({...unarmed,id:key,name,die,damageType,traits:['Agile','Finesse','Unarmed']},
+      'wpn-b-'+source.sourceId,cls.name,lvl,mods,naturalRank,isThief));
+  }
   weapons.push(...heritageNaturalWeapons(anc.name,heritage.name,lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief));
 
   const versatile=resolveVersatileChoices(heritage.name,feats,draft.versatileChoices);
@@ -575,7 +607,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     } },
     skills,
     lores: builderAdditionalLores(feats,[...mergeAncestryLores([...new Set([bg.loreName,...(draft.trainedLores??[]).filter(n=>/^.{1,70} Lore$/i.test(n.trim()))]), ...dedications.lores.filter((l) => l.toLowerCase() !== bg.loreName.toLowerCase() && !(cls.name==='Thaumaturge'&&l.toLowerCase()==='esoteric lore'))]
-      .map((name) => ({ name, modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank })),feats,lvl,mods.int), ...(cls.name==='Bard'&&(draft.subclassName==='Enigma Muse'||additionalMuse==='Enigma Muse')&&normalizeRulesName(bg.loreName)!=='bardic lore'?[{ name:'Bardic Lore', modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank }]:[]), ...(cls.name==='Thaumaturge'?[esotericLore(lvl,mods.cha)]:[]),...(mystery==='Lore'?[{ name: (draft.oracleLore?.trim()||'Academia Lore').replace(/^(?!.*Lore$)(.*)$/,'$1 Lore'), modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank }]:[])],lvl,mods.int),
+      .map(name=>{const profRank=upgradedLores.has(name)?4 as const:2 as const;return {name,modifier:mods.int+lvl+profRank,profRank};}),feats,lvl,mods.int), ...(cls.name==='Bard'&&(draft.subclassName==='Enigma Muse'||additionalMuse==='Enigma Muse')&&normalizeRulesName(bg.loreName)!=='bardic lore'?[{ name:'Bardic Lore', modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank }]:[]), ...(cls.name==='Thaumaturge'?[esotericLore(lvl,mods.cha)]:[]),...(mystery==='Lore'?[{ name: (draft.oracleLore?.trim()||'Academia Lore').replace(/^(?!.*Lore$)(.*)$/,'$1 Lore'), modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank }]:[])],lvl,mods.int),
     weapons,
     shield,
     // A newly created class caster owns an explicit preparation ledger from day one.

@@ -58,6 +58,8 @@ export function authoredSkillChoices(h:ExplorationHotspot,actor:CharacterSheet,k
 /** Explicit noble context, never inferred from narrative. Normal skill bonuses
  * participate in the same typed stack as other circumstance modifiers. */
 export function authoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
+ if((h.checkAction==='identify-magic'||h.checkAction==='identify-magic-item')&&(actor.skills[skill]?.profRank??0)>=2&&ownedArchetypeGrant({...actor,side:'pc'},'spellmaster'))
+  return [{source:'feats:vuApM8xHOZs4o6oS',type:'circumstance',value:2}];
  if(h.checkAction==='recall-knowledge-ancient-history'&&h.isSecret===true&&actionRequirements[h.checkAction].skills.includes(skill)&&ownedArchetypeGrant({...actor,side:'pc'},'archaeologist'))
   return [{source:'feats:PRKe5rWYZMZgEpFU',type:'circumstance',value:1}];
  const normal=h.checkAction==='make-impression-noble'?'diplomacy':h.checkAction==='impersonate-noble-simple'?'deception':undefined;

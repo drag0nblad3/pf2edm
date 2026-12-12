@@ -9,7 +9,29 @@ type GrantOwner={side?:string;level?:number;feats?:readonly ImportedFeat[]};
 type Root={id:string;name:string;level:number};
 const loremaster={id:'feats:lyD6eXl4wc7Pq61q',name:'Loremaster Dedication',level:2};
 const fanDancer={id:'feats:KXPPwGmoKsMa6Ytg',name:'Fan Dancer Dedication',level:2};
+const pathfinderAgent={id:'feats:QnB5ArlO4wlRXQ2E',name:'Pathfinder Agent Dedication',level:2};
 const grants={
+ swordmaster:{feat:{id:'feats:SHpVHkPxtQggD9Cf',name:'Swordmaster Dedication',level:6}},
+ carefulExplorer:{root:pathfinderAgent,feat:{id:'feats:qQh8wnslOagixxD1',name:'Careful Explorer',level:4}},
+ environmentalExplorer:{root:pathfinderAgent,feat:{id:'feats:vbHF6HEC9jQorFGl',name:'Environmental Explorer',level:4}},
+ spiritualExplorer:{root:pathfinderAgent,feat:{id:'feats:pfBVx5xBfwKd1iVL',name:'Spiritual Explorer',level:4}},
+ agent:{feat:pathfinderAgent},
+ spellmaster:{feat:{id:'feats:vuApM8xHOZs4o6oS',name:'Spellmaster Dedication',level:6}},
+ wingedWarrior:{feat:{id:'feats:c3JnbVKag8I19OA1',name:'Winged Warrior Dedication',level:2}},
+ dragonDisciple:{feat:{id:'feats:oo34CloLefFRi72w',name:'Dragon Disciple Dedication',level:2}},
+ spiritWarrior:{feat:{id:'feats:lxfVXvlOK8id3MqA',name:'Spirit Warrior Dedication',level:2}},
+ scales:{root:{id:'feats:oo34CloLefFRi72w',name:'Dragon Disciple Dedication',level:2},feat:{id:'feats:fT37dtsByEIc3glC',name:'Scales of the Dragon',level:4}},
+ claws:{root:{id:'feats:oo34CloLefFRi72w',name:'Dragon Disciple Dedication',level:2},feat:{id:'feats:uMjczqcXuteoP7lf',name:'Claws of the Dragon',level:4}},
+ wings:{root:{id:'feats:c3JnbVKag8I19OA1',name:'Winged Warrior Dedication',level:2},feat:{id:'feats:cJNRNyZbwVofYiUS',name:'Battering Wings',level:4}},
+ mountainSkin:{root:{id:'feats:6pDM5AjDpoXFwzXH',name:'Stalwart Defender Dedication',level:2},feat:{id:'feats:6sbuDCFHt89Uqykn',name:'Mountain Skin',level:4}},
+ sacredWilds:{root:{id:'feats:lxfVXvlOK8id3MqA',name:'Spirit Warrior Dedication',level:2},feat:{id:'feats:ZXkVo5iTTT8Uc8jv',name:'Sacred Wilds Oath',level:4}},
+ maskFamiliar:{root:{id:'feats:ZhToff996PnTESwb',name:'Magaambyan Attendant Dedication',level:2},feat:{id:'feats:GByIIkeHN3JWkZIZ',name:'Mask Familiar',level:4}},
+ emissaryFamiliar:{root:{id:'feats:H8w717IWBRyg8ugO',name:'Rivethun Emissary Dedication',level:2},feat:{id:'feats:GIMHF8VV1KKjuQRE',name:'Emissary Familiar',level:4}},
+ spiritCompanion:{root:{id:'feats:uiX2xS6vTBRBjxdA',name:'Rivethun Involutionist Dedication',level:2},feat:{id:'feats:RJjQ3Jh5ErQgOfGJ',name:'Spirit Companion',level:4}},
+ soothingPulse:{root:{id:'feats:RxDq7SB7a97EMJbW',name:'Ostilli Host Dedication',level:2},feat:{id:'feats:PlD0eY5fo50Wluva',name:'Soothing Pulse',level:4}},
+ blessedSacrifice:{root:{id:'feats:eBdajOzs8kiJDic2',name:'Blessed One Dedication',level:2},feat:{id:'feats:NrCloSukzSUCprsM',name:'Blessed Sacrifice',level:4}},
+ perfectStrike:{root:{id:'feats:eHjqNXgylSuvA887',name:'Student of Perfection Dedication',level:2},feat:{id:'feats:Y4gYfrxjSir2Enui',name:'Perfect Strike',level:4}},
+ perfectWeaponry:{root:{id:'feats:eHjqNXgylSuvA887',name:'Student of Perfection Dedication',level:2},feat:{id:'feats:RAaUb9MPSDv1CGmF',name:'Perfect Weaponry',level:4}},
  loremaster:{feat:loremaster},
  quickStudy:{root:loremaster,feat:{id:'feats:aLJsBBZzlUK3G8MW',name:'Quick Study',level:4}},
  orthographicMastery:{root:loremaster,feat:{id:'feats:5qXw5Gl9TxbPMZLB',name:'Orthographic Mastery',level:4}},
