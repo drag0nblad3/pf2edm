@@ -255,3 +255,16 @@ assert.ok(rangerGrants.focusSpells.some(s=>s.name==='Magic Hide'));
 assert.equal(rangerGrants.focusPointsMax,2);
 const noCompanion=buildCharacterSheetFromDraft({...rangerFeatDraft,attachCompanion:false,rangerWardenSpells:[],selectedFeats:['Heal Companion','Magic Hide']});
 assert.ok(!noCompanion.focusSpells.some(s=>['Heal Companion','Magic Hide'].includes(s.name)));
+
+// Campaign-owned class passives accept old sheets without source stamps.
+import {classFeatSaveModifiers,ignoresClassFeatTerrain,classFeatSwimSpeed,supernaturalSensesActive,shieldedStrideActive} from '../src/lib/rules/combat/classFeatPassives';
+const passiveOwner=(className:string,name:string,level:number,extra:Partial<Combatant>={})=>({...magusC,className,level,side:'pc',masterCombatantId:undefined,feats:[{id:'campaign:'+name,name,level,category:'Class'}],conditions:[],...extra} as Combatant);
+const resilient=passiveOwner('Cleric','Resilient Mind',2);
+assert.equal(classFeatSaveModifiers(resilient,['mental'],['undead'])[0]?.value,2);
+assert.equal(classFeatSaveModifiers(resilient,['mental'],['human'])[0]?.value,1);
+assert.deepEqual(classFeatSaveModifiers(resilient,['fire'],['undead']),[]);
+assert.equal(ignoresClassFeatTerrain(passiveOwner('Druid','Forest Passage',4),{terrain:'difficult',ancestryTerrainCause:'foliage'} as any),true);
+assert.equal(ignoresClassFeatTerrain(passiveOwner('Druid','Shore Step',1),{terrain:'water',shallowWater:true} as any),true);
+assert.equal(classFeatSwimSpeed(passiveOwner('Druid','Natural Swimmer',4)),15);
+assert.equal(supernaturalSensesActive(passiveOwner('Barbarian','Supernatural Senses',4,{conditions:[{name:'Raging'}]})),true);
+assert.equal(shieldedStrideActive(passiveOwner('Fighter','Shielded Stride',4,{shieldHeld:true,conditions:[{name:'Shield Raised'}]})),true);
