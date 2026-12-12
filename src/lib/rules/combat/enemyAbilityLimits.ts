@@ -48,12 +48,24 @@ export function enemyMendingTargets(actor:Combatant,ab:EnemyAbility,combatants:C
 
 /** Same policy as the native monster-save candidate: don't aim an area
  * (a burst on the target, an emanation on the caster) where it catches an ally. */
+/** Hitting allies is allowed but discouraged: only when at least two foes
+ * are caught and they outnumber the caught allies two to one. */
+export function areaAllyRiskAcceptable(foes:number,allies:number):boolean{
+  return allies===0||foes>=2&&foes>=2*allies;
+}
 export function areaCatchesAlly(enemy:Combatant,ab:EnemyAbility,target:Combatant,all:readonly Combatant[]):boolean{
+  return areaCount(enemy,ab,target,all,true)>0;
+}
+/** Whether an area aimed at target is worth using, given who it catches. */
+export function areaAimAcceptable(enemy:Combatant,ab:EnemyAbility,target:Combatant,all:readonly Combatant[]):boolean{
+  return areaAllyRiskAcceptable(areaCount(enemy,ab,target,all,false),areaCount(enemy,ab,target,all,true));
+}
+function areaCount(enemy:Combatant,ab:EnemyAbility,target:Combatant,all:readonly Combatant[],allies:boolean):number{
   // Footprint-aware, like the area plan: an emanation spreads from the
   // caster's whole space, a burst from the aimed square.
   const center=ab.areaShape==='emanation'?enemy:{x:target.x,y:target.y,zFt:target.zFt};
-  return all.some(c=>c.id!==enemy.id&&c.side===enemy.side&&!c.defeated&&c.currentHp>0&&
-    creatureDistanceFt(center,c)<=(ab.areaRadiusFt??0));
+  return all.filter(c=>c.id!==enemy.id&&(c.side===enemy.side)===allies&&!c.defeated&&c.currentHp>0&&
+    creatureDistanceFt(center,c)<=(ab.areaRadiusFt??0)).length;
 }
 
 /** Nearest legal debuff recipient: in range and line, not already affected,

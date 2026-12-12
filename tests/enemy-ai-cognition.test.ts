@@ -119,6 +119,12 @@ for(const tactics of ['ranged_skirmisher','brute'] as const){
  assert.deepEqual([alone.type,alone.abilityIndex],['ability',bombIndex],'burst with only PCs in it');
  const crowded=decideEnemyAction(korvyn,[korvyn,pc,ally],open,new Map(),1,[],[],undefined,()=>0);
  assert.ok(!(crowded.type==='ability'&&crowded.abilityIndex===bombIndex),'no burst that catches an ally');
+ // Allies may be caught when it is worth it: two heroes and one ally is.
+ const pc2={...pc,id:'pc-target-2',x:6,y:3};
+ const worth=decideEnemyAction(korvyn,[korvyn,pc,pc2,ally],open,new Map(),1,[],[],undefined,()=>0);
+ assert.deepEqual([worth.type,worth.abilityIndex],['ability',bombIndex],'burst catching two heroes and one ally');
+ const {areaAllyRiskAcceptable}=await import('../src/lib/rules/combat/enemyAbilityLimits');
+ assert.deepEqual([areaAllyRiskAcceptable(1,0),areaAllyRiskAcceptable(1,1),areaAllyRiskAcceptable(2,1),areaAllyRiskAcceptable(3,2)],[true,false,true,false]);
 }
 {
  // Emanations spread from the caster's whole space; a debuff is not offered
