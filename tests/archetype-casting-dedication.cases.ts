@@ -5,6 +5,10 @@ import {advancementFeatSlots,advancementFeatCandidates,acquireAdvancementFeat} f
 import {dedicationCantripChoices} from '../src/lib/archetypeDedications';
 import {archetypeSpellChoices,acquireArchetypeSpell} from '../src/lib/rules/spellcasting/archetypeSlots';
 import {oracleCurseMystery,oracleCurseSaveModifiers} from '../src/lib/oracleClass';
+import {bondedApparition,attuneArchetypeApparition,apparitionAccessSpells} from '../src/lib/rules/spellcasting/archetypeAnimist';
+import {explorationTemporaryLores} from '../src/lib/rules/integration/temporaryMutagenSkills';
+import {ensurePreparedSlots} from '../src/lib/rules/spellcasting/preparation';
+import {toggleArchetypePreparedCantrip} from '../src/lib/rules/spellcasting/archetypeSlots';
 import {buildCastOptions} from '../src/lib/spellcasting';
 
 export function runCastingDedicationCases(base:CharacterSheet){
@@ -40,6 +44,46 @@ export function runCastingDedicationCases(base:CharacterSheet){
   assert.ok(next.ok,JSON.stringify(next));
   assert.equal(next.character.spellcasters[0].slotsMax[1],1);
   assert.deepEqual(next.character.spellcasters[0].spells,sc.spells);
+ }
+ // Animist: explicit bonded apparition, temporary daily Lores, off-list access.
+ for(const kind of ['class','free-archetype'] as const){
+  const feat=lookupCompendiumFeat('Animist Dedication')!;
+  const index=slots.findIndex(s=>s.kind===kind);
+  const options=advancementFeatCandidates(actor,index,[feat],true)[0]?.parameterChoices?.options??[];
+  const option=options.find(o=>o.startsWith('Apparition: Stalker in Darkened Boughs'));
+  assert.ok(option);
+  const result=acquireAdvancementFeat(actor,{slotIndex:index,sourceId:feat.sourceId!,extra:option},true);
+  assert.ok(result.ok,JSON.stringify(result));
+  const pc={...result.character,lores:[]},sc=pc.spellcasters[0],bond=bondedApparition(pc);
+  assert.ok(bond);
+  assert.equal(sc.preparationAccess,'tradition');
+  assert.deepEqual(sc.preparedCantrips,[]);
+  assert.deepEqual(apparitionAccessSpells(pc,sc).map(s=>s.name),['Gouging Claw']);
+  assert.deepEqual(explorationTemporaryLores(pc),[]);
+  const daily=attuneArchetypeApparition(pc,{},true);
+  assert.equal(daily.archetypeApparitionAttunedId,bond.id);
+  const attuned={...pc,daily};
+  assert.deepEqual(explorationTemporaryLores(attuned).map(l=>[l.name,l.profRank]),[['Forest Lore',2],['Hunting Lore',2]]);
+  assert.equal(explorationTemporaryLores({...attuned,level:8})[0].profRank,4);
+  assert.equal(explorationTemporaryLores({...attuned,level:16})[0].profRank,6);
+  assert.deepEqual(pc.lores,[]);
+  assert.deepEqual(explorationTemporaryLores({...pc,daily:attuneArchetypeApparition(pc,daily,false)}),[]);
+  assert.deepEqual(explorationTemporaryLores({...pc,daily:{archetypeApparitionAttunedId:'forged'}}),[]);
+  const prepared=toggleArchetypePreparedCantrip(pc,sc,'Gouging Claw');
+  assert.deepEqual(prepared.preparedCantrips,['Gouging Claw']);
+  const cast=buildCastOptions({...pc,spellcasters:[prepared]}).find(o=>o.kind==='cantrip');
+  assert.equal(cast?.spell.publishedSpellSourceId,bond.spells[0].sourceId);
+  const follow=lookupCompendiumFeat('Basic Animist Spellcasting')!;
+  const advanced={...pc,level:4,spellcasters:[{...prepared,attackBonus:prepared.attackBonus+2,spellDC:prepared.spellDC+2}]};
+  const nextIndex=advancementFeatSlots(pc.className,4,true)!.findIndex(s=>s.kind==='free-archetype');
+  const next=acquireAdvancementFeat(advanced,{slotIndex:nextIndex,sourceId:follow.sourceId!},true);
+  assert.ok(next.ok,JSON.stringify(next));
+  const pool=ensurePreparedSlots(next.character.spellcasters[0]);
+  assert.equal(pool.slotsMax[1],1);
+  assert.ok(apparitionAccessSpells(next.character,pool).some(s=>s.name==='Runic Body'));
+  const ready={...pool,preparedSlots:{1:[{spellName:'Runic Body',expended:false}]}};
+  const ranked=buildCastOptions({...next.character,spellcasters:[ready]}).find(o=>o.kind==='prepared');
+  assert.equal(ranked?.spell.publishedSpellSourceId,bond.spells[1].sourceId);
  }
  for(const name of ['Wizard','Magus','Bard','Druid','Sorcerer','Cleric','Oracle','Witch']){
   const feat=lookupCompendiumFeat(name+' Dedication')!;
