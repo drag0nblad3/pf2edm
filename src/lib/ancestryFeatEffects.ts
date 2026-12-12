@@ -8,6 +8,7 @@ import { normalizeRulesName, listCompendiumFeats, lookupCompendiumFeat } from '.
 import {archetypeWeaponCategory} from './rules/imports/archetypeWeaponRules';
 import {hasNativeAncestryFeat,ancestryLoreGrants,ownedFixedAncestrySource,ownedFixedAncestrySkillGrants,ownedFixedAncestryBonusGrants} from './ancestryAcquisition';
 import {fixedAncestryWeaponTraining} from './ancestryWeaponFamiliarity';
+import {shinyButtonEyes} from './ancestryCombatPassives';
 export {hasNativeAncestryFeat,normalizeObsessionLore,resolveGnomeObsession,gnomeObsessionAssurance,ancestryLoreGrants,mergeAncestryLores,ownedFixedAncestryLore} from './ancestryAcquisition';
 export function ancestryTrainingPlan(base:Iterable<SkillKey>,heritage:readonly SkillKey[],feats:readonly ImportedFeat[],replaceableHeritage:readonly SkillKey[]=[]){
  const locked=new Set(base);
@@ -257,7 +258,7 @@ export function ancestryIllusionModifiers(actor:AncestryActor,statistic:'percept
  if(statistic==='perception'&&hasTrait(effectTraits,'illusion')&&actor.side==='pc'&&!actor.masterCombatantId&&actor.sourceCharacterId&&actor.playerAncestry&&actor.playerHeritage&&
     matchesAncestryFeat(['fetchling'],actor.playerAncestry,actor.playerHeritage)&&ownedFixedAncestrySource(actor.feats??[],actor.level??0,{feat:'Hard to Fool',sourceId:'feats:7lXCPeGMB3RrDVdS'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'))
    candidates.push({source:'feats:7lXCPeGMB3RrDVdS',type:'circumstance',value:1});
- return candidates;
+ return [...candidates,...(statistic==='perception'?shinyButtonEyes(actor,effectTraits):[])];
 }
 export function dragonsPresenceDemoralizeModifier(actor:AncestryActor,target:Pick<Combatant,'level'>):NumericModifier|undefined{
  return ownsAncestryFeat(actor,'kobold',"Dragon's Presence")&&ancestryIdentity(actor.playerHeritage??'')==='dragonscaled kobold'&&target.level<=(actor.level??0)
