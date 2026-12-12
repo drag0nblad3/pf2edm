@@ -1,3 +1,4 @@
+import {archetypeGraveCasterIndex,refreshOwnedArchetypeGraveSpell} from './archetypeGraveGrants';
 import {archetypeRankOneGrants} from './archetypeRankOneGrants';
 import {apparitionAccessSpells,bondedApparition} from './archetypeAnimist';
 import {chosenArchetypeFocusCasterIndex} from './archetypeChosenFocus';
@@ -265,13 +266,15 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
   const fp = pc.focusPointsCurrent ?? 0;
   const focusRank = Math.max(1, Math.ceil(pc.level / 2));
   for (const sp of pc.focusSpells ?? []) {
+    const graveCaster=archetypeGraveCasterIndex(pc,sp);
+    if(isGraveSpell(sp)&&pc.className!=='Necromancer'&&graveCaster===undefined)continue;
     const isFocusCantrip = Boolean(sp.isCantrip||lookupCompendiumSpell(sp.name)?.t.includes('cantrip'));
-    const resolved = isGraveSpell(sp)?(pc.className==='Necromancer'?refreshGraveSpell(sp,pc.level):undefined)??{...sp,manualOnly:true}:isFocusCantrip ? refreshCantrip({...sp,isFocus:true,isCantrip:true,rank:0}, pc.level) : heightenSpell(refreshPublishedRanked(sp,pc.level), Math.max(sp.rank, focusRank));
+    const resolved = isGraveSpell(sp)?(pc.className==='Necromancer'?refreshGraveSpell(sp,pc.level):refreshOwnedArchetypeGraveSpell(pc,sp))??{...sp,manualOnly:true}:isFocusCantrip ? refreshCantrip({...sp,isFocus:true,isCantrip:true,rank:0}, pc.level) : heightenSpell(refreshPublishedRanked(sp,pc.level), Math.max(sp.rank, focusRank));
     const focusSpell = resolveElementalToss(resolved, pc.className ?? '', pc.playerSubclass ?? pc.subclass ?? '', pc.level);
     out.push({
       key: `f-${sp.id}`,
       kind: isFocusCantrip ? 'cantrip' : 'focus',
-      casterIndex: archetypeFocusCasterIndex(pc,sp)??chosenArchetypeFocusCasterIndex(pc,sp)??-1,
+      casterIndex: graveCaster??archetypeFocusCasterIndex(pc,sp)??chosenArchetypeFocusCasterIndex(pc,sp)??-1,
       spell: focusSpell,
       ranks: [],
       defaultRank: null,
