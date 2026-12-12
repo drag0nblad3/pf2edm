@@ -1,8 +1,27 @@
 import type {Combatant} from '../../../types/pf2e';
 import {hasCondition} from '../combat/conditionState';
 import {magicShieldHardnessFor} from './magicShieldBlock';
-import {combatReactionEligible} from './combatReactionDebit';
+import {isMassiveDamage} from '../effects/vitality';
+import {sharedEffectiveMaxHp,sharedCurrentHp} from './dyingState';
+import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import {phaseFamiliarCandidate} from './witchHexEffects';
+
+const linkAction={id:'reaction:lifelink',traits:['concentrate']};
+export function lifelinkOwner(state:readonly Combatant[],targetId:string,amount:number,paid=false){
+ const fam=state.find(c=>c.id===targetId);
+ if(!fam?.lifelink||fam.companionKind!=='familiar'||fam.side!=='pc'||fam.defeated||fam.currentHp<=0||
+    !Number.isSafeInteger(amount)||amount<=0||
+    (amount<sharedCurrentHp(fam)+(fam.tempHp??0)&&!isMassiveDamage(amount,sharedEffectiveMaxHp(fam))))return;
+ const owner=state.find(c=>c.id===fam.masterCombatantId);
+ if(!owner||owner.side!==fam.side||owner.masterCombatantId||owner.defeated||owner.currentHp<=0||
+    owner.regenerationState||hasCondition(owner,'Confused')||!combatReactionEligible(owner,linkAction,paid))return;
+ return owner;
+}
+export function payLifelink(state:readonly Combatant[],targetId:string,amount:number,ownerId:string){
+ const owner=lifelinkOwner(state,targetId,amount);
+ if(!owner||owner.id!==ownerId)throw Error('Lifelink is unavailable');
+ return state.map(c=>c.id===owner.id?spendCombatReaction(c,linkAction):c);
+}
 
 export type DamageReactionCandidate =
  | {kind:'phase-familiar';reactorId:string}

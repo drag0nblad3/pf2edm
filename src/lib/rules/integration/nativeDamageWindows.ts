@@ -2,7 +2,7 @@ import {INEVITABLE_RETURN,deathPlacementOwners,settleDeathPlacement,type DeathPl
 import type {Combatant,DamagePacket,DegreeOfSuccess} from '../../../types/pf2e';
 import type {ActionRequest,ReactionChoice,ReactionDecision,RuleEvent,Json,RandomSource,ResolutionOutput,EventResolution} from '../core/contracts';
 import type {DieRoller} from '../resolution/checks';
-import {damageReactionCandidate} from './damageReactionEligibility';
+import {lifelinkOwner,payLifelink,damageReactionCandidate} from './damageReactionEligibility';
 import {phaseFamiliarReactionChange,applyPhaseFamiliarReactionChange} from './witchHexEffects';
 import {consumeMagicShieldBlock,magicShieldHardnessFor} from './magicShieldBlock';
 import {reduceDamagePackets} from '../../damagePackets';
@@ -55,7 +55,16 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
    if(!Number.isSafeInteger(amount)||amount<0)throw Error('Invalid damage response amount');
    const candidate=damageReactionCandidate(state,targetId,magical,amount);
    let working=[...state],phaseFamiliarResistance:number|undefined,magicShieldHardness:number|undefined;
-   if(candidate){
+   const owner=mitigatedAmount===undefined?undefined:lifelinkOwner(state,targetId,amount);
+   if(owner){
+    const phase=candidate?.kind==='phase-familiar'&&candidate.reactorId===owner.id;
+    const selected=offerMany('damage',owner.id,phase?['reaction:lifelink','reaction:phase-familiar']:['reaction:lifelink'],targetId,'damage.before',{window:'lifelink',amount,label});
+    if(selected==='reaction:lifelink')return {state:payLifelink(state,targetId,amount,owner.id),packets,lifelinkOwnerId:owner.id};
+    if(!selected)return {state:working,packets};
+    const change=phaseFamiliarReactionChange(working,targetId,owner.id,roll(20),request.id+':damage-window:'+(offset+index-1)+':protect');
+    working=applyPhaseFamiliarReactionChange(working,change);
+    phaseFamiliarResistance=Number(change.data.resistance);
+   }else if(candidate){
     const windowId=request.id+':damage-window:'+(offset+index);
     if(offer('damage',candidate.reactorId,'reaction:'+candidate.kind,targetId,'damage.before',{window:candidate.kind,amount,label})){
      if(candidate.kind==='phase-familiar'){

@@ -1,3 +1,4 @@
+import {lifelinkOwner} from './damageReactionEligibility';
 import {INEVITABLE_RETURN,deathPlacementCandidates,deathPlacementChange} from './ownedDeathReaction';
 import {INTERCEPT_ATTACK as LEGACY_INTERCEPT_ATTACK,interceptCandidates,interceptChange} from './guardianIntercept';
 import {guardianRestrictedReactionEligible} from './guardianReactionTime';
@@ -38,6 +39,10 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
   const c=phaseFamiliarCandidate(state,t.id);
   return c&&Number(trigger.data.amount)>0?[{id:JSON.stringify([trigger.id,c.caster.id,'phase-familiar']),eventId:trigger.id,reactorId:c.caster.id,actionId:'reaction:phase-familiar'}]:[];
  }
+ if(trigger.data.window==='damage'&&t.lifelink&&!geometry.regeneration?.grants.length){
+  const owner=lifelinkOwner(state,t.id,Number(trigger.data.amount));
+  if(owner)return [{id:JSON.stringify([trigger.id,owner.id,'lifelink']),eventId:trigger.id,reactorId:owner.id,actionId:'reaction:lifelink'}];
+ }
  const regular=canOfferReaction(t),restrictedShield=trigger.data.window==='damage'&&guardianRestrictedReactionEligible(t,{id:'reaction:shield-block',traits:[]},geometry.encounter.id);
  if((!regular&&!restrictedShield)||cannotAct(t)||hasCondition(t,'Confused')||t.side!=='pc')return [];
  const choices:ReactionChoice[]=[];
@@ -75,6 +80,7 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
  if(choice.actionId===INEVITABLE_RETURN)return {status:'finished',changes:[deathPlacementChange(choice,trigger)],events:[],trace:[]};
  if(choice.actionId===LEGACY_INTERCEPT_ATTACK)return {status:'finished',changes:[interceptChange(choice,trigger)],events:[],trace:[]};
  if(choice.actionId===INTERCEPT_ATTACK)return {status:'finished',changes:[guardianRedirectChange(state,choice,trigger,geometry.encounter.id,geometry)],events:[],trace:[]};
+ if(choice.actionId==='reaction:lifelink')return {status:'finished',changes:[change(choice.id+':link','strike.lifelink',t.id,{targetId:trigger.targetIds[0],amount:trigger.data.amount})],events:[],trace:[]};
  if(choice.actionId==='reaction:phase-familiar'){
   if(!random)throw Error('Missing reaction RNG');
   return {status:'finished',changes:[phaseFamiliarReactionChange(state,trigger.targetIds[0],t.id,dieRollerFromRandom(random)(20),choice.id+':protect')],events:[],trace:[]};

@@ -290,3 +290,33 @@ assert.ok(!previewReviewedSaveAbility(shieldAbilitySnapshot,{...reviewedAbility,
 import './rules-atomic-strike.regeneration-boundary.cases';
 
 import './rules-atomic-strike.redirect.cases';
+
+{
+ const master={...witch,focusPointsCurrent:0,currentHp:80,maxHp:80,tempHp:0,reactionAvailable:true};
+ const pet={...familiar,lifelink:true,currentHp:1,tempHp:1};
+ const hit=dispatchCombatAction(initialCombatantSnapshot([enemy,pet,master]),r,0,g,new SeededRandom(42));
+ const window=pendingCombatPrompt(hit.snapshot)!;
+ assert.equal(window?.choices[0].actionId,'reaction:lifelink',JSON.stringify(hit.route).slice(0,200));
+ const saved=decodeEncounterCheckpoint(JSON.stringify({...checkpoint,snapshot:hit.snapshot,ownerId:enemy.id}),identity).snapshot;
+ const reply=combatPromptDecision(window,window.choices[0].id);
+ const linked=resumeCombatAction(saved,reply,saved.revision,g,new SeededRandom(1));
+ assert.ok(linked.route.route==='resolver'&&linked.route.result.status==='completed',JSON.stringify(linked.route).slice(0,300));
+ const recipient=linked.snapshot.state.find(c=>c.id===master.id)!;
+ const survivor=linked.snapshot.state.find(c=>c.id===pet.id)!;
+ assert.equal(recipient.currentHp,80-(100-p.currentHp));
+ assert.equal(recipient.reactionAvailable,false);
+ assert.equal(survivor.currentHp,1);
+ assert.equal(survivor.tempHp,1);
+ const refused=resumeCombatAction(saved,combatPromptDecision(window,null),saved.revision,g,new SeededRandom(1));
+ assert.equal(refused.snapshot.state.find(c=>c.id===pet.id)?.currentHp,0);
+ assert.equal(refused.snapshot.state.find(c=>c.id===master.id)?.reactionAvailable,true);
+ const burning:Combatant={...pet,resistances:[{type:'fire',value:3}],conditions:[{name:'Persistent Damage',damageType:'fire',damageFormula:'10'}]};
+ const geom={turnOwnerId:master.id,round:1};
+ const end=executeEndTurn(initialCombatantSnapshot([master,burning,enemy]),endTurnRequest('lifelink-burn',master.id),geom,0,new SeededRandom(42));
+ const offer=pendingCombatPrompt(end.snapshot)!;
+ assert.equal(offer?.choices[0].actionId,'reaction:lifelink');
+ const protectedEnd=resumeEndTurn(end.snapshot,combatPromptDecision(offer,offer.choices[0].id),geom,end.snapshot.revision,new SeededRandom(1));
+ assert.equal(protectedEnd.status,'completed');
+ assert.equal(protectedEnd.snapshot.state.find(c=>c.id===master.id)?.currentHp,73);
+ assert.equal(protectedEnd.snapshot.state.find(c=>c.id===pet.id)?.currentHp,1);
+}
