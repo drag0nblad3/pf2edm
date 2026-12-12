@@ -34,3 +34,21 @@ for(const [name,base,tradition] of [['Agonizing Despair',3,'occult'],['Acid Arro
   if(name==='Inkshot')assert.equal(after.conditions.find(c=>c.name==='Dazzled')?.durationRounds,10);
  }
 }
+
+// Exact legacy creature-only basic save, and independent condition fanout.
+import boltGravityCatalog from '../src/data/compendium/primitive-spell-actions.json';
+{
+ const rows=boltGravityCatalog.records as unknown as {sourceId:string;profiles:Record<string,any[]>;targetHeightening?:{rank:number;max:number};manualFollowups?:string[]}[];
+ const bolt=rows.find(r=>r.sourceId==='spells:zK0e9d9DSnxC4eAD')!;
+ assert.equal(bolt.profiles['2'][1].input.formula,'4d12');
+ assert.equal(bolt.profiles['4'][1].input.formula,'6d12');
+ assert.equal(bolt.profiles['2'][0].input.statistic,'reflex');
+ assert.equal(bolt.profiles['2'][1].input.multiplierBinding,'basic-save-degree');
+ assert.ok(bolt.manualFollowups?.length);
+ const gravity=rows.find(r=>r.sourceId==='spells:gC3oEJ4WByq1LRO8')!;
+ assert.deepEqual(gravity.targetHeightening,{rank:4,max:5});
+ assert.deepEqual(gravity.profiles['2'][1].input.then.map((s:any)=>s.input.name),['Prone','Encumbered']);
+ assert.deepEqual(gravity.profiles['2'][3].input.then.map((s:any)=>s.input.name),['Encumbered']);
+ assert.equal(gravity.profiles['2'][3].input.then[0].input.duration.value,1);
+ assert.ok(gravity.manualFollowups?.length);
+}
