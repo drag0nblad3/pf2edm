@@ -1,3 +1,5 @@
+import {tenaciousActive} from '../integration/fighterStances';
+import {hasDwarfFeat} from '../../ancestryFeatEffects';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {commanderTrainingSpeed,MOUNTAINEERING_TRAINING} from '../integration/commanderTacticAuthority';
 import {timedConsumableSpeedModifiers,timedConsumableClimbSpeed,timedConsumableSwimEqualsLand,timedConsumableAllSpeedModifiers} from '../integration/timedConsumableEffects';
@@ -89,7 +91,12 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   // The derived Swim Speed already includes live land modifiers; do not apply them twice.
   const derivedSwim=mode==='swim'&&timedConsumableSwimEqualsLand(actor.conditions)?movementAllowanceFt(actor,allCombatants,'stride'):undefined;
   if(derivedSwim!==undefined&&alternate===undefined)return derivedSwim;
-  const baseSpeed = alternate ?? actor.speedFt;
+  // Encounter speed already includes the Strength reduction. Restore only
+  // that relief, preserving independent armor exceptions and alternate speeds.
+  const profile=actor.armorCheck;
+  const relief=profile&&tenaciousActive(actor)&&actor.playerAttributes!.str>=profile.strength&&!hasDwarfFeat(actor,'Unburdened Iron')
+    ?Math.min(5,-profile.speedPenalty):0;
+  const baseSpeed = alternate ?? Math.max(0,actor.speedFt-relief);
   const conditionPenalties=conditionSpeedModifiers(effects).map(m=>-Math.min(0,m.value));
   const speedMembers=[...liveCompiledModifiers(actor,'all-speeds'),...(alternate===undefined&&!isFlying?[...liveCompiledModifiers(actor,'land-speed'),...innovationArmorModifiers(actor,'land-speed',hasSuccessfulOverdrive(actor))]:[])];
   const compiled=[...new Map(speedMembers.map(m=>[m.source,m])).values()];

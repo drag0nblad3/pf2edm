@@ -1,3 +1,4 @@
+import {tenaciousActive} from '../integration/fighterStances';
 import {inSpiritTrance} from '../integration/spiritTrance';
 import {archetypeCheckModifiers,ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {deadweightManeuverModifiers,deadweightSaveModifiers,type MovementSaveContext} from '../integration/deadweightMutagenRules';
@@ -79,7 +80,7 @@ export function resolveCombatSkillCheck(
   extra: readonly NumericModifier[] = [], action?: ContextualFeatAction|'rolled-skill'|'identify-magic'|'decipher-writing'|'recall-knowledge',
   actionScope?:string,
 ) {
-  const {base:rawBase,candidates}=combatStatisticCandidates(c,skill,[...combatConditionCandidates(c,skillPenaltyTag(skill)),...timedConsumableSkillModifiers(c.conditions,skill,actionScope??action)],[...extra,...(action?armorSkillCandidates(c.armorCheck,c.playerAttributes?.str,skill):[]),...(skill==='athletics'?heritageAthleticsModifiers(c,action):[]),...(['arcana','nature','occultism','religion'].includes(skill)?heritageMagicSkillModifiers(c,action):[]),...liveCompiledModifiers(c,skill),...(skill==='athletics'?songOfStrengthModifiers(c):[]),{source:'feat:adrenaline-rush',type:'status',value:adrenalineRushBonus(c,skill,action)},...(['deception','diplomacy','intimidation'].includes(skill)?[{source:'Regalia implement',type:'circumstance' as const,value:heldImplementBonus(c,'regalia')}]:[])],{action:actionScope??action});
+  const {base:rawBase,candidates}=combatStatisticCandidates(c,skill,[...combatConditionCandidates(c,skillPenaltyTag(skill)),...timedConsumableSkillModifiers(c.conditions,skill,actionScope??action)],[...extra,...(action?armorSkillCandidates(c.armorCheck,c.playerAttributes?.str,skill,tenaciousActive(c)):[]),...(skill==='athletics'?heritageAthleticsModifiers(c,action):[]),...(['arcana','nature','occultism','religion'].includes(skill)?heritageMagicSkillModifiers(c,action):[]),...liveCompiledModifiers(c,skill),...(skill==='athletics'?songOfStrengthModifiers(c):[]),{source:'feat:adrenaline-rush',type:'status',value:adrenalineRushBonus(c,skill,action)},...(['deception','diplomacy','intimidation'].includes(skill)?[{source:'Regalia implement',type:'circumstance' as const,value:heldImplementBonus(c,'regalia')}]:[])],{action:actionScope??action});
   const projected=projectCombatTemporarySkill(c,skill,rawBase),base=projected?.base??rawBase,rank=projected?.rank??c.skillRanks?.[skill];
   // Explicit rolled skill checks only; the compatibility accessor also feeds DCs.
   const proficiency=action&&action!=='recall-knowledge'&&c.side==='pc'&&c.skills[skill]!==undefined?
@@ -271,7 +272,7 @@ export function resolveAthleticsDefenseDC(c:Combatant,save:'fortitude'|'reflex')
  return 10+resolveEffectiveSave(c,save,[...songOfStrengthModifiers(c),...(save==='fortitude'&&ownedArchetypeGrant(c,'wrestler')?[{source:'feats:5npovgLMUlvtot2J',type:'circumstance' as const,value:2}]:[])]).total;
 }
 export function maneuverDefenseDC(c:Combatant,save:'fortitude'|'reflex',action:'shove'|'trip'|'reposition'|'disarm'):number{
- return 10+resolveEffectiveSave(c,save,[...(action==='disarm'&&save==='reflex'&&ownedArchetypeGrant(c,'swordmaster')?[{source:'Swordmaster Dedication',type:'circumstance' as const,value:2}]:[]),...deadweightManeuverModifiers(c.conditions,action),...timedConsumableManeuverDefense(c.conditions,save,action),...(action==='disarm'?[]:heritageManeuverDefense(c,action)),...songOfStrengthModifiers(c)],undefined,undefined,undefined,{defenseDC:true,forcedMovement:action==='shove'||action==='reposition',inflictsProne:action==='trip'}).total;
+ return 10+resolveEffectiveSave(c,save,[...((action==='shove'||action==='trip')&&tenaciousActive(c)?[{source:'Tenacious Stance',type:'circumstance' as const,value:2}]:[]),...(action==='disarm'&&save==='reflex'&&ownedArchetypeGrant(c,'swordmaster')?[{source:'Swordmaster Dedication',type:'circumstance' as const,value:2}]:[]),...deadweightManeuverModifiers(c.conditions,action),...timedConsumableManeuverDefense(c.conditions,save,action),...(action==='disarm'?[]:heritageManeuverDefense(c,action)),...songOfStrengthModifiers(c)],undefined,undefined,undefined,{defenseDC:true,forcedMovement:action==='shove'||action==='reposition',inflictsProne:action==='trip'}).total;
 }
 /** Action-specific Will DC uses the ordinary typed defense stack. It does
  * not alter the creature's actual saving throws or its general Will DC. */

@@ -1,3 +1,4 @@
+import {TENACIOUS,tenaciousActive,tenaciousRequirements} from '../lib/rules/integration/fighterStances';
 import {tranceActions,tranceAvailable} from '../lib/rules/integration/spiritTrance';
 import {ambientDartModes} from '../lib/rules/integration/playerSaveAbilities';
 import {CombatBoardConsumables} from './CombatBoardConsumables';
@@ -58,6 +59,11 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                             <CommanderTacticActions context={context}/>
                             <AnimistCircleActions context={context}/>
                             <FinalSurgeControls context={context}/>
+                            {tenaciousRequirements(activeCombatant)&&!tenaciousActive(activeCombatant)&&
+                              <button type="button" className="rounded border p-2 text-xs" disabled={!canPay(activeCombatant,1)}
+                                onClick={()=>dispatchBoardTransaction({id:'board:tenacious:'+(++pilotSequence.current),actorId:activeCombatant.id,actionId:TENACIOUS,targetIds:[]},boardStrikeGeometry())}>
+                                Tenacious Stance (1◆)
+                              </button>}
                             {tranceActions.filter(d=>tranceAvailable(activeCombatant,d.id)).map(d=>
                               <button key={d.id} type="button" className="rounded border p-2 text-xs"
                                 disabled={!canPay(activeCombatant,1)}

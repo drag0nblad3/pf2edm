@@ -341,3 +341,29 @@ import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
  assert.equal(use(recovering,enter).snapshot.revision,0);
  assert.equal(use(tick(recovering),enter).snapshot.state[0].tempHp,6);
 }
+import {TENACIOUS,reconcileFighterStance} from '../src/lib/rules/integration/fighterStances';
+import {maneuverDefenseDC} from '../src/lib/rules/combat/statistics';
+{
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Ranger',4),selectedFeats:[],freeArchetypeFeats:['Stalwart Defender Dedication']});
+ const owner:Combatant={...hero,level:4,feats:sheet.feats,playerAttributes:{...sheet.attributes,str:4},wearingArmor:true,
+  armorCheck:{sourceId:'armor',strength:3,checkPenalty:-2,speedPenalty:-5,flexible:false,noisy:false},
+  saves:{reflex:5,fortitude:5,will:5},skills:{...hero.skills,athletics:8}};
+ const enterStance=(a:Combatant)=>dispatchCombatAction(initialCombatantSnapshot([a]),{id:'tenacious',actorId:a.id,actionId:TENACIOUS,targetIds:[]},0,turnFixture,rng);
+ assert.equal(enterStance({...owner,wearingArmor:false}).snapshot.revision,0);
+ const result=enterStance(owner);
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route).slice(0,400));
+ const active=result.snapshot.state[0];
+ assert.equal(active.tempHp,2);
+ assert.equal(active.actionsRemaining,2);
+ assert.equal(maneuverDefenseDC(active,'fortitude','shove'),17);
+ assert.equal(maneuverDefenseDC(active,'reflex','trip'),17);
+ assert.equal(maneuverDefenseDC(active,'fortitude','reposition'),15);
+ assert.equal(movementAllowanceFt(active,[active],'stride'),20);
+ assert.equal(resolveCombatSkillCheck(active,'athletics',[],'rolled-skill').total,6);
+ const left=reconcileFighterStance({...active,wearingArmor:false});
+ assert.equal(left.tempHp,0);
+ const next=tickConditionDurations([{...left,wearingArmor:true}],[left.id],'start').combatants[0];
+ const again=enterStance(next).snapshot.state[0];
+ assert.equal(again.stanceState?.active?.id,TENACIOUS);
+ assert.equal(again.tempHp,0);
+}

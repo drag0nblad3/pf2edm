@@ -47,6 +47,7 @@ export type ConditionName =
   | 'Persistent Damage'
   | 'Shield Raised'
   | 'Spirit Trance' | 'Spirit Trance Recovery' | 'Invoke Offense'
+  | 'Tenacious Stance Recovery'
   | 'Repel Ambient Magic'
   | 'Dueling Parry'
   | 'Twin Parry'
