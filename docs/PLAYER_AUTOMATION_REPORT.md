@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`7594ed7d79`](https://github.com/drag0nblad3/pf2edm/commit/7594ed7d798ec7d0d42312274af2ff0473c23715). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`94055e9b35`](https://github.com/drag0nblad3/pf2edm/commit/94055e9b355ac2f429f57e768509f1902299fbbc). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -220,8 +220,8 @@ DNI excluded from implementation groups: 307 exact source IDs, 0 additional rows
 | Archive / heritages / group Yaksha | 6 | 2 | 1 | 0 | 3 | 0 | 0 | 3 | 3 | 4 |
 | Archive / heritages / group Yaoguai | 5 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
 | Archive / heritages / level unlevelled | 357 | 122 | 24 | 0 | 211 | 0 | 0 | 146 | 146 | 175 |
-| Playable / All | 3548 | 137 | 245 | 189 | 2977 | 3 | 211 | 604 | 393 | 1633 |
-| Playable / ancestry | 964 | 94 | 92 | 84 | 694 | 0 | 62 | 293 | 231 | 350 |
+| Playable / All | 3548 | 141 | 245 | 189 | 2973 | 3 | 211 | 608 | 397 | 1639 |
+| Playable / ancestry | 964 | 98 | 92 | 84 | 690 | 0 | 62 | 297 | 235 | 356 |
 | Playable / ancestry / group aiuvarin | 6 | 1 | 3 | 0 | 2 | 0 | 0 | 4 | 4 | 6 |
 | Playable / ancestry / group anadi | 8 | 2 | 0 | 1 | 5 | 0 | 0 | 3 | 3 | 3 |
 | Playable / ancestry / group android | 12 | 1 | 0 | 3 | 8 | 0 | 0 | 4 | 4 | 4 |
@@ -242,8 +242,8 @@ DNI excluded from implementation groups: 307 exact source IDs, 0 additional rows
 | Playable / ancestry / group dromaar | 4 | 0 | 2 | 0 | 2 | 0 | 1 | 3 | 2 | 2 |
 | Playable / ancestry / group duskwalker | 12 | 1 | 3 | 0 | 8 | 0 | 0 | 4 | 4 | 7 |
 | Playable / ancestry / group dwarf | 28 | 0 | 5 | 1 | 22 | 0 | 8 | 9 | 1 | 9 |
-| Playable / ancestry / group elf | 31 | 2 | 2 | 3 | 24 | 0 | 6 | 9 | 3 | 9 |
-| Playable / ancestry / group fadrim | 7 | 1 | 1 | 0 | 5 | 0 | 0 | 2 | 2 | 3 |
+| Playable / ancestry / group elf | 31 | 3 | 2 | 3 | 23 | 0 | 6 | 10 | 4 | 10 |
+| Playable / ancestry / group fadrim | 7 | 2 | 1 | 0 | 4 | 0 | 0 | 3 | 3 | 4 |
 | Playable / ancestry / group faun | 10 | 1 | 0 | 1 | 8 | 0 | 0 | 2 | 2 | 2 |
 | Playable / ancestry / group fetchling | 10 | 3 | 0 | 1 | 6 | 0 | 0 | 4 | 4 | 5 |
 | Playable / ancestry / group fleshwarp | 12 | 2 | 0 | 1 | 9 | 0 | 0 | 3 | 3 | 4 |
@@ -282,11 +282,11 @@ DNI excluded from implementation groups: 307 exact source IDs, 0 additional rows
 | Playable / ancestry / group sprite | 15 | 1 | 0 | 1 | 13 | 0 | 0 | 2 | 2 | 2 |
 | Playable / ancestry / group strix | 8 | 2 | 0 | 2 | 4 | 0 | 0 | 4 | 4 | 5 |
 | Playable / ancestry / group suli | 12 | 3 | 1 | 1 | 7 | 0 | 0 | 5 | 5 | 7 |
-| Playable / ancestry / group surki | 7 | 0 | 0 | 1 | 6 | 0 | 0 | 1 | 1 | 1 |
+| Playable / ancestry / group surki | 7 | 1 | 0 | 1 | 5 | 0 | 0 | 2 | 2 | 3 |
 | Playable / ancestry / group sylph | 14 | 2 | 0 | 2 | 10 | 0 | 0 | 4 | 4 | 4 |
 | Playable / ancestry / group talos | 12 | 1 | 1 | 1 | 9 | 0 | 0 | 3 | 3 | 3 |
 | Playable / ancestry / group tanuki | 10 | 0 | 0 | 2 | 8 | 0 | 0 | 2 | 2 | 2 |
-| Playable / ancestry / group tengu | 15 | 3 | 0 | 2 | 10 | 0 | 0 | 5 | 5 | 5 |
+| Playable / ancestry / group tengu | 15 | 4 | 0 | 2 | 9 | 0 | 0 | 6 | 6 | 7 |
 | Playable / ancestry / group tripkee | 15 | 1 | 0 | 1 | 13 | 0 | 0 | 2 | 2 | 3 |
 | Playable / ancestry / group undine | 14 | 1 | 0 | 1 | 12 | 0 | 0 | 2 | 2 | 2 |
 | Playable / ancestry / group vanara | 12 | 3 | 0 | 1 | 8 | 0 | 0 | 4 | 4 | 5 |
@@ -294,7 +294,7 @@ DNI excluded from implementation groups: 307 exact source IDs, 0 additional rows
 | Playable / ancestry / group wayang | 8 | 1 | 0 | 2 | 5 | 0 | 0 | 3 | 3 | 4 |
 | Playable / ancestry / group yaksha | 12 | 2 | 0 | 2 | 8 | 0 | 0 | 4 | 4 | 4 |
 | Playable / ancestry / group yaoguai | 12 | 0 | 0 | 1 | 11 | 0 | 0 | 1 | 1 | 1 |
-| Playable / ancestry / level 1 | 590 | 74 | 92 | 76 | 348 | 0 | 62 | 265 | 203 | 322 |
+| Playable / ancestry / level 1 | 590 | 78 | 92 | 76 | 344 | 0 | 62 | 269 | 207 | 328 |
 | Playable / ancestry / level 5 | 374 | 20 | 0 | 8 | 346 | 0 | 0 | 28 | 28 | 28 |
 | Playable / archetype | 664 | 6 | 98 | 1 | 559 | 0 | 75 | 108 | 33 | 220 |
 | Playable / archetype / level 2 | 212 | 3 | 67 | 0 | 142 | 0 | 73 | 73 | 0 | 169 |

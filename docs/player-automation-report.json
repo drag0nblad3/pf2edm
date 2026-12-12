@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "7594ed7d798ec7d0d42312274af2ff0473c23715",
+  "sourceCommit": "94055e9b355ac2f429f57e768509f1902299fbbc",
   "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "registryReadiness": {
     "rootCount": 4651,
@@ -7674,6 +7674,11 @@
         "stage": "code-linked"
       },
       {
+        "sourceId": "feats:49u5KaKLi0v1WkEh",
+        "route": "acquisition:weapon-familiarity",
+        "stage": "integrated"
+      },
+      {
         "sourceId": "feats:4M36jGbeSDfZFM38",
         "route": "catalog:runtime-contextual-feat-rules",
         "stage": "catalogued"
@@ -8106,6 +8111,16 @@
       {
         "sourceId": "feats:aLJsBBZzlUK3G8MW",
         "route": "ownership:archetype-grant:quickStudy",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "feats:AmFv3ClkAVRowHLI",
+        "route": "acquisition:weapon-familiarity",
+        "stage": "integrated"
+      },
+      {
+        "sourceId": "feats:AmFv3ClkAVRowHLI",
+        "route": "combat:weapon-critical-specialization",
         "stage": "code-linked"
       },
       {
@@ -9074,6 +9089,16 @@
         "stage": "integrated"
       },
       {
+        "sourceId": "feats:Hx4DeunGyzMsoWqv",
+        "route": "acquisition:weapon-familiarity",
+        "stage": "integrated"
+      },
+      {
+        "sourceId": "feats:Hx4DeunGyzMsoWqv",
+        "route": "combat:weapon-critical-specialization",
+        "stage": "code-linked"
+      },
+      {
         "sourceId": "feats:Hy8SPadSjukKq078",
         "route": "acquisition:bonus-feat:intimidating glare",
         "stage": "integrated"
@@ -9331,6 +9356,11 @@
       {
         "sourceId": "feats:k31sg0xBIwvkfWyg",
         "route": "acquisition:bonus-feat:ride",
+        "stage": "integrated"
+      },
+      {
+        "sourceId": "feats:KbLe6M7FuHk5te6P",
+        "route": "acquisition:weapon-familiarity",
         "stage": "integrated"
       },
       {
@@ -25611,28 +25641,28 @@
       {
         "group": "Playable / All",
         "total": 3548,
-        "integrated": 137,
+        "integrated": 141,
         "codeLinked": 245,
         "catalogued": 189,
-        "undiscovered": 2977,
+        "undiscovered": 2973,
         "wholeReviewed": 3,
         "previouslyCredited": 211,
-        "anyEvidence": 604,
-        "newlyDiscovered": 393,
-        "bindings": 1633
+        "anyEvidence": 608,
+        "newlyDiscovered": 397,
+        "bindings": 1639
       },
       {
         "group": "Playable / ancestry",
         "total": 964,
-        "integrated": 94,
+        "integrated": 98,
         "codeLinked": 92,
         "catalogued": 84,
-        "undiscovered": 694,
+        "undiscovered": 690,
         "wholeReviewed": 0,
         "previouslyCredited": 62,
-        "anyEvidence": 293,
-        "newlyDiscovered": 231,
-        "bindings": 350
+        "anyEvidence": 297,
+        "newlyDiscovered": 235,
+        "bindings": 356
       },
       {
         "group": "Playable / ancestry / group aiuvarin",
@@ -25897,28 +25927,28 @@
       {
         "group": "Playable / ancestry / group elf",
         "total": 31,
-        "integrated": 2,
+        "integrated": 3,
         "codeLinked": 2,
         "catalogued": 3,
-        "undiscovered": 24,
+        "undiscovered": 23,
         "wholeReviewed": 0,
         "previouslyCredited": 6,
-        "anyEvidence": 9,
-        "newlyDiscovered": 3,
-        "bindings": 9
+        "anyEvidence": 10,
+        "newlyDiscovered": 4,
+        "bindings": 10
       },
       {
         "group": "Playable / ancestry / group fadrim",
         "total": 7,
-        "integrated": 1,
+        "integrated": 2,
         "codeLinked": 1,
         "catalogued": 0,
-        "undiscovered": 5,
+        "undiscovered": 4,
         "wholeReviewed": 0,
         "previouslyCredited": 0,
-        "anyEvidence": 2,
-        "newlyDiscovered": 2,
-        "bindings": 3
+        "anyEvidence": 3,
+        "newlyDiscovered": 3,
+        "bindings": 4
       },
       {
         "group": "Playable / ancestry / group faun",
@@ -26417,15 +26447,15 @@
       {
         "group": "Playable / ancestry / group surki",
         "total": 7,
-        "integrated": 0,
+        "integrated": 1,
         "codeLinked": 0,
         "catalogued": 1,
-        "undiscovered": 6,
+        "undiscovered": 5,
         "wholeReviewed": 0,
         "previouslyCredited": 0,
-        "anyEvidence": 1,
-        "newlyDiscovered": 1,
-        "bindings": 1
+        "anyEvidence": 2,
+        "newlyDiscovered": 2,
+        "bindings": 3
       },
       {
         "group": "Playable / ancestry / group sylph",
@@ -26469,15 +26499,15 @@
       {
         "group": "Playable / ancestry / group tengu",
         "total": 15,
-        "integrated": 3,
+        "integrated": 4,
         "codeLinked": 0,
         "catalogued": 2,
-        "undiscovered": 10,
+        "undiscovered": 9,
         "wholeReviewed": 0,
         "previouslyCredited": 0,
-        "anyEvidence": 5,
-        "newlyDiscovered": 5,
-        "bindings": 5
+        "anyEvidence": 6,
+        "newlyDiscovered": 6,
+        "bindings": 7
       },
       {
         "group": "Playable / ancestry / group tripkee",
@@ -26573,15 +26603,15 @@
       {
         "group": "Playable / ancestry / level 1",
         "total": 590,
-        "integrated": 74,
+        "integrated": 78,
         "codeLinked": 92,
         "catalogued": 76,
-        "undiscovered": 348,
+        "undiscovered": 344,
         "wholeReviewed": 0,
         "previouslyCredited": 62,
-        "anyEvidence": 265,
-        "newlyDiscovered": 203,
-        "bindings": 322
+        "anyEvidence": 269,
+        "newlyDiscovered": 207,
+        "bindings": 328
       },
       {
         "group": "Playable / ancestry / level 5",
@@ -66849,7 +66879,7 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "a916218fc4e15148d06f72101333b34f3436361d67204906e6d6175807ca43dc",
         "direct": "d0a294063487e1b692232bbc45f54b3e2ab6a53a187080c39e73083130dbf827",
@@ -74705,7 +74735,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "05c8a8f72a9ea0d5d35e4e587a5f2f3cd4a194dd9efc13130d99112450892395",
         "direct": "e77ea3ec2bececf834452bfec577d350a5fde84b10c7179f7b1696bd84014f54",
@@ -83952,7 +83982,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "b5544920c0b0ac76a3d4edaf0ebf4fad9f68579ac807985a07eb133c26acdcd4",
         "direct": "ee0db8a1da87be30aa8ead55fa624d2fe7f9d021ce7ead0fa2baa75be5a4f93e",
@@ -94354,7 +94384,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "94c1346b84eefe0a180da94d4c31ada3c73200fd7f5c4f917b3fa83c09acdb54",
         "direct": "a8b3b9d8ca66265c323ad4804386a2e6cc8c17f3d264cd5b37898afa79217e3f",
@@ -101297,7 +101327,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "e44cc9725fff28a0f88d8987279f6327e939e59e27ba1c47401af625a657ecb5",
         "direct": "7ee3b64328f14c8dd95b3e52efa304f45a77e6a177ba9299ff46038499b2ebbf",
@@ -109048,7 +109078,7 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "2f6b28f297949a7b13b1970efa6c2749960599425648a4958972a2afee42d8e5",
         "direct": "06910a77654ea10ea2a503288cb986e314e214e9e0916b5fb2868b59d940cc22",
@@ -126329,7 +126359,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "fefccd7f6b3b1c9deb0af8cc78d71796483cfb9ac506e891a133972fff9c42fd",
         "direct": "5febb0846cfba5bcc6346e52f58acb5cd076f9fb357190a9b1e9ae7cd80ac29b",
@@ -142832,7 +142862,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "93f08cf88b633429b931576296a25c0e9b47de71afd5b38dbed7862515c689d6",
         "direct": "b8e33b8553eed2b466452b160f39411db4b3c1bffbdbd04475c7bdebcde2ce10",
@@ -189841,17 +189871,14 @@
     }
   ],
   "verification": {
-    "sharedFingerprint": "e18eb5b0d14a48e794b6efe13b3201ed999a5d1112ed30a8f77d4253e459d93a",
+    "sharedFingerprint": "8207a1c7eae1e22f7ddb6a3ec7642ede7e96646005fec00d018c2e88f68b1a3a",
     "counts": {
       "never": 840,
-      "stale": 3698,
-      "fresh": 8
+      "stale": 3706
     },
     "outcomes": {
       "never": 840,
-      "stale": 3698,
-      "baseline-pass-needs-case": 2,
-      "scoped-pass-needs-case": 6
+      "stale": 3706
     },
     "byScope": {
       "archive": {
@@ -189860,17 +189887,11 @@
       },
       "playable": {
         "never": 84,
-        "stale": 3456,
-        "baseline-pass-needs-case": 2,
-        "scoped-pass-needs-case": 6
+        "stale": 3464
       }
     },
-    "selected": 8,
-    "suites": [
-      "tests/player-verification/catfolk-dance.test.ts",
-      "tests/level1-ancestry-rules.test.ts",
-      "tests/player-verification/scamper.test.ts"
-    ],
+    "selected": 0,
+    "suites": [],
     "pendingDirect": 0
   }
 }
