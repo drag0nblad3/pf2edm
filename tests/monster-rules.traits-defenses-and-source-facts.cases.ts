@@ -205,3 +205,19 @@ for(const skill of ['athletics','acrobatics'] as const){
  assert.equal(resolveCombatSkillCheck(flexibleCheck,skill,[],'rolled-skill','escape').total-resolveCombatSkillCheck(flexibleCheck,skill,[],'rolled-skill').total,1);
  assert.equal(resolveCombatSkillCheck(flexibleCheck,skill,[{source:'other',type:'circumstance',value:2}],'rolled-skill','escape').total-resolveCombatSkillCheck(flexibleCheck,skill,[{source:'other',type:'circumstance',value:2}],'rolled-skill').total,0);
 }
+
+import {spawnEncounterEnemies} from '../src/lib/rules/combat/encounterEnemies';
+const palaceEncounter=defenseEncounter('Palace Guard');
+const spawnPalace=(ambush:boolean,strip=false)=>{
+ const placement=palaceEncounter.enemies[0];
+ const encounter={...palaceEncounter,isAmbush:ambush,enemies:[{...placement,skills:{...placement.skills,stealth:7},...(strip?{abilities:placement.abilities?.filter(a=>a.name!=='+2 to Perception to Initiative')}:{})}]};
+ const actors:Combatant[]=[];
+ let rolls=0;
+ spawnEncounterEnemies(actors,encounter,[],new Set(),buildTileMap([]),'none',false,false,()=>{rolls++;return 10;});
+ assert.equal(rolls,1);
+ return actors[0];
+};
+const rolledPalace=spawnPalace(false);
+assert.equal(rolledPalace.initiative,10+rolledPalace.perception+2);
+assert.equal(spawnPalace(false,true).initiative,10+rolledPalace.perception);
+assert.equal(spawnPalace(true).initiative,17,'Stealth ambush does not receive Perception initiative bonus');
