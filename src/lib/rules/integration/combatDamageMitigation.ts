@@ -1,3 +1,5 @@
+import {timedPersistentDamageResistance} from './timedConsumableEffects';
+import {energyDefenses} from './energyMutagenRules';
 import {hasSuccessfulOverdrive} from './inventorOverdriveState';
 import {innovationArmorResistances} from './inventorArmorInnovation';
 import {scopedSkinResistance} from '../imports/scopedClassRules';
@@ -27,10 +29,13 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const kept=(list:{type:string;value:number}[]|undefined)=>(list??[]).filter(r=>!curse.suppressed.includes(r.type.toLowerCase()));
   const criticalHit=extra?.criticalAttack===true||extra?.criticalAttack===undefined&&input.isCrit===true&&(extra?.strike===true||extra?.physicalAttack===true);
   const skin=scopedSkinResistance(target,criticalHit);
+  const energy=energyDefenses(target);
+  const persistentTypes=new Set(extra?.persistentRecovery?.filter(c=>c.name==='Persistent Damage'&&target.conditions.some(k=>k.name===c.name&&k.sourceId===c.sourceId&&k.applicationId===c.applicationId&&k.damageType===c.damageType&&k.damageFormula===c.damageFormula)).map(c=>(c.damageType??'bleed').trim().toLowerCase())??[]);
+  const persistentResistances=[...persistentTypes].flatMap(type=>{const value=timedPersistentDamageResistance(target.conditions,type);return value?[{type,value}]:[];});
   const reacted={...target,
     ...(curse.suppressed.length?{immunities:(target.immunities??[]).filter(i=>!curse.suppressed.includes(i.toLowerCase()))}:{}),
-    weaknesses:curseWeak.length?[...(target.weaknesses??[]),...curseWeak]:target.weaknesses,
-    resistances:[...kept(target.resistances),...kept(innovationArmorResistances(target,hasSuccessfulOverdrive(target))),
+    weaknesses:[...(target.weaknesses??[]),...curseWeak,...energy.weaknesses],
+    resistances:[...kept(target.resistances),...kept(energy.resistances),...kept(persistentResistances),...kept(innovationArmorResistances(target,hasSuccessfulOverdrive(target))),
     ...(skin?[skin]:[]),
     ...(dragonResistance?[dragonResistance]:[]),
     ...(Number.isSafeInteger(reactionResistance)&&reactionResistance!>0?[{type:'all',value:reactionResistance!}]:[]),

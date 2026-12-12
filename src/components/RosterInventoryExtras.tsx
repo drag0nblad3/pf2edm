@@ -1,3 +1,4 @@
+import {energyProfile,ENERGY_TYPES} from '../lib/rules/integration/energyMutagenProfiles';
 import {creationMutagenSkillChoices,temporaryMutagenSkillRules} from '../lib/rules/integration/temporaryMutagenSkills';
 import React, { useMemo, useState } from 'react';
 import { Shield } from 'lucide-react';
@@ -32,6 +33,8 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
   const [sourceId,setSourceId]=useState<string>();
   const [mutagenSkill,setMutagenSkill]=useState('');
   const [mutagenLore,setMutagenLore]=useState('');
+  const [mutagenEnergy,setMutagenEnergy]=useState('');
+  const energy=energyProfile(sourceId);
   const creationChoices=creationMutagenSkillChoices(sourceId);
   const [purchase,setPurchase]=useState(false);
   const wallet=readRecordedWallet(selected.sheetDetails?.currency);
@@ -56,6 +59,7 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
     const result = (purchase?purchaseInventoryItem:addInventoryItem)(selected, {
       name: newName,
       equipmentSourceId:sourceId,
+      ...(energy?{mutagenCreationEnergy:mutagenEnergy}:{}),
       ...(creationChoices?{mutagenCreationSkill:mutagenSkill==='lore'?'lore:'+mutagenLore:mutagenSkill}:{}),
       quantity: newQty,
       category: newCategory === 'auto' ? undefined : newCategory,
@@ -84,7 +88,7 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
             type="text"
             required
             value={newName}
-            onChange={(e) => {setNewName(e.target.value);setSourceId(undefined);setNewBulk('');setMutagenSkill('');setMutagenLore('');}}
+            onChange={(e) => {setNewName(e.target.value);setSourceId(undefined);setNewBulk('');setMutagenSkill('');setMutagenLore('');setMutagenEnergy('');}}
             placeholder="e.g. Coyote Cloak, Goggles of Night, Torch..."
             className="w-full px-2.5 py-1.5 rounded bg-[#1A1F2B] border border-white/15 text-[#F3F4F6]"
           />
@@ -96,8 +100,8 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
                   type="button"
                   onClick={() => {
                     setNewName(rec.n);
-                    setSourceId(rec.id);setMutagenSkill('');setMutagenLore('');
-                    if(Object.hasOwn(temporaryMutagenSkillRules,rec.id)){setNewCategory('auto');setNewCarryState('stowed');setNewHands(1);setNewWornSlot('');}
+                    setSourceId(rec.id);setMutagenSkill('');setMutagenLore('');setMutagenEnergy('');
+                    if(Object.hasOwn(temporaryMutagenSkillRules,rec.id)||energyProfile(rec.id)){setNewCategory('auto');setNewCarryState('stowed');setNewHands(1);setNewWornSlot('');}
                     setNewBulk(recordedCompendiumBulk(rec.bulk)!==undefined?String(rec.bulk):'');
                     setNewInvestable(rec.t.includes('invested'));
                     if (rec.usage?.startsWith('worn')) {
@@ -149,6 +153,7 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
         </div>
       </div>
 
+      {energy&&<label className="block text-[#E5B85C]">Energy fixed at creation<select required value={mutagenEnergy} onChange={e=>setMutagenEnergy(e.target.value)} className="block w-full bg-[#1A1F2B] p-2 rounded"><option value="">Select energy</option>{ENERGY_TYPES.map(t=><option key={t} value={t}>{t}</option>)}</select></label>}
       {creationChoices&&<div className="rounded border border-[#D4A24C]/40 p-2 space-y-1">
         <label className="block text-[#E5B85C]">Skill selected at creation (fixed for these doses)</label>
         <select required value={mutagenSkill} onChange={e=>setMutagenSkill(e.target.value)} className="w-full bg-[#1A1F2B] p-2 rounded">

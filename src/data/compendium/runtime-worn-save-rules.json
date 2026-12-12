@@ -149,6 +149,29 @@
       "unhandled": 1
     },
     {
+      "id": "equipment:K1sodTXiNV4NumOS",
+      "name": "Name Pendant",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder Battlecry!",
+      "file": "equipment/name-pendant.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "item",
+          "value": 1,
+          "predicate": [
+            "item:magical",
+            "item:trait:mental"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
       "id": "equipment:KFWi1lxXJi46VDmz",
       "name": "Mirror Goggles (Moderate)",
       "usage": "worneyepiece",
@@ -267,6 +290,28 @@
       "unhandled": 1
     },
     {
+      "id": "equipment:VaBeln7Uy8wHiQVW",
+      "name": "Boots of the Dead",
+      "usage": "wornshoes",
+      "invested": true,
+      "publication": "Pathfinder Battlecry!",
+      "file": "equipment/boots-of-the-dead.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "item",
+          "value": 1,
+          "predicate": [
+            "forced-movement"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
       "id": "equipment:YafmTpwzMsKiAg5b",
       "name": "Mirror Goggles (Lesser)",
       "usage": "worneyepiece",
@@ -283,6 +328,66 @@
           "value": 1,
           "predicate": [
             "visual"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
+      "id": "equipment:cRmTTrgGzaACo7R3",
+      "name": "Gas Mask of Clean Air",
+      "usage": "wornmask",
+      "invested": true,
+      "publication": "Pathfinder Battlecry!",
+      "file": "equipment/gas-mask-of-clean-air.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "item",
+          "value": 1,
+          "predicate": [
+            {
+              "or": [
+                "item:trait:olfactory",
+                {
+                  "and": [
+                    "item:trait:inhaled",
+                    {
+                      "or": [
+                        "item:trait:disease",
+                        "item:trait:poison"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
+      "id": "equipment:cw3onzGfq0Ori5Mn",
+      "name": "Everair Mask (Lesser)",
+      "usage": "wornmask",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens Highhelm",
+      "file": "equipment/everair-mask-lesser.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "fortitude"
+          ],
+          "type": "item",
+          "value": 1,
+          "predicate": [
+            "inhaled",
+            "item:trait:poison"
           ]
         }
       ],
@@ -337,6 +442,28 @@
       "unhandled": 1
     },
     {
+      "id": "equipment:iYiA6CMR1N2E2Ny2",
+      "name": "Earplugs (PFS Guide)",
+      "usage": "worn",
+      "invested": false,
+      "publication": "Pathfinder Lost Omens Pathfinder Society Guide",
+      "file": "equipment/earplugs-pfs-guide.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "item",
+          "value": 1,
+          "predicate": [
+            "auditory"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
       "id": "equipment:iljqRzp23l8BdqVv",
       "name": "Mantle of the Tikbalang",
       "usage": "worncloak",
@@ -357,6 +484,83 @@
         }
       ],
       "unhandled": 3
+    },
+    {
+      "id": "equipment:jroRwrcUuYg9m1YU",
+      "name": "Golden Greaves",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder Battlecry!",
+      "file": "equipment/golden-greaves.json",
+      "saveModifiers": [
+        {
+          "index": 1,
+          "selectors": [
+            "fortitude-dc"
+          ],
+          "type": "item",
+          "value": 1,
+          "predicate": [
+            "forced-movement"
+          ]
+        },
+        {
+          "index": 2,
+          "selectors": [
+            "reflex-dc"
+          ],
+          "type": "item",
+          "value": 1,
+          "predicate": [
+            "inflicts:prone"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
+      "id": "equipment:kK0ClM2NkZYKVs2Z",
+      "name": "Sun Goggles",
+      "usage": "worneyepiece",
+      "invested": false,
+      "publication": "Pathfinder NPC Core",
+      "file": "equipment/sun-goggles.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "item",
+          "value": 1,
+          "predicate": [
+            "inflicts:dazzled"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
+      "id": "equipment:ksNUlyRHFUSK9xmz",
+      "name": "Earplugs",
+      "usage": "worn",
+      "invested": false,
+      "publication": "Pathfinder Guns & Gears",
+      "file": "equipment/earplugs.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "circumstance",
+          "value": 2,
+          "predicate": [
+            "auditory"
+          ]
+        }
+      ],
+      "unhandled": 1
     },
     {
       "id": "equipment:rqJzQawe3CbXiWnG",
