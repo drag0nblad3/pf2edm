@@ -164,3 +164,61 @@ const button={...pc('Poppet','Other'),feats:[acquired('Shiny Button Eyes',1)]};
 assert.equal(ancestryIllusionModifiers(button,'perception',['visual','illusion'])[0]?.value,1);
 assert.equal(ancestryIllusionModifiers(button,'perception',['illusion']).length,0);
 assert.equal(ancestryIllusionModifiers(button,'will',['visual','illusion']).length,0);
+
+import {ancestryLuckOptions,spendAncestryDailyUse,selectAncestryLuckRoll} from '../src/lib/ancestryReactions';
+import {ancestryEscapeDegree} from '../src/lib/ancestryCombatPassives';
+import {resolveCombatSkillCheck,resolveTargetedCombatSkillCheck} from '../src/lib/rules/combat/statistics';
+const cat={...pc('Catfolk','Other'),id:'comb-pc-pc',level:5,feats:[acquired("Cat's Luck",1),acquired('Lucky Break',5)]};
+for(const save of ['fortitude','reflex','will'] as const)
+ assert.deepEqual(ancestryLuckOptions(cat,{kind:'save',save},'failure'),["Cat's Luck"]);
+for(const skill of ['acrobatics','athletics'] as const)
+ assert.deepEqual(ancestryLuckOptions(cat,{kind:'skill',skill},'criticalFailure'),["Cat's Luck"]);
+assert.deepEqual(ancestryLuckOptions(cat,{kind:'skill',skill:'stealth'},'failure'),[]);
+assert.deepEqual(ancestryLuckOptions({...cat,level:4},{kind:'save',save:'will'},'failure'),[]);
+assert.deepEqual(ancestryLuckOptions({...cat,feats:[cat.feats[1]]},{kind:'save',save:'will'},'failure'),[]);
+assert.deepEqual(ancestryLuckOptions({...cat,daily:spendAncestryDailyUse(undefined,"Cat's Luck")},{kind:'skill',skill:'athletics'},'failure'),[]);
+assert.deepEqual(ancestryLuckOptions(cat,{kind:'save',save:'will'},'failure',true),[]);
+assert.equal(selectAncestryLuckRoll("Cat's Luck",12,4,n=>n>=10?'success':'failure'),12);
+for(const [heritage,name,bonusOnly,upgrade] of [
+ ['Ardande','Grove-Harbored','wood','poison'],
+ ['Sylph','Wind Tempered','electricity','air'],
+] as const){
+ const actor={...pc('Human',heritage),feats:[acquired(name,1)]};
+ const check=resolveRolledEffectSave(actor,'reflex',10,15,[bonusOnly]);
+ assert.equal(check.total,6);assert.equal(check.degree,'success');
+ assert.equal(resolveRolledEffectSave(actor,'reflex',10,15,[upgrade]).degree,'criticalSuccess');
+ assert.equal(resolveRolledEffectSave({...actor,feats:[]},'reflex',10,15,[upgrade]).degree,'success');
+}
+for(const [ancestry,heritage,feat,level,condition,traits,expectedBonus] of [
+ ['Elf','Cavern Elf','Ancestral Suspicion',5,'Controlled',[],2],
+ ['Human','Changeling','Called',5,'Controlled',['mental'],1],
+ ['Dwarf','Rock Dwarf','Blast Resistance',5,'Deafened',[],0],
+ ['Halfling','Other','Unfettered Halfling',1,'Grabbed',[],0],
+] as const){
+ const actor={...pc(ancestry,heritage),level,feats:[acquired(feat,level)]};
+ const result=resolveRolledEffectSave(actor,'will',10,15,traits,[],undefined,{movement:{inflictedConditions:[condition]}});
+ assert.equal(result.total,5+expectedBonus,feat);
+ assert.equal(result.degree,'criticalSuccess',feat);
+ assert.equal(resolveRolledEffectSave(actor,'will',10,15,traits).degree,'success',feat+' no explicit outcome');
+}
+assert.equal(resolveRolledEffectSave(brawn,'fortitude',10,15,[],[],undefined,{movement:{inflictedConditions:['Fatigued']}}).total,6);
+assert.equal(resolveRolledEffectSave(brawn,'will',10,15,[],[],undefined,{movement:{inflictedConditions:['Fatigued']}}).total,5);
+const scopedBrawn={...brawn,skills:{...brawn.skills,athletics:5}};
+assert.equal(resolveTargetedCombatSkillCheck(scopedBrawn,'athletics',{level:1},'shove').total,6);
+const scorched={...pc('Tanuki','Other'),feats:[acquired('Scorched on the Crackling Mountain',1)]};
+assert.equal(heritagePersistentRecoveryDC(scorched,'fire'),10);
+for(const [ancestry,feat,level,swim] of [['Orc','Athletic Might',5,true],['Shisk','Spelunker',1,false]] as const){
+ const actor={...pc(ancestry,'Other'),level,feats:[acquired(feat,level)]};
+ assert.equal(heritageAthleticsDegree(actor,'climb','success'),'criticalSuccess');
+ assert.equal(heritageAthleticsDegree(actor,'swim','success'),swim?'criticalSuccess':'success');
+}
+const muse={...pc('Human','Nephilim'),feats:[acquired('Musetouched',1)],skills:{...brawn.skills,acrobatics:5}};
+assert.equal(resolveCombatSkillCheck(muse,'acrobatics',[],'escape').total,6);
+assert.equal(resolveCombatSkillCheck(muse,'acrobatics',[],'tumble-through').total,5);
+assert.equal(ancestryEscapeDegree(muse,'criticalFailure'),'failure');
+assert.equal(ancestryEscapeDegree(muse,'success'),'criticalSuccess');
+assert.equal(ancestryEscapeDegree(muse,'failure'),'failure');
+const litheness={...pc('Fetchling','Other'),level:5,feats:[acquired('Lightless Litheness',5)]};
+assert.equal(ancestryEscapeDegree(litheness,'success'),'criticalSuccess');
+assert.equal(ancestryEscapeDegree({...litheness,level:4},'success'),'success');
+assert.equal(ancestryEscapeDegree({...pc('Halfling','Other'),feats:[acquired('Unfettered Halfling',1)]},'success'),'criticalSuccess');
