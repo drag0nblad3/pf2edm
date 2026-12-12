@@ -18,7 +18,6 @@ import {FIRST_ACTION_EXPIRY,applyFirstActionExpiry} from '../effects/firstAction
 import {INTERCEPT_CHANGE,INTERCEPT_CLEAR,applyInterceptChange} from './guardianIntercept';
 import {GUARDIAN_TAUNT,guardianTauntReady} from './guardianTaunt';
 import {EXPIRE_BOUND_DOSE,applyBoundDoseExpiration} from './ownedDoseActivity';
-import {reconcileMutagenWeapons} from './mutagenWeapons';
 import {WEAPON_PARRY,reconcileWeaponParry} from '../traits/weaponParry';
 import {applyWeaponParryChange} from './weaponParryAction';
 import {assertRegenerationMutation} from './nativeRegenerationAuthority';
@@ -92,7 +91,6 @@ import { getPf2eDistanceFt3D } from '../../combatEngine';
 import type { Combatant, GridTile } from '../../../types/pf2e';
 import { hasCondition, isShieldBroken } from '../../combatEngine';
 import type { RuleIssue, RuleSource, StateChange } from '../core/contracts';
-import type { RuleSnapshot } from '../core/transactions';
 import { combatActionRestrictions } from './combatConditionProjection';
 import {SCUTTLE_STEP,applyScuttleChange} from './publishedScuttle';
 import {skillFreeActionAvailable} from '../combat/skillActionContributions';
@@ -102,14 +100,11 @@ import { registry, FLY, KIP_UP, kipUpSource, DEVOTED_GUARDIAN, devotedGuardianRe
 
 // The synchronous pilot owns combatant state only. Legacy reaction windows,
 // encounter geometry, and persistence remain outside this boundary.
-export type CombatantSnapshot = RuleSnapshot<Combatant[]>;
+import type {CombatantSnapshot} from './initialCombatantSnapshot';
+export {initialCombatantSnapshot,type CombatantSnapshot} from './initialCombatantSnapshot';
 const issue = (code: string, message: string): RuleIssue => ({ code, ruleId: RAISE_SHIELD, message, source });
 export const actorFor = (state: readonly Combatant[], id: string) => state.find(c => c.id === id);
 
-export function initialCombatantSnapshot(state: Combatant[]): CombatantSnapshot {
-  const projected=state.map(reconcileMutagenWeapons);
-  return { revision: 0, state:projected.every((a,i)=>a===state[i])?state:projected, receipts: [] };
-}
 
 /** All existing board combatant writes advance the same revision. Pending
  * resolver transactions may not be bypassed. No legacy action is authorized here. */
