@@ -300,3 +300,41 @@ for(const [suffix,formula,amount] of [["fTQ5e4utVfgtXV1e","1d8",8],["BSInwFNVBVk
  }
 }
 console.log('Five published void healing oils: ordinary application, target eligibility and exact dose settlement.');
+
+import {reviewedOrdinaryDoseStock,publishedHealingActivationBound} from '../src/lib/rules/integration/healingConsumableAdmission';
+import {ownedRecoveryCheckDC} from '../src/lib/rules/integration/dyingState';
+import {timedPersistentDamageResistance} from '../src/lib/rules/integration/timedConsumableEffects';
+import {persistentRecoveryDC} from '../src/lib/rules/integration/persistentDamage';
+{
+ const source=lookupEquipment('equipment:qyjaueXduvCUeDbp')!;
+ const dose=reviewedOrdinaryDoseStock(source,item.id,1)!;
+ assert.equal(dose.healFormula,'2d8+5');
+ assert.ok(publishedHealingActivationBound(dose));
+ const owner:Combatant={...actor,currentHp:1,maxHp:50,voidHealing:false,conditions:[],consumables:[dose],carriedItems:actor.carriedItems!.map(i=>({...i,name:dose.name}))};
+ const result=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'resurrection-tea',owner.id,dose.id,{...geometry,nowSeconds:120},{next:()=>0.999999});
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('Resurrection Tea failed');
+ const after=result.result.snapshot.state[0];
+ assert.equal(after.currentHp,22);
+ assert.equal(after.actionsRemaining,2);
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+ assert.equal(ownedRecoveryCheckDC(after,2),ownedRecoveryCheckDC(owner,2)-1);
+ assert.equal(ownedRecoveryCheckDC({...after,conditions:advanceElapsedConditions(after.conditions,28920)},2),ownedRecoveryCheckDC(owner,2));
+ assert.equal(isOrdinaryHealingConsumable({...dose,healFormula:'1d8'}),false);
+}
+for(const [id,value] of [['8g2U2PMC0lkPZEvq',5],['LNzJ2WwTg58g7vam',10],['3UXsXwUbvOdpPg6b',20]] as const){
+ const source=lookupEquipment('equipment:'+id)!;
+ const dose=reviewedOrdinaryDoseStock(source,item.id,1)!;
+ assert.ok(dose);
+ const owner:Combatant={...actor,conditions:[],consumables:[dose],carriedItems:actor.carriedItems!.map(i=>({...i,name:dose.name}))};
+ const result=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'blood-booster:'+id,owner.id,dose.id,{...geometry,nowSeconds:120},{next:()=>0.5});
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('Blood Booster failed: '+id);
+ const after=result.result.snapshot.state[0];
+ assert.equal(after.actionsRemaining,2);
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+ assert.equal(timedPersistentDamageResistance(after.conditions,'bleed'),value);
+ assert.equal(timedPersistentDamageResistance(after.conditions,'poison'),value);
+ assert.equal(timedPersistentDamageResistance(after.conditions,'fire'),0);
+ assert.equal(persistentRecoveryDC(after,'bleed'),10);
+ assert.equal(timedPersistentDamageResistance(advanceElapsedConditions(after.conditions,720),'bleed'),0);
+}
+console.log('Resurrection Tea and Blood Booster: paid activation and scoped recovery mechanics');
