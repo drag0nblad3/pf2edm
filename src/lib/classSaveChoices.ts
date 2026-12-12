@@ -2,6 +2,7 @@ import type {CharacterSheet,ImportedFeat,SaveKey} from '../types/pf2e';
 import {classLevelFeatureRequirements,characterSourceRevision} from './characterSourceFacts';
 import type {RuleElement} from './rules/core/contracts';
 
+export const mentalWardsSource='class-features:3lEayfk8eSNihPt7';
 const saves:readonly SaveKey[]=['fortitude','reflex','will'];
 const pathSource={id:'class-features:1K6m6AVmn3r8XZ9d',name:'Path to Perfection',className:'Monk',level:7,flag:'pathToPerfection',rank:6 as const,ruleIndex:2};
 type Requirement=NonNullable<ReturnType<typeof classLevelFeatureRequirements>>[number];
@@ -30,7 +31,7 @@ export function ownedClassSaveChoiceElements(owner:ChoiceOwner,save:SaveKey):Rul
  // Impossible Magic, Mental Wards (Necromancer 3). Bind the exact mandatory
  // class edge; the shared degree registry evaluates actual effect and origin traits.
  if(owner.className==='Necromancer'&&save==='will'&&(owner.level??0)>=3&&characterSourceRevision==='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'){
-  const id='class-features:3lEayfk8eSNihPt7';
+  const id=mentalWardsSource;
   const edge=classLevelFeatureRequirements('Necromancer',3)?.find(e=>e.identityResolved&&e.sourceId===id);
   const matches=owner.feats?.filter(f=>f.publishedFeatSourceId===id&&f.id==='class-edge:'+edge?.classId+':'+edge?.edge&&f.name==='Mental Wards'&&f.category==='Feature'&&f.level===3&&f.actions==='passive'&&(!f.sourceLink||f.sourceLink.documentId===id&&f.sourceLink.revision===characterSourceRevision));
   if(edge&&matches?.length===1)return [{id:JSON.stringify([owner.id,id,'mental-wards']),type:'AdjustDegreeOfSuccess',source:{id,kind:'feat',name:'Mental Wards',edition:'remaster',origin:'foundryvtt/pf2e@'+characterSourceRevision},predicate:{all:[{any:[{option:'effect:trait:mental'},{option:'effect:trait:possession'}]},{any:[{option:'origin:trait:undead'},{option:'origin:trait:haunt'}]}]},data:{selector:save,from:['success']}}];
@@ -47,3 +48,5 @@ export function ownedClassSaveChoiceElements(owner:ChoiceOwner,save:SaveKey):Rul
   source:{id:pathSource.id,kind:'feat',name:pathSource.name,edition:'remaster',origin:'foundryvtt/pf2e@'+characterSourceRevision},
   data:{selector:save,from:['success']}}];
 }
+
+export {pathSource as classSaveChoiceBinding};
