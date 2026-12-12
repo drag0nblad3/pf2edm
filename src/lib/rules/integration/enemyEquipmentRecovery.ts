@@ -1,9 +1,9 @@
-import {reservoirRefillRequest} from './strikeAffliction';
-import type {Combatant} from '../../../types/pf2e';
+import {reservoirRefillRequest,reservoirWeapon,reservoirRefillIssue} from './strikeAffliction';
+import type {Combatant,GridTile} from '../../../types/pf2e';
 import type {ActionRequest} from '../core/contracts';
 import {normalizeTraits} from '../traits/traitRegistry';
 import {isPublishedReloadWeaponId,publishedReloadRequest,publishedReloadEquipmentOwner} from './publishedReloadStock';
-import {GUARD_CROSSBOW_ID,guardReloadRequest} from './guardWeapons';
+import {GUARD_CROSSBOW_ID,guardReloadRequest,npcRangedThreat} from './guardWeapons';
 import {isReviewedThrownWeaponId} from './dockhandBottle';
 import {combatActionRestrictions} from './combatConditionProjection';
 
@@ -42,4 +42,12 @@ export function enemyRegripWeapon(a:Combatant){
 export function applyEnemyRegrip(a:Combatant,weaponId:string):Combatant{
  if(enemyRegripWeapon(a)?.id!==weaponId)throw Error('Unbound abstract enemy weapon recovery');
  return {...a,conditions:a.conditions.filter(c=>c.name!=='Disarmed')};
+}
+
+import {withinCreatureReach} from '../combat/gridGeometry';
+import {meleeReachFt} from '../combat/sizeEffects';
+/** Prefer refill when time remains for an in-reach bite. */
+export function chooseRefill(enemy:Combatant,state:Combatant[],targets:Combatant[],tileMap:Map<string,GridTile>){
+ const w=reservoirWeapon(enemy);
+ return w?.loaded===false&&enemy.actionsRemaining>=2&&!reservoirRefillIssue(enemy)&&!npcRangedThreat(enemy,state,tileMap)&&targets.some(t=>withinCreatureReach(enemy,t,meleeReachFt(enemy,w)))?w:undefined;
 }

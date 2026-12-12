@@ -17,3 +17,12 @@ export function impreciseRange(source:SenseSource|undefined,type:'scent'|'wavese
  const s=rows[0];
  return rows.length===1&&s.acuity==='imprecise'&&Number.isSafeInteger(s.range)&&s.range!>0?s.range:undefined;
 }
+
+/** Source-owned, sightless published creatures with a single precise motion sense.
+ * Keep other mixtures of senses outside this narrow projection. */
+export function publishedMotionSenseRange(actor:Combatant):number|undefined{
+ const senses=ownedSenseSource(actor)?.senses;
+ if(senses?.length!==1)return;
+ const sense=senses[0];
+ return sense.type==='motion-sense'&&sense.acuity==='precise'&&Number.isSafeInteger(sense.range)&&sense.range!>0?sense.range:undefined;
+}
