@@ -21,6 +21,12 @@ export function specialtyCraftingChoice(name:string,extra?:string){
  const selected=choice(name,'specialty crafting',extra);
  return CRAFT_SPECIALTIES.find(s=>s===selected);
 }
+export const TERRAIN_SPECIALTIES=['aquatic','arctic','desert','forest','mountain','plains','sky','swamp','underground'] as const;
+export type TerrainSpecialty=typeof TERRAIN_SPECIALTIES[number];
+export function terrainExpertiseChoice(name:string,extra?:string){
+ const selected=choice(name,'terrain expertise',extra);
+ return TERRAIN_SPECIALTIES.find(t=>t===selected);
+}
 export const RECALL_KNOWLEDGE_SKILLS:readonly SkillKey[]=['arcana','crafting','medicine','nature','occultism','religion','society'];
 export function automaticKnowledgeChoice(name:string,extra?:string):{skill:SkillKey}|{lore:string}|undefined{
  const selected=choice(name,'automatic knowledge',extra);

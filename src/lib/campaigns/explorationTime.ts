@@ -1,4 +1,5 @@
-import {ownsActionSource} from '../rules/exploration/authoredSkillActions';
+import {ownsActionSource,baseAuthoredSkillAction} from '../rules/exploration/authoredSkillActions';
+import {effectiveExplorationSkillRank} from '../rules/integration/temporaryMutagenSkills';
 import {rankedActivityTime} from '../rules/exploration/skillActivityTime';
 import type {CharacterSheet,SessionNode,ExplorationMapConfig,ExplorationHotspot,SkillKey,SessionModule,SpellEntry} from '../../types/pf2e';
 import {gameTimeTicks,advanceMinutes,newRestClock,formatDuration,type RestClock} from '../restTracking';
@@ -20,7 +21,10 @@ export function actionMinutes(override:number|undefined,fallback:number):number{
 type TimedSkillAction={skill?:SkillKey;timeMinutes?:number;checkAction?:ExplorationHotspot['checkAction']};
 // Preserve explicit campaign time estimates. Full Gather Information and
 // Coerce and Identify Magic use their published durations when no estimate was supplied.
-const actionDefaultMinutes=(action:TimedSkillAction['checkAction'],fallback:number)=>action==='gather-information'?120:action==='coerce'?1:action==='lie'||action==='sense-motive'?0.1:action==='impersonate-simple'||action==='impersonate-noble-simple'?1:action==='identify-magic'||action==='identify-magic-item'?10:fallback;
+const actionDefaultMinutes=(context:TimedSkillAction['checkAction'],fallback:number)=>{
+ const action=baseAuthoredSkillAction(context);
+ return action==='survey-wildlife'||action==='recall-knowledge-forensic'?10:action==='recall-knowledge-local-rumor'||action==='recall-knowledge-oddity'?0.1:action==='gather-information'?120:action==='coerce'?1:action==='lie'||action==='sense-motive'?0.1:action==='impersonate-simple'||action==='impersonate-noble-simple'?1:action==='identify-magic'||action==='identify-magic-item'?10:fallback;
+};
 const timeRules=[
  {action:'gather-information',skill:'diplomacy',source:'feats:4RjDxgvNXNl5GG9d',factor:.5}, // Hobnobber
  {action:'coerce',skill:'intimidation',source:'feats:ar2DUlvDK4LDcH9J',factor:.1}, // Quick Coercion
@@ -30,7 +34,12 @@ const rankTimeRules=[{
  actions:['identify-magic','identify-magic-item'],skills:['arcana','nature','occultism','religion'],source:'feats:IlOQuCQIhjJpig3S',
  minutesByRank:{2:1,4:1,6:.1,8:.1}
 }] as const;
-function skillActivityMinutes(action:TimedSkillAction['checkAction'],minutes:number,actor?:CharacterSheet,actualSkill?:SkillKey){
+function skillActivityMinutes(context:TimedSkillAction['checkAction'],minutes:number,actor?:CharacterSheet,actualSkill?:SkillKey){
+ const action=baseAuthoredSkillAction(context);
+ if(context==='track-full-speed'&&actor&&actualSkill==='survival'&&(effectiveExplorationSkillRank(actor,'survival')??0)>=2&&ownsActionSource(actor,'feats:urQZwmzg2kS53vd5'))
+  return Math.ceil(gameTimeTicks(minutes)/2)/10;
+ if(action==='recall-knowledge-forensic'&&actor&&actualSkill==='medicine'&&(effectiveExplorationSkillRank(actor,'medicine')??0)>=2&&ownsActionSource(actor,'feats:Ws9JlysHcFoz6WAQ'))
+  return Math.min(minutes,Math.max(5,Math.ceil(gameTimeTicks(minutes)/2)/10));
  if(action==='lie')return Math.max(.1,minutes);
  // These explicit simple disguise activities include the preparation time;
  // a Lore alternative is not a disguise check and receives no feat reduction.
@@ -45,7 +54,7 @@ function skillActivityMinutes(action:TimedSkillAction['checkAction'],minutes:num
   }
  }
  const rule=timeRules.find(r=>r.action===action);
- if(!rule||!actor||(actor.skills?.[rule.skill]?.profRank??0)<2||!ownsActionSource(actor,rule.source))return minutes;
+ if(!rule||!actor||actualSkill!==rule.skill||(effectiveExplorationSkillRank(actor,rule.skill)??0)<2||!ownsActionSource(actor,rule.source))return minutes;
  // Round up to the existing six-second clock resolution; never make a
  // positive-duration activity free.
  return Math.ceil(gameTimeTicks(minutes)*rule.factor)/10;

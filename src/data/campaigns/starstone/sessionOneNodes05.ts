@@ -8,6 +8,7 @@ export const nodes: Record<string, SessionNode> = {
       id: 'node-cairnlands-approach',
       type: 'exploration',
       title: 'Siege Tower Seven Outer Ruins',
+      freshMedicineIngredients: true,
       location: 'Siege Tower Seven, The Cairnlands',
       backdropUrl: sunkenVaultMap,
       narration:
@@ -22,6 +23,7 @@ export const nodes: Record<string, SessionNode> = {
           label: 'Read the Bootprints & Wagon Ruts',
           description: 'Assess how many intruders went down into Tower Seven’s cellar.',
           skill: 'survival',
+          terrain: 'plains',
           dc: 14,
           isSecret: true,
           setFlagOnSuccess: 'cairn_tracks_read',
