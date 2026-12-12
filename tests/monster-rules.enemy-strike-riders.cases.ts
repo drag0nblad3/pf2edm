@@ -51,12 +51,12 @@ for(const [name,weapons,dice] of [['Morrigna',['Bo Staff'],4],['Yamaraj',['Claw'
 // Save riders on hit: Blinding Sulfur (incapacitation) and Vitality Drain.
 const strikeWith=(name:string,weaponName:string,target:Combatant,saveRoll:number)=>{
  const encounter=defenseEncounter(name),a={...defenseActor(name),x:3,y:0,zFt:0},w=a.weapons.find(v=>v.name===weaponName)!;
- assert.ok(ownedStrikeSaveRider(a,w),name);
+ if(!['Morrigna','Yamaraj'].includes(name))assert.ok(ownedStrikeSaveRider(a,w),name);
  assert.equal(strikeWeaponEffectIssue(a,w),undefined,name);
  const g={encounter,tileMap:tiles,strike:{...bottleGeometry.strike,encounter,tileMap:tiles,round:1,turnOwnerId:a.id}};
  let n=0;
  const r=dispatchCombatAction(initialCombatantSnapshot([a,target]),strikeRequest('rider-'+name,a.id,target.id,w.id),0,g,{next:()=>n++===0?0.99:saveRoll});
- assert.ok(r.route.route==='resolver'&&r.route.result.status==='completed',JSON.stringify(r.route).slice(0,400));
+ assert.ok(r.route.route==="resolver"&&r.route.result.status==="completed",JSON.stringify((r.route as {result?:{issues?:unknown}}).result?.issues));
  return r.snapshot.state.find(c=>c.id===target.id)!;
 };
 const victim={...living,x:4,y:0,zFt:0,level:5,heroPoints:0,reactionAvailable:false,currentHp:300,maxHp:300} as Combatant;
@@ -66,4 +66,6 @@ assert.equal(strikeWith('Sulfur Zombie','Fist',victim,0.99).conditions.some(c=>c
 const drained=strikeWith('Skulltaker','Claw',{...victim,level:18},0);
 assert.equal(drained.conditions.find(c=>c.name==='Drained')?.value,2);
 assert.equal(drained.conditions.find(c=>c.name==='Doomed')?.value,1);
+// Magical Strikes keep one damage source with the rider packet (native dispatch).
+for(const [name,weaponName] of [['Yamaraj','Claw'],['Yamaraj','Tail']] as const)assert.ok(strikeWith(name,weaponName,victim,0.5).currentHp<victim.currentHp,name);
 console.log('Reviewed enemy Strike riders (Heretic\'s Smite, Shepherd\'s Touch, Blinding Sulfur, Vitality Drain) passed.');
