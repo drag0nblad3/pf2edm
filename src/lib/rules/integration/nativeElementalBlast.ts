@@ -1,3 +1,4 @@
+import {extractedImpulseDefense,extractedBlastDamageSource,reconcileExtractElement} from './kineticistExtractElement';
 import {availableBlastJunction,blastJunctionDie,settleBlastJunction} from './kineticistJunctions';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionRequest,RandomSource,ReactionDecision} from '../core/contracts';
@@ -31,16 +32,16 @@ function plan(state:readonly Combatant[],r:ActionRequest,c:BlastActionChoice,g:S
  const a=state.find(a=>a.id===r.actorId)!,t=state.find(a=>a.id===r.targetIds[0])!,profile=blastElements[c.element];
  const debit=planCombatActionDebit(state,a.id,c.cost,1);if(!debit)throw Error('Impulse debit unavailable');
  const clock={encounterId:g.encounter.id,round:g.round},junction=availableBlastJunction(a,c.element,c.damageType,c.cost,clock);
- let working=applyCombatActionDebit(state,debit).map(x=>x.id===a.id?settleBlastJunction({...x,kineticAuraActive:true,conditions:consumeGuidance(x.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'))},junction,clock):x);
+ let working=applyCombatActionDebit(state,debit).map(x=>x.id===a.id?settleBlastJunction({...reconcileExtractElement(x),kineticAuraActive:true,conditions:consumeGuidance(x.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'))},junction,clock):x);
  const label='Elemental Blast ('+c.element+', '+c.mode+')',roll=dieRollerFromRandom(random);
  const visibility=getTargetVisibilityState(a,t,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
  if(visibility.flatCheckDC&&roll(20)<visibility.flatCheckDC)return {state:working,label,damage:[],skipped:'Failed targeting flat check'};
  const natural=roll(20),mod=impulseAttackModifier(a)!+computeMAP(a.attacksThisTurn,[])-statusPenalty(a,'attack-spell')+statusBonus(a,'attack')+guidanceBonus(a.conditions,statusBonus(a,'attack'))+(monsterHunterCandidates(a,'Monster Hunter',t.id)[0]?.value??0);
- const ac=getEffectiveAC(t,a,[...state],g.tileMap,{ranged:c.mode==='ranged'}).ac,total=natural+mod,degree=evaluateDegreeOfSuccess(natural,total,ac);
+ const ac=getEffectiveAC(t,a,[...state],g.tileMap,{ranged:c.mode==='ranged',extraModifiers:extractedImpulseDefense(a,t)}).ac,total=natural+mod,degree=evaluateDegreeOfSuccess(natural,total,ac);
  working=working.map(x=>x.id===a.id?{...x,conditions:consumeMonsterHunterReward(x.conditions,'Monster Hunter',t.id)}:x.id===t.id?{...x,conditions:consumeMonsterHunterReward(x.conditions,'Monster Warden',a.id)}:x);
  const critical=degree==='criticalSuccess',hit=degree==='success'||critical;
  const amount=hit?Math.max(1,rollFormula(elementalBlastDice(a,blastDamageDice)+'d'+blastJunctionDie(profile.die,junction),roll).total+(c.mode==='melee'?(a.playerAttributes?.str??0):0)+Math.max(statusBonus(a,'damage'),c.cost===2?(a.conMod??0):0))*(critical?2:1):0;
- return {state:working,label,check:{natural,total,ac,degree},damage:hit?[{targetId:t.id,type:c.damageType,amount,isCrit:critical,magical:true}]:[]};
+ return {state:working,label,check:{natural,total,ac,degree},damage:hit?[{targetId:t.id,type:c.damageType,amount,isCrit:critical,magical:true,damageSource:extractedBlastDamageSource(a,t,c.damageType)}]:[]};
 }
 export function routeNativeBlast(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,targetId:string,c:BlastActionChoice,g:StrikeGeometry,random:RandomSource,decision?:ReactionDecision){
  const r:ActionRequest={id,actorId,targetIds:[targetId],actionId:ELEMENTAL_BLAST,choices:{blast:attackJson(c)}};

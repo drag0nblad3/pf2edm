@@ -220,3 +220,15 @@ export function splitDamageTransfer(amount: number, transferred: number) {
   if (![amount,transferred].every(n => Number.isSafeInteger(n) && n >= 0) || transferred > amount) throw new RangeError('Invalid damage transfer');
   return { original: amount, retained: amount - transferred, transferred };
 }
+
+/** Source-authorized immunity-to-resistance conversion for a homogeneous
+ * direct damage event. Keep weaknesses, ignore prior resistances, convert
+ * only damage-type immunity (not unrelated effect or precision immunity). */
+export function replaceHomogeneousResistance(defenses:DamageDefenses,components:readonly DamageComponent[],override?:{type:string;immunityValue:number}):DamageDefenses{
+ if(!override)return defenses;
+ if(!Number.isSafeInteger(override.immunityValue)||override.immunityValue<0||components.some(c=>c.type!==override.type||c.category))throw Error('Invalid homogeneous resistance replacement');
+ const applicable=new Set([override.type,'all-damage',...(['bludgeoning','piercing','slashing','bleed'].includes(override.type)?['physical']:[])]);
+ const converted=(defenses.immunities??[]).filter(d=>d.require.length===1&&applicable.has(d.require[0])&&!d.except?.length);
+ return {...defenses,immunities:(defenses.immunities??[]).filter(d=>!converted.includes(d)),
+  resistances:converted.map(d=>({...d,value:override.immunityValue}))};
+}

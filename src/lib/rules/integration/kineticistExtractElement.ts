@@ -1,3 +1,4 @@
+import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
 import {ownsLiteralClassAction} from '../imports/classChoiceAuthority';
 import {knownKineticElements} from '../../playerRules';
@@ -40,4 +41,10 @@ export function extractElementCheckpointIssue(state:readonly Combatant[],a:Comba
 }
 export function extractedImpulseDefense(a:Combatant,t:Combatant):NumericModifier[]{
  return extractedElementActive(a,t.id)?[{source:EXTRACT_ELEMENT,type:'circumstance',value:-1}]:[];
+}
+
+/** Direct homogeneous Elemental Blast: only this source's marked target. */
+export function extractedBlastDamageSource(a:Combatant,t:Combatant,type:string):DamageSourceContext|undefined{
+ if(!extractedElementActive(a,t.id)||!Number.isSafeInteger(t.level)||t.level< -1)return;
+ return {magical:true,ghostTouch:false,materials:[],replaceDamageResistance:{type,immunityValue:Math.max(0,t.level)}};
 }
