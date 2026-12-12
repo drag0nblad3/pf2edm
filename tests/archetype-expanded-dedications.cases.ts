@@ -1,6 +1,7 @@
 import {applyArchetypeFamiliarAcquisition} from '../src/lib/archetypeAdvancement';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
-import {createFamiliar} from '../src/lib/pf2eCompanions';
+import {advancementFeatSlots,advancementFeatCandidates,acquireAdvancementFeat} from '../src/lib/advancementFeatChoices';
+import {createFamiliar,createAnimalCompanion} from '../src/lib/pf2eCompanions';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {authoredSkillModifiers} from '../src/lib/rules/exploration/authoredSkillActions';
 import assert from 'node:assert/strict';
@@ -61,6 +62,27 @@ export function runExpandedDedicationCases(build:Build){
  assert.equal(mage.spellcasters[0].slotsMax[1],1);
  assert.equal(mage.spellcasters[0].ability,'wis');
  assert.equal(mage.spellcasters[0].spells.length,2);
+ const spirit=lookupCompendiumFeat('Spirit Companion')!;
+ const involutionist={...mage,companions:[],feats:mage.feats.filter(f=>f.name!=='Basic Rivethun Spellcasting')};
+ const spiritSlot=advancementFeatSlots(involutionist.className,4,true)!.findIndex(s=>s.kind==='free-archetype');
+ const spiritPick={slotIndex:spiritSlot,sourceId:spirit.sourceId!};
+ const spiritCandidate=advancementFeatCandidates(involutionist,spiritSlot,[spirit],true)[0];
+ assert.equal(spiritCandidate?.status,'choice-required');
+ assert.ok(spiritCandidate?.parameterChoices?.options.includes('Bear'));
+ const chosen=acquireAdvancementFeat(involutionist,{...spiritPick,extra:'Bear'},true);
+ assert.ok(chosen.ok,JSON.stringify(chosen));
+ assert.equal(chosen.character.companions?.[0].subtype,'Bear');
+ assert.equal(chosen.character.companions?.[0].kind,'animal_companion');
+ assert.equal(acquireAdvancementFeat(involutionist,{...spiritPick,extra:'Unknown animal'},true).ok,false);
+ assert.equal(acquireAdvancementFeat(involutionist,spiritPick,true).ok,false);
+ const oldAnimal=createAnimalCompanion('Wolf',4,{name:'Current companion',isMature:true});
+ const oldOwner={...involutionist,companions:[oldAnimal]};
+ const preserved=acquireAdvancementFeat(oldOwner,{...spiritPick,extra:'Existing animal companion'},true);
+ assert.ok(preserved.ok,JSON.stringify(preserved));
+ assert.deepEqual(preserved.character.companions,[oldAnimal]);
+ assert.equal(acquireAdvancementFeat(oldOwner,{...spiritPick,extra:'Bear'},true).ok,false);
+ assert.equal(advancementFeatCandidates({...involutionist,feats:[]},spiritSlot,[spirit],true).length,0);
+
  const attendant=pair('Magaambyan Attendant','Mask Familiar',{dedicationChoices:{'Magaambyan Attendant Dedication':{tradition:'primal'}}});
  assert.equal(attendant.spellcasters[0].ability,'wis');
  assert.equal(attendant.companions?.[0].kind,'familiar');

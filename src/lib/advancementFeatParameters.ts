@@ -1,3 +1,4 @@
+import {isSpiritCompanionChoice,spiritCompanionOptions,applySpiritCompanionAcquisition} from './archetypeAdvancement';
 import {isHybridFocusChoice,hybridFocusOptions} from './rules/spellcasting/archetypeChosenFocus';
 import {reviewedCastingDedication,castingDedicationOptions,acquireCastingDedication} from './rules/spellcasting/archetypeDedicationAcquisition';
 import type {CharacterSheet,ImportedFeat} from '../types/pf2e';
@@ -6,7 +7,7 @@ import {additionalLoreChoice,builderAdditionalLores,loreAssuranceChoice,loreIden
 import {assuranceSkill,hasSkillAssurance} from './rules/exploration/medicineFeats';
 import type {CompendiumFeat} from './pf2eRulesCompendium';
 
-type ParameterKind='hybrid-focus'|'casting-dedication'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise';
+type ParameterKind='spirit-companion'|'hybrid-focus'|'casting-dedication'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise';
 /** Exact pinned published identities; a same-name legacy record is not
  * sufficient to grant training. Other ChoiceSets remain unresolved. */
 const supported:Readonly<Record<string,ParameterKind>>={
@@ -18,6 +19,7 @@ const supported:Readonly<Record<string,ParameterKind>>={
  'feats:4tTkRyOQ0VuRBac3':'terrain-expertise',
 };
 export function advancementParameterKind(feat:CompendiumFeat):ParameterKind|undefined{
+ if(isSpiritCompanionChoice(feat))return 'spirit-companion';
  if(isHybridFocusChoice(feat))return 'hybrid-focus';
  if(reviewedCastingDedication(feat))return 'casting-dedication';
  const kind=feat.sourceId&&Object.hasOwn(supported,feat.sourceId)?supported[feat.sourceId]:undefined;
@@ -40,6 +42,7 @@ function chosenIdentity(kind:ParameterKind,name:string,extra?:string):string|und
 export function advancementParameterOptions(pc:CharacterSheet,feat:CompendiumFeat):{options:string[];allowNewLore:boolean}|undefined{
  const kind=advancementParameterKind(feat);
  if(!kind)return undefined;
+ if(kind==='spirit-companion')return {options:spiritCompanionOptions(pc,feat),allowNewLore:false};
  if(kind==='hybrid-focus')return {options:hybridFocusOptions(pc,feat),allowNewLore:false};
  if(kind==='casting-dedication')return {options:castingDedicationOptions(pc,feat),allowNewLore:false};
  const used=new Set(pc.feats.map(f=>chosenIdentity(kind,f.name,f.extra)).filter(Boolean));
@@ -55,6 +58,7 @@ export function validateAdvancementParameter(pc:CharacterSheet,feat:CompendiumFe
  const kind=advancementParameterKind(feat);
  if(!kind||typeof value!=='string'||!value.trim())return {ok:false,reason:'Explicit feat choice required'};
  const extra=value.trim();
+ if(kind==='spirit-companion')return spiritCompanionOptions(pc,feat).includes(extra)?{ok:true,extra,identity:feat.sourceId!}:{ok:false,reason:'Choose an available animal companion'};
  if(kind==='hybrid-focus')return hybridFocusOptions(pc,feat).includes(extra)?{ok:true,extra,identity:feat.sourceId!}:{ok:false,reason:'Choose a supported hybrid study'};
  if(kind==='casting-dedication')return castingDedicationOptions(pc,feat).includes(extra)?{ok:true,extra,identity:feat.sourceId!}:{ok:false,reason:'Choose a valid dedication option and skill substitution'};
  const identity=chosenIdentity(kind,feat.n,extra);
@@ -72,6 +76,7 @@ export function validateAdvancementParameter(pc:CharacterSheet,feat:CompendiumFe
  * resolution and automatic Additional Lore progression. */
 export function applyAdvancementParameter(pc:CharacterSheet,feat:CompendiumFeat,record:ImportedFeat):CharacterSheet|undefined{
  const kind=advancementParameterKind(feat);
+ if(kind==='spirit-companion')return applySpiritCompanionAcquisition(pc,feat,record);
  if(kind==='hybrid-focus')return pc; // The shared focus acquisition transaction settles the grant.
  if(kind==='casting-dedication')return acquireCastingDedication(pc,feat,record);
  if(kind==='assurance'||kind==='automatic-knowledge'||kind==='specialty-crafting'||kind==='terrain-expertise')return pc;
