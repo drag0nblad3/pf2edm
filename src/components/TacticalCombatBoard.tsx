@@ -653,10 +653,10 @@ function useTacticalBoardController({
     setReachSpellActive(false);
     return first as Extract<R,{ok:true}>;
   };
-  const handleQuickAlchemy=(choice:QuickAlchemyChoice)=>{
+  const handleQuickAlchemy=(choice:QuickAlchemyChoice,assistantId?:string)=>{
     if(!activeCombatant||!turnOwner)return;
-    const r=runEnginePlan('Quick Alchemy (1◆)',s=>planQuickAlchemy(s,activeCombatant.id,turnOwner.id,choice,round));
-    if(r)pushLog({actorName:activeCombatant.name,side:activeCombatant.side,action:'Quick Alchemy (1◆)',detail:r.detail+' '+(r.item.effectNote??'')});
+    const r=runEnginePlan('Quick Alchemy (1◆)',s=>planQuickAlchemy(s,activeCombatant.id,turnOwner.id,choice,round,assistantId));
+    if(r)pushLog({actorName:activeCombatant.name,side:activeCombatant.side,action:assistantId?'Lab Assistant (1◆)':'Quick Alchemy (1◆)',detail:r.detail+' '+(r.item.effectNote??'')});
   };
   const handleQuickBomber=(choice:QuickAlchemyChoice)=>{
     if(!activeCombatant||!turnOwner||!selectedTarget)return;

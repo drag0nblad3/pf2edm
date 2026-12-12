@@ -22,7 +22,7 @@ import type { Combatant, ConditionInstance, ConsumableItem, DegreeOfSuccess, Gri
 import type { RandomSource } from '../core/contracts';
 import { dieRollerFromRandom, type DieRoller } from '../resolution/checks';
 import { cannotAct } from '../combat/conditionState';
-import { creatureDistanceFt } from '../combat/gridGeometry';
+import { footprintsOverlap, creatureDistanceFt } from '../combat/gridGeometry';
 import { splashRecipients } from '../combat/splashTargets';
 import { getEffectiveAttackBonus, getEffectiveAC } from '../combat/statistics';
 import { combatActionRestrictions } from './combatConditionProjection';
@@ -99,15 +99,25 @@ function addItem(state: Combatant[], actorId: string, item: ConsumableItem, spen
   },item));
 }
 
+export function canAssistAlchemy(owner:Combatant,fam:Combatant){
+  return fam.side==='pc'&&owner.side==='pc'&&fam.companionKind==='familiar'&&fam.masterCombatantId===owner.id&&
+    fam.labAssistant===true&&!fam.defeated&&fam.currentHp>0&&!cannotAct(fam)&&availableHands(fam)>0&&
+    (fam.commandedThisTurn||fam.independentFamiliar&&fam.matureFreeActionUsed&&!fam.mergedFamiliar)&&
+    (fam.mergedFamiliar||fam.zFt===owner.zFt&&footprintsOverlap(fam,owner))&&
+    !combatActionRestrictions(fam,{id:'quick-alchemy',traits:['manipulate','alchemist']}).length;
+}
+
 /** Quick Alchemy (1 action, manipulate). */
-export function planQuickAlchemy(state: Combatant[], actorId: string, turnOwnerId: string, choice: QuickAlchemyChoice, round: number): AlchemyResult<{ item: ConsumableItem }> {
+export function planQuickAlchemy(state: Combatant[], actorId: string, turnOwnerId: string, choice: QuickAlchemyChoice, round: number, assistantId?:string): AlchemyResult<{ item: ConsumableItem }> {
   const a = state.find(c => c.id === actorId);
   const problem = quickAlchemyProblem(a, turnOwnerId);
   if (problem) return { ok: false, reason: problem };
+  if(assistantId!==undefined&&!state.some(f=>f.id===assistantId&&canAssistAlchemy(a!,f)))
+    return {ok:false,reason:'Lab Assistant requires an acting familiar in your space with a free hand'};
   const made = quickAlchemyItem(a!, choice, round);
   if ('reason' in made) return { ok: false, reason: made.reason };
   if(quickHealingDoseLink(made.item)&&(!a!.heldWeaponHands||a!.consumables?.some(i=>i.id===made.item.id)||a!.carriedItems?.some(i=>i.id==='quick-dose:'+made.item.id)))return {ok:false,reason:'Quick Alchemy healing dose requires explicit hand ownership'};
-  const debit = planCombatActionDebit(state, actorId, 1);
+  const debit = planCombatActionDebit(state, assistantId??actorId, 1);
   if (!debit) return { ok: false, reason: 'Insufficient actions' };
   const next = addItem(applyCombatActionDebit(state, debit), actorId, made.item, made.spendsVial);
   return { ok: true, state: next, item: made.item, detail: `Made ${made.item.name}${made.spendsVial ? ' (1 versatile vial spent)' : ''}.` };

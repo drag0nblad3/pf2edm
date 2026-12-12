@@ -273,6 +273,7 @@ export interface DailyResources {
   familiarFocusDay?: number;
   familiarFocusSpent?: boolean;
   restorativeFamiliarUsed?: boolean;
+  recallFamiliarUsed?: boolean;
   extraVialUsed?: boolean;
   /** Remaining-use tracking for imported ranked innate spells, unless their frequency is explicitly unknown. */
   innateUsed?: Record<string,number>;
