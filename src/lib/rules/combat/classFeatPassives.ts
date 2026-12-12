@@ -28,6 +28,7 @@ const rows={
  shieldStride:{id:'feats:tHqlcgcxHXzqLHPZ',name:'Shielded Stride',classes:['fighter'],level:4},
  dancingLeaf:{id:'feats:OWhTAowdMvBZnCrT',name:'Dancing Leaf',classes:['monk'],level:2},
  guardedMovement:{id:'feats:fO1vRDEfl9pysfLU',name:'Guarded Movement',classes:['monk'],level:4},
+ harderFall:{id:'feats:k4QU2edqSoB23foo',name:'The Harder They Fall',classes:['rogue'],level:4},
  divingArmor:{id:'feats:4L5pj2W7Zyf8B3kg',name:'Diving Armor',classes:['inventor'],level:4},
 } satisfies Record<string,Grant>;
 const norm=(s:string)=>s.trim().toLowerCase();
@@ -131,4 +132,10 @@ export function classFeatGroundDefense(actor:Combatant,action:'shove'|'trip'|'re
   ![actor.playerSubclass,...(actor.playerSpecials??[])].some(s=>norm(s??'')==='stone order')||
   isAirborne(actor)||actor.mountedOnId||actor.conditions.some(c=>c.name==='Climbing'))return [];
  return [{source:'Steadying Stone',type:'circumstance',value:norm(actor.playerHeritage??'')==='rock dwarf'&&norm(actor.playerAncestry??'')==='dwarf'?3:2}];
+}
+
+/** The target must already be off-guard before the Trip; becoming prone
+ * because of this check cannot qualify the same check retroactively. */
+export function classFeatHarderFall(actor:Combatant,offGuardBefore:boolean):boolean{
+ return offGuardBefore&&owns(actor,rows.harderFall);
 }
