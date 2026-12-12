@@ -45,6 +45,12 @@ function validOwner(owner:Owner){
  return characterSourceRevision===revision&&owner.side==='pc'&&owner.className==='Necromancer'&&Number.isInteger(owner.level)&&owner.level>=1&&
   !!classLevelFeatureRequirements('Necromancer',1)?.some(edge=>edge.sourceId===grave&&owner.feats?.some(f=>exact(f,grave)&&f.actions==='passive'&&f.id==='class-edge:'+edge.classId+':'+edge.edge))&&!!owner.focusSpells?.some(s=>s.publishedSpellSourceId===create&&s.isCantrip&&s.isFocus);
 }
+/** Exact acquired level-one class edge, not a class-name-only or archetype benefit. */
+export function ownsLifeDeathMastery(owner:Owner){
+ const id='class-features:P6jOiGkQYSmalYNB';
+ const edge=classLevelFeatureRequirements('Necromancer',1)?.find(g=>g.sourceId===id);
+ return validOwner(owner)&&!!edge&&!!owner.feats?.some(f=>exact(f,id)&&f.actions==='passive'&&f.id==='class-edge:'+edge.classId+':'+edge.edge);
+}
 export function selectedFascination(owner:Owner):Fascination|undefined{
  const matches=(Object.keys(fascinationIds) as Fascination[]).filter(k=>ownedChoice(owner,fascination,fascinationIds[k]));
  return matches.length===1?matches[0]:undefined;
@@ -212,7 +218,7 @@ export function thrallCombatProjection(t:ThrallEntity,owner:Combatant):Combatant
 type StrikeChoice={strikeTargetId:string;damageType:string};
 export type ThrallStrikeChoice=StrikeChoice&{thrallId:string};
 type ThrallChargeChoice=ThrallStrikeChoice&{destination:{x:number;y:number};sacrifice:boolean};
-export type ThrallAreaChoice={sacrificeThrallId:string;aim?:{x:number;y:number}};
+export type ThrallAreaChoice={sacrificeThrallId:string;aim?:{x:number;y:number};vitalityTargetIds?:string[]};
 export type ThrallSaveChoice={sacrificeThrallId:string;saveTargetId:string;healTargetId?:string}|ThrallAreaChoice;
 export type ThrallChoice=ThrallSaveChoice|{consumeThrallId:string}|{placements:ThrallPlacement[];destination?:{x:number;y:number};immediateStrike?:StrikeChoice}|{thrallId:string;destination:{x:number;y:number};mode?:'crawl'}|{thrallId:string;posture:'drop-prone'|'stand'}|ThrallStrikeChoice|ThrallChargeChoice;
 const strikeChoice=(v:unknown):v is StrikeChoice=>isRecord(v)&&typeof v.strikeTargetId==='string'&&typeof v.damageType==='string';
@@ -222,7 +228,10 @@ export function readThrallChoice(id:string,raw:unknown):ThrallChoice|undefined{
  if(!isRecord(raw))return;
  if(id===DEAD_WEIGHT&&typeof raw.sacrificeThrallId==='string'&&typeof raw.saveTargetId==='string'&&Object.keys(raw).length===2)return {sacrificeThrallId:raw.sacrificeThrallId,saveTargetId:raw.saveTargetId};
  if(id===LIFE_TAP&&typeof raw.sacrificeThrallId==='string'&&typeof raw.saveTargetId==='string'&&typeof raw.healTargetId==='string'&&Object.keys(raw).length===3)return {sacrificeThrallId:raw.sacrificeThrallId,saveTargetId:raw.saveTargetId,healTargetId:raw.healTargetId};
- if(id===NECROTIC_BOMB&&typeof raw.sacrificeThrallId==='string'&&Object.keys(raw).length===1)return {sacrificeThrallId:raw.sacrificeThrallId};
+ if(id===NECROTIC_BOMB&&typeof raw.sacrificeThrallId==='string'){
+  if(Object.keys(raw).length===1)return {sacrificeThrallId:raw.sacrificeThrallId};
+  if(Object.keys(raw).length===2&&Array.isArray(raw.vitalityTargetIds)&&raw.vitalityTargetIds.every((v:unknown):v is string=>typeof v==='string'&&!!v))return {sacrificeThrallId:raw.sacrificeThrallId,vitalityTargetIds:raw.vitalityTargetIds};
+ }
  if(id===BONE_SPEAR&&typeof raw.sacrificeThrallId==='string'&&square(raw.aim)&&Object.keys(raw).length===2)return {sacrificeThrallId:raw.sacrificeThrallId,aim:{x:raw.aim.x,y:raw.aim.y}};
  if(id===CONSUME_THRALL&&typeof raw.consumeThrallId==='string'&&Object.keys(raw).length===1)return {consumeThrallId:raw.consumeThrallId};
  if(id===CREATE_THRALL&&Array.isArray(raw.placements)&&raw.placements.every(p=>isRecord(p)&&(p.size==='Small'||p.size==='Medium')&&square(p))&&(raw.destination===undefined||square(raw.destination))){
