@@ -1,5 +1,5 @@
 import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
-import {CREATE_THRALL,COMMAND_THRALL,THRALL_CHARGE,DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR,readThrallChoice as readChoice,thrallChoiceAttacks as attacks,type ThrallChoice,type ThrallStrikeChoice,createThrallPlacement,thrallProfile,thrallCombatProjection,validThrall,liveThrallSnapshot,storeThrallSnapshot,liveThrallCheckpointIssue,ownsCommandThrall,planThrallSacrifice,settleThrallDestruction,planConsumeThrall,type ThrallSnapshot,type ThrallEntity,type CreateThrallRequest,type ThrallPlacement} from './thrallLifecycle';
+import {CREATE_THRALL,COMMAND_THRALL,THRALL_CHARGE,DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR,LIFE_TAP,readThrallChoice as readChoice,thrallChoiceAttacks as attacks,type ThrallChoice,type ThrallStrikeChoice,createThrallPlacement,thrallProfile,thrallCombatProjection,validThrall,liveThrallSnapshot,storeThrallSnapshot,liveThrallCheckpointIssue,ownsCommandThrall,planThrallSacrifice,settleThrallDestruction,planConsumeThrall,type ThrallSnapshot,type ThrallEntity,type CreateThrallRequest,type ThrallPlacement} from './thrallLifecycle';
 import {planThrallSave,settleThrallSave} from './thrallSaveActivities';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {planGroundMovement} from './groundMovement';
@@ -18,7 +18,7 @@ import {spellCastingIssue,spellDisruptionRequirement} from './spellDisruption';
 
 import {CONSUME_THRALL} from './dailyOwnedResources';
 export {CONSUME_THRALL} from './dailyOwnedResources';
-export {COMMAND_THRALL,THRALL_CHARGE,DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR} from './thrallLifecycle';
+export {COMMAND_THRALL,THRALL_CHARGE,DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR,LIFE_TAP} from './thrallLifecycle';
 const command=COMMAND_THRALL;
 type Geometry={encounter:CombatEncounterData;tileMap:Map<string,GridTile>};
 type CommandRequest={ownerId:string;turnOwnerId:string;thrallId:string;encounterId:string};
@@ -105,6 +105,7 @@ import {computeReachableCells} from '../combat/reachability';
 
 export const THRALL_EFFECT='entity.owned-thrall';
 export const thrallActionDefinitions:ActionDefinition[]=[
+ {id:LIFE_TAP,source:{id:LIFE_TAP,kind:'spell',name:'Life Tap'},automation:'automated',traits:{action:['concentrate','focus','manipulate','necromancer'].map(id=>({id}))},costs:[{id:LIFE_TAP+':cost',resource:'actions',amount:2}],target:{kind:'self',min:0,max:0},effects:[{id:LIFE_TAP+':save',type:THRALL_EFFECT,data:{}}]},
  {id:NECROTIC_BOMB,source:{id:NECROTIC_BOMB,kind:'spell',name:'Necrotic Bomb'},automation:'automated',traits:{action:['concentrate','focus','manipulate','necromancer','void'].map(id=>({id}))},costs:[{id:NECROTIC_BOMB+':cost',resource:'actions',amount:2}],target:{kind:'self',min:0,max:0},effects:[{id:NECROTIC_BOMB+':save',type:THRALL_EFFECT,data:{}}]},
  {id:BONE_SPEAR,source:{id:BONE_SPEAR,kind:'spell',name:'Bone Spear'},automation:'automated',traits:{action:['concentrate','focus','manipulate','necromancer'].map(id=>({id}))},costs:[{id:BONE_SPEAR+':cost',resource:'actions',amount:2}],target:{kind:'self',min:0,max:0},effects:[{id:BONE_SPEAR+':save',type:THRALL_EFFECT,data:{}}]},
  {id:DEAD_WEIGHT,source:{id:DEAD_WEIGHT,kind:'spell',name:'Dead Weight'},automation:'automated',traits:{action:['concentrate','focus','manipulate','necromancer'].map(id=>({id}))},costs:[{id:DEAD_WEIGHT+':cost',resource:'actions',amount:2}],target:{kind:'self',min:0,max:0},effects:[{id:DEAD_WEIGHT+':save',type:THRALL_EFFECT,data:{}}]},

@@ -61,7 +61,7 @@ import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf
 
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
 import {CREATE_THRALL,advanceLiveThralls,liveThrallCheckpointIssue,thrallProfile,ownsCommandThrall} from '../src/lib/rules/integration/thrallLifecycle';
-import {COMMAND_THRALL,THRALL_CHARGE,CONSUME_THRALL,DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR,thrallActionRequest,thrallCombatProjection} from '../src/lib/rules/integration/thrallCommands';
+import {COMMAND_THRALL,THRALL_CHARGE,CONSUME_THRALL,DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR,LIFE_TAP,thrallActionRequest,thrallCombatProjection} from '../src/lib/rules/integration/thrallCommands';
 import {initialCombatantSnapshot,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 import {computeReachableCells} from '../src/lib/rules/combat/reachability';
 import {normalizeTraits} from '../src/lib/rules/traits/traitRegistry';
@@ -70,6 +70,8 @@ import {inheritedEffectSaveDegree} from '../src/lib/rules/imports/inheritedCheck
 import {ensureDailyResources,refreshDailyResources} from '../src/lib/dailyResources';
 import {planCastResources} from '../src/lib/rules/integration/spellCastResources';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {advanceElapsedConditions} from '../src/lib/rules/integration/elapsedConditions';
+import {settledEncounterVitality} from '../src/lib/rules/integration/sessionVitality';
 
 {
  const draft=createRecommendedDraft('Necromancer',1);
@@ -138,6 +140,37 @@ import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
    assert.equal(result.snapshot.state[2].currentHp,spell===NECROTIC_BOMB?100-12*rank:100);
    assert.equal(result.snapshot.state[3].currentHp,100);
    assert.equal(draws,dice+(spell===NECROTIC_BOMB?2:1));
+  }
+ }
+ // Spirit acquisition: Life Tap's Drained is temporary HP loss, not damage;
+ // use absolute elapsed time for both the debuff and recipient healing limit.
+ {
+  const spirit=buildCharacterSheetFromDraft(withNecromancerChoices(createRecommendedDraft('Necromancer',4),'Puppeteer','Spirit'));
+  const actor:Combatant={...owner,level:4,maxHp:40,currentHp:10,feats:spirit.feats,focusSpells:spirit.focusSpells,spellcasters:spirit.spellcasters,focusPointsCurrent:1};
+  const dc=spirit.spellcasters.find(c=>c.tradition==='occult')!.spellDC;
+  const foe:Combatant={...owner,id:'tap-target',side:'enemy',className:undefined,level:3,maxHp:40,currentHp:40,feats:[],focusSpells:[],x:3,y:0,saves:{fortitude:dc-10,reflex:0,will:0}};
+  const tg={...g,strike:{...strike,nowSeconds:1000}};
+  const placed=dispatchCombatAction(initialCombatantSnapshot([actor,foe]),thrallActionRequest('tap-create',actor.id,CREATE_THRALL,{placements:[{x:1,y:0,size:'Small'},{x:0,y:1,size:'Medium'}]}),0,tg,{next:()=>{throw Error('Placement does not roll');}}).snapshot;
+  assert.equal(placed.receipts.at(-1)?.status,'completed');
+  for(const [natural,value] of [[20,0],[10,1],[5,2],[1,3]] as const){
+   const req=thrallActionRequest('tap-'+natural,actor.id,LIFE_TAP,{sacrificeThrallId:placed.state[0].thralls![0].id,saveTargetId:foe.id,healTargetId:actor.id});
+   const result=dispatchCombatAction(placed,req,placed.revision,tg,{next:()=>(natural-.5)/20});
+   assert.equal(result.snapshot.receipts.at(-1)?.status,'completed',JSON.stringify(result.route));
+   const [caster,target]=result.snapshot.state;
+   assert.equal(caster.actionsRemaining,0);assert.equal(caster.focusPointsCurrent,0);assert.equal(caster.thralls?.length,1);
+   assert.equal(target.currentHp,40-3*value);assert.equal(caster.currentHp,10+6*value);
+   assert.equal(target.conditions.find(c=>c.name==='Drained')?.value??0,value);
+   if(value){
+    assert.equal(target.conditions.find(c=>c.name==='Drained')?.expiresAtSeconds,1060);
+    assert.equal(caster.conditions.find(c=>c.name==='Life Tap Immunity')?.expiresAtSeconds,1600);
+    const persisted=settledEncounterVitality(caster).conditions;
+    assert.ok(advanceElapsedConditions(persisted,1599).some(c=>c.name==='Life Tap Immunity'));
+    assert.ok(!advanceElapsedConditions(persisted,1600).some(c=>c.name==='Life Tap Immunity'));
+    assert.ok(!advanceElapsedConditions(settledEncounterVitality(target).conditions,1060).some(c=>c.name==='Drained'));
+    const locked=initialCombatantSnapshot([{...placed.state[0],conditions:persisted},placed.state[1]]);
+    const repeat=dispatchCombatAction(locked,{...req,id:'tap-repeat-'+natural},0,tg,{next:()=>(natural-.5)/20}).snapshot;
+    assert.equal(repeat.receipts.at(-1)?.status,'completed');assert.equal(repeat.state[0].currentHp,10);assert.equal(repeat.state[1].currentHp,40-3*value);
+   }
   }
  }
  const initial=initialCombatantSnapshot([owner]);

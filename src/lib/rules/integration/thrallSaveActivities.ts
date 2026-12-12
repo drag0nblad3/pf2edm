@@ -1,5 +1,5 @@
 import type {Combatant,DamagePacket,SaveKey,SpellEntry} from '../../../types/pf2e';
-import {DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR,selectedFascination,thrallProfile,thrallCombatProjection,liveThrallSnapshot,liveThrallCheckpointIssue,planThrallSacrifice,settleThrallDestruction,storeThrallSnapshot,type ThrallSaveChoice} from './thrallLifecycle';
+import {DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR,LIFE_TAP,selectedFascination,thrallProfile,thrallCombatProjection,liveThrallSnapshot,liveThrallCheckpointIssue,planThrallSacrifice,settleThrallDestruction,storeThrallSnapshot,type ThrallSaveChoice} from './thrallLifecycle';
 import {creatureDistanceFt,occupiedSquareKeys} from '../combat/gridGeometry';
 import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
 import {getAreaCoverBonus} from '../../combatEngine';
@@ -9,6 +9,9 @@ import {planCastResources} from './spellCastResources';
 import {resolveSpellSave,resolveSpellDC} from './spellChecks';
 import {resolveExplicitSaveOutcome} from './spellSaveOutcomes';
 import {settleSaveOutcome} from './saveOutcomeSettlement';
+import {settleCombatConditionGrants} from './combatConditionGrants';
+import {applyCombatHealing} from './combatHealing';
+import {lifeTapElapsedCondition} from './elapsedConditions';
 import {saveResponsePossible} from './nativeSaveResponses';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {unresolvedDamageReaction} from './damageReactionEligibility';
@@ -23,11 +26,12 @@ import type {RandomSource} from '../core/contracts';
  * specifies only its geometry, save, damage dice and degree table; ordinary
  * check, spell resources, IWR, HP and condition owners do the settlement. */
 const recipes={
+ [LIFE_TAP]:{fascination:'spirit',save:'fortitude',shape:'single',distance:30,dice:0,sides:6,type:'untyped'},
  [DEAD_WEIGHT]:{fascination:'flesh',save:'fortitude',shape:'single',distance:15,dice:0,sides:6,type:'untyped'},
  [NECROTIC_BOMB]:{save:'fortitude',shape:'emanation',distance:10,dice:1,sides:12,type:'void'},
  [BONE_SPEAR]:{fascination:'bone',save:'reflex',shape:'aoeLine',distance:15,dice:2,sides:6,type:'piercing'}
 } as const;
-type Recipe={fascination?:'flesh'|'bone';save:SaveKey;shape:'single'|'emanation'|'aoeLine';distance:number;dice:number;sides:number;type:string};
+type Recipe={fascination?:'flesh'|'bone'|'spirit';save:SaveKey;shape:'single'|'emanation'|'aoeLine';distance:number;dice:number;sides:number;type:string};
 const recipeFor=(id:string):Recipe|undefined=>recipes[id as keyof typeof recipes];
 const basic={criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:.5,conditions:[]},failure:{damageMultiplier:1,conditions:[]},criticalFailure:{damageMultiplier:2,conditions:[]}};
 const off={name:'Off-Guard',durationRounds:1,expiresOn:'caster',expiresAt:'start'};
@@ -46,10 +50,19 @@ export function planThrallSave(state:readonly Combatant[],actorId:string,actionI
  if(!sacrifice)return;
  const origin=sacrifice.destroyed;
  let targets:{id:string;cover:number}[];
+ let healingTargetId:string|undefined;
+ if(actionId===LIFE_TAP){
+  if(!('saveTargetId' in choice)||typeof choice.healTargetId!=='string'||!Number.isSafeInteger(strike.nowSeconds)||strike.nowSeconds!<0||strike.nowSeconds!>Number.MAX_SAFE_INTEGER-600)return;
+  const heal=state.find(c=>c.id===choice.healTargetId&&!c.defeated);
+  if(!heal||heal.side==='enemy'||heal.masterCombatantId||heal.companionKind||heal.mountedOnId||heal.mountedRiderId||state.some(c=>c.masterCombatantId===heal.id)||creatureDistanceFt(origin,heal)>30||checkCreatureLine(origin,heal,g.tileMap,30).blocked)return;
+  // Missing or malformed timestamps cannot authorize another healing use.
+  if(heal.conditions.some(c=>c.name==='Life Tap Immunity'&&!lifeTapElapsedCondition(c)))return;
+  healingTargetId=heal.id;
+ }
  if(recipe.shape==='single'){
   if(!('saveTargetId' in choice))return;
   const target=state.find(c=>c.id===choice.saveTargetId&&!c.defeated),projected=thrallCombatProjection(origin,owner);
-  if(!target||!projected||creatureDistanceFt(origin,target)>recipe.distance||checkCreatureLine(origin,target,g.tileMap,recipe.distance).blocked||
+  if(!target||!projected||actionId===LIFE_TAP&&target.level<0||creatureDistanceFt(origin,target)>recipe.distance||checkCreatureLine(origin,target,g.tileMap,recipe.distance).blocked||
   getTargetVisibilityState(projected,target,g.encounter,g.tileMap,strike.lightSources,strike.darknessZones).flatCheckDC>0)return;
   targets=[{id:target.id,cover:0}];
  }else{
@@ -72,7 +85,7 @@ export function planThrallSave(state:readonly Combatant[],actorId:string,actionI
  const debit=planCastResources(owner,{actorId,optionKey:'f-'+spell.id,rank:Math.ceil(owner.level/2)});
  if(!debit.ok||debit.option.kind!=='focus'||debit.spell.publishedSpellSourceId!==actionId)return;
  const dc=resolveSpellDC(owner,caster[0].spellDC,'int',[],true).total;
- return {owner,targets,spell:debit.spell,dc,resources:debit.resources,snapshot,recipe};
+ return {owner,targets,spell:debit.spell,dc,resources:debit.resources,snapshot,recipe,healingTargetId};
 }
 
 export function settleThrallSave(state:readonly Combatant[],actorId:string,actionId:string,choice:ThrallSaveChoice,occurrenceId:string,random:RandomSource,g?:GroundGeometry){
@@ -93,6 +106,24 @@ export function settleThrallSave(state:readonly Combatant[],actorId:string,actio
   const target=combatants.find(c=>c.id===row.id)!;
   if(target.defeated||spellEffectImmunity(target,spell).length||isImmuneToSpell(target,spell,actorId,g.encounter.id))continue;
   const check=resolveSpellSave(p.owner,target,spell,recipe.save,checkedDie(roll,20),p.dc,row.cover?[{source:'area:cover',type:'circumstance',value:row.cover}]:[]);
+  if(actionId===LIFE_TAP){
+   const value=check.degree==='criticalSuccess'?0:check.degree==='success'?1:check.degree==='failure'?2:3;
+   const now=g.strike!.nowSeconds!;
+   combatants=combatants.map(c=>c.id===row.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',actorId)}:c);
+   if(value){
+    const before=combatants.find(c=>c.id===row.id)!;
+    combatants=settleCombatConditionGrants(combatants,row.id,[{name:'Drained',value,sourceId:LIFE_TAP,applicationId:occurrenceId,expiresAtSeconds:now+60}]);
+    const after=combatants.find(c=>c.id===row.id)!;
+    const lost=Math.max(0,before.currentHp-after.currentHp);
+    const recipient=combatants.find(c=>c.id===p.healingTargetId);
+    if(lost&&recipient&&!recipient.defeated&&!recipient.conditions.some(c=>c.name==='Life Tap Immunity'&&(!lifeTapElapsedCondition(c)||c.expiresAtSeconds!>now))){
+     const healed=applyCombatHealing(combatants,recipient.id,lost*2,{magical:true});
+     combatants=healed.state;
+     if(healed.restored>0)combatants=settleCombatConditionGrants(combatants,recipient.id,[{name:'Life Tap Immunity',sourceId:LIFE_TAP,applicationId:occurrenceId,expiresAtSeconds:now+600}]);
+    }
+   }
+   checks.push({targetId:row.id,save:recipe.save,check,damage:0,hpDamage:0});continue;
+  }
   const outcome=resolveExplicitSaveOutcome(recipe.dice?basic:weight,check.degree,packets,{originId:actorId,targetId:row.id,rank});
   const consumed=combatants.map(c=>c.id===row.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',actorId)}:c);
   const result=settleSaveOutcome(consumed,outcome,{originId:actorId,targetId:row.id,applicationId:occurrenceId,turnOwnerId:g.strike?.turnOwnerId,fallbackDamageType:recipe.type,criticalDamage:check.degree==='criticalFailure',magical:true,spell:true,damageSource:{magical:true,ghostTouch:false},tileMap:g.tileMap},roll);

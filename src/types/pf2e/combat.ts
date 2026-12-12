@@ -93,6 +93,8 @@ export type ConditionName =
   | 'Magic Shield'
   | 'Illumination'
   | 'Shield Spell Immunity'
+  /** Recipient-owned Life Tap healing cooldown, not immunity to its save. */
+  | 'Life Tap Immunity'
   | 'Bane Aura'
   | 'Baned'
   | 'Bosun Command Attack'

@@ -12,6 +12,8 @@ import {planOwnedEncounterEntities,advanceOwnedEncounterEntities} from './ownedE
 import {CONSUME_THRALL,spendCombatDailyOwnedResource} from './dailyOwnedResources';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {isRecord} from '../core/predicates';
+import {LIFE_TAP} from './elapsedConditions';
+export {LIFE_TAP} from './elapsedConditions';
 
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 const grave='class-features:oa47wZGEpPlVwPVz';
@@ -211,7 +213,7 @@ type StrikeChoice={strikeTargetId:string;damageType:string};
 export type ThrallStrikeChoice=StrikeChoice&{thrallId:string};
 type ThrallChargeChoice=ThrallStrikeChoice&{destination:{x:number;y:number};sacrifice:boolean};
 export type ThrallAreaChoice={sacrificeThrallId:string;aim?:{x:number;y:number}};
-export type ThrallSaveChoice={sacrificeThrallId:string;saveTargetId:string}|ThrallAreaChoice;
+export type ThrallSaveChoice={sacrificeThrallId:string;saveTargetId:string;healTargetId?:string}|ThrallAreaChoice;
 export type ThrallChoice=ThrallSaveChoice|{consumeThrallId:string}|{placements:ThrallPlacement[];destination?:{x:number;y:number};immediateStrike?:StrikeChoice}|{thrallId:string;destination:{x:number;y:number};mode?:'crawl'}|{thrallId:string;posture:'drop-prone'|'stand'}|ThrallStrikeChoice|ThrallChargeChoice;
 const strikeChoice=(v:unknown):v is StrikeChoice=>isRecord(v)&&typeof v.strikeTargetId==='string'&&typeof v.damageType==='string';
 export const thrallChoiceAttacks=(c:ThrallChoice)=>'strikeTargetId' in c||'placements' in c&&c.immediateStrike!==undefined;
@@ -219,6 +221,7 @@ const square=(v:unknown):v is {x:number;y:number}=>isRecord(v)&&Number.isSafeInt
 export function readThrallChoice(id:string,raw:unknown):ThrallChoice|undefined{
  if(!isRecord(raw))return;
  if(id===DEAD_WEIGHT&&typeof raw.sacrificeThrallId==='string'&&typeof raw.saveTargetId==='string'&&Object.keys(raw).length===2)return {sacrificeThrallId:raw.sacrificeThrallId,saveTargetId:raw.saveTargetId};
+ if(id===LIFE_TAP&&typeof raw.sacrificeThrallId==='string'&&typeof raw.saveTargetId==='string'&&typeof raw.healTargetId==='string'&&Object.keys(raw).length===3)return {sacrificeThrallId:raw.sacrificeThrallId,saveTargetId:raw.saveTargetId,healTargetId:raw.healTargetId};
  if(id===NECROTIC_BOMB&&typeof raw.sacrificeThrallId==='string'&&Object.keys(raw).length===1)return {sacrificeThrallId:raw.sacrificeThrallId};
  if(id===BONE_SPEAR&&typeof raw.sacrificeThrallId==='string'&&square(raw.aim)&&Object.keys(raw).length===2)return {sacrificeThrallId:raw.sacrificeThrallId,aim:{x:raw.aim.x,y:raw.aim.y}};
  if(id===CONSUME_THRALL&&typeof raw.consumeThrallId==='string'&&Object.keys(raw).length===1)return {consumeThrallId:raw.consumeThrallId};
