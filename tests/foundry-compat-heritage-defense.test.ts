@@ -104,3 +104,43 @@ assert.equal(resolveEffectSave({...ward,level:4},'fortitude',['death']).total,5)
 const windPillow={...pc('Human','Sylph'),feats:[{...classifyImportedFeat('Wind Pillow','Ancestry',1),slot:'Ancestry Feat 1'}]};
 assert.equal(ancestryFallingDamage(windPillow,30),10);
 assert.equal(ancestryFallingDamage({...windPillow,feats:[]},30),15);
+
+import {ancestrySwimSpeed} from '../src/lib/rules/combat/waterMovement';
+import {ancestryClimbSpeed} from '../src/lib/ancestryMovement';
+import {ignoresAncestryTerrain} from '../src/lib/ancestryFeatEffects';
+import {resolveVersatileChoices} from '../src/lib/versatileHeritageChoices';
+import {nativeBuilderSpeedBonus} from '../src/lib/rules/integration/reviewedDerivedSpeed';
+import type {GridTile} from '../src/types/pf2e';
+const acquired=(name:string,level:number)=>({...classifyImportedFeat(name,'Ancestry',level),slot:'Ancestry Feat '+level});
+for(const [ancestry,heritage,feat,level,expected] of [
+ ['Gremlin','Fuath Gremlin','Sea Gremlin',5,15],
+ ['Gremlin','Haniver Gremlin','Sea Gremlin',5,25],
+ ['Nymph','Naiad Nymph','Swift Waters',5,15],
+ ['Nymph','Oceanid Nymph','Swift Waters',5,30],
+ ['Human','Dragonblood','Aqueous Dragonblood',1,15],
+] as const){
+ const mover={...pc(ancestry,heritage),level,speedFt:30,feats:[acquired(feat,level)]};
+ assert.equal(ancestrySwimSpeed(mover),expected,feat+heritage);
+ assert.equal(ancestrySwimSpeed({...mover,sourceCharacterId:undefined}),undefined);
+}
+const summiting={...pc('Human','Dragonblood'),feats:[acquired('Summiting Dragonblood',1)]};
+assert.equal(ancestryClimbSpeed(summiting),20);
+const sublime=acquired('Sublime Mobility',1);
+assert.ok(resolveVersatileChoices('Nephilim',[sublime],{}).issues.length);
+const climber={...pc('Human','Nephilim'),feats:[sublime],versatileChoices:resolveVersatileChoices('Nephilim',[sublime],{sublimeMobility:'climb'}).choices};
+assert.equal(ancestryClimbSpeed(climber),10);
+assert.equal(ancestrySwimSpeed(climber),undefined);
+const swimmer={...climber,versatileChoices:resolveVersatileChoices('Nephilim',[sublime],{sublimeMobility:'swim'}).choices};
+assert.equal(ancestryClimbSpeed(swimmer),undefined);
+assert.equal(ancestrySwimSpeed(swimmer),10);
+const stone={terrain:'difficult',ancestryTerrainCause:'stone'} as GridTile;
+const foliage={terrain:'difficult',naturalTerrain:'forest',ancestryTerrainCause:'foliage'} as GridTile;
+const earth={...pc('Human','Dragonblood'),level:5,feats:[acquired('Terra Dragonblood',1),acquired('Earthbond',5)]};
+assert.equal(ignoresAncestryTerrain(earth,stone),true);
+assert.equal(ignoresAncestryTerrain(earth,foliage),false);
+assert.equal(maneuverDefenseDC(earth,'fortitude','shove')-maneuverDefenseDC({...earth,feats:[]},'fortitude','shove'),2);
+assert.equal(ignoresAncestryTerrain({...pc('Human','Oread'),feats:[acquired('Steady on Stone',1)]},stone),true);
+assert.equal(ignoresAncestryTerrain({...pc('Tripkee','Other'),feats:[acquired('Jungle Strider',1)]},foliage),true);
+assert.equal(ignoresAncestryTerrain({...pc('Vanara','Other'),level:5,feats:[acquired('Jungle Runner',5)]},foliage),true);
+assert.equal(nativeBuilderSpeedBonus([acquired('Swift',1)]),5);
+assert.equal(nativeBuilderSpeedBonus([acquired('Swift',1),acquired('Nimble Elf',1)]),5);
