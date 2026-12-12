@@ -980,12 +980,16 @@
   },
   {
     "id": "equipment.reload",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/integration/equipmentActionPlan.ts",
       "symbol": "planEquipmentAction"
     },
-    "testCandidate": "tests/rules-basic-combat-actions.test.ts"
+    "testCandidate": "tests/rules-basic-combat-actions.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/partyWeaponReloadGreenlight.ts: player reload cycle (Strike unloads, Reload reloads) probed natively for the campaign census",
+      "src/lib/rules/integration/strikeChanges.ts: strike.consume unloads reload weapons"
+    ]
   },
   {
     "id": "equipment.rune-transfer",
@@ -1900,6 +1904,102 @@
       "src/lib/rules/integration/spellChecks.ts: actual spell magical provenance",
       "src/lib/rules/integration/reviewedSaveAbility.ts: reviewed effect magical provenance",
       "src/lib/rules/imports/wornSaveModifiers.ts: condition-outcome scope for Sun Goggles"
+    ]
+  },
+  {
+    "id": "spell.attack-variant-choice",
+    "stage": "integrated",
+    "implementation": {
+      "path": "scripts/primitive-spell-variants.mjs",
+      "symbol": "variantAttackRow"
+    },
+    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/primitiveSpellProfile.ts: chosen variant selects its program and range (variantRanges)",
+      "src/lib/compendium/primitiveSpellDisplay.ts: hostile cantrip variants offered as cast choices",
+      "src/lib/rules/integration/spellbookGreenlight.ts: every variant probed natively",
+      "src/data/compendium/primitive-spell-actions.json: Ignition, Telekinetic Projectile, Needle Darts"
+    ]
+  },
+  {
+    "id": "check.spell-attack",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveSpellAttack.ts",
+      "symbol": "nativePrimitiveSpellAttack"
+    },
+    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/core/primitiveCompositionCompiler.mjs: check.roll attack with ranged or melee range mode",
+      "src/lib/rules/integration/spellGreenlight.ts: Hero Point fortune window and settlement probed"
+    ]
+  },
+  {
+    "id": "damage.persistent-rank-amount",
+    "stage": "integrated",
+    "implementation": {
+      "path": "scripts/primitive-spell-grouped.mjs",
+      "symbol": "groupedDamageProgram"
+    },
+    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
+    "integrationEvidence": [
+      "src/data/compendium/primitive-spell-actions.json: Needle Darts critical bleed equal to spell rank"
+    ]
+  },
+  {
+    "id": "effect.next-attack-fortune",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveNextAttackFortune.ts",
+      "symbol": "nativePrimitiveNextAttackFortune"
+    },
+    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/primitiveSpellBinding.ts: registered as effect.next-attack-fortune on the primitive native registry",
+      "scripts/primitive-spell-grouped.mjs: nextAttackFortuneProgramRow compiles Sure Strike from its published text",
+      "src/lib/rules/integration/nativePrimitiveSpellAttack.ts: spell attack rolls twice, ignores circumstance penalties, offers no Hero Point reroll and consumes the grant",
+      "src/lib/rules/integration/strikeCheck.ts + strikeChanges.ts: Strike fortune, flat-check bypass and consumption"
+    ]
+  },
+  {
+    "id": "effect.weapon-rune-upgrade",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveWeaponRuneUpgrade.ts",
+      "symbol": "nativePrimitiveWeaponRuneUpgrade"
+    },
+    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/primitiveSpellBinding.ts: registered as effect.weapon-rune-upgrade; the chosen weapon id comes from the cast choice",
+      "scripts/primitive-spell-grouped.mjs: weaponRuneProgramRow compiles Runic Weapon tiers from its published heightened text",
+      "src/lib/rules/integration/combatReadProjection.ts: Strikes read the upgraded potency and damage dice (effectiveRunicWeapon)",
+      "src/components/executeLegacyBoardSpell.ts: the board's weapon pick is the native cast choice"
+    ]
+  },
+  {
+    "id": "spell.weapon-cast-choice",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/compendium/primitiveSpellDisplay.ts",
+      "symbol": "requiresPrimitiveWeaponChoice"
+    },
+    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/primitiveSpellProfile.ts: chosenWeaponId from programChoice; no choice, no program",
+      "src/lib/rules/integration/spellCastResources.ts: planCastExecution requires the weapon choice"
+    ]
+  },
+  {
+    "id": "strike.published-ranged-admission",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/strikeTraitAdmission.ts",
+      "symbol": "ownedPublishedRangedAuthority"
+    },
+    "testCandidate": "tests/rules-atomic-strike.party-equipment.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeWeaponCapability.ts: player ranged weapons matching their pinned source admit propulsive and reload traits",
+      "src/lib/inventoryWeapon.ts: propulsive Strength is projected into the weapon damage bonus"
     ]
   }
 ]
