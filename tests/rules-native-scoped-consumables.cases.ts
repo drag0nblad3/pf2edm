@@ -64,7 +64,7 @@ for(const [id,speed,bonus,seconds] of [['HuyWiPnkDZoAVhW9',15,1,60],['L4Db3CncPc
  assert.equal(after.consumables?.[0].usedThisSession,1);
  assert.equal(probePartyConsumables({...owner,sourceCharacterId:'spiderfoot-probe'},geometry.encounter)[0].activationVerified,true);
 }
-console.log('Spiderfoot: three acquired climb Speeds, native Climb without a roll on ordinary terrain, scoped Athletics bonuses and expiry');
+console.log('Spiderfoot activation and expiry passed');
 
 for(const [id,seconds] of [['Eb4dEuV22QVlMumS',600],['OMJgFmy3jut79Iaj',3600]] as const){
  const source=lookupEquipment('equipment:'+id)!;
@@ -130,7 +130,7 @@ for(const [id,bonus,seconds,kind] of [
  assert.equal(after.consumables?.[0].usedThisSession,1);
  assert.equal(probePartyConsumables({...owner,sourceCharacterId:'scoped-dose-probe'},geometry.encounter)[0].activationVerified,true);
 }
-console.log('Eight scoped/dynamic drink variants: swimming movement, actual save resolution, negative scopes and elapsed expiry');
+console.log('Scoped drink activation passed');
 
 
 
@@ -228,7 +228,7 @@ for(const [id,bonus,temp,seconds,upgrade] of [
  assert.equal(after.consumables?.[0].usedThisSession,1);
  assert.equal(probePartyConsumables({...owner,sourceCharacterId:'juggernaut-probe'},geometry.encounter)[0].activationVerified,true);
 }
-console.log('Four Juggernaut tiers: initial pool, continuous full-health clock, reset, expiry, penalties and Fortitude degrees');
+console.log('Juggernaut lifecycle passed');
 
 import './rules-native-quicksilver.cases';
 import './rules-native-bomb-cover.cases';
