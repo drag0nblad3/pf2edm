@@ -1,6 +1,7 @@
 {
   "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "records": [
+    {"sourceId":"feats:CF43oiymCFVVEkVS","feat":"Automaton Lore","name":"Automaton Lore","skills":["arcana","crafting"],"additional":true},
     {"sourceId":"feats:j54VJmwwAQZBlS6J","feat":"Anadi Lore","name":"Anadi Lore","skills":["crafting","survival"],"additional":false},
     {"sourceId":"feats:1r514EjD9YrZJ5rk","feat":"Android Lore","name":"Android Lore","skills":["crafting","thievery"],"additional":false},
     {"sourceId":"feats:IK0WZloS3Hiqn4Uc","feat":"Athamaru Lore","name":"Athamaru Lore","skills":["athletics","nature"],"additional":true},
