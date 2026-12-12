@@ -12,6 +12,7 @@ import type { NumericModifier } from './rules/resolution/modifiers';
 import { ancestryIdentity, matchesAncestryFeat } from './ancestryFeatSlots';
 import {ownsAncestryFeat} from './ancestryFeatEffects';
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
+import {fireSavvyRecovery,practicedBrawn,practicedBrawnShove,blastResistance} from './ancestryCombatPassives';
 import { heritageSourceFacts } from './characterSourceFacts';
 import type { CharacterSheet, Combatant, SkillKey, ProficiencyRank, SpellcasterProfile, DegreeOfSuccess } from '../types/pf2e';
 
@@ -154,7 +155,7 @@ export function heritageSaveDegree(actor:HeritageActor,degree:DegreeOfSuccess,tr
 /** Charhide changes only persistent fire recovery, not ordinary saves or
  * recovery checks of other damage types. */
 export function heritagePersistentRecoveryDC(actor:HeritageActor,type:string):number{
- return type==='fire'&&hasActorHeritage(actor,'Goblin','Charhide Goblin')?10:15;
+ return type==='fire'&&(hasActorHeritage(actor,'Goblin','Charhide Goblin')||fireSavvyRecovery(actor,type))?10:15;
 }
 /** Nine Lives removes the dying-value addend, while the existing Toughness
  * adjustment is preserved. Death-threshold authorization is independent. */
@@ -195,7 +196,7 @@ export function heritageAthleticsModifiers(actor:HeritageActor,action?:string):N
  if((action==='climb'||action==='swim')&&hasActorHeritage(actor,'Orc','Rainfall Orc'))return [{source:'heritage:Rainfall Orc',type:'circumstance',value:2}];
  if(action==='climb'&&hasActorHeritage(actor,'Goblin','Tailed Goblin'))return [{source:'heritage:Tailed Goblin',type:'circumstance',value:2}];
  if(action==='swim'&&hasActorHeritage(actor,'Kashrishi','Lethoci'))return [{source:'heritage:Lethoci',type:'circumstance',value:2}];
- return [];
+ return practicedBrawn(actor,action);
 }
 
 /** Pinned Vine Leshy (evXJISqyhl3fHE9u), Caveclimber Kobold (5A1wMPdzN1OWE4cY),
@@ -204,6 +205,7 @@ export function heritageAthleticsModifiers(actor:HeritageActor,action?:string):N
 export function heritageAthleticsDegree(actor:HeritageActor&Partial<Pick<Combatant,'feats'|'level'>>,action:string,degree:DegreeOfSuccess,opts?:{stoneTerrain?:boolean}):DegreeOfSuccess{
  if(action==='swim'&&degree==='criticalFailure'&&hasActorHeritage(actor,'Kashrishi','Lethoci'))return 'failure';
  if(degree!=='success')return degree;
+ if(action==='shove'&&practicedBrawnShove(actor))return 'criticalSuccess';
  if(action==='swim'&&(hasActorHeritage(actor,'Azarketi','River Azarketi')||hasActorHeritage(actor,'Shoony','Paddler Shoony')))return 'criticalSuccess';
  // Gecko's Grip upgrades the ordinary climb check except for Cliffscale,
  // which has a separate climb-speed acquisition instead.
@@ -252,5 +254,5 @@ export function characterAncestryResistances(pc:Pick<CharacterSheet,'ancestry'|'
  const choice=ownedArchetypeGrant(owner,'dragonDisciple')?.feat.extra?.match(/^Dragon: ([A-Za-z]+)$/)?.[1];
  const type=choice&&Object.hasOwn(DRAGON_RESISTANCES,choice)?DRAGON_RESISTANCES[choice]:undefined;
  const value=Math.floor(pc.level/2)+(ownedArchetypeGrant(owner,'scales')?3:0);
- return [...ancestryHeritageResistances(pc),...(dragon?[dragon]:[]),...(type?[{type,value}]:[])];
+ return [...ancestryHeritageResistances(pc),...blastResistance(pc),...(dragon?[dragon]:[]),...(type?[{type,value}]:[])];
 }
