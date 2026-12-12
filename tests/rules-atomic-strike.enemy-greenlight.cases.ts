@@ -85,6 +85,23 @@ const scimitar={...sword,id:'scimitar',name:'Scimitar',equipmentSourceId:'equipm
 const [scimitarProof]=probePartyWeapons({...stowedOwner,weapons:[scimitar],heldWeaponHands:{scimitar:1},freeHands:1},vault);
 assert.deepEqual(scimitarProof.issues,[],JSON.stringify(scimitarProof));
 assert.deepEqual([...(scimitarProof.verifiedModes??[])].sort(),['forceful','sweep']);
+{
+ // A stowed bow needs every hand: the campaign fighter (sword and shield) and
+ // rogue (rapier and dagger) Stow what they hold, Draw the bow and Strike on a
+ // fresh turn, each step paid natively. The original owner is unchanged.
+ const {createInitialCampaignState}=await import('../src/data/campaigns/starstone/initialState');
+ const {applyPf2eLevelUp}=await import('../src/lib/campaigns/characterAdvancement');
+ const {initializeCombatants}=await import('../src/lib/rules/combat/encounterInitialization');
+ const campaign=createInitialCampaignState();
+ const party=['iconic-valeros','iconic-merisiel'].map(id=>{let pc=structuredClone(campaign.roster.find(p=>p.id===id)!);while(pc.level<2)pc=applyPf2eLevelUp(pc);return pc;});
+ const bowArena={...vault,pcSpawns:[{x:0,y:0},{x:1,y:1}]} as typeof vault;
+ for(const owner of initializeCombatants(party,bowArena,[]).filter(c=>c.side==='pc')){
+  const held=JSON.stringify(owner.heldWeaponHands);
+  const bow=probePartyWeapons(owner,bowArena).find(p=>p.weaponId.includes('shortbow'))!;
+  assert.equal(bow.strikeVerified,true,owner.name+' '+JSON.stringify(bow));
+  assert.equal(JSON.stringify(owner.heldWeaponHands),held);
+ }
+}
 console.log('Forceful and sweep: second native Strike adds one damage per die, and +1 circumstance only against a different target');
 console.log('Versatile weapon: native Strike picks the alternate damage type against base-type resistance and keeps the base type otherwise');
 
