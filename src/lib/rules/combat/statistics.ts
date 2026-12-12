@@ -1,4 +1,4 @@
-import {classFeatSaveModifiers,classFeatSaveDegree} from './classFeatPassives';
+import {classFeatSaveModifiers,classFeatSaveDegree,classFeatGroundDefense} from './classFeatPassives';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {deadweightManeuverModifiers,deadweightSaveModifiers,type MovementSaveContext} from '../integration/deadweightMutagenRules';
 import {stagedEquipmentArmorClass} from '../integration/stagedEquipmentModifiers';
@@ -272,7 +272,7 @@ export function resolveAthleticsDefenseDC(c:Combatant,save:'fortitude'|'reflex')
  return 10+resolveEffectiveSave(c,save,[...songOfStrengthModifiers(c),...(save==='fortitude'&&ownedArchetypeGrant(c,'wrestler')?[{source:'feats:5npovgLMUlvtot2J',type:'circumstance' as const,value:2}]:[])]).total;
 }
 export function maneuverDefenseDC(c:Combatant,save:'fortitude'|'reflex',action:'shove'|'trip'|'reposition'|'disarm'):number{
- return 10+resolveEffectiveSave(c,save,[...deadweightManeuverModifiers(c.conditions,action),...timedConsumableManeuverDefense(c.conditions,save,action),...(action==='disarm'?[]:heritageManeuverDefense(c,action)),...songOfStrengthModifiers(c)],undefined,undefined,undefined,{defenseDC:true,forcedMovement:action==='shove'||action==='reposition',inflictsProne:action==='trip'}).total;
+ return 10+resolveEffectiveSave(c,save,[...deadweightManeuverModifiers(c.conditions,action),...classFeatGroundDefense(c,action),...timedConsumableManeuverDefense(c.conditions,save,action),...(action==='disarm'?[]:heritageManeuverDefense(c,action)),...songOfStrengthModifiers(c)],undefined,undefined,undefined,{defenseDC:true,forcedMovement:action==='shove'||action==='reposition',inflictsProne:action==='trip'}).total;
 }
 /** Action-specific Will DC uses the ordinary typed defense stack. It does
  * not alter the creature's actual saving throws or its general Will DC. */
@@ -325,7 +325,7 @@ export function resolveRolledEffectSave(c:Combatant,save:'fortitude'|'reflex'|'w
  const normalized=traits?.map(t=>t.trim().toLowerCase());
  const fear=normalized?.includes('fear')??false;
  const mental=normalized?.includes('mental')??false;
- const result=resolveEffectSave(c,save,normalized,[...extra,...deadweightSaveModifiers(c.conditions,contributions.movement),...timedPersistentPoisonSaveModifiers(c.conditions,save,contributions.inflictsPersistentPoison===true),...armorSaveCandidates(c.armorCheck,c.playerAttributes?.dex,save,contributions.damaging===true),
+ const result=resolveEffectSave(c,save,normalized,[...extra,...deadweightSaveModifiers(c.conditions,contributions.movement),...(contributions.movement?.inflictsProne?classFeatGroundDefense(c,'prone-save'):[]),...timedPersistentPoisonSaveModifiers(c.conditions,save,contributions.inflictsPersistentPoison===true),...armorSaveCandidates(c.armorCheck,c.playerAttributes?.dex,save,contributions.damaging===true),
    {source:'effect:save-fear',type:'status',value:fear?Math.max(statusBonus(c,'save-fear'),heldImplementBonus(c,'regalia')):0},
    {source:'effect:soothe',type:'status',value:mental?getConditionValue(c,'Soothe'):0},
  ],originTraits,contributions.modifierAdjustments,contributions.effectClock,contributions.affliction,{...contributions.movement,magical:contributions.magical});
