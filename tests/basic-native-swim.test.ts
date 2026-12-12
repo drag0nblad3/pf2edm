@@ -109,3 +109,12 @@ assert.equal(getEffectiveAC({...student,conditions:[{name:'Taking Cover'}]},land
 assert.equal(getAreaCoverBonus(student,1,1,tileMap),2);
 assert.equal(getAreaCoverBonus(student,2,0,tileMap),0);
 assert.equal(getAreaCoverBonus(student,1,1,shallow),0);
+
+import {classFeatSkillGrantRecords} from '../src/lib/classFeatSkillGrants';
+const studentParent={...studentFeat,slot:'Class Feat 2'};
+const studentGrants=(level:number,rank:0|2|4|6|8)=>classFeatSkillGrantRecords('Monk',level,[studentParent],{athletics:{profRank:rank}});
+assert.equal(studentGrants(2,0).length,0);
+assert.deepEqual(studentGrants(2,2).map(f=>f.publishedFeatSourceId),['feats:iOY6YfGBaOvMNAor']);
+assert.deepEqual(studentGrants(6,6).map(f=>f.publishedFeatSourceId),['feats:iOY6YfGBaOvMNAor']);
+assert.deepEqual(studentGrants(7,4).map(f=>f.publishedFeatSourceId),['feats:iOY6YfGBaOvMNAor']);
+assert.deepEqual(studentGrants(7,6).map(f=>[f.publishedFeatSourceId,f.level]),[['feats:iOY6YfGBaOvMNAor',2],['feats:MTO0spetPKyIa4sT',7]]);
