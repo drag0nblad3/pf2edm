@@ -1,3 +1,5 @@
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {availableHands} from '../../playerEquipmentRules';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import {normalizeTraits} from './traitRegistry';
 import {replaceExclusiveScopedEffect,scopedInventoryIssue,type SourceScopedEffect} from '../effects/sourceScopedEffects';
@@ -5,7 +7,16 @@ import {bindDurationTemplate} from '../effects/durationBinding';
 import type {NumericModifier} from '../resolution/modifiers';
 
 export const WEAPON_PARRY='basic:weapon-parry';
-type Owner=Pick<Combatant,'id'|'weapons'|'heldWeaponHands'|'conditions'|'sourceScopedEffects'|'defeated'>;
+type Owner=Pick<Combatant,'id'|'weapons'|'heldWeaponHands'|'conditions'|'sourceScopedEffects'|'defeated'>&Partial<Pick<Combatant,'side'|'level'|'feats'|'shieldHeld'|'heldItemHands'|'combatGrabHands'|'freeHands'|'stanceState'>>;
+/** The specific published sword, not a name or all sword-group weapons. */
+function aldoriParry(a:Owner,w:WeaponAttack):boolean{
+ return !!ownedArchetypeGrant(a,'aldoriParry')&&w.equipmentSourceId==='equipment:iSceAVMkVv1uKK7t'&&w.group==='sword'&&w.weaponCategory==='advanced'&&!w.isRanged&&
+   !a.shieldHeld&&Object.entries(a.heldWeaponHands??{}).every(([id,h])=>id===w.id||h===0);
+}
+export function weaponParryBonus(a:Owner,id:string):number{
+ const w=wieldedParryWeapon(a,id);if(!w)return 0;
+ return aldoriParry(a,w)&&availableHands(a)>=1?2:1;
+}
 /** The Strike trait grants a separate one-action defense, not a passive AC
  * bonus. The selected weapon must be explicitly wielded; no inference from
  * the weapon list, shield state, name, or availability of a spare hand. */
@@ -14,7 +25,7 @@ export function wieldedParryWeapon(a:Owner,id:string):WeaponAttack|undefined{
  const rows=a.weapons.filter(w=>w.id===id),hands=a.heldWeaponHands[id];
  if(rows.length!==1||(hands!==1&&hands!==2))return;
  const w=rows[0],traits=normalizeTraits(w.traits,'weapon');
- if(traits.conflicts.length||!traits.inputs.some(t=>t.id==='parry'&&t.status==='recognized')||
+ if(traits.conflicts.length||!aldoriParry(a,w)&&!traits.inputs.some(t=>t.id==='parry'&&t.status==='recognized')||
     traits.active.some(t=>t.id==='unarmed')||hands<(w.handsRequired??1))return;
  return w;
 }
@@ -33,7 +44,9 @@ export function weaponParryIssue(a:Owner):string|undefined{
  if(!wieldedParryWeapon(a,row.option))return 'Parry weapon no longer wielded';
 }
 export function weaponParryAC(a:Owner):NumericModifier[]{
- return parryRows(a).length===1&&!weaponParryIssue(a)?[{source:'weapon:parry',type:'circumstance',value:1}]:[];
+ const rows=parryRows(a);
+ const value=rows.length===1&&!weaponParryIssue(a)?weaponParryBonus(a,rows[0].option):0;
+ return value?[{source:'weapon:parry',type:'circumstance',value}]:[];
 }
 /** Effect settlement only. The enclosing native action owns eligibility,
  * action debit, turn identity, and transaction/replay; this function never

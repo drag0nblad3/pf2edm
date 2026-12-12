@@ -4,7 +4,7 @@ import {ThoughtfulReloadActions} from './ThoughtfulReloadActions';
 import {innovationWeaponDieStep} from '../lib/rules/integration/inventorInnovation';
 import {resolveWeaponDice} from '../lib/rules/resolution/weaponDamage';
 import {liveWeaponTraitProfile} from '../lib/rules/integration/weaponHistory';
-import {wieldedParryWeapon,weaponParryAC} from '../lib/rules/traits/weaponParry';
+import {wieldedParryWeapon,weaponParryAC,weaponParryBonus} from '../lib/rules/traits/weaponParry';
 import {versatileStrikeDamageType} from '../lib/rules/traits/weaponProfile';
 import {previewBasicAction,weaponParryRequest,strikeRequest,equipmentRequest} from '../lib/rules/integration/basicCombatActions';
 import {effectiveShieldHardness,effectiveShieldWeapon,isShieldAttachment,strikeRangeIncrement} from '../lib/playerRules';
@@ -95,7 +95,7 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                                       {formatMod(atkInfo.bonus)}
                                     </span>
                                   </button>
-                                  {parryWeapon&&<button type="button" title="+1 circumstance AC until the start of your next turn" className="px-2 min-h-[44px] rounded border border-[#D4A24C]/60 text-xs disabled:opacity-40"
+                                  {parryWeapon&&<button type="button" title={"+"+weaponParryBonus(activeCombatant,w.id)+" circumstance AC until the start of your next turn"} className="px-2 min-h-[44px] rounded border border-[#D4A24C]/60 text-xs disabled:opacity-40"
                                     disabled={!parryReady||!canPay(activeCombatant,1)} onClick={()=>dispatchBoardTransaction(weaponParryRequest('board:parry:'+(++pilotSequence.current),activeCombatant.id,w.id),boardStrikeGeometry())}>Parry (1◆)</button>}
                                   {activeCombatant.heldWeaponHands&&weaponHands(w)>0&&!isShieldAttachment(w)&&<button type="button" disabled={!canPay(activeCombatant,1)||!held&&availableHands(activeCombatant)<weaponHands(w)} onClick={()=>changeHeldEquipment(w,!held)} className="px-2 min-h-[44px] rounded border border-white/20 text-xs disabled:opacity-40">{held?'Stow':'Draw'} (1◆)</button>}
                                   {held&&(grip===1||grip===2)&&weaponHands(w)===1&&(gripTraits.twoHand||gripTraits.fatalAim)&&<button type="button" disabled={gripAction!=='basic:release-grip'&&!canPay(activeCombatant,1)||grip===1&&availableHands(activeCombatant)<1||cannotAct(activeCombatant)||hasCondition(activeCombatant,'Restrained')} onClick={()=>{
