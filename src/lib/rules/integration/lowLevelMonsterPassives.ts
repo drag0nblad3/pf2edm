@@ -2,6 +2,7 @@ import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {Combatant,MapLightSource,GridTile} from '../../../types/pf2e';
+import rawCreatures from '../../../data/compendium/creatures.json';
 import catalog from '../../../data/compendium/runtime-creature-action-rules.json';
 
 const prefix='Published rule (manual unless separately automated): ';
@@ -90,4 +91,36 @@ export function elementalResonanceModifiers(recipient:Combatant,state:readonly C
   result.push({source:row.root+'/item:'+row.item+':'+a.id,type:'status',value:1});
  }
  return result;
+}
+
+/** A published Mauler is an ordinary typed Strike damage modifier, not a
+ * free damage rider. The hold must belong to the attacking creature.
+ * Admit the complete two-element toggle + modifier (or direct predicate)
+ * only where the pinned source also specifies the attacker's own Grab. */
+const maulerSources=new Map<string,{id:string;text:string;value:number;ruleIndex:number}>();
+for(const row of catalog.records){
+ if(row.name!=='Mauler'||row.actionType!=='passive'||row.level>4)continue;
+ const source=rawCreatures.find(c=>c.id===row.parentId);
+ const abilities=source?.abilities.filter(a=>a.name==='Mauler'&&a.action==='passive'&&a.actions===null&&!a.traits.length)??[];
+ if(abilities.length!==1)continue;
+ const ability=abilities[0];
+ const match=ability.text.match(/^The [\w ]+ gains a \+([1-9]\d*) circumstance bonus to damage rolls against creatures (?:it has|they have) @UUID\[Compendium\.pf2e\.conditionitems\.Item\.Grabbed\]\.$/);
+ if(!match)continue;
+ const value=Number(match[1]);
+ const rules=row.rules as readonly Record<string,unknown>[];
+ const flat=(predicate:string)=>({key:'FlatModifier',predicate:[predicate],selector:'strike-damage',type:'circumstance',value});
+ const toggle={domain:'damage',key:'RollOption',option:'mauler',toggleable:true};
+ const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
+ const ruleIndex=rules.findIndex(r=>same(r,flat('mauler'))||same(r,flat('target:condition:grabbed')));
+ if(ruleIndex<0||!(rules.length===1&&same(rules[ruleIndex],flat('target:condition:grabbed'))||rules.length===2&&same(rules[ruleIndex],flat('mauler'))&&same(rules[1-ruleIndex],toggle)))continue;
+ maulerSources.set(row.parentId,{id:row.id,text:ability.text,value,ruleIndex});
+}
+export const isPublishedMaulerRoot=(id:string)=>maulerSources.has(id);
+export function maulerDamageModifiers(actor:Combatant,target:Combatant):NumericModifier[]{
+ const row=maulerSources.get(actor.monsterSaveRoot?.parentId??'');
+ if(!row||!owns(actor,actor.monsterSaveRoot!.parentId)||actor.defeated||actor.currentHp<=0||actor.id===target.id||target.defeated||target.currentHp<=0)return [];
+ const abilities=actor.abilities?.filter(a=>a.name==='Mauler'||a.ruleSlug==='mauler')??[];
+ if(abilities.length!==1||abilities[0].name!=='Mauler'||abilities[0].type!=='passive'||abilities[0].actions!=='free'||abilities[0].traits?.length!==0||abilities[0].description!==prefix+row.text)return [];
+ if(!target.conditions.some(c=>c.name==='Grabbed'&&c.sourceId===actor.id))return [];
+ return [{source:row.id+'/rule:'+row.ruleIndex,type:'circumstance',value:row.value}];
 }
