@@ -1,3 +1,4 @@
+import {runNecromancerArchetypeCases} from './archetype-necromancer.cases';
 import assert from 'node:assert/strict';
 import {runArchetypeFocusGrantCases} from './archetype-focus-grants.cases';
 import {runCastingDedicationCases} from './archetype-casting-dedication.cases';
@@ -23,6 +24,7 @@ export function runArchetypeFollowUps(build:Build,archive:ReadonlyMap<string,unk
  runArchetypeAdvancementActions(build('Fighter',2,{}),build('Wizard',2,{}));
  runBasicCastingAcquisitionCases(build('Fighter',4,{}));
  runCastingDedicationCases(build('Fighter',2,{}));
+ runNecromancerArchetypeCases(build('Fighter',2,{}));
  runArchetypeFocusGrantCases(build('Fighter',2,{}),build('Fighter',4,{}));
  runArchetypeWeaponLoreCases(build);
 // Source-owned follow-up slot grants: two more archetypes use the same
