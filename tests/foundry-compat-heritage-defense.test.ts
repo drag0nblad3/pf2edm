@@ -61,3 +61,42 @@ const combined:Combatant={...pc('Hobgoblin','Dhampir'),level:5,feats:[
 assert.equal(applySaveFeatures(combined,'fortitude','criticalFailure',{traits:['disease']}),'failure');
 assert.equal(applySaveFeatures(combined,'fortitude','failure',{traits:['disease']}),'failure');
 assert.equal(applySaveFeatures(combined,'fortitude','criticalFailure',{traits:['poison']}),'criticalFailure');
+
+import {ancestryIllusionModifiers} from '../src/lib/ancestryFeatEffects';
+const emotionalDefenseRows=[
+ ['Android','Emotionless','feats:eEVZ19G2BAnHQZpa',['emotion','fear']],
+ ['Elf','Forlorn','feats:AogIo1gHLdz7DyHx',['emotion']],
+ ['Kashrishi','Emotional Partitions','feats:ojykhaQkT8IU7ouc',['emotion']],
+ ['Leshy','Undaunted','feats:1RygexXEjCKuR3Ps',['emotion']],
+ ['Nagaji','Cold Minded','feats:w1UrOqEYVuJDgRZZ',['emotion']],
+] as const;
+for(const [ancestry,feat,id,traits] of emotionalDefenseRows){
+ const root={...classifyImportedFeat(feat,'Ancestry',1),slot:'Ancestry Feat 1'};
+ assert.equal(root.publishedFeatSourceId,id);
+ const actor={...pc(ancestry,'Other'),feats:[root]};
+ for(const trait of traits){
+  assert.equal(resolveEffectSave(actor,'will',[trait]).total,6,feat);
+  assert.equal(applySaveFeatures(actor,'will','success',{traits:[trait]}),'criticalSuccess',feat);
+ }
+ assert.equal(resolveEffectSave(actor,'will',['fire']).total,5);
+ assert.equal(applySaveFeatures({...actor,feats:[]},'will','success',{traits:['emotion']}),'success');
+}
+const fetchling={...pc('Fetchling','Other'),feats:[{...classifyImportedFeat('Hard to Fool','Ancestry',1),slot:'Ancestry Feat 1'}]};
+assert.equal(resolveEffectSave(fetchling,'will',['shadow']).total,6);
+assert.equal(resolveEffectSave(fetchling,'reflex',['shadow']).total,5);
+assert.equal(ancestryIllusionModifiers(fetchling,'perception',['illusion'])[0]?.value,1);
+assert.equal(ancestryIllusionModifiers(fetchling,'perception',['shadow']).length,0);
+const grim={...pc('Gnome','Umbral Gnome'),feats:[{...classifyImportedFeat('Grim Insight','Ancestry',1),slot:'Ancestry Feat 1'}]};
+assert.equal(applySaveFeatures(grim,'will','success',{traits:['fear']}),'criticalSuccess');
+const morph={...pc('Human','Reflection'),feats:[{...classifyImportedFeat('Morph-Risen','Ancestry',1),slot:'Ancestry Feat 1'}]};
+assert.equal(resolveEffectSave(morph,'fortitude',['morph']).total,6);
+assert.equal(applySaveFeatures(morph,'fortitude','success',{traits:['morph']}),'success'); // hostility not supplied
+const noble={...pc('Human','Sylph'),level:5,feats:[{...classifyImportedFeat('Noble Resolve','Ancestry',5),slot:'Ancestry Feat 5'}]};
+assert.equal(resolveEffectSave(noble,'will',['mental']).total,6);
+assert.equal(resolveEffectSave(noble,'fortitude',['mental']).total,5);
+const ward={...pc('Human','Duskwalker'),level:5,feats:[{...classifyImportedFeat('Ward Against Corruption','Ancestry',5),slot:'Ancestry Feat 5'}]};
+assert.equal(resolveEffectSave(ward,'fortitude',['death']).total,6);
+assert.equal(resolveEffectSave(ward,'fortitude',[],[],['undead']).total,6);
+assert.equal(resolveEffectSave(ward,'fortitude',['disease'],[],['sahkil']).total,7);
+assert.equal(resolveEffectSave(ward,'fortitude',['fire'],[],['fiend']).total,5);
+assert.equal(resolveEffectSave({...ward,level:4},'fortitude',['death']).total,5);
