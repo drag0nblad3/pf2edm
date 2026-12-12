@@ -7,6 +7,8 @@ export const familiarSkillChoices = ALL_SKILLS
   .filter(({key}) => key !== 'acrobatics' && key !== 'stealth')
   .map(({key,label}) => ({ key, name: `Skilled (${label})` }));
 
+export const restorativeDiceAtLevel=(level:number)=>Math.max(1,Math.floor(level/2));
+
 export const avoidanceChoices = (['fortitude','reflex','will'] as const).map(save => ({
   save, name: `Damage Avoidance (${save[0].toUpperCase()}${save.slice(1)})`,
 }));
@@ -54,6 +56,8 @@ export function familiarOwnerStatistics(fam:CompanionProfile,owner:Pick<Characte
  const amphibious = prepared.has('amphibious');
  return {
    ac:owner.ac, saves:{...owner.saves}, perception:check, skills,
+   familiarFocus: prepared.has('familiar focus'),
+   restorativeFamiliarDice: prepared.has('restorative familiar') ? restorativeDiceAtLevel(owner.level) : undefined,
    independentFamiliar: prepared.has('independent') && !fam.isMount,
    damageAvoidance: avoidanceChoices.find(c => prepared.has(normalizeRulesName(c.name)))?.save,
    senseRanges: {

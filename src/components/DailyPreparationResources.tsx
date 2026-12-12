@@ -76,7 +76,7 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
               {fixedPatron&&<span className="block mb-1">Always granted: {fixedPatron.familiarAbility} (not a daily pick).</span>}
               Pick familiar or master abilities (master abilities marked M). The count includes Enhanced Familiar and a
               witch’s extra abilities. Spell Battery adds a slot above, Cantrip Connection an extra cantrip, Familiar Focus a
-              once-a-day Focus Point on the rest panel, and Tough, Fast Movement and Darkvision change the familiar’s stats.
+              once-a-day Focus Point in combat or during recovery, and Tough, Fast Movement and Darkvision change the familiar’s stats.
               Flier grants a fly Speed, Climber grants a climb Speed and Amphibious grants a swim Speed. Each Skilled choice costs one ability. Pick one Resistance pair before upgrading it. Major Resistance requires level 8.
             </p>
             <div className="flex flex-wrap gap-1 max-h-48 overflow-y-auto">
@@ -88,7 +88,7 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
                     key={a.n}
                     type="button"
                     title={a.d}
-                    disabled={!on && (chosen.length >= opts.familiarAbilityCount || !familiarAbilityAvailable(a.n,chosen,pc.level))}
+                    disabled={!on && ((a.n==='Familiar Focus' && !(pc.focusPointsMax>0)) || chosen.length >= opts.familiarAbilityCount || !familiarAbilityAvailable(a.n,chosen,pc.level))}
                     onClick={() => toggleFamiliarAbility(opts.familiarIndex, a.n, opts.familiarAbilityCount)}
                     className={`px-2 py-1 min-h-[30px] rounded-full border text-[11px] disabled:opacity-40 ${
                       on ? 'bg-[#D4A24C] border-[#E5B85C] text-[#11141B] font-semibold' : 'border-white/15 text-[#B4BAC6]'

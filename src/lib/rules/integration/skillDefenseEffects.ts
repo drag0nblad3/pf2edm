@@ -129,7 +129,7 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
           actorId:actor.id,actionId:definition.id,targetIds:[tid],instance:c.instance,data});
         events.push(event(policy.shared?'check:'+tid:'check','check.after',
           {kind:'skill',skill:policy.skill,natural,total,dc,degree,...(policy.auditory?{auditoryBlocked:Boolean(auditoryBlocked)}:{})}));
-        if(auditoryBlocked||explicitEffectTraitImmunities(target,definition.traits.action?.map(t=>t.id)).length)continue;
+        if(auditoryBlocked||explicitEffectTraitImmunities(target,definition.traits.action?.map(t=>t.id),definition.target.max===1?'limited':undefined).length)continue;
         if(history){
           const condition=interactionHistoryCondition(actor.id,history);
           changes.push({id:i.occurrenceId+':interaction-history:'+tid,type:'ancestry.condition',entityId:tid,source,data:{condition:json(condition)}});

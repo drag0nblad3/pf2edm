@@ -224,3 +224,44 @@ import type {CompanionHpByOwner} from '../src/lib/campaigns/companionVitality';
   assert.equal(health[pc.id][pet.id],hp===0?0:Math.min(pet.maxHp,hp+2));
  }
 }
+
+import {familiarFocusRequest,restorativeRequest} from '../src/lib/rules/integration/minionCommand';
+import {settleEncounter} from '../src/lib/rules/integration/encounterSettlement';
+import {familiarFocusAvailable,refreshDailyResources,restorativeFamiliarDice} from '../src/lib/dailyResources';
+{
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Wizard',4));
+ const pet={...createFamiliar(4,sheet.ac),dailyAbilities:['Restorative Familiar','Familiar Focus']};
+ const pc={...sheet,companions:[pet],focusPointsMax:2,focusPointsCurrent:0,currentHp:sheet.maxHp-12};
+ const board={...encounter,pcSpawns:[{x:0,y:1}],terrainTiles:[]};
+ const [master,petActor]=initializeCombatants([pc],board,[]);
+ const fam={...petActor,x:master.x,y:master.y};
+ const g={...sightGeometry,encounter:board,strike:{...sightGeometry.strike,encounter:board,turnOwnerId:master.id}};
+ const command=dispatchCombatAction(initialCombatantSnapshot([master,fam]),minionCommandRequest('cmd',master.id,fam.id),0,g,{next:()=>0.5}).snapshot;
+ const [owner,ready]=command.state;
+ const heal=(actor:Combatant,recipient=owner)=>dispatchCombatAction(initialCombatantSnapshot([recipient,actor]),restorativeRequest('restore',actor.id,recipient.id),0,g,{next:()=>0.5});
+ for(const invalid of [fam,{...ready,x:owner.x+1},{...ready,actionsRemaining:1},{...ready,restorativeFamiliarDice:undefined}]){
+   assert.equal(heal(invalid).snapshot.revision,0);
+ }
+ const focus=(actor:Combatant,recipient=owner)=>dispatchCombatAction(initialCombatantSnapshot([recipient,actor]),familiarFocusRequest('focus',actor.id,recipient.id),0,g,{next:()=>0.5}).snapshot;
+ const focused=focus({...ready,x:owner.x+1});
+ assert.equal(focused.state[0].focusPointsCurrent,1);
+ assert.equal(focused.state[1].actionsRemaining,0);
+ assert.equal(focus(ready,focused.state[0]).revision,0);
+ assert.equal(focus({...ready,actionsRemaining:1}).revision,0);
+ assert.equal(focus(ready,{...owner,focusPointsCurrent:2}).revision,0);
+ assert.equal(focus(ready,{...owner,daily:{familiarFocusDay:1}}).revision,0);
+ assert.equal(familiarFocusAvailable(pc,focused.state[0].daily,1),false);
+ assert.equal(familiarFocusAvailable(pc,refreshDailyResources(pc,focused.state[0].daily),2),true);
+ const result=heal(ready);
+ assert.equal(result.snapshot.state[0].currentHp,master.currentHp+10,JSON.stringify(result.route).slice(0,400));
+ assert.equal(result.snapshot.state[1].actionsRemaining,0);
+ assert.equal(result.snapshot.state[0].actionsRemaining,master.actionsRemaining-1);
+ assert.equal(heal(ready,result.snapshot.state[0]).snapshot.revision,0);
+ const end=settleEncounter({party:[pc],combatants:result.snapshot.state,initialRestrictedAuthority:new Map(),encounter:board,
+  completedObjectiveIds:[],battleOutcome:'victory',round:2,consumablesUsedByPc:{},adjudicationNotes:[]});
+ assert.ok(end.ok);
+ const daily=end.payload.dailyByPc?.[pc.id];
+ assert.equal(daily?.restorativeFamiliarUsed,true);
+ assert.equal(restorativeFamiliarDice(pc,daily),0);
+ assert.equal(restorativeFamiliarDice(pc,refreshDailyResources(pc,daily)),2);
+}

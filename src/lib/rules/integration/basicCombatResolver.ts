@@ -14,7 +14,7 @@ import {BATTLE_MEDICINE,nativeBattleMedicineEligible,createBattleMedicineHandler
 import {LONG_JUMP,createRunUpJumpHandler} from './runUpJump';
 import {createConstructFirstAidHandler} from './constructFirstAid';
 import {actsOnOwnerTurn} from './constructCompanion';
-import {createMinionCommandHandler} from './minionCommand';
+import {createFocusGrantHandler,createMinionCommandHandler} from './minionCommand';
 import {versatileStrikeDamageType} from '../traits/weaponProfile';
 import {EXPLODE} from './inventorInnovation';
 import {explodeIssue} from './inventorExplode';
@@ -95,6 +95,7 @@ export function createResolver(geometry?:GroundGeometry){
  const composedClass=classPrimitivePorts(id=>registry.action(id),geometry?.strike);
  const mutate=(s:Readonly<Combatant[]>,c:StateChange)=>c.type===THRALL_EFFECT?applyNativeThrallChange(s,c,geometry):c.type===TAUNT_EFFECT?applyTauntChange(s,c,geometry?.strike):c.type==='tactic.swap'?applyPassageOfLines(s,c,geometry?.strike):c.type==='tactic.training'?applyCommanderTraining(s,c,geometry?.strike):c.type==='tactic.gather'?applyGatherTactic(s,c,geometry?.strike):c.type==='tactic.drilled-reaction'?applyDrilledReaction(s,c,geometry?.strike):c.type==='tactic.delegated-defense'?applyDelegatedTacticDefense(s,c,geometry?.strike,id=>registry.action(id)):c.type===UNSTABLE_EFFECT?applyUnstableChange(s,c,geometry?.strike):c.type===composedClass.sharedRoll.contract.handler.type?composedClass.sharedRoll.mutate([...s],c):c.type===composedClass.damage.contract.handler.type?composedClass.damage.mutate([...s],c):c.type===composedClass.condition.contract.handler.type?composedClass.condition.mutate([...s],c):mutateCombatState(s,c,geometry?.strike?.regeneration,geometry?.strike,geometry?.tileMap,geometry?.encounter);
 const localEffects=new EffectRegistry<Combatant[]>();
+localEffects.register(createFocusGrantHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(createMinionCommandHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(createConstructFirstAidHandler(geometry?.strike));
 localEffects.register(createWeaponParryHandler(geometry?.strike&&{encounterId:geometry.strike.encounter.id,turnOwnerId:geometry.strike.turnOwnerId}));

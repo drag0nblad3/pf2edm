@@ -1,3 +1,4 @@
+import {restorativeDiceAtLevel} from './characterCompanionStats';
 import {offensiveBoostDailyWeapons} from './rules/integration/inventorOffensiveBoost';
 import {retuneInnovation} from './rules/integration/inventorInnovation';
 import {ownsSkinIkon,skinAttunements} from './rules/imports/scopedClassRules';
@@ -87,13 +88,13 @@ export function restorativeFamiliarDice(pc:CharacterSheet,daily:DailyResources|u
   const familiar=familiarOf(pc);
   if(!familiar||companionHp(familiar)<=0||!hasFamiliarAbility(pc,'Restorative Familiar')||
      (daily??pc.daily)?.restorativeFamiliarUsed||pc.currentHp<=0||pc.currentHp>=pc.maxHp)return 0;
-  return Math.max(1,Math.floor(pc.level/2));
+  return restorativeDiceAtLevel(pc.level);
 }
 
 /** Familiar Focus is available today (familiar has it, the PC has a focus pool, not used yet). */
 export function familiarFocusAvailable(pc: CharacterSheet, daily: DailyResources | undefined, day: number): boolean {
   const familiar=familiarOf(pc);
-  return !!familiar&&companionHp(familiar)>0&&(pc.focusPointsMax ?? 0)>0&&hasFamiliarAbility(pc,'Familiar Focus')&&daily?.familiarFocusDay!==day;
+  return !!familiar&&companionHp(familiar)>0&&(pc.focusPointsMax ?? 0)>0&&hasFamiliarAbility(pc,'Familiar Focus')&&!daily?.familiarFocusSpent&&daily?.familiarFocusDay!==day;
 }
 
 // ---------------------------------------------------------------------------
@@ -303,6 +304,7 @@ export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources 
   delete d.medicOverrideUsed;
   delete d.medicOverrideReadyAtSeconds;
   delete d.familiarFocusDay;
+  delete d.familiarFocusSpent;
   delete d.restorativeFamiliarUsed;
   const items = syncArchetypeItems(pc, d, true);
   if (items) d.archetypeItems = items;

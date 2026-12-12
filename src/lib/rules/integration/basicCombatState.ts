@@ -5,7 +5,7 @@ export {shieldIssues,standIssues,parryIssues,twinParryIssues,conditionTransition
 import {conditionTransitionWeapon} from './basicCombatActionIssues';
 import {isPrototypeConstruct,constructDebitAllowed,actsOnOwnerTurn} from './constructCompanion';
 import {isConstructFirstAidChange,applyConstructFirstAidChange} from './constructFirstAid';
-import {MINION_ACTION_GRANT,applyMinionCommandChange,AUTONOMOUS_CONSTRUCT,INDEPENDENT_FAMILIAR} from './minionCommand';
+import {FOCUS_GRANT,applyFocusGrant,RESTORATIVE_FAMILIAR,restorativeEligible,MINION_ACTION_GRANT,applyMinionCommandChange,AUTONOMOUS_CONSTRUCT,INDEPENDENT_FAMILIAR} from './minionCommand';
 import {EXPLODE} from './inventorInnovation';
 import {explodeIssue} from './inventorExplode';
 import {applyOverdriveChange,OVERDRIVE_EFFECT} from './inventorOverdriveAction';
@@ -140,15 +140,24 @@ export function resourceSpendEligible(actor:Combatant,source:RuleSource):boolean
 }
 // Reuse the compiler's native healing port, not a second dice/HP implementation.
 export const reviewedOrdinaryHealing=nativePrimitiveHealing(id=>registry.action(id),
- (state,origin,recipient,source)=>origin===recipient&&source.id===WISP_FEED&&
-   state.some(a=>a.id===origin&&resourceSpendEligible(a,source)));
+ (state,origin,recipient,source)=>source.id===RESTORATIVE_FAMILIAR
+   ? restorativeEligible(state,origin,recipient)
+   : origin===recipient&&source.id===WISP_FEED&&state.some(a=>a.id===origin&&resourceSpendEligible(a,source)),
+ undefined,undefined,(state,origin,_recipient,source,formula)=>source.id===RESTORATIVE_FAMILIAR
+   ? state.find(a=>a.id===origin)!.restorativeFamiliarDice+'d8' : formula);
 function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap,board:import('../../../types/pf2e').CombatEncounterData|undefined=geometry?.encounter): Combatant[] {
   if(change.type===INTERCEPT_CHANGE||change.type===INTERCEPT_CLEAR){if(!geometry)throw Error('Missing intercept geometry');return applyInterceptChange(state,change,geometry);}
   if(isConstructFirstAidChange(change))return applyConstructFirstAidChange(state,change,geometry);
+  if(change.type===FOCUS_GRANT)return applyFocusGrant(state,change,geometry?.turnOwnerId);
   if(change.type===MINION_ACTION_GRANT)return applyMinionCommandChange(state,change,geometry?.turnOwnerId);
   if(change.type===WEAPON_PARRY)return applyWeaponParryChange(state,change);
   if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
-  if(change.type===reviewedOrdinaryHealing.contract.handler.type)return reviewedOrdinaryHealing.mutate([...state],change);
+  if(change.type===reviewedOrdinaryHealing.contract.handler.type){
+    const healed=reviewedOrdinaryHealing.mutate([...state],change);
+    if(change.source.id!==RESTORATIVE_FAMILIAR)return healed;
+    if(geometry?.turnOwnerId!==change.entityId)throw Error('Restorative Familiar requires the master’s turn');
+    return healed.map(c=>c.id===change.entityId?{...c,daily:{...c.daily,restorativeFamiliarUsed:true}}:c);
+  }
   if(change.type===ABILITY_SPEND_EFFECT)return applyAbilitySpendChange(state,change,id=>registry.action(id),resourceSpendEligible);
   if (!actorFor(state, change.entityId)) throw Error('Missing mutation entity');
   if(change.type===EQUIPMENT_MODE_EFFECT)return applyEquipmentModeChange(state,change,id=>registry.action(id));
@@ -241,6 +250,9 @@ export function validateBasicAction(state:Readonly<Combatant[]>,action:PreparedA
     const actor = actorFor(state, action.context.actorId);
     const errors = actionIssues(state, action.definition.id, action.context.actorId);
     if(actor&&isPrototypeConstruct(actor)&&(!actsOnOwnerTurn(actor,geometry?.strike?.turnOwnerId)||!constructDebitAllowed(state,actor,action.costs[0]?.amount??0,action.definition.id)))errors.push({code:'construct-action-restricted',ruleId:action.definition.id,message:'Construct must be commanded or spend its autonomous Stride/Strike allowance on its owner’s turn'});
+    if(action.definition.id===RESTORATIVE_FAMILIAR&&(!actor||actor.actionsRemaining<2||
+       action.context.targetIds[0]!==geometry?.strike?.turnOwnerId||!restorativeEligible(state,actor.id,action.context.targetIds[0])))
+      errors.push({code:'restorative-unavailable',ruleId:RESTORATIVE_FAMILIAR,message:'Requires two commanded actions in the wounded master’s space and an unused daily heal'});
     if(action.definition.id===EXPLODE){const issue=explodeIssue(state,action.context.actorId,action.context.targetIds,geometry?.strike);if(issue)errors.push({code:'explode-unavailable',ruleId:EXPLODE,message:issue});}
     const regen=geometry?.strike?.regeneration;
     const issue=nativeRegenerationIssue(state,geometry?.encounter.id,regen);
