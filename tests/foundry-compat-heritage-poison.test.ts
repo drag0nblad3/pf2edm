@@ -23,3 +23,21 @@ for(const owner of owners){
 }
 assert.equal(planAfflictionBoundary(review,command,[],'success',[]).next?.lifecycle.stage,4);
 console.log('Ongoing poison recovery: three pinned heritages, actual persistent carrier, virulent rule and recipient ownership passed');
+
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import type {ImportedFeat} from '../src/types/pf2e';
+const recoveryOwner=(ancestry:string,name:string,level:number)=>({id:'hero',ancestry,heritage:'other',level,feats:[{...classifyImportedFeat(name,'Ancestry',level),slot:'Ancestry Feat '+level}]});
+const poisonOwners=[recoveryOwner('Android','Cleansing Subroutine',1),recoveryOwner('Poppet','Wash Out',1)];
+for(const owner of poisonOwners){
+ assert.equal(advancePersistentAfflictions(exposed.conditions,recipientId,6,()=> 'success',()=>1,'poison',undefined,[owner]).conditions.some(c=>c.affliction),false);
+ assert.equal(planAfflictionBoundary(review,command,[],'success',[owner]).next?.lifecycle.stage,3);
+}
+const android=recoveryOwner('Android','Inoculation Subroutine',5);
+assert.equal(android.feats[0].publishedFeatSourceId,'feats:rp3mjgFXBVZYCleU');
+const disease:ReviewedAffliction={...review,definition:{...review.definition,kind:'disease'}};
+assert.equal(planAfflictionBoundary(disease,command,[],'success',[android]).next?.lifecycle.stage,3);
+assert.equal(planAfflictionBoundary({...disease,definition:{...disease.definition,virulent:false}},command,[],'criticalSuccess',[android]).next?.lifecycle.stage,1);
+assert.equal(planAfflictionBoundary(review,command,[],'success',[android]).next?.lifecycle.stage,4);
+assert.equal(planAfflictionBoundary(disease,command,[],'success',[{...android,level:4}]).next?.lifecycle.stage,4);
+assert.equal(planAfflictionBoundary(disease,command,[],'success',[{...android,feats:[{...android.feats[0],publishedFeatSourceId:undefined,sourceLink:undefined} as ImportedFeat]}]).next?.lifecycle.stage,4);
+console.log('Owned Android and Poppet ongoing affliction recovery passed');
