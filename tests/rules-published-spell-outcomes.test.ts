@@ -126,10 +126,12 @@ console.log('Player Core spell migration: condition-only spells, no damage roll,
    assert.equal(spell.areaRadiusFt,15);
    assert.equal(spell.rangeFt,15);
    assert.equal(spell.manualOnly,false);
-   for (const [degree,value] of [['criticalSuccess',0],['success',0],['failure',5],['criticalFailure',10]] as const) {
+   for (const degree of degrees) {
      const outcome=resolveSpellSaveOutcome(spell,degree,[],context);
      assert.equal(outcome.explicit,true);
-     assert.deepEqual(outcome.conditions,value?[{name:'Chilling Spray',value,durationRounds:2,expiresOnId:'caster',expiresAt:'start'}]:[]);
+     // The native timed modifier owns the speed penalty; the display table must not recreate a spell-named condition.
+     assert.deepEqual(outcome.conditions,[]);
+     assert.equal(outcome.packets.length,0);
    }
  }
  const chillingHit=lookupCompendiumSpell('Chilling Spray')!;

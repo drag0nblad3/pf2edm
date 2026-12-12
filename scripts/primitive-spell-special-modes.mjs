@@ -3,6 +3,14 @@ import {areaVitalSteps,vitalSteps} from './primitive-spell-vitality.mjs';
 /** Reviewed shared-target, vitality and allocated action spell modes. */
 export function specialSpellProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram,formulaParts,sharedSaveSteps){
  const sys=s.system;
+  // Ordinary spell attacks can grant conditions without dealing damage.
+  if(review.attackConditions){
+   const b=review.attackConditions,ds=['criticalFailure','failure','success','criticalSuccess'];
+   requireThat(attack&&review.target==='enemy'&&['1 creature','1 living creature'].includes(sys.target.value)&&rangeFt>0&&sys.range.value===rangeFt+' feet'&&[1,2,3].includes(cost)&&!sys.defense&&!sys.area&&!sys.requirements&&!Object.keys(sys.damage??{}).length&&!sys.heightening&&!Object.keys(sys.overlays??{}).length&&review.check?.primitive==='check.roll'&&review.check.result==='attack-degree'&&review.check.input?.kind==='attack'&&Object.keys(b).length===4&&ds.every(d=>Array.isArray(b[d])&&b[d].every(l=>l.primitive==='condition.apply'&&l.input?.recipient==='recipient'))&&!b.failure.length&&!b.criticalFailure.length&&b.success.length>0,'Unsupported condition-only attack source');
+   const steps=[review.check,{primitive:'composition.branch',input:{on:'attack-degree',branches:b}}],profiles={};
+   for(let rank=baseRank;rank<=10;rank++){checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;}
+   return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles};
+  }
   if(review.sharedTargets){
    const max=review.sharedTargets,save=sys.defense?.save,ps=Object.entries(sys.damage??{}),[id,p]=ps[0]??[],height=sys.heightening;
    requireThat(review.target==='enemy'&&Number.isSafeInteger(max)&&max>=2&&max<=10&&sys.target.value==='1 or '+max+' creatures'&&[1,2,3].includes(cost)&&rangeFt>0&&sys.range.value===rangeFt+' feet'&&!attack&&save?.basic&&['fortitude','reflex','will'].includes(save.statistic)&&ps.length===1&&p.kinds.length===1&&p.kinds[0]==='damage'&&!p.category&&!p.applyMod&&!p.materials?.length&&height?.type==='interval'&&Number.isSafeInteger(height.interval)&&height.interval>0&&!Object.keys(sys.overlays??{}).length,'Unsupported shared damage source');

@@ -1,3 +1,5 @@
+import {ropeRunnerDegreeAdjustments} from '../exploration/skillOutcomeRules';
+import {staffAcrobatJumpModifiers} from './staffAcrobat';
 import {bestCommanderWarfareCheck} from './commanderWarfareLore';
 import {classFeatAthleteSpeedFraction} from '../combat/classFeatPassives';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -11,8 +13,8 @@ import type {EffectInvocation} from '../core/effectRegistry';
 import type {MovementPath,MovementPoint} from './movementWindows';
 import type {GroundGeometry} from './groundMovement';
 import {movementMode} from './basicCombatRegistry';
-import {dieRollerFromRandom,evaluateCheckDegree} from '../resolution/checks';
-import {resolveCombatSkillCheck,getEffectiveSave,getEffectiveAC,resolveCombatPerceptionDC} from '../combat/statistics';
+import {applyDegreeAdjustments,dieRollerFromRandom,evaluateCheckDegree} from '../resolution/checks';
+import {resolveCombatSkillCheck,tumbleThroughDC,getEffectiveAC,resolveCombatPerceptionDC} from '../combat/statistics';
 import {getTargetVisibilityState} from '../combat/visibility';
 import {footprintsOverlap,canTransitCreature} from '../combat/gridGeometry';
 import {guidanceBonus,consumeGuidance,stylishBonus,panacheAfterBravado} from '../../playerRules';
@@ -53,7 +55,7 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  const tumble=mode==='tumble'&&foe&&!footprintsOverlap({...actor,...from},foe);
  const climb=mode==='climb'&&index===1&&constructClimbSpeed(actor)===undefined;
  if(!tumble&&!climb)return result();
- const skill=tumble?'acrobatics':'athletics',dc=tumble?10+getEffectiveSave(foe!,'reflex'):climbDc;
+ const skill=tumble?'acrobatics':'athletics',dc=tumble?tumbleThroughDC(foe!):climbDc;
  const assured=i.action.context.facts['movement.assured']===true;
  const speed=climb?movementAllowanceFt(actor,state,'stride'):0;
  // Ordinary modeled surfaces do not require a check from a creature with an acquired climb Speed.
@@ -69,7 +71,7 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  const natural=fixed?10:dieRollerFromRandom(random)(20);
  const total=fixed?.total??natural+selected.total;
  const rolled=fixed?.degree??evaluateCheckDegree(natural,total,dc);
- const degree=climb?heritageAthleticsDegree(actor,'climb',rolled):rolled;
+ const degree=climb?applyDegreeAdjustments(heritageAthleticsDegree(actor,'climb',rolled),ropeRunnerDegreeAdjustments(actor,action,selected.skill)).degree:rolled;
  const id='step-check:'+index;
  const change=mutation(i,id,'movement.skill-result',{degree,assured,swash,...(tumble?{targetId:foe!.id}:{})});
  const resolved=result([change],[checkEvent(i,id+':event',{kind:'movement-skill',label:tumble?'Tumble Through':'Climb',skill:selected.skill,degree,total,dc,natural,assured,square:to.x+','+to.y})],!success(degree));
@@ -87,7 +89,7 @@ export function resolveJumpStep(state:readonly Combatant[],i:EffectInvocation,to
  const fixed=assured?(mode==='quick_jump'?quickJumpAssurance(actor):resolveSkillAssurance(actor,'athletics',dc)):undefined;
  if(assured&&!fixed)return result([],[],true);
  const natural=fixed?10:dieRollerFromRandom(random)(20);
- const total=fixed?.total??natural+resolveCombatSkillCheck(actor,'athletics',[{source:'guidance',type:'status',value:guidanceBonus(actor.conditions)}],'rolled-skill','long-jump').total;
+ const total=fixed?.total??natural+resolveCombatSkillCheck(actor,'athletics',[{source:'guidance',type:'status',value:guidanceBonus(actor.conditions)},...staffAcrobatJumpModifiers(actor)],'rolled-skill','long-jump').total;
  const degree=fixed?.degree??evaluateCheckDegree(natural,total,dc);
  const cells=jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,assured),requested=cells.get(tileKey(to.x,to.y));
  const landing=requested?chooseJumpLanding(cells,requested,longJumpDistance(actor,total,degree)):undefined;

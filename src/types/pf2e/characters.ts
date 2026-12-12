@@ -70,6 +70,8 @@ export interface ImportedFeat {
     | 'snagging_strike'
     | 'lunge_strike'
     | 'point_blank_stance'
+    | 'administer_ambient_magic'
+    | 'repel_ambient_magic'
     | 'dueling_parry'
     | 'twin_parry'
     | 'vicious_swing'
@@ -254,6 +256,7 @@ export interface CompanionProfile {
   supportEffectKey?: SupportEffectKey;
   /** Known native factory contribution already included in eidolon AC. Not owner authority. */
   eidolonArmorBase?: {version:'native-eidolon-ac-v1';includedPotency:0|1|2|3};
+  dragonBreathChoice?: import('../../lib/rules/integration/eidolonBreathChoice').DragonBreathChoice;
   maxHp: number;
   /** Independent companion vitality; absent on legacy records, eidolons share their owner. */
   currentHp?: number;

@@ -1,3 +1,4 @@
+import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import {mutagenWeaponAvailable} from './rules/integration/mutagenWeapons';
 import {lightHandCount} from './rules/integration/illumination';
 import type { Combatant, WeaponAttack } from '../types/pf2e';
@@ -69,7 +70,19 @@ export function weaponReady(actor:HandState&Partial<Pick<Combatant,'className'|'
  if(weaponGripTraits(w).fatalAim&&weaponHands(w)===1)return held===2||held===1&&availableHands(actor)>0;
  return held+availableHands(actor)>=weaponAttackHands(w)&&held>=weaponHands(w);
 }
-export function canReloadWeapon(actor:HandState & Partial<Combatant>,w:WeaponAttack){return weaponReady(actor,w)&&(!actor.heldWeaponHands||weaponHands(w)===2||availableHands(actor)>0||ammunitionThaumaturgy(actor));}
+export function heldOneHandWeapon(actor:HandState,w:WeaponAttack){
+ return actor.heldWeaponHands?.[w.id]===1&&weaponHands(w)===1&&weaponAttackHands(w)===1&&
+  !isShieldAttachment(w)&&weaponReady(actor,w);
+}
+function dualWeaponReload(actor:HandState&Partial<Combatant>,w:WeaponAttack){
+ if(!w.isRanged||!actor.weapons||actor.shieldHeld||!heldOneHandWeapon(actor,w))return false;
+ const classFeat=actor.side==='pc'&&actor.className==='Gunslinger'&&actor.feats?.some(f=>f.category==='Class'&&
+  f.publishedFeatSourceId==='feats:sjChYEuEWPqndCSK'&&f.name==='Dual-Weapon Reload'&&f.level>=1&&f.level<=(actor.level??0));
+ if(!classFeat&&!ownedArchetypeGrant(actor,'dualReload'))return false;
+ const held=actor.weapons.filter(item=>heldOneHandWeapon(actor,item));
+ return held.length===2&&held[0].id!==held[1].id&&held.some(item=>item.id===w.id);
+}
+export function canReloadWeapon(actor:HandState & Partial<Combatant>,w:WeaponAttack){return weaponReady(actor,w)&&(!actor.heldWeaponHands||weaponHands(w)===2||availableHands(actor)>0||ammunitionThaumaturgy(actor)||dualWeaponReload(actor,w));}
 export function equipWeapon(actor:HandState,w:WeaponAttack,draw:boolean){
  if(!actor.heldWeaponHands||isShieldAttachment(w)&&actor.shieldHeld!==undefined||weaponHands(w)===0||draw===weaponHeld(actor,w))return null;
  const hands={...actor.heldWeaponHands};

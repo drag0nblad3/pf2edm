@@ -34,11 +34,11 @@ export function variantAttackRow(s,review,ctx,requireThat,formulaParts,degrees,c
  });
  const profiles={};
  for(let rank=baseRank;rank<=10;rank++){
-  const programs=variants.map(({v,vsys,check})=>{const steps=groupedDamageProgram({damageBranches:v.damageBranches},vsys,rank,check,requireThat,formulaParts,degrees);checkProgram(steps,review.sourceId,rank);return [v.key,steps];});
+  const programs=variants.map(({v,vsys,check})=>{const steps=groupedDamageProgram({damageBranches:v.damageBranches,...(v.groupedOptionalMovement===true?{groupedOptionalMovement:true}:{})},vsys,rank,check,requireThat,formulaParts,degrees);checkProgram(steps,review.sourceId,rank);return [v.key,steps];});
   profiles[String(rank)]=programs.length===1?programs[0][1]:{alternatives:Object.fromEntries(programs)};
  }
  const single=variants.length===1,ranges=Object.fromEntries(variants.map(x=>[x.v.key,x.rangeFt]));
  return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,
   rangeFt:Math.max(...Object.values(ranges)),cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,
-  ...(single?{}:{castChoice:{alternatives:variants.map(x=>({key:x.v.key,sourceLabel:x.v.label}))},variantRanges:ranges})};
+  ...(single?{}:{castChoice:{alternatives:variants.map(x=>({key:x.v.key,sourceLabel:x.v.label}))},variantRanges:ranges}),...(variants.every(x=>x.vsys.range.value==='touch')?{rangeText:'touch'}:{}),...(review.manualFollowups?{manualFollowups:review.manualFollowups}:{})};
 }

@@ -99,7 +99,8 @@
       "src/lib/rules/integration/basicCombatActions.ts: canonical action ID",
       "src/lib/compendium/spellRules.ts: Haste grant",
       "src/lib/rules/integration/combatActionDebit.ts: revalidate current action permission when committing a planned payment",
-      "src/lib/rules/integration/conditionRecoveryActions.ts: Retch uses its canonical action ID"
+      "src/lib/rules/integration/conditionRecoveryActions.ts: Retch uses its canonical action ID",
+      "src/lib/rules/integration/timedConsumableEffects.ts: owned dose grants restricted Quickened condition"
     ],
     "testCandidate": "tests/rules-effects-recovery.test.ts"
   },
@@ -601,7 +602,8 @@
     "testCandidate": "tests/rules-numerics.test.ts",
     "integrationEvidence": [
       "src/lib/damagePackets.ts: resolveDamagePackets delegates ordinary damage to mitigateDamage",
-      "src/lib/rules/imports/monsterDamageDefenses.ts: reviewed conditional defenses delegate to mitigateDamage"
+      "src/lib/rules/imports/monsterDamageDefenses.ts: reviewed conditional defenses delegate to mitigateDamage",
+      "src/lib/rules/integration/timedConsumableEffects.ts: live dose resistances and weaknesses projected by damagePackets.ts"
     ]
   },
   {
@@ -624,7 +626,8 @@
       "symbol": "applyCombatDamage"
     },
     "integrationEvidence": [
-      "src/lib/rules/integration/combatDamage.ts: nonlethal zero-HP branch"
+      "src/lib/rules/integration/combatDamage.ts: nonlethal zero-HP branch",
+      "src/lib/rules/combat/statistics.ts: Hallowed Strikes waives nonlethal circumstance penalty on verified native unarmed attacks"
     ],
     "testCandidate": "tests/rules-combat-damage.test.ts"
   },
@@ -657,7 +660,8 @@
     "integrationEvidence": [
       "src/lib/rules/integration/persistentDamage.ts: settlePersistentRecovery uses rollPersistentRecovery",
       "src/lib/rules/integration/combatDamage.ts: recovery after damage settlement",
-      "src/lib/rules/integration/boardEffectActions.ts: deferred reaction transports selected effects"
+      "src/lib/rules/integration/boardEffectActions.ts: deferred reaction transports selected effects",
+      "src/lib/rules/integration/persistentDamage.ts: Construct Heart lowers bleed recovery DC using source-bound eidolon identity"
     ]
   },
   {
@@ -804,6 +808,7 @@
       "src/lib/rules/integration/encounterCheckpointState.ts: validate actual originating class choice and duration",
       "src/lib/rules/integration/magusHybridDefenses.ts: live raised shield circumstance modifier for explicitly magical saves",
       "src/lib/rules/exploration/untrainedImprovisation.ts: shared Keen Recollection check-only proficiency for actual Recall Knowledge",
+      "src/lib/rules/integration/eidolonFeatures.ts: verified Construct Heart save bonus against explicit effect tags and inflicted conditions",
       "src/lib/rules/integration/kineticistJunctions.ts: Earth Gate paid impulse grants a source-bound circumstance AC modifier until next turn"
     ],
     "testCandidate": "tests/rules-effects.test.ts"
@@ -1955,6 +1960,7 @@
     "testCandidate": "tests/rules-worn-save-ownership.test.ts",
     "integrationEvidence": [
       "src/lib/rules/combat/statistics.ts: actual skill and auditory Perception scopes use verified worn subtotal",
+      "src/lib/rules/integration/boardSecretChecks.ts: actual Seek target traits, observer-relative detection and distance scope worn modifiers",
       "src/lib/rules/exploration/untrainedImprovisation.ts: authored action context passed to worn item resolver",
       "src/lib/rules/imports/wornSaveModifiers.ts: explicit auditory save trait scope",
       "src/lib/rules/imports/wornSaveModifiers.ts: explicit outcome and magic facts, scoped defense DC selectors",

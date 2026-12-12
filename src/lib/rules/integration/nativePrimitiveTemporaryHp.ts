@@ -15,7 +15,7 @@ const amount=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(
 export interface NativeTemporaryHpReview {readonly ordinaryTemporaryHp:true}
 type Eligible=(state:readonly Combatant[],originId:string,damageTargetId:string,source:RuleSource)=>boolean;
 function policy(v:unknown){
- if(!isRecord(v)||!['origin','recipient'].includes(String(v.recipient))||v.rounds!==null&&(typeof v.rounds!=='number'||!Number.isSafeInteger(v.rounds)||v.rounds<1||v.rounds>600))return;
+ if(!isRecord(v)||!['origin','recipient'].includes(String(v.recipient))||v.rounds!==null&&(typeof v.rounds!=='number'||!Number.isSafeInteger(v.rounds)||v.rounds<1||v.rounds>4800))return;
  if(exact(v,['recipient','rounds','formula'])&&isReviewedAmountFormula(v.formula))return {recipient:v.recipient,rounds:v.rounds,formula:v.formula,multiplier:1};
  if(v.recipient==='origin'&&(exact(v,['recipient','rounds'])||exact(v,['recipient','rounds','multiplier'])&&v.multiplier===.5))return {recipient:v.recipient,rounds:v.rounds,formula:undefined,multiplier:v.multiplier===.5?.5:1};
 }

@@ -1,5 +1,7 @@
+import {DRAGON_EIDOLON,DRAGON_BREATH,validDragonBreathChoice,EIDOLON_BREATH_FREQUENCY,type DragonBreathChoice} from '../integration/eidolonBreathChoice';
 import type {CharacterSheet,CompanionProfile,Combatant} from '../../../types/pf2e';
-import {EIDOLON_PRESETS} from '../../pf2eCompanions';
+import {EIDOLON_PRESETS,resolveNativeEidolonSubtype} from '../../pf2eCompanions';
+import {CONSTRUCT_HEART,HALLOWED_STRIKES} from '../integration/eidolonFeatures';
 import {explicitRuneTier,replaceIncludedItemBonus} from './equipmentProvenance';
 
 export interface EidolonArmorAuthority {
@@ -9,6 +11,8 @@ export interface EidolonArmorAuthority {
  readonly includedPotency:0|1|2|3;
  readonly ownedPotency:0|1|2|3;
  readonly ac:number;
+ readonly featureSourceId?:string;
+ readonly dragonBreathChoice?:DragonBreathChoice;
 }
 /** Derive only from a known native, unmodified profile and explicit owner rune. */
 function deriveEidolonArmor(owner:CharacterSheet,comp:CompanionProfile):EidolonArmorAuthority|undefined {
@@ -23,7 +27,8 @@ function deriveEidolonArmor(owner:CharacterSheet,comp:CompanionProfile):EidolonA
  const expectedPotency=owner.level>=10?2:owner.level>=2?1:0;
  const expectedBase=preset?preset.acBase+owner.level+(owner.level>=11?4:2)+expectedPotency:undefined;
  if(included!==expectedPotency||comp.ac!==expectedBase)return undefined;
- return {characterId:owner.id,companionId:comp.id,baseAc:comp.ac,includedPotency:included,ownedPotency:owned,ac:replaceIncludedItemBonus(comp.ac,included,owned)};
+ const featureSourceId=owner.source==='builder'&&resolveNativeEidolonSubtype(owner.subclass??'')===comp.subtype?(comp.subtype==='Construct Eidolon'?CONSTRUCT_HEART:comp.subtype==='Angel Eidolon'?HALLOWED_STRIKES:comp.subtype==='Dragon Eidolon'&&validDragonBreathChoice(comp.dragonBreathChoice)?DRAGON_EIDOLON:undefined):undefined;
+ return {characterId:owner.id,companionId:comp.id,baseAc:comp.ac,includedPotency:included,ownedPotency:owned,ac:replaceIncludedItemBonus(comp.ac,included,owned),...(featureSourceId?{featureSourceId}:{}),...(featureSourceId===DRAGON_EIDOLON?{dragonBreathChoice:{...comp.dragonBreathChoice!}}:{})};
 }
 
 /** Legacy single-profile projection. Encounter initialization uses the
@@ -52,7 +57,14 @@ export function expectedEidolonArmor(party:readonly CharacterSheet[]):ReadonlyMa
 /** The external party, not the saved actor, supplies the expected inventory.
  * No new checkpoint stamp is required: compatible old saves with the correct
  * base AC remain valid. Conditions/cover/shields are resolved separately. */
-export function eidolonArmorAuthorityIssue(state:readonly Pick<Combatant,'id'|'side'|'masterCombatantId'|'sourceCharacterId'|'companionKind'|'ac'>[],expected:ReadonlyMap<string,EidolonArmorAuthority>):string|undefined{
+export function eidolonArmorAuthorityIssue(state:readonly Pick<Combatant,'id'|'side'|'masterCombatantId'|'sourceCharacterId'|'companionKind'|'ac'|'eidolonFeatureSourceId'|'dragonBreathChoice'|'abilityResources'>[],expected:ReadonlyMap<string,EidolonArmorAuthority>):string|undefined{
+ for(const actor of state){
+  const proof=expected.get(actor.id);
+  if(actor.eidolonFeatureSourceId!==undefined&&proof?.featureSourceId!==actor.eidolonFeatureSourceId)return 'Unowned eidolon feature';
+  if(actor.dragonBreathChoice!==undefined&&(!validDragonBreathChoice(actor.dragonBreathChoice)||actor.eidolonFeatureSourceId!==DRAGON_EIDOLON||proof?.dragonBreathChoice?.shape!==actor.dragonBreathChoice.shape||proof?.dragonBreathChoice?.damageType!==actor.dragonBreathChoice.damageType))return 'Unowned Dragon Breath choice';
+  const recharge=Array.isArray(actor.abilityResources?.entries)?actor.abilityResources!.entries.find(e=>e?.key===DRAGON_BREATH):undefined;
+  if(recharge&&(!actor.dragonBreathChoice||proof?.featureSourceId!==DRAGON_EIDOLON||JSON.stringify(recharge.policy)!==JSON.stringify(EIDOLON_BREATH_FREQUENCY)))return 'Unowned Dragon Breath recharge';
+ }
  for(const [id,proof] of expected){
   const actor=state.find(c=>c.id===id);
   if(!actor||actor.side!=='pc'||actor.companionKind!=='eidolon'||actor.masterCombatantId!=='comb-pc-'+proof.characterId)

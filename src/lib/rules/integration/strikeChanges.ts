@@ -1,4 +1,7 @@
+import {ELBOW_BREAKER_SETTLE,applyElbowBreakerSettlement} from './wrestlerElbowBreaker';
+import {SUPLEX_SETTLE,applySuplexSettlement} from './wrestlerSuplex';
 import {DEATH_PLACEMENT_CHANGE,applyDeathPlacementChange} from './ownedDeathReaction';
+import {consumeArmedDefense} from './armedDefense';
 import {PLAYER_AMMUNITION_CHANGE,applyPlayerAmmunitionChange} from './playerAmmunition';
 import {STRIKE_CRITICAL_RECHARGE,applyPublishedCriticalRecharge} from './publishedCriticalRecharge';
 import {applyCrashReverberation} from './exemplarCrash';
@@ -9,8 +12,9 @@ import {settleTauntedHostileAction,applyGuardianRedirectChange} from './guardian
 import {consumeSuccessfulStrikeRiders} from '../imports/strikeDamageRiders';
 import {STRIKE_AFFLICTION,applyStrikeAfflictionChange,RESERVOIR_SPEND,applyReservoirSpend} from './strikeAffliction';
 import {PAIRED_RECHARGE,applyPairedRecharge} from './pairedActivityRecharge';
-import {settlePreparedAid} from './preparedAid';
+import {planPreparedAid,settlePreparedAid} from './preparedAid';
 import {applyPhaseFamiliarReactionChange} from './witchHexEffects';
+import {SACRIFICE_PAYMENT,applySacrificePayment} from './protectorsSacrifice';
 import {consumeMagicShieldBlock,magicShieldHardnessFor} from './magicShieldBlock';
 import {SOURCE_IMMUNITY_EFFECT,applySourceImmunity} from './combatSourceImmunity';
 import type {Combatant,DamagePacket,DamageComponent,ConditionInstance,TurnWeaponAttempt} from '../../../types/pf2e';
@@ -21,6 +25,7 @@ import type {BoneArmorPlan} from './ruggedTravel';
 import {spendGuardianRestrictedReaction} from './guardianReactionTime';
 import {hasActionGrant} from '../imports/actionGrants';
 import {spendCombatReaction} from './combatReactionDebit';
+import {ownedStrikeFocusReroll} from '../imports/archetypeGrants';
 import {consumeWhispersOfWeakness} from '../../oracleClass';
 import {consumeFeintAttackEffects,consumeOverextendingFeint} from './feintAttackEffects';
 import {FORCED_STEP_EFFECT,applyPikeForcedStep} from './bosunPike';
@@ -59,6 +64,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  const d=change.data;
  if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
  if(change.type===HOSTILE_CONDITION_EXPIRY)return applyHostileConditionExpiry(state,change);
+ if(change.type===SACRIFICE_PAYMENT)return applySacrificePayment(state,change);
  if(change.type==='strike.redirect-recipient')return applyGuardianRedirectChange(state,change,encounterId,geometry);
  if(change.type==='strike.taunt'){
    if(typeof d.targetId!=='string')throw Error('Missing Taunt hostile target');
@@ -101,6 +107,13 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    const a=state.find(c=>c.id===change.entityId);
    if(!a||a.flourishUsed)throw Error('Flourish already used');
    return state.map(c=>c.id===a.id?{...c,flourishUsed:true}:c);
+ }
+ if(change.type==='strike.focus-reroll'){
+   const actor=state.find(c=>c.id===change.entityId);
+   const focus=actor&&typeof d.weaponId==='string'&&typeof d.spellId==='string'&&typeof d.eventId==='string'&&change.source.id==='basic:strike'?ownedStrikeFocusReroll(actor,d.weaponId,d.spellId):undefined;
+   if(!actor||!focus)throw Error('Strike focus reroll unavailable');
+   const paid=spendCombatReaction(actor,{id:focus.sourceId,traits:focus.spell.traits??['concentrate']});
+   return state.map(c=>c.id===actor.id?{...paid,focusPointsCurrent:(actor.focusPointsCurrent??0)-1}:c);
  }
  if(change.type==='strike.hero'){
    const actor=state.find(c=>c.id===change.entityId);
@@ -145,6 +158,8 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
     const next=spendCarriedThrow(actor,{encounterId:d.encounterId,round:d.round},change.type==='strike.dagger-throw'?SCAVENGER_DAGGER_ID:change.type==='strike.javelin-throw'?ORC_JAVELIN_ID:DOCKHAND_BOTTLE_ID);
     return state.map(c=>c.id===actor.id?next:c);
   }
+  if(change.type===ELBOW_BREAKER_SETTLE)return applyElbowBreakerSettlement(state,change);
+  if(change.type===SUPLEX_SETTLE)return applySuplexSettlement(state,change);
   if(change.type==='strike.consume'){
    return state.map(c=>c.id===change.entityId?{...consumeFeintAttackEffects(c,String(d.targetId),d.ranged===false),
      conditions:consumeWhispersOfWeakness((c.weapons.some(w=>w.id===d.weaponId&&isReviewedWispShock(c,w))?revealWispShock(c,removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')):removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')),String(d.targetId)),
@@ -185,7 +200,16 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  }
  if(change.type==='strike.prepared-aid'){
    if(typeof d.helpedId!=='string')throw Error('Invalid Aid recipient');
-   const next=settlePreparedAid(state,d.helpedId,change.entityId);
+   let outcome;
+   if(d.targetId!==undefined){
+     const helped=state.find(c=>c.id===d.helpedId),target=state.find(c=>c.id===d.targetId);
+     const natural=d.natural;
+     if(!helped||!target||helped.side===target.side||typeof natural!=='number'||!Number.isInteger(natural)||natural<1||natural>20)throw Error('Invalid Aid evidence');
+     const plan=planPreparedAid(state,helped,()=>natural);
+     if(!plan||plan.aider.id!==change.entityId)throw Error('Invalid Aid source');
+     outcome={degree:plan.degree,task:{targetId:target.id,action:'strike'}};
+   }
+   const next=settlePreparedAid(state,d.helpedId,change.entityId,undefined,outcome);
    if(!next)throw Error('Prepared Aid unavailable');
    return next;
  }
@@ -207,6 +231,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
     if(!actor||!target||target.combatAssessmentUsed||actor.combatAssessmentOffer||![-1,0,2].includes(Number(d.bonus)))throw Error('Invalid Combat Assessment occurrence');
     return state.map(c=>c.id===target.id?{...c,combatAssessmentUsed:true}:c.id===actor.id&&Number(d.bonus)>=0?{...c,combatAssessmentOffer:{id:change.id,targetId:target.id,bonus:Number(d.bonus)}}:c);
   }
+  if(change.type==='strike.consume-defense')return state.map(c=>c.id===change.entityId?consumeArmedDefense(c,'magical-attack'):c);
   if(change.type==='strike.assisting-shot-consume'){
     return state.map(c=>c.id===change.entityId?{...c,conditions:c.conditions.filter(k=>k.name!=='Assisting Shot'||k.sourceId===d.actorId)}:c);
   }
@@ -223,7 +248,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    if((d.regenerationBound===true)!==!!authority)throw Error('Strike regeneration receipt authority mismatch');
    const tape=[...(d.recoveryDice as readonly number[])];
    const result=applyCombatDamage([...state],{targetId:change.entityId,rawDamage:Number(d.amount),damageType:String(d.damageType),isCrit:d.critical===true,
-     extra:{packets:d.packets as unknown as DamagePacket[],persistent:d.persistent as unknown as DamageComponent[],attackerId:String(d.attackerId),physicalAttack:true,strike:true,criticalAttack:d.criticalAttack===true,nonlethal:d.nonlethal===true,orcFerocity:d.orcFerocity===true,...(d.boneArmor===undefined?{}:{boneArmor:d.boneArmor as unknown as BoneArmorPlan}),...(d.damageSource===undefined?{}:{damageSource:d.damageSource as unknown as DamageSourceContext}),...(typeof d.blockHardness==='number'?{blockHardness:d.blockHardness}:{}),...(typeof d.magicShieldHardness==='number'?{magicShieldHardness:d.magicShieldHardness}:{}),...(typeof d.phaseFamiliarResistance==='number'?{phaseFamiliarResistance:d.phaseFamiliarResistance}:{})}},
+     extra:{packets:d.packets as unknown as DamagePacket[],persistent:d.persistent as unknown as DamageComponent[],attackerId:String(d.attackerId),physicalAttack:true,strike:true,criticalAttack:d.criticalAttack===true,nonlethal:d.nonlethal===true,orcFerocity:d.orcFerocity===true,...(d.boneArmor===undefined?{}:{boneArmor:d.boneArmor as unknown as BoneArmorPlan}),...(d.damageSource===undefined?{}:{damageSource:d.damageSource as unknown as DamageSourceContext}),...(typeof d.blockHardness==='number'?{blockHardness:d.blockHardness}:{}),...(typeof d.magicShieldHardness==='number'?{magicShieldHardness:d.magicShieldHardness}:{}),...(typeof d.phaseFamiliarResistance==='number'?{phaseFamiliarResistance:d.phaseFamiliarResistance}:{}),...(d.sacrifice===undefined?{}:{sacrifice:d.sacrifice as unknown as {casterId:string;amount:number}})}},
      String(d.turnOwnerId),sides=>{const n=tape.shift();if(n===undefined||n<1||n>sides)throw Error('Invalid recovery die');return n;},authority);
    if(tape.length)throw Error('Unused recovery die');
    return result.state;
