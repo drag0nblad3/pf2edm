@@ -6,6 +6,7 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {loadArchive,resolveReference} from '../scripts/foundry-content-automation.mjs';
 import {BUILDER_CLASSES,createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
+import {allClassSourceNames} from '../src/lib/characterSourceFacts';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import type {CombatEncounterData} from '../src/types/pf2e';
 
@@ -50,6 +51,7 @@ const probes:{id:string;kind:string;sourceIds:string[];expected:unknown;actual:u
 let hpChecks=0,rankChecks=0,projectionChecks=0,skips=0,builds=0;
 const reviewedUpgradeEdges=new Set<string>();
 const testedRoots=new Set<string>();
+assert.deepEqual(BUILDER_CLASSES.map(c=>c.name).sort(),[...allClassSourceNames()].sort(),'Every current published class has a controlled probe');
 for(const cls of BUILDER_CLASSES){
  const matches=classes.filter(r=>r.name===cls.name&&r.publication.remaster===true);
  assert.equal(matches.length,1,cls.name+' exact reviewed remaster source');
@@ -105,6 +107,7 @@ for(const cls of BUILDER_CLASSES){
   }
  }
 }
+assert.equal(testedRoots.size,BUILDER_CLASSES.length);
 const report={schemaVersion:1,revision:archive.manifest.revision,commit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),scope:'Human recommended-class baseline, optional selections removed; structured HP and base save/perception rank plus individually reviewed direct expert upgrades. No subclass completeness or whole-class certification.',
  summary:{builds,uniqueRoots:testedRoots.size,hpChecks,rankChecks,projectionChecks,skippedSubclassSaveChecks:skips,reviewedUpgradeEdges:reviewedUpgradeEdges.size,discrepancies:details.length,underRank:lowerBounds.length,affectedClasses:new Set(details.map(x=>x.classId)).size},discrepancies:details,underRank:lowerBounds,probeSchemaVersion:1,probes};
 if(process.argv[2])writeFileSync(process.argv[2],JSON.stringify(report,null,2)+'\n',{flag:'wx'});

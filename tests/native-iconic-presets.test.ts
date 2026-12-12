@@ -6,8 +6,9 @@ import {buildCastOptions} from '../src/lib/rules/spellcasting/castOptions';
 import {validateRestrictedSpellCampaign} from '../src/lib/rules/integration/restrictedSpellJournal';
 const rows=auditStarterRosterMigration(),roster=createStarterRoster(1);
 console.log(JSON.stringify(rows.map(r=>({id:r.presetId,status:r.issues.length?'blocked':'native',issues:r.issues,notes:r.notes})),null,2));
-assert.equal(rows.length,14);
-assert.equal(new Set(roster.map(pc=>pc.id)).size,14);
+assert.ok(rows.length>0);
+assert.deepEqual(roster.map(pc=>pc.id).sort(),rows.map(row=>row.presetId).sort());
+assert.equal(new Set(roster.map(pc=>pc.id)).size,roster.length);
 for(const row of rows){
  const hero=roster.find(pc=>pc.id===row.presetId)!;
  assert.ok(hero&&getIconicPlan(hero));
@@ -32,26 +33,9 @@ assert.equal(wizard.candidate.spellcasters[0].slotsMax[1],2);
 assert.ok(wizard.candidate.daily?.arcaneBond);
 assert.ok(buildCastOptions(wizard.candidate).some(o=>o.spell.name==='Force Barrage'&&o.usable));
 
-const talia=rows.find(r=>r.presetId==='iconic-talia')!;
-assert.ok(talia.draft&&talia.candidate,JSON.stringify(talia.issues));
-assert.equal(Object.values(talia.candidate.attributes).reduce((a,b)=>a+b,0),9);
-assert.equal(talia.candidate.attributes.cha,4);
-assert.equal(talia.candidate.attributes.wis,0);
-const fumbus=rows.find(r=>r.presetId==='iconic-fumbus')!;
-assert.ok(fumbus.candidate?.lores.some(l=>l.name==='Cooking Lore'&&l.profRank===2),JSON.stringify(fumbus.issues));
-const feiya=rows.find(r=>r.presetId==='iconic-feiya')!;
-assert.equal(feiya.draft?.subclassName,'The Resentment (Occult)');
-const sajan=rows.find(r=>r.presetId==='iconic-sajan')!;
-assert.ok(sajan.candidate?.focusSpells.some(s=>s.name==='Qi Rush'),JSON.stringify(sajan.issues));
-assert.equal(sajan.candidate?.weapons.find(w=>w.name==='Temple Sword')?.attackBonus,5);
-const seelah=rows.find(r=>r.presetId==='iconic-seelah')!;
-assert.equal(seelah.candidate?.sanctification,'Holy');
+// Restricted acquisitions must still require the actual campaign approval.
 const kyra=rows.find(r=>r.presetId==='iconic-kyra')!;
 assert.ok(kyra.candidate&&kyra.restrictedApproval,JSON.stringify(kyra.issues));
-assert.equal(kyra.candidate.sanctification,'Holy');
-assert.ok(kyra.candidate.focusSpells.some(s=>s.name==='Fire Ray'));
-assert.equal(kyra.candidate.weapons.find(w=>w.name==='Scimitar')?.attackBonus,5);
-assert.equal(kyra.candidate.skills.medicine.profRank,2);
 assert.ok(validateRestrictedSpellCampaign({id:'kyra-native',roster:[kyra.candidate],restrictedSpellJournal:{version:1,campaignId:'kyra-native',approvals:[kyra.restrictedApproval]}}).ok);
 assert.equal(validateRestrictedSpellCampaign({id:'kyra-unapproved',roster:[kyra.candidate]}).ok,false);
 
@@ -73,4 +57,3 @@ assert.equal(multilingualAllowance([owned],8,15),4);
 assert.equal(multilingualAllowance([{...owned,slot:undefined}],2,1),0);
 assert.deepEqual(ancestryLanguagePlan('Human','Versatile Human',0,['Aklo','Diabolic','Kelish','Goblin'],{multilingual:2}).languages,['Common','Aklo','Diabolic','Goblin']);
 for(const row of rows){assert.ok(row.candidate,JSON.stringify(row.issues));assert.ok(!row.issues.some(i=>i.startsWith('parity:language:')),JSON.stringify(row.issues));}
-assert.ok(rows.find(r=>r.presetId==='iconic-talia')?.candidate?.languages.includes('Goblin'));

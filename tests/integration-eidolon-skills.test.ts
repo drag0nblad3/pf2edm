@@ -27,7 +27,7 @@ for(const preset of EIDOLON_PRESETS){
   const restored=decodeEncounterCheckpoint(JSON.stringify(checkpoint(actors)),'shared-skills',new Map(),expectedWornSaveAcquisitions([sheet]),expectedEncounterWornSkills([sheet])).snapshot.state.find(c=>c.id===id)!;
   for(const k of selectors){
    const baseValue=k==='perception'?comp.perception:comp.skills[k]!;
-   const included=Math.max(0,...item.modifiers.filter(m=>m.selector===k).map(m=>m.value));
+   const included=Math.max(0,...item.modifiers.filter(m=>m.selector===k&&!('actions' in m&&m.actions)&&!('auditory' in m&&m.auditory)).map(m=>m.value));
    assert.equal(actor.wornSkillState!.included[k],included);
    assert.equal(k==='perception'?actor.perception:actor.skills[k],baseValue+included);
    for(const tier of [1,2,3]){
