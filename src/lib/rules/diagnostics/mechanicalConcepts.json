@@ -797,7 +797,13 @@
       "src/lib/rules/integration/ancestryActions.ts: Goblin Song / Catfolk Dance application",
       "src/lib/playerRules.ts: applyDistractingFeint",
       "src/lib/rules/integration/combatConditionProjection.ts: direct payload projection",
-      "src/lib/rules/integration/combatConditionModifiers.ts: combatConditionCandidates"
+      "src/lib/rules/integration/combatConditionModifiers.ts: combatConditionCandidates",
+      "src/lib/rules/integration/combatConditionModifiers.ts: targetScopedRollModifiers uses a timed source and explicit roll target for signed typed candidates",
+      "src/lib/rules/integration/strikeDamage.ts, src/lib/rules/integration/skillDefenseEffects.ts and src/lib/rules/integration/spellChecks.ts: actual targeted damage/check/attack candidates",
+      "src/lib/rules/integration/nativePrimitiveDamage.ts: signed target-scoped single-type damage before outcome scaling; existing typed bonus retained",
+      "src/lib/rules/integration/encounterCheckpointState.ts: validate actual originating class choice and duration",
+      "src/lib/rules/integration/magusHybridDefenses.ts: live raised shield circumstance modifier for explicitly magical saves",
+      "src/lib/rules/exploration/untrainedImprovisation.ts: shared Keen Recollection check-only proficiency for actual Recall Knowledge"
     ],
     "testCandidate": "tests/rules-effects.test.ts"
   },
@@ -1099,6 +1105,7 @@
       "src/components/ChaseSubsystem.tsx: settles public climb or revealed anchor failure via ordinary chase points, preserving the secured anchor for a public Hero Point reroll",
       "src/lib/rules/combat/movementTraversal.ts: reviewedClimbSpeed combines owned speed sources for tactical reachability and traversal",
       "src/lib/rules/integration/specialMovementChecks.ts: acquired Climb Speed uses the same native movement budget without a check",
+      "src/lib/rules/integration/commanderWarfareLore.ts: optional owned prepared tactic Warfare Lore replaces the rolled statistic, never the movement result",
       "src/lib/rules/integration/movementEntryConsequences.ts: controlled descent bypasses fall damage",
       "Scope: authored rope climbs and tactical fixed-speed Climb; taller rope falls and terrain-dependent alternative speeds remain limited"
     ]
@@ -1204,7 +1211,11 @@
       "path": "src/lib/rules/combat/gridGeometry.ts",
       "symbol": "canPlaceFootprint"
     },
-    "testCandidate": "tests/rules-jumping.test.ts"
+    "testCandidate": "tests/creature-footprints.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/gridGeometry.ts: canTransitCreature and canShareFootprint admit swarm shared spaces",
+      "src/lib/rules/combat/enemyCognition.ts: chooseEnemyMovementDestination seeks overlapping prey for weaponless swarms"
+    ]
   },
   {
     "id": "movement.squeeze",
@@ -2171,7 +2182,10 @@
       "src/lib/rules/integration/basicCombatActions.ts: pending death evidence validated on resume",
       "src/lib/rules/integration/encounterCheckpoint.ts: pending death evidence validated on import",
       "src/lib/rules/integration/nativeDamageWindows.ts: ordered post-death response and deterministic replay",
-      "src/lib/rules/integration/atomicSpellSave.ts: actual direct-save lethal damage settlement and receipt replay"
+      "src/lib/rules/integration/atomicSpellSave.ts: actual direct-save lethal damage settlement and receipt replay",
+      "src/lib/rules/integration/nativeTurnBoundary.ts: replayed turn-boundary damage triggers eligible corpse placement",
+      "src/lib/rules/integration/primitiveDeathResponse.ts: native damage leaf continuation and receipt replay",
+      "src/lib/rules/integration/primitiveSpellBinding.ts: compiled spell damage opts into shared death response"
     ]
   }
 ]
