@@ -87,7 +87,8 @@ import {validSpellOutcomeCondition} from '../src/lib/rules/integration/spellSave
   ['spells:Y89dDWlECxG2vIeH','5','5d10','melee'],
  ] as const){
   const row=rows.find(r=>r.sourceId===id)!;
-  const [check,branch]=row.profiles[rank];
+  const p=row.profiles[rank] as any;
+  const [check,branch]=Array.isArray(p)?p:p.alternatives['no-push'];
   assert.equal(check.input.rangeMode,mode);
   assert.deepEqual(branch.input.branches.failure,[]);
   assert.equal(branch.input.branches.success.find((s:any)=>s.primitive==='damage.combat-application').input.packets[0].formula,formula);
@@ -121,4 +122,25 @@ import {adjacentTerrainCells,bindTemporaryTerrain,planTemporaryTerrainDamage} fr
  assert.equal(planTemporaryTerrainDamage([grant],board,tiles,{kind:'turn-start',actor:inside}).length,1);
  assert.equal(planTemporaryTerrainDamage([grant],board,tiles,{kind:'turn-end',actor:inside}).length,0);
  assert.equal(planTemporaryTerrainDamage([grant],board,tiles,{kind:'turn-start',actor:outside}).length,0);
+}
+
+import {primitiveProgramChoices,selectPrimitiveSpellProgram} from '../src/lib/rules/core/primitiveSpellProgramChoice.mjs';
+import {resolvePsiAcquisition} from '../src/lib/rules/spellcasting/psychicAcquisition';
+import {psiBaseSpell} from '../src/lib/rules/spellcasting/psychicCantrips';
+{
+ const row=boltGravityCatalog.records.find(r=>r.sourceId==='spells:sUr5KCpeE6AXfvPp')!;
+ assert.deepEqual(primitiveProgramChoices(row,1)?.map((x:any)=>x.key),['no-push','push']);
+ assert.equal(selectPrimitiveSpellProgram(row,1,undefined),undefined);
+ const ordinary=selectPrimitiveSpellProgram(row,1,'no-push') as any[];
+ const pushed=selectPrimitiveSpellProgram(row,1,'push') as any[];
+ assert.deepEqual(ordinary[1].input.branches.success,pushed[1].input.branches.success);
+ assert.deepEqual(ordinary[1].input.branches.failure,pushed[1].input.branches.failure);
+ assert.equal(pushed[1].input.branches.criticalSuccess.at(-1).input.feet,10);
+ assert.equal(ordinary[1].input.branches.criticalSuccess.length,1);
+ const acquired=resolvePsiAcquisition('Imaginary Weapon',1)!;
+ assert.ok(acquired);
+ const projected=psiBaseSpell(acquired,1);
+ assert.equal(projected.manualOnly,false);
+ assert.equal(projected.isSpellAttack,true);
+ assert.equal(projected.rangeFt,5);
 }

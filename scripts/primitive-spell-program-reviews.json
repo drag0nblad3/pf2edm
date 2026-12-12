@@ -4891,24 +4891,65 @@
           "rangeMode": "melee"
         }
       },
-      "damageBranches": {
-        "criticalFailure": null,
-        "failure": null,
-        "success": {
-          "packets": [
-            "ky50hzqhwvdu8luq"
-          ],
-          "multiplier": 1
-        },
-        "criticalSuccess": {
-          "packets": [
-            "ky50hzqhwvdu8luq"
-          ],
-          "multiplier": 2
-        }
-      },
       "manualFollowups": [
-        "Optional critical-hit detonation and 10-foot push are not automated. Psychic amp is not covered by this ordinary cantrip profile."
+        "Choose whether to detonate before the attack roll; the published choice is after a critical hit. The psychic amp is not covered by the ordinary cantrip program."
+      ],
+      "variants": [
+        {
+          "key": "no-push",
+          "label": "No push on critical hit",
+          "rangeMode": "melee",
+          "overlay": null,
+          "damageBranches": {
+            "criticalFailure": null,
+            "failure": null,
+            "success": {
+              "packets": [
+                "ky50hzqhwvdu8luq"
+              ],
+              "multiplier": 1
+            },
+            "criticalSuccess": {
+              "packets": [
+                "ky50hzqhwvdu8luq"
+              ],
+              "multiplier": 2
+            }
+          }
+        },
+        {
+          "key": "push",
+          "label": "Push 10 feet on critical hit",
+          "rangeMode": "melee",
+          "overlay": null,
+          "groupedOptionalMovement": true,
+          "damageBranches": {
+            "criticalFailure": null,
+            "failure": null,
+            "success": {
+              "packets": [
+                "ky50hzqhwvdu8luq"
+              ],
+              "multiplier": 1
+            },
+            "criticalSuccess": {
+              "packets": [
+                "ky50hzqhwvdu8luq"
+              ],
+              "multiplier": 2,
+              "after": [
+                {
+                  "primitive": "movement.forced",
+                  "input": {
+                    "recipient": "recipient",
+                    "direction": "away",
+                    "feet": 10
+                  }
+                }
+              ]
+            }
+          }
+        }
       ]
     },
     {
