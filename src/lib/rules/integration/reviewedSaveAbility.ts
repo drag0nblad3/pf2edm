@@ -1,4 +1,4 @@
-import {liveCompiledModifiers,applyLiveCompiledEffect,validateLiveCompiledEffects} from './liveCompiledEffects';
+import {liveCompiledModifiers,validateLiveCompiledEffects} from './liveCompiledEffects';
 import {stackModifiers} from '../resolution/modifiers';
 import type {Combatant,DamagePacket,DegreeOfSuccess} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,Json,RandomSource,RuleEvent,StateChange,ReactionDecision} from '../core/contracts';
@@ -6,22 +6,19 @@ import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
 import {RuleRegistry} from '../core/ruleRegistry';
 import type {RuleSnapshot} from '../core/transactions';
 import {equalJson} from '../core/predicates';
-import {resolveExplicitSaveOutcome} from './spellSaveOutcomes';
 import {nativeRegenerationIssue,regenerationPhaseKind} from './nativeRegenerationAuthority';
-import {settleSaveOutcome} from './saveOutcomeSettlement';
+import {settleReviewedSaveAbilityOutcome as settle} from './reviewedSaveAbilitySettlement';
 import {footprintsOverlap} from '../combat/gridGeometry';
 import {publishedAfflictionByItem} from '../imports/publishedAfflictions';
 import {persistentAfflictionIssue} from './afflictionConditions';
-import {explicitEffectTraitImmunities} from './creatureImmunity';
-import {settleExposure,exposureCheck} from './strikeAffliction';
 import {composeSaveBatch,type SaveBatchRecipient,type SaveBatchCheck} from './saveOutcomeBatch';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
 import {actionDisruption} from '../effects/conditionChecks';
-import {applyDegreeAdjustments,dieRollerFromRandom,resolveFlatCheck,type DieRoller} from '../resolution/checks';
+import {applyDegreeAdjustments,dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {spellEffectImmunity,spellCastingIssue} from './spellDisruption';
 import {resolveNativeSaveResponses,saveResponsePossible,saveResponseData,applyNativeSaveResponses,type SaveResponseReceipt} from './nativeSaveResponses';
-import {monsterHunterCandidates,consumeMonsterHunterReward} from './monsterHunter';
+import {monsterHunterCandidates} from './monsterHunter';
 import {unresolvedDamageReaction} from './damageReactionEligibility';
 import {createDamageWindows,damageWindowsForReceipt,damagePhase,resumeDamagePhase,type DamageDecision} from './nativeDamageWindows';
 import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
@@ -108,28 +105,6 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
    if(d.traits.includes('incapacitation')&&(!Number.isSafeInteger(actor.level)||actor.level< -1||!Number.isSafeInteger(target.level)||target.level< -1))return 'Missing incapacitation level';
    if(d.target.kind!=='area'&&(getTargetVisibilityState(actor,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state==='hidden'||unseenStateFor(target,actor)==='undetected'))return 'Unobserved direct targeting not migrated';
  }
-}
-function settle(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:SaveAbilityGeometry,roll:DieRoller,windows?:ReturnType<typeof createDamageWindows>){
- const outcome=resolveExplicitSaveOutcome(d.outcomes,degree,base,{originId:r.actorId,targetId});
- const consumed=state.map(c=>c.id===targetId?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',r.actorId)}:c);
- const transition=settleSaveOutcome(consumed,outcome,{originId:r.actorId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:d.damage[0]?.type??'untyped',criticalDamage:degree==='criticalFailure',magical:d.magical,spell:isEnemySaveSpell(d),regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated)=>windows.protect(s,targetId,d.magical,packets,d.source.name,die,mitigated)}:{}),damageSource:{magical:d.magical,ghostTouch:false},tileMap:g.tileMap},roll);
- const p=d.timedPenalty;
- const recipient=transition.state.find(a=>a.id===targetId);
- let next=p&&p.degrees.includes(degree)&&recipient&&!recipient.defeated?applyLiveCompiledEffect(transition.state,p.definition,{
-   id:JSON.stringify([r.id,p.definition.source.id,targetId]),originId:r.actorId,recipientId:targetId,encounterId:g.encounter.id,turnOwnerId:r.actorId
- }):transition.state;
- const exposure=d.occupiedAffliction&&publishedAfflictionByItem(d.occupiedAffliction.sourceItemId);
- let affliction:undefined|{natural:number;degree:DegreeOfSuccess;dc:number;sourceItemId:string;hits:{amount:number;hpLost:number}[]};
- if(exposure&&(degree==='failure'||degree==='criticalFailure')){
-  const a=next.find(c=>c.id===r.actorId),t=next.find(c=>c.id===targetId);
-  if(a&&t&&!t.defeated&&!explicitEffectTraitImmunities(t,exposure.traits).length&&(exposure.review.definition.kind==='poison'||!t.conditions.some(c=>c.affliction?.occurrence.lifecycle.definitionId===exposure.review.definition.id))){
-   const natural=roll(20),check=exposureCheck(t,a,exposure,natural,g.nowSeconds!);
-   const sourceItemId=d.occupiedAffliction!.sourceItemId;
-   const result=settleExposure(next,a,t,sourceItemId,r.id+':affliction:'+targetId,g.nowSeconds!,check.degree,roll);
-   next=result.state;affliction={natural,degree:check.degree,dc:exposure.dc,sourceItemId,hits:result.hits};
-  }
- }
- return {...transition,state:next,outcome,affliction};
 }
 /** Headless native transaction adapter, for trusted reviewed catalog entries
  * only. No board dispatch, AI selection or production catalog registration. */

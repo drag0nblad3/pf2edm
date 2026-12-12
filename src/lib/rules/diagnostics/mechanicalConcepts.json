@@ -1907,12 +1907,13 @@
     "id": "affliction.area-exposure",
     "stage": "integrated",
     "implementation": {
-      "path": "src/lib/rules/integration/reviewedSaveAbility.ts",
-      "symbol": "planReviewedSaveAbilityTargets"
+      "path": "src/lib/rules/integration/reviewedSaveAbilitySettlement.ts",
+      "symbol": "settleReviewedSaveAbilityOutcome"
     },
     "integrationEvidence": [
       "src/lib/rules/integration/publishedMonsterSaveAbilities.ts: bindSwarmSave routes pinned swarm abilities through native save transaction",
-      "src/lib/rules/integration/reviewedSaveAbility.ts: planReviewedSaveAbilityTargets selects overlapping hostile footprints; settle composes secondary Fortitude exposure and replay dice"
+      "src/lib/rules/integration/reviewedSaveAbility.ts: planReviewedSaveAbilityTargets selects overlapping hostile footprints",
+      "src/lib/rules/integration/reviewedSaveAbilitySettlement.ts: settleReviewedSaveAbilityOutcome composes secondary Fortitude exposure and replay dice"
     ],
     "testCandidate": "tests/rules-effects-venom-damage.cases.ts"
   },
