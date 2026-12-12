@@ -109,6 +109,6 @@ export function classFeatWeaponParryBonus(actor:FeatOwner,weapon:WeaponAttack,in
 export function classFeatGroundDefense(actor:Combatant,action:'shove'|'trip'|'reposition'|'disarm'|'prone-save'):NumericModifier[]{
  if(!['shove','trip','prone-save'].includes(action)||!owns(actor,rows.steadyingStone)||
   ![actor.playerSubclass,...(actor.playerSpecials??[])].some(s=>norm(s??'')==='stone order')||
-  isAirborne(actor)||actor.mountedOnId||actor.conditions.some(c=>c.name==='Climbing'||c.name==='Swimming'))return [];
+  isAirborne(actor)||actor.mountedOnId||actor.conditions.some(c=>c.name==='Climbing'))return [];
  return [{source:'Steadying Stone',type:'circumstance',value:norm(actor.playerHeritage??'')==='rock dwarf'&&norm(actor.playerAncestry??'')==='dwarf'?3:2}];
 }

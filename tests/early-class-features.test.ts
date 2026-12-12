@@ -368,10 +368,10 @@ assert.equal(planClassFeatAid([aidingSquire,helpedSquire],helpedSquire,()=>1,'at
 
 // Guardian and Gunslinger can take the ordinary paid Parry action using
 // a feat-granted trait. The original weapon trait determines the bonus.
-import {WEAPON_PARRY,wieldedParryWeapon,weaponParryAC,reconcileWeaponParry} from '../src/lib/rules/traits/weaponParry';
+import {wieldedParryWeapon,weaponParryAC,reconcileWeaponParry} from '../src/lib/rules/traits/weaponParry';
 import {weaponParryRequest} from '../src/lib/rules/integration/weaponParryAction';
 import {classFeatGroundDefense} from '../src/lib/rules/combat/classFeatPassives';
-const classParryWeapon={...weapon,id:'two-handed-parry',handsRequired:2,traits:[]};
+const classParryWeapon:WeaponAttack={...weapon,id:'two-handed-parry',handsRequired:2,traits:[]};
 for(const [cls,feat,w] of [
  ['Guardian','Raise Haft',classParryWeapon],
  ['Gunslinger','Defensive Armaments',{...classParryWeapon,isRanged:true,group:'crossbow'}],
@@ -379,7 +379,8 @@ for(const [cls,feat,w] of [
  const actor=passiveOwner(cls,feat,2,{weapons:[w],heldWeaponHands:{[w.id]:2}});
  assert.ok(wieldedParryWeapon(actor,w.id));
  assert.equal(weaponParryAC(actor).length,0);
- const g={...engineGeometry,strike:{...engineGeometry.strike,encounter:{...engineEncounter,id:'class-feat-parry'}}};
+ const encounter={...engineEncounter,id:'class-feat-parry'};
+ const g={...engineGeometry,encounter,strike:{...engineGeometry.strike,encounter}};
  const resolved=dispatchCombatAction(initialCombatantSnapshot([actor,target]),weaponParryRequest('class-parry:'+cls,actor.id,w.id),0,g,{next:()=>0.5});
  assert.ok(resolved.route.route==='resolver'&&resolved.route.result.status==='completed',cls);
  const defended=resolved.snapshot.state[0];
