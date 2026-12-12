@@ -92,3 +92,5 @@ export function applyChosenArchetypeFocusGrant(before:CharacterSheet,after:Chara
  const nextMax=Math.min(3,max+1);
  return {...after,focusSpells:[...after.focusSpells,spell],focusPointsMax:nextMax,focusPointsCurrent:current+nextMax-max};
 }
+
+export {grants as chosenArchetypeFocusBindings};

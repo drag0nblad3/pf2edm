@@ -54,6 +54,7 @@ const registry=new RuleRegistry();
 // Exact source-to-scope bindings; actual modifier values and predicates
 // are translated from the pinned source, not duplicated in actor statistics.
 const bindings=new Map([[scarId,'divine-spark:scar-of-the-survivor'],[gazeId,'divine-spark:gaze-sharp-as-steel']]);
+export const seerDefenseSource='class-features:NRQOorKeZ310FXuk';
 function collectScopedClassRules(actor:ScopedClassOwner,selector:string,context:{ranged?:boolean;originTraits?:readonly string[]}={}){
  const active=empoweredBodyIkon(actor);
  const options=new Map<string,string>();
@@ -61,8 +62,8 @@ function collectScopedClassRules(actor:ScopedClassOwner,selector:string,context:
  for(const [id,key] of bindings){options.set(key,key);if(active===id)activeOptions.push(key);}
  if(context.ranged!==undefined){options.set('item:ranged','item:ranged');if(context.ranged)activeOptions.push('item:ranged');}
  const elements:RuleElement[]=[];
- if(context.originTraits&&['ac','fortitude','reflex','will'].includes(selector)&&ownsClassChoice(actor,{className:'Animist',level:1,parentId:'class-features:P3rO6yeGY7YbccRG',choiceId:'class-features:NRQOorKeZ310FXuk'})){
-  const source:RuleSource={id:'class-features:NRQOorKeZ310FXuk',kind:'class',name:'Seer',edition:'remaster',origin:'foundryvtt/pf2e@'+revision+':class-features/seer.json'};
+ if(context.originTraits&&['ac','fortitude','reflex','will'].includes(selector)&&ownsClassChoice(actor,{className:'Animist',level:1,parentId:'class-features:P3rO6yeGY7YbccRG',choiceId:seerDefenseSource})){
+  const source:RuleSource={id:seerDefenseSource,kind:'class',name:'Seer',edition:'remaster',origin:'foundryvtt/pf2e@'+revision+':class-features/seer.json'};
   for(const trait of context.originTraits)activeOptions.push('origin:trait:'+trait.trim().toLowerCase());
   elements.push({id:actor.id+':seer-defense:'+selector,source,type:'FlatModifier',predicate:{any:[{option:'origin:trait:haunt'},{option:'origin:trait:spirit'},{all:[{option:'origin:trait:undead'},{option:'origin:trait:incorporeal'}]}]},data:{selector,type:'status',value:actor.level!>=17?3:actor.level!>=9?2:1}});
  }
@@ -142,3 +143,5 @@ export function crashWeaponModifiers(actor:Combatant,weaponId:string):NumericMod
  return actor.sourceScopedEffects?.some(e=>isValidScopedEffect(e)&&e.ownerId===actor.id&&e.sourceId===CRASH_REVERBERATION&&e.option===weaponId&&e.duration.kind==='turns'&&e.duration.actorId===actor.id&&e.duration.boundary==='start'&&e.duration.remaining===1)?
   [{source:CRASH_AGAINST_ME,type:'circumstance',value:-2}]:[];
 }
+
+export {bindings as scopedIkonModifierBindings,incomingAttackEffects as scopedIncomingAttackBindings};
