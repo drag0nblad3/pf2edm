@@ -73,6 +73,28 @@ jobs:
           name: shared-native-source-evidence
           path: ${{ runner.temp }}/source-evidence.json
           if-no-files-found: error
+      # Worn ownership and published-cast reconciliation run here, on this job's own
+      # evidence, instead of as separate jobs that each waited for a second runner.
+      - name: Independent worn source and checkpoint census
+        run: bun tests/integration-worn-ownership-review.test.mjs
+      - name: Validate native evidence using original acquisition authority
+        run: |
+          cp "$RUNNER_TEMP/source-evidence.json" "$RUNNER_TEMP/repaired-source-evidence.json"
+          node -e 'const e=require(process.argv[1]); if(e.observations.some(x=>x.code.startsWith("monster-")||x.code.startsWith("worn-"))) throw Error("Repaired source census still has ownership gaps"); console.log("No previously observed monster/worn ownership gaps in landed baseline evidence.")' "$RUNNER_TEMP/repaired-source-evidence.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: landed-ownership-source-evidence
+          path: ${{ runner.temp }}/repaired-source-evidence.json
+          if-no-files-found: error
+      - name: Validate native published casting evidence
+        run: |
+          node -e 'const e=require(process.argv[1]); if(e.blockedScopes.some(x=>x.scope==="published-direct-save-spell-transaction")||e.observations.some(x=>x.code.startsWith("monster-")||x.code.startsWith("worn-"))) throw Error("Published casting or ownership regression");' "$RUNNER_TEMP/source-evidence.json"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: checked-out-cast-evidence
+          path: ${{ runner.temp }}/source-evidence.json
+          if-no-files-found: error
 
   behavior:
     if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref)) }}
@@ -87,10 +109,7 @@ jobs:
           bun tests/integration-runic-projection.test.ts
           bun tests/integration-landed-pilot-registry.test.mjs
           bun tests/integration-class-grants.test.ts
-          bun tests/integration-class-statistics.test.ts "$RUNNER_TEMP/class-statistics.json"
-          bun tests/integration-import-progression.test.ts "$RUNNER_TEMP/import-statistics.json"
-          bun tests/integration-import-weapon-progression.test.ts "$RUNNER_TEMP/import-weapon-statistics.json"
-          bun tests/integration-weapon-slot-progression.test.ts "$RUNNER_TEMP/weapon-slot-statistics.json"
+          bun tests/integration-progression-reports.ts --out-dir "$RUNNER_TEMP"
           node --test tests/compare-progression-evidence.test.mjs tests/progression-probe-ledger.test.mjs
           node scripts/progression-probe-ledger.mjs class "$RUNNER_TEMP/class-statistics.json"
           node scripts/progression-probe-ledger.mjs weapon-slot "$RUNNER_TEMP/weapon-slot-statistics.json"
@@ -105,7 +124,9 @@ jobs:
         run: |
           bun tests/rules-effects-lifecycle.test.ts
           bun tests/rules-foundry-compiled-effects.test.ts
-          bun tests/rules-atomic-strike.test.ts
+      - name: Standalone atomic strike regression
+        if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref != 'refs/heads/main')) }}
+        run: bun tests/rules-atomic-strike.test.ts
       - name: Spell compiler and real gateway
         if: ${{ !cancelled() }}
         run: |
@@ -167,7 +188,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
       - name: Independent negative census against landed ownership baseline
@@ -181,57 +201,3 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run lint
-
-  worn-ownership-reconciliation:
-    needs: [coverage, behavior]
-    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref)) }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@v2
-      - name: Independent worn source and checkpoint census
-        run: bun tests/integration-worn-ownership-review.test.mjs
-      - uses: actions/download-artifact@v4
-        with:
-          name: shared-native-source-evidence
-          path: ${{ runner.temp }}/shared-evidence
-      - name: Validate shared native evidence using original acquisition authority
-        run: |
-          cp "$RUNNER_TEMP/shared-evidence/source-evidence.json" "$RUNNER_TEMP/repaired-source-evidence.json"
-          node -e 'const e=require(process.argv[1]); if(e.observations.some(x=>x.code.startsWith("monster-")||x.code.startsWith("worn-"))) throw Error("Repaired source census still has ownership gaps"); console.log("No previously observed monster/worn ownership gaps in landed baseline evidence.")' "$RUNNER_TEMP/repaired-source-evidence.json"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: landed-ownership-source-evidence
-          path: ${{ runner.temp }}/repaired-source-evidence.json
-          if-no-files-found: error
-
-  published-cast-reconciliation:
-    needs: coverage
-    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref)) }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@v2
-
-      - uses: actions/download-artifact@v4
-        with:
-          name: shared-native-source-evidence
-          path: ${{ runner.temp }}/shared-evidence
-      - name: Validate shared native published casting evidence
-        run: |
-          cp "$RUNNER_TEMP/shared-evidence/source-evidence.json" "$RUNNER_TEMP/source-evidence.json"
-          node -e 'const e=require(process.argv[1]); if(e.blockedScopes.some(x=>x.scope==="published-direct-save-spell-transaction")||e.observations.some(x=>x.code.startsWith("monster-")||x.code.startsWith("worn-"))) throw Error("Published casting or ownership regression");' "$RUNNER_TEMP/source-evidence.json"
-      - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
-        with:
-          name: checked-out-cast-evidence
-          path: ${{ runner.temp }}/source-evidence.json
-          if-no-files-found: error

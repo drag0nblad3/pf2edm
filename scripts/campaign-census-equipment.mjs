@@ -42,7 +42,9 @@ export function addPartyEquipment({pc,where,weaponProbes,defense,equipmentSource
     const inscription=item.category==='scroll'?item.scrollSpell:undefined;
     const scrollExact=!!inscription&&source?.type==='consumable'&&source.system?.category==='scroll'&&Number.isSafeInteger(inscription.rank)&&
       source.system?.level?.value===2*inscription.rank-1&&item.name==='Scroll of '+inscription.name+' (Rank '+inscription.rank+')';
-    const consumableExact=!!item.equipmentSourceId&&(bombExact||scrollExact||source?.type==='consumable'&&(nameKey(source.name)===nameKey(item.name)||tierExact));
+    // Fuel stock (Torch) is equipment in the archive; its own probe binds the exact source.
+    const fuelExact=consumable?.route==='native-torch-illumination'&&source?.type==='equipment'&&nameKey(source.name)===nameKey(item.name);
+    const consumableExact=!!item.equipmentSourceId&&(bombExact||scrollExact||fuelExact||source?.type==='consumable'&&(nameKey(source.name)===nameKey(item.name)||tierExact));
     // A consumable probe with no remaining issue executed the published
     // activation end to end (the probe itself withholds that only when the
     // native route is bound to the exact source), so it alone may be automated.

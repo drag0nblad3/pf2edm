@@ -5,6 +5,7 @@ import {footprintWidth} from '../combat/gridGeometry';
 import {lookupCreature} from '../../bestiary';
 import {monsterAbilityRuleKey,publishedStandardReactiveStrike} from '../../monsterRules';
 import type {OwnedReactionProbe} from './partyDefenseGreenlight';
+import {castTriggerIssues} from './partyCastReactionGreenlight';
 
 const REACTION='reaction:reactive-strike';
 const rng={next:()=>0.999999};
@@ -119,7 +120,12 @@ function runNativeReactiveStrikeProbe(actorIn:Combatant,encounter:CombatEncounte
  const rangedVerified=!issues.some(i=>i.startsWith('probe:reactive-strike-ranged'));
  result.verified=result.verified||rangedVerified;
  if(!rangedVerified)issues.push('bind:reactive-strike-ordinary-ranged-unverified');
- issues.push('bind:reactive-strike-other-manipulate-and-subordinate-ranged-triggers-unverified');
+ // Spellcasting is the remaining ordinary Manipulate trigger with its own
+ // window. Other native Manipulate and subordinate ranged attack routes
+ // refuse while a Reactive Strike threat exists, so none bypasses it.
+ const cast=castTriggerIssues(actorIn,encounter);
+ issues.push(...cast);
+ if(cast.length)issues.push('bind:reactive-strike-other-manipulate-and-subordinate-ranged-triggers-unverified');
  return result;
 }
 

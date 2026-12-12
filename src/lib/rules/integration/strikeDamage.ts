@@ -1,4 +1,4 @@
-import {commonerMobModifiers,elementalResonanceModifiers} from './lowLevelMonsterPassives';
+import {commonerMobModifiers,elementalResonanceModifiers,maulerDamageModifiers} from './lowLevelMonsterPassives';
 import {monsterDamageHistoryModifiers} from './monsterDamageHistory';
 import {sereneSpellDamageFormula} from './sereneMutagenRules';
 import {energyWeaponDamage} from './energyMutagenRules';
@@ -94,6 +94,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       {source:'Overdrive',type:'untyped',value:overdrive.base},
       ...publishedKickbackModifiers(attacker,weapon).damage,
       ...monsterDamageHistoryModifiers(attacker,target),
+      ...maulerDamageModifiers(attacker,target),
       ...commonerMobModifiers(attacker,combatants,'damage'),
       ...elementalResonanceModifiers(attacker,combatants,weapon.traits,options?.tileMap),
       ...timedConsumableStrikeDamageModifiers(attacker.conditions,weapon.damageDice),
