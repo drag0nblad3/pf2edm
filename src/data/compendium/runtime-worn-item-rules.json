@@ -702,6 +702,29 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:AMOs47C4WiVY5IW3",
+      "name": "Necklace of Allure",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder GM Core",
+      "file": "equipment/necklace-of-allure.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "diplomacy",
+          "value": 2,
+          "type": "item"
+        },
+        {
+          "index": 0,
+          "selector": "deception",
+          "value": 2,
+          "type": "item"
+        }
+      ],
+      "unhandled": 0
+    },
+    {
       "id": "equipment:Ak5bxEDdFMnpYD2L",
       "name": "Silvanshee Collar",
       "usage": "worn",
@@ -1149,6 +1172,23 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:Hrz5Uv7wG4UZCR4F",
+      "name": "Admiral's Bicorne",
+      "usage": "wornheadwear",
+      "invested": true,
+      "publication": "Pathfinder Battlecry!",
+      "file": "equipment/admirals-bicorne.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "intimidation",
+          "value": 2,
+          "type": "item"
+        }
+      ],
+      "unhandled": 1
+    },
+    {
       "id": "equipment:I0XiBnHFCXi64XiD",
       "name": "Cloak of Illusions (Greater)",
       "usage": "worncloak",
@@ -1208,6 +1248,27 @@
           "index": 0,
           "selector": "nature",
           "value": 3
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:Im9gFhIGtTxRJkS2",
+      "name": "Razmiri Mask (Porcelain)",
+      "usage": "wornmask",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens Divine Mysteries",
+      "file": "equipment/razmiri-mask-porcelain.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "deception",
+          "value": 4,
+          "type": "item",
+          "actions": [
+            "lie",
+            "feint"
+          ]
         }
       ],
       "unhandled": 0
@@ -1418,6 +1479,23 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:KpXVjLp5JroHDz4v",
+      "name": "Mariner’s Mien (Lesser)",
+      "usage": "wornmask",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens High Seas",
+      "file": "equipment/mariners-mien-lesser.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "survival",
+          "value": 1,
+          "type": "item"
+        }
+      ],
+      "unhandled": 1
+    },
+    {
       "id": "equipment:Ku14uJEbwXi0XqD9",
       "name": "Mask of the Mantis",
       "usage": "wornheadwear",
@@ -1496,6 +1574,27 @@
         }
       ],
       "unhandled": 0
+    },
+    {
+      "id": "equipment:LuW0KcoGUJ49dFCJ",
+      "name": "Kinburi's Sandals of Bounding",
+      "usage": "wornshoes",
+      "invested": true,
+      "publication": "Pathfinder Season of Ghosts Hardcover Compilation",
+      "file": "equipment/kinburis-sandals-of-bounding.json",
+      "modifiers": [
+        {
+          "index": 1,
+          "selector": "athletics",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "high-jump",
+            "long-jump"
+          ]
+        }
+      ],
+      "unhandled": 2
     },
     {
       "id": "equipment:M7c4uXraP05HYNXs",
@@ -1642,12 +1741,21 @@
       "file": "equipment/anima-robe.json",
       "modifiers": [
         {
+          "index": 0,
+          "selector": "diplomacy",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "make-an-impression"
+          ]
+        },
+        {
           "index": 1,
           "selector": "performance",
           "value": 2
         }
       ],
-      "unhandled": 2
+      "unhandled": 1
     },
     {
       "id": "equipment:OTeONq4r10Xm6gSy",
@@ -1931,6 +2039,23 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:SoafdwQVWhs26qsk",
+      "name": "Pristine Epaulets",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder Battlecry!",
+      "file": "equipment/pristine-epaulets.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "society",
+          "value": 1,
+          "type": "item"
+        }
+      ],
+      "unhandled": 1
+    },
+    {
       "id": "equipment:SswqJqeAWGtX3tTF",
       "name": "Mage's Hat",
       "usage": "wornheadwear",
@@ -1945,6 +2070,26 @@
         }
       ],
       "unhandled": 0
+    },
+    {
+      "id": "equipment:SxyhYuj3sl4CIxwJ",
+      "name": "General's Signet",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder #224: Bastion of Blasphemies",
+      "file": "equipment/generals-signet.json",
+      "modifiers": [
+        {
+          "index": 1,
+          "selector": "intimidation",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "coerce"
+          ]
+        }
+      ],
+      "unhandled": 1
     },
     {
       "id": "equipment:T00Xa9aDwHxd60Zh",
@@ -2036,6 +2181,28 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:V9iVPhIk980GT6A2",
+      "name": "Inexplicable Apparatus",
+      "usage": "worngarment",
+      "invested": true,
+      "publication": "Pathfinder GM Core",
+      "file": "equipment/inexplicable-apparatus.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "crafting",
+          "value": 3,
+          "type": "item",
+          "actions": [
+            "craft",
+            "earn-income",
+            "repair"
+          ]
+        }
+      ],
+      "unhandled": 0
+    },
+    {
       "id": "equipment:VGOSmuflyPupOZas",
       "name": "Sacred Valkyrie Helm",
       "usage": "wornheadwear",
@@ -2047,6 +2214,23 @@
           "index": 0,
           "selector": "athletics",
           "value": 3
+        }
+      ],
+      "unhandled": 1
+    },
+    {
+      "id": "equipment:VVymhIF6UBThdHP9",
+      "name": "Artificer Spectacles",
+      "usage": "worneyepiece",
+      "invested": true,
+      "publication": "Pathfinder Treasure Vault (Remastered)",
+      "file": "equipment/artificer-spectacles.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "crafting",
+          "value": 3,
+          "type": "item"
         }
       ],
       "unhandled": 1
@@ -2114,6 +2298,27 @@
         }
       ],
       "unhandled": 0
+    },
+    {
+      "id": "equipment:Wkm2VYPsfGjWBtQe",
+      "name": "Ring of Maniacal Devices (Greater)",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder Player Core 2",
+      "file": "equipment/ring-of-maniacal-devices-greater.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "thievery",
+          "value": 3,
+          "type": "item",
+          "actions": [
+            "disable-a-device",
+            "pick-a-lock"
+          ]
+        }
+      ],
+      "unhandled": 1
     },
     {
       "id": "equipment:Wtm4JdxeTLQi3zQI",
@@ -2400,6 +2605,27 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:at6rKBw85IkdbmOO",
+      "name": "Sandals of the Stag",
+      "usage": "wornshoes",
+      "invested": true,
+      "publication": "Pathfinder Treasure Vault (Remastered)",
+      "file": "equipment/sandals-of-the-stag.json",
+      "modifiers": [
+        {
+          "index": 1,
+          "selector": "athletics",
+          "value": 3,
+          "type": "item",
+          "actions": [
+            "high-jump",
+            "long-jump"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
       "id": "equipment:b2shhButUcNimET9",
       "name": "Guise of the Smirking Devil (Greater)",
       "usage": "wornmask",
@@ -2558,6 +2784,29 @@
         }
       ],
       "unhandled": 3
+    },
+    {
+      "id": "equipment:dFG2yWRg5yNCfugI",
+      "name": "Mercurial Mantle",
+      "usage": "worncloak",
+      "invested": true,
+      "publication": "Pathfinder Impossible Magic",
+      "file": "equipment/mercurial-mantle.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "acrobatics",
+          "value": 3,
+          "type": "item"
+        },
+        {
+          "index": 0,
+          "selector": "stealth",
+          "value": 3,
+          "type": "item"
+        }
+      ],
+      "unhandled": 2
     },
     {
       "id": "equipment:dLTN4FU3qBoDZ5CJ",
@@ -2810,6 +3059,29 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:h7OCAvvnUnCIM9Aj",
+      "name": "Troubadour's Cap",
+      "usage": "wornheadwear",
+      "invested": true,
+      "publication": "Pathfinder Treasure Vault (Remastered)",
+      "file": "equipment/troubadours-cap.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "diplomacy",
+          "value": 2,
+          "type": "item"
+        },
+        {
+          "index": 0,
+          "selector": "performance",
+          "value": 2,
+          "type": "item"
+        }
+      ],
+      "unhandled": 0
+    },
+    {
       "id": "equipment:hEIqSfSNBWwEkldc",
       "name": "Broken Tusk Pendant (Greater)",
       "usage": "worn",
@@ -2837,6 +3109,72 @@
           "index": 0,
           "selector": "deception",
           "value": 1
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:hL6z9KnndTO2L12f",
+      "name": "Mask of Allure",
+      "usage": "wornmask",
+      "invested": true,
+      "publication": "Pathfinder Impossible Magic",
+      "file": "equipment/mask-of-allure.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "deception",
+          "value": 2,
+          "type": "item"
+        },
+        {
+          "index": 0,
+          "selector": "diplomacy",
+          "value": 2,
+          "type": "item"
+        },
+        {
+          "index": 0,
+          "selector": "intimidation",
+          "value": 2,
+          "type": "item"
+        },
+        {
+          "index": 0,
+          "selector": "performance",
+          "value": 2,
+          "type": "item"
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:hXcKRAMkiaZSUvEh",
+      "name": "Gloves of Precision (Greater)",
+      "usage": "worngloves",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens High Seas",
+      "file": "equipment/gloves-of-precision-greater.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "athletics",
+          "value": 3,
+          "type": "item",
+          "actions": [
+            "climb"
+          ]
+        },
+        {
+          "index": 0,
+          "selector": "thievery",
+          "value": 3,
+          "type": "item",
+          "actions": [
+            "disable-device",
+            "disable-a-device",
+            "pick-a-lock"
+          ]
         }
       ],
       "unhandled": 0
@@ -3022,6 +3360,23 @@
         }
       ],
       "unhandled": 0
+    },
+    {
+      "id": "equipment:kcPeStVvCJDa29XD",
+      "name": "Mariner’s Mien (Greater)",
+      "usage": "wornmask",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens High Seas",
+      "file": "equipment/mariners-mien-greater.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "survival",
+          "value": 2,
+          "type": "item"
+        }
+      ],
+      "unhandled": 1
     },
     {
       "id": "equipment:kjFFmqci69k2zMXF",
@@ -3251,6 +3606,27 @@
           "index": 0,
           "selector": "arcana",
           "value": 2
+        }
+      ],
+      "unhandled": 1
+    },
+    {
+      "id": "equipment:nLvP7U50hLqz26Uy",
+      "name": "Ring of Maniacal Devices",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder Player Core 2",
+      "file": "equipment/ring-of-maniacal-devices.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "thievery",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "disable-a-device",
+            "pick-a-lock"
+          ]
         }
       ],
       "unhandled": 1
