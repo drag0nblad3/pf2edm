@@ -129,7 +129,7 @@ export function advancementFeatCandidates(
       if(!applyFixedArchetypeFocusGrant(pc,{...pc,feats:[...pc.feats,preview]},feat))return [];
     }
     const chosenFocus=isChosenArchetypeFocusGrant(feat);
-    if(chosenFocus){
+    if(chosenFocus&&!parameter){
       const preview={...classifyImportedFeat(feat.n,'Archetype',pc.level),slot:advancementSlotLabel(pc.level,slotIndex,slot)};
       if(!applyChosenArchetypeFocusGrant(pc,{...pc,feats:[...pc.feats,preview]},feat))return [];
     }
