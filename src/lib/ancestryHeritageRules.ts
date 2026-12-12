@@ -10,7 +10,7 @@ import { resolveSpellEntry } from './pf2eCompendium';
 import {isDniCompendiumSpell} from './compendium/contentDni';
 import { calculateFallingDamage } from './pf2eRules';
 import type { NumericModifier } from './rules/resolution/modifiers';
-import { ancestryIdentity } from './ancestryFeatSlots';
+import { ancestryIdentity, matchesAncestryFeat } from './ancestryFeatSlots';
 import {ownsAncestryFeat} from './ancestryFeatEffects';
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
 import { heritageSourceFacts } from './characterSourceFacts';
@@ -184,7 +184,10 @@ export function ancestryFallingDamage(actor:HeritageActor&Pick<Combatant,'hasCat
  // Windweb Tripkee (heritages:xaTTN5anLEBzWCzv) requires a free hand.
  if(hasActorHeritage(actor,'Tripkee','Windweb Tripkee')&&(actor.freeHands??0)>=1)return 0;
  if(hasActorHeritage(actor,'Leshy','Leaf Leshy')||hasActorHeritage(actor,'Surki','Elytron Surki')||hasActorHeritage(actor,'Poppet','Stuffed Poppet')||hasActorHeritage(actor,'Awakened Animal','Flying Animal')||hasActorHeritage(actor,'Tengu','Skyborn Tengu'))return 0;
- const distance=hasActorHeritage(actor,'Goblin','Unbreakable Goblin')?dropFt/2:dropFt;
+ const windPillow=actor.side==='pc'&&!actor.masterCombatantId&&actor.sourceCharacterId&&actor.playerAncestry&&actor.playerHeritage&&
+  matchesAncestryFeat(['sylph'],actor.playerAncestry,actor.playerHeritage)&&ownedFixedAncestrySource(actor.feats??[],actor.level??0,{feat:'Wind Pillow',sourceId:'feats:0198lXWmDdrVWolN'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7');
+ const reduced=windPillow?Math.max(0,dropFt-10):dropFt;
+ const distance=hasActorHeritage(actor,'Goblin','Unbreakable Goblin')?reduced/2:reduced;
  const plumekith=actor.playerHeritage&&ancestryIdentity(actor.playerHeritage)==='nephilim'&&actor.side==='pc'&&!actor.masterCombatantId&&actor.sourceCharacterId&&actor.feats?.some(f=>f.category==='Ancestry'&&!!f.slot&&f.name==='Plumekith');
  return Math.floor(calculateFallingDamage(distance,actor.hasCatFall,actor.skillRanks?.acrobatics??0)*(plumekith?0.5:1));
 }
