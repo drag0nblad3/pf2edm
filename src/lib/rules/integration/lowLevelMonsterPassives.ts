@@ -124,3 +124,38 @@ export function maulerDamageModifiers(actor:Combatant,target:Combatant):NumericM
  if(!target.conditions.some(c=>c.name==='Grabbed'&&c.sourceId===actor.id))return [];
  return [{source:row.id+'/rule:'+row.ruleIndex,type:'circumstance',value:row.value}];
 }
+
+/** Source-origin traits are not effect/weapon traits. Compile the complete
+ * single FlatModifier on empty-text defense entries, only for the defense
+ * selectors supported by the shared AC and actual save readers. */
+type OriginDefense={id:string;name:string;slug:string|null;selectors:string[];trait:string;type:NumericModifier['type'];value:number};
+const originDefenses=new Map<string,OriginDefense[]>();
+for(const row of catalog.records){
+ if(row.level>4||row.actionType!=='passive'||row.rules.length!==1)continue;
+ const r=row.rules[0] as Record<string,unknown>;
+ const selectors=typeof r.selector==='string'?[r.selector]:Array.isArray(r.selector)?r.selector:[];
+ const p=Array.isArray(r.predicate)&&r.predicate.length===1?r.predicate[0]:undefined;
+ if(r.key!=='FlatModifier'||!selectors.length||!selectors.every(s=>['ac','saving-throw','fortitude','reflex','will'].includes(s))||typeof p!=='string'||!/^origin:trait:(unholy|trap)$/.test(p)||!Number.isSafeInteger(r.value)||typeof r.value!=='number'||r.value<=0)continue;
+ if(Object.keys(r).some(k=>!['key','predicate','selector','type','value'].includes(k)))continue;
+ const type=r.type??'untyped';
+ if(type!=='status'&&type!=='circumstance'&&type!=='item'&&type!=='untyped')continue;
+ const source=rawCreatures.find(c=>c.id===row.parentId);
+ const entries=source?.abilities.filter(a=>a.name===row.name&&a.action==='passive'&&a.actions===null&&a.text===''&&!a.traits.length&&(a.slug??null)===row.slug)??[];
+ if(entries.length!==1)continue;
+ const rows=originDefenses.get(row.parentId)??[];
+ rows.push({id:row.id,name:row.name,slug:row.slug,selectors,trait:p.slice('origin:trait:'.length),type,value:r.value});
+ originDefenses.set(row.parentId,rows);
+}
+export const isPublishedOriginDefenseRoot=(id:string)=>originDefenses.has(id);
+export function monsterOriginDefenseModifiers(actor:Combatant,selector:'ac'|'fortitude'|'reflex'|'will',originTraits?:readonly string[]):NumericModifier[]{
+ const root=actor.monsterSaveRoot;
+ if(!root||!owns(actor,root.parentId)||!originTraits)return [];
+ const traits=new Set(originTraits.map(t=>t.trim().toLowerCase()));
+ return (originDefenses.get(root.parentId)??[]).flatMap(row=>{
+  if(!traits.has(row.trait)||!(row.selectors.includes(selector)||selector!=='ac'&&row.selectors.includes('saving-throw')))return [];
+  const owned=actor.abilities?.filter(a=>a.name===row.name)??[];
+  const slug=row.slug??row.name.trim().toLowerCase().replace(/[\s_]+/g,'-');
+  if(owned.length!==1||owned[0].ruleSlug!==slug||owned[0].type!=='passive'||owned[0].actions!=='free'||owned[0].traits?.length!==0||owned[0].description!==prefix+row.name)return [];
+  return [{source:row.id+'/rule:0',type:row.type,value:row.value}];
+ });
+}
