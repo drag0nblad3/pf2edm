@@ -92,8 +92,10 @@ for(const p of catalog.records){
 }
 assert.ok(counts.grab>=5,JSON.stringify({counts,rejections}));
 assert.ok(counts.knockdown>=2,JSON.stringify({counts,rejections}));
-// Three original low-level sources plus the reviewed ancient dragon source.
-assert.equal(counts['improved-grab'],4,JSON.stringify({counts,rejections}));
+// Every catalogued source executes natively (no level cap since the
+// campaign playthrough expansion; previously 4 low-level/dragon sources).
+assert.ok(counts['improved-grab']>=4,JSON.stringify({counts,rejections}));
+assert.deepEqual(rejections,{},JSON.stringify(rejections));
 // Real distinct Fangs and Claw ownership; the fixture advances only the
 // action budget between turns, retaining both native hold receipts.
 {
