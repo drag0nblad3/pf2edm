@@ -1,7 +1,8 @@
-import type {Combatant,GridTile,DegreeOfSuccess} from '../../../types/pf2e';
+import type {Combatant,GridTile,DegreeOfSuccess,WeaponAttack} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
 import {activeClassStance} from '../../earlyClassFeatures';
 import {isDniFeat} from '../../compendium/contentDni';
+import {isAirborne} from './groundContact';
 
 type Grant={id:string;name:string;classes:readonly string[];level:number;feature?:boolean};
 const rows={
@@ -20,14 +21,18 @@ const rows={
  shieldEyes:{id:'feats:3SiZ4hrNi8aWjP8J',name:'Shield Your Eyes',classes:['guardian'],level:2},
  divineHealth:{id:'feats:GNMy7NYfF3AQwHpN',name:'Divine Health',classes:['champion'],level:2},
  reliableSquire:{id:'feats:cT18roxM5P5MWDRT',name:'Reliable Squire',classes:['bard','champion'],level:2},
+ raiseHaft:{id:'feats:MpydlJhlBYYXq50r',name:'Raise Haft',classes:['guardian'],level:2},
+ defensiveArmaments:{id:'feats:corjPSTUKB02gkqN',name:'Defensive Armaments',classes:['gunslinger'],level:2},
+ steadyingStone:{id:'feats:QEOe9AhQzdqIx1ei',name:'Steadying Stone',classes:['druid'],level:1,feature:true},
  shieldStride:{id:'feats:tHqlcgcxHXzqLHPZ',name:'Shielded Stride',classes:['fighter'],level:4},
 } satisfies Record<string,Grant>;
 const norm=(s:string)=>s.trim().toLowerCase();
 /** Existing character ownership is sufficient in ordinary play; do not
  * reject legacy sheets solely because their source stamp is missing. */
-function owns(actor:Combatant,g:Grant):boolean{
- return actor.side==='pc'&&!actor.masterCombatantId&&actor.level>=g.level&&g.classes.includes(norm(actor.className??''))&&!isDniFeat(g.name,g.id)&&
- !!actor.feats?.some(f=>norm(f.name)===norm(g.name)&&f.level>=g.level&&f.level<=actor.level&&(f.category==='Class'||g.feature&&f.category==='Feature')&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===g.id)&&(!f.sourceLink||f.sourceLink.documentId===g.id));
+type FeatOwner=Partial<Pick<Combatant,'side'|'masterCombatantId'|'level'|'className'|'feats'>>;
+function owns(actor:FeatOwner,g:Grant):boolean{
+ return actor.side==='pc'&&!actor.masterCombatantId&&(actor.level??0)>=g.level&&g.classes.includes(norm(actor.className??''))&&!isDniFeat(g.name,g.id)&&
+ !!actor.feats?.some(f=>norm(f.name)===norm(g.name)&&f.level>=g.level&&f.level<=(actor.level??0)&&(f.category==='Class'||g.feature&&f.category==='Feature')&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===g.id)&&(!f.sourceLink||f.sourceLink.documentId===g.id));
 }
 export function classFeatSaveModifiers(actor:Combatant,traits?:readonly string[],originTraits?:readonly string[]):NumericModifier[]{
  const tags=new Set(traits?.map(norm)??[]),out:NumericModifier[]=[];
@@ -90,4 +95,20 @@ export function classFeatAidModifiers(actor:Combatant):NumericModifier[]{
 }
 export function classFeatAidDegree(actor:Combatant,degree:DegreeOfSuccess):DegreeOfSuccess{
  return degree==='criticalFailure'&&owns(actor,rows.reliableSquire)?'failure':degree;
+}
+
+/** A two-handed weapon's intrinsic grip, not an optional two-hand stance,
+ * qualifies. A granted Parry trait provides +1; an original trait is +2. */
+export function classFeatWeaponParryBonus(actor:FeatOwner,weapon:WeaponAttack,intrinsicParry:boolean):number|undefined{
+ if(weapon.handsRequired!==2||weapon.traits.some(t=>norm(t)==='unarmed'))return;
+ const eligible=owns(actor,rows.raiseHaft)||owns(actor,rows.defensiveArmaments)&&weapon.isRanged&&['firearm','crossbow'].includes(norm(weapon.group??''));
+ return eligible?(intrinsicParry?2:1):undefined;
+}
+/** The board has binary airborne state. Do not grant the grounded defense
+ * to a creature climbing or riding another creature. */
+export function classFeatGroundDefense(actor:Combatant,action:'shove'|'trip'|'reposition'|'disarm'|'prone-save'):NumericModifier[]{
+ if(!['shove','trip','prone-save'].includes(action)||!owns(actor,rows.steadyingStone)||
+  ![actor.playerSubclass,...(actor.playerSpecials??[])].some(s=>norm(s??'')==='stone order')||
+  isAirborne(actor)||actor.mountedOnId||actor.conditions.some(c=>c.name==='Climbing'||c.name==='Swimming'))return [];
+ return [{source:'Steadying Stone',type:'circumstance',value:norm(actor.playerHeritage??'')==='rock dwarf'&&norm(actor.playerAncestry??'')==='dwarf'?3:2}];
 }

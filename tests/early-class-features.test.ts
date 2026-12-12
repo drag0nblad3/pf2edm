@@ -365,3 +365,32 @@ const ordinarySquire={...aidingSquire,feats:[]};
 assert.equal(planClassFeatAid([aidingSquire,helpedSquire],helpedSquire,()=>10,'athletics')?.value,1);
 assert.equal(planClassFeatAid([ordinarySquire,helpedSquire],helpedSquire,()=>10,'athletics')?.value,0);
 assert.equal(planClassFeatAid([aidingSquire,helpedSquire],helpedSquire,()=>1,'athletics')?.degree,'failure');
+
+// Guardian and Gunslinger can take the ordinary paid Parry action using
+// a feat-granted trait. The original weapon trait determines the bonus.
+import {WEAPON_PARRY,wieldedParryWeapon,weaponParryAC,reconcileWeaponParry} from '../src/lib/rules/traits/weaponParry';
+import {weaponParryRequest} from '../src/lib/rules/integration/weaponParryAction';
+import {classFeatGroundDefense} from '../src/lib/rules/combat/classFeatPassives';
+const classParryWeapon={...weapon,id:'two-handed-parry',handsRequired:2,traits:[]};
+for(const [cls,feat,w] of [
+ ['Guardian','Raise Haft',classParryWeapon],
+ ['Gunslinger','Defensive Armaments',{...classParryWeapon,isRanged:true,group:'crossbow'}],
+] as const){
+ const actor=passiveOwner(cls,feat,2,{weapons:[w],heldWeaponHands:{[w.id]:2}});
+ assert.ok(wieldedParryWeapon(actor,w.id));
+ assert.equal(weaponParryAC(actor).length,0);
+ const g={...engineGeometry,strike:{...engineGeometry.strike,encounter:{...engineEncounter,id:'class-feat-parry'}}};
+ const resolved=dispatchCombatAction(initialCombatantSnapshot([actor,target]),weaponParryRequest('class-parry:'+cls,actor.id,w.id),0,g,{next:()=>0.5});
+ assert.ok(resolved.route.route==='resolver'&&resolved.route.result.status==='completed',cls);
+ const defended=resolved.snapshot.state[0];
+ assert.equal(defended.actionsRemaining,2);
+ assert.equal(weaponParryAC(defended)[0]?.value,1);
+ assert.equal(weaponParryAC({...defended,weapons:[{...w,traits:['parry']} ]})[0]?.value,2);
+ assert.equal(weaponParryAC(reconcileWeaponParry({...defended,heldWeaponHands:{}})).length,0);
+ assert.equal(wieldedParryWeapon({...actor,feats:[]},w.id),undefined);
+}
+const stone=passiveOwner('Druid','Steadying Stone',1,{playerSubclass:'Stone Order',saves:{fortitude:7,reflex:5,will:6}});
+assert.equal(classFeatGroundDefense(stone,'trip')[0]?.value,2);
+assert.deepEqual(classFeatGroundDefense(stone,'reposition'),[]);
+assert.deepEqual(classFeatGroundDefense({...stone,conditions:[{name:'Flying'}]},'trip'),[]);
+assert.equal(classFeatGroundDefense({...stone,playerAncestry:'Dwarf',playerHeritage:'Rock Dwarf'},'prone-save')[0]?.value,3);
