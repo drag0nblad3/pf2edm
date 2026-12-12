@@ -1,4 +1,4 @@
-import {commonerMobModifiers} from './lowLevelMonsterPassives';
+import {commonerMobModifiers,elementalResonanceModifiers} from './lowLevelMonsterPassives';
 import {monsterDamageHistoryModifiers} from './monsterDamageHistory';
 import {sereneSpellDamageFormula} from './sereneMutagenRules';
 import {energyWeaponDamage} from './energyMutagenRules';
@@ -95,9 +95,10 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       ...publishedKickbackModifiers(attacker,weapon).damage,
       ...monsterDamageHistoryModifiers(attacker,target),
       ...commonerMobModifiers(attacker,combatants,'damage'),
+      ...elementalResonanceModifiers(attacker,combatants,weapon.traits,options?.tileMap),
       ...timedConsumableStrikeDamageModifiers(attacker.conditions,weapon.damageDice),
       {source:'damage:status-bonus',type:'status',value:dmgStatusBonus},
-      ...(options?.statusDamageBonus?[{source:'activity:damage-status-bonus',type:'status' as const,value:options.statusDamageBonus}]:[]),
+       ...(options?.statusDamageBonus?[{source:'activity:damage-status-bonus',type:'status' as const,value:options.statusDamageBonus}]:[]),
       {source:'Gravity Weapon',type:'status',value:gravityWeaponDamage(attacker,weapon,round)},
       {source:'feat:Burn It! (alchemical fire)',type:'status',value:burnItAlchemicalFireBonus(attacker,weapon,weapon.sourceItemLevel)},
       {source:'damage:status-penalty',type:'status',value:-dmgStatusPen},
