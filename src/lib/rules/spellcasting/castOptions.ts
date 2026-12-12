@@ -79,6 +79,12 @@ export interface CasterLike extends ScrollHands {
   arcaneBondItem?:import('./wizardArcaneBond').ArcaneBondItem|null;
 }
 
+/** A restricted point is part of the total, not an extra pool. */
+export function focusPointsAvailableForSpell(pc:CasterLike,spell:SpellEntry):number{
+ const total=pc.focusPointsCurrent??0;
+ if(!Number.isSafeInteger(total)||total<0)return 0;
+ return Math.max(0,total-(pc.daily?.graveFocusRestricted&&!(pc.className==='Necromancer'&&isGraveSpell(spell)&&pc.focusSpells?.some(s=>s.isFocus&&!s.isCantrip&&s.publishedSpellSourceId===spell.publishedSpellSourceId))?1:0));
+}
 /** Shared identity of the existing caster-local daily expenditure counter. */
 export function innateResourceKey(casterIndex:number,spellId:string):string {
  return `i${casterIndex}-${spellId}`;
@@ -139,7 +145,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
       });
       // Psychic Dedication does not permit amps until Psi Development (level 6).
       if(psi&&isPsychicMainCaster(pc,sc)){
-        const fp=pc.focusPointsCurrent??0;
+        const fp=Math.max(0,(pc.focusPointsCurrent??0)-(pc.daily?.graveFocusRestricted?1:0));
         out.push({key:`c${ci}-${sp.id}:amp`,kind:'cantrip',casterIndex:ci,spell:psiAmpSpell(refreshed,pc.level),ranks:[],defaultRank:null,remaining:fp,usable:fp>0,psiAmp:true});
       }
     }
@@ -263,7 +269,6 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
     }
   }
 
-  const fp = pc.focusPointsCurrent ?? 0;
   const focusRank = Math.max(1, Math.ceil(pc.level / 2));
   for (const sp of pc.focusSpells ?? []) {
     const graveCaster=archetypeGraveCasterIndex(pc,sp);
@@ -271,6 +276,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
     const isFocusCantrip = Boolean(sp.isCantrip||lookupCompendiumSpell(sp.name)?.t.includes('cantrip'));
     const resolved = isGraveSpell(sp)?(pc.className==='Necromancer'?refreshGraveSpell(sp,pc.level):refreshOwnedArchetypeGraveSpell(pc,sp))??{...sp,manualOnly:true}:isFocusCantrip ? refreshCantrip({...sp,isFocus:true,isCantrip:true,rank:0}, pc.level) : heightenSpell(refreshPublishedRanked(sp,pc.level), Math.max(sp.rank, focusRank));
     const focusSpell = resolveElementalToss(resolved, pc.className ?? '', pc.playerSubclass ?? pc.subclass ?? '', pc.level);
+    const fp=focusPointsAvailableForSpell(pc,focusSpell);
     out.push({
       key: `f-${sp.id}`,
       kind: isFocusCantrip ? 'cantrip' : 'focus',
