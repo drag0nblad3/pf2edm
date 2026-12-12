@@ -1908,7 +1908,7 @@
     "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/integration/reviewedSaveAbility.ts",
-      "symbol": "settle"
+      "symbol": "planReviewedSaveAbilityTargets"
     },
     "integrationEvidence": [
       "src/lib/rules/integration/publishedMonsterSaveAbilities.ts: bindSwarmSave routes pinned swarm abilities through native save transaction",
