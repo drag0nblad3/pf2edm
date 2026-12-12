@@ -162,3 +162,22 @@ const sprintGeometry={...g,encounter:sprintEncounter,tileMap:longTiles,strike:{.
 const sprintDone=dispatchCombatAction(initialCombatantSnapshot([sprinter]),moveRequest('water-sprint',sprinter.id,'stride',6,1),0,sprintGeometry,{next:()=>0.5});
 assert.equal(sprintDone.snapshot.state[0].x,6);
 assert.equal(sprintDone.snapshot.state[0].actionsRemaining,2);
+
+import {resolveCombatDamageMitigation} from '../src/lib/rules/integration/combatDamage';
+import {settleSaveOutcome} from '../src/lib/rules/integration/saveOutcomeSettlement';
+import {spellCastingIssue} from '../src/lib/rules/integration/spellDisruption';
+const mixedEnergy=[{amount:8,type:'acid'},{amount:9,type:'fire'},{amount:7,type:'cold'}];
+const aquaticDamage={targetId:student.id,rawDamage:24,damageType:'acid',extra:{packets:mixedEnergy,aquaticResistance:true}};
+assert.equal(resolveCombatDamageMitigation([student,landFoe],student,aquaticDamage).total,14);
+assert.equal(resolveCombatDamageMitigation([student,landFoe],{...student,resistances:[{type:'fire',value:8}]},aquaticDamage).total,11);
+assert.equal(resolveCombatDamageMitigation([student,landFoe],student,{...aquaticDamage,extra:{packets:mixedEnergy}}).total,24);
+const mixedOutcome={packets:mixedEnergy,conditions:[],persistent:[]};
+const outcomeContext={originId:landFoe.id,targetId:student.id,turnOwnerId:landFoe.id,fallbackDamageType:'acid',criticalDamage:false,magical:true,spell:true};
+assert.equal(settleSaveOutcome([student,landFoe],mixedOutcome,{...outcomeContext,tileMap},()=>10).damage,14);
+assert.equal(settleSaveOutcome([student,landFoe],mixedOutcome,{...outcomeContext,tileMap:shallow},()=>10).damage,24);
+const fireCast={id:'fire-probe',traits:['fire'],isSpellAttack:false};
+assert.equal(spellCastingIssue(student,fireCast,tileMap),'Fire spells cannot be cast underwater');
+assert.equal(spellCastingIssue(student,fireCast,shallow),undefined);
+assert.equal(spellCastingIssue(landFoe,fireCast,tileMap),undefined);
+assert.equal(spellCastingIssue(student,{...fireCast,traits:['cold']},tileMap),undefined);
+assert.equal(spellCastingIssue({...student,conditions:[{name:'Flying'}]},fireCast,tileMap),undefined);
