@@ -192,6 +192,7 @@ export interface Combatant {
   // Minion, Eidolon & Animal Companion RAW fields
   senseRanges?: Partial<Record<'scent'|'wavesense'|'tremorsense'|'echolocation',number>>;
   familiarFocus?:boolean;
+  spellDelivery?:boolean;
   lifelink?:boolean;
   restorativeFamiliarDice?:number;
   independentFamiliar?: boolean;
