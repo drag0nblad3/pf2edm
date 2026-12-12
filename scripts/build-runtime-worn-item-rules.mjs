@@ -33,7 +33,7 @@ export function projectWornItems(root){
        return (scope?.selectors??[rule.selector].flat()).map(selector=>{
          const actions=scope?.actionsBySelector?.[selector]??scope?.actions;
          if(!selectors.has(selector)||scope?.actionsBySelector&&!actions)throw Error('Invalid scoped selector: '+x.id);
-         return {index,selector,value:rule.value,...(scope?{type:rule.type,...(actions?{actions}:{}),...(scope.auditory?{auditory:true}:{}),...(scope.visual?{visual:true}:{})}:{})};
+         return {index,selector,value:rule.value,...(scope?{type:rule.type,...(actions?{actions}:{}),...(scope.auditory?{auditory:true}:{}),...(scope.visual?{visual:true}:{}),...(scope.target?{target:scope.target}:{})}:{})};
        });
      });
      if(modifiers.length)records.push({id:x.id,name:x.name,usage:x.system.usage.value,invested:x.system.traits.value.includes('invested'),publication:x.publication.title,file:x.file,modifiers,unhandled:x.system.rules.filter((rule,index)=>rule.ignored!==true&&(!covered(rule,index)||scoped.some(p=>p.index===index&&p.partial===true))).length});
