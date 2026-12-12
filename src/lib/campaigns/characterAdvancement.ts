@@ -37,6 +37,7 @@ import {earlyClericWeaponProficiencyDelta} from '../rules/integration/clericDoma
 import {advanceFromBlueprint} from './blueprintAdvancement';
 import { applyClassSpellRules } from '../spellcasting';
 import { applyFamiliarAbilities } from '../dailyResources';
+import {reconcileDailyOwnedResources,dailyOwnedResourceDefinitions} from '../rules/integration/dailyOwnedResources';
 
 export interface LevelUpPreview {
   fromLevel: number;
@@ -361,6 +362,10 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   }
   highlights.push(...planned.highlights);
   const projected = applyFamiliarAbilities(applyClassSpellRules(planned.character));
+  // Reconcile newly acquired pools only after all mandatory grants settle.
+  // Existing current balances are preserved; this is not daily preparation.
+  if(projected.daily?.ownedPools||dailyOwnedResourceDefinitions(projected).length)
+    projected.daily=reconcileDailyOwnedResources(projected,projected.daily??{});
   const updated = {...projected,currentHp:preserveHitPointDeficit(pc.currentHp,pc.maxHp,projected.maxHp),
     focusPointsCurrent:Math.max(0,Math.min(projected.focusPointsMax,pc.focusPointsCurrent))};
 

@@ -148,7 +148,9 @@ for(const className of names){
    const grant=guardianDiehardGrant(next);
    assert.ok(grant&&!grant.slot);
    const encounter:CombatEncounterData={id:'guardian-vitality',title:'Guardian vitality',subtitle:'Fixture',description:'Fixture',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
+   assert.equal(next.daily?.ownedPools?.find(p=>p.sourceId===TOUGH_TO_KILL)?.current,1,'newly acquired pool must be committed at advancement');
    const guardian=initializeCombatants([next],encounter,[]).find(c=>c.side==='pc')!;
+   assert.equal(guardian.daily?.ownedPools?.find(p=>p.sourceId===TOUGH_TO_KILL)?.current,1);
    assert.equal(guardian.wornArmorCategory,'medium');
    assert.equal(dyingMaximum(guardian),5);
    assert.ok(projectPacketDefenses(guardian).resistances.some(r=>r.type==='physical'&&r.value===2));
