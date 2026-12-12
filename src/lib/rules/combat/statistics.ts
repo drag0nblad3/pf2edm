@@ -303,7 +303,6 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
    ...combatConditionCandidates(c,save,undefined,undefined,effectTraits),
    ...timedConsumableSaveDrawbacks(c.conditions,save,effectTraits),
    ...sereneWillModifiers(c.conditions,save,effectTraits),
-   ...trapFinderModifiers(c,effectTraits?.some(t=>t.trim().toLowerCase()==='trap')),
    {source:'Amped Daze',type:'status',value:save==='will'&&hasCondition(c,'Daze Weakness')?-1:0},
    {source:'Calculate Threats',type:'circumstance',value:save==='reflex'&&hasCondition(c,'Calculate Threats')?2:0},
    {source:'Restore the Mind',type:'status',value:effectTraits?.some(t=>t.trim().toLowerCase()==='mental')&&hasCondition(c,'Restore the Mind')?1:0},
