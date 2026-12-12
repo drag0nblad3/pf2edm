@@ -1,7 +1,7 @@
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
-import {replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
+import {replaceExclusiveScopedEffect,refreshScopedEffect} from '../effects/sourceScopedEffects';
 import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
 import {actionDisruption} from '../effects/conditionChecks';
 import {roundUseIssue,spendRoundUse,type AbilityClock} from './abilityResources';
@@ -9,7 +9,7 @@ import {applyCombatHealing} from './combatHealing';
 import {checkedDie,dieRollerFromRandom} from '../resolution/checks';
 import type {GroundGeometry} from './groundMovement';
 import type {StrikeGeometry} from './atomicStrike';
-import {BRAVE,CUNNING,RADIANT,MOURNFUL,ownedTranscendenceEpithet} from '../imports/exemplarEpithet';
+import {BRAVE,CUNNING,RADIANT,MOURNFUL,PROUD,PROUD_EFFECT,ownedTranscendenceEpithet} from '../imports/exemplarEpithet';
 import {safeDelegatedMove} from './delegatedTacticMovement';
 import {projectGroundMove} from './groundMovement';
 import {movementAllowanceFt} from '../combat/reachability';
@@ -95,6 +95,17 @@ export function exemplarEpithetTargets(state:readonly Combatant[],actor:Combatan
  if(mode==='feint')return source===CUNNING?state.filter(t=>cunningFeintEligible(state,actor,t,g)):[];
  if(source===CUNNING)return state.filter(t=>spokenDiversionEligible(actor,t,g.tileMap)&&Number.isFinite(actor.skills?.deception));
  if(source===BRAVE)return state.filter(t=>t.side==='enemy'&&!t.defeated&&braveEpithetRoutes(state,actor,t.id,g).length>0);
+ if(source===PROUD){
+  const traits=['auditory','emotion','mental','linguistic'];
+  const action={id:PROUD,traits};
+  if(combatActionRestrictions(actor,action).length||actionDisruption(projectCombatConditions(actor),action))return [];
+  const lights=combatLightsForState(g.lightSources,state);
+  return state.filter(t=>t.side==='enemy'&&!t.defeated&&creatureDistanceFt(actor,t)<=30&&!checkCreatureLine(actor,t,g.tileMap,30).blocked&&
+   !t.conditions.some(c=>c.name==='Deafened'||c.name==='Unconscious')&&!t.traits?.some(v=>v.toLowerCase()==='mindless')&&
+   !t.immunities?.some(v=>traits.includes(v.trim().toLowerCase()))&&
+   !!actor.languages?.some(v=>t.languages?.some(w=>w.trim().toLowerCase()===v.trim().toLowerCase()))&&
+   getTargetVisibilityState(t,actor,g.encounter,g.tileMap,lights,g.darknessZones).state!=='hidden');
+ }
  const lights=combatLightsForState(g.lightSources,state);
  const clock={encounterId:g.encounter.id,nowSeconds:g.nowSeconds};
  return state.filter(t=>t.id!==actor.id&&!t.defeated&&
@@ -144,6 +155,7 @@ function settleTranscendenceEpithet(state:Combatant[],actorId:string,targetId:st
  const source=ownedTranscendenceEpithet(actor);
  if(!source||!target||!exemplarEpithetTargets(state,actor,g,mode).some(t=>t.id===targetId))throw Error('Unavailable root epithet recipient');
  if(source===CUNNING)return state; // shared skill-defense child settles the actual check
+ if(source===PROUD)return state.map(c=>c.id!==targetId?c:{...c,sourceScopedEffects:refreshScopedEffect(c.sourceScopedEffects??[],{ownerId:c.id,sourceId:PROUD_EFFECT,targetId:actor.id,option:'target-relative-status'},{kind:'turns',actorId:actor.id,boundary:'start',remaining:1})});
  const move=source===BRAVE?braveEpithetRoutes(state,actor,targetId,g).find(p=>p.x+','+p.y===destination):undefined;
  if(source===BRAVE&&!move)throw Error('Unavailable Brave movement');
  let next=move?projectGroundMove(state,actor.id,move,{encounter:g.encounter,tileMap:g.tileMap,strike:g}):source===RADIANT?applyCombatHealing(state,targetId,2+2*actor.level,{magical:true}).state:
