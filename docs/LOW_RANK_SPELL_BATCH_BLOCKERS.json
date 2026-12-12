@@ -235,6 +235,15 @@
       "blockedBy": "Source-owned self Interact recovery bound to native action, player control and enemy AI. Exact-head CI, full cast/recovery/restore verification pending.",
       "status": "compiled-runtime-binding-pending-verification",
       "dni": false
+    },
+    {
+      "sourceId": "spells:UKsIOWmMx4hSpafl",
+      "sourceFingerprint": "04d201b8ec13b9467c84f11b98ebcf53914b6fa45140a7e7ca7d53c663536aed",
+      "name": "Dizzying Colors",
+      "rank": 1,
+      "blockedBy": "Explicit degree-duration area branches and duration Stunned binding implemented; exact-head generator and transaction verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
     }
   ]
 }
