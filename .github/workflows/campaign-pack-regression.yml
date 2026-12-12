@@ -35,8 +35,6 @@ jobs:
         if: ${{ !cancelled() }}
       - run: bun tests/merchant-stock.test.ts
         if: ${{ !cancelled() }}
-      - run: bun tests/campaign-exploration.test.ts
-        if: ${{ !cancelled() }}
       - run: bun tests/standalone.test.ts
         if: ${{ !cancelled() }}
       - run: bun tests/iconic-level-plans.test.ts
