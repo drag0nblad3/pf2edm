@@ -1,3 +1,4 @@
+import {ancestryFlight} from './ancestryFlight';
 import {tenaciousActive} from '../integration/fighterStances';
 import {hasDwarfFeat} from '../../ancestryFeatEffects';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -27,7 +28,7 @@ import { hasReviewedWispImmunity } from '../integration/wispSpellImmunity';
 /** Exact pinned Monster Core actor KgJq51AeYrENo3Db has land Speed 0
  * and fly Speed 50. Only acquired, source-verified actors receive it. */
 export function reviewedFlySpeed(actor:Combatant):number|undefined{
-  return hasReviewedWispImmunity(actor)?50:constructFlySpeed(actor);
+  return hasReviewedWispImmunity(actor)?50:constructFlySpeed(actor)??ancestryFlight(actor)?.speed;
 }
 /** Binary airborne movement: terrain reference follows the map, without an altitude field.
  * The reviewed fly-only source ignores ground hazards and terrain penalties. */
@@ -35,7 +36,13 @@ export function reviewedHorizontalFlightCells(actor:Combatant,encounter:CombatEn
   const speed=reviewedFlySpeed(actor);
   if(speed===undefined||actor.zFt!==getTileElevationFt(actor.x,actor.y,tileMap)||
     actor.mountedOnId||actor.mountedRiderId||['Flying','Blinded','Confused','Fleeing','Controlled'].some(n=>actor.conditions.some(c=>c.name===n)))return new Map();
-  return computeReachableCells(actor,encounter,tileMap,[...state],'fly',speed,false,exactPath);
+  const burst=ancestryFlight(actor);
+  const cells=computeReachableCells(actor,encounter,tileMap,[...state],'fly',speed,!!burst,exactPath);
+  if(burst)for(const key of cells.keys()){
+    const [x,y]=key.split(',').map(Number);
+    if(occupiedSquareKeys({...actor,x,y}).some(k=>tileMap.get(k)?.terrain==='water'))cells.delete(key);
+  }
+  return cells;
 }
 
 /** Crawl keeps the normal Prone requirement and uses the same adjusted land

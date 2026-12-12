@@ -1,3 +1,4 @@
+import {authoredSkillModifiers} from '../src/lib/rules/exploration/authoredSkillActions';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import {dedicationCantripChoices} from '../src/lib/archetypeDedications';
@@ -149,6 +150,11 @@ import type {ExplorationScene} from '../src/types/pf2e';
  assert.ok(winged.weapons.some(w=>w.name==='Wing'&&w.damageDie===4));
  assert.equal(horizontalLeapDistance({...winged,side:'pc',conditions:[],speedFt:15} as unknown as Combatant),15);
  const warrior=pair('Spirit Warrior','Sacred Wilds Oath');
+ const scene={outcomes:{success:'Welcomed'},id:'court',label:'Court',description:'',checkAction:'make-impression' as const,targetTraits:['Fey']};
+ assert.equal(authoredSkillModifiers(scene,warrior,'diplomacy')[0]?.value,2);
+ assert.deepEqual(authoredSkillModifiers({...scene,targetTraits:['animal']},warrior,'diplomacy'),[]);
+ assert.deepEqual(authoredSkillModifiers({...scene,checkAction:'request'},warrior,'diplomacy'),[]);
+ assert.deepEqual(authoredSkillModifiers(scene,winged,'diplomacy'),[]);
  assert.ok(weapon(warrior,'fist').traits.includes('Parry'));
  assert.equal(weapon(warrior,'fist').damageDie,6);
  assert.equal(pair('Blessed One','Blessed Sacrifice').focusPointsMax,2);

@@ -8,6 +8,10 @@ Of 68 distinct records, 54 were unflagged, nine suspect, three flagged for a rul
 
 ## Implemented since review
 
+Winged Warrior increases verified short flights by 5 feet. Fledgling Flight, Evanescent Wings, Take Wing, Take Flight and Gremlin Flight share one-action movement and once-per-round accounting, including their level 5 upgrades. Routes currently require level, hazard-free terrain and solid landings. Permanent flight and unsupported falls remain outside this binding.
+
+Sacred Wilds Oath adds +2 circumstance to Diplomacy when Making an Impression on a scene target explicitly tagged beast, fey or kami. Animal Empathy remains separate. Scenes without target traits receive no inferred bonus.
+
 Ostilli Host now uses native combat actions for Spit Ambient Magic (including physical Versatile Mutation choices), Repel Ambient Magic and Administer Ambient Magic. Spit currently supports hostile targets. Concealment of the symbiote and rebonding after death remain manual. Level 8 energy choices are outside this pass.
 
 Mountain Skin now follows class armor proficiency through construction, feat acquisition and advancement. Unarmored defense increases do not transfer.

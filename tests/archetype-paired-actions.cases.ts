@@ -1,3 +1,6 @@
+import {classifyImportedFeat} from '../src/lib/compendium/characterRules';
+import {reviewedFlySpeed} from '../src/lib/rules/combat/reachability';
+import {moveRequest} from '../src/lib/rules/integration/basicCombatActions';
 import assert from 'node:assert/strict';
 import {hero,enemy,geometry,sword} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
@@ -87,3 +90,22 @@ import {tickConditionDurations} from '../src/lib/rules/combat/conditionState';
  assert.equal(resolveCombatSkillCheck(observer,'athletics',[],'rolled-skill').total,6);
  assert.equal(observer.skillRanks?.athletics,0);
 }
+
+const wings=build('Winged Warrior Dedication','Battering Wings').feats;
+const flightFeat=(name:string,level:number)=>({...classifyImportedFeat(name,'Ancestry',level),slot:'Ancestry Feat '+level});
+const fledgling=flightFeat('Fledgling Flight',1);
+const flyer:Combatant={...actor,x:0,y:0,zFt:0,sourceCharacterId:'bird',playerAncestry:'Strix',playerHeritage:'Songbird Strix',feats:[fledgling,...wings]};
+assert.equal(reviewedFlySpeed({...flyer,feats:wings}),undefined);
+assert.equal(reviewedFlySpeed({...flyer,feats:[fledgling]}),15);
+assert.equal(reviewedFlySpeed(flyer),20);
+assert.equal(reviewedFlySpeed({...flyer,level:5,feats:[...flyer.feats!,flightFeat('Juvenile Flight',5)]}),30);
+const room={...geometry.encounter,id:'flight-test',gridWidth:10,gridHeight:1};
+const fly=(a:Combatant,x:number,round:number)=>dispatchCombatAction(initialCombatantSnapshot([a]),moveRequest('fly-'+round,a.id,'fly',x,0),0,
+ {encounter:room,tileMap:new Map(),strike:{...geometry.strike,encounter:room,tileMap:new Map(),turnOwnerId:a.id,round}},{next:()=>0.5});
+assert.equal(fly(flyer,5,1).snapshot.revision,0);
+const airborne=fly(flyer,4,1);
+const landed=airborne.snapshot.state[0];
+assert.equal(landed.x,4,JSON.stringify(airborne.route).slice(-600));
+assert.equal(landed.actionsRemaining,2);
+assert.equal(fly(landed,6,1).snapshot.revision,0);
+assert.equal(fly(landed,6,2).snapshot.state[0].x,6);
