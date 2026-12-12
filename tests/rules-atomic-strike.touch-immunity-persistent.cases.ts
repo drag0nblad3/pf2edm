@@ -20,7 +20,7 @@ for(const name of ['Touch of Obedience','Reblooded']){
 for(const [name,rank,cost,focus] of [['Touch of Obedience',1,1,true],['Reblooded',3,2,false]] as const){
  const level=rank*2-1,spell=resolveSpellEntry(name,rank,focus?'focus':'divine',level,focus);
  assert.equal(spell.manualOnly,false,name);
- const caster={...spellHero,x:0,y:0,level,heroPoints:0,conditions:[],focusPointsCurrent:focus?2:0,focusPointsMax:focus?2:0,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:'divine' as const,spellDC:17,slotsMax:focus?{}:{[rank]:2},slotsUsed:{},spells:focus?[]:[spell]}]};
+ const caster={...spellHero,x:0,y:0,level,heroPoints:0,conditions:[],focusPointsCurrent:focus?2:0,focusPointsMax:focus?2:0,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:'divine' as const,spellDC:17,slotsMax:(focus?{}:{[rank]:2}) as Record<number,number>,slotsUsed:{},spells:focus?[]:[spell]}]};
  const foe={...saveEnemy,x:1,y:0,currentHp:100,maxHp:100,tempHp:0,traits:focus?['humanoid']:['undead'],saves:{fortitude:7,reflex:7,will:7},conditions:[],immunities:[],weaknesses:[],resistances:[]};
  const geometry={...spellGeometry,encounter:{...spellGeometry.encounter,ambientLight:'bright' as const},tileMap:new Map()};
  const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
