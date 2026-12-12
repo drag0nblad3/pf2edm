@@ -333,7 +333,7 @@ export function executeLegacyBoardSkill(ports:Ports,
       : 0;
     const ordinarySkill: SkillKey = kind === 'demoralize' ? 'intimidation' : kind === 'feint' ? 'deception' : 'athletics';
     const maneuverSkill=bardSkillForAction(activeCombatant,kind,ordinarySkill,choosePerformance);
-    const aidRes = assuranceSkill?{value:0,aiderName:undefined}:resolvePreparedAid(activeCombatant, maneuverSkill);
+    const aidRes = assuranceSkill?{value:0,aiderName:undefined}:resolvePreparedAid(activeCombatant,maneuverSkill,{targetId:target.id,action:kind});
     const aidCircBonus = aidRes.value;
     // Ordinary visible, adjacent physical intimidation is an explicit
     // qualifying situation. More distant dramatic menace is not guessed.

@@ -55,3 +55,35 @@ const slotIndex=advancementFeatSlots('Ranger',4,true)!.findIndex(s=>s.kind==='fr
 const pick=acquireAdvancementFeat(base,{slotIndex,sourceId:'feats:sjChYEuEWPqndCSK'},true);
 assert.ok(pick.ok,JSON.stringify(pick).slice(0,180));
 assert.ok(canReloadWeapon({...loader,feats:pick.character.feats},gun));
+
+import {strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {getEffectiveAttackBonus,resolveTargetedCombatSkillCheck,resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
+import {settlePreparedAid} from '../src/lib/rules/integration/preparedAid';
+import {tickConditionDurations} from '../src/lib/rules/combat/conditionState';
+{
+ const feats=build('Pathfinder Agent Dedication','Deft Cooperation').feats;
+ const aider:Combatant={...hero,level:4,id:'agent',x:0,y:2,preparedAidForId:hero.id,feats,attackProfRank:2,
+  skills:{...hero.skills,athletics:8},skillRanks:{athletics:2}};
+ const target={...enemy,currentHp:90,maxHp:90};
+ const result=dispatchCombatAction(initialCombatantSnapshot([hero,target,aider]),strikeRequest('cooperate',hero.id,target.id,sword.id),0,board,{next:()=>0.5});
+ const earned=result.snapshot.state[2];
+ assert.equal(earned.reactionAvailable,false);
+ const bonus=(actor:Combatant,id:string)=>getEffectiveAttackBonus(actor,sword,{...target,id},0).bonus;
+ assert.equal(bonus(earned,target.id),bonus(aider,target.id)+1);
+ assert.equal(bonus(earned,'other'),bonus(aider,'other'));
+ const tick=(a:Combatant,phase:'start'|'end')=>tickConditionDurations([a],[a.id],phase).combatants[0];
+ assert.equal(bonus(tick(earned,'end'),target.id),bonus(aider,target.id));
+ const task={action:'trip',targetId:target.id};
+ const skillAid=(degree:string)=>settlePreparedAid([hero,target,aider],hero.id,aider.id,'athletics',{degree,task})![2];
+ const check=(a:Combatant,kind='trip')=>resolveTargetedCombatSkillCheck(a,'athletics',target,kind).total;
+ const waiting=skillAid('success'),ready=tick(waiting,'start');
+ assert.equal(check(waiting),8);
+ assert.equal(check(ready),9);
+ assert.equal(check(ready,'shove'),8);
+ assert.equal(check(tick(ready,'end')),8);
+ assert.equal(check(tick(skillAid('failure'),'start')),8);
+ const observer:Combatant={...aider,feats:build('Pathfinder Agent Dedication','Watch and Learn').feats,
+  playerAttributes:{str:2,dex:3,int:0,cha:0,wis:1,con:2},skills:{...aider.skills,athletics:2},skillRanks:{athletics:0}};
+ assert.equal(resolveCombatSkillCheck(observer,'athletics',[],'rolled-skill').total,6);
+ assert.equal(observer.skillRanks?.athletics,0);
+}

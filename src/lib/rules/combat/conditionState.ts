@@ -143,6 +143,10 @@ export function tickConditionDurations(
     const conds: ConditionInstance[] = [];
     for (const original of c.conditions) {
       let cond=original;
+      if(cond.name==='Deft Cooperation'&&cond.cooperationTask?.waiting&&owners.has(c.id)&&phase==='start'){
+        cond={...cond,cooperationTask:{...cond.cooperationTask,waiting:false}};
+        changed=true;
+      }
       if(owners.has(c.id)&&cond.firstActionWindow){
        const advanced=advanceFirstActionCondition(cond,phase);
        if(advanced!==cond)changed=true;
