@@ -1,3 +1,4 @@
+import {staffAcrobatWaivesHand} from './staffAcrobat';
 import {isPrototypeConstruct,isOwnedConstructInnovation,reviewedConstructWeapon,actsOnOwnerTurn} from './constructCompanion';
 import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,RuleEvent,StateChange} from '../core/contracts';
@@ -63,7 +64,7 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  if(ranged&&!weapon)return;
  const reach=ranged?weapon!.rangeIncrementFt!:meleeReachFt(actor,weapon);
  if(construct&&!weapon&&!renewing)return;
- if(!weapon&&!renewing&&availableHands(actor)<1||(ranged?creatureDistanceFt(actor,target)>reach:!withinCreatureReach(actor,target,reach))||checkCreatureLine(actor,target,g.tileMap,reach,!ranged).blocked)return;
+ if(!weapon&&!renewing&&availableHands(actor)<1&&!staffAcrobatWaivesHand(actor,kind)||(ranged?creatureDistanceFt(actor,target)>reach:!withinCreatureReach(actor,target,reach))||checkCreatureLine(actor,target,g.tileMap,reach,!ranged).blocked)return;
  const dc=kind==='trip'?maneuverDefenseDC(target,'reflex','trip'):resolveAthleticsDefenseDC(target,'fortitude');
  const fixed=assured?resolveSkillAssurance(actor,'athletics',dc):undefined;
  if(assured&&!fixed||!Number.isFinite(actor.skills?.athletics)||!Number.isSafeInteger(dc))return;

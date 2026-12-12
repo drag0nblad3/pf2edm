@@ -1,8 +1,7 @@
+import {staffAcrobatLeapBonus} from '../integration/staffAcrobat';
 import {timedConsumableJumpActivity} from '../integration/timedConsumableEffects';
 import type {Combatant,CombatEncounterData,GridTile,DegreeOfSuccess} from '../../../types/pf2e';
-import {adjustedSpeed} from '../effects/movement';
-import {panacheSpeedBonus} from '../../playerRules';
-import {hasCondition,getConditionValue} from './conditionState';
+import {movementAllowanceFt} from './reachability';
 import {combatActionRestrictions} from '../integration/combatConditionProjection';
 import {canPlaceFootprint,footprintStepFits,footprintWidth,occupiedSquareKeys,diagonalSteps,getTileElevationFt,tileKey} from './gridGeometry';
 import type {ReachableCell} from './reachability';
@@ -21,14 +20,14 @@ export function powerfulLeapBonus(actor:Combatant):number{
  return owns(actor,'powerful leap')&&(actor.skillRanks?.athletics??0)>=4?5:0;
 }
 export function jumpLandSpeed(actor:Combatant):number{
- return adjustedSpeed(actor.speedFt,Math.max(actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeedBonus(actor.level):0,hasCondition(actor,'Bosun Command Speed')?10:0)-(hasCondition(actor,'Encumbered')?10:0)-Math.max(getConditionValue(actor,'Chilling Spray'),getConditionValue(actor,'Frost Vial')));
+ return movementAllowanceFt(actor,[actor],'stride');
 }
 export function horizontalLeapDistance(actor:Combatant):number{
  const speed=jumpLandSpeed(actor);
- return speed<15?0:(speed>=30?15:10)+powerfulLeapBonus(actor);
+ return speed<15?0:(speed>=30?15:10)+powerfulLeapBonus(actor)+staffAcrobatLeapBonus(actor);
 }
 export function longJumpDistance(actor:Combatant,total:number,degree:DegreeOfSuccess):number{
- return degree==='success'||degree==='criticalSuccess'?Math.max(0,Math.min(jumpLandSpeed(actor),Math.floor(total/5)*5)+powerfulLeapBonus(actor)):horizontalLeapDistance(actor);
+ return degree==='success'||degree==='criticalSuccess'?Math.max(0,Math.min(jumpLandSpeed(actor),Math.floor(total/5)*5)+powerfulLeapBonus(actor)+staffAcrobatLeapBonus(actor)):horizontalLeapDistance(actor);
 }
 /** First horizontal slice: straight cardinal/diagonal trajectories, single
  * footprint, level ground, no crossing walls/creatures/water/unsupported
@@ -41,7 +40,7 @@ export function jumpCells(actor:Combatant,mode:JumpMode,encounter:CombatEncounte
   combatActionRestrictions(actor,{id:mode,traits:['move']}).length||mode==='quick_jump'&&!quickJumpAvailable(actor))return result;
  const fixed=assured&&mode!=='leap'?(mode==='quick_jump'?quickJumpAssurance(actor):resolveSkillAssurance(actor,'athletics',15)):undefined;
  if(assured&&!fixed)return result;
- const max=fixed?longJumpDistance(actor,fixed.total,fixed.degree):mode==='leap'?horizontalLeapDistance(actor):Math.max(horizontalLeapDistance(actor),jumpLandSpeed(actor)+powerfulLeapBonus(actor));
+ const max=fixed?longJumpDistance(actor,fixed.total,fixed.degree):mode==='leap'?horizontalLeapDistance(actor):Math.max(horizontalLeapDistance(actor),jumpLandSpeed(actor)+powerfulLeapBonus(actor)+staffAcrobatLeapBonus(actor));
  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
    let from={...actor},cost=0,diags=diagonalSteps(actor);
    let path=[tileKey(actor.x,actor.y)];

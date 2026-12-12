@@ -3,8 +3,8 @@ import {planGroundMovement,projectGroundMove} from '../src/lib/rules/integration
 import { planSuddenCharge, suddenChargeStrikeChoices } from '../src/lib/rules/integration/suddenCharge';
 import { runningReloadRequest } from '../src/lib/rules/integration/basicCombatActions';
 import { planRunningReload } from '../src/lib/rules/integration/runningReload';
-import { quickDrawRequest } from '../src/lib/rules/integration/basicCombatActions';
-import { quickDrawIssues } from '../src/lib/rules/integration/quickDraw';
+import { quickDrawRequest,quickShotRequest } from '../src/lib/rules/integration/basicCombatActions';
+import { quickDrawIssues,QUICK_SHOT,quickShotWeapon } from '../src/lib/rules/integration/quickDraw';
 import { equipmentRequest } from '../src/lib/rules/integration/basicCombatActions';
 import { planEquipmentAction } from '../src/lib/rules/integration/equipmentActions';
 import { pairedActivityRequest } from '../src/lib/rules/integration/basicCombatActions';
@@ -54,6 +54,43 @@ assert.equal(acceptedQuick.state[0].heldWeaponHands?.[drawBlade.id],1);
 assert.equal(acceptedQuick.state[0].attacksThisTurn,2);
 assert.equal(acceptedQuick.state[0].actionsRemaining,2);
 console.log('Quick Draw composition, parent cost, child MAP, interruption and resume passed.');
+// Quick Shot has a distinct source gate but shares the Draw–Strike driver.
+{
+ const root=classifyImportedFeat('Archer Dedication','Archetype',2);
+ const shot=classifyImportedFeat('Quick Shot','Archetype',4);
+ const bow={...drawBlade,id:'draw-bow',group:'bow' as const,isRanged:true,rangeIncrementFt:60,reload:0,loaded:true};
+ const crossbow={...bow,id:'draw-crossbow',group:'crossbow' as const,reload:1,loaded:true};
+ const archer={...quickDrawer,level:4,feats:[root,shot],weapons:[bow]};
+ const issues=(a:Combatant,w=bow)=>quickDrawIssues([a,enemy],a.id,enemy.id,w.id,equipmentGeometry,QUICK_SHOT);
+ assert.ok(quickShotWeapon(bow));
+ assert.ok(quickShotWeapon(crossbow));
+ assert.ok(!quickShotWeapon({...crossbow,loaded:false}));
+ assert.ok(!quickShotWeapon(drawBlade));
+ assert.deepEqual(issues(archer),[]);
+ assert.ok(issues({...archer,feats:[shot]}).length);
+ assert.ok(issues({...archer,feats:[root,shot,shot]}).length);
+ assert.ok(issues({...archer,level:3}).length);
+ assert.ok(issues({...archer,feats:[root,{...shot,publishedFeatSourceId:'feats:forged',sourceLink:undefined}]}).length);
+ assert.ok(quickDrawIssues([archer,enemy],archer.id,enemy.id,bow.id,equipmentGeometry).length);
+ for(const w of [bow,crossbow]){
+  const actor={...archer,weapons:[w]};
+  const req=quickShotRequest('quick-shot-'+w.id,actor.id,enemy.id,w.id);
+  const snap=initialCombatantSnapshot([actor,enemy]);
+  const result=dispatchCombatAction(snap,req,0,equipmentGeometry,new SeededRandom(42)).snapshot;
+  assert.equal(result.receipts[0]?.status,'completed');
+  assert.equal(result.state[0].actionsRemaining,2);
+  assert.equal(result.state[0].attacksThisTurn,2);
+  assert.equal(result.state[0].quickenedAction,true);
+  assert.equal(result.state[0].heldWeaponHands?.[w.id],1);
+  const threatened=dispatchCombatAction(initialCombatantSnapshot([actor,manipulator]),req,0,equipmentGeometry,new SeededRandom(42)).snapshot;
+  assert.ok(threatened.pending);
+  const response={id:'shot-react-'+w.id,transactionId:req.id,windowId:threatened.pending.windowId,choiceId:threatened.pending.choices[0].id};
+  const disrupted=resumeCombatAction(JSON.parse(JSON.stringify(threatened)),response,threatened.revision,equipmentGeometry,new SeededRandom(999)).snapshot;
+  assert.equal(disrupted.receipts[0]?.status,'disrupted');
+  assert.equal(disrupted.state[0].attacksThisTurn,1);
+  assert.equal(disrupted.state[0].heldWeaponHands?.[w.id],undefined);
+ }
+}
 
 const reloadGun={...drawBlade,id:'reload-gun',isRanged:true,rangeIncrementFt:30,reload:1,loaded:false};
 const runningHero={...hero,feats:[{id:'running-reload',name:'Running Reload'}] as Combatant['feats'],weapons:[reloadGun],heldWeaponHands:{'reload-gun':1 as const},shieldHeld:false,freeHands:1,quickenedAction:true};

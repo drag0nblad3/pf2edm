@@ -12,6 +12,7 @@ import catalog from '../../../data/compendium/runtime-feat-rules.json';
 const bindings=[
  {id:'activity:sudden-charge',names:['Sudden Charge']},
  {id:'activity:quick-draw',names:['Quick Draw']},
+ {id:'activity:quick-shot',names:['Quick Shot']},
  {id:'activity:running-reload',names:['Running Reload']},
  {id:'activity:double-slice',names:['Double Slice']},
  {id:'activity:flurry-of-blows',names:['Flurry of Blows']},
@@ -48,6 +49,7 @@ const archetypeActions:Partial<Record<GrantedActionId,Parameters<typeof ownedArc
  'reaction:reactive-strike':'reactiveStrike',
  'activity:double-slice':'doubleSlice',
  'activity:quick-draw':'quickDraw',
+ 'activity:quick-shot':'quickShot',
  'reaction:reactive-shield':'reactiveShield',
  'reaction:shield-block':'vikingWeapons',
  'activity:flurry-of-blows':'flurryOfBlows',
@@ -58,7 +60,7 @@ export function collectActionGrants(actor:GrantOwner):ActionGrant[]{
  const expanded=inheritedClassGrants(actor).grants;
  for(const binding of bindings){
    const scopedId=scopedGrantSources[binding.id];
-   const feat=scopedId?actor.feats?.find(f=>
+   const feat=binding.id==='activity:quick-shot'?undefined:scopedId?actor.feats?.find(f=>
      (actor.level===undefined||f.level<=actor.level)&&
      (binding.id==='reaction:nimble-dodge'?f.actions==='reaction':f.actions===2)&&
      sourceRecords(f,catalog,{requireCompendiumId:true}).some(r=>r.id===scopedId)):

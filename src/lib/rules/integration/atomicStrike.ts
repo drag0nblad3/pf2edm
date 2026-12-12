@@ -11,6 +11,9 @@ import {magicShieldHardnessFor} from './magicShieldBlock';
 import { hasLegacyDynamicEffects, projectCombatReadState } from './combatReadProjection';
 import {reviewedAuraCheckClock} from './reviewedAuraBoundary';
 import type {ReviewedAuraAuthority} from './reviewedAuraEffects';
+import {STAGGERING_FIRE,staggeringFireAvailable,staggeringFireCondition,staggeringFireSource} from './staggeringFire';
+import {ELBOW_BREAKER,elbowBreakerAvailable,elbowBreakerSettlement} from './wrestlerElbowBreaker';
+import {SUPLEX,suplexAvailable,suplexSettlement} from './wrestlerSuplex';
 import {applyStrikeChange} from './strikeChanges';
 export {applyStrikeChange} from './strikeChanges';
 import {snapshotStrikeDamageContributions,projectStrikeBeforeRoll,type StrikeDamageContributions,type StrikeBeforeRollInput} from './strikeContributions';
@@ -53,78 +56,8 @@ import {findPreparedAider,planPreparedAid} from './preparedAid';
 import { explicitConditionImmunity,explicitEffectTraitImmunities } from './creatureImmunity';
 import { ownsAncestryFeat } from '../../ancestryFeatEffects';
 
-export const STRIKE='basic:strike';
-export const EXACTING_STRIKE='feat:exacting-strike';
-export const VICIOUS_SWING='feat:vicious-swing';
-export const INTIMIDATING_STRIKE='feat:intimidating-strike';
-export const SNAGGING_STRIKE='feat:snagging-strike';
-export const COMBAT_ASSESSMENT='feat:combat-assessment';
-export function combatAssessmentAvailable(actor:Combatant,target:Combatant,weapon:WeaponAttack):boolean{
- return actor.side==='pc'&&actor.level>=1&&!actor.finisherUsed&&!actor.combatAssessmentOffer&&!target.combatAssessmentUsed&&!weapon.isRanged&&
-  !!actor.feats?.some(f=>f.name.trim().toLowerCase()==='combat assessment'&&f.level<=actor.level);
-}
-export const UNITED_ASSAULT='feat:united-assault';
-export function unitedAssaultAvailable(actor:Combatant):boolean{
- return actor.side==='pc'&&actor.level>=2&&!actor.flourishUsed&&!actor.finisherUsed&&!!actor.feats?.some(f=>f.name.trim().toLowerCase()==='united assault'&&f.level<=actor.level);
-}
-export const BRUTISH_SHOVE='feat:brutish-shove';
-export const DRAGGING_STRIKE='feat:dragging-strike';
-export function fighterManeuverStrikeAvailable(actor:Combatant,weapon:WeaponAttack|undefined,id:string):boolean{
- if(id!==BRUTISH_SHOVE&&id!==DRAGGING_STRIKE)return false;
- const name=id===BRUTISH_SHOVE?'brutish shove':'dragging strike';
- return actor.side==='pc'&&actor.level>=2&&actor.attacksThisTurn>0&&!actor.finisherUsed&&!!weapon&&!weapon.isRanged&&
-  (id!==BRUTISH_SHOVE||actor.heldWeaponHands?.[weapon.id]===2)&&
-  !!actor.feats?.some(f=>f.name.trim().toLowerCase()===name&&f.level<=actor.level);
-}
-export const COMBAT_GRAB='feat:combat-grab';
-export function combatGrabAvailable(actor:Combatant,target:Combatant|undefined,weapon:WeaponAttack|undefined):boolean{
- return actor.side==='pc'&&actor.level>=2&&actor.attacksThisTurn>0&&!actor.finisherUsed&&!!weapon&&!weapon.isRanged&&
-   (actor.heldWeaponHands!==undefined||actor.freeHands!==undefined)&&availableHands(actor)>=1&&!!target&&
-   withinCreatureReach(actor,target,meleeReachFt(actor))&&
-   !target.conditions.some(c=>c.name==='Grabbed'||c.name==='Restrained')&&
-   !!actor.feats?.some(f=>f.name.trim().toLowerCase()==='combat grab'&&f.level<=actor.level);
-}
-export const ASSISTING_SHOT='feat:assisting-shot';
-export function assistingShotAvailable(actor:Combatant,weapon:WeaponAttack|undefined):boolean{
- return actor.side==='pc'&&actor.level>=2&&actor.attacksThisTurn>0&&!actor.finisherUsed&&!!weapon?.isRanged&&
-   !!actor.feats?.some(f=>f.name.trim().toLowerCase()==='assisting shot'&&f.level<=actor.level);
-}
-export const LUNGE_STRIKE='feat:lunge-strike';
-export function lungeStrikeAvailable(actor:Combatant,weapon:WeaponAttack|undefined):boolean{
- return actor.side==='pc'&&actor.level>=2&&!actor.finisherUsed&&!!weapon&&!weapon.isRanged&& !weapon.traits.some(t=>t.toLowerCase()==='unarmed')&&
-   !!actor.feats?.some(f=>f.name.trim().toLowerCase()==='lunge'&&f.level<=actor.level);
-}
-// Player Core, feats:mWCiu9Hl1WxajSLa. The reach of the free hand,
-// not a reach weapon's reach, determines eligibility and effect duration.
-export function snaggingStrikeAvailable(actor:Combatant,target:Combatant|undefined):boolean{
- return actor.side==='pc'&&actor.level>=1&&!actor.finisherUsed&&(actor.freeHands??0)>=1&&!!target&&
-   withinCreatureReach(actor,target,meleeReachFt(actor))&&
-   !!actor.feats?.some(f=>f.name.trim().toLowerCase()==='snagging strike'&&f.level<=actor.level);
-}
-// Player Core, feats:lkcM4V3VDAtjlR9P. Fear is a rider on damage,
-// not a prerequisite that prevents the underlying physical Strike.
-export function intimidatingStrikeAvailable(actor:Combatant,weapon:WeaponAttack|undefined):boolean{
- return actor.side==='pc'&&actor.level>=2&&!actor.finisherUsed&&!!weapon&&!weapon.isRanged&&
-   !!actor.feats?.some(f=>f.name.trim().toLowerCase()==='intimidating strike'&&f.level<=actor.level);
-}
-export function viciousSwingAvailable(actor:Combatant,weapon:WeaponAttack|undefined):boolean{
- return actor.side==='pc'&&actor.level>=1&&!actor.flourishUsed&&!actor.finisherUsed&&!!weapon&&!weapon.isRanged&&
-   !!actor.feats?.some(f=>['vicious swing','power attack'].includes(f.name.trim().toLowerCase())&&f.level<=actor.level);
-}
-export const HUNTERS_AIM='feat:hunters-aim';
-/** Player Core Hunter's Aim: a two-action concentrate activity containing
- * one ranged weapon Strike against the current prey. */
-export function huntersAimAvailable(actor:Combatant,targetId:string,weapon:WeaponAttack|undefined):boolean{
- return actor.level>=2&&actor.className?.trim().toLowerCase()==='ranger'&&rangerPreyActive(actor,targetId)&&!actor.finisherUsed&&
-  !!weapon?.isRanged&&!weapon.traits.some(t=>t.trim().toLowerCase()==='unarmed')&&
-  !!actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase().replace(/’/g,"'")==="hunter's aim"&&f.level<=actor.level);
-}
-/** Exacting Strike, feats:8tS5NzytLmgbq5hF. Only a failed attack roll
- * (not a critical failure or failed targeting flat check) skips MAP. */
-export function exactingStrikeAvailable(actor:Combatant):boolean{
- return actor.side==='pc'&&actor.level>=1&&actor.attacksThisTurn>0&&!actor.finisherUsed&&
-   !!actor.feats?.some(f=>f.name.trim().toLowerCase()==='exacting strike'&&f.level<=actor.level);
-}
+import {STRIKE,EXACTING_STRIKE,VICIOUS_SWING,INTIMIDATING_STRIKE,SNAGGING_STRIKE,COMBAT_ASSESSMENT,combatAssessmentAvailable,UNITED_ASSAULT,unitedAssaultAvailable,BRUTISH_SHOVE,DRAGGING_STRIKE,fighterManeuverStrikeAvailable,COMBAT_GRAB,combatGrabAvailable,ASSISTING_SHOT,assistingShotAvailable,LUNGE_STRIKE,lungeStrikeAvailable,snaggingStrikeAvailable,intimidatingStrikeAvailable,viciousSwingAvailable,HUNTERS_AIM,huntersAimAvailable,exactingStrikeAvailable} from './strikeFeatEligibility';
+export {STRIKE,EXACTING_STRIKE,VICIOUS_SWING,INTIMIDATING_STRIKE,SNAGGING_STRIKE,COMBAT_ASSESSMENT,combatAssessmentAvailable,UNITED_ASSAULT,unitedAssaultAvailable,BRUTISH_SHOVE,DRAGGING_STRIKE,fighterManeuverStrikeAvailable,COMBAT_GRAB,combatGrabAvailable,ASSISTING_SHOT,assistingShotAvailable,LUNGE_STRIKE,lungeStrikeAvailable,snaggingStrikeAvailable,intimidatingStrikeAvailable,viciousSwingAvailable,HUNTERS_AIM,huntersAimAvailable,exactingStrikeAvailable} from './strikeFeatEligibility';
 
 export const strikeSource:RuleSource={id:STRIKE,kind:'basic',name:'Strike'};
 import type {ReviewedStrikeRiderAuthority} from './reviewedStrikeRiders';
@@ -186,6 +119,9 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(actionId===UNITED_ASSAULT&&(mode!=='ordinary'||!unitedAssaultAvailable(a)||geometry.turnOwnerId!==a.id))return ['United Assault requires acquired feat and unused Flourish on own turn'];
  if(actionId===COMBAT_ASSESSMENT&&(mode!=='ordinary'||!combatAssessmentAvailable(a,t,w)||geometry.turnOwnerId!==a.id))return ['Combat Assessment requires acquired feat, melee weapon, own turn and a target not yet assessed'];
  if((actionId===BRUTISH_SHOVE||actionId===DRAGGING_STRIKE)&&(mode!=='ordinary'||!fighterManeuverStrikeAvailable(a,w,actionId)||geometry.turnOwnerId!==a.id))return ['Requires acquired Press feat, prior attack and eligible melee weapon grip on own turn'];
+ if(actionId===STAGGERING_FIRE&&(mode!=='ordinary'||!staggeringFireAvailable(a,w)||geometry.turnOwnerId!==a.id))return ['Staggering Fire requires acquired Archer feat and ranged bow or crossbow on own turn'];
+ if(actionId===ELBOW_BREAKER&&(mode!=='ordinary'||!elbowBreakerAvailable(a,t,w)||geometry.turnOwnerId!==a.id))return ['Elbow Breaker requires an owned feat, unarmed melee Strike, your held target and one supported enemy weapon'];
+ if(actionId===SUPLEX&&(mode!=='ordinary'||!suplexAvailable(a,t,w)||geometry.turnOwnerId!==a.id))return ['Suplex requires an owned feat, unarmed melee Strike and your held target'];
  if(actionId===COMBAT_GRAB&&(mode!=='ordinary'||!combatGrabAvailable(a,t,w)||geometry.turnOwnerId!==a.id))return ['Combat Grab requires acquired Press feat, prior attack, melee weapon, free hand, target in hand reach and no existing hold'];
  if(actionId===ASSISTING_SHOT&&(mode!=='ordinary'||!assistingShotAvailable(a,w)||geometry.turnOwnerId!==a.id))return ['Assisting Shot requires an acquired Press feat, prior attack and ranged weapon on own turn'];
  const legality=validateStrike(a,t,w,state,geometry.tileMap,cost,mode==='ordinary'&&actionId===STRIKE,actionId===LUNGE_STRIKE?5:0);
@@ -289,6 +225,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
       if(instance.actionId===COMBAT_ASSESSMENT)append('strike.assessment',attacker.id,{targetId,bonus:-1});
      if(exacting)append('strike.debit',attacker.id,{cost:0,map:1,kind:'ordinary'});
      if(historyTurn)append('strike.attempt',attacker.id,{turnId:historyTurn,weaponId,targetId,outcome:'failure'});
+     if(instance.actionId===SUPLEX){const release=suplexSettlement(instance.id,attacker.id,targetId,weaponId,'flatFailure');working=applyStrikeChange(working,release);changes.push(release);}
      events.push(event(instance,'check.after',targetId,{kind:'flat',natural:flat.natural,dc:flat.dc,success:false}));
      return {status:'continue' as const,changes,events,trace:[],state:working};
    }
@@ -348,6 +285,24 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  if(historyTurn)append('strike.attempt',attacker.id,{turnId:historyTurn,weaponId,targetId,outcome:check.degree});
  append('strike.check',attacker.id,{targetId,weaponId,weaponName:weapon.name,nat:check.nat,total:check.total,degree:check.degree,ac,hit,ranged:weapon.isRanged,ordinary:mode!=='reaction',...(splash?{splashRecipients:splash.recipients}: {})});
  events.push(event(instance,'check.after',targetId,{kind:'attack',weaponId,natural:check.nat,total:check.total,dc:ac,degree:check.degree}));
+ if(instance.actionId===STAGGERING_FIRE&&hit){
+   const condition=staggeringFireCondition(attacker.id,targetId,check.degree==='criticalSuccess');
+   if(!explicitConditionImmunity(target,condition)){
+    const rider:StateChange={id:instance.id+':staggering-fire',type:'strike.condition',entityId:targetId,source:staggeringFireSource,data:{condition:json(condition)}};
+    working=applyStrikeChange(working,rider);changes.push(rider);
+    events.push({...event(instance,'condition.apply',targetId,{condition:condition.name,value:condition.value??1}),id:rider.id,actionId:STAGGERING_FIRE});
+   }
+ }
+ if(instance.actionId===ELBOW_BREAKER&&hit){
+   const rider=elbowBreakerSettlement(instance.id,attacker,target,weaponId,check.degree==='criticalSuccess');
+   working=applyStrikeChange(working,rider);changes.push(rider);
+   if(!explicitConditionImmunity(target,{name:'Disarmed'}))events.push({...event(instance,'condition.apply',targetId,{condition:'Disarmed',value:check.degree==='criticalSuccess'?2:1}),id:rider.id,actionId:ELBOW_BREAKER});
+ }
+ if(instance.actionId===SUPLEX){
+   const release=suplexSettlement(instance.id,attacker.id,targetId,weaponId,check.degree);
+   working=applyStrikeChange(working,release);changes.push(release);
+   if(hit&&!explicitConditionImmunity(target,{name:'Prone'}))events.push({...event(instance,'condition.apply',targetId,{condition:'Prone'}),id:release.id+':prone',actionId:SUPLEX});
+ }
  if(check.degree==='criticalSuccess'){
    const owner=working.find(c=>c.id===attacker.id);
    const reset=owner&&planPublishedCriticalRecharge(owner,geometry);
@@ -403,10 +358,11 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    }
    const primary=Math.max(1,damage.baseDmg+damage.runeBonus+(specialization?.extraDamage??0));
    const primaryType=weapon.damageType;
-   const packets=groupDamage([{amount:primary,type:primaryType,precision:Math.min(primary,damage.precisionDmg)},...damage.extraPackets,...(splash?.primary??[])]);
+   const suplexExtra=instance.actionId===SUPLEX&&critical?[{amount:roll(6)+roll(6),type:'bludgeoning' as const}]:[];
+   const packets=groupDamage([{amount:primary,type:primaryType,precision:Math.min(primary,damage.precisionDmg)},...damage.extraPackets,...suplexExtra,...(splash?.primary??[])]);
    const amount=packets.reduce((n,p)=>n+p.amount,0);
    const affliction=planStrikeAffliction(attacker,weapon,target,geometry,mode,instance.actionId);
-   const damagePlan:PendingStrikeDamage={...(affliction?{affliction}:{}),...(instance.actionId===STRIKE&&instance.mode!=='subordinate'&&!splash?{crashStrike:{weaponId,targetId}}:{}),targetId,damageType:primaryType,packets,persistent:[...damage.persistentOnHit,...(specialization?.persistent??[])],critical,attackerId:attacker.id,turnOwnerId:geometry.turnOwnerId,...(splashFollowup?{splashFollowup}:{}),boneArmor:packets.some(p=>p.type==='bludgeoning')?planBoneArmor(target,working,geometry.tileMap):undefined,nonlethal:strikeLethality(weapon,plan.nonlethal).nonlethal&&damage.extraPackets.length===0&&damage.runeBonus===0&&damage.persistentOnHit.length===0&&!(specialization?.persistent?.length),damageSource:bindStrikePhysicalDefense(attacker,weapon,packets,strikeDamageSource(attacker,weapon,{requireCompleteContext:true,targetId:target.id,mixed:(damage.extraPackets.length>0&&!(damage.extraPackets.length===1&&damage.extraPackets[0].type==='spirit'&&spiritRageGhostTouch(attacker,weapon)))||damage.runeBonus>0||damage.supportConditionsToApply.length>0,magicalLight:shadowStrikeLight(attacker,target,state,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones)}),mode,instance.actionId)};
+   const damagePlan:PendingStrikeDamage={...(affliction?{affliction}:{}),...(instance.actionId===STRIKE&&instance.mode!=='subordinate'&&!splash?{crashStrike:{weaponId,targetId}}:{}),targetId,damageType:primaryType,packets,persistent:[...damage.persistentOnHit,...(specialization?.persistent??[])],critical,attackerId:attacker.id,turnOwnerId:geometry.turnOwnerId,...(splashFollowup?{splashFollowup}:{}),boneArmor:packets.some(p=>p.type==='bludgeoning')?planBoneArmor(target,working,geometry.tileMap):undefined,nonlethal:strikeLethality(weapon,plan.nonlethal).nonlethal&&damage.extraPackets.length===0&&damage.runeBonus===0&&damage.persistentOnHit.length===0&&!(specialization?.persistent?.length),damageSource:bindStrikePhysicalDefense(attacker,weapon,packets,strikeDamageSource(attacker,weapon,{requireCompleteContext:true,targetId:target.id,mixed:(suplexExtra.length>0&&primaryType!=='bludgeoning')||(damage.extraPackets.length>0&&!(damage.extraPackets.length===1&&damage.extraPackets[0].type==='spirit'&&spiritRageGhostTouch(attacker,weapon)))||damage.runeBonus>0||damage.supportConditionsToApply.length>0,magicalLight:shadowStrikeLight(attacker,target,state,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones)}),mode,instance.actionId)};
    events.push(event(instance,'damage.before',targetId,{amount,packets:json(packets),critical,weaponDiceOverrideIds:json(damage.weaponDiceOverrideIds),damageAlterationTrace:json(damage.damageAlterationTrace??[])}));
    if(deferDamage)return {status:'continue' as const,changes,events,trace:[],state:working,damagePlan};
    const finished=finishStrikeDamage(working,instance,damagePlan,random,geometry.regeneration);
