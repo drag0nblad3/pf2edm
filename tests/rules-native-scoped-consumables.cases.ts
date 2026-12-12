@@ -277,3 +277,24 @@ for(const [suffix,seconds,kind] of [
  }
 }
 console.log('Ordinary teas: native expenditure, exact scopes and expiry.');
+
+// The same paid healing transaction handles the entire published oil family.
+for(const [suffix,formula,amount] of [["fTQ5e4utVfgtXV1e","1d8",8],["BSInwFNVBVkfFK0B","2d8+5",21],["YHev1WJ2tOiTBg9o","3d8+10",34],["RhOx5wenvlljzOku","6d8+20",68],["obER4cKi8UbGhSg7","8d8+30",94]] as const){
+ const source=lookupEquipment('equipment:'+suffix)!;
+ const dose:ConsumableItem={...item,name:source.n,category:'other',equipmentSourceId:source.id,healFormula:formula};
+ const owner:Combatant={...actor,currentHp:1,maxHp:150,voidHealing:true,consumables:[dose],carriedItems:actor.carriedItems!.map(i=>({...i,name:dose.name}))};
+ const g={...geometry,nowSeconds:120};
+ const run=(a:Combatant,id:string)=>routeNativeHealingConsumable(initialCombatantSnapshot([a]),id,a.id,dose.id,g,{next:()=>0.999999});
+ const result=run(owner,'void-oil:'+suffix);
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('Oil activation failed: '+suffix);
+ const after=result.result.snapshot.state[0];
+ assert.equal(after.currentHp,1+amount);
+ assert.equal(after.actionsRemaining,2);
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+ assert.equal(after.heldItemHands?.['owned-elixir'],undefined);
+ for(const invalid of [{...owner,voidHealing:false},{...owner,consumables:[{...dose,healFormula:'1d4'}]}]){
+  const rejected=run(invalid,'invalid-oil:'+suffix);
+  assert.equal(rejected.kind,'unsupported');
+ }
+}
+console.log('Five published void healing oils: ordinary application, target eligibility and exact dose settlement.');

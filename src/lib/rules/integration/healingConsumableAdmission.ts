@@ -5,10 +5,23 @@ import {lookupEquipment} from '../../equipmentCompendium';
 import {alchemistResearchField} from '../../alchemistClass';
 import {quickHealingDoseLink} from '../../combatCarriedItems';
 
+// Oil is applied externally, not swallowed. The importer represents oils
+// as "other"; exact published identity and formula own the exception.
+const voidOilSources=new Set(["equipment:fTQ5e4utVfgtXV1e","equipment:BSInwFNVBVkfFK0B","equipment:YHev1WJ2tOiTBg9o","equipment:RhOx5wenvlljzOku","equipment:obER4cKi8UbGhSg7"]);
+export function isVoidHealingOilSource(item:ConsumableItem|undefined):boolean{
+ return !!item?.equipmentSourceId&&voidOilSources.has(item.equipmentSourceId);
+}
+function boundVoidHealingOil(item:ConsumableItem){
+ if(!isVoidHealingOilSource(item)||item.category!=='other'||item.infused||item.quickAlchemyExpiry)return false;
+ const source=lookupEquipment(item.equipmentSourceId!);
+ const damage=source?.stats.damage as {kind?:unknown;type?:unknown;formula?:unknown}|undefined;
+ const uses=source?.stats.uses as {max?:unknown}|undefined;
+ return source?.type==='consumable'&&source.category==='oil'&&source.t.includes('void')&&source.t.includes('magical')&&uses?.max===1&&damage?.kind==='healing'&&damage.type==='void'&&typeof damage.formula==='string'&&typeof item.healFormula==='string'&&sameFormula(damage.formula,item.healFormula);
+}
 /** Migrate the existing ordinary one-action healing activation for self or an adjacent ally.
  * Published activation and non-healing riders require separate source-bound mechanics. */
 export function isOrdinaryHealingConsumable(item:ConsumableItem|undefined):item is ConsumableItem & {healFormula:string}{
- return !!item&&!isPreventiveDoseSource(item)&&(item.category==='potion'||item.category==='elixir')&&isReviewedAmountFormula(item.healFormula)&&
+ return !!item&&!isPreventiveDoseSource(item)&&(isVoidHealingOilSource(item)?boundVoidHealingOil(item):item.category==='potion'||item.category==='elixir')&&isReviewedAmountFormula(item.healFormula)&&
   !item.damageFormula&&!item.damageType&&!item.autoHit&&!item.splashDamage&&!item.persistentDamage&&!item.appliesConditionToTarget&&
   !item.appliesConditionToSelf&&!item.partyBuffCondition&&!item.removesConditions?.length&&!item.riderManual&&(!hasReviewedHealingDoseEffectSource(item)||!!healingDoseEffect(item));
 }
@@ -58,6 +71,7 @@ function contradictsPublishedHealing(item:ConsumableItem){
  * transaction grants. */
 export function publishedHealingActivationBound(item:ConsumableItem|undefined):boolean{
  if(!item||!isOrdinaryHealingConsumable(item))return false;
+ if(isVoidHealingOilSource(item))return !!boundVoidHealingOil(item);
  const published=publishedHealing(item);
  if(!published||!sameFormula(published.formula,item.healFormula))return false;
  const {source}=published,uses=(source.stats as {uses?:{max?:unknown}}).uses;
