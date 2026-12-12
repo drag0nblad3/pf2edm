@@ -92,7 +92,7 @@ export function runArchetypeFollowUps(build:Build,archive:ReadonlyMap<string,unk
   assert.equal(scoutSpeedStatus(scoutOwner,true),20);
   assert.equal(scoutSpeedStatus({...scoutOwner,level:5}),0);
   const archer=[feat('Archer Dedication',2),feat('Quick Shot',4)];
-  const archerOwner={id:'archer',side:'pc' as const,level:4,feats:archer};
+  const archerOwner={id:'archer',side:'pc' as const,level:4,feats:archer,hasReactiveStrike:false,hasNimbleDodge:false,hasShieldBlock:false};
   assert.equal(collectActionGrants(archerOwner).find(g=>g.actionId==='activity:quick-shot')?.source.id,'feats:xRTlbvvBzURgC6M2');
   assert.ok(!collectActionGrants({...archerOwner,feats:archer.slice(1)}).some(g=>g.actionId==='activity:quick-shot'));
   assert.ok(!collectActionGrants({...archerOwner,feats:[...archer,archer[1]]}).some(g=>g.actionId==='activity:quick-shot'));
