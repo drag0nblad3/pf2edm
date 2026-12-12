@@ -4,7 +4,7 @@ import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
 import {combatStatusPenalty} from '../src/lib/rules/integration/combatConditionModifiers';
 import {ordinaryCombatItems,changeOrdinaryHeldItem,expectedCarriedItems,carriedItemCheckpointIssue,combatCarrySettlement,applyCombatCarrySettlement} from '../src/lib/combatCarriedItems';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
-import {addInventoryItem,ensureCharacterInventory,initialHeldEquipmentFromSheet} from '../src/lib/inventoryState';
+import {addInventoryItem,ensureCharacterInventory} from '../src/lib/inventoryState';
 import type {CharacterSheet} from '../src/types/pf2e';
 // Inventory-generated Encumbered uses the existing Speed and Clumsy consumers.
 {
@@ -22,8 +22,9 @@ import type {CharacterSheet} from '../src/types/pf2e';
  const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),primaryWeaponId:'longsword',secondaryWeaponId:'',shieldId:'none'});
  const added=addInventoryItem(base,{name:'Audit Torch',category:'held',carryState:'stowed',hands:1,bulk:0.1});assert.ok(added.ok);
  const pc=added.sheet,items=ordinaryCombatItems(pc),torch=items.find(i=>i.name==='Audit Torch');assert.ok(torch);
- const held=initialHeldEquipmentFromSheet(pc,pc.weapons);
- const actor={id:'comb-pc-'+pc.id,sourceCharacterId:pc.id,side:'pc',weapons:pc.weapons,...held,carriedItems:items,armorCheck:expectedCarriedItems([pc]).get('comb-pc-'+pc.id)?.armorCheck,combatBulkBasis:expectedCarriedItems([pc]).get('comb-pc-'+pc.id)?.bulk} as import('../src/types/pf2e').Combatant;
+ const encounter:CombatEncounterData={id:'carry-checkpoint',title:'Carry',subtitle:'Fixture',description:'Test',severity:'Low',xpReward:0,gridWidth:8,gridHeight:8,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
+ const actor=initializeCombatants([pc],encounter,[]).find(c=>c.sourceCharacterId===pc.id)!;
+ assert.ok(actor);
  assert.equal(carriedItemCheckpointIssue([actor],expectedCarriedItems([pc])),undefined);
  assert.ok(carriedItemCheckpointIssue([{...actor,heldItemHands:{unknown:1}}],expectedCarriedItems([pc])));
  const drawn=changeOrdinaryHeldItem(actor,torch.id,true);assert.ok(drawn);assert.equal(drawn.freeHands,0);
@@ -127,7 +128,12 @@ import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/s
  assert.equal(treated.state.find(c=>c.id===p.id)?.conditions.find(c=>c.applicationId==='cast2')?.value,2);
  const preventiveMedic={...healer,level:8,feats:[...healer.feats,classifyImportedFeat('Preventative Treatment','Archetype',8)]};
  const preventative=preventativeTreatmentRequest('prevent-clumsy',preventiveMedic.id,p.id,'Clumsy');
- const prepared=dispatchCombatAction(initialCombatantSnapshot([preventiveMedic,p]),preventative,0,geometry,{next:()=>0.45}).snapshot;
+ const preventiveStart=initialCombatantSnapshot([preventiveMedic,p]);
+ const preventivePreview=previewBasicAction(preventiveStart,preventative,geometry);
+ assert.ok(preventivePreview.route==='resolver'&&preventivePreview.result.allowed,JSON.stringify(preventivePreview));
+ const preparation=dispatchCombatAction(preventiveStart,preventative,0,geometry,{next:()=>0.45});
+ const prepared=preparation.snapshot;
+ assert.ok(prepared.receipts.length,JSON.stringify(preparation));
  assert.equal(prepared.receipts[0]?.status,'completed');
  assert.equal(prepared.state[0].actionsRemaining,1);
  assert.ok(!prepared.receipts[0].events.some(e=>e.type==='check.degree'));
