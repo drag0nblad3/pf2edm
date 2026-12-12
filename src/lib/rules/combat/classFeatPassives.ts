@@ -12,6 +12,11 @@ const rows={
  tides:{id:'feats:P3eKgdsIVYhsFbYs',name:'Convergent Tides',classes:['magus'],level:2},
  swimmer:{id:'feats:epBOnfEDOd4V9mQ0',name:'Natural Swimmer',classes:['druid'],level:4},
  senses:{id:'feats:so4v9xjBFaoJ8EQs',name:'Supernatural Senses',classes:['barbarian'],level:4},
+ athleteRage:{id:'feats:sEWYOllJ6rYoXK4K',name:'Raging Athlete',classes:['barbarian'],level:4},
+ athletePanache:{id:'feats:tmGsnUkPv8SIhBgn',name:'Flamboyant Athlete',classes:['swashbuckler'],level:4},
+ wellVersed:{id:'feats:iX5HEqRImhKzfPR2',name:'Well-Versed',classes:['bard'],level:1},
+ fireResistance:{id:'feats:qbH9ns3HMYBxIvEQ',name:'Fire Resistance',classes:['druid'],level:4},
+ poisonResistance:{id:'feats:0lieFKdwgNVXep7u',name:'Poison Resistance',classes:['alchemist','druid'],level:2},
  shieldStride:{id:'feats:tHqlcgcxHXzqLHPZ',name:'Shielded Stride',classes:['fighter'],level:4},
 } satisfies Record<string,Grant>;
 const norm=(s:string)=>s.trim().toLowerCase();
@@ -19,11 +24,17 @@ const norm=(s:string)=>s.trim().toLowerCase();
  * reject legacy sheets solely because their source stamp is missing. */
 function owns(actor:Combatant,g:Grant):boolean{
  return actor.side==='pc'&&!actor.masterCombatantId&&actor.level>=g.level&&g.classes.includes(norm(actor.className??''))&&!isDniFeat(g.name,g.id)&&
- !!actor.feats?.some(f=>norm(f.name)===norm(g.name)&&f.level<=actor.level&&(f.category==='Class'||g.feature&&f.category==='Feature')&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===g.id));
+ !!actor.feats?.some(f=>norm(f.name)===norm(g.name)&&f.level<=actor.level&&(f.category==='Class'||g.feature&&f.category==='Feature')&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===g.id)&&(!f.sourceLink||f.sourceLink.documentId===g.id));
 }
 export function classFeatSaveModifiers(actor:Combatant,traits?:readonly string[],originTraits?:readonly string[]):NumericModifier[]{
- if(!owns(actor,rows.resilientMind)||!traits?.some(t=>norm(t)==='mental'))return [];
- return [{source:'Resilient Mind',type:'circumstance',value:originTraits?.some(t=>norm(t)==='undead')?2:1}];
+ const tags=new Set(traits?.map(norm)??[]),out:NumericModifier[]=[];
+ if(owns(actor,rows.resilientMind)&&tags.has('mental'))out.push({source:'Resilient Mind',type:'circumstance',value:originTraits?.some(t=>norm(t)==='undead')?2:1});
+ // Exact-source registry candidates and these legacy-sheet contributions use
+ // the same typed stack, so an admitted source cannot add its bonus twice.
+ if(owns(actor,rows.wellVersed)&&['auditory','illusion','linguistic','sonic','visual'].some(t=>tags.has(t)))out.push({source:'Well-Versed',type:'circumstance',value:1});
+ if(owns(actor,rows.fireResistance)&&tags.has('fire'))out.push({source:'Fire Resistance',type:'circumstance',value:1});
+ if(owns(actor,rows.poisonResistance)&&tags.has('poison'))out.push({source:'Poison Resistance',type:'status',value:1});
+ return out;
 }
 export const ignoresAlliedLesserCover=(actor:Combatant)=>owns(actor,rows.phalanx);
 export function ignoresClassFeatTerrain(actor:Combatant,tile:GridTile|undefined):boolean{
@@ -39,4 +50,12 @@ export function supernaturalSensesActive(actor:Combatant):boolean{
 }
 export function shieldedStrideActive(actor:Combatant):boolean{
  return owns(actor,rows.shieldStride)&&actor.shieldHeld===true&&actor.conditions.some(c=>c.name==='Shield Raised');
+}
+
+// Conditional alternate speeds are derived from the live land Speed once,
+// not persisted on the sheet or fed back through the speed modifier stack.
+export function classFeatAthleteSpeedFraction(actor:Combatant):number|undefined{
+ if((actor.skillRanks?.athletics??0)<4)return;
+ if(owns(actor,rows.athleteRage)&&actor.conditions.some(c=>c.name==='Raging'))return 1;
+ if(owns(actor,rows.athletePanache)&&actor.conditions.some(c=>c.name==='Panache'))return 0.5;
 }
