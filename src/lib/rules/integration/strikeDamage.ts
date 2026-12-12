@@ -17,6 +17,7 @@ import { liveWeaponTraitProfile,gravityWeaponDamage } from './weaponHistory';
 import { burnItAlchemicalFireBonus, applyBurnItPersistentFire } from '../../ancestryFeatEffects';
 import {collectOwnedWeaponSteps} from './weaponStepRules';
 import {ancestryCriticalPersistent} from '../../ancestryRangedStrikes';
+import {ancestryTargetDamage,ancestryMeleeCriticalPersistent} from '../../ancestryCombatPassives';
 import { collectStrikeDamageRiders,settleStrikeDamageRiders,ownedWeaponGroupPrecision } from '../imports/strikeDamageRiders';
 import { inheritedStrikeDamage } from '../imports/strikeFeatModifiers';
 import { stackModifiers } from '../resolution/modifiers';
@@ -47,6 +48,8 @@ export interface StrikeDamageOptions {
  furiousFinish?:boolean;
  extraDice?:number; statusDamageBonus?:number; unitedAssault?:boolean; mapOverride?:number; bonusPrecisionDice?:number; weaponHistoryTurnId?:string;
  extraSpellDamage?:{formula:string;type:string;persistent?:DamageComponent};
+ /** Actual action-local lethality; default is the weapon's published trait. */
+ nonlethal?:boolean;
 }
 /** Preserve the board's damage rules, returning a plan rather than mutating
  * combatants or applying damage. Critical specialization and defensive
@@ -109,6 +112,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       {source:'feat:point-blank-stance',type:'circumstance',value:pointBlankDamage(attacker,target,weapon)},
       {source:'feat:united-assault',type:'circumstance',value:options?.unitedAssault?unitedAssaultBonus(attacker,target):0},
       ...inherited.candidates,
+      ...ancestryTargetDamage(attacker,target,baseProfile.count),
       ...(!weapon.isRanged?dockhandSwigModifiers(attacker,'melee-damage'):[]),
     ]);
     baseDmg += damageModifiers.total;
@@ -187,6 +191,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     if(cascade)extraPackets.push({amount:cascade.amount*immediateMultiplier,type:cascade.type});
     const intrinsicPersistent=isCrit?ancestryCriticalPersistent(attacker,weapon,baseProfile.count)??weapon.critPersistentDamage:undefined;
     if(intrinsicPersistent)persistentOnHit.push({...intrinsicPersistent,category:'persistent'});
+    if(isCrit)persistentOnHit.push(...ancestryMeleeCriticalPersistent(attacker,weapon,baseProfile.count,!(options?.nonlethal??traitsLower.includes('nonlethal'))));
     const inheritedRiders=collectStrikeDamageRiders(attacker,target,weapon,combatants,{critical:isCrit,offGuard:isOffGuard,tileMap:options?.tileMap});
     const riders=settleStrikeDamageRiders(inheritedRiders.riders,isCrit,roll,weapon.damageType,criticalImmune,options?.riderAlterations);
     baseDmg+=riders.precision;
