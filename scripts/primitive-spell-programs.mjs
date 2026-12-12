@@ -1,3 +1,4 @@
+import {conditionOnlyProgramRow} from './primitive-spell-condition-only.mjs';
 import {specialSpellProgramRow} from './primitive-spell-special-modes.mjs';
 import {compileLinkedModifiers} from './primitive-spell-linked-modifiers.mjs';
 import {combinedVitalityDefenseRow,actionTargetHealingRow} from './primitive-spell-combined-vitality.mjs';
@@ -72,7 +73,7 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   if(review.target==='area'&&review.areaConditionOnly===true){
    const area=sys.area,save=sys.defense?.save,ranked=review.rankedSaveBranches,ah=review.areaHeightening;
    const validAreaHeightening=ah&&area?.type==='cone'&&Number.isSafeInteger(ah.rank)&&ah.rank>baseRank&&ah.rank<=10&&Number.isSafeInteger(ah.value)&&ah.value>area.value&&sys.heightening?.type==='fixed'&&JSON.stringify(sys.heightening.levels)===JSON.stringify({[ah.rank]:{area:{type:area.type,value:ah.value}}});
-   requireThat(area&&['burst','cone','line','emanation'].includes(area.type)&&Number.isSafeInteger(area.value)&&area.value>0&&!area.details&&sys.target.value===''&&[1,2,3].includes(cost)&&(area.type==='burst'?rangeFt>0&&sys.range.value===rangeFt+' feet':sys.range.value==='')&&!attack&&save?.basic===false&&['fortitude','reflex','will'].includes(save.statistic)&&!sys.duration?.value&&!sys.duration?.sustained&&!sys.requirements&&!Object.keys(sys.damage??{}).length&&(!sys.heightening&&!ah||validAreaHeightening)&&!Object.keys(sys.overlays??{}).length,'Unsupported condition-only area source');
+   requireThat(area&&['burst','cone','line','emanation'].includes(area.type)&&Number.isSafeInteger(area.value)&&area.value>0&&!area.details&&sys.target.value===''&&[1,2,3].includes(cost)&&(area.type==='burst'?rangeFt>0&&sys.range.value===rangeFt+' feet':sys.range.value==='')&&!attack&&save?.basic===false&&['fortitude','reflex','will'].includes(save.statistic)&&(!sys.duration?.value||review.degreeDuration===true&&sys.duration.value==='1 or more rounds (see below)'&&degrees.some(d=>review.saveBranches?.[d]?.some(leaf=>leaf.input?.name==='Stunned'&&leaf.input?.value===null&&leaf.input?.duration?.unit==='round')))&&!sys.duration?.sustained&&!sys.requirements&&!Object.keys(sys.damage??{}).length&&(!sys.heightening&&!ah||validAreaHeightening)&&!Object.keys(sys.overlays??{}).length,'Unsupported condition-only area source');
    requireThat(!review.areaRecipients||review.areaRecipients==='enemies'&&/Foes in the area must attempt/.test(sys.description.value),'Unsupported condition area recipients');
    requireThat(!ranked||Number.isSafeInteger(ranked.rank)&&ranked.rank>baseRank&&ranked.rank<=10&&sys.description.value.includes('Heightened ('+ranked.rank+'th)'),'Uncorroborated condition area heightening');
    const profiles={};
@@ -102,7 +103,7 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   }
   const special=specialSpellProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram,formulaParts,sharedSaveSteps);
   if(special){rows.push(special);continue;}
-  requireThat([1,2,3].includes(cost)&&Number.isSafeInteger(rangeFt)&&rangeFt>0&&(sys.range.value===rangeFt+' feet'||sys.range.value==='touch'&&!!(review.receiptTemporaryHp||review.damageBranches&&review.target==='enemy'&&!attack))&&(['1 creature','1 willing creature'].includes(sys.target.value)||['1 creature that is undead or otherwise has void healing','1 living creature'].includes(sys.target.value)&&review.target==='enemy')&&['enemy','ally'].includes(review.target)&&!!review.check===attack,'Unsupported reviewed target or check profile');
+  requireThat([1,2,3].includes(cost)&&Number.isSafeInteger(rangeFt)&&rangeFt>0&&(sys.range.value===rangeFt+' feet'||sys.range.value==='touch'&&!!(review.receiptTemporaryHp||review.immunityDuration&&review.allDegreeImmunity&&review.target==='enemy'&&!attack||review.damageBranches&&review.target==='enemy'&&(!attack||review.check?.input?.rangeMode==='melee'&&sys.description.value.includes('melee spell attack'))))&&(['1 creature','1 willing creature'].includes(sys.target.value)||['1 creature that is undead or otherwise has void healing','1 living creature','1 undead creature'].includes(sys.target.value)&&review.target==='enemy')&&['enemy','ally'].includes(review.target)&&!!review.check===attack,'Unsupported reviewed target or check profile');
   const save=sys.defense?.save;
   requireThat(!!save===!!(review.saveBranches||review.damageBranches&&!attack||review.receiptTemporaryHp)&&(!save||!attack&&['fortitude','reflex','will'].includes(save.statistic)), 'Unsupported reviewed save');
   const packets=Object.values(sys.damage??{}),increments=Object.values(sys.heightening?.damage??{}),interval=sys.heightening?.interval;
@@ -124,22 +125,11 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
    for(let rank=baseRank;rank<=end;rank++){
     const steps=groupedDamageProgram(review,sys,rank,check,requireThat,formulaParts,degrees);if(review.lightCounteraction==='ray')steps.push({primitive:'effect.counteract-light',input:{geometry:'ray'}});checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
    }
-   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...rangeMeta,...(review.lightCounteraction?{lightCounteraction:review.lightCounteraction}:{}),...(review.conditionalDice?{conditionalDice:true}:{}),...(review.manualConditionRemoval?{manualConditionRemoval:true}:{}),...(review.manualFollowups?{manualFollowups:review.manualFollowups}:{})});
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...rangeMeta,...(review.lightCounteraction?{lightCounteraction:review.lightCounteraction}:{}),...(review.conditionalDice?{conditionalDice:true}:{}),...(review.groupedTimedModifiers?{groupedTimedModifiers:true}:{}),...(review.manualConditionRemoval?{manualConditionRemoval:true}:{}),...(review.manualFollowups?{manualFollowups:review.manualFollowups}:{})});
    continue;
   }
   const tail=review.linkedModifiers?compileLinkedModifiers(review,effects,sys,requireThat):review.after??[];
-  if(!packets.length){
-   requireThat(save&&!save.basic&&review.saveBranches&&!review.linkedModifiers&&!increments.length,'No reviewed immediate program');
-   const profiles={};
-   if(review.allDegreeImmunity)requireThat(!sys.duration?.value&&!sys.heightening&&sys.description.value.includes('temporarily immune for 1 minute')&&/permanently\./.test(sys.description.value)&&review.saveBranches.criticalFailure?.length===1&&review.saveBranches.criticalFailure[0].input?.duration===null,'Uncorroborated immunity or permanent condition review');
-   for(let rank=baseRank;rank<=end;rank++){
-    const steps=saveProgram(save,review.saveBranches);
-    if(review.allDegreeImmunity)steps.push({primitive:'composition.immunity-window',input:{recipient:'recipient',sourceBinding:'owning-spell',duration:{value:1,unit:'minute'},outcomePolicy:'all-degrees'}});
-    checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
-   }
-   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...(th?{targetHeightening:th}:{}),...(review.allDegreeImmunity?{allDegreeImmunity:true}:{})});
-   continue;
-  }
+  if(!packets.length){rows.push(conditionOnlyProgramRow(s,review,{baseRank,end,cantrip,cost,rangeFt,focus,traits,rangeMeta,th,save,increments},requireThat,checkProgram,saveProgram));continue;}
   requireThat(packets.length===1&&increments.length===1&&Number.isSafeInteger(interval)&&interval>0,'Expected one structured scalable packet');
   const p=packets[0],healing=p.kinds.length===1&&p.kinds[0]==='healing';
   requireThat((healing||p.kinds.length===1&&p.kinds[0]==='damage')&&!p.category&&!p.applyMod&&!p.materials?.length&&!(healing&&attack),'Unsupported native packet');
