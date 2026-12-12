@@ -28,7 +28,11 @@ export function planDowntimeProject(campaign:CampaignState,pcId:string,kind:Down
   return plan?current=>settleLearnSpell(current,plan):undefined;
  }
  if(kind==='Crafting'){
-  const plan=prepareCraftingProject(campaign,pcId,description,days,roll,timestamp);
+  let sourceId=description,quantity=1;
+  if(description.startsWith('[')){
+   try{const payload:unknown=JSON.parse(description);if(!Array.isArray(payload)||payload.length!==2||typeof payload[0]!=='string'||!Number.isSafeInteger(payload[1]))return;[sourceId,quantity]=payload;}catch{return;}
+  }
+  const plan=prepareCraftingProject(campaign,pcId,sourceId,days,roll,timestamp,quantity);
   return plan?current=>settleCraftingProject(current,plan):undefined;
  }
  if(kind==='Retraining'){
