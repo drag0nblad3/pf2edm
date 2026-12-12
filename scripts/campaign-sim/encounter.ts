@@ -104,7 +104,7 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
       request=moveRequest(id(),actor.id,mode,d.destX,d.destY);
      }else if(d.type!=='end'){
       request=nativeEnemyDecisionRequest(id(),actor,d);
-      if(!request)return report('blocked','Enemy decision lacks native request: '+d.type);
+      if(!request){const ab=d.type==='ability'&&d.abilityIndex!==undefined?actor.abilities?.[d.abilityIndex]:undefined;return report('blocked','Enemy decision lacks native request: '+d.type+(ab?' ('+ab.name+', '+ab.type+')':''));}
      }
     }else{
      const g=geometry.strike!;
