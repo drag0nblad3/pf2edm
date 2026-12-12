@@ -99,7 +99,8 @@
       "src/lib/rules/integration/basicCombatActions.ts: canonical action ID",
       "src/lib/compendium/spellRules.ts: Haste grant",
       "src/lib/rules/integration/combatActionDebit.ts: revalidate current action permission when committing a planned payment",
-      "src/lib/rules/integration/conditionRecoveryActions.ts: Retch uses its canonical action ID"
+      "src/lib/rules/integration/conditionRecoveryActions.ts: Retch uses its canonical action ID",
+      "src/lib/rules/integration/timedConsumableEffects.ts: owned dose grants restricted Quickened condition"
     ],
     "testCandidate": "tests/rules-effects-recovery.test.ts"
   },
@@ -601,7 +602,8 @@
     "testCandidate": "tests/rules-numerics.test.ts",
     "integrationEvidence": [
       "src/lib/damagePackets.ts: resolveDamagePackets delegates ordinary damage to mitigateDamage",
-      "src/lib/rules/imports/monsterDamageDefenses.ts: reviewed conditional defenses delegate to mitigateDamage"
+      "src/lib/rules/imports/monsterDamageDefenses.ts: reviewed conditional defenses delegate to mitigateDamage",
+      "src/lib/rules/integration/timedConsumableEffects.ts: live dose resistances and weaknesses projected by damagePackets.ts"
     ]
   },
   {
