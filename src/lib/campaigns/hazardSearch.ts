@@ -1,4 +1,4 @@
-import {classFeatHazardSearch} from '../rules/combat/classFeatPassives';
+import {classFeatHazardSearch,classFeatTrapDisableRank} from '../rules/combat/classFeatPassives';
 import {ownedArchetypeGrant} from '../rules/imports/archetypeGrants';
 import {conditionModifiers,conditionRestrictions,effectiveConditions} from '../rules/effects/conditions';
 import {projectCombatConditions} from '../rules/integration/combatConditionProjection';
@@ -146,12 +146,15 @@ export function prepareHazardDisable(scene:ExplorationScene,state:SearchState,pc
  const effects=hazardEffects(pc,conditions),names=effectiveConditions(effects);
  if(['blinded','deafened','fascinated','confused','fleeing','controlled','grabbed','immobilized'].some(name=>names.has(name))||conditionRestrictions(effects,{id:'disable-a-device',traits:['manipulate']}).length)return;
  const current=stateFor(area,state),stat=pc.skills?.thievery;
- if(current?.phase!=='discovered'||!stat||![0,2,4,6,8].includes(stat.profRank)||stat.profRank<area.hazard.disable.minimumRank||
+ if(current?.phase!=='discovered'||!stat||![0,2,4,6,8].includes(stat.profRank)||
   area.hazard.disable.statistic!=='thievery')return;
+ const traits=archive.records[area.placement.sourceId as keyof typeof archive.records]?.system.traits.value as readonly string[];
+ const rank=classFeatTrapDisableRank({...pc,side:'pc'},traits,stat.profRank);
+ if(rank<area.hazard.disable.minimumRank)return;
  const toolkit=ownedToolkit([pc],'thievery');if(!toolkit)return;
  const modifier=toolkitCheckModifier({...pc,persistentConditions:[...(conditions[pc.id]??pc.persistentConditions??[])]},'thievery',toolkit);
  if(!Number.isSafeInteger(modifier))return;
- return {area,current,actor:{id:pc.id,currentHp:pc.currentHp,statistic:'thievery' as const,rank:stat.profRank,modifier}};
+ return {area,current,actor:{id:pc.id,currentHp:pc.currentHp,statistic:'thievery' as const,rank,modifier}};
 }
 /** Caller must publish resulting state with the elapsed action time and
  * critical-failure transaction. No live UI admission before the native
