@@ -2,7 +2,7 @@
 
 **Decision** — Keep the bounded mechanics. No new whole-feat DNI decisions. The existing Consult the Spirits (Rivethun Emissary) `feats:8cy4XIaSoL3UtpFq` exclusion covers open-ended questions, not the dedication or its focus spell. Never turn arbitrary questions into a generated answer or silently substitute a canned one.
 
-Reviewed against the pinned PF2e archive at `7d3884d3ef44`, [DNI register](../src/data/compendium/content-dni.json), [scan](INTEGRABILITY_SCAN.md) and [primitive inventory](MASTER_PRIMITIVE_INVENTORY.md). Scope is the residual work in #743, including the related already-registered options. This is a design review. Rows describe required behavior, not new registrations or executable coverage.
+Reviewed against the pinned PF2e archive at `7d3884d3ef44`, [DNI register](../src/data/compendium/content-dni.json), [scan](INTEGRABILITY_SCAN.md) and [primitive inventory](https://github.com/drag0nblad3/pf2edm/blob/automation-reports/docs/MASTER_PRIMITIVE_INVENTORY.md). Scope is the residual work in #743, including the related already-registered options. This is a design review. Rows describe required behavior, not new registrations or executable coverage.
 
 Of 68 distinct records, 54 were unflagged, nine suspect, three flagged for a ruling, one likely not integrable and one already DNI. The high-risk scan hit for Bond with Spirit reflects missing state and social language. A persisted relationship with an explicit willing target is bounded. Venture-Gossip uses a fixed week of downtime. Use published dragon choices and ordinary scent distance unless an authored variation exists. None of these requires inventing a narrative response.
 
@@ -14,7 +14,7 @@ The shared archetype check modifier collector now binds Dragon Disciple to sleep
 
 Bind each source to the exact feat and required dedication, acquired level, current actor and legal choices. Keep DNI filtering before selection and grant expansion. Build ordered descriptors for the existing ActionResolver and EffectRegistry. Feed check and damage results to consumers by event identity. Persist choices, remaining uses, effect owner, expiry and unresolved child step through the existing save path. Reject missing authority before spending. After a committed child, recheck legality against live state and never replay the paid step.
 
-Use [native factories](MASTER_PRIMITIVE_INVENTORY.md#native-primitive-factories) only where their input domains match. A source binding, an extension to a shared contract and a campaign fact are separate tasks. The proposed capabilities below are not new operation IDs.
+Use [native factories](https://github.com/drag0nblad3/pf2edm/blob/automation-reports/docs/MASTER_PRIMITIVE_INVENTORY.md#native-primitive-factories) only where their input domains match. A source binding, an extension to a shared contract and a campaign fact are separate tasks. The proposed capabilities below are not new operation IDs.
 
 | Existing route | Missing or conditional capability | First proof |
 |---|---|---|
