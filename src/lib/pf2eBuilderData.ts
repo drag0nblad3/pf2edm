@@ -476,7 +476,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     if(source)weapons.push(mundaneWeaponProfile({...unarmed,id:key,name,die,damageType,traits:['Agile','Finesse','Unarmed']},
       'wpn-b-'+source.sourceId,cls.name,lvl,mods,naturalRank,isThief));
   }
-  weapons.push(...heritageNaturalWeapons(anc.name,heritage.name,lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief));
+  weapons.push(...heritageNaturalWeapons(anc.name,heritage.name,lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief,feats));
 
   const versatile=resolveVersatileChoices(heritage.name,feats,draft.versatileChoices);
   if(iruxiClawUpgrade(feats,lvl,anc.name.toLowerCase(),versatile.choices.iruxiArmaments)){
