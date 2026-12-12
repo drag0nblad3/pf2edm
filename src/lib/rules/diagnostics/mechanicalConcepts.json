@@ -1114,7 +1114,18 @@
   },
   {
     "id": "movement.difficult-terrain",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/temporaryBattlefieldTerrain.ts",
+      "symbol": "temporaryTerrainMovementKeys"
+    },
+    "testCandidate": "tests/character-advancement-necromancer-grave-spells.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/ownedDestructionTerrain.ts: fixed destroyed token cell bound to existing temporary terrain grant",
+      "src/lib/rules/integration/thrallCommands.ts: explicit sacrifice choice and deterministic receipt replay",
+      "src/lib/rules/combat/reachability.ts: shared terrain movement projection",
+      "src/lib/rules/integration/turnBoundary.ts: terrain duration lifecycle"
+    ]
   },
   {
     "id": "movement.fall",
