@@ -312,6 +312,8 @@ export interface SqueezePassage {
   largestSqueezableSize?:'Tiny'|'Small'|'Medium'|'Large'|'Huge'|'Gargantuan';
 }
 export interface ExplorationHotspot {
+  /** Published traits of the specific creature receiving this check. */
+  targetTraits?:string[];
   timeMinutes?:number;
   /** Explicit native action context for a scene-specific check. Never inferred from prose. */
   checkAction?: 'climb' | 'force-open-pry' | 'disable-a-device' | 'pick-a-lock' | 'make-impression' | 'make-impression-noble' | 'impersonate-simple' | 'impersonate-noble-simple' | 'gather-information' | 'request' | 'coerce' | 'lie' | 'sense-motive' | 'perform' | 'identify-magic' | 'identify-magic-item' | 'decipher-writing' | 'track' | 'track-settlement' | 'recall-knowledge-ancient-history';

@@ -1,3 +1,5 @@
+import {ancestryFlight} from '../combat/ancestryFlight';
+import {roundUseIssue} from './abilityResources';
 import {combatTerrainRoster,planTemporaryTerrainDamage} from './temporaryBattlefieldTerrain';
 import {isPrototypeConstruct,constructDebitAllowed,actsOnOwnerTurn,constructClimbSpeed,ownedConstructClimb,ownedConstructFly} from './constructCompanion';
 import {reviewedSwimTurn} from '../combat/waterMovement';
@@ -43,6 +45,9 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   if(restrictions.length)return {route:'rejected',reason:restrictions.map(r=>r.reason).join('; ')};
   if(actor.mountedOnId)return {route:'rejected',reason:'Mounted rider cannot move independently'};
   const {encounter,tileMap}=geometry;
+  const burst=mode==='fly'&&ancestryFlight(actor);
+  if(burst&&!paidResolution&&(!geometry.strike||roundUseIssue(actor,burst.key,{encounterId:encounter.id,round:geometry.strike.round})))
+    return {route:'rejected',reason:burst.name+' requires an unused round activation'};
   const jumping=mode==='leap'||mode==='quick_jump'||mode==='long_jump';
   const constructClimb=mode==='climb'&&constructClimbSpeed(actor)!==undefined;
   const nativeClimb=mode==='climb'&&reviewedClimbSpeed(actor)!==undefined;

@@ -62,6 +62,11 @@ export function authoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet
   return [{source:'feats:vuApM8xHOZs4o6oS',type:'circumstance',value:2}];
  if(h.checkAction==='recall-knowledge-ancient-history'&&h.isSecret===true&&actionRequirements[h.checkAction].skills.includes(skill)&&ownedArchetypeGrant({...actor,side:'pc'},'archaeologist'))
   return [{source:'feats:PRKe5rWYZMZgEpFU',type:'circumstance',value:1}];
+ if(skill==='diplomacy'&&(h.checkAction==='make-impression'||h.checkAction==='make-impression-noble')&&
+    h.targetTraits?.some(t=>['beast','fey','kami'].includes(t.trim().toLowerCase()))){
+  const oath=ownedArchetypeGrant({...actor,side:'pc'},'sacredWilds');
+  if(oath)return [{source:oath.sourceId,type:'circumstance',value:2}];
+ }
  const normal=h.checkAction==='make-impression-noble'?'diplomacy':h.checkAction==='impersonate-noble-simple'?'deception':undefined;
  return skill===normal&&(actor.skills?.society?.profRank??0)>=2&&ownsActionSource(actor,courtly.source)
   ?[{source:courtly.source,type:'circumstance',value:1}]:[];
