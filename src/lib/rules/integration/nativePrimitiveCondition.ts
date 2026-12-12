@@ -63,7 +63,8 @@ function policy(v:unknown){
  const condition={name:v.name,...(v.value===null?{}:{value:v.value})} as ConditionInstance;
  // Reuse the existing explicit-outcome condition validation, including
  // valued/unvalued rules; do not create a separate condition taxonomy.
- if(!validSpellOutcomeCondition(condition))return;
+ // Validate the unvalued Stunned form only when a real, bound finite clock exists.
+ if(!validSpellOutcomeCondition(v.name==='Stunned'&&v.value===null&&turnTemplate(v.duration)?{...condition,durationRounds:1,expiresOn:'caster',expiresAt:'start'}:condition))return;
  return {recipient:v.recipient as 'origin'|'recipient',conditionId:v.conditionId,carryHpLoss:v.carryHpLoss===true,duration:v.duration as DurationTemplate|undefined,lifetime:linkedLifetime(v.lifetime)?v.lifetime:undefined,condition:{...condition,...(v.name==='Sickened'?{spellDC:v.recoveryDC as number}:{}),...(validCounteractTarget(v.counteractTarget)?{counteractTarget:structuredClone(v.counteractTarget)}:{}),...(v.hostileExpiry?{sourceHostilityExpiry:v.hostileExpiry as 'recipient'|'recipient-or-allies'}:{}),...(v.interactRecovery==='self'?{interactRecovery:'self' as const}:{})}};
 }
 export function bindReviewedConditionOperation(op:PrimitiveOperation,authority:NativeConditionReview,hasClock:boolean,lifetimeProducer?:PrimitiveOperation):ReturnType<PrimitiveNativeContract<Combatant[],NativeConditionReview>['bind']>{
