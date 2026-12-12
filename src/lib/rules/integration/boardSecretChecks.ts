@@ -193,7 +193,7 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
       // RAW: one secret Perception roll, separately compared to each DC.
       const natural=rollD20();
       for (const foe of hiddenFoes) {
-        const sought={distanceFt:getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,foe.x,foe.y,foe.zFt),state:detectionFor(foe.conditions,activeCombatant.id)};
+        const sought={distanceFt:getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,foe.x,foe.y,foe.zFt),state:detectionFor(foe.conditions,activeCombatant.id),traits:foe.traits};
         const imprecise=impreciseArchetypeSense(activeCombatant,foe,tileMap);
         const onlyImprecise=preciseSight?.(activeCombatant,foe)===false;
         if(onlyImprecise&&!imprecise&&(activeCombatant.conditions.some(c=>c.name==='Deafened')||checkCreatureLine(activeCombatant,foe,tileMap,15).blocked))continue;
