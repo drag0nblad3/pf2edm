@@ -35,6 +35,7 @@ import { heritageSaveModifiers, heritageSaveDegree, heritageManeuverDefense, her
 import { ancestryFeatSaveDegree, ancestrySourceCheckModifiers, ancestryIllusionModifiers, dragonsPresenceDemoralizeModifier, versatileFeatSaveModifiers } from '../../ancestryFeatEffects';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from '../imports/inheritedCheckEffects';
 import {reviewedAncestrySaveModifiers,reviewedAncestrySaveDegree,ancestryWillDefenseModifiers} from '../../ancestrySaveRules';
+import {ancestryEscapeModifiers} from '../../ancestryCombatPassives';
 import { monsterEffectSaveModifiers, monsterWillDefenseModifiers, type MonsterWillDefenseAction } from '../imports/monsterSaveModifiers';
 import { wornSaveModifiers,type WornDefenseContext } from '../imports/wornSaveModifiers';
 import {wornSkillModifiers,type WornCheckContext} from '../imports/wornItemModifiers';
@@ -80,7 +81,7 @@ export function resolveCombatSkillCheck(
   extra: readonly NumericModifier[] = [], action?: ContextualFeatAction|'rolled-skill'|'identify-magic'|'decipher-writing'|'recall-knowledge',
   actionScope?:string,
 ) {
-  const {base:rawBase,candidates}=combatStatisticCandidates(c,skill,[...combatConditionCandidates(c,skillPenaltyTag(skill)),...timedConsumableSkillModifiers(c.conditions,skill,actionScope??action)],[...extra,...(action?armorSkillCandidates(c.armorCheck,c.playerAttributes?.str,skill):[]),...(skill==='athletics'?heritageAthleticsModifiers(c,actionScope??action):[]),...(['arcana','nature','occultism','religion'].includes(skill)?heritageMagicSkillModifiers(c,action):[]),...liveCompiledModifiers(c,skill),...(skill==='athletics'?songOfStrengthModifiers(c):[]),{source:'feat:adrenaline-rush',type:'status',value:adrenalineRushBonus(c,skill,action)},...(['deception','diplomacy','intimidation'].includes(skill)?[{source:'Regalia implement',type:'circumstance' as const,value:heldImplementBonus(c,'regalia')}]:[])],{action:actionScope??action});
+  const {base:rawBase,candidates}=combatStatisticCandidates(c,skill,[...combatConditionCandidates(c,skillPenaltyTag(skill)),...timedConsumableSkillModifiers(c.conditions,skill,actionScope??action)],[...extra,...(action?armorSkillCandidates(c.armorCheck,c.playerAttributes?.str,skill):[]),...(skill==='athletics'?heritageAthleticsModifiers(c,actionScope??action):[]),...(['athletics','acrobatics'].includes(skill)?ancestryEscapeModifiers(c,actionScope??action):[]),...(['arcana','nature','occultism','religion'].includes(skill)?heritageMagicSkillModifiers(c,action):[]),...liveCompiledModifiers(c,skill),...(skill==='athletics'?songOfStrengthModifiers(c):[]),{source:'feat:adrenaline-rush',type:'status',value:adrenalineRushBonus(c,skill,action)},...(['deception','diplomacy','intimidation'].includes(skill)?[{source:'Regalia implement',type:'circumstance' as const,value:heldImplementBonus(c,'regalia')}]:[])],{action:actionScope??action});
   const projected=projectCombatTemporarySkill(c,skill,rawBase),base=projected?.base??rawBase,rank=projected?.rank??c.skillRanks?.[skill];
   // Explicit rolled skill checks only; the compatibility accessor also feeds DCs.
   const proficiency=action&&action!=='recall-knowledge'&&c.side==='pc'&&c.skills[skill]!==undefined?
