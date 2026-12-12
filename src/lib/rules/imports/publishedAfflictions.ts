@@ -68,6 +68,7 @@ const lowVenoms=[
  {"rootId":"pathfinder-monster-core:Rr1u6WvZEdPw1s6v","itemId":"We6LladGR4C687q0","slug":"reefclaw-venom","strikeId":"oGR3hLNhUlAR66Kw","name":"Reefclaw Venom","level":1,"dc":17,"rounds":4,"text":"Saving Throw @Check[fortitude|dc:17]\n\n\nMaximum Duration 4 rounds\n\nStage 1 @Damage[1d6[poison]] damage and Enfeebled 1 (1 round)\n\nStage 2 @Damage[1d6[poison]] damage and Enfeebled 2 (1 round)","stages":[["d6","enfeebled"],["d6","enfeebled-2"]],"attackEffects":["grab","reefclaw-venom"]},
  {"rootId":"pathfinder-monster-core:9wNjq9BirBoxyJVH","itemId":"WhTbPOtlxlYvCpJ6","slug":"homunculus-poison","strikeId":"ICjSF2djJxtdnASi","name":"Homunculus Poison","level":0,"dc":15,"rounds":6,"text":"A homunculus has one dose of poison in a reservoir in its head. It can refill this poison from its reserves with an Interact action\n\nSaving Throw @Check[fortitude|dc:15]\n\n\nMaximum Duration 6 rounds\n\nStage 1 @Damage[1d6[poison]] and Enfeebled 1 (1 round).","stages":[["d6","enfeebled"]]},
  {"rootId":"pathfinder-monster-core:qDTbixJDMopR0ixh","itemId":"WhTbPOtlxlYvCpJ6","slug":"homunculus-poison","strikeId":"ICjSF2djJxtdnASi","name":"Homunculus Poison","level":0,"dc":15,"rounds":6,"text":"A homunculus has one dose of poison in a reservoir in its head. It can refill this poison from its reserves with an Interact action\n\nSaving Throw @Check[fortitude|dc:15]\n\n\nMaximum Duration 6 rounds\n\nStage 1 @Damage[1d6[poison]] and Enfeebled 1 (1 round).","stages":[["d6","enfeebled"]]},
+ {"rootId":"pathfinder-monster-core-2:V96EY8vLy7alnun9","itemId":"wrisTXltKN2ggF1B","slug":"mandragora-venom","strikeId":"xqB9FvxJUsDUDs15","name":"Mandragora Venom","level":4,"dc":21,"rounds":6,"text":"Saving Throw @Check[fortitude|dc:21]\nMaximum Duration 6 rounds\n\nStage 1 @Damage[1d6[poison]] damage and Stupefied 1 (1 round)\n\nStage 2 1d6 poison damage, @UUID[Compendium.pf2e.conditionitems.Item.Confused], and stupefied 1 (1 round)\n\nStage 3 @Damage[2d6[poison]] damage, confused, and and stupefied 1 (1 round)","stages":[["d6","stupefied"],["d6","confused","stupefied"],["2d6","confused","stupefied"]]},
 ] as const;
 export const homunculusReservoirRoots=["pathfinder-monster-core:9wNjq9BirBoxyJVH","pathfinder-monster-core:qDTbixJDMopR0ixh"] as readonly string[];
 export const isHomunculusReservoir=(rootId:string,weaponId:string)=>homunculusReservoirRoots.includes(rootId)&&weaponId==='ICjSF2djJxtdnASi';
@@ -75,7 +76,8 @@ export const isLowVenomRoot=(rootId:string)=>lowVenoms.some(s=>s.rootId===rootId
 function lowVenomReview(s:typeof lowVenoms[number]):ReviewedAfflictionOperations{
  const ids=[...new Set<string>(s.stages.flat())];
  const operations:ReviewedAfflictionOperations['operations']=ids.map(effectId=>{
-  if(/^d[468]$/.test(effectId))return {effectId,kind:'damage',formula:'1'+effectId,damageType:'poison'};
+  if(/^(?:[1-9]\d*)?d[468]$/.test(effectId))return {effectId,kind:'damage',formula:effectId.startsWith('d')?'1'+effectId:effectId,damageType:'poison'};
+  if(effectId==='confused')return {effectId,kind:'condition',conditionId:effectId,name:'Confused'};
   const ranked=/^(clumsy|enfeebled|stupefied)(-2)?$/.exec(effectId);
   if(ranked){const conditionId=ranked[1];return {effectId,kind:'condition',conditionId,name:conditionId==='clumsy'?'Clumsy':conditionId==='enfeebled'?'Enfeebled':'Stupefied',value:ranked[2]?2:1};}
   if(effectId==='off-guard'||effectId==='fatigued')return {effectId,kind:'condition',conditionId:effectId,name:effectId==='off-guard'?'Off-Guard':'Fatigued'};

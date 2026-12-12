@@ -1,10 +1,11 @@
 import {chooseRefill} from '../integration/enemyEquipmentRecovery';
+import {elbowGripCondition,enemyRegripWeapon} from '../integration/enemyEquipmentRecovery';
 import {scamperReachableCells,planScamperMove} from '../integration/ancestryActions';
 import {ownsMonsterScamper} from '../integration/publishedScamper';
 import {choosePublishedStrikeSeries,type StrikeSeriesSelection} from '../integration/publishedStrikeSeries';
 import {chooseRadialFollowup} from '../integration/radialStrikeFollowup';
 import {chooseEnemyWeaponParry} from '../integration/weaponParryAction';
-import {enemyAbilityIssue,enemyMendingTargets,areaCatchesAlly,debuffTarget} from './enemyAbilityLimits';
+import {enemyAbilityIssue,enemyMendingTargets,areaAimAcceptable,debuffTarget} from './enemyAbilityLimits';
 import {canNativeEnemyRetch} from '../integration/enemyRetch';
 import {chooseEnemyPickup,chooseEnemyPickupApproach,enemyPhysicalLanding} from '../integration/enemyPhysicalPickup';
 import type {PhysicalGroundCell} from '../integration/physicalGroundInventory';
@@ -106,14 +107,14 @@ export function decideEnemyAction(
     return {type:'end'};
   }
 
-  if (getConditionValue(enemy, 'Disarmed') >= 2 && enemy.actionsRemaining >= 1) {
+  if ((getConditionValue(enemy, 'Disarmed') >= 2||enemy.conditions.some(elbowGripCondition)&&!!enemyRegripWeapon(enemy)) && enemy.actionsRemaining >= 1) {
     return { type: 'regrip' };
   }
 
   const pickup=chooseEnemyPickup(enemy,allCombatants,nativeGeometry)??chooseEnemyPickupApproach(enemy,allCombatants,nativeGeometry);if(pickup)return pickup;
 
   const liveParty = allCombatants.filter(
-    (c) => c.side === 'pc' && !c.defeated && !hasCondition(c, 'Dying') && !(c.currentHp===0&&hasCondition(c,'Unconscious'))
+    c=>c.side==='pc' && !c.mergedFamiliar && !c.defeated && !hasCondition(c, 'Dying') && !(c.currentHp===0&&hasCondition(c,'Unconscious'))
   );
   const livePcs=liveParty.filter(c=>packTargetKnown(enemy,c));
   if(livePcs.length===0&&liveParty.length&&nativeGeometry?.strike&&!packSeekIssue(enemy,nativeGeometry.strike))return {type:'pack-seek'};
@@ -208,7 +209,7 @@ export function decideEnemyAction(
           const plan=planMonsterSpellTargets(enemy,ab.spell,allCombatants,encounter,tileMap);
           if(plan)return {type:'ability',abilityIndex:i,targetId:plan.aimTargetId??plan.targets[0]?.id};
         }
-        if(ab.type==='aoe'&&!areaCatchesAlly(enemy,ab,nearestPc,allCombatants)&&distToNearest<=(ab.rangeFt??25)&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,nearestPc.id))
+        if(ab.type==='aoe'&&areaAimAcceptable(enemy,ab,nearestPc,allCombatants)&&distToNearest<=(ab.rangeFt??25)&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,nearestPc.id))
           return {type:'ability',abilityIndex:i,targetId:nearestPc.id};
         if (ab.type === 'debuff') {
           const target=debuffTarget(enemy,ab,i,sortedByDist,encounter,tileMap,round??1,lightSources,darknessZones);

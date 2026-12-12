@@ -31,7 +31,7 @@ export function restorativeEligible(state:readonly Combatant[],actorId:string,ma
  if(!pair)return false;
  const {fam,owner}=pair;
  return !!fam.restorativeFamiliarDice&&!owner.daily?.restorativeFamiliarUsed&&owner.currentHp<owner.maxHp&&
-   fam.zFt===owner.zFt&&footprintsOverlap(fam,owner);
+   fam.zFt===owner.zFt&&(!!fam.mergedFamiliar||footprintsOverlap(fam,owner));
 }
 
 export const FAMILIAR_FOCUS='familiar-abilities:jdlefpPcSCIe27vO';
@@ -105,7 +105,7 @@ function commandIssue(state:readonly Combatant[],actorId:string,targetId:string,
  if(!owner||!target||owner.side!=='pc'||target.side!=='pc'||owner.masterCombatantId||owner.id!==turnOwnerId||owner.defeated||target.defeated||cannotAct(owner)||cannotAct(target))return 'Requires a conscious owner on their turn and an available companion';
  if(target.masterCombatantId!==owner.id||!target.companionKind||target.companionKind==='eidolon'||target.isSummoned||target.commandedThisTurn||target.matureFreeActionUsed||target.actionsRemaining!==0)return 'Requires an uncommanded owned non-summoned minion';
  if(actionId===INDEPENDENT_FAMILIAR){
-  if(target.companionKind!=='familiar'||!target.independentFamiliar||target.isMount||target.mountedRiderId||
+  if(target.mergedFamiliar||target.companionKind!=='familiar'||!target.independentFamiliar||target.isMount||target.mountedRiderId||
     target.currentHp<=0||target.quickenedAction||target.tandemBonusAction)return 'Requires an available Independent familiar';
   return;
  }
@@ -179,12 +179,12 @@ export function utilityEligible(state:readonly Combatant[],id:string,actorId:str
     cannotAct(actor)||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return false;
  const [owner,fam]=id===EXTRA_VIAL?[actor,other]:[other,actor];
  if(owner.id!==g.turnOwnerId||fam.companionKind!=='familiar'||fam.masterCombatantId!==owner.id)return false;
- if(id===LUMINOUS)return !!fam.familiarLight&&!!(fam.commandedThisTurn||independentActionActive(fam))&&
+ if(id===LUMINOUS)return !fam.mergedFamiliar&&!!fam.familiarLight&&!!(fam.commandedThisTurn||independentActionActive(fam))&&
    !combatActionRestrictions(actor,{id,traits:['concentrate']}).length;
  const pool=owner.daily?.vials;
  return id===EXTRA_VIAL&&!!fam.extraVial&&!!pool&&pool.current<pool.max&&!owner.daily?.extraVialUsed&&
   availableHands(owner)>0&&!combatActionRestrictions(owner,{id:'interact',traits:['manipulate']}).length&&
-  withinCreatureReach(owner,fam,5)&&!checkCreatureLine(owner,fam,g.tileMap,5,true).blocked;
+  (!!fam.mergedFamiliar||withinCreatureReach(owner,fam,5)&&!checkCreatureLine(owner,fam,g.tileMap,5,true).blocked);
 }
 export function createUtilityHandler(g?:StrikeGeometry):EffectHandler<Combatant[]>{
  function valid(state:readonly Combatant[],i:EffectInvocation){

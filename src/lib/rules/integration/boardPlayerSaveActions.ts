@@ -1,3 +1,5 @@
+import {DRAGON_EIDOLON} from './eidolonBreathChoice';
+import {planEidolonDragonBreath} from './eidolonDragonBreath';
 import type {Combatant,CombatEncounterData,GridTile,MapLightSource,DarknessZone,CombatLogEntry} from '../../../types/pf2e';
 import {getTargetVisibilityState,resolveRolledEffectSave} from '../../combatEngine';
 import {rollD20,rollFormula,degreeLabel} from '../../pf2eRules';
@@ -28,6 +30,12 @@ interface Ports {
 export function createBoardPlayerSaveActions({activeCombatant,turnOwner,combatants,round,encounter,tileMap,lightSources,darknessZones,blocked,tryNativeAbility,setCombatants,setReachSpellActive,applyDamageToCombatant,pushLog}:Ports){
   const resolveDragonbloodBreath=(aim:{x:number;y:number})=>{
     if(!activeCombatant||!turnOwner||blocked())return;
+    if(activeCombatant.eidolonFeatureSourceId===DRAGON_EIDOLON){
+      if(!planEidolonDragonBreath(combatants,activeCombatant.id,turnOwner.id,round,aim,encounter,tileMap))return;
+      if(!tryNativeAbility({kind:'breath',aim}))pushLog({actorName:activeCombatant.name,side:'pc',action:'Dragon Breath',detail:'Unsupported target or reaction context; no actions spent.'});
+      else setReachSpellActive(false);
+      return;
+    }
     const run=(state:Combatant[])=>planDragonbloodBreath(state,activeCombatant.id,turnOwner.id,round,aim,encounter,tileMap);
     const plan=run(combatants);if(!plan)return;
     if(tryNativeAbility({kind:'breath',aim}))return;

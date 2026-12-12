@@ -314,6 +314,8 @@ export interface SqueezePassage {
   largestSqueezableSize?:'Tiny'|'Small'|'Medium'|'Large'|'Huge'|'Gargantuan';
 }
 export interface ExplorationHotspot {
+  /** Published traits of the specific creature receiving this check. */
+  targetTraits?:string[];
   /** Explicit environment for terrain-specific Survival contributions. */
   terrain?:'aquatic'|'arctic'|'desert'|'forest'|'mountain'|'plains'|'sky'|'swamp'|'underground';
   timeMinutes?:number;

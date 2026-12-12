@@ -1,4 +1,5 @@
 import {deliveryFamiliar,deliveryRoute,settleDelivery} from './spellDelivery';
+import {CONSUME_SPELL_DEFENSE,consumeSpellDefense,spellDefenseChanges} from './armedDefense';
 import {isImmuneToSpell} from './spellImmunity';
 import {isBardComposition,clearBardComposition} from './bardComposition';
 import {witchHex} from './witchPatrons';
@@ -93,7 +94,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   if(aim!==undefined&&!profile?.area)return 'Unexpected area aim';
   if(request.targetIds.length<(primitive&&profile?.areaTerrain?0:1)||request.targetIds.length>(primitive&&profile?profile.maxTargets:1)||new Set(request.targetIds).size!==request.targetIds.length||new Set(state.map(c=>c.id)).size!==state.length)return 'Invalid target identity';
   const {caster,target}=getActors(state);
-  if(!caster||!target||caster.side!=='pc'||(!primitive&&target.side!=='pc')||target.defeated||caster.defeated||caster.id!==g.turnOwnerId||caster.masterCombatantId||caster.companionKind||(!profile?.linkedRecipient&&(target.masterCombatantId||target.companionKind)))return 'Unsupported recipient or caster';
+  if(!caster||!target||target.mergedFamiliar||caster.side!=='pc'||(!primitive&&target.side!=='pc')||target.defeated||caster.defeated||caster.id!==g.turnOwnerId||caster.masterCombatantId||caster.companionKind||(!profile?.linkedRecipient&&(target.masterCombatantId||target.companionKind)))return 'Unsupported recipient or caster';
   if(deliveryId!==undefined&&(!primitive||!courier||deliveryId!==courier.id||request.targetIds.length!==1||
      !deliveryRoute(state,caster,courier,target,g.encounter,g.tileMap)))return 'Spell Delivery requires an unused familiar in your space and a clear Stride to the target';
   if(!marker&&!primitive&&(spell.manualOnly||spell.ruleStatus==='resolved'||!spell.rankProfiles||spell.castVariants||!Array.isArray(spell.traits)||spell.saveType||spell.isSpellAttack||spell.damageFormula||spell.damageComponents||spell.damageType||spell.healFormula||spell.persistentDamage||spell.conditionApplied||spell.saveOutcomes||spell.saveImmunity||spell.targetCount||spell.areaRadiusFt||spell.lightEffect||spell.summonSubtype))return 'Only explicit rank-profile effect-only casts supported';
@@ -110,7 +111,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    }
    for(const id of request.targetIds){
     const recipient=state.find(c=>c.id===id);
-    if(!recipient||recipient.defeated||!profile.linkedRecipient&&(recipient.masterCombatantId||recipient.companionKind))return 'Unsupported recipient';
+    if(!recipient||recipient.mergedFamiliar||recipient.defeated||!profile.linkedRecipient&&(recipient.masterCombatantId||recipient.companionKind))return 'Unsupported recipient';
     const issue=primitiveSpellIssue(state,caster,recipient,spell,plan,profile,g,courier?.id);if(issue)return issue;
     if(!profile.linkedRecipient&&!profile.emanation&&!profile.area&&caster.id!==id&&getTargetVisibilityState(caster,recipient,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state==='hidden')return 'Hidden target not migrated';
    }
@@ -150,7 +151,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  registerCompiledRecipientPrimitives(effects,{bind,...(primitive?{targetScoped:true as const}:{}),eligibility:(state,v,random)=>{
    if(!spell)throw Error('Effect spell unavailable');
    const {caster,target}=getActors(state,v.targetId),events:RuleEvent[]=[];
-   if(!caster||!target||caster.defeated||target.defeated)throw Error('Effect recipient no longer eligible');
+   if(!caster||!target||target.mergedFamiliar||caster.defeated||target.defeated)throw Error('Effect recipient no longer eligible');
    if(spellEffectImmunity(target,spell).length||profile?.row.allDegreeImmunity&&isImmuneToSpell(target,spell,caster.id,g.encounter.id))return {outcome:'immune',events:[event('immune',{immune:true},v.targetId)]};
    if(!profile?.linkedRecipient&&!profile?.emanation&&!profile?.area&&caster.id!==target.id){
     const visibility=getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones);
@@ -185,11 +186,14 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   },
   finalize:(initial,state,request,action,status)=>{
    const changes=planMidTurnStunSettlement(initial,state,g.turnOwnerId,request,action.definition.source);
+   if(status==='completed'&&profile&&!profile.area&&!profile.emanation&&!profile.areaTerrain)
+    changes.push(...spellDefenseChanges(state,request,actualSource));
    if(status==='completed'&&primitive&&spell&&witchHex(spell)&&openWitchPatronTrigger([...state],request.actorId,g.round).some((actor,i)=>actor!==state[i]))
     changes.push({id:request.id+':hex-patron',type:'spell.hex-patron',entityId:request.actorId,source:actualSource,data:{round:g.round}});
    return changes;
   },
   mutate:(state,change)=>{
+    if(change.type===CONSUME_SPELL_DEFENSE)return consumeSpellDefense(state,change,request,actualSource);
     if(change.type==='combat.midturn-stun')return applyMidTurnStunSettlement(state,change);
     if(change.type==='spell.composition-replace'){
      if(!primitive||!spell||!isBardComposition(spell)||change.id!==request.id+':composition-replace'||change.entityId!==request.actorId||change.source.id!==actualSource.id)throw Error('Unbound composition replacement receipt');
@@ -203,7 +207,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    if(change.type==='spell.delivery'){
      const {caster,target}=getActors(state);
      const active=caster&&deliveryFamiliar(state,caster,profile);
-     if(!caster||!target||!active||active.id!==courier?.id||change.entityId!==active.id||change.data.targetId!==target.id||
+     if(!caster||!target||target.mergedFamiliar||!active||active.id!==courier?.id||change.entityId!==active.id||change.data.targetId!==target.id||
        change.id!==request.id+':delivery'||change.source.id!==actualSource.id)throw Error('Invalid delivery receipt');
      return settleDelivery(state,caster,active,target,g.encounter,g.tileMap,change.data.path);
    }

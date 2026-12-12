@@ -18,4 +18,3 @@ export function updateLegacyCombatants(snapshot: CombatantSnapshot, update: (sta
   const state=reconcileCombatMutation(snapshot.state,updated);
   return { ...snapshot, state, revision: snapshot.revision + 1 };
 }
-

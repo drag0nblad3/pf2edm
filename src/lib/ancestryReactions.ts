@@ -9,6 +9,7 @@ import {dyingAfterDamage} from './rules/integration/dyingState';
 import {matchesAncestryFeat} from './ancestryFeatSlots';
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
 import type {NumericModifier} from './rules/resolution/modifiers';
+export const ancestryReactionNames={halflingLuck:'Halfling Luck',catLuck:"Cat's Luck",ferocity:'Orc Ferocity',orcSuperstition:'Orc Superstition',leshySuperstition:'Leshy Superstition'} as const;
 export type AncestryLuckName='Halfling Luck'|"Cat's Luck";
 export type AncestryDailyUse=AncestryLuckName|'Orc Ferocity';
 export type AncestryMagicSaveReaction='Call on Ancient Blood'|'Orc Superstition'|'Leshy Superstition';
@@ -26,9 +27,9 @@ export function ancestryLuckOptions(actor:Combatant,context:LuckContext|undefine
  if(!context||fortune||!failed(degree)||actor.defeated||actor.conditions.some(c=>reactionBlockedConditions.has(c.name)))return [];
  const ready=(n:AncestryLuckName)=>ownsAncestryAbility(actor,n)&&!(actor.daily?.ancestryUses??[]).includes(n);
  const out:AncestryLuckName[]=[];
- if(ready('Halfling Luck'))out.push('Halfling Luck');
+ if(ready(ancestryReactionNames.halflingLuck))out.push('Halfling Luck');
  const luckyBreak=(ownedFixedAncestrySource(actor.feats??[],actor.level,{feat:'Lucky Break',sourceId:'feats:lF5B49zbDG61sxXa'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=5;
- if(ready("Cat's Luck")&&(context.kind==='save'&&(context.save==='reflex'||luckyBreak)||context.kind==='skill'&&luckyBreak&&['acrobatics','athletics'].includes(context.skill)))out.push("Cat's Luck");
+ if(ready(ancestryReactionNames.catLuck)&&(context.kind==='save'&&(context.save==='reflex'||luckyBreak)||context.kind==='skill'&&luckyBreak&&['acrobatics','athletics'].includes(context.skill)))out.push("Cat's Luck");
  return out;
 }
 export function spendAncestryDailyUse(daily:DailyResources|undefined,name:AncestryDailyUse):DailyResources{
@@ -43,7 +44,7 @@ export function selectAncestryLuckRoll(name:AncestryLuckName,first:number,second
 /** Damage must already include IWR, and temporary HP absorbs it first.
  * A lethal threshold (including Doomed/Wounded) never offers Ferocity. */
 export function orcFerocityEligible(actor:Combatant,damage:number,critical:boolean,nonlethal=false):boolean{
- return ownsAncestryAbility(actor,'Orc Ferocity')&&combatReactionEligible(actor)&&actor.currentHp>0&&
+ return ownsAncestryAbility(actor,ancestryReactionNames.ferocity)&&combatReactionEligible(actor)&&actor.currentHp>0&&
   !actor.daily?.ancestryUses?.includes('Orc Ferocity')&&
   Number.isSafeInteger(damage)&&damage>=actor.currentHp+actor.tempHp&&!isMassiveDamage(damage,effectiveMaxHp(actor.maxHp,Math.max(0,...actor.conditions.filter(c=>c.name==='Drained').map(c=>c.value??1)),actor.level??1))&&
   (nonlethal||!dyingAfterDamage(actor,critical).dead);
@@ -63,8 +64,8 @@ export function ancestryMagicSaveReactions(actor:Combatant,traits?:readonly stri
  const out:AncestryMagicSaveReaction[]=[];
  if(hasActorHeritage(actor,'Dwarf','Ancient-Blooded Dwarf'))out.push('Call on Ancient Blood');
  const ragingBlocked=actor.conditions.some(c=>c.name==='Raging')&&!actor.conditions.some(c=>c.name==='Moment of Clarity');
- if(!ragingBlocked&&ownsAncestryFeat(actor,'orc','Orc Superstition'))out.push('Orc Superstition');
- if(ownsAncestryFeat(actor,'leshy','Leshy Superstition'))out.push('Leshy Superstition');
+ if(!ragingBlocked&&ownsAncestryFeat(actor,'orc',ancestryReactionNames.orcSuperstition))out.push('Orc Superstition');
+ if(ownsAncestryFeat(actor,'leshy',ancestryReactionNames.leshySuperstition))out.push('Leshy Superstition');
  return out;
 }
 export function applyAncestryMagicSaveReaction(actor:Combatant,reaction:AncestryMagicSaveReaction,traits?:readonly string[],isSpell=false):{actor:Combatant;modifier:NumericModifier}{

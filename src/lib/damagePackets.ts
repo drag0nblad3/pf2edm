@@ -1,5 +1,6 @@
 import {projectDamageImmunities} from './rules/effects/damageImmunitySuppression';
-import {timedConsumableResistances} from './rules/integration/timedConsumableEffects';
+import {archetypeVoidResistance} from './rules/imports/archetypeGrants';
+import {timedConsumableResistances,timedConsumableWeaknesses} from './rules/integration/timedConsumableEffects';
 import {constructRevolutionActive} from './rules/integration/constructCompanion';
 import {compiledDamageDefenses} from './rules/effects/compiledDamageDefenses';
 import {kineticistJunctionResistances} from './rules/integration/kineticistJunctions';
@@ -8,7 +9,7 @@ import {druidFireResistance} from './rules/imports/inheritedResistance';
 import {ownedDamageDefenses} from './rules/imports/ownedDamageDefenses';
 import {oracleCurseDefenses} from './oracleClass';
 import {mitigateSourceDamage,type DamageComponent as RolledComponent,type DamageDefenses,type ValuedDefense} from './rules/resolution/damage';
-import {damageSourceTraitTags,hasReviewedMonsterDamageDefense,resolveReviewedMonsterDamage,type DamageSourceContext} from './rules/imports/monsterDamageDefenses';
+import {damageSourceTraitTags,materialTokens,hasReviewedMonsterDamageDefense,resolveReviewedMonsterDamage,type DamageSourceContext} from './rules/imports/monsterDamageDefenses';
 import type { Combatant, DamageComponent, DamagePacket } from '../types/pf2e';
 import {druidPoisonResistance} from './playerRules';
 export const physicalDamage = (type: string) => ['bludgeoning','piercing','slashing','physical'].includes(type.toLowerCase());
@@ -61,9 +62,10 @@ export function projectPacketDefenses(target:Defenses){
   return [...byType].map(([type,value])=>({type,value}));
  };
  const immunities=projectDamageImmunities([...new Set([...(target.immunities??[]).map(t=>defenseSelector(canonicalDamageType(t))),...timed.immunities.filter(t=>!suppressed.includes(t)&&t!=='fall-damage'),...(target.hasPrecisionImmunity?['precision']:[]),...(target.voidHealing?['void']:[])])],target.conditions);
- const weaknesses=strongest([...(target.weaknesses??[]),...owned.weaknesses,...timed.weaknesses,...psychic.weaknesses,...(target.conditions??[]).filter(c=>c.name==='Frostbite Weakness').map(c=>({type:'bludgeoning',value:c.value??1}))]);
+ const weaknesses=strongest([...(target.weaknesses??[]),...owned.weaknesses,...timed.weaknesses,...timedConsumableWeaknesses(target.conditions??[]),...psychic.weaknesses,...(target.conditions??[]).filter(c=>c.name==='Frostbite Weakness').map(c=>({type:'bludgeoning',value:c.value??1}))]);
  const druidResistance=druidPoisonResistance(target),fireResistance=druidFireResistance(target);
- const resistances=strongest([...(target.resistances??[]),...ownedResistances,...kineticistJunctionResistances(target),...timed.resistances.filter(r=>!suppressed.includes(r.type)),...timedConsumableResistances(target.conditions??[]).filter(r=>!suppressed.includes(r.type)),...psychic.resistances,...(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1})),...(druidResistance?[{type:'poison',value:druidResistance}]:[]),...(fireResistance?[{type:'fire',value:fireResistance}]:[])]);
+ const voidResistance=archetypeVoidResistance(target);
+ const resistances=strongest([...(target.resistances??[]),...ownedResistances,...(voidResistance&&!suppressed.includes('void')?[{type:'void',value:voidResistance}]:[]),...kineticistJunctionResistances(target),...timed.resistances.filter(r=>!suppressed.includes(r.type)),...timedConsumableResistances(target.conditions??[]).filter(r=>!suppressed.includes(r.type)),...psychic.resistances,...(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1})),...(druidResistance?[{type:'poison',value:druidResistance}]:[]),...(fireResistance?[{type:'fire',value:fireResistance}]:[])]);
 
  return {immunities,weaknesses,resistances};
 }
@@ -74,9 +76,9 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
  if(reviewed)return reviewed;
  const projectedDefenses=projectPacketDefenses(target);
  const labels=new Map<string,string>();
- const selector=defenseSelector;
- const valued=(kind:string,rows:readonly {type:string;value:number}[]):ValuedDefense[]=>rows.map(({type,value},i)=>{const id=kind+':'+i;labels.set(id,type);return {id,value,require:[type]};});
- const immunities=projectedDefenses.immunities.map((type,i)=>{const id='immune:'+i;labels.set(id,type);return {id,require:[type]};});
+ const selector=(type:string)=>materialTokens.has(type)?'material:'+type:defenseSelector(type);
+ const valued=(kind:string,rows:readonly {type:string;value:number}[]):ValuedDefense[]=>rows.map(({type,value},i)=>{const id=kind+':'+i;labels.set(id,type);return {id,value,require:[selector(type)]};});
+ const immunities=projectedDefenses.immunities.map((type,i)=>{const id='immune:'+i;labels.set(id,type);return {id,require:[selector(type)]};});
  const localIgnores=indexPacketResistanceIgnores(packets.length,context?.packetResistanceIgnores);
  // Preserve packet order when individual incoming packets have source facts.
  const projected=localIgnores.size?packets.map(p=>({...p,type:canonicalDamageType(p.type),amount:Math.max(0,p.amount)})):groupDamage(packets);
@@ -84,7 +86,7 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
   const precision=Math.min(p.amount,Math.max(0,p.precision??0));
   const resistanceIgnores=localIgnores.get(i);
   // Material provenance applies to physical components, not unrelated energy riders.
-  const tags=physicalDamage(p.type)?(context?.materials??[]).map(m=>'material:'+m.trim().toLowerCase()):[];
+  const tags=physicalDamage(p.type)||context?.explicitMaterialDamage===true?(context?.materials??[]).map(m=>'material:'+m.trim().toLowerCase()):[];
   return [...(p.amount>precision?[{source:'packet:'+i,type:p.type,amount:p.amount-precision,resistanceIgnores,tags}]:[]),...(precision?[{source:'packet:'+i+':precision',type:p.type,amount:precision,category:'precision' as const,resistanceIgnores,tags}]:[])];
  });
  const weaknesses=valued('weakness',projectedDefenses.weaknesses);
@@ -101,7 +103,7 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
  // Attach a forced weakness to the first surviving component. Do not fabricate
  // another damage type or count a naturally triggered mortal weakness twice.
  const primary=components.find((_,i)=>result.immunityTrace[i].prevented===0);
- if(primary&&exploit&&exploit.amount>0&&(exploit.mode==='personal'||!result.weaknesses.some(w=>labels.get(w.id)===selector(canonicalDamageType(exploit.type))))){
+ if(primary&&exploit&&exploit.amount>0&&(exploit.mode==='personal'||!result.weaknesses.some(w=>labels.get(w.id)===defenseSelector(canonicalDamageType(exploit.type))))){
   const id='exploit:forced';labels.set(id,exploit.type);
   result=mitigateSourceDamage({components:components.map(c=>c===primary?{...c,tags:[id]}:c),tags,resistanceIgnores},{...defenses,weaknesses:[...weaknesses,{id,require:[id],value:exploit.amount}]},context?.physicalDefenseAlternative);
  }

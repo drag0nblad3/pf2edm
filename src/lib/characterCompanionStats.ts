@@ -24,14 +24,17 @@ export const elementalChoices=['Air','Earth','Fire','Metal','Water','Wood'].map(
  name:'Elemental ('+element+')',trait:element.toLowerCase(),
 }));
 const forms=['Dragon','Plant','Fungus','Construct','Undead','Elemental',...elementalChoices.map(c=>c.name)];
+export const speedChoices=['Fast Movement','Fast Movement (Fly)','Fast Movement (Climb)'];
 export function removeFamiliarChoice(chosen:readonly string[],name:string){
- return chosen.filter(n=>n!==name&&!(name==='Tough'&&n==='Construct')&&
+ return chosen.filter(n=>n!==name&&!(name==='Flier'&&n===speedChoices[1])&&!(name==='Climber'&&n===speedChoices[2])&&!(name==='Tough'&&n==='Construct')&&
    !(name.startsWith('Resistance (')&&(n==='Greater Resistance'||n==='Major Resistance'||n==='Elemental'||elementalChoices.some(c=>c.name===n))));
 }
 
 export function familiarAbilityAvailable(name:string, chosen:readonly string[], level:number) {
   if (name.startsWith('Damage Avoidance (')) return !avoidanceChoices.some(c => chosen.includes(c.name));
   const hasPair = resistanceChoices.some(choice => chosen.includes(choice.name));
+  if(speedChoices.includes(name))return !chosen.some(a=>speedChoices.includes(a))&&
+    (name===speedChoices[0]||chosen.includes(name===speedChoices[1]?'Flier':'Climber'));
   if(forms.includes(name)&&chosen.some(n=>forms.includes(n)))return false;
   if(name==='Construct')return chosen.includes('Tough');
   if(name==='Elemental'||elementalChoices.some(c=>c.name===name))return hasPair;
@@ -40,14 +43,15 @@ export function familiarAbilityAvailable(name:string, chosen:readonly string[], 
   return !name.startsWith('Resistance (') || !hasPair;
 }
 
+export const familiarStatAbilities={hp:'Tough',speed:'Fast Movement',vision:'Darkvision'} as const;
 // Shared existing familiar ability projection; no resource expenditure or preparation changes.
 export function applyFamiliarStats(fam: CompanionProfile, masterLevel: number): CompanionProfile {
   const base = fam.baseStats ?? { speedFt: fam.speedFt, vision: fam.vision, hpBonus: 0 };
   const has = (n: string) => (fam.dailyAbilities ?? []).some((a) => normalizeRulesName(a) === normalizeRulesName(n));
-  const hpBonus = has('Tough') ? 2 * Math.max(1, masterLevel) : 0;
+  const hpBonus = has(familiarStatAbilities.hp) ? 2 * Math.max(1, masterLevel) : 0;
   const maxHp = fam.maxHp - base.hpBonus + hpBonus;
-  const speedFt = has('Fast Movement') ? Math.max(base.speedFt, 40) : base.speedFt;
-  const vision = has('Darkvision') ? 'darkvision' : base.vision;
+  const speedFt = has(familiarStatAbilities.speed) ? Math.max(base.speedFt, 40) : base.speedFt;
+  const vision = has(familiarStatAbilities.vision) ? 'darkvision' : base.vision;
   return { ...fam, baseStats: { speedFt: base.speedFt, vision: base.vision, hpBonus }, maxHp, ...(fam.currentHp===undefined?{}:{currentHp:Math.max(0,Math.min(maxHp,fam.currentHp))}), speedFt, vision };
 }
 
@@ -65,6 +69,7 @@ export function familiarOwnerStatistics(fam:CompanionProfile,owner:Pick<Characte
  const half = Math.floor(owner.level / 2);
  const value = Math.max(1,half,prepared.has('greater resistance') ? 3+half : 0,
    owner.level >= 8 && prepared.has('major resistance') ? owner.level : 0);
+ const fast=speedChoices.find(n=>prepared.has(normalizeRulesName(n)));
  const amphibious = prepared.has('amphibious');
  // Revalidate stored choices too. Contradictory forms grant no special defenses.
  const selected=forms.filter(n=>prepared.has(normalizeRulesName(n)));
@@ -93,13 +98,14 @@ export function familiarOwnerStatistics(fam:CompanionProfile,owner:Pick<Characte
      scent: prepared.has('scent') ? 30 : undefined,
      wavesense: prepared.has('wavesense') ? 30 : undefined,
      tremorsense: prepared.has('tremorsense') ? 30 : undefined,
+     lifesense: prepared.has('soul sight') ? 30 : undefined,
      echolocation: prepared.has('echolocation') ? 20 : undefined,
    },
    resistances: pair?.types.map(type => ({type,value})),
    traits, immunities, voidHealing:undead,
    alternateSpeeds: {
-     fly: prepared.has('flier') ? 25 : undefined,
-     climb: prepared.has('climber') ? 25 : undefined,
+     fly: prepared.has('flier') ? (fast===speedChoices[1]?40:25) : undefined,
+     climb: prepared.has('climber') ? (fast===speedChoices[2]?40:25) : undefined,
      swim: amphibious ? fam.speedFt : undefined,
    },
  };

@@ -1,6 +1,8 @@
 import {independentActionActive} from './minionCommand';
 import {classFeatAthleteSpeedFraction,classFeatSwimEqualsLand} from '../combat/classFeatPassives';
 import {timedConsumableSwimEqualsLand} from './timedConsumableEffects';
+import {ancestryFlight} from '../combat/ancestryFlight';
+import {roundUseIssue} from './abilityResources';
 import {combatTerrainRoster,planTemporaryTerrainDamage} from './temporaryBattlefieldTerrain';
 import {isPrototypeConstruct,constructDebitAllowed,actsOnOwnerTurn,constructClimbSpeed,ownedConstructClimb,ownedConstructFly} from './constructCompanion';
 import {reviewedSwimTurn,reviewedSwimSpeed} from '../combat/waterMovement';
@@ -52,12 +54,15 @@ export function planGroundMovement(state:readonly Combatant[],actorId:string,mod
 }
 function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:BoardMoveMode,x:number,y:number,geometry:GroundGeometry,exactPath?:readonly string[],assured=false,paidResolution=false,stepDistanceFt=5):GroundPlan{
   const actor=state.find(c=>c.id===actorId);
-  if(!actor||!Number.isInteger(x)||!Number.isInteger(y))return {route:'rejected',reason:'Invalid actor or destination'};
+  if(!actor||actor.mergedFamiliar||!Number.isInteger(x)||!Number.isInteger(y))return {route:'rejected',reason:'Invalid actor or destination'};
   if(isPrototypeConstruct(actor)&&(!actsOnOwnerTurn(actor,geometry.strike?.turnOwnerId)||!constructDebitAllowed(state,actor,paidResolution?0:mode==='long_jump'?2:1,mode,paidResolution)))return {route:'rejected',reason:'Construct has no eligible movement action'};
   const restrictions=combatActionRestrictions(actor,{id:mode,traits:['move']});
   if(restrictions.length)return {route:'rejected',reason:restrictions.map(r=>r.reason).join('; ')};
   if(actor.mountedOnId)return {route:'rejected',reason:'Mounted rider cannot move independently'};
   const {encounter,tileMap}=geometry;
+  const burst=mode==='fly'&&ancestryFlight(actor);
+  if(burst&&!paidResolution&&(!geometry.strike||roundUseIssue(actor,burst.key,{encounterId:encounter.id,round:geometry.strike.round})))
+    return {route:'rejected',reason:burst.name+' requires an unused round activation'};
   const jumping=mode==='leap'||mode==='quick_jump'||mode==='long_jump';
   const constructClimb=mode==='climb'&&constructClimbSpeed(actor)!==undefined;
   const nativeClimb=mode==='climb'&&(reviewedClimbSpeed(actor)!==undefined||classFeatAthleteSpeedFraction(actor)!==undefined);

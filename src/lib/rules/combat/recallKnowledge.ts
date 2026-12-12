@@ -1,7 +1,8 @@
 import {classFeatRecallModifiers} from './classFeatPassives';
-import {archetypeCheckModifiers,ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {archetypeRecallDegreeAdjustments,archetypeCheckModifiers,ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {combatTemporaryLores,projectCombatTemporarySkill} from '../integration/temporaryMutagenSkills';
 import {timedConsumableSkillModifiers,timedConsumableRecallDegreeAdjustments} from '../integration/timedConsumableEffects';
+import {spellsenseDetects} from './visibility';
 import {creatureDistanceFt} from './gridGeometry';
 import {roundUseIssue,spendRoundUse,type AbilityClock} from '../integration/abilityResources';
 import { heldImplementBonus, lanternActive } from '../integration/thaumaturge';
@@ -12,7 +13,7 @@ import {untrainedCheckBonus,keenRecollectionProficiency} from '../exploration/un
 import {evaluateCheckDegree,applyDegreeAdjustments} from '../resolution/checks';
 import {skillOutcomeContributions} from '../exploration/skillOutcomeRules';
 import { ALL_SKILLS, formatSecretRollText, rollSecretCheck } from '../../pf2eRules';
-import { getEnemyKnowledge } from './enemyDeduction';
+import { getEnemyKnowledge,updateCombatantsWithEnemyIntel } from './enemyDeduction';
 import { buildTrueAnswer, buildFalseAnswer } from './recallAnswers';
 import { outwitSkillBonus,activeSkillStratagem } from '../../playerRules';
 import { resolveCombatSkillCheck } from './statistics';
@@ -20,66 +21,8 @@ import { bardicLoreModifier } from '../integration/bardFeatures';
 import { stackModifiers } from '../resolution/modifiers';
 import { combatConditionCandidates } from '../integration/combatConditionModifiers';
 
-export interface RecallQuestionSpec {
-  key: RecallQuestionKey;
-  label: string;
-  shortPrompt: string;
-  description: string;
-}
-
-export const RECALL_QUESTIONS: RecallQuestionSpec[] = [
-  {
-    key: 'lowest_save',
-    label: 'Lowest Save',
-    shortPrompt: 'Which saving throw is its weakest?',
-    description: 'Identifies the creature’s lowest save (Fortitude, Reflex, or Will).',
-  },
-  {
-    key: 'weaknesses',
-    label: 'Weaknesses',
-    shortPrompt: 'What damage types exploit its weaknesses?',
-    description: 'Reveals any damage weaknesses (or confirms it has none).',
-  },
-  {
-    key: 'resistances_immunities',
-    label: 'Resistances & Immunities',
-    shortPrompt: 'What damage or effects does it resist or ignore?',
-    description: 'Reveals damage resistances and immunities (or confirms none).',
-  },
-  {
-    key: 'special_abilities',
-    label: 'Special Abilities & Reactions',
-    shortPrompt: 'What special attacks or reactions should we expect?',
-    description: 'Uncovers Reactive Strike, AoE abilities, debuffs, or special actions.',
-  },
-  {
-    key: 'highest_save',
-    label: 'Highest Save',
-    shortPrompt: 'Which saving throw is its strongest?',
-    description: 'Identifies the save you should avoid targeting.',
-  },
-  {
-    key: 'defenses_ac',
-    label: 'Armor & AC',
-    shortPrompt: 'How well-armored is it?',
-    description: 'Narrows the creature’s Base AC range (or pinpoints it on a Crit).',
-  },
-  {
-    key: 'attacks_tactics',
-    label: 'Attacks & Tactics',
-    shortPrompt: 'What weapons, range, and fighting style does it use?',
-    description: 'Reveals primary weapons, reach/range, and tactical behavior.',
-  },
-  {
-    key: 'speed_senses',
-    label: 'Speed, Senses & Traits',
-    shortPrompt: 'How fast is it, what are its senses, and what is it?',
-    description: 'Reveals exact Speed, vision type, level tier, and creature traits.',
-  },
-];
-
-export const PFS_RK_STAGE_ADJ = [0, 2, 5, 10] as const;
-
+import {RECALL_QUESTIONS,PFS_RK_STAGE_ADJ} from './recallQuestions';
+export {RECALL_QUESTIONS,PFS_RK_STAGE_ADJ,type RecallQuestionSpec} from './recallQuestions';
 // ==================== PF2e Remastered / Organized Play Recall Knowledge ====================
 
 export interface RecallSkillOption {
@@ -121,20 +64,23 @@ export function keenRecollectionBonus(actor:Combatant,skill:SkillKey):number{
  return keenRecollectionProficiency(actor,skill,projected?.rank??actor.skillRanks?.[skill],projected?.base??actor.skills[skill],actor.playerAttributes);
 }
 
-/** Exact normalized Lore identity. No partial-word matching. */
-export function normalizeLoreSubject(value:string):string{
-  return value.trim().toLowerCase().replace(/[’‘]/g,"'").replace(/\s+lore$/,'').trim().replace(/\s+/g,' ');
+import {normalizeLoreSubject,recallLoreTier} from './recallLoreIdentity';
+export {normalizeLoreSubject,recallLoreTier} from './recallLoreIdentity';
+// A report is keyed to the published creature type, never a placement ID
+// or the visible name. Freeze eligibility at encounter initialization.
+function priorReport(actor:Combatant,target:Combatant){
+ return !!target.recallCreatureId&&!!actor.priorCreatureReports?.includes(target.recallCreatureId)&&
+  !!ownedArchetypeGrant(actor,'reports');
 }
-export function recallLoreTier(target:Pick<Combatant,'traits'|'recallLoreSubjects'>,loreName:string):'specific'|'unspecific'|undefined{
-  const subject=normalizeLoreSubject(loreName);
-  if(!subject)return undefined;
-  if(target.recallLoreSubjects?.specific?.some(s=>normalizeLoreSubject(s)===subject))return 'specific';
-  if(target.recallLoreSubjects?.unspecific?.some(s=>normalizeLoreSubject(s)===subject))return 'unspecific';
-  if(target.traits?.some(t=>normalizeLoreSubject(t)===subject))return 'unspecific';
-  return undefined;
+export function applyRecallResult(state:Combatant[],actorId:string,target:Combatant,result:RecallResolutionResult){
+ const next=updateCombatantsWithEnemyIntel(state,target.id,result.applyToIntel);
+ const key=target.recallCreatureId;
+ if(!key||!['success','criticalSuccess'].includes(result.settledDegree??''))return next;
+ return next.map(a=>a.id===actorId&&ownedArchetypeGrant(a,'reports')&&!a.daily?.reportedCreatureIds?.includes(key)
+   ?{...a,daily:{...a.daily,reportedCreatureIds:[...a.daily?.reportedCreatureIds??[],key]}}:a);
 }
 
-export function getRecallSkillOptions(actor: Combatant, target: Combatant, assessmentBonusOrState:number|readonly Combatant[]=0, state:readonly Combatant[]=[actor]): RecallSkillOption[] {
+export function getRecallSkillOptions(actor: Combatant, target: Combatant, assessmentBonusOrState:number|readonly Combatant[]=0, state:readonly Combatant[]=[actor],tiles?:Map<string,import('../../../types/pf2e').GridTile>): RecallSkillOption[] {
   const assessmentBonus=typeof assessmentBonusOrState==='number'?assessmentBonusOrState:0;
   if(typeof assessmentBonusOrState!=='number')state=assessmentBonusOrState;
   const options: RecallSkillOption[] = [];
@@ -148,6 +94,8 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
       : ['arcana', 'society'];
 
   const subjectModifiers=[...archetypeCheckModifiers(actor,'recall-knowledge',{target:target.traits}),...classFeatRecallModifiers(actor,target.traits)];
+  if(tiles&&spellsenseDetects(actor,target,tiles))subjectModifiers.push({source:'Tactile Magic Feedback',type:'circumstance',value:2});
+  if(priorReport(actor,target))subjectModifiers.push({source:'Thorough Reports',type:'circumstance',value:2});
   const tomeBonus=heldImplementBonus(actor,'tome');
   const lanternBonus=state.some(c=>c.side===actor.side&&lanternActive(c)&&creatureDistanceFt(c,actor)<=20&&creatureDistanceFt(c,target)<=20)?1:0;
   for (const sk of coreSkills) {
@@ -259,16 +207,24 @@ export interface RecallResolutionResult {
 
 /** Optional deterministic ports for encounter-start exploration replay. */
 export interface RecallRandomPorts {roll:()=>number;next:()=>number;factId:(index:number)=>string}
+const trainingId='feats:YhclkX1nfyUU8RtO';
+export function trainingAvailable(a:Combatant){
+ return !!ownedArchetypeGrant(a,'rememberTraining')&&!a.daily?.classFeatureDailyUses?.includes(trainingId);
+}
+export function spendTraining(a:Combatant):Combatant{
+ if(!trainingAvailable(a))throw Error('Remember Your Training unavailable');
+ return {...a,daily:{...a.daily,classFeatureDailyUses:[...a.daily?.classFeatureDailyUses??[],trainingId]}};
+}
 export function resolveOrganizedPlayRecallKnowledge(
   actor: Combatant,
   target: Combatant,
   primaryQuestion: RecallQuestionKey,
   bonusQuestion: RecallQuestionKey | null,
   skillOption: RecallSkillOption,
-  fortune=false, random?:RecallRandomPorts
+  fortune=false, random?:RecallRandomPorts,training=false
 ): RecallResolutionResult {
   const gm: { detail?: string; degree?: DegreeOfSuccess } = {};
-  const res = resolveRecallKnowledgeInner(actor, target, primaryQuestion, bonusQuestion, skillOption, gm,fortune,random);
+  const res = resolveRecallKnowledgeInner(actor, target, primaryQuestion, bonusQuestion, skillOption, gm,fortune,random,training);
   return { ...res, gmDetail: gm.detail, settledDegree: gm.degree };
 }
 
@@ -279,7 +235,7 @@ function resolveRecallKnowledgeInner(
   bonusQuestion: RecallQuestionKey | null,
   skillOption: RecallSkillOption,
   gm: { detail?: string; degree?: DegreeOfSuccess },
-  fortune:boolean,random?:RecallRandomPorts
+  fortune:boolean,random?:RecallRandomPorts,training=false
 ): RecallResolutionResult {
   const currentIntel = getEnemyKnowledge(target);
   const esc = getRecallEscalationInfo(currentIntel);
@@ -320,7 +276,11 @@ function resolveRecallKnowledgeInner(
   const selectedSkill=selectedId.startsWith('skill:')?ALL_SKILLS.find(s=>s.key===selectedId.slice(6))?.key:undefined;
   const effectiveRank=selectedSkill?projectCombatTemporarySkill(actor,selectedSkill)?.rank??actor.skillRanks?.[selectedSkill]:matchingLore.length===1?matchingLore[0].profRank:undefined;
   const contributions=skillOutcomeContributions(actor,'recall-knowledge',selectedSkill??(loreName===undefined?'skill':'lore'),effectiveRank);
-  const degree=applyDegreeAdjustments(initialDegree,[...contributions.degreeAdjustments,...timedConsumableRecallDegreeAdjustments(actor.conditions)]).degree;
+  // The Agent proficiency is already included by untrainedCheckBonus.
+  // Only an actual rolled failure qualifies, never a downgraded critical failure.
+  const trainingAdjustment=training&&trainingAvailable(actor)&&fixed===undefined&&initialDegree==='failure'
+    ?[{source:trainingId,from:'failure' as const,to:'success' as const}]:[];
+  const degree=applyDegreeAdjustments(initialDegree,[...trainingAdjustment,...contributions.degreeAdjustments,...archetypeRecallDegreeAdjustments(actor,target.traits),...timedConsumableRecallDegreeAdjustments(actor.conditions)]).degree;
   gm.degree=degree;
   gm.detail = `${skillOption.label}${fortune&&fixed===undefined?' (fortune: higher of two dice)':''}: ${fixed===undefined?formatSecretRollText(secretRoll!):'fixed '+fixed+' vs DC '+effectiveDC+' → '+degree}${
     degree === 'criticalFailure' ? ' (the recalled fact is FALSE)' : degree!==initialDegree?' (adjusted to '+degree+')':''
@@ -329,8 +289,9 @@ function resolveRecallKnowledgeInner(
   let factIndex=0;
   const nowId = () => random?random.factId(factIndex++):`rk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
-  if (degree === 'criticalSuccess') {
-    const primaryRes = buildTrueAnswer(target, primaryQuestion, true);
+  const report=priorReport(actor,target);
+  if (degree === 'criticalSuccess'||report&&degree==='success') {
+    const primaryRes = buildTrueAnswer(target, primaryQuestion, degree==='criticalSuccess');
     const entries: RecalledFactEntry[] = [
       {
         id: nowId(),
@@ -345,9 +306,10 @@ function resolveRecallKnowledgeInner(
     // Organized Play answers one additional question on a critical success;
     // source-owned outcome contributions can increase that information budget.
     const bonusKeys:RecallQuestionKey[]=[];
-    if(bonusSpec)bonusKeys.push(bonusSpec.key);
+    const budget=(degree==='criticalSuccess'?1+contributions.extraCriticalFacts:0)+(report?1:0);
+    if(bonusSpec&&bonusSpec.key!==primaryQuestion&&!currentIntel.rkAskedQuestions.includes(bonusSpec.key))bonusKeys.push(bonusSpec.key);
     for(const q of RECALL_QUESTIONS){
-      if(bonusKeys.length>=1+contributions.extraCriticalFacts)break;
+      if(bonusKeys.length>=budget)break;
       if(q.key!==primaryQuestion&&!bonusKeys.includes(q.key)&&!currentIntel.rkAskedQuestions.includes(q.key))bonusKeys.push(q.key);
     }
     const bonuses=bonusKeys.map(key=>({key,answer:buildTrueAnswer(target,key,false),label:RECALL_QUESTIONS.find(q=>q.key===key)!.label}));

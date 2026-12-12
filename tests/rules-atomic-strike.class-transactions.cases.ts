@@ -240,3 +240,5 @@ for(const armor of [false,true]){
 }
 
 import './rules-atomic-strike.construct-transactions.cases';
+
+import './rules-atomic-strike.class-defense.cases';

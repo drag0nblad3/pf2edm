@@ -10,7 +10,7 @@ const degrees:readonly DegreeOfSuccess[]=['criticalSuccess','success','failure',
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const keys=(v:Record<string,unknown>,allowed:readonly string[])=>Object.keys(v).every(k=>allowed.includes(k));
 const positive=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>0;
-const supportedConditions=new Set(['Drained','Doomed','Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Dazzled','Blinded','Deafened','Fatigued','Fleeing','Fascinated','Prone','Confused','Off-Guard','Immobilized','Frostbite Weakness','Daze Weakness','Chilling Spray','Clinging Ice','Evil Eye']);
+const supportedConditions=new Set(['Drained','Doomed','Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Dazzled','Blinded','Deafened','Fatigued','Fleeing','Fascinated','Prone','Confused','Off-Guard','Immobilized','Paralyzed','Encumbered','Frostbite Weakness','Daze Weakness','Chilling Spray','Clinging Ice','Evil Eye']);
 const valuedConditions=new Set(['Drained','Doomed','Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Frostbite Weakness','Daze Weakness','Chilling Spray','Clinging Ice']);
 const damageTypes=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
 const validFormula=(v:unknown)=>typeof v==='string'&&/^(?:\d{1,3}d(?:4|6|8|10|12|20)|\d{1,4})(?:[+-](?:\d{1,3}d(?:4|6|8|10|12|20)|\d{1,4}))*$/i.test(v.replace(/\s/g,''));
@@ -19,7 +19,8 @@ export function validSpellOutcomeCondition(value:unknown):value is SpellSaveOutc
    typeof value.name!=='string'||!supportedConditions.has(value.name))return false;
  if(value.value!==undefined&&!positive(value.value)||value.valuePerRank!==undefined&&!positive(value.valuePerRank))return false;
  if(value.value!==undefined&&value.valuePerRank!==undefined)return false;
- if(valuedConditions.has(value.name)!==(value.value!==undefined||value.valuePerRank!==undefined))return false;
+ const durationStun=value.name==='Stunned'&&value.value===undefined&&value.valuePerRank===undefined&&positive(value.durationRounds)&&value.expiresOn!==undefined&&value.expiresAt!==undefined;
+ if(!durationStun&&valuedConditions.has(value.name)!==(value.value!==undefined||value.valuePerRank!==undefined))return false;
  if(value.refreshValue!==undefined&&value.refreshValue!=='replace'&&value.refreshValue!=='maximum')return false;
  if(value.sustainRounds!==undefined&&(!positive(value.sustainRounds)||value.sustainRounds<2||value.durationRounds!==2||value.expiresOn!=='caster'||value.expiresAt!=='end'))return false;
  if(value.dismissibleBy!==undefined&&(value.dismissibleBy!=='source'||value.sustainRounds===undefined))return false;

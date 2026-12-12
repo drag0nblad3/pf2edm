@@ -312,6 +312,7 @@ export function rescaleCompanionToLevel(
     eidolonArmorBase: comp.kind==='eidolon' && comp.eidolonArmorBase?.version==='native-eidolon-ac-v1' && resolveNativeEidolonSubtype(comp.subtype) ? {version:'native-eidolon-ac-v1',includedPotency:newMasterLevel>=10?2:newMasterLevel>=2?1:0} : undefined,
     portraitUrl,
     companionSpriteOverride:comp.companionSpriteOverride,
+    ...(comp.kind==='eidolon'&&comp.subtype==='Dragon Eidolon'&&comp.dragonBreathChoice?{dragonBreathChoice:{...comp.dragonBreathChoice}}:{}),
   };
 }
 
@@ -460,3 +461,5 @@ export function nativeEidolonEvolutionStats(pc:CharacterSheet,comp:CompanionProf
  f.name.trim().toLowerCase()===row.name.toLowerCase()&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===row.id)&&(!f.sourceLink||f.sourceLink.documentId===row.id));
  return {speedFt:base.speedFt+(has(eidolonEvolutionRows[0])?10:0),vision:has(eidolonEvolutionRows[1])?'darkvision':base.vision};
 }
+
+export {sharedFamiliarSource};

@@ -50,7 +50,7 @@ export function buildSpellTargetingPreview({ programChoice,pendingSpellCast, act
     const { actionCost } = pendingSpellCast;
     const spell=widenSpellActive?applyWidenSpell(pendingSpellCast.spell):pendingSpellCast.spell;
     const lower = spell.name.toLowerCase();
-    const courier=!spell.itemActivation&&!reachSpellActive&&!widenSpellActive&&combatants.some(c=>c.spellDelivery&&c.masterCombatantId===activeCombatant.id)
+    const courier=!spell.itemActivation&&!reachSpellActive&&!widenSpellActive&&combatants.some(c=>!c.mergedFamiliar&&c.spellDelivery&&c.masterCombatantId===activeCombatant.id)
       ?deliveryFamiliar(combatants,activeCombatant,primitiveSpellRow(spell,activeCombatant,actionCost,programChoice)):undefined;
     const delivering=!!pendingSpellCast.deliveryId;
     const effectiveRangeFt=delivering&&courier?movementAllowanceFt(courier,combatants,'stride'):spellshapeRange(spell,actionCost,reachSpellActive);

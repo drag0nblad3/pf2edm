@@ -13,7 +13,7 @@ export function deliveryFamiliar(state:readonly Combatant[],caster:Combatant,pro
     !(profile.vitality?profile.cost===1:'rangeText' in profile.row&&profile.row.rangeText==='touch'))return;
  if(caster.masterCombatantId||caster.defeated||cannotAct(caster)||
     combatActionRestrictions(caster,{id:'basic:command-minion',traits:['concentrate']}).length)return;
- return state.find(f=>f.companionKind==='familiar'&&f.spellDelivery&&f.masterCombatantId===caster.id&&
+ return state.find(f=>f.companionKind==='familiar'&&!f.mergedFamiliar&&f.spellDelivery&&f.masterCombatantId===caster.id&&
    f.side===caster.side&&!f.isSummoned&&!f.defeated&&f.currentHp>0&&!cannotAct(f)&&
    !f.commandedThisTurn&&!f.matureFreeActionUsed&&f.actionsRemaining===0&&!f.mountedOnId&&!f.mountedRiderId&&
    !hasCondition(f,'Confused')&&!hasCondition(f,'Fleeing')&&!hasCondition(f,'Controlled')&&

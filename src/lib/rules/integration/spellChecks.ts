@@ -163,8 +163,8 @@ export function resolveSpellAttackModifier(caster:Combatant,base:number,context:
  return {base,total:base+result.total,mapPenalty,trace:result.trace,adjustmentTrace:result.adjustmentTrace};
 }
 /** Feed the target's contextual typed defensive modifier into the existing AC stack. */
-export function spellAttackAC(target:Combatant,origin:Combatant,state:Combatant[],tiles:Parameters<typeof getEffectiveAC>[3],spell:SpellRankSource,effectClock?:CompiledEffectClockContext){
- return getEffectiveAC(target,origin,state,tiles,{ranged:true,spell:true,effectClock,extraModifiers:classFeatSpellAttackDefense(target,spell.traits)});
+export function spellAttackAC(target:Combatant,origin:Combatant,state:Combatant[],tiles:Parameters<typeof getEffectiveAC>[3],spell:SpellRankSource,effectClock?:CompiledEffectClockContext,ranged=true,extra:readonly NumericModifier[]=[]){
+ return getEffectiveAC(target,origin,state,tiles,{ranged,spell:true,effectClock,extraModifiers:[...classFeatSpellAttackDefense(target,spell.traits),...extra]});
 }
 export function resolveSpellAttackRoll(caster:Combatant,target:Pick<Combatant,'level'>&Partial<Combatant>,spell:SpellRankSource,base:number,natural:number,ac:number,context:SpellAttackContext){
  const projected=projectSpellEphemeral(context.ephemeral,caster.id,target.id,'attack','attack');

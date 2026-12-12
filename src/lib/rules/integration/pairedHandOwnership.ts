@@ -1,6 +1,8 @@
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
+import {spiritWarriorFist} from '../traits/weaponParry';
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {canDualWield} from '../../playerRules';
-import {isShieldAttachment,everstandGrip,weaponReady} from '../../playerEquipmentRules';
+import {isShieldAttachment,everstandGrip,weaponReady,weaponHands,weaponAttackHands} from '../../playerEquipmentRules';
 import {lookupEquipment} from '../../equipmentCompendium';
 
 const attached=(t:string)=>t.trim().toLowerCase().replace(/[ _]+/g,'-')==='attached-to-shield';
@@ -28,7 +30,47 @@ export function pairedMeleeHands(actor:Combatant,first:WeaponAttack,second:Weapo
  if(a==='shield'||b==='shield')return a!==b&&Object.values(actor.heldWeaponHands??{}).reduce((sum,n)=>sum+n,0)===1;
  return !actor.shieldHeld;
 }
+export const doubleSliceHands=pairedDoubleSliceHands;
+export function heldSlicePair(actor:Combatant):WeaponAttack[]{
+ for(const a of actor.weapons)for(const b of actor.weapons)if(doubleSliceHands(actor,a,b))return [a,b];
+ return [];
+}
+export function combinationWeapons(actor:Combatant):[WeaponAttack,WeaponAttack][]{
+ if(!ownedArchetypeGrant(actor,'spiritWarrior')||!actor.heldWeaponHands)return [];
+ const fists=actor.weapons.filter(w=>spiritWarriorFist(actor,w)&&weaponReady(actor,w));
+ if(fists.length!==1)return [];
+ const pairs:[WeaponAttack,WeaponAttack][]=[];
+ for(const w of actor.weapons){
+  if(w.isRanged||!weaponHands(w)||!weaponReady(actor,w)||!actor.heldWeaponHands[w.id])continue;
+  if(weaponHands(w)!==1&&!w.traits.some(t=>['agile','finesse'].includes(t.toLowerCase())))continue;
+  pairs.push([w,fists[0]],[fists[0],w]);
+ }
+ return pairs;
+}
 export function heldMeleePair(actor:Combatant):WeaponAttack[] {
  for(const a of actor.weapons)for(const b of actor.weapons)if(pairedMeleeHands(actor,a,b))return [a,b];
  return [];
+}
+
+import {equipmentWeaponRange,equipmentWeaponReload} from '../../equipmentCompendium';
+/** Reviewed Dual Thrower slice: ordinary one-handed ranged profiles with
+ * exact published grip and reload, not expendable thrown items or 1+ hands.
+ * The normal Strike admission and reload settlement still apply. */
+function dualRangedHand(actor:Combatant,w:WeaponAttack):boolean{
+ const source=w.equipmentSourceId?lookupEquipment(w.equipmentSourceId):undefined;
+ return !!source&&source.type==='weapon'&&source.usage==='held-in-one-hand'&&
+  w.isRanged&&equipmentWeaponRange(source)===w.rangeIncrementFt&&equipmentWeaponReload(source)===w.reload&&
+  !source.t.some(t=>/^(thrown|bomb|consumable|repeating|capacity|double-barrel)(-|$)/.test(t))&&
+  !w.traits.some(t=>/^(thrown|bomb|consumable|repeating|capacity|double[ -]barrel)([ -]|$)/i.test(t.trim()))&&
+  weaponHands(w)===1&&weaponAttackHands(w)===1&&actor.heldWeaponHands?.[w.id]===1&&weaponReady(actor,w)&&
+  (w.reload===0||w.loaded===true);
+}
+export function pairedDoubleSliceHands(actor:Combatant,first:WeaponAttack,second:WeaponAttack):boolean{
+ if(pairedMeleeHands(actor,first,second))return true;
+ if(first.id===second.id||!ownedArchetypeGrant(actor,'dualThrower')||!first.isRanged&&!second.isRanged||actor.shieldHeld||
+  (actor.combatGrabHands??0)>0||Object.values(actor.heldItemHands??{}).some(h=>h>0)||
+  Object.values(actor.heldWeaponHands??{}).reduce((sum,n)=>sum+n,0)!==2)return false;
+ const eligible=(w:WeaponAttack)=>actor.weapons.filter(x=>x.id===w.id).length===1&&
+  (w.isRanged?dualRangedHand(actor,w):singleHand(actor,w)==='weapon');
+ return eligible(first)&&eligible(second);
 }

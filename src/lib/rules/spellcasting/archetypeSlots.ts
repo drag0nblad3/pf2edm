@@ -195,3 +195,5 @@ export function applyBasicLevelFourSpellcasting(before:CharacterSheet,after:Char
  if(next===sc)return;
  return {...after,spellcasters:after.spellcasters.map(pool=>pool===sc?projectArchetypeApparitionSpells(after,next):pool)};
 }
+
+export {reviewed as reviewedArchetypeSlotTracks,breadth as archetypeBreadthBindings};

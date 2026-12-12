@@ -56,6 +56,9 @@ for(const level of [1,7,15] as const){
  }
 }
 
+import {applyCombatHealing} from '../src/lib/rules/integration/combatHealing';
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+import {applyCombatConditionGrants} from '../src/lib/rules/integration/combatConditionGrants';
 import {createFamiliar} from '../src/lib/pf2eCompanions';
 import {initializeCombatants} from '../src/lib/rules/combat/encounterInitialization';
 import {resolveDamagePackets} from '../src/lib/damagePackets';
@@ -82,12 +85,24 @@ import {removeFamiliarChoice,familiarOwnerStatistics, familiarAbilityAvailable} 
  assert.deepEqual(removeFamiliarChoice(['Tough','Construct'],'Tough'),[]);
  assert.deepEqual(removeFamiliarChoice([pair,'Elemental (Fire)','Greater Resistance'],pair),[]);
  assert.equal(familiarAbilityAvailable('Elemental (Fire)',[],2),false);
+ assert.equal(form('Flier','Fast Movement (Fly)').alternateSpeeds?.fly,40);
+ assert.equal(form('Climber','Fast Movement (Climb)').alternateSpeeds?.climb,40);
+ assert.equal(familiarAbilityAvailable('Fast Movement (Fly)',['Flier','Fast Movement'],2),false);
+ assert.deepEqual(removeFamiliarChoice(['Flier','Fast Movement (Fly)'],'Flier'),[]);
  const fire=form(pair,'Elemental (Fire)');
  assert.deepEqual(fire.traits,['elemental','fire']);
  assert.equal(resolveDamagePackets(fire,[{type:'fire',amount:9},{type:'cold',amount:9}]).total,8);
  assert.equal(resolveDamagePackets(form('Tough','Construct'),[{type:'spirit',amount:5},{type:'void',amount:6}]).total,0);
  const undead=form('Undead');
  assert.equal(undead.voidHealing,true);
+ const mechanical={...form('Tough','Construct'),currentHp:1};
+ assert.equal(applyCombatHealing([mechanical],mechanical.id,5).restored,0);
+ const destroyed=applyCombatDamage([{...undead,currentHp:1}],{targetId:undead.id,rawDamage:2,damageType:'fire'},undefined,()=>1).state[0];
+ assert.equal(destroyed.defeated,true);
+ assert.equal(applyCombatHealing([destroyed],destroyed.id,3).restored,0);
+ const drained=applyCombatConditionGrants({...undead,currentHp:1},[{name:'Drained',value:1}]);
+ assert.equal(drained.defeated,true);
+ assert.equal(drained.conditions.some(c=>c.name==='Unconscious'),false);
  assert.equal(resolveDamagePackets(undead,[{type:'void',amount:6},{type:'poison',amount:3}]).total,0);
  const major=familiarOwnerStatistics({...familiar,dailyAbilities:[pair,'Major Resistance']},{...pc,level:8});
  assert.equal(major.resistances?.[0].value,8);
@@ -101,4 +116,28 @@ import {removeFamiliarChoice,familiarOwnerStatistics, familiarAbilityAvailable} 
    assert.equal(result.snapshot.state[1].x,5,JSON.stringify(result.route).slice(0,300));
    assert.equal(result.snapshot.state[1].actionsRemaining,1);
  }
+}
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
+import {reviewedClimbSpeed} from '../src/lib/rules/combat/movementTraversal';
+{
+ const root=classifyImportedFeat('Undersea Privateer Dedication','Archetype',2);
+ const trained=classifyImportedFeat('Trained Swimmer','Archetype',4);
+ const fast=classifyImportedFeat('Fast Swimmer','Archetype',4);
+ const pc:Combatant={...actor,side:'pc',level:4,monsterSaveRoot:undefined,sourceEnemyId:undefined,feats:[root,trained],conditions:[]};
+ assert.equal(reviewedSwimSpeed(pc),15);
+ assert.equal(movementAllowanceFt(pc,[pc],'swim'),15);
+ assert.equal(computeReachableCells(pc,encounter,tileMap,[pc],'swim').get('3,0')?.cost,15);
+ assert.equal(computeReachableCells(pc,encounter,tileMap,[pc],'swim').has('4,0'),false);
+ const quick={...pc,feats:[root,trained,fast]};
+ assert.equal(reviewedSwimSpeed(quick),20);
+ assert.equal(computeReachableCells(quick,encounter,tileMap,[quick],'swim').get('4,0')?.cost,20);
+ for(const feats of [[trained,fast],[root,fast],[root,trained,trained,fast]])assert.equal(reviewedSwimSpeed({...pc,feats}),undefined);
+ assert.equal(reviewedSwimSpeed({...quick,level:3}),undefined);
+ const vampire=classifyImportedFeat('Vampire Dedication','Archetype',2),clinging=classifyImportedFeat('Clinging Climber','Archetype',4);
+ const climber={...pc,feats:[vampire,clinging]};
+ assert.equal(reviewedClimbSpeed(climber),15);
+ assert.equal(movementAllowanceFt(climber,[climber],'climb'),15);
+ assert.equal(reviewedClimbSpeed({...climber,feats:[clinging]}),undefined);
+ assert.equal(reviewedClimbSpeed({...climber,level:3}),undefined);
 }

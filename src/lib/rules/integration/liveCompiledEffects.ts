@@ -7,7 +7,7 @@ import {grantCompiledSustainTemporaryHp,reconcileCompiledSustainTemporaryHp} fro
 import {isBasicTimedBuffSource,THICKET_SOURCE} from '../../compendium/basicTimedBuffSpells';
 import {advanceElapsedConditions} from './elapsedConditions';
 import type {Combatant} from '../../../types/pf2e';
-import {removeCompiledEffect,activateCompiledEffect,advanceCompiledEffects,compiledEffectModifiers,isCompiledSpeedPenaltyMember,emptyCompiledEffects,validateCompiledEffect,settleCompiledEffectAction,type CompiledEffectDefinition,type CompiledEffectState,type CompiledEffectClockContext} from '../effects/compiledEffects';
+import {removeCompiledEffect,activateCompiledEffect,advanceCompiledEffects,compiledEffectModifiers,isCompiledBaseSpeedMember,isCompiledSpeedPenaltyMember,independentSpeedPenaltyGroup,emptyCompiledEffects,validateCompiledEffect,settleCompiledEffectAction,type CompiledEffectDefinition,type CompiledEffectState,type CompiledEffectClockContext} from '../effects/compiledEffects';
 import {validCompiledRegenerationSuppression} from '../effects/compiledRecurringHealing';
 import {validateEffectGroups} from '../effects/effectGroups';
 import {advanceScopedEffects} from '../effects/sourceScopedEffects';
@@ -15,14 +15,14 @@ import {isValidDurationEvent,type DurationEvent} from '../effects/durations';
 import type {EffectActionBinding,EffectActionRequest} from '../effects/effectActions';
 import type {NumericModifier} from '../resolution/modifiers';
 
-const liveSelectors=new Set(['land-speed','all-speeds','ac','attack','damage','fortitude','reflex','will','perception','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
+const liveSelectors=new Set(['base-fly-speed','land-speed','all-speeds','ac','attack','damage','fortitude','reflex','will','perception','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
 /** No item or proficiency changes until base provenance is known; bounded untyped Speed penalties are supported;
  * no conditions until legacy condition ownership is unified. */
 export function liveCompiledEffectIssue(def:CompiledEffectDefinition):string|undefined{
  const issue=validateCompiledEffect(def);
  if(issue)return issue;
  if(def.duration.kind!=='origin-start-or-elapsed'&&!(def.duration.kind==='next-turn-boundary'&&def.duration.subject==='origin'&&def.duration.boundary==='end')&&!(def.duration.kind==='sustained'&&Number.isSafeInteger(def.duration.maximumSeconds/6))&&!(def.duration.kind==='actor-boundary'&&def.duration.subject==='origin'&&def.duration.boundary==='end'&&def.members.every(m=>m.kind==='recurring-healing'&&m.family==='regeneration')))return 'Only finite origin-start or encounter-round sustained durations are migrated';
- if(def.members.some(m=>m.kind!=='damage-defense'&&m.kind!=='recurring-healing'&&(m.kind!=='modifier'||!['status','circumstance'].includes(m.type)&&!isCompiledSpeedPenaltyMember(m)||!m.selectors.every(s=>liveSelectors.has(s)))))return 'Unsupported live effect member';
+ if(def.members.some(m=>m.kind!=='damage-defense'&&m.kind!=='recurring-healing'&&(m.kind!=='modifier'||!['status','circumstance'].includes(m.type)&&!isCompiledSpeedPenaltyMember(m)&&!isCompiledBaseSpeedMember(m)||!m.selectors.every(s=>liveSelectors.has(s)))))return 'Unsupported live effect member';
 }
 /** Validate checkpoint state as a closed set of exact group/member bindings.
  * The recipient owns persistence, the origin owns expiration. */
@@ -38,10 +38,12 @@ function validateCompiledModifierState(state:CompiledEffectState,recipientId:str
   if(!state||!Array.isArray(state.groups)||!Array.isArray(state.modifiers)||!Array.isArray(state.conditions)||state.conditions.length||state.damageDefenses!==undefined&&!Array.isArray(state.damageDefenses)||state.recurringHealing!==undefined&&!Array.isArray(state.recurringHealing))return 'Unsupported compiled effect state';
   const issue=validateEffectGroups(state.groups);
   if(issue)return issue;
-  const seen=new Set<string>(),sources=new Set<string>();
+  const seen=new Set<string>(),sources=new Map<string,boolean>();
   for(const g of state.groups){
-   if(g.auraParent||!actorIds.has(g.ownerId)||!(g.duration.kind==='turns'&&g.duration.actorId===g.ownerId&&(g.duration.boundary==='start'||g.duration.boundary==='end'&&(g.duration.remaining<=2||g.members.every(m=>m.kind==='recurring-healing')&&state.recurringHealing?.filter(r=>r.groupId===g.id).every(r=>r.member.family==='regeneration')))||g.duration.kind==='sustained-turn'&&g.duration.ownerId===g.ownerId||allowSustained&&g.duration.kind==='sustained'&&g.duration.actorId===g.ownerId)||!g.members.length||sources.has(g.sourceId))return 'Invalid live group clock or source';
-   sources.add(g.sourceId);
+   if(g.auraParent||!actorIds.has(g.ownerId)||!(g.duration.kind==='turns'&&g.duration.actorId===g.ownerId&&(g.duration.boundary==='start'||g.duration.boundary==='end'&&(g.duration.remaining<=2||g.members.every(m=>m.kind==='recurring-healing')&&state.recurringHealing?.filter(r=>r.groupId===g.id).every(r=>r.member.family==='regeneration')))||g.duration.kind==='sustained-turn'&&g.duration.ownerId===g.ownerId||allowSustained&&g.duration.kind==='sustained'&&g.duration.actorId===g.ownerId)||!g.members.length)return 'Invalid live group clock or source';
+   const independent=independentSpeedPenaltyGroup(state,g);
+   if(sources.has(g.sourceId)&&!(sources.get(g.sourceId)&&independent))return 'Invalid overlapping live source';
+   sources.set(g.sourceId,independent);
    for(const link of g.members){
     if(!['modifier','damage-defense','recurring-healing'].includes(link.kind)||link.entityId!==recipientId||seen.has(link.occurrenceId))return 'Invalid live group membership';
     const matches=(link.kind==='modifier'?state.modifiers:link.kind==='damage-defense'?state.damageDefenses??[]:state.recurringHealing??[]).filter(m=>m.id===link.occurrenceId);
@@ -61,7 +63,7 @@ function validateCompiledModifierState(state:CompiledEffectState,recipientId:str
 /** Pure private transition for an authorized spell/effect application. The
  * transaction owner still owes resource payment, targeting and interruption.
  * Do not call after a legacy handler applied the same source. */
-export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:CompiledEffectDefinition,application:{id:string;originId:string;recipientId:string;encounterId:string;turnOwnerId:string;appendApplication?:boolean}):Combatant[]{
+export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:CompiledEffectDefinition,application:{id:string;originId:string;recipientId:string;encounterId:string;turnOwnerId:string;appendApplication?:boolean;independentPenalty?:boolean}):Combatant[]{
  const issue=liveCompiledEffectIssue(definition);
  if(issue)throw Error(issue);
  const ids=new Set(actors.map(a=>a.id));
@@ -75,10 +77,10 @@ export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:C
  if(invalid)throw Error(invalid);
  // Recasting a reviewed simple timed buff replaces its prior application
  // rather than stacking it or rejecting a valid fresh cast.
- if(isBasicTimedBuffSource(definition.source.id)&&!application.appendApplication){
+ if((isBasicTimedBuffSource(definition.source.id)||application.originId===application.recipientId&&definition.members.length===1&&isCompiledBaseSpeedMember(definition.members[0]))&&!application.appendApplication){
   for(const group of state.groups.filter(g=>!g.auraParent&&g.sourceId===definition.source.id))state=removeCompiledEffect(state,group.id,group.ownerId).state;
  }
- const next=activateCompiledEffect(state,definition,{id:application.id,originId:origin.id,recipientId:recipient.id,clock:{kind:'combat',encounterId:application.encounterId,turnOwnerId:application.turnOwnerId,phase:'during-turn',turnCapOnly:true}},application.appendApplication===true);
+ const next=activateCompiledEffect(state,definition,{id:application.id,originId:origin.id,recipientId:recipient.id,clock:{kind:'combat',encounterId:application.encounterId,turnOwnerId:application.turnOwnerId,phase:'during-turn',turnCapOnly:true}},application.appendApplication===true,application.independentPenalty===true);
  return actors.map(a=>a.id===recipient.id?grantCompiledSustainTemporaryHp(reconcileCompiledSustainTemporaryHp({...a,compiledEffects:next}),application.id):a);
 }
 /** The non-aura part of a recipient's compiled state. */

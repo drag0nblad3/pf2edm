@@ -1,8 +1,13 @@
 import {utilityDefinitions} from './minionCommand';
 import {reservoirRefillDefinition} from './strikeAffliction';
+import {TUNNEL_WALL} from './fighterStances';
+import {tranceActions} from './spiritTrance';
+import {administerDefinition} from './recoveryActions';
+import {repelSource} from './armedDefense';
 import {LONG_JUMP_LEAP,longJumpDefinition} from './runUpJump';
 import {constructFirstAidDefinition} from './constructFirstAid';
 import {focusDefinition,restorativeDefinition,minionCommandDefinitions} from './minionCommand';
+import {spiritCompanionDefinition} from './spiritCompanion';
 import {explodeDefinition} from './inventorExplode';
 import {tauntDefinition} from './guardianTauntAction';
 import {overdriveDefinition} from './inventorOverdriveAction';
@@ -19,9 +24,13 @@ import {bonMotDefinition,fascinatingPerformanceDefinition} from './socialSkillAc
 import {createDiversionDefinition,distractingPerformanceDefinition} from './createDiversion';
 import { goblinSongDefinition, catfolkDanceDefinition, graspingReachDefinition, scamperDefinition, monsterScamperDefinition } from './ancestryActions';
 import {finalSurgeDefinition} from './ownedDoseActivity';
+import {staggeringFireDefinition} from './staggeringFire';
+import {elbowBreakerDefinition} from './wrestlerElbowBreaker';
+import {suplexDefinition} from './wrestlerSuplex';
+import {scoutsChargeDefinition} from './scoutsCharge';
 import { suddenChargeDefinition } from './suddenCharge';
 import { runningReloadDefinition } from './runningReload';
-import { quickDrawDefinition } from './quickDraw';
+import { quickDrawDefinition,quickShotDefinition } from './quickDraw';
 import {reloadingStrikeDefinition} from './reloadingStrike';
 import {openingMoveDefinitions,openingMoveProfile} from './gunslingerOpeningMove';
 import {thrallActionDefinitions} from './thrallCommands';
@@ -43,6 +52,7 @@ import {treatConditionDefinition,preventativeTreatmentDefinition} from './native
 import {doctorsVisitationDefinition,doctorsConditionVisitDefinition,doctorsFirstAidVisitDefinition,doctorsPoisonVisitDefinition} from './medicActions';
 import {battleMedicineDefinition} from './nativeBattleMedicine';
 import {cleanPenaltyDefinition} from './compiledPenaltyInteract';
+import {conditionInteractDefinition} from './conditionInteractRecovery';
 import {ordinaryAthleticsDefinitions} from './ordinaryAthleticsActions';
 import { wolfKnockdownDefinition } from './packAnimals';
 import { astralPounceDefinition } from './astralPounce';
@@ -87,11 +97,16 @@ const definition: ActionDefinition = {
 };
 export const registry = new RuleRegistry();
 registry.registerAction(definition);
+registry.registerAction({...definition,id:TUNNEL_WALL,source:{kind:'feat',id:TUNNEL_WALL,name:'Tunnel Wall'},
+ costs:[{id:TUNNEL_WALL+':cost',resource:'actions',amount:1}],
+ effects:[conditionTransition(TUNNEL_WALL+':shield',{operation:'apply',name:'Shield Raised',rounds:1})]});
 registry.registerAction(constructFirstAidDefinition);
 for(const command of minionCommandDefinitions)registry.registerAction(command);
+registry.registerAction(spiritCompanionDefinition);
 registry.registerAction(weaponParryDefinition);
 for(const action of ordinaryAthleticsDefinitions)registry.registerAction(action);
 registry.registerAction(cleanPenaltyDefinition);
+registry.registerAction(conditionInteractDefinition);
 for(const action of combatRepairDefinitions)registry.registerAction(action);
 registry.registerAction(guardianTauntDefinition);
 registry.registerAction(battleMedicineDefinition);
@@ -99,6 +114,7 @@ registry.registerAction(doctorsVisitationDefinition);
 registry.registerAction(doctorsConditionVisitDefinition);
 registry.registerAction(treatConditionDefinition);
 registry.registerAction(preventativeTreatmentDefinition);
+registry.registerAction(administerDefinition);
 registry.registerAction(firstAidDefinition);
 registry.registerAction(treatPoisonDefinition);
 registry.registerAction(resuscitateDefinition);
@@ -115,6 +131,10 @@ registry.registerAction({id:DEVOTED_GUARDIAN,source:devotedSource,automation:'au
  costs:[{id:POINT_BLANK_STANCE+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:POINT_BLANK_STANCE+':activate',type:STANCE_ENTER_EFFECT,data:{stanceId:POINT_BLANK_STANCE}}]});
 for(const d of classStanceDefinitions)registry.registerAction(d);
 export function pointBlankStanceRequest(id:string,actorId:string):ActionRequest{return {id,actorId,actionId:POINT_BLANK_STANCE,targetIds:[]};}
+for(const action of tranceActions)registry.registerAction(action);
+registry.registerAction({id:repelSource.id,source:repelSource,automation:'automated',traits:{action:[{id:'concentrate'}]},
+ costs:[{id:repelSource.id+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},
+ effects:[conditionTransition(repelSource.id+':benefit',{operation:'apply',name:repelSource.name,rounds:1})]});
 export const DUELING_PARRY='feat:dueling-parry';
 export const parrySource={id:DUELING_PARRY,kind:'feat',name:'Dueling Parry'} as const;
 registry.registerAction({id:DUELING_PARRY,source:parrySource,automation:'automated',traits:{action:[]},
@@ -185,6 +205,7 @@ registry.registerAction(exploitDefinition);
 registry.registerAction(flingMagicDefinition);
 registry.registerAction(drinkChaliceDefinition);
 registry.registerAction(quickDrawDefinition);
+registry.registerAction(quickShotDefinition);
 registry.registerAction(reloadingStrikeDefinition);
 registry.registerAction(circleOfSpiritsDefinition);
 registry.registerAction(overdriveDefinition);
@@ -196,6 +217,10 @@ for(const definition of exemplarSparkDefinitions)registry.registerAction(definit
 for(const definition of commanderTacticDefinitions)registry.registerAction(definition);
 registry.registerAction(runningReloadDefinition);
 registry.registerAction(suddenChargeDefinition);
+registry.registerAction(scoutsChargeDefinition);
+registry.registerAction(suplexDefinition);
+registry.registerAction(elbowBreakerDefinition);
+registry.registerAction(staggeringFireDefinition);
 registry.registerAction(finalSurgeDefinition);
 registry.registerAction(longJumpDefinition);
 registry.registerAction(bosunCommandDefinition);

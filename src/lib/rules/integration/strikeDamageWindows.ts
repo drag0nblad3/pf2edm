@@ -13,7 +13,15 @@ import {effectiveShieldHardness} from '../../playerRules';
 import {resolveCombatDamageMitigation} from './combatDamage';
 import {target,json,event} from './strikeWindowEvents';
 
-export function finishDamageAndSplash(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeDamage,geometry:StrikeGeometry,random:RandomSource,priorChanges:readonly StateChange[]=[],priorEvents:readonly RuleEvent[]=[]):PhaseResult{
+export function finishDamageAndSplash(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeDamage,geometry:StrikeGeometry,random:RandomSource,priorChanges:readonly StateChange[]=[],priorEvents:readonly RuleEvent[]=[],skipSacrifice=false):PhaseResult{
+ if(!skipSacrifice&&geometry.defensiveWindows&&!geometry.regeneration?.grants.length&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!geometry.legacyDynamicStrike&&!input.activity&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE&&input.targetId===plan.targetId&&!plan.splashFollowup&&!plan.boneArmor&&!plan.affliction&&!plan.persistent.length&&!plan.orcFerocity&&!plan.nonlethal&&!plan.blockHardness&&!plan.magicShieldHardness&&!plan.phaseFamiliarResistance&&!plan.damageSource?.physicalDefenseAlternative){
+   const defender=target(state,plan.targetId);
+   if(defender){
+     const mitigated=resolveCombatDamageMitigation(state,defender,{targetId:plan.targetId,rawDamage:0,damageType:plan.damageType,isCrit:plan.critical,extra:{packets:plan.packets,attackerId:plan.attackerId,physicalAttack:true,strike:true,criticalAttack:plan.criticalAttack??plan.critical,damageSource:plan.damageSource}});
+     const trigger=event(input,'damage.before',{window:'protectors-sacrifice',responsePolicy:'first-accepted',amount:mitigated.total});
+     if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'protectors-sacrifice',input,plan}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
+   }
+ }
  const done=finishStrikeDamage(state,input.instance,plan,random,geometry.regeneration);
  const changes=[...priorChanges,...done.changes],events=[...priorEvents,...done.events.map(e=>input.parentEventId?{...e,parentEventId:input.parentEventId}:e)];
  // A direct ordinary lethal Strike settles first. Then the shared reaction
