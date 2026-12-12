@@ -144,6 +144,15 @@ import {allowsLegacyGroundMovement,planGroundMovement} from '../src/lib/rules/in
  const full=move(legendary,5,()=>{throw Error('Acquired climb Speed rolled');});
  assert.equal(full.state[0].x,5);assert.equal(full.state[0].actionsRemaining,2);
  assert.equal(full.receipts[0].events.filter(e=>e.data.kind==='movement-skill').length,0);
+ const climbingAnimal={...novice,level:1,sourceCharacterId:'hero',playerAncestry:'Awakened Animal',playerHeritage:'Climbing Animal'};
+ assert.equal(move(climbingAnimal,4,()=>{throw Error('Heritage Climb Speed rolled');}).state[0].x,4);
+ const stickytoe={...novice,level:5,sourceCharacterId:'hero',playerAncestry:'Tripkee',playerHeritage:'Stickytoe Tripkee',feats:[{...classifyImportedFeat('Prodigious Climber','Ancestry',5),slot:'Ancestry Feat 5'}]};
+ assert.equal(move(stickytoe,4,()=>{throw Error('Feat Climb Speed rolled');}).state[0].x,4);
+ const descending={...climbingAnimal,zFt:15};
+ const descentGeometry={...g,tileMap:buildTileMap([{x:0,y:0,terrain:'open',elevationFt:15}])};
+ const descent=dispatchCombatAction(initialCombatantSnapshot([descending]),moveRequest('ancestry-descent',descending.id,'climb',1,0),0,descentGeometry,{next:()=>{throw Error('Controlled descent rolled');}}).snapshot;
+ assert.equal(descent.state[0].x,1);
+ assert.equal(descent.state[0].currentHp,20);
 }
 
 import {bindTemporaryTerrain,grantCombatTerrain} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
