@@ -3265,6 +3265,53 @@
         },
         "criticalSuccess": null
       }
+    },
+    {
+      "sourceId": "spells:DnVTBGCsai6zqMwL",
+      "sourceFingerprint": "d959a79d1894560d613e30ee6ee8b21ae62e901065bad7f069bc786cc1bcfe54",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "5e13Bmfh1lyUsnsZ",
+            "KvRk6TYR4MxpkyHs"
+          ],
+          "multiplier": 2,
+          "persistent": [
+            {
+              "baseFlat": 1,
+              "incrementFlat": 2,
+              "interval": 2,
+              "multiplier": 2,
+              "type": "bleed"
+            }
+          ]
+        },
+        "failure": {
+          "packets": [
+            "5e13Bmfh1lyUsnsZ",
+            "KvRk6TYR4MxpkyHs"
+          ],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "baseFlat": 1,
+              "incrementFlat": 2,
+              "interval": 2,
+              "multiplier": 1,
+              "type": "bleed"
+            }
+          ]
+        },
+        "success": {
+          "packets": [
+            "5e13Bmfh1lyUsnsZ",
+            "KvRk6TYR4MxpkyHs"
+          ],
+          "multiplier": 0.5
+        },
+        "criticalSuccess": null
+      }
     }
   ]
 }
