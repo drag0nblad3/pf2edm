@@ -25,7 +25,7 @@ export function nativePrimitiveTimedModifier(lookup:(id:string)=>ActionDefinitio
   const def=definition(action.source,effect);
   if(def&&finishPaidArea&&settling&&state.find(a=>a.id===recipientId)?.defeated)return [...state];
   if(!def||!eligible(state,originId,recipientId,action.source))throw Error('Unbound timed modifier recipient');
-  return applyLiveCompiledEffect(state,def,{id:applicationId,originId,recipientId,...clock});
+  return applyLiveCompiledEffect(state,def,{id:applicationId,originId,recipientId,...clock,independentPenalty:finishPaidArea});
  }
  function invoke(state:readonly Combatant[],v:EffectInvocation,settling=false){
   const action=v.action.definition,context=v.action.context,instance=context.instance,registered=lookup(action.id);
