@@ -56145,7 +56145,8 @@
                       "duration": {
                         "value": 1,
                         "unit": "round"
-                      }
+                      },
+                      "interactRecovery": "self"
                     }
                   }
                 ],
@@ -56174,7 +56175,8 @@
                       "duration": {
                         "value": 1,
                         "unit": "round"
-                      }
+                      },
+                      "interactRecovery": "self"
                     }
                   },
                   {
@@ -56238,7 +56240,8 @@
                       "duration": {
                         "value": 1,
                         "unit": "round"
-                      }
+                      },
+                      "interactRecovery": "self"
                     }
                   }
                 ],
@@ -56267,7 +56270,8 @@
                       "duration": {
                         "value": 1,
                         "unit": "round"
-                      }
+                      },
+                      "interactRecovery": "self"
                     }
                   },
                   {
@@ -56331,7 +56335,8 @@
                       "duration": {
                         "value": 1,
                         "unit": "round"
-                      }
+                      },
+                      "interactRecovery": "self"
                     }
                   }
                 ],
@@ -56360,7 +56365,8 @@
                       "duration": {
                         "value": 1,
                         "unit": "round"
-                      }
+                      },
+                      "interactRecovery": "self"
                     }
                   },
                   {
@@ -56424,7 +56430,8 @@
                       "duration": {
                         "value": 1,
                         "unit": "round"
-                      }
+                      },
+                      "interactRecovery": "self"
                     }
                   }
                 ],
@@ -56453,7 +56460,8 @@
                       "duration": {
                         "value": 1,
                         "unit": "round"
-                      }
+                      },
+                      "interactRecovery": "self"
                     }
                   },
                   {
@@ -56517,7 +56525,8 @@
                       "duration": {
                         "value": 1,
                         "unit": "round"
-                      }
+                      },
+                      "interactRecovery": "self"
                     }
                   }
                 ],
@@ -56546,7 +56555,8 @@
                       "duration": {
                         "value": 1,
                         "unit": "round"
-                      }
+                      },
+                      "interactRecovery": "self"
                     }
                   },
                   {
@@ -56610,7 +56620,8 @@
                       "duration": {
                         "value": 1,
                         "unit": "round"
-                      }
+                      },
+                      "interactRecovery": "self"
                     }
                   }
                 ],
@@ -56639,7 +56650,8 @@
                       "duration": {
                         "value": 1,
                         "unit": "round"
-                      }
+                      },
+                      "interactRecovery": "self"
                     }
                   },
                   {
@@ -56703,7 +56715,8 @@
                       "duration": {
                         "value": 1,
                         "unit": "round"
-                      }
+                      },
+                      "interactRecovery": "self"
                     }
                   }
                 ],
@@ -56732,7 +56745,8 @@
                       "duration": {
                         "value": 1,
                         "unit": "round"
-                      }
+                      },
+                      "interactRecovery": "self"
                     }
                   },
                   {
@@ -56796,7 +56810,8 @@
                       "duration": {
                         "value": 1,
                         "unit": "round"
-                      }
+                      },
+                      "interactRecovery": "self"
                     }
                   }
                 ],
@@ -56825,7 +56840,8 @@
                       "duration": {
                         "value": 1,
                         "unit": "round"
-                      }
+                      },
+                      "interactRecovery": "self"
                     }
                   },
                   {
@@ -56889,7 +56905,8 @@
                       "duration": {
                         "value": 1,
                         "unit": "round"
-                      }
+                      },
+                      "interactRecovery": "self"
                     }
                   }
                 ],
@@ -56918,7 +56935,8 @@
                       "duration": {
                         "value": 1,
                         "unit": "round"
-                      }
+                      },
+                      "interactRecovery": "self"
                     }
                   },
                   {
@@ -56982,7 +57000,8 @@
                       "duration": {
                         "value": 1,
                         "unit": "round"
-                      }
+                      },
+                      "interactRecovery": "self"
                     }
                   }
                 ],
@@ -57011,7 +57030,8 @@
                       "duration": {
                         "value": 1,
                         "unit": "round"
-                      }
+                      },
+                      "interactRecovery": "self"
                     }
                   },
                   {
@@ -57110,7 +57130,8 @@
                       "conditionId": "conditions:TkIyaNPgTZFBCCuh",
                       "name": "Dazzled",
                       "value": null,
-                      "duration": null
+                      "duration": null,
+                      "interactRecovery": "self"
                     }
                   }
                 ],
@@ -57169,7 +57190,8 @@
                       "duration": {
                         "value": 1,
                         "unit": "round"
-                      }
+                      },
+                      "interactRecovery": "self"
                     }
                   }
                 ],
@@ -57229,7 +57251,8 @@
                       "conditionId": "conditions:TkIyaNPgTZFBCCuh",
                       "name": "Dazzled",
                       "value": null,
-                      "duration": null
+                      "duration": null,
+                      "interactRecovery": "self"
                     }
                   }
                 ],
@@ -57288,7 +57311,8 @@
                       "duration": {
                         "value": 1,
                         "unit": "round"
-                      }
+                      },
+                      "interactRecovery": "self"
                     }
                   }
                 ],
@@ -57348,7 +57372,8 @@
                       "conditionId": "conditions:TkIyaNPgTZFBCCuh",
                       "name": "Dazzled",
                       "value": null,
-                      "duration": null
+                      "duration": null,
+                      "interactRecovery": "self"
                     }
                   }
                 ],
@@ -57407,7 +57432,8 @@
                       "duration": {
                         "value": 1,
                         "unit": "round"
-                      }
+                      },
+                      "interactRecovery": "self"
                     }
                   }
                 ],
@@ -57467,7 +57493,8 @@
                       "conditionId": "conditions:TkIyaNPgTZFBCCuh",
                       "name": "Dazzled",
                       "value": null,
-                      "duration": null
+                      "duration": null,
+                      "interactRecovery": "self"
                     }
                   }
                 ],
@@ -57526,7 +57553,8 @@
                       "duration": {
                         "value": 1,
                         "unit": "round"
-                      }
+                      },
+                      "interactRecovery": "self"
                     }
                   }
                 ],
@@ -57586,7 +57614,8 @@
                       "conditionId": "conditions:TkIyaNPgTZFBCCuh",
                       "name": "Dazzled",
                       "value": null,
-                      "duration": null
+                      "duration": null,
+                      "interactRecovery": "self"
                     }
                   }
                 ],
@@ -57645,7 +57674,8 @@
                       "duration": {
                         "value": 1,
                         "unit": "round"
-                      }
+                      },
+                      "interactRecovery": "self"
                     }
                   }
                 ],
@@ -57705,7 +57735,8 @@
                       "conditionId": "conditions:TkIyaNPgTZFBCCuh",
                       "name": "Dazzled",
                       "value": null,
-                      "duration": null
+                      "duration": null,
+                      "interactRecovery": "self"
                     }
                   }
                 ],
@@ -57764,7 +57795,8 @@
                       "duration": {
                         "value": 1,
                         "unit": "round"
-                      }
+                      },
+                      "interactRecovery": "self"
                     }
                   }
                 ],
@@ -57824,7 +57856,8 @@
                       "conditionId": "conditions:TkIyaNPgTZFBCCuh",
                       "name": "Dazzled",
                       "value": null,
-                      "duration": null
+                      "duration": null,
+                      "interactRecovery": "self"
                     }
                   }
                 ],
@@ -57883,7 +57916,8 @@
                       "duration": {
                         "value": 1,
                         "unit": "round"
-                      }
+                      },
+                      "interactRecovery": "self"
                     }
                   }
                 ],
@@ -57943,7 +57977,8 @@
                       "conditionId": "conditions:TkIyaNPgTZFBCCuh",
                       "name": "Dazzled",
                       "value": null,
-                      "duration": null
+                      "duration": null,
+                      "interactRecovery": "self"
                     }
                   }
                 ],
@@ -58002,7 +58037,8 @@
                       "duration": {
                         "value": 1,
                         "unit": "round"
-                      }
+                      },
+                      "interactRecovery": "self"
                     }
                   }
                 ],
@@ -58062,7 +58098,8 @@
                       "conditionId": "conditions:TkIyaNPgTZFBCCuh",
                       "name": "Dazzled",
                       "value": null,
-                      "duration": null
+                      "duration": null,
+                      "interactRecovery": "self"
                     }
                   }
                 ],
@@ -58121,7 +58158,8 @@
                       "duration": {
                         "value": 1,
                         "unit": "round"
-                      }
+                      },
+                      "interactRecovery": "self"
                     }
                   }
                 ],
@@ -58181,7 +58219,8 @@
                       "conditionId": "conditions:TkIyaNPgTZFBCCuh",
                       "name": "Dazzled",
                       "value": null,
-                      "duration": null
+                      "duration": null,
+                      "interactRecovery": "self"
                     }
                   }
                 ],
@@ -58240,7 +58279,8 @@
                       "duration": {
                         "value": 1,
                         "unit": "round"
-                      }
+                      },
+                      "interactRecovery": "self"
                     }
                   }
                 ],
@@ -58343,7 +58383,8 @@
                     "duration": {
                       "value": 1,
                       "unit": "round"
-                    }
+                    },
+                    "interactRecovery": "self"
                   }
                 },
                 {
@@ -58453,7 +58494,8 @@
                     "duration": {
                       "value": 1,
                       "unit": "round"
-                    }
+                    },
+                    "interactRecovery": "self"
                   }
                 },
                 {
@@ -58563,7 +58605,8 @@
                     "duration": {
                       "value": 1,
                       "unit": "round"
-                    }
+                    },
+                    "interactRecovery": "self"
                   }
                 },
                 {
@@ -58673,7 +58716,8 @@
                     "duration": {
                       "value": 1,
                       "unit": "round"
-                    }
+                    },
+                    "interactRecovery": "self"
                   }
                 },
                 {
@@ -58783,7 +58827,8 @@
                     "duration": {
                       "value": 1,
                       "unit": "round"
-                    }
+                    },
+                    "interactRecovery": "self"
                   }
                 },
                 {
@@ -58893,7 +58938,8 @@
                     "duration": {
                       "value": 1,
                       "unit": "round"
-                    }
+                    },
+                    "interactRecovery": "self"
                   }
                 },
                 {
@@ -59003,7 +59049,8 @@
                     "duration": {
                       "value": 1,
                       "unit": "round"
-                    }
+                    },
+                    "interactRecovery": "self"
                   }
                 },
                 {
@@ -59113,7 +59160,8 @@
                     "duration": {
                       "value": 1,
                       "unit": "round"
-                    }
+                    },
+                    "interactRecovery": "self"
                   }
                 },
                 {
@@ -59223,7 +59271,8 @@
                     "duration": {
                       "value": 1,
                       "unit": "round"
-                    }
+                    },
+                    "interactRecovery": "self"
                   }
                 },
                 {
@@ -59333,7 +59382,8 @@
                     "duration": {
                       "value": 1,
                       "unit": "round"
-                    }
+                    },
+                    "interactRecovery": "self"
                   }
                 },
                 {

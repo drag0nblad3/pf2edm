@@ -15,7 +15,7 @@ for(const name of ['False Vitality','Briny Bolt','Slime Spit','Dazzling Flash'])
   }else{
    const branches=steps[1].input.branches;const damage=branches.criticalSuccess[0]??branches.criticalFailure[0];assert.equal(damage.input.packets[0].formula,2*rank+'d6');
    if(name==='Slime Spit'){
-    assert.equal(branches.criticalFailure[2].input.duration,null);assert.equal(branches.failure[1].input.duration.boundary,'end');
+    assert.equal(branches.criticalFailure[2].input.duration,null);assert.equal(branches.criticalFailure[2].input.interactRecovery,'self');assert.equal(branches.success[1].input.interactRecovery,'self');assert.equal(branches.failure[1].input.interactRecovery,undefined);assert.equal(branches.failure[1].input.duration.boundary,'end');
    }else assert.deepEqual(branches.criticalSuccess.slice(1).map((c:any)=>[c.input.name,c.input.duration.value]),[['Blinded',1],['Dazzled',10]]);
   }
  }
