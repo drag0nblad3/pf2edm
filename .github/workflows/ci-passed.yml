@@ -1,0 +1,60 @@
+name: CI passed
+# One required check for branch protection. Many workflows here are
+# path-filtered, so a fixed list of required checks would block PRs whose
+# filters skip a workflow. This job waits for every other check run on the PR
+# head commit and fails if any of them failed. Temporary until the workflows are
+# consolidated into one file, where this becomes a `needs:` job.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  checks: read
+  contents: read
+concurrency:
+  group: ci-passed-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  ci-passed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Wait for all other checks on the head commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          SELF: ${{ github.job }}
+        run: |
+          set -euo pipefail
+          # Give path-filtered workflows time to register their check runs.
+          sleep 60
+          stable=0
+          last=""
+          while true; do
+            runs=$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100&page=1" --jq '.check_runs')
+            for p in 2 3; do
+              more=$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100&page=$p" --jq '.check_runs')
+              [ "$more" = "[]" ] && break
+              runs=$(jq -s 'add' <<<"$runs$more")
+            done
+            others=$(jq --arg self "$SELF" '[.[] | select(.name != $self)]' <<<"$runs")
+            total=$(jq 'length' <<<"$others")
+            pending=$(jq '[.[] | select(.status != "completed")] | length' <<<"$others")
+            failed=$(jq -r '[.[] | select(.status == "completed" and (.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "action_required" or .conclusion == "startup_failure")) | .name] | join(", ")' <<<"$others")
+            if [ -n "$failed" ]; then
+              echo "::error::Failed checks: $failed"
+              exit 1
+            fi
+            if [ "$pending" = 0 ]; then
+              # Require two identical polls so late-registering workflows are counted.
+              if [ "$total" = "$last" ]; then stable=$((stable+1)); else stable=0; fi
+              if [ "$stable" -ge 1 ]; then
+                echo "All $total other checks passed or were skipped."
+                exit 0
+              fi
+            fi
+            last=$total
+            echo "$pending of $total checks still running."
+            sleep 30
+          done
