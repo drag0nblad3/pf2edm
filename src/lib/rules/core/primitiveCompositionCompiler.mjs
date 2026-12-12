@@ -48,9 +48,9 @@ const leafContracts={
   return {scope:scopeOf(i.recipient),operation:'vitality.healing',data:{recipient:i.recipient,value,...(i.recoveryPolicy?{recoveryPolicy:i.recoveryPolicy}:{}),...(prior?{valueOutput:value.kind==='prior-damage'?'damage':value.kind==='prior-shared-roll'?'rolled-amount':'hp-lost'}:{})},requires:['healing-policy',...(value.kind==='formula'?['roll-identity']:prior?['prior-native-amount']:['source-instance-listed-value'])],...(prior?{input:{kind:value.kind==='prior-shared-roll'?'shared-amount':'damage-amount',explicit:true}}:{})};
  },
  'vitality.temporary-hp':i=>{
-  const d=i.duration,rounds=d===null?null:d?.unit==='round'||d?.unit==='rounds'?d.value:d?.unit==='minute'||d?.unit==='minutes'?d.value*10:0;
+  const d=i.duration,rounds=d===null?null:d?.unit==='round'||d?.unit==='rounds'?d.value:d?.unit==='minute'||d?.unit==='minutes'?d.value*10:d?.unit==='hour'||d?.unit==='hours'?d.value*600:0;
   const fail=()=>problem('unsupported-input','Expected reviewed temporary HP amount and duration');
-  if(d!==null&&(!exact(d,['value','unit'])||!integer(rounds)||rounds<1||rounds>600))return fail();
+  if(d!==null&&(!exact(d,['value','unit'])||!integer(rounds)||rounds<1||rounds>4800))return fail();
   const base={scope:'target',operation:'vitality.temporary-hp',requires:['temporary-hp-policy','duration-policy','owning-application']};
   if(exact(i,['recipient','formula','duration'])&&['origin','recipient'].includes(i.recipient)&&formula(i.formula))return {...base,data:{recipient:i.recipient,rounds,formula:i.formula}};
   if(!exact(i,['recipient','valueBinding','duration'],['multiplier'])||i.recipient!=='origin'||!['prior-damage','prior-hp-lost','prior-capped-damage','prior-total-hp-lost'].includes(i.valueBinding)||i.multiplier!==undefined&&i.multiplier!==.5)return fail();

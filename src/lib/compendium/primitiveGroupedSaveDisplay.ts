@@ -1,6 +1,7 @@
 import type {SpellEntry,SpellSaveOutcomes,ConditionName} from '../../types/pf2e';
 import type {CompendiumSpell} from '../pf2eRulesCompendium';
 import {isRecord} from '../rules/core/predicates';
+import {projectConditionTiming} from './primitiveConditionTiming';
 const degrees=['criticalFailure','failure','success','criticalSuccess'] as const;
 export function projectGroupedSaveSpell(spell:SpellEntry,hit:CompendiumSpell,steps:unknown[],row:object,grouped:(steps:unknown)=>boolean):SpellEntry|undefined{
  // A complete grouped save with one immediate packet can project every
@@ -21,6 +22,15 @@ export function projectGroupedSaveSpell(spell:SpellEntry,hit:CompendiumSpell,ste
    table[degree]={damageMultiplier:packets.length?multiplier:0,conditions:[],...(Array.isArray(persistent)?{persistent:persistent.map(p=>({formula:String(p.formula),type:String(p.type),...(p.persistentMultiplier===.5?{persistentMultiplier:.5 as const}:{})}))}:{})};
    const rider=branch[before?0:1],grant=branch.at(-1);
    const carriesLoss=branch.length===3;
+   if('manualConditionRemoval' in row&&row.manualConditionRemoval===true&&!before&&!hit.b){
+    const conditions=branch.slice(1);
+    for(const c of conditions){
+     if(!isRecord(c)||c.primitive!=='condition.apply'||c.using!==undefined||!isRecord(c.input)||c.input.recipient!=='recipient'||!['Blinded','Dazzled'].includes(String(c.input.name))||c.input.value!==null||c.input.lifetimeBinding!==undefined)return spell;
+     const timing=c.input.duration===null&&c.input.name==='Dazzled'?{}:projectConditionTiming(c.input.duration);if(!timing)return spell;
+     table[degree].conditions.push({name:c.input.name as ConditionName,...timing});
+    }
+    continue;
+   }
    if(isRecord(grant)&&grant.primitive==='vitality.temporary-hp'){
     if(before||!isRecord(grant.input)||grant.input.recipient!=='origin'||typeof leaf.result!=='string')return spell;
     if(carriesLoss){
