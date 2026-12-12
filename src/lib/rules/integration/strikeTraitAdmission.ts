@@ -3,6 +3,7 @@ import type {Combatant,CombatEncounterData,WeaponAttack} from '../../../types/pf
 import {lookupCreature} from '../../bestiary';
 import {applySubtierTemplate,templateForCreature} from '../../pf2eRules';
 import {normalizeTraits} from '../traits/traitRegistry';
+import {lookupEquipment} from '../../equipmentCompendium';
 import {meleeDamageContextTraits} from './strikeDamageSource';
 
 /** Capability allowlist, not a second spelling parser. Restrict expansion to
@@ -80,4 +81,19 @@ export function publishedRangedTraitAuthority(a:Combatant,w:WeaponAttack,encount
   !traits.active.some(t=>t.id==='thrown'||t.id==='capacity'||t.id==='double-barrel'||t.id==='repeating')&&
   traits.active.every(t=>t.id!=='reload'||t.parameter?.kind==='count'&&t.parameter.value===w.reload)&&
   traits.active.some(t=>['reload','brutal','propulsive'].includes(t.id));
+}
+
+/** A player's exact published ranged weapon: the owned item names its pinned
+ * source, and the projected traits, die, damage type, range and reload are
+ * the published ones. Reload and loaded state are the shared Strike/Reload
+ * paths (strike.consume unloads; basic:reload reloads); propulsive Strength is
+ * already in the projected damage bonus (inventoryWeapon). */
+export function ownedPublishedRangedAuthority(a:Combatant,w:WeaponAttack):boolean{
+ if(a.side!=='pc'||!w.isRanged||!w.equipmentSourceId||w.propertyRunes.length||w.attackEffects?.length||![0,1,2].includes(w.reload)||w.reload>0&&typeof w.loaded!=='boolean')return false;
+ const source=lookupEquipment(w.equipmentSourceId),stats=source?.stats as {damage?:{die?:string;damageType?:string;dice?:number};range?:number;reload?:{value?:string}}|undefined;
+ if(!source||source.type!=='weapon'||source.n.trim().toLowerCase()!==w.name.trim().toLowerCase()||stats?.damage?.die!=='d'+w.damageDie||stats.damage.damageType!==w.damageType||
+   stats.range!==w.rangeIncrementFt||String(stats.reload?.value??'0')!==String(w.reload))return false;
+ const keys=(raw:readonly string[])=>{const set=normalizeTraits(raw,'weapon');return set.conflicts.length||set.inputs.some(t=>t.status!=='recognized')?undefined:set.inputs.map(t=>JSON.stringify([t.id,t.parameter??null])).sort().join('|');};
+ const own=keys(w.traits);
+ return own!==undefined&&own===keys(source.t)&&normalizeTraits(w.traits,'weapon').active.every(t=>!['thrown','capacity','double-barrel','repeating','volley'].includes(t.id));
 }
