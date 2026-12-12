@@ -172,9 +172,10 @@ function initial(label:string){
   assert.ok(validTaggedConstructionChoices('Inventor',15,selected));
   const fifteen={...sheet,level:15,feats:directClassFeatureRecords('Inventor',15,selected).records};
   const upgraded=innovationWeaponTraits(fifteen,base);
-  const volley=base.traits.some(t=>/^volley(?:\\s|-|$)/i.test(t));
+  const volley=base.traits.some(t=>/^volley(?:\s|-|$)/i.test(t));
+  assert.equal(volley,primaryWeaponId==='longbow');
   assert.equal(upgraded.rangeIncrementFt,range+20+(volley?0:Math.max(50,range)));
-  assert.ok(!upgraded.traits.some(t=>/^volley(?:\\s|-|$)/i.test(t)));
+  assert.ok(!upgraded.traits.some(t=>/^volley(?:\s|-|$)/i.test(t)));
   assert.deepEqual(innovationWeaponTraits(fifteen,upgraded),upgraded);
   const other={...base,id:'another-weapon'};
   assert.equal(innovationWeaponTraits(fifteen,other),other);
