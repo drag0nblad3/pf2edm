@@ -9,7 +9,7 @@ const schools = [
   ['School of Unified Magical Theory', 'Hand of the Apprentice', true],
   ['School of Civic Wizardry','Earthworks',true],
   ['School of Mentalism','Charming Push',true],
-  ['School of Protean Form','Scramble Body',true],
+  ['School of Protean Form','Scramble Body',false],
   ['School of the Boundary','Fortify Summoning',true],
 ] as const;
 
