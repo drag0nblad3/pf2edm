@@ -1,4 +1,4 @@
-import type {Combatant,CharacterSheet,WeaponAttack,DamageComponent} from '../types/pf2e';
+import type {Combatant,CharacterSheet,WeaponAttack,DamageComponent,DegreeOfSuccess} from '../types/pf2e';
 import type {NumericModifier} from './rules/resolution/modifiers';
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
 import {matchesAncestryFeat} from './ancestryFeatSlots';
@@ -9,6 +9,9 @@ const roots={
  scorched:{feat:'Scorched on the Crackling Mountain',sourceId:'feats:Xdtwvy3RrrorHEzX',trait:'tanuki',minimumLevel:1},
  athletic:{feat:'Athletic Might',sourceId:'feats:Wwr8VilSybQgVtin',trait:'orc',minimumLevel:5},
  spelunker:{feat:'Spelunker',sourceId:'feats:6ZNSMR0lRSLwBJBe',trait:'shisk',minimumLevel:1},
+ muse:{feat:'Musetouched',sourceId:'feats:eSP2938INGUG9b3w',trait:'nephilim',minimumLevel:1},
+ unfettered:{feat:'Unfettered Halfling',sourceId:'feats:uuD8Z9jUG61GmenX',trait:'halfling',minimumLevel:1},
+ lightless:{feat:'Lightless Litheness',sourceId:'feats:oqoftwLB6tvoLjnL',trait:'fetchling',minimumLevel:5},
  fire:{feat:'Fire Savvy',sourceId:'feats:W5hgaJvaCrTKfYbC',trait:'dwarf',minimumLevel:1},
  blast:{feat:'Blast Resistance',sourceId:'feats:3fLfHrJbMy2ayLMQ',trait:'dwarf',minimumLevel:5},
  brawn:{feat:'Practiced Brawn',sourceId:'feats:jABl7ROkV1tsX87g',trait:'centaur',minimumLevel:1},
@@ -58,4 +61,14 @@ export function ancestryMeleeCriticalPersistent(actor:Owner,weapon:WeaponAttack,
  if(owns(actor,roots.fang)&&((heritage==='razortooth goblin'&&weapon.id==='ancestry-heritage-razortooth-jaws')||(heritage==='irongut goblin'&&weapon.id==='ancestry-feat-fang-sharpener-jaws'))&&Number.isSafeInteger(weaponDice)&&weaponDice>0)
  results.push({type:'bleed',formula:String(weaponDice),category:'persistent'});
  return results;
+}
+
+export function ancestryEscapeModifiers(actor:Owner,action?:string):NumericModifier[]{
+ return action==='escape'&&owns(actor,roots.muse)?[modifier(roots.muse,1)]:[];
+}
+/** One degree change on the original rolled Escape result, not a cascade. */
+export function ancestryEscapeDegree(actor:Owner,degree:DegreeOfSuccess):DegreeOfSuccess{
+ if(degree==='criticalFailure'&&owns(actor,roots.muse))return 'failure';
+ if(degree==='success'&&(owns(actor,roots.muse)||owns(actor,roots.unfettered)||owns(actor,roots.lightless)))return 'criticalSuccess';
+ return degree;
 }
