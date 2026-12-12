@@ -9,9 +9,9 @@ The sections overlap and must not be summed. A registration or implementation is
 | Evidence | Count |
 | --- | ---: |
 | Canonical mechanical concepts | 214 |
-| defined | 67 |
+| defined | 66 |
 | implemented | 79 |
-| integrated | 68 |
+| integrated | 69 |
 | exclusive | 0 |
 | verified | 0 |
 | Native spell operation IDs | 17 |
@@ -362,7 +362,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `movement.long-jump` | implemented | [src/lib/rules/combat/jumping.ts](../src/lib/rules/combat/jumping.ts) · `longJumpDistance` | [tests/rules-jumping.test.ts](../tests/rules-jumping.test.ts) |
 | `movement.occupancy` | implemented | [src/lib/rules/combat/gridGeometry.ts](../src/lib/rules/combat/gridGeometry.ts) · `canPlaceFootprint` | [tests/rules-jumping.test.ts](../tests/rules-jumping.test.ts) |
 | `movement.squeeze` | defined | — | — |
-| `movement.swim` | defined | — | — |
+| `movement.swim` | integrated | [src/lib/rules/combat/waterMovement.ts](../src/lib/rules/combat/waterMovement.ts) · `reviewedSwimSpeed` | [tests/rules-ground-movement-consequences.cases.ts](../tests/rules-ground-movement-consequences.cases.ts) |
 | `resource.cost` | implemented | [src/lib/rules/resolution/resources.ts](../src/lib/rules/resolution/resources.ts) · `spendResources` | [tests/rules-effects-lifecycle.test.ts](../tests/rules-effects-lifecycle.test.ts) |
 | `resource.daily-owned-pools` | implemented | [src/lib/rules/integration/dailyOwnedResources.ts](../src/lib/rules/integration/dailyOwnedResources.ts) · `reconcileDailyOwnedResources` | [tests/additional-class-construction.test.ts](../tests/additional-class-construction.test.ts) |
 | `resource.frequency` | implemented | [src/lib/rules/resolution/resources.ts](../src/lib/rules/resolution/resources.ts) · `recordUse` | [tests/rules-effects-lifecycle.test.ts](../tests/rules-effects-lifecycle.test.ts) |
