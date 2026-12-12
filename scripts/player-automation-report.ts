@@ -17,6 +17,7 @@ import {classStanceDefinitions} from '../src/lib/rules/integration/classStanceAc
 import {classify, summarize, summarizeMechanicalDependencies, exactPlayerSourceFingerprint, type Status, type Evidence, type Row, type ArchivedRoot} from './player-automation-summary';
 import type {ImportedFeat,SpellEntry} from '../src/types/pf2e';
 import {ownedRuleReadinessReport} from './owned-rule-readiness';
+import {buildImplementationCoverage} from './implementation-coverage';
 
 const root=process.cwd();
 const read=(path:string)=>readFileSync(join(root,path),'utf8');
@@ -116,11 +117,12 @@ const unmatched=reviewed.filter(e=>!usedReviews.has(e.kind+'|'+norm(e.name)+'|'+
 rows.sort((a,b)=>a.id.localeCompare(b.id,'en'));
 const summary=summarize(rows);
 const mechanicalDependencies=summarizeMechanicalDependencies(rows);
-const sourceCommit=execFileSync('git',['log','-1','--format=%H','--','src','data/pf2e-source','scripts/player-automation-report.ts','scripts/player-automation-summary.ts','scripts/owned-rule-readiness.ts','scripts/player-automation-evidence.json','scripts/player-verification-queue.ts','scripts/player-verification-policy.ts','scripts/player-verification-probes.ts','scripts/player-verification-cases.json','scripts/audit-content-fidelity.mjs','tests'],{encoding:'utf8'}).trim();
+const implementation=buildImplementationCoverage(rows,read);
+const sourceCommit=execFileSync('git',['log','-1','--format=%H','--','src','data/pf2e-source','scripts/player-automation-report.ts','scripts/player-automation-summary.ts','scripts/implementation-coverage.ts','scripts/implementation-runtime-catalogs.mjs','scripts/owned-rule-readiness.ts','scripts/player-automation-evidence.json','scripts/player-verification-queue.ts','scripts/player-verification-policy.ts','scripts/player-verification-probes.ts','scripts/player-verification-cases.json','scripts/audit-content-fidelity.mjs','tests'],{encoding:'utf8'}).trim();
 const readiness=ownedRuleReadinessReport(sourceCommit,archiveManifest.revision);
 const registryReadiness={rootCount:readiness.rootCount,activeRuleCount:readiness.activeRuleCount,ignoredRuleCount:readiness.ignoredRuleCount,
  byStatus:readiness.byStatus,byHandler:readiness.byHandler,priorities:readiness.priorities.map(({rootIds,...p})=>p)};
-const result={schemaVersion:1,sourceCommit,archiveRevision:archiveManifest.revision,registryReadiness,scope:'Feats through level 5, spells through rank 3, familiar abilities, and low/unlevelled archived class and ancestry roots. Archive and playable catalog denominators are separate.',summary,mechanicalDependencies,unmatchedReviews:unmatched,rows};
+const result={schemaVersion:1,sourceCommit,archiveRevision:archiveManifest.revision,registryReadiness,scope:'Feats through level 5, spells through rank 3, familiar abilities, and low/unlevelled archived class and ancestry roots. Archive and playable catalog denominators are separate.',summary,implementation,mechanicalDependencies,unmatchedReviews:unmatched,rows};
 const esc=(s:string)=>s.replace(/\|/g,'\\|').replace(/\r?\n/g,' ');
 const table=(items:typeof summary.byCategory)=>['| Group | Total | Engine | Legacy | Partial | Manual | Unimplemented | Unverified |','|---|---:|---:|---:|---:|---:|---:|---:|',...items.map(x=>'| '+esc(x.group)+' | '+x.total+' | '+['engine','legacy','partial','manual','unimplemented','unverified'].map(k=>x.counts[k as Status]).join(' | ')+' |')].join('\n');
 const md=[
@@ -134,6 +136,23 @@ const md=[
  '',
  '## Playable catalog by category',
  table(summary.byCategory),
+ '',
+ '## Production implementation discovery (independent of verification)',
+ '',
+ implementation.note,
+ '',
+ 'DNI excluded from implementation groups: '+implementation.dni.excludedSourceIds+' exact source IDs, '+implementation.dni.excludedRows+' additional rows and '+implementation.dni.excludedBindings+' source/route bindings. Runtime catalog inventory below is raw.',
+ '',
+ '| Group | Total | Integrated slice | Code-linked only | Catalogued only | Undiscovered | Whole reviewed | Source/route bindings |',
+ '|---|---:|---:|---:|---:|---:|---:|---:|',
+ ...implementation.groups.map(g=>'| '+esc(g.group)+' | '+[g.total,g.integrated,g.codeLinked,g.catalogued,g.undiscovered,g.wholeReviewed,g.bindings].join(' | ')+' |'),
+ '',
+ 'Mechanical concept ledger (exclusive stages; not content counts): '+Object.entries(implementation.primitiveStages).map(([stage,count])=>stage+' '+count).join(', ')+'.',
+ '',
+ '### Generated runtime catalogs (overlapping; do not sum)',
+ '| Catalog | Records | Exact source IDs | Parent sources | Rank profiles |',
+ '|---|---:|---:|---:|---:|',
+ ...implementation.runtimeCatalogs.map(g=>'| '+esc(g.name)+' | '+[g.records,g.sourceIds,g.parentSources,g.rankProfiles].join(' | ')+' |'),
  '',
  '## Per-class and ancestry/heritage groups (non-additive)',
  table(summary.byGroup),

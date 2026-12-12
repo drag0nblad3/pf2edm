@@ -5,6 +5,10 @@ import {ownsActionSource} from './authoredSkillActions';
 import type {CharacterSheet,Combatant,DegreeOfSuccess,ImportedFeat,SkillKey} from '../../../types/pf2e';
 import {evaluateCheckDegree} from '../resolution/checks';
 import {ALL_SKILLS} from '../../pf2eRules';
+export const medicineFeatNames={"godlessHealing":"godless healing","robustHealth":"robust health","naturalMedicine":"natural medicine","riskySurgery":"risky surgery"} as const;
+
+export const medicineSourceBindings={"naturalIngredients":"feats:WC4xLBGmBsdOdHWu"} as const;
+
 type FeatOwner={feats?:readonly Pick<ImportedFeat,'name'|'extra'>[]};
 const normalize=(name:string)=>name.trim().toLowerCase().replace(/\s+/g,' ');
 export function ownsMedicineFeat(owner:FeatOwner,name:string):boolean{
@@ -26,33 +30,33 @@ export function assuranceResult(owner:FeatOwner,skill:SkillKey,level:number,rank
  return 10+level+rank;
 }
 export function godlessHealingBonus(patient:FeatOwner,degree:DegreeOfSuccess):number{
- return (degree==='success'||degree==='criticalSuccess')&&ownsMedicineFeat(patient,'godless healing')?5:0;
+ return (degree==='success'||degree==='criticalSuccess')&&ownsMedicineFeat(patient,medicineFeatNames.godlessHealing)?5:0;
 }
 export function hasRobustHealth(patient:FeatOwner&{level?:number}):boolean{
- return Number.isSafeInteger(patient.level)&&patient.level!>=3&&patient.level!<=20&&ownsMedicineFeat(patient,'robust health');
+ return Number.isSafeInteger(patient.level)&&patient.level!>=3&&patient.level!<=20&&ownsMedicineFeat(patient,medicineFeatNames.robustHealth);
 }
 export function medicineHealingBonus(patient:FeatOwner&{level?:number},degree:DegreeOfSuccess,otherCircumstance=0):number{
  if(degree!=='success'&&degree!=='criticalSuccess')return 0;
  return godlessHealingBonus(patient,degree)+Math.max(otherCircumstance,hasRobustHealth(patient)?patient.level!:0);
 }
 export function shortBattleMedicineImmunity(patient:FeatOwner&{level?:number}):boolean{
- return ownsMedicineFeat(patient,'godless healing')||hasRobustHealth(patient);
+ return ownsMedicineFeat(patient,medicineFeatNames.godlessHealing)||hasRobustHealth(patient);
 }
 export function canUseNaturalMedicine(owner:FeatOwner,rank:number):boolean{
- return [2,4,6,8].includes(rank)&&ownsMedicineFeat(owner,'natural medicine');
+ return [2,4,6,8].includes(rank)&&ownsMedicineFeat(owner,medicineFeatNames.naturalMedicine);
 }
 /** Add the authored fresh ingredient bonus to the same typed stack as
  * conditions, never to ordinary Medicine or an Assurance result. */
 export function naturalMedicineIngredientDelta(pc:CharacterSheet,rank:number,mode:TreatWoundsMode,fresh:boolean,existing:readonly NumericModifier[]){
- if(mode!=='nature'||fresh!==true||rank<2||!ownsActionSource(pc,'feats:WC4xLBGmBsdOdHWu'))return 0;
- return stackModifiers([...existing,{source:'feats:WC4xLBGmBsdOdHWu',type:'circumstance',value:2}]).total-stackModifiers(existing).total;
+ if(mode!=='nature'||fresh!==true||rank<2||!ownsActionSource(pc,medicineSourceBindings.naturalIngredients))return 0;
+ return stackModifiers([...existing,{source:medicineSourceBindings.naturalIngredients,type:'circumstance',value:2}]).total-stackModifiers(existing).total;
 }
 export type TreatWoundsMode='normal'|'assurance'|'risky-surgery'|'nature'|'nature-assurance';
 /** The current session HP state cannot represent a surgery-induced dying
  * transition. Restrict this adapter to a single patient who cannot drop to 0
  * from the maximum surgery damage. The check rule itself has no HP minimum. */
 export function canUseRiskySurgery(owner:FeatOwner,rank:number,hp:number):boolean{
- return rank>=2&&hp>8&&ownsMedicineFeat(owner,'risky surgery');
+ return rank>=2&&hp>8&&ownsMedicineFeat(owner,medicineFeatNames.riskySurgery);
 }
 export function treatWoundsDegree(mode:TreatWoundsMode,baseModifier:number,dc:number,natural?:number,fixedTotal?:number){
  if(mode==='assurance'||mode==='nature-assurance'){
