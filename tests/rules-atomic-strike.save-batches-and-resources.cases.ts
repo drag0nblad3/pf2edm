@@ -252,3 +252,5 @@ assert.ok(recipientEffectCompositionIssue(sequenceResult.state,sequenceContext,s
 assert.throws(()=>replayRecipientEffects(compositionInitial,sequenceContext,sequenceSteps,[{sides:20,value:1}]),/Unused composition/);
 assert.throws(()=>planRecipientEffects(compositionInitial,sequenceContext,[...sequenceSteps,{id:'bad',kind:'heal',amount:-1}],()=>{throw Error('Invalid plan must not roll');}),/Invalid or duplicate healing/);
 console.log('Reviewed recipient effect sequence: native damage/condition/healing/group settlement, replay, expiry and fail-closed preflight passed.');
+
+import './rules-daily-ability.cases';
