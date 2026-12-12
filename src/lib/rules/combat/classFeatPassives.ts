@@ -7,6 +7,9 @@ import {wornArmorInnovationId} from '../integration/inventorArmorInnovation';
 
 type Grant={id:string;name:string;classes:readonly string[];level:number;feature?:boolean};
 const rows={
+ undeadSpotter:{id:'feats:49eBpqKw5Qod3XRY',name:'Undead Spotter',classes:['investigator'],level:1},
+ trapFinder:{id:'feats:oA866uVEFu1OrAX0',name:'Trap Finder',classes:['investigator','rogue'],level:1},
+ hiddenGlyphs:{id:'feats:9PlSJSFVDP0RajZC',name:'Seek the Hidden Glyphs',classes:['runesmith'],level:1},
  resilientMind:{id:'feats:0Bm4WMi9u0EOHbkp',name:'Resilient Mind',classes:['champion','cleric'],level:2},
  phalanx:{id:'feats:4jaCuX2JSjTSJ3wp',name:'Phalanx Formation',classes:['guardian'],level:2},
  forest:{id:'feats:lKgpe2JKaeLjgnYF',name:'Forest Passage',classes:['druid'],level:4},
@@ -155,4 +158,18 @@ export type GrappleDamageChoice='lethal'|'nonlethal';
 export function classFeatCrushingGrabDamage(actor:Combatant,degree:DegreeOfSuccess|'flatFailure',choice?:GrappleDamageChoice):number{
  const str=actor.playerAttributes?.str;
  return (choice==='lethal'||choice==='nonlethal')&&(degree==='success'||degree==='criticalSuccess')&&owns(actor,rows.crushingGrab)&&typeof str==='number'&&Number.isSafeInteger(str)?Math.max(0,str):0;
+}
+
+/** Target-trait predicate for the ordinary Recall Knowledge check. */
+export function classFeatRecallModifiers(actor:FeatOwner,targetTraits?:readonly string[]):NumericModifier[]{
+ return owns(actor,rows.undeadSpotter)&&targetTraits?.some(t=>norm(t)==='undead')?[{source:rows.undeadSpotter.id,type:'circumstance',value:1}]:[];
+}
+/** An authored trap search is distinct from generic Perception and other hazards. */
+export function classFeatHazardSearch(actor:FeatOwner,traits?:readonly string[],thieveryRank=0):{automatic:boolean;modifiers:NumericModifier[]}{
+ const tags=new Set(traits?.map(norm)??[]),modifiers:NumericModifier[]=[];
+ if(tags.has('trap')){
+  if(owns(actor,rows.trapFinder))modifiers.push({source:rows.trapFinder.id,type:'circumstance',value:thieveryRank>=6?2:1});
+  if(['magical','arcane','divine','occult','primal'].some(t=>tags.has(t))&&owns(actor,rows.hiddenGlyphs))modifiers.push({source:rows.hiddenGlyphs.id,type:'circumstance',value:1});
+ }
+ return {automatic:modifiers.length>0,modifiers};
 }

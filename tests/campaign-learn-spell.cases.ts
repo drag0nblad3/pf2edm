@@ -60,3 +60,10 @@ assert.equal(settleLearnSpell(trainedCampaign,trainedPlan).treasuryGp,98);
 const noFeatCampaign={...expertCampaign,roster:[{...expert,feats:[]}]};
 const noFeatPlan=prepareLearnSpell(noFeatCampaign,expert.id,option.sourceId,()=>10,'2026-12-11')!;
 assert.equal(settleLearnSpell(noFeatCampaign,noFeatPlan).treasuryGp,98);
+
+const prodigy={...wizard,feats:[classifyImportedFeat('Spellbook Prodigy','Class',1)]};
+const prodigyCampaign={...campaign,roster:[prodigy]};
+const prodigyPlan=prepareLearnSpell(prodigyCampaign,prodigy.id,option.sourceId,()=>1,'2026-12-12')!;
+const protectedFailure=settleLearnSpell(prodigyCampaign,prodigyPlan);
+assert.equal(protectedFailure.treasuryGp,100);
+assert.match(protectedFailure.downtimeLog![0].summary,/\(failure\)/);

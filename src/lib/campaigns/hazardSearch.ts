@@ -1,3 +1,4 @@
+import {classFeatHazardSearch} from '../rules/combat/classFeatPassives';
 import {ownedArchetypeGrant} from '../rules/imports/archetypeGrants';
 import {conditionModifiers,conditionRestrictions,effectiveConditions} from '../rules/effects/conditions';
 import {projectCombatConditions} from '../rules/integration/combatConditionProjection';
@@ -12,17 +13,17 @@ import type {DieRoller} from '../rules/resolution/checks';
 import {EXPLORATION_TIME} from './explorationTime';
 
 type SearchState={states:Readonly<Record<string,SimpleHazardState>>;flags:readonly string[]};
-type SearchActor=Pick<CharacterSheet,'id'|'name'|'source'|'className'|'level'|'pathbuilderBlueprint'|'currentHp'|'perception'|'explorationActivity'>&Partial<Pick<CharacterSheet,'persistentConditions'|'subclass'|'specials'|'feats'>>;
+type SearchActor=Pick<CharacterSheet,'id'|'name'|'source'|'className'|'level'|'pathbuilderBlueprint'|'currentHp'|'perception'|'explorationActivity'>&Partial<Pick<CharacterSheet,'persistentConditions'|'subclass'|'specials'|'feats'|'skills'>>;
 function hazardEffects(pc:SearchActor,conditions:Readonly<Record<string,readonly ConditionInstance[]>>){
  return projectCombatConditions({conditions:[...(conditions[pc.id]??pc.persistentConditions??[])],side:'pc',className:pc.className,playerSubclass:pc.subclass,playerSpecials:pc.specials});
 }
 /** The search area has no authored sensory modality. Reject checks needing
  * sensory/fascination adjudication rather than silently ignoring penalties. */
-function searchModifier(pc:SearchActor,conditions:Readonly<Record<string,readonly ConditionInstance[]>>){
+function searchModifier(pc:SearchActor,conditions:Readonly<Record<string,readonly ConditionInstance[]>>,traits?:readonly string[]){
  const effects=hazardEffects(pc,conditions),names=effectiveConditions(effects);
  if(['blinded','deafened','fascinated','confused','fleeing','controlled','grabbed','immobilized','restrained'].some(name=>names.has(name))||
  conditionRestrictions(effects,{id:'search',traits:['concentrate','move']}).length)return;
- return pc.perception+stackModifiers(conditionModifiers(effects,{kind:'check',selector:'perception',attribute:'wis'})).total;
+ return pc.perception+stackModifiers([...conditionModifiers(effects,{kind:'check',selector:'perception',attribute:'wis'}),...classFeatHazardSearch({...pc,side:'pc'},traits,pc.skills?.thievery?.profRank).modifiers]).total;
 }
 const searchArea=(scene:ExplorationScene,placement:NonNullable<ExplorationScene['hazardPlacements']>[number])=>placement.searchArea??legacyHazardSearchArea(scene.id,placement);
 export function hazardSearchArea(scene:ExplorationScene){
@@ -74,8 +75,8 @@ export function hazardSearchChoices(scene:ExplorationScene,state:SearchState,par
  const traits=archive.records[area.placement.sourceId as keyof typeof archive.records]?.system.traits.value as readonly string[];
  const explorerGrants=[['trap','carefulExplorer'],['environmental','environmentalExplorer'],['haunt','spiritualExplorer']] as const;
  const actors=party.filter(pc=>pc.currentHp>0&&(pc.explorationActivity==='Search'||
-  explorerGrants.some(([trait,key])=>traits?.includes(trait)&&ownedArchetypeGrant({...pc,side:'pc'},key)))&&
-  Number.isSafeInteger(searchModifier(pc,conditions))&&
+  explorerGrants.some(([trait,key])=>traits?.includes(trait)&&ownedArchetypeGrant({...pc,side:'pc'},key))||classFeatHazardSearch({...pc,side:'pc'},traits,pc.skills?.thievery?.profRank).automatic)&&
+  Number.isSafeInteger(searchModifier(pc,conditions,traits))&&
   !state.flags.includes(attemptFlag(area.placementId,pc.id))&&(hazardPerceptionRank(pc)??-1)>=area.hazard.detection.minimumRank);
  return {label:area.label,phase:current.phase,actors};
 }
@@ -83,7 +84,8 @@ export function attemptHazardSearch(scene:ExplorationScene,state:SearchState,par
  const area=hazardDetectionArea(scene),choices=hazardSearchChoices(scene,state,party,conditions);
  const pc=choices?.actors.find(a=>a.id===actorId);
  if(!area||!pc)return;
- const current=stateFor(area,state),rank=hazardPerceptionRank(pc),modifier=searchModifier(pc,conditions);
+ const traits=archive.records[area.placement.sourceId as keyof typeof archive.records]?.system.traits.value as readonly string[];
+ const current=stateFor(area,state),rank=hazardPerceptionRank(pc),modifier=searchModifier(pc,conditions,traits);
  if(!current||rank===undefined||modifier===undefined)return;
  const outcome=detectSimpleHazard(area.hazard,current,{id:pc.id,currentHp:pc.currentHp,statistic:'perception',modifier,rank},true,roll);
  if(!outcome)return;

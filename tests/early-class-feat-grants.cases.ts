@@ -1,3 +1,4 @@
+import {classFeatHazardSearch,classFeatRecallModifiers} from '../src/lib/rules/combat/classFeatPassives';
 import {classFeatSkillGrantRecords,classFeatSkillRankFloors} from '../src/lib/classFeatSkillGrants';
 import {classFeatSpellAttackDefense,classFeatOpposedAttackDegree} from '../src/lib/rules/combat/classFeatPassives';
 import {swimCheckDegree} from '../src/lib/rules/combat/skillActionContributions';
@@ -267,5 +268,14 @@ assert.deepEqual(classFeatSkillGrantRecords('Monk',7,waterStudent,{athletics:{pr
 const greenwatch=[{...classifyImportedFeat('Greenwatch Initiate','Class',4),slot:'Class Feat 4'}];
 assert.deepEqual(classFeatSkillRankFloors('Ranger',4,greenwatch),{survival:4});
 assert.deepEqual(classFeatSkillRankFloors('Ranger',3,greenwatch),{});
+
+const glyphs=passiveOwner('Runesmith','Seek the Hidden Glyphs',1);
+assert.equal(classFeatHazardSearch(glyphs,['trap','magical']).modifiers[0]?.value,1);
+assert.equal(classFeatHazardSearch(glyphs,['trap']).automatic,false);
+assert.equal(classFeatHazardSearch(glyphs,['magical','haunt']).automatic,false);
+const spotter=passiveOwner('Investigator','Undead Spotter',1);
+assert.equal(classFeatRecallModifiers(spotter,['undead'])[0]?.value,1);
+assert.deepEqual(classFeatRecallModifiers(spotter,['beast']),[]);
+assert.deepEqual(classFeatRecallModifiers({...spotter,feats:[]},['undead']),[]);
 
 }
