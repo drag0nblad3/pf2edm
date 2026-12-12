@@ -1,6 +1,7 @@
 import type {Combatant,CombatEncounterData} from '../../../types/pf2e';
 import {strikeGreenlightIssues} from './strikeGreenlight';
 import {optionalGripIssues,versatileModeIssues,historyModeIssues} from './partyWeaponGripGreenlight';
+import {reloadModeIssues} from './partyWeaponReloadGreenlight';
 
 /** Evidence is tied to the projected owner, physical weapon ID and published
  * source, not the weapon name. A stowed weapon is drawn only through a
@@ -41,8 +42,13 @@ export function probePartyWeapons(actor:Combatant,encounter:CombatEncounterData)
    verifiedModes.push(...history.verified);
    issues.push(...history.issues.map(i=>'probe:weapon-history-trait:'+i));
   }
+  if(!identityIssues&&w.reload>0){
+   const reload=reloadModeIssues(actor,w,encounter);
+   if(!reload.length)verifiedModes.push('reload');
+   else issues.push(...reload.map(i=>'probe:weapon-reload:'+i));
+  }
   const verified=(t:string)=>verifiedModes.some(m=>new RegExp('^'+m+'(?:\\s|[-(]|$)','i').test(t.trim()));
-  if(additional.some(t=>!verified(t))||w.reload>0)
+  if(additional.some(t=>!verified(t))||w.reload>0&&!verifiedModes.includes('reload'))
    issues.push('bind:additional-weapon-mode-verification-required');
   // Additional item mechanics are blockers for full certification, not
   // reasons to suppress execution evidence for the ordinary Strike itself.
