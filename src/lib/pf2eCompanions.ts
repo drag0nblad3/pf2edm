@@ -1,8 +1,11 @@
+import {isDniFeat} from './compendium/contentDni';
 import {createPrototypeConstruct,validConstructChoice,projectedConstructStage,type ConstructStage,type ConstructBreakthrough,type ConstructRevolution} from './rules/integration/constructCompanion';
 import {rescaledCompanionHp,recoverCompanionHp} from './campaigns/companionVitality';
 import { applyFamiliarStats } from './characterCompanionStats';
 import {
   Combatant,
+  CharacterSheet,
+  ImportedFeat,
   CompanionProfile,
   SupportEffectKey,
   VisionType,
@@ -428,4 +431,32 @@ export function createSummonedMinionCombatant(
     sustainedThisTurn: true,
     commandedThisTurn: true,
   };
+}
+
+const sharedFamiliarSource='feats:bcxIg7wi8ZAhvhOD';
+export function ownsClassFamiliarGrant(className:string,level:number,feats:readonly ImportedFeat[]):boolean{
+ return ['wizard','magus','sorcerer','thaumaturge'].includes(className.trim().toLowerCase())&&!isDniFeat('Familiar',sharedFamiliarSource)&&
+ feats.some(f=>f.name.trim().toLowerCase()==='familiar'&&f.level>=1&&f.level<=level&&!!f.slot&&
+ (f.category==='Class'||f.category==='Feature'&&f.slot==='Thesis grant')&&
+ (!f.publishedFeatSourceId||f.publishedFeatSourceId===sharedFamiliarSource)&&(!f.sourceLink||f.sourceLink.documentId===sharedFamiliarSource));
+}
+export function reconcileClassFamiliarGrant(pc:CharacterSheet):CharacterSheet{
+ if(pc.source!=='builder'||pc.companions?.some(c=>c.kind==='familiar')||!ownsClassFamiliarGrant(pc.className,pc.level,pc.feats))return pc;
+ const id='comp-fam-class-'+pc.id;
+ if(pc.companions?.some(c=>c.id===id))return pc;
+ return {...pc,companions:[...(pc.companions??[]),{...createFamiliar(pc.level,pc.ac),id}]};
+}
+
+// Evolution contributions project from the native owner, never from the
+// eidolon's name or an imported speed that might already contain the feat.
+const eidolonEvolutionRows=[
+ {name:'Alacritous Action',id:'feats:Veaf8vm2M9w8bcBI',level:2},
+ {name:'Expanded Senses',id:'feats:rPzEnABFjkbOARiB',level:1},
+] as const;
+export function nativeEidolonEvolutionStats(pc:CharacterSheet,comp:CompanionProfile):Pick<CompanionProfile,'speedFt'|'vision'>{
+ const base={speedFt:comp.speedFt,vision:comp.vision};
+ if(pc.source!=='builder'||pc.className!=='Summoner'||comp.kind!=='eidolon'||comp.eidolonArmorBase?.version!=='native-eidolon-ac-v1'||pc.companions?.filter(c=>c.kind==='eidolon').length!==1)return base;
+ const has=(row:typeof eidolonEvolutionRows[number])=>pc.level>=row.level&&!isDniFeat(row.name,row.id)&&pc.feats.some(f=>f.category==='Class'&&!!f.slot&&f.level>=row.level&&f.level<=pc.level&&
+ f.name.trim().toLowerCase()===row.name.toLowerCase()&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===row.id)&&(!f.sourceLink||f.sourceLink.documentId===row.id));
+ return {speedFt:base.speedFt+(has(eidolonEvolutionRows[0])?10:0),vision:has(eidolonEvolutionRows[1])?'darkvision':base.vision};
 }
