@@ -4,6 +4,7 @@ import {rankedActivityTime} from './skillActivityTime';
 import {evaluateCheckDegree} from '../resolution/checks';
 import {canAttemptSkillAction} from './skillActionAccess';
 import {ownsActionSource} from './authoredSkillActions';
+import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
 import {untrainedCheckBonus} from './untrainedImprovisation';
 type Crafter=Pick<CharacterSheet,'skills'|'feats'|'level'>&Partial<Pick<CharacterSheet,'id'|'attributes'>>;
 /** Improvise Tool permits Repair without a kit, not an item bonus or a free kit. */
@@ -30,7 +31,9 @@ export function repairCheck(crafter:Crafter,dc:number,fixed:boolean,natural?:num
  const modifier=liveModifier??(stat.modifier+untrainedCheckBonus(crafter,'crafting',rank,stat.modifier,crafter.attributes));
  const total=fixed?repairAssurance(crafter):Number.isSafeInteger(natural)&&natural!>=1&&natural!<=20?natural!+modifier:undefined;
  if(total===undefined)return;
- return {total,degree:evaluateCheckDegree(fixed?10:natural!,total,dc),rank};
+ const degree=evaluateCheckDegree(fixed?10:natural!,total,dc);
+ const restorer=degree==='criticalFailure'&&ownedFixedAncestrySource(crafter.feats,crafter.level,{feat:'Meticulous Restorer',sourceId:'feats:kw1N7RxV1TYywkuV'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7');
+ return {total,degree:restorer?'failure' as const:degree,rank};
 }
 export function repairHpDelta(rank:number,degree:DegreeOfSuccess,hardness:number,criticalDamage=0):number{
  const steps=rank/2;

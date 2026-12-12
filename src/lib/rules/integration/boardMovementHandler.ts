@@ -6,6 +6,7 @@ import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRe
 import {jumpCells} from '../combat/jumping';
 import type {Combatant} from '../../../types/pf2e';
 import type {RuleEvent,ReactionChoice} from '../core/contracts';
+import {scuttleChoices,scuttleChange,isScuttleCompletion} from './publishedScuttle';
 import {createMovementWindowHandler,type MovementPoint} from './movementWindows';
 import type {GroundGeometry} from './groundMovement';
 import {actorFor,mutate} from './basicCombatState';
@@ -36,6 +37,7 @@ const candidatesFor=(state:readonly Combatant[],actorId:string,event:RuleEvent)=
   });
 };
 return createMovementWindowHandler<Combatant[]>({
+  completionWindow:!!geometry?.strike,
   authorityKey:staticRegenerationAuthorityKey(geometry?.strike?.regeneration),
   validateResume:state=>{const issue=nativeRegenerationIssue(state,geometry?.encounter.id,geometry?.strike?.regeneration);if(issue)throw Error(issue);},
   path:(_state,invocation)=>{
@@ -114,9 +116,13 @@ return createMovementWindowHandler<Combatant[]>({
   beforeStep:(state,invocation,from,to,index,path,random)=>path.kind==='jump'&&geometry?resolveJumpStep(state,invocation,to,geometry,random):beforeSpecialMovementStep(state,invocation,from,to,index,random,ladderClimbDc(path,geometry?.tileMap)),
   finish:(state,invocation,path,_status,random)=>finishSpecialMovement(state,invocation,path,geometry,random),
   enter:(state,invocation,from,to,index,_path,random)=>geometry?.movementConsequences&&invocation.action.definition.id!==FLY?resolveMovementEntry(state,invocation,from,to,index,geometry.tileMap,geometry.movementConsequences,random,geometry.strike?.regeneration,geometry.encounter):{status:'continue',changes:[],events:[],trace:[]},
-  candidates:(state,action,event)=>event.type==='movement.leave'?candidatesFor(state,action.context.actorId,event).map(x=>x.choice):
+  candidates:(state,action,event)=>isScuttleCompletion(event)?geometry?scuttleChoices(state,event,geometry):[]:event.type==='movement.leave'?candidatesFor(state,action.context.actorId,event).map(x=>x.choice):
     geometry?.strike?defensiveCandidates(state,event,geometry.strike):[],
   beginReaction:(state,action,choice,event,random)=>{
+    if(isScuttleCompletion(event)){
+      if(!geometry)throw Error('Missing Scuttle geometry');
+      return {status:'finished',changes:[scuttleChange(state,choice,event,geometry)],events:[],trace:[]};
+    }
     if(event.type!=='movement.leave'){
       if(!geometry?.strike)throw Error('Defensive geometry unavailable');
       return applyDefensiveReaction(state,choice,event,geometry.strike,random);

@@ -64,7 +64,7 @@ export function exposeAffliction(def: AfflictionDefinition, instanceId: string, 
   return {state,removeStageEffects:false,...(!onsetPending ? {applyStage:stage}:{}),reason:onsetPending?'onset':'progressed'};
 }
 /** At onset the initial stage takes effect, without a second save. */
-export function advanceAffliction(def: AfflictionDefinition, state: AfflictionState, now: number, degree?: SaveDegree, recoveryRule?: 'strong-blooded-dwarf',roll?:IntervalRoll): AfflictionTransition {
+export function advanceAffliction(def: AfflictionDefinition, state: AfflictionState, now: number, degree?: SaveDegree, recoveryRule?: 'strong-blooded-dwarf'|'enhanced-poison'|'enhanced-disease',roll?:IntervalRoll): AfflictionTransition {
   validate(def,now);
   if (state.definitionId !== def.id || state.stage < 1 || state.stage > def.stages.length) throw new Error('Invalid affliction state');
   if (expired(def,state,now)) return ended('expired',!state.onsetPending);
@@ -73,9 +73,10 @@ export function advanceAffliction(def: AfflictionDefinition, state: AfflictionSt
   if (!degree) throw new Error('Affliction save required');
   let delta = degree === 'criticalFailure' ? 2 : degree === 'failure' ? 1 : degree === 'criticalSuccess' ? -2 : -1;
   let consecutiveSuccesses = 0;
-  // Strong-Blooded Dwarf modifies ongoing poison saves, not exposure or onset.
-  // For virulent poison every successful save reduces one stage immediately.
-  if (def.kind==='poison' && recoveryRule==='strong-blooded-dwarf' && delta<0) {
+  // Enhanced ongoing recovery modifies only scheduled saves, not exposure or onset.
+  // Against a virulent affliction every successful save reduces one stage immediately.
+  const enhanced=def.kind==='poison'&&(recoveryRule==='strong-blooded-dwarf'||recoveryRule==='enhanced-poison')||def.kind==='disease'&&recoveryRule==='enhanced-disease';
+  if (enhanced && delta<0) {
     delta = degree==='criticalSuccess' ? (def.virulent ? -2 : -3) : (def.virulent ? -1 : -2);
   } else if (def.virulent && delta < 0) {
     if (degree === 'criticalSuccess') delta = -1;

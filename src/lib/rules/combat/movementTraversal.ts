@@ -3,6 +3,8 @@ import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {temporaryTerrainMovementKeys} from '../integration/temporaryBattlefieldTerrain';
 import {waterFootprint,canUseSwim} from './waterMovement';
 import {constructClimbSpeed} from '../integration/constructCompanion';
+import {timedConsumableClimbSpeed} from '../integration/timedConsumableEffects';
+import {ancestryClimbSpeed} from '../../ancestryMovement';
 import {ignoresMonsterTerrain} from '../integration/monsterTerrain';
 import type {Combatant,GridTile,CombatEncounterData} from '../../../types/pf2e';
 import {occupiedSquareKeys,getTileElevationFt} from './gridGeometry';
@@ -14,6 +16,11 @@ import {ignoresAncestryTerrain} from '../../ancestryFeatEffects';
 import {hasReviewedRuggedTravel} from '../integration/ruggedTravel';
 import type {ReachableMovementMode} from './reachability';
 
+/** Shared fixed Climb Speed alternatives used by preview, execution and descent. */
+export function reviewedClimbSpeed(actor:Combatant):number|undefined{
+ const speeds=[constructClimbSpeed(actor),commanderTrainingSpeed(actor,MOUNTAINEERING_TRAINING),timedConsumableClimbSpeed(actor.conditions),ancestryClimbSpeed(actor)].filter((n):n is number=>n!==undefined);
+ return speeds.length?Math.max(...speeds):undefined;
+}
 export interface MovementTraversalProfile {
  mode:ReachableMovementMode;
  flying:boolean;
@@ -43,7 +50,7 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
  const {mode,flying,blind,rugged}=profile;
  const wades=!!ownedArchetypeGrant(actor,'viking')&&['stride','step','sneak','tumble','crawl'].includes(mode);
  if(mode==='swim'&&(!canUseSwim(actor)||flying||up!==0||down!==0||!waterFootprint({...actor,...from},tileMap)||!waterFootprint({...actor,...to},tileMap)))return;
- const nativeClimb=mode==='climb'&&(constructClimbSpeed(actor)!==undefined||commanderTrainingSpeed(actor,MOUNTAINEERING_TRAINING)!==undefined);
+ const nativeClimb=mode==='climb'&&reviewedClimbSpeed(actor)!==undefined;
  if(nativeClimb&&tiles.some(t=>t?.terrain==='water'))return;
  if(!flying&&mode!=='climb'&&up>5)return;
  if(mode==='step'&&(up!==0||down!==0))return;

@@ -1,14 +1,13 @@
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
-import {commanderTrainingSpeed,MOUNTAINEERING_TRAINING} from '../integration/commanderTacticAuthority';
-import {timedConsumableSpeedModifiers,timedConsumableClimbSpeed,timedConsumableSwimEqualsLand,timedConsumableAllSpeedModifiers} from '../integration/timedConsumableEffects';
-import {constructClimbSpeed,constructFlySpeed} from '../integration/constructCompanion';
+import {timedConsumableSpeedModifiers,timedConsumableSwimEqualsLand,timedConsumableAllSpeedModifiers} from '../integration/timedConsumableEffects';
+import {constructFlySpeed} from '../integration/constructCompanion';
 import {innovationArmorModifiers} from '../integration/inventorArmorInnovation';
 import {hasSuccessfulOverdrive} from '../integration/inventorOverdriveState';
 import {liveCompiledModifiers} from '../integration/liveCompiledEffects';
 import {stackModifiers} from '../resolution/modifiers';
 import {reviewedSwimSpeed,waterFootprint,canUseSwim} from './waterMovement';
 export {reviewedSwimSpeed} from './waterMovement';
-import {movementTraversalProfile,movementTraversalStep} from './movementTraversal';
+import {movementTraversalProfile,movementTraversalStep,reviewedClimbSpeed} from './movementTraversal';
 import {skillMovementAllowance,climbMovementAllowance,swimMovementAllowance,skillMovementHasFullSpeed} from './skillActionContributions';
 import { blessedSwiftnessSpeed } from '../progression/champion';
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
@@ -81,10 +80,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   const isFlying=mode!=='crawl'&&(mode==='fly'||hasCondition(actor,'Flying'));
   // Encumbered: -10 ft Speed (minimum 5 ft).
   const effects=projectCombatConditions(actor);
-  const climbAlternatives=mode==='climb'?[constructClimbSpeed(actor),commanderTrainingSpeed(actor,MOUNTAINEERING_TRAINING)].filter((n):n is number=>n!==undefined):[];
-  const climbSpeed=climbAlternatives.length?Math.max(...climbAlternatives):undefined;
-  const consumableClimb=mode==='climb'?timedConsumableClimbSpeed(actor.conditions):undefined;
-  const alternate=mode==='swim'?reviewedSwimSpeed(actor):mode==='climb'?(climbSpeed===undefined?consumableClimb:Math.max(climbSpeed,consumableClimb??0)):customSpeedFt;
+  const alternate=mode==='swim'?reviewedSwimSpeed(actor):mode==='climb'?reviewedClimbSpeed(actor):customSpeedFt;
   if(mode==='swim'&&!canUseSwim(actor))return 0;
   // The derived Swim Speed already includes live land modifiers; do not apply them twice.
   const derivedSwim=mode==='swim'&&timedConsumableSwimEqualsLand(actor.conditions)?movementAllowanceFt(actor,allCombatants,'stride'):undefined;

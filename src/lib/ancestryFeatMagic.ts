@@ -1,10 +1,12 @@
-import type {ImportedFeat,ProficiencyRank,SpellcasterProfile} from '../types/pf2e';
+import type {CharacterSheet,ImportedFeat,ProficiencyRank,SpellcasterProfile} from '../types/pf2e';
 import {ancestryIdentity} from './ancestryFeatSlots';
 import {heritageCantripOptions,resolveHeritageMagic,type HeritageMagicChoice} from './ancestryHeritageRules';
 import {normalizeRulesName,lookupCompendiumSpell} from './pf2eRulesCompendium';
 import {resolveSpellEntry} from './pf2eCompendium';
 import {hasNativeAncestryFeat,ownedFixedAncestrySource} from './ancestryAcquisition';
-import {isDniCompendiumSpell} from './compendium/contentDni';
+import {isDniCompendiumSpell,isDniFeat} from './compendium/contentDni';
+
+import {advanceVerifiedCasterRank} from './characterSheetPresentation';
 
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 type Tradition='arcane'|'divine'|'occult'|'primal';
@@ -14,6 +16,9 @@ export const fixedAncestryCantrips=[
  {feat:'Icy Influence',sourceId:'feats:CNljtxbhWMEGrHVr',tradition:'primal',spell:'Frostbite'},
  {feat:"Storm's Lash",sourceId:'feats:bWyY9NtLU5wXr03y',tradition:'primal',spell:'Electric Arc'},
  {feat:'Primal Guidance',sourceId:'feats:d3RZo7V2lQNZ4bRv',tradition:'primal',spell:'Guidance'},
+ {feat:'Appraiser’s Eye',sourceId:'feats:NgPNbMSlcuYOXZRW',tradition:'primal',spell:'Read Aura'},
+ {"feat":"Mariner's Fire","sourceId":"feats:TmaxLWraJrvSQOkY","tradition":"primal","spell":"Ignition"},
+ {"feat":"Undead Hunter","sourceId":"feats:gYfUa0h1Xp9r1GmT","tradition":"divine","spell":"Vitality Lash"},
 ] as const;
 export const chosenAncestryCantrips=[
  {feat:'Awakened Magic',sourceId:'feats:LaThPZtOGJ1VTNxl',tradition:'primal'},
@@ -23,8 +28,16 @@ export const chosenAncestryCantrips=[
  {feat:'Studious Magic',sourceId:'feats:jNDjLsqpq13RqzD4',tradition:'arcane'},
  {feat:'Open Mind',sourceId:'feats:mAAlean6DuWd3wDT',tradition:'occult'},
  {feat:'Touch of the Sea',sourceId:'feats:va2ftf1UpJ01LXVD',tradition:'primal',options:['Gale Blast','Spout']},
+ {feat:'Gremlin Cantrips',sourceId:'feats:tY9OothqtV3vMQUe',tradition:'primal',damageOnly:true},
 ] as const;
-export const ancestryMagicFeats=['Otherworldly Magic','First World Magic',...chosenAncestryCantrips.map(r=>r.feat)] as const;
+// Persist a single explicit spell-and-tradition option in the existing choice
+// field; no arbitrary default when a feat grants a choice of traditions.
+export const multiTraditionAncestryCantrips=[
+ {feat:'Inner Fire (Naari)',sourceId:'feats:N3xyK9keDm00oUY6',traditions:['primal','arcane'],spell:'Ignition'},
+ {feat:'Springsoul',sourceId:'feats:eeXyNpzNvPcuOflc',traditions:['primal','arcane'],spell:'Tangle Vine'},
+ {feat:'Bone Magic',sourceId:'feats:fLDhS0e6fBDjiCUA',traditions:['occult','primal']},
+] as const;
+export const ancestryMagicFeats=['Otherworldly Magic','First World Magic',...chosenAncestryCantrips.map(r=>r.feat),...multiTraditionAncestryCantrips.map(r=>r.feat)] as const;
 export type AncestryMagicFeat=typeof ancestryMagicFeats[number];
 export type AncestryMagicChoices=Partial<Record<AncestryMagicFeat,string>>;
 export function ancestryFeatMagicTradition(feat:AncestryMagicFeat,ancestry:string,heritage:string,heritageChoice?:HeritageMagicChoice):Tradition{
@@ -35,14 +48,24 @@ export function ancestryFeatMagicTradition(feat:AncestryMagicFeat,ancestry:strin
  return wellspring?.required&&wellspring.complete?wellspring.tradition:'primal';
 }
 export function ancestryFeatCantripOptions(feat:AncestryMagicFeat,ancestry:string,heritage:string,heritageChoice?:HeritageMagicChoice){
+ const multi=multiTraditionAncestryCantrips.find(r=>r.feat===feat);
+ if(multi)return multi.traditions.flatMap(tradition=>{
+   // Fixed named grants are explicitly legal in the published traditions,
+   // even if the ordinary spell list omits the spell.
+   const fixed='spell' in multi?lookupCompendiumSpell(multi.spell):undefined;
+   const options='spell' in multi?(fixed&&!isDniCompendiumSpell(fixed)&&!fixed.fo&&(fixed.r===0||fixed.t.includes('cantrip'))?[fixed]:[]):heritageCantripOptions(tradition);
+   return options.map(s=>({...s,n:s.n+' ('+tradition+')',spellName:s.n,tradition}));
+ });
  const row=chosenAncestryCantrips.find(r=>r.feat===feat);
- const options=heritageCantripOptions(ancestryFeatMagicTradition(feat,ancestry,heritage,heritageChoice));
- return row&&'options' in row?options.filter(s=>row.options.some(n=>normalizeRulesName(n)===normalizeRulesName(s.n))):options;
+ const tradition=ancestryFeatMagicTradition(feat,ancestry,heritage,heritageChoice);
+ const options=heritageCantripOptions(tradition);
+ return options.filter(s=>(!row||!('options' in row)||row.options.some(n=>normalizeRulesName(n)===normalizeRulesName(s.n)))&&
+   (!row||!('damageOnly' in row)||!!s.dm?.some(d=>d.t!=='healing'))).map(s=>({...s,spellName:s.n,tradition}));
 }
 export function ancestryFeatInnateCasters(feats:readonly ImportedFeat[],ancestry:string,heritage:string,choices:AncestryMagicChoices|undefined,heritageChoice:HeritageMagicChoice|undefined,level:number,cha:number,rank:ProficiencyRank):SpellcasterProfile[]{
- const profile=(feat:string,spell:string,tradition:Tradition):SpellcasterProfile=>{
+ const profile=(feat:string,spell:string|string[],tradition:Tradition):SpellcasterProfile=>{
    const attackBonus=level+Math.max(2,rank)+cha;
-   return {name:feat+' (Innate)',tradition,castingType:'innate',ability:'cha',attackBonus,spellDC:10+attackBonus,slotsMax:{},slotsUsed:{},spells:[resolveSpellEntry(spell,0,tradition,level,false,true)]};
+   return {name:feat+' (Innate)',tradition,castingType:'innate',ability:'cha',attackBonus,spellDC:10+attackBonus,slotsMax:{},slotsUsed:{},spells:(typeof spell==='string'?[spell]:spell).map(name=>resolveSpellEntry(name,0,tradition,level,false,true))};
  };
  const fixed=[{feat:'Moon May',spell:'Guidance'},{feat:'Virga May',spell:'Electric Arc'}]
    .filter(r=>ancestryIdentity(heritage)==='changeling'&&hasNativeAncestryFeat(feats,r.feat))
@@ -54,11 +77,60 @@ export function ancestryFeatInnateCasters(feats:readonly ImportedFeat[],ancestry
    // A published fixed grant can be outside the normal tradition list.
    fixed.push(profile(row.feat,hit.n,row.tradition));
  }
- return [...fixed,...ancestryMagicFeats.flatMap(feat=>{
-   const row=chosenAncestryCantrips.find(r=>r.feat===feat);
+ // Fey Cantrips is a simultaneous grant, not a choice between spells.
+ const fey={feat:'Fey Cantrips',sourceId:'feats:gozOYxLVx7PQvOSj'};
+ if(ownedFixedAncestrySource(feats,level,fey,revision)){
+   const heritageKey=ancestryIdentity(heritage);
+   const names=['Figment','Light',...(heritageKey==='kirakor sprite'?['Detect Magic']:heritageKey==='draxie sprite'?['Prestidigitation']:[])];
+   const spells=names.map(name=>lookupCompendiumSpell(name));
+   if(spells.every(s=>s&&!isDniCompendiumSpell(s)&&!s.fo&&(s.r===0||s.t.includes('cantrip'))))
+     fixed.push(profile(fey.feat,names,heritageKey==='gandharva'?'divine':'primal'));
+ }
+ return [...fixed,...rankedAncestryInnateCasters(feats,level,cha,rank),...ancestryMagicFeats.flatMap(feat=>{
+   const row=chosenAncestryCantrips.find(r=>r.feat===feat)??multiTraditionAncestryCantrips.find(r=>r.feat===feat);
    if(row?!ownedFixedAncestrySource(feats,level,row,revision):!hasNativeAncestryFeat(feats,feat))return [];
-   const tradition=ancestryFeatMagicTradition(feat,ancestry,heritage,heritageChoice);
    const choice=ancestryFeatCantripOptions(feat,ancestry,heritage,heritageChoice).find(s=>normalizeRulesName(s.n)===normalizeRulesName(choices?.[feat]??''));
-   return choice?[profile(feat,choice.n,tradition)]:[];
+   // Makari changes the tradition of lizardfolk ancestry magic, not the
+   // spell list from which Bone Magic's original selection was made.
+   const tradition=feat==='Bone Magic'&&ancestryIdentity(ancestry)==='lizardfolk'&&ancestryIdentity(heritage)==='makari lizardfolk'?'divine':choice?.tradition;
+   return choice&&tradition?[profile(feat,choice.spellName,tradition)]:[];
  })];
+}
+
+/** Exact published fixed daily spell grants; the normal innate cast resource
+ * ledger owns spending and rest recovery. A named grant may cross traditions. */
+type RankedGrant={feat:string;sourceId:string;spell:string;spellId:string;tradition:Tradition;heightenEvery?:number};
+export const rankedAncestryGrants:readonly RankedGrant[]=[
+ {feat:'Advanced Targeting System',sourceId:'feats:ThqMksZRxNB18ivs',spell:'Sure Strike',spellId:'spells:Gb7SeieEvd0pL2Eh',tradition:'arcane'},
+ {feat:'Offensive Analysis',sourceId:'feats:HCxmS8QGHL5O7LUf',spell:'Sure Strike',spellId:'spells:Gb7SeieEvd0pL2Eh',tradition:'divine'},
+ {feat:"Tree's Ward",sourceId:'feats:KeE8Ky38dCX8XaTg',spell:'Protector Tree',spellId:'spells:K9gI08enGtmih5X1',tradition:'primal'},
+ {feat:'Tranquil Sanctuary',sourceId:'feats:GGlpvu7i24ZXXkmX',spell:'Sanctuary',spellId:'spells:8xRzLhwGL7Dgy3EZ',tradition:'divine'},
+ {feat:'Stem the Tide',sourceId:'feats:aW6Fg2Nowl4oB3qP',spell:'Protector Tree',spellId:'spells:K9gI08enGtmih5X1',tradition:'primal',heightenEvery:2},
+];
+export function rankedAncestryInnateCasters(feats:readonly ImportedFeat[],level:number,cha:number,sharedRank:ProficiencyRank,newRootId?:string):SpellcasterProfile[]{
+ const rank=Math.max(sharedRank,level>=12?4:2) as ProficiencyRank;
+ return rankedAncestryGrants.flatMap(row=>{
+  const root=ownedFixedAncestrySource(feats,level,row,revision);
+  if(!root||root.level<5||(newRootId!==undefined&&root.id!==newRootId)||isDniFeat(row.feat,row.sourceId))return [];
+  const source=lookupCompendiumSpell(row.spell);
+  if(!source||source.sourceId!==row.spellId||source.r!==1||source.fo||isDniCompendiumSpell(source))return [];
+  const spellRank=row.heightenEvery?Math.min(10,1+Math.floor((level-5)/row.heightenEvery)):1;
+  const spell=resolveSpellEntry(row.spell,spellRank,row.tradition,level,false,true);
+  if(spell.publishedSpellSourceId!==row.spellId||!spell.isInnate||spell.isCantrip)return [];
+  return [{name:row.feat+' (Innate)',tradition:row.tradition,castingSource:'innate',castingType:'innate',ability:'cha',proficiencyRank:rank,
+    attackBonus:cha+level+rank,spellDC:10+cha+level+rank,slotsMax:{},slotsUsed:{},spells:[{...spell,innateUsesPerDay:1}]}];
+ });
+}
+/** Append a new owned pool without renumbering existing daily resource keys. */
+export function applyRankedAncestryInnateAcquisition(pc:CharacterSheet,record:ImportedFeat):CharacterSheet|undefined{
+ const row=rankedAncestryGrants.find(r=>r.sourceId===record.publishedFeatSourceId&&r.feat===record.name);
+ if(!row||record.category!=='Ancestry')return pc;
+ if(pc.spellcasters.some(sc=>sc.name===row.feat+' (Innate)'))return;
+ const ranks=pc.spellcasters.map(sc=>advanceVerifiedCasterRank(sc,pc.level,pc.level,pc.attributes[sc.ability],pc.attributes[sc.ability],0));
+ if(ranks.some(rank=>rank===undefined))return;
+ const rank=Math.max(2,...ranks.map(r=>r??0)) as ProficiencyRank;
+ const [caster]=rankedAncestryInnateCasters(pc.feats,pc.level,pc.attributes.cha,rank,record.id);
+ if(!caster)return;
+ const shared=caster.proficiencyRank!;
+ return {...pc,spellcasters:[...pc.spellcasters.map(sc=>({...sc,proficiencyRank:shared,attackBonus:pc.attributes[sc.ability]+pc.level+shared,spellDC:10+pc.attributes[sc.ability]+pc.level+shared})),caster]};
 }
