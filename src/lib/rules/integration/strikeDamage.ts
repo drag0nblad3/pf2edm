@@ -180,6 +180,9 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     // Property Runes + Boost Eidolon + Animal Companion Support Benefits
     let runeBonus = 0;
     const extraPackets: DamagePacket[] = [];
+    // Packets printed on the weapon itself share the Strike's whole-event
+    // traits (magical, holy, unholy); other extra packets have their own source.
+    let weaponComponentPackets=0;
      const energy=energyWeaponDamage(attacker,weapon);
      if(energy)extraPackets.push({amount:formula(energy.formula).total*immediateMultiplier,type:energy.type});
     if(overdrive.fire)extraPackets.push({amount:overdrive.fire*immediateMultiplier,type:'fire'});
@@ -216,6 +219,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       baseDiceCount += countFormulaDice(d.formula);
       const amount=formula(d.formula).total*immediateMultiplier;
       extraPackets.push({amount,type:d.type,precision:d.category==='precision'?amount:0});
+      if(!d.category)weaponComponentPackets++;
       runeNotes.push(`+${amount} ${d.type}${d.category==='precision'?' precision':''}`);
     }
     if(boost)runeNotes.push(`Boost Eidolon status bonus ${boost}`);
@@ -283,5 +287,5 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const rolledDiceCount = Math.max(1, baseDiceCount * immediateMultiplier + critExtraDiceCount);
 
  const persistentWithAncestry=applyBurnItPersistentFire(attacker,persistentOnHit);
- return {baseDmg,precisionDmg,diceRolled,rolledDiceCount,criticalImmune,runeBonus,extraPackets,persistentOnHit:persistentWithAncestry,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,weaponDiceOverrideIds:baseProfile.appliedIds,damageAlterationTrace:riders.alterationTrace,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
+ return {baseDmg,precisionDmg,diceRolled,rolledDiceCount,criticalImmune,runeBonus,extraPackets,weaponComponentPackets,persistentOnHit:persistentWithAncestry,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,weaponDiceOverrideIds:baseProfile.appliedIds,damageAlterationTrace:riders.alterationTrace,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
 }

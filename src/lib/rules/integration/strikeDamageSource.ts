@@ -16,11 +16,15 @@ import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 const runeKey=(name:string)=>name.trim().toLowerCase().replace(/\s+/g,'-');
 export const meleeDamageContextTraits=['magical','holy','unholy'] as const;
 export function hasMeleeDamageContextTrait(raw:readonly string[]):boolean{return raw.some(t=>(meleeDamageContextTraits as readonly string[]).includes(runeKey(t)));}
-/** A whole-event trait is safe only when all damage comes from the reviewed melee source. */
+/** A whole-event trait is safe only when all damage comes from the reviewed
+ * melee source. Every plain printed damage part of the Strike (for example
+ * "2d10+11 bludgeoning plus 1d6 spirit") is part of that one source, so the
+ * Strike's magical, holy or unholy trait covers all of them. Persistent,
+ * precision and splash parts and property runes keep their own sources. */
 export function meleeDamageContextSupported(w:WeaponAttack):boolean{
  const traits=w.traits.map(runeKey);
  return !w.isRanged&&!(traits.includes('holy')&&traits.includes('unholy'))&&!w.propertyRunes.length&&
-  (!w.damageComponents||w.damageComponents.length===1&&!w.damageComponents[0].category);
+  (!w.damageComponents||w.damageComponents.length>0&&w.damageComponents.every(c=>!c.category));
 }
 const materials=new Set(['adamantine','orichalcum','cold-iron','silver','dawnsilver','djezet','peachwood','siccatite','abysium','inubrix','noqual']);
 /** Exact Monk progression edge 1fw9s, class-features:D2AE8RfMlZ3D1FuV.
