@@ -1,3 +1,4 @@
+import {conditionStrikeHitDamage} from './conditionStrikeHitDamage';
 import {commonerMobModifiers,elementalResonanceModifiers,maulerDamageModifiers} from './lowLevelMonsterPassives';
 import {monsterDamageHistoryModifiers} from './monsterDamageHistory';
 import {sereneSpellDamageFormula} from './sereneMutagenRules';
@@ -192,6 +193,11 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     extraPackets.push(...riders.packets);
     persistentOnHit.push(...riders.persistent);
     const runeNotes: string[] = [...riders.notes];
+    // A hit-triggered grant is applied once on a successful Strike, not doubled by the Strike's critical multiplier.
+    for(const rider of conditionStrikeHitDamage(target)){
+      extraPackets.push({amount:rider.amount,type:rider.type});
+      runeNotes.push('+'+rider.amount+' '+rider.type+' (condition-owned Strike hit)');
+    }
     for(const contribution of classFlats){
       const amount=contribution.amount*immediateMultiplier;
       if(contribution.type!=='base')extraPackets.push({amount,type:contribution.type});

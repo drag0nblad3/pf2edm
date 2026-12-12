@@ -88266,7 +88266,11 @@
                     "recipient": "recipient",
                     "conditionId": "conditions:TBSHQspnbcqxsmjL",
                     "name": "Frightened",
-                    "value": 3
+                    "value": 3,
+                    "strikeHitDamage": {
+                      "type": "mental",
+                      "amount": 1
+                    }
                   }
                 }
               ]
@@ -88286,7 +88290,11 @@
                     "recipient": "recipient",
                     "conditionId": "conditions:TBSHQspnbcqxsmjL",
                     "name": "Frightened",
-                    "value": 2
+                    "value": 2,
+                    "strikeHitDamage": {
+                      "type": "mental",
+                      "amount": 1
+                    }
                   }
                 }
               ]
@@ -88306,7 +88314,11 @@
                     "recipient": "recipient",
                     "conditionId": "conditions:TBSHQspnbcqxsmjL",
                     "name": "Frightened",
-                    "value": 1
+                    "value": 1,
+                    "strikeHitDamage": {
+                      "type": "mental",
+                      "amount": 1
+                    }
                   }
                 }
               ]
@@ -88338,7 +88350,11 @@
                     "recipient": "recipient",
                     "conditionId": "conditions:TBSHQspnbcqxsmjL",
                     "name": "Frightened",
-                    "value": 3
+                    "value": 3,
+                    "strikeHitDamage": {
+                      "type": "mental",
+                      "amount": 2
+                    }
                   }
                 }
               ]
@@ -88358,7 +88374,11 @@
                     "recipient": "recipient",
                     "conditionId": "conditions:TBSHQspnbcqxsmjL",
                     "name": "Frightened",
-                    "value": 2
+                    "value": 2,
+                    "strikeHitDamage": {
+                      "type": "mental",
+                      "amount": 2
+                    }
                   }
                 }
               ]
@@ -88378,7 +88398,11 @@
                     "recipient": "recipient",
                     "conditionId": "conditions:TBSHQspnbcqxsmjL",
                     "name": "Frightened",
-                    "value": 1
+                    "value": 1,
+                    "strikeHitDamage": {
+                      "type": "mental",
+                      "amount": 2
+                    }
                   }
                 }
               ]
@@ -88410,7 +88434,11 @@
                     "recipient": "recipient",
                     "conditionId": "conditions:TBSHQspnbcqxsmjL",
                     "name": "Frightened",
-                    "value": 3
+                    "value": 3,
+                    "strikeHitDamage": {
+                      "type": "mental",
+                      "amount": 3
+                    }
                   }
                 }
               ]
@@ -88430,7 +88458,11 @@
                     "recipient": "recipient",
                     "conditionId": "conditions:TBSHQspnbcqxsmjL",
                     "name": "Frightened",
-                    "value": 2
+                    "value": 2,
+                    "strikeHitDamage": {
+                      "type": "mental",
+                      "amount": 3
+                    }
                   }
                 }
               ]
@@ -88450,7 +88482,11 @@
                     "recipient": "recipient",
                     "conditionId": "conditions:TBSHQspnbcqxsmjL",
                     "name": "Frightened",
-                    "value": 1
+                    "value": 1,
+                    "strikeHitDamage": {
+                      "type": "mental",
+                      "amount": 3
+                    }
                   }
                 }
               ]
@@ -88482,7 +88518,11 @@
                     "recipient": "recipient",
                     "conditionId": "conditions:TBSHQspnbcqxsmjL",
                     "name": "Frightened",
-                    "value": 3
+                    "value": 3,
+                    "strikeHitDamage": {
+                      "type": "mental",
+                      "amount": 4
+                    }
                   }
                 }
               ]
@@ -88502,7 +88542,11 @@
                     "recipient": "recipient",
                     "conditionId": "conditions:TBSHQspnbcqxsmjL",
                     "name": "Frightened",
-                    "value": 2
+                    "value": 2,
+                    "strikeHitDamage": {
+                      "type": "mental",
+                      "amount": 4
+                    }
                   }
                 }
               ]
@@ -88522,7 +88566,11 @@
                     "recipient": "recipient",
                     "conditionId": "conditions:TBSHQspnbcqxsmjL",
                     "name": "Frightened",
-                    "value": 1
+                    "value": 1,
+                    "strikeHitDamage": {
+                      "type": "mental",
+                      "amount": 4
+                    }
                   }
                 }
               ]
@@ -88554,7 +88602,11 @@
                     "recipient": "recipient",
                     "conditionId": "conditions:TBSHQspnbcqxsmjL",
                     "name": "Frightened",
-                    "value": 3
+                    "value": 3,
+                    "strikeHitDamage": {
+                      "type": "mental",
+                      "amount": 5
+                    }
                   }
                 }
               ]
@@ -88574,7 +88626,11 @@
                     "recipient": "recipient",
                     "conditionId": "conditions:TBSHQspnbcqxsmjL",
                     "name": "Frightened",
-                    "value": 2
+                    "value": 2,
+                    "strikeHitDamage": {
+                      "type": "mental",
+                      "amount": 5
+                    }
                   }
                 }
               ]
@@ -88594,7 +88650,11 @@
                     "recipient": "recipient",
                     "conditionId": "conditions:TBSHQspnbcqxsmjL",
                     "name": "Frightened",
-                    "value": 1
+                    "value": 1,
+                    "strikeHitDamage": {
+                      "type": "mental",
+                      "amount": 5
+                    }
                   }
                 }
               ]
@@ -88626,7 +88686,11 @@
                     "recipient": "recipient",
                     "conditionId": "conditions:TBSHQspnbcqxsmjL",
                     "name": "Frightened",
-                    "value": 3
+                    "value": 3,
+                    "strikeHitDamage": {
+                      "type": "mental",
+                      "amount": 6
+                    }
                   }
                 }
               ]
@@ -88646,7 +88710,11 @@
                     "recipient": "recipient",
                     "conditionId": "conditions:TBSHQspnbcqxsmjL",
                     "name": "Frightened",
-                    "value": 2
+                    "value": 2,
+                    "strikeHitDamage": {
+                      "type": "mental",
+                      "amount": 6
+                    }
                   }
                 }
               ]
@@ -88666,7 +88734,11 @@
                     "recipient": "recipient",
                     "conditionId": "conditions:TBSHQspnbcqxsmjL",
                     "name": "Frightened",
-                    "value": 1
+                    "value": 1,
+                    "strikeHitDamage": {
+                      "type": "mental",
+                      "amount": 6
+                    }
                   }
                 }
               ]
@@ -88698,7 +88770,11 @@
                     "recipient": "recipient",
                     "conditionId": "conditions:TBSHQspnbcqxsmjL",
                     "name": "Frightened",
-                    "value": 3
+                    "value": 3,
+                    "strikeHitDamage": {
+                      "type": "mental",
+                      "amount": 7
+                    }
                   }
                 }
               ]
@@ -88718,7 +88794,11 @@
                     "recipient": "recipient",
                     "conditionId": "conditions:TBSHQspnbcqxsmjL",
                     "name": "Frightened",
-                    "value": 2
+                    "value": 2,
+                    "strikeHitDamage": {
+                      "type": "mental",
+                      "amount": 7
+                    }
                   }
                 }
               ]
@@ -88738,7 +88818,11 @@
                     "recipient": "recipient",
                     "conditionId": "conditions:TBSHQspnbcqxsmjL",
                     "name": "Frightened",
-                    "value": 1
+                    "value": 1,
+                    "strikeHitDamage": {
+                      "type": "mental",
+                      "amount": 7
+                    }
                   }
                 }
               ]
@@ -88770,7 +88854,11 @@
                     "recipient": "recipient",
                     "conditionId": "conditions:TBSHQspnbcqxsmjL",
                     "name": "Frightened",
-                    "value": 3
+                    "value": 3,
+                    "strikeHitDamage": {
+                      "type": "mental",
+                      "amount": 8
+                    }
                   }
                 }
               ]
@@ -88790,7 +88878,11 @@
                     "recipient": "recipient",
                     "conditionId": "conditions:TBSHQspnbcqxsmjL",
                     "name": "Frightened",
-                    "value": 2
+                    "value": 2,
+                    "strikeHitDamage": {
+                      "type": "mental",
+                      "amount": 8
+                    }
                   }
                 }
               ]
@@ -88810,7 +88902,11 @@
                     "recipient": "recipient",
                     "conditionId": "conditions:TBSHQspnbcqxsmjL",
                     "name": "Frightened",
-                    "value": 1
+                    "value": 1,
+                    "strikeHitDamage": {
+                      "type": "mental",
+                      "amount": 8
+                    }
                   }
                 }
               ]
@@ -88842,7 +88938,11 @@
                     "recipient": "recipient",
                     "conditionId": "conditions:TBSHQspnbcqxsmjL",
                     "name": "Frightened",
-                    "value": 3
+                    "value": 3,
+                    "strikeHitDamage": {
+                      "type": "mental",
+                      "amount": 9
+                    }
                   }
                 }
               ]
@@ -88862,7 +88962,11 @@
                     "recipient": "recipient",
                     "conditionId": "conditions:TBSHQspnbcqxsmjL",
                     "name": "Frightened",
-                    "value": 2
+                    "value": 2,
+                    "strikeHitDamage": {
+                      "type": "mental",
+                      "amount": 9
+                    }
                   }
                 }
               ]
@@ -88882,7 +88986,11 @@
                     "recipient": "recipient",
                     "conditionId": "conditions:TBSHQspnbcqxsmjL",
                     "name": "Frightened",
-                    "value": 1
+                    "value": 1,
+                    "strikeHitDamage": {
+                      "type": "mental",
+                      "amount": 9
+                    }
                   }
                 }
               ]
@@ -88914,7 +89022,11 @@
                     "recipient": "recipient",
                     "conditionId": "conditions:TBSHQspnbcqxsmjL",
                     "name": "Frightened",
-                    "value": 3
+                    "value": 3,
+                    "strikeHitDamage": {
+                      "type": "mental",
+                      "amount": 10
+                    }
                   }
                 }
               ]
@@ -88934,7 +89046,11 @@
                     "recipient": "recipient",
                     "conditionId": "conditions:TBSHQspnbcqxsmjL",
                     "name": "Frightened",
-                    "value": 2
+                    "value": 2,
+                    "strikeHitDamage": {
+                      "type": "mental",
+                      "amount": 10
+                    }
                   }
                 }
               ]
@@ -88954,7 +89070,11 @@
                     "recipient": "recipient",
                     "conditionId": "conditions:TBSHQspnbcqxsmjL",
                     "name": "Frightened",
-                    "value": 1
+                    "value": 1,
+                    "strikeHitDamage": {
+                      "type": "mental",
+                      "amount": 10
+                    }
                   }
                 }
               ]
@@ -88963,7 +89083,7 @@
         ]
       },
       "manualFollowups": [
-        "The extra mental damage when a creature frightened by this spell is hit by a Strike (equal to cast rank) is not automated. On failure or critical failure, wake sleeping targets and apply Paralyzed for 1 round manually."
+        "On failure or critical failure, wake sleeping targets and apply Paralyzed for 1 round manually."
       ]
     },
     {

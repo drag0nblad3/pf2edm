@@ -8,8 +8,10 @@ export function conditionOnlyProgramRow(s,review,{baseRank,end,cantrip,cost,rang
    const profiles={};
    if(review.immunityDuration)requireThat(review.allDegreeImmunity===true&&review.immunityDuration.value===1&&review.immunityDuration.unit==='hour'&&sys.description.value.includes('temporarily immune for 1 hour')&&!sys.heightening&&sys.duration?.value==='varies'&&review.saveBranches.criticalFailure.every(leaf=>leaf.input?.duration!==null),'Uncorroborated one-hour immunity review');
    else if(review.allDegreeImmunity)requireThat(!sys.duration?.value&&!sys.heightening&&sys.description.value.includes('temporarily immune for 1 minute')&&/permanently\./.test(sys.description.value)&&review.saveBranches.criticalFailure?.length===1&&review.saveBranches.criticalFailure[0].input?.duration===null,'Uncorroborated immunity or permanent condition review');
+   if(review.conditionStrikeHitDamage)requireThat(review.conditionStrikeHitDamage==='mental-per-rank'&&baseRank===1&&focus&&save.statistic==='will'&&sys.description.value.includes('A creature frightened by this spell takes 1 additional mental damage each time it')&&sys.description.value.includes('The mental damage increases by 1.')&&['criticalFailure','failure','success'].every(d=>review.saveBranches[d].length===1&&review.saveBranches[d][0].primitive==='condition.apply'&&review.saveBranches[d][0].input.name==='Frightened')&&review.saveBranches.criticalSuccess.length===0,'Unsupported condition-owned Strike hit damage review');
    for(let rank=baseRank;rank<=end;rank++){
-    const steps=saveProgram(save,review.saveBranches);
+    const branches=review.conditionStrikeHitDamage?Object.fromEntries(Object.entries(review.saveBranches).map(([d,leaves])=>[d,leaves.map(leaf=>({...leaf,input:{...leaf.input,strikeHitDamage:{type:'mental',amount:rank}}}))])):review.saveBranches;
+    const steps=saveProgram(save,branches);
     if(review.allDegreeImmunity)steps.push({primitive:'composition.immunity-window',input:{recipient:'recipient',sourceBinding:'owning-spell',duration:review.immunityDuration??{value:1,unit:'minute'},outcomePolicy:'all-degrees'}});
     checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
    }

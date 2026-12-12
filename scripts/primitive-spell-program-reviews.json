@@ -4874,8 +4874,9 @@
         "criticalSuccess": []
       },
       "manualFollowups": [
-        "The extra mental damage when a creature frightened by this spell is hit by a Strike (equal to cast rank) is not automated. On failure or critical failure, wake sleeping targets and apply Paralyzed for 1 round manually."
-      ]
+        "On failure or critical failure, wake sleeping targets and apply Paralyzed for 1 round manually."
+      ],
+      "conditionStrikeHitDamage": "mental-per-rank"
     },
     {
       "sourceId": "spells:sUr5KCpeE6AXfvPp",

@@ -150,6 +150,8 @@ export interface ConditionInstance {
   afflictionGrant?: import('../../lib/rules/integration/afflictionConditions').AfflictionConditionGrant;
   /** Mechanical contributions authored by the applying effect, not inferred from its label. */
   checkModifiers?: readonly import('../../lib/rules/effects/conditions').EffectCheckModifier[];
+  /** Incoming Strike hit damage lives and expires with this exact condition application. */
+  strikeHitDamage?: {sourceId:string;type:'mental';amount:number};
   /** Source-owned allowlist; absence means no additional action restriction. */
   allowedActionIds?: readonly string[];
   /** An effect due on the recipient's next turn, lasting only its first paid action. */

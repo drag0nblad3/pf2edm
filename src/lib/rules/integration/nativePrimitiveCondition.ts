@@ -45,12 +45,14 @@ const medicineConditions=new Set(['Clumsy','Enfeebled','Sickened','Frightened','
 const intrinsicRecovery=new Set(['Frightened','Stunned','Prone','Sickened','Fatigued','Drained','Doomed']);
 type LinkedLifetime={effectId:string;damageType:string}|{effectId:string;conditionName:ConditionInstance['name'];effective?:true};
 const linkedLifetime=(v:unknown):v is LinkedLifetime=>exact(v,['effectId','damageType'])&&isNonemptyString(v.effectId)&&isNonemptyString(v.damageType)||(exact(v,['effectId','conditionName'])||exact(v,['effectId','conditionName','effective'])&&v.effective===true)&&isNonemptyString(v.effectId)&&isNonemptyString(v.conditionName)&&v.conditionName!=='Persistent Damage';
+const hitDamage=(v:unknown):v is {type:'mental';amount:number}=>exact(v,['type','amount'])&&v.type==='mental'&&typeof v.amount==='number'&&Number.isSafeInteger(v.amount)&&v.amount>=1&&v.amount<=10;
 const nonnegative=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
 const validDC=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>0;
 type ClockProvider=(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource)=>DurationBindingContext['clock']|undefined;
 const turnTemplate=(v:unknown):v is DurationTemplate=>isRecord(v)&&['origin-start-or-elapsed','actor-boundary','next-turn-boundary'].includes(String(v.kind))&&!durationTemplateIssue(v);
 function policy(v:unknown){
- if(!isRecord(v)||!exact(v,['recipient','conditionId','name','value',...(Object.hasOwn(v,'recoveryDC')?['recoveryDC']:[]),...(Object.hasOwn(v,'counteractTarget')?['counteractTarget']:[]),...(Object.hasOwn(v,'duration')?['duration']:[]),...(Object.hasOwn(v,'lifetime')?['lifetime']:[]),...(Object.hasOwn(v,'carryHpLoss')?['carryHpLoss']:[]),...(Object.hasOwn(v,'hostileExpiry')?['hostileExpiry']:[]),...(Object.hasOwn(v,'interactRecovery')?['interactRecovery']:[])])||
+ if(!isRecord(v)||!exact(v,['recipient','conditionId','name','value',...(Object.hasOwn(v,'recoveryDC')?['recoveryDC']:[]),...(Object.hasOwn(v,'counteractTarget')?['counteractTarget']:[]),...(Object.hasOwn(v,'duration')?['duration']:[]),...(Object.hasOwn(v,'lifetime')?['lifetime']:[]),...(Object.hasOwn(v,'carryHpLoss')?['carryHpLoss']:[]),...(Object.hasOwn(v,'hostileExpiry')?['hostileExpiry']:[]),...(Object.hasOwn(v,'interactRecovery')?['interactRecovery']:[]),...(Object.hasOwn(v,'strikeHitDamage')?['strikeHitDamage']:[])])||
+  Object.hasOwn(v,'strikeHitDamage')&&(!hitDamage(v.strikeHitDamage)||v.name!=='Frightened'||v.recipient!=='recipient'||Object.hasOwn(v,'duration')||Object.hasOwn(v,'lifetime')||Object.hasOwn(v,'carryHpLoss'))||
   Object.hasOwn(v,'interactRecovery')&&(v.interactRecovery!=='self'||v.recipient!=='recipient'||!['Blinded','Dazzled'].includes(String(v.name))||v.value!==null||Object.hasOwn(v,'lifetime'))||
   Object.hasOwn(v,'carryHpLoss')&&(v.carryHpLoss!==true||v.recipient!=='recipient'||Object.hasOwn(v,'lifetime'))||
   Object.hasOwn(v,'lifetime')&&(!linkedLifetime(v.lifetime)||v.recipient!=='recipient'||Object.hasOwn(v,'duration'))||
@@ -65,7 +67,7 @@ function policy(v:unknown){
  // valued/unvalued rules; do not create a separate condition taxonomy.
  // Validate the unvalued Stunned form only when a real, bound finite clock exists.
  if(!validSpellOutcomeCondition(v.name==='Stunned'&&v.value===null&&turnTemplate(v.duration)?{...condition,durationRounds:1,expiresOn:'caster',expiresAt:'start'}:condition))return;
- return {recipient:v.recipient as 'origin'|'recipient',conditionId:v.conditionId,carryHpLoss:v.carryHpLoss===true,duration:v.duration as DurationTemplate|undefined,lifetime:linkedLifetime(v.lifetime)?v.lifetime:undefined,condition:{...condition,...(v.name==='Sickened'?{spellDC:v.recoveryDC as number}:{}),...(validCounteractTarget(v.counteractTarget)?{counteractTarget:structuredClone(v.counteractTarget)}:{}),...(v.hostileExpiry?{sourceHostilityExpiry:v.hostileExpiry as 'recipient'|'recipient-or-allies'}:{}),...(v.interactRecovery==='self'?{interactRecovery:'self' as const}:{})}};
+ return {recipient:v.recipient as 'origin'|'recipient',conditionId:v.conditionId,strikeHitDamage:hitDamage(v.strikeHitDamage)?v.strikeHitDamage:undefined,carryHpLoss:v.carryHpLoss===true,duration:v.duration as DurationTemplate|undefined,lifetime:linkedLifetime(v.lifetime)?v.lifetime:undefined,condition:{...condition,...(v.name==='Sickened'?{spellDC:v.recoveryDC as number}:{}),...(validCounteractTarget(v.counteractTarget)?{counteractTarget:structuredClone(v.counteractTarget)}:{}),...(v.hostileExpiry?{sourceHostilityExpiry:v.hostileExpiry as 'recipient'|'recipient-or-allies'}:{}),...(v.interactRecovery==='self'?{interactRecovery:'self' as const}:{})}};
 }
 export function bindReviewedConditionOperation(op:PrimitiveOperation,authority:NativeConditionReview,hasClock:boolean,lifetimeProducer?:PrimitiveOperation):ReturnType<PrimitiveNativeContract<Combatant[],NativeConditionReview>['bind']>{
    const d=op.data;
@@ -78,6 +80,7 @@ export function bindReviewedConditionOperation(op:PrimitiveOperation,authority:N
      return {ok:false,reason:'Ambiguous or mismatched named condition reference'};
    }else if(d.referenceStatus!==undefined&&d.referenceStatus!=='exact-source')
     return {ok:false,reason:'Unknown condition reference'};
+   if(d.strikeHitDamage!==undefined&&(!hitDamage(d.strikeHitDamage)||authority.counteractTarget?.kind!=='spell'||authority.counteractTarget.rank!==d.strikeHitDamage.amount))return {ok:false,reason:'Condition-owned hit damage requires original cast rank'};
    const carry=d.valueBinding!==undefined;
    if(carry&&(d.valueBinding!=='prior-hp-lost'||d.valueOutput!=='hp-lost'||!isNonemptyString(d.producerId)||d.recipient!=='recipient'||d.lifetimeBinding!==undefined))return {ok:false,reason:'Invalid prior HP-loss binding'};
    const link=d.lifetimeBinding;
@@ -113,7 +116,7 @@ export function bindReviewedConditionOperation(op:PrimitiveOperation,authority:N
    if(authority.counteractTarget!==undefined&&!validCounteractTarget(authority.counteractTarget))return {ok:false,reason:'Malformed original counteract authority'};
    const treatmentOrigin:Record<string,Json>=authority.counteractTarget&&medicineConditions.has(d.name)&&typeof d.value==='number'&&d.value>0&&!lifetime?{counteractTarget:json(authority.counteractTarget)}:{};
    const hostileExpiry=authority.hostilityExpiry?.[op.id];
-   const data={recipient:d.recipient,conditionId:d.conditionId,name:d.name,value:d.value,...(interact?{interactRecovery:'self'}:{}),...treatmentOrigin,...(hostileExpiry?{hostileExpiry}:{}),...(duration?{duration:json(duration)}:{}),...(lifetime?{lifetime}:{}),...(carry?{carryHpLoss:true}:{}),...(d.name==='Sickened'?{recoveryDC:authority.recoveryDC!}:{})};
+   const data={recipient:d.recipient,conditionId:d.conditionId,name:d.name,value:d.value,...(hitDamage(d.strikeHitDamage)?{strikeHitDamage:d.strikeHitDamage}:{}),...(interact?{interactRecovery:'self'}:{}),...treatmentOrigin,...(hostileExpiry?{hostileExpiry}:{}),...(duration?{duration:json(duration)}:{}),...(lifetime?{lifetime}:{}),...(carry?{carryHpLoss:true}:{}),...(d.name==='Sickened'?{recoveryDC:authority.recoveryDC!}:{})};
    if(!policy(data))return {ok:false,reason:'Unsupported native condition or value'};
    return {ok:true,data};
   }
@@ -154,6 +157,10 @@ export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinit
   if(explicitEffectTraitImmunities(recipient,traits).length||explicitConditionImmunity(recipient,data.condition))
    return {state:[...state],applied:false};
   let condition=materialize(state,originId,recipientId,action.source,data);
+  if(data.strikeHitDamage){
+   if(action.source.kind!=='spell')throw Error('Missing condition-owned hit damage source');
+   condition={...condition,strikeHitDamage:{...data.strikeHitDamage,sourceId:action.source.id}};
+  }
   if(data.lifetime){
    const parentId=JSON.stringify([transactionId,data.lifetime.effectId,recipientId]);
    const link=data.lifetime;

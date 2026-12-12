@@ -168,3 +168,17 @@ import {tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiled
   assert.equal(reviewedFlySpeed(tickLiveCompiledEffects(first,[caster.id],'end')),undefined);
  }
 }
+
+import {conditionStrikeHitDamage} from '../src/lib/rules/integration/conditionStrikeHitDamage';
+import type {ConditionInstance} from '../src/types/pf2e';
+{
+ const row=(boltGravityCatalog.records as unknown as {sourceId:string;profiles:Record<string,any[]>}[]).find(r=>r.sourceId==='spells:DU5daB09xwfE1y38')!;
+ for(const [rank,steps] of Object.entries(row.profiles))for(const step of steps.slice(1))assert.deepEqual(step.input.then[0].input.strikeHitDamage,{type:'mental',amount:Number(rank)});
+ const grant:ConditionInstance={name:'Frightened',value:1,sourceId:'caster',applicationId:'nightmare',counteractTarget:{kind:'spell',rank:3,dc:20},strikeHitDamage:{sourceId:row.sourceId,type:'mental',amount:3}};
+ const other:ConditionInstance={name:'Frightened',value:3,sourceId:'other',applicationId:'unrelated'};
+ assert.deepEqual(conditionStrikeHitDamage({conditions:[other]}),[]);
+ assert.deepEqual(conditionStrikeHitDamage({conditions:[grant,other]}).map(d=>d.amount),[3]);
+ assert.deepEqual(conditionStrikeHitDamage({conditions:[grant,{...grant,sourceId:'second',applicationId:'second',counteractTarget:{kind:'spell',rank:4,dc:22},strikeHitDamage:{...grant.strikeHitDamage!,amount:4}}]}).map(d=>d.amount),[4]);
+ assert.deepEqual(conditionStrikeHitDamage({conditions:[{...grant,value:0},other]}),[]);
+ assert.deepEqual(conditionStrikeHitDamage({conditions:[{...grant,counteractTarget:undefined},other]}),[]);
+}

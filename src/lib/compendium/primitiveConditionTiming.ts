@@ -2,7 +2,7 @@ import type {SpellSaveOutcomeCondition} from '../../types/pf2e';
 import {isRecord} from '../rules/core/predicates';
 /** Linked recovery and explicit recipient boundaries are native-owned. */
 export function hasPrimitiveOwnedConditionTiming(steps:unknown):boolean{
- return Array.isArray(steps)&&steps.some(s=>isRecord(s)&&(s.primitive==='condition.apply'&&isRecord(s.input)&&(s.input.lifetimeBinding!==undefined||isRecord(s.input.duration)&&s.input.duration.boundary!==undefined)||s.primitive==='composition.branch'&&isRecord(s.input)&&(hasPrimitiveOwnedConditionTiming(s.input.then)||isRecord(s.input.branches)&&Object.values(s.input.branches).some(hasPrimitiveOwnedConditionTiming))));
+ return Array.isArray(steps)&&steps.some(s=>isRecord(s)&&(s.primitive==='condition.apply'&&isRecord(s.input)&&(s.input.strikeHitDamage!==undefined||s.input.lifetimeBinding!==undefined||isRecord(s.input.duration)&&s.input.duration.boundary!==undefined)||s.primitive==='composition.branch'&&isRecord(s.input)&&(hasPrimitiveOwnedConditionTiming(s.input.then)||isRecord(s.input.branches)&&Object.values(s.input.branches).some(hasPrimitiveOwnedConditionTiming))));
 }
 export function projectConditionTiming(d:unknown):Pick<SpellSaveOutcomeCondition,'durationRounds'|'expiresOn'|'expiresAt'>|undefined{
  if(d===undefined)return {};
