@@ -7,7 +7,15 @@ import {isDniFeat} from '../../compendium/contentDni';
  * cannot authorize the action. The shared runtime still executes each grant. */
 type GrantOwner={side?:string;level?:number;feats?:readonly ImportedFeat[]};
 type Root={id:string;name:string;level:number};
+const loremaster={id:'feats:lyD6eXl4wc7Pq61q',name:'Loremaster Dedication',level:2};
+const fanDancer={id:'feats:KXPPwGmoKsMa6Ytg',name:'Fan Dancer Dedication',level:2};
 const grants={
+ loremaster:{feat:loremaster},
+ quickStudy:{root:loremaster,feat:{id:'feats:aLJsBBZzlUK3G8MW',name:'Quick Study',level:4}},
+ orthographicMastery:{root:loremaster,feat:{id:'feats:5qXw5Gl9TxbPMZLB',name:'Orthographic Mastery',level:4}},
+ magicalEdification:{root:loremaster,feat:{id:'feats:chmQgMamyaZX90Tc',name:'Magical Edification',level:4}},
+ soloDancer:{root:fanDancer,feat:{id:'feats:0Rr1uS9pmYa5j9f9',name:'Solo Dancer',level:4}},
+ petalStep:{root:fanDancer,feat:{id:'feats:2cygD6uy4AxJ7XCj',name:'Petal Step',level:4}},
  viking:{feat:{id:'feats:JuEUNrvsxOYdXeYL',name:'Viking Dedication',level:2}},
  gladiator:{feat:{id:'feats:Dm0YMEvSY0qg0jA0',name:'Gladiator Dedication',level:2}},
  magicalScholastics:{root:{id:'feats:PRKe5rWYZMZgEpFU',name:'Archaeologist Dedication',level:2},feat:{id:'feats:AuIE19F9rY3YvXf6',name:'Magical Scholastics',level:4}},

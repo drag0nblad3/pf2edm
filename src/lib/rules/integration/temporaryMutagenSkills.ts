@@ -1,3 +1,4 @@
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import type {CharacterSheet,Combatant,ConditionInstance,ConsumableItem,SkillKey} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
 import {applyDegreeAdjustments,type DegreeAdjustment} from '../resolution/checks';
@@ -159,7 +160,12 @@ export function combatTemporaryLores(actor:Pick<Combatant,'id'|'sourceCharacterI
  return projectTemporaryLores({recipientId:actor.sourceCharacterId??actor.id,level:actor.level,intelligence:actor.playerAttributes?.int,lores:actor.lores??[],conditions:actor.conditions??[]});
 }
 export function explorationTemporaryLores(actor:CharacterSheet){
- return projectTemporaryLores({recipientId:actor.id,level:actor.level,intelligence:actor.attributes?.int,lores:actor.lores??[],conditions:actor.persistentConditions??[]});
+ const lores=projectTemporaryLores({recipientId:actor.id,level:actor.level,intelligence:actor.attributes?.int,lores:actor.lores??[],conditions:actor.persistentConditions??[]});
+ const subject=actor.daily?.quickStudyLore;
+ if(typeof subject!=='string'||subject.length>70||!ownedArchetypeGrant({...actor,side:'pc'},'quickStudy'))return lores;
+ const name=subject.trim().replace(/\s+lore$/i,'').trim();
+ if(!name||lores.some(l=>l.name.replace(/\s+lore$/i,'').toLowerCase()===name.toLowerCase()&&(l.profRank??0)>=2))return lores;
+ return [...lores,{name:name+' Lore',profRank:2 as const,modifier:actor.level+2+actor.attributes.int}];
 }
 
 /** Read effective ranks only at action/statistic consumers, never builder

@@ -1,3 +1,4 @@
+import {ownedArchetypeGrant} from '../lib/rules/imports/archetypeGrants';
 import {commanderSquadmates as legacyCommanderSquadmates,toggleCommanderSquadmate} from '../lib/commanderTactics';
 import {offensiveBoostDailyWeapons} from '../lib/rules/integration/inventorOffensiveBoost';
 import {ownsSkinIkon} from '../lib/rules/imports/scopedClassRules';
@@ -189,6 +190,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
   const owned = ownedStaves(pc);
   const commander = isCommander(pc);
   const daily = draft.daily ?? {};
+  const quickStudy = mode==='daily' && ownedArchetypeGrant({...pc,side:'pc'},'quickStudy');
   const hasOracularWarning = draft.feats.some((f) => f.name.trim().toLowerCase() === 'oracular warning');
   const alchemyPc = { ...pc, feats: draft.feats, daily };
   const alchemyLimit = advancedAlchemyLimit(pc.attributes?.int ?? 0, draft.feats.map((f) => f.name));
@@ -202,7 +204,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
       return mode === 'daily' ? { ...d, advancedAlchemyPlan: plan, advancedAlchemy: plan } : { ...d, advancedAlchemyPlan: plan };
     });
   const hasAnything =
-    opts.preparedCasters.length + opts.spontaneousCasters.length + opts.featChoices.length > 0 ||
+    !!quickStudy || opts.preparedCasters.length + opts.spontaneousCasters.length + opts.featChoices.length > 0 ||
     opts.familiarIndex >= 0 ||
     staffCharges > 0 ||
     owned.length > 0 ||
@@ -609,6 +611,10 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
         );
       })}
 
+      {quickStudy && <label className="block text-sm">Quick Study · Choose a subject encountered yesterday or prepared before.
+        <input className="block w-full rounded bg-black/30 p-2" maxLength={70} placeholder="Subject, e.g. Sailing"
+          value={daily.quickStudyLore??''} onChange={event=>{const subject=event.target.value; updateDaily(d=>({...d,quickStudyLore:subject}));}}/>
+      </label>}
       <DailyPreparationResources {...{opts,draft,pc,characters,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio,toggleSquadmate:(id:string)=>updateDaily(d=>toggleCommanderSquadmate(pc,characters,d,id))}} onAnimistPrimary={id=>setDrafts(prev=>({...prev,[pc.id]:{...prev[pc.id],animistPrimaryId:id}}))}/>
 
       {/* Daily feat choices */}

@@ -1,4 +1,4 @@
-import {acquireMagicalScholastics} from './rules/spellcasting/archetypeInnateCantrips';
+import {acquireArchetypeInnate} from './rules/spellcasting/archetypeInnateCantrips';
 import {findDedication} from '../data/archetypes/dedications';
 import featLinks from '../data/compendium/feats-source-links.json';
 import {isDniFeat} from './compendium/contentDni';
@@ -230,7 +230,8 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
     const fistProjected=weaponProjected&&applyMartialArtistAcquisition(character,weaponProjected,feat);
     const armorProjected=fistProjected&&applySentinelAcquisition(character,fistProjected,feat);
     const loreProjected=armorProjected&&applyArchetypeLoreAcquisition(character,armorProjected,feat);
-    const next=loreProjected&& (feat.sourceId==='feats:AuIE19F9rY3YvXf6'?acquireMagicalScholastics(loreProjected):loreProjected);
+    const next=loreProjected&& (feat.sourceId==='feats:AuIE19F9rY3YvXf6'?acquireArchetypeInnate(loreProjected,'magicalScholastics'):
+      feat.sourceId==='feats:chmQgMamyaZX90Tc'?acquireArchetypeInnate(loreProjected,'magicalEdification'):loreProjected);
     if(!next)return {ok:false,reason:'Feat acquisition effect unresolved'};
     const hp=ownedMaximumHpDelta(character,next,true);
     const projected={...next,maxHp:next.maxHp+hp,currentHp:next.currentHp<=0?0:Math.min(next.maxHp+hp,next.currentHp+hp)};

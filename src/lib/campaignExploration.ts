@@ -1,3 +1,4 @@
+import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import {effectiveExplorationSkillRank,explorationTemporaryLores} from './rules/integration/temporaryMutagenSkills';
 import {timedConsumableSkillModifiers} from './rules/integration/timedConsumableEffects';
 import {hasIncapacitatingCondition,sessionSkillModifiers,challengePerceptionModifier} from './campaigns/challengeChecks';
@@ -62,6 +63,14 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
       const tool=action==='force-open-pry'?ownedPryingTool(actor):undefined;
       const label=authoredSkillLabel(hotspot,skill)+(action==='force-open-pry'?(tool?(tool.bonus?' · Levered crowbar':' · Crowbar'):' · No crowbar'):'');
       checks.push({actor,label,modifier,dc:hotspot.dc,...(hotspot.checkAction?{actionSkill:skill}:{})});
+    }
+    if(validDc(hotspot.dc)&&(hotspot.checkAction==='recall-knowledge-ancient-history'||hotspot.checkAction==='decipher-writing')){
+      const grant=hotspot.checkAction==='decipher-writing'?'orthographicMastery':'loremaster';
+      const lore=actor.lores?.find(l=>normalizeLore(l.name)==='loremaster'&&l.profRank>=2);
+      if(lore&&ownedArchetypeGrant({...actor,side:'pc'},grant)){
+        const bonus=stackModifiers([...sessionSkillModifiers(actor,'lore'),...timedConsumableSkillModifiers(actor.persistentConditions??[],'lore',hotspot.checkAction)]).total;
+        checks.push({actor,label:lore.name,modifier:lore.modifier+bonus,dc:hotspot.dc});
+      }
     }
     if (hotspot.alternateLore&&validDc(hotspot.alternateLore.dc)) for (const lore of explorationTemporaryLores(actor)) {
       if ((lore.profRank??0) > 0 && Number.isSafeInteger(lore.modifier)&&hotspot.alternateLore.names.some(name => normalizeLore(name) === normalizeLore(lore.name))) checks.push({ actor, label: lore.name.toLowerCase().endsWith('lore') ? lore.name : lore.name + ' Lore', modifier: lore.modifier+stackModifiers([...sessionSkillModifiers(actor,'lore'),...timedConsumableSkillModifiers(actor.persistentConditions??[],'lore',hotspot.checkAction)]).total, dc: hotspot.alternateLore.dc });

@@ -135,6 +135,8 @@ function prereqClauseStatus(clause: string, ctx: CharacterFilterContext): { met:
   // "trained in Athletics", "expert in Arcana, Nature, Occultism, or Religion", "trained in Sailing Lore"
   const mixed=/^trained in (all martial weapons|martial weapons|simple weapons) and either (\w+) or (\w+)$/i.exec(c);
   if(mixed){const weapon=prereqClauseStatus('trained in '+mixed[1],ctx).met;const skill=prereqClauseStatus('trained in '+mixed[2]+' or '+mixed[3],ctx).met;return {met:weapon===false||skill===false?false:weapon===true&&skill===true?true:null,label:c};}
+  if (/^trained in at least one skill to decipher writing$/i.test(c))
+    return {...prereqClauseStatus('trained in Arcana, Occultism, Religion, or Society',ctx),label:c};
   const rank = /^(trained|expert|master|legendary) in (.+)$/i.exec(c);
   if (rank) {
     const need = RANK_VALUES[rank[1].toLowerCase()];

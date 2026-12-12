@@ -73,6 +73,32 @@ const weapon = (sheet: ReturnType<typeof build>, id: string) => sheet.weapons.fi
 import {runClassDedicationCases} from './archetype-class-dedications.cases';
 runClassDedicationCases(build,weapon);
 
+import {resolveExplorationCheck} from '../src/lib/campaignExploration';
+import {groundSenseReaches} from '../src/lib/rules/integration/impreciseGroundSense';
+import {isOffGuardAgainst} from '../src/lib/rules/combat/defensiveGeometry';
+import {explorationTemporaryLores} from '../src/lib/rules/integration/temporaryMutagenSkills';
+import {bestCombatSkillStatistic} from '../src/lib/rules/combat/skillActionContributions';
+{
+ const dancer=build('Fighter',4,{trainedSkills:['performance'],freeArchetypeFeats:['Fan Dancer Dedication','Petal Step'],selectedFeats:['Solo Dancer']});
+ assert.equal(dancer.skills.performance.profRank,4);
+ const actor={...dancer,side:'pc',firstRoundActive:true,conditions:[],x:0,y:0,skills:{performance:10}} as unknown as Combatant;
+ const foe={...actor,side:'enemy' as const,id:'foe',currentHp:25,feats:[],x:1,firstTurnStarted:false};
+ assert.equal(groundSenseReaches(foe,actor,new Map(),30),false);
+ assert.equal(groundSenseReaches(foe,{...actor,feats:[]},new Map(),30),true);
+ assert.equal(isOffGuardAgainst(foe,actor,[actor,foe]).offGuard,true);
+ assert.equal(isOffGuardAgainst(foe,actor,[foe,actor]).offGuard,false);
+ const twirl=build('Fighter',4,{trainedSkills:['performance'],freeArchetypeFeats:['Fan Dancer Dedication'],selectedFeats:['Twirl Through']});
+ assert.equal(bestCombatSkillStatistic({...actor,feats:twirl.feats},'tumble-through','acrobatics',s=>s==='performance'?10:4).skill,'performance');
+ const student=build('Fighter',4,{trainedSkills:['society'],freeArchetypeFeats:['Loremaster Dedication','Quick Study']});
+ const reader=build('Fighter',4,{trainedSkills:['society'],freeArchetypeFeats:['Loremaster Dedication'],selectedFeats:['Orthographic Mastery']});
+ const text={id:'text',label:'Text',description:'Text',skill:'arcana',checkAction:'decipher-writing',dc:16,outcomes:{success:'Read',failure:'Unread'}} as const;
+ assert.equal(resolveExplorationCheck(text,[reader],'auto')?.label,'Loremaster Lore');
+ assert.notEqual(resolveExplorationCheck(text,[student],'auto')?.label,'Loremaster Lore');
+ const daily={quickStudyLore:'Sailing'};
+ assert.ok(explorationTemporaryLores({...student,daily}).some(l=>l.name==='Sailing Lore'&&l.profRank===2));
+ assert.equal(refreshDailyResources(student,daily).quickStudyLore,undefined);
+}
+
 // Sentinel: untrained armor becomes trained; class armor is not changed.
 {
   const plain = build('Wizard', 2, { armorId: 'breastplate' }, ['Sentinel Dedication']);
