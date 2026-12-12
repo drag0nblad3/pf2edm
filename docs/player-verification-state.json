@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "shared": "c2793a8422eff2583121f96a087ca8e3b90fd90400d7f1c99afaaaa3130437a6",
+  "shared": "ae2f9545ca100bde9c0a7f027cfd930416ba5f5bd7dcbb51da3a4c9fd9d09d5f",
   "inventory": {
     "archive:ancestries:0Ifanej7hXhwNDEg": {
       "source": "8194a620e70839a3c3f9121aa33e43a6cf25d3e99ec0b10ec0e63ca8379d4dd4",
@@ -14560,7 +14560,7 @@
     },
     "spell:blindness": {
       "source": "f58a8f12ccc3d76dd410e6e5ee5d16b8e323cef5364194a7443cfb05959c9b74",
-      "direct": "c162108d43b18e34fc672f47f72a1f4aa81e3c4b038cbd35d62186cf39a7a162"
+      "direct": "dc238590b2f792a5e312caca3679e682c57dd341131dbfca37523437d7e3ba87"
     },
     "spell:blister bomb": {
       "source": "b1ef36bb13a8005a374a4499d76732c67dc01908f0adb960c4ee585dd00128ae",
@@ -14652,7 +14652,7 @@
     },
     "spell:brain drain": {
       "source": "117375f24083ed70a5208370c70c66c7b76e2ab6bf3c42b22aa2edb68009d5c8",
-      "direct": "d43615df7d546d2b2a6d4ff1cca75ca47f9d459677f092ea77e15597dd29cc2f"
+      "direct": "a8f73951045902c2bd0df4a7b5ab88f23f3edfd9fe8512ade2b72d20a11acbf3"
     },
     "spell:bralani referendum": {
       "source": "50b6ff7105cec67858c0744221e6f473703cc59e27bdb04b562de1e0ef64170a",
@@ -14960,7 +14960,7 @@
     },
     "spell:crashing wave": {
       "source": "a6822b0920203a8219a415a82f9880b2af107f51de705c8fc5e6de78346cdc7f",
-      "direct": "6c1f0537ae216cb234c09874a418a3c41463f5b7b02a5335bd72721e23d184b3"
+      "direct": "cad0ac229112e6208a355f7d07575fdc4af66e71cfa9fa5a1828f4390b337b4e"
     },
     "spell:create earthen facsimile": {
       "source": "76c69b976ac8f52e93ef3a04502729b04ec2dccbd7bb145fca99a57a88394ba6",
@@ -15080,7 +15080,7 @@
     },
     "spell:deafness": {
       "source": "486af917ac67f4f1e540c12e0116f6998b75422ead38b47e106d8a40f2ec0fe5",
-      "direct": "e1899da0e0bc1385cc7efbe6d1a706f45d9df4aa2ae8b45811ca25a92808dcd9"
+      "direct": "6864ff9413abb4c1b9b4ed8975b5a9266aec6751781cb80b5568cd2ec6e1dced"
     },
     "spell:death knell": {
       "source": "9b09b1f24717b552bbd9555120557fb20fee41582b08969c81976a445a544cab",
@@ -15996,7 +15996,7 @@
     },
     "spell:horrific visage": {
       "source": "56f3bbc1c753ed946e2665177a76057a90b54edfa64137c4819815942c4392cd",
-      "direct": "23cc1d8c6160139df195c1d53829271a260799e10bc026b56da0cff3ab98c87d"
+      "direct": "3cc7949567de5399e5b13d71b77ddc8bc696f618cc7c3abb96f823128684219e"
     },
     "spell:horrifying blood loss": {
       "source": "720120b05c4024ad62576f7ce1a0c625df1ea9fcb1e8486df157607b20090ed6",
@@ -51521,14 +51521,18 @@
     },
     "spell:blindness": {
       "source": "f58a8f12ccc3d76dd410e6e5ee5d16b8e323cef5364194a7443cfb05959c9b74",
-      "direct": "c162108d43b18e34fc672f47f72a1f4aa81e3c4b038cbd35d62186cf39a7a162",
-      "shared": "72dd0cd83ee1c5b3dc17345a546a57beaaefaaf7c8ecb0f8336a91a1a4ee9f9b",
-      "day": "2026-12-06",
+      "direct": "dc238590b2f792a5e312caca3679e682c57dd341131dbfca37523437d7e3ba87",
+      "shared": "ae2f9545ca100bde9c0a7f027cfd930416ba5f5bd7dcbb51da3a4c9fd9d09d5f",
+      "day": "2026-12-12",
       "outcome": "baseline-pass-needs-case",
       "checks": [
         "catalog-exact-archive-identity",
         "catalog-projection-fingerprint",
-        "cast-materialization-rank-3"
+        "cast-materialization-rank-3",
+        "explicit-outcome-rank-3-criticalSuccess",
+        "explicit-outcome-rank-3-success",
+        "explicit-outcome-rank-3-failure",
+        "explicit-outcome-rank-3-criticalFailure"
       ]
     },
     "spell:blister bomb": {
@@ -51821,16 +51825,28 @@
     },
     "spell:brain drain": {
       "source": "117375f24083ed70a5208370c70c66c7b76e2ab6bf3c42b22aa2edb68009d5c8",
-      "direct": "d43615df7d546d2b2a6d4ff1cca75ca47f9d459677f092ea77e15597dd29cc2f",
-      "shared": "72dd0cd83ee1c5b3dc17345a546a57beaaefaaf7c8ecb0f8336a91a1a4ee9f9b",
-      "day": "2026-12-06",
+      "direct": "a8f73951045902c2bd0df4a7b5ab88f23f3edfd9fe8512ade2b72d20a11acbf3",
+      "shared": "ae2f9545ca100bde9c0a7f027cfd930416ba5f5bd7dcbb51da3a4c9fd9d09d5f",
+      "day": "2026-12-12",
       "outcome": "baseline-pass-needs-case",
       "checks": [
         "catalog-exact-archive-identity",
         "catalog-projection-fingerprint",
         "cast-materialization-rank-1",
+        "explicit-outcome-rank-1-criticalSuccess",
+        "explicit-outcome-rank-1-success",
+        "explicit-outcome-rank-1-failure",
+        "explicit-outcome-rank-1-criticalFailure",
         "cast-materialization-rank-2",
-        "cast-materialization-rank-3"
+        "explicit-outcome-rank-2-criticalSuccess",
+        "explicit-outcome-rank-2-success",
+        "explicit-outcome-rank-2-failure",
+        "explicit-outcome-rank-2-criticalFailure",
+        "cast-materialization-rank-3",
+        "explicit-outcome-rank-3-criticalSuccess",
+        "explicit-outcome-rank-3-success",
+        "explicit-outcome-rank-3-failure",
+        "explicit-outcome-rank-3-criticalFailure"
       ]
     },
     "spell:bralani referendum": {
@@ -52898,14 +52914,18 @@
     },
     "spell:crashing wave": {
       "source": "a6822b0920203a8219a415a82f9880b2af107f51de705c8fc5e6de78346cdc7f",
-      "direct": "6c1f0537ae216cb234c09874a418a3c41463f5b7b02a5335bd72721e23d184b3",
-      "shared": "ef7be2c950d6f5d8b76e9cf1c328049dffc8d5feb2a30fa73d6947f0d40fe4db",
-      "day": "2026-12-06",
+      "direct": "cad0ac229112e6208a355f7d07575fdc4af66e71cfa9fa5a1828f4390b337b4e",
+      "shared": "ae2f9545ca100bde9c0a7f027cfd930416ba5f5bd7dcbb51da3a4c9fd9d09d5f",
+      "day": "2026-12-12",
       "outcome": "baseline-pass-needs-case",
       "checks": [
         "catalog-exact-archive-identity",
         "catalog-projection-fingerprint",
-        "cast-materialization-rank-3"
+        "cast-materialization-rank-3",
+        "explicit-outcome-rank-3-criticalSuccess",
+        "explicit-outcome-rank-3-success",
+        "explicit-outcome-rank-3-failure",
+        "explicit-outcome-rank-3-criticalFailure"
       ]
     },
     "spell:create earthen facsimile": {
@@ -53313,15 +53333,23 @@
     },
     "spell:deafness": {
       "source": "486af917ac67f4f1e540c12e0116f6998b75422ead38b47e106d8a40f2ec0fe5",
-      "direct": "e1899da0e0bc1385cc7efbe6d1a706f45d9df4aa2ae8b45811ca25a92808dcd9",
-      "shared": "ef7be2c950d6f5d8b76e9cf1c328049dffc8d5feb2a30fa73d6947f0d40fe4db",
-      "day": "2026-12-06",
+      "direct": "6864ff9413abb4c1b9b4ed8975b5a9266aec6751781cb80b5568cd2ec6e1dced",
+      "shared": "ae2f9545ca100bde9c0a7f027cfd930416ba5f5bd7dcbb51da3a4c9fd9d09d5f",
+      "day": "2026-12-12",
       "outcome": "baseline-pass-needs-case",
       "checks": [
         "catalog-exact-archive-identity",
         "catalog-projection-fingerprint",
         "cast-materialization-rank-2",
-        "cast-materialization-rank-3"
+        "explicit-outcome-rank-2-criticalSuccess",
+        "explicit-outcome-rank-2-success",
+        "explicit-outcome-rank-2-failure",
+        "explicit-outcome-rank-2-criticalFailure",
+        "cast-materialization-rank-3",
+        "explicit-outcome-rank-3-criticalSuccess",
+        "explicit-outcome-rank-3-success",
+        "explicit-outcome-rank-3-failure",
+        "explicit-outcome-rank-3-criticalFailure"
       ]
     },
     "spell:death knell": {
@@ -56489,14 +56517,18 @@
     },
     "spell:horrific visage": {
       "source": "56f3bbc1c753ed946e2665177a76057a90b54edfa64137c4819815942c4392cd",
-      "direct": "23cc1d8c6160139df195c1d53829271a260799e10bc026b56da0cff3ab98c87d",
-      "shared": "2ce14dd287e8f5955b3c3e819009550c258c754ef18901e23a1079c7904f11ba",
-      "day": "2026-12-06",
+      "direct": "3cc7949567de5399e5b13d71b77ddc8bc696f618cc7c3abb96f823128684219e",
+      "shared": "ae2f9545ca100bde9c0a7f027cfd930416ba5f5bd7dcbb51da3a4c9fd9d09d5f",
+      "day": "2026-12-12",
       "outcome": "baseline-pass-needs-case",
       "checks": [
         "catalog-exact-archive-identity",
         "catalog-projection-fingerprint",
-        "cast-materialization-rank-3"
+        "cast-materialization-rank-3",
+        "explicit-outcome-rank-3-criticalSuccess",
+        "explicit-outcome-rank-3-success",
+        "explicit-outcome-rank-3-failure",
+        "explicit-outcome-rank-3-criticalFailure"
       ]
     },
     "spell:horrifying blood loss": {
