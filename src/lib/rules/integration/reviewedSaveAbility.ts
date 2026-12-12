@@ -1,3 +1,5 @@
+import {DRAGON_BREATH} from './eidolonBreathChoice';
+import {dragonBreathMaster} from './eidolonDragonBreath';
 import {liveCompiledModifiers,validateLiveCompiledEffects} from './liveCompiledEffects';
 import {stackModifiers} from '../resolution/modifiers';
 import {elementalResonanceModifiers} from './lowLevelMonsterPassives';
@@ -76,9 +78,10 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
  if(r.actionId!==d.id||new Set(state.map(a=>a.id)).size!==state.length)return 'Invalid action or actor identities';
  const actor=state.find(a=>a.id===r.actorId);
  if(!actor)return 'Missing ability owner';
- if(isOwnedSaveAbility(d)){const bound=binder?.(actor);if(actor.side!=='pc'||!bound||!equalJson(json(d),json(bound)))return 'Player ability not owned or definition changed';}
+ if(isOwnedSaveAbility(d)){const bound=binder?.(actor,state);if(actor.side!=='pc'||!bound||!equalJson(json(d),json(bound)))return 'Player ability not owned or definition changed';}
  else if(actor.side!=='enemy'||actor.sourceEnemyId!==d.creatureId||actor.abilities?.filter(a=>equalJson(json(a),json(d.nativeAbility))).length!==1)return 'Ability not uniquely owned by acting creature';
- if(g.turnOwnerId!==actor.id||linked(state,actor)||combatActionRestrictions(actor,{id:d.id,traits:d.traits}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return 'Unsupported actor state or turn';
+ const linkedBreath=isOwnedSaveAbility(d)&&d.id===DRAGON_BREATH&&dragonBreathMaster(state,actor)?.id===g.turnOwnerId;
+ if(!linkedBreath&&(g.turnOwnerId!==actor.id||linked(state,actor))||combatActionRestrictions(actor,{id:d.id,traits:d.traits}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return 'Unsupported actor state or turn';
  if(isEnemySaveSpell(d)&&spellCastingIssue(actor,d.nativeAbility.spell!))return 'Enemy spell casting restricted';
  if(!planCombatActionDebit(state,actor.id,d.actions))return 'Insufficient action resources';
  const resourceIssue=d.frequency==='unlimited'&&!actor.abilityResources?undefined:abilityResourceIssue(actor.abilityResources,actor.id,d.id,d.frequency,clockFor(g));
@@ -109,8 +112,7 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
  }
 }
 
-/** Headless native transaction adapter, for trusted reviewed catalog entries
- * only. No board dispatch, AI selection or production catalog registration. */
+/** Native transaction adapter for trusted reviewed catalog entries. */
 function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry,binder?:PlayerAbilityBinder){
  const phaseKind=regenerationPhaseKind('save-ability-v1',g.regeneration);
  d=structuredClone(d);

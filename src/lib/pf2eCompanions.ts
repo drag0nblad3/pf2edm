@@ -312,6 +312,7 @@ export function rescaleCompanionToLevel(
     eidolonArmorBase: comp.kind==='eidolon' && comp.eidolonArmorBase?.version==='native-eidolon-ac-v1' && resolveNativeEidolonSubtype(comp.subtype) ? {version:'native-eidolon-ac-v1',includedPotency:newMasterLevel>=10?2:newMasterLevel>=2?1:0} : undefined,
     portraitUrl,
     companionSpriteOverride:comp.companionSpriteOverride,
+    ...(comp.kind==='eidolon'&&comp.subtype==='Dragon Eidolon'&&comp.dragonBreathChoice?{dragonBreathChoice:{...comp.dragonBreathChoice}}:{}),
   };
 }
 

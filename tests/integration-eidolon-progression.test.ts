@@ -131,3 +131,37 @@ import {resolveDamagePackets} from '../src/lib/damagePackets';
  const resolved=resolveDamagePackets(weak,[{type:w.damageType,amount:4},{type:'spirit',amount:1}],undefined,source);
  assert.equal(resolved.total,8);
 }
+
+import {DRAGON_BREATH,DRAGON_EIDOLON,validDragonBreathChoice} from '../src/lib/rules/integration/eidolonBreathChoice';
+import {eidolonDragonBreathSpec,canEidolonDragonBreath} from '../src/lib/rules/integration/eidolonDragonBreath';
+import {routePlayerSaveAbility} from '../src/lib/rules/integration/playerSaveAbilities';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
+{
+ const choice={shape:'line',damageType:'force'} as const;
+ assert.ok(validDragonBreathChoice(choice));assert.equal(validDragonBreathChoice({shape:'line',damageType:'spirit'}),false);
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Summoner',3),subclassName:'Dragon Eidolon',attachCompanion:true,companionKind:'eidolon',companionSubtype:'Dragon Eidolon',dragonBreathChoice:choice,selectedFeats:[]});
+ const comp=pc.companions!.find(c=>c.kind==='eidolon')!;
+ assert.deepEqual(comp.dragonBreathChoice,choice);
+ assert.deepEqual(rescaleCompanionToLevel(comp,4,50,20).dragonBreathChoice,choice);
+ const live=initializeCombatants([pc],encounter,[]);
+ const dragon={...live.find(c=>c.companionKind==='eidolon')!,x:2,y:2,zFt:0,heroPoints:0};
+ const master={...live.find(c=>c.id===dragon.masterCombatantId)!,x:1,y:6,zFt:0,actionsRemaining:3,heroPoints:0};
+ assert.equal(dragon.eidolonFeatureSourceId,DRAGON_EIDOLON);
+ const foe={...master,id:'dragon-test-enemy',side:'enemy' as const,x:4,y:2,currentHp:50,maxHp:50,conditions:[],saves:{fortitude:-10,reflex:-10,will:-10},immunities:[],weaknesses:[],resistances:[],reactionAvailable:false};
+ const state=[master,dragon,foe];
+ const spec=eidolonDragonBreathSpec(state,dragon)!;
+ assert.equal(spec.range,60);assert.equal(spec.dice,2);assert.equal(spec.damageType,'force');
+ assert.equal(canEidolonDragonBreath(state,dragon,master.id,1,encounter.id),true);
+ assert.equal(canEidolonDragonBreath(state,dragon,dragon.id,1,encounter.id),false);
+ const g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:master.id};
+ const result=routePlayerSaveAbility(initialCombatantSnapshot(state),'eidolon-breath-test',dragon.id,{kind:'breath',aim:{x:4,y:2}},g,{next:()=>0.5});
+ assert.equal(result.kind,'native');
+ if(result.kind==='native'){
+  assert.equal(result.result.status,'completed');
+  const next=result.result.snapshot.state;
+  assert.equal(next.find(a=>a.id===master.id)?.actionsRemaining,1);
+  assert.equal(next.find(a=>a.id===dragon.id)?.abilityResources?.entries.find(e=>e.key===DRAGON_BREATH)?.readyRound,4);
+  assert.equal(next.find(a=>a.id===foe.id)?.currentHp,34);
+  assert.equal(canEidolonDragonBreath(next,next.find(a=>a.id===dragon.id)!,master.id,1,encounter.id),false);
+ }
+}
