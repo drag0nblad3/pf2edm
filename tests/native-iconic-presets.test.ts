@@ -57,3 +57,17 @@ assert.equal(multilingualAllowance([owned],8,15),4);
 assert.equal(multilingualAllowance([{...owned,slot:undefined}],2,1),0);
 assert.deepEqual(ancestryLanguagePlan('Human','Versatile Human',0,['Aklo','Diabolic','Kelish','Goblin'],{multilingual:2}).languages,['Common','Aklo','Diabolic','Goblin']);
 for(const row of rows){assert.ok(row.candidate,JSON.stringify(row.issues));assert.ok(!row.issues.some(i=>i.startsWith('parity:language:')),JSON.stringify(row.issues));}
+
+{
+ // Kyra's Versatile Human Armor Proficiency trains light armor, so her Chain
+ // Shirt binds as worn armor with explicit (empty) runes and her AC grows with level.
+ const {createStarterRoster:roster}=await import('../src/lib/pathbuilderParser');
+ const {applyPf2eLevelUp:levelUp}=await import('../src/lib/campaigns/characterAdvancement');
+ const kyra=roster(1).find(pc=>pc.id==='iconic-kyra')!;
+ const armorProficiency=kyra.feats.find(f=>f.name==='Armor Proficiency');
+ if(armorProficiency?.slot!=='Versatile Human')throw Error('Armor Proficiency must record its heritage slot');
+ if(kyra.armorPotency!==0||kyra.armorResilient!==0)throw Error('Kyra armor runes must be bound explicitly');
+ if(kyra.sheetDetails?.proficiencies?.armor?.light!==2)throw Error('Kyra must be trained in light armor');
+ if(levelUp(structuredClone(kyra)).ac!==kyra.ac+1)throw Error('Trained armor AC must grow with level');
+ console.log('Kyra Armor Proficiency: heritage slot, light armor training, bound Chain Shirt and level-two AC passed.');
+}
