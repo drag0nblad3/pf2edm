@@ -297,3 +297,6 @@ export function versatileFeatLanguages(feats:readonly ImportedFeat[],heritage:st
  if(ancestryIdentity(heritage)!=='nephilim')return [];
  return [...(hasNativeAncestryFeat(feats,'Angelkin')?['Empyrean']:[]),...(hasNativeAncestryFeat(feats,'Idyllkin')?['Fey']:[])];
 }
+
+// Read-only reporting views of existing acquisition declarations.
+export {strikeRows as legacyAncestryStrikeRows,familiarityRows as legacyAncestryFamiliarityRows,ancestryTrainingRows,ancestryFixedBonusGrants as legacyAncestryBonusGrants};
