@@ -5,7 +5,10 @@ import {strikeWeaponEffectIssue} from '../src/lib/rules/integration/strikeWeapon
 import {strikeDamageSource} from '../src/lib/rules/integration/strikeDamageSource';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
 import {buildTileMap} from '../src/lib/combatEngine';
-import {defenseActor} from './monster-rules.traits-defenses-and-source-facts.cases';
+import {defenseActor,defenseEncounter} from './monster-rules.traits-defenses-and-source-facts.cases';
+import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {ownedStrikeSaveRider} from '../src/lib/rules/integration/strikeSaveRider';
+import {bottleGeometry} from './monster-rules.wisp-and-dockhand.cases';
 import {guardTarget} from './monster-rules.guard-watcher-and-stalker.cases';
 
 // Reviewed source rider rows outside the default-on catalog (Monster Core).
@@ -44,4 +47,23 @@ for(const [name,weapons,dice] of [['Morrigna',['Bo Staff'],4],['Yamaraj',['Claw'
   assert.ok(strikeWeaponEffectIssue(a,w),name+' '+w.name+' stays refused');
  assert.equal(publishedEnemyGhostTouch({...a,monsterSaveRoot:undefined},a.weapons.find(v=>v.name===weapons[0])!),false);
 }
-console.log('Reviewed enemy Strike riders (Heretic\'s Smite, Shepherd\'s Touch) passed.');
+
+// Save riders on hit: Blinding Sulfur (incapacitation) and Vitality Drain.
+const strikeWith=(name:string,weaponName:string,target:Combatant,saveRoll:number)=>{
+ const encounter=defenseEncounter(name),a={...defenseActor(name),x:3,y:0,zFt:0},w=a.weapons.find(v=>v.name===weaponName)!;
+ assert.ok(ownedStrikeSaveRider(a,w),name);
+ assert.equal(strikeWeaponEffectIssue(a,w),undefined,name);
+ const g={encounter,tileMap:tiles,strike:{...bottleGeometry.strike,encounter,tileMap:tiles,round:1,turnOwnerId:a.id}};
+ let n=0;
+ const r=dispatchCombatAction(initialCombatantSnapshot([a,target]),strikeRequest('rider-'+name,a.id,target.id,w.id),0,g,{next:()=>n++===0?0.99:saveRoll});
+ assert.ok(r.route.route==='resolver'&&r.route.result.status==='completed',JSON.stringify(r.route).slice(0,400));
+ return r.snapshot.state.find(c=>c.id===target.id)!;
+};
+const victim={...living,x:4,y:0,zFt:0,level:5,heroPoints:0,reactionAvailable:false,currentHp:300,maxHp:300} as Combatant;
+const blinded=strikeWith('Sulfur Zombie','Fist',victim,0);
+assert.equal(blinded.conditions.find(c=>c.name==='Blinded')?.durationRounds,10,'critical failure blinds for 1 minute');
+assert.equal(strikeWith('Sulfur Zombie','Fist',victim,0.99).conditions.some(c=>c.name==='Blinded'),false,'critical success');
+const drained=strikeWith('Skulltaker','Claw',{...victim,level:18},0);
+assert.equal(drained.conditions.find(c=>c.name==='Drained')?.value,2);
+assert.equal(drained.conditions.find(c=>c.name==='Doomed')?.value,1);
+console.log('Reviewed enemy Strike riders (Heretic\'s Smite, Shepherd\'s Touch, Blinding Sulfur, Vitality Drain) passed.');
