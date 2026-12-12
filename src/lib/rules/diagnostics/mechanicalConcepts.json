@@ -1199,7 +1199,11 @@
       "path": "src/lib/rules/combat/jumping.ts",
       "symbol": "horizontalLeapDistance"
     },
-    "testCandidate": "tests/rules-jumping.test.ts"
+    "testCandidate": "tests/rules-jumping.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/jumping.ts: horizontalLeapDistance reads source-bound timedConsumableLeapDistance for Potion of Leaping",
+      "tests/rules-native-timed-consumables.cases.ts: native dose activation, horizontal landing and expiry"
+    ]
   },
   {
     "id": "movement.long-jump",
