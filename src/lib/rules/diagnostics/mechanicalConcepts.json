@@ -2120,5 +2120,14 @@
       "src/lib/rules/combat/enemyAI.ts: consider refill before another bite"
     ],
     "testCandidate": "tests/rules-effects-venom-damage.cases.ts"
+  },
+  {
+    "id": "resource.focus-point-restriction",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/spellcasting/castOptions.ts",
+      "symbol": "focusPointsAvailableForSpell"
+    },
+    "testCandidate": "tests/character-advancement-necromancer.cases.ts"
   }
 ]
