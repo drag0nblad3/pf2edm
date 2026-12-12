@@ -6,6 +6,10 @@ Reviewed against the pinned PF2e archive at `7d3884d3ef44`, [DNI register](../sr
 
 Of 68 distinct records, 54 were unflagged, nine suspect, three flagged for a ruling, one likely not integrable and one already DNI. The high-risk scan hit for Bond with Spirit reflects missing state and social language. A persisted relationship with an explicit willing target is bounded. Venture-Gossip uses a fixed week of downtime. Use published dragon choices and ordinary scent distance unless an authored variation exists. None of these requires inventing a narrative response.
 
+## Implemented since review
+
+The shared archetype check modifier collector now binds Dragon Disciple to sleep and paralysis effect traits or explicit Paralyzed outcomes, and Tricksterbane Oath to Recall Knowledge against a shapechanger trait. Both feed the existing circumstance stack. Quick Study uses the same temporary Lore projection in combat and exploration. Subject eligibility still requires player confirmation. Disguise detection and polymorph counteraction remain separate tasks.
+
 ## Execution contract
 
 Bind each source to the exact feat and required dedication, acquired level, current actor and legal choices. Keep DNI filtering before selection and grant expansion. Build ordered descriptors for the existing ActionResolver and EffectRegistry. Feed check and damage results to consumers by event identity. Persist choices, remaining uses, effect owner, expiry and unresolved child step through the existing save path. Reject missing authority before spending. After a committed child, recheck legality against live state and never replay the paid step.

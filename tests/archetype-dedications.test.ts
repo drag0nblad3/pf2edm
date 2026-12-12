@@ -99,6 +99,8 @@ import {bestCombatSkillStatistic} from '../src/lib/rules/combat/skillActionContr
  assert.equal(refreshDailyResources(student,daily).quickStudyLore,undefined);
 }
 
+import {resolveEffectSave} from '../src/lib/rules/combat/statistics';
+import {getRecallSkillOptions} from '../src/lib/rules/combat/recallKnowledge';
 import {characterAncestryResistances} from '../src/lib/ancestryHeritageRules';
 import {horizontalLeapDistance} from '../src/lib/rules/combat/jumping';
 import {explorationSkillModifier} from '../src/lib/rules/exploration/untrainedImprovisation';
@@ -127,6 +129,22 @@ import type {ExplorationScene} from '../src/types/pf2e';
  const dragon=pair('Dragon Disciple','Scales of the Dragon',{armorId:'unarmored',dedicationChoices:{'Dragon Disciple Dedication':{option:'Red'}}});
  assert.ok(characterAncestryResistances(dragon).some(r=>r.type==='fire'&&r.value===5));
  assert.equal(dragon.ac,18+Math.min(3,dragon.attributes.dex));
+ const combatant=(pc:ReturnType<typeof build>)=>({...pc,side:'pc',conditions:[],playerAttributes:pc.attributes,
+   skills:Object.fromEntries(Object.entries(pc.skills).map(([key,row])=>[key,row.modifier]))} as unknown as Combatant);
+ const defender=combatant(dragon);
+ const baseline=resolveEffectSave(defender,'will',[],[],['sleep']).total;
+ assert.equal(resolveEffectSave(defender,'will',['sleep','paralysis']).total,baseline+1);
+ assert.equal(resolveEffectSave(defender,'will',[],[],[],undefined,undefined,undefined,{inflictedConditions:['Paralyzed']}).total,baseline+1);
+ const oath=combatant(pair('Spirit Warrior','Tricksterbane Oath'));
+ const foe={id:'foe',traits:['shapechanger'],recallKnowledgeSkills:['nature']} as Combatant;
+ const recall=(actor:Combatant)=>getRecallSkillOptions(actor,foe).find(o=>o.label==='Nature')!.modifier;
+ assert.equal(recall(oath),recall({...oath,feats:[]})+2);
+ const scholar=combatant(pair('Loremaster','Quick Study',{trainedSkills:['society']}));
+ const dailySubject={...scholar,daily:{quickStudyLore:'Shapechanger'}};
+ const temporary=getRecallSkillOptions(dailySubject,foe).find(o=>o.label==='Shapechanger Lore');
+ assert.equal(temporary?.modifier,scholar.playerAttributes!.int+6);
+ assert.equal(temporary?.dcAdjustment,-2);
+ assert.ok(!getRecallSkillOptions(scholar,foe).some(o=>o.label==='Shapechanger Lore'));
  const winged=pair('Winged Warrior','Battering Wings');
  assert.ok(winged.weapons.some(w=>w.name==='Wing'&&w.damageDie===4));
  assert.equal(horizontalLeapDistance({...winged,side:'pc',conditions:[],speedFt:15} as unknown as Combatant),15);

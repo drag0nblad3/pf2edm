@@ -210,7 +210,7 @@ export const DEDICATIONS: DedicationDefinition[] = [
     name: 'Dragon Disciple Dedication', foundryId: 'oo34CloLefFRi72w', source: "Pathfinder Advanced Player's Guide", level: 2, group: 'magic',
     summary: "Gain resistance equal to half your level for your chosen dragon and trained arcane attacks and DCs.",
     option: { label: 'Dragon', choices: opt(Object.keys(DRAGON_RESISTANCES)) },
-    manual: ['Track arcane proficiency and match a draconic bloodline if applicable. Apply +1 circumstance to saves against sleep and paralysis.'],
+    manual: ['Track arcane proficiency and match a draconic bloodline if applicable.'],
   },
   {
     name: 'Magaambyan Attendant Dedication', foundryId: 'ZhToff996PnTESwb', source: "Pathfinder Lost Omens Character Guide", level: 2, group: 'magic',

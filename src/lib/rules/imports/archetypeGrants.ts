@@ -1,3 +1,4 @@
+import type {NumericModifier} from '../resolution/modifiers';
 import type {ImportedFeat} from '../../../types/pf2e';
 import links from '../../../data/compendium/feats-source-links.json';
 import {isDniFeat} from '../../compendium/contentDni';
@@ -11,6 +12,7 @@ const loremaster={id:'feats:lyD6eXl4wc7Pq61q',name:'Loremaster Dedication',level
 const fanDancer={id:'feats:KXPPwGmoKsMa6Ytg',name:'Fan Dancer Dedication',level:2};
 const pathfinderAgent={id:'feats:QnB5ArlO4wlRXQ2E',name:'Pathfinder Agent Dedication',level:2};
 const grants={
+ tricksterbane:{root:{id:'feats:lxfVXvlOK8id3MqA',name:'Spirit Warrior Dedication',level:2},feat:{id:'feats:VT94b8incDrn91ga',name:'Tricksterbane Oath',level:4}},
  swordmaster:{feat:{id:'feats:SHpVHkPxtQggD9Cf',name:'Swordmaster Dedication',level:6}},
  carefulExplorer:{root:pathfinderAgent,feat:{id:'feats:qQh8wnslOagixxD1',name:'Careful Explorer',level:4}},
  environmentalExplorer:{root:pathfinderAgent,feat:{id:'feats:vbHF6HEC9jQorFGl',name:'Environmental Explorer',level:4}},
@@ -82,6 +84,34 @@ export function ownedArchetypeGrant(owner:GrantOwner,key:keyof typeof grants){
   if(!root||feat.level<root.level||root.slot&&feat.slot&&root.slot===feat.slot)return;
  }
  return {feat,sourceId:spec.feat.id,...('recharge' in spec?{recharge:spec.recharge}:{})};
+}
+
+// Each selector has its own evidence domain. Never treat an origin's traits
+// as effect traits or infer an outcome from the name of an attack.
+type CheckEvidence={
+ 'effect-save':{effect?:readonly string[];inflicts?:readonly string[]};
+ 'recall-knowledge':{target?:readonly string[]};
+};
+type CheckRules={ [K in keyof CheckEvidence]:readonly {
+ grant:keyof typeof grants; any:Partial<Record<keyof CheckEvidence[K],readonly string[]>>;
+ type:NumericModifier['type'];value:number;
+}[] };
+const checkRules:CheckRules={
+ 'effect-save':[{grant:'dragonDisciple',any:{effect:['sleep','paralysis'],inflicts:['paralyzed']},type:'circumstance',value:1}],
+ 'recall-knowledge':[{grant:'tricksterbane',any:{target:['shapechanger']},type:'circumstance',value:2}],
+};
+export function archetypeCheckModifiers<K extends keyof CheckEvidence>(owner:GrantOwner,selector:K,evidence:CheckEvidence[K]):NumericModifier[]{
+ const result:NumericModifier[]=[];
+ for(const rule of checkRules[selector]){
+   const matches=Object.keys(rule.any).some(field=>{
+     const key=field as keyof CheckEvidence[K];
+     const facts=evidence[key] as readonly string[]|undefined;
+     return facts?.some(f=>rule.any[key]?.includes(f.trim().toLowerCase()));
+   });
+   const source=matches&&ownedArchetypeGrant(owner,rule.grant);
+   if(source)result.push({source:source.sourceId,type:rule.type,value:rule.value});
+ }
+ return result;
 }
 
 /** Exact acquisition authority for the reviewed fist upgrade. */
