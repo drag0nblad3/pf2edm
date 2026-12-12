@@ -53,3 +53,15 @@ console.log('Campaign Shortbow: Stow held items, Draw and Strike on a fresh turn
  }
 }
 console.log('Torch: expedition ignition, held emitter and one-hour expiry for each campaign bearer.');
+// Passive feat probe: Cantrip Expansion raises Kyra's prepared cantrip
+// capacity by two over the same sheet without it, and all of them are castable.
+{
+ const {probePassiveFeats}=await import('../src/lib/rules/integration/partyPassiveFeatGreenlight');
+ const [sheet]=party(['iconic-kyra'],2);
+ const [kyra]=initializeCombatants([sheet],arena,[]).filter(c=>c.side==='pc');
+ const proof=probePassiveFeats(sheet,kyra).find(p=>p.sourceId==='feats:A7ofsoPva0UtjqrX');
+ assert.deepEqual(proof,{sourceId:'feats:A7ofsoPva0UtjqrX',route:'passive:cantrip-capacity',issues:[],verified:true});
+ const without={...sheet,feats:sheet.feats.filter(f=>f.publishedFeatSourceId!=='feats:A7ofsoPva0UtjqrX')};
+ assert.deepEqual(probePassiveFeats(without,kyra),[],'no owned feat, no probe');
+ console.log('Passive feats: Cantrip Expansion capacity measured and cast natively.');
+}
