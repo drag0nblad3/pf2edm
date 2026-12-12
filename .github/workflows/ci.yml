@@ -471,6 +471,7 @@ jobs:
           - src/lib/rules/imports/wornSaveModifiers.ts
           - src/lib/rules/imports/wornItemModifiers.ts
           - tests/rules-worn-save-ownership.test.ts
+          - .github/workflows/ci.yml
           native_item_runtime_shadow_pr:
           - src/lib/rules/**
           - src/lib/pf2eBuilderData.ts
