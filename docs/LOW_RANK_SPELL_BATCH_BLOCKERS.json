@@ -352,6 +352,51 @@
       "blockedBy": "Ten rank profiles bind typed void and poison damage and flat persistent bleed; exact-head generator, native transaction and persistence verification pending. Mixed damage with an unresolved status-bonus type remains fail-closed.",
       "status": "compiled-runtime-binding-pending-verification",
       "dni": false
+    },
+    {
+      "sourceId": "spells:nplNt08TvokZUxtR",
+      "sourceFingerprint": "328dd13612c4f7a5f3af7b8011ad5a3a2657df526f1c54a63603346607481d7f",
+      "name": "Agonizing Despair",
+      "rank": 3,
+      "blockedBy": "Exact-head compiler and native transaction verification pending; legacy source explicitly reviewed without substituting any remaster source.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:f8hRqLJaxBVhF1u0",
+      "sourceFingerprint": "8b4b8e2d69bf864c203bc0ae299a3dc34cde5bb9f5819f8165ea896806188040",
+      "name": "Acid Arrow",
+      "rank": 2,
+      "blockedBy": "Exact-head compiler and native transaction verification pending; legacy source explicitly reviewed without substituting any remaster source.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:uToa7ksKAzmEpkKC",
+      "sourceFingerprint": "bb9fe1f7eb539e6a998a387a3f42c469aa679989668ea13b715ed1f7a2319dc2",
+      "name": "Admonishing Ray",
+      "rank": 1,
+      "blockedBy": "Exact-head compiler and native transaction verification pending; legacy source explicitly reviewed without substituting any remaster source.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:MiTFNcqCI9f34A2V",
+      "sourceFingerprint": "e4afc20173aa43af292ebdee09a4877a13f86dfabb152ed4b80ad7ad555b6359",
+      "name": "Inkshot",
+      "rank": 1,
+      "blockedBy": "Exact-head compiler and native transaction verification pending; legacy source explicitly reviewed without substituting any remaster source. Cosmetic stain tracking and cleaning remain manual.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:dgMauNKWeRIu8pMN",
+      "sourceFingerprint": "8f31675bc7ff7e8c63da85a7225d5370334c9332092eb4ca6c83bca2b5dd8d45",
+      "name": "Glass Sand",
+      "rank": 3,
+      "blockedBy": "Exact-head compiler and native transaction verification pending; legacy source explicitly reviewed without substituting any remaster source.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
     }
   ]
 }
