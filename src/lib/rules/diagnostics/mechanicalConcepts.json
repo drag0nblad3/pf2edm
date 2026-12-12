@@ -2016,5 +2016,33 @@
       "src/lib/rules/integration/spellCastReaction.ts: primitive spell casts open it for Manipulate spells and ranged spell attacks; a critical hit disrupts a Manipulate cast",
       "src/lib/rules/integration/partyCastReactionGreenlight.ts: census probe of the casting trigger"
     ]
+  },
+  {
+    "id": "feat.passive-capacity-probe",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/partyPassiveFeatGreenlight.ts",
+      "symbol": "probePassiveFeats"
+    },
+    "testCandidate": "tests/rules-atomic-strike.party-equipment.cases.ts",
+    "integrationEvidence": [
+      "scripts/run-session-enemy-audit.mjs: passive feat probes join the owned-action probes the census credits",
+      "src/lib/rules/spellcasting/preparation.ts: cantripLimit (Cantrip Expansion) is the capacity daily preparations read"
+    ]
+  },
+  {
+    "id": "equipment.carried-illumination",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/campaigns/sessionIllumination.ts",
+      "symbol": "sessionTorchPlan"
+    },
+    "testCandidate": "tests/rules-atomic-strike.party-equipment.cases.ts",
+    "integrationEvidence": [
+      "src/components/SessionIlluminationView.tsx: the expedition lights a torch from exact stock with a reachable fire starter and a free hand",
+      "src/lib/rules/integration/illumination.ts: carriedIlluminationLights projects the held emitter from the bearer's live position",
+      "src/lib/rules/combat/encounterInitialization.ts: a lit torch carries into the encounter and occupies a hand",
+      "src/lib/rules/integration/partyTorchGreenlight.ts: probeTorchIllumination is the census evidence for the Torch"
+    ]
   }
 ]
