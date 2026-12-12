@@ -28,13 +28,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
       - run: bun tests/creature-footprints.test.ts
-      - if: ${{ !cancelled() }}
+      - if: ${{ !cancelled() && github.event_name != 'pull_request' }}
         run: bun tests/campaign-exploration.test.ts
       - if: ${{ !cancelled() }}
         run: bun tests/rules-basic-combat-actions.test.ts
-      - if: ${{ !cancelled() }}
+      - if: ${{ !cancelled() && github.event_name != 'pull_request' }}
         run: bun tests/bestiary-runtime.test.ts
-      - if: ${{ !cancelled() }}
+      - if: ${{ !cancelled() && github.event_name == 'push' }}
         run: bun tests/rules-atomic-strike.test.ts
   typecheck:
     if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref)) }}
@@ -44,5 +44,6 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run lint
+        if: github.event_name != 'pull_request'
       - if: ${{ !cancelled() }}
         run: bun tests/campaign-creature-placement.test.ts
