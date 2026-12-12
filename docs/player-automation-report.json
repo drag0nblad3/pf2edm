@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "589deeed2005b016636ced5ae9ae484218a4de42",
+  "sourceCommit": "a1e7d080144688640fbb2978f63ddea60da57241",
   "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "registryReadiness": {
     "rootCount": 4651,
@@ -2233,7 +2233,7 @@
     "signals": {
       "import:resolved": 2432,
       "action:custom_active": 635,
-      "manual-fallback": 1379,
+      "manual-fallback": 1380,
       "structured-dedication": 60,
       "action:agile_shield_grip": 1,
       "dedication-reminder": 23,
@@ -2279,11 +2279,11 @@
       "action:vicious_swing": 1,
       "action:widen_spell": 1,
       "rank-1:resolved": 463,
-      "rank-1:manual-fallback": 364,
+      "rank-1:manual-fallback": 365,
       "rank-2:resolved": 692,
-      "rank-2:manual-fallback": 555,
+      "rank-2:manual-fallback": 556,
       "rank-3:resolved": 936,
-      "rank-3:manual-fallback": 744,
+      "rank-3:manual-fallback": 745,
       "rank-1:automated": 44,
       "rank-2:automated": 48,
       "rank-3:automated": 50,
@@ -153642,17 +153642,21 @@
       "groups": [],
       "signals": [
         "rank-1:resolved",
+        "rank-1:manual-fallback",
         "rank-2:resolved",
-        "rank-3:resolved"
+        "rank-2:manual-fallback",
+        "rank-3:resolved",
+        "rank-3:manual-fallback",
+        "manual-fallback"
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "d67c3377608df2f763fd3c82499470fe5cc38dc158f0ece960308dccc09dd98e",
-        "direct": "e581e31c165ce06558a48b233b1c4b09863fc5ed8801b813d90c04ac6f1790dc",
-        "shared": "55298ca84047134d13cf31c15a0f78b4d2f666dda0e862897fab1b07823722b5",
-        "day": "2026-12-07",
+        "direct": "e0396face902186c41c550079cf1efbfe4f1daad9f1da79ebb05ea32cb9f3234",
+        "shared": "c936ab687ec5ae787efc01e474a57b5985b63c8bcf949c4b6d4c3ac7869a2793",
+        "day": "2026-12-12",
         "outcome": "baseline-pass-needs-case",
         "checks": [
           "catalog-exact-archive-identity",
@@ -164143,14 +164147,16 @@
     }
   ],
   "verification": {
-    "sharedFingerprint": "bb5d0096493281c1a6ee25bbe0d59769a7c0c941c5160d790f8d3eb4eab0e137",
+    "sharedFingerprint": "c936ab687ec5ae787efc01e474a57b5985b63c8bcf949c4b6d4c3ac7869a2793",
     "counts": {
       "never": 872,
-      "stale": 3674
+      "stale": 3673,
+      "fresh": 1
     },
     "outcomes": {
       "never": 872,
-      "stale": 3674
+      "stale": 3673,
+      "baseline-pass-needs-case": 1
     },
     "byScope": {
       "archive": {
@@ -164159,10 +164165,11 @@
       },
       "playable": {
         "never": 84,
-        "stale": 3464
+        "stale": 3463,
+        "baseline-pass-needs-case": 1
       }
     },
-    "selected": 0,
+    "selected": 1,
     "suites": [],
     "pendingDirect": 0
   }

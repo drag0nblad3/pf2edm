@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "shared": "bb5d0096493281c1a6ee25bbe0d59769a7c0c941c5160d790f8d3eb4eab0e137",
+  "shared": "c936ab687ec5ae787efc01e474a57b5985b63c8bcf949c4b6d4c3ac7869a2793",
   "inventory": {
     "archive:ancestries:0Ifanej7hXhwNDEg": {
       "source": "8194a620e70839a3c3f9121aa33e43a6cf25d3e99ec0b10ec0e63ca8379d4dd4",
@@ -17156,7 +17156,7 @@
     },
     "spell:shatter mind": {
       "source": "d67c3377608df2f763fd3c82499470fe5cc38dc158f0ece960308dccc09dd98e",
-      "direct": "e581e31c165ce06558a48b233b1c4b09863fc5ed8801b813d90c04ac6f1790dc"
+      "direct": "e0396face902186c41c550079cf1efbfe4f1daad9f1da79ebb05ea32cb9f3234"
     },
     "spell:shattering gem": {
       "source": "d05c36fbe9f3022a9e047875795910226e9c20a061fba3ddd488adf069cda0af",
@@ -60078,9 +60078,9 @@
     },
     "spell:shatter mind": {
       "source": "d67c3377608df2f763fd3c82499470fe5cc38dc158f0ece960308dccc09dd98e",
-      "direct": "e581e31c165ce06558a48b233b1c4b09863fc5ed8801b813d90c04ac6f1790dc",
-      "shared": "55298ca84047134d13cf31c15a0f78b4d2f666dda0e862897fab1b07823722b5",
-      "day": "2026-12-07",
+      "direct": "e0396face902186c41c550079cf1efbfe4f1daad9f1da79ebb05ea32cb9f3234",
+      "shared": "c936ab687ec5ae787efc01e474a57b5985b63c8bcf949c4b6d4c3ac7869a2793",
+      "day": "2026-12-12",
       "outcome": "baseline-pass-needs-case",
       "checks": [
         "catalog-exact-archive-identity",
