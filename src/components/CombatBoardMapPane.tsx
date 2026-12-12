@@ -133,6 +133,7 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
               <BattleMapSpriteBand placements={spriteBands.underlay} tilePx={tilePx}/>
               {showEffectAreas&&<CombatBoardEffectLayer context={context} areas={areas}/>}
               <CombatBoardPlanningLayer context={context} showSight={showSight}/>
+              {visualActors.flatMap(owner=>(owner.thralls??[]).map((t,i)=><div key={t.id} aria-label={owner.name+' thrall '+(i+1)} className="absolute pointer-events-none rounded-full border-2 border-violet-400 bg-violet-900/80 text-violet-100 flex items-center justify-center font-bold z-20" style={{left:t.x*tilePx+2,top:t.y*tilePx+2,width:tilePx-4,height:tilePx-4,fontSize:Math.max(10,tilePx/4)}}>T{i+1}</div>))}
               <CombatBoardTokensLayer context={context} visualLights={visualLights}/>
               <BattleMapSpriteBand placements={spriteBands.overlay} tilePx={tilePx}/>
             </div>

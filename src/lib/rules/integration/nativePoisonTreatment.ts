@@ -31,7 +31,7 @@ function eligible(state:readonly Combatant[],actorId:string,targetId:string|unde
  const fixed=assured?assuranceResult(actor,'medicine',actor.level,actor.skillRanks?.medicine??0):undefined;
  if(!item||!kit||!choice||kit.bonus!==0&&kit.bonus!==1||assured&&fixed===undefined)return;
  const work=(natural:number)=>({practitionerId:actor.id,startedAt:now,completedAt:now,...(assured?{assuranceTotal:fixed!}:{natural}),toolkit:{sourceId:kit.sourceId,itemId:item.id,ownerId:actor.sourceCharacterId!,bonus:kit.bonus as 0|1},activityAuthorized:true as const});
- const plan=(natural:number)=>settlePersistentAfflictionTreatment(target.conditions,target.id,choice.id,actor,work(natural));
+ const plan=(natural:number)=>settlePersistentAfflictionTreatment(target.conditions,target.id,choice.id,actor,work(natural),target);
  if(!plan(10))return;
  return {actor,target,choice,assured,plan};
 }

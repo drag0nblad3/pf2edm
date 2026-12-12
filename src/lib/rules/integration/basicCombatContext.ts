@@ -58,6 +58,7 @@ import type {GroundGeometry} from './groundMovement';
 export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinition,r:ActionRequest,geometry:GroundGeometry|undefined,phase?:'validation'|'resolution'):RuleContext{
     const facts:Record<string,import('../core/contracts').Json>={};
     if(d.id===RECOVER_CONDITION_INTERACT&&typeof r.choices?.applicationId==='string')facts['condition.interactApplicationId']=r.choices.applicationId;
+    if(r.choices?.thrall!==undefined)facts['thrall.choice']=r.choices.thrall;
     if(combatRepairIds.includes(d.id))facts['repair.assured']=r.choices?.assured===true;
     if((d.id===BATTLE_MEDICINE||d.id===DOCTORS_VISITATION)&&typeof r.choices?.dc==='number'&&(r.choices?.assured===undefined||typeof r.choices.assured==='boolean')){facts['medicine.dc']=r.choices.dc;facts['medicine.assured']=r.choices?.assured===true;}
     if((d.id===TREAT_CONDITION||d.id===DOCTORS_CONDITION_VISIT||d.id===PREPARE_CONDITION)&&typeof r.choices?.conditionId==='string')facts['medicine.conditionId']=r.choices.conditionId;
