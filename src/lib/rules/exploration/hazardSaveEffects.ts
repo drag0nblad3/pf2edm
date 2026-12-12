@@ -1,3 +1,4 @@
+import archive from '../../../data/compendium/source-databases/hazards-001.json';
 import type {Combatant,ConditionInstance,DegreeOfSuccess,SaveKey,SceneHazardPlacement} from '../../../types/pf2e';
 import {readHazardCheckEvidence} from './hazardChecks';
 import {resolveRolledEffectSave} from '../combat/statistics';
@@ -51,6 +52,7 @@ export function resolveHazardSaveEffect(review:HazardSaveEffect,state:readonly C
     Object.values(d.rows).some(r=>![0,.5,1,2].includes(r.multiplier)||r.persistent&&!isReviewedAmountFormula(r.persistent.formula)||r.increase&&(typeof r.increase.amount==='string'?!isReviewedAmountFormula(r.increase.amount):!Number.isSafeInteger(r.increase.amount)||r.increase.amount<=0)))return;
  const timed=Object.values(d.rows).flatMap(row=>row.conditions??[]).filter(g=>g.name==='Fleeing');
  if(timed.length&&(typeof area.nowSeconds!=='number'||!Number.isSafeInteger(area.nowSeconds)||area.nowSeconds<0||timed.some(g=>!Number.isSafeInteger(area.nowSeconds!+g.durationRounds*6))))return;
+ const originTraits=archive.records[d.sourceId as keyof typeof archive.records]?.system.traits.value as readonly string[]|undefined;
  const rolled=[{formula:d.formula,type:d.damageType},...(d.extraPackets??[])].map(p=>({type:p.type,amount:area.recipients.length?rollReviewedFormula(p.formula,roll):0}));
  const base=rolled.reduce((sum,p)=>sum+p.amount,0);
  let actors=structuredClone([...state]);
@@ -58,7 +60,7 @@ export function resolveHazardSaveEffect(review:HazardSaveEffect,state:readonly C
  for(const row of area.recipients){
   const target=actors.find(a=>a.id===row.actorId)!;
   if(spellEffectImmunity(target,{id:d.spellSourceId??d.sourceId,publishedSpellSourceId:d.spellSourceId,traits:[...d.traits],isSpellAttack:false}).length){outcomes.push({actorId:target.id,degree:'immune',amount:0,hpLost:0});continue;}
-  const check=resolveRolledEffectSave(target,d.save,checkedDie(roll,20),d.dc,[...d.traits,'trap'],d.save==='reflex'&&row.coverBonus?[{source:'Area cover',type:'circumstance',value:row.coverBonus}]:[]);
+  const check=resolveRolledEffectSave(target,d.save,checkedDie(roll,20),d.dc,[...new Set([...d.traits,...(originTraits?.includes('trap')?['trap']:[])])],d.save==='reflex'&&row.coverBonus?[{source:'Area cover',type:'circumstance',value:row.coverBonus}]:[],originTraits);
   const rule=d.rows[check.degree],packets=rolled.map(p=>({...p,amount:scaleDamage(p.amount,rule.multiplier)})).filter(p=>p.amount>0);
   const conditions:ConditionInstance[]=rule.persistent?[{name:'Persistent Damage',damageFormula:rule.persistent.formula,damageType:rule.persistent.type}]:[];
   if(rule.prone)conditions.push({name:'Prone'});

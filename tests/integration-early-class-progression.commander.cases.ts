@@ -141,3 +141,61 @@ import {PASSAGE_OF_LINES,projectAdjacentSwap} from '../src/lib/rules/integration
  assert.ok(commanderTacticIssue(state,{...selection,recipients:[{recipientId:second.id,swapWithId:first.id}]},g.strike));
  assert.ok(commanderTacticIssue(state,{...selection,recipients:[...selection.recipients,{recipientId:commander.id,swapWithId:first.id}]},g.strike));
 }
+
+// Prepared tactic special permissions are independent of activation, and
+// use the actual acquired Warfare Lore instead of granting a bonus.
+import {preparedCommanderLoreSource,SHADOWS_IN_MOONLIGHT} from '../src/lib/rules/integration/commanderTacticAuthority';
+import {bestCommanderWarfareCheck} from '../src/lib/rules/integration/commanderWarfareLore';
+import {resolveExplorationCheck} from '../src/lib/campaignExploration';
+import type {ExplorationHotspot} from '../src/types/pf2e';
+import {resolveCombatHide} from '../src/lib/rules/integration/combatHide';
+{
+ const draft=createRecommendedDraft('Commander',1);
+ const names=['Naval Training','Mountaineering Training','Shadows in the Moonlight','Shields Up!','Strike Hard!'];
+ draft.taggedClassChoices=defaultTaggedClassChoices('Commander',1).map((choice,i)=>({...choice,value:names[i]}));
+ const sheet=buildCharacterSheetFromDraft(draft);
+ const prepared={...sheet,daily:{...sheet.daily,preparedTactics:names.slice(0,3)},lores:[{name:'Warfare Lore',modifier:12,profRank:2 as const}],skills:{...sheet.skills,athletics:{modifier:2,profRank:0 as const}}};
+ const actor:Combatant={...hero,className:'Commander',feats:prepared.feats,daily:prepared.daily,lores:prepared.lores,skills:{...hero.skills,athletics:2,stealth:2},conditions:[],playerAttributes:prepared.attributes};
+ assert.equal(preparedCommanderLoreSource(actor,'climb'),MOUNTAINEERING_TRAINING);
+ assert.equal(preparedCommanderLoreSource(actor,'swim'),NAVAL_TRAINING);
+ assert.equal(preparedCommanderLoreSource(actor,'hide'),SHADOWS_IN_MOONLIGHT);
+ assert.equal(preparedCommanderLoreSource(actor,'sneak'),SHADOWS_IN_MOONLIGHT);
+ assert.equal(preparedCommanderLoreSource(actor,'trip'),undefined);
+ assert.deepEqual(bestCommanderWarfareCheck(actor,'climb',{skill:'athletics',total:2}),{skill:'Warfare Lore',total:12});
+ assert.deepEqual(bestCommanderWarfareCheck(actor,'climb',{skill:'athletics',total:20}),{skill:'athletics',total:20});
+ assert.deepEqual(bestCommanderWarfareCheck({...actor,feats:[]},'climb',{skill:'athletics',total:2}),{skill:'athletics',total:2});
+ assert.deepEqual(bestCommanderWarfareCheck({...actor,daily:{...actor.daily,preparedTactics:[]}},'climb',{skill:'athletics',total:2}),{skill:'athletics',total:2});
+ assert.equal(bestCommanderWarfareCheck(actor,'hide',{skill:'stealth',total:2},[{source:'cover',type:'circumstance',value:2}]).total,14);
+ const hidden=resolveCombatHide([actor,enemy],actor,()=>({cover:2,concealed:false}),10);
+ assert.equal(hidden.checks[0]?.modifier,14);
+ const hotspot:ExplorationHotspot={id:'commander-climb',label:'Climb wall',description:'A rough wall',skill:'athletics',checkAction:'climb',dc:15,outcomes:{success:'Climbed',failure:'Blocked'}};
+ assert.equal(resolveExplorationCheck(hotspot,[prepared],'auto')?.label,'Warfare Lore');
+ assert.notEqual(resolveExplorationCheck(hotspot,[{...prepared,daily:{...prepared.daily,preparedTactics:[]}}],'auto')?.label,'Warfare Lore');
+}
+
+
+// Officer's Medical Training changes the rolled ability, not rank or Assurance.
+import {resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
+import {challengeModifier} from '../src/lib/campaigns/challengeChecks';
+import {combatToolkitCheck} from '../src/lib/rules/integration/combatToolkits';
+import {assuranceResult} from '../src/lib/rules/exploration/medicineFeats';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+{
+ const acquired=buildCharacterSheetFromDraft({...createRecommendedDraft('Commander',1),selectedFeats:["Officer's Medical Training"]});
+ assert.ok(acquired.feats.some(f=>f.publishedFeatSourceId==='feats:YgVl3kHqhavaqcEw'));
+ assert.equal(acquired.skills.medicine.profRank,2);
+ assert.ok(acquired.feats.some(f=>f.publishedFeatSourceId==='feats:wYerMk6F1RZb0Fwt'&&f.combatActionKey==='battle_medicine'));
+ const sheet={...acquired,attributes:{...acquired.attributes,int:4,wis:1},skills:{...acquired.skills,medicine:{profRank:2 as const,modifier:4}},persistentConditions:[],passiveItemBase:undefined};
+ const plain={...sheet,feats:sheet.feats.filter(f=>f.publishedFeatSourceId!=='feats:YgVl3kHqhavaqcEw')};
+ assert.equal(challengeModifier(sheet,'medicine'),challengeModifier(plain,'medicine')+3);
+ assert.equal(challengeModifier({...sheet,attributes:{...sheet.attributes,int:0}},'medicine'),challengeModifier(plain,'medicine'));
+ assert.equal(challengeModifier({...sheet,skills:{...sheet.skills,medicine:{profRank:2,modifier:7}}},'medicine'),challengeModifier(plain,'medicine')+3);
+ const actor:Combatant={...hero,side:'pc',className:'Commander',level:1,conditions:[],feats:sheet.feats,playerAttributes:sheet.attributes,skills:{medicine:4},skillRanks:{medicine:2},wornSkillState:undefined,masterCombatantId:undefined};
+ const ordinary={...actor,feats:plain.feats};
+ assert.equal(resolveCombatSkillCheck(actor,'medicine').total,resolveCombatSkillCheck(ordinary,'medicine').total+3);
+ const kit={kind:'healing' as const,sourceId:'equipment:SGkOHFyBbzWdBk8D',bonus:1,worn:true,nativeBaseVerified:true};
+ assert.equal(combatToolkitCheck(actor,'medicine',kit),resolveCombatSkillCheck(ordinary,'medicine').total+4);
+ assert.equal(resolveCombatSkillCheck({...actor,className:'Fighter'},'medicine').total,resolveCombatSkillCheck(ordinary,'medicine').total);
+ const assured={...actor,feats:[...(actor.feats??[]),classifyImportedFeat('Assurance (Medicine)','Skill',1)]};
+ assert.equal(assuranceResult(assured,'medicine',1,2),13);
+}

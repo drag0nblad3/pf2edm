@@ -13,7 +13,7 @@ import {compilePrimitiveSteps} from '../core/primitiveCompositionCompiler.mjs';
 import {isRecord} from '../core/predicates';
 import {itemActivationTraits,itemActivationDC} from '../spellcasting/itemSpellActivation';
 import {hasPrimitiveRecurringHealing,isPrimitiveGroupedAttack} from '../../compendium/primitiveSpellDisplay';
-import {resolveSpellDC} from './spellChecks';
+import {resolveSpellDC,spellAttackAC} from './spellChecks';
 import {championDevotionStatistic} from '../progression/champion';
 import {nativePrimitiveSpellAttack,type NativeSpellAttackReview} from './nativePrimitiveSpellAttack';
 import {nativePrimitiveDamage,type NativeDamageReview} from './nativePrimitiveDamage';
@@ -34,7 +34,7 @@ import {nativePrimitiveNextAttackFortune,type NativeNextAttackFortuneReview} fro
 import {nativePrimitiveWeaponRuneUpgrade,type NativeWeaponRuneUpgradeReview} from './nativePrimitiveWeaponRuneUpgrade';
 import type {SpellCastDebitResult} from './spellCastDebit';
 import type {StrikeGeometry} from './atomicStrike';
-import {getEffectiveAC,getTargetVisibilityState} from '../../combatEngine';
+import {getTargetVisibilityState} from '../../combatEngine';
 import {combatLightsForState} from './wispAbilities';
 import {validateSpellPoint,resolveSpellArea,spellAreaTargets} from './spellTargeting';
 import {hasLegacyDynamicEffects} from './combatReadProjection';
@@ -123,14 +123,14 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   if(!eligible(state,origin.id,target.id))return;
   const sc=ownedSpellStatistic(origin,plan);if(!sc)return;
   const effectClock=g.reviewedAuras?reviewedAuraCheckClock(state,g.encounter,g.tileMap,g.reviewedAuras):{encounterId:g.encounter.id,nowSeconds:g.nowSeconds};
-  const ac=getEffectiveAC(target,origin,[...state],g.tileMap,{ranged:true,spell:true,effectClock});
+  const ac=spellAttackAC(target,origin,[...state],g.tileMap,spell,effectClock);
   return {ordinaryRollAuthorized:true,attackBonus:sc.attackBonus,attribute:sc.ability,ac:ac.ac,circumstanceBonus:ac.circumstanceBonus,context:{onOwnTurn:true,effectClock}};
  });
  const damage=nativePrimitiveDamage(lookup,(state,origin,target)=>{
   if(!eligible(state,origin.id,target.id))return;
   const amount=Math.max(sorcerousPotency(origin,plan.castKind,rank),witchConditionValue(origin,'Stoke the Heart'),psycheDamageBonus(origin,spell,plan.castKind,origin.spellcasters?.[plan.casterIndex]));
   return {ordinarySettlementAuthorized:true,turnOwnerId:g.turnOwnerId,spellDamageBonus:{amount,rank},...(castDC!==undefined?{persistentSource:{kind:'spell' as const,rank,dc:castDC}}:{}),...(sharedFormula?{sharedFormula:profile.vitality&&sharedFormula===rank+'d8'?vitalSpellDice(origin,row.name,rank):sharedFormula}:{}),...(profile.emanation||profile.area?{finishSharedArea:true as const}:{}),...(profile.vitality?{formulaOverride:{from:rank+'d8',to:vitalSpellDice(origin,row.name,rank)}}:{}),...(allocatedCounts?{allocatedCount:allocatedCounts.get(target.id)}:{})};
- });
+ },undefined,g.defensiveWindows?g:undefined);
  const healing=nativePrimitiveHealing(lookup,eligible,undefined,(state,originId)=>sorcerousPotency(state.find(a=>a.id===originId)!,plan.castKind,rank),(state,originId,_recipient,_source,formula)=>{
   if(!profile.vitality)return formula;
   const base=rank+'d8',actor=state.find(a=>a.id===originId);

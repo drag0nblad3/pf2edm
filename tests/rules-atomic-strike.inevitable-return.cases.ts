@@ -1,3 +1,8 @@
+import {compiledEffectSpellRequest,executeCompiledEffectSpell,resumeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {buildCastOptions} from '../src/lib/spellcasting';
+import {directCaster} from './rules-atomic-strike.spell-transactions.cases';
+import {endTurnRequest,executeEndTurn,resumeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
 import {directSaveSpellRequest,executeDirectSaveSpell,resumeDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
 import {spellHero,spellSelection,spellGeometry,saveEnemy} from './rules-atomic-strike.spell-transactions.cases';
 import assert from 'node:assert/strict';
@@ -90,4 +95,53 @@ for(const [id,target,reactor,nonlethal] of [
  const safe=executeDirectSaveSpell(nonlethal,req,0,g,{next:()=>.1});
  assert.equal(safe.status,'completed');
  assert.equal(safe.snapshot.state[2].reactionAvailable,true);
+ }
+
+ // End-turn persistent damage uses the existing boundary replay owner.
+ {
+ const dead:Combatant={...victim,id:'persistent-enemy',currentHp:3,conditions:[{name:'Persistent Damage',damageType:'fire',damageFormula:'4'}],initiative:10};
+ const actors=[hero,necro,dead],g={turnOwnerId:dead.id,round:1,encounterId:encounter.id,sizeGeometry:{encounter,tileMap:geometry.tileMap}};
+ const init=initialCombatantSnapshot(actors),req=endTurnRequest('return-persistent',dead.id);
+ const pending=executeEndTurn(init,req,g,0,{next:()=>.95});
+ assert.equal(pending.status,'pending',JSON.stringify(pending));
+ assert.equal(pending.snapshot.state[2].currentHp,3);
+ const prompt=pendingCombatPrompt(pending.snapshot)!;
+ assert.equal(prompt.choices[0].actionId,INEVITABLE_RETURN);
+ assert.equal(deathPlacementPendingIssue(pending.snapshot),undefined);
+ const result=resumeEndTurn(pending.snapshot,combatPromptDecision(prompt,prompt.choices[0].id),g,pending.snapshot.revision,noRoll);
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ assert.equal(result.snapshot.state.find(c=>c.id===dead.id)?.defeated,true);
+ const owner=result.snapshot.state.find(c=>c.id===necro.id)!;
+ assert.equal(owner.reactionAvailable,false);
+ assert.equal(owner.thralls?.length,1);
+ assert.equal(owner.thralls?.[0].x,dead.x);
+ assert.equal(owner.thralls?.[0].size,dead.size);
+ const decline=resumeEndTurn(pending.snapshot,combatPromptDecision(prompt,null),g,pending.snapshot.revision,noRoll);
+ assert.equal(decline.status,'completed');
+ assert.equal(decline.snapshot.state.find(c=>c.id===necro.id)?.thralls?.length??0,0);
+ }
+
+ // Compiled spell attacks keep the native check, damage and outcome owners.
+ {
+ const spell=resolveSpellEntry('Phase Bolt',0,'arcane',3);
+ const caster={...spellHero,level:3,heroPoints:0,focusSpells:[],spellcasters:[{...directCaster,slotsMax:{},slotsUsed:{},spells:[spell]}]};
+ const dead:Combatant={...saveEnemy,size:'Medium',currentHp:2,maxHp:40};
+ const init=initialCombatantSnapshot([caster,dead,necro]),option=buildCastOptions(caster).find(o=>o.spell.name==='Phase Bolt')!;
+ const req=compiledEffectSpellRequest('return-primitive',{actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2},dead.id);
+ const g={...spellGeometry,defensiveWindows:true};
+ const pending=executeCompiledEffectSpell(init,req,0,g,{next:()=>.95});
+ assert.equal(pending.status,'pending',JSON.stringify(pending));
+ const prompt=pendingCombatPrompt(pending.snapshot)!;
+ assert.equal(prompt.choices[0].actionId,INEVITABLE_RETURN);
+ const result=resumeCompiledEffectSpell(JSON.parse(JSON.stringify(pending.snapshot)),combatPromptDecision(prompt,prompt.choices[0].id),pending.snapshot.revision,g,noRoll);
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ assert.equal(result.snapshot.state[0].attacksThisTurn,1);
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(result.snapshot.state[1].defeated,true);
+ assert.equal(result.snapshot.state[2].reactionAvailable,false);
+ assert.equal(result.snapshot.state[2].thralls?.[0].size,'Medium');
+ const decline=resumeCompiledEffectSpell(pending.snapshot,combatPromptDecision(prompt,null),pending.snapshot.revision,g,noRoll);
+ assert.equal(decline.status,'completed');
+ assert.equal(decline.snapshot.state[2].reactionAvailable,true);
+ assert.equal(decline.snapshot.state[2].thralls?.length??0,0);
  }
