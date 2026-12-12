@@ -12,6 +12,7 @@ import {STRIKE_AFFLICTION,applyStrikeAfflictionChange,RESERVOIR_SPEND,applyReser
 import {PAIRED_RECHARGE,applyPairedRecharge} from './pairedActivityRecharge';
 import {planPreparedAid,settlePreparedAid} from './preparedAid';
 import {applyPhaseFamiliarReactionChange} from './witchHexEffects';
+import {SACRIFICE_PAYMENT,applySacrificePayment} from './protectorsSacrifice';
 import {consumeMagicShieldBlock,magicShieldHardnessFor} from './magicShieldBlock';
 import {SOURCE_IMMUNITY_EFFECT,applySourceImmunity} from './combatSourceImmunity';
 import type {Combatant,DamagePacket,DamageComponent,ConditionInstance,TurnWeaponAttempt} from '../../../types/pf2e';
@@ -61,6 +62,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  const d=change.data;
  if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
  if(change.type===HOSTILE_CONDITION_EXPIRY)return applyHostileConditionExpiry(state,change);
+ if(change.type===SACRIFICE_PAYMENT)return applySacrificePayment(state,change);
  if(change.type==='strike.redirect-recipient')return applyGuardianRedirectChange(state,change,encounterId,geometry);
  if(change.type==='strike.taunt'){
    if(typeof d.targetId!=='string')throw Error('Missing Taunt hostile target');
@@ -242,7 +244,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    if((d.regenerationBound===true)!==!!authority)throw Error('Strike regeneration receipt authority mismatch');
    const tape=[...(d.recoveryDice as readonly number[])];
    const result=applyCombatDamage([...state],{targetId:change.entityId,rawDamage:Number(d.amount),damageType:String(d.damageType),isCrit:d.critical===true,
-     extra:{packets:d.packets as unknown as DamagePacket[],persistent:d.persistent as unknown as DamageComponent[],attackerId:String(d.attackerId),physicalAttack:true,strike:true,criticalAttack:d.criticalAttack===true,nonlethal:d.nonlethal===true,orcFerocity:d.orcFerocity===true,...(d.boneArmor===undefined?{}:{boneArmor:d.boneArmor as unknown as BoneArmorPlan}),...(d.damageSource===undefined?{}:{damageSource:d.damageSource as unknown as DamageSourceContext}),...(typeof d.blockHardness==='number'?{blockHardness:d.blockHardness}:{}),...(typeof d.magicShieldHardness==='number'?{magicShieldHardness:d.magicShieldHardness}:{}),...(typeof d.phaseFamiliarResistance==='number'?{phaseFamiliarResistance:d.phaseFamiliarResistance}:{})}},
+     extra:{packets:d.packets as unknown as DamagePacket[],persistent:d.persistent as unknown as DamageComponent[],attackerId:String(d.attackerId),physicalAttack:true,strike:true,criticalAttack:d.criticalAttack===true,nonlethal:d.nonlethal===true,orcFerocity:d.orcFerocity===true,...(d.boneArmor===undefined?{}:{boneArmor:d.boneArmor as unknown as BoneArmorPlan}),...(d.damageSource===undefined?{}:{damageSource:d.damageSource as unknown as DamageSourceContext}),...(typeof d.blockHardness==='number'?{blockHardness:d.blockHardness}:{}),...(typeof d.magicShieldHardness==='number'?{magicShieldHardness:d.magicShieldHardness}:{}),...(typeof d.phaseFamiliarResistance==='number'?{phaseFamiliarResistance:d.phaseFamiliarResistance}:{}),...(d.sacrifice===undefined?{}:{sacrifice:d.sacrifice as unknown as {casterId:string;amount:number}})}},
      String(d.turnOwnerId),sides=>{const n=tape.shift();if(n===undefined||n<1||n>sides)throw Error('Invalid recovery die');return n;},authority);
    if(tape.length)throw Error('Unused recovery die');
    return result.state;
