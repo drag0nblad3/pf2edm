@@ -83,6 +83,11 @@ export function bestialBrutalityApplies(actor:Combatant,weapon:WeaponAttack):boo
 function naturalAncestryCritical(actor:Combatant,weapon:WeaponAttack):boolean{
  if(!actor.sourceCharacterId||!actor.playerAncestry||!actor.playerHeritage)return false;
  if(bestialBrutalityApplies(actor,weapon))return true;
+ if(ancestryIdentity(actor.playerAncestry)==='lizardfolk'&&acquired(actor,'Iruxi Armaments','feats:VatkAzfBYjA6z6OP',1)){
+  const pick=actor.versatileChoices?.iruxiArmaments;
+  if(pick==='Claw'&&exactNaturalStrike(actor,weapon,'ancestry-heritage-NfkxFWUeG6g41e8w','brawling'))return true;
+  if((pick==='Fangs'||pick==='Tail')&&exactNaturalStrike(actor,weapon,'ancestry-feat-VatkAzfBYjA6z6OP-'+pick.toLowerCase(),'brawling'))return true;
+ }
  if(ancestryIdentity(actor.playerAncestry)==='dragonet'&&acquired(actor,'My Claws are Daggers','feats:djQPfxfGXJL7i04C',1))
   return exactNaturalStrike(actor,weapon,'ancestry-feat-djQPfxfGXJL7i04C','knife')||exactNaturalStrike(actor,weapon,'ancestry-heritage-PCLnnWPbiiSzrxEo','brawling');
  return matchesAncestryFeat(['hungerseed'],actor.playerAncestry,actor.playerHeritage)&&acquired(actor,'Oni Weapon Familiarity','feats:3o5tWjDIcfIARHIj',1)&&exactNaturalStrike(actor,weapon,'ancestry-heritage-9FlpW1nSczH8f85v','brawling');
