@@ -2549,6 +2549,270 @@
         "success": [],
         "criticalSuccess": []
       }
+    },
+    {
+      "sourceId": "spells:8ViwItUgwT4lOvvb",
+      "sourceFingerprint": "cbdcf5b04296209b8231f73837939ed3c8bbd38b18846d6fe67b717957aa3c7e",
+      "target": "self",
+      "temporaryHp": {
+        "recipient": "recipient",
+        "base": 10,
+        "increment": 3,
+        "duration": {
+          "value": 8,
+          "unit": "hour"
+        }
+      },
+      "manualFollowups": [
+        "The eight-hour combat duration uses the existing round clock; elapsed exploration and cross-encounter persistence are not yet wired."
+      ]
+    },
+    {
+      "sourceId": "spells:8lZhUreL1bRk1v4Z",
+      "sourceFingerprint": "85089773f119ca6dd7d03e9e476a8a06300fb35a480c7a82e3ad5b869cbdd64b",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "YLzufF5UKRGjT83M"
+          ],
+          "multiplier": 1,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                "name": "Blinded",
+                "value": null,
+                "duration": {
+                  "value": 1,
+                  "unit": "round"
+                },
+                "interactRecovery": "self"
+              }
+            }
+          ]
+        },
+        "criticalSuccess": {
+          "packets": [
+            "YLzufF5UKRGjT83M"
+          ],
+          "multiplier": 2,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                "name": "Blinded",
+                "value": null,
+                "duration": {
+                  "value": 1,
+                  "unit": "round"
+                },
+                "interactRecovery": "self"
+              }
+            },
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                "name": "Dazzled",
+                "value": null,
+                "duration": {
+                  "value": 10,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "manualConditionRemoval": true
+    },
+    {
+      "sourceId": "spells:hWtB81P2KGzGHKAJ",
+      "sourceFingerprint": "185b3e915dfa1e46fa2b256e384474ae03bffecd68ac31bcd544e80679c724cf",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "ysOHtkIhiCrE7YVr"
+          ],
+          "multiplier": 2,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                "name": "Blinded",
+                "value": null,
+                "duration": {
+                  "value": 1,
+                  "unit": "round"
+                }
+              }
+            },
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                "name": "Dazzled",
+                "value": null,
+                "duration": null,
+                "interactRecovery": "self"
+              }
+            }
+          ]
+        },
+        "failure": {
+          "packets": [
+            "ysOHtkIhiCrE7YVr"
+          ],
+          "multiplier": 1,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                "name": "Dazzled",
+                "value": null,
+                "duration": {
+                  "boundary": "end",
+                  "owner": "origin",
+                  "turn": "next"
+                }
+              }
+            }
+          ]
+        },
+        "success": {
+          "packets": [
+            "ysOHtkIhiCrE7YVr"
+          ],
+          "multiplier": 0.5,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                "name": "Dazzled",
+                "value": null,
+                "duration": {
+                  "value": 1,
+                  "unit": "round"
+                },
+                "interactRecovery": "self"
+              }
+            }
+          ]
+        },
+        "criticalSuccess": null
+      },
+      "manualConditionRemoval": true
+    },
+    {
+      "sourceId": "spells:zul5cBTfr7NXHBZf",
+      "sourceFingerprint": "5fa59cf7bf79c2f2ee0cbf55ee33648fd906822a875a4f6dec6643a47548812d",
+      "target": "area",
+      "areaConditionOnly": true,
+      "areaHeightening": {
+        "rank": 3,
+        "value": 30
+      },
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+              "name": "Blinded",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 600,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+              "name": "Blinded",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              },
+              "interactRecovery": "self"
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      }
     }
   ]
 }

@@ -55934,6 +55934,3503 @@
         "value": 15
       },
       "areaTimedModifiers": true
+    },
+    {
+      "sourceId": "spells:8ViwItUgwT4lOvvb",
+      "sourceFingerprint": "cbdcf5b04296209b8231f73837939ed3c8bbd38b18846d6fe67b717957aa3c7e",
+      "name": "False Vitality",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 2,
+      "cost": 2,
+      "rangeFt": 0,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "concentrate",
+        "manipulate"
+      ],
+      "traditions": [
+        "arcane",
+        "occult"
+      ],
+      "target": "self",
+      "targetText": "",
+      "profiles": {
+        "2": [
+          {
+            "primitive": "vitality.temporary-hp",
+            "input": {
+              "recipient": "recipient",
+              "formula": "10",
+              "duration": {
+                "value": 8,
+                "unit": "hour"
+              }
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "vitality.temporary-hp",
+            "input": {
+              "recipient": "recipient",
+              "formula": "13",
+              "duration": {
+                "value": 8,
+                "unit": "hour"
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "vitality.temporary-hp",
+            "input": {
+              "recipient": "recipient",
+              "formula": "16",
+              "duration": {
+                "value": 8,
+                "unit": "hour"
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "vitality.temporary-hp",
+            "input": {
+              "recipient": "recipient",
+              "formula": "19",
+              "duration": {
+                "value": 8,
+                "unit": "hour"
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "vitality.temporary-hp",
+            "input": {
+              "recipient": "recipient",
+              "formula": "22",
+              "duration": {
+                "value": 8,
+                "unit": "hour"
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "vitality.temporary-hp",
+            "input": {
+              "recipient": "recipient",
+              "formula": "25",
+              "duration": {
+                "value": 8,
+                "unit": "hour"
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "vitality.temporary-hp",
+            "input": {
+              "recipient": "recipient",
+              "formula": "28",
+              "duration": {
+                "value": 8,
+                "unit": "hour"
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "vitality.temporary-hp",
+            "input": {
+              "recipient": "recipient",
+              "formula": "31",
+              "duration": {
+                "value": 8,
+                "unit": "hour"
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "vitality.temporary-hp",
+            "input": {
+              "recipient": "recipient",
+              "formula": "34",
+              "duration": {
+                "value": 8,
+                "unit": "hour"
+              }
+            }
+          }
+        ]
+      },
+      "rangeText": "",
+      "manualFollowups": [
+        "The eight-hour combat duration uses the existing round clock; elapsed exploration and cross-encounter persistence are not yet wired."
+      ]
+    },
+    {
+      "sourceId": "spells:8lZhUreL1bRk1v4Z",
+      "sourceFingerprint": "85089773f119ca6dd7d03e9e476a8a06300fb35a480c7a82e3ad5b869cbdd64b",
+      "name": "Briny Bolt",
+      "publication": "Pathfinder Adventure Path: Gatewalkers",
+      "baseRank": 1,
+      "cost": 2,
+      "rangeFt": 60,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "attack",
+        "concentrate",
+        "manipulate",
+        "water"
+      ],
+      "traditions": [
+        "arcane",
+        "primal"
+      ],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                      "name": "Blinded",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                      "name": "Blinded",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                      "name": "Blinded",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                      "name": "Blinded",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                      "name": "Blinded",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                      "name": "Blinded",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                      "name": "Blinded",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                      "name": "Blinded",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                      "name": "Blinded",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                      "name": "Blinded",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "12d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                      "name": "Blinded",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "12d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                      "name": "Blinded",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "14d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                      "name": "Blinded",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "14d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                      "name": "Blinded",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "16d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                      "name": "Blinded",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "16d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                      "name": "Blinded",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "18d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                      "name": "Blinded",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "18d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                      "name": "Blinded",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "20d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                      "name": "Blinded",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "20d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                      "name": "Blinded",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "manualConditionRemoval": true
+    },
+    {
+      "sourceId": "spells:hWtB81P2KGzGHKAJ",
+      "sourceFingerprint": "185b3e915dfa1e46fa2b256e384474ae03bffecd68ac31bcd544e80679c724cf",
+      "name": "Slime Spit",
+      "publication": "Pathfinder Howl of the Wild",
+      "baseRank": 1,
+      "cost": 2,
+      "rangeFt": 30,
+      "cantrip": false,
+      "focus": true,
+      "traits": [
+        "concentrate",
+        "focus",
+        "manipulate",
+        "poison",
+        "ranger"
+      ],
+      "traditions": [],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d6",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                      "name": "Blinded",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": null,
+                      "interactRecovery": "self"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d6",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d6",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d6",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                      "name": "Blinded",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": null,
+                      "interactRecovery": "self"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d6",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d6",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d6",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                      "name": "Blinded",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": null,
+                      "interactRecovery": "self"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d6",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d6",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d6",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                      "name": "Blinded",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": null,
+                      "interactRecovery": "self"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d6",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d6",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d6",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                      "name": "Blinded",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": null,
+                      "interactRecovery": "self"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d6",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d6",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "12d6",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                      "name": "Blinded",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": null,
+                      "interactRecovery": "self"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "12d6",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "12d6",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "14d6",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                      "name": "Blinded",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": null,
+                      "interactRecovery": "self"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "14d6",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "14d6",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "16d6",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                      "name": "Blinded",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": null,
+                      "interactRecovery": "self"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "16d6",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "16d6",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "18d6",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                      "name": "Blinded",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": null,
+                      "interactRecovery": "self"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "18d6",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "18d6",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "20d6",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                      "name": "Blinded",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": null,
+                      "interactRecovery": "self"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "20d6",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "20d6",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                      "name": "Dazzled",
+                      "value": null,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ]
+      },
+      "manualConditionRemoval": true
+    },
+    {
+      "sourceId": "spells:zul5cBTfr7NXHBZf",
+      "sourceFingerprint": "5fa59cf7bf79c2f2ee0cbf55ee33648fd906822a875a4f6dec6643a47548812d",
+      "name": "Dazzling Flash",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 1,
+      "cost": 2,
+      "rangeFt": 15,
+      "cantrip": false,
+      "focus": true,
+      "traits": [
+        "cleric",
+        "concentrate",
+        "focus",
+        "light",
+        "manipulate",
+        "visual"
+      ],
+      "traditions": [],
+      "target": "area",
+      "targetText": "",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "value": 600,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    },
+                    "interactRecovery": "self"
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "value": 600,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    },
+                    "interactRecovery": "self"
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "value": 600,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    },
+                    "interactRecovery": "self"
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "value": 600,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    },
+                    "interactRecovery": "self"
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "value": 600,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    },
+                    "interactRecovery": "self"
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "value": 600,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    },
+                    "interactRecovery": "self"
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "value": 600,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    },
+                    "interactRecovery": "self"
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "value": 600,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    },
+                    "interactRecovery": "self"
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "value": 600,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    },
+                    "interactRecovery": "self"
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "value": 600,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    },
+                    "interactRecovery": "self"
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "area": {
+        "type": "cone",
+        "value": 15
+      },
+      "areaConditionOnly": true,
+      "areaHeightening": {
+        "rank": 3,
+        "value": 30
+      }
     }
   ]
 }

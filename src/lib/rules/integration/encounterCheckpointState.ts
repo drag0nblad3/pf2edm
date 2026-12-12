@@ -1,3 +1,4 @@
+import {conditionInteractGrantValid} from './conditionInteractRecovery';
 import {stagedEquipmentProfile} from './stagedEquipmentModifiers';
 import {checkMedicineExpiry} from './encounterCheckpointIdentity';
 import {springTrapCheckpointIssue} from './gunslingerInitiativeDeeds';
@@ -49,6 +50,7 @@ export function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<strin
       ![c.x,c.y,c.zFt,c.currentHp,c.maxHp,c.tempHp,c.actionsRemaining,c.attacksThisTurn].every(n=>typeof n==='number'&&Number.isFinite(n))||
       !Array.isArray(c.conditions)||!Array.isArray(c.weapons)||typeof c.reactionAvailable!=='boolean')throw Error('Malformed combatant');
    if(c.battleMedicineUntilRound!==undefined&&(!object(c.battleMedicineUntilRound)||Object.entries(c.battleMedicineUntilRound).some(([id,expiry])=>!string(id)||!integer(expiry,2))))throw Error('Malformed Battle Medicine immunity');
+   if(c.conditions.some(k=>k.interactRecovery!==undefined&&!conditionInteractGrantValid(k)))throw Error('Invalid source-owned Interact condition grant');
    const afflictionIssue=persistentAfflictionIssue(c.conditions,c.id);if(afflictionIssue)throw Error(afflictionIssue);
    ids.add(c.id);
  }
