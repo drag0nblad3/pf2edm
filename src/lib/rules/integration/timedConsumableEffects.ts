@@ -115,8 +115,8 @@ export function timedConsumablePerceptionModifiers(conditions:readonly Condition
 
 /** A printed general Perception penalty also affects the corresponding DC.
  * Context-limited bonuses never enter this projection. */
-export function timedConsumablePerceptionPenalties(conditions:readonly ConditionInstance[]):NumericModifier[]{
- return conditions.flatMap(c=>{const value=reviewedGrant(c)?.perceptionPenalty;return value!==undefined?[{source:c.sourceId!,type:'item' as const,value}]:[];});
+export function timedConsumablePerceptionPenalties(conditions:readonly ConditionInstance[],dcOnly=false):NumericModifier[]{
+ return conditions.flatMap(c=>{const d=reviewedGrant(c),value=dcOnly&&d?.perceptionDCBonus?d.bonus:d?.perceptionPenalty;return value!==undefined?[{source:c.sourceId!,type:'item' as const,value}]:[];});
 }
 /** Restricted concealment leaves the recipient's position obvious. */
 export function timedConsumableTargetingConcealment(conditions:readonly ConditionInstance[]):boolean{
