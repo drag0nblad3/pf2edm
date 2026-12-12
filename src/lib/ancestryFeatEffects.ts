@@ -7,7 +7,7 @@ import type { ImportedFeat, SkillKey, ProficiencyRank, AttributeKey, WeaponAttac
 import type { NumericModifier } from './rules/resolution/modifiers';
 import { normalizeRulesName, listCompendiumFeats, lookupCompendiumFeat } from './pf2eRulesCompendium';
 import {archetypeWeaponCategory} from './rules/imports/archetypeWeaponRules';
-import {hasNativeAncestryFeat,ancestryLoreGrants,ownedFixedAncestrySource,ownedFixedAncestrySkillGrants,ownedFixedAncestryBonusGrants} from './ancestryAcquisition';
+import {hasNativeAncestryFeat,ancestryLoreGrants,ownedFixedAncestrySource,ownedFixedAncestrySkillGrants,ownedFixedAncestryBonusGrants,fixedMorphicStrike} from './ancestryAcquisition';
 import {fixedAncestryWeaponTraining} from './ancestryWeaponFamiliarity';
 import fixedStrikeCatalog from '../data/compendium/ancestry-fixed-strikes.json';
 export {hasNativeAncestryFeat,normalizeObsessionLore,resolveGnomeObsession,gnomeObsessionAssurance,ancestryLoreGrants,mergeAncestryLores,ownedFixedAncestryLore} from './ancestryAcquisition';
@@ -31,7 +31,7 @@ export function ancestryTrainingPlan(base:Iterable<SkillKey>,heritage:readonly S
  }
  return {locked,replacements,fallbackFeats,extraNaturalSkillPicks:hasNativeAncestryFeat(feats,'Natural Skill')?2:0};
 }
-type StrikeSpec={id:string;name:string;die:number;type:string;traits:string[];range?:number;materials?:string[];group?:WeaponGroup};
+type StrikeSpec={id:string;name:string;die:number;type:string;traits:string[];range?:number;reach?:number;materials?:string[];group?:WeaponGroup};
 const strikeRows:readonly {feats:readonly string[];strike:StrikeSpec;heritageTrait?:string}[]=[
  {feats:['Tusks (Orc)','Tusks'],strike:{id:'tusks',name:'Tusks',die:6,type:'piercing',traits:['finesse','unarmed']}},
  {feats:['Saber Teeth'],strike:{id:'saber-teeth',name:'Jaws',die:6,type:'piercing',traits:['unarmed']}},
@@ -46,6 +46,8 @@ export function ancestryFeatWeapons(feats:readonly ImportedFeat[],level:number,m
  const selected=resolveVersatileChoices(heritage,feats,choices).choices;
  const chosen: {strike:StrikeSpec}[]=[];
  for(const [name,pick] of [['Draconic Aspect',selected.draconicAspect],['Bestial Manifestation',selected.bestialManifestation]] as const){const a=VERSATILE_ATTACKS[name].find(x=>x.name===pick);if(a)chosen.push({strike:{...a,id:name.toLowerCase().replace(/ /g,'-')+'-'+a.name.toLowerCase(),traits:[...a.traits]}});}
+ const morphic=ancestryIdentity(ancestry)==='yaoguai'?fixedMorphicStrike(feats,level,ancestryIdentity(heritage)):undefined;
+ if(morphic)chosen.push({strike:morphic});
  const fixed: {strike:StrikeSpec}[]=fixedStrikeCatalog.records.flatMap(row=>
    ownedFixedAncestrySource(feats,level,row,fixedStrikeCatalog.revision)&&
    (row.strike.group==='brawling'||row.strike.group==='knife')
@@ -55,7 +57,7 @@ export function ancestryFeatWeapons(feats:readonly ImportedFeat[],level:number,m
   return {id:'ancestry-feat-'+s.id,name:s.name,group:s.group??(s.range?'other':'brawling'),weaponCategory:'unarmed',attackBonus:mods[attribute]+(rank?level+rank:0),attackAttribute:attribute,
    potency:0,striking:0,damageSourceInventory:{materials:s.materials??[],propertyRunesKnown:true},handsRequired:0,attackHands:0,
    damageDice:1,damageDie:s.die,damageBonus:(s.range?0:thief&&finesse?mods.dex:mods.str)+spec,damageType:s.type,
-   propertyRunes:[],isRanged:!!s.range,rangeIncrementFt:s.range,reachFt:5,reload:0,loaded:true,traits:[...s.traits]};
+   propertyRunes:[],isRanged:!!s.range,rangeIncrementFt:s.range,reachFt:s.reach??5,reload:0,loaded:true,traits:[...s.traits]};
  });
 }
 

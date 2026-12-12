@@ -240,3 +240,23 @@ const nephilim={...dragon,playerAncestry:'Human',playerHeritage:'Nephilim',feats
 assert.equal(bestialBrutalityApplies(nephilim,jaws),true);
 assert.equal(fixedAncestryWeaponCritical(nephilim,jaws),true);
 assert.equal(bestialBrutalityApplies({...nephilim,feats:[brutality]},jaws),false);
+
+// Fixed heritage branches use the ordinary native unarmed Strike projection.
+const morphic={...classifyImportedFeat('Morphic Strike','Ancestry',1),slot:'Ancestry Feat 1'};
+assert.equal(morphic.publishedFeatSourceId,'feats:6lMKIvO6McMW0FBJ');
+for(const [heritage,die,type,reach] of [['Born of Animal',6,'slashing',5],['Born of Celestial',4,'spirit',5],['Born of Vegetation',6,'bludgeoning',10]] as const){
+ const [weapon]=ancestryFeatWeapons([morphic],1,mods,2,0,false,'Yaoguai',heritage);
+ assert.ok(weapon);assert.equal(weapon.damageDie,die);assert.equal(weapon.damageType,type);assert.equal(weapon.reachFt,reach);
+ assert.equal(ancestryFeatWeapons([{...morphic,publishedFeatSourceId:undefined,sourceLink:undefined}],1,mods,2,0,false,'Yaoguai',heritage).length,0);
+}
+assert.equal(ancestryFeatWeapons([morphic],1,mods,2,0,false,'Human','Born of Animal').length,0);
+assert.equal(ancestryFeatWeapons([morphic],1,mods,2,0,false,'Yaoguai','Born of Elements').length,0);
+import {repairCheck,repairHpDelta,repairMinutes} from '../src/lib/rules/exploration/repairFeats';
+const restorer={...classifyImportedFeat('Meticulous Restorer','Ancestry',1),slot:'Ancestry Feat 1'};
+const repairer=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Yaksha',heritageName:BUILDER_ANCESTRIES.find(a=>a.name==='Yaksha')!.heritages[0].name,selectedFeats:['Meticulous Restorer'],attachCompanion:false});
+const crafter={...repairer,skills:{...repairer.skills,crafting:{...repairer.skills.crafting,profRank:2 as const,modifier:3}}};
+assert.ok(crafter.feats.some(f=>f.name==='Quick Repair'&&f.slot==='Meticulous Restorer grant'));
+assert.equal(repairMinutes(crafter),1);
+assert.equal(repairCheck(crafter,15,false,1)?.degree,'failure');
+assert.equal(repairHpDelta(2,'failure',0,6),0);
+assert.equal(repairCheck({...crafter,feats:[{...restorer,publishedFeatSourceId:undefined,sourceLink:undefined}]},15,false,1)?.degree,'criticalFailure');
