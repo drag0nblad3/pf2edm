@@ -351,4 +351,7 @@ export const scopedReviewed={
   "equipment:q3Eyp5ncO6lzvGnI": [{"index":0,"actions":["lie"],"source":{"key":"FlatModifier","label":"Secret-Keeper's Mask","predicate":["action:lie"],"selector":"deception","type":"item","value":1}}],
   "equipment:uHUQnRGSKy655bTt": [{"index":0,"visual":true,"source":{"key":"FlatModifier","predicate":["visual"],"selector":"perception","type":"item","value":3}}],
   "equipment:xzN8mFG2Z70SaXLa": [{"index":0,"actions":["make-an-impression"],"source":{"key":"FlatModifier","label":"Cloak of Repute (Make an Impression)","predicate":["action:make-an-impression"],"selector":"diplomacy","type":"item","value":2}}],
+  "equipment:NiO3YZ6e9RmajCS7": [{"index":1,"actions":["seek"],"source":{"key":"FlatModifier","predicate":["action:seek"],"selector":"perception","type":"item","value":1}}],
+  "equipment:O6deRhRldwTqMP97": [{"index":0,"actions":["seek","sense-motive"],"source":{"key":"FlatModifier","predicate":[{"or":["action:seek","action:sense-motive"]}],"selector":"perception","type":"item","value":1}}],
+  "equipment:hAPCk1A2a4kJDzhV": [{"index":0,"actions":["seek"],"target":{"traits":["incorporeal"],"states":["hidden","undetected"],"maxDistanceFt":30},"source":{"key":"FlatModifier","predicate":["action:seek","target:trait:incorporeal",{"or":["target:condition:hidden","target:condition:undetected"]}],"selector":"perception","type":"item","value":2}}],
 };
