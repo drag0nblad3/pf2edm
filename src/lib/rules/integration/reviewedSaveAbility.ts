@@ -1,11 +1,13 @@
 import {liveCompiledModifiers,validateLiveCompiledEffects} from './liveCompiledEffects';
 import {stackModifiers} from '../resolution/modifiers';
+import {elementalResonanceModifiers} from './lowLevelMonsterPassives';
 import type {Combatant,DamagePacket,DegreeOfSuccess} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,Json,RandomSource,RuleEvent,StateChange,ReactionDecision} from '../core/contracts';
 import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
 import {RuleRegistry} from '../core/ruleRegistry';
 import type {RuleSnapshot} from '../core/transactions';
 import {equalJson} from '../core/predicates';
+
 import {nativeRegenerationIssue,regenerationPhaseKind} from './nativeRegenerationAuthority';
 import {settleReviewedSaveAbilityOutcome as settle} from './reviewedSaveAbilitySettlement';
 import {footprintsOverlap} from '../combat/gridGeometry';
@@ -106,6 +108,7 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
    if(d.target.kind!=='area'&&(getTargetVisibilityState(actor,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state==='hidden'||unseenStateFor(target,actor)==='undetected'))return 'Unobserved direct targeting not migrated';
  }
 }
+
 /** Headless native transaction adapter, for trusted reviewed catalog entries
  * only. No board dispatch, AI selection or production catalog registration. */
 function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry,binder?:PlayerAbilityBinder){
@@ -140,7 +143,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
       },
       rollDamage:roll=>{
         const packets=d.damage.map(p=>({type:p.type,amount:rollFormula(p.formula,roll).total}));
-        const bonus=actor.side==='enemy'?stackModifiers(liveCompiledModifiers(actor,'damage')).total:0;
+        const bonus=stackModifiers([...(actor.side==='enemy'?liveCompiledModifiers(actor,'damage'):[]),...elementalResonanceModifiers(actor,state,d.traits,g.tileMap)]).total;
         if(packets.length&&bonus)packets[0].amount=Math.max(0,packets[0].amount+bonus);
         return packets;
       },

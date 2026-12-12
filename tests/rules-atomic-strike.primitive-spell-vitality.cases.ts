@@ -163,3 +163,22 @@ import {resolvePsiAcquisition} from '../src/lib/rules/spellcasting/psychicAcquis
 }
 
 import './rules-atomic-strike.primitive-spell-recurring.cases';
+
+// The same linked defense primitive scales resistance and weakness together.
+for(const rank of [2,4]){
+ const level=2*rank-1,spell=resolvePrimitiveSpell('Oaken Resilience',rank,'arcane',level);
+ const caster={...spellHero,level,heroPoints:0,conditions:[],resistances:[],weaknesses:[],immunities:[],spellcasters:[{...directCaster,tradition:'arcane' as const,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]}]};
+ const initial=initialCombatantSnapshot([caster]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly);
+ const request=compiledEffectSpellRequest('native-oaken-'+rank,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},caster.id);
+ const preview=previewCompiledEffectSpell(initial,request,spellGeometry);assert.ok(preview.allowed,JSON.stringify(preview));
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{throw Error('Fixed defenses rolled');}});
+ assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error('Missing Oaken Resilience receipt');
+ const [after]=result.snapshot.state,n=Math.floor(rank/2);
+ assert.equal(after.actionsRemaining,1);assert.equal(after.spellcasters?.[0].slotsUsed[rank],1);
+ for(const type of ['bludgeoning','piercing'] as const)assert.equal(resolveDamagePackets(after,[{type,amount:10}]).total,10-2*n);
+ assert.equal(resolveDamagePackets(after,[{type:'fire',amount:10}]).total,10+3*n);
+ let expired=after;for(let i=0;i<100;i++)expired=tickLiveCompiledEffects(expired,[caster.id],'start');
+ assert.equal(resolveDamagePackets(expired,[{type:'fire',amount:10}]).total,10);
+ assert.equal(resolveDamagePackets(expired,[{type:'bludgeoning',amount:10}]).total,10);
+}

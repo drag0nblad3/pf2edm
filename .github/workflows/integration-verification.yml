@@ -111,6 +111,10 @@ jobs:
         run: |
           bun tests/rules-foundry-spell-profiles.test.ts
           bun tests/rules-cross-agent.integration.mjs
+      # Campaign pack isolation runs compendium:test on these same main events.
+      - name: Standalone compendium regression
+        if: ${{ !cancelled() && !((github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
+        run: |
           bun tests/bestiary-runtime.test.ts
           bun tests/equipment-compendium.test.ts
 
