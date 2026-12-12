@@ -95,8 +95,7 @@ import {SCUTTLE_STEP,applyScuttleChange} from './publishedScuttle';
 import {skillFreeActionAvailable} from '../combat/skillActionContributions';
 import { registry, KIP_UP, kipUpSource, DEVOTED_GUARDIAN, devotedGuardianReady, RAISE_SHIELD, STAND, source, DUELING_PARRY, parrySource, TWIN_PARRY, twinParrySource, standSource } from './basicCombatRegistry';
 
-// The synchronous pilot owns combatant state only. Legacy reaction windows,
-// encounter geometry, and persistence remain outside this boundary.
+// Pilot owns combatant state, not legacy windows, geometry or persistence.
 export type CombatantSnapshot = RuleSnapshot<Combatant[]>;
 const issue = (code: string, message: string): RuleIssue => ({ code, ruleId: RAISE_SHIELD, message, source });
 export const actorFor = (state: readonly Combatant[], id: string) => state.find(c => c.id === id);
@@ -106,11 +105,9 @@ export function initialCombatantSnapshot(state: Combatant[]): CombatantSnapshot 
   return { revision: 0, state:projected.every((a,i)=>a===state[i])?state:projected, receipts: [] };
 }
 
-/** All existing board combatant writes advance the same revision. Pending
- * resolver transactions may not be bypassed. No legacy action is authorized here. */
+/** Board writes advance one revision; pending transactions forbid legacy writes. */
 export function updateLegacyCombatants(snapshot: CombatantSnapshot, update: (state: Combatant[]) => Combatant[],regeneration?:RegenerationDamageAuthority): CombatantSnapshot {
-  // Do not invoke an unjournaled callback at all in an independently bound
-  // encounter, including before the first suppression or start stamp.
+  // Bound encounters forbid unjournaled callbacks, even before the first stamp.
   if (snapshot.pending||regeneration?.grants.length||snapshot.state.some(a=>a.regenerationState)) return snapshot;
   const updated = update(snapshot.state);
   if(updated===snapshot.state)return snapshot;
