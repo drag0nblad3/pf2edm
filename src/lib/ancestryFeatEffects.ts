@@ -23,10 +23,10 @@ export function ancestryTrainingPlan(base:Iterable<SkillKey>,heritage:readonly S
    if(locked.has(row.skill)){if(row.replaceDuplicate!==false)replacements++;}else locked.add(row.skill);
  }
  for(const row of ancestryTrainingRows){
-   if(!hasNativeAncestryFeat(feats,row.feat))continue;
+   if(row.sourceId?!ownedFixedAncestrySource(feats,20,{feat:row.feat,sourceId:row.sourceId},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'):!hasNativeAncestryFeat(feats,row.feat))continue;
    if(!locked.has(row.skill))locked.add(row.skill);
    else if(row.feat==="Stonemason's Eye")fallbackFeats.push({name:'Specialty Crafting',category:'Skill',sourceFeat:row.feat,extra:'Stonemasonry'});
-   else replacements++;
+   else if(row.replaceDuplicate!==false)replacements++;
  }
  return {locked,replacements,fallbackFeats,extraNaturalSkillPicks:hasNativeAncestryFeat(feats,'Natural Skill')?2:0};
 }
@@ -126,7 +126,14 @@ export function ownsAncestryFeat(actor:AncestryActor,trait:string,name:string):b
   !!actor.feats?.some(f=>f.category==='Ancestry'&&!!f.slot&&f.level<=(actor.level??0)&&normalizeRulesName(f.name)===normalizeRulesName(name));
 }
 type AncestryBonusGrant={name:string;category:'Skill'|'General';sourceFeat:string;extra?:string};
-const ancestryTrainingRows:readonly {feat:string;skill:SkillKey}[]=[
+const ancestryTrainingRows:readonly {feat:string;skill:SkillKey;sourceId?:string;replaceDuplicate?:boolean}[]=[
+ {feat:'Tinkering Fingers',sourceId:'feats:wTT8ieLvfWsZZaWT',skill:'crafting'},
+ {feat:'Dustsoul',sourceId:'feats:yEbXxbD317IZgtsN',skill:'survival'},
+ {feat:'Elemental Embellish',sourceId:'feats:VZDJgGm5LGb1Pdck',skill:'intimidation'},
+ {feat:'Adroit Manipulation',sourceId:'feats:Ugw1zZStQhg6iz8h',skill:'thievery'},
+ {feat:"Caretaker's Intuition",sourceId:'feats:ZFDb4EsYReQUdBPG',skill:'nature'},
+ {feat:'Quicksoul',sourceId:'feats:2piYyNIoMJAZeOOW',skill:'acrobatics'},
+ {feat:'Pelagic Aptitude',sourceId:'feats:Y8c8hAyjNAiqgxAO',skill:'survival',replaceDuplicate:false},
  {feat:'Well-Met Traveler',skill:'diplomacy'},
  {feat:'Snare Setter',skill:'crafting'},
  {feat:"Stonemason's Eye",skill:'crafting'},

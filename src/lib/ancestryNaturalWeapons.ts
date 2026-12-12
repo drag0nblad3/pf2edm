@@ -12,6 +12,8 @@ const naturalUpgradeRows=[
 /** Modify the same native unarmed profile; never add a duplicate attack or
  * alter attack totals, damage dice count, specialization, or handwrap runes. */
 export function projectAncestryNaturalUpgrade(weapon:WeaponAttack,ancestry:string,feats:readonly ImportedFeat[],level:number):WeaponAttack{
+ if(ancestryIdentity(ancestry)==='tengu'&&weapon.id==='ancestry-heritage-qJD3PJdoSXFrZEwr'&&weapon.weaponCategory==='unarmed'&&weapon.group==='brawling'&&weapon.damageType==='piercing'&&!weapon.isRanged&&(ownedFixedAncestrySource(feats,level,{feat:'Dogfang Bite',sourceId:'feats:wigOSPSxXnapFxeh'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=5)
+  return {...weapon,traits:[...new Set([...weapon.traits,'versatile s'])]};
  const row=naturalUpgradeRows.find(r=>r.ancestry===ancestryIdentity(ancestry)&&r.id===weapon.id&&
   ownedFixedAncestrySource(feats,level,r,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'));
  if(!row||weapon.weaponCategory!=='unarmed'||weapon.group!=='brawling'||weapon.damageType!=='piercing'||weapon.isRanged||weapon.damageDie!==row.oldDie)return weapon;
