@@ -37,6 +37,11 @@ export function AncestryNaturalChoiceFields({context}:{context:CharacterBuilderV
                     <option value="">Choose speed</option><option value="climb">Climb 10 ft</option><option value="swim">Swim 10 ft</option>
                   </select>
                 </label>}
+                {draft.heritageName!=='Frozen Wind Kitsune'&&hasNativeAncestryFeat(livePreview.feats,'Foxfire')&&<label className="block text-xs text-[#B4BAC6]">Foxfire — damage type
+                  <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.versatileChoices?.foxfireDamage??''} onChange={e=>{const value=e.target.value;setDraft(prev=>({...prev,versatileChoices:{...prev.versatileChoices,foxfireDamage:value==='fire'||value==='electricity'?value:undefined}}));}}>
+                    <option value="">Choose damage type</option><option value="fire">Fire</option><option value="electricity">Electricity</option>
+                  </select>
+                </label>}
                 {ownedNaturalAttackChoices(livePreview.feats,draft.level).map(row=><label key={row.key} className="block text-xs text-[#B4BAC6]">{row.feat} — natural attack
                   <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.versatileChoices?.[row.key]??''} onChange={e=>setDraft(prev=>({...prev,versatileChoices:{...prev.versatileChoices,[row.key]:e.target.value}}))}>
                     <option value="">Choose attack</option>{row.options.map(o=><option key={o.name} value={o.name}>{o.name} — 1d{o.die} {o.type}</option>)}
