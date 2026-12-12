@@ -26,7 +26,7 @@ export function projectGroupedSaveSpell(spell:SpellEntry,hit:CompendiumSpell,ste
     const conditions=branch.slice(1);
     for(const c of conditions){
      if(!isRecord(c)||c.primitive!=='condition.apply'||c.using!==undefined||!isRecord(c.input)||c.input.recipient!=='recipient'||!['Blinded','Dazzled'].includes(String(c.input.name))||c.input.value!==null||c.input.lifetimeBinding!==undefined)return spell;
-     const timing=c.input.duration===null&&c.input.name==='Dazzled'?{}:projectConditionTiming(c.input.duration);if(!timing)return spell;
+     const timing=c.input.duration===null&&c.input.interactRecovery==='self'?{}:projectConditionTiming(c.input.duration);if(!timing)return spell;
      table[degree].conditions.push({name:c.input.name as ConditionName,...timing});
     }
     continue;
