@@ -21,3 +21,5 @@ export function ownedClassArmorDefenseElements(actor:Owner):RuleElement[]{
   return [{id:JSON.stringify([actor.id,r.id,0]),type:'Resistance',source:{id:r.id,name:r.name,kind:'feat' as const,edition:'remaster' as const,origin:'foundryvtt/pf2e@'+characterSourceRevision},data:{type:r.type,value}}];
  });
 }
+
+export {armorDefenses as classArmorDefenseBindings};

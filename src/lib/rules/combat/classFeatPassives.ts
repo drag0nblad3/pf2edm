@@ -209,3 +209,5 @@ export function deceptiveTacticsPermanentRank(actor:FeatOwner&Partial<Pick<Comba
  const rank=lores[0]?.profRank;
  return lores.length===1&&rank!==undefined&&[2,4,6,8].includes(rank)?rank:undefined;
 }
+
+export {rows as classFeatPassiveBindings};

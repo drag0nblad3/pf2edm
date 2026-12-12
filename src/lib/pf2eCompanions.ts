@@ -461,3 +461,5 @@ export function nativeEidolonEvolutionStats(pc:CharacterSheet,comp:CompanionProf
  f.name.trim().toLowerCase()===row.name.toLowerCase()&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===row.id)&&(!f.sourceLink||f.sourceLink.documentId===row.id));
  return {speedFt:base.speedFt+(has(eidolonEvolutionRows[0])?10:0),vision:has(eidolonEvolutionRows[1])?'darkvision':base.vision};
 }
+
+export {sharedFamiliarSource};

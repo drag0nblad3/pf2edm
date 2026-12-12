@@ -137,3 +137,12 @@ const overlap=summarizeImplementation([{...boundRow,status:'partial'},{...boundR
 const overlapGroup=overlap.groups.find(g=>g.group==='Playable / skill')!;
 assert.equal(overlapGroup.anyEvidence,1);assert.equal(overlapGroup.previouslyCredited,1);assert.equal(overlapGroup.newlyDiscovered,0);
 assert.equal(skillGroup.anyEvidence,1);assert.equal(skillGroup.newlyDiscovered,1);
+
+import {combatImplementationBindings} from '../scripts/implementation-combat-bindings';
+const familiarRow:Row={...base,id:'familiar:tough',kind:'familiar',category:'familiar',name:'Tough',groups:[]};
+const combatBindings=combatImplementationBindings([familiarRow]);
+assert.ok(combatBindings.some(b=>b.sourceId==='feats:4jaCuX2JSjTSJ3wp'&&b.route==='combat:class-passive:phalanx'));
+assert.ok(combatBindings.some(b=>b.sourceId==='class-features:qbTwR81TKsv4fOHk'));
+assert.ok(combatBindings.some(b=>b.sourceId==='familiar:tough'&&b.route==='companion:stat:hp'));
+assert.equal(summarizeImplementation([familiarRow],combatBindings).groups.find(g=>g.group==='Playable / familiar')?.integrated,1);
+assert.ok(!combatImplementationBindings([]).some(b=>b.sourceId.startsWith('familiar:')));

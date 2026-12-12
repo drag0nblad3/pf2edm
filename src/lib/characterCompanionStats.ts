@@ -1,14 +1,15 @@
 import type { CharacterSheet, CompanionProfile } from '../types/pf2e';
 import { normalizeRulesName } from './pf2eRulesCompendium';
 
+export const familiarStatAbilities={hp:'Tough',speed:'Fast Movement',vision:'Darkvision'} as const;
 // Shared existing familiar ability projection; no resource expenditure or preparation changes.
 export function applyFamiliarStats(fam: CompanionProfile, masterLevel: number): CompanionProfile {
   const base = fam.baseStats ?? { speedFt: fam.speedFt, vision: fam.vision, hpBonus: 0 };
   const has = (n: string) => (fam.dailyAbilities ?? []).some((a) => normalizeRulesName(a) === normalizeRulesName(n));
-  const hpBonus = has('Tough') ? 2 * Math.max(1, masterLevel) : 0;
+  const hpBonus = has(familiarStatAbilities.hp) ? 2 * Math.max(1, masterLevel) : 0;
   const maxHp = fam.maxHp - base.hpBonus + hpBonus;
-  const speedFt = has('Fast Movement') ? Math.max(base.speedFt, 40) : base.speedFt;
-  const vision = has('Darkvision') ? 'darkvision' : base.vision;
+  const speedFt = has(familiarStatAbilities.speed) ? Math.max(base.speedFt, 40) : base.speedFt;
+  const vision = has(familiarStatAbilities.vision) ? 'darkvision' : base.vision;
   return { ...fam, baseStats: { speedFt: base.speedFt, vision: base.vision, hpBonus }, maxHp, ...(fam.currentHp===undefined?{}:{currentHp:Math.max(0,Math.min(maxHp,fam.currentHp))}), speedFt, vision };
 }
 
