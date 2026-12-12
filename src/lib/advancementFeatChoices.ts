@@ -15,6 +15,9 @@ import { classAdvancementEntitlements, type ClassAdvancementEntitlements } from 
 import { fitsRestrictedSkill, isSkillSlotFeat, skillFeatSlots } from './generalFeatSlots';
 import { listCompendiumFeats, normalizeRulesName, lookupArchivedFeatMechanics, type CompendiumFeat } from './pf2eRulesCompendium';
 import { classifyImportedFeat } from './pf2eCompendium';
+import {applyHigherAncestryBonusAcquisition} from './higherAncestryBonusGrants';
+import {applyRankedAncestryInnateAcquisition} from './ancestryFeatMagic';
+import {projectOwnedAncestryVision} from './ancestryFeatSlots';
 import { ownedMaximumHpDelta } from './rules/imports/ownedVitalityRuntime';
 import { advancementParameterKind, advancementParameterOptions, validateAdvancementParameter, applyAdvancementParameter } from './advancementFeatParameters';
 import { checkFeatEligibility, contextFromCharacter, featKind, canonicalFeatName } from './rulesFilter';
@@ -253,6 +256,7 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
       if(!character.feats.some(f=>f.publishedFeatSourceId===childGrant.id))
         acquiredCharacter={...acquiredCharacter,feats:[...acquiredCharacter.feats,{...child,slot:'Granted by '+feat.n}]};
     }
+    acquiredCharacter=applyHigherAncestryBonusAcquisition(acquiredCharacter,record);
     const initial=parameter?applyAdvancementParameter(acquiredCharacter,feat,record):applyOwnedDedicationSkillFloors(acquiredCharacter);
     const weaponProjected=initial&&applyArchetypeWeaponAcquisition(character,initial,feat);
     const fistProjected=weaponProjected&&applyMartialArtistAcquisition(character,weaponProjected,feat);
@@ -262,10 +266,11 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
     const focusProjected=castingProjected&&applyFixedArchetypeFocusGrant(character,castingProjected,feat);
     const chosenFocusProjected=focusProjected&&applyChosenArchetypeFocusGrant(character,focusProjected,feat);
     const graveProjected=chosenFocusProjected&&applyArchetypeGraveGrant(character,chosenFocusProjected,feat);
-    const next=graveProjected&& (feat.sourceId==='feats:AuIE19F9rY3YvXf6'?acquireMagicalScholastics(graveProjected):graveProjected);
+    const ancestryProjected=graveProjected&&applyRankedAncestryInnateAcquisition(graveProjected,record);
+    const next=ancestryProjected&& (feat.sourceId==='feats:AuIE19F9rY3YvXf6'?acquireMagicalScholastics(ancestryProjected):ancestryProjected);
     if(!next)return {ok:false,reason:'Feat acquisition effect unresolved'};
     const hp=ownedMaximumHpDelta(character,next,true);
-    const projected={...next,maxHp:next.maxHp+hp,currentHp:next.currentHp<=0?0:Math.min(next.maxHp+hp,next.currentHp+hp)};
+    const projected={...next,...(record.category==='Ancestry'?{vision:projectOwnedAncestryVision(next.ancestry,next.heritage,next.feats,next.level,next.vision??'normal')}:{}),maxHp:next.maxHp+hp,currentHp:next.currentHp<=0?0:Math.min(next.maxHp+hp,next.currentHp+hp)};
     return {ok:true,character:projected,record,highlight:slot.kind+' feat: '+record.name};
 }
 
