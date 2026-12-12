@@ -90,6 +90,17 @@ assert.deepEqual(keenEyesSeekModifiers(watcher,30,'undetected'),[{source:'keen-e
 assert.deepEqual(keenEyesSeekModifiers(watcher,35,'hidden'),[]);
 assert.deepEqual(keenEyesSeekModifiers(watcher,5,'concealed'),[]);
 assert.deepEqual(keenEyesSeekModifiers({...watcher,monsterSaveRoot:undefined},5,'hidden'),[]);
+for(const name of ['Halfling Troublemaker','Halfling Head Chef','Bill-Band','Halfling Smuggler','Halfling Yarnspinner']){
+ const actor={...defenseActor(name),x:0,y:0,zFt:0};
+ assert.ok(hasReviewedKeenEyes(actor),name);
+ assert.equal(keenEyesTargetDC(actor,5),3,name);
+ assert.equal(keenEyesTargetDC(actor,11),9,name);
+ assert.deepEqual(keenEyesSeekModifiers(actor,30,'hidden'),[{source:'keen-eyes',type:'circumstance',value:2}],name);
+ assert.deepEqual(keenEyesSeekModifiers(actor,35,'hidden'),[],name);
+ assert.deepEqual(keenEyesSeekModifiers(actor,5,'concealed'),[],name);
+ assert.equal(hasReviewedKeenEyes({...actor,monsterSaveRoot:undefined}),false,name);
+ assert.equal(getTargetVisibilityState(actor,{...observedTarget,conditions:[{name:'Hidden',vsId:actor.id}]},watcherEncounter,buildTileMap([]),[],[]).flatCheckDC,9,name);
+}
 console.log('Keen Eyes source-owned targeting DCs and bounded Seek modifier passed.');
 
 // The lifted crate is absent before impact, not merely after damage settlement.
