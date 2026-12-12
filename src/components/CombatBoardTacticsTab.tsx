@@ -79,16 +79,19 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                               <button type="button" className="rounded border p-2 text-xs" disabled={!canPay(activeCombatant,1)}
                                 onClick={()=>dispatchBoardTransaction({id:'board:tenacious:'+(++pilotSequence.current),actorId:activeCombatant.id,actionId:TENACIOUS,targetIds:[]},boardStrikeGeometry())}>
                                 Tenacious Stance (1◆)
+                              </button>}
                             {tranceActions.filter(d=>tranceAvailable(activeCombatant,d.id)).map(d=>
                               <button key={d.id} type="button" className="rounded border p-2 text-xs"
                                 disabled={!canPay(activeCombatant,1)}
                                 onClick={()=>dispatchBoardTransaction({id:'board:trance:'+(++pilotSequence.current),actorId:activeCombatant.id,actionId:d.id,targetIds:[]},boardStrikeGeometry())}>
                                 {d.source.name} (1◆)
+                              </button>)}
                             {ambientDartModes(activeCombatant).map(mode=>
                               <button key={mode} type="button" className="rounded border p-2 text-xs"
                                 disabled={!selectedTarget||selectedTarget.side===activeCombatant.side||!canPay(activeCombatant,1)}
                                 onClick={()=>selectedTarget&&tryNativeAbility({kind:'dart',mode,targetId:selectedTarget.id})}>
                                 Spit Ambient Magic (1◆) · {mode} · 30 ft · basic Reflex
+                              </button>)}
                             {energyBurst&&<div className="rounded border border-[#62C38E]/40 p-2 text-xs space-y-1"><p className="font-semibold">Energy Mutagen Burst (2◆)</p><p>{energyBurst.dice}d6 {energyBurst.type} · 30 ft cone · basic Reflex DC {energyBurst.dc}. Ends the dose.</p><p>Select a direction on the board. Allies in the cone are affected.</p><button type="button" disabled={!energyAim||!canPay(activeCombatant,2)} className="w-full rounded border p-2 disabled:opacity-40" onClick={()=>{if(energyAim)tryNativeAbility({kind:'energy-mutagen',aim:{x:energyAim.x,y:energyAim.y}});}}>Release energy</button></div>}
                             <div className="grid grid-cols-2 gap-1.5">
                               {(
