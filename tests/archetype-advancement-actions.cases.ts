@@ -1,6 +1,6 @@
 import {advanceAdditionalLores,loreIdentity} from '../src/lib/rules/exploration/skillTrainingFeats';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
-import {magicalScholasticsCaster} from '../src/lib/rules/spellcasting/archetypeInnateCantrips';
+import {archetypeInnateCaster} from '../src/lib/rules/spellcasting/archetypeInnateCantrips';
 import assert from 'node:assert/strict';
 import type {CharacterSheet,ImportedFeat,Combatant,WeaponAttack} from '../src/types/pf2e';
 import {archetypeWeaponCategory,archetypeWeaponCritical} from '../src/lib/rules/imports/archetypeWeaponRules';
@@ -104,6 +104,13 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
    assert.equal(selected.record.publishedFeatSourceId,'feats:qMa2fIP2nqrFzHrq');
  }
  assert.equal(advancementFeatCandidates({...skilled,skills:{...skilled.skills,survival:{...skilled.skills.survival,profRank:0 as const}}},freeIndex,[scout],true).length,0);
+ const loremaster=acquireAdvancementFeat({...fighter,skills:{...fighter.skills,society:{...fighter.skills.society,profRank:2}}},{slotIndex:freeIndex,sourceId:'feats:lyD6eXl4wc7Pq61q'},true);
+ assert.ok(loremaster.ok,JSON.stringify(loremaster));
+ assert.equal(loremaster.character.lores.find(l=>l.name==='Loremaster Lore')?.profRank,2);
+ const four=advancementFeatSlots(fighter.className,4,true)!.findIndex(x=>x.kind==='free-archetype');
+ const educated=acquireAdvancementFeat({...loremaster.character,level:4},{slotIndex:four,sourceId:'feats:chmQgMamyaZX90Tc'},true);
+ assert.ok(educated.ok,JSON.stringify(educated));
+ assert.deepEqual(educated.character.spellcasters.at(-1)?.spells.map(s=>s.name),['Guidance','Message','Sigil']);
  const scholastics=lookupCompendiumFeat('Magical Scholastics')!;
  const archaeologyFour={...expert,level:4,spellcasters:[]};
  const scholasticsIndex=advancementFeatSlots(archaeologyFour.className,4,true)!.findIndex(x=>x.kind==='free-archetype');
@@ -119,10 +126,10 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
  assert.deepEqual(innate.slotsMax,{});
  assert.deepEqual(innate.spells.map(x=>x.publishedSpellSourceId),['spells:gpzpAAAJ1Lza2JVl','spells:izcxFQFwf3woCnFs','spells:OhD2Z6rIGGD5ocZA']);
  assert.ok(innate.spells.every(x=>x.isCantrip&&x.isInnate));
- assert.equal(magicalScholasticsCaster(learned.character.feats,12,0,2)?.proficiencyRank,4);
- assert.equal(magicalScholasticsCaster(learned.character.feats,12,0,6)?.proficiencyRank,6);
- assert.equal(magicalScholasticsCaster([learned.record],4,0,2),undefined);
- assert.equal(magicalScholasticsCaster([...learned.character.feats,learned.record],4,0,2),undefined);
+ assert.equal(archetypeInnateCaster(learned.character.feats,12,0,2)?.proficiencyRank,4);
+ assert.equal(archetypeInnateCaster(learned.character.feats,12,0,6)?.proficiencyRank,6);
+ assert.equal(archetypeInnateCaster([learned.record],4,0,2),undefined);
+ assert.equal(archetypeInnateCaster([...learned.character.feats,learned.record],4,0,2),undefined);
  assert.equal(advancementFeatCandidates({...archaeologyFour,feats:base.feats},scholasticsIndex,[scholastics],true).length,0);
  const viking=lookupCompendiumFeat('Viking Dedication')!;
  const glad=lookupCompendiumFeat('Gladiator Dedication')!;

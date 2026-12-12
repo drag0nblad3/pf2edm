@@ -215,6 +215,7 @@ export interface SpellcasterProfile {
 
 /** Resources set at daily preparations that aren't spell slots. */
 export interface DailyResources {
+  quickStudyLore?: string;
   /** Source IDs of automatically spent once-per-day class features. */
   classFeatureDailyUses?: string[];
   /** The exact innovation item requiring ten minutes of retuning. */

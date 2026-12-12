@@ -1,4 +1,5 @@
 import type { AttributeKey, SkillKey, WeaponGroup } from '../../types/pf2e';
+import { GENERAL_DEDICATIONS } from './dedicationGeneral';
 
 /**
  * Archetype dedication grants, transcribed from the Foundry PF2e system source
@@ -29,7 +30,8 @@ export type DedicationSkillGrant =
   /** Trained in this skill, or expert if you were already trained. */
   | { kind: 'trainOrExpert'; skill: SkillKey }
   /** Choose one of these: trained, or expert if already trained. */
-  | { kind: 'trainOrExpertOneOf'; options: SkillKey[] };
+  | { kind: 'trainOrExpertAny' }
+  | { kind: 'trainOrExpertOneOf'; options: SkillKey[]; preferUntrained?: boolean };
 
 export interface DedicationOption {
   name: string;
@@ -46,6 +48,7 @@ export interface DedicationSpellcasting {
   ability: AttributeKey | AttributeKey[];
   /** Cantrips you know (repertoire, spellbook, familiar or dirge). */
   cantripsKnown: number;
+  traditionAbilities?: Partial<Record<SpellTradition,AttributeKey>>;
   /** Prepared casters: cantrips prepared each day. */
   cantripsPrepared?: number;
   /** Skip if you already cast spells from spell slots (Eldritch Archer). */
@@ -66,6 +69,7 @@ export interface DedicationDefinition {
   summary: string;
   skills?: DedicationSkillGrant[];
   lores?: string[];
+  upgradeKnownLore?: boolean;
   /** 'light': trained in light armor. 'sentinel': light and medium, or heavy if already trained in both. */
   armor?: 'light' | 'sentinel';
   martialWeapons?: boolean;
@@ -172,7 +176,106 @@ const SWASHBUCKLER_STYLES: DedicationOption[] = [
 const PC1 = 'Pathfinder Player Core';
 const PC2 = 'Pathfinder Player Core 2';
 
+export const DRAGON_RESISTANCES: Readonly<Record<string,string>> = {
+  Black:'acid', Copper:'acid', Blue:'electricity', Bronze:'electricity', Cloud:'electricity',
+  Brass:'fire', Gold:'fire', Red:'fire', Green:'poison', Silver:'cold', White:'cold',
+};
+
 export const DEDICATIONS: DedicationDefinition[] = [
+  {
+    name: 'Pathfinder Agent Dedication', foundryId: 'QnB5ArlO4wlRXQ2E', source: "Pathfinder Lost Omens World Guide", level: 2, group: 'skill',
+    summary: "Train a skill or advance it to expert. Gain Pathfinder Society Lore, level proficiency on untrained checks and wayfinder access.",
+    skills: [{ kind: 'trainOrExpertAny' }], lores: ['Pathfinder Society Lore'], upgradeKnownLore: true,
+  },
+  {
+    name: 'Scrollmaster Dedication', foundryId: 'uhfZtjbfJ8pZIWrF', source: "Pathfinder Lost Omens Character Guide", level: 6, group: 'skill',
+    summary: "Recall recent key facts and improve Thorough Reports.",
+    manual: ['Remember prominent facts for 24 hours. Apply +2 circumstance to recall prior details and +4 for expert Thorough Reports.'],
+  },
+  {
+    name: 'Spellmaster Dedication', foundryId: 'vuApM8xHOZs4o6oS', source: "Pathfinder Lost Omens Character Guide", level: 6, group: 'magic',
+    summary: "+2 circumstance to trained Identify Magic checks. Wayfinder Resonance Tinkerer can be changed daily.",
+    manual: ['Change the wayfinder cantrip at daily preparations.'],
+  },
+  {
+    name: 'Swordmaster Dedication', foundryId: 'SHpVHkPxtQggD9Cf', source: "Pathfinder Lost Omens Character Guide", level: 6, group: 'martial',
+    summary: "+2 circumstance to Reflex DC against Disarm and improved Deft Cooperation on critical Aid.",
+    manual: ['Apply the improved Aid benefit when eligible.'],
+  },
+  {
+    name: 'Venture-Gossip Dedication', foundryId: 'bdo2ubH7XAs7eG9m', source: "Paizo Blog: Foolish Housekeeping and Other Articles", level: 4, group: 'skill',
+    summary: "Maintain a secret tabloid identity and gain Tell Me More.",
+    grants: ['Tell Me More'], manual: ['Choose a social skill for your identity DC of 20 plus proficiency.'],
+  },
+  {
+    name: 'Dragon Disciple Dedication', foundryId: 'oo34CloLefFRi72w', source: "Pathfinder Advanced Player's Guide", level: 2, group: 'magic',
+    summary: "Gain resistance equal to half your level for your chosen dragon and trained arcane attacks and DCs.",
+    option: { label: 'Dragon', choices: opt(Object.keys(DRAGON_RESISTANCES)) },
+    manual: ['Track arcane proficiency and match a draconic bloodline if applicable.'],
+  },
+  {
+    name: 'Magaambyan Attendant Dedication', foundryId: 'ZhToff996PnTESwb', source: "Pathfinder Lost Omens Character Guide", level: 2, group: 'magic',
+    summary: "Choose a branch, improve Arcana or Nature and learn one arcane or primal cantrip.",
+    option: { label: 'Branch', choices: opt(['Cascade Bearers','Emerald Boughs','Rain-Scribes','Tempest-Sun Mages','Uzunjati']) },
+    skills: [{ kind: 'trainOrExpertOneOf', options: ['arcana','nature'] }],
+    spellcasting: { tradition: 'choice', traditionAbilities: { arcane:'int', primal:'wis' }, ability:'int', castingType:'spontaneous', cantripsKnown:1 },
+  },
+  {
+    name: 'Halcyon Speaker Dedication', foundryId: '7fU6e3HIT4NvwLYa', source: "Pathfinder Lost Omens Character Guide", level: 6, group: 'magic',
+    summary: "Two halcyon cantrips, two rank 1 halcyon spells and one rank 1 halcyon slot.",
+    manual: ['Track halcyon selections and shared arcane and primal casting manually.'],
+  },
+  {
+    name: 'Ostilli Host Dedication', foundryId: 'RxDq7SB7a97EMJbW', source: "Pathfinder Howl of the Wild", level: 2, group: 'magic',
+    summary: "Bond with an ostilli, improve Ostilli Lore and gain two ambient magic actions.",
+    lores: ['Ostilli Lore'], upgradeKnownLore: true, grants: ['Spit Ambient Magic','Repel Ambient Magic'],
+  },
+  {
+    name: 'Rivethun Emissary Dedication', foundryId: 'H8w717IWBRyg8ugO', source: "Pathfinder Lost Omens Divine Mysteries", level: 2, group: 'magic',
+    summary: "Expert in Diplomacy and Religion. Bond with Spirit and Entreat Spirit.",
+    skills: [{ kind:'expert', skill:'diplomacy' }, { kind:'expert', skill:'religion' }],
+    grants: ['Bond with Spirit'], focusSpells: { names:['Entreat Spirit'], tradition:'divine', ability:'wis' },
+  },
+  {
+    name: 'Rivethun Invoker Dedication', foundryId: 'U3W2T3kOWPdMt3Rv', source: "Pathfinder Lost Omens Divine Mysteries", level: 2, group: 'martial',
+    summary: "Expert in Athletics and Religion. Gain Diehard and Enter Spirit Trance.",
+    skills: [{ kind:'expert', skill:'athletics' }, { kind:'expert', skill:'religion' }],
+    grants: ['Diehard','Enter Spirit Trance'],
+  },
+  {
+    name: 'Rivethun Involutionist Dedication', foundryId: 'uiX2xS6vTBRBjxdA', source: "Pathfinder Lost Omens Divine Mysteries", level: 2, group: 'magic',
+    summary: "Expert in Nature and Religion. Gain two divine cantrips using Wisdom.",
+    skills: [{ kind:'expert', skill:'nature' }, { kind:'expert', skill:'religion' }],
+    spellcasting: { tradition:'divine', ability:'wis', castingType:'spontaneous', cantripsKnown:2 },
+  },
+  {
+    name: 'Student of Perfection Dedication', foundryId: 'eHjqNXgylSuvA887', source: "Pathfinder Lost Omens World Guide", level: 2, group: 'martial',
+    summary: "Improve Acrobatics or Athletics and Warfare Lore. Learn occult Inner Upheaval.",
+    skills: [{ kind:'trainOrExpertOneOf', options:['acrobatics','athletics'] }], lores:['Warfare Lore'], upgradeKnownLore:true,
+    grants:['Qi Spells'], focusSpells:{ names:['Inner Upheaval'], tradition:'occult', ability:'wis' },
+  },
+  {
+    name: 'Jalmeri Heavenseeker Dedication', foundryId: 'Ze9vb0wlRmWWqnXC', source: "Pathfinder Lost Omens Impossible Lands", level: 4, group: 'martial',
+    summary: "Train Acrobatics or Occultism, or improve one if both trained. Gain Qi Spells.",
+    skills: [{ kind:'trainOrExpertOneOf', options:['acrobatics','occultism'], preferUntrained:true }],
+    grants:['Qi Spells'], option:{ label:'Qi spell', choices:opt(['Inner Upheaval','Qi Rush']) },
+    manual:['If you already have Qi Spells, you may instead choose a level 1 monk feat.'],
+  },
+  {
+    name: 'Spirit Warrior Dedication', foundryId: 'lxfVXvlOK8id3MqA', source: "Pathfinder Lost Omens Tian Xia Character Guide", level: 2, group: 'martial',
+    summary: "Your fist gains parry and deals 1d6. Lethal unarmed attacks take no penalty. Gain Overwhelming Combination.",
+    fistD6:true, lethalUnarmed:true, grants:['Overwhelming Combination'],
+  },
+  {
+    name: 'Stalwart Defender Dedication', foundryId: '6pDM5AjDpoXFwzXH', source: "Pathfinder Lost Omens Highhelm", level: 2, group: 'martial',
+    summary: "Gain Tenacious Stance while armored.",
+    grants:['Tenacious Stance'],
+  },
+  {
+    name: 'Winged Warrior Dedication', foundryId: 'c3JnbVKag8I19OA1', source: "Pathfinder Howl of the Wild", level: 2, group: 'martial',
+    summary: "Extend horizontal Leaps by 10 feet up to Speed. Permanent wing flight increases by 5 feet.",
+    manual:['Confirm permanent wings and adjust permanent wing flight speed.'],
+  },
   // ---------------------------------------------------------------- Class (multiclass) dedications
   {
     name: 'Alchemist Dedication', foundryId: 'CJMkxlxHiHZQYDCz', source: PC2, level: 2, group: 'class', className: 'Alchemist',
@@ -358,171 +461,7 @@ export const DEDICATIONS: DedicationDefinition[] = [
     option: { label: 'Arcane school', choices: opt(['School of Ars Grammatica', 'School of Battle Magic', 'School of Civic Wizardry', 'School of Mentalism', 'School of Protean Form', 'School of the Boundary', 'School of Unified Magical Theory']) },
   },
 
-  // ---------------------------------------------------------------- Martial
-  {
-    name: 'Archer Dedication', foundryId: '4QFElZoWjg1X0vsg', source: PC2, level: 2, group: 'martial',
-    summary: 'Martial bows and crossbows count as simple (advanced as martial); critical specialization with them at expert.',
-    familiarity: { groups: ['bow', 'crossbow'] },
-  },
-  {
-    name: 'Bastion Dedication', foundryId: 's6wXcQYmHbew14gC', source: PC2, level: 2, group: 'martial',
-    summary: 'Gain the Reactive Shield fighter feat.', grants: ['Reactive Shield'],
-  },
-  {
-    name: 'Dual-Weapon Warrior Dedication', foundryId: 'YhnCjiHNlS3nCeoC', source: PC2, level: 2, group: 'martial',
-    summary: 'Gain the Double Slice fighter feat.', grants: ['Double Slice'],
-  },
-  {
-    name: 'Duelist Dedication', foundryId: 'r72qcTupGzyRDiGe', source: PC2, level: 2, group: 'martial',
-    summary: 'Gain the Quick Draw feat.', grants: ['Quick Draw'],
-  },
-  {
-    name: 'Eldritch Archer Dedication', foundryId: 'oyLkqhDGwGGj40ME', source: PC2, level: 6, group: 'martial',
-    summary: 'Eldritch Shot; if you don\'t cast from spell slots, a repertoire with 1 spell-attack cantrip of any tradition (Charisma).',
-    grants: ['Eldritch Shot'],
-    spellcasting: { tradition: 'choice', castingType: 'spontaneous', ability: 'cha', cantripsKnown: 1, onlyWithoutSlots: true },
-  },
-  {
-    name: 'Marshal Dedication', foundryId: 'MYzRfNExDYp25rro', source: PC2, level: 2, group: 'martial',
-    summary: 'Diplomacy or Intimidation (expert if already trained); a 15-foot marshal\'s aura giving +1 status to saves against fear.',
-    skills: [{ kind: 'trainOrExpertOneOf', options: ['diplomacy', 'intimidation'] }],
-    manual: ['Marshal\'s aura: you and allies within 15 feet get +1 status bonus to saves against fear.'],
-  },
-  {
-    name: 'Martial Artist Dedication', foundryId: 'zn7arorE3VJLNYsb', source: PC2, level: 2, group: 'martial',
-    summary: 'Fist damage die becomes d6 and no penalty for lethal unarmed attacks.', fistD6: true, lethalUnarmed: true,
-  },
-  {
-    name: 'Mauler Dedication', foundryId: 'AimSmPyiMhJZVZRq', source: PC2, level: 2, group: 'martial',
-    summary: 'Two-handed melee weapons: martial count as simple (advanced as martial); critical specialization with them at expert.',
-    familiarity: { twoHandedMelee: true },
-  },
-  {
-    name: 'Sentinel Dedication', foundryId: '8foxmfC6FFT3oYpV', source: PC2, level: 2, group: 'martial',
-    summary: 'Trained in light and medium armor, or heavy armor if already trained in both; scales with your class armor proficiency.',
-    armor: 'sentinel',
-  },
-  {
-    name: 'Wrestler Dedication', foundryId: '5npovgLMUlvtot2J', source: PC2, level: 2, group: 'martial',
-    summary: 'Expert in Athletics and Titan Wrestler; no penalty for lethal unarmed attacks; +2 Fortitude DC against Grapple and Swallow Whole.',
-    skills: [{ kind: 'expert', skill: 'athletics' }], grants: ['Titan Wrestler'],
-    manual: ['+2 circumstance bonus to Fortitude DC against Grapple and Swallow Whole.'],
-  },
-  {
-    name: 'Viking Dedication', foundryId: 'JuEUNrvsxOYdXeYL', source: PC2, level: 2, group: 'martial',
-    summary: 'Additional Lore for Sailing Lore and Warfare Lore; ignore shallow-water difficult terrain; Swim successes become critical.',
-    lores: ['Sailing Lore', 'Warfare Lore'], grants: ['Additional Lore'],
-    manual: ['Ignore difficult terrain from shallow water; a success to Swim is a critical success.'],
-  },
-  {
-    name: 'Pirate Dedication', foundryId: 'l1eCHNahsBb7rUkT', source: PC2, level: 2, group: 'martial',
-    summary: 'Additional Lore (Sailing Lore) and Boarding Assault; ignore unstable-ground difficult terrain.',
-    lores: ['Sailing Lore'], grants: ['Additional Lore', 'Boarding Assault'],
-  },
-  {
-    name: 'Gladiator Dedication', foundryId: 'Dm0YMEvSY0qg0jA0', source: PC2, level: 2, group: 'martial',
-    summary: 'Additional Lore (Gladiatorial Lore); with spectators, temporary HP equal to your level and Performance for initiative.',
-    lores: ['Gladiatorial Lore'], grants: ['Additional Lore'],
-    manual: ['With spectators: temp HP equal to your level for 1 minute at the start of combat; may roll Performance for initiative.'],
-  },
-  {
-    name: 'Weapon Improviser Dedication', foundryId: 'MndcBMz6I7e6SRqx', source: PC2, level: 2, group: 'martial',
-    summary: 'No –2 penalty with improvised weapons; they deal at least d6 (d4 if agile).',
-    manual: ['Improvised weapons: no –2 attack penalty, minimum damage die d6 (d4 agile).'],
-  },
-  {
-    name: 'Assassin Dedication', foundryId: 'iBmqKjsq4iTtoqvl', source: PC2, level: 2, group: 'martial',
-    summary: 'Gain the Mark for Death activity.', grants: ['Mark for Death'],
-  },
-  {
-    name: 'Bounty Hunter Dedication', foundryId: 'tKaesXO5nlZ2sspx', source: PC2, level: 2, group: 'martial',
-    summary: 'Hunt Prey (Monster Hunter instead if you have it), designating prey while Gathering Information; +2 to Gather Information on your prey.',
-    grantsIfOwned: [{ owned: 'Hunt Prey', grant: 'Monster Hunter' }], grants: ['Hunt Prey'],
-  },
-
-  // ---------------------------------------------------------------- Skill
-  {
-    name: 'Acrobat Dedication', foundryId: 'aFygWxgSv82WyCsl', source: PC2, level: 2, group: 'skill',
-    summary: 'Expert in Acrobatics (master at 7th, legendary at 15th); critical Tumble Through ignores the enemy\'s difficult terrain.',
-    skills: [{ kind: 'expert', skill: 'acrobatics', masterAt: 7, legendaryAt: 15 }],
-  },
-  {
-    name: 'Archaeologist Dedication', foundryId: 'PRKe5rWYZMZgEpFU', source: PC2, level: 2, group: 'skill',
-    summary: 'Expert in Society and Thievery; +1 circumstance to Recall Knowledge about ancient history and cultures.',
-    skills: [{ kind: 'expert', skill: 'society' }, { kind: 'expert', skill: 'thievery' }],
-  },
-  {
-    name: 'Celebrity Dedication', foundryId: 'MNArjo5Z5LUYITQm', source: PC2, level: 2, group: 'skill',
-    summary: 'Gain the Upstage reaction; +1 to Earn Income at tasks above your level.', grants: ['Upstage'],
-  },
-  {
-    name: 'Dandy Dedication', foundryId: '4M5zIlJ8EvjQDtg9', source: PC2, level: 2, group: 'skill',
-    summary: 'Trained in Deception and Society (expert if already trained); gain Influence Rumor.',
-    skills: [{ kind: 'trainOrExpert', skill: 'deception' }, { kind: 'trainOrExpert', skill: 'society' }], grants: ['Influence Rumor'],
-  },
-  {
-    name: 'Herbalist Dedication', foundryId: '5CRt5Dy9eLv5LpRF', source: PC2, level: 2, group: 'skill',
-    summary: 'Expert in Nature; advanced alchemy for 4 healing consumables a day (2 outside the wilderness), crafted with Nature.',
-    skills: [{ kind: 'expert', skill: 'nature' }],
-    manual: ['4 herbal healing consumables per daily preparations (2 if not prepared in the wilderness).'],
-  },
-  {
-    name: 'Linguist Dedication', foundryId: 'u6SDVWbzHnBBPNMo', source: PC2, level: 2, group: 'skill',
-    summary: 'Trained in Society (expert if already trained); gain Multilingual twice.',
-    skills: [{ kind: 'trainOrExpert', skill: 'society' }], grants: ['Multilingual'],
-    manual: ['Multilingual is gained twice: learn the extra languages.'],
-  },
-  {
-    name: 'Medic Dedication', foundryId: 'MJg24e9fJd7OASvF', source: PC2, level: 2, group: 'skill',
-    summary: 'Expert in Medicine; Battle Medicine and Treat Wounds heal 5/10/15 more at DC 20/30/40; one extra Battle Medicine on an immune target per day.',
-    skills: [{ kind: 'expert', skill: 'medicine' }],
-    manual: ['+5 / +10 / +15 HP healed at DC 20 / 30 / 40; once per day (hourly at master) ignore Battle Medicine immunity.'],
-  },
-  {
-    name: 'Poisoner Dedication', foundryId: 'y7DDs03GtDnmhxFp', source: PC2, level: 2, group: 'skill',
-    summary: 'Advanced alchemy for 4 alchemical poisons a day without a formula book.',
-    manual: ['4 alchemical poisons per daily preparations.'],
-  },
-  {
-    name: 'Scout Dedication', foundryId: 'qMa2fIP2nqrFzHrq', source: PC2, level: 2, group: 'skill',
-    summary: 'Scout and Avoid Notice at the same time; your Scout initiative bonus is +2.',
-    manual: ['Scout grants +2 initiative instead of +1 and stacks with Avoid Notice.'],
-  },
-  {
-    name: 'Snarecrafter Dedication', foundryId: '4MUbwilvb9dI0X59', source: PC2, level: 2, group: 'skill',
-    summary: 'Snare Crafting; 4 free quick-deploy snares a day (6 master, 8 legendary); snare DCs use your class DC if higher.',
-    grants: ['Snare Crafting'], manual: ['4 / 6 / 8 prepared snares per day by Crafting rank.'],
-  },
-  {
-    name: 'Scroll Trickster Dedication', foundryId: 'uxHWqFbYD0ZvkeF8', source: PC2, level: 2, group: 'skill',
-    summary: 'Trick Magic Item; +2 to Trick scrolls and a critical failure on a scroll becomes a failure.', grants: ['Trick Magic Item'],
-  },
-  {
-    name: 'Talisman Dabbler Dedication', foundryId: '1t5479E6bdvFs4E7', source: PC2, level: 2, group: 'skill',
-    summary: 'Know all common talisman formulas; make 2 temporary talismans a day (item level up to half yours); affix up to 4 at once.',
-    manual: ['2 temporary talismans per daily preparations, item level ≤ half your level.'],
-  },
-
-  // ---------------------------------------------------------------- Magic and companions
-  {
-    name: 'Blessed One Dedication', foundryId: 'eBdajOzs8kiJDic2', source: PC2, level: 2, group: 'magic',
-    summary: 'Gain the Lay on Hands devotion spell and a focus pool (divine, Charisma); Refocus by meditating.',
-    focusSpells: { names: ['Lay on Hands'], tradition: 'divine', ability: 'cha' },
-  },
-  {
-    name: 'Familiar Master Dedication', foundryId: '4zaU3GlTGMNqLFS8', source: PC2, level: 2, group: 'companion',
-    summary: 'Gain a familiar, or Enhanced Familiar if you already have one.', companion: 'familiar',
-    grantsIfOwned: [{ owned: 'Familiar', grant: 'Enhanced Familiar', instead: true }],
-  },
-  {
-    name: 'Beastmaster Dedication', foundryId: 'wdmUH6hdat7jpEWt', source: PC2, level: 2, group: 'companion',
-    summary: 'Gain a young animal companion (even a second one); Refocus by tending your companions.', companion: 'animal_companion',
-    manual: ['With more than one companion you gain Call Companion to switch your active companion.'],
-  },
-  {
-    name: 'Cavalier Dedication', foundryId: '5Q69PI8jdQVkb1ZT', source: PC2, level: 2, group: 'companion',
-    summary: 'Gain a young animal companion with the mount ability, at least one size larger than you.', companion: 'mount',
-  },
+  ...GENERAL_DEDICATIONS,
 ];
 
 const BY_NAME = new Map(DEDICATIONS.map((d) => [d.name.toLowerCase(), d]));
@@ -533,6 +472,14 @@ export function findDedication(name: string): DedicationDefinition | undefined {
 
 /** Short rules summaries for granted abilities that aren't feats in the compendium. */
 export const GRANTED_ABILITY_NOTES: Record<string, { actions: 1 | 2 | 3 | 'reaction' | 'free' | 'passive'; summary: string }> = {
+  'Tell Me More': { actions: 2, summary: "Manual. Outside combat, roll twice and keep the better influence result against a creature sharing your language." },
+  'Tenacious Stance': { actions: 1, summary: "Manual. Armor required. Gain half level temporary HP and +2 circumstance to Shove and Trip DCs. Apply full armor penalties. Lose remaining stance HP on exit and wait 1 minute to gain them again." },
+  'Overwhelming Combination': { actions: 1, summary: "Manual. Strike once with a one-handed, agile or finesse melee weapon and once with your fist against the same foe. Apply MAP normally and combine hits for resistance and weakness." },
+  'Bond with Spirit': { actions: 'passive', summary: "Manual. Spend 10 minutes bonding with nearby friendly willing creature or current terrain. Ends beyond 1 mile, on replacement or at daily preparations." },
+  'Enter Spirit Trance': { actions: 1, summary: "Manual. For 1 minute gain level plus Con temporary HP, +1 status to Fortitude and Will, and +1 spirit damage on melee Strikes. Dismissal or unconsciousness ends it." },
+  'Repel Ambient Magic': { actions: 1, summary: "Manual. Until next turn gain +1 circumstance to AC and saves against the next targeted magical attack, cantrip or spell. Increase to +2 at level 12." },
+  'Spit Ambient Magic': { actions: 1, summary: "Manual. Once per round, 30 feet. Basic Reflex against higher class or spell DC, 1d6 piercing plus 1d6 at 6th and every four levels thereafter." },
+  'Administer Ambient Magic': { actions: 1, summary: "Manual. Once per hour heal 2d4 per four levels and immediately check persistent bleed recovery at DC 10." },
   'Rage': { actions: 1, summary: 'Rage for 1 minute: temp HP equal to your level + Con, +2 melee damage; concentrate actions are restricted.' },
   'Powerful Fist': { actions: 'passive', summary: 'Fists deal 1d6 and you take no penalty for lethal attacks with them.' },
   'Hunt Prey': { actions: 1, summary: 'Designate a creature you can see or hear as your prey.' },
