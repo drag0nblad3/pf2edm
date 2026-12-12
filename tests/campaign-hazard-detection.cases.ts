@@ -42,3 +42,10 @@ assert.equal(ref.current[h.id],'Failure');
 
 import {hazardPerceptionRank} from '../src/lib/rules/exploration/hazardChecks';
 assert.equal(hazardPerceptionRank({...searcher,className:'Fighter',level:8}),6,'Higher-level native character can search expert-rank hazards using class progression');
+
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+const trapFinder={...searcher,className:'Rogue',explorationActivity:'None',feats:[classifyImportedFeat('Trap Finder','Class',1)]} as CharacterSheet;
+assert.ok(hazardSearchChoices(pitScene,empty,[trapFinder],{})?.actors.some(a=>a.id===trapFinder.id));
+const spotted=attemptHazardSearch(pitScene,empty,[trapFinder],{},trapFinder.id,()=>12)!;
+assert.equal(spotted.gmCheck?.total,21);
+assert.equal(spotted.minutes,0);
