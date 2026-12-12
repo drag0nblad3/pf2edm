@@ -83,6 +83,12 @@ Aggressively consolidate bloated test and regression work under the [Stage 1 reg
 - When another PR supersedes a draft, compare the actual changes, carry over unique useful work and essential regressions, then close the draft with a link and explanation. Never silently discard unique work.
 - The integration owner keeps an oldest-first queue separating ready, blocked and superseded work, and prefers shrinking the backlog to opening drafts, without merging unfinished or unverified code.
 
+## Merging and CI (user-approved 2026-12-12)
+- `main` is protected: it requires the `ci-passed` check, which waits for every other check on the PR head. The user merges; use auto-merge so a PR lands when green. Nothing pushes to `main` directly, bots included.
+- Add new regression commands as a step group in `.github/workflows/ci.yml`, not as a new workflow file (see [VERIFICATION.md](VERIFICATION.md#ci-consolidation-policy)).
+- Drafts run only quick checks (typecheck, source-size, content fidelity). Commit and push drafts often; mark ready once the slice works, which runs everything.
+- Don't commit generated reports or indexes. The master primitive inventory is generated locally, and reports publish to the `automation-reports` branch. Before a PR is ready, merge current `main` into it and rerun its focused tests.
+
 ## Project invariants
 - **Enemy ammunition (user-directed, 2026-12-08/09):** enemy ranged attacks never consume ammunition; NPC bombs and thrown weapons are unlimited unless the stat block records a finite quantity. Reload costs, loaded state, weapon ownership and legal targeting still apply. Player ammunition, player consumables and other finite NPC consumables are unchanged. Never invent a quantity.
 - **Explicit rules only:** every benefit comes from an owned rule (feat, class feature, item); no automatic grants by level alone and no automatic bonus/rune progression. Unsupported mechanics fail closed or stay explicitly manual.
