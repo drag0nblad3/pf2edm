@@ -11,7 +11,7 @@ import {untrainedCheckBonus} from '../exploration/untrainedImprovisation';
 import {evaluateCheckDegree,applyDegreeAdjustments} from '../resolution/checks';
 import {skillOutcomeContributions} from '../exploration/skillOutcomeRules';
 import { ALL_SKILLS, formatSecretRollText, rollSecretCheck } from '../../pf2eRules';
-import { getEnemyKnowledge } from './enemyDeduction';
+import { getEnemyKnowledge,updateCombatantsWithEnemyIntel } from './enemyDeduction';
 import { buildTrueAnswer, buildFalseAnswer } from './recallAnswers';
 import { outwitSkillBonus,activeSkillStratagem } from '../../playerRules';
 import { resolveCombatSkillCheck } from './statistics';
@@ -140,6 +140,20 @@ export function recallLoreTier(target:Pick<Combatant,'traits'|'recallLoreSubject
   return undefined;
 }
 
+// A report is keyed to the published creature type, never a placement ID
+// or the visible name. Freeze eligibility at encounter initialization.
+function priorReport(actor:Combatant,target:Combatant){
+ return !!target.recallCreatureId&&!!actor.priorCreatureReports?.includes(target.recallCreatureId)&&
+  !!ownedArchetypeGrant(actor,'reports');
+}
+export function applyRecallResult(state:Combatant[],actorId:string,target:Combatant,result:RecallResolutionResult){
+ const next=updateCombatantsWithEnemyIntel(state,target.id,result.applyToIntel);
+ const key=target.recallCreatureId;
+ if(!key||!['success','criticalSuccess'].includes(result.settledDegree??''))return next;
+ return next.map(a=>a.id===actorId&&ownedArchetypeGrant(a,'reports')&&!a.daily?.reportedCreatureIds?.includes(key)
+   ?{...a,daily:{...a.daily,reportedCreatureIds:[...a.daily?.reportedCreatureIds??[],key]}}:a);
+}
+
 export function getRecallSkillOptions(actor: Combatant, target: Combatant, assessmentBonusOrState:number|readonly Combatant[]=0, state:readonly Combatant[]=[actor]): RecallSkillOption[] {
   const assessmentBonus=typeof assessmentBonusOrState==='number'?assessmentBonusOrState:0;
   if(typeof assessmentBonusOrState!=='number')state=assessmentBonusOrState;
@@ -154,6 +168,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
       : ['arcana', 'society'];
 
   const subjectModifiers=archetypeCheckModifiers(actor,'recall-knowledge',{target:target.traits});
+  if(priorReport(actor,target))subjectModifiers.push({source:'Thorough Reports',type:'circumstance',value:2});
   const tomeBonus=heldImplementBonus(actor,'tome');
   const lanternBonus=state.some(c=>c.side===actor.side&&lanternActive(c)&&creatureDistanceFt(c,actor)<=20&&creatureDistanceFt(c,target)<=20)?1:0;
   for (const sk of coreSkills) {
@@ -265,16 +280,24 @@ export interface RecallResolutionResult {
 
 /** Optional deterministic ports for encounter-start exploration replay. */
 export interface RecallRandomPorts {roll:()=>number;next:()=>number;factId:(index:number)=>string}
+const trainingId='feats:YhclkX1nfyUU8RtO';
+export function trainingAvailable(a:Combatant){
+ return !!ownedArchetypeGrant(a,'rememberTraining')&&!a.daily?.classFeatureDailyUses?.includes(trainingId);
+}
+export function spendTraining(a:Combatant):Combatant{
+ if(!trainingAvailable(a))throw Error('Remember Your Training unavailable');
+ return {...a,daily:{...a.daily,classFeatureDailyUses:[...a.daily?.classFeatureDailyUses??[],trainingId]}};
+}
 export function resolveOrganizedPlayRecallKnowledge(
   actor: Combatant,
   target: Combatant,
   primaryQuestion: RecallQuestionKey,
   bonusQuestion: RecallQuestionKey | null,
   skillOption: RecallSkillOption,
-  fortune=false, random?:RecallRandomPorts
+  fortune=false, random?:RecallRandomPorts,training=false
 ): RecallResolutionResult {
   const gm: { detail?: string; degree?: DegreeOfSuccess } = {};
-  const res = resolveRecallKnowledgeInner(actor, target, primaryQuestion, bonusQuestion, skillOption, gm,fortune,random);
+  const res = resolveRecallKnowledgeInner(actor, target, primaryQuestion, bonusQuestion, skillOption, gm,fortune,random,training);
   return { ...res, gmDetail: gm.detail, settledDegree: gm.degree };
 }
 
@@ -285,7 +308,7 @@ function resolveRecallKnowledgeInner(
   bonusQuestion: RecallQuestionKey | null,
   skillOption: RecallSkillOption,
   gm: { detail?: string; degree?: DegreeOfSuccess },
-  fortune:boolean,random?:RecallRandomPorts
+  fortune:boolean,random?:RecallRandomPorts,training=false
 ): RecallResolutionResult {
   const currentIntel = getEnemyKnowledge(target);
   const esc = getRecallEscalationInfo(currentIntel);
@@ -326,7 +349,11 @@ function resolveRecallKnowledgeInner(
   const selectedSkill=selectedId.startsWith('skill:')?ALL_SKILLS.find(s=>s.key===selectedId.slice(6))?.key:undefined;
   const effectiveRank=selectedSkill?projectCombatTemporarySkill(actor,selectedSkill)?.rank??actor.skillRanks?.[selectedSkill]:matchingLore.length===1?matchingLore[0].profRank:undefined;
   const contributions=skillOutcomeContributions(actor,'recall-knowledge',selectedSkill??(loreName===undefined?'skill':'lore'),effectiveRank);
-  const degree=applyDegreeAdjustments(initialDegree,[...contributions.degreeAdjustments,...timedConsumableRecallDegreeAdjustments(actor.conditions)]).degree;
+  // The Agent proficiency is already included by untrainedCheckBonus.
+  // Only an actual rolled failure qualifies, never a downgraded critical failure.
+  const trainingAdjustment=training&&trainingAvailable(actor)&&fixed===undefined&&initialDegree==='failure'
+    ?[{source:trainingId,from:'failure' as const,to:'success' as const}]:[];
+  const degree=applyDegreeAdjustments(initialDegree,[...trainingAdjustment,...contributions.degreeAdjustments,...timedConsumableRecallDegreeAdjustments(actor.conditions)]).degree;
   gm.degree=degree;
   gm.detail = `${skillOption.label}${fortune&&fixed===undefined?' (fortune: higher of two dice)':''}: ${fixed===undefined?formatSecretRollText(secretRoll!):'fixed '+fixed+' vs DC '+effectiveDC+' → '+degree}${
     degree === 'criticalFailure' ? ' (the recalled fact is FALSE)' : degree!==initialDegree?' (adjusted to '+degree+')':''
@@ -335,8 +362,9 @@ function resolveRecallKnowledgeInner(
   let factIndex=0;
   const nowId = () => random?random.factId(factIndex++):`rk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
-  if (degree === 'criticalSuccess') {
-    const primaryRes = buildTrueAnswer(target, primaryQuestion, true);
+  const report=priorReport(actor,target);
+  if (degree === 'criticalSuccess'||report&&degree==='success') {
+    const primaryRes = buildTrueAnswer(target, primaryQuestion, degree==='criticalSuccess');
     const entries: RecalledFactEntry[] = [
       {
         id: nowId(),
@@ -351,9 +379,10 @@ function resolveRecallKnowledgeInner(
     // Organized Play answers one additional question on a critical success;
     // source-owned outcome contributions can increase that information budget.
     const bonusKeys:RecallQuestionKey[]=[];
-    if(bonusSpec)bonusKeys.push(bonusSpec.key);
+    const budget=(degree==='criticalSuccess'?1+contributions.extraCriticalFacts:0)+(report?1:0);
+    if(bonusSpec&&bonusSpec.key!==primaryQuestion&&!currentIntel.rkAskedQuestions.includes(bonusSpec.key))bonusKeys.push(bonusSpec.key);
     for(const q of RECALL_QUESTIONS){
-      if(bonusKeys.length>=1+contributions.extraCriticalFacts)break;
+      if(bonusKeys.length>=budget)break;
       if(q.key!==primaryQuestion&&!bonusKeys.includes(q.key)&&!currentIntel.rkAskedQuestions.includes(q.key))bonusKeys.push(q.key);
     }
     const bonuses=bonusKeys.map(key=>({key,answer:buildTrueAnswer(target,key,false),label:RECALL_QUESTIONS.find(q=>q.key===key)!.label}));

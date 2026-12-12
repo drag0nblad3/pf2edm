@@ -72,3 +72,49 @@ assert.equal(automaticRecallOptions(spent,target,clock).length,0);
 assert.equal(automaticRecallOptions(spent,target,{...clock,round:2}).length,1);
 assert.equal(automaticRecallOption({...automaticActor,skillRanks:{...automaticActor.skillRanks,society:2}},auto[0],clock),false);
 assert.equal(automaticRecallOptions({...automaticActor,feats:[automaticActor.feats[1]]},target,clock).length,0);
+import {createBoardSecretChecks} from "../src/lib/rules/integration/boardSecretChecks";
+import {trainingAvailable,spendTraining} from '../src/lib/rules/combat/recallKnowledge';
+{
+ const agent={...actor,level:4,rangerEdge:undefined,playerAttributes:{str:0,dex:0,con:0,int:4,wis:0,cha:0},
+  feats:[acquireSkillFeat('Pathfinder Agent Dedication','Archetype',2),acquireSkillFeat('Remember Your Training','Archetype',4)]};
+ assert.ok(trainingAvailable(agent));
+ const option=getRecallSkillOptions(agent,target).find(o=>o.id==='skill:arcana')!;
+ assert.equal(option.modifier,8);
+ const check=(pc:Combatant,n:number,training=true)=>resolveOrganizedPlayRecallKnowledge(pc,target,'lowest_save',null,option,false,{roll:()=>n,next:()=>0,factId:i=>'training-'+i},training).settledDegree;
+ assert.equal(check(agent,5,false),'failure');
+ assert.equal(check(agent,5),'success');
+ assert.equal(check(agent,1),'criticalFailure');
+ const paid=spendTraining(agent);
+ assert.equal(check(paid,5),'failure');
+ assert.throws(()=>spendTraining(paid));
+ const foe:Combatant={...target,side:'enemy',defeated:false,conditions:[]};
+ let state:Combatant[]=[{...agent,currentHp:20,actionsRemaining:3,defeated:false},foe],spent=0;
+ const attempt=(visible:boolean)=>createBoardSecretChecks({activeCombatant:state[0],activeActionsRemaining:3,turnOwnerId:agent.id,
+  canSeeTarget:()=>visible,recallModalTargetId:foe.id,combatants:state,tileMap:new Map(),setRecallModalTargetId:()=>{},
+  spendActions:(_,cost)=>{spent+=cost;},setCombatants:update=>{state=update(state);},showResultBanner:()=>{},pushLog:()=>{},
+  pendingHeroReroll:null,selectedTarget:foe}).handleConfirmRecallKnowledge('lowest_save',null,option,[],undefined,false,true);
+ attempt(false);
+ assert.equal(spent,0);
+ attempt(true);
+ assert.equal(spent,1);
+ assert.equal(trainingAvailable(state[0]),false);
+ attempt(true);
+ assert.equal(spent,1);
+}
+import {applyRecallResult} from '../src/lib/rules/combat/recallKnowledge';
+{
+ const agent:Combatant={...actor,level:4,rangerEdge:undefined,huntedPreyId:undefined,
+  feats:[acquireSkillFeat('Pathfinder Agent Dedication','Archetype',2),acquireSkillFeat('Thorough Reports','Archetype',4)]};
+ const foe:Combatant={...target,side:'enemy',recallCreatureId:'creature:bandit'};
+ const option=(a:Combatant,t=foe)=>getRecallSkillOptions(a,t).find(o=>o.id==='skill:arcana')!;
+ const identify=(a:Combatant,n:number)=>resolveOrganizedPlayRecallKnowledge(a,foe,'lowest_save',null,option(a),false,{roll:()=>n,next:()=>0,factId:i=>'report-'+i});
+ assert.equal(applyRecallResult([agent,foe],agent.id,foe,identify(agent,1))[0].daily?.reportedCreatureIds,undefined);
+ const recorded=applyRecallResult([agent,foe],agent.id,foe,identify(agent,12))[0];
+ assert.deepEqual(recorded.daily?.reportedCreatureIds,['creature:bandit']);
+ assert.equal(option(recorded).modifier,option(agent).modifier);
+ const later={...recorded,priorCreatureReports:recorded.daily?.reportedCreatureIds};
+ assert.equal(option(later).modifier,option(agent).modifier+2);
+ assert.equal(option(later,{...foe,recallCreatureId:'other'}).modifier,option(agent).modifier);
+ assert.equal(identify(later,12).entriesAdded.length,2);
+ assert.equal(identify(later,20).entriesAdded.length,3);
+}

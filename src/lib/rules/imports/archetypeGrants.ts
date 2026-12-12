@@ -23,6 +23,8 @@ const grants={
  carefulExplorer:{root:pathfinderAgent,feat:{id:'feats:qQh8wnslOagixxD1',name:'Careful Explorer',level:4}},
  environmentalExplorer:{root:pathfinderAgent,feat:{id:'feats:vbHF6HEC9jQorFGl',name:'Environmental Explorer',level:4}},
  spiritualExplorer:{root:pathfinderAgent,feat:{id:'feats:pfBVx5xBfwKd1iVL',name:'Spiritual Explorer',level:4}},
+ reports:{root:pathfinderAgent,feat:{id:'feats:0Dy8RlFqrzCVOTl4',name:'Thorough Reports',level:4}},
+ rememberTraining:{root:pathfinderAgent,feat:{id:'feats:YhclkX1nfyUU8RtO',name:'Remember Your Training',level:4}},
  agent:{feat:pathfinderAgent},
  spellmaster:{feat:{id:'feats:vuApM8xHOZs4o6oS',name:'Spellmaster Dedication',level:6}},
  wingedWarrior:{feat:{id:'feats:c3JnbVKag8I19OA1',name:'Winged Warrior Dedication',level:2}},

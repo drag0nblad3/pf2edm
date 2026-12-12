@@ -215,6 +215,8 @@ export interface SpellcasterProfile {
 
 /** Resources set at daily preparations that aren't spell slots. */
 export interface DailyResources {
+  /** Permanent field notes. Refreshing daily resources preserves this list. */
+  reportedCreatureIds?:string[];
   actionReadyAt?: Record<string,number>;
   quickStudyLore?: string;
   /** Source IDs of automatically spent once-per-day class features. */

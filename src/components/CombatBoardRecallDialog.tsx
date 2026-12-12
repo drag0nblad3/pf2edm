@@ -1,3 +1,4 @@
+import {trainingAvailable} from '../lib/rules/combat/recallKnowledge';
 import {canTellMonsterHunter,alreadyGrantedMonsterHunter} from '../lib/rules/integration/monsterHunter';
 import { loremasterEtudeOptions } from '../lib/rules/integration/bardReactions';
 import {automaticRecallOptions} from '../lib/enemyIntel';
@@ -21,6 +22,7 @@ export function CombatBoardRecallDialog({context}: {context:TacticalBoardViewCon
             assessmentBonus={activeCombatant.combatAssessmentOffer?.bonus}
             freeCheck={recallSelection?.hunterId===activeCombatant.id}
             ordinaryAvailable={activeActionsRemaining>0||!!activeCombatant.combatAssessmentOffer||recallSelection?.hunterId===activeCombatant.id}
+            allowTraining={!activeCombatant.combatAssessmentOffer&&!recallSelection?.hunterId&&activeActionsRemaining>0&&turnOwner?.id===activeCombatant.id&&trainingAvailable(activeCombatant)&&context.canSeeTarget(activeCombatant,rkTarget)}
             automaticOptionIds={!activeCombatant.combatAssessmentOffer&&!recallSelection&&turnOwner?.id===activeCombatant.id?automaticRecallOptions(activeCombatant,rkTarget,{encounterId:encounter.id,round}).map(o=>o.id):[]}
             tellableAllies={activeCombatant.className?.toLowerCase()==='ranger'&&activeCombatant.huntedPreyId===rkTarget.id&&activeCombatant.feats?.some(f=>f.name.toLowerCase()==='monster hunter')?combatants.filter(c=>c.id!==activeCombatant.id&&canTellMonsterHunter(activeCombatant,c)&&!alreadyGrantedMonsterHunter(activeCombatant,rkTarget)):[]}
             etudeOptions={loremasterEtudeOptions(activeCombatant,combatants,tileMap)}

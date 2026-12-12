@@ -18,6 +18,7 @@ interface RecallKnowledgeModalProps {
   target: Combatant;
   combatants?: readonly Combatant[];
   freeCheck?: boolean;
+  allowTraining?:boolean;
   automaticOptionIds?:readonly string[];
   ordinaryAvailable?:boolean;
   tellableAllies?: readonly Combatant[];
@@ -29,7 +30,7 @@ interface RecallKnowledgeModalProps {
     skillOption: RecallSkillOption,
     toldIds?: readonly string[],
     etudeCasterId?:string,
-    automatic?:boolean
+    automatic?:boolean,training?:boolean
   ) => void;
 }
 
@@ -39,7 +40,7 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
   target,
   combatants,
   freeCheck=false,
-  automaticOptionIds=[],ordinaryAvailable=true,
+  allowTraining=false,automaticOptionIds=[],ordinaryAvailable=true,
   tellableAllies=[],
   onCancel,
   onConfirm,
@@ -284,6 +285,10 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
           >
             Cancel
           </button>
+          {!blocked&&allowTraining&&selectedSkill&&selectedSkill.fixedTotal===undefined&&
+            <button type="button" className="px-3 py-2 rounded-md border text-xs" onClick={()=>onConfirm(primaryQuestion,bonusQuestion,selectedSkill,toldIds,etudeCasterId||undefined,false,true)}>
+              Remember Your Training (1◆ · daily)
+            </button>}
           {!blocked&&selectedSkill&&automaticOptionIds.includes(selectedSkill.id)&&<button type="button" onClick={()=>onConfirm(primaryQuestion,bonusQuestion,selectedSkill,toldIds,undefined,true)} className="px-3 py-2 min-h-[40px] rounded-md border border-[#D4A24C] text-[#E5B85C] text-xs font-semibold">Automatic Knowledge (Free)</button>}
           {!blocked && selectedSkill && ordinaryAvailable && (
             <button
