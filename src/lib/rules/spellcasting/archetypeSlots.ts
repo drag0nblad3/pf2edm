@@ -8,7 +8,7 @@ import {getArchetypeSlotsForRankAtLevel} from '../../pf2eClassProgression';
 type Skills=Partial<Record<SkillKey,number>>;
 const skillForTradition:Partial<Record<SpellcasterProfile['tradition'],SkillKey>>={arcane:'arcana',divine:'religion',occult:'occultism',primal:'nature'};
 const breadth:Readonly<Record<string,string>>={Bard:'Occult Breadth',Cleric:'Divine Breadth',Druid:'Primal Breadth',Oracle:'Mysterious Breadth',Sorcerer:'Bloodline Breadth',Witch:"Patron's Breadth",Wizard:'Arcane Breadth'};
-const reviewed=new Set(['Animist','Bard','Cleric','Druid','Magus','Necromancer','Oracle','Psychic','Sorcerer','Witch','Wizard','Eldritch Archer']);
+const reviewed=new Set(['Animist','Bard','Cleric','Druid','Magus','Necromancer','Oracle','Psychic','Sorcerer','Witch','Wizard','Eldritch Archer','Rivethun Involutionist']);
 function acquired(feats:readonly ImportedFeat[],name:string,level:number){
  const source=lookupCompendiumFeat(name);
  if(!source?.sourceId||isDniCompendiumFeat(source))return;
@@ -28,9 +28,10 @@ export function reviewedArchetypeSlots(sc:SpellcasterProfile,feats:readonly Impo
  if(!abilities.includes(sc.ability)||spec.tradition!=='option'&&spec.tradition!=='choice'&&spec.tradition!==sc.tradition)return;
  const skill=skillForTradition[sc.tradition];
  if(!skill)return;
- const base=acquired(feats,'Basic '+name+' Spellcasting',level);
- const expert=base&&acquired(feats,'Expert '+name+' Spellcasting',level);
- const master=expert&&acquired(feats,'Master '+name+' Spellcasting',level);
+ const track=name==='Rivethun Involutionist'?'Rivethun':name;
+ const base=acquired(feats,'Basic '+track+' Spellcasting',level);
+ const expert=base&&acquired(feats,'Expert '+track+' Spellcasting',level);
+ const master=expert&&acquired(feats,'Master '+track+' Spellcasting',level);
  const distinct=(...rows:(ImportedFeat|undefined)[])=>new Set(rows.map(f=>f?.slot)).size===rows.length;
  const basic=!!base&&base.level>dedication!.level&&distinct(dedication,base);
  // Eldritch Archer's pinned expert/master feats require the preceding feat,

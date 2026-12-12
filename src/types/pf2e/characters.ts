@@ -70,6 +70,8 @@ export interface ImportedFeat {
     | 'snagging_strike'
     | 'lunge_strike'
     | 'point_blank_stance'
+    | 'administer_ambient_magic'
+    | 'repel_ambient_magic'
     | 'dueling_parry'
     | 'twin_parry'
     | 'vicious_swing'

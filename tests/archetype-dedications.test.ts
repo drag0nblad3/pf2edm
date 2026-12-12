@@ -73,6 +73,87 @@ const weapon = (sheet: ReturnType<typeof build>, id: string) => sheet.weapons.fi
 import {runClassDedicationCases} from './archetype-class-dedications.cases';
 runClassDedicationCases(build,weapon);
 
+import {resolveExplorationCheck} from '../src/lib/campaignExploration';
+import {groundSenseReaches} from '../src/lib/rules/integration/impreciseGroundSense';
+import {isOffGuardAgainst} from '../src/lib/rules/combat/defensiveGeometry';
+import {explorationTemporaryLores} from '../src/lib/rules/integration/temporaryMutagenSkills';
+import {bestCombatSkillStatistic} from '../src/lib/rules/combat/skillActionContributions';
+{
+ const dancer=build('Fighter',4,{trainedSkills:['performance'],freeArchetypeFeats:['Fan Dancer Dedication','Petal Step'],selectedFeats:['Solo Dancer']});
+ assert.equal(dancer.skills.performance.profRank,4);
+ const actor={...dancer,side:'pc',firstRoundActive:true,conditions:[],x:0,y:0,skills:{performance:10}} as unknown as Combatant;
+ const foe={...actor,side:'enemy' as const,id:'foe',currentHp:25,feats:[],x:1,firstTurnStarted:false};
+ assert.equal(groundSenseReaches(foe,actor,new Map(),30),false);
+ assert.equal(groundSenseReaches(foe,{...actor,feats:[]},new Map(),30),true);
+ assert.equal(isOffGuardAgainst(foe,actor,[actor,foe]).offGuard,true);
+ assert.equal(isOffGuardAgainst(foe,actor,[foe,actor]).offGuard,false);
+ const twirl=build('Fighter',4,{trainedSkills:['performance'],freeArchetypeFeats:['Fan Dancer Dedication'],selectedFeats:['Twirl Through']});
+ assert.equal(bestCombatSkillStatistic({...actor,feats:twirl.feats},'tumble-through','acrobatics',s=>s==='performance'?10:4).skill,'performance');
+ const student=build('Fighter',4,{trainedSkills:['society'],freeArchetypeFeats:['Loremaster Dedication','Quick Study']});
+ const reader=build('Fighter',4,{trainedSkills:['society'],freeArchetypeFeats:['Loremaster Dedication'],selectedFeats:['Orthographic Mastery']});
+ const text={id:'text',label:'Text',description:'Text',skill:'arcana',checkAction:'decipher-writing',dc:16,outcomes:{success:'Read',failure:'Unread'}} as const;
+ assert.equal(resolveExplorationCheck(text,[reader],'auto')?.label,'Loremaster Lore');
+ assert.notEqual(resolveExplorationCheck(text,[student],'auto')?.label,'Loremaster Lore');
+ const daily={quickStudyLore:'Sailing'};
+ assert.ok(explorationTemporaryLores({...student,daily}).some(l=>l.name==='Sailing Lore'&&l.profRank===2));
+ assert.equal(refreshDailyResources(student,daily).quickStudyLore,undefined);
+}
+
+import {resolveEffectSave} from '../src/lib/rules/combat/statistics';
+import {getRecallSkillOptions} from '../src/lib/rules/combat/recallKnowledge';
+import {characterAncestryResistances} from '../src/lib/ancestryHeritageRules';
+import {horizontalLeapDistance} from '../src/lib/rules/combat/jumping';
+import {explorationSkillModifier} from '../src/lib/rules/exploration/untrainedImprovisation';
+import {attemptHazardSearch} from '../src/lib/campaigns/hazardSearch';
+import {createCampaignState} from '../src/data/campaigns/factory';
+import type {ExplorationScene} from '../src/types/pf2e';
+{
+ const pair=(name:string,follow:string,options:Partial<CharacterBuilderDraft>={})=>build('Fighter',4,{
+   trainedSkills:['religion','nature','athletics','diplomacy'],freeArchetypeFeats:[name+' Dedication',follow],...options});
+ const agent=pair('Pathfinder Agent','Careful Explorer',{dedicationChoices:{'Pathfinder Agent Dedication':{skills:['religion']}}});
+ assert.equal(agent.skills.religion.profRank,4);
+ assert.equal(agent.skills.occultism.profRank,0);
+ assert.equal(explorationSkillModifier(agent,'occultism'),agent.attributes.int+4);
+ const pit=createCampaignState().sessions.flatMap(s=>Object.values(s.nodes)).find((n):n is ExplorationScene=>n.type==='exploration'&&!!n.hazardPlacements?.some(h=>h.sourceId==='hazards:OekigjNLNp9XENjx'))!;
+ const scout={...agent,explorationActivity:'Scout' as const};
+ const attempt=(pc:typeof scout)=>attemptHazardSearch(pit,{states:{},flags:[]},[pc],{},pc.id,()=>20);
+ assert.equal(attempt(scout)?.minutes,0);
+ assert.equal(attempt({...scout,feats:scout.feats.filter(f=>f.name!=='Pathfinder Agent Dedication')}),undefined);
+ const mage=pair('Rivethun Involutionist','Basic Rivethun Spellcasting');
+ assert.equal(mage.spellcasters[0].slotsMax[1],1);
+ assert.equal(mage.spellcasters[0].ability,'wis');
+ assert.equal(mage.spellcasters[0].spells.length,2);
+ const attendant=pair('Magaambyan Attendant','Mask Familiar',{dedicationChoices:{'Magaambyan Attendant Dedication':{tradition:'primal'}}});
+ assert.equal(attendant.spellcasters[0].ability,'wis');
+ assert.equal(attendant.companions?.[0].kind,'familiar');
+ const dragon=pair('Dragon Disciple','Scales of the Dragon',{armorId:'unarmored',dedicationChoices:{'Dragon Disciple Dedication':{option:'Red'}}});
+ assert.ok(characterAncestryResistances(dragon).some(r=>r.type==='fire'&&r.value===5));
+ assert.equal(dragon.ac,18+Math.min(3,dragon.attributes.dex));
+ const combatant=(pc:ReturnType<typeof build>)=>({...pc,side:'pc',conditions:[],playerAttributes:pc.attributes,
+   skills:Object.fromEntries(Object.entries(pc.skills).map(([key,row])=>[key,row.modifier]))} as unknown as Combatant);
+ const defender=combatant(dragon);
+ const baseline=resolveEffectSave(defender,'will',[],[],['sleep']).total;
+ assert.equal(resolveEffectSave(defender,'will',['sleep','paralysis']).total,baseline+1);
+ assert.equal(resolveEffectSave(defender,'will',[],[],[],undefined,undefined,undefined,{inflictedConditions:['Paralyzed']}).total,baseline+1);
+ const oath=combatant(pair('Spirit Warrior','Tricksterbane Oath'));
+ const foe={id:'foe',traits:['shapechanger'],recallKnowledgeSkills:['nature']} as Combatant;
+ const recall=(actor:Combatant)=>getRecallSkillOptions(actor,foe).find(o=>o.label==='Nature')!.modifier;
+ assert.equal(recall(oath),recall({...oath,feats:[]})+2);
+ const scholar=combatant(pair('Loremaster','Quick Study',{trainedSkills:['society']}));
+ const dailySubject={...scholar,daily:{quickStudyLore:'Shapechanger'}};
+ const temporary=getRecallSkillOptions(dailySubject,foe).find(o=>o.label==='Shapechanger Lore');
+ assert.equal(temporary?.modifier,scholar.playerAttributes!.int+6);
+ assert.equal(temporary?.dcAdjustment,-2);
+ assert.ok(!getRecallSkillOptions(scholar,foe).some(o=>o.label==='Shapechanger Lore'));
+ const winged=pair('Winged Warrior','Battering Wings');
+ assert.ok(winged.weapons.some(w=>w.name==='Wing'&&w.damageDie===4));
+ assert.equal(horizontalLeapDistance({...winged,side:'pc',conditions:[],speedFt:15} as unknown as Combatant),15);
+ const warrior=pair('Spirit Warrior','Sacred Wilds Oath');
+ assert.ok(weapon(warrior,'fist').traits.includes('Parry'));
+ assert.equal(weapon(warrior,'fist').damageDie,6);
+ assert.equal(pair('Blessed One','Blessed Sacrifice').focusPointsMax,2);
+}
+
 // Sentinel: untrained armor becomes trained; class armor is not changed.
 {
   const plain = build('Wizard', 2, { armorId: 'breastplate' }, ['Sentinel Dedication']);

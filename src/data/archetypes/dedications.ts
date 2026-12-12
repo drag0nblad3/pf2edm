@@ -29,7 +29,8 @@ export type DedicationSkillGrant =
   /** Trained in this skill, or expert if you were already trained. */
   | { kind: 'trainOrExpert'; skill: SkillKey }
   /** Choose one of these: trained, or expert if already trained. */
-  | { kind: 'trainOrExpertOneOf'; options: SkillKey[] };
+  | { kind: 'trainOrExpertAny' }
+  | { kind: 'trainOrExpertOneOf'; options: SkillKey[]; preferUntrained?: boolean };
 
 export interface DedicationOption {
   name: string;
@@ -46,6 +47,7 @@ export interface DedicationSpellcasting {
   ability: AttributeKey | AttributeKey[];
   /** Cantrips you know (repertoire, spellbook, familiar or dirge). */
   cantripsKnown: number;
+  traditionAbilities?: Partial<Record<SpellTradition,AttributeKey>>;
   /** Prepared casters: cantrips prepared each day. */
   cantripsPrepared?: number;
   /** Skip if you already cast spells from spell slots (Eldritch Archer). */
@@ -66,6 +68,7 @@ export interface DedicationDefinition {
   summary: string;
   skills?: DedicationSkillGrant[];
   lores?: string[];
+  upgradeKnownLore?: boolean;
   /** 'light': trained in light armor. 'sentinel': light and medium, or heavy if already trained in both. */
   armor?: 'light' | 'sentinel';
   martialWeapons?: boolean;
@@ -172,7 +175,106 @@ const SWASHBUCKLER_STYLES: DedicationOption[] = [
 const PC1 = 'Pathfinder Player Core';
 const PC2 = 'Pathfinder Player Core 2';
 
+export const DRAGON_RESISTANCES: Readonly<Record<string,string>> = {
+  Black:'acid', Copper:'acid', Blue:'electricity', Bronze:'electricity', Cloud:'electricity',
+  Brass:'fire', Gold:'fire', Red:'fire', Green:'poison', Silver:'cold', White:'cold',
+};
+
 export const DEDICATIONS: DedicationDefinition[] = [
+  {
+    name: 'Pathfinder Agent Dedication', foundryId: 'QnB5ArlO4wlRXQ2E', source: "Pathfinder Lost Omens World Guide", level: 2, group: 'skill',
+    summary: "Train a skill or advance it to expert. Gain Pathfinder Society Lore, level proficiency on untrained checks and wayfinder access.",
+    skills: [{ kind: 'trainOrExpertAny' }], lores: ['Pathfinder Society Lore'], upgradeKnownLore: true,
+  },
+  {
+    name: 'Scrollmaster Dedication', foundryId: 'uhfZtjbfJ8pZIWrF', source: "Pathfinder Lost Omens Character Guide", level: 6, group: 'skill',
+    summary: "Recall recent key facts and improve Thorough Reports.",
+    manual: ['Remember prominent facts for 24 hours. Apply +2 circumstance to recall prior details and +4 for expert Thorough Reports.'],
+  },
+  {
+    name: 'Spellmaster Dedication', foundryId: 'vuApM8xHOZs4o6oS', source: "Pathfinder Lost Omens Character Guide", level: 6, group: 'magic',
+    summary: "+2 circumstance to trained Identify Magic checks. Wayfinder Resonance Tinkerer can be changed daily.",
+    manual: ['Change the wayfinder cantrip at daily preparations.'],
+  },
+  {
+    name: 'Swordmaster Dedication', foundryId: 'SHpVHkPxtQggD9Cf', source: "Pathfinder Lost Omens Character Guide", level: 6, group: 'martial',
+    summary: "+2 circumstance to Reflex DC against Disarm and improved Deft Cooperation on critical Aid.",
+    manual: ['Apply the improved Aid benefit when eligible.'],
+  },
+  {
+    name: 'Venture-Gossip Dedication', foundryId: 'bdo2ubH7XAs7eG9m', source: "Paizo Blog: Foolish Housekeeping and Other Articles", level: 4, group: 'skill',
+    summary: "Maintain a secret tabloid identity and gain Tell Me More.",
+    grants: ['Tell Me More'], manual: ['Choose a social skill for your identity DC of 20 plus proficiency.'],
+  },
+  {
+    name: 'Dragon Disciple Dedication', foundryId: 'oo34CloLefFRi72w', source: "Pathfinder Advanced Player's Guide", level: 2, group: 'magic',
+    summary: "Gain resistance equal to half your level for your chosen dragon and trained arcane attacks and DCs.",
+    option: { label: 'Dragon', choices: opt(Object.keys(DRAGON_RESISTANCES)) },
+    manual: ['Track arcane proficiency and match a draconic bloodline if applicable.'],
+  },
+  {
+    name: 'Magaambyan Attendant Dedication', foundryId: 'ZhToff996PnTESwb', source: "Pathfinder Lost Omens Character Guide", level: 2, group: 'magic',
+    summary: "Choose a branch, improve Arcana or Nature and learn one arcane or primal cantrip.",
+    option: { label: 'Branch', choices: opt(['Cascade Bearers','Emerald Boughs','Rain-Scribes','Tempest-Sun Mages','Uzunjati']) },
+    skills: [{ kind: 'trainOrExpertOneOf', options: ['arcana','nature'] }],
+    spellcasting: { tradition: 'choice', traditionAbilities: { arcane:'int', primal:'wis' }, ability:'int', castingType:'spontaneous', cantripsKnown:1 },
+  },
+  {
+    name: 'Halcyon Speaker Dedication', foundryId: '7fU6e3HIT4NvwLYa', source: "Pathfinder Lost Omens Character Guide", level: 6, group: 'magic',
+    summary: "Two halcyon cantrips, two rank 1 halcyon spells and one rank 1 halcyon slot.",
+    manual: ['Track halcyon selections and shared arcane and primal casting manually.'],
+  },
+  {
+    name: 'Ostilli Host Dedication', foundryId: 'RxDq7SB7a97EMJbW', source: "Pathfinder Howl of the Wild", level: 2, group: 'magic',
+    summary: "Bond with an ostilli, improve Ostilli Lore and gain two ambient magic actions.",
+    lores: ['Ostilli Lore'], upgradeKnownLore: true, grants: ['Spit Ambient Magic','Repel Ambient Magic'],
+  },
+  {
+    name: 'Rivethun Emissary Dedication', foundryId: 'H8w717IWBRyg8ugO', source: "Pathfinder Lost Omens Divine Mysteries", level: 2, group: 'magic',
+    summary: "Expert in Diplomacy and Religion. Bond with Spirit and Entreat Spirit.",
+    skills: [{ kind:'expert', skill:'diplomacy' }, { kind:'expert', skill:'religion' }],
+    grants: ['Bond with Spirit'], focusSpells: { names:['Entreat Spirit'], tradition:'divine', ability:'wis' },
+  },
+  {
+    name: 'Rivethun Invoker Dedication', foundryId: 'U3W2T3kOWPdMt3Rv', source: "Pathfinder Lost Omens Divine Mysteries", level: 2, group: 'martial',
+    summary: "Expert in Athletics and Religion. Gain Diehard and Enter Spirit Trance.",
+    skills: [{ kind:'expert', skill:'athletics' }, { kind:'expert', skill:'religion' }],
+    grants: ['Diehard','Enter Spirit Trance'],
+  },
+  {
+    name: 'Rivethun Involutionist Dedication', foundryId: 'uiX2xS6vTBRBjxdA', source: "Pathfinder Lost Omens Divine Mysteries", level: 2, group: 'magic',
+    summary: "Expert in Nature and Religion. Gain two divine cantrips using Wisdom.",
+    skills: [{ kind:'expert', skill:'nature' }, { kind:'expert', skill:'religion' }],
+    spellcasting: { tradition:'divine', ability:'wis', castingType:'spontaneous', cantripsKnown:2 },
+  },
+  {
+    name: 'Student of Perfection Dedication', foundryId: 'eHjqNXgylSuvA887', source: "Pathfinder Lost Omens World Guide", level: 2, group: 'martial',
+    summary: "Improve Acrobatics or Athletics and Warfare Lore. Learn occult Inner Upheaval.",
+    skills: [{ kind:'trainOrExpertOneOf', options:['acrobatics','athletics'] }], lores:['Warfare Lore'], upgradeKnownLore:true,
+    grants:['Qi Spells'], focusSpells:{ names:['Inner Upheaval'], tradition:'occult', ability:'wis' },
+  },
+  {
+    name: 'Jalmeri Heavenseeker Dedication', foundryId: 'Ze9vb0wlRmWWqnXC', source: "Pathfinder Lost Omens Impossible Lands", level: 4, group: 'martial',
+    summary: "Train Acrobatics or Occultism, or improve one if both trained. Gain Qi Spells.",
+    skills: [{ kind:'trainOrExpertOneOf', options:['acrobatics','occultism'], preferUntrained:true }],
+    grants:['Qi Spells'], option:{ label:'Qi spell', choices:opt(['Inner Upheaval','Qi Rush']) },
+    manual:['If you already have Qi Spells, you may instead choose a level 1 monk feat.'],
+  },
+  {
+    name: 'Spirit Warrior Dedication', foundryId: 'lxfVXvlOK8id3MqA', source: "Pathfinder Lost Omens Tian Xia Character Guide", level: 2, group: 'martial',
+    summary: "Your fist gains parry and deals 1d6. Lethal unarmed attacks take no penalty. Gain Overwhelming Combination.",
+    fistD6:true, lethalUnarmed:true, grants:['Overwhelming Combination'],
+  },
+  {
+    name: 'Stalwart Defender Dedication', foundryId: '6pDM5AjDpoXFwzXH', source: "Pathfinder Lost Omens Highhelm", level: 2, group: 'martial',
+    summary: "Gain Tenacious Stance while armored.",
+    grants:['Tenacious Stance'],
+  },
+  {
+    name: 'Winged Warrior Dedication', foundryId: 'c3JnbVKag8I19OA1', source: "Pathfinder Howl of the Wild", level: 2, group: 'martial',
+    summary: "Extend horizontal Leaps by 10 feet up to Speed. Permanent wing flight increases by 5 feet.",
+    manual:['Confirm permanent wings and adjust permanent wing flight speed.'],
+  },
   // ---------------------------------------------------------------- Class (multiclass) dedications
   {
     name: 'Alchemist Dedication', foundryId: 'CJMkxlxHiHZQYDCz', source: PC2, level: 2, group: 'class', className: 'Alchemist',
@@ -442,6 +544,17 @@ export const DEDICATIONS: DedicationDefinition[] = [
 
   // ---------------------------------------------------------------- Skill
   {
+    name: 'Fan Dancer Dedication', foundryId: 'KXPPwGmoKsMa6Ytg', source: 'Pathfinder Lost Omens Tian Xia Character Guide', level: 2, group: 'skill',
+    summary: 'Expert in Performance (master at 7th, legendary at 15th). Manually resolve a fan Feint with the air trait and a 10-foot Stride before or after.',
+    skills: [{ kind: 'expert', skill: 'performance', masterAt: 7, legendaryAt: 15 }],
+  },
+  {
+    name: 'Loremaster Dedication', foundryId: 'lyD6eXl4wc7Pq61q', source: "Pathfinder Advanced Player's Guide", level: 2, group: 'skill',
+    summary: 'Trained in Loremaster Lore for Recall Knowledge on any topic.',
+    lores: ['Loremaster Lore'],
+    manual: ['Ignore Enigma Muse for Loremaster additional feats.'],
+  },
+  {
     name: 'Acrobat Dedication', foundryId: 'aFygWxgSv82WyCsl', source: PC2, level: 2, group: 'skill',
     summary: 'Expert in Acrobatics (master at 7th, legendary at 15th); critical Tumble Through ignores the enemy\'s difficult terrain.',
     skills: [{ kind: 'expert', skill: 'acrobatics', masterAt: 7, legendaryAt: 15 }],
@@ -533,6 +646,14 @@ export function findDedication(name: string): DedicationDefinition | undefined {
 
 /** Short rules summaries for granted abilities that aren't feats in the compendium. */
 export const GRANTED_ABILITY_NOTES: Record<string, { actions: 1 | 2 | 3 | 'reaction' | 'free' | 'passive'; summary: string }> = {
+  'Tell Me More': { actions: 2, summary: "Manual. Outside combat, roll twice and keep the better influence result against a creature sharing your language." },
+  'Tenacious Stance': { actions: 1, summary: "Manual. Armor required. Gain half level temporary HP and +2 circumstance to Shove and Trip DCs. Apply full armor penalties. Lose remaining stance HP on exit and wait 1 minute to gain them again." },
+  'Overwhelming Combination': { actions: 1, summary: "Manual. Strike once with a one-handed, agile or finesse melee weapon and once with your fist against the same foe. Apply MAP normally and combine hits for resistance and weakness." },
+  'Bond with Spirit': { actions: 'passive', summary: "Manual. Spend 10 minutes bonding with nearby friendly willing creature or current terrain. Ends beyond 1 mile, on replacement or at daily preparations." },
+  'Enter Spirit Trance': { actions: 1, summary: "Manual. For 1 minute gain level plus Con temporary HP, +1 status to Fortitude and Will, and +1 spirit damage on melee Strikes. Dismissal or unconsciousness ends it." },
+  'Repel Ambient Magic': { actions: 1, summary: "Until next turn gain +1 circumstance to AC and saves against the next targeted magical attack, cantrip or spell. Increase to +2 at level 12." },
+  'Spit Ambient Magic': { actions: 1, summary: "Manual. Once per round, 30 feet. Basic Reflex against higher class or spell DC, 1d6 piercing plus 1d6 at 6th and every four levels thereafter." },
+  'Administer Ambient Magic': { actions: 1, summary: "Once per hour heal 2d4 per four levels and immediately check persistent bleed recovery at DC 10." },
   'Rage': { actions: 1, summary: 'Rage for 1 minute: temp HP equal to your level + Con, +2 melee damage; concentrate actions are restricted.' },
   'Powerful Fist': { actions: 'passive', summary: 'Fists deal 1d6 and you take no penalty for lethal attacks with them.' },
   'Hunt Prey': { actions: 1, summary: 'Designate a creature you can see or hear as your prey.' },

@@ -1,3 +1,5 @@
+import {repelSource} from './armedDefense';
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import type {Combatant} from '../../../types/pf2e';
 import type {RuleIssue} from '../core/contracts';
 import {canStandInFootprint,hasCondition,isShieldBroken} from '../../combatEngine';
@@ -53,6 +55,12 @@ export function conditionTransitionWeapon(actor:Combatant,actionId:string){
  return actionId===DUELING_PARRY?duelingParryWeapon(actor)?.id:undefined;
 }
 export function actionIssues(state:readonly Combatant[],actionId:string,id:string):RuleIssue[]{
+  if(actionId===repelSource.id){
+    const actor=actorFor(state,id);
+    if(!actor||!ownedArchetypeGrant(actor,'ostilli')||hasCondition(actor,repelSource.name)||hasCondition(actor,'Fleeing')||hasCondition(actor,'Confused')||
+      combatActionRestrictions(actor,{id:actionId,traits:['concentrate']}).length)
+      return [{code:'repel-unavailable',ruleId:actionId,source:repelSource,message:'Requires an Ostilli Host able to concentrate without an active ward.'}];
+  }
   if(actionId===KIP_UP){
     const actor=actorFor(state,id);
     if(!actor||actor.side!=='pc'||!skillFreeActionAvailable(actor,actionId))return [{code:'skill-free-action-unavailable',ruleId:actionId,source:kipUpSource,message:'Owned Kip Up and master Acrobatics required'}];

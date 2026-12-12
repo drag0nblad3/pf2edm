@@ -1,3 +1,5 @@
+import {DRAGON_RESISTANCES} from '../data/archetypes/dedications';
+import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import { draconicResistance } from './versatileHeritageChoices';
 import {elfAtavismHeritage} from './versatileHeritageChoices';
 import {versatileHeritage,versatileHeritageAllowed} from '../data/characterBuilder/versatileHeritages';
@@ -224,5 +226,9 @@ export function heritageSeekModifiers(actor:HeritageActor&Partial<Pick<Combatant
 /** Source-owned ancestry and heritage resistances, shared by roster and encounter. */
 export function characterAncestryResistances(pc:Pick<CharacterSheet,'ancestry'|'heritage'|'level'|'feats'|'versatileChoices'>):NonNullable<Combatant['resistances']>{
  const dragon=draconicResistance(pc.heritage,pc.feats,pc.versatileChoices,pc.level);
- return [...ancestryHeritageResistances(pc),...(dragon?[dragon]:[])];
+ const owner={...pc,side:'pc'};
+ const choice=ownedArchetypeGrant(owner,'dragonDisciple')?.feat.extra?.match(/^Dragon: ([A-Za-z]+)$/)?.[1];
+ const type=choice&&Object.hasOwn(DRAGON_RESISTANCES,choice)?DRAGON_RESISTANCES[choice]:undefined;
+ const value=Math.floor(pc.level/2)+(ownedArchetypeGrant(owner,'scales')?3:0);
+ return [...ancestryHeritageResistances(pc),...(dragon?[dragon]:[]),...(type?[{type,value}]:[])];
 }

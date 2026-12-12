@@ -46,6 +46,7 @@ export type ConditionName =
   | 'Wounded'
   | 'Persistent Damage'
   | 'Shield Raised'
+  | 'Repel Ambient Magic'
   | 'Dueling Parry'
   | 'Twin Parry'
   | 'Cursebound'

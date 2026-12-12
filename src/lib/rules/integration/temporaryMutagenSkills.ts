@@ -1,3 +1,4 @@
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import type {CharacterSheet,Combatant,ConditionInstance,ConsumableItem,SkillKey} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
 import {applyDegreeAdjustments,type DegreeAdjustment} from '../resolution/checks';
@@ -155,11 +156,29 @@ export function projectTemporaryLores(owner:LoreOwner):Lore[]{
  const next={...original,modifier:projected.base,profRank:projected.rank};
  return matching.length?raw.map(l=>l===original?next:l):[...raw,next];
 }
-export function combatTemporaryLores(actor:Pick<Combatant,'id'|'sourceCharacterId'|'level'|'lores'|'conditions'|'playerAttributes'>){
- return projectTemporaryLores({recipientId:actor.sourceCharacterId??actor.id,level:actor.level,intelligence:actor.playerAttributes?.int,lores:actor.lores??[],conditions:actor.conditions??[]});
+type DailyLoreOwner=Pick<Combatant,'level'|'feats'|'daily'|'side'>;
+/** Daily training belongs to check projections only. Preserve higher ranks
+ * and reject ambiguous duplicates rather than adding a second statistic. */
+function dailyLoreProjection(actor:DailyLoreOwner,lores:Lore[],intelligence:number|undefined):Lore[]{
+ const raw=actor.daily?.quickStudyLore;
+ if(typeof raw!=='string'||raw.length>70||!Number.isSafeInteger(intelligence)||!ownedArchetypeGrant(actor,'quickStudy'))return lores;
+ const subject=mutagenLoreSubject(raw);
+ if(!subject||subject==='loremaster')return lores;
+ const matches=lores.filter(l=>mutagenLoreSubject(l.name)===subject);
+ if(matches.length>1||matches.length===1&&matches[0].profRank!==0)return lores;
+ const name=matches[0]?.name??raw.trim().replace(/^lore[: ]+/i,'').replace(/\s+lore$/i,'').trim()+' Lore';
+ const trained={name,modifier:actor.level+2+intelligence!,profRank:2 as const};
+ return matches.length?lores.map(l=>l===matches[0]?trained:l):[...lores,trained];
+}
+export function combatTemporaryLores(actor:Pick<Combatant,'id'|'sourceCharacterId'|'level'|'lores'|'conditions'|'playerAttributes'>&DailyLoreOwner){
+ const intelligence=actor.playerAttributes?.int;
+ const lores=projectTemporaryLores({recipientId:actor.sourceCharacterId??actor.id,level:actor.level,intelligence,lores:actor.lores??[],conditions:actor.conditions??[]});
+ return dailyLoreProjection(actor,lores,intelligence);
 }
 export function explorationTemporaryLores(actor:CharacterSheet){
- return projectTemporaryLores({recipientId:actor.id,level:actor.level,intelligence:actor.attributes?.int,lores:actor.lores??[],conditions:actor.persistentConditions??[]});
+ const intelligence=actor.attributes?.int;
+ const lores=projectTemporaryLores({recipientId:actor.id,level:actor.level,intelligence,lores:actor.lores??[],conditions:actor.persistentConditions??[]});
+ return dailyLoreProjection({side:'pc',level:actor.level,feats:actor.feats,daily:actor.daily},lores,intelligence);
 }
 
 /** Read effective ranks only at action/statistic consumers, never builder

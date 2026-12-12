@@ -1,3 +1,5 @@
+import {administerRequest} from './recoveryActions';
+import {repelRequest} from './armedDefense';
 import {handleAdditionalClassAction} from './boardAdditionalClassActions';
 import {ownsSpellshape,type SpellshapeMode} from '../spellcasting/wizardSpellshape';
 import {battleMedicineRequest,ownsNativeBattleMedicine} from './nativeBattleMedicine';
@@ -183,6 +185,14 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
     }
     if(key==='twin_parry'){
       if(canPay(activeCombatant,1))dispatchBoardTransaction(twinParryRequest('board:twin-parry:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
+      return;
+    }
+    if(key==='administer_ambient_magic'){
+      if(canPay(activeCombatant,1))dispatchBoardTransaction(administerRequest('board:pulse:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
+      return;
+    }
+    if(key==='repel_ambient_magic'){
+      if(canPay(activeCombatant,1))dispatchBoardTransaction(repelRequest('board:repel:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
       return;
     }
     if(key==='dueling_parry'){
