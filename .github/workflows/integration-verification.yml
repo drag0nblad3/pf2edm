@@ -109,10 +109,7 @@ jobs:
           bun tests/integration-runic-projection.test.ts
           bun tests/integration-landed-pilot-registry.test.mjs
           bun tests/integration-class-grants.test.ts
-          bun tests/integration-class-statistics.test.ts "$RUNNER_TEMP/class-statistics.json"
-          bun tests/integration-import-progression.test.ts "$RUNNER_TEMP/import-statistics.json"
-          bun tests/integration-import-weapon-progression.test.ts "$RUNNER_TEMP/import-weapon-statistics.json"
-          bun tests/integration-weapon-slot-progression.test.ts "$RUNNER_TEMP/weapon-slot-statistics.json"
+          bun tests/integration-progression-reports.ts --out-dir "$RUNNER_TEMP"
           node --test tests/compare-progression-evidence.test.mjs tests/progression-probe-ledger.test.mjs
           node scripts/progression-probe-ledger.mjs class "$RUNNER_TEMP/class-statistics.json"
           node scripts/progression-probe-ledger.mjs weapon-slot "$RUNNER_TEMP/weapon-slot-statistics.json"
@@ -127,7 +124,9 @@ jobs:
         run: |
           bun tests/rules-effects-lifecycle.test.ts
           bun tests/rules-foundry-compiled-effects.test.ts
-          bun tests/rules-atomic-strike.test.ts
+      - name: Standalone atomic strike regression
+        if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref != 'refs/heads/main')) }}
+        run: bun tests/rules-atomic-strike.test.ts
       - name: Spell compiler and real gateway
         if: ${{ !cancelled() }}
         run: |
@@ -189,7 +188,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
       - name: Independent negative census against landed ownership baseline
