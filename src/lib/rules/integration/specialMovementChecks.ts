@@ -11,7 +11,7 @@ import type {MovementPath,MovementPoint} from './movementWindows';
 import type {GroundGeometry} from './groundMovement';
 import {movementMode} from './basicCombatRegistry';
 import {dieRollerFromRandom,evaluateCheckDegree} from '../resolution/checks';
-import {resolveCombatSkillCheck,getEffectiveSave,getEffectiveAC,resolveCombatPerceptionDC} from '../combat/statistics';
+import {resolveCombatSkillCheck,tumbleThroughDC,getEffectiveAC,resolveCombatPerceptionDC} from '../combat/statistics';
 import {getTargetVisibilityState} from '../combat/visibility';
 import {footprintsOverlap,canTransitCreature} from '../combat/gridGeometry';
 import {guidanceBonus,consumeGuidance,stylishBonus,panacheAfterBravado} from '../../playerRules';
@@ -52,7 +52,7 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  const tumble=mode==='tumble'&&foe&&!footprintsOverlap({...actor,...from},foe);
  const climb=mode==='climb'&&index===1&&constructClimbSpeed(actor)===undefined;
  if(!tumble&&!climb)return result();
- const skill=tumble?'acrobatics':'athletics',dc=tumble?10+getEffectiveSave(foe!,'reflex'):climbDc;
+ const skill=tumble?'acrobatics':'athletics',dc=tumble?tumbleThroughDC(foe!):climbDc;
  const assured=i.action.context.facts['movement.assured']===true;
  const speed=climb?movementAllowanceFt(actor,state,'stride'):0;
  // Ordinary modeled surfaces do not require a check from a creature with an acquired climb Speed.

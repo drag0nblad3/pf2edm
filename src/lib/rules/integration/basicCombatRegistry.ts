@@ -1,3 +1,4 @@
+import {TUNNEL_WALL} from './fighterStances';
 import {tranceActions} from './spiritTrance';
 import {administerDefinition} from './recoveryActions';
 import {repelSource} from './armedDefense';
@@ -87,6 +88,9 @@ const definition: ActionDefinition = {
 };
 export const registry = new RuleRegistry();
 registry.registerAction(definition);
+registry.registerAction({...definition,id:TUNNEL_WALL,source:{kind:'feat',id:TUNNEL_WALL,name:'Tunnel Wall'},
+ costs:[{id:TUNNEL_WALL+':cost',resource:'actions',amount:1}],
+ effects:[conditionTransition(TUNNEL_WALL+':shield',{operation:'apply',name:'Shield Raised',rounds:1})]});
 registry.registerAction(constructFirstAidDefinition);
 for(const command of minionCommandDefinitions)registry.registerAction(command);
 registry.registerAction(weaponParryDefinition);

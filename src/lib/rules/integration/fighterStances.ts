@@ -1,3 +1,4 @@
+import {hasActionGrant} from '../imports/actionGrants';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {expireCombatTemporaryHp} from './combatTemporaryHp';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
@@ -27,6 +28,11 @@ export function everstandRequirements(actor:Combatant):boolean{
 export function everstandPlan(actor:Combatant,inEncounter:boolean){
  const acquired=actor.side==='pc'&&!!actor.feats?.some(f=>f.name.trim().toLowerCase()==='everstand stance'&&f.level<=actor.level);
  return enterStance(actor.stanceState??{},EVERSTAND_STANCE,[EVERSTAND_STANCE],actor.stanceTurnSequence??0,inEncounter,acquired&&everstandRequirements(actor));
+}
+export const TUNNEL_WALL='feats:zxlbMEaXglMVsLpQ';
+export function tunnelWallAvailable(a:Combatant){
+ return tenaciousActive(a)&&!!ownedArchetypeGrant(a,'tunnelWall')&&hasActionGrant(a,'reaction:shield-block')&&
+   !a.conditions.some(c=>c.name==='Shield Raised'||c.name==='Tunnel Wall');
 }
 export const TENACIOUS='actions:5HZ4cYDowUw2oUbZ';
 export const tenaciousSource={id:TENACIOUS,kind:'feat',name:'Tenacious Stance'} as const;

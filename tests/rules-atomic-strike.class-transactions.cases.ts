@@ -367,3 +367,44 @@ import {maneuverDefenseDC} from '../src/lib/rules/combat/statistics';
  assert.equal(again.stanceState?.active?.id,TENACIOUS);
  assert.equal(again.tempHp,0);
 }
+import {TUNNEL_WALL} from '../src/lib/rules/integration/fighterStances';
+import {tumbleThroughDC} from '../src/lib/rules/combat/statistics';
+import {blocker as shieldOwner} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import {createDamageWindows,NativeDamageWindow} from '../src/lib/rules/integration/nativeDamageWindows';
+import {resolveNativeSaveResponses,applyNativeSaveResponses,saveResponseData,saveResponsePossible} from '../src/lib/rules/integration/nativeSaveResponses';
+{
+ const defender=(follow:string):Combatant=>{
+  const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',4),selectedFeats:[],freeArchetypeFeats:['Stalwart Defender Dedication',follow]});
+  return {...hero,className:'Fighter',level:4,feats:sheet.feats,playerAttributes:sheet.attributes,wearingArmor:true,
+   armorCheck:{sourceId:'armor',strength:3,checkPenalty:-2,speedPenalty:-5,flexible:false,noisy:false},
+   stanceState:{active:{id:TENACIOUS,effectIds:[TENACIOUS]}},saves:{reflex:5,fortitude:5,will:5},
+   shield:shieldOwner.shield,shieldHeld:true,hasShieldBlock:true};
+ };
+ const wall=defender('Tunnel Wall');
+ const raise=(a:Combatant)=>dispatchCombatAction(initialCombatantSnapshot([a]),{id:'wall',actorId:a.id,actionId:TUNNEL_WALL,targetIds:[]},0,turnFixture,rng);
+ assert.equal(raise({...wall,stanceState:undefined}).snapshot.revision,0);
+ assert.equal(raise({...wall,shieldHeld:false}).snapshot.revision,0);
+ const guarded=raise(wall).snapshot.state[0];
+ assert.ok(guarded.conditions.some(c=>c.name==='Shield Raised'));
+ assert.equal(guarded.actionsRemaining,2);
+ assert.equal(tumbleThroughDC(guarded),19);
+ assert.equal(tumbleThroughDC(tickConditionDurations([guarded],[guarded.id],'start').combatants[0]),15);
+ const singer=defender('Stalwart Song');
+ const fear={save:'will' as const,traits:['fear'],magical:false};
+ assert.equal(saveResponsePossible(singer,{...fear,traits:[]}),false);
+ assert.equal(saveResponsePossible({...singer,stanceState:undefined},fear),false);
+ const request={id:'fear',actorId:'enemy',actionId:'fear',targetIds:[singer.id]};
+ const roll=(choices:Parameters<typeof createDamageWindows>[1])=>resolveNativeSaveResponses(singer,fear,
+  (a,natural,extra)=>({natural,rollTotal:natural+resolveEffectSave(a,'will',fear.traits,[...extra]).total,dc:17,degree:'success' as const}),
+  ()=>10,createDamageWindows(request,choices),true);
+ let prompt:NativeDamageWindow|undefined;
+ try{roll([]);}catch(e){if(!(e instanceof NativeDamageWindow))throw e;prompt=e;}
+ assert.ok(prompt);
+ assert.equal(prompt.choice.actionId,'reaction:stalwart-song');
+ const result=roll([{windowId:prompt.event.id,choiceId:prompt.choice.id}]);
+ assert.equal(result.rollTotal,17);
+ const data=saveResponseData(result);
+ const paid=applyNativeSaveResponses([singer],singer.id,fear,data,true);
+ assert.equal(paid[0].reactionAvailable,false);
+ assert.throws(()=>applyNativeSaveResponses(paid,singer.id,fear,data,true));
+}

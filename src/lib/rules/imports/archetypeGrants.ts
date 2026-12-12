@@ -12,6 +12,8 @@ const loremaster={id:'feats:lyD6eXl4wc7Pq61q',name:'Loremaster Dedication',level
 const fanDancer={id:'feats:KXPPwGmoKsMa6Ytg',name:'Fan Dancer Dedication',level:2};
 const pathfinderAgent={id:'feats:QnB5ArlO4wlRXQ2E',name:'Pathfinder Agent Dedication',level:2};
 const grants={
+ tunnelWall:{root:{id:'feats:6pDM5AjDpoXFwzXH',name:'Stalwart Defender Dedication',level:2},feat:{id:'feats:zxlbMEaXglMVsLpQ',name:'Tunnel Wall',level:4}},
+ stalwartSong:{root:{id:'feats:6pDM5AjDpoXFwzXH',name:'Stalwart Defender Dedication',level:2},feat:{id:'feats:UPgxAYArllEBcuGS',name:'Stalwart Song',level:4}},
  stalwart:{feat:{id:'feats:6pDM5AjDpoXFwzXH',name:'Stalwart Defender Dedication',level:2}},
  invoker:{feat:{id:'feats:U3W2T3kOWPdMt3Rv',name:'Rivethun Invoker Dedication',level:2}},
  invokeOffense:{root:{id:'feats:U3W2T3kOWPdMt3Rv',name:'Rivethun Invoker Dedication',level:2},feat:{id:'feats:EEtezGRTZSHayQDR',name:'Invoke Offense',level:4}},

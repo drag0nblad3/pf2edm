@@ -1,3 +1,4 @@
+import {TUNNEL_WALL} from './fighterStances';
 import {tranceActions,bindTranceAction} from './spiritTrance';
 import {repelSource} from './armedDefense';
 import {ownsRecovery,recoveryFormula,applyRecoveryChange,ADMINISTER_AMBIENT,RECOVERY_CHECK,USE_INTERVAL} from './recoveryActions';
@@ -231,6 +232,8 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
           throw Error('Condition transition owner unavailable');
         const next=bindTranceAction(applyConditionTransition(c,change,id=>registry.action(id),conditionTransitionWeapon),actionId,change.id);
         // Preserve the existing immediate-action eligibility for Devoted Guardian.
+        if(actionId===TUNNEL_WALL)return {...next,lastRaiseShieldAction:true,conditions:[...next.conditions,
+          {name:'Tunnel Wall',sourceId:TUNNEL_WALL,applicationId:change.id,expiresOnId:c.id,expiresAt:'start',durationRounds:1}]};
         return actionId===RAISE_SHIELD?{...next,lastRaiseShieldAction:true}:next;
       }
       default: throw Error('Unsupported pilot mutation ' + change.type);
@@ -241,7 +244,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
 export function validateBasicAction(state:Readonly<Combatant[]>,action:PreparedAction,geometry?:GroundGeometry):RuleIssue[]{
     const actor = actorFor(state, action.context.actorId);
     const errors = actionIssues(state, action.definition.id, action.context.actorId);
-    if((action.definition.id===repelSource.id||tranceActions.some(d=>d.id===action.definition.id))&&geometry?.strike?.turnOwnerId!==action.context.actorId)
+    if((action.definition.id===TUNNEL_WALL||action.definition.id===repelSource.id||tranceActions.some(d=>d.id===action.definition.id))&&geometry?.strike?.turnOwnerId!==action.context.actorId)
       errors.push({code:'wrong-turn',ruleId:action.definition.id,message:'This action requires your turn'});
     if(actor&&isPrototypeConstruct(actor)&&(!actsOnOwnerTurn(actor,geometry?.strike?.turnOwnerId)||!constructDebitAllowed(state,actor,action.costs[0]?.amount??0,action.definition.id)))errors.push({code:'construct-action-restricted',ruleId:action.definition.id,message:'Construct must be commanded or spend its autonomous Stride/Strike allowance on its owner’s turn'});
     if(action.definition.id===EXPLODE){const issue=explodeIssue(state,action.context.actorId,action.context.targetIds,geometry?.strike);if(issue)errors.push({code:'explode-unavailable',ruleId:EXPLODE,message:issue});}
