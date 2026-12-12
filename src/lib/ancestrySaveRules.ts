@@ -42,6 +42,12 @@ const grants:readonly ScopedSaveGrant[]=[
  {feat:'Blast Resistance',sourceId:'feats:3fLfHrJbMy2ayLMQ',trait:'dwarf',minimumLevel:5,traits:[],upgrade:true,upgradeInflicts:['dazzled','deafened']},
  {feat:'Ancestral Suspicion',sourceId:'feats:scNrNhnGTgPIzoj7',trait:'elf',minimumLevel:5,traits:[],inflicts:['controlled'],bonus:2,upgrade:true,upgradeInflicts:['controlled']},
  {feat:'Unfettered Halfling',sourceId:'feats:uuD8Z9jUG61GmenX',trait:'halfling',minimumLevel:1,traits:[],upgrade:true,upgradeInflicts:['grabbed','immobilized','restrained']},
+ {feat:'Stone Face',sourceId:'feats:Nn80wBZYJZxcuKsJ',trait:'hobgoblin',minimumLevel:1,traits:['fear'],bonus:1},
+ {feat:'Animalistic Resistance',sourceId:'feats:CnKc1kBejFV5gWtN',trait:'beastkin',minimumLevel:5,traits:['disease','poison'],bonus:2},
+ {feat:'Everflowing Revelry',sourceId:'feats:GfxeOGzljLUZWOZh',trait:'faun',minimumLevel:1,traits:[],inflicts:['sickened'],bonus:2},
+ {feat:'Elven Verve',sourceId:'feats:eD3KZJV8ACLt2xns',trait:'elf',minimumLevel:1,traits:[],inflicts:['immobilized','paralyzed','slowed'],bonus:1},
+ {feat:'Proteankin',sourceId:'feats:gNFPwTHDygxdf9pw',trait:'nephilim',minimumLevel:1,traits:[],inflicts:['controlled'],bonus:1},
+ {feat:'Dragonet Resistances',sourceId:'feats:isWArbW4C1Xbd5gR',trait:'dragonet',minimumLevel:1,traits:['sleep'],inflicts:['paralyzed'],bonus:2},
 ];
 function owned(actor:Combatant){
  if(actor.side!=='pc'||actor.masterCombatantId||!actor.sourceCharacterId||!actor.playerAncestry||!actor.playerHeritage||!Number.isSafeInteger(actor.level)||actor.level<1)return [];
@@ -75,5 +81,5 @@ export function reviewedAncestrySaveDegree(actor:Combatant,_save:SaveKey,degree:
  return degree;
 }
 export function ancestryWillDefenseModifiers(actor:Combatant,action:string):NumericModifier[]{
- return action==='demoralize'&&owned(actor).some(({row})=>row.sourceId==='feats:Hey5rucsel7apOOi')?[{source:'feats:Hey5rucsel7apOOi',type:'circumstance',value:2}]:[];
+ return action==='demoralize'?owned(actor).filter(({row})=>['feats:Hey5rucsel7apOOi','feats:Nn80wBZYJZxcuKsJ'].includes(row.sourceId)).map(({row})=>({source:row.sourceId,type:'circumstance' as const,value:2})):[];
 }
