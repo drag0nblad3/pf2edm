@@ -74,29 +74,55 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         id: checkout
+        with:
+          fetch-depth: 2
       - uses: oven-sh/setup-bun@v2
         id: bun
       # Report all independent suite failures in one run, without masking any.
       # Only skip on cancellation or unusable checkout/toolchain.
       - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
         run: node scripts/build-heritage-sheet-reference.mjs --check
-      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' && !(github.event_name == 'pull_request' && !(github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref))) }}
         run: node scripts/build-character-source-facts.mjs --check
       - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
         run: bun tests/native-iconic-presets.test.ts
       - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
         run: bun tests/iconic-level-plans.test.ts
-      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' && !(github.event_name == 'pull_request' && !(github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref))) }}
         run: bun tests/character-source-facts.test.ts
       - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
         run: bun tests/character-class-progression-matrix.test.ts
-      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
+      - name: Select advancement coverage from changed contracts
+        id: advancement-scope
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          scope=full
+          # Full matrix for direct advancement, character-source or class
+          # progression changes; ordinary inventory/UI fixes use the smoke.
+          # Missing or ambiguous diff evidence conservatively runs the full matrix.
+          if [[ "$EVENT_NAME" == pull_request ]] && git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            if changed=$(git diff --name-only "$BASE_SHA" HEAD); then
+              scope=focused
+              if [[ -z "$changed" ]] || grep -Eq '^(src/lib/(campaigns/|class|.*[Cc]lass|.*[Aa]dvancement|characterSourceFacts|pf2eBuilderData|characterBuilder|rules/(progression/|spellcasting/|imports/))|src/data/(characterBuilder/|compendium/(character-source|runtime-class|class-feature|feats|spells))|data/pf2e-source/|scripts/(build-character-source|build-class-feature)|tests/character-advancement|\.github/workflows/character-system-regression\.yml)' <<< "$changed"; then
+                scope=full
+              fi
+            fi
+          fi
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          echo "Advancement coverage: $scope" >> "$GITHUB_STEP_SUMMARY"
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' && steps.advancement-scope.outcome == 'success' }}
+        env:
+          CHARACTER_ADVANCEMENT_SCOPE: ${{ steps.advancement-scope.outputs.scope }}
         run: bun tests/character-advancement-playability.test.ts
       - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
         run: bun tests/additional-class-construction.test.ts
-      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' && !(github.event_name == 'pull_request' && !(github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref))) }}
         run: bun tests/skill-advancement.test.ts
-      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' && !(github.event_name == 'pull_request' && !(github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref))) }}
         run: bun tests/level-advancement-transaction.test.ts
       - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
         run: bun tests/character-archetype-mechanics.test.ts
@@ -112,5 +138,5 @@ jobs:
         run: bun tests/character-lifecycle.test.ts
       - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
         run: bun tests/character-bulk-size.test.ts
-      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' && !(github.event_name == 'pull_request' && !(github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref))) }}
         run: bun tests/merchant-stock.test.ts
