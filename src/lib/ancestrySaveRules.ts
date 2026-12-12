@@ -5,7 +5,7 @@ import {ancestrySourceFacts} from './characterSourceFacts';
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
 
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
-type ScopedSaveGrant={feat:string;sourceId:string;trait:string|readonly string[];minimumLevel:number;traits:readonly string[];bonus?:number;save?:SaveKey;upgrade?:true;fallback?:true;originTraits?:readonly string[];combinedBonus?:number};
+type ScopedSaveGrant={feat:string;sourceId:string;trait:string|readonly string[];minimumLevel:number;traits:readonly string[];bonus?:number;save?:SaveKey;upgrade?:true;fallback?:true;originTraits?:readonly string[];combinedBonus?:number;upgradeTraits?:readonly string[];inflicts?:readonly string[];upgradeInflicts?:readonly string[];requireMental?:true};
 // Reviewed published clauses. A missing source predicate (e.g. inflicts
 // Controlled) must not be treated as an ordinary mental trait. Source
 // Well-Groomed's description explicitly grants +2 despite its archived +1 rule.
@@ -36,6 +36,13 @@ const grants:readonly ScopedSaveGrant[]=[
  {feat:'Morph-Risen',sourceId:'feats:znX4u20IFE7TPi9Y',trait:'reflection',minimumLevel:1,traits:['morph','polymorph'],bonus:1},
  {feat:'Noble Resolve',sourceId:'feats:e3oaaoMZPzyP26QV',trait:['ardande','naari','oread','suli','sylph','talos','undine'],minimumLevel:5,traits:['mental'],bonus:1,save:'will'},
  {feat:'Ward Against Corruption',sourceId:'feats:NFsQOa3ynthYLVj6',trait:'duskwalker',minimumLevel:5,traits:['death','disease'],originTraits:['undead','sahkil'],bonus:1,combinedBonus:2},
+ {feat:'Grove-Harbored',sourceId:'feats:CWt2iIVRra0K3vT7',trait:'ardande',minimumLevel:1,traits:['plant','poison','wood'],bonus:1,upgrade:true,upgradeTraits:['poison']},
+ {feat:'Wind Tempered',sourceId:'feats:arR15QoJH3xokw12',trait:'sylph',minimumLevel:1,traits:['air','electricity'],bonus:1,upgrade:true,upgradeTraits:['air']},
+ {feat:'Practiced Brawn',sourceId:'feats:jABl7ROkV1tsX87g',trait:'centaur',minimumLevel:1,traits:[],inflicts:['fatigued'],save:'fortitude',bonus:1},
+ {feat:'Blast Resistance',sourceId:'feats:3fLfHrJbMy2ayLMQ',trait:'dwarf',minimumLevel:5,traits:[],upgrade:true,upgradeInflicts:['dazzled','deafened']},
+ {feat:'Ancestral Suspicion',sourceId:'feats:scNrNhnGTgPIzoj7',trait:'elf',minimumLevel:5,traits:[],inflicts:['controlled'],bonus:2,upgrade:true,upgradeInflicts:['controlled']},
+ {feat:'Unfettered Halfling',sourceId:'feats:uuD8Z9jUG61GmenX',trait:'halfling',minimumLevel:1,traits:[],upgrade:true,upgradeInflicts:['grabbed','immobilized','restrained']},
+ {feat:'Called',sourceId:'feats:2vlQ09QIBli5u9Gz',trait:'changeling',minimumLevel:5,traits:[],upgrade:true,upgradeInflicts:['controlled'],requireMental:true},
 ];
 function owned(actor:Combatant){
  if(actor.side!=='pc'||actor.masterCombatantId||!actor.sourceCharacterId||!actor.playerAncestry||!actor.playerHeritage||!Number.isSafeInteger(actor.level)||actor.level<1)return [];
@@ -46,22 +53,22 @@ function owned(actor:Combatant){
  });
 }
 const observed=(traits?:readonly string[])=>new Set((traits??[]).map(t=>t.trim().toLowerCase()));
-export function reviewedAncestrySaveModifiers(actor:Combatant,save:SaveKey,traits?:readonly string[],originTraits?:readonly string[]):NumericModifier[]{
- const options=observed(traits), origins=observed(originTraits);
- if(!options.size&&!origins.size)return [];
+export function reviewedAncestrySaveModifiers(actor:Combatant,save:SaveKey,traits?:readonly string[],originTraits?:readonly string[],inflictedConditions?:readonly string[]):NumericModifier[]{
+ const options=observed(traits), origins=observed(originTraits), conditions=observed(inflictedConditions);
+ if(!options.size&&!origins.size&&!conditions.size)return [];
  return owned(actor).flatMap(({row})=>{
    if(row.bonus===undefined||(row.save&&row.save!==save))return [];
-   const effectMatch=row.traits.some(t=>options.has(t)),originMatch=row.originTraits?.some(t=>origins.has(t))===true;
+   const effectMatch=row.traits.some(t=>options.has(t))||row.inflicts?.some(t=>conditions.has(t))===true,originMatch=row.originTraits?.some(t=>origins.has(t))===true;
    if(!effectMatch&&!originMatch)return [];
    return [{source:row.sourceId,type:'circumstance' as const,value:effectMatch&&originMatch?(row.combinedBonus??row.bonus):row.bonus}];
  });
 }
-export function reviewedAncestrySaveDegree(actor:Combatant,_save:SaveKey,degree:DegreeOfSuccess,traits:readonly string[]|undefined,otherSuccessUpgrade:(actor:Combatant)=>boolean):DegreeOfSuccess{
- const options=observed(traits);
- if(!options.size)return degree;
+export function reviewedAncestrySaveDegree(actor:Combatant,_save:SaveKey,degree:DegreeOfSuccess,traits:readonly string[]|undefined,otherSuccessUpgrade:(actor:Combatant)=>boolean,inflictedConditions?:readonly string[]):DegreeOfSuccess{
+ const options=observed(traits),conditions=observed(inflictedConditions);
+ if(!options.size&&!conditions.size)return degree;
  if(degree==='success'&&actor.side==='pc'&&!actor.masterCombatantId&&actor.sourceCharacterId&&actor.playerAncestry&&ancestrySourceFacts(actor.playerAncestry)?.id==='ancestries:FUqZRllwn6kmFA8K'&&options.has('water'))return 'criticalSuccess';
  if(degree!=='success'&&degree!=='criticalFailure')return degree;
- const matches=owned(actor).filter(({row})=>row.upgrade&&row.traits.some(t=>options.has(t)));
+ const matches=owned(actor).filter(({row})=>row.upgrade&&(!row.requireMental||options.has('mental'))&&((row.upgradeTraits??row.traits).some(t=>options.has(t))||row.upgradeInflicts?.some(t=>conditions.has(t))));
  if(degree==='success'&&matches.length)return 'criticalSuccess';
  // A DIFFERENT ability must improve an original success in this same scope.
  // Remove the exact acquisition, including duplicates; never cascade degrees.
