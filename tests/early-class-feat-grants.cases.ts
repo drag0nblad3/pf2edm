@@ -19,7 +19,10 @@ import {persistentRecoveryDC as passiveRecoveryDC,settlePersistentRecovery as se
 import {planPreparedAid as planClassFeatAid} from '../src/lib/rules/integration/preparedAid';
 import {wieldedParryWeapon,weaponParryAC,reconcileWeaponParry,weaponParrySplashImmune} from '../src/lib/rules/traits/weaponParry';
 import {weaponParryRequest} from '../src/lib/rules/integration/weaponParryAction';
-import {classFeatGroundDefense} from '../src/lib/rules/combat/classFeatPassives';
+import {classFeatGroundDefense,classFeatHarderFall} from '../src/lib/rules/combat/classFeatPassives';
+import {ordinaryTripDamageProfile} from '../src/lib/rules/integration/ordinaryAthleticsActions';
+import {appendClassFeatFocusGrants} from '../src/lib/rules/spellcasting/classFeatFocusGrants';
+import type {SpellEntry} from '../src/types/pf2e';
 
 export function runEarlyClassFeatGrantCases(fixtures: {base:Combatant;magusC:Combatant;weapon:WeaponAttack;target:Combatant;engineEncounter:import('../src/types/pf2e').CombatEncounterData;engineGeometry:Parameters<typeof dispatchCombatAction>[3]}){
 const {base,magusC,weapon,target,engineEncounter,engineGeometry}=fixtures;
@@ -80,6 +83,24 @@ assert.equal(movementSuppressesReactions(mobile,'climb',15,20,true),false);
 const shieldMover=passiveOwner('Fighter','Shielded Stride',4,{shieldHeld:true,conditions:[{name:'Shield Raised'}]});
 assert.equal(movementSuppressesReactions(shieldMover,'fly',10,20,true),true);
 assert.equal(movementSuppressesReactions(shieldMover,'climb',10,20,true),false);
+const harderFall=passiveOwner('Rogue','The Harder They Fall',4,{sneakAttackDice:1,sneakAttackDie:6});
+assert.equal(classFeatHarderFall(harderFall,true),true);
+assert.equal(classFeatHarderFall(harderFall,false),false);
+assert.equal(classFeatHarderFall({...harderFall,feats:[]},true),false);
+assert.deepEqual(ordinaryTripDamageProfile(harderFall,'success',false,true),{baseDie:6,precisionDice:0,precisionSides:6});
+assert.deepEqual(ordinaryTripDamageProfile(harderFall,'criticalSuccess',false,true),{baseDie:6,precisionDice:1,precisionSides:6});
+assert.equal(ordinaryTripDamageProfile(harderFall,'success',false,false).baseDie,0);
+assert.equal(ordinaryTripDamageProfile(harderFall,'criticalSuccess',false,false).precisionDice,0);
+assert.equal(ordinaryTripDamageProfile(harderFall,'failure',false,true).baseDie,0);
+const sunFeat={...classifyImportedFeat('Sun Blade','Class',4),slot:'Class Feat 4'};
+const sunSpells:SpellEntry[]=[];
+appendClassFeatFocusGrants('Champion',4,[sunFeat],sunSpells);
+assert.ok(sunSpells.some(s=>s.publishedSpellSourceId==='spells:pMTltbI3S3UIuFaR'&&s.isFocus&&!s.isCantrip));
+appendClassFeatFocusGrants('Champion',4,[sunFeat],sunSpells);
+assert.equal(sunSpells.length,1);
+const prematureSun:SpellEntry[]=[];
+appendClassFeatFocusGrants('Champion',2,[sunFeat],prematureSun);
+assert.equal(prematureSun.length,0);
 const resilient=passiveOwner('Cleric','Resilient Mind',2);
 assert.equal(classFeatSaveModifiers(resilient,['mental'],['undead'])[0]?.value,2);
 assert.equal(classFeatSaveModifiers(resilient,['mental'],['human'])[0]?.value,1);
