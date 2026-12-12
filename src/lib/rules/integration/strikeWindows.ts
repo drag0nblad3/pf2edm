@@ -1,6 +1,7 @@
 import {INTERCEPT_CHANGE,INTERCEPT_CLEAR,applyInterceptChange,interceptRecipient,interceptClearChange,rawPhysicalInterceptPackets} from './guardianIntercept';
 import {planHostileConditionExpiry} from './hostileConditionExpiry';
 import {redirectDamageRecipient,rawPhysicalRedirectPackets} from './damageRedirection';
+import {SACRIFICE_PAYMENT} from './protectorsSacrifice';
 import {defensiveCandidates,applyDefensiveReaction,applyCringePenalty} from './strikeDefensiveReactions';
 import {STRIKE_SPLASH,applyStrikeSplashChange,type StrikeSplashFollowup} from './strikeSplashSettlement';
 import {AUTHORED_NPC_STOCK,applyAuthoredNpcStockChange} from './npcAttackStock';
@@ -23,7 +24,7 @@ import { STRIKE,HUNTERS_AIM,strikeSource,resolvePilotStrike,settlePendingStrikeR
 
 export type StrikeInput={instance:ActionInstance;targetId:string;weaponId:string;nonlethal?:boolean;damageTypeChoice?:string;parentEventId?:string;activity?:{combination?:boolean;map:number;deferMap:boolean;penalty:number;collectDamage:boolean;combinedDamageWindow?:boolean;offGuard?:boolean;damageContributions?:import('./strikeContributions').StrikeDamageContributions}};
 type SplashPhase={input:StrikeInput;followup:StrikeSplashFollowup;reactorId:string};
-type Phase={kind:'death-placement';input:StrikeInput}|(SplashPhase&{kind:'splash-familiar'})|(SplashPhase&{kind:'splash-ferocity'})|{kind:'targeting';input:StrikeInput;reactionPaid:boolean}|{kind:'intercept'|'redirect'|'cringe';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
+type Phase={kind:'death-placement';input:StrikeInput}|(SplashPhase&{kind:'splash-familiar'})|(SplashPhase&{kind:'splash-ferocity'})|{kind:'targeting';input:StrikeInput;reactionPaid:boolean}|{kind:'intercept'|'redirect'|'cringe'|'protectors-sacrifice';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
 export type PhaseResult={status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly [];collected?:PendingStrikeDamage}|{status:'window';event:RuleEvent;continuation:Json;changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []};
 import {target,json,event} from './strikeWindowEvents';
 const mutateStrike=(s:readonly Combatant[],c:StateChange,geometry?:StrikeGeometry)=>{
@@ -107,6 +108,13 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
   const paid=reactionChanges.find(c=>c.type==='strike.phase-familiar'&&c.entityId===phase.reactorId&&c.data.targetId===trigger.targetIds[0]);
   // A declined response skips this recipient's window but supplies no resistance.
   return settleSplashQueue(state,phase.input,phase.followup,geometry,random,[],[],paid?Number(paid.data.resistance):-1);
+ }
+ if(phase.kind==='protectors-sacrifice'&&trigger.data.window==='protectors-sacrifice'){
+  const paid=reactionChanges.filter(c=>c.type===SACRIFICE_PAYMENT);
+  if(paid.length>1||paid.some(c=>c.data.eventId!==trigger.id||c.data.targetId!==phase.plan.targetId))throw Error('Invalid Protector sacrifice response');
+  const amount=Number(paid[0]?.data.amount??0);
+  const plan=amount>0?{...phase.plan,sacrifice:{casterId:paid[0].entityId,amount}}:phase.plan;
+  return finishDamageAndSplash(state,phase.input,plan,geometry,random,[],[],true);
  }
  if(phase.kind==='redirect'&&trigger.data.window==='redirect'){
   const paid=reactionChanges.filter(c=>c.type==='strike.redirect-recipient');

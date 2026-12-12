@@ -9,6 +9,7 @@ const labels:Record<string,string>={
  'reaction:shield-block':'Shield Block',
  'reaction:magic-shield-block':'Shield spell — Block',
  'reaction:phase-familiar':'Phase Familiar',
+ 'spells:rQYob0QMJ0I1U2sU':"Protector's Sacrifice — spend 1 Focus Point and reaction",
  'actions:vhO1f7oTD2s3Ncg9':'Intercept Attack — take physical damage instead',
  'reaction:orc-ferocity':'Orc Ferocity (once per day)',
  'reaction:reactive-shield':'Reactive Shield',
