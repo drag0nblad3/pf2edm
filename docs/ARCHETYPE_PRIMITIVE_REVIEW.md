@@ -16,6 +16,8 @@ Enter Spirit Trance, Dismiss and Invoke Offense are on the tactics tab. Shared c
 
 Tenacious Stance uses the shared stance slot, armor penalties and typed maneuver DCs. Losing armor or switching stance removes its pool and starts ten turns of immunity to that grant alone. Entry requires verified armor data.
 
+Tunnel Wall raises a held shield and anchors the Tumble Through DC for one round. Stalwart Song competes with other reactions in the native pre-save window for fear and revalidates payment on replay.
+
 The shared archetype check modifier collector now binds Dragon Disciple to sleep and paralysis effect traits or explicit Paralyzed outcomes, and Tricksterbane Oath to Recall Knowledge against a shapechanger trait. Both feed the existing circumstance stack. Quick Study uses the same temporary Lore projection in combat and exploration. Subject eligibility still requires player confirmation. Disguise detection and polymorph counteraction remain separate tasks.
 
 ## Execution contract

@@ -1,4 +1,4 @@
-import {TENACIOUS,tenaciousActive,tenaciousRequirements} from '../lib/rules/integration/fighterStances';
+import {TUNNEL_WALL,tunnelWallAvailable,TENACIOUS,tenaciousActive,tenaciousRequirements} from '../lib/rules/integration/fighterStances';
 import {tranceActions,tranceAvailable} from '../lib/rules/integration/spiritTrance';
 import {ambientDartModes} from '../lib/rules/integration/playerSaveAbilities';
 import {CombatBoardConsumables} from './CombatBoardConsumables';
@@ -59,6 +59,11 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                             <CommanderTacticActions context={context}/>
                             <AnimistCircleActions context={context}/>
                             <FinalSurgeControls context={context}/>
+                            {tunnelWallAvailable(activeCombatant)&&
+                              <button type="button" className="rounded border p-2 text-xs" disabled={!canPay(activeCombatant,1)||!activeCombatant.shield||activeCombatant.shieldHeld===false}
+                                onClick={()=>dispatchBoardTransaction({id:'board:wall:'+(++pilotSequence.current),actorId:activeCombatant.id,actionId:TUNNEL_WALL,targetIds:[]},boardStrikeGeometry())}>
+                                Tunnel Wall (1◆)
+                              </button>}
                             {tenaciousRequirements(activeCombatant)&&!tenaciousActive(activeCombatant)&&
                               <button type="button" className="rounded border p-2 text-xs" disabled={!canPay(activeCombatant,1)}
                                 onClick={()=>dispatchBoardTransaction({id:'board:tenacious:'+(++pilotSequence.current),actorId:activeCombatant.id,actionId:TENACIOUS,targetIds:[]},boardStrikeGeometry())}>

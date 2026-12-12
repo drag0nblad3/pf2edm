@@ -12,6 +12,7 @@ const labels:Record<string,string>={
  'reaction:orc-ferocity':'Orc Ferocity (once per day)',
  'reaction:reactive-shield':'Reactive Shield',
  'fortune:hero-point':'Spend Hero Point — reroll',
+ 'reaction:stalwart-song':'Stalwart Song',
  'reaction:ancestry-save:Call on Ancient Blood':'Call on Ancient Blood',
  'reaction:ancestry-save:Orc Superstition':'Orc Superstition',
  'reaction:ancestry-save:Leshy Superstition':'Leshy Superstition',

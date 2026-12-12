@@ -1,3 +1,4 @@
+import {TUNNEL_WALL,tunnelWallAvailable} from './fighterStances';
 import {tranceActions,tranceAvailable} from './spiritTrance';
 import {repelSource} from './armedDefense';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -56,6 +57,11 @@ export function conditionTransitionWeapon(actor:Combatant,actionId:string){
  return actionId===DUELING_PARRY?duelingParryWeapon(actor)?.id:undefined;
 }
 export function actionIssues(state:readonly Combatant[],actionId:string,id:string):RuleIssue[]{
+  if(actionId===TUNNEL_WALL){
+    const actor=actorFor(state,id);
+    if(!actor||!tunnelWallAvailable(actor))return [{code:'wall-unavailable',ruleId:actionId,message:'Requires Tunnel Wall, Tenacious Stance and Shield Block'}];
+    return shieldIssues(state,id);
+  }
   const trance=tranceActions.find(d=>d.id===actionId);
   if(trance){
     const actor=actorFor(state,id);

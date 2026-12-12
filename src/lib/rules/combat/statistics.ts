@@ -1,4 +1,4 @@
-import {tenaciousActive} from '../integration/fighterStances';
+import {TUNNEL_WALL,tenaciousActive} from '../integration/fighterStances';
 import {inSpiritTrance} from '../integration/spiritTrance';
 import {archetypeCheckModifiers,ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {deadweightManeuverModifiers,deadweightSaveModifiers,type MovementSaveContext} from '../integration/deadweightMutagenRules';
@@ -270,6 +270,10 @@ export function songOfStrengthModifiers(c:Pick<Combatant,'conditions'>):NumericM
 }
 export function resolveAthleticsDefenseDC(c:Combatant,save:'fortitude'|'reflex'):number{
  return 10+resolveEffectiveSave(c,save,[...songOfStrengthModifiers(c),...(save==='fortitude'&&ownedArchetypeGrant(c,'wrestler')?[{source:'feats:5npovgLMUlvtot2J',type:'circumstance' as const,value:2}]:[])]).total;
+}
+export function tumbleThroughDC(c:Combatant){
+ const anchored=c.conditions.some(k=>k.name==='Tunnel Wall'&&k.sourceId===TUNNEL_WALL&&k.expiresOnId===c.id&&k.durationRounds===1)&&ownedArchetypeGrant(c,'tunnelWall');
+ return 10+resolveEffectiveSave(c,'reflex',anchored?[{source:TUNNEL_WALL,type:'circumstance',value:4}]:[]).total;
 }
 export function maneuverDefenseDC(c:Combatant,save:'fortitude'|'reflex',action:'shove'|'trip'|'reposition'|'disarm'):number{
  return 10+resolveEffectiveSave(c,save,[...((action==='shove'||action==='trip')&&tenaciousActive(c)?[{source:'Tenacious Stance',type:'circumstance' as const,value:2}]:[]),...(action==='disarm'&&save==='reflex'&&ownedArchetypeGrant(c,'swordmaster')?[{source:'Swordmaster Dedication',type:'circumstance' as const,value:2}]:[]),...deadweightManeuverModifiers(c.conditions,action),...timedConsumableManeuverDefense(c.conditions,save,action),...(action==='disarm'?[]:heritageManeuverDefense(c,action)),...songOfStrengthModifiers(c)],undefined,undefined,undefined,{defenseDC:true,forcedMovement:action==='shove'||action==='reposition',inflictsProne:action==='trip'}).total;
