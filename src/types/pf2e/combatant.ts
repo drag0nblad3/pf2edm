@@ -75,6 +75,9 @@ export interface Combatant {
   wornSaveAcquisition?: WornSaveAcquisition;
   wornSkillState?: WornSkillState;
   eidolonWeaponLink?: EidolonWeaponLink;
+  /** Verified native subtype feature, bound to the linked owner at encounter start. */
+  eidolonFeatureSourceId?: string;
+  dragonBreathChoice?: import('../../lib/rules/integration/eidolonBreathChoice').DragonBreathChoice;
   skills: Partial<Record<SkillKey, number>>;
   lores?: Array<{ name: string; modifier: number; profRank?: ProficiencyRank }>;
   weapons: WeaponAttack[];
