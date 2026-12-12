@@ -23,9 +23,7 @@ import {createCombinedCampaignCharacter,validateCombinedCampaignAcquisitions} fr
 import {advanceCustomSessionCharacter} from '../src/lib/campaigns/sessionLaunch';
 import catalog from '../src/data/compendium/reviewed-restricted-spell-sources.json';
 
-// Executable readiness census, not a claim that recommended creation drafts
-// are complete RAW builds. Follow real consecutive actors; never manufacture
-// a higher-level sheet to skip a blocked lower-level acquisition.
+// Follow consecutive real advancement transactions; report blocked levels.
 import {magusStudiousBookGrants,remasteredMagusSlotCapacity} from '../src/lib/rules/spellcasting/magusSpellcasting';
 import {inheritedEffectSaveDegree} from '../src/lib/rules/imports/inheritedCheckEffects';
 
@@ -69,8 +67,7 @@ for(const className of names){
  let state:CampaignState={...createCampaignState(CUSTOM_CAMPAIGN_ID),activeSessionId:null,roster:[],activePartyIds:[],variantRules:{freeArchetype:false}};
  let actor:CharacterSheet;
  if(className==='Wizard'){
-  // Exercise the existing production acquisition boundary. Approval is a
-  // test-only trusted review fixture, not an automatic GM approval in play.
+  // Test-only review approval through the production acquisition boundary.
   const school=catalog.schools.find(s=>s.name===creationDraft.subclassName&&s.curriculum!==null)!;
   assert.ok(school);
   const pick={kind:'curriculum' as const,schoolId:school.id,revision:catalog.revision};
@@ -154,8 +151,7 @@ for(const className of names){
    assert.equal(guardian.wornArmorCategory,'medium');
    assert.equal(dyingMaximum(guardian),5);
    assert.ok(projectPacketDefenses(guardian).resistances.some(r=>r.type==='physical'&&r.value===2));
-   // Test genuinely equipped light armor, not an inconsistent category label
-   // on an actor whose canonical armor source still identifies medium armor.
+   // Use actual light armor, not a changed display label.
    const lightSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Guardian',3),armorId:'leather'});
    const lightGuardian=initializeCombatants([lightSheet],encounter,[]).find(c=>c.side==='pc')!;
    assert.equal(lightGuardian.wornArmorCategory,'light');
