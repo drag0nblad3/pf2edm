@@ -225,8 +225,7 @@ export const DEDICATIONS: DedicationDefinition[] = [
   {
     name: 'Champion Dedication', foundryId: '0YjetnLVIUz9zQt5', source: PC2, level: 2, group: 'class', className: 'Champion',
     summary: 'Light and medium armor (heavy if already trained in both); Religion and your deity\'s skill; champion\'s aura, sanctification and a cause.',
-    skills: [{ kind: 'train', skill: 'religion' }, { kind: 'trainOption' }],
-    option:{label:'Deity',choices:CLERIC_DEDICATION_DEITIES.map(d=>({name:d.name,skills:[d.skill]}))},
+    skills: [{ kind: 'train', skill: 'religion' }, { kind: 'trainChoice', label: 'Deity\'s skill' }],
     armor: 'sentinel', classDC: ['str', 'dex'], grants: ['Champion\'s Aura'],
     option: { label: 'Cause', choices: opt(['Grandeur', 'Justice', 'Liberation', 'Obedience', 'Redemption', 'Desecration', 'Iniquity']) },
     manual: ['Bound by your deity\'s anathema and your cause\'s edicts and anathema.'],
@@ -234,7 +233,8 @@ export const DEDICATIONS: DedicationDefinition[] = [
   {
     name: 'Cleric Dedication', foundryId: 'smCDaPlpRDA47xjK', source: PC1, level: 2, group: 'class', className: 'Cleric',
     summary: 'Prepare 2 divine cantrips a day (Wisdom); choose a deity; trained in Religion and your deity\'s skill.',
-    skills: [{ kind: 'train', skill: 'religion' }, { kind: 'trainChoice', label: 'Deity\'s skill' }],
+    skills: [{ kind: 'train', skill: 'religion' }, { kind: 'trainOption' }],
+    option:{label:'Deity',choices:CLERIC_DEDICATION_DEITIES.map(d=>({name:d.name,skills:[d.skill]}))},
     spellcasting: { tradition: 'divine', castingType: 'prepared', ability: 'wis', cantripsKnown: 2 },
     manual: ['Bound by your deity\'s anathema.'],
   },
