@@ -3,6 +3,7 @@ import { blessedArmamentCritical } from '../progression/champion';
 import {classCriticalEligibility} from './classCriticalPredicates';
 import {archetypeWeaponCritical} from '../imports/archetypeWeaponRules';
 import {fixedAncestryWeaponCritical} from '../../ancestryWeaponFamiliarity';
+import {ancestryStrikeSuppressesSpecialization} from '../../ancestryRangedStrikes';
 import type { Combatant, ConditionInstance, WeaponAttack, DamageComponent } from '../../../types/pf2e';
 import { getEffectiveSave,hasCondition } from '../../combatEngine';
 import { getCritSpecDescription } from '../../pf2eCompendium';
@@ -10,6 +11,7 @@ import { weaponPotency } from '../../playerRules';
 import { evaluateCheckDegree,checkedDie,type DieRoller } from '../resolution/checks';
 
 export function criticalSpecializationActive(actor:Combatant,weapon:WeaponAttack,target?:Combatant,offGuard?:boolean){
+ if(ancestryStrikeSuppressesSpecialization(actor,weapon))return false;
  if(blessedArmamentCritical(actor,weapon.id)||ownsPeerless(actor)||archetypeWeaponCritical(actor,weapon)||fixedAncestryWeaponCritical(actor,weapon))return true;
  if(actor.criticalSpecializationFromClass)return classCriticalEligibility(actor,weapon,target,offGuard)===true;
  // Old saves lack the acquisition projection; preserve their historical behavior.
@@ -18,6 +20,7 @@ export function criticalSpecializationActive(actor:Combatant,weapon:WeaponAttack
 /** Choice-dependent displacement, secondary targets and pinning are not
  * automated here. Unknown group is not a grant of a made-up effect. */
 export function criticalSpecializationSupported(actor:Combatant,weapon:WeaponAttack,target?:Combatant,offGuard?:boolean){
+ if(ancestryStrikeSuppressesSpecialization(actor,weapon))return true;
  // Unknown context cannot certify an atomic Strike as fully automated.
  if(actor.criticalSpecializationFromClass&&!ownsPeerless(actor)&&!blessedArmamentCritical(actor,weapon.id)&&!archetypeWeaponCritical(actor,weapon)&&!fixedAncestryWeaponCritical(actor,weapon)&&classCriticalEligibility(actor,weapon,target,offGuard)===undefined)return false;
  if(!criticalSpecializationActive(actor,weapon,target,offGuard))return true;
