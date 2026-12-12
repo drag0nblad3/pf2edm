@@ -233,3 +233,27 @@ for(const [name,tradition,focus,rank,dice,rider,rounds,persistent] of [
  assert.equal(result.snapshot.state.find(c=>c.id===foe.id)?.currentHp,100);
  assert.equal(result.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining,1);
 }
+
+// Glass Sand rolls shared damage once, but each recipient gets the correct
+// independently saved flat bleed rider. Heightening increases only slashing.
+for(const rank of [3,5]){
+ const spell=resolvePrimitiveSpell('Glass Sand',rank,'arcane',2*rank-1);
+ const caster={...spellHero,level:2*rank-1,heroPoints:0,spellcasters:[{...directCaster,spellDC:25,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]}]};
+ const foe={...saveEnemy,currentHp:100,maxHp:100,tempHp:0,conditions:[],resistances:[],weaknesses:[],immunities:[]};
+ const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ const profile=primitiveSpellRow(option.spell,caster,2);
+ assert.ok(profile?.nativeOnly&&profile.shared&&profile.area?.type==='cone');
+ assert.equal(option.spell.saveOutcomes?.failure.persistent?.[0]?.formula,'1');
+ assert.equal(option.spell.saveOutcomes?.criticalFailure.persistent?.[0]?.formula,'2');
+ assert.equal(option.spell.saveOutcomes?.success.persistent,undefined);
+ const request=compiledAreaSpellRequest('glass-sand:'+rank,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},{x:foe.x,y:foe.y},initial.state,option.spell,spellGeometry)!;
+ assert.ok(request?.targetIds.includes(foe.id));
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[rank],1);
+ const after=result.snapshot.state.find(c=>c.id===foe.id)!;
+ assert.equal(after.currentHp,100-2*(4+2*(rank-3)));
+ assert.ok(after.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType?.toLowerCase()==='bleed'));
+ assert.equal(result.snapshot.receipts.at(-1)?.changes.filter(c=>c.type==='primitive.shared-amount-roll').length,1);
+}

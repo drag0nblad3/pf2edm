@@ -16,7 +16,6 @@ import {FIRST_ACTION_EXPIRY,applyFirstActionExpiry} from '../effects/firstAction
 import {INTERCEPT_CHANGE,INTERCEPT_CLEAR,applyInterceptChange} from './guardianIntercept';
 import {GUARDIAN_TAUNT,guardianTauntReady} from './guardianTaunt';
 import {EXPIRE_BOUND_DOSE,applyBoundDoseExpiration} from './ownedDoseActivity';
-import {reconcileMutagenWeapons} from './mutagenWeapons';
 import {WEAPON_PARRY,reconcileWeaponParry} from '../traits/weaponParry';
 import {applyWeaponParryChange} from './weaponParryAction';
 import {assertRegenerationMutation} from './nativeRegenerationAuthority';
@@ -63,6 +62,7 @@ import {FIRST_AID_TREATMENT,applyFirstAidChange} from './nativeFirstAid';
 import {CONDITION_TREATMENT,applyConditionTreatmentChange} from './nativeConditionTreatment';
 import {MEDICINE_TREATMENT,applyBattleMedicineChange} from './nativeBattleMedicine';
 import {RECOVER_PENALTY,applyPenaltyRecoveryChange} from './compiledPenaltyInteract';
+import {CONDITION_INTERACT_EFFECT,applyConditionInteractChange} from './conditionInteractRecovery';
 import {ORDINARY_ATHLETICS,applyOrdinaryAthleticsChange} from './ordinaryAthleticsActions';
 import { WOLF_KNOCKDOWN } from './packAnimals';
 import { TELEPORT_EFFECT, applyTeleportChange } from './astralBlink';
@@ -90,31 +90,15 @@ import { getPf2eDistanceFt3D } from '../../combatEngine';
 import type { Combatant, GridTile } from '../../../types/pf2e';
 import { hasCondition, isShieldBroken } from '../../combatEngine';
 import type { RuleIssue, RuleSource, StateChange } from '../core/contracts';
-import type { RuleSnapshot } from '../core/transactions';
 import { combatActionRestrictions } from './combatConditionProjection';
 import {SCUTTLE_STEP,applyScuttleChange} from './publishedScuttle';
 import {skillFreeActionAvailable} from '../combat/skillActionContributions';
 import { registry, KIP_UP, kipUpSource, DEVOTED_GUARDIAN, devotedGuardianReady, RAISE_SHIELD, STAND, source, DUELING_PARRY, parrySource, TWIN_PARRY, twinParrySource, standSource } from './basicCombatRegistry';
 
-// Pilot owns combatant state, not legacy windows, geometry or persistence.
-export type CombatantSnapshot = RuleSnapshot<Combatant[]>;
+// Combatant state only; geometry and persistence are separate.
+export {initialCombatantSnapshot,updateLegacyCombatants,type CombatantSnapshot} from './basicCombatSnapshots';
 const issue = (code: string, message: string): RuleIssue => ({ code, ruleId: RAISE_SHIELD, message, source });
 export const actorFor = (state: readonly Combatant[], id: string) => state.find(c => c.id === id);
-
-export function initialCombatantSnapshot(state: Combatant[]): CombatantSnapshot {
-  const projected=state.map(reconcileMutagenWeapons);
-  return { revision: 0, state:projected.every((a,i)=>a===state[i])?state:projected, receipts: [] };
-}
-
-/** Board writes advance one revision; pending transactions forbid legacy writes. */
-export function updateLegacyCombatants(snapshot: CombatantSnapshot, update: (state: Combatant[]) => Combatant[],regeneration?:RegenerationDamageAuthority): CombatantSnapshot {
-  // Bound encounters forbid unjournaled callbacks, even before the first stamp.
-  if (snapshot.pending||regeneration?.grants.length||snapshot.state.some(a=>a.regenerationState)) return snapshot;
-  const updated = update(snapshot.state);
-  if(updated===snapshot.state)return snapshot;
-  const state=reconcileCombatMutation(snapshot.state,updated);
-  return { ...snapshot, state, revision: snapshot.revision + 1 };
-}
 
 export function payment(state: readonly Combatant[], actor: Combatant,actionId:string,cost=1) {
   const paid=planCombatActionDebit(state,actor.id,cost,0,actionId);
@@ -167,6 +151,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===MEDICINE_TREATMENT)return applyBattleMedicineChange(state,change,geometry);
   if(change.type===REPAIR_ITEM)return applyCombatRepairChange(state,change,geometry as import('./atomicStrike').StrikeGeometry|undefined);
   if(change.type===RECOVER_PENALTY)return applyPenaltyRecoveryChange(state,change,geometry);
+  if(change.type===CONDITION_INTERACT_EFFECT)return applyConditionInteractChange(state,change,geometry);
   if(change.type===ORDINARY_ATHLETICS)return applyOrdinaryAthleticsChange(state,change,geometry as import('./atomicStrike').StrikeGeometry|undefined);
   if(change.type===RADIAL_FOLLOWUP)return applyRadialFollowup(state,change,geometry);
   if(change.type===TELEPORT_EFFECT)return applyTeleportChange(state,change);

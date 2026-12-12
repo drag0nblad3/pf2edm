@@ -43,7 +43,7 @@ export function bindPriorDamageAmount(reference:PriorDamageReference,events:read
  * facts. Living is not inferred by the absence of the undead trait, and
  * willingness is a selected decision, not a faction or disposition guess.
  * No arbitrary user-provided fact paths or executable predicate DSL. */
-const recipientFacts={living:'composition:recipient-living',undead:'composition:recipient-undead',construct:'composition:recipient-construct'} as const;
+const recipientFacts={living:'composition:recipient-living',undead:'composition:recipient-undead',construct:'composition:recipient-construct','undead-trait':'composition:recipient-undead-trait'} as const;
 const willingFact='composition:recipient-willing';
 const exact=(v:unknown,required:readonly string[],optional:readonly string[]=[]):v is Record<string,unknown>=>isRecord(v)&&required.every(k=>Object.hasOwn(v,k))&&Object.keys(v).every(k=>required.includes(k)||optional.includes(k));
 export function lowerReviewedRecipientPredicate(raw:unknown):Predicate|undefined{

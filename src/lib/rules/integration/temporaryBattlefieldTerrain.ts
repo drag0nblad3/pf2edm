@@ -7,7 +7,7 @@ import {isReviewedAmountFormula} from './reviewedPrimitiveValues';
 import type {TransactionReceipt} from '../core/transactions';
 import {equalJson,isJson,isRecord} from '../core/predicates';
 
-export type TerrainDamageTrigger='enter-square'|'enter-area'|'start-turn'|'end-turn';
+export type TerrainDamageTrigger='enter-square'|'enter-area'|'start-turn'|'end-turn'|'enter-area-or-start-turn';
 export interface TerrainDamagePolicy {
  readonly formula:string;
  readonly type:string;
@@ -15,7 +15,7 @@ export interface TerrainDamagePolicy {
  readonly save?:{readonly statistic:SaveKey;readonly basic:true};
 }
 export interface TemporaryTerrainPolicy {
- readonly anchor:'target-space'|'cast-area';
+ readonly anchor:'target-space'|'target-and-adjacent'|'cast-area';
  readonly difficult:boolean;
  readonly damage?:TerrainDamagePolicy;
  readonly duration:{readonly boundary:'start'|'end';readonly owner:'origin'|'recipient';readonly turn:'next'}|{readonly value:number;readonly unit:'round'};
@@ -38,8 +38,17 @@ type Board=Pick<CombatEncounterData,'id'|'gridWidth'|'gridHeight'>;
 const validId=(v:unknown):v is string=>typeof v==='string'&&v.trim().length>0;
 const int=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v);
 const types=['acid','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void'];
-const validDamage=(d:TerrainDamagePolicy|undefined)=>!d||isReviewedAmountFormula(d.formula)&&types.includes(d.type)&&['enter-square','enter-area','start-turn','end-turn'].includes(d.trigger)&&(!d.save||d.save.basic===true&&['fortitude','reflex','will'].includes(d.save.statistic));
+const validDamage=(d:TerrainDamagePolicy|undefined)=>!d||isReviewedAmountFormula(d.formula)&&types.includes(d.type)&&['enter-square','enter-area','start-turn','end-turn','enter-area-or-start-turn'].includes(d.trigger)&&(!d.save||d.save.basic===true&&['fortitude','reflex','will'].includes(d.save.statistic));
 const inside=(c:{x:number;y:number},b:Board)=>int(c.x)&&int(c.y)&&c.x>=0&&c.y>=0&&c.x<b.gridWidth&&c.y<b.gridHeight;
+/** Snapshot the target footprint and all adjacent ground cells, clipped to legal board cells. */
+export function adjacentTerrainCells(target:Footprint,board:Board,tiles:Map<string,GridTile>){
+ const cells=new Map<string,{x:number;y:number}>();
+ for(const p of footprintCells(target))for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+  const c={x:p.x+dx,y:p.y+dy},key=tileKey(c.x,c.y);
+  if(inside(c,board)&&tiles.get(key)?.terrain!=='wall')cells.set(key,c);
+ }
+ return [...cells.values()];
+}
 const validDC=(dc:unknown):dc is number=>int(dc)&&dc>0;
 const validTraits=(v:unknown)=>v===undefined||Array.isArray(v)&&v.length<=32&&v.every(validId)&&new Set(v).size===v.length;
 /** Capture the independently selected cast cells, not a moving creature.
@@ -48,7 +57,7 @@ const validTraits=(v:unknown)=>v===undefined||Array.isArray(v)&&v.length<=32&&v.
 export function bindTemporaryTerrain(policy:TemporaryTerrainPolicy,owner:{id:string;sourceId:string;saveDC?:number;sourceTraits?:readonly string[]},
  board:Board,tiles:Map<string,GridTile>,cells:readonly {x:number;y:number}[],context:DurationBindingContext):TemporaryTerrainGrant{
  if(!validId(owner.id)||!validId(owner.sourceId)||!validTraits(owner.sourceTraits)||!validId(board.id)||!int(board.gridWidth)||!int(board.gridHeight)||board.gridWidth<1||board.gridHeight<1||
-  context.clock.kind!=='combat'||context.clock.encounterId!==board.id||!validId(context.originId)||!['target-space','cast-area'].includes(policy.anchor)||typeof policy.difficult!=='boolean'||
+  context.clock.kind!=='combat'||context.clock.encounterId!==board.id||!validId(context.originId)||!['target-space','target-and-adjacent','cast-area'].includes(policy.anchor)||typeof policy.difficult!=='boolean'||
   !policy.difficult&&!policy.damage||!validDamage(policy.damage)||(policy.damage?.save?!validDC(owner.saveDC):owner.saveDC!==undefined)||
   !cells.length||cells.length>512||cells.some(c=>!inside(c,board)||tiles.get(tileKey(c.x,c.y))?.terrain==='wall')||
   new Set(cells.map(c=>tileKey(c.x,c.y))).size!==cells.length)throw Error('Invalid temporary terrain authority or geometry');
@@ -99,10 +108,10 @@ export function planTemporaryTerrainDamage(grants:readonly TemporaryTerrainGrant
   const now=contacts(grant,event.actor,tiles).map(c=>tileKey(c.x,c.y));
   if(!now.length)continue;
   let hits:string[][]=[];
-  if(event.kind==='turn-end'&&d.trigger==='end-turn'||event.kind==='turn-start'&&d.trigger==='start-turn')hits=[now];
-  if(event.kind==='movement-entry'&&(d.trigger==='enter-area'||d.trigger==='enter-square')){
+  if(event.kind==='turn-end'&&d.trigger==='end-turn'||event.kind==='turn-start'&&['start-turn','enter-area-or-start-turn'].includes(d.trigger))hits=[now];
+  if(event.kind==='movement-entry'&&(d.trigger==='enter-area'||d.trigger==='enter-square'||d.trigger==='enter-area-or-start-turn')){
    const before=new Set(contacts(grant,event.previous,tiles).map(c=>tileKey(c.x,c.y)));
-   if(d.trigger==='enter-area'&&!before.size)hits=[now];
+   if((d.trigger==='enter-area'||d.trigger==='enter-area-or-start-turn')&&!before.size)hits=[now];
    if(d.trigger==='enter-square')hits=now.filter(k=>!before.has(k)).map(k=>[k]);
   }
   for(const cells of hits)result.push({grantId:grant.id,sourceId:grant.sourceId,originId:grant.originId,recipientId:event.actor.id,

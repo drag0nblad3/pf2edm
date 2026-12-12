@@ -190,6 +190,8 @@ export function tickConditionDurations(
 }
 
 /** True when the creature can't act (for flanking, reactions and turns). */
+/** A timed Stunned condition prohibits actions until its owning clock expires. */
+export const hasDurationStun=(c:Pick<Combatant,'conditions'>)=>c.conditions.some(k=>k.name==='Stunned'&&k.value===undefined);
 export function cannotAct(c: Combatant): boolean {
   return (
     isPrototypeConstruct(c)&&c.currentHp===0 ||

@@ -1,3 +1,4 @@
+import {conditionInteractChoices,conditionInteractRequest} from '../lib/rules/integration/conditionInteractRecovery';
 import {commanderBannerFearModifiers} from '../lib/rules/integration/commanderBannerAura';
 import {nativeEnemyDecisionRequest} from '../lib/rules/integration/enemyDecisionRequest';
 import {enemyPickupGeometry} from '../lib/rules/integration/enemyPhysicalPickup';
@@ -98,6 +99,8 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       if(!request||!dispatchBoardTransaction(request,freeGeometry))handleEndTurn();return;
     }
     if(activeCombatant.conditions.some(c=>c.name==='Sickened'&&c.spellDC)&&retch(activeCombatant))return;
+    const wipe=conditionInteractChoices(activeCombatant).find(c=>c.name==='Blinded')??conditionInteractChoices(activeCombatant).find(c=>c.durationRounds===undefined||c.durationRounds>1);
+    if(wipe&&dispatchBoardTransaction(conditionInteractRequest('board:enemy-wipe:'+(++pilotSequence.current),activeCombatant.id,wipe.applicationId!),freeGeometry))return;
     if(ports.tryNativeMonsterAbility())return;
     const decision = decideEnemyAction(activeCombatant, combatants, encounter, tileMap,round,lightSources,darknessZones,enemyPickupGeometry(combatantSnapshot,activeCombatant,boardStrikeGeometry()));
     const dispatchDecision=(label:string,geometry=boardStrikeGeometry())=>{
