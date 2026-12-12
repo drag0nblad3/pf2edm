@@ -39,7 +39,11 @@ export function buildNativeCompanions({draft,cls,lvl,feats,order,exploration,ac,
     // Alchemical Familiar (feats:loC0wIyIrsG43Zrd): a construct familiar that uses your Int.
     const familiar=createFamiliar(lvl,ac,draft.companionName||'Flask');
     companions.push({...familiar,subtype:'Alchemical',specialAbilities:[...(familiar.specialAbilities??[]),'Construct']});
-  }else if(cls.name==='Wizard'&&feats.some(f=>f.name==='Familiar'&&f.slot)){
+  }else if(['Wizard','Magus','Sorcerer','Thaumaturge'].includes(cls.name)&&feats.some(f=>
+    f.publishedFeatSourceId==='feats:bcxIg7wi8ZAhvhOD'&&f.name==='Familiar'&&f.level>=1&&f.level<=lvl&&!!f.slot&&
+    (f.category==='Class'||f.category==='Feature'&&f.slot==='Thesis grant'))){
+    // Shared level-1 Familiar feat (Player Core): acquisition, not the optional
+    // companion form, authorizes the same native familiar for all four classes.
     companions.push(createFamiliar(lvl,ac,draft.companionName||'Pip'));
   }else if (attachCompanion&&cls.name!=='Wizard'&&!(cls.name==='Ranger'&&lvl<=3&&companionKind==='animal_companion')) {
     if (companionKind === 'eidolon') {

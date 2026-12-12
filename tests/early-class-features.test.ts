@@ -214,3 +214,20 @@ const tigerDefinition=classStanceDefinitions.find(d=>d.source.name==='Tiger Stan
 const pointBlankDefinition=combatRegistry.action(POINT_BLANK_STANCE)!;
 assert.throws(()=>applyStanceEnterChange(engineMonk,{id:'bad-stance',entityId:engineMonk.id,type:STANCE_ENTER_EFFECT,
  source:pointBlankDefinition.source,data:{stanceId:tigerDefinition.id}}));
+
+// Shared Familiar feat: normal builder acquisition grants a familiar even when
+// the optional companion form is off, including ordinary level-2 caster slots.
+import {familiarAbilityCountFor} from '../src/lib/restTracking';
+for(const className of ['Magus','Sorcerer','Thaumaturge','Wizard']){
+ const draft=createRecommendedDraft(className,2);
+ const base={...draft,attachCompanion:false,selectedFeats:[]};
+ const without=buildCharacterSheetFromDraft(base);
+ assert.equal(without.companions?.some(c=>c.kind==='familiar'),false,className+' without grant');
+ const withFeat=buildCharacterSheetFromDraft({...base,selectedFeats:['Familiar']});
+ assert.ok(withFeat.feats.some(f=>f.publishedFeatSourceId==='feats:bcxIg7wi8ZAhvhOD'&&f.slot),className+' acquired exact source');
+ assert.equal(withFeat.companions?.filter(c=>c.kind==='familiar').length,1,className+' familiar grant');
+ assert.equal(familiarAbilityCountFor(withFeat),2);
+ const improved=buildCharacterSheetFromDraft({...base,level:4,selectedFeats:['Familiar','Enhanced Familiar']});
+ assert.equal(improved.companions?.filter(c=>c.kind==='familiar').length,1);
+ assert.equal(familiarAbilityCountFor(improved),4);
+}
