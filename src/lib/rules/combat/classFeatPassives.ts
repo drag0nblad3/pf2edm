@@ -40,7 +40,7 @@ const rows={
 const norm=(s:string)=>s.trim().toLowerCase();
 /** Existing character ownership is sufficient in ordinary play; do not
  * reject legacy sheets solely because their source stamp is missing. */
-type FeatOwner=Partial<Pick<Combatant,'side'|'masterCombatantId'|'level'|'className'|'feats'>>;
+type FeatOwner=Partial<Pick<Combatant,'side'|'masterCombatantId'|'level'|'className'>>&{feats?:Readonly<Combatant['feats']>};
 function owns(actor:FeatOwner,g:Grant):boolean{
  return actor.side==='pc'&&!actor.masterCombatantId&&(actor.level??0)>=g.level&&g.classes.includes(norm(actor.className??''))&&!isDniFeat(g.name,g.id)&&
  !!actor.feats?.some(f=>norm(f.name)===norm(g.name)&&f.level>=g.level&&f.level<=(actor.level??0)&&(f.category==='Class'||g.feature&&f.category==='Feature')&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===g.id)&&(!f.sourceLink||f.sourceLink.documentId===g.id));
