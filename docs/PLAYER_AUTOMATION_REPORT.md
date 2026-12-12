@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`89bbf35cf4`](https://github.com/drag0nblad3/pf2edm/commit/89bbf35cf4d62e7ed2858d144a4616810489202d). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`a94ed0d8d1`](https://github.com/drag0nblad3/pf2edm/commit/a94ed0d8d1348f2d884e371e7168d37010c7996f). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -376,7 +376,7 @@ Mechanical concept ledger (exclusive stages; not content counts): defined 65, im
 | runtime-creature-action-rules | 835 | 835 | 608 | 0 |
 | runtime-monster-save-abilities | 53 | 53 | 53 | 0 |
 | runtime-monster-save-rules | 83 | 83 | 83 | 0 |
-| runtime-monster-maneuvers | 74 | 73 | 69 | 0 |
+| runtime-monster-maneuvers | 176 | 171 | 163 | 0 |
 | runtime-monster-physical-modes | 43 | 0 | 43 | 0 |
 | runtime-monster-reload | 38 | 0 | 38 | 0 |
 | runtime-monster-standalone-thrown | 29 | 0 | 29 | 0 |

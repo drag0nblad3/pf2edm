@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "89bbf35cf4d62e7ed2858d144a4616810489202d",
+  "sourceCommit": "a94ed0d8d1348f2d884e371e7168d37010c7996f",
   "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "registryReadiness": {
     "rootCount": 4651,
@@ -11814,6 +11814,11 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core-2:0pdv7wgjpnDsVIV1/item:uMXKFqIG3ZKjHoNO",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core-2:1BIrNW4L32e9fTFF/item:wJns5wQbhuUjoKkz",
         "route": "catalog:runtime-creature-action-rules",
         "stage": "catalogued"
@@ -11864,6 +11869,11 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core-2:3xe8mgv0NlHknfPj/item:koec9QvnSf7vj2qI",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core-2:3xe8mgv0NlHknfPj/item:xSIQkJM4fmJ1yy23",
         "route": "catalog:runtime-creature-action-rules",
         "stage": "catalogued"
@@ -11879,6 +11889,11 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core-2:4Ay3tf49upoyaJrg/item:ypRvKqgIOUrnAfMA",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core-2:4yd4WNkSclwnNvJL/item:aqhyDgyM7LmIL9o2",
         "route": "catalog:runtime-creature-action-rules",
         "stage": "catalogued"
@@ -11886,6 +11901,11 @@
       {
         "sourceId": "pathfinder-monster-core-2:4yd4WNkSclwnNvJL/item:wW8lBy7vi5CcDHTN",
         "route": "catalog:runtime-monster-save-abilities",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core-2:5AafVmcECTFaicll/item:KLdcI6Rcf3lnwyyb",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -11954,6 +11974,11 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core-2:8bis5VcFFHugSfK0/item:NQ6NQLJUwmzMdqIV",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core-2:8G5IWZdj7LG4WHPv/item:filzxUgupqvL1ZQq",
         "route": "catalog:runtime-creature-action-rules",
         "stage": "catalogued"
@@ -11974,8 +11999,23 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core-2:9Gex7SavD3YJDPBs/item:zawlxabn7H5WOIrX",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core-2:9KX6dFXIS22jaSfi/item:ITg0TXJ2TCc1TLQE",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core-2:9KX6dFXIS22jaSfi/item:pMd7gFKVk13lvIrG",
         "route": "catalog:runtime-creature-action-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core-2:9KX6dFXIS22jaSfi/item:sjC5Pb30peWpGXho",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -11990,6 +12030,11 @@
       },
       {
         "sourceId": "pathfinder-monster-core-2:AEa3tvzinib5eaIo/item:OxPyjo3hBKAj4EFz",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core-2:AEIZnjIGnqkYIeQo/item:xPsTnintQXS8xChw",
         "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
@@ -12059,8 +12104,23 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core-2:c21HwKyf4IKgMfcv/item:pJq9b0QZZwPFlaQA",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core-2:c8kb958djPh4wXj5/item:fXwwkjAhFLTHynbd",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core-2:c8kb958djPh4wXj5/item:TxnmBtQ14KJzhcXi",
         "route": "catalog:runtime-creature-action-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core-2:cbcNwxJAur5r7sr5/item:C59c2YpUbKfcGuPp",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -12074,6 +12134,11 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core-2:CNbPWUHtLgNIeft5/item:t3H58472BnUlnRho",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core-2:coq1W1ZQul6DtH0b/item:KItS50Pw8TWZa266",
         "route": "catalog:runtime-creature-action-rules",
         "stage": "catalogued"
@@ -12084,8 +12149,18 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core-2:ct5z8lpPOFlOTkMz/item:4A1V10giNIvOoOG4",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core-2:cYC9lQAUkGrUkn36/item:5Nrc64gApPzUy279",
         "route": "catalog:runtime-creature-action-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core-2:czYNR3AktDDQYDUB/item:LJphbih63mxphJ9H",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -12096,6 +12171,11 @@
       {
         "sourceId": "pathfinder-monster-core-2:D5bZbv6KOSyDqEmj/item:pjKgG3BlSBcGOvHy",
         "route": "catalog:runtime-creature-action-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core-2:d8ePlvZTcfKCa6Fm/item:3lzTOsFXXMpAEBPJ",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -12116,6 +12196,11 @@
       {
         "sourceId": "pathfinder-monster-core-2:DHzm2QFsaGTGgReI/item:Y1NE1hlPc2lmLYWh",
         "route": "catalog:runtime-creature-action-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core-2:dl5JB5ZgKPcbKEMw/item:1D6LEQGzk95aGl48",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -12169,8 +12254,23 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core-2:ej7H1ft2CNCIsTMg/item:780Eb8jLveiEyYeZ",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core-2:eLoVtQhKwPBUDSRr/item:qBPI08yRG8BKlEC1",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core-2:Eo3xxyRwtaynkjoD",
         "route": "catalog:runtime-monster-standalone-thrown:embedded:6sU5QlD1aQ4wvTWr",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core-2:Eqyg78faM4mqIoh5/item:QDKEUlY42aHm45oX",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -12199,6 +12299,11 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core-2:FxGtlYqs1bRrpAuZ/item:6duS0RU5QhweAerp",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core-2:Fyzj8WVOlsuTWTTU",
         "route": "catalog:runtime-monster-physical-modes:embedded:pMV5K3Sl4uAUVKng",
         "stage": "catalogued"
@@ -12211,6 +12316,11 @@
       {
         "sourceId": "pathfinder-monster-core-2:Fyzj8WVOlsuTWTTU/item:CqrOCl7qaEx1GVuB",
         "route": "catalog:runtime-creature-action-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core-2:G0BuqHfjITO4ZLi3/item:cSjAmejzsOjgyVSy",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -12236,6 +12346,11 @@
       {
         "sourceId": "pathfinder-monster-core-2:GiQhtWnKBE90D3Lr/item:3lnwnxXBP5LkeWDD",
         "route": "catalog:runtime-creature-action-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core-2:GiQhtWnKBE90D3Lr/item:f2Ft08Dt6omt5lHl",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -12299,6 +12414,11 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core-2:H9P2QB311Qi5IwUo/item:LcoYBqz5q98tSmXX",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core-2:H9P2QB311Qi5IwUo/item:sM1MA3hKVxt7ZvXp",
         "route": "catalog:runtime-creature-action-rules",
         "stage": "catalogued"
@@ -12306,6 +12426,11 @@
       {
         "sourceId": "pathfinder-monster-core-2:hgtWYKMzyCGPAeLx/item:AiHRMoLAZCTRK2De",
         "route": "catalog:runtime-monster-save-abilities",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core-2:Hk2cd4HlPbhBJKfx/item:5Jg7JbtLR6ciGJiV",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -12369,8 +12494,18 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core-2:jaKVhw83CPKpW9UJ/item:2eGZyPN3h4NLfOt9",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core-2:Jbc4BC6wv9GLtoY7/item:9fiNKM9aVxBMxEbU",
         "route": "catalog:runtime-creature-action-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core-2:Jbc4BC6wv9GLtoY7/item:BvQtUPBbiDkmt2x6",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -12424,6 +12559,11 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core-2:JumkQRD1Cn4TF5XS/item:2paQ4DT3n66jg3hp",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core-2:JumkQRD1Cn4TF5XS/item:wN9z5RyvoSWPxy9x",
         "route": "catalog:runtime-creature-action-rules",
         "stage": "catalogued"
@@ -12439,8 +12579,23 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core-2:jYkywyKGULplBGla/item:9TJ7aB0wkzOsVuoX",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core-2:k6Qen3uOfNSh4FH9/item:77VdjFfeeM9q4v52",
         "route": "catalog:runtime-creature-action-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core-2:K8oGb2B4KCgXGN9W/item:ffbObMy3QNME9DgZ",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core-2:KerIcyz9XOTkZUdF/item:DmCWtqxbwFUBkavN",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -12539,6 +12694,11 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core-2:Loyg6crVl1LcdZ6c/item:DyODtsSqvxOCAjTD",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core-2:LwpPOXWeDY2KkL9l/item:38cGo2E7vYZ2PNb5",
         "route": "catalog:runtime-creature-action-rules",
         "stage": "catalogued"
@@ -12549,13 +12709,28 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core-2:LwpPOXWeDY2KkL9l/item:ztFSGslDa3U5UhaP",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core-2:m5RPM69TunmznsUq/item:gx56wX2e5wXjORVA",
         "route": "catalog:runtime-creature-action-rules",
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core-2:MAxlGSzjsTYi1w6c/item:MTpQfYdQFgFoRg4j",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core-2:maz62hCQDR9ZktsA/item:3kVLpqskZEeFu5Jc",
         "route": "catalog:runtime-creature-action-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core-2:maz62hCQDR9ZktsA/item:RNqriXQSfwsYWhjE",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -12579,6 +12754,11 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core-2:n2zUhVaFXuOJE8a1/item:ZATwHrEH0dFylWzW",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core-2:n40ubwOuMGF7HHZ6/item:k7Sj3Od8RCFh7XNG",
         "route": "catalog:runtime-monster-save-abilities",
         "stage": "catalogued"
@@ -12586,6 +12766,11 @@
       {
         "sourceId": "pathfinder-monster-core-2:n40ubwOuMGF7HHZ6/item:w7XvLv7sjGNlB7qE",
         "route": "catalog:runtime-creature-action-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core-2:n40ubwOuMGF7HHZ6/item:wF4nBODngIaQgwK2",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -12719,6 +12904,16 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core-2:P3jFBFnHhjl6VsLd/item:M0viSizE9l7Obc4F",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core-2:p4GHJGguGRp5ucHV/item:COj5z6LGtivQPuf0",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core-2:p4GHJGguGRp5ucHV/item:HO9oEygHulZKXSSM",
         "route": "catalog:runtime-creature-action-rules",
         "stage": "catalogued"
@@ -12794,6 +12989,16 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core-2:rEjKVZqLfEC5jdVV/item:BSzr4rphHmmWUDrG",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core-2:RfpphckQI1o3qOWO/item:k5NKJYt3S8jTjjVn",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core-2:RGxxXsAMHngLOsCk/item:wIaFyHxV6GMXoqFb",
         "route": "catalog:runtime-creature-action-rules",
         "stage": "catalogued"
@@ -12829,6 +13034,11 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core-2:s6A2tdZ3r3uOLca1/item:dHzINa6LrhG2bvvz",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core-2:SCIrzTfzJ9tCSLqL/item:3kVLpqskZEeFu5Jc",
         "route": "catalog:runtime-creature-action-rules",
         "stage": "catalogued"
@@ -12839,8 +13049,18 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core-2:SCIrzTfzJ9tCSLqL/item:XmfhMGtLldAoQi0R",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core-2:sMemLmJWM0g0FxbZ/item:ey6gdmXZNRVLibDJ",
         "route": "catalog:runtime-creature-action-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core-2:SpvzECYhPp7rKLA1/item:hm9cwFGQg7ijesf6",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -12851,6 +13071,11 @@
       {
         "sourceId": "pathfinder-monster-core-2:synED0IrMbFHimtc/item:H7zBL2zGojuMZHs8",
         "route": "catalog:runtime-creature-action-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core-2:sz52sgsgCjOROtST/item:tLqZsl7HmPDlI9X7",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -12869,6 +13094,11 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core-2:TbkQnciNLvcWCrxo/item:2PS4rb2U1m5GYgMq",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core-2:TbkQnciNLvcWCrxo/item:54WOsqAo6qC3BpxR",
         "route": "catalog:runtime-creature-action-rules",
         "stage": "catalogued"
@@ -12884,8 +13114,18 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core-2:tHXV7mD747K60656/item:qB08JgkOjJGoAAYD",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core-2:TmvTgG1M8nzC5Q0K/item:sIbPX7HRtLZsZC7R",
         "route": "catalog:runtime-creature-action-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core-2:TQtISRsI3FI2ddBR/item:Nsg6uGhyqZDR05q6",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -12921,6 +13161,11 @@
       {
         "sourceId": "pathfinder-monster-core-2:u45PPktoMp5L2vf3/item:CEfQRRIfgYRMra6o",
         "route": "catalog:runtime-creature-action-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core-2:U93WglNpPjOYk23q/item:nbLFbPVHbIJ9JWRc",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -13134,6 +13379,16 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core-2:XjDWSgWiplmByK3r/item:kg9gkNmFCXXyWBwQ",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core-2:XJeAmfO0gB6JYALJ/item:8hjCGh5i9waauxmo",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core-2:XlFn2e6yj0mxHeq8/item:rYBfhejHUk9mGJyA",
         "route": "catalog:runtime-creature-action-rules",
         "stage": "catalogued"
@@ -13151,6 +13406,11 @@
       {
         "sourceId": "pathfinder-monster-core-2:XOmx4kDjRW47dc9Z/item:zkcQGrvQXeO0d4YV",
         "route": "catalog:runtime-creature-action-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core-2:XyEQrWOQU59qCwRo/item:GLjZnBSztBRyDaHo",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -13194,8 +13454,18 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core-2:yRZhGvSBQSShp9HF/item:C8fyP1hihBwXtGf2",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core-2:YTG7w3V77ZfrjRIC/item:VqHY5IorfKc9TEmc",
         "route": "catalog:runtime-creature-action-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core-2:yUzeqpglgpcn34Yc/item:HDyQbtYQNxLarefS",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -13206,6 +13476,11 @@
       {
         "sourceId": "pathfinder-monster-core-2:z0X1HFrLzAUMxtMT/item:d0JuploAY8CGVIFJ",
         "route": "catalog:runtime-creature-action-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core-2:z0X1HFrLzAUMxtMT/item:vmF6pw78GCCfMWfS",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -13231,6 +13506,16 @@
       {
         "sourceId": "pathfinder-monster-core-2:ZAXM01KREZECWRvz/item:1RYNKTCRimaI46EV",
         "route": "catalog:runtime-creature-action-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core-2:ZCoLuOCfhO3DAeSv/item:n2dq5FenaKQiYinW",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core-2:ZdQfNuQQjytFzuyd/item:7IAQQwEmCY5d3iRO",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -13306,6 +13591,11 @@
       {
         "sourceId": "pathfinder-monster-core:085JMzkQqhNEWWWL/item:movrjEz8STKX1Zpl",
         "route": "catalog:runtime-creature-action-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core:0H54u83vZ1w3xHcD/item:5pZXZ7pLE1RdGKX5",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -13446,6 +13736,11 @@
       {
         "sourceId": "pathfinder-monster-core:3t1z62LREP4nnIDr/item:O0oXYDBnyXZnXshG",
         "route": "catalog:runtime-creature-action-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core:3vkQLclK0z4LhAh7/item:5THRshFo5sJLDIle",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -13709,6 +14004,16 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core:9qlccWxGFcQmgL3h/item:6CyMoYmnHC2gmehW",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core:9rXYGu7D3umIW1sv/item:E3WrwhsH06axDfAu",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core:9sGgANyNFCKnu06t/item:dOcDYCNGkTD6GGcZ",
         "route": "catalog:runtime-monster-save-abilities",
         "stage": "catalogued"
@@ -13736,6 +14041,11 @@
       {
         "sourceId": "pathfinder-monster-core:9YPFqikAmURwcTEO/item:UipChONJlSGScaQZ",
         "route": "catalog:runtime-creature-action-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core:a4LgD3NrgkiINvru/item:L9mTxpzjmfkBOHto",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -13804,6 +14114,11 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core:Bgfu9IQfK1DyaXmt/item:l6aNI0UsY2Dhl3kx",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core:Bgfu9IQfK1DyaXmt/item:LUwtdpWWfHRKXjmJ",
         "route": "catalog:runtime-creature-action-rules",
         "stage": "catalogued"
@@ -13816,6 +14131,16 @@
       {
         "sourceId": "pathfinder-monster-core:Bgfu9IQfK1DyaXmt/item:S1Ztj3jcXHNboSRl",
         "route": "catalog:runtime-monster-save-abilities",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core:Bgfu9IQfK1DyaXmt/item:U7XnR0V6Ep934osJ",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core:bgKwwvO0uDGD7XsG/item:5UO7IHt7Yn75Z9rL",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -13846,6 +14171,11 @@
       {
         "sourceId": "pathfinder-monster-core:BlTEvlCUKPOfBYMR/item:uDEIHmI6TZbQLzHX",
         "route": "catalog:runtime-creature-action-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core:BlTEvlCUKPOfBYMR/item:uT4KswZKvsTixIVs",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -14104,6 +14434,11 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core:D2Pe38jYbeBxUaxU/item:tcjS7ZEu6Fppiy3z",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core:dbElCgziDp8ysxqR/item:Fd9jpCrOyon1zkTb",
         "route": "catalog:runtime-monster-save-abilities",
         "stage": "catalogued"
@@ -14116,6 +14451,11 @@
       {
         "sourceId": "pathfinder-monster-core:dbElCgziDp8ysxqR/item:RvtzkMW1PTqja0gM",
         "route": "catalog:runtime-monster-save-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core:dfshMY9yEEXOUoMo/item:yB58WUUckQC7pMxy",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -14434,6 +14774,11 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core:hmcXFrf8xwrYQIg6/item:D71sSjwa6Oa7yHvw",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core:HMfH0CI1CQCXB9Xr/item:kHo1nNFrNvhFTdVm",
         "route": "catalog:runtime-creature-action-rules",
         "stage": "catalogued"
@@ -14504,6 +14849,11 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core:I00S3LWnDJfCn4zv/item:J2jO45MMtWXrfesA",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core:I00S3LWnDJfCn4zv/item:v0n7ntTptPAp7TPz",
         "route": "catalog:runtime-creature-action-rules",
         "stage": "catalogued"
@@ -14531,6 +14881,11 @@
       {
         "sourceId": "pathfinder-monster-core:IGzoFGlVbkit8hnH/item:hk3y1r8nU2o8QA4C",
         "route": "catalog:runtime-creature-action-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core:IGzoFGlVbkit8hnH/item:reBqKuVcCW8B0Kfe",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -14571,6 +14926,11 @@
       {
         "sourceId": "pathfinder-monster-core:irl1wnfk4b83JWkY/item:KddvbFPsHJAfqGAc",
         "route": "catalog:runtime-creature-action-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core:Iwk2qT4lVyrvoz3B/item:zK2aR7Xwx6ctIIxv",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -14629,6 +14989,11 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core:JRBUBgJymEeEE4hm/item:OFEj9wltNrZpJ77C",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core:JRBUBgJymEeEE4hm/item:V0DnCsH65jBlStiD",
         "route": "catalog:runtime-creature-action-rules",
         "stage": "catalogued"
@@ -14659,6 +15024,11 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core:k0HUy6WdbZUNfG8X/item:yKfR5JdxSC3YITNP",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core:K0mtYv1v0J1utap1/item:hegoW9J1eMFWn0I6",
         "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
@@ -14676,6 +15046,16 @@
       {
         "sourceId": "pathfinder-monster-core:k4fqHhiax2GPrkbh/item:nMOq1aUvaAjrygsK",
         "route": "catalog:runtime-monster-save-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core:k5p4mRDT26DrDXPA/item:5NPT2o7xLwm4QVG0",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core:ka7bXO7HIfBxk8Gy/item:3nwKZarzSffmcKzH",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -14735,6 +15115,11 @@
       },
       {
         "sourceId": "pathfinder-monster-core:KdUMMd6ol83JpP62/item:U7XnR0V6Ep934osJ",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core:KdW5UeZSqeTZZlo5/item:mHMefxDyPXjW4mKt",
         "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
@@ -14874,6 +15259,11 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core:mEjCLVRt7iDiNZL6/item:1BrHXN7JmOnmyeOk",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core:mEZUTqNIgu0ASApu/item:Zt3p0OLPOAG0F5xm",
         "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
@@ -14881,6 +15271,11 @@
       {
         "sourceId": "pathfinder-monster-core:mOr6eIUhNuggjCKH/item:gGJAk4g9F7sLT2Ao",
         "route": "catalog:runtime-creature-action-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core:mOr6eIUhNuggjCKH/item:HmSLefA5KczjuY77",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -14974,6 +15369,11 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core:Np5Z7RMQzvSNnH0h/item:Vy7eGgsZwEtFCJod",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core:Np5Z7RMQzvSNnH0h/item:yA3EfugwTMvPqKVg",
         "route": "catalog:runtime-creature-action-rules",
         "stage": "catalogued"
@@ -15019,6 +15419,11 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core:Oq31fcKwH0EE9R89/item:G6jROiFd4STQSy6X",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core:osscRiyHUXzfv0yz/item:LLQTiCQhR3zcH4eU",
         "route": "catalog:runtime-creature-action-rules",
         "stage": "catalogued"
@@ -15061,6 +15466,11 @@
       {
         "sourceId": "pathfinder-monster-core:PcBcC9HZBrM4gWu3/item:uZdepeycCi1DBYTW",
         "route": "catalog:runtime-creature-action-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core:PcBcC9HZBrM4gWu3/item:zLcSqQtp0M4z3yDF",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -15139,6 +15549,11 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core:ptaN3MY80GiE6PHW/item:gdjy3xyy8xjmihqH",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core:ptaN3MY80GiE6PHW/item:LUwtdpWWfHRKXjmJ",
         "route": "catalog:runtime-creature-action-rules",
         "stage": "catalogued"
@@ -15151,6 +15566,16 @@
       {
         "sourceId": "pathfinder-monster-core:ptaN3MY80GiE6PHW/item:S1Ztj3jcXHNboSRl",
         "route": "catalog:runtime-monster-save-abilities",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core:ptaN3MY80GiE6PHW/item:U7XnR0V6Ep934osJ",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core:PUPnGG406PanzIvL/item:WQlpCiZyHiNu4LE0",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -15304,8 +15729,18 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core:s492qJ4psEb4FXuy/item:eTAHPb22Vfb1ZIIA",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core:S67oZ1mvVNz9FTUE/item:fLIOuEGoDxmXYqNf",
         "route": "catalog:runtime-creature-action-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core:S67oZ1mvVNz9FTUE/item:ZfVwcTmrbWAVaOCX",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -15356,6 +15791,11 @@
       {
         "sourceId": "pathfinder-monster-core:sPFQOP6asxC8Ga0O/item:bgKMFHH5p2elItP3",
         "route": "catalog:runtime-creature-action-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core:sPFQOP6asxC8Ga0O/item:w8gml9QFMl3qkX5f",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -15474,6 +15914,11 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core:tpNP1UooPPHMyZye/item:kxRli3zYiks3nckW",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core:tuuSayyL0A5R6hZh/item:eoLK3mAvvXiMTLnH",
         "route": "catalog:runtime-creature-action-rules",
         "stage": "catalogued"
@@ -15506,6 +15951,11 @@
       {
         "sourceId": "pathfinder-monster-core:TZt3H39oxVdZRKs9/item:GXr4u9s0uuvI5J6d",
         "route": "catalog:runtime-creature-action-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core:TZt3H39oxVdZRKs9/item:m3iQuuvCSejqA1Ue",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -15749,6 +16199,16 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core:xC6v5Ef8mDt05QFK/item:YHERBUpSRZoR3Ox8",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core:XDNJSVxOOryeuN44/item:kfjRR8MHRHoxgCkF",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core:XEjkJ8fQqLc02hrU/item:YcE1Kg1c0njojA8b",
         "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
@@ -15899,6 +16359,11 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core:YV83qiV7nEtVDPEP/item:l6aNI0UsY2Dhl3kx",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core:YV83qiV7nEtVDPEP/item:LUwtdpWWfHRKXjmJ",
         "route": "catalog:runtime-creature-action-rules",
         "stage": "catalogued"
@@ -15911,6 +16376,11 @@
       {
         "sourceId": "pathfinder-monster-core:YV83qiV7nEtVDPEP/item:S1Ztj3jcXHNboSRl",
         "route": "catalog:runtime-monster-save-abilities",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core:YV83qiV7nEtVDPEP/item:U7XnR0V6Ep934osJ",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -15934,6 +16404,11 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "pathfinder-monster-core:z1TEwL0plpK4l2uf/item:QblhIHkvSph67WTI",
+        "route": "catalog:runtime-monster-maneuvers",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "pathfinder-monster-core:z2l8K7woKYPkm0qz/item:0BMCA9P7mLMAMs10",
         "route": "catalog:runtime-creature-action-rules",
         "stage": "catalogued"
@@ -15946,6 +16421,11 @@
       {
         "sourceId": "pathfinder-monster-core:z9jEyLrsoBMmh9qg/item:vZVJQzztFpSjzbNW",
         "route": "catalog:runtime-creature-action-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core:zAxKR8XWtQm2rqh4/item:bcl3zcX6TOOupNt9",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -15971,6 +16451,11 @@
       {
         "sourceId": "pathfinder-monster-core:zQraVA7SUjd6qGNh/item:CUZdx9N2AmVtEjB4",
         "route": "catalog:runtime-creature-action-rules",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-monster-core:zQraVA7SUjd6qGNh/item:LfYdkPPdY3ZvMyEk",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -16731,6 +17216,11 @@
       {
         "sourceId": "pathfinder-npc-core:jx5KZC2tbgJIJnOq",
         "route": "catalog:runtime-monster-reload:embedded:VBwSY5AZcxKbaemI",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "pathfinder-npc-core:KOgFliu3yM3avhv5/item:CWn0KxMKc5751aPX",
+        "route": "catalog:runtime-monster-maneuvers",
         "stage": "catalogued"
       },
       {
@@ -26756,9 +27246,9 @@
       },
       {
         "name": "runtime-monster-maneuvers",
-        "records": 74,
-        "sourceIds": 73,
-        "parentSources": 69,
+        "records": 176,
+        "sourceIds": 171,
+        "parentSources": 163,
         "rankProfiles": 0
       },
       {
@@ -66079,7 +66569,7 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "a916218fc4e15148d06f72101333b34f3436361d67204906e6d6175807ca43dc",
         "direct": "0ab74b952918b97c6e8298397562534987792d2ac5c8a996b2264fb668a9d919",
@@ -73935,7 +74425,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "05c8a8f72a9ea0d5d35e4e587a5f2f3cd4a194dd9efc13130d99112450892395",
         "direct": "577d865cc789bc895b48288eb65e828a22fa876dfbc099ae75d40e8ec461e3f9",
@@ -83182,7 +83672,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "b5544920c0b0ac76a3d4edaf0ebf4fad9f68579ac807985a07eb133c26acdcd4",
         "direct": "82a875a035f31a5bfc39adb299d70448adc930a4b7141b3ccbcc988192a36426",
@@ -83927,7 +84417,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "08395cd7761acc8eda54fcb8bae2ccfe3c881da8e12c105fe3fe27b0c0d52f44",
         "direct": "4fcea97ab7ef5d5ff51b5cfddf51a68c822591b97095bf97fe7d8f8cfbed13ab",
@@ -90468,7 +90958,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "bacfe2d84659302a8e09a75399e0ca3f85e46934efcc3e47c274eace900e0789",
         "direct": "c58eca6aaaaf2b4a6d79c8a2d99a43d41fa435a48dd24116594a6ae0c9a027c7",
@@ -93584,7 +94074,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "94c1346b84eefe0a180da94d4c31ada3c73200fd7f5c4f917b3fa83c09acdb54",
         "direct": "33e6eba85b6e59505912f1e5930a10452313ce9869ba2c89cbbf63fb41340b41",
@@ -100527,7 +101017,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "e44cc9725fff28a0f88d8987279f6327e939e59e27ba1c47401af625a657ecb5",
         "direct": "32eb603412d2bc38e77dc47b96d20d6bb73b4688ed52fb8abebe4ea320865204",
@@ -108278,7 +108768,7 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "2f6b28f297949a7b13b1970efa6c2749960599425648a4958972a2afee42d8e5",
         "direct": "b9cd921ccb7a963df2efe009b11fc26933ffde8cbbc4a5cf67e22b6cf6628443",
@@ -125559,7 +126049,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "fefccd7f6b3b1c9deb0af8cc78d71796483cfb9ac506e891a133972fff9c42fd",
         "direct": "0156f69ccd5fbc85234ac31adb50906a333a9b61cc64eafc02a910b12bcec61a",
@@ -142062,7 +142552,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "93f08cf88b633429b931576296a25c0e9b47de71afd5b38dbed7862515c689d6",
         "direct": "8430bad8e2bad871ea6ebc48d16efcae749ccd6bd5f566190d91c1f3575dee3b",
@@ -189071,18 +189561,14 @@
     }
   ],
   "verification": {
-    "sharedFingerprint": "2455771bd16f278be11c4d78d8726aa6f5bf1e3106cc3166875221f044177cf6",
+    "sharedFingerprint": "252644096cf8cdc692e6da86e0eba665abcc95c46fcbbdbc6563781c2e5c20ae",
     "counts": {
       "never": 840,
-      "stale": 3696,
-      "fresh": 10
+      "stale": 3706
     },
     "outcomes": {
       "never": 840,
-      "stale": 3696,
-      "baseline-pass-needs-case": 2,
-      "scoped-pass-needs-case": 6,
-      "dedicated-scoped-pass-needs-case": 2
+      "stale": 3706
     },
     "byScope": {
       "archive": {
@@ -189091,21 +189577,11 @@
       },
       "playable": {
         "never": 84,
-        "stale": 3454,
-        "baseline-pass-needs-case": 2,
-        "scoped-pass-needs-case": 6,
-        "dedicated-scoped-pass-needs-case": 2
+        "stale": 3464
       }
     },
-    "selected": 10,
-    "suites": [
-      "tests/level4-class-feats.test.ts",
-      "tests/player-verification/dread-striker.test.ts",
-      "tests/player-verification/far-shot.test.ts",
-      "tests/player-verification/catfolk-dance.test.ts",
-      "tests/level1-ancestry-rules.test.ts",
-      "tests/player-verification/scamper.test.ts"
-    ],
+    "selected": 0,
+    "suites": [],
     "pendingDirect": 0
   }
 }
