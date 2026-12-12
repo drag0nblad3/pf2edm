@@ -19,13 +19,13 @@ export const higherAncestryBonusGrants:readonly Grant[]=[
  {feat:'Embodied Dreadnought Subjectivity',sourceId:'feats:4RUTJC42ZaENYh9T',grant:'Hefty Hauler',grantId:'feats:C0Tcelg3BAPhML6J',category:'Skill',minimumLevel:5},
  {feat:"Gecko's Grip",sourceId:'feats:kGed3uQbZ7x5SBB8',grant:'Combat Climber',grantId:'feats:09PurtIanNUPfNRq',category:'Skill',minimumLevel:5,excludeHeritage:'cliffscale lizardfolk'},
 ];
-export function higherAncestryBonusRecords(feats:readonly ImportedFeat[],level:number,heritage:string):ImportedFeat[]{
+export function higherAncestryBonusRecords(feats:readonly ImportedFeat[],level:number,heritage:string,newRootId?:string):ImportedFeat[]{
  const grants:ImportedFeat[]=[];
  const key=(f:ImportedFeat)=>generalSkillFeatIdentity(f.extra?f.name+' ('+f.extra+')':f.name);
  const owned=new Set(feats.filter(f=>f.level<=level).map(key));
  for(const row of higherAncestryBonusGrants){
   const root=ownedFixedAncestrySource(feats,level,row,revision);
-  if(!root||root.level<row.minimumLevel||row.excludeHeritage===ancestryIdentity(heritage)||isDniFeat(row.grant,row.grantId))continue;
+  if(!root||(newRootId!==undefined&&root.id!==newRootId)||root.level<row.minimumLevel||row.excludeHeritage===ancestryIdentity(heritage)||isDniFeat(row.grant,row.grantId))continue;
   const child=classifyImportedFeat(row.grant,row.category,root.level);
   if(child.publishedFeatSourceId!==row.grantId||owned.has(key(child)))continue;
   grants.push({...child,id:root.id+'-grant-'+row.grantId,slot:root.name+' grant'});
@@ -35,6 +35,6 @@ export function higherAncestryBonusRecords(feats:readonly ImportedFeat[],level:n
 }
 export function applyHigherAncestryBonusAcquisition(pc:CharacterSheet,record:ImportedFeat):CharacterSheet{
  if(record.category!=='Ancestry')return pc;
- const grants=higherAncestryBonusRecords([record,...pc.feats.filter(f=>f.id!==record.id)],pc.level,pc.heritage);
+ const grants=higherAncestryBonusRecords(pc.feats,pc.level,pc.heritage,record.id);
  return grants.length?{...pc,feats:[...pc.feats,...grants]}:pc;
 }
