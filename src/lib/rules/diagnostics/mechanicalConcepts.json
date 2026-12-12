@@ -2169,7 +2169,9 @@
       "src/lib/rules/integration/strikeDefensiveReactions.ts: existing reaction driver offers exact owned source",
       "src/lib/rules/integration/strikeChanges.ts: deterministic reaction debit and shared owned placement",
       "src/lib/rules/integration/basicCombatActions.ts: pending death evidence validated on resume",
-      "src/lib/rules/integration/encounterCheckpoint.ts: pending death evidence validated on import"
+      "src/lib/rules/integration/encounterCheckpoint.ts: pending death evidence validated on import",
+      "src/lib/rules/integration/nativeDamageWindows.ts: ordered post-death response and deterministic replay",
+      "src/lib/rules/integration/atomicSpellSave.ts: actual direct-save lethal damage settlement and receipt replay"
     ]
   }
 ]
