@@ -92,6 +92,14 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
         (rawSc.fontAcquisition && rawSc.fontAcquisition.ownerId!==owner)) return;
     const apparitionGrants=apparitionAccessSpells(pc,rawSc);
     const rankedGrants=archetypeRankOneGrants(pc,rawSc);
+    // These source-bound pools must not turn an arbitrary off-list entry
+    // into an executable granted spell. Keep legacy on-list access intact.
+    const reviewedRankedPool=rawSc.castingSource==='archetype'&&['feats:smCDaPlpRDA47xjK','feats:OW3W2vMARiojda7e'].includes(rawSc.archetypeDedicationSourceId??'');
+    const rankedAccess=(name:string,rank:number)=>{
+      const hit=lookupCompendiumSpell(name);
+      return !reviewedRankedPool||!!hit&&hit.r>0&&hit.r<=rank&&!hit.fo&&
+        (hit.tr.includes(rawSc.tradition)||rankedGrants.some(g=>g.name===hit.n&&g.publishedSpellSourceId===hit.sourceId&&g.rank<=rank));
+    };
     const animistArchetype=rawSc.archetypeDedicationSourceId==='feats:5hFFM5TmhKYSQwtG'&&!!bondedApparition(pc);
     const apparitionSpell=(name:string)=>apparitionGrants.find(s=>normalizeRulesName(s.name)===normalizeRulesName(name));
     const allowedAnimist=(name:string,rank:number)=>{const s=lookupCompendiumSpell(name),g=apparitionSpell(name);return !!(g&&g.rank<=rank||s&&s.sourceId&&!s.fo&&s.tr.includes('divine')&&(!s.ra||s.ra==='common')&&(rank===0?s.r===0:s.r>0&&s.r<=rank));};
@@ -150,7 +158,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
       const groups = new Map<string, { name: string; rank: number; total: number; free: number; pool: 'ordinary' | 'divine-font' | 'curriculum' }>();
       for (const r of slotRanks(sc)) {
         for (const slot of sc.preparedSlots?.[r] ?? []) {
-          if (!slot.spellName||animistArchetype&&!allowedAnimist(slot.spellName,r)) continue;
+          if (!slot.spellName||animistArchetype&&!allowedAnimist(slot.spellName,r)||!rankedAccess(slot.spellName,r)) continue;
           if(slot.curriculum&&!isCurriculumChoice(sc,r,slot.spellName))continue;
           const pool = slot.curriculum ? 'curriculum' : slot.font ? 'divine-font' : 'ordinary';
           const k = `${normalizeRulesName(slot.spellName)}@${r}@${pool}`;
@@ -198,6 +206,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
     const allRanks = slotRanks(sc);
     const seenSignatures=new Set<string>();
     for (const sp of rankedSpells(sc)) {
+      if(!rankedAccess(sp.name,sp.rank))continue;
       const name=normalizeRulesName(sp.name),isSig=sp.rank<10&&signatures.has(name);
       if(isSig&&seenSignatures.has(name))continue;
       if(isSig)seenSignatures.add(name);
