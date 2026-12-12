@@ -515,6 +515,24 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:85lwgBrZh0cB3PX4",
+      "name": "Day Goggles",
+      "usage": "worneyepiece",
+      "invested": false,
+      "publication": "Pathfinder Guns & Gears",
+      "file": "equipment/day-goggles.json",
+      "modifiers": [
+        {
+          "index": 1,
+          "selector": "perception",
+          "value": -2,
+          "type": "item",
+          "visual": true
+        }
+      ],
+      "unhandled": 1
+    },
+    {
       "id": "equipment:8E7qXnNOSm51UwsG",
       "name": "Miter of Communion",
       "usage": "wornheadwear",
@@ -1786,6 +1804,35 @@
         }
       ],
       "unhandled": 0
+    },
+    {
+      "id": "equipment:XlmoKh60WMF9ou3J",
+      "name": "Signifer's Mask",
+      "usage": "wornmask",
+      "invested": false,
+      "publication": "Pathfinder Lost Omens Hellfire Dispatches",
+      "file": "equipment/signifers-mask.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "deception",
+          "value": 1,
+          "type": "circumstance",
+          "actions": [
+            "lie"
+          ]
+        },
+        {
+          "index": 1,
+          "selector": "intimidation",
+          "value": 1,
+          "type": "circumstance",
+          "actions": [
+            "coerce"
+          ]
+        }
+      ],
+      "unhandled": 1
     },
     {
       "id": "equipment:Y23lqGpVYNacdUUl",

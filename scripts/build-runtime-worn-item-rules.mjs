@@ -24,6 +24,8 @@ const reviewed={
 };
 // Exact contextual clauses. Scope is a reviewed runtime action/sense token, not a general skill bonus.
 const scopedReviewed={
+  "equipment:85lwgBrZh0cB3PX4": [{"index":1,"visual":true,"source":{"key":"FlatModifier","predicate":["item:trait:visual"],"selector":"perception","type":"item","value":-2}}],
+  "equipment:XlmoKh60WMF9ou3J": [{"index":0,"actions":["lie"],"source":{"key":"FlatModifier","predicate":[{"or":["action:lie","action:sense-motive"]}],"selector":"deception","type":"circumstance","value":1}},{"index":1,"actions":["coerce"],"source":{"key":"FlatModifier","predicate":["action:coerce"],"selector":["intimidation"],"type":"circumstance","value":1}}],
   "equipment:4qr2tS58bBYxQvAz": [{"index":0,"actions":["craft"],"source":{"key":"FlatModifier","predicate":["action:craft"],"selector":"crafting","type":"item","value":1}}],
   "equipment:upwbVWWYP6QED8wC": [{"index":0,"actions":["craft"],"source":{"key":"FlatModifier","predicate":["action:craft"],"selector":"crafting","type":"item","value":1}}],
   "equipment:um6HjOHNXNux6WQu": [{"index":0,"actions":["subsist","sense-direction"],"source":{"key":"FlatModifier","predicate":[{"or":["action:subsist","action:sense-direction"]}],"selector":"survival","type":"item","value":1}}],
