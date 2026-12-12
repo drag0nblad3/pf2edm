@@ -3,6 +3,7 @@ import type {ActionInstance,RandomSource,RuleEvent,StateChange} from '../core/co
 import type {StrikeGeometry} from './atomicStrike';
 import {hasStrikeSplash,ownedStrikeSplash,strikeSplashAdmissionIssue} from './strikeSplashSource';
 import {splashRecipients} from '../combat/splashTargets';
+import {weaponParrySplashImmune} from '../traits/weaponParry';
 import {groupDamage} from '../../damagePackets';
 import {alchemicalBombDamageSource} from './strikeDamageSource';
 import {applyCombatDamage,resolveCombatDamageMitigation} from './combatDamage';
@@ -32,9 +33,9 @@ export function strikeSplashContextIssue(state:readonly Combatant[],a:Combatant,
  if(!hasStrikeSplash(w))return;
  if(mode!=='ordinary'||actionId!==source.id||g.turnOwnerId!==a.id||g.legacyDynamicStrike||g.reviewedAuras||g.reviewedStrikeRiders||g.regeneration?.grants.length||state.some(c=>c.companionKind==='eidolon'))
   return 'Splash requires an ordinary unlinked Strike';
- const recipients=splashRecipients(state,t,'success',false,g.tileMap);
+ const recipients=splashRecipients(state,t,'success',false,g.tileMap).filter(v=>!weaponParrySplashImmune(v)||v.id===t.id);
  const packets=binding(a,w,g);
- if(splashRecipients(state,t,'failure',false,g.tileMap).some(v=>splashMitigation(state,a,w,v,packets).conditionalReview))return 'Splash recipient conditional damage defense requires source context';
+ if(splashRecipients(state,t,'failure',false,g.tileMap).filter(v=>!weaponParrySplashImmune(v)).some(v=>splashMitigation(state,a,w,v,packets).conditionalReview))return 'Splash recipient conditional damage defense requires source context';
  if(recipients.some(v=>!g.defensiveWindows&&damageReactionCandidate(state,v.id,false)||!g.defensiveWindows&&canOfferReaction(v)&&(ownsAncestryAbility(v,'Orc Ferocity')||(v.id===t.id&&ownsAncestryFeat(v,'kobold','Cringe')))||
   state.some(c=>c.side==='pc'&&championHitTargetEligible(c,v.id)&&canOfferReaction(c))))return 'Splash recipient damage reaction not migrated';
 }
@@ -42,8 +43,8 @@ export function strikeSplashContextIssue(state:readonly Combatant[],a:Combatant,
  * multiplication; misses instead produce a splash-only batch at the target. */
 export function strikeSplashProjection(state:readonly Combatant[],a:Combatant,t:Combatant,w:WeaponAttack,degree:DegreeOfSuccess,g:StrikeGeometry){
  if(!hasStrikeSplash(w))return undefined;
- const packets=binding(a,w,g),ids=splashRecipients(state,t,degree,false,g.tileMap).map(v=>v.id);
- return {primary:hit(degree)?packets:[],recipients:ids.filter(id=>!hit(degree)||id!==t.id)};
+ const packets=binding(a,w,g),ids=splashRecipients(state,t,degree,false,g.tileMap).filter(v=>!weaponParrySplashImmune(v)).map(v=>v.id);
+ return {primary:hit(degree)&&!weaponParrySplashImmune(t)?packets:[],recipients:ids.filter(id=>!hit(degree)||id!==t.id)};
 }
 /** A secondary splash shares typed damage, not direct Strike hit context.
  * Do not silently use the unconditional IWR fallback for a reviewed source
@@ -54,6 +55,7 @@ function splashMitigation(state:readonly Combatant[],actor:Combatant,weapon:Weap
 }
 /** Exact post-IWR damage for the recipient's lethality response. */
 export function splashFerocityAmount(state:readonly Combatant[],actor:Combatant,weapon:WeaponAttack,victim:Combatant,g:StrikeGeometry):number|undefined{
+ if(weaponParrySplashImmune(victim))return undefined;
  const projection=splashMitigation(state,actor,weapon,victim,binding(actor,weapon,g));
  if(projection.conditionalReview)throw Error('Splash recipient conditional damage defense requires source context');
  return orcFerocityEligible(victim,projection.total,false)?projection.total:undefined;
@@ -78,6 +80,7 @@ function applyPackets(state:readonly Combatant[],change:StateChange,g:StrikeGeom
  const victim=state.find(c=>c.id===change.entityId)!;
  const actor=state.find(c=>c.id===change.data.actorId)!;
  const weapon=actor.weapons.find(w=>w.id===change.data.weaponId)!;
+ if(weaponParrySplashImmune(victim))throw Error('Splash recipient is immune');
  if(splashMitigation(state,actor,weapon,victim,packets).conditionalReview)throw Error('Splash recipient conditional damage defense requires source context');
  const ferocity=change.data.orcFerocity;
  if((ferocity!==undefined&&ferocity!==true)||(ferocity===true)!==(victim.orcFerocityChoice===true))throw Error('Invalid splash Ferocity choice');
@@ -103,7 +106,7 @@ export function settleStrikeSplash(state:readonly Combatant[],instance:ActionIns
  let working=[...state];
  for(const id of recipients){
   const victim=working.find(c=>c.id===id);
-  if(!victim||victim.defeated)continue;
+  if(!victim||victim.defeated||weaponParrySplashImmune(victim))continue;
   const recoveryDice:number[]=[];
   const change:StateChange={id:instance.id+':strike.splash:'+id,type:STRIKE_SPLASH,entityId:id,source,data:{actorId:a.id,primaryId:t.id,weaponId:w.id,attemptId:instance.id+':strike.attempt',turnOwnerId:g.turnOwnerId,packets:JSON.parse(JSON.stringify(packets)),recoveryDice,...(phaseFamiliarResistance===undefined?{}:{phaseFamiliarResistance}),...(victim.orcFerocityChoice===true?{orcFerocity:true}:{})}};
   const result=applyPackets(working,change,g,sides=>{const n=roll(sides);recoveryDice.push(n);return n;});
