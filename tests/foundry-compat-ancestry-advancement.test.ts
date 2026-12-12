@@ -85,3 +85,9 @@ const dark={...classifyImportedFeat('Darkseer','Ancestry',5),slot:'Ancestry Feat
 assert.equal(projectOwnedAncestryVision('Human','Versatile Human',[gloom,dark],4,'normal'),'low-light');
 assert.equal(projectOwnedAncestryVision('Human','Versatile Human',[gloom,dark],5,'normal'),'darkvision');
 assert.equal(projectOwnedAncestryVision('Human','Versatile Human',[dark],5,'normal'),'normal');
+
+for(const [feat,at7,at11] of [['Labyrinthine Echoes',2,2],['Fey Disguise',2,4]] as const){
+ const root={...classifyImportedFeat(feat,'Ancestry',5),slot:'Ancestry Feat 5'};
+ assert.equal(rankedAncestryInnateCasters([root],7,2,2)[0]?.spells[0].rank,at7,feat);
+ assert.equal(rankedAncestryInnateCasters([root],11,2,2)[0]?.spells[0].rank,at11,feat);
+}
