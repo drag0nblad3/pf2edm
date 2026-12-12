@@ -1,5 +1,5 @@
 import {sparklingTargeSaveModifiers} from '../integration/magusHybridDefenses';
-import {classFeatSaveModifiers,classFeatSaveDegree,classFeatGroundDefense} from './classFeatPassives';
+import {classFeatSaveModifiers,classFeatSaveDegree,classFeatGroundDefense,classFeatMedicineAttributeDelta} from './classFeatPassives';
 import {constructHeartSaveModifiers,hallowedStrike} from '../integration/eidolonFeatures';
 import {archetypeCheckModifiers,ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {deadweightManeuverModifiers,deadweightSaveModifiers,type MovementSaveContext} from '../integration/deadweightMutagenRules';
@@ -83,7 +83,8 @@ export function resolveCombatSkillCheck(
   actionScope?:string,
 ) {
   const {base:rawBase,candidates}=combatStatisticCandidates(c,skill,[...combatConditionCandidates(c,skillPenaltyTag(skill)),...timedConsumableSkillModifiers(c.conditions,skill,actionScope??action),...((skill==='athletics'||skill==='acrobatics')&&(actionScope??action)==='escape'?monsterContextCheckModifiers(c,'escape'):[])],[...extra,...(action?armorSkillCandidates(c.armorCheck,c.playerAttributes?.str,skill):[]),...(skill==='athletics'?heritageAthleticsModifiers(c,actionScope??action):[]),...(['athletics','acrobatics'].includes(skill)?ancestryEscapeModifiers(c,actionScope??action):[]),...(['arcana','nature','occultism','religion'].includes(skill)?heritageMagicSkillModifiers(c,action):[]),...liveCompiledModifiers(c,skill),...(skill==='athletics'?songOfStrengthModifiers(c):[]),{source:'feat:adrenaline-rush',type:'status',value:adrenalineRushBonus(c,skill,action)},...(['deception','diplomacy','intimidation'].includes(skill)?[{source:'Regalia implement',type:'circumstance' as const,value:heldImplementBonus(c,'regalia')}]:[])],{action:actionScope??action});
-  const projected=projectCombatTemporarySkill(c,skill,rawBase),base=projected?.base??rawBase,rank=projected?.rank??c.skillRanks?.[skill];
+  const projected=projectCombatTemporarySkill(c,skill,rawBase),rank=projected?.rank??c.skillRanks?.[skill],unmodifiedBase=projected?.base??rawBase;
+  const base=unmodifiedBase+(skill==='medicine'?classFeatMedicineAttributeDelta(c,unmodifiedBase,rank,c.playerAttributes):0);
   // Rolled checks only.
   const proficiency=action&&action!=='recall-knowledge'&&c.side==='pc'&&c.skills[skill]!==undefined?
     untrainedCheckBonus(c,skill,rank,base,c.playerAttributes):0;
@@ -302,7 +303,6 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
    ...combatConditionCandidates(c,save,undefined,undefined,effectTraits),
    ...timedConsumableSaveDrawbacks(c.conditions,save,effectTraits),
    ...sereneWillModifiers(c.conditions,save,effectTraits),
-   ...trapFinderModifiers(c,effectTraits?.some(t=>t.trim().toLowerCase()==='trap')),
    {source:'Amped Daze',type:'status',value:save==='will'&&hasCondition(c,'Daze Weakness')?-1:0},
    {source:'Calculate Threats',type:'circumstance',value:save==='reflex'&&hasCondition(c,'Calculate Threats')?2:0},
    {source:'Restore the Mind',type:'status',value:effectTraits?.some(t=>t.trim().toLowerCase()==='mental')&&hasCondition(c,'Restore the Mind')?1:0},

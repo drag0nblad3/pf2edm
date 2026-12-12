@@ -1,3 +1,4 @@
+import {classFeatMedicineAttributeDelta} from '../combat/classFeatPassives';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {explorationTemporaryLores,mutagenLoreSubject,projectExplorationTemporarySkill} from '../integration/temporaryMutagenSkills';
 import {timedConsumableSkillModifiers} from '../integration/timedConsumableEffects';
@@ -40,7 +41,7 @@ export function explorationSkillModifier(actor:CharacterSheet,skill:SkillKey,act
  const rank=projection?.rank??stat.profRank;
  const ordinary=untrainedCheckBonus(actor,skill,rank,raw,actor.attributes);
  const keen=action==='recall-knowledge'||action?.startsWith('recall-knowledge-')?keenRecollectionProficiency(actor,skill,rank,raw,actor.attributes):0;
- const base=raw+Math.max(ordinary,keen);
+ const base=raw+Math.max(ordinary,keen)+(skill==='medicine'?classFeatMedicineAttributeDelta({...actor,side:'pc'},raw,rank,actor.attributes):0);
  // Source-native sheets expose an unprojected item base for correct stacking.
  // Actual authored Track/Lie/etc. provide the scope, not the hotspot prose.
  const mods=timedConsumableSkillModifiers(actor.persistentConditions??[],skill,action);
