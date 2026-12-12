@@ -1,3 +1,4 @@
+import {destructionTerrain,applyDestructionTerrain} from './ownedDestructionTerrain';
 import {archetypeThrallCaster} from './archetypeThrallAuthority';
 import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
 import {CREATE_THRALL,COMMAND_THRALL,THRALL_CHARGE,DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR,LIFE_TAP,readThrallChoice as readChoice,thrallChoiceAttacks as attacks,type ThrallChoice,type ThrallStrikeChoice,createThrallPlacement,thrallProfile,thrallCombatProjection,validThrall,liveThrallSnapshot,storeThrallSnapshot,liveThrallCheckpointIssue,ownsCommandThrall,planThrallSacrifice,settleThrallDestruction,planConsumeThrall,type ThrallSnapshot,type ThrallEntity,type CreateThrallRequest,type ThrallPlacement} from './thrallLifecycle';
@@ -190,7 +191,7 @@ function settleNativeThrallStrike(state:readonly Combatant[],actorId:string,acti
 /** Board previews use exactly the same geometry and source gates as resolution. */
 export function nativeThrallAvailable(state:readonly Combatant[],actorId:string,actionId:string,choice:ThrallChoice,g?:GroundGeometry){
  const parsed=readChoice(actionId,choice);
- return !!parsed&&('sacrificeThrallId' in parsed?!!planThrallSave(state,actorId,actionId,parsed,g):attacks(parsed)?!!prepareThrallAttack(state,actorId,actionId,'thrall-preview',parsed,g):!!nativeThrallPlan(state,actorId,actionId,'thrall-preview',parsed,g));
+ return !!parsed&&(!parsed.leaveTerrain||!!destructionTerrain(state,actorId,parsed,'thrall-preview',g))&&('sacrificeThrallId' in parsed?!!planThrallSave(state,actorId,actionId,parsed,g):attacks(parsed)?!!prepareThrallAttack(state,actorId,actionId,'thrall-preview',parsed,g):!!nativeThrallPlan(state,actorId,actionId,'thrall-preview',parsed,g));
 }
 export function thrallStrideOptions(state:readonly Combatant[],actorId:string,thrallId:string,g:GroundGeometry){
  const owner=state.find(c=>c.id===actorId),t=owner?.thralls?.find(t=>t.id===thrallId);
@@ -209,24 +210,25 @@ export function applyNativeThrallChange(state:readonly Combatant[],change:StateC
   const replay=new RecordedRandom({next:()=>{throw Error('Missing thrall Strike draw');}},{cursor:0,draws:d.draws as number[]});
   const result='sacrificeThrallId' in choice?settleThrallSave(state,change.entityId,change.source.id,choice,d.occurrenceId,replay,g):settleNativeThrallStrike(state,change.entityId,change.source.id,choice,d.rootId,d.occurrenceId,replay,g);
   if(replay.checkpoint().cursor!==d.draws.length)throw Error('Unused thrall Strike draw');
-  return result.combatants;
+  return applyDestructionTerrain(state,result.combatants,change.entityId,choice,d.occurrenceId,d.terrainGrant,g);
  }
  const result=nativeThrallPlan(state,change.entityId,change.source.id,d.occurrenceId,choice,g);
  if(!result)throw Error('Thrall activity unavailable');
- return storeThrallSnapshot(result);
+ return applyDestructionTerrain(state,storeThrallSnapshot(result),change.entityId,choice,d.occurrenceId,d.terrainGrant,g);
 }
 export function createNativeThrallHandler(g?:GroundGeometry):EffectHandler<Combatant[]>{
  const read=(state:readonly Combatant[],i:EffectInvocation)=>{
   const c=i.action.context,choice=readChoice(c.actionId,c.facts['thrall.choice']);
-  return choice&&c.instance?.mode==='ordinary'&&('sacrificeThrallId' in choice?planThrallSave(state,c.actorId,c.actionId,choice,g):attacks(choice)?prepareThrallAttack(state,c.actorId,c.actionId,i.occurrenceId,choice,g):nativeThrallPlan(state,c.actorId,c.actionId,i.occurrenceId,choice,g))?choice:undefined;
+  return choice&&c.instance?.mode==='ordinary'&&(!choice.leaveTerrain||!!destructionTerrain(state,c.actorId,choice,i.occurrenceId,g))&&('sacrificeThrallId' in choice?planThrallSave(state,c.actorId,c.actionId,choice,g):attacks(choice)?prepareThrallAttack(state,c.actorId,c.actionId,i.occurrenceId,choice,g):nativeThrallPlan(state,c.actorId,c.actionId,i.occurrenceId,choice,g))?choice:undefined;
  };
  return {type:THRALL_EFFECT,validate(state,i){return read(state,i)?[]:[{code:'thrall-action-unavailable',ruleId:i.effect.id,message:'Choose a valid owned thrall activity and safe placement or route'}];},begin(state,i,random){
   const choice=read(state,i);if(!choice)throw Error('Thrall activity unavailable');
   const rootId=i.action.context.instance!.rootId;
   const recorded=new RecordedRandom(random);
+  const terrainGrant=destructionTerrain(state,i.action.context.actorId,choice,i.occurrenceId,g);
   const strike=attacks(choice)?settleNativeThrallStrike(state,i.action.context.actorId,i.action.context.actionId,choice,rootId,i.occurrenceId,recorded,g):undefined;
   const save='sacrificeThrallId' in choice?settleThrallSave(state,i.action.context.actorId,i.action.context.actionId,choice,i.occurrenceId,recorded,g):undefined;
-  return {status:'continue',changes:[{id:i.occurrenceId+':thrall',type:THRALL_EFFECT,entityId:i.action.context.actorId,source:i.action.definition.source,data:{occurrenceId:i.occurrenceId,choice:JSON.parse(JSON.stringify(choice)) as Json,...(strike||save?{rootId,draws:[...recorded.checkpoint().draws]}:{})}}],events:strike?.events??(save?.checks.flatMap<import('../core/contracts').RuleEvent>(({targetId,save:statistic,check,damage,hpDamage,damageType})=>{
+  return {status:'continue',changes:[{id:i.occurrenceId+':thrall',type:THRALL_EFFECT,entityId:i.action.context.actorId,source:i.action.definition.source,data:{occurrenceId:i.occurrenceId,choice:JSON.parse(JSON.stringify(choice)) as Json,...(terrainGrant?{terrainGrant:JSON.parse(JSON.stringify(terrainGrant)) as Json}:{}),...(strike||save?{rootId,draws:[...recorded.checkpoint().draws]}:{})}}],events:strike?.events??(save?.checks.flatMap<import('../core/contracts').RuleEvent>(({targetId,save:statistic,check,damage,hpDamage,damageType})=>{
  const common={transactionId:rootId,actorId:i.action.context.actorId,actionId:i.action.context.actionId,instance:i.action.context.instance!,targetIds:[targetId]};
  const events:import('../core/contracts').RuleEvent[]=[{...common,id:i.occurrenceId+':save:'+targetId,type:'check.degree',data:{subjectId:targetId,statistic,natural:check.natural,dc:check.dc,total:check.rollTotal,degree:check.degree}}];
  if(damageType!=='untyped')events.push({...common,id:i.occurrenceId+':damage:'+targetId,type:'damage.after',data:{amount:damage,hpLost:hpDamage,damageType}});

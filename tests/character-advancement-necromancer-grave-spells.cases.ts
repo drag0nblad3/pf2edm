@@ -1,3 +1,4 @@
+import {combatTerrainRoster,temporaryTerrainMovementKeys,advanceCombatTerrain,validateCombatTerrainHistory} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
 import {bloodInfusionActive,projectDamageImmunities} from '../src/lib/rules/effects/damageImmunitySuppression';
 import {damageTypeImmunity,resolveDamagePackets} from '../src/lib/damagePackets';
 import assert from 'node:assert/strict';
@@ -65,11 +66,19 @@ function withNecromancerChoices(draft:CharacterBuilderDraft,method:'Reaper'|'Pup
   const begin=initialCombatantSnapshot([actor,foe]);
   const placed=dispatchCombatAction(begin,thrallActionRequest('dead-weight-create',actor.id,CREATE_THRALL,{placements:[{x:1,y:0,size:'Small'},{x:0,y:1,size:'Medium'}]}),0,g,{next:()=>{throw Error('Placement does not roll');}}).snapshot;
   assert.equal(placed.receipts.at(-1)?.status,'completed');
+  const terrainCast=dispatchCombatAction(placed,thrallActionRequest('flesh-terrain',actor.id,DEAD_WEIGHT,{sacrificeThrallId:placed.state[0].thralls![0].id,saveTargetId:foe.id,leaveTerrain:true}),placed.revision,g,{next:()=>.475}).snapshot;
+  assert.equal(terrainCast.receipts.at(-1)?.status,'completed');
+  const zones=combatTerrainRoster(terrainCast.state,encounter);assert.equal(zones.length,1);assert.equal(zones[0].duration.remaining,100);
+  assert.ok(temporaryTerrainMovementKeys(terrainCast.state,encounter,tileMap)?.has('1,0'));
+  validateCombatTerrainHistory(terrainCast.state,terrainCast.receipts,encounter);
+  const expired=advanceCombatTerrain(terrainCast.state,encounter,Array.from({length:100},()=>({kind:'turn' as const,actorId:actor.id,boundary:'start' as const})));
+  assert.equal(combatTerrainRoster(expired,encounter).length,0);
   for(const [natural,slowed,off] of [[20,0,false],[10,0,true],[5,1,true],[1,2,true]] as const){
    const req=thrallActionRequest('dead-weight-'+natural,actor.id,DEAD_WEIGHT,{sacrificeThrallId:placed.state[0].thralls![0].id,saveTargetId:foe.id});
    const result=dispatchCombatAction(placed,req,placed.revision,g,{next:()=>(natural-.5)/20});
    assert.equal(result.snapshot.receipts.at(-1)?.status,'completed',JSON.stringify(result.route));
    assert.equal(result.snapshot.state[0].actionsRemaining,0);assert.equal(result.snapshot.state[0].focusPointsCurrent,0);assert.equal(result.snapshot.state[0].thralls?.length,1);
+   assert.equal(combatTerrainRoster(result.snapshot.state,encounter).length,0);
    assert.equal(result.snapshot.state[1].conditions.some(c=>c.name==='Off-Guard'),off);
    assert.equal(result.snapshot.state[1].conditions.find(c=>c.name==='Slowed')?.value??0,slowed);
   }

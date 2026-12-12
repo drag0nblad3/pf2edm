@@ -234,11 +234,19 @@ export type ThrallStrikeChoice=StrikeChoice&{thrallId:string};
 type ThrallChargeChoice=ThrallStrikeChoice&{destination:{x:number;y:number};sacrifice:boolean};
 export type ThrallAreaChoice={sacrificeThrallId:string;aim?:{x:number;y:number};vitalityTargetIds?:string[]};
 export type ThrallSaveChoice={sacrificeThrallId:string;saveTargetId:string;healTargetId?:string}|ThrallAreaChoice;
-export type ThrallChoice=ThrallSaveChoice|{consumeThrallId:string}|{placements:ThrallPlacement[];destination?:{x:number;y:number};immediateStrike?:StrikeChoice}|{thrallId:string;destination:{x:number;y:number};mode?:'crawl'}|{thrallId:string;posture:'drop-prone'|'stand'}|ThrallStrikeChoice|ThrallChargeChoice;
+export type ThrallChoice=(ThrallSaveChoice|{consumeThrallId:string}|{placements:ThrallPlacement[];destination?:{x:number;y:number};immediateStrike?:StrikeChoice}|{thrallId:string;destination:{x:number;y:number};mode?:'crawl'}|{thrallId:string;posture:'drop-prone'|'stand'}|ThrallStrikeChoice|ThrallChargeChoice)&{leaveTerrain?:true};
 const strikeChoice=(v:unknown):v is StrikeChoice=>isRecord(v)&&typeof v.strikeTargetId==='string'&&typeof v.damageType==='string';
 export const thrallChoiceAttacks=(c:ThrallChoice)=>'strikeTargetId' in c||'placements' in c&&c.immediateStrike!==undefined;
 const square=(v:unknown):v is {x:number;y:number}=>isRecord(v)&&Number.isSafeInteger(v.x)&&Number.isSafeInteger(v.y);
 export function readThrallChoice(id:string,raw:unknown):ThrallChoice|undefined{
+ if(!isRecord(raw))return;
+ const {leaveTerrain,...base}=raw;
+ const parsed=parseThrallChoice(id,base);
+ if(leaveTerrain===undefined)return parsed;
+ if(leaveTerrain!==true||!parsed||!('sacrificeThrallId' in parsed||'consumeThrallId' in parsed||'sacrifice' in parsed&&parsed.sacrifice))return;
+ return {...parsed,leaveTerrain:true};
+}
+function parseThrallChoice(id:string,raw:unknown):ThrallChoice|undefined{
  if(!isRecord(raw))return;
  if((id===DEAD_WEIGHT||id===BLOOD_INFUSION)&&typeof raw.sacrificeThrallId==='string'&&typeof raw.saveTargetId==='string'&&Object.keys(raw).length===2)return {sacrificeThrallId:raw.sacrificeThrallId,saveTargetId:raw.saveTargetId};
  if(id===LIFE_TAP&&typeof raw.sacrificeThrallId==='string'&&typeof raw.saveTargetId==='string'&&typeof raw.healTargetId==='string'&&Object.keys(raw).length===3)return {sacrificeThrallId:raw.sacrificeThrallId,saveTargetId:raw.saveTargetId,healTargetId:raw.healTargetId};
