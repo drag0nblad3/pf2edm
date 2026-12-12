@@ -240,3 +240,52 @@ import './rules-native-mutagen-serene-staged.cases';
 import './rules-temporary-mutagen-skills.cases';
 import './rules-native-mutagen-drakeheart-staged.cases';
 import './rules-native-mutagen-deadweight-energy.cases';
+
+import {maneuverDefenseDC} from '../src/lib/rules/combat/statistics';
+// A single owned drink route covers all six reviewed ordinary activations.
+for(const [suffix,category,seconds,kind] of [
+ ['I0eUrgVGl8a2ZjFc','elixir',3600,'bock'],
+ ['n5xlR7ApXgfJRkbF','potion',3600,'sleep'],
+ ['RK03uy9os4H0dUfS','potion',600,'skills'],
+ ['JAOWw2GhupaYoYg9','elixir',600,'sixfingers'],
+ ['ieVRS2BjiWqauly6','elixir',3600,'sixfingers'],
+ ['6odVabL0WL2H89Ic','elixir',28800,'sixfingers'],
+] as const){
+ const source=lookupEquipment('equipment:'+suffix)!;
+ assert.equal(source.category,category);
+ const dose:ConsumableItem={...item,name:source.n,category,equipmentSourceId:source.id,healFormula:undefined};
+ const owner:Combatant={...actor,conditions:[],skills:{athletics:5,acrobatics:5},speedFt:25,feats:[],className:undefined,consumables:[dose],carriedItems:actor.carriedItems!.map(i=>({...i,name:dose.name}))};
+ const result=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'ordinary-drink:'+suffix,owner.id,dose.id,{...geometry,nowSeconds:120},{next:()=>{throw Error('Ordinary drink unexpectedly rolled');}});
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('Ordinary drink failed: '+suffix);
+ const after=result.result.snapshot.state[0];
+ assert.equal(after.actionsRemaining,2);
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+ assert.equal(after.currentHp,owner.currentHp);
+ assert.equal(after.conditions.find(c=>c.sourceId===source.id)?.expiresAtSeconds,120+seconds);
+ const expired={...after,conditions:advanceElapsedConditions(after.conditions,120+seconds)};
+ if(kind==='sixfingers'){
+  assert.equal(movementAllowanceFt(after,[after],'climb'),20);
+  assert.equal(maneuverDefenseDC(after,'reflex','disarm'),maneuverDefenseDC(owner,'reflex','disarm')+2);
+  assert.equal(maneuverDefenseDC(after,'reflex','trip'),maneuverDefenseDC(owner,'reflex','trip'));
+  assert.equal(resolveCombatSkillCheck(after,'athletics',[],'climb').total,resolveCombatSkillCheck(owner,'athletics',[],'climb').total);
+  assert.equal(maneuverDefenseDC(expired,'reflex','disarm'),maneuverDefenseDC(owner,'reflex','disarm'));
+ }else if(kind==='skills'){
+  for(const skill of ['athletics','acrobatics'] as const){
+   assert.equal(resolveCombatSkillCheck(after,skill).total,resolveCombatSkillCheck(owner,skill).total+1);
+   assert.equal(resolveCombatSkillCheck(expired,skill).total,resolveCombatSkillCheck(owner,skill).total);
+  }
+ }else if(kind==='sleep'){
+  assert.equal(resolveEffectSave(after,'will',['sleep']).total,resolveEffectSave(owner,'will',['sleep']).total+1);
+  assert.equal(resolveEffectSave(after,'will',['mental']).total,resolveEffectSave(owner,'will',['mental']).total);
+  assert.equal(resolveEffectSave(expired,'will',['sleep']).total,resolveEffectSave(owner,'will',['sleep']).total);
+ }else{
+  const save=(c:Combatant,names:readonly string[]=[])=>resolveRolledEffectSave(c,'will',10,20,[],[],undefined,{movement:{inflictedConditions:names}}).total;
+  assert.equal(save(after,['Stunned']),save(owner,['Stunned'])+1);
+  assert.equal(save(after,['Stupefied']),save(owner,['Stupefied'])+1);
+  assert.equal(save(after,['Frightened']),save(owner,['Frightened']));
+  assert.equal(save(expired,['Stunned']),save(owner,['Stunned']));
+  assert.equal(resolveCombatPerceptionCheck(after,{}).total,resolveCombatPerceptionCheck(owner,{}).total-2);
+  assert.equal(resolveCombatPerceptionDC(after).dc,resolveCombatPerceptionDC(owner).dc-2);
+ }
+}
+console.log('Six ordinary low-level/related drinks: native expenditure, exact scopes and expiry.');

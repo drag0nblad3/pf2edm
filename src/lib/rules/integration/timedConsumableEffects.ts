@@ -21,7 +21,7 @@ export function healingDoseEffect(item:ConsumableItem){
 export function preventiveDoseEffect(item:ConsumableItem){
  const id=item.equipmentSourceId,def=id&&Object.hasOwn(definitions,id)?definitions[id]:undefined;
  // A preventive source must be available in the admitted equipment catalog.
- return def&&id&&lookupEquipment(id)&&(!def.energy||!!storedEnergyChoice(item))&&(!def.choice||(id&&temporaryMutagenSkillRules[id]?.phase==='creation'?!!storedMutagenChoice(item):item.mutagenSkillChoice===undefined))&&!def.formula&&item.category===(def.resistanceType||def.swimEqualsLand||def.gecko||def.antivenom?'potion':'elixir')&&item.healFormula===undefined&&!item.infused&&!item.quickAlchemyExpiry?def:undefined;
+ return def&&id&&lookupEquipment(id)&&(!def.energy||!!storedEnergyChoice(item))&&(!def.choice||(id&&temporaryMutagenSkillRules[id]?.phase==='creation'?!!storedMutagenChoice(item):item.mutagenSkillChoice===undefined))&&!def.formula&&item.category===(def.category??(def.resistanceType||def.swimEqualsLand||def.gecko||def.antivenom?'potion':'elixir'))&&item.healFormula===undefined&&!item.infused&&!item.quickAlchemyExpiry?def:undefined;
 }
 export function isPreventiveDoseSource(item:ConsumableItem){
  const id=item.equipmentSourceId;
@@ -110,9 +110,14 @@ export function timedConsumableRecurringGrants(conditions:readonly ConditionInst
 
 /** Typed Perception check contributions; no passive DC change or detection grant. */
 export function timedConsumablePerceptionModifiers(conditions:readonly ConditionInstance[],discovery:boolean,visual=false):NumericModifier[]{
- return [...stagedEquipmentModifiers(conditions,'perception'),...sereneSkillModifiers(conditions,'perception'),...conditions.flatMap<NumericModifier>(c=>{const d=reviewedGrant(c);return d?.juggernautHp?[{source:c.sourceId!,type:'untyped' as const,value:-2}]:d?.ommatophoric&&visual?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:d?.perceptionBonus?[{source:c.sourceId!,type:'item' as const,value:discovery?(d.discoveryBonus??d.bonus):d.bonus}]:[];})];
+ return [...timedConsumablePerceptionPenalties(conditions),...stagedEquipmentModifiers(conditions,'perception'),...sereneSkillModifiers(conditions,'perception'),...conditions.flatMap<NumericModifier>(c=>{const d=reviewedGrant(c);return d?.juggernautHp?[{source:c.sourceId!,type:'untyped' as const,value:-2}]:d?.ommatophoric&&visual?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:d?.perceptionBonus?[{source:c.sourceId!,type:'item' as const,value:discovery?(d.discoveryBonus??d.bonus):d.bonus}]:[];})];
 }
 
+/** A printed general Perception penalty also affects the corresponding DC.
+ * Context-limited bonuses never enter this projection. */
+export function timedConsumablePerceptionPenalties(conditions:readonly ConditionInstance[]):NumericModifier[]{
+ return conditions.flatMap(c=>{const value=reviewedGrant(c)?.perceptionPenalty;return value!==undefined?[{source:c.sourceId!,type:'item' as const,value}]:[];});
+}
 /** Restricted concealment leaves the recipient's position obvious. */
 export function timedConsumableTargetingConcealment(conditions:readonly ConditionInstance[]):boolean{
  return conditions.some(c=>reviewedGrant(c)?.targetingConcealment===true);
@@ -126,11 +131,12 @@ export function timedConsumableClimbSpeed(conditions:readonly ConditionInstance[
 /** Only the explicitly rolled Climb action receives the printed item bonus. */
 export function timedConsumableSkillModifiers(conditions:readonly ConditionInstance[],skill:string,action?:string):NumericModifier[]{
  return [...(skill==='athletics'?deadweightManeuverModifiers(conditions,action):[]),...stagedEquipmentModifiers(conditions,'skill-check',action),...sereneSkillModifiers(conditions,skill),...stagedChoiceSkillModifiers(conditions,skill,action),...conditions.flatMap<NumericModifier>(c=>{const d=reviewedGrant(c);if(!d)return [];
+  if(d.skillBonuses?.includes(skill))return [{source:c.sourceId!,type:'item',value:d.bonus}];
   if(d.gecko)return skill==='athletics'&&action==='climb'||skill==='thievery'&&action==='palm-an-object'?[{source:c.sourceId!,type:'item',value:d.bonus}]:[];
   if(d.bendyArm)return skill==='acrobatics'&&['escape','squeeze','tumble-through'].includes(action??'')?[{source:c.sourceId!,type:'item',value:d.bonus}]:['athletics','stealth','thievery'].includes(skill)?[{source:c.sourceId!,type:'untyped',value:-1}]:[];
   if(d.bestial)return skill==='athletics'?[{source:c.sourceId!,type:'item',value:d.bonus}]:['acrobatics','stealth'].includes(skill)?[{source:c.sourceId!,type:'untyped',value:-2}]:[];
   if(d.cognitive)return [...(action==='recall-knowledge'||['arcana','crafting','lore','occultism','society'].includes(skill)?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:[]),...(['athletics','acrobatics'].includes(skill)?[{source:c.sourceId!,type:'untyped' as const,value:-2}]:[])];
-  return d.climbSpeed&&skill==='athletics'&&action==='climb'||d.quicksilverSpeed&&['acrobatics','stealth','thievery'].includes(skill)?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:[];})];
+  return d.climbSpeed&&d.disarmDCBonus===undefined&&skill==='athletics'&&action==='climb'||d.quicksilverSpeed&&['acrobatics','stealth','thievery'].includes(skill)?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:[];})];
 }
 
 export function timedConsumableSwimEqualsLand(conditions:readonly ConditionInstance[]):boolean{
@@ -149,6 +155,11 @@ export function timedConsumableScopedSaveModifiers(conditions:readonly Condition
  });
 }
 
+/** Outcome-scoped defense uses the actual authored condition outcomes,
+ * not a trait label or a guess from the effect name. */
+export function timedConsumableOutcomeSaveModifiers(conditions:readonly ConditionInstance[],outcomes:readonly string[]|undefined):NumericModifier[]{
+ return conditions.flatMap(c=>{const d=reviewedGrant(c);return d?.saveConditions?.some(name=>outcomes?.includes(name))?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:[];});
+}
 export function timedConsumableAllSpeedModifiers(conditions:readonly ConditionInstance[]):NumericModifier[]{
  return conditions.flatMap<NumericModifier>(c=>{const d=reviewedGrant(c);return d?.stoneBody?[{source:c.sourceId!,type:'untyped' as const,value:-10}]:d?.quicksilverSpeed?[{source:c.sourceId!,type:'status' as const,value:d.quicksilverSpeed}]:[];});
 }
@@ -212,7 +223,7 @@ export function timedConsumableStrikeDamageModifiers(conditions:readonly Conditi
 }
 
 export function timedConsumableManeuverDefense(conditions:readonly ConditionInstance[],save:string,action:string):NumericModifier[]{
- return conditions.flatMap(c=>{const d=reviewedGrant(c);return d?.gecko&&save==='reflex'&&action==='disarm'?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:[];});
+ return conditions.flatMap(c=>{const d=reviewedGrant(c);const value=d?.disarmDCBonus??(d?.gecko?d.bonus:undefined);return value!==undefined&&save==='reflex'&&action==='disarm'?[{source:c.sourceId!,type:'item' as const,value}]:[];});
 }
 /** Blood Booster resistance applies only during a proven persistent tick.
  * Ordinary poison/bleed damage and unverified recovery flags get nothing. */
