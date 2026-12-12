@@ -1114,7 +1114,18 @@
   },
   {
     "id": "movement.difficult-terrain",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/temporaryBattlefieldTerrain.ts",
+      "symbol": "temporaryTerrainMovementKeys"
+    },
+    "testCandidate": "tests/character-advancement-necromancer-grave-spells.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/ownedDestructionTerrain.ts: fixed destroyed token cell bound to existing temporary terrain grant",
+      "src/lib/rules/integration/thrallCommands.ts: explicit sacrifice choice and deterministic receipt replay",
+      "src/lib/rules/combat/reachability.ts: shared terrain movement projection",
+      "src/lib/rules/integration/turnBoundary.ts: terrain duration lifecycle"
+    ]
   },
   {
     "id": "movement.fall",
@@ -2129,5 +2140,20 @@
       "symbol": "focusPointsAvailableForSpell"
     },
     "testCandidate": "tests/character-advancement-necromancer.cases.ts"
+  },
+  {
+    "id": "damage.immunity-suppression",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/damageImmunitySuppression.ts",
+      "symbol": "projectDamageImmunities"
+    },
+    "testCandidate": "tests/character-advancement-necromancer-grave-spells.cases.ts",
+    "integrationEvidence": [
+      "src/lib/damagePackets.ts: shared ordinary packet and persistent damage immunity admission",
+      "src/lib/rules/imports/monsterDamageDefenses.ts: reviewed exact-source packet immunity projection",
+      "src/lib/rules/integration/elapsedConditions.ts: absolute elapsed expiry and encounter carry",
+      "src/lib/rules/integration/thrallSaveActivities.ts: exact Blood Infusion save outcome grants suppression before persistent damage"
+    ]
   }
 ]
