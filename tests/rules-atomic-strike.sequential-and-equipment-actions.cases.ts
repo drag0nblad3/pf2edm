@@ -89,6 +89,13 @@ console.log('Quick Draw composition, parent cost, child MAP, interruption and re
   assert.equal(disrupted.receipts[0]?.status,'disrupted');
   assert.equal(disrupted.state[0].attacksThisTurn,1);
   assert.equal(disrupted.state[0].heldWeaponHands?.[w.id],undefined);
+  const declinedDraw=resumeCombatAction(threatened,{...response,id:'shot-decline-draw-'+w.id,choiceId:null},threatened.revision,equipmentGeometry,new SeededRandom(42)).snapshot;
+  assert.ok(declinedDraw.pending,'Declining Draw must not skip the ranged trigger');
+  const rangedAnswer={id:'shot-decline-ranged-'+w.id,transactionId:req.id,windowId:declinedDraw.pending.windowId,choiceId:null};
+  const completed=resumeCombatAction(JSON.parse(JSON.stringify(declinedDraw)),rangedAnswer,declinedDraw.revision,equipmentGeometry,new SeededRandom(42)).snapshot;
+  assert.equal(completed.receipts[0]?.status,'completed');
+  assert.equal(completed.state[0].attacksThisTurn,2);
+  assert.equal(completed.state[0].actionsRemaining,2);
  }
 }
 
