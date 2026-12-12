@@ -2,11 +2,11 @@ import {isHybridFocusChoice,hybridFocusOptions} from './rules/spellcasting/arche
 import {reviewedCastingDedication,castingDedicationOptions,acquireCastingDedication} from './rules/spellcasting/archetypeDedicationAcquisition';
 import type {CharacterSheet,ImportedFeat} from '../types/pf2e';
 import {ALL_SKILLS} from './pf2eRules';
-import {additionalLoreChoice,builderAdditionalLores,loreAssuranceChoice,loreIdentity,skillTrainingChoice,automaticKnowledgeChoice,RECALL_KNOWLEDGE_SKILLS,specialtyCraftingChoice,CRAFT_SPECIALTIES} from './rules/exploration/skillTrainingFeats';
+import {additionalLoreChoice,builderAdditionalLores,loreAssuranceChoice,loreIdentity,skillTrainingChoice,automaticKnowledgeChoice,RECALL_KNOWLEDGE_SKILLS,specialtyCraftingChoice,CRAFT_SPECIALTIES,terrainExpertiseChoice,TERRAIN_SPECIALTIES} from './rules/exploration/skillTrainingFeats';
 import {assuranceSkill,hasSkillAssurance} from './rules/exploration/medicineFeats';
 import type {CompendiumFeat} from './pf2eRulesCompendium';
 
-type ParameterKind='hybrid-focus'|'casting-dedication'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting';
+type ParameterKind='hybrid-focus'|'casting-dedication'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise';
 /** Exact pinned published identities; a same-name legacy record is not
  * sufficient to grant training. Other ChoiceSets remain unresolved. */
 const supported:Readonly<Record<string,ParameterKind>>={
@@ -15,6 +15,7 @@ const supported:Readonly<Record<string,ParameterKind>>={
  'feats:P6icK2DbRoZ3H6kc':'skill-training',
  'feats:H3I2X0f7v4EzwxuN':'automatic-knowledge',
  'feats:QLeMH5mQgh28sa5o':'specialty-crafting',
+ 'feats:4tTkRyOQ0VuRBac3':'terrain-expertise',
 };
 export function advancementParameterKind(feat:CompendiumFeat):ParameterKind|undefined{
  if(isHybridFocusChoice(feat))return 'hybrid-focus';
@@ -32,6 +33,7 @@ function chosenIdentity(kind:ParameterKind,name:string,extra?:string):string|und
    return chosen?('skill' in chosen?'skill:'+chosen.skill:'lore:'+chosen.lore):undefined;
  }
  if(kind==='specialty-crafting')return specialtyCraftingChoice(name,extra);
+ if(kind==='terrain-expertise')return terrainExpertiseChoice(name,extra);
  if(kind==='skill-training')return skillTrainingChoice(name,extra);
  return additionalLoreChoice(name,extra);
 }
@@ -41,7 +43,7 @@ export function advancementParameterOptions(pc:CharacterSheet,feat:CompendiumFea
  if(kind==='hybrid-focus')return {options:hybridFocusOptions(pc,feat),allowNewLore:false};
  if(kind==='casting-dedication')return {options:castingDedicationOptions(pc,feat),allowNewLore:false};
  const used=new Set(pc.feats.map(f=>chosenIdentity(kind,f.name,f.extra)).filter(Boolean));
- const options=kind==='specialty-crafting'?(pc.skills.crafting?.profRank>=2&&!pc.feats.some(f=>f.publishedFeatSourceId===feat.sourceId||f.sourceLink?.documentId===feat.sourceId||specialtyCraftingChoice(f.name,f.extra))?[...CRAFT_SPECIALTIES]:[]):kind==='assurance'?[...ALL_SKILLS.filter(s=>pc.skills[s.key]?.profRank>=2&&!used.has('skill:'+s.key)).map(s=>s.key),
+ const options=kind==='terrain-expertise'?(pc.skills.survival?.profRank>=2?TERRAIN_SPECIALTIES.filter(t=>!used.has(t)):[]):kind==='specialty-crafting'?(pc.skills.crafting?.profRank>=2&&!pc.feats.some(f=>f.publishedFeatSourceId===feat.sourceId||f.sourceLink?.documentId===feat.sourceId||specialtyCraftingChoice(f.name,f.extra))?[...CRAFT_SPECIALTIES]:[]):kind==='assurance'?[...ALL_SKILLS.filter(s=>pc.skills[s.key]?.profRank>=2&&!used.has('skill:'+s.key)).map(s=>s.key),
   ...pc.lores.filter(l=>l.profRank>=2&&!used.has('lore:'+loreIdentity(l.name))&&pc.lores.filter(x=>loreIdentity(x.name)===loreIdentity(l.name)).length===1).map(l=>loreIdentity(l.name)+' Lore')]:
   kind==='automatic-knowledge'?[...RECALL_KNOWLEDGE_SKILLS.filter(skill=>pc.skills[skill]?.profRank>=4&&hasSkillAssurance(pc,skill)&&!used.has('skill:'+skill)),
    ...pc.lores.filter(l=>l.profRank>=4&&pc.lores.filter(x=>loreIdentity(x.name)===loreIdentity(l.name)).length===1&&pc.feats.some(f=>loreAssuranceChoice(f.name,f.extra)===loreIdentity(l.name))&&!used.has('lore:'+loreIdentity(l.name))).map(l=>loreIdentity(l.name)+' Lore')]:
@@ -72,7 +74,7 @@ export function applyAdvancementParameter(pc:CharacterSheet,feat:CompendiumFeat,
  const kind=advancementParameterKind(feat);
  if(kind==='hybrid-focus')return pc; // The shared focus acquisition transaction settles the grant.
  if(kind==='casting-dedication')return acquireCastingDedication(pc,feat,record);
- if(kind==='assurance'||kind==='automatic-knowledge'||kind==='specialty-crafting')return pc;
+ if(kind==='assurance'||kind==='automatic-knowledge'||kind==='specialty-crafting'||kind==='terrain-expertise')return pc;
  if(kind==='additional-lore'){
    const lores=builderAdditionalLores([record],pc.lores,pc.level,pc.attributes.int);
    return lores.length===pc.lores.length+1?{...pc,lores}:undefined;
