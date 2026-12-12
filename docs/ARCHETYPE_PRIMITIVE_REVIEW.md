@@ -14,6 +14,8 @@ Mountain Skin now follows class armor proficiency through construction, feat acq
 
 Enter Spirit Trance, Dismiss and Invoke Offense are on the tactics tab. Shared conditions own the pool and temporary attack. Recovery uses ten owner turns in combat. Cross-encounter recovery is unverified.
 
+Tenacious Stance uses the shared stance slot, armor penalties and typed maneuver DCs. Losing armor or switching stance removes its pool and starts ten turns of immunity to that grant alone. Entry requires verified armor data.
+
 The shared archetype check modifier collector now binds Dragon Disciple to sleep and paralysis effect traits or explicit Paralyzed outcomes, and Tricksterbane Oath to Recall Knowledge against a shapechanger trait. Both feed the existing circumstance stack. Quick Study uses the same temporary Lore projection in combat and exploration. Subject eligibility still requires player confirmation. Disguise detection and polymorph counteraction remain separate tasks.
 
 ## Execution contract

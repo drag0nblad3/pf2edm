@@ -242,7 +242,7 @@ export function validateBasicAction(state:Readonly<Combatant[]>,action:PreparedA
     const actor = actorFor(state, action.context.actorId);
     const errors = actionIssues(state, action.definition.id, action.context.actorId);
     if((action.definition.id===repelSource.id||tranceActions.some(d=>d.id===action.definition.id))&&geometry?.strike?.turnOwnerId!==action.context.actorId)
-      errors.push({code:'wrong-turn',ruleId:repelSource.id,message:'This action requires your turn'});
+      errors.push({code:'wrong-turn',ruleId:action.definition.id,message:'This action requires your turn'});
     if(actor&&isPrototypeConstruct(actor)&&(!actsOnOwnerTurn(actor,geometry?.strike?.turnOwnerId)||!constructDebitAllowed(state,actor,action.costs[0]?.amount??0,action.definition.id)))errors.push({code:'construct-action-restricted',ruleId:action.definition.id,message:'Construct must be commanded or spend its autonomous Stride/Strike allowance on its owner’s turn'});
     if(action.definition.id===EXPLODE){const issue=explodeIssue(state,action.context.actorId,action.context.targetIds,geometry?.strike);if(issue)errors.push({code:'explode-unavailable',ruleId:EXPLODE,message:issue});}
     const regen=geometry?.strike?.regeneration;

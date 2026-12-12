@@ -28,10 +28,10 @@ export function nativeArmorCheckProfile(pc:CharacterSheet):ArmorCheckProfile|und
  const sanctification=pc.sanctification==='Holy'?'holy' as const:pc.sanctification==='Unholy'?'unholy' as const:undefined;
  return {sourceId:source.id,...(granted?{grantedItemId:item.id,...(sanctification?{wearerSanctification:sanctification}:{})}:{}),strength,checkPenalty,speedPenalty,flexible:source.t.includes('flexible'),noisy:source.t.includes('noisy'),...(source.t.includes('bulwark')?{bulwark:true as const}:{})};
 }
-export function armorSkillCandidates(profile:ArmorCheckProfile|undefined,strength:number|undefined,skill:SkillKey|'lore'):NumericModifier[]{
+export function armorSkillCandidates(profile:ArmorCheckProfile|undefined,strength:number|undefined,skill:SkillKey|'lore',ignoreStrength=false):NumericModifier[]{
  if(!profile||strength===undefined||!Number.isFinite(strength)||!['athletics','acrobatics','stealth','thievery'].includes(skill))return [];
  if(profile.flexible&&(skill==='acrobatics'||skill==='athletics'))return [];
- const penalty=strength>=profile.strength&&!(profile.noisy&&skill==='stealth')?0:profile.checkPenalty;
+ const penalty=!ignoreStrength&&strength>=profile.strength&&!(profile.noisy&&skill==='stealth')?0:profile.checkPenalty;
  return penalty?[{source:profile.sourceId+':check-penalty',type:'untyped',value:penalty}]:[];
 }
 export function nativeArmorSpeed(pc:CharacterSheet,profile=nativeArmorCheckProfile(pc)):number{

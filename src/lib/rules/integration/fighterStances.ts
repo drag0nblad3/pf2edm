@@ -1,3 +1,5 @@
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {expireCombatTemporaryHp} from './combatTemporaryHp';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import {enterStance,leaveStance} from '../effects/stances';
 import {availableHands,weaponHeld,weaponHands,strikeRangeIncrement} from '../../playerRules';
@@ -26,7 +28,23 @@ export function everstandPlan(actor:Combatant,inEncounter:boolean){
  const acquired=actor.side==='pc'&&!!actor.feats?.some(f=>f.name.trim().toLowerCase()==='everstand stance'&&f.level<=actor.level);
  return enterStance(actor.stanceState??{},EVERSTAND_STANCE,[EVERSTAND_STANCE],actor.stanceTurnSequence??0,inEncounter,acquired&&everstandRequirements(actor));
 }
+export const TENACIOUS='actions:5HZ4cYDowUw2oUbZ';
+export const tenaciousSource={id:TENACIOUS,kind:'feat',name:'Tenacious Stance'} as const;
+export function tenaciousRequirements(a:Combatant){
+ return a.wearingArmor===true&&!!a.armorCheck&&Number.isFinite(a.playerAttributes?.str)&&
+   !incapacitated(a)&&!!ownedArchetypeGrant(a,'stalwart');
+}
+export function tenaciousActive(a:Combatant){
+ return a.stanceState?.active?.id===TENACIOUS&&tenaciousRequirements(a);
+}
+export function exitTenacious(a:Combatant):Combatant{
+ const conditions=a.conditions.filter(c=>c.name!=='Tenacious Stance Recovery');
+ conditions.push({name:'Tenacious Stance Recovery',sourceId:TENACIOUS,expiresOnId:a.id,expiresAt:'start',durationRounds:10});
+ return expireCombatTemporaryHp({...a,conditions},TENACIOUS);
+}
 export function reconcileFighterStance(actor:Combatant):Combatant{
+ if(actor.stanceState?.active?.id===TENACIOUS&&!tenaciousRequirements(actor))
+  return exitTenacious({...actor,stanceState:leaveStance(actor.stanceState).state});
  if(actor.stanceState?.active?.id===EVERSTAND_STANCE&&!everstandRequirements(actor)){
    const updated=clearAgileShieldMode({...actor,stanceState:leaveStance(actor.stanceState).state});
    return {...updated,freeHands:availableHands(updated)};
