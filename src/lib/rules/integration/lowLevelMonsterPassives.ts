@@ -2,8 +2,11 @@ import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {Combatant,MapLightSource,GridTile} from '../../../types/pf2e';
+import rawCreatureData from '../../../data/compendium/creatures.json';
 import catalog from '../../../data/compendium/runtime-creature-action-rules.json';
 
+type PublishedPassiveSource={id:string;abilities:readonly {name:string;action:string;actions:number|null;traits:readonly string[];text:string;slug?:string|null}[]};
+const rawCreatures=rawCreatureData as unknown as readonly PublishedPassiveSource[];
 const prefix='Published rule (manual unless separately automated): ';
 const beetle='pathfinder-monster-core:E2XL2egIA3QaSDBM';
 const beetleAuraId=beetle+'/item:JjOstNeMHauECGcr';
@@ -90,4 +93,76 @@ export function elementalResonanceModifiers(recipient:Combatant,state:readonly C
   result.push({source:row.root+'/item:'+row.item+':'+a.id,type:'status',value:1});
  }
  return result;
+}
+
+/** A published Mauler is an ordinary typed Strike damage modifier, not a
+ * free damage rider. The hold must belong to the attacking creature.
+ * Admit the complete two-element toggle + modifier (or direct predicate)
+ * only where the pinned source also specifies the attacker's own Grab. */
+const maulerSources=new Map<string,{id:string;text:string;value:number;ruleIndex:number}>();
+for(const row of catalog.records){
+ if(row.name!=='Mauler'||row.actionType!=='passive'||row.level>4)continue;
+ const source=rawCreatures.find(c=>c.id===row.parentId);
+ const abilities=source?.abilities.filter(a=>a.name==='Mauler'&&a.action==='passive'&&a.actions===null&&!a.traits.length)??[];
+ if(abilities.length!==1)continue;
+ const ability=abilities[0];
+ const match=ability.text.match(/^The [\w ]+ gains a \+([1-9]\d*) circumstance bonus to damage rolls against creatures (?:it has|they have) @UUID\[Compendium\.pf2e\.conditionitems\.Item\.Grabbed\]\.$/);
+ if(!match)continue;
+ const value=Number(match[1]);
+ const rules=row.rules as readonly Record<string,unknown>[];
+ const flat=(predicate:string)=>({key:'FlatModifier',predicate:[predicate],selector:'strike-damage',type:'circumstance',value});
+ const toggle={domain:'damage',key:'RollOption',option:'mauler',toggleable:true};
+ const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
+ const ruleIndex=rules.findIndex(r=>same(r,flat('mauler'))||same(r,flat('target:condition:grabbed')));
+ if(ruleIndex<0||!(rules.length===1&&same(rules[ruleIndex],flat('target:condition:grabbed'))||rules.length===2&&same(rules[ruleIndex],flat('mauler'))&&same(rules[1-ruleIndex],toggle)))continue;
+ maulerSources.set(row.parentId,{id:row.id,text:ability.text,value,ruleIndex});
+}
+export const isPublishedMaulerRoot=(id:string)=>maulerSources.has(id);
+export function maulerDamageModifiers(actor:Combatant,target:Combatant):NumericModifier[]{
+ const row=maulerSources.get(actor.monsterSaveRoot?.parentId??'');
+ if(!row||!owns(actor,actor.monsterSaveRoot!.parentId)||actor.defeated||actor.currentHp<=0||actor.id===target.id||target.defeated||target.currentHp<=0)return [];
+ const abilities=actor.abilities?.filter(a=>a.name==='Mauler'||a.ruleSlug==='mauler')??[];
+ if(abilities.length!==1||abilities[0].name!=='Mauler'||abilities[0].type!=='passive'||abilities[0].actions!=='free'||abilities[0].traits?.length!==0||abilities[0].description!==prefix+row.text)return [];
+ if(!target.conditions.some(c=>c.name==='Grabbed'&&c.sourceId===actor.id))return [];
+ return [{source:row.id+'/rule:'+row.ruleIndex,type:'circumstance',value:row.value}];
+}
+
+/** Source-origin traits are not effect/weapon traits. Compile the complete
+ * single FlatModifier on empty-text defense entries, distinguishing origin
+ * from explicitly known effect traits, only for the defense
+ * selectors supported by the shared AC and actual save readers. */
+type OriginDefense={id:string;name:string;slug:string|null;selectors:string[];trait:string;scope:'origin'|'effect';type:NumericModifier['type'];value:number};
+const originDefenses=new Map<string,OriginDefense[]>();
+for(const row of catalog.records){
+ if(row.level>4||row.actionType!=='passive'||row.rules.length!==1)continue;
+ const r=row.rules[0] as Record<string,unknown>;
+ const selectors=typeof r.selector==='string'?[r.selector]:Array.isArray(r.selector)?r.selector:[];
+ const p=Array.isArray(r.predicate)&&r.predicate.length===1?r.predicate[0]:undefined;
+ if(r.key!=='FlatModifier'||!selectors.length||!selectors.every(s=>['ac','saving-throw','fortitude','reflex','will'].includes(s))||typeof p!=='string'||!/^(?:origin:trait:(?:unholy|trap)|(?:item:trait:)?trap|poison)$/.test(p)||!Number.isSafeInteger(r.value)||typeof r.value!=='number'||r.value<=0)continue;
+ if(Object.keys(r).some(k=>!['key','predicate','selector','type','value'].includes(k)))continue;
+ // Typed single-selector effect saves already have a production reader.
+ const scope=p.startsWith('origin:trait:')?'origin':'effect';
+ if(scope==='effect'&&typeof r.selector==='string'&&r.selector!=='ac'&&r.type!==undefined)continue;
+ const type=r.type??'untyped';
+ if(type!=='status'&&type!=='circumstance'&&type!=='item'&&type!=='untyped')continue;
+ const source=rawCreatures.find(c=>c.id===row.parentId);
+ const entries=source?.abilities.filter(a=>a.name===row.name&&a.action==='passive'&&a.actions===null&&a.text===''&&!a.traits.length&&(a.slug??null)===row.slug)??[];
+ if(entries.length!==1)continue;
+ const rows=originDefenses.get(row.parentId)??[];
+ rows.push({id:row.id,name:row.name,slug:row.slug,selectors,trait:p.replace(/^(?:origin|item):trait:/,''),scope,type,value:r.value});
+ originDefenses.set(row.parentId,rows);
+}
+export const isPublishedOriginDefenseRoot=(id:string)=>originDefenses.has(id);
+export function monsterOriginDefenseModifiers(actor:Combatant,selector:'ac'|'fortitude'|'reflex'|'will',originTraits?:readonly string[],effectTraits?:readonly string[]):NumericModifier[]{
+ const root=actor.monsterSaveRoot;
+ if(!root||!owns(actor,root.parentId))return [];
+ const origin=new Set((originTraits??[]).map(t=>t.trim().toLowerCase()));
+ const effect=new Set((effectTraits??[]).map(t=>t.trim().toLowerCase()));
+ return (originDefenses.get(root.parentId)??[]).flatMap(row=>{
+  if(!(row.scope==='origin'?origin:effect).has(row.trait)||!(row.selectors.includes(selector)||selector!=='ac'&&row.selectors.includes('saving-throw')))return [];
+  const owned=actor.abilities?.filter(a=>a.name===row.name)??[];
+  const slug=row.slug??row.name.trim().toLowerCase().replace(/[\s_]+/g,'-');
+  if(owned.length!==1||owned[0].ruleSlug!==slug||owned[0].type!=='passive'||owned[0].actions!=='free'||owned[0].traits?.length!==0||owned[0].description!==prefix+row.name)return [];
+  return [{source:row.id+'/rule:0',type:row.type,value:row.value}];
+ });
 }
