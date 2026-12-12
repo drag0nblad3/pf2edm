@@ -9,9 +9,9 @@ The sections overlap and must not be summed. A registration or implementation is
 | Evidence | Count |
 | --- | ---: |
 | Canonical mechanical concepts | 224 |
-| defined | 67 |
-| implemented | 79 |
-| integrated | 78 |
+| defined | 66 |
+| implemented | 78 |
+| integrated | 80 |
 | exclusive | 0 |
 | verified | 0 |
 | Native spell operation IDs | 19 |
@@ -227,7 +227,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `action.turn-budget` | integrated | [src/lib/rules/resolution/resources.ts](../src/lib/rules/resolution/resources.ts) · `recoverActions` | [tests/rules-effects-lifecycle.test.ts](../tests/rules-effects-lifecycle.test.ts) |
 | `affliction.exposure` | implemented | [src/lib/rules/effects/afflictions.ts](../src/lib/rules/effects/afflictions.ts) · `exposeAffliction` | [tests/rules-effects-lifecycle.test.ts](../tests/rules-effects-lifecycle.test.ts) |
 | `affliction.repeat-poison` | implemented | [src/lib/rules/effects/afflictions.ts](../src/lib/rules/effects/afflictions.ts) · `repeatPoisonExposure` | [tests/rules-effects-lifecycle.test.ts](../tests/rules-effects-lifecycle.test.ts) |
-| `affliction.stage` | implemented | [src/lib/rules/effects/afflictions.ts](../src/lib/rules/effects/afflictions.ts) · `advanceAffliction` | [tests/rules-effects-lifecycle.test.ts](../tests/rules-effects-lifecycle.test.ts) |
+| `affliction.stage` | integrated | [src/lib/rules/effects/afflictions.ts](../src/lib/rules/effects/afflictions.ts) · `advanceAffliction` | [tests/foundry-compat-heritage-poison.test.ts](../tests/foundry-compat-heritage-poison.test.ts) |
 | `affliction.stage-damage` | integrated | [src/lib/rules/integration/afflictionComposition.ts](../src/lib/rules/integration/afflictionComposition.ts) · `rollAfflictionStageDamage` | [tests/rules-effects-venom-damage.cases.ts](../tests/rules-effects-venom-damage.cases.ts) |
 | `attack.map` | implemented | [src/lib/rules/resolution/checks.ts](../src/lib/rules/resolution/checks.ts) · `multipleAttackPenalty` | [tests/rules-numerics.test.ts](../tests/rules-numerics.test.ts) |
 | `check.class-dc-save` | implemented | [src/lib/rules/integration/nativePrimitiveSave.ts](../src/lib/rules/integration/nativePrimitiveSave.ts) · `nativePrimitiveSave` | [tests/rules-primitive-class-save.cases.ts](../tests/rules-primitive-class-save.cases.ts) |
@@ -374,7 +374,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `movement.long-jump` | implemented | [src/lib/rules/combat/jumping.ts](../src/lib/rules/combat/jumping.ts) · `longJumpDistance` | [tests/rules-jumping.test.ts](../tests/rules-jumping.test.ts) |
 | `movement.occupancy` | implemented | [src/lib/rules/combat/gridGeometry.ts](../src/lib/rules/combat/gridGeometry.ts) · `canPlaceFootprint` | [tests/rules-jumping.test.ts](../tests/rules-jumping.test.ts) |
 | `movement.squeeze` | defined | — | — |
-| `movement.swim` | defined | — | — |
+| `movement.swim` | integrated | [src/lib/rules/combat/waterMovement.ts](../src/lib/rules/combat/waterMovement.ts) · `reviewedSwimSpeed` | [tests/rules-ground-movement-consequences.cases.ts](../tests/rules-ground-movement-consequences.cases.ts) |
 | `reaction.manipulate-ranged-window` | integrated | [src/lib/rules/integration/manipulateReactionDriver.ts](../src/lib/rules/integration/manipulateReactionDriver.ts) · `createManipulateReactionDriver` | [tests/rules-atomic-strike.enemy-greenlight.cases.ts](../tests/rules-atomic-strike.enemy-greenlight.cases.ts) |
 | `resource.cost` | implemented | [src/lib/rules/resolution/resources.ts](../src/lib/rules/resolution/resources.ts) · `spendResources` | [tests/rules-effects-lifecycle.test.ts](../tests/rules-effects-lifecycle.test.ts) |
 | `resource.daily-owned-pools` | implemented | [src/lib/rules/integration/dailyOwnedResources.ts](../src/lib/rules/integration/dailyOwnedResources.ts) · `reconcileDailyOwnedResources` | [tests/additional-class-construction.test.ts](../tests/additional-class-construction.test.ts) |

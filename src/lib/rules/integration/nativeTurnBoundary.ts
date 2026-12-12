@@ -133,6 +133,8 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
   for(const prior of ready){
    const actor=working.find(c=>c.id===prior.id)!;
    if(actor.defeated)continue;
+   const party=actor.side==='pc'&&!actor.masterCombatantId&&actor.sourceCharacterId&&actor.playerAncestry&&actor.playerHeritage?
+    [{id:actor.sourceCharacterId,ancestry:actor.playerAncestry,heritage:actor.playerHeritage,level:actor.level,feats:actor.feats}]:[];
    const settled=advancePersistentAfflictions(actor.conditions,actor.id,now,input=>{
     const current=working.find(c=>c.id===actor.id)!;
     const natural=roll(20),check=resolveRolledEffectSave({...current,conditions:[...input.conditions]},input.save,natural,input.dc,input.traits,input.modifiers,undefined,{effectClock:{nowSeconds:input.nowSeconds},affliction:input.affliction});
@@ -143,7 +145,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
     damage(actor.id,{targetId:actor.id,rawDamage:stage.packets.reduce((n,p)=>n+p.amount,0),damageType:'poison',extra:{packets:stage.packets,attackerId:stage.ownerId,criticalAttack:false}},'Poison: '+stage.sourceItemId,nextId);
     const after=working.find(c=>c.id===actor.id)!;
     return {conditions:after.conditions,dead:after.defeated};
-   });
+   },party);
    if(settled.dead&&!working.find(c=>c.id===actor.id)?.defeated)throw Error('Terminal poison stage requires vitality authority');
    if(settled.settled)working=working.map(c=>c.id===actor.id?{...c,conditions:settled.conditions}:c);
   }

@@ -3,10 +3,14 @@ import type {WeaponProficiencyCategory} from './pf2eClassProgression';
 import {resolveEquipmentReference} from './equipmentCompendium';
 import {weaponEquipmentSource} from './weaponEquipmentFacts';
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
+import {ancestryIdentity} from './characterSourceFacts';
+import {matchesAncestryFeat} from './ancestryFeatSlots';
+import {VERSATILE_ATTACKS} from './versatileHeritageChoices';
 
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
-type Familiarity={feat:string;sourceId:string;trait?:string;bases:readonly string[];trainedOnly?:boolean;martialOnly?:boolean;critical?:boolean};
+type Familiarity={feat:string;sourceId:string;trait?:string;bases:readonly string[];trainedOnly?:boolean;martialOnly?:boolean;critical?:boolean;simple?:boolean};
 export const fixedWeaponFamiliarity:readonly Familiarity[]=[
+ {feat:'Oni Weapon Familiarity',sourceId:'feats:3o5tWjDIcfIARHIj',bases:['khakkhara','nodachi','ogre-hook','tetsubo'],critical:true,simple:true},
  {feat:'Kholo Weapon Familiarity',sourceId:'feats:zb7F0M3H8PN3XsdX',trait:'kholo',bases:['flail','khopesh','mambele','war-flail'],critical:true},
  {feat:'Jotunborn Weapon Familiarity',sourceId:'feats:eQcR4pdNVOhGmPTn',trait:'jotunborn',bases:['bola','greataxe','halberd','maul','longspear','war-flail']},
  {feat:'Hobgoblin Weapon Familiarity',sourceId:'feats:n9CBjyiB17srkyr4',trait:'hobgoblin',bases:['composite-longbow','composite-shortbow','glaive','longbow','longsword','shortbow'],critical:true},
@@ -44,8 +48,9 @@ export function fixedAncestryWeaponTraining(owner:Owner,weapon:Weapon){
    const named=baseMatch(r,source),trait=traitMatch(r,source);
    if(named&&r.trainedOnly)rankFloor=2;
    if(!trait&&(!named||r.trainedOnly))continue;
+   if(r.simple&&named){category='simple';continue;}
    if(weapon.category==='martial')category='simple';
-   if(weapon.category==='advanced'&&!r.martialOnly)category='martial';
+   if(weapon.category==='advanced'&&!r.martialOnly&&category!=='simple')category='martial';
  }
  return {category,rankFloor};
 }
@@ -53,9 +58,32 @@ export function fixedAncestryWeaponTraining(owner:Owner,weapon:Weapon){
  * specialization resolver; it does not invent an effect for a weapon group. */
 export function fixedAncestryWeaponCritical(actor:Combatant,weapon:WeaponAttack):boolean{
  if(actor.side!=='pc'||actor.masterCombatantId||actor.level<5)return false;
+ if(naturalAncestryCritical(actor,weapon))return true;
  const rows=owned({level:actor.level,feats:actor.feats??[]}).filter(r=>r.critical);
  if(!rows.length)return false;
  const source=weaponEquipmentSource(weapon);
  if(!source||source.group!==weapon.group||weapon.weaponCategory&&source.category!==weapon.weaponCategory)return false;
  return rows.some(r=>baseMatch(r,source)||traitMatch(r,source));
+}
+
+function exactNaturalStrike(actor:Combatant,weapon:WeaponAttack,id:string,group:WeaponGroup){
+ return weapon.id===id&&weapon.group===group&&weapon.weaponCategory==='unarmed'&&!weapon.isRanged&&weapon.traits.includes('unarmed')&&actor.weapons.some(w=>w.id===id&&w.group===group&&w.weaponCategory==='unarmed');
+}
+function acquired(actor:Combatant,feat:string,sourceId:string,minimumLevel:number){
+ return (ownedFixedAncestrySource(actor.feats??[],actor.level,{feat,sourceId},revision)?.level??0)>=minimumLevel;
+}
+/** Bestial Brutality applies solely to the permanent recorded parent choice,
+ * not other natural attacks or an arbitrary same-named weapon. */
+export function bestialBrutalityApplies(actor:Combatant,weapon:WeaponAttack):boolean{
+ if(actor.side!=='pc'||actor.masterCombatantId||!actor.sourceCharacterId||actor.level<5||!actor.playerAncestry||!actor.playerHeritage||!matchesAncestryFeat(['nephilim'],actor.playerAncestry,actor.playerHeritage))return false;
+ if(!acquired(actor,'Bestial Manifestation','feats:eUyZBi8vV5QDxOXD',1)||!acquired(actor,'Bestial Brutality','feats:w4CJl4oyNcMPIle1',5))return false;
+ const choice=VERSATILE_ATTACKS['Bestial Manifestation'].find(a=>a.name===actor.versatileChoices?.bestialManifestation);
+ return !!choice&&exactNaturalStrike(actor,weapon,'ancestry-feat-bestial-manifestation-'+choice.name.toLowerCase(),'brawling');
+}
+function naturalAncestryCritical(actor:Combatant,weapon:WeaponAttack):boolean{
+ if(!actor.sourceCharacterId||!actor.playerAncestry||!actor.playerHeritage)return false;
+ if(bestialBrutalityApplies(actor,weapon))return true;
+ if(ancestryIdentity(actor.playerAncestry)==='dragonet'&&acquired(actor,'My Claws are Daggers','feats:djQPfxfGXJL7i04C',1))
+  return exactNaturalStrike(actor,weapon,'ancestry-feat-djQPfxfGXJL7i04C','knife')||exactNaturalStrike(actor,weapon,'ancestry-heritage-PCLnnWPbiiSzrxEo','brawling');
+ return matchesAncestryFeat(['hungerseed'],actor.playerAncestry,actor.playerHeritage)&&acquired(actor,'Oni Weapon Familiarity','feats:3o5tWjDIcfIARHIj',1)&&exactNaturalStrike(actor,weapon,'ancestry-heritage-9FlpW1nSczH8f85v','brawling');
 }
