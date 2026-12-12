@@ -143,3 +143,38 @@ for(const level of [1,7,15] as const){
  const uncommanded=initialCombatantSnapshot([owner,{...comp,commandedThisTurn:false},target]);
  assert.equal(dispatchCombatAction(uncommanded,request,0,geometry,{next:()=>0.999999}).snapshot.revision,0);
 }
+
+import {createFamiliar} from '../src/lib/pf2eCompanions';
+import {initializeCombatants} from '../src/lib/rules/combat/encounterInitialization';
+import {resolveTerrainContact} from '../src/lib/rules/integration/terrainContactResolution';
+{
+ const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Wizard',2));
+ const pet=createFamiliar(pc.level,pc.ac);
+ for(const ability of ['Scent','Tremorsense','Wavesense','Echolocation']){
+  const party=initializeCombatants([{...pc,companions:[{...pet,dailyAbilities:[ability,'Damage Avoidance (Reflex)']}]}],{...encounter,pcSpawns:[{x:0,y:1}],terrainTiles:[]},[]);
+  const owner=party[0];
+  const observer:Combatant={...party.find(c=>c.companionKind==='familiar')!,x:0,y:0,commandedThisTurn:true,actionsRemaining:2,conditions:[{name:'Blinded'}]};
+  const target:Combatant={...t,side:'enemy',conditions:[{name:'Undetected',vsId:observer.id}]};
+  const tileMap=ability==='Wavesense'?tiles:new Map<string,GridTile>();
+  const g={encounter,tileMap,strike:{...sightGeometry.strike,tileMap,turnOwnerId:owner.id}};
+  const request=packSeekRequest('fam-seek',observer.id);
+  const seek=(actor:Combatant)=>dispatchCombatAction(initialCombatantSnapshot([owner,actor,target]),request,0,g,{next:()=>0.999999}).snapshot;
+  const result=seek(observer);
+  assert.equal(result.state[1].actionsRemaining,1,ability);
+  assert.equal(unseenStateFor(result.state[2],observer),ability==='Echolocation'?null:'hidden',ability);
+  assert.equal(seek({...observer,commandedThisTurn:false}).revision,0);
+  assert.equal(unseenStateFor(seek({...observer,senseRanges:undefined}).state[2],observer),'undetected');
+  if(ability==='Echolocation'){
+   const deaf=seek({...observer,conditions:[...observer.conditions,{name:'Deafened'}]});
+   assert.equal(unseenStateFor(deaf.state[2],observer),'undetected');
+   const contact=(statistic:'reflex'|'will',delta:number)=>resolveTerrainContact([observer],{
+     grantId:'zone',originId:target.id,recipientId:observer.id,sourceId:'test',cells:['0,0'],formula:'1d6',damageType:'fire',
+     save:{statistic,basic:true,dc:observer.saves[statistic]+delta}
+   },sides=>sides===20?10:6);
+   assert.equal(contact('reflex',10).check?.degree,'success');
+   assert.equal(contact('reflex',10).amount,0);
+   assert.equal(contact('will',10).amount,3);
+   assert.equal(contact('reflex',12).amount,6);
+  }
+ }
+}

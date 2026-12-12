@@ -1,3 +1,4 @@
+import {avoidsSaveDamage} from '../resolution/damage';
 import {sereneSpellDamageFormula} from './sereneMutagenRules';
 import {commanderBannerFearModifiers} from './commanderBannerAura';
 import { hasLegacyDynamicEffects } from './combatReadProjection';
@@ -92,6 +93,7 @@ function settle(state:readonly Combatant[],spell:SpellEntry,casterId:string,targ
  const caster=actorFor(state,casterId)!;
  const rawOutcome=resolveSpellSaveOutcome(spell,degree,base,{casterId,casterLevel:caster.level,targetId,spellDC});
  const outcome={...rawOutcome,persistent:applyBurnItPersistentFire(caster,rawOutcome.persistent.map(p=>({...p,formula:sereneSpellDamageFormula(caster.conditions,p.formula)})))};
+ if(avoidsSaveDamage(state.find(c=>c.id===targetId),spell.saveType,degree))outcome.packets=[];
  const consumed=state.map(c=>c.id===targetId?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',casterId)}:c);
  const result=settleSaveOutcome(consumed,outcome,{spell:true,originId:casterId,applicationId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:spell.damageType??'force',criticalDamage:degree==='criticalFailure',magical:true,damageSource:{magical:true,ghostTouch:false},tileMap:g.tileMap,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated)=>windows.protect(s,targetId,true,packets,spell.name,die,mitigated)}:{})},roll);
  const after=result.state.map(c=>c.id===targetId?applySpellSaveImmunity(c,spell,degree,casterId,g.encounter.id,{kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',nowSeconds:g.nowSeconds}):c);

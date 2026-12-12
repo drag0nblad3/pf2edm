@@ -99,7 +99,7 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                       onClick={()=>{if(dispatchBoardTransaction({...request,id:'board:turret:'+(++pilotSequence.current)},boardStrikeGeometry()))setMoveMode('none');}}
                       className="px-2 py-1 rounded border border-white/20 text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">{turretActive(comp)?'Retract turret':'Deploy turret'} (1◆)</button>;
                   })}
-                  {linkedCompanions.filter(comp=>comp.commandedThisTurn&&constructTremorsenseRange(comp,combatants)!==undefined).map(comp=>{
+                  {linkedCompanions.filter(comp=>comp.commandedThisTurn&&(comp.companionKind==='familiar'||constructTremorsenseRange(comp,combatants)!==undefined)).map(comp=>{
                     const geometry=boardStrikeGeometry();
                     const preview=geometry.strike&&previewBasicAction(combatantSnapshot,packSeekRequest('preview:construct-seek:'+comp.id,comp.id),geometry);
                     return <button key={'seek-'+comp.id} type="button" disabled={!preview||preview.route!=='resolver'||!preview.result.allowed}
