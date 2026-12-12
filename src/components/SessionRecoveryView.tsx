@@ -1,3 +1,4 @@
+import {SessionRecoveryClock} from './SessionRecoveryClock';
 import {SessionRecoveredLoot} from './SessionRecoveredLoot';
 import {useState} from 'react';
 import {nightlyArmorOption} from '../lib/inventoryArmor';
@@ -41,24 +42,7 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
                 10-minute rests run in parallel: while one medic Treats Wounds or Repairs a shield, allies Refocus (+1 Focus) and gather vials.
               </p>
               {(!hasHealingTools||!hasRepairTools)&&<p className="text-[11px] text-[#E5B85C]">{!hasHealingTools?"Treat Wounds requires a carried healer’s toolkit. ":""}{!hasRepairTools?"Repair requires a carried repair toolkit or an eligible character with Improvise Tool.":""}</p>}
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#9DB4FF]">
-                <span className="inline-flex items-center gap-1">
-                  <Clock className="w-3 h-3" /> {formatClock(restClock)}
-                  {restClock.shortRestsToday > 0 && ` · ${restClock.shortRestsToday} short rest${restClock.shortRestsToday === 1 ? '' : 's'} today`}
-                </span>
-                {currentRestRules.maxShortRests !== null && currentRestRules.availability !== 'none' && (
-                  <span className="text-[#E5B85C] font-semibold">
-                    Window here: {shortRestCheck.remaining ?? 0}/{currentRestRules.maxShortRests} short rests ({(shortRestCheck.remaining ?? 0) * 10} min left)
-                  </span>
-                )}
-                {restClock.minutesSinceDailyPrep >= FATIGUE_WARNING_MINUTES && (
-                  <span className="text-[#F87171] font-semibold">
-                    {isFatiguedFromAwakeTime(restClock)
-                      ? 'Fatigued (16h+ awake — needs 8-hour rest)'
-                      : 'Approaching 16-hour Fatigue — plan an overnight rest'}
-                  </span>
-                )}
-              </div>
+              <SessionRecoveryClock context={context}/>
               <p className="text-[11px] text-[#B4BAC6]">
                 {currentRestRules.reason}
               </p>

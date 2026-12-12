@@ -1,3 +1,4 @@
+import {spellConditionIdentities as ids} from './spellConditionIdentities';
 import {nativePrimitiveSpellImmunity,type NativeSpellImmunityReview} from './nativePrimitiveSpellImmunity';
 import {nativePrimitiveLightCounteract,LIGHT_COUNTERACT_CHANGE,type NativeLightCounteractReview} from './nativePrimitiveLightCounteract';
 import {planRayLightCounteract} from './lightCounteract';
@@ -13,7 +14,7 @@ import {compilePrimitiveSteps} from '../core/primitiveCompositionCompiler.mjs';
 import {isRecord} from '../core/predicates';
 import {itemActivationTraits,itemActivationDC} from '../spellcasting/itemSpellActivation';
 import {hasPrimitiveRecurringHealing,isPrimitiveGroupedAttack} from '../../compendium/primitiveSpellDisplay';
-import {resolveSpellDC} from './spellChecks';
+import {resolveSpellDC,spellAttackAC} from './spellChecks';
 import {championDevotionStatistic} from '../progression/champion';
 import {nativePrimitiveSpellAttack,type NativeSpellAttackReview} from './nativePrimitiveSpellAttack';
 import {nativePrimitiveDamage,type NativeDamageReview} from './nativePrimitiveDamage';
@@ -34,7 +35,7 @@ import {nativePrimitiveNextAttackFortune,type NativeNextAttackFortuneReview} fro
 import {nativePrimitiveWeaponRuneUpgrade,type NativeWeaponRuneUpgradeReview} from './nativePrimitiveWeaponRuneUpgrade';
 import type {SpellCastDebitResult} from './spellCastDebit';
 import type {StrikeGeometry} from './atomicStrike';
-import {getEffectiveAC,getTargetVisibilityState} from '../../combatEngine';
+import {getTargetVisibilityState} from '../../combatEngine';
 import {combatLightsForState} from './wispAbilities';
 import {validateSpellPoint,resolveSpellArea,spellAreaTargets} from './spellTargeting';
 import {hasLegacyDynamicEffects} from './combatReadProjection';
@@ -47,7 +48,6 @@ import {reviewedAuraCheckClock} from './reviewedAuraBoundary';
 import {nativePrimitiveTerrain,NATIVE_TERRAIN_CHANGE,type NativeTerrainReview,type NativeTerrainArea} from './nativePrimitiveTerrain';
 
 type Review=NativeSpellAttackReview&NativeDamageReview&NativeHealingReview&NativeConditionReview&NativeSaveReview&NativeTimedModifierReview&NativeTimedDefenseReview&NativeRecurringHealingReview&NativePredicateReview&NativeSharedRollReview&NativeForcedMovementReview&NativeTemporaryHpReview&NativeTerrainReview&NativeStabilizeReview&NativeLightCounteractReview&NativeIlluminationReview&NativeArmedCheckBonusReview&NativeNextAttackFortuneReview&NativeWeaponRuneUpgradeReview&NativeSpellImmunityReview;
-const ids:NativeConditionReview['identities']={"conditions:3uh1r86TzbQvosxv":"Doomed","conditions:4D2KBtexWXa6oUMR":"Drained","conditions:9PR9y0bi4JPKnHPR":"Deafened","conditions:AJh5ex99aV6VTggg":"Off-Guard","conditions:HL2l2VRSaQHu9lUw":"Fatigued","conditions:MIRkyAjyBeXivMa7":"Enfeebled","conditions:TBSHQspnbcqxsmjL":"Frightened","conditions:TkIyaNPgTZFBCCuh":"Dazzled","conditions:XgEqL1kFApUbl5Z2":"Blinded","conditions:dfCMdR4wnpbYNTix":"Stunned","conditions:e1XGnhKNSQIm5IXg":"Stupefied","conditions:eIcWbB5o3pP6OIMe":"Immobilized","conditions:fesd1n5eVhpCSS18":"Sickened","conditions:i3OJZU2nk64Df3xm":"Clumsy","conditions:j91X7x0XSomq8d60":"Prone","conditions:sDPxOjQ9kx2RZE8D":"Fleeing","conditions:xYTAsEpcJE1Ccni3":"Slowed","conditions:yblD8fOR1J8rDwEQ":"Confused"};
 type BoundPlan=NonNullable<ReturnType<typeof primitiveSpellRow>>;
 type Debit=Extract<SpellCastDebitResult,{ok:true}>;
 /** Focus options have no slot-caster index. Reuse the primary casting
@@ -123,7 +123,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   if(!eligible(state,origin.id,target.id))return;
   const sc=ownedSpellStatistic(origin,plan);if(!sc)return;
   const effectClock=g.reviewedAuras?reviewedAuraCheckClock(state,g.encounter,g.tileMap,g.reviewedAuras):{encounterId:g.encounter.id,nowSeconds:g.nowSeconds};
-  const ac=getEffectiveAC(target,origin,[...state],g.tileMap,{ranged:true,spell:true,effectClock});
+  const ac=spellAttackAC(target,origin,[...state],g.tileMap,spell,effectClock);
   return {ordinaryRollAuthorized:true,attackBonus:sc.attackBonus,attribute:sc.ability,ac:ac.ac,circumstanceBonus:ac.circumstanceBonus,context:{onOwnTurn:true,effectClock}};
  });
  const damage=nativePrimitiveDamage(lookup,(state,origin,target)=>{

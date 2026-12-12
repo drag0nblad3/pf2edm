@@ -172,3 +172,30 @@ import {resolveCombatHide} from '../src/lib/rules/integration/combatHide';
  assert.equal(resolveExplorationCheck(hotspot,[prepared],'auto')?.label,'Warfare Lore');
  assert.notEqual(resolveExplorationCheck(hotspot,[{...prepared,daily:{...prepared.daily,preparedTactics:[]}}],'auto')?.label,'Warfare Lore');
 }
+
+
+// Officer's Medical Training changes the rolled ability, not rank or Assurance.
+import {resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
+import {challengeModifier} from '../src/lib/campaigns/challengeChecks';
+import {combatToolkitCheck} from '../src/lib/rules/integration/combatToolkits';
+import {assuranceResult} from '../src/lib/rules/exploration/medicineFeats';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+{
+ const acquired=buildCharacterSheetFromDraft({...createRecommendedDraft('Commander',1),selectedFeats:["Officer's Medical Training"]});
+ assert.ok(acquired.feats.some(f=>f.publishedFeatSourceId==='feats:YgVl3kHqhavaqcEw'));
+ assert.equal(acquired.skills.medicine.profRank,2);
+ assert.ok(acquired.feats.some(f=>f.publishedFeatSourceId==='feats:wYerMk6F1RZb0Fwt'&&f.combatActionKey==='battle_medicine'));
+ const sheet={...acquired,attributes:{...acquired.attributes,int:4,wis:1},skills:{...acquired.skills,medicine:{profRank:2 as const,modifier:4}},persistentConditions:[],passiveItemBase:undefined};
+ const plain={...sheet,feats:sheet.feats.filter(f=>f.publishedFeatSourceId!=='feats:YgVl3kHqhavaqcEw')};
+ assert.equal(challengeModifier(sheet,'medicine'),challengeModifier(plain,'medicine')+3);
+ assert.equal(challengeModifier({...sheet,attributes:{...sheet.attributes,int:0}},'medicine'),challengeModifier(plain,'medicine'));
+ assert.equal(challengeModifier({...sheet,skills:{...sheet.skills,medicine:{profRank:2,modifier:7}}},'medicine'),challengeModifier(plain,'medicine')+3);
+ const actor:Combatant={...hero,side:'pc',className:'Commander',level:1,conditions:[],feats:sheet.feats,playerAttributes:sheet.attributes,skills:{medicine:4},skillRanks:{medicine:2},wornSkillState:undefined,masterCombatantId:undefined};
+ const ordinary={...actor,feats:plain.feats};
+ assert.equal(resolveCombatSkillCheck(actor,'medicine').total,resolveCombatSkillCheck(ordinary,'medicine').total+3);
+ const kit={kind:'healing' as const,sourceId:'equipment:SGkOHFyBbzWdBk8D',bonus:1,worn:true,nativeBaseVerified:true};
+ assert.equal(combatToolkitCheck(actor,'medicine',kit),resolveCombatSkillCheck(ordinary,'medicine').total+4);
+ assert.equal(resolveCombatSkillCheck({...actor,className:'Fighter'},'medicine').total,resolveCombatSkillCheck(ordinary,'medicine').total);
+ const assured={...actor,feats:[...(actor.feats??[]),classifyImportedFeat('Assurance (Medicine)','Skill',1)]};
+ assert.equal(assuranceResult(assured,'medicine',1,2),13);
+}

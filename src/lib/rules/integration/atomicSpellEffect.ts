@@ -32,8 +32,8 @@ import {checkLineAndCover,getTargetVisibilityState} from '../../combatEngine';
 import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {selfConditionSpellBinding,registerSelfConditionSpellGrant,applySelfConditionSpellGrant,SELF_CONDITION_CHANGE,SELF_CONDITION_GRANT} from './selfConditionSpell';
 
-const costs=[1,2,3] as const;
-const actionId=(cost:number)=>'spell:compiled-effect:'+cost;
+import {costs,actionId,selectionFor} from './compiledSpellRequests';
+export {compiledEffectSpellRequest,compiledAllocatedSpellRequest,compiledAreaSpellRequest} from './compiledSpellRequests';
 const source:RuleSource={id:'spell:compiled-effect',kind:'spell',name:'Cast a reviewed effect'};
 const compiledRegistry=new RuleRegistry();
 const conditionRegistry=new RuleRegistry();
@@ -42,33 +42,6 @@ for(const cost of costs)compiledRegistry.registerAction({id:actionId(cost),sourc
  costs:[{id:actionId(cost)+':actions',resource:'actions',amount:cost}],target:{min:1,max:1,kind:'creature'},
  effects:buildRecipientEffectPlan({applyId:applyEffectId})});
 for(const cost of costs)conditionRegistry.registerAction({id:actionId(cost),source,automation:'automated',traits:{},costs:[{id:actionId(cost)+':actions',resource:'actions',amount:cost}],target:{min:1,max:1,kind:'creature'},effects:buildRecipientEffectPlan({applyId:applyEffectId}).map((effect,index)=>index===1?{...effect,type:SELF_CONDITION_GRANT,data:{}}:effect)});
-export function compiledEffectSpellRequest(id:string,selection:CastExecutionSelection,targetId:string|readonly string[]):ActionRequest{
- return {id,actorId:selection.actorId,actionId:actionId(selection.actionCost),targetIds:typeof targetId==='string'?[targetId]:[...targetId],choices:{optionKey:selection.optionKey,rank:selection.rank,...(selection.programChoice!==undefined?{programChoice:selection.programChoice}:{})}};
-}
-export function compiledAllocatedSpellRequest(id:string,selection:CastExecutionSelection,projectileTargets:readonly string[]):ActionRequest{
- const request=compiledEffectSpellRequest(id,selection,[...new Set(projectileTargets)]);
- return {...request,choices:{...request.choices,projectileTargets:[...projectileTargets]}};
-}
-/** Area selections use the same authoritative geometry plan as native area
- * saves. Client coordinates are a choice, never a supplied recipient list. */
-export function compiledAreaSpellRequest(id:string,selection:CastExecutionSelection,aim:{x:number;y:number}|undefined,state:readonly Combatant[],spell:SpellEntry,g:StrikeGeometry):ActionRequest|undefined{
- const caster=state.find(a=>a.id===selection.actorId);
- const profile=caster&&primitiveSpellRow(spell,caster,selection.actionCost,selection.programChoice);
- if(caster&&profile?.terrainOnly){
-  if(!aim||!resolveSpellArea(spell,caster,aim,profile.rangeFt,g.encounter,g.tileMap))return;
-  const request=compiledEffectSpellRequest(id,selection,[]);
-  return {...request,choices:{...request.choices,areaAim:{x:aim.x,y:aim.y}}};
- }
- const plan=planAtomicSaveTargets(state,selection.actorId,spell,{kind:'area',aim},g.encounter,g.tileMap);
- if(!plan.ok||!plan.plan.targets.length&&!profile?.areaTerrain)return;
- const request=compiledEffectSpellRequest(id,selection,plan.plan.targets.map(t=>t.id));
- return {...request,choices:{...request.choices,areaAim:aim?{x:aim.x,y:aim.y}:null}};
-}
-function selectionFor(request:ActionRequest):CastExecutionSelection|undefined{
- const cost=costs.find(c=>actionId(c)===request.actionId),key=request.choices?.optionKey,rank=request.choices?.rank,programChoice=request.choices?.programChoice;
- if(!cost||typeof key!=='string'||typeof rank!=='number'||Object.keys(request.choices??{}).some(k=>k!=='optionKey'&&k!=='rank'&&k!=='projectileTargets'&&k!=='areaAim'&&k!=='deliveryId'&&k!=='programChoice')||programChoice!==undefined&&typeof programChoice!=='string')return;
- return {actorId:request.actorId,optionKey:key,rank,actionCost:cost,...(typeof programChoice==='string'?{programChoice}:{})};
-}
 function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:StrikeGeometry,expectedSpell?:SpellEntry){
  const selection=selectionFor(request);
  const plan=selection?planSpellCastDebit(snapshot.state,selection,expectedSpell):undefined;

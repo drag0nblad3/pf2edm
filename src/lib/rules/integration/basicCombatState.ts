@@ -98,30 +98,11 @@ import {skillFreeActionAvailable} from '../combat/skillActionContributions';
 import { registry, KIP_UP, kipUpSource, DEVOTED_GUARDIAN, devotedGuardianReady, RAISE_SHIELD, STAND, source, DUELING_PARRY, parrySource, TWIN_PARRY, twinParrySource, standSource } from './basicCombatRegistry';
 
 // Pilot owns combatant state, not legacy windows, geometry or persistence.
-export type CombatantSnapshot = RuleSnapshot<Combatant[]>;
+export {initialCombatantSnapshot,updateLegacyCombatants,type CombatantSnapshot} from './basicCombatSnapshots';
 const issue = (code: string, message: string): RuleIssue => ({ code, ruleId: RAISE_SHIELD, message, source });
-export const actorFor = (state: readonly Combatant[], id: string) => state.find(c => c.id === id);
+import {actorFor} from './basicCombatPayment';
+export {actorFor,payment,validateBasicAction,payBasicAction} from './basicCombatPayment';
 
-export function initialCombatantSnapshot(state: Combatant[]): CombatantSnapshot {
-  const projected=state.map(reconcileMutagenWeapons);
-  return { revision: 0, state:projected.every((a,i)=>a===state[i])?state:projected, receipts: [] };
-}
-
-/** Board writes advance one revision; pending transactions forbid legacy writes. */
-export function updateLegacyCombatants(snapshot: CombatantSnapshot, update: (state: Combatant[]) => Combatant[],regeneration?:RegenerationDamageAuthority): CombatantSnapshot {
-  // Bound encounters forbid unjournaled callbacks, even before the first stamp.
-  if (snapshot.pending||regeneration?.grants.length||snapshot.state.some(a=>a.regenerationState)) return snapshot;
-  const updated = update(snapshot.state);
-  if(updated===snapshot.state)return snapshot;
-  const state=reconcileCombatMutation(snapshot.state,updated);
-  return { ...snapshot, state, revision: snapshot.revision + 1 };
-}
-
-export function payment(state: readonly Combatant[], actor: Combatant,actionId:string,cost=1) {
-  const paid=planCombatActionDebit(state,actor.id,cost,0,actionId);
-  const owner=paid&&actorFor(state,paid.ownerId);
-  return paid&&owner?{ownerId:owner.id,regular:owner.actionsRemaining-paid.regularCost,tandem:paid.useTandem,quickened:paid.useQuickened}:null;
-}
 import {reconcileCombatMutation} from './combatMutationReconciliation';
 export {reconcileCombatMutation} from './combatMutationReconciliation';
 export function mutate(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap,board:import('../../../types/pf2e').CombatEncounterData|undefined=geometry?.encounter): Combatant[] {
@@ -248,39 +229,3 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   });
 }
 
-export function validateBasicAction(state:Readonly<Combatant[]>,action:PreparedAction,geometry?:GroundGeometry):RuleIssue[]{
-    const actor = actorFor(state, action.context.actorId);
-    const errors = actionIssues(state, action.definition.id, action.context.actorId);
-    if(actor&&isPrototypeConstruct(actor)&&(!actsOnOwnerTurn(actor,geometry?.strike?.turnOwnerId)||!constructDebitAllowed(state,actor,action.costs[0]?.amount??0,action.definition.id)))errors.push({code:'construct-action-restricted',ruleId:action.definition.id,message:'Construct must be commanded or spend its autonomous Stride/Strike allowance on its owner’s turn'});
-    if(action.definition.id===RESTORATIVE_FAMILIAR&&(!actor||actor.actionsRemaining<2||
-       action.context.targetIds[0]!==geometry?.strike?.turnOwnerId||!restorativeEligible(state,actor.id,action.context.targetIds[0])))
-      errors.push({code:'restorative-unavailable',ruleId:RESTORATIVE_FAMILIAR,message:'Requires two commanded actions in the wounded master’s space and an unused daily heal'});
-    if(action.definition.id===EXPLODE){const issue=explodeIssue(state,action.context.actorId,action.context.targetIds,geometry?.strike);if(issue)errors.push({code:'explode-unavailable',ruleId:EXPLODE,message:issue});}
-    const regen=geometry?.strike?.regeneration;
-    const issue=nativeRegenerationIssue(state,geometry?.encounter.id,regen);
-    if(issue||regen?.grants.length&&(!regenerationBasicActionSupported(action.definition)||action.context.actorId!==geometry?.strike?.turnOwnerId))errors.push({code:'regeneration-authority',ruleId:action.definition.id,message:issue??'Action has not been bound to regeneration settlement'});
-    if(geometry?.strike?.legacyDynamicStrike&&action.definition.id!==STRIKE)errors.push({code:'dynamic-strike-only',ruleId:action.definition.id,source:action.definition.source,message:'Dynamic projection authority only admits ordinary Strike'});
-    if(action.definition.id===KIP_UP&&(geometry?.strike?.turnOwnerId??geometry?.movementConsequences?.turnOwnerId)!==action.context.actorId)errors.push({code:'not-turn-owner',ruleId:KIP_UP,source:kipUpSource,message:'Kip Up requires your turn'});
-    if(openingMoveProfile(action.definition.id)&&(!actor||!openingMoveReady(actor,action.definition.id,geometry?.strike)||action.context.facts['movement.route']!=='resolver'))errors.push({code:'opening-move-unavailable',ruleId:action.definition.id,message:'Requires legal first-action movement from your initiative deed'});
-    if (actor && !openingMoveProfile(action.definition.id)&&action.definition.id!==KIP_UP && action.definition.id!==AUTONOMOUS_CONSTRUCT && action.definition.id!==INDEPENDENT_FAMILIAR && action.definition.id!==CONSUME_THRALL && action.definition.id!=='basic:release-grip' && !isFreeStrikeFollowup(action.definition.id) && !payment(state, actor,action.definition.id,action.costs[0]?.amount)) errors.push({code:'no-actions',ruleId:action.definition.id,source:action.definition.source,message:'Insufficient eligible actions'});
-    return errors;
-}
-export function payBasicAction(state:Readonly<Combatant[]>,action:PreparedAction):readonly StateChange[]{
-    if((openingMoveProfile(action.definition.id)||action.definition.id===AUTONOMOUS_CONSTRUCT||action.definition.id===INDEPENDENT_FAMILIAR||action.definition.id===CONSUME_THRALL||action.definition.id==='basic:release-grip'||isFreeStrikeFollowup(action.definition.id))&&action.costs.length===0)return [];
-    const actor = actorFor(state, action.context.actorId);
-    if(action.definition.id===KIP_UP&&action.costs.length===0&&actor&&skillFreeActionAvailable(actor,KIP_UP)){
-      const id=action.context.instance!.id,source=action.definition.source;
-      return [{id:id+':spent',type:'action.spent',entityId:actor.id,source,data:{}},
-        ...(actor.conditions.some(c=>isActionBoundDetection(c,actor.id))?[{id:id+':detection-break',type:'detection.break-action',entityId:actor.id,source,data:{}}]:[])];
-    }
-    const paid = actor && payment(state, actor,action.definition.id,action.costs[0]?.amount);
-    if (!actor || !paid || action.costs.length !== 1 || !Number.isSafeInteger(action.costs[0].amount)||action.costs[0].amount<1 || action.costs[0].resource !== 'actions')
-      throw Error('Invalid pilot cost');
-    const id = action.context.instance!.id;
-    const source = action.definition.source;
-    return [
-      { id: id + ':pool', type: 'actions.set', entityId: paid.ownerId, source, data: { remaining: paid.regular } },
-      { id: id + ':spent', type: 'action.spent', entityId: actor.id, source, data: { tandem: paid.tandem,quickened:paid.quickened } },
-      ...(actionBreaksBoundDetection(action.definition.id,action.definition.effects.some(e=>e.type==='strike.resolve'))&&actor.conditions.some(c=>isActionBoundDetection(c,actor.id))?[{id:id+':detection-break',type:'detection.break-action',entityId:actor.id,source,data:{}}]:[]),
-    ];
-}
