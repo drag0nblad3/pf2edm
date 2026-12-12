@@ -117,11 +117,11 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   const origin=state.find(a=>a.id===originId),target=state.find(a=>a.id===targetId);
   return !!origin&&!!target&&!primitiveSpellIssue(state,origin,target,spell,plan,profile,g);
  };
- const attack=nativePrimitiveSpellAttack(lookup,(state,origin,target)=>{
+ const attack=nativePrimitiveSpellAttack(lookup,(state,origin,target,_source,rangeMode)=>{
   if(!eligible(state,origin.id,target.id))return;
   const sc=ownedSpellStatistic(origin,plan);if(!sc)return;
   const effectClock=g.reviewedAuras?reviewedAuraCheckClock(state,g.encounter,g.tileMap,g.reviewedAuras):{encounterId:g.encounter.id,nowSeconds:g.nowSeconds};
-  const ac=getEffectiveAC(target,origin,[...state],g.tileMap,{ranged:true,spell:true,effectClock});
+  const ac=getEffectiveAC(target,origin,[...state],g.tileMap,{ranged:rangeMode==='ranged',spell:true,effectClock});
   return {ordinaryRollAuthorized:true,attackBonus:sc.attackBonus,attribute:sc.ability,ac:ac.ac,circumstanceBonus:ac.circumstanceBonus,context:{onOwnTurn:true,effectClock}};
  });
  const damage=nativePrimitiveDamage(lookup,(state,origin,target)=>{
