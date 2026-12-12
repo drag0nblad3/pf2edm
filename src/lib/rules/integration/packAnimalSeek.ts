@@ -7,6 +7,7 @@ import type {StrikeGeometry} from './atomicStrike';
 import {hasReviewedPackScent,publishedScentRange} from './packAnimals';
 import {hasReviewedWavesense,publishedWavesenseRange,waterSenseReaches} from './impreciseWaterSense';
 import {keenEyesSeekModifiers} from './keenEyes';
+import {publishedMotionSenseRange} from './publishedSenseSource';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {cannotAct,hasCondition,unseenStateFor} from '../combat/conditionState';
 import {getPf2eDistanceFt3D,footprintCells,creatureDistanceFt} from '../combat/gridGeometry';
@@ -37,6 +38,7 @@ type Candidate={target:Combatant;previous:Detection;precise:boolean};
 export function packSeekCandidates(actor:Combatant,state:readonly Combatant[],g:StrikeGeometry):Candidate[]{
  if(packSeekIssue(actor,g,state))return [];
  const lights=combatLightsForState(g.lightSources,state),out:Candidate[]=[];
+ const motion=publishedMotionSenseRange(actor);
  const wavesense=publishedWavesenseRange(actor),scent=publishedScentRange(actor),tremor=publishedTremorsenseRange(actor)??constructTremorsenseRange(actor,state);
  for(const t of state){
   if(t.side===actor.side||t.defeated||t.currentHp<=0||t.companionKind||t.masterCombatantId||t.zFt!==actor.zFt||!Number.isFinite(t.skills.stealth))continue;
@@ -45,7 +47,7 @@ export function packSeekCandidates(actor:Combatant,state:readonly Combatant[],g:
   // Use occupied squares, not the top-left anchor of a Large creature.
   const paths=footprintCells(actor).flatMap(from=>footprintCells(t).map(to=>({from,to}))).filter(({from,to})=>getPf2eDistanceFt3D(from.x,from.y,actor.zFt,to.x,to.y,t.zFt)<=15&&!checkLineAndCover(from.x,from.y,to.x,to.y,g.tileMap).blocked);
   if(!paths.length)continue;
-  const precise=!hasCondition(actor,'Blinded')&&!t.conditions.some(c=>String(c.name)==='Invisible'||c.name==='Wisp Go Dark')&&paths.some(({from,to})=>!checkLineAndCover(from.x,from.y,to.x,to.y,g.tileMap,true).blocked&&(actor.vision==='darkvision'||computeSquareLightLevel(to.x,to.y,g.encounter,g.tileMap,lights,g.darknessZones)!=='dark'));
+  const precise=motion!==undefined?paths.some(({from,to})=>getPf2eDistanceFt3D(from.x,from.y,actor.zFt,to.x,to.y,t.zFt)<=motion):!hasCondition(actor,'Blinded')&&!t.conditions.some(c=>String(c.name)==='Invisible'||c.name==='Wisp Go Dark')&&paths.some(({from,to})=>!checkLineAndCover(from.x,from.y,to.x,to.y,g.tileMap,true).blocked&&(actor.vision==='darkvision'||computeSquareLightLevel(to.x,to.y,g.encounter,g.tileMap,lights,g.darknessZones)!=='dark'));
   const previous=rows[0].name==='Undetected'?'undetected':'hidden';
   // Scent is imprecise and ordinary living prey only; its source radius
   // does not restrict a different precise or water-based sense.
@@ -73,7 +75,7 @@ export function createPackSeekHandler(g:StrikeGeometry):EffectHandler<Combatant[
   const roll=dieRollerFromRandom(random),natural=roll(20),changes:StateChange[]=[],events:RuleEvent[]=[];
   for(const c of packSeekCandidates(a,state,g)){
    const dc=10+getEffectiveSkill(c.target,'stealth');
-   const check=resolveRolledPerceptionCheck(a,natural,dc,{againstActorId:c.target.id,hearingBased:false,visionOnlyPrecise:!hasReviewedPackScent(a)&&!hasReviewedWavesense(a)&&publishedTremorsenseRange(a)===undefined&&constructTremorsenseRange(a,state)===undefined},keenEyesSeekModifiers(a,creatureDistanceFt(a,c.target),c.previous));
+   const check=resolveRolledPerceptionCheck(a,natural,dc,{againstActorId:c.target.id,hearingBased:false,visionOnlyPrecise:publishedMotionSenseRange(a)===undefined&&!hasReviewedPackScent(a)&&!hasReviewedWavesense(a)&&publishedTremorsenseRange(a)===undefined&&constructTremorsenseRange(a,state)===undefined},keenEyesSeekModifiers(a,creatureDistanceFt(a,c.target),c.previous));
    const next=check.degree==='criticalSuccess'&&c.precise||check.degree==='success'&&c.previous==='hidden'&&c.precise?'observed':(check.degree==='criticalSuccess'||check.degree==='success')&&c.previous==='undetected'?'hidden':undefined;
    if(next)changes.push({id:i.occurrenceId+':detect:'+c.target.id,type:'pack.seek',entityId:c.target.id,source,data:{observerId:a.id,previous:c.previous,next}});
    events.push({id:i.occurrenceId+':check:'+c.target.id,type:'check.degree',transactionId:i.action.context.instance!.rootId,actorId:a.id,actionId:PACK_SEEK,targetIds:[c.target.id],data:{degree:check.degree,secret:true}});

@@ -45,14 +45,19 @@ export function reviewedPrimitiveActionTargetCount(spell:ChoiceSpell):number|und
  return actionTargetsRow(spell)&&typeof spell.actions==='number'&&[1,2,3].includes(spell.actions)?spell.actions:undefined;
 }
 function choiceRow(spell:ChoiceSpell){
- return programs.records.find(r=>'castChoice' in r&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!spell.isFocus&&!spell.isCantrip);
+ return programs.records.find(r=>'castChoice' in r&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!spell.isFocus&&(!spell.isCantrip||r.target==='enemy'&&r.cantrip));
 }
 export function requiresPrimitiveSecondaryRecipient(spell:ChoiceSpell):boolean{
  return programs.records.some(r=>'secondaryRecipient' in r&&r.secondaryRecipient==='willing-ally'&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!!spell.isFocus===r.focus&&!!spell.isCantrip===r.cantrip);
 }
+/** Temporary-rune programs need the recipient's wielded weapon as the cast choice. */
+export function requiresPrimitiveWeaponChoice(spell:ChoiceSpell):boolean{
+ return programs.records.some(r=>'weaponChoice' in r&&r.weaponChoice==='recipient-wielded-weapon'&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate);
+}
 export function requiresPrimitiveCastChoice(spell:ChoiceSpell):boolean{return !!choiceRow(spell);}
 export function primitiveCastChoices(spell:ChoiceSpell):{key:string;sourceLabel:string}[]|undefined{
- const row=choiceRow(spell);return row&&primitiveProgramChoices(row,spell.rank);
+ // A cantrip's variants are the same at every rank; its programs start at rank 1.
+ const row=choiceRow(spell);return row&&primitiveProgramChoices(row,spell.isCantrip?Math.max(1,spell.rank??0):spell.rank!);
 }
 export function reviewedPrimitiveAllyMaximum(spell:ChoiceSpell):number|undefined{
  const row=choiceRow(spell);return row&&row.target==='ally'?primitiveRankTargetMaximum(row,spell.rank):undefined;
@@ -134,6 +139,11 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
     const timing=projectConditionTiming(d);if(!timing||leaf.using!==undefined||c.lifetimeBinding!==undefined)return spell;
     table[degree].conditions.push({name:c.name as ConditionName,...(c.value===null?{}:{value:Number(c.value)}),...timing});
    }
+  }
+  if(row.areaRecipients==='enemies'){
+   const roll=steps[0],leaf=(branch.input.branches.failure as unknown[])[0];
+   if(!isRecord(roll)||!isRecord(roll.input)||typeof roll.input.formula!=='string'||!isRecord(leaf)||!isRecord(leaf.input)||typeof leaf.input.type!=='string')return spell;
+   spell={...spell,damageFormula:roll.input.formula,damageType:leaf.input.type,damageComponents:undefined};
   }
   if(row.areaRecipients==='enemies'){
    const roll=steps[0],leaf=(branch.input.branches.failure as unknown[])[0];

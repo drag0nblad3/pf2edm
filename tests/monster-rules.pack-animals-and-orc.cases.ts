@@ -1,9 +1,12 @@
 import {STRIKE_FOLLOWUP} from '../src/lib/rules/integration/strikeFollowupDefinitions';
 import {applyStrikeFollowup} from '../src/lib/rules/integration/strikeFollowup';
 import assert from 'node:assert/strict';
+import {elementalResonanceModifiers,maulerDamageModifiers,monsterOriginDefenseModifiers} from '../src/lib/rules/integration/lowLevelMonsterPassives';
+import {BONDED_YARD_ENCOUNTER} from '../src/data/campaigns/starstone/sessionThreeEncounterPart03';
+import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
 import {instantiateCreature} from '../src/lib/bestiary';
 import type {Combatant} from '../src/types/pf2e';
-import {decideEnemyAction,buildTileMap} from '../src/lib/combatEngine';
+import {decideEnemyAction,buildTileMap,getEffectiveAC,resolveEffectSave} from '../src/lib/combatEngine';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
@@ -183,3 +186,68 @@ const javEmpty=initialCombatantSnapshot(javSnapshot.state.map(c=>c.id===javActor
 assert.equal(dispatchCombatAction(javEmpty,dockhandBottleDrawRequest('jav-empty',javActor.id),0,{...javGeometry,strike:{...javGeometry.strike,round:4}},{next:()=>0}).snapshot.revision,0);
 assert.equal(reviewedOrcJavelin(initializeCombatants([],javFight,[]).find(c=>c.side==='enemy')!)?.loaded,true);
 console.log('Orc Scrapper Javelin: held start, native draw/throw, three misses, replay, exhaustion and fresh combat passed.');
+
+// Source-bound live Resonance on the actual Session 3 Earth Wisp and its
+// sibling published variants; one shared modifier route, not saved bonuses.
+const yardWisp=initializeCombatants([],BONDED_YARD_ENCOUNTER,[]).find(a=>a.sourceEnemyId==='s3-bonded-crew-1');
+assert.ok(yardWisp);
+for(const [wisp,element] of [[yardWisp,'earth'],[defenseActor('Fire Wisp'),'fire'],[defenseActor('Water Wisp'),'water']] as const){
+ const origin={...wisp,x:1,y:1,zFt:0};
+ const prey={...guardTarget,x:2,y:1,zFt:0,currentHp:100,maxHp:100};
+ const weapon=origin.weapons[0];
+ const unbound={...origin,monsterSaveRoot:undefined};
+ const state=[origin,prey];
+ assert.equal(stackModifiers(elementalResonanceModifiers(origin,state,weapon.traits,packTiles)).total,1,element);
+ assert.equal(stackModifiers(elementalResonanceModifiers(prey,state,[element],packTiles)).total,1,'Either side qualifies by effect trait');
+ assert.equal(stackModifiers(elementalResonanceModifiers(prey,state,[],packTiles)).total,0);
+ assert.equal(stackModifiers(elementalResonanceModifiers(origin,[unbound,prey],weapon.traits,packTiles)).total,0);
+ const far={...prey,x:8};
+ assert.equal(stackModifiers(elementalResonanceModifiers(far,[origin,far],[element],packTiles)).total,0);
+ const withAura=planStrikeDamage(origin,prey,weapon,state,1,false,false,false,{tileMap:packTiles},()=>1);
+ const withoutAura=planStrikeDamage(unbound,prey,weapon,[unbound,prey],1,false,false,false,{tileMap:packTiles},()=>1);
+ assert.equal(withAura.baseDmg-withoutAura.baseDmg,1,element);
+}
+
+for(const [name,bonus] of [['Bugbear Prowler',3],['Grizzly Bear',2],['Werebear',2]] as const){
+ const actor=defenseActor(name);
+ const prey={...guardTarget,currentHp:100,maxHp:100,conditions:[]};
+ const held={...prey,conditions:[{name:'Grabbed' as const,sourceId:actor.id}]};
+ const other={...held,conditions:[{name:'Grabbed' as const,sourceId:'other-holder'}]};
+ assert.ok(actor.monsterSaveRoot,name);
+ assert.equal(stackModifiers(maulerDamageModifiers(actor,held)).total,bonus,name);
+ assert.equal(stackModifiers(maulerDamageModifiers(actor,other)).total,0);
+ assert.equal(stackModifiers(maulerDamageModifiers(actor,prey)).total,0);
+ assert.equal(stackModifiers(maulerDamageModifiers({...actor,monsterSaveRoot:undefined},held)).total,0);
+ const weapon=actor.weapons.find(w=>!w.isRanged)!;
+ const plan=(target:Combatant,crit=false)=>planStrikeDamage(actor,target,weapon,[actor,target],1,crit,true,false,{tileMap:packTiles},()=>1);
+ assert.equal(plan(held).baseDmg-plan(prey).baseDmg,bonus,name);
+ assert.equal(plan(held,true).baseDmg-plan(prey,true).baseDmg,2*bonus,name);
+ assert.equal(stackModifiers([...maulerDamageModifiers(actor,held),{source:'other-circumstance',type:'circumstance',value:4}]).total,4);
+}
+
+for(const [name,trait,acBonus,save,saveBonus] of [
+ ['Cassisian','unholy',1,'will',1],['Saboteur','trap',2,'reflex',2],['Burglar','trap',1,'fortitude',1],
+] as const){
+ const defender={...defenseActor(name),x:2,y:1,zFt:0};
+ const ordinary={...guardTarget,x:1,y:1,zFt:0,traits:[]};
+ const origin={...ordinary,traits:[trait]};
+ assert.ok(defender.monsterSaveRoot,name);
+ assert.equal(getEffectiveAC(defender,origin,[origin,defender],packTiles,{ranged:false}).ac-getEffectiveAC(defender,ordinary,[ordinary,defender],packTiles,{ranged:false}).ac,acBonus,name);
+ assert.equal(resolveEffectSave(defender,save,[],[],[trait]).total-resolveEffectSave(defender,save,[],[],[]).total,saveBonus,name);
+ assert.equal(stackModifiers(monsterOriginDefenseModifiers({...defender,monsterSaveRoot:undefined},'ac',[trait])).total,0);
+ if(trait==='unholy')assert.equal(resolveEffectSave(defender,save,[trait],[],[]).total,resolveEffectSave(defender,save,[],[],[]).total);
+}
+
+for(const name of ['Kobold Scout','Kobold Trapper']){
+ const defender={...defenseActor(name),x:2,y:1,zFt:0};
+ const attacker={...guardTarget,x:1,y:1,zFt:0,traits:[]};
+ assert.ok(defender.monsterSaveRoot,name);
+ assert.equal(getEffectiveAC(defender,attacker,[attacker,defender],packTiles,{ranged:false,trapAttack:true}).ac-getEffectiveAC(defender,attacker,[attacker,defender],packTiles,{ranged:false}).ac,1,name);
+ assert.equal(resolveEffectSave(defender,'reflex',['trap']).total-resolveEffectSave(defender,'reflex',[]).total,1,name);
+ assert.equal(resolveEffectSave(defender,'will',['trap'],[{source:'other',type:'circumstance',value:2}]).total-resolveEffectSave(defender,'will',[],[{source:'other',type:'circumstance',value:2}]).total,0);
+}
+const vishkanya=defenseActor('Vishkanya Infiltrator');
+assert.ok(vishkanya.monsterSaveRoot);
+assert.equal(resolveEffectSave(vishkanya,'fortitude',['poison']).total-resolveEffectSave(vishkanya,'fortitude',[]).total,2);
+assert.equal(resolveEffectSave(vishkanya,'will',['poison']).total-resolveEffectSave(vishkanya,'will',[]).total,0);
+assert.equal(resolveEffectSave(vishkanya,'fortitude',[],[],['poison']).total-resolveEffectSave(vishkanya,'fortitude',[]).total,0);

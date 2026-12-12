@@ -1,3 +1,4 @@
+import {bestialBrutalityApplies} from '../../ancestryWeaponFamiliarity';
 import type { Combatant, WeaponAttack, TurnWeaponAttempt } from '../../../types/pf2e';
 import { weaponTraitProfile } from '../traits/weaponProfile';
 
@@ -17,7 +18,8 @@ export function liveWeaponTraitProfile(actor:Combatant,weapon:WeaponAttack,targe
  const history=(actor.weaponAttemptsThisTurn??[]).map(h=>({...h,actorId:actor.id,weaponTypeId:h.weaponId}));
  // Weapon type identity is deliberately not guessed from names. Twin remains
  // unsupported until imported instance/type identifiers are separately available.
- return weaponTraitProfile(weapon.traits,{actorId:actor.id,targetId,weaponId:weapon.id,weaponTypeId:weapon.id,
+ const traits=bestialBrutalityApplies(actor,weapon)&&!weapon.traits.some(t=>t.toLowerCase()==='deadly d6'||t.toLowerCase()==='deadly-d6')?[...weapon.traits,'deadly d6']:weapon.traits;
+ return weaponTraitProfile(traits,{actorId:actor.id,targetId,weaponId:weapon.id,weaponTypeId:weapon.id,
    turnId:turnId??'',onOwnTurn:turnId!==undefined,mode:weapon.isRanged?'ranged':'melee',
    grip:actor.heldWeaponHands?.[weapon.id]===2?'two-hand':weapon.traits.some(t=>t.toLowerCase()==='unarmed')?'unarmed':'one-hand',
    baseDamageType:weapon.damageType,baseDie:weapon.damageDie,rangeIncrementFeet:weapon.rangeIncrementFt,reachFeet:weapon.reachFt},history);
