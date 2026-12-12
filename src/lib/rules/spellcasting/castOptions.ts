@@ -1,3 +1,4 @@
+import {archetypeRankOneGrants} from './archetypeRankOneGrants';
 import {apparitionAccessSpells,bondedApparition} from './archetypeAnimist';
 import {chosenArchetypeFocusCasterIndex} from './archetypeChosenFocus';
 import {archetypeFocusCasterIndex} from './archetypeFocusGrants';
@@ -90,6 +91,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
         (rawSc.curriculum && (rawSc.curriculum.ownerId!==owner || !curriculumProgressionValid(rawSc,pc.level))) ||
         (rawSc.fontAcquisition && rawSc.fontAcquisition.ownerId!==owner)) return;
     const apparitionGrants=apparitionAccessSpells(pc,rawSc);
+    const rankedGrants=archetypeRankOneGrants(pc,rawSc);
     const animistArchetype=rawSc.archetypeDedicationSourceId==='feats:5hFFM5TmhKYSQwtG'&&!!bondedApparition(pc);
     const apparitionSpell=(name:string)=>apparitionGrants.find(s=>normalizeRulesName(s.name)===normalizeRulesName(name));
     const allowedAnimist=(name:string,rank:number)=>{const s=lookupCompendiumSpell(name),g=apparitionSpell(name);return !!(g&&g.rank<=rank||s&&s.sourceId&&!s.fo&&s.tr.includes('divine')&&(!s.ra||s.ra==='common')&&(rank===0?s.r===0:s.r>0&&s.r<=rank));};
@@ -159,7 +161,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
         }
       }
       for (const g of groups.values()) {
-        const base = apparitionSpell(g.name)??findOrResolveSpell(sc, g.name, pc.level);
+        const base = apparitionSpell(g.name)??rankedGrants.find(s=>normalizeRulesName(s.name)===normalizeRulesName(g.name)&&s.rank<=g.rank)??findOrResolveSpell(sc, g.name, pc.level);
         out.push({
           key: `p${ci}-${normalizeRulesName(g.name)}-${g.rank}${g.pool === 'divine-font' ? '-font' : g.pool === 'curriculum' ? '-curriculum' : ''}`,
           kind: 'prepared',
@@ -210,7 +212,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
         key: `s${ci}-${sp.id}`,
         kind: 'spontaneous',
         casterIndex: ci,
-        spell: heightenSpell(refreshPublishedRanked(sp,pc.level), defaultRank),
+        spell: heightenSpell(rankedGrants.find(s=>s.publishedSpellSourceId===sp.publishedSpellSourceId&&s.name===sp.name)??refreshPublishedRanked(sp,pc.level), defaultRank),
         ranks,
         defaultRank,
         remaining,
