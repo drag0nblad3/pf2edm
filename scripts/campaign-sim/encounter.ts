@@ -10,6 +10,7 @@ import {initialCombatantSnapshot,dispatchCombatAction,resumeCombatAction,moveReq
 import {planGroundMovement,type GroundGeometry} from '../../src/lib/rules/integration/groundMovement';
 import {strikePilotIssues} from '../../src/lib/rules/integration/atomicStrike';
 import {nativeEnemyDecisionRequest} from '../../src/lib/rules/integration/enemyDecisionRequest';
+import {projectBattlefieldTiles} from '../../src/lib/rules/integration/battlefieldObjects';
 import {enemyPickupGeometry} from '../../src/lib/rules/integration/enemyPhysicalPickup';
 import {executeEndTurn,resumeEndTurn,endTurnRequest} from '../../src/lib/rules/integration/nativeTurnBoundary';
 import {restrictedSpellSessionAuthority} from '../../src/lib/rules/integration/restrictedSpellSession';
@@ -62,7 +63,7 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
   if(!authority.ok)return report('blocked','Restricted caster authority: '+authority.reason);
   const initial=initializeEncounterWithExploration(party,encounter,flags,'none',[],rng);
   snapshot=initialCombatantSnapshot(initial.combatants);
-  const tileMap=buildTileMap(encounter.terrainTiles??[]),lightSources=[...(encounter.lightSources??[]),...initial.extraLightSources],darknessZones=encounter.darknessZones??[];
+  const baseTiles=buildTileMap(encounter.terrainTiles??[]),lightSources=[...(encounter.lightSources??[]),...initial.extraLightSources],darknessZones=encounter.darknessZones??[];
   const first=snapshot.state.find(a=>!a.masterCombatantId&&!a.defeated);
   if(!first||!snapshot.state.some(player)||!snapshot.state.some(a=>a.side==='enemy'))return report('blocked','Encounter has no valid opposing actors');
   ownerId=first.id;
@@ -79,6 +80,8 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
    if(!actor)return report('blocked','Turn owner disappeared');
    // Mirror the live board: encounter movement carries hazard, fall and
    // hidden-movement authority (TacticalCombatBoard boardStrikeGeometry).
+   // Like the live board: terrain from battlefield objects (thrown crates).
+   const tileMap=projectBattlefieldTiles(encounter,snapshot.receipts,snapshot.state,baseTiles);
    let geometry:GroundGeometry={encounter,tileMap,movementConsequences:{encounterLevel,hazardsDisabled:false,turnOwnerId:ownerId},strike:{encounter,tileMap,lightSources,darknessZones,round,turnOwnerId:ownerId,nowSeconds:encounterStartSeconds+(round-1)*6,defensiveWindows:true,outcomeWindows:true}};
    if(actor.side==='enemy')geometry=enemyPickupGeometry(snapshot,actor,geometry);
    let request:ActionRequest|undefined;
