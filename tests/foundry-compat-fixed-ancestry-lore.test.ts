@@ -138,7 +138,7 @@ import {nativeAncestryWeaponRank} from '../src/lib/ancestryFeatEffects';
 import {lookupEquipment,searchEquipment} from '../src/lib/equipmentCompendium';
 import {criticalSpecializationActive} from '../src/lib/rules/integration/criticalSpecialization';
 import type {Combatant,WeaponAttack,WeaponGroup} from '../src/types/pf2e';
-const samples=['Khakkhara','Flail','Greataxe','Longsword','Trident','Trident','Shortbow','Lance','Greataxe','Capturing Spetum','Fighting Fan','Trident','Bo Staff','Glaive','Kukri','Longsword','Falchion'];
+const samples=['Khakkhara','Flail','Greataxe','Longsword','Trident','Trident','Shortbow','Lance','Greataxe','Capturing Spetum','Fighting Fan','Trident','Bo Staff','Glaive','Kukri','Longsword','Falchion','Trident','Rapier','Pick','Katana'];
 for(const [i,row] of fixedWeaponFamiliarity.entries()){
  const feat={...classifyImportedFeat(row.feat,'Ancestry',1),slot:'Ancestry Feat 1'};
  assert.equal(feat.publishedFeatSourceId,row.sourceId,row.feat+' pinned identity');
