@@ -258,5 +258,5 @@ for(const [ancestry,heritage,name,level,type,value] of [
  assert.equal(characterAncestryResistances({...sheet,feats:[]}).some(r=>r.type===type&&r.value===value),false);
 }
 const advocate={...pc('Human','Other'),feats:[acquired("Devil's Advocate",1)]};
-assert.equal(resolveEffectSave(advocate,'will',[],['devil']).total,7);
+assert.equal(resolveEffectSave(advocate,'will',[],[],['devil']).total,7);
 assert.equal(resolveEffectSave(advocate,'will',['devil'],[]).total,5);
