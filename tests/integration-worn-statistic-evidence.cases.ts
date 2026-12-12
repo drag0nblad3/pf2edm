@@ -93,7 +93,7 @@ for(const item of catalog.records){
   const index=Number(id.split('/rule:')[1]);
   const rawSelectors=[raw.system.rules[index].selector].flat().sort();
   // Save selectors are verified by the separate native worn save evidence.
-  if(id==='equipment:YafmTpwzMsKiAg5b/rule:0'){
+  if(['equipment:YafmTpwzMsKiAg5b/rule:0','equipment:KFWi1lxXJi46VDmz/rule:0','equipment:uT8HoQ3BKI5La8Fu/rule:0'].includes(id)){
    assert.deepEqual(rawSelectors,['perception','saving-throw'],id);
    rawSelectors.splice(rawSelectors.indexOf('saving-throw'),1);
   }
