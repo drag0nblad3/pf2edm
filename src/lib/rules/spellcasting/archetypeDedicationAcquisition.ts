@@ -14,7 +14,7 @@ const roots:Readonly<Record<string,string>>={
  'Magus Dedication':'feats:TxKWgxor49xntDlU','Sorcerer Dedication':'feats:5UQagWB13Z8xR5Z6',
  'Wizard Dedication':'feats:oQ6EZRFXbHWCx08C',
  'Cleric Dedication':'feats:smCDaPlpRDA47xjK','Oracle Dedication':'feats:OUNj8nXTHwGcEdlh',
- 'Animist Dedication':'feats:5hFFM5TmhKYSQwtG',
+ 'Animist Dedication':'feats:5hFFM5TmhKYSQwtG','Necromancer Dedication':'feats:Tt6WVxyR4YjmvZLO',
  'Witch Dedication':'feats:y0vdu6DGhKKElmE6','Psychic Dedication':'feats:OW3W2vMARiojda7e',
 };
 export function reviewedCastingDedication(feat:CompendiumFeat){
@@ -56,7 +56,7 @@ function choices(pc:CharacterSheet,feat:CompendiumFeat,settling=false):Choice[]{
      const psis:readonly (SpellEntry|undefined)[]=feat.n==='Psychic Dedication'&&option?standardPsiChoices(option.name,pc.level):[undefined];
      const abilities:readonly (AttributeKey|undefined)[]=feat.n==='Psychic Dedication'?(['int','cha'] as const).filter(a=>pc.attributes[a]>=2):[undefined];
      for(const psi of psis)for(const ability of abilities){
-     const label=[option&&def.option?def.option.label+': '+option.name:'Arcane spellbook',sanctification?'Sanctification: '+sanctification:undefined,ability?'Ability: '+ability:undefined,psi?'Psi cantrip: '+psi.name:undefined,picks.length?'Skills: '+picks.join(', '):undefined].filter(Boolean).join(' · ');
+     const label=[option&&def.option?def.option.label+': '+option.name:feat.n==='Necromancer Dedication'?'Occult dirge':'Arcane spellbook',sanctification?'Sanctification: '+sanctification:undefined,ability?'Ability: '+ability:undefined,psi?'Psi cantrip: '+psi.name:undefined,picks.length?'Skills: '+picks.join(', '):undefined].filter(Boolean).join(' · ');
      result.push({label,option,skills:picks,tradition,sanctification,ability,psi});
      }
     }
