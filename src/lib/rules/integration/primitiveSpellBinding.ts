@@ -13,7 +13,7 @@ import {compilePrimitiveSteps} from '../core/primitiveCompositionCompiler.mjs';
 import {isRecord} from '../core/predicates';
 import {itemActivationTraits,itemActivationDC} from '../spellcasting/itemSpellActivation';
 import {hasPrimitiveRecurringHealing,isPrimitiveGroupedAttack} from '../../compendium/primitiveSpellDisplay';
-import {resolveSpellDC} from './spellChecks';
+import {resolveSpellDC,spellAttackAC} from './spellChecks';
 import {championDevotionStatistic} from '../progression/champion';
 import {nativePrimitiveSpellAttack,type NativeSpellAttackReview} from './nativePrimitiveSpellAttack';
 import {nativePrimitiveDamage,type NativeDamageReview} from './nativePrimitiveDamage';
@@ -34,7 +34,7 @@ import {nativePrimitiveNextAttackFortune,type NativeNextAttackFortuneReview} fro
 import {nativePrimitiveWeaponRuneUpgrade,type NativeWeaponRuneUpgradeReview} from './nativePrimitiveWeaponRuneUpgrade';
 import type {SpellCastDebitResult} from './spellCastDebit';
 import type {StrikeGeometry} from './atomicStrike';
-import {getEffectiveAC,getTargetVisibilityState} from '../../combatEngine';
+import {getTargetVisibilityState} from '../../combatEngine';
 import {combatLightsForState} from './wispAbilities';
 import {validateSpellPoint,resolveSpellArea,spellAreaTargets} from './spellTargeting';
 import {hasLegacyDynamicEffects} from './combatReadProjection';
@@ -123,7 +123,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   if(!eligible(state,origin.id,target.id))return;
   const sc=ownedSpellStatistic(origin,plan);if(!sc)return;
   const effectClock=g.reviewedAuras?reviewedAuraCheckClock(state,g.encounter,g.tileMap,g.reviewedAuras):{encounterId:g.encounter.id,nowSeconds:g.nowSeconds};
-  const ac=getEffectiveAC(target,origin,[...state],g.tileMap,{ranged:true,spell:true,effectClock});
+  const ac=spellAttackAC(target,origin,[...state],g.tileMap,spell,effectClock);
   return {ordinaryRollAuthorized:true,attackBonus:sc.attackBonus,attribute:sc.ability,ac:ac.ac,circumstanceBonus:ac.circumstanceBonus,context:{onOwnTurn:true,effectClock}};
  });
  const damage=nativePrimitiveDamage(lookup,(state,origin,target)=>{

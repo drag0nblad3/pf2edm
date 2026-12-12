@@ -1,3 +1,5 @@
+import {classFeatSpellAttackDefense,classFeatOpposedAttackDegree} from '../src/lib/rules/combat/classFeatPassives';
+import {swimCheckDegree} from '../src/lib/rules/combat/skillActionContributions';
 import assert from 'node:assert/strict';
 import type {Combatant,WeaponAttack} from '../src/types/pf2e';
 import {initialCombatantSnapshot,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
@@ -186,6 +188,15 @@ assert.equal(applyPassiveSaveFeatures(eyes,'will','criticalFailure',{traits:['li
 assert.equal(applyPassiveSaveFeatures(eyes,'will','success',{traits:['light']}),'success');
 assert.deepEqual(classFeatSaveModifiers({...eyes,conditions:[]},['visual']),[]);
 assert.deepEqual(classFeatSaveModifiers({...eyes,shield:{...eyes.shield!,currentHp:10}},['visual']),[]);
+assert.equal(classFeatSpellAttackDefense(eyes,['visual'])[0]?.value,2);
+assert.equal(classFeatOpposedAttackDegree(eyes,'criticalSuccess',['light']),'success');
+assert.equal(classFeatOpposedAttackDegree(eyes,'criticalSuccess',['fire']),'criticalSuccess');
+assert.deepEqual(classFeatSpellAttackDefense({...eyes,conditions:[]},['light']),[]);
+assert.equal(classFeatOpposedAttackDegree({...eyes,feats:[]},'criticalSuccess',['light']),'criticalSuccess');
+const shoreSwimmer=passiveOwner('Druid','Shore Step',1);
+assert.equal(swimCheckDegree(shoreSwimmer,'success'),'criticalSuccess');
+assert.equal(swimCheckDegree(shoreSwimmer,'failure'),'failure');
+assert.equal(swimCheckDegree({...shoreSwimmer,feats:[]},'success'),'success');
 const divine=passiveOwner('Champion','Divine Health',2,{conditions:[{name:'Persistent Damage',damageType:'poison',damageFormula:'1d6'}]});
 assert.equal(classFeatSaveModifiers(divine,['disease'])[0]?.value,2);
 assert.equal(applyPassiveSaveFeatures(divine,'fortitude','success',{traits:['poison']}),'criticalSuccess');

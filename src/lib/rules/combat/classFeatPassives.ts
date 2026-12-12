@@ -89,11 +89,20 @@ export function classFeatAthleteSpeedFraction(actor:Combatant):number|undefined{
 function divineHealthApplies(actor:Combatant,tags:ReadonlySet<string>):boolean{
  return owns(actor,rows.divineHealth)&&(tags.has('disease')||tags.has('poison'));
 }
-function shieldEyesApplies(actor:Combatant,tags:ReadonlySet<string>):boolean{
+function shieldEyesApplies(actor:FeatOwner&Partial<Pick<Combatant,'shield'|'shieldHeld'|'conditions'>>,tags:ReadonlySet<string>):boolean{
  const shield=actor.shield;
  return owns(actor,rows.shieldEyes)&&(tags.has('visual')||tags.has('light'))&&
   !!shield&&actor.shieldHeld!==false&&shield.currentHp>(shield.brokenThreshold??Math.floor(shield.maxHp/2))&&
-  actor.conditions.some(c=>c.name==='Shield Raised');
+  actor.conditions?.some(c=>c.name==='Shield Raised')===true;
+}
+export function classFeatSpellAttackDefense(actor:Combatant,traits?:readonly string[]):NumericModifier[]{
+ return shieldEyesApplies(actor,new Set(traits?.map(norm)??[]))?[{source:'Shield Your Eyes',type:'circumstance',value:2}]:[];
+}
+export function classFeatOpposedAttackDegree(actor:Partial<Combatant>,degree:DegreeOfSuccess,traits?:readonly string[]):DegreeOfSuccess{
+ return degree==='criticalSuccess'&&shieldEyesApplies(actor,new Set(traits?.map(norm)??[]))?'success':degree;
+}
+export function classFeatSwimCheckDegree(actor:FeatOwner,degree:DegreeOfSuccess):DegreeOfSuccess{
+ return degree==='success'&&owns(actor,rows.shore)?'criticalSuccess':degree;
 }
 /** Published prose governs Shield Your Eyes: critical failure becomes
  * failure, not the inconsistent success upgrade in the pinned rule element. */
