@@ -63,16 +63,22 @@ export function runCastingDedicationCases(base:CharacterSheet){
    const prepared=name==='Witch'?1:2;
    if(sc.castingType==='prepared')assert.equal(filled.preparedCantrips?.length,prepared);
    assert.equal(buildCastOptions({...pc,spellcasters:[filled]}).filter(o=>o.kind==='cantrip').length,prepared);
-   const followUps:Record<string,string>={Wizard:'Arcane School Spell',Druid:'Order Spell',Oracle:'First Revelation',Sorcerer:'Basic Bloodline Spell'};
+   const followUps:Record<string,string>={Magus:'Hybrid Study Spell',Wizard:'Arcane School Spell',Druid:'Order Spell',Oracle:'First Revelation',Sorcerer:'Basic Bloodline Spell'};
    const follow=followUps[name]&&lookupCompendiumFeat(followUps[name]);
    if(follow){
     const advanced={...pc,level:4,focusPointsMax:0,focusPointsCurrent:0,focusSpells:[],
      spellcasters:[{...filled,attackBonus:filled.attackBonus+2,spellDC:filled.spellDC+2}]};
     const nextIndex=advancementFeatSlots(pc.className,4,true)!.findIndex(s=>s.kind==='free-archetype');
-    const next=acquireAdvancementFeat(advanced,{slotIndex:nextIndex,sourceId:follow.sourceId!},true);
+    const extra=name==='Magus'?'Inexorable Iron':undefined;
+    if(extra){
+     assert.ok(advancementFeatCandidates(advanced,nextIndex,[follow],true)[0]?.parameterChoices?.options.includes(extra));
+     assert.equal(acquireAdvancementFeat(advanced,{slotIndex:nextIndex,sourceId:follow.sourceId!,extra:'invalid study'},true).ok,false);
+    }
+    const next=acquireAdvancementFeat(advanced,{slotIndex:nextIndex,sourceId:follow.sourceId!,...(extra?{extra}:{})},true);
     assert.ok(next.ok,JSON.stringify(next));
     assert.equal(next.character.focusPointsMax,1);
     assert.equal(next.character.focusSpells.length,1);
+    if(extra)assert.equal(next.character.focusSpells[0].name,'Thunderous Strike');
     assert.equal(next.character.spellcasters[0],advanced.spellcasters[0]);
     const cast=buildCastOptions(next.character).find(o=>o.kind==='focus');
     assert.equal(cast?.casterIndex,0);
