@@ -55,7 +55,7 @@ for(const level of [1,4,5,8]){
 const TARGET_LEVEL=8;
 const PREVIOUS_VERIFIED_LEVEL=6;
 const names=allClassSourceNames();
-assert.equal(names.length,29);
+assert.equal(new Set(names).size,names.length);
 const results:{className:string;reached:number;verified:number;blockedAt:number|null;reason:string}[]=[];
 const timestamp='2026-12-09T00:00:00.000Z';
 for(const className of names){
@@ -227,18 +227,18 @@ for(const className of names){
  }
  results.push({className,reached,verified,blockedAt,reason});
 }
-assert.equal(results.length,29);
+assert.deepEqual(results.map(r=>r.className),names);
 // A regression guard for the first previously verified native slice. New
 // blockers remain visible in the table, but established coverage cannot shrink.
 const supported=results.filter(r=>BUILDER_CLASSES.some(c=>c.name===r.className));
-assert.equal(supported.length,25);
-for(const row of supported)assert.ok(row.reached>=PREVIOUS_VERIFIED_LEVEL,row.className+' regressed before level 6: '+row.reason);
-for(const row of supported)assert.equal(row.reached,TARGET_LEVEL,row.className+' level-eight progression failed: '+row.reason);
+assert.equal(supported.length,names.length,'Every published class must have a native builder');
+
 const verifiedTransitions=results.reduce((sum,r)=>sum+r.verified,0);
 const nativePossibleTransitions=supported.length*(TARGET_LEVEL-1);
 const nativeVerifiedThroughTarget=supported.filter(r=>r.reached===TARGET_LEVEL).length;
 console.log('Native consecutive advancement census (recommended level-one builds; levels 2–8)');
 console.table(results);
+for(const row of supported)assert.equal(row.reached,TARGET_LEVEL,row.className+' level-eight progression failed: '+row.reason);
 console.log(JSON.stringify({kind:'native-advancement-readiness',classes:results,targetLevel:TARGET_LEVEL,verifiedTransitions,possibleTransitions:names.length*(TARGET_LEVEL-1),nativePossibleTransitions,nativeVerifiedThroughTarget}));
 
 // Audit the saved-plan compatibility path independently. Gaps remain visible
