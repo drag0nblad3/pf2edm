@@ -44,6 +44,11 @@ export function necromancerGraveSpells(level:number,feats:readonly ImportedFeat[
  const spells=[...mandatory,selected[0][1]].map(g=>resolveGrant(g,level));
  return spells.every((s):s is SpellEntry=>!!s)?spells:[];
 }
+/** Only the two reviewed level-four archetype grave grants. */
+export function resolveArchetypeGraveSpell(id:string,level:number):SpellEntry|undefined{
+ const grant=mandatory.find(g=>g.id===id&&g.name!=='Create Thrall');
+ return grant?resolveGrant(grant,level):undefined;
+}
 export function refreshGraveSpell(spell:SpellEntry,level:number):SpellEntry|undefined{
  const grant=[...mandatory,...Object.values(fascination)].find(g=>g.id===spell.publishedSpellSourceId&&g.name===spell.name);
  const fresh=grant&&resolveGrant(grant,level);
