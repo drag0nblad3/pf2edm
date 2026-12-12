@@ -2187,5 +2187,18 @@
       "src/lib/rules/integration/primitiveDeathResponse.ts: native damage leaf continuation and receipt replay",
       "src/lib/rules/integration/primitiveSpellBinding.ts: compiled spell damage opts into shared death response"
     ]
+  },
+  {
+    "id": "defense.limited-target-effect-immunity",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/creatureImmunity.ts",
+      "symbol": "explicitEffectTraitImmunities"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/spellDisruption.ts: spellEffectImmunity supplies explicit single/multiple versus area target shape",
+      "src/lib/rules/integration/skillDefenseEffects.ts: createSkillDefenseHandler supplies fixed single-target action limit"
+    ],
+    "testCandidate": "tests/rules-effects-venom-damage.cases.ts"
   }
 ]

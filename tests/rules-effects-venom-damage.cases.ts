@@ -177,3 +177,14 @@ for(const root of ['pathfinder-monster-core:9wNjq9BirBoxyJVH','pathfinder-monste
  assert.ok(!immune.snapshot.receipts.at(-1)?.changes.some(c=>c.type===STRIKE_AFFLICTION));
  assert.equal(reservoirWeapon({...a,monsterSaveRoot:undefined}),undefined);
 }
+
+import {spellEffectImmunity} from '../src/lib/rules/integration/spellDisruption';
+import {explicitEffectTraitImmunities} from '../src/lib/rules/integration/creatureImmunity';
+const ratPlacement=RAW_WAREHOUSE_BREACH_ENCOUNTER.enemies.find(e=>e.id==='s3-warehouse-rat-swarm')!;
+const campaignRat=initializeCombatants([],RAW_WAREHOUSE_BREACH_ENCOUNTER,[]).find(a=>a.sourceEnemyId===ratPlacement.id)!;
+assert.ok(campaignRat.immunities?.includes('swarm-mind'));
+assert.deepEqual(spellEffectImmunity(campaignRat,{id:'mental-direct',traits:['mental'],targetType:'singleEnemy'}),['swarm-mind']);
+assert.deepEqual(spellEffectImmunity(campaignRat,{id:'mental-multi',traits:['mental'],targetType:'multiEnemy'}),['swarm-mind']);
+assert.deepEqual(spellEffectImmunity(campaignRat,{id:'mental-area',traits:['mental'],targetType:'aoeBurst'}),[]);
+assert.deepEqual(spellEffectImmunity(campaignRat,{id:'physical-direct',traits:[],targetType:'singleEnemy'}),[]);
+assert.deepEqual(explicitEffectTraitImmunities(campaignRat,['mental']),[],'Unknown geometry is not a limited-target effect');
