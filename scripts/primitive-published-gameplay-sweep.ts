@@ -9,6 +9,9 @@ import {lookupCompendiumSpell,reviewedAtomicDirectSaveSource} from '../src/lib/p
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {directSaveSpellRequest,areaSaveSpellRequest,executeDirectSaveSpell,previewDirectSaveSpell,canRouteDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
+import {compiledAreaSpellRequest,previewCompiledEffectSpell,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
+import {primitiveSpellRow} from '../src/lib/rules/integration/primitiveSpellBinding';
+import {liveCompiledModifiers} from '../src/lib/rules/integration/liveCompiledEffects';
 import {spellTargetCount,resolveSpellTargetSelection} from '../src/lib/rules/integration/spellTargetSelection';
 import {planSpellCastDebit} from '../src/lib/rules/integration/spellCastDebit';
 import {settleMidTurnStun} from '../src/lib/rules/integration/combatTurnSettlement';
@@ -21,7 +24,7 @@ import type {CombatEncounterData} from '../src/types/pf2e';
 const S1:Readonly<Record<string,{name:string;rank:number;formulas:readonly string[];types:readonly string[];conditions:readonly (readonly (readonly [string,number?])[])[];persistent:readonly (readonly (readonly [string,string])[])[]}>>={
  'spells:IxhGEKl63R4QBvkj':{name:'Frostbite',rank:0,formulas:['2d4'],types:['cold'],conditions:[[['Frostbite Weakness',1]],[],[],[]],persistent:[[],[],[],[]]},
  'spells:3GXU3ugrwLv0P7AH':{name:'Ignite Fireworks',rank:2,formulas:['1d8','1d8'],types:['fire','sonic'],conditions:[[['Dazzled']],[['Dazzled']],[['Dazzled']],[]],persistent:[[['1d4','fire']],[],[],[]]},
- 'spells:8TQiFzGf4feoHeH0':{name:'Chilling Spray',rank:1,formulas:['2d4'],types:['cold'],conditions:[[['Chilling Spray',10]],[['Chilling Spray',5]],[],[]],persistent:[[],[],[],[]]},
+ 'spells:8TQiFzGf4feoHeH0':{name:'Chilling Spray',rank:1,formulas:['2d4'],types:['cold'],conditions:[[],[],[],[]],persistent:[[],[],[],[]]},
  'spells:wzLkNU3AAqOSKFPR':{name:'Noise Blast',rank:2,formulas:['2d10'],types:['sonic'],conditions:[[['Deafened'],['Stunned',1]],[['Deafened']],[],[]],persistent:[[],[],[],[]]},
  'spells:S708JF3E0kuhuRzG':{name:'Bone Spray',rank:2,formulas:['2d10'],types:['piercing'],conditions:[[],[],[],[]],persistent:[[['2','bleed']],[['1','bleed']],[['1','bleed']],[]]},
  'spells:alG1y2mnNZGRywad':{name:'Gravity Wave',rank:3,formulas:['6d4'],types:['bludgeoning'],conditions:[[['Prone']],[['Prone']],[],[]],persistent:[[],[],[],[]]},
@@ -110,8 +113,12 @@ for await(const line of readline.createInterface({input:createReadStream(input),
   const snapshot=initialCombatantSnapshot(actors);
   if(spell.actions!==1&&spell.actions!==2&&spell.actions!==3){add(materialized,'route','variable-or-non-action-cast');continue;}
   const selection={actorId:caster.id,optionKey:option.key,rank,actionCost:spell.actions};
+  const migratedSpeedArea=row.id==='spells:8TQiFzGf4feoHeH0';
+  const nativeSpeedProfile=migratedSpeedArea&&primitiveSpellRow(spell,caster,spell.actions);
+  if(migratedSpeedArea&&(!nativeSpeedProfile||!nativeSpeedProfile.nativeOnly||!nativeSpeedProfile.area)){add(materialized,'route','native-speed-area-not-bound');continue;}
+  const makeAreaRequest=migratedSpeedArea?compiledAreaSpellRequest:areaSaveSpellRequest;
   let request=['aoeBurst','aoeCone','aoeLine','emanation'].includes(spell.targetType)?
-    areaSaveSpellRequest('batch:'+row.id,selection,spell.targetType==='emanation'?undefined:spell.targetType==='aoeBurst'?{x:target.x,y:target.y}:{x:4,y:1},actors,spell,g):
+    makeAreaRequest('batch:'+row.id,selection,spell.targetType==='emanation'?undefined:spell.targetType==='aoeBurst'?{x:target.x,y:target.y}:{x:4,y:1},actors,spell,g):
     directSaveSpellRequest('batch:'+row.id,selection,target.id);
   const areaType=['aoeBurst','aoeCone','aoeLine','emanation'].includes(spell.targetType);
   const describeTargets=(ids:readonly string[])=>ids.map(id=>{
@@ -131,7 +138,7 @@ for await(const line of readline.createInterface({input:createReadStream(input),
    let best=request?score(request.targetIds):[-1,0,0,0];
    for(let y=0;y<encounter.gridHeight;y++)for(let x=0;x<encounter.gridWidth;x++){
     aimAttempts++;
-    const candidate=areaSaveSpellRequest('batch:'+row.id,selection,{x,y},actors,spell,g);
+    const candidate=makeAreaRequest('batch:'+row.id,selection,{x,y},actors,spell,g);
     if(!candidate?.targetIds.length)continue;
     nonemptyPlans++;
     const candidateScore=score(candidate.targetIds);
@@ -151,9 +158,9 @@ for await(const line of readline.createInterface({input:createReadStream(input),
    selectedTargets:describeTargets(request?.targetIds??[]),participants:describeTargets(actors.map(a=>a.id))};
   const evidence={...materialized,targeting};
   if(!request){add(evidence,'targeting','no-authorized-target-plan');continue;}
-  const preview=previewDirectSaveSpell(snapshot,request,g);
+  const preview=migratedSpeedArea?previewCompiledEffectSpell(snapshot,request,g):previewDirectSaveSpell(snapshot,request,g);
   if(!preview.allowed){add({...evidence,issues:preview.issues},'route',preview.issues[0]?.message??'preview-rejected');continue;}
-  if(!canRouteDirectSaveSpell(snapshot,request,g,spell)){add(evidence,'route','board-ownership-rejected');continue;}
+  if(!migratedSpeedArea&&!canRouteDirectSaveSpell(snapshot,request,g,spell)){add(evidence,'route','board-ownership-rejected');continue;}
   if(request.targetIds.length===0){add(evidence,'targeting','no-hit-in-test-geometry');continue;}
   const trials=[];
   let reason:string|undefined;
@@ -164,7 +171,8 @@ for await(const line of readline.createInterface({input:createReadStream(input),
   const dc=caster.spellcasters?.[option.casterIndex]?.spellDC;
   const stat=spell.saveType;
   const batchDice=batch&&batchTarget&&stat&&typeof dc==='number'?degrees.map((_d,i)=>Array.from({length:20},(_,j)=>j+1).find(n=>degreeIndex(n,batchTarget.saves[stat],dc)===i)):[];
-  if(batch&&(!same(spell.damageComponents?.map(d=>d.formula),batch.formulas)||!same(spell.damageComponents?.map(d=>d.type),batch.types)||
+  const displayedPackets=spell.damageComponents??(migratedSpeedArea&&spell.damageFormula&&spell.damageType?[{formula:spell.damageFormula,type:spell.damageType}]:undefined);
+  if(batch&&(!same(displayedPackets?.map(d=>d.formula),batch.formulas)||!same(displayedPackets?.map(d=>d.type),batch.types)||
      spell.rank!==batch.rank||spell.name!==batch.name||batchDice.some(n=>n===undefined)||batchDice.length!==4)){
    add(evidence,'execution','S1-source-profile-or-degree-coverage');continue;
   }
@@ -178,7 +186,8 @@ for await(const line of readline.createInterface({input:createReadStream(input),
    const before=JSON.stringify(snapshot);
    const tx={...request,id:request.id+':'+natural};
    let draws=0;
-   const result=executeDirectSaveSpell(snapshot,tx,0,g,{next:()=>{if(++draws>2000)throw Error('Unexpected dice budget');return (natural-.5)/20;}});
+   const execute=migratedSpeedArea?executeCompiledEffectSpell:executeDirectSaveSpell;
+   const result=execute(snapshot,tx,0,g,{next:()=>{if(++draws>2000)throw Error('Unexpected dice budget');return (natural-.5)/20;}});
    if(JSON.stringify(snapshot)!==before){reason='original-snapshot-mutated';break;}
    if(result.status!=='completed'){reason='transaction-'+result.status;break;}
    const after=result.snapshot.state.find(a=>a.id===caster.id);
@@ -211,10 +220,19 @@ for await(const line of readline.createInterface({input:createReadStream(input),
     const index=degreeIndex(natural,batchTarget!.saves[stat!],dc!);
     const grants=result.receipt.events.filter(e=>e.type==='condition.apply'&&e.targetIds.includes(batchTarget!.id)).map(e=>e.data.value===undefined?[e.data.condition]:[e.data.condition,e.data.value]);
     const outcomes=result.receipt.changes.filter(c=>c.type==='spell.save-outcome');
-    if(actual?.data.degree!==degrees[index]||!same(grants,batch.conditions[index])||outcomes.length!==request.targetIds.length||outcomes.some(c=>c.source.id!==row.id||!same(c.data.basePackets,outcomes[0].data.basePackets))){reason='S1-native-outcome-evidence';break;}
+    if(actual?.data.degree!==degrees[index]||!same(grants,batch.conditions[index])){reason='S1-native-outcome-evidence';break;}
+    if(migratedSpeedArea){
+     const recipient=result.snapshot.state.find(a=>a.id===batchTarget!.id)!;
+     const penalties=liveCompiledModifiers(recipient,'all-speeds').map(m=>m.value);
+     const expected=index===0?[-10]:index===1?[-5]:[];
+     const shared=result.receipt.changes.filter(c=>c.type==='primitive.shared-amount-roll');
+     const modifier=result.receipt.changes.filter(c=>c.type==='primitive.native-timed-modifier'&&c.entityId===recipient.id);
+     const owned=recipient.compiledEffects?.groups.filter(g=>g.sourceId===row.id)??[];
+     if(!same(penalties,expected)||shared.length!==1||shared[0].source.id!==row.id||modifier.length!==expected.length||modifier.some(c=>c.source.id!==row.id)||owned.length!==expected.length||owned.some(g=>g.duration.kind!=='turns'||g.duration.remaining!==2||g.duration.actorId!==caster.id)){reason='S1-native-speed-evidence';break;}
+    }else if(outcomes.length!==request.targetIds.length||outcomes.some(c=>c.source.id!==row.id||!same(c.data.basePackets,outcomes[0].data.basePackets))){reason='S1-native-outcome-evidence';break;}
     if(actors.filter(a=>a.id!==caster.id&&!request.targetIds.includes(a.id)).some(a=>!same(a,result.snapshot.state.find(b=>b.id===a.id)))){reason='S1-outside-recipient-mutated';break;}
    }
-   const replay=executeDirectSaveSpell(result.snapshot,tx,0,g,{next:()=>{throw Error('Replay consumed RNG');}});
+   const replay=execute(result.snapshot,tx,0,g,{next:()=>{throw Error('Replay consumed RNG');}});
    if(replay.status!=='replayed'||JSON.stringify(replay.snapshot)!==JSON.stringify(result.snapshot)){reason='replay-invariant';break;}
    trials.push({natural,draws,degrees:saves.map(e=>({recipient:e.data.subjectId,degree:e.data.degree})),damageEvents:result.receipt.events.filter(e=>e.type==='damage.after').length,conditionEvents:result.receipt.events.filter(e=>e.type==='condition.apply').length});
   }
