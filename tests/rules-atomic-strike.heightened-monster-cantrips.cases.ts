@@ -33,4 +33,33 @@ import {hero,geometry} from './rules-atomic-strike.core-reactions-checkpoints.ca
  assert.ok(after.conditions.some(c=>c.name==='Unconscious'),JSON.stringify(after.conditions));
  assert.ok(!after.conditions.some(c=>c.name==='Dying'),JSON.stringify(after.conditions));
 }
+{
+ // An enemy casting a Manipulate cantrip next to a Reactive Strike hero opens
+ // the shared casting window: declined, Daze resolves; a critical hit disrupts it.
+ const placement=instantiateCreature({compendiumId:'pathfinder-monster-core-2:wHtddmyDuL1l2E6I',id:'clockwork-mage-window',spawnX:1,spawnY:1});
+ const encounter={...geometry.encounter,id:'cantrip-window',enemies:[placement],terrainTiles:[],pcSpawns:[],flagEffects:[]};
+ const actor={...initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!,actionsRemaining:3,attacksThisTurn:0};
+ const g={...geometry.strike,encounter,turnOwnerId:actor.id,defensiveWindows:true};
+ const daze=bindPublishedMonsterSave(actor,enemySaveCantripId(placement.id,'Daze'),g)!;
+ const pc={...hero,x:2,y:1,level:9,currentHp:60,maxHp:60,saves:{fortitude:0,reflex:0,will:0},heroPoints:0,hasReactiveStrike:true,reactionAvailable:true,weapons:hero.weapons.map(w=>({...w,attackBonus:40}))};
+ const run=(accept:boolean)=>{
+  let snap=initialCombatantSnapshot([actor,pc]);
+  const request=[...publishedMonsterSaveCandidates(snap,actor.id,'daze-window',g)].find(r=>r.actionId===daze.id);
+  assert.ok(request,'Daze stays a legal AI cast beside a Reactive Strike threat');
+  let routed=routeNativeDamageRequest(snap,request,g,{next:()=>0.99})?.route;
+  let offered=false;
+  for(let n=0;routed?.kind==='native'&&routed.result.snapshot.pending&&n<12;n++){
+   const p=routed.result.snapshot.pending!,choice=p.choices.find(c=>c.reactorId===pc.id&&c.actionId==='reaction:reactive-strike');
+   if(choice)offered=true;
+   snap=routed.result.snapshot;
+   routed=routeNativeDamageRequest(snap,request,g,{next:()=>0.99},{id:request.id+':d:'+n,transactionId:request.id,windowId:p.windowId,choiceId:accept&&choice?choice.id:null})?.route;
+  }
+  assert.ok(routed?.kind==='native'&&!routed.result.snapshot.pending,JSON.stringify(routed).slice(0,400));
+  return {offered,status:routed.result.status,mage:routed.result.snapshot.state.find(c=>c.id===actor.id)!,hero:routed.result.snapshot.state.find(c=>c.id===pc.id)!};
+ };
+ const declined=run(false);
+ assert.ok(declined.offered&&declined.status==='completed'&&declined.hero.currentHp<pc.currentHp&&declined.mage.currentHp===actor.currentHp,JSON.stringify(declined).slice(0,300));
+ const taken=run(true);
+ assert.ok(taken.offered&&taken.status==='disrupted'&&taken.hero.currentHp===pc.currentHp&&taken.mage.currentHp<actor.currentHp&&!taken.hero.reactionAvailable,JSON.stringify(taken).slice(0,300));
+}
 console.log('Published enemy save cantrips bind at heightened monster ranks.');

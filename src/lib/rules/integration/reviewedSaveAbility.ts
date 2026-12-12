@@ -17,8 +17,7 @@ import {publishedAfflictionByItem} from '../imports/publishedAfflictions';
 import {persistentAfflictionIssue} from './afflictionConditions';
 import {composeSaveBatch,type SaveBatchRecipient,type SaveBatchCheck} from './saveOutcomeBatch';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
-import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
-import {actionDisruption} from '../effects/conditionChecks';
+import {combatActionRestrictions} from './combatConditionProjection';
 import {applyDegreeAdjustments,dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {spellEffectImmunity,spellCastingIssue} from './spellDisruption';
 import {resolveNativeSaveResponses,saveResponsePossible,saveResponseData,applyNativeSaveResponses,type SaveResponseReceipt} from './nativeSaveResponses';
@@ -30,8 +29,9 @@ import {resolveSpellTargetSelection} from './spellTargetSelection';
 import {validateSpellPoint,resolveSpellArea,spellAreaTargets} from './spellTargeting';
 import {outcomeInflictsPersistentPoison} from './timedConsumableEffects';
 import {movementSaveContext} from './deadweightMutagenRules';
-import {checkLineAndCover,getAreaCoverBonus,getTargetVisibilityState,hasCondition,resolveRolledEffectSave} from '../../combatEngine';
-import {reactiveStrikeCandidates} from './legacyReactiveStrike';
+import {getAreaCoverBonus,getTargetVisibilityState,hasCondition,resolveRolledEffectSave} from '../../combatEngine';
+import {saveAbilityReactionIssue,createSaveAbilityStart} from './reviewedSaveAbilityStart';
+import {mutate as combatMutate} from './basicCombatState';
 import {unseenStateFor} from '../combat/conditionState';
 import {rollFormula} from '../../pf2eRules';
 import type {StrikeGeometry} from './atomicStrike';
@@ -92,7 +92,7 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
    if(issue)return issue;
  }
  if(state.some(a=>a.conditions.some(c=>['Bless Aura','Bane Aura','Runic Weapon'].includes(c.name))))return 'Dynamic combat projection not migrated';
- if(d.traits.includes('manipulate')&&reactiveStrikeCandidates(actor,actor,state,'manipulate',(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).length)return 'Unresolved reaction window';
+ if(saveAbilityReactionIssue(state,actor,d,g))return 'Unresolved reaction window';
  const targets=planReviewedSaveAbilityTargets(state,actor,d,r,g);
  if(!targets||d.occupiedAffliction&&!targets.length)return 'Illegal target plan';
  if(d.occupiedAffliction&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0))return 'Missing affliction clock';
@@ -175,6 +175,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     }
     return {changes,events,trace:[]};
  };
+ const start=createSaveAbilityStart(d,r,g,(state,change)=>ports.mutate(state,change));
  const ports:ResolverPorts<Combatant[]>={
   context:(_state,def,request)=>({actorId:request.actorId,targetIds:request.targetIds,source:def.source,actionId:def.id,traits:def.traits,options:[],facts:{}}),
   validate:state=>issues(state),effectSupport:state=>issues(state),
@@ -212,6 +213,8 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
       const ledger=spendAbilityResource(actor.abilityResources,actor.id,d.id,d.frequency,clockFor(g),change.data.delay as number|undefined);
       return state.map(a=>a.id===actor.id?{...a,abilityResources:ledger}:a);
     }
+    // Reactive Strike changes from the casting window use the shared combat mutation.
+    if(!change.type.startsWith('ability.'))return combatMutate(state,change,g.regeneration,g);
     if(change.type!=='ability.save-outcome')throw Error('Unknown ability state change');
     const tape=[...(change.data.recoveryDice as readonly number[])];
     const windows=damageWindowsForReceipt(r,change.data,g.nowSeconds);
@@ -227,22 +230,8 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     if(status!=='completed'||!isOwnedSaveAbility(d)||!d.consumeDose)return [];
     return [{id:r.id+':consume-dose',entityId:r.actorId,type:'ability.consume-dose',source:d.source,data:{...d.consumeDose}}];
   },
-  onStart:(state,_prepared,_event,random)=>{
-    const actor=state.find(a=>a.id===r.actorId)!;
-    const roll=dieRollerFromRandom(random),changes:StateChange[]=[];
-    if(!isOwnedSaveAbility(d)&&d.authoredIndex!==undefined){
-      const delay=rollAbilityRecharge(d.nativeAbility.frequency??'unlimited',roll);
-      changes.push({id:r.id+':authored-use',entityId:actor.id,type:'ability.authored-use',source:d.source,data:delay===undefined?{}:{delay}});
-    }
-    if(d.frequency!=='unlimited'){
-      const delay=rollAbilityRecharge(d.frequency,roll);
-      changes.push({id:r.id+':frequency',entityId:actor.id,type:'ability.frequency',source:d.source,data:delay===undefined?{}:{delay}});
-    }
-    const requirement=actionDisruption(projectCombatConditions(actor),{id:d.id,traits:d.traits,castsSpell:isEnemySaveSpell(d)});
-    if(!requirement)return {status:'continue',changes,events:[],trace:[]};
-    const flat=resolveFlatCheck(requirement.dc,roll);
-    return {status:flat.success?'continue':'disrupted',changes,events:[event('disruption','check.after',{success:flat.success})],trace:[]};
-  },
+  onStart:(state,prepared,_event,random)=>start.onStart(state,prepared,random),
+  ...(start.resumeStart?{resumeStart:start.resumeStart}:{}),
   resolve:(state,_prepared,random)=>run(state,random),
   resolvePhased:(state,_prepared,random)=>damagePhase(phaseKind,random,(rng,decisions)=>run(state,rng,decisions),[],[],false),
   resumeResolution:(state,_prepared,value,decision,random,history)=>resumeDamagePhase(phaseKind,random,value,decision,history,(rng,decisions)=>run(state,rng,decisions),false)

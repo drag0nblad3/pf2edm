@@ -806,7 +806,8 @@
       "src/lib/rules/integration/encounterCheckpointState.ts: validate actual originating class choice and duration",
       "src/lib/rules/integration/magusHybridDefenses.ts: live raised shield circumstance modifier for explicitly magical saves",
       "src/lib/rules/exploration/untrainedImprovisation.ts: shared Keen Recollection check-only proficiency for actual Recall Knowledge",
-      "src/lib/rules/integration/eidolonFeatures.ts: verified Construct Heart save bonus against explicit effect tags and inflicted conditions"
+      "src/lib/rules/integration/eidolonFeatures.ts: verified Construct Heart save bonus against explicit effect tags and inflicted conditions",
+      "src/lib/rules/integration/kineticistJunctions.ts: Earth Gate paid impulse grants a source-bound circumstance AC modifier until next turn"
     ],
     "testCandidate": "tests/rules-effects.test.ts"
   },
@@ -2074,7 +2075,8 @@
       "src/lib/rules/integration/equipmentActions.ts: Interact (Draw, Reload) opens the Manipulate window",
       "src/lib/rules/integration/rangedStrikeTrigger.ts: ordinary ranged Strikes open the ranged-attack window",
       "src/lib/rules/integration/spellCastReaction.ts: primitive spell casts open it for Manipulate spells and ranged spell attacks; a critical hit disrupts a Manipulate cast",
-      "src/lib/rules/integration/partyCastReactionGreenlight.ts: census probe of the casting trigger"
+      "src/lib/rules/integration/partyCastReactionGreenlight.ts: census probe of the casting trigger",
+      "src/lib/rules/integration/reviewedSaveAbilityStart.ts: Manipulate save abilities (enemy cantrips such as Daze) open the same window; tests/rules-atomic-strike.heightened-monster-cantrips.cases.ts"
     ]
   },
   {

@@ -1,3 +1,4 @@
+import {junctionCheckpointIssue} from './kineticistJunctions';
 import {stagedEquipmentProfile} from './stagedEquipmentModifiers';
 import {checkMedicineExpiry} from './encounterCheckpointIdentity';
 import {proudCheckpointIssue} from './combatConditionModifiers';
@@ -56,7 +57,6 @@ export function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<strin
  for(const [id,profiles] of expectedRestrictedSpells??[]){
    if(profiles.size&&!ids.has(id))throw Error('Restricted spell acquisition owner missing from encounter');
  }
- if(expectedArmor||value.some(c=>c.eidolonFeatureSourceId!==undefined||c.dragonBreathChoice!==undefined)){const issue=eidolonArmorAuthorityIssue(value as Combatant[],expectedArmor??new Map());if(issue)throw Error(issue);}
  // Validate linked inventory in both snapshots.
  for(const [id,proof] of expectedWornAcquisitions??[]){
    if(proof.companionId&&!value.some(c=>c.id===id&&c.wornSaveAcquisition!==undefined))
@@ -74,6 +74,7 @@ export function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<strin
    if(!value.some(c=>c.id===id&&c.eidolonWeaponLink!==undefined))
      throw Error('Missing expected linked weapon acquisition');
  }
+ if(expectedArmor||value.some(c=>c.eidolonFeatureSourceId!==undefined||c.dragonBreathChoice!==undefined)){const issue=eidolonArmorAuthorityIssue(value as Combatant[],expectedArmor??new Map());if(issue)throw Error(issue);}
  for(const c of value){
    const ancestryIssue=ancestryAuthorityIssue(c,expectedAncestries);if(ancestryIssue)throw Error(ancestryIssue);
    const sharedOwnerIds=[c.wornSaveAcquisition?.companionId?c.wornSaveAcquisition.characterId:undefined,
@@ -109,6 +110,7 @@ export function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<strin
      c.temporaryHpTurnDuration.kind!=='turns'||Object.keys(c.temporaryHpTurnDuration).length!==4||
      !string(c.temporaryHpSource)||c.tempHp<=0))throw Error('Malformed temporary HP duration');
    if(c.sourceScopedEffects!==undefined){const issue=scopedInventoryIssue(c.sourceScopedEffects,c.id)??weaponParryIssue(c)??pincerCheckpointIssue(value as Combatant[],c)??springTrapCheckpointIssue(c)??commanderTrainingCheckpointIssue(value as Combatant[],c)??proudCheckpointIssue(value as Combatant[],c);if(issue)throw Error(issue);}
+   const junctionIssue=junctionCheckpointIssue(c);if(junctionIssue)throw Error(junctionIssue);
    if(c.abilityResources!==undefined){const issue=validateAbilityResourceState(c.abilityResources,c.id);if(issue)throw Error(issue);}
    if(c.compiledEffects!==undefined){
      const state=c.compiledEffects;
