@@ -6,10 +6,13 @@ import {ropeClimbPlan,ropeSource,grapplingHookSource} from '../src/lib/rules/exp
 import {nodes} from '../src/data/campaigns/starstone/sessionTwoNodes03';
 import type {CharacterSheet} from '../src/types/pf2e';
 const template=createStarterRoster(1)[0];
-const pc={...template,level:2,currentHp:20,persistentConditions:[],feats:[],skills:{...template.skills,athletics:{profRank:2,modifier:7}},attributes:{...template.attributes,str:3,dex:4},proficiencies:{...template.proficiencies,weapons:{...template.proficiencies?.weapons,simple:2}},equipment:['Rope','Grappling Hook'],inventory:undefined} as CharacterSheet;
+const pc={...template,source:'pathbuilder',level:2,currentHp:20,persistentConditions:[],feats:[],skills:{...template.skills,athletics:{profRank:2,modifier:7}},attributes:{...template.attributes,str:3,dex:4},sheetDetails:{...template.sheetDetails,proficiencies:{...template.sheetDetails?.proficiencies,weapons:{...template.sheetDetails?.proficiencies?.weapons,simple:2}}},equipment:['Rope','Grappling Hook'],inventory:undefined} as CharacterSheet;
 const scene=nodes['node-s2-alley-chase'];if(scene.type!=='chase')throw Error('Expected chase');
 const approaches=scene.obstacles.flatMap(o=>o.approaches),fixed=approaches.find(a=>a.id==='obs-s2-1-rope')!,hook=approaches.find(a=>a.id==='obs-s2-3-hook')!;
 assert.ok(ropeClimbPlan(pc,fixed.ropeClimb!));assert.ok(ropeClimbPlan(pc,hook.ropeClimb!));
+const native=ropeClimbPlan({...pc,source:'builder',className:'Fighter',sheetDetails:undefined},hook.ropeClimb!);
+assert.equal(native?.kind,'thrown-hook');if(native?.kind==='thrown-hook')assert.equal(native.check.baseModifier,10);
+assert.equal(ropeClimbPlan({...pc,sheetDetails:undefined},hook.ropeClimb!),undefined);
 assert.ok(ensureCharacterInventory(pc).some(i=>i.equipmentSourceId===ropeSource));assert.ok(ensureCharacterInventory(pc).some(i=>i.equipmentSourceId===grapplingHookSource));
 const without={...pc,equipment:[],inventory:undefined};
 assert.equal(infiltrationApproachCheck(fixed,[without],[pc.id]),undefined);

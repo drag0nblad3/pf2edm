@@ -35,4 +35,7 @@ jobs:
       - run: bun tests/automatic-integration-published-shadow.test.mjs "$RUNNER_TEMP/unified.json"
       - run: bun tests/automatic-integration-initiative-journey.test.mjs "$RUNNER_TEMP/unified.json"
       - run: bun tests/rules-runtime-modifiers.test.ts
-      - run: bun run lint
+      # Main PRs and pushes already typecheck in the unconditional PWA workflow.
+      - name: Typecheck standalone pilot runs
+        if: ${{ !((github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
+        run: bun run lint
