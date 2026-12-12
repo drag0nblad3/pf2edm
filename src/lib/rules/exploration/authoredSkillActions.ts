@@ -106,6 +106,8 @@ export function authoredLoreSubstitution(h:ExplorationHotspot,actor:CharacterShe
 /** Explicit noble context, never inferred from narrative. Normal skill bonuses
  * participate in the same typed stack as other circumstance modifiers. */
 export function authoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
+ if((h.checkAction==='identify-magic'||h.checkAction==='identify-magic-item')&&(actor.skills[skill]?.profRank??0)>=2&&ownedArchetypeGrant({...actor,side:'pc'},'spellmaster'))
+  return [{source:'feats:vuApM8xHOZs4o6oS',type:'circumstance',value:2}];
  const rank=effectiveExplorationSkillRank(actor,skill)??0;
  if(h.checkAction==='decipher-writing-numerical'&&h.isSecret===true&&(effectiveExplorationSkillRank(actor,'society')??0)>=2&&ownsActionSource(actor,'feats:0N8TtGSk5enoLBZ8'))
   return [{source:'feats:0N8TtGSk5enoLBZ8',type:'circumstance',value:2}];
