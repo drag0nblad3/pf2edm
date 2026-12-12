@@ -32,6 +32,9 @@
     {"sourceId":"feats:5VWItcyt3Mx6mbSK","feat":"Tripkee Lore","name":"Tripkee Lore","skills":["nature","stealth"],"additional":true},
     {"sourceId":"feats:qZStZXyAj6kSAKQo","feat":"Vanara Lore","name":"Vanara Lore","skills":["survival","thievery"],"additional":false},
     {"sourceId":"feats:pgsSUJehsKZXlRp7","feat":"Vishkanya Lore","name":"Vishkanya Lore","skills":["performance","stealth"],"additional":false},
-    {"sourceId":"feats:riuC44zpzZLGJUul","feat":"Wayang Lore","name":"Wayang Lore","skills":["performance","stealth"],"additional":true}
+    {"sourceId":"feats:riuC44zpzZLGJUul","feat":"Wayang Lore","name":"Wayang Lore","skills":["performance","stealth"],"additional":true},
+    {"sourceId":"feats:LeQLGSemx7x0sL7s","feat":"Sage of Scattered Leaves","name":"Yaksha Lore","skills":["nature","religion"],"additional":true},
+    {"sourceId":"feats:FL3H9LtPQmuOKMvT","feat":"Yaoguai Historian","name":"Yaoguai Lore","skills":["occultism"],"additional":true},
+    {"sourceId":"feats:IWQsYjk17aDAZ4eM","feat":"Jotunborn Lore","name":"Jotunborn Lore","skills":["occultism","survival"],"additional":true}
   ]
 }

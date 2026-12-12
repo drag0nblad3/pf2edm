@@ -1,0 +1,34 @@
+import type {Combatant} from '../types/pf2e';
+import {ancestryIdentity,ancestrySourceFacts,heritageSourceFacts} from './characterSourceFacts';
+import {ownedFixedAncestrySource} from './ancestryAcquisition';
+
+const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
+// Pinned unconditional heritage BaseSpeed rows, not ordinary Climb check bonuses.
+const heritageClimb:Readonly<Record<string,number>>={
+ 'heritages:13vilUcBjqMV2gxP':20,
+ 'heritages:fCaFb3kv6Vob5ByX':10,
+};
+const featClimb=[
+ {feat:'Climbing Claws',sourceId:'feats:TlMSleKR8Bh0EuSW',ancestry:'catfolk',minimumLevel:5,speed:10},
+ {feat:'Tree Climber (Goblin)',sourceId:'feats:XYtnVNKt6uPcRrdH',ancestry:'goblin',minimumLevel:5,speed:10},
+ {feat:'Scuttle Up',sourceId:'feats:nnlzI9LSvhl94U16',ancestry:'kashrishi',minimumLevel:1,speed:10},
+ {feat:'Skilled Climber',sourceId:'feats:exJmNR2XH1i6PGw3',ancestry:'kashrishi',minimumLevel:5,speed:10},
+ {feat:"Gecko's Grip",sourceId:'feats:kGed3uQbZ7x5SBB8',ancestry:'lizardfolk',minimumLevel:5,speed:0},
+ {feat:'Prodigious Climber',sourceId:'feats:7Te7XHgRjesDKwZn',ancestry:'tripkee',minimumLevel:5,speed:10},
+ {feat:'Skillful Climber',sourceId:'feats:iS7MvHewCeQRT78d',ancestry:'vanara',minimumLevel:5,speed:10},
+] as const;
+/** Fixed speed grants only. Terrain-dependent land-speed alternatives and
+ * elective/temporary forms need their own explicit movement context. */
+export function ancestryClimbSpeed(actor:Combatant):number|undefined{
+ if(actor.side!=='pc'||actor.masterCombatantId||!actor.sourceCharacterId||!actor.playerAncestry||!actor.playerHeritage||!Number.isSafeInteger(actor.level)||actor.level<1)return;
+ if(!ancestrySourceFacts(actor.playerAncestry))return;
+ const heritage=heritageSourceFacts(actor.playerAncestry,actor.playerHeritage)?.id;
+ const base=heritage?heritageClimb[heritage]??0:0;
+ const speeds=[base];
+ for(const row of featClimb){
+  if(ancestryIdentity(actor.playerAncestry)!==row.ancestry||(ownedFixedAncestrySource(actor.feats??[],actor.level,row,revision)?.level??0)<row.minimumLevel)continue;
+  speeds.push(row.feat==="Gecko's Grip"&&heritage==='heritages:OoUqJJB77VfWbWRM'?15:row.feat==='Prodigious Climber'&&heritage==='heritages:rFdVYKtHsZzRCsSd'?20:row.speed);
+ }
+ const speed=Math.max(...speeds);
+ return speed>0?speed:undefined;
+}

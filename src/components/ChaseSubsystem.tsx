@@ -1,3 +1,4 @@
+import {challengePointDelta,settleChaseCheck} from '../lib/campaigns/socialChallengeProgress';
 import {canParticipate} from '../lib/campaigns/challengeChecks';
 import {ChaseApproachCards} from './ChaseApproachCards';
 import {infiltrationApproachCheck,rollChaseApproach,type ChaseApproach} from '../lib/campaigns/infiltrationSkillChecks';
@@ -92,41 +93,12 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
   const approachCheck=(approach:ChaseApproach)=>infiltrationApproachCheck(approach,party,unactedParty.map(p=>p.id),isAutoBest?'AUTO_BEST':selectedPcId);
 
   const advanceChaseState = (actorId: string, earnedPoints: number) => {
-    const newPts = Math.max(0, chasePoints + earnedPoints);
-    const req = currentObstacle?.chasePointsRequired ?? 4;
-    let nextObs = obstacleIndex;
-    let carryPts = newPts;
-
-    if (newPts >= req) {
-      nextObs = obstacleIndex + 1;
-      carryPts = 0;
-      if (nextObs >= scene.obstacles.length) {
-        setObstacleIndex(nextObs);
-        setChasePoints(0);
-        setOutcome('won');
-        playSfx('victory');
-        return;
-      }
-    }
-
-    setObstacleIndex(nextObs);
-    setChasePoints(carryPts);
-
-    const nextActed = actedIds.includes(actorId) ? actedIds : [...actedIds, actorId];
-    if (party.filter(canParticipate).every(p=>nextActed.includes(p.id))) {
-      if (round >= scene.maxRounds) {
-        setOutcome('lost');
-      } else {
-        setRound((r) => r + 1);
-        setActedIds([]);
-        setSelectedPcId('auto');
-      }
-    } else {
-      setActedIds(nextActed);
-      if (!isAutoBest) {
-        setSelectedPcId('auto');
-      }
-    }
+    const next=settleChaseCheck(scene,{round,obstacleIndex,chasePoints,actedIds,outcome},actorId,party.filter(canParticipate).map(p=>p.id),earnedPoints);
+    if(!next)return;
+    setObstacleIndex(next.obstacleIndex);setChasePoints(next.chasePoints);
+    setRound(next.round);setActedIds(next.actedIds);setOutcome(next.outcome);
+    if(next.outcome==='won')playSfx('victory');
+    if(next.outcome==='active'&&(next.round!==round||!isAutoBest))setSelectedPcId('auto');
   };
 
   const handleAttempt = (
@@ -142,7 +114,7 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
     if(!check)return;
     const {degree:deg}=check;
     if(isReroll)setHeroPoints(prev=>({...prev,[pc.id]:Math.max(0,(prev[pc.id]??0)-1)}));
-      const pts = deg === 'criticalSuccess' ? 2 : deg === 'success' ? 1 : deg === 'criticalFailure' ? -1 : 0;
+      const pts = challengePointDelta(deg);
 
     playSfx(pts > 0 ? (deg === 'criticalSuccess' ? 'crit' : 'hit') : 'miss');
 

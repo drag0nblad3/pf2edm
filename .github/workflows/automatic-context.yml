@@ -59,7 +59,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
-      # Main PRs and pushes already typecheck in the unconditional PWA workflow.
+      # Main PRs and pushes already typecheck in the Campaign pack isolation workflow.
       - name: Typecheck standalone pilot runs
         if: ${{ !((github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
         run: bun run lint
@@ -70,7 +70,9 @@ jobs:
       - run: bun tests/rules-reviewed-grants.test.ts
       - run: bun tests/rules-reviewed-effect-aura.test.ts
       - run: bun tests/rules-worn-save-ownership.test.ts
+      # Campaign pack isolation covers these shared checks on PRs and main.
       - run: bun tests/bestiary-runtime.test.ts
+        if: ${{ github.event_name == 'push' }}
       - run: node --test tests/foundry-content-automation.test.mjs
       - uses: actions/checkout@v4
         with:

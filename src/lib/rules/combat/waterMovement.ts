@@ -5,6 +5,61 @@ import {hasModification} from '../integration/constructModificationChoices';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {occupiedSquareKeys,getTileElevationFt} from './gridGeometry';
 import {isSedacthyRoot} from '../integration/sedacthy';
+import {ancestryIdentity,ancestrySourceFacts,heritageSourceFacts} from '../../characterSourceFacts';
+import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
+import {versatileHeritageAllowed} from '../../../data/characterBuilder/versatileHeritages';
+
+// Exact unconditional BaseSpeed rows from the pinned ancestry/heritage archive.
+// Azarketi's base speed is granted by its mandatory Swim ancestry feature.
+const ancestrySwim:Readonly<Record<string,number>>={
+ 'ancestries:Cg1AMgp3zrGmimWd':25,'ancestries:FUqZRllwn6kmFA8K':25,'ancestries:yFoojz6q3ZjvceFw':30,
+};
+const heritageSwim:Readonly<Record<string,number>>={
+ 'heritages:4BiGekRGfBRC7DoI':30,
+ 'heritages:5pP2ldUGGixVBkCZ':30,
+ 'heritages:87Eej7uEvTxXeli7':15,
+ 'heritages:Gmk7oNITvMVBy78Z':10,
+ 'heritages:Qr1foFh24dkTqe1s':15,
+ 'heritages:WEzgrxBRFBGdj8Hx':15,
+ 'heritages:ZW8GX14n3ZGievK1':15,
+ 'heritages:b3dubt1Hx0ak6GPZ':10,
+ 'heritages:bPasaOY4Sx8Yr25Q':15,
+ 'heritages:dJeiekfqGQ8dkwsO':15,
+ 'heritages:hTl3uc6y1kTuo9ac':20,
+ 'heritages:ow5YNtdQIzErexl6':10,
+ 'heritages:wxQwFQGsg6yDiMmN':10
+};
+const swimFeatGrants=[
+ {feat:'Sea Legs',sourceId:'feats:ZYNpncz5wwJmduf2',ancestry:'awakened animal',minimumLevel:1,speed:10},
+ {feat:'Finned Ridges',sourceId:'feats:LC2EnXQ4MkhDLViM',ancestry:'fleshwarp',minimumLevel:5,speed:15},
+ {feat:'Wavetouched Paragon',sourceId:'feats:AcgxKcA5I3dNTWLr',ancestry:'human',minimumLevel:5,speed:15},
+ {feat:'Swift Swimmer',sourceId:'feats:iliy0ONIb8Hw6muA',ancestry:'lizardfolk',minimumLevel:5,speed:15},
+ {feat:'Water Nagaji',sourceId:'feats:U09VfgU7alL0acWv',ancestry:'nagaji',minimumLevel:1,speed:10},
+ {feat:'Swimming Poppet',sourceId:'feats:SYcTallEKEaJeNGw',ancestry:'poppet',minimumLevel:5,speed:15},
+ {feat:'Practiced Paddler',sourceId:'feats:I3EMC4pqkEWrodpq',ancestry:'shoony',minimumLevel:5,speed:15},
+ {feat:'Waterweave Tripkee',sourceId:'feats:aaXHUQxSHgnkBZvS',ancestry:'tripkee',minimumLevel:1,speed:0},
+] as const;
+/** Native speed alternatives, not land-Speed modifiers. The existing move
+ * transaction owns budget, terrain legality, reactions and action debit. */
+export function ancestrySwimSpeed(actor:Combatant):number|undefined{
+ if(actor.side!=='pc'||actor.masterCombatantId||!actor.sourceCharacterId||!actor.playerAncestry||!actor.playerHeritage||!Number.isSafeInteger(actor.level)||actor.level<1)return;
+ const ancestry=ancestrySourceFacts(actor.playerAncestry);
+ if(!ancestry)return;
+ const h=heritageSourceFacts(actor.playerAncestry,actor.playerHeritage);
+ const heritage=h&&(h.ancestry!==null||versatileHeritageAllowed(actor.playerAncestry,actor.playerHeritage))?h.id:undefined;
+ const base=heritage==='heritages:7wdeVadvchdM0aPK'?15:ancestrySwim[ancestry.id]??0;
+ const speeds=[base,heritage?heritageSwim[heritage]??0:0];
+ for(const row of swimFeatGrants){
+  if(ancestryIdentity(actor.playerAncestry)!==row.ancestry||
+    (ownedFixedAncestrySource(actor.feats??[],actor.level,row,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)<row.minimumLevel)continue;
+  const speed=row.feat==='Swift Swimmer'&&heritage==='heritages:dJeiekfqGQ8dkwsO'?25:
+    row.feat==='Waterweave Tripkee'&&heritage==='heritages:87Eej7uEvTxXeli7'?20:row.speed;
+  speeds.push(speed);
+ }
+ const speed=Math.max(...speeds);
+ return speed>0?speed:undefined;
+}
+
 /** Native Swim speed acquisition for the two pinned campaign Sedacthy
  * roots (Monster Core, Speed 20 feet, swim 40 feet). No invented speed
  * for other creatures or for old saves without source authority. */
@@ -12,7 +67,7 @@ export function reviewedSwimSpeed(actor:Combatant):number|undefined{
  const construct=actor.side==='pc'&&isPrototypeConstruct(actor)&&hasModification(actor,'amphibious-construction')?25:undefined;
  const r=actor.monsterSaveRoot;
  const native=actor.side==='enemy'&&r&&isSedacthyRoot(r.parentId)&&r.revision==='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'&&r.actorId===actor.id&&r.placementId===actor.sourceEnemyId&&!!r.placementId?40:undefined;
- const speeds=[timedConsumableSwimSpeed(actor.conditions),commanderTrainingSpeed(actor,NAVAL_TRAINING)].filter((n):n is number=>n!==undefined);
+ const speeds=[ancestrySwimSpeed(actor),timedConsumableSwimSpeed(actor.conditions),commanderTrainingSpeed(actor,NAVAL_TRAINING)].filter((n):n is number=>n!==undefined);
  const granted=speeds.length?Math.max(...speeds):undefined;
  const intrinsic=construct??native;
  return intrinsic===undefined?granted:Math.max(intrinsic,granted??0);

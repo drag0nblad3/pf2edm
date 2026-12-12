@@ -5,6 +5,7 @@ import {footprintWidth} from '../combat/gridGeometry';
 import {lookupCreature} from '../../bestiary';
 import {monsterAbilityRuleKey,publishedStandardReactiveStrike} from '../../monsterRules';
 import type {OwnedReactionProbe} from './partyDefenseGreenlight';
+import {castTriggerIssues} from './partyCastReactionGreenlight';
 
 const REACTION='reaction:reactive-strike';
 const rng={next:()=>0.999999};
@@ -18,7 +19,7 @@ export function probeMovementReaction(actorIn:Combatant,encounter:CombatEncounte
  const grant=collectActionGrants(actorIn).find(g=>g.actionId===REACTION);
  if(!grant)return [];
  const issues:string[]=[];
- const result={sourceId:grant.source.id,route:REACTION,issues,verified:false};
+ const result={sourceId:grant.source.id,...(grant.grantPath?{grantPath:grant.grantPath}:{}),route:REACTION,issues,verified:false};
  if(grant.provenance==='legacy-capability'||grant.provenance==='acquired-feat'&&!actorIn.feats?.some(f=>sourceRecords(f,catalog,{requireCompendiumId:true}).some(r=>r.id===grant.source.id)&&f.level<=actorIn.level)){
   issues.push('bind:reactive-strike-exact-source-not-owned');return [result];
  }
@@ -119,7 +120,12 @@ function runNativeReactiveStrikeProbe(actorIn:Combatant,encounter:CombatEncounte
  const rangedVerified=!issues.some(i=>i.startsWith('probe:reactive-strike-ranged'));
  result.verified=result.verified||rangedVerified;
  if(!rangedVerified)issues.push('bind:reactive-strike-ordinary-ranged-unverified');
- issues.push('bind:reactive-strike-other-manipulate-and-subordinate-ranged-triggers-unverified');
+ // Spellcasting is the remaining ordinary Manipulate trigger with its own
+ // window. Other native Manipulate and subordinate ranged attack routes
+ // refuse while a Reactive Strike threat exists, so none bypasses it.
+ const cast=castTriggerIssues(actorIn,encounter);
+ issues.push(...cast);
+ if(cast.length)issues.push('bind:reactive-strike-other-manipulate-and-subordinate-ranged-triggers-unverified');
  return result;
 }
 

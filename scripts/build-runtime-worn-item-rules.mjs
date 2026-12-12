@@ -24,6 +24,41 @@ const reviewed={
 };
 // Exact contextual clauses. Scope is a reviewed runtime action/sense token, not a general skill bonus.
 const scopedReviewed={
+  "equipment:31knfVD7lEd8BPrQ": [{"index":1,"actions":["high-jump","long-jump"],"source":{"key":"FlatModifier","predicate":[{"or":["action:high-jump","action:long-jump"]}],"selector":"athletics","type":"item","value":3}}],
+  "equipment:HHxX5hA2RK7yI483": [{"index":0,"actions":["lie","feint"],"source":{"key":"FlatModifier","predicate":[{"or":["action:lie","action:feint"]}],"selector":"deception","type":"item","value":3}}],
+  "equipment:KFWi1lxXJi46VDmz": [{"index":0,"visual":true,"selectors":["perception"],"source":{"key":"FlatModifier","predicate":["visual"],"selector":["perception","saving-throw"],"type":"item","value":2}}],
+  "equipment:KQxSa2AihDXJewBG": [{"index":0,"actions":["force-open","reposition","shove"],"source":{"key":"FlatModifier","predicate":[{"or":["action:force-open","action:reposition","action:shove"]}],"selector":["athletics"],"type":"item","value":2}}],
+  "equipment:OYeYYJ4i66VtGY3O": [{"index":0,"actions":["sense-direction","track"],"source":{"key":"FlatModifier","label":"Tracker's Goggles (Sense Direction & Track)","predicate":[{"or":["action:sense-direction","action:track"]}],"selector":"survival","type":"item","value":2}}],
+  "equipment:Tej30MsQo8Ek9aA6": [{"index":0,"visual":true,"source":{"key":"FlatModifier","predicate":["item:trait:visual"],"selector":"perception","type":"item","value":2}}],
+  "equipment:UgfTCOJjjMsrqynr": [{"index":0,"visual":true,"source":{"key":"FlatModifier","predicate":["visual"],"selector":"perception","type":"item","value":1}}],
+  "equipment:YxZO0GO7MUR9eWQw": [{"index":0,"visual":true,"source":{"key":"FlatModifier","predicate":["item:trait:visual"],"selector":"perception","type":"item","value":1}}],
+  "equipment:aiYkIeEfbuO8bvXx": [{"index":0,"actions":["force-open","reposition","shove"],"source":{"key":"FlatModifier","predicate":[{"or":["action:force-open","action:reposition","action:shove"]}],"selector":["athletics"],"type":"item","value":3}}],
+  "equipment:dLTN4FU3qBoDZ5CJ": [{"index":0,"visual":true,"source":{"key":"FlatModifier","predicate":["visual"],"selector":"perception","type":"item","value":2}}],
+  "equipment:eAEZWwzLf6Qr1l0Q": [{"index":0,"actions":["lie","feint"],"source":{"key":"FlatModifier","predicate":[{"or":["action:lie","action:feint"]}],"selector":"deception","type":"item","value":2}}],
+  "equipment:ecqz1iUGtyQEkZwy": [{"index":1,"actions":["high-jump","long-jump"],"source":{"key":"FlatModifier","predicate":[{"or":["action:high-jump","action:long-jump"]}],"selector":"athletics","type":"item","value":2}}],
+  "equipment:fbhRZskdWPrh4ML8": [{"index":0,"visual":true,"source":{"key":"FlatModifier","predicate":["visual"],"selector":"perception","type":"item","value":3}}],
+  "equipment:mDIxIVMhbZ7voLhU": [{"index":0,"visual":true,"source":{"key":"FlatModifier","predicate":["visual"],"selector":"perception","type":"item","value":2}}],
+  "equipment:oHjCgL1SoVheJwAo": [{"index":0,"actions":["grapple","shove"],"source":{"key":"FlatModifier","predicate":[{"or":["action:grapple","action:shove"]}],"selector":"athletics","type":"item","value":3}}],
+  "equipment:rXXNw6dwVn96giDi": [{"index":0,"visual":true,"source":{"key":"FlatModifier","predicate":["item:trait:visual"],"selector":"perception","type":"item","value":3}}],
+  "equipment:uT8HoQ3BKI5La8Fu": [{"index":0,"visual":true,"selectors":["perception"],"source":{"key":"FlatModifier","predicate":["visual"],"selector":["perception","saving-throw"],"type":"item","value":3}}],
+  "equipment:wJTx2kNgMQJWGvyx": [{"index":0,"actions":["grapple","shove"],"source":{"key":"FlatModifier","predicate":[{"or":["action:grapple","action:shove"]}],"selector":"athletics","type":"item","value":2}}],
+  "equipment:85lwgBrZh0cB3PX4": [{"index":1,"visual":true,"source":{"key":"FlatModifier","predicate":["item:trait:visual"],"selector":"perception","type":"item","value":-2}}],
+  "equipment:XlmoKh60WMF9ou3J": [{"index":0,"actions":["lie"],"source":{"key":"FlatModifier","predicate":[{"or":["action:lie","action:sense-motive"]}],"selector":"deception","type":"circumstance","value":1}},{"index":1,"actions":["coerce"],"source":{"key":"FlatModifier","predicate":["action:coerce"],"selector":["intimidation"],"type":"circumstance","value":1}}],
+  "equipment:4qr2tS58bBYxQvAz": [{"index":0,"actions":["craft"],"source":{"key":"FlatModifier","predicate":["action:craft"],"selector":"crafting","type":"item","value":1}}],
+  "equipment:upwbVWWYP6QED8wC": [{"index":0,"actions":["craft"],"source":{"key":"FlatModifier","predicate":["action:craft"],"selector":"crafting","type":"item","value":1}}],
+  "equipment:um6HjOHNXNux6WQu": [{"index":0,"actions":["subsist","sense-direction"],"source":{"key":"FlatModifier","predicate":[{"or":["action:subsist","action:sense-direction"]}],"selector":"survival","type":"item","value":1}}],
+  "equipment:vcq8mSC6518uTTAi": [{"index":0,"actions":["climb","force-open","high-jump","long-jump"],"source":{"key":"FlatModifier","predicate":[{"or":["action:climb","action:force-open","action:high-jump","action:long-jump"]}],"selector":"athletics","type":"item","value":1}}],
+  "equipment:RF12ziGVG9YKGaqU": [{"index":0,"actions":["lie"],"source":{"key":"FlatModifier","label":"Secret-Keeper's Mask","predicate":["action:lie"],"selector":"deception","type":"item","value":1}}],
+  "equipment:gScuJzOR6B0D5sHV": [{"index":0,"actions":["lie"],"source":{"key":"FlatModifier","label":"Secret-Keeper's Mask","predicate":["action:lie"],"selector":"deception","type":"item","value":1}}],
+  "equipment:lrqWKtJrjb55iHtw": [{"index":0,"actions":["demoralize"],"source":{"key":"FlatModifier","predicate":["action:demoralize"],"selector":["intimidation"],"type":"item","value":1}}],
+  "equipment:OX71iN2SXMWMeI5R": [{"index":0,"actions":["lie"],"source":{"key":"FlatModifier","label":"Secret-Keeper's Mask","predicate":["action:lie"],"selector":"deception","type":"item","value":1}}],
+  "equipment:iS7hAQMAaThHYE8g": [{"index":0,"actions":["make-an-impression"],"source":{"key":"FlatModifier","label":"Bort's Blessing (Make an Impression)","predicate":["action:make-an-impression"],"selector":"diplomacy","type":"item","value":1}}],
+  "equipment:o8l0mvCHAnQUfD6o": [{"index":0,"actions":["make-an-impression"],"source":{"key":"FlatModifier","predicate":["action:make-an-impression"],"selector":"diplomacy","type":"item","value":2}}],
+  "equipment:pASszbK2LjpNUJY1": [{"index":0,"actions":["decipher-writing"],"source":{"key":"FlatModifier","predicate":["action:decipher-writing"],"selector":["arcana","occultism","religion","society"],"type":"item","value":1}}],
+  "equipment:0T7JuFupBTfDBiHv": [{"index":0,"actionsBySelector":{"acrobatics":["balance"],"athletics":["high-jump","long-jump"]},"source":{"key":"FlatModifier","predicate":[{"or":["action:long-jump","action:high-jump","action:balance"]}],"selector":["acrobatics","athletics"],"type":"item","value":1}}],
+  "equipment:K7VHhUamFz3kTnm5": [{"index":0,"visual":true,"source":{"key":"FlatModifier","predicate":["visual"],"selector":"perception","type":"item","value":1}}],
+  "equipment:YafmTpwzMsKiAg5b": [{"index":0,"visual":true,"selectors":["perception"],"source":{"key":"FlatModifier","predicate":["visual"],"selector":["perception","saving-throw"],"type":"item","value":1}}],
+  "equipment:obtuYCjovpcVaaHQ": [{"index":0,"visual":true,"source":{"key":"FlatModifier","predicate":["item:trait:visual"],"selector":"perception","type":"item","value":1}}],
   "equipment:3R13WDcHOnc5pzfm": [
     {
       "index": 0,
@@ -304,7 +339,15 @@ export function projectWornItems(root){
      const scoped=scopedReviewed[x.id]??[];
      if(scoped.length){if(seenScoped.has(x.id)||scoped.some(p=>!sameRule(x.system.rules[p.index],p.source)))throw Error('Changed reviewed scoped worn skill source: '+x.id);seenScoped.add(x.id);}
      const covered=(rule,index)=>eligible(rule)||Boolean(expected&&index===0)||scoped.some(p=>p.index===index);
-     const modifiers=x.system.rules.flatMap((rule,index)=>covered(rule,index)?[rule.selector].flat().map(selector=>{const scope=scoped.find(p=>p.index===index);return {index,selector,value:rule.value,...(scope?{type:rule.type,...(scope.actions?{actions:scope.actions}:{}),...(scope.auditory?{auditory:true}:{})}:{})};}):[]);
+     const modifiers=x.system.rules.flatMap((rule,index)=>{
+       if(!covered(rule,index))return [];
+       const scope=scoped.find(p=>p.index===index);
+       return (scope?.selectors??[rule.selector].flat()).map(selector=>{
+         const actions=scope?.actionsBySelector?.[selector]??scope?.actions;
+         if(!selectors.has(selector)||scope?.actionsBySelector&&!actions)throw Error('Invalid scoped selector: '+x.id);
+         return {index,selector,value:rule.value,...(scope?{type:rule.type,...(actions?{actions}:{}),...(scope.auditory?{auditory:true}:{}),...(scope.visual?{visual:true}:{})}:{})};
+       });
+     });
      if(modifiers.length)records.push({id:x.id,name:x.name,usage:x.system.usage.value,invested:x.system.traits.value.includes('invested'),publication:x.publication.title,file:x.file,modifiers,unhandled:x.system.rules.filter((rule,index)=>rule.ignored!==true&&!covered(rule,index)).length});
    }
  }

@@ -156,9 +156,11 @@ export function bindInitialIconicArmor(pc:CharacterSheet):CharacterSheet {
  }
  const floor=sourceClassRankFloor(pc.className,1,pc.subclass);
  if(!floor)return pc;
+ // Slotted Armor Proficiency feats train the next untrained category.
+ const feat=reviewedClassArmorRanks(pc.className,pc.subclass,1,pc.feats);
  const ranks={} as Record<ArmorCategory,ProficiencyRank>;
  for(const category of categories){
-  const rank=floor[category];
+  const rank=feat?.[category]!==undefined&&floor[category]!==undefined?Math.max(floor[category]!,feat[category]!):floor[category];
   if(rank===undefined||![0,2,4,6,8].includes(rank))return pc;
   ranks[category]=rank as ProficiencyRank;
  }

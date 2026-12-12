@@ -33,6 +33,8 @@ export function groupedDamageProgram(review,sys,rank,check,requireThat,formulaPa
   requireThat(b&&Array.isArray(b.packets)&&(b.packets.length||b.persistent?.length&&b.multiplier===1||zone&&b.multiplier===1)&&new Set(b.packets).size===b.packets.length&&[.5,1,2].includes(b.multiplier),'Invalid degree packet selection');
   const persistent=(b.persistent??[]).map(p=>{
    if(p.sourceId){requireThat([.5,1,2].includes(p.multiplier),'Invalid structured persistent scaling');return {...row(p.sourceId,'persistent',p.multiplier===.5?1:p.multiplier),...(p.multiplier===.5?{persistentMultiplier:.5}:{})};}
+   // A flat amount equal to the spell rank (Needle Darts' @item.level bleed).
+   if(p.perRank!==undefined){requireThat(p.perRank===1&&Object.keys(p).length===2&&typeof p.type==='string','Invalid per-rank persistent amount');return {formula:String(rank),type:p.type};}
    requireThat([p.baseDice,p.die,p.incrementDice,p.interval].every(Number.isSafeInteger)&&p.baseDice>0&&p.incrementDice>=0&&p.interval>0,'Invalid persistent rank formula');
    return {formula:(p.baseDice+Math.floor((rank-base)/p.interval)*p.incrementDice)+'d'+p.die,type:p.type};
   });
@@ -152,4 +154,35 @@ export function fixedGroundAreaRow(s,review,checkProgram,requireThat){
    const steps=[{primitive:'effect.terrain-zone',input:{anchor:'cast-area',difficult:true,duration:{value:rounds,unit:'round'}}}],profiles={};
    for(let rank=baseRank;rank<=10;rank++){checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;}
    return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,area:{type:a.type,value:a.value},areaTerrain:true};
+}
+/** Self-only fortune on the next attack roll this turn with temporary
+ * immunity, from the published text and duration. */
+export function nextAttackFortuneProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram){
+ const sys=s.system,text=(sys.description?.value??'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+ const immune=/temporarily immune to .{1,40}? for (\d+) minutes/.exec(text);
+ requireThat(review.target==='self'&&review.nextAttackFortune===s.name&&!cantrip&&!focus&&traits.includes('fortune')&&sys.target.value===''&&sys.range.value===''&&!attack&&!sys.defense&&!sys.area&&!sys.requirements&&!Object.keys(sys.damage??{}).length&&cost===1&&
+  sys.duration?.value==='until the end of your turn'&&!sys.duration.sustained&&/The next time you make an attack roll before the end of your turn, roll it twice and use the better result/.test(text)&&immune&&!Object.keys(sys.overlays??{}).length&&!review.dependencies?.length,'Unsupported next-attack fortune source');
+ const profiles={};
+ for(let rank=baseRank;rank<=10;rank++){
+  const steps=[{primitive:'effect.next-attack-fortune',input:{recipient:'self',grant:review.nextAttackFortune,expires:'origin-turn-end',immunityRounds:Number(immune[1])*10}}];
+  checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
+ }
+ return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt:0,rangeText:'',cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles};
+}
+/** Temporary fundamental runes on one weapon wielded by a willing recipient,
+ * from the published text and its rank-keyed heightened entries. */
+export function weaponRuneProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram){
+ const sys=s.system,text=(sys.description?.value??'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+ const names={'+1 striking':[1,1],'+2 greater striking':[2,2],'+3 major striking':[3,3]},tiers=[[baseRank,'+1 striking']];
+ const base=/The target becomes a \+1 striking weapon/.test(text);
+ for(const m of text.matchAll(/Heightened \((\d+)(?:st|nd|rd|th)\) The weapon is (\+\d (?:greater |major )?striking) ?\./g))tiers.push([Number(m[1]),m[2]]);
+ requireThat(review.target==='ally'&&review.weaponRunes===true&&base&&tiers.length===3&&tiers.every(([,n])=>names[n])&&!cantrip&&!focus&&sys.range.value==='touch'&&sys.target.value==='1 weapon that is unattended or wielded by a willing creature'&&!attack&&!sys.defense&&!sys.area&&!sys.requirements&&!Object.keys(sys.damage??{}).length&&cost===2&&
+  sys.duration?.value==='1 minute'&&!sys.duration.sustained&&!sys.heightening&&!Object.keys(sys.overlays??{}).length&&!review.dependencies?.length,'Unsupported weapon rune source');
+ const profiles={};
+ for(let rank=baseRank;rank<=10;rank++){
+  const [potency,striking]=names[tiers.filter(([from])=>rank>=from).at(-1)[1]];
+  const steps=[{primitive:'effect.weapon-rune-upgrade',input:{recipient:'recipient',potency,striking,durationRounds:10,expires:'origin-turn-start'}}];
+  checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
+ }
+ return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt,rangeText:'touch',cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,weaponChoice:'recipient-wielded-weapon',profiles};
 }
