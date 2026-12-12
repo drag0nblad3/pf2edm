@@ -1,3 +1,4 @@
+import {preparedCommanderLoreSource} from '../integration/commanderTacticAuthority';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {effectiveExplorationSkillRank} from '../integration/temporaryMutagenSkills';
 import type {CharacterSheet,ExplorationHotspot,SkillKey} from '../../../types/pf2e';
@@ -99,6 +100,7 @@ export function authoredSkillChoices(h:ExplorationHotspot,actor:CharacterSheet,k
  * Ordinary alternate-Lore routes remain independent of this feat permission.
  */
 export function authoredLoreSubstitution(h:ExplorationHotspot,actor:CharacterSheet){
+ if(actor.source==='builder'&&h.skill==='athletics'&&h.checkAction==='climb'&&preparedCommanderLoreSource(actor,'climb'))return {name:'warfare',modifiers:[] as NumericModifier[]};
  const rule=h.checkAction&&actionRequirements[h.checkAction]?.loreSubstitution;
  if(!rule||!ownsActionSource(actor,rule.source))return;
  const rank=rule.bonusRankSkill?effectiveExplorationSkillRank(actor,rule.bonusRankSkill)??0:0;

@@ -34,7 +34,10 @@ export function repairCheck(crafter:Crafter,dc:number,fixed:boolean,natural?:num
  const total=fixed?repairAssurance(crafter):Number.isSafeInteger(natural)&&natural!>=1&&natural!<=20?natural!+modifier:undefined;
  if(total===undefined)return;
  const degree=evaluateCheckDegree(fixed?10:natural!,total,dc);
- const restorer=degree==='criticalFailure'&&ownedFixedAncestrySource(crafter.feats,crafter.level,{feat:'Meticulous Restorer',sourceId:'feats:kw1N7RxV1TYywkuV'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7');
+ const restorer=degree==='criticalFailure'&&[
+ {feat:'Meticulous Restorer',sourceId:'feats:kw1N7RxV1TYywkuV'},
+ {feat:'Intuitive Crafting',sourceId:'feats:XKDFgBEtFdEzCz8X'},
+ ].some(row=>ownedFixedAncestrySource(crafter.feats,crafter.level,row,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'));
  return {total,degree:restorer?'failure' as const:degree,rank};
 }
 export function repairHpDelta(rank:number,degree:DegreeOfSuccess,hardness:number,criticalDamage=0):number{
