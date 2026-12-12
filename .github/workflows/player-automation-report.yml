@@ -103,6 +103,9 @@ jobs:
             git worktree add --orphan -b automation-reports "$reports"
           fi
           mkdir -p "$reports/docs"
+          node scripts/build-master-primitive-inventory.mjs
+          # Point its source links at the exact main revision it describes.
+          sed "s#](\.\./#](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/#g" docs/MASTER_PRIMITIVE_INVENTORY.md > "$reports/docs/MASTER_PRIMITIVE_INVENTORY.md"
           cp /tmp/player-report/PLAYER_AUTOMATION_REPORT.md /tmp/player-report/player-automation-report.json \
              /tmp/player-report/PLAYER_VERIFICATION.md /tmp/player-report/player-verification-state.json "$reports/docs/"
           git -C "$reports" add docs

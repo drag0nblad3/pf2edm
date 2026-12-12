@@ -58,8 +58,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
-      - name: Master primitive inventory freshness
-        run: node scripts/build-master-primitive-inventory.mjs --check
+      - name: Master primitive inventory builds (generated, not committed)
+        run: node scripts/build-master-primitive-inventory.mjs
       - name: Core, traits and numerics
         run: |
           bun tests/rules-core.test.ts
