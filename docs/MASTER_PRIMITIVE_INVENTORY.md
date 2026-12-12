@@ -14,13 +14,13 @@ The sections overlap and must not be summed. A registration or implementation is
 | integrated | 67 |
 | exclusive | 0 |
 | verified | 0 |
-| Native spell operation IDs | 17 |
+| Native spell operation IDs | 18 |
 | Compiler output IDs | 24 |
-| Native primitive factory modules | 20 |
+| Native primitive factory modules | 21 |
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
 | Basic combat factory registration names | 49 |
-| Rules modules indexed for reuse review | 713 |
+| Rules modules indexed for reuse review | 714 |
 
 ## Native spell operation bindings
 
@@ -35,6 +35,7 @@ Source: [src/lib/rules/integration/primitiveSpellBinding.ts](../src/lib/rules/in
 - `defense.timed`
 - `effect.armed-check-bonus`
 - `effect.illumination`
+- `effect.immunity-window`
 - `healing.recurring`
 - `modifier.timed`
 - `movement.forced`
@@ -63,7 +64,7 @@ Sources: [src/lib/rules/core/primitiveCompositionCompiler.mjs](../src/lib/rules/
 | `defense.timed` | Registered |
 | `effect.armed-check-bonus` | Registered |
 | `effect.illumination` | Registered |
-| `effect.immunity-window` | Registered for reviewed all-degree ordinary spell immunity |
+| `effect.immunity-window` | Registered |
 | `effect.remove-owning` | No literal match at this site |
 | `healing.recurring` | Registered |
 | `modifier.timed` | Registered |
@@ -94,6 +95,7 @@ Source-located modules; review callers and authority before promoting integratio
 - [src/lib/rules/integration/nativePrimitiveSave.ts](../src/lib/rules/integration/nativePrimitiveSave.ts)
 - [src/lib/rules/integration/nativePrimitiveSharedRoll.ts](../src/lib/rules/integration/nativePrimitiveSharedRoll.ts)
 - [src/lib/rules/integration/nativePrimitiveSpellAttack.ts](../src/lib/rules/integration/nativePrimitiveSpellAttack.ts)
+- [src/lib/rules/integration/nativePrimitiveSpellImmunity.ts](../src/lib/rules/integration/nativePrimitiveSpellImmunity.ts)
 - [src/lib/rules/integration/nativePrimitiveStabilize.ts](../src/lib/rules/integration/nativePrimitiveStabilize.ts)
 - [src/lib/rules/integration/nativePrimitiveTemporaryHp.ts](../src/lib/rules/integration/nativePrimitiveTemporaryHp.ts)
 - [src/lib/rules/integration/nativePrimitiveTerrain.ts](../src/lib/rules/integration/nativePrimitiveTerrain.ts)
@@ -863,6 +865,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/nativePrimitiveSave.ts](../src/lib/rules/integration/nativePrimitiveSave.ts)
 - [src/lib/rules/integration/nativePrimitiveSharedRoll.ts](../src/lib/rules/integration/nativePrimitiveSharedRoll.ts)
 - [src/lib/rules/integration/nativePrimitiveSpellAttack.ts](../src/lib/rules/integration/nativePrimitiveSpellAttack.ts)
+- [src/lib/rules/integration/nativePrimitiveSpellImmunity.ts](../src/lib/rules/integration/nativePrimitiveSpellImmunity.ts)
 - [src/lib/rules/integration/nativePrimitiveStabilize.ts](../src/lib/rules/integration/nativePrimitiveStabilize.ts)
 - [src/lib/rules/integration/nativePrimitiveTemporaryHp.ts](../src/lib/rules/integration/nativePrimitiveTemporaryHp.ts)
 - [src/lib/rules/integration/nativePrimitiveTerrain.ts](../src/lib/rules/integration/nativePrimitiveTerrain.ts)
@@ -1144,9 +1147,3 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/traits/weaponParry.ts](../src/lib/rules/traits/weaponParry.ts)
 - [src/lib/rules/traits/weaponProfile.ts](../src/lib/rules/traits/weaponProfile.ts)
 
-
-### Source-owned sensory spell immunity (pending exact-head CI)
-
-- `composition.immunity-window` → `effect.immunity-window`: native spell binding in `nativePrimitiveSpellImmunity.ts`; retains source-scoped all-caster immunity and does not refresh on immune casts.
-- `condition.apply`: an explicit null duration may bind an independently reviewed permanent grant; absent timing remains rejected for non-intrinsic conditions.
-- Source review: Deafness and Blindness, all degrees, with original source fingerprints. Combat-clock and permanent condition behavior have authored regression cases; no census promotion or claim of cross-encounter elapsed expiry.
