@@ -1,6 +1,8 @@
-import type {DedicationDefinition} from './dedications';
+import type { DedicationDefinition } from './dedications';
+
 const PC2 = 'Pathfinder Player Core 2';
-export const NON_CLASS_DEDICATIONS: DedicationDefinition[] = [
+
+export const GENERAL_DEDICATIONS: DedicationDefinition[] = [
   // ---------------------------------------------------------------- Martial
   {
     name: 'Archer Dedication', foundryId: '4QFElZoWjg1X0vsg', source: PC2, level: 2, group: 'martial',

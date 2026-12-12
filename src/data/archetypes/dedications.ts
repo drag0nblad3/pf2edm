@@ -1,7 +1,7 @@
 import {SORCERER_BLOODLINES} from './sorcererBloodlines';
 import {CLERIC_DEDICATION_DEITIES} from './clericDeities';
 export {CLERIC_DEDICATION_DEITIES} from './clericDeities';
-import {NON_CLASS_DEDICATIONS} from './nonClassDedications';
+import { GENERAL_DEDICATIONS } from './dedicationGeneral';
 import type { AttributeKey, SkillKey, WeaponGroup } from '../../types/pf2e';
 
 /**
@@ -451,7 +451,7 @@ export const DEDICATIONS: DedicationDefinition[] = [
     option: { label: 'Arcane school', choices: opt(['School of Ars Grammatica', 'School of Battle Magic', 'School of Civic Wizardry', 'School of Mentalism', 'School of Protean Form', 'School of the Boundary', 'School of Unified Magical Theory']) },
   },
 
-  ...NON_CLASS_DEDICATIONS,
+  ...GENERAL_DEDICATIONS,
 ];
 
 const BY_NAME = new Map(DEDICATIONS.map((d) => [d.name.toLowerCase(), d]));

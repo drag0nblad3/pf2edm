@@ -1,3 +1,4 @@
+import {PLAYER_AMMUNITION_CHANGE} from '../lib/rules/integration/playerAmmunition';
 import {RESUSCITATE} from '../lib/rules/integration/nativeResuscitate';
 import {TREAT_POISON} from '../lib/rules/integration/nativePoisonTreatment';
 import {FIRST_AID} from '../lib/rules/integration/nativeFirstAid';
@@ -56,6 +57,10 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
         const itemId=typeof key==='string'?key.match(/^scroll:\d+:(.+)$/)?.[1]:undefined;
         const item=itemId&&actor.consumables?.find(i=>i.id===itemId&&i.scrollSpell);
         if(item&&actor.sourceCharacterId)setConsumablesUsedByPc(prev=>({...prev,[actor.sourceCharacterId!]:[...(prev[actor.sourceCharacterId!]??[]),item.name]}));
+      }
+      for(const spent of receipt.changes.filter(c=>c.type===PLAYER_AMMUNITION_CHANGE)){
+        const item=actor.consumables?.find(i=>i.id===spent.data.itemId),n=Number(spent.data.quantity);
+        if(item&&actor.sourceCharacterId&&Number.isSafeInteger(n)&&n>0)setConsumablesUsedByPc(prev=>({...prev,[actor.sourceCharacterId!]:[...(prev[actor.sourceCharacterId!]??[]),...Array(n).fill(item.name)]}));
       }
       setReachSpellActive(false);
       presentTacticalReceiptEvents(receipt,combatantSnapshot,{pushLog,spawnFloat,spawnVfx,spawnDefenseOverlay,showResultBanner});

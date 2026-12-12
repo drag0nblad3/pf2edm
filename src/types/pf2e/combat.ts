@@ -511,6 +511,8 @@ export interface CombatObjective {
 }
 
 export interface CombatEncounterData {
+  /** Campaign variant: player ranged Strikes need and spend carried ammunition. Absent: always sufficient. */
+  ammunitionTracking?: boolean;
   /** GM-authored fact: sapient, nonparticipating, nonassisting spectators observe the encounter. */
   hasSpectators?: boolean;
   id: string;
