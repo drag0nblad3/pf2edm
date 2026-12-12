@@ -67,6 +67,29 @@
       "unhandled": 1
     },
     {
+      "id": "equipment:85lwgBrZh0cB3PX4",
+      "name": "Day Goggles",
+      "usage": "worneyepiece",
+      "invested": false,
+      "publication": "Pathfinder Guns & Gears",
+      "file": "equipment/day-goggles.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "item",
+          "value": 1,
+          "predicate": [
+            "item:trait:visual",
+            "item:trait:light"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
       "id": "equipment:8mhSUxEvNuXDP8Ki",
       "name": "Bands of Force (Greater)",
       "usage": "wornarmbands",

@@ -33,6 +33,9 @@ export function primitiveGroupedAttackDisplay(spell:SpellEntry,hit:CompendiumSpe
  if(!row||spell.isInnate||spell.ruleStatus==='custom'||!hit.atk||!isPrimitiveGroupedAttack(steps)||hit.a!==String(row.cost)||hit.rng!==row.rangeFt+' feet'||hit.tg!==row.targetText)return spell;
  return {...spell,manualOnly:false,isSpellAttack:true,targetType:'singleEnemy',rangeFt:row.rangeFt};
 }
+export function primitiveAreaEnemiesOnly(spell:SpellEntry):boolean{
+ return spell.ruleStatus!=='custom'&&programs.records.some(r=>r.areaRecipients==='enemies'&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook);
+}
 type ChoiceSpell=Pick<SpellEntry,'name'>&Partial<Pick<SpellEntry,'publishedSpellSourceId'|'sourceBook'|'rank'|'ruleStatus'|'isInnate'|'isFocus'|'isCantrip'|'actions'>>;
 function actionTargetsRow(spell:ChoiceSpell){
  return programs.records.find(r=>'actionTargets' in r&&r.actionTargets===true&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!!spell.isFocus===r.focus&&!!spell.isCantrip===r.cantrip);
@@ -42,14 +45,15 @@ export function reviewedPrimitiveActionTargetCount(spell:ChoiceSpell):number|und
  return actionTargetsRow(spell)&&typeof spell.actions==='number'&&[1,2,3].includes(spell.actions)?spell.actions:undefined;
 }
 function choiceRow(spell:ChoiceSpell){
- return programs.records.find(r=>'castChoice' in r&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!spell.isFocus&&!spell.isCantrip);
+ return programs.records.find(r=>'castChoice' in r&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!spell.isFocus&&(!spell.isCantrip||r.target==='enemy'&&r.cantrip));
 }
 export function requiresPrimitiveSecondaryRecipient(spell:ChoiceSpell):boolean{
  return programs.records.some(r=>'secondaryRecipient' in r&&r.secondaryRecipient==='willing-ally'&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!!spell.isFocus===r.focus&&!!spell.isCantrip===r.cantrip);
 }
 export function requiresPrimitiveCastChoice(spell:ChoiceSpell):boolean{return !!choiceRow(spell);}
 export function primitiveCastChoices(spell:ChoiceSpell):{key:string;sourceLabel:string}[]|undefined{
- const row=choiceRow(spell);return row&&primitiveProgramChoices(row,spell.rank);
+ // A cantrip's variants are the same at every rank; its programs start at rank 1.
+ const row=choiceRow(spell);return row&&primitiveProgramChoices(row,spell.isCantrip?Math.max(1,spell.rank??0):spell.rank!);
 }
 export function reviewedPrimitiveAllyMaximum(spell:ChoiceSpell):number|undefined{
  const row=choiceRow(spell);return row&&row.target==='ally'?primitiveRankTargetMaximum(row,spell.rank):undefined;
@@ -66,7 +70,9 @@ export function primitiveTargetMaximum(row:unknown,rank:number):number{
  * has matched the actor's class acquisition schedule. This is not a picker. */
 export function projectOwnedPsiDefense(spell:SpellEntry,hit:CompendiumSpell,rank:number):SpellEntry|undefined{
  const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.cantrip&&!r.focus&&r.traditions.length===0&&(r.traits as readonly string[]).includes('psychic'));
- if(!row||!hasPrimitiveTimedDefense((row.profiles as Record<string,unknown>)[String(rank)]))return;
+ if(!row)return;
+ const steps=(row.profiles as Record<string,unknown>)[String(rank)];
+ if(!hasPrimitiveTimedDefense(steps)&&!(row.target==='area'&&row.areaRecipients==='enemies'&&Array.isArray(steps)))return;
  const projected=projectPrimitiveSaveSpell(spell,hit,rank,true);
  return projected!==spell&&!projected.manualOnly?projected:undefined;
 }
@@ -97,6 +103,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
  const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&r.focus===!!spell.isFocus&&r.cantrip===!!spell.isCantrip&&(r.target==='enemy'||r.target==='area'));
  const area=row&&'area' in row?row.area:undefined;
  if(!row||hit.r!==row.baseRank||hit.a!==String(row.cost)||(area?hit.ar?.t!==area.type||hit.ar?.v!==area.value||(hit.rng??'')!==(area.type==='burst'?row.rangeFt+' feet':'')||(hit.tg??'')!==row.targetText:hit.rng!==('rangeText' in row?row.rangeText:row.rangeFt+' feet')||hit.tg!==row.targetText))return spell;
+ if(row.areaRecipients==='enemies'&&row.cantrip&&!row.traditions.length&&!ownedGrantedCantrip)return {...spell,manualOnly:true};
  const steps=(row.profiles as Record<string,unknown>)[String(rank)];
  if(!Array.isArray(steps)||steps.length<2)return spell;
  const max=primitiveTargetMaximum(row,rank);
@@ -128,6 +135,11 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
     const timing=projectConditionTiming(d);if(!timing||leaf.using!==undefined||c.lifetimeBinding!==undefined)return spell;
     table[degree].conditions.push({name:c.name as ConditionName,...(c.value===null?{}:{value:Number(c.value)}),...timing});
    }
+  }
+  if(row.areaRecipients==='enemies'){
+   const roll=steps[0],leaf=(branch.input.branches.failure as unknown[])[0];
+   if(!isRecord(roll)||!isRecord(roll.input)||typeof roll.input.formula!=='string'||!isRecord(leaf)||!isRecord(leaf.input)||typeof leaf.input.type!=='string')return spell;
+   spell={...spell,damageFormula:roll.input.formula,damageType:leaf.input.type,damageComponents:undefined};
   }
   return {...spell,rangeFt:row.rangeFt,areaRadiusFt:area.value,manualOnly:false,saveType:hit.sv,saveOutcomes:table,...(row.areaTerrain&&row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
  }
