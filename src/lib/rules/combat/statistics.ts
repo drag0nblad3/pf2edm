@@ -48,7 +48,7 @@ import { weaponHistoryProfile } from '../integration/weaponHistory';
 import {applyDegreeAdjustments,type DegreeAdjustment} from '../resolution/checks';
 import {tauntAttackModifiers} from '../integration/guardianTaunt';
 import { circumstancePenaltyAdjustments, stackModifiers, type NumericModifierAdjustment, type NumericModifier } from '../resolution/modifiers';
-import { combatStatusPenalty, combatStatusBonus, combatStatusCandidates, combatConditionCandidates, targetScopedRollModifiers, dockhandSwigModifiers, weaponConditionAttribute, type CombatPenaltyTag } from '../integration/combatConditionModifiers';
+import { skillPenaltyTag, combatStatusPenalty, combatStatusBonus, combatStatusCandidates, combatConditionCandidates, targetScopedRollModifiers, dockhandSwigModifiers, weaponConditionAttribute, type CombatPenaltyTag } from '../integration/combatConditionModifiers';
 import { projectCombatConditions } from '../integration/combatConditionProjection';
 import { conditionModifiers } from '../effects/conditions';
 import { sensoryConsequences } from '../effects/conditionChecks';
@@ -70,12 +70,7 @@ export function statusBonus(c:Combatant,tag:'attack'|'damage'|'save-fear'):numbe
  return combatStatusBonus(c,tag);
 }
 
-export function skillPenaltyTag(skill: SkillKey): PenaltyTag {
-  if (skill === 'athletics') return 'skill-str';
-  if (skill === 'acrobatics' || skill === 'stealth' || skill === 'thievery') return 'skill-dex';
-  if (['arcana', 'crafting', 'occultism', 'society', 'medicine', 'nature', 'religion', 'survival', 'deception', 'diplomacy', 'intimidation', 'performance'].includes(skill)) return 'skill-mental';
-  return 'skill';
-}
+export {skillPenaltyTag} from '../integration/combatConditionModifiers';
 
 /** Recover verified projected item contributions before adding contextual
  * item bonuses. For unknown legacy bases keep baked totals and suppress new
