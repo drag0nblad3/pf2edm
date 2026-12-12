@@ -295,8 +295,8 @@
       "sourceFingerprint": "719e5e65a5c3f4dcfb54a92b0cec3f40b910ccbae63cf6e321a9a00b3f41dae1",
       "name": "Tempest Touch",
       "rank": 1,
-      "blockedBy": "Grouped damage and exact caster-next-turn-end circumstance speed penalties.",
-      "status": "deferred",
+      "blockedBy": "Native grouped typed damage and exact caster-next-turn-end circumstance speed penalties bound; exact-head acquired cast and expiry CI pending.",
+      "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     },
     {
