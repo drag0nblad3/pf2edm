@@ -1,3 +1,4 @@
+import {tranceActions,tranceAvailable} from './spiritTrance';
 import {repelSource} from './armedDefense';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import type {Combatant} from '../../../types/pf2e';
@@ -55,6 +56,12 @@ export function conditionTransitionWeapon(actor:Combatant,actionId:string){
  return actionId===DUELING_PARRY?duelingParryWeapon(actor)?.id:undefined;
 }
 export function actionIssues(state:readonly Combatant[],actionId:string,id:string):RuleIssue[]{
+  const trance=tranceActions.find(d=>d.id===actionId);
+  if(trance){
+    const actor=actorFor(state,id);
+    if(!actor||!tranceAvailable(actor,actionId)||combatActionRestrictions(actor,{id:actionId,traits:(trance.traits.action??[]).map(t=>t.id)}).length)
+      return [{code:'trance-unavailable',ruleId:actionId,source:trance.source,message:'Check Spirit Trance ownership, active effects and recovery.'}];
+  }
   if(actionId===repelSource.id){
     const actor=actorFor(state,id);
     if(!actor||!ownedArchetypeGrant(actor,'ostilli')||hasCondition(actor,repelSource.name)||hasCondition(actor,'Fleeing')||hasCondition(actor,'Confused')||

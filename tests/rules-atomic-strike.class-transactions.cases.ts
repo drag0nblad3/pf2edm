@@ -298,3 +298,46 @@ import {routePlayerSaveAbility} from '../src/lib/rules/integration/playerSaveAbi
  assert.equal(dart(next,'piercing').kind,'unsupported');
  assert.equal(dart(next,'piercing',2).kind,'native');
 }
+import {enter,invoke,dismiss,inSpiritTrance} from '../src/lib/rules/integration/spiritTrance';
+import {grantCombatTemporaryHp} from '../src/lib/rules/integration/combatTemporaryHp';
+import {settleCombatConditionList} from '../src/lib/rules/integration/combatConditionGrants';
+import {resolveEffectSave} from '../src/lib/rules/combat/statistics';
+import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
+{
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Ranger',4),trainedSkills:['athletics','religion'],selectedFeats:[],freeArchetypeFeats:['Rivethun Invoker Dedication','Invoke Offense']});
+ const owner:Combatant={...hero,level:4,conMod:2,playerAttributes:sheet.attributes,className:'Ranger',feats:sheet.feats,saves:{reflex:5,will:5,fortitude:5}};
+ const use=(a:Combatant,actionId:string)=>dispatchCombatAction(initialCombatantSnapshot([a]),{id:'trance:'+actionId,actorId:a.id,actionId,targetIds:[]},0,turnFixture,rng);
+ const tick=(a:Combatant)=>tickConditionDurations([a],[a.id],'start').combatants[0];
+ assert.equal(use(owner,invoke).snapshot.revision,0);
+ assert.equal(use({...owner,feats:[]},enter).snapshot.revision,0);
+ const result=use(owner,enter);
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route).slice(0,400));
+ const active=result.snapshot.state[0];
+ assert.equal(active.tempHp,6);
+ assert.equal(active.actionsRemaining,2);
+ assert.equal(use(active,enter).snapshot.revision,0);
+ for(const save of ['fortitude','will','reflex'] as const)
+  assert.equal(resolveEffectSave(active,save).total,save==='reflex'?5:6);
+ const damage=(isRanged:boolean,crit:boolean)=>planStrikeDamage(active,attackerFixture,{...bladeFixture,isRanged},[active,attackerFixture],1,crit,false,false,undefined,()=>2).extraPackets;
+ assert.equal(damage(false,true).find(p=>p.type==='spirit')?.amount,2);
+ assert.equal(damage(true,false).some(p=>p.type==='spirit'),false);
+ const armed=use(active,invoke).snapshot.state[0];
+ assert.equal(armed.weapons.at(-1)?.damageType,'spirit');
+ assert.equal(armed.weapons.at(-1)?.damageDie,8);
+ assert.equal(armed.actionsRemaining,1);
+ const unconscious=settleCombatConditionList(armed,[...armed.conditions,{name:'Unconscious'}]);
+ const dismissed=use(armed,dismiss).snapshot.state[0];
+ let expired=armed;
+ for(let n=0;n<10;n++)expired=tick(expired);
+ for(const ended of [unconscious,dismissed,expired]){
+  assert.equal(inSpiritTrance(ended),false);
+  assert.equal(ended.tempHp,0);
+  assert.deepEqual(ended.weapons,owner.weapons);
+  assert.equal(ended.conditions.find(c=>c.name==='Spirit Trance Recovery')?.durationRounds,10);
+ }
+ assert.equal(use(grantCombatTemporaryHp(armed,10,'replacement'),dismiss).snapshot.state[0].tempHp,10);
+ let recovering={...dismissed,actionsRemaining:3};
+ for(let n=0;n<9;n++)recovering=tick(recovering);
+ assert.equal(use(recovering,enter).snapshot.revision,0);
+ assert.equal(use(tick(recovering),enter).snapshot.state[0].tempHp,6);
+}

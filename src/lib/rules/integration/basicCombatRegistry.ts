@@ -1,3 +1,4 @@
+import {tranceActions} from './spiritTrance';
 import {administerDefinition} from './recoveryActions';
 import {repelSource} from './armedDefense';
 import {LONG_JUMP_LEAP,longJumpDefinition} from './runUpJump';
@@ -115,6 +116,7 @@ registry.registerAction({id:DEVOTED_GUARDIAN,source:devotedSource,automation:'au
  costs:[{id:POINT_BLANK_STANCE+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:POINT_BLANK_STANCE+':activate',type:STANCE_ENTER_EFFECT,data:{stanceId:POINT_BLANK_STANCE}}]});
 for(const d of classStanceDefinitions)registry.registerAction(d);
 export function pointBlankStanceRequest(id:string,actorId:string):ActionRequest{return {id,actorId,actionId:POINT_BLANK_STANCE,targetIds:[]};}
+for(const action of tranceActions)registry.registerAction(action);
 registry.registerAction({id:repelSource.id,source:repelSource,automation:'automated',traits:{action:[{id:'concentrate'}]},
  costs:[{id:repelSource.id+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},
  effects:[conditionTransition(repelSource.id+':benefit',{operation:'apply',name:repelSource.name,rounds:1})]});

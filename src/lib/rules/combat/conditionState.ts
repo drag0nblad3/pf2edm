@@ -1,3 +1,4 @@
+import {reconcileTrance} from '../integration/spiritTrance';
 import {activeDeadweight} from '../integration/deadweightMutagenRules';
 import {isElapsedRecoveryLocked} from '../effects/elapsedRecoveryLock';
 import {turretActive} from '../integration/constructCompanion';
@@ -182,7 +183,7 @@ export function tickConditionDurations(
     const updated=changed||suppressAura||retained.length!==conds.length ? { ...c, conditions: retained, ...(suppressAura?{championAuraSuppressed:true}:{}) } : c;
     const nextActor=phase==='start'&&owners.has(c.id)&&updated.stanceState?{...updated,stanceTurnSequence:(updated.stanceTurnSequence??0)+1}:updated;
     const ticked=tickCombatOwnedEffects(nextActor,turnOwnerIds,phase);
-    return reconcileCombatTemporaryHp(advanceCombatTemporaryHp(ticked,owners,phase));
+    return reconcileTrance(c,reconcileCombatTemporaryHp(advanceCombatTemporaryHp(ticked,owners,phase)));
   });
   const restored=[...next];
   for(let i=0;i<restored.length;i++)restored[i]=restoreExpiredSize(combatants[i],restored[i],restored,sizeGeometry);

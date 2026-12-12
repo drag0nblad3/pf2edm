@@ -12,6 +12,8 @@ const loremaster={id:'feats:lyD6eXl4wc7Pq61q',name:'Loremaster Dedication',level
 const fanDancer={id:'feats:KXPPwGmoKsMa6Ytg',name:'Fan Dancer Dedication',level:2};
 const pathfinderAgent={id:'feats:QnB5ArlO4wlRXQ2E',name:'Pathfinder Agent Dedication',level:2};
 const grants={
+ invoker:{feat:{id:'feats:U3W2T3kOWPdMt3Rv',name:'Rivethun Invoker Dedication',level:2}},
+ invokeOffense:{root:{id:'feats:U3W2T3kOWPdMt3Rv',name:'Rivethun Invoker Dedication',level:2},feat:{id:'feats:EEtezGRTZSHayQDR',name:'Invoke Offense',level:4}},
  ostilli:{feat:{id:'feats:RxDq7SB7a97EMJbW',name:'Ostilli Host Dedication',level:2}},
  tricksterbane:{root:{id:'feats:lxfVXvlOK8id3MqA',name:'Spirit Warrior Dedication',level:2},feat:{id:'feats:VT94b8incDrn91ga',name:'Tricksterbane Oath',level:4}},
  swordmaster:{feat:{id:'feats:SHpVHkPxtQggD9Cf',name:'Swordmaster Dedication',level:6}},

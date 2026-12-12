@@ -1,3 +1,4 @@
+import {tranceActions,tranceAvailable} from '../lib/rules/integration/spiritTrance';
 import {ambientDartModes} from '../lib/rules/integration/playerSaveAbilities';
 import {CombatBoardConsumables} from './CombatBoardConsumables';
 import {energyBurstPlan,storedEnergyChoice} from '../lib/rules/integration/energyMutagenRules';
@@ -57,6 +58,12 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                             <CommanderTacticActions context={context}/>
                             <AnimistCircleActions context={context}/>
                             <FinalSurgeControls context={context}/>
+                            {tranceActions.filter(d=>tranceAvailable(activeCombatant,d.id)).map(d=>
+                              <button key={d.id} type="button" className="rounded border p-2 text-xs"
+                                disabled={!canPay(activeCombatant,1)}
+                                onClick={()=>dispatchBoardTransaction({id:'board:trance:'+(++pilotSequence.current),actorId:activeCombatant.id,actionId:d.id,targetIds:[]},boardStrikeGeometry())}>
+                                {d.source.name} (1◆)
+                              </button>)}
                             {ambientDartModes(activeCombatant).map(mode=>
                               <button key={mode} type="button" className="rounded border p-2 text-xs"
                                 disabled={!selectedTarget||selectedTarget.side===activeCombatant.side||!canPay(activeCombatant,1)}
