@@ -9,7 +9,7 @@ import {resolveSceneRoute,sceneExitIssue,combatCompletionFlag,combatVictoryRecor
 import {hubLeadAvailable,hubSegmentsSpent} from '../lib/campaigns/hubProgress';
 import {buyExpeditionSupply,refundExpeditionSupply} from '../lib/campaigns/sessionCommerce';
 import {useSessionCommerce} from './useSessionCommerce';
-import {canParticipate,projectSessionParty,bestChallengeActor} from '../lib/campaigns/challengeChecks';
+import {canParticipate,projectSessionParty,sessionChallengeActor} from '../lib/campaigns/challengeChecks';
 import {campaignStorage} from '../lib/campaigns/indexedSaveStorage';
 import {awardSessionMilestoneXp} from '../lib/campaigns/sessionMilestoneXp';
 import { EXPLORATION_TIME, dialogueMinutes, hotspotMinutes, sceneTravel, utilityCastMinutes, remainingLeadMinutes, type LeadTimeWindow } from '../lib/campaigns/explorationTime';
@@ -110,6 +110,7 @@ const EXPLORATION_ACTIVITIES: ExplorationActivity[] = [
   'Scout',
   'Avoid Notice',
   'Deception Initiative (GM)',
+  'Gladiator Performance Initiative',
   'Defend',
   'Investigate',
   'Search',
@@ -121,6 +122,7 @@ const EXPLORATION_ACTIVITIES: ExplorationActivity[] = [
 const EXPLORATION_ACTIVITY_HINTS: Record<ExplorationActivity, string> = {
   Scout: '+1 circ Initiative to whole party',
   'Avoid Notice': 'Roll Stealth for Init; start Hidden if >= enemy Perc DC',
+  'Gladiator Performance Initiative': 'Roll Performance only with Gladiator Dedication and confirmed spectators; otherwise Perception',
   'Deception Initiative (GM)': 'GM-approved deception at encounter start; roll Deception, without Avoid Notice benefits',
   Defend: 'Start combat Shield Raised (or Taking Cover)',
   Investigate: 'Free Round-0 Organized Play Recall Knowledge check',
@@ -457,22 +459,7 @@ function useSessionRunnerController({
   const isAutoBest = selectedPcId === 'auto';
   const activePc = party.find((p) => p.id === selectedPcId) ?? party[0];
 
-  const resolveSkillActor = (skill?: SkillKey, bgKeyword?: string): CharacterSheet | undefined => {
-    if (isAutoBest) {
-      if (skill) return bestChallengeActor(liveParty,skill);
-      if (bgKeyword) {
-        const kw = bgKeyword.toLowerCase();
-        const match = liveParty.filter(canParticipate).find((pc) =>
-          `${pc.background} ${pc.backgroundSummary} ${pc.personalHooks} ${pc.className}`
-            .toLowerCase()
-            .includes(kw)
-        );
-        if (match) return match;
-      }
-      return liveParty.find(canParticipate);
-    }
-    return liveParty.find(pc=>pc.id===activePc?.id&&canParticipate(pc));
-  };
+  const resolveSkillActor=(skill?:SkillKey,bgKeyword?:string)=>sessionChallengeActor(liveParty,activePc?.id,isAutoBest,skill,bgKeyword);
 
   const dialogueSpeakers=(opt:DialogueOption)=>availableDialogueSpeakers(opt,liveParty.filter(canParticipate),askedOptionIds,[...(campaign.choiceLog??[]),...storyChoices]);
   const dialogueCheck=(opt:DialogueOption)=>resolveDialogueCheck(opt,dialogueSpeakers(opt),selectedPcId);

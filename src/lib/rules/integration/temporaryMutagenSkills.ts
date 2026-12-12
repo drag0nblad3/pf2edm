@@ -1,6 +1,7 @@
 import type {CharacterSheet,Combatant,ConditionInstance,ConsumableItem,SkillKey} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
-import type {DegreeAdjustment} from '../resolution/checks';
+import {applyDegreeAdjustments,type DegreeAdjustment} from '../resolution/checks';
+import type {DegreeOfSuccess} from '../../../types/pf2e';
 import {ALL_SKILLS} from '../../pf2eRules';
 
 type Rank=0|2|4|6|8;
@@ -127,6 +128,11 @@ export function stagedChoiceSkillDegrees(conditions:readonly ConditionInstance[]
  if(rule.mode==='untrained')return [...(social.includes(skill)?[{source,from:'criticalFailure' as const,to:'failure' as const}]:[]),...(action==='recall-knowledge'?[{source,from:'failure' as const,to:'criticalFailure' as const}]:[])];
  return action==='recall-knowledge'?[{source,from:'criticalFailure',to:'failure'}]:[];
 }
+/** Apply the same source-owned degree adjustment to ordinary rolled skill
+ * outcomes in native and transitional board paths. Fixed totals stay separate. */
+export function temporaryMutagenRolledDegree(conditions:readonly ConditionInstance[],skill:string,action:string,degree:DegreeOfSuccess):DegreeOfSuccess{
+ return applyDegreeAdjustments(degree,stagedChoiceSkillDegrees(conditions,skill,action)).degree;
+}
 export function stagedChoiceWeaponAttackDrawbacks(conditions:readonly ConditionInstance[]):NumericModifier[]{
  const a=stagedChoiceEffect(conditions);
  return a?.rule.mode==='at-least-trained'?[{source:a.g.sourceId,type:'untyped',value:-2}]:[];
@@ -206,7 +212,4 @@ export function activationMutagenSkillOptions(item:ConsumableItem,actor:Combatan
  const lores=(actor.lores??[]).flatMap(l=>{const s=mutagenLoreSubject(l.name);return s?[{key:('lore:'+s) as TemporarySkillKey,label:l.name}]:[];});
  return [...skills,...lores].filter(s=>!!prepareTemporaryMutagenGrant(item,actor,s.key));
 }
-/** Coverage gate, not a UI override or default rank choice. The transaction
- * plumbing is ready, but do not spend a dose until remaining rank-sensitive
- * gameplay consumers and social degree outcomes are independently verified. */
-export const temporaryMutagenActivationIssue='Temporary skill choice activation awaits rank-sensitive action and social outcome verification.';
+

@@ -288,12 +288,13 @@ export function buildPuddlesDocksFlipMatTiles(): GridTile[] {
 
 const RAW_SPARRING_YARD_ENCOUNTER: CombatEncounterData = {
   id: 'enc-grand-lodge-sparring',
+  hasSpectators:true,
   title: 'Grand Lodge Swords-School Sparring Trial',
   subtitle: '24×32 Courtyard Flip-Mat · Bright Sunlit Arena, Raised Ring & Bleachers',
   severity: 'Low',
   xpReward: 40,
   description:
-    'Sunlight pours over the ivy-draped walls of the Grand Lodge training yard. Master of Swords Marcos Farabellus blows a brass whistle from the gallery as a padded training automaton and a Swords-School archer take positions for your squad’s opening Confirmation readiness trial.',
+    'Sunlight pours over the ivy-draped walls of the Grand Lodge training yard. Nonparticipating Pathfinder trainees watch from the bleachers without assisting either side. Master of Swords Marcos Farabellus blows a brass whistle from the gallery as a padded training automaton and a Swords-School archer take positions for your squad’s opening Confirmation readiness trial.',
   gridWidth: 24,
   gridHeight: 32,
   ambientLight: 'bright',

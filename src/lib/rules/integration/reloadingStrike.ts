@@ -2,7 +2,7 @@ import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionInstance,ActionRequest,EventResolution,Json,RandomSource,ReactionDecision,StateChange} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import type {MutationPort} from '../core/transactions';
-import {characterSourceRevision,classLevelFeatureRequirements} from '../../characterSourceFacts';
+import {ownsClassChoice} from '../imports/classChoiceAuthority';
 import {availableHands,weaponHands,weaponReady,weaponAttackHands} from '../../playerEquipmentRules';
 import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
 import {actionDisruption} from '../effects/conditionChecks';
@@ -18,10 +18,7 @@ export const RELOADING_STRIKE='actions:jSC5AYEfliOPpO3H';
 const source={id:RELOADING_STRIKE,kind:'feat',name:'Reloading Strike'} as const;
 export const reloadingStrikeDefinition:ActionDefinition={id:RELOADING_STRIKE,source,automation:'automated',traits:{action:[]},costs:[{id:RELOADING_STRIKE+':cost',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[{id:RELOADING_STRIKE+':resolve',type:'activity.reloading-strike',data:{}}]};
 export function hasReloadingStrike(actor:Combatant){
- const req=classLevelFeatureRequirements('Gunslinger',1)?.find(r=>r.sourceId==='class-features:LDqVxLKrwEqSegiu');
- if(!req||actor.side!=='pc'||actor.className!=='Gunslinger'||actor.level<1||characterSourceRevision!=='7d3884d3ef447afbb4434ec4d0802cceaa615ac7')return false;
- const prefix='class-edge:'+req.classId+':'+req.edge+':grant:';
- return !!actor.feats?.some(f=>f.id===prefix+RELOADING_STRIKE&&f.publishedFeatSourceId===RELOADING_STRIKE&&f.level===1&&f.actions===1)&&!!actor.feats?.some(f=>f.id===prefix+'class-features:a3pSIKkDVTvvNSRO'&&f.publishedFeatSourceId==='class-features:a3pSIKkDVTvvNSRO');
+ return actor.side==='pc'&&actor.className==='Gunslinger'&&!actor.masterCombatantId&&ownsClassChoice(actor,{className:'Gunslinger',level:1,parentId:'class-features:LDqVxLKrwEqSegiu',choiceId:'class-features:a3pSIKkDVTvvNSRO',action:{id:RELOADING_STRIKE,cost:1}});
 }
 function reloadEligible(actor:Combatant,rangedId:string){
  const ranged=actor.weapons.find(w=>w.id===rangedId);

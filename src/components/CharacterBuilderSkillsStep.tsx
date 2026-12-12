@@ -11,7 +11,7 @@ import { hasNativeAncestryFeat, ancestryFeatCantripOptions } from '../lib/ancest
 import { fixedHeritageFeats } from '../lib/ancestryHeritageRules';
 import { REVIEWED_GENERAL_FEATS } from '../lib/generalFeatSlots';
 import {assuranceSkill} from '../lib/rules/exploration/medicineFeats';
-import {loreAssuranceChoice,loreIdentity} from '../lib/rules/exploration/skillTrainingFeats';
+import {loreAssuranceChoice,loreIdentity,CRAFT_SPECIALTIES} from '../lib/rules/exploration/skillTrainingFeats';
 import { FeatBrowser } from './RulesBrowser';
 import type { CharacterBuilderViewContext } from './CharacterBuilder';
 
@@ -210,6 +210,12 @@ export function CharacterBuilderSkillsStep({context}: {context:CharacterBuilderV
                   <select value="" disabled={liveMods.int<1} onChange={e=>{if(e.target.value)handleAddCustomFeat('Skill Training ('+e.target.value+')');}} className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]">
                     <option value="">Select a skill</option>{ALL_SKILLS.filter(s=>(builderCtx.skills[s.key]??0)===0).map(s=><option key={s.key} value={s.label}>{s.label}</option>)}
                   </select>
+                </label>
+                <label className="block text-xs text-[#B4BAC6]">Specialty Crafting — choose a specialty (trained Crafting)
+                  <select value="" disabled={(builderCtx.skills.crafting??0)<2||draft.selectedFeats.some(f=>canonicalFeatName(f)==='specialty crafting')} onChange={e=>{if(e.target.value)handleAddCustomFeat('Specialty Crafting ('+e.target.value+')');}} className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]">
+                    <option value="">Select a specialty</option>{CRAFT_SPECIALTIES.map(s=><option key={s} value={s}>{s[0].toUpperCase()+s.slice(1)}</option>)}
+                  </select>
+                  <span className="block mt-1">Reviewed mundane gear receives its crafting bonus automatically; other projects remain manual.</span>
                 </label>
                 <p className="text-[11px] text-[#9CA3AF]">For Additional Lore, enter a specific field using the custom feat field (e.g. Additional Lore (Sailing)).</p>
                 <p className="text-[11px] text-[#9CA3AF]">Skill feat slots: {generalAudit.skillUsed} / {generalAudit.skillSlots.length} assigned (background grant separate).</p>

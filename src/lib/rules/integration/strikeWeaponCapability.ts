@@ -5,6 +5,7 @@ import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import type {StrikeGeometry} from './atomicStrike';
 import {reviewedWolfJaws} from './packAnimals';
 import {reviewedGrabWeapon} from './monsterGrab';
+import {publishedMixedManeuver} from './publishedManeuverSources';
 import {reviewedSedacthyTrident} from './sedacthy';
 import {reviewedClockworkHalberd} from './clockworkSoldier';
 import {isReviewedWispShock} from './wispAbilities';
@@ -12,7 +13,10 @@ import {GUARD_CROSSBOW_ID,reviewedGuardCrossbow} from './guardWeapons';
 import {publishedReloadBinding} from './publishedReloadStock';
 import {isPublishedPhysicalThrowId} from './physicalWeaponModes';
 import {isReviewedThrownWeaponId,reviewedCarriedThrow} from './dockhandBottle';
-import {supportedStrikeTraits,publishedRangedTraitAuthority,strikeDamageTypes} from './strikeTraitAdmission';
+import {lookupCreature} from '../../bestiary';
+import {publishedAffliction} from '../imports/publishedAfflictions';
+import {monsterSaveOwnershipIssue} from '../imports/monsterSaveModifiers';
+import {supportedStrikeTraits,publishedRangedTraitAuthority,strikeDamageTypes,samePublishedRangedWeapon} from './strikeTraitAdmission';
 import {meleeDamageContextSupported,hasMeleeDamageContextTrait} from './strikeDamageSource';
 import {criticalSpecializationSupported} from './criticalSpecialization';
 import {fixedStrikeRange} from '../combat/weaponRange';
@@ -27,8 +31,29 @@ import {authoredNpcAttackStock,validNpcThrownRange} from './npcAttackStock';
  * census. They depend only on the owner, weapon and encounter placement, not
  * on turn, target or reaction context. */
 export function strikeWeaponEffectIssue(a:Combatant,w:WeaponAttack,riderCovered=false):string|undefined{
+ if(publishedMixedManeuver(a,w)&&!riderCovered)return 'Additional on-hit effect not migrated';
  return w.attackEffects?.length&&!reviewedWolfJaws(a,w)&&!reviewedGrabWeapon(a,w)&&!reviewedRadialFollowupWeapon(a,w)&&!riderCovered?'On-hit effect not migrated':undefined;
 }
+/** A published injury poison on a physical Strike is settled by the separate
+ * reviewed affliction rider, not by the piercing damage packet. Admit the
+ * descriptor only for the exact pinned, untemplated weapon and placement. */
+function publishedInjuryPoisonTrait(a:Combatant,w:WeaponAttack,encounter:StrikeGeometry['encounter']):boolean{
+ const root=a.monsterSaveRoot;
+ if(a.side!=='enemy'||!root||monsterSaveOwnershipIssue(a)||w.isRanged||!Array.isArray(encounter.enemies))return false;
+ const b=publishedAffliction(root.parentId);
+ if(!b||b.review.definition.kind!=='poison'||!('strikeId' in b.source)||b.source.strikeId!==w.id)return false;
+ const placed=encounter.enemies.filter(e=>e.id===a.sourceEnemyId);
+ if(placed.length!==1||placed[0].compendiumId!==root.parentId||placed[0].appliedTemplate||
+    placed[0].level!==a.level||a.id!=='comb-en-'+placed[0].id+'-'+encounter.enemies.indexOf(placed[0]))return false;
+ const source=lookupCreature(root.parentId)?.strikes.filter(s=>s.id===w.id);
+ const owned=a.weapons.filter(s=>s.id===w.id), authored=placed[0].weapons.filter(s=>s.id===w.id);
+ const types=strikeDamageTypes(w);
+ return !!source&&source.length===1&&owned.length===1&&authored.length===1&&
+  source[0].traits.includes('poison')&&source[0].attackEffects.includes(b.source.slug)&&
+  !!types?.length&&types.every(t=>['piercing','slashing','bludgeoning'].includes(t))&&
+  samePublishedRangedWeapon(source[0],w)&&samePublishedRangedWeapon(source[0],owned[0])&&samePublishedRangedWeapon(source[0],authored[0]);
+}
+
 export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:StrikeGeometry['encounter'],finiteRuntime=false):string|undefined{
  if(hasStrikeSplash(w)){
   const splash=ownedStrikeSplash(a,w,encounter);
@@ -39,6 +64,7 @@ export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:Stri
  const concussive=concussiveAdmissionTraits(a,w);
  const parry=wieldedParryWeapon(a,w.id);
  let admitted=ordinaryStrikeAttachmentTraits(a,w,kickback.filter(t=>concussive.includes(t)&&!(ownedBluntShot(a,w)&&normalizeTraits([t],'weapon').inputs.some(v=>v.id==='ranged-trip'&&v.status==='recognized'))&&!(parry&&normalizeTraits([t],'weapon').inputs.some(v=>v.id==='parry'&&v.status==='recognized'))));
+ if(publishedInjuryPoisonTrait(a,w,encounter))admitted=admitted.filter(t=>!normalizeTraits([t],'weapon').inputs.some(v=>v.id==='poison'&&v.status==='recognized'));
  if(a.side==='enemy'&&w.isRanged&&normalizeTraits(w.traits,'weapon').inputs.some(t=>t.id==='thrown')&&!isReviewedThrownWeaponId(w.id)){
   const stock=authoredNpcAttackStock(a,w,encounter);
   if(stock==='finite'&&!finiteRuntime)return 'Explicit NPC attack stock requires finite settlement';
