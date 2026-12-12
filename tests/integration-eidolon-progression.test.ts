@@ -80,14 +80,15 @@ import {persistentRecoveryDC,settlePersistentRecovery} from '../src/lib/rules/in
  assert.equal(eidolonArmorAuthorityIssue(state,expected),undefined);
  assert.ok(eidolonArmorAuthorityIssue(state.map(a=>a.id===master.id?{...a,eidolonFeatureSourceId:CONSTRUCT_HEART}:a),expected));
  const ordinary=resolveEffectiveSave(eid,'fortitude').total;
+ const unowned={...eid,eidolonFeatureSourceId:undefined};
  for(const trait of ['death','disease','poison','spirit']){
-  assert.equal(resolveRolledEffectSave(eid,'fortitude',10,15,[trait]).total,ordinary+2);
+  assert.equal(resolveRolledEffectSave(eid,'fortitude',10,15,[trait]).total,resolveRolledEffectSave(unowned,'fortitude',10,15,[trait]).total+2);
   assert.equal(constructHeartSaveModifiers(master,[trait]).length,0);
  }
  assert.equal(resolveRolledEffectSave(eid,'fortitude',10,15,['mental']).total,ordinary);
  assert.equal(resolveRolledEffectSave(eid,'fortitude',10,15,[],[],['spirit']).total,ordinary);
  assert.equal(resolveRolledEffectSave(eid,'fortitude',10,15,[],[],[],{movement:{inflictedConditions:['Fatigued','Sickened']}}).total,ordinary+2);
- assert.equal(resolveRolledEffectSave(eid,'fortitude',10,15,['poison'],[{source:'other circumstance',type:'circumstance',value:3}]).total,ordinary+3);
+ assert.equal(resolveRolledEffectSave(eid,'fortitude',10,15,['poison'],[{source:'other circumstance',type:'circumstance',value:3}]).total,resolveRolledEffectSave(unowned,'fortitude',10,15,['poison'],[{source:'other circumstance',type:'circumstance',value:3}]).total);
  assert.equal(persistentRecoveryDC(eid,'bleed'),10);
  assert.equal(persistentRecoveryDC(eid,'fire'),15);
  assert.equal(persistentRecoveryDC(master,'bleed'),15);

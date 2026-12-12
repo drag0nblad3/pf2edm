@@ -804,6 +804,8 @@
       "src/lib/rules/integration/strikeDamage.ts, src/lib/rules/integration/skillDefenseEffects.ts and src/lib/rules/integration/spellChecks.ts: actual targeted damage/check/attack candidates",
       "src/lib/rules/integration/nativePrimitiveDamage.ts: signed target-scoped single-type damage before outcome scaling; existing typed bonus retained",
       "src/lib/rules/integration/encounterCheckpointState.ts: validate actual originating class choice and duration",
+      "src/lib/rules/integration/magusHybridDefenses.ts: live raised shield circumstance modifier for explicitly magical saves",
+      "src/lib/rules/exploration/untrainedImprovisation.ts: shared Keen Recollection check-only proficiency for actual Recall Knowledge",
       "src/lib/rules/integration/eidolonFeatures.ts: verified Construct Heart save bonus against explicit effect tags and inflicted conditions"
     ],
     "testCandidate": "tests/rules-effects.test.ts"
@@ -2188,5 +2190,18 @@
       "src/lib/rules/integration/primitiveDeathResponse.ts: native damage leaf continuation and receipt replay",
       "src/lib/rules/integration/primitiveSpellBinding.ts: compiled spell damage opts into shared death response"
     ]
+  },
+  {
+    "id": "defense.limited-target-effect-immunity",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/creatureImmunity.ts",
+      "symbol": "explicitEffectTraitImmunities"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/spellDisruption.ts: spellEffectImmunity supplies explicit single/multiple versus area target shape",
+      "src/lib/rules/integration/skillDefenseEffects.ts: createSkillDefenseHandler supplies fixed single-target action limit"
+    ],
+    "testCandidate": "tests/rules-effects-venom-damage.cases.ts"
   }
 ]
