@@ -4,7 +4,7 @@ import featLinks from '../data/compendium/feats-source-links.json';
 import {isDniFeat} from './compendium/contentDni';
 import {reviewedActionDedication,reviewedScoutDedication,reviewedMartialArtist,reviewedSentinelDedication} from './rules/imports/archetypeGrants';
 import {reviewedRecoveryDedication,ownsMedicDedication} from './rules/imports/archetypeRecovery';
-import {actionDedicationContext,applyArchetypeWeaponAcquisition,reviewedWeaponDedication,reviewedLoreDedication,applyArchetypeLoreAcquisition,applyMartialArtistAcquisition,applySentinelAcquisition} from './archetypeAdvancement';
+import {actionDedicationContext,applyArchetypeWeaponAcquisition,reviewedWeaponDedication,reviewedLoreDedication,applyArchetypeLoreAcquisition,applyMartialArtistAcquisition,applyArchetypeArmorAcquisition} from './archetypeAdvancement';
 import type { CharacterSheet, ImportedFeat, ProficiencyRank } from '../types/pf2e';
 import { classAdvancementEntitlements, type ClassAdvancementEntitlements } from './characterSourceFacts';
 import { fitsRestrictedSkill, isSkillSlotFeat, skillFeatSlots } from './generalFeatSlots';
@@ -228,7 +228,7 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
     const initial=parameter?applyAdvancementParameter(acquiredCharacter,feat,record):applyOwnedDedicationSkillFloors(acquiredCharacter);
     const weaponProjected=initial&&applyArchetypeWeaponAcquisition(character,initial,feat);
     const fistProjected=weaponProjected&&applyMartialArtistAcquisition(character,weaponProjected,feat);
-    const armorProjected=fistProjected&&applySentinelAcquisition(character,fistProjected,feat);
+    const armorProjected=fistProjected&&applyArchetypeArmorAcquisition(character,fistProjected,feat);
     const loreProjected=armorProjected&&applyArchetypeLoreAcquisition(character,armorProjected,feat);
     const next=loreProjected&& (feat.sourceId==='feats:AuIE19F9rY3YvXf6'?acquireArchetypeInnate(loreProjected,'magicalScholastics'):
       feat.sourceId==='feats:chmQgMamyaZX90Tc'?acquireArchetypeInnate(loreProjected,'magicalEdification'):loreProjected);

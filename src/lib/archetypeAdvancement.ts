@@ -5,7 +5,7 @@ import type {CharacterFilterContext} from './rulesFilter';
 import {classProficiencyFloor} from './characterSourceFacts';
 import {classGrantsShieldBlock} from './rules/imports/actionGrants';
 import {reviewedActionDedication,ownedArchetypeGrant,reviewedScoutDedication,reviewedMartialArtist,reviewedSentinelDedication} from './rules/imports/archetypeGrants';
-import {sentinelArmorRanks} from './reviewedArmorRanks';
+import {archetypeArmorRanks,sentinelArmorRanks} from './reviewedArmorRanks';
 import {reprojectVerifiedArmorRanks} from './inventoryArmor';
 import {nativeAncestryWeaponRank} from './ancestryFeatEffects';
 import {fighterWeaponRankInput} from './campaigns/classAdvancementChoices';
@@ -112,7 +112,12 @@ function sentinelPreview(pc:CharacterSheet,feat:CompendiumFeat){
  const ranks=sentinelArmorRanks(pc.className,pc.subclass,pc.level,[...pc.feats,{...candidate,slot:'Sentinel preview'}]);
  return ranks&&reprojectVerifiedArmorRanks(pc,ranks);
 }
-export function applySentinelAcquisition(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
+export function applyArchetypeArmorAcquisition(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
+ if(feat.sourceId==='feats:6sbuDCFHt89Uqykn'){
+  if(before.source!=='builder'||!ownedArchetypeGrant({...after,side:'pc'},'mountainSkin'))return;
+  const grants=archetypeArmorRanks(after.className,after.subclass,after.level,after.feats);
+  return grants&&reprojectVerifiedArmorRanks(after,grants);
+ }
  if(!reviewedSentinelDedication(feat))return after;
  if(!sentinelPreview(before,feat))return;
  const ranks=sentinelArmorRanks(after.className,after.subclass,after.level,after.feats);
