@@ -19,8 +19,8 @@ The sections overlap and must not be summed. A registration or implementation is
 | Native primitive factory modules | 21 |
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
-| Basic combat factory registration names | 49 |
-| Rules modules indexed for reuse review | 714 |
+| Basic combat factory registration names | 50 |
+| Rules modules indexed for reuse review | 715 |
 
 ## Native spell operation bindings
 
@@ -133,6 +133,7 @@ Basic combat factory registrations from [src/lib/rules/integration/basicCombatRe
 - `createCircleHandler`
 - `createCombatRepairHandler`
 - `createCommanderTacticHandler`
+- `createConditionInteractHandler`
 - `createConditionTransitionHandler`
 - `createConditionTreatmentHandler`
 - `createConsecutiveStrideHandler`
@@ -710,6 +711,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/compiledRegeneration.ts](../src/lib/rules/integration/compiledRegeneration.ts)
 - [src/lib/rules/integration/compiledSustainTemporaryHp.ts](../src/lib/rules/integration/compiledSustainTemporaryHp.ts)
 - [src/lib/rules/integration/conditionDependencies.ts](../src/lib/rules/integration/conditionDependencies.ts)
+- [src/lib/rules/integration/conditionInteractRecovery.ts](../src/lib/rules/integration/conditionInteractRecovery.ts)
 - [src/lib/rules/integration/conditionRecoveryActions.ts](../src/lib/rules/integration/conditionRecoveryActions.ts)
 - [src/lib/rules/integration/conditionRecurringHealing.ts](../src/lib/rules/integration/conditionRecurringHealing.ts)
 - [src/lib/rules/integration/conditionTransitionDefinitions.ts](../src/lib/rules/integration/conditionTransitionDefinitions.ts)
