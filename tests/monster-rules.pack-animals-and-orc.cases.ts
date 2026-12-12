@@ -237,3 +237,17 @@ for(const [name,trait,acBonus,save,saveBonus] of [
  assert.equal(stackModifiers(monsterOriginDefenseModifiers({...defender,monsterSaveRoot:undefined},'ac',[trait])).total,0);
  if(trait==='unholy')assert.equal(resolveEffectSave(defender,save,[trait],[],[]).total,resolveEffectSave(defender,save,[],[],[]).total);
 }
+
+for(const name of ['Kobold Scout','Kobold Trapper']){
+ const defender={...defenseActor(name),x:2,y:1,zFt:0};
+ const attacker={...guardTarget,x:1,y:1,zFt:0,traits:[]};
+ assert.ok(defender.monsterSaveRoot,name);
+ assert.equal(getEffectiveAC(defender,attacker,[attacker,defender],packTiles,{ranged:false,trapAttack:true}).ac-getEffectiveAC(defender,attacker,[attacker,defender],packTiles,{ranged:false}).ac,1,name);
+ assert.equal(resolveEffectSave(defender,'reflex',['trap']).total-resolveEffectSave(defender,'reflex',[]).total,1,name);
+ assert.equal(resolveEffectSave(defender,'will',['trap'],[{source:'other',type:'circumstance',value:2}]).total-resolveEffectSave(defender,'will',[],[{source:'other',type:'circumstance',value:2}]).total,0);
+}
+const vishkanya=defenseActor('Vishkanya Infiltrator');
+assert.ok(vishkanya.monsterSaveRoot);
+assert.equal(resolveEffectSave(vishkanya,'fortitude',['poison']).total-resolveEffectSave(vishkanya,'fortitude',[]).total,2);
+assert.equal(resolveEffectSave(vishkanya,'will',['poison']).total-resolveEffectSave(vishkanya,'will',[]).total,0);
+assert.equal(resolveEffectSave(vishkanya,'fortitude',[],[],['poison']).total-resolveEffectSave(vishkanya,'fortitude',[]).total,0);
