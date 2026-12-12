@@ -1077,7 +1077,10 @@
       "src/lib/rules/exploration/ropeClimb.ts: ropeClimbPlan binds owned accessible 50-ft rope, fixed anchor or published grappling hook and short authored drop; resolveRopeAnchor uses the native check resolver",
       "src/lib/campaigns/infiltrationSkillChecks.ts: rollChaseApproach composes the secret anchor and authored Athletics Climb",
       "src/components/ChaseSubsystem.tsx: settles public climb or revealed anchor failure via ordinary chase points, preserving the secured anchor for a public Hero Point reroll",
-      "Scope: authored short rope climbs only; generic tactical Climb and taller falls remain unbound"
+      "src/lib/rules/combat/movementTraversal.ts: reviewedClimbSpeed combines owned speed sources for tactical reachability and traversal",
+      "src/lib/rules/integration/specialMovementChecks.ts: acquired Climb Speed uses the same native movement budget without a check",
+      "src/lib/rules/integration/movementEntryConsequences.ts: controlled descent bypasses fall damage",
+      "Scope: authored rope climbs and tactical fixed-speed Climb; taller rope falls and terrain-dependent alternative speeds remain limited"
     ]
   },
   {

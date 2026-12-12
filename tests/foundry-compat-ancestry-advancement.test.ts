@@ -74,3 +74,14 @@ if(targeting.ok){
  assert.equal(exhausted?.usable,false);
 }
 console.log('Ranked ancestry innate acquisition and daily resource admission passed');
+
+import {projectOwnedAncestryVision} from '../src/lib/ancestryFeatSlots';
+const eye={...classifyImportedFeat('Nightvision Adaptation','Ancestry',1),slot:'Ancestry Feat 1'};
+assert.equal(projectOwnedAncestryVision('Android','Artisan Android',[eye],1,'normal'),'darkvision');
+assert.equal(projectOwnedAncestryVision('Android','Artisan Android',[{...eye,publishedFeatSourceId:undefined,sourceLink:undefined}],1,'normal'),'normal');
+assert.equal(projectOwnedAncestryVision('Human','Versatile Human',[eye],1,'normal'),'normal');
+const gloom={...classifyImportedFeat('Gloomseer','Ancestry',1),slot:'Ancestry Feat 1'};
+const dark={...classifyImportedFeat('Darkseer','Ancestry',5),slot:'Ancestry Feat 5'};
+assert.equal(projectOwnedAncestryVision('Human','Versatile Human',[gloom,dark],4,'normal'),'low-light');
+assert.equal(projectOwnedAncestryVision('Human','Versatile Human',[gloom,dark],5,'normal'),'darkvision');
+assert.equal(projectOwnedAncestryVision('Human','Versatile Human',[dark],5,'normal'),'normal');
