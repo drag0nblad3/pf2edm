@@ -13,7 +13,11 @@ const fanDancer={id:'feats:KXPPwGmoKsMa6Ytg',name:'Fan Dancer Dedication',level:
 const pathfinderAgent={id:'feats:QnB5ArlO4wlRXQ2E',name:'Pathfinder Agent Dedication',level:2};
 const lastwall={id:'feats:bWYnjNa2RknMoibg',name:'Lastwall Sentry Dedication',level:2};
 const undeadSlayer={id:'feats:pPA2YF6Dal0PClWA',name:'Undead Slayer Dedication',level:2};
+const privateer={id:'feats:VKpPMt0W3eVGnjB3',name:'Undersea Privateer Dedication',level:2};
 const grants={
+ trainedSwimmer:{root:privateer,feat:{id:'feats:w7qyBwVzAAL1ORDd',name:'Trained Swimmer',level:4}},
+ fastSwimmer:{root:privateer,feat:{id:'feats:JyXNe9gV7LVHIjxz',name:'Fast Swimmer',level:4}},
+ clingingClimber:{root:{id:'feats:I5hzE0XT2BsjatS3',name:'Vampire Dedication',level:2},feat:{id:'feats:RL4GrJ2vTrdJuzW1',name:'Clinging Climber',level:4}},
  lastwall:{feat:lastwall},
  nonlethalTakedown:{root:lastwall,feat:{id:'feats:k5C1WNuYQ4u7nSHt',name:'Nonlethal Takedown',level:4}},
  familiarFoe:{root:lastwall,feat:{id:'feats:0UzxiSrTfVs0jvBa',name:'Familiar Foe',level:4}},

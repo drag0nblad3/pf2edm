@@ -55,3 +55,28 @@ for(const level of [1,7,15] as const){
   assert.equal(dispatchCombatAction(initialCombatantSnapshot([owner,invalid]),request,0,geometry,{next:()=>0.5}).snapshot.revision,0);
  }
 }
+
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
+import {reviewedClimbSpeed} from '../src/lib/rules/combat/movementTraversal';
+{
+ const root=classifyImportedFeat('Undersea Privateer Dedication','Archetype',2);
+ const trained=classifyImportedFeat('Trained Swimmer','Archetype',4);
+ const fast=classifyImportedFeat('Fast Swimmer','Archetype',4);
+ const pc:Combatant={...actor,side:'pc',level:4,monsterSaveRoot:undefined,sourceEnemyId:undefined,feats:[root,trained],conditions:[]};
+ assert.equal(reviewedSwimSpeed(pc),15);
+ assert.equal(movementAllowanceFt(pc,[pc],'swim'),15);
+ assert.equal(computeReachableCells(pc,encounter,tileMap,[pc],'swim').get('3,0')?.cost,15);
+ assert.equal(computeReachableCells(pc,encounter,tileMap,[pc],'swim').has('4,0'),false);
+ const quick={...pc,feats:[root,trained,fast]};
+ assert.equal(reviewedSwimSpeed(quick),20);
+ assert.equal(computeReachableCells(quick,encounter,tileMap,[quick],'swim').get('4,0')?.cost,20);
+ for(const feats of [[trained,fast],[root,fast],[root,trained,trained,fast]])assert.equal(reviewedSwimSpeed({...pc,feats}),undefined);
+ assert.equal(reviewedSwimSpeed({...quick,level:3}),undefined);
+ const vampire=classifyImportedFeat('Vampire Dedication','Archetype',2),clinging=classifyImportedFeat('Clinging Climber','Archetype',4);
+ const climber={...pc,feats:[vampire,clinging]};
+ assert.equal(reviewedClimbSpeed(climber),15);
+ assert.equal(movementAllowanceFt(climber,[climber],'climb'),15);
+ assert.equal(reviewedClimbSpeed({...climber,feats:[clinging]}),undefined);
+ assert.equal(reviewedClimbSpeed({...climber,level:3}),undefined);
+}
