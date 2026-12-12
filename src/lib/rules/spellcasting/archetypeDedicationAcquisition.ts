@@ -1,4 +1,5 @@
-import type {CharacterSheet,ImportedFeat,ProficiencyRank,SkillKey,SpellcasterProfile} from '../../../types/pf2e';
+import {standardPsiChoices} from './archetypePsychic';
+import type {AttributeKey,SpellEntry,CharacterSheet,ImportedFeat,ProficiencyRank,SkillKey,SpellcasterProfile} from '../../../types/pf2e';
 import {findDedication,CLERIC_DEDICATION_DEITIES,type DedicationOption,type SpellTradition} from '../../../data/archetypes/dedications';
 import {isDniCompendiumFeat} from '../../compendium/contentDni';
 import {lookupCompendiumFeat,type CompendiumFeat} from '../../pf2eRulesCompendium';
@@ -12,12 +13,12 @@ const roots:Readonly<Record<string,string>>={
  'Magus Dedication':'feats:TxKWgxor49xntDlU','Sorcerer Dedication':'feats:5UQagWB13Z8xR5Z6',
  'Wizard Dedication':'feats:oQ6EZRFXbHWCx08C',
  'Cleric Dedication':'feats:smCDaPlpRDA47xjK','Oracle Dedication':'feats:OUNj8nXTHwGcEdlh',
- 'Witch Dedication':'feats:y0vdu6DGhKKElmE6',
+ 'Witch Dedication':'feats:y0vdu6DGhKKElmE6','Psychic Dedication':'feats:OW3W2vMARiojda7e',
 };
 export function reviewedCastingDedication(feat:CompendiumFeat){
  return !!feat.sourceId&&roots[feat.n]===feat.sourceId&&feat.l===2&&!isDniCompendiumFeat(feat);
 }
-type Choice={label:string;option?:DedicationOption;skills:SkillKey[];tradition:SpellTradition;sanctification?:CharacterSheet['sanctification']};
+type Choice={label:string;option?:DedicationOption;skills:SkillKey[];tradition:SpellTradition;sanctification?:CharacterSheet['sanctification'];ability?:AttributeKey;psi?:SpellEntry};
 function choices(pc:CharacterSheet,feat:CompendiumFeat,settling=false):Choice[]{
  if(!reviewedCastingDedication(feat)||pc.source!=='builder'||pc.level<2)return [];
  const def=findDedication(feat.n),sc=def?.spellcasting;
@@ -49,8 +50,12 @@ function choices(pc:CharacterSheet,feat:CompendiumFeat,settling=false):Choice[]{
    if(index===fixed.length){
     for(const sanctification of sanctifications){
      if(sanctification&&pc.sanctification&&pc.sanctification!=='None'&&sanctification!=='None'&&sanctification!==pc.sanctification)continue;
-     const label=[option&&def.option?def.option.label+': '+option.name:'Arcane spellbook',sanctification?'Sanctification: '+sanctification:undefined,picks.length?'Skills: '+picks.join(', '):undefined].filter(Boolean).join(' · ');
-     result.push({label,option,skills:picks,tradition,sanctification});
+     const psis:readonly (SpellEntry|undefined)[]=feat.n==='Psychic Dedication'&&option?standardPsiChoices(option.name,pc.level):[undefined];
+     const abilities:readonly (AttributeKey|undefined)[]=feat.n==='Psychic Dedication'?(['int','cha'] as const).filter(a=>pc.attributes[a]>=2):[undefined];
+     for(const psi of psis)for(const ability of abilities){
+     const label=[option&&def.option?def.option.label+': '+option.name:'Arcane spellbook',sanctification?'Sanctification: '+sanctification:undefined,ability?'Ability: '+ability:undefined,psi?'Psi cantrip: '+psi.name:undefined,picks.length?'Skills: '+picks.join(', '):undefined].filter(Boolean).join(' · ');
+     result.push({label,option,skills:picks,tradition,sanctification,ability,psi});
+     }
     }
     return;
    }
@@ -74,13 +79,13 @@ export function acquireCastingDedication(pc:CharacterSheet,feat:CompendiumFeat,r
  if(!picked||!def||record.name!==feat.n||record.category!=='Archetype'||record.level!==pc.level||!record.slot||record.publishedFeatSourceId!==feat.sourceId||
   lookupCompendiumFeat(feat.n)?.sourceId!==feat.sourceId)return;
  const ranks=Object.fromEntries(Object.entries(pc.skills).map(([key,value])=>[key,value.profRank])) as Record<SkillKey,ProficiencyRank>;
- const resolved=resolveDedications({className:pc.className,level:pc.level,feats:[{name:feat.n,level:pc.level}],baseSkillRanks:ranks,attributes:pc.attributes,classArmorRank:2,owned:new Set(),hasFamiliar:false,hasSlotSpellcasting:pc.spellcasters.some(s=>Object.values(s.slotsMax).some(Boolean)),choices:{[feat.n]:{option:picked.option?.name,skills:picked.skills,tradition:picked.tradition}},cantripPool:()=>[]});
+ const resolved=resolveDedications({className:pc.className,level:pc.level,feats:[{name:feat.n,level:pc.level}],baseSkillRanks:ranks,attributes:pc.attributes,classArmorRank:2,owned:new Set(),hasFamiliar:false,hasSlotSpellcasting:pc.spellcasters.some(s=>Object.values(s.slotsMax).some(Boolean)),choices:{[feat.n]:{option:picked.option?.name,skills:picked.skills,tradition:picked.tradition,ability:picked.ability}},cantripPool:()=>[]});
  const applied=resolved.applied[0],casting=resolved.spellcasting[0];
  if(!applied||applied.blocked||!casting||applied.skillPicks.length!==picked.skills.length||applied.skillPicks.some(p=>p.defaulted)||casting.tradition!==picked.tradition)return;
  const rank=Math.max(2,...pc.spellcasters.map(s=>s.proficiencyRank??0)) as ProficiencyRank;
  const stat=(s:SpellcasterProfile):SpellcasterProfile=>({...s,proficiencyRank:rank,attackBonus:pc.attributes[s.ability]+pc.level+rank,spellDC:10+pc.attributes[s.ability]+pc.level+rank});
- const caster=stat({name:def.name+' ('+casting.tradition[0].toUpperCase()+casting.tradition.slice(1)+')',castingSource:'archetype',archetypeDedicationSourceId:feat.sourceId,archetypeCantripAcquisition:true,
-  tradition:casting.tradition,castingType:casting.castingType,ability:casting.ability,proficiencyRank:rank,attackBonus:0,spellDC:0,slotsMax:{},slotsUsed:{},spells:[],
+ const caster=stat({name:def.name+' ('+casting.tradition[0].toUpperCase()+casting.tradition.slice(1)+')',castingSource:'archetype',archetypeDedicationSourceId:feat.sourceId,...(picked.psi?{}:{archetypeCantripAcquisition:true as const}),
+  tradition:casting.tradition,castingType:casting.castingType,ability:casting.ability,proficiencyRank:rank,attackBonus:0,spellDC:0,slotsMax:{},slotsUsed:{},spells:picked.psi?[picked.psi]:[],
   ...(casting.castingType==='prepared'?{preparationAccess:'known' as const,preparedCantrips:[]}: {})});
  const skills={...pc.skills};
  for(const key of Object.keys(skills) as SkillKey[]){
