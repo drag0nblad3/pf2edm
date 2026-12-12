@@ -42,3 +42,6 @@ export function skillOutcomeContributions(owner:SkillOwner,action:string,skill:s
  return {degreeAdjustments:[...applicable.flatMap(r=>r.degreeAdjustments??[]),...stagedChoiceSkillDegrees(owner.conditions??owner.persistentConditions??[],skill,action)],
   extraCriticalFacts:Math.max(0,...applicable.map(r=>r.extraCriticalFacts&&rank!>=r.extraCriticalFacts.minimumRank?r.extraCriticalFacts.count:0))};
 }
+
+// Read-only reporting view of the same rules consumed by skillOutcomeContributions.
+export {rules as skillOutcomeRuleBindings};
