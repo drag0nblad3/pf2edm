@@ -94,5 +94,5 @@ for(const session of sessions.filter(s=>s.sessionNumber<=through)){
  report.sessions.push({number:session.sessionNumber,id:session.id,title:session.title,level:session.levelRange.min,partySource:usable?'continuous-route-entry':'isolated-saved-plan',party:party.map(pc=>({id:pc.id,level:pc.level,hp:pc.currentHp})),route:routeReport,combat,skillResults});
  console.error('Session '+session.sessionNumber+' level '+session.levelRange.min+': route '+routeReport.status+', '+combat.length+' encounters, '+combat.flatMap(c=>c.runs).filter(r=>r.status==='victory').length+' native victories');
 }
-console.log(JSON.stringify(report,null,2));
+console.log(JSON.stringify(args.includes('--summary')?{scope:report.scope,summary:report.summary,routeBlock:journeyBlock}:report,null,2));
 if(args.includes('--strict')&&(report.summary.routeBlocked||report.summary.routeNotReached||report.summary.blocked||report.summary.limit||report.summary.defeat||report.summary.notRun||report.summary.skillBlocked||report.summary.hazardSearchBlocked))process.exitCode=1;
