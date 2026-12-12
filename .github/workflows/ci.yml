@@ -670,37 +670,49 @@ jobs:
     - uses: oven-sh/setup-bun@v2
     - name: 'archetype-acquisition: fresh worktree'
       if: ${{ !cancelled() && needs.changes.outputs.run_archetype_acquisition == 'true' }}
-      run: git reset -q --hard && git clean -ffdxq
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/archetype-acquisition"
     - name: 'archetype-acquisition: bun install --frozen-lockfile'
       id: archetype_acquisition_1
       if: ${{ !cancelled() && needs.changes.outputs.run_archetype_acquisition == 'true' && true }}
       run: bun install --frozen-lockfile
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/archetype-acquisition
     - name: 'archetype-acquisition: bun tests/archetype-rules.test.ts'
       id: archetype_acquisition_2
       if: ${{ !cancelled() && needs.changes.outputs.run_archetype_acquisition == 'true' && steps.archetype_acquisition_1.outcome != 'failure' }}
       run: bun tests/archetype-rules.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/archetype-acquisition
     - name: 'archetype-acquisition: bun tests/class-feats.test.ts'
       id: archetype_acquisition_3
       if: ${{ !cancelled() && needs.changes.outputs.run_archetype_acquisition == 'true' && steps.archetype_acquisition_1.outcome != 'failure' && steps.archetype_acquisition_2.outcome != 'failure' }}
       run: bun tests/class-feats.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/archetype-acquisition
     - name: 'archetype-acquisition: bun tests/archetype-dedications.test.ts'
       id: archetype_acquisition_4
       if: ${{ !cancelled() && needs.changes.outputs.run_archetype_acquisition == 'true' && steps.archetype_acquisition_1.outcome != 'failure' && steps.archetype_acquisition_2.outcome != 'failure' && steps.archetype_acquisition_3.outcome != 'failure' }}
       run: bun tests/archetype-dedications.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/archetype-acquisition
     - name: 'atomic-strike: fresh worktree'
       if: ${{ !cancelled() && needs.changes.outputs.run_atomic_strike == 'true' }}
-      run: git reset -q --hard && git clean -ffdxq
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/atomic-strike"
     - name: 'atomic-strike: bun tests/rules-atomic-strike.test.ts'
       id: atomic_strike_1
       if: ${{ !cancelled() && needs.changes.outputs.run_atomic_strike == 'true' && true }}
       run: bun tests/rules-atomic-strike.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/atomic-strike
     - name: 'reviewed-action-baseline: fresh worktree'
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_action_baseline == 'true' }}
-      run: git reset -q --hard && git clean -ffdxq
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/reviewed-action-baseline"
     - name: 'reviewed-action-baseline: bun install --frozen-lockfile'
       id: reviewed_action_baseline_1
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_action_baseline == 'true' && true }}
       run: bun install --frozen-lockfile
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-action-baseline
       timeout-minutes: 25
     - name: 'reviewed-action-baseline: Native action and checkpoint regression'
       id: reviewed_action_baseline_2
@@ -708,6 +720,8 @@ jobs:
       run: |
         bun tests/rules-combat-damage.test.ts
         bun tests/automatic-integration-checkpoint.test.mjs
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-action-baseline
       timeout-minutes: 25
     - name: 'reviewed-action-baseline: Standalone effects, strikes and ownership'
       id: reviewed_action_baseline_3
@@ -718,6 +732,8 @@ jobs:
         bun tests/rules-foundry-compiled-effects.test.ts
         bun tests/integration-monster-ownership-review.test.mjs
         bun tests/integration-worn-ownership-review.test.mjs
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-action-baseline
       timeout-minutes: 25
     - name: 'reviewed-action-baseline: Standalone exact-source casting and ownership evidence'
       id: reviewed_action_baseline_4
@@ -725,154 +741,208 @@ jobs:
       run: |
         bun tests/integration-source-evidence.test.ts "$RUNNER_TEMP/source-evidence.json"
         node -e 'const e=require(process.argv[1]); if(e.blockedScopes.some(x=>x.scope==="published-direct-save-spell-transaction")||e.observations.some(x=>x.code.startsWith("monster-")||x.code.startsWith("worn-"))) throw Error("Published casting or ownership regression"); console.log("No blocked reviewed direct-save rank routes or known ownership gaps.")' "$RUNNER_TEMP/source-evidence.json"
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-action-baseline
       timeout-minutes: 25
     - name: 'reviewed-action-baseline: Typecheck standalone pilot runs'
       id: reviewed_action_baseline_5
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_action_baseline == 'true' && steps.reviewed_action_baseline_1.outcome != 'failure' && steps.reviewed_action_baseline_2.outcome != 'failure' && steps.reviewed_action_baseline_3.outcome != 'failure' && steps.reviewed_action_baseline_4.outcome != 'failure' && (!((github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'push' && github.ref == 'refs/heads/main'))) }}
       run: bun run lint
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-action-baseline
       timeout-minutes: 25
     - name: 'reviewed-action-baseline: Build standalone action pilot'
       id: reviewed_action_baseline_6
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_action_baseline == 'true' && steps.reviewed_action_baseline_1.outcome != 'failure' && steps.reviewed_action_baseline_2.outcome != 'failure' && steps.reviewed_action_baseline_3.outcome != 'failure' && steps.reviewed_action_baseline_4.outcome != 'failure' && steps.reviewed_action_baseline_5.outcome != 'failure' && (!((github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'push' && github.ref == 'refs/heads/main'))) }}
       run: bun run build
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-action-baseline
       timeout-minutes: 25
     - name: 'reviewed-doctrine-ranks: fresh worktree'
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_doctrine_ranks == 'true' }}
-      run: git reset -q --hard && git clean -ffdxq
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/reviewed-doctrine-ranks"
     - name: 'reviewed-doctrine-ranks: bun tests/integration-doctrine-ranks.test.ts'
       id: reviewed_doctrine_ranks_1
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_doctrine_ranks == 'true' && true }}
       run: bun tests/integration-doctrine-ranks.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-doctrine-ranks
       timeout-minutes: 15
     - name: 'reviewed-doctrine-shield: fresh worktree'
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_doctrine_shield == 'true' }}
-      run: git reset -q --hard && git clean -ffdxq
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/reviewed-doctrine-shield"
     - name: 'reviewed-doctrine-shield: bun tests/integration-doctrine-shield.test.ts'
       id: reviewed_doctrine_shield_1
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_doctrine_shield == 'true' && true }}
       run: bun tests/integration-doctrine-shield.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-doctrine-shield
       timeout-minutes: 15
     - name: 'reviewed-eidolon: fresh worktree'
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_eidolon == 'true' }}
-      run: git reset -q --hard && git clean -ffdxq
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/reviewed-eidolon"
     - name: 'reviewed-eidolon: integration-eidolon-armor.test.ts'
       id: reviewed_eidolon_1
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_eidolon == 'true' && true }}
       run: bun tests/integration-eidolon-armor.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-eidolon
       timeout-minutes: 30
     - name: 'reviewed-eidolon: integration-eidolon-acquisition.test.ts'
       id: reviewed_eidolon_2
       if: ${{ needs.changes.outputs.run_reviewed_eidolon == 'true' && (!cancelled()) }}
       run: bun tests/integration-eidolon-acquisition.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-eidolon
       timeout-minutes: 30
     - name: 'reviewed-eidolon: integration-eidolon-progression.test.ts'
       id: reviewed_eidolon_3
       if: ${{ needs.changes.outputs.run_reviewed_eidolon == 'true' && (!cancelled()) }}
       run: bun tests/integration-eidolon-progression.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-eidolon
       timeout-minutes: 30
     - name: 'reviewed-eidolon: integration-eidolon-resilient.test.ts'
       id: reviewed_eidolon_4
       if: ${{ needs.changes.outputs.run_reviewed_eidolon == 'true' && (!cancelled()) }}
       run: bun tests/integration-eidolon-resilient.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-eidolon
       timeout-minutes: 30
     - name: 'reviewed-eidolon: rules-worn-save-ownership.test.ts'
       id: reviewed_eidolon_5
       if: ${{ needs.changes.outputs.run_reviewed_eidolon == 'true' && (!cancelled()) }}
       run: bun tests/rules-worn-save-ownership.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-eidolon
       timeout-minutes: 30
     - name: 'reviewed-eidolon: integration-eidolon-skills.test.ts'
       id: reviewed_eidolon_6
       if: ${{ needs.changes.outputs.run_reviewed_eidolon == 'true' && (!cancelled()) }}
       run: bun tests/integration-eidolon-skills.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-eidolon
       timeout-minutes: 30
     - name: 'reviewed-eidolon: integration-eidolon-weapons.test.ts'
       id: reviewed_eidolon_7
       if: ${{ needs.changes.outputs.run_reviewed_eidolon == 'true' && (!cancelled()) }}
       run: bun tests/integration-eidolon-weapons.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-eidolon
       timeout-minutes: 30
     - name: 'reviewed-eidolon: integration-eidolon-handwraps.test.ts'
       id: reviewed_eidolon_8
       if: ${{ needs.changes.outputs.run_reviewed_eidolon == 'true' && (!cancelled()) }}
       run: bun tests/integration-eidolon-handwraps.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-eidolon
       timeout-minutes: 30
     - name: 'reviewed-investment-budget: fresh worktree'
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_investment_budget == 'true' }}
-      run: git reset -q --hard && git clean -ffdxq
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/reviewed-investment-budget"
     - name: 'reviewed-investment-budget: bun tests/integration-investment-budget.test.ts'
       id: reviewed_investment_budget_1
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_investment_budget == 'true' && true }}
       run: bun tests/integration-investment-budget.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-investment-budget
       timeout-minutes: 15
     - name: 'reviewed-investment-budget: bun tests/integration-eidolon-handwraps.test.ts'
       id: reviewed_investment_budget_2
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_investment_budget == 'true' && steps.reviewed_investment_budget_1.outcome != 'failure' }}
       run: bun tests/integration-eidolon-handwraps.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-investment-budget
       timeout-minutes: 15
     - name: 'reviewed-investment-budget: bun tests/integration-eidolon-weapons.test.ts'
       id: reviewed_investment_budget_3
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_investment_budget == 'true' && steps.reviewed_investment_budget_1.outcome != 'failure' && steps.reviewed_investment_budget_2.outcome != 'failure' }}
       run: bun tests/integration-eidolon-weapons.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-investment-budget
       timeout-minutes: 15
     - name: 'reviewed-investment-budget: bun tests/integration-eidolon-skills.test.ts'
       id: reviewed_investment_budget_4
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_investment_budget == 'true' && steps.reviewed_investment_budget_1.outcome != 'failure' && steps.reviewed_investment_budget_2.outcome != 'failure' && steps.reviewed_investment_budget_3.outcome != 'failure' }}
       run: bun tests/integration-eidolon-skills.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-investment-budget
       timeout-minutes: 15
     - name: 'reviewed-investment-budget: bun tests/rules-worn-save-ownership.test.ts'
       id: reviewed_investment_budget_5
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_investment_budget == 'true' && steps.reviewed_investment_budget_1.outcome != 'failure' && steps.reviewed_investment_budget_2.outcome != 'failure' && steps.reviewed_investment_budget_3.outcome != 'failure' && steps.reviewed_investment_budget_4.outcome != 'failure' }}
       run: bun tests/rules-worn-save-ownership.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-investment-budget
       timeout-minutes: 15
     - name: 'reviewed-linked-equipment-combined: fresh worktree'
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_linked_equipment_combined == 'true' }}
-      run: git reset -q --hard && git clean -ffdxq
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/reviewed-linked-equipment-combined"
     - name: 'reviewed-linked-equipment-combined: bun tests/integration-linked-equipment-authority.test.ts'
       id: reviewed_linked_equipment_combined_1
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_linked_equipment_combined == 'true' && true }}
       run: bun tests/integration-linked-equipment-authority.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-linked-equipment-combined
       timeout-minutes: 15
     - name: 'reviewed-linked-equipment-combined: bun tests/integration-investment-budget.test.ts'
       id: reviewed_linked_equipment_combined_2
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_linked_equipment_combined == 'true' && steps.reviewed_linked_equipment_combined_1.outcome != 'failure' }}
       run: bun tests/integration-investment-budget.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-linked-equipment-combined
       timeout-minutes: 15
     - name: 'reviewed-linked-equipment-combined: Standalone integration-eidolon-handwraps.test.ts'
       id: reviewed_linked_equipment_combined_3
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_linked_equipment_combined == 'true' && steps.reviewed_linked_equipment_combined_1.outcome != 'failure' && steps.reviewed_linked_equipment_combined_2.outcome != 'failure' && (!(github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))) }}
       run: bun tests/integration-eidolon-handwraps.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-linked-equipment-combined
       timeout-minutes: 15
     - name: 'reviewed-linked-equipment-combined: Standalone integration-eidolon-weapons.test.ts'
       id: reviewed_linked_equipment_combined_4
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_linked_equipment_combined == 'true' && steps.reviewed_linked_equipment_combined_1.outcome != 'failure' && steps.reviewed_linked_equipment_combined_2.outcome != 'failure' && steps.reviewed_linked_equipment_combined_3.outcome != 'failure' && (!(github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))) }}
       run: bun tests/integration-eidolon-weapons.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-linked-equipment-combined
       timeout-minutes: 15
     - name: 'reviewed-linked-equipment-combined: Standalone integration-eidolon-skills.test.ts'
       id: reviewed_linked_equipment_combined_5
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_linked_equipment_combined == 'true' && steps.reviewed_linked_equipment_combined_1.outcome != 'failure' && steps.reviewed_linked_equipment_combined_2.outcome != 'failure' && steps.reviewed_linked_equipment_combined_3.outcome != 'failure' && steps.reviewed_linked_equipment_combined_4.outcome != 'failure' && (!(github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))) }}
       run: bun tests/integration-eidolon-skills.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-linked-equipment-combined
       timeout-minutes: 15
     - name: 'reviewed-linked-equipment-combined: Standalone integration-eidolon-resilient.test.ts'
       id: reviewed_linked_equipment_combined_6
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_linked_equipment_combined == 'true' && steps.reviewed_linked_equipment_combined_1.outcome != 'failure' && steps.reviewed_linked_equipment_combined_2.outcome != 'failure' && steps.reviewed_linked_equipment_combined_3.outcome != 'failure' && steps.reviewed_linked_equipment_combined_4.outcome != 'failure' && steps.reviewed_linked_equipment_combined_5.outcome != 'failure' && (!(github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))) }}
       run: bun tests/integration-eidolon-resilient.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-linked-equipment-combined
       timeout-minutes: 15
     - name: 'reviewed-linked-equipment-combined: Standalone integration-eidolon-armor.test.ts'
       id: reviewed_linked_equipment_combined_7
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_linked_equipment_combined == 'true' && steps.reviewed_linked_equipment_combined_1.outcome != 'failure' && steps.reviewed_linked_equipment_combined_2.outcome != 'failure' && steps.reviewed_linked_equipment_combined_3.outcome != 'failure' && steps.reviewed_linked_equipment_combined_4.outcome != 'failure' && steps.reviewed_linked_equipment_combined_5.outcome != 'failure' && steps.reviewed_linked_equipment_combined_6.outcome != 'failure' && (!(github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))) }}
       run: bun tests/integration-eidolon-armor.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-linked-equipment-combined
       timeout-minutes: 15
     - name: 'reviewed-linked-equipment-combined: Standalone rules-worn-save-ownership.test.ts'
       id: reviewed_linked_equipment_combined_8
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_linked_equipment_combined == 'true' && steps.reviewed_linked_equipment_combined_1.outcome != 'failure' && steps.reviewed_linked_equipment_combined_2.outcome != 'failure' && steps.reviewed_linked_equipment_combined_3.outcome != 'failure' && steps.reviewed_linked_equipment_combined_4.outcome != 'failure' && steps.reviewed_linked_equipment_combined_5.outcome != 'failure' && steps.reviewed_linked_equipment_combined_6.outcome != 'failure' && steps.reviewed_linked_equipment_combined_7.outcome != 'failure' && (!(github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))) }}
       run: bun tests/rules-worn-save-ownership.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-linked-equipment-combined
       timeout-minutes: 15
     - name: 'rules-core: fresh worktree'
       if: ${{ !cancelled() && needs.changes.outputs.run_rules_core == 'true' }}
-      run: git reset -q --hard && git clean -ffdxq
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/rules-core"
     - name: 'rules-core: bun tests/rules-core.test.ts'
       id: rules_core_1
       if: ${{ !cancelled() && needs.changes.outputs.run_rules_core == 'true' && true }}
       run: bun tests/rules-core.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/rules-core
   regressions-2:
     name: regressions 2 (ancestry-low-level, compiler-runtime-baseline, foundry-unified-compiler, native-item-runtime-shadow, restricted-spell-pools, reviewed-shield-acquisition, rules-numerics, source-size, weapon-parry)
     if: needs.changes.outputs.run_compiler_runtime_baseline == 'true' || needs.changes.outputs.run_foundry_unified_compiler == 'true' || needs.changes.outputs.run_reviewed_shield_acquisition == 'true' || needs.changes.outputs.run_rules_numerics == 'true' || needs.changes.outputs.run_restricted_spell_pools == 'true' || needs.changes.outputs.run_native_item_runtime_shadow == 'true' || needs.changes.outputs.run_ancestry_low_level == 'true' || needs.changes.outputs.run_weapon_parry == 'true' || needs.changes.outputs.run_source_size == 'true'
@@ -887,90 +957,121 @@ jobs:
     - uses: oven-sh/setup-bun@v2
     - name: 'ancestry-low-level: fresh worktree'
       if: ${{ !cancelled() && needs.changes.outputs.run_ancestry_low_level == 'true' }}
-      run: git reset -q --hard && git clean -ffdxq
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/ancestry-low-level"
     - name: 'ancestry-low-level: bun scripts/build-ancestry-catalog.mjs --check'
       id: ancestry_low_level_1
       if: ${{ !cancelled() && needs.changes.outputs.run_ancestry_low_level == 'true' && true }}
       run: bun scripts/build-ancestry-catalog.mjs --check
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/ancestry-low-level
       timeout-minutes: 10
     - name: 'ancestry-low-level: bun scripts/build-ancestry-natural-strikes.mjs --check'
       id: ancestry_low_level_2
       if: ${{ !cancelled() && needs.changes.outputs.run_ancestry_low_level == 'true' && steps.ancestry_low_level_1.outcome != 'failure' }}
       run: bun scripts/build-ancestry-natural-strikes.mjs --check
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/ancestry-low-level
       timeout-minutes: 10
     - name: 'ancestry-low-level: bun scripts/build-heritage-passives.mjs --check'
       id: ancestry_low_level_3
       if: ${{ !cancelled() && needs.changes.outputs.run_ancestry_low_level == 'true' && steps.ancestry_low_level_1.outcome != 'failure' && steps.ancestry_low_level_2.outcome != 'failure' }}
       run: bun scripts/build-heritage-passives.mjs --check
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/ancestry-low-level
       timeout-minutes: 10
     - name: 'ancestry-low-level: bun tests/ancestry-archive-catalog.test.ts'
       id: ancestry_low_level_4
       if: ${{ !cancelled() && needs.changes.outputs.run_ancestry_low_level == 'true' && steps.ancestry_low_level_1.outcome != 'failure' && steps.ancestry_low_level_2.outcome != 'failure' && steps.ancestry_low_level_3.outcome != 'failure' }}
       run: bun tests/ancestry-archive-catalog.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/ancestry-low-level
       timeout-minutes: 10
     - name: 'ancestry-low-level: bun tests/ancestry-passive-batch.test.ts'
       id: ancestry_low_level_5
       if: ${{ !cancelled() && needs.changes.outputs.run_ancestry_low_level == 'true' && steps.ancestry_low_level_1.outcome != 'failure' && steps.ancestry_low_level_2.outcome != 'failure' && steps.ancestry_low_level_3.outcome != 'failure' && steps.ancestry_low_level_4.outcome != 'failure' }}
       run: bun tests/ancestry-passive-batch.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/ancestry-low-level
       timeout-minutes: 10
     - name: 'ancestry-low-level: bun tests/foundry-compat-fixed-ancestry-lore.test.ts'
       id: ancestry_low_level_6
       if: ${{ !cancelled() && needs.changes.outputs.run_ancestry_low_level == 'true' && steps.ancestry_low_level_1.outcome != 'failure' && steps.ancestry_low_level_2.outcome != 'failure' && steps.ancestry_low_level_3.outcome != 'failure' && steps.ancestry_low_level_4.outcome != 'failure' && steps.ancestry_low_level_5.outcome != 'failure' }}
       run: bun tests/foundry-compat-fixed-ancestry-lore.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/ancestry-low-level
       timeout-minutes: 10
     - name: 'ancestry-low-level: bun tests/level1-ancestry-rules.test.ts'
       id: ancestry_low_level_7
       if: ${{ !cancelled() && needs.changes.outputs.run_ancestry_low_level == 'true' && steps.ancestry_low_level_1.outcome != 'failure' && steps.ancestry_low_level_2.outcome != 'failure' && steps.ancestry_low_level_3.outcome != 'failure' && steps.ancestry_low_level_4.outcome != 'failure' && steps.ancestry_low_level_5.outcome != 'failure' && steps.ancestry_low_level_6.outcome != 'failure' }}
       run: bun tests/level1-ancestry-rules.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/ancestry-low-level
       timeout-minutes: 10
     - name: 'ancestry-low-level: bun test tests/player-verification/goblin-song.test.ts tests/player-verification'
       id: ancestry_low_level_8
       if: ${{ !cancelled() && needs.changes.outputs.run_ancestry_low_level == 'true' && steps.ancestry_low_level_1.outcome != 'failure' && steps.ancestry_low_level_2.outcome != 'failure' && steps.ancestry_low_level_3.outcome != 'failure' && steps.ancestry_low_level_4.outcome != 'failure' && steps.ancestry_low_level_5.outcome != 'failure' && steps.ancestry_low_level_6.outcome != 'failure' && steps.ancestry_low_level_7.outcome != 'failure' }}
       run: bun test tests/player-verification/goblin-song.test.ts tests/player-verification/catfolk-dance.test.ts tests/player-verification/grasping-reach.test.ts tests/player-verification/scamper.test.ts tests/player-verification/cringe.test.ts tests/player-verification/titan-slinger.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/ancestry-low-level
       timeout-minutes: 10
     - name: 'ancestry-low-level: bun tests/class-feats.test.ts'
       id: ancestry_low_level_9
       if: ${{ !cancelled() && needs.changes.outputs.run_ancestry_low_level == 'true' && steps.ancestry_low_level_1.outcome != 'failure' && steps.ancestry_low_level_2.outcome != 'failure' && steps.ancestry_low_level_3.outcome != 'failure' && steps.ancestry_low_level_4.outcome != 'failure' && steps.ancestry_low_level_5.outcome != 'failure' && steps.ancestry_low_level_6.outcome != 'failure' && steps.ancestry_low_level_7.outcome != 'failure' && steps.ancestry_low_level_8.outcome != 'failure' }}
       run: bun tests/class-feats.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/ancestry-low-level
       timeout-minutes: 10
     - name: 'ancestry-low-level: bun test tests/rest-tracking.test.ts'
       id: ancestry_low_level_10
       if: ${{ !cancelled() && needs.changes.outputs.run_ancestry_low_level == 'true' && steps.ancestry_low_level_1.outcome != 'failure' && steps.ancestry_low_level_2.outcome != 'failure' && steps.ancestry_low_level_3.outcome != 'failure' && steps.ancestry_low_level_4.outcome != 'failure' && steps.ancestry_low_level_5.outcome != 'failure' && steps.ancestry_low_level_6.outcome != 'failure' && steps.ancestry_low_level_7.outcome != 'failure' && steps.ancestry_low_level_8.outcome != 'failure' && steps.ancestry_low_level_9.outcome != 'failure' }}
       run: bun test tests/rest-tracking.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/ancestry-low-level
       timeout-minutes: 10
     - name: 'ancestry-low-level: bun tests/rules-effects-lifecycle.test.ts'
       id: ancestry_low_level_11
       if: ${{ !cancelled() && needs.changes.outputs.run_ancestry_low_level == 'true' && steps.ancestry_low_level_1.outcome != 'failure' && steps.ancestry_low_level_2.outcome != 'failure' && steps.ancestry_low_level_3.outcome != 'failure' && steps.ancestry_low_level_4.outcome != 'failure' && steps.ancestry_low_level_5.outcome != 'failure' && steps.ancestry_low_level_6.outcome != 'failure' && steps.ancestry_low_level_7.outcome != 'failure' && steps.ancestry_low_level_8.outcome != 'failure' && steps.ancestry_low_level_9.outcome != 'failure' && steps.ancestry_low_level_10.outcome != 'failure' }}
       run: bun tests/rules-effects-lifecycle.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/ancestry-low-level
       timeout-minutes: 10
     - name: 'ancestry-low-level: bun tests/bestiary-runtime.test.ts'
       id: ancestry_low_level_12
       if: ${{ !cancelled() && needs.changes.outputs.run_ancestry_low_level == 'true' && steps.ancestry_low_level_1.outcome != 'failure' && steps.ancestry_low_level_2.outcome != 'failure' && steps.ancestry_low_level_3.outcome != 'failure' && steps.ancestry_low_level_4.outcome != 'failure' && steps.ancestry_low_level_5.outcome != 'failure' && steps.ancestry_low_level_6.outcome != 'failure' && steps.ancestry_low_level_7.outcome != 'failure' && steps.ancestry_low_level_8.outcome != 'failure' && steps.ancestry_low_level_9.outcome != 'failure' && steps.ancestry_low_level_10.outcome != 'failure' && steps.ancestry_low_level_11.outcome != 'failure' && (github.event_name == 'workflow_dispatch') }}
       run: bun tests/bestiary-runtime.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/ancestry-low-level
       timeout-minutes: 10
     - name: 'ancestry-low-level: bun tests/rules-combat-damage.test.ts'
       id: ancestry_low_level_13
       if: ${{ !cancelled() && needs.changes.outputs.run_ancestry_low_level == 'true' && steps.ancestry_low_level_1.outcome != 'failure' && steps.ancestry_low_level_2.outcome != 'failure' && steps.ancestry_low_level_3.outcome != 'failure' && steps.ancestry_low_level_4.outcome != 'failure' && steps.ancestry_low_level_5.outcome != 'failure' && steps.ancestry_low_level_6.outcome != 'failure' && steps.ancestry_low_level_7.outcome != 'failure' && steps.ancestry_low_level_8.outcome != 'failure' && steps.ancestry_low_level_9.outcome != 'failure' && steps.ancestry_low_level_10.outcome != 'failure' && steps.ancestry_low_level_11.outcome != 'failure' && steps.ancestry_low_level_12.outcome != 'failure' }}
       run: bun tests/rules-combat-damage.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/ancestry-low-level
       timeout-minutes: 10
     - name: 'ancestry-low-level: bun tests/rules-dying-state.test.ts'
       id: ancestry_low_level_14
       if: ${{ !cancelled() && needs.changes.outputs.run_ancestry_low_level == 'true' && steps.ancestry_low_level_1.outcome != 'failure' && steps.ancestry_low_level_2.outcome != 'failure' && steps.ancestry_low_level_3.outcome != 'failure' && steps.ancestry_low_level_4.outcome != 'failure' && steps.ancestry_low_level_5.outcome != 'failure' && steps.ancestry_low_level_6.outcome != 'failure' && steps.ancestry_low_level_7.outcome != 'failure' && steps.ancestry_low_level_8.outcome != 'failure' && steps.ancestry_low_level_9.outcome != 'failure' && steps.ancestry_low_level_10.outcome != 'failure' && steps.ancestry_low_level_11.outcome != 'failure' && steps.ancestry_low_level_12.outcome != 'failure' && steps.ancestry_low_level_13.outcome != 'failure' && (github.event_name == 'workflow_dispatch') }}
       run: bun tests/rules-dying-state.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/ancestry-low-level
       timeout-minutes: 10
     - name: 'ancestry-low-level: bun tests/rules-atomic-strike.test.ts'
       id: ancestry_low_level_15
       if: ${{ !cancelled() && needs.changes.outputs.run_ancestry_low_level == 'true' && steps.ancestry_low_level_1.outcome != 'failure' && steps.ancestry_low_level_2.outcome != 'failure' && steps.ancestry_low_level_3.outcome != 'failure' && steps.ancestry_low_level_4.outcome != 'failure' && steps.ancestry_low_level_5.outcome != 'failure' && steps.ancestry_low_level_6.outcome != 'failure' && steps.ancestry_low_level_7.outcome != 'failure' && steps.ancestry_low_level_8.outcome != 'failure' && steps.ancestry_low_level_9.outcome != 'failure' && steps.ancestry_low_level_10.outcome != 'failure' && steps.ancestry_low_level_11.outcome != 'failure' && steps.ancestry_low_level_12.outcome != 'failure' && steps.ancestry_low_level_13.outcome != 'failure' && steps.ancestry_low_level_14.outcome != 'failure' && (github.event_name == 'workflow_dispatch') }}
       run: bun tests/rules-atomic-strike.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/ancestry-low-level
       timeout-minutes: 10
     - name: 'compiler-runtime-baseline: fresh worktree'
       if: ${{ !cancelled() && needs.changes.outputs.run_compiler_runtime_baseline == 'true' }}
-      run: git reset -q --hard && git clean -ffdxq
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/compiler-runtime-baseline"
     - name: 'compiler-runtime-baseline: bun install --frozen-lockfile'
       id: compiler_runtime_baseline_1
       if: ${{ !cancelled() && needs.changes.outputs.run_compiler_runtime_baseline == 'true' && true }}
       run: bun install --frozen-lockfile
       env:
+        RUNNER_TEMP: ${{ runner.temp }}/compiler-runtime-baseline
         NODE_OPTIONS: --max-old-space-size=6144
       timeout-minutes: 30
     - name: 'compiler-runtime-baseline: Record tested revision and enforce source-size budget'
@@ -980,6 +1081,7 @@ jobs:
         echo "Tested checkout: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
         node scripts/audit-source-size.mjs --check
       env:
+        RUNNER_TEMP: ${{ runner.temp }}/compiler-runtime-baseline
         NODE_OPTIONS: --max-old-space-size=6144
       timeout-minutes: 30
     - name: 'compiler-runtime-baseline: Focused worker draft regressions (not merge evidence)'
@@ -989,6 +1091,7 @@ jobs:
         echo "Verification tier: focused draft; full review gates deferred" >> "$GITHUB_STEP_SUMMARY"
         bash scripts/run-foundry-worker-regressions.sh "$WORKER_BRANCH"
       env:
+        RUNNER_TEMP: ${{ runner.temp }}/compiler-runtime-baseline
         NODE_OPTIONS: --max-old-space-size=6144
         WORKER_BRANCH: ${{ github.head_ref }}
       timeout-minutes: 30
@@ -998,6 +1101,7 @@ jobs:
       run: |
         echo "Verification tier: full compiler/runtime gate" >> "$GITHUB_STEP_SUMMARY"
       env:
+        RUNNER_TEMP: ${{ runner.temp }}/compiler-runtime-baseline
         NODE_OPTIONS: --max-old-space-size=6144
       timeout-minutes: 30
     - name: 'compiler-runtime-baseline: Check CI tier routing policy'
@@ -1005,6 +1109,7 @@ jobs:
       if: ${{ !cancelled() && needs.changes.outputs.run_compiler_runtime_baseline == 'true' && steps.compiler_runtime_baseline_1.outcome != 'failure' && steps.compiler_runtime_baseline_2.outcome != 'failure' && steps.compiler_runtime_baseline_3.outcome != 'failure' && steps.compiler_runtime_baseline_4.outcome != 'failure' }}
       run: node --test tests/foundry-ci-policy.test.mjs
       env:
+        RUNNER_TEMP: ${{ runner.temp }}/compiler-runtime-baseline
         NODE_OPTIONS: --max-old-space-size=6144
       timeout-minutes: 30
     - name: 'compiler-runtime-baseline: Exact checked-out compiler/runtime contract'
@@ -1021,6 +1126,7 @@ jobs:
         bun tests/rules-core.test.ts
         FOUNDRY_FULL_ARCHIVE=1 node --test tests/foundry-content-automation.test.mjs tests/foundry-unified-compiler.test.mjs tests/integration-compiler-crosscheck.test.mjs
       env:
+        RUNNER_TEMP: ${{ runner.temp }}/compiler-runtime-baseline
         NODE_OPTIONS: --max-old-space-size=6144
       timeout-minutes: 30
     - name: 'compiler-runtime-baseline: Foundry compatibility worker regression fixtures'
@@ -1039,6 +1145,7 @@ jobs:
           done
         fi
       env:
+        RUNNER_TEMP: ${{ runner.temp }}/compiler-runtime-baseline
         NODE_OPTIONS: --max-old-space-size=6144
       timeout-minutes: 30
     - name: 'compiler-runtime-baseline: Independent archive reconciliation and published-source shadow'
@@ -1049,6 +1156,7 @@ jobs:
         node scripts/integration-compiler-crosscheck.mjs "$RUNNER_TEMP/unified.json" "$RUNNER_TEMP/crosscheck.json"
         bun tests/automatic-integration-published-shadow.test.mjs "$RUNNER_TEMP/unified.json"
       env:
+        RUNNER_TEMP: ${{ runner.temp }}/compiler-runtime-baseline
         NODE_OPTIONS: --max-old-space-size=6144
       timeout-minutes: 30
     - name: 'compiler-runtime-baseline: Existing native ownership and transactions'
@@ -1066,31 +1174,36 @@ jobs:
         fi
         bun run build
       env:
+        RUNNER_TEMP: ${{ runner.temp }}/compiler-runtime-baseline
         NODE_OPTIONS: --max-old-space-size=6144
       timeout-minutes: 30
     - name: 'foundry-unified-compiler: fresh worktree'
       if: ${{ !cancelled() && needs.changes.outputs.run_foundry_unified_compiler == 'true' }}
-      run: git reset -q --hard && git clean -ffdxq
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/foundry-unified-compiler"
     - name: 'foundry-unified-compiler: node --test tests/foundry-unified-compiler.test.mjs'
       id: foundry_unified_compiler_1
       if: ${{ !cancelled() && needs.changes.outputs.run_foundry_unified_compiler == 'true' && true }}
       run: node --test tests/foundry-unified-compiler.test.mjs
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/foundry-unified-compiler
       timeout-minutes: 20
     - name: 'foundry-unified-compiler: FOUNDRY_FULL_ARCHIVE=1 node --test tests/foundry-unified-compiler.test.mjs'
       id: foundry_unified_compiler_2
       if: ${{ !cancelled() && needs.changes.outputs.run_foundry_unified_compiler == 'true' && steps.foundry_unified_compiler_1.outcome != 'failure' }}
       run: FOUNDRY_FULL_ARCHIVE=1 node --test tests/foundry-unified-compiler.test.mjs
       env:
+        RUNNER_TEMP: ${{ runner.temp }}/foundry-unified-compiler
         NODE_OPTIONS: --max-old-space-size=6144
       timeout-minutes: 20
     - name: 'native-item-runtime-shadow: fresh worktree'
       if: ${{ !cancelled() && needs.changes.outputs.run_native_item_runtime_shadow == 'true' }}
-      run: git reset -q --hard && git clean -ffdxq
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/native-item-runtime-shadow"
     - name: 'native-item-runtime-shadow: bun install --frozen-lockfile'
       id: native_item_runtime_shadow_1
       if: ${{ !cancelled() && needs.changes.outputs.run_native_item_runtime_shadow == 'true' && true }}
       run: bun install --frozen-lockfile
       env:
+        RUNNER_TEMP: ${{ runner.temp }}/native-item-runtime-shadow
         NODE_OPTIONS: --max-old-space-size=6144
       timeout-minutes: 25
     - name: 'native-item-runtime-shadow: node scripts/build-passive-composition.mjs --out "$RUNNER_TEMP/passive-compositi'
@@ -1098,6 +1211,7 @@ jobs:
       if: ${{ !cancelled() && needs.changes.outputs.run_native_item_runtime_shadow == 'true' && steps.native_item_runtime_shadow_1.outcome != 'failure' }}
       run: node scripts/build-passive-composition.mjs --out "$RUNNER_TEMP/passive-composition.json"
       env:
+        RUNNER_TEMP: ${{ runner.temp }}/native-item-runtime-shadow
         NODE_OPTIONS: --max-old-space-size=6144
       timeout-minutes: 25
     - name: 'native-item-runtime-shadow: bun tests/automatic-integration-item-runtime-shadow.test.mjs "$RUNNER_TEMP/passi'
@@ -1105,6 +1219,7 @@ jobs:
       if: ${{ !cancelled() && needs.changes.outputs.run_native_item_runtime_shadow == 'true' && steps.native_item_runtime_shadow_1.outcome != 'failure' && steps.native_item_runtime_shadow_2.outcome != 'failure' }}
       run: bun tests/automatic-integration-item-runtime-shadow.test.mjs "$RUNNER_TEMP/passive-composition.json"
       env:
+        RUNNER_TEMP: ${{ runner.temp }}/native-item-runtime-shadow
         NODE_OPTIONS: --max-old-space-size=6144
       timeout-minutes: 25
     - name: 'native-item-runtime-shadow: Typecheck standalone pilot runs'
@@ -1112,91 +1227,120 @@ jobs:
       if: ${{ !cancelled() && needs.changes.outputs.run_native_item_runtime_shadow == 'true' && steps.native_item_runtime_shadow_1.outcome != 'failure' && steps.native_item_runtime_shadow_2.outcome != 'failure' && steps.native_item_runtime_shadow_3.outcome != 'failure' && (!((github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'push' && github.ref == 'refs/heads/main'))) }}
       run: bun run lint
       env:
+        RUNNER_TEMP: ${{ runner.temp }}/native-item-runtime-shadow
         NODE_OPTIONS: --max-old-space-size=6144
       timeout-minutes: 25
     - name: 'restricted-spell-pools: fresh worktree'
       if: ${{ !cancelled() && needs.changes.outputs.run_restricted_spell_pools == 'true' }}
-      run: git reset -q --hard && git clean -ffdxq
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/restricted-spell-pools"
     - name: 'restricted-spell-pools: bun install --frozen-lockfile'
       id: restricted_spell_pools_1
       if: ${{ !cancelled() && needs.changes.outputs.run_restricted_spell_pools == 'true' && true }}
       run: bun install --frozen-lockfile
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/restricted-spell-pools
       timeout-minutes: 20
     - name: 'restricted-spell-pools: bun tests/rules-restricted-spell-pools.test.ts'
       id: restricted_spell_pools_2
       if: ${{ !cancelled() && needs.changes.outputs.run_restricted_spell_pools == 'true' && steps.restricted_spell_pools_1.outcome != 'failure' }}
       run: bun tests/rules-restricted-spell-pools.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/restricted-spell-pools
       timeout-minutes: 20
     - name: 'restricted-spell-pools: bun tests/combined-campaign-acquisitions.test.ts'
       id: restricted_spell_pools_3
       if: ${{ !cancelled() && needs.changes.outputs.run_restricted_spell_pools == 'true' && steps.restricted_spell_pools_1.outcome != 'failure' && steps.restricted_spell_pools_2.outcome != 'failure' }}
       run: bun tests/combined-campaign-acquisitions.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/restricted-spell-pools
       timeout-minutes: 20
     - name: 'restricted-spell-pools: bun tests/rules-restricted-spell-selection.test.tsx'
       id: restricted_spell_pools_4
       if: ${{ !cancelled() && needs.changes.outputs.run_restricted_spell_pools == 'true' && steps.restricted_spell_pools_1.outcome != 'failure' && steps.restricted_spell_pools_2.outcome != 'failure' && steps.restricted_spell_pools_3.outcome != 'failure' }}
       run: bun tests/rules-restricted-spell-selection.test.tsx
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/restricted-spell-pools
       timeout-minutes: 20
     - name: 'restricted-spell-pools: node tests/rules-restricted-spell-sources.test.mjs'
       id: restricted_spell_pools_5
       if: ${{ !cancelled() && needs.changes.outputs.run_restricted_spell_pools == 'true' && steps.restricted_spell_pools_1.outcome != 'failure' && steps.restricted_spell_pools_2.outcome != 'failure' && steps.restricted_spell_pools_3.outcome != 'failure' && steps.restricted_spell_pools_4.outcome != 'failure' }}
       run: node tests/rules-restricted-spell-sources.test.mjs
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/restricted-spell-pools
       timeout-minutes: 20
     - name: 'restricted-spell-pools: bun run lint'
       id: restricted_spell_pools_6
       if: ${{ !cancelled() && needs.changes.outputs.run_restricted_spell_pools == 'true' && steps.restricted_spell_pools_1.outcome != 'failure' && steps.restricted_spell_pools_2.outcome != 'failure' && steps.restricted_spell_pools_3.outcome != 'failure' && steps.restricted_spell_pools_4.outcome != 'failure' && steps.restricted_spell_pools_5.outcome != 'failure' }}
       run: bun run lint
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/restricted-spell-pools
       timeout-minutes: 20
     - name: 'reviewed-shield-acquisition: fresh worktree'
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_shield_acquisition == 'true' }}
-      run: git reset -q --hard && git clean -ffdxq
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/reviewed-shield-acquisition"
     - name: 'reviewed-shield-acquisition: bun tests/integration-class-grants.test.ts'
       id: reviewed_shield_acquisition_1
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_shield_acquisition == 'true' && true }}
       run: bun tests/integration-class-grants.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-shield-acquisition
       timeout-minutes: 15
     - name: 'reviewed-shield-acquisition: bun tests/integration-shield-class-acquisition.test.ts'
       id: reviewed_shield_acquisition_2
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_shield_acquisition == 'true' && steps.reviewed_shield_acquisition_1.outcome != 'failure' }}
       run: bun tests/integration-shield-class-acquisition.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-shield-acquisition
       timeout-minutes: 15
     - name: 'reviewed-shield-acquisition: node --test tests/agent-e-reaction-triggers.test.mjs'
       id: reviewed_shield_acquisition_3
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_shield_acquisition == 'true' && steps.reviewed_shield_acquisition_1.outcome != 'failure' && steps.reviewed_shield_acquisition_2.outcome != 'failure' }}
       run: node --test tests/agent-e-reaction-triggers.test.mjs
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-shield-acquisition
       timeout-minutes: 15
     - name: 'rules-numerics: fresh worktree'
       if: ${{ !cancelled() && needs.changes.outputs.run_rules_numerics == 'true' }}
-      run: git reset -q --hard && git clean -ffdxq
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/rules-numerics"
     - name: 'rules-numerics: bun tests/rules-numerics.test.ts'
       id: rules_numerics_1
       if: ${{ !cancelled() && needs.changes.outputs.run_rules_numerics == 'true' && true }}
       run: bun tests/rules-numerics.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/rules-numerics
       timeout-minutes: 5
     - name: 'source-size: fresh worktree'
       if: ${{ !cancelled() && needs.changes.outputs.run_source_size == 'true' }}
-      run: git reset -q --hard && git clean -ffdxq
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/source-size"
     - name: 'source-size: node scripts/audit-source-size.mjs --check'
       id: source_size_1
       if: ${{ !cancelled() && needs.changes.outputs.run_source_size == 'true' && true }}
       run: node scripts/audit-source-size.mjs --check
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/source-size
     - name: 'weapon-parry: fresh worktree'
       if: ${{ !cancelled() && needs.changes.outputs.run_weapon_parry == 'true' }}
-      run: git reset -q --hard && git clean -ffdxq
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/weapon-parry"
     - name: 'weapon-parry: bun tests/weapon-parry.test.ts'
       id: weapon_parry_1
       if: ${{ !cancelled() && needs.changes.outputs.run_weapon_parry == 'true' && true }}
       run: bun tests/weapon-parry.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/weapon-parry
       timeout-minutes: 5
     - name: 'weapon-parry: bun install --frozen-lockfile'
       id: weapon_parry_2
       if: ${{ !cancelled() && needs.changes.outputs.run_weapon_parry == 'true' && steps.weapon_parry_1.outcome != 'failure' }}
       run: bun install --frozen-lockfile
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/weapon-parry
       timeout-minutes: 5
     - name: 'weapon-parry: bun tests/weapon-parry-native.test.ts'
       id: weapon_parry_3
       if: ${{ !cancelled() && needs.changes.outputs.run_weapon_parry == 'true' && steps.weapon_parry_1.outcome != 'failure' && steps.weapon_parry_2.outcome != 'failure' }}
       run: bun tests/weapon-parry-native.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/weapon-parry
       timeout-minutes: 5
   regressions-3:
     name: regressions 3 (agent-f-importer, monster-save-ownership, native-magic-shield-iwr, owned-item-set-projection, passive-derived-speed-pilot, ported-rules, published-initiative-pilot, reviewed-general-feat-acquisition, reviewed-imported-doctrine, rules-core-integration)
@@ -1212,71 +1356,96 @@ jobs:
     - uses: oven-sh/setup-bun@v2
     - name: 'agent-f-importer: fresh worktree'
       if: ${{ !cancelled() && needs.changes.outputs.run_agent_f_importer == 'true' }}
-      run: git reset -q --hard && git clean -ffdxq
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/agent-f-importer"
     - name: 'agent-f-importer: node --test tests/foundry-rule-sources.test.mjs tests/foundry-rule-preflight.tes'
       id: agent_f_importer_1
       if: ${{ !cancelled() && needs.changes.outputs.run_agent_f_importer == 'true' && true }}
       run: node --test tests/foundry-rule-sources.test.mjs tests/foundry-rule-preflight.test.mjs tests/foundry-source-references.test.mjs
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/agent-f-importer
       timeout-minutes: 5
     - name: 'agent-f-importer: node --check scripts/audit-foundry-rule-references.mjs'
       id: agent_f_importer_2
       if: ${{ !cancelled() && needs.changes.outputs.run_agent_f_importer == 'true' && steps.agent_f_importer_1.outcome != 'failure' }}
       run: node --check scripts/audit-foundry-rule-references.mjs
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/agent-f-importer
       timeout-minutes: 5
     - name: 'monster-save-ownership: fresh worktree'
       if: ${{ !cancelled() && needs.changes.outputs.run_monster_save_ownership == 'true' }}
-      run: git reset -q --hard && git clean -ffdxq
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/monster-save-ownership"
     - name: 'monster-save-ownership: bun install --frozen-lockfile'
       id: monster_save_ownership_1
       if: ${{ !cancelled() && needs.changes.outputs.run_monster_save_ownership == 'true' && true }}
       run: bun install --frozen-lockfile
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/monster-save-ownership
     - name: 'monster-save-ownership: bun run lint'
       id: monster_save_ownership_2
       if: ${{ !cancelled() && needs.changes.outputs.run_monster_save_ownership == 'true' && steps.monster_save_ownership_1.outcome != 'failure' }}
       run: bun run lint
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/monster-save-ownership
     - name: 'monster-save-ownership: bun tests/bestiary-runtime.test.ts'
       id: monster_save_ownership_3
       if: ${{ !cancelled() && needs.changes.outputs.run_monster_save_ownership == 'true' && steps.monster_save_ownership_1.outcome != 'failure' && steps.monster_save_ownership_2.outcome != 'failure' }}
       run: bun tests/bestiary-runtime.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/monster-save-ownership
     - name: 'monster-save-ownership: bun tests/rules-worn-save-ownership.test.ts'
       id: monster_save_ownership_4
       if: ${{ !cancelled() && needs.changes.outputs.run_monster_save_ownership == 'true' && steps.monster_save_ownership_1.outcome != 'failure' && steps.monster_save_ownership_2.outcome != 'failure' && steps.monster_save_ownership_3.outcome != 'failure' }}
       run: bun tests/rules-worn-save-ownership.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/monster-save-ownership
     - name: 'monster-save-ownership: bun tests/rules-atomic-strike.test.ts'
       id: monster_save_ownership_5
       if: ${{ !cancelled() && needs.changes.outputs.run_monster_save_ownership == 'true' && steps.monster_save_ownership_1.outcome != 'failure' && steps.monster_save_ownership_2.outcome != 'failure' && steps.monster_save_ownership_3.outcome != 'failure' && steps.monster_save_ownership_4.outcome != 'failure' && (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref))) }}
       run: bun tests/rules-atomic-strike.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/monster-save-ownership
     - name: 'monster-save-ownership: bun tests/rules-runtime-modifiers.test.ts'
       id: monster_save_ownership_6
       if: ${{ !cancelled() && needs.changes.outputs.run_monster_save_ownership == 'true' && steps.monster_save_ownership_1.outcome != 'failure' && steps.monster_save_ownership_2.outcome != 'failure' && steps.monster_save_ownership_3.outcome != 'failure' && steps.monster_save_ownership_4.outcome != 'failure' && steps.monster_save_ownership_5.outcome != 'failure' }}
       run: bun tests/rules-runtime-modifiers.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/monster-save-ownership
     - name: 'monster-save-ownership: bun tests/integration-monster-ownership-review.test.mjs'
       id: monster_save_ownership_7
       if: ${{ !cancelled() && needs.changes.outputs.run_monster_save_ownership == 'true' && steps.monster_save_ownership_1.outcome != 'failure' && steps.monster_save_ownership_2.outcome != 'failure' && steps.monster_save_ownership_3.outcome != 'failure' && steps.monster_save_ownership_4.outcome != 'failure' && steps.monster_save_ownership_5.outcome != 'failure' && steps.monster_save_ownership_6.outcome != 'failure' }}
       run: bun tests/integration-monster-ownership-review.test.mjs
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/monster-save-ownership
     - name: 'monster-save-ownership: bun tests/integration-worn-ownership-review.test.mjs'
       id: monster_save_ownership_8
       if: ${{ !cancelled() && needs.changes.outputs.run_monster_save_ownership == 'true' && steps.monster_save_ownership_1.outcome != 'failure' && steps.monster_save_ownership_2.outcome != 'failure' && steps.monster_save_ownership_3.outcome != 'failure' && steps.monster_save_ownership_4.outcome != 'failure' && steps.monster_save_ownership_5.outcome != 'failure' && steps.monster_save_ownership_6.outcome != 'failure' && steps.monster_save_ownership_7.outcome != 'failure' }}
       run: bun tests/integration-worn-ownership-review.test.mjs
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/monster-save-ownership
     - name: 'native-magic-shield-iwr: fresh worktree'
       if: ${{ !cancelled() && needs.changes.outputs.run_native_magic_shield_iwr == 'true' }}
-      run: git reset -q --hard && git clean -ffdxq
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/native-magic-shield-iwr"
     - name: 'native-magic-shield-iwr: bun install --frozen-lockfile'
       id: native_magic_shield_iwr_1
       if: ${{ !cancelled() && needs.changes.outputs.run_native_magic_shield_iwr == 'true' && true }}
       run: bun install --frozen-lockfile
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/native-magic-shield-iwr
     - name: 'native-magic-shield-iwr: bun tests/native-magic-shield-iwr.test.ts'
       id: native_magic_shield_iwr_2
       if: ${{ !cancelled() && needs.changes.outputs.run_native_magic_shield_iwr == 'true' && steps.native_magic_shield_iwr_1.outcome != 'failure' }}
       run: bun tests/native-magic-shield-iwr.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/native-magic-shield-iwr
     - name: 'owned-item-set-projection: fresh worktree'
       if: ${{ !cancelled() && needs.changes.outputs.run_owned_item_set_projection == 'true' }}
-      run: git reset -q --hard && git clean -ffdxq
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/owned-item-set-projection"
     - name: 'owned-item-set-projection: bun install --frozen-lockfile'
       id: owned_item_set_projection_1
       if: ${{ !cancelled() && needs.changes.outputs.run_owned_item_set_projection == 'true' && true }}
       run: bun install --frozen-lockfile
       env:
+        RUNNER_TEMP: ${{ runner.temp }}/owned-item-set-projection
         NODE_OPTIONS: --max-old-space-size=6144
       timeout-minutes: 25
     - name: 'owned-item-set-projection: bun tests/automatic-integration-item-set-runtime.test.mjs'
@@ -1284,6 +1453,7 @@ jobs:
       if: ${{ !cancelled() && needs.changes.outputs.run_owned_item_set_projection == 'true' && steps.owned_item_set_projection_1.outcome != 'failure' }}
       run: bun tests/automatic-integration-item-set-runtime.test.mjs
       env:
+        RUNNER_TEMP: ${{ runner.temp }}/owned-item-set-projection
         NODE_OPTIONS: --max-old-space-size=6144
       timeout-minutes: 25
     - name: 'owned-item-set-projection: bun tests/automatic-integration-weapon-trait-consumer.test.mjs'
@@ -1291,6 +1461,7 @@ jobs:
       if: ${{ !cancelled() && needs.changes.outputs.run_owned_item_set_projection == 'true' && steps.owned_item_set_projection_1.outcome != 'failure' && steps.owned_item_set_projection_2.outcome != 'failure' }}
       run: bun tests/automatic-integration-weapon-trait-consumer.test.mjs
       env:
+        RUNNER_TEMP: ${{ runner.temp }}/owned-item-set-projection
         NODE_OPTIONS: --max-old-space-size=6144
       timeout-minutes: 25
     - name: 'owned-item-set-projection: Typecheck standalone pilot runs'
@@ -1298,16 +1469,18 @@ jobs:
       if: ${{ !cancelled() && needs.changes.outputs.run_owned_item_set_projection == 'true' && steps.owned_item_set_projection_1.outcome != 'failure' && steps.owned_item_set_projection_2.outcome != 'failure' && steps.owned_item_set_projection_3.outcome != 'failure' && (!((github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'push' && github.ref == 'refs/heads/main'))) }}
       run: bun run lint
       env:
+        RUNNER_TEMP: ${{ runner.temp }}/owned-item-set-projection
         NODE_OPTIONS: --max-old-space-size=6144
       timeout-minutes: 25
     - name: 'passive-derived-speed-pilot: fresh worktree'
       if: ${{ !cancelled() && needs.changes.outputs.run_passive_derived_speed_pilot == 'true' }}
-      run: git reset -q --hard && git clean -ffdxq
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/passive-derived-speed-pilot"
     - name: 'passive-derived-speed-pilot: bun install --frozen-lockfile'
       id: passive_derived_speed_pilot_1
       if: ${{ !cancelled() && needs.changes.outputs.run_passive_derived_speed_pilot == 'true' && true }}
       run: bun install --frozen-lockfile
       env:
+        RUNNER_TEMP: ${{ runner.temp }}/passive-derived-speed-pilot
         NODE_OPTIONS: --max-old-space-size=6144
       timeout-minutes: 20
     - name: 'passive-derived-speed-pilot: node scripts/foundry-unified-compiler.mjs --out "$RUNNER_TEMP/unified.json"'
@@ -1315,6 +1488,7 @@ jobs:
       if: ${{ !cancelled() && needs.changes.outputs.run_passive_derived_speed_pilot == 'true' && steps.passive_derived_speed_pilot_1.outcome != 'failure' }}
       run: node scripts/foundry-unified-compiler.mjs --out "$RUNNER_TEMP/unified.json"
       env:
+        RUNNER_TEMP: ${{ runner.temp }}/passive-derived-speed-pilot
         NODE_OPTIONS: --max-old-space-size=6144
       timeout-minutes: 20
     - name: 'passive-derived-speed-pilot: bun tests/automatic-integration-fleet-shadow.test.mjs "$RUNNER_TEMP/unified.json'
@@ -1322,6 +1496,7 @@ jobs:
       if: ${{ !cancelled() && needs.changes.outputs.run_passive_derived_speed_pilot == 'true' && steps.passive_derived_speed_pilot_1.outcome != 'failure' && steps.passive_derived_speed_pilot_2.outcome != 'failure' }}
       run: bun tests/automatic-integration-fleet-shadow.test.mjs "$RUNNER_TEMP/unified.json"
       env:
+        RUNNER_TEMP: ${{ runner.temp }}/passive-derived-speed-pilot
         NODE_OPTIONS: --max-old-space-size=6144
       timeout-minutes: 20
     - name: 'passive-derived-speed-pilot: Typecheck standalone pilot runs'
@@ -1329,39 +1504,51 @@ jobs:
       if: ${{ !cancelled() && needs.changes.outputs.run_passive_derived_speed_pilot == 'true' && steps.passive_derived_speed_pilot_1.outcome != 'failure' && steps.passive_derived_speed_pilot_2.outcome != 'failure' && steps.passive_derived_speed_pilot_3.outcome != 'failure' && (!((github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'push' && github.ref == 'refs/heads/main'))) }}
       run: bun run lint
       env:
+        RUNNER_TEMP: ${{ runner.temp }}/passive-derived-speed-pilot
         NODE_OPTIONS: --max-old-space-size=6144
       timeout-minutes: 20
     - name: 'ported-rules: fresh worktree'
       if: ${{ !cancelled() && needs.changes.outputs.run_ported_rules == 'true' }}
-      run: git reset -q --hard && git clean -ffdxq
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/ported-rules"
     - name: 'ported-rules: bun install --frozen-lockfile'
       id: ported_rules_1
       if: ${{ !cancelled() && needs.changes.outputs.run_ported_rules == 'true' && true }}
       run: bun install --frozen-lockfile
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/ported-rules
     - name: 'ported-rules: bun tests/earn-income.test.ts'
       id: ported_rules_2
       if: ${{ !cancelled() && needs.changes.outputs.run_ported_rules == 'true' && steps.ported_rules_1.outcome != 'failure' }}
       run: bun tests/earn-income.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/ported-rules
     - name: 'ported-rules: bun tests/ported-core-rules.test.ts'
       id: ported_rules_3
       if: ${{ !cancelled() && needs.changes.outputs.run_ported_rules == 'true' && steps.ported_rules_1.outcome != 'failure' && steps.ported_rules_2.outcome != 'failure' }}
       run: bun tests/ported-core-rules.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/ported-rules
     - name: 'ported-rules: bun tests/stealth-detection.test.ts'
       id: ported_rules_4
       if: ${{ !cancelled() && needs.changes.outputs.run_ported_rules == 'true' && steps.ported_rules_1.outcome != 'failure' && steps.ported_rules_2.outcome != 'failure' && steps.ported_rules_3.outcome != 'failure' }}
       run: bun tests/stealth-detection.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/ported-rules
     - name: 'ported-rules: bun tests/enemy-ai-cognition.test.ts'
       id: ported_rules_5
       if: ${{ !cancelled() && needs.changes.outputs.run_ported_rules == 'true' && steps.ported_rules_1.outcome != 'failure' && steps.ported_rules_2.outcome != 'failure' && steps.ported_rules_3.outcome != 'failure' && steps.ported_rules_4.outcome != 'failure' }}
       run: bun tests/enemy-ai-cognition.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/ported-rules
     - name: 'published-initiative-pilot: fresh worktree'
       if: ${{ !cancelled() && needs.changes.outputs.run_published_initiative_pilot == 'true' }}
-      run: git reset -q --hard && git clean -ffdxq
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/published-initiative-pilot"
     - name: 'published-initiative-pilot: bun install --frozen-lockfile'
       id: published_initiative_pilot_1
       if: ${{ !cancelled() && needs.changes.outputs.run_published_initiative_pilot == 'true' && true }}
       run: bun install --frozen-lockfile
       env:
+        RUNNER_TEMP: ${{ runner.temp }}/published-initiative-pilot
         NODE_OPTIONS: --max-old-space-size=6144
       timeout-minutes: 20
     - name: 'published-initiative-pilot: node scripts/foundry-unified-compiler.mjs --out "$RUNNER_TEMP/unified.json"'
@@ -1369,6 +1556,7 @@ jobs:
       if: ${{ !cancelled() && needs.changes.outputs.run_published_initiative_pilot == 'true' && steps.published_initiative_pilot_1.outcome != 'failure' }}
       run: node scripts/foundry-unified-compiler.mjs --out "$RUNNER_TEMP/unified.json"
       env:
+        RUNNER_TEMP: ${{ runner.temp }}/published-initiative-pilot
         NODE_OPTIONS: --max-old-space-size=6144
       timeout-minutes: 20
     - name: 'published-initiative-pilot: bun tests/automatic-integration-published-shadow.test.mjs "$RUNNER_TEMP/unified.'
@@ -1376,6 +1564,7 @@ jobs:
       if: ${{ !cancelled() && needs.changes.outputs.run_published_initiative_pilot == 'true' && steps.published_initiative_pilot_1.outcome != 'failure' && steps.published_initiative_pilot_2.outcome != 'failure' }}
       run: bun tests/automatic-integration-published-shadow.test.mjs "$RUNNER_TEMP/unified.json"
       env:
+        RUNNER_TEMP: ${{ runner.temp }}/published-initiative-pilot
         NODE_OPTIONS: --max-old-space-size=6144
       timeout-minutes: 20
     - name: 'published-initiative-pilot: bun tests/automatic-integration-initiative-journey.test.mjs "$RUNNER_TEMP/unifie'
@@ -1383,6 +1572,7 @@ jobs:
       if: ${{ !cancelled() && needs.changes.outputs.run_published_initiative_pilot == 'true' && steps.published_initiative_pilot_1.outcome != 'failure' && steps.published_initiative_pilot_2.outcome != 'failure' && steps.published_initiative_pilot_3.outcome != 'failure' }}
       run: bun tests/automatic-integration-initiative-journey.test.mjs "$RUNNER_TEMP/unified.json"
       env:
+        RUNNER_TEMP: ${{ runner.temp }}/published-initiative-pilot
         NODE_OPTIONS: --max-old-space-size=6144
       timeout-minutes: 20
     - name: 'published-initiative-pilot: bun tests/rules-runtime-modifiers.test.ts'
@@ -1390,6 +1580,7 @@ jobs:
       if: ${{ !cancelled() && needs.changes.outputs.run_published_initiative_pilot == 'true' && steps.published_initiative_pilot_1.outcome != 'failure' && steps.published_initiative_pilot_2.outcome != 'failure' && steps.published_initiative_pilot_3.outcome != 'failure' && steps.published_initiative_pilot_4.outcome != 'failure' }}
       run: bun tests/rules-runtime-modifiers.test.ts
       env:
+        RUNNER_TEMP: ${{ runner.temp }}/published-initiative-pilot
         NODE_OPTIONS: --max-old-space-size=6144
       timeout-minutes: 20
     - name: 'published-initiative-pilot: Typecheck standalone pilot runs'
@@ -1397,67 +1588,88 @@ jobs:
       if: ${{ !cancelled() && needs.changes.outputs.run_published_initiative_pilot == 'true' && steps.published_initiative_pilot_1.outcome != 'failure' && steps.published_initiative_pilot_2.outcome != 'failure' && steps.published_initiative_pilot_3.outcome != 'failure' && steps.published_initiative_pilot_4.outcome != 'failure' && steps.published_initiative_pilot_5.outcome != 'failure' && (!((github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'push' && github.ref == 'refs/heads/main'))) }}
       run: bun run lint
       env:
+        RUNNER_TEMP: ${{ runner.temp }}/published-initiative-pilot
         NODE_OPTIONS: --max-old-space-size=6144
       timeout-minutes: 20
     - name: 'reviewed-general-feat-acquisition: fresh worktree'
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_general_feat_acquisition == 'true' }}
-      run: git reset -q --hard && git clean -ffdxq
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/reviewed-general-feat-acquisition"
     - name: 'reviewed-general-feat-acquisition: bun tests/integration-general-feat-acquisition.test.ts'
       id: reviewed_general_feat_acquisition_1
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_general_feat_acquisition == 'true' && true }}
       run: bun tests/integration-general-feat-acquisition.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-general-feat-acquisition
       timeout-minutes: 15
     - name: 'reviewed-general-feat-acquisition: bun tests/class-feats.test.ts'
       id: reviewed_general_feat_acquisition_2
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_general_feat_acquisition == 'true' && steps.reviewed_general_feat_acquisition_1.outcome != 'failure' }}
       run: bun tests/class-feats.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-general-feat-acquisition
       timeout-minutes: 15
     - name: 'reviewed-general-feat-acquisition: bun test tests/rest-tracking.test.ts'
       id: reviewed_general_feat_acquisition_3
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_general_feat_acquisition == 'true' && steps.reviewed_general_feat_acquisition_1.outcome != 'failure' && steps.reviewed_general_feat_acquisition_2.outcome != 'failure' }}
       run: bun test tests/rest-tracking.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-general-feat-acquisition
       timeout-minutes: 15
     - name: 'reviewed-general-feat-acquisition: bun tests/rules-contextual-feat-modifiers.test.ts'
       id: reviewed_general_feat_acquisition_4
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_general_feat_acquisition == 'true' && steps.reviewed_general_feat_acquisition_1.outcome != 'failure' && steps.reviewed_general_feat_acquisition_2.outcome != 'failure' && steps.reviewed_general_feat_acquisition_3.outcome != 'failure' }}
       run: bun tests/rules-contextual-feat-modifiers.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-general-feat-acquisition
       timeout-minutes: 15
     - name: 'reviewed-general-feat-acquisition: bun tests/campaign-exploration.test.ts'
       id: reviewed_general_feat_acquisition_5
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_general_feat_acquisition == 'true' && steps.reviewed_general_feat_acquisition_1.outcome != 'failure' && steps.reviewed_general_feat_acquisition_2.outcome != 'failure' && steps.reviewed_general_feat_acquisition_3.outcome != 'failure' && steps.reviewed_general_feat_acquisition_4.outcome != 'failure' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref != 'refs/heads/main')) }}
       run: bun tests/campaign-exploration.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-general-feat-acquisition
       timeout-minutes: 15
     - name: 'reviewed-general-feat-acquisition: bun tests/integration-battle-medicine-immunity.test.ts'
       id: reviewed_general_feat_acquisition_6
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_general_feat_acquisition == 'true' && steps.reviewed_general_feat_acquisition_1.outcome != 'failure' && steps.reviewed_general_feat_acquisition_2.outcome != 'failure' && steps.reviewed_general_feat_acquisition_3.outcome != 'failure' && steps.reviewed_general_feat_acquisition_4.outcome != 'failure' && steps.reviewed_general_feat_acquisition_5.outcome != 'failure' }}
       run: bun tests/integration-battle-medicine-immunity.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-general-feat-acquisition
       timeout-minutes: 15
     - name: 'reviewed-general-feat-acquisition: bun tests/rules-dying-state.test.ts'
       id: reviewed_general_feat_acquisition_7
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_general_feat_acquisition == 'true' && steps.reviewed_general_feat_acquisition_1.outcome != 'failure' && steps.reviewed_general_feat_acquisition_2.outcome != 'failure' && steps.reviewed_general_feat_acquisition_3.outcome != 'failure' && steps.reviewed_general_feat_acquisition_4.outcome != 'failure' && steps.reviewed_general_feat_acquisition_5.outcome != 'failure' && steps.reviewed_general_feat_acquisition_6.outcome != 'failure' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref != 'refs/heads/main')) }}
       run: bun tests/rules-dying-state.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-general-feat-acquisition
       timeout-minutes: 15
     - name: 'reviewed-general-feat-acquisition: bun tests/rules-jumping.test.ts'
       id: reviewed_general_feat_acquisition_8
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_general_feat_acquisition == 'true' && steps.reviewed_general_feat_acquisition_1.outcome != 'failure' && steps.reviewed_general_feat_acquisition_2.outcome != 'failure' && steps.reviewed_general_feat_acquisition_3.outcome != 'failure' && steps.reviewed_general_feat_acquisition_4.outcome != 'failure' && steps.reviewed_general_feat_acquisition_5.outcome != 'failure' && steps.reviewed_general_feat_acquisition_6.outcome != 'failure' && steps.reviewed_general_feat_acquisition_7.outcome != 'failure' }}
       run: bun tests/rules-jumping.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-general-feat-acquisition
       timeout-minutes: 15
     - name: 'reviewed-general-feat-acquisition: bun tests/rules-recall-assurance.test.ts'
       id: reviewed_general_feat_acquisition_9
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_general_feat_acquisition == 'true' && steps.reviewed_general_feat_acquisition_1.outcome != 'failure' && steps.reviewed_general_feat_acquisition_2.outcome != 'failure' && steps.reviewed_general_feat_acquisition_3.outcome != 'failure' && steps.reviewed_general_feat_acquisition_4.outcome != 'failure' && steps.reviewed_general_feat_acquisition_5.outcome != 'failure' && steps.reviewed_general_feat_acquisition_6.outcome != 'failure' && steps.reviewed_general_feat_acquisition_7.outcome != 'failure' && steps.reviewed_general_feat_acquisition_8.outcome != 'failure' }}
       run: bun tests/rules-recall-assurance.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-general-feat-acquisition
       timeout-minutes: 15
     - name: 'reviewed-imported-doctrine: fresh worktree'
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_imported_doctrine == 'true' }}
-      run: git reset -q --hard && git clean -ffdxq
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/reviewed-imported-doctrine"
     - name: 'reviewed-imported-doctrine: bun tests/integration-imported-doctrine.test.ts'
       id: reviewed_imported_doctrine_1
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_imported_doctrine == 'true' && true }}
       run: bun tests/integration-imported-doctrine.test.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/reviewed-imported-doctrine
       timeout-minutes: 15
     - name: 'rules-core-integration: fresh worktree'
       if: ${{ !cancelled() && needs.changes.outputs.run_rules_core_integration == 'true' }}
-      run: git reset -q --hard && git clean -ffdxq
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/rules-core-integration"
     - name: 'rules-core-integration: Overlay exact agent source revisions in CI only'
       id: rules_core_integration_1
       if: ${{ !cancelled() && needs.changes.outputs.run_rules_core_integration == 'true' && true }}
@@ -1476,7 +1688,11 @@ jobs:
         overlay e6f0ad13d80e775800bb8f1026801d32f69a5e30 src/lib/rules/core/events.mjs src/lib/rules/resolution/reactions.mjs
         overlay 31440d7002670596ccbe410c0c9bc8b3e7eb0d7c scripts/foundry-rule-preflight.mjs
         overlay b63026edf2cf3771fdd4ab53db1ac004d3914c5d src/lib/rules/integration/legacyAdapter.ts
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/rules-core-integration
     - name: 'rules-core-integration: bun tests/rules-core-integration.fixture.mjs'
       id: rules_core_integration_2
       if: ${{ !cancelled() && needs.changes.outputs.run_rules_core_integration == 'true' && steps.rules_core_integration_1.outcome != 'failure' }}
       run: bun tests/rules-core-integration.fixture.mjs
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}/rules-core-integration
