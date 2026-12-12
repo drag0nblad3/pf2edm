@@ -141,6 +141,14 @@ export function areaRiders(review,sys,rank,requireThat,steps){
   })]));
   return [roll,save,{...table,input:{...table.input,branches}}];
  }
+ const fixed=review.fixedAreaPersistent;
+ if(fixed){
+  const prose=String(sys.description.value);
+  requireThat(review.legacy===true&&fixed.type==='bleed'&&fixed.failure===1&&fixed.criticalFailure===2&&Object.keys(fixed).length===3&&sys.defense?.save?.basic===false&&prose.includes('1 persistent bleed')&&prose.includes('2 persistent bleed damage')&&Object.keys(sys.damage??{}).length===1,'Unsupported fixed area persistent rider');
+  const [amount,save,table]=steps,branches={...table.input.branches};
+  for(const degree of ['failure','criticalFailure'])branches[degree]=branches[degree].map(leaf=>leaf.using==='shared-amount'?{...leaf,input:{...leaf.input,persistent:[{formula:String(fixed[degree]),type:fixed.type}]}}:leaf);
+  return [amount,save,{...table,input:{...table.input,branches}}];
+ }
  const rider=review.persistentRider;
  if(!rider)return steps;
  const text=String(sys.description?.value??'');
