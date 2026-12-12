@@ -14,7 +14,7 @@ import {migrateCampaignState} from '../../src/lib/campaigns/stateMigration';
 import {simulateChallenge,type ChallengeRun} from './challenges';
 import {hotspotMinutes,sceneTravel} from '../../src/lib/campaigns/explorationTime';
 import {simulateEncounter,type EncounterRun} from './encounter';
-import {settleEmergencyRecovery} from './recovery';
+import {settleEmergencyRecovery,wakeStableHeroes,downtimeRecovery} from './recovery';
 import {SeededRandom} from '../../src/lib/rules/core/transactionSupport';
 import {dieRollerFromRandom} from '../../src/lib/rules/resolution/checks';
 import {applyCombatCarrySettlement} from '../../src/lib/combatCarriedItems';
@@ -31,8 +31,10 @@ import {reconcileConsumableInventory} from '../../src/lib/inventorySynthesis';
 import type {XpLedgerEntry} from '../../src/lib/campaigns/sessionProgress';
 import {combatLoot,hotspotLoot,forgeVaultRunes,type SimDrop} from './loot';
 
+/** Attempts at a fight or challenge before the journey auto-wins it. */
+export const FIGHT_ATTEMPTS=3;
 export const activeParty=(state:CampaignState)=>state.roster.filter(pc=>state.activePartyIds.includes(pc.id));
-export type RouteRun={status:'settled'|'blocked';scenes:string[];actualChecks:number;fixtures:{nodeId:string;kind:string}[];reason?:string;state:CampaignState;combatRuns?:{nodeId:string;run:EncounterRun}[];challengeRuns?:ChallengeRun[];runeTransfers?:string[]};
+export type RouteRun={status:'settled'|'blocked';scenes:string[];actualChecks:number;fixtures:{nodeId:string;kind:string;detail?:string}[];reason?:string;state:CampaignState;combatRuns?:{nodeId:string;run:EncounterRun}[];challengeRuns?:ChallengeRun[];runeTransfers?:string[]};
 /** Actual milestone transactions, never force level or edit ability scores. */
 export function advanceEarned(state:CampaignState):{state:CampaignState;reason?:string}{
  const level=milestoneLevel(state);
@@ -113,7 +115,7 @@ export function simulateRoute(state:CampaignState,session:SessionModule,native?:
     const earned=advanceEarned(settled);
     if(earned.reason)return {...blocked('Advancement: '+earned.reason),state:earned.state};
     // Between chapters: etch recovered weapon runes at the Grand Lodge.
-    const forged=native?forgeVaultRunes(earned.state):{campaign:earned.state,summaries:[]};
+    const forged=native?forgeVaultRunes(downtimeRecovery(earned.state)):{campaign:earned.state,summaries:[]};
     return {status:'settled',scenes,actualChecks,fixtures,combatRuns,challengeRuns,runeTransfers:forged.summaries,state:migrateCampaignState(JSON.parse(JSON.stringify(forged.campaign)))};
    }
    // Only use an authored legal full-rest window, and keep the production
@@ -168,9 +170,26 @@ export function simulateRoute(state:CampaignState,session:SessionModule,native?:
       // encounter resources are carried in the actual deployed party.
       const startSeconds=campaignElapsedSeconds(active,{sessionId:session.id,clock});
       if(startSeconds===undefined)return blocked('Missing elapsed campaign clock for '+id);
-      const result=simulateEncounter(active,party,node.encounter,flags,(native.seed+combatRuns.length)>>>0,native.maxRounds,startSeconds);
-      combatRuns.push({nodeId:id,run:result});
-      if(result.status!=='victory'||!result.settlement)return blocked(id+': '+result.status+' '+(result.reason??''));
+      // Like a player reloading: replay a lost or stuck fight from the same
+      // start, then auto-win it (a labelled fixture) so the journey reaches
+      // every later chapter. The party keeps its pre-fight state.
+      let result:EncounterRun|undefined;
+      // Tyler (2026-12-12): a won fight that kills a hero is a failed attempt.
+      const killed=(r:EncounterRun)=>Object.values(r.settlement?.conditionsByPc??{}).some(cs=>cs.some(c=>c.name==='Dead'));
+      const won=(r?:EncounterRun)=>r?.status==='victory'&&!!r.settlement&&!killed(r);
+      for(let attempt=0;attempt<FIGHT_ATTEMPTS&&!won(result);attempt++){
+       result=simulateEncounter(active,party,node.encounter,flags,(native.seed+combatRuns.length)>>>0,native.maxRounds,startSeconds);
+       combatRuns.push({nodeId:id,run:result});
+      }
+      const before={party,clock,immunity,uses:structuredClone(consumablesUsedByPc)};
+      const autoWin=(last:string)=>{
+       fixtures.push({nodeId:id,kind:'combat-auto-win',detail:FIGHT_ATTEMPTS+' attempts; last '+last});
+       const loot=combatLoot(session.id,id,node.encounter,{} as Parameters<typeof combatLoot>[3],party);lootFound.push(...loot.drops);lootCoinGp+=loot.coinGp;
+       clock=advanceMinutes(clock,encounterMinutes(result?.round??1),'Simulated encounter (auto-win)');
+      };
+      if(!won(result)||!result?.settlement){
+       autoWin(result&&killed(result)?'victory with a hero dead':result?.status+(result?.reason?': '+result.reason.slice(0,200):''));
+      }else{
       const payload=result.settlement;
       const nextImmunity=payload.battleMedicineImmunity??immunity;
       clock=recordForensicMedicine(clock,immunity,nextImmunity,party,clock.totalMinutes);
@@ -197,25 +216,42 @@ export function simulateRoute(state:CampaignState,session:SessionModule,native?:
       });
       // Live play cannot leave the encounter until Dying is resolved
       // (Session Vitality gate); use the same production recovery owner.
-      if(party.some(pc=>pc.persistentConditions?.some(c=>c.name==='Dying'))){
+      if(party.some(pc=>pc.currentHp<=0||pc.persistentConditions?.some(c=>c.name==='Dying'))){
        const recovered=settleEmergencyRecovery(party,dieRollerFromRandom(new SeededRandom((native.seed+7919*combatRuns.length)>>>0)));
        party=recovered.party;
        for(const [owner,entries] of Object.entries(recovered.used))(consumablesUsedByPc[owner]??=[]).push(...entries);
        clock=advanceMinutes(clock,0.1*recovered.rounds,'Simulated recovery rounds');
        if(recovered.reason)return blocked(id+': '+recovered.reason);
+       const awake=wakeStableHeroes(party);party=awake.party;
+       if(awake.woke)clock=advanceMinutes(clock,10,'Simulated wait: stable heroes wake (Unconscious)');
       }
+      if(party.some(pc=>pc.persistentConditions?.some(c=>c.name==='Dead'))){
+       // Died during recovery: same rule, from the pre-fight state.
+       party=before.party;clock=before.clock;immunity=before.immunity;for(const k of Object.keys(consumablesUsedByPc))delete consumablesUsedByPc[k];Object.assign(consumablesUsedByPc,before.uses);
+       autoWin('victory, then a hero died during recovery');
+      }else{
       if(payload.completedObjectiveFlags?.length)flags.push(...payload.completedObjectiveFlags);
       const loot=combatLoot(session.id,id,node.encounter,payload,party);lootFound.push(...loot.drops);lootCoinGp+=loot.coinGp;
       if(node.encounter.objectives?.length)fixtures.push({nodeId:id,kind:'secondary-objectives-not-exercised'});
+      }
+      }
      }else fixtures.push({nodeId:id,kind:'combat-victory'});
      flags.push(combatCompletionFlag(session.id,id),node.victoryFlag);
      ledger.push({id:'xp-combat-'+id,label:node.title,xp:node.encounter.xpReward??0,category:'combat'});
     }else if(node.type==='influence'||node.type==='chase'||node.type==='infiltration'){
      let clean=true;
      if(native){
-      const run=simulateChallenge(node,party,(native.seed+100+challengeRuns.length)>>>0);
-      challengeRuns.push(run);
-      if(run.status!=='completed')return blocked(id+': '+run.outcome+' '+(run.reason??''));
+      let run:ChallengeRun|undefined;
+      for(let attempt=0;attempt<FIGHT_ATTEMPTS&&run?.status!=='completed';attempt++){
+       run=simulateChallenge(node,party,(native.seed+100+challengeRuns.length)>>>0);
+       challengeRuns.push(run);
+      }
+      if(!run)return blocked(id+': challenge not attempted');
+      if(run.status!=='completed'){
+       // Same reload-then-auto-complete rule as fights, on the clean path.
+       fixtures.push({nodeId:id,kind:node.type+'-auto-complete',detail:FIGHT_ATTEMPTS+' attempts; last '+run.outcome+(run.reason?': '+run.reason.slice(0,200):'')});
+       run={...run,status:'completed',outcome:node.type==='infiltration'?'clean':node.type==='chase'?'won':run.outcome};
+      }
       clean=node.type==='infiltration'?run.outcome==='clean':node.type==='chase'?run.outcome==='won':true;
       if(node.type==='infiltration')target=clean?node.cleanNextNodeId:node.blownNextNodeId;
       flags.push(...run.flags);noticedSeeds.push(...run.noticedSeeds);actualChecks+=run.checks;

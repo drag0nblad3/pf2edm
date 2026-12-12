@@ -1,3 +1,4 @@
+import {areaAllyRiskAcceptable} from '../combat/enemyAbilityLimits';
 import {publishedAffliction} from '../imports/publishedAfflictions';
 import {bindPublishedPenaltySave,FILTH_WAVE_ACTION} from './publishedPenaltySave';
 import type {Combatant,EnemyAbility} from '../../../types/pf2e';
@@ -170,6 +171,7 @@ export function* publishedMonsterSaveCandidates(snapshot:RuleSnapshot<Combatant[
  const placed=g.encounter.enemies.find(e=>e.id===actor.sourceEnemyId);
  const authored=placed&&!placed.compendiumId?placed.abilities.map((_,i)=>authoredMonsterSaveId(placed.id,i)):[];
  const cantrips=placed?.compendiumId?placed.abilities.filter(a=>a.type==='spell'&&a.spell?.isCantrip).map(a=>enemySaveCantripId(placed.id,a.name)):[];
+ const risky:ActionRequest[]=[];
  for(const key of recharged?[recharged]:[...byAction.keys(),...swarmRows.map(r=>swarmAction(r.root)),FILTH_WAVE_ACTION,...authored,...cantrips]){
   const d=bindPublishedMonsterSave(actor,key,g);
   if(!d)continue;
@@ -184,10 +186,14 @@ export function* publishedMonsterSaveCandidates(snapshot:RuleSnapshot<Combatant[
     if(planReviewedSaveAbilityTargets(snapshot.state,actor,d,pair,g)&&previewReviewedSaveAbility(snapshot,d,pair,g).allowed){yield pair;break;}
    }
    const plan=planReviewedSaveAbilityTargets(snapshot.state,actor,d,r,g);
-   if(!plan?.some(p=>p.id===target.id)||plan.some(p=>snapshot.state.some(a=>a.id===p.id&&a.side===actor.side))||planIssue(snapshot,d,r,g))continue;
-   if(previewReviewedSaveAbility(snapshot,d,r,g).allowed)yield r;
+   if(!plan?.some(p=>p.id===target.id)||planIssue(snapshot,d,r,g))continue;
+   const allies=plan.filter(p=>snapshot.state.some(a=>a.id===p.id&&a.side===actor.side)).length;
+   if(!areaAllyRiskAcceptable(plan.length-allies,allies)||!previewReviewedSaveAbility(snapshot,d,r,g).allowed)continue;
+   // Discouraged: an aim that also catches allies waits behind every clean one.
+   if(allies)risky.push(r);else yield r;
   }
  }
+ yield* risky;
 }
 
 /** Keep the current tactical priority; enumeration is shared with the census
