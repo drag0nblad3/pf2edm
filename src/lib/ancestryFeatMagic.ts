@@ -19,6 +19,10 @@ export const fixedAncestryCantrips=[
  {feat:'Appraiser’s Eye',sourceId:'feats:NgPNbMSlcuYOXZRW',tradition:'primal',spell:'Read Aura'},
  {"feat":"Mariner's Fire","sourceId":"feats:TmaxLWraJrvSQOkY","tradition":"primal","spell":"Ignition"},
  {"feat":"Undead Hunter","sourceId":"feats:gYfUa0h1Xp9r1GmT","tradition":"divine","spell":"Vitality Lash"},
+ // Base Messenger grant; Automaton enhancement to multiple targets remains separate.
+ {feat:'Messenger',sourceId:'feats:5eghBjOwHjELDEG3',tradition:'arcane',spell:'Message'},
+ {feat:'Frightful Figment',sourceId:'feats:atuNGSfRofnqVZGy',tradition:'occult',spell:'Figment'},
+ {feat:"Shoki's Argument",sourceId:'feats:B4e8V5nExlScjojY',tradition:'divine',spell:'Vitality Lash'},
 ] as const;
 export const chosenAncestryCantrips=[
  {feat:'Awakened Magic',sourceId:'feats:LaThPZtOGJ1VTNxl',tradition:'primal'},
@@ -29,6 +33,7 @@ export const chosenAncestryCantrips=[
  {feat:'Open Mind',sourceId:'feats:mAAlean6DuWd3wDT',tradition:'occult'},
  {feat:'Touch of the Sea',sourceId:'feats:va2ftf1UpJ01LXVD',tradition:'primal',options:['Gale Blast','Spout']},
  {feat:'Gremlin Cantrips',sourceId:'feats:tY9OothqtV3vMQUe',tradition:'primal',damageOnly:true},
+ {feat:'Wildborn Magic',sourceId:'feats:af2fSePLvqMNNp0r',tradition:'primal'},
 ] as const;
 // Persist a single explicit spell-and-tradition option in the existing choice
 // field; no arbitrary default when a feat grants a choice of traditions.
@@ -36,6 +41,7 @@ export const multiTraditionAncestryCantrips=[
  {feat:'Inner Fire (Naari)',sourceId:'feats:N3xyK9keDm00oUY6',traditions:['primal','arcane'],spell:'Ignition'},
  {feat:'Springsoul',sourceId:'feats:eeXyNpzNvPcuOflc',traditions:['primal','arcane'],spell:'Tangle Vine'},
  {feat:'Bone Magic',sourceId:'feats:fLDhS0e6fBDjiCUA',traditions:['occult','primal']},
+ {feat:'No Hands, No Problem',sourceId:'feats:xunnqCkAszIlanLF',traditions:['arcane','occult'],spell:'Telekinetic Hand'},
 ] as const;
 export const ancestryMagicFeats=['Otherworldly Magic','First World Magic',...chosenAncestryCantrips.map(r=>r.feat),...multiTraditionAncestryCantrips.map(r=>r.feat)] as const;
 export type AncestryMagicFeat=typeof ancestryMagicFeats[number];
@@ -71,7 +77,8 @@ export function ancestryFeatInnateCasters(feats:readonly ImportedFeat[],ancestry
    .filter(r=>ancestryIdentity(heritage)==='changeling'&&hasNativeAncestryFeat(feats,r.feat))
    .map(r=>profile(r.feat,r.spell,'occult'));
  for(const row of fixedAncestryCantrips){
-   if(!ownedFixedAncestrySource(feats,level,row,revision))continue;
+   const root=ownedFixedAncestrySource(feats,level,row,revision);
+   if(!root||(row.feat==="Shoki's Argument"&&root.level<5))continue;
    const hit=lookupCompendiumSpell(row.spell);
    if(!hit||isDniCompendiumSpell(hit)||hit.fo||!(hit.r===0||hit.t.includes('cantrip')))continue;
    // A published fixed grant can be outside the normal tradition list.
@@ -89,6 +96,7 @@ export function ancestryFeatInnateCasters(feats:readonly ImportedFeat[],ancestry
  return [...fixed,...rankedAncestryInnateCasters(feats,level,cha,rank),...ancestryMagicFeats.flatMap(feat=>{
    const row=chosenAncestryCantrips.find(r=>r.feat===feat)??multiTraditionAncestryCantrips.find(r=>r.feat===feat);
    if(row?!ownedFixedAncestrySource(feats,level,row,revision):!hasNativeAncestryFeat(feats,feat))return [];
+   if(feat==='No Hands, No Problem'&&(ownedFixedAncestrySource(feats,level,{feat,sourceId:'feats:xunnqCkAszIlanLF'},revision)?.level??0)<5)return [];
    const choice=ancestryFeatCantripOptions(feat,ancestry,heritage,heritageChoice).find(s=>normalizeRulesName(s.n)===normalizeRulesName(choices?.[feat]??''));
    // Makari changes the tradition of lizardfolk ancestry magic, not the
    // spell list from which Bone Magic's original selection was made.
@@ -99,13 +107,24 @@ export function ancestryFeatInnateCasters(feats:readonly ImportedFeat[],ancestry
 
 /** Exact published fixed daily spell grants; the normal innate cast resource
  * ledger owns spending and rest recovery. A named grant may cross traditions. */
-type RankedGrant={feat:string;sourceId:string;spell:string;spellId:string;tradition:Tradition;heightenEvery?:number};
+type RankedGrant={feat:string;sourceId:string;spell:string;spellId:string;tradition:Tradition;heightenEvery?:number;heightenStart?:number;maxRank?:number};
 export const rankedAncestryGrants:readonly RankedGrant[]=[
+ {feat:"Water Conjuration",sourceId:'feats:ab7xlmUzPUOFnAl2',spell:'Create Water',spellId:'spells:WzLKjSw6hsBhuklC',tradition:'primal'},
+ {feat:"Shadowy Disguise",sourceId:'feats:oSA1Ii6gTRGobeSO',spell:'Illusory Disguise',spellId:'spells:i35dpZFI7jZcRoBo',tradition:'occult'},
+ {feat:"Oni's Mask",sourceId:'feats:YrawssRNHsyqYuHi',spell:'Illusory Disguise',spellId:'spells:i35dpZFI7jZcRoBo',tradition:'primal'},
+ {feat:"Thrown Voice",sourceId:'feats:oEvcWFvBnsZ03OGW',spell:'Ventriloquism',spellId:'spells:yV7Ouzaoe7DHLESI',tradition:'primal'},
+ {feat:"Cunning Tinker",sourceId:'feats:m64PtRsaiOkylVVk',spell:'Mending',spellId:'spells:dINQzhqGmIsqGMUY',tradition:'arcane',heightenEvery:3,heightenStart:7},
  {feat:'Advanced Targeting System',sourceId:'feats:ThqMksZRxNB18ivs',spell:'Sure Strike',spellId:'spells:Gb7SeieEvd0pL2Eh',tradition:'arcane'},
  {feat:'Offensive Analysis',sourceId:'feats:HCxmS8QGHL5O7LUf',spell:'Sure Strike',spellId:'spells:Gb7SeieEvd0pL2Eh',tradition:'divine'},
  {feat:"Tree's Ward",sourceId:'feats:KeE8Ky38dCX8XaTg',spell:'Protector Tree',spellId:'spells:K9gI08enGtmih5X1',tradition:'primal'},
  {feat:'Tranquil Sanctuary',sourceId:'feats:GGlpvu7i24ZXXkmX',spell:'Sanctuary',spellId:'spells:8xRzLhwGL7Dgy3EZ',tradition:'divine'},
  {feat:'Stem the Tide',sourceId:'feats:aW6Fg2Nowl4oB3qP',spell:'Protector Tree',spellId:'spells:K9gI08enGtmih5X1',tradition:'primal',heightenEvery:2},
+ {feat:'Leave no Trace',sourceId:'feats:gEDi6gYNIozldcUe',spell:'Vanishing Tracks',spellId:'spells:zlnXpME1T2uvn8Lr',tradition:'primal'},
+ {feat:'Distant Cackle',sourceId:'feats:P19AnciwNcSqxU7z',spell:'Ventriloquism',spellId:'spells:yV7Ouzaoe7DHLESI',tradition:'occult'},
+ {feat:'Labyrinthine Echoes',sourceId:'feats:1rPcBoqCsmgFjily',spell:'Ventriloquism',spellId:'spells:yV7Ouzaoe7DHLESI',tradition:'occult',heightenEvery:2,maxRank:2},
+ {feat:'Fey Disguise',sourceId:'feats:GTA6QM7cH40L8H5Q',spell:'Illusory Disguise',spellId:'spells:i35dpZFI7jZcRoBo',tradition:'primal',heightenEvery:2},
+ {feat:'Supernatural Charm',sourceId:'feats:Rr7GdUjXhGhV04Pe',spell:'Charm',spellId:'spells:vLA0q0WOK2YPuJs6',tradition:'arcane'},
+ {feat:'Devilish Wiles',sourceId:'feats:z0v9ENqGAwVodXpu',spell:'Charm',spellId:'spells:vLA0q0WOK2YPuJs6',tradition:'divine'},
 ];
 export function rankedAncestryInnateCasters(feats:readonly ImportedFeat[],level:number,cha:number,sharedRank:ProficiencyRank,newRootId?:string):SpellcasterProfile[]{
  const rank=Math.max(sharedRank,level>=12?4:2) as ProficiencyRank;
@@ -114,7 +133,8 @@ export function rankedAncestryInnateCasters(feats:readonly ImportedFeat[],level:
   if(!root||root.level<5||(newRootId!==undefined&&root.id!==newRootId)||isDniFeat(row.feat,row.sourceId))return [];
   const source=lookupCompendiumSpell(row.spell);
   if(!source||source.sourceId!==row.spellId||source.r!==1||source.fo||isDniCompendiumSpell(source))return [];
-  const spellRank=row.heightenEvery?Math.min(10,1+Math.floor((level-5)/row.heightenEvery)):1;
+  const heightenStart=row.heightenStart??7;
+  const spellRank=row.heightenEvery&&level>=heightenStart?Math.min(row.maxRank??10,2+Math.floor((level-heightenStart)/row.heightenEvery)):1;
   const spell=resolveSpellEntry(row.spell,spellRank,row.tradition,level,false,true);
   if(spell.publishedSpellSourceId!==row.spellId||!spell.isInnate||spell.isCantrip)return [];
   return [{name:row.feat+' (Innate)',tradition:row.tradition,castingSource:'innate',castingType:'innate',ability:'cha',proficiencyRank:rank,

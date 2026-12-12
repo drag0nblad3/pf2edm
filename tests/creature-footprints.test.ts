@@ -186,3 +186,18 @@ assert.equal(withinCreatureReach(large,{...diagonalTarget,zFt:10},10),false);
 assert.equal(checkCreatureLine(large,diagonalTarget,new Map(),10).blocked,true);
 assert.equal(checkCreatureLine(large,diagonalTarget,new Map(),10,true).blocked,false);
 console.log('10-foot diagonal melee reach is distinct from movement and ranged distance.');
+
+import {chooseEnemyMovementDestination,enemyAIProfile} from '../src/lib/rules/combat/enemyCognition';
+const swarm={...actor('swarm',2,2,'Large','enemy'),traits:['swarm'],weapons:[],tactics:'brute' as const};
+const swarmPrey=actor('swarm-prey',4,2);
+const swarmState=[swarm,swarmPrey];
+assert.equal(canTransitCreature(swarm,swarmPrey),true);
+assert.equal(canTransitCreature(swarmPrey,swarm),true);
+assert.equal(canShareFootprint({...swarm,x:3},swarmState),true);
+assert.equal(canShareFootprint({...swarmPrey,x:3},swarmState),true);
+assert.equal(canStandInFootprint({...swarmPrey,x:3},swarmState),true);
+const swarmReach=computeReachableCells(swarm,encounter,new Map(),swarmState);
+assert.ok(swarmReach.has('3,2'));
+const swarmDestination=chooseEnemyMovementDestination(swarm,swarmPrey,swarmState,new Map(),swarmReach,undefined,undefined,0,5,enemyAIProfile(swarm));
+assert.ok(swarmDestination);
+assert.equal(creatureDistanceFt({...swarm,...swarmDestination},swarmPrey),0);
