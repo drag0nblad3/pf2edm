@@ -1984,5 +1984,20 @@
       "src/lib/rules/integration/primitiveSpellProfile.ts: chosenWeaponId from programChoice; no choice, no program",
       "src/lib/rules/integration/spellCastResources.ts: planCastExecution requires the weapon choice"
     ]
+  },
+  {
+    "id": "equipment.carried-illumination",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/campaigns/sessionIllumination.ts",
+      "symbol": "sessionTorchPlan"
+    },
+    "testCandidate": "tests/rules-atomic-strike.party-equipment.cases.ts",
+    "integrationEvidence": [
+      "src/components/SessionIlluminationView.tsx: the expedition lights a torch from exact stock with a reachable fire starter and a free hand",
+      "src/lib/rules/integration/illumination.ts: carriedIlluminationLights projects the held emitter from the bearer's live position",
+      "src/lib/rules/combat/encounterInitialization.ts: a lit torch carries into the encounter and occupies a hand",
+      "src/lib/rules/integration/partyTorchGreenlight.ts: probeTorchIllumination is the census evidence for the Torch"
+    ]
   }
 ]
