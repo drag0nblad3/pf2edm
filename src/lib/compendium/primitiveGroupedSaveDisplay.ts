@@ -48,6 +48,17 @@ export function projectGroupedSaveSpell(spell:SpellEntry,hit:CompendiumSpell,ste
     continue;
    }
    if('secondaryRecipient' in row&&branch.length===2&&hit.b&&isRecord(grant)&&grant.primitive==='effect.recurring-healing'&&isRecord(grant.input)&&grant.input.recipient==='secondary'&&grant.input.valueBinding==='prior-positive-damage'&&grant.using===leaf.result)continue;
+   // Independent intrinsic/timed condition riders do not need a lifetime link.
+   if(carriesLoss&&!before&&!hit.b&&[rider,grant].every(c=>isRecord(c)&&c.primitive==='condition.apply'&&c.using===undefined&&c.result===undefined&&isRecord(c.input)&&c.input.recipient==='recipient'&&c.input.lifetimeBinding===undefined)){
+    const conditions:SpellSaveOutcomes[typeof degree]['conditions']=[];
+    for(const c of [rider,grant]){
+     if(!isRecord(c)||!isRecord(c.input)||typeof c.input.name!=='string'||!(c.input.value===null||typeof c.input.value==='number'&&Number.isSafeInteger(c.input.value)&&c.input.value>0))return spell;
+     if(c.input.duration===undefined&&!['Frightened','Stunned','Prone','Sickened','Fatigued','Drained','Doomed'].includes(c.input.name))return spell;
+     const timing=projectConditionTiming(c.input.duration);if(!timing)return spell;
+     conditions.push({name:c.input.name as ConditionName,...(c.input.value===null?{}:{value:Number(c.input.value)}),...timing});
+    }
+    table[degree].conditions.push(...conditions);continue;
+   }
    // Two ordered condition riders: the latter consumes the former's reviewed lifetime.
    if(carriesLoss&&!before&&!hit.b&&isRecord(rider)&&rider.primitive==='condition.apply'&&isRecord(rider.input)&&isRecord(grant)&&grant.primitive==='condition.apply'&&isRecord(grant.input)){
     const p=rider.input,c=grant.input,link=c.lifetimeBinding;
@@ -74,8 +85,8 @@ export function projectGroupedSaveSpell(spell:SpellEntry,hit:CompendiumSpell,ste
       if(!['Frightened','Stunned','Prone','Sickened','Fatigued','Drained','Doomed'].includes(String(c.name)))return spell;
       table[degree].conditions.push({name:c.name as ConditionName,...(c.value===null?{}:{value:Number(c.value)})});
      }else{
-      if(!isRecord(d)||d.unit!=='round'||typeof d.value!=='number'||!Number.isSafeInteger(d.value)||d.value<1)return spell;
-      table[degree].conditions.push({name:c.name as ConditionName,...(c.value===null?{}:{value:Number(c.value)}),durationRounds:Number(d.value),expiresOn:'caster',expiresAt:'start'});
+      const timing=projectConditionTiming(d);if(!timing)return spell;
+      table[degree].conditions.push({name:c.name as ConditionName,...(c.value===null?{}:{value:Number(c.value)}),...timing});
      }
     }
    }
