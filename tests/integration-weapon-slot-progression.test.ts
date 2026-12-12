@@ -1,21 +1,15 @@
 // Independent weapon training + initial spell resource audit. This is a
 // diagnostic, not an alternative builder or an automatic rule registration.
 import assert from 'node:assert/strict';
-import {readFileSync,writeFileSync} from 'node:fs';
+import {archive,readPack,emitReport} from './integration-progression-source';
 import {execFileSync} from 'node:child_process';
-import {fileURLToPath} from 'node:url';
-import {loadArchive,resolveReference} from '../scripts/foundry-content-automation.mjs';
+import {resolveReference} from '../scripts/foundry-content-automation.mjs';
 import {BUILDER_CLASSES,createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import type {CombatEncounterData} from '../src/types/pf2e';
 type Category='simple'|'martial'|'advanced'|'unarmed';
 type RecordSource={id:string;name:string;type:string;publication:{remaster:boolean};system:{description:{value:string};items?:Record<string,{level:number;uuid:string}>;attacks:Record<Category,number>;category?:string;group?:string;level?:{value:number}}};
-type Pack={pack:string;source:{files:{file:string}[]}};
-const root=fileURLToPath(new URL('../data/pf2e-source/',import.meta.url)),archive=loadArchive(root);
-function pack(name:string):RecordSource[]{
- const p=(archive.manifest.packs as Pack[]).find(x=>x.pack===name);assert.ok(p,name);
- return p.source.files.flatMap(f=>readFileSync(root+f.file,'utf8').trim().split('\n').map(line=>JSON.parse(line) as RecordSource));
-}
+const pack=readPack<RecordSource>;
 const classes=pack('classes'),features=new Map(pack('class-features').map(r=>[r.id,r])),equipment=pack('equipment');
 const weapons=[['dagger','Dagger','simple','knife'],['longsword','Longsword','martial','sword'],['battleaxe','Battle Axe','martial','axe']] as const;
 const sourceWeapons=weapons.map(([key,name,category,group])=>{
@@ -67,9 +61,11 @@ for(const cls of BUILDER_CLASSES){
   const probeId=(...parts:string[])=>JSON.stringify([source.id,level,...parts]);
   // Use dagger and two different martial groups in two builds. For Fighter,
   // specifically require one simultaneous multi-group build at level five.
+  let slotFixture: {sheet: ReturnType<typeof buildCharacterSheetFromDraft>, actor: ReturnType<typeof initializeCombatants>[number]} | undefined;
   for(const keys of [['dagger','longsword'],['longsword','battleaxe']] as const){
    const sheet=buildCharacterSheetFromDraft({...clean,level,primaryWeaponId:keys[0],secondaryWeaponId:keys[1]});
    const actor=initializeCombatants([sheet],encounter,[]).find(a=>a.side==='pc')!;assert.ok(actor);
+   slotFixture={sheet,actor};
    const actualRanks:number[]=[];
    for(const key of keys){
     const w=sourceWeapons.find(x=>x.key===key)!;
@@ -107,9 +103,10 @@ for(const cls of BUILDER_CLASSES){
    }
   }
   const initial=initialSlots[cls.name];if(!initial)continue;
-  const sheet=buildCharacterSheetFromDraft({...clean,level});
+  // Slot projection uses the same class and level as the weapon probes.
+  assert.ok(slotFixture);
+  const {sheet,actor}=slotFixture;
   const caster=sheet.spellcasters[0];assert.ok(caster,cls.name);
-  const actor=initializeCombatants([sheet],encounter,[]).find(a=>a.side==='pc')!;
   assert.deepEqual(actor.spellcasters?.[0].slotsMax,caster.slotsMax);slotProjectionChecks++;
   probes.push({id:probeId('slot-projection'),kind:'slot-projection',sourceIds:[source.id,initial.id],expected:caster.slotsMax,actual:actor.spellcasters?.[0].slotsMax,status:'match'});
   if(level===1){
@@ -122,11 +119,9 @@ for(const cls of BUILDER_CLASSES){
   // journal spell tables. Observe sheet representation, don't infer the
   // full higher-rank daily allocation or claim prepared cast execution.
   if(cls.name==='Wizard'&&!sheet.subclass?.toLowerCase().includes('unified')){
-   const highest=Math.ceil(level/2);
    if(Object.values(caster.slotsMax).reduce((n,v)=>n+v,0)===0)throw Error('Missing base slots');
    if(level===1&&caster.slotsMax[1]===2)details.push({className:cls.name,level,scope:'school-curriculum-slot',sourceIds:[source.id,initial.id,'class-features:7nbKDBGvwSx9T27G'],expected:'2 base plus 1 restricted curriculum slot',actual:caster.slotsMax,note:'base slot total contains no room for extra slot; check separate resource representation and actual prepared selection'});
    probes.push({id:probeId('curriculum-observation'),kind:'restricted-observation',sourceIds:[source.id,initial.id,'class-features:7nbKDBGvwSx9T27G'],expected:'separate restricted curriculum slot per eligible rank',actual:{subclass:sheet.subclass??null,slotsMax:caster.slotsMax},status:'review',reason:'Representation only; preparation and expenditure not asserted'});
-   assert.ok(highest<=3);
   }
   if(cls.name==='Cleric'&&(level===1||level===5)){
    assert.ok(grants.some(g=>g.id===divineFont.id&&g.level===1));
@@ -137,5 +132,4 @@ for(const cls of BUILDER_CLASSES){
 }
 const uniqueDetails=[...new Map(details.map(d=>[JSON.stringify([d.className,d.level,d.scope]),d])).values()];
 const report={schemaVersion:1,revision:archive.manifest.revision,commit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),scope:'Controlled builder and native initialization; exact archived base weapon categories and reviewed expert upgrades, initial base spell slots and limited explicit restricted-slot diagnostics. Not full RAW or legal build validation.',summary:{weaponChecks,weaponProjectionChecks,slotChecks,slotProjectionChecks,skipped,diagnostics:uniqueDetails.length},diagnostics:uniqueDetails,probeSchemaVersion:1,probes};
-if(process.argv[2])writeFileSync(process.argv[2],JSON.stringify(report,null,2)+'\n',{flag:'wx'});
-console.log(JSON.stringify(report,null,2));
+emitReport('weapon-slot-statistics.json',report);
