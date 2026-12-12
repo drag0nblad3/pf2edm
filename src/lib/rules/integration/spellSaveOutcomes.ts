@@ -19,7 +19,8 @@ export function validSpellOutcomeCondition(value:unknown):value is SpellSaveOutc
    typeof value.name!=='string'||!supportedConditions.has(value.name))return false;
  if(value.value!==undefined&&!positive(value.value)||value.valuePerRank!==undefined&&!positive(value.valuePerRank))return false;
  if(value.value!==undefined&&value.valuePerRank!==undefined)return false;
- if(valuedConditions.has(value.name)!==(value.value!==undefined||value.valuePerRank!==undefined))return false;
+ const durationStun=value.name==='Stunned'&&value.value===undefined&&value.valuePerRank===undefined&&positive(value.durationRounds)&&value.expiresOn!==undefined&&value.expiresAt!==undefined;
+ if(!durationStun&&valuedConditions.has(value.name)!==(value.value!==undefined||value.valuePerRank!==undefined))return false;
  if(value.refreshValue!==undefined&&value.refreshValue!=='replace'&&value.refreshValue!=='maximum')return false;
  if(value.sustainRounds!==undefined&&(!positive(value.sustainRounds)||value.sustainRounds<2||value.durationRounds!==2||value.expiresOn!=='caster'||value.expiresAt!=='end'))return false;
  if(value.dismissibleBy!==undefined&&(value.dismissibleBy!=='source'||value.sustainRounds===undefined))return false;
