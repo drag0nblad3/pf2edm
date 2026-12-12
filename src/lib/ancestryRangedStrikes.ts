@@ -57,3 +57,14 @@ export function ancestryCriticalPersistent(actor:Combatant,weapon:WeaponAttack,w
  if(!type||weapon.damageType!==type||!Number.isSafeInteger(weaponDice)||weaponDice<1)return undefined;
  return {formula:String(weaponDice),type};
 }
+
+/** Foxfire is a magical unarmed projectile, not held ammunition. Only
+ * admit the exact recorded native selection; unrelated magical ranged
+ * weapons still require their own damage context authority. */
+export function reviewedFoxfire(actor:Partial<Combatant>,weapon:WeaponAttack):boolean{
+ if(actor.side!=='pc'||actor.masterCombatantId||!actor.sourceCharacterId||!actor.playerAncestry||!actor.playerHeritage||
+    !actor.weapons||actor.weapons.filter(w=>w.id===weapon.id).length!==1||weapon.id!=='ancestry-feat-'+fox.sourceId.slice(6))return false;
+ const spec=rangedAncestryStrikeSpecs(actor.feats??[],actor.level??0,actor.playerAncestry,actor.playerHeritage,actor.versatileChoices).find(s=>s.id===fox.sourceId.slice(6));
+ return !!spec&&weapon.weaponCategory==='unarmed'&&weapon.isRanged&&weapon.reload===0&&weapon.group===spec.group&&weapon.damageDie===spec.die&&weapon.damageType===spec.type&&weapon.rangeIncrementFt===spec.range&&
+ !weapon.propertyRunes.length&&!weapon.damageComponents?.length&&weapon.traits.length===spec.traits.length&&spec.traits.every(t=>weapon.traits.includes(t));
+}
