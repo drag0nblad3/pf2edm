@@ -83,7 +83,6 @@ Sources: [src/lib/rules/core/primitiveCompositionCompiler.mjs](../src/lib/rules/
 
 Source-located modules; review callers and authority before promoting integration status.
 
-- [src/lib/rules/integration/archetypeThrallAuthority.ts](../src/lib/rules/integration/archetypeThrallAuthority.ts)
 - [src/lib/rules/integration/nativePrimitiveArmedCheckBonus.ts](../src/lib/rules/integration/nativePrimitiveArmedCheckBonus.ts)
 - [src/lib/rules/integration/nativePrimitiveCondition.ts](../src/lib/rules/integration/nativePrimitiveCondition.ts)
 - [src/lib/rules/integration/nativePrimitiveDamage.ts](../src/lib/rules/integration/nativePrimitiveDamage.ts)
@@ -639,6 +638,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/ancestryEquipmentModes.ts](../src/lib/rules/integration/ancestryEquipmentModes.ts)
 - [src/lib/rules/integration/animistAttunementAuthority.ts](../src/lib/rules/integration/animistAttunementAuthority.ts)
 - [src/lib/rules/integration/animistCircle.ts](../src/lib/rules/integration/animistCircle.ts)
+- [src/lib/rules/integration/archetypeThrallAuthority.ts](../src/lib/rules/integration/archetypeThrallAuthority.ts)
 - [src/lib/rules/integration/astralBlink.ts](../src/lib/rules/integration/astralBlink.ts)
 - [src/lib/rules/integration/astralPounce.ts](../src/lib/rules/integration/astralPounce.ts)
 - [src/lib/rules/integration/atomicEffectAction.ts](../src/lib/rules/integration/atomicEffectAction.ts)
