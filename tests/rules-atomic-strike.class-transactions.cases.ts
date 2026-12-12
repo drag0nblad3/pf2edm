@@ -278,3 +278,23 @@ import {administerRequest,ADMINISTER_AMBIENT} from '../src/lib/rules/integration
  assert.equal(use(healed,3611).snapshot.revision,0);
  assert.equal(use(healed,3612).snapshot.state[0].currentHp,14);
 }
+import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamageRequest';
+import {routePlayerSaveAbility} from '../src/lib/rules/integration/playerSaveAbilities';
+{
+ const foe={...attackerFixture,saves:{reflex:0,fortitude:0,will:0}};
+ const host=(mutation:boolean):Combatant=>({...hero,level:4,classDC:22,feats:buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',4),trainedSkills:['arcana'],selectedFeats:[],freeArchetypeFeats:['Ostilli Host Dedication',...(mutation?['Versatile Mutation']:[])]}).feats});
+ const dart=(state:Combatant[],mode:'piercing'|'slashing',round=1)=>routePlayerSaveAbility(initialCombatantSnapshot(state),'dart'+round+mode,hero.id,{kind:'dart',mode,targetId:attackerFixture.id},{...turnFixture.strike!,encounter:{...turnFixture.encounter,id:'host-test'},round},rng);
+ assert.equal(dart([host(false),foe],'slashing').kind,'unsupported');
+ const result=dart([host(true),foe],'slashing');
+ assert.ok(result.kind==='native',JSON.stringify(result).slice(0,180));
+ assert.equal(result.result.status,'completed');
+ const next=result.result.snapshot.state;
+ const request=result.result.snapshot.receipts.at(-1)!.request;
+ assert.equal(request.choices?.damageMode,'slashing');
+ const replay=routeNativeDamageRequest(initialCombatantSnapshot([host(true),foe]),request,{...turnFixture.strike,encounter:{...turnFixture.encounter,id:'host-test'}},rng);
+ assert.equal(replay?.route.kind,'native');
+ assert.equal(next[1].currentHp,foe.currentHp-8); // Reflex 11 vs DC 22 doubles the d6 roll of 4.
+ assert.equal(next[0].actionsRemaining,2);
+ assert.equal(dart(next,'piercing').kind,'unsupported');
+ assert.equal(dart(next,'piercing',2).kind,'native');
+}

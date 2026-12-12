@@ -58,6 +58,10 @@ export function routeNativeDamageRequest(snapshot:RuleSnapshot<Combatant[]>,requ
  }else if(actionId===DRAGONBLOOD_BREATH_KEY){
    if(typeof choices?.aimX!=='number'||typeof choices?.aimY!=='number')throw Error('Invalid pending breath aim');
    route=routePlayerSaveAbility(snapshot,id,actorId,{kind:'breath',aim:{x:choices.aimX,y:choices.aimY}},g,random,decision);
+ }else if(actionId==='actions:dwA0wfUaRf4aT0eB'){
+   const mode=choices?.damageMode;
+   if(mode!=='piercing'&&mode!=='bludgeoning'&&mode!=='slashing')throw Error('Invalid dart mode');
+   route=routePlayerSaveAbility(snapshot,id,actorId,{kind:'dart',mode,targetId},g,random,decision);
  }else if(actionId==='feats:ryBj7phZqASQSEjV'){
    if(choices?.damageMode!=='mental'&&choices?.damageMode!=='bludgeoning')throw Error('Invalid pending Psi Burst mode');
    route=routePlayerSaveAbility(snapshot,id,actorId,{kind:'psi',mode:choices.damageMode,targetId},g,random,decision);

@@ -31,6 +31,7 @@ const grants={
  maskFamiliar:{root:{id:'feats:ZhToff996PnTESwb',name:'Magaambyan Attendant Dedication',level:2},feat:{id:'feats:GByIIkeHN3JWkZIZ',name:'Mask Familiar',level:4}},
  emissaryFamiliar:{root:{id:'feats:H8w717IWBRyg8ugO',name:'Rivethun Emissary Dedication',level:2},feat:{id:'feats:GIMHF8VV1KKjuQRE',name:'Emissary Familiar',level:4}},
  spiritCompanion:{root:{id:'feats:uiX2xS6vTBRBjxdA',name:'Rivethun Involutionist Dedication',level:2},feat:{id:'feats:RJjQ3Jh5ErQgOfGJ',name:'Spirit Companion',level:4}},
+ versatileMutation:{root:{id:'feats:RxDq7SB7a97EMJbW',name:'Ostilli Host Dedication',level:2},feat:{id:'feats:oZLRpBqlzFxvf33I',name:'Versatile Mutation',level:4}},
  soothingPulse:{root:{id:'feats:RxDq7SB7a97EMJbW',name:'Ostilli Host Dedication',level:2},feat:{id:'feats:PlD0eY5fo50Wluva',name:'Soothing Pulse',level:4}},
  blessedSacrifice:{root:{id:'feats:eBdajOzs8kiJDic2',name:'Blessed One Dedication',level:2},feat:{id:'feats:NrCloSukzSUCprsM',name:'Blessed Sacrifice',level:4}},
  perfectStrike:{root:{id:'feats:eHjqNXgylSuvA887',name:'Student of Perfection Dedication',level:2},feat:{id:'feats:Y4gYfrxjSir2Enui',name:'Perfect Strike',level:4}},
