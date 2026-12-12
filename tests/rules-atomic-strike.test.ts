@@ -87,3 +87,5 @@ import './rules-atomic-strike.condition-interact.cases';
 import './rules-atomic-strike.touch-material-spells.cases';
 
 import './rules-atomic-strike.touch-immunity-persistent.cases';
+
+import './rules-atomic-strike.tempest-touch.cases';

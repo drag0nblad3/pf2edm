@@ -35,9 +35,10 @@ const leafContracts={
  },
  'effect.check-modifier':i=>{
   const selectors={'AC':['ac'],'Perception checks':['perception'],'Fortitude saves':['fortitude'],'Reflex saves':['reflex'],'Will saves':['will'],'saving throws':['fortitude','reflex','will'],'attack rolls':['attack'],'all Speeds':['all-speeds']};
+  const nextEnd=exact(i.duration,['boundary','owner','turn'])&&i.duration.boundary==='end'&&i.duration.owner==='origin'&&i.duration.turn==='next';
   const rounds=i.duration?.unit==='round'||i.duration?.unit==='rounds'?i.duration.value:i.duration?.unit==='minute'||i.duration?.unit==='minutes'?i.duration.value*10:0;
-  if(!exact(i,['recipient','value','type','selector','duration'],['effectTrait'])||i.recipient!=='recipient'||!integer(i.value)||!i.value||Math.abs(i.value)>20||!['status','circumstance'].includes(i.type)||!Object.hasOwn(selectors,i.selector)||!exact(i.duration,['value','unit'])||!integer(rounds)||rounds<1||rounds>600||i.effectTrait!==undefined&&(!text(i.effectTrait)||!selectors[i.selector].every(s=>stats.includes(s))))return problem('unsupported-input','Expected finite typed check modifier');
-  return {scope:'target',operation:'modifier.timed',data:{recipient:i.recipient,selectors:selectors[i.selector],value:i.value,type:i.type,rounds,effectTrait:i.effectTrait??null},requires:['modifier-policy','duration-policy','owning-application']};
+  if(!exact(i,['recipient','value','type','selector','duration'],['effectTrait'])||i.recipient!=='recipient'||!integer(i.value)||!i.value||Math.abs(i.value)>20||!['status','circumstance'].includes(i.type)||!Object.hasOwn(selectors,i.selector)||!nextEnd&&(!exact(i.duration,['value','unit'])||!integer(rounds)||rounds<1||rounds>600)||i.effectTrait!==undefined&&(!text(i.effectTrait)||!selectors[i.selector].every(s=>stats.includes(s))))return problem('unsupported-input','Expected finite typed check modifier');
+  return {scope:'target',operation:'modifier.timed',data:{recipient:i.recipient,selectors:selectors[i.selector],value:i.value,type:i.type,...(nextEnd?{nextOriginEnd:true}:{rounds}),effectTrait:i.effectTrait??null},requires:['modifier-policy','duration-policy','owning-application']};
  },
  'effect.duration':i=>exact(i,['policy'])&&i.policy==='end-owning-effect'?{scope:'target',operation:'effect.remove-owning',data:{},requires:['owning-application']}:problem('unsupported-input','Duration declaration is not an effect removal'),
  'vitality.healing':i=>{

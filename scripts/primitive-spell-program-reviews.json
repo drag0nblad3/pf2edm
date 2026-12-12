@@ -3187,6 +3187,84 @@
         },
         "criticalSuccess": null
       }
+    },
+    {
+      "sourceId": "spells:EzB9i7R6aBRAtJCh",
+      "sourceFingerprint": "719e5e65a5c3f4dcfb54a92b0cec3f40b910ccbae63cf6e321a9a00b3f41dae1",
+      "target": "enemy",
+      "groupedTimedModifiers": true,
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "0",
+            "fl86wl21hskrqrcy"
+          ],
+          "multiplier": 2,
+          "after": [
+            {
+              "primitive": "effect.check-modifier",
+              "input": {
+                "recipient": "recipient",
+                "selector": "all Speeds",
+                "value": -10,
+                "type": "circumstance",
+                "duration": {
+                  "boundary": "end",
+                  "owner": "origin",
+                  "turn": "next"
+                }
+              }
+            }
+          ]
+        },
+        "failure": {
+          "packets": [
+            "0",
+            "fl86wl21hskrqrcy"
+          ],
+          "multiplier": 1,
+          "after": [
+            {
+              "primitive": "effect.check-modifier",
+              "input": {
+                "recipient": "recipient",
+                "selector": "all Speeds",
+                "value": -10,
+                "type": "circumstance",
+                "duration": {
+                  "boundary": "end",
+                  "owner": "origin",
+                  "turn": "next"
+                }
+              }
+            }
+          ]
+        },
+        "success": {
+          "packets": [
+            "0",
+            "fl86wl21hskrqrcy"
+          ],
+          "multiplier": 0.5,
+          "after": [
+            {
+              "primitive": "effect.check-modifier",
+              "input": {
+                "recipient": "recipient",
+                "selector": "all Speeds",
+                "value": -5,
+                "type": "circumstance",
+                "duration": {
+                  "boundary": "end",
+                  "owner": "origin",
+                  "turn": "next"
+                }
+              }
+            }
+          ]
+        },
+        "criticalSuccess": null
+      }
     }
   ]
 }

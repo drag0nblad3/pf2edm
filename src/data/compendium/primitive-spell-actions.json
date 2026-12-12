@@ -64232,6 +64232,1261 @@
           }
         ]
       }
+    },
+    {
+      "sourceId": "spells:EzB9i7R6aBRAtJCh",
+      "sourceFingerprint": "719e5e65a5c3f4dcfb54a92b0cec3f40b910ccbae63cf6e321a9a00b3f41dae1",
+      "name": "Tempest Touch",
+      "publication": "Pathfinder Player Core 2",
+      "baseRank": 1,
+      "cost": 1,
+      "rangeFt": 5,
+      "cantrip": false,
+      "focus": true,
+      "traits": [
+        "cold",
+        "focus",
+        "manipulate",
+        "oracle",
+        "water"
+      ],
+      "traditions": [],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "1d4",
+                          "type": "bludgeoning"
+                        },
+                        {
+                          "formula": "1d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "circumstance",
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "1d4",
+                          "type": "bludgeoning"
+                        },
+                        {
+                          "formula": "1d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "circumstance",
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "1d4",
+                          "type": "bludgeoning"
+                        },
+                        {
+                          "formula": "1d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -5,
+                      "type": "circumstance",
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d4",
+                          "type": "bludgeoning"
+                        },
+                        {
+                          "formula": "2d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "circumstance",
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d4",
+                          "type": "bludgeoning"
+                        },
+                        {
+                          "formula": "2d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "circumstance",
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d4",
+                          "type": "bludgeoning"
+                        },
+                        {
+                          "formula": "2d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -5,
+                      "type": "circumstance",
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d4",
+                          "type": "bludgeoning"
+                        },
+                        {
+                          "formula": "3d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "circumstance",
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d4",
+                          "type": "bludgeoning"
+                        },
+                        {
+                          "formula": "3d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "circumstance",
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d4",
+                          "type": "bludgeoning"
+                        },
+                        {
+                          "formula": "3d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -5,
+                      "type": "circumstance",
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d4",
+                          "type": "bludgeoning"
+                        },
+                        {
+                          "formula": "4d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "circumstance",
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d4",
+                          "type": "bludgeoning"
+                        },
+                        {
+                          "formula": "4d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "circumstance",
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d4",
+                          "type": "bludgeoning"
+                        },
+                        {
+                          "formula": "4d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -5,
+                      "type": "circumstance",
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "5d4",
+                          "type": "bludgeoning"
+                        },
+                        {
+                          "formula": "5d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "circumstance",
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "5d4",
+                          "type": "bludgeoning"
+                        },
+                        {
+                          "formula": "5d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "circumstance",
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "5d4",
+                          "type": "bludgeoning"
+                        },
+                        {
+                          "formula": "5d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -5,
+                      "type": "circumstance",
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d4",
+                          "type": "bludgeoning"
+                        },
+                        {
+                          "formula": "6d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "circumstance",
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d4",
+                          "type": "bludgeoning"
+                        },
+                        {
+                          "formula": "6d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "circumstance",
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d4",
+                          "type": "bludgeoning"
+                        },
+                        {
+                          "formula": "6d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -5,
+                      "type": "circumstance",
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "7d4",
+                          "type": "bludgeoning"
+                        },
+                        {
+                          "formula": "7d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "circumstance",
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "7d4",
+                          "type": "bludgeoning"
+                        },
+                        {
+                          "formula": "7d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "circumstance",
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "7d4",
+                          "type": "bludgeoning"
+                        },
+                        {
+                          "formula": "7d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -5,
+                      "type": "circumstance",
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d4",
+                          "type": "bludgeoning"
+                        },
+                        {
+                          "formula": "8d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "circumstance",
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d4",
+                          "type": "bludgeoning"
+                        },
+                        {
+                          "formula": "8d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "circumstance",
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d4",
+                          "type": "bludgeoning"
+                        },
+                        {
+                          "formula": "8d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -5,
+                      "type": "circumstance",
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "9d4",
+                          "type": "bludgeoning"
+                        },
+                        {
+                          "formula": "9d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "circumstance",
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "9d4",
+                          "type": "bludgeoning"
+                        },
+                        {
+                          "formula": "9d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "circumstance",
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "9d4",
+                          "type": "bludgeoning"
+                        },
+                        {
+                          "formula": "9d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -5,
+                      "type": "circumstance",
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d4",
+                          "type": "bludgeoning"
+                        },
+                        {
+                          "formula": "10d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "circumstance",
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d4",
+                          "type": "bludgeoning"
+                        },
+                        {
+                          "formula": "10d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "circumstance",
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d4",
+                          "type": "bludgeoning"
+                        },
+                        {
+                          "formula": "10d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -5,
+                      "type": "circumstance",
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "origin",
+                        "turn": "next"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ]
+      },
+      "rangeText": "touch",
+      "groupedTimedModifiers": true
     }
   ]
 }
