@@ -41,3 +41,5 @@ export function projectClassSkillFloors(pc:CharacterSheet,targetLevel:number,gra
  }
  return {...pc,skills};
 }
+
+export {floors as classSkillFloorBindings};

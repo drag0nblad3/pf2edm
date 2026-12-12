@@ -118,7 +118,7 @@ rows.sort((a,b)=>a.id.localeCompare(b.id,'en'));
 const summary=summarize(rows);
 const mechanicalDependencies=summarizeMechanicalDependencies(rows);
 const implementation=buildImplementationCoverage(rows,read);
-const sourceCommit=execFileSync('git',['log','-1','--format=%H','--','src','data/pf2e-source','scripts/player-automation-report.ts','scripts/player-automation-summary.ts','scripts/implementation-coverage.ts','scripts/implementation-runtime-catalogs.mjs','scripts/owned-rule-readiness.ts','scripts/player-automation-evidence.json','scripts/player-verification-queue.ts','scripts/player-verification-policy.ts','scripts/player-verification-probes.ts','scripts/player-verification-cases.json','scripts/audit-content-fidelity.mjs','tests'],{encoding:'utf8'}).trim();
+const sourceCommit=execFileSync('git',['log','-1','--format=%H','--','src','data/pf2e-source','scripts/player-automation-report.ts','scripts/player-automation-summary.ts','scripts/implementation-coverage.ts','scripts/implementation-character-bindings.ts','scripts/implementation-runtime-catalogs.mjs','scripts/owned-rule-readiness.ts','scripts/player-automation-evidence.json','scripts/player-verification-queue.ts','scripts/player-verification-policy.ts','scripts/player-verification-probes.ts','scripts/player-verification-cases.json','scripts/audit-content-fidelity.mjs','tests'],{encoding:'utf8'}).trim();
 const readiness=ownedRuleReadinessReport(sourceCommit,archiveManifest.revision);
 const registryReadiness={rootCount:readiness.rootCount,activeRuleCount:readiness.activeRuleCount,ignoredRuleCount:readiness.ignoredRuleCount,
  byStatus:readiness.byStatus,byHandler:readiness.byHandler,priorities:readiness.priorities.map(({rootIds,...p})=>p)};
@@ -143,9 +143,9 @@ const md=[
  '',
  'DNI excluded from implementation groups: '+implementation.dni.excludedSourceIds+' exact source IDs, '+implementation.dni.excludedRows+' additional rows and '+implementation.dni.excludedBindings+' source/route bindings. Runtime catalog inventory below is raw.',
  '',
- '| Group | Total | Integrated slice | Code-linked only | Catalogued only | Undiscovered | Whole reviewed | Source/route bindings |',
- '|---|---:|---:|---:|---:|---:|---:|---:|',
- ...implementation.groups.map(g=>'| '+esc(g.group)+' | '+[g.total,g.integrated,g.codeLinked,g.catalogued,g.undiscovered,g.wholeReviewed,g.bindings].join(' | ')+' |'),
+ '| Group | Total | Integrated slice | Code-linked only | Catalogued only | Undiscovered | Whole reviewed | Prior credited | Any evidence | Newly discovered | Source/route bindings |',
+ '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
+ ...implementation.groups.map(g=>'| '+esc(g.group)+' | '+[g.total,g.integrated,g.codeLinked,g.catalogued,g.undiscovered,g.wholeReviewed,g.previouslyCredited,g.anyEvidence,g.newlyDiscovered,g.bindings].join(' | ')+' |'),
  '',
  'Mechanical concept ledger (exclusive stages; not content counts): '+Object.entries(implementation.primitiveStages).map(([stage,count])=>stage+' '+count).join(', ')+'.',
  '',

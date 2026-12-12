@@ -2,6 +2,7 @@
  * All route keys describe scoped production contributions, not reviewed clause counts.
  * Never use this diagnostic to authorize gameplay or promote campaign automation. */
 import type {Row} from './player-automation-summary';
+import {characterImplementationBindings} from './implementation-character-bindings';
 import {actionRequirements,authoredSkillSources,authoredExistingSkillSources} from '../src/lib/rules/exploration/authoredSkillActions';
 import {skillOutcomeRuleBindings} from '../src/lib/rules/exploration/skillOutcomeRules';
 import {skillActionRuleBindings,movementAllowanceRules,outcomeMovementRules,combatSkillSubstitutions,freeSkillActions} from '../src/lib/rules/combat/skillActionContributions';
@@ -33,16 +34,20 @@ export function summarizeImplementation(rows:readonly Row[],input:readonly Imple
  const bindings=deduplicateBindings(input);
  const bySource=new Map<string,ImplementationBinding[]>();
  for(const b of bindings){const found=bySource.get(b.sourceId)??[];found.push(b);bySource.set(b.sourceId,found);}
- const groups=new Map<string,{group:string;total:number;integrated:number;codeLinked:number;catalogued:number;undiscovered:number;wholeReviewed:number;bindings:number}>();
+ const groups=new Map<string,{group:string;total:number;integrated:number;codeLinked:number;catalogued:number;undiscovered:number;wholeReviewed:number;previouslyCredited:number;anyEvidence:number;newlyDiscovered:number;bindings:number}>();
  for(const row of rows){
   const archived=row.kind==='archive',section=archived?'Archive':'Playable';
-  const labels=[section+' / All',section+' / '+row.category,section+' / '+row.category+' / level '+(row.level??'unlevelled')];
+  const labels=[...new Set([section+' / All',section+' / '+row.category,section+' / '+row.category+' / level '+(row.level??'unlevelled'),...row.groups.map(g=>section+' / '+row.category+' / group '+g)])];
   const sourceBindings=bySource.get(row.archiveSource?.id??'')??[];
   const stage=sourceBindings.reduce<BindingStage|undefined>((best,b)=>!best||stageRank(b.stage)>stageRank(best)?b.stage:best,undefined);
   for(const group of labels){
-   const g=groups.get(group)??{group,total:0,integrated:0,codeLinked:0,catalogued:0,undiscovered:0,wholeReviewed:0,bindings:0};
+   const g=groups.get(group)??{group,total:0,integrated:0,codeLinked:0,catalogued:0,undiscovered:0,wholeReviewed:0,previouslyCredited:0,anyEvidence:0,newlyDiscovered:0,bindings:0};
    g.total++;g.bindings+=sourceBindings.length;
    if(row.status==='engine'||row.status==='legacy')g.wholeReviewed++;
+   const prior=['engine','legacy','partial'].includes(row.status);
+   if(prior)g.previouslyCredited++;
+   if(prior||stage)g.anyEvidence++;
+   if(!prior&&stage)g.newlyDiscovered++;
    if(stage==='integrated')g.integrated++;else if(stage==='code-linked')g.codeLinked++;else if(stage==='catalogued')g.catalogued++;else g.undiscovered++;
    groups.set(group,g);
   }
@@ -117,7 +122,7 @@ export function buildImplementationCoverage(rows:readonly Row[],read:(path:strin
  }
  const resolveName=(name:string)=>{const ids=names.get(name.trim().toLowerCase());return ids?.size===1?[...ids][0]:undefined;};
  const bindings=skillTableBindings();
- bindings.push(...directSkillBindings(resolveName),...registeredActionBindings(combatRegistry.actionDefinitions(),resolveName));
+ bindings.push(...directSkillBindings(resolveName),...registeredActionBindings(combatRegistry.actionDefinitions(),resolveName),...characterImplementationBindings(rows));
  // This name-based legacy helper accepts parameterized Assurance. Measure an
  // actual result rather than inferring mechanics from the feat name.
  const assurance=resolveName('Assurance');
