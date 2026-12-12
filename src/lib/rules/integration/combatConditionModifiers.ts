@@ -1,9 +1,9 @@
 import {isValidScopedEffect} from '../effects/sourceScopedEffects';
-import {PROUD_EFFECT} from '../imports/exemplarEpithet';
+import {PROUD,PROUD_EFFECT,ownedTranscendenceEpithet} from '../imports/exemplarEpithet';
 import {timedConsumableAttackRollModifiers} from './timedConsumableEffects';
 import {painFrenzyActive} from './krooth';
 import {liveCompiledModifiers} from './liveCompiledEffects';
-import type { Combatant, WeaponAttack } from '../../../types/pf2e';
+import type { Combatant, WeaponAttack, DamagePacket } from '../../../types/pf2e';
 import { conditionModifiers, conditionValue, effectiveConditions, type ConditionCheck } from '../effects/conditions';
 import { stackModifiers, type NumericModifier } from '../resolution/modifiers';
 import { projectCombatConditions } from './combatConditionProjection';
@@ -43,6 +43,32 @@ export function targetScopedRollModifiers(actor:Owner,selector:TargetRoll,target
   if(!rule||effect.duration.kind!=='turns'||effect.duration.actorId!==effect.targetId||effect.duration.boundary!=='start'||effect.duration.remaining!==1)return [];
   return [{source:effect.sourceId+':'+effect.targetId,type:rule.type,value:effect.targetId===targetId?rule.matching:rule.other}];
  });
+}
+/** Checkpoint validation uses the actual roster, not a saved effect label as
+ * evidence that its originating class choice is owned. */
+export function proudCheckpointIssue(state:readonly Combatant[],recipient:Combatant):string|undefined{
+ for(const e of recipient.sourceScopedEffects??[]){
+  if(e.sourceId!==PROUD_EFFECT)continue;
+  const origin=state.find(a=>a.id===e.targetId);
+  if(recipient.side!=='enemy'||!origin||origin.id===recipient.id||origin.masterCombatantId||
+   ownedTranscendenceEpithet(origin)!==PROUD||!isValidScopedEffect(e)||e.ownerId!==recipient.id||e.option!=='target-relative-status'||
+   e.duration.kind!=='turns'||e.duration.actorId!==origin.id||e.duration.boundary!=='start'||e.duration.remaining!==1)return 'Invalid Proud epithet effect';
+ }
+}
+/** The roll already includes the previous status bonus. Add only the change
+ * in its typed stack, once per positive single-type damage roll. No type is
+ * invented for mixed damage and no damage is created from a zero roll. */
+export function applyTargetScopedDamageModifiers(packets:readonly DamagePacket[],actor:Owner,targetId:string,existingStatusBonus=0):DamagePacket[]{
+ const scoped=targetScopedRollModifiers(actor,'damage',targetId);
+ const result=packets.map(p=>({...p}));
+ if(!scoped.length||actor.id===targetId||new Set(result.map(p=>p.type)).size!==1||result.some(p=>(p.precision??0)>0))return result;
+ const total=result.reduce((sum,p)=>sum+p.amount,0);
+ if(total<=0)return result;
+ const delta=stackModifiers([{source:'existing-status-damage',type:'status',value:existingStatusBonus},...scoped]).total-existingStatusBonus;
+ let change=Math.max(1,total+delta)-total;
+ if(change>0){const first=result.find(p=>p.amount>0);if(first)first.amount+=change;}
+ else for(const p of result){if(change===0)break;const take=Math.min(p.amount,-change);p.amount-=take;change+=take;}
+ return result;
 }
 export function combatConditionCandidates(actor:Owner,tag:CombatPenaltyTag,attribute?:ConditionCheck['attribute'],againstActorId?:string,effectTraits?:readonly string[]):NumericModifier[]{
  const effects=projectCombatConditions(actor);
