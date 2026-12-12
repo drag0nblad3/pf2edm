@@ -136,3 +136,44 @@ for(const type of ['fire','electricity'] as const){
  assert.equal(rangedStrikeLimitFt(weapon,20),20);
 }
 assert.equal(ancestryFeatWeapons([foxRoot],1,rangedMods,2,0,false,'Kitsune','Frozen Wind Kitsune')[0]?.damageType,'cold');
+
+import {heritageNaturalWeapons} from '../src/lib/ancestryNaturalWeapons';
+import {ancestryTargetDamage,ancestryMeleeCriticalPersistent} from '../src/lib/ancestryCombatPassives';
+import {reviewedFoxfire} from '../src/lib/ancestryRangedStrikes';
+import {strikeDamageSource} from '../src/lib/rules/integration/strikeDamageSource';
+import {strikeWeaponTraitIssue} from '../src/lib/rules/integration/strikeWeaponCapability';
+import type {CombatEncounterData} from '../src/types/pf2e';
+const sourceFeat=(name:string,level=1)=>({...classifyImportedFeat(name,'Ancestry',level),slot:'Ancestry Feat '+level});
+const ancestryActor=(ancestry:string,heritage:string,feat:string,level=1)=>({id:'ancestry',sourceCharacterId:'ancestry',side:'pc',playerAncestry:ancestry,playerHeritage:heritage,level,feats:[sourceFeat(feat,level)],conditions:[],weapons:[]} as unknown as Combatant);
+const foxActor=ancestryActor('Kitsune','Earthly Wilds Kitsune','Foxfire');
+foxActor.versatileChoices={foxfireDamage:'fire'};
+foxActor.weapons=ancestryFeatWeapons(foxActor.feats!,1,rangedMods,2,0,false,'Kitsune','Earthly Wilds Kitsune',foxActor.versatileChoices);
+const foxWeapon=foxActor.weapons[0];
+assert.equal(reviewedFoxfire(foxActor,foxWeapon),true);
+assert.equal(strikeWeaponTraitIssue(foxActor,foxWeapon,{enemies:[]} as CombatEncounterData),undefined);
+assert.deepEqual(strikeDamageSource(foxActor,foxWeapon),{magical:true,ghostTouch:false,materials:[]});
+assert.equal(reviewedFoxfire({...foxActor,feats:[]},foxWeapon),false);
+assert.equal(strikeDamageSource(foxActor,foxWeapon,{mixed:true}),undefined);
+const dwarf=ancestryActor('Dwarf','Rock Dwarf','Mountain Strategy');
+const elf=ancestryActor('Elf','Cavern Elf','Demonbane Warrior');
+assert.equal(ancestryTargetDamage(dwarf,{traits:['giant']},2)[0]?.value,2);
+assert.equal(ancestryTargetDamage(dwarf,{traits:['giant','orc']},2).length,1);
+assert.equal(ancestryTargetDamage(dwarf,{traits:['dragon']},2).length,0);
+assert.equal(ancestryTargetDamage({...dwarf,feats:[]},{traits:['giant']},2).length,0);
+assert.equal(ancestryTargetDamage(elf,{traits:['demon']},3)[0]?.value,3);
+assert.equal(ancestryTargetDamage(elf,{traits:['fiend']},3).length,0);
+const fang=sourceFeat('Fang Sharpener');
+const [razor]=heritageNaturalWeapons('Goblin','Razortooth Goblin',1,rangedMods,2,0,true,[fang]);
+assert.equal(razor.damageDie,8);assert.equal(razor.attackAttribute,'str');
+assert.equal(razor.damageBonus,rangedMods.str);assert.equal(razor.traits.includes('finesse'),false);
+const [iron]=ancestryFeatWeapons([fang],1,rangedMods,2,0,false,'Goblin','Irongut Goblin');
+assert.equal(iron.damageDie,4);
+for(const [heritage,weapon] of [['Razortooth Goblin',razor],['Irongut Goblin',iron]] as const){
+ const owner=ancestryActor('Goblin',heritage,'Fang Sharpener');
+ assert.deepEqual(ancestryMeleeCriticalPersistent(owner,weapon,2,true),[{type:'bleed',formula:'2',category:'persistent'}]);
+ assert.equal(ancestryMeleeCriticalPersistent(owner,{...weapon,id:'unrelated'},2,true).length,0);
+}
+const orc=ancestryActor('Orc','Rainfall Orc','Bloody Blows',5);
+assert.deepEqual(ancestryMeleeCriticalPersistent(orc,razor,2,true),[{type:'bleed',formula:'1d4',category:'persistent'}]);
+assert.equal(ancestryMeleeCriticalPersistent(orc,razor,2,false).length,0);
+assert.equal(ancestryMeleeCriticalPersistent(orc,{...razor,traits:[]},2,true).length,0);
