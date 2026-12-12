@@ -2,7 +2,8 @@ import type {CharacterSheet,ImportedFeat,SpellEntry,SpellcasterProfile} from '..
 import links from '../../../data/compendium/feats-source-links.json';
 import {findDedication} from '../../../data/archetypes/dedications';
 import {lookupCompendiumFeat,lookupCompendiumSpell,type CompendiumFeat} from '../../pf2eRulesCompendium';
-import {resolveSpellEntry} from '../../pf2eCompendium';
+import {MAGUS_HYBRID_STUDIES} from '../../earlyClassFeatures';
+import {resolveSpellEntry,classifyImportedFeat} from '../../pf2eCompendium';
 import {isDniCompendiumFeat,isDniCompendiumSpell} from '../../compendium/contentDni';
 import {oracleMysteryName,ORACLE_MYSTERIES} from '../../oracleClass';
 import {druidOrder} from '../../classFeatSlots';
@@ -14,6 +15,7 @@ const grants=[
  {name:'Order Spell',id:'feats:TaoV7ArAuZjxpeQB',root:'Druid Dedication',label:'Druidic order'},
  {name:'Basic Bloodline Spell',id:'feats:wBqQsXzqObrZM9Va',root:'Sorcerer Dedication',label:'Bloodline'},
  {name:'Arcane School Spell',id:'feats:QrShJGrvmWPBj4oN',root:'Wizard Dedication',label:'Arcane school'},
+ {name:'Hybrid Study Spell',id:'feats:H2GlPobLyqgBYbd9',root:'Magus Dedication',label:'Hybrid study'},
 ] as const;
 type Grant=typeof grants[number];
 type Owner={level:number;feats?:readonly ImportedFeat[];spellcasters?:readonly SpellcasterProfile[]};
@@ -34,23 +36,35 @@ function chosen(owner:Owner,g:Grant){
  if(!def||!spec)return;
  const rootId='feats:'+def.foundryId,root=exact(owner,g.root,rootId,2),row=exact(owner,g.name,g.id,4);
  if(!root||!row||root.slot===row.slot||root.level>row.level)return;
- const option=root.extra?.split(' · ').find(s=>s.startsWith(g.label+': '))?.slice(g.label.length+2);
- if(!option||!def.option?.choices.some(o=>o.name===option))return;
+ const hybrid=g.root==='Magus Dedication';
+ const option=hybrid?row.extra:root.extra?.split(' · ').find(s=>s.startsWith(g.label+': '))?.slice(g.label.length+2);
+ if(!option||!(hybrid?Object.hasOwn(MAGUS_HYBRID_STUDIES,option):def.option?.choices.some(o=>o.name===option)))return;
  const pools=owner.spellcasters??[];
  const indices=pools.flatMap((sc,i)=>sc.castingSource==='archetype'&&sc.archetypeDedicationSourceId===rootId&&sc.castingType===spec.castingType?[i]:[]);
  if(indices.length!==1||pools.filter(p=>p.archetypeDedicationSourceId===rootId).length!==1)return;
  const index=indices[0],pool=pools[index],ability=spec.ability;
  if(Array.isArray(ability)||pool.ability!==ability)return;
- const tradition=spec.tradition==='option'?def.option.choices.find(o=>o.name===option)?.tradition:spec.tradition;
+ const tradition=spec.tradition==='option'?def.option?.choices.find(o=>o.name===option)?.tradition:spec.tradition;
  if(pool.tradition!==tradition)return;
  const mystery=oracleMysteryName(option);
- const name=g.root==='Oracle Dedication'&&mystery?ORACLE_MYSTERIES[mystery].revelation:
+ const name=hybrid?MAGUS_HYBRID_STUDIES[option]?.conflux:
+  g.root==='Oracle Dedication'&&mystery?ORACLE_MYSTERIES[mystery].revelation:
   g.root==='Druid Dedication'?druidOrder('Druid',option)?.spells[0]:
   g.root==='Sorcerer Dedication'?sorcererBloodline('Sorcerer',option)?.focus:
   g.root==='Wizard Dedication'&&Object.hasOwn(wizardSchoolSpells,option)?wizardSchoolSpells[option]:undefined;
  const source=name&&lookupCompendiumSpell(name);
  if(!source||!source.sourceId||!source.fo||source.r<1||isDniCompendiumSpell(source))return;
  return {index,pool,source};
+}
+export function isHybridFocusChoice(feat:CompendiumFeat){
+ return feat.n==='Hybrid Study Spell'&&feat.sourceId==='feats:H2GlPobLyqgBYbd9'&&feat.l===4&&!isDniCompendiumFeat(feat);
+}
+export function hybridFocusOptions(pc:CharacterSheet,feat:CompendiumFeat):string[]{
+ if(!isHybridFocusChoice(feat)||pc.level<4)return [];
+ return Object.keys(MAGUS_HYBRID_STUDIES).filter(extra=>{
+  const row={...classifyImportedFeat(feat.n,'Archetype',pc.level,extra),slot:'Preview Hybrid Study'};
+  return !!applyChosenArchetypeFocusGrant(pc,{...pc,feats:[...pc.feats,row]},feat);
+ });
 }
 export function chosenArchetypeFocusCasterIndex(owner:Owner,spell:SpellEntry):number|undefined{
  if(!spell.isFocus||!spell.publishedSpellSourceId)return;
