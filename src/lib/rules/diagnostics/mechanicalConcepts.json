@@ -2221,5 +2221,18 @@
       "src/lib/rules/integration/strikeDamageSource.ts: strikeDamageSource treats a reviewed ghost-touch rider as a ghost touch rune"
     ],
     "testCandidate": "tests/monster-rules.enemy-strike-riders.cases.ts"
+  },
+  {
+    "id": "save.strike-hit-rider",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/strikeSaveRider.ts",
+      "symbol": "settleStrikeSaveRider"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDamageCompletion.ts: finishStrikeDamage rolls the reviewed save after a hit and settles its four-degree outcome table",
+      "src/lib/rules/integration/strikeChanges.ts: applyStrikeChange replays the save receipt against the live check"
+    ],
+    "testCandidate": "tests/monster-rules.enemy-strike-riders.cases.ts"
   }
 ]

@@ -4,6 +4,7 @@ import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import type {BoneArmorPlan} from './ruggedTravel';
 import type {StrikeSplashFollowup} from './strikeSplashSettlement';
 import {settleStrikeAffliction,type StrikeAfflictionPlan} from './strikeAffliction';
+import {settleStrikeSaveRider,type StrikeSaveRiderPlan} from './strikeSaveRider';
 import {crashHitChange} from './exemplarCrash';
 import {applyCombatDamage,type RegenerationDamageAuthority} from './combatDamage';
 import {directRegenerationDamageAuthority} from './nativeRegenerationAuthority';
@@ -17,7 +18,7 @@ const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
 function event(instance:ActionInstance,phase:RuleEvent['type'],targetId:string,data:RuleEvent['data']):RuleEvent{
  return {id:instance.id+':'+phase,type:phase,transactionId:instance.rootId,actorId:instance.actorId,actionId:STRIKE,targetIds:[targetId],instance,data};
 }
-export interface PendingStrikeDamage { crashStrike?:{weaponId:string;targetId:string}; targetId:string; damageType:string; packets:DamagePacket[]; persistent:DamageComponent[]; critical:boolean; attackerId:string; turnOwnerId:string; blockHardness?:number; magicShieldHardness?:number; phaseFamiliarResistance?:number; criticalAttack?:boolean; nonlethal?:boolean; orcFerocity?:boolean; damageSource?:DamageSourceContext; boneArmor?:BoneArmorPlan; splashFollowup?:StrikeSplashFollowup; affliction?:StrikeAfflictionPlan; sacrifice?:{casterId:string;amount:number} }
+export interface PendingStrikeDamage { crashStrike?:{weaponId:string;targetId:string}; targetId:string; damageType:string; packets:DamagePacket[]; persistent:DamageComponent[]; critical:boolean; attackerId:string; turnOwnerId:string; blockHardness?:number; magicShieldHardness?:number; phaseFamiliarResistance?:number; criticalAttack?:boolean; nonlethal?:boolean; orcFerocity?:boolean; damageSource?:DamageSourceContext; boneArmor?:BoneArmorPlan; splashFollowup?:StrikeSplashFollowup; affliction?:StrikeAfflictionPlan; saveRider?:StrikeSaveRiderPlan; sacrifice?:{casterId:string;amount:number} }
 export function finishStrikeDamage(state:readonly Combatant[],instance:ActionInstance,plan:PendingStrikeDamage,random:RandomSource,regeneration?:RegenerationDamageAuthority){
  const amount=plan.packets.reduce((n,p)=>n+p.amount,0),recoveryDice:number[]=[];
  const roll=dieRollerFromRandom(random);
@@ -47,6 +48,7 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
  }
  const crash=crashHitChange(state,input,plan.crashStrike?.targetId===plan.targetId?plan.crashStrike.weaponId:undefined,preview.mitigation?.total,instance.id);
  const changes=crash?[change,crash]:[change],settled=crash?applyStrikeChange(preview.state,crash):preview.state;
+ if(plan.saveRider){const rider=settleStrikeSaveRider(settled,instance,plan.targetId,plan.saveRider,random,plan.turnOwnerId);return {changes:[...changes,...rider.changes],events:[...events,...rider.events],state:rider.state,trace:[]};}
  if(plan.affliction){const affliction=settleStrikeAffliction(settled,instance,plan.targetId,plan.affliction,random,preview.damage);return {changes:[...changes,...affliction.changes],events:[...events,...affliction.events],state:affliction.state,trace:[]};}
  return {changes,events,state:settled,trace:[]};
 }
