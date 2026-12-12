@@ -1,3 +1,4 @@
+import {targetScopedRollModifiers} from './combatConditionModifiers';
 import {commanderBannerFearModifiers} from './commanderBannerAura';
 import type { Combatant, ConditionInstance, DegreeOfSuccess, SkillKey, SaveKey } from '../../../types/pf2e';
 import type { ActionDefinition, ActionInstance, Json, RandomSource, RuleEvent, RuleIssue, StateChange, EventResolution } from '../core/contracts';
@@ -103,13 +104,14 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
       if(disruption&&!resolveFlatCheck(disruption.dc,roll).success)
         return {status:'disrupted',changes:[],events:[],trace:[{phase:'effect',ruleId:definition.id,outcome:'suppressed',detail:'Disrupted by Deafened flat check',source}]};
       const gBonus=guidanceBonus(actor.conditions);
-      const check=resolveCombatSkillCheck(actor,policy.skill,gBonus?[{source:'guidance',type:'status',value:gBonus}]:[],'rolled-skill');
-      const natural=roll(20),total=natural+check.total;
+      const natural=roll(20),totals:number[]=[];
       const changes:StateChange[]=[],events:RuleEvent[]=[],immunities:StateChange[]=[];
       if(gBonus>0)changes.push({id:i.occurrenceId+':guidance',type:'ancestry.consume-guidance',entityId:actor.id,source,data:{}});
       let lastDc=0,lastDegree:DegreeOfSuccess='failure';
       for(const tid of c.targetIds){
         const target=find(state,tid)!;
+        const check=resolveCombatSkillCheck(actor,policy.skill,[...(gBonus?[{source:'guidance',type:'status' as const,value:gBonus}]:[]),...targetScopedRollModifiers(actor,'skill',tid)],'rolled-skill');
+        const total=natural+check.total;totals.push(total);
         const auditoryBlocked=policy.auditory&&(
           sensoryConsequences(projectCombatConditions(target),{visionOnlyPrecise:false,incomingTraits:['auditory']}).auditoryImmune||
           explicitEffectTraitImmunities(target,['auditory']).length>0||
@@ -166,7 +168,8 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
       }
       changes.push(...immunities);
       const capitalize=(value:string)=>value[0].toUpperCase()+value.slice(1);
-      const detail=policy.shared?capitalize(policy.skill)+' '+total+' ('+c.targetIds.length+' target'+(c.targetIds.length===1?'':'s')+')':
+      const total=totals[0],reportedTotal=totals.every(v=>v===total)?String(total):Math.min(...totals)+'–'+Math.max(...totals);
+      const detail=policy.shared?capitalize(policy.skill)+' '+reportedTotal+' ('+c.targetIds.length+' target'+(c.targetIds.length===1?'':'s')+')':
         capitalize(policy.skill)+' '+total+' vs '+capitalize(policy.defense)+' DC '+lastDc+' ('+lastDegree+')';
       return {status:'continue',changes,events,trace:[{phase:'effect',ruleId:definition.id,outcome:'applied',detail,source}]};
     },
