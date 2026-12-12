@@ -369,44 +369,8 @@ export function CampaignHubLibrary({context}: {context:CampaignHubViewContext}) 
                         <span className="text-[#E5B85C]">{formatGpAmount(slot.treasuryGp ?? 24)}</span>
                         {hasInProgressSession ? ' · Session Active' : ''}
                       </div>
-                      {(slot.variantRules?.freeArchetype || (isLoaded && onSetFreeArchetype)) && (
-                        <button
-                          type="button"
-                          disabled={!isLoaded || !onSetFreeArchetype}
-                          onClick={() => onSetFreeArchetype?.(slot.id, !slot.variantRules?.freeArchetype)}
-                          title={
-                            isLoaded
-                              ? 'Toggle the Free Archetype variant rule for this campaign'
-                              : 'This campaign uses the Free Archetype variant rule'
-                          }
-                          className={`mt-1 inline-flex items-center px-2 py-0.5 rounded-full border text-[10px] font-medium ${
-                            slot.variantRules?.freeArchetype
-                              ? 'border-[#D4A24C]/60 bg-[#D4A24C]/15 text-[#E5B85C]'
-                              : 'border-white/15 text-[#6B7280]'
-                          } ${isLoaded && onSetFreeArchetype ? 'cursor-pointer hover:border-[#D4A24C]/80' : 'cursor-default'}`}
-                        >
-                          Free Archetype: {slot.variantRules?.freeArchetype ? 'On' : 'Off'}
-                        </button>
-                      )}
-                      {(slot.variantRules?.ammunitionTracking || (isLoaded && onSetAmmunitionTracking)) && (
-                        <button
-                          type="button"
-                          disabled={!isLoaded || !onSetAmmunitionTracking}
-                          onClick={() => onSetAmmunitionTracking?.(slot.id, !slot.variantRules?.ammunitionTracking)}
-                          title={
-                            slot.variantRules?.ammunitionTracking
-                              ? 'Ranged Strikes spend carried arrows, bolts and sling bullets'
-                              : 'Player ammunition is always sufficient and never spent'
-                          }
-                          className={`mt-1 ml-1 inline-flex items-center px-2 py-0.5 rounded-full border text-[10px] font-medium ${
-                            slot.variantRules?.ammunitionTracking
-                              ? 'border-[#D4A24C]/60 bg-[#D4A24C]/15 text-[#E5B85C]'
-                              : 'border-white/15 text-[#6B7280]'
-                          } ${isLoaded && onSetAmmunitionTracking ? 'cursor-pointer hover:border-[#D4A24C]/80' : 'cursor-default'}`}
-                        >
-                          Ammo Tracking: {slot.variantRules?.ammunitionTracking ? 'On' : 'Off'}
-                        </button>
-                      )}
+                      <VariantToggle label="Free Archetype" on={!!slot.variantRules?.freeArchetype} editable={isLoaded} onToggle={onSetFreeArchetype && (() => onSetFreeArchetype(slot.id, !slot.variantRules?.freeArchetype))} title="Toggle the Free Archetype variant rule for this campaign" />
+                      <VariantToggle label="Ammo Tracking" on={!!slot.variantRules?.ammunitionTracking} editable={isLoaded} onToggle={onSetAmmunitionTracking && (() => onSetAmmunitionTracking(slot.id, !slot.variantRules?.ammunitionTracking))} title="On: ranged Strikes spend carried arrows, bolts and sling bullets. Off: player ammunition is always sufficient." />
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
@@ -537,4 +501,15 @@ export function CampaignHubLibrary({context}: {context:CampaignHubViewContext}) 
         ))}
       </section>
   </>);
+}
+
+function VariantToggle({ label, on, editable, onToggle, title }: { label: string; on: boolean; editable: boolean; onToggle?: () => void; title: string }) {
+  const active = editable && !!onToggle;
+  if (!on && !active) return null;
+  return (
+    <button type="button" disabled={!active} onClick={onToggle} title={title}
+      className={`mt-1 mr-1 inline-flex items-center px-2 py-0.5 rounded-full border text-[10px] font-medium ${on ? 'border-[#D4A24C]/60 bg-[#D4A24C]/15 text-[#E5B85C]' : 'border-white/15 text-[#6B7280]'} ${active ? 'cursor-pointer hover:border-[#D4A24C]/80' : 'cursor-default'}`}>
+      {label}: {on ? 'On' : 'Off'}
+    </button>
+  );
 }

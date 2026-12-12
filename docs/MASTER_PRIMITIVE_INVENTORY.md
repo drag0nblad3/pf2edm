@@ -8,10 +8,10 @@ The sections overlap and must not be summed. A registration or implementation is
 
 | Evidence | Count |
 | --- | ---: |
-| Canonical mechanical concepts | 224 |
+| Canonical mechanical concepts | 225 |
 | defined | 66 |
 | implemented | 78 |
-| integrated | 80 |
+| integrated | 81 |
 | exclusive | 0 |
 | verified | 0 |
 | Native spell operation IDs | 19 |
@@ -352,6 +352,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `equipment.immutable-creation-energy` | integrated | [src/lib/rules/integration/energyMutagenProfiles.ts](../src/lib/rules/integration/energyMutagenProfiles.ts) · `createdEnergyChoice` | [tests/rules-native-mutagen-deadweight-energy.cases.ts](../tests/rules-native-mutagen-deadweight-energy.cases.ts) |
 | `equipment.investment` | defined | — | — |
 | `equipment.physical-instance-binding` | implemented | [src/lib/rules/integration/actorSourceInventory.ts](../src/lib/rules/integration/actorSourceInventory.ts) · `bindPhysicalWeaponSource` | [tests/additional-class-construction.test.ts](../tests/additional-class-construction.test.ts) |
+| `equipment.player-ammunition` | integrated | [src/lib/rules/integration/playerAmmunition.ts](../src/lib/rules/integration/playerAmmunition.ts) · `playerAmmunitionReceipt` | [tests/rules-atomic-strike.player-ammunition.cases.ts](../tests/rules-atomic-strike.player-ammunition.cases.ts) |
 | `equipment.reload` | integrated | [src/lib/rules/integration/equipmentActionPlan.ts](../src/lib/rules/integration/equipmentActionPlan.ts) · `planEquipmentAction` | [tests/rules-basic-combat-actions.test.ts](../tests/rules-basic-combat-actions.test.ts) |
 | `equipment.rune-transfer` | defined | — | — |
 | `equipment.spell-activation` | integrated | [src/lib/rules/spellcasting/itemSpellActivation.ts](../src/lib/rules/spellcasting/itemSpellActivation.ts) · `itemActivationCastOptions` | [tests/rules-item-spell-activation.cases.ts](../tests/rules-item-spell-activation.cases.ts) |
