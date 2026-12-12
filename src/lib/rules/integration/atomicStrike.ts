@@ -56,78 +56,8 @@ import {findPreparedAider,planPreparedAid} from './preparedAid';
 import { explicitConditionImmunity,explicitEffectTraitImmunities } from './creatureImmunity';
 import { ownsAncestryFeat } from '../../ancestryFeatEffects';
 
-export const STRIKE='basic:strike';
-export const EXACTING_STRIKE='feat:exacting-strike';
-export const VICIOUS_SWING='feat:vicious-swing';
-export const INTIMIDATING_STRIKE='feat:intimidating-strike';
-export const SNAGGING_STRIKE='feat:snagging-strike';
-export const COMBAT_ASSESSMENT='feat:combat-assessment';
-export function combatAssessmentAvailable(actor:Combatant,target:Combatant,weapon:WeaponAttack):boolean{
- return actor.side==='pc'&&actor.level>=1&&!actor.finisherUsed&&!actor.combatAssessmentOffer&&!target.combatAssessmentUsed&&!weapon.isRanged&&
-  !!actor.feats?.some(f=>f.name.trim().toLowerCase()==='combat assessment'&&f.level<=actor.level);
-}
-export const UNITED_ASSAULT='feat:united-assault';
-export function unitedAssaultAvailable(actor:Combatant):boolean{
- return actor.side==='pc'&&actor.level>=2&&!actor.flourishUsed&&!actor.finisherUsed&&!!actor.feats?.some(f=>f.name.trim().toLowerCase()==='united assault'&&f.level<=actor.level);
-}
-export const BRUTISH_SHOVE='feat:brutish-shove';
-export const DRAGGING_STRIKE='feat:dragging-strike';
-export function fighterManeuverStrikeAvailable(actor:Combatant,weapon:WeaponAttack|undefined,id:string):boolean{
- if(id!==BRUTISH_SHOVE&&id!==DRAGGING_STRIKE)return false;
- const name=id===BRUTISH_SHOVE?'brutish shove':'dragging strike';
- return actor.side==='pc'&&actor.level>=2&&actor.attacksThisTurn>0&&!actor.finisherUsed&&!!weapon&&!weapon.isRanged&&
-  (id!==BRUTISH_SHOVE||actor.heldWeaponHands?.[weapon.id]===2)&&
-  !!actor.feats?.some(f=>f.name.trim().toLowerCase()===name&&f.level<=actor.level);
-}
-export const COMBAT_GRAB='feat:combat-grab';
-export function combatGrabAvailable(actor:Combatant,target:Combatant|undefined,weapon:WeaponAttack|undefined):boolean{
- return actor.side==='pc'&&actor.level>=2&&actor.attacksThisTurn>0&&!actor.finisherUsed&&!!weapon&&!weapon.isRanged&&
-   (actor.heldWeaponHands!==undefined||actor.freeHands!==undefined)&&availableHands(actor)>=1&&!!target&&
-   withinCreatureReach(actor,target,meleeReachFt(actor))&&
-   !target.conditions.some(c=>c.name==='Grabbed'||c.name==='Restrained')&&
-   !!actor.feats?.some(f=>f.name.trim().toLowerCase()==='combat grab'&&f.level<=actor.level);
-}
-export const ASSISTING_SHOT='feat:assisting-shot';
-export function assistingShotAvailable(actor:Combatant,weapon:WeaponAttack|undefined):boolean{
- return actor.side==='pc'&&actor.level>=2&&actor.attacksThisTurn>0&&!actor.finisherUsed&&!!weapon?.isRanged&&
-   !!actor.feats?.some(f=>f.name.trim().toLowerCase()==='assisting shot'&&f.level<=actor.level);
-}
-export const LUNGE_STRIKE='feat:lunge-strike';
-export function lungeStrikeAvailable(actor:Combatant,weapon:WeaponAttack|undefined):boolean{
- return actor.side==='pc'&&actor.level>=2&&!actor.finisherUsed&&!!weapon&&!weapon.isRanged&& !weapon.traits.some(t=>t.toLowerCase()==='unarmed')&&
-   !!actor.feats?.some(f=>f.name.trim().toLowerCase()==='lunge'&&f.level<=actor.level);
-}
-// Player Core, feats:mWCiu9Hl1WxajSLa. The reach of the free hand,
-// not a reach weapon's reach, determines eligibility and effect duration.
-export function snaggingStrikeAvailable(actor:Combatant,target:Combatant|undefined):boolean{
- return actor.side==='pc'&&actor.level>=1&&!actor.finisherUsed&&(actor.freeHands??0)>=1&&!!target&&
-   withinCreatureReach(actor,target,meleeReachFt(actor))&&
-   !!actor.feats?.some(f=>f.name.trim().toLowerCase()==='snagging strike'&&f.level<=actor.level);
-}
-// Player Core, feats:lkcM4V3VDAtjlR9P. Fear is a rider on damage,
-// not a prerequisite that prevents the underlying physical Strike.
-export function intimidatingStrikeAvailable(actor:Combatant,weapon:WeaponAttack|undefined):boolean{
- return actor.side==='pc'&&actor.level>=2&&!actor.finisherUsed&&!!weapon&&!weapon.isRanged&&
-   !!actor.feats?.some(f=>f.name.trim().toLowerCase()==='intimidating strike'&&f.level<=actor.level);
-}
-export function viciousSwingAvailable(actor:Combatant,weapon:WeaponAttack|undefined):boolean{
- return actor.side==='pc'&&actor.level>=1&&!actor.flourishUsed&&!actor.finisherUsed&&!!weapon&&!weapon.isRanged&&
-   !!actor.feats?.some(f=>['vicious swing','power attack'].includes(f.name.trim().toLowerCase())&&f.level<=actor.level);
-}
-export const HUNTERS_AIM='feat:hunters-aim';
-/** Player Core Hunter's Aim: a two-action concentrate activity containing
- * one ranged weapon Strike against the current prey. */
-export function huntersAimAvailable(actor:Combatant,targetId:string,weapon:WeaponAttack|undefined):boolean{
- return actor.level>=2&&actor.className?.trim().toLowerCase()==='ranger'&&rangerPreyActive(actor,targetId)&&!actor.finisherUsed&&
-  !!weapon?.isRanged&&!weapon.traits.some(t=>t.trim().toLowerCase()==='unarmed')&&
-  !!actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase().replace(/’/g,"'")==="hunter's aim"&&f.level<=actor.level);
-}
-/** Exacting Strike, feats:8tS5NzytLmgbq5hF. Only a failed attack roll
- * (not a critical failure or failed targeting flat check) skips MAP. */
-export function exactingStrikeAvailable(actor:Combatant):boolean{
- return actor.side==='pc'&&actor.level>=1&&actor.attacksThisTurn>0&&!actor.finisherUsed&&
-   !!actor.feats?.some(f=>f.name.trim().toLowerCase()==='exacting strike'&&f.level<=actor.level);
-}
+import {STRIKE,EXACTING_STRIKE,VICIOUS_SWING,INTIMIDATING_STRIKE,SNAGGING_STRIKE,COMBAT_ASSESSMENT,combatAssessmentAvailable,UNITED_ASSAULT,unitedAssaultAvailable,BRUTISH_SHOVE,DRAGGING_STRIKE,fighterManeuverStrikeAvailable,COMBAT_GRAB,combatGrabAvailable,ASSISTING_SHOT,assistingShotAvailable,LUNGE_STRIKE,lungeStrikeAvailable,snaggingStrikeAvailable,intimidatingStrikeAvailable,viciousSwingAvailable,HUNTERS_AIM,huntersAimAvailable,exactingStrikeAvailable} from './strikeFeatEligibility';
+export {STRIKE,EXACTING_STRIKE,VICIOUS_SWING,INTIMIDATING_STRIKE,SNAGGING_STRIKE,COMBAT_ASSESSMENT,combatAssessmentAvailable,UNITED_ASSAULT,unitedAssaultAvailable,BRUTISH_SHOVE,DRAGGING_STRIKE,fighterManeuverStrikeAvailable,COMBAT_GRAB,combatGrabAvailable,ASSISTING_SHOT,assistingShotAvailable,LUNGE_STRIKE,lungeStrikeAvailable,snaggingStrikeAvailable,intimidatingStrikeAvailable,viciousSwingAvailable,HUNTERS_AIM,huntersAimAvailable,exactingStrikeAvailable} from './strikeFeatEligibility';
 
 export const strikeSource:RuleSource={id:STRIKE,kind:'basic',name:'Strike'};
 import type {ReviewedStrikeRiderAuthority} from './reviewedStrikeRiders';
