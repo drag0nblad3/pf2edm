@@ -3,6 +3,8 @@ import {resolveExplorationCheck,resolveExplorationAttempt,requiresExplorationChe
 import {bestChallengeActor,resolveChallengeCheck} from '../src/lib/campaigns/challengeChecks';
 import {infiltrationApproachCheck,rollInfiltrationApproach,rollChaseApproach} from '../src/lib/campaigns/infiltrationSkillChecks';
 import {hazardSearchChoices,attemptHazardSearch} from '../src/lib/campaigns/hazardSearch';
+import {simulateChallenge,type ChallengeRun} from './campaign-sim/challenges';
+import {probeDialogue,probePuzzle} from './campaign-sim/scenes';
 import {simulateHazard,type HazardRun} from './campaign-sim/hazards';
 import {simulateEncounter,type EncounterRun} from './campaign-sim/encounter';
 import {activeParty,isolatedParty,simulateRoute} from './campaign-sim/journey';
@@ -21,7 +23,7 @@ const seedCount=integer('--seeds',1,1,10),routeOnly=args.includes('--route-only'
 if(nativeJourney&&routeOnly)throw Error('Choose either --native-journey or --route-only');
 const report:{scope:{from:number;through:number;routeOnly:boolean;nativeJourney:boolean;maxRounds:number;seeds:number[]};sessions:unknown[];summary:Record<string,number>}={
  scope:{from,through,routeOnly,nativeJourney,maxRounds,seeds:Array.from({length:seedCount},(_,i)=>(seed+i)>>>0)},
- sessions:[],summary:{authored:0,routeSettled:0,routeFixtures:0,nativeRouteVictories:0,nativeRouteCombatFailures:0,routeBlocked:0,routeNotReached:0,encounters:0,runs:0,victory:0,defeat:0,blocked:0,limit:0,notRun:0,skillChecks:0,skillBlocked:0,hazardSearches:0,hazardSearchBlocked:0,hazards:0,hazardResolved:0,hazardAvoided:0,hazardBlocked:0,hazardLimit:0,hazardDefeat:0,hazardNotRun:0}
+ sessions:[],summary:{authored:0,routeSettled:0,routeFixtures:0,nativeRouteVictories:0,nativeRouteCombatFailures:0,routeBlocked:0,routeNotReached:0,encounters:0,runs:0,victory:0,defeat:0,blocked:0,limit:0,notRun:0,skillChecks:0,skillBlocked:0,hazardSearches:0,hazardSearchBlocked:0,hazards:0,hazardResolved:0,hazardAvoided:0,hazardBlocked:0,hazardLimit:0,hazardDefeat:0,hazardNotRun:0,challenges:0,challengeCompleted:0,challengeBlocked:0,challengeLimit:0,challengeNotRun:0,puzzles:0,puzzleSolvable:0,puzzleBlocked:0,puzzleNotRun:0,dialogueChecks:0,dialogueBlocked:0}
 };
 let state=initial,isolated=initial,journeyBlock:string|undefined;
 for(const session of sessions.filter(s=>s.sessionNumber<=through)){
@@ -33,7 +35,7 @@ for(const session of sessions.filter(s=>s.sessionNumber<=through)){
  const s=report.summary;s.authored++;
  if(route){s.routeFixtures+=route.fixtures.length;s.nativeRouteVictories+=route.combatRuns?.filter(r=>r.run.status==='victory').length??0;s.nativeRouteCombatFailures+=route.combatRuns?.filter(r=>r.run.status!=='victory').length??0;}
  if(route?.status==='settled')s.routeSettled++;else if(route)s.routeBlocked++;else s.routeNotReached++;
- const routeReport=route?{status:route.status,reason:route.reason,scenes:route.scenes,actualChecks:route.actualChecks,fixtures:route.fixtures,combatRuns:route.combatRuns,endingLevels:activeParty(state).map(pc=>({id:pc.id,level:pc.level}))}:{status:'not-reached',reason:journeyBlock};
+ const routeReport=route?{status:route.status,reason:route.reason,scenes:route.scenes,actualChecks:route.actualChecks,fixtures:route.fixtures,combatRuns:route.combatRuns,challengeRuns:route.challengeRuns,endingLevels:activeParty(state).map(pc=>({id:pc.id,level:pc.level}))}:{status:'not-reached',reason:journeyBlock};
  // Use pre-expedition characters when the continuous journey reached this
  // chapter. Otherwise independently advance the same real saved plans.
  const partyAtEntry=activeParty(original);
@@ -42,7 +44,7 @@ for(const session of sessions.filter(s=>s.sessionNumber<=through)){
  if(independent.party.length)isolated=independent.state;
  const party=independent.party;
  const combat:{nodeId:string;encounterId:string;title:string;runs:EncounterRun[];reason?:string}[]=[];
- const hazards:HazardRun[]=[];
+ const hazards:HazardRun[]=[],challenges:ChallengeRun[]=[],puzzles:ReturnType<typeof probePuzzle>[]=[],dialogue:{nodeId:string;options:ReturnType<typeof probeDialogue>}[]=[];
  const skillResults:{nodeId:string;kind:string;id:string;status:string;detail?:string}[]=[];
  const skill=(nodeId:string,kind:string,id:string,work:()=>string|undefined)=>{
   try{const detail=work();if(detail){s.skillChecks++;skillResults.push({nodeId,kind,id,status:'resolved',detail});}
@@ -68,7 +70,21 @@ for(const session of sessions.filter(s=>s.sessionNumber<=through)){
     hazards.push(run);const key='hazard'+run.status[0].toUpperCase()+run.status.slice(1);s[key]++;
    }
   }
+  if(node.type==='influence'||node.type==='chase'||node.type==='infiltration'){
+   s.challenges++;
+   if(routeOnly||!party.length)s.challengeNotRun++;
+   else{const run=simulateChallenge(node,party,(seed+session.sessionNumber)>>>0);challenges.push(run);s['challenge'+run.status[0].toUpperCase()+run.status.slice(1)]++;}
+  }
+  if(node.type==='exploration'&&node.optionalPuzzle){
+   s.puzzles++;
+   if(routeOnly||!party.length)s.puzzleNotRun++;
+   else{const run=probePuzzle(node.optionalPuzzle,party,(seed+session.sessionNumber)>>>0);puzzles.push(run);s[run.status==='solvable'?'puzzleSolvable':'puzzleBlocked']++;}
+  }
   if(routeOnly||!party.length)continue;
+  if(node.type==='conversation'){
+   const options=probeDialogue(node,party,(seed+session.sessionNumber)>>>0);dialogue.push({nodeId:node.id,options});
+   s.dialogueChecks+=options.filter(o=>o.status==='resolved').length;s.dialogueBlocked+=options.filter(o=>o.status==='blocked').length;
+  }
   if(node.type==='exploration'){
    for(const h of node.hotspots){
     if(h.utilitySpell||h.squeeze||h.animalEmpathy){skillResults.push({nodeId:node.id,kind:'special-exploration',id:h.id,status:'not-exercised'});continue;}
@@ -103,8 +119,8 @@ for(const session of sessions.filter(s=>s.sessionNumber<=through)){
    });
   }
  }
- report.sessions.push({number:session.sessionNumber,id:session.id,title:session.title,level:session.levelRange.min,partySource:usable?'continuous-route-entry':'isolated-saved-plan',party:party.map(pc=>({id:pc.id,level:pc.level,hp:pc.currentHp})),route:routeReport,combat,hazards,skillResults});
+ report.sessions.push({number:session.sessionNumber,id:session.id,title:session.title,level:session.levelRange.min,partySource:usable?'continuous-route-entry':'isolated-saved-plan',party:party.map(pc=>({id:pc.id,level:pc.level,hp:pc.currentHp})),route:routeReport,combat,hazards,challenges,puzzles,dialogue,skillResults});
  console.error('Session '+session.sessionNumber+' level '+session.levelRange.min+': route '+routeReport.status+', '+combat.length+' encounters, '+combat.flatMap(c=>c.runs).filter(r=>r.status==='victory').length+' native victories');
 }
 console.log(JSON.stringify(args.includes('--summary')?{scope:report.scope,summary:report.summary,routeBlock:journeyBlock}:report,null,2));
-if(args.includes('--strict')&&(report.summary.routeBlocked||report.summary.routeNotReached||report.summary.blocked||report.summary.limit||report.summary.defeat||report.summary.notRun||report.summary.skillBlocked||report.summary.hazardSearchBlocked||report.summary.hazardBlocked||report.summary.hazardDefeat||report.summary.hazardLimit||report.summary.hazardNotRun||(nativeJourney&&report.summary.routeFixtures)))process.exitCode=1;
+if(args.includes('--strict')&&(report.summary.routeBlocked||report.summary.routeNotReached||report.summary.blocked||report.summary.limit||report.summary.defeat||report.summary.notRun||report.summary.skillBlocked||report.summary.hazardSearchBlocked||report.summary.hazardBlocked||report.summary.hazardDefeat||report.summary.hazardLimit||report.summary.hazardNotRun||report.summary.challengeBlocked||report.summary.challengeLimit||report.summary.challengeNotRun||report.summary.puzzleBlocked||report.summary.puzzleNotRun||report.summary.dialogueBlocked||(nativeJourney&&report.summary.routeFixtures)))process.exitCode=1;
