@@ -178,3 +178,49 @@ import {resolveTerrainContact} from '../src/lib/rules/integration/terrainContact
   }
  }
 }
+
+import {independentFamiliarRequest,minionCommandRequest} from '../src/lib/rules/integration/minionCommand';
+import {createSessionRecoveryActions} from '../src/lib/campaigns/sessionRecovery';
+import {newRestClock} from '../src/lib/restTracking';
+import type {DailyResources,SessionNode} from '../src/types/pf2e';
+import type {CompanionHpByOwner} from '../src/lib/campaigns/companionVitality';
+{
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Wizard',2));
+ const pet={...createFamiliar(sheet.level,sheet.ac),dailyAbilities:['Independent','Focused Rejuvenation']};
+ const pc={...sheet,companions:[pet],focusPointsMax:1};
+ const party=initializeCombatants([pc],{...encounter,pcSpawns:[{x:0,y:1}],terrainTiles:[]},[]);
+ const owner=party[0],fam=party.find(c=>c.companionKind==='familiar')!;
+ const g={...sightGeometry,strike:{...sightGeometry.strike,turnOwnerId:owner.id}};
+ const start=initialCombatantSnapshot(party);
+ const request=independentFamiliarRequest('independent',owner.id,fam.id);
+ const free=dispatchCombatAction(start,request,0,g,{next:()=>0.5}).snapshot;
+ assert.equal(free.state[0].actionsRemaining,owner.actionsRemaining);
+ assert.equal(free.state[1].actionsRemaining,1);
+ assert.equal(free.state[1].commandedThisTurn,false);
+ const used=dispatchCombatAction(free,packSeekRequest('independent-seek',fam.id),free.revision,g,{next:()=>0.5}).snapshot;
+ assert.equal(used.state[1].actionsRemaining,0);
+ for(const req of [independentFamiliarRequest('again',owner.id,fam.id),minionCommandRequest('command',owner.id,fam.id)]){
+  assert.equal(dispatchCombatAction(used,req,used.revision,g,{next:()=>0.5}).snapshot.revision,used.revision);
+ }
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([owner,{...fam,independentFamiliar:false}]),request,0,g,{next:()=>0.5}).snapshot.revision,0);
+ const noop=()=>{};
+ for(const hp of [0,3,pet.maxHp-1]){
+  let health:CompanionHpByOwner={[pc.id]:{[pet.id]:hp}};
+  let daily:Record<string,DailyResources>={};
+  let hpById={[pc.id]:pc.maxHp-1};
+  const recovering={...pc,companions:[{...pet,dailyAbilities:['Focused Rejuvenation','Restorative Familiar']}]};
+  const recovery=()=>createSessionRecoveryActions({party:[recovering],currentNode:{id:'rest',type:'exploration',restAvailability:'short_only'} as SessionNode,
+   restClock:newRestClock(),shortRestsAtNode:{},partyHp:hpById,partyFocus:{[pc.id]:1},partyDaily:daily,partyConditions:{},partyShieldHp:{},partyCasters:{},
+   partyCompanionHp:health,setPartyCompanionHp:f=>{health=typeof f==='function'?f(health):f;},
+   setRestClock:noop,setPartyHp:f=>{hpById=typeof f==="function"?f(hpById):f;},setPartyFocus:noop,setPartyDaily:f=>{daily=typeof f==="function"?f(daily):f;},setPartyConditions:noop,setPartyShieldHp:noop,setPartyCasters:noop,
+   setShortRestsAtNode:noop,setBattleMedicineImmunity:noop,setRecoveryLog:noop,setConfirmDailyRest:noop,setDailyPrep:noop});
+  recovery().handleShortRest();
+  recovery().handleRestorativeFamiliar(pc.id);
+  assert.equal(hpById[pc.id],hp===0?pc.maxHp-1:pc.maxHp);
+  assert.equal(!!daily[pc.id]?.restorativeFamiliarUsed,hp>0);
+  hpById[pc.id]=pc.maxHp-2;
+  recovery().handleRestorativeFamiliar(pc.id);
+  assert.equal(hpById[pc.id],pc.maxHp-2);
+  assert.equal(health[pc.id][pet.id],hp===0?0:Math.min(pet.maxHp,hp+2));
+ }
+}

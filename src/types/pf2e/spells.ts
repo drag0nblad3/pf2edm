@@ -266,6 +266,7 @@ export interface DailyResources {
   commanderSquadmateIds?: string[];
   /** Rest-clock day on which the familiar last used Familiar Focus. */
   familiarFocusDay?: number;
+  restorativeFamiliarUsed?: boolean;
   /** Remaining-use tracking for imported ranked innate spells, unless their frequency is explicitly unknown. */
   innateUsed?: Record<string,number>;
   /** Medic Dedication: the once-per-day Battle Medicine immunity override is spent. */

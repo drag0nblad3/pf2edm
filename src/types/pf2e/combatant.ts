@@ -191,6 +191,7 @@ export interface Combatant {
   defeated: boolean;
   // Minion, Eidolon & Animal Companion RAW fields
   senseRanges?: Partial<Record<'scent'|'wavesense'|'tremorsense'|'echolocation',number>>;
+  independentFamiliar?: boolean;
   damageAvoidance?: SaveKey;
   alternateSpeeds?: Partial<Record<'fly' | 'climb' | 'swim', number>>;
   companionKind?: CompanionKind;

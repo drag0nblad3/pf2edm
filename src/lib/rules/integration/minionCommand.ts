@@ -10,6 +10,7 @@ import {equalJson,isJson} from '../core/predicates';
 export const COMMAND_MINION='basic:command-minion';
 export const COMMAND_CONSTRUCT_EXTENDED='class:command-construct-extended';
 export const AUTONOMOUS_CONSTRUCT='class:autonomous-construct';
+export const INDEPENDENT_FAMILIAR='familiar:independent';
 export const MINION_ACTION_GRANT='minion.grant-actions';
 const definition=(id:string,cost:1|2,granted:2|3):ActionDefinition=>({
  id,source:{id:id===COMMAND_MINION?id:CONSTRUCT_INNOVATION,kind:id===COMMAND_MINION?'basic':'class',name:cost===1?'Command a Minion':'Extended Construct Command'},
@@ -17,11 +18,27 @@ const definition=(id:string,cost:1|2,granted:2|3):ActionDefinition=>({
  target:{min:1,max:1,kind:'creature'},effects:[{id:id+':grant',type:MINION_ACTION_GRANT,data:{granted}}]
 });
 const autonomousDefinition:ActionDefinition={id:AUTONOMOUS_CONSTRUCT,source:{id:ADVANCED_CONSTRUCT_COMPANION,kind:'feat',name:'Advanced Construct Companion'},automation:'automated',traits:{},costs:[],target:{min:1,max:1,kind:'creature'},effects:[{id:AUTONOMOUS_CONSTRUCT+':grant',type:MINION_ACTION_GRANT,data:{granted:1}}]};
-export const minionCommandDefinitions=[definition(COMMAND_MINION,1,2),definition(COMMAND_CONSTRUCT_EXTENDED,2,3),autonomousDefinition];
+const independentDefinition:ActionDefinition={
+ ...autonomousDefinition,id:INDEPENDENT_FAMILIAR,
+ source:{id:'familiar-abilities:2fiQzoEKu6YUnrU9',kind:'creature',name:'Independent'},
+ effects:[{id:INDEPENDENT_FAMILIAR+':grant',type:MINION_ACTION_GRANT,data:{granted:1}}]
+};
+export function independentFamiliarRequest(id:string,actorId:string,targetId:string):ActionRequest{
+ return {id,actorId,actionId:INDEPENDENT_FAMILIAR,targetIds:[targetId]};
+}
+export function independentActionActive(actor:Combatant){
+ return actor.companionKind==='familiar'&&actor.independentFamiliar===true&&actor.matureFreeActionUsed===true&&!actor.commandedThisTurn;
+}
+export const minionCommandDefinitions=[definition(COMMAND_MINION,1,2),definition(COMMAND_CONSTRUCT_EXTENDED,2,3),autonomousDefinition,independentDefinition];
 function commandIssue(state:readonly Combatant[],actorId:string,targetId:string,actionId:string,turnOwnerId:string|undefined){
  const owner=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
  if(!owner||!target||owner.side!=='pc'||target.side!=='pc'||owner.masterCombatantId||owner.id!==turnOwnerId||owner.defeated||target.defeated||cannotAct(owner)||cannotAct(target))return 'Requires a conscious owner on their turn and an available companion';
  if(target.masterCombatantId!==owner.id||!target.companionKind||target.companionKind==='eidolon'||target.isSummoned||target.commandedThisTurn||target.matureFreeActionUsed||target.actionsRemaining!==0)return 'Requires an uncommanded owned non-summoned minion';
+ if(actionId===INDEPENDENT_FAMILIAR){
+  if(target.companionKind!=='familiar'||!target.independentFamiliar||target.isMount||target.mountedRiderId||
+    target.currentHp<=0||target.quickenedAction||target.tandemBonusAction)return 'Requires an available Independent familiar';
+  return;
+ }
  if(actionId===AUTONOMOUS_CONSTRUCT){
   if(!ownsAdvancedConstruct(owner)||!isOwnedConstructInnovation(state,owner,target)||target.currentHp<=0||target.quickenedAction||target.tandemBonusAction)return 'Requires an acquired advanced construct and its unused autonomous allowance';
   return;
