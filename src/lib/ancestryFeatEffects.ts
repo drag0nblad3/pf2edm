@@ -127,6 +127,17 @@ export function ownsAncestryFeat(actor:AncestryActor,trait:string,name:string):b
 }
 type AncestryBonusGrant={name:string;category:'Skill'|'General';sourceFeat:string;extra?:string};
 const ancestryTrainingRows:readonly {feat:string;skill:SkillKey;sourceId?:string;replaceDuplicate?:boolean}[]=[
+ {feat:'Warren Navigator',sourceId:'feats:9Orkgjgfx8AILuqD',skill:'survival'},
+ {feat:'Silent Stone',sourceId:'feats:1Doigqr1vBzg0tWU',skill:'stealth'},
+ {feat:'Artisanal Crafter',sourceId:'feats:5myj1WCLzifR2ev6',skill:'crafting'},
+ {feat:'Innocuous',sourceId:'feats:E1sjYRb4zsZVrzrN',skill:'deception'},
+ {feat:'Harmless Doll',sourceId:'feats:IAXWdFXwjFChojeb',skill:'deception'},
+ {feat:'Beast Trainer',sourceId:'feats:wtTye8OrC9cuK7YP',skill:'nature',replaceDuplicate:false},
+ {feat:'Pitborn',sourceId:'feats:gxQheZ4xuDWwyzy4',skill:'athletics'},
+ {feat:'Surface Culture',sourceId:'feats:hkMQGiTJCLVAWHy0',skill:'society'},
+ {feat:'Natural Performer',sourceId:'feats:ojp39fVYqFBGAw38',skill:'performance',replaceDuplicate:false},
+ {feat:'Flexible Form',sourceId:'feats:u7FPgOjbSOmCTSD9',skill:'acrobatics'},
+ {feat:'Intuitive Crafting',sourceId:'feats:XKDFgBEtFdEzCz8X',skill:'crafting',replaceDuplicate:false},
  {feat:'Tinkering Fingers',sourceId:'feats:wTT8ieLvfWsZZaWT',skill:'crafting'},
  {feat:'Dustsoul',sourceId:'feats:yEbXxbD317IZgtsN',skill:'survival'},
  {feat:'Elemental Embellish',sourceId:'feats:VZDJgGm5LGb1Pdck',skill:'intimidation'},

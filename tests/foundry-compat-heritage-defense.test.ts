@@ -260,3 +260,18 @@ for(const [ancestry,heritage,name,level,type,value] of [
 const advocate={...pc('Human','Other'),feats:[acquired("Devil's Advocate",1)]};
 assert.equal(resolveEffectSave(advocate,'will',[],[],['devil']).total,7);
 assert.equal(resolveEffectSave(advocate,'will',['devil'],[]).total,5);
+
+const keenNoseActor={...pc('Minotaur','Other'),feats:[acquired('Keen Nose',1)]};
+assert.equal(resolveRolledEffectSave(keenNoseActor,'fortitude',10,15,['olfactory'],[],undefined,{movement:{inflictedConditions:['Sickened']}}).total,6);
+assert.equal(resolveRolledEffectSave(keenNoseActor,'fortitude',10,15,['olfactory']).total,5);
+assert.equal(resolveRolledEffectSave(keenNoseActor,'fortitude',10,15,['poison'],[],undefined,{movement:{inflictedConditions:['Sickened']}}).total,5);
+const haughtyActor={...pc('Human','Other'),feats:[acquired('Haughty Obstinacy',1)]};
+assert.equal(applySaveFeatures(haughtyActor,'will','success',{traits:['mental'],inflictedConditions:['Controlled']}),'criticalSuccess');
+assert.equal(applySaveFeatures(haughtyActor,'will','success',{traits:['mental']}),'success');
+const boundActor={...pc('Azarketi','Other'),feats:[acquired('Alghollthu Bound',1)]};
+const boundContext={movement:{inflictedConditions:['Controlled']}};
+assert.equal(resolveRolledEffectSave(boundActor,'will',10,15,['mental'],[],['fiend'],boundContext).total,7);
+assert.equal(resolveRolledEffectSave(boundActor,'will',10,15,['mental'],[],['fiend'],boundContext).degree,'criticalSuccess');
+assert.equal(resolveRolledEffectSave(boundActor,'will',10,15,['mental'],[],['alghollthu'],boundContext).total,3);
+assert.equal(applySaveFeatures(boundActor,'will','success',{traits:['mental'],originTraits:['alghollthu'],inflictedConditions:['Controlled']}),'success');
+assert.equal(resolveRolledEffectSave(boundActor,'will',10,15,['mental'],[],undefined,boundContext).total,5);
