@@ -1073,6 +1073,35 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:FeTIulA91s33rExI",
+      "name": "Graverose Garland",
+      "usage": "wornbelt",
+      "invested": true,
+      "publication": "Pathfinder #224: Bastion of Blasphemies",
+      "file": "equipment/graverose-garland.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "deception",
+          "value": 1,
+          "type": "item",
+          "targetTraitsAny": [
+            "undead"
+          ]
+        },
+        {
+          "index": 0,
+          "selector": "intimidation",
+          "value": 1,
+          "type": "item",
+          "targetTraitsAny": [
+            "undead"
+          ]
+        }
+      ],
+      "unhandled": 0
+    },
+    {
       "id": "equipment:GWaTch1J0tPjoi8s",
       "name": "Cultist Cowl (Greater)",
       "usage": "worncloak",
@@ -2601,6 +2630,40 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:YCjVrQnHfOtpmjYW",
+      "name": "Belt of the Five Kings",
+      "usage": "wornbelt",
+      "invested": true,
+      "publication": "Pathfinder Core Rulebook",
+      "file": "equipment/belt-of-the-five-kings.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "diplomacy",
+          "value": 1,
+          "type": "circumstance",
+          "actions": [
+            "make-an-impression",
+            "request"
+          ],
+          "targetTraitsAny": [
+            "dwarf"
+          ]
+        },
+        {
+          "index": 1,
+          "selector": "intimidation",
+          "value": 1,
+          "type": "circumstance",
+          "targetTraitsAny": [
+            "giant",
+            "orc"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
       "id": "equipment:YVtXlsEWb3NIkDyy",
       "name": "Shining Symbol",
       "usage": "worn",
@@ -3028,6 +3091,39 @@
         }
       ],
       "unhandled": 1
+    },
+    {
+      "id": "equipment:dRVDcmkaB2p8zPcs",
+      "name": "Stole of Civility",
+      "usage": "worncloak",
+      "invested": true,
+      "publication": "Pathfinder #152: Legacy of the Lost God",
+      "file": "equipment/stole-of-civility.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "intimidation",
+          "value": 2,
+          "type": "item",
+          "targetTraitsAny": [
+            "human"
+          ]
+        },
+        {
+          "index": 1,
+          "selector": "diplomacy",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "request",
+            "make-an-impression"
+          ],
+          "targetTraitsAny": [
+            "human"
+          ]
+        }
+      ],
+      "unhandled": 0
     },
     {
       "id": "equipment:dipcMOtBFxtmsjkS",
