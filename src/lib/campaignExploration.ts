@@ -66,7 +66,7 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
     const substitution=authoredLoreSubstitution(hotspot,actor);
     if(substitution&&validDc(hotspot.dc)){
       const lores=explorationTemporaryLores(actor).filter(l=>normalizeLore(l.name)===substitution.name);
-      if(lores.length===1&&[2,4,6,8].includes(lores[0].profRank)&&Number.isSafeInteger(lores[0].modifier)){
+      if(lores.length===1&&[2,4,6,8].includes(lores[0].profRank??0)&&Number.isSafeInteger(lores[0].modifier)){
         const lore=lores[0];
         const modifier=lore.modifier+stackModifiers([...sessionSkillModifiers(actor,'lore'),...timedConsumableSkillModifiers(actor.persistentConditions??[],'lore',baseAuthoredSkillAction(hotspot.checkAction)),...substitution.modifiers]).total;
         checks.push({actor,label:lore.name,modifier,dc:hotspot.dc});
