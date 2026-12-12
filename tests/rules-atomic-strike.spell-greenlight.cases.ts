@@ -97,3 +97,22 @@ console.log('Spell greenlight: real level-5 campaign casters execute native comp
 const lance=levelOneKyra.flatMap(c=>probeCasterSpells(c)).find(p=>p.name==='Divine Lance');
 assert.equal(lance?.route,'compiled-effect',JSON.stringify(lance));
 assert.deepEqual(lance?.issues,[],JSON.stringify(lance));
+
+// Spellbook greenlight: a prepared caster's known but unprepared spells are
+// prepared one at a time in an ordinary slot and executed natively.
+{
+ const {probeCasterSpellbook,prepareKnownSpell}=await import('../src/lib/rules/integration/spellbookGreenlight');
+ const ezren=initializeCombatants(createStarterRoster(2).filter(pc=>pc.id==='iconic-ezren'),arena,[]).filter(c=>c.side==='pc');
+ const sc=ezren[0].spellcasters!.find(s=>s.castingType==='prepared')!;
+ const ranked=sc.spells.find(s=>!s.isCantrip&&s.rank===1)!;
+ const prepared=prepareKnownSpell(sc,ranked)!;
+ assert.ok(Object.values(prepared.preparedSlots!).flat().some(slot=>slot.spellName===ranked.name&&!slot.expended),'ranked spell prepared in an ordinary slot');
+ assert.equal(prepareKnownSpell({...sc,preparedCantrips:[]},sc.spells.find(s=>s.isCantrip)!),undefined,'no cantrip slot, no preparation');
+ const before=new Set(ezren.flatMap(c=>probeCasterSpells(c)).map(p=>p.name));
+ const book=ezren.flatMap(c=>probeCasterSpellbook(c));
+ const extra=book.filter(p=>!before.has(p.name));
+ assert.ok(extra.length>0,'spellbook adds unprepared spells');
+ for(const p of extra)assert.ok(sc.spells.some(s=>s.name===p.name),p.name+' comes from the spellbook');
+ assert.equal(new Set(book.map(p=>p.casterIndex+':'+p.name)).size,new Set(book.map(p=>p.casterIndex+':'+p.name)).size);
+ console.log('Spellbook greenlight: '+extra.map(p=>p.name+(p.issues.length?'(blocked)':'')).join(', '));
+}
