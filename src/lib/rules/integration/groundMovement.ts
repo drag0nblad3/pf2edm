@@ -26,6 +26,17 @@ export function allowsLegacyGroundMovement(mode:BoardMoveMode):mode is GroundMov
  return mode==='step'||mode==='stride'||mode==='crawl';
 }
 export interface GroundGeometry { encounter:CombatEncounterData; tileMap:Map<string,GridTile>; strike?:StrikeGeometry; movementConsequences?:MovementConsequenceAuthority; physicalGroundCopies?:readonly import('./physicalGroundInventory').ExpendedPhysicalCopy[] }
+// Admission and each resumed step use the same live turn authority.
+export function movementTurnAllowed(state:readonly Combatant[],actor:Combatant,geometry:GroundGeometry,mode:'fly'|'swim'){
+  const turn=geometry.strike?.turnOwnerId;
+  if(actor.companionKind==='familiar'){
+    return actor.side==='pc' && !!actor.alternateSpeeds?.[mode] && actor.commandedThisTurn===true &&
+      actor.masterCombatantId===turn && state.some(c=>c.id===turn && c.side===actor.side && !c.defeated && c.currentHp>0);
+  }
+  if(isPrototypeConstruct(actor))return mode==='fly'?ownedConstructFly(state,actor,turn):reviewedSwimTurn(state,actor,turn);
+  if(mode==='fly')return turn===actor.id;
+  return canUseSwim(actor) && (actor.side==='pc'?geometry.movementConsequences?.turnOwnerId:turn)===actor.id;
+}
 export type GroundPlan={route:'rejected';reason:string}|{route:'legacy';reason:string}|{
   route:'resolver';x:number;y:number;zFt:number;fromX:number;fromY:number;cost:number;path:readonly string[];suppressReactions:boolean;passedEnemyId?:string;assured?:boolean;
 };
@@ -54,8 +65,8 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   if(assured){const skill=mode==='tumble'?'acrobatics':mode==='sneak'?'stealth':'athletics';if((mode!=='climb'&&mode!=='tumble'&&mode!=='quick_jump'&&mode!=='long_jump'&&mode!=='sneak')||assuranceResult(actor,skill,actor.level,actor.skillRanks?.[skill]??0)===undefined)return {route:'rejected',reason:'Assurance unavailable'};}
   const rider=actor.mountedRiderId?state.find(c=>c.id===actor.mountedRiderId):undefined;
   if(actor.mountedRiderId&&(!rider||rider.mountedOnId!==actor.id||rider.defeated||rider.x!==actor.x||rider.y!==actor.y||rider.zFt!==actor.zFt||special||mode==='fly'))return {route:'rejected',reason:'Unsupported mounted movement'};
-  if(mode==='swim'&&((isPrototypeConstruct(actor)?!reviewedSwimTurn(state,actor,geometry.strike?.turnOwnerId):!canUseSwim(actor)||(actor.side==='pc'?geometry.movementConsequences?.turnOwnerId:geometry.strike?.turnOwnerId)!==actor.id)||actor.mountedRiderId||hasCondition(actor,'Flying')))return {route:'rejected',reason:'Swim requires an acting unmounted swimmer and encounter authority'};
-  if(mode==='fly'&&(isPrototypeConstruct(actor)?!ownedConstructFly(state,actor,geometry.strike?.turnOwnerId):geometry.strike?.turnOwnerId!==actor.id))return {route:'rejected',reason:'Reviewed flight requires authoritative acting turn'};
+  if(mode==='swim'&&(!movementTurnAllowed(state,actor,geometry,'swim')||actor.mountedRiderId||hasCondition(actor,'Flying')))return {route:'rejected',reason:'Swim requires an acting unmounted swimmer and encounter authority'};
+  if(mode==='fly'&&!movementTurnAllowed(state,actor,geometry,'fly'))return {route:'rejected',reason:'Reviewed flight requires authoritative acting turn'};
   const cells=jumping?jumpCells(actor,mode,encounter,tileMap,state,assured):mode==='fly'?reviewedHorizontalFlightCells(actor,encounter,tileMap,state,exactPath):computeReachableCells(actor,encounter,tileMap,[...state],mode,undefined,false,exactPath,stepDistanceFt);
   const cell=cells.get(tileKey(x,y));
   if(!cell||(exactPath&&(exactPath.at(-1)!==tileKey(x,y)||cell.path.join(';')!==exactPath.join(';'))))return {route:'rejected',reason:'Destination or selected route is not reachable'};

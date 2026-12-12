@@ -190,6 +190,7 @@ export interface Combatant {
   subtitle: string;
   defeated: boolean;
   // Minion, Eidolon & Animal Companion RAW fields
+  alternateSpeeds?: Partial<Record<'fly' | 'climb' | 'swim', number>>;
   companionKind?: CompanionKind;
   constructPrototype?: ConstructPrototypeChoice;
   constructAdvanced?:boolean;

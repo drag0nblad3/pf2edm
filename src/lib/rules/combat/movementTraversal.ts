@@ -19,7 +19,7 @@ import type {ReachableMovementMode} from './reachability';
 
 /** Shared fixed Climb Speed alternatives used by preview, execution and descent. */
 export function reviewedClimbSpeed(actor:Combatant):number|undefined{
- const speeds=[constructClimbSpeed(actor),commanderTrainingSpeed(actor,MOUNTAINEERING_TRAINING),timedConsumableClimbSpeed(actor.conditions),ancestryClimbSpeed(actor)].filter((n):n is number=>n!==undefined);
+ const speeds=[actor.alternateSpeeds?.climb,constructClimbSpeed(actor),commanderTrainingSpeed(actor,MOUNTAINEERING_TRAINING),timedConsumableClimbSpeed(actor.conditions),ancestryClimbSpeed(actor)].filter((n):n is number=>n!==undefined);
  return speeds.length?Math.max(...speeds):undefined;
 }
 export interface MovementTraversalProfile {

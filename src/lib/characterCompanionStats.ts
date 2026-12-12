@@ -1,6 +1,27 @@
 import type { CharacterSheet, CompanionProfile } from '../types/pf2e';
 import { normalizeRulesName } from './pf2eRulesCompendium';
 
+import { ALL_SKILLS } from './pf2eRules';
+
+export const familiarSkillChoices = ALL_SKILLS
+  .filter(({key}) => key !== 'acrobatics' && key !== 'stealth')
+  .map(({key,label}) => ({ key, name: `Skilled (${label})` }));
+
+const damageTypes = ['Acid','Cold','Electricity','Fire','Poison','Sonic'];
+export const resistanceChoices = damageTypes.flatMap((first,i) =>
+  damageTypes.slice(i+1).map(second => ({
+    name: `Resistance (${first}, ${second})`,
+    types: [first.toLowerCase(),second.toLowerCase()],
+  }))
+);
+
+export function familiarAbilityAvailable(name:string, chosen:readonly string[], level:number) {
+  const hasPair = resistanceChoices.some(choice => chosen.includes(choice.name));
+  if (name === 'Greater Resistance') return hasPair;
+  if (name === 'Major Resistance') return level >= 8 && hasPair;
+  return !name.startsWith('Resistance (') || !hasPair;
+}
+
 // Shared existing familiar ability projection; no resource expenditure or preparation changes.
 export function applyFamiliarStats(fam: CompanionProfile, masterLevel: number): CompanionProfile {
   const base = fam.baseStats ?? { speedFt: fam.speedFt, vision: fam.vision, hpBonus: 0 };
@@ -16,5 +37,25 @@ export function applyFamiliarStats(fam: CompanionProfile, masterLevel: number): 
  * The familiar's stored profile may contain older factory placeholders. */
 export function familiarOwnerStatistics(fam:CompanionProfile,owner:Pick<CharacterSheet,'ac'|'saves'|'level'|'attributes'|'keyAbility'>) {
  const check=owner.level+(owner.attributes?.[owner.keyAbility]??3);
- return {ac:owner.ac,saves:{...owner.saves},perception:check,skills:{...fam.skills,acrobatics:check,stealth:check}};
+ const prepared = new Set((fam.dailyAbilities ?? []).map(normalizeRulesName));
+ const skills: CompanionProfile['skills'] = {...fam.skills, acrobatics:check, stealth:check};
+ for (const {key,name} of familiarSkillChoices) {
+   if (prepared.has(normalizeRulesName(name))) skills[key] = check;
+   else skills[key] ??= owner.level;
+ }
+ const pair = resistanceChoices.find(choice => prepared.has(normalizeRulesName(choice.name)));
+ const half = Math.floor(owner.level / 2);
+ const value = Math.max(1,half,prepared.has('greater resistance') ? 3+half : 0,
+   owner.level >= 8 && prepared.has('major resistance') ? owner.level : 0);
+ const amphibious = prepared.has('amphibious');
+ return {
+   ac:owner.ac, saves:{...owner.saves}, perception:check, skills,
+   resistances: pair?.types.map(type => ({type,value})),
+   traits: amphibious ? ['amphibious'] : [],
+   alternateSpeeds: {
+     fly: prepared.has('flier') ? 25 : undefined,
+     climb: prepared.has('climber') ? 25 : undefined,
+     swim: amphibious ? fam.speedFt : undefined,
+   },
+ };
 }
