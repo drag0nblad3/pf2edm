@@ -980,12 +980,16 @@
   },
   {
     "id": "equipment.reload",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/integration/equipmentActionPlan.ts",
       "symbol": "planEquipmentAction"
     },
-    "testCandidate": "tests/rules-basic-combat-actions.test.ts"
+    "testCandidate": "tests/rules-basic-combat-actions.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/partyWeaponReloadGreenlight.ts: player reload cycle (Strike unloads, Reload reloads) probed natively for the campaign census",
+      "src/lib/rules/integration/strikeChanges.ts: strike.consume unloads reload weapons"
+    ]
   },
   {
     "id": "equipment.rune-transfer",
@@ -1983,6 +1987,19 @@
     "integrationEvidence": [
       "src/lib/rules/integration/primitiveSpellProfile.ts: chosenWeaponId from programChoice; no choice, no program",
       "src/lib/rules/integration/spellCastResources.ts: planCastExecution requires the weapon choice"
+    ]
+  },
+  {
+    "id": "strike.published-ranged-admission",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/strikeTraitAdmission.ts",
+      "symbol": "ownedPublishedRangedAuthority"
+    },
+    "testCandidate": "tests/rules-atomic-strike.party-equipment.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeWeaponCapability.ts: player ranged weapons matching their pinned source admit propulsive and reload traits",
+      "src/lib/inventoryWeapon.ts: propulsive Strength is projected into the weapon damage bonus"
     ]
   },
   {
