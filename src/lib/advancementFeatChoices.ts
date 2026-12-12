@@ -66,6 +66,7 @@ export interface AdvancementFeatCandidate {
 /** This conservative detector only gates known extra-choice shapes; it is not
  * proof that all prose-only feat requirements have been translated. */
 export function featNeedsSelection(feat:CompendiumFeat):boolean {
+  if(reviewedSentinelDedication(feat))return false;
   const rules=feat.sourceId?lookupArchivedFeatMechanics(feat.sourceId)?.system.rules:undefined;
   if(Array.isArray(rules)&&rules.some(rule=>rule&&typeof rule==='object'&&rule.key==='ChoiceSet'))return true;
   return /^(assurance|additional lore|skill training|adopted ancestry)$/i.test(feat.n)||
