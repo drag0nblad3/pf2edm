@@ -176,3 +176,5 @@ for(const skipped of [true,false]){
  assert.equal(untouched.completedSessions.length,0);
  assert.equal(milestoneLevel(untouched),1);
 }
+
+import './starstone-early-journey.cases';
