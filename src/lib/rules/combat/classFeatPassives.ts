@@ -45,7 +45,7 @@ function owns(actor:FeatOwner,g:Grant):boolean{
 }
 export function classFeatSaveModifiers(actor:Combatant,traits?:readonly string[],originTraits?:readonly string[]):NumericModifier[]{
  const tags=new Set(traits?.map(norm)??[]),out:NumericModifier[]=[];
- out.push(...classFeatTrapDefense(actor,originTraits,actor.skillRanks?.thievery));
+ out.push(...classFeatTrapDefense(actor,originTraits??traits,actor.skillRanks?.thievery));
  if(owns(actor,rows.resilientMind)&&tags.has('mental'))out.push({source:'Resilient Mind',type:'circumstance',value:originTraits?.some(t=>norm(t)==='undead')?2:1});
  // Exact-source registry candidates and these legacy-sheet contributions use
  // the same typed stack, so an admitted source cannot add its bonus twice.
@@ -177,7 +177,7 @@ export function classFeatHazardSearch(actor:FeatOwner,traits?:readonly string[],
 
 /** Actual source hazard traits, not the action's damage or spell traits. */
 export function classFeatTrapDefense(actor:FeatOwner,sourceTraits?:readonly string[],thieveryRank=0):NumericModifier[]{
- return sourceTraits?.some(t=>norm(t)==='trap')&&owns(actor,rows.trapFinder)?[{source:rows.trapFinder.id,type:'circumstance',value:thieveryRank>=6?2:1}]:[];
+ return sourceTraits?.some(t=>norm(t)==='trap')&&owns(actor,rows.trapFinder)?[{source:'Trap Finder',type:'circumstance',value:thieveryRank>=6?2:1}]:[];
 }
 /** Master Trap Finder meets a legendary trap's disable requirement without
  * increasing the actual Thievery statistic or granting legendary skill rank. */
