@@ -2245,6 +2245,12 @@
       "sourceFingerprint": "e7065d2336dd104c2d17068310afa74ea46876e8764e33dea06318009b0d19d3",
       "target": "area",
       "areaRecipients": "enemies"
+    },
+    {
+      "sourceId": "spells:TFitdEOpQC4SzKQQ",
+      "sourceFingerprint": "e87e3a9a330e367c0f474ad1a8fe2f1ca0b33229e3b3359b9101c683f4c24d5f",
+      "target": "ally",
+      "weaponRunes": true
     }
   ]
 }

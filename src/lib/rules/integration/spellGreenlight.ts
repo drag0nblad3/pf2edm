@@ -1,5 +1,5 @@
 import {combatTerrainRoster} from './temporaryBattlefieldTerrain';
-import {requiresPrimitiveSecondaryRecipient,requiresPrimitiveActionTargets} from '../../compendium/primitiveSpellDisplay';
+import {requiresPrimitiveSecondaryRecipient,requiresPrimitiveActionTargets,requiresPrimitiveWeaponChoice} from '../../compendium/primitiveSpellDisplay';
 import {basicTimedBuffCoverageIssues} from '../../compendium/basicTimedBuffSpells';
 import type {Combatant,CombatEncounterData,SpellEntry} from '../../../types/pf2e';
 import type {ActionRequest} from '../core/contracts';
@@ -22,6 +22,7 @@ import {paidAuraReview,probePaidAuraCast} from './paidAuraGreenlight';
 import {tickConditionDurations} from '../combat/conditionState';
 import {directSaveSpellRequest,areaSaveSpellRequest,canRouteDirectSaveSpell,executeDirectSaveSpell} from './atomicSpellSave';
 import type {StrikeGeometry} from './atomicStrike';
+import {PROBE_WEAPON,runeUpgradeIssue,probe,arena} from './spellGreenlightFixtures';
 
 /** Automatic spell greenlight: execute each castable option's native route
  * (compiled effect, direct or area save) from the real caster for several
@@ -29,15 +30,6 @@ import type {StrikeGeometry} from './atomicStrike';
 export const SPELL_GREENLIGHT_SEEDS=[3,11,42,2024] as const;
 export interface SpellProbe {key:string;name:string;sourceId?:string;rank:number;casterIndex?:number;kind?:CastOption['kind'];testedModes?:{rank:number;cost:1|2|3;route?:'compiled-effect'|'direct-save'|'area-save';issues:string[]}[];route?:'compiled-effect'|'direct-save'|'area-save';issues:string[]}
 
-const probe=(id:string,side:'pc'|'enemy',x:number,level:number):Combatant=>({
- id,name:id,side,x,y:0,zFt:0,level,actionsRemaining:3,currentHp:999,maxHp:999,tempHp:0,conditions:[],weapons:[],
- attacksThisTurn:0,sneakAttackDice:0,reactionAvailable:false,defeated:false,heroPoints:0,ac:10+level*2,
- saves:{fortitude:level+4,reflex:level+4,will:level+4},speedFt:25,vision:'normal',initiative:1,
-} as unknown as Combatant);
-
-function arena(encounter?:Partial<CombatEncounterData>):CombatEncounterData{
- return {...encounter,id:encounter?.id??'greenlight-arena',gridWidth:12,gridHeight:12,ambientLight:'bright',enemies:[]} as unknown as CombatEncounterData;
-}
 const ok=(status:string)=>status==='completed'||status==='disrupted';
 
 /** The native route family a spell with no route would need. Drives the
@@ -56,7 +48,7 @@ export function missingRoute(spell:SpellEntry):string{
  * combatant projected from its sheet (resources and spellcasters included). */
 export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
  const caster={...casterIn,x:0,y:0,zFt:0,actionsRemaining:3,conditions:[],heroPoints:0,reactionAvailable:false} as Combatant;
- const foe=probe('greenlight-foe','enemy',2,caster.level),ally=probe('greenlight-ally','pc',1,caster.level);
+ const foe=probe('greenlight-foe','enemy',2,caster.level),ally={...probe('greenlight-ally','pc',1,caster.level),weapons:[PROBE_WEAPON]};
  const encounter=arena();
  const tileMap=new Map();
  const geometry={encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id,defensiveWindows:true,outcomeWindows:true} as unknown as StrikeGeometry;
@@ -76,7 +68,7 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
    if(!costs.length){issues.add('bind:no-supported-action-cost');continue;}
    for(const cost of costs){
     const secondary=requiresPrimitiveSecondaryRecipient(resources.spell);
-    const selection={actorId:caster.id,optionKey:option.key,rank:actualRank,actionCost:cost,...(secondary?{programChoice:ally.id}:{})};
+    const selection={actorId:caster.id,optionKey:option.key,rank:actualRank,actionCost:cost,...(secondary?{programChoice:ally.id}:requiresPrimitiveWeaponChoice(resources.spell)?{programChoice:PROBE_WEAPON.id}:{})};
     const plan=planCastExecution(caster,selection);
     const modeIssues=new Set<string>();let route:SpellProbe['route'];
     if(!plan.ok)modeIssues.add('bind:'+plan.reason);
@@ -154,6 +146,7 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
        if(primitiveRequest&&previewCompiledEffectSpell(primitiveSnapshot,primitiveRequest,geometry,resolved).allowed){
         route='compiled-effect';
         const result=executeCompiledEffectSpell(primitiveSnapshot,primitiveRequest,primitiveSnapshot.revision,geometry,random,resolved);
+        const runes=runeUpgradeIssue(primitiveProfile!.steps,result.snapshot.state,ally.id);
         if(result.status!=='completed')modeIssues.add('probe:primitive-'+result.status+(('issues' in result&&result.issues?.[0])?': '+result.issues[0].message:''));
         else if(result.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:incorrect-action-debit');
         else if(illuminates){
@@ -164,6 +157,7 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
          // A bearer-only activation never lights another creature.
          if(bearer&&previewCompiledEffectSpell(primitiveSnapshot,compiledEffectSpellRequest('greenlight:bearer-only:'+seed,selection,ally.id),geometry,resolved).allowed)modeIssues.add('probe:item-activation-recipient-not-bearer');
         }
+        else if(runes!==undefined){if(runes)modeIssues.add(runes);}
         else if(arms){
          // The recipient holds the one-use bonus and its immunity; arming and consumption are the shared check paths.
          const after=result.snapshot.state.find(c=>c.id===ally.id)?.conditions??[];
