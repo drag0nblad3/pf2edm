@@ -44,7 +44,9 @@ export function rangedAncestryStrikeSpecs(feats:readonly ImportedFeat[],level:nu
 function matching(actor:Combatant,weapon:WeaponAttack,row:Row){
  return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&!!actor.playerAncestry&&
   owned(actor.feats??[],actor.level,actor.playerAncestry,row)&&weapon.id==='ancestry-feat-'+row.sourceId.slice(6)&&
-  actor.weapons.some(w=>w.id===weapon.id)&&weapon.weaponCategory==='unarmed'&&weapon.isRanged&&weapon.traits.some(t=>t.toLowerCase()==='unarmed');
+  actor.weapons.filter(w=>w.id===weapon.id).length===1&&weapon.weaponCategory==='unarmed'&&weapon.isRanged&&weapon.traits.some(t=>t.toLowerCase()==='unarmed')&&
+  weapon.group==='other'&&weapon.reload===0&&weapon.damageDie===4&&
+  weapon.damageType===(row===beam?'fire':'poison')&&weapon.rangeIncrementFt===(row===beam?20:10);
 }
 export function ancestryStrikeSuppressesSpecialization(actor:Combatant,weapon:WeaponAttack):boolean{
  return matching(actor,weapon,beam)||matching(actor,weapon,venom);
