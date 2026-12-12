@@ -42,7 +42,7 @@ export type OwnedSaveAbility=Omit<ReviewedSaveAbility,'revision'|'fingerprint'|'
 export type SaveAbility=ReviewedSaveAbility|OwnedSaveAbility;
 export const isEnemySaveSpell=(d:SaveAbility):d is ReviewedSaveAbility & {nativeAbility:EnemyAbility & {type:'spell';spell:SpellEntry}}=>'nativeAbility' in d&&!!d.nativeAbility&&d.nativeAbility.type==='spell'&&!!d.nativeAbility.spell;
 export const isOwnedSaveAbility=(d:SaveAbility):d is OwnedSaveAbility=>Object.hasOwn(d,'owner');
-export type PlayerAbilityBinder=(actor:Combatant)=>OwnedSaveAbility|undefined;
+export type PlayerAbilityBinder=(actor:Combatant,state?:readonly Combatant[])=>OwnedSaveAbility|undefined;
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const exact=(v:Record<string,unknown>,keys:readonly string[])=>Object.keys(v).every(k=>keys.includes(k))&&keys.every(k=>Object.hasOwn(v,k));
 const positive=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>0;

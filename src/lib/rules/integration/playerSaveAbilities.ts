@@ -1,3 +1,5 @@
+import {DRAGON_BREATH,DRAGON_EIDOLON,EIDOLON_BREATH_FREQUENCY} from './eidolonBreathChoice';
+import {eidolonDragonBreathSpec,canEidolonDragonBreath} from './eidolonDragonBreath';
 import type {Combatant,SpellSaveOutcomes} from '../../../types/pf2e';
 import {energyBurstPlan} from './energyMutagenRules';
 import {dragonbloodBreathSpec,canDragonbloodBreath} from './dragonbloodBreath';
@@ -16,7 +18,7 @@ const outcomes:SpellSaveOutcomes={criticalSuccess:{damageMultiplier:0,conditions
  * save-batch transaction used for monster abilities. No caller-supplied dice,
  * damage, DC, targets or resource policy is authoritative. */
 function binderFor(choice:PlayerSaveChoice,g:SaveAbilityGeometry):PlayerAbilityBinder{
- return (a:Combatant):OwnedSaveAbility|undefined=>{
+ return (a:Combatant,state:readonly Combatant[]=[]):OwnedSaveAbility|undefined=>{
   if(choice.kind==='energy-mutagen'){
    const p=g.nowSeconds===undefined?undefined:energyBurstPlan(a,g.nowSeconds);
    if(!p)return;
@@ -24,6 +26,11 @@ function binderFor(choice:PlayerSaveChoice,g:SaveAbilityGeometry):PlayerAbilityB
    return {owner:'player',id:ENERGY_MUTAGEN_BURST,source:{id:ENERGY_MUTAGEN_BURST,kind:'item',name:'Energy Mutagen Burst',origin:p.sourceId},frequency:'unlimited',actions:2,traits:[p.type],save:'reflex',dc:p.dc,magical:false,target:{kind:'area',shape:'cone',rangeFt:30,sizeFt:30,includeOrigin:false},damage:p.dice?[{formula:p.dice+'d6',type:p.type}]:[],outcomes:p.dice?outcomes:zero,consumeDose:{sourceId:p.sourceId,applicationId:p.applicationId,expiresAtSeconds:p.expiresAtSeconds}};
   }
   if(choice.kind==='breath'){
+   if(a.eidolonFeatureSourceId===DRAGON_EIDOLON){
+    const spec=eidolonDragonBreathSpec(state,a);
+    if(!spec||!canEidolonDragonBreath(state,a,g.turnOwnerId,g.round,g.encounter.id))return;
+    return {owner:'player',id:DRAGON_BREATH,source:{id:DRAGON_BREATH,kind:'feat',name:'Dragon Breath (Eidolon)',origin:DRAGON_EIDOLON},frequency:EIDOLON_BREATH_FREQUENCY,actions:2,traits:spec.traits,save:'reflex',dc:spec.dc,magical:true,target:{kind:'area',shape:spec.shape,rangeFt:spec.range,sizeFt:spec.range,includeOrigin:false},damage:[{formula:spec.dice+'d6',type:spec.damageType}],outcomes};
+   }
    const spec=dragonbloodBreathSpec(a);
    if(!spec||!canDragonbloodBreath(a,g.round,g.encounter.id))return;
    return {owner:'player',id:DRAGONBLOOD_BREATH_KEY,source:{id:DRAGONBLOOD_BREATH_KEY,kind:'feat',name:'Breath of the Dragon'},frequency:DRAGONBLOOD_BREATH_FREQUENCY,actions:2,traits:spec.traits,save:spec.save,dc:spec.dc,magical:true,target:{kind:'area',shape:spec.shape as 'cone'|'line',rangeFt:spec.range,sizeFt:spec.range,includeOrigin:false},damage:[{formula:spec.dice+'d4',type:spec.damageType}],outcomes};
@@ -36,7 +43,7 @@ function binderFor(choice:PlayerSaveChoice,g:SaveAbilityGeometry):PlayerAbilityB
  };
 }
 export function routePlayerSaveAbility(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,choice:PlayerSaveChoice,g:SaveAbilityGeometry,random:RandomSource,decision?:ReactionDecision){
- const actor=snapshot.state.find(a=>a.id===actorId),bind=binderFor(choice,g),d=actor&&bind(actor);
+ const actor=snapshot.state.find(a=>a.id===actorId),bind=binderFor(choice,g),d=actor&&bind(actor,snapshot.state);
  if(!d)return {kind:'unsupported' as const,reason:'Ability not available'};
  const request=reviewedSaveAbilityRequest(id,actorId,d.id,choice.kind!=='psi'?{kind:'area',aim:choice.aim}:{kind:'direct',targetId:choice.targetId,damageMode:choice.mode});
  if(decision){

@@ -1,3 +1,4 @@
+import {DRAGON_BREATH,DRAGON_EIDOLON} from './eidolonBreathChoice';
 import {ENEMY_MODIFIER_PREFIX,routeEnemyModifier} from './enemyModifierActivity';
 import {STRIKE_SAVE_PREFIX,routeStrikeSave} from './strikeSaveActivity';
 import {PUBLISHED_MONSTER_SAVE_PREFIX,routePublishedMonsterSave} from './publishedMonsterSaveAbilities';
@@ -55,7 +56,8 @@ export function routeNativeDamageRequest(snapshot:RuleSnapshot<Combatant[]>,requ
    const c=choices?.blast as unknown as BlastActionChoice;
    if(!c)throw Error('Invalid pending blast choice');
    route=routeNativeBlast(snapshot,id,actorId,targetId,c,g,random,decision);
- }else if(actionId===DRAGONBLOOD_BREATH_KEY){
+ }else if(actionId===DRAGONBLOOD_BREATH_KEY||actionId===DRAGON_BREATH){
+   if((snapshot.state.find(a=>a.id===actorId)?.eidolonFeatureSourceId===DRAGON_EIDOLON)!==(actionId===DRAGON_BREATH))throw Error('Invalid breath source');
    if(typeof choices?.aimX!=='number'||typeof choices?.aimY!=='number')throw Error('Invalid pending breath aim');
    route=routePlayerSaveAbility(snapshot,id,actorId,{kind:'breath',aim:{x:choices.aimX,y:choices.aimY}},g,random,decision);
  }else if(actionId==='feats:ryBj7phZqASQSEjV'){
