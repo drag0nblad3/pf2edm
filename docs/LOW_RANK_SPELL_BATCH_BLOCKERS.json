@@ -25,8 +25,8 @@
       "sourceFingerprint": "a013a6ad7022804209170b791bd2b6351fef0b4363552f946ff265c3f0e4af8e",
       "name": "Chilling Spray",
       "rank": 1,
-      "blockedBy": "Migrate legacy all-speed penalty; mutually exclusive timed modifier branches.",
-      "status": "deferred",
+      "blockedBy": "Exact-head native cast, modifier expiry and repeated cast verification; campaign-clock carryover not certified.",
+      "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     },
     {

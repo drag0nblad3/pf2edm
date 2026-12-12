@@ -26,7 +26,7 @@ function saveProgram(save,branches,packet){
  return steps;
 }
 function sharedSaveSteps(formula,type,statistic,riders,basic=true){
- if(riders)requireThat(Object.keys(riders).length===4&&degrees.every(d=>Array.isArray(riders[d])&&riders[d].every(leaf=>['condition.apply','movement.forced'].includes(leaf.primitive))),'Invalid shared-save riders');
+ if(riders)requireThat(Object.keys(riders).length===4&&degrees.every(d=>Array.isArray(riders[d])&&riders[d].every(leaf=>['condition.apply','movement.forced','effect.check-modifier'].includes(leaf.primitive))),'Invalid shared-save riders');
  return [{primitive:'check.roll',result:'shared-amount',input:{kind:'amount',actor:'origin',formula,rollPolicy:'shared-action'}},{primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic,actor:'recipient',basic}},{primitive:'composition.branch',input:{on:'save-degree',branches:Object.fromEntries([['criticalFailure',2],['failure',1],['success',.5],['criticalSuccess',0]].map(([d,m])=>[d,[...(m?[{primitive:'damage.combat-application',using:'shared-amount',input:{recipient:'recipient',type,multiplier:m,valueBinding:'prior-shared-roll'}}]:[]),...(riders?.[d]??[])]]))}}];
 }
 export function generatePrimitiveSpellPrograms(sources,effects,reviews){
@@ -86,6 +86,7 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
    requireThat(!review.areaRecipients||review.areaRecipients==='enemies'&&/\ball enemies in the area\b/.test(sys.description.value),'Unsupported area recipient policy');
    if(t)requireThat(t.initialDamage===true&&t.difficult===true&&t.dismissible===true&&Object.keys(t).length===3&&area?.type==='burst'&&sys.duration?.value==='1 minute'&&save?.basic===true&&!sys.rules.length&&!sys.counteraction,'Unsupported mixed area terrain source');
    requireThat(area&&['burst','cone','line','emanation'].includes(area.type)&&Number.isSafeInteger(area.value)&&area.value>0&&!area.details&&sys.target.value===''&&[1,2,3].includes(cost)&&(area.type==='burst'?rangeFt>0&&sys.range.value===rangeFt+' feet':sys.range.value==='')&&!attack&&save&&(save.basic===true||save.basic===false&&review.explicitDamageDegrees===true)&&['fortitude','reflex','will'].includes(save.statistic)&&(!sys.duration?.value||t)&&!sys.duration?.sustained&&!sys.requirements&&ps.length===1&&p.kinds.length===1&&p.kinds[0]==='damage'&&!p.category&&!p.applyMod&&!p.materials?.length&&height?.type==='interval'&&Number.isSafeInteger(height.interval)&&height.interval>0&&!height.area&&!Object.keys(sys.overlays??{}).length,'Unsupported ordinary shared area source');
+   requireThat(!review.areaTimedModifiers||review.explicitDamageDegrees===true&&Object.values(review.saveBranches??{}).some(leaves=>leaves.some(l=>l.primitive==='effect.check-modifier')),'Invalid area modifier review');
    const [n,die,flat]=formulaParts(p.formula),[dn,dd,df]=formulaParts(height.damage[id]);requireThat(die===dd,'Unsupported shared area heightening');
    const profiles={};
    for(let rank=baseRank;rank<=10;rank++){
@@ -94,7 +95,7 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
     if(t)steps.unshift({primitive:'effect.terrain-zone',input:{anchor:'cast-area',difficult:true,duration:{value:10,unit:'round'}}});
     checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
    }
-   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt:area.type==='burst'?rangeFt:area.value,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,area:{type:area.type,value:area.value},...(review.areaRecipients?{areaRecipients:review.areaRecipients}:{}),...(t?{areaTerrain:true,areaTerrainDamage:true,manualFollowups:['Dismiss the terrain early at the caster’s choice.']}: {}),...(review.manualFollowups?{manualFollowups:review.manualFollowups}:{})});
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt:area.type==='burst'?rangeFt:area.value,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,area:{type:area.type,value:area.value},...(review.areaRecipients?{areaRecipients:review.areaRecipients}:{}),...(t?{areaTerrain:true,areaTerrainDamage:true,manualFollowups:['Dismiss the terrain early at the caster’s choice.']}: {}),...(review.manualFollowups?{manualFollowups:review.manualFollowups}:{}),...(review.areaTimedModifiers?{areaTimedModifiers:true}:{})});
    continue;
   }
   const special=specialSpellProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram,formulaParts,sharedSaveSteps);
