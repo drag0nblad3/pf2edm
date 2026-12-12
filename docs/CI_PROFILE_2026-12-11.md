@@ -28,3 +28,9 @@ These eight job spans sum to 1,552 seconds (25.9 log-minutes), not total CI cost
 5. The manual-only change cannot be accepted until branch protection/required check migration is verified (especially the prior PWA build check), and equivalent automatic gates pass at the exact candidate revision. Do not dispatch PWA to validate this PR unless explicitly requested.
 
 Rollback: revert this PR's commits and restore prior required-check configuration if changed. No measured post-change timings yet.
+
+## Follow-up cleanup
+- Replace campaign-specific puzzle layout, answer, reward, bypass DC and passage-count snapshots with synthetic mechanic fixtures, preserving positive/negative and attempt persistence behavior.
+- Drop iconic preset count and fixed sheet-choice snapshots; retain current roster identity, native construction parity, restricted approval and language rules. Keep the full level-eight advancement requirement and verify every current class instead of freezing the old count.
+- Retire automatic roster component source-text audit; keep character sheet behavioral coverage. Allow optional alternate route absence; still validate references when authored. Remove duplicate campaign exploration invocation (already in campaign:test).
+- The 304 s advancement block executed explicit settlement immediately before a commit that calls the same settlement. Now it uses the actual commit once, retaining diagnostic settlement only on failure, all per-class/level outcomes, save/reload, and stale replay checks. Expected reduction, not a measured result.
