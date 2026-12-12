@@ -1,3 +1,4 @@
+import {projectGroupedTimedDisplay} from './primitiveGroupedTimedDisplay';
 import type {SpellEntry,SpellSaveOutcomes,ConditionName} from '../../types/pf2e';
 import type {CompendiumSpell} from '../pf2eRulesCompendium';
 import {isRecord} from '../rules/core/predicates';
@@ -10,6 +11,7 @@ export function projectGroupedSaveSpell(spell:SpellEntry,hit:CompendiumSpell,ste
  if(steps.length===2&&isRecord(groupedCheck)&&groupedCheck.primitive==='check.roll'&&isRecord(groupedCheck.input)&&groupedCheck.input.kind==='save'&&groupedCheck.input.statistic===hit.sv&&groupedCheck.input.basic===!!hit.b&&isRecord(groupedBranch)&&groupedBranch.primitive==='composition.branch'&&isRecord(groupedBranch.input)&&groupedBranch.input.on==='save-degree'&&isRecord(groupedBranch.input.branches)&&grouped(steps)){
   const table:SpellSaveOutcomes={criticalFailure:{damageMultiplier:0,conditions:[]},failure:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[]},criticalSuccess:{damageMultiplier:0,conditions:[]}};
   const branches=groupedBranch.input.branches;
+  if('groupedTimedModifiers' in row&&row.groupedTimedModifiers===true)return projectGroupedTimedDisplay(spell,hit,branches);
   for(const degree of degrees){
    const branch=branches[degree];
    if(!Array.isArray(branch)||branch.length>3)return spell;

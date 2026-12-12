@@ -30,7 +30,7 @@ function projectedMovement(leaf:unknown):{direction:'away'|'toward';feet:number}
 export function primitiveGroupedAttackDisplay(spell:SpellEntry,hit:CompendiumSpell,rank:number):SpellEntry{
  const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===spell.name&&r.publication===hit.src);
  const steps=row&&(row.profiles as Record<string,unknown>)[String(rank)];
- if(!row||spell.isInnate||spell.ruleStatus==='custom'||!hit.atk||!isPrimitiveGroupedAttack(steps)||hit.a!==String(row.cost)||hit.rng!==row.rangeFt+' feet'||hit.tg!==row.targetText)return spell;
+ if(!row||spell.isInnate||spell.ruleStatus==='custom'||!hit.atk||!isPrimitiveGroupedAttack(steps)||hit.a!==String(row.cost)||hit.rng!==('rangeText' in row?row.rangeText:row.rangeFt+' feet')||hit.tg!==row.targetText)return spell;
  return {...spell,manualOnly:false,isSpellAttack:true,targetType:'singleEnemy',rangeFt:row.rangeFt,...(row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
 }
 export function primitiveAreaEnemiesOnly(spell:SpellEntry):boolean{
@@ -155,9 +155,9 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
  for(const step of steps.slice(1)){
   if(!isRecord(step)||!isRecord(step.input))return spell;
   const input=step.input;
-  if(row.allDegreeImmunity&&step.primitive==='composition.immunity-window'&&input.recipient==='recipient'&&input.sourceBinding==='owning-spell'&&input.outcomePolicy==='all-degrees'&&isRecord(input.duration)&&input.duration.value===1&&input.duration.unit==='minute'){
+  if(row.allDegreeImmunity&&step.primitive==='composition.immunity-window'&&input.recipient==='recipient'&&input.sourceBinding==='owning-spell'&&input.outcomePolicy==='all-degrees'&&isRecord(input.duration)&&input.duration.value===1&&['minute','hour'].includes(String(input.duration.unit))){
    if(saveImmunity)return spell;
-   saveImmunity={sourceId:row.sourceId,scope:'all-casters',degrees:[...degrees],duration:{kind:'turns',actor:'caster',boundary:'start',remaining:10}};continue;
+   saveImmunity={sourceId:row.sourceId,scope:'all-casters',degrees:[...degrees],duration:{kind:'turns',actor:'caster',boundary:'start',remaining:input.duration.unit==='hour'?600:10}};continue;
   }
   if(step.primitive==='damage.combat-application'&&step.using==='save-degree'&&input.multiplierBinding==='basic-save-degree'&&input.formula===spell.damageFormula&&input.type===spell.damageType){
    table.criticalFailure.damageMultiplier=2;table.failure.damageMultiplier=1;table.success.damageMultiplier=.5;continue;

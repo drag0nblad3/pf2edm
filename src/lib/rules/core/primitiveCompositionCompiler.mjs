@@ -24,7 +24,7 @@ const leafContracts={
    return {scope:'action',operation:'roll.shared-amount',data:{formula:i.formula},requires:['roll-identity','shared-roll-policy'],output:{kind:'shared-amount',aliases:[]}};
   }
   if(i.kind==='attack'){
-   if(!exact(i,['kind','statistic','actor','rangeMode'],['reduceCircumstanceAC'])||i.statistic!=='spell-attack'||i.actor!=='origin'||i.rangeMode!=='ranged'||i.reduceCircumstanceAC!==undefined&&(!integer(i.reduceCircumstanceAC)||i.reduceCircumstanceAC<0||i.reduceCircumstanceAC>4))return problem('unsupported-input','Expected ordinary ranged spell attack');
+   if(!exact(i,['kind','statistic','actor','rangeMode'],['reduceCircumstanceAC'])||i.statistic!=='spell-attack'||i.actor!=='origin'||!['ranged','melee'].includes(i.rangeMode)||i.reduceCircumstanceAC!==undefined&&(!integer(i.reduceCircumstanceAC)||i.reduceCircumstanceAC<0||i.reduceCircumstanceAC>4))return problem('unsupported-input','Expected ordinary spell attack');
    return {scope:'target',operation:'check.spell-attack',data:{rangeMode:i.rangeMode,reduceCircumstanceAC:i.reduceCircumstanceAC??0},requires:['current-roll-scope','attack-statistic','multiple-attack-penalty'],output:{kind:'degree',values:degrees,aliases:['spell-attack-degree']}};
   }
   if(!exact(i,['kind','statistic','actor'],['basic','dc','dcBinding','checkBinding','optional'])||i.kind!=='save'||!actor(i.actor)||i.actor==='origin'||!(stats.includes(i.statistic)||i.statistic===null)||i.basic!==undefined&&typeof i.basic!=='boolean'||i.optional!==undefined&&typeof i.optional!=='boolean')return problem('unsupported-input','Expected recipient save');
@@ -35,9 +35,10 @@ const leafContracts={
  },
  'effect.check-modifier':i=>{
   const selectors={'AC':['ac'],'Perception checks':['perception'],'Fortitude saves':['fortitude'],'Reflex saves':['reflex'],'Will saves':['will'],'saving throws':['fortitude','reflex','will'],'attack rolls':['attack'],'all Speeds':['all-speeds']};
+  const nextEnd=exact(i.duration,['boundary','owner','turn'])&&i.duration.boundary==='end'&&i.duration.owner==='origin'&&i.duration.turn==='next';
   const rounds=i.duration?.unit==='round'||i.duration?.unit==='rounds'?i.duration.value:i.duration?.unit==='minute'||i.duration?.unit==='minutes'?i.duration.value*10:0;
-  if(!exact(i,['recipient','value','type','selector','duration'],['effectTrait'])||i.recipient!=='recipient'||!integer(i.value)||!i.value||Math.abs(i.value)>20||!['status','circumstance'].includes(i.type)||!Object.hasOwn(selectors,i.selector)||!exact(i.duration,['value','unit'])||!integer(rounds)||rounds<1||rounds>600||i.effectTrait!==undefined&&(!text(i.effectTrait)||!selectors[i.selector].every(s=>stats.includes(s))))return problem('unsupported-input','Expected finite typed check modifier');
-  return {scope:'target',operation:'modifier.timed',data:{recipient:i.recipient,selectors:selectors[i.selector],value:i.value,type:i.type,rounds,effectTrait:i.effectTrait??null},requires:['modifier-policy','duration-policy','owning-application']};
+  if(!exact(i,['recipient','value','type','selector','duration'],['effectTrait'])||i.recipient!=='recipient'||!integer(i.value)||!i.value||Math.abs(i.value)>20||!['status','circumstance'].includes(i.type)||!Object.hasOwn(selectors,i.selector)||!nextEnd&&(!exact(i.duration,['value','unit'])||!integer(rounds)||rounds<1||rounds>600)||i.effectTrait!==undefined&&(!text(i.effectTrait)||!selectors[i.selector].every(s=>stats.includes(s))))return problem('unsupported-input','Expected finite typed check modifier');
+  return {scope:'target',operation:'modifier.timed',data:{recipient:i.recipient,selectors:selectors[i.selector],value:i.value,type:i.type,...(nextEnd?{nextOriginEnd:true}:{rounds}),effectTrait:i.effectTrait??null},requires:['modifier-policy','duration-policy','owning-application']};
  },
  'effect.duration':i=>exact(i,['policy'])&&i.policy==='end-owning-effect'?{scope:'target',operation:'effect.remove-owning',data:{},requires:['owning-application']}:problem('unsupported-input','Duration declaration is not an effect removal'),
  'vitality.healing':i=>{
