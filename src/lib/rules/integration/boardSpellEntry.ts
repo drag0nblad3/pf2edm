@@ -60,6 +60,9 @@ export function initiateBoardSpellCast({ activeCombatant, combatants, spellstrik
     const option=plan?.ok?plan.option:null;
     const rank=selection?.rank;
     let spell:SpellEntry=plan?.ok?plan.spell:spellOrOption as SpellEntry;
+    if(spell.publishedSpellSourceId==='spells:Yph1UqZU8vMc9bJG'){
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Use the Entreat Spirit skill selector above the command deck; it verifies the bonded creature and pays resources atomically.'});return;
+    }
     // A restricted point must pass the authoritative option/debit path.
     if(activeCombatant.daily?.graveFocusRestricted&&!selection&&spell.isFocus&&!spell.isCantrip)return;
     // Thrall cantrips use dedicated native owned-token controls.

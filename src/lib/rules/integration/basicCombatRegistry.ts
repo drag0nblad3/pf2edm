@@ -7,6 +7,7 @@ import {LONG_JUMP_LEAP,longJumpDefinition} from './runUpJump';
 import {constructFirstAidDefinition} from './constructFirstAid';
 import {minionCommandDefinitions} from './minionCommand';
 import {spiritCompanionDefinition} from './spiritCompanion';
+import {entreatDefinitions} from './entreatSpirit';
 import {explodeDefinition} from './inventorExplode';
 import {tauntDefinition} from './guardianTauntAction';
 import {overdriveDefinition} from './inventorOverdriveAction';
@@ -102,6 +103,7 @@ registry.registerAction({...definition,id:TUNNEL_WALL,source:{kind:'feat',id:TUN
 registry.registerAction(constructFirstAidDefinition);
 for(const command of minionCommandDefinitions)registry.registerAction(command);
 registry.registerAction(spiritCompanionDefinition);
+for(const definition of entreatDefinitions)registry.registerAction(definition);
 registry.registerAction(weaponParryDefinition);
 for(const action of ordinaryAthleticsDefinitions)registry.registerAction(action);
 registry.registerAction(cleanPenaltyDefinition);
