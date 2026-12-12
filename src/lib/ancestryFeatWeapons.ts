@@ -22,6 +22,8 @@ export function ancestryFeatWeapons(feats:readonly ImportedFeat[],level:number,m
  for(const [name,pick] of [['Draconic Aspect',selected.draconicAspect],['Bestial Manifestation',selected.bestialManifestation]] as const){const a=VERSATILE_ATTACKS[name].find(x=>x.name===pick);if(a)chosen.push({strike:{...a,id:name.toLowerCase().replace(/ /g,'-')+'-'+a.name.toLowerCase(),traits:[...a.traits]}});}
  const morphic=ancestryIdentity(ancestry)==='yaoguai'?fixedMorphicStrike(feats,level,ancestryIdentity(heritage),selected.morphicDamage):undefined;
  if(morphic)chosen.push({strike:morphic});
+ if(ancestryIdentity(ancestry)==='goblin'&&ancestryIdentity(heritage)==='irongut goblin'&&ownedFixedAncestrySource(feats,level,{feat:'Fang Sharpener',sourceId:'feats:FnGOkNyLF4w3FyqZ'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'))
+  chosen.push({strike:{id:'fang-sharpener-jaws',name:'Jaws',die:4,type:'piercing',traits:['unarmed']}});
  const fixed: {strike:StrikeSpec}[]=fixedStrikeCatalog.records.flatMap(row=>
    ownedFixedAncestrySource(feats,level,row,fixedStrikeCatalog.revision)&&
    (row.strike.group==='brawling'||row.strike.group==='knife')
