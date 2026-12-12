@@ -1,4 +1,4 @@
-import {archetypeApparitionLores} from '../spellcasting/archetypeAnimist';
+import {archetypeApparitionLores} from '../spellcasting/archetypeApparitionAuthority';
 import type {CharacterSheet,Combatant,ConditionInstance,ConsumableItem,SkillKey} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
 import {applyDegreeAdjustments,type DegreeAdjustment} from '../resolution/checks';
