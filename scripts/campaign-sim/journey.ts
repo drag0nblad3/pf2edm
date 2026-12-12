@@ -80,8 +80,9 @@ export function simulateRoute(state:CampaignState,session:SessionModule):RouteRu
      target=lead.targetNodeId;authorizedLeadId=lead.id;
     }else target=node.climaxNodeId;
    }else{
-    target=node.type==='infiltration'?node.cleanNextNodeId:node.nextNodeId;
-    if(!target)return blocked(id+': no next scene');
+    const nextNodeId=node.type==='infiltration'?node.cleanNextNodeId:node.nextNodeId;
+    if(!nextNodeId)return blocked(id+': no next scene');
+    target=nextNodeId;
     if(node.type==='exploration'){
      const attempt=(h:ExplorationHotspot)=>{
       if(h.utilitySpell||h.squeeze||h.animalEmpathy||ref.current[h.id])return false;
