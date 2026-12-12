@@ -1,3 +1,4 @@
+import {ignoresClassFeatTerrain,classFeatAthleteSpeedFraction} from './classFeatPassives';
 import {commanderTrainingSpeed,MOUNTAINEERING_TRAINING} from '../integration/commanderTacticAuthority';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {temporaryTerrainMovementKeys} from '../integration/temporaryBattlefieldTerrain';
@@ -43,7 +44,7 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
  const {mode,flying,blind,rugged}=profile;
  const wades=!!ownedArchetypeGrant(actor,'viking')&&['stride','step','sneak','tumble','crawl'].includes(mode);
  if(mode==='swim'&&(!canUseSwim(actor)||flying||up!==0||down!==0||!waterFootprint({...actor,...from},tileMap)||!waterFootprint({...actor,...to},tileMap)))return;
- const nativeClimb=mode==='climb'&&(constructClimbSpeed(actor)!==undefined||commanderTrainingSpeed(actor,MOUNTAINEERING_TRAINING)!==undefined);
+ const nativeClimb=mode==='climb'&&(constructClimbSpeed(actor)!==undefined||commanderTrainingSpeed(actor,MOUNTAINEERING_TRAINING)!==undefined||classFeatAthleteSpeedFraction(actor)!==undefined);
  if(nativeClimb&&tiles.some(t=>t?.terrain==='water'))return;
  if(!flying&&mode!=='climb'&&up>5)return;
  if(mode==='step'&&(up!==0||down!==0))return;
@@ -54,7 +55,7 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
    if(tiles.some(t=>t?.terrain==='greater_difficult')){
      if(mode==='step')return;
      cost+=10;
-   }else if(entered.some(k=>profile.temporaryDifficult?.has(k))||tiles.some(t=>(t?.terrain==='difficult'&&!ignoresRangerTerrain(actor,t)&&!ignoresAncestryTerrain(actor,t)&&!ignoresMonsterTerrain(actor,t))||t?.terrain==='water'&&mode!=='swim'&&!(wades&&t.shallowWater===true))||blind){
+   }else if(entered.some(k=>profile.temporaryDifficult?.has(k))||tiles.some(t=>(t?.terrain==='difficult'&&!ignoresRangerTerrain(actor,t)&&!ignoresAncestryTerrain(actor,t)&&!ignoresMonsterTerrain(actor,t)&&!ignoresClassFeatTerrain(actor,t))||t?.terrain==='water'&&mode!=='swim'&&!(wades&&t.shallowWater===true)&&!ignoresClassFeatTerrain(actor,t))||blind){
      if(rugged&&!ruggedUsed&&!entered.some(k=>profile.temporaryDifficult?.has(k))&&tiles.length===1&&tiles[0]?.terrain==='difficult'&&up===0&&down===0)ruggedUsed=true;
      else {if(mode==='step')return;cost+=5;}
    }else if(enemyAtNext&&mode==='tumble')cost+=5;

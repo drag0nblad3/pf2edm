@@ -214,3 +214,184 @@ const tigerDefinition=classStanceDefinitions.find(d=>d.source.name==='Tiger Stan
 const pointBlankDefinition=combatRegistry.action(POINT_BLANK_STANCE)!;
 assert.throws(()=>applyStanceEnterChange(engineMonk,{id:'bad-stance',entityId:engineMonk.id,type:STANCE_ENTER_EFFECT,
  source:pointBlankDefinition.source,data:{stanceId:tigerDefinition.id}}));
+
+// Shared Familiar feat: normal builder acquisition grants a familiar even when
+// the optional companion form is off, including ordinary level-2 caster slots.
+import {familiarAbilityCountFor} from '../src/lib/restTracking';
+for(const className of ['Magus','Sorcerer','Thaumaturge','Wizard']){
+ const draft=createRecommendedDraft(className,2);
+ const base={...draft,attachCompanion:false,selectedFeats:[]};
+ const without=buildCharacterSheetFromDraft(base);
+ assert.equal(without.companions?.some(c=>c.kind==='familiar'),false,className+' without grant');
+ const withFeat=buildCharacterSheetFromDraft({...base,selectedFeats:['Familiar']});
+ assert.ok(withFeat.feats.some(f=>f.publishedFeatSourceId==='feats:bcxIg7wi8ZAhvhOD'&&f.slot),className+' acquired exact source');
+ assert.equal(withFeat.companions?.filter(c=>c.kind==='familiar').length,1,className+' familiar grant');
+ assert.equal(familiarAbilityCountFor(withFeat),2);
+ const improved=buildCharacterSheetFromDraft({...base,level:4,selectedFeats:['Familiar','Enhanced Familiar']});
+ assert.equal(improved.companions?.filter(c=>c.kind==='familiar').length,1);
+ assert.equal(familiarAbilityCountFor(improved),4);
+}
+
+// Exact feat-granted focus acquisitions use the ordinary native focus list.
+// Test representative normal builder routes; individual spell effects are
+// owned and verified separately by their spell runtime workstreams.
+for(const name of ['Triple Time','Rallying Anthem']){
+ const draft=createRecommendedDraft('Bard',4);
+ const sheet=buildCharacterSheetFromDraft({...draft,selectedFeats:[name]});
+ const option=buildCastOptions(sheet).find(o=>o.spell.name===name);
+ assert.ok(option&&option.kind==='cantrip'&&option.remaining===Infinity,name);
+ const without=buildCharacterSheetFromDraft({...draft,selectedFeats:[]});
+ assert.equal(sheet.focusPointsMax,without.focusPointsMax);
+}
+const summonerFeatDraft=createRecommendedDraft('Summoner',4);
+const summonerGrants=buildCharacterSheetFromDraft({...summonerFeatDraft,selectedFeats:['Reinforce Eidolon','Lifelink Surge']});
+assert.ok(summonerGrants.focusSpells.some(s=>s.name==='Reinforce Eidolon'&&s.isCantrip));
+assert.ok(summonerGrants.focusSpells.some(s=>s.name==='Lifelink Surge'&&!s.isCantrip));
+assert.equal(summonerGrants.focusPointsMax,2);
+const rangerFeatDraft=createRecommendedDraft('Ranger',4);
+const rangerGrants=buildCharacterSheetFromDraft({...rangerFeatDraft,rangerWardenSpells:[],selectedFeats:['Animal Companion (Ranger)','Heal Companion','Magic Hide']});
+assert.ok(rangerGrants.focusSpells.some(s=>s.name==='Heal Companion'));
+assert.ok(rangerGrants.focusSpells.some(s=>s.name==='Magic Hide'));
+assert.equal(rangerGrants.focusPointsMax,2);
+const noCompanion=buildCharacterSheetFromDraft({...rangerFeatDraft,attachCompanion:false,rangerWardenSpells:[],selectedFeats:['Heal Companion','Magic Hide']});
+assert.ok(!noCompanion.focusSpells.some(s=>['Heal Companion','Magic Hide'].includes(s.name)));
+
+// Campaign-owned class passives accept old sheets without source stamps.
+import {classFeatSaveModifiers,ignoresClassFeatTerrain,classFeatSwimSpeed,supernaturalSensesActive,shieldedStrideActive} from '../src/lib/rules/combat/classFeatPassives';
+const passiveOwner=(className:string,name:string,level:number,extra:Partial<Combatant>={})=>({...magusC,className,level,side:'pc',masterCombatantId:undefined,feats:[{id:'campaign:'+name,name,level,category:'Class'}],conditions:[],...extra} as Combatant);
+const resilient=passiveOwner('Cleric','Resilient Mind',2);
+assert.equal(classFeatSaveModifiers(resilient,['mental'],['undead'])[0]?.value,2);
+assert.equal(classFeatSaveModifiers(resilient,['mental'],['human'])[0]?.value,1);
+assert.deepEqual(classFeatSaveModifiers(resilient,['fire'],['undead']),[]);
+assert.equal(ignoresClassFeatTerrain(passiveOwner('Druid','Forest Passage',4),{terrain:'difficult',ancestryTerrainCause:'foliage'} as any),true);
+assert.equal(ignoresClassFeatTerrain(passiveOwner('Druid','Shore Step',1),{terrain:'water',shallowWater:true} as any),true);
+assert.equal(classFeatSwimSpeed(passiveOwner('Druid','Natural Swimmer',4)),15);
+assert.equal(supernaturalSensesActive(passiveOwner('Barbarian','Supernatural Senses',4,{conditions:[{name:'Raging'}]})),true);
+assert.equal(shieldedStrideActive(passiveOwner('Fighter','Shielded Stride',4,{shieldHeld:true,conditions:[{name:'Shield Raised'}]})),true);
+
+// Conditional athlete speeds share the native movement budget and the
+// ordinary jump check DC. The feat is inert without its live condition.
+import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
+import {longJumpDC,horizontalLeapDistance} from '../src/lib/rules/combat/jumping';
+const rageAthlete=passiveOwner('Barbarian','Raging Athlete',4,{speedFt:25,skillRanks:{athletics:4},conditions:[{name:'Raging'}]});
+assert.equal(movementAllowanceFt(rageAthlete,[rageAthlete],'climb'),movementAllowanceFt(rageAthlete,[rageAthlete],'stride'));
+assert.equal(movementAllowanceFt(rageAthlete,[rageAthlete],'swim'),movementAllowanceFt(rageAthlete,[rageAthlete],'stride'));
+assert.equal(longJumpDC(rageAthlete),5);
+assert.equal(horizontalLeapDistance(rageAthlete),15);
+assert.equal(longJumpDC({...rageAthlete,conditions:[]}),15);
+const flairAthlete=passiveOwner('Swashbuckler','Flamboyant Athlete',4,{speedFt:25,skillRanks:{athletics:4},conditions:[{name:'Panache'}]});
+assert.equal(movementAllowanceFt(flairAthlete,[flairAthlete],'climb'),Math.floor(movementAllowanceFt(flairAthlete,[flairAthlete],'stride')/2));
+assert.equal(longJumpDC(flairAthlete),5);
+assert.equal(longJumpDC({...flairAthlete,skillRanks:{athletics:2}}),15);
+assert.equal(classFeatSaveModifiers(passiveOwner('Bard','Well-Versed',1),['sonic'])[0]?.value,1);
+assert.equal(classFeatSaveModifiers(passiveOwner('Druid','Fire Resistance',4),['fire'])[0]?.value,1);
+assert.equal(classFeatSaveModifiers(passiveOwner('Alchemist','Poison Resistance',2),['poison'])[0]?.value,1);
+
+// Resistance is resolved from the same acquired feat on a legacy campaign sheet.
+import {inheritedResistance} from '../src/lib/rules/imports/inheritedResistance';
+import {druidPoisonResistance} from '../src/lib/playerRules';
+assert.equal(druidPoisonResistance(passiveOwner('Alchemist','Poison Resistance',4)),2);
+assert.equal(druidPoisonResistance(passiveOwner('Druid','Poison Resistance',2)),1);
+assert.equal(inheritedResistance(passiveOwner('Druid','Fire Resistance',4),'feats:qbH9ns3HMYBxIvEQ'),2);
+assert.equal(inheritedResistance(passiveOwner('Psychic','Mental Buffer',3),'feats:UtRW3hYBTFG8HQLh'),1);
+assert.equal(druidPoisonResistance(passiveOwner('Fighter','Poison Resistance',4)),0);
+
+import {reconcileClassFeatFocusGrants} from '../src/lib/rules/spellcasting/classFeatFocusGrants';
+import {reconcileClassFamiliarGrant,nativeEidolonEvolutionStats} from '../src/lib/pf2eCompanions';
+const baseBardGrant=buildCharacterSheetFromDraft({...createRecommendedDraft('Bard',4),selectedFeats:[]});
+const laterBardGrant={...baseBardGrant,feats:[...baseBardGrant.feats,{...classifyImportedFeat('Triple Time','Class',4),slot:'Class Feat 4'}]};
+const laterBard=reconcileClassFeatFocusGrants(laterBardGrant);
+assert.ok(buildCastOptions(laterBard).some(o=>o.spell.name==='Triple Time'&&o.kind==='cantrip'));
+assert.equal(laterBard.focusPointsMax,baseBardGrant.focusPointsMax);
+assert.deepEqual(reconcileClassFeatFocusGrants(laterBard),laterBard);
+const baseMagusGrant=buildCharacterSheetFromDraft({...createRecommendedDraft('Magus',2),attachCompanion:false,selectedFeats:[]});
+const laterMagus=reconcileClassFamiliarGrant({...baseMagusGrant,feats:[...baseMagusGrant.feats,{...classifyImportedFeat('Familiar','Class',2),slot:'Class Feat 2'}]});
+assert.equal(laterMagus.companions?.filter(c=>c.kind==='familiar').length,1);
+assert.deepEqual(reconcileClassFamiliarGrant(laterMagus),laterMagus);
+const evolved=buildCharacterSheetFromDraft({...createRecommendedDraft('Summoner',2),attachCompanion:true,companionKind:'eidolon',selectedFeats:['Expanded Senses','Alacritous Action']});
+const eidolon=evolved.companions?.find(c=>c.kind==='eidolon');
+assert.ok(eidolon);
+assert.equal(nativeEidolonEvolutionStats(evolved,eidolon!).speedFt,eidolon!.speedFt+10);
+assert.equal(nativeEidolonEvolutionStats(evolved,eidolon!).vision,'darkvision');
+assert.equal(nativeEidolonEvolutionStats({...evolved,feats:[]},eidolon!).speedFt,eidolon!.speedFt);
+
+// Existing Bard feat spell grants must also work when acquired in campaign
+// advancement rather than only when rebuilding the whole character.
+for(const [muse,name,isCantrip] of [
+ ['Warrior Muse','Hymn of Healing',false],
+ ['Enigma Muse',"Loremaster's Etude",false],
+ ['Warrior Muse','Song of Strength',true],
+ ['Maestro Muse','Uplifting Overture',true],
+] as const){
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Bard',2),subclassName:muse,selectedFeats:[]});
+ const acquired={...base,feats:[...base.feats,{...classifyImportedFeat(name,'Class',2),slot:'Class Feat 2'}]};
+ const result=reconcileClassFeatFocusGrants(acquired);
+ assert.ok(result.focusSpells.some(s=>s.name===name&&Boolean(s.isCantrip)===isCantrip),name);
+ assert.equal(result.focusPointsMax,Math.min(3,base.focusPointsMax+(isCantrip?0:1)));
+ assert.equal(result.focusPointsCurrent,base.focusPointsCurrent);
+ assert.deepEqual(reconcileClassFeatFocusGrants(result),result);
+ if(name!=='Hymn of Healing'){
+  const wrongMuse=reconcileClassFeatFocusGrants({...acquired,subclass:'Polymath Muse'});
+  assert.ok(!wrongMuse.focusSpells.some(s=>s.name===name),name);
+ }
+}
+const bardLingeringBase=buildCharacterSheetFromDraft({...createRecommendedDraft('Bard',2),subclassName:'Warrior Muse',selectedFeats:[]});
+const bardLingeringFeat={...classifyImportedFeat('Lingering Composition','Class',1),slot:'Class Feat 1'};
+const bardAdditionalMuseFeat={...classifyImportedFeat('Multifarious Muse','Class',2),slot:'Class Feat 2'};
+const bardLingeringCandidate={...bardLingeringBase,feats:[...bardLingeringBase.feats,bardLingeringFeat,bardAdditionalMuseFeat],creationRecord:{...bardLingeringBase.creationRecord!,classChoices:{...bardLingeringBase.creationRecord?.classChoices,'Multifarious Muse':'Maestro Muse'}}};
+assert.ok(reconcileClassFeatFocusGrants(bardLingeringCandidate).focusSpells.some(s=>s.name==='Lingering Composition'));
+assert.ok(!reconcileClassFeatFocusGrants({...bardLingeringCandidate,feats:bardLingeringCandidate.feats.filter(f=>f.name!=='Multifarious Muse')}).focusSpells.some(s=>s.name==='Lingering Composition'));
+
+// Published passive class feats feed existing typed modifiers and outcome
+// settlement, rather than granting new actions or a parallel save executor.
+import {applySaveFeatures as applyPassiveSaveFeatures} from '../src/lib/rules/combat/statistics';
+import {persistentRecoveryDC as passiveRecoveryDC,settlePersistentRecovery as settlePassiveRecovery} from '../src/lib/rules/integration/persistentDamage';
+import {planPreparedAid as planClassFeatAid} from '../src/lib/rules/integration/preparedAid';
+const eyes=passiveOwner('Guardian','Shield Your Eyes',2,{shieldHeld:true,shield:{currentHp:20,maxHp:20,brokenThreshold:10} as Combatant['shield'],conditions:[{name:'Shield Raised'}]});
+assert.equal(classFeatSaveModifiers(eyes,['visual'])[0]?.value,2);
+assert.equal(applyPassiveSaveFeatures(eyes,'will','criticalFailure',{traits:['light']}),'failure');
+assert.equal(applyPassiveSaveFeatures(eyes,'will','success',{traits:['light']}),'success');
+assert.deepEqual(classFeatSaveModifiers({...eyes,conditions:[]},['visual']),[]);
+assert.deepEqual(classFeatSaveModifiers({...eyes,shield:{...eyes.shield!,currentHp:10}},['visual']),[]);
+const divine=passiveOwner('Champion','Divine Health',2,{conditions:[{name:'Persistent Damage',damageType:'poison',damageFormula:'1d6'}]});
+assert.equal(classFeatSaveModifiers(divine,['disease'])[0]?.value,2);
+assert.equal(applyPassiveSaveFeatures(divine,'fortitude','success',{traits:['poison']}),'criticalSuccess');
+assert.equal(passiveRecoveryDC(divine,'poison'),13);
+assert.equal(passiveRecoveryDC(divine,'fire'),15);
+assert.equal(settlePassiveRecovery(divine,divine.conditions,()=>13).actor.conditions.length,0);
+const helpedSquire={...base,id:'helped-squire',name:'Helped Squire'};
+const aidingSquire=passiveOwner('Bard','Reliable Squire',2,{id:'aiding-squire',preparedAidForId:helpedSquire.id,skills:{athletics:3},skillRanks:{athletics:2}});
+const ordinarySquire={...aidingSquire,feats:[]};
+assert.equal(planClassFeatAid([aidingSquire,helpedSquire],helpedSquire,()=>10,'athletics')?.value,1);
+assert.equal(planClassFeatAid([ordinarySquire,helpedSquire],helpedSquire,()=>10,'athletics')?.value,0);
+assert.equal(planClassFeatAid([aidingSquire,helpedSquire],helpedSquire,()=>1,'athletics')?.degree,'failure');
+
+// Guardian and Gunslinger can take the ordinary paid Parry action using
+// a feat-granted trait. The original weapon trait determines the bonus.
+import {wieldedParryWeapon,weaponParryAC,reconcileWeaponParry} from '../src/lib/rules/traits/weaponParry';
+import {weaponParryRequest} from '../src/lib/rules/integration/weaponParryAction';
+import {classFeatGroundDefense} from '../src/lib/rules/combat/classFeatPassives';
+const classParryWeapon:WeaponAttack={...weapon,id:'two-handed-parry',handsRequired:2,traits:[]};
+for(const [cls,feat,w] of [
+ ['Guardian','Raise Haft',classParryWeapon],
+ ['Gunslinger','Defensive Armaments',{...classParryWeapon,isRanged:true,group:'crossbow'}],
+] as const){
+ const actor=passiveOwner(cls,feat,2,{weapons:[w],heldWeaponHands:{[w.id]:2}});
+ assert.ok(wieldedParryWeapon(actor,w.id));
+ assert.equal(weaponParryAC(actor).length,0);
+ const encounter={...engineEncounter,id:'class-feat-parry'};
+ const g={...engineGeometry,encounter,strike:{...engineGeometry.strike,encounter}};
+ const resolved=dispatchCombatAction(initialCombatantSnapshot([actor,target]),weaponParryRequest('class-parry:'+cls,actor.id,w.id),0,g,{next:()=>0.5});
+ assert.ok(resolved.route.route==='resolver'&&resolved.route.result.status==='completed',cls);
+ const defended=resolved.snapshot.state[0];
+ assert.equal(defended.actionsRemaining,2);
+ assert.equal(weaponParryAC(defended)[0]?.value,1);
+ assert.equal(weaponParryAC({...defended,weapons:[{...w,traits:['parry']} ]})[0]?.value,2);
+ assert.equal(weaponParryAC(reconcileWeaponParry({...defended,heldWeaponHands:{}})).length,0);
+ assert.equal(wieldedParryWeapon({...actor,feats:[]},w.id),undefined);
+}
+const stone=passiveOwner('Druid','Steadying Stone',1,{playerSubclass:'Stone Order',saves:{fortitude:7,reflex:5,will:6}});
+assert.equal(classFeatGroundDefense(stone,'trip')[0]?.value,2);
+assert.deepEqual(classFeatGroundDefense(stone,'reposition'),[]);
+assert.deepEqual(classFeatGroundDefense({...stone,conditions:[{name:'Flying'}]},'trip'),[]);
+assert.equal(classFeatGroundDefense({...stone,playerAncestry:'Dwarf',playerHeritage:'Rock Dwarf'},'prone-save')[0]?.value,3);

@@ -2,7 +2,7 @@ import {createPrototypeConstruct,selectedConstructChoice,acquiredConstructStage,
 import { applyBuilderCompanionArt } from './builderCompanionArt';
 import { CompanionProfile, ImportedFeat } from '../types/pf2e';
 import { witchPatron } from './rules/integration/witchPatrons';
-import { createAnimalCompanion, acquireNativeEidolon, createFamiliar, hasMatureCompanionFeat } from './pf2eCompanions';
+import { createAnimalCompanion, acquireNativeEidolon, createFamiliar, hasMatureCompanionFeat, ownsClassFamiliarGrant } from './pf2eCompanions';
 import { druidOrder, druidExploration } from './classFeatSlots';
 import { type DedicationResult } from './archetypeDedications';
 import { BUILDER_CLASSES } from '../data/characterBuilder/classes';
@@ -39,7 +39,9 @@ export function buildNativeCompanions({draft,cls,lvl,feats,order,exploration,ac,
     // Alchemical Familiar (feats:loC0wIyIrsG43Zrd): a construct familiar that uses your Int.
     const familiar=createFamiliar(lvl,ac,draft.companionName||'Flask');
     companions.push({...familiar,subtype:'Alchemical',specialAbilities:[...(familiar.specialAbilities??[]),'Construct']});
-  }else if(cls.name==='Wizard'&&feats.some(f=>f.name==='Familiar'&&f.slot)){
+  }else if(ownsClassFamiliarGrant(cls.name,lvl,feats)){
+    // Shared level-1 Familiar feat (Player Core): acquisition, not the optional
+    // companion form, authorizes the same native familiar for all four classes.
     companions.push(createFamiliar(lvl,ac,draft.companionName||'Pip'));
   }else if (attachCompanion&&cls.name!=='Wizard'&&!(cls.name==='Ranger'&&lvl<=3&&companionKind==='animal_companion')) {
     if (companionKind === 'eidolon') {

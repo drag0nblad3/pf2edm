@@ -1,3 +1,4 @@
+import {ignoresAlliedLesserCover} from './classFeatPassives';
 import {timedConsumableAllAroundVision} from '../integration/timedConsumableEffects';
 import {pincerAttackOffGuard} from '../integration/commanderTacticAuthority';
 import {publishedEnemyOffGuard} from '../imports/enemyEphemeralOffGuard';
@@ -81,7 +82,9 @@ export function creatureCoverBonus(attacker:Combatant,target:Combatant,all:reado
     }
     if(hi-lo<=1e-9||hi<=0||lo>=1)continue;
     const rank=creatureSizeRank(c.size),largest=Math.max(creatureSizeRank(attacker.size),creatureSizeRank(target.size));
-    cover=Math.max(cover,rank-largest>=2?2:1);
+    const contribution=rank-largest>=2?2:1;
+    if(contribution===1&&(c.side==='enemy')===(attacker.side==='enemy')&&(target.side==='enemy')!==(attacker.side==='enemy')&&ignoresAlliedLesserCover(c))continue;
+    cover=Math.max(cover,contribution);
   }
   return cover;
 }
