@@ -18,7 +18,7 @@ import {inheritedResistance} from '../src/lib/rules/imports/inheritedResistance'
 import {druidPoisonResistance} from '../src/lib/playerRules';
 import {reconcileClassFeatFocusGrants} from '../src/lib/rules/spellcasting/classFeatFocusGrants';
 import {reconcileClassFamiliarGrant,nativeEidolonEvolutionStats} from '../src/lib/pf2eCompanions';
-import {applySaveFeatures as applyPassiveSaveFeatures} from '../src/lib/rules/combat/statistics';
+import {applySaveFeatures as applyPassiveSaveFeatures,getEffectiveAC} from '../src/lib/rules/combat/statistics';
 import {persistentRecoveryDC as passiveRecoveryDC,settlePersistentRecovery as settlePassiveRecovery} from '../src/lib/rules/integration/persistentDamage';
 import {planPreparedAid as planClassFeatAid} from '../src/lib/rules/integration/preparedAid';
 import {wieldedParryWeapon,weaponParryAC,reconcileWeaponParry,weaponParrySplashImmune} from '../src/lib/rules/traits/weaponParry';
@@ -80,6 +80,11 @@ assert.equal(classFeatSaveModifiers(trapDefender,['fire'],['trap'])[0]?.value,1)
 assert.equal(classFeatSaveModifiers(masterTrapDefender,['fire'],['trap'])[0]?.value,2);
 assert.deepEqual(classFeatSaveModifiers(trapDefender,['trap'],['haunt']),[]);
 assert.deepEqual(classFeatSaveModifiers({...trapDefender,feats:[]},['fire'],['trap']),[]);
+const trapAc=(a:Combatant,trapAttack:boolean,extraCircumstanceAC=0)=>getEffectiveAC(a,null,[a],new Map(),{trapAttack,extraCircumstanceAC}).ac;
+const masterWithoutFeat={...masterTrapDefender,feats:[]};
+assert.equal(trapAc(masterTrapDefender,true),trapAc(masterWithoutFeat,true)+2);
+assert.equal(trapAc(masterTrapDefender,false),trapAc(masterWithoutFeat,false));
+assert.equal(trapAc(masterTrapDefender,true,4),trapAc(masterWithoutFeat,true,4));
 assert.equal(classFeatTrapDisableRank(masterTrapDefender,['trap'],6),8);
 assert.equal(classFeatTrapDisableRank(masterTrapDefender,['haunt'],6),6);
 assert.equal(classFeatTrapDisableRank(trapDefender,['trap'],2),2);
