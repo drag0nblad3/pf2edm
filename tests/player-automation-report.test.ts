@@ -108,3 +108,18 @@ import {compareImplementationReports} from '../scripts/implementation-pr-delta.m
 const implementationReport=(bindings:unknown[])=>({archiveRevision:'rev',sourceCommit:'commit',implementation:{bindings}});
 const delta=compareImplementationReports(implementationReport([]),[{label:'one',report:implementationReport([bind])},{label:'stacked',report:implementationReport([bind,{...bind,route:'another'}])}]);
 assert.equal(delta.additions.length,2);assert.deepEqual(delta.addedSources,['feats:a']);assert.equal(delta.overlaps.length,1);
+
+import {registeredActionBindings} from '../scripts/implementation-coverage';
+import {registry as liveCombatRegistry} from '../src/lib/rules/integration/basicCombatRegistry';
+import {readRuntimeCatalogBindings,runtimeCatalogNames} from '../scripts/implementation-runtime-catalogs.mjs';
+const liveDefinitions=liveCombatRegistry.actionDefinitions();
+const nativeBindings=registeredActionBindings(liveDefinitions,()=>undefined);
+assert.ok(nativeBindings.some(b=>b.sourceId==='feats:wYerMk6F1RZb0Fwt'&&b.route==='action:skill:battle-medicine'));
+assert.ok(nativeBindings.some(b=>b.sourceId==='feats:0GF2j54roPFIDmXf'));
+assert.ok(nativeBindings.every(b=>b.stage==='code-linked'));
+const catalogFixture=readRuntimeCatalogBindings(path=>JSON.stringify({records:path.includes('primitive-spell-actions')?[{sourceId:'spells:x',profiles:{1:[],2:[]}}]:[]}));
+assert.equal(catalogFixture.runtimeCatalogs.length,runtimeCatalogNames.length);
+assert.equal(catalogFixture.bindings.filter(b=>b.sourceId==='spells:x').length,3);
+const partialDelta=compareImplementationReports(implementationReport([bind]),[{label:'draft',report:{...implementationReport([{sourceId:'spells:x',route:'catalog:primitive-spell-actions',stage:'catalogued'}]),implementation:{scope:'catalog-only',bindings:[{sourceId:'spells:x',route:'catalog:primitive-spell-actions',stage:'catalogued'}]}}}]);
+assert.equal(partialDelta.perBranch[0].missingBaseBindings,null);
+assert.equal(partialDelta.baseUniqueSources,1);assert.equal(partialDelta.unionUniqueSources,2);

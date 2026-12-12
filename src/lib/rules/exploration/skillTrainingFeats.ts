@@ -9,7 +9,7 @@ import {isDniFeat} from '../../compendium/contentDni';
 import featLinks from '../../../data/compendium/feats-source-links.json';
 import {canAttemptSkillAction,type SkillActionOwner} from './skillActionAccess';
 
-export const skillTrainingFeatNames={"additionalLore":"Additional Lore"} as const;
+export const skillTrainingFeatNames={"additionalLore":"Additional Lore","specialtyCrafting":"specialty crafting","terrainExpertise":"terrain expertise","automaticKnowledge":"automatic knowledge","skillTraining":"skill training"} as const;
 
 function choice(name:string,feat:string,extra?:string):string|undefined{
  const n=name.trim().toLowerCase().replace(/\s+/g,' '),e=extra?.trim().toLowerCase().replace(/\s+/g,' ');
@@ -20,18 +20,18 @@ function choice(name:string,feat:string,extra?:string):string|undefined{
 // Published Specialty Crafting ChoiceSet; selection is explicit and normalized.
 export const CRAFT_SPECIALTIES=['alchemy','artistry','blacksmithing','bookmaking','glassmaking','leatherworking','pottery','shipbuilding','stonemasonry','tailoring','weaving','woodworking'] as const;
 export function specialtyCraftingChoice(name:string,extra?:string){
- const selected=choice(name,'specialty crafting',extra);
+ const selected=choice(name,skillTrainingFeatNames.specialtyCrafting,extra);
  return CRAFT_SPECIALTIES.find(s=>s===selected);
 }
 export const TERRAIN_SPECIALTIES=['aquatic','arctic','desert','forest','mountain','plains','sky','swamp','underground'] as const;
 export type TerrainSpecialty=typeof TERRAIN_SPECIALTIES[number];
 export function terrainExpertiseChoice(name:string,extra?:string){
- const selected=choice(name,'terrain expertise',extra);
+ const selected=choice(name,skillTrainingFeatNames.terrainExpertise,extra);
  return TERRAIN_SPECIALTIES.find(t=>t===selected);
 }
 export const RECALL_KNOWLEDGE_SKILLS:readonly SkillKey[]=['arcana','crafting','medicine','nature','occultism','religion','society'];
 export function automaticKnowledgeChoice(name:string,extra?:string):{skill:SkillKey}|{lore:string}|undefined{
- const selected=choice(name,'automatic knowledge',extra);
+ const selected=choice(name,skillTrainingFeatNames.automaticKnowledge,extra);
  if(!selected)return;
  const skill=RECALL_KNOWLEDGE_SKILLS.find(s=>s===selected);
  if(skill)return {skill};
@@ -41,7 +41,7 @@ export function automaticKnowledgeChoice(name:string,extra?:string):{skill:Skill
  }
 }
 export function skillTrainingChoice(name:string,extra?:string):SkillKey|undefined{
- const selected=choice(name,'skill training',extra);
+ const selected=choice(name,skillTrainingFeatNames.skillTraining,extra);
  return ALL_SKILLS.find(s=>s.key===selected)?.key;
 }
 export function loreIdentity(name:string):string{
@@ -143,3 +143,5 @@ export function tacticalSkillTrainingAllows(actor:SkillActionOwner&{compiledEffe
  const skill=kind==='feint'?'deception':kind==='disarm'?'athletics':undefined;
  return !skill||canAttemptSkillAction(actor,effectiveCombatSkillRank(actor,skill),2)||kind==='feint'&&effectiveCombatSkillRank(actor,'deception')===0&&thicketUntrainedDeception(actor);
 }
+
+export {fixedAdditionalLoreGrants};

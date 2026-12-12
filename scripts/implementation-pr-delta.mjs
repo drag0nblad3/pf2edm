@@ -27,13 +27,16 @@ export function compareImplementationReports(base,branches){
    const prior=union.get(k);
    if(!prior||stages.indexOf(prior.stage)<stages.indexOf(b.stage))union.set(k,b);
   }
-  return {label,sourceCommit:report.sourceCommit,added,promoted,missingBaseBindings:[...baseline].filter(([k])=>!current.has(k)).map(([,b])=>b)};
+  return {label,sourceCommit:report.sourceCommit,scope:report.implementation.scope??'full',added,promoted,missingBaseBindings:report.implementation.scope==='catalog-only'?null:[...baseline].filter(([k])=>!current.has(k)).map(([,b])=>b)};
  });
  const additions=[...union].filter(([k])=>!baseline.has(k)).map(([,b])=>b);
  const promotions=[...union].filter(([k,b])=>baseline.has(k)&&stages.indexOf(b.stage)>stages.indexOf(baseline.get(k).stage)).map(([,b])=>b);
- const baseSources=new Set([...baseline.values()].map(b=>b.sourceId));
+ const sourceStages=map=>{const result=new Map();for(const b of map.values()){const old=result.get(b.sourceId);if(old===undefined||stages.indexOf(old)<stages.indexOf(b.stage))result.set(b.sourceId,b.stage);}return result;};
+ const baseStages=sourceStages(baseline),unionStages=sourceStages(union);
+ const stageCounts=map=>Object.fromEntries(stages.map(s=>[s,[...map.values()].filter(v=>v===s).length]));
+ const baseSources=new Set(baseStages.keys());
  const addedSources=[...new Set(additions.map(b=>b.sourceId))].filter(id=>!baseSources.has(id)).sort();
- return {baseCommit:base.sourceCommit,baseBindings:baseline.size,unionBindings:union.size,addedSources,additions,promotions,perBranch,
+ return {baseCommit:base.sourceCommit,baseBindings:baseline.size,unionBindings:union.size,baseUniqueSources:baseStages.size,unionUniqueSources:unionStages.size,baseSourceStages:stageCounts(baseStages),unionSourceStages:stageCounts(unionStages),addedSources,additions,promotions,perBranch,
   overlaps:[...contributors].filter(([,labels])=>labels.size>1).map(([k,labels])=>({binding:union.get(k),branches:[...labels]})),
   note:'Deduplicated observed branch union; not a merged execution result. Missing base evidence may be stale branch ancestry; overlapping routes can conflict.'};
 }

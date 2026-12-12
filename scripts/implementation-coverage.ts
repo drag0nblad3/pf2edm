@@ -8,7 +8,11 @@ import {skillActionRuleBindings,movementAllowanceRules,outcomeMovementRules,comb
 import {skillActivityTimeBindings,rankedSkillActivityTimeBindings,explorationTimeSources} from '../src/lib/campaigns/explorationTime';
 import {repairTimeBinding,repairSourceBindings} from '../src/lib/rules/exploration/repairFeats';
 import {assuranceResult,medicineSourceBindings,medicineFeatNames} from '../src/lib/rules/exploration/medicineFeats';
-import {skillTrainingFeatNames} from '../src/lib/rules/exploration/skillTrainingFeats';
+import {skillTrainingFeatNames,fixedAdditionalLoreGrants} from '../src/lib/rules/exploration/skillTrainingFeats';
+import {trainedActionPermissionSources} from '../src/lib/rules/exploration/skillActionAccess';
+import {registry as combatRegistry} from '../src/lib/rules/integration/basicCombatRegistry';
+import type {ActionDefinition} from '../src/lib/rules/core/contracts';
+import {readRuntimeCatalogBindings} from './implementation-runtime-catalogs.mjs';
 
 export type BindingStage='catalogued'|'code-linked'|'integrated';
 export type ImplementationBinding={sourceId:string;route:string;stage:BindingStage};
@@ -73,6 +77,8 @@ export function skillTableBindings():ImplementationBinding[]{
  for(const r of skillActivityTimeBindings)add(r.source,'exploration:'+r.action+':duration');
  for(const r of rankedSkillActivityTimeBindings)for(const action of r.actions)add(r.source,'exploration:'+action+':duration');
  add(repairTimeBinding.source,'skill:repair:duration');
+ for(const source of trainedActionPermissionSources)add(source,'skill:trained-action-permission');
+ for(const grant of fixedAdditionalLoreGrants)for(const lore of grant.lores)add(grant.sourceId,'acquisition:additional-lore:'+lore);
  return deduplicateBindings(out);
 }
 
@@ -88,12 +94,22 @@ export function directSkillBindings(resolveName:(name:string)=>string|undefined)
  return deduplicateBindings(out);
 }
 
-const catalogs=['primitive-spell-actions','runtime-worn-item-rules','runtime-worn-save-rules','runtime-creature-action-rules',
- 'runtime-monster-save-abilities','runtime-monster-save-rules','runtime-monster-maneuvers','runtime-monster-physical-modes',
- 'runtime-monster-reload','runtime-monster-standalone-thrown','runtime-feat-rules','runtime-check-feat-rules',
- 'runtime-contextual-feat-rules','runtime-resistance-feat-rules','runtime-strike-feat-rules','runtime-strike-rider-rules',
- 'runtime-owned-statistic-rules','runtime-spell-save-rules'];
-type CatalogRecord={id?:string;sourceId?:string;abilityId?:string;parentId?:string;profiles?:Record<string,unknown>};
+/** A registered action is an implementation binding, not proof of successful
+ * admission/settlement for all targets. Only published IDs or unambiguous
+ * legacy feat names qualify. Manual definitions are not implementation. */
+export function registeredActionBindings(definitions:readonly ActionDefinition[],resolveName:(name:string)=>string|undefined):ImplementationBinding[]{
+ const out:ImplementationBinding[]=[];
+ for(const d of definitions){
+  if(d.automation==='manual'||!d.effects.length)continue;
+  const exact=/^(feats|class-features|ancestry-features|heritages|spells|equipment|actions|hazards):[A-Za-z0-9]+$/.test(d.source.id)||/^[a-z0-9-]+:[A-Za-z0-9]+\/item:[A-Za-z0-9]+$/.test(d.source.id);
+  const id=exact?d.source.id:d.source.kind==='feat'&&d.source.id.startsWith('feat:')?resolveName(d.source.name):undefined;
+  if(!id)continue;
+  out.push({sourceId:id,route:'action:'+d.id,stage:'code-linked'});
+  for(const e of d.effects)out.push({sourceId:id,route:'action:'+d.id+':effect:'+e.type,stage:'code-linked'});
+ }
+ return deduplicateBindings(out);
+}
+
 export function buildImplementationCoverage(rows:readonly Row[],read:(path:string)=>string){
  const names=new Map<string,Set<string>>();
  for(const r of rows)if(r.kind==='feat'&&r.archiveSource){
@@ -101,29 +117,17 @@ export function buildImplementationCoverage(rows:readonly Row[],read:(path:strin
  }
  const resolveName=(name:string)=>{const ids=names.get(name.trim().toLowerCase());return ids?.size===1?[...ids][0]:undefined;};
  const bindings=skillTableBindings();
- bindings.push(...directSkillBindings(resolveName));
+ bindings.push(...directSkillBindings(resolveName),...registeredActionBindings(combatRegistry.actionDefinitions(),resolveName));
  // This name-based legacy helper accepts parameterized Assurance. Measure an
  // actual result rather than inferring mechanics from the feat name.
  const assurance=resolveName('Assurance');
  if(assurance&&assuranceResult({feats:[{name:'Assurance',extra:'medicine'}]},'medicine',1,2)===13&&
     assuranceResult({feats:[]},'medicine',1,2)===undefined)
   bindings.push({sourceId:assurance,route:'skill:assurance:fixed-check',stage:'code-linked'});
- const runtimeCatalogs=catalogs.map(name=>{
-  const path='src/data/compendium/'+name+'.json';
-  const raw=JSON.parse(read(path)) as {records?:CatalogRecord[]};
-  const records=raw.records??[];
-  const ids=new Set<string>(),parents=new Set<string>();
-  let profiles=0;
-  for(const r of records){
-   const id=r.sourceId??r.id??r.abilityId;
-   if(typeof r.parentId==='string'&&r.parentId.includes(':'))parents.add(r.parentId);
-   profiles+=Object.keys(r.profiles??{}).length;
-   if(typeof id!=='string'||!id.includes(':'))continue;
-   ids.add(id);
-   bindings.push({sourceId:id,route:'catalog:'+name,stage:'catalogued'});
-  }
-  return {name,records:records.length,sourceIds:ids.size,parentSources:parents.size,rankProfiles:profiles};
- });
- return {...summarizeImplementation(rows,bindings),runtimeCatalogs,
+ const {bindings:catalogBindings,runtimeCatalogs}=readRuntimeCatalogBindings(read);
+ bindings.push(...catalogBindings);
+ const concepts=JSON.parse(read('src/lib/rules/diagnostics/mechanicalConcepts.json')) as {stage:string}[];
+ const primitiveStages=Object.fromEntries(['defined','implemented','integrated','exclusive','verified'].map(stage=>[stage,concepts.filter(c=>c.stage===stage).length]));
+ return {...summarizeImplementation(rows,bindings),runtimeCatalogs,primitiveStages,
   note:'Scoped source/route bindings, not complete mechanical clauses or verification. Catalog membership is not runtime execution. Undiscovered is not unimplemented.'};
 }
