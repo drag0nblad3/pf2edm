@@ -53,6 +53,7 @@ export function ordinaryHazardActor(progress:SavedSessionProgress,pc:CharacterSh
   saves:{...pc.saves},wornSaveState:projectWornSaveState(pc),wornSaveAcquisition:expectedWornSaveAcquisitions([pc]).get('comb-pc-'+pc.id),wornSkillState:projectWornSkillState(pc),
   versatileChoices:resolveVersatileChoices(pc.heritage,pc.feats,pc.versatileChoices).choices,
   skills:Object.fromEntries(Object.entries(pc.skills).map(([k,v])=>[k,v.modifier])),
+  skillRanks:Object.fromEntries(Object.entries(pc.skills).map(([k,v])=>[k,v.profRank])),
   weapons,...held,shield,conditions:structuredClone(conditions),defeated:false,
   hasReactiveStrike:pc.hasReactiveStrike,hasShieldBlock:pc.hasShieldBlock,hasNimbleDodge:pc.hasNimbleDodge,hasChampionsReaction:pc.hasChampionsReaction,
   hasBattleMedicine:pc.hasBattleMedicine,hasGangUp:pc.hasGangUp,hasCatFall:pc.hasCatFall,hasBravery:pc.hasBravery,

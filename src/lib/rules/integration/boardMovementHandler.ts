@@ -134,7 +134,7 @@ return createMovementWindowHandler<Combatant[]>({
     const parent=action.context.instance;
     if(!selected||!parent||!geometry?.strike)throw Error('Invalid reaction choice');
     const child={id:choice.id,rootId:parent.rootId,parentId:parent.id,actionId:STRIKE,actorId:choice.reactorId,mode:'reaction' as const};
-    return beginStrikePhase(state,{instance:child,targetId:action.context.actorId,weaponId:selected.weapon.id,parentEventId:event.id},geometry.strike,random);
+    return beginStrikePhase(state,{instance:child,targetId:action.context.actorId,weaponId:selected.weapon.id,parentEventId:event.id,movementReaction:event.type==='movement.leave'},geometry.strike,random);
   },
   resumeReaction:(state,_action,_choice,continuation,outcome,random)=>{
     if(!geometry?.strike)throw Error('Nested Strike geometry unavailable');

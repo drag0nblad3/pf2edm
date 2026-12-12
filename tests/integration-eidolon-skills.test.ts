@@ -1,3 +1,4 @@
+import {expectedEidolonArmor} from '../src/lib/rules/imports/eidolonEquipment';
 import assert from 'node:assert/strict';
 import catalog from '../src/data/compendium/runtime-worn-item-rules.json';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
@@ -24,7 +25,7 @@ for(const preset of EIDOLON_PRESETS){
   const actors=initializeCombatants([sheet],encounter,[]);
   const actor=actors.find(c=>c.id===id)!;
   assert.equal(sharedEidolonSkillIssue(actor,expected),undefined);
-  const restored=decodeEncounterCheckpoint(JSON.stringify(checkpoint(actors)),'shared-skills',new Map(),expectedWornSaveAcquisitions([sheet]),expectedEncounterWornSkills([sheet])).snapshot.state.find(c=>c.id===id)!;
+  const restored=decodeEncounterCheckpoint(JSON.stringify(checkpoint(actors)),'shared-skills',new Map(),expectedWornSaveAcquisitions([sheet]),expectedEncounterWornSkills([sheet]),undefined,expectedEidolonArmor([sheet])).snapshot.state.find(c=>c.id===id)!;
   for(const k of selectors){
    const baseValue=k==='perception'?comp.perception:comp.skills[k]!;
    const included=Math.max(0,...item.modifiers.filter(m=>m.selector===k&&!('actions' in m&&m.actions)&&!('auditory' in m&&m.auditory)&&!('visual' in m&&m.visual)).map(m=>m.value));
@@ -36,11 +37,11 @@ for(const preset of EIDOLON_PRESETS){
     assert.equal(check.total,baseValue+Math.max(tier,included)+1);
    }
   }
-  assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(actors.map(c=>c.id===id?{...c,wornSkillState:undefined}:c))),'shared-skills',new Map(),expectedWornSaveAcquisitions([sheet]),expectedEncounterWornSkills([sheet])),/Missing expected linked skill acquisition/);
+  assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(actors.map(c=>c.id===id?{...c,wornSkillState:undefined}:c))),'shared-skills',new Map(),expectedWornSaveAcquisitions([sheet]),expectedEncounterWornSkills([sheet]),undefined,expectedEidolonArmor([sheet])),/Missing expected linked skill acquisition/);
   const removed={...sheet,equipment:[]};
   assert.equal(expectedSharedEidolonSkills([removed]).has(id),false);
-  assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(actors)),'shared-skills',new Map(),expectedWornSaveAcquisitions([removed]),expectedEncounterWornSkills([removed])),/differs from character sheet/);
-  assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(actors)),'shared-skills',new Map(),expectedWornSaveAcquisitions([sheet])),/authoritative character sheet/);
+  assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(actors)),'shared-skills',new Map(),expectedWornSaveAcquisitions([removed]),expectedEncounterWornSkills([removed]),undefined,expectedEidolonArmor([sheet])),/differs from character sheet/);
+  assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(actors)),'shared-skills',new Map(),expectedWornSaveAcquisitions([sheet]),undefined,undefined,expectedEidolonArmor([sheet])),/authoritative character sheet/);
   assert.ok(sharedEidolonSkillIssue({...actor,masterCombatantId:'wrong'},expected));
   assert.ok(sharedEidolonSkillIssue({...actor,wornSkillState:{...actor.wornSkillState!,included:{...actor.wornSkillState!.included,perception:99}}},expected));
   for(const invalid of [{...sheet,passiveItemBase:undefined},{...sheet,className:'Wizard'},{...sheet,wornItemRules:[{sourceId:item.id,invested:false}]},{...sheet,companions:[{...comp,eidolonArmorBase:undefined}]},{...sheet,companions:[{...comp,perception:comp.perception+1}]}]){

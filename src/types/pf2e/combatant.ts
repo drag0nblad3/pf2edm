@@ -78,6 +78,9 @@ export interface Combatant {
   wornSaveAcquisition?: WornSaveAcquisition;
   wornSkillState?: WornSkillState;
   eidolonWeaponLink?: EidolonWeaponLink;
+  /** Verified native subtype feature, bound to the linked owner at encounter start. */
+  eidolonFeatureSourceId?: string;
+  dragonBreathChoice?: import('../../lib/rules/integration/eidolonBreathChoice').DragonBreathChoice;
   skills: Partial<Record<SkillKey, number>>;
   lores?: Array<{ name: string; modifier: number; profRank?: ProficiencyRank }>;
   weapons: WeaponAttack[];
@@ -157,6 +160,8 @@ export interface Combatant {
   wornArmorCategory?: 'unarmored'|'light'|'medium'|'heavy';
   /** Native builder Speed excludes class status modifiers. Imported or opaque totals do not authorize this adjustment. */
   nativeClassLandSpeed?: 'unarmored-monk' | 'barbarian' | 'swashbuckler';
+  /** Builder base Speed excludes live archetype status bonuses. Imported or older opaque totals do not authorize another bonus. */
+  nativeArchetypeSpeedBaseline?: true;
   quickTemperAvailable?: boolean;
   hunterHitRound?: number;
   hunterHits?: number;

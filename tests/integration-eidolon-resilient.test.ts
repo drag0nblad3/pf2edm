@@ -1,3 +1,4 @@
+import {expectedEidolonArmor} from '../src/lib/rules/imports/eidolonEquipment';
 import assert from 'node:assert/strict';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {EIDOLON_PRESETS} from '../src/lib/pf2eCompanions';
@@ -25,7 +26,7 @@ for(const preset of EIDOLON_PRESETS)for(const level of [1,3,5,8,14,20]){
   assert.equal(proof.characterId,sheet.id);
   assert.deepEqual(proof.sourceIds,[]);
   assert.equal(wornSaveOwnershipIssue(eid,expected),undefined);
-  const restored=decodeEncounterCheckpoint(JSON.stringify(checkpoint(actors)),'shared-resilient',new Map(),expected).snapshot.state.find(c=>c.id===eid.id)!;
+  const restored=decodeEncounterCheckpoint(JSON.stringify(checkpoint(actors)),'shared-resilient',new Map(),expected,undefined,undefined,expectedEidolonArmor([sheet])).snapshot.state.find(c=>c.id===eid.id)!;
   for(const save of keys){
    assert.equal(eid.saves[save],comp.saves[save]+tier);
    for(const item of [0,1,2,3,4]){
@@ -33,9 +34,9 @@ for(const preset of EIDOLON_PRESETS)for(const level of [1,3,5,8,14,20]){
     assert.equal(resolveEffectiveSave(restored,save,extra).total,comp.saves[save]+Math.max(item,tier)+1);
    }
   }
-  assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(actors.map(c=>c.id===eid.id?{...c,wornSaveAcquisition:undefined}:c))),'shared-resilient',new Map(),expected),/Missing expected linked save acquisition/);
+  assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(actors.map(c=>c.id===eid.id?{...c,wornSaveAcquisition:undefined}:c))),'shared-resilient',new Map(),expected,undefined,undefined,expectedEidolonArmor([sheet])),/Missing expected linked save acquisition/);
   const changed={...sheet,armorResilient:((tier+1)%4) as 0|1|2|3};
-  assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(actors)),'shared-resilient',new Map(),expectedWornSaveAcquisitions([changed])),/differs from character sheet/);
+  assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(actors)),'shared-resilient',new Map(),expectedWornSaveAcquisitions([changed]),undefined,undefined,expectedEidolonArmor([sheet])),/differs from character sheet/);
   assert.ok(wornSaveOwnershipIssue({...eid,masterCombatantId:'foreign'},expected));
   assert.ok(wornSaveOwnershipIssue({...eid,companionKind:'familiar'},expected));
   assert.ok(wornSaveOwnershipIssue({...eid,wornSaveAcquisition:{...proof,companionId:'foreign'}},expected));

@@ -1,4 +1,5 @@
-import {archetypeCheckModifiers,ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {classFeatRecallModifiers} from './classFeatPassives';
+import {archetypeRecallDegreeAdjustments,archetypeCheckModifiers,ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {combatTemporaryLores,projectCombatTemporarySkill} from '../integration/temporaryMutagenSkills';
 import {timedConsumableSkillModifiers,timedConsumableRecallDegreeAdjustments} from '../integration/timedConsumableEffects';
 import {spellsenseDetects} from './visibility';
@@ -92,7 +93,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
       ? target.recallKnowledgeSkills
       : ['arcana', 'society'];
 
-  const subjectModifiers=archetypeCheckModifiers(actor,'recall-knowledge',{target:target.traits});
+  const subjectModifiers=[...archetypeCheckModifiers(actor,'recall-knowledge',{target:target.traits}),...classFeatRecallModifiers(actor,target.traits)];
   if(tiles&&spellsenseDetects(actor,target,tiles))subjectModifiers.push({source:'Tactile Magic Feedback',type:'circumstance',value:2});
   if(priorReport(actor,target))subjectModifiers.push({source:'Thorough Reports',type:'circumstance',value:2});
   const tomeBonus=heldImplementBonus(actor,'tome');
@@ -279,7 +280,7 @@ function resolveRecallKnowledgeInner(
   // Only an actual rolled failure qualifies, never a downgraded critical failure.
   const trainingAdjustment=training&&trainingAvailable(actor)&&fixed===undefined&&initialDegree==='failure'
     ?[{source:trainingId,from:'failure' as const,to:'success' as const}]:[];
-  const degree=applyDegreeAdjustments(initialDegree,[...trainingAdjustment,...contributions.degreeAdjustments,...timedConsumableRecallDegreeAdjustments(actor.conditions)]).degree;
+  const degree=applyDegreeAdjustments(initialDegree,[...trainingAdjustment,...contributions.degreeAdjustments,...archetypeRecallDegreeAdjustments(actor,target.traits),...timedConsumableRecallDegreeAdjustments(actor.conditions)]).degree;
   gm.degree=degree;
   gm.detail = `${skillOption.label}${fortune&&fixed===undefined?' (fortune: higher of two dice)':''}: ${fixed===undefined?formatSecretRollText(secretRoll!):'fixed '+fixed+' vs DC '+effectiveDC+' → '+degree}${
     degree === 'criticalFailure' ? ' (the recalled fact is FALSE)' : degree!==initialDegree?' (adjusted to '+degree+')':''

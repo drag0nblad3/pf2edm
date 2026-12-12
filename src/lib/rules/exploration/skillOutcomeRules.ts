@@ -1,8 +1,9 @@
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {stagedChoiceSkillDegrees} from '../integration/temporaryMutagenSkills';
 import type {ConditionInstance,ImportedFeat} from '../../../types/pf2e';
 import type {DegreeAdjustment} from '../resolution/checks';
 
-type SkillOwner={level:number;feats?:readonly ImportedFeat[];conditions?:readonly ConditionInstance[];persistentConditions?:readonly ConditionInstance[]};
+type SkillOwner={side?:string;level:number;feats?:readonly ImportedFeat[];conditions?:readonly ConditionInstance[];persistentConditions?:readonly ConditionInstance[]};
 type SkillOutcomeRule={
  source:string;minimumLevel:number;action:string;skill:string|readonly string[];minimumRank:number;
  degreeAdjustments?:readonly DegreeAdjustment[];
@@ -12,6 +13,9 @@ const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 // Player Core, exact published acquisition. Action, statistic and rank are
 // supplied by the executing consumer, not by the visible feat label.
 const rules:readonly SkillOutcomeRule[]=[{
+ source:'feats:FCzfh8QHMo7QJpAM',minimumLevel:1,action:'learn-a-spell',skill:'arcana',minimumRank:2,
+ degreeAdjustments:[{source:'feats:FCzfh8QHMo7QJpAM',from:'criticalFailure',to:'failure'}],
+},{
  // Magical Shorthand: the actual tradition statistic must be expert.
  source:'feats:v7Bt6hjmzYnLFLeG',minimumLevel:2,action:'learn-a-spell',skill:['arcana','nature','occultism','religion'],minimumRank:4,
  degreeAdjustments:[{source:'feats:v7Bt6hjmzYnLFLeG',from:'success',to:'criticalSuccess'}],
@@ -39,8 +43,17 @@ export function skillOutcomeContributions(owner:SkillOwner,action:string,skill:s
   owner.level>=rule.minimumLevel&&owner.feats?.some(f=>f.level>=rule.minimumLevel&&f.level<=owner.level&&
    (f.sourceLink?f.sourceLink.documentId===rule.source&&f.sourceLink.revision===revision&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===rule.source):
     (f.publishedFeatSourceId??f.id)===rule.source)));
- return {degreeAdjustments:[...applicable.flatMap(r=>r.degreeAdjustments??[]),...stagedChoiceSkillDegrees(owner.conditions??owner.persistentConditions??[],skill,action)],
+ const rope=ropeRunnerDegreeAdjustments(owner,action,skill);
+ return {degreeAdjustments:[...applicable.flatMap(r=>r.degreeAdjustments??[]),...rope,...stagedChoiceSkillDegrees(owner.conditions??owner.persistentConditions??[],skill,action)],
   extraCriticalFacts:Math.max(0,...applicable.map(r=>r.extraCriticalFacts&&rank!>=r.extraCriticalFacts.minimumRank?r.extraCriticalFacts.count:0))};
+}
+
+/** Rope Runner's check upgrade applies to Climb/Balance only; the separate
+ * rope-specific speed and off-guard clauses require surface evidence. */
+export function ropeRunnerDegreeAdjustments(owner:SkillOwner,action:string,skill:string):DegreeAdjustment[]{
+ return ((action==='climb'&&skill==='athletics')||(action==='balance'&&skill==='acrobatics'))&&
+  ownedArchetypeGrant({...owner,side:owner.side??'pc'},'ropeRunner')?
+  [{source:'feats:wpqKltAoJjRQgWow',from:'success',to:'criticalSuccess'}]:[];
 }
 
 // Read-only reporting view of the same rules consumed by skillOutcomeContributions.

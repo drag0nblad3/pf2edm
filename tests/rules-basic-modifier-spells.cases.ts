@@ -8,7 +8,7 @@ import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombat
 import {compiledEffectSpellRequest,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
 import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
-import {heightenSpell,refreshPublishedRanked} from '../src/lib/rules/spellcasting/preparation';
+import {heightenSpell,refreshPublishedRanked,refreshCantrip} from '../src/lib/rules/spellcasting/preparation';
 import {hero,encounter,tileMap} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 
 for(const [name,rank,tradition,selector,bonus,rounds] of [
@@ -58,3 +58,38 @@ console.log('Basic spell batch: five owned native casts, slot/action debit, acti
 
 const tail=heightenSpell(resolveSpellEntry('Tailwind',1,'arcane',3),2);
 assert.equal(tail.compiledEffect?.duration.kind==='origin-start-or-elapsed'&&tail.compiledEffect.duration.seconds,28800);
+
+/** Cantrip inventory rank stays zero; effective rank determines lifetime.
+ * Both typed modifiers are part of the same owned effect and expire together. */
+for(const [level,rounds] of [[1,10],[3,100]] as const){
+ const spell=resolveSpellEntry('Musical Accompaniment',0,'arcane',level);
+ assert.equal(spell.rank,0);
+ assert.equal(spell.isCantrip,true);
+ assert.equal(spell.manualOnly,false);
+ const old={...spell,rankProfiles:undefined,compiledEffect:undefined,manualOnly:true};
+ assert.equal(refreshCantrip(old,level).manualOnly,false);
+ assert.equal(refreshCantrip({...old,ruleStatus:'custom'},level).manualOnly,true);
+ assert.equal(spell.compiledEffect?.duration.kind==='origin-start-or-elapsed'&&spell.compiledEffect.duration.rounds,rounds);
+ const sc:SpellcasterProfile={name:'Test',tradition:'arcane',castingType:'spontaneous',ability:'wis',attackBonus:10,spellDC:20,slotsMax:{1:1},slotsUsed:{},spells:[spell]};
+ const caster:Combatant={...hero,level,spellcasters:[sc],conditions:[],reactionAvailable:false};
+ const option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option?.usable);
+ const snap=initialCombatantSnapshot([caster]);
+ const request=compiledEffectSpellRequest('musical:'+level,{actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2},caster.id);
+ const geom={encounter:{...encounter,id:'musical-test'},tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id,defensiveWindows:true,outcomeWindows:true};
+ const result=executeCompiledEffectSpell(snap,request,snap.revision,geom,{next:()=>0.9},option.spell);
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ const after=result.snapshot.state[0];
+ assert.equal(after.actionsRemaining,1);
+ assert.deepEqual(after.spellcasters?.[0].slotsUsed,{});
+ assert.equal(liveCompiledModifiers(after,'performance')[0]?.value,1);
+ const stealth=liveCompiledModifiers(after,'stealth')[0];
+ assert.equal(stealth?.value,-4);
+ assert.equal(stealth?.type,'circumstance');
+ assert.equal(liveCompiledModifiers(after,'diplomacy').length,0);
+ assert.equal(after.compiledEffects?.groups.length,1);
+ let expired=after;
+ for(let i=0;i<rounds;i++)expired=tickLiveCompiledEffects(expired,[caster.id],'start');
+ assert.equal(liveCompiledModifiers(expired,'performance').length,0);
+ assert.equal(liveCompiledModifiers(expired,'stealth').length,0);
+}

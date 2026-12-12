@@ -1,9 +1,10 @@
-import {classFeatAthleteSpeedFraction} from '../combat/classFeatPassives';
+import {classFeatAthleteSpeedFraction,classFeatSwimEqualsLand} from '../combat/classFeatPassives';
+import {timedConsumableSwimEqualsLand} from './timedConsumableEffects';
 import {ancestryFlight} from '../combat/ancestryFlight';
 import {roundUseIssue} from './abilityResources';
 import {combatTerrainRoster,planTemporaryTerrainDamage} from './temporaryBattlefieldTerrain';
 import {isPrototypeConstruct,constructDebitAllowed,actsOnOwnerTurn,constructClimbSpeed,ownedConstructClimb,ownedConstructFly} from './constructCompanion';
-import {reviewedSwimTurn} from '../combat/waterMovement';
+import {reviewedSwimTurn,reviewedSwimSpeed} from '../combat/waterMovement';
 import {reviewedClimbSpeed} from '../combat/movementTraversal';
 import {jumpCells} from '../combat/jumping';
 import {contactsGroundDuringMove} from '../combat/groundContact';
@@ -20,7 +21,7 @@ import { computeReachableCells, getTileElevationFt, tileKey, hasCondition } from
 import {springTrapActive} from './gunslingerInitiativeDeeds';
 import { reactiveStrikeCandidates, movementSuppressesReactions } from './legacyReactiveStrike';
 import {canUseSwim} from '../combat/waterMovement';
-import { reviewedHorizontalFlightCells,movementAllowanceFt } from '../combat/reachability';
+import { reviewedHorizontalFlightCells,reviewedFlySpeed,movementAllowanceFt } from '../combat/reachability';
 export type GroundMoveMode='step'|'stride'|'crawl';
 export type BoardMoveMode=GroundMoveMode|'fly'|'swim'|'tumble'|'climb'|'sneak'|'leap'|'quick_jump'|'long_jump';
 /** Only ordinary ground modes may use the transitional board fallback. */
@@ -84,7 +85,8 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
     const issue=movementConsequenceIssue(actor,cell.path,tileMap,geometry.movementConsequences,state,geometry.strike?.regeneration);
     if(issue)return {route:'rejected',reason:issue};
   }
-  const suppressReactions=movementSuppressesReactions(actor,mode,cell.cost,movementAllowanceFt(actor,state,'stride'))||springTrapActive(actor,geometry.strike?.turnOwnerId,geometry.strike?.round);
+  const alternate=mode==='fly'&&reviewedFlySpeed(actor)!==undefined||mode==='climb'&&nativeClimb||mode==='swim'&&(reviewedSwimSpeed(actor)!==undefined||classFeatSwimEqualsLand(actor)||classFeatAthleteSpeedFraction(actor)!==undefined||timedConsumableSwimEqualsLand(actor.conditions));
+  const suppressReactions=movementSuppressesReactions(actor,mode,cell.cost,movementAllowanceFt(actor,state,alternate&&(mode==='fly'||mode==='climb'||mode==='swim')?mode:'stride',mode==='fly'?reviewedFlySpeed(actor):undefined),alternate)||springTrapActive(actor,geometry.strike?.turnOwnerId,geometry.strike?.round);
   if(!suppressReactions){
     for(const key of jumping?cell.path.slice(0,1):cell.path.slice(0,-1)){
       const [px,py]=key.split(',').map(Number);

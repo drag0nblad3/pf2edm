@@ -66,3 +66,102 @@ for(const level of [1,2,3,4,5]){
  assert.equal(eid.perception,EIDOLON_PRESETS[0].wisMod+level+(level>=3?4:2));
 }
 console.log('Pinned Shared Vigilance, five native eidolon presets, defense isolation, rescale, builder and import encounter projections passed.');
+
+import {CONSTRUCT_HEART,constructHeartSaveModifiers} from '../src/lib/rules/integration/eidolonFeatures';
+import {expectedEidolonArmor,eidolonArmorAuthorityIssue} from '../src/lib/rules/imports/eidolonEquipment';
+import {resolveEffectiveSave,resolveRolledEffectSave} from '../src/lib/rules/combat/statistics';
+import {persistentRecoveryDC,settlePersistentRecovery} from '../src/lib/rules/integration/persistentDamage';
+{
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Summoner',3),subclassName:'Construct Eidolon',attachCompanion:true,companionKind:'eidolon',companionSubtype:'Construct Eidolon',selectedFeats:[]});
+ const state=initializeCombatants([pc],encounter,[]);
+ const eid=state.find(a=>a.companionKind==='eidolon')!,master=state.find(a=>a.id===eid.masterCombatantId)!;
+ assert.equal(eid.eidolonFeatureSourceId,CONSTRUCT_HEART);
+ const expected=expectedEidolonArmor([pc]);
+ assert.equal(eidolonArmorAuthorityIssue(state,expected),undefined);
+ assert.ok(eidolonArmorAuthorityIssue(state.map(a=>a.id===master.id?{...a,eidolonFeatureSourceId:CONSTRUCT_HEART}:a),expected));
+ const ordinary=resolveEffectiveSave(eid,'fortitude').total;
+ const unowned={...eid,eidolonFeatureSourceId:undefined};
+ for(const trait of ['death','disease','poison','spirit']){
+  assert.equal(resolveRolledEffectSave(eid,'fortitude',10,15,[trait]).total,resolveRolledEffectSave(unowned,'fortitude',10,15,[trait]).total+2);
+  assert.equal(constructHeartSaveModifiers(master,[trait]).length,0);
+ }
+ assert.equal(resolveRolledEffectSave(eid,'fortitude',10,15,['mental']).total,ordinary);
+ assert.equal(resolveRolledEffectSave(eid,'fortitude',10,15,[],[],['spirit']).total,ordinary);
+ assert.equal(resolveRolledEffectSave(eid,'fortitude',10,15,[],[],[],{movement:{inflictedConditions:['Fatigued','Sickened']}}).total,ordinary+2);
+ assert.equal(resolveRolledEffectSave(eid,'fortitude',10,15,['poison'],[{source:'other circumstance',type:'circumstance',value:3}]).total,resolveRolledEffectSave(unowned,'fortitude',10,15,['poison'],[{source:'other circumstance',type:'circumstance',value:3}]).total);
+ assert.equal(persistentRecoveryDC(eid,'bleed'),10);
+ assert.equal(persistentRecoveryDC(eid,'fire'),15);
+ assert.equal(persistentRecoveryDC(master,'bleed'),15);
+ const bleed={name:'Persistent Damage' as const,damageType:'bleed',damageFormula:'1d4'};
+ assert.equal(settlePersistentRecovery({...eid,conditions:[bleed]},[bleed],()=>10).actor.conditions.length,0);
+ assert.equal(settlePersistentRecovery({...eid,conditions:[bleed]},[bleed],()=>9).actor.conditions.length,1);
+}
+
+import {HALLOWED_STRIKES,hallowedStrike,hallowedSpiritDamage} from '../src/lib/rules/integration/eidolonFeatures';
+import {strikeDamageSource} from '../src/lib/rules/integration/strikeDamageSource';
+import {strikeLethality,getEffectiveAttackBonus} from '../src/lib/rules/combat/statistics';
+import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
+import {resolveDamagePackets} from '../src/lib/damagePackets';
+{
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Summoner',1),subclassName:'Angel Eidolon',attachCompanion:true,companionKind:'eidolon',companionSubtype:'Angel Eidolon',selectedFeats:[]});
+ const state=initializeCombatants([pc],encounter,[]);
+ const angel=state.find(a=>a.companionKind==='eidolon')!,master=state.find(a=>a.id===angel.masterCombatantId)!;
+ assert.equal(angel.eidolonFeatureSourceId,HALLOWED_STRIKES);
+ const w=angel.weapons[0];
+ const enemy={...master,id:'unholy-enemy',side:'enemy' as const,traits:['unholy'],conditions:[],weaknesses:[]};
+ const ordinary={...enemy,traits:[]};
+ const weak={...ordinary,weaknesses:[{type:'holy',value:3}]};
+ assert.ok(hallowedStrike(angel,w));
+ assert.equal(hallowedStrike(master,w),false);
+ assert.equal(hallowedStrike(angel,{...w,id:'not-owned'}),false);
+ assert.equal(hallowedSpiritDamage(angel,w,enemy),1);
+ assert.equal(hallowedSpiritDamage(angel,w,weak),1);
+ assert.equal(hallowedSpiritDamage(angel,w,ordinary),0);
+ assert.equal(strikeLethality(w,true,angel).penalty,0);
+ assert.equal(strikeLethality(w,true,master).penalty,-2);
+ assert.equal(getEffectiveAttackBonus(angel,w,enemy,0,{nonlethal:true}).bonus,getEffectiveAttackBonus(angel,w,enemy,0).bonus);
+ const damage=planStrikeDamage(angel,enemy,w,[angel,enemy],1,false,false,false,undefined,()=>1);
+ assert.equal(damage.hallowedOnly,true);
+ assert.deepEqual(damage.extraPackets,[{type:'spirit',amount:1}]);
+ const crit=planStrikeDamage(angel,enemy,w,[angel,enemy],1,true,false,false,undefined,()=>1);
+ assert.deepEqual(crit.extraPackets,[{type:'spirit',amount:2}]);
+ const source=strikeDamageSource(angel,w);
+ assert.equal(source?.sanctification,'holy');
+ assert.equal(strikeDamageSource(angel,w,{mixed:true}),undefined);
+ const resolved=resolveDamagePackets(weak,[{type:w.damageType,amount:4},{type:'spirit',amount:1}],undefined,source);
+ assert.equal(resolved.total,8);
+}
+
+import {DRAGON_BREATH,DRAGON_EIDOLON,validDragonBreathChoice} from '../src/lib/rules/integration/eidolonBreathChoice';
+import {eidolonDragonBreathSpec,canEidolonDragonBreath} from '../src/lib/rules/integration/eidolonDragonBreath';
+import {routePlayerSaveAbility} from '../src/lib/rules/integration/playerSaveAbilities';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
+{
+ const choice={shape:'line',damageType:'force'} as const;
+ assert.ok(validDragonBreathChoice(choice));assert.equal(validDragonBreathChoice({shape:'line',damageType:'spirit'}),false);
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Summoner',3),subclassName:'Dragon Eidolon',attachCompanion:true,companionKind:'eidolon',companionSubtype:'Dragon Eidolon',dragonBreathChoice:choice,selectedFeats:[]});
+ const comp=pc.companions!.find(c=>c.kind==='eidolon')!;
+ assert.deepEqual(comp.dragonBreathChoice,choice);
+ assert.deepEqual(rescaleCompanionToLevel(comp,4,50,20).dragonBreathChoice,choice);
+ const live=initializeCombatants([pc],encounter,[]);
+ const dragon={...live.find(c=>c.companionKind==='eidolon')!,x:2,y:2,zFt:0,heroPoints:0};
+ const master={...live.find(c=>c.id===dragon.masterCombatantId)!,x:1,y:6,zFt:0,actionsRemaining:3,heroPoints:0};
+ assert.equal(dragon.eidolonFeatureSourceId,DRAGON_EIDOLON);
+ const foe={...master,id:'dragon-test-enemy',side:'enemy' as const,x:4,y:2,currentHp:50,maxHp:50,conditions:[],saves:{fortitude:-10,reflex:-10,will:-10},immunities:[],weaknesses:[],resistances:[],reactionAvailable:false};
+ const state=[master,dragon,foe];
+ const spec=eidolonDragonBreathSpec(state,dragon)!;
+ assert.equal(spec.range,60);assert.equal(spec.dice,2);assert.equal(spec.damageType,'force');
+ assert.equal(canEidolonDragonBreath(state,dragon,master.id,1,encounter.id),true);
+ assert.equal(canEidolonDragonBreath(state,dragon,dragon.id,1,encounter.id),false);
+ const g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:master.id};
+ const result=routePlayerSaveAbility(initialCombatantSnapshot(state),'eidolon-breath-test',dragon.id,{kind:'breath',aim:{x:4,y:2}},g,{next:()=>0.5});
+ assert.equal(result.kind,'native');
+ if(result.kind==='native'){
+  assert.equal(result.result.status,'completed');
+  const next=result.result.snapshot.state;
+  assert.equal(next.find(a=>a.id===master.id)?.actionsRemaining,1);
+  assert.equal(next.find(a=>a.id===dragon.id)?.abilityResources?.entries.find(e=>e.key===DRAGON_BREATH)?.readyRound,4);
+  assert.equal(next.find(a=>a.id===foe.id)?.currentHp,34);
+  assert.equal(canEidolonDragonBreath(next,next.find(a=>a.id===dragon.id)!,master.id,1,encounter.id),false);
+ }
+}

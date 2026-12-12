@@ -49,6 +49,7 @@ export interface CharacterBuilderDraft {
   backgroundFreeBoost: AttributeKey;
   className: string;
   subclassName: string;
+  dragonBreathChoice?: import('./rules/integration/eidolonBreathChoice').DragonBreathChoice;
   /** Ordered five initial tactic IDs, then two at level 7. */
   commanderTacticIds?: string[];
   /** Explicit pinned class-feature choices, distinct from elective class feats. */

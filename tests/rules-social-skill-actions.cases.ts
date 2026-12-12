@@ -149,3 +149,34 @@ assert.equal(rankRejected.snapshot.state[0].actionsRemaining,3);
 const lostPerformance=timedConsumableGrant(silverDose,120,silverActor.id,prepareTemporaryMutagenGrant(silverDose,silverActor,'performance'))!;
 assert.equal(fascinatingPerformanceLimit({...silverActor,conditions:[lostPerformance]}),1);
 assert.equal(fascinatingPerformanceLimit(silverActor),4);
+
+
+// Deceptive Tactics uses Warfare Lore for the existing paid Diversion and
+// Feint check; no new action, no broader Deception bonus, no fake rank.
+import {resolveCombatSkillCheck,resolveTargetedCombatSkillCheck} from '../src/lib/rules/combat/statistics';
+import {rollSpokenDiversion} from '../src/lib/rules/integration/createDiversion';
+import {deceptiveTacticsFeatRank} from '../src/lib/rules/integration/commanderWarfareLore';
+const tacticsFeat=socialFeat('Deceptive Tactics','Class',1);
+assert.equal(tacticsFeat.publishedFeatSourceId,'feats:MuhskZsUcN6g8QK6');
+const deceptive:Combatant={...trickster,className:'Commander',level:1,skills:{deception:1},skillRanks:{deception:0},lores:[{name:'Warfare Lore',modifier:7,profRank:2}],feats:[tacticsFeat,socialFeat('Lengthy Diversion','Feature',1)]};
+const decNormal=resolveCombatSkillCheck(deceptive,'deception').total;
+assert.equal(decNormal,1);
+assert.equal(resolveCombatSkillCheck(deceptive,'deception',[],'rolled-skill','lie').total,decNormal);
+assert.equal(resolveCombatSkillCheck(deceptive,'deception',[],'rolled-skill','feint').total,7);
+assert.equal(resolveTargetedCombatSkillCheck({...deceptive,skillRanks:{deception:2}},'deception',bonTarget,'feint',[{source:'aid',type:'circumstance',value:2}]).total,9);
+assert.equal(resolveCombatSkillCheck({...deceptive,skills:{deception:10}},'deception',[],'rolled-skill','feint').total,10);
+assert.equal(resolveCombatSkillCheck({...deceptive,feats:[]},'deception',[],'rolled-skill','feint').total,1);
+assert.equal(resolveCombatSkillCheck({...deceptive,className:'Fighter'},'deception',[],'rolled-skill','feint').total,1);
+assert.equal(resolveCombatSkillCheck({...deceptive,lores:[]},'deception',[],'rolled-skill','feint').total,1);
+assert.equal(deceptiveTacticsFeatRank(deceptive,'create-a-diversion',0),2);
+assert.equal(deceptiveTacticsFeatRank(deceptive,'lie',0),0);
+const decRoll=rollSpokenDiversion(deceptive,bonTarget,()=>10);
+assert.ok(!decRoll.disrupted);assert.equal(decRoll.total,17);
+let decDraws=0;
+const decAction=dispatchCombatAction(initialCombatantSnapshot([deceptive,bonTarget,sharp]),createDiversionRequest('deceptive-tactics',deceptive.id,[bonTarget.id,sharp.id]),0,bonGeometry,{next:()=>{decDraws++;return .99;}}).snapshot;
+assert.equal(decAction.receipts[0]?.status,'completed');
+assert.equal(decDraws,1);
+assert.equal(decAction.state[0].actionsRemaining,2);
+assert.deepEqual(decAction.receipts[0].events.filter(e=>e.type==='check.after').map(e=>e.data.total),[27,27]);
+assert.equal(decAction.state[0].conditions.find(c=>c.name==='Hidden'&&c.vsId===bonTarget.id)?.durationRounds,2);
+assert.equal(decAction.state[0].skillRanks?.deception,0);
