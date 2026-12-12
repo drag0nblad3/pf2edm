@@ -3536,6 +3536,226 @@
         },
         "criticalSuccess": null
       }
+    },
+    {
+      "sourceId": "spells:nplNt08TvokZUxtR",
+      "sourceFingerprint": "328dd13612c4f7a5f3af7b8011ad5a3a2657df526f1c54a63603346607481d7f",
+      "target": "enemy",
+      "legacy": true,
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                "name": "Frightened",
+                "value": 3
+              }
+            }
+          ]
+        },
+        "failure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                "name": "Frightened",
+                "value": 2
+              }
+            }
+          ]
+        },
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 0.5,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                "name": "Frightened",
+                "value": 1
+              }
+            }
+          ]
+        },
+        "criticalSuccess": null
+      }
+    },
+    {
+      "sourceId": "spells:f8hRqLJaxBVhF1u0",
+      "sourceFingerprint": "8b4b8e2d69bf864c203bc0ae299a3dc34cde5bb9f5819f8165ea896806188040",
+      "target": "enemy",
+      "legacy": true,
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "baseDice": 1,
+              "die": 6,
+              "incrementDice": 1,
+              "interval": 2,
+              "type": "acid"
+            }
+          ]
+        },
+        "criticalSuccess": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2,
+          "persistent": [
+            {
+              "baseDice": 1,
+              "die": 6,
+              "incrementDice": 1,
+              "interval": 2,
+              "type": "acid"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "sourceId": "spells:uToa7ksKAzmEpkKC",
+      "sourceFingerprint": "bb9fe1f7eb539e6a998a387a3f42c469aa679989668ea13b715ed1f7a2319dc2",
+      "target": "enemy",
+      "legacy": true,
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2
+        }
+      }
+    },
+    {
+      "sourceId": "spells:MiTFNcqCI9f34A2V",
+      "sourceFingerprint": "e4afc20173aa43af292ebdee09a4877a13f86dfabb152ed4b80ad7ad555b6359",
+      "target": "enemy",
+      "legacy": true,
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "implicitCreatureTarget": true,
+      "manualFollowups": [
+        "Track the cosmetic ink stain and its cleansing manually; the dazzled condition has its published duration."
+      ],
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "Mk0Ianq2Zs3VT6IK"
+          ],
+          "multiplier": 1,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                "name": "Dazzled",
+                "value": null,
+                "duration": {
+                  "value": 1,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
+        },
+        "criticalSuccess": {
+          "packets": [
+            "Mk0Ianq2Zs3VT6IK"
+          ],
+          "multiplier": 2,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                "name": "Dazzled",
+                "value": null,
+                "duration": {
+                  "value": 10,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "sourceId": "spells:dgMauNKWeRIu8pMN",
+      "sourceFingerprint": "8f31675bc7ff7e8c63da85a7225d5370334c9332092eb4ca6c83bca2b5dd8d45",
+      "target": "area",
+      "legacy": true,
+      "explicitDamageDegrees": true,
+      "fixedAreaPersistent": {
+        "type": "bleed",
+        "failure": 1,
+        "criticalFailure": 2
+      }
     }
   ]
 }
