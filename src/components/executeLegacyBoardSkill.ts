@@ -1,3 +1,4 @@
+import {staffAcrobatWaivesHand} from '../lib/rules/integration/staffAcrobat';
 import {elbowGripCondition} from '../lib/rules/integration/enemyEquipmentRecovery';
 import {effectiveCombatSkillRank,temporaryMutagenRolledDegree} from '../lib/rules/integration/temporaryMutagenSkills';
 import {isPrototypeConstruct} from '../lib/rules/integration/constructCompanion';
@@ -317,7 +318,7 @@ export function executeLegacyBoardSkill(ports:Ports,
       if(checkCreatureLine(activeCombatant,target,tileMap).blocked)return;
     }
     const holdingTarget=ownGrip.length>0;
-    if(isAttackManeuver&&!traitWeapon&&availableHands(activeCombatant)<1&&!(kind==='reposition'&&holdingTarget)&&!renewingHandGrip){pushLog({actorName:activeCombatant.name,side:'pc',action:kind,detail:'Requires a free hand or a weapon with the matching maneuver trait.'});return;}
+    if(isAttackManeuver&&!traitWeapon&&availableHands(activeCombatant)<1&&!staffAcrobatWaivesHand(activeCombatant,kind)&&!(kind==='reposition'&&holdingTarget)&&!renewingHandGrip){pushLog({actorName:activeCombatant.name,side:'pc',action:kind,detail:'Requires a free hand or a weapon with the matching maneuver trait.'});return;}
     let repositionPath:ReturnType<typeof repositionOptions>[number]|undefined;
     if(kind==='reposition'){
       if(!canPay(activeCombatant,1)||checkpointBlocked||pendingReaction||resolverPending||pilotBusyRef.current)return;
