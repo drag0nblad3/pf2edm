@@ -134,7 +134,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
    const actor=working.find(c=>c.id===prior.id)!;
    if(actor.defeated)continue;
    const party=actor.side==='pc'&&!actor.masterCombatantId&&actor.sourceCharacterId&&actor.playerAncestry&&actor.playerHeritage?
-    [{id:actor.sourceCharacterId,ancestry:actor.playerAncestry,heritage:actor.playerHeritage,level:actor.level}]:[];
+    [{id:actor.sourceCharacterId,ancestry:actor.playerAncestry,heritage:actor.playerHeritage,level:actor.level,feats:actor.feats}]:[];
    const settled=advancePersistentAfflictions(actor.conditions,actor.id,now,input=>{
     const current=working.find(c=>c.id===actor.id)!;
     const natural=roll(20),check=resolveRolledEffectSave({...current,conditions:[...input.conditions]},input.save,natural,input.dc,input.traits,input.modifiers,undefined,{effectClock:{nowSeconds:input.nowSeconds},affliction:input.affliction});
