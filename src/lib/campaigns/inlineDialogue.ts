@@ -15,7 +15,7 @@ export function inlineDialogueKey(sceneId:string,markerId:string,opt:Exploration
 }
 export function inlineDialogueActor(opt:ExplorationInlineDialogueOption,party:CharacterSheet[],selectedPcId:string){
  const eligible=party.filter(canParticipate);
- if(opt.skill||opt.isSecret||opt.dc!==undefined)return resolveDialogueCheck(opt,eligible,selectedPcId)?.actor;
+ if(opt.skill||opt.checkAction||opt.isSecret||opt.dc!==undefined)return resolveDialogueCheck(opt,eligible,selectedPcId)?.actor;
  return selectedPcId==='auto'?eligible[0]:eligible.find(p=>p.id===selectedPcId);
 }
 export function resolveInlineDialogue(opt:ExplorationInlineDialogueOption,party:CharacterSheet[],selectedPcId:string,roll:DieRoller){

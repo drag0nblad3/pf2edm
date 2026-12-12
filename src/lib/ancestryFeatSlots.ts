@@ -1,3 +1,5 @@
+import {COMMON_LANGUAGES,UNCOMMON_LANGUAGE_CHOICES,languageIdentity,culturalLanguageOptions} from '../data/characterBuilder/languages';
+import type {ImportedFeat,ProficiencyRank} from '../types/pf2e';
 import {versatileHeritage,versatileHeritageAllowed} from '../data/characterBuilder/versatileHeritages';
 import type { AttributeKey, VisionType } from '../types/pf2e';
 import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
@@ -118,29 +120,44 @@ export function validAncestryBoosts(picks:readonly AttributeKey[],fixed:readonly
   return [...new Set(picks)].filter(k=>attributes.has(k)&&!fixed.includes(k)).slice(0,count);
 }
 
-// Conservative common-language pool; regional/campaign access is not invented.
-const commonLanguages=['Common','Draconic','Dwarven','Elven','Fey','Gnomish','Goblin','Halfling','Jotun','Orcish','Sakvroth'];
-export function ancestryLanguagePlan(ancestry:string,heritage:string,int:number,choices:readonly string[]=[]){
- const source=ancestrySourceFacts(ancestry),heritageSource=heritageSourceFacts(ancestry,heritage),base=ancestryStartingLanguages(ancestry);
+/** Count only source-backed, acquired Multilingual feats, not unassigned picks.
+ * A source's Society rank adds its normal bonus at master and legendary. */
+export function multilingualAllowance(feats:readonly ImportedFeat[],society:ProficiencyRank,level:number):number{
+ const source=lookupCompendiumFeat('Multilingual');
+ if(!source?.sourceId||!source.rm)return 0;
+ return feats.filter(f=>f.publishedFeatSourceId===source.sourceId&&!!f.slot&&f.level<=level&&['Skill','General'].includes(f.category)).length*(2+Number(society>=6)+Number(society>=8));
+}
+export interface LanguagePlanOptions {access?:readonly string[];multilingual?:number;granted?:readonly string[]}
+export function ancestryLanguagePlan(ancestry:string,heritage:string,int:number,choices:readonly string[]=[],context:LanguagePlanOptions={}){
+ const source=ancestrySourceFacts(ancestry),heritageSource=heritageSourceFacts(ancestry,heritage);
+ const distinct=(names:readonly string[])=>[...new Map(names.map(n=>[languageIdentity(n),languageIdentity(n)==='common'?'Common':n])).values()];
+ const base=distinct([...ancestryStartingLanguages(ancestry),...(context.granted??[])]);
  const extra=source?.additionalLanguageCount??0,heritageExtra=heritageSource?.extraLanguageCount??0;
- const maximum=Math.max(0,Math.floor(Number.isFinite(int)?int:0))+extra+heritageExtra;
- const additional=(source?.additionalLanguages??[]).map(displayLanguage);
- const optionPool=[...(extra>0||heritageExtra>0?[...commonLanguages,...additional]:additional),...(versatileHeritage(heritage)?.extraLanguages??[])];
- const options=[...new Set(optionPool)].filter(n=>!base.some(b=>key(b)===key(n))).sort();
+ const ordinaryMaximum=Math.max(0,Math.floor(Number.isFinite(int)?int:0))+extra+heritageExtra;
+ const multilingual=Math.max(0,Math.floor(context.multilingual??0));
+ const maximum=ordinaryMaximum+multilingual;
+ const owned=new Set(base.map(languageIdentity));
+ const ordinary=distinct([...COMMON_LANGUAGES,...(source?.additionalLanguages??[]).map(displayLanguage),...(versatileHeritage(heritage)?.extraLanguages??[]),...culturalLanguageOptions(context.access)]).filter(n=>!owned.has(languageIdentity(n)));
+ const ordinaryKeys=new Set(ordinary.map(languageIdentity));
+ const options=distinct([...ordinary,...(multilingual?UNCOMMON_LANGUAGE_CHOICES:[])]).filter(n=>!owned.has(languageIdentity(n))).sort();
  const selected:string[]=[];
+ let featOnlyUsed=0;
  for(const choice of choices){
   if(selected.length>=maximum)break;
-  const option=options.find(o=>key(o)===key(choice));
-  if(option&&!selected.includes(option))selected.push(option);
+  const id=languageIdentity(choice),option=options.find(o=>languageIdentity(o)===id);
+  if(!option||selected.includes(option))continue;
+  if(!ordinaryKeys.has(id)){if(featOnlyUsed>=multilingual)continue;featOnlyUsed++;}
+  selected.push(option);
  }
- return {base,options,maximum,selected,languages:[...base,...selected],complete:selected.length===Math.min(maximum,options.length)};
+ const selectable=options.filter(n=>selected.includes(n)||selected.length<maximum&&(ordinaryKeys.has(languageIdentity(n))||featOnlyUsed<multilingual));
+ const attainable=Math.min(maximum,options.length,ordinary.length+multilingual);
+ return {base,options,maximum,ordinaryMaximum,multilingual,selected,selectable,languages:[...base,...selected],complete:selected.length===attainable};
 }
 
-/** A full Intelligence boost can add any common language; preserve the
- * ancestry/heritage's existing additional options and already-known languages.
- * Campaign-specific uncommon access must be supplied by the owning rules. */
-export function advancementLanguageOptions(ancestry:string,heritage:string,known:readonly string[]):string[]{
- const plan=ancestryLanguagePlan(ancestry,heritage,0);
- const owned=new Set([...known,...plan.base].map(key));
- return [...new Map([...commonLanguages,...plan.options].filter(n=>!owned.has(key(n))).map(n=>[key(n),n])).values()].sort();
+/** Intelligence increases use the same ordinary language access as creation.
+ * Multilingual access does not carry over to an unrelated intelligence pick. */
+export function advancementLanguageOptions(ancestry:string,heritage:string,known:readonly string[],access:readonly string[]=[]):string[]{
+ const plan=ancestryLanguagePlan(ancestry,heritage,0,[],{access});
+ const owned=new Set([...known,...plan.base].map(languageIdentity));
+ return plan.options.filter(n=>!owned.has(languageIdentity(n)));
 }

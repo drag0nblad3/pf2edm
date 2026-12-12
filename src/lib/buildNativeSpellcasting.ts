@@ -1,3 +1,4 @@
+import {magicalScholasticsCaster} from './rules/spellcasting/archetypeInnateCantrips';
 import {remasteredMagusSlotCapacity,magusStudiousBookGrants} from './rules/spellcasting/magusSpellcasting';
 import {necromancerGraveSpells,necromancerFocusCapacity} from './necromancerGraveSpells';
 import {buildAnimistPrepared,apparitionSpellPool,primaryVessel,animistFocusCapacity} from './animistApparitions';
@@ -194,6 +195,13 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
   for (const fs of classFocusSpells) {
     focusSpells.push(resolveSpellEntry(fs, Math.ceil(lvl / 2), tradition ?? 'focus', lvl, true));
   }
+  if(cls.name==='Monk'&&draft.monkQiSpell&&['Qi Rush','Inner Upheaval'].includes(draft.monkQiSpell)&&feats.some(f=>canonicalFeatName(f.name)==='qi spells'&&!!f.slot&&f.level<=lvl)){
+    const spell=resolveSpellEntry(draft.monkQiSpell,1,'divine',lvl,true);
+    if(spell.isFocus&&spell.ruleStatus!=='custom'){
+      focusSpells.push(spell);
+      spellcasters.push({castingSource:'focus',name:'Qi Spells (Divine)',tradition:'divine',castingType:'prepared',ability:'wis',proficiencyRank:2,attackBonus:mods.wis+lvl+2,spellDC:10+mods.wis+lvl+2,slotsMax:{},slotsUsed:{},spells:[],preparedCantrips:[]});
+    }
+  }
   // Boost Eidolon is a link cantrip: a focus spell that costs no Focus Points.
   if (cls.name === 'Summoner') focusSpells.push(resolveSpellEntry(SUMMONER_LINK_CANTRIP, 0, tradition ?? 'focus', lvl, true));
 
@@ -249,6 +257,9 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
   }
 
   const focusPool = cls.name==='Necromancer'?necromancerFocusCapacity(focusSpells):cls.name==='Animist'&&focusSpells.length?animistFocusCapacity(feats,draft.animistApparitions??[],lvl,focusSpells.length):(order||cls.name==='Ranger'||cls.name==='Oracle') ? Math.min(3,focusSpells.length) : focusSpells.length > 0 ? 1 : 0;
+
+  const scholastics=magicalScholasticsCaster(feats,lvl,mods.cha,tradition?spellProf:2);
+  if(scholastics)spellcasters.push(scholastics);
 
   // Remaster: one proficiency for spell attacks/DCs, but each entry retains
   // its own attribute and spell slots. All of these ranks are native facts.
