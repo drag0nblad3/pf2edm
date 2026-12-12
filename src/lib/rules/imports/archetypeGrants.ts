@@ -14,7 +14,10 @@ const pathfinderAgent={id:'feats:QnB5ArlO4wlRXQ2E',name:'Pathfinder Agent Dedica
 const lastwall={id:'feats:bWYnjNa2RknMoibg',name:'Lastwall Sentry Dedication',level:2};
 const undeadSlayer={id:'feats:pPA2YF6Dal0PClWA',name:'Undead Slayer Dedication',level:2};
 const privateer={id:'feats:VKpPMt0W3eVGnjB3',name:'Undersea Privateer Dedication',level:2};
+const pirate={id:'feats:l1eCHNahsBb7rUkT',name:'Pirate Dedication',level:2};
 const grants={
+ pirateWeapons:{root:pirate,feat:{id:'feats:i86JRWsFRpfEJnZP',name:'Pirate Combat Training',level:4}},
+ ropeRunner:{root:pirate,feat:{id:'feats:wpqKltAoJjRQgWow',name:'Rope Runner',level:4}},
  trainedSwimmer:{root:privateer,feat:{id:'feats:w7qyBwVzAAL1ORDd',name:'Trained Swimmer',level:4}},
  fastSwimmer:{root:privateer,feat:{id:'feats:JyXNe9gV7LVHIjxz',name:'Fast Swimmer',level:4}},
  clingingClimber:{root:{id:'feats:I5hzE0XT2BsjatS3',name:'Vampire Dedication',level:2},feat:{id:'feats:RL4GrJ2vTrdJuzW1',name:'Clinging Climber',level:4}},

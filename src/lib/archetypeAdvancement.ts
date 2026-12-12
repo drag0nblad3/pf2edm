@@ -39,6 +39,7 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
    if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'bullyingStaff'))return;
  }
  const sourceBoundFollowups={
+  'feats:wpqKltAoJjRQgWow':'ropeRunner',
   'feats:w7qyBwVzAAL1ORDd':'trainedSwimmer',
   'feats:JyXNe9gV7LVHIjxz':'fastSwimmer',
   'feats:RL4GrJ2vTrdJuzW1':'clingingClimber',
@@ -52,6 +53,7 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
  const followup=feat.sourceId&&sourceBoundFollowups[feat.sourceId as keyof typeof sourceBoundFollowups];
  if(followup){
    if(followup==='fastSwimmer'&&!permanentPcSwimSpeed({side:'pc',level:pc.level,feats:pc.feats,sourceCharacterId:pc.id,playerAncestry:pc.ancestry,playerHeritage:pc.heritage}))return;
+   if(followup==='ropeRunner'&&((pc.skills.athletics?.profRank??0)<2||(pc.skills.acrobatics?.profRank??0)<2))return;
    if(followup==='clingingClimber'&&(pc.skills.athletics?.profRank??0)<2)return;
    const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
    if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},followup))return;
@@ -112,6 +114,7 @@ function weaponDedicationGrant(feat:CompendiumFeat){
  if(isDniFeat(feat.n,feat.sourceId))return;
  if(feat.n==='Archer Dedication'&&feat.sourceId==='feats:4QFElZoWjg1X0vsg')return 'archerWeapons' as const;
  if(feat.n==='Performative Weapons Training'&&feat.sourceId==='feats:SOG0yVNtiDsaNbIO')return 'performativeWeapons' as const;
+ if(feat.n==='Pirate Combat Training'&&feat.sourceId==='feats:i86JRWsFRpfEJnZP')return 'pirateWeapons' as const;
  if(feat.n==='Mauler Dedication'&&feat.sourceId==='feats:AimSmPyiMhJZVZRq')return 'maulerWeapons' as const;
 }
 export function reviewedWeaponDedication(feat:CompendiumFeat){
@@ -123,7 +126,7 @@ function canAcquireArchetypeWeapon(pc:CharacterSheet,feat:CompendiumFeat){
  const preview={...pc,side:'pc' as const,feats:[...pc.feats,candidate]};
  const grant=weaponDedicationGrant(feat)??'vikingWeapons';
  if(grant==='maulerWeapons'&&pc.attributes.str<2)return false;
- return pc.source==='builder'&&!pc.feats.some(f=>/dedication$|weapon proficiency/i.test(f.name)&&((grant==='vikingWeapons'&&f.publishedFeatSourceId==='feats:JuEUNrvsxOYdXeYL'||grant==='performativeWeapons'&&f.publishedFeatSourceId==='feats:Dm0YMEvSY0qg0jA0')?false:true))&&!!ownedArchetypeGrant(preview,grant);
+ return pc.source==='builder'&&!pc.feats.some(f=>/dedication$|weapon proficiency/i.test(f.name)&&((grant==='vikingWeapons'&&f.publishedFeatSourceId==='feats:JuEUNrvsxOYdXeYL'||grant==='performativeWeapons'&&f.publishedFeatSourceId==='feats:Dm0YMEvSY0qg0jA0'||grant==='pirateWeapons'&&f.publishedFeatSourceId==='feats:l1eCHNahsBb7rUkT')?false:true))&&!!ownedArchetypeGrant(preview,grant);
 }
 
 /** Apply the new proficiency baseline only; never rebuild owned equipment

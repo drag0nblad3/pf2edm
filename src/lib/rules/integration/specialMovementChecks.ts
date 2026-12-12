@@ -1,3 +1,4 @@
+import {ropeRunnerDegreeAdjustments} from '../exploration/skillOutcomeRules';
 import {staffAcrobatJumpModifiers} from './staffAcrobat';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {constructClimbSpeed} from './constructCompanion';
@@ -10,7 +11,7 @@ import type {EffectInvocation} from '../core/effectRegistry';
 import type {MovementPath,MovementPoint} from './movementWindows';
 import type {GroundGeometry} from './groundMovement';
 import {movementMode} from './basicCombatRegistry';
-import {dieRollerFromRandom,evaluateCheckDegree} from '../resolution/checks';
+import {applyDegreeAdjustments,dieRollerFromRandom,evaluateCheckDegree} from '../resolution/checks';
 import {resolveCombatSkillCheck,getEffectiveSave,getEffectiveAC,resolveCombatPerceptionDC} from '../combat/statistics';
 import {getTargetVisibilityState} from '../combat/visibility';
 import {footprintsOverlap,canTransitCreature} from '../combat/gridGeometry';
@@ -66,7 +67,7 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  const natural=fixed?10:dieRollerFromRandom(random)(20);
  const total=fixed?.total??natural+selected.total;
  const rolled=fixed?.degree??evaluateCheckDegree(natural,total,dc);
- const degree=climb?heritageAthleticsDegree(actor,'climb',rolled):rolled;
+ const degree=climb?applyDegreeAdjustments(heritageAthleticsDegree(actor,'climb',rolled),ropeRunnerDegreeAdjustments(actor,action,selected.skill)).degree:rolled;
  const id='step-check:'+index;
  const change=mutation(i,id,'movement.skill-result',{degree,assured,swash,...(tumble?{targetId:foe!.id}:{})});
  const resolved=result([change],[checkEvent(i,id+':event',{kind:'movement-skill',label:tumble?'Tumble Through':'Climb',skill:selected.skill,degree,total,dc,natural,assured,square:to.x+','+to.y})],!success(degree));

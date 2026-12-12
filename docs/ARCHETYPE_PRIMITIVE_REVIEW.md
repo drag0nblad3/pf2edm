@@ -64,3 +64,8 @@ Use [native factories](https://github.com/drag0nblad3/pf2edm/blob/automation-rep
 | Scrollmaster Dedication `feats:uhfZtjbfJ8pZIWrF`<br>Spellmaster Dedication `feats:vuApM8xHOZs4o6oS`<br>Swordmaster Dedication `feats:SHpVHkPxtQggD9Cf` | Level 6 only. Store prominent discovered facts for 24-hour recall, +2 circumstance for earlier details and expert Reports improvement to +4. Support daily wayfinder reselection and the improved first qualifying Deft Cooperation benefit after critical Aid. Preserve the existing Identify Magic and Disarm bonuses. |
 
 **Boundary** — Keep explicit access requirements, typed facts, timers and authored choices. Leave open-ended judgment about motives, moral compliance and improvised world knowledge outside automatic adjudication. Do not count a missing input as success, promote a manual card to executable, or exclude a whole archetype because one clause needs authored context.
+
+
+## Active-game scope
+
+Continue only for dedications explicitly registered in `src/data/archetypes/dedications.ts` (including `GENERAL_DEDICATIONS`). A compendium import alone does not count as enabled content. Do not extend additional, unregistered archetypes without an explicit request. Pirate Combat Training: published weapon familiarity and level-5 critical specialization reuse the existing weapon rank/critical consumers; the selectable Combat Climber/Underwater Marauder grant still needs acquisition choice settlement. Rope Runner: check degree improvement uses the shared check outcome primitive in ordinary Climb and authored Balance/Climb checks; rope-specific speed and off-guard protection still require explicit surface evidence.
