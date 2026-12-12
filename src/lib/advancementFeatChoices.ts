@@ -11,6 +11,7 @@ import { fitsRestrictedSkill, isSkillSlotFeat, skillFeatSlots } from './generalF
 import { listCompendiumFeats, normalizeRulesName, lookupArchivedFeatMechanics, type CompendiumFeat } from './pf2eRulesCompendium';
 import { classifyImportedFeat } from './pf2eCompendium';
 import {applyHigherAncestryBonusAcquisition} from './higherAncestryBonusGrants';
+import {applyRankedAncestryInnateAcquisition} from './ancestryFeatMagic';
 import { ownedMaximumHpDelta } from './rules/imports/ownedVitalityRuntime';
 import { advancementParameterKind, advancementParameterOptions, validateAdvancementParameter, applyAdvancementParameter } from './advancementFeatParameters';
 import { checkFeatEligibility, contextFromCharacter, featKind, canonicalFeatName } from './rulesFilter';
@@ -232,7 +233,8 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
     const fistProjected=weaponProjected&&applyMartialArtistAcquisition(character,weaponProjected,feat);
     const armorProjected=fistProjected&&applySentinelAcquisition(character,fistProjected,feat);
     const loreProjected=armorProjected&&applyArchetypeLoreAcquisition(character,armorProjected,feat);
-    const next=loreProjected&& (feat.sourceId==='feats:AuIE19F9rY3YvXf6'?acquireMagicalScholastics(loreProjected):loreProjected);
+    const ancestryProjected=loreProjected&&applyRankedAncestryInnateAcquisition(loreProjected,record);
+    const next=ancestryProjected&& (feat.sourceId==='feats:AuIE19F9rY3YvXf6'?acquireMagicalScholastics(ancestryProjected):ancestryProjected);
     if(!next)return {ok:false,reason:'Feat acquisition effect unresolved'};
     const hp=ownedMaximumHpDelta(character,next,true);
     const projected={...next,maxHp:next.maxHp+hp,currentHp:next.currentHp<=0?0:Math.min(next.maxHp+hp,next.currentHp+hp)};
