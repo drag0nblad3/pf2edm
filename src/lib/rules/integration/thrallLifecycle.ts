@@ -9,7 +9,8 @@ import {isValidEffectDuration,type DurationEvent,type EffectDuration} from '../e
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {roundUseIssue,spendRoundUse,type AbilityClock} from './abilityResources';
 import {planOwnedEncounterEntities,advanceOwnedEncounterEntities} from './ownedEncounterEntities';
-import {CONSUME_THRALL} from './dailyOwnedResources';
+import {CONSUME_THRALL,spendCombatDailyOwnedResource} from './dailyOwnedResources';
+import {combatActionRestrictions} from './combatConditionProjection';
 import {isRecord} from '../core/predicates';
 
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
@@ -234,3 +235,15 @@ export function readThrallChoice(id:string,raw:unknown):ThrallChoice|undefined{
  }
 }
 
+
+/** Free action, daily acquisition debit and exact owned destruction commit together. */
+export function planConsumeThrall(state:ThrallSnapshot,ownerId:string,thrallId:string,encounterId:string,tiles:Map<string,GridTile>){
+ const owner=state.combatants.find(c=>c.id===ownerId);
+ if(!owner||cannotAct(owner)||!thrallProfile(owner)||owner.focusPointsCurrent!==0||!Number.isSafeInteger(owner.focusPointsMax)||owner.focusPointsMax!<1||owner.daily?.graveFocusRestricted||
+  combatActionRestrictions(owner,{id:CONSUME_THRALL,traits:['concentrate','necromancer','occult']}).length||!planThrallSacrifice(state,ownerId,thrallId,encounterId,tiles))return;
+ const daily=spendCombatDailyOwnedResource(owner,CONSUME_THRALL,'consume-thrall',1);
+ if(!daily)return;
+ const destroyed=settleThrallDestruction(state,[thrallId],encounterId);
+ if(!destroyed)return;
+ return {...destroyed,combatants:destroyed.combatants.map(c=>c.id===ownerId?{...c,focusPointsCurrent:1,daily:{...daily,graveFocusRestricted:true as const}}:c)};
+}
