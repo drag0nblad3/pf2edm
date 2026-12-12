@@ -52,10 +52,10 @@ const energyResistanceChoices=[
  {feat:'Magical Resistance',sourceId:'feats:xoB4RDYkdAALt0U4',trait:'automaton',options:['cold','electricity','sonic']},
 ] as const;
 type ResistanceOwner=Pick<CharacterSheet,'ancestry'|'heritage'|'level'|'feats'>;
-export function chosenAncestryResistanceSource(feat:{n:string;sourceId?:string;rm?:boolean}){
+export function chosenAncestryResistanceSource(feat:{n:string;sourceId?:string;rm?:number}){
  return feat.rm?energyResistanceChoices.find(r=>r.sourceId===feat.sourceId&&r.feat===feat.n):undefined;
 }
-export function ancestryResistanceOptions(pc:ResistanceOwner,feat:{n:string;sourceId?:string;rm?:boolean}):string[]{
+export function ancestryResistanceOptions(pc:ResistanceOwner,feat:{n:string;sourceId?:string;rm?:number}):string[]{
  const row=chosenAncestryResistanceSource(feat);
  if(!row||pc.level<5||!matchesAncestryFeat([row.trait],pc.ancestry,pc.heritage)||pc.feats.some(f=>f.publishedFeatSourceId===row.sourceId||f.sourceLink?.documentId===row.sourceId))return [];
  return [...row.options];
