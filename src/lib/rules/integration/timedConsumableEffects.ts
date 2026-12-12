@@ -16,7 +16,7 @@ import {definitions} from './timedConsumableDefinitions';
 export function healingDoseEffect(item:ConsumableItem){
  const source=item.equipmentSourceId;
  const def=source&&Object.hasOwn(definitions,source)?definitions[source]:undefined;
- return def?.formula&&item.category==='elixir'&&item.healFormula?.replace(/\s/g,'')===def.formula?def:undefined;
+ return def?.formula&&item.category===(def.category??'elixir')&&item.healFormula?.replace(/\s/g,'')===def.formula?def:undefined;
 }
 export function preventiveDoseEffect(item:ConsumableItem){
  const id=item.equipmentSourceId,def=id&&Object.hasOwn(definitions,id)?definitions[id]:undefined;
@@ -234,6 +234,10 @@ export function timedPersistentDamageResistance(conditions:readonly ConditionIns
 
 /** A dose grants the same no-run-up Long Jump option as Quick Jump without
  * requiring training or granting the feat. Vertical High Jump remains manual. */
+/** Duplicate doses do not stack their identical recovery benefit. */
+export function timedConsumableRecoveryDCDecrease(conditions:readonly ConditionInstance[]):number{
+ return Math.max(0,...conditions.map(c=>reviewedGrant(c)?.recoveryDCDecrease??0));
+}
 export function timedConsumableJumpActivity(conditions:readonly ConditionInstance[]):boolean{
  return conditions.some(c=>reviewedGrant(c)?.leaper===true);
 }

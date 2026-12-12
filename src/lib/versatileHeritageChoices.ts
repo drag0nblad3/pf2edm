@@ -1,9 +1,10 @@
 import exemplars from '../data/characterBuilder/draconicExemplars.json';
 import {ancestryIdentity} from './ancestryFeatSlots';
+import {ownedNaturalAttackChoices,ownedFixedAncestrySource} from './ancestryAcquisition';
 import type {ImportedFeat,Combatant} from '../types/pf2e';
 // Source: heritages:cbbXIV4QBred4lM5 / rule:0. Exact selected values only.
 export const DRACONIC_EXEMPLARS=exemplars;
-export interface VersatileChoices {exemplar?:string;resistance?:string;draconicAspect?:string;bestialManifestation?:string;inherentAnimal?:string;elfAtavism?:string}
+export interface VersatileChoices {exemplar?:string;resistance?:string;draconicAspect?:string;bestialManifestation?:string;inherentAnimal?:string;elfAtavism?:string;morphicDamage?:string;automatonArmament?:string;firstWorldArmaments?:string;iruxiArmaments?:string}
 export const ELF_ATAVISM_OPTIONS=['Cavern Elf','Arctic Elf','Desert Elf','Seer Elf','Whisper Elf'] as const;
 export const VERSATILE_ATTACKS={
  'Draconic Aspect':[{name:'Claw',die:4,type:'slashing',traits:['agile','finesse','unarmed']},{name:'Jaws',die:6,type:'piercing',traits:['forceful','unarmed']},{name:'Tail',die:6,type:'bludgeoning',traits:['sweep','trip','unarmed']}],
@@ -37,6 +38,14 @@ export function resolveVersatileChoices(heritage:string,feats:readonly ImportedF
  if(h==='beastkin'){
   const animal=choices?.inherentAnimal?.trim().replace(/\s+/g,' ');
   if(animal&&animal.length<=80)out.inherentAnimal=animal;else issues.push('Choose the Beastkin inherent animal.');
+ }
+ for(const row of ownedNaturalAttackChoices(feats,20)){
+  const pick=row.options.find(o=>o.name===choices?.[row.key]);
+  if(pick)out[row.key]=pick.name;else issues.push('Choose the '+row.feat+' attack.');
+ }
+ if(h==='born of item'&&ownedFixedAncestrySource(feats,20,{feat:'Morphic Strike',sourceId:'feats:6lMKIvO6McMW0FBJ'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')){
+  if(choices?.morphicDamage==='bludgeoning'||choices?.morphicDamage==='slashing')out.morphicDamage=choices.morphicDamage;
+  else issues.push('Choose the Morphic Strike damage type.');
  }
  return {choices:out,issues};
 }
