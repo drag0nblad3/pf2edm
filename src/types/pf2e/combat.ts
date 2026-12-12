@@ -47,6 +47,7 @@ export type ConditionName =
   | 'Persistent Damage'
   | 'Shield Raised'
   | 'Spirit Trance' | 'Spirit Trance Recovery' | 'Invoke Offense'
+  | 'Deft Cooperation'
   | 'Tunnel Wall'
   | 'Tenacious Stance Recovery'
   | 'Repel Ambient Magic'
@@ -207,6 +208,7 @@ export interface ConditionInstance {
   compositionExtended?: true;
   /** The specific skill chosen for Uplifting Overture's prepared Aid. */
   aidSkill?: SkillKey;
+  cooperationTask?: {action:string;skill:SkillKey;waiting:boolean};
   hymnRoundsRemaining?:number;
   hymnSustainedThisTurn?:boolean;
   /** Source-owned statistic contributions that expire with this physical hold. */

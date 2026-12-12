@@ -1,3 +1,4 @@
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {armedDefenseModifiers} from './armedDefense';
 import {commonerMobModifiers,elementalResonanceModifiers} from './lowLevelMonsterPassives';
 import {springTrapActive} from './gunslingerInitiativeDeeds';
@@ -297,7 +298,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  }
  const aid=mode==='ordinary'&&instance.actionId===STRIKE?planPreparedAid(readState,attacker,()=>roll(20)):undefined;
  if(aid){
-   append('strike.prepared-aid',aid.aider.id,{helpedId:attacker.id});
+   append('strike.prepared-aid',aid.aider.id,{helpedId:attacker.id,...(target.side!==attacker.side&&ownedArchetypeGrant(aid.aider,'deftCooperation')?{targetId,natural:aid.natural}:{})});
    events.push({...event(instance,'check.after',attacker.id,{kind:'aid',degree:aid.degree,value:aid.value,natural:aid.natural,detail:aid.detail,label:aid.label}),id:instance.id+':prepared-aid',actorId:aid.aider.id,actionId:'basic:aid'});
  }
  const map=mode==='reaction'&&geometry.turnOwnerId!==attacker.id?0:options.mapOverride??attacker.attacksThisTurn;

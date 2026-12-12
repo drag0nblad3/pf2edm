@@ -8,7 +8,7 @@ import {settleTauntedHostileAction,applyGuardianRedirectChange} from './guardian
 import {consumeSuccessfulStrikeRiders} from '../imports/strikeDamageRiders';
 import {STRIKE_AFFLICTION,applyStrikeAfflictionChange} from './strikeAffliction';
 import {PAIRED_RECHARGE,applyPairedRecharge} from './pairedActivityRecharge';
-import {settlePreparedAid} from './preparedAid';
+import {planPreparedAid,settlePreparedAid} from './preparedAid';
 import {applyPhaseFamiliarReactionChange} from './witchHexEffects';
 import {consumeMagicShieldBlock,magicShieldHardnessFor} from './magicShieldBlock';
 import {SOURCE_IMMUNITY_EFFECT,applySourceImmunity} from './combatSourceImmunity';
@@ -181,7 +181,16 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  }
  if(change.type==='strike.prepared-aid'){
    if(typeof d.helpedId!=='string')throw Error('Invalid Aid recipient');
-   const next=settlePreparedAid(state,d.helpedId,change.entityId);
+   let outcome;
+   if(d.targetId!==undefined){
+     const helped=state.find(c=>c.id===d.helpedId),target=state.find(c=>c.id===d.targetId);
+     const natural=d.natural;
+     if(!helped||!target||helped.side===target.side||typeof natural!=='number'||!Number.isInteger(natural)||natural<1||natural>20)throw Error('Invalid Aid evidence');
+     const plan=planPreparedAid(state,helped,()=>natural);
+     if(!plan||plan.aider.id!==change.entityId)throw Error('Invalid Aid source');
+     outcome={degree:plan.degree,task:{targetId:target.id,action:'strike'}};
+   }
+   const next=settlePreparedAid(state,d.helpedId,change.entityId,undefined,outcome);
    if(!next)throw Error('Prepared Aid unavailable');
    return next;
  }

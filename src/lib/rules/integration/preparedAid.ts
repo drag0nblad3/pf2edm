@@ -1,3 +1,4 @@
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import type {Combatant,SkillKey} from '../../../types/pf2e';
 import {cannotAct,hasCondition,resolveCombatSkillCheck,statusPenalty} from '../../combatEngine';
 import {degreeLabel,evaluateDegreeOfSuccess} from '../../pf2eRules';
@@ -46,13 +47,27 @@ export function planPreparedAid(state:readonly Combatant[],helped:Combatant,roll
  const detail='Aids '+helped.name+': '+(fixed?'Assurance '+fixed.total+' vs DC 15':natural===null?'Legendary Performance':(natural+mod)+' vs DC 15')+' → '+degreeLabel(degree)+' ('+(value>=0?'+':'')+value+' circumstance).';
  return {aider,degree,value,natural,detail,label:overture?'Uplifting Overture · Aid ↺':'Aid ↺'};
 }
+export type AidTask={targetId:string;action:string};
+type AidOutcome={task:AidTask;degree:string};
+/** Only exact creature-targeted checks can be matched again. A generic skill
+ * name cannot establish that two actions address the same task. */
+function reward(a:Combatant,skill?:SkillKey,outcome?:AidOutcome):Combatant{
+ if(!outcome||!['success','criticalSuccess'].includes(outcome.degree)||!ownedArchetypeGrant(a,'deftCooperation'))return a;
+ const {targetId,action}=outcome.task;
+ if(!targetId||!action||(!skill&&action!=='strike'))return a;
+ const applicationId=JSON.stringify(['deft',targetId,action,skill]);
+ const conditions=a.conditions.filter(c=>c.name!=='Deft Cooperation'||c.applicationId!==applicationId);
+ conditions.push({name:'Deft Cooperation',vsId:targetId,sourceId:a.id,applicationId,expiresOnId:a.id,expiresAt:'end',durationRounds:1,
+   ...(skill?{cooperationTask:{action,skill,waiting:true}}:{})});
+ return {...a,conditions};
+}
 /** One reaction payment and preparation consumption, independent of UI or RNG. */
-export function settlePreparedAid(state:readonly Combatant[],helpedId:string,aiderId:string,skill?:SkillKey):Combatant[]|undefined{
+export function settlePreparedAid(state:readonly Combatant[],helpedId:string,aiderId:string,skill?:SkillKey,outcome?:AidOutcome):Combatant[]|undefined{
  const aider=state.find(c=>c.id===aiderId),helped=state.find(c=>c.id===helpedId);
  if(!aider||!helped||!eligible(aider,helped,skill))return;
  const overture=overtureForSkill(aider,helpedId,skill);
- return state.map(c=>c.id===aiderId?{...spendCombatReaction(c),
+ return state.map(c=>c.id===aiderId?reward({...spendCombatReaction(c),
   preparedAidForId:overture?c.preparedAidForId:undefined,
   preparedAidAssuranceSkill:overture?c.preparedAidAssuranceSkill:undefined,
-  conditions:overture?c.conditions.filter(k=>k.name!=='Uplifting Overture'||k.sourceId!==c.id):c.conditions}:c);
+  conditions:overture?c.conditions.filter(k=>k.name!=='Uplifting Overture'||k.sourceId!==c.id):c.conditions},skill,outcome):c);
 }

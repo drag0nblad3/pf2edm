@@ -22,6 +22,8 @@ Overwhelming Combination uses the native fist and held weapon in either order wi
 
 Remember Your Training is a once-daily option on rolled Recall Knowledge checks with verified sight. Thorough Reports retains successful identifications from combat, Investigate and Thoughtful Reload. It snapshots prior compendium creature IDs at encounter start for the circumstance bonus and extra fact. Unlinked custom creatures still need stable type IDs.
 
+Deft Cooperation binds successful prepared Aid to attacks against the same foe or the same targeted skill and action on the next turn. AC Aid and non-creature tasks need separate trigger data. Watch and Learn duplicates the level proficiency already supplied by its required Agent dedication on supported untrained checks. A regression verifies the total and unchanged rank. No redundant reaction prompt is installed.
+
 The shared archetype check modifier collector now binds Dragon Disciple to sleep and paralysis effect traits or explicit Paralyzed outcomes, and Tricksterbane Oath to Recall Knowledge against a shapechanger trait. Both feed the existing circumstance stack. Quick Study uses the same temporary Lore projection in combat and exploration. Subject eligibility still requires player confirmation. Disguise detection and polymorph counteraction remain separate tasks.
 
 ## Execution contract

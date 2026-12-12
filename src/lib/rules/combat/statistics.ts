@@ -1,6 +1,6 @@
 import {TUNNEL_WALL,tenaciousActive} from '../integration/fighterStances';
 import {inSpiritTrance} from '../integration/spiritTrance';
-import {archetypeCheckModifiers,ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {cooperationModifiers,archetypeCheckModifiers,ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {deadweightManeuverModifiers,deadweightSaveModifiers,type MovementSaveContext} from '../integration/deadweightMutagenRules';
 import {stagedEquipmentArmorClass} from '../integration/stagedEquipmentModifiers';
 import {sereneWillModifiers,sereneSaveDegree} from '../integration/sereneMutagenRules';
@@ -233,6 +233,7 @@ export function getEffectiveAttackBonus(
     ...combatConditionCandidates(attacker,weapon.isRanged?'attack-ranged':'attack-melee',alternate?.attribute??opts?.attackAttributeOverride??weaponConditionAttribute(weapon),target?.id),
     ...combatStatusCandidates(attacker,'attack'),
     ...liveCompiledModifiers(attacker,'attack',undefined,opts?.effectClock),
+    ...cooperationModifiers(attacker,target?.id),
     ...monsterHunterCandidates(attacker,'Monster Hunter',target?.id),
     ...oracleCurseAttackModifiers(attacker,weapon.isRanged),
     ...(opts?.extraModifiers??[]),
@@ -363,9 +364,9 @@ export function strikeLethality(weapon:Pick<WeaponAttack,'traits'>,requested?:bo
  * rolled Intimidation Demoralize check receives the ancestry modifier. Fixed
  * Assurance totals are settled separately by the caller. */
 export function resolveTargetedCombatSkillCheck(
- actor:Combatant,skill:SkillKey,target:Pick<Combatant,'level'>,kind:string,
+ actor:Combatant,skill:SkillKey,target:Pick<Combatant,'level'>&{id?:string},kind:string,
  extra:readonly NumericModifier[]=[]
 ){
  const bonus=kind==='demoralize'&&skill==='intimidation'?dragonsPresenceDemoralizeModifier(actor,target):undefined;
- return resolveCombatSkillCheck(actor,skill,[...extra,...(bonus?[bonus]:[])],'rolled-skill',kind);
+ return resolveCombatSkillCheck(actor,skill,[...extra,...cooperationModifiers(actor,target.id,kind,skill),...(bonus?[bonus]:[])],'rolled-skill',kind);
 }

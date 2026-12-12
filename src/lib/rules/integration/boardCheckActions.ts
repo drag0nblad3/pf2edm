@@ -1,4 +1,4 @@
-import {planPreparedAid,settlePreparedAid} from './preparedAid';
+import {planPreparedAid,settlePreparedAid,type AidTask} from './preparedAid';
 export {AID_ASSURANCE_SKILLS,preparedAidAssurance} from './preparedAid';
 import type { Combatant, CombatLogEntry, DegreeOfSuccess, PendingHeroReroll, SkillKey } from '../../../types/pf2e';
 import {ancestryLuckOptions,selectAncestryLuckRoll,spendAncestryDailyUse,type LuckContext,type AncestryLuckName} from '../../ancestryReactions';
@@ -93,12 +93,12 @@ export function createBoardCheckActions({ combatants, setCombatants, setPendingH
 
   // React state setters are asynchronous; one resolver snapshot must not spend the same reaction twice.
   const aidSpent=new Set<string>();
-  const resolvePreparedAid = (helped: Combatant, skill?: SkillKey): { value: number; aiderName?: string } => {
+  const resolvePreparedAid = (helped: Combatant, skill?: SkillKey,task?:AidTask): { value: number; aiderName?: string } => {
     const plan=planPreparedAid(combatants,helped,rollD20,skill,aidSpent);
     if(!plan)return {value:0};
     const {aider,value,degree,detail,label}=plan;
     aidSpent.add(aider.id);
-    setCombatants(prev=>settlePreparedAid(prev,helped.id,aider.id,skill)??prev);
+    setCombatants(prev=>settlePreparedAid(prev,helped.id,aider.id,skill,task?{task,degree}:undefined)??prev);
     pushLog({actorName:aider.name,side:aider.side,action:label,detail,degree});
     return {value,aiderName:aider.name};
   };

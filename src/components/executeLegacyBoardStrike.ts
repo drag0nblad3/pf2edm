@@ -205,7 +205,7 @@ export function executeLegacyBoardStrike(ports:Ports,
     if (weapon.isRanged && (options?.actionCost ?? 1) > 0) {
       triggerReactiveStrikes(attacker, attacker, 'ranged attack','ranged');
     }
-    const aidRes=resolvePreparedAid(attacker);
+    const aidRes=resolvePreparedAid(attacker,undefined,{targetId:target.id,action:'strike'});
     const atkRes=getEffectiveAttackBonus(attacker,weapon,target,options?.mapOverride,{
       ignoreCircumstancePenalties:hasSureStrike,includeGuidance:true,weaponHistoryTurnId:historyTurn,nonlethal:options?.nonlethal,
       ...(useInt?{attackAttributeOverride:'int' as const}:{}),

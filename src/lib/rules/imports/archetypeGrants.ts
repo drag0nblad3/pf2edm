@@ -1,5 +1,5 @@
 import type {NumericModifier} from '../resolution/modifiers';
-import type {ImportedFeat} from '../../../types/pf2e';
+import type {ImportedFeat,Combatant,SkillKey} from '../../../types/pf2e';
 import links from '../../../data/compendium/feats-source-links.json';
 import {isDniFeat} from '../../compendium/contentDni';
 
@@ -23,6 +23,7 @@ const grants={
  carefulExplorer:{root:pathfinderAgent,feat:{id:'feats:qQh8wnslOagixxD1',name:'Careful Explorer',level:4}},
  environmentalExplorer:{root:pathfinderAgent,feat:{id:'feats:vbHF6HEC9jQorFGl',name:'Environmental Explorer',level:4}},
  spiritualExplorer:{root:pathfinderAgent,feat:{id:'feats:pfBVx5xBfwKd1iVL',name:'Spiritual Explorer',level:4}},
+ deftCooperation:{root:pathfinderAgent,feat:{id:'feats:8pmd9gMl3TamFx3u',name:'Deft Cooperation',level:4}},
  reports:{root:pathfinderAgent,feat:{id:'feats:0Dy8RlFqrzCVOTl4',name:'Thorough Reports',level:4}},
  rememberTraining:{root:pathfinderAgent,feat:{id:'feats:YhclkX1nfyUU8RtO',name:'Remember Your Training',level:4}},
  agent:{feat:pathfinderAgent},
@@ -142,4 +143,12 @@ export function reviewedScoutDedication(feat:{n:string;sourceId?:string}){
 }
 export function ownsScoutDedication(owner:GrantOwner){
  return !!ownedArchetypeGrant({...owner,side:owner.side??'pc'},'scout');
+}
+
+export function cooperationModifiers(a:Combatant,targetId?:string,action?:string,skill?:SkillKey):NumericModifier[]{
+ if(!targetId||!a.conditions.some(c=>c.name==='Deft Cooperation'&&c.vsId===targetId&&c.sourceId===a.id&&
+   c.durationRounds===1&&c.expiresAt==='end'&&c.expiresOnId===a.id&&
+   (c.cooperationTask?!c.cooperationTask.waiting&&c.cooperationTask.action===action&&c.cooperationTask.skill===skill:!action&&!skill)))return [];
+ const source=ownedArchetypeGrant(a,'deftCooperation');
+ return source?[{source:source.feat.name,type:'circumstance',value:1}]:[];
 }
