@@ -1,3 +1,5 @@
+import {withPrimitiveDeathResponse} from './primitiveDeathResponse';
+import type {DeathPlacementGeometry} from './ownedDeathReaction';
 import {sereneSpellDamageFormula,sereneSharedSpellDamage} from './sereneMutagenRules';
 import {independentConstructDamageRecipient} from './constructCompanion';
 import type {Combatant,DegreeOfSuccess,PersistentDamageComponent,ConditionName} from '../../../types/pf2e';
@@ -81,7 +83,7 @@ function policy(v:unknown){
  * into the same outcome gates used by other effects. Independent recipients
  * each settle one packet through the native kernel; shared damage is a
  * separate reviewed batch policy and is not inferred here. */
-export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition|undefined,authorize:Authorize,authorizeEnvironment?:AuthorizeEnvironment):{contract:PrimitiveNativeContract<Combatant[],NativeDamageReview>;mutate:MutationPort<Combatant[]>}{
+export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition|undefined,authorize:Authorize,authorizeEnvironment?:AuthorizeEnvironment,deathGeometry?:DeathPlacementGeometry):{contract:PrimitiveNativeContract<Combatant[],NativeDamageReview>;mutate:MutationPort<Combatant[]>}{
  function target(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource,shared=false){
   const origin=state.find(a=>a.id===originId),recipient=state.find(a=>a.id===recipientId);
   const environmental=source.kind==='hazard';
@@ -149,7 +151,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   const cappedDamage=Math.min(result.damage,recipient.currentHp);
   return {...result,raw,scaled,hpLost,cappedDamage,dice,damageTypes};
  }
- return {contract:{
+ const binding:{contract:PrimitiveNativeContract<Combatant[],NativeDamageReview>;mutate:MutationPort<Combatant[]>}={contract:{
   maxPlanOccurrences:1,fanout:'independent',lifetimeInput:{producerType:'condition.apply'},degreeInput:{producerType:'check.save',outcomes:degrees},
   handler:{type,targetScoped:true,numericInput:true,
    numericOutputs:['damage','hp-lost','capped-damage'],
@@ -209,4 +211,5 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   if(index!==dice.length||r.raw!==d.raw||r.scaled!==d.scaled||r.damage!==d.damage||r.hpDamage!==d.hpDamage||r.hpLost!==d.hpLost||r.cappedDamage!==d.cappedDamage)throw Error('Damage settlement evidence mismatch');
   return r.state;
  }};
+ return deathGeometry?withPrimitiveDeathResponse(binding,deathGeometry):binding;
 }
