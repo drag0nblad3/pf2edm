@@ -1,6 +1,7 @@
 import {commanderSquadLimit,commanderSquadmates as legacyCommanderSquadmates} from '../lib/commanderTactics';
 import {offensiveBoostDailyWeapons} from '../lib/rules/integration/inventorOffensiveBoost';
 import {ownsSkinIkon,skinAttunements} from '../lib/rules/imports/scopedClassRules';
+import {bondedApparition,attuneArchetypeApparition} from '../lib/rules/spellcasting/archetypeAnimist';
 import {animistApparitions,selectPrimaryApparition} from '../lib/animistApparitions';
 import {commanderDrillAvailable,commanderSquadmateLimit,validCommanderDrill,commanderSquadmates} from '../lib/commanderDrill';
 import type {CharacterSheet,DailyResources} from '../types/pf2e';
@@ -24,6 +25,7 @@ interface DailyResourcePorts {
 }
 export function DailyPreparationResources({opts,draft,pc,characters,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio,toggleSquadmate,onAnimistPrimary}:DailyResourcePorts) {
  const boostWeapons=offensiveBoostDailyWeapons(pc);
+ const bonded=bondedApparition(pc);
  return <>
       {boostWeapons.length>0&&<label className="block rounded-lg border border-white/10 p-2.5 text-xs text-[#E5B85C]">Offensive Boost · armor innovation melee weapon
         <select className="block w-full mt-2 rounded bg-[#11141B] text-[#F3F4F6] p-2" disabled={mode!=='daily'} value={daily.inventorBoostWeaponId??''} onChange={e=>updateDaily(d=>({...d,inventorBoostWeaponId:boostWeapons.find(w=>w.id===e.target.value)?.id}))}>

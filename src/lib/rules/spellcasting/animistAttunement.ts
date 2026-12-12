@@ -14,7 +14,7 @@ export function animistApparitionOptions(){
 function owned(owner:Owner,sourceId:string,level:number){
  return owner.feats.some(f=>f.category==='Feature'&&f.publishedFeatSourceId===sourceId&&f.level===level&&f.level<=owner.level);
 }
-function resolveGrant(grant:{name:string;rank:number;sourceId:string|null},level:number,focus=false):SpellEntry|undefined{
+export function resolveTraditionGrant(grant:{name:string;rank:number;sourceId:string|null},level:number,tradition:'arcane'|'divine'|'occult'|'primal',focus=false):SpellEntry|undefined{
  const hit=lookupCompendiumSpell(grant.name);
  if(!grant.sourceId||hit?.sourceId!==grant.sourceId||Boolean(hit.fo)!==focus||hit.r!==grant.rank)return;
  // Apparition grants are explicitly divine for this owner even when the
@@ -22,14 +22,17 @@ function resolveGrant(grant:{name:string;rank:number;sourceId:string|null},level
  // printing through its ordinary legal tradition first; only this
  // source-reviewed acquisition may project it into the apparition pool.
  if(isDniCompendiumSpell(hit))return;
- const ordinary=resolveSpellEntry(grant.name,grant.rank,'divine',level,focus);
+ const ordinary=resolveSpellEntry(grant.name,grant.rank,tradition,level,focus);
  if(ordinary.publishedSpellSourceId===grant.sourceId)return ordinary;
- if(focus||hit.tr.includes('divine'))return;
- const printed=hit.tr.find((t):t is 'arcane'|'occult'|'primal'=>t==='arcane'||t==='occult'||t==='primal');
+ if(focus||hit.tr.includes(tradition))return;
+ const printed=hit.tr.find((t):t is 'arcane'|'divine'|'occult'|'primal'=>t==='arcane'||t==='divine'||t==='occult'||t==='primal');
  if(!printed)return;
  const entry=resolveSpellEntry(grant.name,grant.rank,printed,level,false);
  if(entry.publishedSpellSourceId!==grant.sourceId)return;
- return {...entry,id:ordinary.id,tradition:'divine'};
+ return {...entry,id:ordinary.id,tradition};
+}
+export function resolveApparitionGrant(grant:{name:string;rank:number;sourceId:string|null},level:number,focus=false){
+ return resolveTraditionGrant(grant,level,'divine',focus);
 }
 /** Build the apparition pool independently of the prepared divine pool.
  * Uncommon apparitions require a separate access authority (not yet supported).
@@ -52,11 +55,11 @@ export function projectAnimistAttunement(owner:Owner,selection:AnimistAttunement
  const grants=new Map<string,SpellEntry>();
  for(const record of attuned)for(const grant of record.spells){
    if(grant.rank>Math.ceil(owner.level/2))continue;
-   const entry=resolveGrant(grant,owner.level);
+   const entry=resolveApparitionGrant(grant,owner.level);
    if(!entry)return;
    grants.set(grant.sourceId!,entry);
  }
- const vessel=resolveGrant(primary.vessel,owner.level,true);
+ const vessel=resolveApparitionGrant(primary.vessel,owner.level,true);
  if(!vessel)return;
  const pool:SpellcasterProfile={name:'Animist (Apparition)',castingSource:'class',tradition:'divine',
    castingType:'spontaneous',ability:'wis',proficiencyRank:rank,

@@ -20,7 +20,7 @@ The sections overlap and must not be summed. A registration or implementation is
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
 | Basic combat factory registration names | 49 |
-| Rules modules indexed for reuse review | 723 |
+| Rules modules indexed for reuse review | 733 |
 
 ## Native spell operation bindings
 
@@ -638,6 +638,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/ancestryEquipmentModes.ts](../src/lib/rules/integration/ancestryEquipmentModes.ts)
 - [src/lib/rules/integration/animistAttunementAuthority.ts](../src/lib/rules/integration/animistAttunementAuthority.ts)
 - [src/lib/rules/integration/animistCircle.ts](../src/lib/rules/integration/animistCircle.ts)
+- [src/lib/rules/integration/archetypeThrallAuthority.ts](../src/lib/rules/integration/archetypeThrallAuthority.ts)
 - [src/lib/rules/integration/astralBlink.ts](../src/lib/rules/integration/astralBlink.ts)
 - [src/lib/rules/integration/astralPounce.ts](../src/lib/rules/integration/astralPounce.ts)
 - [src/lib/rules/integration/atomicEffectAction.ts](../src/lib/rules/integration/atomicEffectAction.ts)
@@ -1133,7 +1134,15 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 ### spellcasting
 
 - [src/lib/rules/spellcasting/animistAttunement.ts](../src/lib/rules/spellcasting/animistAttunement.ts)
+- [src/lib/rules/spellcasting/archetypeAnimist.ts](../src/lib/rules/spellcasting/archetypeAnimist.ts)
+- [src/lib/rules/spellcasting/archetypeApparitionAuthority.ts](../src/lib/rules/spellcasting/archetypeApparitionAuthority.ts)
+- [src/lib/rules/spellcasting/archetypeChosenFocus.ts](../src/lib/rules/spellcasting/archetypeChosenFocus.ts)
+- [src/lib/rules/spellcasting/archetypeDedicationAcquisition.ts](../src/lib/rules/spellcasting/archetypeDedicationAcquisition.ts)
+- [src/lib/rules/spellcasting/archetypeFocusGrants.ts](../src/lib/rules/spellcasting/archetypeFocusGrants.ts)
+- [src/lib/rules/spellcasting/archetypeGraveGrants.ts](../src/lib/rules/spellcasting/archetypeGraveGrants.ts)
 - [src/lib/rules/spellcasting/archetypeInnateCantrips.ts](../src/lib/rules/spellcasting/archetypeInnateCantrips.ts)
+- [src/lib/rules/spellcasting/archetypePsychic.ts](../src/lib/rules/spellcasting/archetypePsychic.ts)
+- [src/lib/rules/spellcasting/archetypeRankOneGrants.ts](../src/lib/rules/spellcasting/archetypeRankOneGrants.ts)
 - [src/lib/rules/spellcasting/archetypeSlots.ts](../src/lib/rules/spellcasting/archetypeSlots.ts)
 - [src/lib/rules/spellcasting/bardAcquisition.ts](../src/lib/rules/spellcasting/bardAcquisition.ts)
 - [src/lib/rules/spellcasting/bardPolymath.ts](../src/lib/rules/spellcasting/bardPolymath.ts)
@@ -1150,6 +1159,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/spellcasting/scrollCasting.ts](../src/lib/rules/spellcasting/scrollCasting.ts)
 - [src/lib/rules/spellcasting/sorcererAcquisition.ts](../src/lib/rules/spellcasting/sorcererAcquisition.ts)
 - [src/lib/rules/spellcasting/wizardArcaneBond.ts](../src/lib/rules/spellcasting/wizardArcaneBond.ts)
+- [src/lib/rules/spellcasting/wizardSchoolFocus.ts](../src/lib/rules/spellcasting/wizardSchoolFocus.ts)
 - [src/lib/rules/spellcasting/wizardSpellbook.ts](../src/lib/rules/spellcasting/wizardSpellbook.ts)
 - [src/lib/rules/spellcasting/wizardSpellshape.ts](../src/lib/rules/spellcasting/wizardSpellshape.ts)
 - [src/lib/rules/spellcasting/wizardSubstitution.ts](../src/lib/rules/spellcasting/wizardSubstitution.ts)

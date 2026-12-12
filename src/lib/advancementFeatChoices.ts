@@ -1,3 +1,8 @@
+import {applyArchetypeGraveGrant,isArchetypeGraveGrant} from './rules/spellcasting/archetypeGraveGrants';
+import {applyChosenArchetypeFocusGrant,isChosenArchetypeFocusGrant} from './rules/spellcasting/archetypeChosenFocus';
+import {reviewedCastingDedication} from './rules/spellcasting/archetypeDedicationAcquisition';
+import {applyFixedArchetypeFocusGrant,isFixedArchetypeFocusGrant,reviewedFocusDedication} from './rules/spellcasting/archetypeFocusGrants';
+import {applyBasicLevelFourSpellcasting,isBasicLevelFourSpellcasting} from './rules/spellcasting/archetypeSlots';
 import {acquireMagicalScholastics} from './rules/spellcasting/archetypeInnateCantrips';
 import {findDedication} from '../data/archetypes/dedications';
 import featLinks from '../data/compendium/feats-source-links.json';
@@ -72,6 +77,10 @@ export function featNeedsSelection(feat:CompendiumFeat):boolean {
     /\b(?:choose|select|pick) (?:one|a|an|two|three|four|five|up to) (?:skill|spell|cantrip|feat|language|ancestry|weapon group|archetype|heritage|familiar ability|alchemical item|formula|lesson|deity|domain)\b/i.test(feat.d);
 }
 
+function supportedArchetypeFeat(feat:CompendiumFeat):boolean {
+ return (!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat)||reviewedWeaponDedication(feat)||reviewedWrestlerDedication(feat)||reviewedScoutDedication(feat)||reviewedLoreDedication(feat)||reviewedMartialArtist(feat)||reviewedSentinelDedication(feat)||reviewedFocusDedication(feat)||reviewedCastingDedication(feat));
+}
+
 function fitsSlot(pc:CharacterSheet,slot:AdvancementFeatEntitlement,feat:CompendiumFeat,extra?:string):boolean {
   const kind=featKind(feat);
   if(pc.className==='Kineticist'&&feat.t.includes('impulse')){
@@ -79,9 +88,9 @@ function fitsSlot(pc:CharacterSheet,slot:AdvancementFeatEntitlement,feat:Compend
     const elements=Object.keys(blastElements).filter(e=>feat.t.includes(e));
     if(!owned.length||elements.some(e=>!owned.includes(e as typeof owned[number])))return false;
   }
-  if(slot.kind==='free-archetype')return kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&(!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat)||reviewedWeaponDedication(feat)||reviewedWrestlerDedication(feat)||reviewedScoutDedication(feat)||reviewedLoreDedication(feat)||reviewedMartialArtist(feat)||reviewedSentinelDedication(feat));
+  if(slot.kind==='free-archetype')return kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&supportedArchetypeFeat(feat);
   if(slot.kind==='class')return kind==='class'&&feat.t.includes(pc.className.trim().toLowerCase())||
-    kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&(!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat)||reviewedWeaponDedication(feat)||reviewedWrestlerDedication(feat)||reviewedScoutDedication(feat)||reviewedLoreDedication(feat)||reviewedMartialArtist(feat)||reviewedSentinelDedication(feat));
+    kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&supportedArchetypeFeat(feat);
   if(slot.kind==='general')return kind==='general'||kind==='skill'&&feat.t.includes('general');
   if(slot.kind==='ancestry')return kind==='ancestry'&&!feat.t.includes('lineage')&&
     !/you can (?:select|take) this feat only at (?:1st|first) level/i.test(feat.d);
@@ -115,6 +124,25 @@ export function advancementFeatCandidates(
     // The exact published Automatic Knowledge prerequisite is resolved by the
     // parameter options above (actual expert rank plus the same Assurance).
     const parameterPre=advancementParameterKind(feat)==='automatic-knowledge'&&parameter?.options.length&&feat.pre?.toLowerCase()==='expert in a skill with the recall knowledge action; assurance in that skill';
+    if(isBasicLevelFourSpellcasting(feat)){
+      const record=classifyImportedFeat(feat.n,'Archetype',pc.level);
+      const preview={...record,slot:advancementSlotLabel(pc.level,slotIndex,slot)};
+      if(!applyBasicLevelFourSpellcasting(pc,{...pc,feats:[...pc.feats,preview]},feat))return [];
+    }
+    if(isFixedArchetypeFocusGrant(feat)){
+      const preview={...classifyImportedFeat(feat.n,'Archetype',pc.level),slot:advancementSlotLabel(pc.level,slotIndex,slot)};
+      if(!applyFixedArchetypeFocusGrant(pc,{...pc,feats:[...pc.feats,preview]},feat))return [];
+    }
+    const graveGrant=isArchetypeGraveGrant(feat);
+    if(graveGrant){
+      const preview={...classifyImportedFeat(feat.n,'Archetype',pc.level),slot:advancementSlotLabel(pc.level,slotIndex,slot)};
+      if(!applyArchetypeGraveGrant(pc,{...pc,feats:[...pc.feats,preview]},feat))return [];
+    }
+    const chosenFocus=isChosenArchetypeFocusGrant(feat);
+    if(chosenFocus&&!parameter){
+      const preview={...classifyImportedFeat(feat.n,'Archetype',pc.level),slot:advancementSlotLabel(pc.level,slotIndex,slot)};
+      if(!applyChosenArchetypeFocusGrant(pc,{...pc,feats:[...pc.feats,preview]},feat))return [];
+    }
     const eligibilityContext=actionDedicationContext(pc,feat,ctx);
     if(!eligibilityContext)return [];
     const result=checkFeatEligibility(parameterPre?{...feat,pre:undefined}:feat,eligibilityContext,{slotLevel:pc.level});
@@ -122,7 +150,7 @@ export function advancementFeatCandidates(
     const status:AdvancementFeatCandidate['status']=!feat.sourceId||
       identities.get(feat.sourceId)!==1?'identity-unresolved':
       feat.ra&&feat.ra!=='common'?'access-required':result.status==='check'?'prerequisite-unresolved':
-      (parameter||featNeedsSelection(feat))?'choice-required':'eligible';
+      (parameter||!chosenFocus&&!graveGrant&&featNeedsSelection(feat))?'choice-required':'eligible';
     return [{feat,status,...(parameter&&status==='choice-required'?{parameterChoices:parameter}:{})}];
   }).sort((a,b)=>b.feat.l-a.feat.l||normalizeRulesName(a.feat.n).localeCompare(normalizeRulesName(b.feat.n)));
 }
@@ -230,7 +258,11 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
     const fistProjected=weaponProjected&&applyMartialArtistAcquisition(character,weaponProjected,feat);
     const armorProjected=fistProjected&&applySentinelAcquisition(character,fistProjected,feat);
     const loreProjected=armorProjected&&applyArchetypeLoreAcquisition(character,armorProjected,feat);
-    const next=loreProjected&& (feat.sourceId==='feats:AuIE19F9rY3YvXf6'?acquireMagicalScholastics(loreProjected):loreProjected);
+    const castingProjected=loreProjected&&applyBasicLevelFourSpellcasting(character,loreProjected,feat);
+    const focusProjected=castingProjected&&applyFixedArchetypeFocusGrant(character,castingProjected,feat);
+    const chosenFocusProjected=focusProjected&&applyChosenArchetypeFocusGrant(character,focusProjected,feat);
+    const graveProjected=chosenFocusProjected&&applyArchetypeGraveGrant(character,chosenFocusProjected,feat);
+    const next=graveProjected&& (feat.sourceId==='feats:AuIE19F9rY3YvXf6'?acquireMagicalScholastics(graveProjected):graveProjected);
     if(!next)return {ok:false,reason:'Feat acquisition effect unresolved'};
     const hp=ownedMaximumHpDelta(character,next,true);
     const projected={...next,maxHp:next.maxHp+hp,currentHp:next.currentHp<=0?0:Math.min(next.maxHp+hp,next.currentHp+hp)};

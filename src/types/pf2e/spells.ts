@@ -172,6 +172,8 @@ export interface SpellcasterProfile {
   magusSlotModel?: 'impossible-magic';
   /** Published dedication identity for its independently acquired slot pool. */
   archetypeDedicationSourceId?:string;
+  /** Native advancement opened explicit cantrip acquisition on this pool. */
+  archetypeCantripAcquisition?:true;
   /** Explicit source-provided rank; never infer it from the attack modifier or DC. */
   proficiencyRank?: ProficiencyRank;
   name: string;
@@ -215,6 +217,8 @@ export interface SpellcasterProfile {
 
 /** Resources set at daily preparations that aren't spell slots. */
 export interface DailyResources {
+  /** Exact bonded Animist archetype apparition attuned during daily preparation. */
+  archetypeApparitionAttunedId?:string;
   /** Source IDs of automatically spent once-per-day class features. */
   classFeatureDailyUses?: string[];
   /** The exact innovation item requiring ten minutes of retuning. */
