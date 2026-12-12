@@ -2508,6 +2508,47 @@
         "criticalSuccess": []
       },
       "allDegreeImmunity": true
+    },
+    {
+      "sourceId": "spells:8TQiFzGf4feoHeH0",
+      "sourceFingerprint": "a013a6ad7022804209170b791bd2b6351fef0b4363552f946ff265c3f0e4af8e",
+      "target": "area",
+      "explicitDamageDegrees": true,
+      "areaTimedModifiers": true,
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "selector": "all Speeds",
+              "value": -10,
+              "type": "status",
+              "duration": {
+                "value": 2,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "selector": "all Speeds",
+              "value": -5,
+              "type": "status",
+              "duration": {
+                "value": 2,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [],
+        "criticalSuccess": []
+      }
     }
   ]
 }
