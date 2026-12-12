@@ -1,3 +1,4 @@
+import {appendClassFeatFocusGrants} from './rules/spellcasting/classFeatFocusGrants';
 import {magicalScholasticsCaster} from './rules/spellcasting/archetypeInnateCantrips';
 import {remasteredMagusSlotCapacity,magusStudiousBookGrants} from './rules/spellcasting/magusSpellcasting';
 import {necromancerGraveSpells,necromancerFocusCapacity} from './necromancerGraveSpells';
@@ -26,7 +27,7 @@ import {psychicAcquisitionSchedule,psychicPsiNames,resolvePsiAcquisition} from '
 import { BUILDER_CLASSES, psychicMind } from '../data/characterBuilder/classes';
 import { MAGUS_HYBRID_STUDIES, SUMMONER_LINK_CANTRIP } from './earlyClassFeatures';
 import type { CharacterBuilderDraft } from './characterBuilderDraft';
-import { defaultOracleSignatures, selectedRangerWardenSpells, resolveClassTradition, computeDraftAttributes } from './characterBuilderChoices';
+import { defaultOracleSignatures, selectedRangerWardenSpells, rangerAnimalCompanionGranted, resolveClassTradition, computeDraftAttributes } from './characterBuilderChoices';
 
 interface BuilderSpellcastingInput {
  draft:CharacterBuilderDraft;cls:typeof BUILDER_CLASSES[number];anc:typeof BUILDER_ANCESTRIES[number];heritage:typeof BUILDER_ANCESTRIES[number]['heritages'][number];lvl:number;
@@ -246,7 +247,8 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
   for (const name of wardenSpells) {
     if(!focusSpells.some(s=>s.name.toLowerCase()===name.toLowerCase()))focusSpells.push(resolveSpellEntry(name, 1, 'primal', lvl, true));
   }
-  if (wardenSpells.length) {
+  appendClassFeatFocusGrants(cls.name,lvl,feats,focusSpells,{rangerCompanion:rangerAnimalCompanionGranted(draft)});
+  if (cls.name==='Ranger'&&focusSpells.some(s=>['Gravity Weapon','Heal Companion','Magic Hide'].includes(s.name))) {
     spellcasters.push({castingSource:'focus',name:'Warden Spells (Primal)',tradition:'primal',castingType:'prepared',ability:'wis',proficiencyRank:2,attackBonus:mods.wis+lvl+2,spellDC:10+mods.wis+lvl+2,slotsMax:{},slotsUsed:{},spells:[],preparedCantrips:[]});
   }
   if(patron){
@@ -256,7 +258,7 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
     if(feats.some(f=>f.category==='Class'&&f.slot&&canonicalFeatName(f.name)==='cackle'))focusSpells.push(resolveSpellEntry('Cackle',Math.ceil(lvl/2),patron.tradition,lvl,true));
   }
 
-  const focusPool = cls.name==='Necromancer'?necromancerFocusCapacity(focusSpells):cls.name==='Animist'&&focusSpells.length?animistFocusCapacity(feats,draft.animistApparitions??[],lvl,focusSpells.length):(order||cls.name==='Ranger'||cls.name==='Oracle') ? Math.min(3,focusSpells.length) : focusSpells.length > 0 ? 1 : 0;
+  const focusPool = cls.name==='Necromancer'?necromancerFocusCapacity(focusSpells):cls.name==='Animist'&&focusSpells.length?animistFocusCapacity(feats,draft.animistApparitions??[],lvl,focusSpells.length):(order||['Ranger','Oracle','Magus','Monk','Summoner','Champion'].includes(cls.name)) ? Math.min(3,new Set(focusSpells.filter(s=>!s.isCantrip).map(s=>s.name.toLowerCase())).size) : focusSpells.length > 0 ? 1 : 0;
 
   const scholastics=magicalScholasticsCaster(feats,lvl,mods.cha,tradition?spellProf:2);
   if(scholastics)spellcasters.push(scholastics);
