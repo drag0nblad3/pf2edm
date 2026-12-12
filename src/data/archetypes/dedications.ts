@@ -442,6 +442,17 @@ export const DEDICATIONS: DedicationDefinition[] = [
 
   // ---------------------------------------------------------------- Skill
   {
+    name: 'Fan Dancer Dedication', foundryId: 'KXPPwGmoKsMa6Ytg', source: 'Pathfinder Lost Omens Tian Xia Character Guide', level: 2, group: 'skill',
+    summary: 'Expert in Performance (master at 7th, legendary at 15th). Manually resolve a fan Feint with the air trait and a 10-foot Stride before or after.',
+    skills: [{ kind: 'expert', skill: 'performance', masterAt: 7, legendaryAt: 15 }],
+  },
+  {
+    name: 'Loremaster Dedication', foundryId: 'lyD6eXl4wc7Pq61q', source: "Pathfinder Advanced Player's Guide", level: 2, group: 'skill',
+    summary: 'Trained in Loremaster Lore for Recall Knowledge on any topic.',
+    lores: ['Loremaster Lore'],
+    manual: ['Apply +1 circumstance to Bardic Lore checks. Ignore Enigma Muse for Loremaster additional feats.'],
+  },
+  {
     name: 'Acrobat Dedication', foundryId: 'aFygWxgSv82WyCsl', source: PC2, level: 2, group: 'skill',
     summary: 'Expert in Acrobatics (master at 7th, legendary at 15th); critical Tumble Through ignores the enemy\'s difficult terrain.',
     skills: [{ kind: 'expert', skill: 'acrobatics', masterAt: 7, legendaryAt: 15 }],
