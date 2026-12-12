@@ -144,3 +144,24 @@ assert.equal(ignoresAncestryTerrain({...pc('Tripkee','Other'),feats:[acquired('J
 assert.equal(ignoresAncestryTerrain({...pc('Vanara','Other'),level:5,feats:[acquired('Jungle Runner',5)]},foliage),true);
 assert.equal(nativeBuilderSpeedBonus([acquired('Swift',1)]),5);
 assert.equal(nativeBuilderSpeedBonus([acquired('Swift',1),acquired('Nimble Elf',1)]),5);
+
+import {heritagePersistentRecoveryDC,characterAncestryResistances} from '../src/lib/ancestryHeritageRules';
+import {ancestryIllusionModifiers} from '../src/lib/ancestryFeatEffects';
+const savvy={...pc('Dwarf','Rock Dwarf'),feats:[acquired('Fire Savvy',1)]};
+assert.equal(heritagePersistentRecoveryDC(savvy,'fire'),10);
+assert.equal(heritagePersistentRecoveryDC(savvy,'bleed'),15);
+assert.equal(heritagePersistentRecoveryDC({...savvy,feats:[]},'fire'),15);
+const blast={ancestry:'Dwarf',heritage:'Rock Dwarf',level:5,feats:[acquired('Blast Resistance',5)],versatileChoices:undefined};
+assert.ok(characterAncestryResistances(blast).some(r=>r.type==='fire'&&r.value===3));
+assert.ok(characterAncestryResistances(blast).some(r=>r.type==='sonic'&&r.value===3));
+assert.equal(characterAncestryResistances({...blast,level:4}).some(r=>r.type==='sonic'),false);
+const brawn={...pc('Centaur','Other'),feats:[acquired('Practiced Brawn',1)]};
+assert.equal(heritageAthleticsModifiers(brawn,'shove')[0]?.value,1);
+assert.equal(heritageAthleticsModifiers(brawn,'force-open')[0]?.value,1);
+assert.equal(heritageAthleticsModifiers(brawn,'trip').length,0);
+assert.equal(heritageAthleticsDegree(brawn,'shove','success'),'criticalSuccess');
+assert.equal(heritageAthleticsDegree(brawn,'trip','success'),'success');
+const button={...pc('Poppet','Other'),feats:[acquired('Shiny Button Eyes',1)]};
+assert.equal(ancestryIllusionModifiers(button,'perception',['visual','illusion'])[0]?.value,1);
+assert.equal(ancestryIllusionModifiers(button,'perception',['illusion']).length,0);
+assert.equal(ancestryIllusionModifiers(button,'will',['visual','illusion']).length,0);
