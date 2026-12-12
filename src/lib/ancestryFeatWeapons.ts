@@ -18,7 +18,7 @@ const strikeRows:readonly {feats:readonly string[];strike:StrikeSpec;heritageTra
 ];
 export function ancestryFeatWeapons(feats:readonly ImportedFeat[],level:number,mods:Record<AttributeKey,number>,rank:ProficiencyRank,spec:number,thief=false,ancestry='',heritage='',choices?:VersatileChoices):WeaponAttack[]{
  const selected=resolveVersatileChoices(heritage,feats,choices).choices;
- const chosen: {strike:StrikeSpec}[]=chosenNaturalStrikes(feats,level,ancestryIdentity(ancestry),selected);
+ const chosen: {strike:StrikeSpec}[]=chosenNaturalStrikes(feats,level,ancestryIdentity(ancestry),selected,ancestryIdentity(heritage));
  for(const [name,pick] of [['Draconic Aspect',selected.draconicAspect],['Bestial Manifestation',selected.bestialManifestation]] as const){const a=VERSATILE_ATTACKS[name].find(x=>x.name===pick);if(a)chosen.push({strike:{...a,id:name.toLowerCase().replace(/ /g,'-')+'-'+a.name.toLowerCase(),traits:[...a.traits]}});}
  const morphic=ancestryIdentity(ancestry)==='yaoguai'?fixedMorphicStrike(feats,level,ancestryIdentity(heritage),selected.morphicDamage):undefined;
  if(morphic)chosen.push({strike:morphic});
