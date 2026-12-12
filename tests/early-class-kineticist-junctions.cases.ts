@@ -44,3 +44,24 @@ for(const element of ['fire','earth','wood'] as const){
    assert.equal(kept.temporaryHpSource,'existing');
  }
 }
+
+// First threshold may grant an impulse junction to a dual gate, but only
+// when the actual acquired parent choice and child agree.
+import {kineticistThresholdOptions,settleKineticistFork,THRESHOLD_PARENT} from '../src/lib/campaigns/kineticistThresholdAdvancement';
+{
+ const before=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',4),subclassName:'Dual Gate (Earth, Fire)'});
+ const staged={...before,level:5};
+ const choice=kineticistThresholdOptions(before).find(x=>x.startsWith('Expand: Earth impulse — '));
+ assert.ok(choice);
+ const settled=settleKineticistFork(before,staged,choice)!;
+ assert.ok(settled);
+ const parent={...settled.children[0],id:'threshold-parent',name:"Gate's Threshold",publishedFeatSourceId:THRESHOLD_PARENT,extra:choice};
+ const pc={...settled.character,feats:[...settled.character.feats,parent,...settled.children]};
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true};
+ assert.equal(availableBlastJunction(actor,'earth','bludgeoning',2,clock),'earth');
+ assert.equal(availableBlastJunction(actor,'fire','fire',2,clock),undefined);
+ assert.equal(availableBlastJunction({...actor,feats:actor.feats?.filter(f=>f.publishedFeatSourceId!==THRESHOLD_PARENT)},'earth','bludgeoning',2,clock),undefined);
+ const active=settleBlastJunction(actor,'earth',clock);
+ assert.equal(earthJunctionAC(active)[0]?.value,1);
+ assert.equal(junctionCheckpointIssue(active),undefined);
+}
