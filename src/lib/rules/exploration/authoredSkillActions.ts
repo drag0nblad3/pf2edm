@@ -9,6 +9,8 @@ import type {DegreeAdjustment} from '../resolution/checks';
 import {terrainExpertiseChoice} from './skillTrainingFeats';
 import {skillOutcomeContributions} from './skillOutcomeRules';
 
+export const authoredSkillSources={"numericalWriting":"feats:0N8TtGSk5enoLBZ8","terrainExpertise":"feats:4tTkRyOQ0VuRBac3","trackFullSpeed":"feats:urQZwmzg2kS53vd5","faithTenets":"feats:x7EMZNMavris2aHY","identifyDegree":"feats:XmF4q4rzKWg55vG4"} as const;
+
 type Rank=0|2|4|6|8;
 type Choice={skill:SkillKey;minimumRank:Rank;source?:string;minimumLevel?:number;requiresRanks?:readonly {skill:SkillKey;rank:Rank}[]};
 type LoreSubstitution={name:string;source:string;bonusRankSkill?:SkillKey};
@@ -50,7 +52,7 @@ export const actionRequirements:Record<NonNullable<ExplorationHotspot['checkActi
  'recall-knowledge-oddity':{skills:traditions,minimumRank:0,label:'Recall Knowledge',substitutions:[{skill:'occultism',minimumRank:2,source:odditySource}]},
  // Author establishes a familiar settlement and the higher Recall Knowledge DC.
  'recall-knowledge-local-rumor':{skills:['society'],minimumRank:2,label:'Recall Knowledge (local rumor)',requiresSource:'feats:X2jGFfLU5qI5XVot'},
- 'track-full-speed':{skills:['survival'],minimumRank:2,label:'Track at full Speed',requiresSource:'feats:urQZwmzg2kS53vd5'},
+ 'track-full-speed':{skills:['survival'],minimumRank:2,label:'Track at full Speed',requiresSource:authoredSkillSources.trackFullSpeed},
  'decipher-writing-numerical':{skills:['arcana','occultism','religion','society'],minimumRank:2,label:'Decipher Writing (numerical)',allowAlternateLore:true,substitutions:[{skill:'occultism',minimumRank:2,source:'feats:CR23F2O59fc70RXM',minimumLevel:4},{skill:'religion',minimumRank:2,source:'feats:CR23F2O59fc70RXM',minimumLevel:4}]},
  'decipher-writing-sealed':{skills:['society'],minimumRank:2,label:'Decipher Writing (sealed letter)',requiresSource:gleanSource},
  'survey-wildlife':{skills:['survival'],minimumRank:2,label:'Survey Wildlife',requiresSource:'feats:tGIXuk0XeWmG04CX'},
@@ -109,11 +111,11 @@ export function authoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet
  if((h.checkAction==='identify-magic'||h.checkAction==='identify-magic-item')&&(actor.skills[skill]?.profRank??0)>=2&&ownedArchetypeGrant({...actor,side:'pc'},'spellmaster'))
   return [{source:'feats:vuApM8xHOZs4o6oS',type:'circumstance',value:2}];
  const rank=effectiveExplorationSkillRank(actor,skill)??0;
- if(h.checkAction==='decipher-writing-numerical'&&h.isSecret===true&&(effectiveExplorationSkillRank(actor,'society')??0)>=2&&ownsActionSource(actor,'feats:0N8TtGSk5enoLBZ8'))
-  return [{source:'feats:0N8TtGSk5enoLBZ8',type:'circumstance',value:2}];
- const terrain:NumericModifier[]=skill==='survival'&&rank>=2&&h.terrain&&actor.feats?.some(f=>ownsActionSource({...actor,feats:[f]},'feats:4tTkRyOQ0VuRBac3')&&terrainExpertiseChoice(f.name,f.extra)===h.terrain)?[{source:'feats:4tTkRyOQ0VuRBac3',type:'circumstance',value:1}]:[];
- if(h.checkAction==='track-full-speed'&&skill==='survival'&&rank>=2&&rank<6&&ownsActionSource(actor,'feats:urQZwmzg2kS53vd5'))
-  return [...terrain,{source:'feats:urQZwmzg2kS53vd5',type:'untyped',value:-5}];
+ if(h.checkAction==='decipher-writing-numerical'&&h.isSecret===true&&(effectiveExplorationSkillRank(actor,'society')??0)>=2&&ownsActionSource(actor,authoredSkillSources.numericalWriting))
+  return [{source:authoredSkillSources.numericalWriting,type:'circumstance',value:2}];
+ const terrain:NumericModifier[]=skill==='survival'&&rank>=2&&h.terrain&&actor.feats?.some(f=>ownsActionSource({...actor,feats:[f]},authoredSkillSources.terrainExpertise)&&terrainExpertiseChoice(f.name,f.extra)===h.terrain)?[{source:authoredSkillSources.terrainExpertise,type:'circumstance',value:1}]:[];
+ if(h.checkAction==='track-full-speed'&&skill==='survival'&&rank>=2&&rank<6&&ownsActionSource(actor,authoredSkillSources.trackFullSpeed))
+  return [...terrain,{source:authoredSkillSources.trackFullSpeed,type:'untyped',value:-5}];
  if(h.checkAction==='extinguish-nonmagical-fire'&&ownsActionSource(actor,stifleSource)&&(['nature','survival'] as const).some(k=>(effectiveExplorationSkillRank(actor,k)??0)>=2))
   return [...terrain,{source:stifleSource,type:'circumstance',value:2}];
  if((h.checkAction==='identify-magic-oddity'||h.checkAction==='recall-knowledge-oddity')&&skill==='occultism'&&rank>=2&&ownsActionSource(actor,odditySource))
@@ -134,8 +136,10 @@ export function authoredDegreeAdjustments(h:ExplorationHotspot,actor:CharacterSh
  const rank=effectiveExplorationSkillRank(actor,skill);
  const shared=skillOutcomeContributions(actor,baseAuthoredSkillAction(h.checkAction)!,skill,rank).degreeAdjustments;
  // The religious subject is explicitly authored, never inferred from text or from a skill alone.
- if((h.checkAction==='decipher-writing-religious'||h.checkAction==='recall-knowledge-faith-tenets')&&skill==='religion'&&(rank??0)>=2&&ownsActionSource(actor,'feats:x7EMZNMavris2aHY'))
-  return [...shared,{source:'feats:x7EMZNMavris2aHY',from:'criticalFailure',to:'failure'}];
- return (baseAuthoredSkillAction(h.checkAction)==='identify-magic'||h.checkAction==='identify-magic-item')&&traditions.some(t=>t===skill)&&ownsActionSource(actor,'feats:XmF4q4rzKWg55vG4',2)
-  ?[...shared,{source:'feats:XmF4q4rzKWg55vG4',from:'criticalFailure',to:'failure'}]:shared;
+ if((h.checkAction==='decipher-writing-religious'||h.checkAction==='recall-knowledge-faith-tenets')&&skill==='religion'&&(rank??0)>=2&&ownsActionSource(actor,authoredSkillSources.faithTenets))
+  return [...shared,{source:authoredSkillSources.faithTenets,from:'criticalFailure',to:'failure'}];
+ return (baseAuthoredSkillAction(h.checkAction)==='identify-magic'||h.checkAction==='identify-magic-item')&&traditions.some(t=>t===skill)&&ownsActionSource(actor,authoredSkillSources.identifyDegree,2)
+  ?[...shared,{source:authoredSkillSources.identifyDegree,from:'criticalFailure',to:'failure'}]:shared;
 }
+
+export const authoredExistingSkillSources={glean:gleanSource,oddity:odditySource,stifle:stifleSource,courtly:courtly.source} as const;

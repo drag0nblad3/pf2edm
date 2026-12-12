@@ -115,3 +115,6 @@ const freeSkillActions:readonly {source:string;minimumLevel:number;skill:SkillKe
 export function skillFreeActionAvailable(actor:Owner,action:string):boolean{
  return freeSkillActions.some(r=>r.action===action&&(effectiveCombatSkillRank(actor,r.skill)??0)>=r.minimumRank&&owns(actor,r));
 }
+
+// Reporting reads the production declarations, not a duplicate feat inventory.
+export {rules as skillActionRuleBindings,movementAllowanceRules,outcomeMovementRules,substitutions as combatSkillSubstitutions,freeSkillActions};
