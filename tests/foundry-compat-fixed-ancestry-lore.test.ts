@@ -12,9 +12,9 @@ for(const row of catalog.records){
  const owned=ownedFixedAncestryLore([feat],1);
  assert.equal(owned.length,1,row.feat+' fixed grant');
  const skills=row.skills as SkillKey[];
- const training=ancestryTrainingPlan([skills[0]],[],[feat]);
+ const training=ancestryTrainingPlan(skills.length?[skills[0]]:[],[],[feat]);
  assert.ok(skills.every(skill=>training.locked.has(skill)),row.feat+' skill training');
- assert.equal(training.replacements,1,row.feat+' duplicate replacement');
+ assert.equal(training.replacements,skills.length?1:0,row.feat+' duplicate replacement');
  const initial=ancestryLoreGrants([feat],1,2).find(l=>l.name===row.name)!;
  assert.equal(initial.profRank,2,row.feat+' trained Lore');
  const advanced=mergeAncestryLores([initial],[feat],7,2).find(l=>l.name===row.name)!;
@@ -308,3 +308,5 @@ for(const [name,skill,replace] of [
 }
 const intuitiveRoot={...classifyImportedFeat('Intuitive Crafting','Ancestry',1),slot:'Ancestry Feat 1'};
 assert.equal(repairCheck({...crafter,feats:[intuitiveRoot]},15,false,1)?.degree,'failure');
+
+import './foundry-compat-ancestry-training.cases';

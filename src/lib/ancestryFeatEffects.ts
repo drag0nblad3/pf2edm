@@ -7,6 +7,7 @@ import type { NumericModifier } from './rules/resolution/modifiers';
 import { normalizeRulesName, listCompendiumFeats, lookupCompendiumFeat } from './pf2eRulesCompendium';
 import {archetypeWeaponCategory} from './rules/imports/archetypeWeaponRules';
 import {hasNativeAncestryFeat,ancestryLoreGrants,ownedFixedAncestrySource,ownedFixedAncestrySkillGrants,ownedFixedAncestryBonusGrants} from './ancestryAcquisition';
+import {ancestryTrainingRows} from './ancestryAcquisition';
 import {fixedAncestryWeaponTraining} from './ancestryWeaponFamiliarity';
 import {shinyButtonEyes} from './ancestryCombatPassives';
 export {hasNativeAncestryFeat,normalizeObsessionLore,resolveGnomeObsession,gnomeObsessionAssurance,ancestryLoreGrants,mergeAncestryLores,ownedFixedAncestryLore} from './ancestryAcquisition';
@@ -126,51 +127,6 @@ export function ownsAncestryFeat(actor:AncestryActor,trait:string,name:string):b
   !!actor.feats?.some(f=>f.category==='Ancestry'&&!!f.slot&&f.level<=(actor.level??0)&&normalizeRulesName(f.name)===normalizeRulesName(name));
 }
 type AncestryBonusGrant={name:string;category:'Skill'|'General';sourceFeat:string;extra?:string};
-const ancestryTrainingRows:readonly {feat:string;skill:SkillKey;sourceId?:string;replaceDuplicate?:boolean}[]=[
- {feat:'Warren Navigator',sourceId:'feats:9Orkgjgfx8AILuqD',skill:'survival'},
- {feat:'Silent Stone',sourceId:'feats:1Doigqr1vBzg0tWU',skill:'stealth'},
- {feat:'Artisanal Crafter',sourceId:'feats:5myj1WCLzifR2ev6',skill:'crafting'},
- {feat:'Innocuous',sourceId:'feats:E1sjYRb4zsZVrzrN',skill:'deception'},
- {feat:'Harmless Doll',sourceId:'feats:IAXWdFXwjFChojeb',skill:'deception'},
- {feat:'Beast Trainer',sourceId:'feats:wtTye8OrC9cuK7YP',skill:'nature',replaceDuplicate:false},
- {feat:'Pitborn',sourceId:'feats:gxQheZ4xuDWwyzy4',skill:'athletics'},
- {feat:'Surface Culture',sourceId:'feats:hkMQGiTJCLVAWHy0',skill:'society'},
- {feat:'Natural Performer',sourceId:'feats:ojp39fVYqFBGAw38',skill:'performance',replaceDuplicate:false},
- {feat:'Flexible Form',sourceId:'feats:u7FPgOjbSOmCTSD9',skill:'acrobatics'},
- {feat:'Intuitive Crafting',sourceId:'feats:XKDFgBEtFdEzCz8X',skill:'crafting',replaceDuplicate:false},
- {feat:'Tinkering Fingers',sourceId:'feats:wTT8ieLvfWsZZaWT',skill:'crafting'},
- {feat:'Dustsoul',sourceId:'feats:yEbXxbD317IZgtsN',skill:'survival'},
- {feat:'Elemental Embellish',sourceId:'feats:VZDJgGm5LGb1Pdck',skill:'intimidation'},
- {feat:'Adroit Manipulation',sourceId:'feats:Ugw1zZStQhg6iz8h',skill:'thievery'},
- {feat:"Caretaker's Intuition",sourceId:'feats:ZFDb4EsYReQUdBPG',skill:'nature'},
- {feat:'Quicksoul',sourceId:'feats:2piYyNIoMJAZeOOW',skill:'acrobatics'},
- {feat:'Pelagic Aptitude',sourceId:'feats:Y8c8hAyjNAiqgxAO',skill:'survival',replaceDuplicate:false},
- {feat:'Well-Met Traveler',skill:'diplomacy'},
- {feat:'Snare Setter',skill:'crafting'},
- {feat:"Stonemason's Eye",skill:'crafting'},
- {feat:'Childlike Plant',skill:'deception'},
- {feat:'Prairie Rider',skill:'nature'},
- {feat:'Bouncy Goblin',skill:'acrobatics'},
- {feat:'Extra Squishy',skill:'acrobatics'},
- {feat:'Eye for Treasure',skill:'crafting'},
- {feat:'Earned Glory',skill:'performance'},
- {feat:'Round Ears',skill:'deception'},
- {feat:'Sociable',skill:'diplomacy'},
- {feat:'Overlooked Mastermind',skill:'deception'},
- {feat:'Ru-shi',skill:'society'},
- {feat:'Svetocher',skill:'diplomacy'},
- {feat:'Angelkin',skill:'society'},
- {feat:'Battleblooded',skill:'intimidation'},
- {feat:'Beastbrood',skill:'society'},
- {feat:'Hellspawn',skill:'deception'},
- {feat:'Idyllkin',skill:'nature'},
- {feat:'Riftmarked',skill:'occultism'},
- {feat:'Arcane Dragonblood',skill:'arcana'},
- {feat:'Divine Dragonblood',skill:'religion'},
- {feat:'Occult Dragonblood',skill:'occultism'},
- {feat:'Primal Dragonblood',skill:'nature'},
- {feat:"Nosoi's Mask",skill:'intimidation'},
-];
 const ancestryFixedBonusGrants:readonly AncestryBonusGrant[]=[
  {name:'Hobnobber',category:'Skill',sourceFeat:'Well-Met Traveler'},
  {name:'Snare Crafting',category:'Skill',sourceFeat:'Snare Setter'},

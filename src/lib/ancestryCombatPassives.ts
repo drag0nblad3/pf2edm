@@ -6,6 +6,8 @@ import {matchesAncestryFeat} from './ancestryFeatSlots';
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 type Root={feat:string;sourceId:string;trait:string;minimumLevel:number};
 const roots={
+ retribution:{feat:'Striking Retribution',sourceId:'feats:TGlb3gmSKkJBZt5q',trait:'azarketi',minimumLevel:1},
+ scales:{feat:'Tip the Scales',sourceId:'feats:Dc5hLCC2qxCDWjX5',trait:'kobold',minimumLevel:5},
  scorched:{feat:'Scorched on the Crackling Mountain',sourceId:'feats:Xdtwvy3RrrorHEzX',trait:'tanuki',minimumLevel:1},
  athletic:{feat:'Athletic Might',sourceId:'feats:Wwr8VilSybQgVtin',trait:'orc',minimumLevel:5},
  spelunker:{feat:'Spelunker',sourceId:'feats:6ZNSMR0lRSLwBJBe',trait:'shisk',minimumLevel:1},
@@ -59,6 +61,7 @@ export function ancestryTargetDamage(actor:Owner,target:Pick<Combatant,'traits'>
  return [
  ...(owns(actor,roots.mountain)&&['giant','goblin','hryngar','orc'].some(t=>tags.includes(t))?[modifier(roots.mountain,weaponDice)]:[]),
  ...(owns(actor,roots.demon)&&tags.includes('demon')?[modifier(roots.demon,weaponDice)]:[]),
+ ...(owns(actor,roots.retribution)&&tags.includes('alghollthu')?[modifier(roots.retribution,2)]:[]),
  ];
 }
 export function ancestryMeleeCriticalPersistent(actor:Owner,weapon:WeaponAttack,weaponDice:number,lethal:boolean):DamageComponent[]{
@@ -72,7 +75,7 @@ export function ancestryMeleeCriticalPersistent(actor:Owner,weapon:WeaponAttack,
 }
 
 export function ancestryEscapeModifiers(actor:Owner,action?:string):NumericModifier[]{
- return action==='escape'&&owns(actor,roots.muse)?[modifier(roots.muse,1)]:[];
+ return action==='escape'?[...(owns(actor,roots.muse)?[modifier(roots.muse,1)]:[]),...(owns(actor,roots.scales)?[modifier(roots.scales,1)]:[])]:[];
 }
 /** One degree change on the original rolled Escape result, not a cascade. */
 export function ancestryEscapeDegree(actor:Owner,degree:DegreeOfSuccess):DegreeOfSuccess{
