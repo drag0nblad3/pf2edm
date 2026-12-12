@@ -1,14 +1,14 @@
 /** Implementation discovery is independent of whole-entry RAW review and test passes.
  * All route keys describe scoped production contributions, not reviewed clause counts.
  * Never use this diagnostic to authorize gameplay or promote campaign automation. */
-import * as ts from 'typescript';
 import type {Row} from './player-automation-summary';
-import {actionRequirements} from '../src/lib/rules/exploration/authoredSkillActions';
+import {actionRequirements,authoredSkillSources,authoredExistingSkillSources} from '../src/lib/rules/exploration/authoredSkillActions';
 import {skillOutcomeRuleBindings} from '../src/lib/rules/exploration/skillOutcomeRules';
 import {skillActionRuleBindings,movementAllowanceRules,outcomeMovementRules,combatSkillSubstitutions,freeSkillActions} from '../src/lib/rules/combat/skillActionContributions';
-import {skillActivityTimeBindings,rankedSkillActivityTimeBindings} from '../src/lib/campaigns/explorationTime';
-import {repairTimeBinding} from '../src/lib/rules/exploration/repairFeats';
-import {assuranceResult} from '../src/lib/rules/exploration/medicineFeats';
+import {skillActivityTimeBindings,rankedSkillActivityTimeBindings,explorationTimeSources} from '../src/lib/campaigns/explorationTime';
+import {repairTimeBinding,repairSourceBindings} from '../src/lib/rules/exploration/repairFeats';
+import {assuranceResult,medicineSourceBindings,medicineFeatNames} from '../src/lib/rules/exploration/medicineFeats';
+import {skillTrainingFeatNames} from '../src/lib/rules/exploration/skillTrainingFeats';
 
 export type BindingStage='catalogued'|'code-linked'|'integrated';
 export type ImplementationBinding={sourceId:string;route:string;stage:BindingStage};
@@ -76,43 +76,24 @@ export function skillTableBindings():ImplementationBinding[]{
  return deduplicateBindings(out);
 }
 
-/** Discover existing non-table source gates in a bounded set of actual
- * rules modules. AST calls, not text mentions, comments, imports or tests.
- * A gate alone is code-linked, never integrated or a whole-rule pass. */
-export function discoverSkillGates(path:string,source:string,resolveName:(name:string)=>string|undefined):ImplementationBinding[]{
- const ast=ts.createSourceFile(path,source,ts.ScriptTarget.Latest,true);
- const constants=new Map<string,string>();
- for(const stmt of ast.statements)if(ts.isVariableStatement(stmt)&&(stmt.declarationList.flags&ts.NodeFlags.Const))
-  for(const d of stmt.declarationList.declarations)if(ts.isIdentifier(d.name)&&d.initializer&&ts.isStringLiteralLike(d.initializer))constants.set(d.name.text,d.initializer.text);
+/** Scoped code-linked routes use constants consumed by production checks.
+ * This is deliberately separate from table-driven integrated slices. */
+export function directSkillBindings(resolveName:(name:string)=>string|undefined):ImplementationBinding[]{
  const out:ImplementationBinding[]=[];
- const visit=(node:ts.Node,owner:string|undefined)=>{
-  const fn=ts.isFunctionDeclaration(node)&&node.name?node.name.text:owner;
-  if(fn&&ts.isCallExpression(node)&&ts.isIdentifier(node.expression)){
-   const call=node.expression.text;
-   const arg=node.arguments[call==='lookupCompendiumFeat'?0:1];
-   const value=arg&&(ts.isStringLiteralLike(arg)?arg.text:ts.isIdentifier(arg)?constants.get(arg.text):undefined);
-   const id=call==='ownsActionSource'&&value?.startsWith('feats:')?value:
-    call==='ownsMedicineFeat'&&value?resolveName(value):
-    call==='lookupCompendiumFeat'&&fn==='builderAdditionalLores'&&value?resolveName(value):undefined;
-   if(id)out.push({sourceId:id,route:'source-gate:'+path+':'+fn,stage:'code-linked'});
-  }
-  ts.forEachChild(node,n=>visit(n,fn));
- };
- visit(ast,undefined);
+ const add=(sourceId:string|undefined,route:string)=>{if(sourceId)out.push({sourceId,route,stage:'code-linked'});};
+ for(const [family,entries] of Object.entries({authoredSkillSources,authoredExistingSkillSources,medicineSourceBindings,repairSourceBindings,explorationTimeSources}))
+  for(const [route,sourceId] of Object.entries(entries))add(sourceId,'source-gate:'+family+':'+route);
+ for(const [family,entries] of Object.entries({medicineFeatNames,skillTrainingFeatNames}))
+  for(const [route,name] of Object.entries(entries))add(resolveName(name),'name-gate:'+family+':'+route);
  return deduplicateBindings(out);
 }
 
-const gatePaths=[
- 'src/lib/rules/exploration/authoredSkillActions.ts','src/lib/rules/exploration/medicineFeats.ts',
- 'src/lib/rules/exploration/repairFeats.ts','src/lib/rules/exploration/skillTrainingFeats.ts',
- 'src/lib/campaigns/explorationTime.ts',
-];
 const catalogs=['primitive-spell-actions','runtime-worn-item-rules','runtime-worn-save-rules','runtime-creature-action-rules',
  'runtime-monster-save-abilities','runtime-monster-save-rules','runtime-monster-maneuvers','runtime-monster-physical-modes',
  'runtime-monster-reload','runtime-monster-standalone-thrown','runtime-feat-rules','runtime-check-feat-rules',
  'runtime-contextual-feat-rules','runtime-resistance-feat-rules','runtime-strike-feat-rules','runtime-strike-rider-rules',
  'runtime-owned-statistic-rules','runtime-spell-save-rules'];
-type CatalogRecord={id?:string;sourceId?:string;profiles?:Record<string,unknown>};
+type CatalogRecord={id?:string;sourceId?:string;abilityId?:string;parentId?:string;profiles?:Record<string,unknown>};
 export function buildImplementationCoverage(rows:readonly Row[],read:(path:string)=>string){
  const names=new Map<string,Set<string>>();
  for(const r of rows)if(r.kind==='feat'&&r.archiveSource){
@@ -120,7 +101,7 @@ export function buildImplementationCoverage(rows:readonly Row[],read:(path:strin
  }
  const resolveName=(name:string)=>{const ids=names.get(name.trim().toLowerCase());return ids?.size===1?[...ids][0]:undefined;};
  const bindings=skillTableBindings();
- for(const path of gatePaths)bindings.push(...discoverSkillGates(path,read(path),resolveName));
+ bindings.push(...directSkillBindings(resolveName));
  // This name-based legacy helper accepts parameterized Assurance. Measure an
  // actual result rather than inferring mechanics from the feat name.
  const assurance=resolveName('Assurance');
@@ -131,15 +112,17 @@ export function buildImplementationCoverage(rows:readonly Row[],read:(path:strin
   const path='src/data/compendium/'+name+'.json';
   const raw=JSON.parse(read(path)) as {records?:CatalogRecord[]};
   const records=raw.records??[];
-  const ids=new Set<string>();
+  const ids=new Set<string>(),parents=new Set<string>();
   let profiles=0;
   for(const r of records){
-   const id=r.sourceId??r.id;
+   const id=r.sourceId??r.id??r.abilityId;
+   if(typeof r.parentId==='string'&&r.parentId.includes(':'))parents.add(r.parentId);
+   profiles+=Object.keys(r.profiles??{}).length;
    if(typeof id!=='string'||!id.includes(':'))continue;
-   ids.add(id);profiles+=Object.keys(r.profiles??{}).length;
+   ids.add(id);
    bindings.push({sourceId:id,route:'catalog:'+name,stage:'catalogued'});
   }
-  return {name,records:records.length,sourceIds:ids.size,rankProfiles:profiles};
+  return {name,records:records.length,sourceIds:ids.size,parentSources:parents.size,rankProfiles:profiles};
  });
  return {...summarizeImplementation(rows,bindings),runtimeCatalogs,
   note:'Scoped source/route bindings, not complete mechanical clauses or verification. Catalog membership is not runtime execution. Undiscovered is not unimplemented.'};

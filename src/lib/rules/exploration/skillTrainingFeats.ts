@@ -9,6 +9,8 @@ import {isDniFeat} from '../../compendium/contentDni';
 import featLinks from '../../../data/compendium/feats-source-links.json';
 import {canAttemptSkillAction,type SkillActionOwner} from './skillActionAccess';
 
+export const skillTrainingFeatNames={"additionalLore":"Additional Lore"} as const;
+
 function choice(name:string,feat:string,extra?:string):string|undefined{
  const n=name.trim().toLowerCase().replace(/\s+/g,' '),e=extra?.trim().toLowerCase().replace(/\s+/g,' ');
  const match=n===feat?e:n.startsWith(feat+' (')&&n.endsWith(')')?n.slice(feat.length+2,-1).trim():
@@ -98,7 +100,7 @@ export function builderAdditionalLores(feats:readonly ImportedFeat[],base:readon
  for(const feat of feats){
    const id=additionalLoreChoice(feat.name,feat.extra);
    if(!id||!feat.slot||feat.category!=='Skill'||feat.isFreeArchetype||seen.has(id))continue;
-   const source=lookupCompendiumFeat('Additional Lore');
+   const source=lookupCompendiumFeat(skillTrainingFeatNames.additionalLore);
    if(!source?.rm||source.src!==feat.sourceBook||feat.level<source.l||feat.level>level)continue;
    seen.add(id);
    const rank=additionalLoreRank(level);
@@ -113,7 +115,7 @@ export function advanceAdditionalLores(pc:CharacterSheet,toLevel:number,intellig
  const fixed=pc.source==='builder'?ownedFixedAdditionalLores(pc.feats,pc.level):new Set<string>();
  const advanced=pc.lores.map(l=>{
    const id=loreIdentity(l.name);
-   const feat=pc.source==='builder'&&pc.feats.find(f=>additionalLoreChoice(f.name,f.extra)===id&&f.category==='Skill'&&!!f.slot&&!f.isFreeArchetype&&f.sourceBook===lookupCompendiumFeat('Additional Lore')?.src&&f.level<=pc.level);
+   const feat=pc.source==='builder'&&pc.feats.find(f=>additionalLoreChoice(f.name,f.extra)===id&&f.category==='Skill'&&!!f.slot&&!f.isFreeArchetype&&f.sourceBook===lookupCompendiumFeat(skillTrainingFeatNames.additionalLore)?.src&&f.level<=pc.level);
    const necromancerRank=pc.className==='Necromancer'&&id==='undead'&&pc.feats.some(f=>f.category==='Feature'&&f.publishedFeatSourceId==='class-features:kSSD172CQdHmfvoH'&&f.level===1)?(toLevel>=15?8:toLevel>=7?6:toLevel>=3?4:2):0;
    const rank:ProficiencyRank=necromancerRank?Math.max(l.profRank,necromancerRank) as ProficiencyRank:pc.source==='builder'&&pc.className==='Commander'&&id==='warfare'&&pc.feats.some(f=>f.publishedFeatSourceId==='class-features:2IysodKQuf62jmd7')?Math.max(l.profRank,warfareLoreRank(toLevel)) as ProficiencyRank:(feat||fixed.has(id)&&pc.lores.filter(x=>loreIdentity(x.name)===id).length===1)?Math.max(l.profRank,additionalLoreRank(toLevel)) as ProficiencyRank:l.profRank;
    return {...l,profRank:rank,modifier:l.modifier+intelligenceDelta+(rank>0?toLevel+rank-(l.profRank>0?pc.level+l.profRank:0):0)};

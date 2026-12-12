@@ -85,7 +85,7 @@ assert.deepEqual(summarizeOwnedRuleReadiness([...roots].reverse()),readiness);
 assert.throws(()=>summarizeOwnedRuleReadiness([...roots,roots[0]]),/Duplicate/);
 console.log('Catalog registry readiness uses actual whole-root preflight, deterministic counts and distinct sole blockers');
 
-import {deduplicateBindings,summarizeImplementation,discoverSkillGates,skillTableBindings} from '../scripts/implementation-coverage';
+import {deduplicateBindings,summarizeImplementation,directSkillBindings,skillTableBindings} from '../scripts/implementation-coverage';
 const boundRow:Row={...base,category:'skill',archiveSource:{id:'feats:a',revision:'rev',digest:'hash'}};
 const bind={sourceId:'feats:a',route:'skill:test',stage:'integrated' as const};
 const coverage=summarizeImplementation([boundRow,{...boundRow,id:'b',archiveSource:{id:'feats:b',revision:'rev',digest:'hash'}}],[bind,bind,{...bind,stage:'catalogued'},{sourceId:'feats:other',route:'not-a-player-row',stage:'integrated'}]);
@@ -93,8 +93,10 @@ assert.equal(deduplicateBindings([bind,bind,{...bind,stage:'catalogued'}]).lengt
 const skillGroup=coverage.groups.find(g=>g.group==='Playable / skill')!;
 assert.equal(skillGroup.integrated,1);assert.equal(skillGroup.undiscovered,1);assert.equal(skillGroup.total,2);assert.equal(skillGroup.bindings,1);assert.equal(skillGroup.wholeReviewed,0);
 assert.equal(boundRow.status,'unverified','implementation must not promote verification');
-const gates=discoverSkillGates('fake.ts',"const feat='feats:x'; function actual(o:any){return ownsActionSource(o,feat)} // ownsActionSource(o,'feats:comment')\nconst mention='feats:other'; function name(o:any){return ownsMedicineFeat(o,'example')}",n=>n==='example'?'feats:y':undefined);
-assert.deepEqual(gates.map(g=>g.sourceId).sort(),['feats:x','feats:y']);assert.ok(gates.every(g=>g.stage==='code-linked'));
+const gates=directSkillBindings(n=>n==='natural medicine'?'feats:medicine':undefined);
+assert.ok(gates.some(g=>g.sourceId==='feats:medicine'));
+assert.ok(gates.some(g=>g.sourceId==='feats:3HChkcD1IRqv4DbA'));
+assert.ok(gates.every(g=>g.stage==='code-linked'));
 const skillBindings=skillTableBindings();
 assert.ok(skillBindings.some(b=>b.sourceId==='feats:bmtf49jRKBCfdC5W'&&b.route.includes('request')&&b.stage==='integrated'));
 assert.ok(skillBindings.some(b=>b.sourceId==='feats:4RjDxgvNXNl5GG9d'&&b.route.endsWith(':degree-adjustment')));
