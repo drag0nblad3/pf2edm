@@ -52,7 +52,7 @@ function pcRequest(s:CombatantSnapshot,a:Combatant,g:GroundGeometry,id:string):A
  }
  return;
 }
-export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],encounter:CombatEncounterData,flags:string[],seed:number,maxRounds=12):EncounterRun{
+export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],encounter:CombatEncounterData,flags:string[],seed:number,maxRounds=12,encounterStartSeconds=0):EncounterRun{
  const rng=new SeededRandom(seed);
  let snapshot:CombatantSnapshot=initialCombatantSnapshot([]),round=1,actions=0,sequence=0,ownerId='';
  const spellCasts:Record<string,number>={},itemUses:Record<string,string[]>={};
@@ -68,7 +68,7 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
   ownerId=first.id;
   const id=()=>encounter.id+':'+seed+':'+(++sequence);
   const settle=(outcome:'victory'|'defeat')=>{
-   const result=settleEncounter({party,combatants:snapshot.state,initialRestrictedAuthority:authority.authority,encounter,completedObjectiveIds:[],battleOutcome:outcome,round,encounterStartSeconds:0,consumablesUsedByPc:itemUses,adjudicationNotes:[]});
+   const result=settleEncounter({party,combatants:snapshot.state,initialRestrictedAuthority:authority.authority,encounter,completedObjectiveIds:[],battleOutcome:outcome,round,encounterStartSeconds,consumablesUsedByPc:itemUses,adjudicationNotes:[]});
    return result.ok?{...report(outcome),settlement:result.payload}:report('blocked','Encounter settlement: '+result.reason);
   };
   while(round<=maxRounds&&sequence<maxRounds* Math.max(1,snapshot.state.length)*12){
@@ -76,7 +76,7 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
    if(!snapshot.state.some(a=>player(a)&&live(a)))return settle('defeat');
    const actor=snapshot.state.find(a=>a.id===ownerId);
    if(!actor)return report('blocked','Turn owner disappeared');
-   let geometry:GroundGeometry={encounter,tileMap,strike:{encounter,tileMap,lightSources,darknessZones,round,turnOwnerId:ownerId,nowSeconds:(round-1)*6,defensiveWindows:true,outcomeWindows:true}};
+   let geometry:GroundGeometry={encounter,tileMap,strike:{encounter,tileMap,lightSources,darknessZones,round,turnOwnerId:ownerId,nowSeconds:encounterStartSeconds+(round-1)*6,defensiveWindows:true,outcomeWindows:true}};
    if(actor.side==='enemy')geometry=enemyPickupGeometry(snapshot,actor,geometry);
    let request:ActionRequest|undefined;
    if(live(actor)&&!cannotAct(actor)&&actor.actionsRemaining>0){
@@ -161,7 +161,7 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
     if(result.snapshot.pending||result.snapshot.revision<=snapshot.revision)return report('blocked','Action failed to settle: '+request.actionId);
     snapshot=result.snapshot;actions++;continue;
    }
-   const turnGeometry={turnOwnerId:ownerId,round,encounterId:encounter.id,encounterStartSeconds:0,sizeGeometry:{encounter,tileMap},auraGeometry:{encounter,lightSources,darknessZones}};
+   const turnGeometry={turnOwnerId:ownerId,round,encounterId:encounter.id,encounterStartSeconds,sizeGeometry:{encounter,tileMap},auraGeometry:{encounter,lightSources,darknessZones}};
    let ended=executeEndTurn(snapshot,endTurnRequest(id(),ownerId,hasCondition(actor,'Dying')?'check':undefined),turnGeometry,snapshot.revision,rng);
    for(let n=0;ended.snapshot.pending&&n<12;n++)ended=resumeEndTurn(ended.snapshot,decision(ended.snapshot,n),turnGeometry,ended.snapshot.revision,rng);
    if(ended.status!=='completed')return report('blocked','End Turn: '+JSON.stringify('issues' in ended?ended.issues:ended.status).slice(0,500));
