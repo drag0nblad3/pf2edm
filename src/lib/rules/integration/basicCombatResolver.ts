@@ -17,6 +17,7 @@ import {createConstructFirstAidHandler} from './constructFirstAid';
 import {actsOnOwnerTurn} from './constructCompanion';
 import {createMinionCommandHandler} from './minionCommand';
 import {createSpiritCompanionHandler} from './spiritCompanion';
+import {createEntreatHandler} from './entreatSpirit';
 import {versatileStrikeDamageType} from '../traits/weaponProfile';
 import {EXPLODE} from './inventorInnovation';
 import {explodeIssue} from './inventorExplode';
@@ -101,6 +102,7 @@ export function createResolver(geometry?:GroundGeometry){
 const localEffects=new EffectRegistry<Combatant[]>();
 localEffects.register(createMinionCommandHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(createSpiritCompanionHandler(geometry?.strike?.turnOwnerId));
+localEffects.register(createEntreatHandler(geometry?.strike));
 localEffects.register(createConstructFirstAidHandler(geometry?.strike));
 localEffects.register(createWeaponParryHandler(geometry?.strike&&{encounterId:geometry.strike.encounter.id,turnOwnerId:geometry.strike.turnOwnerId}));
  localEffects.register(createEquipmentModeHandler(id=>registry.action(id),geometry?.strike?.turnOwnerId,geometry?.strike));
