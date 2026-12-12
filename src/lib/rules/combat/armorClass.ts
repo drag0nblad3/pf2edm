@@ -1,4 +1,4 @@
-import {studentWaterCover} from './waterMovement';
+import {studentWaterCover,aquaticOffGuard} from './waterMovement';
 import {earthJunctionAC} from '../integration/kineticistJunctions';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {stagedEquipmentArmorClass} from '../integration/stagedEquipmentModifiers';
@@ -32,7 +32,7 @@ export function getEffectiveAC(
   opts?: { spell?:boolean; ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; activityOffGuard?:boolean; trapAttack?:boolean; ignoreLesserCover?:boolean; bombSourceId?:string; effectClock?:CompiledEffectClockContext; extraModifiers?:readonly NumericModifier[]; modifierAdjustments?:readonly NumericModifierAdjustment[] }
 ) {
   const {offGuard,flanked}=isOffGuardAgainst(target,attacker,allCombatants,opts?.ranged===false&&!opts?.area);
-  const isOffGuard=offGuard||opts?.activityOffGuard===true;
+  const isOffGuard=offGuard||opts?.activityOffGuard===true||aquaticOffGuard(target,tileMap);
   const owned=ownedCombatFlatModifiers(target,'ac',{raging:hasCondition(target,'Raging')});
   // Geometry and legacy effect adapters contribute candidates; C owns the
   // sign-specific typed stacking. Do not count inherited Off-Guard twice.

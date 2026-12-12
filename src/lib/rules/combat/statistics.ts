@@ -1,3 +1,4 @@
+import {aquaticAttackModifiers,aquaticRangeIncrement} from './waterMovement';
 import {deceptiveTacticsCheck} from '../integration/commanderWarfareLore';
 import {sparklingTargeSaveModifiers} from '../integration/magusHybridDefenses';
 import {classFeatSaveModifiers,classFeatSaveDegree,classFeatGroundDefense,classFeatMedicineAttributeDelta} from './classFeatPassives';
@@ -211,7 +212,7 @@ export function getEffectiveAttackBonus(
   weapon: WeaponAttack,
   target: Combatant | null,
   overrideAttacksThisTurn?: number,
-  opts?: { ignoreCircumstancePenalties?: boolean; attackAttributeOverride?: WeaponAttack['attackAttribute']; includeGuidance?: boolean; effectClock?:CompiledEffectClockContext; weaponHistoryTurnId?:string; extraModifiers?: readonly NumericModifier[]; nonlethal?: boolean; mapCandidates?:Parameters<typeof computeMAP>[3]; modifierAdjustments?:readonly NumericModifierAdjustment[]; baseStatistic?:{sourceId:string;total:number;attribute:NonNullable<WeaponAttack['attackAttribute']>} }
+  opts?: { tileMap?:Map<string,GridTile>; damageTypeChoice?:string; ignoreCircumstancePenalties?: boolean; attackAttributeOverride?: WeaponAttack['attackAttribute']; includeGuidance?: boolean; effectClock?:CompiledEffectClockContext; weaponHistoryTurnId?:string; extraModifiers?: readonly NumericModifier[]; nonlethal?: boolean; mapCandidates?:Parameters<typeof computeMAP>[3]; modifierAdjustments?:readonly NumericModifierAdjustment[]; baseStatistic?:{sourceId:string;total:number;attribute:NonNullable<WeaponAttack['attackAttribute']>} }
 ) {
   weapon=effectiveShieldWeapon(attacker,weapon);
   const alternate=opts?.baseStatistic;
@@ -232,6 +233,7 @@ export function getEffectiveAttackBonus(
     ...kickback.attack,
     ...projectedDexItem,
     ...timedConsumableWeaponAttackDrawbacks(attacker.conditions),
+    ...(target&&opts?.tileMap?aquaticAttackModifiers(attacker,target,weapon,opts.tileMap,opts.damageTypeChoice):[]),
     ...(includedPotency?[{source:'baked-weapon-potency',type:'item' as const,value:includedPotency}]:[]),
     ...tauntAttackModifiers(attacker,target),
     ...crashWeaponModifiers(attacker,weapon.id),
@@ -260,7 +262,8 @@ export function getEffectiveAttackBonus(
   if(hasCondition(attacker,'Aided'))candidates.push({source:'Aided',type:'circumstance',value:getConditionValue(attacker,'Aided')||attacker.aidBonus||1});
   if(weapon.isRanged&&target){
     const dist=creatureDistanceFt(attacker,target);
-    const rangeIncrement=strikeRangeIncrement(attacker,weapon);
+    const ordinaryIncrement=strikeRangeIncrement(attacker,weapon);
+    const rangeIncrement=opts?.tileMap?aquaticRangeIncrement(attacker,target,ordinaryIncrement,opts.tileMap):ordinaryIncrement;
     if(rangeIncrement){
       const increments=Math.max(0,Math.ceil(dist/rangeIncrement)-1);
       const huntedSecond=rangerPreyActive(attacker,target.id)&&increments===1;

@@ -118,3 +118,24 @@ assert.deepEqual(studentGrants(2,2).map(f=>f.publishedFeatSourceId),['feats:iOY6
 assert.deepEqual(studentGrants(6,6).map(f=>f.publishedFeatSourceId),['feats:iOY6YfGBaOvMNAor']);
 assert.deepEqual(studentGrants(7,4).map(f=>f.publishedFeatSourceId),['feats:iOY6YfGBaOvMNAor']);
 assert.deepEqual(studentGrants(7,6).map(f=>[f.publishedFeatSourceId,f.level]),[['feats:iOY6YfGBaOvMNAor',2],['feats:MTO0spetPKyIa4sT',7]]);
+
+import {aquaticOffGuard,aquaticAttackModifiers,aquaticRangeIncrement,ownsUnderwaterMarauder} from '../src/lib/rules/combat/waterMovement';
+const marauderFeat=studentGrants(2,2)[0];
+const trainedStudent:Combatant={...student,feats:[studentParent,marauderFeat],skillRanks:{athletics:2}};
+const meleeSlash={isRanged:false,damageType:'slashing' as const};
+assert.equal(ownsUnderwaterMarauder(trainedStudent),true);
+assert.equal(aquaticOffGuard(student,tileMap),true);
+assert.equal(aquaticOffGuard(trainedStudent,tileMap),false);
+assert.equal(aquaticOffGuard(actor,tileMap),false,'reviewed native swim Speed');
+assert.equal(aquaticOffGuard(student,shallow),false);
+assert.equal(getEffectiveAC(student,landFoe,[student,landFoe],tileMap,{ranged:true}).isOffGuard,true);
+assert.equal(getEffectiveAC(trainedStudent,landFoe,[trainedStudent,landFoe],tileMap,{ranged:true}).isOffGuard,false);
+assert.equal(getEffectiveAC({...trainedStudent,conditions:[{name:'Prone'}]},landFoe,[trainedStudent,landFoe],tileMap,{ranged:true}).isOffGuard,true);
+assert.equal(aquaticAttackModifiers(student,landFoe,meleeSlash,tileMap)[0]?.value,-2);
+assert.equal(aquaticAttackModifiers(trainedStudent,landFoe,meleeSlash,tileMap).length,0);
+assert.equal(aquaticAttackModifiers(trainedStudent,landFoe,{...meleeSlash,isRanged:true},tileMap)[0]?.value,-2);
+assert.equal(aquaticAttackModifiers(landFoe,trainedStudent,meleeSlash,tileMap)[0]?.value,-2);
+assert.equal(aquaticAttackModifiers(student,landFoe,meleeSlash,tileMap,'piercing').length,0);
+assert.equal(aquaticAttackModifiers(student,landFoe,meleeSlash,shallow).length,0);
+assert.equal(aquaticRangeIncrement(landFoe,trainedStudent,30,tileMap),15);
+assert.equal(aquaticRangeIncrement(student,landFoe,30,shallow),30);
