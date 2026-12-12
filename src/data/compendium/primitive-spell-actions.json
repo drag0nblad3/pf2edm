@@ -73809,6 +73809,2645 @@
         "value": 60
       },
       "legacy": true
+    },
+    {
+      "sourceId": "spells:W6QlRwQLPoBSw6PZ",
+      "sourceFingerprint": "a29b2f33e9ba6da08fe9f25224313b99e9b5c5b10bcbd135a35a2183d86a29f3",
+      "name": "Snowball",
+      "publication": "Pathfinder Lost Omens World Guide",
+      "baseRank": 1,
+      "cost": 2,
+      "rangeFt": 30,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "attack",
+        "cold",
+        "concentrate",
+        "manipulate",
+        "water"
+      ],
+      "traditions": [
+        "arcane",
+        "primal"
+      ],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -5,
+                      "type": "status",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "status",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -5,
+                      "type": "status",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "status",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -5,
+                      "type": "status",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "status",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -5,
+                      "type": "status",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "status",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -5,
+                      "type": "status",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "status",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "12d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -5,
+                      "type": "status",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "12d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "status",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "14d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -5,
+                      "type": "status",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "14d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "status",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "16d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -5,
+                      "type": "status",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "16d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "status",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "18d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -5,
+                      "type": "status",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "18d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "status",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "20d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -5,
+                      "type": "status",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "20d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "status",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "groupedTimedModifiers": true,
+      "legacy": true
+    },
+    {
+      "sourceId": "spells:gYjPm7YwGtEa1oxh",
+      "sourceFingerprint": "7ea1566b2e733e320cde968edcc156f1e12db911b89ec7a743a566d25854d7ef",
+      "name": "Ray of Frost",
+      "publication": "Pathfinder Core Rulebook",
+      "baseRank": 0,
+      "cost": 2,
+      "rangeFt": 120,
+      "cantrip": true,
+      "focus": false,
+      "traits": [
+        "attack",
+        "cantrip",
+        "cold",
+        "concentrate",
+        "manipulate"
+      ],
+      "traditions": [
+        "arcane",
+        "primal"
+      ],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "status",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "status",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "status",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "5d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "5d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "status",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "status",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "7d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "7d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "status",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "status",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "9d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "9d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "status",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "status",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "11d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "11d4",
+                          "type": "cold"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "status",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "groupedTimedModifiers": true,
+      "legacy": true
+    },
+    {
+      "sourceId": "spells:2ZPqcM9wNoVnpwkK",
+      "sourceFingerprint": "d58dac819ca5d11b5af178efbc1beab3b20a5a36fd8bf09d9b6f58d00d757354",
+      "name": "Magical Fetters",
+      "publication": "Pathfinder #158: Sixty Feet Under",
+      "baseRank": 3,
+      "cost": 2,
+      "rangeFt": 60,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "concentrate",
+        "incapacitation",
+        "manipulate"
+      ],
+      "traditions": [
+        "arcane",
+        "occult"
+      ],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "effect.check-modifier",
+                  "input": {
+                    "recipient": "recipient",
+                    "selector": "Speed",
+                    "value": -10,
+                    "type": "status",
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                    "name": "Slowed",
+                    "value": 1,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "effect.check-modifier",
+                  "input": {
+                    "recipient": "recipient",
+                    "selector": "Speed",
+                    "value": -10,
+                    "type": "status",
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "effect.check-modifier",
+                  "input": {
+                    "recipient": "recipient",
+                    "selector": "Speed",
+                    "value": -10,
+                    "type": "status",
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "effect.check-modifier",
+                  "input": {
+                    "recipient": "recipient",
+                    "selector": "Speed",
+                    "value": -10,
+                    "type": "status",
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                    "name": "Slowed",
+                    "value": 1,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "effect.check-modifier",
+                  "input": {
+                    "recipient": "recipient",
+                    "selector": "Speed",
+                    "value": -10,
+                    "type": "status",
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "effect.check-modifier",
+                  "input": {
+                    "recipient": "recipient",
+                    "selector": "Speed",
+                    "value": -10,
+                    "type": "status",
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "effect.check-modifier",
+                  "input": {
+                    "recipient": "recipient",
+                    "selector": "Speed",
+                    "value": -10,
+                    "type": "status",
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                    "name": "Slowed",
+                    "value": 1,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "effect.check-modifier",
+                  "input": {
+                    "recipient": "recipient",
+                    "selector": "Speed",
+                    "value": -10,
+                    "type": "status",
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "effect.check-modifier",
+                  "input": {
+                    "recipient": "recipient",
+                    "selector": "Speed",
+                    "value": -10,
+                    "type": "status",
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "effect.check-modifier",
+                  "input": {
+                    "recipient": "recipient",
+                    "selector": "Speed",
+                    "value": -10,
+                    "type": "status",
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                    "name": "Slowed",
+                    "value": 1,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "effect.check-modifier",
+                  "input": {
+                    "recipient": "recipient",
+                    "selector": "Speed",
+                    "value": -10,
+                    "type": "status",
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "effect.check-modifier",
+                  "input": {
+                    "recipient": "recipient",
+                    "selector": "Speed",
+                    "value": -10,
+                    "type": "status",
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "effect.check-modifier",
+                  "input": {
+                    "recipient": "recipient",
+                    "selector": "Speed",
+                    "value": -10,
+                    "type": "status",
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                    "name": "Slowed",
+                    "value": 1,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "effect.check-modifier",
+                  "input": {
+                    "recipient": "recipient",
+                    "selector": "Speed",
+                    "value": -10,
+                    "type": "status",
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "effect.check-modifier",
+                  "input": {
+                    "recipient": "recipient",
+                    "selector": "Speed",
+                    "value": -10,
+                    "type": "status",
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "effect.check-modifier",
+                  "input": {
+                    "recipient": "recipient",
+                    "selector": "Speed",
+                    "value": -10,
+                    "type": "status",
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                    "name": "Slowed",
+                    "value": 1,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "effect.check-modifier",
+                  "input": {
+                    "recipient": "recipient",
+                    "selector": "Speed",
+                    "value": -10,
+                    "type": "status",
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "effect.check-modifier",
+                  "input": {
+                    "recipient": "recipient",
+                    "selector": "Speed",
+                    "value": -10,
+                    "type": "status",
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "effect.check-modifier",
+                  "input": {
+                    "recipient": "recipient",
+                    "selector": "Speed",
+                    "value": -10,
+                    "type": "status",
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                    "name": "Slowed",
+                    "value": 1,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "effect.check-modifier",
+                  "input": {
+                    "recipient": "recipient",
+                    "selector": "Speed",
+                    "value": -10,
+                    "type": "status",
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "effect.check-modifier",
+                  "input": {
+                    "recipient": "recipient",
+                    "selector": "Speed",
+                    "value": -10,
+                    "type": "status",
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "effect.check-modifier",
+                  "input": {
+                    "recipient": "recipient",
+                    "selector": "Speed",
+                    "value": -10,
+                    "type": "status",
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                    "name": "Slowed",
+                    "value": 1,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "effect.check-modifier",
+                  "input": {
+                    "recipient": "recipient",
+                    "selector": "Speed",
+                    "value": -10,
+                    "type": "status",
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "effect.check-modifier",
+                  "input": {
+                    "recipient": "recipient",
+                    "selector": "Speed",
+                    "value": -10,
+                    "type": "status",
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "legacy": true
     }
   ]
 }

@@ -123,3 +123,26 @@ for(const rank of [6,10]){
   assert.equal(result.snapshot.state[0].actionsRemaining,1);assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[rank],1);
  }
 }
+
+// Source-pinned speed spell profiles: scope, degree, scaling and duration.
+import speedSpellCatalog from '../src/data/compendium/primitive-spell-actions.json';
+{
+ const catalog=speedSpellCatalog.records as unknown as {sourceId:string;legacy?:boolean;profiles:Record<string,any[]>}[];
+ const get=(id:string,rank:number)=>{const row=catalog.find(r=>r.sourceId===id);assert.equal(row?.legacy,true);assert.ok(row?.profiles[String(rank)]);return row!.profiles[String(rank)];};
+ for(const [id,rank,formula,hitPenalty] of [['spells:W6QlRwQLPoBSw6PZ',3,'6d4',-5],['spells:gYjPm7YwGtEa1oxh',3,'4d4',0]] as const){
+  const b=get(id,rank)[1].input.branches;
+  assert.deepEqual(b.failure,[]);assert.deepEqual(b.criticalFailure,[]);
+  assert.equal(b.success[0].input.packets[0].formula,formula);
+  assert.equal(b.criticalSuccess[0].input.multiplier,2);
+  assert.equal(b.success[1]?.input.value??0,hitPenalty);
+  assert.deepEqual(b.criticalSuccess[1].input,{recipient:'recipient',selector:'all Speeds',value:-10,type:'status',duration:{value:1,unit:'round'}});
+ }
+ const fetters=get('spells:2ZPqcM9wNoVnpwkK',3);
+ assert.equal(fetters[0].input.statistic,'reflex');
+ assert.equal(fetters[1].input.then[0].input.value,3);
+ assert.equal(fetters[1].input.then[1].input.selector,'Speed');
+ assert.equal(fetters[1].input.then[2].input.name,'Slowed');
+ assert.equal(fetters[3].input.then[0].input.value,1);
+ assert.deepEqual(fetters[3].input.then[1].input.duration,{value:1,unit:'round'});
+ assert.deepEqual(get('spells:2ZPqcM9wNoVnpwkK',10),fetters);
+}
