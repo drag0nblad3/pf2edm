@@ -27,6 +27,8 @@ const grants={
  martialArtist:{feat:{id:'feats:zn7arorE3VJLNYsb',name:'Martial Artist Dedication',level:2}},
  sentinel:{feat:{id:'feats:8foxmfC6FFT3oYpV',name:'Sentinel Dedication',level:2}},
  steelSkin:{root:{id:'feats:8foxmfC6FFT3oYpV',name:'Sentinel Dedication',level:2},feat:{id:'feats:uxwHHjWs3ehqtG4b',name:'Steel Skin',level:4}},
+ staffAcrobat:{feat:{id:'feats:LoeoiYOpxSaEkWKv',name:'Staff Acrobat Dedication',level:2}},
+ bullyingStaff:{root:{id:'feats:LoeoiYOpxSaEkWKv',name:'Staff Acrobat Dedication',level:2},feat:{id:'feats:iMh9Ve8Kt8ZcdKU0',name:'Bullying Staff',level:4}},
  wrestler:{feat:{id:'feats:5npovgLMUlvtot2J',name:'Wrestler Dedication',level:2}},
  suplex:{root:{id:'feats:5npovgLMUlvtot2J',name:'Wrestler Dedication',level:2},feat:{id:'feats:9yko78REsaw7i2gr',name:'Suplex',level:4}},
  elbowBreaker:{root:{id:'feats:5npovgLMUlvtot2J',name:'Wrestler Dedication',level:2},feat:{id:'feats:hENWnoZNljeJnZBR',name:'Elbow Breaker',level:4}},

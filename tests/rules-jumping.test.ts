@@ -66,3 +66,20 @@ assert.equal(crawlCells.has('4,1'),false);
 assert.equal(computeReachableCells({...crawler,conditions:[]},enc,tiles,[crawler],'crawl').size,0);
 assert.equal(computeReachableCells({...crawler,speedFt:5},enc,tiles,[crawler],'crawl').size,0);
 console.log('Nimble Crawl and Skitter: rank, speed, Prone and reachable distance passed.');
+
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {staffAcrobatJumpModifiers,staffAcrobatWaivesHand} from '../src/lib/rules/integration/staffAcrobat';
+import type {WeaponAttack} from '../src/types/pf2e';
+const staff={id:'staff',name:'Staff',group:'club',equipmentSourceId:'equipment:FVjTuBCIefAgloUU',weaponCategory:'simple',handsRequired:1,attackHands:1,isRanged:false,traits:[]} as WeaponAttack;
+const staffRoot=classifyImportedFeat('Staff Acrobat Dedication','Archetype',2);
+const acrobat:Combatant={...actor,level:2,feats:[staffRoot],weapons:[staff],heldWeaponHands:{staff:2},shieldHeld:false};
+assert.equal(horizontalLeapDistance(acrobat),15);
+assert.equal(longJumpDistance(acrobat,17,'success'),20);
+assert.equal(jumpCells(acrobat,'leap',enc,tiles,[acrobat]).get('4,1')?.cost,15);
+assert.equal(staffAcrobatJumpModifiers(acrobat)[0]?.value,2);
+assert.equal(staffAcrobatWaivesHand(acrobat,'trip'),true);
+assert.equal(staffAcrobatWaivesHand(acrobat,'grapple'),false);
+for(const wrong of [{...acrobat,heldWeaponHands:{}},{...acrobat,feats:[staffRoot,staffRoot]},{...acrobat,weapons:[{...staff,equipmentSourceId:'equipment:forged'}]},{...acrobat,level:1}]){
+ assert.equal(horizontalLeapDistance(wrong),10);
+ assert.deepEqual(staffAcrobatJumpModifiers(wrong),[]);
+}
