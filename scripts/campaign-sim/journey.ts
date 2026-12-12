@@ -14,7 +14,7 @@ import {migrateCampaignState} from '../../src/lib/campaigns/stateMigration';
 import {simulateChallenge,type ChallengeRun} from './challenges';
 import {hotspotMinutes,sceneTravel} from '../../src/lib/campaigns/explorationTime';
 import {simulateEncounter,type EncounterRun} from './encounter';
-import {settleEmergencyRecovery} from './recovery';
+import {settleEmergencyRecovery,wakeStableHeroes,downtimeRecovery} from './recovery';
 import {SeededRandom} from '../../src/lib/rules/core/transactionSupport';
 import {dieRollerFromRandom} from '../../src/lib/rules/resolution/checks';
 import {applyCombatCarrySettlement} from '../../src/lib/combatCarriedItems';
@@ -115,7 +115,7 @@ export function simulateRoute(state:CampaignState,session:SessionModule,native?:
     const earned=advanceEarned(settled);
     if(earned.reason)return {...blocked('Advancement: '+earned.reason),state:earned.state};
     // Between chapters: etch recovered weapon runes at the Grand Lodge.
-    const forged=native?forgeVaultRunes(earned.state):{campaign:earned.state,summaries:[]};
+    const forged=native?forgeVaultRunes(downtimeRecovery(earned.state)):{campaign:earned.state,summaries:[]};
     return {status:'settled',scenes,actualChecks,fixtures,combatRuns,challengeRuns,runeTransfers:forged.summaries,state:migrateCampaignState(JSON.parse(JSON.stringify(forged.campaign)))};
    }
    // Only use an authored legal full-rest window, and keep the production
@@ -215,6 +215,8 @@ export function simulateRoute(state:CampaignState,session:SessionModule,native?:
        for(const [owner,entries] of Object.entries(recovered.used))(consumablesUsedByPc[owner]??=[]).push(...entries);
        clock=advanceMinutes(clock,0.1*recovered.rounds,'Simulated recovery rounds');
        if(recovered.reason)return blocked(id+': '+recovered.reason);
+       const awake=wakeStableHeroes(party);party=awake.party;
+       if(awake.woke)clock=advanceMinutes(clock,10,'Simulated wait: stable heroes wake (Unconscious)');
       }
       if(payload.completedObjectiveFlags?.length)flags.push(...payload.completedObjectiveFlags);
       const loot=combatLoot(session.id,id,node.encounter,payload,party);lootFound.push(...loot.drops);lootCoinGp+=loot.coinGp;
