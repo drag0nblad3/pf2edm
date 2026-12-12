@@ -53,3 +53,11 @@ assert.equal(resolveWillDefenseDC(courage,'demoralize'),17);
 assert.equal(resolveWillDefenseDC(courage,'coerce'),15);
 assert.equal(applySaveFeatures(pc('Merfolk','Sailfish Merfolk'),'reflex','success',{traits:['water']}),'criticalSuccess');
 assert.equal(applySaveFeatures(pc('Merfolk','Sailfish Merfolk'),'reflex','success',{traits:['cold']}),'success');
+
+const combined:Combatant={...pc('Hobgoblin','Dhampir'),level:5,feats:[
+ {...classifyImportedFeat('Cantorian Reinforcement','Ancestry',1),slot:'Ancestry Feat 1'},
+ {...classifyImportedFeat('Necromantic Physiology','Ancestry',5),slot:'Ancestry Feat 5'},
+]};
+assert.equal(applySaveFeatures(combined,'fortitude','criticalFailure',{traits:['disease']}),'failure');
+assert.equal(applySaveFeatures(combined,'fortitude','failure',{traits:['disease']}),'failure');
+assert.equal(applySaveFeatures(combined,'fortitude','criticalFailure',{traits:['poison']}),'criticalFailure');
