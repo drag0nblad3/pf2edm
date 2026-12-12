@@ -106,8 +106,8 @@
       "sourceFingerprint": "aa281c73fbdca69a15dac100a88cefa2fa9d12e92c6e462d43c18b35107d192f",
       "name": "Moonbeam",
       "rank": 1,
-      "blockedBy": "Silver material damage.",
-      "status": "deferred",
+      "blockedBy": "Homogeneous source-material damage bound to native IWR; exact-head generation and acquired-cast verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     },
     {
