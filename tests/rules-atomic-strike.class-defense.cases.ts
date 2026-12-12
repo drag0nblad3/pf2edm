@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import {classifyImportedFeat,resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
 import {hero,defensiveGeometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
-import {initialCombatantSnapshot,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {initialCombatantSnapshot,dispatchCombatAction,resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 import {projectCommanderBanner} from '../src/lib/rules/integration/commanderBanner';
 import type {Combatant} from '../src/types/pf2e';
 import {circleRequest,apparitionAuthority} from '../src/lib/rules/integration/animistCircle';
@@ -211,9 +213,6 @@ import './archetype-paired-actions.cases';
 
  // Perfect Strike competes with Hero Point fortune in the same paid Strike.
 {
- const {classifyImportedFeat,resolveSpellEntry}=await import('../src/lib/pf2eCompendium');
- const {initialCombatantSnapshot,dispatchCombatAction,resumeCombatAction,strikeRequest}=await import('../src/lib/rules/integration/basicCombatActions');
- const {pendingCombatPrompt,combatPromptDecision}=await import('../src/lib/rules/integration/combatPrompt');
  const root=classifyImportedFeat('Student of Perfection Dedication','Archetype',2);
  const perfect=classifyImportedFeat('Perfect Strike','Archetype',4);
  const weaponry=classifyImportedFeat('Perfect Weaponry','Archetype',4);
@@ -249,7 +248,8 @@ import './archetype-paired-actions.cases';
  assert.equal(option({...student,focusPointsCurrent:0}),false);
  assert.equal(option({...student,reactionAvailable:false}),false);
  assert.equal(option({...student,feats:[perfect]}),false);
- const monkWeapon={...fist,weaponCategory:'simple' as const,traits:['Monk']};
+ assert.equal(option({...student,conditions:[{name:'Sure Strike'}]}),false);
+ const monkWeapon={...fist,weaponCategory:'simple' as const,group:'club' as const,traits:['Monk']};
  assert.equal(option({...student,weapons:[monkWeapon]}),false);
  assert.equal(option({...student,weapons:[monkWeapon],feats:[root,perfect,weaponry]}),true);
 }
