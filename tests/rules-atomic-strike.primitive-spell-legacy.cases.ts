@@ -94,7 +94,7 @@ import {validSpellOutcomeCondition} from '../src/lib/rules/integration/spellSave
   assert.equal(branch.input.branches.success.find((s:any)=>s.primitive==='damage.combat-application').input.packets[0].formula,formula);
   assert.equal(branch.input.branches.criticalSuccess.find((s:any)=>s.primitive==='damage.combat-application').input.multiplier,2);
   if(mode==='melee')assert.equal(row.rangeText,'touch');
-  if(id!=='spells:NWIDE4XKtL3Nb4pO')assert.ok(row.manualFollowups?.length);
+  if(id!=='spells:NWIDE4XKtL3Nb4pO'&&id!=='spells:0qDJm5z3QVtkb3aD')assert.ok(row.manualFollowups?.length);
  }
  assert.ok(nightmare.manualFollowups?.length);
 }
@@ -143,4 +143,28 @@ import {psiBaseSpell} from '../src/lib/rules/spellcasting/psychicCantrips';
  assert.equal(projected.manualOnly,false);
  assert.equal(projected.isSpellAttack,true);
  assert.equal(projected.rangeFt,5);
+}
+
+import {reviewedFlySpeed} from '../src/lib/rules/combat/reachability';
+import {tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+{
+ const spell=resolvePrimitiveSpell('Propelling Air Stream',1,'arcane',1);
+ for(const roll of [.01,.99]){
+  const caster={...spellHero,heroPoints:0,spellcasters:[{...directCaster,attackBonus:5,slotsMax:{1:1},slotsUsed:{},spells:[spell]}]};
+  const target={...saveEnemy,ac:20,currentHp:200,maxHp:200,tempHp:0,conditions:[],traits:[],resistances:[],weaknesses:[],immunities:[]};
+  const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+  const request=compiledEffectSpellRequest('air-stream:'+roll,{actorId:caster.id,optionKey:option.key,rank:1,actionCost:2},target.id);
+  assert.equal(reviewedFlySpeed(caster),undefined);
+  const result=executeCompiledEffectSpell(initial,request,0,{...spellGeometry,lightSources:[]},{next:()=>roll});
+  assert.equal(result.status,'completed',JSON.stringify(result));
+  const after=result.snapshot.state[0];
+  assert.equal(after.actionsRemaining,1);
+  assert.equal(after.spellcasters?.[0].slotsUsed[1],1);
+  assert.equal(reviewedFlySpeed(after),15);
+  assert.equal(reviewedFlySpeed(result.snapshot.state[1]),undefined);
+  const first=tickLiveCompiledEffects(after,[caster.id],'end');
+  assert.equal(reviewedFlySpeed(first),15);
+  assert.equal(reviewedFlySpeed(tickLiveCompiledEffects(first,[target.id],'end')),15);
+  assert.equal(reviewedFlySpeed(tickLiveCompiledEffects(first,[caster.id],'end')),undefined);
+ }
 }

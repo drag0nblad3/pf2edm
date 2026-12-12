@@ -136,3 +136,12 @@ export function armedCheckBonusProgramRow(s,review,{cantrip,focus,traits,cost,ra
 
 export {areaRiders,fixedGroundAreaRow,nextAttackFortuneProgramRow} from './primitive-spell-area-programs.mjs';
 export { weaponRuneProgramRow } from './primitive-spell-weapon-runes.mjs';
+
+/** Source-owned independent riders, outside attack degree gates. */
+export function appendGroupedRiders(steps,review,sys,effects,requireThat){
+ if(review.lightCounteraction==='ray')steps.push({primitive:'effect.counteract-light',input:{geometry:'ray'}});
+ if(!review.linkedBaseSpeed)return;
+ const effect=effects.get(review.dependencies?.[0]?.id),rule=effect?.system.rules?.[0],d=effect?.system.duration;
+ requireThat(review.linkedBaseSpeed===true&&review.check?.input.kind==='attack'&&review.dependencies.length===1&&effect.system.rules.length===1&&rule.key==='BaseSpeed'&&Object.keys(rule).length===3&&rule.selector==='fly'&&Number.isSafeInteger(rule.value)&&rule.value>=5&&rule.value<=120&&rule.value%5===0&&d?.expiry==='turn-end'&&d.unit==='rounds'&&d.value===1&&!d.sustained&&sys.duration.value==='until the end of your next turn'&&sys.description.value.includes('Regardless of whether you hit')&&sys.description.value.includes('fly Speed of '+rule.value+' feet'),'Unsupported linked base Speed review');
+ steps.push({primitive:'movement.base-speed',input:{recipient:'origin',mode:'fly',feet:rule.value,duration:{boundary:'end',owner:'origin',turn:'next'}}});
+}

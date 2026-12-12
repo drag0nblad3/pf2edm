@@ -4982,8 +4982,12 @@
           "multiplier": 2
         }
       },
-      "manualFollowups": [
-        "The caster's 15-foot fly Speed until the end of their next turn, regardless of attack outcome, is not automated."
+      "linkedBaseSpeed": true,
+      "dependencies": [
+        {
+          "id": "spell-effects:ogI0byzw4v5a13eW",
+          "fingerprint": "2e407123b58d4812a8274fd1b69df4376c8527762a25260d40254f96cc3cc8f0"
+        }
       ]
     },
     {
