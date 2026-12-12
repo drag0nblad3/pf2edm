@@ -1,3 +1,4 @@
+import {armedDefenseModifiers} from './armedDefense';
 import {nativePrimitiveLightCounteract,LIGHT_COUNTERACT_CHANGE,type NativeLightCounteractReview} from './nativePrimitiveLightCounteract';
 import {planRayLightCounteract} from './lightCounteract';
 import {combatConditionCandidates} from './combatConditionModifiers';
@@ -122,7 +123,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   if(!eligible(state,origin.id,target.id))return;
   const sc=ownedSpellStatistic(origin,plan);if(!sc)return;
   const effectClock=g.reviewedAuras?reviewedAuraCheckClock(state,g.encounter,g.tileMap,g.reviewedAuras):{encounterId:g.encounter.id,nowSeconds:g.nowSeconds};
-  const ac=getEffectiveAC(target,origin,[...state],g.tileMap,{ranged:true,spell:true,effectClock});
+  const ac=getEffectiveAC(target,origin,[...state],g.tileMap,{ranged:true,spell:true,effectClock,extraModifiers:armedDefenseModifiers(target,'targeted-spell')});
   return {ordinaryRollAuthorized:true,attackBonus:sc.attackBonus,attribute:sc.ability,ac:ac.ac,circumstanceBonus:ac.circumstanceBonus,context:{onOwnTurn:true,effectClock}};
  });
  const damage=nativePrimitiveDamage(lookup,(state,origin,target)=>{
@@ -159,7 +160,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   if(!eligible(state,origin.id,target.id))return;
   if(castDC===undefined)return;
   const dc=profile.vitality&&statistic?resolveSpellDC(origin,statistic.spellDC,statistic.ability,[],vitalityRecipientMode(profile.vitality.energy,target,target.side===origin.side,profile.emanation)==='damage').total:castDC;
-  return {ordinaryRollAuthorized:true,dc,...(areaCover?{extra:[{source:'area:cover',type:'circumstance' as const,value:areaCover.get(target.id)??0}]}:{})};
+  return {ordinaryRollAuthorized:true,dc,extra:areaCover?[{source:'area:cover',type:'circumstance' as const,value:areaCover.get(target.id)??0}]:profile.area||profile.emanation?[]:armedDefenseModifiers(target,'targeted-spell')};
  },g);
  const sharedRoll=nativePrimitiveSharedRoll(lookup,(state,origin,_source,formula)=>{if(!profile.shared)return;const actor=state.find(c=>c.id===origin);return profile.vitality&&actor&&formula===rank+'d8'?vitalSpellDice(actor,row.name,rank):formula;});
  const native=new PrimitiveNativeRegistry<Combatant[],Review>();

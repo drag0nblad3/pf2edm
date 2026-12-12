@@ -1,3 +1,5 @@
+import {administerDefinition} from './recoveryActions';
+import {repelSource} from './armedDefense';
 import {LONG_JUMP_LEAP,longJumpDefinition} from './runUpJump';
 import {constructFirstAidDefinition} from './constructFirstAid';
 import {minionCommandDefinitions} from './minionCommand';
@@ -96,6 +98,7 @@ registry.registerAction(doctorsVisitationDefinition);
 registry.registerAction(doctorsConditionVisitDefinition);
 registry.registerAction(treatConditionDefinition);
 registry.registerAction(preventativeTreatmentDefinition);
+registry.registerAction(administerDefinition);
 registry.registerAction(firstAidDefinition);
 registry.registerAction(treatPoisonDefinition);
 registry.registerAction(resuscitateDefinition);
@@ -112,6 +115,9 @@ registry.registerAction({id:DEVOTED_GUARDIAN,source:devotedSource,automation:'au
  costs:[{id:POINT_BLANK_STANCE+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:POINT_BLANK_STANCE+':activate',type:STANCE_ENTER_EFFECT,data:{stanceId:POINT_BLANK_STANCE}}]});
 for(const d of classStanceDefinitions)registry.registerAction(d);
 export function pointBlankStanceRequest(id:string,actorId:string):ActionRequest{return {id,actorId,actionId:POINT_BLANK_STANCE,targetIds:[]};}
+registry.registerAction({id:repelSource.id,source:repelSource,automation:'automated',traits:{action:[{id:'concentrate'}]},
+ costs:[{id:repelSource.id+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},
+ effects:[conditionTransition(repelSource.id+':benefit',{operation:'apply',name:repelSource.name,rounds:1})]});
 export const DUELING_PARRY='feat:dueling-parry';
 export const parrySource={id:DUELING_PARRY,kind:'feat',name:'Dueling Parry'} as const;
 registry.registerAction({id:DUELING_PARRY,source:parrySource,automation:'automated',traits:{action:[]},

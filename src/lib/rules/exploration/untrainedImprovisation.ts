@@ -1,3 +1,4 @@
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {explorationTemporaryLores,mutagenLoreSubject,projectExplorationTemporarySkill} from '../integration/temporaryMutagenSkills';
 import {timedConsumableSkillModifiers} from '../integration/timedConsumableEffects';
 import {resolveWornItemModifier} from '../imports/wornItemModifiers';
@@ -16,6 +17,7 @@ export function untrainedCheckBonus(owner:Owner,skill:SkillKey,rank:number|undef
 function untrainedAttributeBonus(owner:Owner,rank:number|undefined,base:number,attribute:number|undefined):number{
  if(rank!==0||!Number.isSafeInteger(owner.level)||owner.level<1||owner.level>20)return 0;
  if(attribute===undefined||base!==attribute)return 0;
+ if(ownedArchetypeGrant({...owner,side:'pc'},'agent'))return owner.level;
  const projected=owner.id?ownedUntrainedProficiency({...owner,id:owner.id}).value:0;
  // Preserve the old reviewed ID-less acquisition only. An explicit stale
  // or foreign source link cannot fall back to the display name.

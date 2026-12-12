@@ -1,3 +1,4 @@
+import {ownsRecovery,recoveryFormula,applyRecoveryChange,ADMINISTER_AMBIENT,RECOVERY_CHECK,USE_INTERVAL} from './recoveryActions';
 import {actionIssues} from './basicCombatActionIssues';
 export {shieldIssues,standIssues,parryIssues,twinParryIssues,conditionTransitionWeapon,actionIssues} from './basicCombatActionIssues';
 import {conditionTransitionWeapon} from './basicCombatActionIssues';
@@ -139,14 +140,17 @@ export function resourceSpendEligible(actor:Combatant,source:RuleSource):boolean
 }
 // Reuse the compiler's native healing port, not a second dice/HP implementation.
 export const reviewedOrdinaryHealing=nativePrimitiveHealing(id=>registry.action(id),
- (state,origin,recipient,source)=>origin===recipient&&source.id===WISP_FEED&&
-   state.some(a=>a.id===origin&&resourceSpendEligible(a,source)));
+ (state,origin,recipient,source)=>origin===recipient&&state.some(a=>a.id===origin&&
+   (source.id===ADMINISTER_AMBIENT?ownsRecovery(a):source.id===WISP_FEED&&resourceSpendEligible(a,source))),
+ undefined,undefined,(state,origin,_recipient,source,formula)=>source.id===ADMINISTER_AMBIENT?
+   recoveryFormula(state.find(c=>c.id===origin)!):formula);
 function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap,board:import('../../../types/pf2e').CombatEncounterData|undefined=geometry?.encounter): Combatant[] {
   if(change.type===INTERCEPT_CHANGE||change.type===INTERCEPT_CLEAR){if(!geometry)throw Error('Missing intercept geometry');return applyInterceptChange(state,change,geometry);}
   if(isConstructFirstAidChange(change))return applyConstructFirstAidChange(state,change,geometry);
   if(change.type===MINION_ACTION_GRANT)return applyMinionCommandChange(state,change,geometry?.turnOwnerId);
   if(change.type===WEAPON_PARRY)return applyWeaponParryChange(state,change);
   if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
+  if(change.type===USE_INTERVAL||change.type===RECOVERY_CHECK)return applyRecoveryChange(state,change,id=>registry.action(id),geometry);
   if(change.type===reviewedOrdinaryHealing.contract.handler.type)return reviewedOrdinaryHealing.mutate([...state],change);
   if(change.type===ABILITY_SPEND_EFFECT)return applyAbilitySpendChange(state,change,id=>registry.action(id),resourceSpendEligible);
   if (!actorFor(state, change.entityId)) throw Error('Missing mutation entity');

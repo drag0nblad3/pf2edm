@@ -110,6 +110,7 @@ const EXPLORATION_ACTIVITIES: ExplorationActivity[] = [
   'Scout',
   'Avoid Notice',
   'Deception Initiative (GM)',
+  'Solo Dancer Initiative',
   'Gladiator Performance Initiative',
   'Defend',
   'Investigate',
@@ -122,6 +123,7 @@ const EXPLORATION_ACTIVITIES: ExplorationActivity[] = [
 const EXPLORATION_ACTIVITY_HINTS: Record<ExplorationActivity, string> = {
   Scout: '+1 circ Initiative to whole party',
   'Avoid Notice': 'Roll Stealth for Init; start Hidden if >= enemy Perc DC',
+  'Solo Dancer Initiative': 'Roll Performance with Solo Dancer, otherwise Perception',
   'Gladiator Performance Initiative': 'Roll Performance only with Gladiator Dedication and confirmed spectators; otherwise Perception',
   'Deception Initiative (GM)': 'GM-approved deception at encounter start; roll Deception, without Avoid Notice benefits',
   Defend: 'Start combat Shield Raised (or Taking Cover)',
@@ -455,7 +457,7 @@ function useSessionRunnerController({
   };
 
   const currentNode = session.nodes[currentNodeId];
-  const liveParty=projectSessionParty(party,partyHp,partyConditions);
+  const liveParty=projectSessionParty(party,partyHp,partyConditions).map(pc=>({...pc,daily:partyDaily[pc.id]??pc.daily}));
   const isAutoBest = selectedPcId === 'auto';
   const activePc = party.find((p) => p.id === selectedPcId) ?? party[0];
 

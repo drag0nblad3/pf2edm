@@ -148,7 +148,9 @@ export function initializeEncounterWithExploration(
     let initBaseMod = pc.perception;
     let rolledInitTotal: number;
 
-    if(activity==='Gladiator Performance Initiative'&&gladiator&&Number.isFinite(pc.skills?.performance?.modifier)){
+    if(activity==='Solo Dancer Initiative'&&!downed&&ownedArchetypeGrant({...pc,side:'pc'},'soloDancer')&&Number.isFinite(pc.skills?.performance?.modifier)){
+      rolledInitTotal=initiative(pc.skills.performance.modifier,initCircBonus,'performance');
+    }else if(activity==='Gladiator Performance Initiative'&&gladiator&&Number.isFinite(pc.skills?.performance?.modifier)){
       rolledInitTotal=initiative(pc.skills.performance.modifier,initCircBonus,'performance');
       explorationLogs.push({actorName:pc.name,summary:'Initiative · Gladiator Performance',detail:'Confirmed spectators allow Performance initiative.'});
     }else if(activity==='Deception Initiative (GM)'&&Number.isFinite(pc.skills?.deception?.modifier)){

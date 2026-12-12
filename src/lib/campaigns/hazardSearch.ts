@@ -1,3 +1,4 @@
+import {ownedArchetypeGrant} from '../rules/imports/archetypeGrants';
 import {conditionModifiers,conditionRestrictions,effectiveConditions} from '../rules/effects/conditions';
 import {projectCombatConditions} from '../rules/integration/combatConditionProjection';
 import {stackModifiers} from '../rules/resolution/modifiers';
@@ -11,7 +12,7 @@ import type {DieRoller} from '../rules/resolution/checks';
 import {EXPLORATION_TIME} from './explorationTime';
 
 type SearchState={states:Readonly<Record<string,SimpleHazardState>>;flags:readonly string[]};
-type SearchActor=Pick<CharacterSheet,'id'|'name'|'source'|'className'|'level'|'pathbuilderBlueprint'|'currentHp'|'perception'|'explorationActivity'>&Partial<Pick<CharacterSheet,'persistentConditions'|'subclass'|'specials'>>;
+type SearchActor=Pick<CharacterSheet,'id'|'name'|'source'|'className'|'level'|'pathbuilderBlueprint'|'currentHp'|'perception'|'explorationActivity'>&Partial<Pick<CharacterSheet,'persistentConditions'|'subclass'|'specials'|'feats'>>;
 function hazardEffects(pc:SearchActor,conditions:Readonly<Record<string,readonly ConditionInstance[]>>){
  return projectCombatConditions({conditions:[...(conditions[pc.id]??pc.persistentConditions??[])],side:'pc',className:pc.className,playerSubclass:pc.subclass,playerSpecials:pc.specials});
 }
@@ -70,7 +71,10 @@ export function hazardSearchChoices(scene:ExplorationScene,state:SearchState,par
  const current=stateFor(area,state);
  if(!current)return {label:area.label,unavailable:true as const,actors:[]};
  if(current.phase!=='hidden')return {label:area.label,phase:current.phase,discoveredName:area.placement.name,actors:[]};
- const actors=party.filter(pc=>pc.currentHp>0&&pc.explorationActivity==='Search'&&
+ const traits=archive.records[area.placement.sourceId as keyof typeof archive.records]?.system.traits.value as readonly string[];
+ const explorerGrants=[['trap','carefulExplorer'],['environmental','environmentalExplorer'],['haunt','spiritualExplorer']] as const;
+ const actors=party.filter(pc=>pc.currentHp>0&&(pc.explorationActivity==='Search'||
+  explorerGrants.some(([trait,key])=>traits?.includes(trait)&&ownedArchetypeGrant({...pc,side:'pc'},key)))&&
   Number.isSafeInteger(searchModifier(pc,conditions))&&
   !state.flags.includes(attemptFlag(area.placementId,pc.id))&&(hazardPerceptionRank(pc)??-1)>=area.hazard.detection.minimumRank);
  return {label:area.label,phase:current.phase,actors};
@@ -83,7 +87,7 @@ export function attemptHazardSearch(scene:ExplorationScene,state:SearchState,par
  if(!current||rank===undefined||modifier===undefined)return;
  const outcome=detectSimpleHazard(area.hazard,current,{id:pc.id,currentHp:pc.currentHp,statistic:'perception',modifier,rank},true,roll);
  if(!outcome)return;
- return {placementId:area.placementId,state:outcome.state,flag:attemptFlag(area.placementId,pc.id),minutes:EXPLORATION_TIME.search,
+ return {placementId:area.placementId,state:outcome.state,flag:attemptFlag(area.placementId,pc.id),minutes:pc.explorationActivity==='Search'?EXPLORATION_TIME.search:0,
   gmCheck:outcome.check,discovered:outcome.state.phase==='discovered'};
 }
 
@@ -110,7 +114,7 @@ export function createHazardSearchActions(i:SearchActionsInput){
   if(attempt.discovered)hazardSearchRef.current.add(currentNode.id+':found');
   setSimpleHazardStates(prev=>prev[attempt.placementId]&&prev[attempt.placementId].phase!=='hidden'?prev:{...prev,[attempt.placementId]:attempt.state});
   addFlagsAndSeeds([attempt.flag],[]);
-  advanceExplorationTime(attempt.minutes,'Search optional area');
+  if(attempt.minutes>0)advanceExplorationTime(attempt.minutes,'Search optional area');
  };
  return {hazardSearch,handleHazardSearch};
 }

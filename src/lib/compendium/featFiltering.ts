@@ -103,7 +103,7 @@ export function featArchetype(f: CompendiumFeat): string | null {
   if (!f.t.includes('archetype')) return null;
   const own = /^(.*?) dedication$/i.exec(f.n);
   if (own) return own[1];
-  const pre = /([A-Z][\w' -]*?) Dedication/.exec(f.pre ?? '');
+  const pre = /([a-z][\w' -]*?) Dedication/i.exec(f.pre ?? '');
   return pre ? pre[1].trim() : null;
 }
 
@@ -135,6 +135,8 @@ function prereqClauseStatus(clause: string, ctx: CharacterFilterContext): { met:
   // "trained in Athletics", "expert in Arcana, Nature, Occultism, or Religion", "trained in Sailing Lore"
   const mixed=/^trained in (all martial weapons|martial weapons|simple weapons) and either (\w+) or (\w+)$/i.exec(c);
   if(mixed){const weapon=prereqClauseStatus('trained in '+mixed[1],ctx).met;const skill=prereqClauseStatus('trained in '+mixed[2]+' or '+mixed[3],ctx).met;return {met:weapon===false||skill===false?false:weapon===true&&skill===true?true:null,label:c};}
+  if (/^trained in at least one skill to decipher writing$/i.test(c))
+    return {...prereqClauseStatus('trained in Arcana, Occultism, Religion, or Society',ctx),label:c};
   const rank = /^(trained|expert|master|legendary) in (.+)$/i.exec(c);
   if (rank) {
     const need = RANK_VALUES[rank[1].toLowerCase()];
@@ -184,6 +186,7 @@ function prereqClauseStatus(clause: string, ctx: CharacterFilterContext): { met:
     return { met: (ctx.attributes[key] ?? 0) >= need, label: c };
   }
 
+  if (lower.startsWith('student of perfection dedication, or ')&&ctx.owned.has('student of perfection dedication'))return {met:true,label:c};
   if (lower === 'focus pool') return { met: ctx.hasFocusPool, label: c };
   if (lower === 'ability to cast spells from spell slots') return { met: ctx.hasSpellSlots, label: c };
   if (lower === 'low-light vision') return { met: ctx.vision === 'low-light' || ctx.vision === 'darkvision', label: c };
@@ -213,9 +216,10 @@ function prereqClauseStatus(clause: string, ctx: CharacterFilterContext): { met:
 }
 
 /** Dedication lock: you can't take another dedication until you have two other feats from your latest archetype. */
-function dedicationLock(ctx: CharacterFilterContext, archetypeFeats: CompendiumFeat[]): string | null {
+function dedicationLock(ctx: CharacterFilterContext, archetypeFeats: CompendiumFeat[], exception?:string): string | null {
   const ownedDedications = [...ctx.owned].filter((n) => n.endsWith(' dedication'));
   for (const ded of ownedDedications) {
+    if(ded===exception)continue;
     const arche = ded.replace(/ dedication$/, '');
     // Class archetype dedications for your own class don't count (they can't be taken anyway).
     const count = archetypeFeats.filter(
@@ -274,6 +278,9 @@ export function checkFeatEligibility(
         lock = dedicationLock(ctx, allArchetypeFeats());
         LOCK_CACHE.set(ctx, lock);
       }
+      const exception=f.sourceId==='feats:7fU6e3HIT4NvwLYa'?'magaambyan attendant dedication':
+        f.sourceId==='feats:Ze9vb0wlRmWWqnXC'?'student of perfection dedication':undefined;
+      if(lock&&exception)lock=dedicationLock(ctx,allArchetypeFeats(),exception);
       if (lock) reasons.push(lock);
     }
   }

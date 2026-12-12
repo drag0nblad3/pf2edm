@@ -240,3 +240,41 @@ for(const armor of [false,true]){
 }
 
 import './rules-atomic-strike.construct-transactions.cases';
+
+import {repelRequest,armedDefenseModifiers} from '../src/lib/rules/integration/armedDefense';
+import {enemy as attackerFixture,sword as bladeFixture,geometry as turnFixture} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import {tickConditionDurations} from '../src/lib/rules/combat/conditionState';
+{
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',2),trainedSkills:['arcana'],selectedFeats:[],freeArchetypeFeats:['Ostilli Host Dedication']});
+ assert.ok(sheet.feats.some(f=>f.combatActionKey==='repel_ambient_magic'));
+ const owner={...hero,level:2,feats:sheet.feats};
+ const arm=(a:Combatant)=>dispatchCombatAction(initialCombatantSnapshot([a,attackerFixture]),repelRequest('arm',a.id),0,turnFixture,rng);
+ assert.equal(arm(hero).snapshot.revision,0);
+ const armed=arm(owner);
+ assert.ok(armed.route.route==='resolver'&&armed.route.result.status==='completed',JSON.stringify(armed.route));
+ const warded=armed.snapshot.state[0];
+ assert.equal(warded.actionsRemaining,2);
+ assert.equal(armedDefenseModifiers(warded,'targeted-spell')[0]?.value,1);
+ assert.equal(armedDefenseModifiers(tickConditionDurations([warded],[warded.id],'start').combatants[0],'targeted-spell').length,0);
+ const attack=(potency:number)=>dispatchCombatAction(initialCombatantSnapshot([warded,{...attackerFixture,weapons:[{...bladeFixture,potency,attackBonus:-10}]}]),
+  strikeRequest('incoming',attackerFixture.id,owner.id,bladeFixture.id),0,defensiveGeometry,rng);
+ const ordinary=attack(0),magic=attack(1);
+ for(const result of [ordinary,magic])assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.equal(armedDefenseModifiers(ordinary.snapshot.state[0],'magical-attack').length,1);
+ assert.equal(armedDefenseModifiers(magic.snapshot.state[0],'magical-attack').length,0);
+}
+import {administerRequest,ADMINISTER_AMBIENT} from '../src/lib/rules/integration/recoveryActions';
+{
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',4),trainedSkills:['arcana'],selectedFeats:[],freeArchetypeFeats:['Ostilli Host Dedication','Soothing Pulse']});
+ const host:Combatant={...hero,level:4,feats:sheet.feats,currentHp:2,conditions:[{name:'Persistent Damage',damageType:'bleed',damageFormula:'1d6'},{name:'Persistent Damage',damageType:'fire',damageFormula:'1d4'}]};
+ const use=(actor:Combatant,nowSeconds:number)=>dispatchCombatAction(initialCombatantSnapshot([actor]),administerRequest('pulse-'+nowSeconds,actor.id),0,{...turnFixture,strike:{...turnFixture.strike,nowSeconds}},rng);
+ const result=use(host,12);
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ const healed=result.snapshot.state[0];
+ assert.equal(healed.currentHp,8);
+ assert.equal(healed.actionsRemaining,2);
+ assert.deepEqual(healed.conditions.map(c=>c.damageType),['fire']);
+ assert.equal(healed.daily?.actionReadyAt?.[ADMINISTER_AMBIENT],3612);
+ assert.equal(use(healed,3611).snapshot.revision,0);
+ assert.equal(use(healed,3612).snapshot.state[0].currentHp,14);
+}

@@ -1,3 +1,4 @@
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {isOwnedConstructInnovation} from './constructCompanion';
 import {hasModification} from './constructModificationChoices';
 import type {Combatant,GridTile} from '../../../types/pf2e';
@@ -35,6 +36,7 @@ export function constructTremorsenseRange(actor:Combatant,state:readonly Combata
  * Seek owns the check and observer-relative Hidden outcome; the sense
  * never makes a creature observed. Vertical and burrowing cases are deferred. */
 export function groundSenseReaches(observer:Combatant,target:Combatant,tiles:Map<string,GridTile>,range:number):boolean{
+ if(ownedArchetypeGrant(target,'petalStep'))return false;
  if(!Number.isSafeInteger(range)||range<=0||observer.zFt!==target.zFt||creatureDistanceFt(observer,target)>range||
     isAirborne(observer)||isAirborne(target)||target.traits?.some(t=>t.toLowerCase()==='incorporeal')||observer.traits?.some(t=>t.toLowerCase()==='incorporeal'))return false;
  const z=observer.zFt??0;
