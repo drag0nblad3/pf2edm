@@ -5,10 +5,12 @@ import { heritagePassive } from '../data/characterBuilder/ancestryArchive';
 import naturalStrikeArchive from '../data/characterBuilder/ancestryNaturalStrikes.json';
 import { listCompendiumSpells, lookupCompendiumSpell } from './pf2eRulesCompendium';
 import { resolveSpellEntry } from './pf2eCompendium';
+import {isDniCompendiumSpell} from './compendium/contentDni';
 import { calculateFallingDamage } from './pf2eRules';
 import type { NumericModifier } from './rules/resolution/modifiers';
 import { ancestryIdentity } from './ancestryFeatSlots';
 import {ownsAncestryFeat} from './ancestryFeatEffects';
+import {ownedFixedAncestrySource} from './ancestryAcquisition';
 import { heritageSourceFacts } from './characterSourceFacts';
 import type { CharacterSheet, Combatant, SkillKey, WeaponAttack, AttributeKey, ProficiencyRank, SpellcasterProfile, DegreeOfSuccess } from '../types/pf2e';
 
@@ -63,7 +65,7 @@ export function heritageNaturalWeapons(ancestry:string,heritage:string,level:num
 
 type InnateTradition='arcane'|'divine'|'occult'|'primal';
 export interface HeritageMagicChoice {tradition?:InnateTradition;cantrip?:string}
-type MagicRow={ancestry:string|null;heritage:string;traditions:readonly InnateTradition[];fixed?:string};
+type MagicRow={ancestry:string|null;heritage:string;traditions:readonly InnateTradition[];fixed?:string;additionalFixed?:readonly string[]};
 const magicRows:readonly MagicRow[]=[
   {ancestry:'Elf',heritage:'Seer Elf',traditions:['arcane'],fixed:'Detect Magic'},
   {ancestry:'Catfolk',heritage:'Liminal Catfolk',traditions:['occult'],fixed:'Detect Magic'},
@@ -81,6 +83,9 @@ const magicRows:readonly MagicRow[]=[
   {ancestry:'Kholo',heritage:'Witch Kholo',traditions:['occult'],fixed:'Figment'},
   {ancestry:'Goloma',heritage:'Vigilant Goloma',traditions:['arcane'],fixed:'Detect Magic'},
   {ancestry:null,heritage:'Talos',traditions:['arcane'],fixed:'Detect Metal'},
+  // Pinned heritages:WczVM4KQq7xybsPZ and heritages:wHO5luJMODbDLXNi.
+  {ancestry:'Yaksha',heritage:'Respite of Loam and Leaf',traditions:['primal']},
+  {ancestry:'Fetchling',heritage:'Bright Fetchling',traditions:['occult'],fixed:'Light',additionalFixed:['Shield']},
 ];
 export function heritageMagicSpec(ancestry:string,heritage:string){return magicRows.find(r=>heritageMatches(ancestry,heritage,r));}
 export function heritageCantripOptions(tradition:InnateTradition){
@@ -93,7 +98,8 @@ export function resolveHeritageMagic(ancestry:string,heritage:string,choice?:Her
   if(!tradition||!spec.traditions.includes(tradition))return {required:true,complete:false} as const;
   const name=spec.fixed??choice?.cantrip;
   const spell=name?lookupCompendiumSpell(name):undefined;
-  if(!spell||!(spell.r===0||spell.t.includes('cantrip'))||spell.fo||!spell.tr.includes(tradition)||(spell.ra&&spell.ra!=='common'))return {required:true,complete:false} as const;
+  if(!spell||isDniCompendiumSpell(spell)||!(spell.r===0||spell.t.includes('cantrip'))||spell.fo||(!spec.fixed&&(!spell.tr.includes(tradition)||(spell.ra&&spell.ra!=='common'))))return {required:true,complete:false} as const;
+  if(spec.additionalFixed?.some(name=>{const s=lookupCompendiumSpell(name);return !s||isDniCompendiumSpell(s)||s.fo||!(s.r===0||s.t.includes('cantrip'));}))return {required:true,complete:false} as const;
   return {required:true,complete:true,tradition,name:spell.n} as const;
 }
 export function heritageInnateCaster(ancestry:string,heritage:string,choice:HeritageMagicChoice|undefined,level:number,cha:number,rank:ProficiencyRank):SpellcasterProfile|undefined{
@@ -101,7 +107,7 @@ export function heritageInnateCaster(ancestry:string,heritage:string,choice:Heri
   if(!magic.required||!magic.complete)return undefined;
   const attackBonus=level+Math.max(2,rank)+cha;
   return {name:heritage+' (Innate)',tradition:magic.tradition,castingType:'innate',ability:'cha',attackBonus,spellDC:10+attackBonus,
-    slotsMax:{},slotsUsed:{},spells:[resolveSpellEntry(magic.name,0,magic.tradition,level,false,true)]};
+    slotsMax:{},slotsUsed:{},spells:[magic.name,...(heritageMagicSpec(ancestry,heritage)?.additionalFixed??[])].map(name=>resolveSpellEntry(name,0,magic.tradition,level,false,true))};
 }
 
 /** Ancestry identity is projected from the owning character at encounter
@@ -122,7 +128,7 @@ const heritageSaveRows:readonly {ancestry:string;heritage:string;traits:readonly
  {ancestry:'Fleshwarp',heritage:'Created Fleshwarp',traits:['disease'],value:2},
  {ancestry:'Vanara',heritage:'Wajaghand Vanara',traits:['emotion'],value:1},
  {ancestry:'Tanuki',heritage:'Even-Tempered Tanuki',traits:['emotion'],value:1},
- {ancestry:'Faun',heritage:'Dreaming Faun',traits:['sleep'],value:2},
+ {ancestry:'Faun',heritage:'Dreaming Faun',traits:['sleep','dream','nightmare'],value:2},
  {ancestry:'Goblin',heritage:'Dokkaebi Goblin',traits:['illusion'],value:1,save:'will'},
  {ancestry:'Leshy',heritage:'Chrysanthemum Leshy',traits:['poison'],value:1}, // published text corrects archive typo "posion"
  {ancestry:'Centaur',heritage:'Ponygait Centaur',traits:[],value:1,save:'reflex'},
@@ -134,9 +140,22 @@ export function heritageSaveModifiers(actor:HeritageActor,traits?:readonly strin
  return heritageSaveRows.filter(r=>hasActorHeritage(actor,r.ancestry,r.heritage)&&(!r.save||r.save===save)&&(r.traits.length===0||r.traits.some(t=>observed.has(t))))
   .map(r=>({source:'heritage:'+r.heritage,type:'circumstance',value:r.value}));
 }
+// Pinned heritage save-degree clauses. Apply one change to the original
+// degree, never a chain of upgrades or a bonus to static save DCs.
+const heritageSaveDegreeRows:readonly {ancestry:string;heritage:string;sourceId:string;traits:readonly string[];from:DegreeOfSuccess;to:DegreeOfSuccess}[]=[
+ {"ancestry":"Bugbear","heritage":"Koblak Bugbear","sourceId":"heritages:H16ph8CHJG0fpyqA","traits":["emotion"],"from":"success","to":"criticalSuccess"},
+ {"ancestry":"Fleshwarp","heritage":"Discarded Fleshwarp","sourceId":"heritages:OtqOC3ElpF444qMe","traits":["transmutation"],"from":"success","to":"criticalSuccess"},
+ {"ancestry":"Sprite","heritage":"Dijiang","sourceId":"heritages:TXBsQbzDg1AjJnop","traits":["emotion"],"from":"failure","to":"success"},
+ {"ancestry":"Fetchling","heritage":"Resolute Fetchling","sourceId":"heritages:VAo6NnrCEAAOUSkc","traits":["emotion"],"from":"success","to":"criticalSuccess"},
+ {"ancestry":"Fleshwarp","heritage":"Technological Fleshwarp","sourceId":"heritages:n2DKA0OQQcfvZRly","traits":["emotion"],"from":"success","to":"criticalSuccess"},
+ {"ancestry":"Tengu","heritage":"Jinxed Tengu","sourceId":"heritages:g4FRxyuHndZu4KTo","traits":["curse","misfortune"],"from":"success","to":"criticalSuccess"},
+ {"ancestry":"Poppet","heritage":"Wishborn Poppet","sourceId":"heritages:w5801ArZQCU8IXnU","traits":["emotion","fear"],"from":"success","to":"criticalSuccess"},
+];
 export function heritageSaveDegree(actor:HeritageActor,degree:DegreeOfSuccess,traits?:readonly string[]):DegreeOfSuccess{
  const observed=new Set((traits??[]).map(t=>t.trim().toLowerCase()));
  if(hasActorHeritage(actor,'Tanuki','Even-Tempered Tanuki')&&observed.has('emotion')&&degree==='failure')return 'criticalFailure';
+ const rule=heritageSaveDegreeRows.find(r=>r.from===degree&&r.traits.some(t=>observed.has(t))&&hasActorHeritage(actor,r.ancestry,r.heritage)&&heritageSourceFacts(r.ancestry,r.heritage)?.id===r.sourceId);
+ if(rule)return rule.to;
  if(degree!=='success')return degree;
  if(actor.side==='pc'&&!actor.masterCombatantId&&actor.sourceCharacterId&&actor.playerAncestry&&actor.playerHeritage&&versatileHeritageAllowed(actor.playerAncestry,actor.playerHeritage)&&versatileHeritage(actor.playerHeritage)?.fearSuccess&&observed.has('fear'))return 'criticalSuccess';
  if((hasActorHeritage(actor,'Vanara','Wajaghand Vanara')||hasActorHeritage(actor,'Tanuki','Even-Tempered Tanuki'))&&observed.has('emotion'))return 'criticalSuccess';
@@ -159,7 +178,9 @@ export function heritageRecoveryCheckDC(actor:HeritageActor,dying:number,toughne
 
 /** Exact heritage fall effects. Cat Fall and distance reduction both apply
  * before damage; zero damage means no fall-induced prone condition. */
-export function ancestryFallingDamage(actor:HeritageActor&Pick<Combatant,'hasCatFall'|'skillRanks'>&Partial<Pick<Combatant,'feats'|'level'>>,dropFt:number):number{
+export function ancestryFallingDamage(actor:HeritageActor&Pick<Combatant,'hasCatFall'|'skillRanks'>&Partial<Pick<Combatant,'feats'|'level'|'freeHands'>>,dropFt:number):number{
+ // Windweb Tripkee (heritages:xaTTN5anLEBzWCzv) requires a free hand.
+ if(hasActorHeritage(actor,'Tripkee','Windweb Tripkee')&&(actor.freeHands??0)>=1)return 0;
  if(hasActorHeritage(actor,'Leshy','Leaf Leshy')||hasActorHeritage(actor,'Surki','Elytron Surki')||hasActorHeritage(actor,'Poppet','Stuffed Poppet')||hasActorHeritage(actor,'Awakened Animal','Flying Animal')||hasActorHeritage(actor,'Tengu','Skyborn Tengu'))return 0;
  const distance=hasActorHeritage(actor,'Goblin','Unbreakable Goblin')?dropFt/2:dropFt;
  const plumekith=actor.playerHeritage&&ancestryIdentity(actor.playerHeritage)==='nephilim'&&actor.side==='pc'&&!actor.masterCombatantId&&actor.sourceCharacterId&&actor.feats?.some(f=>f.category==='Ancestry'&&!!f.slot&&f.name==='Plumekith');
@@ -168,8 +189,9 @@ export function ancestryFallingDamage(actor:HeritageActor&Pick<Combatant,'hasCat
 
 /** Explicit maneuver context only; do not change the actor's ordinary save DC. */
 export function heritageManeuverDefense(actor:HeritageActor,action:string):NumericModifier[]{
- if(!['shove','trip','reposition'].includes(action))return [];
- const applies=hasActorHeritage(actor,'Dwarf','Rock Dwarf')||hasActorHeritage(actor,'Leshy','Root Leshy');
+ const applies=(['shove','trip','reposition'].includes(action)&&(hasActorHeritage(actor,'Dwarf','Rock Dwarf')||hasActorHeritage(actor,'Leshy','Root Leshy')))||
+  (['shove','trip','reposition','disarm'].includes(action)&&hasActorHeritage(actor,'Tripkee','Stickytoe Tripkee'))||
+  (['grapple','trip'].includes(action)&&(hasActorHeritage(actor,'Ghoran','Strong Oak')||hasActorHeritage(actor,'Nagaji','Sacred Nagaji')));
  return applies?[{source:'heritage:'+actor.playerHeritage,type:'circumstance',value:2}]:[];
 }
 export function heritageForcedMovementDistance(actor:HeritageActor,distanceFt:number):number{
@@ -178,6 +200,7 @@ export function heritageForcedMovementDistance(actor:HeritageActor,distanceFt:nu
 export function heritageAthleticsModifiers(actor:HeritageActor,action?:string):NumericModifier[]{
  if((action==='climb'||action==='swim')&&hasActorHeritage(actor,'Orc','Rainfall Orc'))return [{source:'heritage:Rainfall Orc',type:'circumstance',value:2}];
  if(action==='climb'&&hasActorHeritage(actor,'Goblin','Tailed Goblin'))return [{source:'heritage:Tailed Goblin',type:'circumstance',value:2}];
+ if(action==='swim'&&hasActorHeritage(actor,'Kashrishi','Lethoci'))return [{source:'heritage:Lethoci',type:'circumstance',value:2}];
  return [];
 }
 
@@ -185,7 +208,14 @@ export function heritageAthleticsModifiers(actor:HeritageActor,action?:string):N
  * Sure Feet, and Rock Runner (NIUSBGMmdqhkYtmo, stone/earth Balance only).
  * Other actions and all other degrees are unchanged. */
 export function heritageAthleticsDegree(actor:HeritageActor&Partial<Pick<Combatant,'feats'|'level'>>,action:string,degree:DegreeOfSuccess,opts?:{stoneTerrain?:boolean}):DegreeOfSuccess{
+ if(action==='swim'&&degree==='criticalFailure'&&hasActorHeritage(actor,'Kashrishi','Lethoci'))return 'failure';
  if(degree!=='success')return degree;
+ if(action==='swim'&&(hasActorHeritage(actor,'Azarketi','River Azarketi')||hasActorHeritage(actor,'Shoony','Paddler Shoony')))return 'criticalSuccess';
+ // Gecko's Grip upgrades the ordinary climb check except for Cliffscale,
+ // which has a separate climb-speed acquisition instead.
+ if(action==='climb'&&actor.side==='pc'&&!actor.masterCombatantId&&actor.sourceCharacterId&&
+    ancestryIdentity(actor.playerAncestry??'')==='lizardfolk'&&!hasActorHeritage(actor,'Lizardfolk','Cliffscale Lizardfolk')&&
+    actor.level!==undefined&&actor.level>=5&&(ownedFixedAncestrySource(actor.feats??[],actor.level,{feat:"Gecko's Grip",sourceId:'feats:kGed3uQbZ7x5SBB8'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=5)return 'criticalSuccess';
  if(action==='climb'&&(hasActorHeritage(actor,'Leshy','Vine Leshy')||hasActorHeritage(actor,'Kobold','Caveclimber Kobold')||hasActorHeritage(actor,'Lizardfolk','Cliffscale Lizardfolk')||ownsSureFeet(actor)))return 'criticalSuccess';
  if(action==='balance'&&ownsSureFeet(actor))return 'criticalSuccess';
  if(action==='swim'&&ownsAncestryFeat(actor,'changeling','Brine May'))return 'criticalSuccess';
