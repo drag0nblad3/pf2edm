@@ -1,4 +1,4 @@
-import {classFeatAthleteSpeedFraction} from './classFeatPassives';
+import {classFeatAthleteSpeedFraction,classFeatJumpDistanceBonus} from './classFeatPassives';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {timedConsumableJumpActivity} from '../integration/timedConsumableEffects';
 import type {Combatant,CombatEncounterData,GridTile,DegreeOfSuccess} from '../../../types/pf2e';
@@ -30,11 +30,11 @@ const ragingLongJumpBonus=(actor:Combatant)=>classFeatAthleteSpeedFraction(actor
 export function horizontalLeapDistance(actor:Combatant):number{
  const speed=jumpLandSpeed(actor);
  if(speed<15)return 0;
- const distance=(speed>=30?15:10)+(classFeatAthleteSpeedFraction(actor)!==undefined?5:0)+powerfulLeapBonus(actor);
+ const distance=(speed>=30?15:10)+(classFeatAthleteSpeedFraction(actor)!==undefined?5:0)+powerfulLeapBonus(actor)+classFeatJumpDistanceBonus(actor);
  return ownedArchetypeGrant(actor,'wingedWarrior')?Math.min(speed,distance+10):distance;
 }
 export function longJumpDistance(actor:Combatant,total:number,degree:DegreeOfSuccess):number{
- return degree==='success'||degree==='criticalSuccess'?Math.max(0,Math.min(jumpLandSpeed(actor),Math.floor(total/5)*5)+powerfulLeapBonus(actor)+ragingLongJumpBonus(actor)):horizontalLeapDistance(actor);
+ return degree==='success'||degree==='criticalSuccess'?Math.max(0,Math.min(jumpLandSpeed(actor),Math.floor(total/5)*5)+powerfulLeapBonus(actor)+ragingLongJumpBonus(actor)+classFeatJumpDistanceBonus(actor)):horizontalLeapDistance(actor);
 }
 /** First horizontal slice: straight cardinal/diagonal trajectories, single
  * footprint, level ground, no crossing walls/creatures/water/unsupported
@@ -47,7 +47,7 @@ export function jumpCells(actor:Combatant,mode:JumpMode,encounter:CombatEncounte
   combatActionRestrictions(actor,{id:mode,traits:['move']}).length||mode==='quick_jump'&&!quickJumpAvailable(actor))return result;
  const fixed=assured&&mode!=='leap'?(mode==='quick_jump'?quickJumpAssurance(actor):resolveSkillAssurance(actor,'athletics',longJumpDC(actor))):undefined;
  if(assured&&!fixed)return result;
- const max=fixed?longJumpDistance(actor,fixed.total,fixed.degree):mode==='leap'?horizontalLeapDistance(actor):Math.max(horizontalLeapDistance(actor),jumpLandSpeed(actor)+powerfulLeapBonus(actor)+ragingLongJumpBonus(actor));
+ const max=fixed?longJumpDistance(actor,fixed.total,fixed.degree):mode==='leap'?horizontalLeapDistance(actor):Math.max(horizontalLeapDistance(actor),jumpLandSpeed(actor)+powerfulLeapBonus(actor)+ragingLongJumpBonus(actor)+classFeatJumpDistanceBonus(actor));
  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
    let from={...actor},cost=0,diags=diagonalSteps(actor);
    let path=[tileKey(actor.x,actor.y)];

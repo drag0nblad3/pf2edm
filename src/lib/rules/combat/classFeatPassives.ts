@@ -3,6 +3,7 @@ import type {NumericModifier} from '../resolution/modifiers';
 import {activeClassStance} from '../../earlyClassFeatures';
 import {isDniFeat} from '../../compendium/contentDni';
 import {isAirborne} from './groundContact';
+import {wornArmorInnovationId} from '../integration/inventorArmorInnovation';
 
 type Grant={id:string;name:string;classes:readonly string[];level:number;feature?:boolean};
 const rows={
@@ -25,6 +26,9 @@ const rows={
  defensiveArmaments:{id:'feats:corjPSTUKB02gkqN',name:'Defensive Armaments',classes:['gunslinger'],level:2},
  steadyingStone:{id:'feats:QEOe9AhQzdqIx1ei',name:'Steadying Stone',classes:['druid'],level:1,feature:true},
  shieldStride:{id:'feats:tHqlcgcxHXzqLHPZ',name:'Shielded Stride',classes:['fighter'],level:4},
+ dancingLeaf:{id:'feats:OWhTAowdMvBZnCrT',name:'Dancing Leaf',classes:['monk'],level:2},
+ guardedMovement:{id:'feats:fO1vRDEfl9pysfLU',name:'Guarded Movement',classes:['monk'],level:4},
+ divingArmor:{id:'feats:4L5pj2W7Zyf8B3kg',name:'Diving Armor',classes:['inventor'],level:4},
 } satisfies Record<string,Grant>;
 const norm=(s:string)=>s.trim().toLowerCase();
 /** Existing character ownership is sufficient in ordinary play; do not
@@ -54,6 +58,17 @@ export function ignoresClassFeatTerrain(actor:Combatant,tile:GridTile|undefined)
 }
 export function classFeatSwimSpeed(actor:Combatant):number|undefined{
  return owns(actor,rows.swimmer)?15:undefined;
+}
+/** A land-derived alternate Speed uses the same live land budget as other
+ * derived speeds, and requires the actual worn armor innovation. */
+export function classFeatSwimEqualsLand(actor:Combatant):boolean{
+ return owns(actor,rows.divingArmor)&&!!wornArmorInnovationId(actor);
+}
+export function classFeatJumpDistanceBonus(actor:Combatant):number{
+ return owns(actor,rows.dancingLeaf)?5:0;
+}
+export function classFeatMovementReactionDefense(actor:Combatant,movementReaction:boolean):NumericModifier[]{
+ return movementReaction&&owns(actor,rows.guardedMovement)?[{source:'Guarded Movement',type:'circumstance',value:4}]:[];
 }
 export function supernaturalSensesActive(actor:Combatant):boolean{
  return owns(actor,rows.senses)&&actor.conditions.some(c=>c.name==='Raging');

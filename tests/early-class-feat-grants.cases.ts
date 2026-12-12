@@ -7,7 +7,9 @@ import {buildCastOptions} from '../src/lib/spellcasting';
 import {familiarAbilityCountFor} from '../src/lib/restTracking';
 import {classFeatSaveModifiers,ignoresClassFeatTerrain,classFeatSwimSpeed,supernaturalSensesActive,shieldedStrideActive} from '../src/lib/rules/combat/classFeatPassives';
 import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
-import {longJumpDC,horizontalLeapDistance} from '../src/lib/rules/combat/jumping';
+import {longJumpDC,horizontalLeapDistance,longJumpDistance} from '../src/lib/rules/combat/jumping';
+import {classFeatMovementReactionDefense,classFeatSwimEqualsLand} from '../src/lib/rules/combat/classFeatPassives';
+import {movementSuppressesReactions} from '../src/lib/rules/integration/legacyReactiveStrike';
 import {inheritedResistance} from '../src/lib/rules/imports/inheritedResistance';
 import {druidPoisonResistance} from '../src/lib/playerRules';
 import {reconcileClassFeatFocusGrants} from '../src/lib/rules/spellcasting/classFeatFocusGrants';
@@ -63,6 +65,21 @@ assert.ok(!noCompanion.focusSpells.some(s=>['Heal Companion','Magic Hide'].inclu
 
 // Campaign-owned class passives accept old sheets without source stamps.
 const passiveOwner=(className:string,name:string,level:number,extra:Partial<Combatant>={})=>({...magusC,className,level,side:'pc',masterCombatantId:undefined,feats:[{id:'campaign:'+name,name,level,category:'Class'}],conditions:[],...extra} as Combatant);
+// Low-level movement feat clauses use the same preview, resolution and typed AC paths.
+const leaf=passiveOwner('Monk','Dancing Leaf',2,{speedFt:25});
+assert.equal(horizontalLeapDistance(leaf),horizontalLeapDistance({...leaf,feats:[]})+5);
+assert.equal(longJumpDistance(leaf,20,'success'),longJumpDistance({...leaf,feats:[]},20,'success')+5);
+assert.equal(classFeatMovementReactionDefense(passiveOwner('Monk','Guarded Movement',4),true)[0]?.value,4);
+assert.deepEqual(classFeatMovementReactionDefense(passiveOwner('Monk','Guarded Movement',4),false),[]);
+assert.deepEqual(classFeatMovementReactionDefense(passiveOwner('Fighter','Guarded Movement',4),true),[]);
+assert.equal(classFeatSwimEqualsLand(passiveOwner('Inventor','Diving Armor',4,{armorCheck:undefined})),false);
+const mobile=passiveOwner('Rogue','Mobility',2);
+assert.equal(movementSuppressesReactions(mobile,'swim',10,20,true),true);
+assert.equal(movementSuppressesReactions(mobile,'swim',10,20,false),false);
+assert.equal(movementSuppressesReactions(mobile,'climb',15,20,true),false);
+const shieldMover=passiveOwner('Fighter','Shielded Stride',4,{shieldHeld:true,conditions:[{name:'Shield Raised'}]});
+assert.equal(movementSuppressesReactions(shieldMover,'fly',10,20,true),true);
+assert.equal(movementSuppressesReactions(shieldMover,'climb',10,20,true),false);
 const resilient=passiveOwner('Cleric','Resilient Mind',2);
 assert.equal(classFeatSaveModifiers(resilient,['mental'],['undead'])[0]?.value,2);
 assert.equal(classFeatSaveModifiers(resilient,['mental'],['human'])[0]?.value,1);
