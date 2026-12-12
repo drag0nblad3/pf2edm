@@ -7,6 +7,7 @@ import {wornArmorInnovationId} from '../integration/inventorArmorInnovation';
 
 type Grant={id:string;name:string;classes:readonly string[];level:number;feature?:boolean};
 const rows={
+ officerMedicine:{id:'feats:YgVl3kHqhavaqcEw',name:"Officer's Medical Training",classes:['commander'],level:1},
  undeadSpotter:{id:'feats:49eBpqKw5Qod3XRY',name:'Undead Spotter',classes:['investigator'],level:1},
  trapFinder:{id:'feats:oA866uVEFu1OrAX0',name:'Trap Finder',classes:['investigator','rogue'],level:1},
  hiddenGlyphs:{id:'feats:9PlSJSFVDP0RajZC',name:'Seek the Hidden Glyphs',classes:['runesmith'],level:1},
@@ -183,4 +184,12 @@ export function classFeatTrapDefense(actor:FeatOwner,sourceTraits?:readonly stri
  * increasing the actual Thievery statistic or granting legendary skill rank. */
 export function classFeatTrapDisableRank(actor:FeatOwner,sourceTraits:readonly string[]|undefined,rank:ProficiencyRank):ProficiencyRank{
  return rank===6&&sourceTraits?.some(t=>norm(t)==='trap')&&owns(actor,rows.trapFinder)?8:rank;
+}
+
+/** Choose the better legal Medicine attribute on a decomposed rolled check.
+ * Do not alter the stored rank/base, fixed Assurance totals or opaque imports. */
+export function classFeatMedicineAttributeDelta(actor:FeatOwner,base:number,rank:number|undefined,attributes:Partial<{int:number;wis:number}>|undefined):number{
+ const int=attributes?.int,wis=attributes?.wis,level=actor.level;
+ if(!owns(actor,rows.officerMedicine)||typeof level!=='number'||!Number.isSafeInteger(level)||typeof int!=='number'||typeof wis!=='number'||!Number.isSafeInteger(int)||!Number.isSafeInteger(wis)||rank===undefined||![0,2,4,6,8].includes(rank)||base!==wis+(rank>0?level+rank:0))return 0;
+ return Math.max(0,int-wis);
 }
