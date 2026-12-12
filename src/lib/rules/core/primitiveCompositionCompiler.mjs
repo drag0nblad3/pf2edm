@@ -24,7 +24,7 @@ const leafContracts={
    return {scope:'action',operation:'roll.shared-amount',data:{formula:i.formula},requires:['roll-identity','shared-roll-policy'],output:{kind:'shared-amount',aliases:[]}};
   }
   if(i.kind==='attack'){
-   if(!exact(i,['kind','statistic','actor','rangeMode'],['reduceCircumstanceAC'])||i.statistic!=='spell-attack'||i.actor!=='origin'||i.rangeMode!=='ranged'||i.reduceCircumstanceAC!==undefined&&(!integer(i.reduceCircumstanceAC)||i.reduceCircumstanceAC<0||i.reduceCircumstanceAC>4))return problem('unsupported-input','Expected ordinary ranged spell attack');
+   if(!exact(i,['kind','statistic','actor','rangeMode'],['reduceCircumstanceAC'])||i.statistic!=='spell-attack'||i.actor!=='origin'||!['ranged','melee'].includes(i.rangeMode)||i.reduceCircumstanceAC!==undefined&&(!integer(i.reduceCircumstanceAC)||i.reduceCircumstanceAC<0||i.reduceCircumstanceAC>4))return problem('unsupported-input','Expected ordinary ranged or melee spell attack');
    return {scope:'target',operation:'check.spell-attack',data:{rangeMode:i.rangeMode,reduceCircumstanceAC:i.reduceCircumstanceAC??0},requires:['current-roll-scope','attack-statistic','multiple-attack-penalty'],output:{kind:'degree',values:degrees,aliases:['spell-attack-degree']}};
   }
   if(!exact(i,['kind','statistic','actor'],['basic','dc','dcBinding','checkBinding','optional'])||i.kind!=='save'||!actor(i.actor)||i.actor==='origin'||!(stats.includes(i.statistic)||i.statistic===null)||i.basic!==undefined&&typeof i.basic!=='boolean'||i.optional!==undefined&&typeof i.optional!=='boolean')return problem('unsupported-input','Expected recipient save');

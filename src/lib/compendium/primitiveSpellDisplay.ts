@@ -42,14 +42,15 @@ export function reviewedPrimitiveActionTargetCount(spell:ChoiceSpell):number|und
  return actionTargetsRow(spell)&&typeof spell.actions==='number'&&[1,2,3].includes(spell.actions)?spell.actions:undefined;
 }
 function choiceRow(spell:ChoiceSpell){
- return programs.records.find(r=>'castChoice' in r&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!spell.isFocus&&!spell.isCantrip);
+ return programs.records.find(r=>'castChoice' in r&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!spell.isFocus&&(!spell.isCantrip||r.target==='enemy'&&r.cantrip));
 }
 export function requiresPrimitiveSecondaryRecipient(spell:ChoiceSpell):boolean{
  return programs.records.some(r=>'secondaryRecipient' in r&&r.secondaryRecipient==='willing-ally'&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!!spell.isFocus===r.focus&&!!spell.isCantrip===r.cantrip);
 }
 export function requiresPrimitiveCastChoice(spell:ChoiceSpell):boolean{return !!choiceRow(spell);}
 export function primitiveCastChoices(spell:ChoiceSpell):{key:string;sourceLabel:string}[]|undefined{
- const row=choiceRow(spell);return row&&primitiveProgramChoices(row,spell.rank);
+ // A cantrip's variants are the same at every rank; its programs start at rank 1.
+ const row=choiceRow(spell);return row&&primitiveProgramChoices(row,spell.isCantrip?Math.max(1,spell.rank??0):spell.rank!);
 }
 export function reviewedPrimitiveAllyMaximum(spell:ChoiceSpell):number|undefined{
  const row=choiceRow(spell);return row&&row.target==='ally'?primitiveRankTargetMaximum(row,spell.rank):undefined;
