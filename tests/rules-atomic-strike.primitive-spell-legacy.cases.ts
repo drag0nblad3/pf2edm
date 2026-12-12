@@ -1,0 +1,130 @@
+import assert from 'node:assert/strict';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {buildCastOptions} from '../src/lib/spellcasting';
+import {compiledEffectSpellRequest,previewCompiledEffectSpell,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
+import {directCaster,spellHero,saveEnemy,spellGeometry} from './rules-atomic-strike.spell-transactions.cases';
+
+import {resolveSpellEntry as resolvePrimitiveSpell} from '../src/lib/pf2eCompendium';
+import {primitiveSpellRow} from '../src/lib/rules/integration/primitiveSpellBinding';
+import './rules-atomic-strike.primitive-spell-canker.cases';
+
+// Reviewed legacy-only roots: exact OGL provenance, no remaster-name fallback.
+// All five use the ordinary primitive transaction, with rank-specific damage.
+for(const [name,base,tradition] of [['Agonizing Despair',3,'occult'],['Acid Arrow',2,'arcane'],['Admonishing Ray',1,'arcane'],['Inkshot',1,'occult']] as const){
+ for(const rank of [base,base+2]){
+  const spell=resolvePrimitiveSpell(name,rank,tradition,2*rank-1);
+  const caster={...spellHero,level:2*rank-1,heroPoints:0,spellcasters:[{...directCaster,tradition,spellDC:25,attackBonus:25,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]}]};
+  const target={...saveEnemy,ac:20,currentHp:300,maxHp:300,tempHp:0,conditions:[],traits:[],resistances:[],weaknesses:[],immunities:[]};
+  const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+  assert.ok(option?.usable,name);
+  const profile=primitiveSpellRow(option.spell,caster,2);
+  assert.ok(profile?.nativeOnly,name);
+  assert.equal(primitiveSpellRow({...option.spell,sourceBook:'Pathfinder Player Core'},caster,2),undefined);
+  const request=compiledEffectSpellRequest('legacy:'+name+':'+rank,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},target.id);
+  const geometry={...spellGeometry,lightSources:[]};
+  assert.ok(previewCompiledEffectSpell(initial,request,geometry).allowed,name);
+  const result=executeCompiledEffectSpell(initial,request,0,geometry,{next:()=>name==='Agonizing Despair'?.01:.99});
+  assert.equal(result.status,'completed',name+': '+JSON.stringify(result));
+  assert.equal(result.snapshot.state[0].actionsRemaining,1);
+  assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[rank],1);
+  const after=result.snapshot.state[1];
+  assert.ok(after.currentHp<300);
+  if(name==='Agonizing Despair')assert.equal(after.conditions.find(c=>c.name==='Frightened')?.value,3);
+  if(name==='Acid Arrow')assert.ok(after.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType?.toLowerCase()==='acid'));
+  if(name==='Inkshot')assert.equal(after.conditions.find(c=>c.name==='Dazzled')?.durationRounds,10);
+ }
+}
+
+// Exact legacy creature-only basic save, and independent condition fanout.
+import boltGravityCatalog from '../src/data/compendium/primitive-spell-actions.json';
+{
+ const rows=boltGravityCatalog.records as unknown as {sourceId:string;profiles:Record<string,any[]>;targetHeightening?:{rank:number;max:number};manualFollowups?:string[]}[];
+ const bolt=rows.find(r=>r.sourceId==='spells:zK0e9d9DSnxC4eAD')!;
+ assert.equal(bolt.profiles['2'][1].input.formula,'4d12');
+ assert.equal(bolt.profiles['4'][1].input.formula,'6d12');
+ assert.equal(bolt.profiles['2'][0].input.statistic,'reflex');
+ assert.equal(bolt.profiles['2'][1].input.multiplierBinding,'basic-save-degree');
+ assert.ok(bolt.manualFollowups?.length);
+ const gravity=rows.find(r=>r.sourceId==='spells:gC3oEJ4WByq1LRO8')!;
+ assert.deepEqual(gravity.targetHeightening,{rank:4,max:5});
+ assert.deepEqual(gravity.profiles['2'][1].input.then.map((s:any)=>s.input.name),['Prone','Encumbered']);
+ assert.deepEqual(gravity.profiles['2'][3].input.then.map((s:any)=>s.input.name),['Encumbered']);
+ assert.equal(gravity.profiles['2'][3].input.then[0].input.duration.value,1);
+ assert.ok(gravity.manualFollowups?.length);
+}
+
+// Source-reviewed condition and attack profiles; partial clauses are explicit.
+import {validSpellOutcomeCondition} from '../src/lib/rules/integration/spellSaveOutcomes';
+{
+ const rows=boltGravityCatalog.records as unknown as {sourceId:string;profiles:Record<string,any[]>;targetHeightening?:{rank:number;max:number};manualFollowups?:string[]}[];
+ const paralyze=rows.find(r=>r.sourceId==='spells:DCQHaLrYXMI37dvW')!;
+ assert.deepEqual(paralyze.targetHeightening,{rank:7,max:10});
+ assert.equal(paralyze.profiles['3'][1].input.then[0].input.duration.value,4);
+ assert.equal(paralyze.profiles['3'][2].input.then[0].input.duration.value,1);
+ assert.equal(paralyze.profiles['3'][3].input.then[0].input.name,'Stunned');
+ assert.ok(validSpellOutcomeCondition({name:'Paralyzed',durationRounds:4,expiresOn:'caster',expiresAt:'start'}));
+ const chatter=rows.find(r=>r.sourceId==='spells:JHntYF0SbaWKq7wR')!;
+ assert.deepEqual(chatter.targetHeightening,{rank:7,max:5});
+ assert.deepEqual(chatter.profiles['3'].slice(1).map((s:any)=>s.input.then[0].input.duration.value),[10,3,1]);
+ const stone=rows.find(r=>r.sourceId==='spells:pRKaEXnjGJXbPHPC')!;
+ const branches=stone.profiles['3'][1].input.branches;
+ assert.deepEqual(branches.failure,[]);
+ assert.equal(branches.success[0].input.packets[0].formula,'4d6');
+ assert.equal(branches.criticalSuccess[0].input.multiplier,2);
+ for(const row of [paralyze,chatter,stone])assert.ok(row.manualFollowups?.length);
+}
+
+// Source-reviewed rank 1–3 follow-up; ordinary programs only, incomplete riders explicit.
+{
+ const rows=boltGravityCatalog.records as unknown as {sourceId:string;profiles:Record<string,any[]>;baseRank:number;rangeText?:string;manualFollowups?:string[]}[];
+ const nightmare=rows.find(r=>r.sourceId==='spells:DU5daB09xwfE1y38')!;
+ assert.deepEqual(nightmare.profiles['1'].slice(1).map((s:any)=>s.input.then[0].input.value),[3,2,1]);
+ assert.equal(nightmare.profiles['1'][0].input.statistic,'will');
+ for(const [id,rank,formula,mode] of [
+  ['spells:sUr5KCpeE6AXfvPp','3','4d6','melee'],
+  ['spells:0qDJm5z3QVtkb3aD','3','6d6','ranged'],
+  ['spells:NWIDE4XKtL3Nb4pO','4','4d12','ranged'],
+  ['spells:Y89dDWlECxG2vIeH','5','5d10','melee'],
+ ] as const){
+  const row=rows.find(r=>r.sourceId===id)!;
+  const [check,branch]=row.profiles[rank];
+  assert.equal(check.input.rangeMode,mode);
+  assert.deepEqual(branch.input.branches.failure,[]);
+  assert.equal(branch.input.branches.success[0].input.packets[0].formula,formula);
+  assert.equal(branch.input.branches.criticalSuccess[0].input.multiplier,2);
+  if(mode==='melee')assert.equal(row.rangeText,'touch');
+  assert.ok(row.manualFollowups?.length);
+ }
+ assert.ok(nightmare.manualFollowups?.length);
+}
+
+import primitiveSpellData from '../src/data/compendium/primitive-spell-actions.json';
+import {liveCompiledModifiers as readPrimitiveModifiers} from '../src/lib/rules/integration/liveCompiledEffects';
+
+ // Source-pinned cold attacks: independent degree branches and ordinary timed
+ // status modifier receipt, including effective-rank heightening for cantrips.
+ for(const [name,cantrip] of [['Snowball',false],['Ray of Frost',true]] as const){
+  for(const rank of [1,3]){
+   const spell=resolvePrimitiveSpell(name,cantrip?0:rank,'arcane',2*rank-1);
+   const caster={...spellHero,level:2*rank-1,heroPoints:0,spellcasters:[{...directCaster,tradition:'arcane' as const,attackBonus:10,slotsMax:cantrip?{}:{[rank]:1},slotsUsed:{},spells:[spell]}]};
+   const row=primitiveSpellData.records.find(r=>r.name===name)!;
+   const steps=(row.profiles as Record<string,unknown>)[String(rank)] as {input?:{branches?:Record<string,{primitive:string;input:{value?:number;packets?:{formula:string}[]}}[]>}}[];
+   assert.equal(steps[1].input?.branches?.criticalSuccess[1].input.value,-10);
+   assert.equal(steps[1].input?.branches?.success[1]?.input.value,cantrip?undefined:-5);
+   assert.equal(steps[1].input?.branches?.success[0].input.packets?.[0].formula,(2+(rank-1)*(cantrip?1:2))+'d4');
+   for(const [natural,penalty] of [[1,0],[10,cantrip?0:-5],[20,-10]] as const){
+    const target={...saveEnemy,ac:20,currentHp:300,maxHp:300,tempHp:0,conditions:[],resistances:[],weaknesses:[],immunities:[]};
+    const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+    assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly,name);
+    const request=compiledEffectSpellRequest('cold-speed:'+name+':'+rank+':'+natural,{actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2},target.id);
+    const preview=previewCompiledEffectSpell(initial,request,spellGeometry);
+    assert.ok(preview.allowed,name+': '+JSON.stringify(preview));
+    const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>(natural-.5)/20});
+    assert.equal(result.status,'completed',name+': '+JSON.stringify(result));
+    assert.equal(result.snapshot.state[0].actionsRemaining,1);
+    if(!cantrip)assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[rank],1);
+    assert.equal(result.snapshot.receipts.at(-1)?.changes.some(c=>c.type==='primitive.native-timed-modifier'),penalty!==0);
+    assert.equal(readPrimitiveModifiers(result.snapshot.state[1],'all-speeds',[]).some(m=>m.value===penalty&&m.applicable!==false),penalty!==0);
+   }
+  }
+ }

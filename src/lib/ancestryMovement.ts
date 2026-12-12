@@ -1,6 +1,7 @@
 import type {Combatant} from '../types/pf2e';
 import {ancestryIdentity,ancestrySourceFacts,heritageSourceFacts} from './characterSourceFacts';
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
+import {matchesAncestryFeat} from './ancestryFeatSlots';
 
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 // Pinned unconditional heritage BaseSpeed rows, not ordinary Climb check bonuses.
@@ -29,6 +30,10 @@ export function ancestryClimbSpeed(actor:Combatant):number|undefined{
   if(ancestryIdentity(actor.playerAncestry)!==row.ancestry||(ownedFixedAncestrySource(actor.feats??[],actor.level,row,revision)?.level??0)<row.minimumLevel)continue;
   speeds.push(row.feat==="Gecko's Grip"&&heritage==='heritages:OoUqJJB77VfWbWRM'?15:row.feat==='Prodigious Climber'&&heritage==='heritages:rFdVYKtHsZzRCsSd'?20:row.speed);
  }
+ if(matchesAncestryFeat(['dragonblood'],actor.playerAncestry,actor.playerHeritage)&&ownedFixedAncestrySource(actor.feats??[],actor.level,{feat:'Summiting Dragonblood',sourceId:'feats:fDsJH3Vxnf6uZWql'},revision))
+  speeds.push(base>0?base+5:20);
+ if(matchesAncestryFeat(['nephilim'],actor.playerAncestry,actor.playerHeritage)&&actor.versatileChoices?.sublimeMobility==='climb'&&ownedFixedAncestrySource(actor.feats??[],actor.level,{feat:'Sublime Mobility',sourceId:'feats:95DHxSO4TOP8W7qM'},revision))
+  speeds.push(10);
  const speed=Math.max(...speeds);
  return speed>0?speed:undefined;
 }
