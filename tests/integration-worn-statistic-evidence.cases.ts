@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import type {CharacterSheet,SkillKey,Combatant} from '../src/types/pf2e';
-import {resolveCombatSkillCheck,resolveCombatPerceptionCheck,resolveCombatPerceptionDC} from '../src/lib/combatEngine';
+import {resolveCombatSkillCheck,resolveCombatPerceptionCheck,resolveCombatPerceptionDC,resolveSeekPerception} from '../src/lib/combatEngine';
 import {setWornItemRule,activeWornItems,type WornCheckTarget} from '../src/lib/rules/imports/wornItemModifiers';
 import catalog from '../src/data/compendium/runtime-worn-item-rules.json';
 type Evidence={id:string;compiled:string[];runtimeBound:string[];executable:string[]};
@@ -56,6 +56,7 @@ for(const item of catalog.records){
    }
   }
   if(scope&&target){
+   assert.equal(resolveSeekPerception(actor,'fixture-target',{traits:target.traits,state:'hidden',distanceFt:scope.maxDistanceFt}).total,stat!+rows.find(m=>m.target)!.value,item.id+' actual Seek resolver');
    for(const invalid of [undefined,{...target,traits:[]},{...target,state:'observed'},{...target,distanceFt:scope.maxDistanceFt+5}]){
     assert.equal(check(actor,selector,[],'seek',false,false,invalid).total,stat,item.id+' nonqualifying target');
    }
