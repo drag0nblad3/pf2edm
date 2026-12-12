@@ -1,3 +1,5 @@
+import {reconcileClassFeatFocusGrants} from '../rules/spellcasting/classFeatFocusGrants';
+import {refreshCantrip} from '../rules/spellcasting/preparation';
 import {acquiredConstructStage,projectedConstructStage,ownedPrototype,acquiredConstructBreakthrough,hasConstructRevolutionaryFeature,acquiredConstructRevolution} from '../rules/integration/constructCompanion';
 import {refreshGraveSpell,isGraveSpell} from '../necromancerGraveSpells';
 import {animistAdvanceIds,advanceAnimistPools} from './animistAdvancement';
@@ -31,7 +33,7 @@ import {
 } from '../../types/pf2e';
 import { classifyImportedFeat, resolveSpellEntry } from '../pf2eCompendium';
 import { normalizeRulesName } from '../pf2eRulesCompendium';
-import { rescaleCompanionToLevel, hasMatureCompanionFeat } from '../pf2eCompanions';
+import { rescaleCompanionToLevel, hasMatureCompanionFeat, reconcileClassFamiliarGrant } from '../pf2eCompanions';
 import { computeSneakAttack, getClassHpPerLevel, getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus } from '../pf2eClassProgression';
 import {earlyClericWeaponProficiencyDelta} from '../rules/integration/clericDomains';
 import {advanceFromBlueprint} from './blueprintAdvancement';
@@ -287,7 +289,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   }
 
   const updatedFocusSpells = pc.focusSpells.map((fs) =>
-    isGraveSpell(fs)?(pc.className==='Necromancer'?refreshGraveSpell(fs,toLevel):undefined)??{...fs,manualOnly:true}:resolveSpellEntry(fs.name, Math.ceil(toLevel / 2), 'focus', toLevel, true, false)
+    isGraveSpell(fs)?(pc.className==='Necromancer'?refreshGraveSpell(fs,toLevel):undefined)??{...fs,manualOnly:true}:fs.isCantrip?refreshCantrip(fs,toLevel):resolveSpellEntry(fs.name, Math.ceil(toLevel / 2), 'focus', toLevel, true, false)
   );
   if (toLevel % 2 === 1 && (pc.spellcasters.length > 0 || pc.focusSpells.length > 0)) {
     highlights.push(`Cantrips & Focus Spells → Rank ${highestUnlockedRank}`);
@@ -361,7 +363,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     planned.character={...planned.character,companions:planned.character.companions.map(c=>ownedPrototype(planned.character,c)&&(projectedConstructStage(c)!==stage||c.constructBreakthrough!==breakthrough||!!c.constructRevolutionary!==revolutionary||c.constructRevolution!==revolution)?rescaleCompanionToLevel(c,toLevel,planned.character.maxHp,newAc,false,stage,breakthrough,revolutionary,revolution):c)};
   }
   highlights.push(...planned.highlights);
-  const projected = applyFamiliarAbilities(applyClassSpellRules(planned.character));
+  const projected = applyFamiliarAbilities(applyClassSpellRules(reconcileClassFeatFocusGrants(reconcileClassFamiliarGrant(planned.character))));
   // Reconcile newly acquired pools only after all mandatory grants settle.
   // Existing current balances are preserved; this is not daily preparation.
   if(projected.daily?.ownedPools||dailyOwnedResourceDefinitions(projected).length)

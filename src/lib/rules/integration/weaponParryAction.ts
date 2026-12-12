@@ -5,7 +5,8 @@ import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import {equalJson,isJson} from '../core/predicates';
 import {combatActionRestrictions} from './combatConditionProjection';
-import {WEAPON_PARRY,settleWeaponParry,wieldedParryWeapon,weaponParryIssue} from '../traits/weaponParry';
+import {WEAPON_PARRY} from '../traits/weaponParryId';
+import {settleWeaponParry,wieldedParryWeapon,weaponParryIssue} from '../traits/weaponParry';
 const source={id:WEAPON_PARRY,kind:'basic' as const,name:'Parry'};
 const effect={id:WEAPON_PARRY+':defense',type:WEAPON_PARRY,data:{}};
 export const weaponParryDefinition:ActionDefinition={id:WEAPON_PARRY,source,automation:'automated',traits:{action:[]},costs:[{id:WEAPON_PARRY+':cost',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[effect]};
