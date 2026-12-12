@@ -84,3 +84,46 @@ assert.equal(readiness.priorities.find(b=>b.code==='owned-source-lifecycle')?.ke
 assert.deepEqual(summarizeOwnedRuleReadiness([...roots].reverse()),readiness);
 assert.throws(()=>summarizeOwnedRuleReadiness([...roots,roots[0]]),/Duplicate/);
 console.log('Catalog registry readiness uses actual whole-root preflight, deterministic counts and distinct sole blockers');
+
+import {deduplicateBindings,summarizeImplementation,directSkillBindings,skillTableBindings} from '../scripts/implementation-coverage';
+const boundRow:Row={...base,category:'skill',archiveSource:{id:'feats:a',revision:'rev',digest:'hash'}};
+const bind={sourceId:'feats:a',route:'skill:test',stage:'integrated' as const};
+const coverage=summarizeImplementation([boundRow,{...boundRow,id:'b',archiveSource:{id:'feats:b',revision:'rev',digest:'hash'}}],[bind,bind,{...bind,stage:'catalogued'},{sourceId:'feats:other',route:'not-a-player-row',stage:'integrated'}]);
+assert.equal(deduplicateBindings([bind,bind,{...bind,stage:'catalogued'}]).length,1);
+const skillGroup=coverage.groups.find(g=>g.group==='Playable / skill')!;
+assert.equal(skillGroup.integrated,1);assert.equal(skillGroup.undiscovered,1);assert.equal(skillGroup.total,2);assert.equal(skillGroup.bindings,1);assert.equal(skillGroup.wholeReviewed,0);
+assert.equal(boundRow.status,'unverified','implementation must not promote verification');
+const gates=directSkillBindings(n=>n==='natural medicine'?'feats:medicine':undefined);
+assert.ok(gates.some(g=>g.sourceId==='feats:medicine'));
+assert.ok(gates.some(g=>g.sourceId==='feats:3HChkcD1IRqv4DbA'));
+assert.ok(gates.every(g=>g.stage==='code-linked'));
+const skillBindings=skillTableBindings();
+assert.ok(skillBindings.some(b=>b.sourceId==='feats:bmtf49jRKBCfdC5W'&&b.route.includes('request')&&b.stage==='integrated'));
+assert.ok(skillBindings.some(b=>b.sourceId==='feats:4RjDxgvNXNl5GG9d'&&b.route.endsWith(':degree-adjustment')));
+assert.ok(skillBindings.some(b=>b.sourceId==='feats:XFJiGllNZp8Xebda'&&b.route.endsWith(':modifier')));
+assert.equal(skillBindings.length,deduplicateBindings(skillBindings).length);
+console.log('Production implementation discovery counts scoped live declarations without promoting verification');
+
+import {compareImplementationReports} from '../scripts/implementation-pr-delta.mjs';
+const implementationReport=(bindings:unknown[])=>({archiveRevision:'rev',sourceCommit:'commit',implementation:{bindings}});
+const delta=compareImplementationReports(implementationReport([]),[{label:'one',report:implementationReport([bind])},{label:'stacked',report:implementationReport([bind,{...bind,route:'another'}])}]);
+assert.equal(delta.additions.length,2);assert.deepEqual(delta.addedSources,['feats:a']);assert.equal(delta.overlaps.length,1);
+
+import {registeredActionBindings} from '../scripts/implementation-coverage';
+import {registry as liveCombatRegistry} from '../src/lib/rules/integration/basicCombatRegistry';
+import {readRuntimeCatalogBindings,runtimeCatalogNames} from '../scripts/implementation-runtime-catalogs.mjs';
+const liveDefinitions=liveCombatRegistry.actionDefinitions();
+const nativeBindings=registeredActionBindings(liveDefinitions,()=>undefined);
+assert.ok(nativeBindings.some(b=>b.sourceId==='feats:wYerMk6F1RZb0Fwt'&&b.route==='action:skill:battle-medicine'));
+assert.ok(nativeBindings.some(b=>b.sourceId==='feats:0GF2j54roPFIDmXf'));
+assert.ok(nativeBindings.every(b=>b.stage==='code-linked'));
+const catalogFixture=readRuntimeCatalogBindings((path:string)=>JSON.stringify({records:path.includes('primitive-spell-actions')?[{sourceId:'spells:x',profiles:{1:[],2:[]}}]:[]}));
+assert.equal(catalogFixture.runtimeCatalogs.length,runtimeCatalogNames.length);
+assert.equal(catalogFixture.bindings.filter(b=>b.sourceId==='spells:x').length,3);
+const partialDelta=compareImplementationReports(implementationReport([bind]),[{label:'draft',report:{...implementationReport([{sourceId:'spells:x',route:'catalog:primitive-spell-actions',stage:'catalogued'}]),implementation:{scope:'catalog-only',bindings:[{sourceId:'spells:x',route:'catalog:primitive-spell-actions',stage:'catalogued'}]}}}]);
+assert.equal(partialDelta.perBranch[0].missingBaseBindings,null);
+assert.equal(partialDelta.baseUniqueSources,1);assert.equal(partialDelta.unionUniqueSources,2);
+
+import {readDniSourceIds,isExcludedBinding} from '../scripts/implementation-runtime-catalogs.mjs';
+const excludedIds=readDniSourceIds(()=>JSON.stringify({entries:[{id:'feats:x',status:'DNI'},{id:'creature:parent#child',status:'DNI'},{id:'creature:other',status:'DNI'},{id:'feats:keep',status:'review'}]}));
+assert.ok(isExcludedBinding('feats:x',excludedIds));assert.ok(isExcludedBinding('creature:parent/item:child',excludedIds));assert.ok(!isExcludedBinding('creature:parent',excludedIds));assert.ok(isExcludedBinding('creature:other/item:child',excludedIds));assert.ok(!isExcludedBinding('feats:keep',excludedIds));

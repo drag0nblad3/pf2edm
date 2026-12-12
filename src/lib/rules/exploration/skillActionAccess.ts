@@ -9,7 +9,7 @@ import {ownedUntrainedProficiency} from '../imports/ownedGrantRuntime';
  * Improvisation; the granted feat by itself expressly does not.
  * The grant graph validates identity, level, publication and full rules.
  * This is a separate permission, never a proficiency rank increase. */
-const trainedActionPermissionSources=new Set([
+const trainedActionPermissionSources:ReadonlySet<string>=new Set([
  'feats:KcbSxOPYC5CUqbZQ', // Clever Improviser
  'feats:73JyUrJnH3nOQJM5', // Ceremony of Knowledge
 ]);
@@ -33,3 +33,5 @@ export function skillActionCandidates(party:readonly CharacterSheet[],skill:Skil
  return party.filter(pc=>canAttemptSkillAction(pc,projectExplorationTemporarySkill(pc,skill)?.rank??pc.skills?.[skill]?.profRank,requiredRank))
   .sort((a,b)=>explorationSkillModifier(b,skill)-explorationSkillModifier(a,skill));
 }
+
+export {trainedActionPermissionSources};
