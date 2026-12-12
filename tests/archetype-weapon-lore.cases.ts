@@ -1,3 +1,7 @@
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {archetypeWeaponCategory,archetypeWeaponCritical} from '../src/lib/rules/imports/archetypeWeaponRules';
+import {skillOutcomeContributions} from '../src/lib/rules/exploration/skillOutcomeRules';
+import {applyDegreeAdjustments} from '../src/lib/rules/resolution/checks';
 import assert from 'node:assert/strict';
 import type {Combatant,ImportedFeat} from '../src/types/pf2e';
 import type {CharacterBuilderDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
@@ -9,6 +13,32 @@ import {acquireAdvancementFeat,advancementFeatSlots,advancementFeatCandidates,su
 
 type Build=(cls:string,level:number,patch:Partial<CharacterBuilderDraft>)=>ReturnType<typeof buildCharacterSheetFromDraft>;
 export function runArchetypeWeaponLoreCases(build:Build){
+ {
+   const root=classifyImportedFeat('Pirate Dedication','Archetype',2);
+   const training=classifyImportedFeat('Pirate Combat Training','Archetype',4);
+   const runner=classifyImportedFeat('Rope Runner','Archetype',4);
+   const owner={side:'pc' as const,level:4,feats:[root,training,runner]};
+   const weapon={name:'Rapier',category:'martial',group:'sword'};
+   assert.equal(archetypeWeaponCategory(owner,weapon),'simple');
+   assert.equal(archetypeWeaponCategory(owner,{name:'Longsword',category:'martial',group:'sword'}),undefined);
+   assert.equal(archetypeWeaponCategory({...owner,feats:[training]},weapon),undefined);
+   const sheet=build('Wizard',5,{primaryWeaponId:'rapier'});
+   const rapier=sheet.weapons.find(w=>w.id==='wpn-b-rapier')!;
+   assert.ok(rapier);
+   const actor={...sheet,...owner,level:5,conditions:[]} as unknown as Combatant;
+   assert.equal(archetypeWeaponCritical(actor,rapier),true);
+   assert.equal(archetypeWeaponCritical({...actor,level:4},rapier),false);
+   assert.equal(archetypeWeaponCritical({...actor,feats:[root]},rapier),false);
+   const degree=(a:typeof owner,action:string,skill:string,d:'success'|'failure'|'criticalSuccess')=>
+     applyDegreeAdjustments(d,skillOutcomeContributions(a,action,skill,2).degreeAdjustments).degree;
+   assert.equal(degree(owner,'climb','athletics','success'),'criticalSuccess');
+   assert.equal(degree(owner,'balance','acrobatics','success'),'criticalSuccess');
+   assert.equal(degree(owner,'climb','athletics','failure'),'failure');
+   assert.equal(degree(owner,'swim','athletics','success'),'success');
+   assert.equal(degree({...owner,feats:[runner]},'climb','athletics','success'),'success');
+   assert.equal(degree({...owner,feats:[root,runner,runner]},'balance','acrobatics','success'),'success');
+ }
+
  // Archer's familiarity must be settled during native level-up, not just
  // initial creation, and the expert predicate follows the actual group.
  {
