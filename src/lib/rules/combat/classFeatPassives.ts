@@ -112,11 +112,16 @@ export function classFeatAidDegree(actor:Combatant,degree:DegreeOfSuccess):Degre
  return degree==='criticalFailure'&&owns(actor,rows.reliableSquire)?'failure':degree;
 }
 
+/** Defensive Armaments applies only to qualifying two-handed firearms and crossbows. */
+export function classFeatDefensiveArmamentsWeapon(actor:FeatOwner,weapon:WeaponAttack):boolean{
+ return owns(actor,rows.defensiveArmaments)&&weapon.handsRequired===2&&weapon.isRanged&&
+  !weapon.traits.some(t=>norm(t)==='unarmed')&&['firearm','crossbow'].includes(norm(weapon.group??''));
+}
 /** A two-handed weapon's intrinsic grip, not an optional two-hand stance,
  * qualifies. A granted Parry trait provides +1; an original trait is +2. */
 export function classFeatWeaponParryBonus(actor:FeatOwner,weapon:WeaponAttack,intrinsicParry:boolean):number|undefined{
  if(weapon.handsRequired!==2||weapon.traits.some(t=>norm(t)==='unarmed'))return;
- const eligible=owns(actor,rows.raiseHaft)||owns(actor,rows.defensiveArmaments)&&weapon.isRanged&&['firearm','crossbow'].includes(norm(weapon.group??''));
+ const eligible=owns(actor,rows.raiseHaft)||classFeatDefensiveArmamentsWeapon(actor,weapon);
  return eligible?(intrinsicParry?2:1):undefined;
 }
 /** The board has binary airborne state. Do not grant the grounded defense
