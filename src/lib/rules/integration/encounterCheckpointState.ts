@@ -56,7 +56,7 @@ export function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<strin
  for(const [id,profiles] of expectedRestrictedSpells??[]){
    if(profiles.size&&!ids.has(id))throw Error('Restricted spell acquisition owner missing from encounter');
  }
- if(expectedArmor||value.some(c=>c.eidolonFeatureSourceId!==undefined)){const issue=eidolonArmorAuthorityIssue(value as Combatant[],expectedArmor??new Map());if(issue)throw Error(issue);}
+ if(expectedArmor||value.some(c=>c.eidolonFeatureSourceId!==undefined||c.dragonBreathChoice!==undefined)){const issue=eidolonArmorAuthorityIssue(value as Combatant[],expectedArmor??new Map());if(issue)throw Error(issue);}
  // Validate linked inventory in both snapshots.
  for(const [id,proof] of expectedWornAcquisitions??[]){
    if(proof.companionId&&!value.some(c=>c.id===id&&c.wornSaveAcquisition!==undefined))
