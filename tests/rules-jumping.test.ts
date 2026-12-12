@@ -69,8 +69,7 @@ console.log('Nimble Crawl and Skitter: rank, speed, Prone and reachable distance
 
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {staffAcrobatJumpModifiers,staffAcrobatWaivesHand} from '../src/lib/rules/integration/staffAcrobat';
-import type {WeaponAttack} from '../src/types/pf2e';
-const staff={id:'staff',name:'Staff',group:'club',equipmentSourceId:'equipment:FVjTuBCIefAgloUU',weaponCategory:'simple',handsRequired:1,attackHands:1,isRanged:false,traits:[]} as unknown as WeaponAttack;
+const staff:import('../src/types/pf2e').WeaponAttack={id:'staff',name:'Staff',group:'club',equipmentSourceId:'equipment:FVjTuBCIefAgloUU',weaponCategory:'simple',handsRequired:1,attackHands:1,isRanged:false,traits:[],reachFt:5,reload:0,potency:0,attackBonus:8,damageDice:1,damageDie:4,damageBonus:2,damageType:'bludgeoning',propertyRunes:[]};
 const staffRoot=classifyImportedFeat('Staff Acrobat Dedication','Archetype',2);
 const acrobat:Combatant={...actor,level:2,feats:[staffRoot],weapons:[staff],heldWeaponHands:{staff:2},shieldHeld:false};
 assert.equal(horizontalLeapDistance(acrobat),15);

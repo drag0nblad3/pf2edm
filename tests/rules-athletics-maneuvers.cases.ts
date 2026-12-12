@@ -96,11 +96,18 @@ assert.equal(feintAttackOffGuard(target,settleEscapeConditions({...acrobat,feats
 {
  const root=classifyImportedFeat('Staff Acrobat Dedication','Archetype',2);
  const follow=classifyImportedFeat('Bullying Staff','Archetype',4);
- const staff={id:'staff',name:'Staff',group:'club',equipmentSourceId:'equipment:FVjTuBCIefAgloUU',weaponCategory:'simple',handsRequired:1,attackHands:1,isRanged:false,traits:[],reachFt:5,potency:0} as unknown as import('../src/types/pf2e').WeaponAttack;
+ const staff:import('../src/types/pf2e').WeaponAttack={id:'staff',name:'Staff',group:'club',equipmentSourceId:'equipment:FVjTuBCIefAgloUU',weaponCategory:'simple',handsRequired:1,attackHands:1,isRanged:false,traits:[],reachFt:5,reload:0,potency:0,attackBonus:8,damageDice:1,damageDie:4,damageBonus:2,damageType:'bludgeoning',propertyRunes:[]};
  const pc:Combatant={...player,level:4,feats:[root,follow],weapons:[staff],heldWeaponHands:{staff:2},shieldHeld:false,freeHands:0};
  assert.equal(athleticsTargetSizeAllowed(pc,{size:'Huge'},'trip'),true);
  assert.equal(athleticsTargetSizeAllowed(pc,{size:'Huge'},'shove'),true);
  assert.equal(athleticsTargetSizeAllowed(pc,{size:'Huge'},'grapple'),false);
+ const master:Combatant={...pc,level:5,className:'Fighter',playerFighterWeaponGroup:'club'};
+ assert.equal(athleticsTargetSizeAllowed(master,{size:'Gargantuan'},'trip'),true);
+ assert.equal(athleticsTargetSizeAllowed(master,{size:'Gargantuan'},'shove'),true);
+ assert.equal(athleticsTargetSizeAllowed(master,{size:'Gargantuan'},'grapple'),false);
+ assert.equal(athleticsTargetSizeAllowed({...master,playerFighterWeaponGroup:'sword'},{size:'Gargantuan'},'trip'),false);
+ assert.equal(athleticsTargetSizeAllowed({...pc,attackProfRank:6},{size:'Gargantuan'},'trip'),false);
+ assert.equal(athleticsTargetSizeAllowed({...master,heldWeaponHands:{}},{size:'Gargantuan'},'trip'),false);
  assert.equal(athleticsTargetSizeAllowed({...pc,feats:[follow]},{size:'Huge'},'trip'),false);
  assert.equal(athleticsTargetSizeAllowed({...pc,heldWeaponHands:{}},{size:'Huge'},'trip'),false);
  const run=dispatchCombatAction(initialCombatantSnapshot([pc,enemy]),ordinaryAthleticsRequest('staff-trip',pc.id,enemy.id,'trip'),0,geom,{next:()=>.45}).snapshot;
