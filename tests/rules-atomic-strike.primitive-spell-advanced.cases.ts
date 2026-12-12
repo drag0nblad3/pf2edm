@@ -162,3 +162,22 @@ import speedSpellCatalog from '../src/data/compendium/primitive-spell-actions.js
  assert.equal(f.manualOnly,false);assert.equal(f.saveOutcomes?.criticalFailure.conditions[0]?.value,3);
  assert.equal(f.saveOutcomes?.criticalFailure.conditions[1]?.name,'Slowed');
 }
+
+// Flat and dice-based persistent riders scale independently of the initial damage.
+{
+ const catalog=speedSpellCatalog.records as unknown as {sourceId:string;profiles:Record<string,any[]>}[];
+ const branches=(id:string,rank:number)=>catalog.find(r=>r.sourceId===id)!.profiles[String(rank)][1].input.branches;
+ const cut=branches('spells:1hLxZznnA2kvXlIt',4);
+ assert.equal(cut.criticalFailure[0].input.packets[0].formula,'8d6');
+ assert.deepEqual(cut.criticalFailure[0].input.persistent,[{formula:'4',type:'bleed'}]);
+ assert.deepEqual(cut.failure[0].input.persistent,[{formula:'2',type:'bleed'}]);
+ assert.equal(cut.success[0].input.persistent,undefined);
+ assert.equal(cut.success[1].input.value,1);
+ assert.deepEqual(cut.criticalSuccess,[]);
+ const bloom=branches('spells:vGMbpV7GWIFPNUaZ',6);
+ assert.equal(bloom.criticalFailure[0].input.packets[0].formula,'9d6');
+ assert.deepEqual(bloom.criticalFailure[0].input.persistent,[{formula:'2d6',type:'bleed'}]);
+ assert.deepEqual(bloom.criticalFailure[1].input.duration,{value:10,unit:'round'});
+ assert.deepEqual(bloom.failure[1].input.duration,{value:4,unit:'round'});
+ assert.equal(bloom.success[0].input.persistent,undefined);
+}

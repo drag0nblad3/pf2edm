@@ -4175,6 +4175,147 @@
         "success": [],
         "criticalSuccess": []
       }
+    },
+    {
+      "sourceId": "spells:1hLxZznnA2kvXlIt",
+      "sourceFingerprint": "851b757fdf0a71922b067eb7881574e9f0552b1fc72c04b2c61d79524b22dded",
+      "target": "enemy",
+      "legacy": true,
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "Pf4kebYTSq4tLAM1"
+          ],
+          "multiplier": 2,
+          "persistent": [
+            {
+              "sourceId": "oPR8OTVWWJD0xr3H",
+              "multiplier": 2
+            }
+          ],
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                "name": "Frightened",
+                "value": 3
+              }
+            }
+          ]
+        },
+        "failure": {
+          "packets": [
+            "Pf4kebYTSq4tLAM1"
+          ],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "sourceId": "oPR8OTVWWJD0xr3H",
+              "multiplier": 1
+            }
+          ],
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                "name": "Frightened",
+                "value": 2
+              }
+            }
+          ]
+        },
+        "success": {
+          "packets": [
+            "Pf4kebYTSq4tLAM1"
+          ],
+          "multiplier": 0.5,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                "name": "Frightened",
+                "value": 1
+              }
+            }
+          ]
+        },
+        "criticalSuccess": null
+      }
+    },
+    {
+      "sourceId": "spells:vGMbpV7GWIFPNUaZ",
+      "sourceFingerprint": "7a23f3bc6870018c8c0fc00f29a6980da2468816552d0116032328da649a2255",
+      "target": "enemy",
+      "legacy": true,
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "CCRf3ezRsr91DEo0"
+          ],
+          "multiplier": 2,
+          "persistent": [
+            {
+              "sourceId": "Pw864Jw8qLF34TrG",
+              "multiplier": 1
+            }
+          ],
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:D5mg6Tc7Jzrj6ro7",
+                "name": "Encumbered",
+                "value": null,
+                "duration": {
+                  "value": 10,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
+        },
+        "failure": {
+          "packets": [
+            "CCRf3ezRsr91DEo0"
+          ],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "sourceId": "Pw864Jw8qLF34TrG",
+              "multiplier": 1
+            }
+          ],
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:D5mg6Tc7Jzrj6ro7",
+                "name": "Encumbered",
+                "value": null,
+                "duration": {
+                  "value": 4,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
+        },
+        "success": {
+          "packets": [
+            "CCRf3ezRsr91DEo0"
+          ],
+          "multiplier": 0.5
+        },
+        "criticalSuccess": null
+      }
     }
   ]
 }
