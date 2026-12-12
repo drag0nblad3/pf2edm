@@ -18,7 +18,8 @@ function checkpoint(actor:Combatant):EncounterCheckpoint{
 const decode=(actor:Combatant,sheet:CharacterSheet)=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(actor)),identity,new Map(),expectedWornSaveAcquisitions([sheet]),expectedEncounterWornSkills([sheet])).snapshot.state[0];
 type Term=string|{or:Term[]}|{and:Term[]};
 const tags=(p:Term):string[]=>typeof p==='string'?[p.replace(/^item:trait:/,'')]:('or'in p?p.or:p.and).flatMap(tags);
-const match=(p:Term,traits:readonly string[]):boolean=>typeof p==='string'?traits.includes(tags(p)[0]):'or'in p?p.or.some(t=>match(t,traits)):p.and.every(t=>match(t,traits));
+const outcomeOptions=new Set(["forced-movement","inflicts:prone","item:magical","inflicts:dazzled"]);
+const match=(p:Term,traits:readonly string[]):boolean=>typeof p==='string'?!outcomeOptions.has(p)&&traits.includes(tags(p)[0]):'or'in p?p.or.some(t=>match(t,traits)):p.and.every(t=>match(t,traits));
 let contexts=0,foreign=0;
 for(const item of catalog.records){
  for(const tier of [0,1,2,3] as const){
@@ -68,3 +69,122 @@ for(const item of catalog.records){
 }
 assert.equal(foreign,catalog.records.length*4);
 console.log('Worn save ownership: '+catalog.records.length+' sources, '+contexts+' selector/trait/rune contexts, '+foreign+' checkpoint acquisition cases passed.');
+
+
+import {resolveWornItemModifier,projectWornSkillState} from '../src/lib/rules/imports/wornItemModifiers';
+import {resolveCombatSkillCheck,resolveCombatPerceptionCheck,resolveCombatPerceptionDC,maneuverDefenseDC} from '../src/lib/rules/combat/statistics';
+import {explorationSkillModifier} from '../src/lib/rules/exploration/untrainedImprovisation';
+const scoped=[
+ ['equipment:3R13WDcHOnc5pzfm','Aerial Cloak','athletics','leap'],
+ ['equipment:3R13WDcHOnc5pzfm','Aerial Cloak','acrobatics','balance'],
+ ['equipment:3R13WDcHOnc5pzfm','Aerial Cloak','acrobatics','maneuver-in-flight'],
+ ['equipment:Epc1e1Q9M9bcwOR0','Dancing Scarf','performance','perform:dance'],
+ ['equipment:MKupH1T018JubYJW','Persona Mask','performance','perform:singing'],
+ ['equipment:R1NuaPMcEP4rHBhU','Bracelet of Buoyancy','athletics','swim'],
+ ['equipment:UaOrOGrjcXgSeBvr','Razmiri Mask','deception','feint'],
+ ['equipment:UaOrOGrjcXgSeBvr','Razmiri Mask','deception','lie'],
+ ['equipment:ZEqAx8jEc6zhX3V1',"Tracker's Goggles",'survival','track'],
+ ["equipment:CFIAFefybUC27v9I","Grippy Gloves","athletics","climb"],
+ ["equipment:CFIAFefybUC27v9I","Grippy Gloves","athletics","grapple"],
+ ["equipment:CFIAFefybUC27v9I","Grippy Gloves","athletics","reposition"],
+ ["equipment:oC4ZMEdBJ3ia4ALm","Cloak of Repute","diplomacy","make-an-impression"],
+ ["equipment:fvtbXlaadwtnTLnL","Coral Aspect","athletics","swim"],
+ ["equipment:wRZGJohTF0FFJBrq","Diver's Gloves (Lesser)","athletics","swim"],
+] as const;
+for(const [id,name,skill,action] of scoped){
+ const sheet:CharacterSheet={...base,equipment:[name],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:0,wornItemRules:[]};
+ const active=setWornItemRule(sheet,id,true),stat=sheet.skills[skill].modifier;
+ assert.equal(resolveWornItemModifier(active,skill,stat).total,stat);
+ assert.equal(resolveWornItemModifier(active,skill,stat,[],{action}).total,stat+1);
+ assert.equal(resolveWornItemModifier(active,skill,stat,[{source:'higher',type:'item',value:2}],{action}).total,stat+2);
+ assert.equal(projectWornSkillState(active)?.included[skill],0);
+ assert.equal(explorationSkillModifier(active,skill,action),explorationSkillModifier(sheet,skill,action)+1);
+ const actor=spawn(active),plain=spawn(sheet);
+ assert.equal(resolveCombatSkillCheck(actor,skill,[],'rolled-skill',action).total,resolveCombatSkillCheck(plain,skill,[],'rolled-skill',action).total+1);
+ assert.equal(resolveCombatSkillCheck(actor,skill).total,resolveCombatSkillCheck(plain,skill).total);
+ const restored=decode(actor,active);
+ assert.equal(resolveCombatSkillCheck(restored,skill,[],'rolled-skill',action).total,resolveCombatSkillCheck(actor,skill,[],'rolled-skill',action).total);
+ assert.equal(resolveCombatSkillCheck(spawn(setWornItemRule(active,id,false)),skill,[],'rolled-skill',action).total,resolveCombatSkillCheck(plain,skill,[],'rolled-skill',action).total);
+}
+{
+ const sheet:CharacterSheet={...base,equipment:['Earplugs'],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:0,wornItemRules:[]};
+ const active=setWornItemRule(sheet,'equipment:ksNUlyRHFUSK9xmz',true),actor=spawn(active),plain=spawn(sheet);
+ assert.equal(resolveCombatPerceptionCheck(actor,{requiresHearing:true}).total,resolveCombatPerceptionCheck(plain,{requiresHearing:true}).total-2);
+ assert.equal(resolveCombatPerceptionCheck(actor,{requiresVision:true}).total,resolveCombatPerceptionCheck(plain,{requiresVision:true}).total);
+ assert.equal(resolveCombatPerceptionDC(actor).dc,resolveCombatPerceptionDC(plain).dc);
+ assert.equal(resolveRolledEffectSave(actor,'will',10,20,['auditory']).total,resolveRolledEffectSave(plain,'will',10,20,['auditory']).total+2);
+ assert.equal(resolveRolledEffectSave(actor,'will',10,20,['mental']).total,resolveRolledEffectSave(plain,'will',10,20,['mental']).total);
+}
+console.log('Seven common worn source profiles: exact action/sense, ownership, no passive leakage, stacking and checkpoint restore');
+
+{
+ const sheet:CharacterSheet={...base,equipment:['Earplugs (PFS Guide)'],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:0,wornItemRules:[]};
+ const actor=spawn(setWornItemRule(sheet,'equipment:iYiA6CMR1N2E2Ny2',true)),plain=spawn(sheet);
+ assert.equal(resolveCombatPerceptionCheck(actor,{requiresHearing:true}).total,resolveCombatPerceptionCheck(plain,{requiresHearing:true}).total-2);
+ assert.equal(resolveCombatPerceptionCheck(actor,{requiresVision:true}).total,resolveCombatPerceptionCheck(plain,{requiresVision:true}).total);
+ assert.equal(resolveRolledEffectSave(actor,'will',10,20,['auditory']).total,resolveRolledEffectSave(plain,'will',10,20,['auditory']).total+1);
+}
+{
+ const sheet:CharacterSheet={...base,equipment:['Gas Mask of Clean Air'],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:0,wornItemRules:[]};
+ const active=setWornItemRule(sheet,'equipment:cRmTTrgGzaACo7R3',true),actor=spawn(active),plain=spawn(sheet);
+ for(const traits of [['olfactory'],['inhaled','poison'],['inhaled','disease']]){
+  assert.equal(resolveRolledEffectSave(actor,'fortitude',10,20,traits).total,resolveRolledEffectSave(plain,'fortitude',10,20,traits).total+1);
+ }
+ for(const traits of [[],['inhaled'],['poison'],['disease'],['contact','poison']]){
+  assert.equal(resolveRolledEffectSave(actor,'fortitude',10,20,traits).total,resolveRolledEffectSave(plain,'fortitude',10,20,traits).total);
+ }
+ assert.equal(getEffectiveSave(actor,'fortitude'),getEffectiveSave(plain,'fortitude'));
+ assert.equal(resolveRolledEffectSave(decode(actor,active),'fortitude',10,20,['inhaled','poison']).total,resolveRolledEffectSave(actor,'fortitude',10,20,['inhaled','poison']).total);
+}
+console.log('Additional low-level worn check and save scopes exercised');
+
+{
+ const make=(name:string,id:string)=>{const sheet:CharacterSheet={...base,equipment:[name],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:0,wornItemRules:[]};const active=setWornItemRule(sheet,id,true);return {actor:spawn(active),plain:spawn(sheet),active};};
+ const boots=make('Boots of the Dead','equipment:VaBeln7Uy8wHiQVW');
+ const greaves=make('Golden Greaves','equipment:jroRwrcUuYg9m1YU');
+ const pendant=make('Name Pendant','equipment:K1sodTXiNV4NumOS');
+ for(const save of keys){
+  const roll=(actor:Combatant,movement?:{forcedMovement?:boolean;inflictsProne?:boolean})=>resolveRolledEffectSave(actor,save,10,20,[],[],undefined,{movement}).total;
+  assert.equal(roll(boots.actor,{forcedMovement:true}),roll(boots.plain)+1);
+  assert.equal(roll(boots.actor,{inflictsProne:true}),roll(boots.plain));
+  assert.equal(roll(greaves.actor,{forcedMovement:true,inflictsProne:true}),roll(greaves.plain));
+  assert.equal(resolveRolledEffectSave(boots.actor,save,10,20,['forced-movement']).total,roll(boots.plain));
+  const mental=(actor:Combatant,magical?:boolean,traits:string[]=['mental'])=>resolveRolledEffectSave(actor,save,10,20,traits,[],undefined,{magical}).total;
+  assert.equal(mental(pendant.actor,true),mental(pendant.plain,true)+1);
+  assert.equal(mental(pendant.actor,false),mental(pendant.plain,false));
+  assert.equal(mental(pendant.actor,undefined,['mental','magical']),mental(pendant.plain));
+  assert.equal(mental(pendant.actor,true,['fear']),mental(pendant.plain,true,['fear']));
+  assert.equal(mental(decode(pendant.actor,pendant.active),true),mental(pendant.actor,true));
+ }
+ for(const action of ['shove','reposition'] as const){
+  assert.equal(maneuverDefenseDC(boots.actor,'fortitude',action),maneuverDefenseDC(boots.plain,'fortitude',action)+1);
+  assert.equal(maneuverDefenseDC(greaves.actor,'fortitude',action),maneuverDefenseDC(greaves.plain,'fortitude',action)+1);
+ }
+ assert.equal(maneuverDefenseDC(boots.actor,'reflex','trip'),maneuverDefenseDC(boots.plain,'reflex','trip'));
+ assert.equal(maneuverDefenseDC(greaves.actor,'reflex','trip'),maneuverDefenseDC(greaves.plain,'reflex','trip')+1);
+ assert.equal(maneuverDefenseDC(greaves.actor,'reflex','disarm'),maneuverDefenseDC(greaves.plain,'reflex','disarm'));
+ assert.equal(getEffectiveSave(boots.actor,'fortitude'),getEffectiveSave(boots.plain,'fortitude'));
+ assert.equal(getEffectiveSave(greaves.actor,'reflex'),getEffectiveSave(greaves.plain,'reflex'));
+}
+console.log('Outcome-specific worn defenses: forced movement, Prone DC and magical mental effect scope');
+
+import {movementSaveContext} from '../src/lib/rules/integration/deadweightMutagenRules';
+{
+ const sheet:CharacterSheet={...base,equipment:['Sun Goggles'],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:0,wornItemRules:[]};
+ const active=setWornItemRule(sheet,'equipment:kK0ClM2NkZYKVs2Z',true),actor=spawn(active),plain=spawn(sheet);
+ const movement=movementSaveContext({failure:{conditions:[{name:'Dazzled'}]},success:{conditions:[]}});
+ assert.equal(resolveRolledEffectSave(actor,'reflex',10,20,[],[],undefined,{movement}).total,resolveRolledEffectSave(plain,'reflex',10,20,[],[],undefined,{movement}).total+1);
+ assert.equal(resolveRolledEffectSave(decode(actor,active),'reflex',10,20,[],[],undefined,{movement}).total,resolveRolledEffectSave(actor,'reflex',10,20,[],[],undefined,{movement}).total);
+ for(const unrelated of [movementSaveContext({failure:{conditions:[{name:'Blinded'}]}}),movementSaveContext({failure:{conditions:[{name:'Prone'}]}})]){
+  assert.equal(resolveRolledEffectSave(actor,'reflex',10,20,[],[],undefined,{movement:unrelated}).total,resolveRolledEffectSave(plain,'reflex',10,20).total);
+ }
+ assert.equal(resolveRolledEffectSave(actor,'reflex',10,20,['inflicts:dazzled']).total,resolveRolledEffectSave(plain,'reflex',10,20).total);
+}
+{
+ const sheet:CharacterSheet={...base,equipment:['Everair Mask (Lesser)'],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:0,wornItemRules:[]};
+ const actor=spawn(setWornItemRule(sheet,'equipment:cw3onzGfq0Ori5Mn',true)),plain=spawn(sheet);
+ assert.equal(resolveRolledEffectSave(actor,'fortitude',10,20,['inhaled','poison']).total,resolveRolledEffectSave(plain,'fortitude',10,20,['inhaled','poison']).total+1);
+ for(const traits of [['inhaled'],['poison'],['inhaled','disease']])assert.equal(resolveRolledEffectSave(actor,'fortitude',10,20,traits).total,resolveRolledEffectSave(plain,'fortitude',10,20,traits).total);
+ assert.equal(resolveRolledEffectSave(actor,'will',10,20,['inhaled','poison']).total,resolveRolledEffectSave(plain,'will',10,20,['inhaled','poison']).total);
+}
+console.log('Sun Goggles and Everair Mask: explicit condition-outcome and inhaled poison defense scopes');

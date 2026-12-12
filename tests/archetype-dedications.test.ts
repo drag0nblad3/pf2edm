@@ -6,10 +6,14 @@ import { SPELL_POOL_BY_TRADITION, auditDraftArchetypes, buildCharacterSheetFromD
 import { lookupCompendiumFeat } from '../src/lib/pf2eRulesCompendium';
 import { ensureDailyResources, refreshDailyResources, setPreparedInWilderness, spendArchetypeItem, vialMax } from '../src/lib/dailyResources';
 import { dedicationRageAcModifier, medicHealingBonus, medicImmunityOverrideAvailable, spendMedicImmunityOverride, withMarshalAura, hasSurpriseAttack, hasHuntPrey, rageInstinctText, hasPanache, stylishCombatantBonus, panacheSpeed, hasDedicationBlast, elementalBlastDice, impulseAttackModifier } from '../src/lib/rules/integration/dedicationCombatEffects';
-import { surpriseAttackApplies } from '../src/lib/rules/combat/statistics';
+import { surpriseAttackApplies,strikeLethality } from '../src/lib/rules/combat/statistics';
 import { blastDamageDice, knownKineticElements, panacheSpeedBonus, rageDamageProfile, stylishBonus, swashbucklerBravado } from '../src/lib/playerRules';
 import { combatStatusBonus } from '../src/lib/rules/integration/combatConditionModifiers';
 import type { Combatant } from '../src/types/pf2e';
+import {sentinelArmorRanks} from '../src/lib/reviewedArmorRanks';
+import {settleNightlyVitality} from '../src/lib/rules/integration/sessionVitality';
+import {nightlyArmorOption,advanceVerifiedArmor} from '../src/lib/inventoryArmor';
+import {acquireAdvancementFeat,advancementFeatSlots} from '../src/lib/advancementFeatChoices';
 import {runArchetypeFollowUps} from './archetype-follow-up.cases';
 
 // ---------------------------------------------------------------- Data vs the Foundry archive
@@ -66,93 +70,8 @@ const build = (cls: string, level: number, patch: Partial<CharacterBuilderDraft>
 };
 const weapon = (sheet: ReturnType<typeof build>, id: string) => sheet.weapons.find((w) => w.id === `wpn-b-${id}`)!;
 
-// Fighter Dedication in a class feat slot: a wizard becomes trained in martial weapons.
-{
-  const base = build('Wizard', 2, { primaryWeaponId: 'longsword', secondaryWeaponId: '' }, ['Fighter Dedication']);
-  const ded = build('Wizard', 2, { primaryWeaponId: 'longsword', secondaryWeaponId: '', selectedFeats: ['Fighter Dedication'],
-    dedicationChoices: { 'Fighter Dedication': { skills: ['athletics'] } } });
-  assert.equal(weapon(ded, 'longsword').attackBonus - weapon(base, 'longsword').attackBonus, 2 + 2, 'trained: +level +2');
-  assert.equal(ded.skills.athletics.profRank, 2);
-  const f = ded.feats.find((x) => x.name === 'Fighter Dedication')!;
-  assert.match(f.extra ?? '', /Fighter class DC \d+/);
-  assert.match(f.summary, /martial weapons/);
-}
-
-// The same dedication in a Free Archetype slot applies identically.
-{
-  const viaFa = build('Wizard', 2, { primaryWeaponId: 'longsword', secondaryWeaponId: '', freeArchetypeFeats: ['Fighter Dedication'],
-    dedicationChoices: { 'Fighter Dedication': { skills: ['athletics'] } } });
-  const viaClass = build('Wizard', 2, { primaryWeaponId: 'longsword', secondaryWeaponId: '', selectedFeats: ['Fighter Dedication'],
-    dedicationChoices: { 'Fighter Dedication': { skills: ['athletics'] } } });
-  assert.equal(weapon(viaFa, 'longsword').attackBonus, weapon(viaClass, 'longsword').attackBonus);
-  assert.equal(viaFa.skills.athletics.profRank, 2);
-}
-
-// Your own class's dedication can't be taken: the acquisition audit blocks it, so it grants nothing.
-{
-  const fighter = build('Fighter', 2, { selectedFeats: ['Fighter Dedication'] });
-  assert.equal(fighter.feats.some((f) => f.name === 'Fighter Dedication'), false);
-  const audit = auditDraftArchetypes({ ...createRecommendedDraft('Fighter', 2), selectedFeats: ['Fighter Dedication'], freeArchetypeFeats: [] });
-  assert.equal(audit.blocked.length, 1);
-}
-
-// Wizard Dedication on a fighter: arcane cantrips, Arcana, spell DC trained.
-{
-  const pc = build('Fighter', 2, { freeArchetypeFeats: ['Wizard Dedication'] });
-  const sc = pc.spellcasters.find((s) => s.name.startsWith('Wizard Dedication'))!;
-  assert.ok(sc, 'dedication spellcaster');
-  assert.equal(sc.tradition, 'arcane');
-  assert.equal(sc.castingType, 'prepared');
-  assert.equal(sc.spells.length, 4);
-  assert.equal(sc.preparedCantrips?.length, 2);
-  assert.equal(sc.spellDC, 10 + pc.attributes.int + 2 + 2);
-  assert.deepEqual(sc.slotsMax, {});
-  assert.ok(pc.skills.arcana.profRank >= 2);
-}
-
-// Sorcerer Dedication takes its tradition and skills from the bloodline.
-{
-  const pc = build('Fighter', 2, { freeArchetypeFeats: ['Sorcerer Dedication'],
-    dedicationChoices: { 'Sorcerer Dedication': { option: 'Fey' } } });
-  const sc = pc.spellcasters.find((s) => s.name.startsWith('Sorcerer Dedication'))!;
-  assert.equal(sc.tradition, 'primal');
-  assert.equal(sc.castingType, 'spontaneous');
-  assert.equal(pc.skills.deception.profRank, 2);
-  assert.equal(pc.skills.nature.profRank, 2);
-}
-
-// Saved selections must not override the selected bloodline/patron or
-// introduce ranked, foreign-tradition, unknown or duplicate cantrips.
-{
-  const pc=build('Fighter',2,{freeArchetypeFeats:['Wizard Dedication'],
-    dedicationChoices:{'Wizard Dedication':{cantrips:['Electric Arc','electric arc','Heal','not a spell']}}});
-  const sc=pc.spellcasters.find(s=>s.name.startsWith('Wizard Dedication'))!;
-  assert.equal(sc.spells.length,4);
-  assert.equal(new Set(sc.spells.map(s=>s.name.toLowerCase())).size,4);
-  assert.equal(sc.spells.filter(s=>s.name==='Electric Arc').length,1);
-  assert.ok(!sc.spells.some(s=>['Heal','not a spell'].includes(s.name)));
-  const fey=build('Fighter',2,{freeArchetypeFeats:['Sorcerer Dedication'],
-    dedicationChoices:{'Sorcerer Dedication':{option:'Fey',tradition:'divine',cantrips:['Divine Lance','Electric Arc']}}});
-  const sorcerer=fey.spellcasters.find(s=>s.name.startsWith('Sorcerer Dedication'))!;
-  assert.equal(sorcerer.tradition,'primal');
-  assert.equal(sorcerer.spells.length,2);
-  assert.ok(!sorcerer.spells.some(s=>s.name==='Divine Lance'));
-  assert.ok(sorcerer.spells.some(s=>s.name==='Electric Arc'));
-}
-
-// Full common cantrip catalog is available, not just the recommendation list.
-{
-  const recommended=SPELL_POOL_BY_TRADITION.arcane.cantrips;
-  const available=dedicationCantripChoices('arcane');
-  const additional=available.find(n=>!recommended.includes(n));
-  assert.ok(additional,'catalog must include choices beyond recommendations');
-  const pc=build('Fighter',2,{freeArchetypeFeats:['Wizard Dedication'],
-    dedicationChoices:{'Wizard Dedication':{cantrips:[additional]}}});
-  const sc=pc.spellcasters.find(s=>s.name.startsWith('Wizard Dedication'))!;
-  assert.ok(sc.spells.some(s=>s.name===additional));
-  const attack=dedicationCantripChoices('arcane',true);
-  assert.ok(attack.length>0&&attack.every(n=>available.includes(n)));
-}
+import {runClassDedicationCases} from './archetype-class-dedications.cases';
+runClassDedicationCases(build,weapon);
 
 // Sentinel: untrained armor becomes trained; class armor is not changed.
 {
@@ -162,6 +81,55 @@ const weapon = (sheet: ReturnType<typeof build>, id: string) => sheet.weapons.fi
   const ranger = build('Ranger', 2, { armorId: 'half_plate', selectedFeats: ['Sentinel Dedication'] });
   const rangerPlain = build('Ranger', 2, { armorId: 'half_plate' }, ['Sentinel Dedication']);
   assert.equal(ranger.ac - rangerPlain.ac, 2 + 2, 'ranger already has light+medium, so heavy');
+  const feat=lookupCompendiumFeat('Sentinel Dedication')!;
+  for(const [base,built,category] of [[plain,sentinel,'medium'],[rangerPlain,ranger,'heavy']] as const){
+   for(const kind of ['class','free-archetype'] as const){
+    const index=advancementFeatSlots(base.className,2,true)!.findIndex(s=>s.kind===kind);
+    const acquired=acquireAdvancementFeat(base,{slotIndex:index,sourceId:feat.sourceId!},true);
+    assert.ok(acquired.ok,JSON.stringify(acquired));
+    assert.equal(acquired.character.ac,built.ac);
+    assert.equal(acquired.character.sheetDetails?.proficiencies?.armor?.[category],2);
+    assert.equal(acquired.character.armorPotency,base.armorPotency);
+    assert.equal(acquired.character.armorResilient,base.armorResilient);
+    assert.deepEqual(acquired.character.saves,base.saves);
+    const grant=acquired.record,owner=acquired.character;
+    assert.equal(sentinelArmorRanks(owner.className,owner.subclass,owner.level,[...owner.feats,grant]),undefined);
+    assert.equal(sentinelArmorRanks(owner.className,owner.subclass,owner.level,[{...grant,publishedFeatSourceId:'feats:forged',sourceLink:undefined}]),undefined);
+    assert.equal(sentinelArmorRanks(owner.className,owner.subclass,11,owner.feats)?.[category],category==='heavy'?4:2);
+    assert.equal(sentinelArmorRanks(owner.className,owner.subclass,13,owner.feats)?.[category],4);
+    assert.equal(sentinelArmorRanks(owner.className,owner.subclass,19,owner.feats)?.[category],category==='heavy'?6:4);
+    const advanced=advanceVerifiedArmor(owner,3,owner.attributes,0,true);
+    assert.ok(advanced);
+    assert.equal(advanced.ac,owner.ac+1);
+   }
+  }
+  const monk=build('Monk',2,{armorId:'breastplate',freeArchetypeFeats:['Sentinel Dedication']});
+  assert.deepEqual(sentinelArmorRanks('Monk',monk.subclass,17,monk.feats),{light:4,medium:4});
+  const warpriest=build('Cleric',2,{subclassName:'Warpriest',armorId:'half_plate',freeArchetypeFeats:['Sentinel Dedication']});
+  assert.deepEqual(sentinelArmorRanks('Cleric','Warpriest',2,warpriest.feats),{heavy:2});
+  // Steel Skin occupies a skill slot, not a class or Free Archetype slot.
+  const armored=build('Ranger',4,{armorId:'half_plate',trainedSkills:['survival'],freeArchetypeFeats:['Sentinel Dedication']});
+  const steel=lookupCompendiumFeat('Steel Skin')!;
+  const skillIndex=advancementFeatSlots('Ranger',4,true)!.findIndex(s=>s.kind==='skill');
+  const acquired=acquireAdvancementFeat(armored,{slotIndex:skillIndex,sourceId:steel.sourceId!},true);
+  assert.ok(acquired.ok,JSON.stringify(acquired));
+  assert.equal(nightlyArmorOption(armored)?.causesFatigue,true);
+  const protectedPc=acquired.character;
+  assert.equal(nightlyArmorOption(protectedPc)?.causesFatigue,false);
+  const withoutParent={...protectedPc,feats:protectedPc.feats.filter(f=>f.publishedFeatSourceId!=='feats:8foxmfC6FFT3oYpV')};
+  assert.equal(nightlyArmorOption(withoutParent)?.causesFatigue,true);
+  assert.equal(nightlyArmorOption({...protectedPc,feats:[...protectedPc.feats,acquired.record]})?.causesFatigue,true);
+  const comfort=build('Wizard',2,{armorId:'padded_armor'});
+  assert.equal(nightlyArmorOption(comfort)?.causesFatigue,false);
+  const unarmored=build('Wizard',2,{armorId:'unarmored'});
+  assert.equal(nightlyArmorOption(unarmored),undefined);
+  const fatigue=(pc:typeof armored,sleep:boolean)=>settleNightlyVitality(pc,pc.maxHp,[{name:'Fatigued'}],0,1,sleep&&nightlyArmorOption(pc)?.causesFatigue===true).conditions;
+  assert.equal(fatigue(armored,false).some(c=>c.name==='Fatigued'),false);
+  assert.equal(fatigue(armored,true).some(c=>c.name==='Fatigued'),true);
+  assert.equal(fatigue(protectedPc,true).some(c=>c.name==='Fatigued'),false);
+  const freeSlot=advancementFeatSlots('Ranger',4,true)!.findIndex(s=>s.kind==='free-archetype');
+  assert.equal(acquireAdvancementFeat(armored,{slotIndex:freeSlot,sourceId:steel.sourceId!},true).ok,false);
+  assert.equal(acquireAdvancementFeat({...armored,feats:withoutParent.feats.filter(f=>f.publishedFeatSourceId!==steel.sourceId)},{slotIndex:skillIndex,sourceId:steel.sourceId!},true).ok,false);
 }
 
 // Skill dedications.
@@ -192,6 +160,11 @@ const weapon = (sheet: ReturnType<typeof build>, id: string) => sheet.weapons.fi
   const monk = build('Fighter', 2, { primaryWeaponId: 'fist', secondaryWeaponId: '', freeArchetypeFeats: ['Monk Dedication'] });
   assert.equal(weapon(monk, 'fist').damageDie, 6);
   assert.ok(!weapon(monk, 'fist').traits.includes('Nonlethal'));
+  const artist=build('Fighter',2,{primaryWeaponId:'fist',secondaryWeaponId:'',freeArchetypeFeats:['Martial Artist Dedication']});
+  const artistFist=weapon(artist,'fist');
+  assert.equal(artistFist.damageDie,6);
+  assert.ok(artistFist.traits.includes('Nonlethal'));
+  assert.equal(strikeLethality(artistFist,false,{side:'pc',level:2,feats:artist.feats}).penalty,0);
   const blessed = build('Fighter', 2, { freeArchetypeFeats: ['Blessed One Dedication'] });
   assert.ok(blessed.focusSpells.some((s) => s.name === 'Lay on Hands'));
   assert.equal(blessed.focusPointsMax, 1);

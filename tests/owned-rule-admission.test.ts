@@ -163,3 +163,32 @@ assert.equal(ownedOffGuardProtectionLevel({...combinedOwner,feats:[]},new Set())
 assert.equal(ownedUntrainedProficiency({...combinedOwner,feats:[]}).value,0);
 
 import './owned-vitality-runtime.cases';
+
+ // Ordinary ancestry saves use the same production collector for traits and
+ // degree upgrades; no ancestry-specific execution route is necessary.
+const tideId='feats:T4ulOYkFh8gq2kY9',snoutId='ancestry-features:dtNsRAhCRfteA1ev',constructedId='ancestry-features:mnhmhOKWLiOD0lev';
+const ancestrySaveOwner:FeatOwner={id:'ancestry-save-hero',level:1,feats:[
+ {id:'tide',name:'Tide-hardened',level:1,publishedFeatSourceId:tideId,actions:'passive'},
+ {id:'snout',name:'Blunt Snout',level:0,publishedFeatSourceId:snoutId,actions:'passive'},
+ {id:'constructed',name:'Constructed',level:0,publishedFeatSourceId:constructedId,actions:'passive'},
+]};
+for(const id of [tideId,snoutId,constructedId])assert.deepEqual(defaultOwnedRuleDisposition(id),[]);
+for(const trait of ['cold','water']){
+ assert.equal(candidates(ancestrySaveOwner,'fortitude',[trait]).filter(m=>m.value===1).length,1);
+ assert.equal(degree(ancestrySaveOwner,[trait]),'criticalSuccess');
+ assert.equal(degree(ancestrySaveOwner,[trait],'failure'),'failure');
+}
+for(const trait of ['olfactory','inhaled']){
+ for(const [initial,expected] of [['criticalFailure','failure'],['failure','success'],['success','criticalSuccess'],['criticalSuccess','criticalSuccess']] as const){
+  assert.equal(inheritedEffectSaveDegree(ancestrySaveOwner,'fortitude',initial,[trait]).degree,expected);
+ }
+}
+for(const trait of ['disease','poison','radiation'])assert.equal(candidates(ancestrySaveOwner,'will',[trait]).filter(m=>m.value===1).length,1);
+assert.equal(candidates(ancestrySaveOwner,'will',['fire']).length,0);
+assert.equal(degree(ancestrySaveOwner,['fire']),'success');
+assert.equal(degree(ancestrySaveOwner,undefined),'success');
+assert.equal(degree({...ancestrySaveOwner,feats:[]},['olfactory'],'failure'),'failure');
+assert.equal(degree({...ancestrySaveOwner,feats:[{...ancestrySaveOwner.feats![1],publishedFeatSourceId:undefined}]},['olfactory'],'failure'),'failure');
+const snoutSource=(inventory.records as unknown as SourceRecord[]).find(r=>r.id===snoutId)!;
+assert.ok(defaultOwnedSourceIssues({...snoutSource,system:{...snoutSource.system,rules:[{...snoutSource.system.rules[0],adjustment:{all:'one-degree-better',failure:'one-degree-better'}}]}}).some(i=>i.code==='unsupported-degree-adjustment'));
+console.log('Ancestry save trait admission: cold and water, inhaled and olfactory, disease/poison/radiation, all-degree upgrade and exact ownership passed');

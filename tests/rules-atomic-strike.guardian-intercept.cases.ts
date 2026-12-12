@@ -29,7 +29,7 @@ const blocked={...g,tileMap:wallTiles,strike:{...g.strike,tileMap:wallTiles}};
 assert.ok(!guardianInterceptOptions([attacker,ally,guardian],guardian.id,ally.id,attacker.id,packets,blocked).some(p=>p.x===2&&p.y===2));
 for(const [mode,actors] of [['step',[attacker,ally,guardian]],['stride',marked]] as const){
  const request=strikeRequest('intercept-'+mode,attacker.id,ally.id,attacker.weapons[0].id);
- const pending=dispatchCombatAction(initialCombatantSnapshot(actors),request,0,g,{next:()=>.75});
+ const pending=dispatchCombatAction(initialCombatantSnapshot([...actors]),request,0,g,{next:()=>.75});
  assert.ok(pending.snapshot.pending,JSON.stringify(pending.route));
  const prompt=pendingCombatPrompt(pending.snapshot)!;
  const choice=prompt.choices.find(c=>c.actionId===INTERCEPT_ATTACK&&c.label.includes(mode==='step'?'Step':'Stride')&&JSON.parse(c.id)[4]===2&&JSON.parse(c.id)[5]===2);

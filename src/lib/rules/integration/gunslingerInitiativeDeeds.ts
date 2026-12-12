@@ -8,12 +8,14 @@ import {manipulateThreats} from './manipulateReactionDriver';
 import type {GroundGeometry} from './groundMovement';
 import type {NumericModifier} from '../resolution/modifiers';
 
+export const SPRING_THE_TRAP='actions:DFRLID6lIRw7CzOT';
 export const ONE_SHOT='actions:Tlrde2xh7AhesXNB';
 export const LIVING_FORTIFICATION='actions:9MJcQEMVVrmMyGyq';
 export const TEN_PACES='actions:EeM0Czaep7G5ZSh5';
 export const INTO_THE_FRAY='actions:Uq2qy9aGNQ5JcPI1';
 const way='class-features:LDqVxLKrwEqSegiu';
 const choices:Readonly<Record<string,string>>={
+ [SPRING_THE_TRAP]:'class-features:YryaWAGcHeaRnXzS',
  [ONE_SHOT]:'class-features:QWXvksGJhOjXbBqi',
  [LIVING_FORTIFICATION]:'class-features:vB0yVFxJVZwalt2g',
  [TEN_PACES]:'class-features:qRLRrHf0kzaJ7xt0',
@@ -59,4 +61,20 @@ export function livingFortificationAC(a:Combatant):NumericModifier[]{
  if(!mark||mark.targetId!==a.id||mark.duration.kind!=='turns'||mark.duration.actorId!==a.id||mark.duration.boundary!=='end'||mark.duration.remaining!==1)return [];
  const w=a.weapons.find(w=>w.id===mark.option&&firearm(w)&&weaponHeld(a,w));
  return w?[{source:LIVING_FORTIFICATION,type:'circumstance',value:w.traits.some(t=>t.toLowerCase()==='parry')?2:1}]:[];
+}
+
+/** Initiative protection lasts through the owner's first turn. The optional
+ * combination-weapon draw is independent and needs weapon-mode authority. */
+export function grantSpringTheTrap(actor:Combatant):Combatant{
+ if(actor.side!=='pc'||actor.defeated||actor.masterCombatantId||!owns(actor,SPRING_THE_TRAP))return actor;
+ return {...actor,sourceScopedEffects:replaceExclusiveScopedEffect(actor.sourceScopedEffects??[],actor.id,SPRING_THE_TRAP,{targetId:actor.id,option:'first-turn-reaction-suppression',duration:{kind:'turns',actorId:actor.id,boundary:'end',remaining:1}})};
+}
+export function springTrapActive(actor:Combatant,turnOwnerId:string|undefined,round:number|undefined){
+ if(turnOwnerId!==actor.id||round!==1||actor.defeated||actor.masterCombatantId||!owns(actor,SPRING_THE_TRAP))return false;
+ const mark=exclusiveScopedEffect(actor.sourceScopedEffects??[],actor.id,SPRING_THE_TRAP);
+ return !!mark&&mark.targetId===actor.id&&mark.option==='first-turn-reaction-suppression'&&mark.duration.kind==='turns'&&mark.duration.actorId===actor.id&&mark.duration.boundary==='end'&&mark.duration.remaining===1;
+}
+export function springTrapCheckpointIssue(actor:Combatant){
+ const marks=actor.sourceScopedEffects?.filter(e=>e.sourceId===SPRING_THE_TRAP)??[];
+ return marks.length&&(marks.length!==1||!springTrapActive({...actor,defeated:false},actor.id,1))?'Invalid Spring the Trap grant':undefined;
 }

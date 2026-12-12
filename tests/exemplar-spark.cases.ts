@@ -3,7 +3,7 @@ import {scopedClassModifiers,scopedClassDyingMaximum} from '../src/lib/rules/imp
 import {dyingMaximum} from '../src/lib/rules/integration/dyingState';
 import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
-import {SHIFT_IMMANENCE,NO_SCAR,MOMENT_UNENDING,ownedBodyIkons,empoweredBodyIkon,exemplarSparkIssue,applyExemplarSparkChange} from '../src/lib/rules/integration/exemplarSpark';
+import {SHIFT_IMMANENCE,NO_SCAR,MOMENT_UNENDING,ownedBodyIkons,empoweredBodyIkon,exemplarSparkIssue,applyExemplarSparkChange,settleInitiativeSpark} from '../src/lib/rules/integration/exemplarSpark';
 import {collectStrikeDamageRiders,consumeSuccessfulStrikeRiders,settleStrikeDamageRiders} from '../src/lib/rules/imports/strikeDamageRiders';
 import {advanceScopedEffects} from '../src/lib/rules/effects/sourceScopedEffects';
 import type {Combatant,WeaponAttack} from '../src/types/pf2e';
@@ -156,4 +156,106 @@ import {settleInitiativeDeed,oneShotDice,ONE_SHOT,livingFortificationAC,LIVING_F
  assert.deepEqual(fray.actor.heldWeaponHands,{pistol:1,blade:1});
  assert.equal(fray.actor.freeHands,0);
  assert.equal(settleInitiativeDeed([d],{...d,weapons:[blade]},geometry),undefined);
+}
+
+
+// The actual encounter initiative owner takes the free Shift once; the
+// ordinary frequency remains spent for round 1 without reducing actions.
+{
+ const levelOne=buildCharacterSheetFromDraft(createRecommendedDraft('Exemplar',1));
+ const initial={...actor,level:1,feats:levelOne.feats,currentHp:20,maxHp:20,actionsRemaining:3};
+ const first=ownedBodyIkons(initial)[0].publishedFeatSourceId!;
+ const chosen=settleInitiativeSpark(initial,'opening-initiative',first);
+ assert.ok(chosen);
+ assert.equal(empoweredBodyIkon(chosen),first);
+ assert.equal(chosen.actionsRemaining,3);
+ const another=ownedBodyIkons(initial).find(f=>f.publishedFeatSourceId!==first)!.publishedFeatSourceId!;
+ assert.ok(exemplarSparkIssue(chosen,SHIFT_IMMANENCE,another,{encounterId:'opening-initiative',round:1},chosen.id));
+ assert.equal(exemplarSparkIssue(chosen,SHIFT_IMMANENCE,another,{encounterId:'opening-initiative',round:2},chosen.id),undefined);
+ assert.equal(settleInitiativeSpark(chosen,'opening-initiative',another),undefined);
+ assert.equal(settleInitiativeSpark(initial,'opening-initiative','unowned'),undefined);
+ assert.equal(settleInitiativeSpark({...initial,feats:[]},'opening-initiative',first),undefined);
+ const logs:{actorName:string;summary:string;detail:string}[]=[];
+ const opened=settleClassInitiative([initial],{encounter:{id:'opening-initiative'} as import('../src/types/pf2e').CombatEncounterData,tileMap:new Map()},logs)[0];
+ assert.equal(empoweredBodyIkon(opened),first);
+ assert.equal(opened.actionsRemaining,3);
+ assert.equal(logs[0]?.summary,'Shift Immanence');
+}
+
+import {settleClassInitiative} from '../src/lib/rules/combat/encounterPartyFacts';
+
+
+import {exemplarEpithetTargets,exemplarSparkRequest} from '../src/lib/rules/integration/exemplarSpark';
+import {ownedTranscendenceEpithet,RADIANT,MOURNFUL} from '../src/lib/rules/imports/exemplarEpithet';
+import {temporaryImmunityActivity} from '../src/lib/rules/effects/temporaryImmunity';
+import {initialCombatantSnapshot,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
+{
+ const encounter={id:'root-epithet',gridWidth:8,gridHeight:8,ambientLight:'bright'} as import('../src/types/pf2e').CombatEncounterData;
+ const tileMap=new Map();
+ const strike={encounter,tileMap,lightSources:[],darknessZones:[],round:2,turnOwnerId:actor.id,nowSeconds:100};
+ const geometry={encounter,tileMap,strike};
+ const fixture:Combatant={...actor,name:'Exemplar',x:0,y:0,zFt:0,vision:'normal',weapons:[weapon],attacksThisTurn:0,heroPoints:0,speedFt:25,reactionAvailable:true,initiative:20,ac:18,saves:{fortitude:8,reflex:6,will:6},skills:{},traits:[],immunities:[]} as Combatant;
+ const ally:Combatant={...fixture,id:'ally',name:'Ally',className:'Fighter',feats:[],x:1,currentHp:8,maxHp:25};
+ const witness:Combatant={...ally,id:'witness',name:'Witness',side:'enemy',x:2};
+ for(const [label,source,target] of [['The Radiant',RADIANT,ally],['The Mournful',MOURNFUL,witness]] as const){
+  const draft=createRecommendedDraft('Exemplar',3);
+  const sheet=buildCharacterSheetFromDraft({...draft,taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='rootEpithet'?{...c,value:label}:c)});
+  const owner={...fixture,feats:sheet.feats};
+  assert.equal(ownedTranscendenceEpithet(owner),source);
+  const active=settleInitiativeSpark(owner,encounter.id,scar)!;
+  assert.ok(active);
+  const state=[active,ally,witness];
+  assert.deepEqual(exemplarEpithetTargets(state,active,strike).map(t=>t.id),[target.id]);
+  const snapshot=initialCombatantSnapshot(state);
+  const request=exemplarSparkRequest('root:'+source,active.id,NO_SCAR,gaze,undefined,target.id);
+  const result=dispatchCombatAction(snapshot,request,0,geometry,new SeededRandom(42));
+  assert.equal(result.snapshot.receipts[0]?.status,'completed',JSON.stringify(result.route));
+  const next=result.snapshot.state,recipient=next.find(c=>c.id===target.id)!;
+  assert.equal(next[0].actionsRemaining,2);
+  assert.equal(empoweredBodyIkon(next[0]),gaze);
+  if(source===RADIANT)assert.equal(recipient.currentHp,16);
+  else assert.ok(recipient.conditions.some(c=>c.name==='Dazzled'&&c.expiresOnId===active.id&&c.expiresAt==='start'&&c.durationRounds===1));
+  const binding={sourceId:source,scope:'same-caster' as const};
+  assert.equal(temporaryImmunityActivity(recipient.sourceScopedEffects??[],binding,recipient.id,active.id,{nowSeconds:699}),true);
+  assert.equal(temporaryImmunityActivity(recipient.sourceScopedEffects??[],binding,recipient.id,active.id,{nowSeconds:source===RADIANT?700:706}),false);
+  assert.deepEqual(exemplarEpithetTargets(next,next[0],strike),[]);
+  const wrong=source===RADIANT?witness:ally;
+  assert.equal(dispatchCombatAction(snapshot,exemplarSparkRequest('bad-epithet:'+source,active.id,NO_SCAR,gaze,undefined,wrong.id),0,geometry,new SeededRandom(42)).snapshot.revision,0);
+  assert.deepEqual(exemplarEpithetTargets([active,{...target,immunities:['mental']}],active,strike),[]);
+  assert.deepEqual(exemplarEpithetTargets([active,{...target,x:7}],active,strike),[]);
+ }
+}
+
+
+import {BRAVE,CUNNING} from '../src/lib/rules/imports/exemplarEpithet';
+import {braveEpithetRoutes} from '../src/lib/rules/integration/exemplarSpark';
+{
+ const encounter={id:'epithet-children',gridWidth:8,gridHeight:8,ambientLight:'bright'} as import('../src/types/pf2e').CombatEncounterData;
+ const tileMap=new Map(),strike={encounter,tileMap,lightSources:[],darknessZones:[],round:2,turnOwnerId:actor.id,nowSeconds:100};
+ const geometry={encounter,tileMap,strike};
+ const fixture:Combatant={...actor,name:'Exemplar',x:0,y:0,zFt:0,vision:'normal',weapons:[weapon],attacksThisTurn:0,heroPoints:0,speedFt:25,reactionAvailable:true,initiative:20,ac:18,saves:{fortitude:8,reflex:6,will:6},skills:{deception:30} as Combatant['skills'],traits:[],immunities:[],languages:['Common'],perception:0};
+ const target:Combatant={...fixture,id:'foe',name:'Foe',side:'enemy',className:'Fighter',feats:[],x:4,skills:{}};
+ for(const [name,source] of [['The Brave',BRAVE],['The Cunning',CUNNING]] as const){
+  const draft=createRecommendedDraft('Exemplar',3);
+  const built=buildCharacterSheetFromDraft({...draft,taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='rootEpithet'?{...c,value:name}:c)});
+  const owner=settleInitiativeSpark({...fixture,feats:built.feats},encounter.id,scar)!;
+  assert.equal(ownedTranscendenceEpithet(owner),source);
+  const state=[owner,target],initial=initialCombatantSnapshot(state);
+  assert.ok(exemplarEpithetTargets(state,owner,strike).some(t=>t.id===target.id));
+  const request=exemplarSparkRequest('child:'+source,owner.id,NO_SCAR,gaze,undefined,target.id,source===BRAVE?'2,0':undefined);
+  const result=dispatchCombatAction(initial,request,0,geometry,{next:()=>0.5}).snapshot;
+  assert.equal(result.receipts[0]?.status,'completed');
+  assert.equal(result.state[0].actionsRemaining,2);
+  assert.equal(empoweredBodyIkon(result.state[0]),gaze);
+  if(source===BRAVE){
+   assert.equal(result.state[0].x,2);
+   assert.equal(braveEpithetRoutes(result.state,result.state[0],target.id,strike).length,0);
+   assert.equal(dispatchCombatAction(initial,exemplarSparkRequest('too-far',owner.id,NO_SCAR,gaze,undefined,target.id,'3,0'),0,geometry,new SeededRandom(42)).snapshot.revision,0);
+  }else{
+   assert.ok(result.state[0].conditions.some(c=>c.name==='Hidden'));
+   assert.ok(result.state[1].conditions.some(c=>c.name==='Diversion Alert'));
+   assert.equal(result.state[0].x,0);
+  }
+ }
 }

@@ -25,10 +25,11 @@ export const BUILDER_BACKGROUNDS: BackgroundOption[] = [
 ];
 
 /** Resolve the same ordinary background choices for interactive and preset drafts. */
-export function resolveBuilderBackground(draft:{backgroundName:string;backgroundLore?:string;backgroundTraining?:'acrobatics'|'athletics'}):BackgroundOption{
+export function resolveBuilderBackground(draft:{backgroundName:string;backgroundLore?:string;backgroundAdditionalLore?:string;backgroundTraining?:'acrobatics'|'athletics'}):BackgroundOption{
  const base=BUILDER_BACKGROUNDS.find(b=>b.name===draft.backgroundName)??BUILDER_BACKGROUNDS[0];
  const lore=draft.backgroundLore?.trim();
+ const additional=draft.backgroundAdditionalLore?.trim();
  const skill=base.martialTrainingChoice&&draft.backgroundTraining==='athletics'?'athletics':base.trainedSkill;
  return {...base,loreName:base.loreChoice&&lore&&/^.{1,70} Lore$/i.test(lore)?lore:base.loreName,trainedSkill:skill,
-  bonusFeat:base.martialTrainingChoice&&skill==='athletics'?'Quick Jump':base.bonusFeat};
+  bonusFeat:base.martialTrainingChoice&&skill==='athletics'?'Quick Jump':base.bonusFeat==='Additional Lore'&&additional&&/^.{1,70} Lore$/i.test(additional)?'Additional Lore ('+additional+')':base.bonusFeat};
 }

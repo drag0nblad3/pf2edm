@@ -30,7 +30,7 @@ export const TournamentCampaignPanel: React.FC<TournamentCampaignPanelProps> = (
   const [tab, setTab] = useState<TournamentTab>('bracket');
   const [selectedRegionId, setSelectedRegionId] = useState<string>(regionsSpec[0].id);
   const [arenaRound, setArenaRound] = useState<number>(1);
-  const [standingsState, setStandingsState] = useState(() =>
+  const [standingsState, setStandingsState] = useState<Omit<ReturnType<typeof createWorldTourStandingsState>,'completedRegionIds'|'dramaFeed'|'stopResults'>&{completedRegionIds:string[];dramaFeed:{id:string;headline:string;summary:string}[];stopResults:unknown[]}>(() =>
     createWorldTourStandingsState(rivalsSpec, 'Your Circuit Squad'),
   );
   const [mediaState, setMediaState] = useState(() => createTourMediaState({ crowdHype: 25 }));
