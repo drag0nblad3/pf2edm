@@ -14,7 +14,7 @@ export function animistApparitionOptions(){
 function owned(owner:Owner,sourceId:string,level:number){
  return owner.feats.some(f=>f.category==='Feature'&&f.publishedFeatSourceId===sourceId&&f.level===level&&f.level<=owner.level);
 }
-function resolveGrant(grant:{name:string;rank:number;sourceId:string|null},level:number,focus=false):SpellEntry|undefined{
+export function resolveApparitionGrant(grant:{name:string;rank:number;sourceId:string|null},level:number,focus=false):SpellEntry|undefined{
  const hit=lookupCompendiumSpell(grant.name);
  if(!grant.sourceId||hit?.sourceId!==grant.sourceId||Boolean(hit.fo)!==focus||hit.r!==grant.rank)return;
  // Apparition grants are explicitly divine for this owner even when the
@@ -52,11 +52,11 @@ export function projectAnimistAttunement(owner:Owner,selection:AnimistAttunement
  const grants=new Map<string,SpellEntry>();
  for(const record of attuned)for(const grant of record.spells){
    if(grant.rank>Math.ceil(owner.level/2))continue;
-   const entry=resolveGrant(grant,owner.level);
+   const entry=resolveApparitionGrant(grant,owner.level);
    if(!entry)return;
    grants.set(grant.sourceId!,entry);
  }
- const vessel=resolveGrant(primary.vessel,owner.level,true);
+ const vessel=resolveApparitionGrant(primary.vessel,owner.level,true);
  if(!vessel)return;
  const pool:SpellcasterProfile={name:'Animist (Apparition)',castingSource:'class',tradition:'divine',
    castingType:'spontaneous',ability:'wis',proficiencyRank:rank,
