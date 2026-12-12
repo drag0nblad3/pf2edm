@@ -2175,7 +2175,10 @@
       "src/lib/rules/integration/basicCombatActions.ts: pending death evidence validated on resume",
       "src/lib/rules/integration/encounterCheckpoint.ts: pending death evidence validated on import",
       "src/lib/rules/integration/nativeDamageWindows.ts: ordered post-death response and deterministic replay",
-      "src/lib/rules/integration/atomicSpellSave.ts: actual direct-save lethal damage settlement and receipt replay"
+      "src/lib/rules/integration/atomicSpellSave.ts: actual direct-save lethal damage settlement and receipt replay",
+      "src/lib/rules/integration/nativeTurnBoundary.ts: replayed turn-boundary damage triggers eligible corpse placement",
+      "src/lib/rules/integration/primitiveDeathResponse.ts: native damage leaf continuation and receipt replay",
+      "src/lib/rules/integration/primitiveSpellBinding.ts: compiled spell damage opts into shared death response"
     ]
   }
 ]

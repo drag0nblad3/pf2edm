@@ -32,7 +32,8 @@ function ownsReturn(owner:Combatant):boolean{
  const root='class-edge:'+edge.classId+':'+edge.edge;
  return !!owner.feats?.some(f=>f.id===root&&f.publishedFeatSourceId===feature&&f.level===3&&f.actions==='passive')&&!!owner.feats?.some(f=>f.id===root+':grant:'+INEVITABLE_RETURN&&f.publishedFeatSourceId===INEVITABLE_RETURN&&f.level===3&&f.actions==='reaction');
 }
-function plan(state:readonly Combatant[],ownerId:string,targetId:string,eventId:string,g?:StrikeGeometry){
+export type DeathPlacementGeometry=Pick<StrikeGeometry,'tileMap'|'regeneration'|'reviewedAuras'|'reviewedStrikeRiders'|'legacyDynamicStrike'>&{encounter:Pick<StrikeGeometry['encounter'],'id'|'gridWidth'|'gridHeight'>};
+function plan(state:readonly Combatant[],ownerId:string,targetId:string,eventId:string,g?:DeathPlacementGeometry){
  if(!g?.encounter.id||g.regeneration?.grants.length||g.reviewedAuras||g.reviewedStrikeRiders||g.legacyDynamicStrike||liveThrallCheckpointIssue(state,g.encounter,g.tileMap))return;
  const owner=state.find(c=>c.id===ownerId),dead=state.find(c=>c.id===targetId);
  if(!owner||!ownsReturn(owner)||!combatReactionEligible(owner,action)||!corpse(dead))return;
@@ -44,14 +45,14 @@ function plan(state:readonly Combatant[],ownerId:string,targetId:string,eventId:
 /** Shared post-damage reaction admission for replay-based damage owners.
  * The before/after transition is recomputed by the owning resolver, not
  * reconstructed from a request or an arbitrary defeated token. */
-export function deathPlacementOwners(before:readonly Combatant[],after:readonly Combatant[],targetId:string,eventId:string,g:StrikeGeometry):string[]{
+export function deathPlacementOwners(before:readonly Combatant[],after:readonly Combatant[],targetId:string,eventId:string,g:DeathPlacementGeometry):string[]{
  if(!ordinaryEnemyDeath(before.find(c=>c.id===targetId),after.find(c=>c.id===targetId),false))return [];
  return after.flatMap(owner=>plan(after,owner.id,targetId,eventId,g)?[owner.id]:[]);
 }
 function payAndPlace(state:readonly Combatant[],p:NonNullable<ReturnType<typeof plan>>):Combatant[]{
  return storeThrallSnapshot({combatants:state.map(c=>c.id===p.owner.id?spendCombatReaction(c,action):c),thralls:[...p.snapshot.thralls,...p.created]});
 }
-export function settleDeathPlacement(before:readonly Combatant[],after:readonly Combatant[],ownerId:string,targetId:string,eventId:string,g:StrikeGeometry):Combatant[]{
+export function settleDeathPlacement(before:readonly Combatant[],after:readonly Combatant[],ownerId:string,targetId:string,eventId:string,g:DeathPlacementGeometry):Combatant[]{
  if(!ordinaryEnemyDeath(before.find(c=>c.id===targetId),after.find(c=>c.id===targetId),false))throw Error('No new enemy death');
  const p=plan(after,ownerId,targetId,eventId,g);
  if(!p)throw Error('Death placement unavailable');
@@ -83,7 +84,15 @@ export function deathPlacementPendingIssue(s:RuleSnapshot<Combatant[]>):string|u
  const events=p.events.filter(e=>e.data?.window==='inevitable-return');
  // Replay-based direct saves recompute the damage and eligibility from the
  // frozen transaction and its recorded RNG/decision prefix on every resume.
- if(!events.length&&p.request?.actionId?.startsWith('spell:direct-save:'))return;
+ if(!events.length&&(p.request?.actionId?.startsWith('spell:direct-save:')||p.request?.actionId?.startsWith('spell:compiled-effect:')||p.request?.actionId==='basic:end-turn')){
+  const choices=p.choices?.filter(c=>c.actionId===INEVITABLE_RETURN)??[];
+  if(!choices.length)return;
+  const e=p.events.find(x=>x.id===choices[0].eventId);
+  if(!e||e.type!=='creature.defeated'||e.data.window!=='death-placement'||e.data.death!==true||e.transactionId!==p.request.id||e.actionId!==p.request.actionId||e.actorId!==p.request.actorId||e.targetIds.length!==1||
+   !s.state.some(c=>c.id===e.targetIds[0]&&!c.defeated&&c.currentHp>0&&c.side==='enemy')||
+   choices.some(c=>c.eventId!==e.id))return 'Invalid replay-based death placement window';
+  return;
+ }
  if(!events.length&&!p.choices?.some(c=>c.actionId===INEVITABLE_RETURN))return;
  const e=events[0],target=e?.targetIds?.[0];
  if(events.length!==1||!e||!validEvent(e)||p.request.actionId!=='basic:strike'||e.transactionId!==p.request.id||e.actorId!==p.request.actorId||p.request.targetIds.length!==1||target!==p.request.targetIds[0]||
