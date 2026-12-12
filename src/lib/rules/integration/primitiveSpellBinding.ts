@@ -84,7 +84,7 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
  if(spell.itemActivation?.recipient==='bearer'&&target.id!==caster.id)return 'The activated item affects only its bearer';
  if(caster.side!=='pc'||(profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side,profile.emanation)==='none':profile.area?false:profile.row.target==='enemy'?target.side!=='enemy'||caster.id===target.id:target.side!=='pc')||!profile.linkedRecipient&&!profile.emanation&&!profile.area&&caster.id!==target.id&&!validateSpellPoint(caster,target,profile.rangeFt,g.encounter,g.tileMap).ok)return 'Invalid primitive spell target';
  if(profile.row.targetText==='1 creature that is undead or otherwise has void healing'&&!receivesVoidHealing(target))return 'Requires undead or void-healing recipient';
- if(profile.row.targetText==='1 willing undead creature'&&!target.traits?.some(t=>t.toLowerCase()==='undead'))return 'Requires willing undead recipient';
+ if(['1 willing undead creature','1 undead creature'].includes(profile.row.targetText)&&!target.traits?.some(t=>t.toLowerCase()==='undead'))return 'Requires undead recipient';
  if(('actionTargets' in profile.row&&profile.row.actionTargets||['1 living creature','1 willing living creature'].includes(profile.row.targetText))&&!isLiving(target))return 'Requires living recipient';
  if(caster.mountedOnId||caster.mountedRiderId||target.mountedOnId||target.mountedRiderId||state.some(a=>(a.masterCombatantId===caster.id||a.masterCombatantId===target.id)&&!(profile.linkedRecipient&&a.id===target.id)&&!(hasPrimitiveRecurringHealing(profile.steps)&&a.companionKind==='familiar'&&a.masterCombatantId===caster.id)))return 'Linked actors not migrated';
  // Reviewed aura children are read through the validated aura clock; the board re-settles membership after commit.
@@ -117,11 +117,11 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   const origin=state.find(a=>a.id===originId),target=state.find(a=>a.id===targetId);
   return !!origin&&!!target&&!primitiveSpellIssue(state,origin,target,spell,plan,profile,g);
  };
- const attack=nativePrimitiveSpellAttack(lookup,(state,origin,target)=>{
+ const attack=nativePrimitiveSpellAttack(lookup,(state,origin,target,_source,rangeMode)=>{
   if(!eligible(state,origin.id,target.id))return;
   const sc=ownedSpellStatistic(origin,plan);if(!sc)return;
   const effectClock=g.reviewedAuras?reviewedAuraCheckClock(state,g.encounter,g.tileMap,g.reviewedAuras):{encounterId:g.encounter.id,nowSeconds:g.nowSeconds};
-  const ac=getEffectiveAC(target,origin,[...state],g.tileMap,{ranged:true,spell:true,effectClock});
+  const ac=getEffectiveAC(target,origin,[...state],g.tileMap,{ranged:rangeMode==='ranged',spell:true,effectClock});
   return {ordinaryRollAuthorized:true,attackBonus:sc.attackBonus,attribute:sc.ability,ac:ac.ac,circumstanceBonus:ac.circumstanceBonus,context:{onOwnTurn:true,effectClock}};
  });
  const damage=nativePrimitiveDamage(lookup,(state,origin,target)=>{
@@ -149,7 +149,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const terrain=nativePrimitiveTerrain(lookup,eligible,g,areaCells,castDC);
  const lightCounteract=nativePrimitiveLightCounteract(lookup,g,rank,origin=>{const sc=ownedSpellStatistic(origin,plan);return sc?sc.attackBonus+stackModifiers(combatConditionCandidates(origin,'attack-spell',sc.ability).filter(m=>m.source!=='baned')).total:undefined;});
  const immunity=nativePrimitiveSpellImmunity(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
- const modifier=nativePrimitiveTimedModifier(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId},!!profile.area);
+ const modifier=nativePrimitiveTimedModifier(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId},!!profile.area||row.groupedTimedModifiers===true);
  const recurring=nativePrimitiveRecurringHealing(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
  const defense=nativePrimitiveTimedDefense(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
  const condition=nativePrimitiveCondition(lookup,eligible,()=>({kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',turnCapOnly:true}),!!profile.area||isPrimitiveGroupedAttack(steps));

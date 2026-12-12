@@ -26,7 +26,7 @@ export function resolveSpellEntry(
   isInnate = false
 ): SpellEntry {
   const hit=lookupCompendiumSpell(rawName);
-  const timed=basicTimedBuffSpell(hit,rawName,rank,tradition,isFocus,isInnate);
+  const timed=basicTimedBuffSpell(hit,rawName,rank,tradition,isFocus,isInnate,rank===0?Math.max(1,Math.ceil(casterLevel/2)):rank);
   if(timed)return timed;
   const display=linkSpellAcquisition(resolveSpellDisplay(rawName,rank,tradition,casterLevel,isFocus,isInnate),hit);
   const effectiveRank=rank===0||isFocus?Math.max(rank,Math.ceil(casterLevel/2),1):rank;
