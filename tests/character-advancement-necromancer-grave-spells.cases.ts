@@ -1,3 +1,5 @@
+import {ensureDailyResources} from '../src/lib/dailyResources';
+import {resolveReviewedMonsterDamage} from '../src/lib/rules/imports/monsterDamageDefenses';
 import {combatTerrainRoster,temporaryTerrainMovementKeys,advanceCombatTerrain,validateCombatTerrainHistory} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
 import {bloodInfusionActive,projectDamageImmunities} from '../src/lib/rules/effects/damageImmunitySuppression';
 import {damageTypeImmunity,resolveDamagePackets} from '../src/lib/damagePackets';
@@ -44,6 +46,9 @@ function withNecromancerChoices(draft:CharacterBuilderDraft,method:'Reaper'|'Pup
    assert.equal(damageTypeImmunity(target,'bleed'),formula?undefined:'bleed');
    assert.equal(damageTypeImmunity(target,'poison'),'poison');
    assert.equal(resolveDamagePackets(target,[{type:'bleed',amount:3}]).total,formula?3:0);
+   // Independently reviewed monster IWR must not bypass the shared projection.
+   const shadow={...target,sourceEnemyId:'blood-shadow',monsterSaveRoot:{actorId:target.id,placementId:'blood-shadow',parentId:'pathfinder-monster-core:VotlWUsFKdOrHWF6',revision:'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'} as NonNullable<Combatant['monsterSaveRoot']>};
+   assert.equal(resolveReviewedMonsterDamage(shadow,[{type:'bleed',amount:10}],{magical:true,ghostTouch:false})?.total,formula?5:0);
    if(formula){
     const persisted=settledEncounterVitality(target).conditions;
     assert.ok(bloodInfusionActive(advanceElapsedConditions(persisted,1059)));
@@ -53,6 +58,8 @@ function withNecromancerChoices(draft:CharacterBuilderDraft,method:'Reaper'|'Pup
     assert.deepEqual(projectDamageImmunities(['all-damage','bleed','poison'],target.conditions),['all-damage','poison']);
    }
   }
+  const deniedFlesh=dispatchCombatAction(placed,thrallActionRequest('blood-not-flesh',actor.id,BLOOD_INFUSION,{sacrificeThrallId:placed.state[0].thralls![0].id,saveTargetId:foe.id,leaveTerrain:true}),placed.revision,bg,{next:()=>{throw Error('Unowned terrain must not roll');}}).snapshot;
+  assert.equal(deniedFlesh.revision,placed.revision);
   const denied=dispatchCombatAction(placed,thrallActionRequest('blood-no-clock',actor.id,BLOOD_INFUSION,{sacrificeThrallId:placed.state[0].thralls![0].id,saveTargetId:foe.id}),placed.revision,g,{next:()=>{throw Error('Missing clock must not roll');}}).snapshot;
   assert.equal(denied.revision,placed.revision);
  }
@@ -71,6 +78,8 @@ function withNecromancerChoices(draft:CharacterBuilderDraft,method:'Reaper'|'Pup
   const zones=combatTerrainRoster(terrainCast.state,encounter);assert.equal(zones.length,1);assert.equal(zones[0].duration.remaining,100);
   assert.ok(temporaryTerrainMovementKeys(terrainCast.state,encounter,tileMap)?.has('1,0'));
   validateCombatTerrainHistory(terrainCast.state,terrainCast.receipts,encounter);
+  const tampered=terrainCast.state.map(c=>c.id===actor.id?{...c,temporaryTerrain:c.temporaryTerrain!.map(t=>({...t,cells:t.cells.map(k=>({...k,x:k.x+1}))}))}:c);
+  assert.throws(()=>validateCombatTerrainHistory(tampered,terrainCast.receipts,encounter));
   const expired=advanceCombatTerrain(terrainCast.state,encounter,Array.from({length:100},()=>({kind:'turn' as const,actorId:actor.id,boundary:'start' as const})));
   assert.equal(combatTerrainRoster(expired,encounter).length,0);
   for(const [natural,slowed,off] of [[20,0,false],[10,0,true],[5,1,true],[1,2,true]] as const){
@@ -82,6 +91,29 @@ function withNecromancerChoices(draft:CharacterBuilderDraft,method:'Reaper'|'Pup
    assert.equal(result.snapshot.state[1].conditions.some(c=>c.name==='Off-Guard'),off);
    assert.equal(result.snapshot.state[1].conditions.find(c=>c.name==='Slowed')?.value??0,slowed);
   }
+ }
+ // The same optional fixed-cell grant works when destruction is a free daily
+ // resource activity or the end of a moving Strike, rather than a grave save.
+ {
+  const flesh=buildCharacterSheetFromDraft(withNecromancerChoices(createRecommendedDraft('Necromancer',1),'Puppeteer','Flesh'));
+  const actor:Combatant={...owner,id:'comb-pc-'+flesh.id,sourceCharacterId:flesh.id,feats:flesh.feats,focusSpells:flesh.focusSpells,spellcasters:flesh.spellcasters,focusPointsMax:flesh.focusPointsMax,focusPointsCurrent:0,daily:ensureDailyResources(flesh)};
+  const fg={...g,strike:{...strike,turnOwnerId:actor.id}};
+  const noRoll={next:()=>{throw Error('No roll required');}};
+  const request=thrallActionRequest('flesh-create',actor.id,CREATE_THRALL,{placements:[{x:1,y:0,size:'Small'},{x:0,y:1,size:'Medium'}]});
+  const placed=dispatchCombatAction(initialCombatantSnapshot([actor]),request,0,fg,noRoll).snapshot;
+  assert.equal(placed.receipts.at(-1)?.status,'completed');
+  const consume=dispatchCombatAction(placed,thrallActionRequest('flesh-consume',actor.id,CONSUME_THRALL,{consumeThrallId:placed.state[0].thralls![0].id,leaveTerrain:true}),placed.revision,fg,noRoll).snapshot;
+  assert.equal(consume.receipts.at(-1)?.status,'completed');assert.equal(consume.state[0].focusPointsCurrent,1);assert.equal(consume.state[0].actionsRemaining,2);
+  assert.ok(temporaryTerrainMovementKeys(consume.state,encounter,tileMap)?.has('1,0'));
+  validateCombatTerrainHistory(consume.state,consume.receipts,encounter);
+  const victim:Combatant={...owner,id:'flesh-charge-target',className:undefined,feats:[],focusSpells:[],side:'enemy',x:3,y:0,ac:actor.spellcasters![0].attackBonus+10,currentHp:40,maxHp:40};
+  const battle=dispatchCombatAction(initialCombatantSnapshot([actor,victim]),request,0,fg,noRoll).snapshot;
+  const choice={thrallId:battle.state[0].thralls![0].id,strikeTargetId:victim.id,damageType:'slashing',destination:{x:2,y:0},sacrifice:true,leaveTerrain:true as const};
+  const charge=dispatchCombatAction(battle,thrallActionRequest('flesh-charge',actor.id,THRALL_CHARGE,choice),battle.revision,fg,{next:()=>.55}).snapshot;
+  assert.equal(charge.receipts.at(-1)?.status,'completed');assert.equal(charge.state[0].thralls?.length,1);assert.equal(charge.state[0].actionsRemaining,0);
+  const keys=temporaryTerrainMovementKeys(charge.state,encounter,tileMap);
+  assert.ok(keys?.has('2,0'));assert.ok(!keys?.has('1,0'));
+  validateCombatTerrainHistory(charge.state,charge.receipts,encounter);
  }
  // Rank 1 and 2 area spells use the sacrificed thrall's square, one
  // damage roll shared by all creatures, and each creature's own save.
