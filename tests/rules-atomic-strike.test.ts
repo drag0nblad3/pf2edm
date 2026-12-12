@@ -31,6 +31,7 @@ import './rules-atomic-strike.native-ancestry-save.cases';
 import './rules-atomic-strike.weapon-capability.cases';
 import './rules-atomic-strike.spell-greenlight.cases';
 import './rules-atomic-strike.party-armor.cases';
+import './rules-atomic-strike.party-equipment.cases';
 import './rules-atomic-strike.ability-greenlight.cases';
 import './rules-atomic-strike.enemy-greenlight.cases';
 import './rules-atomic-strike.creature-default-on.cases';
