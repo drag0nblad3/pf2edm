@@ -1,3 +1,4 @@
+import {archetypeApparitionLores} from '../spellcasting/archetypeApparitionAuthority';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import type {CharacterSheet,Combatant,ConditionInstance,ConsumableItem,SkillKey} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
@@ -172,12 +173,12 @@ function dailyLoreProjection(actor:DailyLoreOwner,lores:Lore[],intelligence:numb
 }
 export function combatTemporaryLores(actor:Pick<Combatant,'id'|'sourceCharacterId'|'level'|'lores'|'conditions'|'playerAttributes'>&DailyLoreOwner){
  const intelligence=actor.playerAttributes?.int;
- const lores=projectTemporaryLores({recipientId:actor.sourceCharacterId??actor.id,level:actor.level,intelligence,lores:actor.lores??[],conditions:actor.conditions??[]});
+ const lores=projectTemporaryLores({recipientId:actor.sourceCharacterId??actor.id,level:actor.level,intelligence,lores:archetypeApparitionLores(actor,actor.lores??[],intelligence),conditions:actor.conditions??[]});
  return dailyLoreProjection(actor,lores,intelligence);
 }
 export function explorationTemporaryLores(actor:CharacterSheet){
  const intelligence=actor.attributes?.int;
- const lores=projectTemporaryLores({recipientId:actor.id,level:actor.level,intelligence,lores:actor.lores??[],conditions:actor.persistentConditions??[]});
+ const lores=projectTemporaryLores({recipientId:actor.id,level:actor.level,intelligence,lores:archetypeApparitionLores(actor,actor.lores??[],intelligence),conditions:actor.persistentConditions??[]});
  return dailyLoreProjection({side:'pc',level:actor.level,feats:actor.feats,daily:actor.daily},lores,intelligence);
 }
 
