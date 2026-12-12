@@ -113,3 +113,5 @@ export function mapTravelMinutes(from:Point,to:Point,config:Pick<ExplorationMapC
  const speed=Number.isFinite(partySpeed)&&partySpeed>0?partySpeed:EXPLORATION_TIME.defaultSpeedFt;
  return distance===0?0:Math.ceil(distance/(speed/2))/10;
 }
+
+export {timeRules as skillActivityTimeBindings,rankTimeRules as rankedSkillActivityTimeBindings};

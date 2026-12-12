@@ -39,3 +39,5 @@ export function repairHpDelta(rank:number,degree:DegreeOfSuccess,hardness:number
  const steps=rank/2;
  return degree==='criticalSuccess'?10+10*steps:degree==='success'?5+5*steps:degree==='criticalFailure'?-Math.max(0,criticalDamage-Math.max(0,hardness)):0;
 }
+
+export {repairTime as repairTimeBinding};

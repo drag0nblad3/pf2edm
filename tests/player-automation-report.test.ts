@@ -84,3 +84,25 @@ assert.equal(readiness.priorities.find(b=>b.code==='owned-source-lifecycle')?.ke
 assert.deepEqual(summarizeOwnedRuleReadiness([...roots].reverse()),readiness);
 assert.throws(()=>summarizeOwnedRuleReadiness([...roots,roots[0]]),/Duplicate/);
 console.log('Catalog registry readiness uses actual whole-root preflight, deterministic counts and distinct sole blockers');
+
+import {deduplicateBindings,summarizeImplementation,discoverSkillGates,skillTableBindings} from '../scripts/implementation-coverage';
+const boundRow:Row={...base,category:'skill',archiveSource:{id:'feats:a',revision:'rev',digest:'hash'}};
+const bind={sourceId:'feats:a',route:'skill:test',stage:'integrated' as const};
+const coverage=summarizeImplementation([boundRow,{...boundRow,id:'b',archiveSource:{id:'feats:b',revision:'rev',digest:'hash'}}],[bind,bind,{...bind,stage:'catalogued'},{sourceId:'feats:other',route:'not-a-player-row',stage:'integrated'}]);
+assert.equal(deduplicateBindings([bind,bind,{...bind,stage:'catalogued'}]).length,1);
+const skillGroup=coverage.groups.find(g=>g.group==='Playable / skill')!;
+assert.equal(skillGroup.integrated,1);assert.equal(skillGroup.undiscovered,1);assert.equal(skillGroup.total,2);assert.equal(skillGroup.bindings,1);assert.equal(skillGroup.wholeReviewed,0);
+assert.equal(boundRow.status,'unverified','implementation must not promote verification');
+const gates=discoverSkillGates('fake.ts',"const feat='feats:x'; function actual(o:any){return ownsActionSource(o,feat)} // ownsActionSource(o,'feats:comment')\nconst mention='feats:other'; function name(o:any){return ownsMedicineFeat(o,'example')}",n=>n==='example'?'feats:y':undefined);
+assert.deepEqual(gates.map(g=>g.sourceId).sort(),['feats:x','feats:y']);assert.ok(gates.every(g=>g.stage==='code-linked'));
+const skillBindings=skillTableBindings();
+assert.ok(skillBindings.some(b=>b.sourceId==='feats:bmtf49jRKBCfdC5W'&&b.route.includes('request')&&b.stage==='integrated'));
+assert.ok(skillBindings.some(b=>b.sourceId==='feats:4RjDxgvNXNl5GG9d'&&b.route.endsWith(':degree-adjustment')));
+assert.ok(skillBindings.some(b=>b.sourceId==='feats:XFJiGllNZp8Xebda'&&b.route.endsWith(':modifier')));
+assert.equal(skillBindings.length,deduplicateBindings(skillBindings).length);
+console.log('Production implementation discovery counts scoped live declarations without promoting verification');
+
+import {compareImplementationReports} from '../scripts/implementation-pr-delta.mjs';
+const implementationReport=(bindings:unknown[])=>({archiveRevision:'rev',sourceCommit:'commit',implementation:{bindings}});
+const delta=compareImplementationReports(implementationReport([]),[{label:'one',report:implementationReport([bind])},{label:'stacked',report:implementationReport([bind,{...bind,route:'another'}])}]);
+assert.equal(delta.additions.length,2);assert.deepEqual(delta.addedSources,['feats:a']);assert.equal(delta.overlaps.length,1);
