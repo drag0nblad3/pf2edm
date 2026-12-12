@@ -314,3 +314,30 @@ assert.ok(eidolon);
 assert.equal(nativeEidolonEvolutionStats(evolved,eidolon!).speedFt,eidolon!.speedFt+10);
 assert.equal(nativeEidolonEvolutionStats(evolved,eidolon!).vision,'darkvision');
 assert.equal(nativeEidolonEvolutionStats({...evolved,feats:[]},eidolon!).speedFt,eidolon!.speedFt);
+
+// Existing Bard feat spell grants must also work when acquired in campaign
+// advancement rather than only when rebuilding the whole character.
+for(const [muse,name,isCantrip] of [
+ ['Warrior Muse','Hymn of Healing',false],
+ ['Enigma Muse',"Loremaster's Etude",false],
+ ['Warrior Muse','Song of Strength',true],
+ ['Maestro Muse','Uplifting Overture',true],
+] as const){
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Bard',2),subclassName:muse,selectedFeats:[]});
+ const acquired={...base,feats:[...base.feats,{...classifyImportedFeat(name,'Class',2),slot:'Class Feat 2'}]};
+ const result=reconcileClassFeatFocusGrants(acquired);
+ assert.ok(result.focusSpells.some(s=>s.name===name&&Boolean(s.isCantrip)===isCantrip),name);
+ assert.equal(result.focusPointsMax,Math.min(3,base.focusPointsMax+(isCantrip?0:1)));
+ assert.equal(result.focusPointsCurrent,base.focusPointsCurrent);
+ assert.deepEqual(reconcileClassFeatFocusGrants(result),result);
+ if(name!=='Hymn of Healing'){
+  const wrongMuse=reconcileClassFeatFocusGrants({...acquired,subclass:'Polymath Muse'});
+  assert.ok(!wrongMuse.focusSpells.some(s=>s.name===name),name);
+ }
+}
+const bardLingeringBase=buildCharacterSheetFromDraft({...createRecommendedDraft('Bard',2),subclassName:'Warrior Muse',selectedFeats:[]});
+const bardLingeringFeat={...classifyImportedFeat('Lingering Composition','Class',1),slot:'Class Feat 1'};
+const bardAdditionalMuseFeat={...classifyImportedFeat('Multifarious Muse','Class',2),slot:'Class Feat 2'};
+const bardLingeringCandidate={...bardLingeringBase,feats:[...bardLingeringBase.feats,bardLingeringFeat,bardAdditionalMuseFeat],creationRecord:{...bardLingeringBase.creationRecord!,classChoices:{...bardLingeringBase.creationRecord?.classChoices,'Multifarious Muse':'Maestro Muse'}}};
+assert.ok(reconcileClassFeatFocusGrants(bardLingeringCandidate).focusSpells.some(s=>s.name==='Lingering Composition'));
+assert.ok(!reconcileClassFeatFocusGrants({...bardLingeringCandidate,feats:bardLingeringCandidate.feats.filter(f=>f.name!=='Multifarious Muse')}).focusSpells.some(s=>s.name==='Lingering Composition'));
