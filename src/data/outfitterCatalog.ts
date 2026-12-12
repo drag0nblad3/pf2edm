@@ -376,7 +376,7 @@ export function matchLootToConsumable(lootName:string,idPrefix:string,supplyCata
   if(inscription)return bindAuthoredScroll(item,inscription[1],Number(inscription[2]));
   const source=resolveConsumableReference(item.equipmentSourceId,entry.name);
   const dose=reviewedOrdinaryDoseStock(source,item.id,quantity);
-  if(dose&&dose.category===item.category)return {...dose,priceGp:item.priceGp};
+  if(dose&&dose.category===item.category)return {...dose,name:item.name,priceGp:item.priceGp};
   const bomb=entry.category==='bomb'&&source?publishedBombItem(source):undefined;
   return bomb&&!bomb.riderManual?{...item,...bomb,name:item.name}:item;
 }
