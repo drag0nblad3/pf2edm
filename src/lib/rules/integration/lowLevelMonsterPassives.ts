@@ -2,9 +2,11 @@ import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {Combatant,MapLightSource,GridTile} from '../../../types/pf2e';
-import rawCreatures from '../../../data/compendium/creatures.json';
+import rawCreatureData from '../../../data/compendium/creatures.json';
 import catalog from '../../../data/compendium/runtime-creature-action-rules.json';
 
+type PublishedPassiveSource={id:string;abilities:readonly {name:string;action:string;actions:number|null;traits:readonly string[];text:string;slug?:string|null}[]};
+const rawCreatures=rawCreatureData as unknown as readonly PublishedPassiveSource[];
 const prefix='Published rule (manual unless separately automated): ';
 const beetle='pathfinder-monster-core:E2XL2egIA3QaSDBM';
 const beetleAuraId=beetle+'/item:JjOstNeMHauECGcr';
