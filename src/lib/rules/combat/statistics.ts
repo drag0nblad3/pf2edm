@@ -42,7 +42,7 @@ import { weaponHistoryProfile } from '../integration/weaponHistory';
 import {applyDegreeAdjustments,type DegreeAdjustment} from '../resolution/checks';
 import {tauntAttackModifiers} from '../integration/guardianTaunt';
 import { circumstancePenaltyAdjustments, stackModifiers, type NumericModifierAdjustment, type NumericModifier } from '../resolution/modifiers';
-import { combatStatusPenalty, combatStatusBonus, combatStatusCandidates, combatConditionCandidates, dockhandSwigModifiers, weaponConditionAttribute, type CombatPenaltyTag } from '../integration/combatConditionModifiers';
+import { combatStatusPenalty, combatStatusBonus, combatStatusCandidates, combatConditionCandidates, targetScopedRollModifiers, dockhandSwigModifiers, weaponConditionAttribute, type CombatPenaltyTag } from '../integration/combatConditionModifiers';
 import { projectCombatConditions } from '../integration/combatConditionProjection';
 import { conditionModifiers } from '../effects/conditions';
 import { sensoryConsequences } from '../effects/conditionChecks';
@@ -360,9 +360,9 @@ export function strikeLethality(weapon:Pick<WeaponAttack,'traits'>,requested?:bo
  * rolled Intimidation Demoralize check receives the ancestry modifier. Fixed
  * Assurance totals are settled separately by the caller. */
 export function resolveTargetedCombatSkillCheck(
- actor:Combatant,skill:SkillKey,target:Pick<Combatant,'level'>,kind:string,
+ actor:Combatant,skill:SkillKey,target:Pick<Combatant,'level'>&Partial<Pick<Combatant,'id'>>,kind:string,
  extra:readonly NumericModifier[]=[]
 ){
  const bonus=kind==='demoralize'&&skill==='intimidation'?dragonsPresenceDemoralizeModifier(actor,target):undefined;
- return resolveCombatSkillCheck(actor,skill,[...extra,...(bonus?[bonus]:[])],'rolled-skill',kind);
+ return resolveCombatSkillCheck(actor,skill,[...extra,...(bonus?[bonus]:[]),...targetScopedRollModifiers(actor,'skill',target.id)],'rolled-skill',kind);
 }

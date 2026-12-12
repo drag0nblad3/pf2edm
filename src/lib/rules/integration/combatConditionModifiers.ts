@@ -1,3 +1,5 @@
+import {isValidScopedEffect} from '../effects/sourceScopedEffects';
+import {PROUD_EFFECT} from '../imports/exemplarEpithet';
 import {timedConsumableAttackRollModifiers} from './timedConsumableEffects';
 import {painFrenzyActive} from './krooth';
 import {liveCompiledModifiers} from './liveCompiledEffects';
@@ -27,14 +29,28 @@ const profiles = {
  skill:{kind:'check',selector:'skill'},
 } as const satisfies Record<string,ConditionCheck>;
 export type CombatPenaltyTag=keyof typeof profiles;
-type Owner=Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'compiledEffects'>>;
+type Owner=Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'compiledEffects'|'sourceScopedEffects'>>;
+type TargetRoll='attack'|'damage'|'skill';
+const targetRollBindings:readonly {sourceId:string;option:string;selectors:readonly TargetRoll[];type:NumericModifier['type'];matching:number;other:number}[]=[
+ {sourceId:PROUD_EFFECT,option:'target-relative-status',selectors:['attack','damage','skill'],type:'status',matching:1,other:-1},
+];
+/** A timed source on the roller supplies its reference creature; an actual roll target is required for either sign. */
+export function targetScopedRollModifiers(actor:Owner,selector:TargetRoll,targetId?:string):NumericModifier[]{
+ if(!actor.id||!targetId)return [];
+ return (actor.sourceScopedEffects??[]).flatMap(effect=>{
+  if(effect.ownerId!==actor.id||!isValidScopedEffect(effect))return [];
+  const rule=targetRollBindings.find(b=>b.sourceId===effect.sourceId&&b.option===effect.option&&b.selectors.includes(selector));
+  if(!rule||effect.duration.kind!=='turns'||effect.duration.actorId!==effect.targetId||effect.duration.boundary!=='start'||effect.duration.remaining!==1)return [];
+  return [{source:effect.sourceId+':'+effect.targetId,type:rule.type,value:effect.targetId===targetId?rule.matching:rule.other}];
+ });
+}
 export function combatConditionCandidates(actor:Owner,tag:CombatPenaltyTag,attribute?:ConditionCheck['attribute'],againstActorId?:string,effectTraits?:readonly string[]):NumericModifier[]{
  const effects=projectCombatConditions(actor);
  const profile:ConditionCheck={...profiles[tag],...(attribute?{attribute}:{}),againstActorId,effectTraits};
  const candidates:NumericModifier[]=conditionModifiers(effects,profile);
  // Existing spell/aura projection is separate from core conditions.
  if(tag.startsWith('attack-')){
-   candidates.push(...timedConsumableAttackRollModifiers(actor.conditions));
+   candidates.push(...timedConsumableAttackRollModifiers(actor.conditions),...targetScopedRollModifiers(actor,'attack',againstActorId));
    const bane=conditionValue(effects,'baned',againstActorId);
    if(bane)candidates.push({source:'baned',type:'status',value:-bane});
  }
