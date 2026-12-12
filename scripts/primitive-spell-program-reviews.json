@@ -2245,6 +2245,218 @@
       "sourceFingerprint": "e7065d2336dd104c2d17068310afa74ea46876e8764e33dea06318009b0d19d3",
       "target": "area",
       "areaRecipients": "enemies"
+    },
+    {
+      "sourceId": "spells:60sgbuMWN0268dB7",
+      "sourceFingerprint": "c463fa785f39653208769fabd79807ed46b42711c89d0319fb3061d893f7bfcd",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "variants": [
+        {
+          "key": "bludgeoning",
+          "label": "Telekinetic Projectile (Bludgeoning)",
+          "overlay": "2I469pfbYcmFvzOA",
+          "rangeMode": "ranged",
+          "damageBranches": {
+            "criticalFailure": null,
+            "failure": null,
+            "success": {
+              "packets": [
+                "0"
+              ],
+              "multiplier": 1
+            },
+            "criticalSuccess": {
+              "packets": [
+                "0"
+              ],
+              "multiplier": 2
+            }
+          }
+        },
+        {
+          "key": "piercing",
+          "label": "Telekinetic Projectile (Piercing)",
+          "overlay": "cUFX7ExSLeoa3vIF",
+          "rangeMode": "ranged",
+          "damageBranches": {
+            "criticalFailure": null,
+            "failure": null,
+            "success": {
+              "packets": [
+                "0"
+              ],
+              "multiplier": 1
+            },
+            "criticalSuccess": {
+              "packets": [
+                "0"
+              ],
+              "multiplier": 2
+            }
+          }
+        },
+        {
+          "key": "slashing",
+          "label": "Telekinetic Projectile (Slashing)",
+          "overlay": "zFWsMjoeCnLxqJaV",
+          "rangeMode": "ranged",
+          "damageBranches": {
+            "criticalFailure": null,
+            "failure": null,
+            "success": {
+              "packets": [
+                "0"
+              ],
+              "multiplier": 1
+            },
+            "criticalSuccess": {
+              "packets": [
+                "0"
+              ],
+              "multiplier": 2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "sourceId": "spells:6DfLZBl8wKIV03Iq",
+      "sourceFingerprint": "def58a738d211e955f5335793147a3f6aef41fc4c088ab87f1d6b45790966513",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "variants": [
+        {
+          "key": "ranged",
+          "label": "Ignition (Ranged)",
+          "overlay": "eOCNn2ohYAvsYZjn",
+          "rangeMode": "ranged",
+          "damageBranches": {
+            "criticalFailure": null,
+            "failure": null,
+            "success": {
+              "packets": [
+                "cQDyW0QpjJ38MlSi"
+              ],
+              "multiplier": 1
+            },
+            "criticalSuccess": {
+              "packets": [
+                "cQDyW0QpjJ38MlSi"
+              ],
+              "multiplier": 2,
+              "persistent": [
+                {
+                  "type": "fire",
+                  "baseDice": 1,
+                  "die": 4,
+                  "incrementDice": 1,
+                  "interval": 1
+                }
+              ]
+            }
+          }
+        },
+        {
+          "key": "melee",
+          "label": "Ignition (Melee)",
+          "overlay": "xYyA7CV1GaFTRjBQ",
+          "rangeMode": "melee",
+          "damageBranches": {
+            "criticalFailure": null,
+            "failure": null,
+            "success": {
+              "packets": [
+                "cQDyW0QpjJ38MlSi"
+              ],
+              "multiplier": 1
+            },
+            "criticalSuccess": {
+              "packets": [
+                "cQDyW0QpjJ38MlSi"
+              ],
+              "multiplier": 2,
+              "persistent": [
+                {
+                  "type": "fire",
+                  "baseDice": 1,
+                  "die": 6,
+                  "incrementDice": 1,
+                  "interval": 1
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "sourceId": "spells:iYRDFxeVpJ5KIjmr",
+      "sourceFingerprint": "ae29da027e3896d8414398cf24c360288ec2cf4c9ca2da05b42d3e134a971d87",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "variants": [
+        {
+          "key": "ordinary",
+          "label": "Needle Darts",
+          "overlay": "hk5Z57VxDZI5WAgq",
+          "rangeMode": "ranged",
+          "damageBranches": {
+            "criticalFailure": null,
+            "failure": null,
+            "success": {
+              "packets": [
+                "71hLuboTBYkwkqiR"
+              ],
+              "multiplier": 1
+            },
+            "criticalSuccess": {
+              "packets": [
+                "71hLuboTBYkwkqiR"
+              ],
+              "multiplier": 2,
+              "persistent": [
+                {
+                  "type": "bleed",
+                  "perRank": 1
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "excludedOverlays": {
+        "1gZuxDZYlG9YSzyW": "Special-material needles require owning a piece of that metal; carried material stock is not modeled.",
+        "E2DbTTDjNlTp0ztA": "Special-material needles require owning a piece of that metal; carried material stock is not modeled.",
+        "ZbRcMkLoWzgq5XvU": "Special-material needles require owning a piece of that metal; carried material stock is not modeled."
+      }
     }
   ]
 }
