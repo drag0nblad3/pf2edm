@@ -1,3 +1,4 @@
+import {recoveryHandler,RECOVERY_CHECK,USE_INTERVAL} from './recoveryActions';
 import {createConsecutiveStrideHandler} from './consecutiveStrideActivity';
 import {finalSurgeBinding} from './ownedDoseActivity';
 import {basicCombatContext} from './basicCombatContext';
@@ -113,6 +114,8 @@ localEffects.register(createCombatRepairHandler(geometry));
 localEffects.register(createBattleMedicineHandler(geometry));
 localEffects.register(createConditionTreatmentHandler(geometry));
 localEffects.register(createFirstAidHandler(geometry));
+ localEffects.register(recoveryHandler(USE_INTERVAL,geometry?.strike));
+ localEffects.register(recoveryHandler(RECOVERY_CHECK,geometry?.strike));
 localEffects.register(createPoisonTreatmentHandler(geometry));
 localEffects.register(createResuscitateHandler(geometry));
 localEffects.register(createPenaltyRecoveryHandler(geometry));

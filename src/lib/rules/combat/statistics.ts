@@ -1,4 +1,4 @@
-import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {archetypeCheckModifiers,ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {deadweightManeuverModifiers,deadweightSaveModifiers,type MovementSaveContext} from '../integration/deadweightMutagenRules';
 import {stagedEquipmentArmorClass} from '../integration/stagedEquipmentModifiers';
 import {sereneWillModifiers,sereneSaveDegree} from '../integration/sereneMutagenRules';
@@ -270,7 +270,7 @@ export function resolveAthleticsDefenseDC(c:Combatant,save:'fortitude'|'reflex')
  return 10+resolveEffectiveSave(c,save,[...songOfStrengthModifiers(c),...(save==='fortitude'&&ownedArchetypeGrant(c,'wrestler')?[{source:'feats:5npovgLMUlvtot2J',type:'circumstance' as const,value:2}]:[])]).total;
 }
 export function maneuverDefenseDC(c:Combatant,save:'fortitude'|'reflex',action:'shove'|'trip'|'reposition'|'disarm'):number{
- return 10+resolveEffectiveSave(c,save,[...deadweightManeuverModifiers(c.conditions,action),...timedConsumableManeuverDefense(c.conditions,save,action),...(action==='disarm'?[]:heritageManeuverDefense(c,action)),...songOfStrengthModifiers(c)],undefined,undefined,undefined,{defenseDC:true,forcedMovement:action==='shove'||action==='reposition',inflictsProne:action==='trip'}).total;
+ return 10+resolveEffectiveSave(c,save,[...(action==='disarm'&&save==='reflex'&&ownedArchetypeGrant(c,'swordmaster')?[{source:'Swordmaster Dedication',type:'circumstance' as const,value:2}]:[]),...deadweightManeuverModifiers(c.conditions,action),...timedConsumableManeuverDefense(c.conditions,save,action),...(action==='disarm'?[]:heritageManeuverDefense(c,action)),...songOfStrengthModifiers(c)],undefined,undefined,undefined,{defenseDC:true,forcedMovement:action==='shove'||action==='reposition',inflictsProne:action==='trip'}).total;
 }
 /** Action-specific Will DC uses the ordinary typed defense stack. It does
  * not alter the creature's actual saving throws or its general Will DC. */
@@ -310,7 +310,9 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
  * bonuses. Generic getEffectiveSave is also used for static DCs. */
 export function resolveEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',traits?:readonly string[],extra:readonly NumericModifier[]=[],originTraits?:readonly string[],adjustments?:readonly NumericModifierAdjustment[],effectClock?:CompiledEffectClockContext,affliction?:AfflictionSaveContext,wornContext?:WornDefenseContext){
  const poison=traits?.some(t=>t.trim().toLowerCase()==='poison')&&druidPoisonResistance(c)>0;
- const result=resolveEffectiveSave(c,save,[...extra,...timedConsumableScopedSaveModifiers(c.conditions,originTraits,affliction,effectClock?.nowSeconds),...timedConsumableOutcomeSaveModifiers(c.conditions,wornContext?.inflictedConditions),...heritageSaveModifiers(c,traits,save),...versatileFeatSaveModifiers(c,save,traits),...ancestrySourceCheckModifiers(c,originTraits),...ancestryIllusionModifiers(c,save,traits),...liveCompiledModifiers(c,save,traits,effectClock),...monsterEffectSaveModifiers(c,save,traits),...monsterOriginDefenseModifiers(c,save,traits?.includes('trap')?[...(originTraits??[]),'trap']:originTraits,traits),...(poison?[{source:'Poison Resistance',type:'status' as const,value:1}]:[]),{source:'barbarian:effect-save',type:'status',value:barbarianEffectSaveBonus(c,traits)}],traits,adjustments,originTraits,wornContext);
+ const result=resolveEffectiveSave(c,save,[...extra,
+   ...archetypeCheckModifiers(c,'effect-save',{effect:traits,inflicts:wornContext?.inflictedConditions}),
+   ...timedConsumableScopedSaveModifiers(c.conditions,originTraits,affliction,effectClock?.nowSeconds),...timedConsumableOutcomeSaveModifiers(c.conditions,wornContext?.inflictedConditions),...heritageSaveModifiers(c,traits,save),...versatileFeatSaveModifiers(c,save,traits),...ancestrySourceCheckModifiers(c,originTraits),...ancestryIllusionModifiers(c,save,traits),...liveCompiledModifiers(c,save,traits,effectClock),...monsterEffectSaveModifiers(c,save,traits),...monsterOriginDefenseModifiers(c,save,traits?.includes('trap')?[...(originTraits??[]),'trap']:originTraits,traits),...(poison?[{source:'Poison Resistance',type:'status' as const,value:1}]:[]),{source:'barbarian:effect-save',type:'status',value:barbarianEffectSaveBonus(c,traits)}],traits,adjustments,originTraits,wornContext);
  return {...result,issues:[...result.featIssues,...result.wornIssues]};
 }
 
@@ -343,7 +345,7 @@ export function strikeLethality(weapon:Pick<WeaponAttack,'traits'>,requested?:bo
   // Stage Fighting waives the penalty only for choosing nonlethal.
   const stageFighting=nonlethal&&!natural&&actor&&ownedArchetypeGrant(actor,'stageFighting');
   const lethalUnarmed=natural&&!nonlethal&&weapon.traits.some(t=>t.trim().toLowerCase()==='unarmed')&&actor&&
-    (ownedArchetypeGrant(actor,'wrestler')||ownedArchetypeGrant(actor,'martialArtist'));
+    (ownedArchetypeGrant(actor,'wrestler')||ownedArchetypeGrant(actor,'martialArtist')||ownedArchetypeGrant(actor,'spiritWarrior'));
   return {nonlethal,penalty:nonlethal===natural||stageFighting||lethalUnarmed?0:-2};
 }
 

@@ -1,3 +1,4 @@
+import {CONSUME_SPELL_DEFENSE,consumeSpellDefense,spellDefenseChanges} from './armedDefense';
 import {isBardComposition,clearBardComposition} from './bardComposition';
 import {witchHex} from './witchPatrons';
 import {openWitchPatronTrigger} from './witchPatronEffects';
@@ -198,11 +199,14 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   },
   finalize:(initial,state,request,action,status)=>{
    const changes=planMidTurnStunSettlement(initial,state,g.turnOwnerId,request,action.definition.source);
+   if(status==='completed'&&profile&&!profile.area&&!profile.emanation&&!profile.areaTerrain)
+    changes.push(...spellDefenseChanges(state,request,actualSource));
    if(status==='completed'&&primitive&&spell&&witchHex(spell)&&openWitchPatronTrigger([...state],request.actorId,g.round).some((actor,i)=>actor!==state[i]))
     changes.push({id:request.id+':hex-patron',type:'spell.hex-patron',entityId:request.actorId,source:actualSource,data:{round:g.round}});
    return changes;
   },
   mutate:(state,change)=>{
+    if(change.type===CONSUME_SPELL_DEFENSE)return consumeSpellDefense(state,change,request,actualSource);
     if(change.type==='combat.midturn-stun')return applyMidTurnStunSettlement(state,change);
     if(change.type==='spell.composition-replace'){
      if(!primitive||!spell||!isBardComposition(spell)||change.id!==request.id+':composition-replace'||change.entityId!==request.actorId||change.source.id!==actualSource.id)throw Error('Unbound composition replacement receipt');

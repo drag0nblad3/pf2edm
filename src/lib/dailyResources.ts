@@ -289,6 +289,8 @@ export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources 
   if (d.vials) d.vials = { ...d.vials, current: d.vials.max };
   // Advanced Alchemy: yesterday's infused items are gone; make today's batch.
   if (isAlchemist(pc)) d.advancedAlchemy = advancedAlchemyPicks(pc, d.advancedAlchemyPlan ?? defaultAdvancedAlchemy(pc));
+  delete d.actionReadyAt;
+  delete d.quickStudyLore;
   delete d.improviseAdmixtureUsed;
   if (d.staff) d.staff = prepareStaff(pc, d.staff.name);
   d.innateUsed={};

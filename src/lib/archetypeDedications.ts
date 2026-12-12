@@ -207,8 +207,11 @@ export function resolveDedications(input: DedicationInput): DedicationResult {
         case 'trainOrExpert':
           ranks[g.skill] = Math.max(ranks[g.skill] ?? 0, ranks[g.skill] ? 4 : 2) as ProficiencyRank;
           break;
+        case 'trainOrExpertAny':
         case 'trainOrExpertOneOf': {
-          const k = pick(g.options.map(title).join(' or '), g.options);
+          const any=g.kind==='trainOrExpertAny';
+          const options=any?ALL_SKILL_KEYS:g.preferUntrained&&untrained(g.options).length?untrained(g.options):g.options;
+          const k = pick(any?'Skill training or expertise':options.map(title).join(' or '), options);
           if (k) ranks[k] = Math.max(ranks[k] ?? 0, ranks[k] ? 4 : 2) as ProficiencyRank;
           break;
         }
@@ -257,6 +260,8 @@ export function resolveDedications(input: DedicationInput): DedicationResult {
         owned.add(bonus.toLowerCase());
       }
     }
+    if (def.foundryId==='Ze9vb0wlRmWWqnXC' && option && !input.owned.has('qi spells'))
+      result.focusSpells.push({name:option.name,tradition:'occult',ability:'wis',dedication:def.name});
     if (def.focusSpells) for (const name of def.focusSpells.names)
       result.focusSpells.push({ name, tradition: def.focusSpells.tradition, ability: def.focusSpells.ability, dedication: def.name });
     if (def.companion && !(def.companion === 'familiar' && replaced.has('Familiar'))) {
@@ -271,13 +276,13 @@ export function resolveDedications(input: DedicationInput): DedicationResult {
     // Spellcasting -------------------------------------------------------
     const sc = def.spellcasting;
     if (sc && !(sc.onlyWithoutSlots && input.hasSlotSpellcasting)) {
-      const chosenTradition = (['arcane','divine','occult','primal'] as const).find(t=>t===choice.tradition);
+      const chosenTradition = (['arcane','divine','occult','primal'] as const).find(t=>t===choice.tradition&&(!sc.traditionAbilities||sc.traditionAbilities[t]));
       const tradition: SpellTradition =
         sc.tradition === 'option' ? option?.tradition ?? chosenTradition ?? 'arcane'
         : sc.tradition === 'choice' ? chosenTradition ?? 'arcane'
         : sc.tradition;
       const abilities = Array.isArray(sc.ability) ? sc.ability : [sc.ability];
-      const ability = choice.ability && abilities.includes(choice.ability) ? choice.ability : bestAttribute(input.attributes, abilities);
+      const ability = sc.traditionAbilities?.[tradition] ?? (choice.ability && abilities.includes(choice.ability) ? choice.ability : bestAttribute(input.attributes, abilities));
       const attackOnly=def.foundryId==='oyLkqhDGwGGj40ME';
       const catalog = dedicationCantripChoices(tradition,attackOnly);
       // Preserve recommended defaults without restricting legal player picks.

@@ -19,8 +19,8 @@ The sections overlap and must not be summed. A registration or implementation is
 | Native primitive factory modules | 22 |
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
-| Basic combat factory registration names | 49 |
-| Rules modules indexed for reuse review | 723 |
+| Basic combat factory registration names | 50 |
+| Rules modules indexed for reuse review | 725 |
 
 ## Native spell operation bindings
 
@@ -178,6 +178,7 @@ Basic combat factory registrations from [src/lib/rules/integration/basicCombatRe
 - `createWeaponParryHandler`
 - `createWeaponReadyHandler`
 - `createWispGoDarkHandler`
+- `recoveryHandler`
 
 ## Canonical mechanical concept ledger
 
@@ -638,6 +639,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/ancestryEquipmentModes.ts](../src/lib/rules/integration/ancestryEquipmentModes.ts)
 - [src/lib/rules/integration/animistAttunementAuthority.ts](../src/lib/rules/integration/animistAttunementAuthority.ts)
 - [src/lib/rules/integration/animistCircle.ts](../src/lib/rules/integration/animistCircle.ts)
+- [src/lib/rules/integration/armedDefense.ts](../src/lib/rules/integration/armedDefense.ts)
 - [src/lib/rules/integration/astralBlink.ts](../src/lib/rules/integration/astralBlink.ts)
 - [src/lib/rules/integration/astralPounce.ts](../src/lib/rules/integration/astralPounce.ts)
 - [src/lib/rules/integration/atomicEffectAction.ts](../src/lib/rules/integration/atomicEffectAction.ts)
@@ -959,6 +961,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/rangerTerrain.ts](../src/lib/rules/integration/rangerTerrain.ts)
 - [src/lib/rules/integration/recipientEffectComposition.ts](../src/lib/rules/integration/recipientEffectComposition.ts)
 - [src/lib/rules/integration/recipientEffectPlan.mjs](../src/lib/rules/integration/recipientEffectPlan.mjs)
+- [src/lib/rules/integration/recoveryActions.ts](../src/lib/rules/integration/recoveryActions.ts)
 - [src/lib/rules/integration/regeneration.ts](../src/lib/rules/integration/regeneration.ts)
 - [src/lib/rules/integration/regenerationCheckpointReplay.ts](../src/lib/rules/integration/regenerationCheckpointReplay.ts)
 - [src/lib/rules/integration/regenerationReceiptClock.ts](../src/lib/rules/integration/regenerationReceiptClock.ts)
