@@ -54419,6 +54419,140 @@
       }
     },
     {
+      "sourceId": "spells:Gb7SeieEvd0pL2Eh",
+      "sourceFingerprint": "7bd6905555c7d208d68d5769228edf54b9b420385824015b6d80ae19b7449bdf",
+      "name": "Sure Strike",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 1,
+      "cost": 1,
+      "rangeFt": 0,
+      "rangeText": "",
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "concentrate",
+        "fortune"
+      ],
+      "traditions": [
+        "arcane",
+        "occult"
+      ],
+      "target": "self",
+      "targetText": "",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "effect.next-attack-fortune",
+            "input": {
+              "recipient": "self",
+              "grant": "Sure Strike",
+              "expires": "origin-turn-end",
+              "immunityRounds": 100
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "effect.next-attack-fortune",
+            "input": {
+              "recipient": "self",
+              "grant": "Sure Strike",
+              "expires": "origin-turn-end",
+              "immunityRounds": 100
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "effect.next-attack-fortune",
+            "input": {
+              "recipient": "self",
+              "grant": "Sure Strike",
+              "expires": "origin-turn-end",
+              "immunityRounds": 100
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "effect.next-attack-fortune",
+            "input": {
+              "recipient": "self",
+              "grant": "Sure Strike",
+              "expires": "origin-turn-end",
+              "immunityRounds": 100
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "effect.next-attack-fortune",
+            "input": {
+              "recipient": "self",
+              "grant": "Sure Strike",
+              "expires": "origin-turn-end",
+              "immunityRounds": 100
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "effect.next-attack-fortune",
+            "input": {
+              "recipient": "self",
+              "grant": "Sure Strike",
+              "expires": "origin-turn-end",
+              "immunityRounds": 100
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "effect.next-attack-fortune",
+            "input": {
+              "recipient": "self",
+              "grant": "Sure Strike",
+              "expires": "origin-turn-end",
+              "immunityRounds": 100
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "effect.next-attack-fortune",
+            "input": {
+              "recipient": "self",
+              "grant": "Sure Strike",
+              "expires": "origin-turn-end",
+              "immunityRounds": 100
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "effect.next-attack-fortune",
+            "input": {
+              "recipient": "self",
+              "grant": "Sure Strike",
+              "expires": "origin-turn-end",
+              "immunityRounds": 100
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "effect.next-attack-fortune",
+            "input": {
+              "recipient": "self",
+              "grant": "Sure Strike",
+              "expires": "origin-turn-end",
+              "immunityRounds": 100
+            }
+          }
+        ]
+      }
+    },
+    {
       "sourceId": "spells:TFitdEOpQC4SzKQQ",
       "sourceFingerprint": "e87e3a9a330e367c0f474ad1a8fe2f1ca0b33229e3b3359b9101c683f4c24d5f",
       "name": "Runic Weapon",
