@@ -2457,6 +2457,12 @@
         "E2DbTTDjNlTp0ztA": "Special-material needles require owning a piece of that metal; carried material stock is not modeled.",
         "ZbRcMkLoWzgq5XvU": "Special-material needles require owning a piece of that metal; carried material stock is not modeled."
       }
+    },
+    {
+      "sourceId": "spells:Gb7SeieEvd0pL2Eh",
+      "sourceFingerprint": "7bd6905555c7d208d68d5769228edf54b9b420385824015b6d80ae19b7449bdf",
+      "target": "self",
+      "nextAttackFortune": "Sure Strike"
     }
   ]
 }

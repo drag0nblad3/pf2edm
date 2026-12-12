@@ -155,3 +155,17 @@ export function fixedGroundAreaRow(s,review,checkProgram,requireThat){
    for(let rank=baseRank;rank<=10;rank++){checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;}
    return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,area:{type:a.type,value:a.value},areaTerrain:true};
 }
+/** Self-only fortune on the next attack roll this turn with temporary
+ * immunity, from the published text and duration. */
+export function nextAttackFortuneProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram){
+ const sys=s.system,text=(sys.description?.value??'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+ const immune=/temporarily immune to .{1,40}? for (\d+) minutes/.exec(text);
+ requireThat(review.target==='self'&&review.nextAttackFortune===s.name&&!cantrip&&!focus&&traits.includes('fortune')&&sys.target.value===''&&sys.range.value===''&&!attack&&!sys.defense&&!sys.area&&!sys.requirements&&!Object.keys(sys.damage??{}).length&&cost===1&&
+  sys.duration?.value==='until the end of your turn'&&!sys.duration.sustained&&/The next time you make an attack roll before the end of your turn, roll it twice and use the better result/.test(text)&&immune&&!Object.keys(sys.overlays??{}).length&&!review.dependencies?.length,'Unsupported next-attack fortune source');
+ const profiles={};
+ for(let rank=baseRank;rank<=10;rank++){
+  const steps=[{primitive:'effect.next-attack-fortune',input:{recipient:'self',grant:review.nextAttackFortune,expires:'origin-turn-end',immunityRounds:Number(immune[1])*10}}];
+  checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
+ }
+ return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt:0,rangeText:'',cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles};
+}
