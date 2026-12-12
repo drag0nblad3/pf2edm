@@ -1,3 +1,6 @@
+import {deliveryFamiliar,deliveryRoute} from './spellDelivery';
+import {primitiveSpellRow} from './primitiveSpellProfile';
+import {movementAllowanceFt} from '../combat/reachability';
 import {visiblePlanningTarget} from './boardActionPlanning';
 import { applyWidenSpell,spellshapeRange } from '../spellcasting/wizardSpellshape';
 import type { Combatant, CombatEncounterData, GridTile, SpellEntry, MapLightSource, DarknessZone } from '../../../types/pf2e';
@@ -21,7 +24,8 @@ interface MapContext {
   tileMap: Map<string, GridTile>;
 }
 interface SpellPreviewContext extends MapContext {
-  pendingSpellCast: { spell: SpellEntry; actionCost: 1 | 2 | 3 } | null;
+  programChoice?:string;
+  pendingSpellCast: { deliveryId?:string; spell: SpellEntry; actionCost: 1 | 2 | 3 } | null;
   activeCombatant: Combatant | null | undefined;
   combatants: Combatant[];
   reachSpellActive: boolean;
@@ -30,11 +34,11 @@ interface SpellPreviewContext extends MapContext {
 }
 
 /** Read-only targeting projections; execution remains in the action resolver. */
-export function buildSpellTargetingPreview({ pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, widenSpellActive, spellHoverTile }: SpellPreviewContext) {
+export function buildSpellTargetingPreview({ programChoice,pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, widenSpellActive, spellHoverTile }: SpellPreviewContext) {
     if (!pendingSpellCast || !activeCombatant) {
       return {
         mode: 'none' as 'none' | 'enemy' | 'ally' | 'tile' | 'fixed',
-        effectiveRangeFt: 0,
+        courier:undefined, effectiveRangeFt: 0,
         validTargets: [] as Combatant[],
         previewCells: new Set<string>(),
         previewTargetIds: [] as string[],
@@ -46,7 +50,10 @@ export function buildSpellTargetingPreview({ pendingSpellCast, activeCombatant, 
     const { actionCost } = pendingSpellCast;
     const spell=widenSpellActive?applyWidenSpell(pendingSpellCast.spell):pendingSpellCast.spell;
     const lower = spell.name.toLowerCase();
-    const effectiveRangeFt=spellshapeRange(spell,actionCost,reachSpellActive);
+    const courier=!spell.itemActivation&&!reachSpellActive&&!widenSpellActive&&combatants.some(c=>c.spellDelivery&&c.masterCombatantId===activeCombatant.id)
+      ?deliveryFamiliar(combatants,activeCombatant,primitiveSpellRow(spell,activeCombatant,actionCost,programChoice)):undefined;
+    const delivering=!!pendingSpellCast.deliveryId;
+    const effectiveRangeFt=delivering&&courier?movementAllowanceFt(courier,combatants,'stride'):spellshapeRange(spell,actionCost,reachSpellActive);
 
     const isTileSpell =
       spell.targetType === 'aoeBurst' ||
@@ -82,6 +89,7 @@ export function buildSpellTargetingPreview({ pendingSpellCast, activeCombatant, 
         if (mode === 'ally' && (c.side==='enemy')!==(activeCombatant.side==='enemy')) return false;
         if ((mode === 'enemy' || mode === 'tile') && c.side !== 'enemy') return false;
       }
+      if(delivering)return !!courier&&pendingSpellCast.deliveryId===courier.id&&!!deliveryRoute(combatants,activeCombatant,courier,c,encounter,tileMap);
       return validateSpellPoint(activeCombatant,c,effectiveRangeFt,encounter,tileMap).ok;
     });
 
@@ -99,7 +107,7 @@ export function buildSpellTargetingPreview({ pendingSpellCast, activeCombatant, 
     const previewEnemyCount=previewTargets.filter(c=>(c.side==='enemy')!==(activeCombatant.side==='enemy')).length;
     const previewAllyCount=previewTargets.length-previewEnemyCount;
 
-    return { mode, effectiveRangeFt, validTargets, previewCells, previewTargetIds:previewTargets.map(c=>c.id), previewEnemyCount, previewAllyCount, shapeLabel };
+    return { courier,mode, effectiveRangeFt, validTargets, previewCells, previewTargetIds:previewTargets.map(c=>c.id), previewEnemyCount, previewAllyCount, shapeLabel };
 }
 
 /** First Stride is a projection only; both activity legs retain their own budgets. */

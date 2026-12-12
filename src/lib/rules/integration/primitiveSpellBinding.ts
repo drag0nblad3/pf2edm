@@ -74,7 +74,7 @@ export function primitiveLinkedRecipient(state:readonly Combatant[],casterId:str
  const matches=profile.linkedRecipient?state.filter(a=>a.masterCombatantId===casterId&&a.companionKind===profile.linkedRecipient&&!a.defeated&&a.side==='pc'):[];
  return matches.length===1?matches[0]:undefined;
 }
-export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,target:Combatant,spell:SpellEntry,plan:Debit,profile:BoundPlan,g:StrikeGeometry){
+export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,target:Combatant,spell:SpellEntry,plan:Debit,profile:BoundPlan,g:StrikeGeometry,deliveryId?:string){
  if('conditionalDice' in profile.row&&!Array.isArray(target.traits))return 'Unknown recipient traits';
  if(profile.row.lightCounteraction==='ray'){try{planRayLightCounteract(state,caster,target,g.lightSources,g.tileMap);}catch(e){return e instanceof Error?e.message:String(e);}}
  if(profile.secondaryRecipientId){
@@ -84,11 +84,11 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
  if(profile.linkedRecipient&&primitiveLinkedRecipient(state,caster.id,profile)?.id!==target.id)return 'Requires owned linked recipient';
  if(profile.row.target==='self'&&target.id!==caster.id)return 'Requires self recipient';
  if(spell.itemActivation?.recipient==='bearer'&&target.id!==caster.id)return 'The activated item affects only its bearer';
- if(caster.side!=='pc'||(profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side,profile.emanation)==='none':profile.area?false:profile.row.target==='enemy'?target.side!=='enemy'||caster.id===target.id:target.side!=='pc')||!profile.linkedRecipient&&!profile.emanation&&!profile.area&&caster.id!==target.id&&!validateSpellPoint(caster,target,profile.rangeFt,g.encounter,g.tileMap).ok)return 'Invalid primitive spell target';
+ if(caster.side!=='pc'||(profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side,profile.emanation)==='none':profile.area?false:profile.row.target==='enemy'?target.side!=='enemy'||caster.id===target.id:target.side!=='pc')||!profile.linkedRecipient&&!profile.emanation&&!profile.area&&caster.id!==target.id&&!deliveryId&&!validateSpellPoint(caster,target,profile.rangeFt,g.encounter,g.tileMap).ok)return 'Invalid primitive spell target';
  if(profile.row.targetText==='1 creature that is undead or otherwise has void healing'&&!receivesVoidHealing(target))return 'Requires undead or void-healing recipient';
  if(profile.row.targetText==='1 willing undead creature'&&!target.traits?.some(t=>t.toLowerCase()==='undead'))return 'Requires willing undead recipient';
  if(('actionTargets' in profile.row&&profile.row.actionTargets||['1 living creature','1 willing living creature'].includes(profile.row.targetText))&&!isLiving(target))return 'Requires living recipient';
- if(caster.mountedOnId||caster.mountedRiderId||target.mountedOnId||target.mountedRiderId||state.some(a=>(a.masterCombatantId===caster.id||a.masterCombatantId===target.id)&&!(profile.linkedRecipient&&a.id===target.id)&&!(hasPrimitiveRecurringHealing(profile.steps)&&a.companionKind==='familiar'&&a.masterCombatantId===caster.id)))return 'Linked actors not migrated';
+ if(caster.mountedOnId||caster.mountedRiderId||target.mountedOnId||target.mountedRiderId||state.some(a=>(a.masterCombatantId===caster.id||a.masterCombatantId===target.id)&&a.id!==deliveryId&&!(profile.linkedRecipient&&a.id===target.id)&&!(hasPrimitiveRecurringHealing(profile.steps)&&a.companionKind==='familiar'&&a.masterCombatantId===caster.id)))return 'Linked actors not migrated';
  // Reviewed aura children are read through the validated aura clock; the board re-settles membership after commit.
  if(state.some(a=>a.compiledEffects?.groups.some(k=>k.auraParent))&&!g.reviewedAuras)return 'Missing reviewed aura authority';
  if(g.regeneration?.grants.length||state.some(a=>a.regenerationState)||hasLegacyDynamicEffects(state,false))return 'Dynamic encounter authority not migrated';
@@ -106,7 +106,7 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
  if(saveType&&saveResponsePossible(target,{save:saveType,traits:spell.traits??[],magical:true}))return 'Save response not migrated';
 }
 /** The compiled ActionResolver owns payment and publication. */
-export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,profile:BoundPlan,plan:Debit,owner:Combatant,g:StrikeGeometry,allocatedCounts?:ReadonlyMap<string,number>,areaCover?:ReadonlyMap<string,number>,areaCells?:NativeTerrainArea){
+export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,profile:BoundPlan,plan:Debit,owner:Combatant,g:StrikeGeometry,allocatedCounts?:ReadonlyMap<string,number>,areaCover?:ReadonlyMap<string,number>,areaCells?:NativeTerrainArea,deliveryId?:string){
  const {row,rank,steps}=profile,spell=plan.spell;
  const statistic=spell.itemActivation?undefined:ownedSpellStatistic(owner,plan);
  const castDC=statistic?resolveSpellDC(owner,statistic.spellDC,statistic.ability,[],row.target==='enemy'||!!profile.area&&!profile.vitality).total:undefined;
@@ -117,7 +117,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const lookup=(id:string)=>rules.action(id);
  const eligible=(state:readonly Combatant[],originId:string,targetId:string)=>{
   const origin=state.find(a=>a.id===originId),target=state.find(a=>a.id===targetId);
-  return !!origin&&!!target&&!primitiveSpellIssue(state,origin,target,spell,plan,profile,g);
+  return !!origin&&!!target&&!primitiveSpellIssue(state,origin,target,spell,plan,profile,g,deliveryId);
  };
  const attack=nativePrimitiveSpellAttack(lookup,(state,origin,target)=>{
   if(!eligible(state,origin.id,target.id))return;

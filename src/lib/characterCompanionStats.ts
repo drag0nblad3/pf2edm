@@ -56,6 +56,7 @@ export function familiarOwnerStatistics(fam:CompanionProfile,owner:Pick<Characte
  const amphibious = prepared.has('amphibious');
  return {
    ac:owner.ac, saves:{...owner.saves}, perception:check, skills,
+   spellDelivery: prepared.has('spell delivery'),
    lifelink: prepared.has('lifelink'),
    familiarFocus: prepared.has('familiar focus'),
    restorativeFamiliarDice: prepared.has('restorative familiar') ? restorativeDiceAtLevel(owner.level) : undefined,
