@@ -1,3 +1,6 @@
+import {applyObjectiveAttempt,applyObjectiveReward,objectiveAttemptIssue,objectiveRequiredSuccesses,rollObjective} from '../../src/lib/combatObjectives';
+import {dieRollerFromRandom} from '../../src/lib/rules/resolution/checks';
+import {updateLegacyCombatants} from '../../src/lib/rules/integration/basicCombatSnapshots';
 import type {CharacterSheet,CombatEncounterData,Combatant,CampaignState} from '../../src/types/pf2e';
 import type {ActionRequest,ReactionDecision} from '../../src/lib/rules/core/contracts';
 import {SeededRandom} from '../../src/lib/rules/core/transactionSupport';
@@ -27,7 +30,7 @@ import {chooseAllyReactionStrike} from '../../src/lib/rules/integration/allyReac
 import {choosePublishedMonsterSave} from '../../src/lib/rules/integration/publishedMonsterSaveAbilities';
 import {routeNativeDamageRequest} from '../../src/lib/rules/integration/nativeDamageRequest';
 
-export type EncounterRun={status:'victory'|'defeat'|'blocked'|'limit';seed:number;round:number;actions:number;spellCasts:Record<string,number>;itemUses:Record<string,string[]>;settlement?:CombatCompletionPayload;reason?:string;actor?:string;hp:Record<string,number>;enemyHp:Record<string,number>};
+export type EncounterRun={status:'victory'|'defeat'|'blocked'|'limit';seed:number;round:number;actions:number;spellCasts:Record<string,number>;itemUses:Record<string,string[]>;settlement?:CombatCompletionPayload;completedObjectiveIds?:string[];reason?:string;actor?:string;hp:Record<string,number>;enemyHp:Record<string,number>};
 const live=(a:Combatant)=>!a.defeated&&a.currentHp>0;
 const player=(a:Combatant)=>a.side==='pc'&&!a.masterCombatantId;
 const decision=(s:CombatantSnapshot,n:number):ReactionDecision=>({id:s.pending!.request.id+':decline:'+n,transactionId:s.pending!.request.id,windowId:s.pending!.windowId,choiceId:null});
@@ -63,7 +66,8 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
  const rng=new SeededRandom(seed);
  let snapshot:CombatantSnapshot=initialCombatantSnapshot([]),round=1,actions=0,sequence=0,ownerId='';
  const spellCasts:Record<string,number>={},itemUses:Record<string,string[]>={};
- const report=(status:EncounterRun['status'],reason?:string):EncounterRun=>({status,seed,round,actions,spellCasts:{...spellCasts},itemUses:structuredClone(itemUses),...(reason?{reason}:{}),...(ownerId?{actor:ownerId}:{}),hp:Object.fromEntries(snapshot.state.filter(player).map(a=>[a.sourceCharacterId??a.id,a.currentHp])),enemyHp:Object.fromEntries(snapshot.state.filter(a=>a.side==='enemy').map(a=>[a.id,a.currentHp]))});
+ const completedObjectiveIds:string[]=[],objectiveProgress:Record<string,number>={};
+ const report=(status:EncounterRun['status'],reason?:string):EncounterRun=>({status,seed,round,actions,spellCasts:{...spellCasts},itemUses:structuredClone(itemUses),...(reason?{reason}:{}),...(ownerId?{actor:ownerId}:{}),...(completedObjectiveIds.length?{completedObjectiveIds:[...completedObjectiveIds]}:{}),hp:Object.fromEntries(snapshot.state.filter(player).map(a=>[a.sourceCharacterId??a.id,a.currentHp])),enemyHp:Object.fromEntries(snapshot.state.filter(a=>a.side==='enemy').map(a=>[a.id,a.currentHp]))});
  try{
   const authority=restrictedSpellSessionAuthority(campaign,party);
   if(!authority.ok)return report('blocked','Restricted caster authority: '+authority.reason);
@@ -76,11 +80,17 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
   const encounterLevel=Math.round(party.reduce((sum,p)=>sum+p.level,0)/Math.max(1,party.length));
   const id=()=>encounter.id+':'+seed+':'+(++sequence);
   const settle=(outcome:'victory'|'defeat')=>{
-   const result=settleEncounter({party,combatants:snapshot.state,initialRestrictedAuthority:authority.authority,encounter,completedObjectiveIds:[],battleOutcome:outcome,round,encounterStartSeconds,consumablesUsedByPc:itemUses,adjudicationNotes:[]});
+   const result=settleEncounter({party,combatants:snapshot.state,initialRestrictedAuthority:authority.authority,encounter,completedObjectiveIds,battleOutcome:outcome,round,encounterStartSeconds,consumablesUsedByPc:itemUses,adjudicationNotes:[]});
    return result.ok?{...report(outcome),settlement:result.payload}:report('blocked','Encounter settlement: '+result.reason);
   };
   while(round<=maxRounds&&sequence<maxRounds* Math.max(1,snapshot.state.length)*12){
    if(!snapshot.state.some(a=>a.side==='enemy'&&!a.defeated))return settle('victory');
+   // Secondary objectives, with the battle board's own gates and rewards.
+   for(const obj of encounter.objectives??[])if(obj.kind==='survive_rounds'&&!completedObjectiveIds.includes(obj.id)&&round>=objectiveRequiredSuccesses(obj)){
+    completedObjectiveIds.push(obj.id);
+    if(obj.tacticalReward==='pc_blessed')snapshot=updateLegacyCombatants(snapshot,state=>state.map(c=>c.side==='pc'?applyObjectiveReward(c,obj):c));
+    if(obj.endsCombatOnComplete)return settle('victory');
+   }
    if(!snapshot.state.some(a=>player(a)&&live(a)))return settle('defeat');
    const actor=snapshot.state.find(a=>a.id===ownerId);
    if(!actor)return report('blocked','Turn owner disappeared');
@@ -88,7 +98,7 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
    // hidden-movement authority (TacticalCombatBoard boardStrikeGeometry).
    // Like the live board: terrain from battlefield objects (thrown crates).
    const tileMap=projectBattlefieldTiles(encounter,snapshot.receipts,snapshot.state,baseTiles);
-   let geometry:GroundGeometry={encounter,tileMap,movementConsequences:{encounterLevel,hazardsDisabled:false,turnOwnerId:ownerId},strike:{encounter,tileMap,lightSources,darknessZones,round,turnOwnerId:ownerId,nowSeconds:encounterStartSeconds+(round-1)*6,defensiveWindows:true,outcomeWindows:true}};
+   let geometry:GroundGeometry={encounter,tileMap,movementConsequences:{encounterLevel,hazardsDisabled:(encounter.objectives??[]).some(o=>o.tacticalReward==='disable_hazards'&&completedObjectiveIds.includes(o.id)),turnOwnerId:ownerId},strike:{encounter,tileMap,lightSources,darknessZones,round,turnOwnerId:ownerId,nowSeconds:encounterStartSeconds+(round-1)*6,defensiveWindows:true,outcomeWindows:true}};
    if(actor.side==='enemy')geometry=enemyPickupGeometry(snapshot,actor,geometry);
    let request:ActionRequest|undefined;
    if(live(actor)&&!cannotAct(actor)&&actor.actionsRemaining>0){
@@ -151,6 +161,14 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
        const pre=previewBasicAction(snapshot,req,geometry);
        if(pre.route==='resolver'&&pre.result.allowed){request=req;break;}
       }
+     }
+     const obj=request?undefined:encounter.objectives?.find(o=>!objectiveAttemptIssue(o,actor,snapshot.state,round,completedObjectiveIds));
+     if(obj){
+      const attempt=rollObjective(obj,actor,objectiveProgress[obj.id]??0,dieRollerFromRandom(rng)(20));
+      objectiveProgress[obj.id]=attempt.progress;
+      snapshot=updateLegacyCombatants(snapshot,state=>applyObjectiveAttempt(state,obj,actor.id,attempt.complete));actions++;
+      if(attempt.complete){completedObjectiveIds.push(obj.id);if(obj.endsCombatOnComplete)return settle('victory');}
+      continue;
      }
      const cast=request?undefined:chooseOffensiveSpell(snapshot,actor,geometry.strike!,id());
      if(cast){
