@@ -1,3 +1,4 @@
+import {repelSource} from './armedDefense';
 import {ownsRecovery,recoveryFormula,applyRecoveryChange,ADMINISTER_AMBIENT,RECOVERY_CHECK,USE_INTERVAL} from './recoveryActions';
 import {actionIssues} from './basicCombatActionIssues';
 export {shieldIssues,standIssues,parryIssues,twinParryIssues,conditionTransitionWeapon,actionIssues} from './basicCombatActionIssues';
@@ -239,6 +240,8 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
 export function validateBasicAction(state:Readonly<Combatant[]>,action:PreparedAction,geometry?:GroundGeometry):RuleIssue[]{
     const actor = actorFor(state, action.context.actorId);
     const errors = actionIssues(state, action.definition.id, action.context.actorId);
+    if(action.definition.id===repelSource.id&&geometry?.strike?.turnOwnerId!==action.context.actorId)
+      errors.push({code:'wrong-turn',ruleId:repelSource.id,message:'Repel Ambient Magic requires your turn'});
     if(actor&&isPrototypeConstruct(actor)&&(!actsOnOwnerTurn(actor,geometry?.strike?.turnOwnerId)||!constructDebitAllowed(state,actor,action.costs[0]?.amount??0,action.definition.id)))errors.push({code:'construct-action-restricted',ruleId:action.definition.id,message:'Construct must be commanded or spend its autonomous Stride/Strike allowance on its owner’s turn'});
     if(action.definition.id===EXPLODE){const issue=explodeIssue(state,action.context.actorId,action.context.targetIds,geometry?.strike);if(issue)errors.push({code:'explode-unavailable',ruleId:EXPLODE,message:issue});}
     const regen=geometry?.strike?.regeneration;

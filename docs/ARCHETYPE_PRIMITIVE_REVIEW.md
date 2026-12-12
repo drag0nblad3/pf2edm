@@ -8,6 +8,8 @@ Of 68 distinct records, 54 were unflagged, nine suspect, three flagged for a rul
 
 ## Implemented since review
 
+Ostilli Host now uses native combat actions for Spit Ambient Magic (including physical Versatile Mutation choices), Repel Ambient Magic and Administer Ambient Magic. Spit currently supports hostile targets. Concealment of the symbiote and rebonding after death remain manual. Level 8 energy choices are outside this pass.
+
 The shared archetype check modifier collector now binds Dragon Disciple to sleep and paralysis effect traits or explicit Paralyzed outcomes, and Tricksterbane Oath to Recall Knowledge against a shapechanger trait. Both feed the existing circumstance stack. Quick Study uses the same temporary Lore projection in combat and exploration. Subject eligibility still requires player confirmation. Disguise detection and polymorph counteraction remain separate tasks.
 
 ## Execution contract

@@ -10,13 +10,29 @@ import {sameRequest,type RuleSnapshot} from '../core/transactions';
 import type {RandomSource,ReactionDecision} from '../core/contracts';
 
 export const ENERGY_MUTAGEN_BURST='item:energy-mutagen-burst';
-export type PlayerSaveChoice={kind:'energy-mutagen';aim:{x:number;y:number}}|{kind:'breath';aim:{x:number;y:number}}|{kind:'psi';mode:PsiBurstMode;targetId:string};
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+type DartMode='piercing'|'slashing'|'bludgeoning';
+export function ambientDartModes(actor:Combatant):DartMode[]{
+ if(!ownedArchetypeGrant(actor,'ostilli'))return [];
+ return ownedArchetypeGrant(actor,'versatileMutation')?['piercing','slashing','bludgeoning']:['piercing'];
+}
+export type PlayerSaveChoice={kind:'dart';mode:DartMode;targetId:string}|{kind:'energy-mutagen';aim:{x:number;y:number}}|{kind:'breath';aim:{x:number;y:number}}|{kind:'psi';mode:PsiBurstMode;targetId:string};
 const outcomes:SpellSaveOutcomes={criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0.5,conditions:[]},failure:{damageMultiplier:1,conditions:[]},criticalFailure:{damageMultiplier:2,conditions:[]}};
 /** Existing player ownership and dynamic DC projections feed the same native
  * save-batch transaction used for monster abilities. No caller-supplied dice,
  * damage, DC, targets or resource policy is authoritative. */
 function binderFor(choice:PlayerSaveChoice,g:SaveAbilityGeometry):PlayerAbilityBinder{
  return (a:Combatant):OwnedSaveAbility|undefined=>{
+  if(choice.kind==='dart'){
+   if(!ambientDartModes(a).includes(choice.mode))return;
+   const dc=Math.max(a.classDC??0,...(a.spellcasters??[]).map(s=>resolveSpellDC(a,s.spellDC,s.ability).total));
+   if(!Number.isSafeInteger(dc)||dc<=0)return;
+   const id='actions:dwA0wfUaRf4aT0eB';
+   return {owner:'player',id,source:{id,kind:'feat',name:'Spit Ambient Magic'},
+    frequency:{kind:'scope',scope:'round',limit:1},actions:1,traits:['concentrate','magical'],
+    save:'reflex',dc,magical:true,target:{kind:'single-hostile',rangeFt:30},
+    damage:[{formula:(1+Math.floor((a.level-2)/4))+'d6',type:choice.mode}],outcomes};
+  }
   if(choice.kind==='energy-mutagen'){
    const p=g.nowSeconds===undefined?undefined:energyBurstPlan(a,g.nowSeconds);
    if(!p)return;
@@ -38,7 +54,7 @@ function binderFor(choice:PlayerSaveChoice,g:SaveAbilityGeometry):PlayerAbilityB
 export function routePlayerSaveAbility(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,choice:PlayerSaveChoice,g:SaveAbilityGeometry,random:RandomSource,decision?:ReactionDecision){
  const actor=snapshot.state.find(a=>a.id===actorId),bind=binderFor(choice,g),d=actor&&bind(actor);
  if(!d)return {kind:'unsupported' as const,reason:'Ability not available'};
- const request=reviewedSaveAbilityRequest(id,actorId,d.id,choice.kind!=='psi'?{kind:'area',aim:choice.aim}:{kind:'direct',targetId:choice.targetId,damageMode:choice.mode});
+ const request=reviewedSaveAbilityRequest(id,actorId,d.id,'aim' in choice?{kind:'area',aim:choice.aim}:{kind:'direct',targetId:choice.targetId,damageMode:choice.mode});
  if(decision){
   const original=snapshot.pending?.request??snapshot.receipts.find(x=>x.request.id===decision.transactionId)?.request;
   if(!original||!sameRequest(original,request))return {kind:'unsupported' as const,reason:'Player ability request changed'};

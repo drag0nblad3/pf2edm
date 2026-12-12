@@ -333,6 +333,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       ...granted,
       ...(granted.ruleStatus === 'custom' && note ? { actions: note.actions, summary: note.summary, ruleStatus: 'resolved' as const } : {}),
       ...(grant.name==='Administer Ambient Magic'&&follow('soothingPulse')?{actions:1 as const,combatActionKey:'administer_ambient_magic' as const,ruleStatus:'automated' as const}:{}),
+      ...(grant.name==='Spit Ambient Magic'&&follow('ostilli')?{actions:1 as const,summary:'Tactics · 30 ft · basic Reflex against higher class or spell DC · once per round',ruleStatus:'automated' as const}:{}),
       ...(grant.name==='Repel Ambient Magic'&&follow('ostilli')?{actions:1 as const,combatActionKey:'repel_ambient_magic' as const,ruleStatus:'automated' as const}:{}),
       slot: `Granted by ${grant.dedication}`,
     });
