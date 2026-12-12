@@ -8,19 +8,19 @@ The sections overlap and must not be summed. A registration or implementation is
 
 | Evidence | Count |
 | --- | ---: |
-| Canonical mechanical concepts | 218 |
+| Canonical mechanical concepts | 220 |
 | defined | 67 |
 | implemented | 80 |
-| integrated | 71 |
+| integrated | 73 |
 | exclusive | 0 |
 | verified | 0 |
-| Native spell operation IDs | 18 |
-| Compiler output IDs | 25 |
-| Native primitive factory modules | 21 |
+| Native spell operation IDs | 19 |
+| Compiler output IDs | 26 |
+| Native primitive factory modules | 22 |
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
 | Basic combat factory registration names | 49 |
-| Rules modules indexed for reuse review | 716 |
+| Rules modules indexed for reuse review | 718 |
 
 ## Native spell operation bindings
 
@@ -36,6 +36,7 @@ Source: [src/lib/rules/integration/primitiveSpellBinding.ts](../src/lib/rules/in
 - `effect.armed-check-bonus`
 - `effect.illumination`
 - `effect.next-attack-fortune`
+- `effect.weapon-rune-upgrade`
 - `healing.recurring`
 - `modifier.timed`
 - `movement.forced`
@@ -67,6 +68,7 @@ Sources: [src/lib/rules/core/primitiveCompositionCompiler.mjs](../src/lib/rules/
 | `effect.immunity-window` | No literal match at this site |
 | `effect.next-attack-fortune` | Registered |
 | `effect.remove-owning` | No literal match at this site |
+| `effect.weapon-rune-upgrade` | Registered |
 | `healing.recurring` | Registered |
 | `modifier.timed` | Registered |
 | `movement.forced` | Registered |
@@ -102,6 +104,7 @@ Source-located modules; review callers and authority before promoting integratio
 - [src/lib/rules/integration/nativePrimitiveTerrain.ts](../src/lib/rules/integration/nativePrimitiveTerrain.ts)
 - [src/lib/rules/integration/nativePrimitiveTimedDefense.ts](../src/lib/rules/integration/nativePrimitiveTimedDefense.ts)
 - [src/lib/rules/integration/nativePrimitiveTimedModifier.ts](../src/lib/rules/integration/nativePrimitiveTimedModifier.ts)
+- [src/lib/rules/integration/nativePrimitiveWeaponRuneUpgrade.ts](../src/lib/rules/integration/nativePrimitiveWeaponRuneUpgrade.ts)
 
 ## Foundry RuleRegistry
 
@@ -336,6 +339,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `effect.sustain-turn-cap` | integrated | [src/lib/rules/effects/durations.ts](../src/lib/rules/effects/durations.ts) · `advanceTurnSustainClock` | [tests/rules-effects-lifecycle.test.ts](../tests/rules-effects-lifecycle.test.ts) |
 | `effect.target-outcome-authority` | implemented | [src/lib/rules/effects/targetOutcomeEvidence.ts](../src/lib/rules/effects/targetOutcomeEvidence.ts) · `deriveTargetOutcomeState` | [tests/rules-target-outcome-evidence.test.ts](../tests/rules-target-outcome-evidence.test.ts) |
 | `effect.target-outcome-history` | implemented | [src/lib/rules/effects/targetOutcomes.ts](../src/lib/rules/effects/targetOutcomes.ts) · `settleTargetOutcomeBoundary` | [tests/rules-target-outcomes.test.ts](../tests/rules-target-outcomes.test.ts) |
+| `effect.weapon-rune-upgrade` | integrated | [src/lib/rules/integration/nativePrimitiveWeaponRuneUpgrade.ts](../src/lib/rules/integration/nativePrimitiveWeaponRuneUpgrade.ts) · `nativePrimitiveWeaponRuneUpgrade` | [tests/rules-atomic-strike.spell-greenlight.cases.ts](../tests/rules-atomic-strike.spell-greenlight.cases.ts) |
 | `entity.owned-encounter-lifetime` | implemented | [src/lib/rules/integration/ownedEncounterEntities.ts](../src/lib/rules/integration/ownedEncounterEntities.ts) · `advanceOwnedEncounterEntities` | [tests/additional-class-combat.cases.ts](../tests/additional-class-combat.cases.ts) |
 | `entity.owned-encounter-placement` | implemented | [src/lib/rules/integration/ownedEncounterEntities.ts](../src/lib/rules/integration/ownedEncounterEntities.ts) · `planOwnedEncounterEntities` | [tests/additional-class-combat.cases.ts](../tests/additional-class-combat.cases.ts) |
 | `equipment.armor-class-composition` | integrated | [src/lib/rules/resolution/armorClass.ts](../src/lib/rules/resolution/armorClass.ts) · `composeArmorClass` | [tests/rules-native-mutagen-drakeheart-staged.cases.ts](../tests/rules-native-mutagen-drakeheart-staged.cases.ts) |
@@ -380,6 +384,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `spell.cast` | defined | — | — |
 | `spell.disruption` | implemented | [src/lib/rules/integration/spellDisruption.ts](../src/lib/rules/integration/spellDisruption.ts) · `spellDisruptionRequirement` | [tests/rules-effects-checks.test.ts](../tests/rules-effects-checks.test.ts) |
 | `spell.incapacitation` | defined | — | — |
+| `spell.weapon-cast-choice` | integrated | [src/lib/compendium/primitiveSpellDisplay.ts](../src/lib/compendium/primitiveSpellDisplay.ts) · `requiresPrimitiveWeaponChoice` | [tests/rules-atomic-strike.spell-greenlight.cases.ts](../tests/rules-atomic-strike.spell-greenlight.cases.ts) |
 | `target.area` | defined | — | — |
 | `target.cover` | defined | — | — |
 | `target.flanking` | defined | — | — |
@@ -876,6 +881,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/nativePrimitiveTerrain.ts](../src/lib/rules/integration/nativePrimitiveTerrain.ts)
 - [src/lib/rules/integration/nativePrimitiveTimedDefense.ts](../src/lib/rules/integration/nativePrimitiveTimedDefense.ts)
 - [src/lib/rules/integration/nativePrimitiveTimedModifier.ts](../src/lib/rules/integration/nativePrimitiveTimedModifier.ts)
+- [src/lib/rules/integration/nativePrimitiveWeaponRuneUpgrade.ts](../src/lib/rules/integration/nativePrimitiveWeaponRuneUpgrade.ts)
 - [src/lib/rules/integration/nativeRegenerationAuthority.ts](../src/lib/rules/integration/nativeRegenerationAuthority.ts)
 - [src/lib/rules/integration/nativeResuscitate.ts](../src/lib/rules/integration/nativeResuscitate.ts)
 - [src/lib/rules/integration/nativeSaveResponses.ts](../src/lib/rules/integration/nativeSaveResponses.ts)
@@ -1031,6 +1037,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/spellChecks.ts](../src/lib/rules/integration/spellChecks.ts)
 - [src/lib/rules/integration/spellDisruption.ts](../src/lib/rules/integration/spellDisruption.ts)
 - [src/lib/rules/integration/spellGreenlight.ts](../src/lib/rules/integration/spellGreenlight.ts)
+- [src/lib/rules/integration/spellGreenlightFixtures.ts](../src/lib/rules/integration/spellGreenlightFixtures.ts)
 - [src/lib/rules/integration/spellGreenlightGrants.ts](../src/lib/rules/integration/spellGreenlightGrants.ts)
 - [src/lib/rules/integration/spellImmunity.ts](../src/lib/rules/integration/spellImmunity.ts)
 - [src/lib/rules/integration/spellRankProfiles.ts](../src/lib/rules/integration/spellRankProfiles.ts)

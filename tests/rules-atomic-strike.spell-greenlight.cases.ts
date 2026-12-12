@@ -174,3 +174,19 @@ assert.deepEqual(lance?.issues,[],JSON.stringify(lance));
  assert.ok(!fortunate.snapshot.state.find(c=>c.id===kyra.id)!.conditions.some(c=>c.name==='Sure Strike'),'the attack roll consumes Sure Strike');
  console.log('Sure Strike: native self fortune; spell attack rolls twice and consumes it.');
 }
+
+// Runic Weapon: temporary fundamental runes on the weapon the caster picks
+// (the cast choice), read by the shared Strike projection; no weapon, no cast.
+{
+ const {probeCasterSpellbook}=await import('../src/lib/rules/integration/spellbookGreenlight');
+ const {primitiveSpellRow}=await import('../src/lib/rules/integration/primitiveSpellProfile');
+ const ezren=initializeCombatants(createStarterRoster(2).filter(pc=>pc.id==='iconic-ezren'),arena,[]).filter(c=>c.side==='pc');
+ const runic=ezren.flatMap(c=>probeCasterSpellbook(c)).find(p=>p.name==='Runic Weapon');
+ assert.equal(runic?.route,'compiled-effect',JSON.stringify(runic));
+ assert.deepEqual(runic?.issues,[],JSON.stringify(runic));
+ const spell=ezren[0].spellcasters!.flatMap(sc=>sc.spells).find(s=>s.name==='Runic Weapon')!;
+ assert.equal(primitiveSpellRow(spell,ezren[0],2),undefined,'a weapon choice is required');
+ const heightened=primitiveSpellRow({...spell,rank:6},{...ezren[0],level:11},2,'any-weapon');
+ assert.deepEqual((heightened?.steps[0] as {input?:unknown})?.input,{recipient:'recipient',potency:2,striking:2,durationRounds:10,expires:'origin-turn-start'});
+ console.log('Runic Weapon: native temporary runes on the chosen wielded weapon.');
+}
