@@ -288,6 +288,13 @@ import {initializeCombatants as projectParty} from '../src/lib/rules/combat/enco
   assert.equal(proof.acVerified,true,JSON.stringify(proof));
   assert.deepEqual(proof.issues,[],JSON.stringify({str,proof}));
  }
+ // Unarmored clothing: the wearer stays unarmored, AC is unchanged and no
+ // penalty or Strength threshold applies.
+ const ezren=armorRoster(1).find(h=>h.id==='iconic-ezren')!;
+ const [clothing]=probePartyArmor(ezren,projectParty([ezren],armorArena,[]).find(c=>c.sourceCharacterId===ezren.id)!,armorArena);
+ assert.equal(clothing.name,'Explorer’s Clothing');
+ assert.equal(clothing.acVerified,true,JSON.stringify(clothing));
+ assert.deepEqual(clothing.issues,[],JSON.stringify(clothing));
  console.log('Armor: AC, Speed and check penalties verified against published Breastplate stats above and below its Strength threshold');
 }
 
