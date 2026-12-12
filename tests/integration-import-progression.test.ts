@@ -1,24 +1,15 @@
 // Independent imported progression and blueprint replay audit. Controlled fixtures, not legal builds.
 import assert from 'node:assert/strict';
-import {readFileSync,writeFileSync} from 'node:fs';
+import {archive,readPack,emitReport} from './integration-progression-source';
 import {execFileSync} from 'node:child_process';
-import {fileURLToPath} from 'node:url';
-import {loadArchive,resolveReference} from '../scripts/foundry-content-automation.mjs';
+import {resolveReference} from '../scripts/foundry-content-automation.mjs';
 import {BUILDER_CLASSES} from '../src/lib/pf2eBuilderData';
 import {parsePathbuilderJson,sliceCharacterFromBlueprint} from '../src/lib/pathbuilderParser';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import type {CombatEncounterData} from '../src/types/pf2e';
 
-const archivePath=fileURLToPath(new URL('../data/pf2e-source/',import.meta.url));
-const archive=loadArchive(archivePath); // validates all source bytes/counts
-type ArchivePack={pack:string;source:{files:{file:string}[]}};
 type SourceRecord={id:string;name:string;publication:{remaster:boolean};system:{hp:number;perception:number;savingThrows:Record<'fortitude'|'reflex'|'will',number>;description:{value:string};items?:Record<string,{uuid:string;level:number}>}};
-const readPack=(name:string):SourceRecord[]=>{
- const pack=(archive.manifest.packs as ArchivePack[]).find(p=>p.pack===name);
- assert.ok(pack,name);
- return pack.source.files.flatMap(f=>readFileSync(archivePath+f.file,'utf8').trim().split('\n').map(line=>JSON.parse(line) as SourceRecord));
-};
-const classes=readPack('classes'),features=readPack('class-features'),ancestries=readPack('ancestries');
+const classes=readPack<SourceRecord>('classes'),features=readPack<SourceRecord>('class-features'),ancestries=readPack<SourceRecord>('ancestries');
 const human=ancestries.find(r=>r.id==='ancestries:IiG7DgeLWYrSNXuX');
 assert.ok(human&&human.name==='Human');
 assert.equal(human.system.hp,8);
@@ -110,5 +101,4 @@ for(const cls of BUILDER_CLASSES){
  assert.ok(rank(capped,'perception')<=2,cls.name+' explicit cap');opaqueChecks++;
 }
 const report={schemaVersion:1,revision:archive.manifest.revision,commit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),scope:'Controlled minimal level-five Pathbuilder-shaped exports with source-backed rank caps, direct imports, down/up blueprint replay, native encounter initialization and opaque full-level rank preservation. No subclass completeness or legal-build certification.',summary:{imports,reslices,projections,roundTrips,skipped,opaqueChecks,rankChecks:rows.length,discrepancies:rows.filter(r=>r.status==='review').length},probes:rows,discrepancies:rows.filter(r=>r.status==='review')};
-if(process.argv[2])writeFileSync(process.argv[2],JSON.stringify(report,null,2)+'\n',{flag:'wx'});
-console.log(JSON.stringify(report,null,2));
+emitReport('import-statistics.json',report);

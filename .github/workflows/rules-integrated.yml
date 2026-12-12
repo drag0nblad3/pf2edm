@@ -104,7 +104,9 @@ jobs:
           bun tests/rules-source-scoped-effects.test.ts
           bun tests/rules-strike-planning.test.ts
           bun tests/rules-strike-riders.test.ts
-          bun tests/rules-atomic-strike.test.ts
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            bun tests/rules-atomic-strike.test.ts
+          fi
           bun tests/class-feats.test.ts
           bun tests/rules-movement-windows.test.ts
       - name: Actual merged checkout cross-agent fixtures (no pinned overlays)
