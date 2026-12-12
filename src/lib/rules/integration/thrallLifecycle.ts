@@ -15,6 +15,8 @@ import {combatActionRestrictions} from './combatConditionProjection';
 import {isRecord} from '../core/predicates';
 import {LIFE_TAP} from './elapsedConditions';
 export {LIFE_TAP} from './elapsedConditions';
+import {BLOOD_INFUSION} from '../effects/damageImmunitySuppression';
+export {BLOOD_INFUSION} from '../effects/damageImmunitySuppression';
 
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 const grave='class-features:oa47wZGEpPlVwPVz';
@@ -238,7 +240,7 @@ export const thrallChoiceAttacks=(c:ThrallChoice)=>'strikeTargetId' in c||'place
 const square=(v:unknown):v is {x:number;y:number}=>isRecord(v)&&Number.isSafeInteger(v.x)&&Number.isSafeInteger(v.y);
 export function readThrallChoice(id:string,raw:unknown):ThrallChoice|undefined{
  if(!isRecord(raw))return;
- if(id===DEAD_WEIGHT&&typeof raw.sacrificeThrallId==='string'&&typeof raw.saveTargetId==='string'&&Object.keys(raw).length===2)return {sacrificeThrallId:raw.sacrificeThrallId,saveTargetId:raw.saveTargetId};
+ if((id===DEAD_WEIGHT||id===BLOOD_INFUSION)&&typeof raw.sacrificeThrallId==='string'&&typeof raw.saveTargetId==='string'&&Object.keys(raw).length===2)return {sacrificeThrallId:raw.sacrificeThrallId,saveTargetId:raw.saveTargetId};
  if(id===LIFE_TAP&&typeof raw.sacrificeThrallId==='string'&&typeof raw.saveTargetId==='string'&&typeof raw.healTargetId==='string'&&Object.keys(raw).length===3)return {sacrificeThrallId:raw.sacrificeThrallId,saveTargetId:raw.saveTargetId,healTargetId:raw.healTargetId};
  if(id===NECROTIC_BOMB&&typeof raw.sacrificeThrallId==='string'){
   if(Object.keys(raw).length===1)return {sacrificeThrallId:raw.sacrificeThrallId};

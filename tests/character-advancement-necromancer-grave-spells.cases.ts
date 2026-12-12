@@ -1,9 +1,11 @@
+import {bloodInfusionActive,projectDamageImmunities} from '../src/lib/rules/effects/damageImmunitySuppression';
+import {damageTypeImmunity,resolveDamagePackets} from '../src/lib/damagePackets';
 import assert from 'node:assert/strict';
 import type {CharacterBuilderDraft} from '../src/lib/characterBuilderDraft';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
 import {CREATE_THRALL,advanceLiveThralls,liveThrallCheckpointIssue,thrallProfile,ownsCommandThrall} from '../src/lib/rules/integration/thrallLifecycle';
-import {COMMAND_THRALL,THRALL_CHARGE,CONSUME_THRALL,DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR,LIFE_TAP,thrallActionRequest,thrallCombatProjection} from '../src/lib/rules/integration/thrallCommands';
+import {COMMAND_THRALL,THRALL_CHARGE,CONSUME_THRALL,DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR,LIFE_TAP,BLOOD_INFUSION,thrallActionRequest,thrallCombatProjection} from '../src/lib/rules/integration/thrallCommands';
 import {initialCombatantSnapshot,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 import {advanceElapsedConditions} from '../src/lib/rules/integration/elapsedConditions';
 import {settledEncounterVitality} from '../src/lib/rules/integration/sessionVitality';
@@ -18,6 +20,41 @@ function withNecromancerChoices(draft:CharacterBuilderDraft,method:'Reaper'|'Pup
  assert.ok(thrallProfile(owner));assert.ok(ownsCommandThrall(owner));
  const encounter={id:'live-thralls',gridWidth:8,gridHeight:8,ambientLight:'bright'} as CombatEncounterData;
  const tileMap=new Map(),strike={encounter,tileMap,turnOwnerId:owner.id,round:1,lightSources:[],darknessZones:[]},g={encounter,tileMap,strike};
+ // Blood Infusion: ordinary rank scaling, all four degrees, actual ownership,
+ // immunity suppression applies before persistent admission and ends at the clock.
+ for(const level of [1,4]){
+  const blood=buildCharacterSheetFromDraft(withNecromancerChoices(createRecommendedDraft('Necromancer',level),'Puppeteer','Blood'));
+  const actor:Combatant={...owner,level,feats:blood.feats,focusSpells:blood.focusSpells,spellcasters:blood.spellcasters,focusPointsCurrent:1};
+  const dc=blood.spellcasters.find(c=>c.tradition==='occult')!.spellDC,rank=Math.ceil(level/2);
+  const foe:Combatant={...owner,id:'blood-target',side:'enemy',className:undefined,feats:[],focusSpells:[],x:3,y:0,traits:['undead'],immunities:['bleed','poison'],saves:{fortitude:dc-10,reflex:0,will:0}};
+  const bg={...g,strike:{...strike,nowSeconds:1000}};
+  const placed=dispatchCombatAction(initialCombatantSnapshot([actor,foe]),thrallActionRequest('blood-create',actor.id,CREATE_THRALL,{placements:[{x:1,y:0,size:'Small'},{x:0,y:1,size:'Medium'}]}),0,bg,{next:()=>{throw Error('Placement does not roll');}}).snapshot;
+  assert.equal(placed.receipts.at(-1)?.status,'completed');
+  for(const [natural,formula] of [[20,undefined],[10,String(rank)],[5,rank+'d6'],[1,2*rank+'d6']] as const){
+   const req=thrallActionRequest('blood-'+natural,actor.id,BLOOD_INFUSION,{sacrificeThrallId:placed.state[0].thralls![0].id,saveTargetId:foe.id});
+   let draws=0;
+   const result=dispatchCombatAction(placed,req,placed.revision,bg,{next:()=>{draws++;return (natural-.5)/20;}});
+   assert.equal(result.snapshot.receipts.at(-1)?.status,'completed',JSON.stringify(result.route));
+   const [caster,target]=result.snapshot.state;
+   assert.equal(draws,1);assert.equal(caster.actionsRemaining,0);assert.equal(caster.focusPointsCurrent,0);assert.equal(caster.thralls?.length,1);
+   assert.equal(target.currentHp,foe.currentHp);assert.deepEqual(target.immunities,['bleed','poison']);
+   assert.equal(target.conditions.find(c=>c.name==='Persistent Damage')?.damageFormula,formula);
+   assert.equal(bloodInfusionActive(target.conditions),!!formula);
+   assert.equal(damageTypeImmunity(target,'bleed'),formula?undefined:'bleed');
+   assert.equal(damageTypeImmunity(target,'poison'),'poison');
+   assert.equal(resolveDamagePackets(target,[{type:'bleed',amount:3}]).total,formula?3:0);
+   if(formula){
+    const persisted=settledEncounterVitality(target).conditions;
+    assert.ok(bloodInfusionActive(advanceElapsedConditions(persisted,1059)));
+    const expired={...target,conditions:advanceElapsedConditions(target.conditions,1060)};
+    assert.equal(damageTypeImmunity(expired,'bleed'),'bleed');
+    assert.equal(resolveDamagePackets(expired,[{type:'bleed',amount:3}]).total,0);
+    assert.deepEqual(projectDamageImmunities(['all-damage','bleed','poison'],target.conditions),['all-damage','poison']);
+   }
+  }
+  const denied=dispatchCombatAction(placed,thrallActionRequest('blood-no-clock',actor.id,BLOOD_INFUSION,{sacrificeThrallId:placed.state[0].thralls![0].id,saveTargetId:foe.id}),placed.revision,g,{next:()=>{throw Error('Missing clock must not roll');}}).snapshot;
+  assert.equal(denied.revision,placed.revision);
+ }
  // Dead Weight at levels 1 and 4: actual Flesh grant, exact secondary
  // target, four degree outcomes, one Focus/two actions, one destruction.
  for(const level of [1,4]){
