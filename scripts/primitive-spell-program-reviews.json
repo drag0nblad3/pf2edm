@@ -2813,6 +2813,81 @@
         ],
         "criticalSuccess": []
       }
+    },
+    {
+      "sourceId": "spells:6JDq5d8w11ZuH4Ta",
+      "sourceFingerprint": "470ce89ba155ed6bbe99d39ec35cdd3c71bfaffcb48bdee6a87cccbb6d3d8260",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "melee"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "HqbsaaKK9VuJQikb"
+          ],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "sourceId": "EkseFYaWK1NrFxVw",
+              "multiplier": 1
+            }
+          ],
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "using": "persistent-grant",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                "name": "Enfeebled",
+                "value": 1,
+                "lifetimeBinding": {
+                  "kind": "prior-persistent",
+                  "damageType": "poison"
+                }
+              }
+            }
+          ]
+        },
+        "criticalSuccess": {
+          "packets": [
+            "HqbsaaKK9VuJQikb"
+          ],
+          "multiplier": 2,
+          "persistent": [
+            {
+              "sourceId": "EkseFYaWK1NrFxVw",
+              "multiplier": 2
+            }
+          ],
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "using": "persistent-grant",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                "name": "Enfeebled",
+                "value": 1,
+                "lifetimeBinding": {
+                  "kind": "prior-persistent",
+                  "damageType": "poison"
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   ]
 }
