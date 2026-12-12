@@ -34,7 +34,10 @@ export function attuneArchetypeApparition(owner:ApparitionOwner,daily:DailyResou
 type Lore=CharacterSheet['lores'][number];
 /** Project a floor only while the exact bonded apparition is attuned.
  * Never persist or use this temporary rank for character advancement. */
-export function archetypeApparitionLores(owner:ApparitionOwner,lores:readonly Lore[],intelligence:number|undefined):Lore[]{
+type PartialLore=Omit<Lore,'profRank'>&{profRank?:ProficiencyRank};
+export function archetypeApparitionLores(owner:ApparitionOwner,lores:readonly Lore[],intelligence:number|undefined):Lore[];
+export function archetypeApparitionLores(owner:ApparitionOwner,lores:readonly PartialLore[],intelligence:number|undefined):PartialLore[];
+export function archetypeApparitionLores(owner:ApparitionOwner,lores:readonly PartialLore[],intelligence:number|undefined):PartialLore[]{
  const record=bondedApparition(owner);
  const result=lores.map(l=>({...l}));
  if(!record||owner.daily?.archetypeApparitionAttunedId!==record.id||!Number.isSafeInteger(intelligence))return result;
@@ -44,7 +47,7 @@ export function archetypeApparitionLores(owner:ApparitionOwner,lores:readonly Lo
   if(hits.length>1)continue;
   const old=hits[0];
   if(!old)result.push({name,profRank:floor,modifier:intelligence!+owner.level+floor});
-  else if(old.profRank<floor){old.modifier+=floor-old.profRank+(old.profRank===0?owner.level:0);old.profRank=floor;}
+  else if(old.profRank!==undefined&&old.profRank<floor){old.modifier+=floor-old.profRank+(old.profRank===0?owner.level:0);old.profRank=floor;}
  }
  return result;
 }
