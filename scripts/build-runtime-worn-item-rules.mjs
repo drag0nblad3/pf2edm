@@ -24,6 +24,10 @@ const reviewed={
 };
 // Exact contextual clauses. Scope is a reviewed runtime action/sense token, not a general skill bonus.
 const scopedReviewed={
+  "equipment:4qr2tS58bBYxQvAz": [{"index":0,"actions":["craft"],"source":{"key":"FlatModifier","predicate":["action:craft"],"selector":"crafting","type":"item","value":1}}],
+  "equipment:upwbVWWYP6QED8wC": [{"index":0,"actions":["craft"],"source":{"key":"FlatModifier","predicate":["action:craft"],"selector":"crafting","type":"item","value":1}}],
+  "equipment:um6HjOHNXNux6WQu": [{"index":0,"actions":["subsist","sense-direction"],"source":{"key":"FlatModifier","predicate":[{"or":["action:subsist","action:sense-direction"]}],"selector":"survival","type":"item","value":1}}],
+  "equipment:vcq8mSC6518uTTAi": [{"index":0,"actions":["climb","force-open","high-jump","long-jump"],"source":{"key":"FlatModifier","predicate":[{"or":["action:climb","action:force-open","action:high-jump","action:long-jump"]}],"selector":"athletics","type":"item","value":1}}],
   "equipment:RF12ziGVG9YKGaqU": [{"index":0,"actions":["lie"],"source":{"key":"FlatModifier","label":"Secret-Keeper's Mask","predicate":["action:lie"],"selector":"deception","type":"item","value":1}}],
   "equipment:gScuJzOR6B0D5sHV": [{"index":0,"actions":["lie"],"source":{"key":"FlatModifier","label":"Secret-Keeper's Mask","predicate":["action:lie"],"selector":"deception","type":"item","value":1}}],
   "equipment:lrqWKtJrjb55iHtw": [{"index":0,"actions":["demoralize"],"source":{"key":"FlatModifier","predicate":["action:demoralize"],"selector":["intimidation"],"type":"item","value":1}}],

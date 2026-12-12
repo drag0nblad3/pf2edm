@@ -287,6 +287,26 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:4qr2tS58bBYxQvAz",
+      "name": "Aeon Stone (Repairing)",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder #213: Thirst for Blood",
+      "file": "equipment/aeon-stones/aeon-stone-repairing.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "crafting",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "craft"
+          ]
+        }
+      ],
+      "unhandled": 0
+    },
+    {
       "id": "equipment:4v850xbHgUdlvamn",
       "name": "Crown of Witchcraft (Greater)",
       "usage": "wornheadwear",
@@ -3158,6 +3178,47 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:um6HjOHNXNux6WQu",
+      "name": "Emperor's Peak Quartz Bracelet",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens Shining Kingdoms",
+      "file": "equipment/emperors-peak-quartz-bracelet.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "survival",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "subsist",
+            "sense-direction"
+          ]
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:upwbVWWYP6QED8wC",
+      "name": "Aeon Stone (Formulating)",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder #213: Thirst for Blood",
+      "file": "equipment/aeon-stones/aeon-stone-formulating.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "crafting",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "craft"
+          ]
+        }
+      ],
+      "unhandled": 0
+    },
+    {
       "id": "equipment:urneQVi0N613KnwP",
       "name": "Coronet of Stars",
       "usage": "wornheadwear",
@@ -3217,6 +3278,29 @@
           "index": 0,
           "selector": "intimidation",
           "value": 1
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:vcq8mSC6518uTTAi",
+      "name": "Magical Medal (Gorilla's Might)",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder Battlecry!",
+      "file": "equipment/magical-medal-gorillas-might.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "athletics",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "climb",
+            "force-open",
+            "high-jump",
+            "long-jump"
+          ]
         }
       ],
       "unhandled": 0
