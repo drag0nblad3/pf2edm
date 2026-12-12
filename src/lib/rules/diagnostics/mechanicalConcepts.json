@@ -1956,5 +1956,33 @@
       "src/lib/rules/integration/nativePrimitiveSpellAttack.ts: spell attack rolls twice, ignores circumstance penalties, offers no Hero Point reroll and consumes the grant",
       "src/lib/rules/integration/strikeCheck.ts + strikeChanges.ts: Strike fortune, flat-check bypass and consumption"
     ]
+  },
+  {
+    "id": "effect.weapon-rune-upgrade",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveWeaponRuneUpgrade.ts",
+      "symbol": "nativePrimitiveWeaponRuneUpgrade"
+    },
+    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/primitiveSpellBinding.ts: registered as effect.weapon-rune-upgrade; the chosen weapon id comes from the cast choice",
+      "scripts/primitive-spell-grouped.mjs: weaponRuneProgramRow compiles Runic Weapon tiers from its published heightened text",
+      "src/lib/rules/integration/combatReadProjection.ts: Strikes read the upgraded potency and damage dice (effectiveRunicWeapon)",
+      "src/components/executeLegacyBoardSpell.ts: the board's weapon pick is the native cast choice"
+    ]
+  },
+  {
+    "id": "spell.weapon-cast-choice",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/compendium/primitiveSpellDisplay.ts",
+      "symbol": "requiresPrimitiveWeaponChoice"
+    },
+    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/primitiveSpellProfile.ts: chosenWeaponId from programChoice; no choice, no program",
+      "src/lib/rules/integration/spellCastResources.ts: planCastExecution requires the weapon choice"
+    ]
   }
 ]
