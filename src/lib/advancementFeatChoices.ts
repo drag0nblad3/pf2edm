@@ -10,6 +10,7 @@ import { classAdvancementEntitlements, type ClassAdvancementEntitlements } from 
 import { fitsRestrictedSkill, isSkillSlotFeat, skillFeatSlots } from './generalFeatSlots';
 import { listCompendiumFeats, normalizeRulesName, lookupArchivedFeatMechanics, type CompendiumFeat } from './pf2eRulesCompendium';
 import { classifyImportedFeat } from './pf2eCompendium';
+import {applyHigherAncestryBonusAcquisition} from './higherAncestryBonusGrants';
 import { ownedMaximumHpDelta } from './rules/imports/ownedVitalityRuntime';
 import { advancementParameterKind, advancementParameterOptions, validateAdvancementParameter, applyAdvancementParameter } from './advancementFeatParameters';
 import { checkFeatEligibility, contextFromCharacter, featKind, canonicalFeatName } from './rulesFilter';
@@ -221,6 +222,7 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
       if(!character.feats.some(f=>f.publishedFeatSourceId===childGrant.id))
         acquiredCharacter={...acquiredCharacter,feats:[...acquiredCharacter.feats,{...child,slot:'Granted by '+feat.n}]};
     }
+    acquiredCharacter=applyHigherAncestryBonusAcquisition(acquiredCharacter,record);
     const initial=parameter?applyAdvancementParameter(acquiredCharacter,feat,record):applyOwnedDedicationSkillFloors(acquiredCharacter);
     const weaponProjected=initial&&applyArchetypeWeaponAcquisition(character,initial,feat);
     const fistProjected=weaponProjected&&applyMartialArtistAcquisition(character,weaponProjected,feat);
