@@ -144,6 +144,15 @@ import {allowsLegacyGroundMovement,planGroundMovement} from '../src/lib/rules/in
  const full=move(legendary,5,()=>{throw Error('Acquired climb Speed rolled');});
  assert.equal(full.state[0].x,5);assert.equal(full.state[0].actionsRemaining,2);
  assert.equal(full.receipts[0].events.filter(e=>e.data.kind==='movement-skill').length,0);
+ const climbingAnimal:Combatant={...novice,level:1,sourceCharacterId:'hero',playerAncestry:'Awakened Animal',playerHeritage:'Climbing Animal'};
+ assert.equal(move(climbingAnimal,4,()=>{throw Error('Heritage Climb Speed rolled');}).state[0].x,4);
+ const stickytoe:Combatant={...novice,level:5,sourceCharacterId:'hero',playerAncestry:'Tripkee',playerHeritage:'Stickytoe Tripkee',feats:[{...classifyImportedFeat('Prodigious Climber','Ancestry',5),slot:'Ancestry Feat 5'}]};
+ assert.equal(move(stickytoe,4,()=>{throw Error('Feat Climb Speed rolled');}).state[0].x,4);
+ const descending={...climbingAnimal,zFt:15};
+ const descentGeometry={...g,tileMap:buildTileMap([{x:0,y:0,terrain:'open',elevationFt:15}])};
+ const descent=dispatchCombatAction(initialCombatantSnapshot([descending]),moveRequest('ancestry-descent',descending.id,'climb',1,0),0,descentGeometry,{next:()=>{throw Error('Controlled descent rolled');}}).snapshot;
+ assert.equal(descent.state[0].x,1);
+ assert.equal(descent.state[0].currentHp,20);
 }
 
 import {bindTemporaryTerrain,grantCombatTerrain} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
@@ -214,6 +223,14 @@ import {computeReachableCells as swimReachable} from '../src/lib/rules/combat/re
  assert.equal(move(legendary,6).state[0].x,6);
  assert.equal(swimReachable({...actor,side:'enemy'},g.encounter,tiles,[],'swim').size,0);
  assert.equal(swimReachable({...actor,x:7},g.encounter,tiles,[],'swim').size,0);
+ // Same movement route, now with a published ancestry or heritage speed.
+ const aquatic:Combatant={...actor,level:1,sourceCharacterId:'hero',playerAncestry:'Merfolk',playerHeritage:'Sailfish Merfolk',speedFt:5,skillRanks:{athletics:2}};
+ assert.equal(move(aquatic,6).state[0].x,6);
+ assert.equal(move(aquatic,6).state[0].actionsRemaining,2);
+ const wetlander:Combatant={...actor,level:5,sourceCharacterId:'hero',playerAncestry:'Lizardfolk',playerHeritage:'Wetlander Lizardfolk',feats:[{...classifyImportedFeat('Swift Swimmer','Ancestry',5),slot:'Ancestry Feat 5'}]};
+ assert.equal(move(wetlander,5).state[0].x,5);
+ assert.equal(swimReachable({...wetlander,feats:[]},g.encounter,tiles,[wetlander],'swim').has('4,0'),false);
+
 }
 
  // Kip Up uses the existing condition transition with an owned free action.

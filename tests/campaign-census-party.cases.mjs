@@ -49,6 +49,19 @@ test('defense probes bind exact acquired reactions and shields without name-only
  assert.ok(additional.every(e=>e.status==='manual'));
 });
 
+test('a class feature is credited through the class progression path that granted the probed reaction',()=>{
+ const pc={id:'p',name:'Hero',level:2,feats:[{id:'fighter-shield-block',publishedFeatSourceId:'class-features:block',name:'Shield Block',category:'Feature'}],weapons:[],spellcasters:[]};
+ const archiveSources=[{id:'class-features:block',name:'Shield Block',type:'feat',pack:'class-features',system:{rules:[{key:'GrantItem',uuid:'Compendium.pf2e.feats-srd.Item.Shield Block'}]}}];
+ const base={sessions:[{sessionNumber:1,nodes:{}}],playerReport:{rows:[],sourceCommit:'rev',archiveRevision:'archive'},enemyAudit:{roots:[],placements:[],findings:[]},revision:'rev',archiveSources};
+ const reaction={sourceId:'feats:block',grantPath:['classes:fighter','class-features:block','feats:block'],route:'reaction:shield-block',issues:[]};
+ const run=(reactions,sources=archiveSources)=>buildCampaignCensus({...base,archiveSources:sources,parties:[{session:1,level:2,characters:[pc],defenseProbes:{p:{reactions}}}]}).entries.find(e=>e.sourceId==='class-features:block');
+ assert.equal(run([reaction]).status,'automated');
+ assert.equal(run([{...reaction,grantPath:undefined}]).status,'manual');
+ assert.equal(run([{...reaction,issues:['bind:failed']}]).status,'manual');
+ // Rules other than the grant itself still block.
+ assert.notEqual(run([reaction],[{...archiveSources[0],system:{rules:[{key:'GrantItem'},{key:'FlatModifier'}]}}]).status,'automated');
+});
+
 test('owned sequential activity evidence is isolated by source and cannot bypass extra rules',()=>{
  const pc={id:'p',name:'Hero',level:2,feats:[{id:'feats:charge',name:'Sudden Charge'},{id:'feats:other',name:'Sudden Charge'}]};
  const archiveSources=pc.feats.map(f=>({...f,pack:'feats',type:'feat',system:{rules:[]}}));

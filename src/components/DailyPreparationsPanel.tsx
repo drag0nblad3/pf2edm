@@ -1,6 +1,9 @@
+import {archetypeRankOneGrants} from '../lib/rules/spellcasting/archetypeRankOneGrants';
+import {ownedArchetypeGrant} from '../lib/rules/imports/archetypeGrants';
 import {commanderSquadmates as legacyCommanderSquadmates,toggleCommanderSquadmate} from '../lib/commanderTactics';
 import {offensiveBoostDailyWeapons} from '../lib/rules/integration/inventorOffensiveBoost';
 import {ownsSkinIkon} from '../lib/rules/imports/scopedClassRules';
+import {apparitionAccessSpells} from '../lib/rules/spellcasting/archetypeAnimist';
 import {archetypeCasterEntitlement,toggleArchetypeSignature,toggleArchetypePreparedCantrip} from '../lib/rules/spellcasting/archetypeSlots';
 import {ArchetypeSpellAcquisitionPanel} from './ArchetypeSpellAcquisitionPanel';
 import {DailyPreparationResources} from './DailyPreparationResources';
@@ -189,6 +192,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
   const owned = ownedStaves(pc);
   const commander = isCommander(pc);
   const daily = draft.daily ?? {};
+  const quickStudy = mode==='daily' && ownedArchetypeGrant({...pc,side:'pc'},'quickStudy');
   const hasOracularWarning = draft.feats.some((f) => f.name.trim().toLowerCase() === 'oracular warning');
   const alchemyPc = { ...pc, feats: draft.feats, daily };
   const alchemyLimit = advancedAlchemyLimit(pc.attributes?.int ?? 0, draft.feats.map((f) => f.name));
@@ -202,7 +206,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
       return mode === 'daily' ? { ...d, advancedAlchemyPlan: plan, advancedAlchemy: plan } : { ...d, advancedAlchemyPlan: plan };
     });
   const hasAnything =
-    opts.preparedCasters.length + opts.spontaneousCasters.length + opts.featChoices.length > 0 ||
+    !!quickStudy || opts.preparedCasters.length + opts.spontaneousCasters.length + opts.featChoices.length > 0 ||
     opts.familiarIndex >= 0 ||
     staffCharges > 0 ||
     owned.length > 0 ||
@@ -479,6 +483,12 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                 {editingSlot && editingSlot.pcId === pc.id && editingSlot.casterIndex === ci && editingSlot.rank === rank && (
                   fullList ? (
                     <div className="space-y-2">
+                      {archetypeRankOneGrants({...pc,feats:draft.feats},sc).filter(g=>g.rank<=rank).map(g=>
+                        <button type="button" key={g.id} className="rounded border border-[#D4A24C]/40 px-2 py-1 text-xs text-[#E5B85C]"
+                          onClick={()=>{setSlot(editingSlot,g.name);setEditingSlot(null);}}>Deity · {g.name} (rank {g.rank})</button>)}
+                      {apparitionAccessSpells({...pc,feats:draft.feats},sc).filter(g=>g.rank>0&&g.rank<=rank).map(g=>
+                        <button type="button" key={g.id} className="rounded border border-[#D4A24C]/40 px-2 py-1 text-xs text-[#E5B85C]"
+                          onClick={()=>{setSlot(editingSlot,g.name);setEditingSlot(null);}}>Apparition · {g.name} (rank {g.rank})</button>)}
                       {sc.fontAcquisition&&<div className="flex flex-wrap gap-1">
                         {clericDeitySpells(sc.fontAcquisition.deityId).filter(g=>g.rank<=rank&&approvedClericPreparation(sc,g.name,rank)).map(g=>
                           <button type="button" key={g.name} className="rounded border border-[#D4A24C]/40 px-2 py-1 text-xs text-[#E5B85C]"
@@ -609,6 +619,10 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
         );
       })}
 
+      {quickStudy && <label className="block text-sm">Quick Study · Choose a subject encountered yesterday or prepared before.
+        <input className="block w-full rounded bg-black/30 p-2" maxLength={70} placeholder="Subject, e.g. Sailing"
+          value={daily.quickStudyLore??''} onChange={event=>{const subject=event.target.value; updateDaily(d=>({...d,quickStudyLore:subject}));}}/>
+      </label>}
       <DailyPreparationResources {...{opts,draft,pc,characters,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio,toggleSquadmate:(id:string)=>updateDaily(d=>toggleCommanderSquadmate(pc,characters,d,id))}} onAnimistPrimary={id=>setDrafts(prev=>({...prev,[pc.id]:{...prev[pc.id],animistPrimaryId:id}}))}/>
 
       {/* Daily feat choices */}

@@ -51,6 +51,59 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:0PPQl3TEr1yNhhN6",
+      "name": "Persona Mask (Greater)",
+      "usage": "wornmask",
+      "invested": true,
+      "publication": "Pathfinder GM Core",
+      "file": "equipment/persona-mask-greater.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "performance",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "perform:acting",
+            "perform:orating",
+            "perform:comedy",
+            "perform:singing"
+          ]
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:0T7JuFupBTfDBiHv",
+      "name": "Boots of Free Running (Lesser)",
+      "usage": "wornshoes",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens Firebrands",
+      "file": "equipment/boots-of-free-running-lesser.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "acrobatics",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "balance"
+          ]
+        },
+        {
+          "index": 0,
+          "selector": "athletics",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "high-jump",
+            "long-jump"
+          ]
+        }
+      ],
+      "unhandled": 0
+    },
+    {
       "id": "equipment:1AFLQuqBFqGjIfZ2",
       "name": "Sailor's Collar",
       "usage": "worn",
@@ -94,6 +147,35 @@
           "index": 0,
           "selector": "deception",
           "value": 1
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:27huDHK9waL4V3jA",
+      "name": "Illusionist's Hat",
+      "usage": "wornheadwear",
+      "invested": true,
+      "publication": "Pathfinder #224: Bastion of Blasphemies",
+      "file": "equipment/illusionists-hat.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "deception",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "create-a-diversion"
+          ]
+        },
+        {
+          "index": 1,
+          "selector": "thievery",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "palm-an-object"
+          ]
         }
       ],
       "unhandled": 0
@@ -145,6 +227,27 @@
         }
       ],
       "unhandled": 0
+    },
+    {
+      "id": "equipment:31knfVD7lEd8BPrQ",
+      "name": "Boots of Bounding (Greater)",
+      "usage": "wornshoes",
+      "invested": true,
+      "publication": "Pathfinder GM Core",
+      "file": "equipment/boots-of-bounding-greater.json",
+      "modifiers": [
+        {
+          "index": 1,
+          "selector": "athletics",
+          "value": 3,
+          "type": "item",
+          "actions": [
+            "high-jump",
+            "long-jump"
+          ]
+        }
+      ],
+      "unhandled": 1
     },
     {
       "id": "equipment:38O6OrDAFq8K6buR",
@@ -252,6 +355,26 @@
           "index": 0,
           "selector": "society",
           "value": 1
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:4qr2tS58bBYxQvAz",
+      "name": "Aeon Stone (Repairing)",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder #213: Thirst for Blood",
+      "file": "equipment/aeon-stones/aeon-stone-repairing.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "crafting",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "craft"
+          ]
         }
       ],
       "unhandled": 0
@@ -465,6 +588,24 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:85lwgBrZh0cB3PX4",
+      "name": "Day Goggles",
+      "usage": "worneyepiece",
+      "invested": false,
+      "publication": "Pathfinder Guns & Gears",
+      "file": "equipment/day-goggles.json",
+      "modifiers": [
+        {
+          "index": 1,
+          "selector": "perception",
+          "value": -2,
+          "type": "item",
+          "visual": true
+        }
+      ],
+      "unhandled": 1
+    },
+    {
       "id": "equipment:8E7qXnNOSm51UwsG",
       "name": "Miter of Communion",
       "usage": "wornheadwear",
@@ -556,6 +697,29 @@
           "index": 0,
           "selector": "acrobatics",
           "value": 3
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:AMOs47C4WiVY5IW3",
+      "name": "Necklace of Allure",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder GM Core",
+      "file": "equipment/necklace-of-allure.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "diplomacy",
+          "value": 2,
+          "type": "item"
+        },
+        {
+          "index": 0,
+          "selector": "deception",
+          "value": 2,
+          "type": "item"
         }
       ],
       "unhandled": 0
@@ -939,6 +1103,27 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:HHxX5hA2RK7yI483",
+      "name": "Razmiri Mask (Gold)",
+      "usage": "wornmask",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens Divine Mysteries",
+      "file": "equipment/razmiri-mask-gold.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "deception",
+          "value": 3,
+          "type": "item",
+          "actions": [
+            "lie",
+            "feint"
+          ]
+        }
+      ],
+      "unhandled": 0
+    },
+    {
       "id": "equipment:HYnwTFuLsFSsUAMG",
       "name": "Splendid Skull Mask",
       "usage": "wornmask",
@@ -985,6 +1170,23 @@
         }
       ],
       "unhandled": 0
+    },
+    {
+      "id": "equipment:Hrz5Uv7wG4UZCR4F",
+      "name": "Admiral's Bicorne",
+      "usage": "wornheadwear",
+      "invested": true,
+      "publication": "Pathfinder Battlecry!",
+      "file": "equipment/admirals-bicorne.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "intimidation",
+          "value": 2,
+          "type": "item"
+        }
+      ],
+      "unhandled": 1
     },
     {
       "id": "equipment:I0XiBnHFCXi64XiD",
@@ -1051,6 +1253,48 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:Im9gFhIGtTxRJkS2",
+      "name": "Razmiri Mask (Porcelain)",
+      "usage": "wornmask",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens Divine Mysteries",
+      "file": "equipment/razmiri-mask-porcelain.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "deception",
+          "value": 4,
+          "type": "item",
+          "actions": [
+            "lie",
+            "feint"
+          ]
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:IwDKK7t6yz0Q8I62",
+      "name": "Medic's Armband (Greater)",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder Battlecry!",
+      "file": "equipment/medics-armband-greater.json",
+      "modifiers": [
+        {
+          "index": 1,
+          "selector": "medicine",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "administer-first-aid",
+            "treat-wounds"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
       "id": "equipment:J5MqY1P3JWrezcQX",
       "name": "Primeval Mistletoe",
       "usage": "worn",
@@ -1115,6 +1359,42 @@
       "unhandled": 1
     },
     {
+      "id": "equipment:K7VHhUamFz3kTnm5",
+      "name": "Obsidian Goggles",
+      "usage": "worneyepiece",
+      "invested": true,
+      "publication": "Pathfinder GM Core",
+      "file": "equipment/obsidian-goggles.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "perception",
+          "value": 1,
+          "type": "item",
+          "visual": true
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:KFWi1lxXJi46VDmz",
+      "name": "Mirror Goggles (Moderate)",
+      "usage": "worneyepiece",
+      "invested": true,
+      "publication": "Pathfinder Treasure Vault (Remastered)",
+      "file": "equipment/mirror-goggles-moderate.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "perception",
+          "value": 2,
+          "type": "item",
+          "visual": true
+        }
+      ],
+      "unhandled": 0
+    },
+    {
       "id": "equipment:KFfM3Y8SbhdxpbQI",
       "name": "Robe of Eyes",
       "usage": "worngarment",
@@ -1126,6 +1406,58 @@
           "index": 0,
           "selector": "perception",
           "value": 3
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:KJoSUpK6kqLXi4K6",
+      "name": "Boots of the Blight",
+      "usage": "wornshoes",
+      "invested": true,
+      "publication": "Pathfinder #210: Whispers in the Dirt",
+      "file": "equipment/boots-of-the-blight.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "athletics",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "climb",
+            "swim"
+          ]
+        },
+        {
+          "index": 0,
+          "selector": "acrobatics",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "balance"
+          ]
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:KQxSa2AihDXJewBG",
+      "name": "Kinetic Wraps of Strength",
+      "usage": "worngloves",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens High Seas",
+      "file": "equipment/kinetic-wraps-of-strength.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "athletics",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "force-open",
+            "reposition",
+            "shove"
+          ]
         }
       ],
       "unhandled": 0
@@ -1145,6 +1477,23 @@
         }
       ],
       "unhandled": 0
+    },
+    {
+      "id": "equipment:KpXVjLp5JroHDz4v",
+      "name": "Mariner’s Mien (Lesser)",
+      "usage": "wornmask",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens High Seas",
+      "file": "equipment/mariners-mien-lesser.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "survival",
+          "value": 1,
+          "type": "item"
+        }
+      ],
+      "unhandled": 1
     },
     {
       "id": "equipment:Ku14uJEbwXi0XqD9",
@@ -1227,6 +1576,27 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:LuW0KcoGUJ49dFCJ",
+      "name": "Kinburi's Sandals of Bounding",
+      "usage": "wornshoes",
+      "invested": true,
+      "publication": "Pathfinder Season of Ghosts Hardcover Compilation",
+      "file": "equipment/kinburis-sandals-of-bounding.json",
+      "modifiers": [
+        {
+          "index": 1,
+          "selector": "athletics",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "high-jump",
+            "long-jump"
+          ]
+        }
+      ],
+      "unhandled": 2
+    },
+    {
       "id": "equipment:M7c4uXraP05HYNXs",
       "name": "Shining Symbol (Greater)",
       "usage": "worn",
@@ -1241,6 +1611,26 @@
         }
       ],
       "unhandled": 5
+    },
+    {
+      "id": "equipment:MK61BZnXHkazlu5W",
+      "name": "Helm of the Tides",
+      "usage": "wornheadwear",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens High Seas",
+      "file": "equipment/helm-of-the-tides.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "athletics",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "swim"
+          ]
+        }
+      ],
+      "unhandled": 0
     },
     {
       "id": "equipment:MKupH1T018JubYJW",
@@ -1277,6 +1667,35 @@
           "index": 0,
           "selector": "stealth",
           "value": 1
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:Mi9zCb0x3M40C0kL",
+      "name": "Commander's Signet",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder #224: Bastion of Blasphemies",
+      "file": "equipment/commanders-signet.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "diplomacy",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "make-an-impression"
+          ]
+        },
+        {
+          "index": 1,
+          "selector": "intimidation",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "coerce"
+          ]
         }
       ],
       "unhandled": 0
@@ -1322,12 +1741,21 @@
       "file": "equipment/anima-robe.json",
       "modifiers": [
         {
+          "index": 0,
+          "selector": "diplomacy",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "make-an-impression"
+          ]
+        },
+        {
           "index": 1,
           "selector": "performance",
           "value": 2
         }
       ],
-      "unhandled": 2
+      "unhandled": 1
     },
     {
       "id": "equipment:OTeONq4r10Xm6gSy",
@@ -1341,6 +1769,47 @@
           "index": 0,
           "selector": "deception",
           "value": 2
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:OX71iN2SXMWMeI5R",
+      "name": "Secret-Keeper's Mask (Gray Master)",
+      "usage": "wornmask",
+      "invested": true,
+      "publication": "Pathfinder Blog",
+      "file": "equipment/secret-keepers-mask-gray-master.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "deception",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "lie"
+          ]
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:OYeYYJ4i66VtGY3O",
+      "name": "Tracker's Goggles (Greater)",
+      "usage": "worneyepiece",
+      "invested": true,
+      "publication": "Pathfinder GM Core",
+      "file": "equipment/trackers-goggles-greater.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "survival",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "sense-direction",
+            "track"
+          ]
         }
       ],
       "unhandled": 0
@@ -1378,6 +1847,37 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:Pa7wOKJfdSgMCtMg",
+      "name": "Gloves of Precision",
+      "usage": "worngloves",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens High Seas",
+      "file": "equipment/gloves-of-precision.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "athletics",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "climb"
+          ]
+        },
+        {
+          "index": 0,
+          "selector": "thievery",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "disable-device",
+            "disable-a-device",
+            "pick-a-lock"
+          ]
+        }
+      ],
+      "unhandled": 0
+    },
+    {
       "id": "equipment:PjCowzEMV2aJnHkV",
       "name": "Specialist's Ring (Necromancy)",
       "usage": "worn",
@@ -1392,6 +1892,26 @@
         }
       ],
       "unhandled": 1
+    },
+    {
+      "id": "equipment:QJ1PhbtbLzwhRlY0",
+      "name": "Dancing Scarf (Greater)",
+      "usage": "wornbelt",
+      "invested": true,
+      "publication": "Pathfinder GM Core",
+      "file": "equipment/dancing-scarf-greater.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "performance",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "perform:dance"
+          ]
+        }
+      ],
+      "unhandled": 0
     },
     {
       "id": "equipment:R1NuaPMcEP4rHBhU",
@@ -1428,6 +1948,26 @@
         }
       ],
       "unhandled": 1
+    },
+    {
+      "id": "equipment:RF12ziGVG9YKGaqU",
+      "name": "Secret-Keeper's Mask (Blackfingers)",
+      "usage": "wornmask",
+      "invested": true,
+      "publication": "Pathfinder Blog",
+      "file": "equipment/secret-keepers-mask-blackfingers.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "deception",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "lie"
+          ]
+        }
+      ],
+      "unhandled": 0
     },
     {
       "id": "equipment:RgNBGpBc9G2yw1C2",
@@ -1499,6 +2039,23 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:SoafdwQVWhs26qsk",
+      "name": "Pristine Epaulets",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder Battlecry!",
+      "file": "equipment/pristine-epaulets.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "society",
+          "value": 1,
+          "type": "item"
+        }
+      ],
+      "unhandled": 1
+    },
+    {
       "id": "equipment:SswqJqeAWGtX3tTF",
       "name": "Mage's Hat",
       "usage": "wornheadwear",
@@ -1513,6 +2070,26 @@
         }
       ],
       "unhandled": 0
+    },
+    {
+      "id": "equipment:SxyhYuj3sl4CIxwJ",
+      "name": "General's Signet",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder #224: Bastion of Blasphemies",
+      "file": "equipment/generals-signet.json",
+      "modifiers": [
+        {
+          "index": 1,
+          "selector": "intimidation",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "coerce"
+          ]
+        }
+      ],
+      "unhandled": 1
     },
     {
       "id": "equipment:T00Xa9aDwHxd60Zh",
@@ -1547,6 +2124,24 @@
       "unhandled": 1
     },
     {
+      "id": "equipment:Tej30MsQo8Ek9aA6",
+      "name": "Obsidian Goggles (Greater)",
+      "usage": "worneyepiece",
+      "invested": true,
+      "publication": "Pathfinder GM Core",
+      "file": "equipment/obsidian-goggles-greater.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "perception",
+          "value": 2,
+          "type": "item",
+          "visual": true
+        }
+      ],
+      "unhandled": 2
+    },
+    {
       "id": "equipment:UaOrOGrjcXgSeBvr",
       "name": "Razmiri Mask",
       "usage": "wornmask",
@@ -1568,6 +2163,46 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:UgfTCOJjjMsrqynr",
+      "name": "Clarity Goggles (Lesser)",
+      "usage": "worneyepiece",
+      "invested": true,
+      "publication": "Pathfinder Treasure Vault (Remastered)",
+      "file": "equipment/clarity-goggles-lesser.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "perception",
+          "value": 1,
+          "type": "item",
+          "visual": true
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:V9iVPhIk980GT6A2",
+      "name": "Inexplicable Apparatus",
+      "usage": "worngarment",
+      "invested": true,
+      "publication": "Pathfinder GM Core",
+      "file": "equipment/inexplicable-apparatus.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "crafting",
+          "value": 3,
+          "type": "item",
+          "actions": [
+            "craft",
+            "earn-income",
+            "repair"
+          ]
+        }
+      ],
+      "unhandled": 0
+    },
+    {
       "id": "equipment:VGOSmuflyPupOZas",
       "name": "Sacred Valkyrie Helm",
       "usage": "wornheadwear",
@@ -1579,6 +2214,23 @@
           "index": 0,
           "selector": "athletics",
           "value": 3
+        }
+      ],
+      "unhandled": 1
+    },
+    {
+      "id": "equipment:VVymhIF6UBThdHP9",
+      "name": "Artificer Spectacles",
+      "usage": "worneyepiece",
+      "invested": true,
+      "publication": "Pathfinder Treasure Vault (Remastered)",
+      "file": "equipment/artificer-spectacles.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "crafting",
+          "value": 3,
+          "type": "item"
         }
       ],
       "unhandled": 1
@@ -1648,6 +2300,27 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:Wkm2VYPsfGjWBtQe",
+      "name": "Ring of Maniacal Devices (Greater)",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder Player Core 2",
+      "file": "equipment/ring-of-maniacal-devices-greater.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "thievery",
+          "value": 3,
+          "type": "item",
+          "actions": [
+            "disable-a-device",
+            "pick-a-lock"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
       "id": "equipment:Wtm4JdxeTLQi3zQI",
       "name": "Symbol of Conflict (Greater)",
       "usage": "worn",
@@ -1678,6 +2351,35 @@
         }
       ],
       "unhandled": 0
+    },
+    {
+      "id": "equipment:XlmoKh60WMF9ou3J",
+      "name": "Signifer's Mask",
+      "usage": "wornmask",
+      "invested": false,
+      "publication": "Pathfinder Lost Omens Hellfire Dispatches",
+      "file": "equipment/signifers-mask.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "deception",
+          "value": 1,
+          "type": "circumstance",
+          "actions": [
+            "lie"
+          ]
+        },
+        {
+          "index": 1,
+          "selector": "intimidation",
+          "value": 1,
+          "type": "circumstance",
+          "actions": [
+            "coerce"
+          ]
+        }
+      ],
+      "unhandled": 1
     },
     {
       "id": "equipment:Y23lqGpVYNacdUUl",
@@ -1712,6 +2414,24 @@
       "unhandled": 5
     },
     {
+      "id": "equipment:YafmTpwzMsKiAg5b",
+      "name": "Mirror Goggles (Lesser)",
+      "usage": "worneyepiece",
+      "invested": true,
+      "publication": "Pathfinder Treasure Vault (Remastered)",
+      "file": "equipment/mirror-goggles-lesser.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "perception",
+          "value": 1,
+          "type": "item",
+          "visual": true
+        }
+      ],
+      "unhandled": 0
+    },
+    {
       "id": "equipment:Ysc1veyg9sluzVfe",
       "name": "Secretmonger's Mask",
       "usage": "wornmask",
@@ -1723,6 +2443,24 @@
           "index": 0,
           "selector": "deception",
           "value": 1
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:YxZO0GO7MUR9eWQw",
+      "name": "Dust Goggles",
+      "usage": "worneyeglasses",
+      "invested": false,
+      "publication": "Pathfinder #208: Hoof, Cinder, and Storm",
+      "file": "equipment/dust-goggles.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "perception",
+          "value": 1,
+          "type": "item",
+          "visual": true
         }
       ],
       "unhandled": 0
@@ -1813,6 +2551,28 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:aiYkIeEfbuO8bvXx",
+      "name": "Kinetic Wraps of Strength (Greater)",
+      "usage": "worngloves",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens High Seas",
+      "file": "equipment/kinetic-wraps-of-strength-greater.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "athletics",
+          "value": 3,
+          "type": "item",
+          "actions": [
+            "force-open",
+            "reposition",
+            "shove"
+          ]
+        }
+      ],
+      "unhandled": 0
+    },
+    {
       "id": "equipment:amJW9azNUSJLmWGP",
       "name": "Arboreal Boots",
       "usage": "wornshoes",
@@ -1843,6 +2603,27 @@
         }
       ],
       "unhandled": 0
+    },
+    {
+      "id": "equipment:at6rKBw85IkdbmOO",
+      "name": "Sandals of the Stag",
+      "usage": "wornshoes",
+      "invested": true,
+      "publication": "Pathfinder Treasure Vault (Remastered)",
+      "file": "equipment/sandals-of-the-stag.json",
+      "modifiers": [
+        {
+          "index": 1,
+          "selector": "athletics",
+          "value": 3,
+          "type": "item",
+          "actions": [
+            "high-jump",
+            "long-jump"
+          ]
+        }
+      ],
+      "unhandled": 1
     },
     {
       "id": "equipment:b2shhButUcNimET9",
@@ -2005,6 +2786,47 @@
       "unhandled": 3
     },
     {
+      "id": "equipment:dFG2yWRg5yNCfugI",
+      "name": "Mercurial Mantle",
+      "usage": "worncloak",
+      "invested": true,
+      "publication": "Pathfinder Impossible Magic",
+      "file": "equipment/mercurial-mantle.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "acrobatics",
+          "value": 3,
+          "type": "item"
+        },
+        {
+          "index": 0,
+          "selector": "stealth",
+          "value": 3,
+          "type": "item"
+        }
+      ],
+      "unhandled": 2
+    },
+    {
+      "id": "equipment:dLTN4FU3qBoDZ5CJ",
+      "name": "Eyes of the Cat",
+      "usage": "worneyepiece",
+      "invested": true,
+      "publication": "Pathfinder GM Core",
+      "file": "equipment/eyes-of-the-cat.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "perception",
+          "value": 2,
+          "type": "item",
+          "visual": true
+        }
+      ],
+      "unhandled": 1
+    },
+    {
       "id": "equipment:dipcMOtBFxtmsjkS",
       "name": "Cloak of the Bat",
       "usage": "worncloak",
@@ -2035,6 +2857,48 @@
         }
       ],
       "unhandled": 0
+    },
+    {
+      "id": "equipment:eAEZWwzLf6Qr1l0Q",
+      "name": "Razmiri Mask (Silver)",
+      "usage": "wornmask",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens Divine Mysteries",
+      "file": "equipment/razmiri-mask-silver.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "deception",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "lie",
+            "feint"
+          ]
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:ecqz1iUGtyQEkZwy",
+      "name": "Boots of Bounding",
+      "usage": "wornshoes",
+      "invested": true,
+      "publication": "Pathfinder GM Core",
+      "file": "equipment/boots-of-bounding.json",
+      "modifiers": [
+        {
+          "index": 1,
+          "selector": "athletics",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "high-jump",
+            "long-jump"
+          ]
+        }
+      ],
+      "unhandled": 1
     },
     {
       "id": "equipment:erP57YMboay9Ns4L",
@@ -2080,6 +2944,24 @@
           "index": 0,
           "selector": "arcana",
           "value": 1
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:fbhRZskdWPrh4ML8",
+      "name": "Clarity Goggles (Greater)",
+      "usage": "worneyepiece",
+      "invested": true,
+      "publication": "Pathfinder Treasure Vault (Remastered)",
+      "file": "equipment/clarity-goggles-greater.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "perception",
+          "value": 3,
+          "type": "item",
+          "visual": true
         }
       ],
       "unhandled": 0
@@ -2137,6 +3019,69 @@
       "unhandled": 1
     },
     {
+      "id": "equipment:gScuJzOR6B0D5sHV",
+      "name": "Secret-Keeper's Mask (Reaper of Reputation)",
+      "usage": "wornmask",
+      "invested": true,
+      "publication": "Pathfinder Blog",
+      "file": "equipment/secret-keepers-mask-reaper-of-reputation.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "deception",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "lie"
+          ]
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:gjigpt5xi68xm2ub",
+      "name": "Skirmisher's Coat",
+      "usage": "worngarment",
+      "invested": true,
+      "publication": "Pathfinder #210: Whispers in the Dirt",
+      "file": "equipment/skirmishers-coat.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "stealth",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "conceal-an-object"
+          ]
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:h7OCAvvnUnCIM9Aj",
+      "name": "Troubadour's Cap",
+      "usage": "wornheadwear",
+      "invested": true,
+      "publication": "Pathfinder Treasure Vault (Remastered)",
+      "file": "equipment/troubadours-cap.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "diplomacy",
+          "value": 2,
+          "type": "item"
+        },
+        {
+          "index": 0,
+          "selector": "performance",
+          "value": 2,
+          "type": "item"
+        }
+      ],
+      "unhandled": 0
+    },
+    {
       "id": "equipment:hEIqSfSNBWwEkldc",
       "name": "Broken Tusk Pendant (Greater)",
       "usage": "worn",
@@ -2164,6 +3109,72 @@
           "index": 0,
           "selector": "deception",
           "value": 1
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:hL6z9KnndTO2L12f",
+      "name": "Mask of Allure",
+      "usage": "wornmask",
+      "invested": true,
+      "publication": "Pathfinder Impossible Magic",
+      "file": "equipment/mask-of-allure.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "deception",
+          "value": 2,
+          "type": "item"
+        },
+        {
+          "index": 0,
+          "selector": "diplomacy",
+          "value": 2,
+          "type": "item"
+        },
+        {
+          "index": 0,
+          "selector": "intimidation",
+          "value": 2,
+          "type": "item"
+        },
+        {
+          "index": 0,
+          "selector": "performance",
+          "value": 2,
+          "type": "item"
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:hXcKRAMkiaZSUvEh",
+      "name": "Gloves of Precision (Greater)",
+      "usage": "worngloves",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens High Seas",
+      "file": "equipment/gloves-of-precision-greater.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "athletics",
+          "value": 3,
+          "type": "item",
+          "actions": [
+            "climb"
+          ]
+        },
+        {
+          "index": 0,
+          "selector": "thievery",
+          "value": 3,
+          "type": "item",
+          "actions": [
+            "disable-device",
+            "disable-a-device",
+            "pick-a-lock"
+          ]
         }
       ],
       "unhandled": 0
@@ -2215,6 +3226,26 @@
         }
       ],
       "unhandled": 0
+    },
+    {
+      "id": "equipment:iS7hAQMAaThHYE8g",
+      "name": "Bort's Blessing",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder Adventure: The Fall of Plaguestone",
+      "file": "equipment/borts-blessing.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "diplomacy",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "make-an-impression"
+          ]
+        }
+      ],
+      "unhandled": 1
     },
     {
       "id": "equipment:iYiA6CMR1N2E2Ny2",
@@ -2331,6 +3362,23 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:kcPeStVvCJDa29XD",
+      "name": "Mariner’s Mien (Greater)",
+      "usage": "wornmask",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens High Seas",
+      "file": "equipment/mariners-mien-greater.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "survival",
+          "value": 2,
+          "type": "item"
+        }
+      ],
+      "unhandled": 1
+    },
+    {
       "id": "equipment:kjFFmqci69k2zMXF",
       "name": "Daredevil Boots (Greater)",
       "usage": "wornshoes",
@@ -2397,6 +3445,26 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:lrqWKtJrjb55iHtw",
+      "name": "Deravon's Helm",
+      "usage": "wornheadwear",
+      "invested": true,
+      "publication": "The Dead God's Hand",
+      "file": "equipment/deravons-helm.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "intimidation",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "demoralize"
+          ]
+        }
+      ],
+      "unhandled": 0
+    },
+    {
       "id": "equipment:lxIwa8sbAsfyREYE",
       "name": "Ash Gown",
       "usage": "wornclothing",
@@ -2424,6 +3492,24 @@
           "index": 0,
           "selector": "stealth",
           "value": 3
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:mDIxIVMhbZ7voLhU",
+      "name": "Clarity Goggles (Moderate)",
+      "usage": "worneyepiece",
+      "invested": true,
+      "publication": "Pathfinder Treasure Vault (Remastered)",
+      "file": "equipment/clarity-goggles-moderate.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "perception",
+          "value": 2,
+          "type": "item",
+          "visual": true
         }
       ],
       "unhandled": 0
@@ -2525,6 +3611,27 @@
       "unhandled": 1
     },
     {
+      "id": "equipment:nLvP7U50hLqz26Uy",
+      "name": "Ring of Maniacal Devices",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder Player Core 2",
+      "file": "equipment/ring-of-maniacal-devices.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "thievery",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "disable-a-device",
+            "pick-a-lock"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
       "id": "equipment:nZE16PtiyY7DWlzd",
       "name": "Lover's Gloves",
       "usage": "worngloves",
@@ -2573,6 +3680,26 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:o8l0mvCHAnQUfD6o",
+      "name": "Shawl of Seasons",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens Shining Kingdoms",
+      "file": "equipment/shawl-of-seasons.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "diplomacy",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "make-an-impression"
+          ]
+        }
+      ],
+      "unhandled": 4
+    },
+    {
       "id": "equipment:oC4ZMEdBJ3ia4ALm",
       "name": "Cloak of Repute",
       "usage": "worncloak",
@@ -2609,6 +3736,27 @@
       "unhandled": 3
     },
     {
+      "id": "equipment:oHjCgL1SoVheJwAo",
+      "name": "Mantis Embrace (Greater)",
+      "usage": "worngloves",
+      "invested": true,
+      "publication": "Pathfinder Adventure: Prey for Death",
+      "file": "equipment/mantis-embrace-greater.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "athletics",
+          "value": 3,
+          "type": "item",
+          "actions": [
+            "grapple",
+            "shove"
+          ]
+        }
+      ],
+      "unhandled": 3
+    },
+    {
       "id": "equipment:obtuYCjovpcVaaHQ",
       "name": "Shining Hackle",
       "usage": "wornheadwear",
@@ -2617,12 +3765,19 @@
       "file": "equipment/shining-hackle.json",
       "modifiers": [
         {
+          "index": 0,
+          "selector": "perception",
+          "value": 1,
+          "type": "item",
+          "visual": true
+        },
+        {
           "index": 1,
           "selector": "stealth",
           "value": -1
         }
       ],
-      "unhandled": 3
+      "unhandled": 2
     },
     {
       "id": "equipment:otCgznS0L14Z46rf",
@@ -2636,6 +3791,53 @@
           "index": 0,
           "selector": "arcana",
           "value": 2
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:pASszbK2LjpNUJY1",
+      "name": "Conundrum Spectacles",
+      "usage": "worneyepiece",
+      "invested": true,
+      "publication": "Pathfinder Special: Fumbus!",
+      "file": "equipment/conundrum-spectacles.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "arcana",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "decipher-writing"
+          ]
+        },
+        {
+          "index": 0,
+          "selector": "occultism",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "decipher-writing"
+          ]
+        },
+        {
+          "index": 0,
+          "selector": "religion",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "decipher-writing"
+          ]
+        },
+        {
+          "index": 0,
+          "selector": "society",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "decipher-writing"
+          ]
         }
       ],
       "unhandled": 0
@@ -2719,6 +3921,24 @@
         }
       ],
       "unhandled": 0
+    },
+    {
+      "id": "equipment:rXXNw6dwVn96giDi",
+      "name": "Obsidian Goggles (Major)",
+      "usage": "worneyepiece",
+      "invested": true,
+      "publication": "Pathfinder GM Core",
+      "file": "equipment/obsidian-goggles-major.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "perception",
+          "value": 3,
+          "type": "item",
+          "visual": true
+        }
+      ],
+      "unhandled": 2
     },
     {
       "id": "equipment:rikanygoG7zWhb59",
@@ -2881,6 +4101,24 @@
       "unhandled": 1
     },
     {
+      "id": "equipment:uT8HoQ3BKI5La8Fu",
+      "name": "Mirror Goggles (Greater)",
+      "usage": "worneyepiece",
+      "invested": true,
+      "publication": "Pathfinder Treasure Vault (Remastered)",
+      "file": "equipment/mirror-goggles-greater.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "perception",
+          "value": 3,
+          "type": "item",
+          "visual": true
+        }
+      ],
+      "unhandled": 0
+    },
+    {
       "id": "equipment:uiJAR3jQbQHhiP3Q",
       "name": "Charlatan's Cape",
       "usage": "worncloak",
@@ -2913,6 +4151,47 @@
           "index": 0,
           "selector": "acrobatics",
           "value": 3
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:um6HjOHNXNux6WQu",
+      "name": "Emperor's Peak Quartz Bracelet",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens Shining Kingdoms",
+      "file": "equipment/emperors-peak-quartz-bracelet.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "survival",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "subsist",
+            "sense-direction"
+          ]
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:upwbVWWYP6QED8wC",
+      "name": "Aeon Stone (Formulating)",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder #213: Thirst for Blood",
+      "file": "equipment/aeon-stones/aeon-stone-formulating.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "crafting",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "craft"
+          ]
         }
       ],
       "unhandled": 0
@@ -2982,6 +4261,29 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:vcq8mSC6518uTTAi",
+      "name": "Magical Medal (Gorilla's Might)",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder Battlecry!",
+      "file": "equipment/magical-medal-gorillas-might.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "athletics",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "climb",
+            "force-open",
+            "high-jump",
+            "long-jump"
+          ]
+        }
+      ],
+      "unhandled": 0
+    },
+    {
       "id": "equipment:wI4Tj8bNwpZHequC",
       "name": "Armbands of Athleticism",
       "usage": "wornarmbands",
@@ -3012,6 +4314,27 @@
         }
       ],
       "unhandled": 0
+    },
+    {
+      "id": "equipment:wJTx2kNgMQJWGvyx",
+      "name": "Mantis Embrace",
+      "usage": "worngloves",
+      "invested": true,
+      "publication": "Pathfinder Adventure: Prey for Death",
+      "file": "equipment/mantis-embrace.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "athletics",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "grapple",
+            "shove"
+          ]
+        }
+      ],
+      "unhandled": 3
     },
     {
       "id": "equipment:wRZGJohTF0FFJBrq",

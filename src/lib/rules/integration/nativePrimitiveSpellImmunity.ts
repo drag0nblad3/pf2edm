@@ -13,7 +13,7 @@ export interface NativeSpellImmunityReview {readonly ordinarySpellImmunity?:true
 type Eligible=(state:readonly Combatant[],originId:string,targetId:string,source:RuleSource)=>boolean;
 function rounds(data:unknown):number|undefined{
  if(!exact(data,['recipient','sourceBinding','duration','outcomePolicy'])||data.recipient!=='recipient'||data.sourceBinding!=='owning-spell'||data.outcomePolicy!=='all-degrees'||!exact(data.duration,['value','unit'])||typeof data.duration.value!=='number'||!Number.isSafeInteger(data.duration.value)||data.duration.value<=0)return;
- const count=data.duration.unit==='minute'?data.duration.value*10:data.duration.unit==='round'?data.duration.value:0;
+ const count=data.duration.unit==='minute'?data.duration.value*10:data.duration.unit==='round'?data.duration.value:data.duration.unit==='hour'?data.duration.value*600:0;
  return Number.isSafeInteger(count)&&count>0&&count<=600?count:undefined;
 }
 /** Source-bound all-degree immunity after an ordinary resolved save.

@@ -188,3 +188,37 @@ import {movementSaveContext} from '../src/lib/rules/integration/deadweightMutage
  assert.equal(resolveRolledEffectSave(actor,'will',10,20,['inhaled','poison']).total,resolveRolledEffectSave(plain,'will',10,20,['inhaled','poison']).total);
 }
 console.log('Sun Goggles and Everair Mask: explicit condition-outcome and inhaled poison defense scopes');
+
+// Level 3–5 source-pinned contextual equipment. A source never changes the
+// unscoped skill/DC or a check of another sense.
+{
+ const checks=[["equipment:XlmoKh60WMF9ou3J","Signifer's Mask","deception","lie",1],["equipment:XlmoKh60WMF9ou3J","Signifer's Mask","intimidation","coerce",1],["equipment:RF12ziGVG9YKGaqU","Secret-Keeper's Mask (Blackfingers)","deception","lie",1],["equipment:gScuJzOR6B0D5sHV","Secret-Keeper's Mask (Reaper of Reputation)","deception","lie",1],["equipment:lrqWKtJrjb55iHtw","Deravon's Helm","intimidation","demoralize",1],["equipment:OX71iN2SXMWMeI5R","Secret-Keeper's Mask (Gray Master)","deception","lie",1],["equipment:iS7hAQMAaThHYE8g","Bort's Blessing","diplomacy","make-an-impression",1],["equipment:o8l0mvCHAnQUfD6o","Shawl of Seasons","diplomacy","make-an-impression",2],["equipment:pASszbK2LjpNUJY1","Conundrum Spectacles","arcana","decipher-writing",1],["equipment:pASszbK2LjpNUJY1","Conundrum Spectacles","occultism","decipher-writing",1],["equipment:pASszbK2LjpNUJY1","Conundrum Spectacles","religion","decipher-writing",1],["equipment:pASszbK2LjpNUJY1","Conundrum Spectacles","society","decipher-writing",1],["equipment:0T7JuFupBTfDBiHv","Boots of Free Running (Lesser)","acrobatics","balance",1],["equipment:0T7JuFupBTfDBiHv","Boots of Free Running (Lesser)","athletics","high-jump",1],["equipment:0T7JuFupBTfDBiHv","Boots of Free Running (Lesser)","athletics","long-jump",1],["equipment:4qr2tS58bBYxQvAz","Aeon Stone (Repairing)","crafting","craft",1],["equipment:upwbVWWYP6QED8wC","Aeon Stone (Formulating)","crafting","craft",1],["equipment:um6HjOHNXNux6WQu","Emperor's Peak Quartz Bracelet","survival","subsist",1],["equipment:um6HjOHNXNux6WQu","Emperor's Peak Quartz Bracelet","survival","sense-direction",1],["equipment:vcq8mSC6518uTTAi","Magical Medal (Gorilla's Might)","athletics","climb",1],["equipment:vcq8mSC6518uTTAi","Magical Medal (Gorilla's Might)","athletics","force-open",1],["equipment:vcq8mSC6518uTTAi","Magical Medal (Gorilla's Might)","athletics","high-jump",1],["equipment:vcq8mSC6518uTTAi","Magical Medal (Gorilla's Might)","athletics","long-jump",1]] as const;
+ for(const [id,name,skill,action,value] of checks){
+  const sheet:CharacterSheet={...base,equipment:[name],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:0,wornItemRules:[]};
+  const active=setWornItemRule(sheet,id,true),actor=spawn(active),plain=spawn(sheet);
+  assert.equal(resolveCombatSkillCheck(actor,skill,[],'rolled-skill',action).total,resolveCombatSkillCheck(plain,skill,[],'rolled-skill',action).total+value);
+  assert.equal(resolveCombatSkillCheck(actor,skill).total,resolveCombatSkillCheck(plain,skill).total);
+  assert.equal(explorationSkillModifier(active,skill,action),explorationSkillModifier(sheet,skill,action)+value);
+  if(id==='equipment:0T7JuFupBTfDBiHv'){
+   const wrong=skill==='athletics'?'balance':'long-jump';
+   assert.equal(resolveCombatSkillCheck(actor,skill,[],'rolled-skill',wrong).total,resolveCombatSkillCheck(plain,skill,[],'rolled-skill',wrong).total);
+  }
+ }
+ const sights=[["equipment:85lwgBrZh0cB3PX4","Day Goggles",-2],["equipment:K7VHhUamFz3kTnm5","Obsidian Goggles",1],["equipment:YafmTpwzMsKiAg5b","Mirror Goggles (Lesser)",1],["equipment:obtuYCjovpcVaaHQ","Shining Hackle",1]] as const;
+ for(const [id,name,value] of sights){
+  const sheet:CharacterSheet={...base,equipment:[name],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:0,wornItemRules:[]};
+  const active=setWornItemRule(sheet,id,true),actor=spawn(active),plain=spawn(sheet);
+  assert.equal(resolveCombatPerceptionCheck(actor,{requiresVision:true}).total,resolveCombatPerceptionCheck(plain,{requiresVision:true}).total+value);
+  assert.equal(resolveCombatPerceptionCheck(actor,{requiresHearing:true}).total,resolveCombatPerceptionCheck(plain,{requiresHearing:true}).total);
+  assert.equal(resolveCombatPerceptionCheck(actor,{initiative:true,requiresVision:true}).total,resolveCombatPerceptionCheck(plain,{initiative:true,requiresVision:true}).total);
+  assert.equal(resolveCombatPerceptionDC(actor).dc,resolveCombatPerceptionDC(plain).dc);
+ }
+}
+
+// Day goggles require both traits; the check penalty is separate from the save bonus.
+{
+ const sheet:CharacterSheet={...base,equipment:['Day Goggles'],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:0,wornItemRules:[]};
+ const actor=spawn(setWornItemRule(sheet,'equipment:85lwgBrZh0cB3PX4',true)),plain=spawn(sheet);
+ assert.equal(resolveRolledEffectSave(actor,'reflex',10,20,['visual','light']).total,resolveRolledEffectSave(plain,'reflex',10,20,['visual','light']).total+1);
+ for(const traits of [['visual'],['light'],[]])assert.equal(resolveRolledEffectSave(actor,'reflex',10,20,traits).total,resolveRolledEffectSave(plain,'reflex',10,20,traits).total);
+}

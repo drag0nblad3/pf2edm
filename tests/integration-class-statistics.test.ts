@@ -1,25 +1,16 @@
 // Source-backed low-level class statistic audit; deliberately diagnostic
 // when builder/native values differ. Never silently repair production stats.
 import assert from 'node:assert/strict';
-import {readFileSync,writeFileSync} from 'node:fs';
+import {archive,readPack,emitReport} from './integration-progression-source';
 import {execFileSync} from 'node:child_process';
-import {fileURLToPath} from 'node:url';
-import {loadArchive,resolveReference} from '../scripts/foundry-content-automation.mjs';
+import {resolveReference} from '../scripts/foundry-content-automation.mjs';
 import {BUILDER_CLASSES,createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {allClassSourceNames} from '../src/lib/characterSourceFacts';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import type {CombatEncounterData} from '../src/types/pf2e';
 
-const archivePath=fileURLToPath(new URL('../data/pf2e-source/',import.meta.url));
-const archive=loadArchive(archivePath); // validates all source bytes/counts
-type ArchivePack={pack:string;source:{files:{file:string}[]}};
 type SourceRecord={id:string;name:string;publication:{remaster:boolean};system:{hp:number;perception:number;savingThrows:Record<'fortitude'|'reflex'|'will',number>;description:{value:string};items?:Record<string,{uuid:string;level:number}>}};
-const readPack=(name:string):SourceRecord[]=>{
- const pack=(archive.manifest.packs as ArchivePack[]).find(p=>p.pack===name);
- assert.ok(pack,name);
- return pack.source.files.flatMap(f=>readFileSync(archivePath+f.file,'utf8').trim().split('\n').map(line=>JSON.parse(line) as SourceRecord));
-};
-const classes=readPack('classes'),features=readPack('class-features'),ancestries=readPack('ancestries');
+const classes=readPack<SourceRecord>('classes'),features=readPack<SourceRecord>('class-features'),ancestries=readPack<SourceRecord>('ancestries');
 const human=ancestries.find(r=>r.id==='ancestries:IiG7DgeLWYrSNXuX');
 assert.ok(human&&human.name==='Human');
 assert.equal(human.system.hp,8);
@@ -110,5 +101,4 @@ for(const cls of BUILDER_CLASSES){
 assert.equal(testedRoots.size,BUILDER_CLASSES.length);
 const report={schemaVersion:1,revision:archive.manifest.revision,commit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),scope:'Human recommended-class baseline, optional selections removed; structured HP and base save/perception rank plus individually reviewed direct expert upgrades. No subclass completeness or whole-class certification.',
  summary:{builds,uniqueRoots:testedRoots.size,hpChecks,rankChecks,projectionChecks,skippedSubclassSaveChecks:skips,reviewedUpgradeEdges:reviewedUpgradeEdges.size,discrepancies:details.length,underRank:lowerBounds.length,affectedClasses:new Set(details.map(x=>x.classId)).size},discrepancies:details,underRank:lowerBounds,probeSchemaVersion:1,probes};
-if(process.argv[2])writeFileSync(process.argv[2],JSON.stringify(report,null,2)+'\n',{flag:'wx'});
-console.log(JSON.stringify(report,null,2));
+emitReport('class-statistics.json',report);

@@ -22,8 +22,11 @@ function catalogArmor(item: InventoryItemEntry|undefined) {
   // Compatibility for older source-less inventory; do not infer a new ID.
   return ARMOR_CATALOG.find(a=>normItemName(a.name)===normItemName(item.name));
 }
+function defensiveProfile(pc:CharacterSheet,armor:ReturnType<typeof catalogArmor>){
+ return armor?.category==='unarmored'&&ownedArchetypeGrant({...pc,side:'pc'},'scales')?{...armor,acBonus:2,dexCap:3}:armor;
+}
 function knownArmorAC(pc:CharacterSheet, item:InventoryItemEntry|undefined):number|undefined {
-  const armor=catalogArmor(item);
+  const armor=defensiveProfile(pc,catalogArmor(item));
   if (!armor) return;
   const rank=pc.sheetDetails?.proficiencies?.armor?.[armor.category];
   if (rank===undefined || ![0,2,4,6,8].includes(rank)) return;
@@ -64,7 +67,7 @@ function itemRunes(item:InventoryItemEntry|undefined):ArmorRunes|undefined {
 export function verifiedWornArmorClassBasis(pc:CharacterSheet):ArmorClassBasis|undefined{
  const items=worn(ensureCharacterInventory(pc)),item=items[0];
  if(items.length>1||item&&!item.equipmentSourceId)return;
- const armor=catalogArmor(item),runes=itemRunes(item);
+ const armor=defensiveProfile(pc,catalogArmor(item)),runes=itemRunes(item);
  if(!armor||!runes||runes.potency!==pc.armorPotency||runes.resilient!==pc.armorResilient)return;
  const rank=pc.sheetDetails?.proficiencies?.armor?.[armor.category];
  if(rank===undefined||![0,2,4,6,8].includes(rank))return;
@@ -156,9 +159,11 @@ export function bindInitialIconicArmor(pc:CharacterSheet):CharacterSheet {
  }
  const floor=sourceClassRankFloor(pc.className,1,pc.subclass);
  if(!floor)return pc;
+ // Slotted Armor Proficiency feats train the next untrained category.
+ const feat=reviewedClassArmorRanks(pc.className,pc.subclass,1,pc.feats);
  const ranks={} as Record<ArmorCategory,ProficiencyRank>;
  for(const category of categories){
-  const rank=floor[category];
+  const rank=feat?.[category]!==undefined&&floor[category]!==undefined?Math.max(floor[category]!,feat[category]!):floor[category];
   if(rank===undefined||![0,2,4,6,8].includes(rank))return pc;
   ranks[category]=rank as ProficiencyRank;
  }
@@ -194,7 +199,7 @@ export function advanceVerifiedArmor(pc:CharacterSheet,level:number,attributes:C
 export function advanceOpaqueArmor(pc:CharacterSheet,level:number,attributes:CharacterSheet['attributes'],rankBump:number,sourceProjection=false):number|undefined {
  const items=worn(ensureCharacterInventory(pc));
  if(items.length>1)return;
- const armor=items.length===0?catalogArmor(undefined):catalogArmor({...items[0],name:stripItemRunes(items[0].name)});
+ const armor=defensiveProfile(pc,items.length===0?catalogArmor(undefined):catalogArmor({...items[0],name:stripItemRunes(items[0].name)}));
  if(!armor)return;
  const category=armor.category,prior=pc.sheetDetails?.proficiencies?.armor?.[category];
  const classBefore=nativeArmorRank(pc,category,pc.level,sourceProjection),classAfter=nativeArmorRank(pc,category,level,sourceProjection);

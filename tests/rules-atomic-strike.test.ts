@@ -30,6 +30,9 @@ import './rules-atomic-strike.hp-cost.cases';
 import './rules-atomic-strike.native-ancestry-save.cases';
 import './rules-atomic-strike.weapon-capability.cases';
 import './rules-atomic-strike.spell-greenlight.cases';
+import './rules-atomic-strike.party-armor.cases';
+import './rules-atomic-strike.party-equipment.cases';
+import './rules-atomic-strike.player-ammunition.cases';
 import './rules-atomic-strike.ability-greenlight.cases';
 import './rules-atomic-strike.enemy-greenlight.cases';
 import './rules-atomic-strike.creature-default-on.cases';
@@ -83,5 +86,11 @@ import './rules-atomic-strike.chilling-spray.cases';
 import './rules-atomic-strike.low-rank-sensory-vitality.cases';
 
 import './rules-atomic-strike.condition-interact.cases';
+
+import './rules-atomic-strike.touch-material-spells.cases';
+
+import './rules-atomic-strike.touch-immunity-persistent.cases';
+
+import './rules-atomic-strike.tempest-touch.cases';
 import './rules-atomic-strike.commoner-mob.cases';
 import './rules-atomic-strike.kobold-scamper.cases';

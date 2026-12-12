@@ -86,7 +86,12 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   };
   const ownedActionProbe=(defense,sourceId)=> {
     if(!sourceId)return undefined;
-    const matches=[...arr(defense?.reactions),...arr(defense?.actions)].filter(p=>p.sourceId===sourceId);
+    const all=[...arr(defense?.reactions),...arr(defense?.actions)];
+    const direct=all.filter(p=>p.sourceId===sourceId);
+    // A class feature whose only rule grants the probed action is credited
+    // through the class progression path that granted it.
+    const granted=direct.length?[]:all.filter(p=>arr(p.grantPath).includes(sourceId)).map(p=>({...p,grantedBy:sourceId}));
+    const matches=direct.length?direct:granted;
     return matches.length===1?matches[0]:matches.length?{issues:['bind:ambiguous-owned-action-evidence']}:undefined;
   };
   function player(where,kind,occurrence,entry,sourceId,admission,details={},probe,actionProbe) {
@@ -127,7 +132,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
       const source=ownedSources.get(sourceId)??actionSources.get(sourceId);
       const issues=[...actionProbe.issues,
         ...(!source||nameKey(source.name)!==nameKey(entry.name)?['bind:owned-action-source-not-exact']:[]),
-        ...(arr(source?.system?.rules).length?['bind:additional-rule-elements-unverified']:[])];
+        ...(arr(source?.system?.rules).filter(r=>!(actionProbe.grantedBy&&r.key==='GrantItem')).length?['bind:additional-rule-elements-unverified']:[])];
       if(!issues.length){status='automated';blockers=[];}
       else if(status!=='automated'){
         if(actionProbe.verified===true&&source&&nameKey(source.name)===nameKey(entry.name))status='partial';
