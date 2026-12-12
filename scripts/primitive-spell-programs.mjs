@@ -61,16 +61,18 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   }
   const hp=review.temporaryHp;
   const hpLeaf=rank=>({primitive:'vitality.temporary-hp',input:{recipient:hp.recipient,formula:hp.die?String(hp.base+(rank-baseRank)*hp.increment)+'d'+hp.die:String(hp.base+(rank-baseRank)*hp.increment),duration:hp.duration}});
-  if(hp)requireThat(['origin','recipient'].includes(hp.recipient)&&Number.isSafeInteger(hp.base)&&hp.base>0&&Number.isSafeInteger(hp.increment)&&hp.increment>=0&&(!hp.die||[4,6,8,10,12].includes(hp.die))&&hp.duration&&sys.heightening?.interval===1,'Invalid source-reviewed temporary HP formula');
+  if(hp)requireThat(['origin','recipient'].includes(hp.recipient)&&Number.isSafeInteger(hp.base)&&hp.base>0&&Number.isSafeInteger(hp.increment)&&hp.increment>=0&&(!hp.die||[4,6,8,10,12].includes(hp.die))&&hp.duration&&(sys.heightening?.interval===1||review.target==='self'&&!sys.heightening&&sys.description.value.includes('Heightened (+1)')),'Invalid source-reviewed temporary HP formula');
   if(hp&&!attack){
-   requireThat(review.target==='ally'&&hp.recipient==='recipient'&&[1,2,3].includes(cost)&&sys.target.value==='1 creature'&&sys.range.value==='touch'&&!sys.defense?.save&&!Object.keys(sys.damage??{}).length&&!Object.keys(sys.overlays??{}).length,'Unsupported ordinary temporary HP target');
+   const self=review.target==='self'&&sys.target.value===''&&sys.range.value===''&&sys.duration.value===hp.duration.value+' hours'&&hp.duration.unit==='hour';
+   requireThat((self||review.target==='ally'&&sys.target.value==='1 creature'&&sys.range.value==='touch')&&hp.recipient==='recipient'&&[1,2,3].includes(cost)&&!sys.defense?.save&&!Object.keys(sys.damage??{}).length&&!Object.keys(sys.overlays??{}).length,'Unsupported ordinary temporary HP target');
    const profiles={};for(let rank=baseRank;rank<=10;rank++){const steps=[hpLeaf(rank)];checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;}
-   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...rangeMeta});continue;
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt:self?0:rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...(self?{rangeText:''}:rangeMeta),...(review.manualFollowups?{manualFollowups:review.manualFollowups}:{})});continue;
   }
   if(review.areaTerrain&&!review.areaTerrain.initialDamage){rows.push(fixedGroundAreaRow(s,review,checkProgram,requireThat));continue;}
   if(review.target==='area'&&review.areaConditionOnly===true){
-   const area=sys.area,save=sys.defense?.save,ranked=review.rankedSaveBranches;
-   requireThat(area&&['burst','cone','line','emanation'].includes(area.type)&&Number.isSafeInteger(area.value)&&area.value>0&&!area.details&&sys.target.value===''&&[1,2,3].includes(cost)&&(area.type==='burst'?rangeFt>0&&sys.range.value===rangeFt+' feet':sys.range.value==='')&&!attack&&save?.basic===false&&['fortitude','reflex','will'].includes(save.statistic)&&!sys.duration?.value&&!sys.duration?.sustained&&!sys.requirements&&!Object.keys(sys.damage??{}).length&&!sys.heightening&&!Object.keys(sys.overlays??{}).length,'Unsupported condition-only area source');
+   const area=sys.area,save=sys.defense?.save,ranked=review.rankedSaveBranches,ah=review.areaHeightening;
+   const validAreaHeightening=ah&&area?.type==='cone'&&Number.isSafeInteger(ah.rank)&&ah.rank>baseRank&&ah.rank<=10&&Number.isSafeInteger(ah.value)&&ah.value>area.value&&sys.heightening?.type==='fixed'&&JSON.stringify(sys.heightening.levels)===JSON.stringify({[ah.rank]:{area:{type:area.type,value:ah.value}}});
+   requireThat(area&&['burst','cone','line','emanation'].includes(area.type)&&Number.isSafeInteger(area.value)&&area.value>0&&!area.details&&sys.target.value===''&&[1,2,3].includes(cost)&&(area.type==='burst'?rangeFt>0&&sys.range.value===rangeFt+' feet':sys.range.value==='')&&!attack&&save?.basic===false&&['fortitude','reflex','will'].includes(save.statistic)&&!sys.duration?.value&&!sys.duration?.sustained&&!sys.requirements&&!Object.keys(sys.damage??{}).length&&(!sys.heightening&&!ah||validAreaHeightening)&&!Object.keys(sys.overlays??{}).length,'Unsupported condition-only area source');
    requireThat(!review.areaRecipients||review.areaRecipients==='enemies'&&/Foes in the area must attempt/.test(sys.description.value),'Unsupported condition area recipients');
    requireThat(!ranked||Number.isSafeInteger(ranked.rank)&&ranked.rank>baseRank&&ranked.rank<=10&&sys.description.value.includes('Heightened ('+ranked.rank+'th)'),'Uncorroborated condition area heightening');
    const profiles={};
@@ -79,7 +81,7 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
     requireThat(branches&&degrees.every(d=>Array.isArray(branches[d])&&branches[d].every(leaf=>leaf.primitive==='condition.apply')),'Unsupported condition area leaves');
     const steps=saveProgram(save,branches);checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
    }
-   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt:area.type==='burst'?rangeFt:area.value,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,area:{type:area.type,value:area.value},areaConditionOnly:true,...(review.areaRecipients?{areaRecipients:review.areaRecipients}:{})});continue;
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt:area.type==='burst'?rangeFt:area.value,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,area:{type:area.type,value:area.value},areaConditionOnly:true,...(review.areaRecipients?{areaRecipients:review.areaRecipients}:{}),...(ah?{areaHeightening:ah}:{}),...(review.manualFollowups?{manualFollowups:review.manualFollowups}:{})});continue;
   }
   if(review.target==='area'){
    const area=sys.area,save=sys.defense?.save,ps=Object.entries(sys.damage??{}).filter(([id])=>id!==review.areaFlatPersistent),[id,p]=ps[0]??[],height=sys.heightening,t=review.areaTerrain;
@@ -122,7 +124,7 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
    for(let rank=baseRank;rank<=end;rank++){
     const steps=groupedDamageProgram(review,sys,rank,check,requireThat,formulaParts,degrees);if(review.lightCounteraction==='ray')steps.push({primitive:'effect.counteract-light',input:{geometry:'ray'}});checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
    }
-   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...rangeMeta,...(review.lightCounteraction?{lightCounteraction:review.lightCounteraction}:{}),...(review.conditionalDice?{conditionalDice:true}:{})});
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...rangeMeta,...(review.lightCounteraction?{lightCounteraction:review.lightCounteraction}:{}),...(review.conditionalDice?{conditionalDice:true}:{}),...(review.manualConditionRemoval?{manualConditionRemoval:true}:{}),...(review.manualFollowups?{manualFollowups:review.manualFollowups}:{})});
    continue;
   }
   const tail=review.linkedModifiers?compileLinkedModifiers(review,effects,sys,requireThat):review.after??[];
