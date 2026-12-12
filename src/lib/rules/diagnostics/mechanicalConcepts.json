@@ -801,7 +801,8 @@
       "src/lib/rules/integration/combatConditionModifiers.ts: targetScopedRollModifiers uses a timed source and explicit roll target for signed typed candidates",
       "src/lib/rules/integration/strikeDamage.ts, src/lib/rules/integration/skillDefenseEffects.ts and src/lib/rules/integration/spellChecks.ts: actual targeted damage/check/attack candidates",
       "src/lib/rules/integration/nativePrimitiveDamage.ts: signed target-scoped single-type damage before outcome scaling; existing typed bonus retained",
-      "src/lib/rules/integration/encounterCheckpointState.ts: validate actual originating class choice and duration"
+      "src/lib/rules/integration/encounterCheckpointState.ts: validate actual originating class choice and duration",
+      "src/lib/rules/integration/kineticistJunctions.ts: Earth Gate paid impulse grants a source-bound circumstance AC modifier until next turn"
     ],
     "testCandidate": "tests/rules-effects.test.ts"
   },
