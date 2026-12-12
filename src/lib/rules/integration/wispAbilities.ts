@@ -37,7 +37,9 @@ export function reviewedWispLights(state:readonly Combatant[]):MapLightSource[]{
 /** Reproject derived auras against the current working state. A pending
  * move or reaction may have moved or defeated a bearer since UI preflight. */
 export function combatLightsForState(lights:readonly MapLightSource[],state:readonly Combatant[]):MapLightSource[]{
- return [...projectAttachedLights(lights.filter(l=>!l.id.startsWith('reviewed-flash-beetle:')&&!l.id.startsWith('reviewed-wisp-glow:')&&!l.id.startsWith('thaumaturge-lantern:')),state),...reviewedWispLights(state),...flashBeetleLights(state),...thaumaturgeLanternLights(state),...carriedIlluminationLights(state)];
+ const luminous=state.filter(c=>c.companionKind==='familiar'&&c.familiarLight==='lit'&&!c.defeated&&c.currentHp>0)
+  .map(c=>({id:'familiar-light:'+c.id,x:c.x,y:c.y,brightRadiusFt:30,dimRadiusFt:60,label:'Luminous',attachedToCombatantId:c.id}));
+ return [...luminous,...projectAttachedLights(lights.filter(l=>!l.id.startsWith('familiar-light:')&&!l.id.startsWith('reviewed-flash-beetle:')&&!l.id.startsWith('reviewed-wisp-glow:')&&!l.id.startsWith('thaumaturge-lantern:')),state),...reviewedWispLights(state),...flashBeetleLights(state),...thaumaturgeLanternLights(state),...carriedIlluminationLights(state)];
 }
 type ShockOwner=Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'>>;
 export function isReviewedWispShock(actor:ShockOwner,weapon:WeaponAttack):boolean{

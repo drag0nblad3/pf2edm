@@ -30,7 +30,7 @@ import { listFamiliarAbilities, listStaves, normalizeRulesName } from '../lib/pf
 import {commanderDrillAvailable,commanderSquadmates,validCommanderDrill} from '../lib/commanderDrill';
 import { applyFamiliarAbilities, ensureDailyResources, isCommander, ownedStaves, prepareStaff, staffChargesFor } from '../lib/dailyResources';
 import { contextFromCharacter } from '../lib/rulesFilter';
-import { advancedAlchemyLimit, advancedAlchemyPicks } from '../lib/alchemistClass';
+import { advancedAlchemyCapacity, advancedAlchemyPicks } from '../lib/alchemistClass';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
 
 export interface DailyPrepPatch {
@@ -150,7 +150,11 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
       comps[famIndex] = { ...fam, dailyAbilities: next };
       // Apply what the abilities do (Spell Battery slot, Tough, Fast Movement, Darkvision) right away.
       const applied = applyFamiliarAbilities({ ...pc, spellcasters: prev[pc.id].spellcasters, companions: comps });
-      return { ...prev, [pc.id]: { ...prev[pc.id], companions: applied.companions, spellcasters: applied.spellcasters } };
+      const before=prev[pc.id],daily=before.daily;
+      const batch=daily?.advancedAlchemyPlan??daily?.advancedAlchemy;
+      const plan=batch&&name==='Extra Alchemy'?advancedAlchemyPicks({...applied,feats:before.feats},batch):undefined;
+      const adjusted=plan?{...daily,advancedAlchemyPlan:plan,...(mode==='daily'?{advancedAlchemy:plan}:{})}:daily;
+      return { ...prev, [pc.id]: { ...before, daily:adjusted, companions: applied.companions, spellcasters: applied.spellcasters } };
     });
 
   const updateDaily = (fn: (d: DailyResources) => DailyResources) =>
@@ -195,8 +199,8 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
   const daily = draft.daily ?? {};
   const quickStudy = mode==='daily' && ownedArchetypeGrant({...pc,side:'pc'},'quickStudy');
   const hasOracularWarning = draft.feats.some((f) => f.name.trim().toLowerCase() === 'oracular warning');
-  const alchemyPc = { ...pc, feats: draft.feats, daily };
-  const alchemyLimit = advancedAlchemyLimit(pc.attributes?.int ?? 0, draft.feats.map((f) => f.name));
+  const alchemyPc = { ...pc, companions:draft.companions, feats: draft.feats, daily };
+  const alchemyLimit = advancedAlchemyCapacity(alchemyPc);
   const alchemyBatch = daily.advancedAlchemyPlan ?? daily.advancedAlchemy ?? [];
   const alchemyUsed = alchemyBatch.reduce((n, p) => n + p.count, 0);
   /** Advanced Alchemy: change tomorrow's plan; during daily preparations also make today's batch. */

@@ -1,3 +1,4 @@
+import {utilityDefinitions} from './minionCommand';
 import {reservoirRefillDefinition} from './strikeAffliction';
 import {LONG_JUMP_LEAP,longJumpDefinition} from './runUpJump';
 import {constructFirstAidDefinition} from './constructFirstAid';
@@ -217,6 +218,7 @@ registry.registerAction(wolfWorryDefinition);
 registry.registerAction(morayJawsDefinition);
 registry.registerAction(packSeekDefinition);
 registry.registerAction(restorativeDefinition);
+for(const def of utilityDefinitions)registry.registerAction(def);
 registry.registerAction(focusDefinition);
 registry.registerAction(enemyEscapeDefinition);
 registry.registerAction(enemyRetchDefinition);

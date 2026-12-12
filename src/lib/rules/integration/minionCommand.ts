@@ -153,3 +153,62 @@ export function applyMinionCommandChange(state:readonly Combatant[],change:State
  if(granted!==1&&granted!==2&&granted!==3)throw Error('Invalid action grant');
  return state.map(c=>c.id===change.entityId?{...c,actionsRemaining:granted,commandedThisTurn:granted!==1,...(granted===1?{matureFreeActionUsed:true}:{})}:c);
 }
+
+import {withinCreatureReach} from '../combat/gridGeometry';
+import {checkCreatureLine} from '../combat/visibility';
+import {availableHands} from '../../playerRules';
+import type {StrikeGeometry} from './atomicStrike';
+import {manipulateSequenceEffect} from './manipulateSequenceDefinitions';
+
+export const LUMINOUS='familiar-abilities:ou91pzf9TlOnIjYn';
+export const EXTRA_VIAL='familiar-abilities:ZtKb89o1PPhwJ3Lx';
+export const FAMILIAR_UTILITY='familiar.utility';
+export const utilityDefinitions:ActionDefinition[]=[LUMINOUS,EXTRA_VIAL].map(id=>{
+ const vial=id===EXTRA_VIAL;
+ return {id,source:{id,kind:'creature',name:vial?'Extra Vial':'Luminous'},
+  automation:'automated',traits:{action:[{id:vial?'manipulate':'concentrate'}]},
+  costs:[{id:id+':cost',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
+  effects:[...(vial?[manipulateSequenceEffect(id+':interact',['interact'])]:[]),{id:id+':apply',type:FAMILIAR_UTILITY,data:{}}]};
+});
+export function utilityRequest(id:string,actionId:string,owner:string,fam:string):ActionRequest{
+ return {id,actionId,actorId:actionId===EXTRA_VIAL?owner:fam,targetIds:[actionId===EXTRA_VIAL?fam:owner]};
+}
+export function utilityEligible(state:readonly Combatant[],id:string,actorId:string,target:string,g?:StrikeGeometry){
+ const actor=state.find(c=>c.id===actorId),other=state.find(c=>c.id===target);
+ if(!g||actor?.side!=='pc'||other?.side!=='pc'||actor.defeated||other.defeated||actor.currentHp<=0||other.currentHp<=0||
+    cannotAct(actor)||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return false;
+ const [owner,fam]=id===EXTRA_VIAL?[actor,other]:[other,actor];
+ if(owner.id!==g.turnOwnerId||fam.companionKind!=='familiar'||fam.masterCombatantId!==owner.id)return false;
+ if(id===LUMINOUS)return !!fam.familiarLight&&!!(fam.commandedThisTurn||independentActionActive(fam))&&
+   !combatActionRestrictions(actor,{id,traits:['concentrate']}).length;
+ const pool=owner.daily?.vials;
+ return id===EXTRA_VIAL&&!!fam.extraVial&&!!pool&&pool.current<pool.max&&!owner.daily?.extraVialUsed&&
+  availableHands(owner)>0&&!combatActionRestrictions(owner,{id:'interact',traits:['manipulate']}).length&&
+  withinCreatureReach(owner,fam,5)&&!checkCreatureLine(owner,fam,g.tileMap,5,true).blocked;
+}
+export function createUtilityHandler(g?:StrikeGeometry):EffectHandler<Combatant[]>{
+ function valid(state:readonly Combatant[],i:EffectInvocation){
+  const {context,definition}=i.action;
+  return utilityDefinitions.some(d=>same(d,definition)&&same(d.effects.at(-1),i.effect))&&context.instance?.mode==='ordinary'&&
+   context.targetIds.length===1&&utilityEligible(state,definition.id,context.actorId,context.targetIds[0],g);
+ }
+ return {type:FAMILIAR_UTILITY,validate(state,i){return valid(state,i)?[]:[{code:'familiar-unavailable',ruleId:i.action.definition.id,message:'Familiar ability unavailable'}];},
+ begin(state,i){
+  if(!valid(state,i))throw Error('Familiar ability unavailable');
+  const {context,definition}=i.action;
+  return {status:'continue',changes:[{type:FAMILIAR_UTILITY,id:i.occurrenceId,entityId:context.actorId,source:definition.source,
+   data:{target:context.targetIds[0],instance:context.instance!.id}}],events:[],trace:[]};
+ }};
+}
+export function applyUtility(state:readonly Combatant[],change:StateChange,g?:StrikeGeometry):Combatant[]{
+ const {instance,target}=change.data;
+ const def=utilityDefinitions.find(d=>same(d.source,change.source));
+ if(!def||typeof instance!=='string'||typeof target!=='string'||change.id!==JSON.stringify([instance,def.id+':apply'])||
+    !utilityEligible(state,def.id,change.entityId,target,g))throw Error('Invalid familiar ability');
+ return state.map(c=>{
+  if(c.id!==change.entityId)return c;
+  if(def.id===LUMINOUS)return {...c,familiarLight:c.familiarLight==='lit'?'suppressed':'lit'};
+  const vials=c.daily!.vials!;
+  return {...c,daily:{...c.daily,extraVialUsed:true,vials:{...vials,current:vials.current+1}}};
+ });
+}

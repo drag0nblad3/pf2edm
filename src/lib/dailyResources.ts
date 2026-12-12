@@ -306,6 +306,7 @@ export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources 
   delete d.familiarFocusDay;
   delete d.familiarFocusSpent;
   delete d.restorativeFamiliarUsed;
+  delete d.extraVialUsed;
   const items = syncArchetypeItems(pc, d, true);
   if (items) d.archetypeItems = items;
   d.ancestryUses=[];

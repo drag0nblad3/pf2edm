@@ -57,6 +57,9 @@ export function familiarOwnerStatistics(fam:CompanionProfile,owner:Pick<Characte
  return {
    ac:owner.ac, saves:{...owner.saves}, perception:check, skills,
    spellDelivery: prepared.has('spell delivery'),
+   leapDistanceFt: prepared.has('jet')?30:undefined,
+   familiarLight: prepared.has('luminous')?'lit' as const:undefined,
+   extraVial: prepared.has('extra vial'),
    lifelink: prepared.has('lifelink'),
    familiarFocus: prepared.has('familiar focus'),
    restorativeFamiliarDice: prepared.has('restorative familiar') ? restorativeDiceAtLevel(owner.level) : undefined,
