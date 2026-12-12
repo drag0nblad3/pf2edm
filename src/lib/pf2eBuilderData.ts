@@ -9,6 +9,7 @@ import { withStartingGearWallet } from './startingGearBudget';
 import {ownedMaximumHpBonus} from './rules/imports/ownedVitalityRuntime';
 import {buildNativeSpellcasting} from './buildNativeSpellcasting';
 import {buildNativeCompanions} from './buildNativeCompanions';
+import {ownsClassFamiliarGrant} from './pf2eCompanions';
 import {beastkinJaws} from './rules/integration/beastkinShape';
 import {iruxiClawUpgrade} from './ancestryAcquisition';
 import { resolveVersatileChoices } from './versatileHeritageChoices';
@@ -309,7 +310,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   for(const [key,kind] of [['maskFamiliar','familiar'],['emissaryFamiliar','familiar'],['spiritCompanion','animal_companion']] as const){
     const source=follow(key);
     if(!source)continue;
-    if(key==='emissaryFamiliar'&&(cls.name==='Witch'||order?.companion==='familiar'||exploration?.order.companion==='familiar'||draft.attachCompanion&&draft.companionKind==='familiar'||dedications.companions.some(c=>c.kind==='familiar')))
+    if(key==='emissaryFamiliar'&&(cls.name==='Witch'||ownsClassFamiliarGrant(cls.name,lvl,feats)||cls.name==='Alchemist'&&feats.some(f=>f.name==='Alchemical Familiar'&&f.slot)||order?.companion==='familiar'||exploration?.order.companion==='familiar'||draft.attachCompanion&&draft.companionKind==='familiar'||dedications.companions.some(c=>c.kind==='familiar')))
       dedications.grants.push({name:'Enhanced Familiar',level:source.feat.level,dedication:source.feat.name});
     else dedications.companions.push({kind,dedication:source.feat.name});
   }

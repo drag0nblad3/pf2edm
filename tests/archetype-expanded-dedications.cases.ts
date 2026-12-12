@@ -1,3 +1,7 @@
+import {applyArchetypeFamiliarAcquisition} from '../src/lib/archetypeAdvancement';
+import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
+import {createFamiliar} from '../src/lib/pf2eCompanions';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {authoredSkillModifiers} from '../src/lib/rules/exploration/authoredSkillActions';
 import assert from 'node:assert/strict';
 import type {CharacterBuilderDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
@@ -60,6 +64,24 @@ export function runExpandedDedicationCases(build:Build){
  const attendant=pair('Magaambyan Attendant','Mask Familiar',{dedicationChoices:{'Magaambyan Attendant Dedication':{tradition:'primal'}}});
  assert.equal(attendant.spellcasters[0].ability,'wis');
  assert.equal(attendant.companions?.[0].kind,'familiar');
+ // Staged level-four acquisition reuses the native familiar and preserves existing profiles.
+ const mask=lookupCompendiumFeat('Mask Familiar')!;
+ const maskBefore={...attendant,companions:[],feats:attendant.feats.filter(f=>f.name!==mask.n)};
+ const acquiredMask=applyArchetypeFamiliarAcquisition(maskBefore,{...maskBefore,feats:attendant.feats},mask);
+ assert.equal(acquiredMask?.companions?.[0].kind,'familiar');
+ const orphan={...attendant,feats:attendant.feats.filter(f=>f.name!=='Magaambyan Attendant Dedication')};
+ assert.equal(applyArchetypeFamiliarAcquisition({...maskBefore,feats:orphan.feats.filter(f=>f.name!==mask.n)},orphan,mask),undefined);
+ const emissary=lookupCompendiumFeat('Emissary Familiar')!;
+ const root={...classifyImportedFeat('Rivethun Emissary Dedication','Archetype',2),slot:'Free Archetype 2'};
+ const follow={...classifyImportedFeat(emissary.n,'Archetype',4),slot:'Free Archetype 4'};
+ const base={...maskBefore,feats:[root]};
+ const after={...base,feats:[root,follow]};
+ assert.equal(applyArchetypeFamiliarAcquisition(base,after,emissary)?.companions?.[0].kind,'familiar');
+ const pet=createFamiliar(4,base.ac,'Existing familiar');
+ const existing={...base,companions:[pet]};
+ const enhanced=applyArchetypeFamiliarAcquisition(existing,{...after,companions:[pet]},emissary);
+ assert.equal(enhanced?.companions?.[0],pet);
+ assert.equal(enhanced?.feats.filter(f=>f.name==='Enhanced Familiar').length,1);
  const dragon=pair('Dragon Disciple','Scales of the Dragon',{armorId:'unarmored',dedicationChoices:{'Dragon Disciple Dedication':{option:'Red'}}});
  assert.ok(characterAncestryResistances(dragon).some(r=>r.type==='fire'&&r.value===5));
  assert.equal(dragon.ac,18+Math.min(3,dragon.attributes.dex));
