@@ -12,7 +12,7 @@ import type { NumericModifier } from './rules/resolution/modifiers';
 import { ancestryIdentity, matchesAncestryFeat } from './ancestryFeatSlots';
 import {ownsAncestryFeat} from './ancestryFeatEffects';
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
-import {fireSavvyRecovery,practicedBrawn,practicedBrawnShove,blastResistance} from './ancestryCombatPassives';
+import {fireSavvyRecovery,practicedBrawn,practicedBrawnShove,blastResistance,ancestryClimbSwimUpgrade} from './ancestryCombatPassives';
 import { heritageSourceFacts } from './characterSourceFacts';
 import type { CharacterSheet, Combatant, SkillKey, ProficiencyRank, SpellcasterProfile, DegreeOfSuccess } from '../types/pf2e';
 
@@ -205,7 +205,7 @@ export function heritageAthleticsModifiers(actor:HeritageActor,action?:string):N
 export function heritageAthleticsDegree(actor:HeritageActor&Partial<Pick<Combatant,'feats'|'level'>>,action:string,degree:DegreeOfSuccess,opts?:{stoneTerrain?:boolean}):DegreeOfSuccess{
  if(action==='swim'&&degree==='criticalFailure'&&hasActorHeritage(actor,'Kashrishi','Lethoci'))return 'failure';
  if(degree!=='success')return degree;
- if(action==='shove'&&practicedBrawnShove(actor))return 'criticalSuccess';
+ if(action==='shove'&&practicedBrawnShove(actor)||ancestryClimbSwimUpgrade(actor,action))return 'criticalSuccess';
  if(action==='swim'&&(hasActorHeritage(actor,'Azarketi','River Azarketi')||hasActorHeritage(actor,'Shoony','Paddler Shoony')))return 'criticalSuccess';
  // Gecko's Grip upgrades the ordinary climb check except for Cliffscale,
  // which has a separate climb-speed acquisition instead.
