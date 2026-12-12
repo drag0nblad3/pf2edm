@@ -19,7 +19,7 @@ const grants:readonly ScopedSaveGrant[]=[
  {feat:'Goloma Courage',sourceId:'feats:Hey5rucsel7apOOi',trait:'goloma',minimumLevel:1,traits:['fear'],bonus:1,save:'will',upgrade:true},
  {feat:'Tide-hardened',sourceId:'feats:T4ulOYkFh8gq2kY9',trait:'undine',minimumLevel:1,traits:['cold','water'],bonus:1,upgrade:true},
  {feat:'Adaptive Vision',sourceId:'feats:z92LsdpE98QdwILa',trait:'dwarf',minimumLevel:1,traits:['visual'],bonus:1,upgrade:true},
- {feat:'Called',sourceId:'feats:2vlQ09QIBli5u9Gz',trait:'changeling',minimumLevel:5,traits:['mental'],bonus:1,save:'will'},
+ {feat:'Called',sourceId:'feats:2vlQ09QIBli5u9Gz',trait:'changeling',minimumLevel:5,traits:['mental'],bonus:1,save:'will',upgrade:true,upgradeTraits:[],upgradeInflicts:['controlled'],requireMental:true},
  {feat:'Waxed Feathers',sourceId:'feats:BRGdj5leyVFRHEUM',trait:'tengu',minimumLevel:1,traits:['water'],bonus:1},
  {feat:'Aegis of the Dissolution',sourceId:'feats:Pr9TPmybBaTP818y',trait:'wayang',minimumLevel:1,traits:['darkness','shadow'],bonus:1},
  {feat:"Tangle-Tongue's Wit",sourceId:'feats:zxozwMyJgOzxADHh',trait:'yaksha',minimumLevel:1,traits:['linguistic'],bonus:2},
@@ -42,7 +42,6 @@ const grants:readonly ScopedSaveGrant[]=[
  {feat:'Blast Resistance',sourceId:'feats:3fLfHrJbMy2ayLMQ',trait:'dwarf',minimumLevel:5,traits:[],upgrade:true,upgradeInflicts:['dazzled','deafened']},
  {feat:'Ancestral Suspicion',sourceId:'feats:scNrNhnGTgPIzoj7',trait:'elf',minimumLevel:5,traits:[],inflicts:['controlled'],bonus:2,upgrade:true,upgradeInflicts:['controlled']},
  {feat:'Unfettered Halfling',sourceId:'feats:uuD8Z9jUG61GmenX',trait:'halfling',minimumLevel:1,traits:[],upgrade:true,upgradeInflicts:['grabbed','immobilized','restrained']},
- {feat:'Called',sourceId:'feats:2vlQ09QIBli5u9Gz',trait:'changeling',minimumLevel:5,traits:[],upgrade:true,upgradeInflicts:['controlled'],requireMental:true},
 ];
 function owned(actor:Combatant){
  if(actor.side!=='pc'||actor.masterCombatantId||!actor.sourceCharacterId||!actor.playerAncestry||!actor.playerHeritage||!Number.isSafeInteger(actor.level)||actor.level<1)return [];
