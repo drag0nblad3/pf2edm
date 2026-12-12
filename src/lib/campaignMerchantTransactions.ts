@@ -23,6 +23,10 @@ export function buyCampaignMerchantItem(c:CampaignState,offerId:string,pcId:stri
  const treasury=c.treasuryGp??24;
  const treasuryCopper=merchantCopper(treasury);
  const cost=merchantCopper(item.priceGp);
+ // Purchased and recovered supplies share the same native acquisition path.
+ const supply=item.kind==='supply'?matchLootToConsumable(item.name,purchaseId,item.supply.catalogId):null;
+ if(item.kind==='supply'&&!supply)return {ok:false,reason:'Supply acquisition unavailable.'};
+ const purchasedSupply=supply?{...supply,id:purchaseId,priceGp:item.priceGp}:null;
  if(cost===undefined||cost<=0)return {ok:false,reason:'Invalid merchant price.'};
  let updated:CharacterSheet=pc;
  let vault=c.vaultItems;
@@ -36,10 +40,10 @@ export function buyCampaignMerchantItem(c:CampaignState,offerId:string,pcId:stri
     if(!result.ok)return result;
     if(walletCopper(readRecordedWallet(result.sheet.sheetDetails?.currency)!)!==balance-cost)return {ok:false,reason:'Merchant and equipment prices disagree.'};
     updated=result.sheet;
-   }else updated={...pc,consumables:[...pc.consumables,{id:purchaseId,quantity:1,usedThisSession:0,...item.supply.template}],sheetDetails:{...pc.sheetDetails,currency:copperToWallet(balance-cost)}};
+   }else updated={...pc,consumables:[...pc.consumables,purchasedSupply!],sheetDetails:{...pc.sheetDetails,currency:copperToWallet(balance-cost)}};
  }else{
    if(treasuryCopper===undefined||treasuryCopper<cost)return {ok:false,reason:'Insufficient treasury funds.'};
-   if(item.kind==='supply')updated={...pc,consumables:[...pc.consumables,{id:purchaseId,quantity:1,usedThisSession:0,...item.supply.template}]};
+   if(item.kind==='supply')updated={...pc,consumables:[...pc.consumables,purchasedSupply!]};
    else vault=[...(vault??[]),{...merchantEquipmentLoot(item,purchaseId,pcId),originSession:c.completedSessions.length,isConsumable:false}];
  }
  const summary=(funding==='personal'?'Purchased with personal funds: ':'Requisitioned from treasury: ')+item.name+' for '+pc.name+'.';
