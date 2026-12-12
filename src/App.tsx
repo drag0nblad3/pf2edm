@@ -1,4 +1,5 @@
 import {settleDowntimeAfflictions} from './lib/campaigns/campaignAfflictions';
+import { linkAmmunitionStock } from './lib/ammunitionStock';
 import {SeededRandom} from './lib/rules/core/transactionSupport';
 import {dieRollerFromRandom} from './lib/rules/resolution/checks';
 import {sellCampaignVaultItem,assignCampaignVaultItem} from './lib/campaigns/vaultSale';
@@ -209,7 +210,7 @@ export default function App() {
       ...prev,
       campaigns: prev.campaigns.map((slot) =>
         slot.id === campaignId
-          ? { ...slot, variantRules: { ...(slot.variantRules ?? {}), ammunitionTracking: enabled } }
+          ? { ...slot, variantRules: { ...(slot.variantRules ?? {}), ammunitionTracking: enabled }, roster: enabled ? slot.roster.map(linkAmmunitionStock) : slot.roster }
           : slot
       ),
     }));
@@ -411,7 +412,7 @@ export default function App() {
       const syncedParty = partyForSessionLaunch(campaign,activeParty,(pc) => {
         if(pc.pathbuilderBlueprint?.autoSyncLevel)return syncCampaignBlueprintToLevel(campaign,pc,targetLevel);
         return pc;
-      });
+      }).map((pc) => campaign.variantRules?.ammunitionTracking ? linkAmmunitionStock(pc) : pc);
       const issue=sessionLaunchIssue(campaign,targetSession,syncedParty);
       if(issue){window.alert(issue);return;}
       const result = prepareSessionAndPartyTokens(syncedParty, targetSession);
