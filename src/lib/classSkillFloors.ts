@@ -1,3 +1,4 @@
+import {classFeatSkillRankFloors} from './classFeatSkillGrants';
 import type {CharacterSheet,ImportedFeat,ProficiencyRank,SkillKey} from '../types/pf2e';
 import {characterSourceRevision,classLevelFeatureRequirements} from './characterSourceFacts';
 
@@ -26,6 +27,7 @@ export function classSkillRankFloors(className:string,level:number,feats:readonl
     f.publishedFeatSourceId===floor.sourceId&&(!f.sourceLink||f.sourceLink.documentId===floor.sourceId&&f.sourceLink.revision===revision)))continue;
   result[floor.skill]=Math.max(result[floor.skill]??0,floor.rank) as ProficiencyRank;
  }
+ for(const [skill,rank] of Object.entries(classFeatSkillRankFloors(className,level,feats)) as [SkillKey,ProficiencyRank][])result[skill]=Math.max(result[skill]??0,rank) as ProficiencyRank;
  return result;
 }
 /** Raise mandatory class ranks on the old-level base, before spending elective
