@@ -1,11 +1,14 @@
-import {classFeatSwimSpeed,ownsStudentOfWater} from './classFeatPassives';
+import {classFeatSwimSpeed,ownsStudentOfWater,classFeatSwimEqualsLand,classFeatAthleteSpeedFraction} from './classFeatPassives';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {commanderTrainingSpeed,NAVAL_TRAINING} from '../integration/commanderTacticAuthority';
 import {timedConsumableSwimSpeed,timedConsumableSwimEqualsLand} from '../integration/timedConsumableEffects';
 import {isPrototypeConstruct,isOwnedConstructInnovation,actsOnOwnerTurn} from '../integration/constructCompanion';
 import {hasModification} from '../integration/constructModificationChoices';
 import {isAirborne} from './groundContact';
-import type {Combatant,GridTile} from '../../../types/pf2e';
+import {isDniFeat} from '../../compendium/contentDni';
+import links from '../../../data/compendium/feats-source-links.json';
+import type {NumericModifier} from '../resolution/modifiers';
+import type {Combatant,GridTile,WeaponAttack} from '../../../types/pf2e';
 import {occupiedSquareKeys,getTileElevationFt} from './gridGeometry';
 import {isSedacthyRoot} from '../integration/sedacthy';
 import {ancestryIdentity,ancestrySourceFacts,heritageSourceFacts} from '../../characterSourceFacts';
@@ -136,4 +139,27 @@ export function studentWaterCover(target:Combatant,origin:Combatant|{x:number;y:
   return isAirborne(origin)||occupiedSquareKeys(origin).every(k=>tiles.get(k)?.terrain!=='water')?2:0;
  }
  return tiles.get(origin.x+','+origin.y)?.terrain!=='water'?2:0;
+}
+
+const marauderSource='feats:iOY6YfGBaOvMNAor';
+/** The skill feat may be acquired directly or as the exact Student of Water
+ * child. No class-name fallback or speculative exemption from other rules. */
+export function ownsUnderwaterMarauder(actor:Combatant):boolean{
+ return actor.side==='pc'&&actor.level>=1&&!isDniFeat('Underwater Marauder',marauderSource)&&
+  !!actor.feats?.some(f=>f.level>=1&&f.level<=actor.level&&
+   (f.sourceLink?f.sourceLink.documentId===marauderSource&&f.sourceLink.revision===links.revision&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===marauderSource):f.publishedFeatSourceId===marauderSource));
+}
+export function aquaticOffGuard(actor:Combatant,tiles:Map<string,GridTile>):boolean{
+ return submergedWaterFootprint(actor,tiles)&&!ownsUnderwaterMarauder(actor)&&reviewedSwimSpeed(actor)===undefined&&
+  !classFeatSwimEqualsLand(actor)&&classFeatAthleteSpeedFraction(actor)===undefined&&!timedConsumableSwimEqualsLand(actor.conditions);
+}
+/** Endpoint-backed horizontal-board aquatic context. No inferred water
+ * volume for dry-to-dry rays, nor submerged state for fordable water. */
+export function aquaticAttackModifiers(attacker:Combatant,target:Combatant,weapon:Pick<WeaponAttack,'isRanged'|'damageType'>,tiles:Map<string,GridTile>,damageType:string=weapon.damageType):NumericModifier[]{
+ const inWater=submergedWaterFootprint(attacker,tiles),throughWater=inWater||submergedWaterFootprint(target,tiles);
+ if(!throughWater||!['bludgeoning','slashing'].includes(damageType)||inWater&&!weapon.isRanged&&ownsUnderwaterMarauder(attacker))return [];
+ return [{source:'Aquatic combat',type:'circumstance',value:-2}];
+}
+export function aquaticRangeIncrement(attacker:Combatant,target:Combatant,increment:number|undefined,tiles:Map<string,GridTile>):number|undefined{
+ return increment!==undefined&&(submergedWaterFootprint(attacker,tiles)||submergedWaterFootprint(target,tiles))?increment/2:increment;
 }
