@@ -4,7 +4,8 @@ import type {CharacterSheet} from '../../../types/pf2e';
 import {isReviewedAmountFormula,rollReviewedFormula} from './reviewedPrimitiveValues';
 import {validSpellOutcomeCondition} from './spellSaveOutcomes';
 import type {DieRoller} from '../resolution/checks';
-import {heritageSourceFacts} from '../../characterSourceFacts';
+import {heritageSourceFacts,ancestryIdentity} from '../../characterSourceFacts';
+import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
 
 /** An exact reviewed mapping, not a new affliction store. The existing
  * lifecycle owns stages and timers; the caller owns checks, source acquisition,
@@ -112,18 +113,26 @@ export function afflictionBoundaryRequiresSave(review:ReviewedAffliction,command
 /** Given an already-resolved save degree (when required), return a private
  * transition plan. No action resources, RNG, effects or clocks are committed.
  * Remove only the exact previous stage group; independent effects survive. */
-export type AfflictionPartyMember=Pick<CharacterSheet,'id'|'ancestry'|'heritage'|'level'>;
+export type AfflictionPartyMember=Pick<CharacterSheet,'id'|'ancestry'|'heritage'|'level'>&Partial<Pick<CharacterSheet,'feats'>>;
 /** Trusted party inventory is supplied by the scheduler, never by a serialized
  * action or affliction definition. Resolve the affected PC rather than the
  * source of the poison. Missing or ambiguous authority fails closed. */
 // All three pinned heritages use the same ongoing poison recovery contract.
 const enhancedPoisonRecoveryHeritages=new Set(['heritages:UV2sABrTC5teOXTE','heritages:Q5NrFWKDMCoVn9qR','heritages:OBxrlZKg0IC5n238']);
-function enhancedPoisonRecoveryRecipient(recipientId:string,party:readonly AfflictionPartyMember[]):boolean{
+const recoveryFeats=[
+ {feat:'Cleansing Subroutine',sourceId:'feats:EEJKztPOpy5utha9',ancestry:'android',minimumLevel:1,kind:'poison'},
+ {feat:'Wash Out',sourceId:'feats:lwzspz4dktZLgqlY',ancestry:'poppet',minimumLevel:1,kind:'poison'},
+ {feat:'Inoculation Subroutine',sourceId:'feats:rp3mjgFXBVZYCleU',ancestry:'android',minimumLevel:5,kind:'disease'},
+] as const;
+function enhancedRecoveryRecipient(recipientId:string,party:readonly AfflictionPartyMember[],kind:AfflictionDefinition['kind']):'enhanced-poison'|'enhanced-disease'|undefined{
  const matches=party.filter(p=>!!p.id&&recipientId==='comb-pc-'+p.id);
- if(matches.length!==1)return false;
+ if(matches.length!==1||!(kind==='poison'||kind==='disease'))return;
  const p=matches[0];
- return Number.isSafeInteger(p.level)&&p.level>=1&&p.level<=20&&
-   enhancedPoisonRecoveryHeritages.has(heritageSourceFacts(p.ancestry,p.heritage)?.id??'');
+ if(!Number.isSafeInteger(p.level)||p.level<1||p.level>20)return;
+ if(kind==='poison'&&enhancedPoisonRecoveryHeritages.has(heritageSourceFacts(p.ancestry,p.heritage)?.id??''))return 'enhanced-poison';
+ const acquired=recoveryFeats.some(r=>r.kind===kind&&ancestryIdentity(p.ancestry)===r.ancestry&&
+   (ownedFixedAncestrySource(p.feats??[],p.level,r,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=r.minimumLevel);
+ return acquired?(kind==='poison'?'enhanced-poison':'enhanced-disease'):undefined;
 }
 export function planAfflictionBoundary(review:ReviewedAffliction,command:AfflictionBoundary,groups:readonly EffectGroup[],degree?:SaveDegree,authoritativeParty:readonly AfflictionPartyMember[]=[],roll?:DieRoller):AfflictionBoundaryPlan{
  const {requiresSave}=prepare(review,command,groups);
@@ -135,7 +144,7 @@ export function planAfflictionBoundary(review:ReviewedAffliction,command:Afflict
  const result=command.kind==='expose'?exposeAffliction(d,command.instanceId,command.nowSeconds,degree!,roll):
    command.kind==='repeat-poison'?repeatPoisonExposure(d,command.occurrence.lifecycle,degree!):
    advanceAffliction(d,command.occurrence.lifecycle,command.nowSeconds,degree,
-     enhancedPoisonRecoveryRecipient(recipientId,authoritativeParty)?'strong-blooded-dwarf':undefined,roll);
+     enhancedRecoveryRecipient(recipientId,authoritativeParty,d.kind),roll);
  const held=previous?.afflictionGroupIds??{};
  const apply=result.applyStage===undefined?[]:stageIds(d,result.applyStage).map(e=>({...review.effects.find(b=>b.effectId===e)!})).filter(e=>e.lifetime!=='affliction-bound'||!held[e.effectId]);
  const added=result.state?apply.filter(e=>e.lifetime==='affliction-bound').map(e=>({effectId:e.effectId,groupId:JSON.stringify(['affliction-locked',result.state!.instanceId,e.effectId])})):[];
