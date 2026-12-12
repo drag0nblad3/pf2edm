@@ -87,13 +87,14 @@ import {validSpellOutcomeCondition} from '../src/lib/rules/integration/spellSave
   ['spells:Y89dDWlECxG2vIeH','5','5d10','melee'],
  ] as const){
   const row=rows.find(r=>r.sourceId===id)!;
-  const [check,branch]=row.profiles[rank];
+  const p=row.profiles[rank] as any;
+  const [check,branch]=Array.isArray(p)?p:p.alternatives['no-push'];
   assert.equal(check.input.rangeMode,mode);
   assert.deepEqual(branch.input.branches.failure,[]);
-  assert.equal(branch.input.branches.success[0].input.packets[0].formula,formula);
-  assert.equal(branch.input.branches.criticalSuccess[0].input.multiplier,2);
+  assert.equal(branch.input.branches.success.find((s:any)=>s.primitive==='damage.combat-application').input.packets[0].formula,formula);
+  assert.equal(branch.input.branches.criticalSuccess.find((s:any)=>s.primitive==='damage.combat-application').input.multiplier,2);
   if(mode==='melee')assert.equal(row.rangeText,'touch');
-  assert.ok(row.manualFollowups?.length);
+  if(id!=='spells:NWIDE4XKtL3Nb4pO'&&id!=='spells:0qDJm5z3QVtkb3aD')assert.ok(row.manualFollowups?.length);
  }
  assert.ok(nightmare.manualFollowups?.length);
 }
@@ -128,3 +129,73 @@ import {liveCompiledModifiers as readPrimitiveModifiers} from '../src/lib/rules/
    }
   }
  }
+
+import {adjacentTerrainCells,bindTemporaryTerrain,planTemporaryTerrainDamage} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
+{
+ const row=(boltGravityCatalog.records as unknown as {sourceId:string;profiles:Record<string,any[]>;manualFollowups?:string[]}[]).find(r=>r.sourceId==='spells:NWIDE4XKtL3Nb4pO')!;
+ const zone=(rank:string,degree:string)=>row.profiles[rank][1].input.branches[degree][0].input;
+ const policy=zone('4','success');
+ assert.deepEqual(policy.damage,{formula:'2d4',type:'acid',trigger:'enter-area-or-start-turn'});
+ assert.deepEqual(zone('4','criticalSuccess'),policy);
+ assert.deepEqual(row.profiles['4'][1].input.branches.failure,[]);
+ assert.equal(row.manualFollowups,undefined);
+ const board={id:'acid-zone-test',gridWidth:8,gridHeight:8};
+ const tiles=new Map();
+ const target={...saveEnemy,x:3,y:3,zFt:0,size:'Medium' as const};
+ const cells=adjacentTerrainCells(target,board,tiles);
+ assert.equal(cells.length,9);
+ const grant=bindTemporaryTerrain(policy,{id:'acid-zone',sourceId:row.sourceId},board,tiles,cells,{originId:'caster',recipientId:target.id,clock:{kind:'combat',encounterId:board.id,turnOwnerId:'caster',phase:'during-turn',turnCapOnly:true}});
+ const outside={...target,x:1,y:3},inside={...target,x:2,y:3};
+ const entry=planTemporaryTerrainDamage([grant],board,tiles,{kind:'movement-entry',previous:outside,actor:inside});
+ assert.equal(entry.length,1);
+ assert.equal(entry[0].formula,'2d4');
+ assert.equal(planTemporaryTerrainDamage([grant],board,tiles,{kind:'movement-entry',previous:inside,actor:target}).length,0);
+ assert.equal(planTemporaryTerrainDamage([grant],board,tiles,{kind:'turn-start',actor:inside}).length,1);
+ assert.equal(planTemporaryTerrainDamage([grant],board,tiles,{kind:'turn-end',actor:inside}).length,0);
+ assert.equal(planTemporaryTerrainDamage([grant],board,tiles,{kind:'turn-start',actor:outside}).length,0);
+}
+
+import {primitiveProgramChoices,selectPrimitiveSpellProgram} from '../src/lib/rules/core/primitiveSpellProgramChoice.mjs';
+import {resolvePsiAcquisition} from '../src/lib/rules/spellcasting/psychicAcquisition';
+import {psiBaseSpell} from '../src/lib/rules/spellcasting/psychicCantrips';
+{
+ const row=boltGravityCatalog.records.find(r=>r.sourceId==='spells:sUr5KCpeE6AXfvPp')!;
+ assert.deepEqual(primitiveProgramChoices(row,1)?.map((x:any)=>x.key),['no-push','push']);
+ assert.equal(selectPrimitiveSpellProgram(row,1,undefined),undefined);
+ const ordinary=selectPrimitiveSpellProgram(row,1,'no-push') as any[];
+ const pushed=selectPrimitiveSpellProgram(row,1,'push') as any[];
+ assert.deepEqual(ordinary[1].input.branches.success,pushed[1].input.branches.success);
+ assert.deepEqual(ordinary[1].input.branches.failure,pushed[1].input.branches.failure);
+ assert.equal(pushed[1].input.branches.criticalSuccess.at(-1).input.feet,10);
+ assert.equal(ordinary[1].input.branches.criticalSuccess.length,1);
+ const acquired=resolvePsiAcquisition('Imaginary Weapon',1)!;
+ assert.ok(acquired);
+ const projected=psiBaseSpell(acquired,1);
+ assert.equal(projected.manualOnly,false);
+ assert.equal(projected.isSpellAttack,true);
+ assert.equal(projected.rangeFt,5);
+}
+
+import {reviewedFlySpeed} from '../src/lib/rules/combat/reachability';
+import {tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+{
+ const spell=resolvePrimitiveSpell('Propelling Air Stream',1,'arcane',1);
+ for(const roll of [.01,.99]){
+  const caster={...spellHero,heroPoints:0,spellcasters:[{...directCaster,attackBonus:5,slotsMax:{1:1},slotsUsed:{},spells:[spell]}]};
+  const target={...saveEnemy,ac:20,currentHp:200,maxHp:200,tempHp:0,conditions:[],traits:[],resistances:[],weaknesses:[],immunities:[]};
+  const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+  const request=compiledEffectSpellRequest('air-stream:'+roll,{actorId:caster.id,optionKey:option.key,rank:1,actionCost:2},target.id);
+  assert.equal(reviewedFlySpeed(caster),undefined);
+  const result=executeCompiledEffectSpell(initial,request,0,{...spellGeometry,lightSources:[]},{next:()=>roll});
+  assert.equal(result.status,'completed',JSON.stringify(result));
+  const after=result.snapshot.state[0];
+  assert.equal(after.actionsRemaining,1);
+  assert.equal(after.spellcasters?.[0].slotsUsed[1],1);
+  assert.equal(reviewedFlySpeed(after),15);
+  assert.equal(reviewedFlySpeed(result.snapshot.state[1]),undefined);
+  const first=tickLiveCompiledEffects(after,[caster.id],'end');
+  assert.equal(reviewedFlySpeed(first),15);
+  assert.equal(reviewedFlySpeed(tickLiveCompiledEffects(first,[target.id],'end')),15);
+  assert.equal(reviewedFlySpeed(tickLiveCompiledEffects(first,[caster.id],'end')),undefined);
+ }
+}

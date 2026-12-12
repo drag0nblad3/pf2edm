@@ -4891,24 +4891,65 @@
           "rangeMode": "melee"
         }
       },
-      "damageBranches": {
-        "criticalFailure": null,
-        "failure": null,
-        "success": {
-          "packets": [
-            "ky50hzqhwvdu8luq"
-          ],
-          "multiplier": 1
-        },
-        "criticalSuccess": {
-          "packets": [
-            "ky50hzqhwvdu8luq"
-          ],
-          "multiplier": 2
-        }
-      },
       "manualFollowups": [
-        "Optional critical-hit detonation and 10-foot push are not automated. Psychic amp is not covered by this ordinary cantrip profile."
+        "Choose whether to detonate before the attack roll; the published choice is after a critical hit. The psychic amp is not covered by the ordinary cantrip program."
+      ],
+      "variants": [
+        {
+          "key": "no-push",
+          "label": "No push on critical hit",
+          "rangeMode": "melee",
+          "overlay": null,
+          "damageBranches": {
+            "criticalFailure": null,
+            "failure": null,
+            "success": {
+              "packets": [
+                "ky50hzqhwvdu8luq"
+              ],
+              "multiplier": 1
+            },
+            "criticalSuccess": {
+              "packets": [
+                "ky50hzqhwvdu8luq"
+              ],
+              "multiplier": 2
+            }
+          }
+        },
+        {
+          "key": "push",
+          "label": "Push 10 feet on critical hit",
+          "rangeMode": "melee",
+          "overlay": null,
+          "groupedOptionalMovement": true,
+          "damageBranches": {
+            "criticalFailure": null,
+            "failure": null,
+            "success": {
+              "packets": [
+                "ky50hzqhwvdu8luq"
+              ],
+              "multiplier": 1
+            },
+            "criticalSuccess": {
+              "packets": [
+                "ky50hzqhwvdu8luq"
+              ],
+              "multiplier": 2,
+              "after": [
+                {
+                  "primitive": "movement.forced",
+                  "input": {
+                    "recipient": "recipient",
+                    "direction": "away",
+                    "feet": 10
+                  }
+                }
+              ]
+            }
+          }
+        }
       ]
     },
     {
@@ -4941,8 +4982,12 @@
           "multiplier": 2
         }
       },
-      "manualFollowups": [
-        "The caster's 15-foot fly Speed until the end of their next turn, regardless of attack outcome, is not automated."
+      "linkedBaseSpeed": true,
+      "dependencies": [
+        {
+          "id": "spell-effects:ogI0byzw4v5a13eW",
+          "fingerprint": "2e407123b58d4812a8274fd1b69df4376c8527762a25260d40254f96cc3cc8f0"
+        }
       ]
     },
     {
@@ -4966,18 +5011,23 @@
           "packets": [
             "MqujRKf1o6UgvAiT"
           ],
-          "multiplier": 1
+          "multiplier": 1,
+          "adjacentTerrain": {
+            "type": "acid",
+            "die": 4
+          }
         },
         "criticalSuccess": {
           "packets": [
             "MqujRKf1o6UgvAiT"
           ],
-          "multiplier": 2
+          "multiplier": 2,
+          "adjacentTerrain": {
+            "type": "acid",
+            "die": 4
+          }
         }
-      },
-      "manualFollowups": [
-        "The 1-minute acid puddle in the target and adjacent spaces, including entry and start-turn damage (1d4 per 2 spell ranks), is not automated."
-      ]
+      }
     },
     {
       "sourceId": "spells:Y89dDWlECxG2vIeH",
