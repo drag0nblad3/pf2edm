@@ -215,3 +215,27 @@ for(const [name,weaponName] of [['Gnome Weapon Familiarity','Kukri'],['Elven Wea
  const mace=lookupEquipmentByName('Mace')!;
  assert.equal(followupCritical(actor,{name:mace.n,equipmentSourceId:mace.id,group:mace.group,weaponCategory:mace.category} as WeaponAttack),false,name);
 }
+
+import {advancementFeatCandidates} from '../src/lib/advancementFeatChoices';
+import {chosenAncestryResistances} from '../src/lib/ancestryCombatPassives';
+for(const [ancestry,heritage,sourceId,options] of [
+ ['Human','Nephilim','feats:8CSewrCVEmL8sjnk',['acid','cold','electricity','fire','sonic']],
+ ['Automaton','Mage Automaton','feats:xoB4RDYkdAALt0U4',['cold','electricity','sonic']],
+] as const){
+ const staged={...buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:ancestry,heritageName:heritage,attachCompanion:false}),level:5};
+ const slotIndex=advancementFeatSlots(staged.className,5)!.findIndex(s=>s.kind==='ancestry');
+ const candidate=advancementFeatCandidates(staged,slotIndex).find(c=>c.feat.sourceId===sourceId);
+ assert.equal(candidate?.status,'choice-required');
+ assert.deepEqual(candidate?.parameterChoices?.options,[...options]);
+ assert.equal(acquireAdvancementFeat(staged,{slotIndex,sourceId}).ok,false);
+ assert.equal(acquireAdvancementFeat(staged,{slotIndex,sourceId,extra:'physical'}).ok,false);
+ for(const extra of options){
+  const result=acquireAdvancementFeat(staged,{slotIndex,sourceId,extra});
+  assert.ok(result.ok,result.ok?'':result.reason);
+  if(result.ok){
+   assert.equal(result.record.extra,extra);
+   assert.deepEqual(chosenAncestryResistances(result.character),[{type:extra,value:5}]);
+   assert.equal(acquireAdvancementFeat(result.character,{slotIndex,sourceId,extra}).ok,false);
+  }
+ }
+}
