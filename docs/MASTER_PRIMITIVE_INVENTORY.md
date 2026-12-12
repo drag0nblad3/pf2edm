@@ -20,7 +20,7 @@ The sections overlap and must not be summed. A registration or implementation is
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
 | Basic combat factory registration names | 50 |
-| Rules modules indexed for reuse review | 735 |
+| Rules modules indexed for reuse review | 736 |
 
 ## Native spell operation bindings
 
@@ -1089,6 +1089,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/terrainContactResolution.ts](../src/lib/rules/integration/terrainContactResolution.ts)
 - [src/lib/rules/integration/thaumaturge.ts](../src/lib/rules/integration/thaumaturge.ts)
 - [src/lib/rules/integration/thaumaturgeActions.ts](../src/lib/rules/integration/thaumaturgeActions.ts)
+- [src/lib/rules/integration/thrallActionDefinitions.ts](../src/lib/rules/integration/thrallActionDefinitions.ts)
 - [src/lib/rules/integration/thrallCommands.ts](../src/lib/rules/integration/thrallCommands.ts)
 - [src/lib/rules/integration/thrallLifecycle.ts](../src/lib/rules/integration/thrallLifecycle.ts)
 - [src/lib/rules/integration/thrallSaveActivities.ts](../src/lib/rules/integration/thrallSaveActivities.ts)
