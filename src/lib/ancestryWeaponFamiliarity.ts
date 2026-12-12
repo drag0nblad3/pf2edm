@@ -31,6 +31,13 @@ export const fixedWeaponFamiliarity:readonly Familiarity[]=[
  {feat:"Warrior Fadrim",sourceId:'feats:KbLe6M7FuHk5te6P',bases:["longbow","composite-longbow","rapier","shortbow","composite-shortbow","shortsword"],martialOnly:true},
  {feat:"Surki Weapon Familiarity",sourceId:'feats:Hx4DeunGyzMsoWqv',bases:["pick","light-hammer","sickle","scythe"],critical:true},
  {feat:"Tengu Weapon Familiarity",sourceId:'feats:AmFv3ClkAVRowHLI',bases:["katana","khakkhara","temple-sword","wakizashi"],trait:'tengu',critical:true},
+ {feat:'Gnome Weapon Familiarity',sourceId:'feats:3zr5Gt5LgHsMNpSO',trait:'gnome',bases:['glaive','kukri'],critical:true},
+ {feat:'Elven Weapon Familiarity',sourceId:'feats:4NKyZVkmWjDyyIYZ',trait:'elf',bases:['longbow','composite-longbow','rapier','shortbow','composite-shortbow'],critical:true},
+ {feat:'Dwarven Weapon Familiarity',sourceId:'feats:CXS0ryG2SODSobm9',trait:'dwarf',bases:['battle-axe','pick','warhammer'],critical:true},
+ {feat:'Kobold Weapon Familiarity',sourceId:'feats:OTjRxyCtwPoqNFP2',trait:'kobold',bases:['greatpick','light-pick','pick'],critical:true},
+ {feat:'Goblin Weapon Familiarity',sourceId:'feats:OYjzfTeWU7RJBT7v',trait:'goblin',bases:[],critical:true},
+ {feat:'Duskwalker Weapon Familiarity',sourceId:'feats:8rKlptZ7ArtJ6cI8',bases:['bo-staff','longbow','composite-longbow','scythe','staff'],critical:true},
+ {feat:'Catfolk Weapon Familiarity',sourceId:'feats:bEh5qUgX5eFaQwzU',trait:'catfolk',bases:['kama','kukri','scimitar','sickle'],critical:true},
 ];
 // Published follow-up feats reuse their parent weapon membership, never the parent's training operation.
 const followupWeaponCritical=[

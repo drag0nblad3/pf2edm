@@ -204,3 +204,14 @@ for(const [name,parent,weaponName] of [["Azarketi Weapon Aptitude","Azarketi Wea
  assert.equal(followupCritical({...actor,feats:[base,{...root,publishedFeatSourceId:undefined,sourceLink:undefined}]},weapon),false,name);
  assert.equal(followupCritical(actor,{...weapon,equipmentSourceId:'forged'}),false,name);
 }
+
+ // The existing builder familiarity path must not confer unrelated critical specialization.
+for(const [name,weaponName] of [['Gnome Weapon Familiarity','Kukri'],['Elven Weapon Familiarity','Rapier'],['Dwarven Weapon Familiarity','Battle Axe'],['Kobold Weapon Familiarity','Greatpick'],['Goblin Weapon Familiarity','Dogslicer'],['Duskwalker Weapon Familiarity','Bo Staff'],['Catfolk Weapon Familiarity','Scimitar']] as const){
+ const root=sourceFeat(name),source=lookupEquipmentByName(weaponName)!;
+ const weapon={name:source.n,equipmentSourceId:source.id,group:source.group,weaponCategory:source.category} as WeaponAttack;
+ const actor={side:'pc',level:5,feats:[root]} as Combatant;
+ assert.equal(followupCritical(actor,weapon),true,name);
+ assert.equal(followupCritical({...actor,feats:[{...root,sourceLink:undefined,publishedFeatSourceId:undefined}]},weapon),false,name);
+ const mace=lookupEquipmentByName('Mace')!;
+ assert.equal(followupCritical(actor,{name:mace.n,equipmentSourceId:mace.id,group:mace.group,weaponCategory:mace.category} as WeaponAttack),false,name);
+}
