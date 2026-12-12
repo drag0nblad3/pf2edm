@@ -1,3 +1,4 @@
+import {deathPlacementPendingIssue} from './ownedDeathReaction';
 import {stagedEquipmentProfile} from './stagedEquipmentModifiers';
 import {checkMedicineExpiry} from './encounterCheckpointIdentity';
 export {encounterCheckpointIdentity} from './encounterCheckpointIdentity';
@@ -117,6 +118,7 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
  if(p){
    if(value.auraGroups?.length||auraAuthority?.applications.length)throw Error('Pending aura transaction requires working parent authority');
    const crateIssue=pendingCrateTerrainIssue(p);if(crateIssue)throw Error(crateIssue);
+   const deathIssue=deathPlacementPendingIssue(s);if(deathIssue)throw Error(deathIssue);
    checkState(p.workingState,expectedMonsterRoots,expectedWornAcquisitions,expectedWornSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells,expectedAncestries);
    const pendingThrallIssue=liveThrallCheckpointIssue(p.workingState,expectedBattlefield,expectedBattlefield?projectBattlefieldTiles(expectedBattlefield,s.receipts,p.workingState):undefined);if(pendingThrallIssue)throw Error(pendingThrallIssue);
    validateCombatTerrainHistory(s.state,s.receipts,expectedBattlefield,p.workingState);

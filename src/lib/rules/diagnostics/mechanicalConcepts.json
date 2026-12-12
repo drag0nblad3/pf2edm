@@ -2129,5 +2129,21 @@
       "symbol": "focusPointsAvailableForSpell"
     },
     "testCandidate": "tests/character-advancement-necromancer.cases.ts"
+  },
+  {
+    "id": "reaction.death-entity-placement",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/ownedDeathReaction.ts",
+      "symbol": "ordinaryDeathEvent"
+    },
+    "testCandidate": "tests/rules-atomic-strike.inevitable-return.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDamageWindows.ts: settled direct enemy death publishes optional reaction window",
+      "src/lib/rules/integration/strikeDefensiveReactions.ts: existing reaction driver offers exact owned source",
+      "src/lib/rules/integration/strikeChanges.ts: deterministic reaction debit and shared owned placement",
+      "src/lib/rules/integration/basicCombatActions.ts: pending death evidence validated on resume",
+      "src/lib/rules/integration/encounterCheckpoint.ts: pending death evidence validated on import"
+    ]
   }
 ]
