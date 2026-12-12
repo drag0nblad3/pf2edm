@@ -90145,6 +90145,22 @@
                 "failure": [],
                 "success": [
                   {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-and-adjacent",
+                      "difficult": false,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "damage": {
+                        "formula": "1d4",
+                        "type": "acid",
+                        "trigger": "enter-area-or-start-turn"
+                      }
+                    }
+                  },
+                  {
                     "primitive": "damage.combat-application",
                     "input": {
                       "recipient": "recipient",
@@ -90160,6 +90176,22 @@
                   }
                 ],
                 "criticalSuccess": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-and-adjacent",
+                      "difficult": false,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "damage": {
+                        "formula": "1d4",
+                        "type": "acid",
+                        "trigger": "enter-area-or-start-turn"
+                      }
+                    }
+                  },
                   {
                     "primitive": "damage.combat-application",
                     "input": {
@@ -90199,6 +90231,22 @@
                 "failure": [],
                 "success": [
                   {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-and-adjacent",
+                      "difficult": false,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "damage": {
+                        "formula": "1d4",
+                        "type": "acid",
+                        "trigger": "enter-area-or-start-turn"
+                      }
+                    }
+                  },
+                  {
                     "primitive": "damage.combat-application",
                     "input": {
                       "recipient": "recipient",
@@ -90214,6 +90262,22 @@
                   }
                 ],
                 "criticalSuccess": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-and-adjacent",
+                      "difficult": false,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "damage": {
+                        "formula": "1d4",
+                        "type": "acid",
+                        "trigger": "enter-area-or-start-turn"
+                      }
+                    }
+                  },
                   {
                     "primitive": "damage.combat-application",
                     "input": {
@@ -90253,6 +90317,22 @@
                 "failure": [],
                 "success": [
                   {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-and-adjacent",
+                      "difficult": false,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "damage": {
+                        "formula": "2d4",
+                        "type": "acid",
+                        "trigger": "enter-area-or-start-turn"
+                      }
+                    }
+                  },
+                  {
                     "primitive": "damage.combat-application",
                     "input": {
                       "recipient": "recipient",
@@ -90268,6 +90348,22 @@
                   }
                 ],
                 "criticalSuccess": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-and-adjacent",
+                      "difficult": false,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "damage": {
+                        "formula": "2d4",
+                        "type": "acid",
+                        "trigger": "enter-area-or-start-turn"
+                      }
+                    }
+                  },
                   {
                     "primitive": "damage.combat-application",
                     "input": {
@@ -90307,6 +90403,22 @@
                 "failure": [],
                 "success": [
                   {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-and-adjacent",
+                      "difficult": false,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "damage": {
+                        "formula": "2d4",
+                        "type": "acid",
+                        "trigger": "enter-area-or-start-turn"
+                      }
+                    }
+                  },
+                  {
                     "primitive": "damage.combat-application",
                     "input": {
                       "recipient": "recipient",
@@ -90322,6 +90434,22 @@
                   }
                 ],
                 "criticalSuccess": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-and-adjacent",
+                      "difficult": false,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "damage": {
+                        "formula": "2d4",
+                        "type": "acid",
+                        "trigger": "enter-area-or-start-turn"
+                      }
+                    }
+                  },
                   {
                     "primitive": "damage.combat-application",
                     "input": {
@@ -90361,6 +90489,22 @@
                 "failure": [],
                 "success": [
                   {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-and-adjacent",
+                      "difficult": false,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "damage": {
+                        "formula": "3d4",
+                        "type": "acid",
+                        "trigger": "enter-area-or-start-turn"
+                      }
+                    }
+                  },
+                  {
                     "primitive": "damage.combat-application",
                     "input": {
                       "recipient": "recipient",
@@ -90376,6 +90520,22 @@
                   }
                 ],
                 "criticalSuccess": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-and-adjacent",
+                      "difficult": false,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "damage": {
+                        "formula": "3d4",
+                        "type": "acid",
+                        "trigger": "enter-area-or-start-turn"
+                      }
+                    }
+                  },
                   {
                     "primitive": "damage.combat-application",
                     "input": {
@@ -90415,6 +90575,22 @@
                 "failure": [],
                 "success": [
                   {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-and-adjacent",
+                      "difficult": false,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "damage": {
+                        "formula": "3d4",
+                        "type": "acid",
+                        "trigger": "enter-area-or-start-turn"
+                      }
+                    }
+                  },
+                  {
                     "primitive": "damage.combat-application",
                     "input": {
                       "recipient": "recipient",
@@ -90430,6 +90606,22 @@
                   }
                 ],
                 "criticalSuccess": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-and-adjacent",
+                      "difficult": false,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "damage": {
+                        "formula": "3d4",
+                        "type": "acid",
+                        "trigger": "enter-area-or-start-turn"
+                      }
+                    }
+                  },
                   {
                     "primitive": "damage.combat-application",
                     "input": {
@@ -90469,6 +90661,22 @@
                 "failure": [],
                 "success": [
                   {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-and-adjacent",
+                      "difficult": false,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "damage": {
+                        "formula": "4d4",
+                        "type": "acid",
+                        "trigger": "enter-area-or-start-turn"
+                      }
+                    }
+                  },
+                  {
                     "primitive": "damage.combat-application",
                     "input": {
                       "recipient": "recipient",
@@ -90484,6 +90692,22 @@
                   }
                 ],
                 "criticalSuccess": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-and-adjacent",
+                      "difficult": false,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "damage": {
+                        "formula": "4d4",
+                        "type": "acid",
+                        "trigger": "enter-area-or-start-turn"
+                      }
+                    }
+                  },
                   {
                     "primitive": "damage.combat-application",
                     "input": {
@@ -90523,6 +90747,22 @@
                 "failure": [],
                 "success": [
                   {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-and-adjacent",
+                      "difficult": false,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "damage": {
+                        "formula": "4d4",
+                        "type": "acid",
+                        "trigger": "enter-area-or-start-turn"
+                      }
+                    }
+                  },
+                  {
                     "primitive": "damage.combat-application",
                     "input": {
                       "recipient": "recipient",
@@ -90538,6 +90778,22 @@
                   }
                 ],
                 "criticalSuccess": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-and-adjacent",
+                      "difficult": false,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "damage": {
+                        "formula": "4d4",
+                        "type": "acid",
+                        "trigger": "enter-area-or-start-turn"
+                      }
+                    }
+                  },
                   {
                     "primitive": "damage.combat-application",
                     "input": {
@@ -90577,6 +90833,22 @@
                 "failure": [],
                 "success": [
                   {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-and-adjacent",
+                      "difficult": false,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "damage": {
+                        "formula": "5d4",
+                        "type": "acid",
+                        "trigger": "enter-area-or-start-turn"
+                      }
+                    }
+                  },
+                  {
                     "primitive": "damage.combat-application",
                     "input": {
                       "recipient": "recipient",
@@ -90592,6 +90864,22 @@
                   }
                 ],
                 "criticalSuccess": [
+                  {
+                    "primitive": "effect.terrain-zone",
+                    "input": {
+                      "anchor": "target-and-adjacent",
+                      "difficult": false,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "damage": {
+                        "formula": "5d4",
+                        "type": "acid",
+                        "trigger": "enter-area-or-start-turn"
+                      }
+                    }
+                  },
                   {
                     "primitive": "damage.combat-application",
                     "input": {
@@ -90611,10 +90899,7 @@
             }
           }
         ]
-      },
-      "manualFollowups": [
-        "The 1-minute acid puddle in the target and adjacent spaces, including entry and start-turn damage (1d4 per 2 spell ranks), is not automated."
-      ]
+      }
     },
     {
       "sourceId": "spells:Y89dDWlECxG2vIeH",

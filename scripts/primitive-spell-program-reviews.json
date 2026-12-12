@@ -4966,18 +4966,23 @@
           "packets": [
             "MqujRKf1o6UgvAiT"
           ],
-          "multiplier": 1
+          "multiplier": 1,
+          "adjacentTerrain": {
+            "type": "acid",
+            "die": 4
+          }
         },
         "criticalSuccess": {
           "packets": [
             "MqujRKf1o6UgvAiT"
           ],
-          "multiplier": 2
+          "multiplier": 2,
+          "adjacentTerrain": {
+            "type": "acid",
+            "die": 4
+          }
         }
-      },
-      "manualFollowups": [
-        "The 1-minute acid puddle in the target and adjacent spaces, including entry and start-turn damage (1d4 per 2 spell ranks), is not automated."
-      ]
+      }
     },
     {
       "sourceId": "spells:Y89dDWlECxG2vIeH",

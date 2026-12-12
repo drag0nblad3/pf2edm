@@ -90,10 +90,35 @@ import {validSpellOutcomeCondition} from '../src/lib/rules/integration/spellSave
   const [check,branch]=row.profiles[rank];
   assert.equal(check.input.rangeMode,mode);
   assert.deepEqual(branch.input.branches.failure,[]);
-  assert.equal(branch.input.branches.success[0].input.packets[0].formula,formula);
-  assert.equal(branch.input.branches.criticalSuccess[0].input.multiplier,2);
+  assert.equal(branch.input.branches.success.find((s:any)=>s.primitive==='damage.combat-application').input.packets[0].formula,formula);
+  assert.equal(branch.input.branches.criticalSuccess.find((s:any)=>s.primitive==='damage.combat-application').input.multiplier,2);
   if(mode==='melee')assert.equal(row.rangeText,'touch');
-  assert.ok(row.manualFollowups?.length);
+  if(id!=='spells:NWIDE4XKtL3Nb4pO')assert.ok(row.manualFollowups?.length);
  }
  assert.ok(nightmare.manualFollowups?.length);
+}
+
+import {adjacentTerrainCells,bindTemporaryTerrain,planTemporaryTerrainDamage} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
+{
+ const row=(boltGravityCatalog.records as unknown as {sourceId:string;profiles:Record<string,any[]>;manualFollowups?:string[]}[]).find(r=>r.sourceId==='spells:NWIDE4XKtL3Nb4pO')!;
+ const zone=(rank:string,degree:string)=>row.profiles[rank][1].input.branches[degree][0].input;
+ const policy=zone('4','success');
+ assert.deepEqual(policy.damage,{formula:'2d4',type:'acid',trigger:'enter-area-or-start-turn'});
+ assert.deepEqual(zone('4','criticalSuccess'),policy);
+ assert.deepEqual(row.profiles['4'][1].input.branches.failure,[]);
+ assert.equal(row.manualFollowups,undefined);
+ const board={id:'acid-zone-test',gridWidth:8,gridHeight:8};
+ const tiles=new Map();
+ const target={...saveEnemy,x:3,y:3,zFt:0,size:'Medium' as const};
+ const cells=adjacentTerrainCells(target,board,tiles);
+ assert.equal(cells.length,9);
+ const grant=bindTemporaryTerrain(policy,{id:'acid-zone',sourceId:row.sourceId},board,tiles,cells,{originId:'caster',recipientId:target.id,clock:{kind:'combat',encounterId:board.id,turnOwnerId:'caster',phase:'during-turn',turnCapOnly:true}});
+ const outside={...target,x:1,y:3},inside={...target,x:2,y:3};
+ const entry=planTemporaryTerrainDamage([grant],board,tiles,{kind:'movement-entry',previous:outside,actor:inside});
+ assert.equal(entry.length,1);
+ assert.equal(entry[0].formula,'2d4');
+ assert.equal(planTemporaryTerrainDamage([grant],board,tiles,{kind:'movement-entry',previous:inside,actor:target}).length,0);
+ assert.equal(planTemporaryTerrainDamage([grant],board,tiles,{kind:'turn-start',actor:inside}).length,1);
+ assert.equal(planTemporaryTerrainDamage([grant],board,tiles,{kind:'turn-end',actor:inside}).length,0);
+ assert.equal(planTemporaryTerrainDamage([grant],board,tiles,{kind:'turn-start',actor:outside}).length,0);
 }
