@@ -33,6 +33,8 @@ const classification = (id: string, scopes: readonly TraitScope[]): TraitDefinit
 const definitions: TraitDefinition[] = [
   m('attack', action, 0, [['attack-history','C'],['attack-permission','A']]),
   m('manipulate', action, 0, [['manipulate-permission','D'],['manipulate-trigger','E']]),
+  // Secret rolls carry a visibility contract, not an extra action permission.
+  m('secret', action, 2, [['secret-roll-visibility','C']]),
   m('concentrate', action, 0, [['concentrate-permission','D']]),
   m('move', action, 0, [['movement-permission','D'],['movement-trigger','E']]),
   m('agile', weapon, 0, [['agile-map','C']]),
