@@ -16,7 +16,6 @@ import {FIRST_ACTION_EXPIRY,applyFirstActionExpiry} from '../effects/firstAction
 import {INTERCEPT_CHANGE,INTERCEPT_CLEAR,applyInterceptChange} from './guardianIntercept';
 import {GUARDIAN_TAUNT,guardianTauntReady} from './guardianTaunt';
 import {EXPIRE_BOUND_DOSE,applyBoundDoseExpiration} from './ownedDoseActivity';
-import {reconcileMutagenWeapons} from './mutagenWeapons';
 import {WEAPON_PARRY,reconcileWeaponParry} from '../traits/weaponParry';
 import {applyWeaponParryChange} from './weaponParryAction';
 import {assertRegenerationMutation} from './nativeRegenerationAuthority';
@@ -91,31 +90,16 @@ import { getPf2eDistanceFt3D } from '../../combatEngine';
 import type { Combatant, GridTile } from '../../../types/pf2e';
 import { hasCondition, isShieldBroken } from '../../combatEngine';
 import type { RuleIssue, RuleSource, StateChange } from '../core/contracts';
-import type { RuleSnapshot } from '../core/transactions';
 import { combatActionRestrictions } from './combatConditionProjection';
 import {SCUTTLE_STEP,applyScuttleChange} from './publishedScuttle';
 import {skillFreeActionAvailable} from '../combat/skillActionContributions';
 import { registry, KIP_UP, kipUpSource, DEVOTED_GUARDIAN, devotedGuardianReady, RAISE_SHIELD, STAND, source, DUELING_PARRY, parrySource, TWIN_PARRY, twinParrySource, standSource } from './basicCombatRegistry';
 
 // Pilot owns combatant state, not legacy windows, geometry or persistence.
-export type CombatantSnapshot = RuleSnapshot<Combatant[]>;
+export {initialCombatantSnapshot,updateLegacyCombatants,type CombatantSnapshot} from './basicCombatSnapshots';
 const issue = (code: string, message: string): RuleIssue => ({ code, ruleId: RAISE_SHIELD, message, source });
 export const actorFor = (state: readonly Combatant[], id: string) => state.find(c => c.id === id);
 
-export function initialCombatantSnapshot(state: Combatant[]): CombatantSnapshot {
-  const projected=state.map(reconcileMutagenWeapons);
-  return { revision: 0, state:projected.every((a,i)=>a===state[i])?state:projected, receipts: [] };
-}
-
-/** Board writes advance one revision; pending transactions forbid legacy writes. */
-export function updateLegacyCombatants(snapshot: CombatantSnapshot, update: (state: Combatant[]) => Combatant[],regeneration?:RegenerationDamageAuthority): CombatantSnapshot {
-  // Bound encounters forbid unjournaled callbacks, even before the first stamp.
-  if (snapshot.pending||regeneration?.grants.length||snapshot.state.some(a=>a.regenerationState)) return snapshot;
-  const updated = update(snapshot.state);
-  if(updated===snapshot.state)return snapshot;
-  const state=reconcileCombatMutation(snapshot.state,updated);
-  return { ...snapshot, state, revision: snapshot.revision + 1 };
-}
 
 export function payment(state: readonly Combatant[], actor: Combatant,actionId:string,cost=1) {
   const paid=planCombatActionDebit(state,actor.id,cost,0,actionId);
