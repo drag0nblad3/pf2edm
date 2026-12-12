@@ -19,6 +19,8 @@ export const fixedAncestryCantrips=[
  {feat:'Appraiser’s Eye',sourceId:'feats:NgPNbMSlcuYOXZRW',tradition:'primal',spell:'Read Aura'},
  {"feat":"Mariner's Fire","sourceId":"feats:TmaxLWraJrvSQOkY","tradition":"primal","spell":"Ignition"},
  {"feat":"Undead Hunter","sourceId":"feats:gYfUa0h1Xp9r1GmT","tradition":"divine","spell":"Vitality Lash"},
+ // Base Messenger grant; Automaton enhancement to multiple targets remains separate.
+ {feat:'Messenger',sourceId:'feats:5eghBjOwHjELDEG3',tradition:'arcane',spell:'Message'},
 ] as const;
 export const chosenAncestryCantrips=[
  {feat:'Awakened Magic',sourceId:'feats:LaThPZtOGJ1VTNxl',tradition:'primal'},
@@ -99,13 +101,19 @@ export function ancestryFeatInnateCasters(feats:readonly ImportedFeat[],ancestry
 
 /** Exact published fixed daily spell grants; the normal innate cast resource
  * ledger owns spending and rest recovery. A named grant may cross traditions. */
-type RankedGrant={feat:string;sourceId:string;spell:string;spellId:string;tradition:Tradition;heightenEvery?:number};
+type RankedGrant={feat:string;sourceId:string;spell:string;spellId:string;tradition:Tradition;heightenEvery?:number;maxRank?:number};
 export const rankedAncestryGrants:readonly RankedGrant[]=[
  {feat:'Advanced Targeting System',sourceId:'feats:ThqMksZRxNB18ivs',spell:'Sure Strike',spellId:'spells:Gb7SeieEvd0pL2Eh',tradition:'arcane'},
  {feat:'Offensive Analysis',sourceId:'feats:HCxmS8QGHL5O7LUf',spell:'Sure Strike',spellId:'spells:Gb7SeieEvd0pL2Eh',tradition:'divine'},
  {feat:"Tree's Ward",sourceId:'feats:KeE8Ky38dCX8XaTg',spell:'Protector Tree',spellId:'spells:K9gI08enGtmih5X1',tradition:'primal'},
  {feat:'Tranquil Sanctuary',sourceId:'feats:GGlpvu7i24ZXXkmX',spell:'Sanctuary',spellId:'spells:8xRzLhwGL7Dgy3EZ',tradition:'divine'},
  {feat:'Stem the Tide',sourceId:'feats:aW6Fg2Nowl4oB3qP',spell:'Protector Tree',spellId:'spells:K9gI08enGtmih5X1',tradition:'primal',heightenEvery:2},
+ {feat:'Leave no Trace',sourceId:'feats:gEDi6gYNIozldcUe',spell:'Vanishing Tracks',spellId:'spells:zlnXpME1T2uvn8Lr',tradition:'primal'},
+ {feat:'Distant Cackle',sourceId:'feats:P19AnciwNcSqxU7z',spell:'Ventriloquism',spellId:'spells:yV7Ouzaoe7DHLESI',tradition:'occult'},
+ {feat:'Labyrinthine Echoes',sourceId:'feats:1rPcBoqCsmgFjily',spell:'Ventriloquism',spellId:'spells:yV7Ouzaoe7DHLESI',tradition:'occult',heightenEvery:2,maxRank:2},
+ {feat:'Fey Disguise',sourceId:'feats:GTA6QM7cH40L8H5Q',spell:'Illusory Disguise',spellId:'spells:i35dpZFI7jZcRoBo',tradition:'primal',heightenEvery:2},
+ {feat:'Supernatural Charm',sourceId:'feats:Rr7GdUjXhGhV04Pe',spell:'Charm',spellId:'spells:vLA0q0WOK2YPuJs6',tradition:'arcane'},
+ {feat:'Devilish Wiles',sourceId:'feats:z0v9ENqGAwVodXpu',spell:'Charm',spellId:'spells:vLA0q0WOK2YPuJs6',tradition:'divine'},
 ];
 export function rankedAncestryInnateCasters(feats:readonly ImportedFeat[],level:number,cha:number,sharedRank:ProficiencyRank,newRootId?:string):SpellcasterProfile[]{
  const rank=Math.max(sharedRank,level>=12?4:2) as ProficiencyRank;
@@ -114,7 +122,7 @@ export function rankedAncestryInnateCasters(feats:readonly ImportedFeat[],level:
   if(!root||root.level<5||(newRootId!==undefined&&root.id!==newRootId)||isDniFeat(row.feat,row.sourceId))return [];
   const source=lookupCompendiumSpell(row.spell);
   if(!source||source.sourceId!==row.spellId||source.r!==1||source.fo||isDniCompendiumSpell(source))return [];
-  const spellRank=row.heightenEvery?Math.min(10,1+Math.floor((level-5)/row.heightenEvery)):1;
+  const spellRank=row.heightenEvery?Math.min(row.maxRank??10,1+Math.floor((level-5)/row.heightenEvery)):1;
   const spell=resolveSpellEntry(row.spell,spellRank,row.tradition,level,false,true);
   if(spell.publishedSpellSourceId!==row.spellId||!spell.isInnate||spell.isCantrip)return [];
   return [{name:row.feat+' (Innate)',tradition:row.tradition,castingSource:'innate',castingType:'innate',ability:'cha',proficiencyRank:rank,
