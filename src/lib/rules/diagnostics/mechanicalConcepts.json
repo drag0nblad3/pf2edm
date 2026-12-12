@@ -1178,7 +1178,17 @@
   },
   {
     "id": "movement.swim",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/waterMovement.ts",
+      "symbol": "reviewedSwimSpeed"
+    },
+    "testCandidate": "tests/rules-ground-movement-consequences.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/reachability.ts: movementAllowanceFt selects reviewedSwimSpeed",
+      "src/lib/rules/integration/groundMovement.ts: classifyGroundMovement uses shared reachability",
+      "src/lib/rules/integration/boardMovementHandler.ts: step applies shared movement allowance"
+    ]
   },
   {
     "id": "resource.cost",

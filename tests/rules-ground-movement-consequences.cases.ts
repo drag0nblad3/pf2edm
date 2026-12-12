@@ -214,6 +214,14 @@ import {computeReachableCells as swimReachable} from '../src/lib/rules/combat/re
  assert.equal(move(legendary,6).state[0].x,6);
  assert.equal(swimReachable({...actor,side:'enemy'},g.encounter,tiles,[],'swim').size,0);
  assert.equal(swimReachable({...actor,x:7},g.encounter,tiles,[],'swim').size,0);
+ // Same movement route, now with a published ancestry or heritage speed.
+ const aquatic={...actor,level:1,sourceCharacterId:'hero',playerAncestry:'Merfolk',playerHeritage:'Sailfish Merfolk',speedFt:5,skillRanks:{athletics:2}};
+ assert.equal(move(aquatic,6).state[0].x,6);
+ assert.equal(move(aquatic,6).state[0].actionsRemaining,2);
+ const wetlander={...actor,level:5,sourceCharacterId:'hero',playerAncestry:'Lizardfolk',playerHeritage:'Wetlander Lizardfolk',feats:[{...classifyImportedFeat('Swift Swimmer','Ancestry',5),slot:'Ancestry Feat 5'}]};
+ assert.equal(move(wetlander,5).state[0].x,5);
+ assert.equal(swimReachable({...wetlander,feats:[]},g.encounter,tiles,[wetlander],'swim').has('4,0'),false);
+
 }
 
  // Kip Up uses the existing condition transition with an owned free action.
