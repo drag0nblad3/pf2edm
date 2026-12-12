@@ -1,3 +1,4 @@
+import {reservoirRefillDefinition} from './strikeAffliction';
 import {TUNNEL_WALL} from './fighterStances';
 import {tranceActions} from './spiritTrance';
 import {administerDefinition} from './recoveryActions';
@@ -214,6 +215,7 @@ registry.registerAction(dockhandSwigDefinition);
 registry.registerAction(dockhandBottleDrawDefinition);
 registry.registerAction(guardReloadDefinition);
 for(const d of publishedReloadDefinitions)registry.registerAction(d);
+registry.registerAction(reservoirRefillDefinition);
 registry.registerAction(heftCrateDefinition);
 registry.registerAction(objectItemDefinition);
 registry.registerAction(astralBlinkDefinition);

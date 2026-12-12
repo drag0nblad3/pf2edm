@@ -66,6 +66,7 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
   const first=snapshot.state.find(a=>!a.masterCombatantId&&!a.defeated);
   if(!first||!snapshot.state.some(player)||!snapshot.state.some(a=>a.side==='enemy'))return report('blocked','Encounter has no valid opposing actors');
   ownerId=first.id;
+  const encounterLevel=Math.round(party.reduce((sum,p)=>sum+p.level,0)/Math.max(1,party.length));
   const id=()=>encounter.id+':'+seed+':'+(++sequence);
   const settle=(outcome:'victory'|'defeat')=>{
    const result=settleEncounter({party,combatants:snapshot.state,initialRestrictedAuthority:authority.authority,encounter,completedObjectiveIds:[],battleOutcome:outcome,round,encounterStartSeconds,consumablesUsedByPc:itemUses,adjudicationNotes:[]});
@@ -76,7 +77,9 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
    if(!snapshot.state.some(a=>player(a)&&live(a)))return settle('defeat');
    const actor=snapshot.state.find(a=>a.id===ownerId);
    if(!actor)return report('blocked','Turn owner disappeared');
-   let geometry:GroundGeometry={encounter,tileMap,strike:{encounter,tileMap,lightSources,darknessZones,round,turnOwnerId:ownerId,nowSeconds:encounterStartSeconds+(round-1)*6,defensiveWindows:true,outcomeWindows:true}};
+   // Mirror the live board: encounter movement carries hazard, fall and
+   // hidden-movement authority (TacticalCombatBoard boardStrikeGeometry).
+   let geometry:GroundGeometry={encounter,tileMap,movementConsequences:{encounterLevel,hazardsDisabled:false,turnOwnerId:ownerId},strike:{encounter,tileMap,lightSources,darknessZones,round,turnOwnerId:ownerId,nowSeconds:encounterStartSeconds+(round-1)*6,defensiveWindows:true,outcomeWindows:true}};
    if(actor.side==='enemy')geometry=enemyPickupGeometry(snapshot,actor,geometry);
    let request:ActionRequest|undefined;
    if(live(actor)&&!cannotAct(actor)&&actor.actionsRemaining>0){

@@ -155,3 +155,5 @@ export function cooperationModifiers(a:Combatant,targetId?:string,action?:string
  const source=ownedArchetypeGrant(a,'deftCooperation');
  return source?[{source:source.feat.name,type:'circumstance',value:1}]:[];
 }
+
+export {grants as archetypeGrantBindings,checkRules as archetypeCheckBindings};
