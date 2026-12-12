@@ -39,7 +39,7 @@ export function getEffectiveAC(
     ...constructSpellDefense(target,opts?.spell===true),...innovationArmorSpellDefense(target,opts?.spell===true),
     ...scopedClassModifiers(target,'ac',{ranged:opts?.area?undefined:opts?.ranged,originTraits:attacker?.traits}),
     ...livingFortificationAC(target),
-    ...monsterOriginDefenseModifiers(target,'ac',opts?.trapAttack===true?[...(attacker?.traits??[]),'trap']:attacker?.traits),
+    ...monsterOriginDefenseModifiers(target,'ac',opts?.trapAttack===true?[...(attacker?.traits??[]),'trap']:attacker?.traits,opts?.trapAttack===true?['trap']:undefined),
     ...combatConditionCandidates(target,'ac',undefined,attacker?.id).filter(m=>m.source!=='off-guard'),
     ...liveCompiledModifiers(target,'ac',undefined,opts?.effectClock),
     ...(!opts?.area?monsterHunterCandidates(target,'Monster Warden',attacker?.id):[]),
