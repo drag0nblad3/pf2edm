@@ -2239,6 +2239,12 @@
       "manualFollowups": [
         "The target's fire-triggered free Dismiss is not yet bound."
       ]
+    },
+    {
+      "sourceId": "spells:BqJAOPimCq5uCcEJ",
+      "sourceFingerprint": "e7065d2336dd104c2d17068310afa74ea46876e8764e33dea06318009b0d19d3",
+      "target": "area",
+      "areaRecipients": "enemies"
     }
   ]
 }

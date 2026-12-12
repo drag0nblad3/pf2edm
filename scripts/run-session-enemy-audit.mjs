@@ -41,7 +41,7 @@ try{
     import {inspectImplicitClassFeatures} from './src/lib/rules/imports/ownedActorValues';
     import {applyPf2eLevelUp} from './src/lib/campaigns/characterAdvancement';
     import {initializeCombatants} from './src/lib/rules/combat/encounterInitialization';
-    import {probeCasterSpells} from './src/lib/rules/integration/spellGreenlight';
+    import {probeCasterSpellbook as probeCasterSpells} from './src/lib/rules/integration/spellbookGreenlight';
     // Spell greenlight: project each party member onto a probe arena and
     // execute every castable option through its native route.
     const spellProbeArena={id:'spell-greenlight',gridWidth:12,gridHeight:12,enemies:[],terrainTiles:[],ambientLight:'bright',pcSpawns:[{x:0,y:0},{x:1,y:1},{x:0,y:2},{x:1,y:3},{x:0,y:4},{x:1,y:5}]};
