@@ -48,7 +48,10 @@ jobs:
       - run: bun tests/automatic-integration-passive-strike-composition.test.mjs "$RUNNER_TEMP/passive-composition.json"
       - run: bun tests/automatic-integration-passive-defense-composition.test.mjs "$RUNNER_TEMP/passive-composition.json"
       - run: bun tests/automatic-integration-derived-cohort.test.mjs "$RUNNER_TEMP/passive-composition.json"
-      - run: bun run lint
+      # Main PRs and pushes already typecheck in the unconditional PWA workflow.
+      - name: Typecheck standalone pilot runs
+        if: ${{ !((github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
+        run: bun run lint
       - uses: actions/upload-artifact@v4
         with:
           name: passive-composition-review

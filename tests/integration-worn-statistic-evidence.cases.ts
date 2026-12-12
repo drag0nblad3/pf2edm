@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict';
+import type {CharacterSheet,SkillKey,Combatant} from '../src/types/pf2e';
+import {resolveCombatSkillCheck,resolveCombatPerceptionCheck} from '../src/lib/combatEngine';
+import {setWornItemRule,activeWornItems} from '../src/lib/rules/imports/wornItemModifiers';
+import catalog from '../src/data/compendium/runtime-worn-item-rules.json';
+type Evidence={id:string;compiled:string[];runtimeBound:string[];executable:string[]};
+type Scope={id:string;scope:string;test:string;sourceFile:string;ruleIds?:string[];variants?:number[]};
+const check=(actor:Combatant,selector:string,extra:Parameters<typeof resolveCombatSkillCheck>[2]=[],action?:string,auditory=false)=>selector==='perception'?resolveCombatPerceptionCheck(actor,{hearingBased:auditory},extra):resolveCombatSkillCheck(actor,selector as SkillKey,extra,undefined,action);
+const subtotal=(mods:readonly {type:string;value:number}[])=>[...new Set(mods.map(m=>m.type))].reduce((sum,type)=>{const v=mods.filter(m=>m.type===type).map(m=>m.value);return sum+Math.max(0,...v)+Math.min(0,...v);},0);
+export function verifyWornStatisticEvidence(base:CharacterSheet,spawn:(pc:CharacterSheet)=>Combatant,sources:ReadonlyMap<string,any>,evidence:Map<string,Evidence>,scopedChecks:Scope[]){
+const testedSources=new Set<string>();
+let selectors=0;
+for(const item of catalog.records){
+ assert.ok(!testedSources.has(item.id),item.id);testedSources.add(item.id);
+ const raw=sources.get(item.id);
+ assert.ok(raw,item.id);
+ assert.equal(raw.file,item.file);
+ assert.equal(raw.name,item.name);
+ assert.equal(raw.publication.title,item.publication);
+ assert.equal(raw.system.usage.value,item.usage);
+ assert.equal(raw.system.traits.value.includes('invested'),item.invested);
+ const owned={...base,equipment:[item.name],passiveItemBase:'pathbuilder-skill-perception-v1',wornItemRules:[]} as CharacterSheet;
+ const active=setWornItemRule(owned,item.id,true);
+ assert.deepEqual(activeWornItems(active).active.map(x=>x.id),[item.id]);
+ const actor=spawn(active),unowned=spawn({...active,equipment:[]}),inactive=spawn(setWornItemRule(active,item.id,false)),unknown=spawn({...active,passiveItemBase:undefined});
+ const uninvested=item.invested?spawn({...active,wornItemRules:[{sourceId:item.id,invested:false}]}):null;
+ const ruleIds=new Set<string>();
+ for(const selector of new Set(item.modifiers.map(m=>m.selector))){
+  selectors++;
+  const mods=item.modifiers.filter(m=>m.selector===selector);
+  const rows=mods as {index:number;selector:string;value:number;type?:'item'|'status'|'circumstance';actions?:string[];auditory?:boolean}[];
+  const stat=selector==='perception'?base.perception:base.skills[selector as SkillKey]?.modifier;
+  assert.equal(typeof stat,'number',item.id+' '+selector);
+  const actions=[undefined,...new Set(rows.flatMap(m=>m.actions??[]))];
+  const auditoryModes=rows.some(m=>m.auditory)?[false,true]:[false];
+  for(const action of actions)for(const auditory of auditoryModes){
+   const matching=rows.filter(m=>(!m.actions||!!action&&m.actions.includes(action))&&(!m.auditory||auditory));
+   const candidates=matching.map(m=>({type:m.type??'item',value:m.value}));
+   const result=check(actor,selector,[],action,auditory);
+   assert.equal(result.total,stat!+subtotal(candidates),item.id+' '+selector+' '+action+' '+auditory);
+   assert.equal(result.base,stat,item.id+' base provenance');
+   const competitor={source:'fixture:stronger',type:'item' as const,value:Math.max(0,...matching.filter(m=>(m.type??'item')==='item').map(m=>m.value))+1};
+   const stronger=check(actor,selector,[competitor],action,auditory);
+   assert.equal(stronger.total,stat!+subtotal([...candidates,competitor]),item.id+' typed stacking');
+   for(const m of rows){
+    const id=item.id+'/rule:'+m.index;
+    assert.equal(result.trace.filter(t=>t.modifier.source===id&&t.modifier.type===(m.type??'item')&&t.modifier.value===m.value).length,matching.includes(m)?1:0,id);
+   }
+   for(const other of [unowned,inactive,unknown,...(uninvested?[uninvested]:[])]){
+    const rejected=check(other,selector,[],action,auditory);
+    assert.equal(rejected.total,stat,item.id+' inactive/unknown');
+    assert.ok(!rejected.trace.some(t=>t.modifier.source.startsWith(item.id+'/rule:')),item.id);
+   }
+  }
+  for(const m of rows){
+   const id=item.id+'/rule:'+m.index,rule=raw.system.rules[m.index];
+   assert.equal(rule.key,'FlatModifier',id);
+   assert.equal(rule.type,m.type??'item',id);
+   assert.equal(rule.value,m.value,id);
+   assert.notEqual(rule.ignored,true,id);
+   assert.ok([rule.selector].flat().includes(selector),id);
+   const published=rule.predicate??[];
+   if(m.actions){
+    const names=published.flatMap((p:string|{or:string[]})=>typeof p==='string'?[p]:p.or);
+    const aliases:Record<string,string>={acting:'perform:acting',orating:'perform:orating','performing-comedy':'perform:comedy',singing:'perform:singing'};
+    assert.deepEqual([...m.actions].sort(),names.map((n:string)=>n.startsWith('action:')?n.slice(7):aliases[n]).sort(),id+' contextual action source');
+   }else if(m.auditory)assert.deepEqual(published,['auditory'],id);
+   else assert.deepEqual(published,[],id);
+   ruleIds.add(id);
+   const previous=evidence.get(id)??{id,compiled:['src/data/compendium/runtime-worn-item-rules.json#'+id],runtimeBound:[],executable:[]};
+   previous.runtimeBound.push('native ownedWornItemSources/setWornItemRule -> initializeCombatants -> '+selector);
+   previous.executable.push('tests/integration-source-evidence.test.ts#'+id+' '+selector+' positive/negative native check trace');
+   evidence.set(id,previous);
+  }
+ }
+ // Make sure an array selector was not silently narrowed by the catalog.
+ for(const id of ruleIds){
+  const index=Number(id.split('/rule:')[1]);
+  const rawSelectors=[raw.system.rules[index].selector].flat().sort();
+  const catalogSelectors=item.modifiers.filter(m=>m.index===index).map(m=>m.selector).sort();
+  assert.deepEqual(catalogSelectors,rawSelectors,id);
+ }
+ scopedChecks.push({id:item.id,scope:'worn-statistic-resolution',test:'tests/integration-source-evidence.test.ts',sourceFile:item.file,ruleIds:[...ruleIds].sort()});
+}
+assert.ok(evidence.size>0);
+console.log('Native worn modifier evidence: '+testedSources.size+' exact item sources, '+evidence.size+' rule occurrences, '+selectors+' selector contexts.');
+
+}
