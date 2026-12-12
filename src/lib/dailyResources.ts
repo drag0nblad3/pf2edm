@@ -291,6 +291,7 @@ export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources 
   if (isAlchemist(pc)) d.advancedAlchemy = advancedAlchemyPicks(pc, d.advancedAlchemyPlan ?? defaultAdvancedAlchemy(pc));
   delete d.actionReadyAt;
   delete d.quickStudyLore;
+  delete d.rivethunSpiritBond;
   delete d.improviseAdmixtureUsed;
   if (d.staff) d.staff = prepareStaff(pc, d.staff.name);
   d.innateUsed={};

@@ -258,7 +258,10 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
   }
 
   const extraFocus=dedications.focusSpells.filter(s=>s.name==="Protector's Sacrifice"||s.name==='Perfect Strike').length;
-  const focusPool = cls.name==='Necromancer'?necromancerFocusCapacity(focusSpells):cls.name==='Animist'&&focusSpells.length?animistFocusCapacity(feats,draft.animistApparitions??[],lvl,focusSpells.length):(order||['Ranger','Oracle','Magus','Monk','Summoner','Champion'].includes(cls.name)) ? Math.min(3,new Set(focusSpells.filter(s=>!s.isCantrip).map(s=>s.name.toLowerCase())).size) : focusSpells.length > 0 ? Math.min(3,focusSpells.length,1+extraFocus) : 0;
+  // Entreat Spirit establishes a pool only if the emissary has none. It is not an additional point on top of existing focus capacity.
+  const capacitySpells=focusSpells.filter(s=>s.publishedSpellSourceId!=='spells:Yph1UqZU8vMc9bJG');
+  const ordinaryFocusPool = cls.name==='Necromancer'?necromancerFocusCapacity(capacitySpells):cls.name==='Animist'&&capacitySpells.length?animistFocusCapacity(feats,draft.animistApparitions??[],lvl,capacitySpells.length):(order||['Ranger','Oracle','Magus','Monk','Summoner','Champion'].includes(cls.name)) ? Math.min(3,new Set(capacitySpells.filter(s=>!s.isCantrip).map(s=>s.name.toLowerCase())).size) : capacitySpells.length > 0 ? Math.min(3,capacitySpells.length,1+extraFocus) : 0;
+  const focusPool=Math.max(ordinaryFocusPool,focusSpells.some(s=>s.publishedSpellSourceId==='spells:Yph1UqZU8vMc9bJG')?1:0);
 
   const scholastics=archetypeInnateCaster(feats,lvl,mods.cha,tradition?spellProf:2);
   if(scholastics)spellcasters.push(scholastics);

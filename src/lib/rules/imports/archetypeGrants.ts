@@ -43,6 +43,7 @@ const grants={
  mountainSkin:{root:{id:'feats:6pDM5AjDpoXFwzXH',name:'Stalwart Defender Dedication',level:2},feat:{id:'feats:6sbuDCFHt89Uqykn',name:'Mountain Skin',level:4}},
  sacredWilds:{root:{id:'feats:lxfVXvlOK8id3MqA',name:'Spirit Warrior Dedication',level:2},feat:{id:'feats:ZXkVo5iTTT8Uc8jv',name:'Sacred Wilds Oath',level:4}},
  maskFamiliar:{root:{id:'feats:ZhToff996PnTESwb',name:'Magaambyan Attendant Dedication',level:2},feat:{id:'feats:GByIIkeHN3JWkZIZ',name:'Mask Familiar',level:4}},
+ emissary:{feat:{id:'feats:H8w717IWBRyg8ugO',name:'Rivethun Emissary Dedication',level:2}},
  emissaryFamiliar:{root:{id:'feats:H8w717IWBRyg8ugO',name:'Rivethun Emissary Dedication',level:2},feat:{id:'feats:GIMHF8VV1KKjuQRE',name:'Emissary Familiar',level:4}},
  spiritCompanion:{root:{id:'feats:uiX2xS6vTBRBjxdA',name:'Rivethun Involutionist Dedication',level:2},feat:{id:'feats:RJjQ3Jh5ErQgOfGJ',name:'Spirit Companion',level:4}},
  versatileMutation:{root:{id:'feats:RxDq7SB7a97EMJbW',name:'Ostilli Host Dedication',level:2},feat:{id:'feats:oZLRpBqlzFxvf33I',name:'Versatile Mutation',level:4}},

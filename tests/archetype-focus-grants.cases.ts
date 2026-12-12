@@ -3,7 +3,7 @@ import type {CharacterSheet} from '../src/types/pf2e';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 import {acquireAdvancementFeat,advancementFeatSlots,advancementFeatCandidates} from '../src/lib/advancementFeatChoices';
-import {archetypeFocusCasterIndex,fixedArchetypeFocusRootId} from '../src/lib/rules/spellcasting/archetypeFocusGrants';
+import {applyFixedArchetypeFocusGrant,archetypeFocusCasterIndex,fixedArchetypeFocusRootId} from '../src/lib/rules/spellcasting/archetypeFocusGrants';
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {planCastResources} from '../src/lib/rules/integration/spellCastResources';
 
@@ -79,5 +79,19 @@ export function runArchetypeFocusGrantCases(levelTwo:CharacterSheet,levelFour:Ch
  assert.equal(advancementFeatCandidates({...studentOwner,feats:levelFour.feats},slot(studentOwner,'free-archetype'),[perfect],true).length,0);
  assert.equal(fixedArchetypeFocusRootId(student.name,'occult','wis'),student.publishedFeatSourceId);
  assert.equal(fixedArchetypeFocusRootId(student.name,'occult','cha'),undefined);
+ const emissary=lookupCompendiumFeat('Rivethun Emissary Dedication')!;
+ const trained={...base,skills:{...base.skills,diplomacy:{...base.skills.diplomacy,profRank:2 as const},religion:{...base.skills.religion,profRank:2 as const}}};
+ const emissaryRecord={...classifyImportedFeat(emissary.n,'Archetype',2),slot:'Free Archetype 2'};
+ const acquiredEmissary=applyFixedArchetypeFocusGrant(trained,{...trained,feats:[...trained.feats,emissaryRecord]},emissary);
+ assert.equal(acquiredEmissary?.focusPointsMax,1);
+ assert.equal(acquiredEmissary?.focusSpells[0].publishedSpellSourceId,'spells:Yph1UqZU8vMc9bJG');
+ assert.equal(acquiredEmissary?.spellcasters[0].ability,'wis');
+ assert.equal(acquiredEmissary?.spellcasters[0].tradition,'divine');
+ assert.equal(archetypeFocusCasterIndex(acquiredEmissary!,acquiredEmissary!.focusSpells[0]),0);
+ const spent={...trained,focusPointsMax:2,focusPointsCurrent:0};
+ const existingEmissary=applyFixedArchetypeFocusGrant(spent,{...spent,feats:[...spent.feats,emissaryRecord]},emissary);
+ assert.equal(existingEmissary?.focusPointsMax,2);
+ assert.equal(existingEmissary?.focusPointsCurrent,0);
+ assert.equal(applyFixedArchetypeFocusGrant({...trained,skills:{...trained.skills,religion:{...trained.skills.religion,profRank:0}}},{...trained,feats:[...trained.feats,emissaryRecord]},emissary),undefined);
 
 }
