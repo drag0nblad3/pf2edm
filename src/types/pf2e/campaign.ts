@@ -209,4 +209,8 @@ export interface CampaignState {
 export interface CampaignVariantRules {
   /** Free Archetype (GM Core): an extra archetype feat at every even level, starting at 2nd. */
   freeArchetype?: boolean;
+  /** Track and spend player ammunition (arrows, bolts, sling bullets) on
+   * ranged Strikes. Off or absent: every player ammunition check reports
+   * sufficient ammunition and nothing is spent. */
+  ammunitionTracking?: boolean;
 }

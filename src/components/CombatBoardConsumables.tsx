@@ -10,19 +10,31 @@ import {hasCondition,withinCreatureReach,checkCreatureLine} from '../lib/combatE
 import {buildConsumableInspect} from './InspectOverlay';
 import {isNativeDrinkConsumable,healingDoseReadiness} from '../lib/rules/integration/nativeHealingConsumable';
 import {planEquipmentAction} from '../lib/rules/integration/equipmentActions';
+import {ammunitionBaseItem,ammunitionTracked} from '../lib/rules/integration/playerAmmunition';
 
 export function CombatBoardConsumables({context,mutagenSelections,setMutagenSelections}:{context:TacticalBoardViewContext;mutagenSelections:Record<string,string>;setMutagenSelections:Dispatch<SetStateAction<Record<string,string>>>}){
  const {activeCombatant,selectedTarget,canPay,activeActionsRemaining,storedCombatants,boardStrikeGeometry,longPressProps,handleUseConsumable,dispatchEquipment}=context;
  if(!activeCombatant)return null;
+ const ammo=(activeCombatant.consumables??[]).filter(i=>ammunitionBaseItem(i));
+ const tracked=ammunitionTracked(boardStrikeGeometry()?.encounter);
+ const usable=(i:{id:string;quantity:number;usedThisSession:number})=>i.quantity>i.usedThisSession&&!ammo.some(a=>a.id===i.id);
  return (<>
+                            {tracked&&activeCombatant.side==='pc'&&ammo.length>0&&(
+                              <div className="space-y-1">
+                                <div className="text-[10px] font-semibold text-[#9CA3AF]">Ammunition (spent by ranged Strikes)</div>
+                                {ammo.map(item=><div key={item.id} {...longPressProps(()=>buildConsumableInspect(item))} className={`px-2.5 py-1 rounded-lg border text-xs flex items-center justify-between ${item.quantity>item.usedThisSession?'border-white/15 text-[#E5E7EB]':'border-red-400/40 text-red-300'}`}>
+                                  <span className="truncate">{item.name}</span><span className="font-mono shrink-0">×{Math.max(0,item.quantity-item.usedThisSession)}</span>
+                                </div>)}
+                              </div>
+                            )}
                             {/* Consumables */}
-                            {activeCombatant.consumables && activeCombatant.consumables.some((i) => i.quantity > i.usedThisSession) && (
+                            {activeCombatant.consumables && activeCombatant.consumables.some(usable) && (
                               <div className="space-y-1">
                                 <div className="text-[10px] font-semibold text-[#9CA3AF]">
                                   Supplies &amp; Consumables (1◆ · hold to inspect)
                                 </div>
                                 {activeCombatant.consumables
-                                  .filter((i) => i.quantity > i.usedThisSession)
+                                  .filter(usable)
                                   .map((item) => {
                                     const healing=isNativeDrinkConsumable(item),objectItem=!!objectItemReview(item.equipmentSourceId),ready=healing?healingDoseReadiness(activeCombatant,item):objectItem?{held:!!heldObjectItem(activeCombatant,item.id),link:activeCombatant.carriedItems?.find(i=>i.consumableId===item.id)}:undefined;
                                     const link=ready?.link,selection=link?{kind:'item' as const,itemId:link.id}:undefined;

@@ -8,10 +8,10 @@ The sections overlap and must not be summed. A registration or implementation is
 
 | Evidence | Count |
 | --- | ---: |
-| Canonical mechanical concepts | 225 |
+| Canonical mechanical concepts | 226 |
 | defined | 66 |
 | implemented | 78 |
-| integrated | 81 |
+| integrated | 82 |
 | exclusive | 0 |
 | verified | 0 |
 | Native spell operation IDs | 19 |
@@ -20,7 +20,7 @@ The sections overlap and must not be summed. A registration or implementation is
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
 | Basic combat factory registration names | 49 |
-| Rules modules indexed for reuse review | 734 |
+| Rules modules indexed for reuse review | 735 |
 
 ## Native spell operation bindings
 
@@ -352,6 +352,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `equipment.immutable-creation-energy` | integrated | [src/lib/rules/integration/energyMutagenProfiles.ts](../src/lib/rules/integration/energyMutagenProfiles.ts) · `createdEnergyChoice` | [tests/rules-native-mutagen-deadweight-energy.cases.ts](../tests/rules-native-mutagen-deadweight-energy.cases.ts) |
 | `equipment.investment` | defined | — | — |
 | `equipment.physical-instance-binding` | implemented | [src/lib/rules/integration/actorSourceInventory.ts](../src/lib/rules/integration/actorSourceInventory.ts) · `bindPhysicalWeaponSource` | [tests/additional-class-construction.test.ts](../tests/additional-class-construction.test.ts) |
+| `equipment.player-ammunition` | integrated | [src/lib/rules/integration/playerAmmunition.ts](../src/lib/rules/integration/playerAmmunition.ts) · `playerAmmunitionReceipt` | [tests/rules-atomic-strike.player-ammunition.cases.ts](../tests/rules-atomic-strike.player-ammunition.cases.ts) |
 | `equipment.reload` | integrated | [src/lib/rules/integration/equipmentActionPlan.ts](../src/lib/rules/integration/equipmentActionPlan.ts) · `planEquipmentAction` | [tests/rules-basic-combat-actions.test.ts](../tests/rules-basic-combat-actions.test.ts) |
 | `equipment.rune-transfer` | defined | — | — |
 | `equipment.spell-activation` | integrated | [src/lib/rules/spellcasting/itemSpellActivation.ts](../src/lib/rules/spellcasting/itemSpellActivation.ts) · `itemActivationCastOptions` | [tests/rules-item-spell-activation.cases.ts](../tests/rules-item-spell-activation.cases.ts) |
@@ -929,6 +930,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/persistentPrimitiveApplication.ts](../src/lib/rules/integration/persistentPrimitiveApplication.ts)
 - [src/lib/rules/integration/physicalGroundInventory.ts](../src/lib/rules/integration/physicalGroundInventory.ts)
 - [src/lib/rules/integration/physicalWeaponModes.ts](../src/lib/rules/integration/physicalWeaponModes.ts)
+- [src/lib/rules/integration/playerAmmunition.ts](../src/lib/rules/integration/playerAmmunition.ts)
 - [src/lib/rules/integration/playerSaveAbilities.ts](../src/lib/rules/integration/playerSaveAbilities.ts)
 - [src/lib/rules/integration/portableScopedEffects.ts](../src/lib/rules/integration/portableScopedEffects.ts)
 - [src/lib/rules/integration/postResolutionEvents.ts](../src/lib/rules/integration/postResolutionEvents.ts)
