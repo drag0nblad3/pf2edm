@@ -73,3 +73,27 @@ import {validSpellOutcomeCondition} from '../src/lib/rules/integration/spellSave
  assert.equal(branches.criticalSuccess[0].input.multiplier,2);
  for(const row of [paralyze,chatter,stone])assert.ok(row.manualFollowups?.length);
 }
+
+// Source-reviewed rank 1–3 follow-up; ordinary programs only, incomplete riders explicit.
+{
+ const rows=boltGravityCatalog.records as unknown as {sourceId:string;profiles:Record<string,any[]>;baseRank:number;rangeText?:string;manualFollowups?:string[]}[];
+ const nightmare=rows.find(r=>r.sourceId==='spells:DU5daB09xwfE1y38')!;
+ assert.deepEqual(nightmare.profiles['1'].slice(1).map((s:any)=>s.input.then[0].input.value),[3,2,1]);
+ assert.equal(nightmare.profiles['1'][0].input.statistic,'will');
+ for(const [id,rank,formula,mode] of [
+  ['spells:sUr5KCpeE6AXfvPp','3','4d6','melee'],
+  ['spells:0qDJm5z3QVtkb3aD','3','6d6','ranged'],
+  ['spells:NWIDE4XKtL3Nb4pO','4','4d12','ranged'],
+  ['spells:Y89dDWlECxG2vIeH','5','5d10','melee'],
+ ] as const){
+  const row=rows.find(r=>r.sourceId===id)!;
+  const [check,branch]=row.profiles[rank];
+  assert.equal(check.input.rangeMode,mode);
+  assert.deepEqual(branch.input.branches.failure,[]);
+  assert.equal(branch.input.branches.success[0].input.packets[0].formula,formula);
+  assert.equal(branch.input.branches.criticalSuccess[0].input.multiplier,2);
+  if(mode==='melee')assert.equal(row.rangeText,'touch');
+  assert.ok(row.manualFollowups?.length);
+ }
+ assert.ok(nightmare.manualFollowups?.length);
+}

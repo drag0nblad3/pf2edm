@@ -4832,6 +4832,186 @@
       "manualFollowups": [
         "On a hit the caster can choose to push the target up to 5 feet, or 10 feet on a critical hit. Optional displacement is not yet automated."
       ]
+    },
+    {
+      "sourceId": "spells:DU5daB09xwfE1y38",
+      "sourceFingerprint": "1f6fdf7476431601e1a78277c639f486543e0bb2895ddb47512b9fbc4637b2b4",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TBSHQspnbcqxsmjL",
+              "name": "Frightened",
+              "value": 3
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TBSHQspnbcqxsmjL",
+              "name": "Frightened",
+              "value": 2
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TBSHQspnbcqxsmjL",
+              "name": "Frightened",
+              "value": 1
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "The extra mental damage when a creature frightened by this spell is hit by a Strike (equal to cast rank) is not automated. On failure or critical failure, wake sleeping targets and apply Paralyzed for 1 round manually."
+      ]
+    },
+    {
+      "sourceId": "spells:sUr5KCpeE6AXfvPp",
+      "sourceFingerprint": "6818bcb6e3fcb67a9674fc87feb0d24e705e8f9d63e92cfc7f263777c720e6c7",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "melee"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "ky50hzqhwvdu8luq"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": {
+          "packets": [
+            "ky50hzqhwvdu8luq"
+          ],
+          "multiplier": 2
+        }
+      },
+      "manualFollowups": [
+        "Optional critical-hit detonation and 10-foot push are not automated. Psychic amp is not covered by this ordinary cantrip profile."
+      ]
+    },
+    {
+      "sourceId": "spells:0qDJm5z3QVtkb3aD",
+      "sourceFingerprint": "03d03283f2b9f123b7694accc20f1e83a6266747eec68b3349ce3d5b195eb5d9",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "7xiXgQPtWQYXZmq7"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": {
+          "packets": [
+            "7xiXgQPtWQYXZmq7"
+          ],
+          "multiplier": 2
+        }
+      },
+      "manualFollowups": [
+        "The caster's 15-foot fly Speed until the end of their next turn, regardless of attack outcome, is not automated."
+      ]
+    },
+    {
+      "sourceId": "spells:NWIDE4XKtL3Nb4pO",
+      "sourceFingerprint": "2f49ba6d7110a93d83d081b417a2c413cb98464e15794438e91fa244b30102f6",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "MqujRKf1o6UgvAiT"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": {
+          "packets": [
+            "MqujRKf1o6UgvAiT"
+          ],
+          "multiplier": 2
+        }
+      },
+      "manualFollowups": [
+        "The 1-minute acid puddle in the target and adjacent spaces, including entry and start-turn damage (1d4 per 2 spell ranks), is not automated."
+      ]
+    },
+    {
+      "sourceId": "spells:Y89dDWlECxG2vIeH",
+      "sourceFingerprint": "6e58a13a4401400e6ad609aa12760c66f4118d7b38e0ea6a002cbef7bbdca6b7",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "melee"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "jOmBhyBa0Xkq1onc"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": {
+          "packets": [
+            "jOmBhyBa0Xkq1onc"
+          ],
+          "multiplier": 2
+        }
+      },
+      "manualFollowups": [
+        "The subsequent force damage when the target Casts a Spell, its critical doubling, and expiration on a turn without casting are not automated."
+      ]
     }
   ]
 }
