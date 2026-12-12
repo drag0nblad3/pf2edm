@@ -1,7 +1,7 @@
 import {reservoirRefillDefinition} from './strikeAffliction';
 import {LONG_JUMP_LEAP,longJumpDefinition} from './runUpJump';
 import {constructFirstAidDefinition} from './constructFirstAid';
-import {minionCommandDefinitions} from './minionCommand';
+import {focusDefinition,restorativeDefinition,minionCommandDefinitions} from './minionCommand';
 import {explodeDefinition} from './inventorExplode';
 import {tauntDefinition} from './guardianTauntAction';
 import {overdriveDefinition} from './inventorOverdriveAction';
@@ -216,6 +216,8 @@ registry.registerAction(mistConstrictDefinition);
 registry.registerAction(wolfWorryDefinition);
 registry.registerAction(morayJawsDefinition);
 registry.registerAction(packSeekDefinition);
+registry.registerAction(restorativeDefinition);
+registry.registerAction(focusDefinition);
 registry.registerAction(enemyEscapeDefinition);
 registry.registerAction(enemyRetchDefinition);
 registry.registerAction(wispFeedDefinition);

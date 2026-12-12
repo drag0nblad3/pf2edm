@@ -1,3 +1,4 @@
+import {footprintsOverlap} from '../combat/gridGeometry';
 import {CONSTRUCT_INNOVATION,isOwnedConstructInnovation,ADVANCED_CONSTRUCT_COMPANION,ownsAdvancedConstruct} from './constructCompanion';
 export {CONSTRUCT_INNOVATION,isOwnedConstructInnovation,ownsConstructInnovation} from './constructCompanion';
 import type {Combatant} from '../../../types/pf2e';
@@ -6,6 +7,75 @@ import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import {cannotAct,hasCondition} from '../combat/conditionState';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {equalJson,isJson} from '../core/predicates';
+
+export const RESTORATIVE_FAMILIAR='familiar-abilities:Q42nrq9LwDdbeZM5';
+export const restorativeDefinition:ActionDefinition={
+ id:RESTORATIVE_FAMILIAR,source:{id:RESTORATIVE_FAMILIAR,kind:'creature',name:'Restorative Familiar'},
+ automation:'automated',traits:{action:[{id:'concentrate'}]},
+ costs:[{id:RESTORATIVE_FAMILIAR+':cost',resource:'actions',amount:2}],
+ target:{min:1,max:1,kind:'creature'},
+ effects:[{id:RESTORATIVE_FAMILIAR+':heal',type:'primitive.native-healing',scope:'target',data:{recipient:'recipient',formula:'1d8',magical:false}}]
+};
+export function restorativeRequest(id:string,actorId:string,masterId:string):ActionRequest{
+ return {id,actorId,actionId:RESTORATIVE_FAMILIAR,targetIds:[masterId]};
+}
+function familiarSupportPair(state:readonly Combatant[],actorId:string,masterId:string,actionId:string){
+ const fam=state.find(c=>c.id===actorId),owner=state.find(c=>c.id===masterId);
+ if(fam?.side!=='pc'||owner?.side!=='pc'||fam.companionKind!=='familiar'||fam.masterCombatantId!==owner.id||
+   !fam.commandedThisTurn||fam.defeated||fam.currentHp<=0||cannotAct(fam)||owner.defeated||
+   combatActionRestrictions(fam,{id:actionId,traits:['concentrate']}).length)return;
+ return {fam,owner};
+}
+export function restorativeEligible(state:readonly Combatant[],actorId:string,masterId:string){
+ const pair=familiarSupportPair(state,actorId,masterId,RESTORATIVE_FAMILIAR);
+ if(!pair)return false;
+ const {fam,owner}=pair;
+ return !!fam.restorativeFamiliarDice&&!owner.daily?.restorativeFamiliarUsed&&owner.currentHp<owner.maxHp&&
+   fam.zFt===owner.zFt&&footprintsOverlap(fam,owner);
+}
+
+export const FAMILIAR_FOCUS='familiar-abilities:jdlefpPcSCIe27vO';
+export const FOCUS_GRANT='resource.restore-focus';
+export const focusDefinition:ActionDefinition={
+ id:FAMILIAR_FOCUS,source:{id:FAMILIAR_FOCUS,kind:'creature',name:'Familiar Focus'},
+ automation:'automated',traits:{action:[{id:'concentrate'}]},
+ costs:[{id:FAMILIAR_FOCUS+':cost',resource:'actions',amount:2}],
+ target:{min:1,max:1,kind:'creature'},
+ effects:[{id:FAMILIAR_FOCUS+':focus',type:FOCUS_GRANT,data:{amount:1}}]
+};
+export function familiarFocusRequest(id:string,actorId:string,masterId:string):ActionRequest{
+ return {id,actorId,actionId:FAMILIAR_FOCUS,targetIds:[masterId]};
+}
+function focusRecipient(state:readonly Combatant[],actorId:string,masterId:string,turn?:string){
+ const pair=familiarSupportPair(state,actorId,masterId,FAMILIAR_FOCUS);
+ if(!pair||!pair.fam.familiarFocus||masterId!==turn)return;
+ const {owner}=pair;
+ if(owner.daily?.familiarFocusSpent||owner.daily?.familiarFocusDay!==undefined||
+   !(typeof owner.focusPointsCurrent==='number'&&owner.focusPointsCurrent>=0&&owner.focusPointsCurrent<(owner.focusPointsMax??0)))return;
+ return owner;
+}
+export function createFocusGrantHandler(turn?:string):EffectHandler<Combatant[]>{
+ const valid=(state:readonly Combatant[],i:EffectInvocation)=>{
+  const {definition,context}=i.action;
+  return same(definition,focusDefinition)&&same(i.effect,focusDefinition.effects[0])&&context.instance?.mode==='ordinary'&&
+    context.targetIds.length===1&&!!focusRecipient(state,context.actorId,context.targetIds[0],turn);
+ };
+ return {type:FOCUS_GRANT,validate(state,i){return valid(state,i)?[]:[{code:'focus-unavailable',ruleId:FAMILIAR_FOCUS,message:'Requires a commanded familiar and an unfilled focus pool'}];},
+ begin(state,i){
+  if(!valid(state,i))throw Error('Focus restoration unavailable');
+  const {context}=i.action;
+  return {status:'continue',changes:[{type:FOCUS_GRANT,id:i.occurrenceId,entityId:context.targetIds[0],source:focusDefinition.source,
+   data:{origin:context.actorId,instance:context.instance!.id}}],events:[],trace:[]};
+ }};
+}
+export function applyFocusGrant(state:readonly Combatant[],change:StateChange,turn?:string){
+ const {origin,instance}=change.data;
+ const effect=focusDefinition.effects[0];
+ if(typeof origin!=='string'||typeof instance!=='string'||change.id!==JSON.stringify([instance,effect.id])||
+    !same(change.source,focusDefinition.source)||!focusRecipient(state,origin,change.entityId,turn))throw Error('Invalid Focus grant');
+ return state.map(c=>c.id===change.entityId?{...c,focusPointsCurrent:c.focusPointsCurrent!+Number(effect.data.amount),
+   daily:{...c.daily,familiarFocusSpent:true}}:c);
+}
 
 export const COMMAND_MINION='basic:command-minion';
 export const COMMAND_CONSTRUCT_EXTENDED='class:command-construct-extended';

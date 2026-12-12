@@ -4,7 +4,7 @@ import {constructTremorsenseRange} from '../lib/rules/integration/impreciseGroun
 import {explodeRequest} from '../lib/rules/integration/inventorExplode';
 import {constructFirstAidRequest} from '../lib/rules/integration/constructFirstAid';
 import {constructSparking} from '../lib/rules/integration/constructVitality';
-import {isOwnedConstructInnovation,minionCommandRequest,autonomousConstructRequest,independentFamiliarRequest,independentActionActive} from '../lib/rules/integration/minionCommand';
+import {familiarFocusRequest,restorativeRequest,isOwnedConstructInnovation,minionCommandRequest,autonomousConstructRequest,independentFamiliarRequest,independentActionActive} from '../lib/rules/integration/minionCommand';
 import {previewBasicAction} from '../lib/rules/integration/basicCombatActions';
 import { hasCondition } from '../lib/combatEngine';
 import { planSustainSummon, summonSustainReady } from '../lib/rules/integration/combatSustain';
@@ -91,6 +91,24 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                         if(!dispatchBoardTransaction(request('board:autonomous:'+(++pilotSequence.current),turnOwner.id,comp.id),boardStrikeGeometry()))return;
                         setControlledUnitId(comp.id);setMoveMode('none');setShowAdjudicate(false);setActionTab('strikes');centerCameraOn(comp.x,comp.y);
                       }} className="px-2 py-1 rounded border border-[#62C38E]/40 text-[#62C38E] text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">{comp.independentFamiliar?'Independent':'Autonomous'} {comp.name.split(' ')[0]} {comp.independentFamiliar?'(1 action)':'(Stride/Strike)'}</button>;
+                  })}
+                  {linkedCompanions.filter(comp=>comp.familiarFocus&&comp.commandedThisTurn&&!turnOwner.daily?.familiarFocusSpent&&turnOwner.daily?.familiarFocusDay===undefined).map(comp=>{
+                    const geometry=boardStrikeGeometry();
+                    const preview=previewBasicAction(combatantSnapshot,familiarFocusRequest('preview:focus:'+comp.id,comp.id,turnOwner.id),geometry);
+                    return <button key={'focus-'+comp.id} type="button" disabled={preview.route!=='resolver'||!preview.result.allowed}
+                      onClick={()=>dispatchBoardTransaction(familiarFocusRequest('board:focus:'+(++pilotSequence.current),comp.id,turnOwner.id),boardStrikeGeometry())}
+                      className="px-2 py-1 rounded border border-white/20 text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">
+                      Familiar Focus · +1 Focus (2◆)
+                    </button>;
+                  })}
+                  {linkedCompanions.filter(comp=>comp.restorativeFamiliarDice&&comp.commandedThisTurn&&!turnOwner.daily?.restorativeFamiliarUsed).map(comp=>{
+                    const geometry=boardStrikeGeometry();
+                    const preview=previewBasicAction(combatantSnapshot,restorativeRequest('preview:restore:'+comp.id,comp.id,turnOwner.id),geometry);
+                    return <button key={'restore-'+comp.id} type="button" disabled={preview.route!=='resolver'||!preview.result.allowed}
+                      onClick={()=>dispatchBoardTransaction(restorativeRequest('board:restore:'+(++pilotSequence.current),comp.id,turnOwner.id),boardStrikeGeometry())}
+                      className="px-2 py-1 rounded border border-[#62C38E]/40 text-[#62C38E] text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">
+                      Restorative Familiar · {comp.restorativeFamiliarDice}d8 (2◆, share space)
+                    </button>;
                   })}
                   {linkedCompanions.filter(comp=>comp.commandedThisTurn&&turretEligible(comp)).map(comp=>{
                     const request={id:'preview:turret:'+comp.id,actorId:comp.id,actionId:TURRET_ACTION,targetIds:[]};
