@@ -1,0 +1,1726 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-11",
+  "kind": "generated",
+  "revision": "e29255b753328928260e310512086d9f5be55503",
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "playerEvidenceRevision": "589deeed2005b016636ced5ae9ae484218a4de42",
+  "scope": "Sessions 1–6; occurrence counts, not unique sources. Catalog has separate denominators.",
+  "campaign": {
+    "total": {
+      "total": 1361,
+      "automated": 463,
+      "partial": 37,
+      "manual": 861,
+      "dni": 0
+    },
+    "byKind": {
+      "ability": {
+        "total": 407,
+        "automated": 206,
+        "partial": 1,
+        "manual": 200,
+        "dni": 0
+      },
+      "enemy": {
+        "total": 84,
+        "automated": 14,
+        "partial": 1,
+        "manual": 69,
+        "dni": 0
+      },
+      "feat": {
+        "total": 200,
+        "automated": 25,
+        "partial": 25,
+        "manual": 150,
+        "dni": 0
+      },
+      "feature": {
+        "total": 166,
+        "automated": 16,
+        "partial": 6,
+        "manual": 144,
+        "dni": 0
+      },
+      "hazard": {
+        "total": 18,
+        "automated": 0,
+        "partial": 0,
+        "manual": 18,
+        "dni": 0
+      },
+      "item": {
+        "total": 294,
+        "automated": 102,
+        "partial": 4,
+        "manual": 188,
+        "dni": 0
+      },
+      "spell": {
+        "total": 192,
+        "automated": 100,
+        "partial": 0,
+        "manual": 92,
+        "dni": 0
+      }
+    },
+    "bySession": {
+      "1": {
+        "total": 174,
+        "automated": 74,
+        "partial": 5,
+        "manual": 95,
+        "dni": 0
+      },
+      "2": {
+        "total": 191,
+        "automated": 65,
+        "partial": 5,
+        "manual": 121,
+        "dni": 0
+      },
+      "3": {
+        "total": 221,
+        "automated": 75,
+        "partial": 5,
+        "manual": 141,
+        "dni": 0
+      },
+      "4": {
+        "total": 260,
+        "automated": 101,
+        "partial": 6,
+        "manual": 153,
+        "dni": 0
+      },
+      "5": {
+        "total": 269,
+        "automated": 79,
+        "partial": 7,
+        "manual": 183,
+        "dni": 0
+      },
+      "6": {
+        "total": 246,
+        "automated": 69,
+        "partial": 9,
+        "manual": 168,
+        "dni": 0
+      }
+    },
+    "byCharacterLevel": {
+      "2": {
+        "total": 250,
+        "automated": 74,
+        "partial": 10,
+        "manual": 166,
+        "dni": 0
+      },
+      "3": {
+        "total": 136,
+        "automated": 41,
+        "partial": 5,
+        "manual": 90,
+        "dni": 0
+      },
+      "4": {
+        "total": 144,
+        "automated": 41,
+        "partial": 6,
+        "manual": 97,
+        "dni": 0
+      },
+      "5": {
+        "total": 157,
+        "automated": 43,
+        "partial": 7,
+        "manual": 107,
+        "dni": 0
+      },
+      "6": {
+        "total": 165,
+        "automated": 44,
+        "partial": 7,
+        "manual": 114,
+        "dni": 0
+      }
+    },
+    "byClass": {
+      "Cleric": {
+        "total": 230,
+        "automated": 66,
+        "partial": 2,
+        "manual": 162,
+        "dni": 0
+      },
+      "Fighter": {
+        "total": 148,
+        "automated": 58,
+        "partial": 12,
+        "manual": 78,
+        "dni": 0
+      },
+      "Rogue": {
+        "total": 176,
+        "automated": 27,
+        "partial": 13,
+        "manual": 136,
+        "dni": 0
+      },
+      "Wizard": {
+        "total": 298,
+        "automated": 92,
+        "partial": 8,
+        "manual": 198,
+        "dni": 0
+      }
+    },
+    "bySpellRank": {
+      "0": {
+        "total": 90,
+        "automated": 54,
+        "partial": 0,
+        "manual": 36,
+        "dni": 0
+      },
+      "1": {
+        "total": 70,
+        "automated": 38,
+        "partial": 0,
+        "manual": 32,
+        "dni": 0
+      },
+      "2": {
+        "total": 20,
+        "automated": 2,
+        "partial": 0,
+        "manual": 18,
+        "dni": 0
+      },
+      "3": {
+        "total": 12,
+        "automated": 6,
+        "partial": 0,
+        "manual": 6,
+        "dni": 0
+      }
+    },
+    "bySpellTradition": {
+      "arcane": {
+        "total": 120,
+        "automated": 52,
+        "partial": 0,
+        "manual": 68,
+        "dni": 0
+      },
+      "divine": {
+        "total": 60,
+        "automated": 42,
+        "partial": 0,
+        "manual": 18,
+        "dni": 0
+      },
+      "focus": {
+        "total": 12,
+        "automated": 6,
+        "partial": 0,
+        "manual": 6,
+        "dni": 0
+      }
+    },
+    "byCreatureLevel": {
+      "0": {
+        "total": 15,
+        "automated": 0,
+        "partial": 0,
+        "manual": 15,
+        "dni": 0
+      },
+      "1": {
+        "total": 11,
+        "automated": 1,
+        "partial": 0,
+        "manual": 10,
+        "dni": 0
+      },
+      "2": {
+        "total": 12,
+        "automated": 3,
+        "partial": 0,
+        "manual": 9,
+        "dni": 0
+      },
+      "3": {
+        "total": 9,
+        "automated": 1,
+        "partial": 0,
+        "manual": 8,
+        "dni": 0
+      },
+      "4": {
+        "total": 8,
+        "automated": 1,
+        "partial": 0,
+        "manual": 7,
+        "dni": 0
+      },
+      "5": {
+        "total": 5,
+        "automated": 1,
+        "partial": 0,
+        "manual": 4,
+        "dni": 0
+      },
+      "6": {
+        "total": 5,
+        "automated": 0,
+        "partial": 0,
+        "manual": 5,
+        "dni": 0
+      },
+      "7": {
+        "total": 2,
+        "automated": 0,
+        "partial": 0,
+        "manual": 2,
+        "dni": 0
+      },
+      "9": {
+        "total": 1,
+        "automated": 0,
+        "partial": 1,
+        "manual": 0,
+        "dni": 0
+      },
+      "-1": {
+        "total": 16,
+        "automated": 7,
+        "partial": 0,
+        "manual": 9,
+        "dni": 0
+      }
+    },
+    "byEnemyAbilityLevel": {
+      "0": {
+        "total": 73,
+        "automated": 40,
+        "partial": 0,
+        "manual": 33,
+        "dni": 0
+      },
+      "1": {
+        "total": 42,
+        "automated": 26,
+        "partial": 0,
+        "manual": 16,
+        "dni": 0
+      },
+      "2": {
+        "total": 67,
+        "automated": 36,
+        "partial": 0,
+        "manual": 31,
+        "dni": 0
+      },
+      "3": {
+        "total": 38,
+        "automated": 22,
+        "partial": 0,
+        "manual": 16,
+        "dni": 0
+      },
+      "4": {
+        "total": 62,
+        "automated": 15,
+        "partial": 0,
+        "manual": 47,
+        "dni": 0
+      },
+      "5": {
+        "total": 24,
+        "automated": 14,
+        "partial": 0,
+        "manual": 10,
+        "dni": 0
+      },
+      "6": {
+        "total": 31,
+        "automated": 14,
+        "partial": 0,
+        "manual": 17,
+        "dni": 0
+      },
+      "7": {
+        "total": 18,
+        "automated": 8,
+        "partial": 0,
+        "manual": 10,
+        "dni": 0
+      },
+      "9": {
+        "total": 8,
+        "automated": 2,
+        "partial": 1,
+        "manual": 5,
+        "dni": 0
+      },
+      "-1": {
+        "total": 44,
+        "automated": 29,
+        "partial": 0,
+        "manual": 15,
+        "dni": 0
+      }
+    }
+  },
+  "catalog": {
+    "scope": "Feats through level 5, spells through rank 3, familiar abilities, and low/unlevelled archived class and ancestry roots. Archive and playable catalog denominators are separate.",
+    "total": {
+      "total": 3548,
+      "engine": 3,
+      "legacy": 0,
+      "partial": 188,
+      "manual": 3,
+      "unimplemented": 3,
+      "unverified": 3351,
+      "dni": 0
+    },
+    "byKind": {
+      "familiar/familiar": {
+        "total": 78,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 78,
+        "dni": 0
+      },
+      "familiar/master": {
+        "total": 6,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 6,
+        "dni": 0
+      },
+      "feat/ancestry": {
+        "total": 964,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 62,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 902,
+        "dni": 0
+      },
+      "feat/archetype": {
+        "total": 664,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 60,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 604,
+        "dni": 0
+      },
+      "feat/class": {
+        "total": 667,
+        "engine": 3,
+        "legacy": 0,
+        "partial": 10,
+        "manual": 0,
+        "unimplemented": 3,
+        "unverified": 651,
+        "dni": 0
+      },
+      "feat/general": {
+        "total": 27,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 1,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 26,
+        "dni": 0
+      },
+      "feat/skill": {
+        "total": 156,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 156,
+        "dni": 0
+      },
+      "spell/cantrip": {
+        "total": 117,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 10,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 107,
+        "dni": 0
+      },
+      "spell/focus": {
+        "total": 292,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 14,
+        "manual": 3,
+        "unimplemented": 0,
+        "unverified": 275,
+        "dni": 0
+      },
+      "spell/ranked": {
+        "total": 577,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 31,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 546,
+        "dni": 0
+      }
+    },
+    "byFeatLevel": {
+      "1": {
+        "total": 913,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 68,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 845,
+        "dni": 0
+      },
+      "2": {
+        "total": 467,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 64,
+        "manual": 0,
+        "unimplemented": 3,
+        "unverified": 400,
+        "dni": 0
+      },
+      "3": {
+        "total": 17,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 17,
+        "dni": 0
+      },
+      "4": {
+        "total": 706,
+        "engine": 3,
+        "legacy": 0,
+        "partial": 1,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 702,
+        "dni": 0
+      },
+      "5": {
+        "total": 375,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 375,
+        "dni": 0
+      }
+    },
+    "byClass": {
+      "alchemist": {
+        "total": 25,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 25,
+        "dni": 0
+      },
+      "animist": {
+        "total": 13,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 13,
+        "dni": 0
+      },
+      "barbarian": {
+        "total": 29,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 3,
+        "unverified": 26,
+        "dni": 0
+      },
+      "bard": {
+        "total": 31,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 31,
+        "dni": 0
+      },
+      "champion": {
+        "total": 36,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 36,
+        "dni": 0
+      },
+      "cleric": {
+        "total": 29,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 29,
+        "dni": 0
+      },
+      "commander": {
+        "total": 17,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 17,
+        "dni": 0
+      },
+      "druid": {
+        "total": 29,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 29,
+        "dni": 0
+      },
+      "exemplar": {
+        "total": 13,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 13,
+        "dni": 0
+      },
+      "fighter": {
+        "total": 40,
+        "engine": 1,
+        "legacy": 0,
+        "partial": 4,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 35,
+        "dni": 0
+      },
+      "guardian": {
+        "total": 23,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 23,
+        "dni": 0
+      },
+      "gunslinger": {
+        "total": 21,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 21,
+        "dni": 0
+      },
+      "inventor": {
+        "total": 19,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 19,
+        "dni": 0
+      },
+      "investigator": {
+        "total": 22,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 22,
+        "dni": 0
+      },
+      "kineticist": {
+        "total": 48,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 48,
+        "dni": 0
+      },
+      "magus": {
+        "total": 25,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 25,
+        "dni": 0
+      },
+      "monk": {
+        "total": 35,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 6,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 29,
+        "dni": 0
+      },
+      "necromancer": {
+        "total": 23,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 23,
+        "dni": 0
+      },
+      "oracle": {
+        "total": 17,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 17,
+        "dni": 0
+      },
+      "psychic": {
+        "total": 13,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 13,
+        "dni": 0
+      },
+      "ranger": {
+        "total": 32,
+        "engine": 2,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 30,
+        "dni": 0
+      },
+      "rogue": {
+        "total": 33,
+        "engine": 1,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 32,
+        "dni": 0
+      },
+      "runesmith": {
+        "total": 19,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 19,
+        "dni": 0
+      },
+      "sorcerer": {
+        "total": 21,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 21,
+        "dni": 0
+      },
+      "summoner": {
+        "total": 23,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 23,
+        "dni": 0
+      },
+      "swashbuckler": {
+        "total": 31,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 31,
+        "dni": 0
+      },
+      "thaumaturge": {
+        "total": 16,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 16,
+        "dni": 0
+      },
+      "Unknown": {
+        "total": 27,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 27,
+        "dni": 0
+      },
+      "witch": {
+        "total": 18,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 18,
+        "dni": 0
+      },
+      "wizard": {
+        "total": 17,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 17,
+        "dni": 0
+      }
+    },
+    "byAncestry": {
+      "aiuvarin": {
+        "total": 6,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 6,
+        "dni": 0
+      },
+      "anadi": {
+        "total": 8,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 8,
+        "dni": 0
+      },
+      "android": {
+        "total": 12,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 12,
+        "dni": 0
+      },
+      "ardande": {
+        "total": 13,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 13,
+        "dni": 0
+      },
+      "athamaru": {
+        "total": 16,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 16,
+        "dni": 0
+      },
+      "automaton": {
+        "total": 17,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 17,
+        "dni": 0
+      },
+      "awakened-animal": {
+        "total": 17,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 17,
+        "dni": 0
+      },
+      "azarketi": {
+        "total": 15,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 15,
+        "dni": 0
+      },
+      "beastkin": {
+        "total": 5,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 5,
+        "dni": 0
+      },
+      "bugbear": {
+        "total": 14,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 14,
+        "dni": 0
+      },
+      "catfolk": {
+        "total": 16,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 6,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 10,
+        "dni": 0
+      },
+      "centaur": {
+        "total": 9,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 9,
+        "dni": 0
+      },
+      "changeling": {
+        "total": 16,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 16,
+        "dni": 0
+      },
+      "conrasu": {
+        "total": 7,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 7,
+        "dni": 0
+      },
+      "dhampir": {
+        "total": 18,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 18,
+        "dni": 0
+      },
+      "dragonblood": {
+        "total": 21,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 21,
+        "dni": 0
+      },
+      "dragonet": {
+        "total": 11,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 11,
+        "dni": 0
+      },
+      "dromaar": {
+        "total": 4,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 1,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 3,
+        "dni": 0
+      },
+      "duskwalker": {
+        "total": 12,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 12,
+        "dni": 0
+      },
+      "dwarf": {
+        "total": 28,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 8,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 20,
+        "dni": 0
+      },
+      "elf": {
+        "total": 31,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 6,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 25,
+        "dni": 0
+      },
+      "fadrim": {
+        "total": 7,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 7,
+        "dni": 0
+      },
+      "faun": {
+        "total": 10,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 10,
+        "dni": 0
+      },
+      "fetchling": {
+        "total": 10,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 10,
+        "dni": 0
+      },
+      "fleshwarp": {
+        "total": 12,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 12,
+        "dni": 0
+      },
+      "ghoran": {
+        "total": 9,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 9,
+        "dni": 0
+      },
+      "gnome": {
+        "total": 24,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 5,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 19,
+        "dni": 0
+      },
+      "goblin": {
+        "total": 27,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 8,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 19,
+        "dni": 0
+      },
+      "goloma": {
+        "total": 7,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 7,
+        "dni": 0
+      },
+      "gremlin": {
+        "total": 12,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 12,
+        "dni": 0
+      },
+      "halfling": {
+        "total": 19,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 6,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 13,
+        "dni": 0
+      },
+      "hobgoblin": {
+        "total": 14,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 14,
+        "dni": 0
+      },
+      "human": {
+        "total": 25,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 3,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 22,
+        "dni": 0
+      },
+      "hungerseed": {
+        "total": 6,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 6,
+        "dni": 0
+      },
+      "jotunborn": {
+        "total": 12,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 12,
+        "dni": 0
+      },
+      "kashrishi": {
+        "total": 13,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 13,
+        "dni": 0
+      },
+      "kholo": {
+        "total": 14,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 14,
+        "dni": 0
+      },
+      "kitsune": {
+        "total": 13,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 13,
+        "dni": 0
+      },
+      "kobold": {
+        "total": 22,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 8,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 14,
+        "dni": 0
+      },
+      "leshy": {
+        "total": 18,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 6,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 12,
+        "dni": 0
+      },
+      "lizardfolk": {
+        "total": 18,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 18,
+        "dni": 0
+      },
+      "merfolk": {
+        "total": 12,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 12,
+        "dni": 0
+      },
+      "minotaur": {
+        "total": 13,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 13,
+        "dni": 0
+      },
+      "naari": {
+        "total": 15,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 15,
+        "dni": 0
+      },
+      "nagaji": {
+        "total": 14,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 14,
+        "dni": 0
+      },
+      "nephilim": {
+        "total": 47,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 47,
+        "dni": 0
+      },
+      "nymph": {
+        "total": 11,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 11,
+        "dni": 0
+      },
+      "orc": {
+        "total": 18,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 5,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 13,
+        "dni": 0
+      },
+      "oread": {
+        "total": 14,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 14,
+        "dni": 0
+      },
+      "poppet": {
+        "total": 16,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 16,
+        "dni": 0
+      },
+      "ratfolk": {
+        "total": 16,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 16,
+        "dni": 0
+      },
+      "reflection": {
+        "total": 9,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 9,
+        "dni": 0
+      },
+      "samsaran": {
+        "total": 10,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 10,
+        "dni": 0
+      },
+      "sarangay": {
+        "total": 10,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 10,
+        "dni": 0
+      },
+      "shisk": {
+        "total": 7,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 7,
+        "dni": 0
+      },
+      "shoony": {
+        "total": 9,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 9,
+        "dni": 0
+      },
+      "skeleton": {
+        "total": 6,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 6,
+        "dni": 0
+      },
+      "sprite": {
+        "total": 15,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 15,
+        "dni": 0
+      },
+      "strix": {
+        "total": 8,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 8,
+        "dni": 0
+      },
+      "suli": {
+        "total": 12,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 12,
+        "dni": 0
+      },
+      "surki": {
+        "total": 7,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 7,
+        "dni": 0
+      },
+      "sylph": {
+        "total": 14,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 14,
+        "dni": 0
+      },
+      "talos": {
+        "total": 12,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 12,
+        "dni": 0
+      },
+      "tanuki": {
+        "total": 10,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 10,
+        "dni": 0
+      },
+      "tengu": {
+        "total": 15,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 15,
+        "dni": 0
+      },
+      "tripkee": {
+        "total": 15,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 15,
+        "dni": 0
+      },
+      "undine": {
+        "total": 14,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 14,
+        "dni": 0
+      },
+      "Unknown": {
+        "total": 13,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 13,
+        "dni": 0
+      },
+      "vanara": {
+        "total": 12,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 12,
+        "dni": 0
+      },
+      "vishkanya": {
+        "total": 7,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 7,
+        "dni": 0
+      },
+      "wayang": {
+        "total": 8,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 8,
+        "dni": 0
+      },
+      "yaksha": {
+        "total": 12,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 12,
+        "dni": 0
+      },
+      "yaoguai": {
+        "total": 12,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 12,
+        "dni": 0
+      }
+    },
+    "bySpellRank": {
+      "0": {
+        "total": 117,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 10,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 107,
+        "dni": 0
+      },
+      "1": {
+        "total": 390,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 24,
+        "manual": 3,
+        "unimplemented": 0,
+        "unverified": 363,
+        "dni": 0
+      },
+      "2": {
+        "total": 233,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 8,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 225,
+        "dni": 0
+      },
+      "3": {
+        "total": 246,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 13,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 233,
+        "dni": 0
+      }
+    },
+    "bySpellTradition": {
+      "arcane": {
+        "total": 457,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 34,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 423,
+        "dni": 0
+      },
+      "divine": {
+        "total": 246,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 12,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 234,
+        "dni": 0
+      },
+      "occult": {
+        "total": 366,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 22,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 344,
+        "dni": 0
+      },
+      "primal": {
+        "total": 383,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 24,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 359,
+        "dni": 0
+      },
+      "Unknown": {
+        "total": 341,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 14,
+        "manual": 3,
+        "unimplemented": 0,
+        "unverified": 324,
+        "dni": 0
+      }
+    },
+    "archiveByKind": {
+      "ancestries": {
+        "total": 54,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 54,
+        "dni": 0
+      },
+      "ancestry-features": {
+        "total": 56,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 56,
+        "dni": 0
+      },
+      "class-features": {
+        "total": 531,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 531,
+        "dni": 0
+      },
+      "heritages": {
+        "total": 357,
+        "engine": 0,
+        "legacy": 0,
+        "partial": 0,
+        "manual": 0,
+        "unimplemented": 0,
+        "unverified": 357,
+        "dni": 0
+      }
+    }
+  },
+  "dni": {
+    "confirmedSourceIds": 307,
+    "retainedCampaignOccurrences": 0,
+    "notes": "Catalog pickers already exclude DNI; report counts are not a whole-archive suitability review. Unknown source identities cannot be matched."
+  },
+  "limitations": [
+    "Manual census status includes uncredited working routes; automated is census evidence, not exhaustive RAW verification.",
+    "Catalog engine and legacy are reviewed whole-entry evidence, not identical to campaign execution. Partial is not a playable percentage.",
+    "Catalog groups overlap; spell tradition and class groups cannot be summed. Missing dimensions remain Unknown.",
+    "Unmeasured full-catalog levels remain unmeasured; planning estimates are dated separately."
+  ],
+  "revisionTime": "2026-12-12T03:35:03Z"
+}
