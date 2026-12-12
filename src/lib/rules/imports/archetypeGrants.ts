@@ -1,7 +1,7 @@
 import type {NumericModifier} from '../resolution/modifiers';
 import type {ImportedFeat,Combatant,SkillKey} from '../../../types/pf2e';
 import links from '../../../data/compendium/feats-source-links.json';
-import {isDniFeat} from '../../compendium/contentDni';
+import {isDniFeat,isDniSpell} from '../../compendium/contentDni';
 
 /** Native literal follow-up grants from the pinned archive. A matching display
  * name is not acquisition authority, and a root acquired after its follow-up
@@ -167,7 +167,7 @@ export function ownedStrikeFocusReroll(actor:Combatant,weaponId:string,sourceId?
  if(weapons.length!==1||weapons[0].isRanged)return;
  const w=weapons[0],traits=w.traits.map(t=>t.toLowerCase());
  for(const binding of strikeFocusRerolls){
-   if(sourceId&&sourceId!==binding.spellId||!ownedArchetypeGrant(actor,binding.grant))continue;
+   if(sourceId&&sourceId!==binding.spellId||isDniSpell(binding.spell,binding.spellId)||!ownedArchetypeGrant(actor,binding.grant))continue;
    if(w.weaponCategory!=='unarmed'&&!traits.includes('unarmed')&&!(traits.includes('monk')&&ownedArchetypeGrant(actor,binding.weaponExtension)))continue;
    const spells=(actor.focusSpells??[]).filter(s=>s.name===binding.spell&&s.publishedSpellSourceId===binding.spellId&&s.isFocus&&!s.isCantrip&&s.actions==='reaction');
    if(spells.length===1)return {sourceId:binding.spellId,spell:spells[0]};
