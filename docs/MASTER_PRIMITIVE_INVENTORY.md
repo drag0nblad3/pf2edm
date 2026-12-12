@@ -8,10 +8,10 @@ The sections overlap and must not be summed. A registration or implementation is
 
 | Evidence | Count |
 | --- | ---: |
-| Canonical mechanical concepts | 222 |
+| Canonical mechanical concepts | 224 |
 | defined | 66 |
 | implemented | 78 |
-| integrated | 78 |
+| integrated | 80 |
 | exclusive | 0 |
 | verified | 0 |
 | Native spell operation IDs | 19 |
@@ -20,7 +20,7 @@ The sections overlap and must not be summed. A registration or implementation is
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
 | Basic combat factory registration names | 49 |
-| Rules modules indexed for reuse review | 721 |
+| Rules modules indexed for reuse review | 723 |
 
 ## Native spell operation bindings
 
@@ -345,6 +345,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `equipment.armor-class-composition` | integrated | [src/lib/rules/resolution/armorClass.ts](../src/lib/rules/resolution/armorClass.ts) · `composeArmorClass` | [tests/rules-native-mutagen-drakeheart-staged.cases.ts](../tests/rules-native-mutagen-drakeheart-staged.cases.ts) |
 | `equipment.armor-penalty` | defined | — | — |
 | `equipment.bulk` | defined | — | — |
+| `equipment.carried-illumination` | integrated | [src/lib/campaigns/sessionIllumination.ts](../src/lib/campaigns/sessionIllumination.ts) · `sessionTorchPlan` | [tests/rules-atomic-strike.party-equipment.cases.ts](../tests/rules-atomic-strike.party-equipment.cases.ts) |
 | `equipment.contextual-worn-check` | integrated | [src/lib/rules/imports/wornItemModifiers.ts](../src/lib/rules/imports/wornItemModifiers.ts) · `wornSkillModifiers` | [tests/rules-worn-save-ownership.test.ts](../tests/rules-worn-save-ownership.test.ts) |
 | `equipment.draw-stow` | implemented | [src/lib/rules/integration/equipmentActionPlan.ts](../src/lib/rules/integration/equipmentActionPlan.ts) · `planEquipmentAction` | [tests/rules-basic-combat-actions.test.ts](../tests/rules-basic-combat-actions.test.ts) |
 | `equipment.hands` | implemented | [src/lib/rules/integration/equipmentActionPlan.ts](../src/lib/rules/integration/equipmentActionPlan.ts) · `planEquipmentAction` | [tests/rules-basic-combat-actions.test.ts](../tests/rules-basic-combat-actions.test.ts) |
@@ -357,6 +358,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `equipment.transform-into-object` | integrated | [src/lib/rules/integration/transformedObjectItems.ts](../src/lib/rules/integration/transformedObjectItems.ts) · `createObjectItemHandler` | [tests/rules-object-items.cases.ts](../tests/rules-object-items.cases.ts) |
 | `exploration.activity` | integrated | [src/lib/campaignExploration.ts](../src/lib/campaignExploration.ts) · `resolveExplorationAttempt` | [tests/campaign-exploration.test.ts](../tests/campaign-exploration.test.ts) |
 | `exploration.transition` | defined | — | — |
+| `feat.passive-capacity-probe` | integrated | [src/lib/rules/integration/partyPassiveFeatGreenlight.ts](../src/lib/rules/integration/partyPassiveFeatGreenlight.ts) · `probePassiveFeats` | [tests/rules-atomic-strike.party-equipment.cases.ts](../tests/rules-atomic-strike.party-equipment.cases.ts) |
 | `modifier.proficiency` | implemented | [src/lib/rules/resolution/modifiers.ts](../src/lib/rules/resolution/modifiers.ts) · `proficiencyBonus` | [tests/rules-numerics.test.ts](../tests/rules-numerics.test.ts) |
 | `modifier.typed-stacking` | implemented | [src/lib/rules/resolution/modifiers.ts](../src/lib/rules/resolution/modifiers.ts) · `stackModifiers` | [tests/rules-numerics.test.ts](../tests/rules-numerics.test.ts) |
 | `movement.burrow` | defined | — | — |
@@ -914,6 +916,8 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/partyMovementReactionGreenlight.ts](../src/lib/rules/integration/partyMovementReactionGreenlight.ts)
 - [src/lib/rules/integration/partyObjectItemGreenlight.ts](../src/lib/rules/integration/partyObjectItemGreenlight.ts)
 - [src/lib/rules/integration/partyPairedGreenlight.ts](../src/lib/rules/integration/partyPairedGreenlight.ts)
+- [src/lib/rules/integration/partyPassiveFeatGreenlight.ts](../src/lib/rules/integration/partyPassiveFeatGreenlight.ts)
+- [src/lib/rules/integration/partyTorchGreenlight.ts](../src/lib/rules/integration/partyTorchGreenlight.ts)
 - [src/lib/rules/integration/partyWeaponGreenlight.ts](../src/lib/rules/integration/partyWeaponGreenlight.ts)
 - [src/lib/rules/integration/partyWeaponGripGreenlight.ts](../src/lib/rules/integration/partyWeaponGripGreenlight.ts)
 - [src/lib/rules/integration/partyWeaponReloadGreenlight.ts](../src/lib/rules/integration/partyWeaponReloadGreenlight.ts)

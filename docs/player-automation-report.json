@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "4b57ffa18286af0f62c8b8beb310900e3ba5d67b",
+  "sourceCommit": "26f827629d00027754261078f09b5e168995ba3e",
   "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "registryReadiness": {
     "rootCount": 4651,
@@ -59059,7 +59059,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "08395cd7761acc8eda54fcb8bae2ccfe3c881da8e12c105fe3fe27b0c0d52f44",
         "direct": "321c6e452dfe5e4263f6dc4fa95055d001a8d96ca96705df28dc76af00c99521",
@@ -65599,7 +65599,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "bacfe2d84659302a8e09a75399e0ca3f85e46934efcc3e47c274eace900e0789",
         "direct": "e6b7a838d070574da59210c06769201ca5d6cabe45c6558c465aeb4b5a20071c",
@@ -164147,16 +164147,14 @@
     }
   ],
   "verification": {
-    "sharedFingerprint": "a7ff78359bf6761f1986589cea935c19060904b7580cc58aa6c1bd9cc1706e43",
+    "sharedFingerprint": "bdc0a5a7d87dfb2ee7dd3168cf378fc193738db4979a3580bbd119e4d2f0a387",
     "counts": {
       "never": 872,
-      "stale": 3672,
-      "fresh": 2
+      "stale": 3674
     },
     "outcomes": {
       "never": 872,
-      "stale": 3672,
-      "dedicated-scoped-pass-needs-case": 2
+      "stale": 3674
     },
     "byScope": {
       "archive": {
@@ -164165,16 +164163,11 @@
       },
       "playable": {
         "never": 84,
-        "stale": 3462,
-        "dedicated-scoped-pass-needs-case": 2
+        "stale": 3464
       }
     },
-    "selected": 2,
-    "suites": [
-      "tests/level4-class-feats.test.ts",
-      "tests/player-verification/dread-striker.test.ts",
-      "tests/player-verification/far-shot.test.ts"
-    ],
+    "selected": 0,
+    "suites": [],
     "pendingDirect": 0
   }
 }
