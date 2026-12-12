@@ -20,22 +20,23 @@ function definition(source:RuleSource,effect:EffectDefinition):CompiledEffectDef
 }
 /** One parameterized finite modifier grant. Reuse existing compiled effect
  * ownership, stacking, expiry and checkpoint validation. */
-export function nativePrimitiveTimedModifier(lookup:(id:string)=>ActionDefinition|undefined,eligible:Eligible,clock:{encounterId:string;turnOwnerId:string}):{contract:PrimitiveNativeContract<Combatant[],NativeTimedModifierReview>;mutate:MutationPort<Combatant[]>}{
- function transition(state:readonly Combatant[],action:ActionDefinition,effect:EffectDefinition,originId:string,recipientId:string,applicationId:string){
+export function nativePrimitiveTimedModifier(lookup:(id:string)=>ActionDefinition|undefined,eligible:Eligible,clock:{encounterId:string;turnOwnerId:string},finishPaidArea=false):{contract:PrimitiveNativeContract<Combatant[],NativeTimedModifierReview>;mutate:MutationPort<Combatant[]>}{
+ function transition(state:readonly Combatant[],action:ActionDefinition,effect:EffectDefinition,originId:string,recipientId:string,applicationId:string,settling=false){
   const def=definition(action.source,effect);
+  if(def&&finishPaidArea&&settling&&state.find(a=>a.id===recipientId)?.defeated)return [...state];
   if(!def||!eligible(state,originId,recipientId,action.source))throw Error('Unbound timed modifier recipient');
   return applyLiveCompiledEffect(state,def,{id:applicationId,originId,recipientId,...clock});
  }
- function invoke(state:readonly Combatant[],v:EffectInvocation){
+ function invoke(state:readonly Combatant[],v:EffectInvocation,settling=false){
   const action=v.action.definition,context=v.action.context,instance=context.instance,registered=lookup(action.id);
   if(!instance||instance.mode!=='ordinary'||!registered||!equalJson(json(registered),json(action))||v.effect.scope!=='target'||!v.targetId||!context.targetIds.includes(v.targetId))throw Error('Unbound timed modifier invocation');
-  transition(state,action,v.effect,context.actorId,v.targetId,v.occurrenceId);
+  transition(state,action,v.effect,context.actorId,v.targetId,v.occurrenceId,settling);
   return {instance,targetId:v.targetId,originId:context.actorId};
  }
  return {contract:{maxPlanOccurrences:1,fanout:'independent',handler:{type,targetScoped:true,
   validate(state,v){try{invoke(state,v);return [];}catch(e){return [{code:'primitive-modifier-preflight',ruleId:v.effect.id,message:String(e)}];}},
   begin(state,v){
-   const {instance,targetId,originId}=invoke(state,v);
+   const {instance,targetId,originId}=invoke(state,v,true);
    return {status:'continue',events:[],trace:[],changes:[{id:v.occurrenceId+':modifier',type,entityId:targetId,source:v.action.definition.source,data:{actionId:instance.actionId,effectId:v.effect.id,transactionId:instance.rootId,originId}}]};
   }
  },bind(op,review,authority){
@@ -48,6 +49,6 @@ export function nativePrimitiveTimedModifier(lookup:(id:string)=>ActionDefinitio
   const action=lookup(String(d.actionId)),effect=action?.effects.find(e=>e.id===d.effectId&&e.type===type);
   const id=JSON.stringify([d.transactionId,d.effectId,change.entityId]);
   if(!action||!effect||!equalJson(json(action.source),json(change.source))||change.id!==id+':modifier')throw Error('Unbound modifier receipt');
-  return transition(state,action,effect,String(d.originId),change.entityId,id);
+  return transition(state,action,effect,String(d.originId),change.entityId,id,true);
  }};
 }

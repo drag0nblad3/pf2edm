@@ -34,8 +34,8 @@
       "sourceFingerprint": "cbdcf5b04296209b8231f73837939ed3c8bbd38b18846d6fe67b717957aa3c7e",
       "name": "False Vitality",
       "rank": 2,
-      "blockedBy": "Self-targeted 8-hour temporary HP exceeds current native round cap.",
-      "status": "deferred",
+      "blockedBy": "The eight-hour combat duration uses the existing round clock; elapsed exploration and cross-encounter persistence are not yet wired. Exact-head CI and live transaction verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     },
     {
@@ -43,8 +43,8 @@
       "sourceFingerprint": "85089773f119ca6dd7d03e9e476a8a06300fb35a480c7a82e3ad5b869cbdd64b",
       "name": "Briny Bolt",
       "rank": 1,
-      "blockedBy": "Interact-based early condition removal.",
-      "status": "deferred",
+      "blockedBy": "Source-owned self Interact recovery bound to native action, player control and enemy AI. Exact-head CI, full cast/recovery/restore verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     },
     {
@@ -169,8 +169,8 @@
       "sourceFingerprint": "185b3e915dfa1e46fa2b256e384474ae03bffecd68ac31bcd544e80679c724cf",
       "name": "Slime Spit",
       "rank": 1,
-      "blockedBy": "Interact-based condition removal.",
-      "status": "deferred",
+      "blockedBy": "Source-owned self Interact recovery bound to native action, player control and enemy AI. Exact-head CI, full cast/recovery/restore verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     },
     {
@@ -223,8 +223,8 @@
       "sourceFingerprint": "5fa59cf7bf79c2f2ee0cbf55ee33648fd906822a875a4f6dec6643a47548812d",
       "name": "Dazzling Flash",
       "rank": 1,
-      "blockedBy": "Heightened geometry and Interact-based early removal.",
-      "status": "deferred",
+      "blockedBy": "Source-owned self Interact recovery bound to native action, player control and enemy AI. Exact-head CI, full cast/recovery/restore verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     }
   ]
