@@ -1,4 +1,4 @@
-import {classFeatAthleteSpeedFraction} from './classFeatPassives';
+import {classFeatAthleteSpeedFraction,classFeatSwimEqualsLand} from './classFeatPassives';
 import {thrallOccupants} from '../integration/thrallLifecycle';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {timedConsumableSpeedModifiers,timedConsumableSwimEqualsLand,timedConsumableAllSpeedModifiers} from '../integration/timedConsumableEffects';
@@ -86,7 +86,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   if(mode==='swim'&&!canUseSwim(actor))return 0;
   // The derived Swim Speed already includes live land modifiers; do not apply them twice.
   const athlete=(mode==='climb'||mode==='swim')?classFeatAthleteSpeedFraction(actor):undefined;
-  const fraction=mode==='swim'&&timedConsumableSwimEqualsLand(actor.conditions)?1:athlete;
+  const fraction=mode==='swim'&&(timedConsumableSwimEqualsLand(actor.conditions)||classFeatSwimEqualsLand(actor))?1:athlete;
   const derivedSpeed=fraction===undefined?undefined:Math.floor(movementAllowanceFt(actor,allCombatants,'stride')*fraction);
   if(derivedSpeed!==undefined&&alternate===undefined)return derivedSpeed;
   const baseSpeed = alternate ?? actor.speedFt;

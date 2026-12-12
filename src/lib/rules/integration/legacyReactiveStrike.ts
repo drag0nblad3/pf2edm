@@ -40,6 +40,11 @@ export function reactiveStrikeCandidates(actor:Combatant, from:Point, combatants
 }
 
 /** One suppression policy for route classification, legacy execution and previews. */
-export function movementSuppressesReactions(actor:Combatant,mode:string,costFt:number,effectiveSpeedFt=actor.speedFt):boolean{
- return mode==='step'||mode==='running_reload_step'||(['stride','sudden_charge','running_reload_stride'].includes(mode)&&costFt<=effectiveSpeedFt/2&&(!!actor.feats?.some(f=>f.name.toLowerCase()==='mobility')||shieldedStrideActive(actor)));
+export function movementSuppressesReactions(actor:Combatant,mode:string,costFt:number,effectiveSpeedFt=actor.speedFt,hasAlternateSpeed=false):boolean{
+ if(mode==='step'||mode==='running_reload_step')return true;
+ if(costFt>effectiveSpeedFt/2)return false;
+ const land=['stride','sudden_charge','running_reload_stride'].includes(mode);
+ const mobility=!!actor.feats?.some(f=>f.name.trim().toLowerCase()==='mobility'&&f.level<=actor.level);
+ return mobility&&(land||hasAlternateSpeed&&['climb','fly','swim'].includes(mode))||
+ shieldedStrideActive(actor)&&(land||hasAlternateSpeed&&['fly','swim'].includes(mode));
 }

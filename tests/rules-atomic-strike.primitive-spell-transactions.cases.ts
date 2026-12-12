@@ -273,4 +273,4 @@ for(const rank of [3,4])for(const holy of [false,true])for(const critical of [fa
  assert.equal(result.snapshot.state[0].actionsRemaining,1);assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[rank],1);
 }
 
-import './rules-atomic-strike.primitive-spell-canker.cases';
+import './rules-atomic-strike.primitive-spell-legacy.cases';

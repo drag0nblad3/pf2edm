@@ -85,3 +85,122 @@ const dark={...classifyImportedFeat('Darkseer','Ancestry',5),slot:'Ancestry Feat
 assert.equal(projectOwnedAncestryVision('Human','Versatile Human',[gloom,dark],4,'normal'),'low-light');
 assert.equal(projectOwnedAncestryVision('Human','Versatile Human',[gloom,dark],5,'normal'),'darkvision');
 assert.equal(projectOwnedAncestryVision('Human','Versatile Human',[dark],5,'normal'),'normal');
+
+for(const [feat,at7,at11] of [['Labyrinthine Echoes',2,2],['Fey Disguise',2,4]] as const){
+ const root={...classifyImportedFeat(feat,'Ancestry',5),slot:'Ancestry Feat 5'};
+ assert.equal(rankedAncestryInnateCasters([root],7,2,2)[0]?.spells[0].rank,at7,feat);
+ assert.equal(rankedAncestryInnateCasters([root],11,2,2)[0]?.spells[0].rank,at11,feat);
+}
+
+const tinker={...classifyImportedFeat('Cunning Tinker','Ancestry',5),slot:'Ancestry Feat 5'};
+for(const [level,rank] of [[5,1],[6,1],[7,2],[9,2],[10,3],[13,4]] as const){
+ assert.equal(rankedAncestryInnateCasters([tinker],level,2,2)[0]?.spells[0].rank,rank,'Cunning Tinker heightening');
+}
+
+import {ancestryFeatWeapons} from '../src/lib/ancestryFeatEffects';
+import type {Combatant} from '../src/types/pf2e';
+import {criticalSpecializationActive} from '../src/lib/rules/integration/criticalSpecialization';
+const rangedMods={str:2,dex:3,con:1,int:0,wis:0,cha:0};
+import {ancestryCriticalPersistent,ancestryStrikeSuppressesSpecialization} from '../src/lib/ancestryRangedStrikes';
+import {rangedStrikeLimitFt} from '../src/lib/rules/combat/weaponRange';
+import {criticalSpecializationSupported} from '../src/lib/rules/integration/criticalSpecialization';
+for(const [name,ancestry,heritage,level,range,type] of [
+ ['Energy Beam','Automaton','Mage Automaton',1,20,'fire'],
+ ['Venom Spit','Nagaji','Hooded Nagaji',5,10,'poison'],
+] as const){
+ const root={...classifyImportedFeat(name,'Ancestry',level),slot:'Ancestry Feat '+level};
+ const [weapon]=ancestryFeatWeapons([root],level,rangedMods,2,0,false,ancestry,heritage);
+ assert.ok(weapon,name);
+ assert.equal(weapon.damageDie,4);
+ assert.equal(weapon.damageBonus,0);
+ assert.equal(weapon.attackAttribute,'dex');
+ assert.equal(weapon.rangeIncrementFt,range);
+ assert.equal(rangedStrikeLimitFt(weapon,range),range*6);
+ const actor={id:'ranged',sourceCharacterId:'ranged',side:'pc',playerAncestry:ancestry,playerHeritage:heritage,level,feats:[root],weapons:[weapon],hasCritSpecialization:true} as unknown as Combatant;
+ assert.deepEqual(ancestryCriticalPersistent(actor,weapon,3),{formula:'3',type});
+ assert.equal(ancestryCriticalPersistent({...actor,feats:[]},weapon,3),undefined);
+ assert.equal(ancestryCriticalPersistent(actor,{...weapon,id:'unrelated'},3),undefined);
+ assert.equal(ancestryStrikeSuppressesSpecialization(actor,weapon),true);
+ assert.equal(criticalSpecializationActive(actor,weapon),false);
+ assert.equal(criticalSpecializationSupported(actor,weapon),true);
+ assert.equal(ancestryFeatWeapons([root],level,rangedMods,2,0,false,'Human','Versatile Human').length,0);
+}
+const sparkRoot={...classifyImportedFeat("Sprite's Spark",'Ancestry',1),slot:'Ancestry Feat 1'};
+for(const [heritage,type] of [['Dijiang','spirit'],['Draxie Sprite','mental'],['Melixie Sprite','poison'],['Nyktera Sprite','sonic'],['Veredram Sprite','piercing'],['Firefly Sprite','fire']] as const){
+ const [weapon]=ancestryFeatWeapons([sparkRoot],1,rangedMods,2,0,false,'Sprite',heritage);
+ assert.equal(weapon.damageType,type);
+ assert.equal(weapon.group,'sling');
+ assert.equal(rangedStrikeLimitFt(weapon,20),20);
+}
+const foxRoot={...classifyImportedFeat('Foxfire','Ancestry',1),slot:'Ancestry Feat 1'};
+assert.equal(ancestryFeatWeapons([foxRoot],1,rangedMods,2,0,false,'Kitsune','Earthly Wilds Kitsune').length,0);
+for(const type of ['fire','electricity'] as const){
+ const [weapon]=ancestryFeatWeapons([foxRoot],1,rangedMods,2,0,false,'Kitsune','Earthly Wilds Kitsune',{foxfireDamage:type});
+ assert.equal(weapon.damageType,type);
+ assert.ok(weapon.traits.includes('magical'));
+ assert.equal(rangedStrikeLimitFt(weapon,20),20);
+}
+assert.equal(ancestryFeatWeapons([foxRoot],1,rangedMods,2,0,false,'Kitsune','Frozen Wind Kitsune')[0]?.damageType,'cold');
+
+import {heritageNaturalWeapons} from '../src/lib/ancestryNaturalWeapons';
+import {ancestryTargetDamage,ancestryMeleeCriticalPersistent} from '../src/lib/ancestryCombatPassives';
+import {reviewedFoxfire} from '../src/lib/ancestryRangedStrikes';
+import {strikeDamageSource} from '../src/lib/rules/integration/strikeDamageSource';
+import {strikeWeaponTraitIssue} from '../src/lib/rules/integration/strikeWeaponCapability';
+import type {CombatEncounterData} from '../src/types/pf2e';
+const sourceFeat=(name:string,level=1)=>({...classifyImportedFeat(name,'Ancestry',level),slot:'Ancestry Feat '+level});
+const ancestryActor=(ancestry:string,heritage:string,feat:string,level=1)=>({id:'ancestry',sourceCharacterId:'ancestry',side:'pc',playerAncestry:ancestry,playerHeritage:heritage,level,feats:[sourceFeat(feat,level)],conditions:[],weapons:[]} as unknown as Combatant);
+const foxActor=ancestryActor('Kitsune','Earthly Wilds Kitsune','Foxfire');
+foxActor.versatileChoices={foxfireDamage:'fire'};
+foxActor.weapons=ancestryFeatWeapons(foxActor.feats!,1,rangedMods,2,0,false,'Kitsune','Earthly Wilds Kitsune',foxActor.versatileChoices);
+const foxWeapon=foxActor.weapons[0];
+assert.equal(reviewedFoxfire(foxActor,foxWeapon),true);
+assert.equal(strikeWeaponTraitIssue(foxActor,foxWeapon,{enemies:[]} as unknown as CombatEncounterData),undefined);
+assert.deepEqual(strikeDamageSource(foxActor,foxWeapon),{magical:true,ghostTouch:false,materials:[]});
+assert.equal(reviewedFoxfire({...foxActor,feats:[]},foxWeapon),false);
+assert.equal(strikeDamageSource(foxActor,foxWeapon,{mixed:true}),undefined);
+const dwarf=ancestryActor('Dwarf','Rock Dwarf','Mountain Strategy');
+const elf=ancestryActor('Elf','Cavern Elf','Demonbane Warrior');
+assert.equal(ancestryTargetDamage(dwarf,{traits:['giant']},2)[0]?.value,2);
+assert.equal(ancestryTargetDamage(dwarf,{traits:['giant','orc']},2).length,1);
+assert.equal(ancestryTargetDamage(dwarf,{traits:['dragon']},2).length,0);
+assert.equal(ancestryTargetDamage({...dwarf,feats:[]},{traits:['giant']},2).length,0);
+assert.equal(ancestryTargetDamage(elf,{traits:['demon']},3)[0]?.value,3);
+assert.equal(ancestryTargetDamage(elf,{traits:['fiend']},3).length,0);
+const fang=sourceFeat('Fang Sharpener');
+const [razor]=heritageNaturalWeapons('Goblin','Razortooth Goblin',1,rangedMods,2,0,true,[fang]);
+assert.equal(razor.damageDie,8);assert.equal(razor.attackAttribute,'str');
+assert.equal(razor.damageBonus,rangedMods.str);assert.equal(razor.traits.includes('finesse'),false);
+const [iron]=ancestryFeatWeapons([fang],1,rangedMods,2,0,false,'Goblin','Irongut Goblin');
+assert.equal(iron.damageDie,4);
+for(const [heritage,weapon] of [['Razortooth Goblin',razor],['Irongut Goblin',iron]] as const){
+ const owner=ancestryActor('Goblin',heritage,'Fang Sharpener');
+ assert.deepEqual(ancestryMeleeCriticalPersistent(owner,weapon,2,true),[{type:'bleed',formula:'2',category:'persistent'}]);
+ assert.equal(ancestryMeleeCriticalPersistent(owner,{...weapon,id:'unrelated'},2,true).length,0);
+}
+const orc=ancestryActor('Orc','Rainfall Orc','Bloody Blows',5);
+assert.deepEqual(ancestryMeleeCriticalPersistent(orc,razor,2,true),[{type:'bleed',formula:'1d4',category:'persistent'}]);
+assert.equal(ancestryMeleeCriticalPersistent(orc,razor,2,false).length,0);
+assert.equal(ancestryMeleeCriticalPersistent(orc,{...razor,traits:[]},2,true).length,0);
+
+const aquaticEye={...classifyImportedFeat('Aquatic Eyes','Ancestry',1),slot:'Ancestry Feat 1'};
+assert.equal(projectOwnedAncestryVision('Human','Undine',[aquaticEye],1,'normal'),'low-light');
+assert.equal(projectOwnedAncestryVision('Human','Undine',[aquaticEye],5,'low-light'),'low-light');
+assert.equal(projectOwnedAncestryVision('Human','Undine',[aquaticEye,{...aquaticEye,id:aquaticEye.id+'-second',slot:'Ancestry Feat 5',level:5}],5,'low-light'),'darkvision');
+assert.equal(projectOwnedAncestryVision('Human','Undine',[aquaticEye,aquaticEye],5,'low-light'),'low-light');
+
+import {fixedAncestryWeaponCritical as followupCritical} from '../src/lib/ancestryWeaponFamiliarity';
+import {lookupEquipmentByName} from '../src/lib/equipmentCompendium';
+import type {WeaponAttack} from '../src/types/pf2e';
+for(const [name,parent,weaponName] of [["Azarketi Weapon Aptitude","Azarketi Weapon Familiarity","Trident"],["Conrasu Weapon Understanding","Conrasu Weapon Familiarity","Glaive"],["Ghoran Weapon Practice","Ghoran Weapon Familiarity","Glaive"],["Genie Weapon Flourish","Genie Weapon Familiarity","Falchion"],["Vanara Weapon Trickery","Vanara Weapon Familiarity","Bo Staff"],["Vishkanya Weapon Arts","Vishkanya Weapon Familiarity","Kukri"]] as const){
+ const root={...classifyImportedFeat(name,'Ancestry',5),slot:'Ancestry Feat 5'};
+ const base={...classifyImportedFeat(parent,'Ancestry',1),slot:'Ancestry Feat 1'};
+ const source=lookupEquipmentByName(weaponName)!;
+ const weapon={name:source.n,equipmentSourceId:source.id,group:source.group,weaponCategory:source.category} as WeaponAttack;
+ const actor={side:'pc',level:5,feats:[base,root]} as Combatant;
+ assert.equal(followupCritical(actor,weapon),true,name);
+ assert.equal(followupCritical({...actor,level:4},weapon),false,name);
+ assert.equal(followupCritical({...actor,feats:[base]},weapon),false,name);
+ assert.equal(followupCritical({...actor,feats:[base,{...root,publishedFeatSourceId:undefined,sourceLink:undefined}]},weapon),false,name);
+ assert.equal(followupCritical(actor,{...weapon,equipmentSourceId:'forged'}),false,name);
+}
