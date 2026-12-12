@@ -1,3 +1,4 @@
+import {apparitionAccessSpells,bondedApparition} from './archetypeAnimist';
 import {chosenArchetypeFocusCasterIndex} from './archetypeChosenFocus';
 import {archetypeFocusCasterIndex} from './archetypeFocusGrants';
 import {scrollCastOptions,type ScrollHands} from './scrollCasting';
@@ -88,18 +89,24 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
     if (!curriculumShapeValid(rawSc) || !fontChoiceShapeValid(rawSc) ||
         (rawSc.curriculum && (rawSc.curriculum.ownerId!==owner || !curriculumProgressionValid(rawSc,pc.level))) ||
         (rawSc.fontAcquisition && rawSc.fontAcquisition.ownerId!==owner)) return;
+    const apparitionGrants=apparitionAccessSpells(pc,rawSc);
+    const animistArchetype=rawSc.archetypeDedicationSourceId==='feats:5hFFM5TmhKYSQwtG'&&!!bondedApparition(pc);
+    const apparitionSpell=(name:string)=>apparitionGrants.find(s=>normalizeRulesName(s.name)===normalizeRulesName(name));
+    const allowedAnimist=(name:string,rank:number)=>{const s=lookupCompendiumSpell(name),g=apparitionSpell(name);return !!(g&&g.rank<=rank||s&&s.sourceId&&!s.fo&&s.tr.includes('divine')&&(!s.ra||s.ra==='common')&&(rank===0?s.r===0:s.r>0&&s.r<=rank));};
     const seenCantrips = new Set<string>();
     const sc = projectPolymathSpell(pc,ensurePreparedSlots(rawSc));
     const castableCantrips =
       isPreparedCaster(sc) && sc.preparedCantrips
         ? [...sc.preparedCantrips, ...(sc.curriculum?.cantripName && isCurriculumChoice(sc,0,sc.curriculum.cantripName) ? [sc.curriculum.cantripName] : [])].map((n) => findOrResolveSpell(sc, n, pc.level))
         : cantrips(sc);
-    for (const sp of castableCantrips) {
+    for (const ordinary of castableCantrips) {
+      if(animistArchetype&&!allowedAnimist(ordinary.name,0))continue;
+      const sp=apparitionSpell(ordinary.name)??ordinary;
       const k = normalizeRulesName(sp.name);
       if (seenCantrips.has(k)) continue;
       seenCantrips.add(k);
       const psi=ownsPsiCantrip(pc,sc,sp);
-      const refreshedBase=refreshCantrip(sp,pc.level);
+      const refreshedBase=apparitionSpell(sp.name)??refreshCantrip(sp,pc.level);
       // Traditionless psi grants deliberately bypass ordinary spell-list
       // acquisition. Preserve only the exact already-owned grant through
       // refresh, after the conscious-mind schedule has authorized it.
@@ -141,7 +148,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
       const groups = new Map<string, { name: string; rank: number; total: number; free: number; pool: 'ordinary' | 'divine-font' | 'curriculum' }>();
       for (const r of slotRanks(sc)) {
         for (const slot of sc.preparedSlots?.[r] ?? []) {
-          if (!slot.spellName) continue;
+          if (!slot.spellName||animistArchetype&&!allowedAnimist(slot.spellName,r)) continue;
           if(slot.curriculum&&!isCurriculumChoice(sc,r,slot.spellName))continue;
           const pool = slot.curriculum ? 'curriculum' : slot.font ? 'divine-font' : 'ordinary';
           const k = `${normalizeRulesName(slot.spellName)}@${r}@${pool}`;
@@ -152,7 +159,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
         }
       }
       for (const g of groups.values()) {
-        const base = findOrResolveSpell(sc, g.name, pc.level);
+        const base = apparitionSpell(g.name)??findOrResolveSpell(sc, g.name, pc.level);
         out.push({
           key: `p${ci}-${normalizeRulesName(g.name)}-${g.rank}${g.pool === 'divine-font' ? '-font' : g.pool === 'curriculum' ? '-curriculum' : ''}`,
           kind: 'prepared',
