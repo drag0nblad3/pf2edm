@@ -1,3 +1,4 @@
+import {spellConditionIdentities as ids} from './spellConditionIdentities';
 import {armedDefenseModifiers} from './armedDefense';
 import {nativePrimitiveSpellImmunity,type NativeSpellImmunityReview} from './nativePrimitiveSpellImmunity';
 import {nativePrimitiveLightCounteract,LIGHT_COUNTERACT_CHANGE,type NativeLightCounteractReview} from './nativePrimitiveLightCounteract';
@@ -48,7 +49,6 @@ import {reviewedAuraCheckClock} from './reviewedAuraBoundary';
 import {nativePrimitiveTerrain,NATIVE_TERRAIN_CHANGE,type NativeTerrainReview,type NativeTerrainArea} from './nativePrimitiveTerrain';
 
 type Review=NativeSpellAttackReview&NativeDamageReview&NativeHealingReview&NativeConditionReview&NativeSaveReview&NativeTimedModifierReview&NativeTimedDefenseReview&NativeRecurringHealingReview&NativePredicateReview&NativeSharedRollReview&NativeForcedMovementReview&NativeTemporaryHpReview&NativeTerrainReview&NativeStabilizeReview&NativeLightCounteractReview&NativeIlluminationReview&NativeArmedCheckBonusReview&NativeNextAttackFortuneReview&NativeWeaponRuneUpgradeReview&NativeSpellImmunityReview;
-const ids:NativeConditionReview['identities']={"conditions:3uh1r86TzbQvosxv":"Doomed","conditions:4D2KBtexWXa6oUMR":"Drained","conditions:9PR9y0bi4JPKnHPR":"Deafened","conditions:AJh5ex99aV6VTggg":"Off-Guard","conditions:HL2l2VRSaQHu9lUw":"Fatigued","conditions:MIRkyAjyBeXivMa7":"Enfeebled","conditions:TBSHQspnbcqxsmjL":"Frightened","conditions:TkIyaNPgTZFBCCuh":"Dazzled","conditions:XgEqL1kFApUbl5Z2":"Blinded","conditions:dfCMdR4wnpbYNTix":"Stunned","conditions:e1XGnhKNSQIm5IXg":"Stupefied","conditions:eIcWbB5o3pP6OIMe":"Immobilized","conditions:fesd1n5eVhpCSS18":"Sickened","conditions:i3OJZU2nk64Df3xm":"Clumsy","conditions:j91X7x0XSomq8d60":"Prone","conditions:sDPxOjQ9kx2RZE8D":"Fleeing","conditions:xYTAsEpcJE1Ccni3":"Slowed","conditions:yblD8fOR1J8rDwEQ":"Confused"};
 type BoundPlan=NonNullable<ReturnType<typeof primitiveSpellRow>>;
 type Debit=Extract<SpellCastDebitResult,{ok:true}>;
 /** Focus options have no slot-caster index. Reuse the primary casting
