@@ -95,6 +95,7 @@ export function ancestryFeatInnateCasters(feats:readonly ImportedFeat[],ancestry
  return [...fixed,...rankedAncestryInnateCasters(feats,level,cha,rank),...ancestryMagicFeats.flatMap(feat=>{
    const row=chosenAncestryCantrips.find(r=>r.feat===feat)??multiTraditionAncestryCantrips.find(r=>r.feat===feat);
    if(row?!ownedFixedAncestrySource(feats,level,row,revision):!hasNativeAncestryFeat(feats,feat))return [];
+   if(feat==='No Hands, No Problem'&&(ownedFixedAncestrySource(feats,level,{feat,sourceId:'feats:xunnqCkAszIlanLF'},revision)?.level??0)<5)return [];
    const choice=ancestryFeatCantripOptions(feat,ancestry,heritage,heritageChoice).find(s=>normalizeRulesName(s.n)===normalizeRulesName(choices?.[feat]??''));
    // Makari changes the tradition of lizardfolk ancestry magic, not the
    // spell list from which Bone Magic's original selection was made.
