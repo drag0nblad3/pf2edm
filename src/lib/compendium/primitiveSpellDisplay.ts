@@ -117,7 +117,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
   const table:SpellSaveOutcomes={criticalFailure:{damageMultiplier:2,conditions:[]},failure:{damageMultiplier:1,conditions:[]},success:{damageMultiplier:.5,conditions:[]},criticalSuccess:{damageMultiplier:0,conditions:[]}};
   // A reviewed living-only wrapper holds the save and its outcome table.
   const wrapper=steps[1],living=steps.length===2&&isRecord(wrapper)&&wrapper.primitive==='composition.branch'&&isRecord(wrapper.input)&&isRecord(wrapper.input.when)&&
-   isRecord(wrapper.input.when.recipient)&&wrapper.input.when.recipient.trait==='living'&&Object.keys(wrapper.input.when.recipient).length===1&&Array.isArray(wrapper.input.then)&&wrapper.input.then.length===2&&wrapper.input.otherwise===undefined;
+   isRecord(wrapper.input.when.recipient)&&(wrapper.input.when.recipient.trait==='living'||row.areaUndeadOnly===true&&wrapper.input.when.recipient.trait==='undead-trait')&&Object.keys(wrapper.input.when.recipient).length===1&&Array.isArray(wrapper.input.then)&&wrapper.input.then.length===2&&wrapper.input.otherwise===undefined;
   const branch=living?(wrapper.input as {then:unknown[]}).then[1]:steps[row.areaTerrain?3:2];
   if(!isRecord(branch)||branch.primitive!=='composition.branch'||!isRecord(branch.input)||branch.input.on!=='save-degree'||!isRecord(branch.input.branches))return spell;
   for(const degree of degrees){

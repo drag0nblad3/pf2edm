@@ -135,7 +135,7 @@ export const sourceContracts={
 export function recipientPredicateShape(raw){
  if(exact(raw,['not']))raw=raw.not;
  return exact(raw,['recipient'],['negated'])&&exact(raw.recipient,['trait'],['willing'])&&
-  ['living','undead','construct'].includes(raw.recipient.trait)&&
+  ['living','undead','construct','undead-trait'].includes(raw.recipient.trait)&&
   (!Object.hasOwn(raw.recipient,'willing')||raw.recipient.willing===true)&&
   (!Object.hasOwn(raw,'negated')||raw.negated===true)&&!(raw.negated&&raw.recipient.willing);
 }

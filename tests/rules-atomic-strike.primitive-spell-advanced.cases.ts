@@ -247,3 +247,20 @@ import speedSpellCatalog from '../src/data/compendium/primitive-spell-actions.js
  assert.equal(result.snapshot.state[0].focusPointsCurrent,0);
  assert.equal(result.snapshot.state[0].actionsRemaining,1);
 }
+
+import {lowerReviewedRecipientPredicate,reviewedRecipientFactsComplete} from '../src/lib/rules/integration/reviewedConditionalEffects';
+// The undead-only cone is independent of whether a living creature has void healing.
+{
+ const catalog=speedSpellCatalog.records as unknown as {sourceId:string;profiles:Record<string,any[]>;areaUndeadOnly?:boolean}[];
+ const row=catalog.find(r=>r.sourceId==='spells:J5MNC4xq3CHH31qT')!;
+ assert.equal(row.areaUndeadOnly,true);
+ const steps=row.profiles['6'];
+ assert.equal(steps[0].input.formula,'6d12');
+ assert.deepEqual(steps[1].input.when,{recipient:{trait:'undead-trait'}});
+ assert.equal(steps[1].input.then[0].input.statistic,'fortitude');
+ const predicate=lowerReviewedRecipientPredicate(steps[1].input.when)!;
+ assert.deepEqual(predicate,{fact:'composition:recipient-undead-trait',equals:true});
+ const scope={context:{actorId:'caster',targetIds:['recipient'],actionId:'test',source:{id:row.sourceId,kind:'spell' as const},traits:{},options:[],facts:{'composition:recipient-id':'recipient','composition:recipient-undead':true}},selectors:[],knownOptions:[],completeTraits:[]};
+ assert.equal(reviewedRecipientFactsComplete(predicate,scope),false);
+ assert.equal(reviewedRecipientFactsComplete(predicate,{...scope,context:{...scope.context,facts:{...scope.context.facts,'composition:recipient-undead-trait':false}}}),true);
+}

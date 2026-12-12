@@ -4581,6 +4581,12 @@
       "manualFollowups": [
         "The caster's +1 status bonus to attacks and skill checks against the same target while its persistent mental damage lasts is not implemented."
       ]
+    },
+    {
+      "sourceId": "spells:J5MNC4xq3CHH31qT",
+      "sourceFingerprint": "53217dd0479ac4ae14dd8a943c6dedfc54ed4c991c243c321290378414b069ea",
+      "target": "area",
+      "areaUndeadOnly": true
     }
   ]
 }
