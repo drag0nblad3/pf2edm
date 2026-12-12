@@ -21,7 +21,7 @@ export interface NativeSpellAttackAuthority {
 type Authorize=(state:readonly Combatant[],origin:Combatant,target:Combatant,source:RuleSource,rangeMode:'ranged'|'melee')=>NativeSpellAttackAuthority|undefined;
 function policy(x:unknown){
  if(!exact(x,['rank','traits','rangeMode','reduceCircumstanceAC'])||typeof x.rank!=='number'||!Number.isSafeInteger(x.rank)||x.rank<1||x.rank>10||!Array.isArray(x.traits)||!x.traits.every(t=>typeof t==='string')||(x.rangeMode!=='ranged'&&x.rangeMode!=='melee')||typeof x.reduceCircumstanceAC!=='number'||!Number.isSafeInteger(x.reduceCircumstanceAC)||x.reduceCircumstanceAC<0||x.reduceCircumstanceAC>4)return;
- return {rank:x.rank,traits:x.traits as string[],rangeMode:x.rangeMode,reduceCircumstanceAC:x.reduceCircumstanceAC};
+ return {rank:x.rank,traits:x.traits as string[],rangeMode:x.rangeMode as 'ranged'|'melee',reduceCircumstanceAC:x.reduceCircumstanceAC};
 }
 export const HERO_POINT='fortune:hero-point';
 const heroPointAvailable=(a:Combatant)=>a.side==='pc'&&Number.isSafeInteger(a.heroPoints)&&a.heroPoints>0;
