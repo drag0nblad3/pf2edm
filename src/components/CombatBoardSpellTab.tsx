@@ -1,3 +1,4 @@
+import {NecromancerThrallActions} from './NecromancerThrallActions';
 import {useState} from 'react';
 import {primitiveCastChoices,requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient} from '../lib/compendium/primitiveSpellDisplay';
 import { supportsLingeringComposition } from '../lib/rules/integration/bardComposition';
@@ -18,6 +19,7 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                         {/* TAB: Spells & Focus (Compact 1-row cards; hold any spell for full description!) */}
                         {actionTab === 'spells' && (
                           <div className="space-y-1.5">
+                            <NecromancerThrallActions context={context}/>
                             {spellstrikeTarget?.actorId===activeCombatant.id&&<div className="flex justify-between items-center bg-[#243024] rounded p-2 text-xs text-[#86EFAC]">Choose a spell attack for Spellstrike (2◆)<button type="button" className="px-2 py-1 bg-white/10 rounded" onClick={()=>setSpellstrikeTarget(null)}>Cancel</button></div>}
                             {castOptions.length > 5 && (
                               <CombatActionFilter
@@ -59,7 +61,7 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                             ) : visibleCasts.length === 0 ? (
                               <p className="text-xs text-[#9CA3AF]">No spells match these filters.</p>
                             ) : (
-                              visibleCasts.filter(opt=>!spellstrikeTarget||eligibleSpellstrike(opt)).map((opt) => {
+                              visibleCasts.filter(opt=>opt.spell.publishedSpellSourceId!=='spells:1JaRoJvlf8EPvnnD'&&(!spellstrikeTarget||eligibleSpellstrike(opt))).map((opt) => {
                                 const chosenRank = castRankChoice[opt.key] ?? opt.defaultRank ?? undefined;
                                 const sp=chosenRank!==undefined&&chosenRank!==opt.spell.rank?heightenSpell(opt.spell,chosenRank):opt.spell;
                                 const secondary=requiresPrimitiveSecondaryRecipient(sp);
