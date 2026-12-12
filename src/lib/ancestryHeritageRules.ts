@@ -262,3 +262,5 @@ export function characterAncestryResistances(pc:Pick<CharacterSheet,'ancestry'|'
  const value=Math.floor(pc.level/2)+(ownedArchetypeGrant(owner,'scales')?3:0);
  return [...ancestryHeritageResistances(pc),...(dragon?[dragon]:[]),...(type?[{type,value}]:[])];
 }
+
+export {naturalRows as heritageNaturalStrikeBindings,magicRows as heritageMagicBindings,heritageSaveRows,heritageSaveDegreeRows};
