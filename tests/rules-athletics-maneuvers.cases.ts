@@ -96,7 +96,7 @@ assert.equal(feintAttackOffGuard(target,settleEscapeConditions({...acrobat,feats
 {
  const root=classifyImportedFeat('Staff Acrobat Dedication','Archetype',2);
  const follow=classifyImportedFeat('Bullying Staff','Archetype',4);
- const staff={id:'staff',name:'Staff',group:'club',equipmentSourceId:'equipment:FVjTuBCIefAgloUU',weaponCategory:'simple',handsRequired:1,attackHands:1,isRanged:false,traits:[],reachFt:5,potency:0} as import('../src/types/pf2e').WeaponAttack;
+ const staff={id:'staff',name:'Staff',group:'club',equipmentSourceId:'equipment:FVjTuBCIefAgloUU',weaponCategory:'simple',handsRequired:1,attackHands:1,isRanged:false,traits:[],reachFt:5,potency:0} as unknown as import('../src/types/pf2e').WeaponAttack;
  const pc:Combatant={...player,level:4,feats:[root,follow],weapons:[staff],heldWeaponHands:{staff:2},shieldHeld:false,freeHands:0};
  assert.equal(athleticsTargetSizeAllowed(pc,{size:'Huge'},'trip'),true);
  assert.equal(athleticsTargetSizeAllowed(pc,{size:'Huge'},'shove'),true);
