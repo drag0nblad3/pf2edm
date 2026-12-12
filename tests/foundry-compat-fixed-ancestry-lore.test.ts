@@ -132,19 +132,19 @@ assert.ok(grappler.skills.athletics.profRank>=2);
 assert.ok(grappler.feats.some(f=>f.name==='Titan Wrestler'&&f.slot==='Jotunborn Grappler grant'));
 console.log('Fixed skill training and bonus feats use source-owned native builder grants');
 
-import {fixedWeaponFamiliarity,fixedAncestryWeaponTraining,fixedAncestryWeaponCritical} from '../src/lib/ancestryWeaponFamiliarity';
+import {fixedWeaponFamiliarity,fixedAncestryWeaponTraining,fixedAncestryWeaponCritical,bestialBrutalityApplies} from '../src/lib/ancestryWeaponFamiliarity';
 import {nativeAncestryWeaponRank} from '../src/lib/ancestryFeatEffects';
 import {lookupEquipment,searchEquipment} from '../src/lib/equipmentCompendium';
 import {criticalSpecializationActive} from '../src/lib/rules/integration/criticalSpecialization';
 import type {Combatant,WeaponAttack,WeaponGroup} from '../src/types/pf2e';
-const samples=['Flail','Greataxe','Longsword','Trident','Trident','Shortbow','Lance','Greataxe','Capturing Spetum','Fighting Fan','Trident','Bo Staff','Glaive','Kukri','Longsword','Falchion'];
+const samples=['Khakkhara','Flail','Greataxe','Longsword','Trident','Trident','Shortbow','Lance','Greataxe','Capturing Spetum','Fighting Fan','Trident','Bo Staff','Glaive','Kukri','Longsword','Falchion'];
 for(const [i,row] of fixedWeaponFamiliarity.entries()){
  const feat={...classifyImportedFeat(row.feat,'Ancestry',1),slot:'Ancestry Feat 1'};
  assert.equal(feat.publishedFeatSourceId,row.sourceId,row.feat+' pinned identity');
  const equipment=searchEquipment({type:'weapon',query:samples[i],maxLevel:0}).find(e=>e.n===samples[i]&&e.rm);
  assert.ok(equipment,row.feat+' published weapon');
  const weapon={name:equipment.n,category:equipment.category as 'martial'|'advanced',group:equipment.group as WeaponGroup,traits:equipment.t,equipmentSourceId:equipment.id};
- const expectedCategory=row.trainedOnly?weapon.category:weapon.category==='advanced'?'martial':'simple';
+ const expectedCategory=row.trainedOnly?weapon.category:row.simple?'simple':weapon.category==='advanced'?'martial':'simple';
  const owner={level:1,feats:[feat]};
  assert.deepEqual(fixedAncestryWeaponTraining(owner,weapon),{category:expectedCategory,rankFloor:row.trainedOnly?2:0},row.feat);
  assert.equal(fixedAncestryWeaponTraining({level:1,feats:[{...feat,publishedFeatSourceId:undefined}]},weapon).rankFloor,0);
@@ -227,8 +227,6 @@ assert.deepEqual(ancestryFeatWeapons([dragonetClaws],1,mods,2,0,false,'Dragonet'
 assert.deepEqual(ancestryFeatWeapons([dragonetClaws],1,mods,2,0,false,'Dragonet','Homing Drake')[0].damageSourceInventory?.materials,[]);
 console.log('Dragonet heritage-dependent claw material passed');
 
-import {fixedAncestryWeaponCritical,bestialBrutalityApplies} from '../src/lib/ancestryWeaponFamiliarity';
-import type {Combatant} from '../src/types/pf2e';
 const claws=ancestryFeatWeapons([dragonetClaws],5,mods,2,0,false,'Dragonet','House Drake')[0];
 const dragon={id:'dragon',sourceCharacterId:'dragon',side:'pc',playerAncestry:'Dragonet',playerHeritage:'House Drake',level:5,feats:[dragonetClaws],weapons:[claws]} as unknown as Combatant;
 assert.equal(fixedAncestryWeaponCritical(dragon,claws),true);
