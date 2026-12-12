@@ -3,7 +3,7 @@ import {PROUD,PROUD_EFFECT,ownedTranscendenceEpithet} from '../imports/exemplarE
 import {timedConsumableAttackRollModifiers} from './timedConsumableEffects';
 import {painFrenzyActive} from './krooth';
 import {liveCompiledModifiers} from './liveCompiledEffects';
-import type { Combatant, WeaponAttack, DamagePacket } from '../../../types/pf2e';
+import type { Combatant, WeaponAttack, DamagePacket, SkillKey } from '../../../types/pf2e';
 import { conditionModifiers, conditionValue, effectiveConditions, type ConditionCheck } from '../effects/conditions';
 import { stackModifiers, type NumericModifier } from '../resolution/modifiers';
 import { projectCombatConditions } from './combatConditionProjection';
@@ -29,6 +29,12 @@ const profiles = {
  skill:{kind:'check',selector:'skill'},
 } as const satisfies Record<string,ConditionCheck>;
 export type CombatPenaltyTag=keyof typeof profiles;
+export function skillPenaltyTag(skill: SkillKey): CombatPenaltyTag {
+  if (skill === 'athletics') return 'skill-str';
+  if (skill === 'acrobatics' || skill === 'stealth' || skill === 'thievery') return 'skill-dex';
+  if (['arcana', 'crafting', 'occultism', 'society', 'medicine', 'nature', 'religion', 'survival', 'deception', 'diplomacy', 'intimidation', 'performance'].includes(skill)) return 'skill-mental';
+  return 'skill';
+}
 type Owner=Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'compiledEffects'|'sourceScopedEffects'>>;
 type TargetRoll='attack'|'damage'|'skill';
 const targetRollBindings:readonly {sourceId:string;option:string;selectors:readonly TargetRoll[];type:NumericModifier['type'];matching:number;other:number}[]=[
