@@ -97,7 +97,7 @@ export function simulateHazard(session:SessionModule,scene:ExplorationScene,plac
    }
    return report(p.nooseEncounter?'limit':done()?'resolved':'blocked');
   }
-  if(placementId==='hazard-s6-drowning-pit'||pitEntryChoices(scene,p,party).length){
+  if(placementId==='hazard-s6-salvage-drowning-pit'){
    const entry=pitEntryChoices(scene,p,party)[0];
    if(!entry||!apply(planPitAction(session,p,party,{kind:'enter',actorId:entry.id,transactionId:tx(),grabEdge:entry.grabEdge},roll),'Pit entry'))return report('blocked','Pit entry unavailable');
    for(let step=0;step<maxSteps&&p.pitEncounter&&!p.pitEncounter.resolved;step++){
@@ -106,10 +106,10 @@ export function simulateHazard(session:SessionModule,scene:ExplorationScene,plac
     if(!choice||!apply(planPitAction(session,p,party,choice.action,roll),choice.label))return report('blocked','Pit action unavailable');
     const issue=pitCheckpointIssue(session,p,party.map(pc=>pc.id));if(issue)return report('blocked',issue);
    }
-   return report(p.pitEncounter?.resolved?(Object.values(p.partyHp).some(h=>h>0)?(p.xpLedger?.length?'resolved':'avoided'):'defeat'):'limit');
+   return report(p.pitEncounter?.resolved?(p.partyHp[p.pitEncounter.scoutId]<=0?'defeat':p.xpLedger?.some(x=>x.id==='xp-hazard-'+placementId)?'resolved':'avoided'):'limit');
   }
   const frozen=frozenChoices(scene,p,party);
-  if(frozen.length){
+  if(placementId==='hazard-s18-frozen-moment'&&frozen.length){
    const first=frozen.find(c=>c.action.kind==='disable')??frozen.find(c=>c.action.kind==='counteract')??frozen.find(c=>c.action.kind==='touch');
    if(!first||!apply(planFrozenAction(session,p,party,first.action,tx(),rng),first.label))return report('blocked','Frozen hazard activation unavailable');
    for(let step=0;step<maxSteps&&p.frozenEncounter;step++){
@@ -120,7 +120,7 @@ export function simulateHazard(session:SessionModule,scene:ExplorationScene,plac
    return report(p.frozenEncounter?'limit':done()?'resolved':'blocked');
   }
   const complex=complexHazardChoices(scene,p,party);
-  if(complex.length){
+  if(['hazard-s14-royal-flensing-blades','hazard-s22-memorial-symphony'].includes(placementId)&&complex.length){
    const first=complex.find(c=>c.action.kind==='pre-disable')??complex.find(c=>c.action.kind==='pre-counteract')??complex.find(c=>c.action.kind==='enter');
    if(!first||!apply(planComplexHazardAction(session,p,party,first.action,tx(),rng),first.label))return report('blocked','Complex hazard activation unavailable');
    for(let step=0;step<maxSteps&&p.complexHazardEncounter;step++){
