@@ -1,12 +1,12 @@
 import {STRIKE_FOLLOWUP} from '../src/lib/rules/integration/strikeFollowupDefinitions';
 import {applyStrikeFollowup} from '../src/lib/rules/integration/strikeFollowup';
 import assert from 'node:assert/strict';
-import {elementalResonanceModifiers,maulerDamageModifiers} from '../src/lib/rules/integration/lowLevelMonsterPassives';
+import {elementalResonanceModifiers,maulerDamageModifiers,monsterOriginDefenseModifiers} from '../src/lib/rules/integration/lowLevelMonsterPassives';
 import {BONDED_YARD_ENCOUNTER} from '../src/data/campaigns/starstone/sessionThreeEncounterPart03';
 import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
 import {instantiateCreature} from '../src/lib/bestiary';
 import type {Combatant} from '../src/types/pf2e';
-import {decideEnemyAction,buildTileMap} from '../src/lib/combatEngine';
+import {decideEnemyAction,buildTileMap,getEffectiveAC,resolveEffectSave} from '../src/lib/combatEngine';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
@@ -223,4 +223,17 @@ for(const [name,bonus] of [['Bugbear Prowler',3],['Grizzly Bear',2],['Werebear',
  assert.equal(plan(held).baseDmg-plan(prey).baseDmg,bonus,name);
  assert.equal(plan(held,true).baseDmg-plan(prey,true).baseDmg,2*bonus,name);
  assert.equal(stackModifiers([...maulerDamageModifiers(actor,held),{source:'other-circumstance',type:'circumstance',value:4}]).total,4);
+}
+
+for(const [name,trait,acBonus,save,saveBonus] of [
+ ['Cassisian','unholy',1,'will',1],['Saboteur','trap',2,'reflex',2],['Burglar','trap',1,'fortitude',1],
+] as const){
+ const defender={...defenseActor(name),x:2,y:1,zFt:0};
+ const ordinary={...guardTarget,x:1,y:1,zFt:0,traits:[]};
+ const origin={...ordinary,traits:[trait]};
+ assert.ok(defender.monsterSaveRoot,name);
+ assert.equal(getEffectiveAC(defender,origin,[origin,defender],packTiles,{ranged:false}).ac-getEffectiveAC(defender,ordinary,[ordinary,defender],packTiles,{ranged:false}).ac,acBonus,name);
+ assert.equal(resolveEffectSave(defender,save,[],[],[trait]).total-resolveEffectSave(defender,save,[],[],[]).total,saveBonus,name);
+ assert.equal(stackModifiers(monsterOriginDefenseModifiers({...defender,monsterSaveRoot:undefined},'ac',[trait])).total,0);
+ if(trait==='unholy')assert.equal(resolveEffectSave(defender,save,[trait],[],[]).total,resolveEffectSave(defender,save,[],[],[]).total);
 }
