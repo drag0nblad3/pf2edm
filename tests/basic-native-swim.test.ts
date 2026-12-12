@@ -59,7 +59,7 @@ for(const level of [1,7,15] as const){
 import {createFamiliar} from '../src/lib/pf2eCompanions';
 import {initializeCombatants} from '../src/lib/rules/combat/encounterInitialization';
 import {resolveDamagePackets} from '../src/lib/damagePackets';
-import {familiarOwnerStatistics, familiarAbilityAvailable} from '../src/lib/characterCompanionStats';
+import {removeFamiliarChoice,familiarOwnerStatistics, familiarAbilityAvailable} from '../src/lib/characterCompanionStats';
 {
  const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Wizard',2));
  const pair='Resistance (Cold, Fire)';
@@ -71,6 +71,24 @@ import {familiarOwnerStatistics, familiarAbilityAvailable} from '../src/lib/char
  assert.equal(familiarAbilityAvailable('Major Resistance',[pair],7),false);
  assert.equal(familiarAbilityAvailable('Greater Resistance',[],8),false);
  assert.equal(familiarAbilityAvailable('Resistance (Acid, Cold)',[pair],8),false);
+ const form=(...dailyAbilities:string[])=>initializeCombatants([{...pc,companions:[{...familiar,dailyAbilities}]}],
+   {...encounter,pcSpawns:[{x:0,y:0}],terrainTiles:[]},[]).find(a=>a.companionKind==='familiar')!;
+ for(const name of ['Dragon','Fungus','Plant']){
+   assert.deepEqual(form(name,'Amphibious').traits,[name.toLowerCase(),'amphibious']);
+   assert.equal(familiarAbilityAvailable('Construct',[name,'Tough'],2),false);
+ }
+ assert.deepEqual(form('Construct').traits,['animal']);
+ assert.deepEqual(form('Dragon','Plant').traits,['animal']);
+ assert.deepEqual(removeFamiliarChoice(['Tough','Construct'],'Tough'),[]);
+ assert.deepEqual(removeFamiliarChoice([pair,'Elemental (Fire)','Greater Resistance'],pair),[]);
+ assert.equal(familiarAbilityAvailable('Elemental (Fire)',[],2),false);
+ const fire=form(pair,'Elemental (Fire)');
+ assert.deepEqual(fire.traits,['elemental','fire']);
+ assert.equal(resolveDamagePackets(fire,[{type:'fire',amount:9},{type:'cold',amount:9}]).total,8);
+ assert.equal(resolveDamagePackets(form('Tough','Construct'),[{type:'spirit',amount:5},{type:'void',amount:6}]).total,0);
+ const undead=form('Undead');
+ assert.equal(undead.voidHealing,true);
+ assert.equal(resolveDamagePackets(undead,[{type:'void',amount:6},{type:'poison',amount:3}]).total,0);
  const major=familiarOwnerStatistics({...familiar,dailyAbilities:[pair,'Major Resistance']},{...pc,level:8});
  assert.equal(major.resistances?.[0].value,8);
  const movers=initializeCombatants([{...pc,companions:[{...familiar,dailyAbilities:['Flier','Amphibious']}]}],{...encounter,pcSpawns:[{x:0,y:0}],terrainTiles:[]},[]);

@@ -20,9 +20,21 @@ export const resistanceChoices = damageTypes.flatMap((first,i) =>
   }))
 );
 
+export const elementalChoices=['Air','Earth','Fire','Metal','Water','Wood'].map(element=>({
+ name:'Elemental ('+element+')',trait:element.toLowerCase(),
+}));
+const forms=['Dragon','Plant','Fungus','Construct','Undead','Elemental',...elementalChoices.map(c=>c.name)];
+export function removeFamiliarChoice(chosen:readonly string[],name:string){
+ return chosen.filter(n=>n!==name&&!(name==='Tough'&&n==='Construct')&&
+   !(name.startsWith('Resistance (')&&(n==='Greater Resistance'||n==='Major Resistance'||n==='Elemental'||elementalChoices.some(c=>c.name===n))));
+}
+
 export function familiarAbilityAvailable(name:string, chosen:readonly string[], level:number) {
   if (name.startsWith('Damage Avoidance (')) return !avoidanceChoices.some(c => chosen.includes(c.name));
   const hasPair = resistanceChoices.some(choice => chosen.includes(choice.name));
+  if(forms.includes(name)&&chosen.some(n=>forms.includes(n)))return false;
+  if(name==='Construct')return chosen.includes('Tough');
+  if(name==='Elemental'||elementalChoices.some(c=>c.name===name))return hasPair;
   if (name === 'Greater Resistance') return hasPair;
   if (name === 'Major Resistance') return level >= 8 && hasPair;
   return !name.startsWith('Resistance (') || !hasPair;
@@ -54,6 +66,18 @@ export function familiarOwnerStatistics(fam:CompanionProfile,owner:Pick<Characte
  const value = Math.max(1,half,prepared.has('greater resistance') ? 3+half : 0,
    owner.level >= 8 && prepared.has('major resistance') ? owner.level : 0);
  const amphibious = prepared.has('amphibious');
+ // Revalidate stored choices too. Contradictory forms grant no special defenses.
+ const selected=forms.filter(n=>prepared.has(normalizeRulesName(n)));
+ const form=selected.length===1?selected[0]:undefined;
+ const element=pair&&elementalChoices.find(c=>c.name===form);
+ const construct=form==='Construct'&&prepared.has('tough');
+ const undead=form==='Undead';
+ const traits=element?['elemental',element.trait]:[construct?'construct':undead?'undead':
+   form&&['Dragon','Plant','Fungus'].includes(form)?form.toLowerCase():'animal'];
+ if(amphibious)traits.push('amphibious');
+ const immunities=element?['bleed','paralyzed','poison','sleep',element.trait]:
+   construct?['death-effects','disease','doomed','drained','fatigued','healing','nonlethal-attacks','paralyzed','poison','sickened','spirit','unconscious','vitality','void']:
+   undead?['death-effects','disease','poison','unconscious']:undefined;
  return {
    ac:owner.ac, saves:{...owner.saves}, perception:check, skills,
    spellDelivery: prepared.has('spell delivery'),
@@ -72,7 +96,7 @@ export function familiarOwnerStatistics(fam:CompanionProfile,owner:Pick<Characte
      echolocation: prepared.has('echolocation') ? 20 : undefined,
    },
    resistances: pair?.types.map(type => ({type,value})),
-   traits: amphibious ? ['amphibious'] : [],
+   traits, immunities, voidHealing:undead,
    alternateSpeeds: {
      fly: prepared.has('flier') ? 25 : undefined,
      climb: prepared.has('climber') ? 25 : undefined,

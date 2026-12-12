@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import {instantiateCreature} from '../src/lib/bestiary';
+import {initializeCombatants} from '../src/lib/combatEngine';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {bindPublishedMonsterSave,publishedMonsterSaveCandidates} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
+import {enemySaveCantripId} from '../src/lib/rules/integration/publishedEnemySaveSpells';
+import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamageRequest';
+import {hero,geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+
+{
+ // Monster cantrips heighten to half level rounded up (level 9 -> rank 5).
+ // Admitted ranks follow the pinned Foundry heightening: Daze +1d6 per two
+ // ranks, Frostbite +1d4 and +1 weakness per rank.
+ const placement=instantiateCreature({compendiumId:'pathfinder-monster-core-2:wHtddmyDuL1l2E6I',id:'clockwork-mage-fixture',spawnX:1,spawnY:1});
+ const encounter={...geometry.encounter,id:'heightened-cantrips',enemies:[placement],terrainTiles:[],pcSpawns:[],flagEffects:[]};
+ const actor={...initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!,actionsRemaining:3,attacksThisTurn:0};
+ const g={...geometry.strike,encounter,turnOwnerId:actor.id};
+ assert.equal(actor.level,9);
+ const daze=bindPublishedMonsterSave(actor,enemySaveCantripId(placement.id,'Daze'),g);
+ assert.deepEqual(daze?.damage,[{formula:'3d6',type:'mental'}]);
+ const frost=bindPublishedMonsterSave(actor,enemySaveCantripId(placement.id,'Frostbite'),g);
+ assert.deepEqual(frost?.damage,[{formula:'6d4',type:'cold'}]);
+ assert.equal(frost?.outcomes.criticalFailure.conditions[0]?.value,5);
+ // Daze is nonlethal: dropping a PC to 0 HP knocks it out without dying.
+ const pc={...hero,x:3,y:1,currentHp:1,maxHp:30,saves:{fortitude:0,reflex:0,will:0},heroPoints:0,reactionAvailable:false};
+ const snap=initialCombatantSnapshot([actor,pc]);
+ const request=[...publishedMonsterSaveCandidates(snap,actor.id,'daze-ko',g)].find(r=>r.actionId===daze!.id);
+ assert.ok(request,'Daze legal AI cast');
+ const routed=routeNativeDamageRequest(snap,request,g,{next:()=>0});
+ assert.ok(routed?.route.kind==='native'&&routed.route.result.status==='completed',JSON.stringify(routed));
+ const after=routed.route.result.snapshot.state.find(c=>c.id===pc.id)!;
+ assert.equal(after.currentHp,0);
+ assert.ok(after.conditions.some(c=>c.name==='Unconscious'),JSON.stringify(after.conditions));
+ assert.ok(!after.conditions.some(c=>c.name==='Dying'),JSON.stringify(after.conditions));
+}
+console.log('Published enemy save cantrips bind at heightened monster ranks.');

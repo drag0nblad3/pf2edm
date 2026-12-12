@@ -1,6 +1,7 @@
 {
   "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "records": [
+    {"sourceId":"feats:CF43oiymCFVVEkVS","feat":"Automaton Lore","name":"Automaton Lore","skills":["arcana","crafting"],"additional":true},
     {"sourceId":"feats:j54VJmwwAQZBlS6J","feat":"Anadi Lore","name":"Anadi Lore","skills":["crafting","survival"],"additional":false},
     {"sourceId":"feats:1r514EjD9YrZJ5rk","feat":"Android Lore","name":"Android Lore","skills":["crafting","thievery"],"additional":false},
     {"sourceId":"feats:IK0WZloS3Hiqn4Uc","feat":"Athamaru Lore","name":"Athamaru Lore","skills":["athletics","nature"],"additional":true},
@@ -35,6 +36,10 @@
     {"sourceId":"feats:riuC44zpzZLGJUul","feat":"Wayang Lore","name":"Wayang Lore","skills":["performance","stealth"],"additional":true},
     {"sourceId":"feats:LeQLGSemx7x0sL7s","feat":"Sage of Scattered Leaves","name":"Yaksha Lore","skills":["nature","religion"],"additional":true},
     {"sourceId":"feats:FL3H9LtPQmuOKMvT","feat":"Yaoguai Historian","name":"Yaoguai Lore","skills":["occultism"],"additional":true},
-    {"sourceId":"feats:IWQsYjk17aDAZ4eM","feat":"Jotunborn Lore","name":"Jotunborn Lore","skills":["occultism","survival"],"additional":true}
+    {"sourceId":"feats:IWQsYjk17aDAZ4eM","feat":"Jotunborn Lore","name":"Jotunborn Lore","skills":["occultism","survival"],"additional":true},
+    {"sourceId":"feats:5qJBjjitpHjkX5Wh","feat":"Embodied Legionary Subjectivity","name":"Warfare Lore","skills":["arcana","athletics"],"additional":false},
+    {"sourceId":"feats:CO7O8PT8RSAR2S1I","feat":"Dragonscaled Lore","name":"Dragon Lore","skills":["intimidation"],"additional":true},
+    {"sourceId":"feats:P9KuYKeaH2Scpkgy","feat":"Surki Lore","name":"Surki Lore","skills":["survival"],"additional":true},
+    {"sourceId":"feats:MqDLaBypDyp1VQKg","feat":"Shisk Lore","name":"Shisk Lore","skills":[],"additional":false}
   ]
 }

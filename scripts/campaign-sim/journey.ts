@@ -14,6 +14,9 @@ import {migrateCampaignState} from '../../src/lib/campaigns/stateMigration';
 import {simulateChallenge,type ChallengeRun} from './challenges';
 import {hotspotMinutes,sceneTravel} from '../../src/lib/campaigns/explorationTime';
 import {simulateEncounter,type EncounterRun} from './encounter';
+import {settleEmergencyRecovery} from './recovery';
+import {SeededRandom} from '../../src/lib/rules/core/transactionSupport';
+import {dieRollerFromRandom} from '../../src/lib/rules/resolution/checks';
 import {applyCombatCarrySettlement} from '../../src/lib/combatCarriedItems';
 import {projectCompanionVitality,companionVitality} from '../../src/lib/campaigns/companionVitality';
 import {projectSessionConsumables} from '../../src/lib/campaigns/sessionConsumables';
@@ -56,7 +59,9 @@ export function isolatedParty(state:CampaignState,level:number):{party:Character
    if(!next.ok)return {party:[],state,reason:pc.name+' level '+(current.level+1)+': '+next.reason};
    current=next.character;
   }
-  party.push(current);
+  // An independent probe starts rested: it must not inherit the HP the
+  // continuous journey had when it stopped (the roster records that).
+  party.push({...current,currentHp:current.maxHp});
  }
  return {party,state:{...state,roster:state.roster.map(pc=>party.find(p=>p.id===pc.id)??pc)}};
 }
@@ -185,6 +190,15 @@ export function simulateRoute(state:CampaignState,session:SessionModule,native?:
         shield:pc.shield?{...pc.shield,currentHp:payload.shieldHpByPc?.[owner]??pc.shield.currentHp}:undefined
        };
       });
+      // Live play cannot leave the encounter until Dying is resolved
+      // (Session Vitality gate); use the same production recovery owner.
+      if(party.some(pc=>pc.persistentConditions?.some(c=>c.name==='Dying'))){
+       const recovered=settleEmergencyRecovery(party,dieRollerFromRandom(new SeededRandom((native.seed+7919*combatRuns.length)>>>0)));
+       party=recovered.party;
+       for(const [owner,entries] of Object.entries(recovered.used))(consumablesUsedByPc[owner]??=[]).push(...entries);
+       clock=advanceMinutes(clock,0.1*recovered.rounds,'Simulated recovery rounds');
+       if(recovered.reason)return blocked(id+': '+recovered.reason);
+      }
       if(payload.completedObjectiveFlags?.length)flags.push(...payload.completedObjectiveFlags);
       if(node.encounter.objectives?.length)fixtures.push({nodeId:id,kind:'secondary-objectives-not-exercised'});
      }else fixtures.push({nodeId:id,kind:'combat-victory'});
