@@ -120,4 +120,18 @@ for(const tactics of ['ranged_skirmisher','brute'] as const){
  const crowded=decideEnemyAction(korvyn,[korvyn,pc,ally],open,new Map(),1,[],[],undefined,()=>0);
  assert.ok(!(crowded.type==='ability'&&crowded.abilityIndex===bombIndex),'no burst that catches an ally');
 }
+{
+ // Emanations spread from the caster's whole space; a debuff is not offered
+ // against a hero the caster cannot observe.
+ const {areaCatchesAlly,debuffTarget}=await import('../src/lib/rules/combat/enemyAbilityLimits');
+ const caster={id:'big',side:'enemy',x:0,y:0,zFt:0,size:'Large',currentHp:10,defeated:false,conditions:[]} as unknown as Combatant;
+ const ally={...caster,id:'ally',size:'Medium',x:4,y:0} as Combatant;
+ const pulse={name:'Pulse',actions:2,type:'aoe',areaShape:'emanation',areaRadiusFt:15} as unknown as import('../src/types/pf2e').EnemyAbility;
+ assert.ok(areaCatchesAlly(caster,pulse,ally,[caster,ally]),'ally 15 ft from a Large caster edge is inside the emanation');
+ const taunt={name:'Taunt',actions:1,type:'debuff',rangeFt:30,conditionApplied:{name:'Frightened',value:1}} as unknown as import('../src/types/pf2e').EnemyAbility;
+ const hero={...caster,id:'hero',side:'pc',size:'Medium',x:3,y:0} as Combatant;
+ const open={id:'debuff-vis',enemies:[],terrainTiles:[],ambientLight:'bright'} as unknown as CombatEncounterData;
+ assert.equal(debuffTarget(caster,taunt,0,[hero],open,new Map(),1,[],[])?.id,'hero');
+ assert.equal(debuffTarget(caster,taunt,0,[{...hero,conditions:[{name:'Hidden'}]} as Combatant],open,new Map(),1,[],[]),undefined,'hidden hero is not a debuff target');
+}
 console.log('Enemy AI does not aim area abilities at allies passed');
