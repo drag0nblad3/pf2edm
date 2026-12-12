@@ -2245,6 +2245,12 @@
       "sourceFingerprint": "e7065d2336dd104c2d17068310afa74ea46876e8764e33dea06318009b0d19d3",
       "target": "area",
       "areaRecipients": "enemies"
+    },
+    {
+      "sourceId": "spells:Gb7SeieEvd0pL2Eh",
+      "sourceFingerprint": "7bd6905555c7d208d68d5769228edf54b9b420385824015b6d80ae19b7449bdf",
+      "target": "self",
+      "nextAttackFortune": "Sure Strike"
     }
   ]
 }

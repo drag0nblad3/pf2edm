@@ -8,14 +8,14 @@ The sections overlap and must not be summed. A registration or implementation is
 
 | Evidence | Count |
 | --- | ---: |
-| Canonical mechanical concepts | 214 |
+| Canonical mechanical concepts | 215 |
 | defined | 67 |
 | implemented | 80 |
-| integrated | 67 |
+| integrated | 68 |
 | exclusive | 0 |
 | verified | 0 |
-| Native spell operation IDs | 17 |
-| Compiler output IDs | 24 |
+| Native spell operation IDs | 18 |
+| Compiler output IDs | 25 |
 | Native primitive factory modules | 20 |
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
@@ -35,6 +35,7 @@ Source: [src/lib/rules/integration/primitiveSpellBinding.ts](../src/lib/rules/in
 - `defense.timed`
 - `effect.armed-check-bonus`
 - `effect.illumination`
+- `effect.next-attack-fortune`
 - `healing.recurring`
 - `modifier.timed`
 - `movement.forced`
@@ -64,6 +65,7 @@ Sources: [src/lib/rules/core/primitiveCompositionCompiler.mjs](../src/lib/rules/
 | `effect.armed-check-bonus` | Registered |
 | `effect.illumination` | Registered |
 | `effect.immunity-window` | No literal match at this site |
+| `effect.next-attack-fortune` | Registered |
 | `effect.remove-owning` | No literal match at this site |
 | `healing.recurring` | Registered |
 | `modifier.timed` | Registered |
@@ -320,6 +322,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `effect.hostile-action-expiry` | implemented | [src/lib/rules/integration/hostileConditionExpiry.ts](../src/lib/rules/integration/hostileConditionExpiry.ts) · `planHostileConditionExpiry` | [tests/rules-atomic-strike.redirect.cases.ts](../tests/rules-atomic-strike.redirect.cases.ts) |
 | `effect.inactive-owner-duration` | integrated | [src/lib/rules/integration/combatTurnSettlement.ts](../src/lib/rules/integration/combatTurnSettlement.ts) · `advanceInactiveTurnDurations` | [tests/integration-early-witch.test.ts](../tests/integration-early-witch.test.ts) |
 | `effect.lifecycle-subscription` | implemented | [src/lib/rules/core/lifecycleDispatch.ts](../src/lib/rules/core/lifecycleDispatch.ts) · `LifecycleDispatch` | [tests/rules-lifecycle-dispatch.test.ts](../tests/rules-lifecycle-dispatch.test.ts) |
+| `effect.next-attack-fortune` | integrated | [src/lib/rules/integration/nativePrimitiveNextAttackFortune.ts](../src/lib/rules/integration/nativePrimitiveNextAttackFortune.ts) · `nativePrimitiveNextAttackFortune` | [tests/rules-atomic-strike.spell-greenlight.cases.ts](../tests/rules-atomic-strike.spell-greenlight.cases.ts) |
 | `effect.recipient-eligibility-gate` | implemented | [src/lib/rules/integration/compiledRecipientEffect.ts](../src/lib/rules/integration/compiledRecipientEffect.ts) · `registerCompiledRecipientPrimitives` | [tests/rules-reviewed-effect-aura.test.ts](../tests/rules-reviewed-effect-aura.test.ts) |
 | `effect.summon-sustain` | integrated | [src/lib/rules/integration/combatSustain.ts](../src/lib/rules/integration/combatSustain.ts) · `planSustainSummon` | [tests/integration-early-witch.test.ts](../tests/integration-early-witch.test.ts) |
 | `effect.sustain-application` | integrated | [src/lib/rules/integration/combatSustain.ts](../src/lib/rules/integration/combatSustain.ts) · `refreshSustainApplication` | [tests/integration-early-witch.test.ts](../tests/integration-early-witch.test.ts) |
