@@ -1,9 +1,10 @@
+import {ArchetypeStrikeControls} from './ArchetypeStrikeControls';
 import {StrikeEquipmentControls,StrikeShieldControls} from './StrikeEquipmentControls';
 import {ThoughtfulReloadActions} from './ThoughtfulReloadActions';
 import {innovationWeaponDieStep} from '../lib/rules/integration/inventorInnovation';
 import {resolveWeaponDice} from '../lib/rules/resolution/weaponDamage';
 import {liveWeaponTraitProfile} from '../lib/rules/integration/weaponHistory';
-import {wieldedParryWeapon,weaponParryAC} from '../lib/rules/traits/weaponParry';
+import {wieldedParryWeapon,weaponParryAC,weaponParryBonus} from '../lib/rules/traits/weaponParry';
 import {versatileStrikeDamageType} from '../lib/rules/traits/weaponProfile';
 import {previewBasicAction,weaponParryRequest,strikeRequest,equipmentRequest} from '../lib/rules/integration/basicCombatActions';
 import {effectiveShieldHardness,effectiveShieldWeapon,isShieldAttachment,strikeRangeIncrement} from '../lib/playerRules';
@@ -14,8 +15,8 @@ import {nativeNonlethal} from '../lib/rules/combat/statistics';
 import { weaponGripTraits } from '../lib/playerRules';
 import { weaponTurnId } from '../lib/rules/integration/weaponHistory';
 import { RUNNING_RELOAD } from '../lib/rules/integration/runningReload';
-import { quickDrawRequest } from '../lib/rules/integration/basicCombatActions';
-import { QUICK_DRAW, quickDrawIssues } from '../lib/rules/integration/quickDraw';
+import { quickDrawRequest,quickShotRequest } from '../lib/rules/integration/basicCombatActions';
+import { QUICK_DRAW, QUICK_SHOT, quickDrawIssues,quickShotWeapon } from '../lib/rules/integration/quickDraw';
 import {reloadingStrikeWeapons,reloadingStrikeIssues,reloadingStrikeRequest} from '../lib/rules/integration/reloadingStrike';
 import { hasActionGrant } from '../lib/rules/imports/actionGrants';
 import {spokenDiversionEligible} from '../lib/rules/integration/createDiversion';
@@ -94,16 +95,22 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                                       {formatMod(atkInfo.bonus)}
                                     </span>
                                   </button>
-                                  {parryWeapon&&<button type="button" title="+1 circumstance AC until the start of your next turn" className="px-2 min-h-[44px] rounded border border-[#D4A24C]/60 text-xs disabled:opacity-40"
+                                  {parryWeapon&&<button type="button" title={"+"+weaponParryBonus(activeCombatant,w.id)+" circumstance AC until the start of your next turn"} className="px-2 min-h-[44px] rounded border border-[#D4A24C]/60 text-xs disabled:opacity-40"
                                     disabled={!parryReady||!canPay(activeCombatant,1)} onClick={()=>dispatchBoardTransaction(weaponParryRequest('board:parry:'+(++pilotSequence.current),activeCombatant.id,w.id),boardStrikeGeometry())}>Parry (1◆)</button>}
                                   {activeCombatant.heldWeaponHands&&weaponHands(w)>0&&!isShieldAttachment(w)&&<button type="button" disabled={!canPay(activeCombatant,1)||!held&&availableHands(activeCombatant)<weaponHands(w)} onClick={()=>changeHeldEquipment(w,!held)} className="px-2 min-h-[44px] rounded border border-white/20 text-xs disabled:opacity-40">{held?'Stow':'Draw'} (1◆)</button>}
                                   {held&&(grip===1||grip===2)&&weaponHands(w)===1&&(gripTraits.twoHand||gripTraits.fatalAim)&&<button type="button" disabled={gripAction!=='basic:release-grip'&&!canPay(activeCombatant,1)||grip===1&&availableHands(activeCombatant)<1||cannotAct(activeCombatant)||hasCondition(activeCombatant,'Restrained')} onClick={()=>{
                                     if(!dispatchEquipment(activeCombatant,gripAction,{kind:'weapon',weaponId:w.id}))pushLog({actorName:activeCombatant.name,side:'pc',action:'Grip unavailable',detail:'Unsupported reaction window; no action spent.'});
                                   }} className="px-2 min-h-[44px] rounded border border-white/20 text-xs disabled:opacity-40">{grip===1?'1H → 2H (1◆)':gripTraits.fatalAim?'2H → 1H (1◆)':'2H → 1H (free)'}</button>}
+                                  <ArchetypeStrikeControls context={context} w={w}/>
                                   {!held&&hasActionGrant(activeCombatant,QUICK_DRAW)&&(
                                     <button type="button" className="px-2 min-h-[44px] rounded border border-[#D4A24C]/60 text-xs disabled:opacity-40"
                                       disabled={!selectedTarget||!canPay(activeCombatant,1)||quickDrawIssues(storedCombatants,activeCombatant.id,selectedTarget.id,w.id,boardStrikeGeometry()).length>0}
                                       onClick={()=>selectedTarget&&dispatchBoardTransaction(quickDrawRequest('board:quick-draw:'+(++pilotSequence.current),activeCombatant.id,selectedTarget.id,w.id),boardStrikeGeometry())}>Quick Draw (1◆)</button>
+                                  )}
+                                  {!held&&quickShotWeapon(w)&&hasActionGrant(activeCombatant,QUICK_SHOT)&&(
+                                    <button type="button" className="px-2 min-h-[44px] rounded border border-[#D4A24C]/60 text-xs disabled:opacity-40"
+                                      disabled={!selectedTarget||!canPay(activeCombatant,1)||quickDrawIssues(storedCombatants,activeCombatant.id,selectedTarget.id,w.id,boardStrikeGeometry(),QUICK_SHOT).length>0}
+                                      onClick={()=>selectedTarget&&dispatchBoardTransaction(quickShotRequest('board:quick-shot:'+(++pilotSequence.current),activeCombatant.id,selectedTarget.id,w.id),boardStrikeGeometry())}>Quick Shot (1◆)</button>
                                   )}
                                   {needsReload&&w.reload===1&&hasActionGrant(activeCombatant,RUNNING_RELOAD)&&(
                                     <div className="flex flex-col gap-1">

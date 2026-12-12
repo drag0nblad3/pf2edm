@@ -1,4 +1,8 @@
 import {REFILL_RESERVOIR,reservoirWeapon,reservoirRefillIssue} from './strikeAffliction';
+import {TUNNEL_WALL} from './fighterStances';
+import {tranceActions,bindTranceAction} from './spiritTrance';
+import {repelSource} from './armedDefense';
+import {ownsRecovery,recoveryFormula,applyRecoveryChange,ADMINISTER_AMBIENT,RECOVERY_CHECK,USE_INTERVAL} from './recoveryActions';
 import {CONSUME_THRALL} from './dailyOwnedResources';
 import {actionIssues} from './basicCombatActionIssues';
 export {shieldIssues,standIssues,parryIssues,twinParryIssues,conditionTransitionWeapon,actionIssues} from './basicCombatActionIssues';
@@ -6,6 +10,7 @@ import {conditionTransitionWeapon} from './basicCombatActionIssues';
 import {isPrototypeConstruct,constructDebitAllowed,actsOnOwnerTurn} from './constructCompanion';
 import {isConstructFirstAidChange,applyConstructFirstAidChange} from './constructFirstAid';
 import {MINION_ACTION_GRANT,applyMinionCommandChange,AUTONOMOUS_CONSTRUCT} from './minionCommand';
+import {SPIRIT_COMPANION_EFFECT,applySpiritCompanionChange} from './spiritCompanion';
 import {EXPLODE} from './inventorInnovation';
 import {explodeIssue} from './inventorExplode';
 import {applyOverdriveChange,OVERDRIVE_EFFECT} from './inventorOverdriveAction';
@@ -16,7 +21,6 @@ import {FIRST_ACTION_EXPIRY,applyFirstActionExpiry} from '../effects/firstAction
 import {INTERCEPT_CHANGE,INTERCEPT_CLEAR,applyInterceptChange} from './guardianIntercept';
 import {GUARDIAN_TAUNT,guardianTauntReady} from './guardianTaunt';
 import {EXPIRE_BOUND_DOSE,applyBoundDoseExpiration} from './ownedDoseActivity';
-import {reconcileMutagenWeapons} from './mutagenWeapons';
 import {WEAPON_PARRY,reconcileWeaponParry} from '../traits/weaponParry';
 import {applyWeaponParryChange} from './weaponParryAction';
 import {assertRegenerationMutation} from './nativeRegenerationAuthority';
@@ -63,6 +67,7 @@ import {FIRST_AID_TREATMENT,applyFirstAidChange} from './nativeFirstAid';
 import {CONDITION_TREATMENT,applyConditionTreatmentChange} from './nativeConditionTreatment';
 import {MEDICINE_TREATMENT,applyBattleMedicineChange} from './nativeBattleMedicine';
 import {RECOVER_PENALTY,applyPenaltyRecoveryChange} from './compiledPenaltyInteract';
+import {CONDITION_INTERACT_EFFECT,applyConditionInteractChange} from './conditionInteractRecovery';
 import {ORDINARY_ATHLETICS,applyOrdinaryAthleticsChange} from './ordinaryAthleticsActions';
 import { WOLF_KNOCKDOWN } from './packAnimals';
 import { TELEPORT_EFFECT, applyTeleportChange } from './astralBlink';
@@ -83,44 +88,26 @@ import type {RegenerationDamageAuthority} from './combatDamage';
 import { applyStrikeChange } from './atomicStrike';
 import {STRIKE_SPLASH,applyStrikeSplashChange} from './strikeSplashSettlement';
 import {AUTHORED_NPC_STOCK,applyAuthoredNpcStockChange} from './npcAttackStock';
-import { planCombatActionDebit } from './combatActionDebit';
 import { canStandInFootprint } from '../../combatEngine';
 import { updateCombatantsWithEnemyIntel } from '../../enemyIntel';
 import { getPf2eDistanceFt3D } from '../../combatEngine';
 import type { Combatant, GridTile } from '../../../types/pf2e';
 import { hasCondition, isShieldBroken } from '../../combatEngine';
 import type { RuleIssue, RuleSource, StateChange } from '../core/contracts';
-import type { RuleSnapshot } from '../core/transactions';
 import { combatActionRestrictions } from './combatConditionProjection';
 import {SCUTTLE_STEP,applyScuttleChange} from './publishedScuttle';
 import {skillFreeActionAvailable} from '../combat/skillActionContributions';
-import { registry, KIP_UP, kipUpSource, DEVOTED_GUARDIAN, devotedGuardianReady, RAISE_SHIELD, STAND, source, DUELING_PARRY, parrySource, TWIN_PARRY, twinParrySource, standSource } from './basicCombatRegistry';
+import {ancestryFlight} from '../combat/ancestryFlight';
+import {spendRoundUse} from './abilityResources';
+import { registry, FLY, KIP_UP, kipUpSource, DEVOTED_GUARDIAN, devotedGuardianReady, RAISE_SHIELD, STAND, source, DUELING_PARRY, parrySource, TWIN_PARRY, twinParrySource, standSource } from './basicCombatRegistry';
 
-// Pilot owns combatant state, not legacy windows, geometry or persistence.
-export type CombatantSnapshot = RuleSnapshot<Combatant[]>;
+// Combatant state only; geometry and persistence are separate.
+export {initialCombatantSnapshot,updateLegacyCombatants,type CombatantSnapshot} from './basicCombatSnapshots';
 const issue = (code: string, message: string): RuleIssue => ({ code, ruleId: RAISE_SHIELD, message, source });
-export const actorFor = (state: readonly Combatant[], id: string) => state.find(c => c.id === id);
+import {actorFor,payment} from './basicCombatPayment';
+export {actorFor,payment,payBasicAction} from './basicCombatPayment';
 
-export function initialCombatantSnapshot(state: Combatant[]): CombatantSnapshot {
-  const projected=state.map(reconcileMutagenWeapons);
-  return { revision: 0, state:projected.every((a,i)=>a===state[i])?state:projected, receipts: [] };
-}
 
-/** Board writes advance one revision; pending transactions forbid legacy writes. */
-export function updateLegacyCombatants(snapshot: CombatantSnapshot, update: (state: Combatant[]) => Combatant[],regeneration?:RegenerationDamageAuthority): CombatantSnapshot {
-  // Bound encounters forbid unjournaled callbacks, even before the first stamp.
-  if (snapshot.pending||regeneration?.grants.length||snapshot.state.some(a=>a.regenerationState)) return snapshot;
-  const updated = update(snapshot.state);
-  if(updated===snapshot.state)return snapshot;
-  const state=reconcileCombatMutation(snapshot.state,updated);
-  return { ...snapshot, state, revision: snapshot.revision + 1 };
-}
-
-export function payment(state: readonly Combatant[], actor: Combatant,actionId:string,cost=1) {
-  const paid=planCombatActionDebit(state,actor.id,cost,0,actionId);
-  const owner=paid&&actorFor(state,paid.ownerId);
-  return paid&&owner?{ownerId:owner.id,regular:owner.actionsRemaining-paid.regularCost,tandem:paid.useTandem,quickened:paid.useQuickened}:null;
-}
 import {reconcileCombatMutation} from './combatMutationReconciliation';
 export {reconcileCombatMutation} from './combatMutationReconciliation';
 export function mutate(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap,board:import('../../../types/pf2e').CombatEncounterData|undefined=geometry?.encounter): Combatant[] {
@@ -140,14 +127,20 @@ export function resourceSpendEligible(actor:Combatant,source:RuleSource):boolean
 }
 // Reuse the compiler's native healing port, not a second dice/HP implementation.
 export const reviewedOrdinaryHealing=nativePrimitiveHealing(id=>registry.action(id),
- (state,origin,recipient,source)=>origin===recipient&&source.id===WISP_FEED&&
-   state.some(a=>a.id===origin&&resourceSpendEligible(a,source)));
+ (state,origin,recipient,source)=>origin===recipient&&state.some(a=>a.id===origin&&
+   (source.id===ADMINISTER_AMBIENT?ownsRecovery(a):source.id===WISP_FEED&&resourceSpendEligible(a,source))),
+ undefined,undefined,(state,origin,_recipient,source,formula)=>source.id===ADMINISTER_AMBIENT?
+   recoveryFormula(state.find(c=>c.id===origin)!):formula);
+import {applyScoutFeintChange,SCOUT_FEINT_CHANGE} from './scoutsCharge';
 function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap,board:import('../../../types/pf2e').CombatEncounterData|undefined=geometry?.encounter): Combatant[] {
+  if(change.type===SCOUT_FEINT_CHANGE)return applyScoutFeintChange(state,change,geometry);
   if(change.type===INTERCEPT_CHANGE||change.type===INTERCEPT_CLEAR){if(!geometry)throw Error('Missing intercept geometry');return applyInterceptChange(state,change,geometry);}
   if(isConstructFirstAidChange(change))return applyConstructFirstAidChange(state,change,geometry);
   if(change.type===MINION_ACTION_GRANT)return applyMinionCommandChange(state,change,geometry?.turnOwnerId);
+  if(change.type===SPIRIT_COMPANION_EFFECT)return applySpiritCompanionChange(state,change,geometry?.turnOwnerId);
   if(change.type===WEAPON_PARRY)return applyWeaponParryChange(state,change);
   if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
+  if(change.type===USE_INTERVAL||change.type===RECOVERY_CHECK)return applyRecoveryChange(state,change,id=>registry.action(id),geometry);
   if(change.type===reviewedOrdinaryHealing.contract.handler.type)return reviewedOrdinaryHealing.mutate([...state],change);
   if(change.type===ABILITY_SPEND_EFFECT)return applyAbilitySpendChange(state,change,id=>registry.action(id),resourceSpendEligible);
   if (!actorFor(state, change.entityId)) throw Error('Missing mutation entity');
@@ -167,6 +160,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===MEDICINE_TREATMENT)return applyBattleMedicineChange(state,change,geometry);
   if(change.type===REPAIR_ITEM)return applyCombatRepairChange(state,change,geometry as import('./atomicStrike').StrikeGeometry|undefined);
   if(change.type===RECOVER_PENALTY)return applyPenaltyRecoveryChange(state,change,geometry);
+  if(change.type===CONDITION_INTERACT_EFFECT)return applyConditionInteractChange(state,change,geometry);
   if(change.type===ORDINARY_ATHLETICS)return applyOrdinaryAthleticsChange(state,change,geometry as import('./atomicStrike').StrikeGeometry|undefined);
   if(change.type===RADIAL_FOLLOWUP)return applyRadialFollowup(state,change,geometry);
   if(change.type===TELEPORT_EFFECT)return applyTeleportChange(state,change);
@@ -221,15 +215,24 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
         if (typeof amount !== 'number' || !Number.isSafeInteger(amount) || amount < 0 || amount > c.actionsRemaining) throw Error('Invalid action debit');
         return { ...c, actionsRemaining: amount };
       }
-      case 'action.spent': return { ...expireGunslingerOpeningMove(c), lastRaiseShieldAction:false,combatAssessmentOffer:undefined, tandemBonusAction: change.data.tandem === true ? false : c.tandemBonusAction, quickenedAction:change.data.quickened===true?false:c.quickenedAction, quickTemperAvailable: false, ...(c.side==='enemy'&&change.source.id!==WOLF_KNOCKDOWN&&change.source.id!==MONSTER_GRAB&&!isRadialFollowup(change.source.id)?{lastStrikeHit:undefined}:{}) };
+      case 'action.spent': {
+        const burst=change.source.id===FLY&&ancestryFlight(c);
+        if(burst){
+          if(!geometry)throw Error('Missing flight clock');
+          c=spendRoundUse(c,burst.key,{encounterId:geometry.encounter.id,round:geometry.round});
+        }
+        return { ...expireGunslingerOpeningMove(c), lastRaiseShieldAction:false,combatAssessmentOffer:undefined, tandemBonusAction: change.data.tandem === true ? false : c.tandemBonusAction, quickenedAction:change.data.quickened===true?false:c.quickenedAction, quickTemperAvailable: false, ...(c.side==='enemy'&&change.source.id!==WOLF_KNOCKDOWN&&change.source.id!==MONSTER_GRAB&&!isRadialFollowup(change.source.id)?{lastStrikeHit:undefined}:{}) };
+      }
       case STANCE_ENTER_EFFECT: return applyStanceEnterChange(c,change);
       case CONDITION_TRANSITION: {
         const actionId=change.data.actionId;
         if(typeof actionId!=='string'||(actionId===DOCKHAND_SWIG||actionId===WISP_FEED
           ?!resourceSpendEligible(c,change.source):actionIssues(state,actionId,c.id).length>0))
           throw Error('Condition transition owner unavailable');
-        const next=applyConditionTransition(c,change,id=>registry.action(id),conditionTransitionWeapon);
+        const next=bindTranceAction(applyConditionTransition(c,change,id=>registry.action(id),conditionTransitionWeapon),actionId,change.id);
         // Preserve the existing immediate-action eligibility for Devoted Guardian.
+        if(actionId===TUNNEL_WALL)return {...next,lastRaiseShieldAction:true,conditions:[...next.conditions,
+          {name:'Tunnel Wall',sourceId:TUNNEL_WALL,applicationId:change.id,expiresOnId:c.id,expiresAt:'start',durationRounds:1}]};
         return actionId===RAISE_SHIELD?{...next,lastRaiseShieldAction:true}:next;
       }
       default: throw Error('Unsupported pilot mutation ' + change.type);
@@ -240,6 +243,8 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
 export function validateBasicAction(state:Readonly<Combatant[]>,action:PreparedAction,geometry?:GroundGeometry):RuleIssue[]{
     const actor = actorFor(state, action.context.actorId);
     const errors = actionIssues(state, action.definition.id, action.context.actorId);
+    if((action.definition.id===TUNNEL_WALL||action.definition.id===repelSource.id||tranceActions.some(d=>d.id===action.definition.id))&&geometry?.strike?.turnOwnerId!==action.context.actorId)
+      errors.push({code:'wrong-turn',ruleId:action.definition.id,message:'This action requires your turn'});
     if(actor&&isPrototypeConstruct(actor)&&(!actsOnOwnerTurn(actor,geometry?.strike?.turnOwnerId)||!constructDebitAllowed(state,actor,action.costs[0]?.amount??0,action.definition.id)))errors.push({code:'construct-action-restricted',ruleId:action.definition.id,message:'Construct must be commanded or spend its autonomous Stride/Strike allowance on its owner’s turn'});
     if(action.definition.id===EXPLODE){const issue=explodeIssue(state,action.context.actorId,action.context.targetIds,geometry?.strike);if(issue)errors.push({code:'explode-unavailable',ruleId:EXPLODE,message:issue});}
     const regen=geometry?.strike?.regeneration;
@@ -250,23 +255,4 @@ export function validateBasicAction(state:Readonly<Combatant[]>,action:PreparedA
     if(openingMoveProfile(action.definition.id)&&(!actor||!openingMoveReady(actor,action.definition.id,geometry?.strike)||action.context.facts['movement.route']!=='resolver'))errors.push({code:'opening-move-unavailable',ruleId:action.definition.id,message:'Requires legal first-action movement from your initiative deed'});
     if (actor && !openingMoveProfile(action.definition.id)&&action.definition.id!==KIP_UP && action.definition.id!==AUTONOMOUS_CONSTRUCT && action.definition.id!==CONSUME_THRALL && action.definition.id!=='basic:release-grip' && !isFreeStrikeFollowup(action.definition.id) && !payment(state, actor,action.definition.id,action.costs[0]?.amount)) errors.push({code:'no-actions',ruleId:action.definition.id,source:action.definition.source,message:'Insufficient eligible actions'});
     return errors;
-}
-export function payBasicAction(state:Readonly<Combatant[]>,action:PreparedAction):readonly StateChange[]{
-    if((openingMoveProfile(action.definition.id)||action.definition.id===AUTONOMOUS_CONSTRUCT||action.definition.id===CONSUME_THRALL||action.definition.id==='basic:release-grip'||isFreeStrikeFollowup(action.definition.id))&&action.costs.length===0)return [];
-    const actor = actorFor(state, action.context.actorId);
-    if(action.definition.id===KIP_UP&&action.costs.length===0&&actor&&skillFreeActionAvailable(actor,KIP_UP)){
-      const id=action.context.instance!.id,source=action.definition.source;
-      return [{id:id+':spent',type:'action.spent',entityId:actor.id,source,data:{}},
-        ...(actor.conditions.some(c=>isActionBoundDetection(c,actor.id))?[{id:id+':detection-break',type:'detection.break-action',entityId:actor.id,source,data:{}}]:[])];
-    }
-    const paid = actor && payment(state, actor,action.definition.id,action.costs[0]?.amount);
-    if (!actor || !paid || action.costs.length !== 1 || !Number.isSafeInteger(action.costs[0].amount)||action.costs[0].amount<1 || action.costs[0].resource !== 'actions')
-      throw Error('Invalid pilot cost');
-    const id = action.context.instance!.id;
-    const source = action.definition.source;
-    return [
-      { id: id + ':pool', type: 'actions.set', entityId: paid.ownerId, source, data: { remaining: paid.regular } },
-      { id: id + ':spent', type: 'action.spent', entityId: actor.id, source, data: { tandem: paid.tandem,quickened:paid.quickened } },
-      ...(actionBreaksBoundDetection(action.definition.id,action.definition.effects.some(e=>e.type==='strike.resolve'))&&actor.conditions.some(c=>isActionBoundDetection(c,actor.id))?[{id:id+':detection-break',type:'detection.break-action',entityId:actor.id,source,data:{}}]:[]),
-    ];
 }

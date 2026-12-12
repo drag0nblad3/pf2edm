@@ -40,7 +40,7 @@ const rows={
 const norm=(s:string)=>s.trim().toLowerCase();
 /** Existing character ownership is sufficient in ordinary play; do not
  * reject legacy sheets solely because their source stamp is missing. */
-type FeatOwner=Partial<Pick<Combatant,'side'|'masterCombatantId'|'level'|'className'|'feats'>>;
+type FeatOwner=Partial<Pick<Combatant,'side'|'masterCombatantId'|'level'|'className'>>&{feats?:Readonly<Combatant['feats']>};
 function owns(actor:FeatOwner,g:Grant):boolean{
  return actor.side==='pc'&&!actor.masterCombatantId&&(actor.level??0)>=g.level&&g.classes.includes(norm(actor.className??''))&&!isDniFeat(g.name,g.id)&&
  !!actor.feats?.some(f=>norm(f.name)===norm(g.name)&&f.level>=g.level&&f.level<=(actor.level??0)&&(f.category==='Class'||g.feature&&f.category==='Feature')&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===g.id)&&(!f.sourceLink||f.sourceLink.documentId===g.id));
@@ -64,7 +64,7 @@ export function ignoresClassFeatTerrain(actor:Combatant,tile:GridTile|undefined)
  return tile.terrain==='difficult'&&tile.ancestryTerrainCause==='foliage'&&owns(actor,rows.forest)||
  tile.terrain==='water'&&(owns(actor,rows.shore)&&tile.shallowWater===true||owns(actor,rows.tides)&&activeClassStance(actor)==='Arcane Cascade');
 }
-export function classFeatSwimSpeed(actor:Combatant):number|undefined{
+export function classFeatSwimSpeed(actor:FeatOwner):number|undefined{
  return owns(actor,rows.swimmer)?15:undefined;
 }
 /** A land-derived alternate Speed uses the same live land budget as other
@@ -196,5 +196,18 @@ export function classFeatMedicineAttributeDelta(actor:FeatOwner,base:number,rank
 }
 
 export function ownsDeceptiveTactics(actor:FeatOwner):boolean{return owns(actor,rows.deceptiveTactics);}
+
+/** Permanent rank authority for feat acquisition, not temporary combat rank.
+ * Only reviewed feats that actually modify Feint or Create a Diversion use it. */
+export const deceptiveTacticsPrerequisiteSources:ReadonlySet<string>=new Set([
+ 'feats:HEBXaS656MZTiWFu', // Lengthy Diversion
+ 'feats:6Z4e3B9vePYpibcy', // Confabulator
+]);
+export function deceptiveTacticsPermanentRank(actor:FeatOwner&Partial<Pick<Combatant,'lores'>>):ProficiencyRank|undefined{
+ if(!ownsDeceptiveTactics(actor))return;
+ const lores=(actor.lores??[]).filter(l=>/^warfare(?: lore)?$/i.test(l.name.trim()));
+ const rank=lores[0]?.profRank;
+ return lores.length===1&&rank!==undefined&&[2,4,6,8].includes(rank)?rank:undefined;
+}
 
 export {rows as classFeatPassiveBindings};

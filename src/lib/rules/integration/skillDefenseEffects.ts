@@ -33,6 +33,9 @@ function historyBonus(actor:(Pick<Combatant,'level'|'feats'|'skillRanks'>&Partia
  if(!actor||!rule||actor.level<rule.minimumLevel||!actor.feats?.some(f=>f.level>=rule.minimumLevel&&f.level<=actor.level&&
   (f.sourceLink?f.sourceLink.revision===links.revision&&f.sourceLink.documentId===rule.sourceId&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===rule.sourceId):(f.publishedFeatSourceId??f.id)===rule.sourceId)))return history.dcBonus;
  const rank=effectiveCombatSkillRank(actor,rule.skill)??0;
+ // Warfare Lore can satisfy the acquisition prerequisite; master and
+ // legendary scaling still require the stated Deception rank.
+ if(history.condition==='Diversion Alert'&&rule.sourceId==='feats:6Z4e3B9vePYpibcy'&&deceptiveTacticsFeatRank(actor as Combatant,'create-a-diversion',rank)>=4&&rank<4)return 2;
  return [...rule.rankValues].sort((a,b)=>b.rank-a.rank).find(row=>rank>=row.rank)?.bonus??history.dcBonus;
 }
 /** Both native opposed checks and existing composed activities use the same
@@ -60,6 +63,7 @@ export type DefenseBinding={
   definition:ActionDefinition;
   admit:(state:readonly Combatant[],context:EffectInvocation['action']['context'],geometry:StrikeGeometry)=>string|undefined;
   onCriticalFailure?:(id:string,actorId:string,targetId:string,geometry:StrikeGeometry)=>StateChange;
+  onDegree?:(id:string,actor:Combatant,target:Combatant,degree:DegreeOfSuccess)=>StateChange|undefined;
 };
 const sameJson=(a:unknown,b:unknown)=>isJson(a)&&isJson(b)&&equalJson(a,b);
 export function ownsRankedSkillSource(actor:Combatant,rule:{sourceId:string;minimumLevel:number;skill:SkillKey;minimumRank:number},action?:string){
@@ -131,6 +135,8 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
         events.push(event(policy.shared?'check:'+tid:'check','check.after',
           {kind:'skill',skill:policy.skill,natural,total,dc,degree,...(policy.auditory?{auditoryBlocked:Boolean(auditoryBlocked)}:{})}));
         if(auditoryBlocked||explicitEffectTraitImmunities(target,definition.traits.action?.map(t=>t.id),definition.target.max===1?'limited':undefined).length)continue;
+        const degreeChange=binding.onDegree?.(i.occurrenceId+':degree:'+tid,actor,target,degree);
+        if(degreeChange)changes.push(degreeChange);
         if(history){
           const condition=interactionHistoryCondition(actor.id,history);
           changes.push({id:i.occurrenceId+':interaction-history:'+tid,type:'ancestry.condition',entityId:tid,source,data:{condition:json(condition)}});

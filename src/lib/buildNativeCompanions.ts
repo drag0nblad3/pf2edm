@@ -1,3 +1,4 @@
+import {defaultDragonBreath,validDragonBreathChoice} from './rules/integration/eidolonBreathChoice';
 import {createPrototypeConstruct,selectedConstructChoice,acquiredConstructStage,acquiredConstructBreakthrough,hasConstructRevolutionaryFeature,acquiredConstructRevolution} from './rules/integration/constructCompanion';
 import { applyBuilderCompanionArt } from './builderCompanionArt';
 import { CompanionProfile, ImportedFeat } from '../types/pf2e';
@@ -47,7 +48,7 @@ export function buildNativeCompanions({draft,cls,lvl,feats,order,exploration,ac,
     if (companionKind === 'eidolon') {
       // The class choice is authoritative; the companion form cannot select a second eidolon type.
       const eidolon=acquireNativeEidolon(draft.className,draft.subclassName,lvl,maxHp,companions,draft.companionName);
-      if(eidolon) companions.push(eidolon);
+      if(eidolon) companions.push(eidolon.subtype==='Dragon Eidolon'?{...eidolon,dragonBreathChoice:draft.dragonBreathChoice===undefined?{...defaultDragonBreath}:validDragonBreathChoice(draft.dragonBreathChoice)?{...draft.dragonBreathChoice}:undefined}:eidolon);
     } else if (companionKind === 'familiar') {
       const familiar=createFamiliar(lvl, ac, draft.companionName || 'Pip');
       companions.push(order?.companion==='familiar'||exploration?.order.companion==='familiar'?{...familiar,subtype:'Leshy'}:familiar);
