@@ -27,7 +27,7 @@ const grants:readonly Grant[]=[
 export function appendClassFeatFocusGrants(className:string,level:number,feats:readonly ImportedFeat[],spells:SpellEntry[],context:{rangerCompanion?:boolean}={}):void{
  for(const g of grants){
   if(g.className!==className||level<g.level||isDniFeat(g.name,g.featId)||isDniSpell(g.name,g.spellId))continue;
-  if(!feats.some(f=>f.category==='Class'&&!!f.slot&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===g.featId)&&f.name.trim().toLowerCase()===g.name.toLowerCase()&&f.level>=g.level&&f.level<=level))continue;
+  if(!feats.some(f=>f.category==='Class'&&!!f.slot&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===g.featId)&&(!f.sourceLink||f.sourceLink.documentId===g.featId)&&f.name.trim().toLowerCase()===g.name.toLowerCase()&&f.level>=g.level&&f.level<=level))continue;
   if(spells.some(s=>s.name.toLowerCase()===g.name.toLowerCase()))continue;
   if(g.needs==='focus'&&!spells.some(s=>s.isFocus&&!s.isCantrip))continue;
   if(g.needs==='qi'&&!spells.some(s=>s.isFocus&&['Qi Rush','Inner Upheaval'].includes(s.name)))continue;
