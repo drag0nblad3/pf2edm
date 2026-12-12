@@ -24,7 +24,7 @@ const norm=(s:string)=>s.trim().toLowerCase();
  * reject legacy sheets solely because their source stamp is missing. */
 function owns(actor:Combatant,g:Grant):boolean{
  return actor.side==='pc'&&!actor.masterCombatantId&&actor.level>=g.level&&g.classes.includes(norm(actor.className??''))&&!isDniFeat(g.name,g.id)&&
- !!actor.feats?.some(f=>norm(f.name)===norm(g.name)&&f.level<=actor.level&&(f.category==='Class'||g.feature&&f.category==='Feature')&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===g.id)&&(!f.sourceLink||f.sourceLink.documentId===g.id));
+ !!actor.feats?.some(f=>norm(f.name)===norm(g.name)&&f.level>=g.level&&f.level<=actor.level&&(f.category==='Class'||g.feature&&f.category==='Feature')&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===g.id)&&(!f.sourceLink||f.sourceLink.documentId===g.id));
 }
 export function classFeatSaveModifiers(actor:Combatant,traits?:readonly string[],originTraits?:readonly string[]):NumericModifier[]{
  const tags=new Set(traits?.map(norm)??[]),out:NumericModifier[]=[];
