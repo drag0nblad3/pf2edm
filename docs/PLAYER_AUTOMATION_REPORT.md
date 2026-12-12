@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`c9bc65111c`](https://github.com/drag0nblad3/pf2edm/commit/c9bc65111c61fc72750f15c1cbf05d6370f38cdb). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`646672ee0e`](https://github.com/drag0nblad3/pf2edm/commit/646672ee0e92b29aa4c25663b4f05d46cbee72d6). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -220,7 +220,7 @@ DNI excluded from implementation groups: 307 exact source IDs, 0 additional rows
 | Archive / heritages / group Yaksha | 6 | 2 | 1 | 0 | 3 | 0 | 0 | 3 | 3 | 4 |
 | Archive / heritages / group Yaoguai | 5 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
 | Archive / heritages / level unlevelled | 357 | 122 | 24 | 0 | 211 | 0 | 0 | 146 | 146 | 175 |
-| Playable / All | 3548 | 143 | 245 | 223 | 2937 | 3 | 228 | 644 | 416 | 2033 |
+| Playable / All | 3548 | 146 | 276 | 222 | 2904 | 3 | 228 | 677 | 449 | 2088 |
 | Playable / ancestry | 964 | 98 | 92 | 84 | 690 | 0 | 62 | 297 | 235 | 356 |
 | Playable / ancestry / group aiuvarin | 6 | 1 | 3 | 0 | 2 | 0 | 0 | 4 | 4 | 6 |
 | Playable / ancestry / group anadi | 8 | 2 | 0 | 1 | 5 | 0 | 0 | 3 | 3 | 3 |
@@ -296,10 +296,10 @@ DNI excluded from implementation groups: 307 exact source IDs, 0 additional rows
 | Playable / ancestry / group yaoguai | 12 | 0 | 0 | 1 | 11 | 0 | 0 | 1 | 1 | 1 |
 | Playable / ancestry / level 1 | 590 | 78 | 92 | 76 | 344 | 0 | 62 | 269 | 207 | 328 |
 | Playable / ancestry / level 5 | 374 | 20 | 0 | 8 | 346 | 0 | 0 | 28 | 28 | 28 |
-| Playable / archetype | 664 | 6 | 98 | 1 | 559 | 0 | 75 | 108 | 33 | 220 |
-| Playable / archetype / level 2 | 212 | 3 | 67 | 0 | 142 | 0 | 73 | 73 | 0 | 169 |
+| Playable / archetype | 664 | 9 | 128 | 0 | 527 | 0 | 75 | 140 | 65 | 274 |
+| Playable / archetype / level 2 | 212 | 3 | 69 | 0 | 140 | 0 | 73 | 75 | 2 | 175 |
 | Playable / archetype / level 3 | 3 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
-| Playable / archetype / level 4 | 448 | 3 | 31 | 1 | 413 | 0 | 2 | 35 | 33 | 51 |
+| Playable / archetype / level 4 | 448 | 6 | 59 | 0 | 383 | 0 | 2 | 65 | 63 | 99 |
 | Playable / archetype / level 5 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | Playable / cantrip | 117 | 0 | 2 | 24 | 91 | 0 | 10 | 26 | 16 | 273 |
 | Playable / cantrip / group arcane | 55 | 0 | 0 | 15 | 40 | 0 | 8 | 15 | 7 | 171 |
@@ -307,7 +307,7 @@ DNI excluded from implementation groups: 307 exact source IDs, 0 additional rows
 | Playable / cantrip / group occult | 37 | 0 | 0 | 8 | 29 | 0 | 3 | 8 | 5 | 90 |
 | Playable / cantrip / group primal | 43 | 0 | 0 | 14 | 29 | 0 | 7 | 14 | 7 | 159 |
 | Playable / cantrip / level 0 | 117 | 0 | 2 | 24 | 91 | 0 | 10 | 26 | 16 | 273 |
-| Playable / class | 667 | 18 | 27 | 12 | 610 | 3 | 13 | 58 | 45 | 86 |
+| Playable / class | 667 | 18 | 28 | 12 | 609 | 3 | 13 | 59 | 46 | 87 |
 | Playable / class / group alchemist | 25 | 0 | 0 | 1 | 24 | 0 | 0 | 1 | 1 | 2 |
 | Playable / class / group animist | 13 | 0 | 1 | 0 | 12 | 0 | 0 | 1 | 1 | 2 |
 | Playable / class / group barbarian | 29 | 0 | 1 | 0 | 28 | 0 | 0 | 1 | 1 | 2 |
@@ -319,7 +319,7 @@ DNI excluded from implementation groups: 307 exact source IDs, 0 additional rows
 | Playable / class / group exemplar | 13 | 0 | 1 | 0 | 12 | 0 | 0 | 1 | 1 | 2 |
 | Playable / class / group fighter | 40 | 0 | 18 | 1 | 21 | 1 | 5 | 19 | 14 | 37 |
 | Playable / class / group guardian | 23 | 0 | 0 | 0 | 23 | 0 | 0 | 0 | 0 | 0 |
-| Playable / class / group gunslinger | 21 | 0 | 0 | 0 | 21 | 0 | 0 | 0 | 0 | 0 |
+| Playable / class / group gunslinger | 21 | 0 | 1 | 0 | 20 | 0 | 0 | 1 | 1 | 1 |
 | Playable / class / group inventor | 19 | 0 | 1 | 0 | 18 | 0 | 0 | 1 | 1 | 2 |
 | Playable / class / group investigator | 22 | 0 | 0 | 1 | 21 | 0 | 0 | 1 | 1 | 1 |
 | Playable / class / group kineticist | 48 | 0 | 0 | 0 | 48 | 0 | 0 | 0 | 0 | 0 |
@@ -337,7 +337,7 @@ DNI excluded from implementation groups: 307 exact source IDs, 0 additional rows
 | Playable / class / group thaumaturge | 16 | 0 | 0 | 0 | 16 | 0 | 0 | 0 | 0 | 0 |
 | Playable / class / group witch | 18 | 0 | 0 | 0 | 18 | 0 | 0 | 0 | 0 | 0 |
 | Playable / class / group wizard | 17 | 1 | 0 | 0 | 16 | 0 | 0 | 1 | 1 | 1 |
-| Playable / class / level 1 | 221 | 6 | 13 | 6 | 196 | 0 | 5 | 25 | 20 | 38 |
+| Playable / class / level 1 | 221 | 6 | 14 | 6 | 195 | 0 | 5 | 26 | 21 | 39 |
 | Playable / class / level 2 | 193 | 6 | 11 | 3 | 173 | 0 | 4 | 20 | 16 | 32 |
 | Playable / class / level 4 | 253 | 6 | 3 | 3 | 241 | 3 | 4 | 13 | 9 | 16 |
 | Playable / familiar | 78 | 0 | 0 | 0 | 78 | 0 | 0 | 0 | 0 | 0 |
