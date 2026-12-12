@@ -4,7 +4,7 @@ import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 import catalog from '../data/compendium/runtime-feat-rules.json';
 import {assuranceSkill} from './rules/exploration/medicineFeats';
-import {additionalLoreChoice,skillTrainingChoice,loreAssuranceChoice,loreIdentity,automaticKnowledgeChoice} from './rules/exploration/skillTrainingFeats';
+import {additionalLoreChoice,skillTrainingChoice,loreAssuranceChoice,loreIdentity,automaticKnowledgeChoice,specialtyCraftingChoice} from './rules/exploration/skillTrainingFeats';
 
 export interface GeneralFeatSlot { level:number; label:string }
 export interface GeneralFeatSelection {
@@ -149,6 +149,7 @@ export function auditGeneralFeatSlots(d:GeneralFeatSelection,alreadyOwned:readon
     const kind=canonicalFeatName(choice.name),baseLores=d.trainedLores?.map(loreIdentity)??[];
     const invalid=kind==='assurance'&&!(chosenSkill&&d.trainedSkills?.includes(chosenSkill)||chosenLore&&baseLores.includes(chosenLore))||
       kind==='additional lore'&&(!additionalLore||baseLores.includes(additionalLore))||
+      kind==='specialty crafting'&&(!specialtyCraftingChoice(choice.name)||!d.trainedSkills?.includes('crafting'))||
       kind==='skill training'&&(!training||(d.intelligence??0)<1||!d.trainedSkills||d.trainedSkills.includes(training));
     if(invalid||seen.has(key)||!place(i,new Set())){skillUnmatched.push(skillChoices[i].name);continue;}
     seen.add(key);

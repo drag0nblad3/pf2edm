@@ -5,12 +5,29 @@
       "equipmentId": "equipment:gbwr57aT9ou8yKWT",
       "activationName": "Light",
       "cost": 1,
-      "traits": ["concentrate"],
+      "traits": [
+        "concentrate"
+      ],
       "spellSourceId": "spells:WBmvzNDfpwka3qT4",
       "spellName": "Light",
       "rank": 1,
       "recipient": "bearer",
       "invested": true
+    },
+    {
+      "equipmentId": "equipment:zPhqmCvWyHO8i9ws",
+      "activationName": "Guidance",
+      "cost": 1,
+      "traits": [
+        "concentrate"
+      ],
+      "spellSourceId": "spells:izcxFQFwf3woCnFs",
+      "spellName": "Guidance",
+      "rank": 1,
+      "recipient": "ally",
+      "invested": true,
+      "mode": "innate-cantrip",
+      "tradition": "occult"
     }
   ]
 }

@@ -129,16 +129,25 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
    return settleConstructRecovery(unit,degree);
   });
   if(now===undefined)return ready;
-  return ready.map(actor=>{
-   if(actor.defeated)return actor;
+  working=ready;
+  for(const prior of ready){
+   const actor=working.find(c=>c.id===prior.id)!;
+   if(actor.defeated)continue;
    const settled=advancePersistentAfflictions(actor.conditions,actor.id,now,input=>{
-    const natural=roll(20),check=resolveRolledEffectSave({...actor,conditions:[...input.conditions]},input.save,natural,input.dc,input.traits,input.modifiers,undefined,{effectClock:{nowSeconds:input.nowSeconds},affliction:input.affliction});
+    const current=working.find(c=>c.id===actor.id)!;
+    const natural=roll(20),check=resolveRolledEffectSave({...current,conditions:[...input.conditions]},input.save,natural,input.dc,input.traits,input.modifiers,undefined,{effectClock:{nowSeconds:input.nowSeconds},affliction:input.affliction});
     const degree=applyIncapacitation({source:{kind:'non-spell',generatingLevel:input.sourceLevel},targetLevel:actor.level,checkRole:'target-resisting',traits:input.traits},check.degree).degree;
     event('check.degree',actor.id,{label:'Poison save',natural,total:check.rollTotal,dc:input.dc,degree,saveType:input.save});return degree;
-   },roll,'poison');
-   if(settled.dead)throw Error('Terminal poison stage requires vitality authority');
-   return settled.settled?{...actor,conditions:settled.conditions}:actor;
-  });
+   },roll,'poison',(stage,conditions)=>{
+    working=working.map(c=>c.id===actor.id?{...c,conditions}:c);
+    damage(actor.id,{targetId:actor.id,rawDamage:stage.packets.reduce((n,p)=>n+p.amount,0),damageType:'poison',extra:{packets:stage.packets,attackerId:stage.ownerId,criticalAttack:false}},'Poison: '+stage.sourceItemId,nextId);
+    const after=working.find(c=>c.id===actor.id)!;
+    return {conditions:after.conditions,dead:after.defeated};
+   });
+   if(settled.dead&&!working.find(c=>c.id===actor.id)?.defeated)throw Error('Terminal poison stage requires vitality authority');
+   if(settled.settled)working=working.map(c=>c.id===actor.id?{...c,conditions:settled.conditions}:c);
+  }
+  return working;
  }, (state,nextId,startIds)=>{
   working=state;
   for(const id of startIds)terrain(id,'turn-start',nextId);

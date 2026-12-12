@@ -58,10 +58,10 @@ console.log('Spell greenlight: real level-5 campaign casters execute native comp
  for(const [name,id,rank,level,formula,route] of [
   ['Daze','spells:4gBIw4IDrSfFHik4',0,5,'2d6','compiled-effect'],
   ['Electric Arc','spells:kBhaPuzLUSwS6vVf',0,5,'4d4','compiled-effect'],
-  ['Frostbite','spells:IxhGEKl63R4QBvkj',0,3,'3d4','direct-save'],
-  ['Frostbite','spells:IxhGEKl63R4QBvkj',0,5,'4d4','direct-save'],
-  ['Chilling Spray','spells:8TQiFzGf4feoHeH0',2,3,'4d4','area-save'],
-  ['Chilling Spray','spells:8TQiFzGf4feoHeH0',3,5,'6d4','area-save'],
+  ['Frostbite','spells:IxhGEKl63R4QBvkj',0,3,'3d4','compiled-effect'],
+  ['Frostbite','spells:IxhGEKl63R4QBvkj',0,5,'4d4','compiled-effect'],
+  ['Chilling Spray','spells:8TQiFzGf4feoHeH0',2,3,'4d4','compiled-effect'],
+  ['Chilling Spray','spells:8TQiFzGf4feoHeH0',3,5,'6d4','compiled-effect'],
  ] as const){
   const spell=resolveSpellEntry(name,rank,'arcane',level);
   assert.equal(spell.damageFormula,formula,name);

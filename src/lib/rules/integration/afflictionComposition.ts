@@ -152,7 +152,7 @@ export function planAfflictionBoundary(review:ReviewedAffliction,command:Afflict
 export type AfflictionStageOperation=
  | {effectId:string;kind:'damage';formula:string;damageType:'poison'}
  | {effectId:string;kind:'condition';conditionId:string;name:'Clumsy'|'Enfeebled'|'Stupefied'|'Slowed'|'Sickened';value:number}
- | {effectId:string;kind:'condition';conditionId:string;name:'Unconscious'|'Paralyzed';value?:never}
+ | {effectId:string;kind:'condition';conditionId:string;name:'Unconscious'|'Paralyzed'|'Off-Guard'|'Fatigued';value?:never}
  | {effectId:string;kind:'death'};
 export interface ReviewedAfflictionOperations extends ReviewedAffliction {
  readonly operations:readonly AfflictionStageOperation[];
@@ -165,7 +165,7 @@ export function bindAfflictionStageOperations(review:ReviewedAfflictionOperation
  for(const e of review.effects){
   const o=byId.get(e.effectId);
   if(!o||o.kind==='damage'&&(e.lifetime!=='instant'||o.damageType!=='poison'||!isReviewedAmountFormula(o.formula))||
-    o.kind==='condition'&&(!['stage-bound','affliction-bound'].includes(e.lifetime)||!id(o.conditionId)||!['Clumsy','Enfeebled','Stupefied','Slowed','Sickened','Unconscious','Paralyzed'].includes(o.name)||(['Unconscious','Paralyzed'].includes(o.name)?o.value!==undefined:!validSpellOutcomeCondition({name:o.name,value:o.value})))||
+    o.kind==='condition'&&(!['stage-bound','affliction-bound'].includes(e.lifetime)||!id(o.conditionId)||!['Clumsy','Enfeebled','Stupefied','Slowed','Sickened','Unconscious','Paralyzed','Off-Guard','Fatigued'].includes(o.name)||(['Unconscious','Paralyzed','Off-Guard','Fatigued'].includes(o.name)?o.value!==undefined:!validSpellOutcomeCondition({name:o.name,value:o.value})))||
     o.kind==='death'&&(e.lifetime!=='instant'||!review.definition.stages.some(s=>s.terminal&&s.effectIds.includes(e.effectId))||review.definition.stages.some(s=>!s.terminal&&s.effectIds.includes(e.effectId)))||
     !['damage','condition','death'].includes(o.kind))throw Error('Unsupported affliction operation binding');
  }

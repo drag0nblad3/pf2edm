@@ -1,5 +1,6 @@
 import type {CharacterSheet} from '../../../types/pf2e';
 import {buildCharacterSheetFromDraft,type CharacterBuilderDraft} from '../../pf2eBuilderData';
+import {buildCreationRecordFromDraft,buildInitialLevelHistoryFromDraft} from '../../characterBuildRecord';
 import {ensurePreparedSlots} from '../../spellcasting';
 import {buildReviewedGeneralCharacter} from './reviewedGeneralAcquisition';
 import type {ReviewedFeatSource} from './persistedFeatSources';
@@ -47,10 +48,10 @@ function expectedRequest(sheet:CharacterSheet,pick:RestrictedSpellSelection):Res
  * A recommended school name, a matching source record, or a saved stamp
  * is never sufficient. No production UI invokes this candidate yet. */
 export function buildReviewedRestrictedSpellCharacter(draft:CharacterBuilderDraft,pick:RestrictedSpellSelection,
- review:RestrictedSpellReviewPort){
+ review:RestrictedSpellReviewPort,identity?:{id:string;createdAt:string}){
  // Do not bypass explicitly selected general feats in the standalone route.
  if(draft.reviewedGeneralChoices?.length)return {ok:false as const,reason:'combined-general-acquisition-required'};
- return bindNewRestrictedSpellCharacter(buildCharacterSheetFromDraft(draft),draft,pick,review);
+ return bindNewRestrictedSpellCharacter(buildCharacterSheetFromDraft(draft,undefined,undefined,identity),draft,pick,review);
 }
 function bindNewRestrictedSpellCharacter(sheet:CharacterSheet,draft:CharacterBuilderDraft,pick:RestrictedSpellSelection,
  review:RestrictedSpellReviewPort){
@@ -85,7 +86,8 @@ function bindNewRestrictedSpellCharacter(sheet:CharacterSheet,draft:CharacterBui
  if(!withDeity)return fail('invalid-cleric-deity-benefits');
  const completed=request.kind==='font'?bindNativeClericDomain(withDeity,request.deityId,draft.clericDomain):withDeity;
  if(!completed)return fail('invalid-cleric-domain-selection');
- return {ok:true as const,sheet:completed,approval:{...request}};
+ const recorded={...completed,creationRecord:buildCreationRecordFromDraft(draft,completed),levelHistory:buildInitialLevelHistoryFromDraft(draft,completed)};
+ return {ok:true as const,sheet:recorded,approval:{...request}};
 }
 /** Compose the two native creation adapters without materializing a second
  * character or accepting an externally supplied sheet. Both independent

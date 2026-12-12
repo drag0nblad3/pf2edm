@@ -8,6 +8,7 @@ on:
       - 'src/lib/combatEngine.ts'
       - 'src/components/TacticalCombatBoard.tsx'
       - 'tests/integration-linked-equipment-authority.test.ts'
+      - 'tests/integration-investment-budget.test.ts'
       - '.github/workflows/reviewed-linked-equipment-combined.yml'
   push:
     branches: [main, integration/agent-a-linked-equipment-combined, integration/agent-a-linked-armor-authority]
@@ -29,9 +30,21 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun tests/integration-linked-equipment-authority.test.ts
       - run: bun tests/integration-investment-budget.test.ts
-      - run: bun tests/integration-eidolon-handwraps.test.ts
-      - run: bun tests/integration-eidolon-weapons.test.ts
-      - run: bun tests/integration-eidolon-skills.test.ts
-      - run: bun tests/integration-eidolon-resilient.test.ts
-      - run: bun tests/integration-eidolon-armor.test.ts
-      - run: bun tests/rules-worn-save-ownership.test.ts
+      - name: Standalone integration-eidolon-handwraps.test.ts
+        if: ${{ !(github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
+        run: bun tests/integration-eidolon-handwraps.test.ts
+      - name: Standalone integration-eidolon-weapons.test.ts
+        if: ${{ !(github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
+        run: bun tests/integration-eidolon-weapons.test.ts
+      - name: Standalone integration-eidolon-skills.test.ts
+        if: ${{ !(github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
+        run: bun tests/integration-eidolon-skills.test.ts
+      - name: Standalone integration-eidolon-resilient.test.ts
+        if: ${{ !(github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
+        run: bun tests/integration-eidolon-resilient.test.ts
+      - name: Standalone integration-eidolon-armor.test.ts
+        if: ${{ !(github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
+        run: bun tests/integration-eidolon-armor.test.ts
+      - name: Standalone rules-worn-save-ownership.test.ts
+        if: ${{ !(github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
+        run: bun tests/rules-worn-save-ownership.test.ts

@@ -1,0 +1,164 @@
+import assert from 'node:assert/strict';
+import catalog from '../src/data/compendium/ancestry-fixed-lore-grants.json';
+import {classifyImportedFeat} from '../src/lib/compendium/characterRules';
+import {ancestryLoreGrants,ancestryTrainingPlan,mergeAncestryLores,ownedFixedAncestryLore} from '../src/lib/ancestryFeatEffects';
+import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
+import {BUILDER_ANCESTRIES} from '../src/data/characterBuilder/ancestries';
+import type {SkillKey} from '../src/types/pf2e';
+
+for(const row of catalog.records){
+ const feat={...classifyImportedFeat(row.feat,'Ancestry',1),slot:'Ancestry Feat 1'};
+ assert.equal(feat.publishedFeatSourceId,row.sourceId,row.feat+' pinned builder identity');
+ const owned=ownedFixedAncestryLore([feat],1);
+ assert.equal(owned.length,1,row.feat+' fixed grant');
+ const skills=row.skills as SkillKey[];
+ const training=ancestryTrainingPlan([skills[0]],[],[feat]);
+ assert.ok(skills.every(skill=>training.locked.has(skill)),row.feat+' skill training');
+ assert.equal(training.replacements,1,row.feat+' duplicate replacement');
+ const initial=ancestryLoreGrants([feat],1,2).find(l=>l.name===row.name)!;
+ assert.equal(initial.profRank,2,row.feat+' trained Lore');
+ const advanced=mergeAncestryLores([initial],[feat],7,2).find(l=>l.name===row.name)!;
+ assert.equal(advanced.profRank,row.additional?6:2,row.feat+' correct Lore progression');
+ const existing=mergeAncestryLores([{name:row.name,profRank:8,modifier:17}],[feat],7,2);
+ assert.equal(existing.length,1);
+ assert.equal(existing[0].profRank,8);
+ assert.equal(ownedFixedAncestryLore([{...feat,publishedFeatSourceId:undefined}],1).length,0);
+ assert.equal(ownedFixedAncestryLore([{...feat,slot:undefined}],1).length,0);
+ assert.equal(ownedFixedAncestryLore([{...feat,level:5}],1).length,0);
+ assert.equal(ownedFixedAncestryLore([feat,feat],1).length,1);
+}
+for(const ancestryName of ['Tengu','Android']){
+ const ancestry=BUILDER_ANCESTRIES.find(a=>a.name===ancestryName)!;
+ assert.ok(ancestry?.heritages.length,ancestryName+' builder availability');
+ const row=catalog.records.find(r=>r.feat===ancestryName+' Lore')!;
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName,
+   heritageName:ancestry.heritages[0].name,selectedFeats:[row.feat],attachCompanion:false});
+ assert.ok(sheet.feats.some(f=>f.publishedFeatSourceId===row.sourceId&&f.slot));
+ assert.ok((row.skills as SkillKey[]).every(s=>sheet.skills[s].profRank>=2));
+ assert.equal(sheet.lores.find(l=>l.name===row.name)?.profRank,2);
+ assert.equal(sheet.feats.some(f=>f.name==='Additional Lore'&&f.extra===row.name&&f.slot===row.feat+' grant'),row.additional);
+}
+console.log('Fixed ancestry Lore: exact source acquisition, two skills, duplicate replacement, Lore rank and native builder examples passed');
+
+import strikes from '../src/data/compendium/ancestry-fixed-strikes.json';
+import {ancestryFeatWeapons} from '../src/lib/ancestryFeatEffects';
+const mods={str:2,dex:3,con:1,int:0,wis:0,cha:0};
+for(const row of strikes.records){
+ const feat={...classifyImportedFeat(row.feat,'Ancestry',1),slot:'Ancestry Feat 1'};
+ assert.equal(feat.publishedFeatSourceId,row.sourceId);
+ const weapons=ancestryFeatWeapons([feat,feat],1,mods,2,0);
+ assert.equal(weapons.length,1,row.feat+' unique natural weapon');
+ const attack=weapons[0];
+ assert.equal(attack.damageDie,row.strike.die);
+ assert.equal(attack.damageType,row.strike.type);
+ assert.equal(attack.group,row.strike.group);
+ assert.equal(attack.weaponCategory,'unarmed');
+ assert.deepEqual(attack.traits,row.strike.traits);
+ assert.equal(attack.attackBonus,row.strike.traits.includes('finesse')?6:5);
+ assert.equal(attack.damageBonus,2);
+ assert.equal(ancestryFeatWeapons([{...feat,publishedFeatSourceId:undefined}],1,mods,2,0).length,0);
+}
+const kitsune=BUILDER_ANCESTRIES.find(a=>a.name==='Kitsune')!;
+assert.ok(kitsune?.heritages.length);
+const clawSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Kitsune',
+ heritageName:kitsune.heritages[0].name,selectedFeats:['Retractable Claws'],attachCompanion:false});
+assert.ok(clawSheet.weapons.some(w=>w.id==='ancestry-feat-J7BtszszVxpETMD7'&&w.damageDie===4&&w.traits.includes('agile')));
+console.log('Fixed ancestry natural weapon grants use native character weapon construction');
+
+import {fixedAncestryCantrips,chosenAncestryCantrips,ancestryFeatInnateCasters,ancestryFeatCantripOptions} from '../src/lib/ancestryFeatMagic';
+const casters=(feats:Parameters<typeof ancestryFeatInnateCasters>[0],choices:Parameters<typeof ancestryFeatInnateCasters>[3],level=1)=>ancestryFeatInnateCasters(feats,'','',choices,undefined,level,2,2);
+for(const row of fixedAncestryCantrips){
+ const feat={...classifyImportedFeat(row.feat,'Ancestry',1),slot:'Ancestry Feat 1'};
+ assert.equal(feat.publishedFeatSourceId,row.sourceId,row.feat+' pinned source');
+ const profile=casters([feat,feat],undefined)[0];
+ assert.equal(casters([feat,feat],undefined).length,1);
+ assert.equal(profile.tradition,row.tradition);
+ assert.equal(profile.castingType,'innate');
+ assert.equal(profile.attackBonus,5);
+ assert.equal(profile.spellDC,15);
+ assert.equal(profile.spells[0].name,row.spell);
+ assert.equal(profile.spells[0].isCantrip,true);
+ assert.equal(profile.spells[0].isInnate,true);
+ assert.deepEqual(profile.slotsMax,{});
+ assert.equal(casters([{...feat,publishedFeatSourceId:undefined}],undefined).length,0);
+ assert.equal(casters([{...feat,slot:undefined}],undefined).length,0);
+ assert.equal(casters([feat],undefined,3)[0].spellDC,17);
+}
+for(const row of chosenAncestryCantrips){
+ const feat={...classifyImportedFeat(row.feat,'Ancestry',1),slot:'Ancestry Feat 1'};
+ assert.equal(feat.publishedFeatSourceId,row.sourceId,row.feat+' pinned source');
+ const options=ancestryFeatCantripOptions(row.feat,'','');
+ assert.ok(options.length,row.feat+' eligible choices');
+ if('options' in row)assert.ok(options.every(s=>row.options.some(n=>n===s.n)));
+ const pick=options[0].n;
+ assert.equal(casters([feat],undefined).length,0);
+ assert.equal(casters([feat],{[row.feat]:'not a spell'}).length,0);
+ const profile=casters([feat],{[row.feat]:pick})[0];
+ assert.equal(profile.tradition,row.tradition);
+ assert.equal(profile.spells[0].name,pick);
+ assert.equal(profile.spells[0].isInnate,true);
+ assert.equal(profile.spells[0].isCantrip,true);
+ assert.equal(casters([{...feat,publishedFeatSourceId:undefined}],{[row.feat]:pick}).length,0);
+}
+const tengu=BUILDER_ANCESTRIES.find(a=>a.name==='Tengu')!;
+const stormSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Tengu',
+ heritageName:tengu.heritages[0].name,selectedFeats:["Storm's Lash"],attachCompanion:false});
+assert.ok(stormSheet.spellcasters.some(c=>c.name==="Storm's Lash (Innate)"&&c.spells.some(s=>s.name==='Electric Arc'&&s.isInnate&&s.isCantrip)));
+const anadi=BUILDER_ANCESTRIES.find(a=>a.name==='Anadi')!;
+assert.ok(anadi?.heritages.length);
+const studiousSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Anadi',
+ heritageName:anadi.heritages[0].name,selectedFeats:['Studious Magic'],ancestryMagicChoices:{'Studious Magic':'Shield'},attachCompanion:false});
+assert.ok(studiousSheet.spellcasters.some(c=>c.name==='Studious Magic (Innate)'&&c.spells.some(s=>s.name==='Shield'&&s.isCantrip)));
+console.log('Fixed and chosen ancestry innate cantrips use ordinary builder acquisition and spell profiles');
+
+import {fixedAncestrySkillGrants} from '../src/lib/ancestryAcquisition';
+import {ancestryFeatBonusGrants} from '../src/lib/ancestryFeatEffects';
+for(const row of fixedAncestrySkillGrants){
+ const feat={...classifyImportedFeat(row.feat,'Ancestry',1),slot:'Ancestry Feat 1'};
+ assert.equal(feat.publishedFeatSourceId,row.sourceId,row.feat+' pinned source');
+ const training=ancestryTrainingPlan([],[],[feat,feat]);
+ assert.ok(training.locked.has(row.skill));
+ assert.equal(training.replacements,0);
+ assert.equal(ancestryTrainingPlan([row.skill],[],[feat]).replacements,1);
+ assert.deepEqual(ancestryFeatBonusGrants([feat,feat]),[{name:row.grant,category:'Skill',sourceFeat:row.feat}]);
+ assert.equal(ancestryFeatBonusGrants([{...feat,publishedFeatSourceId:undefined}]).length,0);
+ assert.equal(ancestryFeatBonusGrants([{...feat,slot:undefined}]).length,0);
+}
+const jotunborn=BUILDER_ANCESTRIES.find(a=>a.name==='Jotunborn')!;
+assert.ok(jotunborn?.heritages.length);
+const grappler=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Jotunborn',
+ heritageName:jotunborn.heritages[0].name,selectedFeats:['Jotunborn Grappler'],attachCompanion:false});
+assert.ok(grappler.skills.athletics.profRank>=2);
+assert.ok(grappler.feats.some(f=>f.name==='Titan Wrestler'&&f.slot==='Jotunborn Grappler grant'));
+console.log('Fixed skill training and bonus feats use source-owned native builder grants');
+
+import {fixedWeaponFamiliarity,fixedAncestryWeaponTraining,fixedAncestryWeaponCritical} from '../src/lib/ancestryWeaponFamiliarity';
+import {nativeAncestryWeaponRank} from '../src/lib/ancestryFeatEffects';
+import {lookupEquipment,searchEquipment} from '../src/lib/equipmentCompendium';
+import {criticalSpecializationActive} from '../src/lib/rules/integration/criticalSpecialization';
+import type {Combatant,WeaponAttack,WeaponGroup} from '../src/types/pf2e';
+const samples=['Flail','Greataxe','Longsword','Trident','Trident','Shortbow','Lance','Greataxe','Capturing Spetum','Fighting Fan','Trident','Bo Staff','Glaive','Kukri','Longsword','Falchion'];
+for(const [i,row] of fixedWeaponFamiliarity.entries()){
+ const feat={...classifyImportedFeat(row.feat,'Ancestry',1),slot:'Ancestry Feat 1'};
+ assert.equal(feat.publishedFeatSourceId,row.sourceId,row.feat+' pinned identity');
+ const equipment=searchEquipment({type:'weapon',query:samples[i],maxLevel:0}).find(e=>e.n===samples[i]&&e.rm);
+ assert.ok(equipment,row.feat+' published weapon');
+ const weapon={name:equipment.n,category:equipment.category as 'martial'|'advanced',group:equipment.group as WeaponGroup,traits:equipment.t,equipmentSourceId:equipment.id};
+ const expectedCategory=row.trainedOnly?weapon.category:weapon.category==='advanced'?'martial':'simple';
+ const owner={level:1,feats:[feat]};
+ assert.deepEqual(fixedAncestryWeaponTraining(owner,weapon),{category:expectedCategory,rankFloor:row.trainedOnly?2:0},row.feat);
+ assert.equal(fixedAncestryWeaponTraining({level:1,feats:[{...feat,publishedFeatSourceId:undefined}]},weapon).rankFloor,0);
+ assert.equal(fixedAncestryWeaponTraining({level:1,feats:[{...feat,slot:undefined}]},weapon).category,weapon.category);
+ assert.equal(fixedAncestryWeaponTraining(owner,{...weapon,equipmentSourceId:'forged'}).category,weapon.category);
+ if(weapon.category==='martial')assert.ok(nativeAncestryWeaponRank('Wizard',1,weapon,[feat])>=2,row.feat+' native rank');
+ const strike={name:weapon.name,group:weapon.group,weaponCategory:weapon.category,equipmentSourceId:equipment.id} as WeaponAttack;
+ const actor={side:'pc',level:5,feats:[feat]} as Combatant;
+ assert.equal(fixedAncestryWeaponCritical(actor,strike),!!row.critical,row.feat+' level five grant');
+ assert.equal(criticalSpecializationActive(actor,strike),!!row.critical);
+ assert.equal(fixedAncestryWeaponCritical({...actor,level:4},strike),false);
+ assert.equal(fixedAncestryWeaponCritical({...actor,side:'enemy'},strike),false);
+}
+const unrelated=lookupEquipment('equipment:LJdbVTOZog39EEbi')!;
+const minotaurFeat={...classifyImportedFeat('Minotaur Weapon Familiarity','Ancestry',1),slot:'Ancestry Feat 1'};
+assert.equal(fixedAncestryWeaponTraining({level:1,feats:[minotaurFeat]},{name:unrelated.n,category:'martial',group:'sword',equipmentSourceId:unrelated.id}).category,'martial');
+console.log('Pinned ancestry weapon training, level-five critical membership and unowned rejection passed');

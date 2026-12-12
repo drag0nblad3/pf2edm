@@ -27,7 +27,7 @@ export function probePartyItemActivations(sheet:CharacterSheet,arena:CombatEncou
   // Without investment the same item must offer no activation.
   if(review.invested&&!item.invested){
    const plain=initializeCombatants([sheet],arena,[]).find(c=>c.side==='pc'&&c.sourceCharacterId===sheet.id);
-   if(plain?.carriedItems?.some(i=>i.spellActivation))issues.push('probe:item-activation-without-investment');
+   if(plain?.carriedItems?.some(i=>i.id===item.id&&i.spellActivation?.equipmentId===review.equipmentId))issues.push('probe:item-activation-without-investment');
   }
   const casts=probeCasterSpells(actor).filter(p=>p.kind==='item'&&p.key==='item:'+item.id);
   if(casts.length!==1){issues.push('probe:item-activation-option-unavailable');continue;}
