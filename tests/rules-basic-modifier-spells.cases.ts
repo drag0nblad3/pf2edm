@@ -8,7 +8,7 @@ import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombat
 import {compiledEffectSpellRequest,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
 import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
-import {heightenSpell,refreshPublishedRanked} from '../src/lib/rules/spellcasting/preparation';
+import {heightenSpell,refreshPublishedRanked,refreshCantrip} from '../src/lib/rules/spellcasting/preparation';
 import {hero,encounter,tileMap} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 
 for(const [name,rank,tradition,selector,bonus,rounds] of [
@@ -66,6 +66,9 @@ for(const [level,rounds] of [[1,10],[3,100]] as const){
  assert.equal(spell.rank,0);
  assert.equal(spell.isCantrip,true);
  assert.equal(spell.manualOnly,false);
+ const old={...spell,rankProfiles:undefined,compiledEffect:undefined,manualOnly:true};
+ assert.equal(refreshCantrip(old,level).manualOnly,false);
+ assert.equal(refreshCantrip({...old,ruleStatus:'custom'},level).manualOnly,true);
  assert.equal(spell.compiledEffect?.duration.kind==='origin-start-or-elapsed'&&spell.compiledEffect.duration.rounds,rounds);
  const sc:SpellcasterProfile={name:'Test',tradition:'arcane',castingType:'spontaneous',ability:'wis',attackBonus:10,spellDC:20,slotsMax:{1:1},slotsUsed:{},spells:[spell]};
  const caster:Combatant={...hero,level,spellcasters:[sc],conditions:[],reactionAvailable:false};
