@@ -74,6 +74,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     if(ordinaryAthleticsIds.includes(d.id)){
       facts['athletics.assured']=r.choices?.assured===true;
       if(r.choices?.weaponId!==undefined)facts['athletics.weaponId']=r.choices.weaponId;
+       if(r.choices?.crush!==undefined)facts['athletics.crush']=r.choices.crush;
       facts['trait.attackLocked']=!!actorFor(state,r.actorId)?.finisherUsed;
       facts['trait.affectedByMAP']=true;
       facts['trait.onOwnTurn']=state.some(c=>c.id===r.actorId&&actsOnOwnerTurn(c,geometry?.strike?.turnOwnerId));

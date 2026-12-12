@@ -22,6 +22,7 @@ const grants:readonly Grant[]=[
  {className:'Bard',featId:'feats:eUXgY8W3fShlW7pd',name:'Uplifting Overture',level:2,spellId:'spells:f0Z5mqGA6Yu79B8x',cantrip:true,muse:'maestro muse'},
  {className:'Bard',featId:'feats:B0T6p3kcrOfSvLqQ',name:'Triple Time',level:4,spellId:'spells:c8R2fpk88fBwJ1ie',cantrip:true},
  {className:'Bard',featId:'feats:sahJHnojXO9eEXVE',name:'Rallying Anthem',level:4,spellId:'spells:bH0kPuf7UKxRvi2P',cantrip:true},
+ {className:'Champion',featId:'feats:TNpoEG0cUEAuSju7',name:'Sun Blade',level:4,spellId:'spells:pMTltbI3S3UIuFaR'},
  {className:'Champion',featId:'feats:jQ8JntOdBFHPw5S4',name:'Light of Revelation',level:4,spellId:'spells:ou56ShiFH7GWF8hX'},
  {className:'Ranger',featId:'feats:FhxkU6OftQeecpQW',name:'Heal Companion',level:1,spellId:'spells:KIV2LqzS5KtqOItV',needs:'companion'},
  {className:'Ranger',featId:'feats:y8VecqdECqyH1h6o',name:'Magic Hide',level:2,spellId:'spells:u2uSeH6YSbK1ajTy',needs:'warden'},
