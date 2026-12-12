@@ -1,3 +1,4 @@
+import {applyOwnedDedicationSkillFloors} from './ownedDedicationSkillFloors';
 import {applyArchetypeGraveGrant,isArchetypeGraveGrant} from './rules/spellcasting/archetypeGraveGrants';
 import {applyChosenArchetypeFocusGrant,isChosenArchetypeFocusGrant} from './rules/spellcasting/archetypeChosenFocus';
 import {reviewedCastingDedication} from './rules/spellcasting/archetypeDedicationAcquisition';
@@ -39,28 +40,7 @@ function fixedSkillDedication(feat:CompendiumFeat){
  return def&&feat.sourceId==='feats:'+def.foundryId&&!isDniFeat(feat.n,feat.sourceId)&&def.skills?.length&&def.skills.every(g=>g.kind==='expert')&&
  !def.option&&(!def.manual?.length||reviewedRecoveryDedication(feat))&&!def.armor&&!def.martialWeapons&&!def.unarmedTrained&&!def.familiarity&&!def.fistD6&&!def.lethalUnarmed&&!def.grants?.length&&!def.grantsIfOwned?.length&&!def.bonusSkillFeat&&!def.focusSpells&&!def.classDC&&!def.spellcasting&&!def.companion&&!def.languages?.length&&!def.lores?.length?def:undefined;
 }
-export function applyOwnedDedicationSkillFloors(pc:CharacterSheet):CharacterSheet{
- const skills={...pc.skills};let changed=false;
- for(const feat of pc.feats){
-  if(feat.category!=='Archetype'||!feat.slot||!Number.isSafeInteger(feat.level)||feat.level>pc.level)continue;
-  const def=findDedication(feat.name);
-  if(!def||feat.level<def.level||def.className?.toLowerCase()===pc.className.toLowerCase())continue;
-  const sourceId='feats:'+def.foundryId;
-  const ownsSource=(row:ImportedFeat)=>row.name===def.name&&row.category==='Archetype'&&!!row.slot&&
-   Number.isSafeInteger(row.level)&&row.level>=def.level&&row.level<=pc.level&&
-   (row.sourceLink?row.sourceLink.documentId===sourceId&&row.sourceLink.revision===featLinks.revision&&(!row.publishedFeatSourceId||row.publishedFeatSourceId===sourceId):row.publishedFeatSourceId===sourceId);
-  if(!ownsSource(feat)||isDniFeat(def.name,sourceId)||pc.feats.filter(ownsSource).length!==1)continue;
-  if(reviewedRecoveryDedication({n:feat.name,sourceId})&&!ownsMedicDedication(pc))continue;
-  for(const g of def.skills??[]){
-   if(g.kind!=='expert')continue;
-   const current=skills[g.skill];if(!current)continue;
-   const rank=(g.legendaryAt&&pc.level>=g.legendaryAt?8:g.masterAt&&pc.level>=g.masterAt?6:4) as ProficiencyRank;
-   if(current.profRank>=rank)continue;
-   skills[g.skill]={...current,profRank:rank,modifier:current.modifier+rank-current.profRank+(current.profRank===0?pc.level:0)};changed=true;
-  }
- }
- return changed?{...pc,skills}:pc;
-}
+export {applyOwnedDedicationSkillFloors} from './ownedDedicationSkillFloors';
 export interface AdvancementFeatCandidate {
   feat:CompendiumFeat;
   status:'eligible'|'choice-required'|'access-required'|'prerequisite-unresolved'|'identity-unresolved';
