@@ -286,3 +286,12 @@ assert.equal(longJumpDC({...flairAthlete,skillRanks:{athletics:2}}),15);
 assert.equal(classFeatSaveModifiers(passiveOwner('Bard','Well-Versed',1),['sonic'])[0]?.value,1);
 assert.equal(classFeatSaveModifiers(passiveOwner('Druid','Fire Resistance',4),['fire'])[0]?.value,1);
 assert.equal(classFeatSaveModifiers(passiveOwner('Alchemist','Poison Resistance',2),['poison'])[0]?.value,1);
+
+// Resistance is resolved from the same acquired feat on a legacy campaign sheet.
+import {inheritedResistance} from '../src/lib/rules/imports/inheritedResistance';
+import {druidPoisonResistance} from '../src/lib/playerRules';
+assert.equal(druidPoisonResistance(passiveOwner('Alchemist','Poison Resistance',4)),2);
+assert.equal(druidPoisonResistance(passiveOwner('Druid','Poison Resistance',2)),1);
+assert.equal(inheritedResistance(passiveOwner('Druid','Fire Resistance',4),'feats:qbH9ns3HMYBxIvEQ'),2);
+assert.equal(inheritedResistance(passiveOwner('Psychic','Mental Buffer',3),'feats:UtRW3hYBTFG8HQLh'),1);
+assert.equal(druidPoisonResistance(passiveOwner('Fighter','Poison Resistance',4)),0);
