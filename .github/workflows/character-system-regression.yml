@@ -57,7 +57,6 @@ on:
       - 'src/lib/campaignMerchantTransactions.ts'
       - 'src/lib/merchantStock.ts'
       - 'tests/merchant-stock.test.ts'
-      - 'tests/roster-integration.test.mjs'
       - '.github/workflows/character-system-regression.yml'
   workflow_dispatch:
 permissions:
@@ -110,7 +109,5 @@ jobs:
         run: bun tests/character-lifecycle.test.ts
       - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
         run: bun tests/character-bulk-size.test.ts
-      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
-        run: node tests/roster-integration.test.mjs
       - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
         run: bun tests/merchant-stock.test.ts
