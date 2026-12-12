@@ -204,6 +204,17 @@ export default function App() {
     }));
   };
 
+  const handleSetAmmunitionTracking = (campaignId: string, enabled: boolean) => {
+    setStore((prev) => ({
+      ...prev,
+      campaigns: prev.campaigns.map((slot) =>
+        slot.id === campaignId
+          ? { ...slot, variantRules: { ...(slot.variantRules ?? {}), ammunitionTracking: enabled } }
+          : slot
+      ),
+    }));
+  };
+
   const handleDeleteCampaignSlot = (campaignId: string) => {
     clearCampaignScopedSessionStorage(campaignId,campaignStorage);
     setStore((prev) => {
@@ -665,6 +676,7 @@ export default function App() {
               onCreateCampaignSlot={handleCreateCampaignSlot}
               onRenameCampaignSlot={handleRenameCampaignSlot}
               onSetFreeArchetype={handleSetFreeArchetype}
+              onSetAmmunitionTracking={handleSetAmmunitionTracking}
               onDeleteCampaignSlot={handleDeleteCampaignSlot}
               onStartSession={handleStartSession}
               onContinueToNextSession={handleContinueToNextSession}

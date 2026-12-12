@@ -17,7 +17,7 @@ import { buildCharacterInspect } from './InspectOverlay';
 import type { CampaignHubViewContext, NewCampaignSlotOptions } from './CampaignHub';
 
 export function CampaignHubLibrary({context}: {context:CampaignHubViewContext}) {
-  const { campaign, allCampaigns, onSelectCampaignSlot, onRenameCampaignSlot, onSetFreeArchetype, onDeleteCampaignSlot, onStartSession, onGoToRoster, showNewSlotCreator, setShowNewSlotCreator, newPartyName, setNewPartyName, newDefinitionId, setNewDefinitionId, newPartyMode, setNewPartyMode, selectedIconicIds, setSelectedIconicIds, includeReserveIconics, setIncludeReserveIconics, newFreeArchetype, setNewFreeArchetype, editingSlotId, setEditingSlotId, editingSlotName, setEditingSlotName, confirmDeleteSlotId, setConfirmDeleteSlotId, iconicPregens, campaignLibrary, openNewPlaythrough, longPressProps, treasuryGp, handleToggleIconicPick, handlePickRandomFour, handleCreateSlotSubmit } = context;
+  const { campaign, allCampaigns, onSelectCampaignSlot, onRenameCampaignSlot, onSetFreeArchetype, onSetAmmunitionTracking, onDeleteCampaignSlot, onStartSession, onGoToRoster, showNewSlotCreator, setShowNewSlotCreator, newPartyName, setNewPartyName, newDefinitionId, setNewDefinitionId, newPartyMode, setNewPartyMode, selectedIconicIds, setSelectedIconicIds, includeReserveIconics, setIncludeReserveIconics, newFreeArchetype, setNewFreeArchetype, editingSlotId, setEditingSlotId, editingSlotName, setEditingSlotName, confirmDeleteSlotId, setConfirmDeleteSlotId, iconicPregens, campaignLibrary, openNewPlaythrough, longPressProps, treasuryGp, handleToggleIconicPick, handlePickRandomFour, handleCreateSlotSubmit } = context;
   return (<>
       {/* ==================== FRONT-PAGE CAMPAIGN SAVE SLOTS ==================== */}
       <section className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 md:p-4 space-y-3">
@@ -386,6 +386,25 @@ export function CampaignHubLibrary({context}: {context:CampaignHubViewContext}) 
                           } ${isLoaded && onSetFreeArchetype ? 'cursor-pointer hover:border-[#D4A24C]/80' : 'cursor-default'}`}
                         >
                           Free Archetype: {slot.variantRules?.freeArchetype ? 'On' : 'Off'}
+                        </button>
+                      )}
+                      {(slot.variantRules?.ammunitionTracking || (isLoaded && onSetAmmunitionTracking)) && (
+                        <button
+                          type="button"
+                          disabled={!isLoaded || !onSetAmmunitionTracking}
+                          onClick={() => onSetAmmunitionTracking?.(slot.id, !slot.variantRules?.ammunitionTracking)}
+                          title={
+                            slot.variantRules?.ammunitionTracking
+                              ? 'Ranged Strikes spend carried arrows, bolts and sling bullets'
+                              : 'Player ammunition is always sufficient and never spent'
+                          }
+                          className={`mt-1 ml-1 inline-flex items-center px-2 py-0.5 rounded-full border text-[10px] font-medium ${
+                            slot.variantRules?.ammunitionTracking
+                              ? 'border-[#D4A24C]/60 bg-[#D4A24C]/15 text-[#E5B85C]'
+                              : 'border-white/15 text-[#6B7280]'
+                          } ${isLoaded && onSetAmmunitionTracking ? 'cursor-pointer hover:border-[#D4A24C]/80' : 'cursor-default'}`}
+                        >
+                          Ammo Tracking: {slot.variantRules?.ammunitionTracking ? 'On' : 'Off'}
                         </button>
                       )}
                     </div>
