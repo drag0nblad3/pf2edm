@@ -68,14 +68,15 @@ console.log('Fixed ancestry natural weapon grants use native character weapon co
 import {fixedAncestryCantrips,chosenAncestryCantrips,ancestryFeatInnateCasters,ancestryFeatCantripOptions} from '../src/lib/ancestryFeatMagic';
 const casters=(feats:Parameters<typeof ancestryFeatInnateCasters>[0],choices:Parameters<typeof ancestryFeatInnateCasters>[3],level=1)=>ancestryFeatInnateCasters(feats,'','',choices,undefined,level,2,2);
 for(const row of fixedAncestryCantrips){
- const feat={...classifyImportedFeat(row.feat,'Ancestry',1),slot:'Ancestry Feat 1'};
+ const level=row.feat==="Shoki's Argument"?5:1;
+ const feat={...classifyImportedFeat(row.feat,'Ancestry',level),slot:'Ancestry Feat '+level};
  assert.equal(feat.publishedFeatSourceId,row.sourceId,row.feat+' pinned source');
- const profile=casters([feat,feat],undefined)[0];
- assert.equal(casters([feat,feat],undefined).length,1);
+ const profile=casters([feat,feat],undefined,level)[0];
+ assert.equal(casters([feat,feat],undefined,level).length,1);
  assert.equal(profile.tradition,row.tradition);
  assert.equal(profile.castingType,'innate');
- assert.equal(profile.attackBonus,5);
- assert.equal(profile.spellDC,15);
+ assert.equal(profile.attackBonus,level+4);
+ assert.equal(profile.spellDC,level+14);
  assert.equal(profile.spells[0].name,row.spell);
  assert.equal(profile.spells[0].isCantrip,true);
  assert.equal(profile.spells[0].isInnate,true);
@@ -192,18 +193,19 @@ console.log('Expanded fixed ancestry bonuses and heritage-dependent natural atta
 import {multiTraditionAncestryCantrips} from '../src/lib/ancestryFeatMagic';
 import {heritageInnateCaster,resolveHeritageMagic} from '../src/lib/ancestryHeritageRules';
 for(const row of multiTraditionAncestryCantrips){
- const feat={...classifyImportedFeat(row.feat,'Ancestry',1),slot:'Ancestry Feat 1'};
+ const level=row.feat==='No Hands, No Problem'?5:1;
+ const feat={...classifyImportedFeat(row.feat,'Ancestry',level),slot:'Ancestry Feat '+level};
  assert.equal(feat.publishedFeatSourceId,row.sourceId);
  const options=ancestryFeatCantripOptions(row.feat,'','');
  assert.ok(row.traditions.every(tr=>options.some(s=>s.tradition===tr)));
- assert.equal(casters([feat],undefined).length,0);
- assert.equal(casters([feat],{[row.feat]:'invalid'}).length,0);
+ assert.equal(casters([feat],undefined,level).length,0);
+ assert.equal(casters([feat],{[row.feat]:'invalid'},level).length,0);
  for(const tr of row.traditions){
   const choice=options.find(s=>s.tradition===tr)!;
-  const profile=casters([feat],{[row.feat]:choice.n})[0];
+  const profile=casters([feat],{[row.feat]:choice.n},level)[0];
   assert.equal(profile.tradition,tr);
   assert.equal(profile.spells[0].name,choice.spellName);
-  assert.equal(casters([{...feat,slot:undefined}],{[row.feat]:choice.n}).length,0);
+  assert.equal(casters([{...feat,slot:undefined}],{[row.feat]:choice.n},level).length,0);
  }
 }
 assert.ok(ancestryFeatCantripOptions('Gremlin Cantrips','','').every(s=>s.dm?.some(d=>d.t!=='healing')));
@@ -307,3 +309,44 @@ for(const [ancestry,feat,id,die,trait] of [
  const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:ancestry,heritageName:entry.heritages[0].name,selectedFeats:[feat],attachCompanion:false});
  assert.equal(sheet.weapons.find(w=>w.id===id)?.damageDie,die);
 }
+
+import {ancestryCriticalPersistent,ancestryStrikeSuppressesSpecialization} from '../src/lib/ancestryRangedStrikes';
+import {rangedStrikeLimitFt} from '../src/lib/rules/combat/weaponRange';
+import {criticalSpecializationSupported} from '../src/lib/rules/integration/criticalSpecialization';
+for(const [name,ancestry,heritage,level,range,type] of [
+ ['Energy Beam','Automaton','Mage Automaton',1,20,'fire'],
+ ['Venom Spit','Nagaji','Hooded Nagaji',5,10,'poison'],
+] as const){
+ const root={...classifyImportedFeat(name,'Ancestry',level),slot:'Ancestry Feat '+level};
+ const [weapon]=ancestryFeatWeapons([root],level,mods,2,0,false,ancestry,heritage);
+ assert.ok(weapon,name);
+ assert.equal(weapon.damageDie,4);
+ assert.equal(weapon.damageBonus,0);
+ assert.equal(weapon.attackAttribute,'dex');
+ assert.equal(weapon.rangeIncrementFt,range);
+ assert.equal(rangedStrikeLimitFt(weapon,range),range*6);
+ const actor={id:'ranged',sourceCharacterId:'ranged',side:'pc',playerAncestry:ancestry,playerHeritage:heritage,level,feats:[root],weapons:[weapon],hasCritSpecialization:true} as unknown as Combatant;
+ assert.deepEqual(ancestryCriticalPersistent(actor,weapon,3),{formula:'3',type});
+ assert.equal(ancestryCriticalPersistent({...actor,feats:[]},weapon,3),undefined);
+ assert.equal(ancestryCriticalPersistent(actor,{...weapon,id:'unrelated'},3),undefined);
+ assert.equal(ancestryStrikeSuppressesSpecialization(actor,weapon),true);
+ assert.equal(criticalSpecializationActive(actor,weapon),false);
+ assert.equal(criticalSpecializationSupported(actor,weapon),true);
+ assert.equal(ancestryFeatWeapons([root],level,mods,2,0,false,'Human','Versatile Human').length,0);
+}
+const sparkRoot={...classifyImportedFeat("Sprite's Spark",'Ancestry',1),slot:'Ancestry Feat 1'};
+for(const [heritage,type] of [['Dijiang','spirit'],['Draxie Sprite','mental'],['Melixie Sprite','poison'],['Nyktera Sprite','sonic'],['Veredram Sprite','piercing'],['Firefly Sprite','fire']] as const){
+ const [weapon]=ancestryFeatWeapons([sparkRoot],1,mods,2,0,false,'Sprite',heritage);
+ assert.equal(weapon.damageType,type);
+ assert.equal(weapon.group,'sling');
+ assert.equal(rangedStrikeLimitFt(weapon,20),20);
+}
+const foxRoot={...classifyImportedFeat('Foxfire','Ancestry',1),slot:'Ancestry Feat 1'};
+assert.equal(ancestryFeatWeapons([foxRoot],1,mods,2,0,false,'Kitsune','Earthly Wilds Kitsune').length,0);
+for(const type of ['fire','electricity'] as const){
+ const [weapon]=ancestryFeatWeapons([foxRoot],1,mods,2,0,false,'Kitsune','Earthly Wilds Kitsune',{foxfireDamage:type});
+ assert.equal(weapon.damageType,type);
+ assert.ok(weapon.traits.includes('magical'));
+ assert.equal(rangedStrikeLimitFt(weapon,20),20);
+}
+assert.equal(ancestryFeatWeapons([foxRoot],1,mods,2,0,false,'Kitsune','Frozen Wind Kitsune')[0]?.damageType,'cold');
