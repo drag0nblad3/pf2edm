@@ -91,6 +91,7 @@ export function mergeAncestryLores(base:readonly {name:string;modifier:number;pr
  * pinned source. All use the existing native builder training/slot contract. */
 const skillGrantRevision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 export const fixedAncestrySkillGrants:readonly {feat:string;sourceId:string;skill:SkillKey;grant:string;extra?:string;secondExtra?:string;replaceDuplicate?:boolean}[]=[
+ {feat:'Expressive Face',sourceId:'feats:EMHqmGu7ySkMrSoI',skill:'diplomacy',grant:'Glad-Hand'},
  {feat:'Miresoul',sourceId:'feats:xruboxaTF6nw8l7M',skill:'acrobatics',grant:'Quick Squeeze'},
  {feat:'Tangle of Limbs',sourceId:'feats:lXa8w9W4BIFkuagU',skill:'athletics',grant:'Titan Wrestler'},
  {feat:'Gemsoul',sourceId:'feats:o6MXyjSgavTzU5AS',skill:'performance',grant:'Impressive Performance'},
@@ -115,6 +116,7 @@ export function ownedFixedAncestrySkillGrants(feats:readonly ImportedFeat[]){
 
 /** Fixed bonus feats that do not confer skill training. */
 export const fixedAncestryBonusGrants:readonly {feat:string;sourceId:string;grant:string;category:'Skill'|'General';extra?:string}[]=[
+ {feat:'Meticulous Restorer',sourceId:'feats:kw1N7RxV1TYywkuV',grant:'Quick Repair',category:'Skill'},
  {feat:'Appraiser’s Eye',sourceId:'feats:NgPNbMSlcuYOXZRW',grant:'Quick Identification',category:'Skill'},
  {"feat":"Covet Hoard","sourceId":"feats:zoZRiXMyAuULzChA","grant":"Hefty Hauler","category":"Skill"},
  {"feat":"Climbing Tail","sourceId":"feats:1XuytsxHDUMgyVH1","grant":"Combat Climber","category":"Skill"},
@@ -128,4 +130,16 @@ export const fixedAncestryBonusGrants:readonly {feat:string;sourceId:string;gran
 ];
 export function ownedFixedAncestryBonusGrants(feats:readonly ImportedFeat[]){
  return fixedAncestryBonusGrants.filter(row=>ownedFixedAncestrySource(feats,20,row,skillGrantRevision)&&!isDniFeat(row.grant));
+}
+
+/** Fixed heritage branches of Morphic Strike. The item and elemental branches
+ * require recorded choices and must not select a damage type by default. */
+export function fixedMorphicStrike(feats:readonly ImportedFeat[],level:number,heritage:string){
+ if(!ownedFixedAncestrySource(feats,level,{feat:'Morphic Strike',sourceId:'feats:6lMKIvO6McMW0FBJ'},skillGrantRevision))return undefined;
+ const rows:Record<string,{id:string;name:string;die:number;type:string;traits:string[];reach?:number}>={
+  'born of animal':{id:'6lMKIvO6McMW0FBJ-claw',name:'Claw',die:6,type:'slashing',traits:['unarmed','agile','finesse']},
+  'born of celestial':{id:'6lMKIvO6McMW0FBJ-spirit-touch',name:'Spirit Touch',die:4,type:'spirit',traits:['unarmed','magical','sanctified','spirit']},
+  'born of vegetation':{id:'6lMKIvO6McMW0FBJ-root',name:'Root',die:6,type:'bludgeoning',traits:['unarmed','reach'],reach:10},
+ };
+ return rows[heritage];
 }
