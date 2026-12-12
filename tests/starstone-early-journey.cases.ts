@@ -30,6 +30,9 @@ import {projectHazardCheckpoint} from '../src/lib/campaigns/hazardCheckpoint';
 import {nooseChoices,planNooseAction,nooseCheckpointIssue} from '../src/lib/campaigns/nooseCampaign';
 import {explorationCheckpointIssue} from '../src/lib/campaigns/explorationAttempts';
 import {newRestClock} from '../src/lib/restTracking';
+import {ensureCharacterInventory} from '../src/lib/inventorySynthesis';
+import {setInventoryItemCarryState} from '../src/lib/inventoryState';
+import {ownedToolkit} from '../src/lib/equipmentToolkits';
 import type {SavedSessionProgress} from '../src/lib/campaigns/sessionProgress';
 
 // One ordinary route through Sessions 0–2 with the actual default roster.
@@ -92,7 +95,10 @@ import type {SavedSessionProgress} from '../src/lib/campaigns/sessionProgress';
    assert.equal(strike.route.result.status,'completed');
    assert.equal(strike.snapshot.state.find(a=>a.id===actor.id)?.actionsRemaining,actor.actionsRemaining-1);
    assert.ok(strike.snapshot.state.find(a=>a.id===target.id)!.currentHp<target.currentHp,'Native Strike must damage the automaton');
-   console.log('Tutorial native action simulation: '+moved+' Strides, one Strike; automaton HP '+target.currentHp+' -> '+strike.snapshot.state.find(a=>a.id===target.id)!.currentHp);
+   const defeated=strike.snapshot.state.find(a=>a.id===target.id)!;
+   assert.equal(defeated.currentHp,0);
+   assert.ok(defeated.defeated,'Tutorial victory must come from native damage');
+   console.log('Tutorial native action simulation: '+moved+' Strides, one Strike; automaton HP '+target.currentHp+' -> '+defeated.currentHp);
   }
   // Both real Session 2 hazard search locations; the spear is disarmed using
   // the actual roster's owned toolkit and rank. No fabricated hero stats.
@@ -122,12 +128,31 @@ import type {SavedSessionProgress} from '../src/lib/campaigns/sessionProgress';
     if(sceneId==='node-s2-townhouse-entry'){
      // Production side-office availability checks actual accessible toolkit,
      // free hands and defensive projection before offering Disable.
-     const disabler=party.find(pc=>sideOfficeChoices(scene,progress,party).some(choice=>choice.id===pc.id&&choice.disable));
-     assert.ok(disabler,'Default party lacks legal spear disable with toolkit and free hand');
+     const initiallyReady=sideOfficeChoices(scene,progress,party).filter(choice=>choice.disable);
+     console.log('Spear ready disablers before equipment preparation: '+initiallyReady.length);
+     // In exploration, prepare the actual owned tools through the inventory
+     // owner. Do not mint a toolkit, raise proficiency, or bypass hand limits.
+     const preparedParty=party.map(pc=>{
+      if(initiallyReady.some(choice=>choice.id===pc.id))return pc;
+      const kit=ownedToolkit([pc],'thievery');
+      if(!kit)return pc;
+      let prepared=pc;
+      for(const item of ensureCharacterInventory(pc).filter(i=>i.carryState==='held'&&i.id!==kit.itemId)){
+       const stowed=setInventoryItemCarryState(prepared,item.id,'stowed');
+       assert.ok(stowed.ok,pc.name+' cannot stow '+item.name);
+       prepared=stowed.sheet;
+      }
+      const worn=setInventoryItemCarryState(prepared,kit.itemId,'worn');
+      assert.ok(worn.ok,pc.name+' cannot ready owned toolkit');
+      return worn.sheet;
+     });
+     const disabler=preparedParty.find(pc=>sideOfficeChoices(scene,progress,preparedParty).some(choice=>choice.id===pc.id&&choice.disable));
+     assert.ok(disabler,'No legal spear disable even after legitimate equipment preparation');
      const request={kind:'disable' as const,actor:disabler,authority:{accessAndToolkitReady:true,triggerSettlementReady:true},transactionId:'early-spear-disable'};
      const disabled=planHazardAttempt(session,progress,request,()=>20);
      assert.equal(disabled?.progress.simpleHazardStates?.[found.placementId].phase,'disabled');
      assert.equal(disabled?.progress.restClock?.totalMinutes,.1);
+     console.log('Spear native disable: '+disabler.name+', '+disabled?.progress.simpleHazardStates?.[found.placementId].phase);
      assert.equal(planHazardAttempt(session,disabled!.progress,request,()=>{throw Error('Disabled hazard rolled again');}),undefined);
      // A separate branch triggers the same authored spear against a real
      // scout. Reproject the saved reservation rather than inventing AC/HP.
@@ -145,6 +170,7 @@ import type {SavedSessionProgress} from '../src/lib/campaigns/sessionProgress';
      assert.equal(projected.progress.simpleHazardStates?.[found.placementId].phase,'spent');
      assert.ok(projected.progress.partyHp[entrant.id]<=reserved.partyHp[entrant.id]);
      assert.equal(pendingHazardStrike(session,projected.progress,party,ordinarySideOfficeProjection),undefined);
+     console.log('Spear native pressure entry: '+entrant.name+' HP '+reserved.partyHp[entrant.id]+' -> '+projected.progress.partyHp[entrant.id]);
     }else{
      // The existing noose unit fixture uses inflated HP; this probe uses the
      // actual level-two party, including the scout's real Escape modifier.
@@ -164,6 +190,7 @@ import type {SavedSessionProgress} from '../src/lib/campaigns/sessionProgress';
      assert.ok(!escaped.partyConditions?.[scout.id]?.some(c=>c.name==='Grabbed'));
      assert.equal(escaped.xpLedger?.filter(e=>e.id==='xp-hazard-'+found.placementId).length,1);
      assert.equal(nooseChoices(scene,escaped,party).length,0);
+     console.log('Noose native trigger and Escape: '+scout.name+' HP '+progress.partyHp[scout.id]+' -> '+escaped.partyHp[scout.id]+', hazard XP '+escaped.xpLedger?.find(e=>e.id==='xp-hazard-'+found.placementId)?.xp);
     }
    }
   }
