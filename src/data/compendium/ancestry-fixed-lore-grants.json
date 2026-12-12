@@ -36,6 +36,7 @@
     {"sourceId":"feats:riuC44zpzZLGJUul","feat":"Wayang Lore","name":"Wayang Lore","skills":["performance","stealth"],"additional":true},
     {"sourceId":"feats:LeQLGSemx7x0sL7s","feat":"Sage of Scattered Leaves","name":"Yaksha Lore","skills":["nature","religion"],"additional":true},
     {"sourceId":"feats:FL3H9LtPQmuOKMvT","feat":"Yaoguai Historian","name":"Yaoguai Lore","skills":["occultism"],"additional":true},
-    {"sourceId":"feats:IWQsYjk17aDAZ4eM","feat":"Jotunborn Lore","name":"Jotunborn Lore","skills":["occultism","survival"],"additional":true}
+    {"sourceId":"feats:IWQsYjk17aDAZ4eM","feat":"Jotunborn Lore","name":"Jotunborn Lore","skills":["occultism","survival"],"additional":true},
+    {"sourceId":"feats:5qJBjjitpHjkX5Wh","feat":"Embodied Legionary Subjectivity","name":"Warfare Lore","skills":["arcana","athletics"],"additional":false}
   ]
 }
