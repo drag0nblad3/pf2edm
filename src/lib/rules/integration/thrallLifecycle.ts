@@ -11,17 +11,6 @@ import {roundUseIssue,spendRoundUse,type AbilityClock} from './abilityResources'
 import {planOwnedEncounterEntities,advanceOwnedEncounterEntities} from './ownedEncounterEntities';
 import {CONSUME_THRALL} from './dailyOwnedResources';
 import {isRecord} from '../core/predicates';
-import {planCastResources} from './spellCastResources';
-import {resolveSpellSave,resolveSpellDC} from './spellChecks';
-import {resolveExplicitSaveOutcome,settleSpellOutcomeConditions} from './spellSaveOutcomes';
-import {saveResponsePossible} from './nativeSaveResponses';
-import {spellEffectImmunity} from './spellDisruption';
-import {reactiveStrikeCandidates} from './legacyReactiveStrike';
-import {getTargetVisibilityState} from '../combat/visibility';
-import {dieRollerFromRandom} from '../resolution/checks';
-import type {GroundGeometry} from './groundMovement';
-import type {RandomSource} from '../core/contracts';
-import {hasCondition} from '../combat/conditionState';
 
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 const grave='class-features:oa47wZGEpPlVwPVz';
@@ -33,6 +22,8 @@ export const CREATE_THRALL='spells:1JaRoJvlf8EPvnnD';
 export const COMMAND_THRALL='actions:Gja1hFvwLUVkcQC9';
 export const THRALL_CHARGE='spells:NWDTNTpfPEc821pu';
 export const DEAD_WEIGHT='spells:4kQMFyRKj5Gv13zl';
+export const NECROTIC_BOMB='spells:cg1l2AxBenLU6JFE';
+export const BONE_SPEAR='spells:4JXxqBXigKECcpTm';
 const create=CREATE_THRALL;
 const fascinationIds={
  bone:'class-features:4Y2Bt7bvuOeptAqS',blood:'class-features:gyN8OZZ3txxIAKLf',
@@ -51,7 +42,7 @@ function validOwner(owner:Owner){
  return characterSourceRevision===revision&&owner.side==='pc'&&owner.className==='Necromancer'&&Number.isInteger(owner.level)&&owner.level>=1&&
   !!classLevelFeatureRequirements('Necromancer',1)?.some(edge=>edge.sourceId===grave&&owner.feats?.some(f=>exact(f,grave)&&f.actions==='passive'&&f.id==='class-edge:'+edge.classId+':'+edge.edge))&&!!owner.focusSpells?.some(s=>s.publishedSpellSourceId===create&&s.isCantrip&&s.isFocus);
 }
-function selectedFascination(owner:Owner):Fascination|undefined{
+export function selectedFascination(owner:Owner):Fascination|undefined{
  const matches=(Object.keys(fascinationIds) as Fascination[]).filter(k=>ownedChoice(owner,fascination,fascinationIds[k]));
  return matches.length===1?matches[0]:undefined;
 }
@@ -218,7 +209,8 @@ export function thrallCombatProjection(t:ThrallEntity,owner:Combatant):Combatant
 type StrikeChoice={strikeTargetId:string;damageType:string};
 export type ThrallStrikeChoice=StrikeChoice&{thrallId:string};
 type ThrallChargeChoice=ThrallStrikeChoice&{destination:{x:number;y:number};sacrifice:boolean};
-export type ThrallSaveChoice={sacrificeThrallId:string;saveTargetId:string};
+export type ThrallAreaChoice={sacrificeThrallId:string;aim?:{x:number;y:number}};
+export type ThrallSaveChoice={sacrificeThrallId:string;saveTargetId:string}|ThrallAreaChoice;
 export type ThrallChoice=ThrallSaveChoice|{consumeThrallId:string}|{placements:ThrallPlacement[];destination?:{x:number;y:number};immediateStrike?:StrikeChoice}|{thrallId:string;destination:{x:number;y:number};mode?:'crawl'}|{thrallId:string;posture:'drop-prone'|'stand'}|ThrallStrikeChoice|ThrallChargeChoice;
 const strikeChoice=(v:unknown):v is StrikeChoice=>isRecord(v)&&typeof v.strikeTargetId==='string'&&typeof v.damageType==='string';
 export const thrallChoiceAttacks=(c:ThrallChoice)=>'strikeTargetId' in c||'placements' in c&&c.immediateStrike!==undefined;
@@ -226,6 +218,8 @@ const square=(v:unknown):v is {x:number;y:number}=>isRecord(v)&&Number.isSafeInt
 export function readThrallChoice(id:string,raw:unknown):ThrallChoice|undefined{
  if(!isRecord(raw))return;
  if(id===DEAD_WEIGHT&&typeof raw.sacrificeThrallId==='string'&&typeof raw.saveTargetId==='string'&&Object.keys(raw).length===2)return {sacrificeThrallId:raw.sacrificeThrallId,saveTargetId:raw.saveTargetId};
+ if(id===NECROTIC_BOMB&&typeof raw.sacrificeThrallId==='string'&&Object.keys(raw).length===1)return {sacrificeThrallId:raw.sacrificeThrallId};
+ if(id===BONE_SPEAR&&typeof raw.sacrificeThrallId==='string'&&square(raw.aim)&&Object.keys(raw).length===2)return {sacrificeThrallId:raw.sacrificeThrallId,aim:{x:raw.aim.x,y:raw.aim.y}};
  if(id===CONSUME_THRALL&&typeof raw.consumeThrallId==='string'&&Object.keys(raw).length===1)return {consumeThrallId:raw.consumeThrallId};
  if(id===CREATE_THRALL&&Array.isArray(raw.placements)&&raw.placements.every(p=>isRecord(p)&&(p.size==='Small'||p.size==='Medium')&&square(p))&&(raw.destination===undefined||square(raw.destination))){
   if(Object.keys(raw).some(k=>!['placements','destination','immediateStrike'].includes(k)))return;
@@ -240,41 +234,3 @@ export function readThrallChoice(id:string,raw:unknown):ThrallChoice|undefined{
  }
 }
 
-/** Exact owned grave spell: the caster owns the debit/DC, the thrall owns
- * the secondary target origin. Unsupported reaction/linked recipient
- * windows fail closed instead of falling back to a caster-centred spell. */
-export function planThrallSave(state:readonly Combatant[],actorId:string,actionId:string,choice:ThrallSaveChoice,g?:GroundGeometry){
- const owner=state.find(c=>c.id===actorId),target=state.find(c=>c.id===choice.saveTargetId),strike=g?.strike;
- if(actionId!==DEAD_WEIGHT||!g||!strike||!owner||owner.id!==strike.turnOwnerId||!target||target.defeated||target.masterCombatantId||target.mountedOnId||target.mountedRiderId||
- state.some(c=>c.masterCombatantId===target.id)||strike.reviewedAuras||strike.reviewedStrikeRiders||strike.legacyDynamicStrike||strike.regeneration?.grants.length||liveThrallCheckpointIssue(state,g.encounter,g.tileMap)||cannotAct(owner)||hasCondition(owner,'Confused')||hasCondition(owner,'Fleeing'))return;
- if(!thrallProfile(owner)||selectedFascination(owner)!=='flesh')return;
- const spell=owner.focusSpells?.find(s=>s.publishedSpellSourceId===actionId&&s.isFocus&&!s.isCantrip);
- const caster=owner.spellcasters?.filter(c=>c.castingSource==='class'&&c.tradition==='occult'&&c.ability==='int');
- if(!spell||caster?.length!==1||!Number.isSafeInteger(caster[0].spellDC)||spellCastingIssue(owner,spell)||spellDisruptionRequirement(owner,spell)||
- reactiveStrikeCandidates(owner,owner,state,'manipulate',(r,p)=>!checkCreatureLine(r,{...owner,...p},g.tileMap).blocked).length)return;
- const snapshot=liveThrallSnapshot(state),sacrifice=planThrallSacrifice(snapshot,actorId,choice.sacrificeThrallId,g.encounter.id,g.tileMap);
- if(!sacrifice||creatureDistanceFt(sacrifice.destroyed,target)>15||checkCreatureLine(sacrifice.destroyed,target,g.tileMap,15).blocked||
- !Number.isSafeInteger(target.saves.fortitude)||saveResponsePossible(target,{save:'fortitude',traits:spell.traits??[],magical:true}))return;
- const projected=thrallCombatProjection(sacrifice.destroyed,owner);
- if(!projected||getTargetVisibilityState(projected,target,g.encounter,g.tileMap,strike.lightSources,strike.darknessZones).flatCheckDC>0)return;
- const debit=planCastResources(owner,{actorId,optionKey:'f-'+spell.id,rank:Math.ceil(owner.level/2)});
- if(!debit.ok||debit.option.kind!=='focus'||debit.spell.publishedSpellSourceId!==actionId)return;
- const dc=resolveSpellDC(owner,caster[0].spellDC,'int',[],true).total;
- return {owner,target,spell:debit.spell,dc,resources:debit.resources,snapshot};
-}
-export function settleThrallSave(state:readonly Combatant[],actorId:string,actionId:string,choice:ThrallSaveChoice,occurrenceId:string,random:RandomSource,g?:GroundGeometry){
- const p=planThrallSave(state,actorId,actionId,choice,g);
- if(!p||!g)throw Error('Grave spell unavailable');
- const paid={...p.snapshot,combatants:state.map(c=>c.id===actorId?{...c,...p.resources}:c)};
- const destroyed=settleThrallDestruction(paid,[choice.sacrificeThrallId],g.encounter.id);
- if(!destroyed)throw Error('Grave spell sacrifice unavailable');
- const combatants=storeThrallSnapshot(destroyed);
- if(spellEffectImmunity(p.target,p.spell).length)return {combatants,check:undefined};
- const natural=dieRollerFromRandom(random)(20);
- const check=resolveSpellSave(p.owner,p.target,p.spell,'fortitude',natural,p.dc);
- const off={name:'Off-Guard',durationRounds:1,expiresOn:'caster',expiresAt:'start'};
- const slowed=(value:number)=>({name:'Slowed',value,durationRounds:1,expiresOn:'caster',expiresAt:'start'});
- const table={criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[off]},failure:{damageMultiplier:0,conditions:[off,slowed(1)]},criticalFailure:{damageMultiplier:0,conditions:[off,slowed(2)]}};
- const outcome=resolveExplicitSaveOutcome(table,check.degree,[],{originId:actorId,targetId:p.target.id,rank:p.spell.rank});
- return {combatants:settleSpellOutcomeConditions(combatants,p.target.id,outcome.conditions,{sourceId:actorId,applicationId:occurrenceId}),check};
-}

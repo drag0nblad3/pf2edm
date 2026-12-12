@@ -61,7 +61,7 @@ import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf
 
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
 import {CREATE_THRALL,advanceLiveThralls,liveThrallCheckpointIssue,thrallProfile,ownsCommandThrall} from '../src/lib/rules/integration/thrallLifecycle';
-import {COMMAND_THRALL,THRALL_CHARGE,CONSUME_THRALL,DEAD_WEIGHT,thrallActionRequest,thrallCombatProjection} from '../src/lib/rules/integration/thrallCommands';
+import {COMMAND_THRALL,THRALL_CHARGE,CONSUME_THRALL,DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR,thrallActionRequest,thrallCombatProjection} from '../src/lib/rules/integration/thrallCommands';
 import {initialCombatantSnapshot,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 import {computeReachableCells} from '../src/lib/rules/combat/reachability';
 import {normalizeTraits} from '../src/lib/rules/traits/traitRegistry';
@@ -112,6 +112,32 @@ import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
    assert.equal(result.snapshot.state[0].actionsRemaining,0);assert.equal(result.snapshot.state[0].focusPointsCurrent,0);assert.equal(result.snapshot.state[0].thralls?.length,1);
    assert.equal(result.snapshot.state[1].conditions.some(c=>c.name==='Off-Guard'),off);
    assert.equal(result.snapshot.state[1].conditions.find(c=>c.name==='Slowed')?.value??0,slowed);
+  }
+ }
+ // Rank 1 and 2 area spells use the sacrificed thrall's square, one
+ // damage roll shared by all creatures, and each creature's own save.
+ for(const level of [1,4]){
+  const bone=buildCharacterSheetFromDraft(withNecromancerChoices(createRecommendedDraft('Necromancer',level),'Puppeteer','Bone'));
+  const actor:Combatant={...owner,level,feats:bone.feats,focusSpells:bone.focusSpells,spellcasters:bone.spellcasters,focusPointsCurrent:1};
+  const dc=bone.spellcasters.find(c=>c.tradition==='occult')!.spellDC;
+  const foe:Combatant={...owner,id:'area-foe',side:'enemy',className:undefined,feats:[],focusSpells:[],x:5,y:0,maxHp:100,currentHp:100,saves:{fortitude:dc-10,reflex:dc-10,will:0}};
+  const ally:Combatant={...foe,id:'area-ally',side:'pc',x:4,y:1};
+  const outside:Combatant={...foe,id:'outside-area',x:7,y:4};
+  const begin=initialCombatantSnapshot([actor,foe,ally,outside]);
+  const placed=dispatchCombatAction(begin,thrallActionRequest('area-create',actor.id,CREATE_THRALL,{placements:[{x:4,y:0,size:'Small'},{x:0,y:2,size:'Medium'}]}),0,g,{next:()=>{throw Error('Placement does not roll');}}).snapshot;
+  assert.equal(placed.receipts.at(-1)?.status,'completed');
+  const id=placed.state[0].thralls![0].id;
+  for(const spell of [NECROTIC_BOMB,BONE_SPEAR]){
+   const choice={sacrificeThrallId:id,...(spell===BONE_SPEAR?{aim:{x:5,y:0}}:{})};
+   const rank=Math.ceil(level/2),dice=spell===NECROTIC_BOMB?rank:2*rank;
+   let draws=0;
+   const result=dispatchCombatAction(placed,thrallActionRequest('area-'+spell,actor.id,spell,choice),placed.revision,g,{next:()=>{draws++;return draws<=dice?.99:.225;}});
+   assert.equal(result.snapshot.receipts.at(-1)?.status,'completed',JSON.stringify(result.route));
+   assert.equal(result.snapshot.state[0].actionsRemaining,0);assert.equal(result.snapshot.state[0].focusPointsCurrent,0);assert.equal(result.snapshot.state[0].thralls?.length,1);
+   assert.equal(result.snapshot.state[1].currentHp,100-12*rank);
+   assert.equal(result.snapshot.state[2].currentHp,spell===NECROTIC_BOMB?100-12*rank:100);
+   assert.equal(result.snapshot.state[3].currentHp,100);
+   assert.equal(draws,dice+(spell===NECROTIC_BOMB?2:1));
   }
  }
  const initial=initialCombatantSnapshot([owner]);

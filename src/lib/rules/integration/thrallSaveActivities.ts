@@ -1,0 +1,103 @@
+import type {Combatant,DamagePacket,SaveKey,SpellEntry} from '../../../types/pf2e';
+import {DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR,selectedFascination,thrallProfile,thrallCombatProjection,liveThrallSnapshot,liveThrallCheckpointIssue,planThrallSacrifice,settleThrallDestruction,storeThrallSnapshot,type ThrallSaveChoice} from './thrallLifecycle';
+import {creatureDistanceFt,occupiedSquareKeys} from '../combat/gridGeometry';
+import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
+import {getAreaCoverBonus} from '../../combatEngine';
+import {cannotAct,hasCondition} from '../combat/conditionState';
+import {spellCastingIssue,spellDisruptionRequirement,spellEffectImmunity} from './spellDisruption';
+import {planCastResources} from './spellCastResources';
+import {resolveSpellSave,resolveSpellDC} from './spellChecks';
+import {resolveExplicitSaveOutcome} from './spellSaveOutcomes';
+import {settleSaveOutcome} from './saveOutcomeSettlement';
+import {saveResponsePossible} from './nativeSaveResponses';
+import {reactiveStrikeCandidates} from './legacyReactiveStrike';
+import {unresolvedDamageReaction} from './damageReactionEligibility';
+import {resolveSpellArea,spellAreaTargets} from './spellTargeting';
+import {isImmuneToSpell} from './spellImmunity';
+import {consumeMonsterHunterReward} from './monsterHunter';
+import {dieRollerFromRandom,checkedDie} from '../resolution/checks';
+import type {GroundGeometry} from './groundMovement';
+import type {RandomSource} from '../core/contracts';
+
+/** Shared, source-bound thrall-origin save composition. Each reviewed recipe
+ * specifies only its geometry, save, damage dice and degree table; ordinary
+ * check, spell resources, IWR, HP and condition owners do the settlement. */
+const recipes={
+ [DEAD_WEIGHT]:{fascination:'flesh',save:'fortitude',shape:'single',distance:15,dice:0,sides:6,type:'untyped'},
+ [NECROTIC_BOMB]:{save:'fortitude',shape:'emanation',distance:10,dice:1,sides:12,type:'void'},
+ [BONE_SPEAR]:{fascination:'bone',save:'reflex',shape:'aoeLine',distance:15,dice:2,sides:6,type:'piercing'}
+} as const;
+type Recipe={fascination?:'flesh'|'bone';save:SaveKey;shape:'single'|'emanation'|'aoeLine';distance:number;dice:number;sides:number;type:string};
+const recipeFor=(id:string):Recipe|undefined=>recipes[id as keyof typeof recipes];
+const basic={criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:.5,conditions:[]},failure:{damageMultiplier:1,conditions:[]},criticalFailure:{damageMultiplier:2,conditions:[]}};
+const off={name:'Off-Guard',durationRounds:1,expiresOn:'caster',expiresAt:'start'};
+const slowed=(value:number)=>({name:'Slowed',value,durationRounds:1,expiresOn:'caster',expiresAt:'start'});
+const weight={criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[off]},failure:{damageMultiplier:0,conditions:[off,slowed(1)]},criticalFailure:{damageMultiplier:0,conditions:[off,slowed(2)]}};
+
+export function planThrallSave(state:readonly Combatant[],actorId:string,actionId:string,choice:ThrallSaveChoice,g?:GroundGeometry){
+ const recipe=recipeFor(actionId),owner=state.find(c=>c.id===actorId),strike=g?.strike;
+ if(!recipe||!g||!strike||!owner||owner.id!==strike.turnOwnerId||strike.reviewedAuras||strike.reviewedStrikeRiders||strike.legacyDynamicStrike||strike.regeneration?.grants.length||liveThrallCheckpointIssue(state,g.encounter,g.tileMap)||cannotAct(owner)||hasCondition(owner,'Confused')||hasCondition(owner,'Fleeing'))return;
+ if(!thrallProfile(owner)||recipe.fascination&&selectedFascination(owner)!==recipe.fascination)return;
+ const spells=owner.focusSpells?.filter(s=>s.publishedSpellSourceId===actionId&&s.isFocus&&!s.isCantrip);
+ const spell=spells?.[0],caster=owner.spellcasters?.filter(c=>c.castingSource==='class'&&c.tradition==='occult'&&c.ability==='int');
+ if(!spell||spells?.length!==1||caster?.length!==1||!Number.isSafeInteger(caster[0].spellDC)||spellCastingIssue(owner,spell)||spellDisruptionRequirement(owner,spell)||
+ reactiveStrikeCandidates(owner,owner,state,'manipulate',(r,p)=>!checkCreatureLine(r,{...owner,...p},g.tileMap).blocked).length)return;
+ const snapshot=liveThrallSnapshot(state),sacrifice=planThrallSacrifice(snapshot,actorId,choice.sacrificeThrallId,g.encounter.id,g.tileMap);
+ if(!sacrifice)return;
+ const origin=sacrifice.destroyed;
+ let targets:{id:string;cover:number}[];
+ if(recipe.shape==='single'){
+  if(!('saveTargetId' in choice))return;
+  const target=state.find(c=>c.id===choice.saveTargetId&&!c.defeated),projected=thrallCombatProjection(origin,owner);
+  if(!target||!projected||creatureDistanceFt(origin,target)>recipe.distance||checkCreatureLine(origin,target,g.tileMap,recipe.distance).blocked||
+  getTargetVisibilityState(projected,target,g.encounter,g.tileMap,strike.lightSources,strike.darknessZones).flatCheckDC>0)return;
+  targets=[{id:target.id,cover:0}];
+ }else{
+  if('saveTargetId' in choice)return;
+  const area=resolveSpellArea({targetType:recipe.shape,rangeFt:recipe.distance,areaRadiusFt:recipe.distance},origin,choice.aim,recipe.distance,g.encounter,g.tileMap,false);
+  if(!area)return;
+  // Other owned entities do not yet have an incoming damage/save authority.
+  // Never silently omit one from an area effect. Likewise avoid inventing
+  // a vertical volume for the current planar geometry.
+  if(snapshot.thralls.some(t=>t.id!==origin.id&&occupiedSquareKeys(t).some(k=>area.cells.has(k))))return;
+  const hit=spellAreaTargets(area,state,origin.id,true);
+  if(hit.some(t=>(t.zFt??0)!==origin.zFt))return;
+  targets=hit.map(t=>({id:t.id,cover:recipe.save==='reflex'?getAreaCoverBonus(t,origin.x,origin.y,g.tileMap):0}));
+ }
+ for(const row of targets){
+  const t=state.find(c=>c.id===row.id)!;
+  if(t.masterCombatantId||t.companionKind||t.mountedOnId||t.mountedRiderId||state.some(c=>c.masterCombatantId===t.id)||!Number.isSafeInteger(t.saves[recipe.save])||
+   saveResponsePossible(t,{save:recipe.save,traits:spell.traits??[],magical:true})||recipe.dice>0&&unresolvedDamageReaction(state,t.id,true,false))return;
+ }
+ const debit=planCastResources(owner,{actorId,optionKey:'f-'+spell.id,rank:Math.ceil(owner.level/2)});
+ if(!debit.ok||debit.option.kind!=='focus'||debit.spell.publishedSpellSourceId!==actionId)return;
+ const dc=resolveSpellDC(owner,caster[0].spellDC,'int',[],true).total;
+ return {owner,targets,spell:debit.spell,dc,resources:debit.resources,snapshot,recipe};
+}
+
+export function settleThrallSave(state:readonly Combatant[],actorId:string,actionId:string,choice:ThrallSaveChoice,occurrenceId:string,random:RandomSource,g?:GroundGeometry){
+ const p=planThrallSave(state,actorId,actionId,choice,g);
+ if(!p||!g)throw Error('Grave spell unavailable');
+ const paid={...p.snapshot,combatants:state.map(c=>c.id===actorId?{...c,...p.resources}:c)};
+ const destroyed=settleThrallDestruction(paid,[choice.sacrificeThrallId],g.encounter.id);
+ if(!destroyed)throw Error('Grave spell sacrifice unavailable');
+ let combatants=storeThrallSnapshot(destroyed);
+ const roll=dieRollerFromRandom(random),recipe=p.recipe;
+ const rank=p.spell.rank;
+ // Area damage is rolled ONCE, with per-creature basic save scaling.
+ const amount=recipe.dice?Array.from({length:recipe.dice*rank},()=>checkedDie(roll,recipe.sides)).reduce((a,b)=>a+b,0):0;
+ const packets:DamagePacket[]=recipe.dice?[{amount,type:recipe.type}]:[];
+ const spell:SpellEntry=recipe.dice?{...p.spell,damageFormula:String(recipe.dice*rank)+'d'+recipe.sides,damageType:recipe.type}:p.spell;
+ const checks:{targetId:string;save:SaveKey;check:ReturnType<typeof resolveSpellSave>;damage:number;hpDamage:number}[]=[];
+ for(const row of p.targets){
+  const target=combatants.find(c=>c.id===row.id)!;
+  if(target.defeated||spellEffectImmunity(target,spell).length||isImmuneToSpell(target,spell,actorId,g.encounter.id))continue;
+  const check=resolveSpellSave(p.owner,target,spell,recipe.save,checkedDie(roll,20),p.dc,row.cover?[{source:'area:cover',type:'circumstance',value:row.cover}]:[]);
+  const outcome=resolveExplicitSaveOutcome(recipe.dice?basic:weight,check.degree,packets,{originId:actorId,targetId:row.id,rank});
+  const consumed=combatants.map(c=>c.id===row.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',actorId)}:c);
+  const result=settleSaveOutcome(consumed,outcome,{originId:actorId,targetId:row.id,applicationId:occurrenceId,turnOwnerId:g.strike?.turnOwnerId,fallbackDamageType:recipe.type,criticalDamage:check.degree==='criticalFailure',magical:true,spell:true,damageSource:{magical:true,ghostTouch:false},tileMap:g.tileMap},roll);
+  combatants=result.state;
+  checks.push({targetId:row.id,save:recipe.save,check,damage:result.damage,hpDamage:result.hpDamage});
+ }
+ return {combatants,checks,damageType:recipe.type};
+}
