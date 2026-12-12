@@ -26,6 +26,8 @@ import { settleCombatConditionGrants } from '../lib/rules/integration/combatCond
 
 import {createBoardPlayerSaveActions} from '../lib/rules/integration/boardPlayerSaveActions';
 import { canDragonbloodBreath, planDragonbloodBreath } from '../lib/rules/integration/dragonbloodBreath';
+import {DRAGON_EIDOLON} from '../lib/rules/integration/eidolonBreathChoice';
+import {canEidolonDragonBreath,planEidolonDragonBreath} from '../lib/rules/integration/eidolonDragonBreath';
 
 import { evilEyeSickenedFloor } from '../lib/rules/integration/witchHexEffects';
 import { planRetch } from '../lib/rules/integration/conditionRecoveryActions';
@@ -212,7 +214,6 @@ function useTacticalBoardController({
     ]);
   };
 
-  // Ordinary Strike uses the shared read projection; other actions retain the guard.
   const {reviewedAuras,setReviewedAuras}=useBoardReviewedAuras(encounter,combatantSnapshot,setCombatantSnapshot,encounterRoundSeconds(trustedStartSeconds,round),!nativeRegeneration,setPilotError,encounterState.restoredAuras);
   const boardStrikeGeometry=(allowDynamicStrike=false):GroundGeometry=>{
     const base:GroundGeometry={encounter,tileMap,movementConsequences:turnOwner?{encounterLevel,hazardsDisabled:nativeRegeneration?false:hazardsDisabled,turnOwnerId:pilotOwnerRef.current??turnOwner.id}:undefined};
@@ -266,7 +267,6 @@ function useTacticalBoardController({
     pilotBusyRef.current=true;setPilotError('');
     setCombatantSnapshot(previous=>previous.revision===resolverPending.revision?result.snapshot:previous);
   };
-  // Preserve the actual turn owner across a Dying initiative reorder.
   useEffect(()=>{
     pilotBusyRef.current=false;
     if(!resolverPending&&pilotOwnerRef.current){
@@ -275,7 +275,6 @@ function useTacticalBoardController({
       pilotOwnerRef.current=undefined;
     }
   },[combatantSnapshot]);
-  // Automatic enemy reactions; explicit player decisions.
   useEffect(()=>{
     if(resolverPending?.reactorSide==='enemy'&&!pilotError){
       const timer=setTimeout(()=>respondToPilot(resolverPending.choices[0].id),180);
@@ -304,7 +303,6 @@ function useTacticalBoardController({
     else setCombatantSnapshot(previous=>executeBasicAction(previous,request,expectedRevision,geometry));
     return true;
   };
-  // Publish presentation only after React commits the authoritative snapshot.
   useEffect(() => {
     presentTacticalReceipts({setConsumablesUsedByPc,combatantSnapshot, presentedPilotReceipts, setReachSpellActive, pushLog, spawnFloat, spawnVfx, spawnSaveOverlay, spawnDefenseOverlay, spawnImmunityOverlay, focusActionAndReturn, showResultBanner, triggerUnitSlide, enemyStepDelayRef, combatants, triggerReactiveStrikes});
   }, [combatantSnapshot]);
@@ -313,7 +311,6 @@ function useTacticalBoardController({
 
   const {spawnFloat, spawnVfx, spawnSaveOverlay, spawnDefenseOverlay, spawnImmunityOverlay, showResultBanner, triggerUnitSlide}=createTacticalVfxActions({setFloatingTexts,setVfxEvents,setMovingUnits,setResultBanner,bannerTimerRef,focusActionAndReturn});
 
-  // Clean up banner timer on unmount
   useEffect(() => {
     return () => {
       if (bannerTimerRef.current) window.clearTimeout(bannerTimerRef.current);
@@ -341,12 +338,10 @@ function useTacticalBoardController({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turnIndex]);
 
-  // Spell target and area previews.
   const spellTargetingInfo = useMemo(() => buildSpellTargetingPreview({ pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, widenSpellActive, spellHoverTile }), [pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, widenSpellActive, spellHoverTile]);
 
   const handleAttemptObjective=useTacticalObjectives({encounter,combatants,battleOutcome,setBattleOutcome,completedObjectiveIds,setCompletedObjectiveIds,round,pushLog,setCombatants,activeCombatant,objectiveProgress,setObjectiveProgress,setHazardsDisabled});
 
-  // Reachable cells for active PC movement mode
   const reachableCells = useMemo(() => buildReachableMovementPreview({ activeCombatant, moveMode, encounter, tileMap, combatants, chargeDraft, quickJumpAssuranceActorId:moveAssurance?.mode==='quick_jump'?moveAssurance.actorId:undefined }), [activeCombatant, moveMode, encounter, tileMap, combatants, chargeDraft, moveAssurance]);
 
   const lightGrid = useMemo(() => buildCombatLightGrid({ encounter, tileMap, lightSources, darknessZones }), [encounter, tileMap, lightSources, darknessZones]);
@@ -461,7 +456,6 @@ function useTacticalBoardController({
   /**
    * Handle Tile Click (Movement, Tumble Through, Climb, Fly, Sudden Charge, or Selecting Token)
    */
-  // Drafts are presentation state only; confirmation re-enters the live resolver.
   const lastMoveTap=useRef<{key:string;time:number}|null>(null);
   const [drawnPath,setDrawnPath]=useState<readonly string[]|null>(null);
   const [movementAim,setMovementAim]=useState<{x:number;y:number}|null>(null);
@@ -493,7 +487,6 @@ function useTacticalBoardController({
   const routeDetails=useMemo(()=>activeCombatant&&movementPreview?previewMovementRoute(firstChargePreview?.actor??activeCombatant,moveMode,movementPreview,combatants,visibleTileMap,hazardsDisabled,knownTrapKeys,dmMode):undefined,[activeCombatant,firstChargePreview,moveMode,movementPreview,combatants,visibleTileMap,hazardsDisabled,knownTrapKeys,dmMode]);
   const forcedDraft:BoardActionDraft|undefined=activeCombatant&&repositionDraft&&selectedTarget?.id===repositionDraft.targetId&&repositionDraft.actorId===activeCombatant.id?{actorId:activeCombatant.id,kind:'ability',label:'Reposition',actionCost:1,aim:repositionPreview??null,targetIds:[repositionDraft.targetId],ready:!!repositionPreview&&!interactionBlocked()&&canPay(activeCombatant,1),warnings:repositionPreview&&repositionPreview.distanceFt>5?['Success: '+(repositionResult(repositionPreview,false)?.cost??0)+' ft · Critical success: '+repositionPreview.distanceFt+' ft']:undefined}:undefined;
   const movementDraft:BoardActionDraft|undefined=activeCombatant&&moveMode!=='none'?{actorId:activeCombatant.id,kind:'movement',label:moveMode.replace(/_/g,' '),actionCost:moveMode==='sudden_charge'||moveMode==='long_jump'?2:1,aim:movementAim,ready:!!movementPreview&&!interactionBlocked()&&canPay(activeCombatant,moveMode==='sudden_charge'||moveMode==='long_jump'?2:1,moveMode),warnings:routeDetails?.warnings.map(w=>w.label),issue:drawnPath&&!movementPreview?'Invalid route':undefined}:undefined;
-  // Resolve a creature by stable identity, not merely by its shared tile.
   const selectSpellTargetId=(id:string,allocate=true)=>{
     if(interactionBlocked()||!pendingSpellCast||!activeCombatant)return;
     const target=spellTargetingInfo.validTargets.find(c=>c.id===id);
@@ -619,10 +612,11 @@ function useTacticalBoardController({
     setAbilityAimDraft({...abilityAimDraft,aim:{x,y}});
   };
   const abilityAimTarget=abilityAimDraft?.aim&&activeCombatant?combatants.find(c=>visiblePlanningTarget(activeCombatant,c)&&occupiesSquare(c,abilityAimDraft.aim!.x,abilityAimDraft.aim!.y)):undefined;
+  const dragonBreath=activeCombatant?.eidolonFeatureSourceId===DRAGON_EIDOLON;
   const abilityAimPreview=abilityAimDraft?.aim&&activeCombatant&&turnOwner?
-    abilityAimDraft.kind==='breath'?planDragonbloodBreath(combatants,activeCombatant.id,turnOwner.id,round,abilityAimDraft.aim,encounter,tileMap):undefined:undefined;
+    abilityAimDraft.kind==='breath'?(dragonBreath?planEidolonDragonBreath:planDragonbloodBreath)(combatants,activeCombatant.id,turnOwner.id,round,abilityAimDraft.aim,encounter,tileMap):undefined:undefined;
   const abilityAimReady=!!abilityAimDraft&&!!activeCombatant&&!!turnOwner&&(abilityAimDraft.kind==='breath'?!!abilityAimPreview:!!abilityAimTarget&&!!abilityAimDraft.mode&&!!planPsiBurst(combatants,activeCombatant.id,abilityAimTarget.id,turnOwner.id,round,abilityAimDraft.mode,encounter,tileMap));
-  const abilityDraft:BoardActionDraft|undefined=activeCombatant&&abilityAimDraft?{actorId:activeCombatant.id,kind:'ability',label:abilityAimDraft.kind==='breath'?'Breath of the Dragon':'Psi Burst',actionCost:abilityAimDraft.kind==='breath'?2:1,aim:abilityAimDraft.aim,ready:abilityAimReady&&!interactionBlocked(),targetIds:abilityAimPreview?.targets.map(t=>t.id).filter(id=>combatants.some(c=>c.id===id&&visiblePlanningTarget(activeCombatant,c)))??(abilityAimTarget?[abilityAimTarget.id]:[])}:undefined;
+  const abilityDraft:BoardActionDraft|undefined=activeCombatant&&abilityAimDraft?{actorId:activeCombatant.id,kind:'ability',label:abilityAimDraft.kind==='breath'?(dragonBreath?'Dragon Breath':'Breath of the Dragon'):'Psi Burst',actionCost:abilityAimDraft.kind==='breath'?2:1,aim:abilityAimDraft.aim,ready:abilityAimReady&&!interactionBlocked(),targetIds:abilityAimPreview?.targets.map(t=>t.id).filter(id=>combatants.some(c=>c.id===id&&visiblePlanningTarget(activeCombatant,c)))??(abilityAimTarget?[abilityAimTarget.id]:[])}:undefined;
   const confirmAbilityAim=()=>{
     if(!abilityDraft?.ready||!abilityAimDraft?.aim)return;
     if(abilityAimDraft.kind==='breath')resolveDragonbloodBreath(abilityAimDraft.aim);
@@ -630,7 +624,7 @@ function useTacticalBoardController({
     setAbilityAimDraft(null);
   };
   const handleDragonbloodBreath=()=>{
-    if(interactionBlocked()||!activeCombatant||!canDragonbloodBreath(activeCombatant,round,encounter.id)||pendingSpellCast)return;
+    if(interactionBlocked()||!activeCombatant||!(dragonBreath?turnOwner&&canEidolonDragonBreath(combatants,activeCombatant,turnOwner.id,round,encounter.id):canDragonbloodBreath(activeCombatant,round,encounter.id))||pendingSpellCast)return;
     setMoveMode('none');setAbilityAimDraft({kind:'breath',aim:selectedTarget?{x:selectedTarget.x,y:selectedTarget.y}:null});
   };
   const handlePsiBurst=(mode:PsiBurstMode)=>{
