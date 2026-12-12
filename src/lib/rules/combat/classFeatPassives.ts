@@ -1,4 +1,4 @@
-import type {Combatant,GridTile} from '../../../types/pf2e';
+import type {Combatant,GridTile,DegreeOfSuccess} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
 import {activeClassStance} from '../../earlyClassFeatures';
 import {isDniFeat} from '../../compendium/contentDni';
@@ -17,6 +17,9 @@ const rows={
  wellVersed:{id:'feats:iX5HEqRImhKzfPR2',name:'Well-Versed',classes:['bard'],level:1},
  fireResistance:{id:'feats:qbH9ns3HMYBxIvEQ',name:'Fire Resistance',classes:['druid'],level:4},
  poisonResistance:{id:'feats:0lieFKdwgNVXep7u',name:'Poison Resistance',classes:['alchemist','druid'],level:2},
+ shieldEyes:{id:'feats:3SiZ4hrNi8aWjP8J',name:'Shield Your Eyes',classes:['guardian'],level:2},
+ divineHealth:{id:'feats:GNMy7NYfF3AQwHpN',name:'Divine Health',classes:['champion'],level:2},
+ reliableSquire:{id:'feats:cT18roxM5P5MWDRT',name:'Reliable Squire',classes:['bard','champion'],level:2},
  shieldStride:{id:'feats:tHqlcgcxHXzqLHPZ',name:'Shielded Stride',classes:['fighter'],level:4},
 } satisfies Record<string,Grant>;
 const norm=(s:string)=>s.trim().toLowerCase();
@@ -34,6 +37,8 @@ export function classFeatSaveModifiers(actor:Combatant,traits?:readonly string[]
  if(owns(actor,rows.wellVersed)&&['auditory','illusion','linguistic','sonic','visual'].some(t=>tags.has(t)))out.push({source:'Well-Versed',type:'circumstance',value:1});
  if(owns(actor,rows.fireResistance)&&tags.has('fire'))out.push({source:'Fire Resistance',type:'circumstance',value:1});
  if(owns(actor,rows.poisonResistance)&&tags.has('poison'))out.push({source:'Poison Resistance',type:'status',value:1});
+ if(divineHealthApplies(actor,tags))out.push({source:'Divine Health',type:'status',value:2});
+ if(shieldEyesApplies(actor,tags))out.push({source:'Shield Your Eyes',type:'circumstance',value:2});
  return out;
 }
 export const ignoresAlliedLesserCover=(actor:Combatant)=>owns(actor,rows.phalanx);
@@ -58,4 +63,31 @@ export function classFeatAthleteSpeedFraction(actor:Combatant):number|undefined{
  if((actor.skillRanks?.athletics??0)<4)return;
  if(owns(actor,rows.athleteRage)&&actor.conditions.some(c=>c.name==='Raging'))return 1;
  if(owns(actor,rows.athletePanache)&&actor.conditions.some(c=>c.name==='Panache'))return 0.5;
+}
+
+function divineHealthApplies(actor:Combatant,tags:ReadonlySet<string>):boolean{
+ return owns(actor,rows.divineHealth)&&(tags.has('disease')||tags.has('poison'));
+}
+function shieldEyesApplies(actor:Combatant,tags:ReadonlySet<string>):boolean{
+ const shield=actor.shield;
+ return owns(actor,rows.shieldEyes)&&(tags.has('visual')||tags.has('light'))&&
+  !!shield&&actor.shieldHeld!==false&&shield.currentHp>(shield.brokenThreshold??Math.floor(shield.maxHp/2))&&
+  actor.conditions.some(c=>c.name==='Shield Raised');
+}
+/** Published prose governs Shield Your Eyes: critical failure becomes
+ * failure, not the inconsistent success upgrade in the pinned rule element. */
+export function classFeatSaveDegree(actor:Combatant,degree:DegreeOfSuccess,traits?:readonly string[]):DegreeOfSuccess{
+ const tags=new Set(traits?.map(norm)??[]);
+ if(divineHealthApplies(actor,tags)&&degree==='success')return 'criticalSuccess';
+ if(shieldEyesApplies(actor,tags)&&degree==='criticalFailure')return 'failure';
+ return degree;
+}
+export function classFeatPersistentRecoveryBonus(actor:Combatant|undefined,damageType:string):number{
+ return actor&&norm(damageType)==='poison'&&owns(actor,rows.divineHealth)?2:0;
+}
+export function classFeatAidModifiers(actor:Combatant):NumericModifier[]{
+ return owns(actor,rows.reliableSquire)?[{source:'Reliable Squire',type:'circumstance',value:2}]:[];
+}
+export function classFeatAidDegree(actor:Combatant,degree:DegreeOfSuccess):DegreeOfSuccess{
+ return degree==='criticalFailure'&&owns(actor,rows.reliableSquire)?'failure':degree;
 }

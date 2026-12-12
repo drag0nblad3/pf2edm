@@ -1,4 +1,4 @@
-import {classFeatSaveModifiers} from './classFeatPassives';
+import {classFeatSaveModifiers,classFeatSaveDegree} from './classFeatPassives';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {deadweightManeuverModifiers,deadweightSaveModifiers,type MovementSaveContext} from '../integration/deadweightMutagenRules';
 import {stagedEquipmentArmorClass} from '../integration/stagedEquipmentModifiers';
@@ -185,6 +185,8 @@ export function applySaveFeatures(
   const inherited=inheritedEffectSaveDegree(c,save,degree,opts?.traits).degree;
   // Evaluate each degree adjuster against the original degree: upgrades never cascade.
   if(inherited!==degree)return inherited;
+  const classDegree=classFeatSaveDegree(c,degree,opts?.traits);
+  if(classDegree!==degree)return classDegree;
   const heritage=heritageSaveDegree(c,degree,opts?.traits);
   if(heritage!==degree)return heritage;
   return ancestryFeatSaveDegree(c,degree,opts?.traits);

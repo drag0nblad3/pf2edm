@@ -1,5 +1,6 @@
 import type {ConditionInstance,Combatant} from '../../../types/pf2e';
 import {reconcileConditionDependencies} from './conditionDependencies';
+import {classFeatPersistentRecoveryBonus} from '../combat/classFeatPassives';
 import {druidPersistentRecoveryDC} from '../../playerRules';
 import {heritagePersistentRecoveryDC} from '../../ancestryHeritageRules';
 import {timedPersistentDamageResistance} from './timedConsumableEffects';
@@ -54,7 +55,7 @@ export function planPersistentDamageBatch(conditions:readonly ConditionInstance[
  return ticks.map(t=>({type:t.damageType,rawDamage:scaled(selected[Number(t.effectId)],t.amount),condition:selected[Number(t.effectId)],formula:selected[Number(t.effectId)].damageFormula!}));
 }
 export function persistentRecoveryDC(actor:Combatant|undefined,type:string){
- return Math.min(druidPersistentRecoveryDC(actor,type),actor?heritagePersistentRecoveryDC(actor,type):15,actor&&timedPersistentDamageResistance(actor.conditions,type)>0?10:15);
+ return Math.max(1,Math.min(druidPersistentRecoveryDC(actor,type),actor?heritagePersistentRecoveryDC(actor,type):15,actor&&timedPersistentDamageResistance(actor.conditions,type)>0?10:15)-classFeatPersistentRecoveryBonus(actor,type));
 }
 /** Recovery belongs to the actual damage settlement, not its preview. Do not
  * remove an unrelated replacement applied while a damage window was pending. */

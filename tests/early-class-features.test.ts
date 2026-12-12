@@ -341,3 +341,27 @@ const bardAdditionalMuseFeat={...classifyImportedFeat('Multifarious Muse','Class
 const bardLingeringCandidate={...bardLingeringBase,feats:[...bardLingeringBase.feats,bardLingeringFeat,bardAdditionalMuseFeat],creationRecord:{...bardLingeringBase.creationRecord!,classChoices:{...bardLingeringBase.creationRecord?.classChoices,'Multifarious Muse':'Maestro Muse'}}};
 assert.ok(reconcileClassFeatFocusGrants(bardLingeringCandidate).focusSpells.some(s=>s.name==='Lingering Composition'));
 assert.ok(!reconcileClassFeatFocusGrants({...bardLingeringCandidate,feats:bardLingeringCandidate.feats.filter(f=>f.name!=='Multifarious Muse')}).focusSpells.some(s=>s.name==='Lingering Composition'));
+
+// Published passive class feats feed existing typed modifiers and outcome
+// settlement, rather than granting new actions or a parallel save executor.
+import {applySaveFeatures as applyPassiveSaveFeatures} from '../src/lib/rules/combat/statistics';
+import {persistentRecoveryDC as passiveRecoveryDC,settlePersistentRecovery as settlePassiveRecovery} from '../src/lib/rules/integration/persistentDamage';
+import {planPreparedAid as planClassFeatAid} from '../src/lib/rules/integration/preparedAid';
+const eyes=passiveOwner('Guardian','Shield Your Eyes',2,{shieldHeld:true,shield:{currentHp:20,maxHp:20,brokenThreshold:10} as Combatant['shield'],conditions:[{name:'Shield Raised'}]});
+assert.equal(classFeatSaveModifiers(eyes,['visual'])[0]?.value,2);
+assert.equal(applyPassiveSaveFeatures(eyes,'will','criticalFailure',{traits:['light']}),'failure');
+assert.equal(applyPassiveSaveFeatures(eyes,'will','success',{traits:['light']}),'success');
+assert.deepEqual(classFeatSaveModifiers({...eyes,conditions:[]},['visual']),[]);
+assert.deepEqual(classFeatSaveModifiers({...eyes,shield:{...eyes.shield!,currentHp:10}},['visual']),[]);
+const divine=passiveOwner('Champion','Divine Health',2,{conditions:[{name:'Persistent Damage',damageType:'poison',damageFormula:'1d6'}]});
+assert.equal(classFeatSaveModifiers(divine,['disease'])[0]?.value,2);
+assert.equal(applyPassiveSaveFeatures(divine,'fortitude','success',{traits:['poison']}),'criticalSuccess');
+assert.equal(passiveRecoveryDC(divine,'poison'),13);
+assert.equal(passiveRecoveryDC(divine,'fire'),15);
+assert.equal(settlePassiveRecovery(divine,divine.conditions,()=>13).actor.conditions.length,0);
+const helpedSquire={...base,id:'helped-squire',name:'Helped Squire'};
+const aidingSquire=passiveOwner('Bard','Reliable Squire',2,{id:'aiding-squire',preparedAidForId:helpedSquire.id,skills:{athletics:3},skillRanks:{athletics:2}});
+const ordinarySquire={...aidingSquire,feats:[]};
+assert.equal(planClassFeatAid([aidingSquire,helpedSquire],helpedSquire,()=>10,'athletics')?.value,1);
+assert.equal(planClassFeatAid([ordinarySquire,helpedSquire],helpedSquire,()=>10,'athletics')?.value,0);
+assert.equal(planClassFeatAid([aidingSquire,helpedSquire],helpedSquire,()=>1,'athletics')?.degree,'failure');
