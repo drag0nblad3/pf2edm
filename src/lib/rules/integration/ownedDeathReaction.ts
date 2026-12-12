@@ -84,7 +84,7 @@ export function deathPlacementPendingIssue(s:RuleSnapshot<Combatant[]>):string|u
  const events=p.events.filter(e=>e.data?.window==='inevitable-return');
  // Replay-based direct saves recompute the damage and eligibility from the
  // frozen transaction and its recorded RNG/decision prefix on every resume.
- if(!events.length&&(p.request?.actionId?.startsWith('spell:direct-save:')||p.request?.actionId==='basic:end-turn')){
+ if(!events.length&&(p.request?.actionId?.startsWith('spell:direct-save:')||p.request?.actionId?.startsWith('spell:compiled-effect:')||p.request?.actionId==='basic:end-turn')){
   const choices=p.choices?.filter(c=>c.actionId===INEVITABLE_RETURN)??[];
   if(!choices.length)return;
   const e=p.events.find(x=>x.id===choices[0].eventId);
