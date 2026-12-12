@@ -1,3 +1,4 @@
+import {heritageAthleticsDegree} from '../lib/ancestryHeritageRules';
 import {effectiveCombatSkillRank,temporaryMutagenRolledDegree} from '../lib/rules/integration/temporaryMutagenSkills';
 import {isPrototypeConstruct} from '../lib/rules/integration/constructCompanion';
 import {commanderBannerFearModifiers} from '../lib/rules/integration/commanderBannerAura';
@@ -398,7 +399,11 @@ export function executeLegacyBoardSkill(ports:Ports,
     if(!fixed)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:isAttackManeuver?consumeMonsterHunterReward(consumeGuidance(c.conditions),'Monster Hunter',target.id):consumeGuidance(c.conditions)}:c));
     // Hero Point: a failed maneuver can be rerolled before its outcome is applied.
     const maneuverActor = activeCombatant;
-    const rolledDegreeOf=(n:number)=>temporaryMutagenRolledDegree(maneuverActor.conditions,maneuverSkill,kind,evaluateDegreeOfSuccess(n,n+effectiveMod,skillMap.dc));
+    const rolledDegreeOf=(n:number)=>{
+      const raw=evaluateDegreeOfSuccess(n,n+effectiveMod,skillMap.dc);
+      const degree=temporaryMutagenRolledDegree(maneuverActor.conditions,maneuverSkill,kind,raw);
+      return kind==='shove'&&raw==='success'?heritageAthleticsDegree(maneuverActor,kind,degree):degree;
+    };
     if(fixed)finishManeuver(10);
     else runChecksWithHeroPoints([{
       pc: maneuverActor,
