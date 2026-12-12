@@ -242,3 +242,33 @@ import './rules-native-mutagen-drakeheart-staged.cases';
 import './rules-native-mutagen-deadweight-energy.cases';
 
 import './rules-native-ordinary-doses.cases';
+
+// A paid Sure-Step dose permits an ordinary Step into difficult ground,
+// without removing Stride costs or granting a generic Acrobatics bonus.
+{
+ const source=lookupEquipment('equipment:pufVrJqj63H7kvAZ')!;
+ assert.equal(source.category,'potion');
+ const dose:ConsumableItem={...item,name:source.n,category:'potion',equipmentSourceId:source.id,healFormula:undefined};
+ const owner:Combatant={...actor,x:0,y:0,zFt:0,size:'Medium',speedFt:25,skills:{acrobatics:5},feats:[],className:undefined,conditions:[],consumables:[dose],carriedItems:actor.carriedItems!.map(i=>({...i,name:dose.name}))};
+ const result=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'sure-step:drink',owner.id,dose.id,{...geometry,nowSeconds:120},{next:()=>{throw Error('Sure-Step rolled');}});
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('Sure-Step activation failed');
+ const after=result.result.snapshot.state[0];
+ assert.equal(after.actionsRemaining,2);
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+ assert.equal(after.conditions.find(c=>c.sourceId===source.id)?.expiresAtSeconds,3720);
+ assert.equal(resolveCombatSkillCheck(after,'acrobatics',[],'rolled-skill','balance').total,resolveCombatSkillCheck(owner,'acrobatics',[],'rolled-skill','balance').total+1);
+ assert.equal(resolveCombatSkillCheck(after,'acrobatics').total,resolveCombatSkillCheck(owner,'acrobatics').total);
+ const encounter={...geometry.encounter,gridWidth:8,gridHeight:8};
+ const tiles=new Map([['1,0',{x:1,y:0,terrain:'difficult' as const}]]);
+ const g={encounter,tileMap:tiles,strike:{...geometry,encounter,tileMap:tiles},movementConsequences:{encounterLevel:1,hazardsDisabled:false,turnOwnerId:owner.id}};
+ assert.ok(!computeReachableCells(owner,encounter,tiles,[owner],'step').has('1,0'));
+ assert.equal(computeReachableCells(after,encounter,tiles,[after],'step').get('1,0')?.cost,5);
+ assert.equal(computeReachableCells(after,encounter,tiles,[after],'stride').get('1,0')?.cost,10);
+ const moved=dispatchCombatAction(initialCombatantSnapshot([after]),moveRequest('sure-step:move',owner.id,'step',1,0),0,g,{next:()=>{throw Error('Sure-Step movement rolled');}});
+ assert.ok(moved.route.route==='resolver'&&moved.route.result.status==='completed',JSON.stringify(moved.route));
+ assert.equal(moved.snapshot.state[0].x,1);
+ assert.equal(moved.snapshot.state[0].actionsRemaining,1);
+ const expired={...after,conditions:advanceElapsedConditions(after.conditions,3720)};
+ assert.ok(!computeReachableCells(expired,encounter,tiles,[expired],'step').has('1,0'));
+ assert.equal(resolveCombatSkillCheck(expired,'acrobatics',[],'rolled-skill','balance').total,resolveCombatSkillCheck(owner,'acrobatics',[],'rolled-skill','balance').total);
+}
