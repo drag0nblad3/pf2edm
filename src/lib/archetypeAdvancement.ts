@@ -12,7 +12,7 @@ import {fighterWeaponRankInput} from './campaigns/classAdvancementChoices';
 import {getWeaponSpecializationBonus} from './pf2eClassProgression';
 import {isDniFeat} from './compendium/contentDni';
 import {classifyImportedFeat} from './pf2eCompendium';
-import {createFamiliar} from './pf2eCompanions';
+import {createFamiliar,createAnimalCompanion,ANIMAL_COMPANION_PRESETS} from './pf2eCompanions';
 import {reviewedRecoveryDedication,ownsBattleMedicinePrerequisite} from './rules/imports/archetypeRecovery';
 
 /** Only for the complete, source-bound action-grant roots. Use explicit
@@ -184,4 +184,31 @@ export function applyArchetypeFamiliarAcquisition(before:CharacterSheet,after:Ch
  const id=after.id+':'+feat.sourceId+':familiar';
  if(after.companions?.some(c=>c.id===id))return;
  return {...after,companions:[...(after.companions??[]),{...createFamiliar(after.level,after.ac),id}]};
+}
+
+/** Spirit Companion is a single owned grant. Existing animals retain their
+ * identity, advancement, health, and inventory; a new young animal requires
+ * an explicit supported subtype instead of silently substituting a wolf. */
+export function isSpiritCompanionChoice(feat:CompendiumFeat){
+ return feat.n==='Spirit Companion'&&feat.l===4&&feat.sourceId==='feats:RJjQ3Jh5ErQgOfGJ'&&!isDniFeat(feat.n,feat.sourceId);
+}
+export function spiritCompanionOptions(pc:CharacterSheet,feat:CompendiumFeat):string[]{
+ if(!isSpiritCompanionChoice(feat)||pc.source!=='builder'||pc.level<4||
+   pc.feats.some(f=>f.publishedFeatSourceId===feat.sourceId||f.name===feat.n))return [];
+ const preview={...classifyImportedFeat(feat.n,'Archetype',pc.level),slot:'Preview Spirit Companion'};
+ if(!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,preview]},'spiritCompanion'))return [];
+ const animals=(pc.companions??[]).filter(c=>c.kind==='animal_companion');
+ if(animals.length>1)return [];
+ return animals.length===1?['Existing animal companion']:ANIMAL_COMPANION_PRESETS.map(p=>p.subtype);
+}
+export function applySpiritCompanionAcquisition(pc:CharacterSheet,feat:CompendiumFeat,record:CharacterSheet['feats'][number]):CharacterSheet|undefined{
+ if(!isSpiritCompanionChoice(feat)||pc.source!=='builder'||record.publishedFeatSourceId!==feat.sourceId||
+   !ownedArchetypeGrant({...pc,side:'pc'},'spiritCompanion'))return;
+ const before={...pc,feats:pc.feats.filter(f=>f!==record&&f.id!==record.id)};
+ if(!record.extra||!spiritCompanionOptions(before,feat).includes(record.extra))return;
+ const animals=(pc.companions??[]).filter(c=>c.kind==='animal_companion');
+ if(animals.length===1)return pc;
+ const id=pc.id+':'+feat.sourceId+':animal';
+ if(pc.companions?.some(c=>c.id===id))return;
+ return {...pc,companions:[...(pc.companions??[]),{...createAnimalCompanion(record.extra,pc.level,{isMature:false}),id}]};
 }
