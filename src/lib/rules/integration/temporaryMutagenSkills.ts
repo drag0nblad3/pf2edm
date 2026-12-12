@@ -1,3 +1,4 @@
+import {archetypeApparitionLores} from '../spellcasting/archetypeAnimist';
 import type {CharacterSheet,Combatant,ConditionInstance,ConsumableItem,SkillKey} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
 import {applyDegreeAdjustments,type DegreeAdjustment} from '../resolution/checks';
@@ -155,11 +156,11 @@ export function projectTemporaryLores(owner:LoreOwner):Lore[]{
  const next={...original,modifier:projected.base,profRank:projected.rank};
  return matching.length?raw.map(l=>l===original?next:l):[...raw,next];
 }
-export function combatTemporaryLores(actor:Pick<Combatant,'id'|'sourceCharacterId'|'level'|'lores'|'conditions'|'playerAttributes'>){
- return projectTemporaryLores({recipientId:actor.sourceCharacterId??actor.id,level:actor.level,intelligence:actor.playerAttributes?.int,lores:actor.lores??[],conditions:actor.conditions??[]});
+export function combatTemporaryLores(actor:Pick<Combatant,'id'|'sourceCharacterId'|'level'|'lores'|'conditions'|'playerAttributes'|'feats'|'daily'>){
+ return projectTemporaryLores({recipientId:actor.sourceCharacterId??actor.id,level:actor.level,intelligence:actor.playerAttributes?.int,lores:archetypeApparitionLores(actor,actor.lores??[],actor.playerAttributes?.int),conditions:actor.conditions??[]});
 }
 export function explorationTemporaryLores(actor:CharacterSheet){
- return projectTemporaryLores({recipientId:actor.id,level:actor.level,intelligence:actor.attributes?.int,lores:actor.lores??[],conditions:actor.persistentConditions??[]});
+ return projectTemporaryLores({recipientId:actor.id,level:actor.level,intelligence:actor.attributes?.int,lores:archetypeApparitionLores(actor,actor.lores??[],actor.attributes?.int),conditions:actor.persistentConditions??[]});
 }
 
 /** Read effective ranks only at action/statistic consumers, never builder
