@@ -59431,6 +59431,799 @@
         "rank": 3,
         "value": 30
       }
+    },
+    {
+      "sourceId": "spells:6JDq5d8w11ZuH4Ta",
+      "sourceFingerprint": "470ce89ba155ed6bbe99d39ec35cdd3c71bfaffcb48bdee6a87cccbb6d3d8260",
+      "name": "Widow’s Bite",
+      "publication": "Pathfinder Impossible Magic",
+      "baseRank": 3,
+      "cost": 2,
+      "rangeFt": 5,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "attack",
+        "concentrate",
+        "poison"
+      ],
+      "traditions": [
+        "arcane",
+        "primal"
+      ],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "melee"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "1d4",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "3d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "poison"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "1d4",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "6d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "poison"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "melee"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "1d4",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "3d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "poison"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "1d4",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "6d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "poison"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "melee"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d4",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "5d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "poison"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d4",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "10d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "poison"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "melee"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d4",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "5d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "poison"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d4",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "10d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "poison"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "melee"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d4",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "7d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "poison"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d4",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "14d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "poison"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "melee"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d4",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "7d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "poison"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d4",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "14d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "poison"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "melee"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d4",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "9d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "poison"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d4",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "18d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "poison"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "melee"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d4",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "9d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "poison"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d4",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "18d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "poison"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "rangeText": "touch"
     }
   ]
 }
