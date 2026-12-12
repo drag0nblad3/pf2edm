@@ -20,6 +20,7 @@ import {supportedStrikeTraits,publishedRangedTraitAuthority,ownedPublishedRanged
 import {meleeDamageContextSupported,hasMeleeDamageContextTrait} from './strikeDamageSource';
 import {criticalSpecializationSupported} from './criticalSpecialization';
 import {fixedStrikeRange} from '../combat/weaponRange';
+import {reviewedFoxfire} from '../../ancestryRangedStrikes';
 import {ownedBluntShot} from './inventorInnovation';
 import {concussiveAdmissionTraits} from './strikePhysicalDefense';
 import {kickbackAdmissionTraits} from '../imports/publishedKickback';
@@ -64,6 +65,8 @@ export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:Stri
  const concussive=concussiveAdmissionTraits(a,w);
  const parry=wieldedParryWeapon(a,w.id);
  let admitted=ordinaryStrikeAttachmentTraits(a,w,kickback.filter(t=>concussive.includes(t)&&!(ownedBluntShot(a,w)&&normalizeTraits([t],'weapon').inputs.some(v=>v.id==='ranged-trip'&&v.status==='recognized'))&&!(parry&&normalizeTraits([t],'weapon').inputs.some(v=>v.id==='parry'&&v.status==='recognized'))));
+ const foxfire=reviewedFoxfire(a,w);
+ if(foxfire)admitted=admitted.filter(t=>t.toLowerCase()!=='magical');
  if(publishedInjuryPoisonTrait(a,w,encounter))admitted=admitted.filter(t=>!normalizeTraits([t],'weapon').inputs.some(v=>v.id==='poison'&&v.status==='recognized'));
  if(a.side==='enemy'&&w.isRanged&&normalizeTraits(w.traits,'weapon').inputs.some(t=>t.id==='thrown')&&!isReviewedThrownWeaponId(w.id)){
   const stock=authoredNpcAttackStock(a,w,encounter);
@@ -78,7 +81,7 @@ export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:Stri
  const fixed=fixedStrikeRange(w);
  if(fixed&&'issue' in fixed)return fixed.issue;
  if(!reviewedSedacthyTrident(a,w)&&!reviewedClockworkHalberd(a,w)&&!isReviewedWispShock(a,w)&&!(w.id===GUARD_CROSSBOW_ID&&reviewedGuardCrossbow(a))&&!publishedReloadBinding(a,w.id)&&!isPublishedPhysicalThrowId(w.id)&&!supportedStrikeTraits(admitted,meleeDamageContextSupported(w),publishedRangedTraitAuthority(a,w,encounter)||ownedPublishedRangedAuthority(a,w),strikeDamageTypes(w),w.reload))return 'Unsupported weapon trait';
- if(hasMeleeDamageContextTrait(w.traits)&&!meleeDamageContextSupported(w))return 'Mixed or conflicting melee damage source traits require packet ownership';
+ if(hasMeleeDamageContextTrait(w.traits)&&!meleeDamageContextSupported(w)&&!foxfire)return 'Mixed or conflicting melee damage source traits require packet ownership';
  return undefined;
 }
 /** Static native capability of one placed Strike in an ordinary context.
