@@ -508,6 +508,24 @@
       "unhandled": 1
     },
     {
+      "id": "equipment:7CCGLWYzsRuodCMM",
+      "name": "Eye of the Unseen (Greater)",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens The Grand Bazaar",
+      "file": "equipment/eye-of-the-unseen-greater.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "perception",
+          "value": 2,
+          "type": "item",
+          "visual": true
+        }
+      ],
+      "unhandled": 0
+    },
+    {
       "id": "equipment:7MTjAlCVVLsNFo7w",
       "name": "Third Eye",
       "usage": "worn",
@@ -1124,6 +1142,53 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:HY6ZJpn5t0FDMTKM",
+      "name": "Conundrum Spectacles (Greater)",
+      "usage": "worneyepiece",
+      "invested": true,
+      "publication": "Pathfinder Special: Fumbus!",
+      "file": "equipment/conundrum-spectacles-greater.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "arcana",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "decipher-writing"
+          ]
+        },
+        {
+          "index": 0,
+          "selector": "occultism",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "decipher-writing"
+          ]
+        },
+        {
+          "index": 0,
+          "selector": "religion",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "decipher-writing"
+          ]
+        },
+        {
+          "index": 0,
+          "selector": "society",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "decipher-writing"
+          ]
+        }
+      ],
+      "unhandled": 0
+    },
+    {
       "id": "equipment:HYnwTFuLsFSsUAMG",
       "name": "Splendid Skull Mask",
       "usage": "wornmask",
@@ -1717,6 +1782,56 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:NFFgDfLBkCjkj0dc",
+      "name": "Cloak of Repute (Major)",
+      "usage": "worncloak",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens Character Guide",
+      "file": "equipment/cloak-of-repute-major.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "diplomacy",
+          "value": 3,
+          "type": "item",
+          "actions": [
+            "make-an-impression"
+          ]
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:NQGVqxIWaa2fize3",
+      "name": "Boots of Free Running (Greater)",
+      "usage": "wornshoes",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens Firebrands",
+      "file": "equipment/boots-of-free-running-greater.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "acrobatics",
+          "value": 3,
+          "type": "item",
+          "actions": [
+            "balance"
+          ]
+        },
+        {
+          "index": 0,
+          "selector": "athletics",
+          "value": 3,
+          "type": "item",
+          "actions": [
+            "high-jump",
+            "long-jump"
+          ]
+        }
+      ],
+      "unhandled": 0
+    },
+    {
       "id": "equipment:NUEwFlFb7RJnLD4w",
       "name": "Mask of Mercy",
       "usage": "wornmask",
@@ -2034,6 +2149,53 @@
           "index": 0,
           "selector": "arcana",
           "value": 2
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:S4w9D1naKennNO5T",
+      "name": "Eye of the Unseen",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens The Grand Bazaar",
+      "file": "equipment/eye-of-the-unseen.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "perception",
+          "value": 1,
+          "type": "item",
+          "visual": true
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:SOZ7pMEzjVKbwxqe",
+      "name": "Jaathoom's Scarf",
+      "usage": "wornbelt",
+      "invested": true,
+      "publication": "Pathfinder Rage of Elements",
+      "file": "equipment/jaathooms-scarf.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "performance",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "perform:dance"
+          ]
+        },
+        {
+          "index": 1,
+          "selector": "acrobatics",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "escape"
+          ]
         }
       ],
       "unhandled": 0
@@ -2835,12 +2997,21 @@
       "file": "equipment/cloak-of-the-bat.json",
       "modifiers": [
         {
+          "index": 0,
+          "selector": "acrobatics",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "maneuver-in-flight"
+          ]
+        },
+        {
           "index": 1,
           "selector": "stealth",
           "value": 2
         }
       ],
-      "unhandled": 1
+      "unhandled": 0
     },
     {
       "id": "equipment:dolBtAdB5lpQpQpp",
@@ -2967,6 +3138,27 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:fuDYKpDN9RmCX7do",
+      "name": "Razmiri Wayfinder",
+      "usage": "worn",
+      "invested": false,
+      "publication": "Pathfinder Lost Omens Pathfinder Society Guide",
+      "file": "equipment/razmiri-wayfinder.json",
+      "modifiers": [
+        {
+          "index": 1,
+          "selector": "deception",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "lie",
+            "impersonate"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
       "id": "equipment:fvtbXlaadwtnTLnL",
       "name": "Coral Aspect",
       "usage": "wornmask",
@@ -2981,6 +3173,35 @@
           "type": "item",
           "actions": [
             "swim"
+          ]
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:fw1lODFkJJk3umz0",
+      "name": "Cape of the Open Sky",
+      "usage": "worncloak",
+      "invested": true,
+      "publication": "Pathfinder #167: Ready? Fight!",
+      "file": "equipment/cape-of-the-open-sky.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "deception",
+          "value": 3,
+          "type": "item",
+          "actions": [
+            "lie"
+          ]
+        },
+        {
+          "index": 1,
+          "selector": "diplomacy",
+          "value": 3,
+          "type": "item",
+          "actions": [
+            "make-an-impression"
           ]
         }
       ],
@@ -3274,12 +3495,21 @@
       "file": "equipment/cloak-of-the-bat-greater.json",
       "modifiers": [
         {
+          "index": 0,
+          "selector": "acrobatics",
+          "value": 3,
+          "type": "item",
+          "actions": [
+            "maneuver-in-flight"
+          ]
+        },
+        {
           "index": 1,
           "selector": "stealth",
           "value": 3
         }
       ],
-      "unhandled": 1
+      "unhandled": 0
     },
     {
       "id": "equipment:iljqRzp23l8BdqVv",
@@ -3377,6 +3607,36 @@
         }
       ],
       "unhandled": 1
+    },
+    {
+      "id": "equipment:kcRQT67sLes1cC72",
+      "name": "Boots of Free Running (Moderate)",
+      "usage": "wornshoes",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens Firebrands",
+      "file": "equipment/boots-of-free-running-moderate.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "acrobatics",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "balance"
+          ]
+        },
+        {
+          "index": 0,
+          "selector": "athletics",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "high-jump",
+            "long-jump"
+          ]
+        }
+      ],
+      "unhandled": 0
     },
     {
       "id": "equipment:kjFFmqci69k2zMXF",
@@ -3891,6 +4151,26 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:q3Eyp5ncO6lzvGnI",
+      "name": "Secret-Keeper's Mask (Father Skinsaw)",
+      "usage": "wornmask",
+      "invested": true,
+      "publication": "Pathfinder Blog",
+      "file": "equipment/secret-keepers-mask-father-skinsaw.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "deception",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "lie"
+          ]
+        }
+      ],
+      "unhandled": 0
+    },
+    {
       "id": "equipment:qFgIZQhyn5JOYkKr",
       "name": "Sharkskin Robe",
       "usage": "wornclothing",
@@ -4080,6 +4360,24 @@
           "index": 0,
           "selector": "intimidation",
           "value": 2
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:uHUQnRGSKy655bTt",
+      "name": "Spectacles of Piercing Sight",
+      "usage": "worneyepiece",
+      "invested": true,
+      "publication": "Pathfinder Treasure Vault (Remastered)",
+      "file": "equipment/spectacles-of-piercing-sight.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "perception",
+          "value": 3,
+          "type": "item",
+          "visual": true
         }
       ],
       "unhandled": 0
@@ -4368,6 +4666,26 @@
           "index": 0,
           "selector": "religion",
           "value": 2
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:xzN8mFG2Z70SaXLa",
+      "name": "Cloak of Repute (Greater)",
+      "usage": "worncloak",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens Character Guide",
+      "file": "equipment/cloak-of-repute-greater.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "diplomacy",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "make-an-impression"
+          ]
         }
       ],
       "unhandled": 0
