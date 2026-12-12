@@ -110,8 +110,11 @@ jobs:
       - run: bun tests/class-feats.test.ts
       - run: bun test tests/rest-tracking.test.ts
       - run: bun tests/rules-contextual-feat-modifiers.test.ts
+      # Campaign pack isolation covers these shared checks on PRs and main.
       - run: bun tests/campaign-exploration.test.ts
+        if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref != 'refs/heads/main') }}
       - run: bun tests/integration-battle-medicine-immunity.test.ts
       - run: bun tests/rules-dying-state.test.ts
+        if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref != 'refs/heads/main') }}
       - run: bun tests/rules-jumping.test.ts
       - run: bun tests/rules-recall-assurance.test.ts

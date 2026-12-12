@@ -11,6 +11,7 @@ on:
       - 'src/types/pf2e.ts'
       - 'tests/integration-weapon-category-choice.test.ts'
       - 'tests/integration-weapon-slot-progression.test.ts'
+      - 'tests/integration-progression-source.ts'
       - '.github/workflows/reviewed-weapon-category.yml'
   push:
     branches: [main, integration/agent-a-weapon-proficiency, integration/agent-a-imported-weapon-ranks]
@@ -24,6 +25,7 @@ on:
       - 'src/types/pf2e.ts'
       - 'tests/integration-weapon-category-choice.test.ts'
       - 'tests/integration-weapon-slot-progression.test.ts'
+      - 'tests/integration-progression-source.ts'
       - '.github/workflows/reviewed-weapon-category.yml'
   workflow_dispatch:
 permissions:
