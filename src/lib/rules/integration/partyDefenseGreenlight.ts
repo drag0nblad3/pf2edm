@@ -5,7 +5,9 @@ import {collectActionGrants} from '../imports/actionGrants';
 import {getEffectiveAC,hasCondition} from '../../combatEngine';
 import {effectiveShieldHardness,raisedShieldACBonus} from '../../playerRules';
 
-export interface OwnedReactionProbe {sourceId:string;route:string;issues:string[];verified?:boolean}
+export interface OwnedReactionProbe {sourceId:string;route:string;issues:string[];verified?:boolean;
+ /** Class progression path that granted the action (census matches the granting feature). */
+ grantPath?:string[]}
 export interface PartyDefenseProbe {
  shield?:{sourceId?:string;issues:string[]};
  reactions:OwnedReactionProbe[];
@@ -100,7 +102,7 @@ export function probePartyDefense(actorIn:Combatant,encounter:CombatEncounterDat
  const nimbleGrant=grants.find(g=>g.actionId==='reaction:nimble-dodge');
  if(nimbleGrant)result.reactions.push({sourceId:nimbleGrant.source.id,route:'reaction:nimble-dodge',issues:nimbleIssues(actor,encounter)});
  if(!actor.shield){
-  if(shieldGrant)result.reactions.push({sourceId:shieldGrant.source.id,route:'reaction:shield-block',issues:['bind:shield-not-projected']});
+  if(shieldGrant)result.reactions.push({sourceId:shieldGrant.source.id,grantPath:shieldGrant.grantPath,route:'reaction:shield-block',issues:['bind:shield-not-projected']});
   return result;
  }
  const issues:string[]=[];
@@ -120,7 +122,7 @@ export function probePartyDefense(actorIn:Combatant,encounter:CombatEncounterDat
   if(negative.route.route==='resolver'&&negative.route.result.status==='completed')issues.push('Unheld shield accepted');
   if(!issues.length&&shieldGrant)block=blockIssues(raised,encounter);
  }catch(e){issues.push('Raise a Shield: '+error(e));}
- if(shieldGrant)result.reactions.push({sourceId:shieldGrant.source.id,route:'reaction:shield-block',issues:block});
+ if(shieldGrant)result.reactions.push({sourceId:shieldGrant.source.id,grantPath:shieldGrant.grantPath,route:'reaction:shield-block',issues:block});
  result.shield={sourceId:actor.shield.equipmentSourceId,issues:[...issues,...(shieldGrant?block:['bind:shield-block-not-probed'])]};
  return result;
 }
