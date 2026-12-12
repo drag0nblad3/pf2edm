@@ -1,4 +1,5 @@
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {spiritCompanionBlessed} from './spiritCompanion';
 import {armedDefenseModifiers} from './armedDefense';
 import {PLAYER_AMMUNITION_CHANGE,ammunitionTracked,playerAmmunitionIssue,playerAmmunitionReceipt} from './playerAmmunition';
 import {commonerMobModifiers,elementalResonanceModifiers} from './lowLevelMonsterPassives';
@@ -420,11 +421,12 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      }
    }
    const primary=Math.max(1,damage.baseDmg+damage.runeBonus+(specialization?.extraDamage??0));
-   const primaryType=weapon.damageType;
-   const packets=groupDamage([{amount:primary,type:primaryType,precision:Math.min(primary,damage.precisionDmg)},...damage.extraPackets,...(splash?.primary??[])]);
+   const spirit=spiritCompanionBlessed(state,attacker);
+   const primaryType=spirit?'spirit':weapon.damageType;
+   const packets=groupDamage([{amount:primary,type:primaryType,precision:Math.min(primary,damage.precisionDmg)},...damage.extraPackets,...(splash?.primary??[])].map(p=>spirit?{...p,type:'spirit'}:p));
    const amount=packets.reduce((n,p)=>n+p.amount,0);
    const affliction=planStrikeAffliction(attacker,weapon,target,geometry,mode,instance.actionId);
-   const damagePlan:PendingStrikeDamage={...(affliction?{affliction}:{}),...(instance.actionId===STRIKE&&instance.mode!=='subordinate'&&!splash?{crashStrike:{weaponId,targetId}}:{}),targetId,damageType:primaryType,packets,persistent:[...damage.persistentOnHit,...(specialization?.persistent??[])],critical,attackerId:attacker.id,turnOwnerId:geometry.turnOwnerId,...(splashFollowup?{splashFollowup}:{}),boneArmor:packets.some(p=>p.type==='bludgeoning')?planBoneArmor(target,working,geometry.tileMap):undefined,nonlethal:strikeLethality(weapon,plan.nonlethal).nonlethal&&damage.extraPackets.length===0&&damage.runeBonus===0&&damage.persistentOnHit.length===0&&!(specialization?.persistent?.length),damageSource:bindStrikePhysicalDefense(attacker,weapon,packets,strikeDamageSource(attacker,weapon,{requireCompleteContext:true,targetId:target.id,mixed:(damage.extraPackets.length>0&&!(damage.extraPackets.length===1&&damage.extraPackets[0].type==='spirit'&&spiritRageGhostTouch(attacker,weapon)))||damage.runeBonus>0||damage.supportConditionsToApply.length>0,magicalLight:shadowStrikeLight(attacker,target,state,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones)}),mode,instance.actionId)};
+   const damagePlan:PendingStrikeDamage={...(affliction?{affliction}:{}),...(instance.actionId===STRIKE&&instance.mode!=='subordinate'&&!splash?{crashStrike:{weaponId,targetId}}:{}),targetId,damageType:primaryType,packets,persistent:[...damage.persistentOnHit,...(specialization?.persistent??[])].map(p=>spirit?{...p,type:'spirit'}:p),critical,attackerId:attacker.id,turnOwnerId:geometry.turnOwnerId,...(splashFollowup?{splashFollowup}:{}),boneArmor:packets.some(p=>p.type==='bludgeoning')?planBoneArmor(target,working,geometry.tileMap):undefined,nonlethal:strikeLethality(weapon,plan.nonlethal).nonlethal&&damage.extraPackets.length===0&&damage.runeBonus===0&&damage.persistentOnHit.length===0&&!(specialization?.persistent?.length),damageSource:bindStrikePhysicalDefense(attacker,weapon,packets,strikeDamageSource(attacker,weapon,{requireCompleteContext:true,targetId:target.id,mixed:(damage.extraPackets.length>0&&!(damage.extraPackets.length===1&&damage.extraPackets[0].type==='spirit'&&spiritRageGhostTouch(attacker,weapon)))||damage.runeBonus>0||damage.supportConditionsToApply.length>0,magicalLight:shadowStrikeLight(attacker,target,state,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones)}),mode,instance.actionId)};
    events.push(event(instance,'damage.before',targetId,{amount,packets:json(packets),critical,weaponDiceOverrideIds:json(damage.weaponDiceOverrideIds),damageAlterationTrace:json(damage.damageAlterationTrace??[])}));
    if(deferDamage)return {status:'continue' as const,changes,events,trace:[],state:working,damagePlan};
    const finished=finishStrikeDamage(working,instance,damagePlan,random,geometry.regeneration);
