@@ -260,7 +260,7 @@ import {lowerReviewedRecipientPredicate,reviewedRecipientFactsComplete} from '..
  assert.equal(steps[1].input.then[0].input.statistic,'fortitude');
  const predicate=lowerReviewedRecipientPredicate(steps[1].input.when)!;
  assert.deepEqual(predicate,{fact:'composition:recipient-undead-trait',equals:true});
- const scope={context:{actorId:'caster',targetIds:['recipient'],actionId:'test',source:{id:row.sourceId,kind:'spell' as const},traits:{},options:[],facts:{'composition:recipient-id':'recipient','composition:recipient-undead':true}},selectors:[],knownOptions:[],completeTraits:[]};
+ const scope={context:{actorId:'caster',targetIds:['recipient'],actionId:'test',source:{id:row.sourceId,kind:'spell' as const,name:'Eradicate Undeath'},traits:{},options:[],facts:{'composition:recipient-id':'recipient','composition:recipient-undead':true}},selectors:[],knownOptions:[],completeTraits:[]};
  assert.equal(reviewedRecipientFactsComplete(predicate,scope),false);
  assert.equal(reviewedRecipientFactsComplete(predicate,{...scope,context:{...scope.context,facts:{...scope.context.facts,'composition:recipient-undead-trait':false}}}),true);
 }
