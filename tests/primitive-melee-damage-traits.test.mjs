@@ -19,7 +19,13 @@ assert.equal(exploited.total,18);
 assert.throws(()=>strikeDamageSource(actor,weapon,{mixed:true,requireCompleteContext:true}),/packet ownership/);
 assert.throws(()=>strikeDamageSource(actor,{...weapon,traits:['holy','unholy']},{requireCompleteContext:true}),/conflicting/);
 assert.equal(meleeDamageContextSupported({...weapon,isRanged:true}),false);
-assert.equal(meleeDamageContextSupported({...weapon,damageComponents:[...weapon.damageComponents,{formula:'1d4',type:'fire'}]}),false);
+// Every plain printed part of the Strike shares its whole-event traits; the
+// weakness still applies once to the whole damage instance.
+const twoPart={...weapon,damageComponents:[...weapon.damageComponents,{formula:'1d4',type:'fire'}]};
+assert.equal(meleeDamageContextSupported(twoPart),true);
+assert.equal(strikeDamageSource(actor,twoPart,{requireCompleteContext:true}).magical,true);
+assert.equal(resolveDamagePackets(target,[...packets,{amount:3,type:'fire'}],undefined,strikeDamageSource(actor,twoPart)).total,18);
+assert.equal(meleeDamageContextSupported({...weapon,damageComponents:[...weapon.damageComponents,{formula:'1d4',type:'fire',category:'persistent'}]}),false);
 assert.equal(strikeDamageSource(actor,{...weapon,traits:['finesse']}),undefined);
 assert.throws(()=>resolveDamagePackets(target,packets,undefined,{sanctification:'fake'}),/Invalid sanctification/);
 console.log('Native damage trait context matches holy/unholy/magical IWR without type conversion, double application or unsupported mixed packet admission');
