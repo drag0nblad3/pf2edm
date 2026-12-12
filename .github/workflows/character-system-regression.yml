@@ -22,7 +22,6 @@ on:
       - 'src/lib/campaigns/campaignLevelUp.ts'
       - 'src/lib/campaigns/sessionLaunch.ts'
       - 'src/lib/iconicLevelPlans.ts'
-      - 'src/data/characterBuilder/iconics/**'
       - 'tests/iconic-level-plans.test.ts'
       - 'tests/character-*.cases.ts'
       - 'src/lib/archetype*.ts'
