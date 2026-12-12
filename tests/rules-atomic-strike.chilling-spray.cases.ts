@@ -50,3 +50,37 @@ for(const rank of [1,3]){
   const twice=tickCombatOwnedEffects(once,[caster.id],'start');assert.deepEqual(values(twice),[]);
  }
 }
+
+import {applyLiveCompiledEffect,validateLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
+import type {CompiledEffectDefinition} from '../src/lib/rules/effects/compiledEffects';
+
+// Two independently paid area casts can overlap. The stronger status
+// penalty wins until its own caster's clock expires, even if the other
+// cast has refreshed a weaker penalty in the meantime.
+{
+ const origin={...spellHero,id:'penalty-origin',conditions:[],compiledEffects:undefined};
+ const other={...origin,id:'penalty-other'};
+ const recipient={...saveEnemy,id:'penalty-recipient',conditions:[],compiledEffects:undefined};
+ const definition=(value:number):CompiledEffectDefinition=>({
+  source:{id:row.sourceId,kind:'spell',name:row.name,origin:row.sourceId},
+  duration:{kind:'origin-start-or-elapsed',rounds:2,seconds:12},
+  members:[{id:'speed',kind:'modifier',selectors:['all-speeds'],type:'status',value,predicate:{all:[]},requiresEffectTraits:false}]
+ });
+ const first=applyLiveCompiledEffect([origin,other,recipient],definition(-10),{id:'first',originId:origin.id,recipientId:recipient.id,encounterId:'penalty-encounter',turnOwnerId:origin.id,independentPenalty:true});
+ const once=first.map(a=>tickCombatOwnedEffects(a,[origin.id],'start'));
+ const both=applyLiveCompiledEffect(once,definition(-5),{id:'second',originId:other.id,recipientId:recipient.id,encounterId:'penalty-encounter',turnOwnerId:other.id,independentPenalty:true});
+ const target=both.find(a=>a.id===recipient.id)!;
+ const total=(a:typeof target)=>stackModifiers(liveCompiledModifiers(a,'all-speeds')).total;
+ assert.equal(total(target),-10);
+ assert.equal(target.compiledEffects?.groups.length,2);
+ assert.equal(validateLiveCompiledEffects(target.compiledEffects!,target.id,new Set(both.map(a=>a.id))),undefined);
+ assert.throws(()=>applyLiveCompiledEffect(both,definition(-5),{id:'second',originId:other.id,recipientId:recipient.id,encounterId:'penalty-encounter',turnOwnerId:other.id,independentPenalty:true}),/Duplicate/);
+ const afterStrong=tickCombatOwnedEffects(target,[origin.id],'start');
+ assert.equal(total(afterStrong),-5);
+ const afterWeak=tickCombatOwnedEffects(tickCombatOwnedEffects(afterStrong,[other.id],'start'),[other.id],'start');
+ assert.equal(total(afterWeak),0);
+ const sameCaster=applyLiveCompiledEffect(once,definition(-5),{id:'third',originId:origin.id,recipientId:recipient.id,encounterId:'penalty-encounter',turnOwnerId:origin.id,independentPenalty:true}).find(a=>a.id===recipient.id)!;
+ assert.equal(total(sameCaster),-10);
+ assert.equal(total(tickCombatOwnedEffects(sameCaster,[origin.id],'start')),-5);
+}
