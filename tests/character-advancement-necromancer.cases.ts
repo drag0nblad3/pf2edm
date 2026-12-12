@@ -129,6 +129,24 @@ import {settledEncounterVitality} from '../src/lib/rules/integration/sessionVita
   const placed=dispatchCombatAction(begin,thrallActionRequest('area-create',actor.id,CREATE_THRALL,{placements:[{x:4,y:0,size:'Small'},{x:0,y:2,size:'Medium'}]}),0,g,{next:()=>{throw Error('Placement does not roll');}}).snapshot;
   assert.equal(placed.receipts.at(-1)?.status,'completed');
   const id=placed.state[0].thralls![0].id;
+  // Mastery selects damage type per recipient with one shared roll and exact ownership.
+  const masteryId='class-features:P6jOiGkQYSmalYNB';
+  assert.ok(actor.feats?.some(f=>f.publishedFeatSourceId===masteryId));
+  const undead={...placed,state:placed.state.map(c=>c.id===ally.id?{...c,voidHealing:true}:c)};
+  const switched=dispatchCombatAction(undead,thrallActionRequest('mastery-bomb',actor.id,NECROTIC_BOMB,{sacrificeThrallId:id,vitalityTargetIds:[ally.id]}),placed.revision,g,{next:()=>.99});
+  assert.equal(switched.snapshot.receipts.at(-1)?.status,'completed',JSON.stringify(switched.route));
+  // A high save roll succeeds critically in this fixture; use an explicit failure below.
+  let masteryDraws=0;const masteryRank=Math.ceil(level/2);
+  const hit=dispatchCombatAction(undead,thrallActionRequest('mastery-hit',actor.id,NECROTIC_BOMB,{sacrificeThrallId:id,vitalityTargetIds:[ally.id]}),placed.revision,g,{next:()=>++masteryDraws<=masteryRank?.99:.225});
+  assert.equal(hit.snapshot.receipts.at(-1)?.status,'completed',JSON.stringify(hit.route));
+  assert.equal(hit.snapshot.state[1].currentHp,100-12*masteryRank);
+  assert.equal(hit.snapshot.state[2].currentHp,100-12*masteryRank);
+  assert.equal(masteryDraws,masteryRank+2);
+  const unowned={...undead,state:undead.state.map(c=>c.id===actor.id?{...c,feats:c.feats?.filter(f=>f.publishedFeatSourceId!==masteryId)}:c)};
+  const denied=dispatchCombatAction(unowned,thrallActionRequest('mastery-unowned',actor.id,NECROTIC_BOMB,{sacrificeThrallId:id,vitalityTargetIds:[ally.id]}),placed.revision,g,{next:()=>{throw Error('Unowned choice cannot roll');}});
+  assert.notEqual(denied.snapshot.receipts.at(-1)?.status,'completed');
+  const outsideChoice=dispatchCombatAction(placed,thrallActionRequest('mastery-outside',actor.id,NECROTIC_BOMB,{sacrificeThrallId:id,vitalityTargetIds:[outside.id]}),placed.revision,g,{next:()=>{throw Error('Outside choice cannot roll');}});
+  assert.notEqual(outsideChoice.snapshot.receipts.at(-1)?.status,'completed');
   for(const spell of [NECROTIC_BOMB,BONE_SPEAR]){
    const choice={sacrificeThrallId:id,...(spell===BONE_SPEAR?{aim:{x:5,y:0}}:{})};
    const rank=Math.ceil(level/2),dice=spell===NECROTIC_BOMB?rank:2*rank;
