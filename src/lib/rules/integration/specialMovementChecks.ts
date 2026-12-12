@@ -110,7 +110,7 @@ export function finishSpecialMovement(state:readonly Combatant[],i:EffectInvocat
  const rows=unseen.map(foe=>{
    const shelter={cover:getEffectiveAC(seen,foe,[...state],geometry.tileMap,{ranged:true}).coverBonus,concealed:getTargetVisibilityState(foe,seen,geometry.encounter,geometry.tileMap,geometry.strike!.lightSources,geometry.strike!.darknessZones,false,true).state!=='observed'};
    const dc=resolveCombatPerceptionDC(foe,actor.id).dc;
-   const total=fixed??natural+resolveCombatSkillCheck(actor,'stealth',[{source:'Cover',type:'circumstance',value:coverStealthBonus(shelter)}],'rolled-skill').total;
+   const total=fixed??natural+resolveCombatSkillCheck(actor,'stealth',[{source:'Cover',type:'circumstance',value:coverStealthBonus(shelter)},{source:'Petal Step',type:'circumstance',value:ownedArchetypeGrant(actor,'petalStep')?1:0}],'rolled-skill').total;
    const degree=evaluateCheckDegree(natural,total,dc);
    return {observerId:foe.id,next:sneakOutcome(detectionFor(actor.conditions,foe.id),degree,sheltered(shelter)),total,dc,degree};
  });

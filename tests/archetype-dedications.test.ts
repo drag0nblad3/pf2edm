@@ -73,6 +73,9 @@ const weapon = (sheet: ReturnType<typeof build>, id: string) => sheet.weapons.fi
 import {runClassDedicationCases} from './archetype-class-dedications.cases';
 runClassDedicationCases(build,weapon);
 
+import {runExpandedDedicationCases} from './archetype-expanded-dedications.cases';
+runExpandedDedicationCases(build);
+
 // Sentinel: untrained armor becomes trained; class armor is not changed.
 {
   const plain = build('Wizard', 2, { armorId: 'breastplate' }, ['Sentinel Dedication']);
