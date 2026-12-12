@@ -6,7 +6,7 @@ import {combinedVitalityDefenseRow,actionTargetHealingRow} from './primitive-spe
 import {recurringHealingSpellRow} from './primitive-spell-recurring.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {areaRiders,groupedDamageProgram,receiptHpProgram,linkedDefenseProgram,stabilizeProgramRow,fixedGroundAreaRow,illuminationProgramRow,armedCheckBonusProgramRow,nextAttackFortuneProgramRow,weaponRuneProgramRow} from './primitive-spell-grouped.mjs';
+import {areaRiders,groupedDamageProgram,appendGroupedRiders,receiptHpProgram,linkedDefenseProgram,stabilizeProgramRow,fixedGroundAreaRow,illuminationProgramRow,armedCheckBonusProgramRow,nextAttackFortuneProgramRow,weaponRuneProgramRow} from './primitive-spell-grouped.mjs';
 import {compileSelectedDefenseSpell,selectedDefenseProgramRow} from './foundry-selected-defense.mjs';
 import {compilePrimitiveSteps} from '../src/lib/rules/core/primitiveCompositionCompiler.mjs';
 import {variantAttackRow} from './primitive-spell-variants.mjs';
@@ -105,7 +105,7 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   }
   const special=specialSpellProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram,formulaParts,sharedSaveSteps);
   if(special){rows.push(special);continue;}
-  requireThat([1,2,3].includes(cost)&&Number.isSafeInteger(rangeFt)&&rangeFt>0&&(sys.range.value===rangeFt+' feet'||sys.range.value==='touch'&&!!(review.receiptTemporaryHp||review.immunityDuration&&review.allDegreeImmunity&&review.target==='enemy'&&!attack||review.damageBranches&&review.target==='enemy'&&(!attack||review.check?.input?.rangeMode==='melee'&&sys.description.value.includes('melee spell attack'))))&&(['1 creature','1 willing creature'].includes(sys.target.value)||review.groupedForcedMovement===true&&attack&&review.target==='enemy'&&sys.target.value==='1 creature or unattended object'||['1 creature that is undead or otherwise has void healing','1 living creature','1 undead creature'].includes(sys.target.value)&&review.target==='enemy'||review.legacy===true&&review.implicitCreatureTarget===true&&attack&&sys.target.value===''&&sys.description.value.includes('target creature'))&&['enemy','ally'].includes(review.target)&&!!review.check===attack,'Unsupported reviewed target or check profile');
+  requireThat([1,2,3].includes(cost)&&Number.isSafeInteger(rangeFt)&&rangeFt>0&&(sys.range.value===rangeFt+' feet'||sys.range.value==='touch'&&!!(review.receiptTemporaryHp||review.immunityDuration&&review.allDegreeImmunity&&review.target==='enemy'&&!attack||review.damageBranches&&review.target==='enemy'&&(!attack||review.check?.input?.rangeMode==='melee'&&sys.description.value.includes('melee spell attack'))))&&(['1 creature','1 willing creature'].includes(sys.target.value)||review.creatureOnly===true&&sys.target.value==='1 creature or object'&&review.target==='enemy'&&!attack&&review.manualFollowups?.length||review.groupedForcedMovement===true&&attack&&review.target==='enemy'&&sys.target.value==='1 creature or unattended object'||['1 creature that is undead or otherwise has void healing','1 living creature','1 undead creature'].includes(sys.target.value)&&review.target==='enemy'||review.legacy===true&&review.implicitCreatureTarget===true&&attack&&sys.target.value===''&&sys.description.value.includes('target creature'))&&['enemy','ally'].includes(review.target)&&!!review.check===attack,'Unsupported reviewed target or check profile');
   const save=sys.defense?.save;
   requireThat(!!save===!!(review.saveBranches||review.damageBranches&&!attack||review.receiptTemporaryHp)&&(!save||!attack&&['fortitude','reflex','will'].includes(save.statistic)), 'Unsupported reviewed save');
   const packets=Object.values(sys.damage??{}),increments=Object.values(sys.heightening?.damage??{}),interval=sys.heightening?.interval;
@@ -125,7 +125,7 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
    const check=attack?review.check:{primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:save.statistic,actor:'recipient',basic:false}};
    const profiles={};
    for(let rank=baseRank;rank<=end;rank++){
-    const steps=groupedDamageProgram(review,sys,rank,check,requireThat,formulaParts,degrees);if(review.lightCounteraction==='ray')steps.push({primitive:'effect.counteract-light',input:{geometry:'ray'}});checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
+    const steps=groupedDamageProgram(review,sys,rank,check,requireThat,formulaParts,degrees);appendGroupedRiders(steps,review,sys,effects,requireThat);checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
    }
    rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...rangeMeta,...(review.lightCounteraction?{lightCounteraction:review.lightCounteraction}:{}),...(review.conditionalDice?{conditionalDice:true}:{}),...(review.groupedTimedModifiers?{groupedTimedModifiers:true}:{}),...(review.manualConditionRemoval?{manualConditionRemoval:true}:{}),...(review.manualFollowups?{manualFollowups:review.manualFollowups}:{})});
    continue;

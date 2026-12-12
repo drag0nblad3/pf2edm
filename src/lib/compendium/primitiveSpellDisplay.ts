@@ -29,7 +29,8 @@ function projectedMovement(leaf:unknown):{direction:'away'|'toward';feet:number}
 }
 export function primitiveGroupedAttackDisplay(spell:SpellEntry,hit:CompendiumSpell,rank:number):SpellEntry{
  const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===spell.name&&r.publication===hit.src);
- const steps=row&&(row.profiles as Record<string,unknown>)[String(rank)];
+ const profile=row&&(row.profiles as Record<string,unknown>)[String(rank)];
+ const steps=isRecord(profile)&&isRecord(profile.alternatives)?Object.values(profile.alternatives)[0]:profile;
  if(!row||spell.isInnate||spell.ruleStatus==='custom'||!hit.atk||!isPrimitiveGroupedAttack(steps)||hit.a!==String(row.cost)||hit.rng!==('rangeText' in row?row.rangeText:row.rangeFt+' feet')||(hit.tg??'')!==row.targetText||hit.rm!==('legacy' in row&&row.legacy===true?0:1))return spell;
  return {...spell,manualOnly:false,isSpellAttack:true,targetType:'singleEnemy',rangeFt:row.rangeFt,...(row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
 }
@@ -69,6 +70,13 @@ export function primitiveTargetMaximum(row:unknown,rank:number):number{
  if(!isRecord(row.targetHeightening))return 1;
  const h=row.targetHeightening;
  return typeof h.rank==='number'&&typeof h.max==='number'&&rank>=h.rank?h.max:1;
+}
+/** Project a class-owned ordinary attack, without admitting its amp or a new picker entry. */
+export function projectOwnedPsiAttack(spell:SpellEntry,hit:CompendiumSpell,rank:number):SpellEntry|undefined{
+ const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.cantrip&&!r.focus&&r.traditions.length===0&&(r.traits as readonly string[]).includes('psychic'));
+ if(!row)return;
+ const projected=primitiveGroupedAttackDisplay(spell,hit,rank);
+ return projected!==spell&&!projected.manualOnly?projected:undefined;
 }
 /** Class-granted traditionless cantrips are projected only after the caller
  * has matched the actor's class acquisition schedule. This is not a picker. */
