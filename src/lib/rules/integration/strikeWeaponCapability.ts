@@ -16,7 +16,7 @@ import {isReviewedThrownWeaponId,reviewedCarriedThrow} from './dockhandBottle';
 import {lookupCreature} from '../../bestiary';
 import {publishedAffliction} from '../imports/publishedAfflictions';
 import {monsterSaveOwnershipIssue} from '../imports/monsterSaveModifiers';
-import {supportedStrikeTraits,publishedRangedTraitAuthority,strikeDamageTypes,samePublishedRangedWeapon} from './strikeTraitAdmission';
+import {supportedStrikeTraits,publishedRangedTraitAuthority,ownedPublishedRangedAuthority,strikeDamageTypes,samePublishedRangedWeapon} from './strikeTraitAdmission';
 import {meleeDamageContextSupported,hasMeleeDamageContextTrait} from './strikeDamageSource';
 import {criticalSpecializationSupported} from './criticalSpecialization';
 import {fixedStrikeRange} from '../combat/weaponRange';
@@ -77,7 +77,7 @@ export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:Stri
  if(isReviewedThrownWeaponId(w.id)&&reviewedCarriedThrow(a)?.id!==w.id)return 'Unsupported weapon trait';
  const fixed=fixedStrikeRange(w);
  if(fixed&&'issue' in fixed)return fixed.issue;
- if(!reviewedSedacthyTrident(a,w)&&!reviewedClockworkHalberd(a,w)&&!isReviewedWispShock(a,w)&&!(w.id===GUARD_CROSSBOW_ID&&reviewedGuardCrossbow(a))&&!publishedReloadBinding(a,w.id)&&!isPublishedPhysicalThrowId(w.id)&&!supportedStrikeTraits(admitted,meleeDamageContextSupported(w),publishedRangedTraitAuthority(a,w,encounter),strikeDamageTypes(w),w.reload))return 'Unsupported weapon trait';
+ if(!reviewedSedacthyTrident(a,w)&&!reviewedClockworkHalberd(a,w)&&!isReviewedWispShock(a,w)&&!(w.id===GUARD_CROSSBOW_ID&&reviewedGuardCrossbow(a))&&!publishedReloadBinding(a,w.id)&&!isPublishedPhysicalThrowId(w.id)&&!supportedStrikeTraits(admitted,meleeDamageContextSupported(w),publishedRangedTraitAuthority(a,w,encounter)||ownedPublishedRangedAuthority(a,w),strikeDamageTypes(w),w.reload))return 'Unsupported weapon trait';
  if(hasMeleeDamageContextTrait(w.traits)&&!meleeDamageContextSupported(w))return 'Mixed or conflicting melee damage source traits require packet ownership';
  return undefined;
 }

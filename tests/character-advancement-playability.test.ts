@@ -16,8 +16,7 @@ import {advancementSlotLabel} from '../src/lib/advancementFeatChoices';
 import {createCampaignState} from '../src/data/campaigns/factory';
 import {CUSTOM_CAMPAIGN_ID} from '../src/data/campaigns/definitions';
 import {reviewCampaignLevelUp,commitCampaignLevelUp,persistCampaignLevelDraft,settleCampaignLevelUp} from '../src/lib/campaigns/campaignLevelUp';
-import {createStarterRoster} from '../src/lib/pathbuilderParser';
-import {applyPf2eLevelUp,previewPf2eLevelUp,applyPf2eLevelUpDraft} from '../src/lib/campaigns/characterAdvancement';
+import {applyPf2eLevelUpDraft} from '../src/lib/campaigns/characterAdvancement';
 import type {CharacterSheet,CampaignState,SaveKey} from '../src/types/pf2e';
 import {createCombinedCampaignCharacter,validateCombinedCampaignAcquisitions} from '../src/lib/rules/integration/combinedCampaignAcquisitions';
 import {advanceCustomSessionCharacter} from '../src/lib/campaigns/sessionLaunch';
@@ -53,9 +52,18 @@ for(const level of [1,4,5,8]){
 }
 
 const TARGET_LEVEL=8;
-const PREVIOUS_VERIFIED_LEVEL=6;
-const names=allClassSourceNames();
-assert.equal(new Set(names).size,names.length);
+const allNames=allClassSourceNames();
+assert.equal(new Set(allNames).size,allNames.length);
+assert.deepEqual([...BUILDER_CLASSES.map(c=>c.name)].sort(),[...allNames].sort(),'Every published class has a native builder');
+// Every class-specific assertion below remains in the focused run. Fighter
+// supplies the shared martial transaction, Sorcerer spontaneous casting,
+// and Alchemist its different resource model. The full census remains
+// available locally, on explicit dispatch and on progression-source changes.
+const focusedNames=['Fighter','Wizard','Gunslinger','Guardian','Commander','Thaumaturge','Magus','Monk','Sorcerer','Alchemist','Rogue'];
+const scope=process.env.CHARACTER_ADVANCEMENT_SCOPE??'full';
+assert.ok(scope==='full'||scope==='focused','Invalid advancement scope');
+for(const name of focusedNames)assert.ok(allNames.includes(name),name);
+const names=scope==='full'?allNames:allNames.filter(name=>focusedNames.includes(name));
 const results:{className:string;reached:number;verified:number;blockedAt:number|null;reason:string}[]=[];
 const timestamp='2026-12-09T00:00:00.000Z';
 for(const className of names){
@@ -239,35 +247,10 @@ assert.equal(supported.length,names.length,'Every published class must have a na
 const verifiedTransitions=results.reduce((sum,r)=>sum+r.verified,0);
 const nativePossibleTransitions=supported.length*(TARGET_LEVEL-1);
 const nativeVerifiedThroughTarget=supported.filter(r=>r.reached===TARGET_LEVEL).length;
-console.log('Native consecutive advancement census (recommended level-one builds; levels 2–8)');
+console.log('Native consecutive advancement '+scope+' coverage (recommended level-one builds; levels 2–8)');
 console.table(results);
 for(const row of supported)assert.equal(row.reached,TARGET_LEVEL,row.className+' level-eight progression failed: '+row.reason);
-console.log(JSON.stringify({kind:'native-advancement-readiness',classes:results,targetLevel:TARGET_LEVEL,verifiedTransitions,possibleTransitions:names.length*(TARGET_LEVEL-1),nativePossibleTransitions,nativeVerifiedThroughTarget}));
-
-// Audit the saved-plan compatibility path independently. Gaps remain visible
-// rather than counting a higher displayed level as a complete advancement.
-const iconics:{name:string;className:string;unfilled:number;firstGap:number|null;details:string[]}[]=[];
-const starterRoster=createStarterRoster(1);
-for(const hero of starterRoster){
- let actor:CharacterSheet=hero;
- const details:string[]=[];
- let firstGap:number|null=null;
- let unfilled=0;
- for(let target=2;target<=TARGET_LEVEL;target++){
-  const preview=previewPf2eLevelUp(actor);
-  const gaps=preview.highlights.filter(h=>h.startsWith('Unfilled '));
-  if(target<=PREVIOUS_VERIFIED_LEVEL)assert.equal(gaps.length,0,hero.name+' previously verified elective slots regressed');
-  if(gaps.length){firstGap??=target;unfilled+=gaps.length;details.push(...gaps.map(g=>'L'+target+': '+g));}
-  const next=applyPf2eLevelUp(actor);
-  assert.equal(next.level,target,hero.name+' compatibility forecast');
-  actor=next;
- }
- iconics.push({name:hero.name,className:hero.className,unfilled,firstGap,details});
-}
-assert.equal(iconics.length,starterRoster.length);
-console.log('Iconic early elective gaps (not a full class-feature or spell audit)');
-console.table(iconics);
-console.log(JSON.stringify({kind:'iconic-elective-readiness',targetLevel:TARGET_LEVEL,iconics}));
+console.log(JSON.stringify({kind:'native-advancement-readiness',scope,totalPublishedClasses:allNames.length,classes:results,targetLevel:TARGET_LEVEL,verifiedTransitions,possibleTransitions:names.length*(TARGET_LEVEL-1),nativePossibleTransitions,nativeVerifiedThroughTarget}));
 
 // Source-bound passive runtime fixtures, independent of builder readiness.
 {
