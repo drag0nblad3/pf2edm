@@ -1,3 +1,6 @@
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {tenaciousActive} from './fighterStances';
+import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import type {Combatant,DegreeOfSuccess,SaveKey} from '../../../types/pf2e';
 import type {Json} from '../core/contracts';
 import type {NumericModifier} from '../resolution/modifiers';
@@ -9,6 +12,7 @@ export interface SaveResponseContext {save:SaveKey;traits:readonly string[];magi
 type Check={natural:number;rollTotal:number;dc:number;degree:DegreeOfSuccess};
 export interface SaveResponseReceipt {
  heroPointSpent:boolean;
+ stalwartSong?:true;
  ancestrySaveReaction?:AncestryMagicSaveReaction;
  ancestrySaveLuck?:AncestryLuckName;
  ancestryFirstDegree?:DegreeOfSuccess;
@@ -20,8 +24,13 @@ const degrees=['criticalSuccess','success','failure','criticalFailure'] as const
 const reactionOptions=(a:Combatant,c:SaveResponseContext)=>ancestryMagicSaveReactions(a,c.traits,c.magical);
 const luckOptions=(a:Combatant,c:SaveResponseContext,d:DegreeOfSuccess)=>ancestryLuckOptions(a,{kind:'save',save:c.save},d);
 const canHero=(a:Combatant)=>a.side==='pc'&&!a.defeated&&Number.isSafeInteger(a.heroPoints)&&a.heroPoints>0;
+const SONG='reaction:stalwart-song';
+function canSing(a:Combatant,c:SaveResponseContext){
+ return c.traits.some(t=>t.toLowerCase()==='fear')&&tenaciousActive(a)&&
+  !!ownedArchetypeGrant(a,'stalwartSong')&&combatReactionEligible(a);
+}
 export function saveResponsePossible(a:Combatant,c:SaveResponseContext){
- return canHero(a)||reactionOptions(a,c).length>0||luckOptions(a,c,'failure').length>0;
+ return canSing(a,c)||canHero(a)||reactionOptions(a,c).length>0||luckOptions(a,c,'failure').length>0;
 }
 /** One native pre-check reaction window and one mutually exclusive fortune
  * window. The original save owner still computes modifiers, degree changes,
@@ -33,7 +42,12 @@ export function resolveNativeSaveResponses<C extends Check>(target:Combatant,con
  const extra:NumericModifier[]=[],receipt:SaveResponseReceipt={heroPointSpent:false};
  if(enabled&&windows){
   const options=reactionOptions(actor,context);
-  const selected=windows.chooseSaveBeforeRoll(actor,options.map(reactionId));
+  const selected=windows.chooseSaveBeforeRoll(actor,[...options.map(reactionId),...(canSing(actor,context)?[SONG]:[])]);
+  if(selected===SONG){
+   actor=spendCombatReaction(actor);
+   extra.push({source:SONG,type:'circumstance',value:2});
+   receipt.stalwartSong=true;
+  }
   const reaction=options.find(n=>reactionId(n)===selected);
   if(reaction){
    const paid=applyAncestryMagicSaveReaction(actor,reaction,context.traits,context.magical);
@@ -52,7 +66,7 @@ export function resolveNativeSaveResponses<C extends Check>(target:Combatant,con
  return {...(kept===first.natural?first:second),...receipt,ancestrySaveLuck:selectedLuck,ancestryFirstDegree:first.degree};
 }
 export function saveResponseData(receipt:SaveResponseReceipt):Record<string,Json>{
- return {...(receipt.heroPointSpent?{heroPointSpent:true}:{}),
+ return {...(receipt.stalwartSong?{stalwartSong:true}:{}),...(receipt.heroPointSpent?{heroPointSpent:true}:{}),
   ...(receipt.ancestrySaveReaction?{ancestrySaveReaction:receipt.ancestrySaveReaction}:{}),
   ...(receipt.ancestrySaveLuck?{ancestrySaveLuck:receipt.ancestrySaveLuck,ancestryFirstDegree:receipt.ancestryFirstDegree!}:{})};
 }
@@ -62,10 +76,14 @@ export function saveResponseData(receipt:SaveResponseReceipt):Record<string,Json
 export function applyNativeSaveResponses(state:readonly Combatant[],targetId:string,context:SaveResponseContext,
  data:Readonly<Record<string,Json>>,enabled:boolean):readonly Combatant[]{
  const hero=data.heroPointSpent,reaction=data.ancestrySaveReaction,luck=data.ancestrySaveLuck,first=data.ancestryFirstDegree;
- if(hero===undefined&&reaction===undefined&&luck===undefined&&first===undefined)return state;
+ if(data.stalwartSong===undefined&&hero===undefined&&reaction===undefined&&luck===undefined&&first===undefined)return state;
  if(!enabled||hero!==undefined&&hero!==true||hero===true&&luck!==undefined||(luck===undefined)!==(first===undefined))throw Error('Invalid save response receipt');
  let actor=state.find(a=>a.id===targetId);
  if(!actor||actor.side!=='pc'||actor.defeated)throw Error('Save response owner unavailable');
+ if(data.stalwartSong!==undefined){
+  if(data.stalwartSong!==true||reaction!==undefined||!canSing(actor,context))throw Error('Invalid Stalwart Song reaction');
+  actor=spendCombatReaction(actor);
+ }
  if(reaction!==undefined){
   const selected=reactionOptions(actor,context).find(n=>n===reaction);
   if(!selected)throw Error('Ancestry save reaction no longer available');

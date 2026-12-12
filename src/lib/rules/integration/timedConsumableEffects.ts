@@ -40,13 +40,14 @@ export function timedConsumableGrant(item:ConsumableItem,nowSeconds:number|undef
  if(def.choice&&(!clock||!choice||choice.sourceId!==item.equipmentSourceId||choice.itemId!==item.id)||!def.choice&&choice)return;
  const energy=def.energy?bindEnergyGrant(item,recipientId):undefined;
  if(def.energy&&!energy)return;
- const result:ConditionInstance={name:'Consumable Effect',sourceId:item.equipmentSourceId,applicationId:def.formula?'activation:healing-dose':'activation:preventive-dose',value:def.bonus,
+ const result:ConditionInstance={name:def.quickenedActions?'Quickened':'Consumable Effect',...(def.quickenedActions?{extraActions:[...def.quickenedActions]}:{}),sourceId:item.equipmentSourceId,applicationId:def.formula?'activation:healing-dose':'activation:preventive-dose',value:def.bonus,
   ...(clock?{expiresAtSeconds:nowSeconds+def.seconds}:{durationRounds:def.seconds/6,expiresAt:'start',expiresOnId:recipientId}),...(choice?{temporaryMutagenSkill:choice}:{}),...(energy?{mutagenEnergy:energy}:{})};
  return !def.choice||validTemporaryMutagenGrant(result)?result:undefined;
 }
 function reviewedGrant(c:ConditionInstance){
- if(c.name!=='Consumable Effect'||!c.sourceId||!Object.hasOwn(definitions,c.sourceId))return;
+ if(!c.sourceId||!Object.hasOwn(definitions,c.sourceId))return;
  const def=definitions[c.sourceId];
+ if(c.name!==(def.quickenedActions?'Quickened':'Consumable Effect')||def.quickenedActions&&JSON.stringify(c.extraActions)!==JSON.stringify(def.quickenedActions))return;
  if(!def.formula&&!lookupEquipment(c.sourceId))return;
  if(def.choice&&!validTemporaryMutagenGrant(c)||def.energy&&!validEnergyGrant(c))return;
  if(c.value!==def.bonus||c.applicationId!==(def.formula?'activation:healing-dose':'activation:preventive-dose'))return;
@@ -81,7 +82,12 @@ export function timedConsumableSpeedModifiers(conditions:readonly ConditionInsta
  return conditions.flatMap(c=>{const def=reviewedGrant(c);return def?.landSpeed?[{source:c.sourceId!,type:'status' as const,value:def.bonus}]:[];});
 }
 export function timedConsumableResistances(conditions:readonly ConditionInstance[]){
- return conditions.flatMap(c=>{const def=reviewedGrant(c);return def?.stoneBody?['piercing','slashing'].map(type=>({type,value:def.bonus})):def?.resistanceType?[{type:def.resistanceType,value:def.bonus}]:[];});
+ return conditions.flatMap(c=>{const def=reviewedGrant(c);return def?.damageResistances?[...def.damageResistances]:def?.stoneBody?['piercing','slashing'].map(type=>({type,value:def.bonus})):def?.resistanceType?[{type:def.resistanceType,value:def.bonus}]:[];});
+}
+
+/** Printed weaknesses are projected through the same ordinary IWR stack. */
+export function timedConsumableWeaknesses(conditions:readonly ConditionInstance[]){
+ return conditions.flatMap(c=>reviewedGrant(c)?.damageWeaknesses??[]);
 }
 
 export function timedConsumableDarkvision(conditions:readonly ConditionInstance[]):boolean{
@@ -131,12 +137,17 @@ export function timedConsumableClimbSpeed(conditions:readonly ConditionInstance[
 /** Only the explicitly rolled Climb action receives the printed item bonus. */
 export function timedConsumableSkillModifiers(conditions:readonly ConditionInstance[],skill:string,action?:string):NumericModifier[]{
  return [...(skill==='athletics'?deadweightManeuverModifiers(conditions,action):[]),...stagedEquipmentModifiers(conditions,'skill-check',action),...sereneSkillModifiers(conditions,skill),...stagedChoiceSkillModifiers(conditions,skill,action),...conditions.flatMap<NumericModifier>(c=>{const d=reviewedGrant(c);if(!d)return [];
+  if(d.scopedSkillBonuses?.some(s=>s.skill===skill&&!!action&&s.actions.includes(action)))return [{source:c.sourceId!,type:'item',value:d.bonus}];
   if(d.skillBonuses?.includes(skill))return [{source:c.sourceId!,type:'item',value:d.bonus}];
   if(d.gecko)return skill==='athletics'&&action==='climb'||skill==='thievery'&&action==='palm-an-object'?[{source:c.sourceId!,type:'item',value:d.bonus}]:[];
   if(d.bendyArm)return skill==='acrobatics'&&['escape','squeeze','tumble-through'].includes(action??'')?[{source:c.sourceId!,type:'item',value:d.bonus}]:['athletics','stealth','thievery'].includes(skill)?[{source:c.sourceId!,type:'untyped',value:-1}]:[];
   if(d.bestial)return skill==='athletics'?[{source:c.sourceId!,type:'item',value:d.bonus}]:['acrobatics','stealth'].includes(skill)?[{source:c.sourceId!,type:'untyped',value:-2}]:[];
   if(d.cognitive)return [...(action==='recall-knowledge'||['arcana','crafting','lore','occultism','society'].includes(skill)?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:[]),...(['athletics','acrobatics'].includes(skill)?[{source:c.sourceId!,type:'untyped' as const,value:-2}]:[])];
   return d.climbSpeed&&d.disarmDCBonus===undefined&&skill==='athletics'&&action==='climb'||d.quicksilverSpeed&&['acrobatics','stealth','thievery'].includes(skill)?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:[];})];
+}
+
+export function timedConsumableStepIntoDifficult(conditions:readonly ConditionInstance[]):boolean{
+ return conditions.some(c=>reviewedGrant(c)?.stepIntoDifficult===true);
 }
 
 export function timedConsumableSwimEqualsLand(conditions:readonly ConditionInstance[]):boolean{

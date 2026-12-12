@@ -78,7 +78,7 @@ for(const [name,rank,tradition,focus,expected] of [['Enfeeble',1,'arcane',false,
  assert.ok(result.snapshot.receipts.at(-1)?.events.some(e=>e.type==='check.degree'),name);
 }
 
-// Cantrip scaling and the source-owned physiology requirement use the same save/damage/condition graph.
+// Cantrip scaling and physiology share the save graph.
 for(const [name,tradition,expected] of [['Daze','arcane','Stunned'],['Vitality Lash','divine','Enfeebled'],['Void Warp','divine','Enfeebled']] as const){
  const spell=resolvePrimitiveSpell(name,0,tradition,5);
  const caster={...spellHero,level:5,heroPoints:0,spellcasters:[{...directCaster,tradition,spellDC:25,slotsMax:{},slotsUsed:{},spells:[spell]}]};
@@ -274,3 +274,4 @@ for(const rank of [3,4])for(const holy of [false,true])for(const critical of [fa
 }
 
 import './rules-atomic-strike.spell-delivery.cases';
+import './rules-atomic-strike.primitive-spell-legacy.cases';

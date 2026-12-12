@@ -11,9 +11,10 @@ import {dailyPrepOptionsFor} from '../lib/restTracking';
 import {listFamiliarAbilities,listStaves,lookupStaff} from '../lib/pf2eRulesCompendium';
 import {ALL_TACTICS,ownedStaves,folioSize,preparedTacticLimit,setPreparedInWilderness} from '../lib/dailyResources';
 import {advancedAlchemyOptions,bestItemForFormula} from '../lib/alchemistClass';
-import { elementalChoices, avoidanceChoices, familiarAbilityAvailable, familiarSkillChoices, resistanceChoices } from '../lib/characterCompanionStats';
+import { speedChoices, elementalChoices, avoidanceChoices, familiarAbilityAvailable, familiarSkillChoices, resistanceChoices } from '../lib/characterCompanionStats';
 
 const FAMILIAR_ABILITIES = listFamiliarAbilities().flatMap(a =>
+  a.n === 'Fast Movement' ? speedChoices.map(n=>({...a,n})) :
   a.n === 'Elemental' ? [a, ...elementalChoices.map(({name})=>({...a,n:name}))] :
   a.n === 'Skilled' ? [a, ...familiarSkillChoices.map(({name}) => ({...a,n:name}))] :
   a.n === 'Damage Avoidance' ? [a, ...avoidanceChoices.map(({name}) => ({...a,n:name}))] :
@@ -78,7 +79,7 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
               Pick familiar or master abilities (master abilities marked M). The count includes Enhanced Familiar and a
               witch’s extra abilities. Spell Battery adds a slot above, Cantrip Connection an extra cantrip, Familiar Focus a
               once-a-day Focus Point in combat or during recovery, and Tough, Fast Movement and Darkvision change the familiar’s stats.
-              Flier grants a fly Speed, Climber grants a climb Speed and Amphibious grants a swim Speed. Each Skilled choice costs one ability. Pick one Resistance pair before upgrading it. Major Resistance requires level 8. Choose one creature type. Construct requires Tough and Elemental requires a Resistance pair.
+              Flier grants a fly Speed, Climber grants a climb Speed and Amphibious grants a swim Speed. Fast Movement defaults to land unless you choose Fly or Climb. Each Skilled choice costs one ability. Pick one Resistance pair before upgrading it. Major Resistance requires level 8. Choose one creature type. Construct requires Tough and Elemental requires a Resistance pair.
             </p>
             <div className="flex flex-wrap gap-1 max-h-48 overflow-y-auto">
               {FAMILIAR_ABILITIES.filter((a) => (!['Elemental','Skilled','Resistance','Damage Avoidance'].includes(a.n) || chosen.includes(a.n)) &&

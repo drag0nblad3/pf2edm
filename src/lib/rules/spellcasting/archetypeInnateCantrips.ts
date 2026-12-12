@@ -35,3 +35,5 @@ export function acquireArchetypeInnate(pc:CharacterSheet,key:Pool):CharacterShee
  const shared=caster.proficiencyRank!;
  return {...pc,spellcasters:[...pc.spellcasters.map(sc=>({...sc,proficiencyRank:shared,attackBonus:pc.attributes[sc.ability]+pc.level+shared,spellDC:10+pc.attributes[sc.ability]+pc.level+shared})),caster]};
 }
+
+export {pools as archetypeInnateBindings};

@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import type {Combatant} from '../src/types/pf2e';
 import type {ActionRequest} from '../src/lib/rules/core/contracts';
-import type {StrikeGeometry} from '../src/lib/rules/integration/atomicStrike';
+import type {GroundGeometry} from '../src/lib/rules/integration/groundMovement';
 import {enemy,checkpoint,identity} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 import {initialCombatantSnapshot,dispatchCombatAction,resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 import {decodeEncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
 import {endTurnRequest,executeEndTurn,resumeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
-export function checkLifelink(witch:Combatant,familiar:Combatant,r:ActionRequest,g:StrikeGeometry,p:Combatant){
+export function checkLifelink(witch:Combatant,familiar:Combatant,r:ActionRequest,g:GroundGeometry,p:Combatant){
  const master={...witch,focusPointsCurrent:0,currentHp:80,maxHp:80,tempHp:0,reactionAvailable:true};
  const pet={...familiar,lifelink:true,currentHp:1,tempHp:1};
  const hit=dispatchCombatAction(initialCombatantSnapshot([enemy,pet,master]),r,0,g,new SeededRandom(42));

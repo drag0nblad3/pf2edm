@@ -132,3 +132,40 @@ for(const [id,value] of [['8g2U2PMC0lkPZEvq',5],['LNzJ2WwTg58g7vam',10],['3UXsXw
  assert.equal(timedPersistentDamageResistance(advanceElapsedConditions(after.conditions,720),'bleed'),0);
 }
 console.log('Resurrection Tea and Blood Booster: paid activation and scoped recovery mechanics');
+
+import {liveQuickenedActions,recoverLiveTurnActions} from '../src/lib/rules/combat/conditionState';
+import {playerActionPayment} from '../src/lib/playerRules';
+import {projectPacketDefenses} from '../src/lib/damagePackets';
+for(const [id,seconds] of [['kORpovlPYicysr2g',60],['zC7LipQPHRYw2RXx',600]] as const){
+ const source=lookupEquipment('equipment:'+id)!;
+ const dose=reviewedOrdinaryDoseStock(source,item.id,1)!;
+ assert.ok(dose,'published spell-effect potion must enter owned stock');
+ const owner:Combatant={...actor,conditions:[],quickenedAction:false,resistances:[],weaknesses:[],consumables:[dose],carriedItems:actor.carriedItems!.map(i=>({...i,name:dose.name}))};
+ const result=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'spell-effect-dose:'+id,owner.id,dose.id,{...geometry,nowSeconds:120},{next:()=>{throw Error('Potion unexpectedly rolled');}});
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('Spell-effect potion failed: '+id);
+ const after=result.result.snapshot.state[0],expired=advanceElapsedConditions(after.conditions,120+seconds);
+ assert.equal(after.actionsRemaining,2);
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+ assert.equal(after.heldItemHands?.['owned-elixir'],undefined);
+ assert.equal(after.conditions.find(c=>c.sourceId===source.id)?.expiresAtSeconds,120+seconds);
+ if(id==='kORpovlPYicysr2g'){
+  assert.equal(after.quickenedAction,false,'no immediate extra action on drinking');
+  assert.equal(recoverLiveTurnActions(after.conditions).quickened,true);
+  const allowed=liveQuickenedActions(after.conditions);
+  assert.deepEqual(allowed,['strike','stride']);
+  assert.equal(playerActionPayment(0,true,false,1,'stride',allowed)?.useQuickened,true);
+  assert.equal(playerActionPayment(0,true,false,1,'strike',allowed)?.useQuickened,true);
+  assert.equal(playerActionPayment(0,true,false,1,'ordinary',allowed),null);
+  assert.equal(recoverLiveTurnActions(expired).quickened,false);
+ }else{
+  const defenses=projectPacketDefenses(after);
+  assert.ok(defenses.resistances.some(r=>r.type==='bludgeoning'&&r.value===2));
+  assert.ok(defenses.resistances.some(r=>r.type==='piercing'&&r.value===2));
+  assert.ok(!defenses.resistances.some(r=>r.type==='slashing'));
+  assert.ok(defenses.weaknesses.some(w=>w.type==='fire'&&w.value===3));
+  const end=projectPacketDefenses({...after,conditions:expired});
+  assert.ok(!end.resistances.some(r=>r.type==='piercing'));
+  assert.ok(!end.weaknesses.some(w=>w.type==='fire'));
+ }
+}
+console.log('Quickness and Oak potions: paid source-bound spell-effect grants, action scope, IWR and expiry.');

@@ -1,7 +1,7 @@
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import {composeArmorClass,verifiedArmorClassBasis,type ArmorClassBasis} from './rules/resolution/armorClass';
 import { explicitRuneTier, importedArmorRunes, importedArmorRuneTiers } from './rules/imports/equipmentProvenance';
-import { reviewedClassArmorRanks,sentinelArmorRanks } from './reviewedArmorRanks';
+import { reviewedClassArmorRanks,archetypeArmorRanks } from './reviewedArmorRanks';
 import { classArmorCategories } from './archetypeDedications';
 import { getClassProgressionProfile } from './pf2eClassProgression';
 import {acquiredClassChoiceRanks,sourceClassRankFloor} from './sourceClassProgression';
@@ -126,8 +126,8 @@ export function nightlyArmorOption(pc:CharacterSheet):{name:string;causesFatigue
 
 const categories:readonly ArmorCategory[]=['unarmored','light','medium','heavy'];
 function nativeArmorRank(pc:CharacterSheet,category:ArmorCategory,level:number,sourceProjection=false):ProficiencyRank|undefined {
- const sentinel=pc.source==='builder'?sentinelArmorRanks(pc.className,pc.subclass,level,pc.feats)?.[category]:undefined;
- if(sentinel!==undefined)return sentinel;
+ const archetype=pc.source==='builder'?archetypeArmorRanks(pc.className,pc.subclass,level,pc.feats)?.[category]:undefined;
+ if(archetype!==undefined)return archetype;
  const trained=classArmorCategories(pc.className);
  const reviewed=reviewedClassArmorRanks(pc.className,pc.subclass,level,pc.feats);
  if(reviewed)return reviewed[category];
@@ -180,7 +180,7 @@ export function advanceVerifiedArmor(pc:CharacterSheet,level:number,attributes:C
  const runes=itemRunes(items[0]),base=knownArmorAC(pc,items[0]);
  if(!prior||items.length>1||!runes||runes.potency!==pc.armorPotency||runes.resilient!==pc.armorResilient||base===undefined||base+runes.potency!==pc.ac)return;
  const ranks={...prior};
- if(sourceProjection||rankBump!==0||reviewedClassArmorRanks(pc.className,pc.subclass,level,pc.feats)||pc.source==='builder'&&sentinelArmorRanks(pc.className,pc.subclass,pc.level,pc.feats)){
+ if(sourceProjection||rankBump!==0||reviewedClassArmorRanks(pc.className,pc.subclass,level,pc.feats)||pc.source==='builder'&&archetypeArmorRanks(pc.className,pc.subclass,pc.level,pc.feats)){
   for(const category of categories){
    const oldRank=nativeArmorRank(pc,category,pc.level,sourceProjection),newRank=nativeArmorRank(pc,category,level,sourceProjection);
    if(oldRank!==undefined&&prior[category]===oldRank)ranks[category]=newRank;

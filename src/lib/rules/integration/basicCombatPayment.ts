@@ -1,10 +1,13 @@
+import {TUNNEL_WALL} from './fighterStances';
+import {tranceActions} from './spiritTrance';
+import {repelSource} from './armedDefense';
 import type {Combatant} from '../../../types/pf2e';
 import type {PreparedAction} from '../core/actionResolver';
 import type {GroundGeometry} from './groundMovement';
 import type {RuleIssue,StateChange} from '../core/contracts';
 import {actionIssues} from './basicCombatActionIssues';
 import {isPrototypeConstruct,constructDebitAllowed,actsOnOwnerTurn} from './constructCompanion';
-import {RESTORATIVE_FAMILIAR,restorativeEligible,AUTONOMOUS_CONSTRUCT,INDEPENDENT_FAMILIAR} from './minionCommand';
+import {COMMAND_MINION,FAMILIAR_FOCUS,EXTRA_VIAL,RESTORATIVE_FAMILIAR,restorativeEligible,AUTONOMOUS_CONSTRUCT,INDEPENDENT_FAMILIAR} from './minionCommand';
 import {EXPLODE} from './inventorInnovation';
 import {explodeIssue} from './inventorExplode';
 import {nativeRegenerationIssue,regenerationBasicActionSupported} from './nativeRegenerationAuthority';
@@ -25,6 +28,16 @@ export function payment(state: readonly Combatant[], actor: Combatant,actionId:s
 export function validateBasicAction(state:Readonly<Combatant[]>,action:PreparedAction,geometry?:GroundGeometry):RuleIssue[]{
     const actor = actorFor(state, action.context.actorId);
     const errors = actionIssues(state, action.definition.id, action.context.actorId);
+    const id=action.definition.id;
+    if((id===TUNNEL_WALL||id===repelSource.id||tranceActions.some(d=>d.id===id))&&geometry?.strike?.turnOwnerId!==action.context.actorId)
+      errors.push({code:'wrong-turn',ruleId:id,message:'This action requires your turn'});
+    // Only the linked owner can address a tucked-away minion for bookkeeping.
+    if(actor?.mergedFamiliar&&(![FAMILIAR_FOCUS,RESTORATIVE_FAMILIAR].includes(id)||
+       action.context.targetIds.length!==1||action.context.targetIds[0]!==actor.masterCombatantId)||
+       action.context.targetIds.some(t=>{
+         const recipient=actorFor(state,t);
+         return recipient?.mergedFamiliar&&(recipient.masterCombatantId!==actor?.id||![COMMAND_MINION,EXTRA_VIAL].includes(id));
+       }))errors.push({code:'merged-familiar',ruleId:id,message:'Familiar is sharing its master’s space'});
     if(actor&&isPrototypeConstruct(actor)&&(!actsOnOwnerTurn(actor,geometry?.strike?.turnOwnerId)||!constructDebitAllowed(state,actor,action.costs[0]?.amount??0,action.definition.id)))errors.push({code:'construct-action-restricted',ruleId:action.definition.id,message:'Construct must be commanded or spend its autonomous Stride/Strike allowance on its owner’s turn'});
     if(action.definition.id===RESTORATIVE_FAMILIAR&&(!actor||actor.actionsRemaining<2||
        action.context.targetIds[0]!==geometry?.strike?.turnOwnerId||!restorativeEligible(state,actor.id,action.context.targetIds[0])))

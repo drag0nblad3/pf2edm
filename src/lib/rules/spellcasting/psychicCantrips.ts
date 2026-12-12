@@ -2,7 +2,7 @@ import {ownsArchetypePsiCantrip} from './archetypePsychic';
 import type {ImportedFeat,SpellEntry,SpellcasterProfile} from '../../../types/pf2e';
 import {psychicPsiNames} from './psychicAcquisition';
 import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
-import {projectOwnedPsiDefense} from '../../compendium/primitiveSpellDisplay';
+import {projectOwnedPsiAttack,projectOwnedPsiDefense} from '../../compendium/primitiveSpellDisplay';
 type Owner={className?:string;subclass?:string;playerSubclass?:string;level?:number;feats?:readonly ImportedFeat[]};
 const norm=(s:string)=>s.trim().toLowerCase();
 export function isPsychicMainCaster(owner:Owner,sc:SpellcasterProfile):boolean{
@@ -38,7 +38,8 @@ function thermalStasis(spell:SpellEntry,level:number,amp:boolean):SpellEntry{
 }
 export function psiBaseSpell(spell:SpellEntry,level=1):SpellEntry{
  const hit=lookupCompendiumSpell(spell.name);
- const native=hit&&projectOwnedPsiDefense(spell,hit,Math.max(1,Math.ceil(level/2)));
+ const rank=Math.max(1,Math.ceil(level/2));
+ const native=hit&&(projectOwnedPsiAttack(spell,hit,rank)??projectOwnedPsiDefense(spell,hit,rank));
  if(native)return native;
  // Retain the old base route only when an imported printing cannot bind.
  if(norm(spell.name)==='thermal stasis'&&level<=3)return thermalStasis(spell,level,false);

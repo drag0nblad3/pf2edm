@@ -1,3 +1,8 @@
+import {toggleFamiliarSpace} from '../lib/rules/integration/familiarSpace';
+import {DRAGON_EIDOLON} from '../lib/rules/integration/eidolonBreathChoice';
+import {canEidolonDragonBreath} from '../lib/rules/integration/eidolonDragonBreath';
+import {spiritCompanionBlessed,spiritCompanionRequest} from '../lib/rules/integration/spiritCompanion';
+import {ownedArchetypeGrant} from '../lib/rules/imports/archetypeGrants';
 import {TURRET_ACTION,turretEligible,turretActive} from '../lib/rules/integration/constructCompanion';
 import {packSeekRequest} from '../lib/rules/integration/packAnimalSeek';
 import {constructTremorsenseRange} from '../lib/rules/integration/impreciseGroundSense';
@@ -12,7 +17,8 @@ import { buildCombatantInspect } from './InspectOverlay';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewContext}) {
-  const { longPressProps, combatants, setMoveMode, centerCameraOn, setControlledUnitId, turnOwner, linkedCompanions, activeCombatant, setActionTab, setShowAdjudicate, getEffectiveActions, ownerActionsRemaining, handleCommandOrSustainMinion, handleActTogether, boardStrikeGeometry, combatantSnapshot, dispatchBoardTransaction, pilotSequence } = context;
+  const { longPressProps, handleDragonbloodBreath, round, combatants, setMoveMode, centerCameraOn, setControlledUnitId, turnOwner, linkedCompanions, activeCombatant, setActionTab, setShowAdjudicate, getEffectiveActions, ownerActionsRemaining, handleCommandOrSustainMinion, handleActTogether, boardStrikeGeometry, combatantSnapshot, dispatchBoardTransaction, pilotSequence } = context;
+  const {pendingSpellCast,encounter,tileMap,setCombatants,setSelectedTargetId,pendingReaction,pendingHeroReroll,resolverPending,nativeRegeneration,battleOutcome,pilotBusyRef}=context;
   if(!activeCombatant)return null;
   return (<>
               {/* Slim Companion Switcher Strip (only when active hero has companions/eidolons) */}
@@ -33,7 +39,21 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                   >
                     {turnOwner.name.split(' ')[0]} ({ownerActionsRemaining}◆)
                   </button>
-                  {linkedCompanions.map((comp) => {
+                  {linkedCompanions.filter(c=>c.companionKind==='familiar').map(comp=>{
+                    const toggle=(state:typeof combatants)=>toggleFamiliarSpace(state,turnOwner.id,comp.id,encounter,tileMap);
+                    const unavailable=!!pendingSpellCast||nativeRegeneration||battleOutcome!=='active'||!!pendingReaction||!!pendingHeroReroll||!!resolverPending||toggle(combatants)===combatants;
+                    return <button key={'merge-'+comp.id} type="button" aria-pressed={!!comp.mergedFamiliar}
+                      disabled={unavailable}
+                      title="While merged, the familiar follows its owner, cannot be targeted or damaged, and can only support its owner. Separate to act on the board."
+                      onClick={()=>{
+                        if(pilotBusyRef.current||unavailable)return;
+                        setCombatants(toggle);setControlledUnitId(null);setSelectedTargetId(null);setMoveMode('none');
+                      }}
+                      className="px-2 py-1 rounded border border-[#62C38E]/50 text-[10px] whitespace-nowrap shrink-0 disabled:opacity-50 aria-pressed:bg-[#245544]">
+                      {comp.mergedFamiliar?comp.name+' · Merged · Separate':nativeRegeneration?'Merge unavailable during regeneration':toggle(combatants)===combatants?'Merge '+comp.name+' (must be free and adjacent)': 'Merge '+comp.name+' with owner'}
+                    </button>;
+                  })}
+                  {linkedCompanions.filter(c=>!c.mergedFamiliar).map((comp) => {
                     const isSel = activeCombatant.id === comp.id;
                     const compActs = getEffectiveActions(comp);
                     const needsSustain = !!turnOwner&&summonSustainReady(comp,turnOwner.id);
@@ -60,6 +80,7 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                       </button>
                     );
                   })}
+                  {activeCombatant.eidolonFeatureSourceId===DRAGON_EIDOLON&&<button type="button" disabled={!canEidolonDragonBreath(combatants,activeCombatant,turnOwner.id,round,encounter.id)} onClick={handleDragonbloodBreath} className="px-2 py-1 rounded border border-orange-400/40 text-orange-300 text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">Dragon Breath (2◆)</button>}
                   {linkedCompanions.some((c) => c.companionKind === 'eidolon') && !turnOwner.actTogetherUsedThisTurn && (
                     <button
                       type="button"
@@ -82,7 +103,15 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                         {comp.isSummoned ? 'Sustain' : 'Command'} {comp.name.split(' ')[0]}
                       </button>
                     ))}
-                  {linkedCompanions.filter(comp=>(comp.constructAdvanced||comp.independentFamiliar)&&!comp.commandedThisTurn&&!comp.matureFreeActionUsed).map(comp=>{
+                  {ownedArchetypeGrant(turnOwner,'spiritCompanion')&&linkedCompanions.filter(comp=>comp.companionKind==='animal_companion'&&!comp.defeated).map(comp=>{
+                    const geometry=boardStrikeGeometry();
+                    const active=spiritCompanionBlessed(combatants,comp);
+                    const preview=geometry.strike&&previewBasicAction(combatantSnapshot,spiritCompanionRequest('preview:spirit-companion:'+comp.id,turnOwner.id,comp.id),geometry);
+                    return <button key={'spirit-'+comp.id} type="button" disabled={active||!preview||preview.route!=='resolver'||!preview.result.allowed}
+                      onClick={()=>dispatchBoardTransaction(spiritCompanionRequest('board:spirit-companion:'+(++pilotSequence.current),turnOwner.id,comp.id),boardStrikeGeometry())}
+                      className="px-2 py-1 rounded border border-[#E5B85C]/40 text-[#E5B85C] text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">{active?'Spirit blessing active':'Sustain Spirit Companion (1◆)'}</button>;
+                  })}
+                  {linkedCompanions.filter(comp=>(comp.constructAdvanced||comp.independentFamiliar&&!comp.mergedFamiliar)&&!comp.commandedThisTurn&&!comp.matureFreeActionUsed).map(comp=>{
                     const geometry=boardStrikeGeometry();
                     const request=comp.independentFamiliar?independentFamiliarRequest:autonomousConstructRequest;
                     const preview=geometry.strike&&previewBasicAction(combatantSnapshot,request('preview:autonomous:'+comp.id,turnOwner.id,comp.id),geometry);
@@ -94,7 +123,7 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                   })}
                   {linkedCompanions.flatMap(comp=>[LUMINOUS,EXTRA_VIAL].map(action=>{
                     const vial=action===EXTRA_VIAL;
-                    if(vial?!comp.extraVial||turnOwner.daily?.extraVialUsed:!comp.familiarLight)return null;
+                    if(vial?!comp.extraVial||turnOwner.daily?.extraVialUsed:comp.mergedFamiliar||!comp.familiarLight)return null;
                     const request=(id:string)=>utilityRequest(id,action,turnOwner.id,comp.id);
                     const preview=previewBasicAction(combatantSnapshot,request('preview:'+action+comp.id),boardStrikeGeometry());
                     return <button key={action+comp.id} type="button" disabled={preview.route!=='resolver'||!preview.result.allowed}
@@ -129,7 +158,7 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                       onClick={()=>{if(dispatchBoardTransaction({...request,id:'board:turret:'+(++pilotSequence.current)},boardStrikeGeometry()))setMoveMode('none');}}
                       className="px-2 py-1 rounded border border-white/20 text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">{turretActive(comp)?'Retract turret':'Deploy turret'} (1◆)</button>;
                   })}
-                  {linkedCompanions.filter(comp=>(comp.commandedThisTurn||independentActionActive(comp))&&(comp.companionKind==='familiar'||constructTremorsenseRange(comp,combatants)!==undefined)).map(comp=>{
+                  {linkedCompanions.filter(comp=>!comp.mergedFamiliar&&(comp.commandedThisTurn||independentActionActive(comp))&&(comp.companionKind==='familiar'||constructTremorsenseRange(comp,combatants)!==undefined)).map(comp=>{
                     const geometry=boardStrikeGeometry();
                     const preview=geometry.strike&&previewBasicAction(combatantSnapshot,packSeekRequest('preview:construct-seek:'+comp.id,comp.id),geometry);
                     return <button key={'seek-'+comp.id} type="button" disabled={!preview||preview.route!=='resolver'||!preview.result.allowed}

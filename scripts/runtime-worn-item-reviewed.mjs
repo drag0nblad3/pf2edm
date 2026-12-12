@@ -1,22 +1,10 @@
-// Exact reviewed passive clauses whose source representation is an array
-// or has a display/identity slug. No new runtime selector or effect lifecycle.
-export const reviewed={
-  "equipment:0BpLj6rmLsC8LMbd": {"key":"FlatModifier","selector":["thievery"],"type":"item","value":2},
-  "equipment:64mxKuxc9k98FkUi": {"key":"FlatModifier","selector":["athletics"],"type":"item","value":2},
-  "equipment:DdxmBp8ULtLESATE": {"key":"FlatModifier","selector":["thievery"],"type":"item","value":1},
-  "equipment:GWaTch1J0tPjoi8s": {"key":"FlatModifier","selector":"religion","type":"item","value":2,"slug":"culstist-cowl-religion"},
-  "equipment:RgftC5CQWI57S2RD": {"key":"FlatModifier","selector":["diplomacy"],"type":"item","value":1},
-  "equipment:Rr7dAVnfpnnQPAWh": {"key":"FlatModifier","selector":["athletics","acrobatics"],"type":"item","value":2},
-  "equipment:Ysc1veyg9sluzVfe": {"key":"FlatModifier","selector":["deception"],"type":"item","value":1},
-  "equipment:bqUAjBYBI3Avb1hf": {"key":"FlatModifier","selector":"religion","type":"item","value":1,"slug":"culstist-cowl-religion"},
-  "equipment:38O6OrDAFq8K6buR": {"key":"FlatModifier","selector":["intimidation"],"type":"item","value":2},
-  "equipment:7TnsMvO8tbvKjzzg": {"key":"FlatModifier","selector":["diplomacy"],"type":"item","value":2},
-  "equipment:W4BRklZIp5c3Nv77": {"key":"FlatModifier","selector":["diplomacy"],"type":"item","value":3},
-  "equipment:uKB9FBAoAsj46UgA": {"key":"FlatModifier","selector":"religion","type":"item","value":3,"slug":"culstist-cowl-religion"},
-  "equipment:uj09q6x8wPAZcMs9": {"key":"FlatModifier","selector":["athletics","acrobatics"],"type":"item","value":3},
-};
+import {extraReviewed} from './runtime-worn-item-reviewed-extra.mjs';
+import {targetReviewed} from './runtime-worn-item-reviewed-targets.mjs';
+export {reviewed} from './runtime-worn-item-reviewed-targets.mjs';
 // Exact contextual clauses. Scope is a reviewed runtime action/sense token, not a general skill bonus.
 export const scopedReviewed={
+  ...targetReviewed,
+  ...extraReviewed,
   "equipment:SoafdwQVWhs26qsk": [{"index":0,"selectors":["society"],"partial":true,"source":{"key":"FlatModifier","selector":["society","warfare-lore"],"type":"item","value":1}}],
   "equipment:KpXVjLp5JroHDz4v": [{"index":0,"selectors":["survival"],"partial":true,"source":{"key":"FlatModifier","selector":["sailing-lore","survival"],"type":"item","value":1}}],
   "equipment:kcPeStVvCJDa29XD": [{"index":0,"selectors":["survival"],"partial":true,"source":{"key":"FlatModifier","selector":["sailing-lore","survival"],"type":"item","value":2}}],
@@ -336,5 +324,22 @@ export const scopedReviewed={
         "value": -2
       }
     }
-  ]
+  ],
+  "equipment:7CCGLWYzsRuodCMM": [{"index":0,"visual":true,"source":{"key":"FlatModifier","predicate":["item:trait:visual"],"selector":"perception","type":"item","value":2}}],
+  "equipment:HY6ZJpn5t0FDMTKM": [{"index":0,"actions":["decipher-writing"],"source":{"key":"FlatModifier","predicate":["action:decipher-writing"],"selector":["arcana","occultism","religion","society"],"type":"item","value":2}}],
+  "equipment:NFFgDfLBkCjkj0dc": [{"index":0,"actions":["make-an-impression"],"source":{"key":"FlatModifier","label":"Cloak of Repute (Make an Impression)","predicate":["action:make-an-impression"],"selector":"diplomacy","type":"item","value":3}}],
+  "equipment:NQGVqxIWaa2fize3": [{"index":0,"actionsBySelector":{"acrobatics":["balance"],"athletics":["high-jump","long-jump"]},"source":{"key":"FlatModifier","predicate":[{"or":["action:long-jump","action:high-jump","action:balance"]}],"selector":["acrobatics","athletics"],"type":"item","value":3}}],
+  "equipment:S4w9D1naKennNO5T": [{"index":0,"visual":true,"source":{"key":"FlatModifier","predicate":["item:trait:visual"],"selector":"perception","type":"item","value":1}}],
+  "equipment:SOZ7pMEzjVKbwxqe": [{"index":0,"actions":["perform:dance"],"source":{"key":"FlatModifier","predicate":["action:perform:dance"],"selector":"performance","type":"item","value":2}},{"index":1,"actions":["escape"],"source":{"key":"FlatModifier","predicate":["action:escape"],"selector":"acrobatics","type":"item","value":2}}],
+  "equipment:dipcMOtBFxtmsjkS": [{"index":0,"actions":["maneuver-in-flight"],"source":{"key":"FlatModifier","predicate":["action:maneuver-in-flight"],"selector":"acrobatics","type":"item","value":2}}],
+  "equipment:fuDYKpDN9RmCX7do": [{"index":1,"actions":["lie","impersonate"],"source":{"key":"FlatModifier","predicate":[{"or":["action:lie","action:impersonate"]}],"selector":"deception","type":"item","value":1}}],
+  "equipment:fw1lODFkJJk3umz0": [{"index":0,"actions":["lie"],"source":{"key":"FlatModifier","predicate":["action:lie"],"selector":"deception","type":"item","value":3}},{"index":1,"actions":["make-an-impression"],"source":{"key":"FlatModifier","predicate":["action:make-an-impression"],"selector":"diplomacy","type":"item","value":3}}],
+  "equipment:ifAp8wHKBZltgHG0": [{"index":0,"actions":["maneuver-in-flight"],"source":{"key":"FlatModifier","predicate":["action:maneuver-in-flight"],"selector":"acrobatics","type":"item","value":3}}],
+  "equipment:kcRQT67sLes1cC72": [{"index":0,"actionsBySelector":{"acrobatics":["balance"],"athletics":["high-jump","long-jump"]},"source":{"key":"FlatModifier","predicate":[{"or":["action:long-jump","action:high-jump","action:balance"]}],"selector":["acrobatics","athletics"],"type":"item","value":2}}],
+  "equipment:q3Eyp5ncO6lzvGnI": [{"index":0,"actions":["lie"],"source":{"key":"FlatModifier","label":"Secret-Keeper's Mask","predicate":["action:lie"],"selector":"deception","type":"item","value":1}}],
+  "equipment:uHUQnRGSKy655bTt": [{"index":0,"visual":true,"source":{"key":"FlatModifier","predicate":["visual"],"selector":"perception","type":"item","value":3}}],
+  "equipment:xzN8mFG2Z70SaXLa": [{"index":0,"actions":["make-an-impression"],"source":{"key":"FlatModifier","label":"Cloak of Repute (Make an Impression)","predicate":["action:make-an-impression"],"selector":"diplomacy","type":"item","value":2}}],
+  "equipment:NiO3YZ6e9RmajCS7": [{"index":1,"actions":["seek"],"source":{"key":"FlatModifier","predicate":["action:seek"],"selector":"perception","type":"item","value":1}}],
+  "equipment:O6deRhRldwTqMP97": [{"index":0,"actions":["seek","sense-motive"],"source":{"key":"FlatModifier","predicate":[{"or":["action:seek","action:sense-motive"]}],"selector":"perception","type":"item","value":1}}],
+  "equipment:hAPCk1A2a4kJDzhV": [{"index":0,"actions":["seek"],"target":{"traits":["incorporeal"],"states":["hidden","undetected"],"maxDistanceFt":30},"source":{"key":"FlatModifier","predicate":["action:seek","target:trait:incorporeal",{"or":["target:condition:hidden","target:condition:undetected"]}],"selector":"perception","type":"item","value":2}}],
 };
