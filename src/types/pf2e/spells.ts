@@ -217,6 +217,8 @@ export interface SpellcasterProfile {
 
 /** Resources set at daily preparations that aren't spell slots. */
 export interface DailyResources {
+  /** Exact bonded Animist archetype apparition attuned during daily preparation. */
+  archetypeApparitionAttunedId?:string;
   /** Source IDs of automatically spent once-per-day class features. */
   classFeatureDailyUses?: string[];
   /** The exact innovation item requiring ten minutes of retuning. */
