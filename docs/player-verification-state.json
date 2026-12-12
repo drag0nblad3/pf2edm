@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "shared": "2c9dd66c9e1346814be6444db6d2ca6d68bb4553879a3dabd2989997b035cffa",
+  "shared": "03c716e59a062022df6ce53275799637818cece842ba985396e725ef057b2bbd",
   "inventory": {
     "archive:ancestries:0Ifanej7hXhwNDEg": {
       "source": "8194a620e70839a3c3f9121aa33e43a6cf25d3e99ec0b10ec0e63ca8379d4dd4",
@@ -11436,7 +11436,7 @@
     },
     "feat:rock runner": {
       "source": "09e23614b0974caa8f0cc8a7ba61b6b8a4799ec371eb9c4984ae81948c10a5fc",
-      "direct": "2b81e055c96b992b3e4412d60afe24126738948f75f712b5520eaff01a6cd3ac"
+      "direct": "de840ee4af694d2c614b44d9933f2c1a4a7a92f4add3cd61ba7cb19bcc7b2c8f"
     },
     "feat:rogue dedication": {
       "source": "4511f590fbce59ae848716323aab21036df1d6ec005c882d035f15709244a4a0",
@@ -41972,8 +41972,8 @@
     },
     "feat:rock runner": {
       "source": "09e23614b0974caa8f0cc8a7ba61b6b8a4799ec371eb9c4984ae81948c10a5fc",
-      "direct": "2b81e055c96b992b3e4412d60afe24126738948f75f712b5520eaff01a6cd3ac",
-      "shared": "a95a7b07b29085c9e02e5e15f49e4d15d61d43f2ddc246a68aad5026dbb8a237",
+      "direct": "de840ee4af694d2c614b44d9933f2c1a4a7a92f4add3cd61ba7cb19bcc7b2c8f",
+      "shared": "03c716e59a062022df6ce53275799637818cece842ba985396e725ef057b2bbd",
       "day": "2026-12-12",
       "outcome": "scoped-pass-needs-case",
       "checks": [
