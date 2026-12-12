@@ -323,3 +323,17 @@ const nativeBeak=heritageNaturalWeapons('Tengu','Other',5,mods,2,0).find(w=>w.na
 const sharpBeak=projectAncestryNaturalUpgrade(nativeBeak,'Tengu',[dogfangRoot],5);
 assert.deepEqual(sharpBeak,{...nativeBeak,traits:[...nativeBeak.traits,'versatile s']});
 assert.deepEqual(projectAncestryNaturalUpgrade(nativeBeak,'Tengu',[dogfangRoot],4),nativeBeak);
+
+for(const [name,skill,replace] of [
+ ['Warren Navigator','survival',1],['Silent Stone','stealth',1],['Artisanal Crafter','crafting',1],
+ ['Innocuous','deception',1],['Harmless Doll','deception',1],['Beast Trainer','nature',0],
+ ['Pitborn','athletics',1],['Surface Culture','society',1],['Natural Performer','performance',0],
+ ['Flexible Form','acrobatics',1],['Intuitive Crafting','crafting',0],
+] as const){
+ const root={...classifyImportedFeat(name,'Ancestry',1),slot:'Ancestry Feat 1'};
+ assert.equal(ancestryTrainingPlan([],[],[root]).locked.has(skill),true,name);
+ assert.equal(ancestryTrainingPlan([skill],[],[root]).replacements,replace,name);
+ assert.equal(ancestryTrainingPlan([],[],[{...root,sourceLink:undefined,publishedFeatSourceId:undefined}]).locked.has(skill),false,name);
+}
+const intuitiveRoot={...classifyImportedFeat('Intuitive Crafting','Ancestry',1),slot:'Ancestry Feat 1'};
+assert.equal(repairCheck({...crafter,feats:[intuitiveRoot]},15,false,1)?.degree,'failure');
