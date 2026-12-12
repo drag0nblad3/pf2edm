@@ -40,6 +40,7 @@ export function shinyButtonEyes(actor:Owner,effectTraits?:readonly string[]):Num
  return tags.includes('illusion')&&tags.includes('visual')&&owns(actor,roots.button)?[modifier(roots.button,1)]:[];
 }
 const passiveResistances=[
+ {feat:'Fumesoul',sourceId:'feats:vWf6uykXkQp1Li0r',trait:'sylph',minimumLevel:1,type:'poison'},
  {feat:'Inured to the Heat',sourceId:'feats:qKNo7Sr1dtVqhhAa',trait:'shisk',minimumLevel:5,type:'fire',fixed:4},
  {feat:'Stormsoul',sourceId:'feats:qm1lIMLVdsQtVFT0',trait:'sylph',minimumLevel:1,type:'electricity'},
  {feat:'Rimesoul',sourceId:'feats:rswkPvZvEBXISH96',trait:'undine',minimumLevel:1,type:'cold'},
