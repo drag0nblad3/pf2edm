@@ -11,13 +11,15 @@ import {sessionLaunchIssue} from '../../src/lib/campaigns/sessionLaunch';
 import {commitCampaignLevelUp,reviewCampaignLevelUp,settleSavedPlanLevel} from '../../src/lib/campaigns/campaignLevelUp';
 import {milestoneLevel} from '../../src/lib/campaigns/milestoneAdvancement';
 import {migrateCampaignState} from '../../src/lib/campaigns/stateMigration';
+import {simulateChallenge,type ChallengeRun} from './challenges';
+import {hotspotMinutes,sceneTravel} from '../../src/lib/campaigns/explorationTime';
 import {simulateEncounter,type EncounterRun} from './encounter';
 import {applyCombatCarrySettlement} from '../../src/lib/combatCarriedItems';
 import {projectCompanionVitality,companionVitality} from '../../src/lib/campaigns/companionVitality';
 import {projectSessionConsumables} from '../../src/lib/campaigns/sessionConsumables';
 import {chapterEntryRecovery,chapterEntryConditions,captureChapterRecovery} from '../../src/lib/campaigns/chapterRecovery';
-import {completeSessionGameTime} from '../../src/lib/campaigns/campaignElapsedTime';
-import {advanceMinutes,encounterMinutes,gameTimeTicks,recordForensicMedicine,canTakeDailyRestNow,resolveNodeRestRules,takeDailyRest,nightlyRestHp,nightlyConditionReduction,isFatiguedFromAwakeTime} from '../../src/lib/restTracking';
+import {completeSessionGameTime,campaignElapsedSeconds} from '../../src/lib/campaigns/campaignElapsedTime';
+import {advanceMinutes,encounterMinutes,recordForensicMedicine,canTakeDailyRestNow,resolveNodeRestRules,takeDailyRest,nightlyRestHp,nightlyConditionReduction} from '../../src/lib/restTracking';
 import {settleNightlyVitality} from '../../src/lib/rules/integration/sessionVitality';
 import {refreshSlots,hasSpentResources} from '../../src/lib/spellcasting';
 import {refreshDailyResources} from '../../src/lib/dailyResources';
@@ -26,7 +28,7 @@ import {reconcileConsumableInventory} from '../../src/lib/inventorySynthesis';
 import type {XpLedgerEntry} from '../../src/lib/campaigns/sessionProgress';
 
 export const activeParty=(state:CampaignState)=>state.roster.filter(pc=>state.activePartyIds.includes(pc.id));
-export type RouteRun={status:'settled'|'blocked';scenes:string[];actualChecks:number;fixtures:{nodeId:string;kind:string}[];reason?:string;state:CampaignState;combatRuns?:{nodeId:string;run:EncounterRun}[]};
+export type RouteRun={status:'settled'|'blocked';scenes:string[];actualChecks:number;fixtures:{nodeId:string;kind:string}[];reason?:string;state:CampaignState;combatRuns?:{nodeId:string;run:EncounterRun}[];challengeRuns?:ChallengeRun[]};
 /** Actual milestone transactions, never force level or edit ability scores. */
 export function advanceEarned(state:CampaignState):{state:CampaignState;reason?:string}{
  const level=milestoneLevel(state);
@@ -62,7 +64,7 @@ export function isolatedParty(state:CampaignState,level:number):{party:Character
  * explicitly labelled fixtures. No synthetic success for unresolved skills. */
 export function simulateRoute(state:CampaignState,session:SessionModule,native?:{seed:number;maxRounds:number}):RouteRun{
  let party=activeParty(state);
- const combatRuns:{nodeId:string;run:EncounterRun}[]=[],consumablesUsedByPc:Record<string,string[]>={};
+ const combatRuns:{nodeId:string;run:EncounterRun}[]=[],challengeRuns:ChallengeRun[]=[],noticedSeeds:string[]=[],consumablesUsedByPc:Record<string,string[]>={};
  let recovery=chapterEntryRecovery(state,session,party);
  let clock=recovery.clock,immunity=recovery.battleMedicineImmunity;
  if(native){
@@ -72,7 +74,7 @@ export function simulateRoute(state:CampaignState,session:SessionModule,native?:
  const restedScenes=new Set<string>();
  const scenes:string[]=[],fixtures:RouteRun['fixtures']=[],flags=[...state.worldFlags],leads:string[]=[],ledger:XpLedgerEntry[]=[];
  let actualChecks=0,id=session.startNodeId;
- const blocked=(reason:string):RouteRun=>({status:'blocked',scenes,actualChecks,fixtures,reason,state,combatRuns});
+ const blocked=(reason:string):RouteRun=>({status:'blocked',scenes,actualChecks,fixtures,reason,state,combatRuns,challengeRuns});
  const launch=sessionLaunchIssue(state,session,party);
  if(launch)return blocked('Launch: '+launch);
  const active={...state,activeSessionId:session.id};
@@ -82,7 +84,7 @@ export function simulateRoute(state:CampaignState,session:SessionModule,native?:
    if(!node)return blocked('Unknown scene '+id);
    scenes.push(id);
    if(node.type==='debrief'){
-    let record=buildCompletedSessionRecord({campaign:active,session,party,visitedLeadIds:leads,noticedSeeds:[],totalEarnedXp:ledger.reduce((n,x)=>n+x.xp,0),lootFound:[],purchasedConsumablesByPc:{},consumablesUsedByPc,sessionFlags:flags,trialActiveMs:0,trialTimingPartial:false,xpLedger:ledger,visitedNodes:scenes,adjudicationNotes:[],storyChoices:[],reflection:{id:'simulation-fixture',question:'What happened?',reason:'diagnostic'}},node);
+    let record=buildCompletedSessionRecord({campaign:active,session,party,visitedLeadIds:leads,noticedSeeds,totalEarnedXp:ledger.reduce((n,x)=>n+x.xp,0),lootFound:[],purchasedConsumablesByPc:{},consumablesUsedByPc,sessionFlags:flags,trialActiveMs:0,trialTimingPartial:false,xpLedger:ledger,visitedNodes:scenes,adjudicationNotes:[],storyChoices:[],reflection:{id:'simulation-fixture',question:'What happened?',reason:'diagnostic'}},node);
     if(native){
      const gameTime=completeSessionGameTime(clock);
      if(!gameTime)return blocked('Invalid simulated elapsed time');
@@ -99,11 +101,11 @@ export function simulateRoute(state:CampaignState,session:SessionModule,native?:
      partyCompanionHp:companionVitality(party),remainingGoldGp:state.treasuryGp??0,debriefGoldAwardPerPc:node.goldAwardPerPc,
      lootFound:[],purchasedConsumablesByPc:{},consumablesUsedByPc
     }:undefined;
-    const settled=settleCompletedSession(active,record,flags,[],{faction:node.factionAffected,amount:node.reputationAward},hp,extras);
+    const settled=settleCompletedSession(active,record,flags,noticedSeeds,{faction:node.factionAffected,amount:node.reputationAward},hp,extras);
     if(settled.completedSessions.length!==state.completedSessions.length+1)return blocked('Debrief did not settle');
     const earned=advanceEarned(settled);
     if(earned.reason)return {...blocked('Advancement: '+earned.reason),state:earned.state};
-    return {status:'settled',scenes,actualChecks,fixtures,combatRuns,state:migrateCampaignState(JSON.parse(JSON.stringify(earned.state)))};
+    return {status:'settled',scenes,actualChecks,fixtures,combatRuns,challengeRuns,state:migrateCampaignState(JSON.parse(JSON.stringify(earned.state)))};
    }
    // Only use an authored legal full-rest window, and keep the production
    // nightly HP recovery (not full heal), slot/daily reset and elapsed time.
@@ -141,6 +143,7 @@ export function simulateRoute(state:CampaignState,session:SessionModule,native?:
       const result=resolveExplorationAttempt(h,check,()=>10);
       if(!result||!reserveExplorationResult(ref,node,h.id,result.narrative))return false;
       if(result.check)actualChecks++;
+      if(native)clock=advanceMinutes(clock,hotspotMinutes(h,check?.actor),'Simulated exploration attempt');
       if(result.succeeded&&h.setFlagOnSuccess&&!flags.includes(h.setFlagOnSuccess))flags.push(h.setFlagOnSuccess);
       return true;
      };
@@ -153,7 +156,9 @@ export function simulateRoute(state:CampaignState,session:SessionModule,native?:
      if(native){
       // The roster stays authoritative for spell acquisition; temporary
       // encounter resources are carried in the actual deployed party.
-      const result=simulateEncounter(active,party,node.encounter,flags,(native.seed+combatRuns.length)>>>0,native.maxRounds,gameTimeTicks(clock.totalMinutes)*6);
+      const startSeconds=campaignElapsedSeconds(active,{sessionId:session.id,clock});
+      if(startSeconds===undefined)return blocked('Missing elapsed campaign clock for '+id);
+      const result=simulateEncounter(active,party,node.encounter,flags,(native.seed+combatRuns.length)>>>0,native.maxRounds,startSeconds);
       combatRuns.push({nodeId:id,run:result});
       if(result.status!=='victory'||!result.settlement)return blocked(id+': '+result.status+' '+(result.reason??''));
       const payload=result.settlement;
@@ -186,17 +191,34 @@ export function simulateRoute(state:CampaignState,session:SessionModule,native?:
      flags.push(combatCompletionFlag(session.id,id),node.victoryFlag);
      ledger.push({id:'xp-combat-'+id,label:node.title,xp:node.encounter.xpReward??0,category:'combat'});
     }else if(node.type==='influence'||node.type==='chase'||node.type==='infiltration'){
-     fixtures.push({nodeId:id,kind:node.type+'-completion'});
-     const receipt=reserveChallengeCompletion(node,id,flags,true);
+     let clean=true;
+     if(native){
+      const run=simulateChallenge(node,party,(native.seed+100+challengeRuns.length)>>>0);
+      challengeRuns.push(run);
+      if(run.status!=='completed')return blocked(id+': '+run.outcome+' '+(run.reason??''));
+      clean=node.type==='infiltration'?run.outcome==='clean':node.type==='chase'?run.outcome==='won':true;
+      if(node.type==='infiltration')target=clean?node.cleanNextNodeId:node.blownNextNodeId;
+      flags.push(...run.flags);noticedSeeds.push(...run.noticedSeeds);actualChecks+=run.checks;
+      clock=advanceMinutes(clock,run.minutes,'Simulated '+node.type);
+      if(node.type==='infiltration')fixtures.push({nodeId:id,kind:'infiltration-loot-not-projected'});
+     }else fixtures.push({nodeId:id,kind:node.type+'-completion'});
+     const receipt=reserveChallengeCompletion(node,id,flags,clean);
      if(!receipt)return blocked(id+': challenge completion gate');
-     flags.push(...receipt);ledger.push(challengeReward(state,node,true));
+     flags.push(...receipt);ledger.push(challengeReward(state,node,clean));
     }else fixtures.push({nodeId:id,kind:node.type+'-not-executed'});
    }
    const issue=sceneExitIssue(session,id,target,exitState(),authorizedLeadId);
    if(issue)return blocked(id+' -> '+target+': '+issue);
    if(authorizedLeadId)leads.push(authorizedLeadId);
    const route=resolveSceneRoute(session,id,target,flags);
-   flags.push(...route.earned);id=route.targetId;
+   flags.push(...route.earned);
+   if(native){
+    const to=session.nodes[route.targetId];if(!to)return blocked('Missing route destination '+route.targetId);
+    clock=advanceMinutes(clock,sceneTravel(node,to,scenes.includes(to.id)).minutes,'Simulated scene travel');
+    const conditions=chapterEntryConditions(party,clock);
+    party=party.map(pc=>({...pc,persistentConditions:conditions[pc.id]}));
+   }
+   id=route.targetId;
   }
   return blocked('Scene traversal budget exhausted at '+id);
  }catch(error){return blocked(id+': '+(error instanceof Error?error.message:String(error)));}
