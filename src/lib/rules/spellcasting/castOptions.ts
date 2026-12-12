@@ -5,7 +5,7 @@ import {itemActivationCastOptions} from './itemSpellActivation';
 import {isGraveSpell,refreshGraveSpell} from '../../necromancerGraveSpells';
 import { arcaneBondAvailable } from './wizardArcaneBond';
 import {witchHex} from '../integration/witchPatrons';
-import { ownsPsiCantrip, psiBaseSpell, psiAmpSpell } from './psychicCantrips';
+import { isPsychicMainCaster,ownsPsiCantrip, psiBaseSpell, psiAmpSpell } from './psychicCantrips';
 import { fontChoiceShapeValid } from '../integration/fontChoice';
 import { curriculumShapeValid, curriculumProgressionValid, isCurriculumChoice } from '../integration/curriculumResources';
 import { projectPolymathSpell } from './bardPolymath';
@@ -119,7 +119,8 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
         remaining: Infinity,
         usable: true,
       });
-      if(psi){
+      // Psychic Dedication does not permit amps until Psi Development (level 6).
+      if(psi&&isPsychicMainCaster(pc,sc)){
         const fp=pc.focusPointsCurrent??0;
         out.push({key:`c${ci}-${sp.id}:amp`,kind:'cantrip',casterIndex:ci,spell:psiAmpSpell(refreshed,pc.level),ranks:[],defaultRank:null,remaining:fp,usable:fp>0,psiAmp:true});
       }
