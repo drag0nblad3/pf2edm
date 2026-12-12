@@ -8,6 +8,7 @@ export const definitions:Readonly<Record<string,DoseDefinition>>={
  ...Object.fromEntries(Object.entries(reviewedMutagens).map(([id,d])=>[id,{bonus:d.value,seconds:d.seconds,traits:[],...(Object.hasOwn(temporaryMutagenSkillRules,id)?{choice:true as const}:d.family==='stone-body'?{stoneBody:true as const}:d.family==='quicksilver'?{quicksilverSpeed:d.speedBonus}:d.family==='ommatophoric'?{ommatophoric:true as const}:d.family==='cognitive'?{cognitive:true as const}:d.family==='bestial'?{bestial:true as const}:d.family==='bendy-arm'?{bendyArm:true as const}:d.family==='serene'?{serene:true as const}:d.family==='drakeheart'?{drakeheart:true as const}:d.family==='deadweight'?{deadweight:true as const}:d.family==='energy'?{energy:true as const}:{juggernautHp:d.temporaryHp,fortitudeUpgrade:d.fortitudeUpgrade})}])),
  // One-action drink effects. The separate ten-minute tea ceremonies are
  // not admitted through this combat transaction.
+ 'equipment:Cz0XxRVMma7cllCd':{bonus:1,seconds:3600,traits:['mental'],category:'potion'},
  'equipment:n5xlR7ApXgfJRkbF':{bonus:1,seconds:3600,traits:['sleep'],category:'potion'},
  'equipment:ByaYlK0QmnqEbCE2':{bonus:1,seconds:600,traits:[],category:'potion',skillBonuses:['diplomacy'],perceptionDCBonus:true},
  'equipment:RK03uy9os4H0dUfS':{bonus:1,seconds:600,traits:[],category:'potion',skillBonuses:['athletics','acrobatics']},
