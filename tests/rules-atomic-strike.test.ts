@@ -4,6 +4,7 @@ import './rules-atomic-strike.outcome-and-paired-actions.cases';
 import './rules-atomic-strike.dual-thrower.cases';
 import './rules-atomic-strike.scouts-charge.cases';
 import './rules-atomic-strike.sequential-and-equipment-actions.cases';
+import './rules-atomic-strike.carried-gear.cases';
 import './rules-atomic-strike.spell-transactions.cases';
 import './rules-atomic-strike.primitive-spell-transactions.cases';
 import './rules-basic-modifier-spells.cases';
