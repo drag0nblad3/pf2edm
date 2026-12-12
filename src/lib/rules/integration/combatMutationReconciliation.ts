@@ -1,0 +1,14 @@
+import type {Combatant} from '../../../types/pf2e';
+import {reconcileReachBoundConditions} from '../combat/conditionState';
+import {reconcileClockworkPlates} from './clockworkSoldier';
+import {reconcileReviewedMonsterHolds} from './monsterGrab';
+import {recordOrdinaryCombatDeaths} from './dyingState';
+import {reconcileCombatTemporaryHp,reconcileFullHealthTemporaryHp} from './combatTemporaryHp';
+import {reconcileExhaustedHeldItems,reconcilePackedEquipment} from '../../combatCarriedItems';
+import {reconcileCombatInventoryBulk} from '../../inventoryEncumbrance';
+import {reconcileMutagenWeapons} from './mutagenWeapons';
+import {reconcileWeaponParry} from '../traits/weaponParry';
+
+export function reconcileCombatMutation(state:readonly Combatant[],updated:Combatant[],nowSeconds?:number):Combatant[]{
+  return reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,recordOrdinaryCombatDeaths(state,updated,nowSeconds)))).map(reconcileCombatTemporaryHp).map(reconcileFullHealthTemporaryHp).map(reconcileExhaustedHeldItems).map(reconcilePackedEquipment).map(reconcileCombatInventoryBulk).map(reconcileMutagenWeapons).map(reconcileWeaponParry);
+}

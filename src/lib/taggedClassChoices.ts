@@ -9,7 +9,7 @@ export interface TaggedClassChoice {sourceId:string;flag:string;value:string}
 export interface TaggedClassChoiceOption {sourceId:string;flag:string;label:string;options:string[]}
 type Option={id:string;name:string;actions:ImportedFeat['actions'];traits:string[];book:string;children?:Option[];skill?:SkillKey;selectionLabel?:string;extra?:string};
 type Row=[string,string,1|2|'passive',string[]?];
-const tactic=(rows:Row[]):Option[]=>rows.map(([id,name,actions,extra])=>({id:'actions:'+id,name,actions,traits:['commander','tactic',...(extra??[])],book:'Pathfinder Battlecry!'}));
+const tactic=(rows:Row[]):Option[]=>rows.map(([id,name,actions,extra])=>({id:'actions:'+id,name,actions,traits:['commander','tactic',...(extra??[])],book:['5stdIykWux9WHqce','h3NqgU6MEEF7mgzH'].includes(id)?"Pathfinder #223: Hell's Destiny":'Pathfinder Battlecry!'}));
 const basic=tactic([
  ['5yBBgZ7OCWWJsnLo','Protective Screen',1,['brandish']],['BfC5pWAns8PNewW3','Passage of Lines',1],['EZcykqDJzQyZmJ7E','Shadows in the Moonlight',1],['Kp325Qf0qpF6RCDE','Coordinating Maneuvers',1,['brandish']],['UJi0VYnhVSdnl9II','Defensive Retreat',2,['brandish']],['URxnrN8ji84AoVup','Gather to Me!',1],['bAXkEXAlnBx78S7t','Mountaineering Training',1],['zuTNF3UEr0ZNleqR','Naval Training',1],
  ['73W3mBLXRPfeVl3G','Strike Hard!',2,['brandish']],['KtxzyElOleyy74Lg','Tactical Takedown',2],['LAo3ERyiaHx3E8qg','Shields Up!',1],['NjS64g60oV74XZjq','Reload!',1],['c5jVVnNYlP5HB6Ob','Double Team',2],['lI4JCQcqvrZE2U5n','End It!',2,['brandish','incapacitation']],['zLFfwNmmPTND6OMO','Pincer Attack',1]

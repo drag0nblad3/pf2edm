@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const workers=["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"];
-const deferred=["integration-verification","rules-integrated","automatic-context","passive-composition-batch","passive-batch-compiler","native-item-runtime-shadow","owned-item-set-projection","published-initiative-pilot","reviewed-action-baseline","reviewed-linked-equipment-combined","passive-derived-speed-pilot","reviewed-initiative-campaign-authority","reviewed-general-feat-acquisition","creature-footprints","session-enemy-completion","ancestry-low-level","campaign-pack-regression","ported-rules","rules-core-integration","rules-core","rules-numerics","foundry-unified-compiler","pwa-build","player-automation-report"];
+const deferred=["integration-verification","rules-integrated","automatic-context","passive-composition-batch","passive-batch-compiler","native-item-runtime-shadow","owned-item-set-projection","published-initiative-pilot","reviewed-action-baseline","reviewed-linked-equipment-combined","passive-derived-speed-pilot","reviewed-initiative-campaign-authority","reviewed-general-feat-acquisition","creature-footprints","session-enemy-completion","ancestry-low-level","campaign-pack-regression","ported-rules","rules-core-integration","rules-core","rules-numerics","foundry-unified-compiler","player-automation-report"];
 const get=n=>fs.readFileSync(path.join(root,'.github/workflows',n+'.yml'),'utf8');
 const draft="github.event_name == 'pull_request' && github.event.pull_request.draft && contains(fromJSON('"+JSON.stringify(workers)+"'), github.head_ref)";
 const ready='types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]';
@@ -30,7 +30,15 @@ test('deferred jobs are limited to the exact seven draft branches; review events
  for(const step of ['Exact checked-out compiler/runtime contract','Independent archive reconciliation and published-source shadow','Existing native ownership and transactions'])
   assert.ok(full.includes('- name: '+step+'\n        if: ${{ !('+draft+') }}'),step);
  assert.ok(get('player-automation-report').includes("cron: '13,43 * * * *'"));
- assert.ok(get('pwa-build').includes("if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'"));
+ const pwa=get('pwa-build'), routine=get('campaign-pack-regression');
+ assert.match(pwa,/^on:\n  workflow_dispatch:\n\n/m);
+ assert.ok(!/^  (push|pull_request|schedule|workflow_run):/m.test(pwa));
+ assert.ok(pwa.includes("if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'"));
+ assert.ok(routine.includes("branches: [main, audit/standalone-pf2e-rules]"));
+ for(const command of ['bun run lint','bun run compendium:check','bun run compendium:test','node scripts/check-no-live-ai.mjs','bun run campaign:test','bun tests/standalone.test.ts','node --test tools/creature-browser/model.test.mjs'])
+  assert.ok(routine.includes(command),command);
+ for(const command of ['bun run build','playwright install','upload-pages-artifact','deploy-pages','check-pwa.mjs'])
+  assert.ok(!routine.includes(command),command);
 });
 
 test('focused runner routes all seven workers, preserves shared lint and core checks, and rejects unknown branches',()=>{

@@ -1,7 +1,13 @@
 name: Reviewed eidolon regression
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     paths:
+      - 'src/lib/rules/imports/**'
+      - 'tests/integration-linked-equipment-authority.test.ts'
+      - 'tests/integration-investment-budget.test.ts'
+      - 'tests/rules-worn-save-ownership.test.ts'
+      - '.github/workflows/reviewed-linked-equipment-combined.yml'
       - 'src/components/CharacterBuilder.tsx'
       - 'src/components/RosterManager.tsx'
       - 'src/components/TacticalCombatBoard.tsx'
