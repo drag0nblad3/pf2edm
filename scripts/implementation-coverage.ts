@@ -12,7 +12,7 @@ import {skillTrainingFeatNames,fixedAdditionalLoreGrants} from '../src/lib/rules
 import {trainedActionPermissionSources} from '../src/lib/rules/exploration/skillActionAccess';
 import {registry as combatRegistry} from '../src/lib/rules/integration/basicCombatRegistry';
 import type {ActionDefinition} from '../src/lib/rules/core/contracts';
-import {readRuntimeCatalogBindings} from './implementation-runtime-catalogs.mjs';
+import {readRuntimeCatalogBindings,readDniSourceIds,isExcludedBinding} from './implementation-runtime-catalogs.mjs';
 
 export type BindingStage='catalogued'|'code-linked'|'integrated';
 export type ImplementationBinding={sourceId:string;route:string;stage:BindingStage};
@@ -128,6 +128,10 @@ export function buildImplementationCoverage(rows:readonly Row[],read:(path:strin
  bindings.push(...catalogBindings);
  const concepts=JSON.parse(read('src/lib/rules/diagnostics/mechanicalConcepts.json')) as {stage:string}[];
  const primitiveStages=Object.fromEntries(['defined','implemented','integrated','exclusive','verified'].map(stage=>[stage,concepts.filter(c=>c.stage===stage).length]));
- return {...summarizeImplementation(rows,bindings),runtimeCatalogs,primitiveStages,
+ const excluded=readDniSourceIds(read);
+ const eligibleRows=rows.filter(r=>!r.archiveSource||!isExcludedBinding(r.archiveSource.id,excluded));
+ const eligibleBindings=bindings.filter(b=>!isExcludedBinding(b.sourceId,excluded));
+ const dni={excludedSourceIds:excluded.size,excludedRows:rows.length-eligibleRows.length,excludedBindings:deduplicateBindings(bindings.filter(b=>isExcludedBinding(b.sourceId,excluded))).length};
+ return {...summarizeImplementation(eligibleRows,eligibleBindings),runtimeCatalogs,primitiveStages,dni,
   note:'Scoped source/route bindings, not complete mechanical clauses or verification. Catalog membership is not runtime execution. Undiscovered is not unimplemented.'};
 }

@@ -32,3 +32,18 @@ export function readRuntimeCatalogBindings(read,{allowMissing=false}={}){
  });
  return {bindings,runtimeCatalogs,missing};
 }
+
+/** Exact exclusion identities. DNI uses parent#embedded while compiled
+ * creature records use parent/item:embedded. Never exclude a parent merely
+ * because one embedded ability is DNI. */
+export function readDniSourceIds(read){
+ const raw=JSON.parse(read('src/data/compendium/content-dni.json'));
+ if(!Array.isArray(raw.entries))throw Error('Invalid DNI catalog');
+ return new Set(raw.entries.filter(e=>e.status==='DNI'&&typeof e.id==='string').map(e=>e.id.replace('#','/item:')));
+}
+export function isExcludedBinding(id,excluded){
+ const normalized=id.replace('#','/item:');
+ if(excluded.has(normalized))return true;
+ const nested=normalized.indexOf('/item:');
+ return nested>=0&&excluded.has(normalized.slice(0,nested));
+}

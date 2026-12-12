@@ -141,6 +141,8 @@ const md=[
  '',
  implementation.note,
  '',
+ 'DNI excluded from implementation groups: '+implementation.dni.excludedSourceIds+' exact source IDs, '+implementation.dni.excludedRows+' additional rows and '+implementation.dni.excludedBindings+' source/route bindings. Runtime catalog inventory below is raw.',
+ '',
  '| Group | Total | Integrated slice | Code-linked only | Catalogued only | Undiscovered | Whole reviewed | Source/route bindings |',
  '|---|---:|---:|---:|---:|---:|---:|---:|',
  ...implementation.groups.map(g=>'| '+esc(g.group)+' | '+[g.total,g.integrated,g.codeLinked,g.catalogued,g.undiscovered,g.wholeReviewed,g.bindings].join(' | ')+' |'),

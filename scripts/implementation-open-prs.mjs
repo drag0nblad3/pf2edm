@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {compareImplementationReports} from './implementation-pr-delta.mjs';
-import {readRuntimeCatalogBindings} from './implementation-runtime-catalogs.mjs';
+import {readRuntimeCatalogBindings,readDniSourceIds,isExcludedBinding} from './implementation-runtime-catalogs.mjs';
 const run=(cmd,args)=>execFileSync(cmd,args,{encoding:'utf8',maxBuffer:64*1024*1024,stdio:['ignore','pipe','pipe']});
 const gh=(...args)=>run('gh',args);
 const git=(...args)=>run('git',args);
@@ -43,7 +43,8 @@ export function collectOpenImplementationReports(base,repo){
      const archive=JSON.parse(read('data/pf2e-source/manifest.json')).revision;
      if(archive!==base.archiveRevision)throw Error('Pinned archive differs');
      const catalog=readRuntimeCatalogBindings(read,{allowMissing:true});
-     report={archiveRevision:archive,sourceCommit:head,implementation:{bindings:catalog.bindings,scope:'catalog-only'}};
+     const excluded=readDniSourceIds(read);
+     report={archiveRevision:archive,sourceCommit:head,implementation:{bindings:catalog.bindings.filter(b=>!isExcludedBinding(b.sourceId,excluded)),scope:'catalog-only'}};
      inventory.push({label,head,draft:p.draft,scope:'catalog-only',missingCatalogs:catalog.missing,artifactIssue:artifactIssue??'No compatible successful artifact'});
     }catch(e){unavailable.push({label,head,draft:p.draft,reason:e.message,artifactIssue});continue;}
    }else inventory.push({label,head,draft:p.draft,scope:'full-artifact',sourceCommit:report.sourceCommit});

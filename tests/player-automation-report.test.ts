@@ -117,9 +117,13 @@ const nativeBindings=registeredActionBindings(liveDefinitions,()=>undefined);
 assert.ok(nativeBindings.some(b=>b.sourceId==='feats:wYerMk6F1RZb0Fwt'&&b.route==='action:skill:battle-medicine'));
 assert.ok(nativeBindings.some(b=>b.sourceId==='feats:0GF2j54roPFIDmXf'));
 assert.ok(nativeBindings.every(b=>b.stage==='code-linked'));
-const catalogFixture=readRuntimeCatalogBindings(path=>JSON.stringify({records:path.includes('primitive-spell-actions')?[{sourceId:'spells:x',profiles:{1:[],2:[]}}]:[]}));
+const catalogFixture=readRuntimeCatalogBindings((path:string)=>JSON.stringify({records:path.includes('primitive-spell-actions')?[{sourceId:'spells:x',profiles:{1:[],2:[]}}]:[]}));
 assert.equal(catalogFixture.runtimeCatalogs.length,runtimeCatalogNames.length);
 assert.equal(catalogFixture.bindings.filter(b=>b.sourceId==='spells:x').length,3);
 const partialDelta=compareImplementationReports(implementationReport([bind]),[{label:'draft',report:{...implementationReport([{sourceId:'spells:x',route:'catalog:primitive-spell-actions',stage:'catalogued'}]),implementation:{scope:'catalog-only',bindings:[{sourceId:'spells:x',route:'catalog:primitive-spell-actions',stage:'catalogued'}]}}}]);
 assert.equal(partialDelta.perBranch[0].missingBaseBindings,null);
 assert.equal(partialDelta.baseUniqueSources,1);assert.equal(partialDelta.unionUniqueSources,2);
+
+import {readDniSourceIds,isExcludedBinding} from '../scripts/implementation-runtime-catalogs.mjs';
+const excludedIds=readDniSourceIds(()=>JSON.stringify({entries:[{id:'feats:x',status:'DNI'},{id:'creature:parent#child',status:'DNI'},{id:'creature:other',status:'DNI'},{id:'feats:keep',status:'review'}]}));
+assert.ok(isExcludedBinding('feats:x',excludedIds));assert.ok(isExcludedBinding('creature:parent/item:child',excludedIds));assert.ok(!isExcludedBinding('creature:parent',excludedIds));assert.ok(isExcludedBinding('creature:other/item:child',excludedIds));assert.ok(!isExcludedBinding('feats:keep',excludedIds));
