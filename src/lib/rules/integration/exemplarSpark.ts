@@ -224,7 +224,8 @@ export function createExemplarSparkHandler(g:GroundGeometry|undefined):EffectHan
    const after=applyExemplarSparkChange(state,change,strike,feint);
    const child=resolvePaidSkillDefenseChild(after,ctx.instance,feint?feintBinding:createDiversionBinding,[target],strike,random,i.occurrenceId+(feint?':feint':':diversion'));
    const natural=child.events?.find(e=>e.type==='check.after')?.data.natural;
-   const receipt=feint?{...change,data:{...change.data,epithetFeintRoll:natural}}:change;
+   if(feint&&(typeof natural!=='number'||!Number.isSafeInteger(natural)||natural<1||natural>20))throw Error('Missing Feint check die');
+   const receipt=feint&&typeof natural==='number'?{...change,data:{...change.data,epithetFeintRoll:natural}}:change;
    return {status:'continue',changes:[receipt,...child.changes??[]],events:child.events??[],trace:child.trace??[]};
   }
   return {status:'continue',changes:[change],events:[],trace:[]};
