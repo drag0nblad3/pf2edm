@@ -96,11 +96,12 @@ export const sourceContracts={
   return declaration('frequency',i,['frequency-policy','owned-use-history','clock-authority']);
  },
  'condition.apply':i=>{
-  if(!exact(i,['recipient','conditionId','name','value'],['reference','referenceStatus','duration','durationBinding','lifetimeBinding','valueBinding'])||!actor(i.recipient)||
+  if(!exact(i,['recipient','conditionId','name','value'],['reference','referenceStatus','duration','durationBinding','lifetimeBinding','valueBinding','interactRecovery'])||!actor(i.recipient)||
    ![i.conditionId,i.name].every(text)||!(i.value===null||pos(i.value))||
    (i.reference!==undefined&&!text(i.reference))||(i.referenceStatus!==undefined&&!['exact-source','name-review'].includes(i.referenceStatus))||
    Object.hasOwn(i,'reference')!==Object.hasOwn(i,'referenceStatus')||i.duration!==undefined&&!duration(i.duration)||i.durationBinding!==undefined&&(i.durationBinding!=='owning-effect'||i.duration!=null))
    return issue('Expected source-linked condition and reviewed duration');
+  if(i.interactRecovery!==undefined&&(i.interactRecovery!=='self'||i.recipient!=='recipient'||!['Blinded','Dazzled'].includes(i.name)||i.value!==null||i.duration===undefined||i.durationBinding!==undefined||i.lifetimeBinding!==undefined||i.valueBinding!==undefined))return issue('Expected reviewed self Interact condition recovery');
   const link=i.lifetimeBinding;
   const priorCondition=exact(link,['kind','conditionId','name'])&&['prior-condition','effective-condition'].includes(link.kind)&&text(link.conditionId)&&text(link.name)&&link.name!=='Persistent Damage'&&link.conditionId!==i.conditionId&&link.name!==i.name;
   const priorPersistent=exact(link,['kind','damageType'])&&link.kind==='prior-persistent'&&text(link.damageType);

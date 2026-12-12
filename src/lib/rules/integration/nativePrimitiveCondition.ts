@@ -24,6 +24,8 @@ export interface NativeConditionReview {
  readonly lifetime?:'native-recovery';
  /** Explicit null duration on independently reviewed permanent grants only. */
  readonly permanentConditions?:readonly string[];
+ /** Exact reviewed condition operations which authorize a self Interact removal. */
+ readonly interactRecoveryConditions?:readonly string[];
  readonly environmentalCondition?:true;
  /** Actual bound original save DC, when the action owner has it. */
  readonly recoveryDC?:number;
@@ -48,7 +50,8 @@ const validDC=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger
 type ClockProvider=(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource)=>DurationBindingContext['clock']|undefined;
 const turnTemplate=(v:unknown):v is DurationTemplate=>isRecord(v)&&['origin-start-or-elapsed','actor-boundary','next-turn-boundary'].includes(String(v.kind))&&!durationTemplateIssue(v);
 function policy(v:unknown){
- if(!isRecord(v)||!exact(v,['recipient','conditionId','name','value',...(Object.hasOwn(v,'recoveryDC')?['recoveryDC']:[]),...(Object.hasOwn(v,'counteractTarget')?['counteractTarget']:[]),...(Object.hasOwn(v,'duration')?['duration']:[]),...(Object.hasOwn(v,'lifetime')?['lifetime']:[]),...(Object.hasOwn(v,'carryHpLoss')?['carryHpLoss']:[]),...(Object.hasOwn(v,'hostileExpiry')?['hostileExpiry']:[])])||
+ if(!isRecord(v)||!exact(v,['recipient','conditionId','name','value',...(Object.hasOwn(v,'recoveryDC')?['recoveryDC']:[]),...(Object.hasOwn(v,'counteractTarget')?['counteractTarget']:[]),...(Object.hasOwn(v,'duration')?['duration']:[]),...(Object.hasOwn(v,'lifetime')?['lifetime']:[]),...(Object.hasOwn(v,'carryHpLoss')?['carryHpLoss']:[]),...(Object.hasOwn(v,'hostileExpiry')?['hostileExpiry']:[]),...(Object.hasOwn(v,'interactRecovery')?['interactRecovery']:[])])||
+  Object.hasOwn(v,'interactRecovery')&&(v.interactRecovery!=='self'||v.recipient!=='recipient'||!['Blinded','Dazzled'].includes(String(v.name))||v.value!==null||Object.hasOwn(v,'lifetime'))||
   Object.hasOwn(v,'carryHpLoss')&&(v.carryHpLoss!==true||v.recipient!=='recipient'||Object.hasOwn(v,'lifetime'))||
   Object.hasOwn(v,'lifetime')&&(!linkedLifetime(v.lifetime)||v.recipient!=='recipient'||Object.hasOwn(v,'duration'))||
   Object.hasOwn(v,'hostileExpiry')&&(!['recipient','recipient-or-allies'].includes(String(v.hostileExpiry))||v.recipient!=='recipient'||v.name!=='Fascinated'||!v.duration)||
@@ -61,7 +64,7 @@ function policy(v:unknown){
  // Reuse the existing explicit-outcome condition validation, including
  // valued/unvalued rules; do not create a separate condition taxonomy.
  if(!validSpellOutcomeCondition(condition))return;
- return {recipient:v.recipient as 'origin'|'recipient',conditionId:v.conditionId,carryHpLoss:v.carryHpLoss===true,duration:v.duration as DurationTemplate|undefined,lifetime:linkedLifetime(v.lifetime)?v.lifetime:undefined,condition:{...condition,...(v.name==='Sickened'?{spellDC:v.recoveryDC as number}:{}),...(validCounteractTarget(v.counteractTarget)?{counteractTarget:structuredClone(v.counteractTarget)}:{}),...(v.hostileExpiry?{sourceHostilityExpiry:v.hostileExpiry as 'recipient'|'recipient-or-allies'}:{})}};
+ return {recipient:v.recipient as 'origin'|'recipient',conditionId:v.conditionId,carryHpLoss:v.carryHpLoss===true,duration:v.duration as DurationTemplate|undefined,lifetime:linkedLifetime(v.lifetime)?v.lifetime:undefined,condition:{...condition,...(v.name==='Sickened'?{spellDC:v.recoveryDC as number}:{}),...(validCounteractTarget(v.counteractTarget)?{counteractTarget:structuredClone(v.counteractTarget)}:{}),...(v.hostileExpiry?{sourceHostilityExpiry:v.hostileExpiry as 'recipient'|'recipient-or-allies'}:{}),...(v.interactRecovery==='self'?{interactRecovery:'self' as const}:{})}};
 }
 export function bindReviewedConditionOperation(op:PrimitiveOperation,authority:NativeConditionReview,hasClock:boolean,lifetimeProducer?:PrimitiveOperation):ReturnType<PrimitiveNativeContract<Combatant[],NativeConditionReview>['bind']>{
    const d=op.data;
@@ -99,7 +102,9 @@ export function bindReviewedConditionOperation(op:PrimitiveOperation,authority:N
    }else if(timing)return {ok:false,reason:'Unexpected explicit duration review'};
    if(duration&&!hasClock)return {ok:false,reason:'Native condition clock provider not installed'};
    if(lifetime&&(duration||timing))return {ok:false,reason:'Conflicting condition lifetime'};
-   const permanent=d.duration===null&&authority.permanentConditions?.includes(op.id)===true;
+   const interact=d.interactRecovery==='self'&&authority.interactRecoveryConditions?.includes(op.id)===true;
+   if(d.interactRecovery!==undefined&&!interact)return {ok:false,reason:'Unreviewed self Interact recovery'};
+   const permanent=d.duration===null&&(interact||authority.permanentConditions?.includes(op.id)===true);
    if(!duration&&!lifetime&&!permanent&&!intrinsicRecovery.has(d.name)&&authority.lifetime!=='native-recovery')
     return {ok:false,reason:'Condition requires owning effect lifetime'};
    if(d.name==='Sickened'&&!validDC(authority.recoveryDC))
@@ -107,7 +112,7 @@ export function bindReviewedConditionOperation(op:PrimitiveOperation,authority:N
    if(authority.counteractTarget!==undefined&&!validCounteractTarget(authority.counteractTarget))return {ok:false,reason:'Malformed original counteract authority'};
    const treatmentOrigin:Record<string,Json>=authority.counteractTarget&&medicineConditions.has(d.name)&&typeof d.value==='number'&&d.value>0&&!lifetime?{counteractTarget:json(authority.counteractTarget)}:{};
    const hostileExpiry=authority.hostilityExpiry?.[op.id];
-   const data={recipient:d.recipient,conditionId:d.conditionId,name:d.name,value:d.value,...treatmentOrigin,...(hostileExpiry?{hostileExpiry}:{}),...(duration?{duration:json(duration)}:{}),...(lifetime?{lifetime}:{}),...(carry?{carryHpLoss:true}:{}),...(d.name==='Sickened'?{recoveryDC:authority.recoveryDC!}:{})};
+   const data={recipient:d.recipient,conditionId:d.conditionId,name:d.name,value:d.value,...(interact?{interactRecovery:'self'}:{}),...treatmentOrigin,...(hostileExpiry?{hostileExpiry}:{}),...(duration?{duration:json(duration)}:{}),...(lifetime?{lifetime}:{}),...(carry?{carryHpLoss:true}:{}),...(d.name==='Sickened'?{recoveryDC:authority.recoveryDC!}:{})};
    if(!policy(data))return {ok:false,reason:'Unsupported native condition or value'};
    return {ok:true,data};
   }
