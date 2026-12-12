@@ -5,7 +5,7 @@ import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {athleticsTargetSizeAllowed,settleOrdinaryGrapple,heldByGrappler,tripOutcome} from '../src/lib/rules/combat/athleticsManeuvers';
 import {reconcileReachBoundConditions} from '../src/lib/rules/combat/conditionState';
 import {holdPolicy,pronePolicy} from '../src/lib/rules/integration/strikeFollowupDefinitions';
-const base={id:'grappler',name:'Grappler',side:'pc',level:5,size:'Medium',x:1,y:1,zFt:0,currentHp:30,maxHp:30,freeHands:2,conditions:[],weapons:[],skillRanks:{athletics:4},feats:[]} as unknown as Combatant;
+const base={id:'grappler',name:'Grappler',side:'pc',level:5,size:'Medium',x:1,y:1,zFt:0,currentHp:30,maxHp:30,tempHp:0,freeHands:2,conditions:[],weapons:[],skillRanks:{athletics:4},feats:[]} as unknown as Combatant;
 const target={...base,id:'target',side:'enemy' as const,size:'Large' as const,x:2};
 assert.equal(athleticsTargetSizeAllowed(base,target),true);
 assert.equal(athleticsTargetSizeAllowed(base,{size:'Huge'}),false);
@@ -67,7 +67,7 @@ assert.equal(heldByGrappler(native.snapshot.state[1],player.id)[0]?.name,'Grabbe
 const monk={...player,className:'Monk',playerAttributes:{str:3,dex:0,con:0,int:0,wis:0,cha:0},feats:[classifyImportedFeat('Crushing Grab','Class',2)]};
 for(const crush of ['lethal','nonlethal'] as const){
  const crushed=dispatchCombatAction(initialCombatantSnapshot([monk,enemy]),ordinaryAthleticsRequest('crush:'+crush,monk.id,enemy.id,'grapple',false,undefined,crush),0,geom,{next:()=>.45});
- assert.equal(crushed.snapshot.state[0].actionsRemaining,2);
+ assert.equal(crushed.snapshot.state[0].actionsRemaining,2,JSON.stringify(crushed.route));
  assert.equal(crushed.snapshot.state[0].attacksThisTurn,1);
  assert.equal(crushed.snapshot.state[1].currentHp,enemy.currentHp-3);
  assert.equal(heldByGrappler(crushed.snapshot.state[1],monk.id)[0]?.name,'Grabbed');

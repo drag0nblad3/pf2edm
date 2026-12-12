@@ -306,7 +306,7 @@ assert.equal(playerActionPayment(0,true,false,2,'ordinary',null),null);
 {
  const actor={...mover,conditions:[],diagonalStepsThisTurn:0};
  assert.equal(movementSuppressesReactions(actor,'step',5),true);
- const mobile={...actor,level:2,className:'Rogue',feats:[{name:'Mobility',level:2,category:'Class'}]} as unknown as Combatant;
+ const mobile={...actor,level:2,feats:[{name:'Mobility',level:2}]} as unknown as Combatant;
  assert.equal(movementSuppressesReactions(mobile,'stride',10),true);
  assert.equal(movementSuppressesReactions(mobile,'stride',15),false);
  assert.equal(movementSuppressesReactions({...mobile,level:1},'stride',10),false);
