@@ -1,6 +1,7 @@
 import type {CharacterSheet,DailyResources,ImportedFeat,InventoryItemEntry,ProficiencyRank} from '../types/pf2e';
 import {classLevelFeatureRequirements,characterSourceRevision} from './characterSourceFacts';
 import {lookupTactic} from './pf2eRulesCompendium';
+import {COMMANDER_BANNER_ITEM,projectCommanderBanner} from './rules/integration/commanderBanner';
 
 /** Reviewed Battlecry! tactic action IDs and their pinned ChoiceSet tags.
  * Acquisition is separate from squad drill, preparation and combat execution. */
@@ -27,7 +28,8 @@ export function expertTacticEdge(g:Requirement){
 }
 function tacticRecord(entry:readonly [string,string],level:number):ImportedFeat|undefined{
  const [name,id]=entry,t=lookupTactic(name);
- if(!t||t.n!==name||t.src!=='Pathfinder Battlecry!'||!t.rm||!['1','2','3'].includes(t.a))return;
+ const book=['5stdIykWux9WHqce','h3NqgU6MEEF7mgzH'].includes(id)?"Pathfinder #223: Hell's Destiny":'Pathfinder Battlecry!';
+ if(!t||t.n!==name||t.src!==book||!t.rm||!['1','2','3'].includes(t.a))return;
  return {id:'commander-tactic:'+id,name,category:'Feature',level,actions:Number(t.a) as 1|2|3,
   publishedFeatSourceId:'actions:'+id,sourceBook:t.src,traits:t.t,rulesText:t.d,
   summary:'Folio tactic acquired; squad drill and execution require manual adjudication.',ruleStatus:'resolved'};
@@ -98,14 +100,13 @@ export function withCommanderWarfareLore(lores:CharacterSheet['lores'],level:num
 }
 
 export const COMMANDER_BANNER='class-features:8NtRuNYGiU2iTwgL';
-export const BANNER_ITEM_ID='class-grant:'+COMMANDER_BANNER;
+export const BANNER_ITEM_ID=COMMANDER_BANNER_ITEM;
 export const WORN_BANNER_OPTION=COMMANDER_BANNER+':worn-banner';
 export function startingCommanderBanner():InventoryItemEntry{
- return {id:BANNER_ITEM_ID,name:"Commander's Banner",category:'worn',carryState:'worn',wornSlot:'worn',quantity:1,hands:0,bulk:0.1,bulkVerified:true,priceGp:0,notes:'Class-granted custom banner worn on a backpack pole.'};
+ return {id:BANNER_ITEM_ID,name:"Commander's Banner",category:'held',carryState:'worn',quantity:1,hands:1,bulk:0.1,bulkVerified:true,priceGp:0,notes:'Class-granted custom banner worn on a backpack pole.'};
 }
 export function hasWornCommanderBanner(pc:CharacterSheet):boolean{
- return pc.className==='Commander'&&pc.feats.some(f=>f.category==='Feature'&&f.publishedFeatSourceId===COMMANDER_BANNER)&&
- !!pc.inventory?.some(i=>i.id===BANNER_ITEM_ID&&i.quantity===1&&i.carryState==='worn'&&!i.containerId);
+ return projectCommanderBanner(pc)?.worn===true;
 }
 export function commanderSquadLimit(pc:Pick<CharacterSheet,'attributes'>){return Math.max(0,2+pc.attributes.int);}
 export function commanderSquadmates(pc:CharacterSheet,party:readonly CharacterSheet[],daily:DailyResources):string[]{

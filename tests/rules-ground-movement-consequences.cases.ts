@@ -241,7 +241,7 @@ import {movementTraversalProfile,movementTraversalStep} from '../src/lib/rules/c
 // Explicit shallow water only; never infer it from tile elevation or name.
 {
  const feat=classifyImportedFeat('Viking Dedication','Archetype',2);
- const actor:Combatant={...mover,side:'pc',level:2,speedFt:25,actionsRemaining:3,conditions:[],feats:[feat],skills:{athletics:7},skillRanks:{athletics:2}};
+ const actor:Combatant={...mover,side:'pc',level:2,speedFt:25,currentHp:20,maxHp:20,tempHp:0,defeated:false,actionsRemaining:3,conditions:[],feats:[feat],skills:{athletics:7},skillRanks:{athletics:2}};
  const plain={...actor,feats:[]};
  const tiles=buildTileMap([{x:1,y:0,terrain:'water',shallowWater:true},{x:2,y:0,terrain:'water'},{x:3,y:0,terrain:'difficult'}]);
  const g={...geometry,tileMap:tiles,movementConsequences:{encounterLevel:2,hazardsDisabled:false,turnOwnerId:actor.id}};
