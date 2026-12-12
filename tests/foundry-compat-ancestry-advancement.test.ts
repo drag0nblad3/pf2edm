@@ -150,7 +150,7 @@ foxActor.versatileChoices={foxfireDamage:'fire'};
 foxActor.weapons=ancestryFeatWeapons(foxActor.feats!,1,rangedMods,2,0,false,'Kitsune','Earthly Wilds Kitsune',foxActor.versatileChoices);
 const foxWeapon=foxActor.weapons[0];
 assert.equal(reviewedFoxfire(foxActor,foxWeapon),true);
-assert.equal(strikeWeaponTraitIssue(foxActor,foxWeapon,{enemies:[]} as CombatEncounterData),undefined);
+assert.equal(strikeWeaponTraitIssue(foxActor,foxWeapon,{enemies:[]} as unknown as CombatEncounterData),undefined);
 assert.deepEqual(strikeDamageSource(foxActor,foxWeapon),{magical:true,ghostTouch:false,materials:[]});
 assert.equal(reviewedFoxfire({...foxActor,feats:[]},foxWeapon),false);
 assert.equal(strikeDamageSource(foxActor,foxWeapon,{mixed:true}),undefined);
