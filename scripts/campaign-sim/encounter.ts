@@ -16,14 +16,15 @@ import {restrictedSpellSessionAuthority} from '../../src/lib/rules/integration/r
 import {settleEncounter} from '../../src/lib/rules/integration/encounterSettlement';
 import {publishedMonsterSaveCandidates,routePublishedMonsterSave,AUTHORED_MONSTER_SAVE_PREFIX} from '../../src/lib/rules/integration/publishedMonsterSaveAbilities';
 import {ENEMY_SAVE_CANTRIP_PREFIX} from '../../src/lib/rules/integration/publishedEnemySaveSpells';
+import {chooseOffensiveSpell,executeOffensiveSpell} from './spells';
 
-export type EncounterRun={status:'victory'|'defeat'|'blocked'|'limit';seed:number;round:number;actions:number;reason?:string;actor?:string;hp:Record<string,number>;enemyHp:Record<string,number>};
+export type EncounterRun={status:'victory'|'defeat'|'blocked'|'limit';seed:number;round:number;actions:number;spellCasts:Record<string,number>;reason?:string;actor?:string;hp:Record<string,number>;enemyHp:Record<string,number>};
 const live=(a:Combatant)=>!a.defeated&&a.currentHp>0;
 const player=(a:Combatant)=>a.side==='pc'&&!a.masterCombatantId;
 const decision=(s:CombatantSnapshot,n:number):ReactionDecision=>({id:s.pending!.request.id+':decline:'+n,transactionId:s.pending!.request.id,windowId:s.pending!.windowId,choiceId:null});
 const distance=(a:Pick<Combatant,'x'|'y'>,b:Pick<Combatant,'x'|'y'>)=>getPf2eDistanceFt(a.x,a.y,b.x,b.y);
 /** Deliberately modest ordinary PC policy, not an optimized PF2e player.
- * No spellcasting, tactical reaction acceptance, equipment swapping or
+ * No tactical reaction acceptance, equipment swapping or
  * resource replenishment is invented. Unsupported requests stop the run. */
 function pcRequest(s:CombatantSnapshot,a:Combatant,g:GroundGeometry,id:string):ActionRequest|undefined{
  if(!g.strike||cannotAct(a)||a.actionsRemaining<=0)return;
@@ -47,7 +48,8 @@ function pcRequest(s:CombatantSnapshot,a:Combatant,g:GroundGeometry,id:string):A
 export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],encounter:CombatEncounterData,flags:string[],seed:number,maxRounds=12):EncounterRun{
  const rng=new SeededRandom(seed);
  let snapshot:CombatantSnapshot=initialCombatantSnapshot([]),round=1,actions=0,sequence=0,ownerId='';
- const report=(status:EncounterRun['status'],reason?:string):EncounterRun=>({status,seed,round,actions,...(reason?{reason}:{}),...(ownerId?{actor:ownerId}:{}),hp:Object.fromEntries(snapshot.state.filter(player).map(a=>[a.sourceCharacterId??a.id,a.currentHp])),enemyHp:Object.fromEntries(snapshot.state.filter(a=>a.side==='enemy').map(a=>[a.id,a.currentHp]))});
+ const spellCasts:Record<string,number>={};
+ const report=(status:EncounterRun['status'],reason?:string):EncounterRun=>({status,seed,round,actions,spellCasts:{...spellCasts},...(reason?{reason}:{}),...(ownerId?{actor:ownerId}:{}),hp:Object.fromEntries(snapshot.state.filter(player).map(a=>[a.sourceCharacterId??a.id,a.currentHp])),enemyHp:Object.fromEntries(snapshot.state.filter(a=>a.side==='enemy').map(a=>[a.id,a.currentHp]))});
  try{
   const authority=restrictedSpellSessionAuthority(campaign,party);
   if(!authority.ok)return report('blocked','Restricted caster authority: '+authority.reason);
@@ -89,7 +91,18 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
       request=nativeEnemyDecisionRequest(id(),actor,d);
       if(!request)return report('blocked','Enemy decision lacks native request: '+d.type);
      }
-    }else request=pcRequest(snapshot,actor,geometry,id());
+    }else{
+     const cast=chooseOffensiveSpell(snapshot,actor,geometry.strike!,id());
+     if(cast){
+      const resolved=executeOffensiveSpell(snapshot,cast,geometry.strike!,rng);
+      if(resolved.status!=='completed'&&resolved.status!=='disrupted')return report('blocked','Spell '+cast.name+': '+JSON.stringify('issues' in resolved?resolved.issues:resolved.status).slice(0,500));
+      if(resolved.snapshot.pending||resolved.snapshot.revision<=snapshot.revision)return report('blocked','Spell failed to settle: '+cast.name);
+      snapshot=resolved.snapshot;actions++;
+      const key=cast.name+' (rank '+cast.rank+', '+cast.kind+')';spellCasts[key]=(spellCasts[key]??0)+1;
+      continue;
+     }
+     request=pcRequest(snapshot,actor,geometry,id());
+    }
    }
    if(request){
     let result=dispatchCombatAction(snapshot,request,snapshot.revision,geometry,rng);
