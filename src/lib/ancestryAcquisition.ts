@@ -1,4 +1,4 @@
-import type {ImportedFeat,SkillKey,ProficiencyRank} from '../types/pf2e';
+import type {ImportedFeat,SkillKey,ProficiencyRank,WeaponGroup} from '../types/pf2e';
 import {ALL_SKILLS} from './pf2eRules';
 import {normalizeRulesName} from './pf2eRulesCompendium';
 import fixedLoreCatalog from '../data/compendium/ancestry-fixed-lore-grants.json';
@@ -128,7 +128,6 @@ export const fixedAncestryBonusGrants:readonly {feat:string;sourceId:string;gran
  {"feat":"Eidetic Ear","sourceId":"feats:5lZBacKOZOgIx4Pi","grant":"Assurance","category":"Skill","extra":"Performance"},
  {feat:"Web Weaver",sourceId:"feats:CUrxG9CzT1hSfuhP",grant:"Specialty Crafting",category:"Skill",extra:"Weaving"},
  {feat:'Wind Pillow',sourceId:'feats:0198lXWmDdrVWolN',grant:'Powerful Leap',category:'Skill'},
- {feat:'Summiting Dragonblood',sourceId:'feats:fDsJH3Vxnf6uZWql',grant:'Combat Climber',category:'Skill'},
 ];
 export function ownedFixedAncestryBonusGrants(feats:readonly ImportedFeat[]){
  return fixedAncestryBonusGrants.filter(row=>ownedFixedAncestrySource(feats,20,row,skillGrantRevision)&&!isDniFeat(row.grant));
@@ -149,18 +148,21 @@ export function fixedMorphicStrike(feats:readonly ImportedFeat[],level:number,he
 
 /** Published, single-acquisition natural attack choices. The existing builder
  * stores the selected label, never a synthesized default or arbitrary weapon. */
-export type NaturalChoiceKey='automatonArmament'|'firstWorldArmaments'|'iruxiArmaments';
+export type NaturalChoiceKey='automatonArmament'|'firstWorldArmaments'|'iruxiArmaments'|'livingWeapon'|'madeForCombat';
 const claw={name:'Claw',die:4,type:'slashing',traits:['agile','finesse','unarmed']};
-const attack=(name:string,die:number,type:string,traits:string[])=>({name,die,type,traits});
-export const naturalAttackChoices:readonly {key:NaturalChoiceKey;feat:string;sourceId:string;ancestry:string;options:readonly ReturnType<typeof attack>[]}[]=[
+const attack=(name:string,die:number,type:string,traits:string[],group:WeaponGroup='brawling')=>({name,die,type,traits,group});
+export const naturalAttackChoices:readonly {key:NaturalChoiceKey;feat:string;sourceId:string;ancestry:string;heritage?:string;options:readonly (Omit<ReturnType<typeof attack>,'group'>&{group?:WeaponGroup})[]}[]=[
  {key:'automatonArmament',feat:'Automaton Armament',sourceId:'feats:0DSCucjk9WZAw4xT',ancestry:'automaton',options:[claw,attack('Pincer',6,'piercing',['grapple','unarmed'])]},
  {key:'firstWorldArmaments',feat:'First World Armaments',sourceId:'feats:qkxXfUDn5MSQoibU',ancestry:'fadrim',options:[claw,attack('Hoof',6,'bludgeoning',['finesse','unarmed']),attack('Horn',6,'piercing',['finesse','unarmed']),attack('Jaws',6,'piercing',['finesse','unarmed'])]},
  {key:'iruxiArmaments',feat:'Iruxi Armaments',sourceId:'feats:VatkAzfBYjA6z6OP',ancestry:'lizardfolk',options:[attack('Claw',6,'slashing',['agile','finesse','unarmed','versatile p']),attack('Fangs',8,'piercing',['unarmed']),attack('Tail',6,'bludgeoning',['sweep','unarmed'])]},
+ // First acquisition. Repeatable feat slots need separate acquisition IDs.
+ {key:'livingWeapon',feat:'Living Weapon',sourceId:'feats:zi84Xt4dTsLeJ3uD',ancestry:'fleshwarp',options:[claw,...['Horn','Jaws','Tusk'].map(n=>attack(n,6,'piercing',['versatile s','unarmed'])),attack('Tail',6,'bludgeoning',['backswing','unarmed'])]},
+ {key:'madeForCombat',feat:'Made for Combat',sourceId:'feats:jcxbTUl0gaPMkmPv',ancestry:'poppet',heritage:'tsukumogami poppet',options:[attack('Blade',6,'slashing',['versatile p','unarmed'],'sword'),attack('Spoke',4,'piercing',['agile','finesse','unarmed'],'knife'),attack('Wrap',4,'bludgeoning',['grapple','nonlethal','trip','unarmed'],'flail')]},
 ];
 export const ownedNaturalAttackChoices=(feats:readonly ImportedFeat[],level:number)=>naturalAttackChoices.filter(r=>ownedFixedAncestrySource(feats,level,r,skillGrantRevision));
-export function chosenNaturalStrikes(feats:readonly ImportedFeat[],level:number,ancestry:string,choices?:Partial<Record<NaturalChoiceKey,string>>){
+export function chosenNaturalStrikes(feats:readonly ImportedFeat[],level:number,ancestry:string,choices?:Partial<Record<NaturalChoiceKey,string>>,heritage=''){
  return ownedNaturalAttackChoices(feats,level).flatMap(row=>{
-  const pick=row.ancestry===ancestry&&row.options.find(o=>o.name===choices?.[row.key]);
+  const pick=row.ancestry===ancestry&&(!row.heritage||row.heritage===heritage)&&row.options.find(o=>o.name===choices?.[row.key]);
   if(!pick||row.key==='iruxiArmaments'&&pick.name==='Claw')return [];
   return [{strike:{...pick,id:row.sourceId.slice(6)+'-'+pick.name.toLowerCase()}}];
  });
