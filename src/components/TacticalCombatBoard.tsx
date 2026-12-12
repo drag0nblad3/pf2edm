@@ -33,6 +33,7 @@ import { planRetch } from '../lib/rules/integration/conditionRecoveryActions';
 import type { StealthShelter } from '../lib/rules/combat/stealthDetection';
 
 import { createBoardClassActions } from '../lib/rules/integration/boardClassActions';
+import {preciseSightPossible} from '../lib/rules/combat/visibility';
 import { createBoardSecretChecks } from '../lib/rules/integration/boardSecretChecks';
 import { executeBoardConsumable, presentBombPlan, replayableRandom } from '../lib/rules/integration/boardConsumableActions';
 import { planQuickAlchemy, planQuickBomber, planVialHeal, planImproviseAdmixture, combatResearchField, type QuickAlchemyChoice } from '../lib/rules/integration/alchemistActions';
@@ -707,7 +708,7 @@ function useTacticalBoardController({
       concealed:getTargetVisibilityState(observer,seen,encounter,tileMap,lightSources,darknessZones,false,true).state!=='observed'};
   };
   const retchSight=(source:Combatant,target:Combatant)=>!checkCreatureLine(source,target,tileMap).blocked&&['observed','concealed'].includes(getTargetVisibilityState(source,target,encounter,tileMap,lightSources,darknessZones).state);
-  const { handleConfirmRecallKnowledge, handleSecretCombatCheck } = createBoardSecretChecks({ canSeeTarget:retchSight,activeCombatant, activeActionsRemaining, encounterClock:{encounterId:encounter.id,round},turnOwnerId:turnOwner?.id,recallModalTargetId, huntRecallActorId:recallSelection?.hunterId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget,
+  const { handleConfirmRecallKnowledge, handleSecretCombatCheck } = createBoardSecretChecks({ preciseSight:(a,t)=>preciseSightPossible(a,t,encounter,tileMap,lightSources,darknessZones),canSeeTarget:retchSight,activeCombatant, activeActionsRemaining, encounterClock:{encounterId:encounter.id,round},turnOwnerId:turnOwner?.id,recallModalTargetId, huntRecallActorId:recallSelection?.hunterId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget,
     stealthShelterFrom });
 
   /**

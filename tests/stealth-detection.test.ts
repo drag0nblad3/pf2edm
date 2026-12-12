@@ -162,3 +162,36 @@ assert.equal(sense(ooze,{...nearby,x:13},buildTileMap([]),mistEncounter).state,'
 assert.equal(sense(ooze,nearby,buildTileMap([{x:1,y:0,terrain:'wall'}])).state,'hidden');
 assert.equal(sense({...ooze,monsterSaveRoot:undefined},nearby).state,'hidden');
 assert.equal(sense({...ooze,sourceEnemyId:'other'},nearby).state,'hidden');
+
+import {impreciseArchetypeSense,spellsenseDetects} from '../src/lib/rules/combat/visibility';
+import {applyPostSpawnExploration} from '../src/lib/rules/combat/encounterEnemies';
+import {getRecallSkillOptions} from '../src/lib/rules/combat/recallKnowledge';
+{
+ const trained=(root:string,child:string):Combatant=>({...rogue,level:4,vision:'normal',currentHp:20,
+   feats:[classifyImportedFeat(root,'Archetype',2),classifyImportedFeat(child,'Archetype',4)]});
+ const host=trained('Ostilli Host Dedication','Tactile Magic Feedback');
+ const dragon=trained('Dragon Disciple Dedication','Draconic Scent (Dragon Disciple)');
+ const scout=trained('Pathfinder Agent Dedication','Observant Explorer');
+ const caster:Combatant={...open,x:12,y:0,hasPublishedSpells:true,recallKnowledgeSkills:['arcana'],initiative:30};
+ const tiles=new Map();
+ assert.equal(impreciseArchetypeSense(host,caster,tiles),'spellsense');
+ assert.equal(impreciseArchetypeSense(host,{...caster,x:13},tiles),undefined);
+ assert.equal(impreciseArchetypeSense(host,{...caster,hasPublishedSpells:undefined},tiles),undefined);
+ assert.equal(impreciseArchetypeSense(dragon,{...caster,x:6},tiles),'scent');
+ assert.equal(impreciseArchetypeSense(dragon,{...caster,x:7},tiles),undefined);
+ assert.equal(impreciseArchetypeSense(dragon,{...caster,x:6,traits:['undead']},tiles),undefined);
+ assert.equal(spellsenseDetects(host,caster,buildTileMap([{x:2,y:0,terrain:'wall'}])),false);
+ const unseen:Combatant={...caster,conditions:[{name:'Undetected',vsId:host.id}]};
+ const recall=(target:Combatant)=>getRecallSkillOptions(host,target,0,[host,target],tiles).find(s=>s.id==='skill:arcana')!.modifier;
+ assert.equal(recall(caster)-recall(unseen),2);
+ const encounter={isAmbush:true,terrainTiles:[],ambientLight:'bright',gridWidth:20,gridHeight:10} as unknown as CombatEncounterData;
+ const other={...rogue,id:'other'};
+ const ambush=(observer:Combatant,x:number,n:number)=>applyPostSpawnExploration([observer,other,{...caster,x}],[],encounter,[],[],{next:()=>n})[2];
+ const spotted=ambush(scout,2,0.95);
+ assert.equal(detectionFor(spotted.conditions,scout.id),'observed');
+ assert.equal(detectionFor(spotted.conditions,other.id),'undetected');
+ assert.equal(detectionFor(ambush(scout,2,0).conditions,scout.id),'undetected');
+ assert.equal(detectionFor(ambush(scout,5,0.95).conditions,scout.id),'undetected');
+ const blind={...scout,conditions:[{name:'Blinded' as const}],feats:[...scout.feats!,...dragon.feats!]};
+ assert.equal(detectionFor(ambush(blind,2,0.95).conditions,blind.id),'hidden');
+}

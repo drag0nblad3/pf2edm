@@ -15,7 +15,7 @@ export function CombatBoardRecallDialog({context}: {context:TacticalBoardViewCon
         );
         if (!rkTarget) return null;
         return (
-          <RecallKnowledgeModal
+          <RecallKnowledgeModal tileMap={tileMap}
             combatants={combatants}
             actor={activeCombatant}
             target={rkTarget}

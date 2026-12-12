@@ -13,6 +13,7 @@ import { formatMod } from '../lib/pf2eRules';
 import { DmOnly } from '../lib/dmMode';
 
 interface RecallKnowledgeModalProps {
+  tileMap?:Map<string,import('../types/pf2e').GridTile>;
   actor: Combatant;
   assessmentBonus?: number;
   target: Combatant;
@@ -35,7 +36,7 @@ interface RecallKnowledgeModalProps {
 }
 
 export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
-  actor,
+  actor,tileMap,
   assessmentBonus,
   target,
   combatants,
@@ -48,7 +49,7 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
 }) => {
   const intel = getEnemyKnowledge(target);
   const esc = getRecallEscalationInfo(intel);
-  const skillOptions = useMemo(() => getRecallSkillOptions(actor, target, assessmentBonus??0, combatants).filter(o=>ordinaryAvailable||automaticOptionIds.includes(o.id)), [actor, target, assessmentBonus, combatants,ordinaryAvailable,automaticOptionIds]);
+  const skillOptions = useMemo(() => getRecallSkillOptions(actor, target, assessmentBonus??0, combatants,tileMap).filter(o=>ordinaryAvailable||automaticOptionIds.includes(o.id)), [actor,tileMap, target, assessmentBonus, combatants,ordinaryAvailable,automaticOptionIds]);
   const pcFailedAlready = intel.rkFailedPcIds.includes(actor.id);
   const dubious = hasDubiousKnowledge(actor);
 
