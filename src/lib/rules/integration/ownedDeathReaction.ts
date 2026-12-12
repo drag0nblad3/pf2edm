@@ -41,6 +41,22 @@ function plan(state:readonly Combatant[],ownerId:string,targetId:string,eventId:
  if(!created||created[0].zFt!==(dead.zFt??created[0].zFt))return;
  return {owner,snapshot,created};
 }
+/** Shared post-damage reaction admission for replay-based damage owners.
+ * The before/after transition is recomputed by the owning resolver, not
+ * reconstructed from a request or an arbitrary defeated token. */
+export function deathPlacementOwners(before:readonly Combatant[],after:readonly Combatant[],targetId:string,eventId:string,g:StrikeGeometry):string[]{
+ if(!ordinaryEnemyDeath(before.find(c=>c.id===targetId),after.find(c=>c.id===targetId),false))return [];
+ return after.flatMap(owner=>plan(after,owner.id,targetId,eventId,g)?[owner.id]:[]);
+}
+function payAndPlace(state:readonly Combatant[],p:NonNullable<ReturnType<typeof plan>>):Combatant[]{
+ return storeThrallSnapshot({combatants:state.map(c=>c.id===p.owner.id?spendCombatReaction(c,action):c),thralls:[...p.snapshot.thralls,...p.created]});
+}
+export function settleDeathPlacement(before:readonly Combatant[],after:readonly Combatant[],ownerId:string,targetId:string,eventId:string,g:StrikeGeometry):Combatant[]{
+ if(!ordinaryEnemyDeath(before.find(c=>c.id===targetId),after.find(c=>c.id===targetId),false))throw Error('No new enemy death');
+ const p=plan(after,ownerId,targetId,eventId,g);
+ if(!p)throw Error('Death placement unavailable');
+ return payAndPlace(after,p);
+}
 function validEvent(e:RuleEvent){
  return e.type==='creature.defeated'&&e.data.window==='inevitable-return'&&e.data.death===true&&e.data.responsePolicy==='first-accepted'&&e.actionId==='basic:strike'&&e.instance?.mode==='ordinary'&&e.instance.rootId===e.transactionId&&e.instance.actorId===e.actorId&&e.instance.actionId===e.actionId&&e.id===windowId(e.instance.id)&&e.targetIds.length===1;
 }
@@ -56,7 +72,7 @@ export function applyDeathPlacementChange(state:readonly Combatant[],change:Stat
  if(change.type!==DEATH_PLACEMENT_CHANGE||change.source.id!==source.id||change.source.kind!==source.kind||typeof targetId!=='string'||typeof instanceId!=='string'||typeof eventId!=='string'||eventId!==windowId(instanceId)||change.id!==JSON.stringify([eventId,change.entityId,INEVITABLE_RETURN])+':place')throw Error('Invalid death placement receipt');
  const p=plan(state,change.entityId,targetId,eventId,g);
  if(!p)throw Error('Death placement unavailable');
- return storeThrallSnapshot({combatants:state.map(c=>c.id===p.owner.id?spendCombatReaction(c,action):c),thralls:[...p.snapshot.thralls,...p.created]});
+ return payAndPlace(state,p);
 }
 /** The pending snapshot must still prove the original live-to-dead change
  * and its matching settled damage receipt. Never open a new window by
@@ -65,6 +81,9 @@ export function deathPlacementPendingIssue(s:RuleSnapshot<Combatant[]>):string|u
  const p=s.pending;
  if(!p||!Array.isArray(p.events))return;
  const events=p.events.filter(e=>e.data?.window==='inevitable-return');
+ // Replay-based direct saves recompute the damage and eligibility from the
+ // frozen transaction and its recorded RNG/decision prefix on every resume.
+ if(!events.length&&p.request?.actionId?.startsWith('spell:direct-save:'))return;
  if(!events.length&&!p.choices?.some(c=>c.actionId===INEVITABLE_RETURN))return;
  const e=events[0],target=e?.targetIds?.[0];
  if(events.length!==1||!e||!validEvent(e)||p.request.actionId!=='basic:strike'||e.transactionId!==p.request.id||e.actorId!==p.request.actorId||p.request.targetIds.length!==1||target!==p.request.targetIds[0]||

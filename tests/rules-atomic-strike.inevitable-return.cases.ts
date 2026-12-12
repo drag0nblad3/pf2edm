@@ -1,3 +1,5 @@
+import {directSaveSpellRequest,executeDirectSaveSpell,resumeDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
+import {spellHero,spellSelection,spellGeometry,saveEnemy} from './rules-atomic-strike.spell-transactions.cases';
 import assert from 'node:assert/strict';
 import type {Combatant} from '../src/types/pf2e';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
@@ -6,7 +8,8 @@ import {INEVITABLE_RETURN,deathPlacementPendingIssue} from '../src/lib/rules/int
 import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
 import {hero,enemy,geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 
-const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Necromancer',3));
+const draft=createRecommendedDraft('Necromancer',3);
+const sheet=buildCharacterSheetFromDraft({...draft,taggedClassChoices:(draft.taggedClassChoices??[]).map(c=>c.flag==='fatalMethod'?{...c,value:'Puppeteer'}:c.flag==='grimFascination'?{...c,value:'Blood'}:c)});
 const necro:Combatant={...hero,id:'necromancer-return',name:'Necromancer',className:'Necromancer',level:3,x:0,y:2,size:'Medium',feats:sheet.feats,focusSpells:sheet.focusSpells,spellcasters:sheet.spellcasters,focusPointsCurrent:1,weapons:[]};
 assert.ok(necro.feats?.some(f=>f.publishedFeatSourceId===INEVITABLE_RETURN));
 const victim:Combatant={...enemy,size:'Small',currentHp:5,maxHp:40};
@@ -55,3 +58,36 @@ for(const [id,target,reactor,nonlethal] of [
  assert.equal(done.pending,undefined,id);
  assert.equal(done.state[2].thralls?.length??0,0,id);
 }
+
+ // A direct save spell uses the same owner, corpse placement and reaction
+ // debit but the established recorded damage-decision replay protocol.
+ {
+ const victim:Combatant={...saveEnemy,size:'Medium',currentHp:5,maxHp:40};
+ const g={...spellGeometry,defensiveWindows:true};
+ const start=initialCombatantSnapshot([spellHero,victim,necro]);
+ const req=directSaveSpellRequest('return-save',spellSelection,victim.id);
+ let rolls=0;
+ const pending=executeDirectSaveSpell(start,req,0,g,{next:()=>{rolls++;return .1;}});
+ assert.equal(pending.status,'pending',JSON.stringify(pending));
+ assert.equal(rolls,2);
+ assert.equal(pending.snapshot.state[1].currentHp,5);
+ const prompt=pendingCombatPrompt(pending.snapshot)!;
+ assert.equal(prompt.choices[0].actionId,INEVITABLE_RETURN);
+ assert.equal(deathPlacementPendingIssue(pending.snapshot),undefined);
+ const accept=combatPromptDecision(prompt,prompt.choices[0].id);
+ const result=resumeDirectSaveSpell(JSON.parse(JSON.stringify(pending.snapshot)),req,accept,g,noRoll);
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[1],1);
+ assert.equal(result.snapshot.state[1].defeated,true);
+ assert.equal(result.snapshot.state[2].reactionAvailable,false);
+ assert.deepEqual(result.snapshot.state[2].thralls?.map(t=>[t.x,t.y,t.size]),[[victim.x,victim.y,'Medium']]);
+ const decline=resumeDirectSaveSpell(pending.snapshot,req,combatPromptDecision(prompt,null),g,noRoll);
+ assert.equal(decline.status,'completed');
+ assert.equal(decline.snapshot.state[2].reactionAvailable,true);
+ assert.equal(decline.snapshot.state[2].thralls?.length??0,0);
+ const nonlethal=initialCombatantSnapshot([spellHero,{...victim,currentHp:40},necro]);
+ const safe=executeDirectSaveSpell(nonlethal,req,0,g,{next:()=>.1});
+ assert.equal(safe.status,'completed');
+ assert.equal(safe.snapshot.state[2].reactionAvailable,true);
+ }
