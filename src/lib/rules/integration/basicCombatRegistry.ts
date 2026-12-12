@@ -38,6 +38,7 @@ import {treatConditionDefinition,preventativeTreatmentDefinition} from './native
 import {doctorsVisitationDefinition,doctorsConditionVisitDefinition,doctorsFirstAidVisitDefinition,doctorsPoisonVisitDefinition} from './medicActions';
 import {battleMedicineDefinition} from './nativeBattleMedicine';
 import {cleanPenaltyDefinition} from './compiledPenaltyInteract';
+import {conditionInteractDefinition} from './conditionInteractRecovery';
 import {ordinaryAthleticsDefinitions} from './ordinaryAthleticsActions';
 import { wolfKnockdownDefinition } from './packAnimals';
 import { astralPounceDefinition } from './astralPounce';
@@ -87,6 +88,7 @@ for(const command of minionCommandDefinitions)registry.registerAction(command);
 registry.registerAction(weaponParryDefinition);
 for(const action of ordinaryAthleticsDefinitions)registry.registerAction(action);
 registry.registerAction(cleanPenaltyDefinition);
+registry.registerAction(conditionInteractDefinition);
 for(const action of combatRepairDefinitions)registry.registerAction(action);
 registry.registerAction(guardianTauntDefinition);
 registry.registerAction(battleMedicineDefinition);
