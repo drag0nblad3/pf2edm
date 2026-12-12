@@ -2,7 +2,7 @@ import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {deadweightManeuverModifiers,deadweightSaveModifiers,type MovementSaveContext} from '../integration/deadweightMutagenRules';
 import {stagedEquipmentArmorClass} from '../integration/stagedEquipmentModifiers';
 import {sereneWillModifiers,sereneSaveDegree} from '../integration/sereneMutagenRules';
-import {timedPersistentPoisonSaveModifiers,timedConsumableManeuverDefense,timedConsumableFearSuccessUpgrade,timedConsumablePerceptionModifiers,timedConsumableSkillModifiers,timedConsumableScopedSaveModifiers,timedConsumableSaveDrawbacks,timedConsumableFortitudeDegree,timedConsumableDexAttackModifiers,timedConsumableBombCoverReduction,timedConsumableWeaponAttackDrawbacks,timedConsumableUnarmedAttackModifiers,type AfflictionSaveContext} from '../integration/timedConsumableEffects';
+import {timedConsumableOutcomeSaveModifiers,timedConsumablePerceptionPenalties,timedPersistentPoisonSaveModifiers,timedConsumableManeuverDefense,timedConsumableFearSuccessUpgrade,timedConsumablePerceptionModifiers,timedConsumableSkillModifiers,timedConsumableScopedSaveModifiers,timedConsumableSaveDrawbacks,timedConsumableFortitudeDegree,timedConsumableDexAttackModifiers,timedConsumableBombCoverReduction,timedConsumableWeaponAttackDrawbacks,timedConsumableUnarmedAttackModifiers,type AfflictionSaveContext} from '../integration/timedConsumableEffects';
 import {lookupEquipment,isPublishedBomb} from '../../equipmentCompendium';
 import {constructSpellDefense} from '../integration/constructCompanion';
 import {innovationArmorModifiers,innovationArmorSpellDefense} from '../integration/inventorArmorInnovation';
@@ -33,6 +33,7 @@ import {liveCompiledModifiers,thicketUntrainedDeception} from '../integration/li
 import { heritageSaveModifiers, heritageSaveDegree, heritageManeuverDefense, heritageAthleticsModifiers, heritageMagicSkillModifiers, heritageSeekModifiers } from '../../ancestryHeritageRules';
 import { ancestryFeatSaveDegree, ancestrySourceCheckModifiers, ancestryIllusionModifiers, dragonsPresenceDemoralizeModifier, versatileFeatSaveModifiers } from '../../ancestryFeatEffects';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from '../imports/inheritedCheckEffects';
+import {reviewedAncestrySaveModifiers,reviewedAncestrySaveDegree,ancestryWillDefenseModifiers} from '../../ancestrySaveRules';
 import { monsterEffectSaveModifiers, monsterWillDefenseModifiers, type MonsterWillDefenseAction } from '../imports/monsterSaveModifiers';
 import { wornSaveModifiers,type WornDefenseContext } from '../imports/wornSaveModifiers';
 import {wornSkillModifiers,type WornCheckContext} from '../imports/wornItemModifiers';
@@ -113,6 +114,7 @@ function combatStatisticCandidates(c:Combatant,selector:SkillKey|'perception',co
 
 /** Sensory facts must come from the executing action. Do not infer the
  * observer's senses from darkvision, damage type or the target's traits. */
+import {monsterOriginDefenseModifiers} from '../integration/lowLevelMonsterPassives';
 import {trapFinderModifiers} from './trapFinderModifiers';
 export interface PerceptionCheckContext {
  findingTrap?:boolean;
@@ -133,7 +135,7 @@ export function resolveCombatPerceptionCheck(c:Combatant,context:PerceptionCheck
    initiative:context.initiative,hearingBased:context.hearingBased,visionOnlyPrecise:context.visionOnlyPrecise,againstActorId:context.againstActorId});
  const timed=timedConsumablePerceptionModifiers(c.conditions,!context.initiative&&(context.findingTrap===true||context.findingSecretDoor===true),context.requiresVision===true);
  // Validated live grants are condition contributions, not unproven baked equipment.
- const {base,candidates}=combatStatisticCandidates(c,'perception',[...conditions,...timed],[...extra,...liveCompiledModifiers(c,'perception'),...trapFinderModifiers(c,context.findingTrap&&!context.initiative),...ancestrySourceCheckModifiers(c,context.targetTraits),...ancestryIllusionModifiers(c,'perception',context.effectTraits)],{auditory:context.hearingBased===true||context.requiresHearing===true});
+ const {base,candidates}=combatStatisticCandidates(c,'perception',[...conditions,...timed],[...extra,...liveCompiledModifiers(c,'perception'),...trapFinderModifiers(c,context.findingTrap&&!context.initiative),...ancestrySourceCheckModifiers(c,context.targetTraits),...ancestryIllusionModifiers(c,'perception',context.effectTraits)],{auditory:context.hearingBased===true||context.requiresHearing===true,visual:!context.initiative&&context.requiresVision===true});
  const result=stackModifiers(candidates);
  const sensory=sensoryConsequences(effects.filter(e=>e.againstActorId===undefined||e.againstActorId===context.againstActorId),{
    visionOnlyPrecise:context.visionOnlyPrecise===true,requiresHearing:context.requiresHearing,requiresVision:context.requiresVision});
@@ -158,7 +160,7 @@ export function resolveSeekPerception(c:Combatant,targetId:string,sought?:{dista
  * (deafened, blinded, fascinated) do not reduce it. */
 export function resolveCombatPerceptionDC(c:Combatant,againstActorId?:string,extra:readonly NumericModifier[]=[]){
  const conditions=conditionModifiers(projectCombatConditions(c),{kind:'dc',selector:'perception',attribute:'wis',againstActorId});
- const {base,candidates}=combatStatisticCandidates(c,'perception',conditions,extra);
+ const {base,candidates}=combatStatisticCandidates(c,'perception',[...conditions,...timedConsumablePerceptionPenalties(c.conditions,true)],extra);
  const result=stackModifiers(candidates);
  return {base,total:base+result.total,dc:10+base+result.total,trace:result.trace};
 }
@@ -186,7 +188,9 @@ export function applySaveFeatures(
   if(inherited!==degree)return inherited;
   const heritage=heritageSaveDegree(c,degree,opts?.traits);
   if(heritage!==degree)return heritage;
-  return ancestryFeatSaveDegree(c,degree,opts?.traits);
+  const ancestry=ancestryFeatSaveDegree(c,degree,opts?.traits);
+  if(ancestry!==degree)return ancestry;
+  return reviewedAncestrySaveDegree(c,save,degree,opts?.traits,other=>applySaveFeatures(other,save,'success',opts)==='criticalSuccess');
 }
 
 
@@ -265,16 +269,16 @@ export function getEffectiveAttackBonus(
 export function songOfStrengthModifiers(c:Pick<Combatant,'conditions'>):NumericModifier[]{
  return c.conditions.some(e=>e.name==='Song of Strength')?[{source:'song-of-strength',type:'status',value:1}]:[];
 }
-export function resolveAthleticsDefenseDC(c:Combatant,save:'fortitude'|'reflex'):number{
- return 10+resolveEffectiveSave(c,save,[...songOfStrengthModifiers(c),...(save==='fortitude'&&ownedArchetypeGrant(c,'wrestler')?[{source:'feats:5npovgLMUlvtot2J',type:'circumstance' as const,value:2}]:[])]).total;
+export function resolveAthleticsDefenseDC(c:Combatant,save:'fortitude'|'reflex',action?:'grapple'):number{
+ return 10+resolveEffectiveSave(c,save,[...heritageManeuverDefense(c,action??''),...songOfStrengthModifiers(c),...(save==='fortitude'&&ownedArchetypeGrant(c,'wrestler')?[{source:'feats:5npovgLMUlvtot2J',type:'circumstance' as const,value:2}]:[])]).total;
 }
 export function maneuverDefenseDC(c:Combatant,save:'fortitude'|'reflex',action:'shove'|'trip'|'reposition'|'disarm'):number{
- return 10+resolveEffectiveSave(c,save,[...deadweightManeuverModifiers(c.conditions,action),...timedConsumableManeuverDefense(c.conditions,save,action),...(action==='disarm'?[]:heritageManeuverDefense(c,action)),...songOfStrengthModifiers(c)],undefined,undefined,undefined,{defenseDC:true,forcedMovement:action==='shove'||action==='reposition',inflictsProne:action==='trip'}).total;
+ return 10+resolveEffectiveSave(c,save,[...deadweightManeuverModifiers(c.conditions,action),...timedConsumableManeuverDefense(c.conditions,save,action),...heritageManeuverDefense(c,action),...songOfStrengthModifiers(c)],undefined,undefined,undefined,{defenseDC:true,forcedMovement:action==='shove'||action==='reposition',inflictsProne:action==='trip'}).total;
 }
 /** Action-specific Will DC uses the ordinary typed defense stack. It does
  * not alter the creature's actual saving throws or its general Will DC. */
 export function resolveWillDefenseDC(c:Combatant,action:MonsterWillDefenseAction,extra:readonly NumericModifier[]=[]):number{
- return 10+resolveEffectiveSave(c,'will',[...monsterWillDefenseModifiers(c,action),...extra]).total;
+ return 10+resolveEffectiveSave(c,'will',[...monsterWillDefenseModifiers(c,action),...ancestryWillDefenseModifiers(c,action),...extra]).total;
 }
 export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'will', context?:{trap?:boolean}): number {
   return resolveEffectiveSave(c,save,[],context?.trap===true?['trap']:undefined).total;
@@ -309,7 +313,7 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
  * bonuses. Generic getEffectiveSave is also used for static DCs. */
 export function resolveEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',traits?:readonly string[],extra:readonly NumericModifier[]=[],originTraits?:readonly string[],adjustments?:readonly NumericModifierAdjustment[],effectClock?:CompiledEffectClockContext,affliction?:AfflictionSaveContext,wornContext?:WornDefenseContext){
  const poison=traits?.some(t=>t.trim().toLowerCase()==='poison')&&druidPoisonResistance(c)>0;
- const result=resolveEffectiveSave(c,save,[...extra,...timedConsumableScopedSaveModifiers(c.conditions,originTraits,affliction,effectClock?.nowSeconds),...heritageSaveModifiers(c,traits,save),...versatileFeatSaveModifiers(c,save,traits),...ancestrySourceCheckModifiers(c,originTraits),...ancestryIllusionModifiers(c,save,traits),...liveCompiledModifiers(c,save,traits,effectClock),...monsterEffectSaveModifiers(c,save,traits),...(poison?[{source:'Poison Resistance',type:'status' as const,value:1}]:[]),{source:'barbarian:effect-save',type:'status',value:barbarianEffectSaveBonus(c,traits)}],traits,adjustments,originTraits,wornContext);
+ const result=resolveEffectiveSave(c,save,[...extra,...timedConsumableScopedSaveModifiers(c.conditions,originTraits,affliction,effectClock?.nowSeconds),...timedConsumableOutcomeSaveModifiers(c.conditions,wornContext?.inflictedConditions),...heritageSaveModifiers(c,traits,save),...versatileFeatSaveModifiers(c,save,traits),...reviewedAncestrySaveModifiers(c,save,traits),...ancestrySourceCheckModifiers(c,originTraits),...ancestryIllusionModifiers(c,save,traits),...liveCompiledModifiers(c,save,traits,effectClock),...monsterEffectSaveModifiers(c,save,traits),...monsterOriginDefenseModifiers(c,save,traits?.includes('trap')?[...(originTraits??[]),'trap']:originTraits,traits),...(poison?[{source:'Poison Resistance',type:'status' as const,value:1}]:[]),{source:'barbarian:effect-save',type:'status',value:barbarianEffectSaveBonus(c,traits)}],traits,adjustments,originTraits,wornContext);
  return {...result,issues:[...result.featIssues,...result.wornIssues]};
 }
 

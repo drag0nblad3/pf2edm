@@ -1,7 +1,7 @@
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import type {StateChange} from '../core/contracts';
 import {ownsClassChoice} from '../imports/classChoiceAuthority';
-import {resolveCombatSkillCheck,getEffectiveSave} from '../combat/statistics';
+import {resolveCombatSkillCheck,resolveWillDefenseDC} from '../combat/statistics';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {hasCondition} from '../combat/conditionState';
@@ -37,7 +37,7 @@ export function raconteurTargetEligible(state:readonly Combatant[],actor:Combata
 function checkFor(actor:Combatant,target:Combatant,roll:DieRoller){
  const shared=!!actor.languages?.some(l=>target.languages?.some(t=>t.toLowerCase()===l.toLowerCase()));
  const languagePenalty=demoralizeHasIntimidatingGlare(actor)||shared?0:-4;
- const check=resolveCheck({baseModifier:resolveCombatSkillCheck(actor,'intimidation',[{source:'No shared language',type:'circumstance',value:languagePenalty}],'rolled-skill').total,dc:10+getEffectiveSave(target,'will')},roll);
+ const check=resolveCheck({baseModifier:resolveCombatSkillCheck(actor,'intimidation',[{source:'No shared language',type:'circumstance',value:languagePenalty}],'rolled-skill').total,dc:resolveWillDefenseDC(target,'demoralize')},roll);
  return {...check,degree:temporaryMutagenRolledDegree(actor.conditions,'intimidation','demoralize',check.degree)};
 }
 /** Post-reload subordinate check. Payment and reaction disruption belong to

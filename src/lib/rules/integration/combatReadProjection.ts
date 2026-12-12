@@ -5,9 +5,11 @@ import { withMarshalAura } from './dedicationCombatEffects';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 
 /** Transitional legacy effects still need source-owned lifetime migration.
- * This predicate is an admission boundary, not a new effect registry. */
-export function hasLegacyDynamicEffects(state:readonly Combatant[]):boolean {
-  return state.some(c=>c.conditions.some(k=>['Bless Aura','Bane Aura','Runic Weapon'].includes(k.name)));
+ * This predicate is an admission boundary, not a new effect registry.
+ * Paths that never read weapons pass weapons=false: Runic Weapon changes
+ * only the projected weapon of a Strike. */
+export function hasLegacyDynamicEffects(state:readonly Combatant[],weapons=true):boolean {
+  return state.some(c=>c.conditions.some(k=>['Bless Aura','Bane Aura',...(weapons?['Runic Weapon']:[])].includes(k.name)));
 }
 
 /** Shared read-only selection for the existing fixed-duration moving spell

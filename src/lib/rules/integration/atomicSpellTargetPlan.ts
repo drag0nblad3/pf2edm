@@ -1,5 +1,6 @@
 import type {Combatant,CombatEncounterData,GridTile,SpellEntry} from '../../../types/pf2e';
 import {getAreaCoverBonus} from '../../combatEngine';
+import {primitiveAreaEnemiesOnly} from '../../compendium/primitiveSpellDisplay';
 import {resolveSpellArea,spellAreaShape,spellAreaTargets,validateSpellPoint,type SpellArea} from './spellTargeting';
 import {resolveSpellTargetSelection,spellTargetCount,validateSpellTargetCount} from './spellTargetSelection';
 
@@ -30,7 +31,8 @@ export function planAtomicSaveTargets(state:readonly Combatant[],casterId:string
    if(!Number.isFinite(range)||range<=0)return fail('Invalid area range');
    const area=resolveSpellArea(spell,caster,choice.aim,range,encounter,tileMap);
    if(!area)return fail('Invalid area geometry');
-   const targets=spellAreaTargets(area,state,caster.id).map(t=>({id:t.id,coverBonus:spell.saveType==='reflex'?getAreaCoverBonus(t,area.origin.x,area.origin.y,tileMap):0}));
+   const enemiesOnly=primitiveAreaEnemiesOnly(spell);
+   const targets=spellAreaTargets(area,state,caster.id).filter(t=>!enemiesOnly||(t.side==='enemy')!==(caster.side==='enemy')).map(t=>({id:t.id,coverBonus:spell.saveType==='reflex'?getAreaCoverBonus(t,area.origin.x,area.origin.y,tileMap):0}));
    return {ok:true,plan:{area,targets}};
  }
  if(choice.kind!=='direct'||!Array.isArray(choice.targetIds))return fail('Invalid target selection');

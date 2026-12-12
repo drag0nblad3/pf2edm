@@ -25,7 +25,9 @@ const bindings=[
 ] as const;
 export type GrantedActionId=typeof bindings[number]['id'];
 type GrantOwner=Pick<Combatant,'id'|'feats'|'hasReactiveStrike'|'hasNimbleDodge'|'hasShieldBlock'>&Partial<Pick<Combatant,'side'|'className'|'level'>>;
-export type ActionGrant={actionId:GrantedActionId;ownerId:string;source:RuleSource;occurrenceId:string;grantedSourceId?:string;recharge?:Extract<AbilityFrequency,{kind:'recharge'}>;provenance:'acquired-feat'|'legacy-capability'|'class-progression'};
+export type ActionGrant={actionId:GrantedActionId;ownerId:string;source:RuleSource;occurrenceId:string;grantedSourceId?:string;
+ /** Class progression: every source on the grant path (class, feature, granted feat). */
+ grantPath?:string[];recharge?:Extract<AbilityFrequency,{kind:'recharge'}>;provenance:'acquired-feat'|'legacy-capability'|'class-progression'};
 const classTargets:Partial<Record<GrantedActionId,string>>={
  'activity:flurry-of-blows':'class-features:NLHHHiAcdnZ5ohc2',
  'reaction:shield-block':'feats:jM72TjJ965jocBV8',
@@ -68,8 +70,8 @@ export function collectActionGrants(actor:GrantOwner):ActionGrant[]{
    if(!feat&&!flag&&!inherited&&!archetype)continue;
    const record=feat&&catalog.records.find(r=>scopedId?r.id===scopedId:canonical(r.name)===canonical(feat.name)&&(!feat.sourceBook||feat.sourceBook===r.publication.title));
    const source:RuleSource=inherited?inherited.source:archetype?{id:archetype.sourceId,kind:'feat',name:archetype.feat.name,edition:'remaster'}:record?{id:record.id,kind:'feat',name:record.name,edition:record.publication.remaster?'remaster':'legacy',origin:'foundryvtt/pf2e@'+catalog.revision+':'+record.file}:
-    {id:feat?.id??'legacy:'+binding.id,kind:'feat',name:feat?.name??binding.names[0]};
-   grants.push({actionId:binding.id,ownerId:actor.id,source,occurrenceId:JSON.stringify([actor.id,binding.id,source.id]),...(!feat&&archetype&&scopedId?{grantedSourceId:scopedId}:{}),...(!inherited&&!feat&&archetype?.recharge?{recharge:archetype.recharge}:{}),provenance:inherited?'class-progression':feat||archetype?'acquired-feat':'legacy-capability'});
+    {id:feat?(feat.sourceLink?.documentId??feat.publishedFeatSourceId??feat.id):'legacy:'+binding.id,kind:'feat',name:feat?.name??binding.names[0]};
+   grants.push({actionId:binding.id,ownerId:actor.id,source,occurrenceId:JSON.stringify([actor.id,binding.id,source.id]),...(!feat&&archetype&&scopedId?{grantedSourceId:scopedId}:{}),...(inherited?{grantPath:[...new Set(inherited.paths.flat())]}:{}),...(!inherited&&!feat&&archetype?.recharge?{recharge:archetype.recharge}:{}),provenance:inherited?'class-progression':feat||archetype?'acquired-feat':'legacy-capability'});
  }
  return grants;
 }

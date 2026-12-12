@@ -419,3 +419,35 @@ console.log('Character inventory (held / worn / invested / bulk) tests passed');
 
 
 
+
+import {lookupEquipment} from '../src/lib/equipmentCompendium';
+import {ordinaryCombatItems} from '../src/lib/combatCarriedItems';
+import {isNativeDrinkConsumable} from '../src/lib/rules/integration/healingConsumableAdmission';
+
+// Purchase/ordinary Add Item must create the same stock used by combat, not
+// a separate inert physical item. One drawn dose leaves the remainder stowed.
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter'));
+ for(const [suffix,category,formula] of [
+  ['ktjFOp3U0wQD9t0Z','elixir',undefined],
+  ['ByaYlK0QmnqEbCE2','potion',undefined],
+  ['2RuepCemJhrpKKao','potion','1d8'],
+  ['hDLbR56Id2OtU318','elixir','1d6'],
+  ['fTQ5e4utVfgtXV1e','other','1d8'],
+ ] as const){
+  const source=lookupEquipment('equipment:'+suffix)!;
+  const result=addInventoryItem(base,{name:source.n,equipmentSourceId:source.id,quantity:2,carryState:'stowed'});
+  assert.ok(result.ok);
+  const dose=result.sheet.consumables.find(d=>!base.consumables.some(old=>old.id===d.id))!;
+  assert.equal(dose.category,category);assert.equal(dose.healFormula,formula);
+  assert.ok(isNativeDrinkConsumable(dose));
+  assert.equal(dose.quantity,2);
+  const item=ensureCharacterInventory(result.sheet).find(i=>i.linkedConsumableId===dose.id)!;
+  assert.equal(item.equipmentSourceId,source.id);assert.equal(item.quantity,2);
+  assert.equal(ordinaryCombatItems(result.sheet).find(i=>i.consumableId===dose.id)?.drawAllowed,true);
+  assert.equal(addInventoryItem(base,{name:source.n,equipmentSourceId:source.id,carryState:'worn'}).ok,false);
+ }
+ const unbound=lookupEquipment('equipment:1TWHN8RbimPVXM0U')!;
+ const result=addInventoryItem(base,{name:unbound.n,equipmentSourceId:unbound.id});
+ assert.ok(result.ok);assert.equal(result.sheet.consumables.length,base.consumables.length);
+}

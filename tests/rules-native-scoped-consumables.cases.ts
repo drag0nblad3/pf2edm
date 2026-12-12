@@ -64,7 +64,7 @@ for(const [id,speed,bonus,seconds] of [['HuyWiPnkDZoAVhW9',15,1,60],['L4Db3CncPc
  assert.equal(after.consumables?.[0].usedThisSession,1);
  assert.equal(probePartyConsumables({...owner,sourceCharacterId:'spiderfoot-probe'},geometry.encounter)[0].activationVerified,true);
 }
-console.log('Spiderfoot: three acquired climb Speeds, native Climb without a roll on ordinary terrain, scoped Athletics bonuses and expiry');
+console.log('Spiderfoot activation and expiry passed');
 
 for(const [id,seconds] of [['Eb4dEuV22QVlMumS',600],['OMJgFmy3jut79Iaj',3600]] as const){
  const source=lookupEquipment('equipment:'+id)!;
@@ -130,7 +130,7 @@ for(const [id,bonus,seconds,kind] of [
  assert.equal(after.consumables?.[0].usedThisSession,1);
  assert.equal(probePartyConsumables({...owner,sourceCharacterId:'scoped-dose-probe'},geometry.encounter)[0].activationVerified,true);
 }
-console.log('Eight scoped/dynamic drink variants: swimming movement, actual save resolution, negative scopes and elapsed expiry');
+console.log('Scoped drink activation passed');
 
 
 
@@ -228,7 +228,7 @@ for(const [id,bonus,temp,seconds,upgrade] of [
  assert.equal(after.consumables?.[0].usedThisSession,1);
  assert.equal(probePartyConsumables({...owner,sourceCharacterId:'juggernaut-probe'},geometry.encounter)[0].activationVerified,true);
 }
-console.log('Four Juggernaut tiers: initial pool, continuous full-health clock, reset, expiry, penalties and Fortitude degrees');
+console.log('Juggernaut lifecycle passed');
 
 import './rules-native-quicksilver.cases';
 import './rules-native-bomb-cover.cases';
@@ -240,3 +240,61 @@ import './rules-native-mutagen-serene-staged.cases';
 import './rules-temporary-mutagen-skills.cases';
 import './rules-native-mutagen-drakeheart-staged.cases';
 import './rules-native-mutagen-deadweight-energy.cases';
+
+// Ordinary one-action tea effects use the owned drink route; the OGL-only
+// archive rows are not admitted in the playable equipment catalog.
+for(const [suffix,seconds,kind] of [
+ ['n5xlR7ApXgfJRkbF',3600,'sleep'],
+ ['RK03uy9os4H0dUfS',600,'skills'],
+ ['ByaYlK0QmnqEbCE2',600,'covenant'],
+] as const){
+ const source=lookupEquipment('equipment:'+suffix)!;
+ assert.equal(source.category,'potion');
+ const dose:ConsumableItem={...item,name:source.n,category:'potion',equipmentSourceId:source.id,healFormula:undefined};
+ const owner:Combatant={...actor,conditions:[],skills:{athletics:5,acrobatics:5,diplomacy:5},speedFt:25,feats:[],className:undefined,consumables:[dose],carriedItems:actor.carriedItems!.map(i=>({...i,name:dose.name}))};
+ const result=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'ordinary-tea:'+suffix,owner.id,dose.id,{...geometry,nowSeconds:120},{next:()=>{throw Error('Ordinary tea unexpectedly rolled');}});
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('Ordinary tea failed: '+suffix);
+ const after=result.result.snapshot.state[0];
+ assert.equal(after.actionsRemaining,2);
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+ assert.equal(after.currentHp,owner.currentHp);
+ assert.equal(after.conditions.find(c=>c.sourceId===source.id)?.expiresAtSeconds,120+seconds);
+ const expired={...after,conditions:advanceElapsedConditions(after.conditions,120+seconds)};
+ if(kind==='skills'){
+  for(const skill of ['athletics','acrobatics'] as const){
+   assert.equal(resolveCombatSkillCheck(after,skill).total,resolveCombatSkillCheck(owner,skill).total+1);
+   assert.equal(resolveCombatSkillCheck(expired,skill).total,resolveCombatSkillCheck(owner,skill).total);
+  }
+ }else if(kind==='sleep'){
+  assert.equal(resolveEffectSave(after,'will',['sleep']).total,resolveEffectSave(owner,'will',['sleep']).total+1);
+  assert.equal(resolveEffectSave(after,'will',['mental']).total,resolveEffectSave(owner,'will',['mental']).total);
+  assert.equal(resolveEffectSave(expired,'will',['sleep']).total,resolveEffectSave(owner,'will',['sleep']).total);
+ }else{
+  assert.equal(resolveCombatSkillCheck(after,'diplomacy').total,resolveCombatSkillCheck(owner,'diplomacy').total+1);
+  assert.equal(resolveCombatPerceptionDC(after).dc,resolveCombatPerceptionDC(owner).dc+1);
+  assert.equal(resolveCombatPerceptionCheck(after,{}).total,resolveCombatPerceptionCheck(owner,{}).total);
+  assert.equal(resolveCombatPerceptionDC(expired).dc,resolveCombatPerceptionDC(owner).dc);
+ }
+}
+console.log('Ordinary teas: native expenditure, exact scopes and expiry.');
+
+// The same paid healing transaction handles the entire published oil family.
+for(const [suffix,formula,amount] of [["fTQ5e4utVfgtXV1e","1d8",8],["BSInwFNVBVkfFK0B","2d8+5",21],["YHev1WJ2tOiTBg9o","3d8+10",34],["RhOx5wenvlljzOku","6d8+20",68],["obER4cKi8UbGhSg7","8d8+30",94]] as const){
+ const source=lookupEquipment('equipment:'+suffix)!;
+ const dose:ConsumableItem={...item,name:source.n,category:'other',equipmentSourceId:source.id,healFormula:formula};
+ const owner:Combatant={...actor,currentHp:1,maxHp:150,voidHealing:true,consumables:[dose],carriedItems:actor.carriedItems!.map(i=>({...i,name:dose.name}))};
+ const g={...geometry,nowSeconds:120};
+ const run=(a:Combatant,id:string)=>routeNativeHealingConsumable(initialCombatantSnapshot([a]),id,a.id,dose.id,g,{next:()=>0.999999});
+ const result=run(owner,'void-oil:'+suffix);
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('Oil activation failed: '+suffix);
+ const after=result.result.snapshot.state[0];
+ assert.equal(after.currentHp,1+amount);
+ assert.equal(after.actionsRemaining,2);
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+ assert.equal(after.heldItemHands?.['owned-elixir'],undefined);
+ for(const invalid of [{...owner,voidHealing:false},{...owner,consumables:[{...dose,healFormula:'1d4'}]}]){
+  const rejected=run(invalid,'invalid-oil:'+suffix);
+  assert.equal(rejected.kind,'unsupported');
+ }
+}
+console.log('Five published void healing oils: ordinary application, target eligibility and exact dose settlement.');
