@@ -95,3 +95,38 @@ import {persistentRecoveryDC,settlePersistentRecovery} from '../src/lib/rules/in
  assert.equal(settlePersistentRecovery({...eid,conditions:[bleed]},[bleed],()=>10).actor.conditions.length,0);
  assert.equal(settlePersistentRecovery({...eid,conditions:[bleed]},[bleed],()=>9).actor.conditions.length,1);
 }
+
+import {HALLOWED_STRIKES,hallowedStrike,hallowedSpiritDamage} from '../src/lib/rules/integration/eidolonFeatures';
+import {strikeDamageSource} from '../src/lib/rules/integration/strikeDamageSource';
+import {strikeLethality,getEffectiveAttackBonus} from '../src/lib/rules/combat/statistics';
+import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
+import {resolveDamagePackets} from '../src/lib/damagePackets';
+{
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Summoner',1),subclassName:'Angel Eidolon',attachCompanion:true,companionKind:'eidolon',companionSubtype:'Angel Eidolon',selectedFeats:[]});
+ const state=initializeCombatants([pc],encounter,[]);
+ const angel=state.find(a=>a.companionKind==='eidolon')!,master=state.find(a=>a.id===angel.masterCombatantId)!;
+ assert.equal(angel.eidolonFeatureSourceId,HALLOWED_STRIKES);
+ const w=angel.weapons[0];
+ const enemy={...master,id:'unholy-enemy',side:'enemy' as const,traits:['unholy'],conditions:[],weaknesses:[]};
+ const ordinary={...enemy,traits:[]};
+ const weak={...ordinary,weaknesses:[{type:'holy',value:3}]};
+ assert.ok(hallowedStrike(angel,w));
+ assert.equal(hallowedStrike(master,w),false);
+ assert.equal(hallowedStrike(angel,{...w,id:'not-owned'}),false);
+ assert.equal(hallowedSpiritDamage(angel,w,enemy),1);
+ assert.equal(hallowedSpiritDamage(angel,w,weak),1);
+ assert.equal(hallowedSpiritDamage(angel,w,ordinary),0);
+ assert.equal(strikeLethality(w,true,angel).penalty,0);
+ assert.equal(strikeLethality(w,true,master).penalty,-2);
+ assert.equal(getEffectiveAttackBonus(angel,w,enemy,0,{nonlethal:true}).bonus,getEffectiveAttackBonus(angel,w,enemy,0).bonus);
+ const damage=planStrikeDamage(angel,enemy,w,[angel,enemy],1,false,false,false,undefined,()=>1);
+ assert.equal(damage.hallowedOnly,true);
+ assert.deepEqual(damage.extraPackets,[{type:'spirit',amount:1}]);
+ const crit=planStrikeDamage(angel,enemy,w,[angel,enemy],1,true,false,false,undefined,()=>1);
+ assert.deepEqual(crit.extraPackets,[{type:'spirit',amount:2}]);
+ const source=strikeDamageSource(angel,w);
+ assert.equal(source?.sanctification,'holy');
+ assert.equal(strikeDamageSource(angel,w,{mixed:true}),undefined);
+ const resolved=resolveDamagePackets(weak,[{type:w.damageType,amount:4},{type:'spirit',amount:1}],undefined,source);
+ assert.equal(resolved.total,8);
+}

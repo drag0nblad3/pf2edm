@@ -355,7 +355,7 @@ export function executeLegacyBoardStrike(ports:Ports,
       });
       return true;
     }
-    // Calculate Damage (weapon dice, traits, status modifiers, Rage, precision, crits)
+    // Calculate damage.
     const isCrit = degree === 'criticalSuccess';
     const damagePlan=planStrikeDamage(attacker,target,weapon,combatants,round,isCrit,isOffGuard,useInt,{...options,weaponHistoryTurnId:historyTurn,tileMap},rollDie);
     setCombatants(prev=>prev.map(c=>c.id===attacker.id?consumeSuccessfulStrikeRiders(c,target,weapon):c));
@@ -449,7 +449,7 @@ export function executeLegacyBoardStrike(ports:Ports,
     const damagePackets=groupDamage([{amount:primaryDamage,type:weapon.damageType,precision:Math.min(primaryDamage,precisionDmg)},...extraPackets]);
     const totalRawDmg=damagePackets.reduce((sum,p)=>sum+p.amount,0);
     const precisionPart=damagePackets.reduce((sum,p)=>sum+(p.precision??0),0);
-    const nonlethal=strikeLethality(weapon,options?.nonlethal).nonlethal&&!extraPackets.length&&!runeBonus&&!persistentOnHit.length&&!options?.extraSpellDamage;
+    const nonlethal=strikeLethality(weapon,options?.nonlethal,attacker).nonlethal&&(!extraPackets.length||damagePlan.hallowedOnly)&&!runeBonus&&!persistentOnHit.length&&!options?.extraSpellDamage;
     if(options?.nonlethal&&!nonlethal)pushLog({actorName:attacker.name,side:attacker.side,action:weapon.name,detail:'Mixed or added damage cannot be made nonlethal here; this hit deals lethal damage.'});
     if(weapon.attackEffects?.length) pushLog({actorName:attacker.name,side:attacker.side,action:weapon.name,detail:'Published on-hit effects: '+weapon.attackEffects.join(', ')+' (review unautomated effects).'});
     // Check PC Defensive Reactions (Shield Block / Nimble Dodge / Champion's Reaction) when an enemy hits a PC!
@@ -501,7 +501,7 @@ export function executeLegacyBoardStrike(ports:Ports,
       strike:true,
       criticalAttack:isCrit,
       nonlethal,
-      damageSource:strikeDamageSource(attacker,weapon,{targetId:target.id,targetTraits:target.traits,mixed:(extraPackets.length>0&&!(extraPackets.length===1&&extraPackets[0].type==='spirit'&&spiritRageGhostTouch(attacker,weapon)))||runeBonus>0||supportConditionsToApply.length>0||Boolean(options?.extraSpellDamage),magicalLight:shadowStrikeLight(attacker,target,combatants,encounter,tileMap,lightSources,darknessZones)}),
+      damageSource:strikeDamageSource(attacker,weapon,{targetId:target.id,targetTraits:target.traits,mixed:(extraPackets.length>0&&!damagePlan.hallowedOnly&&!(extraPackets.length===1&&extraPackets[0].type==='spirit'&&spiritRageGhostTouch(attacker,weapon)))||runeBonus>0||supportConditionsToApply.length>0||Boolean(options?.extraSpellDamage),magicalLight:shadowStrikeLight(attacker,target,combatants,encounter,tileMap,lightSources,darknessZones)}),
     });
     // Extra feat & Companion Support follow-ups (Slam Down / Intimidating Strike / Wolf / Cat / Bird Support)
     let extraNote = '';

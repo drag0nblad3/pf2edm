@@ -624,7 +624,8 @@
       "symbol": "applyCombatDamage"
     },
     "integrationEvidence": [
-      "src/lib/rules/integration/combatDamage.ts: nonlethal zero-HP branch"
+      "src/lib/rules/integration/combatDamage.ts: nonlethal zero-HP branch",
+      "src/lib/rules/combat/statistics.ts: Hallowed Strikes waives nonlethal circumstance penalty on verified native unarmed attacks"
     ],
     "testCandidate": "tests/rules-combat-damage.test.ts"
   },

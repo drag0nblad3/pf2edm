@@ -1,6 +1,6 @@
 import type {CharacterSheet,CompanionProfile,Combatant} from '../../../types/pf2e';
 import {EIDOLON_PRESETS,resolveNativeEidolonSubtype} from '../../pf2eCompanions';
-import {CONSTRUCT_HEART} from '../integration/eidolonFeatures';
+import {CONSTRUCT_HEART,HALLOWED_STRIKES} from '../integration/eidolonFeatures';
 import {explicitRuneTier,replaceIncludedItemBonus} from './equipmentProvenance';
 
 export interface EidolonArmorAuthority {
@@ -25,7 +25,7 @@ function deriveEidolonArmor(owner:CharacterSheet,comp:CompanionProfile):EidolonA
  const expectedPotency=owner.level>=10?2:owner.level>=2?1:0;
  const expectedBase=preset?preset.acBase+owner.level+(owner.level>=11?4:2)+expectedPotency:undefined;
  if(included!==expectedPotency||comp.ac!==expectedBase)return undefined;
- const featureSourceId=owner.source==='builder'&&resolveNativeEidolonSubtype(owner.subclass??'')===comp.subtype&&comp.subtype==='Construct Eidolon'?CONSTRUCT_HEART:undefined;
+ const featureSourceId=owner.source==='builder'&&resolveNativeEidolonSubtype(owner.subclass??'')===comp.subtype?(comp.subtype==='Construct Eidolon'?CONSTRUCT_HEART:comp.subtype==='Angel Eidolon'?HALLOWED_STRIKES:undefined):undefined;
  return {characterId:owner.id,companionId:comp.id,baseAc:comp.ac,includedPotency:included,ownedPotency:owned,ac:replaceIncludedItemBonus(comp.ac,included,owned),...(featureSourceId?{featureSourceId}:{})};
 }
 

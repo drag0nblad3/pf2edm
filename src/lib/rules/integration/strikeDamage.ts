@@ -1,3 +1,4 @@
+import {hallowedSpiritDamage} from './eidolonFeatures';
 import {commonerMobModifiers,elementalResonanceModifiers,maulerDamageModifiers} from './lowLevelMonsterPassives';
 import {monsterDamageHistoryModifiers} from './monsterDamageHistory';
 import {sereneSpellDamageFormula} from './sereneMutagenRules';
@@ -278,6 +279,10 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
 
     const rolledDiceCount = Math.max(1, baseDiceCount * immediateMultiplier + critExtraDiceCount);
 
+ // Only this same-Strike rider may share parent Strike sanctification and lethality.
+ const hallowed=hallowedSpiritDamage(attacker,weapon,target)*immediateMultiplier;
+ const hallowedOnly=hallowed>0&&extraPackets.length===0&&!runeBonus&&!persistentOnHit.length&&!supportConditionsToApply.length;
+ if(hallowed){extraPackets.push({type:'spirit',amount:hallowed});runeNotes.push('+'+hallowed+' spirit (Hallowed Strikes)');}
  const persistentWithAncestry=applyBurnItPersistentFire(attacker,persistentOnHit);
- return {baseDmg,precisionDmg,diceRolled,rolledDiceCount,criticalImmune,runeBonus,extraPackets,persistentOnHit:persistentWithAncestry,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,weaponDiceOverrideIds:baseProfile.appliedIds,damageAlterationTrace:riders.alterationTrace,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
+ return {baseDmg,precisionDmg,diceRolled,rolledDiceCount,criticalImmune,runeBonus,extraPackets,hallowedOnly,persistentOnHit:persistentWithAncestry,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,weaponDiceOverrideIds:baseProfile.appliedIds,damageAlterationTrace:riders.alterationTrace,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
 }

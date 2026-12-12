@@ -1,3 +1,4 @@
+import {hallowedStrike} from './eidolonFeatures';
 import {innovationWeaponMaterialGrants} from './inventorInnovation';
 import {constructStrikeIsMagical} from './constructCompanion';
 import {ownsAncestryFeat} from '../../ancestryFeatEffects';
@@ -46,7 +47,7 @@ export function alchemicalBombDamageSource(attacker:Pick<Combatant,'conditions'>
 /** Closed source facts belong to the actual weapon, not to an actor's other
  * inventory, display label, or the damage type. Ranged ammunition, mixed
  * damage riders and magical-light exposure require separate projections. */
-export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'|'className'|'level'|'feats'|'rageDamageMode'|'playerSubclass'|'playerSpecials'|'exploitedVulnerability'|'exploitPending'|'stanceState'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'masterCombatantId'|'name'|'constructPrototype'|'constructAdvanced'|'constructStage'|'constructBreakthrough'|'constructRevolutionary'|'constructRevolution'|'sourceScopedEffects'|'weaponInnovation'|'heldWeaponHands'|'defeated'|'companionKind'|'isSummoned'>>,weapon:WeaponAttack,options:{mixed?:boolean;requireCompleteContext?:boolean;magicalLight?:boolean;targetId?:string;targetTraits?:readonly string[]}={}):DamageSourceContext|undefined{
+export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'|'className'|'level'|'feats'|'rageDamageMode'|'playerSubclass'|'playerSpecials'|'exploitedVulnerability'|'exploitPending'|'stanceState'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'masterCombatantId'|'name'|'constructPrototype'|'constructAdvanced'|'constructStage'|'constructBreakthrough'|'constructRevolutionary'|'constructRevolution'|'sourceScopedEffects'|'weaponInnovation'|'heldWeaponHands'|'defeated'|'companionKind'|'isSummoned'|'eidolonFeatureSourceId'>>,weapon:WeaponAttack,options:{mixed?:boolean;requireCompleteContext?:boolean;magicalLight?:boolean;targetId?:string;targetTraits?:readonly string[]}={}):DamageSourceContext|undefined{
  const hasContext=hasMeleeDamageContextTrait(weapon.traits);
  if(hasContext&&!weapon.isRanged&&(options.mixed||!meleeDamageContextSupported(weapon))){
   if(options.requireCompleteContext)throw Error('Mixed or conflicting melee damage source traits require packet ownership');
@@ -70,7 +71,7 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial
  if(reviewedSedacthyTrident(attacker,weapon)||reviewedClockworkHalberd(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
  if(isReviewedWispShock(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
  const traitSet=weapon.traits.map(runeKey);
- const sanctification=meleeDamageContextSupported(weapon)?traitSet.includes('holy')?'holy' as const:traitSet.includes('unholy')?'unholy' as const:undefined:undefined;
+ const sanctification=meleeDamageContextSupported(weapon)?traitSet.includes('holy')||hallowedStrike(attacker,weapon)?'holy' as const:traitSet.includes('unholy')?'unholy' as const:undefined:undefined;
  const inventory=weapon.damageSourceInventory;
  const runes=weapon.propertyRunes.map(r=>runeKey(r.name));
  const ghostTouch=runes.includes('ghost-touch')||spiritRageGhostTouch(attacker,weapon)?true:inventory?.propertyRunesKnown===true?false:undefined;
