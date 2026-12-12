@@ -235,9 +235,9 @@ export function createNativeThrallHandler(g?:GroundGeometry):EffectHandler<Comba
   const recorded=new RecordedRandom(random);
   const strike=attacks(choice)?settleNativeThrallStrike(state,i.action.context.actorId,i.action.context.actionId,choice,rootId,i.occurrenceId,recorded,g):undefined;
   const save='sacrificeThrallId' in choice?settleThrallSave(state,i.action.context.actorId,i.action.context.actionId,choice,i.occurrenceId,recorded,g):undefined;
-  return {status:'continue',changes:[{id:i.occurrenceId+':thrall',type:THRALL_EFFECT,entityId:i.action.context.actorId,source:i.action.definition.source,data:{occurrenceId:i.occurrenceId,choice:JSON.parse(JSON.stringify(choice)) as Json,...(strike||save?{rootId,draws:[...recorded.checkpoint().draws]}:{})}}],events:strike?.events??(save?.checks.flatMap<import('../core/contracts').RuleEvent>(({targetId,save:statistic,check,damage,hpDamage})=>{
+  return {status:'continue',changes:[{id:i.occurrenceId+':thrall',type:THRALL_EFFECT,entityId:i.action.context.actorId,source:i.action.definition.source,data:{occurrenceId:i.occurrenceId,choice:JSON.parse(JSON.stringify(choice)) as Json,...(strike||save?{rootId,draws:[...recorded.checkpoint().draws]}:{})}}],events:strike?.events??(save?.checks.flatMap<import('../core/contracts').RuleEvent>(({targetId,save:statistic,check,damage,hpDamage,damageType})=>{
  const common={transactionId:rootId,actorId:i.action.context.actorId,actionId:i.action.context.actionId,instance:i.action.context.instance!,targetIds:[targetId]};
- return [{...common,id:i.occurrenceId+':save:'+targetId,type:'check.degree',data:{subjectId:targetId,statistic,natural:check.natural,dc:check.dc,total:check.rollTotal,degree:check.degree}},...(save.damageType!=='untyped'?[{...common,id:i.occurrenceId+':damage:'+targetId,type:'damage.after',data:{amount:damage,hpLost:hpDamage,damageType:save.damageType}}]:[])];
+ return [{...common,id:i.occurrenceId+':save:'+targetId,type:'check.degree',data:{subjectId:targetId,statistic,natural:check.natural,dc:check.dc,total:check.rollTotal,degree:check.degree}},...(damageType!=='untyped'?[{...common,id:i.occurrenceId+':damage:'+targetId,type:'damage.after',data:{amount:damage,hpLost:hpDamage,damageType}}]:[])];
  })??[]),trace:[]};
  }};
 }
