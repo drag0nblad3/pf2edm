@@ -1,3 +1,4 @@
+import {inSpiritTrance} from './spiritTrance';
 import {commonerMobModifiers,elementalResonanceModifiers,maulerDamageModifiers} from './lowLevelMonsterPassives';
 import {monsterDamageHistoryModifiers} from './monsterDamageHistory';
 import {sereneSpellDamageFormula} from './sereneMutagenRules';
@@ -199,6 +200,10 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     if(empowerment)runeNotes.push(`+${empowerment} Implements’ Empowerment${immediateMultiplier===2?' (doubled on critical hit)':''}`);
     if(cascade)runeNotes.push(`+${cascade.amount*immediateMultiplier} ${cascade.type} (Arcane Cascade)`);
     if(isCrit&&weapon.critPersistentDamage)runeNotes.push(`${weapon.critPersistentDamage.formula} persistent ${weapon.critPersistentDamage.type}`);
+    if(!weapon.isRanged&&inSpiritTrance(attacker)){
+      extraPackets.push({amount:immediateMultiplier,type:'spirit'});
+      runeNotes.push('Spirit Trance');
+    }
     const championSpirit=championStrikeSpiritDamage(attacker,target.id);
     if(championSpirit){extraPackets.push({amount:championSpirit*immediateMultiplier,type:'spirit'});runeNotes.push('Champion reaction spirit damage');}
     for(const d of supportedAdditionalDamage(weapon.damageComponents??[])) {
