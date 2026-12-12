@@ -1,3 +1,4 @@
+import {influenceDcFor,challengePointDelta,influenceAwards} from '../lib/campaigns/socialChallengeProgress';
 import {canParticipate,bestChallengeActor,challengeModifier,resolveChallengeCheck} from '../lib/campaigns/challengeChecks';
 import {readChallengeCheckpoint,saveChallengeCheckpoint} from '../lib/campaigns/challengeCheckpoint';
 import React, { useEffect, useState } from 'react';
@@ -73,28 +74,7 @@ interface SavedInfluenceState {
 }
 
 
-/** Skill words used to match an NPC's influence weaknesses and resistances to a check. */
-const SKILL_WORDS: Record<string, string[]> = {
-  acrobatics: ['acrobatics'], arcana: ['arcana', 'arcane'], athletics: ['athletics'], crafting: ['crafting'],
-  deception: ['deception', 'bluff', 'lie', 'lying'], diplomacy: ['diplomacy', 'polite', 'courtesy'],
-  intimidation: ['intimidation', 'threat', 'intimidate'], medicine: ['medicine'], nature: ['nature', 'primal'],
-  occultism: ['occultism', 'occult'], performance: ['performance'], religion: ['religion', 'divine'],
-  society: ['society', 'history', 'etiquette'], stealth: ['stealth'], survival: ['survival'], thievery: ['thievery'],
-};
-
-/**
- * Influence (GM Core): a check that plays to an NPC's weakness gets an easier DC, one that hits a
- * resistance a harder DC. The app uses -2 / +2 when the weakness or resistance names the skill.
- */
-export function influenceDcFor(npc: { weaknesses: string[]; resistances: string[] }, skill: string, baseDc: number): { dc: number; note?: string } {
-  const words = SKILL_WORDS[skill] ?? [skill];
-  const hits = (list: string[]) => list.find((w) => words.some((x) => w.toLowerCase().includes(x)));
-  const weak = hits(npc.weaknesses);
-  const resist = hits(npc.resistances);
-  if (weak && !resist) return { dc: baseDc - 2, note: `weakness: ${weak}` };
-  if (resist && !weak) return { dc: baseDc + 2, note: `resistance: ${resist}` };
-  return { dc: baseDc };
-}
+export {influenceDcFor} from '../lib/campaigns/socialChallengeProgress';
 
 export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
   scene,
@@ -250,8 +230,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
     if(!check)return;
     const {total,degree:deg,natural:nat,modifier:mod}=check;
 
-    const delta =
-      deg === 'criticalSuccess' ? 2 : deg === 'success' ? 1 : deg === 'criticalFailure' ? -1 : 0;
+    const delta = challengePointDelta(deg);
 
     setPointsByNpc((prev) => ({
       ...prev,
@@ -312,19 +291,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
   };
 
   const handleFinish = () => {
-    const flagsEarned: string[] = [];
-    const noticedSeeds: string[] = [];
-    const parts: string[] = [];
-
-    for (const npc of scene.npcs) {
-      const pts = pointsByNpc[npc.id] ?? 0;
-      const unlocked = npc.thresholds.filter((t) => pts >= t.points);
-      for (const u of unlocked) {
-        flagsEarned.push(u.setsFlag);
-        if (u.noticesSeedId) noticedSeeds.push(u.noticesSeedId);
-      }
-      parts.push(`${npc.name}: ${pts} pts${unlocked.length ? ` (${unlocked.map((u) => u.rewardTitle).join(', ')})` : ''}`);
-    }
+    const {flagsEarned,noticedSeeds,parts}=influenceAwards(scene,pointsByNpc);
 
     onComplete({
       flagsEarned,
