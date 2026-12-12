@@ -32,3 +32,21 @@ assert.ok(weaponParryIssue({...active,sourceScopedEffects:[...effects,...effects
 assert.ok(weaponParryIssue({...active,sourceScopedEffects:effects.map(e=>({...e,duration:{kind:'until-removed'}}))}));
 assert.ok(weaponParryIssue({...active,sourceScopedEffects:effects.map(e=>({...e,targetId:'other'}))}));
 console.log('Weapon Parry primitive: exact wielding, timed source, circumstance stacking, lapsed removal and forged scope guards passed.');
+
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {weaponParryBonus} from '../src/lib/rules/traits/weaponParry';
+{
+ const root=classifyImportedFeat('Aldori Duelist Dedication','Archetype',2);
+ const feat=classifyImportedFeat('Aldori Parry','Archetype',4);
+ const sword:WeaponAttack={...w,id:'aldori',name:'Aldori Dueling Sword',equipmentSourceId:'equipment:iSceAVMkVv1uKK7t',weaponCategory:'advanced',traits:['finesse','versatile-p']};
+ const pc:Combatant={...a,side:'pc',level:4,feats:[root,feat],weapons:[sword,two],heldWeaponHands:{aldori:1},shieldHeld:false};
+ const parrying=settleWeaponParry(pc,sword.id,clock);
+ assert.equal(weaponParryBonus(pc,sword.id),2);
+ assert.equal(stackModifiers(weaponParryAC(parrying)).total,2);
+ assert.equal(stackModifiers(weaponParryAC({...parrying,heldItemHands:{torch:1}})).total,1);
+ assert.deepEqual(weaponParryAC({...parrying,shieldHeld:true}),[]);
+ assert.deepEqual(weaponParryAC({...parrying,heldWeaponHands:{aldori:1,two:1}}),[]);
+ assert.equal(weaponParryBonus({...pc,feats:[feat]},sword.id),0);
+ assert.equal(weaponParryBonus({...pc,weapons:[{...sword,equipmentSourceId:'equipment:fake'}]},sword.id),0);
+ assert.equal(weaponParryBonus({...pc,feats:[root,feat,feat]},sword.id),0);
+}
