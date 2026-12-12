@@ -83,7 +83,7 @@ for(const row of fixedAncestryCantrips){
  assert.deepEqual(profile.slotsMax,{});
  assert.equal(casters([{...feat,publishedFeatSourceId:undefined}],undefined).length,0);
  assert.equal(casters([{...feat,slot:undefined}],undefined).length,0);
- assert.equal(casters([feat],undefined,3)[0].spellDC,17);
+ assert.equal(casters([feat],undefined,level+2)[0].spellDC,level+16);
 }
 for(const row of chosenAncestryCantrips){
  const feat={...classifyImportedFeat(row.feat,'Ancestry',1),slot:'Ancestry Feat 1'};
