@@ -1,3 +1,5 @@
+import {hallowedSpiritDamage} from './eidolonFeatures';
+import {backstabberPrecision,bountyHunterPrecision} from './archetypePrecision';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {creatureSizeRank} from '../combat/gridGeometry';
 import {inSpiritTrance} from './spiritTrance';
@@ -166,8 +168,9 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       baseDiceCount += options.bonusPrecisionDice;
       precisionDmg += formula(`${options.bonusPrecisionDice}d6`).total;
     }
-    // Backstabber: +1 precision against off-guard targets (+2 with greater striking).
-    if (traitsLower.includes('backstabber') && isOffGuard) precisionDmg += weapon.damageDice >= 3 ? 2 : 1;
+    precisionDmg+=backstabberPrecision(attacker,weapon,isOffGuard);
+    const bounty=bountyHunterPrecision(attacker,target,weapon,isOffGuard,options?.nonlethal);
+    if(bounty){baseDiceCount+=bounty;precisionDmg+=formula('1d4').total;}
     for(const rider of monsterStrikeRiders(attacker)){
       if(!monsterStrikeRiderApplies(rider,weapon))continue;
       if(rider.predicate==='pack'&&(weapon.id===DIRE_WOLF_JAWS_ID||attacker.monsterSaveRoot&&isPackAnimalRoot(attacker.monsterSaveRoot.parentId))&&!reviewedPackAttack(attacker))continue;
@@ -309,6 +312,10 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
 
     const rolledDiceCount = Math.max(1, baseDiceCount * immediateMultiplier + critExtraDiceCount);
 
+ // Only this same-Strike rider may share parent Strike sanctification and lethality.
+ const hallowed=hallowedSpiritDamage(attacker,weapon,target)*immediateMultiplier;
+ const hallowedOnly=hallowed>0&&extraPackets.length===0&&!runeBonus&&!persistentOnHit.length&&!supportConditionsToApply.length;
+ if(hallowed){extraPackets.push({type:'spirit',amount:hallowed});runeNotes.push('+'+hallowed+' spirit (Hallowed Strikes)');}
  const persistentWithAncestry=applyBurnItPersistentFire(attacker,persistentOnHit);
- return {baseDmg,precisionDmg,diceRolled,rolledDiceCount,criticalImmune,runeBonus,extraPackets,weaponComponentPackets,persistentOnHit:persistentWithAncestry,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,weaponDiceOverrideIds:baseProfile.appliedIds,damageAlterationTrace:riders.alterationTrace,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
+ return {baseDmg,precisionDmg,diceRolled,rolledDiceCount,criticalImmune,runeBonus,extraPackets,weaponComponentPackets,hallowedOnly,persistentOnHit:persistentWithAncestry,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,weaponDiceOverrideIds:baseProfile.appliedIds,damageAlterationTrace:riders.alterationTrace,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
 }

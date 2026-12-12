@@ -11,7 +11,27 @@ type Root={id:string;name:string;level:number};
 const loremaster={id:'feats:lyD6eXl4wc7Pq61q',name:'Loremaster Dedication',level:2};
 const fanDancer={id:'feats:KXPPwGmoKsMa6Ytg',name:'Fan Dancer Dedication',level:2};
 const pathfinderAgent={id:'feats:QnB5ArlO4wlRXQ2E',name:'Pathfinder Agent Dedication',level:2};
+const lastwall={id:'feats:bWYnjNa2RknMoibg',name:'Lastwall Sentry Dedication',level:2};
+const undeadSlayer={id:'feats:pPA2YF6Dal0PClWA',name:'Undead Slayer Dedication',level:2};
+const privateer={id:'feats:VKpPMt0W3eVGnjB3',name:'Undersea Privateer Dedication',level:2};
+const pirate={id:'feats:l1eCHNahsBb7rUkT',name:'Pirate Dedication',level:2};
+const assassin={id:'feats:iBmqKjsq4iTtoqvl',name:'Assassin Dedication',level:2};
+const bountyHunter={id:'feats:tKaesXO5nlZ2sspx',name:'Bounty Hunter Dedication',level:2};
 const grants={
+ expertBackstabber:{root:assassin,feat:{id:'feats:OQAo3Us0ODGYdNNn',name:'Expert Backstabber',level:4}},
+ toolsOfTheTrade:{root:bountyHunter,feat:{id:'feats:mRHkGMLecd5aaj2R',name:'Tools of the Trade',level:4}},
+ pirateWeapons:{root:pirate,feat:{id:'feats:i86JRWsFRpfEJnZP',name:'Pirate Combat Training',level:4}},
+ ropeRunner:{root:pirate,feat:{id:'feats:wpqKltAoJjRQgWow',name:'Rope Runner',level:4}},
+ trainedSwimmer:{root:privateer,feat:{id:'feats:w7qyBwVzAAL1ORDd',name:'Trained Swimmer',level:4}},
+ fastSwimmer:{root:privateer,feat:{id:'feats:JyXNe9gV7LVHIjxz',name:'Fast Swimmer',level:4}},
+ clingingClimber:{root:{id:'feats:I5hzE0XT2BsjatS3',name:'Vampire Dedication',level:2},feat:{id:'feats:RL4GrJ2vTrdJuzW1',name:'Clinging Climber',level:4}},
+ lastwall:{feat:lastwall},
+ nonlethalTakedown:{root:lastwall,feat:{id:'feats:k5C1WNuYQ4u7nSHt',name:'Nonlethal Takedown',level:4}},
+ familiarFoe:{root:lastwall,feat:{id:'feats:0UzxiSrTfVs0jvBa',name:'Familiar Foe',level:4}},
+ eyeOfOzem:{root:lastwall,feat:{id:'feats:FVDozRTuCQQzD97D',name:'Eye of Ozem',level:4}},
+ lastwallNecromantic:{root:lastwall,feat:{id:'feats:MnqDDUekqd40HTZc',name:'Necromantic Resistance',level:4}},
+ slayerNecromantic:{root:undeadSlayer,feat:{id:'feats:MkLujXEplJUt6Arv',name:'Necromantic Resistance (Undead Slayer)',level:4}},
+ aldoriParry:{root:{id:'feats:pI97a5xSg4LbBY1g',name:'Aldori Duelist Dedication',level:2},feat:{id:'feats:NZgjqVV2HYzLCvvA',name:'Aldori Parry',level:4}},
  tunnelWall:{root:{id:'feats:6pDM5AjDpoXFwzXH',name:'Stalwart Defender Dedication',level:2},feat:{id:'feats:zxlbMEaXglMVsLpQ',name:'Tunnel Wall',level:4}},
  stalwartSong:{root:{id:'feats:6pDM5AjDpoXFwzXH',name:'Stalwart Defender Dedication',level:2},feat:{id:'feats:UPgxAYArllEBcuGS',name:'Stalwart Song',level:4}},
  stalwart:{feat:{id:'feats:6pDM5AjDpoXFwzXH',name:'Stalwart Defender Dedication',level:2}},
@@ -59,22 +79,33 @@ const grants={
  petalStep:{root:fanDancer,feat:{id:'feats:2cygD6uy4AxJ7XCj',name:'Petal Step',level:4}},
  viking:{feat:{id:'feats:JuEUNrvsxOYdXeYL',name:'Viking Dedication',level:2}},
  gladiator:{feat:{id:'feats:Dm0YMEvSY0qg0jA0',name:'Gladiator Dedication',level:2}},
+ fancyMoves:{root:{id:'feats:Dm0YMEvSY0qg0jA0',name:'Gladiator Dedication',level:2},feat:{id:'feats:mwZzcwYVcTvxbXDl',name:'Fancy Moves',level:4}},
+ performativeWeapons:{root:{id:'feats:Dm0YMEvSY0qg0jA0',name:'Gladiator Dedication',level:2},feat:{id:'feats:SOG0yVNtiDsaNbIO',name:'Performative Weapons Training',level:6}},
+ staggeringFire:{root:{id:'feats:4QFElZoWjg1X0vsg',name:'Archer Dedication',level:2},feat:{id:'feats:fngPLUD4Sltho2kn',name:'Staggering Fire',level:6}},
  magicalScholastics:{root:{id:'feats:PRKe5rWYZMZgEpFU',name:'Archaeologist Dedication',level:2},feat:{id:'feats:AuIE19F9rY3YvXf6',name:'Magical Scholastics',level:4}},
  archaeologist:{feat:{id:'feats:PRKe5rWYZMZgEpFU',name:'Archaeologist Dedication',level:2}},
  scout:{feat:{id:'feats:qMa2fIP2nqrFzHrq',name:'Scout Dedication',level:2}},
+ scoutCharge:{root:{id:'feats:qMa2fIP2nqrFzHrq',name:'Scout Dedication',level:2},feat:{id:'feats:6CE1nVGxt192AUGk',name:"Scout's Charge",level:4}},
+ scoutSpeed:{root:{id:'feats:qMa2fIP2nqrFzHrq',name:'Scout Dedication',level:2},feat:{id:'feats:elbj75qsUerbM725',name:"Scout's Speed",level:6}},
  contortionist:{root:{id:'feats:aFygWxgSv82WyCsl',name:'Acrobat Dedication',level:2},feat:{id:'feats:JO3mcFvxjRp1V8XK',name:'Contortionist',level:4}},
  acrobat:{feat:{id:'feats:aFygWxgSv82WyCsl',name:'Acrobat Dedication',level:2}},
  doctorsVisitation:{root:{id:'feats:MJg24e9fJd7OASvF',name:'Medic Dedication',level:2},feat:{id:'feats:1fBHZpM3Z3MQtzvi',name:"Doctor's Visitation",level:4}},
  archerWeapons:{feat:{id:'feats:4QFElZoWjg1X0vsg',name:'Archer Dedication',level:2}},
+ quickShot:{root:{id:'feats:4QFElZoWjg1X0vsg',name:'Archer Dedication',level:2},feat:{id:'feats:xRTlbvvBzURgC6M2',name:'Quick Shot',level:4}},
  maulerWeapons:{feat:{id:'feats:AimSmPyiMhJZVZRq',name:'Mauler Dedication',level:2}},
  martialArtist:{feat:{id:'feats:zn7arorE3VJLNYsb',name:'Martial Artist Dedication',level:2}},
  sentinel:{feat:{id:'feats:8foxmfC6FFT3oYpV',name:'Sentinel Dedication',level:2}},
  steelSkin:{root:{id:'feats:8foxmfC6FFT3oYpV',name:'Sentinel Dedication',level:2},feat:{id:'feats:uxwHHjWs3ehqtG4b',name:'Steel Skin',level:4}},
+ staffAcrobat:{feat:{id:'feats:LoeoiYOpxSaEkWKv',name:'Staff Acrobat Dedication',level:2}},
+ bullyingStaff:{root:{id:'feats:LoeoiYOpxSaEkWKv',name:'Staff Acrobat Dedication',level:2},feat:{id:'feats:iMh9Ve8Kt8ZcdKU0',name:'Bullying Staff',level:4}},
  wrestler:{feat:{id:'feats:5npovgLMUlvtot2J',name:'Wrestler Dedication',level:2}},
+ suplex:{root:{id:'feats:5npovgLMUlvtot2J',name:'Wrestler Dedication',level:2},feat:{id:'feats:9yko78REsaw7i2gr',name:'Suplex',level:4}},
+ elbowBreaker:{root:{id:'feats:5npovgLMUlvtot2J',name:'Wrestler Dedication',level:2},feat:{id:'feats:hENWnoZNljeJnZBR',name:'Elbow Breaker',level:4}},
  stageFighting:{root:{id:'feats:Dm0YMEvSY0qg0jA0',name:'Gladiator Dedication',level:2},feat:{id:'feats:1wTXeBrYU6BVEEOn',name:'Stage Fighting',level:4}},
  reactiveShield:{feat:{id:'feats:s6wXcQYmHbew14gC',name:'Bastion Dedication',level:2}},
  flurryOfBlows:{root:{id:'feats:renUpSO6MJXPSXow',name:'Monk Dedication',level:2},feat:{id:'feats:bBORql3kKsSyXllk',name:"Monk's Flurry",level:10},recharge:{kind:'recharge',clock:'round',delay:{kind:'die',sides:4}}},
  doubleSlice:{feat:{id:'feats:YhnCjiHNlS3nCeoC',name:'Dual-Weapon Warrior Dedication',level:2}},
+ dualThrower:{root:{id:'feats:YhnCjiHNlS3nCeoC',name:'Dual-Weapon Warrior Dedication',level:2},feat:{id:'feats:zfTmb78yGZzNpgU3',name:'Dual Thrower',level:4}},
  quickDraw:{feat:{id:'feats:r72qcTupGzyRDiGe',name:'Duelist Dedication',level:2}},
  reactiveStrike:{root:{id:'feats:mvNa9KfQooHYEXoA',name:'Fighter Dedication',level:2},feat:{id:'feats:OqU6QXkMrZqToEEi',name:'Reactive Striker',level:4}},
  vikingWeapons:{root:{id:'feats:JuEUNrvsxOYdXeYL',name:'Viking Dedication',level:2},feat:{id:'feats:j9Rp4fOZIxizyvYy',name:'Viking Weapon Familiarity',level:4}},
@@ -114,8 +145,11 @@ type CheckRules={ [K in keyof CheckEvidence]:readonly {
  type:NumericModifier['type'];value:number;
 }[] };
 const checkRules:CheckRules={
- 'effect-save':[{grant:'dragonDisciple',any:{effect:['sleep','paralysis'],inflicts:['paralyzed']},type:'circumstance',value:1}],
- 'recall-knowledge':[{grant:'tricksterbane',any:{target:['shapechanger']},type:'circumstance',value:2}],
+ 'effect-save':[{grant:'dragonDisciple',any:{effect:['sleep','paralysis'],inflicts:['paralyzed']},type:'circumstance',value:1},
+ {grant:'lastwallNecromantic',any:{effect:['necromancy']},type:'circumstance',value:1},
+ {grant:'slayerNecromantic',any:{effect:['necromancy']},type:'circumstance',value:1}],
+ 'recall-knowledge':[{grant:'tricksterbane',any:{target:['shapechanger']},type:'circumstance',value:2},
+ {grant:'familiarFoe',any:{target:['undead']},type:'circumstance',value:1}],
 };
 export function archetypeCheckModifiers<K extends keyof CheckEvidence>(owner:GrantOwner,selector:K,evidence:CheckEvidence[K]):NumericModifier[]{
  const result:NumericModifier[]=[];
@@ -149,14 +183,24 @@ export function ownsScoutDedication(owner:GrantOwner){
  return !!ownedArchetypeGrant({...owner,side:owner.side??'pc'},'scout');
 }
 
+/** The same status candidate feeds tactical movement and travel. No mutation
+ * to the persisted base Speed and no granting a new movement mode. */
+export function scoutSpeedStatus(owner:GrantOwner,travel=false):number{
+ return ownedArchetypeGrant(owner,'scoutSpeed')?(travel?20:10):0;
+}
+
+/** Explicit target taxonomy, not display name, controls the degree adjustment. */
+export function archetypeRecallDegreeAdjustments(owner:GrantOwner,traits:readonly string[]|undefined){
+ return traits?.some(t=>t.trim().toLowerCase()==='undead')&&ownedArchetypeGrant(owner,'familiarFoe')?
+  [{source:'feats:0UzxiSrTfVs0jvBa',from:'criticalFailure' as const,to:'failure' as const}]:[];
+export function archetypeVoidResistance(owner:GrantOwner):number{
+ return ownedArchetypeGrant(owner,'lastwallNecromantic')||ownedArchetypeGrant(owner,'slayerNecromantic')?Math.floor(owner.level!/2):0;
 export function cooperationModifiers(a:Combatant,targetId?:string,action?:string,skill?:SkillKey):NumericModifier[]{
  if(!targetId||!a.conditions.some(c=>c.name==='Deft Cooperation'&&c.vsId===targetId&&c.sourceId===a.id&&
    c.durationRounds===1&&c.expiresAt==='end'&&c.expiresOnId===a.id&&
    (c.cooperationTask?!c.cooperationTask.waiting&&c.cooperationTask.action===action&&c.cooperationTask.skill===skill:!action&&!skill)))return [];
  const source=ownedArchetypeGrant(a,'deftCooperation');
  return source?[{source:source.feat.name,type:'circumstance',value:1}]:[];
-}
-
 export {grants as archetypeGrantBindings,checkRules as archetypeCheckBindings};
 
 /** Owned focus reroll bindings. The Strike outcome window owns the roll,

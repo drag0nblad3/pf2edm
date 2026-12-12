@@ -1,5 +1,7 @@
+import {deceptiveTacticsCheck} from '../integration/commanderWarfareLore';
 import {sparklingTargeSaveModifiers} from '../integration/magusHybridDefenses';
-import {classFeatSaveModifiers,classFeatSaveDegree,classFeatGroundDefense} from './classFeatPassives';
+import {classFeatSaveModifiers,classFeatSaveDegree,classFeatGroundDefense,classFeatMedicineAttributeDelta} from './classFeatPassives';
+import {constructHeartSaveModifiers,hallowedStrike} from '../integration/eidolonFeatures';
 import {TUNNEL_WALL,tenaciousActive} from '../integration/fighterStances';
 import {inSpiritTrance} from '../integration/spiritTrance';
 import {cooperationModifiers,archetypeCheckModifiers,ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -61,7 +63,6 @@ import type { DegreeOfSuccess, SkillKey } from '../../../types/pf2e';
 import { hasCondition, getConditionValue, conditionWithinSourceReach } from './conditionState';
 
 type PenaltyTag=CombatPenaltyTag;
-/** Compatibility exports; condition semantics and stacking have a single owner. */
 export function statusPenalty(c:Combatant,tag:PenaltyTag):number {
  return combatStatusPenalty(c,tag);
 }
@@ -85,8 +86,9 @@ export function resolveCombatSkillCheck(
   actionScope?:string,
 ) {
   const {base:rawBase,candidates}=combatStatisticCandidates(c,skill,[...combatConditionCandidates(c,skillPenaltyTag(skill)),...timedConsumableSkillModifiers(c.conditions,skill,actionScope??action),...((skill==='athletics'||skill==='acrobatics')&&(actionScope??action)==='escape'?monsterContextCheckModifiers(c,'escape'):[])],[...extra,...(action?armorSkillCandidates(c.armorCheck,c.playerAttributes?.str,skill,tenaciousActive(c)):[]),...(skill==='athletics'?heritageAthleticsModifiers(c,actionScope??action):[]),...(['athletics','acrobatics'].includes(skill)?ancestryEscapeModifiers(c,actionScope??action):[]),...(['arcana','nature','occultism','religion'].includes(skill)?heritageMagicSkillModifiers(c,action):[]),...liveCompiledModifiers(c,skill),...(skill==='athletics'?songOfStrengthModifiers(c):[]),{source:'feat:adrenaline-rush',type:'status',value:adrenalineRushBonus(c,skill,action)},...(['deception','diplomacy','intimidation'].includes(skill)?[{source:'Regalia implement',type:'circumstance' as const,value:heldImplementBonus(c,'regalia')}]:[])],{action:actionScope??action});
-  const projected=projectCombatTemporarySkill(c,skill,rawBase),base=projected?.base??rawBase,rank=projected?.rank??c.skillRanks?.[skill];
-  // Explicit rolled skill checks only; the compatibility accessor also feeds DCs.
+  const projected=projectCombatTemporarySkill(c,skill,rawBase),rank=projected?.rank??c.skillRanks?.[skill],unmodifiedBase=projected?.base??rawBase;
+  const base=unmodifiedBase+(skill==='medicine'?classFeatMedicineAttributeDelta(c,unmodifiedBase,rank,c.playerAttributes):0);
+  // Rolled checks only.
   const proficiency=action&&action!=='recall-knowledge'&&c.side==='pc'&&c.skills[skill]!==undefined?
     untrainedCheckBonus(c,skill,rank,base,c.playerAttributes):0;
   const thicket=action&&skill==='deception'&&c.side==='pc'&&rank===0&&base===c.playerAttributes?.cha&&thicketUntrainedDeception(c)?c.level:0;
@@ -94,15 +96,17 @@ export function resolveCombatSkillCheck(
   const applicable:NumericModifier[]=untrained?[...candidates,{source:thicket>=untrained?'Thicket of Knives':'Untrained Improvisation',type:'proficiency',value:untrained}]:candidates;
   if(action&&action!=='rolled-skill'&&action!=='identify-magic'&&action!=='decipher-writing'&&action!=='recall-knowledge')return resolveContextualFeatCheck(c,action,skill,base,applicable);
   const result=stackModifiers(applicable);
-  return {base,total:base+result.total,trace:result.trace,issues:[]};
+  const normal={base,total:base+result.total,trace:result.trace,issues:[]};
+  const alternative=skill==='deception'&&action?deceptiveTacticsCheck(c,actionScope,extra):undefined;
+  return alternative&&alternative.total>normal.total?alternative:normal;
 }
 
-/** Compatibility numeric accessor; the same conditions feed actual checks. */
+/** Compatibility numeric accessor. */
 export function getEffectiveSkill(c: Combatant, skill: SkillKey): number {
   return resolveCombatSkillCheck(c, skill).total;
 }
 
-/** Shared statistic decomposition for actual checks and passive DCs. */
+/** Shared check and DC decomposition. */
 function combatStatisticCandidates(c:Combatant,selector:SkillKey|'perception',conditions:readonly NumericModifier[],extra:readonly NumericModifier[],context:WornCheckContext={}){
  const worn=wornSkillModifiers(c,selector,context);
  const base=(selector==='perception'?c.perception:c.skills[selector]??0)-(worn?.included??0);
@@ -254,7 +258,6 @@ export function getEffectiveAttackBonus(
     candidates.push({source:'Disarmed',type:'circumstance',value:-2});
   if(opts?.includeGuidance&&attacker.side==='pc'&&hasCondition(attacker,'Guidance')&&hasCondition(attacker,'Guidance Armed'))
     candidates.push({source:'Guidance',type:'status',value:1});
-  // Target-scoped next attack bonus.
   if(target&&attacker.conditions.some(k=>k.name==='Whispers of Weakness'&&k.vsId===target.id))candidates.push({source:'Whispers of Weakness',type:'status',value:2});
   if(hasCondition(attacker,'Aided'))candidates.push({source:'Aided',type:'circumstance',value:getConditionValue(attacker,'Aided')||attacker.aidBonus||1});
   if(weapon.isRanged&&target){
@@ -262,7 +265,6 @@ export function getEffectiveAttackBonus(
     const rangeIncrement=strikeRangeIncrement(attacker,weapon);
     if(rangeIncrement){
       const increments=Math.max(0,Math.ceil(dist/rangeIncrement)-1);
-      // Hunt Prey: waive the second increment only.
       const huntedSecond=rangerPreyActive(attacker,target.id)&&increments===1;
       if(increments&&!huntedSecond)candidates.push({source:'Range',type:'untyped',value:-2*increments});
     }
@@ -304,14 +306,13 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
  const owned=effectTraits===undefined?{candidates:[],issues:[]}:inheritedEffectSaveModifiers(c,save,effectTraits);
  const resolved=stackModifiers([
    ...owned.candidates,
-   ...classFeatSaveModifiers(c,effectTraits,originTraits),
+   ...classFeatSaveModifiers(c,effectTraits,originTraits),...constructHeartSaveModifiers(c,effectTraits,wornContext),
    ...sparklingTargeSaveModifiers(c,wornContext?.magical),
    ...worn.candidates,
    ...scopedClassModifiers(c,save,{originTraits}),
    ...combatConditionCandidates(c,save,undefined,undefined,effectTraits),
    ...timedConsumableSaveDrawbacks(c.conditions,save,effectTraits),
    ...sereneWillModifiers(c.conditions,save,effectTraits),
-   ...trapFinderModifiers(c,effectTraits?.some(t=>t.trim().toLowerCase()==='trap')),
    {source:'Amped Daze',type:'status',value:save==='will'&&hasCondition(c,'Daze Weakness')?-1:0},
    {source:'Calculate Threats',type:'circumstance',value:save==='reflex'&&hasCondition(c,'Calculate Threats')?2:0},
    {source:'Restore the Mind',type:'status',value:effectTraits?.some(t=>t.trim().toLowerCase()==='mental')&&hasCondition(c,'Restore the Mind')?1:0},
@@ -359,13 +360,13 @@ export function resolveRolledEffectSave(c:Combatant,save:'fortitude'|'reflex'|'w
 export function nativeNonlethal(weapon:Pick<WeaponAttack,'traits'>):boolean{
   return weapon.traits.some(t=>t.trim().toLowerCase()==='nonlethal');
 }
-export function strikeLethality(weapon:Pick<WeaponAttack,'traits'>,requested?:boolean,actor?:Pick<Combatant,'side'|'level'|'feats'>):{nonlethal:boolean;penalty:number}{
+export function strikeLethality(weapon:Pick<WeaponAttack,'traits'>&Partial<Pick<WeaponAttack,'id'|'isRanged'>>,requested?:boolean,actor?:Pick<Combatant,'side'|'level'|'feats'>&Partial<Combatant>):{nonlethal:boolean;penalty:number}{
   const natural=nativeNonlethal(weapon),nonlethal=requested??natural;
   // Stage Fighting waives the penalty only for choosing nonlethal.
-  const stageFighting=nonlethal&&!natural&&actor&&ownedArchetypeGrant(actor,'stageFighting');
+  const stageFighting=nonlethal&&!natural&&actor&&(ownedArchetypeGrant(actor,'stageFighting')||ownedArchetypeGrant(actor,'nonlethalTakedown')||ownedArchetypeGrant(actor,'toolsOfTheTrade'));
   const lethalUnarmed=natural&&!nonlethal&&weapon.traits.some(t=>t.trim().toLowerCase()==='unarmed')&&actor&&
     (ownedArchetypeGrant(actor,'wrestler')||ownedArchetypeGrant(actor,'martialArtist')||ownedArchetypeGrant(actor,'spiritWarrior'));
-  return {nonlethal,penalty:nonlethal===natural||stageFighting||lethalUnarmed?0:-2};
+  return {nonlethal,penalty:nonlethal===natural||stageFighting||lethalUnarmed||nonlethal&&hallowedStrike(actor,weapon)?0:-2};
 }
 
 /** The targeted skill boundary supplies real action and target context. Only a

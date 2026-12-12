@@ -1,3 +1,5 @@
+import {junctionCheckpointIssue} from './kineticistJunctions';
+import {conditionInteractGrantValid} from './conditionInteractRecovery';
 import {stagedEquipmentProfile} from './stagedEquipmentModifiers';
 import {checkMedicineExpiry} from './encounterCheckpointIdentity';
 import {proudCheckpointIssue} from './combatConditionModifiers';
@@ -50,13 +52,14 @@ export function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<strin
       ![c.x,c.y,c.zFt,c.currentHp,c.maxHp,c.tempHp,c.actionsRemaining,c.attacksThisTurn].every(n=>typeof n==='number'&&Number.isFinite(n))||
       !Array.isArray(c.conditions)||!Array.isArray(c.weapons)||typeof c.reactionAvailable!=='boolean')throw Error('Malformed combatant');
    if(c.battleMedicineUntilRound!==undefined&&(!object(c.battleMedicineUntilRound)||Object.entries(c.battleMedicineUntilRound).some(([id,expiry])=>!string(id)||!integer(expiry,2))))throw Error('Malformed Battle Medicine immunity');
+   if(c.conditions.some(k=>k.interactRecovery!==undefined&&!conditionInteractGrantValid(k)))throw Error('Invalid source-owned Interact condition grant');
    const afflictionIssue=persistentAfflictionIssue(c.conditions,c.id);if(afflictionIssue)throw Error(afflictionIssue);
    ids.add(c.id);
  }
  for(const [id,profiles] of expectedRestrictedSpells??[]){
    if(profiles.size&&!ids.has(id))throw Error('Restricted spell acquisition owner missing from encounter');
  }
- if(expectedArmor){const issue=eidolonArmorAuthorityIssue(value as Combatant[],expectedArmor);if(issue)throw Error(issue);}
+ if(expectedArmor||value.some(c=>c.eidolonFeatureSourceId!==undefined||c.dragonBreathChoice!==undefined)){const issue=eidolonArmorAuthorityIssue(value as Combatant[],expectedArmor??new Map());if(issue)throw Error(issue);}
  // Validate linked inventory in both snapshots.
  for(const [id,proof] of expectedWornAcquisitions??[]){
    if(proof.companionId&&!value.some(c=>c.id===id&&c.wornSaveAcquisition!==undefined))
@@ -109,6 +112,7 @@ export function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<strin
      c.temporaryHpTurnDuration.kind!=='turns'||Object.keys(c.temporaryHpTurnDuration).length!==4||
      !string(c.temporaryHpSource)||c.tempHp<=0))throw Error('Malformed temporary HP duration');
    if(c.sourceScopedEffects!==undefined){const issue=scopedInventoryIssue(c.sourceScopedEffects,c.id)??weaponParryIssue(c)??pincerCheckpointIssue(value as Combatant[],c)??springTrapCheckpointIssue(c)??commanderTrainingCheckpointIssue(value as Combatant[],c)??proudCheckpointIssue(value as Combatant[],c);if(issue)throw Error(issue);}
+   const junctionIssue=junctionCheckpointIssue(c);if(junctionIssue)throw Error(junctionIssue);
    if(c.abilityResources!==undefined){const issue=validateAbilityResourceState(c.abilityResources,c.id);if(issue)throw Error(issue);}
    if(c.compiledEffects!==undefined){
      const state=c.compiledEffects;

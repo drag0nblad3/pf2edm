@@ -1,14 +1,25 @@
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {availableHands} from '../../playerEquipmentRules';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import {normalizeTraits} from './traitRegistry';
 import {replaceExclusiveScopedEffect,scopedInventoryIssue,type SourceScopedEffect} from '../effects/sourceScopedEffects';
 import {bindDurationTemplate} from '../effects/durationBinding';
 import type {NumericModifier} from '../resolution/modifiers';
-import {classFeatWeaponParryBonus} from '../combat/classFeatPassives';
+import {classFeatWeaponParryBonus,classFeatDefensiveArmamentsWeapon} from '../combat/classFeatPassives';
 
 import {WEAPON_PARRY} from './weaponParryId';
 export {WEAPON_PARRY} from './weaponParryId';
-type Owner=Pick<Combatant,'id'|'weapons'|'heldWeaponHands'|'conditions'|'sourceScopedEffects'|'defeated'>&Partial<Pick<Combatant,'side'|'masterCombatantId'|'level'|'className'|'feats'>>;
+type Owner=Pick<Combatant,'id'|'weapons'|'heldWeaponHands'|'conditions'|'sourceScopedEffects'|'defeated'>&Partial<Pick<Combatant,'side'|'masterCombatantId'|'level'|'className'|'feats'|'shieldHeld'|'heldItemHands'|'combatGrabHands'|'freeHands'|'stanceState'>>;
+/** The specific published sword, not a name or all sword-group weapons. */
+function aldoriParry(a:Owner,w:WeaponAttack):boolean{
+ return !!ownedArchetypeGrant(a,'aldoriParry')&&w.equipmentSourceId==='equipment:iSceAVMkVv1uKK7t'&&w.group==='sword'&&w.weaponCategory==='advanced'&&!w.isRanged&&
+   !a.shieldHeld&&Object.entries(a.heldWeaponHands??{}).every(([id,h])=>id===w.id||h===0);
+}
+export function weaponParryBonus(a:Owner,id:string):number{
+ const w=wieldedParryWeapon(a,id);if(!w)return 0;
+ const intrinsic=normalizeTraits(w.traits,'weapon').inputs.some(t=>t.id==='parry'&&t.status==='recognized');
+ return Math.max(aldoriParry(a,w)&&availableHands(a)>=1?2:1,classFeatWeaponParryBonus(a,w,intrinsic)??0);
+}
 export function spiritWarriorFist(a:Owner,w:WeaponAttack){
  return w.id==='wpn-b-fist'&&w.weaponCategory==='unarmed'&&w.group==='brawling'&&!w.isRanged&&
   w.traits.some(t=>t.toLowerCase()==='unarmed')&&!!ownedArchetypeGrant(a,'spiritWarrior');
@@ -22,7 +33,7 @@ export function wieldedParryWeapon(a:Owner,id:string):WeaponAttack|undefined{
  if(rows.length!==1)return;
  const w=rows[0],traits=normalizeTraits(w.traits,'weapon');
  const intrinsic=traits.inputs.some(t=>t.id==='parry'&&t.status==='recognized');
- if(traits.conflicts.length||(!intrinsic&&classFeatWeaponParryBonus(a,w,false)===undefined)||
+ if(traits.conflicts.length||(!aldoriParry(a,w)&&!intrinsic&&classFeatWeaponParryBonus(a,w,false)===undefined)||
     !spiritWarriorFist(a,w)&&((hands!==1&&hands!==2)||traits.active.some(t=>t.id==='unarmed')||hands<(w.handsRequired??1)))return;
  return w;
 }
@@ -42,11 +53,15 @@ export function weaponParryIssue(a:Owner):string|undefined{
 }
 export function weaponParryAC(a:Owner):NumericModifier[]{
  const rows=parryRows(a);
- if(rows.length!==1||weaponParryIssue(a))return [];
- const weapon=wieldedParryWeapon(a,rows[0].option);
- if(!weapon)return [];
- const intrinsic=normalizeTraits(weapon.traits,'weapon').inputs.some(t=>t.id==='parry'&&t.status==='recognized');
- return [{source:'weapon:parry',type:'circumstance',value:classFeatWeaponParryBonus(a,weapon,intrinsic)??1}];
+ const value=rows.length===1&&!weaponParryIssue(a)?weaponParryBonus(a,rows[0].option):0;
+ return value?[{source:'weapon:parry',type:'circumstance',value}]:[];
+}
+/** Immunity is scoped to an active Parry with the qualifying weapon. */
+export function weaponParrySplashImmune(a:Owner):boolean{
+ const rows=parryRows(a);
+ if(rows.length!==1||weaponParryIssue(a))return false;
+ const w=wieldedParryWeapon(a,rows[0].option);
+ return !!w&&classFeatDefensiveArmamentsWeapon(a,w);
 }
 /** Effect settlement only. The enclosing native action owns eligibility,
  * action debit, turn identity, and transaction/replay; this function never

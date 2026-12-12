@@ -1,3 +1,5 @@
+import {reconcileClassFeatSkillGrants} from './classFeatSkillGrants';
+import {projectClassSkillFloors} from './classSkillFloors';
 import {applyOwnedDedicationSkillFloors} from './ownedDedicationSkillFloors';
 import {applyArchetypeGraveGrant,isArchetypeGraveGrant} from './rules/spellcasting/archetypeGraveGrants';
 import {applyChosenArchetypeFocusGrant,isChosenArchetypeFocusGrant} from './rules/spellcasting/archetypeChosenFocus';
@@ -243,6 +245,7 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
         acquiredCharacter={...acquiredCharacter,feats:[...acquiredCharacter.feats,{...child,slot:'Granted by '+feat.n}]};
     }
     acquiredCharacter=applyHigherAncestryBonusAcquisition(acquiredCharacter,record);
+    acquiredCharacter=reconcileClassFeatSkillGrants(projectClassSkillFloors(acquiredCharacter,character.level));
     const initial=parameter?applyAdvancementParameter(acquiredCharacter,feat,record):applyOwnedDedicationSkillFloors(acquiredCharacter);
     const weaponProjected=initial&&applyArchetypeWeaponAcquisition(character,initial,feat);
     const fistProjected=weaponProjected&&applyMartialArtistAcquisition(character,weaponProjected,feat);
@@ -314,15 +317,4 @@ export function nextAdvancementFeatOptions(staged:CharacterSheet,prefix:readonly
 
 /** Fill only the independently authorized bonus slot on an already projected
  * saved iconic plan. Ordinary iconic acquisitions remain owned by that plan. */
-export function acquireSavedPlanFreeArchetype(staged:CharacterSheet):AdvancementFeatSettlement{
- const slots=advancementFeatSlots(staged.className,staged.level,true);
- const index=slots?.findIndex(s=>s.kind==='free-archetype')??-1;
- if(index<0||staged.feats.some(f=>f.isFreeArchetype&&f.level===staged.level))
-  return {ok:false,reason:'Missing or already occupied Free Archetype entitlement'};
- for(const candidate of advancementFeatCandidates(staged,index,undefined,true)){
-  if(candidate.status!=='eligible'||!candidate.feat.sourceId)continue;
-  const result=acquireAdvancementFeat(staged,{slotIndex:index,sourceId:candidate.feat.sourceId},true);
-  if(result.ok)return {ok:true,character:result.character,acquired:[result.record],highlights:[result.highlight]};
- }
- return {ok:false,reason:'No validated Free Archetype acquisition for this saved plan'};
-}
+export {acquireSavedPlanFreeArchetype} from './advancementSavedFreeArchetype';

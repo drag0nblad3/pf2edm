@@ -1,3 +1,4 @@
+import {permanentPcSwimSpeed} from './rules/combat/waterMovement';
 import {builderAdditionalLores,loreIdentity,additionalLoreRank} from './rules/exploration/skillTrainingFeats';
 import type {CharacterSheet,ProficiencyRank} from '../types/pf2e';
 import type {CompendiumFeat} from './pf2eRulesCompendium';
@@ -34,6 +35,60 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
    if((pc.skills.survival?.profRank??0)<2||candidate.publishedFeatSourceId!==feat.sourceId||
      !ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'steelSkin'))return;
  }
+ if(feat.sourceId==='feats:iMh9Ve8Kt8ZcdKU0'){
+   const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
+   if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'bullyingStaff'))return;
+ }
+ const sourceBoundFollowups={
+  'feats:OQAo3Us0ODGYdNNn':'expertBackstabber',
+  'feats:wpqKltAoJjRQgWow':'ropeRunner',
+  'feats:w7qyBwVzAAL1ORDd':'trainedSwimmer',
+  'feats:JyXNe9gV7LVHIjxz':'fastSwimmer',
+  'feats:RL4GrJ2vTrdJuzW1':'clingingClimber',
+  'feats:k5C1WNuYQ4u7nSHt':'nonlethalTakedown',
+  'feats:0UzxiSrTfVs0jvBa':'familiarFoe',
+  'feats:FVDozRTuCQQzD97D':'eyeOfOzem',
+  'feats:MnqDDUekqd40HTZc':'lastwallNecromantic',
+  'feats:MkLujXEplJUt6Arv':'slayerNecromantic',
+  'feats:NZgjqVV2HYzLCvvA':'aldoriParry',
+ } as const;
+ const followup=feat.sourceId&&sourceBoundFollowups[feat.sourceId as keyof typeof sourceBoundFollowups];
+ if(followup){
+   if(followup==='fastSwimmer'&&!permanentPcSwimSpeed({side:'pc',level:pc.level,feats:pc.feats,sourceCharacterId:pc.id,playerAncestry:pc.ancestry,playerHeritage:pc.heritage}))return;
+   if(followup==='ropeRunner'&&((pc.skills.athletics?.profRank??0)<2||(pc.skills.acrobatics?.profRank??0)<2))return;
+   if(followup==='clingingClimber'&&(pc.skills.athletics?.profRank??0)<2)return;
+   const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
+   if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},followup))return;
+ }
+ if(feat.sourceId==='feats:zfTmb78yGZzNpgU3'){
+   const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
+   if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'dualThrower'))return;
+ }
+ if(feat.sourceId==='feats:xRTlbvvBzURgC6M2'){
+   const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
+   if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'quickShot'))return;
+ }
+ if(feat.sourceId==='feats:mwZzcwYVcTvxbXDl'||feat.sourceId==='feats:fngPLUD4Sltho2kn'){
+   const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
+   const key=feat.sourceId==='feats:mwZzcwYVcTvxbXDl'?'fancyMoves':'staggeringFire';
+   if(key==='fancyMoves'&&(pc.skills.performance?.profRank??0)<4||candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},key))return;
+ }
+ if(feat.sourceId==='feats:hENWnoZNljeJnZBR'){
+   const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
+   if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'elbowBreaker'))return;
+ }
+ if(feat.sourceId==='feats:9yko78REsaw7i2gr'){
+   const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
+   if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'suplex'))return;
+ }
+ if(feat.sourceId==='feats:6CE1nVGxt192AUGk'){
+   const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
+   if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'scoutCharge'))return;
+ }
+ if(feat.sourceId==='feats:elbj75qsUerbM725'){
+   const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
+   if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'scoutSpeed'))return;
+ }
  if(reviewedLoreDedication(feat)&&!canAcquireLoreDedication(pc,feat))return;
  if(reviewedScoutDedication(feat)&&((pc.skills.stealth?.profRank??0)<2||(pc.skills.survival?.profRank??0)<2))return;
  if(reviewedRecoveryDedication(feat)){
@@ -60,6 +115,9 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
 function weaponDedicationGrant(feat:CompendiumFeat){
  if(isDniFeat(feat.n,feat.sourceId))return;
  if(feat.n==='Archer Dedication'&&feat.sourceId==='feats:4QFElZoWjg1X0vsg')return 'archerWeapons' as const;
+ if(feat.n==='Performative Weapons Training'&&feat.sourceId==='feats:SOG0yVNtiDsaNbIO')return 'performativeWeapons' as const;
+ if(feat.n==='Tools of the Trade'&&feat.sourceId==='feats:mRHkGMLecd5aaj2R')return 'toolsOfTheTrade' as const;
+ if(feat.n==='Pirate Combat Training'&&feat.sourceId==='feats:i86JRWsFRpfEJnZP')return 'pirateWeapons' as const;
  if(feat.n==='Mauler Dedication'&&feat.sourceId==='feats:AimSmPyiMhJZVZRq')return 'maulerWeapons' as const;
 }
 export function reviewedWeaponDedication(feat:CompendiumFeat){
@@ -71,7 +129,7 @@ function canAcquireArchetypeWeapon(pc:CharacterSheet,feat:CompendiumFeat){
  const preview={...pc,side:'pc' as const,feats:[...pc.feats,candidate]};
  const grant=weaponDedicationGrant(feat)??'vikingWeapons';
  if(grant==='maulerWeapons'&&pc.attributes.str<2)return false;
- return pc.source==='builder'&&!pc.feats.some(f=>/dedication$|weapon proficiency/i.test(f.name)&&(grant==='vikingWeapons'&&f.publishedFeatSourceId==='feats:JuEUNrvsxOYdXeYL'?false:true))&&!!ownedArchetypeGrant(preview,grant);
+ return pc.source==='builder'&&!pc.feats.some(f=>/dedication$|weapon proficiency/i.test(f.name)&&((grant==='vikingWeapons'&&f.publishedFeatSourceId==='feats:JuEUNrvsxOYdXeYL'||grant==='performativeWeapons'&&f.publishedFeatSourceId==='feats:Dm0YMEvSY0qg0jA0'||grant==='pirateWeapons'&&f.publishedFeatSourceId==='feats:l1eCHNahsBb7rUkT'||grant==='toolsOfTheTrade'&&f.publishedFeatSourceId==='feats:tKaesXO5nlZ2sspx')?false:true))&&!!ownedArchetypeGrant(preview,grant);
 }
 
 /** Apply the new proficiency baseline only; never rebuild owned equipment

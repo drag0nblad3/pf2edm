@@ -188,7 +188,7 @@ import { mind, mindTarget } from './integration-early-class-progression.skill-an
 // Trap Finder must not leak into generic saves, passive DCs, initiative or hazards.
 {
  const feat={id:'trap-finder',name:'Trap Finder',level:1,category:'Class' as const,summary:'',ruleStatus:'resolved' as const};
- const base:Combatant={...mind,conditions:[],feats:[]};
+ const base:Combatant={...mind,className:'Rogue',conditions:[],feats:[],skillRanks:{thievery:2}};
  const finder:Combatant={...base,feats:[feat]};
  assert.equal(resolveCombatPerceptionCheck(finder,{findingTrap:true}).total,resolveCombatPerceptionCheck(base,{}).total+1);
  assert.equal(resolveCombatPerceptionCheck(finder,{findingTrap:true,initiative:true}).total,resolveCombatPerceptionCheck(base,{initiative:true}).total);
@@ -198,6 +198,12 @@ import { mind, mindTarget } from './integration-early-class-progression.skill-an
  assert.equal(resolveEffectiveSave(finder,'reflex',[],['environmental']).total,resolveEffectiveSave(base,'reflex').total);
  assert.equal(resolveEffectiveSave(finder,'reflex',[{source:'cover',type:'circumstance',value:2}],['trap']).total,resolveEffectiveSave(base,'reflex').total+2);
  assert.equal(resolveEffectiveSave({...finder,level:0},'reflex',[],['trap']).total,resolveEffectiveSave({...base,level:0},'reflex').total);
+ const master:Combatant={...finder,level:7,skillRanks:{thievery:6}};
+ const masterBase:Combatant={...master,feats:[]};
+ assert.equal(resolveEffectiveSave(master,'reflex',[],['trap']).total,resolveEffectiveSave(masterBase,'reflex').total+2);
+ assert.equal(resolveEffectiveSave(master,'reflex',[{source:'cover',type:'circumstance',value:4}],['trap']).total,resolveEffectiveSave(masterBase,'reflex').total+4);
+ assert.equal(resolveCombatPerceptionCheck(master,{findingTrap:true}).total,resolveCombatPerceptionCheck(masterBase,{}).total+2);
+ assert.equal(resolveEffectiveSave({...finder,className:'Psychic'},'reflex',[],['trap']).total,resolveEffectiveSave({...base,className:'Psychic'},'reflex').total);
  console.log('Trap Finder: contextual checks, trap saves, stacking and ownership passed.');
 }
 

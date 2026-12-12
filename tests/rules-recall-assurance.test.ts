@@ -118,3 +118,18 @@ import {applyRecallResult} from '../src/lib/rules/combat/recallKnowledge';
  assert.equal(identify(later,12).entriesAdded.length,2);
  assert.equal(identify(later,20).entriesAdded.length,3);
 }
+
+// Familiar Foe's bonus and degree upgrade apply only to an actual undead target.
+{
+ const root=classifyImportedFeat('Lastwall Sentry Dedication','Archetype',2);
+ const feat=classifyImportedFeat('Familiar Foe','Archetype',4);
+ const pc={...actor,level:4,feats:[root,feat],huntedPreyId:undefined,rangerEdge:undefined};
+ const undead={...target,traits:['undead'],recallKnowledgeDC:150};
+ const ordinary={...pc,feats:[]};
+ const option=(a:Combatant,t:Combatant)=>getRecallSkillOptions(a,t).find(o=>o.id==='skill:arcana')!;
+ assert.equal(option(pc,undead).modifier,option(ordinary,undead).modifier+1);
+ assert.equal(option(pc,target).modifier,option(ordinary,target).modifier);
+ assert.equal(attempt(pc,undead,'skill:arcana',1).settledDegree,'failure');
+ assert.equal(attempt({...pc,feats:[feat]},undead,'skill:arcana',1).settledDegree,'criticalFailure');
+ assert.equal(attempt(pc,{...undead,traits:['humanoid']},'skill:arcana',1).settledDegree,'criticalFailure');
+}
