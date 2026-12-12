@@ -11,6 +11,7 @@ export function projectGroupedSaveSpell(spell:SpellEntry,hit:CompendiumSpell,ste
  if(steps.length===2&&isRecord(groupedCheck)&&groupedCheck.primitive==='check.roll'&&isRecord(groupedCheck.input)&&groupedCheck.input.kind==='save'&&groupedCheck.input.statistic===hit.sv&&groupedCheck.input.basic===!!hit.b&&isRecord(groupedBranch)&&groupedBranch.primitive==='composition.branch'&&isRecord(groupedBranch.input)&&groupedBranch.input.on==='save-degree'&&isRecord(groupedBranch.input.branches)&&grouped(steps)){
   const table:SpellSaveOutcomes={criticalFailure:{damageMultiplier:0,conditions:[]},failure:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[]},criticalSuccess:{damageMultiplier:0,conditions:[]}};
   const branches=groupedBranch.input.branches;
+  let components:NonNullable<SpellEntry['damageComponents']>|undefined;
   if('groupedTimedModifiers' in row&&row.groupedTimedModifiers===true)return projectGroupedTimedDisplay(spell,hit,branches);
   for(const degree of degrees){
    const branch=branches[degree];
@@ -20,7 +21,12 @@ export function projectGroupedSaveSpell(spell:SpellEntry,hit:CompendiumSpell,ste
    const leaf=branch[before?1:0];
    if(!isRecord(leaf)||leaf.primitive!=='damage.combat-application'||!isRecord(leaf.input))return spell;
    const {packets,multiplier,persistent}=leaf.input;
-   if(!Array.isArray(packets)||packets.length>1||packets.length===1&&(!isRecord(packets[0])||packets[0].formula!==spell.damageFormula||packets[0].type!==spell.damageType)||!packets.length&&(spell.damageFormula||multiplier!==1||!Array.isArray(persistent)||!persistent.length)||!(multiplier===.5||multiplier===1||multiplier===2)||persistent!==undefined&&(!Array.isArray(persistent)||!persistent.every(p=>isRecord(p)&&typeof p.formula==='string'&&typeof p.type==='string'&&(p.persistentMultiplier===undefined||p.persistentMultiplier===.5))))return spell;
+   if(!Array.isArray(packets)||packets.length>1&&(!hit.dm||packets.length!==hit.dm.length||!packets.every((p,i)=>isRecord(p)&&typeof p.formula==='string'&&p.type===hit.dm![i].t&&!hit.dm![i].p&&!hit.dm![i].h))||packets.length>=1&&(!isRecord(packets[0])||packets[0].formula!==spell.damageFormula||packets[0].type!==spell.damageType)||!packets.length&&(spell.damageFormula||multiplier!==1||!Array.isArray(persistent)||!persistent.length)||!(multiplier===.5||multiplier===1||multiplier===2)||persistent!==undefined&&(!Array.isArray(persistent)||!persistent.every(p=>isRecord(p)&&typeof p.formula==='string'&&typeof p.type==='string'&&(p.persistentMultiplier===undefined||p.persistentMultiplier===.5))))return spell;
+   if(packets.length>1){
+    const projected=packets.map(p=>({formula:String(p.formula),type:String(p.type)}));
+    if(components&&JSON.stringify(components)!==JSON.stringify(projected))return spell;
+    components=projected;
+   }else if(components)return spell;
    table[degree]={damageMultiplier:packets.length?multiplier:0,conditions:[],...(Array.isArray(persistent)?{persistent:persistent.map(p=>({formula:String(p.formula),type:String(p.type),...(p.persistentMultiplier===.5?{persistentMultiplier:.5 as const}:{})}))}:{})};
    const rider=branch[before?0:1],grant=branch.at(-1);
    const carriesLoss=branch.length===3;
@@ -74,6 +80,6 @@ export function projectGroupedSaveSpell(spell:SpellEntry,hit:CompendiumSpell,ste
     }
    }
   }
-  return {...spell,manualOnly:false,saveType:hit.sv,saveOutcomes:table};
+  return {...spell,manualOnly:false,saveType:hit.sv,saveOutcomes:table,...(components?{damageComponents:components}:{})};
  }
 }

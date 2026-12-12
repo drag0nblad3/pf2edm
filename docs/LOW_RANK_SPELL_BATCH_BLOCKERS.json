@@ -343,6 +343,15 @@
       "blockedBy": "Impaled speed penalty, grounded critical immobilization and escape-triggered bleed.",
       "status": "deferred",
       "dni": false
+    },
+    {
+      "sourceId": "spells:DnVTBGCsai6zqMwL",
+      "sourceFingerprint": "d959a79d1894560d613e30ee6ee8b21ae62e901065bad7f069bc786cc1bcfe54",
+      "name": "Ulcerous Canker",
+      "rank": 1,
+      "blockedBy": "Ten rank profiles bind typed void and poison damage and flat persistent bleed; exact-head generator, native transaction and persistence verification pending. Mixed damage with an unresolved status-bonus type remains fail-closed.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
     }
   ]
 }
