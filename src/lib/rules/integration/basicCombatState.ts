@@ -1,3 +1,5 @@
+import {extinguishSubmergedFire} from './persistentDamage';
+import {waterSprintRank} from '../combat/waterSprint';
 import {REFILL_RESERVOIR,reservoirWeapon,reservoirRefillIssue} from './strikeAffliction';
 import {TUNNEL_WALL} from './fighterStances';
 import {tranceActions,bindTranceAction} from './spiritTrance';
@@ -197,12 +199,16 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
     if(!board||!tiles)throw Error('Missing reaction Step geometry');
     return applyScuttleChange(state,change,{encounter:board,tileMap:tiles});
   }
+  if(change.type==='movement.extinguish-fire'){
+    if(!tiles)throw Error('Missing immersion geometry');
+    return state.map(c=>c.id===change.entityId?extinguishSubmergedFire(c,tiles):c);
+  }
   if(change.type==='ground.move'){
     const actor=actorFor(state,change.entityId)!;
     const {x,y,zFt}=change.data;
     if(typeof x!=='number'||typeof y!=='number'||typeof zFt!=='number')throw Error('Invalid movement delta');
     const jumpDiagonals=change.data.diagonalTranslations;
-    const moved=applyLegacyMovementPlacement([...state],actor,x,y,zFt,typeof jumpDiagonals==='number'?undefined:[actor.x+','+actor.y,x+','+y]).map(c=>c.id===actor.id?{...c,...(typeof jumpDiagonals==='number'?{diagonalStepsThisTurn:diagonalSteps(actor)+jumpDiagonals}:{}),conditions:afterWispMove(c,c.conditions)}:c);
+    const moved=applyLegacyMovementPlacement([...state],actor,x,y,zFt,typeof jumpDiagonals==='number'?undefined:[actor.x+','+actor.y,x+','+y]).map(c=>c.id===actor.id?{...c,...(typeof jumpDiagonals==='number'?{diagonalStepsThisTurn:diagonalSteps(actor)+jumpDiagonals}:{}),conditions:afterWispMove(c,c.conditions)}:c).map(c=>c.id===actor.id&&!(change.data.mode==='stride'&&waterSprintRank(actor))?extinguishSubmergedFire(c,tiles):c);
     if(actor.side!=='enemy')return moved;
     const distance=getPf2eDistanceFt3D(Number(change.data.originX??actor.x),Number(change.data.originY??actor.y),Number(change.data.originZ??actor.zFt),x,y,zFt);
     return updateCombatantsWithEnemyIntel(moved,actor.id,intel=>({...intel,observedSpeedFt:Math.max(intel.observedSpeedFt??0,distance)}));
