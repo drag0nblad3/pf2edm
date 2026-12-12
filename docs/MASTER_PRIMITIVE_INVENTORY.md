@@ -8,14 +8,14 @@ The sections overlap and must not be summed. A registration or implementation is
 
 | Evidence | Count |
 | --- | ---: |
-| Canonical mechanical concepts | 214 |
+| Canonical mechanical concepts | 216 |
 | defined | 67 |
 | implemented | 80 |
-| integrated | 67 |
+| integrated | 69 |
 | exclusive | 0 |
 | verified | 0 |
-| Native spell operation IDs | 17 |
-| Compiler output IDs | 24 |
+| Native spell operation IDs | 18 |
+| Compiler output IDs | 25 |
 | Native primitive factory modules | 20 |
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
@@ -35,6 +35,7 @@ Source: [src/lib/rules/integration/primitiveSpellBinding.ts](../src/lib/rules/in
 - `defense.timed`
 - `effect.armed-check-bonus`
 - `effect.illumination`
+- `effect.weapon-rune-upgrade`
 - `healing.recurring`
 - `modifier.timed`
 - `movement.forced`
@@ -65,6 +66,7 @@ Sources: [src/lib/rules/core/primitiveCompositionCompiler.mjs](../src/lib/rules/
 | `effect.illumination` | Registered |
 | `effect.immunity-window` | No literal match at this site |
 | `effect.remove-owning` | No literal match at this site |
+| `effect.weapon-rune-upgrade` | Registered |
 | `healing.recurring` | Registered |
 | `modifier.timed` | Registered |
 | `movement.forced` | Registered |
@@ -330,6 +332,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `effect.sustain-turn-cap` | integrated | [src/lib/rules/effects/durations.ts](../src/lib/rules/effects/durations.ts) · `advanceTurnSustainClock` | [tests/rules-effects-lifecycle.test.ts](../tests/rules-effects-lifecycle.test.ts) |
 | `effect.target-outcome-authority` | implemented | [src/lib/rules/effects/targetOutcomeEvidence.ts](../src/lib/rules/effects/targetOutcomeEvidence.ts) · `deriveTargetOutcomeState` | [tests/rules-target-outcome-evidence.test.ts](../tests/rules-target-outcome-evidence.test.ts) |
 | `effect.target-outcome-history` | implemented | [src/lib/rules/effects/targetOutcomes.ts](../src/lib/rules/effects/targetOutcomes.ts) · `settleTargetOutcomeBoundary` | [tests/rules-target-outcomes.test.ts](../tests/rules-target-outcomes.test.ts) |
+| `effect.weapon-rune-upgrade` | integrated | [src/lib/rules/integration/nativePrimitiveWeaponRuneUpgrade.ts](../src/lib/rules/integration/nativePrimitiveWeaponRuneUpgrade.ts) · `nativePrimitiveWeaponRuneUpgrade` | [tests/rules-atomic-strike.spell-greenlight.cases.ts](../tests/rules-atomic-strike.spell-greenlight.cases.ts) |
 | `entity.owned-encounter-lifetime` | implemented | [src/lib/rules/integration/ownedEncounterEntities.ts](../src/lib/rules/integration/ownedEncounterEntities.ts) · `advanceOwnedEncounterEntities` | [tests/additional-class-combat.cases.ts](../tests/additional-class-combat.cases.ts) |
 | `entity.owned-encounter-placement` | implemented | [src/lib/rules/integration/ownedEncounterEntities.ts](../src/lib/rules/integration/ownedEncounterEntities.ts) · `planOwnedEncounterEntities` | [tests/additional-class-combat.cases.ts](../tests/additional-class-combat.cases.ts) |
 | `equipment.armor-class-composition` | integrated | [src/lib/rules/resolution/armorClass.ts](../src/lib/rules/resolution/armorClass.ts) · `composeArmorClass` | [tests/rules-native-mutagen-drakeheart-staged.cases.ts](../tests/rules-native-mutagen-drakeheart-staged.cases.ts) |
@@ -373,6 +376,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `spell.cast` | defined | — | — |
 | `spell.disruption` | implemented | [src/lib/rules/integration/spellDisruption.ts](../src/lib/rules/integration/spellDisruption.ts) · `spellDisruptionRequirement` | [tests/rules-effects-checks.test.ts](../tests/rules-effects-checks.test.ts) |
 | `spell.incapacitation` | defined | — | — |
+| `spell.weapon-cast-choice` | integrated | [src/lib/compendium/primitiveSpellDisplay.ts](../src/lib/compendium/primitiveSpellDisplay.ts) · `requiresPrimitiveWeaponChoice` | [tests/rules-atomic-strike.spell-greenlight.cases.ts](../tests/rules-atomic-strike.spell-greenlight.cases.ts) |
 | `target.area` | defined | — | — |
 | `target.cover` | defined | — | — |
 | `target.flanking` | defined | — | — |

@@ -50801,6 +50801,153 @@
         "value": 15
       },
       "areaRecipients": "enemies"
+    },
+    {
+      "sourceId": "spells:TFitdEOpQC4SzKQQ",
+      "sourceFingerprint": "e87e3a9a330e367c0f474ad1a8fe2f1ca0b33229e3b3359b9101c683f4c24d5f",
+      "name": "Runic Weapon",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 1,
+      "cost": 2,
+      "rangeFt": 5,
+      "rangeText": "touch",
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "concentrate",
+        "manipulate"
+      ],
+      "traditions": [
+        "arcane",
+        "divine",
+        "occult",
+        "primal"
+      ],
+      "target": "ally",
+      "targetText": "1 weapon that is unattended or wielded by a willing creature",
+      "weaponChoice": "recipient-wielded-weapon",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "effect.weapon-rune-upgrade",
+            "input": {
+              "recipient": "recipient",
+              "potency": 1,
+              "striking": 1,
+              "durationRounds": 10,
+              "expires": "origin-turn-start"
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "effect.weapon-rune-upgrade",
+            "input": {
+              "recipient": "recipient",
+              "potency": 1,
+              "striking": 1,
+              "durationRounds": 10,
+              "expires": "origin-turn-start"
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "effect.weapon-rune-upgrade",
+            "input": {
+              "recipient": "recipient",
+              "potency": 1,
+              "striking": 1,
+              "durationRounds": 10,
+              "expires": "origin-turn-start"
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "effect.weapon-rune-upgrade",
+            "input": {
+              "recipient": "recipient",
+              "potency": 1,
+              "striking": 1,
+              "durationRounds": 10,
+              "expires": "origin-turn-start"
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "effect.weapon-rune-upgrade",
+            "input": {
+              "recipient": "recipient",
+              "potency": 1,
+              "striking": 1,
+              "durationRounds": 10,
+              "expires": "origin-turn-start"
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "effect.weapon-rune-upgrade",
+            "input": {
+              "recipient": "recipient",
+              "potency": 2,
+              "striking": 2,
+              "durationRounds": 10,
+              "expires": "origin-turn-start"
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "effect.weapon-rune-upgrade",
+            "input": {
+              "recipient": "recipient",
+              "potency": 2,
+              "striking": 2,
+              "durationRounds": 10,
+              "expires": "origin-turn-start"
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "effect.weapon-rune-upgrade",
+            "input": {
+              "recipient": "recipient",
+              "potency": 2,
+              "striking": 2,
+              "durationRounds": 10,
+              "expires": "origin-turn-start"
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "effect.weapon-rune-upgrade",
+            "input": {
+              "recipient": "recipient",
+              "potency": 3,
+              "striking": 3,
+              "durationRounds": 10,
+              "expires": "origin-turn-start"
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "effect.weapon-rune-upgrade",
+            "input": {
+              "recipient": "recipient",
+              "potency": 3,
+              "striking": 3,
+              "durationRounds": 10,
+              "expires": "origin-turn-start"
+            }
+          }
+        ]
+      }
     }
   ]
 }
