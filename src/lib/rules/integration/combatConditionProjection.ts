@@ -1,3 +1,4 @@
+import {activeDeadweight} from './deadweightMutagenRules';
 import {isPrototypeConstruct,turretActive,TURRET_ACTION,turretEligible} from './constructCompanion';
 import {timedConsumableCheckModifiers} from './timedConsumableEffects';
 import {oracleCurseConditions} from '../../oracleClass';
@@ -23,6 +24,8 @@ export function projectCombatConditions(actor:ProjectedOwner):ConditionEffect[]{
    ...(c.name==='Consumable Effect'?{checkModifiers:timedConsumableCheckModifiers(c)}:c.checkModifiers?{checkModifiers:c.checkModifiers}:{}),
    ...(c.allowedActionIds!==undefined?{allowedActionIds:c.allowedActionIds}:{}),
  }));
+ const deadweight=activeDeadweight(actor.conditions);
+ if(deadweight)projected.push({id:'deadweight:encumbered',sourceId:deadweight.sourceId!,name:'encumbered',duration:{kind:'until-removed'}});
  // The source effect makes the recipient off-guard for its entire clock.
  // Do not create a second independently expiring Off-Guard condition.
  for(const [index,c] of actor.conditions.entries())if(c.name==='Dockhand Swig')projected.push({id:'legacy:'+index+':swig-off-guard',sourceId:'dockhand-swig',name:'off-guard',duration:{kind:'until-removed'}});

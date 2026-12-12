@@ -1451,6 +1451,35 @@
       ]
     },
     {
+      "parentId": "pathfinder-monster-core:Rr1u6WvZEdPw1s6v",
+      "weaponId": "oGR3hLNhUlAR66Kw",
+      "abilityId": "pathfinder-monster-core:Rr1u6WvZEdPw1s6v/item:rXhfsoFPa9y2NdHs",
+      "effect": "grab",
+      "level": 1,
+      "name": "Claw",
+      "reachFt": 5,
+      "attackBonus": 9,
+      "damageDice": 1,
+      "damageDie": 6,
+      "damageBonus": 1,
+      "damageType": "slashing",
+      "formula": "1d6+1",
+      "traits": [
+        "finesse",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "1d6+1",
+          "type": "slashing"
+        }
+      ],
+      "attackEffects": [
+        "grab",
+        "reefclaw-venom"
+      ]
+    },
+    {
       "parentId": "pathfinder-monster-core:sC4B1pjGrKFXhjOQ",
       "weaponId": "Pb3h2ToW8cyiBXN7",
       "abilityId": "pathfinder-monster-core:sC4B1pjGrKFXhjOQ/item:4PmFH52nJw8E0Xwl",

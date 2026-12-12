@@ -1,5 +1,7 @@
+import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
+import {composeArmorClass,verifiedArmorClassBasis,type ArmorClassBasis} from './rules/resolution/armorClass';
 import { explicitRuneTier, importedArmorRunes, importedArmorRuneTiers } from './rules/imports/equipmentProvenance';
-import { reviewedClassArmorRanks } from './reviewedArmorRanks';
+import { reviewedClassArmorRanks,sentinelArmorRanks } from './reviewedArmorRanks';
 import { classArmorCategories } from './archetypeDedications';
 import { getClassProgressionProfile } from './pf2eClassProgression';
 import {acquiredClassChoiceRanks,sourceClassRankFloor} from './sourceClassProgression';
@@ -25,7 +27,28 @@ function knownArmorAC(pc:CharacterSheet, item:InventoryItemEntry|undefined):numb
   if (!armor) return;
   const rank=pc.sheetDetails?.proficiencies?.armor?.[armor.category];
   if (rank===undefined || ![0,2,4,6,8].includes(rank)) return;
-  return 10+Math.min(pc.attributes.dex,armor.dexCap)+armor.acBonus+(rank>0?pc.level+rank:0);
+  return composeArmorClass({ownerId:pc.id,level:pc.level,rank,dexterity:pc.attributes.dex,armorSource:item?.equipmentSourceId??'armor:ordinary',armorItemBonus:armor.acBonus,potency:0,dexterityCap:armor.dexCap})?.ac;
+}
+
+/** Recalculate the same worn item's AC after a source-owned proficiency
+ * grant. No equipment replacement, rune mutation or opaque-total guessing. */
+export function reprojectVerifiedArmorRanks(pc:CharacterSheet,ranks:Partial<Record<ArmorCategory,ProficiencyRank>>):CharacterSheet|undefined{
+ const items=worn(ensureCharacterInventory(pc)),prior=pc.sheetDetails?.proficiencies?.armor;
+ if(!prior||items.length>1)return;
+ const merged={...prior};
+ for(const category of categories){
+  const grant=ranks[category];
+  if(grant===undefined)continue;
+  const old=prior[category];
+  if(old===undefined||![0,2,4,6,8].includes(old))return;
+  merged[category]=Math.max(old,grant) as ProficiencyRank;
+ }
+ if(categories.every(c=>merged[c]===prior[c]))return pc;
+ const runes=itemRunes(items[0]),base=knownArmorAC(pc,items[0]);
+ if(!runes||runes.potency!==pc.armorPotency||runes.resilient!==pc.armorResilient||base===undefined||base+runes.potency!==pc.ac)return;
+ const next={...pc,sheetDetails:{...pc.sheetDetails,proficiencies:{...pc.sheetDetails?.proficiencies,armor:merged}}};
+ const ac=knownArmorAC(next,items[0]);
+ return ac===undefined?undefined:{...next,ac:ac+runes.potency};
 }
 
 type ArmorRunes=NonNullable<InventoryItemEntry['armorRunes']>;
@@ -35,6 +58,17 @@ function itemRunes(item:InventoryItemEntry|undefined):ArmorRunes|undefined {
  const r=item.armorRunes;
  if(!r||explicitRuneTier(r.potency)===undefined||explicitRuneTier(r.resilient)===undefined)return;
  return r;
+}
+/** Complete source-owned AC decomposition for effects that compete with
+ * worn armor or constrain Dexterity. A known total alone is insufficient. */
+export function verifiedWornArmorClassBasis(pc:CharacterSheet):ArmorClassBasis|undefined{
+ const items=worn(ensureCharacterInventory(pc)),item=items[0];
+ if(items.length>1||item&&!item.equipmentSourceId)return;
+ const armor=catalogArmor(item),runes=itemRunes(item);
+ if(!armor||!runes||runes.potency!==pc.armorPotency||runes.resilient!==pc.armorResilient)return;
+ const rank=pc.sheetDetails?.proficiencies?.armor?.[armor.category];
+ if(rank===undefined||![0,2,4,6,8].includes(rank))return;
+ return verifiedArmorClassBasis({ownerId:pc.id,level:pc.level,rank,dexterity:pc.attributes.dex,armorSource:item?.equipmentSourceId??'armor:unarmored',armorItemBonus:armor.acBonus,potency:runes.potency,dexterityCap:armor.dexCap},pc.ac);
 }
 export function verifiedWornRuneCarrier(pc:CharacterSheet):InventoryItemEntry|undefined {
  const entries=worn(ensureCharacterInventory(pc));
@@ -74,8 +108,23 @@ export function wornArmorCategories(pc:CharacterSheet):ArmorCategory[] {
   return categories;
 }
 
+/** Sleeping in armor is an explicit rest choice, not inferred from the
+ * normal daytime equipment loadout. Only one identifiable worn suit can
+ * authorize it; Comfort and Steel Skin waive this cause of fatigue. */
+export function nightlyArmorOption(pc:CharacterSheet):{name:string;causesFatigue:boolean}|undefined{
+ const items=worn(ensureCharacterInventory(pc));
+ if(items.length!==1||items[0].quantity!==1)return;
+ const item=items[0],name=stripItemRunes(item.name);
+ const source=resolveEquipmentReference(item.equipmentSourceId,[name],'armor');
+ if(!source||normItemName(source.n)!==normItemName(name)||!['light','medium','heavy'].includes(source.category??''))return;
+ const steelSkin=(pc.skills.survival?.profRank??0)>=2&&!!ownedArchetypeGrant({...pc,side:'pc'},'steelSkin');
+ return {name:item.name,causesFatigue:!source.t.includes('comfort')&&!steelSkin};
+}
+
 const categories:readonly ArmorCategory[]=['unarmored','light','medium','heavy'];
 function nativeArmorRank(pc:CharacterSheet,category:ArmorCategory,level:number,sourceProjection=false):ProficiencyRank|undefined {
+ const sentinel=pc.source==='builder'?sentinelArmorRanks(pc.className,pc.subclass,level,pc.feats)?.[category]:undefined;
+ if(sentinel!==undefined)return sentinel;
  const trained=classArmorCategories(pc.className);
  const reviewed=reviewedClassArmorRanks(pc.className,pc.subclass,level,pc.feats);
  if(reviewed)return reviewed[category];
@@ -126,7 +175,7 @@ export function advanceVerifiedArmor(pc:CharacterSheet,level:number,attributes:C
  const runes=itemRunes(items[0]),base=knownArmorAC(pc,items[0]);
  if(!prior||items.length>1||!runes||runes.potency!==pc.armorPotency||runes.resilient!==pc.armorResilient||base===undefined||base+runes.potency!==pc.ac)return;
  const ranks={...prior};
- if(sourceProjection||rankBump!==0||reviewedClassArmorRanks(pc.className,pc.subclass,level,pc.feats)){
+ if(sourceProjection||rankBump!==0||reviewedClassArmorRanks(pc.className,pc.subclass,level,pc.feats)||pc.source==='builder'&&sentinelArmorRanks(pc.className,pc.subclass,pc.level,pc.feats)){
   for(const category of categories){
    const oldRank=nativeArmorRank(pc,category,pc.level,sourceProjection),newRank=nativeArmorRank(pc,category,level,sourceProjection);
    if(oldRank!==undefined&&prior[category]===oldRank)ranks[category]=newRank;

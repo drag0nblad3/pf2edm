@@ -1,9 +1,10 @@
+import {acquireMagicalScholastics} from './rules/spellcasting/archetypeInnateCantrips';
 import {findDedication} from '../data/archetypes/dedications';
 import featLinks from '../data/compendium/feats-source-links.json';
 import {isDniFeat} from './compendium/contentDni';
-import {reviewedActionDedication} from './rules/imports/archetypeGrants';
+import {reviewedActionDedication,reviewedScoutDedication,reviewedMartialArtist,reviewedSentinelDedication} from './rules/imports/archetypeGrants';
 import {reviewedRecoveryDedication,ownsMedicDedication} from './rules/imports/archetypeRecovery';
-import {actionDedicationContext,applyArchetypeWeaponAcquisition,reviewedWeaponDedication} from './archetypeAdvancement';
+import {actionDedicationContext,applyArchetypeWeaponAcquisition,reviewedWeaponDedication,reviewedLoreDedication,applyArchetypeLoreAcquisition,applyMartialArtistAcquisition,applySentinelAcquisition} from './archetypeAdvancement';
 import type { CharacterSheet, ImportedFeat, ProficiencyRank } from '../types/pf2e';
 import { classAdvancementEntitlements, type ClassAdvancementEntitlements } from './characterSourceFacts';
 import { fitsRestrictedSkill, isSkillSlotFeat, skillFeatSlots } from './generalFeatSlots';
@@ -22,6 +23,9 @@ export function advancementFeatSlots(className:string,level:number,freeArchetype
 }
 /** Fixed expert skill grants and the separately reviewed pure action grants
  * are admitted. Other acquisition effects still need their own transaction. */
+function reviewedWrestlerDedication(feat:CompendiumFeat){
+ return feat.n==='Wrestler Dedication'&&feat.sourceId==='feats:5npovgLMUlvtot2J'&&!isDniFeat(feat.n,feat.sourceId);
+}
 function fixedSkillDedication(feat:CompendiumFeat){
  const def=findDedication(feat.n);
  return def&&feat.sourceId==='feats:'+def.foundryId&&!isDniFeat(feat.n,feat.sourceId)&&def.skills?.length&&def.skills.every(g=>g.kind==='expert')&&
@@ -58,6 +62,10 @@ export interface AdvancementFeatCandidate {
 /** This conservative detector only gates known extra-choice shapes; it is not
  * proof that all prose-only feat requirements have been translated. */
 export function featNeedsSelection(feat:CompendiumFeat):boolean {
+  // Sentinel's pinned ChoiceSet has mutually exclusive armor-rank predicates,
+  // not an elective player choice. actionDedicationContext and settlement
+  // reconstruct the unique legal grant from the acquisition-time ranks.
+  if(reviewedSentinelDedication(feat))return false;
   const rules=feat.sourceId?lookupArchivedFeatMechanics(feat.sourceId)?.system.rules:undefined;
   if(Array.isArray(rules)&&rules.some(rule=>rule&&typeof rule==='object'&&rule.key==='ChoiceSet'))return true;
   return /^(assurance|additional lore|skill training|adopted ancestry)$/i.test(feat.n)||
@@ -71,9 +79,9 @@ function fitsSlot(pc:CharacterSheet,slot:AdvancementFeatEntitlement,feat:Compend
     const elements=Object.keys(blastElements).filter(e=>feat.t.includes(e));
     if(!owned.length||elements.some(e=>!owned.includes(e as typeof owned[number])))return false;
   }
-  if(slot.kind==='free-archetype')return kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&(!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat)||reviewedWeaponDedication(feat));
+  if(slot.kind==='free-archetype')return kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&(!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat)||reviewedWeaponDedication(feat)||reviewedWrestlerDedication(feat)||reviewedScoutDedication(feat)||reviewedLoreDedication(feat)||reviewedMartialArtist(feat)||reviewedSentinelDedication(feat));
   if(slot.kind==='class')return kind==='class'&&feat.t.includes(pc.className.trim().toLowerCase())||
-    kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&(!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat)||reviewedWeaponDedication(feat));
+    kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&(!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat)||reviewedWeaponDedication(feat)||reviewedWrestlerDedication(feat)||reviewedScoutDedication(feat)||reviewedLoreDedication(feat)||reviewedMartialArtist(feat)||reviewedSentinelDedication(feat));
   if(slot.kind==='general')return kind==='general'||kind==='skill'&&feat.t.includes('general');
   if(slot.kind==='ancestry')return kind==='ancestry'&&!feat.t.includes('lineage')&&
     !/you can (?:select|take) this feat only at (?:1st|first) level/i.test(feat.d);
@@ -206,9 +214,23 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
       return {ok:false,reason:'Feat source identity changed during acquisition'};
     const record={...classified,...(choiceIdentity?{id:classified.id+':'+encodeURIComponent(choiceIdentity)}:{}),slot:advancementSlotLabel(character.level,pick.slotIndex,slot),...(slot.kind==='free-archetype'?{isFreeArchetype:true}:{})};
     if(character.feats.some(f=>f.id===record.id))return {ok:false,reason:'Duplicate feat acquisition'};
-    const acquiredCharacter={...character,feats:[...character.feats,record]};
+    let acquiredCharacter={...character,feats:[...character.feats,record]};
+    // A fixed child grant is not a purchased slot. Preserve an existing
+    // exact Titan Wrestler occurrence rather than creating a duplicate.
+    const childGrant=reviewedWrestlerDedication(feat)?{name:'Titan Wrestler',id:'feats:KxaYlC50zzHysJj8'}:
+      feat.sourceId==='feats:JO3mcFvxjRp1V8XK'&&feat.n==='Contortionist'?{name:'Quick Squeeze',id:'feats:3G8xUlgCjRmRJNfP'}:undefined;
+    if(childGrant){
+      const child=classifyImportedFeat(childGrant.name,'Feature',character.level);
+      if(child.publishedFeatSourceId!==childGrant.id||isDniFeat(child.name,childGrant.id))return {ok:false,reason:childGrant.name+' source unresolved'};
+      if(!character.feats.some(f=>f.publishedFeatSourceId===childGrant.id))
+        acquiredCharacter={...acquiredCharacter,feats:[...acquiredCharacter.feats,{...child,slot:'Granted by '+feat.n}]};
+    }
     const initial=parameter?applyAdvancementParameter(acquiredCharacter,feat,record):applyOwnedDedicationSkillFloors(acquiredCharacter);
-    const next=initial&&applyArchetypeWeaponAcquisition(character,initial,feat);
+    const weaponProjected=initial&&applyArchetypeWeaponAcquisition(character,initial,feat);
+    const fistProjected=weaponProjected&&applyMartialArtistAcquisition(character,weaponProjected,feat);
+    const armorProjected=fistProjected&&applySentinelAcquisition(character,fistProjected,feat);
+    const loreProjected=armorProjected&&applyArchetypeLoreAcquisition(character,armorProjected,feat);
+    const next=loreProjected&& (feat.sourceId==='feats:AuIE19F9rY3YvXf6'?acquireMagicalScholastics(loreProjected):loreProjected);
     if(!next)return {ok:false,reason:'Feat acquisition effect unresolved'};
     const hp=ownedMaximumHpDelta(character,next,true);
     const projected={...next,maxHp:next.maxHp+hp,currentHp:next.currentHp<=0?0:Math.min(next.maxHp+hp,next.currentHp+hp)};

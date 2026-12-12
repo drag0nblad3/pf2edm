@@ -170,6 +170,7 @@ export interface ConditionInstance {
   /** Actual HP lost during a source-owned activation, not a max-HP penalty. */
   unrecoverableHp?: number;
   /** Staged source-bound choice; never a permanent character proficiency write. */
+  mutagenEnergy?: import('../../lib/rules/integration/energyMutagenProfiles').EnergyGrant;
   temporaryMutagenSkill?: import('../../lib/rules/integration/temporaryMutagenSkills').TemporaryMutagenSkillGrant;
   expiresOnId?: string;
   expiresAt?: 'start' | 'end';
@@ -255,6 +256,8 @@ export interface GridTile {
   x: number;
   y: number;
   terrain: TerrainType;
+  /** Explicitly authored fordable water; never infer depth from tile elevation or label. */
+  shallowWater?: true;
   /** Explicitly authored nonmagical natural terrain classification. */
   naturalTerrain?: RangerTerrain;
   /** Authored cause of ordinary nonmagical difficult terrain, not map biome. */
@@ -502,6 +505,8 @@ export interface CombatObjective {
 }
 
 export interface CombatEncounterData {
+  /** GM-authored fact: sapient, nonparticipating, nonassisting spectators observe the encounter. */
+  hasSpectators?: boolean;
   id: string;
   title: string;
   /** GM's per-creature Weak/Elite choices (GM Core), keyed by enemy id. Unset creatures use the session subtier. */
@@ -546,79 +551,6 @@ export interface CombatEncounterData {
   }>;
 }
 
-export interface CombatLogEntry {
-  id: string;
-  round: number;
-  actorName: string;
-  side: 'pc' | 'enemy' | 'ally' | 'system';
-  action: string;
-  detail: string;
-  degree?: DegreeOfSuccess;
-  rollSummary?: string;
-  isSecret?: boolean;
-  /** Behind-the-screen detail (raw roll, DC, true outcome). Shown only in DM Mode. */
-  gmDetail?: string;
-}
-
-export interface FloatingText {
-  id: string;
-  x: number;
-  y: number;
-  text: string;
-  tone: 'hit' | 'crit' | 'miss' | 'heal' | 'condition' | 'info';
-}
-
-export interface DefensiveReactionChoice {
-  type:'shield_block'|'magic_shield_block'|'champions_reaction'|'phase_familiar';
-  reactorId:string;
-  label:string;
-}
-
-export interface PendingReaction {
-  choices?:DefensiveReactionChoice[];
-  /** Resume a paused attack before any d20 roll or action expenditure. */
-  onDecision?:(accept:boolean)=>void;
-  type: 'reactive_strike' | 'shield_block' | 'magic_shield_block' | 'nimble_dodge' | 'champions_reaction' | 'counter_performance' | 'phase_familiar';
-  reactorId: string;
-  triggerActorId: string;
-  allyProtectedId?: string;
-  triggerActionLabel: string;
-  incomingDamage?: number;
-  damagePackets?: DamagePacket[];
-  persistentOnHit?: DamageComponent[];
-  /** Exact persistent damage applications awaiting post-damage recovery. */
-  persistentRecovery?: readonly ConditionInstance[];
-  /** Landing consequences belong to the settled damage, not preview. */
-  fallingDamage?: boolean;
-  damageType?: string;
-  attackTotal?: number;
-  targetAC?: number;
-  isCrit?: boolean;
-  diceCount?: number;
-  degree?: DegreeOfSuccess;
-  attackSummary?: string;
-  /** Precision part of incomingDamage (ignored by precision-immune targets). */
-  precisionDamage?: number;
-  magicalDamage?: boolean;
-  /** Original damage source context, retained through a defensive prompt. */
-  phaseFamiliarDamage?: boolean;
-  nonlethalDamage?: boolean;
-  /** Explicitly confirmed critical attack, not critical save failure. */
-  criticalAttack?: boolean;
-}
-
-export interface PendingHeroReroll {
-  luckOptions?: {name:import('../../lib/ancestryReactions').AncestryLuckName;onUse:()=>void}[];
-  heroAvailable?: boolean;
-  pcId: string;
-  pcName: string;
-  label: string;
-  previousTotal: number;
-  previousNat: number;
-  dc: number;
-  onReroll: () => void;
-  /** Called when the player keeps the first roll (deferred checks resolve only after this choice). */
-  onKeep?: () => void;
-}
+export type {CombatLogEntry,FloatingText,DefensiveReactionChoice,PendingReaction,PendingHeroReroll} from './combatPresentation';
 
 export interface DiehardAcquisition {characterId:string;featId:string;slotLabel:string}

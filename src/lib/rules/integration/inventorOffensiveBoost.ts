@@ -27,11 +27,11 @@ export function offensiveBoostDailyWeapons(pc:CharacterSheet){
  return availableEncounterWeapons(pc).filter(w=>!w.isRanged&&w.weaponCategory!=='unarmed'&&!w.traits.some(t=>t.toLowerCase()==='unarmed'));
 }
 export function offensiveBoostRider(attacker:Combatant,weapon:WeaponAttack,state:readonly Combatant[]):RuleElement|undefined{
- if(attacker.side!=='pc'||attacker.defeated||attacker.currentHp<=0||attacker.weapons.filter(w=>w.id===weapon.id).length!==1)return;
+ if(attacker.side!=='pc'||attacker.defeated||attacker.currentHp<=0)return;
  const owner=isPrototypeConstruct(attacker)?state.find(a=>isOwnedConstructInnovation(state,a,attacker)):attacker;
  if(!owner)return;
  const type=acquiredOffensiveBoost(owner);
- if(!type)return;
+ if(!type||attacker.weapons?.filter(w=>w.id===weapon.id).length!==1)return;
  const eligible=owner.id!==attacker.id?reviewedConstructWeapon(attacker,weapon):
    wieldedInnovation(owner)?.id===weapon.id||!!wornArmorInnovationId(owner)&&!weapon.isRanged&&
     (weapon.weaponCategory==='unarmed'||weapon.traits.some(t=>t.toLowerCase()==='unarmed')||owner.daily?.inventorBoostWeaponId===weapon.id);

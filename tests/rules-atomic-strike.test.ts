@@ -79,3 +79,5 @@ import './rules-atomic-strike.additional-low-rank-spells.cases';
 import './rules-atomic-strike.sensory-spell-immunity.cases';
 
 import './rules-atomic-strike.chilling-spray.cases';
+import './rules-atomic-strike.commoner-mob.cases';
+import './rules-atomic-strike.kobold-scamper.cases';

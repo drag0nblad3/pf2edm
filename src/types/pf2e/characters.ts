@@ -124,6 +124,7 @@ export interface ImportedFeat {
 
 export interface ConsumableItem {
   /** Fixed at creation; exact source and physical dose identity survive transfers/saves. */
+  mutagenEnergyChoice?: import('../../lib/rules/integration/energyMutagenProfiles').EnergyChoice;
   mutagenSkillChoice?: import('../../lib/rules/integration/temporaryMutagenSkills').TemporaryMutagenSkillChoice;
   /** Exact published spell and fixed rank inscribed on an owned scroll. */
   scrollSpell?: { sourceId: string; name: string; rank: number };
@@ -270,6 +271,8 @@ export interface CompanionProfile {
   baseStats?: { speedFt: number; vision: VisionType; hpBonus: number };
   portraitColor: string;
   portraitUrl?: string;
+  /** Explicit gallery choice, even when it matches the original automatic art. */
+  companionSpriteOverride?: boolean;
   tokenArtRequest?: TokenArtRequest;
 }
 
