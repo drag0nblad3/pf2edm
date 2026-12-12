@@ -1,3 +1,5 @@
+import {spiritCompanionBlessed,spiritCompanionRequest} from '../lib/rules/integration/spiritCompanion';
+import {ownedArchetypeGrant} from '../lib/rules/imports/archetypeGrants';
 import {TURRET_ACTION,turretEligible,turretActive} from '../lib/rules/integration/constructCompanion';
 import {packSeekRequest} from '../lib/rules/integration/packAnimalSeek';
 import {constructTremorsenseRange} from '../lib/rules/integration/impreciseGroundSense';
@@ -82,6 +84,14 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                         {comp.isSummoned ? 'Sustain' : 'Command'} {comp.name.split(' ')[0]}
                       </button>
                     ))}
+                  {ownedArchetypeGrant(turnOwner,'spiritCompanion')&&linkedCompanions.filter(comp=>comp.companionKind==='animal_companion'&&!comp.defeated).map(comp=>{
+                    const geometry=boardStrikeGeometry();
+                    const active=spiritCompanionBlessed(combatants,comp);
+                    const preview=geometry.strike&&previewBasicAction(combatantSnapshot,spiritCompanionRequest('preview:spirit-companion:'+comp.id,turnOwner.id,comp.id),geometry);
+                    return <button key={'spirit-'+comp.id} type="button" disabled={active||!preview||preview.route!=='resolver'||!preview.result.allowed}
+                      onClick={()=>dispatchBoardTransaction(spiritCompanionRequest('board:spirit-companion:'+(++pilotSequence.current),turnOwner.id,comp.id),boardStrikeGeometry())}
+                      className="px-2 py-1 rounded border border-[#E5B85C]/40 text-[#E5B85C] text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">{active?'Spirit blessing active':'Sustain Spirit Companion (1◆)'}</button>;
+                  })}
                   {linkedCompanions.filter(comp=>comp.constructAdvanced&&!comp.commandedThisTurn&&!comp.matureFreeActionUsed).map(comp=>{
                     const geometry=boardStrikeGeometry();
                     const preview=geometry.strike&&previewBasicAction(combatantSnapshot,autonomousConstructRequest('preview:autonomous:'+comp.id,turnOwner.id,comp.id),geometry);

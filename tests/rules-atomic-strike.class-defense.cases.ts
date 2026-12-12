@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {spiritCompanionRequest,spiritCompanionBlessed} from '../src/lib/rules/integration/spiritCompanion';
 import {classifyImportedFeat,resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
 import {hero,defensiveGeometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
@@ -252,4 +253,33 @@ import './archetype-paired-actions.cases';
  const monkWeapon={...fist,weaponCategory:'simple' as const,group:'club' as const,traits:['Monk']};
  assert.equal(option({...student,weapons:[monkWeapon]}),false);
  assert.equal(option({...student,weapons:[monkWeapon],feats:[root,perfect,weaponry]}),true);
+}
+
+ // A Spirit Companion blessing consumes the master's Sustain, not the
+ // minion's actions, and expires only on the next master start.
+{
+ const owner:Combatant={...hero,level:4,feats:[classifyImportedFeat('Rivethun Involutionist Dedication','Archetype',2),classifyImportedFeat('Spirit Companion','Archetype',4)]};
+ const animal:Combatant={...hero,id:'spirit-pet',name:'Animal',x:1,y:1,masterCombatantId:owner.id,companionKind:'animal_companion',actionsRemaining:2,reactionAvailable:false,weapons:[bladeFixture]};
+ const foe={...attackerFixture,x:2,y:1,ac:10};
+ const request=spiritCompanionRequest('bless-pet',owner.id,animal.id);
+ const geom={...turnFixture,strike:{...turnFixture.strike,defensiveWindows:true,outcomeWindows:true}};
+ const init=initialCombatantSnapshot([owner,animal,foe]);
+ const bless=dispatchCombatAction(init,request,0,geom,{next:()=>.9});
+ assert.ok(bless.route.route==='resolver'&&bless.route.result.status==='completed',JSON.stringify(bless.route));
+ assert.equal(bless.snapshot.state[0].actionsRemaining,2);
+ assert.equal(bless.snapshot.state[1].actionsRemaining,2);
+ assert.equal(spiritCompanionBlessed(bless.snapshot.state,bless.snapshot.state[1]),true);
+ const attack=dispatchCombatAction(bless.snapshot,strikeRequest('spirit-pet-strike',animal.id,foe.id,bladeFixture.id),bless.snapshot.revision,geom,{next:()=>.9});
+ assert.ok(attack.route.route==='resolver'&&attack.route.result.status==='completed',JSON.stringify(attack.route));
+ const packets=attack.snapshot.receipts.at(-1)?.events.find(e=>e.type==='damage.before')?.data.packets as {type:string}[];
+ assert.ok(packets?.length&&packets.every(p=>p.type==='spirit'));
+ assert.equal(attack.snapshot.state[1].weapons[0].damageType,bladeFixture.damageType);
+ const afterOther=bless.snapshot.state.map(a=>advanceCombatOwnedEffects(a,{kind:'turn',actorId:foe.id,boundary:'start'}));
+ assert.ok(spiritCompanionBlessed(afterOther,afterOther[1]));
+ const expired=afterOther.map(a=>advanceCombatOwnedEffects(a,{kind:'turn',actorId:owner.id,boundary:'start'}));
+ assert.equal(spiritCompanionBlessed(expired,expired[1]),false);
+ const far=initialCombatantSnapshot([owner,{...animal,x:20},foe]);
+ assert.equal(dispatchCombatAction(far,request,0,geom,{next:()=>.9}).snapshot.revision,0);
+ const orphan=initialCombatantSnapshot([{...owner,feats:[]},animal,foe]);
+ assert.equal(dispatchCombatAction(orphan,request,0,geom,{next:()=>.9}).snapshot.revision,0);
 }

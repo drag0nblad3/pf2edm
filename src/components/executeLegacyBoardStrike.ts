@@ -21,6 +21,7 @@ import {strikeDamageSource, shadowStrikeLight} from '../lib/rules/integration/st
 import { strikeRequest } from '../lib/rules/integration/basicCombatActions';
 import { strikePilotIssues } from '../lib/rules/integration/atomicStrike';
 import { validateStrike, rollStrikeCheck } from '../lib/rules/integration/strikeCheck';
+import {spiritCompanionBlessed} from '../lib/rules/integration/spiritCompanion';
 import { planStrikeDamage } from '../lib/rules/integration/strikeDamage';
 import {consumeSuccessfulStrikeRiders} from '../lib/rules/imports/strikeDamageRiders';
 import {consumeFeintAttackEffects,consumeOverextendingFeint} from '../lib/rules/integration/feintAttackEffects';
@@ -114,6 +115,7 @@ export function executeLegacyBoardStrike(ports:Ports,
         return dispatchBoardTransaction(strikeRequest('board:strike:'+(++pilotSequence.current),attacker.id,target.id,weapon.id,options?.nonlethal),geometry);
       }
     }
+    if(spiritCompanionBlessed(storedCombatants,attacker)){pushLog({actorName:attacker.name,side:attacker.side,action:'Strike unavailable',detail:'Spirit Companion blessing requires native Strike settlement.'});return false;}
     if(isPrototypeConstruct(attacker)){pushLog({actorName:attacker.name,side:attacker.side,action:'Strike unavailable',detail:'Construct Strike requires native settlement.'});return false;}
     if(boardStrikeGeometry(true).strike?.regeneration?.grants.length){pushLog({actorName:attacker.name,side:attacker.side,action:'Strike unavailable',detail:'Legacy Strike is disabled in a native regeneration encounter.'});return false;}
     if(isReviewedThrownWeaponId(weapon.id)||weapon.id===GUARD_CROSSBOW_ID||attacker.side==='enemy'&&isPublishedReloadWeaponId(weapon.id))return false;
