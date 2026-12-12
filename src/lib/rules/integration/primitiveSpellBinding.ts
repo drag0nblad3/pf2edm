@@ -141,7 +141,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   const actor=state.find(a=>a.id===recipient),caster=state.find(a=>a.id===origin);
   // Physiology facts gate vitality spells and reviewed living-only areas.
   if(!(profile.vitality||profile.area)||!actor||!caster||!eligible(state,origin,recipient))return;
-  return {context:{actorId:origin,targetIds:[recipient],actionId,source,traits:{},options:[],facts:{'composition:recipient-id':recipient,'composition:recipient-living':isLiving(actor),'composition:recipient-undead':receivesVoidHealing(actor),'composition:recipient-willing':actor.side===caster.side}},selectors:[],knownOptions:[],completeTraits:[]};
+  return {context:{actorId:origin,targetIds:[recipient],actionId,source,traits:{},options:[],facts:{'composition:recipient-id':recipient,'composition:recipient-living':isLiving(actor),'composition:recipient-undead':receivesVoidHealing(actor),...(Array.isArray(actor.traits)?{'composition:recipient-undead-trait':actor.traits.some(t=>t.toLowerCase()==='undead')}:{}),'composition:recipient-willing':actor.side===caster.side}},selectors:[],knownOptions:[],completeTraits:[]};
  });
  const movement=nativePrimitiveForcedMovement(lookup,eligible,g,!!profile.area);
  const temporaryHp=nativePrimitiveTemporaryHp(lookup,eligible);
