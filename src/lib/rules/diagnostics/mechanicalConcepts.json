@@ -1941,5 +1941,20 @@
     "integrationEvidence": [
       "src/data/compendium/primitive-spell-actions.json: Needle Darts critical bleed equal to spell rank"
     ]
+  },
+  {
+    "id": "effect.next-attack-fortune",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveNextAttackFortune.ts",
+      "symbol": "nativePrimitiveNextAttackFortune"
+    },
+    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/primitiveSpellBinding.ts: registered as effect.next-attack-fortune on the primitive native registry",
+      "scripts/primitive-spell-grouped.mjs: nextAttackFortuneProgramRow compiles Sure Strike from its published text",
+      "src/lib/rules/integration/nativePrimitiveSpellAttack.ts: spell attack rolls twice, ignores circumstance penalties, offers no Hero Point reroll and consumes the grant",
+      "src/lib/rules/integration/strikeCheck.ts + strikeChanges.ts: Strike fortune, flat-check bypass and consumption"
+    ]
   }
 ]
