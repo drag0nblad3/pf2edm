@@ -10,6 +10,7 @@ import {ownedMaximumHpBonus} from './rules/imports/ownedVitalityRuntime';
 import {buildNativeSpellcasting} from './buildNativeSpellcasting';
 import {buildNativeCompanions} from './buildNativeCompanions';
 import {beastkinJaws} from './rules/integration/beastkinShape';
+import {iruxiClawUpgrade} from './ancestryAcquisition';
 import { resolveVersatileChoices } from './versatileHeritageChoices';
 import {versatileActorTraits} from '../data/characterBuilder/versatileHeritages';
 import { archiveHeritageSize, archiveHeritageLandSpeed } from '../data/characterBuilder/ancestryArchive';
@@ -446,6 +447,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   weapons.push(...heritageNaturalWeapons(anc.name,heritage.name,lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief));
 
   const versatile=resolveVersatileChoices(heritage.name,feats,draft.versatileChoices);
+  if(iruxiClawUpgrade(feats,lvl,anc.name.toLowerCase(),versatile.choices.iruxiArmaments)){
+    const claw=weapons.find(w=>w.id==='ancestry-heritage-NfkxFWUeG6g41e8w');
+    if(claw){claw.damageDie=6;claw.traits=[...new Set([...claw.traits,'versatile p'])];}
+  }
   if(heritage.name==='Beastkin'&&versatile.choices.inherentAnimal)weapons.push(beastkinJaws(lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief));
   weapons.push(...ancestryFeatWeapons(feats,lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief,anc.name,heritage.name,versatile.choices));
 
