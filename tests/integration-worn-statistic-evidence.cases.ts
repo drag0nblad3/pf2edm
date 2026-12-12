@@ -5,7 +5,7 @@ import {setWornItemRule,activeWornItems} from '../src/lib/rules/imports/wornItem
 import catalog from '../src/data/compendium/runtime-worn-item-rules.json';
 type Evidence={id:string;compiled:string[];runtimeBound:string[];executable:string[]};
 type Scope={id:string;scope:string;test:string;sourceFile:string;ruleIds?:string[];variants?:number[]};
-const check=(actor:Combatant,selector:string,extra:Parameters<typeof resolveCombatSkillCheck>[2]=[],action?:string,auditory=false)=>selector==='perception'?resolveCombatPerceptionCheck(actor,{hearingBased:auditory},extra):resolveCombatSkillCheck(actor,selector as SkillKey,extra,undefined,action);
+const check=(actor:Combatant,selector:string,extra:Parameters<typeof resolveCombatSkillCheck>[2]=[],action?:string,auditory=false,visual=false)=>selector==='perception'?resolveCombatPerceptionCheck(actor,{hearingBased:auditory,requiresVision:visual},extra):resolveCombatSkillCheck(actor,selector as SkillKey,extra,undefined,action);
 const subtotal=(mods:readonly {type:string;value:number}[])=>[...new Set(mods.map(m=>m.type))].reduce((sum,type)=>{const v=mods.filter(m=>m.type===type).map(m=>m.value);return sum+Math.max(0,...v)+Math.min(0,...v);},0);
 export function verifyWornStatisticEvidence(base:CharacterSheet,spawn:(pc:CharacterSheet)=>Combatant,sources:ReadonlyMap<string,any>,evidence:Map<string,Evidence>,scopedChecks:Scope[]){
 const testedSources=new Set<string>();
@@ -28,26 +28,27 @@ for(const item of catalog.records){
  for(const selector of new Set(item.modifiers.map(m=>m.selector))){
   selectors++;
   const mods=item.modifiers.filter(m=>m.selector===selector);
-  const rows=mods as {index:number;selector:string;value:number;type?:'item'|'status'|'circumstance';actions?:string[];auditory?:boolean}[];
+  const rows=mods as {index:number;selector:string;value:number;type?:'item'|'status'|'circumstance';actions?:string[];auditory?:boolean;visual?:boolean}[];
   const stat=selector==='perception'?base.perception:base.skills[selector as SkillKey]?.modifier;
   assert.equal(typeof stat,'number',item.id+' '+selector);
   const actions=[undefined,...new Set(rows.flatMap(m=>m.actions??[]))];
   const auditoryModes=rows.some(m=>m.auditory)?[false,true]:[false];
-  for(const action of actions)for(const auditory of auditoryModes){
-   const matching=rows.filter(m=>(!m.actions||!!action&&m.actions.includes(action))&&(!m.auditory||auditory));
+  const visualModes=rows.some(m=>m.visual)?[false,true]:[false];
+  for(const action of actions)for(const auditory of auditoryModes)for(const visual of visualModes){
+   const matching=rows.filter(m=>(!m.actions||!!action&&m.actions.includes(action))&&(!m.auditory||auditory)&&(!m.visual||visual));
    const candidates=matching.map(m=>({type:m.type??'item',value:m.value}));
-   const result=check(actor,selector,[],action,auditory);
+   const result=check(actor,selector,[],action,auditory,visual);
    assert.equal(result.total,stat!+subtotal(candidates),item.id+' '+selector+' '+action+' '+auditory);
    assert.equal(result.base,stat,item.id+' base provenance');
    const competitor={source:'fixture:stronger',type:'item' as const,value:Math.max(0,...matching.filter(m=>(m.type??'item')==='item').map(m=>m.value))+1};
-   const stronger=check(actor,selector,[competitor],action,auditory);
+   const stronger=check(actor,selector,[competitor],action,auditory,visual);
    assert.equal(stronger.total,stat!+subtotal([...candidates,competitor]),item.id+' typed stacking');
    for(const m of rows){
     const id=item.id+'/rule:'+m.index;
     assert.equal(result.trace.filter(t=>t.modifier.source===id&&t.modifier.type===(m.type??'item')&&t.modifier.value===m.value).length,matching.includes(m)?1:0,id);
    }
    for(const other of [unowned,inactive,unknown,...(uninvested?[uninvested]:[])]){
-    const rejected=check(other,selector,[],action,auditory);
+    const rejected=check(other,selector,[],action,auditory,visual);
     assert.equal(rejected.total,stat,item.id+' inactive/unknown');
     assert.ok(!rejected.trace.some(t=>t.modifier.source.startsWith(item.id+'/rule:')),item.id);
    }
@@ -63,8 +64,22 @@ for(const item of catalog.records){
    if(m.actions){
     const names=published.flatMap((p:string|{or:string[]})=>typeof p==='string'?[p]:p.or);
     const aliases:Record<string,string>={acting:'perform:acting',orating:'perform:orating','performing-comedy':'perform:comedy',singing:'perform:singing'};
-    assert.deepEqual([...m.actions].sort(),names.map((n:string)=>n.startsWith('action:')?n.slice(7):aliases[n]).sort(),id+' contextual action source');
+    const sourceActions=names.map((n:string)=>n.startsWith('action:')?n.slice(7):aliases[n]).sort();
+    // The published multi-selector rule covers different actions on each skill.
+    const selectorActions:Record<string,string[]>={acrobatics:['balance'],athletics:['high-jump','long-jump']};
+    let expected=sourceActions;
+    if(id==='equipment:0T7JuFupBTfDBiHv/rule:0'){
+     assert.deepEqual(sourceActions,['balance','high-jump','long-jump'],id);
+     expected=selectorActions[selector];
+    }else if(id==='equipment:XlmoKh60WMF9ou3J/rule:0'){
+     assert.deepEqual(sourceActions,['lie','sense-motive'],id);
+     // Sense Motive is an opponent check against the wearer's Deception DC,
+     // not a rolled Deception check by the wearer. This scope proves Lie only.
+     expected=['lie'];
+    }
+    assert.deepEqual([...m.actions].sort(),expected,id+' contextual action source');
    }else if(m.auditory)assert.deepEqual(published,['auditory'],id);
+   else if(m.visual){assert.ok(['visual','item:trait:visual'].includes(published[0])&&published.length===1,id+' visual scope');}
    else assert.deepEqual(published,[],id);
    ruleIds.add(id);
    const previous=evidence.get(id)??{id,compiled:['src/data/compendium/runtime-worn-item-rules.json#'+id],runtimeBound:[],executable:[]};
@@ -77,6 +92,11 @@ for(const item of catalog.records){
  for(const id of ruleIds){
   const index=Number(id.split('/rule:')[1]);
   const rawSelectors=[raw.system.rules[index].selector].flat().sort();
+  // Save selectors are verified by the separate native worn save evidence.
+  if(id==='equipment:YafmTpwzMsKiAg5b/rule:0'){
+   assert.deepEqual(rawSelectors,['perception','saving-throw'],id);
+   rawSelectors.splice(rawSelectors.indexOf('saving-throw'),1);
+  }
   const catalogSelectors=item.modifiers.filter(m=>m.index===index).map(m=>m.selector).sort();
   assert.deepEqual(catalogSelectors,rawSelectors,id);
  }
