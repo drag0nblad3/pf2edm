@@ -12,6 +12,7 @@ import {scopedClassModifiers,crashWeaponModifiers} from '../imports/scopedClassR
 import {armorSkillCandidates,armorSaveCandidates} from '../../armorCheckRules';
 import {weaponParryAC} from '../traits/weaponParry';
 import type {CompiledEffectClockContext} from '../effects/compiledEffects';
+import {classFeatSaveModifiers} from './classFeatPassives';
 import {isOffGuardAgainst,creatureCoverBonus} from './defensiveGeometry';
 export {isOffGuardAgainst,creatureCoverBonus,isFlankedBy,surpriseAttackApplies,callowMayOffGuard} from './defensiveGeometry';
 import { heldImplementBonus } from '../integration/thaumaturge';
@@ -287,6 +288,7 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
  const owned=effectTraits===undefined?{candidates:[],issues:[]}:inheritedEffectSaveModifiers(c,save,effectTraits);
  const resolved=stackModifiers([
    ...owned.candidates,
+   ...classFeatSaveModifiers(c,effectTraits,originTraits),
    ...worn.candidates,
    ...scopedClassModifiers(c,save,{originTraits}),
    ...combatConditionCandidates(c,save,undefined,undefined,effectTraits),

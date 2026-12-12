@@ -40,7 +40,7 @@ export function buildNativeCompanions({draft,cls,lvl,feats,order,exploration,ac,
     const familiar=createFamiliar(lvl,ac,draft.companionName||'Flask');
     companions.push({...familiar,subtype:'Alchemical',specialAbilities:[...(familiar.specialAbilities??[]),'Construct']});
   }else if(['Wizard','Magus','Sorcerer','Thaumaturge'].includes(cls.name)&&feats.some(f=>
-    f.publishedFeatSourceId==='feats:bcxIg7wi8ZAhvhOD'&&f.name==='Familiar'&&f.level>=1&&f.level<=lvl&&!!f.slot&&
+    (!f.publishedFeatSourceId||f.publishedFeatSourceId==='feats:bcxIg7wi8ZAhvhOD')&&f.name.trim().toLowerCase()==='familiar'&&f.level>=1&&f.level<=lvl&&!!f.slot&&
     (f.category==='Class'||f.category==='Feature'&&f.slot==='Thesis grant'))){
     // Shared level-1 Familiar feat (Player Core): acquisition, not the optional
     // companion form, authorizes the same native familiar for all four classes.

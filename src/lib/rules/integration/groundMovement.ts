@@ -17,7 +17,7 @@ import { computeReachableCells, getTileElevationFt, tileKey, hasCondition } from
 import {springTrapActive} from './gunslingerInitiativeDeeds';
 import { reactiveStrikeCandidates, movementSuppressesReactions } from './legacyReactiveStrike';
 import {canUseSwim} from '../combat/waterMovement';
-import { reviewedHorizontalFlightCells } from '../combat/reachability';
+import { reviewedHorizontalFlightCells,movementAllowanceFt } from '../combat/reachability';
 export type GroundMoveMode='step'|'stride'|'crawl';
 export type BoardMoveMode=GroundMoveMode|'fly'|'swim'|'tumble'|'climb'|'sneak'|'leap'|'quick_jump'|'long_jump';
 /** Only ordinary ground modes may use the transitional board fallback. */
@@ -79,7 +79,7 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
     const issue=movementConsequenceIssue(actor,cell.path,tileMap,geometry.movementConsequences,state,geometry.strike?.regeneration);
     if(issue)return {route:'rejected',reason:issue};
   }
-  const suppressReactions=movementSuppressesReactions(actor,mode,cell.cost)||springTrapActive(actor,geometry.strike?.turnOwnerId,geometry.strike?.round);
+  const suppressReactions=movementSuppressesReactions(actor,mode,cell.cost,movementAllowanceFt(actor,state,'stride'))||springTrapActive(actor,geometry.strike?.turnOwnerId,geometry.strike?.round);
   if(!suppressReactions){
     for(const key of jumping?cell.path.slice(0,1):cell.path.slice(0,-1)){
       const [px,py]=key.split(',').map(Number);
