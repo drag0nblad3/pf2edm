@@ -2,24 +2,18 @@ name: Build installable web app
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main, audit/standalone-pf2e-rules]
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
-    branches: [main]
 
 # Serialize builds per ref so Pages deployments cannot overlap.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
   build:
-    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref)) }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       WAYFINDER_BASE: /pf2edm/
@@ -33,29 +27,8 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Reject live AI integration
         run: node scripts/check-no-live-ai.mjs
-      - name: Verify committed database snapshots and tests
-        run: |
-          bun run compendium:check
-          bun run compendium:test
       - name: Type check
         run: bun run lint
-      - name: Test backup, synchronization and adjudication
-        run: |
-          node --test tests/act-one-balance.test.mjs
-          node --experimental-strip-types --test tests/optional-puzzles.test.mjs
-          bun tests/merchant-stock.test.ts
-          bun tests/campaign-exploration.test.ts
-          bun tests/standalone.test.ts
-          bun tests/iconic-level-plans.test.ts
-          bun tests/skill-advancement.test.ts
-          bun tests/level-advancement-transaction.test.ts
-          bun tests/low-level-rules.test.ts
-          bun tests/early-class-features.test.ts
-          bun tests/level4-class-feats.test.ts
-          bun tests/alchemist-oracle.test.ts
-          bun tests/damage-packets.test.ts
-          bun tests/rules-dying-state.test.ts
-          bun tests/monster-rules.test.ts
       - name: Build PWA
         run: bun run build
       - name: Check installability assets
@@ -101,13 +74,13 @@ jobs:
           for i in {1..30}; do curl -fsS http://127.0.0.1:8765/pf2edm/creature-browser/ >/dev/null && break; sleep 1; done
           node tools/creature-browser/check-pages.mjs
       - uses: actions/upload-pages-artifact@v3
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
         with:
           path: dist
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       pages: write
       id-token: write

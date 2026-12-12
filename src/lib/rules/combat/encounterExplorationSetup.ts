@@ -1,0 +1,58 @@
+import type {CharacterSheet,Combatant} from '../../../types/pf2e';
+import {ownsScoutDedication} from '../imports/archetypeGrants';
+import {hasImprovedScout} from '../imports/runtimeModifiers';
+import {explicitlyDowned} from './encounterPartyFacts';
+import {addOrUpdateCondition} from './conditionState';
+import {applyOracularWarning} from '../integration/oracleActions';
+type ExplorationLog={actorName:string;summary:string;detail:string};
+
+export function encounterScoutFacts(party:CharacterSheet[],explorationLogs:ExplorationLog[]){
+  // Scout grants the party a +1 circumstance initiative bonus.
+  const mobileParty=party.filter(p=>!explicitlyDowned(p));
+  const dedicationScouts=mobileParty.filter(p=>ownsScoutDedication(p)&&(p.explorationActivity==='Scout'||p.explorationActivity==='Avoid Notice'));
+  const scoutPc = dedicationScouts[0]??mobileParty.find((p) => p.explorationActivity === 'Scout');
+  const hasPartyScout = Boolean(scoutPc);
+  const improvedScoutIds = new Set(mobileParty.filter(p=>p.explorationActivity==='Scout'&&hasImprovedScout(p)).map(p=>p.id));
+  if (scoutPc) {
+    explorationLogs.push({
+      actorName: scoutPc.name,
+      summary: dedicationScouts.length?'Exploration · Scout Dedication (+2 Party Initiative)':improvedScoutIds.size ? 'Exploration · Scout (Eye of Ozem)' : 'Exploration · Scout (+1 Party Initiative)',
+      detail: dedicationScouts.length?'Scout Dedication grants a +2 circumstance bonus to party initiative; Avoid Notice may continue alongside scouting.':improvedScoutIds.size ? 'Scouting grants +1 circumstance to initiative, or +2 to allies of an Eye of Ozem scout.' : `${scoutPc.name} scouts ahead, granting every Pathfinder ally a +1 circumstance bonus to Initiative.`,
+    });
+  }
+
+  // Find best expert ally for Follow the Expert (prefers Avoid Notice Stealth expert, else highest Perception)
+  const avoidNoticeExpert = [...mobileParty]
+    .filter((p) => p.explorationActivity === 'Avoid Notice' && (p.skills?.stealth?.profRank ?? 0) >= 4)
+    .sort((a, b) => (b.skills?.stealth?.modifier ?? 0) - (a.skills?.stealth?.modifier ?? 0))[0];
+
+  return {mobileParty,dedicationScouts,hasPartyScout,improvedScoutIds,avoidNoticeExpert};
+}
+
+export function applyRepeatSpellPartyBuffs(combatants:Combatant[],repeatSpellPartyBuffs:readonly {name:'Courageous'|'Blessed';casterName:string}[]){
+  if (repeatSpellPartyBuffs.length > 0) {
+    combatants = combatants.map((c) => {
+      if (c.side !== 'pc') return c;
+      let nextConds = c.conditions;
+      for (const buff of repeatSpellPartyBuffs) {
+        nextConds = addOrUpdateCondition(nextConds, { name: buff.name, durationRounds: 1 });
+      }
+      return { ...c, conditions: nextConds };
+    });
+  }
+
+  return combatants;
+}
+
+export function applyEncounterOracularWarning(combatants:Combatant[],party:CharacterSheet[],explorationLogs:ExplorationLog[]){
+  // Oracular Warning: the oracle chose (at daily preparations) to warn allies whenever initiative is rolled.
+  for (const pc of party) {
+    if (!pc.daily?.oracularWarning) continue;
+    const warned = applyOracularWarning(combatants, `comb-pc-${pc.id}`);
+    if (!warned.ok) continue;
+    combatants = warned.state;
+    explorationLogs.push({ actorName: pc.name, summary: 'Oracular Warning (cursebound)', detail: warned.detail });
+  }
+
+  return combatants;
+}
