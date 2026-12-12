@@ -12,7 +12,7 @@ import {reserveChallengeCompletion} from '../src/lib/campaigns/challengeSettleme
 import {combatCompletionFlag} from '../src/lib/campaigns/sceneRoutes';
 import {hubLeadAvailable,hubSegmentsSpent} from '../src/lib/campaigns/hubProgress';
 import {commitCampaignLevelUp,reviewCampaignLevelUp} from '../src/lib/campaigns/campaignLevelUp';
-import type {ExplorationHotspot,SessionNode} from '../src/types/pf2e';
+import type {Combatant,ExplorationHotspot,SessionNode} from '../src/types/pf2e';
 import {bestChallengeActor,resolveChallengeCheck} from '../src/lib/campaigns/challengeChecks';
 import {infiltrationApproachCheck,rollChaseApproach} from '../src/lib/campaigns/infiltrationSkillChecks';
 import {initializeEncounterWithExploration} from '../src/lib/rules/combat/encounterInitialization';
@@ -59,7 +59,7 @@ import type {SavedSessionProgress} from '../src/lib/campaigns/sessionProgress';
    const geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[...(encounter.lightSources??[]),...initialized.extraLightSources],darknessZones:encounter.darknessZones??[],round:1,turnOwnerId:valeros.id,defensiveWindows:true,outcomeWindows:true}};
    let moved=0;
    for(let step=0;step<2;step++){
-    const actor=snapshot.state.find(a=>a.id===valeros.id)!;
+    const actor:Combatant=snapshot.state.find(a=>a.id===valeros.id)!;
     const distance=(x:number,y:number)=>getPf2eDistanceFt(x,y,target.x,target.y);
     const weapon=actor.weapons.find(w=>!w.isRanged&&strikePilotIssues(snapshot.state,actor.id,target.id,w.id,geometry.strike,'ordinary',1).length===0);
     if(weapon)break;
@@ -92,6 +92,7 @@ import type {SavedSessionProgress} from '../src/lib/campaigns/sessionProgress';
    assert.equal(strike.route.result.status,'completed');
    assert.equal(strike.snapshot.state.find(a=>a.id===actor.id)?.actionsRemaining,actor.actionsRemaining-1);
    assert.ok(strike.snapshot.state.find(a=>a.id===target.id)!.currentHp<target.currentHp,'Native Strike must damage the automaton');
+   console.log('Tutorial native action simulation: '+moved+' Strides, one Strike; automaton HP '+target.currentHp+' -> '+strike.snapshot.state.find(a=>a.id===target.id)!.currentHp);
   }
   // Both real Session 2 hazard search locations; the spear is disarmed using
   // the actual roster's owned toolkit and rank. No fabricated hero stats.
@@ -292,7 +293,7 @@ import type {SavedSessionProgress} from '../src/lib/campaigns/sessionProgress';
   assert.ok(debrief?.type==='debrief',session.id+' never reached debrief');
   assert.ok(actualChecks>0,session.id+' no real skill checks');
   const earned=ledger.reduce((sum,item)=>sum+item.xp,0);
-  const record=buildCompletedSessionRecord({campaign:active,session,party,visitedLeadIds:leads,noticedSeeds:[],totalEarnedXp:earned,lootFound:[],purchasedConsumablesByPc:{},consumablesUsedByPc:{},sessionFlags:flags,trialActiveMs:0,trialTimingPartial:false,xpLedger:ledger,visitedNodes:visited,adjudicationNotes:[],storyChoices:[],reflection:{id:'early-journey-fixture',question:'What happened?',reason:'fixture'},debrief});
+  const record=buildCompletedSessionRecord({campaign:active,session,party,visitedLeadIds:leads,noticedSeeds:[],totalEarnedXp:earned,lootFound:[],purchasedConsumablesByPc:{},consumablesUsedByPc:{},sessionFlags:flags,trialActiveMs:0,trialTimingPartial:false,xpLedger:ledger,visitedNodes:visited,adjudicationNotes:[],storyChoices:[],reflection:{id:'early-journey-fixture',question:'What happened?',reason:'fixture'}},debrief);
   assert.equal(sessionCompletionIssue(active,record),undefined);
   const gain={faction:debrief.factionAffected,amount:debrief.reputationAward};
   const hp=Object.fromEntries(party.map(pc=>[pc.id,pc.currentHp]));
