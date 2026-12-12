@@ -1,3 +1,4 @@
+import {CONSUME_THRALL} from './dailyOwnedResources';
 import {actionIssues} from './basicCombatActionIssues';
 export {shieldIssues,standIssues,parryIssues,twinParryIssues,conditionTransitionWeapon,actionIssues} from './basicCombatActionIssues';
 import {conditionTransitionWeapon} from './basicCombatActionIssues';
@@ -90,6 +91,7 @@ import { hasCondition, isShieldBroken } from '../../combatEngine';
 import type { RuleIssue, RuleSource, StateChange } from '../core/contracts';
 import type { RuleSnapshot } from '../core/transactions';
 import { combatActionRestrictions } from './combatConditionProjection';
+import {SCUTTLE_STEP,applyScuttleChange} from './publishedScuttle';
 import {skillFreeActionAvailable} from '../combat/skillActionContributions';
 import { registry, KIP_UP, kipUpSource, DEVOTED_GUARDIAN, devotedGuardianReady, RAISE_SHIELD, STAND, source, DUELING_PARRY, parrySource, TWIN_PARRY, twinParrySource, standSource } from './basicCombatRegistry';
 
@@ -122,7 +124,6 @@ export function payment(state: readonly Combatant[], actor: Combatant,actionId:s
   return paid&&owner?{ownerId:owner.id,regular:owner.actionsRemaining-paid.regularCost,tandem:paid.useTandem,quickened:paid.useQuickened}:null;
 }
 import {reconcileCombatMutation} from './combatMutationReconciliation';
-import {CONSUME_THRALL} from './dailyOwnedResources';
 export {reconcileCombatMutation} from './combatMutationReconciliation';
 export function mutate(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap,board:import('../../../types/pf2e').CombatEncounterData|undefined=geometry?.encounter): Combatant[] {
   const next=reconcileCombatMutation(state,mutateRaw(state,change,regeneration,geometry,tiles,board),geometry?.nowSeconds);
@@ -199,6 +200,10 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type.startsWith('strike.')||change.type===FORCED_STEP_EFFECT)return applyStrikeChange(state,change,regeneration,geometry?.encounter.id,geometry);
   if(change.type==='movement.entry-damage')return applyMovementEntryDamage(state,change,regeneration,tiles,board);
   if(change.type==='movement.reveal'||change.type==='movement.skill-result'||change.type==='movement.sneak'||change.type==='movement.landing-prone')return applySpecialMovementChange(state,change);
+  if(change.type===SCUTTLE_STEP){
+    if(!board||!tiles)throw Error('Missing reaction Step geometry');
+    return applyScuttleChange(state,change,{encounter:board,tileMap:tiles});
+  }
   if(change.type==='ground.move'){
     const actor=actorFor(state,change.entityId)!;
     const {x,y,zFt}=change.data;
