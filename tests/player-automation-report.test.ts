@@ -127,3 +127,13 @@ assert.equal(partialDelta.baseUniqueSources,1);assert.equal(partialDelta.unionUn
 import {readDniSourceIds,isExcludedBinding} from '../scripts/implementation-runtime-catalogs.mjs';
 const excludedIds=readDniSourceIds(()=>JSON.stringify({entries:[{id:'feats:x',status:'DNI'},{id:'creature:parent#child',status:'DNI'},{id:'creature:other',status:'DNI'},{id:'feats:keep',status:'review'}]}));
 assert.ok(isExcludedBinding('feats:x',excludedIds));assert.ok(isExcludedBinding('creature:parent/item:child',excludedIds));assert.ok(!isExcludedBinding('creature:parent',excludedIds));assert.ok(isExcludedBinding('creature:other/item:child',excludedIds));assert.ok(!isExcludedBinding('feats:keep',excludedIds));
+
+import {characterImplementationBindings} from '../scripts/implementation-character-bindings';
+const characterBindings=characterImplementationBindings([]);
+assert.ok(characterBindings.some(b=>b.sourceId==='feats:EMHqmGu7ySkMrSoI'&&b.route==='acquisition:skill-training:diplomacy'));
+assert.ok(characterBindings.some(b=>b.sourceId==='class-features:YMKxN56w617BYwu4'&&b.route==='acquisition:class-skill-floor:crafting'));
+assert.ok(characterBindings.some(b=>b.sourceId==='feats:WVU0c8rgcpGSRqSi'&&b.route.startsWith('acquisition:dedication:')));
+const overlap=summarizeImplementation([{...boundRow,status:'partial'},{...boundRow,id:'b',archiveSource:{id:'feats:b',revision:'rev',digest:'hash'}}],[bind]);
+const overlapGroup=overlap.groups.find(g=>g.group==='Playable / skill')!;
+assert.equal(overlapGroup.anyEvidence,1);assert.equal(overlapGroup.previouslyCredited,1);assert.equal(overlapGroup.newlyDiscovered,0);
+assert.equal(skillGroup.anyEvidence,1);assert.equal(skillGroup.newlyDiscovered,1);
