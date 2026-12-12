@@ -1,4 +1,4 @@
-import {classFeatHazardSearch,classFeatRecallModifiers} from '../src/lib/rules/combat/classFeatPassives';
+import {classFeatHazardSearch,classFeatRecallModifiers,classFeatTrapDisableRank} from '../src/lib/rules/combat/classFeatPassives';
 import {classFeatSkillGrantRecords,classFeatSkillRankFloors} from '../src/lib/classFeatSkillGrants';
 import {classFeatSpellAttackDefense,classFeatOpposedAttackDegree} from '../src/lib/rules/combat/classFeatPassives';
 import {swimCheckDegree} from '../src/lib/rules/combat/skillActionContributions';
@@ -73,6 +73,17 @@ assert.ok(!noCompanion.focusSpells.some(s=>['Heal Companion','Magic Hide'].inclu
 // Campaign-owned class passives accept old sheets without source stamps.
 const passiveOwner=(className:string,name:string,level:number,extra:Partial<Combatant>={})=>({...magusC,className,level,side:'pc',masterCombatantId:undefined,feats:[{id:'campaign:'+name,name,level,category:'Class'}],conditions:[],...extra} as Combatant);
 // Low-level movement feat clauses use the same preview, resolution and typed AC paths.
+// Trap Finder uses source hazard traits and the actual Thievery rank.
+const trapDefender=passiveOwner('Rogue','Trap Finder',1,{skillRanks:{thievery:2}});
+const masterTrapDefender={...trapDefender,level:7,skillRanks:{thievery:6 as const}};
+assert.equal(classFeatSaveModifiers(trapDefender,['fire'],['trap'])[0]?.value,1);
+assert.equal(classFeatSaveModifiers(masterTrapDefender,['fire'],['trap'])[0]?.value,2);
+assert.deepEqual(classFeatSaveModifiers(trapDefender,['trap'],['haunt']),[]);
+assert.deepEqual(classFeatSaveModifiers({...trapDefender,feats:[]},['fire'],['trap']),[]);
+assert.equal(classFeatTrapDisableRank(masterTrapDefender,['trap'],6),8);
+assert.equal(classFeatTrapDisableRank(masterTrapDefender,['haunt'],6),6);
+assert.equal(classFeatTrapDisableRank(trapDefender,['trap'],2),2);
+assert.equal(classFeatTrapDisableRank({...masterTrapDefender,feats:[]},['trap'],6),6);
 const leaf=passiveOwner('Monk','Dancing Leaf',2,{speedFt:25});
 assert.equal(horizontalLeapDistance(leaf),horizontalLeapDistance({...leaf,feats:[]})+5);
 assert.equal(longJumpDistance(leaf,20,'success'),longJumpDistance({...leaf,feats:[]},20,'success')+5);
