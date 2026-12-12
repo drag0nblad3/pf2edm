@@ -26,6 +26,10 @@ on:
         description: Skip independent combats and skill probes
         default: false
         type: boolean
+      native_journey:
+        description: Require actual combat victories along the continuous journey
+        default: false
+        type: boolean
       strict:
         description: Fail the job if simulation reports blockers
         default: false
@@ -47,6 +51,7 @@ jobs:
           SIM_SEEDS: ${{ inputs.seeds }}
           SIM_ROUNDS: ${{ inputs.rounds }}
           SIM_ROUTE_ONLY: ${{ inputs.route_only }}
+          SIM_NATIVE_JOURNEY: ${{ inputs.native_journey }}
           SIM_STRICT: ${{ inputs.strict }}
         shell: bash
         run: |
@@ -54,6 +59,7 @@ jobs:
           args=(--from "$SIM_FROM" --seeds "$SIM_SEEDS" --rounds "$SIM_ROUNDS")
           if [[ -n "$SIM_THROUGH" ]]; then args+=(--through "$SIM_THROUGH"); fi
           if [[ "$SIM_ROUTE_ONLY" == true ]]; then args+=(--route-only); fi
+          if [[ "$SIM_NATIVE_JOURNEY" == true ]]; then args+=(--native-journey); fi
           if [[ "$SIM_STRICT" == true ]]; then args+=(--strict); fi
           bun run campaign:sim "${args[@]}" > campaign-simulation.json
       - name: Publish diagnostic report
