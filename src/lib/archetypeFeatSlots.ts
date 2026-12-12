@@ -1,6 +1,6 @@
 import { auditClassFeatSlots, type ClassFeatSelection } from './classFeatSlots';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
-import { canonicalFeatName, checkFeatEligibility, featKind, type CharacterFilterContext } from './rulesFilter';
+import { additionalArchetypeFeat, canonicalFeatName, checkFeatEligibility, featKind, type CharacterFilterContext } from './rulesFilter';
 
 export interface ArchetypeDraft extends ClassFeatSelection {
   freeArchetypeFeats?: readonly string[];
@@ -25,7 +25,8 @@ export function auditArchetypeSlots(draft: ArchetypeDraft, contextAt: (level: nu
   const reject = (name: string, route: ArchetypePick['route'], index: number, reason: string) =>
     blocked.push({ name, route, index, reasons: [reason] });
   for (const [index, name] of draft.selectedFeats.entries()) {
-    const feat = lookupCompendiumFeat(name);
+    const raw=lookupCompendiumFeat(name);
+    const feat=raw&&draft.className!=='Gunslinger'?additionalArchetypeFeat(raw):raw;
     if (!feat || featKind(feat) !== 'archetype') continue;
     // Skill-trait archetype feats chosen in the feat list fill skill feat slots (general/skill audit).
     if (feat.c === 'skill' || feat.t.includes('skill')) continue;
@@ -34,7 +35,7 @@ export function auditArchetypeSlots(draft: ArchetypeDraft, contextAt: (level: nu
     picks.push({name,index,route:'class',level:slot.level,label:slot.label});
   }
   for (const [index,name] of (draft.freeArchetypeFeats ?? []).entries()) {
-    const level = (index+1)*2, feat = lookupCompendiumFeat(name);
+    const level = (index+1)*2, raw=lookupCompendiumFeat(name),feat=raw&&additionalArchetypeFeat(raw);
     if (level > Math.min(20,draft.level)) { reject(name,'free',index,'No free archetype slot at this level.'); continue; }
     if (!feat || featKind(feat) !== 'archetype') { reject(name,'free',index,'Choose a known archetype feat.'); continue; }
     picks.push({name,index,route:'free',level,label:'Free Archetype '+level});
@@ -43,7 +44,7 @@ export function auditArchetypeSlots(draft: ArchetypeDraft, contextAt: (level: nu
   picks.sort((a,b)=>a.level-b.level || Number(isDedication(b))-Number(isDedication(a)) ||
     Number(a.route==='free')-Number(b.route==='free') || a.index-b.index);
   for (const pick of picks) {
-    const feat = lookupCompendiumFeat(pick.name)!;
+    const feat=additionalArchetypeFeat(lookupCompendiumFeat(pick.name)!);
     const context = contextAt(pick.level, accepted);
     const owned = new Set([...context.owned, ...accepted.map(p=>canonicalFeatName(p.name))]);
     const result = checkFeatEligibility(feat,{...context,owned},{slotLevel:pick.level});

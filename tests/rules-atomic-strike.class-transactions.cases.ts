@@ -408,3 +408,4 @@ import {resolveNativeSaveResponses,applyNativeSaveResponses,saveResponseData,sav
  assert.equal(paid[0].reactionAvailable,false);
  assert.throws(()=>applyNativeSaveResponses(paid,singer.id,fear,data,true));
 }
+import './archetype-paired-actions.cases';

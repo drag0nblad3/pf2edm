@@ -1,7 +1,7 @@
 import { ORACLE_MYSTERIES, oracleMysteryName } from './oracleClass';
 import { wizardThesisFeatGrant } from './rules/spellcasting/wizardTheses';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
-import { canonicalFeatName, featKind } from './rulesFilter';
+import { additionalArchetypeFeat, canonicalFeatName, featKind } from './rulesFilter';
 import { MAGUS_HYBRID_STUDIES, MONK_FIRST_LEVEL_FEATS } from './earlyClassFeatures';
 import { championCauseGrant } from './rules/progression/champion';
 import type { SkillKey } from '../types/pf2e';
@@ -117,7 +117,8 @@ export function auditClassFeatSlots(d: ClassFeatSelection) {
   if(thesisGrant)grants.add(canonicalFeatName(thesisGrant));
   const slots = classFeatSlots(d);
   const choices = d.selectedFeats.flatMap((name,index)=>{
-    const f=lookupCompendiumFeat(name);
+    const raw=lookupCompendiumFeat(name);
+    const f=raw&&d.className!=='Gunslinger'?additionalArchetypeFeat(raw):raw;
     if(!f || grants.has(canonicalFeatName(name))) return [];
     const kind=featKind(f);
     if(kind!=='class' && !(kind==='archetype' && f.c!=='skill' && !f.t.includes('skill'))) return [];

@@ -1,4 +1,7 @@
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
+import {spiritWarriorFist} from '../traits/weaponParry';
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {heldOneHandWeapon,weaponHands} from '../../playerEquipmentRules';
 import {canDualWield} from '../../playerRules';
 import {isShieldAttachment,everstandGrip,weaponReady} from '../../playerEquipmentRules';
 import {lookupEquipment} from '../../equipmentCompendium';
@@ -27,6 +30,27 @@ export function pairedMeleeHands(actor:Combatant,first:WeaponAttack,second:Weapo
  if(!a||!b)return false;
  if(a==='shield'||b==='shield')return a!==b&&Object.values(actor.heldWeaponHands??{}).reduce((sum,n)=>sum+n,0)===1;
  return !actor.shieldHeld;
+}
+export function doubleSliceHands(actor:Combatant,first:WeaponAttack,second:WeaponAttack){
+ if(pairedMeleeHands(actor,first,second))return true;
+ if(!ownedArchetypeGrant(actor,'dualThrower')||first.id===second.id||actor.shieldHeld)return false;
+ return [first,second].every(w=>heldOneHandWeapon(actor,w));
+}
+export function heldSlicePair(actor:Combatant):WeaponAttack[]{
+ for(const a of actor.weapons)for(const b of actor.weapons)if(doubleSliceHands(actor,a,b))return [a,b];
+ return [];
+}
+export function combinationWeapons(actor:Combatant):[WeaponAttack,WeaponAttack][]{
+ if(!ownedArchetypeGrant(actor,'spiritWarrior')||!actor.heldWeaponHands)return [];
+ const fists=actor.weapons.filter(w=>spiritWarriorFist(actor,w)&&weaponReady(actor,w));
+ if(fists.length!==1)return [];
+ const pairs:[WeaponAttack,WeaponAttack][]=[];
+ for(const w of actor.weapons){
+  if(w.isRanged||!weaponHands(w)||!weaponReady(actor,w)||!actor.heldWeaponHands[w.id])continue;
+  if(weaponHands(w)!==1&&!w.traits.some(t=>['agile','finesse'].includes(t.toLowerCase())))continue;
+  pairs.push([w,fists[0]],[fists[0],w]);
+ }
+ return pairs;
 }
 export function heldMeleePair(actor:Combatant):WeaponAttack[] {
  for(const a of actor.weapons)for(const b of actor.weapons)if(pairedMeleeHands(actor,a,b))return [a,b];

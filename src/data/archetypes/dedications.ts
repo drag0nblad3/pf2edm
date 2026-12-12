@@ -648,7 +648,7 @@ export function findDedication(name: string): DedicationDefinition | undefined {
 export const GRANTED_ABILITY_NOTES: Record<string, { actions: 1 | 2 | 3 | 'reaction' | 'free' | 'passive'; summary: string }> = {
   'Tell Me More': { actions: 2, summary: "Manual. Outside combat, roll twice and keep the better influence result against a creature sharing your language." },
   'Tenacious Stance': { actions: 1, summary: "Manual. Armor required. Gain half level temporary HP and +2 circumstance to Shove and Trip DCs. Apply full armor penalties. Lose remaining stance HP on exit and wait 1 minute to gain them again." },
-  'Overwhelming Combination': { actions: 1, summary: "Manual. Strike once with a one-handed, agile or finesse melee weapon and once with your fist against the same foe. Apply MAP normally and combine hits for resistance and weakness." },
+  'Overwhelming Combination': { actions: 1, summary: "Tactics. Strike once with a one-handed, agile or finesse melee weapon and once with your fist against the same foe. Apply MAP normally and combine hits for resistance and weakness." },
   'Bond with Spirit': { actions: 'passive', summary: "Manual. Spend 10 minutes bonding with nearby friendly willing creature or current terrain. Ends beyond 1 mile, on replacement or at daily preparations." },
   'Enter Spirit Trance': { actions: 1, summary: "Manual. For 1 minute gain level plus Con temporary HP, +1 status to Fortitude and Will, and +1 spirit damage on melee Strikes. Dismissal or unconsciousness ends it." },
   'Repel Ambient Magic': { actions: 1, summary: "Until next turn gain +1 circumstance to AC and saves against the next targeted magical attack, cantrip or spell. Increase to +2 at level 12." },
