@@ -10,7 +10,7 @@ import { surpriseAttackApplies,strikeLethality } from '../src/lib/rules/combat/s
 import { blastDamageDice, knownKineticElements, panacheSpeedBonus, rageDamageProfile, stylishBonus, swashbucklerBravado } from '../src/lib/playerRules';
 import { combatStatusBonus } from '../src/lib/rules/integration/combatConditionModifiers';
 import type { Combatant } from '../src/types/pf2e';
-import {sentinelArmorRanks} from '../src/lib/reviewedArmorRanks';
+import {archetypeArmorRanks,sentinelArmorRanks} from '../src/lib/reviewedArmorRanks';
 import {settleNightlyVitality} from '../src/lib/rules/integration/sessionVitality';
 import {nightlyArmorOption,advanceVerifiedArmor} from '../src/lib/inventoryArmor';
 import {acquireAdvancementFeat,advancementFeatSlots} from '../src/lib/advancementFeatChoices';
@@ -370,3 +370,19 @@ import type {ExplorationScene} from '../src/types/pf2e';
 runArchetypeFollowUps(build,archive);
 
 console.log(`Archetype dedication regressions passed (${DEDICATIONS.length} dedications).`);
+{
+ const armorFeats=['Stalwart Defender Dedication','Mountain Skin'];
+ const base=build('Ranger',4,{armorId:'half_plate',freeArchetypeFeats:[armorFeats[0]]});
+ const slotIndex=advancementFeatSlots('Ranger',4,true)!.findIndex(s=>s.kind==='free-archetype');
+ const acquired=acquireAdvancementFeat(base,{slotIndex,sourceId:'feats:6sbuDCFHt89Uqykn'},true);
+ assert.ok(acquired.ok,JSON.stringify(acquired).slice(0,180));
+ assert.equal(acquired.character.sheetDetails?.proficiencies?.armor?.heavy,2);
+ const ranger=build('Ranger',4,{armorId:'half_plate',freeArchetypeFeats:armorFeats});
+ assert.equal(acquired.character.ac,ranger.ac);
+ assert.equal(advanceVerifiedArmor(acquired.character,19,acquired.character.attributes,0,true)?.ranks.heavy,6);
+ assert.deepEqual(archetypeArmorRanks('Ranger',ranger.subclass,4,ranger.feats),{medium:2,heavy:2});
+ assert.deepEqual(archetypeArmorRanks('Ranger',ranger.subclass,19,ranger.feats),{medium:6,heavy:6});
+ assert.equal(archetypeArmorRanks('Ranger',ranger.subclass,19,ranger.feats.filter(f=>f.name!==armorFeats[0])),undefined);
+ const monk=build('Monk',4,{freeArchetypeFeats:armorFeats});
+ assert.deepEqual(archetypeArmorRanks('Monk',monk.subclass,17,monk.feats),{medium:2,heavy:2});
+}

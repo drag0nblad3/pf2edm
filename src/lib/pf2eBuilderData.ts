@@ -19,7 +19,7 @@ import { isAdditionalClass } from '../data/characterBuilder/additionalClasses';
 import { directClassFeatureRecords } from './compendium/directClassFeatureGrants';
 
 import {ensureDailyResources} from './dailyResources';
-import { reviewedClassArmorRanks,sentinelArmorRanks } from './reviewedArmorRanks';
+import { reviewedClassArmorRanks,archetypeArmorRanks } from './reviewedArmorRanks';
 import { rogueRacketName } from './rules/integration/sneakAttack';
 import { esotericLore, eligibleImplementWeapon } from './rules/integration/thaumaturge';
 import { CharacterSheet, ChampionBlessing, ConsumableItem, ImportedFeat, ProficiencyRank, SaveKey, ShieldProfile, SkillKey, WeaponAttack } from '../types/pf2e';
@@ -312,7 +312,6 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }
   if(follow('blessedSacrifice'))dedications.focusSpells.push({name:"Protector's Sacrifice",tradition:'divine',ability:'cha',dedication:'Blessed One Dedication'});
   if(follow('perfectStrike'))dedications.focusSpells.push({name:'Perfect Strike',tradition:'occult',ability:'wis',dedication:'Student of Perfection Dedication'});
-  if(follow('mountainSkin'))dedications.armor.medium=dedications.armor.heavy=2;
   const upgradedLores=new Set(dedications.applied.flatMap(a=>!a.blocked&&a.def.upgradeKnownLore?a.def.lores??[]:[])
     .filter(name=>[bg.loreName,...(draft.trainedLores??[])].some(l=>l.toLowerCase()===name.toLowerCase())));
   onDedications?.(dedications);
@@ -362,9 +361,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const armorPotency = 0;
   const classArmorCats = classArmorCategories(cls.name);
   const reviewedArmor=reviewedClassArmorRanks(cls.name,draft.subclassName,lvl,feats);
-  const sentinelRanks=sentinelArmorRanks(cls.name,draft.subclassName,lvl,feats);
+  const archetypeRanks=archetypeArmorRanks(cls.name,draft.subclassName,lvl,feats);
   const armorRankFor = (category: typeof armor.category): ProficiencyRank => {
-    const dedicationRank=Math.max(dedications.armor[category as 'light'|'medium'|'heavy']??0,sentinelRanks?.[category]??0) as ProficiencyRank;
+    const dedicationRank=Math.max(dedications.armor[category as 'light'|'medium'|'heavy']??0,archetypeRanks?.[category]??0) as ProficiencyRank;
     if(additionalRanks)return Math.max(sourceRank(category,0),dedicationRank,acquiredClassChoiceRanks(cls.name,lvl,feats)[category]??0) as ProficiencyRank;
     if(reviewedArmor)return Math.max(reviewedArmor[category],dedicationRank) as ProficiencyRank;
     const classTrainsArmor=category==='unarmored'||!classArmorCats||classArmorCats.includes(category);
