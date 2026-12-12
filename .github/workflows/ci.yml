@@ -2058,7 +2058,7 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: general-pilot-review-packet
-        path: ${{ runner.temp }}/general-pilot.json
+        path: ${{ runner.temp }}/foundry_class_feature_review_pilot_packet/general-pilot.json
         if-no-files-found: error
       timeout-minutes: 20
     - name: 'integration-verification/coverage: fresh worktree'
@@ -2099,7 +2099,7 @@ jobs:
         name: integration-verification
         path: |
           integration-verification.json
-          ${{ runner.temp }}/source-evidence.json
+          ${{ runner.temp }}/integration_verification_coverage/source-evidence.json
         if-no-files-found: error
       timeout-minutes: 20
     - name: 'integration-verification/coverage: actions/upload-artifact@v4'
@@ -2108,7 +2108,7 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: shared-native-source-evidence
-        path: ${{ runner.temp }}/source-evidence.json
+        path: ${{ runner.temp }}/integration_verification_coverage/source-evidence.json
         if-no-files-found: error
       timeout-minutes: 20
     - name: 'integration-verification/coverage: Independent worn source and checkpoint census'
@@ -2133,7 +2133,7 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: landed-ownership-source-evidence
-        path: ${{ runner.temp }}/repaired-source-evidence.json
+        path: ${{ runner.temp }}/integration_verification_coverage/repaired-source-evidence.json
         if-no-files-found: error
       timeout-minutes: 20
     - name: 'integration-verification/coverage: Validate native published casting evidence'
@@ -2150,7 +2150,7 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: checked-out-cast-evidence
-        path: ${{ runner.temp }}/source-evidence.json
+        path: ${{ runner.temp }}/integration_verification_coverage/source-evidence.json
         if-no-files-found: error
       timeout-minutes: 20
     - name: 'integration-verification/monster-ownership-reconciliation: fresh worktree'
@@ -2297,7 +2297,7 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: passive-composition-review
-        path: ${{ runner.temp }}/passive-composition.json
+        path: ${{ runner.temp }}/passive_composition_batch/passive-composition.json
         if-no-files-found: error
       timeout-minutes: 25
     - name: 'rules-integrated: fresh worktree'
@@ -2584,7 +2584,7 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: early-class-progression-source-census
-        path: ${{ runner.temp }}/class-statistics.json
+        path: ${{ runner.temp }}/reviewed_early_class_progression/class-statistics.json
       timeout-minutes: 15
     - name: 'reviewed-initiative-campaign-authority/browser-builder: fresh worktree'
       if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_initiative_campaign_authority_browser_builder == 'true' }}
@@ -2654,7 +2654,7 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: weapon-category-census
-        path: ${{ runner.temp }}/weapon-slot-statistics.json
+        path: ${{ runner.temp }}/reviewed_weapon_category/weapon-slot-statistics.json
       timeout-minutes: 15
   regressions-6:
     name: regressions 6 (complete-archive-grants, enemy-data-audit, integration-verification/behavior, integration-verification/typecheck, passive-batch-compiler, reviewed-initiative-campaign-authority/campaign)
@@ -2780,10 +2780,10 @@ jobs:
       with:
         name: class-statistics
         path: |
-          ${{ runner.temp }}/class-statistics.json
-          ${{ runner.temp }}/import-statistics.json
-          ${{ runner.temp }}/import-weapon-statistics.json
-          ${{ runner.temp }}/weapon-slot-statistics.json
+          ${{ runner.temp }}/integration_verification_behavior/class-statistics.json
+          ${{ runner.temp }}/integration_verification_behavior/import-statistics.json
+          ${{ runner.temp }}/integration_verification_behavior/import-weapon-statistics.json
+          ${{ runner.temp }}/integration_verification_behavior/weapon-slot-statistics.json
         if-no-files-found: error
       timeout-minutes: 20
     - name: 'integration-verification/typecheck: fresh worktree'
@@ -2836,7 +2836,7 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: passive-batch-review
-        path: ${{ runner.temp }}/passive-batch.json
+        path: ${{ runner.temp }}/passive_batch_compiler/passive-batch.json
         if-no-files-found: error
       timeout-minutes: 25
     - name: 'reviewed-initiative-campaign-authority/campaign: fresh worktree'
