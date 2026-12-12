@@ -9,6 +9,7 @@ import {resolveSpellAttackRoll,type SpellAttackContext} from './spellChecks';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {consumeFeintAttackEffects,consumeOverextendingFeint} from './feintAttackEffects';
 import {consumeMonsterHunterReward} from './monsterHunter';
+import {hasCondition,removeCondition} from '../combat/conditionState';
 
 const type='primitive.native-spell-attack';
 const degrees=['criticalFailure','failure','success','criticalSuccess'] as const;
@@ -20,14 +21,14 @@ export interface NativeSpellAttackAuthority {
 }
 type Authorize=(state:readonly Combatant[],origin:Combatant,target:Combatant,source:RuleSource)=>NativeSpellAttackAuthority|undefined;
 function policy(x:unknown){
- if(!exact(x,['rank','traits','rangeMode','reduceCircumstanceAC'])||typeof x.rank!=='number'||!Number.isSafeInteger(x.rank)||x.rank<1||x.rank>10||!Array.isArray(x.traits)||!x.traits.every(t=>typeof t==='string')||x.rangeMode!=='ranged'||typeof x.reduceCircumstanceAC!=='number'||!Number.isSafeInteger(x.reduceCircumstanceAC)||x.reduceCircumstanceAC<0||x.reduceCircumstanceAC>4)return;
+ if(!exact(x,['rank','traits','rangeMode','reduceCircumstanceAC'])||typeof x.rank!=='number'||!Number.isSafeInteger(x.rank)||x.rank<1||x.rank>10||!Array.isArray(x.traits)||!x.traits.every(t=>typeof t==='string')||(x.rangeMode!=='ranged'&&x.rangeMode!=='melee')||typeof x.reduceCircumstanceAC!=='number'||!Number.isSafeInteger(x.reduceCircumstanceAC)||x.reduceCircumstanceAC<0||x.reduceCircumstanceAC>4)return;
  return {rank:x.rank,traits:x.traits as string[],reduceCircumstanceAC:x.reduceCircumstanceAC};
 }
 export const HERO_POINT='fortune:hero-point';
 const heroPointAvailable=(a:Combatant)=>a.side==='pc'&&Number.isSafeInteger(a.heroPoints)&&a.heroPoints>0;
 function settle(origin:Combatant,target:Combatant,authority:NativeSpellAttackAuthority,data:NonNullable<ReturnType<typeof policy>>,instance:NonNullable<EffectInvocation['action']['context']['instance']>,v:EffectInvocation,natural:number,window?:'hero',suffix=''){
  const ac=authority.ac-Math.min(authority.circumstanceBonus,data.reduceCircumstanceAC);
- const result=resolveSpellAttackRoll(origin,target,data,authority.attackBonus,natural,ac,{...authority.context,onOwnTurn:true,attribute:authority.attribute});
+ const result=resolveSpellAttackRoll(origin,target,data,authority.attackBonus,natural,ac,{...authority.context,onOwnTurn:true,attribute:authority.attribute,...(hasCondition(origin,'Sure Strike')?{ignoreCircumstancePenalties:true}:{})});
  const event:RuleEvent={id:v.occurrenceId+':check'+suffix,type:'check.after',transactionId:instance.rootId,actorId:origin.id,actionId:instance.actionId,instance,targetIds:[target.id],data:{kind:'attack',natural,total:result.rollTotal,dc:ac,degree:result.degree,...(window?{window}:{})}};
  return {result,event};
 }
@@ -53,10 +54,13 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
   validate(state,v){try{invoke(state,v);return [];}catch(e){return [{code:'primitive-attack-preflight',ruleId:v.effect.id,message:String(e)}];}},
   begin(state,v,random){
    const {origin,target,authority,data,instance}=invoke(state,v);
-   const natural=checkedDie(dieRollerFromRandom(random),20);
+   const die=dieRollerFromRandom(random),first=checkedDie(die,20);
+   // Sure Strike: roll twice and use the better result. It is already a
+   // fortune effect, so no Hero Point reroll is offered on top of it.
+   const sure=hasCondition(origin,'Sure Strike'),natural=sure?Math.max(first,checkedDie(die,20)):first;
    // A Hero Point reroll is a fortune decision by the caster after seeing the
    // result (Player Core, Hero Points). Offer it before any change commits.
-   if(heroPointAvailable(origin)){
+   if(!sure&&heroPointAvailable(origin)){
     const {event}=settle(origin,target,authority,data,instance,v,natural,'hero');
     const choice={id:JSON.stringify([event.id,origin.id,'hero-point']),eventId:event.id,reactorId:origin.id,actionId:HERO_POINT};
     return {status:'pending',windowId:v.occurrenceId+':hero',choices:[choice],continuation:{natural},changes:[],events:[event],trace:[]};
@@ -96,7 +100,7 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
    if(a.id===change.entityId){
     if(heroPoint&&!heroPointAvailable(a))throw Error('Hero Point unavailable');
     const used=consumeFeintAttackEffects(a,String(d.targetId),false);
-    return {...used,conditions:consumeMonsterHunterReward(used.conditions,'Monster Hunter',String(d.targetId)),...(heroPoint?{heroPoints:a.heroPoints-1}:{})};
+    return {...used,conditions:consumeMonsterHunterReward(removeCondition(used.conditions,'Sure Strike'),'Monster Hunter',String(d.targetId)),...(heroPoint?{heroPoints:a.heroPoints-1}:{})};
    }
    if(a.id===d.targetId){const used=consumeOverextendingFeint(a,change.entityId);return {...used,conditions:consumeMonsterHunterReward(used.conditions,'Monster Warden',change.entityId)};}
    return a;
