@@ -1,0 +1,63 @@
+import type {Combatant} from '../../../types/pf2e';
+import type {ActionDefinition,Json,RuleSource} from '../core/contracts';
+import type {EffectInvocation} from '../core/effectRegistry';
+import type {PrimitiveNativeContract} from '../core/primitiveNativeBinding';
+import type {MutationPort} from '../core/transactions';
+import {equalJson,isJson,isRecord,isNonemptyString} from '../core/predicates';
+import {runicWeaponEligible} from '../../playerRules';
+import {weaponReady} from '../../playerEquipmentRules';
+
+const type='primitive.native-weapon-rune-upgrade';
+const keys=['recipient','potency','striking','durationRounds','expires','weaponId'];
+const exact=(v:unknown,k:string[]):v is Record<string,unknown>=>isRecord(v)&&Object.keys(v).length===k.length&&k.every(x=>Object.hasOwn(v,x));
+const json=(v:unknown):Json=>{if(!isJson(v))throw Error('Invalid rune evidence');return v;};
+/** The fundamental-rune tiers the shared Strike projection reads from a
+ * 'Runic Weapon' marker (effectiveRunicWeapon: +1 striking, +2 greater
+ * striking, +3 major striking, keyed by the equivalent spell rank). A tier
+ * pair outside this table needs its own projection first. */
+const tiers:Readonly<Record<string,number>>={'1:1':1,'2:2':6,'3:3':9};
+export interface NativeWeaponRuneUpgradeReview {readonly ordinaryWeaponRuneUpgrade:true;readonly chosenWeaponId?:string}
+type Eligible=(state:readonly Combatant[],originId:string,targetId:string,source:RuleSource)=>boolean;
+function input(d:unknown){
+ if(!exact(d,keys)||d.recipient!=='recipient'||!isNonemptyString(d.weaponId)||d.expires!=='origin-turn-start'||!Number.isSafeInteger(d.durationRounds)||Number(d.durationRounds)<=0)return;
+ const tier=tiers[String(d.potency)+':'+String(d.striking)];
+ return tier===undefined?undefined:{weaponId:d.weaponId,tier,durationRounds:Number(d.durationRounds)};
+}
+/** Temporary fundamental runes on one weapon wielded by the willing recipient.
+ * They upgrade (never lower) its potency and striking for the duration; a new
+ * application on the same weapon replaces the old one. */
+export function nativePrimitiveWeaponRuneUpgrade(lookup:(id:string)=>ActionDefinition|undefined,eligible:Eligible):{contract:PrimitiveNativeContract<Combatant[],NativeWeaponRuneUpgradeReview>;mutate:MutationPort<Combatant[]>}{
+ function settle(state:readonly Combatant[],action:ActionDefinition,data:unknown,originId:string,targetId:string){
+  const i=input(data),origin=state.find(a=>a.id===originId),target=state.find(a=>a.id===targetId);
+  if(!i||!origin||!target||new Set(state.map(a=>a.id)).size!==state.length||!eligible(state,originId,targetId,action.source))throw Error('Invalid rune recipient');
+  if(origin.defeated||target.defeated||target.side!==origin.side)throw Error('Requires a willing living wielder');
+  const weapon=target.weapons.find(w=>w.id===i.weaponId);
+  if(!weapon||!runicWeaponEligible(weapon)||!weaponReady(target,weapon))throw Error('The chosen weapon is not wielded by the recipient');
+  const conditions=[...target.conditions.filter(k=>!(k.name==='Runic Weapon'&&k.weaponId===i.weaponId)),{name:'Runic Weapon' as const,weaponId:i.weaponId,value:i.tier,durationRounds:i.durationRounds,expiresOnId:originId,expiresAt:'start' as const}];
+  return state.map(a=>a.id===targetId?{...a,conditions}:a);
+ }
+ function invoke(state:readonly Combatant[],v:EffectInvocation){
+  const action=v.action.definition,context=v.action.context,instance=context.instance,registered=lookup(action.id);
+  if(!instance||instance.mode!=='ordinary'||!registered||!equalJson(json(registered),json(action))||v.effect.scope!=='target'||!v.targetId||!context.targetIds.includes(v.targetId))throw Error('Invalid rune invocation');
+  settle(state,action,v.effect.data,context.actorId,v.targetId);
+  return {instance,originId:context.actorId,targetId:v.targetId};
+ }
+ return {contract:{maxPlanOccurrences:1,handler:{type,targetScoped:true,
+  validate(state,v){try{invoke(state,v);return [];}catch(e){return [{code:'primitive-rune-preflight',ruleId:v.effect.id,message:String(e)}];}},
+  begin(state,v){
+   const {instance,originId,targetId}=invoke(state,v);
+   return {status:'continue',events:[],trace:[],changes:[{id:v.occurrenceId+':rune-upgrade',type,entityId:targetId,source:v.action.definition.source,
+    data:{actionId:instance.actionId,effectId:v.effect.id,transactionId:instance.rootId,originId,targetId}}]};
+  }
+ },bind(op,_review,authority){
+  const data=isRecord(op.data)?{...op.data,weaponId:authority?.chosenWeaponId}:op.data;
+  if(!authority?.ordinaryWeaponRuneUpgrade||op.scope!=='target'||!input(data))return {ok:false,reason:'Rune upgrade requires a chosen wielded weapon'};
+  return {ok:true,data:data as Readonly<Record<string,Json>>};
+ }},mutate(state,change){
+  const d=change.data;
+  if(change.type!==type||!exact(d,['actionId','effectId','transactionId','originId','targetId'])||![d.actionId,d.effectId,d.transactionId,d.originId,d.targetId].every(isNonemptyString)||change.entityId!==d.targetId)throw Error('Invalid rune receipt');
+  const action=lookup(String(d.actionId)),effect=action?.effects.find(e=>e.id===d.effectId&&e.type===type);
+  if(!action||!effect||!equalJson(json(action.source),json(change.source))||change.id!==JSON.stringify([d.transactionId,d.effectId,d.targetId])+':rune-upgrade')throw Error('Unbound rune receipt');
+  return settle(state,action,effect.data,String(d.originId),String(d.targetId));
+ }};
+}
