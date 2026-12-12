@@ -1956,5 +1956,18 @@
       "src/lib/rules/integration/nativePrimitiveSpellAttack.ts: spell attack rolls twice, ignores circumstance penalties, offers no Hero Point reroll and consumes the grant",
       "src/lib/rules/integration/strikeCheck.ts + strikeChanges.ts: Strike fortune, flat-check bypass and consumption"
     ]
+  },
+  {
+    "id": "feat.passive-capacity-probe",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/partyPassiveFeatGreenlight.ts",
+      "symbol": "probePassiveFeats"
+    },
+    "testCandidate": "tests/rules-atomic-strike.party-equipment.cases.ts",
+    "integrationEvidence": [
+      "scripts/run-session-enemy-audit.mjs: passive feat probes join the owned-action probes the census credits",
+      "src/lib/rules/spellcasting/preparation.ts: cantripLimit (Cantrip Expansion) is the capacity daily preparations read"
+    ]
   }
 ]
