@@ -122,11 +122,14 @@ export function applySentinelAcquisition(before:CharacterSheet,after:CharacterSh
 /** Fixed Lore grants need no elective choice except the already-trained
  * Gladiator case; that case remains closed until a real extra Lore picker. */
 export function reviewedLoreDedication(feat:CompendiumFeat){
- return ((feat.sourceId==='feats:JuEUNrvsxOYdXeYL'&&feat.n==='Viking Dedication')||
+ return ((feat.sourceId==='feats:lyD6eXl4wc7Pq61q'&&feat.n==='Loremaster Dedication')||
+ (feat.sourceId==='feats:JuEUNrvsxOYdXeYL'&&feat.n==='Viking Dedication')||
  (feat.sourceId==='feats:Dm0YMEvSY0qg0jA0'&&feat.n==='Gladiator Dedication'))&&!isDniFeat(feat.n,feat.sourceId);
 }
 function canAcquireLoreDedication(pc:CharacterSheet,feat:CompendiumFeat){
  if(pc.source!=='builder')return false;
+ if(feat.sourceId==='feats:lyD6eXl4wc7Pq61q')return !pc.lores.some(l=>loreIdentity(l.name)==='loremaster')&&
+   (['arcana','occultism','religion','society'] as const).some(skill=>pc.skills[skill]?.profRank>=2);
  const viking=feat.sourceId==='feats:JuEUNrvsxOYdXeYL';
  const ids=viking?['sailing','warfare']:['gladiatorial'];
  if(ids.some(id=>pc.lores.filter(l=>loreIdentity(l.name)===id).length>1))return false;
@@ -138,6 +141,10 @@ function canAcquireLoreDedication(pc:CharacterSheet,feat:CompendiumFeat){
 export function applyArchetypeLoreAcquisition(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
  if(!reviewedLoreDedication(feat))return after;
  if(!canAcquireLoreDedication(before,feat))return;
+ if(feat.sourceId==='feats:lyD6eXl4wc7Pq61q'){
+   if(!ownedArchetypeGrant({...after,side:'pc'},'loremaster'))return;
+   return {...after,lores:[...after.lores,{name:'Loremaster Lore',profRank:2,modifier:after.level+2+after.attributes.int}]};
+ }
  const viking=feat.sourceId==='feats:JuEUNrvsxOYdXeYL';
  const grant=ownedArchetypeGrant({...after,side:'pc'},viking?'viking':'gladiator');
  if(!grant)return;

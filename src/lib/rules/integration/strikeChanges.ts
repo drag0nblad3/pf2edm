@@ -1,3 +1,4 @@
+import {PLAYER_AMMUNITION_CHANGE,applyPlayerAmmunitionChange} from './playerAmmunition';
 import {STRIKE_CRITICAL_RECHARGE,applyPublishedCriticalRecharge} from './publishedCriticalRecharge';
 import {applyCrashReverberation} from './exemplarCrash';
 import {CRASH_AGAINST_ME} from '../imports/scopedClassRules';
@@ -109,6 +110,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    if(!actor?.shield||actor.shieldHeld===false||isShieldBroken(actor.shield)||hasCondition(actor,'Shield Raised'))throw Error('Shield unavailable');
    return state.map(c=>c.id===actor.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Shield Raised',durationRounds:1,expiresOnId:c.id,expiresAt:'start'})}:c);
  }
+ if(change.type===PLAYER_AMMUNITION_CHANGE)return applyPlayerAmmunitionChange(state,change);
  if(change.type==='strike.carried-ammo'){
    const actor=state.find(c=>c.id===change.entityId);
    if(!actor||change.source.id!=='basic:strike'||Object.keys(d).length!==3||typeof d.weaponId!=='string'||typeof d.encounterId!=='string'||typeof d.round!=='number')throw Error('Invalid carried ammunition expenditure');

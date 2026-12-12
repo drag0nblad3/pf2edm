@@ -4,7 +4,7 @@ import {applyChosenArchetypeFocusGrant,isChosenArchetypeFocusGrant} from './rule
 import {reviewedCastingDedication} from './rules/spellcasting/archetypeDedicationAcquisition';
 import {applyFixedArchetypeFocusGrant,isFixedArchetypeFocusGrant,reviewedFocusDedication} from './rules/spellcasting/archetypeFocusGrants';
 import {applyBasicLevelFourSpellcasting,isBasicLevelFourSpellcasting} from './rules/spellcasting/archetypeSlots';
-import {acquireMagicalScholastics} from './rules/spellcasting/archetypeInnateCantrips';
+import {acquireArchetypeInnate} from './rules/spellcasting/archetypeInnateCantrips';
 import {findDedication} from '../data/archetypes/dedications';
 import featLinks from '../data/compendium/feats-source-links.json';
 import {isDniFeat} from './compendium/contentDni';
@@ -247,7 +247,8 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
     const chosenFocusProjected=focusProjected&&applyChosenArchetypeFocusGrant(character,focusProjected,feat);
     const graveProjected=chosenFocusProjected&&applyArchetypeGraveGrant(character,chosenFocusProjected,feat);
     const ancestryProjected=graveProjected&&applyRankedAncestryInnateAcquisition(graveProjected,record);
-    const next=ancestryProjected&& (feat.sourceId==='feats:AuIE19F9rY3YvXf6'?acquireMagicalScholastics(ancestryProjected):ancestryProjected);
+    const next=ancestryProjected&& (feat.sourceId==='feats:AuIE19F9rY3YvXf6'?acquireArchetypeInnate(ancestryProjected,'magicalScholastics'):
+      feat.sourceId==='feats:chmQgMamyaZX90Tc'?acquireArchetypeInnate(ancestryProjected,'magicalEdification'):ancestryProjected);
     if(!next)return {ok:false,reason:'Feat acquisition effect unresolved'};
     const hp=ownedMaximumHpDelta(character,next,true);
     const projected={...next,...(record.category==='Ancestry'?{vision:projectOwnedAncestryVision(next.ancestry,next.heritage,next.feats,next.level,next.vision??'normal')}:{}),maxHp:next.maxHp+hp,currentHp:next.currentHp<=0?0:Math.min(next.maxHp+hp,next.currentHp+hp)};
