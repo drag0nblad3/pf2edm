@@ -146,7 +146,6 @@ assert.equal(nativeBuilderSpeedBonus([acquired('Swift',1)]),5);
 assert.equal(nativeBuilderSpeedBonus([acquired('Swift',1),acquired('Nimble Elf',1)]),5);
 
 import {heritagePersistentRecoveryDC,characterAncestryResistances} from '../src/lib/ancestryHeritageRules';
-import {ancestryIllusionModifiers} from '../src/lib/ancestryFeatEffects';
 const savvy={...pc('Dwarf','Rock Dwarf'),feats:[acquired('Fire Savvy',1)]};
 assert.equal(heritagePersistentRecoveryDC(savvy,'fire'),10);
 assert.equal(heritagePersistentRecoveryDC(savvy,'bleed'),15);
