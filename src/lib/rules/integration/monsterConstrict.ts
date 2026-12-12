@@ -8,7 +8,7 @@ import type {ActionDefinition,ActionRequest,StateChange,RuleEvent} from '../core
 import type {EffectHandler} from '../core/effectRegistry';
 import type {StrikeGeometry} from './atomicStrike';
 import {reviewedHeldTarget,reviewedGrabWeapon,reviewedMorayPharyngealJaws} from './monsterGrab';
-import {MORAY_PHARYNGEAL_JAWS,morayJawsDefinition,morayHeldDamagePolicy,planMorayHeldDamage} from './morayJaws';
+import {MORAY_PHARYNGEAL_JAWS,morayJawsDefinition,morayHeldDamagePolicy,planMorayHeldDamage,chooseMorayJaws} from './morayJaws';
 import {BLOOD_DRAIN,BLOOD_DRAIN_APPLICATION,HELD_TARGET_DAMAGE,heldDamageEffect,type HeldDamagePolicy} from './heldDamageDefinitions';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {canOfferReaction} from '../../playerRules';
@@ -125,4 +125,13 @@ export function createHeldTargetDamageHandler(g:StrikeGeometry):EffectHandler<Co
   const event=(suffix:string,type:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({id:i.occurrenceId+':'+suffix,type,transactionId:i.action.context.instance!.rootId,actorId:a.id,actionId:kind,targetIds:[t.id],data});
   return {status:'continue',changes:[{id:i.occurrenceId+':damage',type:HELD_TARGET_DAMAGE,entityId:t.id,source,data:{actorId:a.id,amount,critical,recoveryDice,...(authority?{regenerationBound:true}:{})}}],events:[...(check&&save?[event('save','check.degree',{degree:check.degree,saveType:save,dc:dc+delta})]:[]),event('damage','damage.after',{amount:result.damage,hpLost:result.hpDamage})],trace:[{phase:'effect',ruleId:kind,outcome:'applied',detail:source.name+(save?'; basic Fortitude DC '+(dc+delta):'; no save')+(attack?'; counts toward subsequent MAP':''),source}]};
  }};
+}
+
+/** Shared AI selection for non-Strike damage against an existing hold. */
+export function chooseHeldDamageAction(actor:Combatant,state:readonly Combatant[],g:StrikeGeometry|undefined){
+ if(!g)return;
+ for(const [type,choose] of [['blood-drain',chooseBloodDrain],['moray-jaws',chooseMorayJaws],['wolf-worry',chooseWolfWorry],['mist-constrict',chooseMistConstrict]] as const){
+  const targetId=choose(actor,state,g);
+  if(targetId)return {type,targetId};
+ }
 }
