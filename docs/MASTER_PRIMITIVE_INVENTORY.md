@@ -8,10 +8,10 @@ The sections overlap and must not be summed. A registration or implementation is
 
 | Evidence | Count |
 | --- | ---: |
-| Canonical mechanical concepts | 206 |
-| defined | 68 |
+| Canonical mechanical concepts | 214 |
+| defined | 67 |
 | implemented | 80 |
-| integrated | 58 |
+| integrated | 67 |
 | exclusive | 0 |
 | verified | 0 |
 | Native spell operation IDs | 18 |
@@ -19,8 +19,8 @@ The sections overlap and must not be summed. A registration or implementation is
 | Native primitive factory modules | 21 |
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
-| Basic combat factory registration names | 49 |
-| Rules modules indexed for reuse review | 686 |
+| Basic combat factory registration names | 50 |
+| Rules modules indexed for reuse review | 715 |
 
 ## Native spell operation bindings
 
@@ -136,6 +136,7 @@ Basic combat factory registrations from [src/lib/rules/integration/basicCombatRe
 - `createConditionInteractHandler`
 - `createConditionTransitionHandler`
 - `createConditionTreatmentHandler`
+- `createConsecutiveStrideHandler`
 - `createConstructFirstAidHandler`
 - `createEnemyEscapeActivity`
 - `createEnemyRetchHandler`
@@ -224,6 +225,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `affliction.exposure` | implemented | [src/lib/rules/effects/afflictions.ts](../src/lib/rules/effects/afflictions.ts) · `exposeAffliction` | [tests/rules-effects-lifecycle.test.ts](../tests/rules-effects-lifecycle.test.ts) |
 | `affliction.repeat-poison` | implemented | [src/lib/rules/effects/afflictions.ts](../src/lib/rules/effects/afflictions.ts) · `repeatPoisonExposure` | [tests/rules-effects-lifecycle.test.ts](../tests/rules-effects-lifecycle.test.ts) |
 | `affliction.stage` | implemented | [src/lib/rules/effects/afflictions.ts](../src/lib/rules/effects/afflictions.ts) · `advanceAffliction` | [tests/rules-effects-lifecycle.test.ts](../tests/rules-effects-lifecycle.test.ts) |
+| `affliction.stage-damage` | integrated | [src/lib/rules/integration/afflictionComposition.ts](../src/lib/rules/integration/afflictionComposition.ts) · `rollAfflictionStageDamage` | [tests/rules-effects-venom-damage.cases.ts](../tests/rules-effects-venom-damage.cases.ts) |
 | `attack.map` | implemented | [src/lib/rules/resolution/checks.ts](../src/lib/rules/resolution/checks.ts) · `multipleAttackPenalty` | [tests/rules-numerics.test.ts](../tests/rules-numerics.test.ts) |
 | `check.class-dc-save` | implemented | [src/lib/rules/integration/nativePrimitiveSave.ts](../src/lib/rules/integration/nativePrimitiveSave.ts) · `nativePrimitiveSave` | [tests/rules-primitive-class-save.cases.ts](../tests/rules-primitive-class-save.cases.ts) |
 | `check.dc` | implemented | [src/lib/rules/resolution/modifiers.ts](../src/lib/rules/resolution/modifiers.ts) · `resolveDC` | [tests/rules-numerics.test.ts](../tests/rules-numerics.test.ts) |
@@ -232,6 +234,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `check.flat` | implemented | [src/lib/rules/resolution/checks.ts](../src/lib/rules/resolution/checks.ts) · `resolveFlatCheck` | [tests/rules-numerics.test.ts](../tests/rules-numerics.test.ts) |
 | `check.fortune-misfortune` | implemented | [src/lib/rules/resolution/checks.ts](../src/lib/rules/resolution/checks.ts) · `resolveCheck` | [tests/rules-numerics.test.ts](../tests/rules-numerics.test.ts) |
 | `check.hero-point` | defined | — | — |
+| `check.movement-outcome-save-context` | integrated | [src/lib/rules/integration/deadweightMutagenRules.ts](../src/lib/rules/integration/deadweightMutagenRules.ts) · `movementSaveContext` | [tests/rules-native-mutagen-deadweight-energy.cases.ts](../tests/rules-native-mutagen-deadweight-energy.cases.ts) |
 | `check.roll` | implemented | [src/lib/rules/resolution/checks.ts](../src/lib/rules/resolution/checks.ts) · `resolveCheck` | [tests/rules-numerics.test.ts](../tests/rules-numerics.test.ts) |
 | `check.secret` | integrated | [src/lib/pf2eRules.ts](../src/lib/pf2eRules.ts) · `rollSecretCheck` | [tests/rules-numerics.test.ts](../tests/rules-numerics.test.ts) |
 | `composition.action-restriction` | defined | — | — |
@@ -294,6 +297,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `damage.persistent-assistance` | implemented | [src/lib/rules/effects/persistentDamage.ts](../src/lib/rules/effects/persistentDamage.ts) · `assistPersistentDamage` | [tests/rules-effects-lifecycle.test.ts](../tests/rules-effects-lifecycle.test.ts) |
 | `damage.persistent-recovery` | integrated | [src/lib/rules/effects/persistentDamage.ts](../src/lib/rules/effects/persistentDamage.ts) · `rollPersistentRecovery` | [tests/rules-combat-damage.test.ts](../tests/rules-combat-damage.test.ts) |
 | `damage.persistent-tick` | integrated | [src/lib/rules/effects/persistentDamage.ts](../src/lib/rules/effects/persistentDamage.ts) · `rollPersistentDamage` | [tests/rules-combat-damage.test.ts](../tests/rules-combat-damage.test.ts) |
+| `damage.persistent-tick-resistance` | integrated | [src/lib/rules/integration/timedConsumableEffects.ts](../src/lib/rules/integration/timedConsumableEffects.ts) · `timedPersistentDamageResistance` | [tests/rules-native-mutagen-deadweight-energy.cases.ts](../tests/rules-native-mutagen-deadweight-energy.cases.ts) |
 | `damage.recipient-redirection` | implemented | [src/lib/rules/integration/damageRedirection.ts](../src/lib/rules/integration/damageRedirection.ts) · `redirectDamageRecipient` | [tests/rules-atomic-strike.redirect.cases.ts](../tests/rules-atomic-strike.redirect.cases.ts) |
 | `damage.shield-block` | implemented | [src/lib/rules/resolution/damage.ts](../src/lib/rules/resolution/damage.ts) · `resolveShieldBlock` | [tests/rules-numerics.test.ts](../tests/rules-numerics.test.ts) |
 | `damage.splash` | defined | — | — |
@@ -307,6 +311,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `downtime.earn-income` | integrated | [src/lib/rules/exploration/earnIncome.ts](../src/lib/rules/exploration/earnIncome.ts) · `resolveEarnIncomeTask` | [tests/earn-income.test.ts](../tests/earn-income.test.ts) |
 | `effect.action-settlement` | implemented | [src/lib/rules/effects/effectActions.ts](../src/lib/rules/effects/effectActions.ts) · `settleEffectAction` | [tests/rules-effects-lifecycle.test.ts](../tests/rules-effects-lifecycle.test.ts) |
 | `effect.aura` | defined | — | — |
+| `effect.bound-dose-expiry` | integrated | [src/lib/rules/integration/ownedDoseActivity.ts](../src/lib/rules/integration/ownedDoseActivity.ts) · `applyBoundDoseExpiration` | [tests/rules-native-mutagen-drakeheart-staged.cases.ts](../tests/rules-native-mutagen-drakeheart-staged.cases.ts) |
 | `effect.check-modifier` | integrated | [src/lib/rules/effects/conditions.ts](../src/lib/rules/effects/conditions.ts) · `effectCheckModifiers` | [tests/rules-effects.test.ts](../tests/rules-effects.test.ts) |
 | `effect.compiled-sustain` | integrated | [src/lib/rules/integration/liveCompiledEffects.ts](../src/lib/rules/integration/liveCompiledEffects.ts) · `settleLiveCompiledLifecycle` | [tests/rules-atomic-strike.test.ts](../tests/rules-atomic-strike.test.ts) |
 | `effect.component-checkpoint-inventory` | implemented | [src/lib/rules/effects/effectComponentState.ts](../src/lib/rules/effects/effectComponentState.ts) · `validateEffectComponentState` | [tests/rules-paid-aura-cast.cases.ts](../tests/rules-paid-aura-cast.cases.ts) |
@@ -330,10 +335,13 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `effect.target-outcome-history` | implemented | [src/lib/rules/effects/targetOutcomes.ts](../src/lib/rules/effects/targetOutcomes.ts) · `settleTargetOutcomeBoundary` | [tests/rules-target-outcomes.test.ts](../tests/rules-target-outcomes.test.ts) |
 | `entity.owned-encounter-lifetime` | implemented | [src/lib/rules/integration/ownedEncounterEntities.ts](../src/lib/rules/integration/ownedEncounterEntities.ts) · `advanceOwnedEncounterEntities` | [tests/additional-class-combat.cases.ts](../tests/additional-class-combat.cases.ts) |
 | `entity.owned-encounter-placement` | implemented | [src/lib/rules/integration/ownedEncounterEntities.ts](../src/lib/rules/integration/ownedEncounterEntities.ts) · `planOwnedEncounterEntities` | [tests/additional-class-combat.cases.ts](../tests/additional-class-combat.cases.ts) |
+| `equipment.armor-class-composition` | integrated | [src/lib/rules/resolution/armorClass.ts](../src/lib/rules/resolution/armorClass.ts) · `composeArmorClass` | [tests/rules-native-mutagen-drakeheart-staged.cases.ts](../tests/rules-native-mutagen-drakeheart-staged.cases.ts) |
 | `equipment.armor-penalty` | defined | — | — |
 | `equipment.bulk` | defined | — | — |
+| `equipment.contextual-worn-check` | integrated | [src/lib/rules/imports/wornItemModifiers.ts](../src/lib/rules/imports/wornItemModifiers.ts) · `wornSkillModifiers` | [tests/rules-worn-save-ownership.test.ts](../tests/rules-worn-save-ownership.test.ts) |
 | `equipment.draw-stow` | implemented | [src/lib/rules/integration/equipmentActionPlan.ts](../src/lib/rules/integration/equipmentActionPlan.ts) · `planEquipmentAction` | [tests/rules-basic-combat-actions.test.ts](../tests/rules-basic-combat-actions.test.ts) |
 | `equipment.hands` | implemented | [src/lib/rules/integration/equipmentActionPlan.ts](../src/lib/rules/integration/equipmentActionPlan.ts) · `planEquipmentAction` | [tests/rules-basic-combat-actions.test.ts](../tests/rules-basic-combat-actions.test.ts) |
+| `equipment.immutable-creation-energy` | integrated | [src/lib/rules/integration/energyMutagenProfiles.ts](../src/lib/rules/integration/energyMutagenProfiles.ts) · `createdEnergyChoice` | [tests/rules-native-mutagen-deadweight-energy.cases.ts](../tests/rules-native-mutagen-deadweight-energy.cases.ts) |
 | `equipment.investment` | defined | — | — |
 | `equipment.physical-instance-binding` | implemented | [src/lib/rules/integration/actorSourceInventory.ts](../src/lib/rules/integration/actorSourceInventory.ts) · `bindPhysicalWeaponSource` | [tests/additional-class-construction.test.ts](../tests/additional-class-construction.test.ts) |
 | `equipment.reload` | implemented | [src/lib/rules/integration/equipmentActionPlan.ts](../src/lib/rules/integration/equipmentActionPlan.ts) · `planEquipmentAction` | [tests/rules-basic-combat-actions.test.ts](../tests/rules-basic-combat-actions.test.ts) |
@@ -345,7 +353,8 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `modifier.proficiency` | implemented | [src/lib/rules/resolution/modifiers.ts](../src/lib/rules/resolution/modifiers.ts) · `proficiencyBonus` | [tests/rules-numerics.test.ts](../tests/rules-numerics.test.ts) |
 | `modifier.typed-stacking` | implemented | [src/lib/rules/resolution/modifiers.ts](../src/lib/rules/resolution/modifiers.ts) · `stackModifiers` | [tests/rules-numerics.test.ts](../tests/rules-numerics.test.ts) |
 | `movement.burrow` | defined | — | — |
-| `movement.climb` | defined | — | — |
+| `movement.climb` | integrated | [src/lib/campaigns/infiltrationSkillChecks.ts](../src/lib/campaigns/infiltrationSkillChecks.ts) · `rollChaseApproach` | [tests/campaign-rope-climb.cases.ts](../tests/campaign-rope-climb.cases.ts) |
+| `movement.consecutive-strides` | integrated | [src/lib/rules/integration/consecutiveStrideActivity.ts](../src/lib/rules/integration/consecutiveStrideActivity.ts) · `createConsecutiveStrideHandler` | [tests/rules-native-mutagen-drakeheart-staged.cases.ts](../tests/rules-native-mutagen-drakeheart-staged.cases.ts) |
 | `movement.diagonal-distance` | implemented | [src/lib/rules/combat/gridGeometry.ts](../src/lib/rules/combat/gridGeometry.ts) · `getPf2eDistanceFt` | [tests/rules-jumping.test.ts](../tests/rules-jumping.test.ts) |
 | `movement.difficult-terrain` | defined | — | — |
 | `movement.fall` | integrated | [src/lib/rules/effects/movement.ts](../src/lib/rules/effects/movement.ts) · `fallingDamage` | [tests/rules-combat-damage.test.ts](../tests/rules-combat-damage.test.ts) |
@@ -396,6 +405,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 
 - [src/lib/rules/combat/actorAttributes.ts](../src/lib/rules/combat/actorAttributes.ts)
 - [src/lib/rules/combat/areaGeometry.ts](../src/lib/rules/combat/areaGeometry.ts)
+- [src/lib/rules/combat/armorClass.ts](../src/lib/rules/combat/armorClass.ts)
 - [src/lib/rules/combat/athleticsManeuvers.ts](../src/lib/rules/combat/athleticsManeuvers.ts)
 - [src/lib/rules/combat/athleticsOutcomeDefinitions.ts](../src/lib/rules/combat/athleticsOutcomeDefinitions.ts)
 - [src/lib/rules/combat/attackVfx.ts](../src/lib/rules/combat/attackVfx.ts)
@@ -403,6 +413,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/combat/conditionState.ts](../src/lib/rules/combat/conditionState.ts)
 - [src/lib/rules/combat/defensiveGeometry.ts](../src/lib/rules/combat/defensiveGeometry.ts)
 - [src/lib/rules/combat/encounterEnemies.ts](../src/lib/rules/combat/encounterEnemies.ts)
+- [src/lib/rules/combat/encounterExplorationSetup.ts](../src/lib/rules/combat/encounterExplorationSetup.ts)
 - [src/lib/rules/combat/encounterInitialization.ts](../src/lib/rules/combat/encounterInitialization.ts)
 - [src/lib/rules/combat/encounterPartyFacts.ts](../src/lib/rules/combat/encounterPartyFacts.ts)
 - [src/lib/rules/combat/enemyAI.ts](../src/lib/rules/combat/enemyAI.ts)
@@ -426,6 +437,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/combat/splashTargets.ts](../src/lib/rules/combat/splashTargets.ts)
 - [src/lib/rules/combat/statistics.ts](../src/lib/rules/combat/statistics.ts)
 - [src/lib/rules/combat/stealthDetection.ts](../src/lib/rules/combat/stealthDetection.ts)
+- [src/lib/rules/combat/trapFinderModifiers.ts](../src/lib/rules/combat/trapFinderModifiers.ts)
 - [src/lib/rules/combat/visibility.ts](../src/lib/rules/combat/visibility.ts)
 - [src/lib/rules/combat/waterMovement.ts](../src/lib/rules/combat/waterMovement.ts)
 - [src/lib/rules/combat/weaponRange.ts](../src/lib/rules/combat/weaponRange.ts)
@@ -544,6 +556,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/exploration/publishedAreaHazard.ts](../src/lib/rules/exploration/publishedAreaHazard.ts)
 - [src/lib/rules/exploration/publishedAreaHazardTransactions.ts](../src/lib/rules/exploration/publishedAreaHazardTransactions.ts)
 - [src/lib/rules/exploration/repairFeats.ts](../src/lib/rules/exploration/repairFeats.ts)
+- [src/lib/rules/exploration/ropeClimb.ts](../src/lib/rules/exploration/ropeClimb.ts)
 - [src/lib/rules/exploration/skillActionAccess.ts](../src/lib/rules/exploration/skillActionAccess.ts)
 - [src/lib/rules/exploration/skillActivityTime.ts](../src/lib/rules/exploration/skillActivityTime.ts)
 - [src/lib/rules/exploration/skillOutcomeRules.ts](../src/lib/rules/exploration/skillOutcomeRules.ts)
@@ -567,6 +580,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/imports/enemyEphemeralOffGuard.ts](../src/lib/rules/imports/enemyEphemeralOffGuard.ts)
 - [src/lib/rules/imports/equipmentProvenance.ts](../src/lib/rules/imports/equipmentProvenance.ts)
 - [src/lib/rules/imports/exemplarEpithet.ts](../src/lib/rules/imports/exemplarEpithet.ts)
+- [src/lib/rules/imports/featSourceRecords.ts](../src/lib/rules/imports/featSourceRecords.ts)
 - [src/lib/rules/imports/foundryTranslation.mjs](../src/lib/rules/imports/foundryTranslation.mjs)
 - [src/lib/rules/imports/grantGraph.ts](../src/lib/rules/imports/grantGraph.ts)
 - [src/lib/rules/imports/inheritedCheckEffects.ts](../src/lib/rules/imports/inheritedCheckEffects.ts)
@@ -617,6 +631,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/atomicSpellEffect.ts](../src/lib/rules/integration/atomicSpellEffect.ts)
 - [src/lib/rules/integration/atomicSpellSave.ts](../src/lib/rules/integration/atomicSpellSave.ts)
 - [src/lib/rules/integration/atomicSpellSaveRecipients.ts](../src/lib/rules/integration/atomicSpellSaveRecipients.ts)
+- [src/lib/rules/integration/atomicSpellSaveRequest.ts](../src/lib/rules/integration/atomicSpellSaveRequest.ts)
 - [src/lib/rules/integration/atomicSpellTargetPlan.ts](../src/lib/rules/integration/atomicSpellTargetPlan.ts)
 - [src/lib/rules/integration/atomicStrike.ts](../src/lib/rules/integration/atomicStrike.ts)
 - [src/lib/rules/integration/authoredEnemyHealing.ts](../src/lib/rules/integration/authoredEnemyHealing.ts)
@@ -626,6 +641,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/bardReactions.ts](../src/lib/rules/integration/bardReactions.ts)
 - [src/lib/rules/integration/basicCombatActionIssues.ts](../src/lib/rules/integration/basicCombatActionIssues.ts)
 - [src/lib/rules/integration/basicCombatActions.ts](../src/lib/rules/integration/basicCombatActions.ts)
+- [src/lib/rules/integration/basicCombatContext.ts](../src/lib/rules/integration/basicCombatContext.ts)
 - [src/lib/rules/integration/basicCombatRegistry.ts](../src/lib/rules/integration/basicCombatRegistry.ts)
 - [src/lib/rules/integration/basicCombatResolver.ts](../src/lib/rules/integration/basicCombatResolver.ts)
 - [src/lib/rules/integration/basicCombatState.ts](../src/lib/rules/integration/basicCombatState.ts)
@@ -669,6 +685,8 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/combatDamage.ts](../src/lib/rules/integration/combatDamage.ts)
 - [src/lib/rules/integration/combatDamageMitigation.ts](../src/lib/rules/integration/combatDamageMitigation.ts)
 - [src/lib/rules/integration/combatHealing.ts](../src/lib/rules/integration/combatHealing.ts)
+- [src/lib/rules/integration/combatHide.ts](../src/lib/rules/integration/combatHide.ts)
+- [src/lib/rules/integration/combatMutationReconciliation.ts](../src/lib/rules/integration/combatMutationReconciliation.ts)
 - [src/lib/rules/integration/combatOwnedResources.ts](../src/lib/rules/integration/combatOwnedResources.ts)
 - [src/lib/rules/integration/combatPrompt.ts](../src/lib/rules/integration/combatPrompt.ts)
 - [src/lib/rules/integration/combatReactionDebit.ts](../src/lib/rules/integration/combatReactionDebit.ts)
@@ -685,6 +703,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/commanderBanner.ts](../src/lib/rules/integration/commanderBanner.ts)
 - [src/lib/rules/integration/commanderBannerAura.ts](../src/lib/rules/integration/commanderBannerAura.ts)
 - [src/lib/rules/integration/commanderTacticAuthority.ts](../src/lib/rules/integration/commanderTacticAuthority.ts)
+- [src/lib/rules/integration/commanderTacticDefinitions.ts](../src/lib/rules/integration/commanderTacticDefinitions.ts)
 - [src/lib/rules/integration/commanderTactics.ts](../src/lib/rules/integration/commanderTactics.ts)
 - [src/lib/rules/integration/compiledPenaltyInteract.ts](../src/lib/rules/integration/compiledPenaltyInteract.ts)
 - [src/lib/rules/integration/compiledRecipientEffect.ts](../src/lib/rules/integration/compiledRecipientEffect.ts)
@@ -697,6 +716,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/conditionRecurringHealing.ts](../src/lib/rules/integration/conditionRecurringHealing.ts)
 - [src/lib/rules/integration/conditionTransitionDefinitions.ts](../src/lib/rules/integration/conditionTransitionDefinitions.ts)
 - [src/lib/rules/integration/conditionTransitions.ts](../src/lib/rules/integration/conditionTransitions.ts)
+- [src/lib/rules/integration/consecutiveStrideActivity.ts](../src/lib/rules/integration/consecutiveStrideActivity.ts)
 - [src/lib/rules/integration/constructCompanion.ts](../src/lib/rules/integration/constructCompanion.ts)
 - [src/lib/rules/integration/constructFirstAid.ts](../src/lib/rules/integration/constructFirstAid.ts)
 - [src/lib/rules/integration/constructModificationChoices.ts](../src/lib/rules/integration/constructModificationChoices.ts)
@@ -709,6 +729,8 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/damageReactionEligibility.ts](../src/lib/rules/integration/damageReactionEligibility.ts)
 - [src/lib/rules/integration/damageReactionGreenlight.ts](../src/lib/rules/integration/damageReactionGreenlight.ts)
 - [src/lib/rules/integration/damageRedirection.ts](../src/lib/rules/integration/damageRedirection.ts)
+- [src/lib/rules/integration/deadweightMutagenProfiles.ts](../src/lib/rules/integration/deadweightMutagenProfiles.ts)
+- [src/lib/rules/integration/deadweightMutagenRules.ts](../src/lib/rules/integration/deadweightMutagenRules.ts)
 - [src/lib/rules/integration/dedicationCombatEffects.ts](../src/lib/rules/integration/dedicationCombatEffects.ts)
 - [src/lib/rules/integration/delegatedTacticMovement.ts](../src/lib/rules/integration/delegatedTacticMovement.ts)
 - [src/lib/rules/integration/dockhandActionGreenlight.ts](../src/lib/rules/integration/dockhandActionGreenlight.ts)
@@ -720,6 +742,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/elapsedConditions.ts](../src/lib/rules/integration/elapsedConditions.ts)
 - [src/lib/rules/integration/encounterCheckpoint.ts](../src/lib/rules/integration/encounterCheckpoint.ts)
 - [src/lib/rules/integration/encounterCheckpointIdentity.ts](../src/lib/rules/integration/encounterCheckpointIdentity.ts)
+- [src/lib/rules/integration/encounterCheckpointState.ts](../src/lib/rules/integration/encounterCheckpointState.ts)
 - [src/lib/rules/integration/encounterSettlement.ts](../src/lib/rules/integration/encounterSettlement.ts)
 - [src/lib/rules/integration/encounterStartReplay.ts](../src/lib/rules/integration/encounterStartReplay.ts)
 - [src/lib/rules/integration/encounterTime.ts](../src/lib/rules/integration/encounterTime.ts)
@@ -731,6 +754,8 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/enemyModifierActivity.ts](../src/lib/rules/integration/enemyModifierActivity.ts)
 - [src/lib/rules/integration/enemyPhysicalPickup.ts](../src/lib/rules/integration/enemyPhysicalPickup.ts)
 - [src/lib/rules/integration/enemyRetch.ts](../src/lib/rules/integration/enemyRetch.ts)
+- [src/lib/rules/integration/energyMutagenProfiles.ts](../src/lib/rules/integration/energyMutagenProfiles.ts)
+- [src/lib/rules/integration/energyMutagenRules.ts](../src/lib/rules/integration/energyMutagenRules.ts)
 - [src/lib/rules/integration/environmentalRestraint.ts](../src/lib/rules/integration/environmentalRestraint.ts)
 - [src/lib/rules/integration/environmentalRoutineCompilation.ts](../src/lib/rules/integration/environmentalRoutineCompilation.ts)
 - [src/lib/rules/integration/environmentalSaveBinding.ts](../src/lib/rules/integration/environmentalSaveBinding.ts)
@@ -758,8 +783,12 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/guardianTaunt.ts](../src/lib/rules/integration/guardianTaunt.ts)
 - [src/lib/rules/integration/guardianTauntAction.ts](../src/lib/rules/integration/guardianTauntAction.ts)
 - [src/lib/rules/integration/guardianVitality.ts](../src/lib/rules/integration/guardianVitality.ts)
+- [src/lib/rules/integration/gunslingerClearPath.ts](../src/lib/rules/integration/gunslingerClearPath.ts)
 - [src/lib/rules/integration/gunslingerInitiativeDeeds.ts](../src/lib/rules/integration/gunslingerInitiativeDeeds.ts)
+- [src/lib/rules/integration/gunslingerOpeningMove.ts](../src/lib/rules/integration/gunslingerOpeningMove.ts)
 - [src/lib/rules/integration/gunslingerReloadDemoralize.ts](../src/lib/rules/integration/gunslingerReloadDemoralize.ts)
+- [src/lib/rules/integration/gunslingerThoughtfulReload.ts](../src/lib/rules/integration/gunslingerThoughtfulReload.ts)
+- [src/lib/rules/integration/healingConsumableAdmission.ts](../src/lib/rules/integration/healingConsumableAdmission.ts)
 - [src/lib/rules/integration/heldDamageDefinitions.ts](../src/lib/rules/integration/heldDamageDefinitions.ts)
 - [src/lib/rules/integration/heldDamageGreenlight.ts](../src/lib/rules/integration/heldDamageGreenlight.ts)
 - [src/lib/rules/integration/hostileConditionExpiry.ts](../src/lib/rules/integration/hostileConditionExpiry.ts)
@@ -854,6 +883,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/objectStrike.ts](../src/lib/rules/integration/objectStrike.ts)
 - [src/lib/rules/integration/oracleActions.ts](../src/lib/rules/integration/oracleActions.ts)
 - [src/lib/rules/integration/ordinaryAthleticsActions.ts](../src/lib/rules/integration/ordinaryAthleticsActions.ts)
+- [src/lib/rules/integration/ownedDoseActivity.ts](../src/lib/rules/integration/ownedDoseActivity.ts)
 - [src/lib/rules/integration/ownedEncounterEntities.ts](../src/lib/rules/integration/ownedEncounterEntities.ts)
 - [src/lib/rules/integration/ownedSpecialResources.ts](../src/lib/rules/integration/ownedSpecialResources.ts)
 - [src/lib/rules/integration/packAnimalSeek.ts](../src/lib/rules/integration/packAnimalSeek.ts)
@@ -901,6 +931,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/publishedPenaltySave.ts](../src/lib/rules/integration/publishedPenaltySave.ts)
 - [src/lib/rules/integration/publishedReloadStock.ts](../src/lib/rules/integration/publishedReloadStock.ts)
 - [src/lib/rules/integration/publishedRestraintObject.ts](../src/lib/rules/integration/publishedRestraintObject.ts)
+- [src/lib/rules/integration/publishedScamper.ts](../src/lib/rules/integration/publishedScamper.ts)
 - [src/lib/rules/integration/publishedSenseSource.ts](../src/lib/rules/integration/publishedSenseSource.ts)
 - [src/lib/rules/integration/publishedSimpleHazardCompilation.ts](../src/lib/rules/integration/publishedSimpleHazardCompilation.ts)
 - [src/lib/rules/integration/publishedSlopeHazardComposition.ts](../src/lib/rules/integration/publishedSlopeHazardComposition.ts)
@@ -1002,6 +1033,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/spellSaveOutcomes.ts](../src/lib/rules/integration/spellSaveOutcomes.ts)
 - [src/lib/rules/integration/spellTargetSelection.ts](../src/lib/rules/integration/spellTargetSelection.ts)
 - [src/lib/rules/integration/spellTargeting.ts](../src/lib/rules/integration/spellTargeting.ts)
+- [src/lib/rules/integration/stagedEquipmentModifiers.ts](../src/lib/rules/integration/stagedEquipmentModifiers.ts)
 - [src/lib/rules/integration/standaloneThrownProfiles.ts](../src/lib/rules/integration/standaloneThrownProfiles.ts)
 - [src/lib/rules/integration/strikeAffliction.ts](../src/lib/rules/integration/strikeAffliction.ts)
 - [src/lib/rules/integration/strikeChanges.ts](../src/lib/rules/integration/strikeChanges.ts)
@@ -1010,6 +1042,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/strikeDamage.ts](../src/lib/rules/integration/strikeDamage.ts)
 - [src/lib/rules/integration/strikeDamageCompletion.ts](../src/lib/rules/integration/strikeDamageCompletion.ts)
 - [src/lib/rules/integration/strikeDamageSource.ts](../src/lib/rules/integration/strikeDamageSource.ts)
+- [src/lib/rules/integration/strikeDamageWindows.ts](../src/lib/rules/integration/strikeDamageWindows.ts)
 - [src/lib/rules/integration/strikeDefensiveReactions.ts](../src/lib/rules/integration/strikeDefensiveReactions.ts)
 - [src/lib/rules/integration/strikeFollowup.ts](../src/lib/rules/integration/strikeFollowup.ts)
 - [src/lib/rules/integration/strikeFollowupDefinitions.ts](../src/lib/rules/integration/strikeFollowupDefinitions.ts)
@@ -1022,6 +1055,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/strikeSplashWindows.ts](../src/lib/rules/integration/strikeSplashWindows.ts)
 - [src/lib/rules/integration/strikeTraitAdmission.ts](../src/lib/rules/integration/strikeTraitAdmission.ts)
 - [src/lib/rules/integration/strikeWeaponCapability.ts](../src/lib/rules/integration/strikeWeaponCapability.ts)
+- [src/lib/rules/integration/strikeWindowEvents.ts](../src/lib/rules/integration/strikeWindowEvents.ts)
 - [src/lib/rules/integration/strikeWindows.ts](../src/lib/rules/integration/strikeWindows.ts)
 - [src/lib/rules/integration/suddenCharge.ts](../src/lib/rules/integration/suddenCharge.ts)
 - [src/lib/rules/integration/temporaryBattlefieldTerrain.ts](../src/lib/rules/integration/temporaryBattlefieldTerrain.ts)
@@ -1031,6 +1065,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/thaumaturgeActions.ts](../src/lib/rules/integration/thaumaturgeActions.ts)
 - [src/lib/rules/integration/thrallCommands.ts](../src/lib/rules/integration/thrallCommands.ts)
 - [src/lib/rules/integration/thrallLifecycle.ts](../src/lib/rules/integration/thrallLifecycle.ts)
+- [src/lib/rules/integration/timedConsumableDefinitions.ts](../src/lib/rules/integration/timedConsumableDefinitions.ts)
 - [src/lib/rules/integration/timedConsumableEffects.ts](../src/lib/rules/integration/timedConsumableEffects.ts)
 - [src/lib/rules/integration/transformedObjectItems.ts](../src/lib/rules/integration/transformedObjectItems.ts)
 - [src/lib/rules/integration/turnBoundary.ts](../src/lib/rules/integration/turnBoundary.ts)
@@ -1050,12 +1085,14 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 ### progression
 
 - [src/lib/rules/progression/champion.ts](../src/lib/rules/progression/champion.ts)
+- [src/lib/rules/progression/championDeity.ts](../src/lib/rules/progression/championDeity.ts)
 - [src/lib/rules/progression/gearEconomics.ts](../src/lib/rules/progression/gearEconomics.ts)
 
 ### resolution
 
 - [src/lib/rules/resolution/activities.mjs](../src/lib/rules/resolution/activities.mjs)
 - [src/lib/rules/resolution/activityPlans.mjs](../src/lib/rules/resolution/activityPlans.mjs)
+- [src/lib/rules/resolution/armorClass.ts](../src/lib/rules/resolution/armorClass.ts)
 - [src/lib/rules/resolution/checkProgress.ts](../src/lib/rules/resolution/checkProgress.ts)
 - [src/lib/rules/resolution/checks.ts](../src/lib/rules/resolution/checks.ts)
 - [src/lib/rules/resolution/damage.ts](../src/lib/rules/resolution/damage.ts)
@@ -1075,6 +1112,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 ### spellcasting
 
 - [src/lib/rules/spellcasting/animistAttunement.ts](../src/lib/rules/spellcasting/animistAttunement.ts)
+- [src/lib/rules/spellcasting/archetypeInnateCantrips.ts](../src/lib/rules/spellcasting/archetypeInnateCantrips.ts)
 - [src/lib/rules/spellcasting/archetypeSlots.ts](../src/lib/rules/spellcasting/archetypeSlots.ts)
 - [src/lib/rules/spellcasting/bardAcquisition.ts](../src/lib/rules/spellcasting/bardAcquisition.ts)
 - [src/lib/rules/spellcasting/bardPolymath.ts](../src/lib/rules/spellcasting/bardPolymath.ts)

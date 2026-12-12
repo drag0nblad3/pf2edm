@@ -1,3 +1,5 @@
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {commanderTrainingSpeed,MOUNTAINEERING_TRAINING} from '../integration/commanderTacticAuthority';
 import {timedConsumableSpeedModifiers,timedConsumableClimbSpeed,timedConsumableSwimEqualsLand,timedConsumableAllSpeedModifiers} from '../integration/timedConsumableEffects';
 import {constructClimbSpeed,constructFlySpeed} from '../integration/constructCompanion';
 import {innovationArmorModifiers} from '../integration/inventorArmorInnovation';
@@ -75,11 +77,12 @@ export function nativeClassLandSpeedBonus(actor:Combatant):number{
 }
 export type ReachableMovementMode='stride'|'step'|'tumble'|'climb'|'fly'|'swim'|'crawl'|'sneak';
 /** Shared effective movement allowance; legality is checked separately. */
-export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Combatant[],mode:ReachableMovementMode,customSpeedFt?:number):number{
+export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Combatant[],mode:ReachableMovementMode,customSpeedFt?:number,stepDistanceFt=5):number{
   const isFlying=mode!=='crawl'&&(mode==='fly'||hasCondition(actor,'Flying'));
   // Encumbered: -10 ft Speed (minimum 5 ft).
   const effects=projectCombatConditions(actor);
-  const climbSpeed=mode==='climb'?constructClimbSpeed(actor):undefined;
+  const climbAlternatives=mode==='climb'?[constructClimbSpeed(actor),commanderTrainingSpeed(actor,MOUNTAINEERING_TRAINING)].filter((n):n is number=>n!==undefined):[];
+  const climbSpeed=climbAlternatives.length?Math.max(...climbAlternatives):undefined;
   const consumableClimb=mode==='climb'?timedConsumableClimbSpeed(actor.conditions):undefined;
   const alternate=mode==='swim'?reviewedSwimSpeed(actor):mode==='climb'?(climbSpeed===undefined?consumableClimb:Math.max(climbSpeed,consumableClimb??0)):customSpeedFt;
   if(mode==='swim'&&!canUseSwim(actor))return 0;
@@ -90,11 +93,11 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   const conditionPenalties=conditionSpeedModifiers(effects).map(m=>-Math.min(0,m.value));
   const speedMembers=[...liveCompiledModifiers(actor,'all-speeds'),...(alternate===undefined&&!isFlying?[...liveCompiledModifiers(actor,'land-speed'),...innovationArmorModifiers(actor,'land-speed',hasSuccessfulOverdrive(actor))]:[])];
   const compiled=[...new Map(speedMembers.map(m=>[m.source,m])).values()];
-  const legacyStatusBonus=Math.max(0,actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeed(actor,panacheSpeedBonus):0,hasCondition(actor,'Bosun Command Speed')?10:0,hasCondition(actor,'Scamper')?5:0,
+  const legacyStatusBonus=Math.max(0,actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeed(actor,panacheSpeedBonus):0,hasCondition(actor,'Bosun Command Speed')?10:0,actor.side!=='enemy'&&hasCondition(actor,'Scamper')?5:0,
     alternate===undefined&&!isFlying?nativeClassLandSpeedBonus(actor):0,
     alternate===undefined&&!isFlying?blessedSwiftnessSpeed(actor,allCombatants):0,
     alternate===undefined?Math.max(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0);
-  const stacked=stackModifiers([...compiled,...timedConsumableAllSpeedModifiers(actor.conditions),...(alternate===undefined&&!isFlying?timedConsumableSpeedModifiers(actor.conditions):[]),{source:'legacy:status-speed',type:'status',value:legacyStatusBonus}]);
+  const stacked=stackModifiers([...compiled,...timedConsumableAllSpeedModifiers(actor.conditions),...(alternate===undefined&&!isFlying?timedConsumableSpeedModifiers(actor.conditions):[]),{source:'legacy:status-speed',type:'status',value:legacyStatusBonus},...(actor.side==='enemy'&&mode==='stride'&&hasCondition(actor,'Scamper')?[{source:'creature:scamper',type:'untyped' as const,value:5}]:[])]);
   const speedBonuses=stacked.trace.filter(t=>t.applied&&t.modifier.value>0).reduce((n,t)=>n+t.modifier.value,0);
   const speedPenalties=stacked.trace.filter(t=>t.applied&&t.modifier.value<0).map(t=>-t.modifier.value);
   const speed=adjustedSpeed(baseSpeed,speedBonuses
@@ -103,7 +106,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   if(speed===0||mode==='crawl'&&crawlDistance(actor,speed)===0)return derivedSwim??0;
   const maxCost =
     mode === 'crawl' ? crawlDistance(actor,speed) : mode === 'step'
-      ? 5
+      ? stepDistanceFt
       : mode === 'sneak'
       ? skillMovementAllowance(actor,mode,speed,verySneakyMaxDistance(actor,speed))
       : mode === 'climb'
@@ -123,7 +126,8 @@ export function computeReachableCells(
   mode: ReachableMovementMode = 'stride',
   customSpeedFt?: number,
   horizontalFlightOnly=false,
-  exactPath?:readonly string[]
+  exactPath?:readonly string[],
+  stepDistanceFt=5
 ): Map<string, ReachableCell> {
   // Use the same inherited movement permission as the transactional planner.
   if(combatActionRestrictions(actor,{id:mode,traits:['move']}).length)return new Map();
@@ -132,7 +136,8 @@ export function computeReachableCells(
   if(mode==='swim'&&(!waterFootprint(actor,tileMap)||actor.mountedOnId||actor.mountedRiderId||hasCondition(actor,'Flying')))return new Map();
   if(mode==='crawl'&&!hasCondition(actor,'Prone'))return new Map();
   const profile=movementTraversalProfile(actor,mode,allCombatants,encounter,tileMap);
-  const maxCost=movementAllowanceFt(actor,allCombatants,mode,customSpeedFt);
+  const optimisticTumble=mode==='tumble'&&!!ownedArchetypeGrant(actor,'acrobat');
+  const maxCost=movementAllowanceFt(actor,allCombatants,mode,customSpeedFt,stepDistanceFt);
   if(maxCost===0)return new Map();
 
   const occupiedByEnemy = new Map<string, Set<string>>();
@@ -185,7 +190,7 @@ export function computeReachableCells(
       const enemyIdAtNext=enemyIds[0];
       const nextElev=getTileElevationFt(nx,ny,tileMap);
       if(horizontalFlightOnly&&(mode!=='fly'||nextElev!==actor.zFt||keys.some(k=>{const t=tileMap.get(k);return (t?.elevationFt??0)!==actor.zFt||t?.terrain==='hazard';})))continue;
-      const step=movementTraversalStep(actor,curr,next,tileMap,profile,curr.diagCount,curr.ruggedUsed,!!enemyIdAtNext);
+      const step=movementTraversalStep(actor,curr,next,tileMap,profile,curr.diagCount,curr.ruggedUsed,!!enemyIdAtNext&&!optimisticTumble);
       if(!step)continue;
       const {cost:moveCost,diagonalCount:nextDiagCount,ruggedUsed}=step;
       const nextCost = curr.cost + moveCost;

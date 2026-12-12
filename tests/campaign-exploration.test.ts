@@ -231,3 +231,13 @@ assert.equal(resolveExplorationCheck(h,[{...afflicted,persistentConditions:[{nam
 
 
 import './session-illumination.cases';
+
+const contortRoot=classifyImportedFeat('Acrobat Dedication','Archetype',2);
+const contortFeat=classifyImportedFeat('Contortionist','Archetype',4);
+const contortChild={...classifyImportedFeat('Quick Squeeze','Feature',4),slot:'Granted by Contortionist'};
+const contortExpert={...gymnast,level:4,speedFt:25,skills:{...gymnast.skills,acrobatics:{modifier:10,profRank:4 as const}},feats:[contortRoot,contortFeat,contortChild]};
+const contortMaster={...contortExpert,level:7,skills:{...contortExpert.skills,acrobatics:{modifier:10,profRank:6 as const}}};
+assert.deepEqual(resolveSqueeze(contortExpert,{...narrow,distanceFt:65},undefined,10),{ok:true,crossed:true,stuck:false,rounds:13,minutes:1.3,degree:'success',total:20});
+assert.deepEqual(resolveSqueeze(contortMaster,{...narrow,distanceFt:65},undefined,10),{ok:true,crossed:true,stuck:false,rounds:3,minutes:.3,degree:'success',total:20});
+assert.deepEqual(resolveSqueeze({...contortMaster,feats:[contortFeat,contortChild]},narrow,undefined,10),{ok:true,crossed:true,stuck:false,minutes:3,degree:'success',total:20});
+assert.equal(resolveSqueeze({...contortMaster,speedFt:0},narrow,undefined,10).ok,false);

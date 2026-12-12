@@ -6,6 +6,8 @@ on:
       - 'src/lib/runeTransfer.ts'
       - 'src/lib/character*.ts'
       - 'src/lib/pf2eBuilderData.ts'
+      - 'src/data/characterBuilder/iconics/**'
+      - 'tests/native-iconic-presets.test.ts'
       - 'src/lib/pf2eCompanions.ts'
       - 'src/lib/rules/combat/encounterInitialization.ts'
       - 'src/lib/rules/spellcasting/castOptions.ts'
@@ -20,6 +22,7 @@ on:
       - 'src/lib/campaigns/campaignLevelUp.ts'
       - 'src/lib/campaigns/sessionLaunch.ts'
       - 'src/lib/iconicLevelPlans.ts'
+      - 'tests/iconic-level-plans.test.ts'
       - 'tests/character-*.cases.ts'
       - 'src/lib/archetype*.ts'
       - 'src/lib/ancestryFeatEffects.ts'
@@ -42,13 +45,19 @@ on:
       - 'src/lib/dailyResources.ts'
       - 'src/components/Roster*.tsx'
       - 'tests/character-*.test.ts'
+      - 'tests/builder-companion-art.test.ts'
+      - 'src/lib/builderCompanionArt.ts'
+      - 'src/lib/buildNativeCompanions.ts'
+      - 'src/components/*Sprite*Picker.tsx'
+      - 'src/components/BuilderCompanionArtPicker.tsx'
+      - 'src/components/CharacterBuilder*.tsx'
+      - 'src/data/pcSpriteAtlas.ts'
       - 'tests/additional-class-construction.test.ts'
       - 'src/lib/compendium/directClassFeatureGrants.ts'
       - 'src/data/characterBuilder/additionalClasses.ts'
       - 'src/lib/campaignMerchantTransactions.ts'
       - 'src/lib/merchantStock.ts'
       - 'tests/merchant-stock.test.ts'
-      - 'tests/roster-integration.test.mjs'
       - '.github/workflows/character-system-regression.yml'
   workflow_dispatch:
 permissions:
@@ -64,20 +73,44 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        id: checkout
       - uses: oven-sh/setup-bun@v2
-      - run: node scripts/build-heritage-sheet-reference.mjs --check
-      - run: node scripts/build-character-source-facts.mjs --check
-      - run: bun tests/character-source-facts.test.ts
-      - run: bun tests/character-class-progression-matrix.test.ts
-      - run: bun tests/character-advancement-playability.test.ts
-      - run: bun tests/additional-class-construction.test.ts
-      - run: bun tests/skill-advancement.test.ts
-      - run: bun tests/level-advancement-transaction.test.ts
-      - run: bun tests/character-archetype-mechanics.test.ts
-      - run: bun tests/character-build-record.test.ts
-      - run: bun tests/character-inventory-state.test.ts
-      - run: bun tests/character-sheet-presentation.test.ts
-      - run: bun tests/character-lifecycle.test.ts
-      - run: bun tests/character-bulk-size.test.ts
-      - run: node tests/roster-integration.test.mjs
-      - run: bun tests/merchant-stock.test.ts
+        id: bun
+      # Report all independent suite failures in one run, without masking any.
+      # Only skip on cancellation or unusable checkout/toolchain.
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
+        run: node scripts/build-heritage-sheet-reference.mjs --check
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
+        run: node scripts/build-character-source-facts.mjs --check
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
+        run: bun tests/native-iconic-presets.test.ts
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
+        run: bun tests/iconic-level-plans.test.ts
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
+        run: bun tests/character-source-facts.test.ts
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
+        run: bun tests/character-class-progression-matrix.test.ts
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
+        run: bun tests/character-advancement-playability.test.ts
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
+        run: bun tests/additional-class-construction.test.ts
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
+        run: bun tests/skill-advancement.test.ts
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
+        run: bun tests/level-advancement-transaction.test.ts
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
+        run: bun tests/character-archetype-mechanics.test.ts
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
+        run: bun tests/character-build-record.test.ts
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
+        run: bun test tests/builder-companion-art.test.ts
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
+        run: bun tests/character-inventory-state.test.ts
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
+        run: bun tests/character-sheet-presentation.test.ts
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
+        run: bun tests/character-lifecycle.test.ts
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
+        run: bun tests/character-bulk-size.test.ts
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
+        run: bun tests/merchant-stock.test.ts

@@ -186,7 +186,8 @@ export const BUILDER_CLASSES: ClassOption[] = [
     weaponProfLvl1: 2,
     armorProfLvl1: 2,
     baseTrainedSkills: 2,
-    autoSkills: ['religion', 'athletics'],
+    // Religion plus the chosen deity's skill; Athletics is not a compulsory grant.
+    autoSkills: ['religion'],
     defaultFocusSpells: ['Lay on Hands'],
     autoFeats: ['Shield Block', "Champion's Aura"],
     recommendedFeats: ['Cavalier Dedication', 'Sudden Charge', 'Battle Medicine', 'Toughness'],
@@ -229,7 +230,7 @@ export const BUILDER_CLASSES: ClassOption[] = [
     weaponProfLvl1: 2,
     armorProfLvl1: 4,
     baseTrainedSkills: 4,
-    autoSkills: ['acrobatics', 'athletics'],
+    autoSkills: [],
     autoFeats: ['Flurry of Blows'],
     recommendedFeats: ['Mobility', 'Cat Fall', 'Toughness', 'Battle Medicine'],
     defaultWeaponId: 'fist',

@@ -108,3 +108,26 @@ assert.ok(fitsRestrictedSkill(mixedSkill,crossSlot,mixedSkill.n,{athletics:4,med
 assert.equal(fitsRestrictedSkill(mixedSkill,crossSlot,mixedSkill.n,{athletics:2,medicine:4}),false);
 assert.equal(fitsRestrictedSkill({...mixedSkill,pre:'expert in Athletics and Medicine'},crossSlot,mixedSkill.n,{athletics:4,medicine:4}),false);
 assert.equal(fitsRestrictedSkill({...mixedSkill,pre:'expert in Athletics, Medicine'},crossSlot,mixedSkill.n,{athletics:4,medicine:4}),false);
+
+import {specialtyCraftingChoice,CRAFT_SPECIALTIES} from '../src/lib/rules/exploration/skillTrainingFeats';
+import {advancementParameterOptions,validateAdvancementParameter} from '../src/lib/advancementFeatParameters';
+import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
+assert.equal(CRAFT_SPECIALTIES.length,12);
+const craftDraft={...createRecommendedDraft('Rogue',2),trainedSkills:['crafting' as const],selectedFeats:['Specialty Crafting (Leatherworking)','Specialty Crafting (Blacksmithing)','Specialty Crafting: Leatherworking','Specialty Crafting (Invalid)','Specialty Crafting'],reviewedGeneralChoices:[],freeArchetypeFeats:[]};
+const craftAudit=auditGeneralFeatSlots(craftDraft);
+assert.deepEqual(craftAudit.skillUnmatched,['Specialty Crafting (Blacksmithing)','Specialty Crafting: Leatherworking','Specialty Crafting (Invalid)','Specialty Crafting']);
+assert.equal(auditGeneralFeatSlots({...craftDraft,trainedSkills:[]}).skillAssigned.size,0);
+const craftSheet=buildCharacterSheetFromDraft({...craftDraft,selectedFeats:craftDraft.selectedFeats.slice(0,2)});
+const craftFeats=craftSheet.feats.filter(f=>f.publishedFeatSourceId==='feats:QLeMH5mQgh28sa5o');
+assert.equal(craftFeats.length,1);
+assert.equal(specialtyCraftingChoice(craftFeats[0].name,craftFeats[0].extra),'leatherworking');
+assert.equal(specialtyCraftingChoice('Specialty Crafting (Leatherworking)','tailoring'),undefined);
+const specialtyFeat=lookupCompendiumFeat('Specialty Crafting')!;
+assert.ok(specialtyFeat);
+assert.equal(advancementParameterOptions(craftSheet,specialtyFeat)?.options.includes('leatherworking'),false);
+const unownedCrafter={...craftSheet,feats:craftSheet.feats.filter(f=>f.publishedFeatSourceId!==specialtyFeat.sourceId)};
+assert.equal(validateAdvancementParameter(craftSheet,specialtyFeat,'tailoring').ok,false);
+assert.equal(validateAdvancementParameter(unownedCrafter,specialtyFeat,'tailoring').ok,true);
+assert.equal(validateAdvancementParameter(craftSheet,specialtyFeat,'leatherworking').ok,false);
+assert.equal(validateAdvancementParameter(craftSheet,specialtyFeat,'unknown').ok,false);
+assert.equal(validateAdvancementParameter({...unownedCrafter,skills:{...craftSheet.skills,crafting:{profRank:0,modifier:0}}},specialtyFeat,'tailoring').ok,false);

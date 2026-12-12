@@ -89,3 +89,5 @@ import './rules-atomic-strike.touch-material-spells.cases';
 import './rules-atomic-strike.touch-immunity-persistent.cases';
 
 import './rules-atomic-strike.tempest-touch.cases';
+import './rules-atomic-strike.commoner-mob.cases';
+import './rules-atomic-strike.kobold-scamper.cases';

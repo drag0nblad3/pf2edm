@@ -19,9 +19,8 @@ export type RuntimeSelector='ac'|'initiative'|'land-speed'|SkillKey|'perception'
 export type FeatOwner={id:string;level?:number;side?:string;className?:string;feats?:readonly (Pick<ImportedFeat,'id'|'name'|'level'|'actions'|'sourceBook'|'sourceLink'|'publishedFeatSourceId'> & Partial<Pick<ImportedFeat,'category'|'extra'>>)[]};
 export interface SourceRecord {id:string;name:string;type:string;file:string;parentId:string|null;level?:number;publication:{title:string;license:string;remaster:boolean};system:{actionType:{value:string};rules:readonly Record<string,unknown>[]}}
 export type FeatRuleCatalog={schemaVersion:number;upstream:string;revision:string;records:readonly SourceRecord[]};
-const canonical=(s:string)=>s.trim().toLowerCase().replace(/\s+/g,' ');
-const canonicalBook=(s:string)=>canonical(s).replace(/^pathfinder /,'');
-const exactIdentity=(f:Pick<ImportedFeat,'name'|'sourceBook'>,r:SourceRecord)=>canonical(f.name)===canonical(r.name)&&(!f.sourceBook||canonicalBook(f.sourceBook)===canonicalBook(r.publication.title));
+import {sourceRecords} from './featSourceRecords';
+export {sourceRecords} from './featSourceRecords';
 const selectors=new Map([['initiative','initiative'],['land-speed','land-speed']]);
 /** A selector must declare that its base does NOT already include acquired
  * feat modifiers. Do not apply modifiers to final imported sheet statistics. */
@@ -47,19 +46,6 @@ export interface SelectorBinding {
  facts?:RuleContext['facts'];
 }
 export interface RuntimeModifierCollection {modifiers:RuleModifier[];issues:RuleIssue[];options:readonly string[]}
-/** Resolve acquisition to a pinned document ID before evaluating any occurrence.
- * Existing non-combat adapters retain their preexisting name lookup until migrated. */
-export function sourceRecords(feat:NonNullable<FeatOwner['feats']>[number],sourceCatalog:FeatRuleCatalog,binding:Pick<SelectorBinding,'requireCompendiumId'>){
- if(feat.sourceLink)return feat.sourceLink.revision===sourceCatalog.revision&&
-   (!feat.publishedFeatSourceId||feat.publishedFeatSourceId===feat.sourceLink.documentId)
-   ?sourceCatalog.records.filter(r=>r.id===feat.sourceLink!.documentId):[];
- if(feat.publishedFeatSourceId)return sourceCatalog.records.filter(r=>r.id===feat.publishedFeatSourceId);
- const direct=sourceCatalog.records.filter(r=>r.id===feat.id||r.id==='feats:'+feat.id);
- if(direct.length||feat.id?.startsWith('feats:'))return direct;
- if(binding.requireCompendiumId||typeof feat.name!=='string')return [];
- return sourceCatalog.records.filter(r=>exactIdentity(feat,r));
-}
-
 const attackTargetSelectors=['strike-attack-roll','spell-attack-roll'] as const;
 function ephemeralElement(raw:Record<string,unknown>,id:string,source:RuleElement['source'],binding:SelectorBinding):RuleElement|undefined{
  const translated=translateEphemeralOffGuard(raw,binding.options,binding.numericFacts);
@@ -246,7 +232,7 @@ export function ownedAttackTargetOffGuard(owner:FeatOwner,targetId:string,condit
 /** Initiative is rolled afresh from Perception or another skill, so its own
  * feat modifiers are not already included. All existing circumstance
  * candidates participate in the same stacking calculation. */
-export type InitiativeStatistic='perception'|'stealth'|'deception';
+export type InitiativeStatistic='perception'|'stealth'|'deception'|'performance';
 /** Read-only native encounter initialization observation. Not a persisted
  * acquisition proof or a second roll executor. The base is the actual
  * exploration-adjusted statistic before separate initiative modifiers. */

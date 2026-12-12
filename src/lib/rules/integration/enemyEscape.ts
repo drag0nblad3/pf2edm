@@ -24,9 +24,11 @@ export function nativeEnemyEscapeChoice(state:readonly Combatant[],actorId:strin
  return choice?{a,choice}:undefined;
 }
 function resultFor(a:Combatant,dc:number,natural:number){
- const modifier=Math.max(resolveCombatSkillCheck(a,'athletics',[],'escape').total,resolveCombatSkillCheck(a,'acrobatics',[],'escape').total)+computeMAP(a.attacksThisTurn,[]);
+ const athletics=resolveCombatSkillCheck(a,'athletics',[],'escape').total,acrobatics=resolveCombatSkillCheck(a,'acrobatics',[],'escape').total;
+ const skill=athletics>=acrobatics?'athletics':'acrobatics';
+ const modifier=Math.max(athletics,acrobatics)+computeMAP(a.attacksThisTurn,[]);
  const total=natural+modifier;
- return {total,degree:evaluateDegreeOfSuccess(natural,total,dc)};
+ return {total,degree:evaluateDegreeOfSuccess(natural,total,dc),skill};
 }
 export function createEnemyEscapeHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
  const read=(state:readonly Combatant[],id:string)=>g.turnOwnerId===id?nativeEnemyEscapeChoice(state,id):undefined;
@@ -42,7 +44,7 @@ export function createEnemyEscapeHandler(g:StrikeGeometry):EffectHandler<Combata
 export function applyEnemyEscapeChange(state:readonly Combatant[],change:StateChange):Combatant[]{
  const row=nativeEnemyEscapeChoice(state,change.entityId),d=change.data;
  if(!row||change.type!=='enemy.escape'||change.source.id!==ENEMY_ESCAPE||change.source.kind!==source.kind||change.source.name!==source.name||Object.keys(d).length!==5||d.condition!==JSON.stringify(row.choice.condition)||d.dc!==row.choice.dc||typeof d.natural!=='number'||!Number.isInteger(d.natural)||d.natural<1||d.natural>20)throw Error('Invalid Escape receipt');
- const {total,degree}=resultFor(row.a,row.choice.dc,d.natural);
+ const {total,degree,skill}=resultFor(row.a,row.choice.dc,d.natural);
  if(d.total!==total||d.degree!==degree)throw Error('Escape outcome differs from live check');
- return state.map(c=>c.id===row.a.id?{...settleEscapeConditions(c,row.choice.condition,degree),attacksThisTurn:c.attacksThisTurn+1}:c);
+ return state.map(c=>c.id===row.a.id?{...settleEscapeConditions(c,row.choice.condition,degree,{skill,creatureId:state.find(t=>t.id===row.choice.condition.sourceId&&!t.defeated)?.id}),attacksThisTurn:c.attacksThisTurn+1}:c);
 }

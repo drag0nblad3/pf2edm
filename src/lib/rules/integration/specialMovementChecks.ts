@@ -1,3 +1,5 @@
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {commanderTrainingSpeed,MOUNTAINEERING_TRAINING} from './commanderTacticAuthority';
 import {constructClimbSpeed} from './constructCompanion';
 import {jumpCells,chooseJumpLanding,longJumpDistance,quickJumpAssurance} from '../combat/jumping';
 import {getTileElevationFt,tileKey} from '../combat/gridGeometry';
@@ -54,7 +56,7 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  const assured=i.action.context.facts['movement.assured']===true;
  const speed=climb?movementAllowanceFt(actor,state,'stride'):0;
  // Ordinary modeled surfaces do not require a check from a creature with an acquired climb Speed.
- if(climb&&timedConsumableClimbSpeed(actor.conditions)!==undefined)return {...result(),budgetFt:movementAllowanceFt(actor,state,'climb')};
+ if(climb&&(timedConsumableClimbSpeed(actor.conditions)!==undefined||commanderTrainingSpeed(actor,MOUNTAINEERING_TRAINING)!==undefined))return {...result(),budgetFt:movementAllowanceFt(actor,state,'climb')};
  if(climb&&!assured&&skillMovementHasFullSpeed(actor,'climb'))return {...result(),budgetFt:speed};
  const fixed=assured?resolveSkillAssurance(actor,skill,dc):undefined;
  if(assured&&!fixed)return result([],[],true);
@@ -68,7 +70,7 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  const id='step-check:'+index;
  const change=mutation(i,id,'movement.skill-result',{degree,assured,swash,...(tumble?{targetId:foe!.id}:{})});
  const resolved=result([change],[checkEvent(i,id+':event',{kind:'movement-skill',label:tumble?'Tumble Through':'Climb',skill:selected.skill,degree,total,dc,natural,assured,square:to.x+','+to.y})],!success(degree));
- return climb?{...resolved,budgetFt:climbMovementAllowance(actor,speed,degree)}:resolved;
+ return climb?{...resolved,budgetFt:climbMovementAllowance(actor,speed,degree)}:tumble?{...resolved,tumbleTerrainWaived:degree==='criticalSuccess'&&selected.skill==='acrobatics'&&!!ownedArchetypeGrant(actor,'acrobat')}:resolved;
 }
 /** Airborne transit is one departure and one landing. The chosen landing can
  * shorten after the Long Jump check; no intermediate ground entries occur. */
@@ -81,7 +83,7 @@ export function resolveJumpStep(state:readonly Combatant[],i:EffectInvocation,to
  const fixed=assured?(mode==='quick_jump'?quickJumpAssurance(actor):resolveSkillAssurance(actor,'athletics',15)):undefined;
  if(assured&&!fixed)return result([],[],true);
  const natural=fixed?10:dieRollerFromRandom(random)(20);
- const total=fixed?.total??natural+resolveCombatSkillCheck(actor,'athletics',[{source:'guidance',type:'status',value:guidanceBonus(actor.conditions)}],'rolled-skill').total;
+ const total=fixed?.total??natural+resolveCombatSkillCheck(actor,'athletics',[{source:'guidance',type:'status',value:guidanceBonus(actor.conditions)}],'rolled-skill','long-jump').total;
  const degree=fixed?.degree??evaluateCheckDegree(natural,total,15);
  const cells=jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,assured),requested=cells.get(tileKey(to.x,to.y));
  const landing=requested?chooseJumpLanding(cells,requested,longJumpDistance(actor,total,degree)):undefined;

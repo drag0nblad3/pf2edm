@@ -23,7 +23,7 @@ export const FrontierCampaignPanel: React.FC<FrontierCampaignPanelProps> = () =>
   const [dispatchError, setDispatchError] = useState<string | null>(null);
   const [selectedSceneId, setSelectedSceneId] = useState<string>(governanceData.sideOpportunityScenes[0].opportunityId);
 
-  const eligiblePetitions = useMemo(
+  const eligiblePetitions = useMemo<typeof governanceData.townHallPetitions>(
     () => getEligiblePetitions(govState, governanceData),
     [govState],
   );

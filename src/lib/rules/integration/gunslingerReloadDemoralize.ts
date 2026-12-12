@@ -11,6 +11,7 @@ import {resolveCheck,checkedDie,type DieRoller} from '../resolution/checks';
 import {explicitEffectTraitImmunities,explicitConditionImmunity} from './creatureImmunity';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {canDemoralizeWhileRaging,demoralizeHasIntimidatingGlare} from '../../playerRules';
+import {temporaryMutagenRolledDegree} from './temporaryMutagenSkills';
 import {findPreparedAider} from './preparedAid';
 
 export const RACONTEUR_DEMORALIZE='actions:RADNqsvAt4gP9FOX';
@@ -36,7 +37,8 @@ export function raconteurTargetEligible(state:readonly Combatant[],actor:Combata
 function checkFor(actor:Combatant,target:Combatant,roll:DieRoller){
  const shared=!!actor.languages?.some(l=>target.languages?.some(t=>t.toLowerCase()===l.toLowerCase()));
  const languagePenalty=demoralizeHasIntimidatingGlare(actor)||shared?0:-4;
- return resolveCheck({baseModifier:resolveCombatSkillCheck(actor,'intimidation',[{source:'No shared language',type:'circumstance',value:languagePenalty}],'rolled-skill').total,dc:10+getEffectiveSave(target,'will')},roll);
+ const check=resolveCheck({baseModifier:resolveCombatSkillCheck(actor,'intimidation',[{source:'No shared language',type:'circumstance',value:languagePenalty}],'rolled-skill').total,dc:10+getEffectiveSave(target,'will')},roll);
+ return {...check,degree:temporaryMutagenRolledDegree(actor.conditions,'intimidation','demoralize',check.degree)};
 }
 /** Post-reload subordinate check. Payment and reaction disruption belong to
  * the native equipment owner. Record the natural die, not a mutable total. */

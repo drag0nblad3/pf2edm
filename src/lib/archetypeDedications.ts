@@ -219,7 +219,7 @@ export function resolveDedications(input: DedicationInput): DedicationResult {
 
     // Defenses and weapons ---------------------------------------------
     if (def.armor === 'light' && !classArmor.has('light')) result.armor.light = Math.max(result.armor.light ?? 0, 2) as ProficiencyRank;
-    if (def.armor === 'sentinel') {
+    if (def.armor === 'sentinel' && def.foundryId!=='8foxmfC6FFT3oYpV') {
       const has = (c: 'light' | 'medium') => classArmor.has(c) || (result.armor[c] ?? 0) > 0;
       // Expertise follows class armor proficiency; unarmored-only classes reach expert at 13th.
       const scaled: ProficiencyRank = classArmor.size
