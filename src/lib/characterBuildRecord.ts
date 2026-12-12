@@ -30,34 +30,7 @@ const ATTR_MAP: Record<string, AttributeKey> = {
 
 const normalizeAttr = (raw: unknown): AttributeKey | null => ATTR_MAP[String(raw ?? '').trim().toLowerCase()] ?? null;
 
-const toRecordedFeat = (feat: ImportedFeat): RecordedFeatChoice => ({
-  name: feat.name,
-  category: feat.category,
-  level: feat.level,
-  ...(feat.slot ? { slot: feat.slot } : {}),
-  ...(feat.extra ? { extra: feat.extra } : {}),
-  ...(feat.isFreeArchetype ? { isFreeArchetype: true } : {}),
-});
-
-function collectSheetSpells(sheet: CharacterSheet): RecordedSpellChoice[] {
-  const out: RecordedSpellChoice[] = [];
-  const seen = new Set<string>();
-  for (const sc of sheet.spellcasters ?? []) {
-    for (const sp of sc.spells) {
-      const key = `${sp.rank}:${sp.name.toLowerCase()}:${sc.tradition}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      out.push({ name: sp.name, rank: sp.rank, tradition: sc.tradition, ...(sp.isCantrip || sp.rank === 0 ? { isCantrip: true } : {}), source: sc.name });
-    }
-  }
-  for (const fs of sheet.focusSpells ?? []) {
-    const key = `focus:${fs.name.toLowerCase()}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push({ name: fs.name, rank: fs.rank, tradition: 'focus', isFocus: true, source: 'Focus Spell' });
-  }
-  return out;
-}
+import {toRecordedFeat,collectSheetSpells} from './characterRecordedChoices';
 
 function extractDraftClassChoices(d: CharacterBuilderDraft): Record<string, string | string[]> {
   const c: Record<string, string | string[]> = {};
@@ -78,7 +51,11 @@ function extractDraftClassChoices(d: CharacterBuilderDraft): Record<string, stri
       : `Blessed ${d.championBlessingChoice[0].toUpperCase()}${d.championBlessingChoice.slice(1)}`;
   }
   if (d.clericDomain) c['Deity Domain'] = `${d.clericDomain.domain} (${d.clericDomain.deityId})`;
-  set('Sanctification', d.clericSanctification?.choice);
+  set('Sanctification', d.clericSanctification?.choice??d.championDeity?.sanctification);
+  set('Champion Deity',d.championDeity?.deityId);
+  set('Qi Spell',d.monkQiSpell);
+  set('Background Additional Lore',d.backgroundAdditionalLore);
+  set('Language Access',d.languageAccess);
   set('Voice of Nature', d.className === 'Druid' && druidOrder(d.className, d.subclassName) ? resolveDruidVoiceOfNature(d.druidVoiceOfNature, d.selectedFeats) : undefined);
   set('Order Explorer', d.druidExploredOrder);
   set('Witch Initial Hex', d.witchInitialHex);
@@ -157,7 +134,8 @@ export function buildCreationRecordFromDraft(draft: CharacterBuilderDraft, sheet
       ...(shieldName && shieldName !== 'None' && shieldName !== 'No Shield' ? { shield: shieldName } : {}),
       equipment: [...sheet.equipment],
     },
-    builderDraft: JSON.parse(JSON.stringify(draft)) as CharacterBuilderDraft,
+    // The rendered portrait lives on the character, not in the replay ledger.
+    builderDraft: JSON.parse(JSON.stringify({...draft,portraitUrl:undefined})) as CharacterBuilderDraft,
   };
 }
 

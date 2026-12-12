@@ -13,7 +13,7 @@ import links from '../../../data/compendium/feats-source-links.json';
 import { guidanceBonus } from '../../playerRules';
 import { detectionFor,ACTION_BOUND_DETECTION } from '../combat/stealthDetection';
 import type {NumericModifier} from '../resolution/modifiers';
-import {effectiveCombatSkillRank,stagedChoiceSkillDegrees} from './temporaryMutagenSkills';
+import {effectiveCombatSkillRank,temporaryMutagenRolledDegree} from './temporaryMutagenSkills';
 
 const find=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
 const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
@@ -119,7 +119,7 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
         const rolledDegree=evaluateCheckDegree(natural,total,dc);
         const initialDegree:DegreeOfSuccess=policy.totalThreshold?(total>=dc?(rolledDegree==='criticalSuccess'?'criticalSuccess':'success'):'failure'):rolledDegree;
         const traitDegree=policy.incapacitation&&target.level>actor.level?applyDegreeAdjustments(initialDegree,[{source:'trait:incapacitation',shift:-1}]).degree:initialDegree;
-        const degree=policy.totalThreshold?traitDegree:applyDegreeAdjustments(traitDegree,stagedChoiceSkillDegrees(actor.conditions,policy.skill,definition.id)).degree;
+        const degree=policy.totalThreshold?traitDegree:temporaryMutagenRolledDegree(actor.conditions,policy.skill,definition.id,traitDegree);
         const singleSuccess=policy.singleTargetSuccessSource&&c.targetIds.length===1&&actor.feats?.some(f=>f.level<=actor.level&&(f.sourceLink?f.sourceLink.revision===links.revision&&f.sourceLink.documentId===policy.singleTargetSuccessSource: (f.publishedFeatSourceId??f.id)===policy.singleTargetSuccessSource));
         lastDc=dc;lastDegree=degree;
         const event=(suffix:string,type:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({

@@ -48,7 +48,7 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  actor.defeated||target.defeated||actor.currentHp<=0||target.currentHp<=0||cannotAct(actor)||actor.finisherUsed||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing')||
  actor.mountedOnId||actor.mountedRiderId||target.mountedOnId||target.mountedRiderId||actor.zFt!==target.zFt||actor.companionKind&&!construct||target.companionKind||
  state.some(c=>c.masterCombatantId===actor.id&&c.companionKind==='eidolon')||
- combatActionRestrictions(actor,tacticalSkillAction(kind)).length||!athleticsTargetSizeAllowed(actor,target))return;
+ combatActionRestrictions(actor,tacticalSkillAction(kind)).length||!athleticsTargetSizeAllowed(actor,target,kind))return;
  // Preserve the existing interactive reroll, Aid and damage-reaction routes
  // until these windows are moved to the common native check handler.
  if(!assured&&((actor.heroPoints??0)>0||ancestryLuckOptions(actor,{kind:'skill',skill:'athletics'},'failure').length||
