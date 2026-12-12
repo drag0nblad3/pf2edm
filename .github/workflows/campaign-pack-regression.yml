@@ -3,7 +3,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
   push:
-    branches: [main]
+    branches: [main, audit/standalone-pf2e-rules]
 # Superseded PR runs only; push, schedule and manual runs retain their identity.
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('{0}-pr-{1}', github.workflow, github.event.pull_request.number) || format('{0}-run-{1}', github.workflow, github.run_id) }}
@@ -15,8 +15,37 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
       - run: bun install --frozen-lockfile
+      - name: Reject live AI integration
+        run: node scripts/check-no-live-ai.mjs
+      - name: Verify committed database snapshots and tests
+        run: |
+          bun run compendium:check
+          bun run compendium:test
+      - name: Type check
+        run: bun run lint
+      - name: Test backup, synchronization and adjudication
+        run: |
+          node --test tests/act-one-balance.test.mjs
+          bun tests/merchant-stock.test.ts
+          bun tests/campaign-exploration.test.ts
+          bun tests/standalone.test.ts
+          bun tests/iconic-level-plans.test.ts
+          bun tests/skill-advancement.test.ts
+          bun tests/level-advancement-transaction.test.ts
+          bun tests/low-level-rules.test.ts
+          bun tests/early-class-features.test.ts
+          bun tests/level4-class-feats.test.ts
+          bun tests/alchemist-oracle.test.ts
+          bun tests/damage-packets.test.ts
+          bun tests/rules-dying-state.test.ts
+          bun tests/monster-rules.test.ts
       - run: bun run campaign:test
+      - name: Creature atlas model regression
+        run: node --test tools/creature-browser/model.test.mjs
