@@ -119,8 +119,8 @@ for(const row of fixedAncestrySkillGrants){
  const training=ancestryTrainingPlan([],[],[feat,feat]);
  assert.ok(training.locked.has(row.skill));
  assert.equal(training.replacements,0);
- assert.equal(ancestryTrainingPlan([row.skill],[],[feat]).replacements,1);
- assert.deepEqual(ancestryFeatBonusGrants([feat,feat]),[{name:row.grant,category:'Skill',sourceFeat:row.feat}]);
+ assert.equal(ancestryTrainingPlan([row.skill],[],[feat]).replacements,row.replaceDuplicate===false?0:1);
+ assert.deepEqual(ancestryFeatBonusGrants([feat,feat]),[row.extra,...(row.secondExtra?[row.secondExtra]:[])].map(extra=>({name:row.grant,category:'Skill',sourceFeat:row.feat,...(extra?{extra}:{})})));
  assert.equal(ancestryFeatBonusGrants([{...feat,publishedFeatSourceId:undefined}]).length,0);
  assert.equal(ancestryFeatBonusGrants([{...feat,slot:undefined}]).length,0);
 }
@@ -132,19 +132,19 @@ assert.ok(grappler.skills.athletics.profRank>=2);
 assert.ok(grappler.feats.some(f=>f.name==='Titan Wrestler'&&f.slot==='Jotunborn Grappler grant'));
 console.log('Fixed skill training and bonus feats use source-owned native builder grants');
 
-import {fixedWeaponFamiliarity,fixedAncestryWeaponTraining,fixedAncestryWeaponCritical} from '../src/lib/ancestryWeaponFamiliarity';
+import {fixedWeaponFamiliarity,fixedAncestryWeaponTraining,fixedAncestryWeaponCritical,bestialBrutalityApplies} from '../src/lib/ancestryWeaponFamiliarity';
 import {nativeAncestryWeaponRank} from '../src/lib/ancestryFeatEffects';
 import {lookupEquipment,searchEquipment} from '../src/lib/equipmentCompendium';
 import {criticalSpecializationActive} from '../src/lib/rules/integration/criticalSpecialization';
 import type {Combatant,WeaponAttack,WeaponGroup} from '../src/types/pf2e';
-const samples=['Flail','Greataxe','Longsword','Trident','Trident','Shortbow','Lance','Greataxe','Capturing Spetum','Fighting Fan','Trident','Bo Staff','Glaive','Kukri','Longsword','Falchion'];
+const samples=['Khakkhara','Flail','Greataxe','Longsword','Trident','Trident','Shortbow','Lance','Greataxe','Capturing Spetum','Fighting Fan','Trident','Bo Staff','Glaive','Kukri','Longsword','Falchion'];
 for(const [i,row] of fixedWeaponFamiliarity.entries()){
  const feat={...classifyImportedFeat(row.feat,'Ancestry',1),slot:'Ancestry Feat 1'};
  assert.equal(feat.publishedFeatSourceId,row.sourceId,row.feat+' pinned identity');
  const equipment=searchEquipment({type:'weapon',query:samples[i],maxLevel:0}).find(e=>e.n===samples[i]&&e.rm);
  assert.ok(equipment,row.feat+' published weapon');
  const weapon={name:equipment.n,category:equipment.category as 'martial'|'advanced',group:equipment.group as WeaponGroup,traits:equipment.t,equipmentSourceId:equipment.id};
- const expectedCategory=row.trainedOnly?weapon.category:weapon.category==='advanced'?'martial':'simple';
+ const expectedCategory=row.trainedOnly?weapon.category:row.simple?'simple':weapon.category==='advanced'?'martial':'simple';
  const owner={level:1,feats:[feat]};
  assert.deepEqual(fixedAncestryWeaponTraining(owner,weapon),{category:expectedCategory,rankFloor:row.trainedOnly?2:0},row.feat);
  assert.equal(fixedAncestryWeaponTraining({level:1,feats:[{...feat,publishedFeatSourceId:undefined}]},weapon).rankFloor,0);
@@ -162,3 +162,81 @@ const unrelated=lookupEquipment('equipment:LJdbVTOZog39EEbi')!;
 const minotaurFeat={...classifyImportedFeat('Minotaur Weapon Familiarity','Ancestry',1),slot:'Ancestry Feat 1'};
 assert.equal(fixedAncestryWeaponTraining({level:1,feats:[minotaurFeat]},{name:unrelated.n,category:'martial',group:'sword',equipmentSourceId:unrelated.id}).category,'martial');
 console.log('Pinned ancestry weapon training, level-five critical membership and unowned rejection passed');
+
+import {generalSkillFeatIdentity,ancestryGrantedFeatIdentity} from '../src/lib/generalFeatSlots';
+assert.equal(generalSkillFeatIdentity('Specialty Crafting (Blacksmithing)'),generalSkillFeatIdentity('Specialty Crafting (Stonemasonry)'));
+assert.notEqual(ancestryGrantedFeatIdentity('Specialty Crafting','Blacksmithing'),ancestryGrantedFeatIdentity('Specialty Crafting','Stonemasonry'));
+assert.equal(ancestryGrantedFeatIdentity('Specialty Crafting (Blacksmithing)'),ancestryGrantedFeatIdentity('Specialty Crafting','Blacksmithing'));
+const appraiser={...classifyImportedFeat('Appraiser’s Eye','Ancestry',1),slot:'Ancestry Feat 1'};
+assert.equal(appraiser.publishedFeatSourceId,'feats:NgPNbMSlcuYOXZRW');
+assert.deepEqual(ancestryFeatBonusGrants([appraiser]),[{name:'Quick Identification',category:'Skill',sourceFeat:'Appraiser’s Eye'}]);
+const merfolk=BUILDER_ANCESTRIES.find(a=>a.name==='Merfolk')!;
+assert.ok(merfolk?.heritages.length);
+const appraisalSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Merfolk',heritageName:merfolk.heritages[0].name,selectedFeats:['Appraiser’s Eye'],attachCompanion:false});
+assert.ok(appraisalSheet.feats.some(f=>f.name==='Quick Identification'&&f.slot==='Appraiser’s Eye grant'));
+console.log('Fixed skill specialties, duplicate training and Appraiser’s Eye acquisition passed');
+
+import {fixedAncestryBonusGrants} from '../src/lib/ancestryAcquisition';
+for(const row of fixedAncestryBonusGrants){
+ const feat={...classifyImportedFeat(row.feat,'Ancestry',1),slot:'Ancestry Feat 1'};
+ assert.equal(feat.publishedFeatSourceId,row.sourceId,row.feat+' pinned identity');
+ assert.deepEqual(ancestryFeatBonusGrants([feat,feat]),[{name:row.grant,category:row.category,sourceFeat:row.feat,...(row.extra?{extra:row.extra}:{})}]);
+ assert.equal(ancestryTrainingPlan([],[],[feat]).locked.size,0,row.feat+' no invented training');
+ assert.equal(ancestryFeatBonusGrants([{...feat,publishedFeatSourceId:undefined}]).length,0);
+}
+const horn={...classifyImportedFeat('Puncturing Horn','Ancestry',1),slot:'Ancestry Feat 1'};
+assert.equal(ancestryFeatWeapons([horn],1,mods,2,0,false,'Kashrishi','Xyloshi Kashrishi')[0].damageDie,8);
+assert.equal(ancestryFeatWeapons([horn],1,mods,2,0,false,'Kashrishi','Other Kashrishi')[0].damageDie,6);
+console.log('Expanded fixed ancestry bonuses and heritage-dependent natural attacks passed');
+
+import {multiTraditionAncestryCantrips} from '../src/lib/ancestryFeatMagic';
+import {heritageInnateCaster,resolveHeritageMagic} from '../src/lib/ancestryHeritageRules';
+for(const row of multiTraditionAncestryCantrips){
+ const feat={...classifyImportedFeat(row.feat,'Ancestry',1),slot:'Ancestry Feat 1'};
+ assert.equal(feat.publishedFeatSourceId,row.sourceId);
+ const options=ancestryFeatCantripOptions(row.feat,'','');
+ assert.ok(row.traditions.every(tr=>options.some(s=>s.tradition===tr)));
+ assert.equal(casters([feat],undefined).length,0);
+ assert.equal(casters([feat],{[row.feat]:'invalid'}).length,0);
+ for(const tr of row.traditions){
+  const choice=options.find(s=>s.tradition===tr)!;
+  const profile=casters([feat],{[row.feat]:choice.n})[0];
+  assert.equal(profile.tradition,tr);
+  assert.equal(profile.spells[0].name,choice.spellName);
+  assert.equal(casters([{...feat,slot:undefined}],{[row.feat]:choice.n}).length,0);
+ }
+}
+assert.ok(ancestryFeatCantripOptions('Gremlin Cantrips','','').every(s=>s.dm?.some(d=>d.t!=='healing')));
+const feyCantrips={...classifyImportedFeat('Fey Cantrips','Ancestry',1),slot:'Ancestry Feat 1'};
+assert.equal(feyCantrips.publishedFeatSourceId,'feats:gozOYxLVx7PQvOSj');
+const feyCaster=(heritage:string)=>ancestryFeatInnateCasters([feyCantrips,feyCantrips],'Sprite',heritage,undefined,undefined,1,2,2);
+assert.deepEqual(feyCaster('Pixie Sprite')[0].spells.map(s=>s.name),['Figment','Light']);
+assert.deepEqual(feyCaster('Kirakor Sprite')[0].spells.map(s=>s.name),['Figment','Light','Detect Magic']);
+assert.deepEqual(feyCaster('Draxie Sprite')[0].spells.map(s=>s.name),['Figment','Light','Prestidigitation']);
+assert.equal(feyCaster('Gandharva')[0].tradition,'divine');
+assert.equal(feyCaster('Pixie Sprite').length,1);
+assert.deepEqual(heritageInnateCaster('Fetchling','Bright Fetchling',undefined,1,2,2)?.spells.map(s=>s.name),['Light','Shield']);
+assert.equal(resolveHeritageMagic('Yaksha','Respite of Loam and Leaf',undefined).complete,false);
+assert.equal(heritageInnateCaster('Yaksha','Respite of Loam and Leaf',{cantrip:'Guidance'},1,2,2)?.spells[0].name,'Guidance');
+assert.equal(heritageInnateCaster('Elf','Bright Fetchling',undefined,1,2,2),undefined);
+console.log('Multi-tradition choices, damaging-only cantrips and simultaneous ancestry/heritage spell grants passed');
+
+const dragonetClaws={...classifyImportedFeat('My Claws are Daggers','Ancestry',1),slot:'Ancestry Feat 1'};
+assert.equal(dragonetClaws.publishedFeatSourceId,'feats:djQPfxfGXJL7i04C');
+assert.deepEqual(ancestryFeatWeapons([dragonetClaws],1,mods,2,0,false,'Dragonet','House Drake')[0].damageSourceInventory?.materials,['silver']);
+assert.deepEqual(ancestryFeatWeapons([dragonetClaws],1,mods,2,0,false,'Dragonet','Homing Drake')[0].damageSourceInventory?.materials,[]);
+console.log('Dragonet heritage-dependent claw material passed');
+
+const claws=ancestryFeatWeapons([dragonetClaws],5,mods,2,0,false,'Dragonet','House Drake')[0];
+const dragon={id:'dragon',sourceCharacterId:'dragon',side:'pc',playerAncestry:'Dragonet',playerHeritage:'House Drake',level:5,feats:[dragonetClaws],weapons:[claws]} as unknown as Combatant;
+assert.equal(fixedAncestryWeaponCritical(dragon,claws),true);
+assert.equal(fixedAncestryWeaponCritical({...dragon,level:4},claws),false);
+assert.equal(fixedAncestryWeaponCritical(dragon,{...claws,id:'unrelated-claw'}),false);
+const parent={...classifyImportedFeat('Bestial Manifestation','Ancestry',1),slot:'Ancestry Feat 1'};
+const brutality={...classifyImportedFeat('Bestial Brutality','Ancestry',5),slot:'Ancestry Feat 5'};
+const choice={bestialManifestation:'Jaws'};
+const jaws=ancestryFeatWeapons([parent,brutality],5,mods,2,0,false,'Human','Nephilim',choice)[0];
+const nephilim={...dragon,playerAncestry:'Human',playerHeritage:'Nephilim',feats:[parent,brutality],weapons:[jaws],versatileChoices:choice};
+assert.equal(bestialBrutalityApplies(nephilim,jaws),true);
+assert.equal(fixedAncestryWeaponCritical(nephilim,jaws),true);
+assert.equal(bestialBrutalityApplies({...nephilim,feats:[brutality]},jaws),false);
