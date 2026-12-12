@@ -20,7 +20,7 @@ The sections overlap and must not be summed. A registration or implementation is
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
 | Basic combat factory registration names | 49 |
-| Rules modules indexed for reuse review | 713 |
+| Rules modules indexed for reuse review | 715 |
 
 ## Native spell operation bindings
 
@@ -407,6 +407,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/combat/athleticsOutcomeDefinitions.ts](../src/lib/rules/combat/athleticsOutcomeDefinitions.ts)
 - [src/lib/rules/combat/attackVfx.ts](../src/lib/rules/combat/attackVfx.ts)
 - [src/lib/rules/combat/authoredForcedMovement.ts](../src/lib/rules/combat/authoredForcedMovement.ts)
+- [src/lib/rules/combat/classFeatPassives.ts](../src/lib/rules/combat/classFeatPassives.ts)
 - [src/lib/rules/combat/conditionState.ts](../src/lib/rules/combat/conditionState.ts)
 - [src/lib/rules/combat/defensiveGeometry.ts](../src/lib/rules/combat/defensiveGeometry.ts)
 - [src/lib/rules/combat/encounterEnemies.ts](../src/lib/rules/combat/encounterEnemies.ts)
@@ -1112,6 +1113,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/spellcasting/bardAcquisition.ts](../src/lib/rules/spellcasting/bardAcquisition.ts)
 - [src/lib/rules/spellcasting/bardPolymath.ts](../src/lib/rules/spellcasting/bardPolymath.ts)
 - [src/lib/rules/spellcasting/castOptions.ts](../src/lib/rules/spellcasting/castOptions.ts)
+- [src/lib/rules/spellcasting/classFeatFocusGrants.ts](../src/lib/rules/spellcasting/classFeatFocusGrants.ts)
 - [src/lib/rules/spellcasting/itemSpellActivation.ts](../src/lib/rules/spellcasting/itemSpellActivation.ts)
 - [src/lib/rules/spellcasting/lateClassSlots.ts](../src/lib/rules/spellcasting/lateClassSlots.ts)
 - [src/lib/rules/spellcasting/magusSpellcasting.ts](../src/lib/rules/spellcasting/magusSpellcasting.ts)
