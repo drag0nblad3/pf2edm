@@ -256,3 +256,27 @@ import {statusBonus} from '../src/lib/combatEngine';
  assert.equal(statusBonus(tickLiveCompiledEffects(next,[actor.id],'end'),'damage'),0);
 }
 console.log('No Quarter: one action, allied status modifiers and shared origin-next-turn expiry.');
+
+// A nearby source-owned Resonance aura also contributes to the existing
+// shared save-damage roll before degree scaling, not the save DC.
+{
+ const scamp=instantiateCreature({compendiumId:'pathfinder-monster-core:4n0nhynklrs2iHUJ',id:'scamp-resonance',spawnX:2,spawnY:2});
+ const wisp=instantiateCreature({compendiumId:'pathfinder-monster-core-2:5YmEdbkqk1IYWL7B',id:'wisp-resonance',spawnX:1,spawnY:2});
+ const encounter={...geometry.encounter,id:'resonance-save',enemies:[scamp,wisp],terrainTiles:[],pcSpawns:[],flagEffects:[]};
+ const enemies=initializeCombatants([],encounter,[]),actor={...enemies.find(c=>c.sourceEnemyId===scamp.id)!,actionsRemaining:3,attacksThisTurn:0};
+ const aura=enemies.find(c=>c.sourceEnemyId===wisp.id)!;
+ const recipient={...hero,x:3,y:2,zFt:0,currentHp:100,maxHp:100,saves:{fortitude:0,reflex:0,will:0},heroPoints:0,reactionAvailable:false};
+ const g={...geometry.strike,encounter,tileMap:new Map(),turnOwnerId:actor.id,regeneration:undefined};
+ const initial=initialCombatantSnapshot([actor,aura,recipient]);
+ const request=choosePublishedMonsterSave(initial,actor.id,'resonance-breath',g);
+ assert.ok(request);assert.equal(request.actionId,'monster-save:pathfinder-monster-core:4n0nhynklrs2iHUJ/scree-breath');
+ const baseAmount=(active:boolean)=>{
+  const start=initialCombatantSnapshot([actor,active?aura:{...aura,monsterSaveRoot:undefined},recipient]);
+  const routed=routeNativeDamageRequest(start,request,g,{next:()=>.2});
+  assert.ok(routed?.route.kind==='native'&&routed.route.result.status==='completed',JSON.stringify(routed));
+  const outcome=routed.route.result.snapshot.receipts.at(-1)?.changes.find(c=>c.type==='ability.save-outcome'&&c.entityId===recipient.id);
+  assert.ok(outcome);const packets=outcome.data.basePackets as unknown as {amount:number}[];
+  return packets[0].amount;
+ };
+ assert.equal(baseAmount(true)-baseAmount(false),1);
+}

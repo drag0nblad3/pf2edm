@@ -1,6 +1,9 @@
 import {STRIKE_FOLLOWUP} from '../src/lib/rules/integration/strikeFollowupDefinitions';
 import {applyStrikeFollowup} from '../src/lib/rules/integration/strikeFollowup';
 import assert from 'node:assert/strict';
+import {elementalResonanceModifiers} from '../src/lib/rules/integration/lowLevelMonsterPassives';
+import {BONDED_YARD_ENCOUNTER} from '../src/data/campaigns/starstone/sessionThreeEncounterPart03';
+import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
 import {instantiateCreature} from '../src/lib/bestiary';
 import type {Combatant} from '../src/types/pf2e';
 import {decideEnemyAction,buildTileMap} from '../src/lib/combatEngine';
@@ -183,3 +186,24 @@ const javEmpty=initialCombatantSnapshot(javSnapshot.state.map(c=>c.id===javActor
 assert.equal(dispatchCombatAction(javEmpty,dockhandBottleDrawRequest('jav-empty',javActor.id),0,{...javGeometry,strike:{...javGeometry.strike,round:4}},{next:()=>0}).snapshot.revision,0);
 assert.equal(reviewedOrcJavelin(initializeCombatants([],javFight,[]).find(c=>c.side==='enemy')!)?.loaded,true);
 console.log('Orc Scrapper Javelin: held start, native draw/throw, three misses, replay, exhaustion and fresh combat passed.');
+
+// Source-bound live Resonance on the actual Session 3 Earth Wisp and its
+// sibling published variants; one shared modifier route, not saved bonuses.
+const yardWisp=initializeCombatants([],BONDED_YARD_ENCOUNTER,[]).find(a=>a.sourceEnemyId==='s3-bonded-crew-1');
+assert.ok(yardWisp);
+for(const [wisp,element] of [[yardWisp,'earth'],[defenseActor('Fire Wisp'),'fire'],[defenseActor('Water Wisp'),'water']] as const){
+ const origin={...wisp,x:1,y:1,zFt:0};
+ const prey={...guardTarget,x:2,y:1,zFt:0,currentHp:100,maxHp:100};
+ const weapon=origin.weapons[0];
+ const unbound={...origin,monsterSaveRoot:undefined};
+ const state=[origin,prey];
+ assert.equal(stackModifiers(elementalResonanceModifiers(origin,state,weapon.traits,packTiles)).total,1,element);
+ assert.equal(stackModifiers(elementalResonanceModifiers(prey,state,[element],packTiles)).total,1,'Either side qualifies by effect trait');
+ assert.equal(stackModifiers(elementalResonanceModifiers(prey,state,[],packTiles)).total,0);
+ assert.equal(stackModifiers(elementalResonanceModifiers(origin,[unbound,prey],weapon.traits,packTiles)).total,0);
+ const far={...prey,x:8};
+ assert.equal(stackModifiers(elementalResonanceModifiers(far,[origin,far],[element],packTiles)).total,0);
+ const withAura=planStrikeDamage(origin,prey,weapon,state,1,false,false,false,{tileMap:packTiles},()=>1);
+ const withoutAura=planStrikeDamage(unbound,prey,weapon,[unbound,prey],1,false,false,false,{tileMap:packTiles},()=>1);
+ assert.equal(withAura.baseDmg-withoutAura.baseDmg,1,element);
+}
