@@ -44,7 +44,7 @@ import { type DieRoller } from '../resolution/checks';
 
 export interface CombatDamageInput {
  targetId:string;rawDamage:number;damageType:string;isCrit?:boolean;
- extra?:{/** Damage from a spell (Arcane Cascade and similar resistances). */spell?:boolean;precision?:number;attackerId?:string;physicalAttack?:boolean;strike?:boolean;packets?:DamagePacket[];persistent?:PersistentDamageComponent[];persistentOrigin?:{sourceId:string;applicationId:string};persistentRecovery?:readonly ConditionInstance[];falling?:boolean;magical?:boolean;blockHardness?:number;magicShieldHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;orcFerocity?:boolean;damageSource?:DamageSourceContext;boneArmor?:BoneArmorPlan;reactionResistance?:number;reactionDamageIncrease?:number;phaseFamiliarResistance?:number; sacrifice?:{casterId:string;amount:number} };
+ extra?:{/** Trusted recipient-specific aquatic context, derived from encounter geometry. */ aquaticResistance?:boolean; /** Damage from a spell (Arcane Cascade and similar resistances). */spell?:boolean;precision?:number;attackerId?:string;physicalAttack?:boolean;strike?:boolean;packets?:DamagePacket[];persistent?:PersistentDamageComponent[];persistentOrigin?:{sourceId:string;applicationId:string};persistentRecovery?:readonly ConditionInstance[];falling?:boolean;magical?:boolean;blockHardness?:number;magicShieldHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;orcFerocity?:boolean;damageSource?:DamageSourceContext;boneArmor?:BoneArmorPlan;reactionResistance?:number;reactionDamageIncrease?:number;phaseFamiliarResistance?:number; sacrifice?:{casterId:string;amount:number} };
 }
 /** Supplied by the trusted action owner, never by a user damage request. */
 export interface RegenerationDamageAuthority {

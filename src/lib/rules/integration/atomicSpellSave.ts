@@ -19,7 +19,7 @@ import {planSpellCastDebit} from './spellCastDebit';
 import type {CastExecutionSelection} from './spellCastResources';
 import {validateSpellSaveOutcomes,resolveSpellSaveOutcome} from './spellSaveOutcomes';
 import {isImmuneToSpell,validateSpellImmunity,applySpellSaveImmunity} from './spellImmunity';
-import {spellActionTraits,spellEffectImmunity,rollSpellDisruption} from './spellDisruption';
+import {spellCastingIssue,spellActionTraits,spellEffectImmunity,rollSpellDisruption} from './spellDisruption';
 import {planAtomicSaveTargets} from './atomicSpellTargetPlan';
 import {resolveSpellDC,resolveSpellSave} from './spellChecks';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
@@ -72,6 +72,7 @@ function saveEffectClock(state:readonly Combatant[],g:StrikeGeometry){
 function castCapabilityIssue(state:readonly Combatant[],selection:CastExecutionSelection,spell:SpellEntry,casterIndex:number,g:StrikeGeometry,area:boolean):string|undefined{
  const caster=actorFor(state,selection.actorId);
  if(!caster||caster.side!=='pc'||caster.defeated)return 'Invalid caster';
+ const castingIssue=spellCastingIssue(caster,spell,g.tileMap);if(castingIssue)return castingIssue;
  try{saveEffectClock(state,g);}catch(e){return e instanceof Error?e.message:String(e);}
  if(g.reviewedAuras&&state.some(c=>boneArmorTemplate(c)!==undefined)&&(spell.damageType==='bludgeoning'||spell.damageComponents?.some(c=>c.type==='bludgeoning')))return 'Aura-aware nested damage retaliation not migrated';
  if(g.turnOwnerId!==caster.id||caster.masterCombatantId||caster.companionKind)return 'Linked or off-turn casting not migrated';

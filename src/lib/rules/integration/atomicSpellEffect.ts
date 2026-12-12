@@ -142,7 +142,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   }else if(spell.targetType==='singleAlly'){
    if(!Number.isSafeInteger(spell.rangeFt)||spell.rangeFt<=0||!validateSpellPoint(caster,target,spell.rangeFt,g.encounter,g.tileMap).ok)return 'Invalid allied target or range';
   }else return 'Unsupported effect target';
-  if(castingSpell&&spellCastingIssue(caster,castingSpell))return 'Casting traits restricted';
+  if(castingSpell){const issue=spellCastingIssue(caster,castingSpell,g.tileMap);if(issue)return issue;}
   if((spell.traits??[]).some(t=>['flourish','finisher','stance',...(!primitive?['attack']:[])].includes(t.trim().toLowerCase())))return 'Unsupported casting trait';
   if(caster.conditions.some(c=>['Hidden','Undetected','Confused','Fleeing','Guidance',...(primitive?[]:['Sure Strike'])].includes(c.name)))return 'Unsupported caster condition';
   if(!profile?.linkedRecipient&&!profile?.emanation&&!profile?.area&&caster.id!==target.id&&getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state==='hidden')return 'Hidden target not migrated';
