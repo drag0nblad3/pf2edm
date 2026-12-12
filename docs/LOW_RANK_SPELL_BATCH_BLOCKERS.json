@@ -1,0 +1,231 @@
+{
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "scope": "Source-reviewed deferred spell candidates; not automation or census promotion",
+  "records": [
+    {
+      "sourceId": "spells:0JUOgbbFCapp3HlW",
+      "sourceFingerprint": "df749e5d35a564dce5e653124d5ba19154ea36bb66148b19e941bd846cde5a12",
+      "name": "Elemental Toss",
+      "rank": 1,
+      "blockedBy": "Damage type selected by elemental origin.",
+      "status": "deferred",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:3A3ueS9Q0s3U8KXE",
+      "sourceFingerprint": "af634604238675880e427baf11788e901a8626c128dc9c9ba70e101dc8dc7b84",
+      "name": "Noxious Metals",
+      "rank": 3,
+      "blockedBy": "Living recipient filter and trait-gated persistent poison and sickened.",
+      "status": "deferred",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:8TQiFzGf4feoHeH0",
+      "sourceFingerprint": "a013a6ad7022804209170b791bd2b6351fef0b4363552f946ff265c3f0e4af8e",
+      "name": "Chilling Spray",
+      "rank": 1,
+      "blockedBy": "Migrate legacy all-speed penalty; mutually exclusive timed modifier branches.",
+      "status": "deferred",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:8ViwItUgwT4lOvvb",
+      "sourceFingerprint": "cbdcf5b04296209b8231f73837939ed3c8bbd38b18846d6fe67b717957aa3c7e",
+      "name": "False Vitality",
+      "rank": 2,
+      "blockedBy": "Self-targeted 8-hour temporary HP exceeds current native round cap.",
+      "status": "deferred",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:8lZhUreL1bRk1v4Z",
+      "sourceFingerprint": "85089773f119ca6dd7d03e9e476a8a06300fb35a480c7a82e3ad5b869cbdd64b",
+      "name": "Briny Bolt",
+      "rank": 1,
+      "blockedBy": "Interact-based early condition removal.",
+      "status": "deferred",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:9h9YCncqah6VNsKf",
+      "sourceFingerprint": "0134fbffdde591f8d16ce894580211ddac43d6bf7a542cde63198a3db496d84b",
+      "name": "Acid Grip",
+      "rank": 2,
+      "blockedBy": "Chosen movement direction and persistent-damage-linked speed penalty.",
+      "status": "deferred",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:DCQHaLrYXMI37dvW",
+      "sourceFingerprint": "a73a3ed91391278506593c4f4e6167ad40c03013598f002b12027c965c923d75",
+      "name": "Paralyze",
+      "rank": 3,
+      "blockedBy": "Repeat end-of-turn saves after critical failure; heightened target count.",
+      "status": "deferred",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:DU5daB09xwfE1y38",
+      "sourceFingerprint": "1f6fdf7476431601e1a78277c639f486543e0bb2895ddb47512b9fbc4637b2b4",
+      "name": "Waking Nightmare",
+      "rank": 1,
+      "blockedBy": "Strike-triggered mental damage and sleep-dependent outcomes.",
+      "status": "deferred",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:DeNz6eAUlE0IE9U3",
+      "sourceFingerprint": "231677051c804ab8d0358a9d72bc456913bd04c1fc6fb15a1e32482526213e85",
+      "name": "Winter Bolt",
+      "rank": 1,
+      "blockedBy": "Delayed area effect and Interact-based removal.",
+      "status": "deferred",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:DyiD239dNS7RIxZE",
+      "sourceFingerprint": "594f30005c803380d1d7ea68bb07f38b98ee59f360c884136527073261c8faae",
+      "name": "Holy Light",
+      "rank": 3,
+      "blockedBy": "Conditional spirit damage against unholy targets and darkness counteraction.",
+      "status": "deferred",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:H481wmQUtEUhxHzi",
+      "sourceFingerprint": "26d9e8e2427f7b26ceeab3830290093566adcba857a399c926d6630ce0150790",
+      "name": "Fungal Exhalation",
+      "rank": 3,
+      "blockedBy": "Exclude creatures that do not breathe.",
+      "status": "deferred",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:SuBtUJiU6DbSJYIw",
+      "sourceFingerprint": "aa281c73fbdca69a15dac100a88cefa2fa9d12e92c6e462d43c18b35107d192f",
+      "name": "Moonbeam",
+      "rank": 1,
+      "blockedBy": "Silver material damage.",
+      "status": "deferred",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:VosLNn2M8S7JH67D",
+      "sourceFingerprint": "fc650f829ffa4df3713839f1dd80577f545f0e38d944ccd6607a6d959b6a328c",
+      "name": "Blindness",
+      "rank": 3,
+      "blockedBy": "Exact-head cast/expiry/recast CI and campaign-clock persistence verification.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:ZIk1EYbG6l4JuUkO",
+      "sourceFingerprint": "aaa5ddd3b55ec884eb055a7566825e2d94d5fa23e187da882e640033d011f171",
+      "name": "Coral Scourge",
+      "rank": 3,
+      "blockedBy": "Growing clumsy, Interact removal, paralysis threshold.",
+      "status": "deferred",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:dQ7LrD2HxJoCzi2M",
+      "sourceFingerprint": "d16d470be6177a25351781150d92ef536d8f1fc6bfef31918ac2f415b8086c85",
+      "name": "Barbed Spear",
+      "rank": 1,
+      "blockedBy": "Additive clumsy and Athletics-based removal.",
+      "status": "deferred",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:dgCH2E0gMLMUgyFl",
+      "sourceFingerprint": "0e124fa44d125e744bea1661a809922dacefa1724ded0afbb39f6b65a5a04acc",
+      "name": "Shockwave",
+      "rank": 1,
+      "blockedBy": "Terrestrial eligibility and heightening changes cone size.",
+      "status": "deferred",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:fZPCv2VHuM2yPbC8",
+      "sourceFingerprint": "8e7be06f34016d7e45cef96dfe4eccfe40061a9caf8bbe3fdea7cb4d26d75ccf",
+      "name": "Deafness",
+      "rank": 2,
+      "blockedBy": "Exact-head cast/expiry/recast CI and campaign-clock persistence verification.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:gC3oEJ4WByq1LRO8",
+      "sourceFingerprint": "6330bb13731848fdad159f9ca8f07b809aa2eb8a9290d3f1501f35023c15bc2d",
+      "name": "Unrelenting Gravity",
+      "rank": 2,
+      "blockedBy": "Falling/arrest action modifiers and heightened target count.",
+      "status": "deferred",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:hWtB81P2KGzGHKAJ",
+      "sourceFingerprint": "185b3e915dfa1e46fa2b256e384474ae03bffecd68ac31bcd544e80679c724cf",
+      "name": "Slime Spit",
+      "rank": 1,
+      "blockedBy": "Interact-based condition removal.",
+      "status": "deferred",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:mtlyAyf30JnIvxVn",
+      "sourceFingerprint": "b373c2c2a5d3ff7690d98a453c908583cf2988d639e636facd25e99a2097702c",
+      "name": "Moonlight Ray",
+      "rank": 3,
+      "blockedBy": "Silver cold damage, conditional spirit damage, counteraction.",
+      "status": "deferred",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:nb7qD4UXemhQJrSd",
+      "sourceFingerprint": "b1a2634cb53b66506db62a59396c52efc2b856ac6e01b4a0aad88633183aece1",
+      "name": "Spray of Salt",
+      "rank": 2,
+      "blockedBy": "Trait-gated heightened persistent spirit damage.",
+      "status": "deferred",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:pRKaEXnjGJXbPHPC",
+      "sourceFingerprint": "77e98155970d0bd8aa24cd94be37a6165cbee70628215c4b83f5d65b214860f7",
+      "name": "Hurtling Stone",
+      "rank": 1,
+      "blockedBy": "Optional caster-selected push distances.",
+      "status": "deferred",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:s0i3S4fg2XDQX4a7",
+      "sourceFingerprint": "37e9bbafbb64caed82ed223c8037ef63dffcbf5ea99d37fde545a1c5c0a49377",
+      "name": "Threatening Mimicry",
+      "rank": 3,
+      "blockedBy": "Frightened recovery depends on damage dealt to caster.",
+      "status": "deferred",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:sUr5KCpeE6AXfvPp",
+      "sourceFingerprint": "6818bcb6e3fcb67a9674fc87feb0d24e705e8f9d63e92cfc7f263777c720e6c7",
+      "name": "Imaginary Weapon",
+      "rank": 1,
+      "blockedBy": "Melee spell attack, optional push.",
+      "status": "deferred",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:zul5cBTfr7NXHBZf",
+      "sourceFingerprint": "5fa59cf7bf79c2f2ee0cbf55ee33648fd906822a875a4f6dec6643a47548812d",
+      "name": "Dazzling Flash",
+      "rank": 1,
+      "blockedBy": "Heightened geometry and Interact-based early removal.",
+      "status": "deferred",
+      "dni": false
+    }
+  ]
+}

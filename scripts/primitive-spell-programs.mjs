@@ -1,4 +1,4 @@
-import {areaVitalSteps,vitalSteps} from './primitive-spell-vitality.mjs';
+import {specialSpellProgramRow} from './primitive-spell-special-modes.mjs';
 import {compileLinkedModifiers} from './primitive-spell-linked-modifiers.mjs';
 import {combinedVitalityDefenseRow,actionTargetHealingRow} from './primitive-spell-combined-vitality.mjs';
 import {recurringHealingSpellRow} from './primitive-spell-recurring.mjs';
@@ -68,6 +68,19 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
    rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...rangeMeta});continue;
   }
   if(review.areaTerrain&&!review.areaTerrain.initialDamage){rows.push(fixedGroundAreaRow(s,review,checkProgram,requireThat));continue;}
+  if(review.target==='area'&&review.areaConditionOnly===true){
+   const area=sys.area,save=sys.defense?.save,ranked=review.rankedSaveBranches;
+   requireThat(area&&['burst','cone','line','emanation'].includes(area.type)&&Number.isSafeInteger(area.value)&&area.value>0&&!area.details&&sys.target.value===''&&[1,2,3].includes(cost)&&(area.type==='burst'?rangeFt>0&&sys.range.value===rangeFt+' feet':sys.range.value==='')&&!attack&&save?.basic===false&&['fortitude','reflex','will'].includes(save.statistic)&&!sys.duration?.value&&!sys.duration?.sustained&&!sys.requirements&&!Object.keys(sys.damage??{}).length&&!sys.heightening&&!Object.keys(sys.overlays??{}).length,'Unsupported condition-only area source');
+   requireThat(!review.areaRecipients||review.areaRecipients==='enemies'&&/Foes in the area must attempt/.test(sys.description.value),'Unsupported condition area recipients');
+   requireThat(!ranked||Number.isSafeInteger(ranked.rank)&&ranked.rank>baseRank&&ranked.rank<=10&&sys.description.value.includes('Heightened ('+ranked.rank+'th)'),'Uncorroborated condition area heightening');
+   const profiles={};
+   for(let rank=baseRank;rank<=10;rank++){
+    const branches=ranked&&rank>=ranked.rank?ranked.branches:review.saveBranches;
+    requireThat(branches&&degrees.every(d=>Array.isArray(branches[d])&&branches[d].every(leaf=>leaf.primitive==='condition.apply')),'Unsupported condition area leaves');
+    const steps=saveProgram(save,branches);checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
+   }
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt:area.type==='burst'?rangeFt:area.value,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,area:{type:area.type,value:area.value},areaConditionOnly:true,...(review.areaRecipients?{areaRecipients:review.areaRecipients}:{})});continue;
+  }
   if(review.target==='area'){
    const area=sys.area,save=sys.defense?.save,ps=Object.entries(sys.damage??{}).filter(([id])=>id!==review.areaFlatPersistent),[id,p]=ps[0]??[],height=sys.heightening,t=review.areaTerrain;
    requireThat(!review.areaRecipients||review.areaRecipients==='enemies'&&/\ball enemies in the area\b/.test(sys.description.value),'Unsupported area recipient policy');
@@ -81,44 +94,11 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
     if(t)steps.unshift({primitive:'effect.terrain-zone',input:{anchor:'cast-area',difficult:true,duration:{value:10,unit:'round'}}});
     checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
    }
-   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt:area.type==='burst'?rangeFt:area.value,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,area:{type:area.type,value:area.value},...(review.areaRecipients?{areaRecipients:review.areaRecipients}:{}),...(t?{areaTerrain:true,areaTerrainDamage:true,manualFollowups:['Dismiss the terrain early at the caster’s choice.']}: {})});
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt:area.type==='burst'?rangeFt:area.value,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,area:{type:area.type,value:area.value},...(review.areaRecipients?{areaRecipients:review.areaRecipients}:{}),...(t?{areaTerrain:true,areaTerrainDamage:true,manualFollowups:['Dismiss the terrain early at the caster’s choice.']}: {}),...(review.manualFollowups?{manualFollowups:review.manualFollowups}:{})});
    continue;
   }
-  if(review.sharedTargets){
-   const max=review.sharedTargets,save=sys.defense?.save,ps=Object.entries(sys.damage??{}),[id,p]=ps[0]??[],height=sys.heightening;
-   requireThat(review.target==='enemy'&&Number.isSafeInteger(max)&&max>=2&&max<=10&&sys.target.value==='1 or '+max+' creatures'&&[1,2,3].includes(cost)&&rangeFt>0&&sys.range.value===rangeFt+' feet'&&!attack&&save?.basic&&['fortitude','reflex','will'].includes(save.statistic)&&ps.length===1&&p.kinds.length===1&&p.kinds[0]==='damage'&&!p.category&&!p.applyMod&&!p.materials?.length&&height?.type==='interval'&&Number.isSafeInteger(height.interval)&&height.interval>0&&!Object.keys(sys.overlays??{}).length,'Unsupported shared damage source');
-   const [n,die,flat]=formulaParts(p.formula),[dn,dd,df]=formulaParts(height.damage[id]);
-   requireThat(die===dd,'Unsupported shared damage heightening');
-   const profiles={};
-   for(let rank=baseRank;rank<=10;rank++){
-    const step=Math.floor((rank-baseRank)/height.interval),f=flat+step*df;
-    const steps=sharedSaveSteps((n+step*dn)+'d'+die+(f?'+'+f:''),p.type,save.statistic);checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
-   }
-   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,sharedTargets:max});
-   continue;
-  }
-  if(review.vitality){
-   const v=review.vitality,ps=Object.entries(sys.damage??{}),[id,p]=ps[0]??[],overlays=Object.values(sys.overlays??{}).map(o=>o.system);
-   requireThat(review.target==='physiology'&&sys.time.value==='1 to 3'&&sys.range.value==='varies'&&baseRank===1&&!attack&&!cantrip&&!focus&&ps.length===1&&p.formula==='1d8'&&p.type===v.energy&&['vitality','void'].includes(v.energy)&&p.kinds.includes('damage')&&p.kinds.includes('healing')&&sys.defense?.save?.basic===true&&sys.defense.save.statistic==='fortitude'&&sys.heightening?.interval===1&&sys.heightening.damage[id]==='1d8'&&v.rangedBonus===8,'Unsupported vitality profile');
-   requireThat(overlays.some(o=>o.time?.value==='1'&&o.range?.value==='touch')&&overlays.some(o=>o.time?.value==='2'&&o.range?.value==='30 feet'&&o.damage?.[id]?.formula==='1d8+8'&&o.heightening?.damage?.[id]==='1d8+8'),'Unbound vitality mode');
-   requireThat(overlays.some(o=>o.time?.value==='3'&&o.area?.type==='emanation'&&o.area.value===30&&o.target?.value==='all living and undead creatures'),'Unbound vitality emanation');
-   const profiles={},rangedProfiles={},areaProfiles={};
-   for(let rank=1;rank<=10;rank++){
-    const touch=vitalSteps(rank,v.energy,0),ranged=vitalSteps(rank,v.energy,v.rangedBonus);
-    checkProgram(touch,review.sourceId,rank);checkProgram(ranged,review.sourceId,rank);const area=areaVitalSteps(rank,v.energy);checkProgram(area,review.sourceId,rank);profiles[String(rank)]=touch;rangedProfiles[String(rank)]=ranged;areaProfiles[String(rank)]=area;
-   }
-   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost:1,rangeFt:30,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,vitality:v,rangedProfiles,areaProfiles});
-   continue;
-  }
-  if(review.allocation){
-   const a=review.allocation,ps=Object.values(sys.damage??{}),p=ps[0];
-   requireThat(sys.time.value==='1 to 3'&&sys.target.value==='1 creature'&&sys.range.value===rangeFt+' feet'&&rangeFt>0&&!attack&&!sys.defense?.save&&!cantrip&&!focus&&review.target==='enemy'&&ps.length===1&&p.kinds.length===1&&p.kinds[0]==='damage'&&!p.category&&!p.applyMod&&!p.materials?.length&&!Object.keys(sys.overlays??{}).length&&!sys.heightening&&[a.baseCount,a.interval,a.increment].every(Number.isSafeInteger)&&a.baseCount>0&&a.interval>0&&a.increment>0,'Unsupported allocated action source');
-   const allocation={...a,formula:p.formula,type:p.type};
-   const steps=[{primitive:'damage.combat-application',input:{recipient:'recipient',packets:[{formula:p.formula,type:p.type}],multiplier:1,rounding:'whole-roll',repeat:'allocated-units'}}],profiles={};
-   for(let rank=baseRank;rank<=10;rank++){checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;}
-   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost:1,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,allocation});
-   continue;
-  }
+  const special=specialSpellProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram,formulaParts,sharedSaveSteps);
+  if(special){rows.push(special);continue;}
   requireThat([1,2,3].includes(cost)&&Number.isSafeInteger(rangeFt)&&rangeFt>0&&(sys.range.value===rangeFt+' feet'||sys.range.value==='touch'&&!!(review.receiptTemporaryHp||review.damageBranches&&review.target==='enemy'&&!attack))&&(['1 creature','1 willing creature'].includes(sys.target.value)||['1 creature that is undead or otherwise has void healing','1 living creature'].includes(sys.target.value)&&review.target==='enemy')&&['enemy','ally'].includes(review.target)&&!!review.check===attack,'Unsupported reviewed target or check profile');
   const save=sys.defense?.save;
   requireThat(!!save===!!(review.saveBranches||review.damageBranches&&!attack||review.receiptTemporaryHp)&&(!save||!attack&&['fortitude','reflex','will'].includes(save.statistic)), 'Unsupported reviewed save');
@@ -148,11 +128,13 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   if(!packets.length){
    requireThat(save&&!save.basic&&review.saveBranches&&!review.linkedModifiers&&!increments.length,'No reviewed immediate program');
    const profiles={};
+   if(review.allDegreeImmunity)requireThat(!sys.duration?.value&&!sys.heightening&&sys.description.value.includes('temporarily immune for 1 minute')&&/permanently\./.test(sys.description.value)&&review.saveBranches.criticalFailure?.length===1&&review.saveBranches.criticalFailure[0].input?.duration===null,'Uncorroborated immunity or permanent condition review');
    for(let rank=baseRank;rank<=end;rank++){
     const steps=saveProgram(save,review.saveBranches);
+    if(review.allDegreeImmunity)steps.push({primitive:'composition.immunity-window',input:{recipient:'recipient',sourceBinding:'owning-spell',duration:{value:1,unit:'minute'},outcomePolicy:'all-degrees'}});
     checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
    }
-   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...(th?{targetHeightening:th}:{})});
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...(th?{targetHeightening:th}:{}),...(review.allDegreeImmunity?{allDegreeImmunity:true}:{})});
    continue;
   }
   requireThat(packets.length===1&&increments.length===1&&Number.isSafeInteger(interval)&&interval>0,'Expected one structured scalable packet');
@@ -169,12 +151,19 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   for(let rank=baseRank;rank<=end;rank++){
    const stepsUp=Math.floor((rank-baseRank)/interval),totalFlat=flat+stepsUp*deltaFlat;
    const formula=(dice+stepsUp*delta)+'d'+sides+(totalFlat?'+'+totalFlat:'');
-   const steps=review.receiptTemporaryHp?receiptHpProgram(review.receiptTemporaryHp,save,formula,p.type,requireThat):save?saveProgram(save,review.saveBranches,{primitive:'damage.combat-application',using:'save-degree',input:{recipient:'recipient',formula,type:p.type,multiplierBinding:'basic-save-degree'}}):attack?[review.check,{primitive:'composition.branch',input:{on:review.check.result,branches:{criticalFailure:[],failure:[],success:hp?[{primitive:'damage.combat-application',input:{recipient:'recipient',packets:[{formula,type:p.type}],multiplier:1,rounding:'whole-roll'}},hpLeaf(rank)]:[...review.onSuccess,packet(formula)],criticalSuccess:hp?[{primitive:'damage.combat-application',input:{recipient:'recipient',packets:[{formula,type:p.type}],multiplier:2,rounding:'whole-roll'}},hpLeaf(rank)]:[...review.onCriticalSuccess,packet(formula,true)]}}}]:[packet(formula),...tail];
+   let branches=review.saveBranches;
+   if(review.linkedSaveDefense){
+    const {degree,durationText}=review.linkedSaveDefense;
+    requireThat(save?.basic===true&&degree==='criticalFailure'&&review.dependencies?.length===1&&sys.description.value.includes('On a critical failure')&&sys.description.value.includes(durationText)&&durationText==='until the start of your next turn'&&branches?.[degree]?.length===0,'Unsupported linked save defense');
+    const leaves=linkedDefenseProgram({...sys,duration:{...sys.duration,value:durationText}},effects.get(review.dependencies[0].id),rank,requireThat);
+    branches={...branches,[degree]:leaves};
+   }
+   const steps=review.receiptTemporaryHp?receiptHpProgram(review.receiptTemporaryHp,save,formula,p.type,requireThat):save?saveProgram(save,branches,{primitive:'damage.combat-application',using:'save-degree',input:{recipient:'recipient',formula,type:p.type,multiplierBinding:'basic-save-degree'}}):attack?[review.check,{primitive:'composition.branch',input:{on:review.check.result,branches:{criticalFailure:[],failure:[],success:hp?[{primitive:'damage.combat-application',input:{recipient:'recipient',packets:[{formula,type:p.type}],multiplier:1,rounding:'whole-roll'}},hpLeaf(rank)]:[...review.onSuccess,packet(formula)],criticalSuccess:hp?[{primitive:'damage.combat-application',input:{recipient:'recipient',packets:[{formula,type:p.type}],multiplier:2,rounding:'whole-roll'}},hpLeaf(rank)]:[...review.onCriticalSuccess,packet(formula,true)]}}}]:[packet(formula),...tail];
    const compiled=compilePrimitiveSteps(steps);
    requireThat(compiled.status==='compiled-unbound'&&!compiled.issues.length,'Uncompilable source '+review.sourceId+' rank '+rank+': '+JSON.stringify(compiled.issues));
    profiles[String(rank)]=steps;
   }
-  rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...rangeMeta});
+  rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...rangeMeta,...(review.manualFollowups?{manualFollowups:review.manualFollowups}:{})});
  }
  return {schemaVersion:1,archiveRevision:reviews.archiveRevision,records:rows};
 }

@@ -2245,6 +2245,269 @@
       "sourceFingerprint": "e7065d2336dd104c2d17068310afa74ea46876e8764e33dea06318009b0d19d3",
       "target": "area",
       "areaRecipients": "enemies"
+    },
+    {
+      "sourceId": "spells:NtzNCW32UlPdY2xS",
+      "sourceFingerprint": "09261115e1cbdbd4cf62e6a1c87d79bfc4a9d58dc3c796d2591f853aab973bcc",
+      "target": "area",
+      "areaConditionOnly": true,
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 2
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 1
+            }
+          }
+        ],
+        "success": [],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:aZg3amDcrXz3cLCz",
+      "sourceFingerprint": "9006e98bf0ab6729e0a851008b18c338792f23fc74d9044e30cac7ff709621c2",
+      "target": "area",
+      "areaConditionOnly": true,
+      "areaRecipients": "enemies",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TBSHQspnbcqxsmjL",
+              "name": "Frightened",
+              "value": 2
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TBSHQspnbcqxsmjL",
+              "name": "Frightened",
+              "value": 1
+            }
+          }
+        ],
+        "success": [],
+        "criticalSuccess": []
+      },
+      "rankedSaveBranches": {
+        "rank": 5,
+        "branches": {
+          "criticalFailure": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                "name": "Frightened",
+                "value": 3
+              }
+            },
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:sDPxOjQ9kx2RZE8D",
+                "name": "Fleeing",
+                "value": null,
+                "duration": {
+                  "value": 1,
+                  "unit": "round"
+                }
+              }
+            }
+          ],
+          "failure": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                "name": "Frightened",
+                "value": 2
+              }
+            }
+          ],
+          "success": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                "name": "Frightened",
+                "value": 1
+              }
+            }
+          ],
+          "criticalSuccess": []
+        }
+      }
+    },
+    {
+      "sourceId": "spells:T4QKmtYPeCgYxVGe",
+      "sourceFingerprint": "6992c246b7efd720bfa74570b94451b94477f79ddc748a7eb26ede341189f277",
+      "target": "area",
+      "manualFollowups": [
+        "Extinguish non-magical fires in the affected area manually."
+      ]
+    },
+    {
+      "sourceId": "spells:k2QrUk7jWMAWozMh",
+      "sourceFingerprint": "cd8b993d150b739a69f8a4dfc1217496c53695d39fba175c922d4f66134b25df",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "On a failed save, choose a Recall Knowledge skill and resolve the check using the target’s skill modifier manually."
+      ]
+    },
+    {
+      "sourceId": "spells:IxhGEKl63R4QBvkj",
+      "sourceFingerprint": "d764b7233a6f8678f25a13de1d70e624345343eb80dbcafdca5d7bc3bad5f479",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [],
+        "criticalSuccess": []
+      },
+      "dependencies": [
+        {
+          "id": "spell-effects:DdqWMj7cuf4S1bgr",
+          "fingerprint": "a98dcc70c2c205f2bfb52069375cf5b4c11c01202c2d6a8ff29f353a01a971d5"
+        }
+      ],
+      "linkedSaveDefense": {
+        "degree": "criticalFailure",
+        "durationText": "until the start of your next turn"
+      }
+    },
+    {
+      "sourceId": "spells:fZPCv2VHuM2yPbC8",
+      "sourceFingerprint": "8e7be06f34016d7e45cef96dfe4eccfe40061a9caf8bbe3fdea7cb4d26d75ccf",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+              "name": "Deafened",
+              "value": null,
+              "duration": null
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+              "name": "Deafened",
+              "value": null,
+              "duration": {
+                "value": 100,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+              "name": "Deafened",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "allDegreeImmunity": true
+    },
+    {
+      "sourceId": "spells:VosLNn2M8S7JH67D",
+      "sourceFingerprint": "fc650f829ffa4df3713839f1dd80577f545f0e38d944ccd6607a6d959b6a328c",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+              "name": "Blinded",
+              "value": null,
+              "duration": null
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+              "name": "Blinded",
+              "value": null,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+              "name": "Blinded",
+              "value": null,
+              "duration": {
+                "boundary": "start",
+                "owner": "recipient",
+                "turn": "next"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "allDegreeImmunity": true
     }
   ]
 }
