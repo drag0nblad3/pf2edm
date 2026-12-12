@@ -33,6 +33,7 @@ export const chosenAncestryCantrips=[
  {feat:'Open Mind',sourceId:'feats:mAAlean6DuWd3wDT',tradition:'occult'},
  {feat:'Touch of the Sea',sourceId:'feats:va2ftf1UpJ01LXVD',tradition:'primal',options:['Gale Blast','Spout']},
  {feat:'Gremlin Cantrips',sourceId:'feats:tY9OothqtV3vMQUe',tradition:'primal',damageOnly:true},
+ {feat:'Wildborn Magic',sourceId:'feats:af2fSePLvqMNNp0r',tradition:'primal'},
 ] as const;
 // Persist a single explicit spell-and-tradition option in the existing choice
 // field; no arbitrary default when a feat grants a choice of traditions.
