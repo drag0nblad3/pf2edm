@@ -222,3 +222,19 @@ const litheness={...pc('Fetchling','Other'),level:5,feats:[acquired('Lightless L
 assert.equal(ancestryEscapeDegree(litheness,'success'),'criticalSuccess');
 assert.equal(ancestryEscapeDegree({...litheness,level:4},'success'),'success');
 assert.equal(ancestryEscapeDegree({...pc('Halfling','Other'),feats:[acquired('Unfettered Halfling',1)]},'success'),'criticalSuccess');
+
+for(const [ancestry,heritage,feat,level,traits,condition,bonus] of [
+ ['Hobgoblin','Other','Stone Face',1,['fear'],'',1],
+ ['Human','Beastkin','Animalistic Resistance',5,['poison'],'',2],
+ ['Faun','Other','Everflowing Revelry',1,[],'Sickened',2],
+ ['Elf','Cavern Elf','Elven Verve',1,[],'Slowed',1],
+ ['Human','Nephilim','Proteankin',1,[],'Controlled',1],
+ ['Dragonet','Other','Dragonet Resistances',1,['sleep'],'',2],
+ ['Dragonet','Other','Dragonet Resistances',1,[],'Paralyzed',2],
+] as const){
+ const actor={...pc(ancestry,heritage),level,feats:[acquired(feat,level)]};
+ const context={movement:{inflictedConditions:condition?[condition]:[]}};
+ assert.equal(resolveRolledEffectSave(actor,'will',10,15,traits,[],undefined,context).total,5+bonus,feat);
+ assert.equal(resolveRolledEffectSave({...actor,feats:[]},'will',10,15,traits,[],undefined,context).total,5,feat+' unowned');
+ assert.equal(resolveRolledEffectSave(actor,'will',10,15,['fire']).total,5,feat+' unrelated');
+}
