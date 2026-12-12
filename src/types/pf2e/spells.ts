@@ -223,6 +223,8 @@ export interface DailyResources {
   reportedCreatureIds?:string[];
   actionReadyAt?: Record<string,number>;
   quickStudyLore?: string;
+  /** One daily Rivethun bond; target identity is never inferred from its name. */
+  rivethunSpiritBond?: {ownerId:string;kind:'creature'|'terrain';targetId:string;day:number;boundAtSeconds:number};
   /** Source IDs of automatically spent once-per-day class features. */
   classFeatureDailyUses?: string[];
   /** One currently unspent Focus Point from Consume Thrall; only grave spells can spend it. */
