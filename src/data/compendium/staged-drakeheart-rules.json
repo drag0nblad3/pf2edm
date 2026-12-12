@@ -1,0 +1,210 @@
+{
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "status": "native-candidate",
+  "items": [
+    {
+      "sourceId": "equipment:GS4YvQieBS11JNYR",
+      "effectId": "equipment-effects:GBBjw61g4ekJymT0",
+      "level": 1,
+      "seconds": 60,
+      "modifiers": [
+        {
+          "selector": "ac",
+          "type": "item",
+          "value": 4
+        },
+        {
+          "selector": "perception",
+          "type": "item",
+          "value": 1
+        },
+        {
+          "selector": "reflex",
+          "type": "untyped",
+          "value": -1
+        },
+        {
+          "selector": "will",
+          "type": "untyped",
+          "value": -1
+        },
+        {
+          "selector": "skill-check",
+          "action": "recall-knowledge",
+          "type": "untyped",
+          "value": -1
+        }
+      ],
+      "dexterityCap": 2,
+      "grantedAction": {
+        "sourceId": "actions:EHa0owz6mccnmSBf",
+        "actions": 1,
+        "steps": [
+          {
+            "action": "stride"
+          },
+          {
+            "action": "stride"
+          },
+          {
+            "effect": "expire-own-dose"
+          }
+        ]
+      },
+      "dc": 15
+    },
+    {
+      "sourceId": "equipment:xY2MogTwH9Fd8UPG",
+      "effectId": "equipment-effects:BV8RPntjc9FUzD3g",
+      "level": 3,
+      "seconds": 600,
+      "modifiers": [
+        {
+          "selector": "ac",
+          "type": "item",
+          "value": 5
+        },
+        {
+          "selector": "perception",
+          "type": "item",
+          "value": 2
+        },
+        {
+          "selector": "reflex",
+          "type": "untyped",
+          "value": -1
+        },
+        {
+          "selector": "will",
+          "type": "untyped",
+          "value": -1
+        },
+        {
+          "selector": "skill-check",
+          "action": "recall-knowledge",
+          "type": "untyped",
+          "value": -1
+        }
+      ],
+      "dexterityCap": 2,
+      "grantedAction": {
+        "sourceId": "actions:EHa0owz6mccnmSBf",
+        "actions": 1,
+        "steps": [
+          {
+            "action": "stride"
+          },
+          {
+            "action": "stride"
+          },
+          {
+            "effect": "expire-own-dose"
+          }
+        ]
+      },
+      "dc": 18
+    },
+    {
+      "sourceId": "equipment:WuzLBK78DgIt8SsN",
+      "effectId": "equipment-effects:qwoLV4awdezlEJ60",
+      "level": 11,
+      "seconds": 3600,
+      "modifiers": [
+        {
+          "selector": "ac",
+          "type": "item",
+          "value": 6
+        },
+        {
+          "selector": "perception",
+          "type": "item",
+          "value": 3
+        },
+        {
+          "selector": "reflex",
+          "type": "untyped",
+          "value": -1
+        },
+        {
+          "selector": "will",
+          "type": "untyped",
+          "value": -1
+        },
+        {
+          "selector": "skill-check",
+          "action": "recall-knowledge",
+          "type": "untyped",
+          "value": -1
+        }
+      ],
+      "dexterityCap": 2,
+      "grantedAction": {
+        "sourceId": "actions:EHa0owz6mccnmSBf",
+        "actions": 1,
+        "steps": [
+          {
+            "action": "stride"
+          },
+          {
+            "action": "stride"
+          },
+          {
+            "effect": "expire-own-dose"
+          }
+        ]
+      },
+      "dc": 28
+    },
+    {
+      "sourceId": "equipment:M4ZOHOlne43ArjOC",
+      "effectId": "equipment-effects:vFOr2JAJxiVvvn2E",
+      "level": 17,
+      "seconds": 3600,
+      "modifiers": [
+        {
+          "selector": "ac",
+          "type": "item",
+          "value": 7
+        },
+        {
+          "selector": "perception",
+          "type": "item",
+          "value": 4
+        },
+        {
+          "selector": "reflex",
+          "type": "untyped",
+          "value": -1
+        },
+        {
+          "selector": "will",
+          "type": "untyped",
+          "value": -1
+        },
+        {
+          "selector": "skill-check",
+          "action": "recall-knowledge",
+          "type": "untyped",
+          "value": -1
+        }
+      ],
+      "dexterityCap": 2,
+      "grantedAction": {
+        "sourceId": "actions:EHa0owz6mccnmSBf",
+        "actions": 1,
+        "steps": [
+          {
+            "action": "stride"
+          },
+          {
+            "action": "stride"
+          },
+          {
+            "effect": "expire-own-dose"
+          }
+        ]
+      },
+      "dc": 36
+    }
+  ]
+}

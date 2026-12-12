@@ -225,7 +225,7 @@ import {actor} from './inventor-innovation.weapon-armor.cases';
   assert.equal(acquiredConstructBreakthrough(owner),breakthrough);
   assert.equal(acquiredConstructRevolution(owner),revolution);
   const master:Combatant={...actor,id:'comb-pc-'+owner.id,className:'Inventor',level:15,feats,masterCombatantId:undefined};
-  const live:Combatant={...actor,...constructCombatFacts(owner,comp),id:'comb-comp-'+comp.id,level:15,masterCombatantId:master.id,companionKind:'minion',weapons:comp.weapons,speedFt:comp.speedFt};
+  const live:Combatant={...actor,...constructCombatFacts(owner,comp),id:'comb-comp-'+comp.id,level:15,masterCombatantId:master.id,companionKind:'minion',weapons:comp.weapons,speedFt:comp.speedFt,conditions:[],x:0,y:0,zFt:0};
   assert.ok(isOwnedConstructInnovation([master,live],master,live));
   assert.ok(!isOwnedConstructInnovation([master,{...live,constructRevolution:'flight-chassis'}],master,{...live,constructRevolution:'flight-chassis'}));
   assert.ok(prototypeProjectile(live,comp.weapons[2]));

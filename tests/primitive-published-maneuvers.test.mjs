@@ -37,7 +37,7 @@ for(const p of catalog.records){
  const target={...recipient,...strikeFixtureTargetPosition(actor,weapon),...(tiny?{size:'Small',spaceSquares:undefined}:{}),zFt:0,reactionAvailable:false,currentHp:200,maxHp:200,saves:{...recipient.saves,fortitude:0,reflex:0}};
  assert.ok(canShareFootprint(actor,[target]),'Fixture attacker cannot legally occupy target square');
  assert.ok(creatureDistanceFt(actor,target)<=meleeReachFt(actor,weapon),'Fixture must be within native melee reach');
- const before=initialCombatantSnapshot([actor,target]),tileMap=new Map(),geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id}};
+ const before=initialCombatantSnapshot([actor,target]),tileMap=new Map(),geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id,...(p.attackEffects?{nowSeconds:600}:{})}};
  const request=(p.effect==='improved-grab'?improvedGrabRequest:p.effect==='grab'?monsterGrabRequest:wolfKnockdownRequest)('rider:'+p.weaponId,actor.id,target.id);
  const pre=previewBasicAction(before,request,geometry);
  assert.ok(pre.route!=='resolver'||!pre.result.allowed);

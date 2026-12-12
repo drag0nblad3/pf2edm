@@ -27,3 +27,16 @@ assert.equal(resolveExplorationAssurance(hotspot,[base],'auto')?.fixedTotal,15);
 assert.equal(resolveExplorationAssurance(hotspot,[levered],'auto')?.fixedTotal,15);
 assert.equal(resolveExplorationCheck({...hotspot,checkAction:'climb'},[levered],'auto')?.modifier,8);
 console.log('Early campaign prying: actual Session 2 gate, exact owned crowbar, item penalty/bonus, dropped tool and Assurance.');
+
+import {nodes as openingNodes} from '../src/data/campaigns/starstone/sessionOneNodes01';
+import {resolveExplorationAttempt} from '../src/lib/campaignExploration';
+const urn=Object.values(openingNodes).flatMap(n=>n.type==='exploration'?n.hotspots:[]).find(h=>h.id==='hs-wall-dead-drop')!;
+assert.ok(urn);assert.equal(urn.checkAction,'force-open-pry');assert.equal(urn.skill,'athletics');assert.equal(urn.dc,14);
+const firstLevel={...base,level:1,skills:{...base.skills,athletics:{profRank:2 as const,modifier:6}}};
+const crowbar={...firstLevel,equipment:['Crowbar'],inventory:undefined};
+assert.equal(resolveExplorationCheck(urn,[firstLevel],'auto')?.modifier,4);
+const crowbarCheck=resolveExplorationCheck(urn,[crowbar],'auto')!;
+assert.equal(crowbarCheck.modifier,6);
+assert.equal(resolveExplorationAttempt(urn,crowbarCheck,()=>8)?.succeeded,true);
+assert.equal(resolveExplorationAttempt(urn,resolveExplorationCheck(urn,[firstLevel],'auto'),()=>8)?.succeeded,false);
+assert.equal(urn.setFlagOnSuccess,'lodge_dead_drop_found');

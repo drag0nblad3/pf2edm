@@ -20,7 +20,7 @@ const validActionContext=(h:ExplorationHotspot)=>h.checkAction==='sense-motive'
  ? h.skill===undefined&&h.isSecret===true&&!h.alternateLore&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell
  : h.checkAction===undefined||
  (Object.hasOwn(actionRequirements,h.checkAction)&&h.skill!==undefined&&actionRequirements[h.checkAction].skills.includes(h.skill)&&
-  (!h.alternateLore||actionRequirements[h.checkAction].allowAlternateLore===true)&&(!['lie','impersonate-simple','impersonate-noble-simple'].includes(h.checkAction)||h.isSecret===true)&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell);
+  (!h.alternateLore||actionRequirements[h.checkAction].allowAlternateLore===true)&&(!['lie','impersonate-simple','impersonate-noble-simple','recall-knowledge-ancient-history'].includes(h.checkAction)||h.isSecret===true)&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell);
 function actionToolkit(h:ExplorationHotspot,party:readonly CharacterSheet[]){
  const kind=h.checkAction&&actionRequirements[h.checkAction]?.toolkit;
  return kind?ownedToolkit(party,kind):undefined;

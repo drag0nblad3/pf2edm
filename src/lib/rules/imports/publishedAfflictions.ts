@@ -49,11 +49,50 @@ const waspVenom:ReviewedAfflictionOperations={
 };
 const waspSource={rootId:'pathfinder-monster-core:6aaBmiOgqZ5h2IhW',itemId:'K56mdzOHeveTvQ5D',slug:'giant-wasp-venom',strikeId:'dIKN1uas299xNK54'} as const;
 const waspText='Saving Throw @Check[fortitude|dc:19]\n\n\nMaximum Duration 6 rounds\n\nStage 1 no effect (1 round)\n\nStage 2 Clumsy 2 (1 round)\n\nStage 3 @UUID[Compendium.pf2e.conditionitems.Item.Paralyzed] (1 round)';
+const lowVenoms=[
+ {rootId:'pathfinder-monster-core:1uVwkGlqYzyWaDMy',itemId:'TnaXi3v3iBDjotwd',slug:'viper-venom',strikeId:'iHa81hIBKMF5eXxi',name:'Viper Venom',level:-1,dc:16,rounds:4,
+  text:'Saving Throw @Check[fortitude|dc:16]\n\n\nMaximum Duration 4 rounds\n\nStage 1 @Damage[1d8[poison]] (1 round).',
+  stages:[['d8']]},
+ {rootId:'pathfinder-monster-core:NRBgcu0LkXXp8mtp',itemId:'PIjZTZsbQlriq5X3',slug:'giant-centipede-venom',strikeId:'1U37Lsr3NMgzLqLM',name:'Giant Centipede Venom',level:-1,dc:14,rounds:6,
+  text:'Saving Throw @Check[fortitude|dc:14]\nMaximum Duration 6 rounds\n\nStage 1 @Damage[1d4[poison]] damage (1 round)\n\nStage 2 1d4 poison damage and @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] (1 round)\n\nStage 3 1d4 poison damage, Clumsy 1, and @UUID[Compendium.pf2e.conditionitems.Item.Fatigued] (1 round)',
+  stages:[['d4'],['d4','off-guard'],['d4','clumsy','fatigued']]},
+ {rootId:'pathfinder-monster-core:uzH85ifDz5GU525p',itemId:'BIjOxLctW7PgHsOt',slug:'compsognathus-venom',strikeId:'Pq25te8zoxBzUMRN',name:'Compsognathus Venom',level:-1,dc:16,rounds:4,
+  text:'Saving Throw @Check[fortitude|dc:16]\n\nMaximum Duration 4 rounds\n\nStage 1 @Damage[1d6[poison]] damage and Enfeebled 1 (1 round)\n\nStage 2 @Damage[1d8[poison]] damage and Enfeebled 1 (1 round)',
+  stages:[['d6','enfeebled'],['d8','enfeebled']]},
+ {"rootId":"pathfinder-monster-core-2:4SfnQzORMdmBsp49","itemId":"wwU7A4TFUHjTgMDd","slug":"dream-spider-venom","strikeId":"j1ZFhictg9UH06TQ","name":"Dream Spider Venom","level":0,"dc":16,"rounds":4,"text":"Saving Throw @Check[fortitude|dc:16]\n\nMaximum Duration 4 rounds\n\nStage 1 Stupefied 1 (1 round)\n\nStage 2 @Damage[1d6[poison]] damage plus stupefied 1 (1 round)","stages":[["stupefied"],["d6","stupefied"]]},
+ {"rootId":"pathfinder-monster-core-2:KIwZekBcdyBX8X9k","itemId":"4aOd9uHRN6guAjln","slug":"spear-frog-venom","strikeId":"78Xcy6Fmsou4ZZ8n","name":"Spear Frog Venom","level":0,"dc":15,"rounds":6,"text":"Saving Throw @Check[fortitude|dc:15]\n\nMaximum Duration 6 rounds\n\nStage 1 @Damage[1d4[poison]] damage (1 round)\n\nStage 2 @Damage[1d6[poison]] damage and Enfeebled 1 (1 round)","stages":[["d4"],["d6","enfeebled"]]},
+ {"rootId":"pathfinder-monster-core-2:rVzdgqUn7slx2WSS","itemId":"1Uuz6LiipUf2zg6d","slug":"sea-snake-venom","strikeId":"aRNHWJGa3h80o7yX","name":"Sea Snake Venom","level":0,"dc":16,"rounds":4,"text":"Saving Throw @Check[fortitude|dc:16]\n\nMaximum Duration 4 rounds\n\nStage 1 @Damage[1d6[poison]] damage (1 round)\n\nStage 2 @Damage[1d6[poison]] damage and Enfeebled 1 (1 round)","stages":[["d6"],["d6","enfeebled"]]},
+ {"rootId":"pathfinder-monster-core:A4VgQIHsqJKssQOM","itemId":"egV0y60X9Okkmuoc","slug":"hunting-spider-venom","strikeId":"IUA7ZWVTepsameDv","name":"Hunting Spider Venom","level":1,"dc":16,"rounds":6,"text":"Saving Throw @Check[fortitude|dc:16]\nMaximum Duration 6 rounds\n\nStage 1 @Damage[1d4[poison]] damage and @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] (1 round)\n\nStage 2 @Damage[1d6[poison]] damage, Clumsy 1, and off-guard (1 round)\n\nStage 3 1d6 poison damage, Clumsy 2, and off-guard (1 round)","stages":[["d4","off-guard"],["d6","clumsy","off-guard"],["d6","clumsy-2","off-guard"]]},
+ {"rootId":"pathfinder-monster-core:nFhAJSpbJz1w71EU","itemId":"bgr9Qyvp6pX1W3KQ","slug":"raktavarna-venom","strikeId":"HeSYt5jeXQwluP8x","name":"Raktavarna Venom","level":1,"dc":16,"rounds":6,"text":"Saving Throw @Check[fortitude|dc:16]\n\n\nMaximum Duration 6 rounds\n\nStage 1 @Damage[1d4[poison]] damage and Stupefied 1 (1 round)\n\nStage 2 @Damage[1d4[poison]] damage and Stupefied 2 (1 round)","stages":[["d4","stupefied"],["d4","stupefied-2"]]},
+ {"rootId":"pathfinder-monster-core-2:cneF8jYlvluvLkZM","itemId":"zVDg72KpqmTWTtgS","slug":"doru-venom","strikeId":"6jXWp7OM7AukkRT3","name":"Doru Venom","level":1,"dc":16,"rounds":6,"text":"Saving Throw @Check[fortitude|dc:16]\n\n\nMaximum Duration 6 rounds\n\nStage 1 @Damage[1d6[poison]] damage (1 round)\n\nStage 2 @Damage[1d6[poison]] damage and Stupefied 1 (1 round)\n\nStage 3 @Damage[1d6[poison]] damage and Stupefied 2 (1 round)","stages":[["d6"],["d6","stupefied"],["d6","stupefied-2"]]},
+ {"rootId":"pathfinder-monster-core:Rr1u6WvZEdPw1s6v","itemId":"We6LladGR4C687q0","slug":"reefclaw-venom","strikeId":"oGR3hLNhUlAR66Kw","name":"Reefclaw Venom","level":1,"dc":17,"rounds":4,"text":"Saving Throw @Check[fortitude|dc:17]\n\n\nMaximum Duration 4 rounds\n\nStage 1 @Damage[1d6[poison]] damage and Enfeebled 1 (1 round)\n\nStage 2 @Damage[1d6[poison]] damage and Enfeebled 2 (1 round)","stages":[["d6","enfeebled"],["d6","enfeebled-2"]],"attackEffects":["grab","reefclaw-venom"]},
+] as const;
+export const isLowVenomRoot=(rootId:string)=>lowVenoms.some(s=>s.rootId===rootId);
+function lowVenomReview(s:typeof lowVenoms[number]):ReviewedAfflictionOperations{
+ const ids=[...new Set<string>(s.stages.flat())];
+ const operations:ReviewedAfflictionOperations['operations']=ids.map(effectId=>{
+  if(/^d[468]$/.test(effectId))return {effectId,kind:'damage',formula:'1'+effectId,damageType:'poison'};
+  const ranked=/^(clumsy|enfeebled|stupefied)(-2)?$/.exec(effectId);
+  if(ranked){const conditionId=ranked[1];return {effectId,kind:'condition',conditionId,name:conditionId==='clumsy'?'Clumsy':conditionId==='enfeebled'?'Enfeebled':'Stupefied',value:ranked[2]?2:1};}
+  if(effectId==='off-guard'||effectId==='fatigued')return {effectId,kind:'condition',conditionId:effectId,name:effectId==='off-guard'?'Off-Guard':'Fatigued'};
+  throw Error('Unreviewed venom stage operation');
+ });
+ return {definition:{id:'poison:'+s.slug,kind:'poison',maximumSeconds:s.rounds*6,stages:s.stages.map(effectIds=>({intervalSeconds:6,effectIds}))},
+  effects:operations.map(o=>({effectId:o.effectId,lifetime:o.kind==='damage'?'instant':'stage-bound'})),operations};
+}
 const sources=[
  {rootId:'pathfinder-monster-core:iIJPJcDT8wlJ8z5M',itemId:'Mjlek9OZ25Tga7Cg',slug:'filth-fever',strikeId:'yLnwKltbJHYpn8qC'},
  {rootId:'pathfinder-monster-core:6wPW2dvpt86Ou6bL',itemId:'DiGgJNOY5Na3eYp8',abilityItemId:'LTwSnVSVWZeWrLAC'},
 ] as const;
 export function publishedAffliction(rootId:string){
+ const venom=lowVenoms.find(s=>s.rootId===rootId);
+ if(venom){
+  const root=lookupCreature(rootId);
+  const attackEffects='attackEffects' in venom?venom.attackEffects:[venom.slug];
+  if(!root||root.level!==venom.level||root.abilities.filter(a=>a.name===venom.name&&a.action==='passive'&&a.actions===null&&a.slug===venom.slug&&a.text===venom.text&&JSON.stringify(a.traits)===JSON.stringify(['poison'])).length!==1||root.strikes.filter(w=>w.id===venom.strikeId&&JSON.stringify(w.attackEffects)===JSON.stringify(attackEffects)).length!==1)return;
+  const {rootId:venomRootId,itemId,slug,strikeId}=venom;
+  return {source:{rootId:venomRootId,itemId,slug,strikeId,attackEffects},save:'fortitude' as const,dc:venom.dc,review:lowVenomReview(venom),traits:['poison'] as readonly string[],sourceLevel:venom.level};
+ }
  if(rootId===waspSource.rootId){
   const root=lookupCreature(rootId);
   if(!root||root.level!==3||root.abilities.filter(a=>a.name==='Giant Wasp Venom'&&a.action==='passive'&&a.actions===null&&a.slug===waspSource.slug&&a.text===waspText&&JSON.stringify(a.traits)===JSON.stringify(['incapacitation','poison'])).length!==1||!root.strikes.some(w=>w.id===waspSource.strikeId&&w.attackEffects.includes(waspSource.slug)))return;
@@ -70,6 +109,6 @@ export function publishedAffliction(rootId:string){
 
 /** Rebind the exact source item after the exposing creature leaves combat. */
 export function publishedAfflictionByItem(sourceItemId:string){
- const source=[...sources,waspSource].find(s=>s.rootId+'/item:'+s.itemId===sourceItemId);
+ const source=[...sources,waspSource,...lowVenoms].find(s=>s.rootId+'/item:'+s.itemId===sourceItemId);
  return source&&publishedAffliction(source.rootId);
 }

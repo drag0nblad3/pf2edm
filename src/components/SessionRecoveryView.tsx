@@ -1,3 +1,6 @@
+import {SessionRecoveredLoot} from './SessionRecoveredLoot';
+import {useState} from 'react';
+import {nightlyArmorOption} from '../lib/inventoryArmor';
 import {companionVitalityEntry,constructVitalityValid} from '../lib/campaigns/companionVitality';
 import {CommanderDrillPanel} from './CommanderDrillPanel';
 import {animistApparitions,validApparitions} from '../lib/animistApparitions';
@@ -20,6 +23,8 @@ import type { SessionRunnerViewContext } from './SessionRunner';
 export function SessionRecoveryView({context}: {context:SessionRunnerViewContext}) {
   const { party, liveParty, consumablesUsedByPc, purchasedConsumablesByPc, longPressProps, lootFound, setLootFound, partyHp, partyCompanionHp, partyFocus, partyCasters, partyDaily, partyConditions, partyShieldHp, restClock, dailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, currentNode, currentRestRules, shortRestCheck, dailyRestCheck, handleTreatWounds, handleRepairShield, handleRepairConstruct, handleShortRest, handleFamiliarFocus, handleDailyRest, handleWizardSubstitution, handleAnimistRefocus,handleCommanderDrill } = context;
   const eligible=liveParty.filter(canParticipate);
+  const [armoredSleepIds,setArmoredSleepIds]=useState<string[]>([]);
+  const sleepOptions=eligible.flatMap(pc=>{const option=nightlyArmorOption(pc);return option?[{id:pc.id,pcName:pc.name,...option}]:[];});
   const healingKit=partyRecoveryToolkit(liveParty,'healing'),repairKit=partyRecoveryToolkit(liveParty,'repair');
   const hasHealingTools=!!healingKit;
   const medics=hasHealingTools?eligible:[],crafters=eligible.filter(a=>repairPractitionerEligible(a,repairKit));
@@ -69,14 +74,21 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
               </button>
               {confirmDailyRest && dailyRestCheck.allowed ? (
                 <div className="flex flex-wrap items-center gap-1.5 rounded-md border border-[#7C8CF0]/40 bg-[#7C8CF0]/10 px-2 py-1">
+                  {sleepOptions.length>0&&<div className="basis-full space-y-1">
+                    <div className="text-[11px] text-[#9CA3AF]">Sleep in worn armor (optional; otherwise remove it for the night)</div>
+                    {sleepOptions.map(option=><label key={option.id} className="flex items-center gap-2 text-xs">
+                      <input type="checkbox" checked={armoredSleepIds.includes(option.id)} onChange={e=>setArmoredSleepIds(prev=>e.target.checked?[...prev,option.id]:prev.filter(id=>id!==option.id))}/>
+                      {option.pcName} — {option.name}{option.causesFatigue?' (Fatigued)':' (no armor fatigue)'}
+                    </label>)}
+                  </div>}
                   <button
                     type="button"
-                    onClick={handleDailyRest}
+                    onClick={()=>{handleDailyRest(armoredSleepIds);setArmoredSleepIds([]);}}
                     className="px-2.5 py-1.5 min-h-[32px] rounded bg-[#7C8CF0] text-[#11141B] text-[11px] font-semibold cursor-pointer"
                   >
                     Rest 8 hours
                   </button>
-                  <button type="button" onClick={() => setConfirmDailyRest(false)} className="px-2 py-1.5 text-[11px] text-[#9CA3AF] cursor-pointer">
+                  <button type="button" onClick={() => {setArmoredSleepIds([]);setConfirmDailyRest(false);}} className="px-2 py-1.5 text-[11px] text-[#9CA3AF] cursor-pointer">
                     Cancel
                   </button>
                 </div>
@@ -84,7 +96,7 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
                 <button
                   type="button"
                   disabled={!dailyRestCheck.allowed}
-                  onClick={() => setConfirmDailyRest(true)}
+                  onClick={() => {setArmoredSleepIds([]);setConfirmDailyRest(true);}}
                   className={`inline-flex items-center gap-1 px-3 py-2 min-h-[38px] rounded-md border text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                     currentRestRules.recommendLongRest && dailyRestCheck.allowed
                       ? 'bg-[#7C8CF0] border-[#9DB4FF] text-[#11141B]'
@@ -299,51 +311,7 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
             </details>
           )}
 
-          {lootFound.length > 0 && (
-            <div className="space-y-1.5 pt-2 border-t border-white/10">
-              <div className="text-xs font-semibold text-[#E5B85C] flex items-center gap-1.5">
-                <Package className="w-3.5 h-3.5" /> Recovered Expedition Loot
-              </div>
-              {lootFound.map((item) => (
-                <div
-                  key={item.id}
-                  {...longPressProps(() => ({
-                    title: item.name,
-                    subtitle: 'Recovered Expedition Loot',
-                    badge: `${item.gpValue} gp`,
-                    accent: 'gold',
-                    stats: [
-                      { label: 'Value', value: `${item.gpValue} gp` },
-                      {
-                        label: 'Assigned To',
-                        value: party.find((p) => p.id === item.assignedToPcId)?.name ?? 'Unassigned',
-                      },
-                    ],
-                    sections: [{ heading: 'Description', body: item.description }],
-                  }))}
-                  className="flex flex-wrap items-center justify-between gap-2 text-xs bg-[#11141B] px-3 py-2 rounded"
-                >
-                  <span>
-                    <strong className="text-[#F3F4F6]">{item.name}</strong> ({item.gpValue} gp) — <span className="text-[#9CA3AF]">{item.description}</span>
-                  </span>
-                  <select
-                    value={item.assignedToPcId}
-                    disabled={spentLoot.has(item.id)} title={spentLoot.has(item.id)?'Partly used supplies remain with their current owner until debrief':undefined}
-                    onChange={(e) =>
-                      setLootFound((prev) =>
-                        prev.map(l=>l.id===item.id&&!spentLoot.has(l.id)?{...l,assignedToPcId:e.target.value}:l)
-                      )
-                    }
-                    className="px-2 py-1 rounded bg-[#1A1F2B] border border-white/15 text-[#E5B85C]"
-                  >
-                    {party.map((p) => (
-                      <option key={p.id} value={p.id}>Claimed by {p.name}</option>
-                    ))}
-                  </select>
-                </div>
-              ))}
-            </div>
-          )}
+          <SessionRecoveredLoot context={context} spentLoot={spentLoot}/>
 
           {recoveryLog.length > 0 && (
             <div className="text-xs text-[#B4BAC6] space-y-0.5">
