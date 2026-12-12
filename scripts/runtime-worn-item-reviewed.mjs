@@ -336,7 +336,7 @@ export const scopedReviewed={
         "value": -2
       }
     }
-  ]
+  ],
   "equipment:7CCGLWYzsRuodCMM": [{"index":0,"visual":true,"source":{"key":"FlatModifier","predicate":["item:trait:visual"],"selector":"perception","type":"item","value":2}}],
   "equipment:HY6ZJpn5t0FDMTKM": [{"index":0,"actions":["decipher-writing"],"source":{"key":"FlatModifier","predicate":["action:decipher-writing"],"selector":["arcana","occultism","religion","society"],"type":"item","value":2}}],
   "equipment:NFFgDfLBkCjkj0dc": [{"index":0,"actions":["make-an-impression"],"source":{"key":"FlatModifier","label":"Cloak of Repute (Make an Impression)","predicate":["action:make-an-impression"],"selector":"diplomacy","type":"item","value":3}}],
