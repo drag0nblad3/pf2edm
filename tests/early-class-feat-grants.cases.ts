@@ -172,6 +172,7 @@ for(const [cls,feat,w] of [
  assert.ok(wieldedParryWeapon(actor,w.id));
  assert.equal(weaponParryAC(actor).length,0);
  const encounter={...engineEncounter,id:'class-feat-parry'};
+ assert.ok(engineGeometry?.strike,'Class feat parry fixture requires Strike geometry');
  const g={...engineGeometry,encounter,strike:{...engineGeometry.strike,encounter}};
  const resolved=dispatchCombatAction(initialCombatantSnapshot([actor,target]),weaponParryRequest('class-parry:'+cls,actor.id,w.id),0,g,{next:()=>0.5});
  assert.ok(resolved.route.route==='resolver'&&resolved.route.result.status==='completed',cls);
