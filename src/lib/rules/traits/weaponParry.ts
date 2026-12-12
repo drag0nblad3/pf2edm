@@ -5,7 +5,8 @@ import {bindDurationTemplate} from '../effects/durationBinding';
 import type {NumericModifier} from '../resolution/modifiers';
 import {classFeatWeaponParryBonus} from '../combat/classFeatPassives';
 
-export const WEAPON_PARRY='basic:weapon-parry';
+import {WEAPON_PARRY} from './weaponParryId';
+export {WEAPON_PARRY} from './weaponParryId';
 type Owner=Pick<Combatant,'id'|'weapons'|'heldWeaponHands'|'conditions'|'sourceScopedEffects'|'defeated'>&Partial<Pick<Combatant,'side'|'masterCombatantId'|'level'|'className'|'feats'>>;
 /** The Strike trait grants a separate one-action defense, not a passive AC
  * bonus. The selected weapon must be explicitly wielded; no inference from
