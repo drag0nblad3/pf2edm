@@ -1,7 +1,7 @@
 import {STRIKE_FOLLOWUP} from '../src/lib/rules/integration/strikeFollowupDefinitions';
 import {applyStrikeFollowup} from '../src/lib/rules/integration/strikeFollowup';
 import assert from 'node:assert/strict';
-import {elementalResonanceModifiers} from '../src/lib/rules/integration/lowLevelMonsterPassives';
+import {elementalResonanceModifiers,maulerDamageModifiers} from '../src/lib/rules/integration/lowLevelMonsterPassives';
 import {BONDED_YARD_ENCOUNTER} from '../src/data/campaigns/starstone/sessionThreeEncounterPart03';
 import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
 import {instantiateCreature} from '../src/lib/bestiary';
@@ -206,4 +206,21 @@ for(const [wisp,element] of [[yardWisp,'earth'],[defenseActor('Fire Wisp'),'fire
  const withAura=planStrikeDamage(origin,prey,weapon,state,1,false,false,false,{tileMap:packTiles},()=>1);
  const withoutAura=planStrikeDamage(unbound,prey,weapon,[unbound,prey],1,false,false,false,{tileMap:packTiles},()=>1);
  assert.equal(withAura.baseDmg-withoutAura.baseDmg,1,element);
+}
+
+for(const [name,bonus] of [['Bugbear Prowler',3],['Grizzly Bear',2],['Werebear',2]] as const){
+ const actor=defenseActor(name);
+ const prey={...guardTarget,currentHp:100,maxHp:100,conditions:[]};
+ const held={...prey,conditions:[{name:'Grabbed' as const,sourceId:actor.id}]};
+ const other={...held,conditions:[{name:'Grabbed' as const,sourceId:'other-holder'}]};
+ assert.ok(actor.monsterSaveRoot,name);
+ assert.equal(stackModifiers(maulerDamageModifiers(actor,held)).total,bonus,name);
+ assert.equal(stackModifiers(maulerDamageModifiers(actor,other)).total,0);
+ assert.equal(stackModifiers(maulerDamageModifiers(actor,prey)).total,0);
+ assert.equal(stackModifiers(maulerDamageModifiers({...actor,monsterSaveRoot:undefined},held)).total,0);
+ const weapon=actor.weapons.find(w=>!w.isRanged)!;
+ const plan=(target:Combatant,crit=false)=>planStrikeDamage(actor,target,weapon,[actor,target],1,crit,true,false,{tileMap:packTiles},()=>1);
+ assert.equal(plan(held).baseDmg-plan(prey).baseDmg,bonus,name);
+ assert.equal(plan(held,true).baseDmg-plan(prey,true).baseDmg,2*bonus,name);
+ assert.equal(stackModifiers([...maulerDamageModifiers(actor,held),{source:'other-circumstance',type:'circumstance',value:4}]).total,4);
 }
