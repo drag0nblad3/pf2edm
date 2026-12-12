@@ -5,16 +5,24 @@ import {resolveSpellEntry} from '../../pf2eCompendium';
 import {isDniCompendiumFeat,isDniCompendiumSpell} from '../../compendium/contentDni';
 import {advanceVerifiedCasterRank} from '../../characterSheetPresentation';
 
-const blessed={name:'Blessed One Dedication',id:'feats:eBdajOzs8kiJDic2',tradition:'divine'} as const;
-const beast={name:'Beastmaster Dedication',id:'feats:wdmUH6hdat7jpEWt',tradition:'primal'} as const;
+const blessed={name:'Blessed One Dedication',id:'feats:eBdajOzs8kiJDic2',tradition:'divine',ability:'cha'} as const;
+const beast={name:'Beastmaster Dedication',id:'feats:wdmUH6hdat7jpEWt',tradition:'primal',ability:'cha'} as const;
+const student={name:'Student of Perfection Dedication',id:'feats:eHjqNXgylSuvA887',tradition:'occult',ability:'wis'} as const;
 const grants=[
  {name:blessed.name,id:blessed.id,level:2,root:blessed,spell:'Lay on Hands',spellId:'spells:zNN9212H2FGfM7VS',rank:1},
  {name:'Blessed Sacrifice',id:'feats:NrCloSukzSUCprsM',level:4,root:blessed,spell:"Protector's Sacrifice",spellId:'spells:rQYob0QMJ0I1U2sU',rank:1},
  {name:'Heal Animal',id:'feats:OJxEF5FONTtEdbpP',level:4,root:beast,spell:'Heal Animal',spellId:'spells:Zmh4ynfnCtwKeAYl',rank:1},
  {name:'Spirit of the Beast',id:'feats:GTKzA1rfUtQwxvgz',level:4,root:beast,spell:'Spirit of the Beast',spellId:'spells:wgAsL86ji5hulh7x',rank:2},
+ {name:'Perfect Strike',id:'feats:Y4gYfrxjSir2Enui',level:4,root:student,spell:'Perfect Strike',spellId:'spells:GQopUYTuhmtb7WMG',rank:2},
 ] as const;
 type Grant=typeof grants[number];
 type Owner={level:number;feats?:readonly ImportedFeat[]};
+/** The fixed focus roots own distinct casting statistics even when another
+ * focus source uses the same tradition and ability. Direct creation and
+ * advancement use the same pinned root identity. */
+export function fixedArchetypeFocusRootId(name:string,tradition:string,ability:string):string|undefined{
+ return [blessed,beast,student].find(root=>root.name===name&&root.tradition===tradition&&root.ability===ability)?.id;
+}
 function owned(owner:Owner,name:string,id:string,min:number){
  const source=lookupCompendiumFeat(name);
  if(!source||source.sourceId!==id||source.l!==min||isDniCompendiumFeat(source))return;
@@ -35,7 +43,7 @@ export function reviewedFocusDedication(feat:CompendiumFeat){
  return feat.n===blessed.name&&feat.sourceId===blessed.id&&!isDniCompendiumFeat(feat);
 }
 function focusPoolMatches(sc:SpellcasterProfile,g:Grant){
- return sc.castingSource==='focus'&&sc.archetypeDedicationSourceId===g.root.id&&sc.tradition===g.root.tradition&&sc.ability==='cha'&&
+ return sc.castingSource==='focus'&&sc.archetypeDedicationSourceId===g.root.id&&sc.tradition===g.root.tradition&&sc.ability===g.root.ability&&
   sc.castingType==='prepared'&&!Object.values(sc.slotsMax).some(Boolean)&&!Object.values(sc.slotsUsed).some(Boolean)&&!sc.spells.length;
 }
 /** Source-bound stat pool for fixed archetype focus grants. This does not
@@ -67,7 +75,7 @@ export function applyFixedArchetypeFocusGrant(before:CharacterSheet,after:Charac
  const rank=Math.max(2,...ranks.map(r=>r??0)) as ProficiencyRank;
  const stat=(sc:SpellcasterProfile)=>({...sc,proficiencyRank:rank,attackBonus:after.attributes[sc.ability]+after.level+rank,spellDC:10+after.attributes[sc.ability]+after.level+rank});
  const pools=after.spellcasters.map(stat);
- if(!existing.length)pools.push(stat({name:g.root.name+' (Focus)',castingSource:'focus',archetypeDedicationSourceId:g.root.id,tradition:g.root.tradition,castingType:'prepared',ability:'cha',proficiencyRank:rank,attackBonus:0,spellDC:0,slotsMax:{},slotsUsed:{},spells:[],preparedCantrips:[],preparationAccess:'known'}));
+ if(!existing.length)pools.push(stat({name:g.root.name+' (Focus)',castingSource:'focus',archetypeDedicationSourceId:g.root.id,tradition:g.root.tradition,castingType:'prepared',ability:g.root.ability,proficiencyRank:rank,attackBonus:0,spellDC:0,slotsMax:{},slotsUsed:{},spells:[],preparedCantrips:[],preparationAccess:'known'}));
  const nextMax=Math.min(3,max+1);
  return {...after,spellcasters:pools,focusSpells:[...after.focusSpells,spell],focusPointsMax:nextMax,focusPointsCurrent:current+nextMax-max};
 }

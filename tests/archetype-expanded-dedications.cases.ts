@@ -112,7 +112,9 @@ export function runExpandedDedicationCases(build:Build){
  assert.deepEqual(authoredSkillModifiers(scene,winged,'diplomacy'),[]);
  assert.ok(weapon(warrior,'fist').traits.includes('Parry'));
  assert.equal(weapon(warrior,'fist').damageDie,6);
- assert.equal(pair('Blessed One','Blessed Sacrifice').focusPointsMax,2);
+ const blessed=pair('Blessed One','Blessed Sacrifice');
+ assert.equal(blessed.focusPointsMax,2);
+ assert.equal(blessed.spellcasters.find(sc=>sc.castingSource==='focus')?.archetypeDedicationSourceId,'feats:eBdajOzs8kiJDic2');
 }
 
 
