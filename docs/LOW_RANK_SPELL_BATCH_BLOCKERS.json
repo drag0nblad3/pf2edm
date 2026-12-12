@@ -21,6 +21,15 @@
       "dni": false
     },
     {
+      "sourceId": "spells:6JDq5d8w11ZuH4Ta",
+      "sourceFingerprint": "470ce89ba155ed6bbe99d39ec35cdd3c71bfaffcb48bdee6a87cccbb6d3d8260",
+      "name": "Widow’s Bite",
+      "rank": 3,
+      "blockedBy": "Melee spell attack and persistent-linked Enfeebled bound; exact-head generator and native transaction verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
       "sourceId": "spells:8TQiFzGf4feoHeH0",
       "sourceFingerprint": "a013a6ad7022804209170b791bd2b6351fef0b4363552f946ff265c3f0e4af8e",
       "name": "Chilling Spray",
