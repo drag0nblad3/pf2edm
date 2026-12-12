@@ -18,6 +18,8 @@ export interface Combatant {
   /** Recipient-owned, exact compiled effect occurrences in encounter state. */
   compiledEffects?: CompiledEffectState;
   /** Fixed encounter terrain applications owned by this cast origin, even if defeated. */
+  /** Owner-held, encounter-local thralls; never independent initiative actors. */
+  thralls?: import('../../lib/rules/integration/thrallLifecycle').ThrallEntity[];
   temporaryTerrain?: import('../../lib/rules/integration/temporaryBattlefieldTerrain').TemporaryTerrainGrant[];
   /** Optional encounter-local reviewed action use history. */
   abilityResources?: import('../../lib/rules/integration/abilityResources').AbilityResourceState;
