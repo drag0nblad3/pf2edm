@@ -207,6 +207,8 @@ export class RuleRegistry {
     const action = this.actions.get(id);
     return action && structuredClone(action);
   }
+  /** Diagnostic snapshot: callers cannot mutate registered definitions. */
+  actionDefinitions(): readonly ActionDefinition[] { return [...this.actions.values()].map(action=>structuredClone(action)); }
   hasElementHandler(type: string): boolean { return this.handlers.has(type); }
   registerElement(handler: RuleElementHandler): void {
     if (!handler.type || this.handlers.has(handler.type)) throw new Error('Invalid or duplicate rule element handler: ' + handler.type);

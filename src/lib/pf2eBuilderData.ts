@@ -1,3 +1,4 @@
+import {classFeatSkillGrantRecords} from './classFeatSkillGrants';
 import {applyNativeChampionDeity} from './rules/progression/championDeity';
 import {linkNewAuthoredEquipment} from './compendium/authoredEquipmentIdentity';
 import {selectArcaneBond} from './rules/spellcasting/wizardArcaneBond';
@@ -9,6 +10,7 @@ import { withStartingGearWallet } from './startingGearBudget';
 import {ownedMaximumHpBonus} from './rules/imports/ownedVitalityRuntime';
 import {buildNativeSpellcasting} from './buildNativeSpellcasting';
 import {buildNativeCompanions} from './buildNativeCompanions';
+import {ownsClassFamiliarGrant} from './pf2eCompanions';
 import {beastkinJaws} from './rules/integration/beastkinShape';
 import {iruxiClawUpgrade} from './ancestryAcquisition';
 import { resolveVersatileChoices } from './versatileHeritageChoices';
@@ -20,14 +22,14 @@ import { isAdditionalClass } from '../data/characterBuilder/additionalClasses';
 import { directClassFeatureRecords } from './compendium/directClassFeatureGrants';
 
 import {ensureDailyResources} from './dailyResources';
-import { reviewedClassArmorRanks,sentinelArmorRanks } from './reviewedArmorRanks';
+import { reviewedClassArmorRanks,archetypeArmorRanks } from './reviewedArmorRanks';
 import { rogueRacketName } from './rules/integration/sneakAttack';
 import { esotericLore, eligibleImplementWeapon } from './rules/integration/thaumaturge';
 import { CharacterSheet, ChampionBlessing, ConsumableItem, ImportedFeat, ProficiencyRank, SaveKey, ShieldProfile, SkillKey, WeaponAttack } from '../types/pf2e';
 import { witchPatron, witchBasicLesson, witchFocusCapacity, witchArmamentAttack, WITCH_ARMAMENTS } from './rules/integration/witchPatrons';
 import { ALL_SKILLS } from './pf2eRules';
 import { blessedShieldFromNativeBase, blessedArmamentFromNativeBase } from './rules/progression/champion';
-import { ragingIntimidationGrantsGlare, elementalEvolutionOptions, swashbucklerStyle } from './playerRules';
+import { elementalEvolutionOptions, swashbucklerStyle } from './playerRules';
 import { classifyImportedFeat } from './pf2eCompendium';
 import { findClassFeatureEdge, linkAuthoredClassFeature } from './compendium/classFeatureIdentity';
 
@@ -45,7 +47,7 @@ import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium'
 import { wizardThesisChoice, wizardThesisFeatGrant } from './rules/spellcasting/wizardTheses';
 
 import { resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
-import { canonicalFeatName, featKind } from './rulesFilter';
+import { additionalArchetypeFeat, canonicalFeatName, featKind } from './rulesFilter';
 import {higherAncestryBonusRecords} from './higherAncestryBonusGrants';
 import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, ancestryFeatBonusGrants, resolveAncestrySkillChoices, mergeAncestryLores, ownedFixedAncestryLore, resolveGeneralTraining, resolveGnomeObsession, versatileFeatLanguages } from './ancestryFeatEffects';
 import { fixedHeritageFeats, fixedHeritageSkills, replaceableHeritageSkills, heritageAncestryHp, heritageNaturalWeapons } from './ancestryHeritageRules';
@@ -194,7 +196,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   for (const [index,name] of draft.selectedFeats.entries()) {
     const hit = lookupCompendiumFeat(name);
     if (!hit) { addFeat(name, 'Class', lvl); continue; }
-    const kind = featKind(hit);
+    const kind = featKind(cls.name==='Gunslinger'?hit:additionalArchetypeFeat(hit));
     // Until the draft records actual per-slot choices, preserve the published
     // minimum level, never an invented level 1 or 2 for a higher-level feat.
     if (hit.l > lvl || kind === 'class' && !hit.t.includes(cls.name.toLowerCase()) && hit.t.some(t => BUILDER_CLASSES.some(c => c.name.toLowerCase() === t))) continue;
@@ -216,8 +218,6 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     }
     addFeat(name, category, assigned?.level ?? hit.l, assigned?.label);
   }
-  if(cls.name==='Wizard'&&feats.some(f=>f.name==='Spellbook Prodigy'&&f.slot))
-    addFeat('Magical Shorthand','Skill',1,'Spellbook Prodigy grant');
   const trainingGrant=resolveGeneralTraining(feats,draft.generalTrainingChoice);
   if(trainingGrant)addFeat(trainingGrant.n,trainingGrant.c==='skill'?'Skill':'General',1,'General Training grant');
   const obsessionLore=resolveGnomeObsession(feats,draft.gnomeObsessionLore,[bg.loreName]);
@@ -309,7 +309,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   for(const [key,kind] of [['maskFamiliar','familiar'],['emissaryFamiliar','familiar'],['spiritCompanion','animal_companion']] as const){
     const source=follow(key);
     if(!source)continue;
-    if(key==='emissaryFamiliar'&&(cls.name==='Witch'||order?.companion==='familiar'||exploration?.order.companion==='familiar'||draft.attachCompanion&&draft.companionKind==='familiar'||dedications.companions.some(c=>c.kind==='familiar')))
+    if(key==='emissaryFamiliar'&&(cls.name==='Witch'||ownsClassFamiliarGrant(cls.name,lvl,feats)||cls.name==='Alchemist'&&feats.some(f=>f.name==='Alchemical Familiar'&&f.slot)||order?.companion==='familiar'||exploration?.order.companion==='familiar'||draft.attachCompanion&&draft.companionKind==='familiar'||dedications.companions.some(c=>c.kind==='familiar')))
       dedications.grants.push({name:'Enhanced Familiar',level:source.feat.level,dedication:source.feat.name});
     else dedications.companions.push({kind,dedication:source.feat.name});
   }
@@ -319,7 +319,6 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }
   if(follow('blessedSacrifice'))dedications.focusSpells.push({name:"Protector's Sacrifice",tradition:'divine',ability:'cha',dedication:'Blessed One Dedication'});
   if(follow('perfectStrike'))dedications.focusSpells.push({name:'Perfect Strike',tradition:'occult',ability:'wis',dedication:'Student of Perfection Dedication'});
-  if(follow('mountainSkin'))dedications.armor.medium=dedications.armor.heavy=2;
   const upgradedLores=new Set(dedications.applied.flatMap(a=>!a.blocked&&a.def.upgradeKnownLore?a.def.lores??[]:[])
     .filter(name=>[bg.loreName,...(draft.trainedLores??[])].some(l=>l.toLowerCase()===name.toLowerCase())));
   onDedications?.(dedications);
@@ -339,6 +338,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     feats.push({
       ...granted,
       ...(granted.ruleStatus === 'custom' && note ? { actions: note.actions, summary: note.summary, ruleStatus: 'resolved' as const } : {}),
+      ...(grant.name==='Administer Ambient Magic'&&follow('soothingPulse')?{actions:1 as const,combatActionKey:'administer_ambient_magic' as const,ruleStatus:'automated' as const}:{}),
+      ...(grant.name==='Spit Ambient Magic'&&follow('ostilli')?{actions:1 as const,summary:'Tactics · 30 ft · basic Reflex against higher class or spell DC · once per round',ruleStatus:'automated' as const}:{}),
+      ...(grant.name==='Repel Ambient Magic'&&follow('ostilli')?{actions:1 as const,combatActionKey:'repel_ambient_magic' as const,ruleStatus:'automated' as const}:{}),
       slot: `Granted by ${grant.dedication}`,
     });
   }
@@ -366,9 +368,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const armorPotency = 0;
   const classArmorCats = classArmorCategories(cls.name);
   const reviewedArmor=reviewedClassArmorRanks(cls.name,draft.subclassName,lvl,feats);
-  const sentinelRanks=sentinelArmorRanks(cls.name,draft.subclassName,lvl,feats);
+  const archetypeRanks=archetypeArmorRanks(cls.name,draft.subclassName,lvl,feats);
   const armorRankFor = (category: typeof armor.category): ProficiencyRank => {
-    const dedicationRank=Math.max(dedications.armor[category as 'light'|'medium'|'heavy']??0,sentinelRanks?.[category]??0) as ProficiencyRank;
+    const dedicationRank=Math.max(dedications.armor[category as 'light'|'medium'|'heavy']??0,archetypeRanks?.[category]??0) as ProficiencyRank;
     if(additionalRanks)return Math.max(sourceRank(category,0),dedicationRank,acquiredClassChoiceRanks(cls.name,lvl,feats)[category]??0) as ProficiencyRank;
     if(reviewedArmor)return Math.max(reviewedArmor[category],dedicationRank) as ProficiencyRank;
     const classTrainsArmor=category==='unarmored'||!classArmorCats||classArmorCats.includes(category);
@@ -476,7 +478,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     if(source)weapons.push(mundaneWeaponProfile({...unarmed,id:key,name,die,damageType,traits:['Agile','Finesse','Unarmed']},
       'wpn-b-'+source.sourceId,cls.name,lvl,mods,naturalRank,isThief));
   }
-  weapons.push(...heritageNaturalWeapons(anc.name,heritage.name,lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief));
+  weapons.push(...heritageNaturalWeapons(anc.name,heritage.name,lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief,feats));
 
   const versatile=resolveVersatileChoices(heritage.name,feats,draft.versatileChoices);
   if(iruxiClawUpgrade(feats,lvl,anc.name.toLowerCase(),versatile.choices.iruxiArmaments)){
@@ -506,10 +508,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   if (cls.name==='Alchemist'&&alchemistResearchField(draft.subclassName)==='Chirurgeon'&&skills.crafting.modifier>=skills.medicine.modifier)
     skills.medicine={...skills.crafting};
 
-  // Raging Intimidation grants a skill feat outside the selectable skill
-  // budget when the character actually meets its training prerequisite.
-  if(ragingIntimidationGrantsGlare({className:cls.name,level:lvl,feats:feats.filter(f=>f.slot!==undefined),skillRanks:{intimidation:skills.intimidation.profRank}}))
-    addFeat('Intimidating Glare','Feature',1,'Class feat grant: Raging Intimidation');
+  feats.push(...classFeatSkillGrantRecords(cls.name,lvl,feats,skills));
 
   const {spellcasters,focusSpells,focusPool,atavism}=buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,mods,feats,patron,basicLesson,patronSpell,mystery,bloodline,versatile,additionalMuse,dedications,order,exploration});
 

@@ -1,3 +1,4 @@
+import {permanentPcSwimSpeed} from './rules/combat/waterMovement';
 import {builderAdditionalLores,loreIdentity,additionalLoreRank} from './rules/exploration/skillTrainingFeats';
 import type {CharacterSheet,ProficiencyRank} from '../types/pf2e';
 import type {CompendiumFeat} from './pf2eRulesCompendium';
@@ -5,13 +6,14 @@ import type {CharacterFilterContext} from './rulesFilter';
 import {classProficiencyFloor} from './characterSourceFacts';
 import {classGrantsShieldBlock} from './rules/imports/actionGrants';
 import {reviewedActionDedication,ownedArchetypeGrant,reviewedScoutDedication,reviewedMartialArtist,reviewedSentinelDedication} from './rules/imports/archetypeGrants';
-import {sentinelArmorRanks} from './reviewedArmorRanks';
+import {archetypeArmorRanks,sentinelArmorRanks} from './reviewedArmorRanks';
 import {reprojectVerifiedArmorRanks} from './inventoryArmor';
 import {nativeAncestryWeaponRank} from './ancestryFeatEffects';
 import {fighterWeaponRankInput} from './campaigns/classAdvancementChoices';
 import {getWeaponSpecializationBonus} from './pf2eClassProgression';
 import {isDniFeat} from './compendium/contentDni';
 import {classifyImportedFeat} from './pf2eCompendium';
+import {createFamiliar,createAnimalCompanion,ANIMAL_COMPANION_PRESETS} from './pf2eCompanions';
 import {reviewedRecoveryDedication,ownsBattleMedicinePrerequisite} from './rules/imports/archetypeRecovery';
 
 /** Only for the complete, source-bound action-grant roots. Use explicit
@@ -32,6 +34,60 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
    const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
    if((pc.skills.survival?.profRank??0)<2||candidate.publishedFeatSourceId!==feat.sourceId||
      !ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'steelSkin'))return;
+ }
+ if(feat.sourceId==='feats:iMh9Ve8Kt8ZcdKU0'){
+   const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
+   if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'bullyingStaff'))return;
+ }
+ const sourceBoundFollowups={
+  'feats:OQAo3Us0ODGYdNNn':'expertBackstabber',
+  'feats:wpqKltAoJjRQgWow':'ropeRunner',
+  'feats:w7qyBwVzAAL1ORDd':'trainedSwimmer',
+  'feats:JyXNe9gV7LVHIjxz':'fastSwimmer',
+  'feats:RL4GrJ2vTrdJuzW1':'clingingClimber',
+  'feats:k5C1WNuYQ4u7nSHt':'nonlethalTakedown',
+  'feats:0UzxiSrTfVs0jvBa':'familiarFoe',
+  'feats:FVDozRTuCQQzD97D':'eyeOfOzem',
+  'feats:MnqDDUekqd40HTZc':'lastwallNecromantic',
+  'feats:MkLujXEplJUt6Arv':'slayerNecromantic',
+  'feats:NZgjqVV2HYzLCvvA':'aldoriParry',
+ } as const;
+ const followup=feat.sourceId&&sourceBoundFollowups[feat.sourceId as keyof typeof sourceBoundFollowups];
+ if(followup){
+   if(followup==='fastSwimmer'&&!permanentPcSwimSpeed({side:'pc',level:pc.level,feats:pc.feats,sourceCharacterId:pc.id,playerAncestry:pc.ancestry,playerHeritage:pc.heritage}))return;
+   if(followup==='ropeRunner'&&((pc.skills.athletics?.profRank??0)<2||(pc.skills.acrobatics?.profRank??0)<2))return;
+   if(followup==='clingingClimber'&&(pc.skills.athletics?.profRank??0)<2)return;
+   const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
+   if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},followup))return;
+ }
+ if(feat.sourceId==='feats:zfTmb78yGZzNpgU3'){
+   const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
+   if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'dualThrower'))return;
+ }
+ if(feat.sourceId==='feats:xRTlbvvBzURgC6M2'){
+   const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
+   if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'quickShot'))return;
+ }
+ if(feat.sourceId==='feats:mwZzcwYVcTvxbXDl'||feat.sourceId==='feats:fngPLUD4Sltho2kn'){
+   const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
+   const key=feat.sourceId==='feats:mwZzcwYVcTvxbXDl'?'fancyMoves':'staggeringFire';
+   if(key==='fancyMoves'&&(pc.skills.performance?.profRank??0)<4||candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},key))return;
+ }
+ if(feat.sourceId==='feats:hENWnoZNljeJnZBR'){
+   const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
+   if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'elbowBreaker'))return;
+ }
+ if(feat.sourceId==='feats:9yko78REsaw7i2gr'){
+   const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
+   if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'suplex'))return;
+ }
+ if(feat.sourceId==='feats:6CE1nVGxt192AUGk'){
+   const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
+   if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'scoutCharge'))return;
+ }
+ if(feat.sourceId==='feats:elbj75qsUerbM725'){
+   const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
+   if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'scoutSpeed'))return;
  }
  if(reviewedLoreDedication(feat)&&!canAcquireLoreDedication(pc,feat))return;
  if(reviewedScoutDedication(feat)&&((pc.skills.stealth?.profRank??0)<2||(pc.skills.survival?.profRank??0)<2))return;
@@ -59,6 +115,9 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
 function weaponDedicationGrant(feat:CompendiumFeat){
  if(isDniFeat(feat.n,feat.sourceId))return;
  if(feat.n==='Archer Dedication'&&feat.sourceId==='feats:4QFElZoWjg1X0vsg')return 'archerWeapons' as const;
+ if(feat.n==='Performative Weapons Training'&&feat.sourceId==='feats:SOG0yVNtiDsaNbIO')return 'performativeWeapons' as const;
+ if(feat.n==='Tools of the Trade'&&feat.sourceId==='feats:mRHkGMLecd5aaj2R')return 'toolsOfTheTrade' as const;
+ if(feat.n==='Pirate Combat Training'&&feat.sourceId==='feats:i86JRWsFRpfEJnZP')return 'pirateWeapons' as const;
  if(feat.n==='Mauler Dedication'&&feat.sourceId==='feats:AimSmPyiMhJZVZRq')return 'maulerWeapons' as const;
 }
 export function reviewedWeaponDedication(feat:CompendiumFeat){
@@ -70,7 +129,7 @@ function canAcquireArchetypeWeapon(pc:CharacterSheet,feat:CompendiumFeat){
  const preview={...pc,side:'pc' as const,feats:[...pc.feats,candidate]};
  const grant=weaponDedicationGrant(feat)??'vikingWeapons';
  if(grant==='maulerWeapons'&&pc.attributes.str<2)return false;
- return pc.source==='builder'&&!pc.feats.some(f=>/dedication$|weapon proficiency/i.test(f.name)&&(grant==='vikingWeapons'&&f.publishedFeatSourceId==='feats:JuEUNrvsxOYdXeYL'?false:true))&&!!ownedArchetypeGrant(preview,grant);
+ return pc.source==='builder'&&!pc.feats.some(f=>/dedication$|weapon proficiency/i.test(f.name)&&((grant==='vikingWeapons'&&f.publishedFeatSourceId==='feats:JuEUNrvsxOYdXeYL'||grant==='performativeWeapons'&&f.publishedFeatSourceId==='feats:Dm0YMEvSY0qg0jA0'||grant==='pirateWeapons'&&f.publishedFeatSourceId==='feats:l1eCHNahsBb7rUkT'||grant==='toolsOfTheTrade'&&f.publishedFeatSourceId==='feats:tKaesXO5nlZ2sspx')?false:true))&&!!ownedArchetypeGrant(preview,grant);
 }
 
 /** Apply the new proficiency baseline only; never rebuild owned equipment
@@ -112,7 +171,12 @@ function sentinelPreview(pc:CharacterSheet,feat:CompendiumFeat){
  const ranks=sentinelArmorRanks(pc.className,pc.subclass,pc.level,[...pc.feats,{...candidate,slot:'Sentinel preview'}]);
  return ranks&&reprojectVerifiedArmorRanks(pc,ranks);
 }
-export function applySentinelAcquisition(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
+export function applyArchetypeArmorAcquisition(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
+ if(feat.sourceId==='feats:6sbuDCFHt89Uqykn'){
+  if(before.source!=='builder'||!ownedArchetypeGrant({...after,side:'pc'},'mountainSkin'))return;
+  const grants=archetypeArmorRanks(after.className,after.subclass,after.level,after.feats);
+  return grants&&reprojectVerifiedArmorRanks(after,grants);
+ }
  if(!reviewedSentinelDedication(feat))return after;
  if(!sentinelPreview(before,feat))return;
  const ranks=sentinelArmorRanks(after.className,after.subclass,after.level,after.feats);
@@ -152,4 +216,57 @@ export function applyArchetypeLoreAcquisition(before:CharacterSheet,after:Charac
  const ids=viking?['sailing','warfare']:['gladiatorial'];
  if(!ids.every(id=>lores.some(l=>loreIdentity(l.name)===id&&l.profRank>=additionalLoreRank(after.level))))return;
  return {...after,lores};
+}
+
+/** Fixed level-four familiar grants use the ordinary native companion profile.
+ * Mask transformation and spirit-bond activity remain separate mechanics. */
+function familiarFollowUp(feat:CompendiumFeat){
+ if(feat.n==='Mask Familiar'&&feat.sourceId==='feats:GByIIkeHN3JWkZIZ')return 'maskFamiliar' as const;
+ if(feat.n==='Emissary Familiar'&&feat.sourceId==='feats:GIMHF8VV1KKjuQRE')return 'emissaryFamiliar' as const;
+}
+export function applyArchetypeFamiliarAcquisition(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
+ const key=familiarFollowUp(feat);
+ if(!key)return after;
+ if(before.source!=='builder'||after.source!=='builder'||feat.l!==4||before.level!==after.level||
+   before.feats.some(f=>f.publishedFeatSourceId===feat.sourceId)||!ownedArchetypeGrant({...after,side:'pc'},key))return;
+ const familiars=(after.companions??[]).filter(c=>c.kind==='familiar');
+ if(familiars.length>1)return;
+ if(familiars.length===1){
+   if(key==='maskFamiliar')return after; // existing familiar; mask form is not yet implemented
+   const child=classifyImportedFeat('Enhanced Familiar','Feature',after.level);
+   if(child.ruleStatus==='custom'||!child.publishedFeatSourceId||isDniFeat(child.name,child.publishedFeatSourceId))return;
+   const existing=after.feats.filter(f=>f.name.trim().toLowerCase()==='enhanced familiar');
+   if(existing.length)return existing.length===1&&(!existing[0].publishedFeatSourceId||existing[0].publishedFeatSourceId===child.publishedFeatSourceId)?after:undefined;
+   return {...after,feats:[...after.feats,{...child,slot:'Granted by Emissary Familiar'}]};
+ }
+ const id=after.id+':'+feat.sourceId+':familiar';
+ if(after.companions?.some(c=>c.id===id))return;
+ return {...after,companions:[...(after.companions??[]),{...createFamiliar(after.level,after.ac),id}]};
+}
+
+/** Spirit Companion is a single owned grant. Existing animals retain their
+ * identity, advancement, health, and inventory; a new young animal requires
+ * an explicit supported subtype instead of silently substituting a wolf. */
+export function isSpiritCompanionChoice(feat:CompendiumFeat){
+ return feat.n==='Spirit Companion'&&feat.l===4&&feat.sourceId==='feats:RJjQ3Jh5ErQgOfGJ'&&!isDniFeat(feat.n,feat.sourceId);
+}
+export function spiritCompanionOptions(pc:CharacterSheet,feat:CompendiumFeat):string[]{
+ if(!isSpiritCompanionChoice(feat)||pc.source!=='builder'||pc.level<4||
+   pc.feats.some(f=>f.publishedFeatSourceId===feat.sourceId||f.name===feat.n))return [];
+ const preview={...classifyImportedFeat(feat.n,'Archetype',pc.level),slot:'Preview Spirit Companion'};
+ if(!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,preview]},'spiritCompanion'))return [];
+ const animals=(pc.companions??[]).filter(c=>c.kind==='animal_companion');
+ if(animals.length>1)return [];
+ return animals.length===1?['Existing animal companion']:ANIMAL_COMPANION_PRESETS.map(p=>p.subtype);
+}
+export function applySpiritCompanionAcquisition(pc:CharacterSheet,feat:CompendiumFeat,record:CharacterSheet['feats'][number]):CharacterSheet|undefined{
+ if(!isSpiritCompanionChoice(feat)||pc.source!=='builder'||record.publishedFeatSourceId!==feat.sourceId||
+   !ownedArchetypeGrant({...pc,side:'pc'},'spiritCompanion'))return;
+ const before={...pc,feats:pc.feats.filter(f=>f!==record&&f.id!==record.id)};
+ if(!record.extra||!spiritCompanionOptions(before,feat).includes(record.extra))return;
+ const animals=(pc.companions??[]).filter(c=>c.kind==='animal_companion');
+ if(animals.length===1)return pc;
+ const id=pc.id+':'+feat.sourceId+':animal';
+ if(pc.companions?.some(c=>c.id===id))return;
+ return {...pc,companions:[...(pc.companions??[]),{...createAnimalCompanion(record.extra,pc.level,{isMature:false}),id}]};
 }

@@ -1,4 +1,6 @@
-import {liveCompiledModifiers,applyLiveCompiledEffect,validateLiveCompiledEffects} from './liveCompiledEffects';
+import {DRAGON_BREATH} from './eidolonBreathChoice';
+import {dragonBreathMaster} from './eidolonDragonBreath';
+import {liveCompiledModifiers,validateLiveCompiledEffects} from './liveCompiledEffects';
 import {stackModifiers} from '../resolution/modifiers';
 import {elementalResonanceModifiers} from './lowLevelMonsterPassives';
 import type {Combatant,DamagePacket,DegreeOfSuccess} from '../../../types/pf2e';
@@ -7,17 +9,19 @@ import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
 import {RuleRegistry} from '../core/ruleRegistry';
 import type {RuleSnapshot} from '../core/transactions';
 import {equalJson} from '../core/predicates';
-import {resolveExplicitSaveOutcome} from './spellSaveOutcomes';
+
 import {nativeRegenerationIssue,regenerationPhaseKind} from './nativeRegenerationAuthority';
-import {settleSaveOutcome} from './saveOutcomeSettlement';
+import {settleReviewedSaveAbilityOutcome as settle} from './reviewedSaveAbilitySettlement';
+import {footprintsOverlap} from '../combat/gridGeometry';
+import {publishedAfflictionByItem} from '../imports/publishedAfflictions';
+import {persistentAfflictionIssue} from './afflictionConditions';
 import {composeSaveBatch,type SaveBatchRecipient,type SaveBatchCheck} from './saveOutcomeBatch';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
-import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
-import {actionDisruption} from '../effects/conditionChecks';
-import {applyDegreeAdjustments,dieRollerFromRandom,resolveFlatCheck,type DieRoller} from '../resolution/checks';
+import {combatActionRestrictions} from './combatConditionProjection';
+import {applyDegreeAdjustments,dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {spellEffectImmunity,spellCastingIssue} from './spellDisruption';
 import {resolveNativeSaveResponses,saveResponsePossible,saveResponseData,applyNativeSaveResponses,type SaveResponseReceipt} from './nativeSaveResponses';
-import {monsterHunterCandidates,consumeMonsterHunterReward} from './monsterHunter';
+import {monsterHunterCandidates} from './monsterHunter';
 import {unresolvedDamageReaction} from './damageReactionEligibility';
 import {createDamageWindows,damageWindowsForReceipt,damagePhase,resumeDamagePhase,type DamageDecision} from './nativeDamageWindows';
 import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
@@ -25,8 +29,9 @@ import {resolveSpellTargetSelection} from './spellTargetSelection';
 import {validateSpellPoint,resolveSpellArea,spellAreaTargets} from './spellTargeting';
 import {outcomeInflictsPersistentPoison} from './timedConsumableEffects';
 import {movementSaveContext} from './deadweightMutagenRules';
-import {checkLineAndCover,getAreaCoverBonus,getTargetVisibilityState,hasCondition,resolveRolledEffectSave} from '../../combatEngine';
-import {reactiveStrikeCandidates} from './legacyReactiveStrike';
+import {getAreaCoverBonus,getTargetVisibilityState,hasCondition,resolveRolledEffectSave} from '../../combatEngine';
+import {saveAbilityReactionIssue,createSaveAbilityStart} from './reviewedSaveAbilityStart';
+import {mutate as combatMutate} from './basicCombatState';
 import {unseenStateFor} from '../combat/conditionState';
 import {rollFormula} from '../../pf2eRules';
 import type {StrikeGeometry} from './atomicStrike';
@@ -55,6 +60,10 @@ export function planReviewedSaveAbilityTargets(state:readonly Combatant[],actor:
    return [{id:target.id,coverBonus:0}];
  }
  if(r.targetIds.length)return;
+ if(d.occupiedAffliction){
+  if(Object.keys(r.choices??{}).length)return;
+  return state.filter(t=>t.side!==actor.side&&!t.defeated&&(t.zFt??0)===(actor.zFt??0)&&footprintsOverlap(actor,t)).map(t=>({id:t.id,coverBonus:0}));
+ }
  const x=r.choices?.aimX,y=r.choices?.aimY,emanation=d.target.shape==='emanation';
  if(emanation?Object.keys(r.choices??{}).length!==0:Object.keys(r.choices??{}).length!==2||typeof x!=='number'||typeof y!=='number'||!Number.isSafeInteger(x)||!Number.isSafeInteger(y))return;
  const shapeMap={burst:'aoeBurst',cone:'aoeCone',line:'aoeLine',emanation:'emanation'} as const;
@@ -69,9 +78,10 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
  if(r.actionId!==d.id||new Set(state.map(a=>a.id)).size!==state.length)return 'Invalid action or actor identities';
  const actor=state.find(a=>a.id===r.actorId);
  if(!actor)return 'Missing ability owner';
- if(isOwnedSaveAbility(d)){const bound=binder?.(actor);if(actor.side!=='pc'||!bound||!equalJson(json(d),json(bound)))return 'Player ability not owned or definition changed';}
+ if(isOwnedSaveAbility(d)){const bound=binder?.(actor,state);if(actor.side!=='pc'||!bound||!equalJson(json(d),json(bound)))return 'Player ability not owned or definition changed';}
  else if(actor.side!=='enemy'||actor.sourceEnemyId!==d.creatureId||actor.abilities?.filter(a=>equalJson(json(a),json(d.nativeAbility))).length!==1)return 'Ability not uniquely owned by acting creature';
- if(g.turnOwnerId!==actor.id||linked(state,actor)||combatActionRestrictions(actor,{id:d.id,traits:d.traits}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return 'Unsupported actor state or turn';
+ const linkedBreath=isOwnedSaveAbility(d)&&d.id===DRAGON_BREATH&&dragonBreathMaster(state,actor)?.id===g.turnOwnerId;
+ if(!linkedBreath&&(g.turnOwnerId!==actor.id||linked(state,actor))||combatActionRestrictions(actor,{id:d.id,traits:d.traits}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return 'Unsupported actor state or turn';
  if(isEnemySaveSpell(d)&&spellCastingIssue(actor,d.nativeAbility.spell!))return 'Enemy spell casting restricted';
  if(!planCombatActionDebit(state,actor.id,d.actions))return 'Insufficient action resources';
  const resourceIssue=d.frequency==='unlimited'&&!actor.abilityResources?undefined:abilityResourceIssue(actor.abilityResources,actor.id,d.id,d.frequency,clockFor(g));
@@ -82,32 +92,27 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
    if(issue)return issue;
  }
  if(state.some(a=>a.conditions.some(c=>['Bless Aura','Bane Aura','Runic Weapon'].includes(c.name))))return 'Dynamic combat projection not migrated';
- if(d.traits.includes('manipulate')&&reactiveStrikeCandidates(actor,actor,state,'manipulate',(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).length)return 'Unresolved reaction window';
+ if(saveAbilityReactionIssue(state,actor,d,g))return 'Unresolved reaction window';
  const targets=planReviewedSaveAbilityTargets(state,actor,d,r,g);
- if(!targets)return 'Illegal target plan';
+ if(!targets||d.occupiedAffliction&&!targets.length)return 'Illegal target plan';
+ if(d.occupiedAffliction&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0))return 'Missing affliction clock';
  for(const {id,coverBonus} of targets){
    const target=state.find(a=>a.id===id)!;
    if(saveResponsePossible(target,{save:d.save,traits:d.traits,magical:d.magical})&&!g.outcomeWindows)return 'Save response window not migrated';
    const familiar=isOwnedSaveAbility(d)&&g.defensiveWindows&&target.companionKind==='familiar'&&!!target.masterCombatantId&&!target.mountedOnId&&!target.mountedRiderId&&!state.some(x=>x.masterCombatantId===target.id);
    if(linked(state,target)&&!familiar||![0,2,4].includes(coverBonus)||!Number.isFinite(target.saves?.[d.save])||hasCondition(target,'Confused')||d.damage.length>0&&unresolvedDamageReaction(state,target.id,d.magical,g.defensiveWindows===true))return 'Unsupported recipient or reaction window';
+   if(d.occupiedAffliction){
+    const b=publishedAfflictionByItem(d.occupiedAffliction.sourceItemId);
+    if(!b||!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||persistentAfflictionIssue(target.conditions,target.id)||!Number.isFinite(target.saves?.[b.save])||
+      saveResponsePossible(target,{save:b.save,traits:b.traits,magical:false})||unresolvedDamageReaction(state,target.id,false,false)||target.side!=='pc')return 'Unsupported secondary affliction exposure context';
+   }
    if(d.timedPenalty&&target.compiledEffects&&(validateLiveCompiledEffects(target.compiledEffects,target.id,new Set(state.map(a=>a.id)))||target.compiledEffects.groups.some(group=>group.sourceId===d.timedPenalty!.definition.source.id)))return 'Existing linked penalty requires recovery or expiry';
    if(d.traits.includes('incapacitation')&&(!Number.isSafeInteger(actor.level)||actor.level< -1||!Number.isSafeInteger(target.level)||target.level< -1))return 'Missing incapacitation level';
    if(d.target.kind!=='area'&&(getTargetVisibilityState(actor,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state==='hidden'||unseenStateFor(target,actor)==='undetected'))return 'Unobserved direct targeting not migrated';
  }
 }
-function settle(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:SaveAbilityGeometry,roll:DieRoller,windows?:ReturnType<typeof createDamageWindows>){
- const outcome=resolveExplicitSaveOutcome(d.outcomes,degree,base,{originId:r.actorId,targetId});
- const consumed=state.map(c=>c.id===targetId?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',r.actorId)}:c);
- const transition=settleSaveOutcome(consumed,outcome,{originId:r.actorId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:d.damage[0]?.type??'untyped',criticalDamage:degree==='criticalFailure',magical:d.magical,spell:isEnemySaveSpell(d),regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated)=>windows.protect(s,targetId,d.magical,packets,d.source.name,die,mitigated)}:{}),damageSource:{magical:d.magical,ghostTouch:false},tileMap:g.tileMap},roll);
- const p=d.timedPenalty;
- const recipient=transition.state.find(a=>a.id===targetId);
- const next=p&&p.degrees.includes(degree)&&recipient&&!recipient.defeated?applyLiveCompiledEffect(transition.state,p.definition,{
-   id:JSON.stringify([r.id,p.definition.source.id,targetId]),originId:r.actorId,recipientId:targetId,encounterId:g.encounter.id,turnOwnerId:r.actorId
- }):transition.state;
- return {...transition,state:next,outcome};
-}
-/** Headless native transaction adapter, for trusted reviewed catalog entries
- * only. No board dispatch, AI selection or production catalog registration. */
+
+/** Native transaction adapter for trusted reviewed catalog entries. */
 function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry,binder?:PlayerAbilityBinder){
  const phaseKind=regenerationPhaseKind('save-ability-v1',g.regeneration);
  d=structuredClone(d);
@@ -157,6 +162,11 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
       changes.push({id:r.id+':'+prefix+'outcome',entityId:id,type:'ability.save-outcome',source:d.source,data:{degree:check.degree,basePackets:json(basePackets),recoveryDice,...saveResponseData(check),...windows?.receipt(id)}});
       events.push(event(prefix+'save','check.degree',{subjectId:id,degree:check.degree,saveType:d.save},id));
       if(settlement.outcome.packets.length||settlement.outcome.persistent.length)events.push(event(prefix+'damage','damage.after',{amount:settlement.damage,hpLost:settlement.hpDamage,damageType:d.damage[0]?.type??'untyped'},id));
+      if(settlement.affliction){
+       const a=settlement.affliction;
+       events.push({...event(prefix+'affliction-save','check.degree',{natural:a.natural,dc:a.dc,degree:a.degree,saveType:'fortitude'},id),actorId:id,actionId:a.sourceItemId});
+       for(const [i,hit] of a.hits.entries())events.push({...event(prefix+'affliction-damage:'+i,'damage.after',{...hit,damageType:'poison'},id),actionId:a.sourceItemId});
+      }
       if('boneArmor' in settlement)for(const hit of settlement.boneArmor?.hits??[]){
         const reactionEvent=(phase:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({...event(prefix+'bone-armor:'+phase+':'+hit.targetId,phase,data,hit.targetId),actorId:id,actionId:'creature:bone-armor'});
         events.push(reactionEvent('check.degree',{degree:hit.degree,saveType:'reflex'}),reactionEvent('damage.after',{amount:hit.amount,hpLost:hit.hpLost,damageType:'piercing'}));
@@ -165,6 +175,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     }
     return {changes,events,trace:[]};
  };
+ const start=createSaveAbilityStart(d,r,g,(state,change)=>ports.mutate(state,change));
  const ports:ResolverPorts<Combatant[]>={
   context:(_state,def,request)=>({actorId:request.actorId,targetIds:request.targetIds,source:def.source,actionId:def.id,traits:def.traits,options:[],facts:{}}),
   validate:state=>issues(state),effectSupport:state=>issues(state),
@@ -202,6 +213,8 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
       const ledger=spendAbilityResource(actor.abilityResources,actor.id,d.id,d.frequency,clockFor(g),change.data.delay as number|undefined);
       return state.map(a=>a.id===actor.id?{...a,abilityResources:ledger}:a);
     }
+    // Reactive Strike changes from the casting window use the shared combat mutation.
+    if(!change.type.startsWith('ability.'))return combatMutate(state,change,g.regeneration,g);
     if(change.type!=='ability.save-outcome')throw Error('Unknown ability state change');
     const tape=[...(change.data.recoveryDice as readonly number[])];
     const windows=damageWindowsForReceipt(r,change.data,g.nowSeconds);
@@ -217,22 +230,8 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     if(status!=='completed'||!isOwnedSaveAbility(d)||!d.consumeDose)return [];
     return [{id:r.id+':consume-dose',entityId:r.actorId,type:'ability.consume-dose',source:d.source,data:{...d.consumeDose}}];
   },
-  onStart:(state,_prepared,_event,random)=>{
-    const actor=state.find(a=>a.id===r.actorId)!;
-    const roll=dieRollerFromRandom(random),changes:StateChange[]=[];
-    if(!isOwnedSaveAbility(d)&&d.authoredIndex!==undefined){
-      const delay=rollAbilityRecharge(d.nativeAbility.frequency??'unlimited',roll);
-      changes.push({id:r.id+':authored-use',entityId:actor.id,type:'ability.authored-use',source:d.source,data:delay===undefined?{}:{delay}});
-    }
-    if(d.frequency!=='unlimited'){
-      const delay=rollAbilityRecharge(d.frequency,roll);
-      changes.push({id:r.id+':frequency',entityId:actor.id,type:'ability.frequency',source:d.source,data:delay===undefined?{}:{delay}});
-    }
-    const requirement=actionDisruption(projectCombatConditions(actor),{id:d.id,traits:d.traits,castsSpell:isEnemySaveSpell(d)});
-    if(!requirement)return {status:'continue',changes,events:[],trace:[]};
-    const flat=resolveFlatCheck(requirement.dc,roll);
-    return {status:flat.success?'continue':'disrupted',changes,events:[event('disruption','check.after',{success:flat.success})],trace:[]};
-  },
+  onStart:(state,prepared,_event,random)=>start.onStart(state,prepared,random),
+  ...(start.resumeStart?{resumeStart:start.resumeStart}:{}),
   resolve:(state,_prepared,random)=>run(state,random),
   resolvePhased:(state,_prepared,random)=>damagePhase(phaseKind,random,(rng,decisions)=>run(state,rng,decisions),[],[],false),
   resumeResolution:(state,_prepared,value,decision,random,history)=>resumeDamagePhase(phaseKind,random,value,decision,history,(rng,decisions)=>run(state,rng,decisions),false)

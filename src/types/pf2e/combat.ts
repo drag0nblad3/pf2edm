@@ -46,6 +46,11 @@ export type ConditionName =
   | 'Wounded'
   | 'Persistent Damage'
   | 'Shield Raised'
+  | 'Spirit Trance' | 'Spirit Trance Recovery' | 'Invoke Offense'
+  | 'Deft Cooperation'
+  | 'Tunnel Wall'
+  | 'Tenacious Stance Recovery'
+  | 'Repel Ambient Magic'
   | 'Dueling Parry'
   | 'Twin Parry'
   | 'Cursebound'
@@ -54,6 +59,7 @@ export type ConditionName =
   | 'Taking Cover'
   | 'Immobilized'
   | 'Boosted'
+  | 'Staggering Fire'
   | 'Disarmed'
   | 'Aided'
   | 'Assisting Shot'
@@ -95,6 +101,7 @@ export type ConditionName =
   | 'Shield Spell Immunity'
   /** Recipient-owned Life Tap healing cooldown, not immunity to its save. */
   | 'Life Tap Immunity'
+  | 'Blood Infusion'
   | 'Bane Aura'
   | 'Baned'
   | 'Bosun Command Attack'
@@ -207,6 +214,7 @@ export interface ConditionInstance {
   compositionExtended?: true;
   /** The specific skill chosen for Uplifting Overture's prepared Aid. */
   aidSkill?: SkillKey;
+  cooperationTask?: {action:string;skill:SkillKey;waiting:boolean};
   hymnRoundsRemaining?:number;
   hymnSustainedThisTurn?:boolean;
   /** Source-owned statistic contributions that expire with this physical hold. */

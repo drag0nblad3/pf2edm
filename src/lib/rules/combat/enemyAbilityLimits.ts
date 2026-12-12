@@ -1,8 +1,10 @@
 import type { Combatant, EnemyAbility } from '../../../types/pf2e';
 import { abilityResourceIssue, rollAbilityRecharge, spendAbilityResource, type AbilityFrequency } from '../integration/abilityResources';
 import type { DieRoller } from '../resolution/checks';
-import { creatureDistanceFt } from './gridGeometry';
-import { checkCreatureLine } from './visibility';
+import { creatureDistanceFt, getPf2eDistanceFt3D } from './gridGeometry';
+import { checkCreatureLine, checkLineAndCover, getTargetVisibilityState } from './visibility';
+import { hasCondition, unseenStateFor } from './conditionState';
+import type { CombatEncounterData, DarknessZone, MapLightSource } from '../../../types/pf2e';
 import type { GridTile } from '../../../types/pf2e';
 
 const targetPolicy: AbilityFrequency = { kind: 'scope', scope: 'encounter', limit: 1 };
@@ -42,4 +44,34 @@ export function enemyHealingRecipient(actor:Combatant,ab:EnemyAbility,c:Combatan
 export function enemyMendingTargets(actor:Combatant,ab:EnemyAbility,combatants:Combatant[],tiles:Map<string,GridTile>):Combatant[]{
   return combatants.filter(c=>enemyHealingRecipient(actor,ab,c,tiles)&&c.maxHp-c.currentHp>=15)
     .sort((a,b)=>(b.maxHp-b.currentHp)-(a.maxHp-a.currentHp));
+}
+
+/** Same policy as the native monster-save candidate: don't aim an area
+ * (a burst on the target, an emanation on the caster) where it catches an ally. */
+/** Hitting allies is allowed but discouraged: only when at least two foes
+ * are caught and they outnumber the caught allies two to one. */
+export function areaAllyRiskAcceptable(foes:number,allies:number):boolean{
+  return allies===0||foes>=2&&foes>=2*allies;
+}
+export function areaCatchesAlly(enemy:Combatant,ab:EnemyAbility,target:Combatant,all:readonly Combatant[]):boolean{
+  return areaCount(enemy,ab,target,all,true)>0;
+}
+/** Whether an area aimed at target is worth using, given who it catches. */
+export function areaAimAcceptable(enemy:Combatant,ab:EnemyAbility,target:Combatant,all:readonly Combatant[]):boolean{
+  return areaAllyRiskAcceptable(areaCount(enemy,ab,target,all,false),areaCount(enemy,ab,target,all,true));
+}
+function areaCount(enemy:Combatant,ab:EnemyAbility,target:Combatant,all:readonly Combatant[],allies:boolean):number{
+  // Footprint-aware, like the area plan: an emanation spreads from the
+  // caster's whole space, a burst from the aimed square.
+  const center=ab.areaShape==='emanation'?enemy:{x:target.x,y:target.y,zFt:target.zFt};
+  return all.filter(c=>c.id!==enemy.id&&(c.side===enemy.side)===allies&&!c.defeated&&c.currentHp>0&&
+    creatureDistanceFt(center,c)<=(ab.areaRadiusFt??0)).length;
+}
+
+/** Nearest legal debuff recipient: in range and line, not already affected,
+ * and observed (direct targeting of a hidden or undetected foe is not offered). */
+export function debuffTarget(enemy:Combatant,ab:EnemyAbility,i:number,sorted:readonly Combatant[],encounter:CombatEncounterData,tileMap:Map<string,GridTile>,round:number,light:MapLightSource[],dark:DarknessZone[]):Combatant|undefined{
+  return sorted.find(pc=>getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,pc.x,pc.y,pc.zFt)<=(ab.rangeFt??30)&&!hasCondition(pc,ab.conditionApplied?.name??'Frightened')&&
+    !checkLineAndCover(enemy.x,enemy.y,pc.x,pc.y,tileMap).blocked&&getTargetVisibilityState(enemy,pc,encounter,tileMap,light,dark).state!=='hidden'&&
+    unseenStateFor(pc,enemy)!=='undetected'&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round,pc.id));
 }

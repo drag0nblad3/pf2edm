@@ -372,7 +372,8 @@ export function championReactionInRange(allyDistance:number,foeDistance:number,a
 type DruidFeatOwner=Partial<Pick<Combatant,'side'|'className'|'level'|'feats'|'playerSubclass'|'playerSpecials'>>;
 export function druidPoisonResistance(actor:DruidFeatOwner):number {
  const level=actor.level??0;
- if(actor.side!=='pc'||actor.className?.toLowerCase()!=='druid'||!Number.isSafeInteger(level)||level<2)return 0;
+ if(actor.side!=='pc'||!Number.isSafeInteger(level)||level<2)return 0;
+ // The shared published Poison Resistance feat belongs to both Alchemist and Druid.
  return inheritedResistance(actor,'feats:0lieFKdwgNVXep7u');
 }
 export function druidPersistentRecoveryDC(actor:DruidFeatOwner|undefined,type:string):number{

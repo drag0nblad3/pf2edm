@@ -1,7 +1,7 @@
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
-import {replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
+import {replaceExclusiveScopedEffect,refreshScopedEffect} from '../effects/sourceScopedEffects';
 import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
 import {actionDisruption} from '../effects/conditionChecks';
 import {roundUseIssue,spendRoundUse,type AbilityClock} from './abilityResources';
@@ -9,13 +9,16 @@ import {applyCombatHealing} from './combatHealing';
 import {checkedDie,dieRollerFromRandom} from '../resolution/checks';
 import type {GroundGeometry} from './groundMovement';
 import type {StrikeGeometry} from './atomicStrike';
-import {BRAVE,CUNNING,RADIANT,MOURNFUL,ownedTranscendenceEpithet} from '../imports/exemplarEpithet';
+import {BRAVE,CUNNING,RADIANT,MOURNFUL,PROUD,PROUD_EFFECT,ownedTranscendenceEpithet} from '../imports/exemplarEpithet';
 import {safeDelegatedMove} from './delegatedTacticMovement';
 import {projectGroundMove} from './groundMovement';
 import {movementAllowanceFt} from '../combat/reachability';
 import {spokenDiversionEligible,createDiversionBinding} from './createDiversion';
-import {resolvePaidSkillDefenseChild} from './skillDefenseEffects';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {resolvePaidSkillDefenseChild,defenseEffect,type DefenseBinding} from './skillDefenseEffects';
+import {meleeReachFt} from '../combat/sizeEffects';
+import {recordBasicFeint} from './feintAttackEffects';
+import type {DegreeOfSuccess} from '../../../types/pf2e';
+import {creatureDistanceFt,withinCreatureReach} from '../combat/gridGeometry';
 import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
 import {combatLightsForState} from './wispAbilities';
 import {explicitEffectTraitImmunities,explicitConditionImmunity} from './creatureImmunity';
@@ -65,16 +68,42 @@ const charmDefinition:ActionDefinition={
  ]};
 export const exemplarSparkDefinitions=[definition(SHIFT_IMMANENCE,shiftSource,shiftTraits),definition(NO_SCAR,scarSource,scarTraits),definition(MOMENT_UNENDING,momentSource,momentTraits),definition(CRASH_AGAINST_ME,crashSource,crashTraits),charmDefinition];
 export type ExemplarSparkAction=typeof SHIFT_IMMANENCE|typeof NO_SCAR|typeof MOMENT_UNENDING|typeof CAPTIVATING_CHARM|typeof CRASH_AGAINST_ME;
-export function exemplarSparkRequest(id:string,actorId:string,actionId:ExemplarSparkAction,nextIkon:string,targetId?:string,epithetTargetId?:string,epithetDestination?:string):ActionRequest{
- return {id,actorId,actionId,targetIds:targetId?[targetId]:[],choices:{nextIkon,...(epithetTargetId===undefined?{}:{epithetTargetId}),...(epithetDestination===undefined?{}:{epithetDestination})}};
+export function exemplarSparkRequest(id:string,actorId:string,actionId:ExemplarSparkAction,nextIkon:string,targetId?:string,epithetTargetId?:string,epithetDestination?:string,epithetMode?:'feint'):ActionRequest{
+ return {id,actorId,actionId,targetIds:targetId?[targetId]:[],choices:{nextIkon,...(epithetTargetId===undefined?{}:{epithetTargetId}),...(epithetDestination===undefined?{}:{epithetDestination}),...(epithetMode===undefined?{}:{epithetMode})}};
 }
+const feintId='basic:feint';
+const feintTraits=['mental'];
+function cunningFeintEligible(state:readonly Combatant[],actor:Combatant,target:Combatant,g:StrikeGeometry){
+ return target.side==='enemy'&&!target.defeated&&target.id!==actor.id&&Number.isFinite(actor.skills?.deception)&&Number.isFinite(target.perception)&&
+  withinCreatureReach(actor,target,meleeReachFt(actor))&&!checkCreatureLine(actor,target,g.tileMap).blocked&&
+  getTargetVisibilityState(target,actor,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state!=='hidden'&&
+  !target.traits?.some(t=>t.toLowerCase()==='mindless')&&!explicitEffectTraitImmunities(target,feintTraits).length&&
+  !combatActionRestrictions(actor,{id:feintId,traits:feintTraits}).length;
+}
+// The paid root owns the optional child. The shared opposed-check primitive
+// rolls Deception vs Perception; the existing Feint projection owns off-guard.
+const feintBinding:DefenseBinding={definition:{id:feintId,source:{id:'actions:QNAVeNKtHA0EUw4X',kind:'basic',name:'Feint'},automation:'automated',
+ traits:{action:feintTraits.map(id=>({id}))},costs:[{id:feintId+':action',resource:'actions',amount:1}],target:{kind:'creature',min:1,max:1},
+ effects:[defenseEffect(feintId,{skill:'deception',defense:'perception',shared:false,auditory:false,criticalFailureImmunity:false,grants:[]})]},
+ admit:(state,c,g)=>{const a=state.find(t=>t.id===c.actorId),b=state.find(t=>t.id===c.targetIds[0]);
+  return a&&b&&ownedTranscendenceEpithet(a)===CUNNING&&g.turnOwnerId===a.id&&cunningFeintEligible(state,a,b,g)?undefined:'Requires an eligible Cunning Feint target';}};
 /** A selected rider is optional, but it must belong to the actual acquired
  * root epithet and qualify after the paid transcendence, not after Shift. */
-export function exemplarEpithetTargets(state:readonly Combatant[],actor:Combatant,g:StrikeGeometry|undefined):Combatant[]{
+export function exemplarEpithetTargets(state:readonly Combatant[],actor:Combatant,g:StrikeGeometry|undefined,mode?:'feint'):Combatant[]{
  const source=ownedTranscendenceEpithet(actor);
  if(!source||!g||actor.defeated||actor.masterCombatantId||g.turnOwnerId!==actor.id)return [];
+ if(mode==='feint')return source===CUNNING?state.filter(t=>cunningFeintEligible(state,actor,t,g)):[];
  if(source===CUNNING)return state.filter(t=>spokenDiversionEligible(actor,t,g.tileMap)&&Number.isFinite(actor.skills?.deception));
  if(source===BRAVE)return state.filter(t=>t.side==='enemy'&&!t.defeated&&braveEpithetRoutes(state,actor,t.id,g).length>0);
+ if(source===PROUD){
+  const traits=['auditory','emotion','mental','linguistic'];
+  const action={id:PROUD,traits};
+  if(combatActionRestrictions(actor,action).length||actionDisruption(projectCombatConditions(actor),action))return [];
+  return state.filter(t=>t.side==='enemy'&&!t.defeated&&creatureDistanceFt(actor,t)<=30&&!checkCreatureLine(actor,t,g.tileMap,30).blocked&&
+   !t.conditions.some(c=>c.name==='Deafened'||c.name==='Unconscious')&&!t.traits?.some(v=>v.toLowerCase()==='mindless')&&
+   !explicitEffectTraitImmunities(t,traits).length&&
+   !!actor.languages?.some(v=>t.languages?.some(w=>w.trim().toLowerCase()===v.trim().toLowerCase())));
+ }
  const lights=combatLightsForState(g.lightSources,state);
  const clock={encounterId:g.encounter.id,nowSeconds:g.nowSeconds};
  return state.filter(t=>t.id!==actor.id&&!t.defeated&&
@@ -112,17 +141,19 @@ export function braveEpithetRoutes(state:readonly Combatant[],actor:Combatant,ta
  }
  return routes;
 }
-function epithetTargetIssue(state:readonly Combatant[],actor:Combatant,actionId:string,target:unknown,g?:StrikeGeometry,destination?:unknown){
+function epithetTargetIssue(state:readonly Combatant[],actor:Combatant,actionId:string,target:unknown,g?:StrikeGeometry,destination?:unknown,mode?:unknown){
+ if(mode!==undefined&&(mode!=='feint'||ownedTranscendenceEpithet(actor)!==CUNNING||target===undefined))return 'Invalid Cunning action choice';
  if(target===undefined)return destination===undefined?undefined:'Epithet destination requires an enemy';
- if(actionId===SHIFT_IMMANENCE||typeof target!=='string'||!exemplarEpithetTargets(state,actor,g).some(t=>t.id===target))return 'Choose an eligible root epithet recipient after transcendence';
+ if(actionId===SHIFT_IMMANENCE||typeof target!=='string'||!exemplarEpithetTargets(state,actor,g,mode==='feint'?'feint':undefined).some(t=>t.id===target))return 'Choose an eligible root epithet recipient after transcendence';
  return ownedTranscendenceEpithet(actor)===BRAVE?typeof destination==='string'&&braveEpithetRoutes(state,actor,target,g).some(p=>p.x+','+p.y===destination)?undefined:'Choose a legal straight half-Speed Stride':destination===undefined?undefined:'Unexpected epithet destination';
 }
-function settleTranscendenceEpithet(state:Combatant[],actorId:string,targetId:string,g:StrikeGeometry,applicationId:string,destination?:string):Combatant[]{
+function settleTranscendenceEpithet(state:Combatant[],actorId:string,targetId:string,g:StrikeGeometry,applicationId:string,destination?:string,mode?:'feint'):Combatant[]{
  const actor=state.find(c=>c.id===actorId)!;
  const target=state.find(c=>c.id===targetId)!;
  const source=ownedTranscendenceEpithet(actor);
- if(!source||!target||!exemplarEpithetTargets(state,actor,g).some(t=>t.id===targetId))throw Error('Unavailable root epithet recipient');
+ if(!source||!target||!exemplarEpithetTargets(state,actor,g,mode).some(t=>t.id===targetId))throw Error('Unavailable root epithet recipient');
  if(source===CUNNING)return state; // shared skill-defense child settles the actual check
+ if(source===PROUD)return state.map(c=>c.id!==targetId?c:{...c,sourceScopedEffects:refreshScopedEffect(c.sourceScopedEffects??[],{ownerId:c.id,sourceId:PROUD_EFFECT,targetId:actor.id,option:'target-relative-status'},{kind:'turns',actorId:actor.id,boundary:'start',remaining:1})});
  const move=source===BRAVE?braveEpithetRoutes(state,actor,targetId,g).find(p=>p.x+','+p.y===destination):undefined;
  if(source===BRAVE&&!move)throw Error('Unavailable Brave movement');
  let next=move?projectGroundMove(state,actor.id,move,{encounter:g.encounter,tileMap:g.tileMap,strike:g}):source===RADIANT?applyCombatHealing(state,targetId,2+2*actor.level,{magical:true}).state:
@@ -151,12 +182,14 @@ export function exemplarSparkIssue(actor:Combatant,actionId:string,next:unknown,
  }else if(actionId!==NO_SCAR||current!==scarId||next==='soul'||actor.voidHealing||!ownsBodyTranscendence(actor,NO_SCAR,scarId))return 'Requires empowered Scar of the Survivor and a different owned ikon';
  return roundUseIssue(actor,transcendence,clock);
 }
-export function applyExemplarSparkChange(state:readonly Combatant[],change:StateChange,g?:StrikeGeometry):Combatant[]{
+export function applyExemplarSparkChange(state:readonly Combatant[],change:StateChange,g?:StrikeGeometry,previewFeint=false):Combatant[]{
  const actor=state.find(c=>c.id===change.entityId),d=change.data,id=change.source.id;
  if(change.type!=='exemplar.spark'||!actor||(id!==SHIFT_IMMANENCE&&id!==NO_SCAR&&id!==MOMENT_UNENDING&&id!==CAPTIVATING_CHARM&&id!==CRASH_AGAINST_ME)||typeof d.encounterId!=='string'||typeof d.round!=='number'||typeof d.nextIkon!=='string')throw Error('Invalid Exemplar spark receipt');
  const clock={encounterId:d.encounterId,round:d.round};
- if(exemplarSparkIssue(actor,id,d.nextIkon,clock,actor.id)||epithetTargetIssue(state,actor,id,d.epithetTargetId,g,d.epithetDestination))throw Error('Unavailable Exemplar spark receipt');
+ if(exemplarSparkIssue(actor,id,d.nextIkon,clock,actor.id)||epithetTargetIssue(state,actor,id,d.epithetTargetId,g,d.epithetDestination,d.epithetMode))throw Error('Unavailable Exemplar spark receipt');
  if(d.epithetTargetId!==undefined&&(!g||g.encounter.id!==d.encounterId||g.round!==d.round))throw Error('Invalid epithet clock');
+ if(d.epithetFeintRoll!==undefined&&(d.epithetMode!=='feint'||typeof d.epithetFeintRoll!=='number'||!Number.isSafeInteger(d.epithetFeintRoll)||d.epithetFeintRoll<1||d.epithetFeintRoll>20))throw Error('Invalid Feint roll receipt');
+ if(d.epithetMode==='feint'&&!previewFeint&&d.epithetFeintRoll===undefined)throw Error('Missing Feint roll receipt');
  const dice=d.dice;
  if(!Array.isArray(dice)||dice.length!==(id===NO_SCAR?Math.ceil(actor.level/2):0)||dice.some(n=>typeof n!=='number'||!Number.isSafeInteger(n)||n<1||n>8))throw Error('Invalid healing dice');
  let next=[...state];
@@ -169,24 +202,41 @@ export function applyExemplarSparkChange(state:readonly Combatant[],change:State
   // Two owner turn ends: this turn and the next. A repeat refreshes, never stacks.
   return {...shifted,sourceScopedEffects:replaceExclusiveScopedEffect(shifted.sourceScopedEffects??[],actor.id,id,{targetId:actor.id,option:NEXT_SUCCESSFUL_STRIKE,duration:{kind:'turns',actorId:actor.id,boundary:'end',remaining:2}})};
  });
- return typeof d.epithetTargetId==='string'&&g?settleTranscendenceEpithet(next,actor.id,d.epithetTargetId,g,change.id,typeof d.epithetDestination==='string'?d.epithetDestination:undefined):next;
+ if(typeof d.epithetTargetId!=='string'||!g)return next;
+ const targetId=d.epithetTargetId;
+ next=settleTranscendenceEpithet(next,actor.id,targetId,g,change.id,typeof d.epithetDestination==='string'?d.epithetDestination:undefined,d.epithetMode==='feint'?'feint':undefined);
+ if(d.epithetMode==='feint'&&typeof d.epithetFeintRoll==='number'){
+  // Recompute the degree from the recorded die through the same check owner.
+  // This projection has no debit or independent action transaction.
+  const natural=d.epithetFeintRoll;
+  const replay=resolvePaidSkillDefenseChild(next,{id:change.id,rootId:change.id,actorId:actor.id,actionId:id,mode:'ordinary'},feintBinding,[targetId],g,{next:()=> (natural-0.5)/20},change.id+':feint-replay');
+  const degree=replay.events?.find(e=>e.type==='check.after')?.data.degree;
+  if(!['criticalSuccess','success','failure','criticalFailure'].includes(String(degree)))throw Error('Missing Feint result');
+  const recipient=next.find(c=>c.id===(degree==='criticalFailure'?actor.id:targetId))!;
+  if(!explicitConditionImmunity(recipient,{name:'Off-Guard'}))next=next.map(c=>c.id===actor.id?recordBasicFeint(c,targetId,degree as DegreeOfSuccess):c);
+ }
+ return next;
 }
 export function createExemplarSparkHandler(g:GroundGeometry|undefined):EffectHandler<Combatant[]>{
  function issue(state:readonly Combatant[],i:EffectInvocation){
   const ctx=i.action.context,actor=state.find(c=>c.id===ctx.actorId),strike=g?.strike;
-  return !strike||!actor||ctx.instance?.mode!=='ordinary'?'Requires supported encounter turn':exemplarSparkIssue(actor,ctx.actionId,ctx.facts['exemplar.nextIkon'],{encounterId:strike.encounter.id,round:strike.round},strike.turnOwnerId)??epithetTargetIssue(state,actor,ctx.actionId,ctx.facts['exemplar.epithetTargetId'],strike,ctx.facts['exemplar.epithetDestination']);
+  return !strike||!actor||ctx.instance?.mode!=='ordinary'?'Requires supported encounter turn':exemplarSparkIssue(actor,ctx.actionId,ctx.facts['exemplar.nextIkon'],{encounterId:strike.encounter.id,round:strike.round},strike.turnOwnerId)??epithetTargetIssue(state,actor,ctx.actionId,ctx.facts['exemplar.epithetTargetId'],strike,ctx.facts['exemplar.epithetDestination'],ctx.facts['exemplar.epithetMode']);
  }
  return {type:'exemplar.spark',validate(state,i){const reason=issue(state,i);return reason?[{code:'exemplar-spark-unavailable',ruleId:i.action.definition.id,message:reason,source:i.action.definition.source}]:[];},
  begin(state,i,random){
   if(issue(state,i))throw Error('Exemplar spark action unavailable');
   const ctx=i.action.context,actor=state.find(c=>c.id===ctx.actorId)!,strike=g!.strike!;
   const dice=ctx.actionId===NO_SCAR?Array.from({length:Math.ceil(actor.level/2)},()=>checkedDie(dieRollerFromRandom(random),8)):[];
-  const change:StateChange={id:i.occurrenceId,type:'exemplar.spark',entityId:actor.id,source:i.action.definition.source,data:{encounterId:strike.encounter.id,round:strike.round,nextIkon:ctx.facts['exemplar.nextIkon'],dice,...(ctx.facts['exemplar.epithetTargetId']===undefined?{}:{epithetTargetId:ctx.facts['exemplar.epithetTargetId']}),...(ctx.facts['exemplar.epithetDestination']===undefined?{}:{epithetDestination:ctx.facts['exemplar.epithetDestination']})}};
+  const change:StateChange={id:i.occurrenceId,type:'exemplar.spark',entityId:actor.id,source:i.action.definition.source,data:{encounterId:strike.encounter.id,round:strike.round,nextIkon:ctx.facts['exemplar.nextIkon'],dice,...(ctx.facts['exemplar.epithetTargetId']===undefined?{}:{epithetTargetId:ctx.facts['exemplar.epithetTargetId']}),...(ctx.facts['exemplar.epithetDestination']===undefined?{}:{epithetDestination:ctx.facts['exemplar.epithetDestination']}),...(ctx.facts['exemplar.epithetMode']===undefined?{}:{epithetMode:ctx.facts['exemplar.epithetMode']})}};
   const target=ctx.facts['exemplar.epithetTargetId'];
   if(typeof target==='string'&&ownedTranscendenceEpithet(actor)===CUNNING&&ctx.instance){
-   const after=applyExemplarSparkChange(state,change,strike);
-   const child=resolvePaidSkillDefenseChild(after,ctx.instance,createDiversionBinding,[target],strike,random,i.occurrenceId+':diversion');
-   return {status:'continue',changes:[change,...child.changes??[]],events:child.events??[],trace:child.trace??[]};
+   const feint=ctx.facts['exemplar.epithetMode']==='feint';
+   const after=applyExemplarSparkChange(state,change,strike,feint);
+   const child=resolvePaidSkillDefenseChild(after,ctx.instance,feint?feintBinding:createDiversionBinding,[target],strike,random,i.occurrenceId+(feint?':feint':':diversion'));
+   const natural=child.events?.find(e=>e.type==='check.after')?.data.natural;
+   if(feint&&(typeof natural!=='number'||!Number.isSafeInteger(natural)||natural<1||natural>20))throw Error('Missing Feint check die');
+   const receipt=feint&&typeof natural==='number'?{...change,data:{...change.data,epithetFeintRoll:natural}}:change;
+   return {status:'continue',changes:[receipt,...child.changes??[]],events:child.events??[],trace:child.trace??[]};
   }
   return {status:'continue',changes:[change],events:[],trace:[]};
  }};

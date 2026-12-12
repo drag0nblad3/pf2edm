@@ -30,6 +30,8 @@ assert.ok(eid.eidolonWeaponLink?.handwraps);
 const checkpoint=(state:Combatant[]):EncounterCheckpoint=>({version:1,identity:'combined-link',snapshot:initialCombatantSnapshot(state),ownerId:id,round:1,sequence:0,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'});
 const decode=(state:Combatant[],pc:CharacterSheet=selected)=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(state)),'combined-link',new Map(),expectedWornSaveAcquisitions([pc]),expectedEncounterWornSkills([pc]),expectedEidolonWeaponLinks([pc]),expectedEidolonArmor([pc]));
 assert.equal(decode(actors).snapshot.state.length,actors.length);
+assert.throws(()=>decode(actors.map(c=>c.id===master?{...c,eidolonFeatureSourceId:eid.eidolonFeatureSourceId}:c)),/Unowned eidolon feature/);
+assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(actors)),'combined-link',new Map(),expectedWornSaveAcquisitions([selected]),expectedEncounterWornSkills([selected]),expectedEidolonWeaponLinks([selected])),/Unowned eidolon feature/);
 const armor=expectedEidolonArmor([selected]);
 assert.equal(armor.get(id)?.ac,eid.ac);
 assert.equal(armor.get(id)?.characterId,selected.id);

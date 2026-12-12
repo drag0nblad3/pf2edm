@@ -116,7 +116,7 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   if(th){
    requireThat(save&&!save.basic&&!packets.length&&Number.isSafeInteger(th.rank)&&th.rank>baseRank&&th.rank<=end&&Number.isSafeInteger(th.max)&&th.max>1&&th.max<=10,'Independent condition fanout only');
    requireThat(fixed.every(r=>r===th.rank&&JSON.stringify(sys.heightening.levels[r])===JSON.stringify({target:{value:th.max+' creatures'}})),'Unsupported fixed-rank change');
-   requireThat(fixed.length>0||sys.description.value.includes('Heightened ('+th.rank+'th)')&&sys.description.value.includes('up to '+th.max+' creatures'),'Uncorroborated target heightening');
+   requireThat(fixed.length||sys.description.value.includes('Heightened ('+th.rank+'th)')&&new RegExp('up to '+(th.max===5?'(?:5|five)':th.max)+' creatures').test(sys.description.value),'Uncorroborated target heightening: '+s.id);
   }
   requireThat(!fixed.some(r=>r<=end&&r!==th?.rank)&&!Object.keys(sys.overlays??{}).length,'Unbound source rank/overlay patch');
   if(review.damageBranches){

@@ -12,8 +12,9 @@ export function linkSpellAcquisition(spell:SpellEntry,hit:CompendiumSpell|null|u
     !/^spells:[A-Za-z0-9]+$/.test(hit.sourceId)||norm(spell.name)!==norm(hit.n)||
     spell.sourceBook!==hit.src||!Number.isSafeInteger(spell.rank)||spell.rank<0||spell.rank>10)return spell;
  const cantrip=hit.r===0||hit.t.includes('cantrip');
- // Hex cantrips have the Witch/hex traits and no ordinary tradition; the compact archive omits fo for these focus cantrips.
- const focus=!!hit.fo||hit.t.includes('focus')||cantrip&&hit.tr.length===0&&hit.t.includes('hex')&&hit.t.includes('witch');
+ // Traditionless class cantrips (hexes, compositions and eidolon link cantrips)
+ // omit fo in the compact archive but are acquired as focus cantrips.
+ const focus=!!hit.fo||hit.t.includes('focus')||cantrip&&hit.tr.length===0&&(hit.t.includes('hex')&&hit.t.includes('witch')||hit.t.includes('composition')&&hit.t.includes('bard')||hit.t.includes('summoner'));
  if(cantrip!==!!spell.isCantrip||focus!==!!spell.isFocus)return spell;
  if(cantrip?spell.rank!==0:spell.rank<Math.max(1,hit.r))return spell;
  if(!focus&&!spell.isInnate&&['arcane','divine','occult','primal'].includes(spell.tradition)&&!hit.tr.includes(spell.tradition))return spell;

@@ -1,7 +1,9 @@
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import type {Combatant,SkillKey} from '../../../types/pf2e';
 import {cannotAct,hasCondition,resolveCombatSkillCheck,statusPenalty} from '../../combatEngine';
 import {degreeLabel,evaluateDegreeOfSuccess} from '../../pf2eRules';
 import {resolveContextualFeatCheck} from '../imports/runtimeModifiers';
+import {classFeatAidModifiers,classFeatAidDegree} from '../combat/classFeatPassives';
 import {receivedAidBonus,inheritedActionCheckDegree,waivesAidFailurePenalty} from '../imports/inheritedCheckEffects';
 import {resolveSkillAssurance} from '../exploration/medicineFeats';
 import {recallsTeachings} from './psychicActions';
@@ -33,7 +35,7 @@ export function planPreparedAid(state:readonly Combatant[],helped:Combatant,roll
  if(!aider)return;
  const overture=overtureForSkill(aider,helped.id,skill);
  const aidSkill=overture?'performance':recallsTeachings(aider,helped)?'occultism':skill;
- const cooperation=[{source:'recipient:cooperation',type:'circumstance' as const,value:receivedAidBonus(helped)}];
+ const cooperation=[{source:'recipient:cooperation',type:'circumstance' as const,value:receivedAidBonus(helped)},...classFeatAidModifiers(aider)];
  const fixed=aidSkill===skill?preparedAidAssurance(aider,skill):undefined;
  const mod=fixed?0:aidSkill?resolveCombatSkillCheck(aider,aidSkill,cooperation,'aid').total:
    resolveContextualFeatCheck(aider,'aid','attack',Math.max(0,...aider.weapons.map(w=>w.attackBonus))-statusPenalty(aider,'attack-melee'),cooperation).total;
@@ -41,18 +43,33 @@ export function planPreparedAid(state:readonly Combatant[],helped:Combatant,roll
  const natural=fixed||overture&&rank>=8?null:roll();
  const raw=fixed?inheritedActionCheckDegree(aider,'aid',aidSkill??'attack',fixed.degree).degree:
    natural===null?'criticalSuccess':inheritedActionCheckDegree(aider,'aid',aidSkill??'attack',evaluateDegreeOfSuccess(natural,natural+mod,15)).degree;
- const degree=overture?overtureAidDegree(raw,rank):raw;
+ const adjusted=classFeatAidDegree(aider,raw);
+ const degree=overture?overtureAidDegree(adjusted,rank):adjusted;
  const value=degree==='criticalSuccess'?(rank>=8?4:rank>=6?3:2):degree==='success'?1:degree==='criticalFailure'&&!waivesAidFailurePenalty(aider)?-1:0;
  const detail='Aids '+helped.name+': '+(fixed?'Assurance '+fixed.total+' vs DC 15':natural===null?'Legendary Performance':(natural+mod)+' vs DC 15')+' → '+degreeLabel(degree)+' ('+(value>=0?'+':'')+value+' circumstance).';
  return {aider,degree,value,natural,detail,label:overture?'Uplifting Overture · Aid ↺':'Aid ↺'};
 }
+export type AidTask={targetId:string;action:string};
+type AidOutcome={task:AidTask;degree:string};
+/** Only exact creature-targeted checks can be matched again. A generic skill
+ * name cannot establish that two actions address the same task. */
+function reward(a:Combatant,skill?:SkillKey,outcome?:AidOutcome):Combatant{
+ if(!outcome||!['success','criticalSuccess'].includes(outcome.degree)||!ownedArchetypeGrant(a,'deftCooperation'))return a;
+ const {targetId,action}=outcome.task;
+ if(!targetId||!action||(!skill&&action!=='strike'))return a;
+ const applicationId=JSON.stringify(['deft',targetId,action,skill]);
+ const conditions=a.conditions.filter(c=>c.name!=='Deft Cooperation'||c.applicationId!==applicationId);
+ conditions.push({name:'Deft Cooperation',vsId:targetId,sourceId:a.id,applicationId,expiresOnId:a.id,expiresAt:'end',durationRounds:1,
+   ...(skill?{cooperationTask:{action,skill,waiting:true}}:{})});
+ return {...a,conditions};
+}
 /** One reaction payment and preparation consumption, independent of UI or RNG. */
-export function settlePreparedAid(state:readonly Combatant[],helpedId:string,aiderId:string,skill?:SkillKey):Combatant[]|undefined{
+export function settlePreparedAid(state:readonly Combatant[],helpedId:string,aiderId:string,skill?:SkillKey,outcome?:AidOutcome):Combatant[]|undefined{
  const aider=state.find(c=>c.id===aiderId),helped=state.find(c=>c.id===helpedId);
  if(!aider||!helped||!eligible(aider,helped,skill))return;
  const overture=overtureForSkill(aider,helpedId,skill);
- return state.map(c=>c.id===aiderId?{...spendCombatReaction(c),
+ return state.map(c=>c.id===aiderId?reward({...spendCombatReaction(c),
   preparedAidForId:overture?c.preparedAidForId:undefined,
   preparedAidAssuranceSkill:overture?c.preparedAidAssuranceSkill:undefined,
-  conditions:overture?c.conditions.filter(k=>k.name!=='Uplifting Overture'||k.sourceId!==c.id):c.conditions}:c);
+  conditions:overture?c.conditions.filter(k=>k.name!=='Uplifting Overture'||k.sourceId!==c.id):c.conditions},skill,outcome):c);
 }

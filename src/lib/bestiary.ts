@@ -1,3 +1,4 @@
+import {isHomunculusReservoir,publishedAffliction} from './rules/imports/publishedAfflictions';
 import {kroothRoot} from './rules/integration/krooth';
 import {makeSedacthyJaws} from './rules/integration/sedacthy';
 import { normalizeCreatureSize } from './rules/combat/gridGeometry';
@@ -49,13 +50,25 @@ function knowledgeSkills(traits:string[]):SkillKey[]{
  }
  return s.size?[...s]:['arcana','nature','occultism','religion','society'];
 }
+/** Canonical ability projection for linked authored placements as well as imported actors. */
+export function publishedCreatureAbilities(compendiumId:string):EnemyStatblock['abilities']{
+ const c=lookupCreature(compendiumId);
+ if(!c)throw Error('Unknown creature compendium ID: '+compendiumId);
+ return [...c.abilities.map(a=>({name:a.name,ruleSlug:a.slug??a.name.trim().toLowerCase().replace(/[\s_]+/g,'-'),publishedSaveSourceId:publishedMonsterSaveSource(c.id,a),traits:[...a.traits],actions:(a.actions===1||a.actions===2||a.actions===3?a.actions:a.action==='reaction'?'reaction':'free') as 1|2|3|'reaction'|'free',type:(a.action==='passive'?'passive':'manual') as 'passive'|'manual',description:'Published rule (manual unless separately automated): '+(a.text||a.name)})),...c.spells.map(s=>publishedEnemyCantrip(s.name,c.level,c.notes)??({name:s.name,actions:'free' as const,type:'manual' as const,description:'Published spell, rank '+(s.rank??'unknown')+'. Consult compendium and spellcasting entry; not automatically cast.'}))];
+}
+function hasSupportedCombatAction(c:CreatureRecord):boolean{
+ if(c.strikes.length)return true;
+ // A reviewed occupied-space affliction action can be a creature's entire offense.
+ const affliction=c.traits.includes('swarm')?publishedAffliction(c.id):undefined;
+ return !!affliction&&'abilityItemId' in affliction.source;
+}
 export function instantiateCreature(ref:CreatureReference):EnemyStatblock{
  const c=lookupCreature(ref.compendiumId);
  if(!c)throw Error('Unknown creature compendium ID: '+ref.compendiumId);
- if(!c.strikes.length)throw Error(c.name+' has no supported Strike; author a custom statblock.');
+ if(!hasSupportedCombatAction(c))throw Error(c.name+' has no supported combat action; author a custom statblock.');
  if(!ref.id||!Number.isInteger(ref.spawnX)||!Number.isInteger(ref.spawnY))throw Error('Creature references require ID and integer spawn coordinates.');
  if(ref.template!==undefined&&!['none','elite','weak'].includes(ref.template))throw Error('Invalid creature template.');
- const weapons:WeaponAttack[]=c.strikes.map(({damageComponents,attackEffects,...w})=>({...w,damageComponents:damageComponents.map(d=>({...d})),attackEffects:[...attackEffects],traits:[...w.traits],group:'other',propertyRunes:[],loaded:w.isRanged?true:undefined}));
+ const weapons:WeaponAttack[]=c.strikes.map(({damageComponents,attackEffects,...w})=>({...w,damageComponents:damageComponents.map(d=>({...d})),attackEffects:[...attackEffects],traits:[...w.traits],group:'other',propertyRunes:[],loaded:w.isRanged||isHomunculusReservoir(c.id,w.id)?true:undefined}));
  if(c.id===dockhandRootId&&!weapons.some(w=>w.id===DOCKHAND_BOTTLE_ID))weapons.push(makeDockhandBottle());
  if(c.id===orcScrapperRootId&&!weapons.some(w=>w.id===ORC_JAVELIN_ID))weapons.push(makeOrcJavelin());
  if(c.id===SCAVENGER_ROOT&&!weapons.some(w=>w.id===SCAVENGER_DAGGER_ID))weapons.push(makeScavengerDagger());
@@ -66,7 +79,7 @@ export function instantiateCreature(ref:CreatureReference):EnemyStatblock{
   level:c.level,size:ref.size??normalizeCreatureSize(c.size),traits:[...c.traits],maxHp:c.hp,ac:c.ac,speedFt:c.speed,perception:c.perception,
   vision:c.senses.some(s=>s.type.includes('darkvision'))?'darkvision':c.senses.some(s=>s.type==='low-light-vision')?'low-light':'normal',
   saves:{...c.saves},skills:{...c.skills},weaknesses:c.weaknesses.map(x=>({...x})),resistances:c.resistances.map(x=>({...x})),immunities:[...c.immunities],
-  weapons,abilities:[...c.abilities.map(a=>({name:a.name,ruleSlug:a.slug??a.name.trim().toLowerCase().replace(/[\s_]+/g,'-'),publishedSaveSourceId:publishedMonsterSaveSource(c.id,a),traits:[...a.traits],actions:(a.actions===1||a.actions===2||a.actions===3?a.actions:a.action==='reaction'?'reaction':'free') as 1|2|3|'reaction'|'free',type:(a.action==='passive'?'passive':'manual') as 'passive'|'manual',description:'Published rule (manual unless separately automated): '+(a.text||a.name)})),...c.spells.map(s=>publishedEnemyCantrip(s.name,c.level,c.notes)??({name:s.name,actions:'free' as const,type:'manual' as const,description:'Published spell, rank '+(s.rank??'unknown')+'. Consult compendium and spellcasting entry; not automatically cast.'}))],
+  weapons,abilities:publishedCreatureAbilities(c.id),
   hasReactiveStrike:c.abilities.some(a=>c.id===kroothRoot&&a.name==='Reactive Strike (Tail Only)'&&a.action==='reaction'&&a.text==='[Reference: ReactiveStrike]'||a.action==='reaction'&&['reactive-strike','attack-of-opportunity'].includes(a.slug??a.name.trim().toLowerCase().replace(/\s+/g,'-'))),
   recallKnowledgeDC:getLevelDC(c.level)+rarity,recallKnowledgeSkills:knowledgeSkills(c.traits),recallLoreSubjects:{specific:[c.name]},tactics:weapons.every(w=>w.isRanged)?'ranged_skirmisher':'melee_flanker',intelligenceMod:ref.intelligenceMod??c.intelligenceMod,sentience:ref.sentience,
   attributes:c.attributes?{...c.attributes}:undefined,alternateSpeeds:c.alternateSpeeds?.map(s=>({...s})),languages:c.languages?[...c.languages]:undefined,

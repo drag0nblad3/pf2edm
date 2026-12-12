@@ -1,4 +1,6 @@
+import {fixedArchetypeFocusRootId} from './rules/spellcasting/archetypeFocusGrants';
 import {wizardSchoolSpells} from './rules/spellcasting/wizardSchoolFocus';
+import {appendClassFeatFocusGrants} from './rules/spellcasting/classFeatFocusGrants';
 import {archetypeInnateCaster} from './rules/spellcasting/archetypeInnateCantrips';
 import {remasteredMagusSlotCapacity,magusStudiousBookGrants} from './rules/spellcasting/magusSpellcasting';
 import {necromancerGraveSpells,necromancerFocusCapacity} from './necromancerGraveSpells';
@@ -27,7 +29,7 @@ import {psychicAcquisitionSchedule,psychicPsiNames,resolvePsiAcquisition} from '
 import { BUILDER_CLASSES, psychicMind } from '../data/characterBuilder/classes';
 import { MAGUS_HYBRID_STUDIES, SUMMONER_LINK_CANTRIP } from './earlyClassFeatures';
 import type { CharacterBuilderDraft } from './characterBuilderDraft';
-import { defaultOracleSignatures, selectedRangerWardenSpells, resolveClassTradition, computeDraftAttributes } from './characterBuilderChoices';
+import { defaultOracleSignatures, selectedRangerWardenSpells, rangerAnimalCompanionGranted, resolveClassTradition, computeDraftAttributes } from './characterBuilderChoices';
 
 interface BuilderSpellcastingInput {
  draft:CharacterBuilderDraft;cls:typeof BUILDER_CLASSES[number];anc:typeof BUILDER_ANCESTRIES[number];heritage:typeof BUILDER_ANCESTRIES[number]['heritages'][number];lvl:number;
@@ -223,8 +225,9 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
     spellcasters.push(entitlement?{...pool,slotsMax:entitlement.slotsMax,proficiencyRank:entitlement.rank,...(entitlement.fullList?{preparationAccess:'tradition' as const}:{})}:pool);
   }
   for (const fs of dedications.focusSpells) {
-    if(!spellcasters.some(sc=>sc.castingSource==='focus'&&sc.tradition===fs.tradition&&sc.ability===fs.ability)){
-      spellcasters.push({castingSource:'focus',name:fs.dedication+' (Focus)',tradition:fs.tradition,castingType:'prepared',ability:fs.ability,
+    const rootId=fixedArchetypeFocusRootId(fs.dedication,fs.tradition,fs.ability);
+    if(!spellcasters.some(sc=>sc.castingSource==='focus'&&sc.tradition===fs.tradition&&sc.ability===fs.ability&&sc.archetypeDedicationSourceId===rootId)){
+      spellcasters.push({castingSource:'focus',...(rootId?{archetypeDedicationSourceId:rootId,preparationAccess:'known' as const}:{}),name:fs.dedication+' (Focus)',tradition:fs.tradition,castingType:'prepared',ability:fs.ability,
         proficiencyRank:2,attackBonus:mods[fs.ability]+lvl+2,spellDC:mods[fs.ability]+lvl+12,slotsMax:{},slotsUsed:{},spells:[],preparedCantrips:[]});
     }
     if (focusSpells.some((f) => f.name.toLowerCase() === fs.name.toLowerCase())) continue;
@@ -243,7 +246,8 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
   for (const name of wardenSpells) {
     if(!focusSpells.some(s=>s.name.toLowerCase()===name.toLowerCase()))focusSpells.push(resolveSpellEntry(name, 1, 'primal', lvl, true));
   }
-  if (wardenSpells.length) {
+  appendClassFeatFocusGrants(cls.name,lvl,feats,focusSpells,{rangerCompanion:rangerAnimalCompanionGranted(draft)});
+  if (cls.name==='Ranger'&&focusSpells.some(s=>['Gravity Weapon','Heal Companion','Magic Hide'].includes(s.name))) {
     spellcasters.push({castingSource:'focus',name:'Warden Spells (Primal)',tradition:'primal',castingType:'prepared',ability:'wis',proficiencyRank:2,attackBonus:mods.wis+lvl+2,spellDC:10+mods.wis+lvl+2,slotsMax:{},slotsUsed:{},spells:[],preparedCantrips:[]});
   }
   if(patron){
@@ -254,7 +258,10 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
   }
 
   const extraFocus=dedications.focusSpells.filter(s=>s.name==="Protector's Sacrifice"||s.name==='Perfect Strike').length;
-  const focusPool = cls.name==='Necromancer'?necromancerFocusCapacity(focusSpells):cls.name==='Animist'&&focusSpells.length?animistFocusCapacity(feats,draft.animistApparitions??[],lvl,focusSpells.length):(order||cls.name==='Ranger'||cls.name==='Oracle') ? Math.min(3,focusSpells.length) : focusSpells.length > 0 ? Math.min(3,focusSpells.length,1+extraFocus) : 0;
+  // Entreat Spirit establishes a pool only if the emissary has none. It is not an additional point on top of existing focus capacity.
+  const capacitySpells=focusSpells.filter(s=>s.publishedSpellSourceId!=='spells:Yph1UqZU8vMc9bJG');
+  const ordinaryFocusPool = cls.name==='Necromancer'?necromancerFocusCapacity(capacitySpells):cls.name==='Animist'&&capacitySpells.length?animistFocusCapacity(feats,draft.animistApparitions??[],lvl,capacitySpells.length):(order||['Ranger','Oracle','Magus','Monk','Summoner','Champion'].includes(cls.name)) ? Math.min(3,new Set(capacitySpells.filter(s=>!s.isCantrip).map(s=>s.name.toLowerCase())).size) : capacitySpells.length > 0 ? Math.min(3,capacitySpells.length,1+extraFocus) : 0;
+  const focusPool=Math.max(ordinaryFocusPool,focusSpells.some(s=>s.publishedSpellSourceId==='spells:Yph1UqZU8vMc9bJG')?1:0);
 
   const scholastics=archetypeInnateCaster(feats,lvl,mods.cha,tradition?spellProf:2);
   if(scholastics)spellcasters.push(scholastics);

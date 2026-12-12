@@ -1,9 +1,11 @@
+import {chooseRefill} from '../integration/enemyEquipmentRecovery';
+import {elbowGripCondition,enemyRegripWeapon} from '../integration/enemyEquipmentRecovery';
 import {scamperReachableCells,planScamperMove} from '../integration/ancestryActions';
 import {ownsMonsterScamper} from '../integration/publishedScamper';
 import {choosePublishedStrikeSeries,type StrikeSeriesSelection} from '../integration/publishedStrikeSeries';
 import {chooseRadialFollowup} from '../integration/radialStrikeFollowup';
 import {chooseEnemyWeaponParry} from '../integration/weaponParryAction';
-import { enemyAbilityIssue, enemyMendingTargets } from './enemyAbilityLimits';
+import {enemyAbilityIssue,enemyMendingTargets,areaAimAcceptable,debuffTarget} from './enemyAbilityLimits';
 import {canNativeEnemyRetch} from '../integration/enemyRetch';
 import {chooseEnemyPickup,chooseEnemyPickupApproach,enemyPhysicalLanding} from '../integration/enemyPhysicalPickup';
 import type {PhysicalGroundCell} from '../integration/physicalGroundInventory';
@@ -105,7 +107,7 @@ export function decideEnemyAction(
     return {type:'end'};
   }
 
-  if (getConditionValue(enemy, 'Disarmed') >= 2 && enemy.actionsRemaining >= 1) {
+  if ((getConditionValue(enemy, 'Disarmed') >= 2||enemy.conditions.some(elbowGripCondition)&&!!enemyRegripWeapon(enemy)) && enemy.actionsRemaining >= 1) {
     return { type: 'regrip' };
   }
 
@@ -155,6 +157,8 @@ export function decideEnemyAction(
   const parry=chooseEnemyWeaponParry(enemy,distToNearest,nativeGeometry,profile.sentience==='mindless');
   if(parry)return {type:'parry',weapon:parry};
   const canAttack=enemy.attacksThisTurn<profile.attackLimit;
+  const refill=canAttack&&nativeGeometry?.strike&&chooseRefill(enemy,allCombatants,livePcs,tileMap);
+  if(refill)return {type:'reload',weapon:refill};
   const allies=allCombatants.filter(c=>c.side==='enemy'&&c.id!==enemy.id&&!c.defeated&&!cannotAct(c));
   const pickTarget=(candidates:Combatant[],bonus?:(pc:Combatant)=>boolean,flanks=false):Combatant|undefined=>{
     // Mindless creatures attack whatever is closest.
@@ -196,7 +200,7 @@ export function decideEnemyAction(
     const target=enemyMendingTargets(enemy,ab,allCombatants,tileMap)[0];
     if(target&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,target.id))return {type:'ability',abilityIndex:i,targetId:target.id};
   }
-  // Check affordable, in-range abilities.
+  // Affordable, in-range abilities.
   if (enemy.abilities && enemy.abilities.length > 0 && enemy.attacksThisTurn === 0) {
     for (let i = 0; i < enemy.abilities.length; i++) {
       const ab = enemy.abilities[i];
@@ -205,11 +209,10 @@ export function decideEnemyAction(
           const plan=planMonsterSpellTargets(enemy,ab.spell,allCombatants,encounter,tileMap);
           if(plan)return {type:'ability',abilityIndex:i,targetId:plan.aimTargetId??plan.targets[0]?.id};
         }
-        if (ab.type === 'aoe' && distToNearest <= (ab.rangeFt ?? 25) && !enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,nearestPc.id)) {
-          return { type: 'ability', abilityIndex: i, targetId: nearestPc.id };
-        }
+        if(ab.type==='aoe'&&areaAimAcceptable(enemy,ab,nearestPc,allCombatants)&&distToNearest<=(ab.rangeFt??25)&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,nearestPc.id))
+          return {type:'ability',abilityIndex:i,targetId:nearestPc.id};
         if (ab.type === 'debuff') {
-          const target=sortedByDist.find(pc=>getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,pc.x,pc.y,pc.zFt)<=(ab.rangeFt??30)&&!hasCondition(pc,ab.conditionApplied?.name??'Frightened')&&!checkLineAndCover(enemy.x,enemy.y,pc.x,pc.y,tileMap).blocked&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,pc.id));
+          const target=debuffTarget(enemy,ab,i,sortedByDist,encounter,tileMap,round??1,lightSources,darknessZones);
           if(target)return {type:'ability',abilityIndex:i,targetId:target.id};
         }
       }

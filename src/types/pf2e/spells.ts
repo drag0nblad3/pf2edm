@@ -219,7 +219,12 @@ export interface SpellcasterProfile {
 export interface DailyResources {
   /** Exact bonded Animist archetype apparition attuned during daily preparation. */
   archetypeApparitionAttunedId?:string;
+  /** Permanent field notes. Refreshing daily resources preserves this list. */
+  reportedCreatureIds?:string[];
+  actionReadyAt?: Record<string,number>;
   quickStudyLore?: string;
+  /** One daily Rivethun bond; target identity is never inferred from its name. */
+  rivethunSpiritBond?: {ownerId:string;kind:'creature'|'terrain';targetId:string;day:number;boundAtSeconds:number};
   /** Source IDs of automatically spent once-per-day class features. */
   classFeatureDailyUses?: string[];
   /** One currently unspent Focus Point from Consume Thrall; only grave spells can spend it. */

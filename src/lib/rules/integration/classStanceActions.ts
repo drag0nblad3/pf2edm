@@ -1,3 +1,4 @@
+import {TENACIOUS,tenaciousSource,tenaciousRequirements,exitTenacious} from './fighterStances';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
 import {clearAgileShieldMode} from './equipmentModeState';
 /**
@@ -26,12 +27,12 @@ const sourceFor = (stance: ClassStanceName) => ({
   name: stance,
 });
 
-export const classStanceActionIds: readonly string[] = CLASS_STANCES.map(classStanceActionId);
+const stanceSources=[{id:TENACIOUS,source:tenaciousSource},...CLASS_STANCES.map(stance=>({id:classStanceActionId(stance),source:sourceFor(stance)}))];
+export const classStanceActionIds: readonly string[] = stanceSources.map(s=>s.id);
 
-export const classStanceDefinitions: readonly ActionDefinition[] = CLASS_STANCES.map(stance => {
-  const id = classStanceActionId(stance);
+export const classStanceDefinitions: readonly ActionDefinition[] = stanceSources.map(({id,source}) => {
   return {
-    id, source: sourceFor(stance), automation: 'automated', traits: { action: [{ id: 'stance' }] },
+    id, source, automation: 'automated', traits: { action: [{ id: 'stance' }] },
     costs: [{ id: id + ':action', resource: 'actions', amount: 1 }],
     target: { min: 0, max: 0, kind: 'self' },
     effects: [{ id: id + ':enter', type: STANCE_ENTER_EFFECT, data: { stanceId: id } }],
@@ -54,12 +55,16 @@ export function classStancePlan(actor: Combatant, stance: ClassStanceName, inEnc
 type StanceBinding={
  source:RuleSource;
  plan:(actor:Combatant,inEncounter:boolean)=>ReturnType<typeof enterStance>;
- entry?:{grip:'two-handed-shield'}|{temporaryHp:'inexorable-iron'};
+ entry?:{grip:'two-handed-shield'}|{temporaryHp:'inexorable-iron'|'tenacious'};
 };
 /** Existing reviewed entry requirements are boundary adapters; one primitive
  * owns stance entry, exclusion, lockout and the replayable state change.
  * Entry benefits are trusted binding data, never request choices. */
 const stanceBindings=new Map<string,StanceBinding>([
+ [TENACIOUS,{source:tenaciousSource,entry:{temporaryHp:'tenacious'},plan:(a,encounter)=>
+   enterStance(a.stanceState??{},TENACIOUS,[TENACIOUS],a.stanceTurnSequence??0,encounter,
+     a.stanceState?.active?.id!==TENACIOUS&&tenaciousRequirements(a)&&
+     !combatActionRestrictions(a,{id:TENACIOUS,traits:['stance']}).length)}],
  [EVERSTAND_STANCE,{source:everstandSource,plan:everstandPlan,entry:{grip:'two-handed-shield'}}],
  [POINT_BLANK_STANCE,{source:pointBlankSource,plan:pointBlankPlan}],
  ...CLASS_STANCES.map((stance):[string,StanceBinding]=>[
@@ -100,9 +105,14 @@ export function applyStanceEnterChange(actor:Combatant,change:StateChange):Comba
  const {binding}=bindingFor(change.data,change.source);
  const plan=binding.plan(actor,true);
  if(!plan.ok)throw Error(plan.reason);
- const entered={...actor,stanceState:plan.state};
+ const base=plan.removeEffectIds.includes(TENACIOUS)?exitTenacious(actor):actor;
+ const entered={...base,stanceState:plan.state};
  const entry=binding.entry;
  if(entry&&'grip'in entry)return clearAgileShieldMode({...entered,freeHands:0});
+ if(entry&&'temporaryHp'in entry&&entry.temporaryHp==='tenacious'){
+   if(entered.conditions.some(c=>c.name==='Tenacious Stance Recovery'&&c.sourceId===TENACIOUS))return entered;
+   return grantCombatTemporaryHp(entered,Math.max(1,Math.floor(actor.level/2)),TENACIOUS);
+ }
  if(entry&&'temporaryHp'in entry)return grantCombatTemporaryHp(entered,inexorableIronTempHp(entered),'arcane-cascade:'+entered.id);
  return entered;
 }

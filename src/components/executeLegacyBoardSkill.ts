@@ -1,3 +1,8 @@
+import {classFeatCrushingGrabDamage,type GrappleDamageChoice} from '../lib/rules/combat/classFeatPassives';
+import {heritageAthleticsDegree} from '../lib/ancestryHeritageRules';
+import {ancestryEscapeDegree} from '../lib/ancestryCombatPassives';
+import {staffAcrobatWaivesHand} from '../lib/rules/integration/staffAcrobat';
+import {elbowGripCondition} from '../lib/rules/integration/enemyEquipmentRecovery';
 import {effectiveCombatSkillRank,temporaryMutagenRolledDegree} from '../lib/rules/integration/temporaryMutagenSkills';
 import {isPrototypeConstruct} from '../lib/rules/integration/constructCompanion';
 import {commanderBannerFearModifiers} from '../lib/rules/integration/commanderBannerAura';
@@ -62,7 +67,8 @@ export function executeLegacyBoardSkill(ports:Ports,
     repositionKey?:string,
     overextend=false,
     choosePerformance=false,
-    assuranceSkill?:SkillKey
+    assuranceSkill?:SkillKey,
+    crush?:GrappleDamageChoice
   ): void {
   const { encounter, encounterLevel, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, resolverPending, combatants, round, setScoundrelStepDraft, repositionDraft, setRepositionDraft, setMoveMode, focusActionAndReturn, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, turnOwner, checkpointBlocked, activeCombatant, canPay, selectedTarget, pushLog, boardStrikeGeometry, dispatchBoardTransaction, spawnFloat, spawnVfx, spawnImmunityOverlay, showResultBanner, triggerUnitSlide, recordEnemySaveOrPercDeduction, applyDamageToCombatant, spendActions, runChecksWithHeroPoints, resolvePreparedAid } = ports;
     if(pendingHeroReroll)return;
@@ -70,6 +76,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     if(assuranceSkill&&(!canPay(activeCombatant,1)||cannotAct(activeCombatant)||assuranceResult(activeCombatant,assuranceSkill,activeCombatant.level,effectiveCombatSkillRank(activeCombatant,assuranceSkill)??0)===undefined))return;
     if(assuranceSkill&&!(kind==='aid'?AID_ASSURANCE_SKILLS.some(s=>s===assuranceSkill):kind==='escape'?['athletics','acrobatics'].includes(assuranceSkill):kind==='demoralize'?assuranceSkill==='intimidation':kind==='feint'?assuranceSkill==='deception':['trip','shove','reposition','grapple','disarm'].includes(kind)&&assuranceSkill==='athletics'))return;
 
+    if(crush!==undefined&&(kind!=='grapple'||!classFeatCrushingGrabDamage(activeCombatant,'success',crush)))return;
     if(overextend&&(kind!=='feint'||!ownsOverextendingFeint(activeCombatant)))return;
     // Player Core: Feint (Deception) and Disarm (Athletics) are trained-only actions.
     if(!tacticalSkillTrainingAllows(activeCombatant,kind)){
@@ -181,8 +188,11 @@ export function executeLegacyBoardSkill(ports:Ports,
 
       spendActions(activeCombatant.id, 1, 1);
       const escapee = activeCombatant;
-      const escapeDegreeOf = (n: number) =>
-        inheritedActionCheckDegree(escapee,'escape',escapeSkill,fixed?.degree??evaluateDegreeOfSuccess(n,n + mod,escapeDc)).degree;
+      const escapeDegreeOf = (n: number) => {
+        const raw=fixed?.degree??evaluateDegreeOfSuccess(n,n + mod,escapeDc);
+        const inherited=inheritedActionCheckDegree(escapee,'escape',escapeSkill,raw).degree;
+        return inherited!==raw||fixed?inherited:ancestryEscapeDegree(escapee,raw);
+      };
       if(fixed)finishEscape(10);
       else runChecksWithHeroPoints([{pc:escapee,luckContext:{kind:'skill',skill:escapeSkill},label:'Escape',dc:escapeDc,nat:rollD20(),totalOf:n=>n+mod,degreeOf:escapeDegreeOf,apply:finishEscape}]);
       function finishEscape(nat:number){
@@ -253,8 +263,8 @@ export function executeLegacyBoardSkill(ports:Ports,
     if (!target) return;
     if((kind==='trip'||kind==='grapple')&&!choosePerformance){
       const geometry=boardStrikeGeometry();
-      if(ordinaryAthleticsAvailable(storedCombatants,activeCombatant.id,target.id,kind,!!assuranceSkill,geometry.strike)){
-        dispatchBoardTransaction(ordinaryAthleticsRequest('board:athletics:'+(++pilotSequence.current),activeCombatant.id,target.id,kind,!!assuranceSkill),geometry);
+      if(ordinaryAthleticsAvailable(storedCombatants,activeCombatant.id,target.id,kind,!!assuranceSkill,geometry.strike,undefined,crush)){
+        dispatchBoardTransaction(ordinaryAthleticsRequest('board:athletics:'+(++pilotSequence.current),activeCombatant.id,target.id,kind,!!assuranceSkill,undefined,crush),geometry);
         return;
       }
       if(isPrototypeConstruct(activeCombatant))return;
@@ -316,7 +326,7 @@ export function executeLegacyBoardSkill(ports:Ports,
       if(checkCreatureLine(activeCombatant,target,tileMap).blocked)return;
     }
     const holdingTarget=ownGrip.length>0;
-    if(isAttackManeuver&&!traitWeapon&&availableHands(activeCombatant)<1&&!(kind==='reposition'&&holdingTarget)&&!renewingHandGrip){pushLog({actorName:activeCombatant.name,side:'pc',action:kind,detail:'Requires a free hand or a weapon with the matching maneuver trait.'});return;}
+    if(isAttackManeuver&&!traitWeapon&&availableHands(activeCombatant)<1&&!staffAcrobatWaivesHand(activeCombatant,kind)&&!(kind==='reposition'&&holdingTarget)&&!renewingHandGrip){pushLog({actorName:activeCombatant.name,side:'pc',action:kind,detail:'Requires a free hand or a weapon with the matching maneuver trait.'});return;}
     let repositionPath:ReturnType<typeof repositionOptions>[number]|undefined;
     if(kind==='reposition'){
       if(!canPay(activeCombatant,1)||checkpointBlocked||pendingReaction||resolverPending||pilotBusyRef.current)return;
@@ -333,7 +343,7 @@ export function executeLegacyBoardSkill(ports:Ports,
       : 0;
     const ordinarySkill: SkillKey = kind === 'demoralize' ? 'intimidation' : kind === 'feint' ? 'deception' : 'athletics';
     const maneuverSkill=bardSkillForAction(activeCombatant,kind,ordinarySkill,choosePerformance);
-    const aidRes = assuranceSkill?{value:0,aiderName:undefined}:resolvePreparedAid(activeCombatant, maneuverSkill);
+    const aidRes = assuranceSkill?{value:0,aiderName:undefined}:resolvePreparedAid(activeCombatant,maneuverSkill,{targetId:target.id,action:kind});
     const aidCircBonus = aidRes.value;
     // Ordinary visible, adjacent physical intimidation is an explicit
     // qualifying situation. More distant dramatic menace is not guessed.
@@ -398,7 +408,11 @@ export function executeLegacyBoardSkill(ports:Ports,
     if(!fixed)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:isAttackManeuver?consumeMonsterHunterReward(consumeGuidance(c.conditions),'Monster Hunter',target.id):consumeGuidance(c.conditions)}:c));
     // Hero Point: a failed maneuver can be rerolled before its outcome is applied.
     const maneuverActor = activeCombatant;
-    const rolledDegreeOf=(n:number)=>temporaryMutagenRolledDegree(maneuverActor.conditions,maneuverSkill,kind,evaluateDegreeOfSuccess(n,n+effectiveMod,skillMap.dc));
+    const rolledDegreeOf=(n:number)=>{
+      const raw=evaluateDegreeOfSuccess(n,n+effectiveMod,skillMap.dc);
+      const degree=temporaryMutagenRolledDegree(maneuverActor.conditions,maneuverSkill,kind,raw);
+      return kind==='shove'&&raw==='success'?heritageAthleticsDegree(maneuverActor,kind,degree):degree;
+    };
     if(fixed)finishManeuver(10);
     else runChecksWithHeroPoints([{
       pc: maneuverActor,
@@ -468,11 +482,14 @@ export function executeLegacyBoardSkill(ports:Ports,
       } else if (kind === 'grapple') {
         appliedLabel=deg==='criticalSuccess'?'RESTRAINED':'GRABBED';
         setCombatants(prev=>settleOrdinaryGrapple(prev,activeCombatant.id,target.id,deg,maneuverReachFt,!traitWeapon));
+        const crushDamage=classFeatCrushingGrabDamage(activeCombatant,deg,crush);
+        if(crushDamage){applyDamageToCombatant(target.id,crushDamage,'bludgeoning',false,'Crushing Grab',{attackerId:activeCombatant.id,nonlethal:crush==='nonlethal'});extraNote=' Crushing Grab: '+crushDamage+' '+(crush==='nonlethal'?'nonlethal ':'')+'bludgeoning damage.';}
       } else if (kind === 'disarm') {
         appliedLabel = deg === 'criticalSuccess' ? 'WEAPON DROPPED' : 'DISARMED (-2)';
         setCombatants((prev) =>
           prev.map((c) => {
             if (c.id !== target.id) return c;
+            if(deg==='success'&&c.conditions.some(elbowGripCondition))return c;
             const withoutOld = removeCondition(c.conditions, 'Disarmed');
             return {
               ...c,
