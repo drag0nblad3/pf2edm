@@ -65,7 +65,7 @@ import type {CompiledEffectDefinition} from '../src/lib/rules/effects/compiledEf
  const definition=(value:number):CompiledEffectDefinition=>({
   source:{id:row.sourceId,kind:'spell',name:row.name,origin:row.sourceId},
   duration:{kind:'origin-start-or-elapsed',rounds:2,seconds:12},
-  members:[{id:'speed',kind:'modifier',selectors:['all-speeds'],type:'status',value,predicate:{all:[]},requiresEffectTraits:false}]
+  members:[{id:row.sourceId+'/rule:speed',kind:'modifier',selectors:['all-speeds'],type:'status',value,predicate:{all:[]},requiresEffectTraits:false}]
  });
  const first=applyLiveCompiledEffect([origin,other,recipient],definition(-10),{id:'first',originId:origin.id,recipientId:recipient.id,encounterId:'penalty-encounter',turnOwnerId:origin.id,independentPenalty:true});
  const once=first.map(a=>tickCombatOwnedEffects(a,[origin.id],'start'));
