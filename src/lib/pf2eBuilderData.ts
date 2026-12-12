@@ -45,6 +45,7 @@ import { wizardThesisChoice, wizardThesisFeatGrant } from './rules/spellcasting/
 
 import { resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
 import { canonicalFeatName, featKind } from './rulesFilter';
+import {higherAncestryBonusRecords} from './higherAncestryBonusGrants';
 import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, ancestryFeatBonusGrants, resolveAncestrySkillChoices, mergeAncestryLores, ownedFixedAncestryLore, resolveGeneralTraining, resolveGnomeObsession, versatileFeatLanguages } from './ancestryFeatEffects';
 import { fixedHeritageFeats, fixedHeritageSkills, replaceableHeritageSkills, heritageAncestryHp, heritageNaturalWeapons } from './ancestryHeritageRules';
 import { auditAncestryFeatSlots, ancestryLanguagePlan, multilingualAllowance, resolveAncestryVision } from './ancestryFeatSlots';
@@ -258,8 +259,13 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const key=generalSkillFeatIdentity(grant.extra?`${grant.name} (${grant.extra})`:grant.name);
     if(seen.has(key)||feats.some(f=>generalSkillFeatIdentity(f.extra?`${f.name} (${f.extra})`:f.name)===key))continue;
     seen.add(key);
-    const classified=classifyImportedFeat(grant.name,grant.category,1,grant.extra);
+    const acquisitionLevel=feats.find(f=>f.category==='Ancestry'&&f.slot&&f.name===grant.sourceFeat)?.level??1;
+    const classified=classifyImportedFeat(grant.name,grant.category,acquisitionLevel,grant.extra);
     feats.push({...classified,...(grant.extra?{id:`${classified.id}:${key}`}:{ }),slot:`${grant.sourceFeat} grant`});
+  }
+  for(const child of higherAncestryBonusRecords(feats,lvl,heritage.name)){
+    feats.push(child);
+    seen.add(generalSkillFeatIdentity(child.name));
   }
   const ancestrySkills=resolveAncestrySkillChoices(anc.name,heritage.name,training.locked,feats,draft);
   const baseTrained = new Set<SkillKey>([...ancestrySkills.locked,...draft.trainedSkills]);
