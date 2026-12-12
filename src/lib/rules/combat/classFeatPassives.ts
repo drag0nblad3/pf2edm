@@ -1,4 +1,4 @@
-import type {Combatant,GridTile,DegreeOfSuccess,WeaponAttack} from '../../../types/pf2e';
+import type {Combatant,GridTile,DegreeOfSuccess,WeaponAttack,ProficiencyRank} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
 import {activeClassStance} from '../../earlyClassFeatures';
 import {isDniFeat} from '../../compendium/contentDni';
@@ -45,6 +45,7 @@ function owns(actor:FeatOwner,g:Grant):boolean{
 }
 export function classFeatSaveModifiers(actor:Combatant,traits?:readonly string[],originTraits?:readonly string[]):NumericModifier[]{
  const tags=new Set(traits?.map(norm)??[]),out:NumericModifier[]=[];
+ out.push(...classFeatTrapDefense(actor,originTraits,actor.skillRanks?.thievery));
  if(owns(actor,rows.resilientMind)&&tags.has('mental'))out.push({source:'Resilient Mind',type:'circumstance',value:originTraits?.some(t=>norm(t)==='undead')?2:1});
  // Exact-source registry candidates and these legacy-sheet contributions use
  // the same typed stack, so an admitted source cannot add its bonus twice.
@@ -172,4 +173,14 @@ export function classFeatHazardSearch(actor:FeatOwner,traits?:readonly string[],
   if(['magical','arcane','divine','occult','primal'].some(t=>tags.has(t))&&owns(actor,rows.hiddenGlyphs))modifiers.push({source:rows.hiddenGlyphs.id,type:'circumstance',value:1});
  }
  return {automatic:modifiers.length>0,modifiers};
+}
+
+/** Actual source hazard traits, not the action's damage or spell traits. */
+export function classFeatTrapDefense(actor:FeatOwner,sourceTraits?:readonly string[],thieveryRank=0):NumericModifier[]{
+ return sourceTraits?.some(t=>norm(t)==='trap')&&owns(actor,rows.trapFinder)?[{source:rows.trapFinder.id,type:'circumstance',value:thieveryRank>=6?2:1}]:[];
+}
+/** Master Trap Finder meets a legendary trap's disable requirement without
+ * increasing the actual Thievery statistic or granting legendary skill rank. */
+export function classFeatTrapDisableRank(actor:FeatOwner,sourceTraits:readonly string[]|undefined,rank:ProficiencyRank):ProficiencyRank{
+ return rank===6&&sourceTraits?.some(t=>norm(t)==='trap')&&owns(actor,rows.trapFinder)?8:rank;
 }
