@@ -1848,6 +1848,47 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:NiO3YZ6e9RmajCS7",
+      "name": "Umbral Wings",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder #183: Field of Maidens",
+      "file": "equipment/umbral-wings.json",
+      "modifiers": [
+        {
+          "index": 1,
+          "selector": "perception",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "seek"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
+      "id": "equipment:O6deRhRldwTqMP97",
+      "name": "Diviner's Nose Chain",
+      "usage": "worn",
+      "invested": false,
+      "publication": "Pathfinder Lost Omens Pathfinder Society Guide",
+      "file": "equipment/diviners-nose-chain.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "perception",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "seek",
+            "sense-motive"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
       "id": "equipment:OKJYb2UuJ1aAKlJ3",
       "name": "Anima Robe",
       "usage": "worngarment",
@@ -3298,6 +3339,36 @@
           "selector": "performance",
           "value": 2,
           "type": "item"
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:hAPCk1A2a4kJDzhV",
+      "name": "Spiritsight Ring",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder Treasure Vault (Remastered)",
+      "file": "equipment/spiritsight-ring.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "perception",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "seek"
+          ],
+          "target": {
+            "traits": [
+              "incorporeal"
+            ],
+            "states": [
+              "hidden",
+              "undetected"
+            ],
+            "maxDistanceFt": 30
+          }
         }
       ],
       "unhandled": 0
