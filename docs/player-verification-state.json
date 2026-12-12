@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "shared": "0863f6278f986c9bbca27cb4aff1be7f4997143dc6428e3fb53fcbabb184cef3",
+  "shared": "2816249490ef3255531c42f18a483ea5e082cdbd203fd02d1e4e11a682a8fe54",
   "inventory": {
     "archive:ancestries:0Ifanej7hXhwNDEg": {
       "source": "8194a620e70839a3c3f9121aa33e43a6cf25d3e99ec0b10ec0e63ca8379d4dd4",
@@ -12760,7 +12760,7 @@
     },
     "feat:sure feet": {
       "source": "f21a7463eaa4fd2419b3aaf5303b16aec650b680b99868bded8ba4dc8d329e7b",
-      "direct": "c2a44d9a3e097878910d06cdc981f2a254f69595a38aaecb43734b991a598190"
+      "direct": "93443359427828df456456224fa98bbcda9adcd9ccf04ad287e4d90b7f68ebd2"
     },
     "feat:sure foot": {
       "source": "2abb94bbe9dc60d46c2995baf4c712733b516a386c50c5dda31d1c91a5116294",
@@ -45952,8 +45952,8 @@
     },
     "feat:sure feet": {
       "source": "f21a7463eaa4fd2419b3aaf5303b16aec650b680b99868bded8ba4dc8d329e7b",
-      "direct": "c2a44d9a3e097878910d06cdc981f2a254f69595a38aaecb43734b991a598190",
-      "shared": "bd7521ab2ea53ccb34459d6a9358c7098cb921ec8fdf65fca85ab02f4091eff8",
+      "direct": "93443359427828df456456224fa98bbcda9adcd9ccf04ad287e4d90b7f68ebd2",
+      "shared": "2816249490ef3255531c42f18a483ea5e082cdbd203fd02d1e4e11a682a8fe54",
       "day": "2026-12-12",
       "outcome": "baseline-pass-needs-case",
       "checks": [
