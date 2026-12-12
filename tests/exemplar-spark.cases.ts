@@ -259,3 +259,30 @@ import {braveEpithetRoutes} from '../src/lib/rules/integration/exemplarSpark';
   }
  }
 }
+
+// Cunning's alternative is the same paid transcendence followed by a free
+// Deception-vs-Perception Feint, with the ordinary melee-only scoped outcome.
+import {feintAttackOffGuard,consumeFeintAttackEffects} from '../src/lib/rules/integration/feintAttackEffects';
+{
+ const encounter={id:'cunning-feint',gridWidth:8,gridHeight:8,ambientLight:'bright'} as import('../src/types/pf2e').CombatEncounterData;
+ const tileMap=new Map(),strike={encounter,tileMap,lightSources:[],darknessZones:[],round:2,turnOwnerId:actor.id,nowSeconds:100};
+ const geometry={encounter,tileMap,strike};
+ const draft=createRecommendedDraft('Exemplar',3);
+ const sheet=buildCharacterSheetFromDraft({...draft,taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='rootEpithet'?{...c,value:'The Cunning'}:c)});
+ const fixture:Combatant={...actor,name:'Exemplar',feats:sheet.feats,x:0,y:0,zFt:0,vision:'normal',weapons:[weapon],attacksThisTurn:0,heroPoints:0,speedFt:25,reactionAvailable:true,initiative:20,ac:18,saves:{fortitude:8,reflex:6,will:6},skills:{deception:8} as Combatant['skills'],traits:[],immunities:[],perception:0};
+ const owner=settleInitiativeSpark(fixture,encounter.id,scar)!;
+ const target:Combatant={...fixture,id:'foe',name:'Foe',side:'enemy',className:'Fighter',feats:[],x:1,perception:5,skills:{}};
+ const initial=initialCombatantSnapshot([owner,target]);
+ assert.deepEqual(exemplarEpithetTargets(initial.state,owner,strike,'feint').map(t=>t.id),[target.id]);
+ const request=exemplarSparkRequest('cunning-feint',owner.id,NO_SCAR,gaze,undefined,target.id,undefined,'feint');
+ const result=dispatchCombatAction(initial,request,0,geometry,{next:()=>0.5}).snapshot;
+ assert.equal(result.receipts[0]?.status,'completed');
+ assert.equal(result.state[0].actionsRemaining,2);
+ assert.equal(result.state[0].attacksThisTurn,0);
+ assert.equal(empoweredBodyIkon(result.state[0]),gaze);
+ assert.equal(feintAttackOffGuard(result.state[1],result.state[0],true),true);
+ assert.equal(feintAttackOffGuard(result.state[1],result.state[0],false),false);
+ assert.equal(feintAttackOffGuard(result.state[1],consumeFeintAttackEffects(result.state[0],target.id,true),true),false);
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([owner,{...target,x:4}]),request,0,geometry,{next:()=>0.5}).snapshot.revision,0);
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([owner,{...target,immunities:['mental']}]),request,0,geometry,{next:()=>0.5}).snapshot.revision,0);
+}
