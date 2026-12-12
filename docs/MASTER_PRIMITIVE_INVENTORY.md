@@ -8,10 +8,10 @@ The sections overlap and must not be summed. A registration or implementation is
 
 | Evidence | Count |
 | --- | ---: |
-| Canonical mechanical concepts | 221 |
+| Canonical mechanical concepts | 222 |
 | defined | 67 |
 | implemented | 79 |
-| integrated | 75 |
+| integrated | 76 |
 | exclusive | 0 |
 | verified | 0 |
 | Native spell operation IDs | 19 |
@@ -20,7 +20,7 @@ The sections overlap and must not be summed. A registration or implementation is
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
 | Basic combat factory registration names | 49 |
-| Rules modules indexed for reuse review | 719 |
+| Rules modules indexed for reuse review | 721 |
 
 ## Native spell operation bindings
 
@@ -373,6 +373,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `movement.occupancy` | implemented | [src/lib/rules/combat/gridGeometry.ts](../src/lib/rules/combat/gridGeometry.ts) · `canPlaceFootprint` | [tests/rules-jumping.test.ts](../tests/rules-jumping.test.ts) |
 | `movement.squeeze` | defined | — | — |
 | `movement.swim` | defined | — | — |
+| `reaction.manipulate-ranged-window` | integrated | [src/lib/rules/integration/manipulateReactionDriver.ts](../src/lib/rules/integration/manipulateReactionDriver.ts) · `createManipulateReactionDriver` | [tests/rules-atomic-strike.enemy-greenlight.cases.ts](../tests/rules-atomic-strike.enemy-greenlight.cases.ts) |
 | `resource.cost` | implemented | [src/lib/rules/resolution/resources.ts](../src/lib/rules/resolution/resources.ts) · `spendResources` | [tests/rules-effects-lifecycle.test.ts](../tests/rules-effects-lifecycle.test.ts) |
 | `resource.daily-owned-pools` | implemented | [src/lib/rules/integration/dailyOwnedResources.ts](../src/lib/rules/integration/dailyOwnedResources.ts) · `reconcileDailyOwnedResources` | [tests/additional-class-construction.test.ts](../tests/additional-class-construction.test.ts) |
 | `resource.frequency` | implemented | [src/lib/rules/resolution/resources.ts](../src/lib/rules/resolution/resources.ts) · `recordUse` | [tests/rules-effects-lifecycle.test.ts](../tests/rules-effects-lifecycle.test.ts) |
@@ -904,6 +905,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/pairedHandOwnership.ts](../src/lib/rules/integration/pairedHandOwnership.ts)
 - [src/lib/rules/integration/partyActionGreenlight.ts](../src/lib/rules/integration/partyActionGreenlight.ts)
 - [src/lib/rules/integration/partyArmorGreenlight.ts](../src/lib/rules/integration/partyArmorGreenlight.ts)
+- [src/lib/rules/integration/partyCastReactionGreenlight.ts](../src/lib/rules/integration/partyCastReactionGreenlight.ts)
 - [src/lib/rules/integration/partyConsumableDraw.ts](../src/lib/rules/integration/partyConsumableDraw.ts)
 - [src/lib/rules/integration/partyConsumableGreenlight.ts](../src/lib/rules/integration/partyConsumableGreenlight.ts)
 - [src/lib/rules/integration/partyDefenseGreenlight.ts](../src/lib/rules/integration/partyDefenseGreenlight.ts)
@@ -1034,6 +1036,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/specialMovementChecks.ts](../src/lib/rules/integration/specialMovementChecks.ts)
 - [src/lib/rules/integration/spellAllocation.ts](../src/lib/rules/integration/spellAllocation.ts)
 - [src/lib/rules/integration/spellCastDebit.ts](../src/lib/rules/integration/spellCastDebit.ts)
+- [src/lib/rules/integration/spellCastReaction.ts](../src/lib/rules/integration/spellCastReaction.ts)
 - [src/lib/rules/integration/spellCastResources.ts](../src/lib/rules/integration/spellCastResources.ts)
 - [src/lib/rules/integration/spellCastVariants.ts](../src/lib/rules/integration/spellCastVariants.ts)
 - [src/lib/rules/integration/spellChecks.ts](../src/lib/rules/integration/spellChecks.ts)
