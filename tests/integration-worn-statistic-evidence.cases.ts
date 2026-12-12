@@ -71,6 +71,12 @@ for(const item of catalog.records){
     if(id==='equipment:0T7JuFupBTfDBiHv/rule:0'){
      assert.deepEqual(sourceActions,['balance','high-jump','long-jump'],id);
      expected=selectorActions[selector];
+    }else if(id==='equipment:Pa7wOKJfdSgMCtMg/rule:0'){
+     assert.deepEqual(sourceActions,['climb','disable-a-device','disable-device','pick-a-lock'],id);
+     expected=selector==='athletics'?['climb']:['disable-a-device','disable-device','pick-a-lock'];
+    }else if(id==='equipment:KJoSUpK6kqLXi4K6/rule:0'){
+     assert.deepEqual(sourceActions,['balance','climb','swim'],id);
+     expected=selector==='athletics'?['climb','swim']:['balance'];
     }else if(id==='equipment:XlmoKh60WMF9ou3J/rule:0'){
      assert.deepEqual(sourceActions,['lie','sense-motive'],id);
      // Sense Motive is an opponent check against the wearer's Deception DC,
