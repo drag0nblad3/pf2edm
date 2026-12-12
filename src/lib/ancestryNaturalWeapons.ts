@@ -24,11 +24,13 @@ export function heritageNaturalWeapons(ancestry:string,heritage:string,level:num
   (r.heritage===null||ancestryIdentity(heritage)===ancestryIdentity(r.heritage))&&
   (!r.excludeHeritage||ancestryIdentity(heritage)!==ancestryIdentity(r.excludeHeritage))).map(r=>{
     const littlehorn=ancestryIdentity(ancestry)==='minotaur'&&ancestryIdentity(heritage)==='littlehorn minotaur'&&r.sourceId==='ancestry-features:hUpYTsbLcBg4UcVp';
-    const finesse=r.traits.includes('finesse'),attribute=r.range||finesse&&mods.dex>mods.str?'dex':'str';
+    const sharp=ancestryIdentity(ancestry)==='goblin'&&ancestryIdentity(heritage)==='razortooth goblin'&&r.sourceId==='heritages:a6F2WjYU8D0suT8T'&&ownedFixedAncestrySource(feats,level,{feat:'Fang Sharpener',sourceId:'feats:FnGOkNyLF4w3FyqZ'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7');
+    const traits=sharp?r.traits.filter(t=>t!=='finesse'):r.traits;
+    const finesse=traits.includes('finesse'),attribute=r.range||finesse&&mods.dex>mods.str?'dex':'str';
     return projectAncestryNaturalUpgrade({id:'ancestry-heritage-'+r.id,name:r.name,group:r.group,weaponCategory:'unarmed',attackBonus:mods[attribute]+(rank?level+rank:0),
     attackAttribute:attribute,potency:0,striking:0,damageSourceInventory:{materials:[],propertyRunesKnown:true},
-    handsRequired:0,attackHands:0,damageDice:1,damageDie:littlehorn?6:r.die,damageBonus:(r.range?0:thief&&finesse?mods.dex:mods.str)+specialization,damageType:r.type,
-    propertyRunes:[],isRanged:!!r.range,rangeIncrementFt:r.range,reachFt:5,reload:0,loaded:true,traits:littlehorn?[...r.traits,'agile']:[...r.traits]},ancestry,feats,level);
+    handsRequired:0,attackHands:0,damageDice:1,damageDie:sharp?8:littlehorn?6:r.die,damageBonus:(r.range?0:thief&&finesse?mods.dex:mods.str)+specialization,damageType:r.type,
+    propertyRunes:[],isRanged:!!r.range,rangeIncrementFt:r.range,reachFt:5,reload:0,loaded:true,traits:littlehorn?[...traits,'agile']:[...traits]},ancestry,feats,level);
   });
 }
 
