@@ -70,19 +70,8 @@ export function keenRecollectionBonus(actor:Combatant,skill:SkillKey):number{
   return actor.level;
 }
 
-/** Exact normalized Lore identity. No partial-word matching. */
-export function normalizeLoreSubject(value:string):string{
-  return value.trim().toLowerCase().replace(/[’‘]/g,"'").replace(/\s+lore$/,'').trim().replace(/\s+/g,' ');
-}
-export function recallLoreTier(target:Pick<Combatant,'traits'|'recallLoreSubjects'>,loreName:string):'specific'|'unspecific'|undefined{
-  const subject=normalizeLoreSubject(loreName);
-  if(!subject)return undefined;
-  if(target.recallLoreSubjects?.specific?.some(s=>normalizeLoreSubject(s)===subject))return 'specific';
-  if(target.recallLoreSubjects?.unspecific?.some(s=>normalizeLoreSubject(s)===subject))return 'unspecific';
-  if(target.traits?.some(t=>normalizeLoreSubject(t)===subject))return 'unspecific';
-  return undefined;
-}
-
+import {normalizeLoreSubject,recallLoreTier} from './recallLoreIdentity';
+export {normalizeLoreSubject,recallLoreTier} from './recallLoreIdentity';
 // A report is keyed to the published creature type, never a placement ID
 // or the visible name. Freeze eligibility at encounter initialization.
 function priorReport(actor:Combatant,target:Combatant){

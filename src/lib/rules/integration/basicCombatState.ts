@@ -84,7 +84,6 @@ import type {RegenerationDamageAuthority} from './combatDamage';
 import { applyStrikeChange } from './atomicStrike';
 import {STRIKE_SPLASH,applyStrikeSplashChange} from './strikeSplashSettlement';
 import {AUTHORED_NPC_STOCK,applyAuthoredNpcStockChange} from './npcAttackStock';
-import { planCombatActionDebit } from './combatActionDebit';
 import { canStandInFootprint } from '../../combatEngine';
 import { updateCombatantsWithEnemyIntel } from '../../enemyIntel';
 import { getPf2eDistanceFt3D } from '../../combatEngine';
@@ -103,7 +102,8 @@ import { registry, FLY, KIP_UP, kipUpSource, DEVOTED_GUARDIAN, devotedGuardianRe
 import type {CombatantSnapshot} from './initialCombatantSnapshot';
 export {initialCombatantSnapshot,type CombatantSnapshot} from './initialCombatantSnapshot';
 const issue = (code: string, message: string): RuleIssue => ({ code, ruleId: RAISE_SHIELD, message, source });
-export const actorFor = (state: readonly Combatant[], id: string) => state.find(c => c.id === id);
+import {actorFor,payment} from './basicCombatPayment';
+export {actorFor,payment,payBasicAction} from './basicCombatPayment';
 
 
 /** All existing board combatant writes advance the same revision. Pending
@@ -118,11 +118,7 @@ export function updateLegacyCombatants(snapshot: CombatantSnapshot, update: (sta
   return { ...snapshot, state, revision: snapshot.revision + 1 };
 }
 
-export function payment(state: readonly Combatant[], actor: Combatant,actionId:string,cost=1) {
-  const paid=planCombatActionDebit(state,actor.id,cost,0,actionId);
-  const owner=paid&&actorFor(state,paid.ownerId);
-  return paid&&owner?{ownerId:owner.id,regular:owner.actionsRemaining-paid.regularCost,tandem:paid.useTandem,quickened:paid.useQuickened}:null;
-}
+
 import {reconcileCombatMutation} from './combatMutationReconciliation';
 export {reconcileCombatMutation} from './combatMutationReconciliation';
 export function mutate(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap,board:import('../../../types/pf2e').CombatEncounterData|undefined=geometry?.encounter): Combatant[] {
@@ -265,23 +261,4 @@ export function validateBasicAction(state:Readonly<Combatant[]>,action:PreparedA
     if(openingMoveProfile(action.definition.id)&&(!actor||!openingMoveReady(actor,action.definition.id,geometry?.strike)||action.context.facts['movement.route']!=='resolver'))errors.push({code:'opening-move-unavailable',ruleId:action.definition.id,message:'Requires legal first-action movement from your initiative deed'});
     if (actor && !openingMoveProfile(action.definition.id)&&action.definition.id!==KIP_UP && action.definition.id!==AUTONOMOUS_CONSTRUCT && action.definition.id!=='basic:release-grip' && !isFreeStrikeFollowup(action.definition.id) && !payment(state, actor,action.definition.id,action.costs[0]?.amount)) errors.push({code:'no-actions',ruleId:action.definition.id,source:action.definition.source,message:'Insufficient eligible actions'});
     return errors;
-}
-export function payBasicAction(state:Readonly<Combatant[]>,action:PreparedAction):readonly StateChange[]{
-    if((openingMoveProfile(action.definition.id)||action.definition.id===AUTONOMOUS_CONSTRUCT||action.definition.id==='basic:release-grip'||isFreeStrikeFollowup(action.definition.id))&&action.costs.length===0)return [];
-    const actor = actorFor(state, action.context.actorId);
-    if(action.definition.id===KIP_UP&&action.costs.length===0&&actor&&skillFreeActionAvailable(actor,KIP_UP)){
-      const id=action.context.instance!.id,source=action.definition.source;
-      return [{id:id+':spent',type:'action.spent',entityId:actor.id,source,data:{}},
-        ...(actor.conditions.some(c=>isActionBoundDetection(c,actor.id))?[{id:id+':detection-break',type:'detection.break-action',entityId:actor.id,source,data:{}}]:[])];
-    }
-    const paid = actor && payment(state, actor,action.definition.id,action.costs[0]?.amount);
-    if (!actor || !paid || action.costs.length !== 1 || !Number.isSafeInteger(action.costs[0].amount)||action.costs[0].amount<1 || action.costs[0].resource !== 'actions')
-      throw Error('Invalid pilot cost');
-    const id = action.context.instance!.id;
-    const source = action.definition.source;
-    return [
-      { id: id + ':pool', type: 'actions.set', entityId: paid.ownerId, source, data: { remaining: paid.regular } },
-      { id: id + ':spent', type: 'action.spent', entityId: actor.id, source, data: { tandem: paid.tandem,quickened:paid.quickened } },
-      ...(actionBreaksBoundDetection(action.definition.id,action.definition.effects.some(e=>e.type==='strike.resolve'))&&actor.conditions.some(c=>isActionBoundDetection(c,actor.id))?[{id:id+':detection-break',type:'detection.break-action',entityId:actor.id,source,data:{}}]:[]),
-    ];
 }
