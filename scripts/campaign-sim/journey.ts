@@ -174,14 +174,21 @@ export function simulateRoute(state:CampaignState,session:SessionModule,native?:
       // start, then auto-win it (a labelled fixture) so the journey reaches
       // every later chapter. The party keeps its pre-fight state.
       let result:EncounterRun|undefined;
-      for(let attempt=0;attempt<FIGHT_ATTEMPTS&&result?.status!=='victory';attempt++){
+      // Tyler (2026-12-12): a won fight that kills a hero is a failed attempt.
+      const killed=(r:EncounterRun)=>Object.values(r.settlement?.conditionsByPc??{}).some(cs=>cs.some(c=>c.name==='Dead'));
+      const won=(r?:EncounterRun)=>r?.status==='victory'&&!!r.settlement&&!killed(r);
+      for(let attempt=0;attempt<FIGHT_ATTEMPTS&&!won(result);attempt++){
        result=simulateEncounter(active,party,node.encounter,flags,(native.seed+combatRuns.length)>>>0,native.maxRounds,startSeconds);
        combatRuns.push({nodeId:id,run:result});
       }
-      if(result?.status!=='victory'||!result.settlement){
-       fixtures.push({nodeId:id,kind:'combat-auto-win',detail:FIGHT_ATTEMPTS+' attempts; last '+result?.status+(result?.reason?': '+result.reason.slice(0,200):'')});
+      const before={party,clock,immunity,uses:structuredClone(consumablesUsedByPc)};
+      const autoWin=(last:string)=>{
+       fixtures.push({nodeId:id,kind:'combat-auto-win',detail:FIGHT_ATTEMPTS+' attempts; last '+last});
        const loot=combatLoot(session.id,id,node.encounter,{} as Parameters<typeof combatLoot>[3],party);lootFound.push(...loot.drops);lootCoinGp+=loot.coinGp;
        clock=advanceMinutes(clock,encounterMinutes(result?.round??1),'Simulated encounter (auto-win)');
+      };
+      if(!won(result)||!result?.settlement){
+       autoWin(result&&killed(result)?'victory with a hero dead':result?.status+(result?.reason?': '+result.reason.slice(0,200):''));
       }else{
       const payload=result.settlement;
       const nextImmunity=payload.battleMedicineImmunity??immunity;
@@ -218,9 +225,15 @@ export function simulateRoute(state:CampaignState,session:SessionModule,native?:
        const awake=wakeStableHeroes(party);party=awake.party;
        if(awake.woke)clock=advanceMinutes(clock,10,'Simulated wait: stable heroes wake (Unconscious)');
       }
+      if(party.some(pc=>pc.persistentConditions?.some(c=>c.name==='Dead'))){
+       // Died during recovery: same rule, from the pre-fight state.
+       party=before.party;clock=before.clock;immunity=before.immunity;for(const k of Object.keys(consumablesUsedByPc))delete consumablesUsedByPc[k];Object.assign(consumablesUsedByPc,before.uses);
+       autoWin('victory, then a hero died during recovery');
+      }else{
       if(payload.completedObjectiveFlags?.length)flags.push(...payload.completedObjectiveFlags);
       const loot=combatLoot(session.id,id,node.encounter,payload,party);lootFound.push(...loot.drops);lootCoinGp+=loot.coinGp;
       if(node.encounter.objectives?.length)fixtures.push({nodeId:id,kind:'secondary-objectives-not-exercised'});
+      }
       }
      }else fixtures.push({nodeId:id,kind:'combat-victory'});
      flags.push(combatCompletionFlag(session.id,id),node.victoryFlag);
