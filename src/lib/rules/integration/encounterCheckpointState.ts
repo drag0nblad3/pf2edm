@@ -57,6 +57,7 @@ export function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<strin
  for(const [id,profiles] of expectedRestrictedSpells??[]){
    if(profiles.size&&!ids.has(id))throw Error('Restricted spell acquisition owner missing from encounter');
  }
+ if(expectedArmor||value.some(c=>c.eidolonFeatureSourceId!==undefined||c.dragonBreathChoice!==undefined)){const issue=eidolonArmorAuthorityIssue(value as Combatant[],expectedArmor??new Map());if(issue)throw Error(issue);}
  // Validate linked inventory in both snapshots.
  for(const [id,proof] of expectedWornAcquisitions??[]){
    if(proof.companionId&&!value.some(c=>c.id===id&&c.wornSaveAcquisition!==undefined))
@@ -74,7 +75,6 @@ export function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<strin
    if(!value.some(c=>c.id===id&&c.eidolonWeaponLink!==undefined))
      throw Error('Missing expected linked weapon acquisition');
  }
- if(expectedArmor||value.some(c=>c.eidolonFeatureSourceId!==undefined||c.dragonBreathChoice!==undefined)){const issue=eidolonArmorAuthorityIssue(value as Combatant[],expectedArmor??new Map());if(issue)throw Error(issue);}
  for(const c of value){
    const ancestryIssue=ancestryAuthorityIssue(c,expectedAncestries);if(ancestryIssue)throw Error(ancestryIssue);
    const sharedOwnerIds=[c.wornSaveAcquisition?.companionId?c.wornSaveAcquisition.characterId:undefined,
