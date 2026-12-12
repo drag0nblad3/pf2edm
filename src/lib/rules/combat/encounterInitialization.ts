@@ -407,7 +407,6 @@ export function initializeEncounterWithExploration(
       actor.defeated=actor.conditions.some(c=>c.name==='Dead'||c.name==='Dying'&&(c.value??0)>=deathThreshold(actor));
     }
 
-    // Spawn companions next to their owner.
     if (pc.companions && pc.companions.length > 0) {
       const masterId = `comb-pc-${pc.id}`;
       for (const comp of pc.companions) {
@@ -431,12 +430,12 @@ export function initializeEncounterWithExploration(
           maxHp: isEidolon ? pc.maxHp : comp.maxHp,
           currentHp: isEidolon ? (downed?0:Math.max(1,pc.currentHp)) : companionHp(comp),
           tempHp: 0,
-          // Familiar defenses and skills derive from the owner.
           ac: familiarStats?.ac ?? (eidolonArmor.get(`comb-comp-${comp.id}`)?.ac??comp.ac),
           speedFt: evolution.speedFt,
           perception: familiarStats?.perception ?? comp.perception+(sharedSkills?.included.perception??0),
           wornSkillState:sharedSkills,
           eidolonWeaponLink:eidolonWeaponLinks.get(`comb-comp-${comp.id}`),
+          eidolonFeatureSourceId:eidolonArmor.get(`comb-comp-${comp.id}`)?.featureSourceId,
           initiative: combatants[combatants.length - 1].initiative,
           saves: familiarStats?.saves ?? {fortitude:comp.saves.fortitude+sharedResilient,reflex:comp.saves.reflex+sharedResilient,will:comp.saves.will+sharedResilient},
           wornSaveState:sharedSaveProof?{resilient:sharedResilient,sourceIds:[]}:undefined,

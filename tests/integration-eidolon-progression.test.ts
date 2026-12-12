@@ -66,3 +66,32 @@ for(const level of [1,2,3,4,5]){
  assert.equal(eid.perception,EIDOLON_PRESETS[0].wisMod+level+(level>=3?4:2));
 }
 console.log('Pinned Shared Vigilance, five native eidolon presets, defense isolation, rescale, builder and import encounter projections passed.');
+
+import {CONSTRUCT_HEART,constructHeartSaveModifiers} from '../src/lib/rules/integration/eidolonFeatures';
+import {expectedEidolonArmor,eidolonArmorAuthorityIssue} from '../src/lib/rules/imports/eidolonEquipment';
+import {resolveEffectiveSave,resolveRolledEffectSave} from '../src/lib/rules/combat/statistics';
+import {persistentRecoveryDC,settlePersistentRecovery} from '../src/lib/rules/integration/persistentDamage';
+{
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Summoner',3),subclassName:'Construct Eidolon',attachCompanion:true,companionKind:'eidolon',companionSubtype:'Construct Eidolon',selectedFeats:[]});
+ const state=initializeCombatants([pc],encounter,[]);
+ const eid=state.find(a=>a.companionKind==='eidolon')!,master=state.find(a=>a.id===eid.masterCombatantId)!;
+ assert.equal(eid.eidolonFeatureSourceId,CONSTRUCT_HEART);
+ const expected=expectedEidolonArmor([pc]);
+ assert.equal(eidolonArmorAuthorityIssue(state,expected),undefined);
+ assert.ok(eidolonArmorAuthorityIssue(state.map(a=>a.id===master.id?{...a,eidolonFeatureSourceId:CONSTRUCT_HEART}:a),expected));
+ const ordinary=resolveEffectiveSave(eid,'fortitude').total;
+ for(const trait of ['death','disease','poison','spirit']){
+  assert.equal(resolveRolledEffectSave(eid,'fortitude',10,15,[trait]).total,ordinary+2);
+  assert.equal(constructHeartSaveModifiers(master,[trait]).length,0);
+ }
+ assert.equal(resolveRolledEffectSave(eid,'fortitude',10,15,['mental']).total,ordinary);
+ assert.equal(resolveRolledEffectSave(eid,'fortitude',10,15,[],[],['spirit']).total,ordinary);
+ assert.equal(resolveRolledEffectSave(eid,'fortitude',10,15,[],[],[],{movement:{inflictedConditions:['Fatigued','Sickened']}}).total,ordinary+2);
+ assert.equal(resolveRolledEffectSave(eid,'fortitude',10,15,['poison'],[{source:'other circumstance',type:'circumstance',value:3}]).total,ordinary+3);
+ assert.equal(persistentRecoveryDC(eid,'bleed'),10);
+ assert.equal(persistentRecoveryDC(eid,'fire'),15);
+ assert.equal(persistentRecoveryDC(master,'bleed'),15);
+ const bleed={name:'Persistent Damage' as const,damageType:'bleed',damageFormula:'1d4'};
+ assert.equal(settlePersistentRecovery({...eid,conditions:[bleed]},[bleed],()=>10).actor.conditions.length,0);
+ assert.equal(settlePersistentRecovery({...eid,conditions:[bleed]},[bleed],()=>9).actor.conditions.length,1);
+}
