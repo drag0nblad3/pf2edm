@@ -67,7 +67,6 @@ Sources: [src/lib/rules/core/primitiveCompositionCompiler.mjs](../src/lib/rules/
 | `effect.remove-owning` | No literal match at this site |
 | `healing.recurring` | Registered |
 | `modifier.timed` | Registered |
-| `movement.completion-reaction` | integrated | [src/lib/rules/integration/movementWindows.ts](../src/lib/rules/integration/movementWindows.ts) · `createMovementWindowHandler` | [tests/rules-movement-windows.test.ts](../tests/rules-movement-windows.test.ts) |
 | `movement.forced` | Registered |
 | `restriction.apply` | No literal match at this site |
 | `roll.shared-amount` | Registered |
@@ -352,6 +351,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `modifier.typed-stacking` | implemented | [src/lib/rules/resolution/modifiers.ts](../src/lib/rules/resolution/modifiers.ts) · `stackModifiers` | [tests/rules-numerics.test.ts](../tests/rules-numerics.test.ts) |
 | `movement.burrow` | defined | — | — |
 | `movement.climb` | integrated | [src/lib/campaigns/infiltrationSkillChecks.ts](../src/lib/campaigns/infiltrationSkillChecks.ts) · `rollChaseApproach` | [tests/campaign-rope-climb.cases.ts](../tests/campaign-rope-climb.cases.ts) |
+| `movement.completion-reaction` | integrated | [src/lib/rules/integration/movementWindows.ts](../src/lib/rules/integration/movementWindows.ts) · `createMovementWindowHandler` | [tests/rules-movement-windows.test.ts](../tests/rules-movement-windows.test.ts) |
 | `movement.consecutive-strides` | integrated | [src/lib/rules/integration/consecutiveStrideActivity.ts](../src/lib/rules/integration/consecutiveStrideActivity.ts) · `createConsecutiveStrideHandler` | [tests/rules-native-mutagen-drakeheart-staged.cases.ts](../tests/rules-native-mutagen-drakeheart-staged.cases.ts) |
 | `movement.diagonal-distance` | implemented | [src/lib/rules/combat/gridGeometry.ts](../src/lib/rules/combat/gridGeometry.ts) · `getPf2eDistanceFt` | [tests/rules-jumping.test.ts](../tests/rules-jumping.test.ts) |
 | `movement.difficult-terrain` | defined | — | — |
