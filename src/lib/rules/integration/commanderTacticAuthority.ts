@@ -78,3 +78,18 @@ export function commanderTrainingCheckpointIssue(state:readonly Combatant[],acto
   if(!validTrainingMark(actor,e)||!owner||!ownsCommanderTacticGrant(owner,e.sourceId,1)||!owner.daily?.preparedTactics?.includes(trainingTacticName(e.sourceId))||actor.id!==owner.id&&(!actor.sourceCharacterId||!owner.daily?.commanderSquadmateIds?.includes(actor.sourceCharacterId)))return 'Invalid Commander training speed grant';
  }
 }
+
+/** Prepared tactic specials apply independently of signaling, banner state,
+ * temporary movement grants, or remaining actions. Only exact acquired
+ * tactic grants and current preparation can authorize the alternative. */
+export const SHADOWS_IN_MOONLIGHT='actions:EZcykqDJzQyZmJ7E';
+const preparedLoreRules:Readonly<Record<string,{id:string;name:string}>>={
+ climb:{id:MOUNTAINEERING_TRAINING,name:'Mountaineering Training'},
+ swim:{id:NAVAL_TRAINING,name:'Naval Training'},
+ hide:{id:SHADOWS_IN_MOONLIGHT,name:'Shadows in the Moonlight'},
+ sneak:{id:SHADOWS_IN_MOONLIGHT,name:'Shadows in the Moonlight'},
+};
+export function preparedCommanderLoreSource(owner:TacticOwner&Partial<Pick<Combatant,'daily'>>,action:string):string|undefined{
+ const rule=preparedLoreRules[action];
+ if(rule&&hasTacticGrant(owner,rule.id,1)&&owner.daily?.preparedTactics?.includes(rule.name))return rule.id;
+}
