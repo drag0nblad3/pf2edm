@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "0562ef1c2975a770d8aab8b7b536efd720157361",
+  "sourceCommit": "d3b937b8af7283fec50183ede933619fb12e32e8",
   "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "registryReadiness": {
     "rootCount": 4651,
@@ -142398,7 +142398,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "91344089b8eb6cea7343f9dd9b480a88f69566e349d26b836e30be67d4a98fa1",
         "direct": "62b07c5863e59350a6250bdc5633a034ef6cfcc2845236f51943e1a3eead88fd",
@@ -158384,7 +158384,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "2ca9dcc4fe24c98b8ec3800c215c9066dc257debf1c86ee0bfa3b810c00bf90a",
         "direct": "b3362ab24e10805186dc2fb39b5ab2bd7b6a26bbc8ca0253c425da383dc715eb",
@@ -164147,16 +164147,14 @@
     }
   ],
   "verification": {
-    "sharedFingerprint": "1c2f15fa0d093f5b490eeae3be901bcbff28108f70e19fbd8112bf7aa187df0d",
+    "sharedFingerprint": "714ff56b3adc22dd3dc895beddf30bcffb9bfd4cdb59b7764cddf8e9f185488d",
     "counts": {
       "never": 872,
-      "stale": 3672,
-      "fresh": 2
+      "stale": 3674
     },
     "outcomes": {
       "never": 872,
-      "stale": 3672,
-      "baseline-pass-needs-case": 2
+      "stale": 3674
     },
     "byScope": {
       "archive": {
@@ -164165,11 +164163,10 @@
       },
       "playable": {
         "never": 84,
-        "stale": 3462,
-        "baseline-pass-needs-case": 2
+        "stale": 3464
       }
     },
-    "selected": 2,
+    "selected": 0,
     "suites": [],
     "pendingDirect": 0
   }
