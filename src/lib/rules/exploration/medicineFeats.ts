@@ -1,5 +1,8 @@
 import {projectCombatTemporarySkill} from '../integration/temporaryMutagenSkills';
-import type {Combatant,DegreeOfSuccess,ImportedFeat,SkillKey} from '../../../types/pf2e';
+import {stackModifiers} from '../resolution/modifiers';
+import type {NumericModifier} from '../resolution/modifiers';
+import {ownsActionSource} from './authoredSkillActions';
+import type {CharacterSheet,Combatant,DegreeOfSuccess,ImportedFeat,SkillKey} from '../../../types/pf2e';
 import {evaluateCheckDegree} from '../resolution/checks';
 import {ALL_SKILLS} from '../../pf2eRules';
 type FeatOwner={feats?:readonly Pick<ImportedFeat,'name'|'extra'>[]};
@@ -37,6 +40,12 @@ export function shortBattleMedicineImmunity(patient:FeatOwner&{level?:number}):b
 }
 export function canUseNaturalMedicine(owner:FeatOwner,rank:number):boolean{
  return [2,4,6,8].includes(rank)&&ownsMedicineFeat(owner,'natural medicine');
+}
+/** Add the authored fresh ingredient bonus to the same typed stack as
+ * conditions, never to ordinary Medicine or an Assurance result. */
+export function naturalMedicineIngredientDelta(pc:CharacterSheet,rank:number,mode:TreatWoundsMode,fresh:boolean,existing:readonly NumericModifier[]){
+ if(mode!=='nature'||fresh!==true||rank<2||!ownsActionSource(pc,'feats:WC4xLBGmBsdOdHWu'))return 0;
+ return stackModifiers([...existing,{source:'feats:WC4xLBGmBsdOdHWu',type:'circumstance',value:2}]).total-stackModifiers(existing).total;
 }
 export type TreatWoundsMode='normal'|'assurance'|'risky-surgery'|'nature'|'nature-assurance';
 /** The current session HP state cannot represent a surgery-induced dying
