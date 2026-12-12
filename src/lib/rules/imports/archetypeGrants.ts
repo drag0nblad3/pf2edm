@@ -157,3 +157,19 @@ export function cooperationModifiers(a:Combatant,targetId?:string,action?:string
 }
 
 export {grants as archetypeGrantBindings,checkRules as archetypeCheckBindings};
+
+/** Owned focus reroll bindings. The Strike outcome window owns the roll,
+ * while the common reaction debit owns payment. */
+const strikeFocusRerolls=[{grant:'perfectStrike',spell:'Perfect Strike',spellId:'spells:GQopUYTuhmtb7WMG',weaponExtension:'perfectWeaponry'}] as const;
+export function ownedStrikeFocusReroll(actor:Combatant,weaponId:string,sourceId?:string){
+ if(actor.side!=='pc'||!Number.isSafeInteger(actor.focusPointsCurrent)||(actor.focusPointsCurrent??0)<1)return;
+ const weapons=actor.weapons.filter(w=>w.id===weaponId);
+ if(weapons.length!==1||weapons[0].isRanged)return;
+ const w=weapons[0],traits=w.traits.map(t=>t.toLowerCase());
+ for(const binding of strikeFocusRerolls){
+   if(sourceId&&sourceId!==binding.spellId||!ownedArchetypeGrant(actor,binding.grant))continue;
+   if(w.weaponCategory!=='unarmed'&&!traits.includes('unarmed')&&!(traits.includes('monk')&&ownedArchetypeGrant(actor,binding.weaponExtension)))continue;
+   const spells=(actor.focusSpells??[]).filter(s=>s.name===binding.spell&&s.publishedSpellSourceId===binding.spellId&&s.isFocus&&!s.isCantrip&&s.actions==='reaction');
+   if(spells.length===1)return {sourceId:binding.spellId,spell:spells[0]};
+ }
+}

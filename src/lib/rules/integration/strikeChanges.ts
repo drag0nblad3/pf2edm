@@ -22,6 +22,7 @@ import type {BoneArmorPlan} from './ruggedTravel';
 import {spendGuardianRestrictedReaction} from './guardianReactionTime';
 import {hasActionGrant} from '../imports/actionGrants';
 import {spendCombatReaction} from './combatReactionDebit';
+import {ownedStrikeFocusReroll} from '../imports/archetypeGrants';
 import {consumeWhispersOfWeakness} from '../../oracleClass';
 import {consumeFeintAttackEffects,consumeOverextendingFeint} from './feintAttackEffects';
 import {FORCED_STEP_EFFECT,applyPikeForcedStep} from './bosunPike';
@@ -102,6 +103,13 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    const a=state.find(c=>c.id===change.entityId);
    if(!a||a.flourishUsed)throw Error('Flourish already used');
    return state.map(c=>c.id===a.id?{...c,flourishUsed:true}:c);
+ }
+ if(change.type==='strike.focus-reroll'){
+   const actor=state.find(c=>c.id===change.entityId);
+   const focus=actor&&typeof d.weaponId==='string'&&typeof d.spellId==='string'&&typeof d.eventId==='string'&&change.source.id==='basic:strike'?ownedStrikeFocusReroll(actor,d.weaponId,d.spellId):undefined;
+   if(!actor||!focus)throw Error('Strike focus reroll unavailable');
+   const paid=spendCombatReaction(actor,{id:focus.sourceId,traits:focus.spell.traits??['concentrate']});
+   return state.map(c=>c.id===actor.id?{...paid,focusPointsCurrent:(actor.focusPointsCurrent??0)-1}:c);
  }
  if(change.type==='strike.hero'){
    const actor=state.find(c=>c.id===change.entityId);

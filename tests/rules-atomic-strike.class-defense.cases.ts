@@ -208,3 +208,48 @@ import {resolveNativeSaveResponses,applyNativeSaveResponses,saveResponseData,sav
  assert.throws(()=>applyNativeSaveResponses(paid,singer.id,fear,data,true));
 }
 import './archetype-paired-actions.cases';
+
+ // Perfect Strike competes with Hero Point fortune in the same paid Strike.
+{
+ const {classifyImportedFeat,resolveSpellEntry}=await import('../src/lib/pf2eCompendium');
+ const {initialCombatantSnapshot,dispatchCombatAction,resumeCombatAction,strikeRequest}=await import('../src/lib/rules/integration/basicCombatActions');
+ const {pendingCombatPrompt,combatPromptDecision}=await import('../src/lib/rules/integration/combatPrompt');
+ const root=classifyImportedFeat('Student of Perfection Dedication','Archetype',2);
+ const perfect=classifyImportedFeat('Perfect Strike','Archetype',4);
+ const weaponry=classifyImportedFeat('Perfect Weaponry','Archetype',4);
+ const fist={...bladeFixture,id:'fist',name:'Fist',weaponCategory:'unarmed' as const,group:'brawling' as const,traits:['Unarmed','Agile'],attackBonus:4,damageDie:6,damageType:'bludgeoning' as const};
+ const student:Combatant={...hero,level:4,heroPoints:1,focusPointsMax:2,focusPointsCurrent:1,focusSpells:[resolveSpellEntry('Perfect Strike',2,'occult',4,true)],feats:[root,perfect],weapons:[fist]};
+ const geom={...turnFixture,strike:{...turnFixture.strike,defensiveWindows:true,outcomeWindows:true}};
+ const foe={...attackerFixture,ac:15};
+ const req=strikeRequest('perfect-strike','hero',foe.id,fist.id);
+ const begin=(actor:Combatant)=>dispatchCombatAction(initialCombatantSnapshot([actor,foe]),req,0,geom,{next:()=>.1});
+ const pending=begin(student);
+ const ui=pendingCombatPrompt(pending.snapshot)!;
+ assert.ok(ui);
+ const choice=ui.choices.find(c=>c.actionId==='spells:GQopUYTuhmtb7WMG')!;
+ assert.ok(choice);
+ assert.ok(ui.choices.some(c=>c.actionId==='fortune:hero-point'));
+ const finish=(choiceId:string|null,roll:number)=>resumeCombatAction(JSON.parse(JSON.stringify(pending.snapshot)),combatPromptDecision(ui,choiceId),pending.snapshot.revision,geom,{next:()=>roll});
+ const hit=finish(choice.id,.9);
+ assert.ok(hit.route.route==='resolver'&&hit.route.result.status==='completed',JSON.stringify(hit.route));
+ assert.equal(hit.snapshot.state[0].focusPointsCurrent,0);
+ assert.equal(hit.snapshot.state[0].reactionAvailable,false);
+ assert.equal(hit.snapshot.state[0].heroPoints,1);
+ assert.equal(hit.snapshot.state[0].attacksThisTurn,1);
+ assert.equal(hit.snapshot.state[0].actionsRemaining,2);
+ assert.ok(hit.snapshot.state[1].currentHp<foe.currentHp);
+ const declined=finish(null,.9);
+ assert.equal(declined.snapshot.state[0].focusPointsCurrent,1);
+ assert.equal(declined.snapshot.state[0].reactionAvailable,true);
+ assert.equal(declined.snapshot.state[1].currentHp,foe.currentHp);
+ const miss=finish(choice.id,0);
+ assert.equal(miss.snapshot.state[1].currentHp,foe.currentHp);
+ assert.equal(miss.snapshot.pending,undefined);
+ const option=(actor:Combatant)=>pendingCombatPrompt(begin(actor).snapshot)?.choices.some(c=>c.actionId===choice.actionId)??false;
+ assert.equal(option({...student,focusPointsCurrent:0}),false);
+ assert.equal(option({...student,reactionAvailable:false}),false);
+ assert.equal(option({...student,feats:[perfect]}),false);
+ const monkWeapon={...fist,weaponCategory:'simple' as const,traits:['Monk']};
+ assert.equal(option({...student,weapons:[monkWeapon]}),false);
+ assert.equal(option({...student,weapons:[monkWeapon],feats:[root,perfect,weaponry]}),true);
+}
