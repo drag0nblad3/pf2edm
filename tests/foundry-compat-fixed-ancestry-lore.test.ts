@@ -288,3 +288,22 @@ assert.equal(iruxiClaw?.damageDie,6);assert.ok(iruxiClaw?.traits.includes('versa
 assert.equal(iruxi.weapons.filter(w=>w.id==='ancestry-heritage-NfkxFWUeG6g41e8w').length,1);
 assert.equal(ancestryFeatWeapons([morphic],1,mods,2,0,false,'Yaoguai','Born of Item',{morphicDamage:'slashing'})[0]?.damageType,'slashing');
 assert.equal(ancestryFeatWeapons([morphic],1,mods,2,0,false,'Yaoguai','Born of Item').length,0);
+
+import {heritageNaturalWeapons,projectAncestryNaturalUpgrade} from '../src/lib/ancestryHeritageRules';
+for(const [ancestry,feat,id,die,trait] of [
+ ['Kholo','Crunch','ancestry-heritage-jatezR4bENwhC6GL',8,'grapple'],
+ ['Ratfolk','Vicious Incisors','ancestry-heritage-sW4ObB8wyLPPYvGj',6,'backstabber'],
+] as const){
+ const root={...classifyImportedFeat(feat,'Ancestry',1),slot:'Ancestry Feat 1'};
+ const [base]=heritageNaturalWeapons(ancestry,'Other',1,mods,2,0);
+ const [upgraded]=heritageNaturalWeapons(ancestry,'Other',1,mods,2,0,false,[root]);
+ assert.equal(upgraded.id,id);
+ assert.equal(upgraded.damageDie,die);
+ assert.ok(upgraded.traits.includes(trait));
+ assert.equal(upgraded.attackBonus,base.attackBonus);
+ assert.deepEqual(projectAncestryNaturalUpgrade(upgraded,ancestry,[root],1),upgraded);
+ assert.deepEqual(projectAncestryNaturalUpgrade(base,ancestry,[],1),base);
+ const entry=BUILDER_ANCESTRIES.find(a=>a.name===ancestry)!;
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:ancestry,heritageName:entry.heritages[0].name,selectedFeats:[feat],attachCompanion:false});
+ assert.equal(sheet.weapons.find(w=>w.id===id)?.damageDie,die);
+}
