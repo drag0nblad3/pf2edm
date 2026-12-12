@@ -1,15 +1,13 @@
-import {resolveVersatileChoices,VERSATILE_ATTACKS,type VersatileChoices} from './versatileHeritageChoices';
 import { ancestryIdentity, matchesAncestryFeat } from './ancestryFeatSlots';
 import { ALL_SKILLS } from './pf2eRules';
 import {acquiredClassChoiceRanks} from './sourceClassProgression';
 import { getClassWeaponRank, type WeaponProficiencyCategory } from './pf2eClassProgression';
-import type { ImportedFeat, SkillKey, ProficiencyRank, AttributeKey, WeaponAttack, WeaponGroup, Combatant, GridTile, DegreeOfSuccess, DamageComponent } from '../types/pf2e';
+import type { ImportedFeat, SkillKey, ProficiencyRank, WeaponAttack, WeaponGroup, Combatant, GridTile, DegreeOfSuccess, DamageComponent } from '../types/pf2e';
 import type { NumericModifier } from './rules/resolution/modifiers';
 import { normalizeRulesName, listCompendiumFeats, lookupCompendiumFeat } from './pf2eRulesCompendium';
 import {archetypeWeaponCategory} from './rules/imports/archetypeWeaponRules';
-import {hasNativeAncestryFeat,ancestryLoreGrants,ownedFixedAncestrySource,ownedFixedAncestrySkillGrants,ownedFixedAncestryBonusGrants,fixedMorphicStrike,chosenNaturalStrikes} from './ancestryAcquisition';
+import {hasNativeAncestryFeat,ancestryLoreGrants,ownedFixedAncestrySource,ownedFixedAncestrySkillGrants,ownedFixedAncestryBonusGrants} from './ancestryAcquisition';
 import {fixedAncestryWeaponTraining} from './ancestryWeaponFamiliarity';
-import fixedStrikeCatalog from '../data/compendium/ancestry-fixed-strikes.json';
 export {hasNativeAncestryFeat,normalizeObsessionLore,resolveGnomeObsession,gnomeObsessionAssurance,ancestryLoreGrants,mergeAncestryLores,ownedFixedAncestryLore} from './ancestryAcquisition';
 export function ancestryTrainingPlan(base:Iterable<SkillKey>,heritage:readonly SkillKey[],feats:readonly ImportedFeat[],replaceableHeritage:readonly SkillKey[]=[]){
  const locked=new Set(base);
@@ -31,35 +29,7 @@ export function ancestryTrainingPlan(base:Iterable<SkillKey>,heritage:readonly S
  }
  return {locked,replacements,fallbackFeats,extraNaturalSkillPicks:hasNativeAncestryFeat(feats,'Natural Skill')?2:0};
 }
-type StrikeSpec={id:string;name:string;die:number;type:string;traits:string[];range?:number;reach?:number;materials?:string[];group?:WeaponGroup};
-const strikeRows:readonly {feats:readonly string[];strike:StrikeSpec;heritageTrait?:string}[]=[
- {feats:['Tusks (Orc)','Tusks'],strike:{id:'tusks',name:'Tusks',die:6,type:'piercing',traits:['finesse','unarmed']}},
- {feats:['Saber Teeth'],strike:{id:'saber-teeth',name:'Jaws',die:6,type:'piercing',traits:['unarmed']}},
- {feats:['Seedpod'],strike:{id:'seedpod',name:'Seedpod',die:4,type:'bludgeoning',traits:['manipulate','unarmed'],range:30}},
- {feats:['Hag Claws'],heritageTrait:'changeling',strike:{id:'hag-claws',name:'Claw',die:4,type:'slashing',traits:['agile','finesse','unarmed']}},
- {feats:['Slag May'],heritageTrait:'changeling',strike:{id:'slag-may-claw',name:'Claw',die:6,type:'slashing',traits:['grapple','unarmed'],materials:['cold-iron']}},
- {feats:['Fangs'],heritageTrait:'dhampir',strike:{id:'dhampir-fangs',name:'Fangs',die:6,type:'piercing',traits:['grapple','unarmed']}},
- {feats:['Tusks (Half-Orc)'],heritageTrait:'dromaar',strike:{id:'dromaar-tusks',name:'Jaws',die:6,type:'piercing',traits:['unarmed']}},
- {feats:['Smashing Tail'],heritageTrait:'nephilim',strike:{id:'nephilim-tail',name:'Tail',die:6,type:'bludgeoning',traits:['sweep','unarmed']}},
-];
-export function ancestryFeatWeapons(feats:readonly ImportedFeat[],level:number,mods:Record<AttributeKey,number>,rank:ProficiencyRank,spec:number,thief=false,ancestry='',heritage='',choices?:VersatileChoices):WeaponAttack[]{
- const selected=resolveVersatileChoices(heritage,feats,choices).choices;
- const chosen: {strike:StrikeSpec}[]=chosenNaturalStrikes(feats,level,ancestryIdentity(ancestry),selected);
- for(const [name,pick] of [['Draconic Aspect',selected.draconicAspect],['Bestial Manifestation',selected.bestialManifestation]] as const){const a=VERSATILE_ATTACKS[name].find(x=>x.name===pick);if(a)chosen.push({strike:{...a,id:name.toLowerCase().replace(/ /g,'-')+'-'+a.name.toLowerCase(),traits:[...a.traits]}});}
- const morphic=ancestryIdentity(ancestry)==='yaoguai'?fixedMorphicStrike(feats,level,ancestryIdentity(heritage),selected.morphicDamage):undefined;
- if(morphic)chosen.push({strike:morphic});
- const fixed: {strike:StrikeSpec}[]=fixedStrikeCatalog.records.flatMap(row=>
-   ownedFixedAncestrySource(feats,level,row,fixedStrikeCatalog.revision)&&
-   (row.strike.group==='brawling'||row.strike.group==='knife')
-    ?[{strike:{...row.strike,die:row.heritageDie?.heritages.includes(ancestryIdentity(heritage))?row.heritageDie.die:row.strike.die,group:row.strike.group as WeaponGroup,...(row.heritageMaterials?.heritages.includes(ancestryIdentity(heritage))?{materials:row.heritageMaterials.materials}: {})}}]:[]);
- return [...strikeRows.filter(r=>(!r.heritageTrait||matchesAncestryFeat([r.heritageTrait],ancestry,heritage))&&r.feats.some(n=>hasNativeAncestryFeat(feats,n))),...chosen,...fixed].map(({strike:s})=>{
-  const finesse=s.traits.includes('finesse'),attribute=s.range||finesse&&mods.dex>mods.str?'dex':'str';
-  return {id:'ancestry-feat-'+s.id,name:s.name,group:s.group??(s.range?'other':'brawling'),weaponCategory:'unarmed',attackBonus:mods[attribute]+(rank?level+rank:0),attackAttribute:attribute,
-   potency:0,striking:0,damageSourceInventory:{materials:s.materials??[],propertyRunesKnown:true},handsRequired:0,attackHands:0,
-   damageDice:1,damageDie:s.die,damageBonus:(s.range?0:thief&&finesse?mods.dex:mods.str)+spec,damageType:s.type,
-   propertyRunes:[],isRanged:!!s.range,rangeIncrementFt:s.range,reachFt:s.reach??5,reload:0,loaded:true,traits:[...s.traits]};
- });
-}
+export {ancestryFeatWeapons} from './ancestryFeatWeapons';
 
 /** Prerequisite-free General Training choices. */
 export function generalTrainingOptions(owned:readonly string[]){
