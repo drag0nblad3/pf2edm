@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`6617055659`](https://github.com/drag0nblad3/pf2edm/commit/66170556595cde0cd8a3a2ba9a594c31e8a9fa92). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`8c9f940ae1`](https://github.com/drag0nblad3/pf2edm/commit/8c9f940ae111e36538f4b24f18c57225590e5a1e). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -20,6 +20,91 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 | spell/cantrip | 117 | 0 | 0 | 10 | 0 | 0 | 107 |
 | spell/focus | 292 | 0 | 0 | 16 | 3 | 0 | 273 |
 | spell/ranked | 577 | 0 | 0 | 34 | 0 | 0 | 543 |
+
+## Production implementation discovery (independent of verification)
+
+Scoped source/route bindings, not complete mechanical clauses or verification. Catalog membership is not runtime execution. Undiscovered is not unimplemented.
+
+DNI excluded from implementation groups: 307 exact source IDs, 0 additional rows and 0 source/route bindings. Runtime catalog inventory below is raw.
+
+| Group | Total | Integrated slice | Code-linked only | Catalogued only | Undiscovered | Whole reviewed | Source/route bindings |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Archive / All | 998 | 0 | 1 | 4 | 993 | 0 | 9 |
+| Archive / ancestries | 54 | 0 | 0 | 0 | 54 | 0 | 0 |
+| Archive / ancestries / level unlevelled | 54 | 0 | 0 | 0 | 54 | 0 | 0 |
+| Archive / ancestry-features | 56 | 0 | 0 | 0 | 56 | 0 | 0 |
+| Archive / ancestry-features / level 0 | 39 | 0 | 0 | 0 | 39 | 0 | 0 |
+| Archive / ancestry-features / level 1 | 17 | 0 | 0 | 0 | 17 | 0 | 0 |
+| Archive / class-features | 531 | 0 | 1 | 4 | 526 | 0 | 9 |
+| Archive / class-features / level 0 | 20 | 0 | 0 | 0 | 20 | 0 | 0 |
+| Archive / class-features / level 1 | 438 | 0 | 1 | 4 | 433 | 0 | 9 |
+| Archive / class-features / level 2 | 8 | 0 | 0 | 0 | 8 | 0 | 0 |
+| Archive / class-features / level 3 | 39 | 0 | 0 | 0 | 39 | 0 | 0 |
+| Archive / class-features / level 5 | 26 | 0 | 0 | 0 | 26 | 0 | 0 |
+| Archive / heritages | 357 | 0 | 0 | 0 | 357 | 0 | 0 |
+| Archive / heritages / level unlevelled | 357 | 0 | 0 | 0 | 357 | 0 | 0 |
+| Playable / All | 3548 | 27 | 61 | 188 | 3272 | 3 | 1161 |
+| Playable / ancestry | 964 | 2 | 4 | 82 | 876 | 0 | 92 |
+| Playable / ancestry / level 1 | 590 | 0 | 4 | 74 | 512 | 0 | 82 |
+| Playable / ancestry / level 5 | 374 | 2 | 0 | 8 | 364 | 0 | 10 |
+| Playable / archetype | 664 | 4 | 2 | 2 | 656 | 0 | 22 |
+| Playable / archetype / level 2 | 212 | 2 | 0 | 1 | 209 | 0 | 4 |
+| Playable / archetype / level 3 | 3 | 0 | 0 | 0 | 3 | 0 | 0 |
+| Playable / archetype / level 4 | 448 | 2 | 2 | 1 | 443 | 0 | 18 |
+| Playable / archetype / level 5 | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
+| Playable / cantrip | 117 | 0 | 2 | 22 | 93 | 0 | 251 |
+| Playable / cantrip / level 0 | 117 | 0 | 2 | 22 | 93 | 0 | 251 |
+| Playable / class | 667 | 0 | 27 | 12 | 628 | 3 | 68 |
+| Playable / class / level 1 | 221 | 0 | 13 | 6 | 202 | 0 | 32 |
+| Playable / class / level 2 | 193 | 0 | 11 | 3 | 179 | 0 | 26 |
+| Playable / class / level 4 | 253 | 0 | 3 | 3 | 247 | 3 | 10 |
+| Playable / familiar | 78 | 0 | 0 | 0 | 78 | 0 | 0 |
+| Playable / familiar / level unlevelled | 78 | 0 | 0 | 0 | 78 | 0 | 0 |
+| Playable / focus | 292 | 0 | 5 | 21 | 266 | 0 | 226 |
+| Playable / focus / level 1 | 205 | 0 | 5 | 15 | 185 | 0 | 170 |
+| Playable / focus / level 2 | 21 | 0 | 0 | 1 | 20 | 0 | 10 |
+| Playable / focus / level 3 | 66 | 0 | 0 | 5 | 61 | 0 | 46 |
+| Playable / general | 27 | 0 | 1 | 4 | 22 | 0 | 6 |
+| Playable / general / level 1 | 15 | 0 | 0 | 4 | 11 | 0 | 5 |
+| Playable / general / level 3 | 12 | 0 | 1 | 0 | 11 | 0 | 1 |
+| Playable / master | 6 | 0 | 0 | 0 | 6 | 0 | 0 |
+| Playable / master / level unlevelled | 6 | 0 | 0 | 0 | 6 | 0 | 0 |
+| Playable / ranked | 577 | 0 | 0 | 45 | 532 | 0 | 421 |
+| Playable / ranked / level 1 | 185 | 0 | 0 | 19 | 166 | 0 | 205 |
+| Playable / ranked / level 2 | 212 | 0 | 0 | 13 | 199 | 0 | 116 |
+| Playable / ranked / level 3 | 180 | 0 | 0 | 13 | 167 | 0 | 100 |
+| Playable / skill | 156 | 21 | 20 | 0 | 115 | 0 | 75 |
+| Playable / skill / level 1 | 87 | 16 | 15 | 0 | 56 | 0 | 56 |
+| Playable / skill / level 2 | 62 | 5 | 5 | 0 | 52 | 0 | 19 |
+| Playable / skill / level 3 | 2 | 0 | 0 | 0 | 2 | 0 | 0 |
+| Playable / skill / level 4 | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+
+Mechanical concept ledger (exclusive stages; not content counts): defined 65, implemented 79, integrated 87, exclusive 0, verified 0.
+
+### Generated runtime catalogs (overlapping; do not sum)
+| Catalog | Records | Exact source IDs | Parent sources | Rank profiles |
+|---|---:|---:|---:|---:|
+| primitive-spell-actions | 91 | 91 | 0 | 817 |
+| runtime-worn-item-rules | 249 | 249 | 0 | 0 |
+| runtime-worn-save-rules | 27 | 27 | 0 | 0 |
+| runtime-creature-action-rules | 835 | 835 | 608 | 0 |
+| runtime-monster-save-abilities | 51 | 51 | 51 | 0 |
+| runtime-monster-save-rules | 83 | 83 | 83 | 0 |
+| runtime-monster-maneuvers | 74 | 73 | 69 | 0 |
+| runtime-monster-physical-modes | 43 | 0 | 43 | 0 |
+| runtime-monster-reload | 38 | 0 | 38 | 0 |
+| runtime-monster-standalone-thrown | 29 | 0 | 29 | 0 |
+| runtime-feat-rules | 7 | 7 | 0 | 0 |
+| runtime-check-feat-rules | 24 | 24 | 0 | 0 |
+| runtime-contextual-feat-rules | 10 | 10 | 0 | 0 |
+| runtime-resistance-feat-rules | 3 | 3 | 0 | 0 |
+| runtime-strike-feat-rules | 5 | 5 | 0 | 0 |
+| runtime-strike-rider-rules | 7 | 7 | 0 | 0 |
+| runtime-owned-statistic-rules | 7 | 7 | 0 | 0 |
+| runtime-spell-save-rules | 33 | 33 | 0 | 0 |
+| runtime-class-grants | 17 | 17 | 0 | 0 |
+| ancestry-fixed-strikes | 10 | 10 | 0 | 0 |
+| ancestry-fixed-lore-grants | 35 | 35 | 0 | 0 |
 
 ## Per-class and ancestry/heritage groups (non-additive)
 | Group | Total | Engine | Legacy | Partial | Manual | Unimplemented | Unverified |
