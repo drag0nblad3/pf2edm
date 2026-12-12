@@ -48,7 +48,7 @@ import { canonicalFeatName, featKind } from './rulesFilter';
 import {higherAncestryBonusRecords} from './higherAncestryBonusGrants';
 import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, ancestryFeatBonusGrants, resolveAncestrySkillChoices, mergeAncestryLores, ownedFixedAncestryLore, resolveGeneralTraining, resolveGnomeObsession, versatileFeatLanguages } from './ancestryFeatEffects';
 import { fixedHeritageFeats, fixedHeritageSkills, replaceableHeritageSkills, heritageAncestryHp, heritageNaturalWeapons } from './ancestryHeritageRules';
-import { auditAncestryFeatSlots, ancestryLanguagePlan, multilingualAllowance, resolveAncestryVision } from './ancestryFeatSlots';
+import { auditAncestryFeatSlots, ancestryLanguagePlan, multilingualAllowance, resolveAncestryVision, projectOwnedAncestryVision } from './ancestryFeatSlots';
 import { defaultAncestrySize } from './rules/combat/gridGeometry';
 import {validRangerTerrain} from './rules/integration/rangerTerrain';
 import { classArmorCategories, dedicationExtra, familiarCategory, resolveDedications, type DedicationResult } from './archetypeDedications';
@@ -561,7 +561,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     level: lvl,
     xp: 0,
     faction: draft.faction,
-    vision: atavism==='Cavern Elf'?'darkvision':resolveAncestryVision(anc.name,heritage.name,feats.map(f=>f.name),anc.vision),
+    vision: projectOwnedAncestryVision(anc.name,heritage.name,feats,lvl,atavism==='Cavern Elf'?'darkvision':resolveAncestryVision(anc.name,heritage.name,feats.map(f=>f.name),anc.vision)),
     keyAbility: builderKeyAbility(draft),
     attributes: mods,
     maxHp,
