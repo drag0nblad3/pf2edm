@@ -1,3 +1,4 @@
+import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import {effectiveExplorationSkillRank,explorationTemporaryLores} from './rules/integration/temporaryMutagenSkills';
 import {timedConsumableSkillModifiers} from './rules/integration/timedConsumableEffects';
 import {hasIncapacitatingCondition,sessionSkillModifiers,challengePerceptionModifier} from './campaigns/challengeChecks';
@@ -29,7 +30,7 @@ const validDc=(dc:number|undefined):dc is number=>Number.isSafeInteger(dc)&&dc!>
 /** The Ranger feat permits Diplomacy with animals, not arbitrary animal
  * control, hostile-combat pacification, or advanced conversation. */
 export function hasRangerAnimalEmpathy(actor:CharacterSheet):boolean{
- return actor.className?.trim().toLowerCase()==='ranger'&&actor.level>=2&&
+ return !!ownedArchetypeGrant({...actor,side:'pc'},'sacredWilds')||actor.className?.trim().toLowerCase()==='ranger'&&actor.level>=2&&
   actor.feats?.some(f=>f.category==='Class'&&f.level<=actor.level&&/^animal empathy(?: \(ranger\))?$/i.test(f.name.trim()))===true;
 }
 export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: CharacterSheet[], selectedPcId: string): ExplorationCheck | undefined {
@@ -62,6 +63,14 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
       const tool=action==='force-open-pry'?ownedPryingTool(actor):undefined;
       const label=authoredSkillLabel(hotspot,skill)+(action==='force-open-pry'?(tool?(tool.bonus?' · Levered crowbar':' · Crowbar'):' · No crowbar'):'');
       checks.push({actor,label,modifier,dc:hotspot.dc,...(hotspot.checkAction?{actionSkill:skill}:{})});
+    }
+    if(validDc(hotspot.dc)&&(hotspot.checkAction==='recall-knowledge-ancient-history'||hotspot.checkAction==='decipher-writing')){
+      const grant=hotspot.checkAction==='decipher-writing'?'orthographicMastery':'loremaster';
+      const lore=actor.lores?.find(l=>normalizeLore(l.name)==='loremaster'&&l.profRank>=2);
+      if(lore&&ownedArchetypeGrant({...actor,side:'pc'},grant)){
+        const bonus=stackModifiers([...sessionSkillModifiers(actor,'lore'),...timedConsumableSkillModifiers(actor.persistentConditions??[],'lore',hotspot.checkAction)]).total;
+        checks.push({actor,label:lore.name,modifier:lore.modifier+bonus,dc:hotspot.dc});
+      }
     }
     const substitution=authoredLoreSubstitution(hotspot,actor);
     if(substitution&&validDc(hotspot.dc)){
