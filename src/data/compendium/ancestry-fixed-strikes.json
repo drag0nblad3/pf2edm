@@ -1,0 +1,12 @@
+{
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "records": [
+    {"sourceId":"feats:0qeYP84FfQueggkx","feat":"Hard Tail","strike":{"id":"0qeYP84FfQueggkx","name":"Tail","die":6,"type":"bludgeoning","group":"brawling","traits":["unarmed"]}},
+    {"sourceId":"feats:AoibfCoLi2FaTvcH","feat":"Hidden Thorn","strike":{"id":"AoibfCoLi2FaTvcH","name":"Thorns","die":6,"type":"piercing","group":"knife","traits":["finesse","unarmed"]}},
+    {"sourceId":"feats:SiIha6u0XNtepG1N","feat":"Iron Belly","strike":{"id":"SiIha6u0XNtepG1N","name":"Belly","die":6,"type":"bludgeoning","group":"brawling","traits":["unarmed","forceful"]}},
+    {"sourceId":"feats:vLFA0hxCCwINsDL9","feat":"Ocean's Bite","strike":{"id":"vLFA0hxCCwINsDL9","name":"Jaws","die":8,"type":"piercing","group":"brawling","traits":["unarmed"]}},
+    {"sourceId":"feats:PHJLEMMOJD8aryLt","feat":"Razorsharp Bite","strike":{"id":"PHJLEMMOJD8aryLt","name":"Jaws","die":8,"type":"piercing","group":"brawling","traits":["unarmed"]}},
+    {"sourceId":"feats:J7BtszszVxpETMD7","feat":"Retractable Claws","strike":{"id":"J7BtszszVxpETMD7","name":"Claw","die":4,"type":"slashing","group":"brawling","traits":["agile","finesse","unarmed"]}},
+    {"sourceId":"feats:Bn9yK3FBndHkbVsu","feat":"Spine Stabber","strike":{"id":"Bn9yK3FBndHkbVsu","name":"Quills","die":6,"type":"piercing","group":"knife","traits":["finesse","unarmed"]}}
+  ]
+}

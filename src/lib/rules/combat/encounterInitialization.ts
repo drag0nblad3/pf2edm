@@ -1,3 +1,7 @@
+import {encounterScoutFacts,applyRepeatSpellPartyBuffs,applyEncounterOracularWarning} from './encounterExplorationSetup';
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {grantCombatTemporaryHp} from '../integration/combatTemporaryHp';
+import {stagedEquipmentModifiers} from '../integration/stagedEquipmentModifiers';
 import {lightHandCount,illuminationGrant} from '../integration/illumination';
 import {constructCombatFacts} from '../integration/constructCompanion';
 import {nativeArmorCheckProfile,nativeArmorSpeed,armorSkillCandidates} from '../../armorCheckRules';
@@ -21,7 +25,7 @@ import { expectedEidolonWeaponLinks, refreshEidolonWeaponLinks } from '../import
 import { expectedEidolonArmor } from '../imports/eidolonEquipment';
 
 import { projectWornItemStatistics, projectWornSaveState, projectWornSkillState, expectedWornSaveAcquisitions, expectedSharedEidolonSkills } from '../imports/wornItemModifiers';
-import { resolveInitiativeModifier, hasImprovedScout, type InitiativeStatistic, type NativeInitiativeObservation } from '../imports/runtimeModifiers';
+import { resolveInitiativeModifier, type InitiativeStatistic, type NativeInitiativeObservation } from '../imports/runtimeModifiers';
 import { selectReviewedInitiative, type ReviewedInitiativeAuthority, type InitiativeSelection } from '../integration/reviewedInitiativeReplacement';
 import { bestialRageWeapons } from '../integration/bestialRage';
 import { playerClassFeatures, canQuickTemper } from '../../playerRules';
@@ -43,7 +47,6 @@ import { buildTileMap, getTileElevationFt, nearestLegalAnchor, defaultAncestrySi
 import { addOrUpdateCondition } from './conditionState';
 import { findOpenTileNear } from './areaGeometry';
 import { advancedAlchemyConsumables } from '../../alchemistClass';
-import { applyOracularWarning } from '../integration/oracleActions';
 import { buildChronicleBoonCondition } from '../../../data/campaigns/starstone/chronicleBoon';
 
 export interface EncounterInitResult {
@@ -95,23 +98,7 @@ export function initializeEncounterWithExploration(
     (f) => f.effectType === 'remove_construct_resistance' && flagSet.has(f.flag)
   );
 
-  // Scout grants the party a +1 circumstance initiative bonus.
-  const mobileParty=party.filter(p=>!explicitlyDowned(p));
-  const scoutPc = mobileParty.find((p) => p.explorationActivity === 'Scout');
-  const hasPartyScout = Boolean(scoutPc);
-  const improvedScoutIds = new Set(mobileParty.filter(p=>p.explorationActivity==='Scout'&&hasImprovedScout(p)).map(p=>p.id));
-  if (scoutPc) {
-    explorationLogs.push({
-      actorName: scoutPc.name,
-      summary: improvedScoutIds.size ? 'Exploration · Scout (Eye of Ozem)' : 'Exploration · Scout (+1 Party Initiative)',
-      detail: improvedScoutIds.size ? 'Scouting grants +1 circumstance to initiative, or +2 to allies of an Eye of Ozem scout.' : `${scoutPc.name} scouts ahead, granting every Pathfinder ally a +1 circumstance bonus to Initiative.`,
-    });
-  }
-
-  // Find best expert ally for Follow the Expert (prefers Avoid Notice Stealth expert, else highest Perception)
-  const avoidNoticeExpert = [...mobileParty]
-    .filter((p) => p.explorationActivity === 'Avoid Notice' && (p.skills?.stealth?.profRank ?? 0) >= 4)
-    .sort((a, b) => (b.skills?.stealth?.modifier ?? 0) - (a.skills?.stealth?.modifier ?? 0))[0];
+  const {mobileParty,dedicationScouts,hasPartyScout,improvedScoutIds,avoidNoticeExpert}=encounterScoutFacts(party,explorationLogs);
 
   const avoidNoticeRolls: Array<{ combatantId: string; pcName: string; stealthTotal: number }> = [];
   const repeatSpellPartyBuffs: Array<{ name: 'Courageous' | 'Blessed'; casterName: string }> = [];
@@ -126,6 +113,7 @@ export function initializeEncounterWithExploration(
     const spawn=nearestLegalAnchor({...intended,size},encounter,tileMap,combatants);
     if(!spawn)throw new Error('No legal spawn space for '+pc.name);
     const downed=explicitlyDowned(pc),activity=downed?undefined:pc.explorationActivity;
+    const gladiator=encounter.hasSpectators===true&&!downed&&ownedArchetypeGrant({...pc,side:'pc'},'gladiator');
     let conditions: ConditionInstance[] = (pc.persistentConditions ?? []).filter(c=>c.sourceId!==INVENTORY_BULK_SOURCE).map(c=>({...c}));
     const burden=inventoryEncumbrance(pc);if(burden)conditions=addOrUpdateCondition(conditions,burden);
     if(downed)conditions=addOrUpdateCondition(addOrUpdateCondition(conditions,{name:'Unconscious'}),{name:'Prone'});
@@ -138,7 +126,7 @@ export function initializeEncounterWithExploration(
     }
 
     // Circumstance bonus to initiative (doesn't stack: Scout +1, flag +2, Follow the Expert +2)
-    let initCircBonus = [...improvedScoutIds].some(id=>id!==pc.id) ? 2 : hasPartyScout ? 1 : 0;
+    let initCircBonus = dedicationScouts.length||[...improvedScoutIds].some(id=>id!==pc.id) ? 2 : hasPartyScout ? 1 : 0;
     if (bonusInit) initCircBonus = Math.max(initCircBonus, 2);
 
     const armorCheck=nativeArmorCheckProfile(pc);
@@ -147,7 +135,9 @@ export function initializeEncounterWithExploration(
       initiativeStatistic=statistic;
       const die=d20();
       const cute=harmlesslyCuteInitiativeModifier({id:`comb-pc-${pc.id}`,sourceCharacterId:pc.id,side:'pc',playerAncestry:pc.ancestry,playerHeritage:pc.heritage,level:pc.level,feats:pc.feats},statistic);
-      const result=resolveInitiativeModifier(pc,base,[{source:'encounter:initiative',type:'circumstance',value:circ},...(cute?[cute]:[]),...(statistic==='stealth'?armorSkillCandidates(armorCheck,pc.attributes.str,'stealth'):[])],statistic);
+      const dose=statistic==='perception'?stagedEquipmentModifiers(conditions,'perception'):[];
+      const included=dose.length?(wornSkillStates.get(pc.id)?.included.perception??0):0;
+      const result=resolveInitiativeModifier(pc,base-included,[...dose,...(included?[{source:'worn:perception',type:'item' as const,value:included}]:[]),{source:'encounter:initiative',type:'circumstance',value:circ},...(cute?[cute]:[]),...(statistic==='stealth'?armorSkillCandidates(armorCheck,pc.attributes.str,'stealth'):[])],statistic);
       const total=die+result.total;
       const observation={characterId:pc.id,combatantId:`comb-pc-${pc.id}`,statistic,die,total,result};
       initiativeObservations.push(observation);
@@ -158,7 +148,10 @@ export function initializeEncounterWithExploration(
     let initBaseMod = pc.perception;
     let rolledInitTotal: number;
 
-    if(activity==='Deception Initiative (GM)'&&Number.isFinite(pc.skills?.deception?.modifier)){
+    if(activity==='Gladiator Performance Initiative'&&gladiator&&Number.isFinite(pc.skills?.performance?.modifier)){
+      rolledInitTotal=initiative(pc.skills.performance.modifier,initCircBonus,'performance');
+      explorationLogs.push({actorName:pc.name,summary:'Initiative · Gladiator Performance',detail:'Confirmed spectators allow Performance initiative.'});
+    }else if(activity==='Deception Initiative (GM)'&&Number.isFinite(pc.skills?.deception?.modifier)){
       rolledInitTotal=initiative(pc.skills.deception.modifier,initCircBonus,'deception');
       explorationLogs.push({actorName:pc.name,summary:'Initiative · Deception (GM-approved)',detail:'Roll Deception for initiative; no Avoid Notice benefits.'});
     } else if (activity === 'Avoid Notice') {
@@ -410,6 +403,12 @@ export function initializeEncounterWithExploration(
       size,
     });
 
+    if(gladiator){
+      const actor=combatants[combatants.length-1];
+      const next=grantCombatTemporaryHp(actor,actor.level,'feats:Dm0YMEvSY0qg0jA0:'+actor.id,actor.level>actor.tempHp,undefined,undefined,{kind:'turns',actorId:actor.id,boundary:'end',remaining:10});
+      combatants[combatants.length-1]=next;
+      if(next!==actor)explorationLogs.push({actorName:pc.name,summary:'Gladiator · Spectators',detail:'Gain '+actor.level+' temporary HP for 1 minute (10 rounds).'});
+    }
     if(downed){
       const actor=combatants[combatants.length-1];
       actor.defeated=actor.conditions.some(c=>c.name==='Dead'||c.name==='Dying'&&(c.value??0)>=deathThreshold(actor));
@@ -485,29 +484,13 @@ export function initializeEncounterWithExploration(
     }
   });
 
-  if (repeatSpellPartyBuffs.length > 0) {
-    combatants = combatants.map((c) => {
-      if (c.side !== 'pc') return c;
-      let nextConds = c.conditions;
-      for (const buff of repeatSpellPartyBuffs) {
-        nextConds = addOrUpdateCondition(nextConds, { name: buff.name, durationRounds: 1 });
-      }
-      return { ...c, conditions: nextConds };
-    });
-  }
+  combatants=applyRepeatSpellPartyBuffs(combatants,repeatSpellPartyBuffs);
 
   spawnEncounterEnemies(combatants, encounter, worldFlags, flagSet, tileMap, subtierTemplate, enemiesOffGuard, removeConstructRes,d20);
   combatants = restoreMonsterHunterRewards(combatants).map(reconcileMutagenWeapons);
   combatants = applyPostSpawnExploration(combatants, mobileParty, encounter, avoidNoticeRolls, explorationLogs,random);
 
-  // Oracular Warning: the oracle chose (at daily preparations) to warn allies whenever initiative is rolled.
-  for (const pc of party) {
-    if (!pc.daily?.oracularWarning) continue;
-    const warned = applyOracularWarning(combatants, `comb-pc-${pc.id}`);
-    if (!warned.ok) continue;
-    combatants = warned.state;
-    explorationLogs.push({ actorName: pc.name, summary: 'Oracular Warning (cursebound)', detail: warned.detail });
-  }
+  combatants=applyEncounterOracularWarning(combatants,party,explorationLogs);
 
   combatants=settleClassInitiative(finalizeEncounterInitiative(combatants),{encounter,tileMap},explorationLogs);
   return { combatants:refreshEidolonWeaponLinks(combatants), explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };

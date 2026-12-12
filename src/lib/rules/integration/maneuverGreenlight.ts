@@ -30,7 +30,7 @@ export function maneuverGreenlightIssues(actor:Combatant,ability:EnemyAbility,en
  if(!Number.isFinite(skill))return ['Maneuver Athletics unavailable'];
  const arena={...encounter,gridWidth:Math.max(12,encounter.gridWidth),gridHeight:Math.max(12,encounter.gridHeight),ambientLight:'bright',terrainTiles:[],terrainModifications:[]} as CombatEncounterData;
  const tileMap=new Map();
- const geometry={encounter:arena,tileMap,strike:{encounter:arena,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:a.id,defensiveWindows:true,outcomeWindows:true}} as GroundGeometry;
+ const geometry={encounter:arena,tileMap,strike:{encounter:arena,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:a.id,nowSeconds:600,defensiveWindows:true,outcomeWindows:true}} as GroundGeometry;
  const request=(id:string,target:string)=>knockdown?wolfKnockdownRequest(id,a.id,target):improved?improvedGrabRequest(id,a.id,target):monsterGrabRequest(id,a.id,target);
  const run=(s:CombatantSnapshot,r:ActionRequest,rng:RandomSource)=>dispatchCombatAction(s,r,s.revision,geometry,rng);
  const completed=(v:ReturnType<typeof run>)=>v.route.route==='resolver'&&v.route.result.status==='completed';

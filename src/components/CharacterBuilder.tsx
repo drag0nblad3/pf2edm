@@ -40,12 +40,12 @@ import { elementalEvolutionOptions } from '../lib/playerRules';
 import { CompendiumFeat, listCompendiumFeats, lookupCompendiumFeat } from '../lib/pf2eRulesCompendium';
 import { canonicalFeatName, checkFeatEligibility, contextFromCharacter, featKind } from '../lib/rulesFilter';
 import { auditClassFeatSlots, druidOrder, druidExploration, DRUID_ORDERS } from '../lib/classFeatSlots';
-import { ancestryTrainingPlan, resolveAncestrySkillChoices, hasNativeAncestryFeat, ancestryMagicFeats, generalTrainingOptions } from '../lib/ancestryFeatEffects';
+import { ancestryTrainingPlan, resolveAncestrySkillChoices, hasNativeAncestryFeat, ancestryMagicFeats, generalTrainingOptions, versatileFeatLanguages } from '../lib/ancestryFeatEffects';
 import { fixedHeritageSkills, replaceableHeritageSkills, heritageMagicSpec, heritageCantripOptions, resolveHeritageMagic } from '../lib/ancestryHeritageRules';
-import { auditAncestryFeatSlots, validAncestryBoosts, ancestryLanguagePlan } from '../lib/ancestryFeatSlots';
+import { auditAncestryFeatSlots, validAncestryBoosts, ancestryLanguagePlan, multilingualAllowance } from '../lib/ancestryFeatSlots';
 import { auditGeneralFeatSlots, generalSkillFeatIdentity } from '../lib/generalFeatSlots';
 import {assuranceSkill} from '../lib/rules/exploration/medicineFeats';
-import {additionalLoreChoice,skillTrainingChoice,loreAssuranceChoice,loreIdentity} from '../lib/rules/exploration/skillTrainingFeats';
+import {additionalLoreChoice,skillTrainingChoice,loreAssuranceChoice,loreIdentity,specialtyCraftingChoice} from '../lib/rules/exploration/skillTrainingFeats';
 
 const isArchetypeFeat = (f: CompendiumFeat) => f.t.includes('archetype');
 const isDedicationFeat = (f: CompendiumFeat) => f.t.includes('archetype') && /dedication$/i.test(f.n);
@@ -130,6 +130,7 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     return [sheet, dedications] as const;
   }, [draft]);
   const pcSpriteState = useBuilderPcSprite(livePreview);
+  const [skipSpriteArt,setSkipSpriteArt]=useState(false);
   const restrictedPick=resolveRestrictedSpellSelection(draft,restrictedSelection);
   const chosenDeity=restrictedPick?.kind==='font'?restrictedPick.deityId:undefined;
   const deityBenefits=chosenDeity?clericDeityBenefits(chosenDeity):undefined;
@@ -144,10 +145,10 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
       .map((f) => f.n)
       .sort();
   }, [dedicationPreview, builderCtx, draft.level]);
-  const generalAudit = useMemo(() => auditGeneralFeatSlots({...draft,trainedSkills:Array.from(new Set([...builderLockedSkills(draft),...draft.trainedSkills])),trainedLores:[selectedBackground.loreName],intelligence:liveMods.int},livePreview.feats.filter(f=>f.category==='Feature'||f.category==='Skill'&&!f.slot).map(f=>f.name)),[draft,livePreview,selectedBackground,liveMods]);
+  const generalAudit = useMemo(() => auditGeneralFeatSlots({...draft,trainedSkills:Array.from(new Set([...builderLockedSkills(draft),...draft.trainedSkills])),trainedLores:[selectedBackground.loreName],intelligence:liveMods.int},livePreview.feats.filter(f=>f.category==='Feature'||f.category==='Skill'&&(!f.slot||f.slot==='Background grant')).map(f=>f.name)),[draft,livePreview,selectedBackground,liveMods]);
   const ancestryAudit = useMemo(() => auditAncestryFeatSlots(draft,[...generalAudit.assigned.keys()].some(i=>canonicalFeatName(draft.selectedFeats[i])==='ancestral paragon')),[draft,generalAudit]);
   const slotAudit = useMemo(() => auditClassFeatSlots({...draft,selectedFeats:draft.selectedFeats.map((name,i)=>lookupCompendiumFeat(name)?.c==='ancestry'&&!ancestryAudit.assigned.has(i)?'':name)}), [draft,ancestryAudit]);
-  const languagePlan=ancestryLanguagePlan(draft.ancestryName,draft.heritageName,liveMods.int,draft.additionalLanguages);
+  const languagePlan=ancestryLanguagePlan(draft.ancestryName,draft.heritageName,liveMods.int,draft.additionalLanguages,{access:draft.languageAccess,multilingual:multilingualAllowance(livePreview.feats,livePreview.skills.society.profRank,draft.level),granted:[...versatileFeatLanguages(livePreview.feats,draft.heritageName),...(druidOrder(draft.className,draft.subclassName)?['Wildsong']:[]),...(dedicationPreview?.languages??[])]});
   const heritageMagic=heritageMagicSpec(draft.ancestryName,draft.heritageName);
   const heritageTradition=heritageMagic?.traditions.length===1?heritageMagic.traditions[0]:draft.heritageMagic?.tradition;
   const heritageCantrips=useMemo(()=>heritageTradition?heritageCantripOptions(heritageTradition):[],[heritageTradition]);
@@ -189,11 +190,13 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
       heritageSkillChoice: prev.heritageSkillChoice,
       naturalSkillChoices: prev.naturalSkillChoices,
       additionalLanguages: prev.additionalLanguages,
+      languageAccess:prev.languageAccess,
       useAlternateAncestryBoosts: prev.useAlternateAncestryBoosts,
       ancestryFreeBoosts: prev.ancestryFreeBoosts,
       physicalDescription: prev.physicalDescription,
       backgroundSummary: prev.backgroundSummary,
       personalHooks: prev.personalHooks,
+      companionSpriteChoices: prev.companionSpriteChoices,
     }));
   };
 
@@ -275,6 +278,12 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
       const lore=additionalLoreChoice(name);
       if(!lore)return 'Enter Additional Lore (specific field) using the custom feat field.';
       if(lore===loreIdentity(selectedBackground.loreName)||draft.selectedFeats.some(f=>additionalLoreChoice(f)===lore))return 'Choose a new Lore field.';
+    }
+    if(canonicalFeatName(name)==='specialty crafting'){
+      const specialty=specialtyCraftingChoice(name);
+      if(!specialty)return 'Choose a specialty in the Specialty Crafting selector.';
+      if((builderCtx.skills.crafting??0)<2)return 'Specialty Crafting requires trained Crafting.';
+      if(draft.selectedFeats.some(f=>canonicalFeatName(f)==='specialty crafting'))return 'Specialty Crafting already selected.';
     }
     if(canonicalFeatName(name)==='skill training'){
       const skill=skillTrainingChoice(name);
@@ -407,24 +416,26 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     }
     setFeatError(null);
     if(restrictedCreationPending)return;
+    if(!skipSpriteArt&&!pcSpriteState.bakedUrl){setFeatError('Character sprite is still loading or unavailable. Choose another sprite or use the default token before creating.');return;}
+    const creationDraft={...draft,pcSprite:skipSpriteArt?undefined:pcSpriteState.selection,portraitUrl:skipSpriteArt?undefined:pcSpriteState.bakedUrl};
     if(restrictedSelection){
       const pick=resolveRestrictedSpellSelection(draft,restrictedSelection);
       if(!pick||!onCreateRestricted){setFeatError('Restricted selection is stale or unavailable. Confirm it again.');setStep(4);return;}
-      const issue=onCreateRestricted(draft,pick);
+      const issue=onCreateRestricted(creationDraft,pick);
       if(issue)setFeatError(issue);
       return;
     }
     if(draft.reviewedGeneralChoices?.length){
-      const built=buildReviewedPilotCharacter(draft);
+      const built=buildReviewedPilotCharacter(creationDraft);
       if(!built.ok){setFeatError('Reviewed general feat acquisition failed: '+built.reason);return;}
-      onCreate(pcSpriteState.bakedUrl?{...built.sheet,portraitUrl:pcSpriteState.bakedUrl,pcSprite:pcSpriteState.selection}:built.sheet,built.approvals);
+      onCreate({...built.sheet,portraitUrl:creationDraft.portraitUrl,pcSprite:creationDraft.pcSprite},built.approvals);
       return;
     }
-    const baseSheet=buildCharacterSheetFromDraft(draft);
-    onCreate(pcSpriteState.bakedUrl?{...baseSheet,portraitUrl:pcSpriteState.bakedUrl,pcSprite:pcSpriteState.selection}:baseSheet);
+    const baseSheet=buildCharacterSheetFromDraft(creationDraft);
+    onCreate(baseSheet);
   };
 
-  return { pcSpriteState, onCreateRestricted, restrictedCreationPending, onCancel, freeArchetype, SPELL_PICK_ROWS, QUICK_GENERAL_FEATS, isArchetypeFeat, isDedicationFeat, FACTIONS, ATTRS, STEPS, step, setStep, draft, setDraft, restrictedSelection, setRestrictedSelection, faError, setFaError, showFeatBrowser, setShowFeatBrowser, showFaBrowser, setShowFaBrowser, spellBrowserRank, setSpellBrowserRank, selectedAncestry, selectedBackground, selectedClass, tradition, liveMods, livePreview, dedicationPreview, chosenDeity, deityBenefits, domainDeity, domainOptions, builderCtx, bonusSkillFeatOptions, generalAudit, ancestryAudit, slotAudit, languagePlan, heritageMagic, heritageTradition, heritageCantrips, activeAncestryMagic, generalTrainingActive, obsessionActive, trainingOptions, requiredAncestryFree, order, exploration, druidCompanionKind, companionKind, secondCompanion, bloodline, ancestrySkills, maxExtraTrainedSkills, lockedSkills, patron, basicLesson, extraTrainedCount, maxSpellRank, handleClassChange, handleAncestryChange, handleBackgroundChange, toggleInList, toggleSkill, featError, selectionIssue, toggleFeat, handleAddCustomFeat, faSlots, faFeats, archetypeAudit, handleAddFreeArchetypeFeat, handleRemoveFreeArchetypeFeat, handleFinish };
+  return { pcSpriteState, skipSpriteArt, setSkipSpriteArt, onCreateRestricted, restrictedCreationPending, onCancel, freeArchetype, SPELL_PICK_ROWS, QUICK_GENERAL_FEATS, isArchetypeFeat, isDedicationFeat, FACTIONS, ATTRS, STEPS, step, setStep, draft, setDraft, restrictedSelection, setRestrictedSelection, faError, setFaError, showFeatBrowser, setShowFeatBrowser, showFaBrowser, setShowFaBrowser, spellBrowserRank, setSpellBrowserRank, selectedAncestry, selectedBackground, selectedClass, tradition, liveMods, livePreview, dedicationPreview, chosenDeity, deityBenefits, domainDeity, domainOptions, builderCtx, bonusSkillFeatOptions, generalAudit, ancestryAudit, slotAudit, languagePlan, heritageMagic, heritageTradition, heritageCantrips, activeAncestryMagic, generalTrainingActive, obsessionActive, trainingOptions, requiredAncestryFree, order, exploration, druidCompanionKind, companionKind, secondCompanion, bloodline, ancestrySkills, maxExtraTrainedSkills, lockedSkills, patron, basicLesson, extraTrainedCount, maxSpellRank, handleClassChange, handleAncestryChange, handleBackgroundChange, toggleInList, toggleSkill, featError, selectionIssue, toggleFeat, handleAddCustomFeat, faSlots, faFeats, archetypeAudit, handleAddFreeArchetypeFeat, handleRemoveFreeArchetypeFeat, handleFinish };
 }
 
 export type CharacterBuilderViewContext = ReturnType<typeof useCharacterBuilderController>;

@@ -104,7 +104,22 @@ assert.equal(activeReviewedMutagens([{...grant,temporaryMutagenSkill:undefined}]
 assert.equal(timedConsumableGrant(serialized,undefined,target.id,prepared),undefined);
 const boardOwner:Combatant={...target,consumables:[silverItem],heldWeaponHands:{},heldItemHands:{dose:1},carriedItems:[{id:'dose',name:silverItem.name,hands:1,drawAllowed:true,consumableId:silverItem.id}],freeHands:1};
 const snapshot=initialCombatantSnapshot([boardOwner]),geometry={...defensiveGeometry.strike!,turnOwnerId:boardOwner.id,nowSeconds:120};
-const unavailable=routeNativeHealingConsumable(snapshot,'silver-gated',boardOwner.id,silverItem.id,geometry,{next:()=>{throw Error('Gated choice rolled');}},undefined,boardOwner.id,'diplomacy');
-assert.equal(unavailable.kind,'unsupported');
-assert.equal(snapshot.state[0].consumables?.[0].usedThisSession,0);
-assert.equal(snapshot.state[0].actionsRemaining,boardOwner.actionsRemaining);
+const noRoll={next:()=>{throw Error('Uncontested choice dose must not roll');}};
+for(const [sourceId,rule] of Object.entries(temporaryMutagenSkillRules).filter(([,r])=>r.phase==='activation')){
+ const item={...silverItem,equipmentSourceId:sourceId};
+ const owner={...boardOwner,consumables:[item]};
+ const initial=initialCombatantSnapshot([owner]);
+ const reject=routeNativeHealingConsumable(initial,'silver-invalid:'+sourceId,owner.id,item.id,geometry,noRoll,undefined,owner.id,'arcana');
+ assert.equal(reject.kind,'unsupported');
+ assert.equal(initial.state[0].consumables?.[0].usedThisSession,0);
+ const clockless=routeNativeHealingConsumable(initial,'silver-clock:'+sourceId,owner.id,item.id,{...geometry,nowSeconds:undefined},noRoll,undefined,owner.id,'diplomacy');
+ assert.equal(clockless.kind,'unsupported');
+ const paid=routeNativeHealingConsumable(initial,'silver-paid:'+sourceId,owner.id,item.id,geometry,noRoll,undefined,owner.id,'diplomacy');
+ if(paid.kind!=='native'||paid.result.status!=='completed')throw Error('Choice activation failed: '+sourceId);
+ const after=paid.result.snapshot.state[0];
+ assert.equal(after.actionsRemaining,owner.actionsRemaining-1);
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+ assert.equal(projectCombatTemporarySkill(after,'diplomacy')?.rank,0);
+ assert.equal(resolveCombatSkillCheck(after,'diplomacy').total,3+rule.value);
+ assert.equal(projectCombatTemporarySkill({...after,conditions:advanceElapsedConditions(after.conditions,120+rule.seconds)},'diplomacy'),undefined);
+}

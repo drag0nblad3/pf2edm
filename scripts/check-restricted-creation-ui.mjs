@@ -32,7 +32,7 @@ try{
   if(!await label.count())break;
   const m=(await label.textContent())?.match(/(\d+)\/(\d+)/);
   if(!m||m[1]===m[2])break;
-  await label.locator('..').locator('button').nth(i).click();
+  await page.locator('[data-builder-language][aria-pressed="false"]:enabled').first().click();
  }
  await page.getByRole('button',{name:'3. Skills & Feats',exact:true}).click();
  await completeFreeSkillChoices(page);

@@ -1,4 +1,5 @@
 import type { AttributeKey, CharacterSheet, ImportedFeat, WeaponAttack } from '../../../../types/pf2e';
+import {lookupCompendiumSpell} from '../../../../lib/pf2eRulesCompendium';
 import { ALL_SKILLS } from '../../../../lib/pf2eRules';
 import { classifyImportedFeat, resolveSpellEntry } from '../../../../lib/pf2eCompendium';
 import { rescaleCompanionToLevel } from '../../../../lib/pf2eCompanions';
@@ -16,7 +17,7 @@ type Profile = {
   trained: string; lores:string[]; feats: [ImportedFeat['category'],string,string?][]; gear:string[];
   strikes: Strike[]; languages:string[]; subclass?:string; key?:AttributeKey; vision?:CharacterSheet['vision'];
   speed?:number; shield?:CharacterSheet['shield']; spells?:[string[],string[],number]; focus?:[string[],number];
-  supplies?:[string,number][]; specials:string[]; keepCompanions?:boolean;
+  supplies?:[string,number][]; specials:string[]; keepCompanions?:boolean; sanctification?:CharacterSheet['sanctification'];
 };
 const bow = (atk:number):Strike => ['Shortbow','bow',atk,6,0,'piercing',['Deadly d10'],60,0];
 const crossbow = (atk:number):Strike => ['Crossbow','crossbow',atk,8,0,'piercing',[],120,1];
@@ -34,12 +35,12 @@ const profiles: Record<string,Profile> = {
     supplies:[['Minor Healing Potion',1]],languages:['Common','Goblin','Kelish'],specials:['Expert Martial Weapons'],
   },
   kyra: {
-    attr:[2,1,0,0,4,2], defenses:[16,16,7,3,4,9], heritage:'Versatile Human',background:'Acolyte',subclass:'Cloistered Cleric of Sarenrae',
+    attr:[2,1,0,0,4,2], defenses:[16,16,7,3,4,9], heritage:'Versatile Human',background:'Acolyte',subclass:'Cloistered Cleric',sanctification:'Holy',
     trained:'athletics diplomacy medicine performance religion',lores:['Scribing Lore'],
     feats:[['Ancestry','Haughty Obstinacy'],['Class','Domain Initiate','Fire'],['General','Armor Proficiency'],['Skill','Student of the Canon']],
     strikes:[['Scimitar','sword',5,6,2,'slashing',['Forceful','Sweep']],['Sling','sling',4,6,1,'bludgeoning',['Propulsive'],50,1]],
     gear:['Chain Shirt','Healer’s Toolkit','Wooden Religious Symbol','Scimitar','Sling','Sling Bullets (×10)'],
-    supplies:[['Minor Healing Potion',1]],languages:['Common','Kelish'],specials:['Remastered Divine Font (4× Heal)','Holy Sanctification'],
+    supplies:[['Minor Healing Potion',1]],languages:['Common','Kelish'],specials:['Remastered Divine Font (4× Heal)','Holy Sanctification','Deity: Sarenrae'],
     spells:[['Daze','Divine Lance','Guidance','Light','Stabilize'],['Bless','Sanctuary','Heal'],2],focus:[['Fire Ray'],1],
   },
   ezren: {
@@ -75,7 +76,7 @@ const profiles: Record<string,Profile> = {
     languages:['Common','Hallit'],specials:['Giant Instinct (+6 Rage Damage)','Titan Mauler'],
   },
   seelah: {
-    attr:[3,1,2,0,0,3],defenses:[20,17,3,7,4,5],heritage:'Skilled Human',background:'Street Urchin',
+    attr:[3,1,2,0,0,3],defenses:[20,17,3,7,4,5],heritage:'Skilled Human',background:'Street Urchin',sanctification:'Holy',
     trained:'athletics crafting diplomacy intimidation religion society stealth thievery',lores:['Absalom Lore'],
     feats:[['Ancestry','Natural Skill'],['Class','Nimble Reprisal'],['Feature','Shield Block'],['Skill','Pickpocket'],['Feature','Retributive Strike'],['Feature','Lay on Hands']],
     strikes:[['Longsword','sword',6,8,3,'slashing',['Holy','Versatile P']],['Shortbow','bow',4,6,0,'piercing',['Deadly d10','Holy'],60]],
@@ -126,7 +127,7 @@ const profiles: Record<string,Profile> = {
     languages:['Common','Draconic','Goblin','Jotun','Orcish','Osiriani'],specials:['Bomber Field (Selective Splash)','Darkvision','Fire Resistance 1'],
   },
   feiya: {
-    attr:[0,2,1,4,2,0],defenses:[15,15,5,4,5,7],heritage:'Versatile Human',background:'Cultist',subclass:'The Resentment',
+    attr:[0,2,1,4,2,0],defenses:[15,15,5,4,5,7],heritage:'Versatile Human',background:'Cultist',subclass:'The Resentment (Occult)',
     trained:'arcana crafting medicine nature occultism religion stealth survival thievery',lores:['Witch Cult Lore'],
     feats:[['Ancestry','Natural Ambition'],['Class','Cackle'],['Skill','Oddity Identification'],['Skill','Schooled in Secrets'],['Feature','Familiar']],
     strikes:[staff,dagger(5),crossbow(5)],gear:['Crossbow','Bolts (×10)','Dagger','Healer’s Toolkit','Staff'],supplies:[['Scroll of Pet Cache',1]],
@@ -134,12 +135,12 @@ const profiles: Record<string,Profile> = {
     spells:[['Detect Magic','Forbidding Ward','Light','Shield','Telekinetic Projectile'],['Enfeeble','Soothe'],2],focus:[['Cackle','Evil Eye','Phase Familiar'],2],keepCompanions:true,
   },
   talia: {
-    attr:[0,2,2,1,1,4],defenses:[21,15,4,7,5,6],heritage:'Versatile Human',background:'Emissary',
-    trained:'arcana deception diplomacy intimidation occultism society',lores:['Dragon Lore'],
-    feats:[['Ancestry','Haughty Obstinacy'],['General','Toughness'],['Skill','Intimidating Glare'],['Feature','Act Together']],
+    attr:[0,2,2,1,0,4],defenses:[21,15,3,7,5,5],heritage:'Versatile Human',background:'Emissary',
+    trained:'arcana deception diplomacy intimidation occultism society',lores:['Absalom Lore','Dragon Lore'],
+    feats:[['Ancestry','Haughty Obstinacy'],['General','Toughness'],['Skill','Multilingual'],['Feature','Act Together']],
     strikes:[['Sling','sling',5,6,0,'bludgeoning',['Propulsive'],50,1]],gear:['Explorer’s Clothing','Sling','Sling Bullets (×10)'],
-    languages:['Common','Draconic','Taldane'],specials:['Dragon Eidolon (Aurex)','Shared HP Pool','Act Together (Tandem)'],
-    spells:[['Boost Eidolon','Electric Arc','Shield','Detect Magic','Light','Telekinetic Projectile'],['Force Barrage','Breathe Fire'],1],focus:[['Reinforce Eidolon'],1],keepCompanions:true,
+    languages:['Common','Draconic','Dwarven','Elven','Goblin'],specials:['Dragon Eidolon (Aurex)','Shared HP Pool','Act Together (Tandem)'],
+    spells:[['Electric Arc','Shield','Detect Magic','Light','Telekinetic Projectile'],['Force Barrage','Breathe Fire'],1],focus:[['Evolution Surge','Boost Eidolon'],1],keepCompanions:true,
   },
 };
 function makeStrike(id:string,index:number,s:Strike):WeaponAttack {
@@ -192,12 +193,12 @@ export function levelOneIconic(original:CharacterSheet):CharacterSheet {
   const has=(name:string)=>p.feats.some(([,n])=>n===name);
   return {...original,level:1,xp:0,pendingLevelUp:false,attributes,maxHp,currentHp:maxHp,ac,perception,classDC:17,
     saves:{fortitude,reflex,will},skills,lores:p.lores.map(name=>({name,modifier:int+3,profRank:2})),heritage:p.heritage,background:p.background,
-    subclass:p.subclass??original.subclass,keyAbility:p.key??original.keyAbility,vision:p.vision??original.vision,speedFt:p.speed??25,
+    subclass:p.subclass??original.subclass,sanctification:p.sanctification,keyAbility:p.key??original.keyAbility,vision:p.vision??original.vision,speedFt:p.speed??25,
     weapons:p.strikes.map((s,i)=>makeStrike(original.id,i,s)),shield:p.shield,feats,specials:p.specials,
     equipment,equipmentSourceIds:undefined,specialSourceIds:retainedSpecialSourceIds(original,p.specials),inventory:undefined,consumables,languages:p.languages,
     wizardThesis: original.id==='iconic-ezren'?'Experimental Spellshaping':undefined,
     spellcasters,focusPointsMax:p.focus?.[1]??0,focusPointsCurrent:p.focus?.[1]??0,
-    focusSpells:(p.focus?.[0]??[]).map(n=>resolveSpellEntry(n,n==='Courageous Anthem'||n==='Evil Eye'?0:1,'focus',1,true)),
+    focusSpells:(p.focus?.[0]??[]).map(n=>resolveSpellEntry(n,lookupCompendiumSpell(n)?.t.includes('cantrip')?0:1,'focus',1,true)),
     hasReactiveStrike:has('Reactive Strike'),hasShieldBlock:has('Shield Block'),hasNimbleDodge:false,hasBattleMedicine:false,hasBravery:false,hasCatFall:has('Cat Fall'),
     companions:p.keepCompanions?original.companions?.map(c=>rescaleCompanionToLevel(c,1,maxHp,ac)):undefined,
   };

@@ -1,7 +1,11 @@
+import {CombatBoardConsumables} from './CombatBoardConsumables';
+import {energyBurstPlan,storedEnergyChoice} from '../lib/rules/integration/energyMutagenRules';
+import {energyProfile} from '../lib/rules/integration/energyMutagenProfiles';
 import { objectItemReview } from '../lib/compendium/reviewedObjectItems';
 import { heldObjectItem } from '../lib/rules/integration/transformedObjectItems';
 import {useState} from 'react';
-import {activationMutagenSkillOptions,storedMutagenChoice,temporaryMutagenSkillRules,temporaryMutagenActivationIssue} from '../lib/rules/integration/temporaryMutagenSkills';
+import {activationMutagenSkillOptions,storedMutagenChoice,temporaryMutagenSkillRules,prepareTemporaryMutagenGrant,effectiveCombatSkillRank} from '../lib/rules/integration/temporaryMutagenSkills';
+import {FinalSurgeControls} from './FinalSurgeControls';
 import {AnimistCircleActions} from './AnimistCircleActions';
 import {CommanderTacticActions} from './CommanderTacticActions';
 import {cleanPenaltyEligible,cleanPenaltyRequest} from '../lib/rules/integration/compiledPenaltyInteract';
@@ -34,9 +38,11 @@ import {createDiversionRequest,spokenDiversionEligible,distractingPerformanceReq
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewContext}) {
-  const { encounter,round,turnOwner,inspect, longPressProps, actionTab, activeCombatant, activeActionsRemaining, canPay, selectedTarget, handleSecretCombatCheck, handleTacticalSkill, handleUseConsumable, tacticalSkillInfos, storedCombatants, boardStrikeGeometry, dispatchEquipment, dispatchBoardTransaction,pilotSequence } = context;
+  const { encounter,round,turnOwner,inspect, longPressProps, actionTab, activeCombatant, activeActionsRemaining, canPay, selectedTarget, handleSecretCombatCheck, handleTacticalSkill, handleUseConsumable, tacticalSkillInfos, storedCombatants, boardStrikeGeometry, dispatchEquipment, dispatchBoardTransaction,pilotSequence,tryNativeAbility,inspectedTile } = context;
   const [mutagenSelections,setMutagenSelections]=useState<Record<string,string>>({});
   if(!activeCombatant)return null;
+  const energyBurst=actionTab==='tactics'&&boardStrikeGeometry().strike?.nowSeconds!==undefined?energyBurstPlan(activeCombatant,boardStrikeGeometry().strike!.nowSeconds!):undefined;
+  const energyAim=inspectedTile??(selectedTarget?{x:selectedTarget.x,y:selectedTarget.y}:undefined);
   const repairCost=quickRepairActionCost(activeCombatant);
   const repairTargets=repairCost&&actionTab==='tactics'?storedCombatants.filter(c=>combatRepairEligible(storedCombatants,activeCombatant.id,c.id,repairCost===1?REPAIR_LEGENDARY:REPAIR_MASTER,false,boardStrikeGeometry().strike)):[];
   const cleanTargets=actionTab==='tactics'?storedCombatants.filter(c=>(c.id===activeCombatant.id||c.id===selectedTarget?.id)&&cleanPenaltyEligible(storedCombatants,activeCombatant.id,c.id,boardStrikeGeometry().strike)):[];
@@ -49,6 +55,8 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                           <div className="space-y-2">
                             <CommanderTacticActions context={context}/>
                             <AnimistCircleActions context={context}/>
+                            <FinalSurgeControls context={context}/>
+                            {energyBurst&&<div className="rounded border border-[#62C38E]/40 p-2 text-xs space-y-1"><p className="font-semibold">Energy Mutagen Burst (2◆)</p><p>{energyBurst.dice}d6 {energyBurst.type} · 30 ft cone · basic Reflex DC {energyBurst.dc}. Ends the dose.</p><p>Select a direction on the board. Allies in the cone are affected.</p><button type="button" disabled={!energyAim||!canPay(activeCombatant,2)} className="w-full rounded border p-2 disabled:opacity-40" onClick={()=>{if(energyAim)tryNativeAbility({kind:'energy-mutagen',aim:{x:energyAim.x,y:energyAim.y}});}}>Release energy</button></div>}
                             <div className="grid grid-cols-2 gap-1.5">
                               {(
                                 [
@@ -150,7 +158,7 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                             {ownsBardFeat(activeCombatant,'Versatile Performance')&&<button type="button" disabled={activeActionsRemaining<1||selectedTarget?.side!=='enemy'||Boolean(selectedTarget&&activeCombatant.demoralizedTargetIds?.includes(selectedTarget.id))} onClick={()=>handleTacticalSkill('demoralize',undefined,false,true)} className="w-full px-2 py-1.5 min-h-[38px] rounded-lg border border-[#E5B85C]/40 text-xs text-[#E5B85C] disabled:opacity-40">Demoralize with Performance (1◆)</button>}
 
                             {(['athletics','acrobatics','deception','intimidation'] as const).map(skill=>{
-                              const total=assuranceResult(activeCombatant,skill,activeCombatant.level,activeCombatant.skillRanks?.[skill]??0);
+                              const total=assuranceResult(activeCombatant,skill,activeCombatant.level,effectiveCombatSkillRank(activeCombatant,skill)??0);
                               if(total===undefined)return null;
                               const held=hasCondition(activeCombatant,'Grabbed')||hasCondition(activeCombatant,'Restrained')||hasCondition(activeCombatant,'Immobilized');
                               const kinds=skill==='athletics'?(['trip','shove','reposition','grapple','disarm',...(held?['escape' as const]:[])] as const):skill==='acrobatics'?(held?['escape' as const]:[]):skill==='deception'?['feint' as const]:['demoralize' as const];
@@ -158,54 +166,11 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                             })}
 
                             {AID_ASSURANCE_SKILLS.map(skill=>{
-                              const total=assuranceResult(activeCombatant,skill,activeCombatant.level,activeCombatant.skillRanks?.[skill]??0);
+                              const total=assuranceResult(activeCombatant,skill,activeCombatant.level,effectiveCombatSkillRank(activeCombatant,skill)??0);
                               if(total===undefined)return null;
                               return <button key={'aid-assurance-'+skill} type="button" disabled={!canPay(activeCombatant,1)||cannotAct(activeCombatant)||hasCondition(activeCombatant,'Restrained')||!selectedTarget||selectedTarget.id===activeCombatant.id||selectedTarget.side!=='pc'||selectedTarget.defeated||hasCondition(selectedTarget,'Dying')} onClick={()=>handleTacticalSkill('aid',undefined,false,false,skill)} className="px-2 py-1.5 min-h-[34px] rounded border border-[#D4A24C]/45 text-xs text-[#E5B85C] disabled:opacity-40">Prepare Aid · {skill} Assurance {total}</button>;
                             })}
-                            {/* Consumables */}
-                            {activeCombatant.consumables && activeCombatant.consumables.some((i) => i.quantity > i.usedThisSession) && (
-                              <div className="space-y-1">
-                                <div className="text-[10px] font-semibold text-[#9CA3AF]">
-                                  Supplies &amp; Consumables (1◆ · hold to inspect)
-                                </div>
-                                {activeCombatant.consumables
-                                  .filter((i) => i.quantity > i.usedThisSession)
-                                  .map((item) => {
-                                    const healing=isNativeDrinkConsumable(item),objectItem=!!objectItemReview(item.equipmentSourceId),ready=healing?healingDoseReadiness(activeCombatant,item):objectItem?{held:!!heldObjectItem(activeCombatant,item.id),link:activeCombatant.carriedItems?.find(i=>i.consumableId===item.id)}:undefined;
-                                    const link=ready?.link,selection=link?{kind:'item' as const,itemId:link.id}:undefined;
-                                    const drawAllowed=!!selection&&canPay(activeCombatant,1)&&planEquipmentAction(storedCombatants,activeCombatant.id,'basic:draw',selection,boardStrikeGeometry()).route==='resolver';
-                                    const recipient=selectedTarget&&selectedTarget.side!=='enemy'?selectedTarget:activeCombatant;
-                                    const choiceRule=item.equipmentSourceId&&Object.hasOwn(temporaryMutagenSkillRules,item.equipmentSourceId)?temporaryMutagenSkillRules[item.equipmentSourceId]:undefined;
-                                    const selectionKey=activeCombatant.id+':'+item.id+':'+recipient.id;
-                                    const selectedSkill=mutagenSelections[selectionKey]??'';
-                                    const choiceOptions=choiceRule?.phase==='activation'?activationMutagenSkillOptions(item,recipient):[];
-                                    const availableRecipient=!recipient.defeated&&(!item.healFormula||!recipient.voidHealing)&&!hasCondition(recipient,'Sickened')&&(recipient.id===activeCombatant.id||withinCreatureReach(activeCombatant,recipient,5)&&!checkCreatureLine(activeCombatant,recipient,boardStrikeGeometry().tileMap,5,true).blocked);
-                                    return <div key={item.id} className="space-y-1">
-                                    {choiceRule?.phase==='creation'&&<div className="text-[11px] text-[#E5B85C]">Creation choice: {storedMutagenChoice(item)?.skill??'Unrecorded — unavailable'}</div>}
-                                    {choiceRule?.phase==='activation'&&<select aria-label={'Skill to lose for '+item.name} value={selectedSkill} onChange={e=>setMutagenSelections(prev=>({...prev,[selectionKey]:e.target.value}))} className="w-full rounded bg-[#11141B] text-xs p-2"><option value="">Choose a trained skill to lose</option>{choiceOptions.map(s=><option key={s.key} value={s.key}>{s.label}</option>)}</select>}
-                                    {choiceRule&&<div className="text-[11px] text-amber-300">{temporaryMutagenActivationIssue}</div>}
-                                    <button
-                                      key={item.id}
-                                      type="button"
-                                      {...longPressProps(() => buildConsumableInspect(item))}
-                                      disabled={!!choiceRule||activeActionsRemaining < 1||!!healing&&(!ready?.held||!availableRecipient)||objectItem&&!ready?.held}
-                                      onClick={() => handleUseConsumable(item.id,choiceRule?.phase==='activation'?selectedSkill:undefined)}
-                                      className="w-full px-2.5 py-1.5 min-h-[38px] rounded-lg bg-[#62C38E]/15 border border-[#62C38E]/35 text-xs text-[#62C38E] flex items-center justify-between gap-2 disabled:opacity-40 cursor-pointer"
-                                    >
-                                      <span className="inline-flex items-center gap-1.5 truncate">
-                                        <Heart className="w-3.5 h-3.5 shrink-0" />
-                                        <span className="truncate">{healing?(recipient.id===activeCombatant.id?'Drink ':'Administer ')+item.name:objectItem?'Activate '+item.name:item.name}</span>
-                                      </span>
-                                      <span className="font-mono shrink-0">×{item.quantity - item.usedThisSession}</span>
-                                    </button>
-                                    {(healing||objectItem)&&!choiceRule&&<div className="flex items-center justify-between gap-2 text-[11px] text-[#9CA3AF]">
-                                      <span>{ready?.held?(objectItem?'Ready · tap an adjacent square first':'Ready · '+recipient.name):link?(link.initialContainerId?'Packed':'Stowed')+' · draw one dose first':'No accessible carried dose'}{healing&&ready?.held&&!availableRecipient?' · invalid recipient':''}</span>
-                                      {link&&!ready?.held&&selection&&<button type="button" disabled={!drawAllowed} className="border border-white/15 rounded px-2 py-1 min-h-[32px] disabled:opacity-40" onClick={()=>dispatchEquipment(activeCombatant,'basic:draw',selection)}>Draw 1◆</button>}
-                                    </div>}
-                                    </div>;
-                                  })}
-                              </div>
-                            )}
+                            <CombatBoardConsumables context={context} mutagenSelections={mutagenSelections} setMutagenSelections={setMutagenSelections}/>
                           </div>
                         )}
 

@@ -157,6 +157,7 @@ export type ExplorationMarkerKind =
   | 'climax';
 
 export interface ExplorationInlineDialogueOption extends FlagGate {
+  checkAction?: ExplorationHotspot['checkAction'];
   timeMinutes?:number;
   id: string;
   choice?: StoryChoiceSpec;
@@ -313,7 +314,7 @@ export interface SqueezePassage {
 export interface ExplorationHotspot {
   timeMinutes?:number;
   /** Explicit native action context for a scene-specific check. Never inferred from prose. */
-  checkAction?: 'climb' | 'force-open-pry' | 'disable-a-device' | 'pick-a-lock' | 'make-impression' | 'make-impression-noble' | 'impersonate-simple' | 'impersonate-noble-simple' | 'gather-information' | 'request' | 'coerce' | 'lie' | 'sense-motive' | 'perform' | 'identify-magic' | 'identify-magic-item' | 'decipher-writing' | 'track' | 'track-settlement';
+  checkAction?: 'climb' | 'force-open-pry' | 'disable-a-device' | 'pick-a-lock' | 'make-impression' | 'make-impression-noble' | 'impersonate-simple' | 'impersonate-noble-simple' | 'gather-information' | 'request' | 'coerce' | 'lie' | 'sense-motive' | 'perform' | 'identify-magic' | 'identify-magic-item' | 'decipher-writing' | 'track' | 'track-settlement' | 'recall-knowledge-ancient-history';
   /** A deliberately authored Animal Empathy opportunity. Requests must be
    * very simple and the scene must establish that the animal will hear it. */
   animalEmpathy?: {action:'make-impression'|'simple-request';minutes:number};
@@ -462,6 +463,14 @@ export interface InfluenceScene extends NodeRestRules {
   nextNodeId: string;
 }
 
+/** Map-owned rope route for an abstract short climb. A larger drop needs
+ * the native spatial falling consequence, not only chase-point loss. */
+export interface ChaseRopeClimb {
+  requiredRopeFt: number;
+  maxDropFt: number;
+  anchor: {kind:'fixed'} | {kind:'thrown-hook';dc:number};
+}
+
 export interface ChaseObstacle {
   id: string;
   stageNumber: number;
@@ -475,6 +484,7 @@ export interface ChaseObstacle {
     dc: number;
     flavor: string;
     checkAction?: ExplorationHotspot['checkAction'];
+    ropeClimb?: ChaseRopeClimb;
   }>;
 }
 
