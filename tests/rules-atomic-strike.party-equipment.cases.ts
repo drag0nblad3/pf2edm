@@ -1,3 +1,6 @@
+import {ensureCharacterInventory} from '../src/lib/inventorySynthesis';
+import {FLINT_SOURCE} from '../src/lib/rules/integration/illumination';
+import {probeTorchIllumination} from '../src/lib/rules/integration/partyTorchGreenlight';
 import assert from 'node:assert/strict';
 import type {CombatEncounterData} from '../src/types/pf2e';
 import {probePartyWeapons} from '../src/lib/rules/integration/partyWeaponGreenlight';
@@ -37,6 +40,19 @@ console.log('Campaign Shortbow: Stow held items, Draw and Strike on a fresh turn
  console.log('Sling: native Strike, unload, refused dry Strike, Reload and reloaded Strike.');
 }
 
+// Torch: the expedition ignition, hand, emitter and one-hour expiry run for
+// every campaign bearer; without a reachable fire starter it is refused.
+{
+ const sheets=party(['iconic-valeros','iconic-merisiel','iconic-kyra','iconic-ezren'],1);
+ for(const actor of initializeCombatants(sheets,arena,[]).filter(c=>c.side==='pc')){
+  const pc=sheets.find(p=>p.id===actor.sourceCharacterId)!;
+  const torch=probeTorchIllumination(pc,sheets,actor);
+  assert.deepEqual(torch&&{verified:torch.activationVerified,issues:torch.issues},{verified:true,issues:[]},actor.name);
+  const noFlint=sheets.map(p=>({...p,inventory:ensureCharacterInventory(p).map(i=>i.equipmentSourceId===FLINT_SOURCE?{...i,carryState:'dropped' as const}:i)}));
+  assert.deepEqual(probeTorchIllumination(noFlint.find(p=>p.id===pc.id)!,noFlint,actor)?.issues,['probe:torch-ignition-unavailable']);
+ }
+}
+console.log('Torch: expedition ignition, held emitter and one-hour expiry for each campaign bearer.');
 // Passive feat probe: Cantrip Expansion raises Kyra's prepared cantrip
 // capacity by two over the same sheet without it, and all of them are castable.
 {
