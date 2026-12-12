@@ -114,7 +114,7 @@ export function heritageInnateCaster(ancestry:string,heritage:string,choice:Heri
 
 /** Ancestry identity is projected from the owning character at encounter
  * initialization. No creature's name, damage type or feat text implies it. */
-type HeritageActor=Pick<Combatant,'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'>&Partial<Pick<Combatant,'masterCombatantId'|'feats'|'versatileChoices'>>;
+type HeritageActor=Pick<Combatant,'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'>&Partial<Pick<Combatant,'masterCombatantId'|'feats'|'versatileChoices'|'level'>>;
 export function hasActorHeritage(actor:HeritageActor,ancestry:string,heritage:string):boolean{
  return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&!!actor.playerAncestry&&!!actor.playerHeritage&&
   (heritageMatches(actor.playerAncestry,actor.playerHeritage,{ancestry,heritage})||ancestryIdentity(ancestry)==='elf'&&elfAtavismHeritage(actor.playerHeritage,actor.feats??[],actor.versatileChoices)===heritage);
@@ -197,7 +197,12 @@ export function heritageManeuverDefense(actor:HeritageActor,action:string):Numer
  const applies=(['shove','trip','reposition'].includes(action)&&(hasActorHeritage(actor,'Dwarf','Rock Dwarf')||hasActorHeritage(actor,'Leshy','Root Leshy')))||
   (['shove','trip','reposition','disarm'].includes(action)&&hasActorHeritage(actor,'Tripkee','Stickytoe Tripkee'))||
   (['grapple','trip'].includes(action)&&(hasActorHeritage(actor,'Ghoran','Strong Oak')||hasActorHeritage(actor,'Nagaji','Sacred Nagaji')));
- return applies?[{source:'heritage:'+actor.playerHeritage,type:'circumstance',value:2}]:[];
+ const out:NumericModifier[]=applies?[{source:'heritage:'+actor.playerHeritage,type:'circumstance',value:2}]:[];
+ // Earthbond contributes to the maneuver DC only, never unrelated saves.
+ if((action==='shove'||action==='reposition')&&actor.side==='pc'&&!actor.masterCombatantId&&actor.sourceCharacterId&&actor.playerAncestry&&actor.playerHeritage&&matchesAncestryFeat(['dragonblood'],actor.playerAncestry,actor.playerHeritage)&&
+  (ownedFixedAncestrySource(actor.feats??[],actor.level??0,{feat:'Earthbond',sourceId:'feats:ED4CiawXGklyubnk'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=5)
+  out.push({source:'feats:ED4CiawXGklyubnk',type:'circumstance',value:2});
+ return out;
 }
 export function heritageForcedMovementDistance(actor:HeritageActor,distanceFt:number):number{
  return distanceFt>=10&&hasActorHeritage(actor,'Dwarf','Rock Dwarf')?distanceFt/2:distanceFt;
