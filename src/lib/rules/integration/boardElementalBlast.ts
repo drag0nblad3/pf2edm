@@ -1,3 +1,4 @@
+import {extractedImpulseDefense,extractedBlastDamageSource,reconcileExtractElement} from './kineticistExtractElement';
 import {availableBlastJunction,blastJunctionDie,settleBlastJunction} from './kineticistJunctions';
 import type {BlastElement} from '../../playerRules';
 import {knownKineticElements,blastElements,blastDamageDice,consumeGuidance,guidanceBonus} from '../../playerRules';
@@ -21,11 +22,11 @@ export function createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,can
     if(tryNativeBlast?.({element,damageType:type,mode,cost,channel:blastChoice.channel},target.id)){setBlastChoice(null);return;}
     const clock={encounterId:encounter.id,round},junction=availableBlastJunction(a,element,type,cost,clock);
     spendActions(a.id,cost,1);
-    setCombatants(prev=>prev.map(c=>c.id===a.id?settleBlastJunction({...c,kineticAuraActive:true,conditions:consumeGuidance(c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'))},junction,clock):c));setBlastChoice(null);
+    setCombatants(prev=>prev.map(c=>c.id===a.id?settleBlastJunction({...reconcileExtractElement(c),kineticAuraActive:true,conditions:consumeGuidance(c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'))},junction,clock):c));setBlastChoice(null);
     const visibility=getTargetVisibilityState(a,target,encounter,tileMap,lightSources,darknessZones);
     if(visibility.flatCheckDC&&rollD20()<visibility.flatCheckDC){pushLog({actorName:a.name,side:'pc',action:'Elemental Blast',detail:'Failed targeting flat check.'});return;}
     const nat=rollD20(),mod=impulseMod+computeMAP(a.attacksThisTurn,[])-statusPenalty(a,'attack-spell')+statusBonus(a,'attack')+guidanceBonus(a.conditions,statusBonus(a,'attack'))+(monsterHunterCandidates(a,'Monster Hunter',target.id)[0]?.value??0);
-    const ac=getEffectiveAC(target,a,combatants,tileMap,{ranged:mode==='ranged'}).ac,deg=evaluateDegreeOfSuccess(nat,nat+mod,ac);
+    const ac=getEffectiveAC(target,a,combatants,tileMap,{ranged:mode==='ranged',extraModifiers:extractedImpulseDefense(a,target)}).ac,deg=evaluateDegreeOfSuccess(nat,nat+mod,ac);
     setCombatants(prev=>prev.map(c=>c.id===a.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Hunter',target.id)}:c.id===target.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',a.id)}:c));
     const hit=deg==='success'||deg==='criticalSuccess';
     const blastDice=elementalBlastDice(a,blastDamageDice);
@@ -33,7 +34,7 @@ export function createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,can
     if(damage){
       const blastCol=vfxColorForDamageType(type);
       spawnVfx({kind:'damage_icons',fromX:a.x,fromY:a.y,toX:target.x,toY:target.y,color:blastCol.primary,secondaryColor:blastCol.secondary,damageType:type,affectedCells:cellsForCombatant(target),isCrit:deg==='criticalSuccess',diceCount:effectiveVfxDiceCount(blastDice,deg==='criticalSuccess')},deg==='criticalSuccess'?860:760);
-      applyDamageToCombatant(target.id,damage,type,deg==='criticalSuccess','Elemental Blast',{magical:true,attackerId:a.id,criticalAttack:deg==='criticalSuccess'});
+      applyDamageToCombatant(target.id,damage,type,deg==='criticalSuccess','Elemental Blast',{magical:true,attackerId:a.id,criticalAttack:deg==='criticalSuccess',damageSource:extractedBlastDamageSource(a,target,type)});
     }
     pushLog({actorName:a.name,side:'pc',action:'Elemental Blast ('+element+', '+mode+')',detail:degreeLabel(deg)+(damage?' — '+damage+' '+type:'')+(blastChoice.channel?' · Channel Elements activated.':''),degree:deg});
   };
