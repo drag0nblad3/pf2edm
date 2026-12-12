@@ -6,6 +6,9 @@ import {matchesAncestryFeat} from './ancestryFeatSlots';
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 type Root={feat:string;sourceId:string;trait:string;minimumLevel:number};
 const roots={
+ scorched:{feat:'Scorched on the Crackling Mountain',sourceId:'feats:Xdtwvy3RrrorHEzX',trait:'tanuki',minimumLevel:1},
+ athletic:{feat:'Athletic Might',sourceId:'feats:Wwr8VilSybQgVtin',trait:'orc',minimumLevel:5},
+ spelunker:{feat:'Spelunker',sourceId:'feats:6ZNSMR0lRSLwBJBe',trait:'shisk',minimumLevel:1},
  fire:{feat:'Fire Savvy',sourceId:'feats:W5hgaJvaCrTKfYbC',trait:'dwarf',minimumLevel:1},
  blast:{feat:'Blast Resistance',sourceId:'feats:3fLfHrJbMy2ayLMQ',trait:'dwarf',minimumLevel:5},
  brawn:{feat:'Practiced Brawn',sourceId:'feats:jABl7ROkV1tsX87g',trait:'centaur',minimumLevel:1},
@@ -21,9 +24,12 @@ function owns(actor:Owner,root:Root){
  matchesAncestryFeat([root.trait],actor.playerAncestry,actor.playerHeritage)&&(ownedFixedAncestrySource(actor.feats??[],actor.level??0,root,revision)?.level??0)>=root.minimumLevel;
 }
 const modifier=(root:Root,value:number):NumericModifier=>({source:root.sourceId,type:'circumstance',value});
-export function fireSavvyRecovery(actor:Owner,type:string):boolean{return type==='fire'&&owns(actor,roots.fire);}
+export function fireSavvyRecovery(actor:Owner,type:string):boolean{return type==='fire'&&(owns(actor,roots.fire)||owns(actor,roots.scorched));}
 export function practicedBrawn(actor:Owner,action:string|undefined):NumericModifier[]{
  return (action==='shove'||action==='force-open'||action==='force-open-pry')&&owns(actor,roots.brawn)?[modifier(roots.brawn,1)]:[];
+}
+export function ancestryClimbSwimUpgrade(actor:Owner,action:string):boolean{
+ return (action==='climb'||action==='swim')&&owns(actor,roots.athletic)||action==='climb'&&owns(actor,roots.spelunker);
 }
 export function practicedBrawnShove(actor:Owner):boolean{return owns(actor,roots.brawn);}
 export function shinyButtonEyes(actor:Owner,effectTraits?:readonly string[]):NumericModifier[]{
