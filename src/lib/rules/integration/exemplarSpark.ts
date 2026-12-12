@@ -99,12 +99,10 @@ export function exemplarEpithetTargets(state:readonly Combatant[],actor:Combatan
   const traits=['auditory','emotion','mental','linguistic'];
   const action={id:PROUD,traits};
   if(combatActionRestrictions(actor,action).length||actionDisruption(projectCombatConditions(actor),action))return [];
-  const lights=combatLightsForState(g.lightSources,state);
   return state.filter(t=>t.side==='enemy'&&!t.defeated&&creatureDistanceFt(actor,t)<=30&&!checkCreatureLine(actor,t,g.tileMap,30).blocked&&
    !t.conditions.some(c=>c.name==='Deafened'||c.name==='Unconscious')&&!t.traits?.some(v=>v.toLowerCase()==='mindless')&&
-   !t.immunities?.some(v=>traits.includes(v.trim().toLowerCase()))&&
-   !!actor.languages?.some(v=>t.languages?.some(w=>w.trim().toLowerCase()===v.trim().toLowerCase()))&&
-   getTargetVisibilityState(t,actor,g.encounter,g.tileMap,lights,g.darknessZones).state!=='hidden');
+   !explicitEffectTraitImmunities(t,traits).length&&
+   !!actor.languages?.some(v=>t.languages?.some(w=>w.trim().toLowerCase()===v.trim().toLowerCase())));
  }
  const lights=combatLightsForState(g.lightSources,state);
  const clock={encounterId:g.encounter.id,nowSeconds:g.nowSeconds};

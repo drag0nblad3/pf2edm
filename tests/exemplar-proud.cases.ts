@@ -11,7 +11,7 @@ const weapon:WeaponAttack={id:'sword',name:'Sword',group:'sword',attackBonus:7,d
 
 // The Proud uses the actual roll target for both signs of its status modifier.
 import {PROUD,PROUD_EFFECT} from '../src/lib/rules/imports/exemplarEpithet';
-import {targetScopedRollModifiers} from '../src/lib/rules/integration/combatConditionModifiers';
+import {targetScopedRollModifiers,proudCheckpointIssue,applyTargetScopedDamageModifiers} from '../src/lib/rules/integration/combatConditionModifiers';
 import {getEffectiveAttackBonus,resolveTargetedCombatSkillCheck} from '../src/lib/rules/combat/statistics';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
 {
@@ -38,7 +38,28 @@ import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
   assert.equal(planStrikeDamage(marked,target,weapon,result.state,2,false,false,false,undefined,()=>4).baseDmg-planStrikeDamage(foe,target,weapon,[next,foe,ally],2,false,false,false,undefined,()=>4).baseDmg,delta);
  }
  assert.deepEqual(targetScopedRollModifiers(marked,'attack'),[]);
+ assert.equal(proudCheckpointIssue(result.state,marked),undefined);
+ assert.equal(proudCheckpointIssue([{...next,feats:[]},marked,ally],marked),'Invalid Proud epithet effect');
+ assert.equal(proudCheckpointIssue(result.state,{...marked,side:'pc'}),'Invalid Proud epithet effect');
+ const packets=[{type:'fire',amount:8}];
+ assert.deepEqual(applyTargetScopedDamageModifiers(packets,marked,next.id),[{type:'fire',amount:9}]);
+ assert.deepEqual(applyTargetScopedDamageModifiers(packets,marked,ally.id),[{type:'fire',amount:7}]);
+ assert.deepEqual(applyTargetScopedDamageModifiers(packets,marked,next.id,2),packets);
+ assert.deepEqual(applyTargetScopedDamageModifiers(packets,marked,ally.id,2),[{type:'fire',amount:7}]);
+ assert.deepEqual(applyTargetScopedDamageModifiers([{type:'fire',amount:1}],marked,ally.id),[{type:'fire',amount:1}]);
+ const mixed=[...packets,{type:'cold',amount:2}];
+ assert.deepEqual(applyTargetScopedDamageModifiers(mixed,marked,next.id),mixed);
  const expired={...marked,sourceScopedEffects:advanceScopedEffects(marked.sourceScopedEffects??[],{kind:'turn',actorId:owner.id,boundary:'start'}).active};
  assert.deepEqual(targetScopedRollModifiers(expired,'attack',next.id),[]);
  assert.deepEqual(exemplarEpithetTargets([owner,{...foe,languages:['Draconic']}],owner,strike),[]);
+}
+
+// The Deft's skill training is acquired already; retain its real source floor.
+import {classSkillRankFloors} from '../src/lib/classSkillFloors';
+{
+ const draft=createRecommendedDraft('Exemplar',3);
+ const sheet=buildCharacterSheetFromDraft({...draft,taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='rootEpithet'?{...c,value:'The Deft'}:c)});
+ assert.equal(classSkillRankFloors('Exemplar',3,sheet.feats).thievery,2);
+ assert.ok(sheet.skills.thievery.profRank>=2);
+ assert.equal(classSkillRankFloors('Exemplar',3,[]).thievery,undefined);
 }
