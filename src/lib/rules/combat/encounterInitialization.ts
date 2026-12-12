@@ -125,7 +125,7 @@ export function initializeEncounterWithExploration(
       conditions.push({ name: 'Blessed', durationRounds: 3 });
     }
 
-    // Circumstance bonus to initiative (doesn't stack: Scout +1, flag +2, Follow the Expert +2)
+    // Non-stacking circumstance initiative bonus: Scout, flag, Follow the Expert.
     let initCircBonus = dedicationScouts.length||[...improvedScoutIds].some(id=>id!==pc.id) ? 2 : hasPartyScout ? 1 : 0;
     if (bonusInit) initCircBonus = Math.max(initCircBonus, 2);
 
