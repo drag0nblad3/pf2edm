@@ -57,7 +57,7 @@ export function groupedDamageProgram(review,sys,rank,check,requireThat,formulaPa
   });
   const before=b.before??[],link=b.persistentLifetime,after=b.after??[];
   requireThat(Array.isArray(before)&&(link?before.length===1&&before[0].primitive==='condition.apply'&&before[0].result==='condition-grant'&&before[0].input?.conditionId===link.conditionId&&before[0].input?.name===link.name&&link.kind==='prior-condition'&&persistent.length&&before[0].input?.duration&&!after.length:!before.length),'Invalid prior condition lifetime review');
-  requireThat(Array.isArray(after)&&after.every((leaf,i)=>reviewedAttackSpeed&&leaf.primitive==='effect.check-modifier'&&!link&&!persistent.length&&after.length===1&&leaf.input?.recipient==='recipient'&&leaf.input.selector==='all Speeds'&&leaf.input.type==='status'&&[-5,-10].includes(leaf.input.value)&&JSON.stringify(leaf.input.duration)===JSON.stringify({value:1,unit:'round'})||review.groupedTimedModifiers===true&&leaf.primitive==='effect.check-modifier'&&check.input.kind==='save'&&!link&&!persistent.length&&after.length===1&&leaf.input?.recipient==='recipient'&&leaf.input.selector==='all Speeds'&&leaf.input.type==='circumstance'&&[-5,-10].includes(leaf.input.value)&&JSON.stringify(leaf.input.duration)===JSON.stringify({boundary:'end',owner:'origin',turn:'next'})||leaf.primitive==='condition.apply'&&(leaf.using==='persistent-grant'&&leaf.input?.lifetimeBinding?.kind==='prior-persistent'&&persistent.some(p=>p.type===leaf.input.lifetimeBinding.damageType)||!leaf.using&&(leaf.input?.duration||review.manualConditionRemoval===true&&leaf.input?.duration===null&&leaf.input?.interactRecovery==='self'||['Frightened','Stunned','Prone','Sickened','Fatigued','Drained','Doomed'].includes(leaf.input?.name))||i>0&&leaf.using&&['effective-condition','prior-condition'].includes(leaf.input?.lifetimeBinding?.kind)&&!leaf.input.duration&&after.slice(0,i).some(parent=>parent.primitive==='condition.apply'&&parent.result===leaf.using&&parent.input?.recipient===leaf.input.recipient&&parent.input?.conditionId===leaf.input.lifetimeBinding.conditionId&&parent.input?.name===leaf.input.lifetimeBinding.name))),'Invalid grouped lifetime rider');
+  requireThat(Array.isArray(after)&&after.every((leaf,i)=>review.groupedForcedMovement===true&&check.input.kind==='attack'&&['success','criticalSuccess'].includes(d)&&after.length===1&&!link&&!persistent.length&&leaf.primitive==='movement.forced'&&leaf.input?.recipient==='recipient'&&leaf.input.direction==='away'&&leaf.input.feet===(d==='success'?5:10)&&sys.description.value.includes('knocked back '+leaf.input.feet+' feet')||reviewedAttackSpeed&&leaf.primitive==='effect.check-modifier'&&!link&&!persistent.length&&after.length===1&&leaf.input?.recipient==='recipient'&&leaf.input.selector==='all Speeds'&&leaf.input.type==='status'&&[-5,-10].includes(leaf.input.value)&&JSON.stringify(leaf.input.duration)===JSON.stringify({value:1,unit:'round'})||review.groupedTimedModifiers===true&&leaf.primitive==='effect.check-modifier'&&check.input.kind==='save'&&!link&&!persistent.length&&after.length===1&&leaf.input?.recipient==='recipient'&&leaf.input.selector==='all Speeds'&&leaf.input.type==='circumstance'&&[-5,-10].includes(leaf.input.value)&&JSON.stringify(leaf.input.duration)===JSON.stringify({boundary:'end',owner:'origin',turn:'next'})||leaf.primitive==='condition.apply'&&(leaf.using==='persistent-grant'&&leaf.input?.lifetimeBinding?.kind==='prior-persistent'&&persistent.some(p=>p.type===leaf.input.lifetimeBinding.damageType)||!leaf.using&&(leaf.input?.duration||review.manualConditionRemoval===true&&leaf.input?.duration===null&&leaf.input?.interactRecovery==='self'||['Frightened','Stunned','Prone','Sickened','Fatigued','Drained','Doomed'].includes(leaf.input?.name))||i>0&&leaf.using&&['effective-condition','prior-condition'].includes(leaf.input?.lifetimeBinding?.kind)&&!leaf.input.duration&&after.slice(0,i).some(parent=>parent.primitive==='condition.apply'&&parent.result===leaf.using&&parent.input?.recipient===leaf.input.recipient&&parent.input?.conditionId===leaf.input.lifetimeBinding.conditionId&&parent.input?.name===leaf.input.lifetimeBinding.name))),'Invalid grouped lifetime rider');
   if(zone&&!b.packets.length&&!persistent.length){requireThat(!before.length&&!after.length&&!link,'Unsupported terrain-only branch');table[d]=[zone];continue;}
   table[d]=[...(zone?[zone]:[]),...before,{primitive:'damage.combat-application',...(link?{using:'condition-grant'}:{}),...(after.some(leaf=>leaf.using)?{result:'persistent-grant'}:{}),input:{recipient:'recipient',packets:[...b.packets.map(id=>row(id)),...(b.packets.length?conditional:[])],multiplier:b.multiplier,rounding:'whole-roll',...(material?{materials:[material]}:{}),...(persistent.length?{persistent}:{}),...(link?{lifetimeBinding:link}:{})}},...after];
  }
@@ -132,66 +132,5 @@ export function armedCheckBonusProgramRow(s,review,{cantrip,focus,traits,cost,ra
  return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles};
 }
 
-/** Reviewed riders on an ordinary shared area save program. A rank-scaled
- * inline persistent rider (`@Damage[(@item.level)[type]]`) is carried by each
- * recipient's shared damage leaf on the reviewed degrees with the reviewed
- * multiplier; `living` wraps the save so only living recipients are affected. */
-export function areaRiders(review,sys,rank,requireThat,steps){
- const id=review.areaFlatPersistent;
- if(id!==undefined){
-  const p=sys.damage?.[id],h=sys.heightening,inc=h?.damage?.[id],integer=s=>typeof s==='string'&&/^[1-9][0-9]{0,3}$/.test(s);
-  requireThat(typeof id==='string'&&!review.persistentRider&&sys.defense?.save?.basic===true&&Object.keys(sys.damage??{}).length===2&&p?.category==='persistent'&&p.type==='bleed'&&p.kinds?.length===1&&p.kinds[0]==='damage'&&!p.applyMod&&!p.materials?.length&&integer(p.formula)&&integer(inc)&&Number.isSafeInteger(h.interval)&&h.interval>0,'Unsupported structured flat persistent area damage');
-  const amount=Number(p.formula)+Math.floor((rank-sys.level.value)/h.interval)*Number(inc);
-  const [roll,save,table]=steps,branches=Object.fromEntries(Object.entries(table.input.branches).map(([degree,leaves])=>[degree,leaves.map(leaf=>{
-   if(leaf.using!=='shared-amount')return leaf;
-   const value=Math.max(1,Math.floor(amount*leaf.input.multiplier));
-   return {...leaf,input:{...leaf.input,persistent:[{formula:String(value),type:p.type}]}};
-  })]));
-  return [roll,save,{...table,input:{...table.input,branches}}];
- }
- const fixed=review.fixedAreaPersistent;
- if(fixed){
-  const prose=String(sys.description.value);
-  requireThat(review.legacy===true&&fixed.type==='bleed'&&fixed.failure===1&&fixed.criticalFailure===2&&Object.keys(fixed).length===3&&sys.defense?.save?.basic===false&&prose.includes('1 persistent bleed')&&prose.includes('2 persistent bleed damage')&&Object.keys(sys.damage??{}).length===1,'Unsupported fixed area persistent rider');
-  const [amount,save,table]=steps,branches={...table.input.branches};
-  for(const degree of ['failure','criticalFailure'])branches[degree]=branches[degree].map(leaf=>leaf.using==='shared-amount'?{...leaf,input:{...leaf.input,persistent:[{formula:String(fixed[degree]),type:fixed.type}]}}:leaf);
-  return [amount,save,{...table,input:{...table.input,branches}}];
- }
- const rider=review.persistentRider;
- if(!rider)return steps;
- const text=String(sys.description?.value??'');
- const stepped=rider.base!==undefined||rider.interval!==undefined;
- const formula=stepped&&Number.isSafeInteger(rider.base)&&rider.base>0&&Number.isSafeInteger(rider.interval)&&rider.interval>0&&rider.interval===sys.heightening?.interval&&sys.level.value===1&&text.includes('@Damage[('+rider.base+'+floor((@item.rank -1)/'+rider.interval+'))[persistent,'+rider.type+']]')?rider.base+Math.floor((rank-sys.level.value)/rider.interval):undefined;
- requireThat(['bleed','fire','acid','cold','electricity','poison','void','mental'].includes(rider.type)&&(stepped?formula!==undefined:text.includes('@Damage[(@item.level)['+rider.type+']]'))&&
-  rider.degrees&&Object.keys(rider.degrees).every(d=>['failure','criticalFailure'].includes(d))&&Object.values(rider.degrees).every(m=>[1,2].includes(m))&&
-  (!rider.living||/\bto living creatures\b/.test(text)&&/\bEach living creature\b/.test(text)),'Unsupported area persistent rider');
- const [amount,save,table]=steps,branches={...table.input.branches};
- for(const [d,m] of Object.entries(rider.degrees))branches[d]=branches[d].map(leaf=>leaf.using==='shared-amount'?{...leaf,input:{...leaf.input,persistent:[{formula:String((stepped?formula:rank)*m),type:rider.type}]}}:leaf);
- const out=[save,{...table,input:{...table.input,branches}}];
- return rider.living?[amount,{primitive:'composition.branch',input:{when:{recipient:{trait:'living'}},then:out}}]:[amount,...out];
-}
-
-/** Exact reviewed fixed ground area: no recipient check or per-target fanout. */
-export function fixedGroundAreaRow(s,review,checkProgram,requireThat){
- const sys=s.system,traits=sys.traits.value,cantrip=traits.includes('cantrip'),focus=traits.includes('focus'),attack=traits.includes('attack'),baseRank=sys.level.value,cost=Number(sys.time.value),rangeFt=Number.parseInt(sys.range.value);
-   const a=sys.area,t=review.areaTerrain,minutes=/^([1-9][0-9]*) minute(?:s)?$/.exec(sys.duration?.value??''),rounds=minutes?Number(minutes[1])*10:0;
-   requireThat(review.target==='area'&&a?.type==='burst'&&!a.details&&Number.isSafeInteger(a.value)&&a.value>0&&rangeFt>0&&sys.range.value===rangeFt+' feet'&&sys.target.value===''&&[1,2,3].includes(cost)&&!attack&&!sys.defense&&!sys.duration.sustained&&rounds>0&&rounds<=600&&!sys.requirements&&!sys.counteraction&&!Object.keys(sys.damage??{}).length&&!sys.heightening&&!Object.keys(sys.overlays??{}).length&&!sys.rules.length&&t.difficult===true&&Object.keys(t).length===1,'Unsupported fixed ground terrain source');
-   const steps=[{primitive:'effect.terrain-zone',input:{anchor:'cast-area',difficult:true,duration:{value:rounds,unit:'round'}}}],profiles={};
-   for(let rank=baseRank;rank<=10;rank++){checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;}
-   return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,area:{type:a.type,value:a.value},areaTerrain:true};
-}
-/** Self-only fortune on the next attack roll this turn with temporary
- * immunity, from the published text and duration. */
-export function nextAttackFortuneProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram){
- const sys=s.system,text=(sys.description?.value??'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
- const immune=/temporarily immune to .{1,40}? for (\d+) minutes/.exec(text);
- requireThat(review.target==='self'&&review.nextAttackFortune===s.name&&!cantrip&&!focus&&traits.includes('fortune')&&sys.target.value===''&&sys.range.value===''&&!attack&&!sys.defense&&!sys.area&&!sys.requirements&&!Object.keys(sys.damage??{}).length&&cost===1&&
-  sys.duration?.value==='until the end of your turn'&&!sys.duration.sustained&&/The next time you make an attack roll before the end of your turn, roll it twice and use the better result/.test(text)&&immune&&!Object.keys(sys.overlays??{}).length&&!review.dependencies?.length,'Unsupported next-attack fortune source');
- const profiles={};
- for(let rank=baseRank;rank<=10;rank++){
-  const steps=[{primitive:'effect.next-attack-fortune',input:{recipient:'self',grant:review.nextAttackFortune,expires:'origin-turn-end',immunityRounds:Number(immune[1])*10}}];
-  checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
- }
- return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt:0,rangeText:'',cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles};
-}
+export {areaRiders,fixedGroundAreaRow,nextAttackFortuneProgramRow} from './primitive-spell-area-programs.mjs';
 export { weaponRuneProgramRow } from './primitive-spell-weapon-runes.mjs';

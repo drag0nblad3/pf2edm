@@ -4316,6 +4316,151 @@
         },
         "criticalSuccess": null
       }
+    },
+    {
+      "sourceId": "spells:Q56HLIHVKY6bC5W3",
+      "sourceFingerprint": "bf0b2873888b6d2bab3e34ccfcee131f28710dc33366b6b879a5ab53d13326f1",
+      "target": "area",
+      "legacy": true,
+      "areaConditionOnly": true,
+      "areaRecipients": "enemies",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+              "name": "Blinded",
+              "value": null,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+              "name": "Blinded",
+              "value": null,
+              "duration": {
+                "boundary": "start",
+                "owner": "recipient",
+                "turn": "next"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "boundary": "start",
+                "owner": "recipient",
+                "turn": "next"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:Y3G6Y6EDgCY0s3fq",
+      "sourceFingerprint": "9ad94f36d8533432da63e5a0e8891299bd2d195e101c34952067b74c7d475f06",
+      "target": "area",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "movement.forced",
+            "input": {
+              "recipient": "recipient",
+              "direction": "away",
+              "feet": 10
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "movement.forced",
+            "input": {
+              "recipient": "recipient",
+              "direction": "away",
+              "feet": 5
+            }
+          }
+        ],
+        "success": [],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "Unattended object damage and displacement are not implemented by the creature-target program."
+      ]
+    },
+    {
+      "sourceId": "spells:jfVCuOpzC6mUrf6f",
+      "sourceFingerprint": "f4d3018a3b4e45716941d9ce010e4c232dce02b39fda4faa3c15650daf86a870",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "groupedForcedMovement": true,
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1,
+          "after": [
+            {
+              "primitive": "movement.forced",
+              "input": {
+                "recipient": "recipient",
+                "direction": "away",
+                "feet": 5
+              }
+            }
+          ]
+        },
+        "criticalSuccess": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2,
+          "after": [
+            {
+              "primitive": "movement.forced",
+              "input": {
+                "recipient": "recipient",
+                "direction": "away",
+                "feet": 10
+              }
+            }
+          ]
+        }
+      },
+      "manualFollowups": [
+        "Unattended object targeting is not implemented by the creature-target program."
+      ]
     }
   ]
 }
