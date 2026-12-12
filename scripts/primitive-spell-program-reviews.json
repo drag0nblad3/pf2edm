@@ -3756,6 +3756,123 @@
         "failure": 1,
         "criticalFailure": 2
       }
+    },
+    {
+      "sourceId": "spells:W6QlRwQLPoBSw6PZ",
+      "sourceFingerprint": "a29b2f33e9ba6da08fe9f25224313b99e9b5c5b10bcbd135a35a2183d86a29f3",
+      "target": "enemy",
+      "legacy": true,
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "groupedTimedModifiers": true,
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1,
+          "after": [
+            {
+              "primitive": "effect.check-modifier",
+              "input": {
+                "recipient": "recipient",
+                "selector": "all Speeds",
+                "value": -5,
+                "type": "status",
+                "duration": {
+                  "value": 1,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
+        },
+        "criticalSuccess": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2,
+          "after": [
+            {
+              "primitive": "effect.check-modifier",
+              "input": {
+                "recipient": "recipient",
+                "selector": "all Speeds",
+                "value": -10,
+                "type": "status",
+                "duration": {
+                  "value": 1,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "sourceId": "spells:gYjPm7YwGtEa1oxh",
+      "sourceFingerprint": "7ea1566b2e733e320cde968edcc156f1e12db911b89ec7a743a566d25854d7ef",
+      "target": "enemy",
+      "legacy": true,
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "groupedTimedModifiers": true,
+      "dependencies": [
+        {
+          "id": "spell-effects:I4PsUAaYSUJ8pwKC",
+          "fingerprint": "840269a67566fc6600c5a68d6edbdaaffe4947bcbd424bafde8dcd284900e631"
+        }
+      ],
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2,
+          "after": [
+            {
+              "primitive": "effect.check-modifier",
+              "input": {
+                "recipient": "recipient",
+                "selector": "all Speeds",
+                "value": -10,
+                "type": "status",
+                "duration": {
+                  "value": 1,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   ]
 }

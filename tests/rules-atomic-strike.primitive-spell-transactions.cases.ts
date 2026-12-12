@@ -301,3 +301,30 @@ for(const [name,base,tradition] of [['Agonizing Despair',3,'occult'],['Acid Arro
   if(name==='Inkshot')assert.equal(after.conditions.find(c=>c.name==='Dazzled')?.durationRounds,10);
  }
 }
+
+ // Source-pinned cold attacks: independent degree branches and ordinary timed
+ // status modifier receipt, including effective-rank heightening for cantrips.
+ for(const [name,cantrip] of [['Snowball',false],['Ray of Frost',true]] as const){
+  for(const rank of [1,3]){
+   const spell=resolvePrimitiveSpell(name,cantrip?0:rank,'arcane',2*rank-1);
+   const caster={...spellHero,level:2*rank-1,heroPoints:0,spellcasters:[{...directCaster,tradition:'arcane' as const,attackBonus:10,slotsMax:cantrip?{}:{[rank]:1},slotsUsed:{},spells:[spell]}]};
+   const row=primitiveSpellData.records.find(r=>r.name===name)!;
+   const steps=(row.profiles as Record<string,unknown>)[String(rank)] as {input?:{branches?:Record<string,{primitive:string;input:{value?:number;packets?:{formula:string}[]}}[]>}}[];
+   assert.equal(steps[1].input?.branches?.criticalSuccess[1].input.value,-10);
+   assert.equal(steps[1].input?.branches?.success[1]?.input.value,cantrip?undefined:-5);
+   assert.equal(steps[1].input?.branches?.success[0].input.packets?.[0].formula,(2+(rank-1)*(cantrip?1:2))+'d4');
+   for(const [natural,penalty] of [[1,0],[10,cantrip?0:-5],[20,-10]] as const){
+    const target={...saveEnemy,ac:20,currentHp:300,maxHp:300,tempHp:0,conditions:[],resistances:[],weaknesses:[],immunities:[]};
+    const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+    assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly,name);
+    const request=compiledEffectSpellRequest('cold-speed:'+name+':'+rank+':'+natural,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},target.id);
+    assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed,name);
+    const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>(natural-.5)/20});
+    assert.equal(result.status,'completed',name+': '+JSON.stringify(result));
+    assert.equal(result.snapshot.state[0].actionsRemaining,1);
+    if(!cantrip)assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[rank],1);
+    assert.equal(result.snapshot.receipts.at(-1)?.changes.some(c=>c.type==='primitive.native-timed-modifier'),penalty!==0);
+    assert.equal(readPrimitiveModifiers(result.snapshot.state[1],'all-speeds',[]).some(m=>m.value===penalty&&m.applicable!==false),penalty!==0);
+   }
+  }
+ }
