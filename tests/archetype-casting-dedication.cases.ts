@@ -11,6 +11,36 @@ export function runCastingDedicationCases(base:CharacterSheet){
  const actor={...base,source:'builder' as const,attributes:{...base.attributes,int:2,wis:2,cha:2,str:2,dex:2},
   spellcasters:[],companions:[],skills:{...base.skills,arcana:{profRank:2 as const,modifier:6}}};
  const slots=advancementFeatSlots(actor.className,actor.level,true)!;
+ // Psychic's dedication grants a standard psi cantrip, not a unique
+ // surface cantrip or a Focus Point. Amp permission starts at level 6.
+ for(const kind of ['class','free-archetype'] as const){
+  const feat=lookupCompendiumFeat('Psychic Dedication')!;
+  const index=slots.findIndex(s=>s.kind===kind);
+  const options=advancementFeatCandidates(actor,index,[feat],true)[0]?.parameterChoices?.options??[];
+  assert.ok(options.length);
+  assert.ok(!options.some(o=>/Psi cantrip: (Forbidden Thought|Imaginary Weapon|Thermal Stasis)/.test(o)));
+  const option=options.find(o=>o.includes('Ability: cha')&&o.includes('Psi cantrip: Daze'));
+  assert.ok(option);
+  const result=acquireAdvancementFeat(actor,{slotIndex:index,sourceId:feat.sourceId!,extra:option},true);
+  assert.ok(result.ok,JSON.stringify(result));
+  const pc=result.character,sc=pc.spellcasters[0];
+  assert.equal(sc.ability,'cha');
+  assert.equal(sc.spells.length,1);
+  assert.equal(sc.spells[0].name,'Daze');
+  assert.equal(pc.focusPointsMax,actor.focusPointsMax);
+  assert.deepEqual(archetypeSpellChoices(sc,pc.feats,pc.level,{}),[]);
+  const casts=buildCastOptions({...pc,focusPointsCurrent:2});
+  assert.equal(casts.filter(o=>o.kind==='cantrip').length,1);
+  assert.ok(!casts.some(o=>o.psiAmp));
+  assert.ok(!advancementFeatCandidates({...actor,attributes:{...actor.attributes,cha:1}},index,[feat],true)[0]?.parameterChoices?.options.some(o=>o.includes('Ability: cha')));
+  const follow=lookupCompendiumFeat('Basic Psychic Spellcasting')!;
+  const advanced={...pc,level:4,spellcasters:[{...sc,attackBonus:sc.attackBonus+2,spellDC:sc.spellDC+2}]};
+  const nextIndex=advancementFeatSlots(pc.className,4,true)!.findIndex(s=>s.kind==='free-archetype');
+  const next=acquireAdvancementFeat(advanced,{slotIndex:nextIndex,sourceId:follow.sourceId!},true);
+  assert.ok(next.ok,JSON.stringify(next));
+  assert.equal(next.character.spellcasters[0].slotsMax[1],1);
+  assert.deepEqual(next.character.spellcasters[0].spells,sc.spells);
+ }
  for(const name of ['Wizard','Magus','Bard','Druid','Sorcerer','Cleric','Oracle','Witch']){
   const feat=lookupCompendiumFeat(name+' Dedication')!;
   for(const kind of ['class','free-archetype'] as const){
