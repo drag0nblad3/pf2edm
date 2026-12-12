@@ -1,0 +1,75 @@
+import type {Combatant,ConsumableItem} from '../../../types/pf2e';
+import {isReviewedAmountFormula} from './reviewedPrimitiveValues';
+import {hasReviewedHealingDoseEffectSource,healingDoseEffect,preventiveDoseEffect,isPreventiveDoseSource} from './timedConsumableEffects';
+import {lookupEquipment} from '../../equipmentCompendium';
+import {alchemistResearchField} from '../../alchemistClass';
+import {quickHealingDoseLink} from '../../combatCarriedItems';
+
+/** Migrate the existing ordinary one-action healing activation for self or an adjacent ally.
+ * Published activation and non-healing riders require separate source-bound mechanics. */
+export function isOrdinaryHealingConsumable(item:ConsumableItem|undefined):item is ConsumableItem & {healFormula:string}{
+ return !!item&&!isPreventiveDoseSource(item)&&(item.category==='potion'||item.category==='elixir')&&isReviewedAmountFormula(item.healFormula)&&
+  !item.damageFormula&&!item.damageType&&!item.autoHit&&!item.splashDamage&&!item.persistentDamage&&!item.appliesConditionToTarget&&
+  !item.appliesConditionToSelf&&!item.partyBuffCondition&&!item.removesConditions?.length&&!item.riderManual&&(!hasReviewedHealingDoseEffectSource(item)||!!healingDoseEffect(item));
+}
+/** The same owned drink transaction can apply an effect without healing HP. */
+export function isNativeDrinkConsumable(item:ConsumableItem|undefined):boolean{
+ return isOrdinaryHealingConsumable(item)||!!item&&!!preventiveDoseEffect(item)&&
+  !item.damageFormula&&!item.damageType&&!item.autoHit&&!item.splashDamage&&!item.persistentDamage&&!item.appliesConditionToTarget&&
+  !item.appliesConditionToSelf&&!item.partyBuffCondition&&!item.removesConditions?.length&&!item.riderManual;
+}
+/** Infused healing elixir provenance is installed by native alchemy, not
+ * guessed from the name of the drinker or an imported infusion flag. */
+export function chirurgeonDiscoveryTempHp(state:readonly Combatant[],item:ConsumableItem):number{
+ if(!item.infused||item.category!=='elixir'||!item.alchemicalCreatorId||!item.equipmentSourceId)return 0;
+ const source=lookupEquipment(item.equipmentSourceId);
+ if(!source||source.type!=='consumable'||!['alchemical','elixir','healing'].every(t=>source.t.includes(t))||source.n!==item.name)return 0;
+ const owners=state.filter(c=>c.side==='pc'&&c.sourceCharacterId===item.alchemicalCreatorId&&!c.masterCombatantId);
+ if(owners.length!==1)return 0;
+ const owner=owners[0];
+ if(owner.className!=='Alchemist'||owner.level<5||alchemistResearchField(owner.playerSubclass)!=='Chirurgeon'||
+  !owner.feats?.some(f=>f.category==='Feature'&&f.level===5&&f.publishedFeatSourceId==='class-features:qC0Iz6SlG2i9gv6g'&&f.name==='Field Discovery (Chirurgeon)'))return 0;
+ const value=owner.playerAttributes?.int;
+ return Number.isSafeInteger(value)?Math.max(0,value!):0;
+}
+/** Shared physical-readiness check for board controls and the native resolver. */
+export function healingDoseReadiness(actor:Combatant,item:ConsumableItem):{held:boolean;link?:NonNullable<Combatant['carriedItems']>[number]}{
+ const links=actor.carriedItems?.filter(i=>i.consumableId===item.id)??[];
+ const link=links.length===1?links[0]:undefined;
+ return {link,held:!!link&&(item.quickAlchemyExpiry?JSON.stringify(quickHealingDoseLink(item))===JSON.stringify(link):!item.infused||link.preparedDoseQuantity===item.quantity&&link.name===item.name)&&actor.heldItemHands?.[link.id]===link.hands&&(!link.initialContainerId||!!actor.unpackedItemIds?.includes(link.id))};
+}
+/** Published healing payload of the owned dose's exact source, if any. */
+function publishedHealing(item:ConsumableItem){
+ const source=item.equipmentSourceId?lookupEquipment(item.equipmentSourceId):undefined;
+ const damage=source?.type==='consumable'?(source.stats as {damage?:{formula?:unknown;kind?:unknown}}).damage:undefined;
+ return source&&damage?.kind==='healing'&&typeof damage.formula==='string'?{source,formula:damage.formula}:undefined;
+}
+const sameFormula=(a:string,b:string)=>a.replace(/\s/g,'')===b.replace(/\s/g,'');
+/** The authored heal amount may never disagree with the published source it
+ * names; the native transaction refuses such a dose rather than heal off-book. */
+function contradictsPublishedHealing(item:ConsumableItem){
+ const published=item.healFormula?publishedHealing(item):undefined;
+ return !!published&&!sameFormula(published.formula,item.healFormula!);
+}
+/** The native drink transaction is bound to the published activation when the
+ * exact source is a one-use, one-action manipulate healing consumable of the
+ * same category whose healing formula is the one rolled, and whose only other
+ * linked mechanic (if any) is a reviewed timed dose effect that the same
+ * transaction grants. */
+export function publishedHealingActivationBound(item:ConsumableItem|undefined):boolean{
+ if(!item||!isOrdinaryHealingConsumable(item))return false;
+ const published=publishedHealing(item);
+ if(!published||!sameFormula(published.formula,item.healFormula))return false;
+ const {source}=published,uses=(source.stats as {uses?:{max?:unknown}}).uses;
+ if(source.category!==item.category||uses?.max!==1||!source.t.includes('healing')||!source.t.includes('consumable'))return false;
+ if(!/^Activate (?:A|◆|1) \(manipulate\)\n/.test(source.d))return false;
+ const links=source.d.match(/@(?:UUID|Check|Template)\[[^\]]*\]/g)??[];
+ const damages=source.d.match(/@Damage\[[^\]]*\]/g)??[];
+ return damages.length===1&&(!links.length||links.length===1&&/^@UUID\[Compendium\.pf2e\.equipment-effects\./.test(links[0])&&!!healingDoseEffect(item));
+}
+export function itemFor(actor:Combatant,itemId:string){
+ const items=(actor.consumables??[]).filter(i=>i.id===itemId);
+ const item=items.length===1?items[0]:undefined;
+ return item&&isNativeDrinkConsumable(item)&&!contradictsPublishedHealing(item)&&Number.isSafeInteger(item.quantity)&&Number.isSafeInteger(item.usedThisSession)&&
+  item.usedThisSession>=0&&item.quantity>item.usedThisSession?item:undefined;
+}

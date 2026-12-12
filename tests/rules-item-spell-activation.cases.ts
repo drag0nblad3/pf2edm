@@ -8,6 +8,7 @@ import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombat
 import {compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
 import {carriedIlluminationLights} from '../src/lib/rules/integration/illumination';
 import {effectiveSpellRank} from '../src/lib/rules/integration/spellChecks';
+import type {StrikeGeometry} from '../src/lib/rules/integration/atomicStrike';
 import {PUBLISHED_WAYFINDER_ID} from '../src/lib/compendium/authoredEquipmentIdentity';
 
 // Wayfinder (GM Core): Activate—Light ◆ (concentrate); the wayfinder is
@@ -30,7 +31,7 @@ assert.equal(option.spell.name,'Light');assert.equal(option.spell.actions,1);
 // The activation fixes the rank; it does not heighten with the bearer.
 assert.equal(effectiveSpellRank(option.spell,1),1);assert.equal(effectiveSpellRank(option.spell,9),1);
 const ally={...actor,id:'wayfinder-ally',name:'Ally',x:1,y:0,sourceCharacterId:undefined,carriedItems:[],spellcasters:[]} as Combatant;
-const g={encounter:arena,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id} as never;
+const g:StrikeGeometry={encounter:arena,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
 const snapshot=initialCombatantSnapshot([actor,ally]);
 const selection={actorId:actor.id,optionKey:option.key,rank:1,actionCost:1 as const};
 // Only the bearer is targeted, never another creature.
@@ -72,7 +73,7 @@ import {primitiveSpellRow} from '../src/lib/rules/integration/primitiveSpellProf
  assert.equal(primitiveSpellRow({...option.spell,itemActivation:{...option.spell.itemActivation!,rank:1}},wearer,1),undefined);
  const ally={...wearer,id:'pendant-ally',name:'Ally',x:1,y:0,sourceCharacterId:undefined,carriedItems:[],spellcasters:[],conditions:[]} as Combatant;
  const foe={...ally,id:'pendant-foe',side:'enemy' as const,x:2};
- const geometry={...g,turnOwnerId:wearer.id};
+ const geometry:StrikeGeometry={...g,encounter:{...g.encounter,ambientLight:'bright'},turnOwnerId:wearer.id};
  const snapshot=initialCombatantSnapshot([wearer,ally,foe]);
  const select={actorId:wearer.id,optionKey:option.key,rank:option.defaultRank!,actionCost:1 as const};
  assert.equal(previewCompiledEffectSpell(snapshot,compiledEffectSpellRequest('pendant:foe',select,foe.id),geometry).allowed,false);
