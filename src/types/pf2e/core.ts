@@ -41,6 +41,7 @@ export type ExplorationActivity =
   | 'Scout'
   | 'Avoid Notice'
   | 'Deception Initiative (GM)'
+  | 'Solo Dancer Initiative'
   | 'Gladiator Performance Initiative'
   | 'Detect Magic'
   | 'Investigate'
