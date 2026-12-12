@@ -1,3 +1,4 @@
+import {classFeatRecallModifiers} from './classFeatPassives';
 import {archetypeCheckModifiers,ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {combatTemporaryLores,projectCombatTemporarySkill} from '../integration/temporaryMutagenSkills';
 import {timedConsumableSkillModifiers,timedConsumableRecallDegreeAdjustments} from '../integration/timedConsumableEffects';
@@ -146,7 +147,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
       ? target.recallKnowledgeSkills
       : ['arcana', 'society'];
 
-  const subjectModifiers=archetypeCheckModifiers(actor,'recall-knowledge',{target:target.traits});
+  const subjectModifiers=[...archetypeCheckModifiers(actor,'recall-knowledge',{target:target.traits}),...classFeatRecallModifiers(actor,target.traits)];
   const tomeBonus=heldImplementBonus(actor,'tome');
   const lanternBonus=state.some(c=>c.side===actor.side&&lanternActive(c)&&creatureDistanceFt(c,actor)<=20&&creatureDistanceFt(c,target)<=20)?1:0;
   for (const sk of coreSkills) {

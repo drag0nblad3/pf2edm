@@ -1,3 +1,4 @@
+import {earthJunctionAC} from '../integration/kineticistJunctions';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {stagedEquipmentArmorClass} from '../integration/stagedEquipmentModifiers';
 import {timedConsumableBombCoverReduction} from '../integration/timedConsumableEffects';
@@ -38,7 +39,7 @@ export function getEffectiveAC(
     ...owned.candidates,
     ...constructSpellDefense(target,opts?.spell===true),...innovationArmorSpellDefense(target,opts?.spell===true),
     ...scopedClassModifiers(target,'ac',{ranged:opts?.area?undefined:opts?.ranged,originTraits:attacker?.traits}),
-    ...livingFortificationAC(target),
+    ...livingFortificationAC(target),...earthJunctionAC(target),
     ...monsterOriginDefenseModifiers(target,'ac',opts?.trapAttack===true?[...(attacker?.traits??[]),'trap']:attacker?.traits,opts?.trapAttack===true?['trap']:undefined),
     ...combatConditionCandidates(target,'ac',undefined,attacker?.id).filter(m=>m.source!=='off-guard'),
     ...liveCompiledModifiers(target,'ac',undefined,opts?.effectClock),

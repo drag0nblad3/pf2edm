@@ -1,3 +1,4 @@
+import {availableBlastJunction,blastJunctionDie,settleBlastJunction} from './kineticistJunctions';
 import type {BlastElement} from '../../playerRules';
 import {knownKineticElements,blastElements,blastDamageDice,consumeGuidance,guidanceBonus} from '../../playerRules';
 import {cannotAct,hasCondition,getPf2eDistanceFt3D,checkLineAndCover,getTargetVisibilityState,statusPenalty,statusBonus,getEffectiveAC} from '../../combatEngine';
@@ -8,7 +9,7 @@ import {vfxColorForDamageType} from '../../../components/CombatVfxLayer';
 import {cellsForCombatant,effectiveVfxDiceCount} from '../combat/attackVfx';
 import type {BoardClassContext} from './boardClassActions';
 /** Compatibility only for a native preflight rejection. */
-export function createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,canPay,combatants,tileMap,setAdjNote,setShowAdjudicate,spendActions,setCombatants,setBlastChoice,encounter,lightSources,darknessZones,applyDamageToCombatant,pushLog,spawnVfx}:Pick<BoardClassContext,'activeCombatant'|'blastChoice'|'tryNativeBlast'|'canPay'|'combatants'|'tileMap'|'setAdjNote'|'setShowAdjudicate'|'spendActions'|'setCombatants'|'setBlastChoice'|'encounter'|'lightSources'|'darknessZones'|'applyDamageToCombatant'|'pushLog'|'spawnVfx'>){
+export function createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,canPay,combatants,tileMap,setAdjNote,setShowAdjudicate,spendActions,setCombatants,setBlastChoice,encounter,lightSources,darknessZones,applyDamageToCombatant,pushLog,spawnVfx,round}:Pick<BoardClassContext,'activeCombatant'|'blastChoice'|'tryNativeBlast'|'canPay'|'combatants'|'tileMap'|'setAdjNote'|'setShowAdjudicate'|'spendActions'|'setCombatants'|'setBlastChoice'|'encounter'|'lightSources'|'darknessZones'|'applyDamageToCombatant'|'pushLog'|'spawnVfx'|'round'>){
   const castElementalBlast=(element:BlastElement,type:string,mode:'melee'|'ranged',cost:1|2)=>{
     if(!activeCombatant||blastChoice?.actorId!==activeCombatant.id||activeCombatant.finisherUsed||cannotAct(activeCombatant)||hasCondition(activeCombatant,'Restrained')||activeCombatant.freeHands===0||!canPay(activeCombatant,cost))return;
     const a=activeCombatant,target=combatants.find(c=>c.id===blastChoice.targetId&&!c.defeated),profile=blastElements[element];
@@ -18,8 +19,9 @@ export function createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,can
     const impulseMod=impulseAttackModifier(a);
     if(impulseMod===undefined){setAdjNote('Kineticist class DC is missing. Check the imported build.');setShowAdjudicate(true);return;}
     if(tryNativeBlast?.({element,damageType:type,mode,cost,channel:blastChoice.channel},target.id)){setBlastChoice(null);return;}
+    const clock={encounterId:encounter.id,round},junction=availableBlastJunction(a,element,type,cost,clock);
     spendActions(a.id,cost,1);
-    setCombatants(prev=>prev.map(c=>c.id===a.id?{...c,kineticAuraActive:true,conditions:consumeGuidance(c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'))}:c));setBlastChoice(null);
+    setCombatants(prev=>prev.map(c=>c.id===a.id?settleBlastJunction({...c,kineticAuraActive:true,conditions:consumeGuidance(c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'))},junction,clock):c));setBlastChoice(null);
     const visibility=getTargetVisibilityState(a,target,encounter,tileMap,lightSources,darknessZones);
     if(visibility.flatCheckDC&&rollD20()<visibility.flatCheckDC){pushLog({actorName:a.name,side:'pc',action:'Elemental Blast',detail:'Failed targeting flat check.'});return;}
     const nat=rollD20(),mod=impulseMod+computeMAP(a.attacksThisTurn,[])-statusPenalty(a,'attack-spell')+statusBonus(a,'attack')+guidanceBonus(a.conditions,statusBonus(a,'attack'))+(monsterHunterCandidates(a,'Monster Hunter',target.id)[0]?.value??0);
@@ -27,7 +29,7 @@ export function createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,can
     setCombatants(prev=>prev.map(c=>c.id===a.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Hunter',target.id)}:c.id===target.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',a.id)}:c));
     const hit=deg==='success'||deg==='criticalSuccess';
     const blastDice=elementalBlastDice(a,blastDamageDice);
-    const damage=hit?Math.max(1,rollFormula(blastDice+'d'+profile.die).total+(mode==='melee'?(a.playerAttributes?.str??0):0)+Math.max(statusBonus(a,'damage'),cost===2?(a.conMod??0):0))*(deg==='criticalSuccess'?2:1):0;
+    const damage=hit?Math.max(1,rollFormula(blastDice+'d'+blastJunctionDie(profile.die,junction)).total+(mode==='melee'?(a.playerAttributes?.str??0):0)+Math.max(statusBonus(a,'damage'),cost===2?(a.conMod??0):0))*(deg==='criticalSuccess'?2:1):0;
     if(damage){
       const blastCol=vfxColorForDamageType(type);
       spawnVfx({kind:'damage_icons',fromX:a.x,fromY:a.y,toX:target.x,toY:target.y,color:blastCol.primary,secondaryColor:blastCol.secondary,damageType:type,affectedCells:cellsForCombatant(target),isCrit:deg==='criticalSuccess',diceCount:effectiveVfxDiceCount(blastDice,deg==='criticalSuccess')},deg==='criticalSuccess'?860:760);

@@ -188,3 +188,19 @@ assert.equal(projectOwnedAncestryVision('Human','Undine',[aquaticEye],1,'normal'
 assert.equal(projectOwnedAncestryVision('Human','Undine',[aquaticEye],5,'low-light'),'low-light');
 assert.equal(projectOwnedAncestryVision('Human','Undine',[aquaticEye,{...aquaticEye,id:aquaticEye.id+'-second',slot:'Ancestry Feat 5',level:5}],5,'low-light'),'darkvision');
 assert.equal(projectOwnedAncestryVision('Human','Undine',[aquaticEye,aquaticEye],5,'low-light'),'low-light');
+
+import {fixedAncestryWeaponCritical as followupCritical} from '../src/lib/ancestryWeaponFamiliarity';
+import {lookupEquipmentByName} from '../src/lib/equipmentCompendium';
+import type {WeaponAttack} from '../src/types/pf2e';
+for(const [name,parent,weaponName] of [["Azarketi Weapon Aptitude","Azarketi Weapon Familiarity","Trident"],["Conrasu Weapon Understanding","Conrasu Weapon Familiarity","Glaive"],["Ghoran Weapon Practice","Ghoran Weapon Familiarity","Glaive"],["Genie Weapon Flourish","Genie Weapon Familiarity","Falchion"],["Vanara Weapon Trickery","Vanara Weapon Familiarity","Bo Staff"],["Vishkanya Weapon Arts","Vishkanya Weapon Familiarity","Kukri"]] as const){
+ const root={...classifyImportedFeat(name,'Ancestry',5),slot:'Ancestry Feat 5'};
+ const base={...classifyImportedFeat(parent,'Ancestry',1),slot:'Ancestry Feat 1'};
+ const source=lookupEquipmentByName(weaponName)!;
+ const weapon={name:source.n,equipmentSourceId:source.id,group:source.group,weaponCategory:source.category} as WeaponAttack;
+ const actor={side:'pc',level:5,feats:[base,root]} as Combatant;
+ assert.equal(followupCritical(actor,weapon),true,name);
+ assert.equal(followupCritical({...actor,level:4},weapon),false,name);
+ assert.equal(followupCritical({...actor,feats:[base]},weapon),false,name);
+ assert.equal(followupCritical({...actor,feats:[base,{...root,publishedFeatSourceId:undefined,sourceLink:undefined}]},weapon),false,name);
+ assert.equal(followupCritical(actor,{...weapon,equipmentSourceId:'forged'}),false,name);
+}

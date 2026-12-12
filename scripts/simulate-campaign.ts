@@ -35,7 +35,7 @@ for(const session of sessions.filter(s=>s.sessionNumber<=through)){
  const s=report.summary;s.authored++;
  if(route){s.routeFixtures+=route.fixtures.length;s.nativeRouteVictories+=route.combatRuns?.filter(r=>r.run.status==='victory').length??0;s.nativeRouteCombatFailures+=route.combatRuns?.filter(r=>r.run.status!=='victory').length??0;}
  if(route?.status==='settled')s.routeSettled++;else if(route)s.routeBlocked++;else s.routeNotReached++;
- const routeReport=route?{status:route.status,reason:route.reason,scenes:route.scenes,actualChecks:route.actualChecks,fixtures:route.fixtures,combatRuns:route.combatRuns,challengeRuns:route.challengeRuns,endingLevels:activeParty(state).map(pc=>({id:pc.id,level:pc.level}))}:{status:'not-reached',reason:journeyBlock};
+ const routeReport=route?{status:route.status,reason:route.reason,scenes:route.scenes,actualChecks:route.actualChecks,fixtures:route.fixtures,combatRuns:route.combatRuns,challengeRuns:route.challengeRuns,runeTransfers:route.runeTransfers,endingLevels:activeParty(state).map(pc=>({id:pc.id,level:pc.level}))}:{status:'not-reached',reason:journeyBlock};
  // Use pre-expedition characters when the continuous journey reached this
  // chapter. Otherwise independently advance the same real saved plans.
  const partyAtEntry=activeParty(original);

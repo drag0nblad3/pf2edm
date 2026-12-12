@@ -1,3 +1,4 @@
+import {classFeatCrushingGrabDamage,type GrappleDamageChoice} from '../lib/rules/combat/classFeatPassives';
 import {heritageAthleticsDegree} from '../lib/ancestryHeritageRules';
 import {ancestryEscapeDegree} from '../lib/ancestryCombatPassives';
 import {effectiveCombatSkillRank,temporaryMutagenRolledDegree} from '../lib/rules/integration/temporaryMutagenSkills';
@@ -64,7 +65,8 @@ export function executeLegacyBoardSkill(ports:Ports,
     repositionKey?:string,
     overextend=false,
     choosePerformance=false,
-    assuranceSkill?:SkillKey
+    assuranceSkill?:SkillKey,
+    crush?:GrappleDamageChoice
   ): void {
   const { encounter, encounterLevel, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, resolverPending, combatants, round, setScoundrelStepDraft, repositionDraft, setRepositionDraft, setMoveMode, focusActionAndReturn, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, turnOwner, checkpointBlocked, activeCombatant, canPay, selectedTarget, pushLog, boardStrikeGeometry, dispatchBoardTransaction, spawnFloat, spawnVfx, spawnImmunityOverlay, showResultBanner, triggerUnitSlide, recordEnemySaveOrPercDeduction, applyDamageToCombatant, spendActions, runChecksWithHeroPoints, resolvePreparedAid } = ports;
     if(pendingHeroReroll)return;
@@ -72,6 +74,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     if(assuranceSkill&&(!canPay(activeCombatant,1)||cannotAct(activeCombatant)||assuranceResult(activeCombatant,assuranceSkill,activeCombatant.level,effectiveCombatSkillRank(activeCombatant,assuranceSkill)??0)===undefined))return;
     if(assuranceSkill&&!(kind==='aid'?AID_ASSURANCE_SKILLS.some(s=>s===assuranceSkill):kind==='escape'?['athletics','acrobatics'].includes(assuranceSkill):kind==='demoralize'?assuranceSkill==='intimidation':kind==='feint'?assuranceSkill==='deception':['trip','shove','reposition','grapple','disarm'].includes(kind)&&assuranceSkill==='athletics'))return;
 
+    if(crush!==undefined&&(kind!=='grapple'||!classFeatCrushingGrabDamage(activeCombatant,'success',crush)))return;
     if(overextend&&(kind!=='feint'||!ownsOverextendingFeint(activeCombatant)))return;
     // Player Core: Feint (Deception) and Disarm (Athletics) are trained-only actions.
     if(!tacticalSkillTrainingAllows(activeCombatant,kind)){
@@ -258,8 +261,8 @@ export function executeLegacyBoardSkill(ports:Ports,
     if (!target) return;
     if((kind==='trip'||kind==='grapple')&&!choosePerformance){
       const geometry=boardStrikeGeometry();
-      if(ordinaryAthleticsAvailable(storedCombatants,activeCombatant.id,target.id,kind,!!assuranceSkill,geometry.strike)){
-        dispatchBoardTransaction(ordinaryAthleticsRequest('board:athletics:'+(++pilotSequence.current),activeCombatant.id,target.id,kind,!!assuranceSkill),geometry);
+      if(ordinaryAthleticsAvailable(storedCombatants,activeCombatant.id,target.id,kind,!!assuranceSkill,geometry.strike,undefined,crush)){
+        dispatchBoardTransaction(ordinaryAthleticsRequest('board:athletics:'+(++pilotSequence.current),activeCombatant.id,target.id,kind,!!assuranceSkill,undefined,crush),geometry);
         return;
       }
       if(isPrototypeConstruct(activeCombatant))return;
@@ -477,6 +480,8 @@ export function executeLegacyBoardSkill(ports:Ports,
       } else if (kind === 'grapple') {
         appliedLabel=deg==='criticalSuccess'?'RESTRAINED':'GRABBED';
         setCombatants(prev=>settleOrdinaryGrapple(prev,activeCombatant.id,target.id,deg,maneuverReachFt,!traitWeapon));
+        const crushDamage=classFeatCrushingGrabDamage(activeCombatant,deg,crush);
+        if(crushDamage){applyDamageToCombatant(target.id,crushDamage,'bludgeoning',false,'Crushing Grab',{attackerId:activeCombatant.id,nonlethal:crush==='nonlethal'});extraNote=' Crushing Grab: '+crushDamage+' '+(crush==='nonlethal'?'nonlethal ':'')+'bludgeoning damage.';}
       } else if (kind === 'disarm') {
         appliedLabel = deg === 'criticalSuccess' ? 'WEAPON DROPPED' : 'DISARMED (-2)';
         setCombatants((prev) =>

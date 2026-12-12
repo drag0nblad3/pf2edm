@@ -27,7 +27,20 @@ export const fixedWeaponFamiliarity:readonly Familiarity[]=[
  {feat:'Vishkanya Weapon Familiarity',sourceId:'feats:sMZBH6ROL44EDpXB',trait:'vishkanya',bases:['blowgun','fighting-fan','kris','kukri','shuriken'],trainedOnly:true},
  {feat:'Conrasu Weapon Familiarity',sourceId:'feats:1xDMyQ8IHuhDHSXy',trait:'conrasu',bases:['composite-shortbow','glaive','longspear','longsword','shortbow','spear'],trainedOnly:true},
  {feat:'Genie Weapon Familiarity',sourceId:'feats:8DDwqrYHie33cf6d',trait:'geniekin',bases:['falchion','ranseur','scimitar','trident'],trainedOnly:true},
+ {feat:"Aquatic Elf Warrior",sourceId:'feats:49u5KaKLi0v1WkEh',bases:["crossbow","heavy-crossbow","dagger","longspear","spear","trident"]},
+ {feat:"Warrior Fadrim",sourceId:'feats:KbLe6M7FuHk5te6P',bases:["longbow","composite-longbow","rapier","shortbow","composite-shortbow","shortsword"],martialOnly:true},
+ {feat:"Surki Weapon Familiarity",sourceId:'feats:Hx4DeunGyzMsoWqv',bases:["pick","light-hammer","sickle","scythe"],critical:true},
+ {feat:"Tengu Weapon Familiarity",sourceId:'feats:AmFv3ClkAVRowHLI',bases:["katana","khakkhara","temple-sword","wakizashi"],trait:'tengu',critical:true},
 ];
+// Published follow-up feats reuse their parent weapon membership, never the parent's training operation.
+const followupWeaponCritical=[
+ {feat:'Azarketi Weapon Aptitude',sourceId:'feats:ALR9knJdktuMWzr4',membership:'Azarketi Weapon Familiarity'},
+ {feat:'Conrasu Weapon Understanding',sourceId:'feats:NPATYCDg2cryH0Ya',membership:'Conrasu Weapon Familiarity'},
+ {feat:'Ghoran Weapon Practice',sourceId:'feats:8NnYg8RUY4DQ8Wkf',membership:'Ghoran Weapon Familiarity'},
+ {feat:'Genie Weapon Flourish',sourceId:'feats:2kwLzw618QaIHOap',membership:'Genie Weapon Familiarity'},
+ {feat:'Vanara Weapon Trickery',sourceId:'feats:v0ovKn4ZKmtXfXnu',membership:'Vanara Weapon Familiarity'},
+ {feat:'Vishkanya Weapon Arts',sourceId:'feats:OCANjuCQ1wcCRBsn',membership:'Vishkanya Weapon Familiarity'},
+] as const;
 type Owner={level:number;feats:readonly ImportedFeat[]};
 type Source={baseItem?:string;t:readonly string[]};
 const baseMatch=(r:Familiarity,s:Source)=>!!s.baseItem&&r.bases.includes(s.baseItem);
@@ -59,7 +72,14 @@ export function fixedAncestryWeaponTraining(owner:Owner,weapon:Weapon){
 export function fixedAncestryWeaponCritical(actor:Combatant,weapon:WeaponAttack):boolean{
  if(actor.side!=='pc'||actor.masterCombatantId||actor.level<5)return false;
  if(naturalAncestryCritical(actor,weapon))return true;
- const rows=owned({level:actor.level,feats:actor.feats??[]}).filter(r=>r.critical);
+ const owner={level:actor.level,feats:actor.feats??[]};
+ const rows=owned(owner).filter(r=>r.critical);
+ for(const followup of followupWeaponCritical){
+  if(!acquired(actor,followup.feat,followup.sourceId,5))continue;
+  const membership=fixedWeaponFamiliarity.find(r=>r.feat===followup.membership);
+  if(membership)rows.push(membership);
+ }
+
  if(!rows.length)return false;
  const source=weaponEquipmentSource(weapon);
  if(!source||source.group!==weapon.group||weapon.weaponCategory&&source.category!==weapon.weaponCategory)return false;
