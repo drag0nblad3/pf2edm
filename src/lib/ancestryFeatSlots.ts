@@ -5,6 +5,7 @@ import type { AttributeKey, VisionType } from '../types/pf2e';
 import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
 import { ancestryIdentity, ancestrySourceFacts, heritageSourceFacts } from './characterSourceFacts';
 export { ancestryIdentity } from './characterSourceFacts';
+import {ownedFixedAncestrySource} from './ancestryAcquisition';
 
 const key = (value:string) => value.trim().toLowerCase().replace(/[-_]+/g,' ').replace(/\s+/g,' ');
 /** Resolve the heritage owner and unconditional ancestry access from published records.
@@ -113,6 +114,36 @@ export function resolveAncestryVision(ancestry:string,heritage:string,features:r
   if(lowLight&&(names.has('orc sight')||(h==='dhampir'&&names.has('eyes of night'))||(h==='duskwalker'&&names.has('gravesight'))||(h==='nephilim'&&names.has('nephilim eyes'))))return 'darkvision';
   if(lowLight)return 'low-light';
   return base;
+}
+// Fixed published vision grants. Preserve existing ordinary/low-light/dark
+// representation; greater darkvision, scent and other precise senses are separate.
+const visionGrants:readonly {feat:string;sourceId:string;traits:readonly string[];minimumLevel:number;vision:'low-light'|'darkvision';requiresLowLight?:true;requiresFeat?:string}[]=[
+ {feat:'Nightvision Adaptation',sourceId:'feats:cixf1uAQF2Y3w1Qx',traits:['android'],minimumLevel:1,vision:'darkvision'},
+ {feat:'Arcane Eye',sourceId:'feats:YG6OCTbbqZwqRTr3',traits:['automaton'],minimumLevel:1,vision:'darkvision',requiresLowLight:true},
+ {feat:'Deep Vision',sourceId:'feats:qVk9htKv47niPmXS',traits:['fleshwarp'],minimumLevel:1,vision:'darkvision'},
+ {feat:'Pierce the Darkness',sourceId:'feats:NN1U8ifiURc0h4Fx',traits:['goloma'],minimumLevel:1,vision:'darkvision',requiresLowLight:true},
+ {feat:'Gloomseer',sourceId:'feats:sL2GmYve5NXJ0wc1',traits:['human'],minimumLevel:1,vision:'low-light'},
+ {feat:'Darkseer',sourceId:'feats:XM4zR0q9rBxjR3lG',traits:['human'],minimumLevel:5,vision:'darkvision',requiresFeat:'feats:sL2GmYve5NXJ0wc1'},
+ {feat:"Jotun's Eyes",sourceId:'feats:RDRNtaFEq9p6KzEO',traits:['jotunborn'],minimumLevel:1,vision:'darkvision',requiresLowLight:true},
+ {feat:"Nalinivati's Light",sourceId:'feats:sza9YDyDBSHbzCjc',traits:['nagaji'],minimumLevel:1,vision:'darkvision'},
+ {feat:'Elucidating Vision',sourceId:'feats:mAhmb9CkYe0J2bCD',traits:['samsaran'],minimumLevel:1,vision:'darkvision'},
+ {feat:'Elemental Eyes',sourceId:'feats:6ENHSzqg88J6dri6',traits:['ardande','naari','oread','suli','sylph','talos','undine'],minimumLevel:1,vision:'darkvision',requiresLowLight:true},
+ {feat:'Nocturnal Tripkee',sourceId:'feats:BNIAfaJPNCWKs3FN',traits:['tripkee'],minimumLevel:1,vision:'darkvision'},
+ {feat:'Canopy Sight',sourceId:'feats:akrj9t0lTrndmf0q',traits:['vanara'],minimumLevel:1,vision:'low-light'},
+ {feat:"Hag's Sight",sourceId:'feats:WzJaArukCUf9hpeP',traits:['changeling'],minimumLevel:1,vision:'darkvision'},
+ {feat:'Eyes of Night',sourceId:'feats:5EpkOj9CFOjt8vsK',traits:['dhampir'],minimumLevel:1,vision:'darkvision',requiresLowLight:true},
+ {feat:'Orc Sight',sourceId:'feats:SCgqIo8VQZZKZ1Ws',traits:['dromaar'],minimumLevel:1,vision:'darkvision',requiresLowLight:true},
+ {feat:'Gravesight',sourceId:'feats:hxCqQPjlyVI57vQt',traits:['duskwalker'],minimumLevel:1,vision:'darkvision',requiresLowLight:true},
+ {feat:'Nephilim Eyes',sourceId:'feats:akCO62yBCJLjjCZJ',traits:['nephilim'],minimumLevel:1,vision:'darkvision',requiresLowLight:true},
+ {feat:'Alabaster Eyes',sourceId:'feats:e0Gz3tjd55A5ggYK',traits:['vishkanya'],minimumLevel:1,vision:'darkvision'},
+];
+export function projectOwnedAncestryVision(ancestry:string,heritage:string,feats:readonly ImportedFeat[],level:number,baseline:VisionType):VisionType{
+ if(baseline==='darkvision')return baseline;
+ const owned=visionGrants.filter(r=>matchesAncestryFeat(r.traits,ancestry,heritage)&&
+  (ownedFixedAncestrySource(feats,level,r,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=r.minimumLevel);
+ const lowLight=baseline==='low-light'||owned.some(r=>r.vision==='low-light');
+ if(owned.some(r=>r.vision==='darkvision'&&(!r.requiresLowLight||lowLight)&&(!r.requiresFeat||owned.some(prerequisite=>prerequisite.sourceId===r.requiresFeat))))return 'darkvision';
+ return lowLight?'low-light':baseline;
 }
 const attributes=new Set<AttributeKey>(['str','dex','con','int','wis','cha']);
 /** An ancestry free boost may offset a flaw, but cannot double a fixed boost. */

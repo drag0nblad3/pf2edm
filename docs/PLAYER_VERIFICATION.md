@@ -6,9 +6,10 @@ Input revision: 27d61ab4d2a0dc23fe4588ccd7787e66c66b1fd4
 
 | Outcome / freshness | Playable | Archive |
 |---|---:|---:|
+| baseline-pass-needs-case | 32 | 32 |
 | dedicated-scoped-pass-needs-case | 2 | 0 |
-| never | 84 | 788 |
-| stale | 3462 | 210 |
+| never | 84 | 756 |
+| stale | 3430 | 210 |
 
 Pending direct changes: 0
 
