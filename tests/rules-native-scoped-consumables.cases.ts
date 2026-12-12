@@ -245,6 +245,7 @@ import './rules-native-mutagen-deadweight-energy.cases';
 // archive rows are not admitted in the playable equipment catalog.
 for(const [suffix,seconds,kind] of [
  ['n5xlR7ApXgfJRkbF',3600,'sleep'],
+ ['Cz0XxRVMma7cllCd',3600,'mental'],
  ['RK03uy9os4H0dUfS',600,'skills'],
  ['ByaYlK0QmnqEbCE2',600,'covenant'],
 ] as const){
@@ -265,10 +266,11 @@ for(const [suffix,seconds,kind] of [
    assert.equal(resolveCombatSkillCheck(after,skill).total,resolveCombatSkillCheck(owner,skill).total+1);
    assert.equal(resolveCombatSkillCheck(expired,skill).total,resolveCombatSkillCheck(owner,skill).total);
   }
- }else if(kind==='sleep'){
-  assert.equal(resolveEffectSave(after,'will',['sleep']).total,resolveEffectSave(owner,'will',['sleep']).total+1);
-  assert.equal(resolveEffectSave(after,'will',['mental']).total,resolveEffectSave(owner,'will',['mental']).total);
-  assert.equal(resolveEffectSave(expired,'will',['sleep']).total,resolveEffectSave(owner,'will',['sleep']).total);
+ }else if(kind==='sleep'||kind==='mental'){
+  const unrelated=kind==='sleep'?'mental':'sleep';
+  assert.equal(resolveEffectSave(after,'will',[kind]).total,resolveEffectSave(owner,'will',[kind]).total+1);
+  assert.equal(resolveEffectSave(after,'will',[unrelated]).total,resolveEffectSave(owner,'will',[unrelated]).total);
+  assert.equal(resolveEffectSave(expired,'will',[kind]).total,resolveEffectSave(owner,'will',[kind]).total);
  }else{
   assert.equal(resolveCombatSkillCheck(after,'diplomacy').total,resolveCombatSkillCheck(owner,'diplomacy').total+1);
   assert.equal(resolveCombatPerceptionDC(after).dc,resolveCombatPerceptionDC(owner).dc+1);
