@@ -17,7 +17,7 @@ import {reconcileClassFamiliarGrant,nativeEidolonEvolutionStats} from '../src/li
 import {applySaveFeatures as applyPassiveSaveFeatures} from '../src/lib/rules/combat/statistics';
 import {persistentRecoveryDC as passiveRecoveryDC,settlePersistentRecovery as settlePassiveRecovery} from '../src/lib/rules/integration/persistentDamage';
 import {planPreparedAid as planClassFeatAid} from '../src/lib/rules/integration/preparedAid';
-import {wieldedParryWeapon,weaponParryAC,reconcileWeaponParry} from '../src/lib/rules/traits/weaponParry';
+import {wieldedParryWeapon,weaponParryAC,reconcileWeaponParry,weaponParrySplashImmune} from '../src/lib/rules/traits/weaponParry';
 import {weaponParryRequest} from '../src/lib/rules/integration/weaponParryAction';
 import {classFeatGroundDefense} from '../src/lib/rules/combat/classFeatPassives';
 
@@ -188,6 +188,7 @@ for(const [cls,feat,w] of [
  const actor=passiveOwner(cls,feat,2,{weapons:[w],heldWeaponHands:{[w.id]:2}});
  assert.ok(wieldedParryWeapon(actor,w.id));
  assert.equal(weaponParryAC(actor).length,0);
+ assert.equal(weaponParrySplashImmune(actor),false);
  const encounter={...engineEncounter,id:'class-feat-parry'};
  assert.ok(engineGeometry?.strike,'Class feat parry fixture requires Strike geometry');
  const g={...engineGeometry,encounter,strike:{...engineGeometry.strike,encounter}};
@@ -196,6 +197,9 @@ for(const [cls,feat,w] of [
  const defended=resolved.snapshot.state[0];
  assert.equal(defended.actionsRemaining,2);
  assert.equal(weaponParryAC(defended)[0]?.value,1);
+ assert.equal(weaponParrySplashImmune(defended),cls==='Gunslinger');
+ assert.equal(weaponParrySplashImmune({...defended,heldWeaponHands:{}}),false);
+ assert.equal(weaponParrySplashImmune({...defended,feats:[]}),false);
  assert.equal(weaponParryAC({...defended,weapons:[{...w,traits:['parry']} ]})[0]?.value,2);
  assert.equal(weaponParryAC(reconcileWeaponParry({...defended,heldWeaponHands:{}})).length,0);
  assert.equal(wieldedParryWeapon({...actor,feats:[]},w.id),undefined);
