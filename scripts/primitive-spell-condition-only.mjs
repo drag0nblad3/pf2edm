@@ -1,0 +1,14 @@
+/** Source-reviewed condition-only saves and all-degree immunity. */
+export function conditionOnlyProgramRow(s,review,{baseRank,end,cantrip,cost,rangeFt,focus,traits,rangeMeta,th,save,increments},requireThat,checkProgram,saveProgram){
+ const sys=s.system;
+   requireThat(save&&!save.basic&&review.saveBranches&&!review.linkedModifiers&&!increments.length,'No reviewed immediate program');
+   const profiles={};
+   if(review.immunityDuration)requireThat(review.allDegreeImmunity===true&&review.immunityDuration.value===1&&review.immunityDuration.unit==='hour'&&sys.description.value.includes('temporarily immune for 1 hour')&&!sys.heightening&&sys.duration?.value==='varies'&&review.saveBranches.criticalFailure.every(leaf=>leaf.input?.duration!==null),'Uncorroborated one-hour immunity review');
+   else if(review.allDegreeImmunity)requireThat(!sys.duration?.value&&!sys.heightening&&sys.description.value.includes('temporarily immune for 1 minute')&&/permanently\./.test(sys.description.value)&&review.saveBranches.criticalFailure?.length===1&&review.saveBranches.criticalFailure[0].input?.duration===null,'Uncorroborated immunity or permanent condition review');
+   for(let rank=baseRank;rank<=end;rank++){
+    const steps=saveProgram(save,review.saveBranches);
+    if(review.allDegreeImmunity)steps.push({primitive:'composition.immunity-window',input:{recipient:'recipient',sourceBinding:'owning-spell',duration:review.immunityDuration??{value:1,unit:'minute'},outcomePolicy:'all-degrees'}});
+    checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
+   }
+   return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...rangeMeta,...(th?{targetHeightening:th}:{}),...(review.allDegreeImmunity?{allDegreeImmunity:true}:{})};
+}
