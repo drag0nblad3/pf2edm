@@ -40,7 +40,7 @@ concurrency:
 
 jobs:
   coverage:
-    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref)) }}
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -97,7 +97,7 @@ jobs:
           if-no-files-found: error
 
   behavior:
-    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref)) }}
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -150,7 +150,7 @@ jobs:
           if-no-files-found: error
 
   compiler-reconciliation:
-    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref)) }}
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -182,7 +182,7 @@ jobs:
           if-no-files-found: error
 
   monster-ownership-reconciliation:
-    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref)) }}
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -193,7 +193,7 @@ jobs:
       - name: Independent negative census against landed ownership baseline
         run: bun tests/integration-monster-ownership-review.test.mjs
   typecheck:
-    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref)) }}
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
