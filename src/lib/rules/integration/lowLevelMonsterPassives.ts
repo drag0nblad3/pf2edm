@@ -65,6 +65,7 @@ const resonanceSources=[
  {root:'pathfinder-monster-core-2:micllXbcz1eBcAoz',item:'F4EVIzNsRZf5yXqZ',element:'fire'},
  {root:'pathfinder-monster-core-2:PV8ex8ivTfD7bzEP',item:'NBlrUeuztwcpel2z',element:'water'},
 ] as const;
+export const isElementalResonanceRoot=(id:string)=>resonanceSources.some(s=>s.root===id);
 function ownedResonance(a:Combatant){
  const row=resonanceSources.find(s=>s.root===a.monsterSaveRoot?.parentId);
  if(!row||!owns(a,row.root)||a.defeated||a.currentHp<=0)return;
