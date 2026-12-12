@@ -233,7 +233,13 @@ export function ignoresAncestryTerrain(actor:AncestryActor,tile:GridTile|undefin
  const cause=tile.ancestryTerrainCause;
  const wildwood=actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&
   ancestryIdentity(actor.playerAncestry??'')==='halfling'&&ancestryIdentity(actor.playerHeritage??'')==='wildwood halfling';
- return (wildwood&&cause==='foliage')||(ownsAncestryFeat(actor,'dwarf','Rock Runner')&&cause==='stone');
+ const owns=(trait:string,feat:string,sourceId:string,min=1)=>actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&!!actor.playerAncestry&&!!actor.playerHeritage&&
+  matchesAncestryFeat([trait],actor.playerAncestry,actor.playerHeritage)&&(ownedFixedAncestrySource(actor.feats??[],actor.level??0,{feat,sourceId},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=min;
+ const forest=tile.naturalTerrain==='forest';
+ return (wildwood&&cause==='foliage')||(ownsAncestryFeat(actor,'dwarf','Rock Runner')&&cause==='stone')||
+  (cause==='stone'&&(owns('oread','Steady on Stone','feats:FZuQPFnQ5UkBWLU9')||owns('dragonblood','Earthbond','feats:ED4CiawXGklyubnk',5)))||
+  (forest&&owns('tripkee','Jungle Strider','feats:M41PGiFlLE2tByUL'))||
+  (forest&&cause==='foliage'&&owns('vanara','Jungle Runner','feats:NHlCta7B1Lmt3S7w',5));
 }
 export function burnItAlchemicalFireBonus(actor:AncestryActor,weapon:Pick<WeaponAttack,'damageType'|'traits'>,itemLevel?:number):number{
  if(!ownsAncestryFeat(actor,'goblin','Burn It!')||weapon.damageType.toLowerCase()!=='fire'||!weapon.traits.some(t=>normalizeRulesName(t)==='alchemical'))return 0;
