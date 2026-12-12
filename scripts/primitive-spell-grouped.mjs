@@ -21,7 +21,14 @@ export function groupedDamageProgram(review,sys,rank,check,requireThat,formulaPa
  const row=(id,category=null,multiplier=1)=>{
   const p=source[id];
   requireThat(p?.kinds.length===1&&p.kinds[0]==='damage'&&(p.category??null)===category&&!p.applyMod&&(!p.materials?.length||material&&category===null)&&Object.hasOwn(height,id),'Unsupported structured damage component');
-  const [n,die,flat]=formulaParts(p.formula),[dn,dd,df]=formulaParts(height[id]),steps=Math.floor((rank-base)/interval);
+  const steps=Math.floor((rank-base)/interval);
+  // Structured flat persistent damage uses the same independent degree scaling as dice.
+  if(category==='persistent'&&/^[1-9][0-9]{0,3}$/.test(p.formula)&&/^[0-9]{1,4}$/.test(height[id])){
+   const value=(Number(p.formula)+steps*Number(height[id]))*multiplier;
+   requireThat(Number.isSafeInteger(value)&&value>0&&value<=9999,'Unsupported flat persistent amount');
+   return {formula:String(value),type:p.type};
+  }
+  const [n,die,flat]=formulaParts(p.formula),[dn,dd,df]=formulaParts(height[id]);
   requireThat(die===dd,'Mixed die scaling');
   const f=(flat+steps*df)*multiplier;
   return {formula:(n+steps*dn)*multiplier+'d'+die+(f?'+'+f:''),type:p.type};
