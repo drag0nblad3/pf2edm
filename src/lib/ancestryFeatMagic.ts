@@ -22,6 +22,7 @@ export const fixedAncestryCantrips=[
  // Base Messenger grant; Automaton enhancement to multiple targets remains separate.
  {feat:'Messenger',sourceId:'feats:5eghBjOwHjELDEG3',tradition:'arcane',spell:'Message'},
  {feat:'Frightful Figment',sourceId:'feats:atuNGSfRofnqVZGy',tradition:'occult',spell:'Figment'},
+ {feat:"Shoki's Argument",sourceId:'feats:B4e8V5nExlScjojY',tradition:'divine',spell:'Vitality Lash'},
 ] as const;
 export const chosenAncestryCantrips=[
  {feat:'Awakened Magic',sourceId:'feats:LaThPZtOGJ1VTNxl',tradition:'primal'},
@@ -39,6 +40,7 @@ export const multiTraditionAncestryCantrips=[
  {feat:'Inner Fire (Naari)',sourceId:'feats:N3xyK9keDm00oUY6',traditions:['primal','arcane'],spell:'Ignition'},
  {feat:'Springsoul',sourceId:'feats:eeXyNpzNvPcuOflc',traditions:['primal','arcane'],spell:'Tangle Vine'},
  {feat:'Bone Magic',sourceId:'feats:fLDhS0e6fBDjiCUA',traditions:['occult','primal']},
+ {feat:'No Hands, No Problem',sourceId:'feats:xunnqCkAszIlanLF',traditions:['arcane','occult'],spell:'Telekinetic Hand'},
 ] as const;
 export const ancestryMagicFeats=['Otherworldly Magic','First World Magic',...chosenAncestryCantrips.map(r=>r.feat),...multiTraditionAncestryCantrips.map(r=>r.feat)] as const;
 export type AncestryMagicFeat=typeof ancestryMagicFeats[number];
@@ -74,7 +76,8 @@ export function ancestryFeatInnateCasters(feats:readonly ImportedFeat[],ancestry
    .filter(r=>ancestryIdentity(heritage)==='changeling'&&hasNativeAncestryFeat(feats,r.feat))
    .map(r=>profile(r.feat,r.spell,'occult'));
  for(const row of fixedAncestryCantrips){
-   if(!ownedFixedAncestrySource(feats,level,row,revision))continue;
+   const root=ownedFixedAncestrySource(feats,level,row,revision);
+   if(!root||(row.feat==="Shoki's Argument"&&root.level<5))continue;
    const hit=lookupCompendiumSpell(row.spell);
    if(!hit||isDniCompendiumSpell(hit)||hit.fo||!(hit.r===0||hit.t.includes('cantrip')))continue;
    // A published fixed grant can be outside the normal tradition list.
