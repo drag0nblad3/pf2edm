@@ -74,7 +74,11 @@ jobs:
       - run: bun tests/class-feats.test.ts
       - run: bun test tests/rest-tracking.test.ts
       - run: bun tests/rules-effects-lifecycle.test.ts
+      # Campaign pack isolation covers these shared checks on PRs and main.
       - run: bun tests/bestiary-runtime.test.ts
+        if: ${{ github.event_name == 'workflow_dispatch' }}
       - run: bun tests/rules-combat-damage.test.ts
       - run: bun tests/rules-dying-state.test.ts
+        if: ${{ github.event_name == 'workflow_dispatch' }}
       - run: bun tests/rules-atomic-strike.test.ts
+        if: github.event_name == 'workflow_dispatch'
