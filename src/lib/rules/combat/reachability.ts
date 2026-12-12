@@ -1,4 +1,5 @@
 import {classFeatAthleteSpeedFraction} from './classFeatPassives';
+import {thrallOccupants} from '../integration/thrallLifecycle';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {timedConsumableSpeedModifiers,timedConsumableSwimEqualsLand,timedConsumableAllSpeedModifiers} from '../integration/timedConsumableEffects';
 import {constructFlySpeed} from '../integration/constructCompanion';
@@ -141,7 +142,8 @@ export function computeReachableCells(
 
   const occupiedByEnemy = new Map<string, Set<string>>();
 
-  for (const c of allCombatants) {
+  const occupants=[...allCombatants,...thrallOccupants(allCombatants).filter(t=>!allCombatants.some(c=>c.id===t.id))];
+  for (const c of occupants) {
     if (c.id === actor.id || c.defeated || c.mountedOnId) continue;
     for(const k of occupiedSquareKeys(c)){
       if(!canTransitCreature(actor,c)){
@@ -215,7 +217,7 @@ export function computeReachableCells(
   for (const [k, cost] of bestCost.entries()) {
     if (k === startKey) continue;
     const [x,y]=k.split(',').map(Number);
-    if(!canShareFootprint({...actor,x,y},allCombatants))continue;
+    if(!canShareFootprint({...actor,x,y},occupants))continue;
     const ep = passedEnemy.get(k);
     if (mode === 'tumble' && !ep) continue; // Tumble Through highlights destinations that actually cross an enemy!
     result.set(k, { cost, passedEnemyId: ep, dropFt: maxDropMap.get(k),path:paths.get(k)! });

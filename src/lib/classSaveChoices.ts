@@ -27,6 +27,14 @@ export function settleClassSaveChoice(before:CharacterSheet,staged:CharacterShee
 /** Bind the published dynamic selector to the acquired, validated save.
  * No class-name-only admission, implicit feature or unchecked source hint. */
 export function ownedClassSaveChoiceElements(owner:ChoiceOwner,save:SaveKey):RuleElement[]{
+ // Impossible Magic, Mental Wards (Necromancer 3). Bind the exact mandatory
+ // class edge; the shared degree registry evaluates actual effect and origin traits.
+ if(owner.className==='Necromancer'&&save==='will'&&(owner.level??0)>=3&&characterSourceRevision==='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'){
+  const id='class-features:3lEayfk8eSNihPt7';
+  const edge=classLevelFeatureRequirements('Necromancer',3)?.find(e=>e.identityResolved&&e.sourceId===id);
+  const matches=owner.feats?.filter(f=>f.publishedFeatSourceId===id&&f.id==='class-edge:'+edge?.classId+':'+edge?.edge&&f.name==='Mental Wards'&&f.category==='Feature'&&f.level===3&&f.actions==='passive'&&(!f.sourceLink||f.sourceLink.documentId===id&&f.sourceLink.revision===characterSourceRevision));
+  if(edge&&matches?.length===1)return [{id:JSON.stringify([owner.id,id,'mental-wards']),type:'AdjustDegreeOfSuccess',source:{id,kind:'feat',name:'Mental Wards',edition:'remaster',origin:'foundryvtt/pf2e@'+characterSourceRevision},predicate:{all:[{any:[{option:'effect:trait:mental'},{option:'effect:trait:possession'}]},{any:[{option:'origin:trait:undead'},{option:'origin:trait:haunt'}]}]},data:{selector:save,from:['success']}}];
+ }
  const fixed={id:'class-features:ScUPQN2FDfr9shQj',name:'Unassailable Soul',className:'Exemplar',level:7,save:'will'};
  if(owner.className===fixed.className&&save===fixed.save&&(owner.level??0)>=fixed.level&&owner.feats?.some(f=>f.publishedFeatSourceId===fixed.id&&f.category==='Feature'&&f.level===fixed.level&&(f.actions===undefined||f.actions==='passive')))
   return [{id:JSON.stringify([owner.id,fixed.id+'/rule:0']),type:'AdjustDegreeOfSuccess',source:{id:fixed.id,kind:'feat',name:fixed.name,edition:'remaster',origin:'foundryvtt/pf2e@'+characterSourceRevision},data:{selector:save,from:['success']}}];

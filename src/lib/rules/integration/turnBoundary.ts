@@ -1,5 +1,6 @@
 import {advanceConstructBreakage} from './constructVitality';
 import {grantGuardianTurnReaction} from './guardianReactionTime';
+import {advanceLiveThralls} from './thrallLifecycle';
 import {advanceCombatOwnedEffects} from './liveCompiledEffects';
 import {advanceCombatTerrain} from './temporaryBattlefieldTerrain';
 import {encounterRoundSeconds} from './encounterTime';
@@ -162,7 +163,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
       const endTick = tickConditionDurations(auraMapped, [...endingUnitIds], 'end',sizeGeometry);
       const crossedState=skippedPrimaryIds.reduce((state,id)=>{
        const ids=[id,...state.filter(c=>c.masterCombatantId===id).map(c=>c.id)];
-       return terrainBoundary(terrainBoundary(advanceInactiveTurnDurations(state,id,sizeGeometry),ids,'start'),ids,'end');
+       return advanceLiveThralls(terrainBoundary(terrainBoundary(advanceInactiveTurnDurations(state,id,sizeGeometry),ids,'start'),ids,'end'),id,auraGeometry?.encounter.id??encounterId);
       },terrainBoundary(endTick.combatants,[...endingUnitIds],'end'));
       const now=wrapped?encounterRoundSeconds(encounterStartSeconds,round+1):undefined;
       const timedState=now===undefined?crossedState:crossedState.map(c=>advanceCombatOwnedEffects(c,{kind:'time',nowSeconds:now}));
@@ -179,7 +180,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
       const startHealed=settleSelectedRecurringHealing(startInput,beforeGrants);
       const startTick = tickConditionDurations(startHealed, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
       const startState=terrainBoundary(startTick.combatants,[nextActor.id,...nextLinkedIds],'start').map(c=>advanceSummonSustain(c,nextActor.id,'start'));
-      const afterExpiry=expireHymnTurnGrants(startState,startIds);
+      const afterExpiry=expireHymnTurnGrants(advanceLiveThralls(startState,nextActor.id,auraGeometry?.encounter.id??encounterId),startIds);
       const afterGrants=selectRecurringHealingGrants(afterExpiry,startIds,projectConditionRecurringHealing(afterExpiry,startIds,'after-duration').map(g=>({...g,familyId:'fast-healing'})));
       const healedState=settleSelectedRecurringHealing(afterExpiry,afterGrants,beforeGrants);
       const contactState=startContacts?startContacts(healedState,nextActor.id,startIds):healedState;
