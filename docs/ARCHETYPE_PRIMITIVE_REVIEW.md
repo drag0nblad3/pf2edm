@@ -8,6 +8,28 @@ Of 68 distinct records, 54 were unflagged, nine suspect, three flagged for a rul
 
 ## Implemented since review
 
+Winged Warrior increases verified short flights by 5 feet. Fledgling Flight, Evanescent Wings, Take Wing, Take Flight and Gremlin Flight share one-action movement and once-per-round accounting, including their level 5 upgrades. Routes currently require level, hazard-free terrain and solid landings. Permanent flight and unsupported falls remain outside this binding.
+
+Sacred Wilds Oath adds +2 circumstance to Diplomacy when Making an Impression on a scene target explicitly tagged beast, fey or kami. Animal Empathy remains separate. Scenes without target traits receive no inferred bonus.
+
+Ostilli Host now uses native combat actions for Spit Ambient Magic (including physical Versatile Mutation choices), Repel Ambient Magic and Administer Ambient Magic. Spit currently supports hostile targets. Concealment of the symbiote and rebonding after death remain manual. Level 8 energy choices are outside this pass.
+
+Mountain Skin now follows class armor proficiency through construction, feat acquisition and advancement. Unarmored defense increases do not transfer.
+
+Enter Spirit Trance, Dismiss and Invoke Offense are on the tactics tab. Shared conditions own the pool and temporary attack. Recovery uses ten owner turns in combat. Cross-encounter recovery is unverified.
+
+Tenacious Stance uses the shared stance slot, armor penalties and typed maneuver DCs. Losing armor or switching stance removes its pool and starts ten turns of immunity to that grant alone. Entry requires verified armor data.
+
+Tunnel Wall raises a held shield and anchors the Tumble Through DC for one round. Stalwart Song competes with other reactions in the native pre-save window for fear and revalidates payment on replay.
+
+Overwhelming Combination uses the native fist and held weapon in either order with sequential attack penalties, grouped mitigation and Kaiju Defense Oath size damage. Kaiju hazard predicates remain open. Dual Thrower admits held one-handed ranged profiles for Double Slice. Dual-Weapon Reload uses the level 4 archetype route or the original Gunslinger class feat. Alternate melee-to-thrown profiles and unsupported paired critical specializations remain open.
+
+Remember Your Training is a once-daily option on rolled Recall Knowledge checks with verified sight. Thorough Reports retains successful identifications from combat, Investigate and Thoughtful Reload. It snapshots prior compendium creature IDs at encounter start for the circumstance bonus and extra fact. Unlinked custom creatures still need stable type IDs.
+
+Deft Cooperation binds successful prepared Aid to attacks against the same foe or the same targeted skill and action on the next turn. AC Aid and non-creature tasks need separate trigger data. Watch and Learn duplicates the level proficiency already supplied by its required Agent dedication on supported untrained checks. A regression verifies the total and unchanged rank. No redundant reaction prompt is installed.
+
+Draconic Scent and Tactile Magic Feedback use 30-foot living scent and 60-foot spellsense with clear paths. The Recall Knowledge bonus requires a detected spellcaster. Observant Explorer gets a secret observer-specific check for ambushers in the existing 15-foot Seek radius. Imprecise senses alone cap discovery at hidden. Non-ambush Avoid Notice and discretionary wind changes remain open.
+
 The shared archetype check modifier collector now binds Dragon Disciple to sleep and paralysis effect traits or explicit Paralyzed outcomes, and Tricksterbane Oath to Recall Knowledge against a shapechanger trait. Both feed the existing circumstance stack. Quick Study uses the same temporary Lore projection in combat and exploration. Subject eligibility still requires player confirmation. Disguise detection and polymorph counteraction remain separate tasks.
 
 ## Execution contract
@@ -33,7 +55,7 @@ Use [native factories](https://github.com/drag0nblad3/pf2edm/blob/automation-rep
 | Repel Ambient Magic `actions:SN3sVsU7rD2eBfkf` | One action. Arm +1 circumstance to AC and saves against the next magical attack, cantrip or spell targeting the host. Expire at start of next turn. Increase to +2 at 12. Match targeting, not generic magical damage. |
 | Soothing Pulse `feats:PlD0eY5fo50Wluva`<br>Administer Ambient Magic `actions:PWNi3h0F9EsttE2p` | One action, hourly use. Heal self for 2d4 per four levels. Offer an immediate DC 10 recovery flat check only for persistent bleed. Remove bleed on success and leave other damage intact. |
 | Rivethun Invoker Dedication `feats:U3W2T3kOWPdMt3Rv`<br>Enter Spirit Trance `actions:djULKW76BbSoN3zb`<br>Invoke Offense `feats:EEtezGRTZSHayQDR` | One action to enter for a minute. Grant level + Constitution modifier temporary HP, +1 status to Fortitude and Will, and +1 spirit damage on melee Strikes. Invoke Offense costs one action and grants a temporary agile, finesse, magical d8 spirit brawling attack. On Dismiss, unconsciousness or expiry revoke all children, then block reentry for one minute. |
-| Stalwart Defender Dedication `feats:6pDM5AjDpoXFwzXH`<br>Tenacious Stance `actions:5HZ4cYDowUw2oUbZ`<br>Mountain Skin `feats:6sbuDCFHt89Uqykn` | Require worn armor. Enter stance for one action. Grant max(1, floor(level/2)) temporary HP, +2 circumstance to Shove and Trip DCs, and suppress Strength relief for armor check and Speed penalties. Exit removes owned HP and prevents **only** another HP grant for one minute. Mountain Skin needs medium/heavy rank progression from armored class features. |
+| Stalwart Defender Dedication `feats:6pDM5AjDpoXFwzXH`<br>Tenacious Stance `actions:5HZ4cYDowUw2oUbZ`<br>Mountain Skin `feats:6sbuDCFHt89Uqykn` | Require worn armor. Enter stance for one action. Grant max(1, floor(level/2)) temporary HP, +2 circumstance to Shove and Trip DCs, and suppress Strength relief for armor check and Speed penalties. Exit removes owned HP and prevents **only** another HP grant for one minute. Mountain Skin progression is covered above. |
 | Stalwart Song `feats:UPgxAYArllEBcuGS`<br>Tunnel Wall `feats:zxlbMEaXglMVsLpQ` | In stance, offer a reaction before a fear save for +2 circumstance on that save. Separately, Tunnel Wall requires Shield Block and a usable shield. Spend one action, Raise a Shield and grant +4 circumstance to the Tumble Through DC against the user for one round. |
 | Rivethun Emissary Dedication `feats:H8w717IWBRyg8ugO`<br>Bond with Spirit `actions:4d6QSFBP4lMUYrVK`<br>Entreat Spirit `spells:Yph1UqZU8vMc9bJG` | Ten-minute bond with current terrain or an adjacent friendly creature, requiring consent if intelligent. Store subject identity, adjacency during formation, one-mile limit, severance, replacement and daily reset. Require a live bond to cast. Choose one mental-attribute skill and grant +1 status to it and saves against curse, death, emotion or fear for one minute (+2 at rank 4, +3 at 8). Missing consent or location data blocks that target, not the spell. |
 | Spirit Companion `feats:RJjQ3Jh5ErQgOfGJ`<br>Emissary Familiar `feats:GIMHF8VV1KKjuQRE`<br>Mask Familiar `feats:GByIIkeHN3JWkZIZ` | Reuse the existing companion. Sustain within 60 feet to replace companion Strike damage types with spirit until the start of the owner's next turn. An existing familiar gets Enhanced Familiar from Emissary Familiar. Mask form needs a two-action worn/detached transition and the optional Mask Freeze ability, with +4 circumstance to Deception DC against active inspection. |
@@ -64,3 +86,8 @@ Use [native factories](https://github.com/drag0nblad3/pf2edm/blob/automation-rep
 | Scrollmaster Dedication `feats:uhfZtjbfJ8pZIWrF`<br>Spellmaster Dedication `feats:vuApM8xHOZs4o6oS`<br>Swordmaster Dedication `feats:SHpVHkPxtQggD9Cf` | Level 6 only. Store prominent discovered facts for 24-hour recall, +2 circumstance for earlier details and expert Reports improvement to +4. Support daily wayfinder reselection and the improved first qualifying Deft Cooperation benefit after critical Aid. Preserve the existing Identify Magic and Disarm bonuses. |
 
 **Boundary** — Keep explicit access requirements, typed facts, timers and authored choices. Leave open-ended judgment about motives, moral compliance and improvised world knowledge outside automatic adjudication. Do not count a missing input as success, promote a manual card to executable, or exclude a whole archetype because one clause needs authored context.
+
+
+## Active-game scope
+
+Continue only for dedications explicitly registered in `src/data/archetypes/dedications.ts` (including `GENERAL_DEDICATIONS`). A compendium import alone does not count as enabled content. Do not extend additional, unregistered archetypes without an explicit request. Pirate Combat Training: published weapon familiarity and level-5 critical specialization reuse the existing weapon rank/critical consumers; the selectable Combat Climber/Underwater Marauder grant still needs acquisition choice settlement. Rope Runner: check degree improvement uses the shared check outcome primitive in ordinary Climb and authored Balance/Climb checks; rope-specific speed and off-guard protection still require explicit surface evidence.

@@ -38,6 +38,9 @@ export interface Combatant {
   beastkinForm?:'hybrid'|'humanoid';
   versatileChoices?: import('../../lib/versatileHeritageChoices').VersatileChoices;
   heritageDiehard?: import('../../lib/rules/integration/ancestryAuthority').HeritageDiehardAcquisition;
+  hasPublishedSpells?:true;
+  recallCreatureId?:string;
+  priorCreatureReports?:string[];
   sourceEnemyId?: string;
   /** Stable encounter instance or explicitly authored campaign creature identity. */
   monsterHunterCreatureKey?: string;
@@ -157,6 +160,8 @@ export interface Combatant {
   wornArmorCategory?: 'unarmored'|'light'|'medium'|'heavy';
   /** Native builder Speed excludes class status modifiers. Imported or opaque totals do not authorize this adjustment. */
   nativeClassLandSpeed?: 'unarmored-monk' | 'barbarian' | 'swashbuckler';
+  /** Builder base Speed excludes live archetype status bonuses. Imported or older opaque totals do not authorize another bonus. */
+  nativeArchetypeSpeedBaseline?: true;
   quickTemperAvailable?: boolean;
   hunterHitRound?: number;
   hunterHits?: number;

@@ -1,5 +1,6 @@
 import {constructClimbSpeed} from '../lib/rules/integration/constructCompanion';
 import {reviewedSwimSpeed} from '../lib/rules/combat/waterMovement';
+import {ancestryFlight} from '../lib/rules/combat/ancestryFlight';
 import {reviewedFlySpeed} from '../lib/rules/combat/reachability';
 import type {Combatant} from '../types/pf2e';
 import {horizontalLeapDistance} from '../lib/rules/combat/jumping';
@@ -56,9 +57,9 @@ export function tacticalActionDescriptions(activeCombatant:Combatant|undefined){
     {mode:'quick_jump',label:'Quick Jump',shortDesc:'Long Jump · 1 action',rules:'Long Jump without a running start. Athletics DC 15; distance depends on result. Critical failure lands Prone.'},
     {
       mode: 'fly',
-      label: 'Fly',
-      shortDesc: activeCombatant&&reviewedFlySpeed(activeCombatant)!==undefined?reviewedFlySpeed(activeCombatant)+' ft · airborne':'Unavailable',
-      rules: 'Move through the air ignoring ground difficult terrain, hazards, and elevation step-ups.',
+      label: activeCombatant&&ancestryFlight(activeCombatant)?.name||'Fly',
+      shortDesc: activeCombatant&&reviewedFlySpeed(activeCombatant)!==undefined?reviewedFlySpeed(activeCombatant)+(ancestryFlight(activeCombatant)?' ft · once per round':' ft · airborne'):'Unavailable',
+      rules: activeCombatant&&ancestryFlight(activeCombatant)?'Fly over difficult terrain once per round. Land on solid ground. Only level routes without hazards are supported.':'Move through the air ignoring ground difficult terrain, hazards, and elevation step-ups.',
     },
   ];
 

@@ -13,11 +13,13 @@ import { formatMod } from '../lib/pf2eRules';
 import { DmOnly } from '../lib/dmMode';
 
 interface RecallKnowledgeModalProps {
+  tileMap?:Map<string,import('../types/pf2e').GridTile>;
   actor: Combatant;
   assessmentBonus?: number;
   target: Combatant;
   combatants?: readonly Combatant[];
   freeCheck?: boolean;
+  allowTraining?:boolean;
   automaticOptionIds?:readonly string[];
   ordinaryAvailable?:boolean;
   tellableAllies?: readonly Combatant[];
@@ -29,17 +31,17 @@ interface RecallKnowledgeModalProps {
     skillOption: RecallSkillOption,
     toldIds?: readonly string[],
     etudeCasterId?:string,
-    automatic?:boolean
+    automatic?:boolean,training?:boolean
   ) => void;
 }
 
 export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
-  actor,
+  actor,tileMap,
   assessmentBonus,
   target,
   combatants,
   freeCheck=false,
-  automaticOptionIds=[],ordinaryAvailable=true,
+  allowTraining=false,automaticOptionIds=[],ordinaryAvailable=true,
   tellableAllies=[],
   onCancel,
   onConfirm,
@@ -47,7 +49,7 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
 }) => {
   const intel = getEnemyKnowledge(target);
   const esc = getRecallEscalationInfo(intel);
-  const skillOptions = useMemo(() => getRecallSkillOptions(actor, target, assessmentBonus??0, combatants).filter(o=>ordinaryAvailable||automaticOptionIds.includes(o.id)), [actor, target, assessmentBonus, combatants,ordinaryAvailable,automaticOptionIds]);
+  const skillOptions = useMemo(() => getRecallSkillOptions(actor, target, assessmentBonus??0, combatants,tileMap).filter(o=>ordinaryAvailable||automaticOptionIds.includes(o.id)), [actor,tileMap, target, assessmentBonus, combatants,ordinaryAvailable,automaticOptionIds]);
   const pcFailedAlready = intel.rkFailedPcIds.includes(actor.id);
   const dubious = hasDubiousKnowledge(actor);
 
@@ -284,6 +286,10 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
           >
             Cancel
           </button>
+          {!blocked&&allowTraining&&selectedSkill&&selectedSkill.fixedTotal===undefined&&
+            <button type="button" className="px-3 py-2 rounded-md border text-xs" onClick={()=>onConfirm(primaryQuestion,bonusQuestion,selectedSkill,toldIds,etudeCasterId||undefined,false,true)}>
+              Remember Your Training (1◆ · daily)
+            </button>}
           {!blocked&&selectedSkill&&automaticOptionIds.includes(selectedSkill.id)&&<button type="button" onClick={()=>onConfirm(primaryQuestion,bonusQuestion,selectedSkill,toldIds,undefined,true)} className="px-3 py-2 min-h-[40px] rounded-md border border-[#D4A24C] text-[#E5B85C] text-xs font-semibold">Automatic Knowledge (Free)</button>}
           {!blocked && selectedSkill && ordinaryAvailable && (
             <button

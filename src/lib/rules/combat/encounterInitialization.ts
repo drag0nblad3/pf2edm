@@ -51,13 +51,8 @@ import { findOpenTileNear } from './areaGeometry';
 import { advancedAlchemyConsumables } from '../../alchemistClass';
 import { buildChronicleBoonCondition } from '../../../data/campaigns/starstone/chronicleBoon';
 
-export interface EncounterInitResult {
-  combatants: Combatant[];
-  initiativeObservations: NativeInitiativeObservation[];
-  initiativeSettlements: Array<{characterId:string;combatantId:string;selection:InitiativeSelection}>;
-  explorationLogs: Array<{ actorName: string; summary: string; detail: string }>;
-  extraLightSources: MapLightSource[];
-}
+import type {EncounterInitResult} from './encounterInitResult';
+export type {EncounterInitResult} from './encounterInitResult';
 
 export { attackProfRankFor, hasCritSpecializationFor } from './encounterPartyFacts';
 
@@ -340,6 +335,7 @@ export function initializeEncounterWithExploration(
       focusPointsMax: pc.focusPointsMax,
       focusPointsCurrent: pc.focusPointsCurrent,
       focusSpells: [...pc.focusSpells],
+      ...(pc.daily?.reportedCreatureIds?.length?{priorCreatureReports:[...pc.daily.reportedCreatureIds]}:{}),
       daily: pc.daily ? { ...pc.daily } : undefined,
       ...classEquipmentFacts(pc),
       feats: [...pc.feats,...playerClassFeatures(pc.className).filter(name=>!pc.feats.some(f=>f.name.toLowerCase()===name.toLowerCase())).map(name=>classifyNativeClassFeature(pc.className,pc.level,name))],
@@ -372,7 +368,7 @@ export function initializeEncounterWithExploration(
       classDC: pc.classDC,
       conMod: pc.attributes?.con ?? 0,
       className: pc.className,
-      playerAttributes:{...pc.attributes},playerSpecials:encounterPlayerSpecials(pc),playerSubclass:pc.subclass,...armor,nativeClassLandSpeed,quickTemperAvailable,
+      playerAttributes:{...pc.attributes},playerSpecials:encounterPlayerSpecials(pc),playerSubclass:pc.subclass,...armor,nativeClassLandSpeed,...(pc.source==='builder'?{nativeArchetypeSpeedBaseline:true as const}:{}),quickTemperAvailable,
       languages: pc.languages,
       championBlessing: pc.source==='builder'&&pc.className==='Champion'&&pc.level>=3?pc.championBlessing:undefined,
       championCause: pc.hasChampionsReaction ? resolveChampionCause(pc.subclass, [...pc.specials, ...pc.feats.map(f => f.name)]) : undefined,
@@ -481,7 +477,7 @@ export function initializeEncounterWithExploration(
 
   spawnEncounterEnemies(combatants, encounter, worldFlags, flagSet, tileMap, subtierTemplate, enemiesOffGuard, removeConstructRes,d20);
   combatants = restoreMonsterHunterRewards(combatants).map(reconcileMutagenWeapons);
-  combatants = applyPostSpawnExploration(combatants, mobileParty, encounter, avoidNoticeRolls, explorationLogs,random);
+  combatants = applyPostSpawnExploration(combatants, mobileParty, encounter, avoidNoticeRolls, explorationLogs,random,tileMap,[...(encounter.lightSources??[]),...extraLightSources]);
 
   combatants=applyEncounterOracularWarning(combatants,party,explorationLogs);
 

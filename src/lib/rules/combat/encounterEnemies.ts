@@ -1,3 +1,9 @@
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {buildTileMap,creatureDistanceFt} from './gridGeometry';
+import {impreciseArchetypeSense,preciseSightPossible} from './visibility';
+import {detectionFor,seekOutcome,setDetectionFor} from './stealthDetection';
+import {getEffectiveSkill,resolveRolledPerceptionCheck} from './statistics';
+import {applyRecallResult} from './recallKnowledge';
 import type { Combatant, CombatEncounterData, CharacterSheet, ConditionInstance, ConditionName, EnemyStatblock, GridTile } from '../../../types/pf2e';
 import {standaloneThrownRecord} from '../integration/standaloneThrownProfiles';
 import {DOCKHAND_BOTTLE_ID} from '../integration/dockhandBottle';
@@ -49,6 +55,8 @@ export function spawnEncounterEnemies(
       size,spaceSquares:enemy.spaceSquares,
       id: `comb-en-${enemy.id}-${idx}`,
       sourceEnemyId: rawEnemy.id,
+      ...(rawEnemy.compendiumId&&lookupCreature(rawEnemy.compendiumId)?.spells.length?{hasPublishedSpells:true as const}:{}),
+      ...(rawEnemy.compendiumId?{recallCreatureId:rawEnemy.compendiumId}:{}),
       monsterHunterCreatureKey:JSON.stringify(rawEnemy.campaignCreatureId?.trim()?['campaign',rawEnemy.campaignCreatureId.trim()]:['encounter',encounter.id,rawEnemy.id,idx]),
       monsterSaveRoot: monsterSaveRoots.get(`comb-en-${enemy.id}-${idx}`),
       name: enemy.name,
@@ -126,7 +134,8 @@ export function spawnEncounterEnemies(
 export function applyPostSpawnExploration(
   combatants: Combatant[], party: CharacterSheet[], encounter: CombatEncounterData,
   avoidNoticeRolls: Array<{ combatantId: string; pcName: string; stealthTotal: number }>,
-  explorationLogs: Array<{ actorName: string; summary: string; detail: string }>, random?:RandomSource
+  explorationLogs: Array<{ actorName: string; summary: string; detail: string }>, random?:RandomSource,
+  tiles=buildTileMap(encounter.terrainTiles),lights=encounter.lightSources??[]
 ): Combatant[] {
   const d20=random?()=>dieRollerFromRandom(random)(20):undefined;
   // Post-spawn Exploration Activity triggers against live enemies!
@@ -145,6 +154,27 @@ export function applyPostSpawnExploration(
       if (unaware.length === 0) return c;
       return { ...c, conditions: [...c.conditions, ...unaware.map((p) => ({ name: 'Undetected' as ConditionName, vsId: p.id }))] };
     });
+  }
+
+  // A single secret check per eligible observer against nearby ambushers.
+  // Use the existing 15-foot Seek area. Search has its own encounter pass.
+  if(encounter.isAmbush){
+    const observers=combatants.filter(a=>a.side==='pc'&&!a.masterCombatantId&&!a.defeated);
+    for(const a of observers){
+      if(!ownedArchetypeGrant(a,'observantExplorer')||party.some(pc=>pc.id===a.sourceCharacterId&&pc.explorationActivity==='Search'))continue;
+      let natural:number|undefined;
+      combatants=combatants.map(t=>{
+        if(t.side!=='enemy'||t.defeated||!Number.isFinite(t.skills?.stealth)||creatureDistanceFt(a,t)>15||
+           detectionFor(t.conditions,a.id)!=='undetected')return t;
+        const precise=preciseSightPossible(a,t,encounter,tiles,lights,encounter.darknessZones??[]);
+        if(!precise&&!impreciseArchetypeSense(a,t,tiles))return t;
+        natural??=(d20??rollD20)();
+        const check=resolveRolledPerceptionCheck(a,natural,10+getEffectiveSkill(t,'stealth'),{againstActorId:t.id,hearingBased:false,visionOnlyPrecise:precise});
+        const next=seekOutcome('undetected',check.degree);
+        if(next==='undetected')return t;
+        return {...t,conditions:setDetectionFor(t.conditions,a.id,precise?next:'hidden',observers.map(o=>o.id))};
+      });
+    }
   }
 
   // 1. Avoid Notice (and Follow the Expert): compare the Stealth initiative to each enemy's Perception DC.
@@ -182,7 +212,7 @@ export function applyPostSpawnExploration(
       const pcComb = combatants.find((c) => c.id === `comb-pc-${pc.id}`);
       const targetComb = combatants.find((c) => c.id === leadEnemy.id);
       if (!pcComb || !targetComb) continue;
-      const skillOpts = getRecallSkillOptions(pcComb, targetComb);
+      const skillOpts = getRecallSkillOptions(pcComb,targetComb,0,combatants,tiles);
       const bestOpt = skillOpts[0];
       if (!bestOpt) continue;
       const rkResult = resolveOrganizedPlayRecallKnowledge(
@@ -192,7 +222,7 @@ export function applyPostSpawnExploration(
         'weaknesses',
         bestOpt,false,random&&d20?{roll:d20,next:()=>random.next(),factId:(index)=>JSON.stringify(['encounter-recall',encounter.id,pcComb.id,targetComb.id,index])}:undefined
       );
-      combatants = updateCombatantsWithEnemyIntel(combatants, targetComb.id, rkResult.applyToIntel);
+      combatants = applyRecallResult(combatants,pcComb.id,targetComb,rkResult);
       explorationLogs.push({
         actorName: pc.name,
         summary: `Exploration · Investigate (Free Recall Knowledge · ${bestOpt.label})`,

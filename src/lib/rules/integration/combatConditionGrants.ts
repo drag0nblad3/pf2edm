@@ -1,3 +1,4 @@
+import {reconcileTrance} from './spiritTrance';
 import type {Combatant,ConditionInstance,ConditionName} from '../../../types/pf2e';
 import {addOrUpdateCondition,removeCondition} from '../combat/conditionState';
 import {explicitConditionImmunity} from './creatureImmunity';
@@ -11,7 +12,7 @@ export interface ConditionGrantOrigin {sourceId:string;applicationId:string}
 /** Apply list consequences exactly once. Callers that change conditions on
  * a recipient should not reproduce HP-cap or temporary-HP expiration rules. */
 export function settleCombatConditionList(actor:Combatant,conditions:Combatant['conditions'],peer?:Combatant,regenerating=false):Combatant{
- return reconcileCombatTemporaryHp(settleVitalityConditions(actor,reconcileConditionDependencies(preserveElapsedRecoveryLocks(actor.conditions,conditions)),peer,regenerating));
+ return reconcileTrance(actor,reconcileCombatTemporaryHp(settleVitalityConditions(actor,reconcileConditionDependencies(preserveElapsedRecoveryLocks(actor.conditions,conditions)),peer,regenerating)));
 }
 /** Generic recipient grants. The optional origin identifies a specific
  * source application; existing explicit source information takes precedence.

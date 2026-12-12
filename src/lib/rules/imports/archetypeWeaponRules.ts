@@ -8,6 +8,8 @@ type Owner={level:number;feats?:readonly ImportedFeat[];side?:string};
 /** Reviewed MartialProficiency and CriticalSpecialization predicates from
  * Viking Weapon Familiarity. Base-item identity, not entire weapon groups. */
 const weaponRules=[
+ {grant:'pirateWeapons',bases:['hatchet','rapier','scimitar','whip'],category:'simple',criticalLevel:5},
+ {grant:'performativeWeapons',bases:['bo-staff','dueling-cape','spiked-chain','sword-cane','trident','war-flail','whip'],category:'simple',criticalLevel:6},
  {grant:'vikingWeapons',bases:['battle-axe','hatchet','longsword','shield-boss','shield-spikes','shortsword'],category:'simple',criticalLevel:5},
 ] as const;
 function matches(owner:Owner,baseItem:string|undefined){
@@ -25,6 +27,14 @@ function familiarityCategory(source:EquipmentRecord){
  if(source.category==='advanced')return 'martial' as const;
  return undefined;
 }
+const bountyBases=new Set(['bola','sap','whip']);
+function bountyWeapon(owner:Owner,source:EquipmentRecord){
+ return !!ownedArchetypeGrant({...owner,side:owner.side??'pc'},'toolsOfTheTrade')&&source.type==='weapon'&&bountyBases.has(source.baseItem??'');
+}
+export function bountyHunterWeapon(actor:Combatant,weapon:WeaponAttack){
+ const source=weaponEquipmentSource(weapon);
+ return !!source&&source.group===weapon.group&&source.category===weapon.weaponCategory&&bountyWeapon(actor,source);
+}
 function familiarWeapon(owner:Owner,source:EquipmentRecord){
  const actor={...owner,side:owner.side??'pc'};
  return (['bow','crossbow'].includes(source.group??'')&&!!ownedArchetypeGrant(actor,'archerWeapons'))||
@@ -32,10 +42,10 @@ function familiarWeapon(owner:Owner,source:EquipmentRecord){
 }
 export function archetypeWeaponCategory(owner:Owner,weapon:{name:string;category:string;group:string;equipmentSourceId?:string}){
  const actor={...owner,side:owner.side??'pc'};
- if(!ownedArchetypeGrant(actor,'archerWeapons')&&!ownedArchetypeGrant(actor,'maulerWeapons')&&!weaponRules.some(r=>ownedArchetypeGrant(actor,r.grant)))return;
+ if(!ownedArchetypeGrant(actor,'archerWeapons')&&!ownedArchetypeGrant(actor,'maulerWeapons')&&!weaponRules.some(r=>ownedArchetypeGrant(actor,r.grant))&&!ownedArchetypeGrant(actor,'toolsOfTheTrade'))return;
  const source=resolveEquipmentReference(weapon.equipmentSourceId,[weapon.name],'weapon');
  if(!source||source.category!==weapon.category||source.group!==weapon.group)return;
- return (familiarWeapon(owner,source)?familiarityCategory(source):undefined)??matches(owner,source.baseItem)[0]?.category;
+ return (familiarWeapon(owner,source)||bountyWeapon(owner,source)?familiarityCategory(source):undefined)??matches(owner,source.baseItem)[0]?.category;
 }
 export function archetypeWeaponCritical(actor:Combatant,weapon:WeaponAttack):boolean{
  if(actor.side!=='pc'||!ownedArchetypeGrant(actor,'archerWeapons')&&!ownedArchetypeGrant(actor,'maulerWeapons')&&!weaponRules.some(r=>actor.level>=r.criticalLevel&&ownedArchetypeGrant(actor,r.grant)))return false;
