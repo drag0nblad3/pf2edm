@@ -1,3 +1,5 @@
+import {INEVITABLE_RETURN,deathPlacementOwners,settleDeathPlacement} from './ownedDeathReaction';
+import type {StrikeGeometry} from './atomicStrike';
 import type {Combatant,DamagePacket,DegreeOfSuccess} from '../../../types/pf2e';
 import type {ActionRequest,ReactionChoice,ReactionDecision,RuleEvent,Json,RandomSource,ResolutionOutput,EventResolution} from '../core/contracts';
 import type {DieRoller} from '../resolution/checks';
@@ -75,6 +77,17 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
    }
    return {state:working,packets,phaseFamiliarResistance,magicShieldHardness};
   },
+  /** Post-mitigation death uses this same ordered decision tape, including
+   * multiple eligible reactors. A declined offer consumes no reaction. */
+  afterDeath(before:readonly Combatant[],after:Combatant[],targetId:string,g:StrikeGeometry){
+   for(const owner of after){
+    const eventId=request.id+':damage-window:'+(offset+index);
+    if(!deathPlacementOwners(before,after,targetId,eventId,g).includes(owner.id))continue;
+    if(offer('damage',owner.id,INEVITABLE_RETURN,targetId,'creature.defeated',{window:'death-placement',death:true}))
+     return settleDeathPlacement(before,after,owner.id,targetId,eventId,g);
+   }
+   return after;
+  },
   record<T>(targetId:string,run:()=>T):T{
    const first=index,result=run();
    if(receipts.has(targetId))throw Error('Repeated damage recipient receipt');
@@ -102,7 +115,7 @@ export function damagePhase(kind:string,random:RandomSource,run:(rng:RandomSourc
 export function resumeDamagePhase(kind:string,random:RandomSource,value:Json,decision:ReactionDecision,history:Readonly<ResolutionOutput>|undefined,run:(rng:RandomSource,decisions:readonly DamageDecision[])=>ResolutionOutput,attachTape=true){
  const saved=value as unknown as {kind:string;tape:number[];decisions:DamageDecision[]};
  if(saved?.kind!==kind||!Array.isArray(saved.tape)||!Array.isArray(saved.decisions))throw Error('Invalid damage continuation');
- const windows=history?.events.filter(e=>(e.type==='damage.before'&&e.id.startsWith(decision.transactionId+':damage-window:'))||(((e.type==='check.after'&&e.data.window==='hero')||(e.type==='check.before'&&e.data.window==='ancestry-save'))&&e.data.kind==='save'&&e.id.startsWith(decision.transactionId+':save-window:')))??[];
+ const windows=history?.events.filter(e=>((e.type==='damage.before'||e.type==='creature.defeated'&&e.data.window==='death-placement'&&e.data.death===true)&&e.id.startsWith(decision.transactionId+':damage-window:'))||(((e.type==='check.after'&&e.data.window==='hero')||(e.type==='check.before'&&e.data.window==='ancestry-save'))&&e.data.kind==='save'&&e.id.startsWith(decision.transactionId+':save-window:')))??[];
  if(windows.length!==saved.decisions.length+1||windows.at(-1)?.id!==decision.windowId||saved.decisions.some((d,i)=>d.windowId!==windows[i].id))throw Error('Damage window history mismatch');
  return damagePhase(kind,random,run,saved.tape,[...saved.decisions,{windowId:decision.windowId,choiceId:decision.choiceId}],attachTape);
 }
