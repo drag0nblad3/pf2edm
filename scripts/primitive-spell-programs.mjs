@@ -36,7 +36,7 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
  requireThat(reviews.schemaVersion===1&&Array.isArray(reviews.records)&&new Set(reviews.records.map(r=>r.sourceId)).size===reviews.records.length,'Invalid review inventory');
  for(const review of reviews.records){
   const s=sources.get(review.sourceId);
-  requireThat(s?.type==='spell'&&s.parentId===null&&hash(s)===review.sourceFingerprint&&s.publication.remaster,'Stale or unreviewed spell source '+review.sourceId);
+  requireThat(s?.type==='spell'&&s.parentId===null&&hash(s)===review.sourceFingerprint&&(s.publication.remaster?review.legacy!==true:review.legacy===true&&s.publication.license==='OGL'&&s.license==='OGL'),'Stale or unreviewed spell source '+review.sourceId);
   for(const d of review.dependencies??[])requireThat(effects.has(d.id)&&hash(effects.get(d.id))===d.fingerprint,'Stale linked source '+d.id);
   const sys=s.system,traits=sys.traits.value,cantrip=traits.includes('cantrip'),focus=traits.includes('focus'),attack=traits.includes('attack'),baseRank=sys.level.value,cost=Number(sys.time.value),rangeFt=sys.range.value==='touch'?5:Number.parseInt(sys.range.value);
   const rangeMeta=sys.range.value==='touch'?{rangeText:'touch'}:{};
@@ -107,7 +107,7 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   }
   const special=specialSpellProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram,formulaParts,sharedSaveSteps);
   if(special){rows.push(special);continue;}
-  requireThat([1,2,3].includes(cost)&&Number.isSafeInteger(rangeFt)&&rangeFt>0&&(sys.range.value===rangeFt+' feet'||sys.range.value==='touch'&&!!(review.receiptTemporaryHp||review.immunityDuration&&review.allDegreeImmunity&&review.target==='enemy'&&!attack||review.damageBranches&&review.target==='enemy'&&(!attack||review.check?.input?.rangeMode==='melee'&&sys.description.value.includes('melee spell attack'))))&&(['1 creature','1 willing creature'].includes(sys.target.value)||['1 creature that is undead or otherwise has void healing','1 living creature','1 undead creature'].includes(sys.target.value)&&review.target==='enemy')&&['enemy','ally'].includes(review.target)&&!!review.check===attack,'Unsupported reviewed target or check profile');
+  requireThat([1,2,3].includes(cost)&&Number.isSafeInteger(rangeFt)&&rangeFt>0&&(sys.range.value===rangeFt+' feet'||sys.range.value==='touch'&&!!(review.receiptTemporaryHp||review.immunityDuration&&review.allDegreeImmunity&&review.target==='enemy'&&!attack||review.damageBranches&&review.target==='enemy'&&(!attack||review.check?.input?.rangeMode==='melee'&&sys.description.value.includes('melee spell attack'))))&&(['1 creature','1 willing creature'].includes(sys.target.value)||['1 creature that is undead or otherwise has void healing','1 living creature','1 undead creature'].includes(sys.target.value)&&review.target==='enemy'||review.legacy===true&&review.implicitCreatureTarget===true&&attack&&sys.target.value===''&&sys.description.value.includes('target creature'))&&['enemy','ally'].includes(review.target)&&!!review.check===attack,'Unsupported reviewed target or check profile');
   const save=sys.defense?.save;
   requireThat(!!save===!!(review.saveBranches||review.damageBranches&&!attack||review.receiptTemporaryHp)&&(!save||!attack&&['fortitude','reflex','will'].includes(save.statistic)), 'Unsupported reviewed save');
   const packets=Object.values(sys.damage??{}),increments=Object.values(sys.heightening?.damage??{}),interval=sys.heightening?.interval;
@@ -162,7 +162,7 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   }
   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...rangeMeta,...(review.manualFollowups?{manualFollowups:review.manualFollowups}:{})});
  }
- return {schemaVersion:1,archiveRevision:reviews.archiveRevision,records:rows};
+ return {schemaVersion:1,archiveRevision:reviews.archiveRevision,records:rows.map(row=>sources.get(row.sourceId).publication.remaster?row:{...row,legacy:true})};
 }
 const reviews=JSON.parse(read('./primitive-spell-program-reviews.json'));
 const manifest=JSON.parse(read('../data/pf2e-source/manifest.json'));
