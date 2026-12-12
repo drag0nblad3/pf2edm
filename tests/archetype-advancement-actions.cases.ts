@@ -1,7 +1,16 @@
+import {advanceAdditionalLores,loreIdentity} from '../src/lib/rules/exploration/skillTrainingFeats';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {magicalScholasticsCaster} from '../src/lib/rules/spellcasting/archetypeInnateCantrips';
 import assert from 'node:assert/strict';
-import type {CharacterSheet,ImportedFeat} from '../src/types/pf2e';
+import type {CharacterSheet,ImportedFeat,Combatant,WeaponAttack} from '../src/types/pf2e';
+import {archetypeWeaponCategory,archetypeWeaponCritical} from '../src/lib/rules/imports/archetypeWeaponRules';
+import {strikeLethality} from '../src/lib/rules/combat/statistics';
+import {mundaneWeaponProfile,acquiredMundaneWeapon,advanceAcquiredWeapon} from '../src/lib/inventoryWeapon';
+import {lookupEquipmentByName} from '../src/lib/equipmentCompendium';
+import {nativeAncestryWeaponRank} from '../src/lib/ancestryFeatEffects';
+import {WEAPON_CATALOG} from '../src/data/characterBuilder/equipment';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
-import {applyOwnedDedicationSkillFloors,advancementFeatSlots,advancementFeatCandidates,suggestAdvancementFeatChoices,settleAdvancementFeatChoices} from '../src/lib/advancementFeatChoices';
+import {acquireAdvancementFeat,applyOwnedDedicationSkillFloors,advancementFeatSlots,advancementFeatCandidates,suggestAdvancementFeatChoices,settleAdvancementFeatChoices} from '../src/lib/advancementFeatChoices';
 import {collectActionGrants} from '../src/lib/rules/imports/actionGrants';
 
 export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:CharacterSheet){
@@ -66,6 +75,138 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
  assert.equal(advancementFeatCandidates(levelFour,faFour,[stage],true)[0]?.status,'eligible');
  assert.equal(advancementFeatCandidates({...levelFour,feats:base.feats},faFour,[stage],true).length,0);
  assert.equal(advancementFeatCandidates({...levelFour,feats:[...base.feats,{...gladiator,publishedFeatSourceId:'feats:forged'}]},faFour,[stage],true).length,0);
+ // Wrestler acquisition grants Athletics expert and a child without consuming a slot.
+ const wrestler=lookupCompendiumFeat('Wrestler Dedication')!;
+ const athletic={...fighter,skills:{...fighter.skills,athletics:{...fighter.skills.athletics,profRank:2 as const}}};
+ for(const index of [classIndex,freeIndex]){
+   const result=acquireAdvancementFeat(athletic,{slotIndex:index,sourceId:wrestler.sourceId!},true);
+   assert.ok(result.ok,JSON.stringify(result));
+   assert.equal(result.character.skills.athletics.profRank,4);
+   assert.equal(result.character.skills.athletics.modifier,athletic.skills.athletics.modifier+2);
+   assert.equal(result.character.feats.filter(f=>f.publishedFeatSourceId==='feats:KxaYlC50zzHysJj8').length,1);
+   assert.equal(result.character.feats.find(f=>f.publishedFeatSourceId==='feats:KxaYlC50zzHysJj8')?.slot,'Granted by Wrestler Dedication');
+   assert.equal(result.record.publishedFeatSourceId,wrestler.sourceId);
+ }
+ assert.equal(advancementFeatCandidates({...athletic,skills:{...athletic.skills,athletics:{...athletic.skills.athletics,profRank:0 as const}}},freeIndex,[wrestler],true).length,0);
+ // Contortionist uses its exact level-two root and grants Quick Squeeze.
+ const acrobatFour={...projected,level:4};
+ const contortionist=lookupCompendiumFeat('Contortionist')!;
+ const contortIndex=advancementFeatSlots(acrobatFour.className,4,true)!.findIndex(x=>x.kind==='free-archetype');
+ const contort=acquireAdvancementFeat(acrobatFour,{slotIndex:contortIndex,sourceId:contortionist.sourceId!},true);
+ assert.ok(contort.ok,JSON.stringify(contort));
+ assert.equal(contort.character.feats.find(f=>f.publishedFeatSourceId==='feats:3G8xUlgCjRmRJNfP')?.slot,'Granted by Contortionist');
+ assert.equal(advancementFeatCandidates({...acrobatFour,feats:base.feats},contortIndex,[contortionist],true).length,0);
+ const scout=lookupCompendiumFeat('Scout Dedication')!;
+ const skilled={...fighter,skills:{...fighter.skills,stealth:{...fighter.skills.stealth,profRank:2 as const},survival:{...fighter.skills.survival,profRank:2 as const}}};
+ for(const index of [classIndex,freeIndex]){
+   const selected=acquireAdvancementFeat(skilled,{slotIndex:index,sourceId:scout.sourceId!},true);
+   assert.ok(selected.ok,JSON.stringify(selected));
+   assert.equal(selected.record.publishedFeatSourceId,'feats:qMa2fIP2nqrFzHrq');
+ }
+ assert.equal(advancementFeatCandidates({...skilled,skills:{...skilled.skills,survival:{...skilled.skills.survival,profRank:0 as const}}},freeIndex,[scout],true).length,0);
+ const scholastics=lookupCompendiumFeat('Magical Scholastics')!;
+ const archaeologyFour={...expert,level:4,spellcasters:[]};
+ const scholasticsIndex=advancementFeatSlots(archaeologyFour.className,4,true)!.findIndex(x=>x.kind==='free-archetype');
+ const learned=acquireAdvancementFeat(archaeologyFour,{slotIndex:scholasticsIndex,sourceId:scholastics.sourceId!},true);
+ assert.ok(learned.ok,JSON.stringify(learned));
+ const innate=learned.character.spellcasters[0];
+ assert.equal(innate.castingSource,'innate');
+ assert.equal(innate.castingType,'innate');
+ assert.equal(innate.tradition,'occult');
+ assert.equal(innate.ability,'cha');
+ assert.equal(innate.proficiencyRank,2);
+ assert.equal(innate.spellDC,16+archaeologyFour.attributes.cha);
+ assert.deepEqual(innate.slotsMax,{});
+ assert.deepEqual(innate.spells.map(x=>x.publishedSpellSourceId),['spells:gpzpAAAJ1Lza2JVl','spells:izcxFQFwf3woCnFs','spells:OhD2Z6rIGGD5ocZA']);
+ assert.ok(innate.spells.every(x=>x.isCantrip&&x.isInnate));
+ assert.equal(magicalScholasticsCaster(learned.character.feats,12,0,2)?.proficiencyRank,4);
+ assert.equal(magicalScholasticsCaster(learned.character.feats,12,0,6)?.proficiencyRank,6);
+ assert.equal(magicalScholasticsCaster([learned.record],4,0,2),undefined);
+ assert.equal(magicalScholasticsCaster([...learned.character.feats,learned.record],4,0,2),undefined);
+ assert.equal(advancementFeatCandidates({...archaeologyFour,feats:base.feats},scholasticsIndex,[scholastics],true).length,0);
+ const viking=lookupCompendiumFeat('Viking Dedication')!;
+ const glad=lookupCompendiumFeat('Gladiator Dedication')!;
+ const loreBase={...athletic,source:'builder' as const,lores:[]};
+ for(const index of [classIndex,freeIndex]){
+  const acquiredViking=acquireAdvancementFeat(loreBase,{slotIndex:index,sourceId:viking.sourceId!},true);
+  assert.ok(acquiredViking.ok,JSON.stringify(acquiredViking));
+  assert.deepEqual(acquiredViking.character.lores.map(l=>[loreIdentity(l.name),l.profRank,l.modifier]),[['sailing',2,4+loreBase.attributes.int],['warfare',2,4+loreBase.attributes.int]]);
+  assert.deepEqual(advanceAdditionalLores(acquiredViking.character,3,0).map(l=>l.profRank),[4,4]);
+  assert.deepEqual(advanceAdditionalLores(acquiredViking.character,7,0).map(l=>l.profRank),[6,6]);
+  const impressive=classifyImportedFeat('Impressive Performance','Skill',1);
+  const actor={...loreBase,feats:[...loreBase.feats,impressive]};
+  const acquiredGladiator=acquireAdvancementFeat(actor,{slotIndex:index,sourceId:glad.sourceId!},true);
+  assert.ok(acquiredGladiator.ok,JSON.stringify(acquiredGladiator));
+  assert.deepEqual(acquiredGladiator.character.lores.map(l=>[loreIdentity(l.name),l.profRank]),[['gladiatorial',2]]);
+  assert.equal(advancementFeatCandidates({...actor,lores:[{name:'Gladiatorial Lore',profRank:2,modifier:5}]},index,[glad],true).length,0);
+ }
+ assert.equal(advancementFeatCandidates({...loreBase,skills:{...loreBase.skills,athletics:{...loreBase.skills.athletics,profRank:0 as const}}},freeIndex,[viking],true).length,0);
+ assert.equal(advancementFeatCandidates(loreBase,freeIndex,[glad],true).length,0);
+ // Mauler: actual slot acquisition and the shared weapon rank projection.
+ const mauler=lookupCompendiumFeat('Mauler Dedication')!;
+ const strongWizard={...wizard,source:'builder' as const,attributes:{...wizard.attributes,str:2}};
+ const maulerFree=advancementFeatSlots('Wizard',2,true)!.findIndex(s=>s.kind==='free-archetype');
+ const greatsword=WEAPON_CATALOG.find(w=>w.id==='greatsword')!;
+ const bastardSword=WEAPON_CATALOG.find(w=>w.id==='bastard_sword')!;
+ const warAxe=WEAPON_CATALOG.find(w=>w.id==='dwarven_war_axe')!;
+ const longsword=WEAPON_CATALOG.find(w=>w.id==='longsword')!;
+ const longbow=WEAPON_CATALOG.find(w=>w.id==='longbow')!;
+ const staff=WEAPON_CATALOG.find(w=>w.id==='staff')!;
+ for(const index of [wizardClassIndex,maulerFree]){
+  const acquired=acquireAdvancementFeat(strongWizard,{slotIndex:index,sourceId:mauler.sourceId!},true);
+  assert.ok(acquired.ok,JSON.stringify(acquired));
+  const owner=acquired.character;
+  assert.equal(acquired.record.publishedFeatSourceId,'feats:AimSmPyiMhJZVZRq');
+  assert.equal(owner.hasShieldBlock,strongWizard.hasShieldBlock);
+  assert.equal(archetypeWeaponCategory(owner,greatsword),'simple');
+  assert.equal(archetypeWeaponCategory(owner,bastardSword),'simple');
+  assert.equal(archetypeWeaponCategory(owner,warAxe),'martial');
+  assert.equal(archetypeWeaponCategory(owner,longsword),undefined);
+  assert.equal(archetypeWeaponCategory(owner,longbow),undefined);
+  assert.equal(nativeAncestryWeaponRank('Wizard',2,greatsword,owner.feats),2);
+  assert.equal(nativeAncestryWeaponRank('Wizard',2,longsword,owner.feats),nativeAncestryWeaponRank('Wizard',2,longsword,strongWizard.feats));
+  const actor={side:'pc',className:'Fighter',level:2,feats:owner.feats} as Combatant;
+  const strike=(w:typeof greatsword)=>({name:w.name,group:w.group,weaponCategory:w.category,isRanged:w.isRanged,traits:w.traits} as WeaponAttack);
+  assert.equal(archetypeWeaponCritical(actor,strike(greatsword)),true);
+  assert.equal(archetypeWeaponCritical(actor,strike(staff)),true);
+  assert.equal(archetypeWeaponCritical(actor,strike(longbow)),false);
+  assert.equal(archetypeWeaponCritical({...actor,className:'Wizard'},strike(greatsword)),false);
+  assert.equal(archetypeWeaponCategory({...owner,feats:[...owner.feats,acquired.record]},greatsword),undefined);
+  assert.equal(archetypeWeaponCategory({...owner,feats:owner.feats.map(f=>f===acquired.record?{...f,publishedFeatSourceId:'feats:forged',sourceLink:undefined}:f)},greatsword),undefined);
+  assert.equal(archetypeWeaponCategory(owner,{...greatsword,equipmentSourceId:'equipment:invalid'}),undefined);
+ }
+ assert.equal(advancementFeatCandidates({...strongWizard,attributes:{...strongWizard.attributes,str:1}},maulerFree,[mauler],true).length,0);
+ // Martial Artist: native fist upgrade without erasing nonlethal.
+ const martial=lookupCompendiumFeat('Martial Artist Dedication')!;
+ const fistItem=WEAPON_CATALOG.find(w=>w.id==='fist')!;
+ const fist=mundaneWeaponProfile(fistItem,'wpn-b-fist','Fighter',2,fighter.attributes,4,false);
+ const claw={...fist,id:'ancestry-feat-claw',name:'Claw'};
+ const native:CharacterSheet={...fighter,source:'builder',weapons:[{...fist,damageDice:2,striking:1},claw]};
+ for(const index of [classIndex,freeIndex]){
+  const acquired=acquireAdvancementFeat(native,{slotIndex:index,sourceId:martial.sourceId!},true);
+  assert.ok(acquired.ok,JSON.stringify(acquired));
+  const result=acquired.character.weapons[0];
+  assert.equal(result.damageDie,6);
+  assert.equal(result.damageDice,2);
+  assert.equal(result.striking,1);
+  assert.ok(result.traits.includes('Nonlethal'));
+  assert.deepEqual(acquired.character.weapons[1],claw);
+  const actor={side:'pc' as const,level:2,feats:acquired.character.feats};
+  assert.deepEqual(strikeLethality(result,undefined,actor),{nonlethal:true,penalty:0});
+  assert.deepEqual(strikeLethality(result,false,actor),{nonlethal:false,penalty:0});
+  assert.equal(strikeLethality(claw,false,actor).penalty,0);
+  assert.equal(strikeLethality({...result,traits:['Nonlethal']},false,actor).penalty,-2);
+  assert.equal(strikeLethality(result,false,{...actor,feats:[...actor.feats,acquired.record]}).penalty,-2);
+  assert.equal(strikeLethality(result,false,{...actor,feats:actor.feats.map(f=>f===acquired.record?{...f,publishedFeatSourceId:'feats:forged',sourceLink:undefined}:f)}).penalty,-2);
+ }
+ assert.equal(advancementFeatCandidates({...native,source:'pathbuilder'},freeIndex,[martial],true).length,0);
+ // Inventory purchases after Mauler acquisition use the same proficiency.
+ const trainedMauler=acquireAdvancementFeat(strongWizard,{slotIndex:maulerFree,sourceId:mauler.sourceId!},true);
+ assert.ok(trainedMauler.ok);
+ const bought=acquiredMundaneWeapon(trainedMauler.character,lookupEquipmentByName('Greatsword'),'Greatsword','wpn-inv-mauler-test');
+ assert.ok(bought);
+ assert.equal(bought.attackBonus,4+strongWizard.attributes.str);
+ assert.ok(advanceAcquiredWeapon(trainedMauler.character,bought,3,strongWizard.attributes));
  const forged={...lookupCompendiumFeat('Dual-Weapon Warrior Dedication')!,sourceId:'feats:forged'};
  assert.equal(advancementFeatCandidates(fighter,classIndex,[forged],true).length,0);
 }

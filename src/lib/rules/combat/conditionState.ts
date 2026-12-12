@@ -1,3 +1,4 @@
+import {activeDeadweight} from '../integration/deadweightMutagenRules';
 import {isElapsedRecoveryLocked} from '../effects/elapsedRecoveryLock';
 import {turretActive} from '../integration/constructCompanion';
 import {isPrototypeConstruct} from '../integration/constructCompanion';
@@ -19,7 +20,7 @@ import { restoreExpiredSize, meleeReachFt, type SizeGeometry } from './sizeEffec
 import { creatureDistanceFt, withinCreatureReach } from './gridGeometry';
 
 export function hasCondition(c: Combatant, name: ConditionName): boolean {
-  return name==='Immobilized'&&turretActive(c)||c.conditions.some(cond => cond.name===name || name==='Dazzled'&&cond.name==='Champion Revealing Light'&&(cond.value??1)>0);
+  return name==='Encumbered'&&!!activeDeadweight(c.conditions)||name==='Immobilized'&&turretActive(c)||c.conditions.some(cond => cond.name===name || name==='Dazzled'&&cond.name==='Champion Revealing Light'&&(cond.value??1)>0);
 }
 
 /** How `observer` perceives `c`: Undetected/Hidden apply to everyone, or only to `vsId` when set (Avoid Notice). */
@@ -31,7 +32,7 @@ export function unseenStateFor(c: Combatant, observer: Combatant): 'undetected' 
 }
 
 export function getConditionValue(c: Combatant, name: ConditionName): number {
-  return Math.max(0,...c.conditions.filter(cond=>cond.name===name).map(cond=>cond.value??1));
+  return Math.max(name==='Encumbered'&&activeDeadweight(c.conditions)?1:0,...c.conditions.filter(cond=>cond.name===name).map(cond=>cond.value??1));
 }
 
 export function addOrUpdateCondition(

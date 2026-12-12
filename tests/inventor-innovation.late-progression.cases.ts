@@ -6,7 +6,7 @@ import {taggedClassChoiceOptions,validTaggedConstructionChoices} from '../src/li
 import {BREAKTHROUGH_INNOVATION,REVOLUTIONARY_INNOVATION,constructChoiceOptions,acquiredConstructRevolution,createPrototypeConstruct,constructCombatFacts,constructFlySpeed} from '../src/lib/rules/integration/constructCompanion';
 import {OFFENSIVE_BOOST,acquiredOffensiveBoost,offensiveBoostRider} from '../src/lib/rules/integration/inventorOffensiveBoost';
 import {innovationArmorResistances,innovationArmorModifiers,innovationArmorSpellDefense} from '../src/lib/rules/integration/inventorArmorInnovation';
-import {innovationWeaponTraits,innovationWeaponDieStep,innovationWeaponMaterialGrants,projectWeaponInnovation} from '../src/lib/rules/integration/inventorInnovation';
+import {innovationWeaponTraits,innovationWeaponDieStep,innovationWeaponMaterialGrants,projectWeaponInnovation,weaponModificationChoices,BLUNT_SHOT} from '../src/lib/rules/integration/inventorInnovation';
 import {nativeArmorCheckProfile} from '../src/lib/armorCheckRules';
 import {resolveDamagePackets} from '../src/lib/damagePackets';
 import {reviewedFlySpeed,movementAllowanceFt} from '../src/lib/rules/combat/reachability';
@@ -148,4 +148,41 @@ function initial(label:string){
   assert.deepEqual(innovationWeaponMaterialGrants(a,other),[]);
   assert.ok(!validTaggedConstructionChoices('Inventor',15,[...picks,breakPick(label),boost,revolutionPick(label)]));
  }
+}
+
+// Pinned ranged breakthrough and revolutionary choices reuse the weapon
+// projection consumed by ordinary Strike and Ranged Trip. No repeat growth.
+{
+ const draft=createRecommendedDraft('Inventor',1);
+ const label=weaponModificationChoices.find(m=>m.id===BLUNT_SHOT)!.label;
+ const picks=draft.taggedClassChoices!.map(c=>c.flag==='innovation'?{...c,value:label}:c);
+ for(const primaryWeaponId of ['shortbow','longbow']){
+  const sheet=buildCharacterSheetFromDraft({...draft,primaryWeaponId,secondaryWeaponId:'mace',taggedClassChoices:picks});
+  const binding=projectWeaponInnovation(sheet);assert.ok(binding);
+  const base=sheet.weapons.find(w=>w.id===binding.weaponId)!;
+  const range=base.rangeIncrementFt!;assert.ok(range>0);
+  const breakthrough=[...picks,breakPick('Advanced Rangefinder')];
+  assert.ok(validTaggedConstructionChoices('Inventor',7,breakthrough));
+  const seven={...sheet,level:7,feats:directClassFeatureRecords('Inventor',7,breakthrough).records};
+  const scoped=innovationWeaponTraits(seven,base);
+  assert.equal(scoped.rangeIncrementFt,range+20);
+  assert.ok(scoped.traits.includes('Backstabber'));
+  assert.deepEqual(innovationWeaponTraits(seven,scoped),scoped);
+  const selected=[...breakthrough,boost,revolutionPick('Omnirange Stabilizers')];
+  assert.ok(validTaggedConstructionChoices('Inventor',15,selected));
+  const fifteen={...sheet,level:15,feats:directClassFeatureRecords('Inventor',15,selected).records};
+  const upgraded=innovationWeaponTraits(fifteen,base);
+  const volley=base.traits.some(t=>/^volley(?:\s|-|$)/i.test(t));
+  assert.equal(volley,primaryWeaponId==='longbow');
+  assert.equal(upgraded.rangeIncrementFt,range+20+(volley?0:Math.max(50,range)));
+  assert.ok(!upgraded.traits.some(t=>/^volley(?:\s|-|$)/i.test(t)));
+  assert.deepEqual(innovationWeaponTraits(fifteen,upgraded),upgraded);
+  const other={...base,id:'another-weapon'};
+  assert.equal(innovationWeaponTraits(fifteen,other),other);
+  assert.equal(innovationWeaponTraits({...fifteen,feats:sheet.feats},base).rangeIncrementFt,range);
+  assert.ok(!validTaggedConstructionChoices('Inventor',15,[...breakthrough,boost,revolutionPick('Advanced Rangefinder')]));
+ }
+ const melee=initial(weaponModificationChoices.find(m=>m.name==='Entangling Form')!.label);
+ assert.ok(!validTaggedConstructionChoices('Inventor',7,[...melee.picks,breakPick('Advanced Rangefinder')]));
+ assert.ok(!validTaggedConstructionChoices('Inventor',15,[...melee.picks,breakPick('Manifold Alloy'),boost,revolutionPick('Omnirange Stabilizers')]));
 }

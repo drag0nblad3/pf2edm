@@ -70,12 +70,14 @@ const SpriteCellButton: React.FC<{
 export interface CompanionSpritePickerProps {
   companion: CompanionProfile;
   onSelect: (portraitUrl: string) => void;
+  onAutoMatch?: () => void;
   onClose: () => void;
 }
 
 export const CompanionSpritePicker: React.FC<CompanionSpritePickerProps> = ({
   companion,
   onSelect,
+  onAutoMatch,
   onClose,
 }) => {
   const [activeSheet, setActiveSheet] = useState<CompanionSheetId>(() => defaultSheetForCompanion(companion));
@@ -96,7 +98,7 @@ export const CompanionSpritePicker: React.FC<CompanionSpritePickerProps> = ({
           <button
             type="button"
             onClick={() => {
-              onSelect(companionSpriteUri(autoMatchId));
+              if(onAutoMatch)onAutoMatch();else onSelect(companionSpriteUri(autoMatchId));
               setActiveSheet(COMPANION_SPRITES[autoMatchId].sheetId);
             }}
             className="inline-flex items-center gap-1 rounded bg-white/5 hover:bg-white/10 px-2 py-1 text-[11px] text-[#D1D5DB] cursor-pointer"

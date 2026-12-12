@@ -6,10 +6,10 @@ Pinned equipment catalog revision `7d3884d3ef447afbb4434ec4d0802cceaa615ac7`. Wo
 |---|---:|---|
 | Bendy-Arm Mutagen | 4/4 | Source-reviewed additive reach, scoped Acrobatics, general attack and Strike damage per base weapon die, skill penalties, and exploration Squeeze. Exact-head CI and broader legacy contexts remain unverified. |
 | Bestial Mutagen | 4/4 | Scoped native admission: exact unarmed proficiency, attributes, potency and specialization baseline, no property runes or unknown attack provenance; clock required. Ally/NPC, rune-bearing and broader contexts remain blocked. |
-| Cognitive Mutagen | 2/4 | Greater/Major have persisted creation choices, temporary standard skill/Lore and request/receipt plumbing; gated pending remaining rank-consumer verification. |
-| Deadweight Mutagen | 0/4 | Action-context maneuver check and defense DC, explicit force-movement/prone save context, non-removable source-owned Encumbered. |
-| Drakeheart Mutagen | 0/4 | Armor item bonus and Dex cap comparison against actual armor proficiency, Final Surge (two Strides and expiry), Recall Knowledge drawback. |
-| Energy Mutagen | 0/4 | Creation-time energy choice, typed melee damage rider, other-energy weaknesses; high tiers add active burst. |
+| Cognitive Mutagen | 4/4 | Greater/Major require persisted creation choices, verified capacity and skill/Lore basis; draft activation pending CI. |
+| Deadweight Mutagen | 4/4 | Candidate paid activation; Shove/Trip checks and defense DCs, explicit movement/Prone saves, tiered size permission and nonremovable Encumbered projection. |
+| Drakeheart Mutagen | 4/4 | Draft native admission with verified armor basis, typed AC/cap, Perception, Reflex/Will and Recall Knowledge, one-action Final Surge and exact dose expiry; CI pending. |
+| Energy Mutagen | 4/4 | Candidate paid activation with immutable creation element, typed IWR, melee weapon damage and higher-tier native cone with exact grant consumption. |
 | Fury Cocktail | 0/3 | Creation-time additive choice, shared melee bonus and AC/Reflex drawbacks; selected extra effects including alternative attacks, resistance or size/reach. |
 | Hydra Mutagen | 0/1 | All-around vision, Intelligence/Wisdom skill context, once-per-dose optional mental save upgrade and Clumsy ownership. |
 | Juggernaut Mutagen | 4/4 | Exact-head regression and full lifecycle verification. |
@@ -21,7 +21,7 @@ Pinned equipment catalog revision `7d3884d3ef447afbb4434ec4d0802cceaa615ac7`. Wo
 | Quicksilver Mutagen | 4/4 | Exact-head regression and full lifecycle verification. |
 | Sanguine Mutagen | 0/4 | Save context for fatigue-producing effects, positive physical damage event and deterministic extra bleed settlement. |
 | Serene Mutagen | 4/4 | Provisional owned-drink admission; exact-head CI and full exceptional cast-path verification remain open. |
-| Silvertongue Mutagen | 0/4 | All four staged: recipient-specific choice, signed modifiers, temporary rank/Lore and request/receipt plumbing; remaining rank and social outcome verification gates drinking. |
+| Silvertongue Mutagen | 4/4 | Recipient-specific choice, signed modifiers, temporary rank/Lore and rolled social outcome projection; draft activation pending CI. |
 | Stone Body Mutagen | 3/3 | Exact-head regression and full lifecycle verification. |
 | Theatrical Mutagen | 0/4 | Temporary untrained proficiency substitution, action history per round, delayed off-guard drawback and Will/Perception penalties. |
 
@@ -45,29 +45,29 @@ Pinned equipment catalog revision `7d3884d3ef447afbb4434ec4d0802cceaa615ac7`. Wo
 
 - `equipment:wbr6rkyaVYnDhdgV` — Cognitive Mutagen (Lesser) (level 1): provisional native admission
 - `equipment:qpzL9UnTi4cDhy6J` — Cognitive Mutagen (Moderate) (level 3): provisional native admission
-- `equipment:ZGojRKG1yYiVWemR` — Cognitive Mutagen (Greater) (level 11): staged; choice activation coverage gate
-- `equipment:VBK9i74dry8yf8f0` — Cognitive Mutagen (Major) (level 17): staged; choice activation coverage gate
+- `equipment:ZGojRKG1yYiVWemR` — Cognitive Mutagen (Greater) (level 11): provisional native admission; draft verification pending
+- `equipment:VBK9i74dry8yf8f0` — Cognitive Mutagen (Major) (level 17): provisional native admission; draft verification pending
 
 ### Deadweight Mutagen
 
-- `equipment:JPALWW3w4z8STAYV` — Deadweight Mutagen (Lesser) (level 1): blocked; no native activation
-- `equipment:qLwwxk1j04rgXSF9` — Deadweight Mutagen (Moderate) (level 3): blocked; no native activation
-- `equipment:xanr7nay2UQeR4Ec` — Deadweight Mutagen (Greater) (level 11): blocked; no native activation
-- `equipment:Wx5WhSNOmeICgHSC` — Deadweight Mutagen (Major) (level 17): blocked; no native activation
+- `equipment:JPALWW3w4z8STAYV` — Deadweight Mutagen (Lesser) (level 1): provisional native admission; draft verification pending
+- `equipment:qLwwxk1j04rgXSF9` — Deadweight Mutagen (Moderate) (level 3): provisional native admission; draft verification pending
+- `equipment:xanr7nay2UQeR4Ec` — Deadweight Mutagen (Greater) (level 11): provisional native admission; draft verification pending
+- `equipment:Wx5WhSNOmeICgHSC` — Deadweight Mutagen (Major) (level 17): provisional native admission; draft verification pending
 
 ### Drakeheart Mutagen
 
-- `equipment:GS4YvQieBS11JNYR` — Drakeheart Mutagen (Lesser) (level 1): blocked; no native activation
-- `equipment:xY2MogTwH9Fd8UPG` — Drakeheart Mutagen (Moderate) (level 3): blocked; no native activation
-- `equipment:WuzLBK78DgIt8SsN` — Drakeheart Mutagen (Greater) (level 11): blocked; no native activation
-- `equipment:M4ZOHOlne43ArjOC` — Drakeheart Mutagen (Major) (level 17): blocked; no native activation
+- `equipment:GS4YvQieBS11JNYR` — Drakeheart Mutagen (Lesser) (level 1): provisional native admission; draft verification pending
+- `equipment:xY2MogTwH9Fd8UPG` — Drakeheart Mutagen (Moderate) (level 3): provisional native admission; draft verification pending
+- `equipment:WuzLBK78DgIt8SsN` — Drakeheart Mutagen (Greater) (level 11): provisional native admission; draft verification pending
+- `equipment:M4ZOHOlne43ArjOC` — Drakeheart Mutagen (Major) (level 17): provisional native admission; draft verification pending
 
 ### Energy Mutagen
 
-- `equipment:mbrwudO35tItsldq` — Energy Mutagen (Lesser) (level 1): blocked; no native activation
-- `equipment:SLJTJwyIRjuWjfuK` — Energy Mutagen (Moderate) (level 3): blocked; no native activation
-- `equipment:xVtyaEnYZ1aJT4ki` — Energy Mutagen (Greater) (level 11): blocked; no native activation
-- `equipment:34MbgwW1SGlowyk2` — Energy Mutagen (Major) (level 17): blocked; no native activation
+- `equipment:mbrwudO35tItsldq` — Energy Mutagen (Lesser) (level 1): provisional native admission; draft verification pending
+- `equipment:SLJTJwyIRjuWjfuK` — Energy Mutagen (Moderate) (level 3): provisional native admission; draft verification pending
+- `equipment:xVtyaEnYZ1aJT4ki` — Energy Mutagen (Greater) (level 11): provisional native admission; draft verification pending
+- `equipment:34MbgwW1SGlowyk2` — Energy Mutagen (Major) (level 17): provisional native admission; draft verification pending
 
 ### Fury Cocktail
 
@@ -138,10 +138,10 @@ Pinned equipment catalog revision `7d3884d3ef447afbb4434ec4d0802cceaa615ac7`. Wo
 
 ### Silvertongue Mutagen
 
-- `equipment:YwRAHWW8yUI07sy9` — Silvertongue Mutagen (Lesser) (level 1): staged; choice activation coverage gate
-- `equipment:lIExlUFBKvBue8hb` — Silvertongue Mutagen (Moderate) (level 3): staged; choice activation coverage gate
-- `equipment:uggpIk6vguWFXVli` — Silvertongue Mutagen (Greater) (level 11): staged; choice activation coverage gate
-- `equipment:uD5vRYVOXNJ53sEE` — Silvertongue Mutagen (Major) (level 17): staged; choice activation coverage gate
+- `equipment:YwRAHWW8yUI07sy9` — Silvertongue Mutagen (Lesser) (level 1): provisional native admission; draft verification pending
+- `equipment:lIExlUFBKvBue8hb` — Silvertongue Mutagen (Moderate) (level 3): provisional native admission; draft verification pending
+- `equipment:uggpIk6vguWFXVli` — Silvertongue Mutagen (Greater) (level 11): provisional native admission; draft verification pending
+- `equipment:uD5vRYVOXNJ53sEE` — Silvertongue Mutagen (Major) (level 17): provisional native admission; draft verification pending
 
 ### Stone Body Mutagen
 
@@ -170,7 +170,7 @@ Do not bypass an unimplemented drawback, silently select a creation choice, or r
 
 At `7d3884d3ef447afbb4434ec4d0802cceaa615ac7`, the linked effect uses `@weapon.system.damage.dice * -1` on `strike-damage`, not total rolled dice. Major item description and `reach.base` rule agree on +15 feet despite the effect's stale description. All four tiers now have provisional native admission. Spell damage is not affected by Bendy-Arm. Source-size limits remain unchanged; condition-only compatibility snapshots remain unchanged when no temporary weapon authority exists.
 
-### Serene staged mechanics (not counted)
+### Historical Serene staging checkpoint (superseded by #655 admission)
 
 Four exact source tiers now have staged Will/mental degree, skills, Perception, attack and Strike modifiers, explicit offensive spell DC, and a validated damage-per-formula-die primitive. Native grouped, allocated and shared damage consumers apply damage-only reductions before degree scaling, retaining the original shared healing roll; persistent formula and Spellstrike consumers preserve dice provenance. Ordinary native activation remains unavailable until special legacy spell paths and the full campaign/transaction regression cohort are proven. Legacy board direct damage, critical and save persistence, Heal/Harm damage-only shared settlement, and allocated/legacy projectiles now consume the same staged helpers; further cast-path and transaction audit remains required. Do not promote these four in census or treat the staged grant fixture as an admitted drink.
 
@@ -194,4 +194,28 @@ Rank-sensitive read adapters now cover authored exploration action/substitution 
 
 The six choice-bearing rows are now recognized by the common polymorph/lifetime table only with a valid source-owned choice grant. Creation selections are fixed to the physical item; Silvertongue selection is recipient-specific, includes only trained or higher verified ordinary skills/Lore, and is carried through the board native request and replay receipt. Tactics displays the exact creation choice or a per-item/recipient activation selector. A deliberate coverage gate prevents spending a dose until the remaining rank-sensitive and social degree consumers pass independent verification. This is transaction plumbing, not production admission. Exact source fixture tests cover invalid, substituted, missing and stale choices. Serene is the only newly provisionally admitted family in this pass.
 
-Current inventory totals: **26/69 provisional native admission, 6 additional staged/gated, 37 not yet staged.** Tests include JSON round-trip of creation choice, choice-bound lifetime/Bulk grant, rejection of missing grant or clock, and rejection without stock/action expenditure at the staged Silvertongue activation gate. No verified census promotion.
+Prior #655 inventory totals: **26/69 provisional native admission, 6 additional staged/gated, 37 not yet staged.** Tests include JSON round-trip of creation choice, choice-bound lifetime/Bulk grant, rejection of missing grant or clock, and rejection without stock/action expenditure at the staged Silvertongue activation gate. No verified census promotion.
+
+
+### Historical skill-choice activation checkpoint (#687)
+The earlier staging notes above are historical. The six choice-bearing tiers now have candidate native paid activation through the same transaction, with the source-bound recipient choice, valid clock and (for Cognitive) verified carrying capacity required before payment. The shared opposed check, legacy Feint/Demoralize and reload-linked Demoralize use the temporary skill degree authority; action-rank contributions use effective rank. Native drink tests cover all six variants. **Draft inventory: 32/69 provisionally admitted, 37 remaining, 92 total timed consumable variants.** No new verified census entries. CI and main integration are pending; treasury/loot choices and exceptional consumers remain unproven.
+
+### Historical Drakeheart staging checkpoint
+All four pinned item and effect IDs plus Final Surge action `actions:EHa0owz6mccnmSBf` reviewed (not DNI). The staged source composition records AC and Perception item bonuses, Dexterity cap 2, untyped Reflex/Will/Recall Knowledge drawbacks, and one-action Stride/Stride/expire sequence. Shared armor-statistic composition reconstructs AC from worn armor rank, Dexterity, armor item bonus and potency; competing item bonuses do not stack and the lowest cap wins. Existing ordinary inventory armor AC reconstruction now reuses it. `verifiedWornArmorClassBasis` refuses ambiguous, opaque or inconsistent worn sources. Four-tier staged regression and non-admission tests added. Live AC, save, Perception and Recall Knowledge projection, authoritative encounter ownership and two-Stride action binding are still required. No additional executable or census credit for Drakeheart.
+
+
+### Historical Drakeheart activation checkpoint (#687)
+The four pinned profiles now enter the shared native drink transaction with a trusted absolute clock and independently verified ordinary AC basis. Encounter initialization and carried-item checkpoint authority project and validate the basis; unknown or inconsistent armor sources remain unavailable. Ordinary AC, competing item bonuses (including potency and stance), minimum Dexterity cap, Perception and Perception-based initiative, Reflex/Will and Recall Knowledge use the native modifier stack. Native Final Surge uses one parent action, two existing subordinate Strides with live revalidation/reaction windows, then exact source/application/expiry removal; Tactics has two reachable-destination selectors. Its cleanup expires the dose when the paid parent ends, including interruption, not while paused. Existing Sudden Charge reuses the consecutive Stride planner. Added four-tier paid-drink/passive-check/expiry/Final-Surge regressions, invalid basis/clock/route and no second activation without the effect. Fixed the earlier Cognitive/Silvertongue board gate and re-enabled ordinary Draw controls after CI exposed the stale import. Updated canonical concept ledger and regenerated master primitive inventory from the tracked rules tree. **Draft inventory: 36/69 provisional native admission, 33 remaining, 96 timed consumable variants.** No local execution or new verified census credit. CI and cross-branch integration remain required; nonstandard source/armor contexts, exceptional pending-reaction restoration and other exploration consumers are not independently proven.
+
+
+### Current Deadweight, Energy and low-level common-item checkpoint (#687)
+Four Deadweight tiers and four Energy tiers are source-reviewed against pinned Treasure Vault (Remastered) records and not on DNI. Deadweight uses scoped Shove/Trip modifiers and defense DCs, action-specific size permissions, explicit authored movement/Prone save context, and Encumbered projected from the parent dose (ordinary condition removal cannot remove it). Energy requires exact immutable creation element bound to a physical consumable ID, and a recipient-specific effect. Typed resistance/weakness and additional melee weapon damage use the native damage paths, with unarmed and ranged excluded and crit multiplication preserved. Greater/Major use the existing owned save-batch action, full remaining 600-second intervals with source DC/cap, basic Reflex, 30-ft cone and finalization of exact dose. Board and resume routing added, roster acquisition supports choice; merchant/vault transfer choice and all unusual reaction/save restoration paths still need verification. Started next common low-level batch: level-1 Gecko Potion (Climb, Palm an Object, Reflex DC against Disarm) and level-3 Lesser Blood Booster (persistent bleed/poison resistance 5, recovery flat DC 10, no generic poison resistance). Exact physical inventory linkage for these doses. Paid activation, negative scopes, expiry, damage and burst fixtures added. Master inventory updated: 212 concepts and 692 indexed modules. **44/69 candidate native mutagens, 25 remaining; 106 provisional timed consumable variants including 2 additional common items.** No new verified census credit, no local test execution. Exact head CI required before merge. The next work should continue common level 0–3 item functionality (e.g. Leaper's Elixir, condition counteract doses, water breathing), not the remaining higher-level mutagen sweep, per user direction.
+
+
+### Common low-level consumable and contextual worn checkpoint (#687)
+- Fixed the Energy zero-dice save outcome table's TypeScript error reported by exact-head CI at db75d3e9.
+- Lesser Leaper's Elixir: native one-action drink, 60-second effect, existing no-run-up horizontal Long Jump activity (including Assurance eligibility and board label), expiration. High Jump is not implemented by the existing horizontal board slice; do not claim complete item automation.
+- Antivenom Potion: native one-action drink with a recorded d20 flat check (DC 10) against existing persistent poison, exact-type removal on success, no die without persistent poison, 60-second +1 printed bonus to Fortitude saves only when explicit authored outcomes inflict persistent poison. No general poison-save bonus. Other persistent damage remains.
+- Worn items: seven reviewed common level 0–3 sources added to the pinned generator and runtime catalog: Aerial Cloak, Dancing Scarf, Persona Mask, Bracelet of Buoyancy, Razmiri Mask, Tracker's Goggles, Earplugs (remastered). Scoped modifiers are excluded from unconditional sheet totals and included only on matching action or auditory check; source-confirmed worn ownership, investment, slot authority, typed stacking and existing checkpoint validation apply. Earplugs have an auditory-only circumstance save modifier and hearing-related Perception penalty, not a passive DC penalty. Authored exploration checks supply the action scope. No source-specific executor added. Active powers, nonmodeled action variants, earplug in-combat insert/remove and Tracker's Goggles retry timing remain unimplemented or unverified. The two catalogs now contain 184 skill/Perception records and 19 save records (overlap; not additive completion counts).
+- Regression candidates cover Leaper and Antivenom, worn scope misses, same-type stacking, deactivation, combat projection, exploration and restored ownership. Master primitive inventory updated to 213 canonical concepts.
+- Provisional timed dose profiles: 108, including partial Leaper; mutagen count unchanged at 44/69. This is not verified automation. Minor elemental retaliation potions, Bottled Catharsis, Surging Serum and Water Breathing remain queued: they need touch/contact authority, effect-level counteract grouping and underwater breath lifecycle binding respectively. Continue low-level worn equipment in parallel with these gaps. No local test execution; earlier lint showed pre-existing campaign/equipment errors plus Energy zero-table error (fixed), intermediate workflows cancelled, exact head CI pending. No census promotion.

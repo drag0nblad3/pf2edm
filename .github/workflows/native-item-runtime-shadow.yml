@@ -35,4 +35,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: node scripts/build-passive-composition.mjs --out "$RUNNER_TEMP/passive-composition.json"
       - run: bun tests/automatic-integration-item-runtime-shadow.test.mjs "$RUNNER_TEMP/passive-composition.json"
-      - run: bun run lint
+      # Main PRs and pushes already typecheck in the unconditional PWA workflow.
+      - name: Typecheck standalone pilot runs
+        if: ${{ !((github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
+        run: bun run lint
