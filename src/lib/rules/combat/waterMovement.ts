@@ -1,3 +1,4 @@
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {commanderTrainingSpeed,NAVAL_TRAINING} from '../integration/commanderTacticAuthority';
 import {timedConsumableSwimSpeed,timedConsumableSwimEqualsLand} from '../integration/timedConsumableEffects';
 import {isPrototypeConstruct,isOwnedConstructInnovation,actsOnOwnerTurn} from '../integration/constructCompanion';
@@ -41,7 +42,8 @@ const swimFeatGrants=[
 ] as const;
 /** Native speed alternatives, not land-Speed modifiers. The existing move
  * transaction owns budget, terrain legality, reactions and action debit. */
-export function ancestrySwimSpeed(actor:Combatant):number|undefined{
+type SwimOwner=Pick<Combatant,'side'|'level'|'feats'>&Partial<Pick<Combatant,'masterCombatantId'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'>>;
+export function ancestrySwimSpeed(actor:SwimOwner):number|undefined{
  if(actor.side!=='pc'||actor.masterCombatantId||!actor.sourceCharacterId||!actor.playerAncestry||!actor.playerHeritage||!Number.isSafeInteger(actor.level)||actor.level<1)return;
  const ancestry=ancestrySourceFacts(actor.playerAncestry);
  if(!ancestry)return;
@@ -60,6 +62,17 @@ export function ancestrySwimSpeed(actor:Combatant):number|undefined{
  return speed>0?speed:undefined;
 }
 
+/** Permanent alternate speed, not a land speed bonus. Temporary swimming
+ * effects do not establish the permanent baseline for Fast Swimmer. */
+export function permanentPcSwimSpeed(actor:SwimOwner):number|undefined{
+ const ancestry=ancestrySwimSpeed(actor)??0;
+ if(actor.side!=='pc'||actor.masterCombatantId)return ancestry||undefined;
+ const trained=ownedArchetypeGrant(actor,'trainedSwimmer');
+ const fast=ownedArchetypeGrant(actor,'fastSwimmer');
+ const base=Math.max(ancestry,trained?15:0);
+ const fastEligible=fast&&(ancestry>0||trained&&trained.feat.level<=fast.feat.level&&(!trained.feat.slot||trained.feat.slot!==fast.feat.slot));
+ return base?base+(fastEligible?5:0):undefined;
+}
 /** Native Swim speed acquisition for the two pinned campaign Sedacthy
  * roots (Monster Core, Speed 20 feet, swim 40 feet). No invented speed
  * for other creatures or for old saves without source authority. */
@@ -67,7 +80,7 @@ export function reviewedSwimSpeed(actor:Combatant):number|undefined{
  const construct=actor.side==='pc'&&isPrototypeConstruct(actor)&&hasModification(actor,'amphibious-construction')?25:undefined;
  const r=actor.monsterSaveRoot;
  const native=actor.side==='enemy'&&r&&isSedacthyRoot(r.parentId)&&r.revision==='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'&&r.actorId===actor.id&&r.placementId===actor.sourceEnemyId&&!!r.placementId?40:undefined;
- const speeds=[ancestrySwimSpeed(actor),timedConsumableSwimSpeed(actor.conditions),commanderTrainingSpeed(actor,NAVAL_TRAINING)].filter((n):n is number=>n!==undefined);
+ const speeds=[permanentPcSwimSpeed(actor),timedConsumableSwimSpeed(actor.conditions),commanderTrainingSpeed(actor,NAVAL_TRAINING)].filter((n):n is number=>n!==undefined);
  const granted=speeds.length?Math.max(...speeds):undefined;
  const intrinsic=construct??native;
  return intrinsic===undefined?granted:Math.max(intrinsic,granted??0);

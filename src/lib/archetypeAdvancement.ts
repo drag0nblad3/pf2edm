@@ -1,3 +1,4 @@
+import {permanentPcSwimSpeed} from './rules/combat/waterMovement';
 import {builderAdditionalLores,loreIdentity,additionalLoreRank} from './rules/exploration/skillTrainingFeats';
 import type {CharacterSheet,ProficiencyRank} from '../types/pf2e';
 import type {CompendiumFeat} from './pf2eRulesCompendium';
@@ -37,7 +38,10 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
    const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
    if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'bullyingStaff'))return;
  }
- const lastwallFollowups={
+ const sourceBoundFollowups={
+  'feats:w7qyBwVzAAL1ORDd':'trainedSwimmer',
+  'feats:JyXNe9gV7LVHIjxz':'fastSwimmer',
+  'feats:RL4GrJ2vTrdJuzW1':'clingingClimber',
   'feats:k5C1WNuYQ4u7nSHt':'nonlethalTakedown',
   'feats:0UzxiSrTfVs0jvBa':'familiarFoe',
   'feats:FVDozRTuCQQzD97D':'eyeOfOzem',
@@ -45,8 +49,10 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
   'feats:MkLujXEplJUt6Arv':'slayerNecromantic',
   'feats:NZgjqVV2HYzLCvvA':'aldoriParry',
  } as const;
- const followup=feat.sourceId&&lastwallFollowups[feat.sourceId as keyof typeof lastwallFollowups];
+ const followup=feat.sourceId&&sourceBoundFollowups[feat.sourceId as keyof typeof sourceBoundFollowups];
  if(followup){
+   if(followup==='fastSwimmer'&&!permanentPcSwimSpeed({side:'pc',level:pc.level,feats:pc.feats,sourceCharacterId:pc.id,playerAncestry:pc.ancestry,playerHeritage:pc.heritage}))return;
+   if(followup==='clingingClimber'&&(pc.skills.athletics?.profRank??0)<2)return;
    const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
    if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},followup))return;
  }
