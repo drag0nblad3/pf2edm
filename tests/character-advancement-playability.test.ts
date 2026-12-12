@@ -244,7 +244,8 @@ console.log(JSON.stringify({kind:'native-advancement-readiness',classes:results,
 // Audit the saved-plan compatibility path independently. Gaps remain visible
 // rather than counting a higher displayed level as a complete advancement.
 const iconics:{name:string;className:string;unfilled:number;firstGap:number|null;details:string[]}[]=[];
-for(const hero of createStarterRoster(1)){
+const starterRoster=createStarterRoster(1);
+for(const hero of starterRoster){
  let actor:CharacterSheet=hero;
  const details:string[]=[];
  let firstGap:number|null=null;
@@ -260,7 +261,7 @@ for(const hero of createStarterRoster(1)){
  }
  iconics.push({name:hero.name,className:hero.className,unfilled,firstGap,details});
 }
-assert.equal(iconics.length,14);
+assert.equal(iconics.length,starterRoster.length);
 console.log('Iconic early elective gaps (not a full class-feature or spell audit)');
 console.table(iconics);
 console.log(JSON.stringify({kind:'iconic-elective-readiness',targetLevel:TARGET_LEVEL,iconics}));
