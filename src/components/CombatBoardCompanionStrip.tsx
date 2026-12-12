@@ -9,7 +9,7 @@ import {constructTremorsenseRange} from '../lib/rules/integration/impreciseGroun
 import {explodeRequest} from '../lib/rules/integration/inventorExplode';
 import {constructFirstAidRequest} from '../lib/rules/integration/constructFirstAid';
 import {constructSparking} from '../lib/rules/integration/constructVitality';
-import {LUMINOUS,EXTRA_VIAL,utilityRequest,familiarFocusRequest,restorativeRequest,isOwnedConstructInnovation,minionCommandRequest,autonomousConstructRequest,independentFamiliarRequest,independentActionActive} from '../lib/rules/integration/minionCommand';
+import {RECALL_FAMILIAR,LUMINOUS,EXTRA_VIAL,utilityRequest,familiarFocusRequest,restorativeRequest,isOwnedConstructInnovation,minionCommandRequest,autonomousConstructRequest,independentFamiliarRequest,independentActionActive} from '../lib/rules/integration/minionCommand';
 import {previewBasicAction} from '../lib/rules/integration/basicCombatActions';
 import { hasCondition } from '../lib/combatEngine';
 import { planSustainSummon, summonSustainReady } from '../lib/rules/integration/combatSustain';
@@ -121,15 +121,15 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                         setControlledUnitId(comp.id);setMoveMode('none');setShowAdjudicate(false);setActionTab('strikes');centerCameraOn(comp.x,comp.y);
                       }} className="px-2 py-1 rounded border border-[#62C38E]/40 text-[#62C38E] text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">{comp.independentFamiliar?'Independent':'Autonomous'} {comp.name.split(' ')[0]} {comp.independentFamiliar?'(1 action)':'(Stride/Strike)'}</button>;
                   })}
-                  {linkedCompanions.flatMap(comp=>[LUMINOUS,EXTRA_VIAL].map(action=>{
-                    const vial=action===EXTRA_VIAL;
-                    if(vial?!comp.extraVial||turnOwner.daily?.extraVialUsed:comp.mergedFamiliar||!comp.familiarLight)return null;
+                  {linkedCompanions.flatMap(comp=>[RECALL_FAMILIAR,LUMINOUS,EXTRA_VIAL].map(action=>{
+                    const vial=action===EXTRA_VIAL,recall=action===RECALL_FAMILIAR;
+                    if(recall?!comp.recallFamiliar||comp.mergedFamiliar||turnOwner.daily?.recallFamiliarUsed:vial?!comp.extraVial||turnOwner.daily?.extraVialUsed:comp.mergedFamiliar||!comp.familiarLight)return null;
                     const request=(id:string)=>utilityRequest(id,action,turnOwner.id,comp.id);
                     const preview=previewBasicAction(combatantSnapshot,request('preview:'+action+comp.id),boardStrikeGeometry());
                     return <button key={action+comp.id} type="button" disabled={preview.route!=='resolver'||!preview.result.allowed}
                       onClick={()=>dispatchBoardTransaction(request('board:'+action+(++pilotSequence.current)),boardStrikeGeometry())}
                       className="px-2 py-1 rounded border border-white/20 text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">
-                      {vial?'Extra Vial':comp.familiarLight==='lit'?'Suppress light':'Resume light'} (1◆)
+                      {recall?'Recall Familiar':vial?'Extra Vial':comp.familiarLight==='lit'?'Suppress light':'Resume light'} ({recall?3:1}◆)
                     </button>;
                   }))}
                   {linkedCompanions.filter(comp=>comp.familiarFocus&&comp.commandedThisTurn&&!turnOwner.daily?.familiarFocusSpent&&turnOwner.daily?.familiarFocusDay===undefined).map(comp=>{

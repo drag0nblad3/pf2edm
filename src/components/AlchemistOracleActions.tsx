@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { Combatant } from '../types/pf2e';
 import { ALCHEMIST_RESEARCH_FIELDS, bestItemForFormula } from '../lib/alchemistClass';
-import { combatResearchField, hasQuickAlchemy, type QuickAlchemyChoice } from '../lib/rules/integration/alchemistActions';
+import { canAssistAlchemy, combatResearchField, hasQuickAlchemy, type QuickAlchemyChoice } from '../lib/rules/integration/alchemistActions';
 import { curseboundValue, maxCursebound, oracleCurseMystery } from '../lib/oracleClass';
 
 const norm = (s: string) => s.trim().toLowerCase();
@@ -10,7 +10,7 @@ const btn = 'px-2.5 py-1.5 min-h-[34px] rounded text-[11px] font-semibold bg-[#6
 const sel = 'min-h-[30px] rounded bg-[#0B0D12] border border-white/10 text-[11px] text-[#F3F4F6] px-1';
 
 export interface AlchemistOracleHandlers {
-  onQuickAlchemy: (choice: QuickAlchemyChoice) => void;
+  onQuickAlchemy: (choice: QuickAlchemyChoice, assistantId?:string) => void;
   onQuickBomber: (choice: QuickAlchemyChoice) => void;
   onVialHeal: (itemId: string) => void;
   onImproviseAdmixture: () => void;
@@ -20,8 +20,8 @@ export interface AlchemistOracleHandlers {
 
 /** Combat controls for alchemist Quick Alchemy and oracle cursebound feats. Every
  * button dispatches a rules-engine plan; nothing here resolves effects itself. */
-export const AlchemistOracleActions: React.FC<{ actor: Combatant; actionsRemaining: number; hasTarget: boolean } & AlchemistOracleHandlers> = ({
-  actor, actionsRemaining, hasTarget, onQuickAlchemy, onQuickBomber, onVialHeal, onImproviseAdmixture, onNudgeTheScales, onWhispersOfWeakness,
+export const AlchemistOracleActions: React.FC<{ actor: Combatant; assistant?:Combatant; actionsRemaining: number; hasTarget: boolean } & AlchemistOracleHandlers> = ({
+  actor, assistant, actionsRemaining, hasTarget, onQuickAlchemy, onQuickBomber, onVialHeal, onImproviseAdmixture, onNudgeTheScales, onWhispersOfWeakness,
 }) => {
   const field = combatResearchField(actor);
   const types = field ? ALCHEMIST_RESEARCH_FIELDS[field].vialDamageTypes : ['acid'];
@@ -35,6 +35,7 @@ export const AlchemistOracleActions: React.FC<{ actor: Combatant; actionsRemaini
   const mystery = oracleCurseMystery(actor);
   const cb = curseboundValue(actor);
   const cbMax = maxCursebound(actor.level);
+  const helper=assistant&&canAssistAlchemy(actor,assistant)&&assistant.actionsRemaining>0?assistant:undefined;
   const none = actionsRemaining < 1;
   if (!quick && !mystery) return null;
   return (
@@ -51,6 +52,7 @@ export const AlchemistOracleActions: React.FC<{ actor: Combatant; actionsRemaini
               </select>
             )}
             <button type="button" className={btn} disabled={none} onClick={() => onQuickAlchemy({ mode: 'quick-vial', damageType })}>Quick Vial</button>
+            {helper&&<button type="button" className={btn} onClick={()=>onQuickAlchemy({mode:'quick-vial',damageType},helper.id)}>Lab Assistant · Quick Vial (1◆)</button>}
             {owns(actor, 'Quick Bomber') && (
               <button type="button" className={btn} disabled={none || !hasTarget} onClick={() => onQuickBomber({ mode: 'quick-vial', damageType })}>Quick Bomber</button>
             )}
@@ -61,6 +63,7 @@ export const AlchemistOracleActions: React.FC<{ actor: Combatant; actionsRemaini
                 {formulas.map(f => <option key={f} value={f}>{f}</option>)}
               </select>
               <button type="button" className={btn} disabled={none || !vials || vials.current < 1} onClick={() => chosen && onQuickAlchemy({ mode: 'consumable', formula: chosen })}>Create (1 vial)</button>
+              {helper&&<button type="button" className={btn} disabled={!vials?.current} onClick={()=>chosen&&onQuickAlchemy({mode:'consumable',formula:chosen},helper.id)}>Lab Assistant · Create (1◆, 1 vial)</button>}
             </div>
           )}
           {owns(actor, 'Improvise Admixture') && vials && (

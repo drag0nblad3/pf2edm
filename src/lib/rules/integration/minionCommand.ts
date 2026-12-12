@@ -154,33 +154,39 @@ export function applyMinionCommandChange(state:readonly Combatant[],change:State
  return state.map(c=>c.id===change.entityId?{...c,actionsRemaining:granted,commandedThisTurn:granted!==1,...(granted===1?{matureFreeActionUsed:true}:{})}:c);
 }
 
-import {withinCreatureReach} from '../combat/gridGeometry';
+import {applyNonTraversalPlacement} from '../combat/legacyBoardMovement';
+import {canPlaceFootprint,creatureDistanceFt,withinCreatureReach} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {availableHands} from '../../playerRules';
 import type {StrikeGeometry} from './atomicStrike';
 import {manipulateSequenceEffect} from './manipulateSequenceDefinitions';
 
+export const RECALL_FAMILIAR='familiar-abilities:REJfFezELjc5Gzsy';
 export const LUMINOUS='familiar-abilities:ou91pzf9TlOnIjYn';
 export const EXTRA_VIAL='familiar-abilities:ZtKb89o1PPhwJ3Lx';
 export const FAMILIAR_UTILITY='familiar.utility';
-export const utilityDefinitions:ActionDefinition[]=[LUMINOUS,EXTRA_VIAL].map(id=>{
- const vial=id===EXTRA_VIAL;
- return {id,source:{id,kind:'creature',name:vial?'Extra Vial':'Luminous'},
-  automation:'automated',traits:{action:[{id:vial?'manipulate':'concentrate'}]},
-  costs:[{id:id+':cost',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
+export const utilityDefinitions:ActionDefinition[]=[LUMINOUS,EXTRA_VIAL,RECALL_FAMILIAR].map(id=>{
+ const vial=id===EXTRA_VIAL,recall=id===RECALL_FAMILIAR;
+ return {id,source:{id,kind:'creature',name:recall?'Recall Familiar':vial?'Extra Vial':'Luminous'},
+  automation:'automated',traits:{action:[{id:vial?'manipulate':'concentrate'},...(recall?[{id:'teleportation'}]:[])]},
+  costs:[{id:id+':cost',resource:'actions',amount:recall?3:1}],target:{min:1,max:1,kind:'creature'},
   effects:[...(vial?[manipulateSequenceEffect(id+':interact',['interact'])]:[]),{id:id+':apply',type:FAMILIAR_UTILITY,data:{}}]};
 });
 export function utilityRequest(id:string,actionId:string,owner:string,fam:string):ActionRequest{
- return {id,actionId,actorId:actionId===EXTRA_VIAL?owner:fam,targetIds:[actionId===EXTRA_VIAL?fam:owner]};
+ return {id,actionId,actorId:actionId===LUMINOUS?fam:owner,targetIds:[actionId===LUMINOUS?owner:fam]};
 }
 export function utilityEligible(state:readonly Combatant[],id:string,actorId:string,target:string,g?:StrikeGeometry){
  const actor=state.find(c=>c.id===actorId),other=state.find(c=>c.id===target);
  if(!g||actor?.side!=='pc'||other?.side!=='pc'||actor.defeated||other.defeated||actor.currentHp<=0||other.currentHp<=0||
     cannotAct(actor)||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return false;
- const [owner,fam]=id===EXTRA_VIAL?[actor,other]:[other,actor];
+ const [owner,fam]=id===LUMINOUS?[other,actor]:[actor,other];
  if(owner.id!==g.turnOwnerId||fam.companionKind!=='familiar'||fam.masterCombatantId!==owner.id)return false;
  if(id===LUMINOUS)return !fam.mergedFamiliar&&!!fam.familiarLight&&!!(fam.commandedThisTurn||independentActionActive(fam))&&
    !combatActionRestrictions(actor,{id,traits:['concentrate']}).length;
+ if(id===RECALL_FAMILIAR)return !!fam.recallFamiliar&&!fam.mergedFamiliar&&!owner.daily?.recallFamiliarUsed&&
+   !fam.mountedOnId&&!fam.mountedRiderId&&creatureDistanceFt(owner,fam)<=5280&&
+   !combatActionRestrictions(owner,{id,traits:['concentrate','teleportation']}).length&&
+   canPlaceFootprint({...fam,x:owner.x,y:owner.y,zFt:owner.zFt},g.encounter,g.tileMap,state);
  const pool=owner.daily?.vials;
  return id===EXTRA_VIAL&&!!fam.extraVial&&!!pool&&pool.current<pool.max&&!owner.daily?.extraVialUsed&&
   availableHands(owner)>0&&!combatActionRestrictions(owner,{id:'interact',traits:['manipulate']}).length&&
@@ -205,6 +211,10 @@ export function applyUtility(state:readonly Combatant[],change:StateChange,g?:St
  const def=utilityDefinitions.find(d=>same(d.source,change.source));
  if(!def||typeof instance!=='string'||typeof target!=='string'||change.id!==JSON.stringify([instance,def.id+':apply'])||
     !utilityEligible(state,def.id,change.entityId,target,g))throw Error('Invalid familiar ability');
+ if(def.id===RECALL_FAMILIAR){
+  const owner=state.find(c=>c.id===change.entityId)!;
+  return applyNonTraversalPlacement(state,target,owner).map(c=>c.id===owner.id?{...c,daily:{...c.daily,recallFamiliarUsed:true}}:c);
+ }
  return state.map(c=>{
   if(c.id!==change.entityId)return c;
   if(def.id===LUMINOUS)return {...c,familiarLight:c.familiarLight==='lit'?'suppressed':'lit'};

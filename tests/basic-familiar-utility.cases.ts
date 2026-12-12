@@ -6,7 +6,10 @@ import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf
 import {createFamiliar} from '../src/lib/pf2eCompanions';
 import {initializeCombatants} from '../src/lib/rules/combat/encounterInitialization';
 import {refreshDailyResources} from '../src/lib/dailyResources';
-import {utilityRequest,LUMINOUS,EXTRA_VIAL} from '../src/lib/rules/integration/minionCommand';
+import {planQuickAlchemy} from '../src/lib/rules/integration/alchemistActions';
+import {availableHands} from '../src/lib/playerEquipmentRules';
+import {familiarAbilityAvailable,removeFamiliarChoice} from '../src/lib/characterCompanionStats';
+import {utilityRequest,RECALL_FAMILIAR,LUMINOUS,EXTRA_VIAL} from '../src/lib/rules/integration/minionCommand';
 import {combatLightsForState} from '../src/lib/rules/integration/wispAbilities';
 import {moveRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {advancedAlchemyCapacity,defaultAdvancedAlchemy} from '../src/lib/alchemistClass';
@@ -23,6 +26,42 @@ export function checkFamiliarUtilities(encounter:CombatEncounterData,sightGeomet
  const g={...sightGeometry,encounter:board,strike:{...sightGeometry.strike,encounter:board,turnOwnerId:owner.id}};
  const use=(a:Combatant,b:Combatant,id:string)=>dispatchCombatAction(initialCombatantSnapshot([a,b]),utilityRequest('use',id,a.id,b.id),0,g,{next:()=>0.5}).snapshot;
  const near={...fam,x:0,y:0};
+ const prepared=(...dailyAbilities:string[])=>initializeCombatants([{...pc,companions:[{...pet,dailyAbilities}]}],board,[])[1];
+ const distant={...prepared('Recall Familiar'),x:9,y:1};
+ const recalled=use(owner,distant,RECALL_FAMILIAR);
+ assert.equal(recalled.state[0].actionsRemaining,0);
+ assert.equal(recalled.state[0].daily?.recallFamiliarUsed,true);
+ assert.equal(recalled.state[1].x,owner.x);
+ assert.equal(recalled.state[1].y,owner.y);
+ assert.equal(recalled.state[1].mergedFamiliar,undefined);
+ assert.equal(use({...owner,daily:recalled.state[0].daily},distant,RECALL_FAMILIAR).revision,0);
+ assert.equal(refreshDailyResources(pc,recalled.state[0].daily).recallFamiliarUsed,undefined);
+ assert.equal(use({...owner,actionsRemaining:2},distant,RECALL_FAMILIAR).revision,0);
+ assert.equal(use(owner,{...distant,x:1100},RECALL_FAMILIAR).revision,0);
+ assert.equal(use(owner,{...distant,mergedFamiliar:true},RECALL_FAMILIAR).revision,0);
+ assert.equal(availableHands(near),0);
+ assert.equal(familiarAbilityAvailable('Lab Assistant',[],2),false);
+ assert.deepEqual(removeFamiliarChoice(['Manual Dexterity','Lab Assistant'],'Manual Dexterity'),[]);
+ const assistant={...prepared('Manual Dexterity','Lab Assistant'),commandedThisTurn:true,actionsRemaining:2,x:owner.x,y:owner.y};
+ assert.equal(availableHands(assistant),2);
+ const spent={...owner,actionsRemaining:0,heldWeaponHands:{},shieldHeld:false};
+ const quick=planQuickAlchemy([spent,assistant],owner.id,owner.id,{mode:'quick-vial'},1,assistant.id);
+ assert.ok(quick.ok);
+ assert.equal(quick.state[0].daily?.vials?.current,1);
+ assert.equal(quick.state[1].actionsRemaining,1);
+ assert.equal(quick.item.quickAlchemyExpiry,'end-turn');
+ const make=(pet:Combatant)=>planQuickAlchemy([spent,pet],owner.id,owner.id,{mode:'consumable',formula:defaultAdvancedAlchemy(pc)[0].formula},1,pet.id);
+ for(const invalid of [{...assistant,x:4},{...assistant,actionsRemaining:0},{...assistant,freeHands:0},{...assistant,commandedThisTurn:false},{...assistant,labAssistant:false}]){
+  assert.equal(make(invalid).ok,false);
+ }
+ for(const mergedFamiliar of [false,true]){
+  const made=make({...assistant,mergedFamiliar});
+  assert.ok(made.ok,made.ok?'':made.reason);
+  assert.equal(made.state[0].actionsRemaining,0);
+  assert.equal(made.state[0].daily?.vials?.current,0);
+  assert.equal(made.state[1].actionsRemaining,1);
+  assert.ok(made.state[0].consumables?.some(c=>c.id===made.item.id));
+ }
  const vial=use(owner,near,EXTRA_VIAL);
  assert.equal(vial.state[0].daily?.vials?.current,2);
  assert.equal(vial.state[0].actionsRemaining,2);

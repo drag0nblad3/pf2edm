@@ -206,6 +206,8 @@ export interface Combatant {
   mergedFamiliar?:boolean;
   familiarLight?:'lit'|'suppressed';
   extraVial?:boolean;
+  recallFamiliar?:boolean;
+  labAssistant?:boolean;
   restorativeFamiliarDice?:number;
   independentFamiliar?: boolean;
   damageAvoidance?: SaveKey;
