@@ -1,7 +1,7 @@
 import type {Combatant,ConsumableItem} from '../../../types/pf2e';
 import {isReviewedAmountFormula} from './reviewedPrimitiveValues';
 import {hasReviewedHealingDoseEffectSource,healingDoseEffect,preventiveDoseEffect,isPreventiveDoseSource} from './timedConsumableEffects';
-import {lookupEquipment} from '../../equipmentCompendium';
+import {lookupEquipment,type EquipmentRecord} from '../../equipmentCompendium';
 import {alchemistResearchField} from '../../alchemistClass';
 import {quickHealingDoseLink} from '../../combatCarriedItems';
 
@@ -86,4 +86,17 @@ export function itemFor(actor:Combatant,itemId:string){
  const item=items.length===1?items[0]:undefined;
  return item&&isNativeDrinkConsumable(item)&&!contradictsPublishedHealing(item)&&Number.isSafeInteger(item.quantity)&&Number.isSafeInteger(item.usedThisSession)&&
   item.usedThisSession>=0&&item.quantity>item.usedThisSession?item:undefined;
+}
+
+/** Acquisition projects existing native activation authority into physical stock.
+ * Never infer a usable dose from a name or an unsupported printed payload. */
+export function reviewedOrdinaryDoseStock(source:EquipmentRecord|undefined,id:string,quantity:number):ConsumableItem|undefined{
+ if(!source||lookupEquipment(source.id)!==source||source.type!=='consumable'||source.usage!=='held-in-one-hand'||!source.t.includes('consumable')||
+  (source.stats.uses as {max?:unknown}|undefined)?.max!==1||!Number.isSafeInteger(quantity)||quantity<1||!/^Activate (?:A|◆|1) \(manipulate\)\n/.test(source.d))return;
+ const category=source.category==='potion'||source.category==='elixir'?source.category:source.category==='oil'?'other':undefined;
+ if(!category)return;
+ const damage=source.stats.damage as {kind?:unknown;formula?:unknown}|undefined;
+ const dose:ConsumableItem={id,name:source.n,equipmentSourceId:source.id,category,quantity,usedThisSession:0,itemLevel:source.l,traits:source.t,
+  ...(damage?.kind==='healing'&&typeof damage.formula==='string'?{healFormula:damage.formula}:{})};
+ if(dose.healFormula?publishedHealingActivationBound(dose):!damage&&!!preventiveDoseEffect(dose))return dose;
 }
