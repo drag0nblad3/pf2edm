@@ -31,7 +31,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   audit:
-    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref)) }}
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -40,6 +40,11 @@ jobs:
           fetch-depth: 0
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
+      - name: Load the last published verification state
+        run: |
+          if git fetch -q --no-tags origin automation-reports; then
+            git show FETCH_HEAD:docs/player-verification-state.json > docs/player-verification-state.json || rm -f docs/player-verification-state.json
+          fi
       - name: Test conservative classification and scoped runtime evidence
         run: |
           node scripts/build-owned-rule-inventory.mjs --check
@@ -69,11 +74,17 @@ jobs:
           if-no-files-found: error
           retention-days: 30
   publish:
+    # Reports go to the dedicated automation-reports branch, like the
+    # playability-snapshots history, so they never push to protected main and
+    # never make open PRs conflict on generated files.
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: audit
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    concurrency:
+      group: automation-reports-publish
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
         with:
@@ -82,20 +93,24 @@ jobs:
         with:
           name: player-automation-report
           path: /tmp/player-report
-      - name: Commit only generated reports
+      - name: Commit only generated reports to automation-reports
         run: |
-          git fetch origin main
-          if [ "$(git rev-parse origin/main)" != "$(git rev-parse HEAD)" ]; then
-            echo "::error::Main advanced during audit; refusing to publish stale report."
-            exit 1
+          set -euo pipefail
+          reports="$RUNNER_TEMP/automation-reports"
+          if git fetch --no-tags origin automation-reports; then
+            git worktree add -B automation-reports "$reports" FETCH_HEAD
+          else
+            git worktree add --orphan -b automation-reports "$reports"
           fi
-          cp /tmp/player-report/PLAYER_AUTOMATION_REPORT.md docs/
-          cp /tmp/player-report/player-automation-report.json docs/
-          cp /tmp/player-report/PLAYER_VERIFICATION.md docs/
-          cp /tmp/player-report/player-verification-state.json docs/
-          git add docs/PLAYER_AUTOMATION_REPORT.md docs/player-automation-report.json docs/PLAYER_VERIFICATION.md docs/player-verification-state.json
-          if git diff --cached --quiet; then exit 0; fi
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'docs: refresh player automation coverage'
-          git push origin HEAD:main
+          mkdir -p "$reports/docs"
+          node scripts/build-master-primitive-inventory.mjs
+          # Point its source links at the exact main revision it describes.
+          sed "s#](\.\./#](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/#g" docs/MASTER_PRIMITIVE_INVENTORY.md > "$reports/docs/MASTER_PRIMITIVE_INVENTORY.md"
+          cp /tmp/player-report/PLAYER_AUTOMATION_REPORT.md /tmp/player-report/player-automation-report.json \
+             /tmp/player-report/PLAYER_VERIFICATION.md /tmp/player-report/player-verification-state.json "$reports/docs/"
+          git -C "$reports" add docs
+          if git -C "$reports" diff --cached --quiet; then exit 0; fi
+          git -C "$reports" config user.name 'github-actions[bot]'
+          git -C "$reports" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C "$reports" commit -m "Refresh player automation coverage (main ${GITHUB_SHA:0:12})"
+          git -C "$reports" push origin HEAD:refs/heads/automation-reports
