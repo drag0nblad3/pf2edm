@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import type {TacticalBoardViewContext} from './TacticalCombatBoard';
-import {CREATE_THRALL,thrallProfile,liveThrallSnapshot,type ThrallPlacement} from '../lib/rules/integration/thrallLifecycle';
+import {CREATE_THRALL,thrallProfile,ownsLifeDeathMastery,liveThrallSnapshot,type ThrallPlacement} from '../lib/rules/integration/thrallLifecycle';
 import {COMMAND_THRALL,THRALL_CHARGE,CONSUME_THRALL,DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR,LIFE_TAP,nativeThrallAvailable,thrallActionRequest,thrallStrideOptions,createThrallStrideOptions} from '../lib/rules/integration/thrallCommands';
 import {creatureDistanceFt,footprintsOverlap,footprintFits,getTileElevationFt} from '../lib/rules/combat/gridGeometry';
 import {checkCreatureLine} from '../lib/rules/combat/visibility';
@@ -11,6 +11,7 @@ export function NecromancerThrallActions({context}:{context:TacticalBoardViewCon
  const [createMode,setCreateMode]=useState<'two'|'stride'|'strike'>('two'),[createDestination,setCreateDestination]=useState(''),[createTarget,setCreateTarget]=useState('');
  const [chargeTarget,setChargeTarget]=useState(''),[sacrifice,setSacrifice]=useState(false),[saveTarget,setSaveTarget]=useState(''),[lineDirection,setLineDirection]=useState(''),[tapVictim,setTapVictim]=useState(''),[tapPatient,setTapPatient]=useState('');
  const [first,setFirst]=useState(''),[second,setSecond]=useState(''),[third,setThird]=useState(''),[size,setSize]=useState<'Small'|'Medium'>('Medium'),[thrallId,setThrallId]=useState(''),[destination,setDestination]=useState('');
+ const [vitalityTargets,setVitalityTargets]=useState<string[]>([]);
  const [strikeTarget,setStrikeTarget]=useState(''),[damageType,setDamageType]=useState('bludgeoning');
  if(!a||!thrallProfile(a))return null;
  const g=boardStrikeGeometry(),snapshot=liveThrallSnapshot(storedCombatants);
@@ -39,7 +40,11 @@ export function NecromancerThrallActions({context}:{context:TacticalBoardViewCon
  const chargeChoice=chosen&&route&&chargeVictim?{thrallId:chosen.id,strikeTargetId:chargeVictim.id,damageType:selectedDamage,destination:route,sacrifice}:undefined;
  const saveTargets=chosen?storedCombatants.filter(c=>nativeThrallAvailable(storedCombatants,a.id,DEAD_WEIGHT,{sacrificeThrallId:chosen.id,saveTargetId:c.id},g)):[];
  const selectedSaveTarget=saveTargets.find(c=>c.id===saveTarget);
- const bombChoice=chosen?{sacrificeThrallId:chosen.id}:undefined;
+ const bombBase=chosen?{sacrificeThrallId:chosen.id}:undefined;
+ const bombPreview=bombBase?planThrallSave(storedCombatants,a.id,NECROTIC_BOMB,bombBase,g):undefined;
+ const mastery=ownsLifeDeathMastery(a);
+ const switched=mastery?vitalityTargets.filter(id=>bombPreview?.targets.some(t=>t.id===id)):[];
+ const bombChoice=bombBase?{...bombBase,...(switched.length?{vitalityTargetIds:switched}:{})}:undefined;
  const bombPlan=bombChoice?planThrallSave(storedCombatants,a.id,NECROTIC_BOMB,bombChoice,g):undefined;
  const directions=chosen?[[1,0,'East'],[1,1,'Southeast'],[0,1,'South'],[-1,1,'Southwest'],[-1,0,'West'],[-1,-1,'Northwest'],[0,-1,'North'],[1,-1,'Northeast']].flatMap(([dx,dy,label])=>{
   const aim={x:chosen.x+Number(dx),y:chosen.y+Number(dy)};
@@ -75,7 +80,7 @@ export function NecromancerThrallActions({context}:{context:TacticalBoardViewCon
   <label className="block"><input type="checkbox" checked={sacrifice} onChange={e=>setSacrifice(e.target.checked)}/> Destroy thrall for damage bonus (no optional Flesh terrain)</label>
   <button type="button" className="border rounded p-2 disabled:opacity-40" disabled={!chargeChoice||!canPay(a,2)} onClick={()=>chargeChoice&&run(THRALL_CHARGE,chargeChoice)}>Cast Thrall Charge</button>
   {a.focusSpells?.some(s=>s.publishedSpellSourceId===DEAD_WEIGHT)&&<><p className="font-semibold">Dead Weight (2◆, 1 Focus)</p><label className="block">Target within 15 ft of thrall<select className="block w-full bg-[#11141B] rounded border" value={selectedSaveTarget?.id??''} onChange={e=>setSaveTarget(e.target.value)}><option value="">Choose creature</option>{saveTargets.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><button type="button" className="border rounded p-2 disabled:opacity-40" disabled={!selectedSaveTarget||!canPay(a,2)} onClick={()=>selectedSaveTarget&&run(DEAD_WEIGHT,{sacrificeThrallId:chosen.id,saveTargetId:selectedSaveTarget.id})}>Cast Dead Weight (destroy thrall)</button></>}
-  <p className="font-semibold">Necrotic Bomb (2◆, 1 Focus)</p><p>10-ft emanation: {names(bombPlan)}</p><button type="button" className="border rounded p-2 disabled:opacity-40" disabled={!bombChoice||!bombPlan||!canPay(a,2)} onClick={()=>bombChoice&&run(NECROTIC_BOMB,bombChoice)}>Cast Necrotic Bomb</button>
+  <p className="font-semibold">Necrotic Bomb (2◆, 1 Focus)</p><p>10-ft emanation: {names(bombPlan)}</p>{mastery&&bombPreview?.targets.map(t=><label className="block" key={t.id}><input type="checkbox" checked={switched.includes(t.id)} onChange={e=>setVitalityTargets(ids=>e.target.checked?[...ids.filter(id=>id!==t.id),t.id]:ids.filter(id=>id!==t.id))}/> Vitality instead of void: {storedCombatants.find(c=>c.id===t.id)?.name??t.id}</label>)}<button type="button" className="border rounded p-2 disabled:opacity-40" disabled={!bombChoice||!bombPlan||!canPay(a,2)} onClick={()=>bombChoice&&run(NECROTIC_BOMB,bombChoice)}>Cast Necrotic Bomb</button>
   {a.focusSpells?.some(s=>s.publishedSpellSourceId===BONE_SPEAR)&&<><p className="font-semibold">Bone Spear (2◆, 1 Focus)</p><label>15-ft line direction<select className="block w-full bg-[#11141B] rounded border" value={lineDirection} onChange={e=>setLineDirection(e.target.value)}><option value="">Choose direction</option>{directions.map(d=><option key={d.label}>{d.label}</option>)}</select></label><p>Affected creatures: {names(spearPlan)}</p><button type="button" className="border rounded p-2 disabled:opacity-40" disabled={!spearChoice||!spearPlan||!canPay(a,2)} onClick={()=>spearChoice&&run(BONE_SPEAR,spearChoice)}>Cast Bone Spear</button></>}
   {a.focusSpells?.some(s=>s.publishedSpellSourceId===LIFE_TAP)&&<><p className="font-semibold">Life Tap (2◆, 1 Focus)</p><label>Creature to drain<select className="block w-full bg-[#11141B] rounded border" value={tapVictim} onChange={e=>setTapVictim(e.target.value)}><option value="">Choose creature</option>{storedCombatants.filter(c=>!c.defeated).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>Ally to heal<select className="block w-full bg-[#11141B] rounded border" value={tapPatient} onChange={e=>setTapPatient(e.target.value)}><option value="">Choose ally</option>{storedCombatants.filter(c=>c.side!=='enemy'&&!c.defeated).map(c=><option key={c.id} value={c.id}>{c.name}{c.conditions.some(k=>k.name==='Life Tap Immunity'&&(k.expiresAtSeconds??Infinity)>(g.strike?.nowSeconds??0))?' (healing on cooldown)':''}</option>)}</select></label><button type="button" className="border rounded p-2 disabled:opacity-40" disabled={!tapAvailable||!canPay(a,2)} onClick={()=>tapChoice&&run(LIFE_TAP,tapChoice)}>Cast Life Tap</button></>}
   </>:<p>No active thralls.</p>}
