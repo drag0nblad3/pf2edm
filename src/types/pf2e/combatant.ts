@@ -194,6 +194,9 @@ export interface Combatant {
   familiarFocus?:boolean;
   spellDelivery?:boolean;
   lifelink?:boolean;
+  leapDistanceFt?:number;
+  familiarLight?:'lit'|'suppressed';
+  extraVial?:boolean;
   restorativeFamiliarDice?:number;
   independentFamiliar?: boolean;
   damageAvoidance?: SaveKey;

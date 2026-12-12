@@ -88,7 +88,8 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
                     key={a.n}
                     type="button"
                     title={a.d}
-                    disabled={!on && ((a.n==='Familiar Focus' && !(pc.focusPointsMax>0)) || chosen.length >= opts.familiarAbilityCount || !familiarAbilityAvailable(a.n,chosen,pc.level))}
+                    disabled={!on && ((a.n==='Extra Alchemy'&&pc.className.toLowerCase()!=='alchemist')||
+                      (a.n==='Extra Vial'&&!daily.vials)||(a.n==='Familiar Focus' && !(pc.focusPointsMax>0)) || chosen.length >= opts.familiarAbilityCount || !familiarAbilityAvailable(a.n,chosen,pc.level))}
                     onClick={() => toggleFamiliarAbility(opts.familiarIndex, a.n, opts.familiarAbilityCount)}
                     className={`px-2 py-1 min-h-[30px] rounded-full border text-[11px] disabled:opacity-40 ${
                       on ? 'bg-[#D4A24C] border-[#E5B85C] text-[#11141B] font-semibold' : 'border-white/15 text-[#B4BAC6]'
