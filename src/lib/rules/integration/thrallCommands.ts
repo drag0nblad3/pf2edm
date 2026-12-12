@@ -1,3 +1,4 @@
+import {archetypeThrallCaster} from './archetypeThrallAuthority';
 import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
 import {CREATE_THRALL,COMMAND_THRALL,THRALL_CHARGE,DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR,LIFE_TAP,readThrallChoice as readChoice,thrallChoiceAttacks as attacks,type ThrallChoice,type ThrallStrikeChoice,createThrallPlacement,thrallProfile,thrallCombatProjection,validThrall,liveThrallSnapshot,storeThrallSnapshot,liveThrallCheckpointIssue,ownsCommandThrall,planThrallSacrifice,settleThrallDestruction,planConsumeThrall,type ThrallSnapshot,type ThrallEntity,type CreateThrallRequest,type ThrallPlacement} from './thrallLifecycle';
 import {planThrallSave,settleThrallSave} from './thrallSaveActivities';
@@ -71,7 +72,7 @@ function posture(state:ThrallSnapshot,g:Geometry,r:CommandRequest&{posture:'drop
 /** Create one thrall and immediately Command it to Stride as one activity.
  * A Puppeteer may optionally add a second uncommanded thrall. */
 export function planCreateAndStrideThrall(state:ThrallSnapshot,g:Geometry,r:CreateThrallRequest,destination:{x:number;y:number;path?:readonly string[]},alreadyPaid=false){
- if(g.encounter.id!==r.clock.encounterId)return;
+ if(g.encounter.id!==r.clock.encounterId||state.combatants.some(c=>c.id===r.ownerId&&archetypeThrallCaster(c)))return;
  const placed=createThrallPlacement(state,{gridWidth:g.encounter.gridWidth,gridHeight:g.encounter.gridHeight,tiles:g.tileMap},r,1,alreadyPaid);
  if(!placed)return;
  return stride(placed,g,{ownerId:r.ownerId,turnOwnerId:r.turnOwnerId,thrallId:placed.created[0].id,encounterId:r.clock.encounterId,...destination},false);
@@ -83,7 +84,8 @@ export function planCommandThrallStrike(state:ThrallSnapshot,g:Geometry,r:Comman
  if(g.encounter.id!==r.encounterId)return;
  const ctx=commandContext(state,r);if(!ctx)return;
  const target=state.combatants.find(c=>c.id===r.targetId&&!c.defeated);
- const pools=ctx.owner.spellcasters?.filter(s=>s.castingSource==='class'&&s.tradition==='occult'&&s.ability==='int')??[];
+ const archetype=archetypeThrallCaster(ctx.owner);
+ const pools=archetype?[archetype]:ctx.owner.spellcasters?.filter(s=>s.castingSource==='class'&&s.tradition==='occult'&&s.ability==='int')??[];
  const profile=thrallProfile(ctx.owner)!;
  if(!target||(target.side==='enemy')===(ctx.owner.side==='enemy')||pools.length!==1||!Number.isFinite(pools[0].attackBonus)||
   !profile.damageTypes.includes(r.damageType)||!withinCreatureReach(ctx.actor,target,5)||checkCreatureLine(ctx.actor,target,g.tileMap,5,true).blocked||
@@ -127,6 +129,7 @@ function nativeThrallPlan(state:readonly Combatant[],actorId:string,actionId:str
  const snapshot=liveThrallSnapshot(state);
  if(actionId===CONSUME_THRALL&&'consumeThrallId' in choice)return planConsumeThrall(snapshot,actorId,choice.consumeThrallId,g.encounter.id,g.tileMap);
  if(actionId===CREATE_THRALL&&'placements' in choice&&!choice.immediateStrike){
+  if(archetypeThrallCaster(owner))return;
   // The casting reaction window is not yet migrated for this entity effect.
   if(reactiveStrikeCandidates(owner,owner,state,'manipulate',(r,p)=>!checkCreatureLine(r,{...owner,...p},g.tileMap).blocked).length)return;
   const request={ownerId:actorId,turnOwnerId:strike.turnOwnerId,occurrenceId,placements:choice.placements,clock:{encounterId:g.encounter.id,round:strike.round}};
@@ -160,6 +163,7 @@ function prepareThrallAttack(state:readonly Combatant[],actorId:string,actionId:
  const request={ownerId:actorId,turnOwnerId:strike.turnOwnerId,encounterId:g.encounter.id};
  const spellSafe=()=>!reactiveStrikeCandidates(owner,owner,state,'manipulate',(r,p)=>!checkCreatureLine(r,{...owner,...p},g.tileMap).blocked).length;
  if(actionId===CREATE_THRALL&&'placements' in choice&&choice.immediateStrike&&!choice.destination){
+  if(archetypeThrallCaster(owner))return;
   if(!spellSafe())return;
   const placed=createThrallPlacement(liveThrallSnapshot(state),{gridWidth:g.encounter.gridWidth,gridHeight:g.encounter.gridHeight,tiles:g.tileMap},{...request,occurrenceId,placements:choice.placements,clock:{encounterId:g.encounter.id,round:strike.round}},1,true);
   if(!placed)return;
