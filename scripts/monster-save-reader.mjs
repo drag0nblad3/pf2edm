@@ -114,6 +114,14 @@ function degreeBody(body,table,hasDamage){
 }
 /** "A creature that fails its save is ⟦U⟧ (⟦U⟧ on a critical failure) for 1 minute." */
 function failClause(s,table){
+ const p=/^(?:A creature|Creatures|Each creature|Any creature|Those|A target|The target) (?:that|who) (fails?|critically fails?)(?: (?:its|their|the|this) save)? also takes? ⟦D(\d+)⟧ damage\.$/.exec(s);
+ if(p){
+  const entry=table[Number(p[2])],m=/^([1-9]\d?d(?:4|6|8|10|12)|\d{1,3})\[persistent,([a-z]+)\]$/.exec(entry.body);
+  if(!m||!DAMAGE_TYPES.has(m[2]))return;
+  const persistent=[{formula:m[1],type:m[2]}];
+  return {failure:[],criticalFailure:[],failurePersistent:/critically/.test(p[1])?undefined:persistent,criticalPersistent:persistent};
+ }
+
  const m=/^(?:A creature|Creatures|Each creature|Any creature|Those|A target|The target) (?:that|who) (fails?|critically fails?)(?: (?:its|their|the|this) save)? (?:also )?(?:is |are |becomes? |falls? |is also |are also )(.+?)(?: \((.+?) on a critical failure\))?( for [^.()]+)?\.$/.exec(s);
  if(!m)return;
  const d=duration(m[4]);
@@ -191,6 +199,11 @@ export function readMonsterSaveAbility(item){
  }
  let check,damage,template,range,single=false,recharge,fail,conditional;
  for(let s of body){
+  // A separate direct-target introduction can supply the range for a
+  // following nonbasic condition-only save. Only complete, simple throws
+  // are admitted here; resource requirements or other clauses stay manual.
+  const direct=/^The [\w'’ -]+ throws (?:an?|the) [\w ,'-]+ at a creature within (\d+) feet\.$/.exec(s);
+  if(direct){if(range||single||template)return {reason:'ambiguous-target'};range=Number(direct[1]);single=true;continue;}
   const clause=saveOrCondition(s,table);
   if(clause){if(check||conditional||Object.keys(outcomes).length)return {reason:'multiple-save-clauses'};check=clause.check;conditional=clause;continue;}
   if(/⟦R\d+⟧/.test(s)){
@@ -218,7 +231,7 @@ export function readMonsterSaveAbility(item){
   if(BLOCKED.test(rest))return {reason:'unread-sentence'};
  }
  if(!check)return {reason:'no-save'};
- if(conditional&&(!conditional.area||!template||damage||fail||Object.keys(outcomes).length))return {reason:'unsupported-conditional-target'};
+ if(conditional&&((conditional.area?!template:!single||!range||!!template)||damage||fail||Object.keys(outcomes).length))return {reason:'unsupported-conditional-target'};
  if(recharge){if(frequency!=='unlimited'||![4,6,8,10,12].includes(recharge))return {reason:'unsupported-frequency'};frequency={kind:'recharge',clock:'round',delay:{kind:'die',sides:recharge}};}
  // Target geometry
  let target;
@@ -238,7 +251,7 @@ export function readMonsterSaveAbility(item){
  }else if(check.basic){
   if(Object.keys(outcomes).length)return {reason:'basic-with-degrees'};
   if(!damage)return {reason:'basic-without-damage'};
-  table4={criticalSuccess:none,success:{damageMultiplier:0.5,conditions:[]},failure:{damageMultiplier:1,conditions:fail?.failure??[]},criticalFailure:{damageMultiplier:2,conditions:fail?.criticalFailure??[]}};
+  table4={criticalSuccess:none,success:{damageMultiplier:0.5,conditions:[]},failure:{damageMultiplier:1,conditions:fail?.failure??[],...(fail?.failurePersistent?{persistent:fail.failurePersistent}:{})},criticalFailure:{damageMultiplier:2,conditions:fail?.criticalFailure??[],...(fail?.criticalPersistent?{persistent:fail.criticalPersistent}:{})}};
  }else{
   if(fail)return {reason:'fail-clause-on-non-basic'};
   if(DEGREES.some(([,k])=>!outcomes[k]))return {reason:'missing-degrees'};

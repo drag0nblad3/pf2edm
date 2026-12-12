@@ -1208,7 +1208,11 @@
       "path": "src/lib/rules/combat/gridGeometry.ts",
       "symbol": "canPlaceFootprint"
     },
-    "testCandidate": "tests/rules-jumping.test.ts"
+    "testCandidate": "tests/creature-footprints.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/gridGeometry.ts: canTransitCreature and canShareFootprint admit swarm shared spaces",
+      "src/lib/rules/combat/enemyCognition.ts: chooseEnemyMovementDestination seeks overlapping prey for weaponless swarms"
+    ]
   },
   {
     "id": "movement.squeeze",
