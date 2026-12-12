@@ -245,6 +245,7 @@ import './rules-native-mutagen-deadweight-energy.cases';
 // archive rows are not admitted in the playable equipment catalog.
 for(const [suffix,seconds,kind] of [
  ['n5xlR7ApXgfJRkbF',3600,'sleep'],
+ ['Cz0XxRVMma7cllCd',3600,'mental'],
  ['RK03uy9os4H0dUfS',600,'skills'],
  ['ByaYlK0QmnqEbCE2',600,'covenant'],
 ] as const){
@@ -265,10 +266,11 @@ for(const [suffix,seconds,kind] of [
    assert.equal(resolveCombatSkillCheck(after,skill).total,resolveCombatSkillCheck(owner,skill).total+1);
    assert.equal(resolveCombatSkillCheck(expired,skill).total,resolveCombatSkillCheck(owner,skill).total);
   }
- }else if(kind==='sleep'){
-  assert.equal(resolveEffectSave(after,'will',['sleep']).total,resolveEffectSave(owner,'will',['sleep']).total+1);
-  assert.equal(resolveEffectSave(after,'will',['mental']).total,resolveEffectSave(owner,'will',['mental']).total);
-  assert.equal(resolveEffectSave(expired,'will',['sleep']).total,resolveEffectSave(owner,'will',['sleep']).total);
+ }else if(kind==='sleep'||kind==='mental'){
+  const unrelated=kind==='sleep'?'mental':'sleep';
+  assert.equal(resolveEffectSave(after,'will',[kind]).total,resolveEffectSave(owner,'will',[kind]).total+1);
+  assert.equal(resolveEffectSave(after,'will',[unrelated]).total,resolveEffectSave(owner,'will',[unrelated]).total);
+  assert.equal(resolveEffectSave(expired,'will',[kind]).total,resolveEffectSave(owner,'will',[kind]).total);
  }else{
   assert.equal(resolveCombatSkillCheck(after,'diplomacy').total,resolveCombatSkillCheck(owner,'diplomacy').total+1);
   assert.equal(resolveCombatPerceptionDC(after).dc,resolveCombatPerceptionDC(owner).dc+1);
@@ -298,3 +300,41 @@ for(const [suffix,formula,amount] of [["fTQ5e4utVfgtXV1e","1d8",8],["BSInwFNVBVk
  }
 }
 console.log('Five published void healing oils: ordinary application, target eligibility and exact dose settlement.');
+
+import {reviewedOrdinaryDoseStock,publishedHealingActivationBound} from '../src/lib/rules/integration/healingConsumableAdmission';
+import {ownedRecoveryCheckDC} from '../src/lib/rules/integration/dyingState';
+import {timedPersistentDamageResistance} from '../src/lib/rules/integration/timedConsumableEffects';
+import {persistentRecoveryDC} from '../src/lib/rules/integration/persistentDamage';
+{
+ const source=lookupEquipment('equipment:qyjaueXduvCUeDbp')!;
+ const dose=reviewedOrdinaryDoseStock(source,item.id,1)!;
+ assert.equal(dose.healFormula,'2d8+5');
+ assert.ok(publishedHealingActivationBound(dose));
+ const owner:Combatant={...actor,currentHp:1,maxHp:50,voidHealing:false,conditions:[],consumables:[dose],carriedItems:actor.carriedItems!.map(i=>({...i,name:dose.name}))};
+ const result=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'resurrection-tea',owner.id,dose.id,{...geometry,nowSeconds:120},{next:()=>0.999999});
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('Resurrection Tea failed');
+ const after=result.result.snapshot.state[0];
+ assert.equal(after.currentHp,22);
+ assert.equal(after.actionsRemaining,2);
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+ assert.equal(ownedRecoveryCheckDC(after,2),ownedRecoveryCheckDC(owner,2)-1);
+ assert.equal(ownedRecoveryCheckDC({...after,conditions:advanceElapsedConditions(after.conditions,28920)},2),ownedRecoveryCheckDC(owner,2));
+ assert.equal(isOrdinaryHealingConsumable({...dose,healFormula:'1d8'}),false);
+}
+for(const [id,value] of [['8g2U2PMC0lkPZEvq',5],['LNzJ2WwTg58g7vam',10],['3UXsXwUbvOdpPg6b',20]] as const){
+ const source=lookupEquipment('equipment:'+id)!;
+ const dose=reviewedOrdinaryDoseStock(source,item.id,1)!;
+ assert.ok(dose);
+ const owner:Combatant={...actor,conditions:[],consumables:[dose],carriedItems:actor.carriedItems!.map(i=>({...i,name:dose.name}))};
+ const result=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'blood-booster:'+id,owner.id,dose.id,{...geometry,nowSeconds:120},{next:()=>0.5});
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('Blood Booster failed: '+id);
+ const after=result.result.snapshot.state[0];
+ assert.equal(after.actionsRemaining,2);
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+ assert.equal(timedPersistentDamageResistance(after.conditions,'bleed'),value);
+ assert.equal(timedPersistentDamageResistance(after.conditions,'poison'),value);
+ assert.equal(timedPersistentDamageResistance(after.conditions,'fire'),0);
+ assert.equal(persistentRecoveryDC(after,'bleed'),10);
+ assert.equal(timedPersistentDamageResistance(advanceElapsedConditions(after.conditions,720),'bleed'),0);
+}
+console.log('Resurrection Tea and Blood Booster: paid activation and scoped recovery mechanics');

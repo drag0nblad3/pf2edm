@@ -24,6 +24,33 @@ const reviewed={
 };
 // Exact contextual clauses. Scope is a reviewed runtime action/sense token, not a general skill bonus.
 const scopedReviewed={
+  "equipment:SoafdwQVWhs26qsk": [{"index":0,"selectors":["society"],"partial":true,"source":{"key":"FlatModifier","selector":["society","warfare-lore"],"type":"item","value":1}}],
+  "equipment:KpXVjLp5JroHDz4v": [{"index":0,"selectors":["survival"],"partial":true,"source":{"key":"FlatModifier","selector":["sailing-lore","survival"],"type":"item","value":1}}],
+  "equipment:kcPeStVvCJDa29XD": [{"index":0,"selectors":["survival"],"partial":true,"source":{"key":"FlatModifier","selector":["sailing-lore","survival"],"type":"item","value":2}}],
+  "equipment:Hrz5Uv7wG4UZCR4F": [{"index":0,"selectors":["intimidation"],"partial":true,"source":{"key":"FlatModifier","selector":["intimidation","sailing-lore"],"type":"item","value":2}}],
+  "equipment:LuW0KcoGUJ49dFCJ": [{"index":1,"actions":["high-jump","long-jump"],"source":{"key":"FlatModifier","predicate":[{"or":["action:long-jump","action:high-jump"]}],"selector":"athletics","slug":"kinburis-sandals-of-bounding","type":"item","value":1}}],
+  "equipment:nLvP7U50hLqz26Uy": [{"index":0,"actions":["disable-a-device","pick-a-lock"],"source":{"key":"FlatModifier","predicate":[{"or":["action:disable-a-device","action:pick-a-lock"]}],"selector":"thievery","type":"item","value":2}}],
+  "equipment:Wkm2VYPsfGjWBtQe": [{"index":0,"actions":["disable-a-device","pick-a-lock"],"source":{"key":"FlatModifier","predicate":[{"or":["action:disable-a-device","action:pick-a-lock"]}],"selector":"thievery","type":"item","value":3}}],
+  "equipment:SxyhYuj3sl4CIxwJ": [{"index":1,"actions":["coerce"],"source":{"key":"FlatModifier","predicate":["action:coerce"],"selector":["intimidation"],"type":"item","value":2}}],
+  "equipment:OKJYb2UuJ1aAKlJ3": [{"index":0,"actions":["make-an-impression"],"source":{"key":"FlatModifier","predicate":["action:make-an-impression"],"selector":["diplomacy"],"type":"item","value":2}}],
+  "equipment:hXcKRAMkiaZSUvEh": [{"index":0,"actionsBySelector":{"athletics":["climb"],"thievery":["disable-device","disable-a-device","pick-a-lock"]},"source":{"key":"FlatModifier","predicate":[{"or":["action:climb","action:disable-device","action:disable-a-device","action:pick-a-lock"]}],"selector":["athletics","thievery"],"type":"item","value":3}}],
+  "equipment:V9iVPhIk980GT6A2": [{"index":0,"actions":["craft","earn-income","repair"],"source":{"key":"FlatModifier","label":"Inexplicable Apparatus (craft, earn income, repair)","predicate":[{"or":["action:craft","action:earn-income","action:repair"]}],"selector":"crafting","type":"item","value":3}}],
+  "equipment:at6rKBw85IkdbmOO": [{"index":1,"actions":["high-jump","long-jump"],"source":{"key":"FlatModifier","label":"Sandals of the Stag (High Jump or Long Jump)","predicate":[{"or":["action:high-jump","action:long-jump"]}],"selector":"athletics","type":"item","value":3}}],
+  "equipment:Im9gFhIGtTxRJkS2": [{"index":0,"actions":["lie","feint"],"source":{"key":"FlatModifier","predicate":[{"or":["action:lie","action:feint"]}],"selector":"deception","type":"item","value":4}}],
+  "equipment:AMOs47C4WiVY5IW3": [{"index":0,"source":{"key":"FlatModifier","selector":["diplomacy","deception"],"type":"item","value":2}}],
+  "equipment:h7OCAvvnUnCIM9Aj": [{"index":0,"source":{"key":"FlatModifier","selector":["diplomacy","performance"],"type":"item","value":2}}],
+  "equipment:dFG2yWRg5yNCfugI": [{"index":0,"source":{"key":"FlatModifier","selector":["acrobatics","stealth"],"type":"item","value":3}}],
+  "equipment:hL6z9KnndTO2L12f": [{"index":0,"source":{"key":"FlatModifier","selector":["deception","diplomacy","intimidation","performance"],"type":"item","value":2}}],
+  "equipment:VVymhIF6UBThdHP9": [{"index":0,"source":{"key":"FlatModifier","selector":"crafting","slug":"artificer-spectacles-crafting","type":"item","value":3}}],
+  "equipment:27huDHK9waL4V3jA": [{"index":0,"actions":["create-a-diversion"],"source":{"key":"FlatModifier","predicate":["action:create-a-diversion"],"selector":["deception"],"type":"item","value":1}},{"index":1,"actions":["palm-an-object"],"source":{"key":"FlatModifier","predicate":["action:palm-an-object"],"selector":["thievery"],"type":"item","value":1}}],
+  "equipment:Mi9zCb0x3M40C0kL": [{"index":0,"actions":["make-an-impression"],"source":{"key":"FlatModifier","predicate":["action:make-an-impression"],"selector":["diplomacy"],"type":"item","value":1}},{"index":1,"actions":["coerce"],"source":{"key":"FlatModifier","predicate":["action:coerce"],"selector":["intimidation"],"type":"item","value":1}}],
+  "equipment:0PPQl3TEr1yNhhN6": [{"index":0,"actions":["perform:acting","perform:orating","perform:comedy","perform:singing"],"source":{"key":"FlatModifier","label":"Persona Mask (acting, orating, comedy, singing)","predicate":[{"or":["acting","orating","performing-comedy","singing"]}],"selector":"performance","type":"item","value":2}}],
+  "equipment:QJ1PhbtbLzwhRlY0": [{"index":0,"actions":["perform:dance"],"source":{"key":"FlatModifier","predicate":["action:perform:dance"],"selector":"performance","type":"item","value":2}}],
+  "equipment:MK61BZnXHkazlu5W": [{"index":0,"actions":["swim"],"source":{"key":"FlatModifier","predicate":["action:swim"],"selector":["athletics"],"type":"item","value":2}}],
+  "equipment:Pa7wOKJfdSgMCtMg": [{"index":0,"actionsBySelector":{"athletics":["climb"],"thievery":["disable-device","disable-a-device","pick-a-lock"]},"source":{"key":"FlatModifier","predicate":[{"or":["action:climb","action:disable-device","action:disable-a-device","action:pick-a-lock"]}],"selector":["athletics","thievery"],"type":"item","value":2}}],
+  "equipment:KJoSUpK6kqLXi4K6": [{"index":0,"actionsBySelector":{"athletics":["climb","swim"],"acrobatics":["balance"]},"source":{"key":"FlatModifier","predicate":[{"or":["action:climb","action:swim","action:balance"]}],"selector":["athletics","acrobatics"],"type":"item","value":2}}],
+  "equipment:IwDKK7t6yz0Q8I62": [{"index":1,"actions":["administer-first-aid","treat-wounds"],"source":{"key":"FlatModifier","predicate":[{"or":["action:administer-first-aid","action:treat-wounds"]}],"selector":"medicine","type":"item","value":2}}],
+  "equipment:gjigpt5xi68xm2ub": [{"index":0,"actions":["conceal-an-object"],"source":{"key":"FlatModifier","predicate":["action:conceal-an-object"],"selector":"stealth","type":"item","value":2}}],
   "equipment:31knfVD7lEd8BPrQ": [{"index":1,"actions":["high-jump","long-jump"],"source":{"key":"FlatModifier","predicate":[{"or":["action:high-jump","action:long-jump"]}],"selector":"athletics","type":"item","value":3}}],
   "equipment:HHxX5hA2RK7yI483": [{"index":0,"actions":["lie","feint"],"source":{"key":"FlatModifier","predicate":[{"or":["action:lie","action:feint"]}],"selector":"deception","type":"item","value":3}}],
   "equipment:KFWi1lxXJi46VDmz": [{"index":0,"visual":true,"selectors":["perception"],"source":{"key":"FlatModifier","predicate":["visual"],"selector":["perception","saving-throw"],"type":"item","value":2}}],
@@ -348,7 +375,7 @@ export function projectWornItems(root){
          return {index,selector,value:rule.value,...(scope?{type:rule.type,...(actions?{actions}:{}),...(scope.auditory?{auditory:true}:{}),...(scope.visual?{visual:true}:{})}:{})};
        });
      });
-     if(modifiers.length)records.push({id:x.id,name:x.name,usage:x.system.usage.value,invested:x.system.traits.value.includes('invested'),publication:x.publication.title,file:x.file,modifiers,unhandled:x.system.rules.filter((rule,index)=>rule.ignored!==true&&!covered(rule,index)).length});
+     if(modifiers.length)records.push({id:x.id,name:x.name,usage:x.system.usage.value,invested:x.system.traits.value.includes('invested'),publication:x.publication.title,file:x.file,modifiers,unhandled:x.system.rules.filter((rule,index)=>rule.ignored!==true&&(!covered(rule,index)||scoped.some(p=>p.index===index&&p.partial===true))).length});
    }
  }
  if(seenScoped.size!==Object.keys(scopedReviewed).length)throw Error('Missing reviewed scoped worn source');

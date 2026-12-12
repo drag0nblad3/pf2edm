@@ -71,6 +71,12 @@ for(const item of catalog.records){
     if(id==='equipment:0T7JuFupBTfDBiHv/rule:0'){
      assert.deepEqual(sourceActions,['balance','high-jump','long-jump'],id);
      expected=selectorActions[selector];
+    }else if(['equipment:Pa7wOKJfdSgMCtMg/rule:0','equipment:hXcKRAMkiaZSUvEh/rule:0'].includes(id)){
+     assert.deepEqual(sourceActions,['climb','disable-a-device','disable-device','pick-a-lock'],id);
+     expected=selector==='athletics'?['climb']:['disable-a-device','disable-device','pick-a-lock'];
+    }else if(id==='equipment:KJoSUpK6kqLXi4K6/rule:0'){
+     assert.deepEqual(sourceActions,['balance','climb','swim'],id);
+     expected=selector==='athletics'?['climb','swim']:['balance'];
     }else if(id==='equipment:XlmoKh60WMF9ou3J/rule:0'){
      assert.deepEqual(sourceActions,['lie','sense-motive'],id);
      // Sense Motive is an opponent check against the wearer's Deception DC,
@@ -96,6 +102,13 @@ for(const item of catalog.records){
   if(['equipment:YafmTpwzMsKiAg5b/rule:0','equipment:KFWi1lxXJi46VDmz/rule:0','equipment:uT8HoQ3BKI5La8Fu/rule:0'].includes(id)){
    assert.deepEqual(rawSelectors,['perception','saving-throw'],id);
    rawSelectors.splice(rawSelectors.indexOf('saving-throw'),1);
+  }
+  // These four mixed skill/Lore clauses retain the unimplemented named Lore leaf.
+  const pendingLore:Record<string,string>={'equipment:SoafdwQVWhs26qsk/rule:0':'warfare-lore','equipment:KpXVjLp5JroHDz4v/rule:0':'sailing-lore','equipment:kcPeStVvCJDa29XD/rule:0':'sailing-lore','equipment:Hrz5Uv7wG4UZCR4F/rule:0':'sailing-lore'};
+  if(pendingLore[id]){
+   assert.ok(rawSelectors.includes(pendingLore[id]),id);
+   assert.ok(item.unhandled>0,id);
+   rawSelectors.splice(rawSelectors.indexOf(pendingLore[id]),1);
   }
   const catalogSelectors=item.modifiers.filter(m=>m.index===index).map(m=>m.selector).sort();
   assert.deepEqual(catalogSelectors,rawSelectors,id);
