@@ -13,5 +13,5 @@ export function conditionOnlyProgramRow(s,review,{baseRank,end,cantrip,cost,rang
     if(review.allDegreeImmunity)steps.push({primitive:'composition.immunity-window',input:{recipient:'recipient',sourceBinding:'owning-spell',duration:review.immunityDuration??{value:1,unit:'minute'},outcomePolicy:'all-degrees'}});
     checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
    }
-   return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...rangeMeta,...(th?{targetHeightening:th}:{}),...(review.allDegreeImmunity?{allDegreeImmunity:true}:{}),...(review.conditionTimedModifiers?{conditionTimedModifiers:true}:{})};
+   return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...rangeMeta,...(th?{targetHeightening:th}:{}),...(review.allDegreeImmunity?{allDegreeImmunity:true}:{}),...(review.conditionTimedModifiers?{conditionTimedModifiers:true}:{}),...(review.manualFollowups?{manualFollowups:review.manualFollowups}:{})};
 }

@@ -4587,6 +4587,100 @@
       "sourceFingerprint": "53217dd0479ac4ae14dd8a943c6dedfc54ed4c991c243c321290378414b069ea",
       "target": "area",
       "areaUndeadOnly": true
+    },
+    {
+      "sourceId": "spells:zK0e9d9DSnxC4eAD",
+      "sourceFingerprint": "aba9975454eb77817d74a362297b7b1e68af79624b6bb36524318d7dc9b80127",
+      "target": "enemy",
+      "legacy": true,
+      "creatureOnly": true,
+      "saveBranches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "Object targeting and damage are not implemented by the creature-target program."
+      ]
+    },
+    {
+      "sourceId": "spells:gC3oEJ4WByq1LRO8",
+      "sourceFingerprint": "6330bb13731848fdad159f9ca8f07b809aa2eb8a9290d3f1501f35023c15bc2d",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:j91X7x0XSomq8d60",
+              "name": "Prone",
+              "value": null
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:D5mg6Tc7Jzrj6ro7",
+              "name": "Encumbered",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:j91X7x0XSomq8d60",
+              "name": "Prone",
+              "value": null
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:D5mg6Tc7Jzrj6ro7",
+              "name": "Encumbered",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:D5mg6Tc7Jzrj6ro7",
+              "name": "Encumbered",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "targetHeightening": {
+        "rank": 4,
+        "max": 5
+      },
+      "manualFollowups": [
+        "If the effect causes a fall, resolve Arrest a Fall at the spell DC on failure; on critical failure no Arrest a Fall is allowed and falling damage is doubled. These fall-specific effects are not automated."
+      ]
     }
   ]
 }
