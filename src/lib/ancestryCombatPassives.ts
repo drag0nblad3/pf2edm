@@ -23,7 +23,7 @@ function owns(actor:Owner,root:Root){
 const modifier=(root:Root,value:number):NumericModifier=>({source:root.sourceId,type:'circumstance',value});
 export function fireSavvyRecovery(actor:Owner,type:string):boolean{return type==='fire'&&owns(actor,roots.fire);}
 export function practicedBrawn(actor:Owner,action:string|undefined):NumericModifier[]{
- return (action==='shove'||action==='force-open')&&owns(actor,roots.brawn)?[modifier(roots.brawn,1)]:[];
+ return (action==='shove'||action==='force-open'||action==='force-open-pry')&&owns(actor,roots.brawn)?[modifier(roots.brawn,1)]:[];
 }
 export function practicedBrawnShove(actor:Owner):boolean{return owns(actor,roots.brawn);}
 export function shinyButtonEyes(actor:Owner,effectTraits?:readonly string[]):NumericModifier[]{
