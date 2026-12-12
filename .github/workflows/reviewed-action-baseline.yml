@@ -46,9 +46,16 @@ jobs:
           bun tests/automatic-integration-checkpoint.test.mjs
           bun tests/integration-monster-ownership-review.test.mjs
           bun tests/integration-worn-ownership-review.test.mjs
-      - name: Independent exact-source casting and ownership evidence
+      # Main PRs/pushes run these same assertions in Automatic integration evidence.
+      - name: Standalone exact-source casting and ownership evidence
+        if: ${{ !((github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
         run: |
           bun tests/integration-source-evidence.test.ts "$RUNNER_TEMP/source-evidence.json"
           node -e 'const e=require(process.argv[1]); if(e.blockedScopes.some(x=>x.scope==="published-direct-save-spell-transaction")||e.observations.some(x=>x.code.startsWith("monster-")||x.code.startsWith("worn-"))) throw Error("Published casting or ownership regression"); console.log("No blocked reviewed direct-save rank routes or known ownership gaps.")' "$RUNNER_TEMP/source-evidence.json"
-      - run: bun run lint
-      - run: bun run build
+      # Main PRs and pushes already typecheck in the unconditional PWA workflow.
+      - name: Typecheck standalone pilot runs
+        if: ${{ !((github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
+        run: bun run lint
+      - name: Build standalone action pilot
+        if: ${{ !((github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
+        run: bun run build

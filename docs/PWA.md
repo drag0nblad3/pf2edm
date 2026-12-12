@@ -15,7 +15,7 @@ NODE_ENV=production PORT=3000 bun run start
 
 If using the optional server, host it behind HTTPS. Static hosting does not provide the Pathbuilder ID proxy; pasted or uploaded Pathbuilder JSON works without it.
 
-The **Build installable web app** GitHub Actions workflow type-checks, builds and checks the PWA assets and production server. It uploads the static build as an artifact and deploys main to GitHub Pages.
+The **Build installable web app** GitHub Actions workflow type-checks, builds and checks the PWA assets and production server. Run it explicitly using Actions → Build installable web app → Run workflow. It uploads the static build as an artifact and deploys main to GitHub Pages only on a manual run of main. Routine pushes and PRs do not package or deploy the PWA; Campaign pack isolation retains the automatic source and behavioral checks.
 
 ## Android
 
