@@ -3,6 +3,8 @@ import type {Combatant,CombatEncounterData,ConditionInstance} from '../src/types
 import {bindPublishedMonsterSave,routePublishedMonsterSave} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
 import {publishedAffliction} from '../src/lib/rules/imports/publishedAfflictions';
 import {settlePersistentAfflictionExposure,advancePersistentAfflictions,persistentAfflictionIssue,type AfflictionDamagePort} from '../src/lib/rules/integration/afflictionConditions';
+import {strikeWeaponTraitIssue} from '../src/lib/rules/integration/strikeWeaponCapability';
+import {meleeReachFt} from '../src/lib/rules/combat/sizeEffects';
 import {instantiateCreature} from '../src/lib/bestiary';
 import {initializeCombatants,buildTileMap} from '../src/lib/combatEngine';
 import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
@@ -75,9 +77,14 @@ for(const [root,first,second,max] of fixtures){
  const attacker=initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!;
  const weapon=attacker.weapons.find(w=>'strikeId' in b.source&&w.id===b.source.strikeId)!;
  assert.ok(weapon);
- const victim={id:'comb-pc-venom-victim',name:'Victim',side:'pc',level:1,size:'Medium',x:weapon.reachFt===0?1:2,y:1,zFt:0,currentHp:100,maxHp:100,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,actionsRemaining:3,sneakAttackDice:0,reactionAvailable:false,defeated:false,heroPoints:0,ac:12,saves:{fortitude:0,reflex:0,will:0},speedFt:25,vision:'normal',initiative:1} as unknown as Combatant;
+ const victim={id:'comb-pc-venom-victim',name:'Victim',side:'pc',level:1,size:'Medium',x:meleeReachFt(attacker,weapon)===0?1:2,y:1,zFt:0,currentHp:100,maxHp:100,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,actionsRemaining:3,sneakAttackDice:0,reactionAvailable:false,defeated:false,heroPoints:0,ac:12,saves:{fortitude:0,reflex:0,will:0},speedFt:25,vision:'normal',initiative:1} as unknown as Combatant;
  const tileMap=buildTileMap([]),g={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:attacker.id,nowSeconds:600,defensiveWindows:true,outcomeWindows:true}};
  const run=(target:Combatant)=>{const snapshot=initialCombatantSnapshot([{...attacker,actionsRemaining:3,attacksThisTurn:0},target]);const dice=[0.6,0.8,0.25,0.8];const out=dispatchCombatAction(snapshot,strikeRequest('venom-hit',attacker.id,target.id,weapon.id),0,g,{next:()=>dice.shift()??0.8});assert.ok(out.route.route==='resolver'&&out.route.result.status==='completed',JSON.stringify(out.route));return out.snapshot;};
+ if(root.includes('cneF8')){
+  assert.equal(strikeWeaponTraitIssue(attacker,weapon,encounter),undefined);
+  assert.equal(strikeWeaponTraitIssue({...attacker,monsterSaveRoot:undefined},weapon,encounter),'Unsupported weapon trait');
+  assert.equal(strikeWeaponTraitIssue(attacker,{...weapon,damageBonus:weapon.damageBonus+1},encounter),'Unsupported weapon trait');
+ }
  const bitten=run(victim),immune=run({...victim,immunities:['poison']});
  assert.ok(bitten.receipts[0].changes.some(c=>c.type===STRIKE_AFFLICTION));
  assert.ok(bitten.state.find(c=>c.id===victim.id)!.conditions.some(c=>c.affliction));
