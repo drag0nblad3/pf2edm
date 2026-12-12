@@ -3,7 +3,11 @@ import { runSequentialActivity } from './sequentialActivity';
 import type { Combatant } from '../../../types/pf2e';
 import type { ActionDefinition, ActionInstance, EventResolution, Json, RandomSource, ReactionDecision } from '../core/contracts';
 import type { EffectHandler, EffectInvocation } from '../core/effectRegistry';
-import type { MutationPort } from '../core/transactions';
+import {applyChanges,type MutationPort} from '../core/transactions';
+import {createManipulateReactionDriver,rangedAttackThreats,rootReactionWindowsEnabled} from './manipulateReactionDriver';
+import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRegenerationAuthority';
+import type {RuleEvent} from '../core/contracts';
+const json=(x:unknown)=>JSON.parse(JSON.stringify(x)) as Json;
 import { hasActionGrant } from '../imports/actionGrants';
 import { buildBaselineActivityPlan } from '../resolution/activityPlans.mjs';
 import { createActivity } from '../resolution/activities.mjs';
@@ -30,6 +34,17 @@ export const quickShotDefinition:ActionDefinition={
 export function quickShotWeapon(w:Combatant['weapons'][number]|undefined):boolean{
  return !!w&&w.isRanged&&['bow','crossbow'].includes(w.group??'')&&(w.reload===0||w.reload>0&&w.loaded===true);
 }
+function drawStrikeGeometry(geometry:GroundGeometry,action:DrawAction){
+ const g=geometry.strike!;
+ return action===QUICK_SHOT&&rootReactionWindowsEnabled(g)?{...g,nativeSubordinateRangedReactionWindow:true}:g;
+}
+function rangedChildIssues(state:readonly Combatant[],actorId:string,weaponId:string,geometry:GroundGeometry,action:DrawAction){
+ const actor=state.find(c=>c.id===actorId),g=geometry.strike!;
+ if(action!==QUICK_SHOT||!actor?.weapons.find(w=>w.id===weaponId)?.isRanged)return [];
+ const threats=rangedAttackThreats(state,actor,geometry);
+ if(!threats.length)return [];
+ return !rootReactionWindowsEnabled(g)||threats.some(({reactor,weapon})=>strikePilotIssues(state,reactor.id,actorId,weapon.id,g,'reaction',0).length)?['Unsupported subordinate ranged reaction']:[];
+}
 export function quickDrawIssues(state:readonly Combatant[],actorId:string,targetId:string,weaponId:string,geometry?:GroundGeometry,action:DrawAction=QUICK_DRAW):string[]{
  const actor=state.find(c=>c.id===actorId);
  if(!actor||actor.side!=='pc'||actor.finisherUsed||!hasActionGrant(actor,action))return ['Requires the acquired Draw–Strike feat and permission to Strike'];
@@ -40,38 +55,63 @@ export function quickDrawIssues(state:readonly Combatant[],actorId:string,target
  // Validate the actual weapon and target on a pure hypothetical draw. No
  // reaction, roll, resource or mutation is committed during preview.
  const drawn=applyEquipmentChange(state,{id:'preview:draw',entityId:actorId,type:'equipment.change',source:drawDefinition.source,data:{actionId:'basic:draw',kind:'weapon',weaponId}});
- return strikePilotIssues(drawn,actorId,targetId,weaponId,geometry.strike,'subordinate',0,false,STRIKE,true);
+ return [...rangedChildIssues(drawn,actorId,weaponId,geometry,action),...strikePilotIssues(drawn,actorId,targetId,weaponId,drawStrikeGeometry(geometry,action),'subordinate',0,false,STRIKE,true)];
 }
 type ActivityState=ReturnType<typeof createActivity>;
 type Saved={kind:'quick-draw-v1';action?:DrawAction;activity:ActivityState;actorId:string;targetId:string;weaponId:string;child?:{id:string;continuation:Json}};
 export function createQuickDrawHandler(geometry:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>):EffectHandler<Combatant[]>{
  const equipment=createEquipmentHandler(geometry,mutate);
- const windows=geometry?.strike?createStrikeWindows(geometry.strike):undefined;
+ const rangedDriver=createManipulateReactionDriver(geometry,mutate);
+ const regenerationKey=staticRegenerationAuthorityKey(geometry?.strike?.regeneration);
  const select=(i:EffectInvocation)=>({actorId:i.action.context.actorId,targetId:i.action.context.targetIds[0],weaponId:String(i.action.context.facts['activity.weaponId']??'')});
  const actionFor=(i:EffectInvocation):DrawAction=>{const id=i.action.definition.id;if(id!==QUICK_DRAW&&id!==QUICK_SHOT)throw Error('Unknown Draw–Strike activity');return id;};
  const validate=(state:readonly Combatant[],i:EffectInvocation)=>{const s=select(i),action=actionFor(i);return quickDrawIssues(state,s.actorId,s.targetId,s.weaponId,geometry,action).map(message=>({code:'unsupported-quick-draw',ruleId:action,message,source:i.action.definition.source}));};
  function run(state:readonly Combatant[],i:EffectInvocation,saved:Saved,random:RandomSource,response?:ReactionDecision):EventResolution{
    const parent=i.action.context.instance,action=actionFor(i);
-   if((saved.action??QUICK_DRAW)!==action||!parent||!geometry?.strike||!windows||saved.activity.instanceId!==parent.id||saved.actorId!==parent.actorId||saved.targetId!==i.action.context.targetIds[0]||saved.weaponId!==i.action.context.facts['activity.weaponId']||saved.activity.plan.id!=='quick-draw')throw Error('Invalid Quick Draw continuation');
-   const strikeGeometry=geometry.strike;
+   if((saved.action??QUICK_DRAW)!==action||!parent||!geometry?.strike||saved.activity.instanceId!==parent.id||saved.actorId!==parent.actorId||saved.targetId!==i.action.context.targetIds[0]||saved.weaponId!==i.action.context.facts['activity.weaponId']||saved.activity.plan.id!=='quick-draw')throw Error('Invalid Quick Draw continuation');
+   const strikeGeometry=drawStrikeGeometry(geometry,action);
+   const windows=createStrikeWindows(strikeGeometry);
    const drawInvocation=(working:readonly Combatant[],id:string):EffectInvocation=>{
      const actor=working.find(c=>c.id===saved.actorId)!;
      const projected=combatContextOptions(actor,undefined,saved.weaponId);
      return activityChildInvocation(parent,id,drawDefinition,{'equipment.kind':'weapon','equipment.weaponId':saved.weaponId},projected.options);
    };
    const instance=(id:string):ActionInstance=>({id,rootId:parent.rootId,parentId:parent.id,actorId:saved.actorId,actionId:STRIKE,mode:'subordinate'});
+   const strikeIssues=(working:readonly Combatant[])=>[...rangedChildIssues(working,saved.actorId,saved.weaponId,geometry,action),...strikePilotIssues(working,saved.actorId,saved.targetId,saved.weaponId,strikeGeometry,'subordinate',0,false,STRIKE,true)];
+   const strike=(working:readonly Combatant[],id:string,rng:RandomSource)=>windows.begin(working,i.action,{instance:instance(id),targetId:saved.targetId,weaponId:saved.weaponId,activity:{map:working.find(c=>c.id===saved.actorId)!.attacksThisTurn,deferMap:false,penalty:0,collectDamage:false}},rng);
+   const settleRanged=(working:readonly Combatant[],id:string,r:EventResolution,rng:RandomSource,event?:RuleEvent):EventResolution=>{
+     const events=[...(event?[event]:[]),...r.events??[]];
+     if(r.status==='pending')return {...r,events,continuation:json({kind:'quick-shot-ranged-v1',id,inner:r.continuation,regenerationKey})};
+     const after=applyChanges([...working],r.changes??[],mutate,new Set());
+     const actor=after.find(c=>c.id===saved.actorId);
+     if(r.status==='disrupted'||!actor||actor.defeated||actor.currentHp<=0||strikeIssues(after).length)return {...r,events,status:'disrupted'};
+     const next=strike(after,id,rng);
+     return {...next,changes:[...r.changes??[],...next.changes??[]],events:[...events,...next.events??[]],trace:[...r.trace??[],...next.trace??[]]};
+   };
    return runSequentialActivity(state,saved,{
      mutate,
      prepare(working,_saved,index){
        const actor=working.find(c=>c.id===saved.actorId);
-       return !actor||actor.finisherUsed||!hasActionGrant(actor,action)||action===QUICK_SHOT&&!quickShotWeapon(actor.weapons.find(w=>w.id===saved.weaponId))||(index===0?planEquipmentAction(working,saved.actorId,'basic:draw',{kind:'weapon',weaponId:saved.weaponId},geometry).route!=='resolver':strikePilotIssues(working,saved.actorId,saved.targetId,saved.weaponId,strikeGeometry,'subordinate',0,false,STRIKE,true).length>0)?'interrupt':'ready';
+       return !actor||actor.finisherUsed||!hasActionGrant(actor,action)||action===QUICK_SHOT&&!quickShotWeapon(actor.weapons.find(w=>w.id===saved.weaponId))||(index===0?planEquipmentAction(working,saved.actorId,'basic:draw',{kind:'weapon',weaponId:saved.weaponId},geometry).route!=='resolver':strikeIssues(working).length>0)?'interrupt':'ready';
      },
      begin(working,_saved,index,id,rng){
        if(index===0)return equipment.begin(working,drawInvocation(working,id),rng);
-       return windows.begin(working,i.action,{instance:instance(id),targetId:saved.targetId,weaponId:saved.weaponId,activity:{map:working.find(c=>c.id===saved.actorId)!.attacksThisTurn,deferMap:false,penalty:0,collectDamage:false}},rng);
+       const actor=working.find(c=>c.id===saved.actorId)!;
+       if(action===QUICK_SHOT&&rangedAttackThreats(working,actor,geometry).length){
+         const child=instance(id),event:RuleEvent={id:id+':ranged-trigger',type:'check.before',transactionId:parent.rootId,actorId:saved.actorId,actionId:STRIKE,targetIds:[saved.targetId],instance:child,data:{window:'ranged-attack'}};
+         return settleRanged(working,id,rangedDriver.open(working,i.action,event,rng).resolution as EventResolution,rng,event);
+       }
+       return strike(working,id,rng);
      },
      resume(working,_saved,index,id,continuation,decision,rng){
-       return index===0?equipment.resume!(working,drawInvocation(working,id),continuation,decision,rng):windows.resume(working,i.action,continuation,decision,rng);
+       if(index===0)return equipment.resume!(working,drawInvocation(working,id),continuation,decision,rng);
+       const pending=continuation as unknown as {kind:string;id:string;inner:Json;regenerationKey?:string};
+       if(pending?.kind==='quick-shot-ranged-v1'){
+         if(action!==QUICK_SHOT||pending.id!==id||pending.regenerationKey!==regenerationKey)throw Error('Invalid subordinate ranged continuation');
+         const issue=nativeRegenerationIssue(working,strikeGeometry.encounter.id,strikeGeometry.regeneration);if(issue)throw Error(issue);
+         return settleRanged(working,id,rangedDriver.resume(working,i.action,pending.inner,decision,rng).resolution as EventResolution,rng);
+       }
+       return windows.resume(working,i.action,continuation,decision,rng);
      }
    },random,response);
  }
