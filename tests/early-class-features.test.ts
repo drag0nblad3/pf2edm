@@ -268,3 +268,21 @@ assert.equal(ignoresClassFeatTerrain(passiveOwner('Druid','Shore Step',1),{terra
 assert.equal(classFeatSwimSpeed(passiveOwner('Druid','Natural Swimmer',4)),15);
 assert.equal(supernaturalSensesActive(passiveOwner('Barbarian','Supernatural Senses',4,{conditions:[{name:'Raging'}]})),true);
 assert.equal(shieldedStrideActive(passiveOwner('Fighter','Shielded Stride',4,{shieldHeld:true,conditions:[{name:'Shield Raised'}]})),true);
+
+// Conditional athlete speeds share the native movement budget and the
+// ordinary jump check DC. The feat is inert without its live condition.
+import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
+import {longJumpDC,horizontalLeapDistance} from '../src/lib/rules/combat/jumping';
+const rageAthlete=passiveOwner('Barbarian','Raging Athlete',4,{speedFt:25,skillRanks:{athletics:4},conditions:[{name:'Raging'}]});
+assert.equal(movementAllowanceFt(rageAthlete,[rageAthlete],'climb'),movementAllowanceFt(rageAthlete,[rageAthlete],'stride'));
+assert.equal(movementAllowanceFt(rageAthlete,[rageAthlete],'swim'),movementAllowanceFt(rageAthlete,[rageAthlete],'stride'));
+assert.equal(longJumpDC(rageAthlete),5);
+assert.equal(horizontalLeapDistance(rageAthlete),15);
+assert.equal(longJumpDC({...rageAthlete,conditions:[]}),15);
+const flairAthlete=passiveOwner('Swashbuckler','Flamboyant Athlete',4,{speedFt:25,skillRanks:{athletics:4},conditions:[{name:'Panache'}]});
+assert.equal(movementAllowanceFt(flairAthlete,[flairAthlete],'climb'),Math.floor(movementAllowanceFt(flairAthlete,[flairAthlete],'stride')/2));
+assert.equal(longJumpDC(flairAthlete),5);
+assert.equal(longJumpDC({...flairAthlete,skillRanks:{athletics:2}}),15);
+assert.equal(classFeatSaveModifiers(passiveOwner('Bard','Well-Versed',1),['sonic'])[0]?.value,1);
+assert.equal(classFeatSaveModifiers(passiveOwner('Druid','Fire Resistance',4),['fire'])[0]?.value,1);
+assert.equal(classFeatSaveModifiers(passiveOwner('Alchemist','Poison Resistance',2),['poison'])[0]?.value,1);
