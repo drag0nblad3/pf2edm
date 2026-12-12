@@ -35,6 +35,7 @@ import './rules-atomic-strike.party-equipment.cases';
 import './rules-atomic-strike.player-ammunition.cases';
 import './rules-atomic-strike.ability-greenlight.cases';
 import './rules-atomic-strike.enemy-greenlight.cases';
+import './rules-atomic-strike.hidden-attacker.cases';
 import './rules-atomic-strike.creature-default-on.cases';
 
 import './rules-native-healing-consumables.cases';
