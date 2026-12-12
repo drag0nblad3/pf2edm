@@ -10,6 +10,7 @@ import { calculateFallingDamage } from './pf2eRules';
 import type { NumericModifier } from './rules/resolution/modifiers';
 import { ancestryIdentity } from './ancestryFeatSlots';
 import {ownsAncestryFeat} from './ancestryFeatEffects';
+import {ownedFixedAncestrySource} from './ancestryAcquisition';
 import { heritageSourceFacts } from './characterSourceFacts';
 import type { CharacterSheet, Combatant, SkillKey, WeaponAttack, AttributeKey, ProficiencyRank, SpellcasterProfile, DegreeOfSuccess } from '../types/pf2e';
 
@@ -210,6 +211,11 @@ export function heritageAthleticsDegree(actor:HeritageActor&Partial<Pick<Combata
  if(action==='swim'&&degree==='criticalFailure'&&hasActorHeritage(actor,'Kashrishi','Lethoci'))return 'failure';
  if(degree!=='success')return degree;
  if(action==='swim'&&(hasActorHeritage(actor,'Azarketi','River Azarketi')||hasActorHeritage(actor,'Shoony','Paddler Shoony')))return 'criticalSuccess';
+ // Gecko's Grip upgrades the ordinary climb check except for Cliffscale,
+ // which has a separate climb-speed acquisition instead.
+ if(action==='climb'&&actor.side==='pc'&&!actor.masterCombatantId&&actor.sourceCharacterId&&
+    ancestryIdentity(actor.playerAncestry??'')==='lizardfolk'&&!hasActorHeritage(actor,'Lizardfolk','Cliffscale Lizardfolk')&&
+    actor.level!==undefined&&actor.level>=5&&(ownedFixedAncestrySource(actor.feats??[],actor.level,{feat:"Gecko's Grip",sourceId:'feats:kGed3uQbZ7x5SBB8'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=5)return 'criticalSuccess';
  if(action==='climb'&&(hasActorHeritage(actor,'Leshy','Vine Leshy')||hasActorHeritage(actor,'Kobold','Caveclimber Kobold')||hasActorHeritage(actor,'Lizardfolk','Cliffscale Lizardfolk')||ownsSureFeet(actor)))return 'criticalSuccess';
  if(action==='balance'&&ownsSureFeet(actor))return 'criticalSuccess';
  if(action==='swim'&&ownsAncestryFeat(actor,'changeling','Brine May'))return 'criticalSuccess';
