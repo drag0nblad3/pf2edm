@@ -8,6 +8,7 @@ const labels:Record<string,string>={
  'reaction:nimble-dodge':'Nimble Dodge',
  'reaction:shield-block':'Shield Block',
  'reaction:magic-shield-block':'Shield spell — Block',
+ 'reaction:lifelink':'Lifelink (take all damage)',
  'reaction:phase-familiar':'Phase Familiar',
  'actions:vhO1f7oTD2s3Ncg9':'Intercept Attack — take physical damage instead',
  'reaction:orc-ferocity':'Orc Ferocity (once per day)',

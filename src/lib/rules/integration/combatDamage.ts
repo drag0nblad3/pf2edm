@@ -1,3 +1,4 @@
+import {lifelinkOwner} from './damageReactionEligibility';
 import {isPrototypeConstruct} from './constructCompanion';
 import {settleConstructZeroHp} from './constructVitality';
 import {recordEncounterDamageSource} from './monsterDamageHistory';
@@ -43,7 +44,7 @@ import { type DieRoller } from '../resolution/checks';
 
 export interface CombatDamageInput {
  targetId:string;rawDamage:number;damageType:string;isCrit?:boolean;
- extra?:{/** Damage from a spell (Arcane Cascade and similar resistances). */spell?:boolean;precision?:number;attackerId?:string;physicalAttack?:boolean;strike?:boolean;packets?:DamagePacket[];persistent?:PersistentDamageComponent[];persistentOrigin?:{sourceId:string;applicationId:string};persistentRecovery?:readonly ConditionInstance[];falling?:boolean;magical?:boolean;blockHardness?:number;magicShieldHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;orcFerocity?:boolean;damageSource?:DamageSourceContext;boneArmor?:BoneArmorPlan;reactionResistance?:number;reactionDamageIncrease?:number;phaseFamiliarResistance?:number };
+ extra?:{/** Damage from a spell (Arcane Cascade and similar resistances). */spell?:boolean;precision?:number;attackerId?:string;physicalAttack?:boolean;strike?:boolean;packets?:DamagePacket[];persistent?:PersistentDamageComponent[];persistentOrigin?:{sourceId:string;applicationId:string};persistentRecovery?:readonly ConditionInstance[];falling?:boolean;magical?:boolean;blockHardness?:number;magicShieldHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;orcFerocity?:boolean;damageSource?:DamageSourceContext;boneArmor?:BoneArmorPlan;reactionResistance?:number;reactionDamageIncrease?:number;phaseFamiliarResistance?:number;lifelinkOwnerId?:string };
 }
 /** Supplied by the trusted action owner, never by a user damage request. */
 export interface RegenerationDamageAuthority {
@@ -64,6 +65,10 @@ export interface DamageTransition {
  * owner and explicit dice. Preserve existing packet mitigation and linked HP
  * semantics; this is not yet the new IWR or reaction executor. */
 export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:string|undefined,roll:DieRoller,regeneration?:RegenerationDamageAuthority):DamageTransition{
+ return settleDamage(prev,input,turnOwnerId,roll,regeneration);
+}
+// A transferred amount already includes the original recipient's defenses.
+function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:string|undefined,roll:DieRoller,regeneration?:RegenerationDamageAuthority,transferred?:ReturnType<typeof resolveCombatDamageMitigation>):DamageTransition{
  const {targetId,rawDamage,damageType,isCrit=false,extra}=input;
  const origin=extra?.persistentOrigin;
  if(origin&&(!origin.sourceId||!origin.applicationId||origin.sourceId!==extra?.attackerId||!prev.some(a=>a.id===origin.sourceId)))throw Error('Invalid persistent damage origin');
@@ -80,8 +85,8 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   const source=extra?.attackerId?prev.find(c=>c.id===extra.attackerId):undefined;
  // Explicit single-source nonlethal damage; never infer it from damage type.
  const nonlethal=extra?.nonlethal===true;
- if(nonlethal&&target.immunities?.some(i=>i.toLowerCase()==='nonlethal'||i.toLowerCase()==='nonlethal-attacks'))return {state:prev,damage:0,hpDamage:0,target};
-  const result=resolveCombatDamageMitigation(prev,target,input);
+ if(!transferred&&nonlethal&&target.immunities?.some(i=>i.toLowerCase()==='nonlethal'||i.toLowerCase()==='nonlethal-attacks'))return {state:prev,damage:0,hpDamage:0,target};
+  const result=transferred??resolveCombatDamageMitigation(prev,target,input);
   // Only the trusted Strike settlement sets blockHardness after a selected
   // Shield Block. Resolve IWR once, then apply Hardness to eligible damage.
   const physical=result.mitigatedPackets.filter(p=>physicalDamage(p.type)).reduce((n,p)=>n+p.amount,0);
@@ -126,11 +131,15 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   const triggeredResistances = result.resistances.filter(r=>!psychicDefenses.resistances.some(d=>d.type===r.type&&d.value>=r.value));
   const triggeredImmunities = result.immunities;
 
-  const absorbed=absorbTemporaryHP(dmg,sharedCurrentHp(target,peer),target.tempHp);
-  const remDmg=absorbed.hpDamage;
+  // Keep the hit and its riders on the familiar. Only HP loss moves to the master.
+  const link=extra?.lifelinkOwnerId?lifelinkOwner(prev,targetId,dmg,true):undefined;
+  if(extra?.lifelinkOwnerId&&(!link||link.id!==extra.lifelinkOwnerId||link.reactionAvailable||blocked||transferred))
+    throw Error('Invalid Lifelink transfer');
+  const absorbed=absorbTemporaryHP(link?0:dmg,sharedCurrentHp(target,peer),target.tempHp);
+  let remDmg=absorbed.hpDamage;
   const newTemp=absorbed.temporaryHP;
   const wouldDrop=absorbed.hp;
-  const massive=isMassiveDamage(dmg,sharedEffectiveMaxHp(target,peer));
+  const massive=!link&&isMassiveDamage(dmg,sharedEffectiveMaxHp(target,peer));
   if(massive&&protectedByRegeneration)throw Error('Massive damage with active regeneration requires reviewed death policy');
   const ferocity=!massive&&target.side==='enemy'&&wouldDrop===0&&target.currentHp>0&&(target.hasFerocity||hasReviewedOrcFerocity(target))&&combatReactionEligible(target)&&getConditionValue(target,'Wounded')<3;
   const pcFerocity=!massive&&extra?.orcFerocity===true&&orcFerocityEligible(target,dmg,isCrit,nonlethal);
@@ -311,6 +320,13 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
  let persistentRecovery:DamageTransition['persistentRecovery'];
  if(extra?.persistentRecovery?.length){
    updatedList=updatedList.map(c=>{if(c.id!==targetId||c.defeated)return c;const settled=settlePersistentRecovery(c,extra.persistentRecovery!,roll);persistentRecovery=settled.checks;return settled.actor;});
+ }
+ if(link){
+   const paid=settleDamage(updatedList,{targetId:link.id,rawDamage:dmg,damageType,isCrit,
+     extra:{nonlethal,attackerId:extra?.attackerId,criticalAttack:false}},turnOwnerId,roll,undefined,result);
+   updatedList=paid.state;
+   remDmg=paid.hpDamage;
+   initiativeShift=paid.initiativeShift;
  }
  return {state:releaseDefeatedMonsterHolds(expireRestoreMind(updatedList.map(c=>reconcileFullHealthTemporaryHp(reconcileCombatTemporaryHp(reconcilePsychicUnconscious(c)))))),damage:dmg,hpDamage:remDmg,target,mitigation:result,initiativeShift,boneArmor,persistentRecovery,...(regenerationSuppressions?{regenerationSuppressions}:{})};
 }
