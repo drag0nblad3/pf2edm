@@ -62,6 +62,25 @@ jobs:
       run_reviewed_eidolon: ${{ (((github.event_name == 'pull_request' && steps.filter.outputs.reviewed_eidolon_pr == 'true') || (github.event_name == 'push' && steps.filter.outputs.reviewed_eidolon_push == 'true') || github.event_name == 'workflow_dispatch')) && !(github.event_name == 'pull_request' && github.event.pull_request.draft) }}
       run_reviewed_general_feat_acquisition: ${{ ((github.event_name == 'pull_request' && steps.filter.outputs.reviewed_general_feat_acquisition_pr == 'true') || (github.event_name == 'push' && steps.filter.outputs.reviewed_general_feat_acquisition_push == 'true') || github.event_name == 'workflow_dispatch') && (!(github.event_name == 'pull_request' && github.event.pull_request.draft)) }}
       run_reviewed_linked_equipment_combined: ${{ ((github.event_name == 'pull_request' && steps.filter.outputs.reviewed_linked_equipment_combined_pr == 'true') || (github.event_name == 'push' && steps.filter.outputs.reviewed_linked_equipment_combined_push == 'true') || github.event_name == 'workflow_dispatch') && (!(github.event_name == 'pull_request' && github.event.pull_request.draft)) }}
+      run_complete_archive_grants: ${{ ((github.event_name == 'pull_request' && steps.filter.outputs.complete_archive_grants_pr == 'true') || github.event_name == 'workflow_dispatch') && (!(github.event_name == 'pull_request' && github.event.pull_request.draft)) }}
+      run_creature_footprints_geometry: ${{ ((github.event_name == 'pull_request' && steps.filter.outputs.creature_footprints_pr == 'true') || github.event_name == 'workflow_dispatch') && (!(github.event_name == 'pull_request' && github.event.pull_request.draft)) }}
+      run_creature_footprints_typecheck: ${{ ((github.event_name == 'pull_request' && steps.filter.outputs.creature_footprints_pr == 'true') || github.event_name == 'workflow_dispatch') && (!(github.event_name == 'pull_request' && github.event.pull_request.draft)) }}
+      run_enemy_data_audit: ${{ ((github.event_name == 'pull_request' && steps.filter.outputs.enemy_data_audit_pr == 'true') || github.event_name == 'workflow_dispatch') && (!(github.event_name == 'pull_request' && github.event.pull_request.draft)) }}
+      run_foundry_class_feature_review_review: ${{ ((github.event_name == 'pull_request' && steps.filter.outputs.foundry_class_feature_review_pr == 'true') || (github.event_name == 'push' && steps.filter.outputs.foundry_class_feature_review_push == 'true') || github.event_name == 'workflow_dispatch') && (!(github.event_name == 'pull_request' && github.event.pull_request.draft)) }}
+      run_foundry_class_feature_review_pilot_packet: ${{ ((github.event_name == 'pull_request' && steps.filter.outputs.foundry_class_feature_review_pr == 'true') || (github.event_name == 'push' && steps.filter.outputs.foundry_class_feature_review_push == 'true') || github.event_name == 'workflow_dispatch') && (!(github.event_name == 'pull_request' && github.event.pull_request.draft)) }}
+      run_kickback_modifiers: ${{ ((github.event_name == 'pull_request' && steps.filter.outputs.kickback_modifiers_pr == 'true') || (github.event_name == 'push' && steps.filter.outputs.kickback_modifiers_push == 'true') || github.event_name == 'workflow_dispatch') && (!(github.event_name == 'pull_request' && github.event.pull_request.draft)) }}
+      run_passive_batch_compiler: ${{ ((github.event_name == 'pull_request' && steps.filter.outputs.passive_batch_compiler_pr == 'true') || (github.event_name == 'push' && steps.filter.outputs.passive_batch_compiler_push == 'true') || github.event_name == 'workflow_dispatch') && (!(github.event_name == 'pull_request' && github.event.pull_request.draft)) }}
+      run_passive_composition_batch: ${{ ((github.event_name == 'pull_request' && steps.filter.outputs.passive_composition_batch_pr == 'true') || (github.event_name == 'push' && steps.filter.outputs.passive_composition_batch_push == 'true') || github.event_name == 'workflow_dispatch') && (!(github.event_name == 'pull_request' && github.event.pull_request.draft)) }}
+      run_reviewed_early_class_progression: ${{ ((github.event_name == 'pull_request' && steps.filter.outputs.reviewed_early_class_progression_pr == 'true') || (github.event_name == 'push' && steps.filter.outputs.reviewed_early_class_progression_push == 'true') || github.event_name == 'workflow_dispatch') && (!(github.event_name == 'pull_request' && github.event.pull_request.draft)) }}
+      run_reviewed_initiative_campaign_authority_campaign: ${{ ((github.event_name == 'pull_request' && steps.filter.outputs.reviewed_initiative_campaign_authority_pr == 'true') || (github.event_name == 'push' && steps.filter.outputs.reviewed_initiative_campaign_authority_push == 'true') || github.event_name == 'workflow_dispatch') && (!(github.event_name == 'pull_request' && github.event.pull_request.draft)) }}
+      run_reviewed_initiative_campaign_authority_browser_builder: ${{ ((github.event_name == 'pull_request' && steps.filter.outputs.reviewed_initiative_campaign_authority_pr == 'true') || (github.event_name == 'push' && steps.filter.outputs.reviewed_initiative_campaign_authority_push == 'true') || github.event_name == 'workflow_dispatch') && (!(github.event_name == 'pull_request' && github.event.pull_request.draft)) }}
+      run_reviewed_weapon_category: ${{ ((github.event_name == 'pull_request' && steps.filter.outputs.reviewed_weapon_category_pr == 'true') || (github.event_name == 'push' && steps.filter.outputs.reviewed_weapon_category_push == 'true') || github.event_name == 'workflow_dispatch') && (!(github.event_name == 'pull_request' && github.event.pull_request.draft)) }}
+      run_rules_integrated: ${{ ((github.event_name == 'pull_request' && steps.filter.outputs.rules_integrated_pr == 'true') || (github.event_name == 'push' && steps.filter.outputs.rules_integrated_push == 'true') || github.event_name == 'workflow_dispatch') && (!(github.event_name == 'pull_request' && github.event.pull_request.draft)) }}
+      run_integration_verification_coverage: ${{ ((github.event_name == 'pull_request' && steps.filter.outputs.integration_verification_pr == 'true') || (github.event_name == 'push' && steps.filter.outputs.integration_verification_push == 'true') || github.event_name == 'workflow_dispatch') && (!(github.event_name == 'pull_request' && github.event.pull_request.draft)) }}
+      run_integration_verification_behavior: ${{ ((github.event_name == 'pull_request' && steps.filter.outputs.integration_verification_pr == 'true') || (github.event_name == 'push' && steps.filter.outputs.integration_verification_push == 'true') || github.event_name == 'workflow_dispatch') && (!(github.event_name == 'pull_request' && github.event.pull_request.draft)) }}
+      run_integration_verification_compiler_reconciliation: ${{ ((github.event_name == 'pull_request' && steps.filter.outputs.integration_verification_pr == 'true') || (github.event_name == 'push' && steps.filter.outputs.integration_verification_push == 'true') || github.event_name == 'workflow_dispatch') && (!(github.event_name == 'pull_request' && github.event.pull_request.draft)) }}
+      run_integration_verification_monster_ownership_reconciliation: ${{ ((github.event_name == 'pull_request' && steps.filter.outputs.integration_verification_pr == 'true') || (github.event_name == 'push' && steps.filter.outputs.integration_verification_push == 'true') || github.event_name == 'workflow_dispatch') && (!(github.event_name == 'pull_request' && github.event.pull_request.draft)) }}
+      run_integration_verification_typecheck: ${{ ((github.event_name == 'pull_request' && steps.filter.outputs.integration_verification_pr == 'true') || (github.event_name == 'push' && steps.filter.outputs.integration_verification_push == 'true') || github.event_name == 'workflow_dispatch') && (!(github.event_name == 'pull_request' && github.event.pull_request.draft)) }}
     steps:
     - uses: actions/checkout@v4
       if: ${{ github.event_name == 'push' }}
@@ -668,6 +687,247 @@ jobs:
           - .github/workflows/ci.yml
           reviewed_linked_equipment_combined_push:
           - '**'
+          complete_archive_grants_pr:
+          - scripts/foundry-source-references.mjs
+          - scripts/audit-archive-grants.mjs
+          - src/data/compendium/runtime-class-grants.json
+          - .github/workflows/ci.yml
+          creature_footprints_pr:
+          - src/lib/**
+          - src/components/CombatBoardTokens.tsx
+          - src/components/TacticalCombatBoard.tsx
+          - src/types/**
+          - tests/creature-footprints.test.ts
+          - tests/campaign-creature-placement.test.ts
+          - src/data/campaigns/**
+          - .github/workflows/ci.yml
+          enemy_data_audit_pr:
+          - scripts/audit-enemy-data.mjs
+          - scripts/build-pf2e-bestiary.mjs
+          - tests/enemy-data-audit.test.mjs
+          - src/data/compendium/creatures.json
+          - .github/workflows/ci.yml
+          foundry_class_feature_review_pr:
+          - scripts/foundry-*.mjs
+          - scripts/build-pf2e-compendium.mjs
+          - src/data/compendium/feats.json
+          - scripts/foundry-class-feature-review-pins.json
+          - src/lib/rules/traits/traitRegistry.ts
+          - tests/foundry-class-feature-handoff.test.mjs
+          - tests/automatic-integration-derived-acquisition-routes.test.mjs
+          - src/lib/pf2eBuilderData.ts
+          - src/lib/classFeatSlots.ts
+          - tests/automatic-integration-general-handoff.test.mjs
+          - tests/automatic-integration-pilot-registry.test.mjs
+          - src/lib/rules/integration/reviewedGeneralPilotRegistry.ts
+          - src/lib/rules/integration/reviewedPilotCharacter.ts
+          - src/lib/rules/integration/reviewedGeneralAcquisition.ts
+          - src/lib/generalFeatSlots.ts
+          - scripts/build-general-pilot-packet.mjs
+          - data/pf2e-source/**
+          - .github/workflows/ci.yml
+          foundry_class_feature_review_push:
+          - '**'
+          kickback_modifiers_pr:
+          - src/lib/rules/traits/kickback.ts
+          - src/lib/rules/combat/actorAttributes.ts
+          - src/lib/rules/combat/encounterEnemies.ts
+          - src/lib/rules/traits/traitRegistry.ts
+          - src/lib/rules/resolution/modifiers.ts
+          - tests/kickback-modifiers.test.ts
+          - tests/kickback-enemy-attributes.test.ts
+          - tests/combined-weapon-traits.test.ts
+          - src/lib/rules/integration/strikeWeaponCapability.ts
+          - .github/workflows/ci.yml
+          kickback_modifiers_push:
+          - src/lib/rules/traits/**
+          - src/lib/rules/combat/actorAttributes.ts
+          - src/lib/rules/combat/encounterEnemies.ts
+          - src/lib/rules/resolution/modifiers.ts
+          - tests/kickback-modifiers.test.ts
+          - tests/kickback-enemy-attributes.test.ts
+          - tests/combined-weapon-traits.test.ts
+          - src/lib/rules/integration/strikeWeaponCapability.ts
+          - .github/workflows/ci.yml
+          passive_batch_compiler_pr:
+          - scripts/build-passive-batch.mjs
+          - scripts/foundry-*.mjs
+          - tests/automatic-integration-passive-batch.test.mjs
+          - src/lib/rules/**
+          - src/data/compendium/runtime-*.json
+          - data/pf2e-source/**
+          - .github/workflows/ci.yml
+          passive_batch_compiler_push:
+          - '**'
+          passive_composition_batch_pr:
+          - scripts/build-passive-*.mjs
+          - scripts/foundry-*.mjs
+          - tests/automatic-integration-passive-composition.test.mjs
+          - tests/automatic-integration-passive-check-composition.test.mjs
+          - tests/automatic-integration-passive-item-composition.test.mjs
+          - tests/automatic-integration-passive-maneuver-composition.test.mjs
+          - tests/automatic-integration-passive-strike-composition.test.mjs
+          - tests/automatic-integration-passive-defense-composition.test.mjs
+          - tests/automatic-integration-derived-cohort.test.mjs
+          - src/lib/pf2eBuilderData.ts
+          - src/lib/rules/**
+          - data/pf2e-source/**
+          - src/data/compendium/feats.json
+          - .github/workflows/ci.yml
+          passive_composition_batch_push:
+          - '**'
+          reviewed_early_class_progression_pr:
+          - src/lib/pf2eClassProgression.ts
+          - src/lib/pf2eBuilderData.ts
+          - src/lib/pathbuilderParser.ts
+          - src/lib/rules/spellcasting/bardAcquisition.ts
+          - src/lib/rules/integration/bardComposition.ts
+          - tests/class-feats.test.ts
+          - tests/psychic-level3.test.ts
+          - src/lib/rules/spellcasting/psychicCantrips.ts
+          - src/lib/rules/integration/psychicPsyche.ts
+          - tests/integration-early-class-progression.test.ts
+          - tests/integration-early-wizard.test.ts
+          - src/lib/rules/spellcasting/wizardSpellbook.ts
+          - src/lib/campaigns/characterAdvancement.ts
+          - src/lib/compendium/spellRules.ts
+          - tests/integration-early-witch.test.ts
+          - src/lib/rules/integration/witchPatrons.ts
+          - src/lib/rules/integration/spellCastResources.ts
+          - src/lib/rules/spellcasting/castOptions.ts
+          - tests/integration-class-statistics.test.ts
+          - tests/integration-progression-source.ts
+          - tests/champion-level3.test.ts
+          - src/lib/rules/progression/champion.ts
+          - .github/workflows/ci.yml
+          reviewed_early_class_progression_push:
+          - src/lib/pf2eClassProgression.ts
+          - src/lib/pf2eBuilderData.ts
+          - src/lib/pathbuilderParser.ts
+          - src/lib/rules/spellcasting/bardAcquisition.ts
+          - src/lib/rules/integration/bardComposition.ts
+          - tests/class-feats.test.ts
+          - tests/psychic-level3.test.ts
+          - src/lib/rules/spellcasting/psychicCantrips.ts
+          - src/lib/rules/integration/psychicPsyche.ts
+          - tests/integration-early-class-progression.test.ts
+          - tests/integration-early-wizard.test.ts
+          - src/lib/rules/spellcasting/wizardSpellbook.ts
+          - src/lib/campaigns/characterAdvancement.ts
+          - src/lib/compendium/spellRules.ts
+          - tests/integration-early-witch.test.ts
+          - src/lib/rules/integration/witchPatrons.ts
+          - src/lib/rules/integration/spellCastResources.ts
+          - src/lib/rules/spellcasting/castOptions.ts
+          - tests/integration-class-statistics.test.ts
+          - tests/integration-progression-source.ts
+          - tests/champion-level3.test.ts
+          - src/lib/rules/progression/champion.ts
+          - .github/workflows/ci.yml
+          reviewed_initiative_campaign_authority_pr:
+          - src/App.tsx
+          - src/components/CharacterBuilder.tsx
+          - src/components/RosterManager.tsx
+          - src/components/SessionRunner.tsx
+          - src/components/TacticalCombatBoard.tsx
+          - src/lib/rules/integration/**
+          - src/lib/generalFeatSlots.ts
+          - src/types/pf2e.ts
+          - tests/automatic-integration-campaign-authority.test.mjs
+          - scripts/check-reviewed-initiative-ui.mjs
+          - scripts/check-restricted-creation-ui.mjs
+          - .github/workflows/ci.yml
+          reviewed_initiative_campaign_authority_push:
+          - '**'
+          reviewed_weapon_category_pr:
+          - src/lib/pf2eClassProgression.ts
+          - src/lib/pf2eBuilderData.ts
+          - src/lib/pathbuilderParser.ts
+          - src/components/RosterManager.tsx
+          - tests/integration-imported-weapon-progression.test.ts
+          - src/components/CharacterBuilder.tsx
+          - src/types/pf2e.ts
+          - tests/integration-weapon-category-choice.test.ts
+          - tests/integration-weapon-slot-progression.test.ts
+          - tests/integration-progression-source.ts
+          - .github/workflows/ci.yml
+          reviewed_weapon_category_push:
+          - src/lib/pf2eClassProgression.ts
+          - src/lib/pf2eBuilderData.ts
+          - src/lib/pathbuilderParser.ts
+          - src/components/RosterManager.tsx
+          - tests/integration-imported-weapon-progression.test.ts
+          - src/components/CharacterBuilder.tsx
+          - src/types/pf2e.ts
+          - tests/integration-weapon-category-choice.test.ts
+          - tests/integration-weapon-slot-progression.test.ts
+          - tests/integration-progression-source.ts
+          - .github/workflows/ci.yml
+          rules_integrated_pr:
+          - scripts/foundry-content-automation.mjs
+          - scripts/foundry-spell-outcome-translation.mjs
+          - scripts/foundry-spell-compiler.mjs
+          - scripts/foundry-effect-compiler.mjs
+          - tests/foundry-effect-compiler.test.mjs
+          - tests/foundry-spell-compiler.test.mjs
+          - tests/foundry-content-automation.test.mjs
+          - scripts/monster-save-reader.mjs
+          - scripts/build-runtime-monster-save-abilities.mjs
+          - tests/runtime-monster-save-abilities.test.ts
+          - src/data/compendium/runtime-monster-save-abilities.json
+          - src/lib/rules/**
+          - scripts/build-master-primitive-inventory.mjs
+          - docs/MASTER_PRIMITIVE_INVENTORY.md
+          - src/components/TacticalCombatBoard.tsx
+          - src/lib/combatEngine.ts
+          - tests/*rules*.ts
+          - tests/*rules*.mjs
+          - src/data/compendium/runtime-*-rules.json
+          - data/pf2e-source/feats-*.jsonl
+          - data/pf2e-source/manifest.json
+          - .github/workflows/ci.yml
+          rules_integrated_push:
+          - src/lib/rules/**
+          - scripts/build-master-primitive-inventory.mjs
+          - docs/MASTER_PRIMITIVE_INVENTORY.md
+          - src/components/TacticalCombatBoard.tsx
+          - src/lib/combatEngine.ts
+          - scripts/*foundry*
+          - scripts/build-pf2e-rule-sources.mjs
+          - scripts/audit-rules-coverage.mjs
+          - src/data/compendium/**
+          - tests/*rules*.ts
+          - tests/*rules*.mjs
+          - tests/trait-registry.test.ts
+          - tests/agent-e-*.mjs
+          - tests/foundry-*.mjs
+          - .github/workflows/ci.yml
+          integration_verification_pr:
+          - src/lib/**
+          - src/types/pf2e.ts
+          - scripts/foundry-*.mjs
+          - scripts/integration-*.mjs
+          - scripts/progression-probe-ledger.mjs
+          - scripts/compare-progression-evidence.mjs
+          - tests/progression-probe-ledger.test.mjs
+          - tests/compare-progression-evidence.test.mjs
+          - tests/integration-*
+          - src/components/TacticalCombatBoard.tsx
+          - .github/workflows/reviewed-action-baseline.yml
+          - .github/workflows/ci.yml
+          integration_verification_push:
+          - src/lib/**
+          - src/types/pf2e.ts
+          - scripts/foundry-*.mjs
+          - scripts/integration-*.mjs
+          - scripts/progression-probe-ledger.mjs
+          - scripts/compare-progression-evidence.mjs
+          - tests/progression-probe-ledger.test.mjs
+          - tests/compare-progression-evidence.test.mjs
+          - tests/integration-*
+          - src/components/TacticalCombatBoard.tsx
+          - .github/workflows/reviewed-action-baseline.yml
+          - .github/workflows/ci.yml
   regressions-1:
     name: regressions 1 (archetype-acquisition, atomic-strike, reviewed-action-baseline, reviewed-doctrine-ranks, reviewed-doctrine-shield, reviewed-eidolon, reviewed-investment-budget, reviewed-linked-equipment-combined, rules-core)
     if: needs.changes.outputs.run_reviewed_eidolon == 'true' || needs.changes.outputs.run_reviewed_investment_budget == 'true' || needs.changes.outputs.run_rules_core == 'true' || needs.changes.outputs.run_atomic_strike == 'true' || needs.changes.outputs.run_archetype_acquisition == 'true' || needs.changes.outputs.run_reviewed_doctrine_ranks == 'true' || needs.changes.outputs.run_reviewed_action_baseline == 'true' || needs.changes.outputs.run_reviewed_doctrine_shield == 'true' || needs.changes.outputs.run_reviewed_linked_equipment_combined == 'true'
@@ -1708,3 +1968,898 @@ jobs:
       run: bun tests/rules-core-integration.fixture.mjs
       env:
         GROUP_TEMP: ${{ runner.temp }}/rules-core-integration
+  regressions-4:
+    name: regressions 4 (creature-footprints/typecheck, foundry-class-feature-review/pilot-packet, integration-verification/coverage, integration-verification/monster-ownership-reconciliation, kickback-modifiers, passive-composition-batch, rules-integrated)
+    if: needs.changes.outputs.run_rules_integrated == 'true' || needs.changes.outputs.run_passive_composition_batch == 'true' || needs.changes.outputs.run_foundry_class_feature_review_pilot_packet == 'true' || needs.changes.outputs.run_kickback_modifiers == 'true' || needs.changes.outputs.run_integration_verification_coverage == 'true' || needs.changes.outputs.run_integration_verification_monster_ownership_reconciliation == 'true' || needs.changes.outputs.run_creature_footprints_typecheck == 'true'
+    needs: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+    - uses: oven-sh/setup-bun@v2
+    - name: 'creature-footprints/typecheck: fresh worktree'
+      if: ${{ !cancelled() && needs.changes.outputs.run_creature_footprints_typecheck == 'true' }}
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/creature_footprints_typecheck"
+    - name: 'creature-footprints/typecheck: bun install --frozen-lockfile'
+      id: creature_footprints_typecheck_1
+      if: ${{ !cancelled() && needs.changes.outputs.run_creature_footprints_typecheck == 'true' && true }}
+      run: bun install --frozen-lockfile
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/creature_footprints_typecheck
+    - name: 'creature-footprints/typecheck: bun run lint'
+      id: creature_footprints_typecheck_2
+      if: ${{ !cancelled() && needs.changes.outputs.run_creature_footprints_typecheck == 'true' && steps.creature_footprints_typecheck_1.outcome != 'failure' && (github.event_name != 'pull_request') }}
+      run: bun run lint
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/creature_footprints_typecheck
+    - name: 'creature-footprints/typecheck: bun tests/campaign-creature-placement.test.ts'
+      id: creature_footprints_typecheck_3
+      if: ${{ needs.changes.outputs.run_creature_footprints_typecheck == 'true' && (!cancelled()) }}
+      run: bun tests/campaign-creature-placement.test.ts
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/creature_footprints_typecheck
+    - name: 'foundry-class-feature-review/pilot-packet: fresh worktree'
+      if: ${{ !cancelled() && needs.changes.outputs.run_foundry_class_feature_review_pilot_packet == 'true' }}
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/foundry_class_feature_review_pilot_packet"
+    - name: 'foundry-class-feature-review/pilot-packet: bun install --frozen-lockfile'
+      id: foundry_class_feature_review_pilot_packet_1
+      if: ${{ !cancelled() && needs.changes.outputs.run_foundry_class_feature_review_pilot_packet == 'true' && true }}
+      run: bun install --frozen-lockfile
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/foundry_class_feature_review_pilot_packet
+        NODE_OPTIONS: --max-old-space-size=6144
+      timeout-minutes: 20
+    - name: 'foundry-class-feature-review/pilot-packet: node scripts/foundry-unified-compiler.mjs --out "$RUNNER_TEMP/unified.json"'
+      id: foundry_class_feature_review_pilot_packet_2
+      if: ${{ !cancelled() && needs.changes.outputs.run_foundry_class_feature_review_pilot_packet == 'true' && steps.foundry_class_feature_review_pilot_packet_1.outcome != 'failure' }}
+      run: node scripts/foundry-unified-compiler.mjs --out "$GROUP_TEMP/unified.json"
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/foundry_class_feature_review_pilot_packet
+        NODE_OPTIONS: --max-old-space-size=6144
+      timeout-minutes: 20
+    - name: 'foundry-class-feature-review/pilot-packet: node scripts/build-general-pilot-packet.mjs --out "$RUNNER_TEMP/general-pilot.js'
+      id: foundry_class_feature_review_pilot_packet_3
+      if: ${{ !cancelled() && needs.changes.outputs.run_foundry_class_feature_review_pilot_packet == 'true' && steps.foundry_class_feature_review_pilot_packet_1.outcome != 'failure' && steps.foundry_class_feature_review_pilot_packet_2.outcome != 'failure' }}
+      run: node scripts/build-general-pilot-packet.mjs --out "$GROUP_TEMP/general-pilot.json"
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/foundry_class_feature_review_pilot_packet
+        NODE_OPTIONS: --max-old-space-size=6144
+      timeout-minutes: 20
+    - name: 'foundry-class-feature-review/pilot-packet: bun tests/automatic-integration-general-handoff.test.mjs "$RUNNER_TEMP/general-p'
+      id: foundry_class_feature_review_pilot_packet_4
+      if: ${{ !cancelled() && needs.changes.outputs.run_foundry_class_feature_review_pilot_packet == 'true' && steps.foundry_class_feature_review_pilot_packet_1.outcome != 'failure' && steps.foundry_class_feature_review_pilot_packet_2.outcome != 'failure' && steps.foundry_class_feature_review_pilot_packet_3.outcome != 'failure' }}
+      run: bun tests/automatic-integration-general-handoff.test.mjs "$GROUP_TEMP/general-pilot.json" "$GROUP_TEMP/unified.json"
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/foundry_class_feature_review_pilot_packet
+        NODE_OPTIONS: --max-old-space-size=6144
+      timeout-minutes: 20
+    - name: 'foundry-class-feature-review/pilot-packet: bun tests/automatic-integration-pilot-registry.test.mjs "$RUNNER_TEMP/general-pi'
+      id: foundry_class_feature_review_pilot_packet_5
+      if: ${{ !cancelled() && needs.changes.outputs.run_foundry_class_feature_review_pilot_packet == 'true' && steps.foundry_class_feature_review_pilot_packet_1.outcome != 'failure' && steps.foundry_class_feature_review_pilot_packet_2.outcome != 'failure' && steps.foundry_class_feature_review_pilot_packet_3.outcome != 'failure' && steps.foundry_class_feature_review_pilot_packet_4.outcome != 'failure' }}
+      run: bun tests/automatic-integration-pilot-registry.test.mjs "$GROUP_TEMP/general-pilot.json"
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/foundry_class_feature_review_pilot_packet
+        NODE_OPTIONS: --max-old-space-size=6144
+      timeout-minutes: 20
+    - name: 'foundry-class-feature-review/pilot-packet: bun run lint'
+      id: foundry_class_feature_review_pilot_packet_6
+      if: ${{ !cancelled() && needs.changes.outputs.run_foundry_class_feature_review_pilot_packet == 'true' && steps.foundry_class_feature_review_pilot_packet_1.outcome != 'failure' && steps.foundry_class_feature_review_pilot_packet_2.outcome != 'failure' && steps.foundry_class_feature_review_pilot_packet_3.outcome != 'failure' && steps.foundry_class_feature_review_pilot_packet_4.outcome != 'failure' && steps.foundry_class_feature_review_pilot_packet_5.outcome != 'failure' }}
+      run: bun run lint
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/foundry_class_feature_review_pilot_packet
+        NODE_OPTIONS: --max-old-space-size=6144
+      timeout-minutes: 20
+    - name: 'foundry-class-feature-review/pilot-packet: actions/upload-artifact@v4'
+      id: foundry_class_feature_review_pilot_packet_7
+      if: ${{ !cancelled() && needs.changes.outputs.run_foundry_class_feature_review_pilot_packet == 'true' && steps.foundry_class_feature_review_pilot_packet_1.outcome != 'failure' && steps.foundry_class_feature_review_pilot_packet_2.outcome != 'failure' && steps.foundry_class_feature_review_pilot_packet_3.outcome != 'failure' && steps.foundry_class_feature_review_pilot_packet_4.outcome != 'failure' && steps.foundry_class_feature_review_pilot_packet_5.outcome != 'failure' && steps.foundry_class_feature_review_pilot_packet_6.outcome != 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: general-pilot-review-packet
+        path: ${{ runner.temp }}/foundry_class_feature_review_pilot_packet/general-pilot.json
+        if-no-files-found: error
+      timeout-minutes: 20
+    - name: 'integration-verification/coverage: fresh worktree'
+      if: ${{ !cancelled() && needs.changes.outputs.run_integration_verification_coverage == 'true' }}
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/integration_verification_coverage"
+    - name: 'integration-verification/coverage: Reporting regression fixtures'
+      id: integration_verification_coverage_1
+      if: ${{ !cancelled() && needs.changes.outputs.run_integration_verification_coverage == 'true' && true }}
+      run: node --test tests/integration-verification.test.mjs
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/integration_verification_coverage
+      timeout-minutes: 20
+    - name: 'integration-verification/coverage: Exact-source native evidence'
+      id: integration_verification_coverage_2
+      if: ${{ !cancelled() && needs.changes.outputs.run_integration_verification_coverage == 'true' && steps.integration_verification_coverage_1.outcome != 'failure' }}
+      run: |
+        node scripts/build-runtime-worn-item-rules.mjs --check
+        node scripts/build-runtime-worn-save-rules.mjs --check
+        node scripts/build-runtime-monster-save-rules.mjs --check
+        bun tests/integration-source-evidence.test.ts "$GROUP_TEMP/source-evidence.json"
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/integration_verification_coverage
+      timeout-minutes: 20
+    - name: 'integration-verification/coverage: Full archive and compiler evidence report'
+      id: integration_verification_coverage_3
+      if: ${{ !cancelled() && needs.changes.outputs.run_integration_verification_coverage == 'true' && steps.integration_verification_coverage_1.outcome != 'failure' && steps.integration_verification_coverage_2.outcome != 'failure' }}
+      run: |
+        node scripts/foundry-content-automation.mjs --out "$GROUP_TEMP/automation.json"
+        node scripts/integration-verification.mjs --automation-report "$GROUP_TEMP/automation.json" --evidence "$GROUP_TEMP/source-evidence.json" --out integration-verification.json
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/integration_verification_coverage
+      timeout-minutes: 20
+    - name: 'integration-verification/coverage: actions/upload-artifact@v4'
+      id: integration_verification_coverage_4
+      if: ${{ !cancelled() && needs.changes.outputs.run_integration_verification_coverage == 'true' && steps.integration_verification_coverage_1.outcome != 'failure' && steps.integration_verification_coverage_2.outcome != 'failure' && steps.integration_verification_coverage_3.outcome != 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: integration-verification
+        path: |
+          integration-verification.json
+          ${{ runner.temp }}/integration_verification_coverage/source-evidence.json
+        if-no-files-found: error
+      timeout-minutes: 20
+    - name: 'integration-verification/coverage: actions/upload-artifact@v4'
+      id: integration_verification_coverage_5
+      if: ${{ !cancelled() && needs.changes.outputs.run_integration_verification_coverage == 'true' && steps.integration_verification_coverage_1.outcome != 'failure' && steps.integration_verification_coverage_2.outcome != 'failure' && steps.integration_verification_coverage_3.outcome != 'failure' && steps.integration_verification_coverage_4.outcome != 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: shared-native-source-evidence
+        path: ${{ runner.temp }}/integration_verification_coverage/source-evidence.json
+        if-no-files-found: error
+      timeout-minutes: 20
+    - name: 'integration-verification/coverage: Independent worn source and checkpoint census'
+      id: integration_verification_coverage_6
+      if: ${{ !cancelled() && needs.changes.outputs.run_integration_verification_coverage == 'true' && steps.integration_verification_coverage_1.outcome != 'failure' && steps.integration_verification_coverage_2.outcome != 'failure' && steps.integration_verification_coverage_3.outcome != 'failure' && steps.integration_verification_coverage_4.outcome != 'failure' && steps.integration_verification_coverage_5.outcome != 'failure' }}
+      run: bun tests/integration-worn-ownership-review.test.mjs
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/integration_verification_coverage
+      timeout-minutes: 20
+    - name: 'integration-verification/coverage: Validate native evidence using original acquisition authority'
+      id: integration_verification_coverage_7
+      if: ${{ !cancelled() && needs.changes.outputs.run_integration_verification_coverage == 'true' && steps.integration_verification_coverage_1.outcome != 'failure' && steps.integration_verification_coverage_2.outcome != 'failure' && steps.integration_verification_coverage_3.outcome != 'failure' && steps.integration_verification_coverage_4.outcome != 'failure' && steps.integration_verification_coverage_5.outcome != 'failure' && steps.integration_verification_coverage_6.outcome != 'failure' }}
+      run: |
+        cp "$GROUP_TEMP/source-evidence.json" "$GROUP_TEMP/repaired-source-evidence.json"
+        node -e 'const e=require(process.argv[1]); if(e.observations.some(x=>x.code.startsWith("monster-")||x.code.startsWith("worn-"))) throw Error("Repaired source census still has ownership gaps"); console.log("No previously observed monster/worn ownership gaps in landed baseline evidence.")' "$GROUP_TEMP/repaired-source-evidence.json"
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/integration_verification_coverage
+      timeout-minutes: 20
+    - name: 'integration-verification/coverage: actions/upload-artifact@v4'
+      id: integration_verification_coverage_8
+      if: ${{ !cancelled() && needs.changes.outputs.run_integration_verification_coverage == 'true' && steps.integration_verification_coverage_1.outcome != 'failure' && steps.integration_verification_coverage_2.outcome != 'failure' && steps.integration_verification_coverage_3.outcome != 'failure' && steps.integration_verification_coverage_4.outcome != 'failure' && steps.integration_verification_coverage_5.outcome != 'failure' && steps.integration_verification_coverage_6.outcome != 'failure' && steps.integration_verification_coverage_7.outcome != 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: landed-ownership-source-evidence
+        path: ${{ runner.temp }}/integration_verification_coverage/repaired-source-evidence.json
+        if-no-files-found: error
+      timeout-minutes: 20
+    - name: 'integration-verification/coverage: Validate native published casting evidence'
+      id: integration_verification_coverage_9
+      if: ${{ !cancelled() && needs.changes.outputs.run_integration_verification_coverage == 'true' && steps.integration_verification_coverage_1.outcome != 'failure' && steps.integration_verification_coverage_2.outcome != 'failure' && steps.integration_verification_coverage_3.outcome != 'failure' && steps.integration_verification_coverage_4.outcome != 'failure' && steps.integration_verification_coverage_5.outcome != 'failure' && steps.integration_verification_coverage_6.outcome != 'failure' && steps.integration_verification_coverage_7.outcome != 'failure' && steps.integration_verification_coverage_8.outcome != 'failure' }}
+      run: |
+        node -e 'const e=require(process.argv[1]); if(e.blockedScopes.some(x=>x.scope==="published-direct-save-spell-transaction")||e.observations.some(x=>x.code.startsWith("monster-")||x.code.startsWith("worn-"))) throw Error("Published casting or ownership regression");' "$GROUP_TEMP/source-evidence.json"
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/integration_verification_coverage
+      timeout-minutes: 20
+    - name: 'integration-verification/coverage: actions/upload-artifact@v4'
+      id: integration_verification_coverage_10
+      if: ${{ needs.changes.outputs.run_integration_verification_coverage == 'true' && (!cancelled()) }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: checked-out-cast-evidence
+        path: ${{ runner.temp }}/integration_verification_coverage/source-evidence.json
+        if-no-files-found: error
+      timeout-minutes: 20
+    - name: 'integration-verification/monster-ownership-reconciliation: fresh worktree'
+      if: ${{ !cancelled() && needs.changes.outputs.run_integration_verification_monster_ownership_reconciliation == 'true' }}
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/integration_verification_monster_ownership_reconciliation"
+    - name: 'integration-verification/monster-ownership-reconciliation: Independent negative census against landed ownership baseline'
+      id: integration_verification_monster_ownership_reconciliation_1
+      if: ${{ !cancelled() && needs.changes.outputs.run_integration_verification_monster_ownership_reconciliation == 'true' && true }}
+      run: bun tests/integration-monster-ownership-review.test.mjs
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/integration_verification_monster_ownership_reconciliation
+      timeout-minutes: 20
+    - name: 'kickback-modifiers: fresh worktree'
+      if: ${{ !cancelled() && needs.changes.outputs.run_kickback_modifiers == 'true' }}
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/kickback_modifiers"
+    - name: 'kickback-modifiers: bun tests/kickback-modifiers.test.ts'
+      id: kickback_modifiers_1
+      if: ${{ !cancelled() && needs.changes.outputs.run_kickback_modifiers == 'true' && true }}
+      run: bun tests/kickback-modifiers.test.ts
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/kickback_modifiers
+      timeout-minutes: 5
+    - name: 'kickback-modifiers: bun install --frozen-lockfile'
+      id: kickback_modifiers__dependencies
+      if: ${{ !cancelled() && needs.changes.outputs.run_kickback_modifiers == 'true' && steps.kickback_modifiers_1.outcome != 'failure' }}
+      run: bun install --frozen-lockfile
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/kickback_modifiers
+      timeout-minutes: 5
+    - name: 'kickback-modifiers: bun tests/kickback-enemy-attributes.test.ts'
+      id: kickback_modifiers_3
+      if: ${{ needs.changes.outputs.run_kickback_modifiers == 'true' && (!cancelled() && steps.kickback_modifiers__dependencies.outcome == 'success') }}
+      run: bun tests/kickback-enemy-attributes.test.ts
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/kickback_modifiers
+      timeout-minutes: 5
+    - name: 'kickback-modifiers: bun tests/damage-packets.test.ts'
+      id: kickback_modifiers_4
+      if: ${{ needs.changes.outputs.run_kickback_modifiers == 'true' && (!cancelled() && steps.kickback_modifiers__dependencies.outcome == 'success') }}
+      run: bun tests/damage-packets.test.ts
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/kickback_modifiers
+      timeout-minutes: 5
+    - name: 'kickback-modifiers: bun tests/rules-strike-descriptor-traits.cases.ts'
+      id: kickback_modifiers_5
+      if: ${{ needs.changes.outputs.run_kickback_modifiers == 'true' && (!cancelled() && steps.kickback_modifiers__dependencies.outcome == 'success') }}
+      run: bun tests/rules-strike-descriptor-traits.cases.ts
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/kickback_modifiers
+      timeout-minutes: 5
+    - name: 'kickback-modifiers: bun tests/combined-weapon-traits.test.ts'
+      id: kickback_modifiers_6
+      if: ${{ needs.changes.outputs.run_kickback_modifiers == 'true' && (!cancelled() && steps.kickback_modifiers__dependencies.outcome == 'success') }}
+      run: bun tests/combined-weapon-traits.test.ts
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/kickback_modifiers
+      timeout-minutes: 5
+    - name: 'passive-composition-batch: fresh worktree'
+      if: ${{ !cancelled() && needs.changes.outputs.run_passive_composition_batch == 'true' }}
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/passive_composition_batch"
+    - name: 'passive-composition-batch: bun install --frozen-lockfile'
+      id: passive_composition_batch_1
+      if: ${{ !cancelled() && needs.changes.outputs.run_passive_composition_batch == 'true' && true }}
+      run: bun install --frozen-lockfile
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/passive_composition_batch
+        NODE_OPTIONS: --max-old-space-size=6144
+      timeout-minutes: 25
+    - name: 'passive-composition-batch: node scripts/build-passive-composition.mjs --out "$RUNNER_TEMP/passive-compositi'
+      id: passive_composition_batch_2
+      if: ${{ !cancelled() && needs.changes.outputs.run_passive_composition_batch == 'true' && steps.passive_composition_batch_1.outcome != 'failure' }}
+      run: node scripts/build-passive-composition.mjs --out "$GROUP_TEMP/passive-composition.json"
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/passive_composition_batch
+        NODE_OPTIONS: --max-old-space-size=6144
+      timeout-minutes: 25
+    - name: 'passive-composition-batch: bun tests/automatic-integration-passive-composition.test.mjs "$RUNNER_TEMP/passi'
+      id: passive_composition_batch_3
+      if: ${{ !cancelled() && needs.changes.outputs.run_passive_composition_batch == 'true' && steps.passive_composition_batch_1.outcome != 'failure' && steps.passive_composition_batch_2.outcome != 'failure' }}
+      run: bun tests/automatic-integration-passive-composition.test.mjs "$GROUP_TEMP/passive-composition.json"
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/passive_composition_batch
+        NODE_OPTIONS: --max-old-space-size=6144
+      timeout-minutes: 25
+    - name: 'passive-composition-batch: bun tests/automatic-integration-passive-check-composition.test.mjs "$RUNNER_TEMP'
+      id: passive_composition_batch_4
+      if: ${{ !cancelled() && needs.changes.outputs.run_passive_composition_batch == 'true' && steps.passive_composition_batch_1.outcome != 'failure' && steps.passive_composition_batch_2.outcome != 'failure' && steps.passive_composition_batch_3.outcome != 'failure' }}
+      run: bun tests/automatic-integration-passive-check-composition.test.mjs "$GROUP_TEMP/passive-composition.json"
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/passive_composition_batch
+        NODE_OPTIONS: --max-old-space-size=6144
+      timeout-minutes: 25
+    - name: 'passive-composition-batch: bun tests/automatic-integration-passive-item-composition.test.mjs "$RUNNER_TEMP/'
+      id: passive_composition_batch_5
+      if: ${{ !cancelled() && needs.changes.outputs.run_passive_composition_batch == 'true' && steps.passive_composition_batch_1.outcome != 'failure' && steps.passive_composition_batch_2.outcome != 'failure' && steps.passive_composition_batch_3.outcome != 'failure' && steps.passive_composition_batch_4.outcome != 'failure' }}
+      run: bun tests/automatic-integration-passive-item-composition.test.mjs "$GROUP_TEMP/passive-composition.json"
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/passive_composition_batch
+        NODE_OPTIONS: --max-old-space-size=6144
+      timeout-minutes: 25
+    - name: 'passive-composition-batch: bun tests/automatic-integration-passive-maneuver-composition.test.mjs "$RUNNER_T'
+      id: passive_composition_batch_6
+      if: ${{ !cancelled() && needs.changes.outputs.run_passive_composition_batch == 'true' && steps.passive_composition_batch_1.outcome != 'failure' && steps.passive_composition_batch_2.outcome != 'failure' && steps.passive_composition_batch_3.outcome != 'failure' && steps.passive_composition_batch_4.outcome != 'failure' && steps.passive_composition_batch_5.outcome != 'failure' }}
+      run: bun tests/automatic-integration-passive-maneuver-composition.test.mjs "$GROUP_TEMP/passive-composition.json"
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/passive_composition_batch
+        NODE_OPTIONS: --max-old-space-size=6144
+      timeout-minutes: 25
+    - name: 'passive-composition-batch: bun tests/automatic-integration-passive-strike-composition.test.mjs "$RUNNER_TEM'
+      id: passive_composition_batch_7
+      if: ${{ !cancelled() && needs.changes.outputs.run_passive_composition_batch == 'true' && steps.passive_composition_batch_1.outcome != 'failure' && steps.passive_composition_batch_2.outcome != 'failure' && steps.passive_composition_batch_3.outcome != 'failure' && steps.passive_composition_batch_4.outcome != 'failure' && steps.passive_composition_batch_5.outcome != 'failure' && steps.passive_composition_batch_6.outcome != 'failure' }}
+      run: bun tests/automatic-integration-passive-strike-composition.test.mjs "$GROUP_TEMP/passive-composition.json"
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/passive_composition_batch
+        NODE_OPTIONS: --max-old-space-size=6144
+      timeout-minutes: 25
+    - name: 'passive-composition-batch: bun tests/automatic-integration-passive-defense-composition.test.mjs "$RUNNER_TE'
+      id: passive_composition_batch_8
+      if: ${{ !cancelled() && needs.changes.outputs.run_passive_composition_batch == 'true' && steps.passive_composition_batch_1.outcome != 'failure' && steps.passive_composition_batch_2.outcome != 'failure' && steps.passive_composition_batch_3.outcome != 'failure' && steps.passive_composition_batch_4.outcome != 'failure' && steps.passive_composition_batch_5.outcome != 'failure' && steps.passive_composition_batch_6.outcome != 'failure' && steps.passive_composition_batch_7.outcome != 'failure' }}
+      run: bun tests/automatic-integration-passive-defense-composition.test.mjs "$GROUP_TEMP/passive-composition.json"
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/passive_composition_batch
+        NODE_OPTIONS: --max-old-space-size=6144
+      timeout-minutes: 25
+    - name: 'passive-composition-batch: bun tests/automatic-integration-derived-cohort.test.mjs "$RUNNER_TEMP/passive-co'
+      id: passive_composition_batch_9
+      if: ${{ !cancelled() && needs.changes.outputs.run_passive_composition_batch == 'true' && steps.passive_composition_batch_1.outcome != 'failure' && steps.passive_composition_batch_2.outcome != 'failure' && steps.passive_composition_batch_3.outcome != 'failure' && steps.passive_composition_batch_4.outcome != 'failure' && steps.passive_composition_batch_5.outcome != 'failure' && steps.passive_composition_batch_6.outcome != 'failure' && steps.passive_composition_batch_7.outcome != 'failure' && steps.passive_composition_batch_8.outcome != 'failure' }}
+      run: bun tests/automatic-integration-derived-cohort.test.mjs "$GROUP_TEMP/passive-composition.json"
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/passive_composition_batch
+        NODE_OPTIONS: --max-old-space-size=6144
+      timeout-minutes: 25
+    - name: 'passive-composition-batch: Typecheck standalone pilot runs'
+      id: passive_composition_batch_10
+      if: ${{ !cancelled() && needs.changes.outputs.run_passive_composition_batch == 'true' && steps.passive_composition_batch_1.outcome != 'failure' && steps.passive_composition_batch_2.outcome != 'failure' && steps.passive_composition_batch_3.outcome != 'failure' && steps.passive_composition_batch_4.outcome != 'failure' && steps.passive_composition_batch_5.outcome != 'failure' && steps.passive_composition_batch_6.outcome != 'failure' && steps.passive_composition_batch_7.outcome != 'failure' && steps.passive_composition_batch_8.outcome != 'failure' && steps.passive_composition_batch_9.outcome != 'failure' && (!((github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'push' && github.ref == 'refs/heads/main'))) }}
+      run: bun run lint
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/passive_composition_batch
+        NODE_OPTIONS: --max-old-space-size=6144
+      timeout-minutes: 25
+    - name: 'passive-composition-batch: actions/upload-artifact@v4'
+      id: passive_composition_batch_11
+      if: ${{ !cancelled() && needs.changes.outputs.run_passive_composition_batch == 'true' && steps.passive_composition_batch_1.outcome != 'failure' && steps.passive_composition_batch_2.outcome != 'failure' && steps.passive_composition_batch_3.outcome != 'failure' && steps.passive_composition_batch_4.outcome != 'failure' && steps.passive_composition_batch_5.outcome != 'failure' && steps.passive_composition_batch_6.outcome != 'failure' && steps.passive_composition_batch_7.outcome != 'failure' && steps.passive_composition_batch_8.outcome != 'failure' && steps.passive_composition_batch_9.outcome != 'failure' && steps.passive_composition_batch_10.outcome != 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: passive-composition-review
+        path: ${{ runner.temp }}/passive_composition_batch/passive-composition.json
+        if-no-files-found: error
+      timeout-minutes: 25
+    - name: 'rules-integrated: fresh worktree'
+      if: ${{ !cancelled() && needs.changes.outputs.run_rules_integrated == 'true' }}
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/rules_integrated"
+    - name: 'rules-integrated: Master primitive inventory builds (generated, not committed)'
+      id: rules_integrated_1
+      if: ${{ !cancelled() && needs.changes.outputs.run_rules_integrated == 'true' && true }}
+      run: node scripts/build-master-primitive-inventory.mjs
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/rules_integrated
+    - name: 'rules-integrated: Core, traits and numerics'
+      id: rules_integrated_2
+      if: ${{ !cancelled() && needs.changes.outputs.run_rules_integrated == 'true' && steps.rules_integrated_1.outcome != 'failure' }}
+      run: |
+        bun tests/rules-core.test.ts
+        bun tests/trait-registry.test.ts
+        bun tests/rules-numerics.test.ts
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/rules_integrated
+    - name: 'rules-integrated: Effects and resources'
+      id: rules_integrated_3
+      if: ${{ needs.changes.outputs.run_rules_integrated == 'true' && (!cancelled()) }}
+      run: |
+        bun tests/rules-effects.test.ts
+        bun tests/rules-effects-lifecycle.test.ts
+        bun tests/rules-effects-checks.test.ts
+        bun tests/rules-effects-recovery.test.ts
+        bun tests/rules-effects-declarations.test.ts
+        bun tests/rules-reviewed-effect-aura.test.ts
+        bun tests/rules-effect-composition.test.ts
+        bun tests/rules-target-outcomes.test.ts
+        bun tests/rules-lifecycle-dispatch.test.ts
+        bun tests/rules-target-outcome-evidence.test.ts
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/rules_integrated
+    - name: 'rules-integrated: Reactions, activities and source fidelity'
+      id: rules_integrated_4
+      if: ${{ needs.changes.outputs.run_rules_integrated == 'true' && (!cancelled()) }}
+      run: node --test tests/agent-e-*.test.mjs tests/foundry-*.test.mjs tests/rules-runtime-catalog-fidelity.test.mjs
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/rules_integrated
+    - name: 'rules-integrated: Coverage and gateway'
+      id: rules_integrated_5
+      if: ${{ needs.changes.outputs.run_rules_integrated == 'true' && (!cancelled()) }}
+      run: |
+        node --test tests/rules-compendium-inventory.test.mjs tests/rules-execution-parity.test.mjs
+        bun tests/rules-foundry-spell-profiles.test.ts
+        bun tests/rules-foundry-compiled-effects.test.ts
+        bun tests/rules-coverage.test.ts
+        bun tests/rules-runtime-adapter.test.ts
+        node scripts/build-runtime-worn-item-rules.mjs --check
+        node scripts/build-runtime-worn-save-rules.mjs --check
+        node scripts/build-runtime-monster-save-rules.mjs --check
+        node scripts/build-runtime-creature-action-rules.mjs --check
+        bun tests/runtime-monster-save-abilities.test.ts
+        bun tests/rules-runtime-modifiers.test.ts
+        bun tests/rules-contextual-feat-modifiers.test.ts
+        bun tests/rules-inherited-check-effects.test.ts
+        bun tests/rules-published-spell-outcomes.test.ts
+        bun tests/bestiary-runtime.test.ts
+        bun tests/rules-basic-combat-actions.test.ts
+        bun tests/rules-combat-damage.test.ts
+        bun tests/rules-source-scoped-effects.test.ts
+        bun tests/rules-strike-planning.test.ts
+        bun tests/rules-strike-riders.test.ts
+        if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+          bun tests/rules-atomic-strike.test.ts
+        fi
+        bun tests/class-feats.test.ts
+        bun tests/rules-movement-windows.test.ts
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/rules_integrated
+    - name: 'rules-integrated: Actual merged checkout cross-agent fixtures (no pinned overlays)'
+      id: rules_integrated_6
+      if: ${{ needs.changes.outputs.run_rules_integrated == 'true' && (!cancelled()) }}
+      run: |
+        bun tests/rules-core-integration.fixture.mjs
+        bun tests/rules-cross-agent.integration.mjs
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/rules_integrated
+    - name: 'rules-integrated: Offline coverage inventory'
+      id: rules_integrated_7
+      if: ${{ needs.changes.outputs.run_rules_integrated == 'true' && (!cancelled()) }}
+      run: |
+        node scripts/foundry-content-automation.mjs --out foundry-content-review.json
+        node scripts/foundry-spell-compiler.mjs --out foundry-spell-review.json
+        node scripts/foundry-effect-compiler.mjs --out foundry-effect-review.json
+        node scripts/audit-rules-coverage.mjs --summary-json > merged-source-inventory.json
+        bun src/lib/rules/traits/inventory.ts --report > merged-trait-inventory.json
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/rules_integrated
+    - name: 'rules-integrated: actions/upload-artifact@v4'
+      id: rules_integrated_8
+      if: ${{ needs.changes.outputs.run_rules_integrated == 'true' && (!cancelled()) }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: merged-rules-inventory
+        path: |
+          merged-source-inventory.json
+          merged-trait-inventory.json
+          foundry-content-review.json
+          foundry-spell-review.json
+          foundry-effect-review.json
+  regressions-5:
+    name: regressions 5 (creature-footprints/geometry, foundry-class-feature-review/review, integration-verification/compiler-reconciliation, reviewed-early-class-progression, reviewed-initiative-campaign-authority/browser-builder, reviewed-weapon-category)
+    if: needs.changes.outputs.run_reviewed_early_class_progression == 'true' || needs.changes.outputs.run_reviewed_weapon_category == 'true' || needs.changes.outputs.run_foundry_class_feature_review_review == 'true' || needs.changes.outputs.run_reviewed_initiative_campaign_authority_browser_builder == 'true' || needs.changes.outputs.run_integration_verification_compiler_reconciliation == 'true' || needs.changes.outputs.run_creature_footprints_geometry == 'true'
+    needs: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+    - uses: oven-sh/setup-bun@v2
+    - name: 'creature-footprints/geometry: fresh worktree'
+      if: ${{ !cancelled() && needs.changes.outputs.run_creature_footprints_geometry == 'true' }}
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/creature_footprints_geometry"
+    - name: 'creature-footprints/geometry: bun tests/creature-footprints.test.ts'
+      id: creature_footprints_geometry_1
+      if: ${{ !cancelled() && needs.changes.outputs.run_creature_footprints_geometry == 'true' && true }}
+      run: bun tests/creature-footprints.test.ts
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/creature_footprints_geometry
+    - name: 'creature-footprints/geometry: bun tests/campaign-exploration.test.ts'
+      id: creature_footprints_geometry_2
+      if: ${{ needs.changes.outputs.run_creature_footprints_geometry == 'true' && (!cancelled() && github.event_name != 'pull_request') }}
+      run: bun tests/campaign-exploration.test.ts
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/creature_footprints_geometry
+    - name: 'creature-footprints/geometry: bun tests/rules-basic-combat-actions.test.ts'
+      id: creature_footprints_geometry_3
+      if: ${{ needs.changes.outputs.run_creature_footprints_geometry == 'true' && (!cancelled()) }}
+      run: bun tests/rules-basic-combat-actions.test.ts
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/creature_footprints_geometry
+    - name: 'creature-footprints/geometry: bun tests/bestiary-runtime.test.ts'
+      id: creature_footprints_geometry_4
+      if: ${{ needs.changes.outputs.run_creature_footprints_geometry == 'true' && (!cancelled() && github.event_name != 'pull_request') }}
+      run: bun tests/bestiary-runtime.test.ts
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/creature_footprints_geometry
+    - name: 'creature-footprints/geometry: bun tests/rules-atomic-strike.test.ts'
+      id: creature_footprints_geometry_5
+      if: ${{ needs.changes.outputs.run_creature_footprints_geometry == 'true' && (!cancelled() && github.event_name == 'push') }}
+      run: bun tests/rules-atomic-strike.test.ts
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/creature_footprints_geometry
+    - name: 'foundry-class-feature-review/review: fresh worktree'
+      if: ${{ !cancelled() && needs.changes.outputs.run_foundry_class_feature_review_review == 'true' }}
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/foundry_class_feature_review_review"
+    - name: 'foundry-class-feature-review/review: DERIVED_ACQUISITION_REVIEW_OUT="$RUNNER_TEMP/derived-acquisition-review.json" no'
+      id: foundry_class_feature_review_review_1
+      if: ${{ !cancelled() && needs.changes.outputs.run_foundry_class_feature_review_review == 'true' && true }}
+      run: DERIVED_ACQUISITION_REVIEW_OUT="$GROUP_TEMP/derived-acquisition-review.json" node --experimental-strip-types --test tests/foundry-class-feature-handoff.test.mjs
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/foundry_class_feature_review_review
+        NODE_OPTIONS: --max-old-space-size=6144
+      timeout-minutes: 20
+    - name: 'foundry-class-feature-review/review: bun install --frozen-lockfile'
+      id: foundry_class_feature_review_review_2
+      if: ${{ !cancelled() && needs.changes.outputs.run_foundry_class_feature_review_review == 'true' && steps.foundry_class_feature_review_review_1.outcome != 'failure' }}
+      run: bun install --frozen-lockfile
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/foundry_class_feature_review_review
+        NODE_OPTIONS: --max-old-space-size=6144
+      timeout-minutes: 20
+    - name: 'foundry-class-feature-review/review: bun tests/automatic-integration-derived-acquisition-routes.test.mjs "$RUNNER_TEM'
+      id: foundry_class_feature_review_review_3
+      if: ${{ !cancelled() && needs.changes.outputs.run_foundry_class_feature_review_review == 'true' && steps.foundry_class_feature_review_review_1.outcome != 'failure' && steps.foundry_class_feature_review_review_2.outcome != 'failure' }}
+      run: bun tests/automatic-integration-derived-acquisition-routes.test.mjs "$GROUP_TEMP/derived-acquisition-review.json"
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/foundry_class_feature_review_review
+        NODE_OPTIONS: --max-old-space-size=6144
+      timeout-minutes: 20
+    - name: 'integration-verification/compiler-reconciliation: fresh worktree'
+      if: ${{ !cancelled() && needs.changes.outputs.run_integration_verification_compiler_reconciliation == 'true' }}
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/integration_verification_compiler_reconciliation"
+    - name: 'integration-verification/compiler-reconciliation: Independent compiler reconciliation fixtures'
+      id: integration_verification_compiler_reconciliation_1
+      if: ${{ !cancelled() && needs.changes.outputs.run_integration_verification_compiler_reconciliation == 'true' && true }}
+      run: node --test tests/integration-compiler-crosscheck.test.mjs
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/integration_verification_compiler_reconciliation
+        NODE_OPTIONS: --max-old-space-size=6144
+      timeout-minutes: 20
+    - name: 'integration-verification/compiler-reconciliation: Generate report from actual checked-out compiler'
+      id: integration_verification_compiler_reconciliation_2
+      if: ${{ !cancelled() && needs.changes.outputs.run_integration_verification_compiler_reconciliation == 'true' && steps.integration_verification_compiler_reconciliation_1.outcome != 'failure' }}
+      run: node scripts/foundry-unified-compiler.mjs --out "$GROUP_TEMP/unified.json"
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/integration_verification_compiler_reconciliation
+        NODE_OPTIONS: --max-old-space-size=6144
+      timeout-minutes: 20
+    - name: 'integration-verification/compiler-reconciliation: Check independent archive reconciliation'
+      id: integration_verification_compiler_reconciliation_3
+      if: ${{ !cancelled() && needs.changes.outputs.run_integration_verification_compiler_reconciliation == 'true' && steps.integration_verification_compiler_reconciliation_1.outcome != 'failure' && steps.integration_verification_compiler_reconciliation_2.outcome != 'failure' }}
+      run: node scripts/integration-compiler-crosscheck.mjs "$GROUP_TEMP/unified.json" compiler-crosscheck.json
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/integration_verification_compiler_reconciliation
+        NODE_OPTIONS: --max-old-space-size=6144
+      timeout-minutes: 20
+    - name: 'integration-verification/compiler-reconciliation: Reconcile audited reference identities into D gap ledger'
+      id: integration_verification_compiler_reconciliation_4
+      if: ${{ !cancelled() && needs.changes.outputs.run_integration_verification_compiler_reconciliation == 'true' && steps.integration_verification_compiler_reconciliation_1.outcome != 'failure' && steps.integration_verification_compiler_reconciliation_2.outcome != 'failure' && steps.integration_verification_compiler_reconciliation_3.outcome != 'failure' }}
+      run: |
+        node scripts/foundry-content-automation.mjs --out "$GROUP_TEMP/legacy-automation.json"
+        node scripts/integration-verification.mjs --automation-report "$GROUP_TEMP/legacy-automation.json" --out "$GROUP_TEMP/legacy-identity-ledger.json"
+        node scripts/integration-verification.mjs --automation-report "$GROUP_TEMP/legacy-automation.json" --unified-report "$GROUP_TEMP/unified.json" --out audited-identity-ledger.json
+        node -e 'const a=require(process.argv[1]),b=require(process.argv[2]);const gap=r=>r.capabilityGaps.find(x=>x.capability==="reference:name-review");console.log(JSON.stringify({legacyNameReview:gap(a),auditedNameReview:gap(b),identityReadiness:b.identityReadiness},null,2));if(JSON.stringify(a.categories)!==JSON.stringify(b.categories))throw Error("Identity-only reconciliation promoted entry coverage")' "$GROUP_TEMP/legacy-identity-ledger.json" ./audited-identity-ledger.json
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/integration_verification_compiler_reconciliation
+        NODE_OPTIONS: --max-old-space-size=6144
+      timeout-minutes: 20
+    - name: 'integration-verification/compiler-reconciliation: actions/upload-artifact@v4'
+      id: integration_verification_compiler_reconciliation_5
+      if: ${{ needs.changes.outputs.run_integration_verification_compiler_reconciliation == 'true' && (!cancelled()) }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: compiler-crosscheck
+        path: |
+          compiler-crosscheck.json
+          audited-identity-ledger.json
+        if-no-files-found: error
+      timeout-minutes: 20
+    - name: 'reviewed-early-class-progression: fresh worktree'
+      if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_early_class_progression == 'true' }}
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/reviewed_early_class_progression"
+    - name: 'reviewed-early-class-progression: bun tests/integration-early-class-progression.test.ts'
+      id: reviewed_early_class_progression_1
+      if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_early_class_progression == 'true' && true }}
+      run: bun tests/integration-early-class-progression.test.ts
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/reviewed_early_class_progression
+      timeout-minutes: 15
+    - name: 'reviewed-early-class-progression: bun tests/champion-level3.test.ts'
+      id: reviewed_early_class_progression_2
+      if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_early_class_progression == 'true' && steps.reviewed_early_class_progression_1.outcome != 'failure' }}
+      run: bun tests/champion-level3.test.ts
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/reviewed_early_class_progression
+      timeout-minutes: 15
+    - name: 'reviewed-early-class-progression: bun tests/integration-early-wizard.test.ts'
+      id: reviewed_early_class_progression_3
+      if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_early_class_progression == 'true' && steps.reviewed_early_class_progression_1.outcome != 'failure' && steps.reviewed_early_class_progression_2.outcome != 'failure' }}
+      run: bun tests/integration-early-wizard.test.ts
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/reviewed_early_class_progression
+      timeout-minutes: 15
+    - name: 'reviewed-early-class-progression: bun tests/class-feats.test.ts'
+      id: reviewed_early_class_progression_4
+      if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_early_class_progression == 'true' && steps.reviewed_early_class_progression_1.outcome != 'failure' && steps.reviewed_early_class_progression_2.outcome != 'failure' && steps.reviewed_early_class_progression_3.outcome != 'failure' }}
+      run: bun tests/class-feats.test.ts
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/reviewed_early_class_progression
+      timeout-minutes: 15
+    - name: 'reviewed-early-class-progression: bun tests/integration-early-witch.test.ts'
+      id: reviewed_early_class_progression_5
+      if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_early_class_progression == 'true' && steps.reviewed_early_class_progression_1.outcome != 'failure' && steps.reviewed_early_class_progression_2.outcome != 'failure' && steps.reviewed_early_class_progression_3.outcome != 'failure' && steps.reviewed_early_class_progression_4.outcome != 'failure' }}
+      run: bun tests/integration-early-witch.test.ts
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/reviewed_early_class_progression
+      timeout-minutes: 15
+    - name: 'reviewed-early-class-progression: bun tests/psychic-level3.test.ts'
+      id: reviewed_early_class_progression_6
+      if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_early_class_progression == 'true' && steps.reviewed_early_class_progression_1.outcome != 'failure' && steps.reviewed_early_class_progression_2.outcome != 'failure' && steps.reviewed_early_class_progression_3.outcome != 'failure' && steps.reviewed_early_class_progression_4.outcome != 'failure' && steps.reviewed_early_class_progression_5.outcome != 'failure' }}
+      run: bun tests/psychic-level3.test.ts
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/reviewed_early_class_progression
+      timeout-minutes: 15
+    - name: 'reviewed-early-class-progression: Independent source-backed low-level rank census'
+      id: reviewed_early_class_progression_7
+      if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_early_class_progression == 'true' && steps.reviewed_early_class_progression_1.outcome != 'failure' && steps.reviewed_early_class_progression_2.outcome != 'failure' && steps.reviewed_early_class_progression_3.outcome != 'failure' && steps.reviewed_early_class_progression_4.outcome != 'failure' && steps.reviewed_early_class_progression_5.outcome != 'failure' && steps.reviewed_early_class_progression_6.outcome != 'failure' }}
+      run: |
+        bun tests/integration-class-statistics.test.ts "$GROUP_TEMP/class-statistics.json"
+        node -e 'const r=require(process.argv[1]); const s=r.summary; if(!Number.isInteger(s.uniqueRoots)||s.uniqueRoots<=0||s.builds!==5*s.uniqueRoots) throw Error("Incomplete level 1-5 class census"); if(s.underRank!==0) throw Error("Low-level rank deficits remain"); console.log("All "+s.builds+" controlled builder probes meet reviewed rank minima");' "$GROUP_TEMP/class-statistics.json"
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/reviewed_early_class_progression
+      timeout-minutes: 15
+    - name: 'reviewed-early-class-progression: actions/upload-artifact@v4'
+      id: reviewed_early_class_progression_8
+      if: ${{ needs.changes.outputs.run_reviewed_early_class_progression == 'true' && (!cancelled()) }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: early-class-progression-source-census
+        path: ${{ runner.temp }}/reviewed_early_class_progression/class-statistics.json
+      timeout-minutes: 15
+    - name: 'reviewed-initiative-campaign-authority/browser-builder: fresh worktree'
+      if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_initiative_campaign_authority_browser_builder == 'true' }}
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/reviewed_initiative_campaign_authority_browser_builder"
+    - name: 'reviewed-initiative-campaign-authority/browser-builder: bun install --frozen-lockfile'
+      id: reviewed_initiative_campaign_authority_browser_builder_1
+      if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_initiative_campaign_authority_browser_builder == 'true' && true }}
+      run: bun install --frozen-lockfile
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/reviewed_initiative_campaign_authority_browser_builder
+        WAYFINDER_BASE: /pf2edm/
+      timeout-minutes: 25
+    - name: 'reviewed-initiative-campaign-authority/browser-builder: bun run build'
+      id: reviewed_initiative_campaign_authority_browser_builder_2
+      if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_initiative_campaign_authority_browser_builder == 'true' && steps.reviewed_initiative_campaign_authority_browser_builder_1.outcome != 'failure' }}
+      run: bun run build
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/reviewed_initiative_campaign_authority_browser_builder
+        WAYFINDER_BASE: /pf2edm/
+      timeout-minutes: 25
+    - name: 'reviewed-initiative-campaign-authority/browser-builder: Browser reviewed general feat acquisition and reload'
+      id: reviewed_initiative_campaign_authority_browser_builder_3
+      if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_initiative_campaign_authority_browser_builder == 'true' && steps.reviewed_initiative_campaign_authority_browser_builder_1.outcome != 'failure' && steps.reviewed_initiative_campaign_authority_browser_builder_2.outcome != 'failure' }}
+      run: |
+        bun add --no-save playwright
+        bunx playwright install --with-deps chromium
+        mkdir -p /tmp/wayfinder-site
+        ln -s "$PWD/dist" /tmp/wayfinder-site/pf2edm
+        python3 -m http.server 8765 --directory /tmp/wayfinder-site >/tmp/wayfinder-http.log 2>&1 &
+        pid=$!
+        trap 'kill "$pid" 2>/dev/null || true' EXIT
+        node scripts/check-reviewed-initiative-ui.mjs
+        node scripts/check-restricted-creation-ui.mjs
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/reviewed_initiative_campaign_authority_browser_builder
+        WAYFINDER_BASE: /pf2edm/
+      timeout-minutes: 25
+    - name: 'reviewed-weapon-category: fresh worktree'
+      if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_weapon_category == 'true' }}
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/reviewed_weapon_category"
+    - name: 'reviewed-weapon-category: bun tests/integration-weapon-category-choice.test.ts'
+      id: reviewed_weapon_category_1
+      if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_weapon_category == 'true' && true }}
+      run: bun tests/integration-weapon-category-choice.test.ts
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/reviewed_weapon_category
+      timeout-minutes: 15
+    - name: 'reviewed-weapon-category: bun tests/integration-imported-weapon-progression.test.ts'
+      id: reviewed_weapon_category_2
+      if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_weapon_category == 'true' && steps.reviewed_weapon_category_1.outcome != 'failure' }}
+      run: bun tests/integration-imported-weapon-progression.test.ts
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/reviewed_weapon_category
+      timeout-minutes: 15
+    - name: 'reviewed-weapon-category: Independent archive weapon census'
+      id: reviewed_weapon_category_3
+      if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_weapon_category == 'true' && steps.reviewed_weapon_category_1.outcome != 'failure' && steps.reviewed_weapon_category_2.outcome != 'failure' }}
+      run: |
+        bun tests/integration-weapon-slot-progression.test.ts "$GROUP_TEMP/weapon-slot-statistics.json"
+        node -e 'const r=require(process.argv[1]);const remaining=r.diagnostics.filter(d=>d.scope.startsWith("weapon:")||d.scope==="fighter-single-weapon-group");if(remaining.length)throw Error(JSON.stringify(remaining));console.log("No reviewed weapon diagnostics remain");' "$GROUP_TEMP/weapon-slot-statistics.json"
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/reviewed_weapon_category
+      timeout-minutes: 15
+    - name: 'reviewed-weapon-category: actions/upload-artifact@v4'
+      id: reviewed_weapon_category_4
+      if: ${{ needs.changes.outputs.run_reviewed_weapon_category == 'true' && (!cancelled()) }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: weapon-category-census
+        path: ${{ runner.temp }}/reviewed_weapon_category/weapon-slot-statistics.json
+      timeout-minutes: 15
+  regressions-6:
+    name: regressions 6 (complete-archive-grants, enemy-data-audit, integration-verification/behavior, integration-verification/typecheck, passive-batch-compiler, reviewed-initiative-campaign-authority/campaign)
+    if: needs.changes.outputs.run_complete_archive_grants == 'true' || needs.changes.outputs.run_enemy_data_audit == 'true' || needs.changes.outputs.run_passive_batch_compiler == 'true' || needs.changes.outputs.run_reviewed_initiative_campaign_authority_campaign == 'true' || needs.changes.outputs.run_integration_verification_behavior == 'true' || needs.changes.outputs.run_integration_verification_typecheck == 'true'
+    needs: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+    - uses: oven-sh/setup-bun@v2
+    - name: 'complete-archive-grants: fresh worktree'
+      if: ${{ !cancelled() && needs.changes.outputs.run_complete_archive_grants == 'true' }}
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/complete_archive_grants"
+    - name: 'complete-archive-grants: Verify imported source archive and grant graph'
+      id: complete_archive_grants_1
+      if: ${{ !cancelled() && needs.changes.outputs.run_complete_archive_grants == 'true' && true }}
+      run: |
+        node --test tests/foundry-source-references.test.mjs
+        node scripts/verify-complete-rule-archive.mjs data/pf2e-source
+        node scripts/audit-archive-grants.mjs data/pf2e-source grant-audit.json src/data/compendium/runtime-class-grants.json
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/complete_archive_grants
+      timeout-minutes: 10
+    - name: 'complete-archive-grants: actions/upload-artifact@v4'
+      id: complete_archive_grants_2
+      if: ${{ !cancelled() && needs.changes.outputs.run_complete_archive_grants == 'true' && steps.complete_archive_grants_1.outcome != 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: full-grant-reference-audit
+        path: grant-audit.json
+      timeout-minutes: 10
+    - name: 'enemy-data-audit: fresh worktree'
+      if: ${{ !cancelled() && needs.changes.outputs.run_enemy_data_audit == 'true' }}
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/enemy_data_audit"
+    - name: 'enemy-data-audit: node --test tests/enemy-data-audit.test.mjs'
+      id: enemy_data_audit_1
+      if: ${{ !cancelled() && needs.changes.outputs.run_enemy_data_audit == 'true' && true }}
+      run: node --test tests/enemy-data-audit.test.mjs
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/enemy_data_audit
+    - name: 'enemy-data-audit: node scripts/audit-enemy-data.mjs --output enemy-audit.json'
+      id: enemy_data_audit_2
+      if: ${{ !cancelled() && needs.changes.outputs.run_enemy_data_audit == 'true' && steps.enemy_data_audit_1.outcome != 'failure' }}
+      run: node scripts/audit-enemy-data.mjs --output enemy-audit.json
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/enemy_data_audit
+    - name: 'enemy-data-audit: actions/upload-artifact@v4'
+      id: enemy_data_audit_3
+      if: ${{ !cancelled() && needs.changes.outputs.run_enemy_data_audit == 'true' && steps.enemy_data_audit_1.outcome != 'failure' && steps.enemy_data_audit_2.outcome != 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: enemy-data-audit
+        path: enemy-audit.json
+    - name: 'integration-verification/behavior: fresh worktree'
+      if: ${{ !cancelled() && needs.changes.outputs.run_integration_verification_behavior == 'true' }}
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/integration_verification_behavior"
+    - name: 'integration-verification/behavior: Character to encounter and checkpoint'
+      id: integration_verification_behavior_1
+      if: ${{ !cancelled() && needs.changes.outputs.run_integration_verification_behavior == 'true' && true }}
+      run: |
+        bun tests/integration-verification-journey.test.ts
+        bun tests/integration-runic-projection.test.ts
+        bun tests/integration-landed-pilot-registry.test.mjs
+        bun tests/integration-class-grants.test.ts
+        bun tests/integration-progression-reports.ts --out-dir "$GROUP_TEMP"
+        node --test tests/compare-progression-evidence.test.mjs tests/progression-probe-ledger.test.mjs
+        node scripts/progression-probe-ledger.mjs class "$GROUP_TEMP/class-statistics.json"
+        node scripts/progression-probe-ledger.mjs weapon-slot "$GROUP_TEMP/weapon-slot-statistics.json"
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/integration_verification_behavior
+      timeout-minutes: 20
+    - name: 'integration-verification/behavior: Context, source identity, stacking and degree boundaries'
+      id: integration_verification_behavior_2
+      if: ${{ needs.changes.outputs.run_integration_verification_behavior == 'true' && (!cancelled()) }}
+      run: |
+        bun tests/rules-runtime-modifiers.test.ts
+        bun tests/rules-inherited-check-effects.test.ts
+        bun tests/rules-coverage.test.ts
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/integration_verification_behavior
+      timeout-minutes: 20
+    - name: 'integration-verification/behavior: Effects, duration and resource transactions'
+      id: integration_verification_behavior_3
+      if: ${{ needs.changes.outputs.run_integration_verification_behavior == 'true' && (!cancelled()) }}
+      run: |
+        bun tests/rules-effects-lifecycle.test.ts
+        bun tests/rules-foundry-compiled-effects.test.ts
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/integration_verification_behavior
+      timeout-minutes: 20
+    - name: 'integration-verification/behavior: Standalone atomic strike regression'
+      id: integration_verification_behavior_4
+      if: ${{ needs.changes.outputs.run_integration_verification_behavior == 'true' && (!cancelled() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref != 'refs/heads/main'))) }}
+      run: bun tests/rules-atomic-strike.test.ts
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/integration_verification_behavior
+      timeout-minutes: 20
+    - name: 'integration-verification/behavior: Spell compiler and real gateway'
+      id: integration_verification_behavior_5
+      if: ${{ needs.changes.outputs.run_integration_verification_behavior == 'true' && (!cancelled()) }}
+      run: |
+        bun tests/rules-foundry-spell-profiles.test.ts
+        bun tests/rules-cross-agent.integration.mjs
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/integration_verification_behavior
+      timeout-minutes: 20
+    - name: 'integration-verification/behavior: Standalone compendium regression'
+      id: integration_verification_behavior_6
+      if: ${{ needs.changes.outputs.run_integration_verification_behavior == 'true' && (!cancelled() && !((github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'push' && github.ref == 'refs/heads/main'))) }}
+      run: |
+        bun tests/bestiary-runtime.test.ts
+        bun tests/equipment-compendium.test.ts
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/integration_verification_behavior
+      timeout-minutes: 20
+    - name: 'integration-verification/behavior: actions/upload-artifact@v4'
+      id: integration_verification_behavior_7
+      if: ${{ !cancelled() && needs.changes.outputs.run_integration_verification_behavior == 'true' && steps.integration_verification_behavior_1.outcome != 'failure' && steps.integration_verification_behavior_2.outcome != 'failure' && steps.integration_verification_behavior_3.outcome != 'failure' && steps.integration_verification_behavior_4.outcome != 'failure' && steps.integration_verification_behavior_5.outcome != 'failure' && steps.integration_verification_behavior_6.outcome != 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: class-statistics
+        path: |
+          ${{ runner.temp }}/integration_verification_behavior/class-statistics.json
+          ${{ runner.temp }}/integration_verification_behavior/import-statistics.json
+          ${{ runner.temp }}/integration_verification_behavior/import-weapon-statistics.json
+          ${{ runner.temp }}/integration_verification_behavior/weapon-slot-statistics.json
+        if-no-files-found: error
+      timeout-minutes: 20
+    - name: 'integration-verification/typecheck: fresh worktree'
+      if: ${{ !cancelled() && needs.changes.outputs.run_integration_verification_typecheck == 'true' }}
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/integration_verification_typecheck"
+    - name: 'integration-verification/typecheck: bun install --frozen-lockfile'
+      id: integration_verification_typecheck_1
+      if: ${{ !cancelled() && needs.changes.outputs.run_integration_verification_typecheck == 'true' && true }}
+      run: bun install --frozen-lockfile
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/integration_verification_typecheck
+      timeout-minutes: 20
+    - name: 'integration-verification/typecheck: bun run lint'
+      id: integration_verification_typecheck_2
+      if: ${{ !cancelled() && needs.changes.outputs.run_integration_verification_typecheck == 'true' && steps.integration_verification_typecheck_1.outcome != 'failure' }}
+      run: bun run lint
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/integration_verification_typecheck
+      timeout-minutes: 20
+    - name: 'passive-batch-compiler: fresh worktree'
+      if: ${{ !cancelled() && needs.changes.outputs.run_passive_batch_compiler == 'true' }}
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/passive_batch_compiler"
+    - name: 'passive-batch-compiler: bun install --frozen-lockfile'
+      id: passive_batch_compiler_1
+      if: ${{ !cancelled() && needs.changes.outputs.run_passive_batch_compiler == 'true' && true }}
+      run: bun install --frozen-lockfile
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/passive_batch_compiler
+        NODE_OPTIONS: --max-old-space-size=6144
+      timeout-minutes: 25
+    - name: 'passive-batch-compiler: node scripts/build-passive-batch.mjs --out "$RUNNER_TEMP/passive-batch.json"'
+      id: passive_batch_compiler_2
+      if: ${{ !cancelled() && needs.changes.outputs.run_passive_batch_compiler == 'true' && steps.passive_batch_compiler_1.outcome != 'failure' }}
+      run: node scripts/build-passive-batch.mjs --out "$GROUP_TEMP/passive-batch.json"
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/passive_batch_compiler
+        NODE_OPTIONS: --max-old-space-size=6144
+      timeout-minutes: 25
+    - name: 'passive-batch-compiler: bun tests/automatic-integration-passive-batch.test.mjs "$RUNNER_TEMP/passive-bat'
+      id: passive_batch_compiler_3
+      if: ${{ !cancelled() && needs.changes.outputs.run_passive_batch_compiler == 'true' && steps.passive_batch_compiler_1.outcome != 'failure' && steps.passive_batch_compiler_2.outcome != 'failure' }}
+      run: bun tests/automatic-integration-passive-batch.test.mjs "$GROUP_TEMP/passive-batch.json"
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/passive_batch_compiler
+        NODE_OPTIONS: --max-old-space-size=6144
+      timeout-minutes: 25
+    - name: 'passive-batch-compiler: actions/upload-artifact@v4'
+      id: passive_batch_compiler_4
+      if: ${{ !cancelled() && needs.changes.outputs.run_passive_batch_compiler == 'true' && steps.passive_batch_compiler_1.outcome != 'failure' && steps.passive_batch_compiler_2.outcome != 'failure' && steps.passive_batch_compiler_3.outcome != 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: passive-batch-review
+        path: ${{ runner.temp }}/passive_batch_compiler/passive-batch.json
+        if-no-files-found: error
+      timeout-minutes: 25
+    - name: 'reviewed-initiative-campaign-authority/campaign: fresh worktree'
+      if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_initiative_campaign_authority_campaign == 'true' }}
+      run: git reset -q --hard && git clean -ffdxq && mkdir -p "$RUNNER_TEMP/reviewed_initiative_campaign_authority_campaign"
+    - name: 'reviewed-initiative-campaign-authority/campaign: bun install --frozen-lockfile'
+      id: reviewed_initiative_campaign_authority_campaign_1
+      if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_initiative_campaign_authority_campaign == 'true' && true }}
+      run: bun install --frozen-lockfile
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/reviewed_initiative_campaign_authority_campaign
+      timeout-minutes: 20
+    - name: 'reviewed-initiative-campaign-authority/campaign: bun tests/automatic-integration-campaign-authority.test.mjs'
+      id: reviewed_initiative_campaign_authority_campaign_2
+      if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_initiative_campaign_authority_campaign == 'true' && steps.reviewed_initiative_campaign_authority_campaign_1.outcome != 'failure' }}
+      run: bun tests/automatic-integration-campaign-authority.test.mjs
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/reviewed_initiative_campaign_authority_campaign
+      timeout-minutes: 20
+    - name: 'reviewed-initiative-campaign-authority/campaign: Typecheck standalone pilot runs'
+      id: reviewed_initiative_campaign_authority_campaign_3
+      if: ${{ !cancelled() && needs.changes.outputs.run_reviewed_initiative_campaign_authority_campaign == 'true' && steps.reviewed_initiative_campaign_authority_campaign_1.outcome != 'failure' && steps.reviewed_initiative_campaign_authority_campaign_2.outcome != 'failure' && (!((github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'push' && github.ref == 'refs/heads/main'))) }}
+      run: bun run lint
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/reviewed_initiative_campaign_authority_campaign
+      timeout-minutes: 20

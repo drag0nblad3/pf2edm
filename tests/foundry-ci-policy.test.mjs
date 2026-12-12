@@ -13,7 +13,8 @@ const wf=n=>path.join(root,'.github/workflows',n+'.yml');
 // Workflows folded into ci.yml are step groups gated by a `run_<name>` output.
 const migrated=n=>!fs.existsSync(wf(n));
 const get=n=>fs.readFileSync(migrated(n)?wf('ci'):wf(n),'utf8');
-const gateLine=n=>get('ci').split('\n').find(l=>l.trimStart().startsWith('run_'+n.replace(/[^a-z0-9]/g,'_')+':'))||'';
+// A multi-job workflow has one gate per job: run_<name>_<job>.
+const gateLine=n=>{const k='run_'+n.replace(/[^a-z0-9]/g,'_');const ls=get('ci').split('\n').map(l=>l.trimStart()).filter(l=>l.startsWith(k+':')||l.startsWith(k+'_'));return ls.length&&ls.every(l=>l.includes('(!('+draft+'))'))?'(!('+draft+'))':ls.join('\n');};
 // Every draft PR defers the heavy suites (2026-12-12); worker drafts keep their focused runner.
 const draft="github.event_name == 'pull_request' && github.event.pull_request.draft";
 const workerDraft=draft+" && contains(fromJSON('"+JSON.stringify(workers)+"'), github.head_ref)";
