@@ -9,7 +9,11 @@ import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const workers=["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"];
 const deferred=["atomic-strike","integration-verification","rules-integrated","automatic-context","passive-composition-batch","passive-batch-compiler","native-item-runtime-shadow","owned-item-set-projection","published-initiative-pilot","reviewed-action-baseline","reviewed-linked-equipment-combined","passive-derived-speed-pilot","reviewed-initiative-campaign-authority","reviewed-general-feat-acquisition","creature-footprints","session-enemy-completion","ancestry-low-level","campaign-pack-regression","ported-rules","rules-core-integration","rules-core","rules-numerics","foundry-unified-compiler","player-automation-report"];
-const get=n=>fs.readFileSync(path.join(root,'.github/workflows',n+'.yml'),'utf8');
+const wf=n=>path.join(root,'.github/workflows',n+'.yml');
+// Workflows folded into ci.yml are step groups gated by a `run_<name>` output.
+const migrated=n=>!fs.existsSync(wf(n));
+const get=n=>fs.readFileSync(migrated(n)?wf('ci'):wf(n),'utf8');
+const gateLine=n=>get('ci').split('\n').find(l=>l.trimStart().startsWith('run_'+n.replace(/[^a-z0-9]/g,'_')+':'))||'';
 const draft="github.event_name == 'pull_request' && github.event.pull_request.draft && contains(fromJSON('"+JSON.stringify(workers)+"'), github.head_ref)";
 const ready='types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]';
 
@@ -18,17 +22,20 @@ test('deferred jobs are limited to the exact seven draft branches; review events
   const yaml=get(name);
   assert.ok(yaml.includes(ready),name+' must react to review transitions');
   assert.ok(yaml.includes("cancel-in-progress: ${{ github.event_name == 'pull_request' }}"),name+' must not cancel main/manual/scheduled evidence');
-  if(deferred.includes(name))assert.ok(yaml.includes('    if: ${{ !('+draft+') }}'),name+' must gate only worker drafts');
+  if(deferred.includes(name))assert.ok(migrated(name)?gateLine(name).includes('(!('+draft+'))'):yaml.includes('    if: ${{ !('+draft+') }}'),name+' must gate only worker drafts');
  }
- for(const name of ['content-fidelity','source-size'])assert.ok(!get(name).includes(draft),name+' must not defer draft source/size checks');
+ for(const name of ['content-fidelity','source-size'])assert.ok(migrated(name)?!gateLine(name).includes(draft):!get(name).includes(draft),name+' must not defer draft source/size checks');
  const full=get('compiler-runtime-baseline');
- assert.ok(full.includes('if: ${{ '+draft+' }}'));
+ assert.ok(migrated('compiler-runtime-baseline')?full.includes('('+draft+')'):full.includes('if: ${{ '+draft+' }}'));
  assert.ok(full.includes('FOUNDRY_FULL_ARCHIVE=1'));
  assert.ok(full.includes('bun run build'));
  assert.ok(full.includes('node scripts/audit-source-size.mjs --check'));
  assert.ok(full.includes('bun install --frozen-lockfile'));
- for(const step of ['Exact checked-out compiler/runtime contract','Independent archive reconciliation and published-source shadow','Existing native ownership and transactions'])
-  assert.ok(full.includes('- name: '+step+'\n        if: ${{ !('+draft+') }}'),step);
+ for(const step of ['Exact checked-out compiler/runtime contract','Independent archive reconciliation and published-source shadow','Existing native ownership and transactions']){
+  if(!migrated('compiler-runtime-baseline')){assert.ok(full.includes('- name: '+step+'\n        if: ${{ !('+draft+') }}'),step);continue;}
+  const at=full.indexOf("- name: 'compiler-runtime-baseline: "+step+"'");
+  assert.ok(at>=0&&full.slice(at,full.indexOf('\n    - ',at+1)).includes('(!('+draft+'))'),step);
+ }
  assert.ok(get('player-automation-report').includes("cron: '13,43 * * * *'"));
  const pwa=get('pwa-build'), routine=get('campaign-pack-regression');
  assert.match(pwa,/^on:\n  workflow_dispatch:\n\n/m);
