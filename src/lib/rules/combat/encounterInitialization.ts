@@ -125,7 +125,7 @@ export function initializeEncounterWithExploration(
       conditions.push({ name: 'Blessed', durationRounds: 3 });
     }
 
-    // Circumstance bonus to initiative (doesn't stack: Scout +1, flag +2, Follow the Expert +2)
+    // Non-stacking circumstance initiative bonus: Scout, flag, Follow the Expert.
     let initCircBonus = dedicationScouts.length||[...improvedScoutIds].some(id=>id!==pc.id) ? 2 : hasPartyScout ? 1 : 0;
     if (bonusInit) initCircBonus = Math.max(initCircBonus, 2);
 
@@ -148,7 +148,9 @@ export function initializeEncounterWithExploration(
     let initBaseMod = pc.perception;
     let rolledInitTotal: number;
 
-    if(activity==='Gladiator Performance Initiative'&&gladiator&&Number.isFinite(pc.skills?.performance?.modifier)){
+    if(activity==='Solo Dancer Initiative'&&!downed&&ownedArchetypeGrant({...pc,side:'pc'},'soloDancer')&&Number.isFinite(pc.skills?.performance?.modifier)){
+      rolledInitTotal=initiative(pc.skills.performance.modifier,initCircBonus,'performance');
+    }else if(activity==='Gladiator Performance Initiative'&&gladiator&&Number.isFinite(pc.skills?.performance?.modifier)){
       rolledInitTotal=initiative(pc.skills.performance.modifier,initCircBonus,'performance');
       explorationLogs.push({actorName:pc.name,summary:'Initiative · Gladiator Performance',detail:'Confirmed spectators allow Performance initiative.'});
     }else if(activity==='Deception Initiative (GM)'&&Number.isFinite(pc.skills?.deception?.modifier)){
