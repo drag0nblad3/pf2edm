@@ -1,8 +1,10 @@
+import {extraReviewed} from './runtime-worn-item-reviewed-extra.mjs';
 import {targetReviewed} from './runtime-worn-item-reviewed-targets.mjs';
 export {reviewed} from './runtime-worn-item-reviewed-targets.mjs';
 // Exact contextual clauses. Scope is a reviewed runtime action/sense token, not a general skill bonus.
 export const scopedReviewed={
   ...targetReviewed,
+  ...extraReviewed,
   "equipment:SoafdwQVWhs26qsk": [{"index":0,"selectors":["society"],"partial":true,"source":{"key":"FlatModifier","selector":["society","warfare-lore"],"type":"item","value":1}}],
   "equipment:KpXVjLp5JroHDz4v": [{"index":0,"selectors":["survival"],"partial":true,"source":{"key":"FlatModifier","selector":["sailing-lore","survival"],"type":"item","value":1}}],
   "equipment:kcPeStVvCJDa29XD": [{"index":0,"selectors":["survival"],"partial":true,"source":{"key":"FlatModifier","selector":["sailing-lore","survival"],"type":"item","value":2}}],
