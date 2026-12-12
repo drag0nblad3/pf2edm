@@ -20,7 +20,7 @@ The sections overlap and must not be summed. A registration or implementation is
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
 | Basic combat factory registration names | 49 |
-| Rules modules indexed for reuse review | 723 |
+| Rules modules indexed for reuse review | 724 |
 
 ## Native spell operation bindings
 
@@ -928,6 +928,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/persistentPrimitiveApplication.ts](../src/lib/rules/integration/persistentPrimitiveApplication.ts)
 - [src/lib/rules/integration/physicalGroundInventory.ts](../src/lib/rules/integration/physicalGroundInventory.ts)
 - [src/lib/rules/integration/physicalWeaponModes.ts](../src/lib/rules/integration/physicalWeaponModes.ts)
+- [src/lib/rules/integration/playerAmmunition.ts](../src/lib/rules/integration/playerAmmunition.ts)
 - [src/lib/rules/integration/playerSaveAbilities.ts](../src/lib/rules/integration/playerSaveAbilities.ts)
 - [src/lib/rules/integration/portableScopedEffects.ts](../src/lib/rules/integration/portableScopedEffects.ts)
 - [src/lib/rules/integration/postResolutionEvents.ts](../src/lib/rules/integration/postResolutionEvents.ts)

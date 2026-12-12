@@ -994,7 +994,9 @@
     "integrationEvidence": [
       "src/lib/rules/integration/atomicStrike.ts: with campaign Ammo Tracking on, a player ranged Strike needs a carried stack of its pinned ammo.baseType and spends system.expend through strike.ammunition; off always reports sufficient",
       "src/lib/ammunitionStock.ts: linkAmmunitionStock links owned ammunition inventory to exact consumable stacks at toggle-on and session launch",
-      "src/components/presentTacticalReceipts.ts: spent ammunition joins the session consumable ledger, which settles quantities to the sheet"
+      "src/components/presentTacticalReceipts.ts: spent ammunition joins the session consumable ledger, which settles quantities to the sheet",
+      "src/lib/rules/integration/equipmentActionPlan.ts: Reload is refused without carried ammunition but spends none",
+      "src/lib/campaigns/sessionCommerce.ts: in a tracking campaign, ammunition bought mid-session is packed as a spendable stack; src/lib/merchantStock.ts always stocks basic ammunition"
     ]
   },
   {

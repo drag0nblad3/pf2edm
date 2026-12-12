@@ -7,6 +7,9 @@ import {linkAmmunitionStock} from '../src/lib/ammunitionStock';
 import {ensureCharacterInventory} from '../src/lib/inventorySynthesis';
 import {bindEncounterConsumableUses} from '../src/lib/campaigns/sessionConsumables';
 import {reconcileConsumableInventory} from '../src/lib/inventorySynthesis';
+import {equipmentRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {buyExpeditionSupply} from '../src/lib/campaigns/sessionCommerce';
+import {merchantStock} from '../src/lib/merchantStock';
 import {playerAmmunitionRemaining,PLAYER_AMMUNITION_CHANGE} from '../src/lib/rules/integration/playerAmmunition';
 
 // Per-campaign Ammo Tracking: off reports sufficient ammunition and spends
@@ -31,7 +34,8 @@ function fight(tracking:boolean,remaining:number){
  const tileMap=new Map(),g={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:a.id,defensiveWindows:true,outcomeWindows:true}};
  const s=initialCombatantSnapshot([a,foe]);
  const r=dispatchCombatAction(s,strikeRequest('ammo:strike',a.id,foe.id,sling.id),s.revision,g as never,{next:()=>0.5});
- return {a,sling,r,after:r.snapshot.state.find(c=>c.id===a.id)!};
+ const reload=(snap:typeof s)=>dispatchCombatAction(snap,equipmentRequest('ammo:reload',a.id,'basic:reload',{kind:'weapon',weaponId:sling.id}),snap.revision,g as never,{next:()=>0.5});
+ return {a,sling,r,reload,after:r.snapshot.state.find(c=>c.id===a.id)!};
 }
 
 // Off (the main campaign): an empty stack still Strikes and nothing is spent.
@@ -59,4 +63,26 @@ function fight(tracking:boolean,remaining:number){
  assert.match(JSON.stringify(r.route),/No sling bullets left/);
  assert.equal(after.actionsRemaining,a.actionsRemaining);
 }
-console.log('Ammo Tracking: off is always sufficient; on spends, refuses when empty and settles.');
+// Reload checks for ammunition but does not spend it.
+{
+ const {r,reload,sling}=fight(true,2);
+ const ok=reload(r.snapshot);
+ assert.equal(ok.route.route==='resolver'&&ok.route.result.status,'completed',JSON.stringify(ok.route).slice(0,300));
+ assert.equal(playerAmmunitionRemaining(ok.snapshot.state.find(c=>c.side==='pc')!,sling,true),1,'Strike spent one bullet, Reload spent none');
+ const last=fight(true,1),refused=last.reload(last.r.snapshot);
+ assert.notEqual(refused.route.route==='resolver'&&refused.route.result.status,'completed');
+ assert.match(JSON.stringify(refused.route),/No sling bullets left/);
+}
+// Basic ammunition is always stocked; in a tracking campaign it is packed at once as a spendable stack.
+{
+ const stock=merchantStock('ammo-shop',1,1),offer=stock.find(o=>o.name==='Sling Bullets')!;
+ assert.ok(offer&&stock.some(o=>o.name==='Arrows')&&stock.some(o=>o.name==='Bolts'));
+ const start={gold:5,purchases:{},loot:[]};
+ const packed=buyExpeditionSupply(start,stock,offer.id,[kyraSheet],kyraSheet.id,'buy-bullets',true)!;
+ const item=packed.purchases[kyraSheet.id][0];
+ assert.equal(item.quantity,10);
+ assert.equal(item.equipmentSourceId,'equipment:MKSeXwUm56c15MZa');
+ assert.equal(packed.loot.length,0);
+ assert.equal(buyExpeditionSupply(start,stock,offer.id,[kyraSheet],kyraSheet.id,'buy-bullets')!.loot.length,1,'tracking off keeps the vault route');
+}
+console.log('Ammo Tracking: off is always sufficient; on spends on Strike, Reload checks without spending, refuses when empty, settles, and basic ammo is buyable mid-session.');
