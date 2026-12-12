@@ -1,3 +1,4 @@
+import {shieldedStrideActive} from '../combat/classFeatPassives';
 import {springTrapActive} from './gunslingerInitiativeDeeds';
 import {kroothTailRestricted,reviewedKroothTail} from './krooth';
 import { meleeReachFt } from '../combat/sizeEffects';
@@ -39,6 +40,6 @@ export function reactiveStrikeCandidates(actor:Combatant, from:Point, combatants
 }
 
 /** One suppression policy for route classification, legacy execution and previews. */
-export function movementSuppressesReactions(actor:Combatant,mode:string,costFt:number):boolean{
- return mode==='step'||mode==='running_reload_step'||(['stride','sudden_charge','running_reload_stride'].includes(mode)&&costFt<=actor.speedFt/2&&!!actor.feats?.some(f=>f.name.toLowerCase()==='mobility'));
+export function movementSuppressesReactions(actor:Combatant,mode:string,costFt:number,effectiveSpeedFt=actor.speedFt):boolean{
+ return mode==='step'||mode==='running_reload_step'||(['stride','sudden_charge','running_reload_stride'].includes(mode)&&costFt<=effectiveSpeedFt/2&&(!!actor.feats?.some(f=>f.name.toLowerCase()==='mobility')||shieldedStrideActive(actor)));
 }

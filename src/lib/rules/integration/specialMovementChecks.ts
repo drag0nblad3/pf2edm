@@ -1,8 +1,10 @@
 import {ropeRunnerDegreeAdjustments} from '../exploration/skillOutcomeRules';
 import {staffAcrobatJumpModifiers} from './staffAcrobat';
+import {bestCommanderWarfareCheck} from './commanderWarfareLore';
+import {classFeatAthleteSpeedFraction} from '../combat/classFeatPassives';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {constructClimbSpeed} from './constructCompanion';
-import {jumpCells,chooseJumpLanding,longJumpDistance,quickJumpAssurance} from '../combat/jumping';
+import {jumpCells,chooseJumpLanding,longJumpDistance,quickJumpAssurance,longJumpDC} from '../combat/jumping';
 import {getTileElevationFt,tileKey} from '../combat/gridGeometry';
 import {addOrUpdateCondition} from '../combat/conditionState';
 import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
@@ -57,13 +59,15 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  const assured=i.action.context.facts['movement.assured']===true;
  const speed=climb?movementAllowanceFt(actor,state,'stride'):0;
  // Ordinary modeled surfaces do not require a check from a creature with an acquired climb Speed.
- if(climb&&reviewedClimbSpeed(actor)!==undefined)return {...result(),budgetFt:movementAllowanceFt(actor,state,'climb')};
+ if(climb&&(reviewedClimbSpeed(actor)!==undefined||classFeatAthleteSpeedFraction(actor)!==undefined))return {...result(),budgetFt:movementAllowanceFt(actor,state,'climb')};
  if(climb&&!assured&&skillMovementHasFullSpeed(actor,'climb'))return {...result(),budgetFt:speed};
  const fixed=assured?resolveSkillAssurance(actor,skill,dc):undefined;
  if(assured&&!fixed)return result([],[],true);
  const swash=!!tumble&&actor.side==='pc'&&hasPanache(actor);
  const action=tumble?'tumble-through':'climb';
- const selected=fixed?{skill,total:0}:bestCombatSkillStatistic(actor,action,skill,s=>resolveCombatSkillCheck(actor,s,[{source:'guidance',type:'status',value:guidanceBonus(actor.conditions)},{source:'stylish',type:'circumstance',value:swash?stylishCombatantBonus(actor,stylishBonus):0}],action).total);
+ const extras=[{source:'guidance',type:'status' as const,value:guidanceBonus(actor.conditions)},{source:'stylish',type:'circumstance' as const,value:swash?stylishCombatantBonus(actor,stylishBonus):0}];
+ const normal=fixed?{skill,total:0}:bestCombatSkillStatistic(actor,action,skill,s=>resolveCombatSkillCheck(actor,s,extras,action).total);
+ const selected=climb&&!fixed?bestCommanderWarfareCheck(actor,'climb',normal,extras):normal;
  const natural=fixed?10:dieRollerFromRandom(random)(20);
  const total=fixed?.total??natural+selected.total;
  const rolled=fixed?.degree??evaluateCheckDegree(natural,total,dc);
@@ -81,15 +85,16 @@ export function resolveJumpStep(state:readonly Combatant[],i:EffectInvocation,to
  const mode=movementMode(i.action.definition.id);
  if(mode!=='quick_jump'&&mode!=='long_jump')return result();
  const assured=i.action.context.facts['movement.assured']===true;
- const fixed=assured?(mode==='quick_jump'?quickJumpAssurance(actor):resolveSkillAssurance(actor,'athletics',15)):undefined;
+ const dc=longJumpDC(actor);
+ const fixed=assured?(mode==='quick_jump'?quickJumpAssurance(actor):resolveSkillAssurance(actor,'athletics',dc)):undefined;
  if(assured&&!fixed)return result([],[],true);
  const natural=fixed?10:dieRollerFromRandom(random)(20);
  const total=fixed?.total??natural+resolveCombatSkillCheck(actor,'athletics',[{source:'guidance',type:'status',value:guidanceBonus(actor.conditions)},...staffAcrobatJumpModifiers(actor)],'rolled-skill','long-jump').total;
- const degree=fixed?.degree??evaluateCheckDegree(natural,total,15);
+ const degree=fixed?.degree??evaluateCheckDegree(natural,total,dc);
  const cells=jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,assured),requested=cells.get(tileKey(to.x,to.y));
  const landing=requested?chooseJumpLanding(cells,requested,longJumpDistance(actor,total,degree)):undefined;
  const changes=[mutation(i,'jump-check','movement.skill-result',{degree,assured,swash:false})];
- const events=[checkEvent(i,'jump-check:event',{kind:'movement-skill',label:mode==='quick_jump'?'Quick Jump · Long Jump':'Long Jump',degree,total,dc:15,natural,assured,landingFt:landing?.cell.cost??0})];
+ const events=[checkEvent(i,'jump-check:event',{kind:'movement-skill',label:mode==='quick_jump'?'Quick Jump · Long Jump':'Long Jump',degree,total,dc,natural,assured,landingFt:landing?.cell.cost??0})];
  const prone=degree==='criticalFailure'?[mutation(i,'jump-prone','movement.landing-prone',{})]:[];
  if(!landing)return result([...changes,...prone],events,true);
  const [x,y]=landing.key.split(',').map(Number);
@@ -111,7 +116,9 @@ export function finishSpecialMovement(state:readonly Combatant[],i:EffectInvocat
  const rows=unseen.map(foe=>{
    const shelter={cover:getEffectiveAC(seen,foe,[...state],geometry.tileMap,{ranged:true}).coverBonus,concealed:getTargetVisibilityState(foe,seen,geometry.encounter,geometry.tileMap,geometry.strike!.lightSources,geometry.strike!.darknessZones,false,true).state!=='observed'};
    const dc=resolveCombatPerceptionDC(foe,actor.id).dc;
-   const total=fixed??natural+resolveCombatSkillCheck(actor,'stealth',[{source:'Cover',type:'circumstance',value:coverStealthBonus(shelter)},{source:'Petal Step',type:'circumstance',value:ownedArchetypeGrant(actor,'petalStep')?1:0}],'rolled-skill').total;
+   const extra=[{source:'Cover',type:'circumstance' as const,value:coverStealthBonus(shelter)},{source:'Petal Step',type:'circumstance' as const,value:ownedArchetypeGrant(actor,'petalStep')?1:0}];
+   const selected=fixed===undefined?bestCommanderWarfareCheck(actor,'sneak',{skill:'stealth',total:resolveCombatSkillCheck(actor,'stealth',extra,'rolled-skill').total},extra):{skill:'stealth',total:0};
+   const total=fixed??natural+selected.total;
    const degree=evaluateCheckDegree(natural,total,dc);
    return {observerId:foe.id,next:sneakOutcome(detectionFor(actor.conditions,foe.id),degree,sheltered(shelter)),total,dc,degree};
  });

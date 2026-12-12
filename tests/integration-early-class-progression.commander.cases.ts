@@ -141,3 +141,34 @@ import {PASSAGE_OF_LINES,projectAdjacentSwap} from '../src/lib/rules/integration
  assert.ok(commanderTacticIssue(state,{...selection,recipients:[{recipientId:second.id,swapWithId:first.id}]},g.strike));
  assert.ok(commanderTacticIssue(state,{...selection,recipients:[...selection.recipients,{recipientId:commander.id,swapWithId:first.id}]},g.strike));
 }
+
+// Prepared tactic special permissions are independent of activation, and
+// use the actual acquired Warfare Lore instead of granting a bonus.
+import {preparedCommanderLoreSource,SHADOWS_IN_MOONLIGHT} from '../src/lib/rules/integration/commanderTacticAuthority';
+import {bestCommanderWarfareCheck} from '../src/lib/rules/integration/commanderWarfareLore';
+import {resolveExplorationCheck} from '../src/lib/campaignExploration';
+import type {ExplorationHotspot} from '../src/types/pf2e';
+import {resolveCombatHide} from '../src/lib/rules/integration/combatHide';
+{
+ const draft=createRecommendedDraft('Commander',1);
+ const names=['Naval Training','Mountaineering Training','Shadows in the Moonlight','Shields Up!','Strike Hard!'];
+ draft.taggedClassChoices=defaultTaggedClassChoices('Commander',1).map((choice,i)=>({...choice,value:names[i]}));
+ const sheet=buildCharacterSheetFromDraft(draft);
+ const prepared={...sheet,daily:{...sheet.daily,preparedTactics:names.slice(0,3)},lores:[{name:'Warfare Lore',modifier:12,profRank:2 as const}],skills:{...sheet.skills,athletics:{modifier:2,profRank:0 as const}}};
+ const actor:Combatant={...hero,className:'Commander',feats:prepared.feats,daily:prepared.daily,lores:prepared.lores,skills:{...hero.skills,athletics:2,stealth:2},conditions:[],playerAttributes:prepared.attributes};
+ assert.equal(preparedCommanderLoreSource(actor,'climb'),MOUNTAINEERING_TRAINING);
+ assert.equal(preparedCommanderLoreSource(actor,'swim'),NAVAL_TRAINING);
+ assert.equal(preparedCommanderLoreSource(actor,'hide'),SHADOWS_IN_MOONLIGHT);
+ assert.equal(preparedCommanderLoreSource(actor,'sneak'),SHADOWS_IN_MOONLIGHT);
+ assert.equal(preparedCommanderLoreSource(actor,'trip'),undefined);
+ assert.deepEqual(bestCommanderWarfareCheck(actor,'climb',{skill:'athletics',total:2}),{skill:'Warfare Lore',total:12});
+ assert.deepEqual(bestCommanderWarfareCheck(actor,'climb',{skill:'athletics',total:20}),{skill:'athletics',total:20});
+ assert.deepEqual(bestCommanderWarfareCheck({...actor,feats:[]},'climb',{skill:'athletics',total:2}),{skill:'athletics',total:2});
+ assert.deepEqual(bestCommanderWarfareCheck({...actor,daily:{...actor.daily,preparedTactics:[]}},'climb',{skill:'athletics',total:2}),{skill:'athletics',total:2});
+ assert.equal(bestCommanderWarfareCheck(actor,'hide',{skill:'stealth',total:2},[{source:'cover',type:'circumstance',value:2}]).total,14);
+ const hidden=resolveCombatHide([actor,enemy],actor,()=>({cover:2,concealed:false}),10);
+ assert.equal(hidden.checks[0]?.modifier,14);
+ const hotspot:ExplorationHotspot={id:'commander-climb',label:'Climb wall',description:'A rough wall',skill:'athletics',checkAction:'climb',dc:15,outcomes:{success:'Climbed',failure:'Blocked'}};
+ assert.equal(resolveExplorationCheck(hotspot,[prepared],'auto')?.label,'Warfare Lore');
+ assert.notEqual(resolveExplorationCheck(hotspot,[{...prepared,daily:{...prepared.daily,preparedTactics:[]}}],'auto')?.label,'Warfare Lore');
+}

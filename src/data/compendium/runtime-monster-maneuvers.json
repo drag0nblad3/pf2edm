@@ -2,6 +2,35 @@
   "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "records": [
     {
+      "parentId": "pathfinder-monster-core-2:0pdv7wgjpnDsVIV1",
+      "weaponId": "RpgHrdF21zrT7e1R",
+      "abilityId": "pathfinder-monster-core-2:0pdv7wgjpnDsVIV1/item:uMXKFqIG3ZKjHoNO",
+      "effect": "grab",
+      "level": 11,
+      "name": "Tail",
+      "reachFt": 15,
+      "attackBonus": 24,
+      "damageDice": 2,
+      "damageDie": 6,
+      "damageBonus": 9,
+      "damageType": "bludgeoning",
+      "formula": "2d6+9",
+      "traits": [
+        "agile",
+        "reach-15"
+      ],
+      "packets": [
+        {
+          "formula": "2d6+9",
+          "type": "bludgeoning"
+        },
+        {
+          "formula": "1d6",
+          "type": "spirit"
+        }
+      ]
+    },
+    {
       "parentId": "pathfinder-monster-core-2:36A1ktSN13zcg76g",
       "weaponId": "7wp3tf6myiuh5zf6",
       "abilityId": "pathfinder-monster-core-2:36A1ktSN13zcg76g/item:QI3dAZy2xcX7asH2",
@@ -19,6 +48,82 @@
       "packets": [
         {
           "formula": "2d8+7",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:3xe8mgv0NlHknfPj",
+      "weaponId": "OPzELGn6ZKAMLLQ6",
+      "abilityId": "pathfinder-monster-core-2:3xe8mgv0NlHknfPj/item:koec9QvnSf7vj2qI",
+      "effect": "grab",
+      "level": 12,
+      "name": "Jaws",
+      "reachFt": 15,
+      "attackBonus": 26,
+      "damageDice": 3,
+      "damageDie": 10,
+      "damageBonus": 13,
+      "damageType": "piercing",
+      "formula": "3d10+13",
+      "traits": [
+        "magical",
+        "reach-15"
+      ],
+      "packets": [
+        {
+          "formula": "3d10+13",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:4Ay3tf49upoyaJrg",
+      "weaponId": "KGSAOEaIJhASbxs5",
+      "abilityId": "pathfinder-monster-core-2:4Ay3tf49upoyaJrg/item:ypRvKqgIOUrnAfMA",
+      "effect": "grab",
+      "level": 15,
+      "name": "Jaws",
+      "reachFt": 15,
+      "attackBonus": 29,
+      "damageDice": 3,
+      "damageDie": 12,
+      "damageBonus": 14,
+      "damageType": "piercing",
+      "formula": "3d12+14",
+      "traits": [
+        "reach-15"
+      ],
+      "packets": [
+        {
+          "formula": "3d12+14",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:5AafVmcECTFaicll",
+      "weaponId": "vsmkhx2KExY8JeAO",
+      "abilityId": "pathfinder-monster-core-2:5AafVmcECTFaicll/item:KLdcI6Rcf3lnwyyb",
+      "effect": "grab",
+      "level": 19,
+      "name": "Jaws",
+      "reachFt": 15,
+      "attackBonus": 34,
+      "damageDice": 4,
+      "damageDie": 6,
+      "damageBonus": 20,
+      "damageType": "piercing",
+      "formula": "4d6+20",
+      "traits": [
+        "magical",
+        "reach-15",
+        "unarmed",
+        "unholy"
+      ],
+      "packets": [
+        {
+          "formula": "4d6+20",
           "type": "piercing"
         }
       ]
@@ -96,6 +201,104 @@
       ]
     },
     {
+      "parentId": "pathfinder-monster-core-2:8bis5VcFFHugSfK0",
+      "weaponId": "9KUG21VSOLGaGmTc",
+      "abilityId": "pathfinder-monster-core-2:8bis5VcFFHugSfK0/item:NQ6NQLJUwmzMdqIV",
+      "effect": "grab",
+      "level": 10,
+      "name": "Pincer",
+      "reachFt": 5,
+      "attackBonus": 23,
+      "damageDice": 2,
+      "damageDie": 12,
+      "damageBonus": 12,
+      "damageType": "piercing",
+      "formula": "2d12+12",
+      "traits": [
+        "magical"
+      ],
+      "packets": [
+        {
+          "formula": "2d12+12",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:9Gex7SavD3YJDPBs",
+      "weaponId": "F9OvUrIH2XqsqnGm",
+      "abilityId": "pathfinder-monster-core-2:9Gex7SavD3YJDPBs/item:zawlxabn7H5WOIrX",
+      "effect": "knockdown",
+      "level": 7,
+      "name": "Root",
+      "reachFt": 5,
+      "attackBonus": 18,
+      "damageDice": 2,
+      "damageDie": 6,
+      "damageBonus": 8,
+      "damageType": "bludgeoning",
+      "formula": "2d6+8",
+      "traits": [
+        "agile"
+      ],
+      "packets": [
+        {
+          "formula": "2d6+8",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:9KX6dFXIS22jaSfi",
+      "weaponId": "OPzELGn6ZKAMLLQ6",
+      "abilityId": "pathfinder-monster-core-2:9KX6dFXIS22jaSfi/item:ITg0TXJ2TCc1TLQE",
+      "effect": "grab",
+      "level": 8,
+      "name": "Jaws",
+      "reachFt": 10,
+      "attackBonus": 20,
+      "damageDice": 2,
+      "damageDie": 10,
+      "damageBonus": 10,
+      "damageType": "piercing",
+      "formula": "2d10+10",
+      "traits": [
+        "magical",
+        "reach-10"
+      ],
+      "packets": [
+        {
+          "formula": "2d10+10",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:9KX6dFXIS22jaSfi",
+      "weaponId": "OY0h3cpcfWVhHPf4",
+      "abilityId": "pathfinder-monster-core-2:9KX6dFXIS22jaSfi/item:sjC5Pb30peWpGXho",
+      "effect": "knockdown",
+      "level": 8,
+      "name": "Tail",
+      "reachFt": 15,
+      "attackBonus": 18,
+      "damageDice": 2,
+      "damageDie": 8,
+      "damageBonus": 10,
+      "damageType": "bludgeoning",
+      "formula": "2d8+10",
+      "traits": [
+        "magical",
+        "reach-15"
+      ],
+      "packets": [
+        {
+          "formula": "2d8+10",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
       "parentId": "pathfinder-monster-core-2:AEa3tvzinib5eaIo",
       "weaponId": "SQX3CMgRMSTe9Kbt",
       "abilityId": "pathfinder-monster-core-2:AEa3tvzinib5eaIo/item:OxPyjo3hBKAj4EFz",
@@ -117,6 +320,30 @@
       "packets": [
         {
           "formula": "1d6+6",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:AEIZnjIGnqkYIeQo",
+      "weaponId": "h8H8falaWZ6l4okt",
+      "abilityId": "pathfinder-monster-core-2:AEIZnjIGnqkYIeQo/item:xPsTnintQXS8xChw",
+      "effect": "improved-grab",
+      "level": 7,
+      "name": "Pseudopod",
+      "reachFt": 10,
+      "attackBonus": 18,
+      "damageDice": 2,
+      "damageDie": 8,
+      "damageBonus": 9,
+      "damageType": "bludgeoning",
+      "formula": "2d8+9",
+      "traits": [
+        "reach-10"
+      ],
+      "packets": [
+        {
+          "formula": "2d8+9",
           "type": "bludgeoning"
         }
       ]
@@ -168,6 +395,222 @@
       ]
     },
     {
+      "parentId": "pathfinder-monster-core-2:c21HwKyf4IKgMfcv",
+      "weaponId": "v2DpegjnuvN3QJa7",
+      "abilityId": "pathfinder-monster-core-2:c21HwKyf4IKgMfcv/item:pJq9b0QZZwPFlaQA",
+      "effect": "grab",
+      "level": 9,
+      "name": "Pincer",
+      "reachFt": 10,
+      "attackBonus": 21,
+      "damageDice": 2,
+      "damageDie": 12,
+      "damageBonus": 9,
+      "damageType": "slashing",
+      "formula": "2d12+9",
+      "traits": [
+        "magical",
+        "reach-10",
+        "unholy"
+      ],
+      "packets": [
+        {
+          "formula": "2d12+9",
+          "type": "slashing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:c8kb958djPh4wXj5",
+      "weaponId": "lXpWxC3vvFrECljg",
+      "abilityId": "pathfinder-monster-core-2:c8kb958djPh4wXj5/item:fXwwkjAhFLTHynbd",
+      "effect": "grab",
+      "level": 10,
+      "name": "Jaws",
+      "reachFt": 10,
+      "attackBonus": 23,
+      "damageDice": 2,
+      "damageDie": 12,
+      "damageBonus": 10,
+      "damageType": "piercing",
+      "formula": "2d12+10",
+      "traits": [
+        "deadly-d12",
+        "reach-10"
+      ],
+      "packets": [
+        {
+          "formula": "2d12+10",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:cbcNwxJAur5r7sr5",
+      "weaponId": "mmb4NGB4HueXi8Ty",
+      "abilityId": "pathfinder-monster-core-2:cbcNwxJAur5r7sr5/item:C59c2YpUbKfcGuPp",
+      "effect": "grab",
+      "level": 11,
+      "name": "Bite",
+      "reachFt": 20,
+      "attackBonus": 23,
+      "damageDice": 2,
+      "damageDie": 12,
+      "damageBonus": 14,
+      "damageType": "piercing",
+      "formula": "2d12+14",
+      "traits": [
+        "deadly-d12",
+        "reach-20"
+      ],
+      "packets": [
+        {
+          "formula": "2d12+14",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:CNbPWUHtLgNIeft5",
+      "weaponId": "MDfIi6QAhzVXNbjg",
+      "abilityId": "pathfinder-monster-core-2:CNbPWUHtLgNIeft5/item:t3H58472BnUlnRho",
+      "effect": "grab",
+      "level": 15,
+      "name": "Fist",
+      "reachFt": 15,
+      "attackBonus": 31,
+      "damageDice": 3,
+      "damageDie": 12,
+      "damageBonus": 16,
+      "damageType": "bludgeoning",
+      "formula": "3d12+16",
+      "traits": [
+        "reach-15",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "3d12+16",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:ct5z8lpPOFlOTkMz",
+      "weaponId": "wyJW030tjlMqlOFy",
+      "abilityId": "pathfinder-monster-core-2:ct5z8lpPOFlOTkMz/item:4A1V10giNIvOoOG4",
+      "effect": "grab",
+      "level": 20,
+      "name": "Claw",
+      "reachFt": 15,
+      "attackBonus": 38,
+      "damageDice": 4,
+      "damageDie": 6,
+      "damageBonus": 15,
+      "damageType": "slashing",
+      "formula": "4d6+15",
+      "traits": [
+        "agile",
+        "magical",
+        "reach-15"
+      ],
+      "packets": [
+        {
+          "formula": "4d6+15",
+          "type": "slashing"
+        },
+        {
+          "formula": "2d8",
+          "type": "spirit"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:czYNR3AktDDQYDUB",
+      "weaponId": "UInIHhNHPyM3zjMC",
+      "abilityId": "pathfinder-monster-core-2:czYNR3AktDDQYDUB/item:LJphbih63mxphJ9H",
+      "effect": "grab",
+      "level": 7,
+      "name": "Jaws",
+      "reachFt": 15,
+      "attackBonus": 16,
+      "damageDice": 2,
+      "damageDie": 12,
+      "damageBonus": 10,
+      "damageType": "piercing",
+      "formula": "2d12+10",
+      "traits": [
+        "reach-15"
+      ],
+      "packets": [
+        {
+          "formula": "2d12+10",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:d8ePlvZTcfKCa6Fm",
+      "weaponId": "N9O6ClFh2arDGR4l",
+      "abilityId": "pathfinder-monster-core-2:d8ePlvZTcfKCa6Fm/item:3lzTOsFXXMpAEBPJ",
+      "effect": "grab",
+      "level": 13,
+      "name": "Pseudopod",
+      "reachFt": 30,
+      "attackBonus": 25,
+      "damageDice": 2,
+      "damageDie": 12,
+      "damageBonus": 12,
+      "damageType": "bludgeoning",
+      "formula": "2d12+12",
+      "traits": [
+        "reach-30",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d12+12",
+          "type": "bludgeoning"
+        },
+        {
+          "formula": "2d6",
+          "type": "acid"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:dl5JB5ZgKPcbKEMw",
+      "weaponId": "3xQc4jPhxkh2EbIF",
+      "abilityId": "pathfinder-monster-core-2:dl5JB5ZgKPcbKEMw/item:1D6LEQGzk95aGl48",
+      "effect": "improved-grab",
+      "level": 20,
+      "name": "Claw",
+      "reachFt": 15,
+      "attackBonus": 38,
+      "damageDice": 4,
+      "damageDie": 8,
+      "damageBonus": 18,
+      "damageType": "slashing",
+      "formula": "4d8+18",
+      "traits": [
+        "agile",
+        "magical",
+        "reach-15",
+        "unarmed",
+        "unholy"
+      ],
+      "packets": [
+        {
+          "formula": "4d8+18",
+          "type": "slashing"
+        },
+        {
+          "formula": "3d6",
+          "type": "spirit"
+        }
+      ]
+    },
+    {
       "parentId": "pathfinder-monster-core-2:e0Jxg2AHeQSDGNnV",
       "weaponId": "b1seSlyJqQqZaNmZ",
       "abilityId": "pathfinder-monster-core-2:e0Jxg2AHeQSDGNnV/item:u9RrkCMaGsBfa06j",
@@ -186,6 +629,117 @@
         {
           "formula": "1d8+2",
           "type": "piercing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:ej7H1ft2CNCIsTMg",
+      "weaponId": "gGcr31opjAbOIeBD",
+      "abilityId": "pathfinder-monster-core-2:ej7H1ft2CNCIsTMg/item:780Eb8jLveiEyYeZ",
+      "effect": "grab",
+      "level": 9,
+      "name": "Talon",
+      "reachFt": 5,
+      "attackBonus": 21,
+      "damageDice": 2,
+      "damageDie": 8,
+      "damageBonus": 9,
+      "damageType": "bludgeoning",
+      "formula": "2d8+9",
+      "traits": [
+        "agile",
+        "finesse",
+        "holy",
+        "magical"
+      ],
+      "packets": [
+        {
+          "formula": "2d8+9",
+          "type": "bludgeoning"
+        },
+        {
+          "formula": "1d6",
+          "type": "fire"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:eLoVtQhKwPBUDSRr",
+      "weaponId": "2xqc5getycsdpc49",
+      "abilityId": "pathfinder-monster-core-2:eLoVtQhKwPBUDSRr/item:qBPI08yRG8BKlEC1",
+      "effect": "grab",
+      "level": 13,
+      "name": "Talon",
+      "reachFt": 10,
+      "attackBonus": 27,
+      "damageDice": 3,
+      "damageDie": 10,
+      "damageBonus": 11,
+      "damageType": "bludgeoning",
+      "formula": "3d10+11",
+      "traits": [
+        "magical",
+        "reach-10",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "3d10+11",
+          "type": "bludgeoning"
+        },
+        {
+          "formula": "1d10",
+          "type": "cold"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:Eqyg78faM4mqIoh5",
+      "weaponId": "em4Z7b2bA1qNIlyg",
+      "abilityId": "pathfinder-monster-core-2:Eqyg78faM4mqIoh5/item:QDKEUlY42aHm45oX",
+      "effect": "grab",
+      "level": 8,
+      "name": "Pincer",
+      "reachFt": 5,
+      "attackBonus": 20,
+      "damageDice": 2,
+      "damageDie": 8,
+      "damageBonus": 9,
+      "damageType": "bludgeoning",
+      "formula": "2d8 + 9",
+      "traits": [
+        "agile",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d8 + 9",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:FxGtlYqs1bRrpAuZ",
+      "weaponId": "midetyUsZtYmH55l",
+      "abilityId": "pathfinder-monster-core-2:FxGtlYqs1bRrpAuZ/item:6duS0RU5QhweAerp",
+      "effect": "grab",
+      "level": 7,
+      "name": "Jaws",
+      "reachFt": 5,
+      "attackBonus": 19,
+      "damageDice": 2,
+      "damageDie": 8,
+      "damageBonus": 5,
+      "damageType": "slashing",
+      "formula": "2d8+5",
+      "traits": [
+        "agile",
+        "finesse"
+      ],
+      "packets": [
+        {
+          "formula": "2d8+5",
+          "type": "slashing"
         }
       ]
     },
@@ -216,6 +770,32 @@
       ]
     },
     {
+      "parentId": "pathfinder-monster-core-2:G0BuqHfjITO4ZLi3",
+      "weaponId": "oTrOmw914xPkqVd5",
+      "abilityId": "pathfinder-monster-core-2:G0BuqHfjITO4ZLi3/item:cSjAmejzsOjgyVSy",
+      "effect": "improved-grab",
+      "level": 15,
+      "name": "Fist",
+      "reachFt": 30,
+      "attackBonus": 32,
+      "damageDice": 3,
+      "damageDie": 12,
+      "damageBonus": 17,
+      "damageType": "bludgeoning",
+      "formula": "3d12+17",
+      "traits": [
+        "magical",
+        "reach-30",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "3d12+17",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
       "parentId": "pathfinder-monster-core-2:g6sgRVXnvpjkl2KV",
       "weaponId": "XqjbxnxA89sOEKAK",
       "abilityId": "pathfinder-monster-core-2:g6sgRVXnvpjkl2KV/item:SCdOmfDx0YWFglrg",
@@ -237,6 +817,35 @@
         {
           "formula": "2d6+7",
           "type": "slashing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:GiQhtWnKBE90D3Lr",
+      "weaponId": "3EgOfpVMvkRw8uPJ",
+      "abilityId": "pathfinder-monster-core-2:GiQhtWnKBE90D3Lr/item:f2Ft08Dt6omt5lHl",
+      "effect": "grab",
+      "level": 10,
+      "name": "Tail",
+      "reachFt": 15,
+      "attackBonus": 23,
+      "damageDice": 2,
+      "damageDie": 10,
+      "damageBonus": 11,
+      "damageType": "bludgeoning",
+      "formula": "2d10+11",
+      "traits": [
+        "magical",
+        "reach-15"
+      ],
+      "packets": [
+        {
+          "formula": "2d10+11",
+          "type": "bludgeoning"
+        },
+        {
+          "formula": "1d6",
+          "type": "spirit"
         }
       ]
     },
@@ -316,6 +925,105 @@
       ]
     },
     {
+      "parentId": "pathfinder-monster-core-2:H9P2QB311Qi5IwUo",
+      "weaponId": "VjdE8difbmDAhk1V",
+      "abilityId": "pathfinder-monster-core-2:H9P2QB311Qi5IwUo/item:LcoYBqz5q98tSmXX",
+      "effect": "grab",
+      "level": 9,
+      "name": "Tail",
+      "reachFt": 20,
+      "attackBonus": 21,
+      "damageDice": 2,
+      "damageDie": 6,
+      "damageBonus": 9,
+      "damageType": "bludgeoning",
+      "formula": "2d6+9",
+      "traits": [
+        "reach-20",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d6+9",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:Hk2cd4HlPbhBJKfx",
+      "weaponId": "SnCGhLws82aS8xpS",
+      "abilityId": "pathfinder-monster-core-2:Hk2cd4HlPbhBJKfx/item:5Jg7JbtLR6ciGJiV",
+      "effect": "improved-grab",
+      "level": 20,
+      "name": "Jaws",
+      "reachFt": 20,
+      "attackBonus": 38,
+      "damageDice": 4,
+      "damageDie": 12,
+      "damageBonus": 18,
+      "damageType": "piercing",
+      "formula": "4d12+18",
+      "traits": [
+        "reach-20",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "4d12+18",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:jaKVhw83CPKpW9UJ",
+      "weaponId": "zc0tBM6QCWY3pRQR",
+      "abilityId": "pathfinder-monster-core-2:jaKVhw83CPKpW9UJ/item:2eGZyPN3h4NLfOt9",
+      "effect": "grab",
+      "level": 13,
+      "name": "Arm",
+      "reachFt": 15,
+      "attackBonus": 27,
+      "damageDice": 3,
+      "damageDie": 12,
+      "damageBonus": 11,
+      "damageType": "bludgeoning",
+      "formula": "3d12+11",
+      "traits": [
+        "magical",
+        "reach-15"
+      ],
+      "packets": [
+        {
+          "formula": "3d12+11",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:Jbc4BC6wv9GLtoY7",
+      "weaponId": "ZA6toQUxKHNb7KUe",
+      "abilityId": "pathfinder-monster-core-2:Jbc4BC6wv9GLtoY7/item:BvQtUPBbiDkmt2x6",
+      "effect": "grab",
+      "level": 8,
+      "name": "Claw",
+      "reachFt": 5,
+      "attackBonus": 18,
+      "damageDice": 2,
+      "damageDie": 8,
+      "damageBonus": 7,
+      "damageType": "slashing",
+      "formula": "2d8+7",
+      "traits": [
+        "agile"
+      ],
+      "packets": [
+        {
+          "formula": "2d8+7",
+          "type": "slashing"
+        }
+      ]
+    },
+    {
       "parentId": "pathfinder-monster-core-2:jiLbjz3kic9Uv5b6",
       "weaponId": "kTrRas6S4Cz4lOHk",
       "abilityId": "pathfinder-monster-core-2:jiLbjz3kic9Uv5b6/item:pfkLQui9NXRuZJMz",
@@ -356,6 +1064,110 @@
         {
           "formula": "1d4+6",
           "type": "piercing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:JumkQRD1Cn4TF5XS",
+      "weaponId": "H4RCjUxcrSPzVSH5",
+      "abilityId": "pathfinder-monster-core-2:JumkQRD1Cn4TF5XS/item:2paQ4DT3n66jg3hp",
+      "effect": "grab",
+      "level": 7,
+      "name": "Tail",
+      "reachFt": 15,
+      "attackBonus": 18,
+      "damageDice": 2,
+      "damageDie": 8,
+      "damageBonus": 8,
+      "damageType": "bludgeoning",
+      "formula": "2d8+8",
+      "traits": [
+        "magical",
+        "reach-15"
+      ],
+      "packets": [
+        {
+          "formula": "2d8+8",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:jYkywyKGULplBGla",
+      "weaponId": "wyJW030tjlMqlOFy",
+      "abilityId": "pathfinder-monster-core-2:jYkywyKGULplBGla/item:9TJ7aB0wkzOsVuoX",
+      "effect": "grab",
+      "level": 20,
+      "name": "Claw",
+      "reachFt": 15,
+      "attackBonus": 38,
+      "damageDice": 4,
+      "damageDie": 6,
+      "damageBonus": 15,
+      "damageType": "slashing",
+      "formula": "4d6+15",
+      "traits": [
+        "agile",
+        "magical",
+        "reach-15"
+      ],
+      "packets": [
+        {
+          "formula": "4d6+15",
+          "type": "slashing"
+        },
+        {
+          "formula": "2d8",
+          "type": "spirit"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:K8oGb2B4KCgXGN9W",
+      "weaponId": "bdjkq6x6bzqxv8rz",
+      "abilityId": "pathfinder-monster-core-2:K8oGb2B4KCgXGN9W/item:ffbObMy3QNME9DgZ",
+      "effect": "grab",
+      "level": 12,
+      "name": "Jaws",
+      "reachFt": 5,
+      "attackBonus": 26,
+      "damageDice": 3,
+      "damageDie": 10,
+      "damageBonus": 14,
+      "damageType": "piercing",
+      "formula": "3d10+14",
+      "traits": [
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "3d10+14",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:KerIcyz9XOTkZUdF",
+      "weaponId": "hwPFfLY2WEiEx7HG",
+      "abilityId": "pathfinder-monster-core-2:KerIcyz9XOTkZUdF/item:DmCWtqxbwFUBkavN",
+      "effect": "grab",
+      "level": 12,
+      "name": "Pincer",
+      "reachFt": 5,
+      "attackBonus": 24,
+      "damageDice": 3,
+      "damageDie": 8,
+      "damageBonus": 12,
+      "damageType": "bludgeoning",
+      "formula": "3d8 + 12",
+      "traits": [
+        "agile",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "3d8 + 12",
+          "type": "bludgeoning"
         }
       ]
     },
@@ -433,6 +1245,120 @@
       ]
     },
     {
+      "parentId": "pathfinder-monster-core-2:Loyg6crVl1LcdZ6c",
+      "weaponId": "es9ibq62fqcl30pn",
+      "abilityId": "pathfinder-monster-core-2:Loyg6crVl1LcdZ6c/item:DyODtsSqvxOCAjTD",
+      "effect": "improved-grab",
+      "level": 18,
+      "name": "Jaws",
+      "reachFt": 15,
+      "attackBonus": 36,
+      "damageDice": 3,
+      "damageDie": 10,
+      "damageBonus": 14,
+      "damageType": "slashing",
+      "formula": "3d10+14",
+      "traits": [
+        "magical",
+        "reach-15",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "3d10+14",
+          "type": "slashing"
+        },
+        {
+          "formula": "2d10",
+          "type": "cold"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:LwpPOXWeDY2KkL9l",
+      "weaponId": "H7is94BX3CDB78hl",
+      "abilityId": "pathfinder-monster-core-2:LwpPOXWeDY2KkL9l/item:ztFSGslDa3U5UhaP",
+      "effect": "improved-grab",
+      "level": 14,
+      "name": "Fist",
+      "reachFt": 5,
+      "attackBonus": 30,
+      "damageDice": 3,
+      "damageDie": 8,
+      "damageBonus": 16,
+      "damageType": "bludgeoning",
+      "formula": "3d8+16",
+      "traits": [
+        "agile",
+        "magical",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "3d8+16",
+          "type": "bludgeoning"
+        },
+        {
+          "formula": "2d6",
+          "type": "fire"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:MAxlGSzjsTYi1w6c",
+      "weaponId": "hMWnwuCVQ6Qj6bhk",
+      "abilityId": "pathfinder-monster-core-2:MAxlGSzjsTYi1w6c/item:MTpQfYdQFgFoRg4j",
+      "effect": "improved-grab",
+      "level": 7,
+      "name": "Vine",
+      "reachFt": 20,
+      "attackBonus": 17,
+      "damageDice": 2,
+      "damageDie": 8,
+      "damageBonus": 10,
+      "damageType": "bludgeoning",
+      "formula": "2d8+10",
+      "traits": [
+        "reach-20"
+      ],
+      "packets": [
+        {
+          "formula": "2d8+10",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:maz62hCQDR9ZktsA",
+      "weaponId": "wyJW030tjlMqlOFy",
+      "abilityId": "pathfinder-monster-core-2:maz62hCQDR9ZktsA/item:RNqriXQSfwsYWhjE",
+      "effect": "grab",
+      "level": 15,
+      "name": "Claw",
+      "reachFt": 10,
+      "attackBonus": 30,
+      "damageDice": 3,
+      "damageDie": 6,
+      "damageBonus": 12,
+      "damageType": "slashing",
+      "formula": "3d6+12",
+      "traits": [
+        "agile",
+        "magical",
+        "reach-10"
+      ],
+      "packets": [
+        {
+          "formula": "3d6+12",
+          "type": "slashing"
+        },
+        {
+          "formula": "2d8",
+          "type": "spirit"
+        }
+      ]
+    },
+    {
       "parentId": "pathfinder-monster-core-2:Mlgww6QXZoJt4WLF",
       "weaponId": "ndRM64QwZv1tTxhi",
       "abilityId": "pathfinder-monster-core-2:Mlgww6QXZoJt4WLF/item:HFfPbYCGFIPpR0FF",
@@ -481,6 +1407,88 @@
       ]
     },
     {
+      "parentId": "pathfinder-monster-core-2:n2zUhVaFXuOJE8a1",
+      "weaponId": "PgZtqgPtRR9DRaGz",
+      "abilityId": "pathfinder-monster-core-2:n2zUhVaFXuOJE8a1/item:ZATwHrEH0dFylWzW",
+      "effect": "improved-grab",
+      "level": 20,
+      "name": "Vine",
+      "reachFt": 20,
+      "attackBonus": 36,
+      "damageDice": 4,
+      "damageDie": 12,
+      "damageBonus": 16,
+      "damageType": "bludgeoning",
+      "formula": "4d12+16",
+      "traits": [
+        "holy",
+        "magical",
+        "reach-20"
+      ],
+      "packets": [
+        {
+          "formula": "4d12+16",
+          "type": "bludgeoning"
+        },
+        {
+          "formula": "1d6",
+          "type": "spirit"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:n40ubwOuMGF7HHZ6",
+      "weaponId": "bMI6hrjVEXpgS37k",
+      "abilityId": "pathfinder-monster-core-2:n40ubwOuMGF7HHZ6/item:wF4nBODngIaQgwK2",
+      "effect": "grab",
+      "level": 11,
+      "name": "Claw",
+      "reachFt": 5,
+      "attackBonus": 24,
+      "damageDice": 2,
+      "damageDie": 8,
+      "damageBonus": 13,
+      "damageType": "slashing",
+      "formula": "2d8+13",
+      "traits": [
+        "agile",
+        "magical",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d8+13",
+          "type": "slashing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:n40ubwOuMGF7HHZ6",
+      "weaponId": "kF2ixmWSOxaKrnfA",
+      "abilityId": "pathfinder-monster-core-2:n40ubwOuMGF7HHZ6/item:wF4nBODngIaQgwK2",
+      "effect": "grab",
+      "level": 11,
+      "name": "Jaws",
+      "reachFt": 5,
+      "attackBonus": 24,
+      "damageDice": 3,
+      "damageDie": 8,
+      "damageBonus": 13,
+      "damageType": "piercing",
+      "formula": "3d8+13",
+      "traits": [
+        "deadly-d10",
+        "magical",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "3d8+13",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
       "parentId": "pathfinder-monster-core-2:NQlPvg8SaIb9jzDl",
       "weaponId": "uLYceyp9oj2Oxkyi",
       "abilityId": "pathfinder-monster-core-2:NQlPvg8SaIb9jzDl/item:5NzcFmTNNB6Phd7U",
@@ -502,6 +1510,60 @@
         {
           "formula": "1d4+4",
           "type": "slashing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:P3jFBFnHhjl6VsLd",
+      "weaponId": "bJUdfd279JTmWONI",
+      "abilityId": "pathfinder-monster-core-2:P3jFBFnHhjl6VsLd/item:M0viSizE9l7Obc4F",
+      "effect": "improved-grab",
+      "level": 9,
+      "name": "Door",
+      "reachFt": 5,
+      "attackBonus": 21,
+      "damageDice": 2,
+      "damageDie": 12,
+      "damageBonus": 9,
+      "damageType": "bludgeoning",
+      "formula": "2d12+9",
+      "traits": [
+        "magical"
+      ],
+      "packets": [
+        {
+          "formula": "2d12+9",
+          "type": "bludgeoning"
+        },
+        {
+          "formula": "1d8",
+          "type": "fire"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:p4GHJGguGRp5ucHV",
+      "weaponId": "yrfY15KIhcsy07PS",
+      "abilityId": "pathfinder-monster-core-2:p4GHJGguGRp5ucHV/item:COj5z6LGtivQPuf0",
+      "effect": "grab",
+      "level": 18,
+      "name": "Pseudopod",
+      "reachFt": 30,
+      "attackBonus": 35,
+      "damageDice": 4,
+      "damageDie": 10,
+      "damageBonus": 18,
+      "damageType": "bludgeoning",
+      "formula": "4d10+18",
+      "traits": [
+        "magical",
+        "reach-30",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "4d10+18",
+          "type": "bludgeoning"
         }
       ]
     },
@@ -530,6 +1592,189 @@
       ]
     },
     {
+      "parentId": "pathfinder-monster-core-2:rEjKVZqLfEC5jdVV",
+      "weaponId": "BI9mKPgv9ilkdvUO",
+      "abilityId": "pathfinder-monster-core-2:rEjKVZqLfEC5jdVV/item:BSzr4rphHmmWUDrG",
+      "effect": "grab",
+      "level": 13,
+      "name": "Vine",
+      "reachFt": 15,
+      "attackBonus": 25,
+      "damageDice": 3,
+      "damageDie": 10,
+      "damageBonus": 11,
+      "damageType": "bludgeoning",
+      "formula": "3d10+11",
+      "traits": [
+        "agile",
+        "reach-15"
+      ],
+      "packets": [
+        {
+          "formula": "3d10+11",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:RfpphckQI1o3qOWO",
+      "weaponId": "QsZKvcpiYvsyyRtx",
+      "abilityId": "pathfinder-monster-core-2:RfpphckQI1o3qOWO/item:k5NKJYt3S8jTjjVn",
+      "effect": "knockdown",
+      "level": 7,
+      "name": "Tail",
+      "reachFt": 15,
+      "attackBonus": 18,
+      "damageDice": 2,
+      "damageDie": 6,
+      "damageBonus": 9,
+      "damageType": "bludgeoning",
+      "formula": "2d6+9",
+      "traits": [
+        "reach-15"
+      ],
+      "packets": [
+        {
+          "formula": "2d6+9",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:s6A2tdZ3r3uOLca1",
+      "weaponId": "xVneolKzqFvV56qV",
+      "abilityId": "pathfinder-monster-core-2:s6A2tdZ3r3uOLca1/item:dHzINa6LrhG2bvvz",
+      "effect": "improved-grab",
+      "level": 8,
+      "name": "Jaws",
+      "reachFt": 5,
+      "attackBonus": 20,
+      "damageDice": 2,
+      "damageDie": 12,
+      "damageBonus": 10,
+      "damageType": "piercing",
+      "formula": "2d12+10",
+      "traits": [
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d12+10",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:SCIrzTfzJ9tCSLqL",
+      "weaponId": "wyJW030tjlMqlOFy",
+      "abilityId": "pathfinder-monster-core-2:SCIrzTfzJ9tCSLqL/item:XmfhMGtLldAoQi0R",
+      "effect": "grab",
+      "level": 11,
+      "name": "Claw",
+      "reachFt": 5,
+      "attackBonus": 24,
+      "damageDice": 2,
+      "damageDie": 8,
+      "damageBonus": 10,
+      "damageType": "slashing",
+      "formula": "2d8+10",
+      "traits": [
+        "agile",
+        "magical"
+      ],
+      "packets": [
+        {
+          "formula": "2d8+10",
+          "type": "slashing"
+        },
+        {
+          "formula": "1d8",
+          "type": "spirit"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:SpvzECYhPp7rKLA1",
+      "weaponId": "H2G6L0SJ45uHxDiE",
+      "abilityId": "pathfinder-monster-core-2:SpvzECYhPp7rKLA1/item:hm9cwFGQg7ijesf6",
+      "effect": "grab",
+      "level": 9,
+      "name": "Jaws",
+      "reachFt": 20,
+      "attackBonus": 20,
+      "damageDice": 2,
+      "damageDie": 12,
+      "damageBonus": 9,
+      "damageType": "piercing",
+      "formula": "2d12+9",
+      "traits": [
+        "deadly-d12",
+        "reach-20",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d12+9",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:sz52sgsgCjOROtST",
+      "weaponId": "7lt4725ubnitaecg",
+      "abilityId": "pathfinder-monster-core-2:sz52sgsgCjOROtST/item:tLqZsl7HmPDlI9X7",
+      "effect": "improved-grab",
+      "level": 20,
+      "name": "Jaws",
+      "reachFt": 15,
+      "attackBonus": 39,
+      "damageDice": 3,
+      "damageDie": 10,
+      "damageBonus": 19,
+      "damageType": "piercing",
+      "formula": "3d10+19",
+      "traits": [
+        "magical",
+        "reach-15",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "3d10+19",
+          "type": "piercing"
+        },
+        {
+          "formula": "2d10",
+          "type": "cold"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:TbkQnciNLvcWCrxo",
+      "weaponId": "9bcCo1mQae8WAr6u",
+      "abilityId": "pathfinder-monster-core-2:TbkQnciNLvcWCrxo/item:2PS4rb2U1m5GYgMq",
+      "effect": "improved-grab",
+      "level": 20,
+      "name": "Tail",
+      "reachFt": 10,
+      "attackBonus": 38,
+      "damageDice": 4,
+      "damageDie": 12,
+      "damageBonus": 19,
+      "damageType": "bludgeoning",
+      "formula": "4d12+19",
+      "traits": [
+        "magical",
+        "reach-10"
+      ],
+      "packets": [
+        {
+          "formula": "4d12+19",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
       "parentId": "pathfinder-monster-core-2:TExLkHMs37EL7uzZ",
       "weaponId": "jXXj12Ms7rwachuJ",
       "abilityId": "pathfinder-monster-core-2:TExLkHMs37EL7uzZ/item:5MIpX0Dt4J9zlafV",
@@ -549,6 +1794,84 @@
       "packets": [
         {
           "formula": "1d4+4",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:tHXV7mD747K60656",
+      "weaponId": "645l5baWgTH6yDhk",
+      "abilityId": "pathfinder-monster-core-2:tHXV7mD747K60656/item:qB08JgkOjJGoAAYD",
+      "effect": "improved-grab",
+      "level": 12,
+      "name": "Tresses",
+      "reachFt": 15,
+      "attackBonus": 24,
+      "damageDice": 3,
+      "damageDie": 8,
+      "damageBonus": 10,
+      "damageType": "bludgeoning",
+      "formula": "3d8+10",
+      "traits": [
+        "agile",
+        "finesse",
+        "reach-15"
+      ],
+      "packets": [
+        {
+          "formula": "3d8+10",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:TQtISRsI3FI2ddBR",
+      "weaponId": "jMQ5yo71IDbzIoiV",
+      "abilityId": "pathfinder-monster-core-2:TQtISRsI3FI2ddBR/item:Nsg6uGhyqZDR05q6",
+      "effect": "improved-grab",
+      "level": 10,
+      "name": "Jaws",
+      "reachFt": 10,
+      "attackBonus": 23,
+      "damageDice": 2,
+      "damageDie": 12,
+      "damageBonus": 13,
+      "damageType": "piercing",
+      "formula": "2d12+13",
+      "traits": [
+        "reach-10",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d12+13",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:U93WglNpPjOYk23q",
+      "weaponId": "xO2VFEErrcyQWzUX",
+      "abilityId": "pathfinder-monster-core-2:U93WglNpPjOYk23q/item:nbLFbPVHbIJ9JWRc",
+      "effect": "improved-grab",
+      "level": 11,
+      "name": "Fist",
+      "reachFt": 5,
+      "attackBonus": 23,
+      "damageDice": 2,
+      "damageDie": 6,
+      "damageBonus": 9,
+      "damageType": "bludgeoning",
+      "formula": "2d6+9",
+      "traits": [
+        "agile",
+        "finesse",
+        "holy",
+        "magical"
+      ],
+      "packets": [
+        {
+          "formula": "2d6+9",
           "type": "bludgeoning"
         }
       ]
@@ -681,6 +2004,195 @@
       ]
     },
     {
+      "parentId": "pathfinder-monster-core-2:XjDWSgWiplmByK3r",
+      "weaponId": "wyJW030tjlMqlOFy",
+      "abilityId": "pathfinder-monster-core-2:XjDWSgWiplmByK3r/item:kg9gkNmFCXXyWBwQ",
+      "effect": "grab",
+      "level": 15,
+      "name": "Claw",
+      "reachFt": 10,
+      "attackBonus": 30,
+      "damageDice": 3,
+      "damageDie": 6,
+      "damageBonus": 12,
+      "damageType": "slashing",
+      "formula": "3d6+12",
+      "traits": [
+        "agile",
+        "magical",
+        "reach-10"
+      ],
+      "packets": [
+        {
+          "formula": "3d6+12",
+          "type": "slashing"
+        },
+        {
+          "formula": "2d8",
+          "type": "spirit"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:XJeAmfO0gB6JYALJ",
+      "weaponId": "qCRYzxalKMvt2eOZ",
+      "abilityId": "pathfinder-monster-core-2:XJeAmfO0gB6JYALJ/item:8hjCGh5i9waauxmo",
+      "effect": "grab",
+      "level": 8,
+      "name": "Claw",
+      "reachFt": 10,
+      "attackBonus": 20,
+      "damageDice": 2,
+      "damageDie": 8,
+      "damageBonus": 9,
+      "damageType": "slashing",
+      "formula": "2d8+9",
+      "traits": [
+        "agile",
+        "reach-10",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d8+9",
+          "type": "slashing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:XyEQrWOQU59qCwRo",
+      "weaponId": "udZ4cNvBa9IlGxuc",
+      "abilityId": "pathfinder-monster-core-2:XyEQrWOQU59qCwRo/item:GLjZnBSztBRyDaHo",
+      "effect": "grab",
+      "level": 3,
+      "name": "Tail",
+      "reachFt": 5,
+      "attackBonus": 12,
+      "damageDice": 2,
+      "damageDie": 6,
+      "damageBonus": 3,
+      "damageType": "bludgeoning",
+      "formula": "2d6+3",
+      "traits": [
+        "finesse",
+        "magical"
+      ],
+      "packets": [
+        {
+          "formula": "2d6+3",
+          "type": "bludgeoning"
+        },
+        {
+          "formula": "1d4",
+          "type": "spirit"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:yRZhGvSBQSShp9HF",
+      "weaponId": "WtCnY7UFjuIpHAqq",
+      "abilityId": "pathfinder-monster-core-2:yRZhGvSBQSShp9HF/item:C8fyP1hihBwXtGf2",
+      "effect": "improved-grab",
+      "level": 24,
+      "name": "Claw",
+      "reachFt": 15,
+      "attackBonus": 44,
+      "damageDice": 4,
+      "damageDie": 8,
+      "damageBonus": 27,
+      "damageType": "slashing",
+      "formula": "4d8+27",
+      "traits": [
+        "agile",
+        "finesse",
+        "reach-15"
+      ],
+      "packets": [
+        {
+          "formula": "4d8+27",
+          "type": "slashing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:yUzeqpglgpcn34Yc",
+      "weaponId": "3AK8xWwQNAfn8GZR",
+      "abilityId": "pathfinder-monster-core-2:yUzeqpglgpcn34Yc/item:HDyQbtYQNxLarefS",
+      "effect": "grab",
+      "level": 7,
+      "name": "Mouth",
+      "reachFt": 10,
+      "attackBonus": 18,
+      "damageDice": 2,
+      "damageDie": 10,
+      "damageBonus": 11,
+      "damageType": "piercing",
+      "formula": "2d10+11",
+      "traits": [
+        "reach-10"
+      ],
+      "packets": [
+        {
+          "formula": "2d10+11",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:yUzeqpglgpcn34Yc",
+      "weaponId": "UhnqMxX22JlPHncP",
+      "abilityId": "pathfinder-monster-core-2:yUzeqpglgpcn34Yc/item:HDyQbtYQNxLarefS",
+      "effect": "grab",
+      "level": 7,
+      "name": "Vine",
+      "reachFt": 15,
+      "attackBonus": 18,
+      "damageDice": 2,
+      "damageDie": 6,
+      "damageBonus": 11,
+      "damageType": "bludgeoning",
+      "formula": "2d6+11",
+      "traits": [
+        "agile",
+        "reach-15"
+      ],
+      "packets": [
+        {
+          "formula": "2d6+11",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:z0X1HFrLzAUMxtMT",
+      "weaponId": "wyJW030tjlMqlOFy",
+      "abilityId": "pathfinder-monster-core-2:z0X1HFrLzAUMxtMT/item:vmF6pw78GCCfMWfS",
+      "effect": "grab",
+      "level": 11,
+      "name": "Claw",
+      "reachFt": 5,
+      "attackBonus": 24,
+      "damageDice": 2,
+      "damageDie": 8,
+      "damageBonus": 10,
+      "damageType": "slashing",
+      "formula": "2d8+10",
+      "traits": [
+        "agile",
+        "magical"
+      ],
+      "packets": [
+        {
+          "formula": "2d8+10",
+          "type": "slashing"
+        },
+        {
+          "formula": "1d8",
+          "type": "spirit"
+        }
+      ]
+    },
+    {
       "parentId": "pathfinder-monster-core-2:z2qSD3VrlRsXGHT5",
       "weaponId": "tC5SlnihlaxwiNPE",
       "abilityId": "pathfinder-monster-core-2:z2qSD3VrlRsXGHT5/item:z8BBIDN9nKLoG4FV",
@@ -700,6 +2212,56 @@
       "packets": [
         {
           "formula": "2d8+6",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:ZCoLuOCfhO3DAeSv",
+      "weaponId": "ypiI3yV1r7NpukQ8",
+      "abilityId": "pathfinder-monster-core-2:ZCoLuOCfhO3DAeSv/item:n2dq5FenaKQiYinW",
+      "effect": "improved-grab",
+      "level": 13,
+      "name": "Tentacle",
+      "reachFt": 20,
+      "attackBonus": 27,
+      "damageDice": 3,
+      "damageDie": 8,
+      "damageBonus": 16,
+      "damageType": "bludgeoning",
+      "formula": "3d8+16",
+      "traits": [
+        "agile",
+        "magical",
+        "reach-20"
+      ],
+      "packets": [
+        {
+          "formula": "3d8+16",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:ZdQfNuQQjytFzuyd",
+      "weaponId": "ThxPmnrVtmNhwvZC",
+      "abilityId": "pathfinder-monster-core-2:ZdQfNuQQjytFzuyd/item:7IAQQwEmCY5d3iRO",
+      "effect": "grab",
+      "level": 10,
+      "name": "Jaws",
+      "reachFt": 15,
+      "attackBonus": 24,
+      "damageDice": 2,
+      "damageDie": 10,
+      "damageBonus": 11,
+      "damageType": "piercing",
+      "formula": "2d10+11",
+      "traits": [
+        "reach-15"
+      ],
+      "packets": [
+        {
+          "formula": "2d10+11",
           "type": "piercing"
         }
       ]
@@ -726,6 +2288,32 @@
         {
           "formula": "2d4+8",
           "type": "slashing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:0H54u83vZ1w3xHcD",
+      "weaponId": "xkve6W8Rg8tqIPX0",
+      "abilityId": "pathfinder-monster-core:0H54u83vZ1w3xHcD/item:5pZXZ7pLE1RdGKX5",
+      "effect": "improved-grab",
+      "level": 21,
+      "name": "Tail",
+      "reachFt": 30,
+      "attackBonus": 40,
+      "damageDice": 4,
+      "damageDie": 6,
+      "damageBonus": 19,
+      "damageType": "bludgeoning",
+      "formula": "4d6+19",
+      "traits": [
+        "agile",
+        "magical",
+        "reach-30"
+      ],
+      "packets": [
+        {
+          "formula": "4d6+19",
+          "type": "bludgeoning"
         }
       ]
     },
@@ -800,6 +2388,32 @@
         {
           "formula": "1d10+4",
           "type": "piercing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:3vkQLclK0z4LhAh7",
+      "weaponId": "GGJBUd4JmwxnZtYj",
+      "abilityId": "pathfinder-monster-core:3vkQLclK0z4LhAh7/item:5THRshFo5sJLDIle",
+      "effect": "improved-grab",
+      "level": 16,
+      "name": "Pincer",
+      "reachFt": 20,
+      "attackBonus": 33,
+      "damageDice": 3,
+      "damageDie": 8,
+      "damageBonus": 17,
+      "damageType": "bludgeoning",
+      "formula": "3d8+17",
+      "traits": [
+        "magical",
+        "reach-20",
+        "unholy"
+      ],
+      "packets": [
+        {
+          "formula": "3d8+17",
+          "type": "bludgeoning"
         }
       ]
     },
@@ -948,6 +2562,79 @@
       ]
     },
     {
+      "parentId": "pathfinder-monster-core:9qlccWxGFcQmgL3h",
+      "weaponId": "jpFL72w3BboR07Yv",
+      "abilityId": "pathfinder-monster-core:9qlccWxGFcQmgL3h/item:6CyMoYmnHC2gmehW",
+      "effect": "grab",
+      "level": 9,
+      "name": "Tendrils",
+      "reachFt": 15,
+      "attackBonus": 21,
+      "damageDice": 2,
+      "damageDie": 12,
+      "damageBonus": 10,
+      "damageType": "bludgeoning",
+      "formula": "2d12+10",
+      "traits": [
+        "reach-15"
+      ],
+      "packets": [
+        {
+          "formula": "2d12+10",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:9rXYGu7D3umIW1sv",
+      "weaponId": "EaebstxdYxHFj1bR",
+      "abilityId": "pathfinder-monster-core:9rXYGu7D3umIW1sv/item:E3WrwhsH06axDfAu",
+      "effect": "improved-grab",
+      "level": 9,
+      "name": "Jaws",
+      "reachFt": 10,
+      "attackBonus": 22,
+      "damageDice": 2,
+      "damageDie": 12,
+      "damageBonus": 10,
+      "damageType": "piercing",
+      "formula": "2d12+10",
+      "traits": [
+        "reach-10",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d12+10",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:a4LgD3NrgkiINvru",
+      "weaponId": "0QQqIESJlQrO4KUL",
+      "abilityId": "pathfinder-monster-core:a4LgD3NrgkiINvru/item:L9mTxpzjmfkBOHto",
+      "effect": "grab",
+      "level": 7,
+      "name": "Talon",
+      "reachFt": 5,
+      "attackBonus": 17,
+      "damageDice": 2,
+      "damageDie": 8,
+      "damageBonus": 10,
+      "damageType": "piercing",
+      "formula": "2d8+10",
+      "traits": [
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d8+10",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
       "parentId": "pathfinder-monster-core:AZIG0COCaDBronJa",
       "weaponId": "woTn67ogkZRQUfvH",
       "abilityId": "pathfinder-monster-core:AZIG0COCaDBronJa/item:FSk7wzzH1ToTF3ie",
@@ -969,6 +2656,137 @@
         {
           "formula": "2d8+6",
           "type": "slashing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:Bgfu9IQfK1DyaXmt",
+      "weaponId": "2p6i5BA3VT0Awpw6",
+      "abilityId": "pathfinder-monster-core:Bgfu9IQfK1DyaXmt/item:l6aNI0UsY2Dhl3kx",
+      "effect": "grab",
+      "level": 13,
+      "name": "Jaws",
+      "reachFt": 15,
+      "attackBonus": 27,
+      "damageDice": 3,
+      "damageDie": 12,
+      "damageBonus": 14,
+      "damageType": "piercing",
+      "formula": "3d12+14",
+      "traits": [
+        "magical",
+        "reach-15",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "3d12+14",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:Bgfu9IQfK1DyaXmt",
+      "weaponId": "s64qcOc82MfOM1BV",
+      "abilityId": "pathfinder-monster-core:Bgfu9IQfK1DyaXmt/item:U7XnR0V6Ep934osJ",
+      "effect": "knockdown",
+      "level": 13,
+      "name": "Claw",
+      "reachFt": 10,
+      "attackBonus": 27,
+      "damageDice": 3,
+      "damageDie": 8,
+      "damageBonus": 14,
+      "damageType": "slashing",
+      "formula": "3d8+14",
+      "traits": [
+        "agile",
+        "magical",
+        "reach-10",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "3d8+14",
+          "type": "slashing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:bgKwwvO0uDGD7XsG",
+      "weaponId": "D0Bef8hMS0mQSDNY",
+      "abilityId": "pathfinder-monster-core:bgKwwvO0uDGD7XsG/item:5UO7IHt7Yn75Z9rL",
+      "effect": "grab",
+      "level": 18,
+      "name": "Tentacle",
+      "reachFt": 60,
+      "attackBonus": 37,
+      "damageDice": 3,
+      "damageDie": 10,
+      "damageBonus": 17,
+      "damageType": "bludgeoning",
+      "formula": "3d10+17",
+      "traits": [
+        "agile",
+        "magical",
+        "reach-60",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "3d10+17",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:bgKwwvO0uDGD7XsG",
+      "weaponId": "FX1GZJoTSgtAlICB",
+      "abilityId": "pathfinder-monster-core:bgKwwvO0uDGD7XsG/item:5UO7IHt7Yn75Z9rL",
+      "effect": "grab",
+      "level": 18,
+      "name": "Arm",
+      "reachFt": 40,
+      "attackBonus": 37,
+      "damageDice": 4,
+      "damageDie": 10,
+      "damageBonus": 17,
+      "damageType": "bludgeoning",
+      "formula": "4d10+17",
+      "traits": [
+        "magical",
+        "reach-40"
+      ],
+      "packets": [
+        {
+          "formula": "4d10+17",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:BlTEvlCUKPOfBYMR",
+      "weaponId": "J3HCGhXaQnSxfglZ",
+      "abilityId": "pathfinder-monster-core:BlTEvlCUKPOfBYMR/item:uT4KswZKvsTixIVs",
+      "effect": "improved-grab",
+      "level": 20,
+      "name": "Tail",
+      "reachFt": 10,
+      "attackBonus": 36,
+      "damageDice": 4,
+      "damageDie": 10,
+      "damageBonus": 17,
+      "damageType": "bludgeoning",
+      "formula": "4d10+17",
+      "traits": [
+        "magical",
+        "reach-10",
+        "unholy"
+      ],
+      "packets": [
+        {
+          "formula": "4d10+17",
+          "type": "bludgeoning"
         }
       ]
     },
@@ -1099,6 +2917,58 @@
       ]
     },
     {
+      "parentId": "pathfinder-monster-core:D2Pe38jYbeBxUaxU",
+      "weaponId": "fOaKOMONKFNcP7B5",
+      "abilityId": "pathfinder-monster-core:D2Pe38jYbeBxUaxU/item:tcjS7ZEu6Fppiy3z",
+      "effect": "grab",
+      "level": 10,
+      "name": "Claw",
+      "reachFt": 5,
+      "attackBonus": 23,
+      "damageDice": 2,
+      "damageDie": 10,
+      "damageBonus": 9,
+      "damageType": "slashing",
+      "formula": "2d10+9",
+      "traits": [
+        "agile",
+        "finesse",
+        "magical",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d10+9",
+          "type": "slashing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:dfshMY9yEEXOUoMo",
+      "weaponId": "8JKL1RJJmQI5QjnF",
+      "abilityId": "pathfinder-monster-core:dfshMY9yEEXOUoMo/item:yB58WUUckQC7pMxy",
+      "effect": "grab",
+      "level": 7,
+      "name": "Tentacle",
+      "reachFt": 10,
+      "attackBonus": 16,
+      "damageDice": 2,
+      "damageDie": 12,
+      "damageBonus": 6,
+      "damageType": "bludgeoning",
+      "formula": "2d12+6",
+      "traits": [
+        "reach-10",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d12+6",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
       "parentId": "pathfinder-monster-core:dFzTXkrpoOOdbzuW",
       "weaponId": "fG5TPYbHYwwOdPbD",
       "abilityId": "pathfinder-monster-core:dFzTXkrpoOOdbzuW/item:bQOfAaZEAHrScsHM",
@@ -1198,6 +3068,33 @@
       ]
     },
     {
+      "parentId": "pathfinder-monster-core:hmcXFrf8xwrYQIg6",
+      "weaponId": "HF4Dnnv97ezTQ1sy",
+      "abilityId": "pathfinder-monster-core:hmcXFrf8xwrYQIg6/item:D71sSjwa6Oa7yHvw",
+      "effect": "grab",
+      "level": 7,
+      "name": "Tail",
+      "reachFt": 10,
+      "attackBonus": 17,
+      "damageDice": 2,
+      "damageDie": 6,
+      "damageBonus": 10,
+      "damageType": "bludgeoning",
+      "formula": "2d6+10",
+      "traits": [
+        "agile",
+        "holy",
+        "magical",
+        "reach-10"
+      ],
+      "packets": [
+        {
+          "formula": "2d6+10",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
       "parentId": "pathfinder-monster-core:hybmXlTxljL9L1dW",
       "weaponId": "2p6i5BA3VT0Awpw6",
       "abilityId": "pathfinder-monster-core:hybmXlTxljL9L1dW/item:l6aNI0UsY2Dhl3kx",
@@ -1251,6 +3148,55 @@
       ]
     },
     {
+      "parentId": "pathfinder-monster-core:I00S3LWnDJfCn4zv",
+      "weaponId": "aGg1kw2fRdZFdeew",
+      "abilityId": "pathfinder-monster-core:I00S3LWnDJfCn4zv/item:J2jO45MMtWXrfesA",
+      "effect": "grab",
+      "level": 7,
+      "name": "Stone Fist",
+      "reachFt": 5,
+      "attackBonus": 19,
+      "damageDice": 2,
+      "damageDie": 12,
+      "damageBonus": 6,
+      "damageType": "bludgeoning",
+      "formula": "2d12+6",
+      "traits": [
+        "magical"
+      ],
+      "packets": [
+        {
+          "formula": "2d12+6",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:IGzoFGlVbkit8hnH",
+      "weaponId": "kB3jH0EObomim8bP",
+      "abilityId": "pathfinder-monster-core:IGzoFGlVbkit8hnH/item:reBqKuVcCW8B0Kfe",
+      "effect": "knockdown",
+      "level": 15,
+      "name": "Tail Lash",
+      "reachFt": 30,
+      "attackBonus": 32,
+      "damageDice": 3,
+      "damageDie": 10,
+      "damageBonus": 17,
+      "damageType": "slashing",
+      "formula": "3d10+17",
+      "traits": [
+        "magical",
+        "reach-30"
+      ],
+      "packets": [
+        {
+          "formula": "3d10+17",
+          "type": "slashing"
+        }
+      ]
+    },
+    {
       "parentId": "pathfinder-monster-core:iLkQt8A99nQWUI8k",
       "weaponId": "A97t9GcQF8k7V7By",
       "abilityId": "pathfinder-monster-core:iLkQt8A99nQWUI8k/item:NaSXwkNPzNz5tsgw",
@@ -1273,6 +3219,30 @@
         {
           "formula": "1d6+1",
           "type": "slashing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:Iwk2qT4lVyrvoz3B",
+      "weaponId": "YEfhznRCKL956Fzx",
+      "abilityId": "pathfinder-monster-core:Iwk2qT4lVyrvoz3B/item:zK2aR7Xwx6ctIIxv",
+      "effect": "improved-grab",
+      "level": 12,
+      "name": "Jaws",
+      "reachFt": 5,
+      "attackBonus": 26,
+      "damageDice": 3,
+      "damageDie": 10,
+      "damageBonus": 12,
+      "damageType": "piercing",
+      "formula": "3d10+12",
+      "traits": [
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "3d10+12",
+          "type": "piercing"
         }
       ]
     },
@@ -1301,6 +3271,58 @@
       ]
     },
     {
+      "parentId": "pathfinder-monster-core:JRBUBgJymEeEE4hm",
+      "weaponId": "bpsAcAXXrfV4uyDd",
+      "abilityId": "pathfinder-monster-core:JRBUBgJymEeEE4hm/item:OFEj9wltNrZpJ77C",
+      "effect": "improved-grab",
+      "level": 14,
+      "name": "Tail",
+      "reachFt": 20,
+      "attackBonus": 30,
+      "damageDice": 3,
+      "damageDie": 6,
+      "damageBonus": 14,
+      "damageType": "bludgeoning",
+      "formula": "3d6+14",
+      "traits": [
+        "agile",
+        "magical",
+        "reach-20"
+      ],
+      "packets": [
+        {
+          "formula": "3d6+14",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:k0HUy6WdbZUNfG8X",
+      "weaponId": "ySh7mxtzIvc9onNT",
+      "abilityId": "pathfinder-monster-core:k0HUy6WdbZUNfG8X/item:yKfR5JdxSC3YITNP",
+      "effect": "improved-grab",
+      "level": 20,
+      "name": "Tail",
+      "reachFt": 30,
+      "attackBonus": 38,
+      "damageDice": 4,
+      "damageDie": 6,
+      "damageBonus": 18,
+      "damageType": "bludgeoning",
+      "formula": "4d6+18",
+      "traits": [
+        "agile",
+        "magical",
+        "reach-30"
+      ],
+      "packets": [
+        {
+          "formula": "4d6+18",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
       "parentId": "pathfinder-monster-core:K0mtYv1v0J1utap1",
       "weaponId": "t8m638wy4P8pa4PZ",
       "abilityId": "pathfinder-monster-core:K0mtYv1v0J1utap1/item:hegoW9J1eMFWn0I6",
@@ -1322,6 +3344,59 @@
         {
           "formula": "1d10+5",
           "type": "piercing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:k5p4mRDT26DrDXPA",
+      "weaponId": "IXWkQwpWIcMopGvV",
+      "abilityId": "pathfinder-monster-core:k5p4mRDT26DrDXPA/item:5NPT2o7xLwm4QVG0",
+      "effect": "grab",
+      "level": 8,
+      "name": "Arm",
+      "reachFt": 15,
+      "attackBonus": 20,
+      "damageDice": 2,
+      "damageDie": 8,
+      "damageBonus": 9,
+      "damageType": "bludgeoning",
+      "formula": "2d8+9",
+      "traits": [
+        "agile",
+        "reach-15"
+      ],
+      "packets": [
+        {
+          "formula": "2d8+9",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:ka7bXO7HIfBxk8Gy",
+      "weaponId": "mf1G3pa8hN8LNJ4n",
+      "abilityId": "pathfinder-monster-core:ka7bXO7HIfBxk8Gy/item:3nwKZarzSffmcKzH",
+      "effect": "improved-grab",
+      "level": 10,
+      "name": "Leaf",
+      "reachFt": 15,
+      "attackBonus": 23,
+      "damageDice": 2,
+      "damageDie": 8,
+      "damageBonus": 7,
+      "damageType": "piercing",
+      "formula": "2d8+7",
+      "traits": [
+        "reach-15"
+      ],
+      "packets": [
+        {
+          "formula": "2d8+7",
+          "type": "piercing"
+        },
+        {
+          "formula": "2d6",
+          "type": "acid"
         }
       ]
     },
@@ -1404,6 +3479,65 @@
       ]
     },
     {
+      "parentId": "pathfinder-monster-core:KdW5UeZSqeTZZlo5",
+      "weaponId": "0Y47YuHl29LzryME",
+      "abilityId": "pathfinder-monster-core:KdW5UeZSqeTZZlo5/item:mHMefxDyPXjW4mKt",
+      "effect": "grab",
+      "level": 18,
+      "name": "Trunk",
+      "reachFt": 20,
+      "attackBonus": 35,
+      "damageDice": 5,
+      "damageDie": 10,
+      "damageBonus": 17,
+      "damageType": "bludgeoning",
+      "formula": "5d10+17",
+      "traits": [
+        "magical",
+        "reach-20",
+        "sweep",
+        "trip"
+      ],
+      "packets": [
+        {
+          "formula": "5d10+17",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:mEjCLVRt7iDiNZL6",
+      "weaponId": "0q3s792vZI0wANuc",
+      "abilityId": "pathfinder-monster-core:mEjCLVRt7iDiNZL6/item:1BrHXN7JmOnmyeOk",
+      "effect": "grab",
+      "level": 18,
+      "name": "Tentacle",
+      "reachFt": 10,
+      "attackBonus": 35,
+      "damageDice": 3,
+      "damageDie": 8,
+      "damageBonus": 17,
+      "damageType": "bludgeoning",
+      "formula": "3d8+17",
+      "traits": [
+        "agile",
+        "magical",
+        "reach-10",
+        "unarmed",
+        "unholy"
+      ],
+      "packets": [
+        {
+          "formula": "3d8+17",
+          "type": "bludgeoning"
+        },
+        {
+          "formula": "3d6",
+          "type": "acid"
+        }
+      ]
+    },
+    {
       "parentId": "pathfinder-monster-core:mEZUTqNIgu0ASApu",
       "weaponId": "iSvQy8CUUD5u4nsG",
       "abilityId": "pathfinder-monster-core:mEZUTqNIgu0ASApu/item:Zt3p0OLPOAG0F5xm",
@@ -1422,6 +3556,111 @@
         {
           "formula": "1d8+4",
           "type": "slashing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:mOr6eIUhNuggjCKH",
+      "weaponId": "vkOyX69Ibn95Y4xx",
+      "abilityId": "pathfinder-monster-core:mOr6eIUhNuggjCKH/item:HmSLefA5KczjuY77",
+      "effect": "grab",
+      "level": 9,
+      "name": "Claw",
+      "reachFt": 10,
+      "attackBonus": 20,
+      "damageDice": 2,
+      "damageDie": 10,
+      "damageBonus": 8,
+      "damageType": "slashing",
+      "formula": "2d10+8",
+      "traits": [
+        "agile",
+        "magical",
+        "reach-10",
+        "unarmed",
+        "unholy"
+      ],
+      "packets": [
+        {
+          "formula": "2d10+8",
+          "type": "slashing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:Np5Z7RMQzvSNnH0h",
+      "weaponId": "ySnTknzJunTGUgYX",
+      "abilityId": "pathfinder-monster-core:Np5Z7RMQzvSNnH0h/item:Vy7eGgsZwEtFCJod",
+      "effect": "improved-grab",
+      "level": 17,
+      "name": "Tail",
+      "reachFt": 25,
+      "attackBonus": 34,
+      "damageDice": 3,
+      "damageDie": 6,
+      "damageBonus": 17,
+      "damageType": "bludgeoning",
+      "formula": "3d6+17",
+      "traits": [
+        "agile",
+        "magical",
+        "reach-25"
+      ],
+      "packets": [
+        {
+          "formula": "3d6+17",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:Oq31fcKwH0EE9R89",
+      "weaponId": "b0CZ1TMWNNWhztYK",
+      "abilityId": "pathfinder-monster-core:Oq31fcKwH0EE9R89/item:G6jROiFd4STQSy6X",
+      "effect": "knockdown",
+      "level": 11,
+      "name": "Fist",
+      "reachFt": 20,
+      "attackBonus": 24,
+      "damageDice": 2,
+      "damageDie": 12,
+      "damageBonus": 11,
+      "damageType": "bludgeoning",
+      "formula": "2d12+11",
+      "traits": [
+        "reach-20",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d12+11",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:PcBcC9HZBrM4gWu3",
+      "weaponId": "uIMjt4HR6GpJ6PS1",
+      "abilityId": "pathfinder-monster-core:PcBcC9HZBrM4gWu3/item:zLcSqQtp0M4z3yDF",
+      "effect": "grab",
+      "level": 10,
+      "name": "Fangs",
+      "reachFt": 5,
+      "attackBonus": 20,
+      "damageDice": 2,
+      "damageDie": 12,
+      "damageBonus": 10,
+      "damageType": "piercing",
+      "formula": "2d12+10",
+      "traits": [
+        "agile",
+        "magical",
+        "unholy"
+      ],
+      "packets": [
+        {
+          "formula": "2d12+10",
+          "type": "piercing"
         }
       ]
     },
@@ -1447,6 +3686,109 @@
         {
           "formula": "1d8+8",
           "type": "slashing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:ptaN3MY80GiE6PHW",
+      "weaponId": "2p6i5BA3VT0Awpw6",
+      "abilityId": "pathfinder-monster-core:ptaN3MY80GiE6PHW/item:gdjy3xyy8xjmihqH",
+      "effect": "improved-grab",
+      "level": 18,
+      "name": "Jaws",
+      "reachFt": 20,
+      "attackBonus": 36,
+      "damageDice": 3,
+      "damageDie": 12,
+      "damageBonus": 18,
+      "damageType": "piercing",
+      "formula": "3d12+18",
+      "traits": [
+        "magical",
+        "reach-20",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "3d12+18",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:ptaN3MY80GiE6PHW",
+      "weaponId": "s64qcOc82MfOM1BV",
+      "abilityId": "pathfinder-monster-core:ptaN3MY80GiE6PHW/item:U7XnR0V6Ep934osJ",
+      "effect": "knockdown",
+      "level": 18,
+      "name": "Claw",
+      "reachFt": 15,
+      "attackBonus": 36,
+      "damageDice": 3,
+      "damageDie": 8,
+      "damageBonus": 18,
+      "damageType": "slashing",
+      "formula": "3d8+18",
+      "traits": [
+        "agile",
+        "magical",
+        "reach-15",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "3d8+18",
+          "type": "slashing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:PUPnGG406PanzIvL",
+      "weaponId": "FVn9vebx0n5CJW76",
+      "abilityId": "pathfinder-monster-core:PUPnGG406PanzIvL/item:WQlpCiZyHiNu4LE0",
+      "effect": "grab",
+      "level": 12,
+      "name": "Tail",
+      "reachFt": 30,
+      "attackBonus": 27,
+      "damageDice": 2,
+      "damageDie": 10,
+      "damageBonus": 14,
+      "damageType": "bludgeoning",
+      "formula": "2d10+14",
+      "traits": [
+        "agile",
+        "reach-30"
+      ],
+      "packets": [
+        {
+          "formula": "2d10+14",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:PUPnGG406PanzIvL",
+      "weaponId": "u9SS7QpWokulA8Af",
+      "abilityId": "pathfinder-monster-core:PUPnGG406PanzIvL/item:WQlpCiZyHiNu4LE0",
+      "effect": "grab",
+      "level": 12,
+      "name": "Jaws",
+      "reachFt": 20,
+      "attackBonus": 27,
+      "damageDice": 3,
+      "damageDie": 10,
+      "damageBonus": 14,
+      "damageType": "piercing",
+      "formula": "3d10+14",
+      "traits": [
+        "reach-20",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "3d10+14",
+          "type": "piercing"
         }
       ]
     },
@@ -1480,6 +3822,60 @@
       ]
     },
     {
+      "parentId": "pathfinder-monster-core:s492qJ4psEb4FXuy",
+      "weaponId": "GsaoA7w1bfpGuWvA",
+      "abilityId": "pathfinder-monster-core:s492qJ4psEb4FXuy/item:eTAHPb22Vfb1ZIIA",
+      "effect": "grab",
+      "level": 14,
+      "name": "Tentacle",
+      "reachFt": 10,
+      "attackBonus": 30,
+      "damageDice": 3,
+      "damageDie": 12,
+      "damageBonus": 12,
+      "damageType": "bludgeoning",
+      "formula": "3d12+12",
+      "traits": [
+        "finesse",
+        "magical",
+        "reach-10",
+        "unarmed",
+        "unholy"
+      ],
+      "packets": [
+        {
+          "formula": "3d12+12",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:S67oZ1mvVNz9FTUE",
+      "weaponId": "Ka4LviiNUhy4FNzo",
+      "abilityId": "pathfinder-monster-core:S67oZ1mvVNz9FTUE/item:ZfVwcTmrbWAVaOCX",
+      "effect": "improved-grab",
+      "level": 9,
+      "name": "Talon",
+      "reachFt": 15,
+      "attackBonus": 21,
+      "damageDice": 2,
+      "damageDie": 8,
+      "damageBonus": 12,
+      "damageType": "slashing",
+      "formula": "2d8+12",
+      "traits": [
+        "agile",
+        "reach-15",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d8+12",
+          "type": "slashing"
+        }
+      ]
+    },
+    {
       "parentId": "pathfinder-monster-core:sC4B1pjGrKFXhjOQ",
       "weaponId": "Pb3h2ToW8cyiBXN7",
       "abilityId": "pathfinder-monster-core:sC4B1pjGrKFXhjOQ/item:4PmFH52nJw8E0Xwl",
@@ -1503,6 +3899,37 @@
         {
           "formula": "1d4+1",
           "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:sPFQOP6asxC8Ga0O",
+      "weaponId": "84TelzbgKwNrNnvR",
+      "abilityId": "pathfinder-monster-core:sPFQOP6asxC8Ga0O/item:w8gml9QFMl3qkX5f",
+      "effect": "grab",
+      "level": 15,
+      "name": "Claw",
+      "reachFt": 5,
+      "attackBonus": 31,
+      "damageDice": 2,
+      "damageDie": 4,
+      "damageBonus": 16,
+      "damageType": "slashing",
+      "formula": "2d4+16",
+      "traits": [
+        "agile",
+        "magical",
+        "unarmed",
+        "unholy"
+      ],
+      "packets": [
+        {
+          "formula": "2d4+16",
+          "type": "slashing"
+        },
+        {
+          "formula": "2d6",
+          "type": "mental"
         }
       ]
     },
@@ -1531,6 +3958,32 @@
       ]
     },
     {
+      "parentId": "pathfinder-monster-core:tpNP1UooPPHMyZye",
+      "weaponId": "OTDwVMsK2PJ4wuY6",
+      "abilityId": "pathfinder-monster-core:tpNP1UooPPHMyZye/item:kxRli3zYiks3nckW",
+      "effect": "grab",
+      "level": 10,
+      "name": "Jaws",
+      "reachFt": 20,
+      "attackBonus": 22,
+      "damageDice": 2,
+      "damageDie": 12,
+      "damageBonus": 12,
+      "damageType": "piercing",
+      "formula": "2d12+12",
+      "traits": [
+        "deadly-d12",
+        "reach-20",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d12+12",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
       "parentId": "pathfinder-monster-core:tUWchW8dXavTFeBy",
       "weaponId": "W9vP5WtfdUoAWPDY",
       "abilityId": "pathfinder-monster-core:tUWchW8dXavTFeBy/item:n06PGBhrUKKUVnsV",
@@ -1551,6 +4004,31 @@
         {
           "formula": "1d8+3",
           "type": "piercing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:TZt3H39oxVdZRKs9",
+      "weaponId": "2wdfh7JIT7SjhXIz",
+      "abilityId": "pathfinder-monster-core:TZt3H39oxVdZRKs9/item:m3iQuuvCSejqA1Ue",
+      "effect": "grab",
+      "level": 9,
+      "name": "Claw",
+      "reachFt": 5,
+      "attackBonus": 18,
+      "damageDice": 2,
+      "damageDie": 8,
+      "damageBonus": 9,
+      "damageType": "slashing",
+      "formula": "2d8+9",
+      "traits": [
+        "agile",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d8+9",
+          "type": "slashing"
         }
       ]
     },
@@ -1728,6 +4206,56 @@
       ]
     },
     {
+      "parentId": "pathfinder-monster-core:xC6v5Ef8mDt05QFK",
+      "weaponId": "tiCwm2g4h6CfLncH",
+      "abilityId": "pathfinder-monster-core:xC6v5Ef8mDt05QFK/item:YHERBUpSRZoR3Ox8",
+      "effect": "grab",
+      "level": 9,
+      "name": "Jaws",
+      "reachFt": 15,
+      "attackBonus": 22,
+      "damageDice": 2,
+      "damageDie": 10,
+      "damageBonus": 13,
+      "damageType": "piercing",
+      "formula": "2d10+13",
+      "traits": [
+        "reach-15",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d10+13",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:XDNJSVxOOryeuN44",
+      "weaponId": "WkPeg600zGONsuJz",
+      "abilityId": "pathfinder-monster-core:XDNJSVxOOryeuN44/item:kfjRR8MHRHoxgCkF",
+      "effect": "grab",
+      "level": 8,
+      "name": "Jaws",
+      "reachFt": 10,
+      "attackBonus": 19,
+      "damageDice": 2,
+      "damageDie": 10,
+      "damageBonus": 7,
+      "damageType": "piercing",
+      "formula": "2d10+7",
+      "traits": [
+        "reach-10",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d10+7",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
       "parentId": "pathfinder-monster-core:XEjkJ8fQqLc02hrU",
       "weaponId": "pB0p0rg2zJNouFjM",
       "abilityId": "pathfinder-monster-core:XEjkJ8fQqLc02hrU/item:YcE1Kg1c0njojA8b",
@@ -1822,6 +4350,155 @@
         {
           "formula": "1d8+6",
           "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:YV83qiV7nEtVDPEP",
+      "weaponId": "2p6i5BA3VT0Awpw6",
+      "abilityId": "pathfinder-monster-core:YV83qiV7nEtVDPEP/item:l6aNI0UsY2Dhl3kx",
+      "effect": "grab",
+      "level": 9,
+      "name": "Jaws",
+      "reachFt": 10,
+      "attackBonus": 21,
+      "damageDice": 2,
+      "damageDie": 12,
+      "damageBonus": 9,
+      "damageType": "piercing",
+      "formula": "2d12+9",
+      "traits": [
+        "magical",
+        "reach-10",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d12+9",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:YV83qiV7nEtVDPEP",
+      "weaponId": "s64qcOc82MfOM1BV",
+      "abilityId": "pathfinder-monster-core:YV83qiV7nEtVDPEP/item:U7XnR0V6Ep934osJ",
+      "effect": "knockdown",
+      "level": 9,
+      "name": "Claw",
+      "reachFt": 5,
+      "attackBonus": 21,
+      "damageDice": 2,
+      "damageDie": 8,
+      "damageBonus": 9,
+      "damageType": "slashing",
+      "formula": "2d8+9",
+      "traits": [
+        "agile",
+        "magical",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d8+9",
+          "type": "slashing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:z1TEwL0plpK4l2uf",
+      "weaponId": "gUMIzpDGWwaygeXn",
+      "abilityId": "pathfinder-monster-core:z1TEwL0plpK4l2uf/item:QblhIHkvSph67WTI",
+      "effect": "grab",
+      "level": 17,
+      "name": "Tail",
+      "reachFt": 15,
+      "attackBonus": 33,
+      "damageDice": 2,
+      "damageDie": 12,
+      "damageBonus": 16,
+      "damageType": "bludgeoning",
+      "formula": "2d12+16",
+      "traits": [
+        "reach-15"
+      ],
+      "packets": [
+        {
+          "formula": "2d12+16",
+          "type": "bludgeoning"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:zAxKR8XWtQm2rqh4",
+      "weaponId": "tJF3MvlHvCalGkXk",
+      "abilityId": "pathfinder-monster-core:zAxKR8XWtQm2rqh4/item:bcl3zcX6TOOupNt9",
+      "effect": "knockdown",
+      "level": 8,
+      "name": "Horns",
+      "reachFt": 15,
+      "attackBonus": 19,
+      "damageDice": 2,
+      "damageDie": 8,
+      "damageBonus": 9,
+      "damageType": "piercing",
+      "formula": "2d8+9",
+      "traits": [
+        "reach-15"
+      ],
+      "packets": [
+        {
+          "formula": "2d8+9",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:zQraVA7SUjd6qGNh",
+      "weaponId": "7WxioYo3ZgMSuL5O",
+      "abilityId": "pathfinder-monster-core:zQraVA7SUjd6qGNh/item:LfYdkPPdY3ZvMyEk",
+      "effect": "grab",
+      "level": 11,
+      "name": "Leg",
+      "reachFt": 20,
+      "attackBonus": 24,
+      "damageDice": 2,
+      "damageDie": 10,
+      "damageBonus": 14,
+      "damageType": "piercing",
+      "formula": "2d10+14",
+      "traits": [
+        "agile",
+        "reach-20"
+      ],
+      "packets": [
+        {
+          "formula": "2d10+14",
+          "type": "piercing"
+        }
+      ]
+    },
+    {
+      "parentId": "pathfinder-npc-core:KOgFliu3yM3avhv5",
+      "weaponId": "yljDtIs1gNcR5iuy",
+      "abilityId": "pathfinder-npc-core:KOgFliu3yM3avhv5/item:CWn0KxMKc5751aPX",
+      "effect": "knockdown",
+      "level": 7,
+      "name": "Jaws",
+      "reachFt": 5,
+      "attackBonus": 16,
+      "damageDice": 2,
+      "damageDie": 6,
+      "damageBonus": 9,
+      "damageType": "piercing",
+      "formula": "2d6+9",
+      "traits": [
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d6+9",
+          "type": "piercing"
         }
       ]
     }

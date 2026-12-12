@@ -180,3 +180,5 @@ export function archetypeRecallDegreeAdjustments(owner:GrantOwner,traits:readonl
 export function archetypeVoidResistance(owner:GrantOwner):number{
  return ownedArchetypeGrant(owner,'lastwallNecromantic')||ownedArchetypeGrant(owner,'slayerNecromantic')?Math.floor(owner.level!/2):0;
 }
+
+export {grants as archetypeGrantBindings,checkRules as archetypeCheckBindings};

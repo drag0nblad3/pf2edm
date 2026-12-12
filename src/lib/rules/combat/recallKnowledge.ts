@@ -7,7 +7,7 @@ import { heldImplementBonus, lanternActive } from '../integration/thaumaturge';
 import type { Combatant, DegreeOfSuccess, EnemyKnowledge, RecalledFactEntry, RecallQuestionKey, SkillKey } from '../../../types/pf2e';
 import {assuranceResult} from '../exploration/medicineFeats';
 import {loreAssuranceResult,loreIdentity,automaticKnowledgeChoice} from '../exploration/skillTrainingFeats';
-import {untrainedCheckBonus} from '../exploration/untrainedImprovisation';
+import {untrainedCheckBonus,keenRecollectionProficiency} from '../exploration/untrainedImprovisation';
 import {evaluateCheckDegree,applyDegreeAdjustments} from '../resolution/checks';
 import {skillOutcomeContributions} from '../exploration/skillOutcomeRules';
 import { ALL_SKILLS, formatSecretRollText, rollSecretCheck } from '../../pf2eRules';
@@ -115,16 +115,9 @@ export function getRecallEscalationInfo(intel: EnemyKnowledge): {
  * applying PF2e Remastered Lore DC reductions (Specific -5, Unspecific -2) and Outwit Ranger +2 circ!
  */
 export function keenRecollectionBonus(actor:Combatant,skill:SkillKey):number{
-  // Investigator progression edge lqbki, class-features:DZWQspPi4IkfXV2E.
-  // An explicit untrained rank and a known unmodified ability base are needed.
-  // Do not add the full level to an opaque or already-bonused imported total.
-  const projected=projectCombatTemporarySkill(actor,skill);
-  if(actor.side!=='pc'||actor.className?.trim().toLowerCase()!=='investigator'||
-     !Number.isSafeInteger(actor.level)||actor.level<3||(projected?.rank??actor.skillRanks?.[skill])!==0)return 0;
-  const ability=ALL_SKILLS.find(s=>s.key===skill)?.ability;
-  const base=projected?.base??actor.skills[skill];
-  if(!ability||!Number.isSafeInteger(base)||base!==actor.playerAttributes?.[ability])return 0;
-  return actor.level;
+ if(actor.side!=='pc'||actor.masterCombatantId||actor.skills[skill]===undefined)return 0;
+ const projected=projectCombatTemporarySkill(actor,skill);
+ return keenRecollectionProficiency(actor,skill,projected?.rank??actor.skillRanks?.[skill],projected?.base??actor.skills[skill],actor.playerAttributes);
 }
 
 /** Exact normalized Lore identity. No partial-word matching. */
