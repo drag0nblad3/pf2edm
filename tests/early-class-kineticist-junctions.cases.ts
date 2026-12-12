@@ -32,7 +32,7 @@ for(const element of ['fire','earth','wood'] as const){
  if(element==='earth'){
    assert.equal(earthJunctionAC(settled)[0]?.value,1);
    assert.equal(getEffectiveAC(settled,null,[settled],new Map()).ac,getEffectiveAC(actor,null,[actor],new Map()).ac+1);
-   const expired={...settled,sourceScopedEffects:advanceScopedEffects(settled.sourceScopedEffects??[],{kind:'turn',actorId:actor.id,boundary:'start'})};
+   const expired={...settled,sourceScopedEffects:advanceScopedEffects(settled.sourceScopedEffects??[],{kind:'turn',actorId:actor.id,boundary:'start'}).active};
    assert.equal(earthJunctionAC(expired).length,0);
  }
  if(element==='wood'){
