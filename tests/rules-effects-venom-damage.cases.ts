@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import {RAW_WAREHOUSE_BREACH_ENCOUNTER} from '../src/data/campaigns/starstone/sessionThreeEncounterPart02';
 import type {Combatant,CombatEncounterData,ConditionInstance} from '../src/types/pf2e';
+import {bindPublishedMonsterSave,routePublishedMonsterSave} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
 import {publishedAffliction} from '../src/lib/rules/imports/publishedAfflictions';
 import {settlePersistentAfflictionExposure,advancePersistentAfflictions,persistentAfflictionIssue,type AfflictionDamagePort} from '../src/lib/rules/integration/afflictionConditions';
 import {strikeWeaponTraitIssue} from '../src/lib/rules/integration/strikeWeaponCapability';
@@ -8,7 +10,7 @@ import {instantiateCreature} from '../src/lib/bestiary';
 import {initializeCombatants,buildTileMap} from '../src/lib/combatEngine';
 import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {executeEndTurn,endTurnRequest} from '../src/lib/rules/integration/nativeTurnBoundary';
-import {STRIKE_AFFLICTION} from '../src/lib/rules/integration/strikeAffliction';
+import {STRIKE_AFFLICTION,RESERVOIR_SPEND,reservoirWeapon,reservoirRefillRequest} from '../src/lib/rules/integration/strikeAffliction';
 import {monsterGrabRequest,reviewedGrabWeapon} from '../src/lib/rules/integration/monsterGrab';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {planCampaignAfflictionAdvance} from '../src/lib/campaigns/campaignAfflictions';
@@ -121,3 +123,57 @@ assert.ok(result.hp[pc.id]<pc.maxHp);
 assert.ok(!result.conditions[pc.id].some(c=>c.affliction));
 assert.equal(planCampaignAfflictionAdvance(campaign,clock,60,[pc],result.hp,result.conditions,()=>{throw Error('Repeated clock');})!.settled,0);
 console.log('Low-level venom: exact profiles, hit exposure, stage damage, expiry, immunity, repeat, campaign clock.');
+
+for(const [root,damage,dc] of [['pathfinder-monster-core:NcYbJS5PWBGdNDqh','1d4',14],['pathfinder-monster-core:6wPW2dvpt86Ou6bL','1d6',17]] as const){
+ const b=publishedAffliction(root)!;assert.ok(b&&'abilityItemId' in b.source);
+ const imported=instantiateCreature({compendiumId:root,id:'swarm-test',spawnX:1,spawnY:1});
+ // Exercise the actual Session 3 ability projection, not just a freshly imported actor.
+ const campaign=RAW_WAREHOUSE_BREACH_ENCOUNTER.enemies.find(e=>e.id==='s3-warehouse-rat-swarm');
+ assert.ok(campaign);
+ const placed=root===campaign.compendiumId?{...campaign,spawnX:1,spawnY:1}:imported;
+ const encounter={id:'swarm-native',title:'Swarm',gridWidth:8,gridHeight:8,ambientLight:'bright',enemies:[placed],terrainTiles:[],pcSpawns:[],subtitle:'Test',description:'Swarm fixture',severity:'Low',xpReward:10} satisfies CombatEncounterData;
+ const a={...initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!,actionsRemaining:3};
+ const t={id:'comb-pc-swarm-victim',name:'Victim',side:'pc',level:1,size:'Medium',x:1,y:1,zFt:0,currentHp:100,maxHp:100,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,actionsRemaining:3,sneakAttackDice:0,reactionAvailable:false,defeated:false,heroPoints:0,ac:12,saves:{fortitude:-20,reflex:-20,will:0},speedFt:25,vision:'normal',initiative:1} as unknown as Combatant;
+ const far={...t,id:'far',x:3,y:1},immune={...t,id:'immune',x:2,y:1,immunities:[b.review.definition.kind]},friend={...t,id:'friend',side:'enemy' as const,x:1,y:2},success={...t,id:'success',x:2,y:2,saves:{...t.saves,reflex:100}};
+ const tileMap=buildTileMap([]),g={encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:a.id,nowSeconds:600};
+ const actionId='monster-save:'+root+'/swarming-bites',d=bindPublishedMonsterSave(a,actionId,g)!;
+ assert.ok(d);assert.equal(d.dc,dc);assert.equal(d.damage[0].formula,damage);
+ const before=initialCombatantSnapshot([a,t,far,immune,friend,success]),req={id:'swarm-bites',actorId:a.id,actionId,targetIds:[]};
+ const result=routePublishedMonsterSave(before,req,g,{next:()=>0.1});
+ assert.equal(result.kind,'native',JSON.stringify(result));if(result.kind!=='native')throw Error('Swarm unsupported');
+ assert.equal(result.result.status,'completed',JSON.stringify(result.result));
+ const snapshot=result.result.snapshot,get=(id:string)=>snapshot.state.find(c=>c.id===id)!;
+ assert.ok(get(t.id).conditions.some(c=>c.affliction));assert.ok(get(t.id).currentHp<100);
+ assert.ok(!get(immune.id).conditions.some(c=>c.affliction));assert.ok(get(immune.id).currentHp<100);
+ for(const other of [far,friend,success]){assert.equal(get(other.id).currentHp,100);assert.ok(!get(other.id).conditions.some(c=>c.affliction));}
+ assert.equal(get(a.id).actionsRemaining,2);assert.equal(get(a.id).attacksThisTurn,0);
+ assert.equal(routePublishedMonsterSave(before,req,{...g,nowSeconds:undefined},{next:()=>{throw Error('No clock rolled')}}).kind,'unsupported');
+}
+
+for(const root of ['pathfinder-monster-core:9wNjq9BirBoxyJVH','pathfinder-monster-core:qDTbixJDMopR0ixh']){
+ const placed=instantiateCreature({compendiumId:root,id:'reservoir-test',spawnX:1,spawnY:1});
+ const encounter={id:'reservoir-native',title:'Reservoir',gridWidth:8,gridHeight:8,ambientLight:'bright',enemies:[placed],terrainTiles:[],pcSpawns:[],subtitle:'Test',description:'Reservoir fixture',severity:'Low',xpReward:10} satisfies CombatEncounterData;
+ const a={...initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!,actionsRemaining:3};
+ const w=reservoirWeapon(a)!;assert.ok(w);assert.equal(w.loaded,true);
+ const victim={id:'comb-pc-reservoir-victim',name:'Victim',side:'pc',level:1,size:'Medium',x:1,y:1,zFt:0,currentHp:100,maxHp:100,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,actionsRemaining:3,sneakAttackDice:0,reactionAvailable:false,defeated:false,heroPoints:0,ac:8,saves:{fortitude:-20,reflex:0,will:0},speedFt:25,vision:'normal',initiative:1} as unknown as Combatant;
+ const tileMap=buildTileMap([]),g={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:a.id,nowSeconds:600}};
+ const start=initialCombatantSnapshot([a,victim]);
+ const hit=(snapshot:typeof start,id:string)=>dispatchCombatAction(snapshot,strikeRequest(id,a.id,victim.id,w.id),snapshot.revision,g,{next:()=>0.7});
+ const first=hit(start,'reservoir-first');assert.ok(first.route.route==='resolver'&&first.route.result.status==='completed',JSON.stringify(first.route));
+ const actor=(snapshot:typeof start)=>snapshot.state.find(c=>c.id===a.id)!;
+ assert.equal(reservoirWeapon(actor(first.snapshot))?.loaded,false);
+ assert.ok(first.snapshot.receipts.at(-1)?.changes.some(c=>c.type===STRIKE_AFFLICTION));
+ assert.ok(first.snapshot.receipts.at(-1)?.changes.some(c=>c.type===RESERVOIR_SPEND));
+ const empty=hit(first.snapshot,'reservoir-empty');assert.ok(empty.route.route==='resolver'&&empty.route.result.status==='completed',JSON.stringify(empty.route));
+ assert.ok(!empty.snapshot.receipts.at(-1)?.changes.some(c=>c.type===STRIKE_AFFLICTION||c.type===RESERVOIR_SPEND));
+ const req=reservoirRefillRequest('reservoir-refill',actor(empty.snapshot),w)!;assert.ok(req);
+ const refill=dispatchCombatAction(empty.snapshot,req,empty.snapshot.revision,g,{next:()=>{throw Error('Refill consumed RNG')}});
+ assert.ok(refill.route.route==='resolver'&&refill.route.result.status==='completed',JSON.stringify(refill.route));
+ assert.equal(reservoirWeapon(actor(refill.snapshot))?.loaded,true);
+ assert.equal(actor(refill.snapshot).actionsRemaining,0);assert.equal(actor(refill.snapshot).attacksThisTurn,2);
+ const fresh=initialCombatantSnapshot([a,{...victim,immunities:['poison']}]);
+ const immune=hit(fresh,'reservoir-immune');assert.ok(immune.route.route==='resolver'&&immune.route.result.status==='completed',JSON.stringify(immune.route));
+ assert.equal(reservoirWeapon(actor(immune.snapshot))?.loaded,false);
+ assert.ok(!immune.snapshot.receipts.at(-1)?.changes.some(c=>c.type===STRIKE_AFFLICTION));
+ assert.equal(reservoirWeapon({...a,monsterSaveRoot:undefined}),undefined);
+}
