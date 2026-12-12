@@ -35,8 +35,11 @@ export function probePartyArmor(pc:CharacterSheet,actor:Combatant,encounter:Comb
    if(!restored.ok){issues.push('probe:armor-restoration:'+restored.reason);return result;}
    const project=(p:CharacterSheet)=>initializeCombatants([p],encounter,[]).find(c=>c.sourceCharacterId===pc.id&&c.side==='pc');
    const naked=project(removed.sheet),reequipped=project(restored.sheet);
-   if(!naked||!reequipped||actor.sourceCharacterId!==pc.id||actor.ac!==pc.ac||!actor.wearingArmor||
-      naked.wearingArmor||!reequipped.wearingArmor||reequipped.ac!==actor.ac||restored.sheet.ac!==pc.ac){
+   // Clothing in the unarmored category (Explorer's Clothing) leaves its
+   // wearer unarmored; every other category makes the wearer armored.
+   const armored=(source as {category?:string}).category!=='unarmored';
+   if(!naked||!reequipped||actor.sourceCharacterId!==pc.id||actor.ac!==pc.ac||!!actor.wearingArmor!==armored||
+      naked.wearingArmor||!!reequipped.wearingArmor!==armored||reequipped.ac!==actor.ac||restored.sheet.ac!==pc.ac){
     issues.push('probe:armor-encounter-projection-mismatch');return result;
    }
    const effective=(a:Combatant)=>getEffectiveAC(a,null,[a],new Map()).ac;
@@ -48,7 +51,9 @@ export function probePartyArmor(pc:CharacterSheet,actor:Combatant,encounter:Comb
    // production projections against the published stats, not the engine's
    // own helper. Strength at or above the threshold removes the check
    // penalty and reduces the Speed penalty by 5 feet.
-   const stats=source.stats as {checkPenalty?:unknown;speedPenalty?:unknown;strength?:unknown};
+   const published=source.stats as {checkPenalty?:unknown;speedPenalty?:unknown;strength?:unknown};
+   // No Strength entry means no threshold (Player Core armor table "—").
+   const stats={...published,strength:published.strength??0};
    const traits=source.t??[],str=reequipped.playerAttributes?.str;
    const known=new Set(['flexible','noisy','comfort']);
    if(![stats.checkPenalty,stats.speedPenalty,stats.strength].every(v=>typeof v==='number'&&Number.isSafeInteger(v))||typeof str!=='number'||traits.some(t=>!known.has(t))){

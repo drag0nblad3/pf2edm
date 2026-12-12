@@ -4,6 +4,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 const reviewed=[
+  "equipment:85lwgBrZh0cB3PX4",
   "equipment:02q8s6sSicMkhs1l",
   "equipment:8mhSUxEvNuXDP8Ki",
   "equipment:rqJzQawe3CbXiWnG",
