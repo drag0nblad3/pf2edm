@@ -43,7 +43,7 @@
       "sourceFingerprint": "85089773f119ca6dd7d03e9e476a8a06300fb35a480c7a82e3ad5b869cbdd64b",
       "name": "Briny Bolt",
       "rank": 1,
-      "blockedBy": "Reviewed self Interact recovery policy compiled; action/UI integration and verification pending.",
+      "blockedBy": "Source-owned self Interact recovery bound to native action, player control and enemy AI. Exact-head CI, full cast/recovery/restore verification pending.",
       "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     },
@@ -169,7 +169,7 @@
       "sourceFingerprint": "185b3e915dfa1e46fa2b256e384474ae03bffecd68ac31bcd544e80679c724cf",
       "name": "Slime Spit",
       "rank": 1,
-      "blockedBy": "Reviewed self Interact recovery policy compiled; action/UI integration and verification pending.",
+      "blockedBy": "Source-owned self Interact recovery bound to native action, player control and enemy AI. Exact-head CI, full cast/recovery/restore verification pending.",
       "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     },
@@ -223,7 +223,7 @@
       "sourceFingerprint": "5fa59cf7bf79c2f2ee0cbf55ee33648fd906822a875a4f6dec6643a47548812d",
       "name": "Dazzling Flash",
       "rank": 1,
-      "blockedBy": "Reviewed self Interact recovery policy compiled; action/UI integration and verification pending.",
+      "blockedBy": "Source-owned self Interact recovery bound to native action, player control and enemy AI. Exact-head CI, full cast/recovery/restore verification pending.",
       "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     }

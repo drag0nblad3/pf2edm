@@ -57053,10 +57053,7 @@
           }
         ]
       },
-      "manualConditionRemoval": true,
-      "manualFollowups": [
-        "On a hit the target can spend one Interact action to remove only this spell's Blinded grant. Resolve that early removal manually; the critical-hit Dazzled grant is not removable this way."
-      ]
+      "manualConditionRemoval": true
     },
     {
       "sourceId": "spells:hWtB81P2KGzGHKAJ",
@@ -58290,10 +58287,7 @@
           }
         ]
       },
-      "manualConditionRemoval": true,
-      "manualFollowups": [
-        "On success a target can use one Interact action to remove this spell's Dazzled grant early; on critical failure the Dazzled grant lasts until that Interact action. On ordinary failure it expires at the end of the caster's next turn and cannot be removed by wiping. Resolve the Interact action and its source-specific removal manually."
-      ]
+      "manualConditionRemoval": true
     },
     {
       "sourceId": "spells:zul5cBTfr7NXHBZf",
@@ -59436,10 +59430,7 @@
       "areaHeightening": {
         "rank": 3,
         "value": 30
-      },
-      "manualFollowups": [
-        "On ordinary failure the target can spend one Interact action to remove only this spell's Blinded grant. Resolve this early removal manually; it is not available on critical failure."
-      ]
+      }
     }
   ]
 }
