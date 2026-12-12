@@ -19,7 +19,7 @@ The sections overlap and must not be summed. A registration or implementation is
 | Native primitive factory modules | 22 |
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
-| Basic combat factory registration names | 49 |
+| Basic combat factory registration names | 50 |
 | Rules modules indexed for reuse review | 724 |
 
 ## Native spell operation bindings
@@ -153,6 +153,7 @@ Basic combat factory registrations from [src/lib/rules/integration/basicCombatRe
 - `createManipulateSequenceHandler`
 - `createMinionCommandHandler`
 - `createMoveThenActionHandler`
+- `createNativeThrallHandler`
 - `createObjectItemHandler`
 - `createOrdinaryAthleticsHandler`
 - `createOverdriveHandler`
