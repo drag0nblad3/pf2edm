@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "94055e9b355ac2f429f57e768509f1902299fbbc",
+  "sourceCommit": "57a6a0ad3cefec1f18d788a48c58af50466847e8",
   "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "registryReadiness": {
     "rootCount": 4651,
@@ -8814,6 +8814,11 @@
         "stage": "integrated"
       },
       {
+        "sourceId": "feats:FCzfh8QHMo7QJpAM",
+        "route": "skill:learn-a-spell:degree-adjustment",
+        "stage": "integrated"
+      },
+      {
         "sourceId": "feats:fDsJH3Vxnf6uZWql",
         "route": "acquisition:bonus-feat:combat climber",
         "stage": "code-linked"
@@ -10372,6 +10377,11 @@
         "sourceId": "feats:tn7K5lbnF87rZ659",
         "route": "acquisition:skill-training:diplomacy",
         "stage": "code-linked"
+      },
+      {
+        "sourceId": "feats:TNpoEG0cUEAuSju7",
+        "route": "acquisition:class-focus:spells:pMTltbI3S3UIuFaR",
+        "stage": "integrated"
       },
       {
         "sourceId": "feats:tnzZvaJ97t0N9g6y",
@@ -25641,15 +25651,15 @@
       {
         "group": "Playable / All",
         "total": 3548,
-        "integrated": 141,
+        "integrated": 143,
         "codeLinked": 245,
         "catalogued": 189,
-        "undiscovered": 2973,
+        "undiscovered": 2971,
         "wholeReviewed": 3,
         "previouslyCredited": 211,
-        "anyEvidence": 608,
-        "newlyDiscovered": 397,
-        "bindings": 1639
+        "anyEvidence": 610,
+        "newlyDiscovered": 399,
+        "bindings": 1641
       },
       {
         "group": "Playable / ancestry",
@@ -26772,15 +26782,15 @@
       {
         "group": "Playable / class",
         "total": 667,
-        "integrated": 16,
+        "integrated": 18,
         "codeLinked": 27,
         "catalogued": 12,
-        "undiscovered": 612,
+        "undiscovered": 610,
         "wholeReviewed": 3,
         "previouslyCredited": 13,
-        "anyEvidence": 56,
-        "newlyDiscovered": 43,
-        "bindings": 84
+        "anyEvidence": 58,
+        "newlyDiscovered": 45,
+        "bindings": 86
       },
       {
         "group": "Playable / class / group alchemist",
@@ -26837,15 +26847,15 @@
       {
         "group": "Playable / class / group champion",
         "total": 36,
-        "integrated": 1,
+        "integrated": 2,
         "codeLinked": 3,
         "catalogued": 2,
-        "undiscovered": 30,
+        "undiscovered": 29,
         "wholeReviewed": 0,
         "previouslyCredited": 0,
-        "anyEvidence": 6,
-        "newlyDiscovered": 6,
-        "bindings": 9
+        "anyEvidence": 7,
+        "newlyDiscovered": 7,
+        "bindings": 10
       },
       {
         "group": "Playable / class / group cleric",
@@ -27149,28 +27159,28 @@
       {
         "group": "Playable / class / group wizard",
         "total": 17,
-        "integrated": 0,
+        "integrated": 1,
         "codeLinked": 0,
         "catalogued": 0,
-        "undiscovered": 17,
+        "undiscovered": 16,
         "wholeReviewed": 0,
         "previouslyCredited": 0,
-        "anyEvidence": 0,
-        "newlyDiscovered": 0,
-        "bindings": 0
+        "anyEvidence": 1,
+        "newlyDiscovered": 1,
+        "bindings": 1
       },
       {
         "group": "Playable / class / level 1",
         "total": 221,
-        "integrated": 5,
+        "integrated": 6,
         "codeLinked": 13,
         "catalogued": 6,
-        "undiscovered": 197,
+        "undiscovered": 196,
         "wholeReviewed": 0,
         "previouslyCredited": 5,
-        "anyEvidence": 24,
-        "newlyDiscovered": 19,
-        "bindings": 37
+        "anyEvidence": 25,
+        "newlyDiscovered": 20,
+        "bindings": 38
       },
       {
         "group": "Playable / class / level 2",
@@ -27188,15 +27198,15 @@
       {
         "group": "Playable / class / level 4",
         "total": 253,
-        "integrated": 5,
+        "integrated": 6,
         "codeLinked": 3,
         "catalogued": 3,
-        "undiscovered": 242,
+        "undiscovered": 241,
         "wholeReviewed": 3,
         "previouslyCredited": 4,
-        "anyEvidence": 12,
-        "newlyDiscovered": 8,
-        "bindings": 15
+        "anyEvidence": 13,
+        "newlyDiscovered": 9,
+        "bindings": 16
       },
       {
         "group": "Playable / familiar",
@@ -68544,11 +68554,11 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "eee67066bcb0af1ac054db0c916173675b9238154bb40b0a33736017b19be280",
-        "direct": "d5619a8511264e413406fb8a45be6c531a1449adfff674ae3609adb0094d1871",
-        "shared": "ac14a35be05060dd7c279800ec671e9de0c228f4645f8739feac940efdcc8db4",
+        "direct": "5fa0c0c98c0496c92a112a1e64778fc5a6498ed59634756310e08b73f21d4bc6",
+        "shared": "d95a69196e03556aa33547373a57419ffab34c6223fce18e20069fb8bb065a1d",
         "day": "2026-12-12",
         "outcome": "baseline-pass-needs-case",
         "checks": [
@@ -84727,11 +84737,11 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "08395cd7761acc8eda54fcb8bae2ccfe3c881da8e12c105fe3fe27b0c0d52f44",
-        "direct": "4370d62943eb2706c94484b3530b62ec689aecf6425aee5ca4fd741e19a64e74",
-        "shared": "1bc9e424d85aec3d5b40e83a6cfcf8b6d392e9f3a0342df740fdfa2a15eee456",
+        "direct": "f319350e6de84f6df1ebefcd7d99a3c4e44f4e24d1b7e48bc64ddf19e289a7fc",
+        "shared": "d95a69196e03556aa33547373a57419ffab34c6223fce18e20069fb8bb065a1d",
         "day": "2026-12-12",
         "outcome": "dedicated-scoped-pass-needs-case",
         "checks": [
@@ -91268,11 +91278,11 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "bacfe2d84659302a8e09a75399e0ca3f85e46934efcc3e47c274eace900e0789",
-        "direct": "27a223256e4c05d3d725f70e0468a14b0da23f96e606c556a87363701e1fbcab",
-        "shared": "1bc9e424d85aec3d5b40e83a6cfcf8b6d392e9f3a0342df740fdfa2a15eee456",
+        "direct": "a969da8f426d9b236d0580772e8c5892ce8b8ff084a4f2ee73c4e18c9ad1d406",
+        "shared": "d95a69196e03556aa33547373a57419ffab34c6223fce18e20069fb8bb065a1d",
         "day": "2026-12-12",
         "outcome": "dedicated-scoped-pass-needs-case",
         "checks": [
@@ -103673,11 +103683,11 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "6d6499dbf4a418b60b2040683d9ecefe978ff4a0ff8332984f0cc8ea768e33e1",
-        "direct": "d15b2a84d90b1ea0f257c8e0d70eca260f85946a4e5a346ecbfa82357ca302aa",
-        "shared": "1bc9e424d85aec3d5b40e83a6cfcf8b6d392e9f3a0342df740fdfa2a15eee456",
+        "direct": "6d2ab336d58723aed9a13b66bb77b18e0905a591cdaa0c40090891e9a9a74b19",
+        "shared": "d95a69196e03556aa33547373a57419ffab34c6223fce18e20069fb8bb065a1d",
         "day": "2026-12-12",
         "outcome": "baseline-pass-needs-case",
         "checks": [
@@ -113364,11 +113374,11 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "076c6090582b162bfbd76fec79cdb1393d790bdda9ee999b1e4576375bfcea27",
-        "direct": "d134c80bfa87339ad57f730493c9f34625828d6b2d88347f11d19d4e7bf1834f",
-        "shared": "ac14a35be05060dd7c279800ec671e9de0c228f4645f8739feac940efdcc8db4",
+        "direct": "7f46f7446b1db1127b0a8083d5657834ac11d07eaa45ac012e4f7ea181ddd941",
+        "shared": "d95a69196e03556aa33547373a57419ffab34c6223fce18e20069fb8bb065a1d",
         "day": "2026-12-12",
         "outcome": "baseline-pass-needs-case",
         "checks": [
@@ -126359,11 +126369,11 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "fefccd7f6b3b1c9deb0af8cc78d71796483cfb9ac506e891a133972fff9c42fd",
-        "direct": "5febb0846cfba5bcc6346e52f58acb5cd076f9fb357190a9b1e9ae7cd80ac29b",
-        "shared": "e18eb5b0d14a48e794b6efe13b3201ed999a5d1112ed30a8f77d4253e459d93a",
+        "direct": "41e73636e20433088e5ba0eb913d6cc22dfa5eab3fd40c254da0a2b53d838f05",
+        "shared": "d95a69196e03556aa33547373a57419ffab34c6223fce18e20069fb8bb065a1d",
         "day": "2026-12-12",
         "outcome": "scoped-pass-needs-case",
         "checks": [
@@ -142704,11 +142714,11 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "d205381c7780139abd11a033c5fa6fb2be3f2625765eb5dfc5d637bc98e38e5b",
-        "direct": "f99977006a4044d14883c0ca05e64d458118ad3102096323d77feb4e61c63544",
-        "shared": "1bc9e424d85aec3d5b40e83a6cfcf8b6d392e9f3a0342df740fdfa2a15eee456",
+        "direct": "f8d4118fbdc58e24b4f278fb5d5b9bc5869669ea4014d3d3a63f6fcd5482b8b7",
+        "shared": "d95a69196e03556aa33547373a57419ffab34c6223fce18e20069fb8bb065a1d",
         "day": "2026-12-12",
         "outcome": "baseline-pass-needs-case",
         "checks": [
@@ -144979,11 +144989,11 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "690789a58f0c4797ce11e49cf3df4a9cd91c9115c29bc0d29c1ec94c965bba3d",
-        "direct": "37aaa52b532fbf5ff2309e3636957c84ec5793cf7e7e1f50989ac6358ea6e5fb",
-        "shared": "1bc9e424d85aec3d5b40e83a6cfcf8b6d392e9f3a0342df740fdfa2a15eee456",
+        "direct": "e5f71f5aa82500f995be7f88c95f466354fe54e498f8a8085dcfc79e4553f547",
+        "shared": "d95a69196e03556aa33547373a57419ffab34c6223fce18e20069fb8bb065a1d",
         "day": "2026-12-12",
         "outcome": "scoped-pass-needs-case",
         "checks": [
@@ -189871,14 +189881,18 @@
     }
   ],
   "verification": {
-    "sharedFingerprint": "8207a1c7eae1e22f7ddb6a3ec7642ede7e96646005fec00d018c2e88f68b1a3a",
+    "sharedFingerprint": "d95a69196e03556aa33547373a57419ffab34c6223fce18e20069fb8bb065a1d",
     "counts": {
       "never": 840,
-      "stale": 3706
+      "stale": 3698,
+      "fresh": 8
     },
     "outcomes": {
       "never": 840,
-      "stale": 3706
+      "stale": 3698,
+      "baseline-pass-needs-case": 4,
+      "dedicated-scoped-pass-needs-case": 2,
+      "scoped-pass-needs-case": 2
     },
     "byScope": {
       "archive": {
@@ -189887,11 +189901,20 @@
       },
       "playable": {
         "never": 84,
-        "stale": 3464
+        "stale": 3456,
+        "baseline-pass-needs-case": 4,
+        "dedicated-scoped-pass-needs-case": 2,
+        "scoped-pass-needs-case": 2
       }
     },
-    "selected": 0,
-    "suites": [],
+    "selected": 8,
+    "suites": [
+      "tests/level4-class-feats.test.ts",
+      "tests/player-verification/dread-striker.test.ts",
+      "tests/player-verification/far-shot.test.ts",
+      "tests/player-verification/scamper.test.ts",
+      "tests/level1-ancestry-rules.test.ts"
+    ],
     "pendingDirect": 0
   }
 }
