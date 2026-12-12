@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "a1e7d080144688640fbb2978f63ddea60da57241",
+  "sourceCommit": "d3b937b8af7283fec50183ede933619fb12e32e8",
   "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "registryReadiness": {
     "rootCount": 4651,
@@ -2278,15 +2278,15 @@
       "action:united_assault": 1,
       "action:vicious_swing": 1,
       "action:widen_spell": 1,
-      "rank-1:resolved": 463,
+      "rank-1:resolved": 465,
       "rank-1:manual-fallback": 365,
-      "rank-2:resolved": 692,
+      "rank-2:resolved": 694,
       "rank-2:manual-fallback": 556,
-      "rank-3:resolved": 936,
+      "rank-3:resolved": 938,
       "rank-3:manual-fallback": 745,
-      "rank-1:automated": 44,
-      "rank-2:automated": 48,
-      "rank-3:automated": 50,
+      "rank-1:automated": 42,
+      "rank-2:automated": 46,
+      "rank-3:automated": 48,
       "rank-1:reviewed-atomic-direct-save": 5,
       "rank-1:save-outcomes": 32,
       "rank-2:reviewed-atomic-direct-save": 11,
@@ -142392,18 +142392,18 @@
         "primal"
       ],
       "signals": [
-        "rank-1:automated",
-        "rank-2:automated",
-        "rank-3:automated"
+        "rank-1:resolved",
+        "rank-2:resolved",
+        "rank-3:resolved"
       ],
       "status": "unverified",
       "verification": "unverified",
       "verificationFreshness": "stale",
       "assessment": {
         "source": "91344089b8eb6cea7343f9dd9b480a88f69566e349d26b836e30be67d4a98fa1",
-        "direct": "6a6e2054021f8501e31ae93307ff69ac2d7bac19e730ebefe8579d391c73bd82",
-        "shared": "2ce14dd287e8f5955b3c3e819009550c258c754ef18901e23a1079c7904f11ba",
-        "day": "2026-12-06",
+        "direct": "62b07c5863e59350a6250bdc5633a034ef6cfcc2845236f51943e1a3eead88fd",
+        "shared": "1c2f15fa0d093f5b490eeae3be901bcbff28108f70e19fbd8112bf7aa187df0d",
+        "day": "2026-12-12",
         "outcome": "baseline-pass-needs-case",
         "checks": [
           "catalog-exact-archive-identity",
@@ -153651,7 +153651,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "d67c3377608df2f763fd3c82499470fe5cc38dc158f0ece960308dccc09dd98e",
         "direct": "e0396face902186c41c550079cf1efbfe4f1daad9f1da79ebb05ea32cb9f3234",
@@ -158378,18 +158378,18 @@
         "occult"
       ],
       "signals": [
-        "rank-1:automated",
-        "rank-2:automated",
-        "rank-3:automated"
+        "rank-1:resolved",
+        "rank-2:resolved",
+        "rank-3:resolved"
       ],
       "status": "unverified",
       "verification": "unverified",
       "verificationFreshness": "stale",
       "assessment": {
         "source": "2ca9dcc4fe24c98b8ec3800c215c9066dc257debf1c86ee0bfa3b810c00bf90a",
-        "direct": "697cae57b9c8f3a51b16203738d9ab24f9d64bbcaae693e40987f9c07d358773",
-        "shared": "0458c38de34635446702dc9ac49d59555d5e37ad72fbc1362198aa0a62bb4a26",
-        "day": "2026-12-06",
+        "direct": "b3362ab24e10805186dc2fb39b5ab2bd7b6a26bbc8ca0253c425da383dc715eb",
+        "shared": "1c2f15fa0d093f5b490eeae3be901bcbff28108f70e19fbd8112bf7aa187df0d",
+        "day": "2026-12-12",
         "outcome": "baseline-pass-needs-case",
         "checks": [
           "catalog-exact-archive-identity",
@@ -164147,16 +164147,14 @@
     }
   ],
   "verification": {
-    "sharedFingerprint": "c936ab687ec5ae787efc01e474a57b5985b63c8bcf949c4b6d4c3ac7869a2793",
+    "sharedFingerprint": "714ff56b3adc22dd3dc895beddf30bcffb9bfd4cdb59b7764cddf8e9f185488d",
     "counts": {
       "never": 872,
-      "stale": 3673,
-      "fresh": 1
+      "stale": 3674
     },
     "outcomes": {
       "never": 872,
-      "stale": 3673,
-      "baseline-pass-needs-case": 1
+      "stale": 3674
     },
     "byScope": {
       "archive": {
@@ -164165,11 +164163,10 @@
       },
       "playable": {
         "never": 84,
-        "stale": 3463,
-        "baseline-pass-needs-case": 1
+        "stale": 3464
       }
     },
-    "selected": 1,
+    "selected": 0,
     "suites": [],
     "pendingDirect": 0
   }

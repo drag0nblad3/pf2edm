@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "shared": "c936ab687ec5ae787efc01e474a57b5985b63c8bcf949c4b6d4c3ac7869a2793",
+  "shared": "714ff56b3adc22dd3dc895beddf30bcffb9bfd4cdb59b7764cddf8e9f185488d",
   "inventory": {
     "archive:ancestries:0Ifanej7hXhwNDEg": {
       "source": "8194a620e70839a3c3f9121aa33e43a6cf25d3e99ec0b10ec0e63ca8379d4dd4",
@@ -16048,7 +16048,7 @@
     },
     "spell:ignition": {
       "source": "91344089b8eb6cea7343f9dd9b480a88f69566e349d26b836e30be67d4a98fa1",
-      "direct": "6a6e2054021f8501e31ae93307ff69ac2d7bac19e730ebefe8579d391c73bd82"
+      "direct": "62b07c5863e59350a6250bdc5633a034ef6cfcc2845236f51943e1a3eead88fd"
     },
     "spell:ill omen": {
       "source": "cbcbeb82f962be5bf7371e0d1ccd37bff83dd96426f12e5ce2f0cc1eea21648c",
@@ -17624,7 +17624,7 @@
     },
     "spell:telekinetic projectile": {
       "source": "2ca9dcc4fe24c98b8ec3800c215c9066dc257debf1c86ee0bfa3b810c00bf90a",
-      "direct": "697cae57b9c8f3a51b16203738d9ab24f9d64bbcaae693e40987f9c07d358773"
+      "direct": "b3362ab24e10805186dc2fb39b5ab2bd7b6a26bbc8ca0253c425da383dc715eb"
     },
     "spell:telekinetic rend": {
       "source": "c7736805ef81fef1505b28a029e2f3b8a65e18a7ab2eea2b230afab9b9b10640",
@@ -56347,9 +56347,9 @@
     },
     "spell:ignition": {
       "source": "91344089b8eb6cea7343f9dd9b480a88f69566e349d26b836e30be67d4a98fa1",
-      "direct": "6a6e2054021f8501e31ae93307ff69ac2d7bac19e730ebefe8579d391c73bd82",
-      "shared": "2ce14dd287e8f5955b3c3e819009550c258c754ef18901e23a1079c7904f11ba",
-      "day": "2026-12-06",
+      "direct": "62b07c5863e59350a6250bdc5633a034ef6cfcc2845236f51943e1a3eead88fd",
+      "shared": "1c2f15fa0d093f5b490eeae3be901bcbff28108f70e19fbd8112bf7aa187df0d",
+      "day": "2026-12-12",
       "outcome": "baseline-pass-needs-case",
       "checks": [
         "catalog-exact-archive-identity",
@@ -61673,9 +61673,9 @@
     },
     "spell:telekinetic projectile": {
       "source": "2ca9dcc4fe24c98b8ec3800c215c9066dc257debf1c86ee0bfa3b810c00bf90a",
-      "direct": "697cae57b9c8f3a51b16203738d9ab24f9d64bbcaae693e40987f9c07d358773",
-      "shared": "0458c38de34635446702dc9ac49d59555d5e37ad72fbc1362198aa0a62bb4a26",
-      "day": "2026-12-06",
+      "direct": "b3362ab24e10805186dc2fb39b5ab2bd7b6a26bbc8ca0253c425da383dc715eb",
+      "shared": "1c2f15fa0d093f5b490eeae3be901bcbff28108f70e19fbd8112bf7aa187df0d",
+      "day": "2026-12-12",
       "outcome": "baseline-pass-needs-case",
       "checks": [
         "catalog-exact-archive-identity",
