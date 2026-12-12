@@ -11,10 +11,11 @@ import {dailyPrepOptionsFor} from '../lib/restTracking';
 import {listFamiliarAbilities,listStaves,lookupStaff} from '../lib/pf2eRulesCompendium';
 import {ALL_TACTICS,ownedStaves,folioSize,preparedTacticLimit,setPreparedInWilderness} from '../lib/dailyResources';
 import {advancedAlchemyOptions,bestItemForFormula} from '../lib/alchemistClass';
-import { familiarAbilityAvailable, familiarSkillChoices, resistanceChoices } from '../lib/characterCompanionStats';
+import { avoidanceChoices, familiarAbilityAvailable, familiarSkillChoices, resistanceChoices } from '../lib/characterCompanionStats';
 
 const FAMILIAR_ABILITIES = listFamiliarAbilities().flatMap(a =>
   a.n === 'Skilled' ? [a, ...familiarSkillChoices.map(({name}) => ({...a,n:name}))] :
+  a.n === 'Damage Avoidance' ? [a, ...avoidanceChoices.map(({name}) => ({...a,n:name}))] :
   a.n === 'Resistance' ? [a, ...resistanceChoices.map(({name}) => ({...a,n:name}))] : [a]
 );
 const ALL_STAVES=listStaves();
@@ -79,7 +80,7 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
               Flier grants a fly Speed, Climber grants a climb Speed and Amphibious grants a swim Speed. Each Skilled choice costs one ability. Pick one Resistance pair before upgrading it. Major Resistance requires level 8.
             </p>
             <div className="flex flex-wrap gap-1 max-h-48 overflow-y-auto">
-              {FAMILIAR_ABILITIES.filter((a) => (!['Skilled','Resistance'].includes(a.n) || chosen.includes(a.n)) &&
+              {FAMILIAR_ABILITIES.filter((a) => (!['Skilled','Resistance','Damage Avoidance'].includes(a.n) || chosen.includes(a.n)) &&
                 (!q || a.n.toLowerCase().includes(q) || chosen.includes(a.n))).map((a) => {
                 const on = chosen.includes(a.n);
                 return (

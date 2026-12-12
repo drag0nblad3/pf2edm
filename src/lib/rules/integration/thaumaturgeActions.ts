@@ -196,7 +196,7 @@ export function createWandHandler(geometry:GroundGeometry|undefined,mutate:Mutat
   const dice=wandDamageDice(actor.level),sides=boost?6:4;
   const base=Array.from({length:dice},()=>roll(sides)).reduce((n,v)=>n+v,0);
   const save=resolveRolledEffectSave(target,'reflex',roll(20),actor.classDC!,[...wandTraits,damageType]);
-  const amount=scaleDamage(base,basicSaveMultiplier(save.degree)),recoveryDice:number[]=[];
+  const amount=scaleDamage(base,basicSaveMultiplier(save.degree,target,'reflex')),recoveryDice:number[]=[];
   const authority=amount?directRegenerationDamageAuthority(geometry?.strike?.regeneration,target.id,false):undefined;
   const result=amount?applyCombatDamage(working,{targetId:target.id,rawDamage:amount,damageType,isCrit:save.degree==='criticalFailure',extra:{attackerId:actor.id,criticalAttack:false,damageSource:{magical:true,ghostTouch:false,materials:[]}}},actor.id,sides=>{const n=roll(sides);recoveryDice.push(n);return n;},authority):undefined;
   changes.push({id:i.occurrenceId+':damage',type:'thaumaturge.wand-damage',entityId:target.id,source:wandSource,data:{actorId:actor.id,amount,damageType,degree:save.degree,critical:save.degree==='criticalFailure',recoveryDice,...(authority?{regenerationBound:true}:{})}});

@@ -20,6 +20,6 @@ export function resolveTerrainContact(state:readonly Combatant[],hit:TerrainDama
  if(!windows&&saveResponsePossible(target,context))throw Error('Terrain saving throw requires native response authority');
  const check=resolveNativeSaveResponses(target,context,(actor,natural,extra)=>({...resolveRolledEffectSave(actor,statistic,natural,dc,traits,extra,undefined,{damaging:true}),natural,dc}),roll,windows,!!windows);
  const paid=applyNativeSaveResponses(state,target.id,context,saveResponseData(check),!!windows);
- const multiplier=basicSaveMultiplier(check.degree);
+ const multiplier=basicSaveMultiplier(check.degree,target,statistic);
  return {state:paid,amount:multiplier===0?0:scaleDamage(rollReviewedFormula(hit.formula,roll),multiplier),critical:check.degree==='criticalFailure',check:{natural:check.natural,total:check.rollTotal,dc,saveType:statistic,degree:check.degree,...saveResponseData(check)}};
 }

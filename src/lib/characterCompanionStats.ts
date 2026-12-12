@@ -7,6 +7,9 @@ export const familiarSkillChoices = ALL_SKILLS
   .filter(({key}) => key !== 'acrobatics' && key !== 'stealth')
   .map(({key,label}) => ({ key, name: `Skilled (${label})` }));
 
+export const avoidanceChoices = (['fortitude','reflex','will'] as const).map(save => ({
+  save, name: `Damage Avoidance (${save[0].toUpperCase()}${save.slice(1)})`,
+}));
 const damageTypes = ['Acid','Cold','Electricity','Fire','Poison','Sonic'];
 export const resistanceChoices = damageTypes.flatMap((first,i) =>
   damageTypes.slice(i+1).map(second => ({
@@ -16,6 +19,7 @@ export const resistanceChoices = damageTypes.flatMap((first,i) =>
 );
 
 export function familiarAbilityAvailable(name:string, chosen:readonly string[], level:number) {
+  if (name.startsWith('Damage Avoidance (')) return !avoidanceChoices.some(c => chosen.includes(c.name));
   const hasPair = resistanceChoices.some(choice => chosen.includes(choice.name));
   if (name === 'Greater Resistance') return hasPair;
   if (name === 'Major Resistance') return level >= 8 && hasPair;
@@ -50,6 +54,13 @@ export function familiarOwnerStatistics(fam:CompanionProfile,owner:Pick<Characte
  const amphibious = prepared.has('amphibious');
  return {
    ac:owner.ac, saves:{...owner.saves}, perception:check, skills,
+   damageAvoidance: avoidanceChoices.find(c => prepared.has(normalizeRulesName(c.name)))?.save,
+   senseRanges: {
+     scent: prepared.has('scent') ? 30 : undefined,
+     wavesense: prepared.has('wavesense') ? 30 : undefined,
+     tremorsense: prepared.has('tremorsense') ? 30 : undefined,
+     echolocation: prepared.has('echolocation') ? 20 : undefined,
+   },
    resistances: pair?.types.map(type => ({type,value})),
    traits: amphibious ? ['amphibious'] : [],
    alternateSpeeds: {

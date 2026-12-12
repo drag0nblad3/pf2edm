@@ -94,7 +94,7 @@ export function createHeldTargetDamageHandler(g:StrikeGeometry):EffectHandler<Co
   const p=read(state,i);if(!p)throw Error('Held-target damage unavailable');
   const {a,t,delta,die,bonus,dc,damageType,kind,source,save,attack}=p,roll=dieRollerFromRandom(random),base=Math.max(0,roll(die)+bonus+delta);
   const check=save?resolveRolledEffectSave(t,save,roll(20),dc+delta,[]):undefined;
-  const amount=check?scaleDamage(base,basicSaveMultiplier(check.degree)):base,critical=check?.degree==='criticalFailure',recoveryDice:number[]=[];
+  const amount=check?scaleDamage(base,basicSaveMultiplier(check.degree,t,save ?? undefined)):base,critical=check?.degree==='criticalFailure',recoveryDice:number[]=[];
   const authority=directRegenerationDamageAuthority(g.regeneration,t.id,false);
   const result=damage(state,a.id,t.id,amount,critical,sides=>{const n=roll(sides);recoveryDice.push(n);return n;},damageType,authority);
   const event=(suffix:string,type:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({id:i.occurrenceId+':'+suffix,type,transactionId:i.action.context.instance!.rootId,actorId:a.id,actionId:kind,targetIds:[t.id],data});
