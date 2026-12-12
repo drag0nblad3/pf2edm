@@ -67,6 +67,7 @@ const fixedDoseRows=[
  ['yG6Za8FaG3hpXUGh','acid',10,3600],
  ['evdDpgFpiFZt9UyA','cold',10,3600],
  ['MHoghQhxbvZRyyaB','electricity',10,3600],
+ ['m99u0zXVbyPdK8Mf','fire',10,3600],
  ['kbjspHV7kwKKULmd','sonic',10,3600],
  ['vDgDrbSoGuiUIz2R','acid',15,3600],
  ['VZmUrseCZs9xMaxt','cold',15,3600],
@@ -282,3 +283,46 @@ console.log('Three Mistform tiers: targeting-only concealment, independent shelt
 
 
 import './rules-native-scoped-consumables.cases';
+
+import {reviewedOrdinaryDoseStock as reviewedMobilityDoseStock} from '../src/lib/rules/integration/healingConsumableAdmission';
+import {timedConsumableSkillModifiers as mobilitySkillModifiers,timedConsumableManeuverDefense as mobilityManeuverDefense,timedConsumableClimbSpeed as mobilityClimbSpeed} from '../src/lib/rules/integration/timedConsumableEffects';
+import {movementTraversalProfile,movementTraversalStep} from '../src/lib/rules/combat/movementTraversal';
+
+for(const [id,seconds] of [['JAOWw2GhupaYoYg9',600],['ieVRS2BjiWqauly6',3600],['6odVabL0WL2H89Ic',28800]] as const){
+ const source=lookupEquipment('equipment:'+id)!;
+ const dose=reviewedMobilityDoseStock(source,'sixfingers',1);
+ assert.ok(dose,'Sixfingers should acquire native stock: '+id);
+ const owner={...actor,consumables:[dose],carriedItems:actor.carriedItems!.map(i=>({...i,consumableId:dose.id,name:dose.name}))};
+ const g={...geometry,nowSeconds:120};
+ const result=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'sixfingers:'+id,owner.id,dose.id,g,{next:()=>0.5});
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('Sixfingers activation failed: '+id);
+ const after=result.result.snapshot.state[0];
+ assert.equal(after.actionsRemaining,2);
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+ assert.equal(after.heldItemHands?.['owned-elixir'],undefined);
+ assert.equal(mobilityClimbSpeed(after.conditions),20);
+ assert.deepEqual(mobilitySkillModifiers(after.conditions,'athletics','climb'),[]);
+ assert.equal(mobilityManeuverDefense(after.conditions,'reflex','disarm')[0]?.value,2);
+ assert.deepEqual(mobilityManeuverDefense(after.conditions,'reflex','trip'),[]);
+ assert.equal(mobilityClimbSpeed(advanceElapsedConditions(after.conditions,120+seconds)),undefined);
+}
+{
+ const source=lookupEquipment('equipment:pufVrJqj63H7kvAZ')!;
+ const dose=reviewedMobilityDoseStock(source,'sure-step',1);
+ assert.ok(dose);
+ const owner={...actor,x:0,y:0,zFt:0,consumables:[dose],carriedItems:actor.carriedItems!.map(i=>({...i,consumableId:dose.id,name:dose.name}))};
+ const result=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'sure-step:activate',owner.id,dose.id,{...geometry,nowSeconds:120},{next:()=>0.5});
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('Sure-Step activation failed');
+ const after=result.result.snapshot.state[0];
+ assert.equal(after.actionsRemaining,2);
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+ assert.equal(mobilitySkillModifiers(after.conditions,'acrobatics','balance')[0]?.value,1);
+ assert.deepEqual(mobilitySkillModifiers(after.conditions,'acrobatics','tumble-through'),[]);
+ const from={x:0,y:0},to={x:1,y:0};
+ const step=(c:Combatant,terrain:'difficult'|'greater_difficult'|'water')=>movementTraversalStep(c,from,to,new Map([['1,0',{...to,terrain}]]),movementTraversalProfile(c,'step'),0,false);
+ assert.equal(step(owner,'difficult'),undefined);
+ assert.equal(step(after,'difficult')?.cost,5);
+ assert.equal(step(after,'greater_difficult'),undefined);
+ assert.equal(step(after,'water'),undefined);
+ assert.equal(step({...after,conditions:advanceElapsedConditions(after.conditions,3720)},'difficult'),undefined);
+}

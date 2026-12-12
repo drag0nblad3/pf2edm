@@ -4,7 +4,7 @@ import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {temporaryTerrainMovementKeys} from '../integration/temporaryBattlefieldTerrain';
 import {waterFootprint,canUseSwim} from './waterMovement';
 import {constructClimbSpeed} from '../integration/constructCompanion';
-import {timedConsumableClimbSpeed} from '../integration/timedConsumableEffects';
+import {timedConsumableClimbSpeed,timedConsumableStepDifficult} from '../integration/timedConsumableEffects';
 import {ancestryClimbSpeed} from '../../ancestryMovement';
 import {ignoresMonsterTerrain} from '../integration/monsterTerrain';
 import type {Combatant,GridTile,CombatEncounterData} from '../../../types/pf2e';
@@ -64,7 +64,12 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
      cost+=10;
    }else if(entered.some(k=>profile.temporaryDifficult?.has(k))||tiles.some(t=>(t?.terrain==='difficult'&&!ignoresRangerTerrain(actor,t)&&!ignoresAncestryTerrain(actor,t)&&!ignoresMonsterTerrain(actor,t)&&!ignoresClassFeatTerrain(actor,t))||t?.terrain==='water'&&mode!=='swim'&&!(wades&&t.shallowWater===true)&&!ignoresClassFeatTerrain(actor,t))||blind){
      if(rugged&&!ruggedUsed&&!entered.some(k=>profile.temporaryDifficult?.has(k))&&tiles.length===1&&tiles[0]?.terrain==='difficult'&&up===0&&down===0)ruggedUsed=true;
-     else {if(mode==='step')return;cost+=5;}
+     else if(mode==='step'){
+       // An ordinary difficult square is still a single five-foot Step for
+       // this specific permission. It does not waive blind/water/elevation
+       // restrictions or permit greater difficult terrain.
+       if(blind||tiles.some(t=>t?.terrain==='water')||!timedConsumableStepDifficult(actor.conditions))return;
+     }else cost+=5;
    }else if(enemyAtNext&&mode==='tumble')cost+=5;
    if(nativeClimb)cost=Math.max(cost,Math.ceil(Math.max(up,-down)/5)*5);
    else if(up>2.5&&up<=5)cost+=10;

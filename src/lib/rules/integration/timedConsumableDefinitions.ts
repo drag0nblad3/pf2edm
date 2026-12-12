@@ -3,7 +3,7 @@ import {temporaryMutagenSkillRules} from './temporaryMutagenSkills';
 
 // Reviewed archive activation rows. The native healing primitive owns the
 // HP change, the elapsed clock owns expiry, and the numeric stack owns bonuses.
-type DoseDefinition={formula?:string;bonus:number;seconds:number;traits:readonly string[];fortitudeOnly?:true;landSpeed?:true;resistanceType?:string;darkvision?:true;willBonus?:true;fearBonus?:number;fearSuccessUpgrade?:true;targetingRange?:number;swimSpeed?:number;temporaryHp?:true;fastHealing?:true;perceptionBonus?:true;discoveryBonus?:number;targetingConcealment?:true;climbSpeed?:number;swimEqualsLand?:true;afflictionSave?:true;devilSave?:true;stoneBody?:true;juggernautHp?:number;fortitudeUpgrade?:'success'|'both';quicksilverSpeed?:number;bombCoverReduction?:true;ommatophoric?:true;cognitive?:true;bestial?:true;bendyArm?:true;serene?:true;drakeheart?:true;deadweight?:true;energy?:true;gecko?:true;bloodBooster?:true;leaper?:true;antivenom?:true;choice?:true;category?:'potion'|'elixir';skillBonuses?:readonly string[];disarmDCBonus?:number;perceptionPenalty?:number;saveConditions?:readonly string[];perceptionDCBonus?:true;recoveryDCDecrease?:number};
+type DoseDefinition={formula?:string;bonus:number;seconds:number;traits:readonly string[];fortitudeOnly?:true;landSpeed?:true;resistanceType?:string;darkvision?:true;willBonus?:true;fearBonus?:number;fearSuccessUpgrade?:true;targetingRange?:number;swimSpeed?:number;temporaryHp?:true;fastHealing?:true;perceptionBonus?:true;discoveryBonus?:number;targetingConcealment?:true;climbSpeed?:number;swimEqualsLand?:true;afflictionSave?:true;devilSave?:true;stoneBody?:true;juggernautHp?:number;fortitudeUpgrade?:'success'|'both';quicksilverSpeed?:number;bombCoverReduction?:true;ommatophoric?:true;cognitive?:true;bestial?:true;bendyArm?:true;serene?:true;drakeheart?:true;deadweight?:true;energy?:true;gecko?:true;bloodBooster?:true;leaper?:true;antivenom?:true;choice?:true;category?:'potion'|'elixir';skillBonuses?:readonly string[];disarmDCBonus?:number;perceptionPenalty?:number;saveConditions?:readonly string[];perceptionDCBonus?:true;recoveryDCDecrease?:number;stepDifficult?:true;skillActionBonuses?:readonly {skill:string;action:string}[]};
 export const definitions:Readonly<Record<string,DoseDefinition>>={
  ...Object.fromEntries(Object.entries(reviewedMutagens).map(([id,d])=>[id,{bonus:d.value,seconds:d.seconds,traits:[],...(Object.hasOwn(temporaryMutagenSkillRules,id)?{choice:true as const}:d.family==='stone-body'?{stoneBody:true as const}:d.family==='quicksilver'?{quicksilverSpeed:d.speedBonus}:d.family==='ommatophoric'?{ommatophoric:true as const}:d.family==='cognitive'?{cognitive:true as const}:d.family==='bestial'?{bestial:true as const}:d.family==='bendy-arm'?{bendyArm:true as const}:d.family==='serene'?{serene:true as const}:d.family==='drakeheart'?{drakeheart:true as const}:d.family==='deadweight'?{deadweight:true as const}:d.family==='energy'?{energy:true as const}:{juggernautHp:d.temporaryHp,fortitudeUpgrade:d.fortitudeUpgrade})}])),
  // One-action drink effects. The separate ten-minute tea ceremonies are
@@ -12,6 +12,13 @@ export const definitions:Readonly<Record<string,DoseDefinition>>={
  'equipment:n5xlR7ApXgfJRkbF':{bonus:1,seconds:3600,traits:['sleep'],category:'potion'},
  'equipment:ByaYlK0QmnqEbCE2':{bonus:1,seconds:600,traits:[],category:'potion',skillBonuses:['diplomacy'],perceptionDCBonus:true},
  'equipment:RK03uy9os4H0dUfS':{bonus:1,seconds:600,traits:[],category:'potion',skillBonuses:['athletics','acrobatics']},
+ // Sure-Step: ordinary difficult-terrain Step and Balance checks. Uneven-ground
+ // off-guard immunity remains a separate terrain capability.
+ 'equipment:pufVrJqj63H7kvAZ':{bonus:1,seconds:3600,traits:[],category:'potion',stepDifficult:true,skillActionBonuses:[{skill:'acrobatics',action:'balance'}]},
+ // Sixfingers: a Climb Speed and Disarm DC bonus, NOT a general Climb check bonus.
+ 'equipment:JAOWw2GhupaYoYg9':{bonus:2,seconds:600,traits:[],climbSpeed:20,disarmDCBonus:2},
+ 'equipment:ieVRS2BjiWqauly6':{bonus:2,seconds:3600,traits:[],climbSpeed:20,disarmDCBonus:2},
+ 'equipment:6odVabL0WL2H89Ic':{bonus:2,seconds:28800,traits:[],climbSpeed:20,disarmDCBonus:2},
  'equipment:uG3xtNrs26scOVgW':{bonus:1,seconds:60,traits:[],leaper:true},
  'equipment:N3jcmW5XzEJZQVtJ':{bonus:1,seconds:60,traits:[],antivenom:true},
  'equipment:hGw7Q1y2IEXRGAfv':{bonus:1,seconds:300,traits:[],gecko:true},
@@ -42,6 +49,7 @@ export const definitions:Readonly<Record<string,DoseDefinition>>={
  'equipment:yG6Za8FaG3hpXUGh':{bonus:10,seconds:3600,traits:[],resistanceType:'acid'},
  'equipment:evdDpgFpiFZt9UyA':{bonus:10,seconds:3600,traits:[],resistanceType:'cold'},
  'equipment:MHoghQhxbvZRyyaB':{bonus:10,seconds:3600,traits:[],resistanceType:'electricity'},
+ 'equipment:m99u0zXVbyPdK8Mf':{bonus:10,seconds:3600,traits:[],resistanceType:'fire'},
  'equipment:kbjspHV7kwKKULmd':{bonus:10,seconds:3600,traits:[],resistanceType:'sonic'},
  'equipment:vDgDrbSoGuiUIz2R':{bonus:15,seconds:3600,traits:[],resistanceType:'acid'},
  'equipment:VZmUrseCZs9xMaxt':{bonus:15,seconds:3600,traits:[],resistanceType:'cold'},
