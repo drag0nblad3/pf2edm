@@ -1958,6 +1958,34 @@
     ]
   },
   {
+    "id": "effect.weapon-rune-upgrade",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveWeaponRuneUpgrade.ts",
+      "symbol": "nativePrimitiveWeaponRuneUpgrade"
+    },
+    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/primitiveSpellBinding.ts: registered as effect.weapon-rune-upgrade; the chosen weapon id comes from the cast choice",
+      "scripts/primitive-spell-grouped.mjs: weaponRuneProgramRow compiles Runic Weapon tiers from its published heightened text",
+      "src/lib/rules/integration/combatReadProjection.ts: Strikes read the upgraded potency and damage dice (effectiveRunicWeapon)",
+      "src/components/executeLegacyBoardSpell.ts: the board's weapon pick is the native cast choice"
+    ]
+  },
+  {
+    "id": "spell.weapon-cast-choice",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/compendium/primitiveSpellDisplay.ts",
+      "symbol": "requiresPrimitiveWeaponChoice"
+    },
+    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/primitiveSpellProfile.ts: chosenWeaponId from programChoice; no choice, no program",
+      "src/lib/rules/integration/spellCastResources.ts: planCastExecution requires the weapon choice"
+    ]
+  },
+  {
     "id": "movement.completion-reaction",
     "stage": "integrated",
     "implementation": {
