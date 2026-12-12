@@ -1,3 +1,4 @@
+import {isVoidHealingOilSource} from './healingConsumableAdmission';
 import {resolveSpellDC,resolveSpellAttackModifier} from './spellChecks';
 import {sereneSharedSpellDamage} from './sereneMutagenRules';
 import {settleConditionRecurringHealing} from './conditionRecurringHealing';
@@ -6,7 +7,7 @@ import {getTargetVisibilityState} from '../combat/visibility';
 import {reviewedSwimSpeed} from '../combat/waterMovement';
 import {isFlankedBy} from '../combat/defensiveGeometry';
 import {effectiveRageVision} from '../../playerRules';
-import {getEffectiveAC,resolveEffectSave,applySaveFeatures,resolveCombatPerceptionCheck,resolveCombatPerceptionDC,resolveCombatSkillCheck} from '../combat/statistics';
+import {maneuverDefenseDC,getEffectiveAC,resolveEffectSave,applySaveFeatures,resolveCombatPerceptionCheck,resolveCombatPerceptionDC,resolveCombatSkillCheck} from '../combat/statistics';
 import {movementAllowanceFt} from '../combat/reachability';
 import {projectPacketDefenses} from '../../damagePackets';
 import type {Combatant,CombatEncounterData} from '../../../types/pf2e';
@@ -101,12 +102,13 @@ function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumabl
  const link=links[0],amount=item.healFormula?rollReviewedFormula(item.healFormula,sides=>sides):0;
  const quicksilver=preventiveDoseEffect(item)?.quicksilverSpeed!==undefined;
  const damaged={...actor,currentHp:quicksilver?Math.max(50,2*(actor.level??1)+10):1,maxHp:Math.max(actor.maxHp,amount+2,30,quicksilver?Math.max(50,2*(actor.level??1)+10):0),tempHp:0,temporaryHpSource:undefined,temporaryHpExpiresWith:undefined,temporaryHpTurnDuration:undefined,defeated:false};
- const ally={...damaged,id:'healing-probe-ally',name:'Probe ally',x:1,y:0,side:'ally' as const,voidHealing:false,masterCombatantId:undefined,companionKind:undefined,consumables:[],carriedItems:undefined,heldItemHands:undefined,heldWeaponHands:undefined,combatBulkBasis:undefined,packedEquipmentLinks:undefined,unpackedItemIds:undefined,sourceCharacterId:undefined,conditions:[],weapons:[],shield:undefined,shieldHeld:false,actionsRemaining:1} as Combatant;
+ const oil=isVoidHealingOilSource(item);
+ const ally={...damaged,id:'healing-probe-ally',name:'Probe ally',x:1,y:0,side:'ally' as const,voidHealing:oil,masterCombatantId:undefined,companionKind:undefined,consumables:[],carriedItems:undefined,heldItemHands:undefined,heldWeaponHands:undefined,combatBulkBasis:undefined,packedEquipmentLinks:undefined,unpackedItemIds:undefined,sourceCharacterId:undefined,conditions:[],weapons:[],shield:undefined,shieldHeld:false,actionsRemaining:1} as Combatant;
  try{
   for(const recipient of [damaged,ally]){
    // Void-healing owners cannot drink ordinary living-creature healing,
    // but may still administer it to a living ally.
-   if(recipient.id===damaged.id&&damaged.voidHealing&&!!item.healFormula)continue;
+   if(recipient.id===damaged.id&&item.healFormula&&(oil?damaged.voidHealing!==true:damaged.voidHealing===true))continue;
    let start=initialCombatantSnapshot(recipient.id===damaged.id?[damaged]:[damaged,ally]);
    if(damaged.heldItemHands?.[link.id]!==link.hands){
     const drawn=freeHandAndDraw(start,damaged,link,g,issues,'healing-consumable');
@@ -170,7 +172,7 @@ function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumabl
      const baseline={...t,conditions:[],skills:{...t.skills,athletics:5},side:'ally' as const,compiledEffects:undefined,feats:[],className:undefined,speedFt:30};
      const active={...baseline,conditions:[expected]};
      const check=resolveCombatSkillCheck(active,'athletics',[],'climb');
-     if(movementAllowanceFt(active,[active],'climb')!==def.climbSpeed||!check.trace.some(m=>m.modifier.source===expected.sourceId&&m.modifier.value===def.bonus)||resolveCombatSkillCheck(active,'athletics').total!==resolveCombatSkillCheck(baseline,'athletics').total)issues.push('probe:timed-dose-climb');
+     if(movementAllowanceFt(active,[active],'climb')!==def.climbSpeed||(def.disarmDCBonus!==undefined?check.total!==resolveCombatSkillCheck(baseline,'athletics',[],'climb').total||maneuverDefenseDC(active,'reflex','disarm')!==maneuverDefenseDC(baseline,'reflex','disarm')+def.disarmDCBonus:!check.trace.some(m=>m.modifier.source===expected.sourceId&&m.modifier.value===def.bonus))||resolveCombatSkillCheck(active,'athletics').total!==resolveCombatSkillCheck(baseline,'athletics').total)issues.push('probe:timed-dose-climb');
     }
     if(def.perceptionBonus){
      const baseline={...t,conditions:[],compiledEffects:undefined};
