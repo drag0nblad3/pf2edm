@@ -85,7 +85,7 @@ jobs:
       - run: bun tests/level-advancement-transaction.test.ts
       - run: bun tests/character-archetype-mechanics.test.ts
       - run: bun tests/character-build-record.test.ts
-      - run: bun tests/builder-companion-art.test.ts
+      - run: bun test tests/builder-companion-art.test.ts
       - run: bun tests/character-inventory-state.test.ts
       - run: bun tests/character-sheet-presentation.test.ts
       - run: bun tests/character-lifecycle.test.ts
