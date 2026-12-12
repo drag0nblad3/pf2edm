@@ -797,7 +797,11 @@
       "src/lib/rules/integration/ancestryActions.ts: Goblin Song / Catfolk Dance application",
       "src/lib/playerRules.ts: applyDistractingFeint",
       "src/lib/rules/integration/combatConditionProjection.ts: direct payload projection",
-      "src/lib/rules/integration/combatConditionModifiers.ts: combatConditionCandidates"
+      "src/lib/rules/integration/combatConditionModifiers.ts: combatConditionCandidates",
+      "src/lib/rules/integration/combatConditionModifiers.ts: targetScopedRollModifiers uses a timed source and explicit roll target for signed typed candidates",
+      "src/lib/rules/integration/strikeDamage.ts, src/lib/rules/integration/skillDefenseEffects.ts and src/lib/rules/integration/spellChecks.ts: actual targeted damage/check/attack candidates",
+      "src/lib/rules/integration/nativePrimitiveDamage.ts: signed target-scoped single-type damage before outcome scaling; existing typed bonus retained",
+      "src/lib/rules/integration/encounterCheckpointState.ts: validate actual originating class choice and duration"
     ],
     "testCandidate": "tests/rules-effects.test.ts"
   },
@@ -1114,7 +1118,18 @@
   },
   {
     "id": "movement.difficult-terrain",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/temporaryBattlefieldTerrain.ts",
+      "symbol": "temporaryTerrainMovementKeys"
+    },
+    "testCandidate": "tests/character-advancement-necromancer-grave-spells.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/ownedDestructionTerrain.ts: fixed destroyed token cell bound to existing temporary terrain grant",
+      "src/lib/rules/integration/thrallCommands.ts: explicit sacrifice choice and deterministic receipt replay",
+      "src/lib/rules/combat/reachability.ts: shared terrain movement projection",
+      "src/lib/rules/integration/turnBoundary.ts: terrain duration lifecycle"
+    ]
   },
   {
     "id": "movement.fall",
@@ -1836,7 +1851,8 @@
     "integrationEvidence": [
       "src/lib/rules/integration/strikeAffliction.ts: settleExposure delegates stage packets to applyCombatDamage",
       "src/lib/rules/integration/afflictionConditions.ts: caller-owned stage damage port",
-      "src/lib/campaigns/campaignAfflictions.ts: planCampaignAfflictionAdvance delegates mitigation and vitality"
+      "src/lib/campaigns/campaignAfflictions.ts: planCampaignAfflictionAdvance delegates mitigation and vitality",
+      "src/lib/rules/integration/reviewedSaveAbility.ts: occupied-space failed saves use shared settleExposure inside save batch recovery tape"
     ],
     "testCandidate": "tests/rules-effects-venom-damage.cases.ts"
   },
@@ -2093,6 +2109,34 @@
     "testCandidate": "tests/rules-movement-windows.test.ts"
   },
   {
+    "id": "affliction.area-exposure",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/reviewedSaveAbilitySettlement.ts",
+      "symbol": "settleReviewedSaveAbilityOutcome"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/publishedMonsterSaveAbilities.ts: bindSwarmSave routes pinned swarm abilities through native save transaction",
+      "src/lib/rules/integration/reviewedSaveAbility.ts: planReviewedSaveAbilityTargets selects overlapping hostile footprints",
+      "src/lib/rules/integration/reviewedSaveAbilitySettlement.ts: settleReviewedSaveAbilityOutcome composes secondary Fortitude exposure and replay dice"
+    ],
+    "testCandidate": "tests/rules-effects-venom-damage.cases.ts"
+  },
+  {
+    "id": "affliction.poison-reservoir",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/strikeAffliction.ts",
+      "symbol": "reservoirWeapon"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDamageCompletion.ts: completed injury damage gates single reservoir dose consumption",
+      "src/lib/rules/integration/basicCombatRegistry.ts: register paid refill using existing weapon.ready handler",
+      "src/lib/rules/combat/enemyAI.ts: consider refill before another bite"
+    ],
+    "testCandidate": "tests/rules-effects-venom-damage.cases.ts"
+  },
+  {
     "id": "resource.focus-point-restriction",
     "stage": "implemented",
     "implementation": {
@@ -2100,5 +2144,41 @@
       "symbol": "focusPointsAvailableForSpell"
     },
     "testCandidate": "tests/character-advancement-necromancer.cases.ts"
+  },
+  {
+    "id": "damage.immunity-suppression",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/damageImmunitySuppression.ts",
+      "symbol": "projectDamageImmunities"
+    },
+    "testCandidate": "tests/character-advancement-necromancer-grave-spells.cases.ts",
+    "integrationEvidence": [
+      "src/lib/damagePackets.ts: shared ordinary packet and persistent damage immunity admission",
+      "src/lib/rules/imports/monsterDamageDefenses.ts: reviewed exact-source packet immunity projection",
+      "src/lib/rules/integration/elapsedConditions.ts: absolute elapsed expiry and encounter carry",
+      "src/lib/rules/integration/thrallSaveActivities.ts: exact Blood Infusion save outcome grants suppression before persistent damage"
+    ]
+  },
+  {
+    "id": "reaction.death-entity-placement",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/ownedDeathReaction.ts",
+      "symbol": "ordinaryDeathEvent"
+    },
+    "testCandidate": "tests/rules-atomic-strike.inevitable-return.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDamageWindows.ts: settled direct enemy death publishes optional reaction window",
+      "src/lib/rules/integration/strikeDefensiveReactions.ts: existing reaction driver offers exact owned source",
+      "src/lib/rules/integration/strikeChanges.ts: deterministic reaction debit and shared owned placement",
+      "src/lib/rules/integration/basicCombatActions.ts: pending death evidence validated on resume",
+      "src/lib/rules/integration/encounterCheckpoint.ts: pending death evidence validated on import",
+      "src/lib/rules/integration/nativeDamageWindows.ts: ordered post-death response and deterministic replay",
+      "src/lib/rules/integration/atomicSpellSave.ts: actual direct-save lethal damage settlement and receipt replay",
+      "src/lib/rules/integration/nativeTurnBoundary.ts: replayed turn-boundary damage triggers eligible corpse placement",
+      "src/lib/rules/integration/primitiveDeathResponse.ts: native damage leaf continuation and receipt replay",
+      "src/lib/rules/integration/primitiveSpellBinding.ts: compiled spell damage opts into shared death response"
+    ]
   }
 ]

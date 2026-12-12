@@ -131,3 +131,5 @@ export function reviewedScoutDedication(feat:{n:string;sourceId?:string}){
 export function ownsScoutDedication(owner:GrantOwner){
  return !!ownedArchetypeGrant({...owner,side:owner.side??'pc'},'scout');
 }
+
+export {grants as archetypeGrantBindings,checkRules as archetypeCheckBindings};

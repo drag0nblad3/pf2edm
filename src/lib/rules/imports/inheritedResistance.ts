@@ -4,6 +4,7 @@ import {RuleRegistry} from '../core/ruleRegistry';
 import {isPredicate} from '../core/predicates';
 import type {RuleContext,RuleElement} from '../core/contracts';
 import {sourceRecords} from './runtimeModifiers';
+import {isDniFeat} from '../../compendium/contentDni';
 import raw from '../../../data/compendium/runtime-resistance-feat-rules.json';
 
 type Actor=Partial<Pick<Combatant,'id'|'side'|'className'|'level'|'feats'|'conditions'|'psychicPsyche'>>;
@@ -24,19 +25,21 @@ export function resistanceActorOptions(actor:Actor){
  }
  return {options,activeOptions};
 }
-/** Exact acquired source identity is the shared authority. The reviewed
+/** Acquired source identity or an unambiguous legacy class feat is the authority. The reviewed
  * class and level constraints are retained at this adapter boundary. */
 export function inheritedResistance(actor:Actor,sourceId:string):number{
  const level=actor.level??0;
  if(actor.side!=='pc'||!Number.isSafeInteger(level)||level<1||level>20)return 0;
  const record=raw.records.find(r=>r.id===sourceId);
- if(!record)return 0;
- const sourceClass=sourceId==='feats:UtRW3hYBTFG8HQLh'?'psychic':'druid';
+ if(!record||isDniFeat(record.name,sourceId))return 0;
+ const sourceClasses=sourceId==='feats:UtRW3hYBTFG8HQLh'?['psychic']:sourceId==='feats:0lieFKdwgNVXep7u'?['alchemist','druid']:['druid'];
  const minLevel=sourceId==='feats:qbH9ns3HMYBxIvEQ'?4:sourceId==='feats:0lieFKdwgNVXep7u'?2:1;
- if(actor.className?.trim().toLowerCase()!==sourceClass||level<minLevel||
+ if(!sourceClasses.includes(actor.className?.trim().toLowerCase()??'')||level<minLevel||
     !actor.feats?.some(f=>f.category==='Class'&&f.level>=minLevel&&f.level<=level&&
       (f.actions===undefined||f.actions==='passive')&&
-      sourceRecords(f,raw,{requireCompendiumId:true}).some(r=>r.id===sourceId)))return 0;
+      (!f.publishedFeatSourceId||f.publishedFeatSourceId===sourceId)&&(!f.sourceLink||f.sourceLink.documentId===sourceId)&&
+      (sourceRecords(f,raw,{requireCompendiumId:true}).some(r=>r.id===sourceId)||
+       (!f.publishedFeatSourceId&&!f.sourceLink&&(!f.id.startsWith('feats:')||f.id===sourceId)&&f.name.trim().toLowerCase()===record.name.trim().toLowerCase()))))return 0;
  const scope=resistanceActorOptions(actor);
  const elements:RuleElement[]=[];
  for(const [index,rule] of record.system.rules.entries()){
