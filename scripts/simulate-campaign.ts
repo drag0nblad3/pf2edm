@@ -3,6 +3,7 @@ import {resolveExplorationCheck,resolveExplorationAttempt,requiresExplorationChe
 import {bestChallengeActor,resolveChallengeCheck} from '../src/lib/campaigns/challengeChecks';
 import {infiltrationApproachCheck,rollInfiltrationApproach,rollChaseApproach} from '../src/lib/campaigns/infiltrationSkillChecks';
 import {hazardSearchChoices,attemptHazardSearch} from '../src/lib/campaigns/hazardSearch';
+import {simulateHazard,type HazardRun} from './campaign-sim/hazards';
 import {simulateEncounter,type EncounterRun} from './campaign-sim/encounter';
 import {activeParty,isolatedParty,simulateRoute} from './campaign-sim/journey';
 
@@ -20,7 +21,7 @@ const seedCount=integer('--seeds',1,1,10),routeOnly=args.includes('--route-only'
 if(nativeJourney&&routeOnly)throw Error('Choose either --native-journey or --route-only');
 const report:{scope:{from:number;through:number;routeOnly:boolean;nativeJourney:boolean;maxRounds:number;seeds:number[]};sessions:unknown[];summary:Record<string,number>}={
  scope:{from,through,routeOnly,nativeJourney,maxRounds,seeds:Array.from({length:seedCount},(_,i)=>(seed+i)>>>0)},
- sessions:[],summary:{authored:0,routeSettled:0,routeFixtures:0,nativeRouteVictories:0,nativeRouteCombatFailures:0,routeBlocked:0,routeNotReached:0,encounters:0,runs:0,victory:0,defeat:0,blocked:0,limit:0,notRun:0,skillChecks:0,skillBlocked:0,hazardSearches:0,hazardSearchBlocked:0}
+ sessions:[],summary:{authored:0,routeSettled:0,routeFixtures:0,nativeRouteVictories:0,nativeRouteCombatFailures:0,routeBlocked:0,routeNotReached:0,encounters:0,runs:0,victory:0,defeat:0,blocked:0,limit:0,notRun:0,skillChecks:0,skillBlocked:0,hazardSearches:0,hazardSearchBlocked:0,hazards:0,hazardResolved:0,hazardAvoided:0,hazardBlocked:0,hazardLimit:0,hazardDefeat:0,hazardNotRun:0}
 };
 let state=initial,isolated=initial,journeyBlock:string|undefined;
 for(const session of sessions.filter(s=>s.sessionNumber<=through)){
@@ -41,6 +42,7 @@ for(const session of sessions.filter(s=>s.sessionNumber<=through)){
  if(independent.party.length)isolated=independent.state;
  const party=independent.party;
  const combat:{nodeId:string;encounterId:string;title:string;runs:EncounterRun[];reason?:string}[]=[];
+ const hazards:HazardRun[]=[];
  const skillResults:{nodeId:string;kind:string;id:string;status:string;detail?:string}[]=[];
  const skill=(nodeId:string,kind:string,id:string,work:()=>string|undefined)=>{
   try{const detail=work();if(detail){s.skillChecks++;skillResults.push({nodeId,kind,id,status:'resolved',detail});}
@@ -57,6 +59,14 @@ for(const session of sessions.filter(s=>s.sessionNumber<=through)){
     row.runs.push(result);s.runs++;s[result.status]++;
    }
    combat.push(row);
+  }
+  if(node.type==='exploration'&&node.hazardPlacements?.length){
+   for(const placement of node.hazardPlacements){
+    s.hazards++;
+    if(routeOnly||!party.length){s.hazardNotRun++;continue;}
+    const run=simulateHazard(session,node,placement.id,party,(seed+session.sessionNumber)>>>0);
+    hazards.push(run);const key='hazard'+run.status[0].toUpperCase()+run.status.slice(1);s[key]++;
+   }
   }
   if(routeOnly||!party.length)continue;
   if(node.type==='exploration'){
@@ -93,8 +103,8 @@ for(const session of sessions.filter(s=>s.sessionNumber<=through)){
    });
   }
  }
- report.sessions.push({number:session.sessionNumber,id:session.id,title:session.title,level:session.levelRange.min,partySource:usable?'continuous-route-entry':'isolated-saved-plan',party:party.map(pc=>({id:pc.id,level:pc.level,hp:pc.currentHp})),route:routeReport,combat,skillResults});
+ report.sessions.push({number:session.sessionNumber,id:session.id,title:session.title,level:session.levelRange.min,partySource:usable?'continuous-route-entry':'isolated-saved-plan',party:party.map(pc=>({id:pc.id,level:pc.level,hp:pc.currentHp})),route:routeReport,combat,hazards,skillResults});
  console.error('Session '+session.sessionNumber+' level '+session.levelRange.min+': route '+routeReport.status+', '+combat.length+' encounters, '+combat.flatMap(c=>c.runs).filter(r=>r.status==='victory').length+' native victories');
 }
 console.log(JSON.stringify(args.includes('--summary')?{scope:report.scope,summary:report.summary,routeBlock:journeyBlock}:report,null,2));
-if(args.includes('--strict')&&(report.summary.routeBlocked||report.summary.routeNotReached||report.summary.blocked||report.summary.limit||report.summary.defeat||report.summary.notRun||report.summary.skillBlocked||report.summary.hazardSearchBlocked))process.exitCode=1;
+if(args.includes('--strict')&&(report.summary.routeBlocked||report.summary.routeNotReached||report.summary.blocked||report.summary.limit||report.summary.defeat||report.summary.notRun||report.summary.skillBlocked||report.summary.hazardSearchBlocked||report.summary.hazardBlocked||report.summary.hazardDefeat||report.summary.hazardLimit||report.summary.hazardNotRun||(nativeJourney&&report.summary.routeFixtures)))process.exitCode=1;
