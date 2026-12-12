@@ -15,6 +15,13 @@ import {simulateEncounter,type EncounterRun} from './encounter';
 import {applyCombatCarrySettlement} from '../../src/lib/combatCarriedItems';
 import {projectCompanionVitality,companionVitality} from '../../src/lib/campaigns/companionVitality';
 import {projectSessionConsumables} from '../../src/lib/campaigns/sessionConsumables';
+import {chapterEntryRecovery,chapterEntryConditions,captureChapterRecovery} from '../../src/lib/campaigns/chapterRecovery';
+import {completeSessionGameTime} from '../../src/lib/campaigns/campaignElapsedTime';
+import {advanceMinutes,encounterMinutes,gameTimeTicks,recordForensicMedicine,canTakeDailyRestNow,resolveNodeRestRules,takeDailyRest,nightlyRestHp,nightlyConditionReduction,isFatiguedFromAwakeTime} from '../../src/lib/restTracking';
+import {settleNightlyVitality} from '../../src/lib/rules/integration/sessionVitality';
+import {refreshSlots,hasSpentResources} from '../../src/lib/spellcasting';
+import {refreshDailyResources} from '../../src/lib/dailyResources';
+import {recoverOwnedCompanion} from '../../src/lib/pf2eCompanions';
 import {reconcileConsumableInventory} from '../../src/lib/inventorySynthesis';
 import type {XpLedgerEntry} from '../../src/lib/campaigns/sessionProgress';
 
@@ -56,6 +63,13 @@ export function isolatedParty(state:CampaignState,level:number):{party:Character
 export function simulateRoute(state:CampaignState,session:SessionModule,native?:{seed:number;maxRounds:number}):RouteRun{
  let party=activeParty(state);
  const combatRuns:{nodeId:string;run:EncounterRun}[]=[],consumablesUsedByPc:Record<string,string[]>={};
+ let recovery=chapterEntryRecovery(state,session,party);
+ let clock=recovery.clock,immunity=recovery.battleMedicineImmunity;
+ if(native){
+  const conditions=chapterEntryConditions(party,clock);
+  party=party.map(pc=>({...pc,persistentConditions:conditions[pc.id],heroPoints:1,battleMedicineImmuneFrom:immunity[pc.id]??[]}));
+ }
+ const restedScenes=new Set<string>();
  const scenes:string[]=[],fixtures:RouteRun['fixtures']=[],flags=[...state.worldFlags],leads:string[]=[],ledger:XpLedgerEntry[]=[];
  let actualChecks=0,id=session.startNodeId;
  const blocked=(reason:string):RouteRun=>({status:'blocked',scenes,actualChecks,fixtures,reason,state,combatRuns});
@@ -68,7 +82,12 @@ export function simulateRoute(state:CampaignState,session:SessionModule,native?:
    if(!node)return blocked('Unknown scene '+id);
    scenes.push(id);
    if(node.type==='debrief'){
-    const record=buildCompletedSessionRecord({campaign:active,session,party,visitedLeadIds:leads,noticedSeeds:[],totalEarnedXp:ledger.reduce((n,x)=>n+x.xp,0),lootFound:[],purchasedConsumablesByPc:{},consumablesUsedByPc,sessionFlags:flags,trialActiveMs:0,trialTimingPartial:false,xpLedger:ledger,visitedNodes:scenes,adjudicationNotes:[],storyChoices:[],reflection:{id:'simulation-fixture',question:'What happened?',reason:'diagnostic'}},node);
+    let record=buildCompletedSessionRecord({campaign:active,session,party,visitedLeadIds:leads,noticedSeeds:[],totalEarnedXp:ledger.reduce((n,x)=>n+x.xp,0),lootFound:[],purchasedConsumablesByPc:{},consumablesUsedByPc,sessionFlags:flags,trialActiveMs:0,trialTimingPartial:false,xpLedger:ledger,visitedNodes:scenes,adjudicationNotes:[],storyChoices:[],reflection:{id:'simulation-fixture',question:'What happened?',reason:'diagnostic'}},node);
+    if(native){
+     const gameTime=completeSessionGameTime(clock);
+     if(!gameTime)return blocked('Invalid simulated elapsed time');
+     record={...record,gameTime,recoveryState:captureChapterRecovery(clock,immunity)};
+    }
     const issue=sessionCompletionIssue(active,record);if(issue)return blocked('Debrief: '+issue);
     const hp=Object.fromEntries(party.map(pc=>[pc.id,pc.currentHp]));
     const extras:SessionCompletionExtras|undefined=native?{
@@ -77,7 +96,7 @@ export function simulateRoute(state:CampaignState,session:SessionModule,native?:
      partyDaily:Object.fromEntries(party.filter(pc=>pc.daily).map(pc=>[pc.id,pc.daily!])),
      partyFocus:Object.fromEntries(party.map(pc=>[pc.id,pc.focusPointsCurrent])),
      partyCasters:Object.fromEntries(party.map(pc=>[pc.id,pc.spellcasters])),
-     partyCompanionHp:companionVitality(party),remainingGoldGp:0,debriefGoldAwardPerPc:node.goldAwardPerPc,
+     partyCompanionHp:companionVitality(party),remainingGoldGp:state.treasuryGp??0,debriefGoldAwardPerPc:node.goldAwardPerPc,
      lootFound:[],purchasedConsumablesByPc:{},consumablesUsedByPc
     }:undefined;
     const settled=settleCompletedSession(active,record,flags,[],{faction:node.factionAffected,amount:node.reputationAward},hp,extras);
@@ -85,6 +104,21 @@ export function simulateRoute(state:CampaignState,session:SessionModule,native?:
     const earned=advanceEarned(settled);
     if(earned.reason)return {...blocked('Advancement: '+earned.reason),state:earned.state};
     return {status:'settled',scenes,actualChecks,fixtures,combatRuns,state:migrateCampaignState(JSON.parse(JSON.stringify(earned.state)))};
+   }
+   // Only use an authored legal full-rest window, and keep the production
+   // nightly HP recovery (not full heal), slot/daily reset and elapsed time.
+   // Preparation choices remain the party's existing choices.
+   if(native&&node.type!=='combat'&&!restedScenes.has(id)&&
+      party.some(pc=>pc.currentHp<pc.maxHp||pc.focusPointsCurrent<pc.focusPointsMax||pc.spellcasters.some(sc=>hasSpentResources(sc)))&&
+      !party.some(pc=>pc.persistentConditions?.some(c=>c.name==='Dying'))&&canTakeDailyRestNow(clock,resolveNodeRestRules(node)).allowed){
+    restedScenes.add(id);
+    party=party.map(pc=>{
+     const rest=settleNightlyVitality(pc,pc.currentHp,pc.persistentConditions??[],nightlyRestHp(pc),nightlyConditionReduction(pc));
+     return {...pc,currentHp:rest.hp,persistentConditions:rest.conditions,spellcasters:pc.spellcasters.map(refreshSlots),
+      focusPointsCurrent:pc.focusPointsMax,daily:refreshDailyResources(pc,pc.daily),companions:pc.companions?.map(c=>recoverOwnedCompanion(c,pc.level)),
+      battleMedicineImmuneFrom:[],battleMedicineImmuneUntilRound:{}};
+    });
+    clock=takeDailyRest(clock,'Simulation: legal daily rest and preparations');immunity={};
    }
    const ref={current:{} as Record<string,string>};
    const exitState=()=>({flags,visitedLeadIds:leads,discoveredMarkerIds:[],hotspotResults:ref.current,xpLedger:ledger});
@@ -119,10 +153,14 @@ export function simulateRoute(state:CampaignState,session:SessionModule,native?:
      if(native){
       // The roster stays authoritative for spell acquisition; temporary
       // encounter resources are carried in the actual deployed party.
-      const result=simulateEncounter(active,party,node.encounter,flags,(native.seed+combatRuns.length)>>>0,native.maxRounds);
+      const result=simulateEncounter(active,party,node.encounter,flags,(native.seed+combatRuns.length)>>>0,native.maxRounds,gameTimeTicks(clock.totalMinutes)*6);
       combatRuns.push({nodeId:id,run:result});
       if(result.status!=='victory'||!result.settlement)return blocked(id+': '+result.status+' '+(result.reason??''));
       const payload=result.settlement;
+      const nextImmunity=payload.battleMedicineImmunity??immunity;
+      clock=recordForensicMedicine(clock,immunity,nextImmunity,party,clock.totalMinutes);
+      clock=advanceMinutes(clock,encounterMinutes(result.round),'Simulated encounter');
+      immunity=nextImmunity;
       const uses=payload.consumableExpendituresByPc??payload.consumablesUsedByPc;
       for(const [owner,entries] of Object.entries(uses))(consumablesUsedByPc[owner]??=[]).push(...entries);
       party=party.map(pc=>{
@@ -137,6 +175,8 @@ export function simulateRoute(state:CampaignState,session:SessionModule,native?:
         spellcasters:payload.spellcastersByPc?.[owner]??pc.spellcasters,
         focusPointsCurrent:payload.focusByPc?.[owner]??pc.focusPointsCurrent,
         daily:payload.dailyByPc?.[owner]??pc.daily,
+        heroPoints:payload.heroPointsByPc?.[owner]??pc.heroPoints,
+        battleMedicineImmuneFrom:immunity[owner]??[],
         shield:pc.shield?{...pc.shield,currentHp:payload.shieldHpByPc?.[owner]??pc.shield.currentHp}:undefined
        };
       });
