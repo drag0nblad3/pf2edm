@@ -49,13 +49,8 @@ import { findOpenTileNear } from './areaGeometry';
 import { advancedAlchemyConsumables } from '../../alchemistClass';
 import { buildChronicleBoonCondition } from '../../../data/campaigns/starstone/chronicleBoon';
 
-export interface EncounterInitResult {
-  combatants: Combatant[];
-  initiativeObservations: NativeInitiativeObservation[];
-  initiativeSettlements: Array<{characterId:string;combatantId:string;selection:InitiativeSelection}>;
-  explorationLogs: Array<{ actorName: string; summary: string; detail: string }>;
-  extraLightSources: MapLightSource[];
-}
+import type {EncounterInitResult} from './encounterInitResult';
+export type {EncounterInitResult} from './encounterInitResult';
 
 export { attackProfRankFor, hasCritSpecializationFor } from './encounterPartyFacts';
 
