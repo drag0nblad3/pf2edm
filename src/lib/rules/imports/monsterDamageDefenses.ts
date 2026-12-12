@@ -17,11 +17,11 @@ export const hasReviewedMonsterDamageDefense=(id:string):id is ParentId=>Object.
  * Whole-event context must not be used for a mixed-source activity unless all
  * components share these facts. The direct spell adapter supplies only facts
  * actually inherent in a direct spell effect. */
-export interface DamageSourceContext {physicalDefenseAlternative?:'piercing'|'bludgeoning';physicalDefenseWeaponId?:string;magical?:boolean;sanctification?:'holy'|'unholy';ghostTouch?:boolean;materials?:readonly string[];resistanceIgnores?:readonly ResistanceIgnore[];packetResistanceIgnores?:readonly PacketResistanceIgnores[]}
+export interface DamageSourceContext {physicalDefenseAlternative?:'piercing'|'bludgeoning';physicalDefenseWeaponId?:string;magical?:boolean;sanctification?:'holy'|'unholy';ghostTouch?:boolean;materials?:readonly string[];explicitMaterialDamage?:true;resistanceIgnores?:readonly ResistanceIgnore[];packetResistanceIgnores?:readonly PacketResistanceIgnores[]}
 type Target=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} &
  Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'|'psychicPsyche'|'compiledEffects'>>;
 const canonical=(s:string)=>{const t=s.trim().toLowerCase();return t==='negative'?'void':t==='positive'?'vitality':t;};
-const materialTokens=new Set(['adamantine','orichalcum','cold-iron','silver','dawnsilver','djezet','peachwood','siccatite','abysium','inubrix','noqual']);
+export const materialTokens=new Set(['adamantine','orichalcum','cold-iron','silver','dawnsilver','djezet','peachwood','siccatite','abysium','inubrix','noqual']);
 const damageTypes=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void','untyped']);
 const knownDamage=(s:string)=>damageTypes.has(s);
 const isPhysical=(s:string)=>['bludgeoning','piercing','slashing','bleed'].includes(s);
@@ -69,7 +69,7 @@ export function resolveReviewedMonsterDamage(target:Target,packets:readonly Dama
  const tags=[...damageSourceTraitTags(context),...(context?.ghostTouch===true?['ghost-touch']:[])];
  const components:DamageComponent[]=normalized.flatMap((p,i)=>{
   const precision=p.precision??0;
-  const partTags=isPhysical(p.type)?(materials??[]).map(sourceTag):[];
+  const partTags=isPhysical(p.type)||context?.explicitMaterialDamage===true?(materials??[]).map(sourceTag):[];
   return [...(p.amount>precision?[{source:'packet:'+i,type:p.type,amount:p.amount-precision,tags:partTags,resistanceIgnores:p.resistanceIgnores}]:[]),
    ...(precision?[{source:'packet:'+i+':precision',type:p.type,amount:precision,category:'precision' as const,tags:partTags,resistanceIgnores:p.resistanceIgnores}]:[])];
  });

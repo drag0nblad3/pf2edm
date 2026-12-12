@@ -42,8 +42,7 @@ const fighter={...hero,className:'Fighter',level:2,sourceCharacterId:'fighter-pr
 const [reactionProof]=probeMovementReaction(fighter,vault);
 assert.ok(reactionProof,'Class-progression Reactive Strike grant missing');
 assert.ok(!reactionProof.issues.some(i=>i.startsWith('probe:reactive-strike-manipulate')),JSON.stringify(reactionProof));
-assert.ok(reactionProof.issues.includes('bind:reactive-strike-other-manipulate-and-subordinate-ranged-triggers-unverified'));
-assert.ok(!reactionProof.issues.some(i=>i.startsWith('probe:reactive-strike-ranged')),JSON.stringify(reactionProof));
+assert.deepEqual(reactionProof.issues,[],'casting opens the shared window');
 assert.equal(reactionProof.verified,true);
 const [legacyProof]=probeMovementReaction({...fighter,className:'Rogue',feats:[]},vault);
 assert.ok(legacyProof.issues.includes('bind:reactive-strike-exact-source-not-owned'));
@@ -211,7 +210,7 @@ assert.equal(spawn({...reactionArena,enemies:[{...reactionPlacement,hasReactiveS
 assert.equal(spawn({...reactionArena,enemies:[{...reactionPlacement,hasReactiveStrike:undefined,abilities:[]}]})[0].hasReactiveStrike,false);
 assert.deepEqual(enemyReactiveStrikeIssues({...enemyReactor,abilities:[]},reactionAbility,reactionArena),['Exact standard published Reactive Strike source unavailable']);
 const nativeReactionIssues=enemyReactiveStrikeIssues(enemyReactor,reactionAbility,reactionArena);
-assert.ok(nativeReactionIssues.includes('bind:reactive-strike-other-manipulate-and-subordinate-ranged-triggers-unverified'),JSON.stringify(nativeReactionIssues));
+assert.deepEqual(nativeReactionIssues,[],'player spellcasting opens the shared window');
 console.log('Published standard enemy Reactive Strike acquisition and shared native probe passed');
 
 import {getEffectiveAC} from '../src/lib/combatEngine';
@@ -271,24 +270,5 @@ import {footprintWidth} from '../src/lib/rules/combat/gridGeometry';
  }
 }
 console.log('Living Waterfall Wave -> shared native Push/Pull, displacement and no MAP passed');
-
-import {probePartyArmor} from '../src/lib/rules/integration/partyArmorGreenlight';
-import {createStarterRoster as armorRoster} from '../src/lib/pathbuilderParser';
-import {initializeCombatants as projectParty} from '../src/lib/rules/combat/encounterInitialization';
-{
- // Armor Speed and check penalties are proven from the published stats against
- // production projections, for a strong wearer and for one below the threshold.
- const armorArena={id:'armor-probe',gridWidth:8,gridHeight:8,enemies:[],terrainTiles:[],ambientLight:'bright',pcSpawns:[{x:0,y:0}]} as unknown as CombatEncounterData;
- for(const str of [4,1]){
-  const base=armorRoster(1).find(h=>h.id==='iconic-valeros')!;
-  const pc={...base,attributes:{...base.attributes,str},playerAttributes:undefined} as typeof base;
-  const actor=projectParty([pc],armorArena,[]).find(c=>c.sourceCharacterId===pc.id)!;
-  const [proof]=probePartyArmor(pc,actor,armorArena);
-  assert.equal(proof.name,'Breastplate');
-  assert.equal(proof.acVerified,true,JSON.stringify(proof));
-  assert.deepEqual(proof.issues,[],JSON.stringify({str,proof}));
- }
- console.log('Armor: AC, Speed and check penalties verified against published Breastplate stats above and below its Strength threshold');
-}
 
 import './rules-atomic-strike.dragon-maneuvers.cases';

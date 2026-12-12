@@ -1,4 +1,5 @@
-import {magicalScholasticsCaster} from './rules/spellcasting/archetypeInnateCantrips';
+import {wizardSchoolSpells} from './rules/spellcasting/wizardSchoolFocus';
+import {archetypeInnateCaster} from './rules/spellcasting/archetypeInnateCantrips';
 import {remasteredMagusSlotCapacity,magusStudiousBookGrants} from './rules/spellcasting/magusSpellcasting';
 import {necromancerGraveSpells,necromancerFocusCapacity} from './necromancerGraveSpells';
 import {buildAnimistPrepared,apparitionSpellPool,primaryVessel,animistFocusCapacity} from './animistApparitions';
@@ -172,15 +173,7 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
   spellcasters.push(...ancestryFeatInnateCasters(feats,anc.name,heritage.name,draft.ancestryMagicChoices,draft.heritageMagic,lvl,mods.cha,tradition?spellProf:2));
 
   // School selection, not a generic wizard default, grants the initial focus spell.
-  const wizardSchoolSpells: Record<string, string> = {
-    'School of Battle Magic': 'Force Bolt',
-    'School of Ars Grammatica': 'Protective Wards',
-    'School of Civic Wizardry': 'Earthworks',
-    'School of Mentalism': 'Charming Push',
-    'School of Protean Form': 'Scramble Body',
-    'School of the Boundary': 'Fortify Summoning',
-    'School of Unified Magical Theory': 'Hand of the Apprentice',
-  };
+
   const schoolSpell = cls.name === 'Wizard' && Object.prototype.hasOwnProperty.call(wizardSchoolSpells, draft.subclassName)
     ? wizardSchoolSpells[draft.subclassName] : undefined;
   if(cls.name==='Bard') {
@@ -230,6 +223,10 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
     spellcasters.push(entitlement?{...pool,slotsMax:entitlement.slotsMax,proficiencyRank:entitlement.rank,...(entitlement.fullList?{preparationAccess:'tradition' as const}:{})}:pool);
   }
   for (const fs of dedications.focusSpells) {
+    if(!spellcasters.some(sc=>sc.castingSource==='focus'&&sc.tradition===fs.tradition&&sc.ability===fs.ability)){
+      spellcasters.push({castingSource:'focus',name:fs.dedication+' (Focus)',tradition:fs.tradition,castingType:'prepared',ability:fs.ability,
+        proficiencyRank:2,attackBonus:mods[fs.ability]+lvl+2,spellDC:mods[fs.ability]+lvl+12,slotsMax:{},slotsUsed:{},spells:[],preparedCantrips:[]});
+    }
     if (focusSpells.some((f) => f.name.toLowerCase() === fs.name.toLowerCase())) continue;
     focusSpells.push(resolveSpellEntry(fs.name, Math.ceil(lvl / 2), fs.tradition, lvl, true));
   }
@@ -256,10 +253,13 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
     if(feats.some(f=>f.category==='Class'&&f.slot&&canonicalFeatName(f.name)==='cackle'))focusSpells.push(resolveSpellEntry('Cackle',Math.ceil(lvl/2),patron.tradition,lvl,true));
   }
 
-  const focusPool = cls.name==='Necromancer'?necromancerFocusCapacity(focusSpells):cls.name==='Animist'&&focusSpells.length?animistFocusCapacity(feats,draft.animistApparitions??[],lvl,focusSpells.length):(order||cls.name==='Ranger'||cls.name==='Oracle') ? Math.min(3,focusSpells.length) : focusSpells.length > 0 ? 1 : 0;
+  const extraFocus=dedications.focusSpells.filter(s=>s.name==="Protector's Sacrifice"||s.name==='Perfect Strike').length;
+  const focusPool = cls.name==='Necromancer'?necromancerFocusCapacity(focusSpells):cls.name==='Animist'&&focusSpells.length?animistFocusCapacity(feats,draft.animistApparitions??[],lvl,focusSpells.length):(order||cls.name==='Ranger'||cls.name==='Oracle') ? Math.min(3,focusSpells.length) : focusSpells.length > 0 ? Math.min(3,focusSpells.length,1+extraFocus) : 0;
 
-  const scholastics=magicalScholasticsCaster(feats,lvl,mods.cha,tradition?spellProf:2);
+  const scholastics=archetypeInnateCaster(feats,lvl,mods.cha,tradition?spellProf:2);
   if(scholastics)spellcasters.push(scholastics);
+  const edification=archetypeInnateCaster(feats,lvl,mods.cha,tradition?spellProf:2,'magicalEdification');
+  if(edification)spellcasters.push(edification);
 
   // Remaster: one proficiency for spell attacks/DCs, but each entry retains
   // its own attribute and spell slots. All of these ranks are native facts.

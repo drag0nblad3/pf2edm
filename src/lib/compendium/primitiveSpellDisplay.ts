@@ -30,7 +30,7 @@ function projectedMovement(leaf:unknown):{direction:'away'|'toward';feet:number}
 export function primitiveGroupedAttackDisplay(spell:SpellEntry,hit:CompendiumSpell,rank:number):SpellEntry{
  const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===spell.name&&r.publication===hit.src);
  const steps=row&&(row.profiles as Record<string,unknown>)[String(rank)];
- if(!row||spell.isInnate||spell.ruleStatus==='custom'||!hit.atk||!isPrimitiveGroupedAttack(steps)||hit.a!==String(row.cost)||hit.rng!==row.rangeFt+' feet'||hit.tg!==row.targetText)return spell;
+ if(!row||spell.isInnate||spell.ruleStatus==='custom'||!hit.atk||!isPrimitiveGroupedAttack(steps)||hit.a!==String(row.cost)||hit.rng!==('rangeText' in row?row.rangeText:row.rangeFt+' feet')||hit.tg!==row.targetText)return spell;
  return {...spell,manualOnly:false,isSpellAttack:true,targetType:'singleEnemy',rangeFt:row.rangeFt,...(row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
 }
 export function primitiveAreaEnemiesOnly(spell:SpellEntry):boolean{
@@ -45,14 +45,19 @@ export function reviewedPrimitiveActionTargetCount(spell:ChoiceSpell):number|und
  return actionTargetsRow(spell)&&typeof spell.actions==='number'&&[1,2,3].includes(spell.actions)?spell.actions:undefined;
 }
 function choiceRow(spell:ChoiceSpell){
- return programs.records.find(r=>'castChoice' in r&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!spell.isFocus&&!spell.isCantrip);
+ return programs.records.find(r=>'castChoice' in r&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!spell.isFocus&&(!spell.isCantrip||r.target==='enemy'&&r.cantrip));
 }
 export function requiresPrimitiveSecondaryRecipient(spell:ChoiceSpell):boolean{
  return programs.records.some(r=>'secondaryRecipient' in r&&r.secondaryRecipient==='willing-ally'&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!!spell.isFocus===r.focus&&!!spell.isCantrip===r.cantrip);
 }
+/** Temporary-rune programs need the recipient's wielded weapon as the cast choice. */
+export function requiresPrimitiveWeaponChoice(spell:ChoiceSpell):boolean{
+ return programs.records.some(r=>'weaponChoice' in r&&r.weaponChoice==='recipient-wielded-weapon'&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate);
+}
 export function requiresPrimitiveCastChoice(spell:ChoiceSpell):boolean{return !!choiceRow(spell);}
 export function primitiveCastChoices(spell:ChoiceSpell):{key:string;sourceLabel:string}[]|undefined{
- const row=choiceRow(spell);return row&&primitiveProgramChoices(row,spell.rank);
+ // A cantrip's variants are the same at every rank; its programs start at rank 1.
+ const row=choiceRow(spell);return row&&primitiveProgramChoices(row,spell.isCantrip?Math.max(1,spell.rank??0):spell.rank!);
 }
 export function reviewedPrimitiveAllyMaximum(spell:ChoiceSpell):number|undefined{
  const row=choiceRow(spell);return row&&row.target==='ally'?primitiveRankTargetMaximum(row,spell.rank):undefined;
@@ -142,6 +147,11 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
    if(!isRecord(roll)||!isRecord(roll.input)||typeof roll.input.formula!=='string'||!isRecord(leaf)||!isRecord(leaf.input)||typeof leaf.input.type!=='string')return spell;
    spell={...spell,damageFormula:roll.input.formula,damageType:leaf.input.type,damageComponents:undefined};
   }
+  if(row.areaRecipients==='enemies'){
+   const roll=steps[0],leaf=(branch.input.branches.failure as unknown[])[0];
+   if(!isRecord(roll)||!isRecord(roll.input)||typeof roll.input.formula!=='string'||!isRecord(leaf)||!isRecord(leaf.input)||typeof leaf.input.type!=='string')return spell;
+   spell={...spell,damageFormula:roll.input.formula,damageType:leaf.input.type,damageComponents:undefined};
+  }
   return {...spell,rangeFt:row.rangeFt,areaRadiusFt:area.value,manualOnly:false,saveType:hit.sv,saveOutcomes:table,...(row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
  }
  if(spell.saveOutcomes&&!hasPrimitiveForcedMovement(steps)&&!row.areaConditionOnly&&!row.allDegreeImmunity)return row.manualFollowups?.length?{...spell,description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:spell;
@@ -155,9 +165,9 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
  for(const step of steps.slice(1)){
   if(!isRecord(step)||!isRecord(step.input))return spell;
   const input=step.input;
-  if(row.allDegreeImmunity&&step.primitive==='composition.immunity-window'&&input.recipient==='recipient'&&input.sourceBinding==='owning-spell'&&input.outcomePolicy==='all-degrees'&&isRecord(input.duration)&&input.duration.value===1&&input.duration.unit==='minute'){
+  if(row.allDegreeImmunity&&step.primitive==='composition.immunity-window'&&input.recipient==='recipient'&&input.sourceBinding==='owning-spell'&&input.outcomePolicy==='all-degrees'&&isRecord(input.duration)&&input.duration.value===1&&['minute','hour'].includes(String(input.duration.unit))){
    if(saveImmunity)return spell;
-   saveImmunity={sourceId:row.sourceId,scope:'all-casters',degrees:[...degrees],duration:{kind:'turns',actor:'caster',boundary:'start',remaining:10}};continue;
+   saveImmunity={sourceId:row.sourceId,scope:'all-casters',degrees:[...degrees],duration:{kind:'turns',actor:'caster',boundary:'start',remaining:input.duration.unit==='hour'?600:10}};continue;
   }
   if(step.primitive==='damage.combat-application'&&step.using==='save-degree'&&input.multiplierBinding==='basic-save-degree'&&input.formula===spell.damageFormula&&input.type===spell.damageType){
    table.criticalFailure.damageMultiplier=2;table.failure.damageMultiplier=1;table.success.damageMultiplier=.5;continue;

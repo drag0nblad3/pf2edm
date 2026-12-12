@@ -9,6 +9,7 @@ import {resolveSpellAttackRoll,type SpellAttackContext} from './spellChecks';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {consumeFeintAttackEffects,consumeOverextendingFeint} from './feintAttackEffects';
 import {consumeMonsterHunterReward} from './monsterHunter';
+import {hasCondition,removeCondition} from '../combat/conditionState';
 
 const type='primitive.native-spell-attack';
 const degrees=['criticalFailure','failure','success','criticalSuccess'] as const;
@@ -18,16 +19,16 @@ export interface NativeSpellAttackReview {ordinarySpellAttack:true;castRank:numb
 export interface NativeSpellAttackAuthority {
  ordinaryRollAuthorized:true;attackBonus:number;attribute?:AttributeKey;ac:number;circumstanceBonus:number;context?:SpellAttackContext;
 }
-type Authorize=(state:readonly Combatant[],origin:Combatant,target:Combatant,source:RuleSource)=>NativeSpellAttackAuthority|undefined;
+type Authorize=(state:readonly Combatant[],origin:Combatant,target:Combatant,source:RuleSource,rangeMode:'ranged'|'melee')=>NativeSpellAttackAuthority|undefined;
 function policy(x:unknown){
- if(!exact(x,['rank','traits','rangeMode','reduceCircumstanceAC'])||typeof x.rank!=='number'||!Number.isSafeInteger(x.rank)||x.rank<1||x.rank>10||!Array.isArray(x.traits)||!x.traits.every(t=>typeof t==='string')||x.rangeMode!=='ranged'||typeof x.reduceCircumstanceAC!=='number'||!Number.isSafeInteger(x.reduceCircumstanceAC)||x.reduceCircumstanceAC<0||x.reduceCircumstanceAC>4)return;
- return {rank:x.rank,traits:x.traits as string[],reduceCircumstanceAC:x.reduceCircumstanceAC};
+ if(!exact(x,['rank','traits','rangeMode','reduceCircumstanceAC'])||typeof x.rank!=='number'||!Number.isSafeInteger(x.rank)||x.rank<1||x.rank>10||!Array.isArray(x.traits)||!x.traits.every(t=>typeof t==='string')||(x.rangeMode!=='ranged'&&x.rangeMode!=='melee')||typeof x.reduceCircumstanceAC!=='number'||!Number.isSafeInteger(x.reduceCircumstanceAC)||x.reduceCircumstanceAC<0||x.reduceCircumstanceAC>4)return;
+ return {rank:x.rank,traits:x.traits as string[],rangeMode:x.rangeMode as 'ranged'|'melee',reduceCircumstanceAC:x.reduceCircumstanceAC};
 }
 export const HERO_POINT='fortune:hero-point';
 const heroPointAvailable=(a:Combatant)=>a.side==='pc'&&Number.isSafeInteger(a.heroPoints)&&a.heroPoints>0;
 function settle(origin:Combatant,target:Combatant,authority:NativeSpellAttackAuthority,data:NonNullable<ReturnType<typeof policy>>,instance:NonNullable<EffectInvocation['action']['context']['instance']>,v:EffectInvocation,natural:number,window?:'hero',suffix=''){
  const ac=authority.ac-Math.min(authority.circumstanceBonus,data.reduceCircumstanceAC);
- const result=resolveSpellAttackRoll(origin,target,data,authority.attackBonus,natural,ac,{...authority.context,onOwnTurn:true,attribute:authority.attribute});
+ const result=resolveSpellAttackRoll(origin,target,data,authority.attackBonus,natural,ac,{...authority.context,onOwnTurn:true,attribute:authority.attribute,...(hasCondition(origin,'Sure Strike')?{ignoreCircumstancePenalties:true}:{})});
  const event:RuleEvent={id:v.occurrenceId+':check'+suffix,type:'check.after',transactionId:instance.rootId,actorId:origin.id,actionId:instance.actionId,instance,targetIds:[target.id],data:{kind:'attack',natural,total:result.rollTotal,dc:ac,degree:result.degree,...(window?{window}:{})}};
  return {result,event};
 }
@@ -37,26 +38,29 @@ function attemptChange(v:EffectInvocation,instance:NonNullable<EffectInvocation[
 /** Native check leaf: no spell identities, damage, conditions, or branch
  * execution. EffectRegistry owns outcomes and all dependent leaves. */
 export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|undefined,authorize:Authorize):{contract:PrimitiveNativeContract<Combatant[],NativeSpellAttackReview>;mutate:MutationPort<Combatant[]>}{
- function scope(state:readonly Combatant[],action:ActionDefinition,originId:string,targetId:string){
+ function scope(state:readonly Combatant[],action:ActionDefinition,originId:string,targetId:string,rangeMode:'ranged'|'melee'){
   const origin=state.find(a=>a.id===originId),target=state.find(a=>a.id===targetId);
   if(!origin||!target||origin.defeated||target.defeated||origin.id===target.id||new Set(state.map(a=>a.id)).size!==state.length)throw Error('Invalid attack recipient');
-  const authority=authorize(state,origin,target,action.source);
+  const authority=authorize(state,origin,target,action.source,rangeMode);
   if(!authority?.ordinaryRollAuthorized||![authority.attackBonus,authority.ac,authority.circumstanceBonus].every(Number.isSafeInteger)||authority.circumstanceBonus<0||!planCombatActionDebit(state,originId,0,1,'ordinary'))throw Error('Missing native attack authority');
   return {origin,target,authority};
  }
  function invoke(state:readonly Combatant[],v:EffectInvocation){
   const action=v.action.definition,instance=v.action.context.instance,registered=lookup(action.id),data=policy(v.effect.data);
   if(!instance||instance.mode!=='ordinary'||!data||!registered||!equalJson(json(registered),json(action))||v.effect.scope!=='target'||!v.targetId||!v.action.context.targetIds.includes(v.targetId))throw Error('Unbound attack invocation');
-  return {...scope(state,action,v.action.context.actorId,v.targetId),data,instance};
+  return {...scope(state,action,v.action.context.actorId,v.targetId,data.rangeMode),data,instance};
  }
  return {contract:{maxPlanOccurrences:1,handler:{type,targetScoped:true,outcomes:degrees,
   validate(state,v){try{invoke(state,v);return [];}catch(e){return [{code:'primitive-attack-preflight',ruleId:v.effect.id,message:String(e)}];}},
   begin(state,v,random){
    const {origin,target,authority,data,instance}=invoke(state,v);
-   const natural=checkedDie(dieRollerFromRandom(random),20);
+   const die=dieRollerFromRandom(random),first=checkedDie(die,20);
+   // Sure Strike: roll twice and use the better result. It is already a
+   // fortune effect, so no Hero Point reroll is offered on top of it.
+   const sure=hasCondition(origin,'Sure Strike'),natural=sure?Math.max(first,checkedDie(die,20)):first;
    // A Hero Point reroll is a fortune decision by the caster after seeing the
    // result (Player Core, Hero Points). Offer it before any change commits.
-   if(heroPointAvailable(origin)){
+   if(!sure&&heroPointAvailable(origin)){
     const {event}=settle(origin,target,authority,data,instance,v,natural,'hero');
     const choice={id:JSON.stringify([event.id,origin.id,'hero-point']),eventId:event.id,reactorId:origin.id,actionId:HERO_POINT};
     return {status:'pending',windowId:v.occurrenceId+':hero',choices:[choice],continuation:{natural},changes:[],events:[event],trace:[]};
@@ -88,15 +92,16 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
   const heroPoint=isRecord(d)&&Object.hasOwn(d,'heroPoint');
   if(change.type!==type||!exact(d,heroPoint?['actionId','effectId','transactionId','targetId','heroPoint']:['actionId','effectId','transactionId','targetId'])||heroPoint&&d.heroPoint!==true||![d.actionId,d.effectId,d.transactionId,d.targetId].every(x=>typeof x==='string'&&x.length))throw Error('Invalid attack attempt receipt');
   const action=lookup(String(d.actionId)),effect=action?.effects.find(e=>e.id===d.effectId&&e.type===type);
-  if(!action||!effect||!policy(effect.data)||!equalJson(json(action.source),json(change.source))||change.id!==JSON.stringify([d.transactionId,d.effectId,d.targetId])+':attack')throw Error('Unbound attack receipt');
-  scope(state,action,change.entityId,String(d.targetId));
+  const data=effect&&policy(effect.data);
+  if(!action||!effect||!data||!equalJson(json(action.source),json(change.source))||change.id!==JSON.stringify([d.transactionId,d.effectId,d.targetId])+':attack')throw Error('Unbound attack receipt');
+  scope(state,action,change.entityId,String(d.targetId),data.rangeMode);
   const debit=planCombatActionDebit(state,change.entityId,0,1,'ordinary');
   if(!debit)throw Error('Missing attack MAP debit');
   return applyCombatActionDebit(state,debit).map(a=>{
    if(a.id===change.entityId){
     if(heroPoint&&!heroPointAvailable(a))throw Error('Hero Point unavailable');
-    const used=consumeFeintAttackEffects(a,String(d.targetId),false);
-    return {...used,conditions:consumeMonsterHunterReward(used.conditions,'Monster Hunter',String(d.targetId)),...(heroPoint?{heroPoints:a.heroPoints-1}:{})};
+    const used=consumeFeintAttackEffects(a,String(d.targetId),data.rangeMode==='melee');
+    return {...used,conditions:consumeMonsterHunterReward(removeCondition(used.conditions,'Sure Strike'),'Monster Hunter',String(d.targetId)),...(heroPoint?{heroPoints:a.heroPoints-1}:{})};
    }
    if(a.id===d.targetId){const used=consumeOverextendingFeint(a,change.entityId);return {...used,conditions:consumeMonsterHunterReward(used.conditions,'Monster Warden',change.entityId)};}
    return a;

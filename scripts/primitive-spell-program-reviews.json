@@ -2247,6 +2247,230 @@
       "areaRecipients": "enemies"
     },
     {
+      "sourceId": "spells:60sgbuMWN0268dB7",
+      "sourceFingerprint": "c463fa785f39653208769fabd79807ed46b42711c89d0319fb3061d893f7bfcd",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "variants": [
+        {
+          "key": "bludgeoning",
+          "label": "Telekinetic Projectile (Bludgeoning)",
+          "overlay": "2I469pfbYcmFvzOA",
+          "rangeMode": "ranged",
+          "damageBranches": {
+            "criticalFailure": null,
+            "failure": null,
+            "success": {
+              "packets": [
+                "0"
+              ],
+              "multiplier": 1
+            },
+            "criticalSuccess": {
+              "packets": [
+                "0"
+              ],
+              "multiplier": 2
+            }
+          }
+        },
+        {
+          "key": "piercing",
+          "label": "Telekinetic Projectile (Piercing)",
+          "overlay": "cUFX7ExSLeoa3vIF",
+          "rangeMode": "ranged",
+          "damageBranches": {
+            "criticalFailure": null,
+            "failure": null,
+            "success": {
+              "packets": [
+                "0"
+              ],
+              "multiplier": 1
+            },
+            "criticalSuccess": {
+              "packets": [
+                "0"
+              ],
+              "multiplier": 2
+            }
+          }
+        },
+        {
+          "key": "slashing",
+          "label": "Telekinetic Projectile (Slashing)",
+          "overlay": "zFWsMjoeCnLxqJaV",
+          "rangeMode": "ranged",
+          "damageBranches": {
+            "criticalFailure": null,
+            "failure": null,
+            "success": {
+              "packets": [
+                "0"
+              ],
+              "multiplier": 1
+            },
+            "criticalSuccess": {
+              "packets": [
+                "0"
+              ],
+              "multiplier": 2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "sourceId": "spells:6DfLZBl8wKIV03Iq",
+      "sourceFingerprint": "def58a738d211e955f5335793147a3f6aef41fc4c088ab87f1d6b45790966513",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "variants": [
+        {
+          "key": "ranged",
+          "label": "Ignition (Ranged)",
+          "overlay": "eOCNn2ohYAvsYZjn",
+          "rangeMode": "ranged",
+          "damageBranches": {
+            "criticalFailure": null,
+            "failure": null,
+            "success": {
+              "packets": [
+                "cQDyW0QpjJ38MlSi"
+              ],
+              "multiplier": 1
+            },
+            "criticalSuccess": {
+              "packets": [
+                "cQDyW0QpjJ38MlSi"
+              ],
+              "multiplier": 2,
+              "persistent": [
+                {
+                  "type": "fire",
+                  "baseDice": 1,
+                  "die": 4,
+                  "incrementDice": 1,
+                  "interval": 1
+                }
+              ]
+            }
+          }
+        },
+        {
+          "key": "melee",
+          "label": "Ignition (Melee)",
+          "overlay": "xYyA7CV1GaFTRjBQ",
+          "rangeMode": "melee",
+          "damageBranches": {
+            "criticalFailure": null,
+            "failure": null,
+            "success": {
+              "packets": [
+                "cQDyW0QpjJ38MlSi"
+              ],
+              "multiplier": 1
+            },
+            "criticalSuccess": {
+              "packets": [
+                "cQDyW0QpjJ38MlSi"
+              ],
+              "multiplier": 2,
+              "persistent": [
+                {
+                  "type": "fire",
+                  "baseDice": 1,
+                  "die": 6,
+                  "incrementDice": 1,
+                  "interval": 1
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "sourceId": "spells:iYRDFxeVpJ5KIjmr",
+      "sourceFingerprint": "ae29da027e3896d8414398cf24c360288ec2cf4c9ca2da05b42d3e134a971d87",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "variants": [
+        {
+          "key": "ordinary",
+          "label": "Needle Darts",
+          "overlay": "hk5Z57VxDZI5WAgq",
+          "rangeMode": "ranged",
+          "damageBranches": {
+            "criticalFailure": null,
+            "failure": null,
+            "success": {
+              "packets": [
+                "71hLuboTBYkwkqiR"
+              ],
+              "multiplier": 1
+            },
+            "criticalSuccess": {
+              "packets": [
+                "71hLuboTBYkwkqiR"
+              ],
+              "multiplier": 2,
+              "persistent": [
+                {
+                  "type": "bleed",
+                  "perRank": 1
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "excludedOverlays": {
+        "1gZuxDZYlG9YSzyW": "Special-material needles require owning a piece of that metal; carried material stock is not modeled.",
+        "E2DbTTDjNlTp0ztA": "Special-material needles require owning a piece of that metal; carried material stock is not modeled.",
+        "ZbRcMkLoWzgq5XvU": "Special-material needles require owning a piece of that metal; carried material stock is not modeled."
+      }
+    },
+    {
+      "sourceId": "spells:Gb7SeieEvd0pL2Eh",
+      "sourceFingerprint": "7bd6905555c7d208d68d5769228edf54b9b420385824015b6d80ae19b7449bdf",
+      "target": "self",
+      "nextAttackFortune": "Sure Strike"
+    },
+    {
+      "sourceId": "spells:TFitdEOpQC4SzKQQ",
+      "sourceFingerprint": "e87e3a9a330e367c0f474ad1a8fe2f1ca0b33229e3b3359b9101c683f4c24d5f",
+      "target": "ally",
+      "weaponRunes": true
+    },
+    {
       "sourceId": "spells:NtzNCW32UlPdY2xS",
       "sourceFingerprint": "09261115e1cbdbd4cf62e6a1c87d79bfc4a9d58dc3c796d2591f853aab973bcc",
       "target": "area",
@@ -2812,6 +3036,505 @@
           }
         ],
         "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:6JDq5d8w11ZuH4Ta",
+      "sourceFingerprint": "470ce89ba155ed6bbe99d39ec35cdd3c71bfaffcb48bdee6a87cccbb6d3d8260",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "melee"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "HqbsaaKK9VuJQikb"
+          ],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "sourceId": "EkseFYaWK1NrFxVw",
+              "multiplier": 1
+            }
+          ],
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "using": "persistent-grant",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                "name": "Enfeebled",
+                "value": 1,
+                "lifetimeBinding": {
+                  "kind": "prior-persistent",
+                  "damageType": "poison"
+                }
+              }
+            }
+          ]
+        },
+        "criticalSuccess": {
+          "packets": [
+            "HqbsaaKK9VuJQikb"
+          ],
+          "multiplier": 2,
+          "persistent": [
+            {
+              "sourceId": "EkseFYaWK1NrFxVw",
+              "multiplier": 2
+            }
+          ],
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "using": "persistent-grant",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                "name": "Enfeebled",
+                "value": 1,
+                "lifetimeBinding": {
+                  "kind": "prior-persistent",
+                  "damageType": "poison"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "sourceId": "spells:SuBtUJiU6DbSJYIw",
+      "sourceFingerprint": "aa281c73fbdca69a15dac100a88cefa2fa9d12e92c6e462d43c18b35107d192f",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                "name": "Dazzled",
+                "value": null,
+                "duration": {
+                  "value": 1,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
+        },
+        "criticalSuccess": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                "name": "Dazzled",
+                "value": null,
+                "duration": {
+                  "value": 10,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "materialDamage": "silver"
+    },
+    {
+      "sourceId": "spells:UKsIOWmMx4hSpafl",
+      "sourceFingerprint": "04d201b8ec13b9467c84f11b98ebcf53914b6fa45140a7e7ca7d53c663536aed",
+      "target": "area",
+      "areaConditionOnly": true,
+      "degreeDuration": true,
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:dfCMdR4wnpbYNTix",
+              "name": "Stunned",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+              "name": "Blinded",
+              "value": null,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:dfCMdR4wnpbYNTix",
+              "name": "Stunned",
+              "value": 1
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+              "name": "Blinded",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:MmQiEc7aM9PDLO2J",
+      "sourceFingerprint": "5686004255c04058a4fedc21f7bbea2ae47cee3f993b35ab56a6857b831eaff0",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+              "name": "Stupefied",
+              "value": 2,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:j91X7x0XSomq8d60",
+              "name": "Prone",
+              "value": null
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+              "name": "Stupefied",
+              "value": 2,
+              "duration": {
+                "boundary": "end",
+                "owner": "origin",
+                "turn": "next"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+              "name": "Stupefied",
+              "value": 1,
+              "duration": {
+                "boundary": "end",
+                "owner": "origin",
+                "turn": "next"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "allDegreeImmunity": true,
+      "immunityDuration": {
+        "value": 1,
+        "unit": "hour"
+      }
+    },
+    {
+      "sourceId": "spells:Stjb9wvLn146TfW6",
+      "sourceFingerprint": "ce6021b7cc2fe47ed2434d9f9de5bd8b3fa53869b46b2a06c6074a8830bed9b2",
+      "target": "enemy",
+      "fixedPersistentOnly": true,
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "baseDice": 3,
+              "die": 6,
+              "incrementDice": 0,
+              "interval": 1,
+              "type": "acid"
+            }
+          ],
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                "name": "Clumsy",
+                "value": 2,
+                "duration": {
+                  "value": 10,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
+        },
+        "failure": {
+          "packets": [],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "baseDice": 2,
+              "die": 6,
+              "incrementDice": 0,
+              "interval": 1,
+              "type": "acid"
+            }
+          ],
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                "name": "Clumsy",
+                "value": 1,
+                "duration": {
+                  "value": 10,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
+        },
+        "success": {
+          "packets": [],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "baseDice": 1,
+              "die": 6,
+              "incrementDice": 0,
+              "interval": 1,
+              "type": "acid"
+            }
+          ]
+        },
+        "criticalSuccess": null
+      }
+    },
+    {
+      "sourceId": "spells:EzB9i7R6aBRAtJCh",
+      "sourceFingerprint": "719e5e65a5c3f4dcfb54a92b0cec3f40b910ccbae63cf6e321a9a00b3f41dae1",
+      "target": "enemy",
+      "groupedTimedModifiers": true,
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "0",
+            "fl86wl21hskrqrcy"
+          ],
+          "multiplier": 2,
+          "after": [
+            {
+              "primitive": "effect.check-modifier",
+              "input": {
+                "recipient": "recipient",
+                "selector": "all Speeds",
+                "value": -10,
+                "type": "circumstance",
+                "duration": {
+                  "boundary": "end",
+                  "owner": "origin",
+                  "turn": "next"
+                }
+              }
+            }
+          ]
+        },
+        "failure": {
+          "packets": [
+            "0",
+            "fl86wl21hskrqrcy"
+          ],
+          "multiplier": 1,
+          "after": [
+            {
+              "primitive": "effect.check-modifier",
+              "input": {
+                "recipient": "recipient",
+                "selector": "all Speeds",
+                "value": -10,
+                "type": "circumstance",
+                "duration": {
+                  "boundary": "end",
+                  "owner": "origin",
+                  "turn": "next"
+                }
+              }
+            }
+          ]
+        },
+        "success": {
+          "packets": [
+            "0",
+            "fl86wl21hskrqrcy"
+          ],
+          "multiplier": 0.5,
+          "after": [
+            {
+              "primitive": "effect.check-modifier",
+              "input": {
+                "recipient": "recipient",
+                "selector": "all Speeds",
+                "value": -5,
+                "type": "circumstance",
+                "duration": {
+                  "boundary": "end",
+                  "owner": "origin",
+                  "turn": "next"
+                }
+              }
+            }
+          ]
+        },
+        "criticalSuccess": null
+      }
+    },
+    {
+      "sourceId": "spells:DnVTBGCsai6zqMwL",
+      "sourceFingerprint": "d959a79d1894560d613e30ee6ee8b21ae62e901065bad7f069bc786cc1bcfe54",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "5e13Bmfh1lyUsnsZ",
+            "KvRk6TYR4MxpkyHs"
+          ],
+          "multiplier": 2,
+          "persistent": [
+            {
+              "baseFlat": 1,
+              "incrementFlat": 2,
+              "interval": 2,
+              "multiplier": 2,
+              "type": "bleed"
+            }
+          ]
+        },
+        "failure": {
+          "packets": [
+            "5e13Bmfh1lyUsnsZ",
+            "KvRk6TYR4MxpkyHs"
+          ],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "baseFlat": 1,
+              "incrementFlat": 2,
+              "interval": 2,
+              "multiplier": 1,
+              "type": "bleed"
+            }
+          ]
+        },
+        "success": {
+          "packets": [
+            "5e13Bmfh1lyUsnsZ",
+            "KvRk6TYR4MxpkyHs"
+          ],
+          "multiplier": 0.5
+        },
+        "criticalSuccess": null
       }
     }
   ]

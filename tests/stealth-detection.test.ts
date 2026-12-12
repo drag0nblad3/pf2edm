@@ -142,3 +142,23 @@ const mistSneaker={...sneaker,conditions:[...sneaker.conditions,mist]};
 const mistMoved=move('sneak',mistSneaker,[watcher,exposed]);
 assert.equal(detectionFor(mistMoved.actor.conditions,watcher.id),'undetected','actual cover still qualifies');
 assert.equal(detectionFor(mistMoved.actor.conditions,exposed.id),'observed','Mistform alone is not Sneak shelter');
+
+// Campaign Sewer Ooze: precise nonvisual detection from pinned source,
+// never an inferred visual mode or a free removal of observer-specific stealth.
+import {publishedMotionSenseRange} from '../src/lib/rules/integration/publishedSenseSource';
+const oozeRoot='pathfinder-monster-core:9InGpxq5xbbHaL9f';
+const ooze={...watcher,id:'cistern-ooze',x:0,y:0,vision:'normal' as const,sourceEnemyId:'cistern',monsterSaveRoot:{parentId:oozeRoot,actorId:'cistern-ooze',placementId:'cistern',revision:'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'}} as Combatant;
+const darkCistern={...mistEncounter,gridWidth:20,gridHeight:20,ambientLight:'dark' as const};
+const nearby={...rogue,x:2,y:0};
+const sense=(a:Combatant,t:Combatant,tiles=buildTileMap([]),enc:CombatEncounterData=darkCistern)=>getTargetVisibilityState(a,t,enc,tiles,[],[]);
+assert.equal(publishedMotionSenseRange(ooze),60);
+assert.equal(sense(ooze,nearby).state,'observed');
+assert.equal(sense({...ooze,conditions:[{name:'Blinded'}]},nearby).state,'observed');
+assert.equal(sense({...ooze,conditions:[{name:'Dazzled'}]},nearby).state,'observed');
+assert.equal(sense(ooze,{...nearby,conditions:[{name:'Hidden',vsId:ooze.id}]}).state,'hidden');
+assert.equal(sense(ooze,{...nearby,conditions:[{name:'Concealed'}]}).state,'concealed');
+assert.equal(sense(ooze,{...nearby,x:12}).state,'observed');
+assert.equal(sense(ooze,{...nearby,x:13},buildTileMap([]),mistEncounter).state,'hidden');
+assert.equal(sense(ooze,nearby,buildTileMap([{x:1,y:0,terrain:'wall'}])).state,'hidden');
+assert.equal(sense({...ooze,monsterSaveRoot:undefined},nearby).state,'hidden');
+assert.equal(sense({...ooze,sourceEnemyId:'other'},nearby).state,'hidden');

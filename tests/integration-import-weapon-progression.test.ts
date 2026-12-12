@@ -1,21 +1,15 @@
 // Independent archive-backed imported weapon rank and opaque total audit.
 import assert from 'node:assert/strict';
-import {readFileSync,writeFileSync} from 'node:fs';
+import {archive,readPack,emitReport} from './integration-progression-source';
 import {execFileSync} from 'node:child_process';
-import {fileURLToPath} from 'node:url';
-import {loadArchive,resolveReference} from '../scripts/foundry-content-automation.mjs';
+import {resolveReference} from '../scripts/foundry-content-automation.mjs';
 import {BUILDER_CLASSES} from '../src/lib/pf2eBuilderData';
 import {parsePathbuilderJson,sliceCharacterFromBlueprint} from '../src/lib/pathbuilderParser';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import type {CombatEncounterData} from '../src/types/pf2e';
 type Category='simple'|'martial'|'advanced'|'unarmed';
 type RecordSource={id:string;name:string;type:string;publication:{remaster:boolean};system:{description:{value:string};items?:Record<string,{level:number;uuid:string}>;attacks:Record<Category,number>;category?:string;group?:string;level?:{value:number}}};
-type Pack={pack:string;source:{files:{file:string}[]}};
-const root=fileURLToPath(new URL('../data/pf2e-source/',import.meta.url)),archive=loadArchive(root);
-function pack(name:string):RecordSource[]{
- const p=(archive.manifest.packs as Pack[]).find(x=>x.pack===name);assert.ok(p,name);
- return p.source.files.flatMap(f=>readFileSync(root+f.file,'utf8').trim().split('\n').map(line=>JSON.parse(line) as RecordSource));
-}
+const pack=readPack<RecordSource>;
 const classes=pack('classes'),features=new Map(pack('class-features').map(r=>[r.id,r])),equipment=pack('equipment');
 const weapons=[['dagger','Dagger','simple','knife'],['longsword','Longsword','martial','sword'],['battleaxe','Battle Axe','martial','axe']] as const;
 const sourceWeapons=weapons.map(([key,name,category,group])=>{
@@ -95,5 +89,4 @@ for(const cls of BUILDER_CLASSES){
 }
 const discrepancies=rows.filter(r=>r.status==='review');
 const report={schemaVersion:1,revision:archive.manifest.revision,commit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),scope:'Controlled category-only export-shaped weapons, exact source category/group and reviewed rank minima; no selected Fighter mastery or conditional training assumed. Opaque explicit totals are checked separately. Not legal-build certification.',summary:{directImports,reslices,projectionChecks,opaqueChecks,parityChecks,skipped,rankChecks:rows.length,discrepancies:discrepancies.length},probes:rows,discrepancies};
-if(process.argv[2])writeFileSync(process.argv[2],JSON.stringify(report,null,2)+'\n',{flag:'wx'});
-console.log(JSON.stringify(report,null,2));
+emitReport('import-weapon-statistics.json',report);

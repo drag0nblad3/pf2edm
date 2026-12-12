@@ -41,7 +41,7 @@ try{
     import {inspectImplicitClassFeatures} from './src/lib/rules/imports/ownedActorValues';
     import {applyPf2eLevelUp} from './src/lib/campaigns/characterAdvancement';
     import {initializeCombatants} from './src/lib/rules/combat/encounterInitialization';
-    import {probeCasterSpells} from './src/lib/rules/integration/spellGreenlight';
+    import {probeCasterSpellbook as probeCasterSpells} from './src/lib/rules/integration/spellbookGreenlight';
     // Spell greenlight: project each party member onto a probe arena and
     // execute every castable option through its native route.
     const spellProbeArena={id:'spell-greenlight',gridWidth:12,gridHeight:12,enemies:[],terrainTiles:[],ambientLight:'bright',pcSpawns:[{x:0,y:0},{x:1,y:1},{x:0,y:2},{x:1,y:3},{x:0,y:4},{x:1,y:5}]};
@@ -52,12 +52,14 @@ try{
     import {probePartyDefense} from './src/lib/rules/integration/partyDefenseGreenlight';
     import {probeMovementReaction} from './src/lib/rules/integration/partyMovementReactionGreenlight';
     import {probePartyConsumables} from './src/lib/rules/integration/partyConsumableGreenlight';
+    import {withTorchProbe} from './src/lib/rules/integration/partyTorchGreenlight';
     import {probePartyArmor} from './src/lib/rules/integration/partyArmorGreenlight';
     import {probePartyActions} from './src/lib/rules/integration/partyActionGreenlight';
     import {probePartyItemActivations} from './src/lib/rules/integration/partyItemActivationGreenlight';
+    import {probePassiveFeats} from './src/lib/rules/integration/partyPassiveFeatGreenlight';
     const partyProbesFor=characters=>{
       const actors=initializeCombatants(characters,spellProbeArena,[]).filter(c=>c.side==='pc'&&c.sourceCharacterId);
-      return {weaponProbes:Object.fromEntries(actors.map(c=>[c.sourceCharacterId,probePartyWeapons(c,spellProbeArena)])),defenseProbes:Object.fromEntries(actors.map(c=>[c.sourceCharacterId,{...probePartyDefense(c,spellProbeArena),actions:[...probePartyActions(c,spellProbeArena),...probeMovementReaction(c,spellProbeArena)],consumables:probePartyConsumables(c,spellProbeArena),activations:probePartyItemActivations(characters.find(pc=>pc.id===c.sourceCharacterId),spellProbeArena),armor:probePartyArmor(characters.find(pc=>pc.id===c.sourceCharacterId),c,spellProbeArena)}]))};
+      return {weaponProbes:Object.fromEntries(actors.map(c=>[c.sourceCharacterId,probePartyWeapons(c,spellProbeArena)])),defenseProbes:Object.fromEntries(actors.map(c=>[c.sourceCharacterId,{...probePartyDefense(c,spellProbeArena),actions:[...probePartyActions(c,spellProbeArena),...probeMovementReaction(c,spellProbeArena),...probePassiveFeats(characters.find(pc=>pc.id===c.sourceCharacterId),c)],consumables:withTorchProbe(probePartyConsumables(c,spellProbeArena),characters.find(pc=>pc.id===c.sourceCharacterId),characters,c),activations:probePartyItemActivations(characters.find(pc=>pc.id===c.sourceCharacterId),spellProbeArena),armor:probePartyArmor(characters.find(pc=>pc.id===c.sourceCharacterId),c,spellProbeArena)}]))};
     };
     import {abilityGreenlightIssues} from './src/lib/rules/integration/abilityGreenlight';
     // Automatic greenlight: each placed weapon from the real enemy spawn

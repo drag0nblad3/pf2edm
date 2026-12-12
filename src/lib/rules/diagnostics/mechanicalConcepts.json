@@ -284,12 +284,17 @@
   },
   {
     "id": "affliction.stage",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/effects/afflictions.ts",
       "symbol": "advanceAffliction"
     },
-    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+    "testCandidate": "tests/foundry-compat-heritage-poison.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/afflictionComposition.ts: planAfflictionBoundary uses recipient-owned recovery rule",
+      "src/lib/rules/integration/nativeTurnBoundary.ts: advancePersistentAfflictions at combat poison boundary",
+      "src/lib/campaigns/campaignAfflictions.ts: planCampaignAfflictionAdvance advances persistent afflictions with party authority"
+    ]
   },
   {
     "id": "attack.map",
@@ -979,13 +984,33 @@
     "stage": "defined"
   },
   {
+    "id": "equipment.player-ammunition",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/playerAmmunition.ts",
+      "symbol": "playerAmmunitionReceipt"
+    },
+    "testCandidate": "tests/rules-atomic-strike.player-ammunition.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/atomicStrike.ts: with campaign Ammo Tracking on, a player ranged Strike needs a carried stack of its pinned ammo.baseType and spends system.expend through strike.ammunition; off always reports sufficient",
+      "src/lib/ammunitionStock.ts: linkAmmunitionStock links owned ammunition inventory to exact consumable stacks at toggle-on and session launch",
+      "src/components/presentTacticalReceipts.ts: spent ammunition joins the session consumable ledger, which settles quantities to the sheet",
+      "src/lib/rules/integration/equipmentActionPlan.ts: Reload is refused without carried ammunition but spends none",
+      "src/lib/campaigns/sessionCommerce.ts: in a tracking campaign, ammunition bought mid-session is packed as a spendable stack; src/lib/merchantStock.ts always stocks basic ammunition"
+    ]
+  },
+  {
     "id": "equipment.reload",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/integration/equipmentActionPlan.ts",
       "symbol": "planEquipmentAction"
     },
-    "testCandidate": "tests/rules-basic-combat-actions.test.ts"
+    "testCandidate": "tests/rules-basic-combat-actions.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/partyWeaponReloadGreenlight.ts: player reload cycle (Strike unloads, Reload reloads) probed natively for the campaign census",
+      "src/lib/rules/integration/strikeChanges.ts: strike.consume unloads reload weapons"
+    ]
   },
   {
     "id": "equipment.rune-transfer",
@@ -1072,7 +1097,10 @@
       "src/lib/rules/exploration/ropeClimb.ts: ropeClimbPlan binds owned accessible 50-ft rope, fixed anchor or published grappling hook and short authored drop; resolveRopeAnchor uses the native check resolver",
       "src/lib/campaigns/infiltrationSkillChecks.ts: rollChaseApproach composes the secret anchor and authored Athletics Climb",
       "src/components/ChaseSubsystem.tsx: settles public climb or revealed anchor failure via ordinary chase points, preserving the secured anchor for a public Hero Point reroll",
-      "Scope: authored short rope climbs only; generic tactical Climb and taller falls remain unbound"
+      "src/lib/rules/combat/movementTraversal.ts: reviewedClimbSpeed combines owned speed sources for tactical reachability and traversal",
+      "src/lib/rules/integration/specialMovementChecks.ts: acquired Climb Speed uses the same native movement budget without a check",
+      "src/lib/rules/integration/movementEntryConsequences.ts: controlled descent bypasses fall damage",
+      "Scope: authored rope climbs and tactical fixed-speed Climb; taller rope falls and terrain-dependent alternative speeds remain limited"
     ]
   },
   {
@@ -1173,7 +1201,17 @@
   },
   {
     "id": "movement.swim",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/waterMovement.ts",
+      "symbol": "reviewedSwimSpeed"
+    },
+    "testCandidate": "tests/rules-ground-movement-consequences.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/reachability.ts: movementAllowanceFt selects reviewedSwimSpeed",
+      "src/lib/rules/integration/groundMovement.ts: classifyGroundMovement uses shared reachability",
+      "src/lib/rules/integration/boardMovementHandler.ts: step applies shared movement allowance"
+    ]
   },
   {
     "id": "resource.cost",
@@ -1901,5 +1939,157 @@
       "src/lib/rules/integration/reviewedSaveAbility.ts: reviewed effect magical provenance",
       "src/lib/rules/imports/wornSaveModifiers.ts: condition-outcome scope for Sun Goggles"
     ]
+  },
+  {
+    "id": "spell.attack-variant-choice",
+    "stage": "integrated",
+    "implementation": {
+      "path": "scripts/primitive-spell-variants.mjs",
+      "symbol": "variantAttackRow"
+    },
+    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/primitiveSpellProfile.ts: chosen variant selects its program and range (variantRanges)",
+      "src/lib/compendium/primitiveSpellDisplay.ts: hostile cantrip variants offered as cast choices",
+      "src/lib/rules/integration/spellbookGreenlight.ts: every variant probed natively",
+      "src/data/compendium/primitive-spell-actions.json: Ignition, Telekinetic Projectile, Needle Darts"
+    ]
+  },
+  {
+    "id": "check.spell-attack",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveSpellAttack.ts",
+      "symbol": "nativePrimitiveSpellAttack"
+    },
+    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/core/primitiveCompositionCompiler.mjs: check.roll attack with ranged or melee range mode",
+      "src/lib/rules/integration/spellGreenlight.ts: Hero Point fortune window and settlement probed"
+    ]
+  },
+  {
+    "id": "damage.persistent-rank-amount",
+    "stage": "integrated",
+    "implementation": {
+      "path": "scripts/primitive-spell-grouped.mjs",
+      "symbol": "groupedDamageProgram"
+    },
+    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
+    "integrationEvidence": [
+      "src/data/compendium/primitive-spell-actions.json: Needle Darts critical bleed equal to spell rank"
+    ]
+  },
+  {
+    "id": "effect.next-attack-fortune",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveNextAttackFortune.ts",
+      "symbol": "nativePrimitiveNextAttackFortune"
+    },
+    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/primitiveSpellBinding.ts: registered as effect.next-attack-fortune on the primitive native registry",
+      "scripts/primitive-spell-grouped.mjs: nextAttackFortuneProgramRow compiles Sure Strike from its published text",
+      "src/lib/rules/integration/nativePrimitiveSpellAttack.ts: spell attack rolls twice, ignores circumstance penalties, offers no Hero Point reroll and consumes the grant",
+      "src/lib/rules/integration/strikeCheck.ts + strikeChanges.ts: Strike fortune, flat-check bypass and consumption"
+    ]
+  },
+  {
+    "id": "effect.weapon-rune-upgrade",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveWeaponRuneUpgrade.ts",
+      "symbol": "nativePrimitiveWeaponRuneUpgrade"
+    },
+    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/primitiveSpellBinding.ts: registered as effect.weapon-rune-upgrade; the chosen weapon id comes from the cast choice",
+      "scripts/primitive-spell-grouped.mjs: weaponRuneProgramRow compiles Runic Weapon tiers from its published heightened text",
+      "src/lib/rules/integration/combatReadProjection.ts: Strikes read the upgraded potency and damage dice (effectiveRunicWeapon)",
+      "src/components/executeLegacyBoardSpell.ts: the board's weapon pick is the native cast choice"
+    ]
+  },
+  {
+    "id": "spell.weapon-cast-choice",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/compendium/primitiveSpellDisplay.ts",
+      "symbol": "requiresPrimitiveWeaponChoice"
+    },
+    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/primitiveSpellProfile.ts: chosenWeaponId from programChoice; no choice, no program",
+      "src/lib/rules/integration/spellCastResources.ts: planCastExecution requires the weapon choice"
+    ]
+  },
+  {
+    "id": "strike.published-ranged-admission",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/strikeTraitAdmission.ts",
+      "symbol": "ownedPublishedRangedAuthority"
+    },
+    "testCandidate": "tests/rules-atomic-strike.party-equipment.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeWeaponCapability.ts: player ranged weapons matching their pinned source admit propulsive and reload traits",
+      "src/lib/inventoryWeapon.ts: propulsive Strength is projected into the weapon damage bonus"
+    ]
+  },
+  {
+    "id": "reaction.manipulate-ranged-window",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/manipulateReactionDriver.ts",
+      "symbol": "createManipulateReactionDriver"
+    },
+    "testCandidate": "tests/rules-atomic-strike.enemy-greenlight.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/equipmentActions.ts: Interact (Draw, Reload) opens the Manipulate window",
+      "src/lib/rules/integration/rangedStrikeTrigger.ts: ordinary ranged Strikes open the ranged-attack window",
+      "src/lib/rules/integration/spellCastReaction.ts: primitive spell casts open it for Manipulate spells and ranged spell attacks; a critical hit disrupts a Manipulate cast",
+      "src/lib/rules/integration/partyCastReactionGreenlight.ts: census probe of the casting trigger"
+    ]
+  },
+  {
+    "id": "feat.passive-capacity-probe",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/partyPassiveFeatGreenlight.ts",
+      "symbol": "probePassiveFeats"
+    },
+    "testCandidate": "tests/rules-atomic-strike.party-equipment.cases.ts",
+    "integrationEvidence": [
+      "scripts/run-session-enemy-audit.mjs: passive feat probes join the owned-action probes the census credits",
+      "src/lib/rules/spellcasting/preparation.ts: cantripLimit (Cantrip Expansion) is the capacity daily preparations read"
+    ]
+  },
+  {
+    "id": "equipment.carried-illumination",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/campaigns/sessionIllumination.ts",
+      "symbol": "sessionTorchPlan"
+    },
+    "testCandidate": "tests/rules-atomic-strike.party-equipment.cases.ts",
+    "integrationEvidence": [
+      "src/components/SessionIlluminationView.tsx: the expedition lights a torch from exact stock with a reachable fire starter and a free hand",
+      "src/lib/rules/integration/illumination.ts: carriedIlluminationLights projects the held emitter from the bearer's live position",
+      "src/lib/rules/combat/encounterInitialization.ts: a lit torch carries into the encounter and occupies a hand",
+      "src/lib/rules/integration/partyTorchGreenlight.ts: probeTorchIllumination is the census evidence for the Torch"
+    ]
+  },
+  {
+    "id": "movement.completion-reaction",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/movementWindows.ts",
+      "symbol": "createMovementWindowHandler"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/boardMovementHandler.ts: opens completed voluntary move reaction window independently of departure reactions",
+      "src/lib/rules/integration/publishedScuttle.ts: source-owned Goblin Scuttle composes reaction debit and native Step geometry"
+    ],
+    "testCandidate": "tests/rules-movement-windows.test.ts"
   }
 ]
