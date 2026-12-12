@@ -1,0 +1,85 @@
+import type {Combatant,CharacterSheet,WeaponAttack,DamageComponent,DegreeOfSuccess} from '../types/pf2e';
+import type {NumericModifier} from './rules/resolution/modifiers';
+import {ownedFixedAncestrySource} from './ancestryAcquisition';
+import {matchesAncestryFeat} from './ancestryFeatSlots';
+
+const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
+type Root={feat:string;sourceId:string;trait:string;minimumLevel:number};
+const roots={
+ retribution:{feat:'Striking Retribution',sourceId:'feats:TGlb3gmSKkJBZt5q',trait:'azarketi',minimumLevel:1},
+ scales:{feat:'Tip the Scales',sourceId:'feats:Dc5hLCC2qxCDWjX5',trait:'kobold',minimumLevel:5},
+ scorched:{feat:'Scorched on the Crackling Mountain',sourceId:'feats:Xdtwvy3RrrorHEzX',trait:'tanuki',minimumLevel:1},
+ athletic:{feat:'Athletic Might',sourceId:'feats:Wwr8VilSybQgVtin',trait:'orc',minimumLevel:5},
+ spelunker:{feat:'Spelunker',sourceId:'feats:6ZNSMR0lRSLwBJBe',trait:'shisk',minimumLevel:1},
+ muse:{feat:'Musetouched',sourceId:'feats:eSP2938INGUG9b3w',trait:'nephilim',minimumLevel:1},
+ unfettered:{feat:'Unfettered Halfling',sourceId:'feats:uuD8Z9jUG61GmenX',trait:'halfling',minimumLevel:1},
+ lightless:{feat:'Lightless Litheness',sourceId:'feats:oqoftwLB6tvoLjnL',trait:'fetchling',minimumLevel:5},
+ fire:{feat:'Fire Savvy',sourceId:'feats:W5hgaJvaCrTKfYbC',trait:'dwarf',minimumLevel:1},
+ blast:{feat:'Blast Resistance',sourceId:'feats:3fLfHrJbMy2ayLMQ',trait:'dwarf',minimumLevel:5},
+ brawn:{feat:'Practiced Brawn',sourceId:'feats:jABl7ROkV1tsX87g',trait:'centaur',minimumLevel:1},
+ mountain:{feat:'Mountain Strategy',sourceId:'feats:UFn85K7uDsZj5Hep',trait:'dwarf',minimumLevel:1},
+ demon:{feat:'Demonbane Warrior',sourceId:'feats:ng9H9flz4H6agiiV',trait:'elf',minimumLevel:1},
+ button:{feat:'Shiny Button Eyes',sourceId:'feats:eZsMl6rx8Bv6Ccnp',trait:'poppet',minimumLevel:1},
+ fang:{feat:'Fang Sharpener',sourceId:'feats:FnGOkNyLF4w3FyqZ',trait:'goblin',minimumLevel:1},
+ bloody:{feat:'Bloody Blows',sourceId:'feats:JvTSfyCkG70bmY7f',trait:'orc',minimumLevel:5},
+} as const satisfies Record<string,Root>;
+type Owner=Partial<Pick<Combatant,'side'|'sourceCharacterId'|'masterCombatantId'|'playerAncestry'|'playerHeritage'|'feats'|'level'>>;
+function owns(actor:Owner,root:Root){
+ return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&!!actor.playerAncestry&&!!actor.playerHeritage&&
+ matchesAncestryFeat([root.trait],actor.playerAncestry,actor.playerHeritage)&&(ownedFixedAncestrySource(actor.feats??[],actor.level??0,root,revision)?.level??0)>=root.minimumLevel;
+}
+const modifier=(root:Root,value:number):NumericModifier=>({source:root.sourceId,type:'circumstance',value});
+export function fireSavvyRecovery(actor:Owner,type:string):boolean{return type==='fire'&&(owns(actor,roots.fire)||owns(actor,roots.scorched));}
+export function practicedBrawn(actor:Owner,action:string|undefined):NumericModifier[]{
+ return (action==='shove'||action==='force-open'||action==='force-open-pry')&&owns(actor,roots.brawn)?[modifier(roots.brawn,1)]:[];
+}
+export function ancestryClimbSwimUpgrade(actor:Owner,action:string):boolean{
+ return (action==='climb'||action==='swim')&&owns(actor,roots.athletic)||action==='climb'&&owns(actor,roots.spelunker);
+}
+export function practicedBrawnShove(actor:Owner):boolean{return owns(actor,roots.brawn);}
+export function shinyButtonEyes(actor:Owner,effectTraits?:readonly string[]):NumericModifier[]{
+ const tags=effectTraits?.map(t=>t.trim().toLowerCase())??[];
+ return tags.includes('illusion')&&tags.includes('visual')&&owns(actor,roots.button)?[modifier(roots.button,1)]:[];
+}
+const passiveResistances=[
+ {feat:'Fumesoul',sourceId:'feats:vWf6uykXkQp1Li0r',trait:'sylph',minimumLevel:1,type:'poison'},
+ {feat:'Inured to the Heat',sourceId:'feats:qKNo7Sr1dtVqhhAa',trait:'shisk',minimumLevel:5,type:'fire',fixed:4},
+ {feat:'Stormsoul',sourceId:'feats:qm1lIMLVdsQtVFT0',trait:'sylph',minimumLevel:1,type:'electricity'},
+ {feat:'Rimesoul',sourceId:'feats:rswkPvZvEBXISH96',trait:'undine',minimumLevel:1,type:'cold'},
+ {feat:'Nothing but Fluff',sourceId:'feats:a5H6dJSQgWfviUHU',trait:'poppet',minimumLevel:5,type:'precision'},
+] as const;
+export function blastResistance(pc:Pick<CharacterSheet,'ancestry'|'heritage'|'level'|'feats'>):NonNullable<Combatant['resistances']>{
+ const blast=matchesAncestryFeat(['dwarf'],pc.ancestry,pc.heritage)&&(ownedFixedAncestrySource(pc.feats,pc.level,roots.blast,revision)?.level??0)>=5?
+ [{type:'fire',value:3},{type:'sonic',value:3}]:[];
+ return [...blast,...passiveResistances.filter(r=>matchesAncestryFeat([r.trait],pc.ancestry,pc.heritage)&&(ownedFixedAncestrySource(pc.feats,pc.level,r,revision)?.level??0)>=r.minimumLevel).map(r=>({type:r.type,value:'fixed' in r?r.fixed:Math.max(1,Math.floor(pc.level/2))}))];
+}
+/** Only the explicit target trait establishes the published base damage clause.
+ * Bonuses are passed to the normal typed stack, not added after doubling. */
+export function ancestryTargetDamage(actor:Owner,target:Pick<Combatant,'traits'>,weaponDice:number):NumericModifier[]{
+ if(!Number.isSafeInteger(weaponDice)||weaponDice<1)return [];
+ const tags=target.traits?.map(t=>t.trim().toLowerCase())??[];
+ return [
+ ...(owns(actor,roots.mountain)&&['giant','goblin','hryngar','orc'].some(t=>tags.includes(t))?[modifier(roots.mountain,weaponDice)]:[]),
+ ...(owns(actor,roots.demon)&&tags.includes('demon')?[modifier(roots.demon,weaponDice)]:[]),
+ ...(owns(actor,roots.retribution)&&tags.includes('alghollthu')?[modifier(roots.retribution,2)]:[]),
+ ];
+}
+export function ancestryMeleeCriticalPersistent(actor:Owner,weapon:WeaponAttack,weaponDice:number,lethal:boolean):DamageComponent[]{
+ if(!weapon.traits.some(t=>t.toLowerCase()==='unarmed'))return [];
+ const results:DamageComponent[]=[];
+ if(owns(actor,roots.bloody)&&lethal)results.push({type:'bleed',formula:'1d4',category:'persistent'});
+ const heritage=actor.playerHeritage?.trim().toLowerCase();
+ if(owns(actor,roots.fang)&&((heritage==='razortooth goblin'&&weapon.id==='ancestry-heritage-razortooth-jaws')||(heritage==='irongut goblin'&&weapon.id==='ancestry-feat-fang-sharpener-jaws'))&&Number.isSafeInteger(weaponDice)&&weaponDice>0)
+ results.push({type:'bleed',formula:String(weaponDice),category:'persistent'});
+ return results;
+}
+
+export function ancestryEscapeModifiers(actor:Owner,action?:string):NumericModifier[]{
+ return action==='escape'?[...(owns(actor,roots.muse)?[modifier(roots.muse,1)]:[]),...(owns(actor,roots.scales)?[modifier(roots.scales,1)]:[])]:[];
+}
+/** One degree change on the original rolled Escape result, not a cascade. */
+export function ancestryEscapeDegree(actor:Owner,degree:DegreeOfSuccess):DegreeOfSuccess{
+ if(degree==='criticalFailure'&&owns(actor,roots.muse))return 'failure';
+ if(degree==='success'&&(owns(actor,roots.muse)||owns(actor,roots.unfettered)||owns(actor,roots.lightless)))return 'criticalSuccess';
+ return degree;
+}
