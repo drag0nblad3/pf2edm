@@ -20,8 +20,7 @@ import {reviewedSedacthyJaws} from '../integration/sedacthy';
 import {chooseClockworkDefense} from '../integration/clockworkSoldier';
 import {chooseBosunCommand,type BosunCommandMode} from '../integration/bosunCommand';
 import {packTargetKnown,packSeekIssue} from '../integration/packAnimalSeek';
-import {chooseMorayJaws} from '../integration/morayJaws';
-import {chooseBloodDrain,chooseMistConstrict,chooseWolfWorry} from '../integration/monsterConstrict';
+import {chooseHeldDamageAction} from '../integration/monsterConstrict';
 import {isReviewedGrabWeapon,reviewedGrabWeapon,monsterGrabIssue,chooseGrabRenewal,chooseImprovedGrab} from '../integration/monsterGrab';
 import {reviewedPackAttack,reviewedWolfJaws,wolfKnockdownIssue} from '../integration/packAnimals';
 import {countAlliesWithMeleeReach} from '../integration/meleeReach';
@@ -188,14 +187,8 @@ export function decideEnemyAction(
       if(nativeGeometry?.strike&&reviewedGrabWeapon(enemy,lastWeapon)&&!monsterGrabIssue(allCombatants,enemy.id,lastTarget.id,nativeGeometry.strike))return {type:'monster-grab',targetId:lastTarget.id};
     }else if(followup&&(!reviewedWolfJaws(enemy,lastWeapon)||!nativeGeometry||nativeGeometry.strike&&!wolfKnockdownIssue(allCombatants,enemy.id,lastTarget.id,nativeGeometry.strike)))return {type:'followup',targetId:lastTarget.id,followup};
   }
-  const drain=nativeGeometry?.strike&&chooseBloodDrain(enemy,allCombatants,nativeGeometry.strike);
-  if(drain)return {type:'blood-drain',targetId:drain};
-  const moray=nativeGeometry?.strike&&chooseMorayJaws(enemy,allCombatants,nativeGeometry.strike);
-  if(moray)return {type:'moray-jaws',targetId:moray};
-  const worry=nativeGeometry?.strike&&chooseWolfWorry(enemy,allCombatants,nativeGeometry.strike);
-  if(worry)return {type:'wolf-worry',targetId:worry};
-  const constrict=nativeGeometry?.strike&&chooseMistConstrict(enemy,allCombatants,nativeGeometry.strike);
-  if(constrict)return {type:'mist-constrict',targetId:constrict};
+  const held=chooseHeldDamageAction(enemy,allCombatants,nativeGeometry?.strike);
+  if(held)return held;
   // Mending requires enough missing HP.
   for(const [i,ab] of (enemy.abilities??[]).entries()) {
     if(ab.type!=='heal'||!ab.frequency||typeof ab.actions!=='number'||ab.actions>enemy.actionsRemaining)continue;
