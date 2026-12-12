@@ -1,3 +1,4 @@
+import {deceptiveTacticsFeatRank} from './commanderWarfareLore';
 import {targetScopedRollModifiers} from './combatConditionModifiers';
 import {commanderBannerFearModifiers} from './commanderBannerAura';
 import type { Combatant, ConditionInstance, DegreeOfSuccess, SkillKey, SaveKey } from '../../../types/pf2e';
@@ -31,7 +32,8 @@ function historyBonus(actor:(Pick<Combatant,'level'|'feats'|'skillRanks'>&Partia
  const rule=history.rankedAdjustment;
  if(!actor||!rule||actor.level<rule.minimumLevel||!actor.feats?.some(f=>f.level>=rule.minimumLevel&&f.level<=actor.level&&
   (f.sourceLink?f.sourceLink.revision===links.revision&&f.sourceLink.documentId===rule.sourceId&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===rule.sourceId):(f.publishedFeatSourceId??f.id)===rule.sourceId)))return history.dcBonus;
- const rank=effectiveCombatSkillRank(actor,rule.skill)??0;
+ const actualRank=effectiveCombatSkillRank(actor,rule.skill)??0;
+ const rank=rule.skill==='deception'&&history.condition==='Diversion Alert'?deceptiveTacticsFeatRank(actor,'create-a-diversion',actualRank):actualRank;
  return [...rule.rankValues].sort((a,b)=>b.rank-a.rank).find(row=>rank>=row.rank)?.bonus??history.dcBonus;
 }
 /** Both native opposed checks and existing composed activities use the same
@@ -61,8 +63,8 @@ export type DefenseBinding={
   onCriticalFailure?:(id:string,actorId:string,targetId:string,geometry:StrikeGeometry)=>StateChange;
 };
 const sameJson=(a:unknown,b:unknown)=>isJson(a)&&isJson(b)&&equalJson(a,b);
-export function ownsRankedSkillSource(actor:Combatant,rule:{sourceId:string;minimumLevel:number;skill:SkillKey;minimumRank:number}){
- return actor.side==='pc'&&actor.level>=rule.minimumLevel&&(effectiveCombatSkillRank(actor,rule.skill)??0)>=rule.minimumRank&&actor.feats?.some(f=>f.level>=rule.minimumLevel&&f.level<=actor.level&&(f.sourceLink?f.sourceLink.revision===links.revision&&f.sourceLink.documentId===rule.sourceId&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===rule.sourceId):(f.publishedFeatSourceId??f.id)===rule.sourceId))===true;
+export function ownsRankedSkillSource(actor:Combatant,rule:{sourceId:string;minimumLevel:number;skill:SkillKey;minimumRank:number},action?:string){
+ return actor.side==='pc'&&actor.level>=rule.minimumLevel&&(rule.skill==='deception'&&action?deceptiveTacticsFeatRank(actor,action,effectiveCombatSkillRank(actor,rule.skill)??0):effectiveCombatSkillRank(actor,rule.skill)??0)>=rule.minimumRank&&actor.feats?.some(f=>f.level>=rule.minimumLevel&&f.level<=actor.level&&(f.sourceLink?f.sourceLink.revision===links.revision&&f.sourceLink.documentId===rule.sourceId&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===rule.sourceId):(f.publishedFeatSourceId??f.id)===rule.sourceId))===true;
 }
 
 /** Shared registered skill-versus-defense mechanic. A single check is rolled
@@ -110,7 +112,7 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
       let lastDc=0,lastDegree:DegreeOfSuccess='failure';
       for(const tid of c.targetIds){
         const target=find(state,tid)!;
-        const check=resolveCombatSkillCheck(actor,policy.skill,[...(gBonus?[{source:'guidance',type:'status' as const,value:gBonus}]:[]),...targetScopedRollModifiers(actor,'skill',tid)],'rolled-skill');
+        const check=resolveCombatSkillCheck(actor,policy.skill,[...(gBonus?[{source:'guidance',type:'status' as const,value:gBonus}]:[]),...targetScopedRollModifiers(actor,'skill',tid)],'rolled-skill',definition.id);
         const total=natural+check.total;totals.push(total);
         const auditoryBlocked=policy.auditory&&(
           sensoryConsequences(projectCombatConditions(target),{visionOnlyPrecise:false,incomingTraits:['auditory']}).auditoryImmune||
@@ -137,7 +139,7 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
         }
         if(policy.observerGrant&&(degree==='success'||degree==='criticalSuccess')&&detectionFor(recipient.conditions,tid)==='observed'){
           const extension=policy.observerGrant.criticalExtension;
-          const rounds=policy.observerGrant.rounds+(degree==='criticalSuccess'&&extension&&ownsRankedSkillSource(actor,extension)?extension.extraRounds:0);
+          const rounds=policy.observerGrant.rounds+(degree==='criticalSuccess'&&extension&&ownsRankedSkillSource(actor,extension,definition.id)?extension.extraRounds:0);
           const condition:ConditionInstance={name:'Hidden',vsId:tid,sourceId:actor.id,applicationId:ACTION_BOUND_DETECTION,durationRounds:rounds,expiresOnId:recipient.id,expiresAt:'end'};
           changes.push({id:i.occurrenceId+':observer-detection:'+tid,type:'ancestry.condition',entityId:recipient.id,source,data:{condition:json(condition)}});
           events.push({...event('observer-detection:'+tid,'condition.apply',{condition:'Hidden',observerId:tid,durationRounds:rounds}),targetIds:[recipient.id]});
