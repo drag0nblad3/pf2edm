@@ -168,16 +168,16 @@ assert.equal(ancestryIllusionModifiers(button,'will',['visual','illusion']).leng
 import {ancestryLuckOptions,spendAncestryDailyUse,selectAncestryLuckRoll} from '../src/lib/ancestryReactions';
 import {ancestryEscapeDegree} from '../src/lib/ancestryCombatPassives';
 import {resolveCombatSkillCheck,resolveTargetedCombatSkillCheck} from '../src/lib/rules/combat/statistics';
-const cat={...pc('Catfolk','Other'),id:'comb-pc-pc',level:5,feats:[acquired("Cat's Luck",1),acquired('Lucky Break',5)]};
+const luckyCat={...pc('Catfolk','Other'),id:'comb-pc-pc',level:5,feats:[acquired("Cat's Luck",1),acquired('Lucky Break',5)]};
 for(const save of ['fortitude','reflex','will'] as const)
- assert.deepEqual(ancestryLuckOptions(cat,{kind:'save',save},'failure'),["Cat's Luck"]);
+ assert.deepEqual(ancestryLuckOptions(luckyCat,{kind:'save',save},'failure'),["Cat's Luck"]);
 for(const skill of ['acrobatics','athletics'] as const)
- assert.deepEqual(ancestryLuckOptions(cat,{kind:'skill',skill},'criticalFailure'),["Cat's Luck"]);
-assert.deepEqual(ancestryLuckOptions(cat,{kind:'skill',skill:'stealth'},'failure'),[]);
-assert.deepEqual(ancestryLuckOptions({...cat,level:4},{kind:'save',save:'will'},'failure'),[]);
-assert.deepEqual(ancestryLuckOptions({...cat,feats:[cat.feats[1]]},{kind:'save',save:'will'},'failure'),[]);
-assert.deepEqual(ancestryLuckOptions({...cat,daily:spendAncestryDailyUse(undefined,"Cat's Luck")},{kind:'skill',skill:'athletics'},'failure'),[]);
-assert.deepEqual(ancestryLuckOptions(cat,{kind:'save',save:'will'},'failure',true),[]);
+ assert.deepEqual(ancestryLuckOptions(luckyCat,{kind:'skill',skill},'criticalFailure'),["Cat's Luck"]);
+assert.deepEqual(ancestryLuckOptions(luckyCat,{kind:'skill',skill:'stealth'},'failure'),[]);
+assert.deepEqual(ancestryLuckOptions({...luckyCat,level:4},{kind:'save',save:'will'},'failure'),[]);
+assert.deepEqual(ancestryLuckOptions({...luckyCat,feats:[luckyCat.feats[1]]},{kind:'save',save:'will'},'failure'),[]);
+assert.deepEqual(ancestryLuckOptions({...luckyCat,daily:spendAncestryDailyUse(undefined,"Cat's Luck")},{kind:'skill',skill:'athletics'},'failure'),[]);
+assert.deepEqual(ancestryLuckOptions(luckyCat,{kind:'save',save:'will'},'failure',true),[]);
 assert.equal(selectAncestryLuckRoll("Cat's Luck",12,4,n=>n>=10?'success':'failure'),12);
 for(const [heritage,name,bonusOnly,upgrade] of [
  ['Ardande','Grove-Harbored','wood','poison'],
