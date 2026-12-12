@@ -1,0 +1,55 @@
+import type {Combatant,CharacterSheet,WeaponAttack,DamageComponent} from '../types/pf2e';
+import type {NumericModifier} from './rules/resolution/modifiers';
+import {ownedFixedAncestrySource} from './ancestryAcquisition';
+import {matchesAncestryFeat} from './ancestryFeatSlots';
+
+const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
+type Root={feat:string;sourceId:string;trait:string;minimumLevel:number};
+const roots={
+ fire:{feat:'Fire Savvy',sourceId:'feats:W5hgaJvaCrTKfYbC',trait:'dwarf',minimumLevel:1},
+ blast:{feat:'Blast Resistance',sourceId:'feats:3fLfHrJbMy2ayLMQ',trait:'dwarf',minimumLevel:5},
+ brawn:{feat:'Practiced Brawn',sourceId:'feats:jABl7ROkV1tsX87g',trait:'centaur',minimumLevel:1},
+ mountain:{feat:'Mountain Strategy',sourceId:'feats:UFn85K7uDsZj5Hep',trait:'dwarf',minimumLevel:1},
+ demon:{feat:'Demonbane Warrior',sourceId:'feats:ng9H9flz4H6agiiV',trait:'elf',minimumLevel:1},
+ button:{feat:'Shiny Button Eyes',sourceId:'feats:eZsMl6rx8Bv6Ccnp',trait:'poppet',minimumLevel:1},
+ fang:{feat:'Fang Sharpener',sourceId:'feats:FnGOkNyLF4w3FyqZ',trait:'goblin',minimumLevel:1},
+ bloody:{feat:'Bloody Blows',sourceId:'feats:JvTSfyCkG70bmY7f',trait:'orc',minimumLevel:5},
+} as const satisfies Record<string,Root>;
+type Owner=Partial<Pick<Combatant,'side'|'sourceCharacterId'|'masterCombatantId'|'playerAncestry'|'playerHeritage'|'feats'|'level'>>;
+function owns(actor:Owner,root:Root){
+ return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&!!actor.playerAncestry&&!!actor.playerHeritage&&
+ matchesAncestryFeat([root.trait],actor.playerAncestry,actor.playerHeritage)&&(ownedFixedAncestrySource(actor.feats??[],actor.level??0,root,revision)?.level??0)>=root.minimumLevel;
+}
+const modifier=(root:Root,value:number):NumericModifier=>({source:root.sourceId,type:'circumstance',value});
+export function fireSavvyRecovery(actor:Owner,type:string):boolean{return type==='fire'&&owns(actor,roots.fire);}
+export function practicedBrawn(actor:Owner,action:string|undefined):NumericModifier[]{
+ return (action==='shove'||action==='force-open')&&owns(actor,roots.brawn)?[modifier(roots.brawn,1)]:[];
+}
+export function practicedBrawnShove(actor:Owner):boolean{return owns(actor,roots.brawn);}
+export function shinyButtonEyes(actor:Owner,effectTraits?:readonly string[]):NumericModifier[]{
+ const tags=effectTraits?.map(t=>t.trim().toLowerCase())??[];
+ return tags.includes('illusion')&&tags.includes('visual')&&owns(actor,roots.button)?[modifier(roots.button,1)]:[];
+}
+export function blastResistance(pc:Pick<CharacterSheet,'ancestry'|'heritage'|'level'|'feats'>):NonNullable<Combatant['resistances']>{
+ return matchesAncestryFeat(['dwarf'],pc.ancestry,pc.heritage)&&(ownedFixedAncestrySource(pc.feats,pc.level,roots.blast,revision)?.level??0)>=5?
+ [{type:'fire',value:3},{type:'sonic',value:3}]:[];
+}
+/** Only the explicit target trait establishes the published base damage clause.
+ * Bonuses are passed to the normal typed stack, not added after doubling. */
+export function ancestryTargetDamage(actor:Owner,target:Pick<Combatant,'traits'>,weaponDice:number):NumericModifier[]{
+ if(!Number.isSafeInteger(weaponDice)||weaponDice<1)return [];
+ const tags=target.traits?.map(t=>t.trim().toLowerCase())??[];
+ return [
+ ...(owns(actor,roots.mountain)&&['giant','goblin','hryngar','orc'].some(t=>tags.includes(t))?[modifier(roots.mountain,weaponDice)]:[]),
+ ...(owns(actor,roots.demon)&&tags.includes('demon')?[modifier(roots.demon,weaponDice)]:[]),
+ ];
+}
+export function ancestryMeleeCriticalPersistent(actor:Owner,weapon:WeaponAttack,weaponDice:number,lethal:boolean):DamageComponent[]{
+ if(!weapon.traits.some(t=>t.toLowerCase()==='unarmed'))return [];
+ const results:DamageComponent[]=[];
+ if(owns(actor,roots.bloody)&&lethal)results.push({type:'bleed',formula:'1d4',category:'persistent'});
+ const heritage=actor.playerHeritage?.trim().toLowerCase();
+ if(owns(actor,roots.fang)&&((heritage==='razortooth goblin'&&weapon.id==='ancestry-heritage-razortooth-jaws')||(heritage==='irongut goblin'&&weapon.id==='ancestry-feat-fang-sharpener-jaws'))&&Number.isSafeInteger(weaponDice)&&weaponDice>0)
+ results.push({type:'bleed',formula:String(weaponDice),category:'persistent'});
+ return results;
+}
