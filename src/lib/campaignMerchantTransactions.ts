@@ -5,6 +5,7 @@ import { purchaseInventoryItem, readRecordedWallet, walletCopper, copperToWallet
 import { lookupEquipment } from './equipmentCompendium';
 import { detectVaultFundamentalRunes } from './runeTransfer';
 import {merchantCopper,validMerchantPurchaseId,validMerchantPurchaseIds} from './campaigns/merchantAccounting';
+import {reviewedCraftConsumable} from './campaigns/craftConsumables';
 import { matchLootToConsumable } from '../data/outfitterCatalog';
 export type MerchantFunding='treasury'|'personal';
 type Result={ok:true;campaign:CampaignState;summary:string}|{ok:false;reason:string};
@@ -56,9 +57,16 @@ export function claimCampaignVaultItem(c:CampaignState,id:string,pcId:string):Re
    const source=lookupEquipment(item.equipmentSourceId);
    const quantity=item.quantity??(source?.pricePer===1?1:source&&item.name===source.n+' (lot of '+source.pricePer+')'?source.pricePer:undefined);
    if(!source||!quantity||!Number.isSafeInteger(quantity)||quantity<1||detectVaultFundamentalRunes(item).length||item.fundamentalRunes&&Object.values(item.fundamentalRunes).some(n=>n>0)||source.n!==item.name&&item.name!==source.n+' (lot of '+quantity+')')return {ok:false,reason:'This vault carrier or lot needs manual ownership review.'};
-   const result=addInventoryItem(pc,{name:source.n,equipmentSourceId:source.id,quantity,carryState:'stowed'});
-   if(!result.ok)return result;
-   updated=result.sheet;
+   const craftedDose=item.isConsumable?reviewedCraftConsumable(source,'vault-'+item.id):undefined;
+   if(craftedDose){
+    const remaining=item.remainingQuantity??quantity;
+    if(!Number.isSafeInteger(remaining)||remaining<1||remaining>quantity||c.roster.some(p=>p.consumables?.some(i=>i.id===craftedDose.id)))return {ok:false,reason:'Invalid or already claimed consumable stock.'};
+    updated={...pc,consumables:[...(pc.consumables??[]),{...craftedDose,quantity:remaining}]};
+   }else{
+    const result=addInventoryItem(pc,{name:source.n,equipmentSourceId:source.id,quantity,carryState:'stowed'});
+    if(!result.ok)return result;
+    updated=result.sheet;
+   }
  }else{
    const consumable=item.isConsumable?matchLootToConsumable(item.name,'vault-'+item.id):null;
    if(!consumable)return {ok:false,reason:'Vault item has no verified equipment identity.'};
