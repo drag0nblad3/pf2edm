@@ -1,8 +1,10 @@
+import {strikeLethality} from './strikeLethality';
+export {nativeNonlethal,strikeLethality} from './strikeLethality';
 import {aquaticAttackModifiers,aquaticRangeIncrement} from './waterMovement';
 import {deceptiveTacticsCheck} from '../integration/commanderWarfareLore';
 import {sparklingTargeSaveModifiers} from '../integration/magusHybridDefenses';
 import {classFeatSaveModifiers,classFeatSaveDegree,classFeatGroundDefense,classFeatMedicineAttributeDelta} from './classFeatPassives';
-import {constructHeartSaveModifiers,hallowedStrike} from '../integration/eidolonFeatures';
+import {constructHeartSaveModifiers} from '../integration/eidolonFeatures';
 import {TUNNEL_WALL,tenaciousActive} from '../integration/fighterStances';
 import {inSpiritTrance} from '../integration/spiritTrance';
 import {cooperationModifiers,archetypeCheckModifiers,ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -353,21 +355,6 @@ export function resolveRolledEffectSave(c:Combatant,save:'fortitude'|'reflex'|'w
  const rawDegree=evaluateDegreeOfSuccess(natural,rollTotal,dc);
  const degree=applySaveFeatures(c,save,rawDegree,{fear,traits:normalized,originTraits,inflictedConditions:contributions.movement?.inflictedConditions});
  return {...result,natural,rollTotal,dc,rawDegree,preAdjustmentDegree:degree,...applyDegreeAdjustments(degree,contributions.degreeAdjustments)};
-}
-
-/** Player Core: a weapon with the nonlethal trait deals nonlethal damage.
- * Attacking nonlethally with a lethal weapon, or lethally with a nonlethal
- * one, takes a -2 circumstance penalty. Ported from stale PR #205. */
-export function nativeNonlethal(weapon:Pick<WeaponAttack,'traits'>):boolean{
-  return weapon.traits.some(t=>t.trim().toLowerCase()==='nonlethal');
-}
-export function strikeLethality(weapon:Pick<WeaponAttack,'traits'>&Partial<Pick<WeaponAttack,'id'|'isRanged'>>,requested?:boolean,actor?:Pick<Combatant,'side'|'level'|'feats'>&Partial<Combatant>):{nonlethal:boolean;penalty:number}{
-  const natural=nativeNonlethal(weapon),nonlethal=requested??natural;
-  // Stage Fighting waives the penalty only for choosing nonlethal.
-  const stageFighting=nonlethal&&!natural&&actor&&(ownedArchetypeGrant(actor,'stageFighting')||ownedArchetypeGrant(actor,'nonlethalTakedown')||ownedArchetypeGrant(actor,'toolsOfTheTrade'));
-  const lethalUnarmed=natural&&!nonlethal&&weapon.traits.some(t=>t.trim().toLowerCase()==='unarmed')&&actor&&
-    (ownedArchetypeGrant(actor,'wrestler')||ownedArchetypeGrant(actor,'martialArtist')||ownedArchetypeGrant(actor,'spiritWarrior'));
-  return {nonlethal,penalty:nonlethal===natural||stageFighting||lethalUnarmed||nonlethal&&hallowedStrike(actor,weapon)?0:-2};
 }
 
 /** The targeted skill boundary supplies real action and target context. Only a
