@@ -30,7 +30,7 @@ const validDc=(dc:number|undefined):dc is number=>Number.isSafeInteger(dc)&&dc!>
 /** The Ranger feat permits Diplomacy with animals, not arbitrary animal
  * control, hostile-combat pacification, or advanced conversation. */
 export function hasRangerAnimalEmpathy(actor:CharacterSheet):boolean{
- return actor.className?.trim().toLowerCase()==='ranger'&&actor.level>=2&&
+ return !!ownedArchetypeGrant({...actor,side:'pc'},'sacredWilds')||actor.className?.trim().toLowerCase()==='ranger'&&actor.level>=2&&
   actor.feats?.some(f=>f.category==='Class'&&f.level<=actor.level&&/^animal empathy(?: \(ranger\))?$/i.test(f.name.trim()))===true;
 }
 export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: CharacterSheet[], selectedPcId: string): ExplorationCheck | undefined {

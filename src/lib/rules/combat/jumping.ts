@@ -1,3 +1,4 @@
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {timedConsumableJumpActivity} from '../integration/timedConsumableEffects';
 import type {Combatant,CombatEncounterData,GridTile,DegreeOfSuccess} from '../../../types/pf2e';
 import {adjustedSpeed} from '../effects/movement';
@@ -25,7 +26,9 @@ export function jumpLandSpeed(actor:Combatant):number{
 }
 export function horizontalLeapDistance(actor:Combatant):number{
  const speed=jumpLandSpeed(actor);
- return speed<15?0:(speed>=30?15:10)+powerfulLeapBonus(actor);
+ if(speed<15)return 0;
+ const distance=(speed>=30?15:10)+powerfulLeapBonus(actor);
+ return ownedArchetypeGrant(actor,'wingedWarrior')?Math.min(speed,distance+10):distance;
 }
 export function longJumpDistance(actor:Combatant,total:number,degree:DegreeOfSuccess):number{
  return degree==='success'||degree==='criticalSuccess'?Math.max(0,Math.min(jumpLandSpeed(actor),Math.floor(total/5)*5)+powerfulLeapBonus(actor)):horizontalLeapDistance(actor);

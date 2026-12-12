@@ -99,6 +99,43 @@ import {bestCombatSkillStatistic} from '../src/lib/rules/combat/skillActionContr
  assert.equal(refreshDailyResources(student,daily).quickStudyLore,undefined);
 }
 
+import {characterAncestryResistances} from '../src/lib/ancestryHeritageRules';
+import {horizontalLeapDistance} from '../src/lib/rules/combat/jumping';
+import {explorationSkillModifier} from '../src/lib/rules/exploration/untrainedImprovisation';
+import {attemptHazardSearch} from '../src/lib/campaigns/hazardSearch';
+import {createCampaignState} from '../src/data/campaigns/factory';
+import type {ExplorationScene} from '../src/types/pf2e';
+{
+ const pair=(name:string,follow:string,options:Partial<CharacterBuilderDraft>={})=>build('Fighter',4,{
+   trainedSkills:['religion','nature','athletics','diplomacy'],freeArchetypeFeats:[name+' Dedication',follow],...options});
+ const agent=pair('Pathfinder Agent','Careful Explorer',{dedicationChoices:{'Pathfinder Agent Dedication':{skills:['religion']}}});
+ assert.equal(agent.skills.religion.profRank,4);
+ assert.equal(agent.skills.occultism.profRank,0);
+ assert.equal(explorationSkillModifier(agent,'occultism'),agent.attributes.int+4);
+ const pit=createCampaignState().sessions.flatMap(s=>Object.values(s.nodes)).find((n):n is ExplorationScene=>n.type==='exploration'&&!!n.hazardPlacements?.some(h=>h.sourceId==='hazards:OekigjNLNp9XENjx'))!;
+ const scout={...agent,explorationActivity:'Scout' as const};
+ const attempt=(pc:typeof scout)=>attemptHazardSearch(pit,{states:{},flags:[]},[pc],{},pc.id,()=>20);
+ assert.equal(attempt(scout)?.minutes,0);
+ assert.equal(attempt({...scout,feats:scout.feats.filter(f=>f.name!=='Pathfinder Agent Dedication')}),undefined);
+ const mage=pair('Rivethun Involutionist','Basic Rivethun Spellcasting');
+ assert.equal(mage.spellcasters[0].slotsMax[1],1);
+ assert.equal(mage.spellcasters[0].ability,'wis');
+ assert.equal(mage.spellcasters[0].spells.length,2);
+ const attendant=pair('Magaambyan Attendant','Mask Familiar',{dedicationChoices:{'Magaambyan Attendant Dedication':{tradition:'primal'}}});
+ assert.equal(attendant.spellcasters[0].ability,'wis');
+ assert.equal(attendant.companions?.[0].kind,'familiar');
+ const dragon=pair('Dragon Disciple','Scales of the Dragon',{armorId:'unarmored',dedicationChoices:{'Dragon Disciple Dedication':{option:'Red'}}});
+ assert.ok(characterAncestryResistances(dragon).some(r=>r.type==='fire'&&r.value===5));
+ assert.equal(dragon.ac,18+Math.min(3,dragon.attributes.dex));
+ const winged=pair('Winged Warrior','Battering Wings');
+ assert.ok(winged.weapons.some(w=>w.name==='Wing'&&w.damageDie===4));
+ assert.equal(horizontalLeapDistance({...winged,side:'pc',conditions:[],speedFt:15} as unknown as Combatant),15);
+ const warrior=pair('Spirit Warrior','Sacred Wilds Oath');
+ assert.ok(weapon(warrior,'fist').traits.includes('Parry'));
+ assert.equal(weapon(warrior,'fist').damageDie,6);
+ assert.equal(pair('Blessed One','Blessed Sacrifice').focusPointsMax,2);
+}
+
 // Sentinel: untrained armor becomes trained; class armor is not changed.
 {
   const plain = build('Wizard', 2, { armorId: 'breastplate' }, ['Sentinel Dedication']);

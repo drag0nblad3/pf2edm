@@ -85,7 +85,7 @@ export const DedicationChoicesPanel: React.FC<{
                     {label('Tradition')}
                     <select className={selectCls} value={sc.tradition}
                       onChange={(e) => update(name, { tradition: e.target.value as SpellTradition, cantrips: [] })}>
-                      {(['arcane', 'divine', 'occult', 'primal'] as const).map((t) => <option key={t} value={t}>{title(t)}</option>)}
+                      {(['arcane', 'divine', 'occult', 'primal'] as const).filter(t=>!a.def.spellcasting?.traditionAbilities||a.def.spellcasting.traditionAbilities[t]).map((t) => <option key={t} value={t}>{title(t)}</option>)}
                     </select>
                   </label>
                 )}

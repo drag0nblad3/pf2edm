@@ -230,6 +230,10 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
     spellcasters.push(entitlement?{...pool,slotsMax:entitlement.slotsMax,proficiencyRank:entitlement.rank,...(entitlement.fullList?{preparationAccess:'tradition' as const}:{})}:pool);
   }
   for (const fs of dedications.focusSpells) {
+    if(!spellcasters.some(sc=>sc.castingSource==='focus'&&sc.tradition===fs.tradition&&sc.ability===fs.ability)){
+      spellcasters.push({castingSource:'focus',name:fs.dedication+' (Focus)',tradition:fs.tradition,castingType:'prepared',ability:fs.ability,
+        proficiencyRank:2,attackBonus:mods[fs.ability]+lvl+2,spellDC:mods[fs.ability]+lvl+12,slotsMax:{},slotsUsed:{},spells:[],preparedCantrips:[]});
+    }
     if (focusSpells.some((f) => f.name.toLowerCase() === fs.name.toLowerCase())) continue;
     focusSpells.push(resolveSpellEntry(fs.name, Math.ceil(lvl / 2), fs.tradition, lvl, true));
   }
@@ -256,7 +260,8 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
     if(feats.some(f=>f.category==='Class'&&f.slot&&canonicalFeatName(f.name)==='cackle'))focusSpells.push(resolveSpellEntry('Cackle',Math.ceil(lvl/2),patron.tradition,lvl,true));
   }
 
-  const focusPool = cls.name==='Necromancer'?necromancerFocusCapacity(focusSpells):cls.name==='Animist'&&focusSpells.length?animistFocusCapacity(feats,draft.animistApparitions??[],lvl,focusSpells.length):(order||cls.name==='Ranger'||cls.name==='Oracle') ? Math.min(3,focusSpells.length) : focusSpells.length > 0 ? 1 : 0;
+  const extraFocus=dedications.focusSpells.filter(s=>s.name==="Protector's Sacrifice"||s.name==='Perfect Strike').length;
+  const focusPool = cls.name==='Necromancer'?necromancerFocusCapacity(focusSpells):cls.name==='Animist'&&focusSpells.length?animistFocusCapacity(feats,draft.animistApparitions??[],lvl,focusSpells.length):(order||cls.name==='Ranger'||cls.name==='Oracle') ? Math.min(3,focusSpells.length) : focusSpells.length > 0 ? Math.min(3,focusSpells.length,1+extraFocus) : 0;
 
   const scholastics=archetypeInnateCaster(feats,lvl,mods.cha,tradition?spellProf:2);
   if(scholastics)spellcasters.push(scholastics);
