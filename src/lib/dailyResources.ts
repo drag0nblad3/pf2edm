@@ -83,6 +83,13 @@ export function applyFamiliarAbilities(pc: CharacterSheet): CharacterSheet {
   return { ...pc, spellcasters, ...(companions ? { companions } : {}) };
 }
 
+export function restorativeFamiliarDice(pc:CharacterSheet,daily:DailyResources|undefined){
+  const familiar=familiarOf(pc);
+  if(!familiar||companionHp(familiar)<=0||!hasFamiliarAbility(pc,'Restorative Familiar')||
+     (daily??pc.daily)?.restorativeFamiliarUsed||pc.currentHp<=0||pc.currentHp>=pc.maxHp)return 0;
+  return Math.max(1,Math.floor(pc.level/2));
+}
+
 /** Familiar Focus is available today (familiar has it, the PC has a focus pool, not used yet). */
 export function familiarFocusAvailable(pc: CharacterSheet, daily: DailyResources | undefined, day: number): boolean {
   const familiar=familiarOf(pc);
@@ -296,6 +303,7 @@ export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources 
   delete d.medicOverrideUsed;
   delete d.medicOverrideReadyAtSeconds;
   delete d.familiarFocusDay;
+  delete d.restorativeFamiliarUsed;
   const items = syncArchetypeItems(pc, d, true);
   if (items) d.archetypeItems = items;
   d.ancestryUses=[];

@@ -1,3 +1,4 @@
+import {independentActionActive} from './minionCommand';
 import {classFeatAthleteSpeedFraction} from '../combat/classFeatPassives';
 import {combatTerrainRoster,planTemporaryTerrainDamage} from './temporaryBattlefieldTerrain';
 import {isPrototypeConstruct,constructDebitAllowed,actsOnOwnerTurn,constructClimbSpeed,ownedConstructClimb,ownedConstructFly} from './constructCompanion';
@@ -30,7 +31,7 @@ export interface GroundGeometry { encounter:CombatEncounterData; tileMap:Map<str
 export function movementTurnAllowed(state:readonly Combatant[],actor:Combatant,geometry:GroundGeometry,mode:'fly'|'swim'){
   const turn=geometry.strike?.turnOwnerId;
   if(actor.companionKind==='familiar'){
-    return actor.side==='pc' && !!actor.alternateSpeeds?.[mode] && actor.commandedThisTurn===true &&
+    return actor.side==='pc' && !!actor.alternateSpeeds?.[mode] && (actor.commandedThisTurn===true||independentActionActive(actor)) &&
       actor.masterCombatantId===turn && state.some(c=>c.id===turn && c.side===actor.side && !c.defeated && c.currentHp>0);
   }
   if(isPrototypeConstruct(actor))return mode==='fly'?ownedConstructFly(state,actor,turn):reviewedSwimTurn(state,actor,turn);

@@ -54,6 +54,7 @@ export function familiarOwnerStatistics(fam:CompanionProfile,owner:Pick<Characte
  const amphibious = prepared.has('amphibious');
  return {
    ac:owner.ac, saves:{...owner.saves}, perception:check, skills,
+   independentFamiliar: prepared.has('independent') && !fam.isMount,
    damageAvoidance: avoidanceChoices.find(c => prepared.has(normalizeRulesName(c.name)))?.save,
    senseRanges: {
      scent: prepared.has('scent') ? 30 : undefined,

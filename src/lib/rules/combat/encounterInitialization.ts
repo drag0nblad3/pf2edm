@@ -464,7 +464,7 @@ export function initializeEncounterWithExploration(
           subtitle:comp.kind==='eidolon'?`${comp.subtype} (Shared HP)`:comp.kind==='familiar'?'Familiar Minion':`${comp.subtype}${comp.constructPrototype?'':' Companion'}${comp.isMature?' · Mature':''}`,
           defeated: isEidolon?downed:comp.constructPrototype?comp.constructDestroyed===true:companionHp(comp)===0,
           ...constructCombatFacts(pc,comp),
-          ...(familiarStats && {senseRanges:familiarStats.senseRanges, damageAvoidance:familiarStats.damageAvoidance, resistances:familiarStats.resistances, traits:familiarStats.traits, alternateSpeeds:familiarStats.alternateSpeeds}),
+          ...(familiarStats && {independentFamiliar:familiarStats.independentFamiliar, senseRanges:familiarStats.senseRanges, damageAvoidance:familiarStats.damageAvoidance, resistances:familiarStats.resistances, traits:familiarStats.traits, alternateSpeeds:familiarStats.alternateSpeeds}),
           companionKind: comp.kind,
           masterCombatantId: masterId,
           isMature: comp.isMature,

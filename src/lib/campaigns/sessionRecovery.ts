@@ -21,7 +21,7 @@ import {recoverRageFatigue} from '../playerRules';
 import { advanceMinutes, canTakeDailyRestNow, canTakeShortRestNow, isFatiguedFromAwakeTime, logTreatWounds, nightlyRestHp, nightlyConditionReduction, hillockTreatWoundsBonus, resolveNodeRestRules, takeDailyRest, takeShortRest, canTreatWoundsTargets, treatWoundsImmunityMinutes, type RestClock } from '../restTracking';
 import { chooseMedicineTier, degreeLabel, getLevelDC, rollD20, rollFormula } from '../pf2eRules';
 import { refocusCursebound } from '../oracleClass';
-import { familiarFocusAvailable, isAlchemist, refreshDailyResources, regainVials } from '../dailyResources';
+import { restorativeFamiliarDice, hasFamiliarAbility, familiarFocusAvailable, isAlchemist, refreshDailyResources, regainVials } from '../dailyResources';
 import { refreshSlots } from '../spellcasting';
 import { playSfx } from '../sfx';
 import { naturalMedicineIngredientDelta, assuranceResult, canUseRiskySurgery, medicineHealingBonus, treatWoundsDegree, type TreatWoundsMode } from '../rules/exploration/medicineFeats';
@@ -108,6 +108,22 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
       }
       return next;
     });
+    // Refocus is available even at full Focus. Other ten-minute activities occupy this window.
+    if(setPartyCompanionHp){
+      for(const pc of eligible){
+        if(pc.id===busyPcId||retuning.ids.has(pc.id)||!(pc.focusPointsMax>0)||!hasFamiliarAbility(pc,'Focused Rejuvenation'))continue;
+        const fam=pc.companions?.find(c=>c.kind==='familiar');
+        if(!fam)continue;
+        const hp=partyCompanionHp?.[pc.id]?.[fam.id]??companionVitalityEntry(fam);
+        if(typeof hp!=='number'||hp<=0||hp>=fam.maxHp)continue;
+        setPartyCompanionHp(prev=>{
+          const live=prev[pc.id]?.[fam.id]??hp;
+          if(typeof live!=='number'||live<=0||live>=fam.maxHp)return prev;
+          return {...prev,[pc.id]:{...prev[pc.id],[fam.id]:Math.min(fam.maxHp,live+pc.level)}};
+        });
+        notes.push(`${fam.name} recovers ${Math.min(fam.maxHp-hp,pc.level)} HP from Focused Rejuvenation`);
+      }
+    }
     const psychics=eligible.filter(p=>p.id!==busyPcId&&p.className.toLowerCase()==='psychic'&&p.focusPointsMax>0);
     if(psychics.length)setPartyDaily(prev=>{const next={...prev};for(const p of psychics)next[p.id]={...prev[p.id],psychicNonClassFocusSpent:false};return next;});
     const vialers = eligible.filter((p) => {
@@ -325,6 +341,22 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     setRecoveryLog(prev=>[line,...prev.slice(0,12)]);
   };
 
+  // Between encounters the familiar can join its master before spending both actions.
+  const restored=new Set<string>();
+  const handleRestorativeFamiliar=(id:string)=>{
+    const pc=eligible.find(p=>p.id===id);
+    if(!pc||restored.has(id))return;
+    const dice=restorativeFamiliarDice(projectCompanionVitality(pc,partyCompanionHp?.[id]),partyDaily[id]);
+    if(!dice)return;
+    const amount=rollFormula(`${dice}d8`).total;
+    restored.add(id);
+    setPartyHp(prev=>({...prev,[id]:Math.min(pc.maxHp,(prev[id]??pc.currentHp)+amount)}));
+    setPartyDaily(prev=>({...prev,[id]:{...(prev[id]??pc.daily),restorativeFamiliarUsed:true}}));
+    const line=`${pc.name} recovers ${Math.min(pc.maxHp-pc.currentHp,amount)} HP from Restorative Familiar (${dice}d8).`;
+    setRecoveryLog(prev=>[line,...prev.slice(0,12)]);
+    playSfx('heal');
+  };
+
   /** Familiar Focus: once per day the familiar restores 1 Focus Point. */
   const handleFamiliarFocus = (pc: CharacterSheet) => {
     if(!eligible.some(p=>p.id===pc.id)||!familiarFocusAvailable(projectCompanionVitality(pc,partyCompanionHp?.[pc.id]),partyDaily[pc.id],restClock.day)||(partyFocus[pc.id]??pc.focusPointsMax)>=pc.focusPointsMax)return;
@@ -336,5 +368,5 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
   };
 
   const {handleDailyRest,handleSaveDailyPrep}=createDailyRecoveryActions({party,partyHp,partyConditions,partyCasters,partyDaily,restClock,setPartyHp,setPartyConditions,setPartyCompanionHp,setBattleMedicineImmunity,setPartyFocus,setPartyCasters,setPartyDaily,setRestClock,setRecoveryLog,setConfirmDailyRest,setDailyPrep,onUpdateCharacter,eligible,dailyRestCheck});
-  return { currentRestRules, shortRestsHere, shortRestCheck, dailyRestCheck, clockNow:()=>clockCursor.totalMinutes, advanceClockWithFatigue, handleTreatWounds, handleRepairShield, handleRepairConstruct, handleShortRest, handleFamiliarFocus, handleDailyRest, handleSaveDailyPrep, handleWizardSubstitution, handleAnimistRefocus, handleCommanderDrill };
+  return { currentRestRules, shortRestsHere, shortRestCheck, dailyRestCheck, clockNow:()=>clockCursor.totalMinutes, advanceClockWithFatigue, handleTreatWounds, handleRepairShield, handleRepairConstruct, handleShortRest, handleRestorativeFamiliar, handleFamiliarFocus, handleDailyRest, handleSaveDailyPrep, handleWizardSubstitution, handleAnimistRefocus, handleCommanderDrill };
 }

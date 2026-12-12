@@ -1,3 +1,4 @@
+import {independentActionActive} from './minionCommand';
 import {actsOnOwnerTurn} from './constructCompanion';
 import {publishedTremorsenseRange,groundSenseReaches,constructTremorsenseRange} from './impreciseGroundSense';
 import type {Combatant} from '../../../types/pf2e';
@@ -27,7 +28,7 @@ const familiarObserver=(actor:Combatant,state:readonly Combatant[])=>actor.side=
  state.some(owner=>owner.id===actor.masterCombatantId&&owner.side===actor.side&&!owner.defeated&&owner.currentHp>0);
 const reviewedSeekActor=(actor:Combatant,state:readonly Combatant[])=>hasReviewedEnemySeek(actor)||Number.isFinite(actor.perception)&&(familiarObserver(actor,state)||constructTremorsenseRange(actor,state)!==undefined);
 export function packSeekIssue(actor:Combatant,g:StrikeGeometry,state:readonly Combatant[]=[actor]):string|undefined{
- if(!reviewedSeekActor(actor,state)||!(familiarObserver(actor,state)?actor.masterCombatantId===g.turnOwnerId:actsOnOwnerTurn(actor,g.turnOwnerId))||actor.side==='pc'&&!actor.commandedThisTurn||cannotAct(actor)||combatActionRestrictions(actor,{id:PACK_SEEK,traits:['concentrate']}).length||actor.conditions.some(c=>['Raging','Confused','Fleeing','Controlled'].includes(c.name)))return 'Actor cannot Seek';
+ if(!reviewedSeekActor(actor,state)||!(familiarObserver(actor,state)?actor.masterCombatantId===g.turnOwnerId:actsOnOwnerTurn(actor,g.turnOwnerId))||actor.side==='pc'&&!actor.commandedThisTurn&&!independentActionActive(actor)||cannotAct(actor)||combatActionRestrictions(actor,{id:PACK_SEEK,traits:['concentrate']}).length||actor.conditions.some(c=>['Raging','Confused','Fleeing','Controlled'].includes(c.name)))return 'Actor cannot Seek';
 }
 type Detection='undetected'|'hidden';
 type Candidate={target:Combatant;previous:Detection;precise:boolean;nonvisual:boolean;hearingOnly:boolean};

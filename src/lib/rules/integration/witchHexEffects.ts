@@ -44,7 +44,7 @@ export function planFreeWitchHex(state:readonly Combatant[],casterId:string,turn
  const target=state.find(c=>c.id===targetId);
  if(!target||target.defeated)return null;
  if(kind==='puppet'){
-  if(!caster.witchPuppetWindow||target.masterCombatantId!==casterId||target.companionKind!=='familiar'||target.commandedThisTurn||cannotAct(target))return null;
+  if(!caster.witchPuppetWindow||target.masterCombatantId!==casterId||target.companionKind!=='familiar'||target.commandedThisTurn||target.matureFreeActionUsed||cannotAct(target))return null;
  }else if(!canSustainCombatEffect(caster,turnOwnerId)||!(name?refreshSustainApplication(state,casterId,targetId,name,applicationId,c=>canRenewSustainCondition(c)&&isSustainedSpellCondition(c)):summonSustainReady(target,casterId)))return null;
  const disrupted=!rollSpellDisruption(caster,spell,()=>natural).success;
  const next=state.map(c=>{

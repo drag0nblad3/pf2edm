@@ -4,7 +4,7 @@ import {constructTremorsenseRange} from '../lib/rules/integration/impreciseGroun
 import {explodeRequest} from '../lib/rules/integration/inventorExplode';
 import {constructFirstAidRequest} from '../lib/rules/integration/constructFirstAid';
 import {constructSparking} from '../lib/rules/integration/constructVitality';
-import {isOwnedConstructInnovation,minionCommandRequest,autonomousConstructRequest} from '../lib/rules/integration/minionCommand';
+import {isOwnedConstructInnovation,minionCommandRequest,autonomousConstructRequest,independentFamiliarRequest,independentActionActive} from '../lib/rules/integration/minionCommand';
 import {previewBasicAction} from '../lib/rules/integration/basicCombatActions';
 import { hasCondition } from '../lib/combatEngine';
 import { planSustainSummon, summonSustainReady } from '../lib/rules/integration/combatSustain';
@@ -82,14 +82,15 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                         {comp.isSummoned ? 'Sustain' : 'Command'} {comp.name.split(' ')[0]}
                       </button>
                     ))}
-                  {linkedCompanions.filter(comp=>comp.constructAdvanced&&!comp.commandedThisTurn&&!comp.matureFreeActionUsed).map(comp=>{
+                  {linkedCompanions.filter(comp=>(comp.constructAdvanced||comp.independentFamiliar)&&!comp.commandedThisTurn&&!comp.matureFreeActionUsed).map(comp=>{
                     const geometry=boardStrikeGeometry();
-                    const preview=geometry.strike&&previewBasicAction(combatantSnapshot,autonomousConstructRequest('preview:autonomous:'+comp.id,turnOwner.id,comp.id),geometry);
+                    const request=comp.independentFamiliar?independentFamiliarRequest:autonomousConstructRequest;
+                    const preview=geometry.strike&&previewBasicAction(combatantSnapshot,request('preview:autonomous:'+comp.id,turnOwner.id,comp.id),geometry);
                     return <button key={'autonomous-'+comp.id} type="button" disabled={!preview||preview.route!=='resolver'||!preview.result.allowed}
                       onClick={()=>{
-                        if(!dispatchBoardTransaction(autonomousConstructRequest('board:autonomous:'+(++pilotSequence.current),turnOwner.id,comp.id),boardStrikeGeometry()))return;
+                        if(!dispatchBoardTransaction(request('board:autonomous:'+(++pilotSequence.current),turnOwner.id,comp.id),boardStrikeGeometry()))return;
                         setControlledUnitId(comp.id);setMoveMode('none');setShowAdjudicate(false);setActionTab('strikes');centerCameraOn(comp.x,comp.y);
-                      }} className="px-2 py-1 rounded border border-[#62C38E]/40 text-[#62C38E] text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">Autonomous {comp.name.split(' ')[0]} (Stride/Strike)</button>;
+                      }} className="px-2 py-1 rounded border border-[#62C38E]/40 text-[#62C38E] text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">{comp.independentFamiliar?'Independent':'Autonomous'} {comp.name.split(' ')[0]} {comp.independentFamiliar?'(1 action)':'(Stride/Strike)'}</button>;
                   })}
                   {linkedCompanions.filter(comp=>comp.commandedThisTurn&&turretEligible(comp)).map(comp=>{
                     const request={id:'preview:turret:'+comp.id,actorId:comp.id,actionId:TURRET_ACTION,targetIds:[]};
@@ -99,7 +100,7 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                       onClick={()=>{if(dispatchBoardTransaction({...request,id:'board:turret:'+(++pilotSequence.current)},boardStrikeGeometry()))setMoveMode('none');}}
                       className="px-2 py-1 rounded border border-white/20 text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">{turretActive(comp)?'Retract turret':'Deploy turret'} (1◆)</button>;
                   })}
-                  {linkedCompanions.filter(comp=>comp.commandedThisTurn&&(comp.companionKind==='familiar'||constructTremorsenseRange(comp,combatants)!==undefined)).map(comp=>{
+                  {linkedCompanions.filter(comp=>(comp.commandedThisTurn||independentActionActive(comp))&&(comp.companionKind==='familiar'||constructTremorsenseRange(comp,combatants)!==undefined)).map(comp=>{
                     const geometry=boardStrikeGeometry();
                     const preview=geometry.strike&&previewBasicAction(combatantSnapshot,packSeekRequest('preview:construct-seek:'+comp.id,comp.id),geometry);
                     return <button key={'seek-'+comp.id} type="button" disabled={!preview||preview.route!=='resolver'||!preview.result.allowed}

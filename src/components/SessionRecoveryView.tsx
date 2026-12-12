@@ -1,7 +1,8 @@
 import {SessionRecoveredLoot} from './SessionRecoveredLoot';
 import {useState} from 'react';
 import {nightlyArmorOption} from '../lib/inventoryArmor';
-import {companionVitalityEntry,constructVitalityValid} from '../lib/campaigns/companionVitality';
+import {restorativeFamiliarDice} from '../lib/dailyResources';
+import {projectCompanionVitality,companionVitalityEntry,constructVitalityValid} from '../lib/campaigns/companionVitality';
 import {CommanderDrillPanel} from './CommanderDrillPanel';
 import {animistApparitions,validApparitions} from '../lib/animistApparitions';
 import {partyRecoveryToolkit,recoveryCandidates,repairPractitionerEligible} from '../lib/campaigns/recoveryToolkits';
@@ -21,7 +22,7 @@ import { buildCharacterInspect } from './InspectOverlay';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionRecoveryView({context}: {context:SessionRunnerViewContext}) {
-  const { party, liveParty, consumablesUsedByPc, purchasedConsumablesByPc, longPressProps, lootFound, setLootFound, partyHp, partyCompanionHp, partyFocus, partyCasters, partyDaily, partyConditions, partyShieldHp, restClock, dailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, currentNode, currentRestRules, shortRestCheck, dailyRestCheck, handleTreatWounds, handleRepairShield, handleRepairConstruct, handleShortRest, handleFamiliarFocus, handleDailyRest, handleWizardSubstitution, handleAnimistRefocus,handleCommanderDrill } = context;
+  const { party, liveParty, consumablesUsedByPc, purchasedConsumablesByPc, longPressProps, lootFound, setLootFound, partyHp, partyCompanionHp, partyFocus, partyCasters, partyDaily, partyConditions, partyShieldHp, restClock, dailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, currentNode, currentRestRules, shortRestCheck, dailyRestCheck, handleTreatWounds, handleRepairShield, handleRepairConstruct, handleShortRest, handleRestorativeFamiliar, handleFamiliarFocus, handleDailyRest, handleWizardSubstitution, handleAnimistRefocus,handleCommanderDrill } = context;
   const eligible=liveParty.filter(canParticipate);
   const [armoredSleepIds,setArmoredSleepIds]=useState<string[]>([]);
   const sleepOptions=eligible.flatMap(pc=>{const option=nightlyArmorOption(pc);return option?[{id:pc.id,pcName:pc.name,...option}]:[];});
@@ -126,6 +127,8 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
             {party.map((pc) => {
               const hp = partyHp[pc.id] ?? pc.maxHp;
+              const master=eligible.find(p=>p.id===pc.id);
+              const restorativeDice=master?restorativeFamiliarDice(projectCompanionVitality(master,partyCompanionHp[pc.id]),partyDaily[pc.id]):0;
               if(partyConditions[pc.id]?.some(c=>c.name==='Dead'))return <div key={pc.id} className="text-xs text-red-400">{pc.name} — Dead</div>;
               const {bestMedic,assuranceMedic,natureMedic,natureAssuranceMedic,surgeryMedic,continualMedic,wardMedic,bestCrafter,quickCrafter,assuranceCrafter}=recoveryCandidates(medics,crafters,hp,healingKit,repairKit);
               const wardOthers = wardMedic ? party.filter(p=>!(partyConditions[p.id]??[]).some(c=>c.name==='Dead')&&p.id!==pc.id&&treatWoundsCooldown(restClock,p.id)===0&&
@@ -172,6 +175,10 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
                       {entry.destroyed&&<div>Requires one day of downtime to reconstruct.</div>}
                     </div>;
                   })}
+                  {restorativeDice>0&&<button type="button" onClick={()=>handleRestorativeFamiliar(pc.id)}
+                    className="w-full py-2 rounded bg-[#62C38E]/15 text-[#62C38E] font-medium">
+                    Call familiar into your space · Restorative Familiar ({restorativeDice}d8 HP, once daily)
+                  </button>}
                   <FamiliarFocusControl pc={pc} hp={partyCompanionHp[pc.id]} daily={partyDaily[pc.id]} day={restClock.day} focus={partyFocus[pc.id]??pc.focusPointsMax} onUse={()=>handleFamiliarFocus(pc)}/>
                   {casters.map((sc, i) => {
                     const slots = slotSummary(sc);
