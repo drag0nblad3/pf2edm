@@ -8,10 +8,10 @@ The sections overlap and must not be summed. A registration or implementation is
 
 | Evidence | Count |
 | --- | ---: |
-| Canonical mechanical concepts | 225 |
+| Canonical mechanical concepts | 226 |
 | defined | 66 |
 | implemented | 78 |
-| integrated | 81 |
+| integrated | 82 |
 | exclusive | 0 |
 | verified | 0 |
 | Native spell operation IDs | 19 |
@@ -20,7 +20,7 @@ The sections overlap and must not be summed. A registration or implementation is
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
 | Basic combat factory registration names | 49 |
-| Rules modules indexed for reuse review | 724 |
+| Rules modules indexed for reuse review | 725 |
 
 ## Native spell operation bindings
 
