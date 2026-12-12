@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "ae640b4f764491fb3efdf5410f98e51b6de93cfa",
+  "sourceCommit": "3c064a0b9832eff51af21ff2bed8b7ef1deb0f85",
   "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "registryReadiness": {
     "rootCount": 4651,
@@ -42585,7 +42585,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "aff36f2942da61dc545a61eeb64f2a47747267b9319fe8d291d02e1bf753a2c7",
         "direct": "a42f47f217e5a3ba2e29009cf68095ae71fc406f7dcd5096b9b9c3f13e0edc40",
@@ -51642,7 +51642,7 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "2864bf877c335f6169a1755b8affa8bce6f61e5f51aeafda0dbd33d31534ca5e",
         "direct": "a8ed856e0dc7bc267548a8d36123591336636a3804b39c67565fb0a4a757c15b",
@@ -52741,7 +52741,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "5b3712ea411cb09736769fcf3b296438cbc67a2dcc1c6540e91e012fd8b4b0de",
         "direct": "ffe6cdf4221cdc027f524179c5a62f620dff460b24fefc88608b6f1c1a6884a4",
@@ -59059,7 +59059,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "08395cd7761acc8eda54fcb8bae2ccfe3c881da8e12c105fe3fe27b0c0d52f44",
         "direct": "76b731a5916e5a1d0aac40d261d87b7af384353fc6461e7229f86491fc20c25e",
@@ -59843,7 +59843,7 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "55222efdb1138bcff57f17df6e3ce653510ac3bdf086fab61bf492fae95694c5",
         "direct": "ffc105c15beecb8d3f4d4a2dfe281878e7991a020baa14273a0a71768eb0f268",
@@ -65599,7 +65599,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "bacfe2d84659302a8e09a75399e0ca3f85e46934efcc3e47c274eace900e0789",
         "direct": "f7e47362f7c5052edea326777c5947f8a946850e9bd7b406b2f0f7a0df350320",
@@ -67297,7 +67297,7 @@
         "note": "Native cantrip choice and tradition; spell effects and heritage variants unverified."
       },
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "35a51541231e660c72714a8965e922b9d75501ee1eceb682aa24b3b3c39a8713",
         "direct": "d665a3312fecb60712e84bcb996c628680175cb640ba6ca7fc02fdff29731655",
@@ -78004,7 +78004,7 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "6d6499dbf4a418b60b2040683d9ecefe978ff4a0ff8332984f0cc8ea768e33e1",
         "direct": "2d8049e89c2f18bb221f56ecc640e3d6384acf7c632ec4a05da0e5783d715af9",
@@ -83878,7 +83878,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "0f05a4e2a11978eb45951f0952b0b47d6e625ee064003cd46c64bebb1a4d0d71",
         "direct": "489cc79aabf45c5612fc228f35fb3c358f3d7b03cdc27ab83e2467a64d3a6b78",
@@ -87690,7 +87690,7 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "076c6090582b162bfbd76fec79cdb1393d790bdda9ee999b1e4576375bfcea27",
         "direct": "3f9183dcdcf58eb5386126ac780daa1a2a4cb5daf3ec17d4147ebbc35d5b9f50",
@@ -117022,7 +117022,7 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "d205381c7780139abd11a033c5fa6fb2be3f2625765eb5dfc5d637bc98e38e5b",
         "direct": "6f3be9294a704ecc0e549c22b57cc99133e729b6224540675f7ba3ed8c18ae1c",
@@ -158517,7 +158517,7 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "4317a920895f4a57bc190311fe1052ff38a7668c1fbe06e3381beb42e717b59b",
         "direct": "2aed2034003da5d70d44a40b918d306a0c4a70b2ad6e2f673ec83525615c46c7",
@@ -164143,18 +164143,14 @@
     }
   ],
   "verification": {
-    "sharedFingerprint": "5201afea7a28042a8ac366f05c45f5479bcb9b83b3869634eb2a68eabedd2ff1",
+    "sharedFingerprint": "b6faa02d1cbef495310cc26cb3fbe81bd948835626f46c7c7ca89d9c01d80dc3",
     "counts": {
       "never": 872,
-      "stale": 3662,
-      "fresh": 12
+      "stale": 3674
     },
     "outcomes": {
       "never": 872,
-      "stale": 3662,
-      "scoped-pass-needs-case": 3,
-      "baseline-pass-needs-case": 7,
-      "dedicated-scoped-pass-needs-case": 2
+      "stale": 3674
     },
     "byScope": {
       "archive": {
@@ -164163,20 +164159,11 @@
       },
       "playable": {
         "never": 84,
-        "stale": 3452,
-        "scoped-pass-needs-case": 3,
-        "baseline-pass-needs-case": 7,
-        "dedicated-scoped-pass-needs-case": 2
+        "stale": 3464
       }
     },
-    "selected": 12,
-    "suites": [
-      "tests/level4-class-feats.test.ts",
-      "tests/player-verification/dread-striker.test.ts",
-      "tests/player-verification/far-shot.test.ts",
-      "tests/archetype-dedications.test.ts",
-      "tests/level1-ancestry-rules.test.ts"
-    ],
+    "selected": 0,
+    "suites": [],
     "pendingDirect": 0
   }
 }
