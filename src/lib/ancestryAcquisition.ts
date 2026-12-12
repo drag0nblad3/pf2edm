@@ -134,12 +134,35 @@ export function ownedFixedAncestryBonusGrants(feats:readonly ImportedFeat[]){
 
 /** Fixed heritage branches of Morphic Strike. The item and elemental branches
  * require recorded choices and must not select a damage type by default. */
-export function fixedMorphicStrike(feats:readonly ImportedFeat[],level:number,heritage:string){
+export function fixedMorphicStrike(feats:readonly ImportedFeat[],level:number,heritage:string,damage?:string){
  if(!ownedFixedAncestrySource(feats,level,{feat:'Morphic Strike',sourceId:'feats:6lMKIvO6McMW0FBJ'},skillGrantRevision))return undefined;
  const rows:Record<string,{id:string;name:string;die:number;type:string;traits:string[];reach?:number}>={
   'born of animal':{id:'6lMKIvO6McMW0FBJ-claw',name:'Claw',die:6,type:'slashing',traits:['unarmed','agile','finesse']},
   'born of celestial':{id:'6lMKIvO6McMW0FBJ-spirit-touch',name:'Spirit Touch',die:4,type:'spirit',traits:['unarmed','magical','sanctified','spirit']},
   'born of vegetation':{id:'6lMKIvO6McMW0FBJ-root',name:'Root',die:6,type:'bludgeoning',traits:['unarmed','reach'],reach:10},
  };
+ if(heritage==='born of item'&&(damage==='bludgeoning'||damage==='slashing'))return {id:'6lMKIvO6McMW0FBJ-surface',name:'Striking Surface',die:8,type:damage,traits:['unarmed','sweep'],reach:5};
  return rows[heritage];
+}
+
+/** Published, single-acquisition natural attack choices. The existing builder
+ * stores the selected label, never a synthesized default or arbitrary weapon. */
+export type NaturalChoiceKey='automatonArmament'|'firstWorldArmaments'|'iruxiArmaments';
+const claw={name:'Claw',die:4,type:'slashing',traits:['agile','finesse','unarmed']};
+const attack=(name:string,die:number,type:string,traits:string[])=>({name,die,type,traits});
+export const naturalAttackChoices:readonly {key:NaturalChoiceKey;feat:string;sourceId:string;ancestry:string;options:readonly ReturnType<typeof attack>[]}[]=[
+ {key:'automatonArmament',feat:'Automaton Armament',sourceId:'feats:0DSCucjk9WZAw4xT',ancestry:'automaton',options:[claw,attack('Pincer',6,'piercing',['grapple','unarmed'])]},
+ {key:'firstWorldArmaments',feat:'First World Armaments',sourceId:'feats:qkxXfUDn5MSQoibU',ancestry:'fadrim',options:[claw,attack('Hoof',6,'bludgeoning',['finesse','unarmed']),attack('Horn',6,'piercing',['finesse','unarmed']),attack('Jaws',6,'piercing',['finesse','unarmed'])]},
+ {key:'iruxiArmaments',feat:'Iruxi Armaments',sourceId:'feats:VatkAzfBYjA6z6OP',ancestry:'lizardfolk',options:[attack('Claw',6,'slashing',['agile','finesse','unarmed','versatile p']),attack('Fangs',8,'piercing',['unarmed']),attack('Tail',6,'bludgeoning',['sweep','unarmed'])]},
+];
+export const ownedNaturalAttackChoices=(feats:readonly ImportedFeat[],level:number)=>naturalAttackChoices.filter(r=>ownedFixedAncestrySource(feats,level,r,skillGrantRevision));
+export function chosenNaturalStrikes(feats:readonly ImportedFeat[],level:number,ancestry:string,choices?:Partial<Record<NaturalChoiceKey,string>>){
+ return ownedNaturalAttackChoices(feats,level).flatMap(row=>{
+  const pick=row.ancestry===ancestry&&row.options.find(o=>o.name===choices?.[row.key]);
+  if(!pick||row.key==='iruxiArmaments'&&pick.name==='Claw')return [];
+  return [{strike:{...pick,id:row.sourceId.slice(6)+'-'+pick.name.toLowerCase()}}];
+ });
+}
+export function iruxiClawUpgrade(feats:readonly ImportedFeat[],level:number,ancestry:string,choice?:string){
+ return ancestry==='lizardfolk'&&choice==='Claw'&&ownedNaturalAttackChoices(feats,level).some(r=>r.key==='iruxiArmaments');
 }

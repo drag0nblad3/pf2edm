@@ -1,3 +1,4 @@
+import {ownedNaturalAttackChoices} from '../lib/ancestryAcquisition';
 import {allowedExemplars,draconicResistanceOptions,VERSATILE_ATTACKS,ELF_ATAVISM_OPTIONS} from '../lib/versatileHeritageChoices';
 import { Check, Plus, X } from 'lucide-react';
 import type { SkillKey } from '../types/pf2e';
@@ -185,6 +186,16 @@ export function CharacterBuilderSkillsStep({context}: {context:CharacterBuilderV
                     <option value="">Choose attack</option>{VERSATILE_ATTACKS[name].map(a=><option key={a.name} value={a.name}>{a.name} — 1d{a.die} {a.type}</option>)}
                   </select>
                 </label>)}
+                {ownedNaturalAttackChoices(livePreview.feats,draft.level).map(row=><label key={row.key} className="block text-xs text-[#B4BAC6]">{row.feat} — natural attack
+                  <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.versatileChoices?.[row.key]??''} onChange={e=>setDraft(prev=>({...prev,versatileChoices:{...prev.versatileChoices,[row.key]:e.target.value}}))}>
+                    <option value="">Choose attack</option>{row.options.map(o=><option key={o.name} value={o.name}>{o.name} — 1d{o.die} {o.type}</option>)}
+                  </select>
+                </label>)}
+                {draft.heritageName==='Born of Item'&&hasNativeAncestryFeat(livePreview.feats,'Morphic Strike')&&<label className="block text-xs text-[#B4BAC6]">Morphic Strike — damage type
+                  <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.versatileChoices?.morphicDamage??''} onChange={e=>setDraft(prev=>({...prev,versatileChoices:{...prev.versatileChoices,morphicDamage:e.target.value}}))}>
+                    <option value="">Choose damage type</option><option value="bludgeoning">Bludgeoning</option><option value="slashing">Slashing</option>
+                  </select>
+                </label>}
                 {obsessionActive&&<label className="block text-xs text-[#B4BAC6]">Gnome Obsession — new Lore topic
                   <input className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.gnomeObsessionLore??''}
                     onChange={e=>setDraft(prev=>({...prev,gnomeObsessionLore:e.target.value}))} maxLength={65} placeholder="e.g. Clockwork Lore" />

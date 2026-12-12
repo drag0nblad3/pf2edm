@@ -7,7 +7,7 @@ import type { ImportedFeat, SkillKey, ProficiencyRank, AttributeKey, WeaponAttac
 import type { NumericModifier } from './rules/resolution/modifiers';
 import { normalizeRulesName, listCompendiumFeats, lookupCompendiumFeat } from './pf2eRulesCompendium';
 import {archetypeWeaponCategory} from './rules/imports/archetypeWeaponRules';
-import {hasNativeAncestryFeat,ancestryLoreGrants,ownedFixedAncestrySource,ownedFixedAncestrySkillGrants,ownedFixedAncestryBonusGrants,fixedMorphicStrike} from './ancestryAcquisition';
+import {hasNativeAncestryFeat,ancestryLoreGrants,ownedFixedAncestrySource,ownedFixedAncestrySkillGrants,ownedFixedAncestryBonusGrants,fixedMorphicStrike,chosenNaturalStrikes} from './ancestryAcquisition';
 import {fixedAncestryWeaponTraining} from './ancestryWeaponFamiliarity';
 import fixedStrikeCatalog from '../data/compendium/ancestry-fixed-strikes.json';
 export {hasNativeAncestryFeat,normalizeObsessionLore,resolveGnomeObsession,gnomeObsessionAssurance,ancestryLoreGrants,mergeAncestryLores,ownedFixedAncestryLore} from './ancestryAcquisition';
@@ -44,9 +44,9 @@ const strikeRows:readonly {feats:readonly string[];strike:StrikeSpec;heritageTra
 ];
 export function ancestryFeatWeapons(feats:readonly ImportedFeat[],level:number,mods:Record<AttributeKey,number>,rank:ProficiencyRank,spec:number,thief=false,ancestry='',heritage='',choices?:VersatileChoices):WeaponAttack[]{
  const selected=resolveVersatileChoices(heritage,feats,choices).choices;
- const chosen: {strike:StrikeSpec}[]=[];
+ const chosen: {strike:StrikeSpec}[]=chosenNaturalStrikes(feats,level,ancestryIdentity(ancestry),selected);
  for(const [name,pick] of [['Draconic Aspect',selected.draconicAspect],['Bestial Manifestation',selected.bestialManifestation]] as const){const a=VERSATILE_ATTACKS[name].find(x=>x.name===pick);if(a)chosen.push({strike:{...a,id:name.toLowerCase().replace(/ /g,'-')+'-'+a.name.toLowerCase(),traits:[...a.traits]}});}
- const morphic=ancestryIdentity(ancestry)==='yaoguai'?fixedMorphicStrike(feats,level,ancestryIdentity(heritage)):undefined;
+ const morphic=ancestryIdentity(ancestry)==='yaoguai'?fixedMorphicStrike(feats,level,ancestryIdentity(heritage),selected.morphicDamage):undefined;
  if(morphic)chosen.push({strike:morphic});
  const fixed: {strike:StrikeSpec}[]=fixedStrikeCatalog.records.flatMap(row=>
    ownedFixedAncestrySource(feats,level,row,fixedStrikeCatalog.revision)&&
@@ -61,9 +61,7 @@ export function ancestryFeatWeapons(feats:readonly ImportedFeat[],level:number,m
  });
 }
 
-/** A first-level General Training choice grants a separate feat. Restrict this
- * first port to common feats with no published prerequisites; choices needing
- * chronological skill/ability/feat proof remain GM-adjudicated. */
+/** Prerequisite-free General Training choices. */
 export function generalTrainingOptions(owned:readonly string[]){
  const keys=new Set(owned.map(normalizeRulesName));
  return listCompendiumFeats(f=>f.l===1&&f.t.includes('general')&&!f.t.includes('archetype')&&
