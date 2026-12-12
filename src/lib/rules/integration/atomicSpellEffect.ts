@@ -5,8 +5,11 @@ import {primitiveSpellRow,primitiveSpellIssue,bindPrimitiveSpellAction,primitive
 import {planMidTurnStunSettlement,applyMidTurnStunSettlement} from './combatTurnSettlement';
 import {combatLightsForState} from './wispAbilities';
 import type {Combatant,SpellEntry} from '../../../types/pf2e';
-import type {ActionRequest,RandomSource,RuleSource,RuleEvent,ReactionDecision} from '../core/contracts';
+import type {ActionRequest,RandomSource,RuleSource,RuleEvent,ReactionDecision,EventResolution} from '../core/contracts';
 import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
+import {rangedAttackThreats,rootManipulateReactionIssue,rootReactionWindowsEnabled} from './manipulateReactionDriver';
+import {createCastReactionStart} from './spellCastReaction';
+import {mutate as combatMutate} from './basicCombatState';
 import {RuleRegistry} from '../core/ruleRegistry';
 import {EffectRegistry,type EffectInvocation} from '../core/effectRegistry';
 import {buildRecipientEffectPlan} from './recipientEffectPlan.mjs';
@@ -103,6 +106,9 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const primitive=profile&&plan?.ok&&owner?bindPrimitiveSpellAction(registry,request.actionId,profile,plan,owner,g,allocatedCounts,areaCover,areaCells):undefined;
  const actualSource:RuleSource=primitive?registry.action(request.actionId)!.source:spell?{id:spell.id,kind:'spell',name:spell.name,...(spell.sourceBook?{origin:spell.sourceBook}:{})}:source;
  const application={id:request.id+':effect',originId:request.actorId,recipientId:profile?.areaTerrain?request.actorId:request.targetIds[0],encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId};
+ const ground={encounter:g.encounter,tileMap:g.tileMap,strike:g};
+ // A ranged spell attack is a ranged attack for Reactive Strike's trigger.
+ const rangedAttackCast=!!profile&&JSON.stringify(profile.steps).includes('"rangeMode":"ranged"');
  const getActors=(state:readonly Combatant[],recipientId=application.recipientId)=>({caster:state.find(c=>c.id===request.actorId),target:state.find(c=>c.id===recipientId)});
  const issueFor=(state:readonly Combatant[])=>{
   if(!selection||!plan?.ok||!spell||(!definition&&!marker&&!primitive))return 'Invalid or unavailable reviewed effect cast';
@@ -138,7 +144,9 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   if((spell.traits??[]).some(t=>['flourish','finisher','stance',...(!primitive?['attack']:[])].includes(t.trim().toLowerCase())))return 'Unsupported casting trait';
   if(caster.conditions.some(c=>['Hidden','Undetected','Confused','Fleeing','Guidance',...(primitive?[]:['Sure Strike'])].includes(c.name)))return 'Unsupported caster condition';
   if(!profile?.linkedRecipient&&!profile?.emanation&&!profile?.area&&caster.id!==target.id&&getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state==='hidden')return 'Hidden target not migrated';
-  if(spellActionTraits(spell).includes('manipulate')&&reactiveStrikeCandidates(caster,caster,state,'manipulate',(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).length)return 'Casting reaction requires manual resolution';
+  // Primitive casts open the shared Reactive Strike window (castReactionWindow); others fail closed.
+  if(spellActionTraits(spell).includes('manipulate')&&(primitive?rootManipulateReactionIssue(state,caster,ground):reactiveStrikeCandidates(caster,caster,state,'manipulate',(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).length))return 'Casting reaction requires manual resolution';
+  if(primitive&&rangedAttackCast&&!spellActionTraits(spell).includes('manipulate')&&rangedAttackThreats(state,caster,ground).length&&!rootReactionWindowsEnabled(g))return 'Ranged casting reaction requires manual resolution';
   if(primitive)return;
   if(marker)return marker.prohibited.some(n=>caster.conditions.some(c=>c.name===n))?'Self condition spell on cooldown':undefined;
   if(!definition)return 'Missing compiled effect';
@@ -175,6 +183,12 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    }
    return {outcome:'eligible',events};
  }});
+ const disruptionStart=(state:readonly Combatant[],random:RandomSource):EventResolution=>{
+   if(!spell)throw Error('Effect spell unavailable');
+   const interruption=rollSpellDisruption(getActors(state).caster!,castingSpell??spell,dieRollerFromRandom(random));
+   return {status:interruption.success?'continue':'disrupted',changes:interruption.success&&primitive&&isBardComposition(spell)?[{id:request.id+':composition-replace',type:'spell.composition-replace',entityId:request.actorId,source:actualSource,data:{}}]:[],events:interruption.dc===null?[]:[event('casting-flat',{natural:interruption.natural,dc:interruption.dc,success:interruption.success,sources:interruption.sources})],trace:[]};
+ };
+ const castStart=primitive&&castingSpell?createCastReactionStart(ground,request,castingSpell,rangedAttackCast,(state,change)=>ports.mutate(state,change),disruptionStart):undefined;
  const ports:ResolverPorts<Combatant[]>={
   context:(_state,d,r)=>({actorId:r.actorId,targetIds:r.targetIds,source:d.source,actionId:d.id,traits:castingSpell?{action:spellActionTraits(castingSpell).map(id=>({id}))}:{},options:[],facts:{}}),
   validate,
@@ -204,16 +218,15 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
     if(!result.ok)throw Error(result.reason);
     return result.state;
    }
+   // Reactive Strike changes from the casting window settle through the shared combat mutation.
+   if(primitive&&!change.type.startsWith('primitive.'))return combatMutate(state,change,g.regeneration,g);
    if(primitive)return primitive.mutate(state,change);
    if(marker&&change.type===SELF_CONDITION_CHANGE)return applySelfConditionSpellGrant(state,change,effectInvocation(),marker);
    if(!marker&&change.type==='spell.compiled-effect')return applyCompiledRecipientChange(state,change,effectInvocation(),bind());
    throw Error('Unknown effect state change');
   },
-  onStart:(state,_action,_event,random)=>{
-   if(!spell)throw Error('Effect spell unavailable');
-   const interruption=rollSpellDisruption(getActors(state).caster!,castingSpell??spell,dieRollerFromRandom(random));
-   return {status:interruption.success?'continue':'disrupted',changes:interruption.success&&primitive&&isBardComposition(spell)?[{id:request.id+':composition-replace',type:'spell.composition-replace',entityId:request.actorId,source:actualSource,data:{}}]:[],events:interruption.dc===null?[]:[event('casting-flat',{natural:interruption.natural,dc:interruption.dc,success:interruption.success,sources:interruption.sources})],trace:[]};
-  },
+  onStart:(state,action,_event,random)=>castStart?castStart.open(state,action,random):disruptionStart(state,random),
+  resumeStart:(state,action,continuation,response,random)=>{if(!castStart)throw Error('No casting reaction window');return castStart.resume(state,action,continuation,response,random);},
   resolve:()=>{throw Error('Registered recipient effect runner required');}
  };
  return new ActionResolver(registry,{...ports,...effects.ports(ports.mutate)});
