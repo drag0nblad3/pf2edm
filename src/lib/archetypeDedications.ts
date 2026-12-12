@@ -154,7 +154,9 @@ export function resolveDedications(input: DedicationInput): DedicationResult {
       applied.blocked = `You can't take the ${def.className} Dedication as a ${def.className}.`;
       continue;
     }
-    const option = def.option ? def.option.choices.find((o) => o.name === choice.option) ?? def.option.choices[0] : undefined;
+    const priorOption=def.name==='Sorcerer Dedication'&&choice.option==='Draconic'&&choice.tradition
+      ? 'Draconic ('+choice.tradition[0].toUpperCase()+choice.tradition.slice(1)+')':choice.option;
+    const option = def.option ? def.option.choices.find((o) => o.name === priorOption) ?? def.option.choices[0] : undefined;
     applied.option = option;
 
     // Skills -------------------------------------------------------------

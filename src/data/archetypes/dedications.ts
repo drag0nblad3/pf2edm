@@ -1,3 +1,6 @@
+import {SORCERER_BLOODLINES} from './sorcererBloodlines';
+import {CLERIC_DEDICATION_DEITIES} from './clericDeities';
+export {CLERIC_DEDICATION_DEITIES} from './clericDeities';
 import type { AttributeKey, SkillKey, WeaponGroup } from '../../types/pf2e';
 
 /**
@@ -104,20 +107,6 @@ const DRUID_ORDERS: DedicationOption[] = [
   { name: 'Spore Order', skills: ['intimidation'] },
 ];
 
-const SORCERER_BLOODLINES: DedicationOption[] = [
-  { name: 'Aberrant', skills: ['intimidation', 'occultism'], tradition: 'occult' },
-  { name: 'Angelic', skills: ['diplomacy', 'religion'], tradition: 'divine' },
-  { name: 'Demonic', skills: ['intimidation', 'religion'], tradition: 'divine' },
-  { name: 'Diabolic', skills: ['deception', 'religion'], tradition: 'divine' },
-  { name: 'Draconic', skills: ['intimidation'] },
-  { name: 'Elemental', skills: ['intimidation', 'nature'], tradition: 'primal' },
-  { name: 'Fey', skills: ['deception', 'nature'], tradition: 'primal' },
-  { name: 'Hag', skills: ['deception', 'occultism'], tradition: 'occult' },
-  { name: 'Imperial', skills: ['arcana', 'society'], tradition: 'arcane' },
-  { name: 'Undead', skills: ['intimidation', 'religion'], tradition: 'divine' },
-  { name: 'Aesir', skills: ['intimidation', 'religion'], tradition: 'divine' },
-];
-
 const WITCH_PATRONS: DedicationOption[] = [
   { name: 'Faith\'s Flamekeeper', skills: ['religion'], tradition: 'divine' },
   { name: 'The Inscribed One', skills: ['arcana'], tradition: 'arcane' },
@@ -212,7 +201,8 @@ export const DEDICATIONS: DedicationDefinition[] = [
   {
     name: 'Cleric Dedication', foundryId: 'smCDaPlpRDA47xjK', source: PC1, level: 2, group: 'class', className: 'Cleric',
     summary: 'Prepare 2 divine cantrips a day (Wisdom); choose a deity; trained in Religion and your deity\'s skill.',
-    skills: [{ kind: 'train', skill: 'religion' }, { kind: 'trainChoice', label: 'Deity\'s skill' }],
+    skills: [{ kind: 'train', skill: 'religion' }, { kind: 'trainOption' }],
+    option:{label:'Deity',choices:CLERIC_DEDICATION_DEITIES.map(d=>({name:d.name,skills:[d.skill]}))},
     spellcasting: { tradition: 'divine', castingType: 'prepared', ability: 'wis', cantripsKnown: 2 },
     manual: ['Bound by your deity\'s anathema.'],
   },
