@@ -1,7 +1,7 @@
 import type { Combatant, EnemyAbility } from '../../../types/pf2e';
 import { abilityResourceIssue, rollAbilityRecharge, spendAbilityResource, type AbilityFrequency } from '../integration/abilityResources';
 import type { DieRoller } from '../resolution/checks';
-import { creatureDistanceFt } from './gridGeometry';
+import { creatureDistanceFt, getPf2eDistanceFt3D } from './gridGeometry';
 import { checkCreatureLine } from './visibility';
 import type { GridTile } from '../../../types/pf2e';
 
@@ -42,4 +42,12 @@ export function enemyHealingRecipient(actor:Combatant,ab:EnemyAbility,c:Combatan
 export function enemyMendingTargets(actor:Combatant,ab:EnemyAbility,combatants:Combatant[],tiles:Map<string,GridTile>):Combatant[]{
   return combatants.filter(c=>enemyHealingRecipient(actor,ab,c,tiles)&&c.maxHp-c.currentHp>=15)
     .sort((a,b)=>(b.maxHp-b.currentHp)-(a.maxHp-a.currentHp));
+}
+
+/** Same policy as the native monster-save candidate: don't aim an area
+ * (a burst on the target, an emanation on the caster) where it catches an ally. */
+export function areaCatchesAlly(enemy:Combatant,ab:EnemyAbility,target:Combatant,all:readonly Combatant[]):boolean{
+  const center=ab.areaShape==='emanation'?enemy:target;
+  return all.some(c=>c.id!==enemy.id&&c.side===enemy.side&&!c.defeated&&c.currentHp>0&&
+    getPf2eDistanceFt3D(center.x,center.y,center.zFt,c.x,c.y,c.zFt)<=(ab.areaRadiusFt??0));
 }

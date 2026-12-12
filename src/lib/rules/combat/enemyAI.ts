@@ -4,7 +4,7 @@ import {ownsMonsterScamper} from '../integration/publishedScamper';
 import {choosePublishedStrikeSeries,type StrikeSeriesSelection} from '../integration/publishedStrikeSeries';
 import {chooseRadialFollowup} from '../integration/radialStrikeFollowup';
 import {chooseEnemyWeaponParry} from '../integration/weaponParryAction';
-import { enemyAbilityIssue, enemyMendingTargets } from './enemyAbilityLimits';
+import {enemyAbilityIssue,enemyMendingTargets,areaCatchesAlly} from './enemyAbilityLimits';
 import {canNativeEnemyRetch} from '../integration/enemyRetch';
 import {chooseEnemyPickup,chooseEnemyPickupApproach,enemyPhysicalLanding} from '../integration/enemyPhysicalPickup';
 import type {PhysicalGroundCell} from '../integration/physicalGroundInventory';
@@ -199,7 +199,7 @@ export function decideEnemyAction(
     const target=enemyMendingTargets(enemy,ab,allCombatants,tileMap)[0];
     if(target&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,target.id))return {type:'ability',abilityIndex:i,targetId:target.id};
   }
-  // Check affordable, in-range abilities.
+  // Affordable, in-range abilities.
   if (enemy.abilities && enemy.abilities.length > 0 && enemy.attacksThisTurn === 0) {
     for (let i = 0; i < enemy.abilities.length; i++) {
       const ab = enemy.abilities[i];
@@ -208,13 +208,8 @@ export function decideEnemyAction(
           const plan=planMonsterSpellTargets(enemy,ab.spell,allCombatants,encounter,tileMap);
           if(plan)return {type:'ability',abilityIndex:i,targetId:plan.aimTargetId??plan.targets[0]?.id};
         }
-        // Same policy as the native candidate: don't aim an area at allies.
-        const areaCenter=ab.areaShape==='emanation'?enemy:nearestPc;
-        const catchesAlly=ab.type==='aoe'&&allCombatants.some(c=>c.id!==enemy.id&&c.side===enemy.side&&!c.defeated&&c.currentHp>0&&
-          getPf2eDistanceFt3D(areaCenter.x,areaCenter.y,areaCenter.zFt,c.x,c.y,c.zFt)<=(ab.areaRadiusFt??0));
-        if (ab.type === 'aoe' && !catchesAlly && distToNearest <= (ab.rangeFt ?? 25) && !enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,nearestPc.id)) {
-          return { type: 'ability', abilityIndex: i, targetId: nearestPc.id };
-        }
+        if(ab.type==='aoe'&&!areaCatchesAlly(enemy,ab,nearestPc,allCombatants)&&distToNearest<=(ab.rangeFt??25)&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,nearestPc.id))
+          return {type:'ability',abilityIndex:i,targetId:nearestPc.id};
         if (ab.type === 'debuff') {
           const target=sortedByDist.find(pc=>getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,pc.x,pc.y,pc.zFt)<=(ab.rangeFt??30)&&!hasCondition(pc,ab.conditionApplied?.name??'Frightened')&&!checkLineAndCover(enemy.x,enemy.y,pc.x,pc.y,tileMap).blocked&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,pc.id));
           if(target)return {type:'ability',abilityIndex:i,targetId:target.id};
