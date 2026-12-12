@@ -163,8 +163,10 @@ const minotaurFeat={...classifyImportedFeat('Minotaur Weapon Familiarity','Ances
 assert.equal(fixedAncestryWeaponTraining({level:1,feats:[minotaurFeat]},{name:unrelated.n,category:'martial',group:'sword',equipmentSourceId:unrelated.id}).category,'martial');
 console.log('Pinned ancestry weapon training, level-five critical membership and unowned rejection passed');
 
-import {generalSkillFeatIdentity} from '../src/lib/generalFeatSlots';
-assert.notEqual(generalSkillFeatIdentity('Specialty Crafting (Blacksmithing)'),generalSkillFeatIdentity('Specialty Crafting (Stonemasonry)'));
+import {generalSkillFeatIdentity,ancestryGrantedFeatIdentity} from '../src/lib/generalFeatSlots';
+assert.equal(generalSkillFeatIdentity('Specialty Crafting (Blacksmithing)'),generalSkillFeatIdentity('Specialty Crafting (Stonemasonry)'));
+assert.notEqual(ancestryGrantedFeatIdentity('Specialty Crafting','Blacksmithing'),ancestryGrantedFeatIdentity('Specialty Crafting','Stonemasonry'));
+assert.equal(ancestryGrantedFeatIdentity('Specialty Crafting (Blacksmithing)'),ancestryGrantedFeatIdentity('Specialty Crafting','Blacksmithing'));
 const appraiser={...classifyImportedFeat('Appraiser’s Eye','Ancestry',1),slot:'Ancestry Feat 1'};
 assert.equal(appraiser.publishedFeatSourceId,'feats:NgPNbMSlcuYOXZRW');
 assert.deepEqual(ancestryFeatBonusGrants([appraiser]),[{name:'Quick Identification',category:'Skill',sourceFeat:'Appraiser’s Eye'}]);

@@ -22,6 +22,7 @@ on:
       - 'src/lib/campaigns/campaignLevelUp.ts'
       - 'src/lib/campaigns/sessionLaunch.ts'
       - 'src/lib/iconicLevelPlans.ts'
+      - 'tests/iconic-level-plans.test.ts'
       - 'tests/character-*.cases.ts'
       - 'src/lib/archetype*.ts'
       - 'src/lib/ancestryFeatEffects.ts'
@@ -83,6 +84,8 @@ jobs:
         run: node scripts/build-character-source-facts.mjs --check
       - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
         run: bun tests/native-iconic-presets.test.ts
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
+        run: bun tests/iconic-level-plans.test.ts
       - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
         run: bun tests/character-source-facts.test.ts
       - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}

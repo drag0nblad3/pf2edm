@@ -54,8 +54,12 @@ export function skillFeatSlots(d:GeneralFeatSelection):SkillFeatSlot[]{
 export function generalSkillFeatIdentity(name:string):string{
  const skill=assuranceSkill(name);
  const lore=loreAssuranceChoice(name),extraLore=additionalLoreChoice(name),training=skillTrainingChoice(name);
- const specialty=specialtyCraftingChoice(name);
- return skill?'assurance:'+skill:lore?'assurance:lore:'+lore:extraLore?'additional lore:'+extraLore:training?'skill training:'+training:specialty?'specialty crafting:'+specialty:canonicalFeatName(name);
+ return skill?'assurance:'+skill:lore?'assurance:lore:'+lore:extraLore?'additional lore:'+extraLore:training?'skill training:'+training:canonicalFeatName(name);
+}
+/** Explicit ancestry grants may confer multiple specialties; ordinary elective slots retain the single-feat identity. */
+export function ancestryGrantedFeatIdentity(name:string,extra?:string):string{
+ const specialty=specialtyCraftingChoice(name,extra);
+ return specialty?'specialty crafting:'+specialty:generalSkillFeatIdentity(extra?`${name} (${extra})`:name);
 }
 export function isSkillSlotFeat(feat:NonNullable<ReturnType<typeof lookupCompendiumFeat>>){
   return featKind(feat)==='skill'||featKind(feat)==='archetype'&&feat.t.includes('skill')&&!feat.t.includes('dedication');
