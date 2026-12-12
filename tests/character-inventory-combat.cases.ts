@@ -4,7 +4,7 @@ import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
 import {combatStatusPenalty} from '../src/lib/rules/integration/combatConditionModifiers';
 import {ordinaryCombatItems,changeOrdinaryHeldItem,expectedCarriedItems,carriedItemCheckpointIssue,combatCarrySettlement,applyCombatCarrySettlement} from '../src/lib/combatCarriedItems';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
-import {addInventoryItem,ensureCharacterInventory,initialHeldEquipmentFromSheet} from '../src/lib/inventoryState';
+import {addInventoryItem,ensureCharacterInventory} from '../src/lib/inventoryState';
 import type {CharacterSheet} from '../src/types/pf2e';
 // Inventory-generated Encumbered uses the existing Speed and Clumsy consumers.
 {
@@ -22,8 +22,9 @@ import type {CharacterSheet} from '../src/types/pf2e';
  const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),primaryWeaponId:'longsword',secondaryWeaponId:'',shieldId:'none'});
  const added=addInventoryItem(base,{name:'Audit Torch',category:'held',carryState:'stowed',hands:1,bulk:0.1});assert.ok(added.ok);
  const pc=added.sheet,items=ordinaryCombatItems(pc),torch=items.find(i=>i.name==='Audit Torch');assert.ok(torch);
- const held=initialHeldEquipmentFromSheet(pc,pc.weapons);
- const actor={id:'comb-pc-'+pc.id,sourceCharacterId:pc.id,side:'pc',conditions:[],weapons:pc.weapons,...held,carriedItems:items,armorCheck:expectedCarriedItems([pc]).get('comb-pc-'+pc.id)?.armorCheck,combatBulkBasis:expectedCarriedItems([pc]).get('comb-pc-'+pc.id)?.bulk} as import('../src/types/pf2e').Combatant;
+ const encounter:CombatEncounterData={id:'carry-checkpoint',title:'Carry',subtitle:'Fixture',description:'Test',severity:'Low',xpReward:0,gridWidth:8,gridHeight:8,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
+ const actor=initializeCombatants([pc],encounter,[]).find(c=>c.sourceCharacterId===pc.id)!;
+ assert.ok(actor);
  assert.equal(carriedItemCheckpointIssue([actor],expectedCarriedItems([pc])),undefined);
  assert.ok(carriedItemCheckpointIssue([{...actor,heldItemHands:{unknown:1}}],expectedCarriedItems([pc])));
  const drawn=changeOrdinaryHeldItem(actor,torch.id,true);assert.ok(drawn);assert.equal(drawn.freeHands,0);
