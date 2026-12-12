@@ -1,9 +1,10 @@
-import {classFeatSwimSpeed} from './classFeatPassives';
+import {classFeatSwimSpeed,ownsStudentOfWater} from './classFeatPassives';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {commanderTrainingSpeed,NAVAL_TRAINING} from '../integration/commanderTacticAuthority';
 import {timedConsumableSwimSpeed,timedConsumableSwimEqualsLand} from '../integration/timedConsumableEffects';
 import {isPrototypeConstruct,isOwnedConstructInnovation,actsOnOwnerTurn} from '../integration/constructCompanion';
 import {hasModification} from '../integration/constructModificationChoices';
+import {isAirborne} from './groundContact';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {occupiedSquareKeys,getTileElevationFt} from './gridGeometry';
 import {isSedacthyRoot} from '../integration/sedacthy';
@@ -117,4 +118,22 @@ export function waterFootprint(actor:Combatant,tiles:Map<string,GridTile>):boole
  * Enemy movement remains limited to the reviewed native speed sources. */
 export function canUseSwim(actor:Combatant):boolean{
  return actor.side==='pc'&&!isPrototypeConstruct(actor)||reviewedSwimSpeed(actor)!==undefined||(!isPrototypeConstruct(actor)&&timedConsumableSwimEqualsLand(actor.conditions));
+}
+
+/** The horizontal board treats non-fordable water as its submerged space.
+ * Shallow water, partial footprints, airborne and mounted actors do not
+ * establish submersion. The tile's elevation remains the terrain reference. */
+export function submergedWaterFootprint(actor:Combatant,tiles:Map<string,GridTile>):boolean{
+ return !isAirborne(actor)&&!actor.mountedOnId&&!actor.mountedRiderId&&waterFootprint(actor,tiles)&&
+  occupiedSquareKeys(actor).every(k=>tiles.get(k)?.shallowWater!==true);
+}
+export function studentWaterCover(target:Combatant,origin:Combatant|{x:number;y:number},tiles:Map<string,GridTile>):number{
+ if(!ownsStudentOfWater(target)||!submergedWaterFootprint(target,tiles))return 0;
+ // All occupied origin cells must be outside water; an ambiguous shoreline
+ // footprint does not grant an automatic benefit. An airborne origin is dry.
+ if('conditions' in origin){
+  if(origin.id===target.id)return 0;
+  return isAirborne(origin)||occupiedSquareKeys(origin).every(k=>tiles.get(k)?.terrain!=='water')?2:0;
+ }
+ return tiles.get(origin.x+','+origin.y)?.terrain!=='water'?2:0;
 }

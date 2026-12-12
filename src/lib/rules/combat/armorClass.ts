@@ -1,3 +1,4 @@
+import {studentWaterCover} from './waterMovement';
 import {earthJunctionAC} from '../integration/kineticistJunctions';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {stagedEquipmentArmorClass} from '../integration/stagedEquipmentModifiers';
@@ -77,7 +78,7 @@ export function getEffectiveAC(
   if (attacker) {
     const los = checkCreatureLine(attacker,target,tileMap);
     coverBonus = los.coverBonus;
-    coverBonus=Math.max(coverBonus,creatureCoverBonus(attacker,target,allCombatants));
+    coverBonus=Math.max(coverBonus,creatureCoverBonus(attacker,target,allCombatants),studentWaterCover(target,attacker,tileMap));
   }
   if (hasCondition(target, 'Taking Cover')) {
     if (coverBonus >= 2) coverBonus = 4;
@@ -106,7 +107,7 @@ export function getAreaCoverBonus(
   oy: number,
   tileMap: Map<string, GridTile>
 ): number {
-  let cover = checkCreatureLine({x:ox,y:oy},target,tileMap).coverBonus;
+  let cover = Math.max(checkCreatureLine({x:ox,y:oy},target,tileMap).coverBonus,studentWaterCover(target,{x:ox,y:oy},tileMap));
   if (hasCondition(target, 'Taking Cover')) cover = cover >= 2 ? 4 : Math.max(cover, 2);
   return cover;
 }
