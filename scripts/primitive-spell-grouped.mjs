@@ -33,6 +33,8 @@ export function groupedDamageProgram(review,sys,rank,check,requireThat,formulaPa
   requireThat(b&&Array.isArray(b.packets)&&(b.packets.length||b.persistent?.length&&b.multiplier===1||zone&&b.multiplier===1)&&new Set(b.packets).size===b.packets.length&&[.5,1,2].includes(b.multiplier),'Invalid degree packet selection');
   const persistent=(b.persistent??[]).map(p=>{
    if(p.sourceId){requireThat([.5,1,2].includes(p.multiplier),'Invalid structured persistent scaling');return {...row(p.sourceId,'persistent',p.multiplier===.5?1:p.multiplier),...(p.multiplier===.5?{persistentMultiplier:.5}:{})};}
+   // A flat amount equal to the spell rank (Needle Darts' @item.level bleed).
+   if(p.perRank!==undefined){requireThat(p.perRank===1&&Object.keys(p).length===2&&typeof p.type==='string','Invalid per-rank persistent amount');return {formula:String(rank),type:p.type};}
    requireThat([p.baseDice,p.die,p.incrementDice,p.interval].every(Number.isSafeInteger)&&p.baseDice>0&&p.incrementDice>=0&&p.interval>0,'Invalid persistent rank formula');
    return {formula:(p.baseDice+Math.floor((rank-base)/p.interval)*p.incrementDice)+'d'+p.die,type:p.type};
   });

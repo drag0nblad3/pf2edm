@@ -34,7 +34,11 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,
  const chosenWeaponId='weaponChoice' in row&&row.weaponChoice==='recipient-wielded-weapon'?programChoice:undefined;
  if('weaponChoice' in row&&row.weaponChoice&&!chosenWeaponId)return;
  const steps=selected?selectPrimitiveSpellProgram(row,rank,programChoice):(programChoice===undefined||secondaryRecipientId||chosenWeaponId)?((vital&&cost===3&&'areaProfiles' in row?row.areaProfiles:vital&&cost===2&&'rangedProfiles' in row?row.rangedProfiles:row.profiles) as Record<string,unknown>)[String(rank)]:undefined;
- if(selected){
+ // A hostile attack variant (Ignition melee/ranged) is chosen per cast and
+ // carries its own range; it has no ally target maximum.
+ const variantRange=selected&&row.target==='enemy'&&'variantRanges' in row?(row.variantRanges as unknown as Record<string,number|undefined>)[programChoice??'']:undefined;
+ if(selected&&row.target==='enemy'&&variantRange===undefined)return;
+ if(selected&&variantRange===undefined){
   const max=primitiveRankTargetMaximum(row,rank);
   if(!max||spell.targetType!=='singleAlly'||spell.rangeFt!==row.rangeFt||spell.targetCount?.pairwiseWithinFt!==undefined||
     (max>1?spell.targetCount?.min!==1||spell.targetCount?.max!==max:spell.targetCount!==undefined))return;
@@ -58,5 +62,5 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,
  const allocation:ProjectileRule|undefined=allocated?{formula:allocated.formula,type:allocated.type,count:cost*(allocated.baseCount+Math.floor((rank-row.baseRank)/allocated.interval)*allocated.increment)}:undefined;
  const vitality=vital&&(vital.energy==='vitality'||vital.energy==='void')?{energy:vital.energy as 'vitality'|'void'}:undefined;
  const emanation=!!vitality&&cost===3;
- return {row,rank,steps,shared,nativeOnly,cost,allocation,vitality,emanation,area,areaTerrain,terrainOnly,linkedRecipient,secondaryRecipientId,chosenWeaponId,rangeFt:vitality&&cost===1?5:row.rangeFt,minTargets:areaTerrain?0:actionTargets?cost:1,maxTargets:terrainOnly?0:actionTargets?cost:emanation||area?128:allocation?.count??primitiveTargetMaximum(row,rank)};
+ return {row,rank,steps,shared,nativeOnly,cost,allocation,vitality,emanation,area,areaTerrain,terrainOnly,linkedRecipient,secondaryRecipientId,chosenWeaponId,rangeFt:variantRange??(vitality&&cost===1?5:row.rangeFt),minTargets:areaTerrain?0:actionTargets?cost:1,maxTargets:terrainOnly?0:actionTargets?cost:emanation||area?128:allocation?.count??primitiveTargetMaximum(row,rank)};
 }

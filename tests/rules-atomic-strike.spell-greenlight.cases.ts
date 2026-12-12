@@ -117,6 +117,32 @@ assert.deepEqual(lance?.issues,[],JSON.stringify(lance));
  console.log('Spellbook greenlight: '+extra.map(p=>p.name+(p.issues.length?'(blocked)':'')).join(', '));
 }
 
+// Cast-time attack variants: every variant of Ignition (ranged d4, melee d6
+// at touch range), Telekinetic Projectile (damage type) and Needle Darts run
+// natively from Ezren's spellbook; a variant must be chosen and carries its range.
+{
+ const {probeCasterSpellbook}=await import('../src/lib/rules/integration/spellbookGreenlight');
+ const {primitiveSpellRow}=await import('../src/lib/rules/integration/primitiveSpellProfile');
+ const {primitiveCastChoices}=await import('../src/lib/compendium/primitiveSpellDisplay');
+ const {createInitialCampaignState}=await import('../src/data/campaigns/starstone/initialState');
+ const {applyPf2eLevelUp:levelUp}=await import('../src/lib/campaigns/characterAdvancement');
+ let pc=structuredClone(createInitialCampaignState().roster.find(p=>p.id==='iconic-ezren')!);while(pc.level<2)pc=levelUp(pc);
+ const [wizard]=initializeCombatants([pc],arena,[]).filter(c=>c.side==='pc');
+ const book=probeCasterSpellbook(wizard);
+ for(const name of ['Ignition','Telekinetic Projectile','Needle Darts']){
+  const proof=book.find(p=>p.name===name);
+  assert.deepEqual(proof?.issues,[],name+' '+JSON.stringify(proof));
+  assert.equal(proof?.route,'compiled-effect',name);
+ }
+ const ignition=wizard.spellcasters!.flatMap(sc=>sc.spells).find(s=>s.name==='Ignition')!;
+ assert.deepEqual(primitiveCastChoices(ignition)?.map(c=>c.key),['ranged','melee']);
+ assert.equal(primitiveSpellRow(ignition,wizard,2),undefined,'a variant must be chosen');
+ assert.equal(primitiveSpellRow(ignition,wizard,2,'melee')?.rangeFt,5);
+ assert.equal(primitiveSpellRow(ignition,wizard,2,'ranged')?.rangeFt,30);
+ assert.equal(primitiveSpellRow(ignition,wizard,2,'thrown'),undefined);
+ console.log('Attack variants: Ignition ranged/melee, Telekinetic Projectile damage types, Needle Darts bleed: native casts.');
+}
+
 // Runic Weapon: temporary fundamental runes on the weapon the caster picks
 // (the cast choice), read by the shared Strike projection; no weapon, no cast.
 {
