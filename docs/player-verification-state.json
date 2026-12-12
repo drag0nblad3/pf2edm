@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "shared": "26f4cbc8155e0eba6522f032774b27c8f2354ad9a038260de48e0a48a114a2f9",
+  "shared": "ed134dcaaab2fe4c19db9cb62caf739ac7c5d840a4467a7fb320e366383fe02a",
   "inventory": {
     "archive:ancestries:0Ifanej7hXhwNDEg": {
       "source": "8194a620e70839a3c3f9121aa33e43a6cf25d3e99ec0b10ec0e63ca8379d4dd4",
@@ -5804,7 +5804,7 @@
     },
     "feat:cat's luck": {
       "source": "8d9e7e7fea04f0140a59d8e183bbe7ea04ce8c2dc82805e7084ec1b32156c4e2",
-      "direct": "fd21085193252b2598ec26451c72bb1a31ed9ed9d459738e5f8a2e0c2864f15b"
+      "direct": "dbf758cbe5d092fcbcb4e2e92dca97b3dbca336b26480006e4c9f094b45d9866"
     },
     "feat:catch the details": {
       "source": "ada28f8703dd9b673c6cf8ddd64394baf21f60a1e222108c701151b31838af40",
@@ -6316,7 +6316,7 @@
     },
     "feat:cringe": {
       "source": "b45af4106cb2b0367411c149b034301ec4be82cb3e6b32e13d69cc3f207683b9",
-      "direct": "81c5c5b1f84a379b9f3508d0b2e0c4994edbb0772cfd262c08308ca6462e2910"
+      "direct": "589112a3f746c8c13417b8dfe2beddb7558a6c52d57075f16ac08c6c99b25f3e"
     },
     "feat:critter shape": {
       "source": "636504030c10687023548a47904fadaf2692b41b955e7c699af6c23e8d004b7b",
@@ -8464,7 +8464,7 @@
     },
     "feat:halfling luck": {
       "source": "603dd3281fce223b087b8fba63d1f5374eadb4c1ff148a9068624ac8bcca1957",
-      "direct": "9d9ab122b3d7e6d7ebd2735cdc452fe0daac071976528805cd5dc3dce799c09f"
+      "direct": "2ab89da7f914e628fa8578e5d8d165ad4fa2d24a712e6d2e87e6240c779765db"
     },
     "feat:halfling weapon familiarity": {
       "source": "1e5c7a9236297bf864e6743b75435dd32628e1b11a5f05a35ffc685c011d57fe",
@@ -10340,7 +10340,7 @@
     },
     "feat:orc ferocity": {
       "source": "043f9fcf15dca30a13734a181517f1a258c311071fd83ecfb3187aa553222a31",
-      "direct": "9ad050e49fd07b6395f706383957c2612b80550eea6eb1eb20fb853aa3fdd56b"
+      "direct": "b5c7089436f029a974cf039e15b096dbee7e79355155cc704970299d70b66465"
     },
     "feat:orc lore": {
       "source": "dc52308f3961c716c24abfecf0664a1a3fb7b9dd995461a406d9cf61f976546d",
@@ -25030,8 +25030,8 @@
     },
     "feat:cat's luck": {
       "source": "8d9e7e7fea04f0140a59d8e183bbe7ea04ce8c2dc82805e7084ec1b32156c4e2",
-      "direct": "fd21085193252b2598ec26451c72bb1a31ed9ed9d459738e5f8a2e0c2864f15b",
-      "shared": "1bc9e424d85aec3d5b40e83a6cfcf8b6d392e9f3a0342df740fdfa2a15eee456",
+      "direct": "dbf758cbe5d092fcbcb4e2e92dca97b3dbca336b26480006e4c9f094b45d9866",
+      "shared": "ed134dcaaab2fe4c19db9cb62caf739ac7c5d840a4467a7fb320e366383fe02a",
       "day": "2026-12-12",
       "outcome": "baseline-pass-needs-case",
       "checks": [
@@ -26572,8 +26572,8 @@
     },
     "feat:cringe": {
       "source": "b45af4106cb2b0367411c149b034301ec4be82cb3e6b32e13d69cc3f207683b9",
-      "direct": "81c5c5b1f84a379b9f3508d0b2e0c4994edbb0772cfd262c08308ca6462e2910",
-      "shared": "82f39f6ec5f3f6a6b489e1d2e11403e1791e8a4f252fb77602ba0aba13b5f4e5",
+      "direct": "589112a3f746c8c13417b8dfe2beddb7558a6c52d57075f16ac08c6c99b25f3e",
+      "shared": "ed134dcaaab2fe4c19db9cb62caf739ac7c5d840a4467a7fb320e366383fe02a",
       "day": "2026-12-12",
       "outcome": "scoped-pass-needs-case",
       "checks": [
@@ -33040,8 +33040,8 @@
     },
     "feat:halfling luck": {
       "source": "603dd3281fce223b087b8fba63d1f5374eadb4c1ff148a9068624ac8bcca1957",
-      "direct": "9d9ab122b3d7e6d7ebd2735cdc452fe0daac071976528805cd5dc3dce799c09f",
-      "shared": "1bc9e424d85aec3d5b40e83a6cfcf8b6d392e9f3a0342df740fdfa2a15eee456",
+      "direct": "2ab89da7f914e628fa8578e5d8d165ad4fa2d24a712e6d2e87e6240c779765db",
+      "shared": "ed134dcaaab2fe4c19db9cb62caf739ac7c5d840a4467a7fb320e366383fe02a",
       "day": "2026-12-12",
       "outcome": "baseline-pass-needs-case",
       "checks": [
@@ -38678,8 +38678,8 @@
     },
     "feat:orc ferocity": {
       "source": "043f9fcf15dca30a13734a181517f1a258c311071fd83ecfb3187aa553222a31",
-      "direct": "9ad050e49fd07b6395f706383957c2612b80550eea6eb1eb20fb853aa3fdd56b",
-      "shared": "1bc9e424d85aec3d5b40e83a6cfcf8b6d392e9f3a0342df740fdfa2a15eee456",
+      "direct": "b5c7089436f029a974cf039e15b096dbee7e79355155cc704970299d70b66465",
+      "shared": "ed134dcaaab2fe4c19db9cb62caf739ac7c5d840a4467a7fb320e366383fe02a",
       "day": "2026-12-12",
       "outcome": "failed",
       "checks": [

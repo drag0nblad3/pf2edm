@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "08f0d04bb0a1a3cb6db5bb91ea70e5e495df9951",
+  "sourceCommit": "1127ccf9b5b9cc06935d08944dcabbde19ee4044",
   "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "registryReadiness": {
     "rootCount": 4651,
@@ -4514,6 +4514,11 @@
         "stage": "integrated"
       },
       {
+        "sourceId": "class-features:1K6m6AVmn3r8XZ9d",
+        "route": "combat:save-degree:chosen-save",
+        "stage": "code-linked"
+      },
+      {
         "sourceId": "class-features:2CtYJJjesShbkyOv",
         "route": "acquisition:class-rank:exemplar",
         "stage": "integrated"
@@ -4561,6 +4566,11 @@
       {
         "sourceId": "class-features:3lEayfk8eSNihPt7",
         "route": "acquisition:class-rank:will",
+        "stage": "integrated"
+      },
+      {
+        "sourceId": "class-features:3lEayfk8eSNihPt7",
+        "route": "combat:save-degree:will",
         "stage": "integrated"
       },
       {
@@ -4681,6 +4691,11 @@
       {
         "sourceId": "class-features:9EqIasqfI8YIM3Pt",
         "route": "combat:weapon-specialization",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "class-features:9mYcuun58wYNL1Ci",
+        "route": "combat:scoped-ikon:divine-spark:scar-of-the-survivor",
         "stage": "code-linked"
       },
       {
@@ -4949,6 +4964,11 @@
         "stage": "integrated"
       },
       {
+        "sourceId": "class-features:Em5gwwyVHql9cSW2",
+        "route": "combat:incoming-attack-modifier",
+        "stage": "integrated"
+      },
+      {
         "sourceId": "class-features:eTHq1Cwf1pOvsx2R",
         "route": "acquisition:class-rank:fortitude",
         "stage": "integrated"
@@ -5094,6 +5114,11 @@
         "stage": "integrated"
       },
       {
+        "sourceId": "class-features:GyvVXuL0fDaNsa93",
+        "route": "combat:attuned-skin-resistance",
+        "stage": "code-linked"
+      },
+      {
         "sourceId": "class-features:h6WJ9Se8ahvOG3XB",
         "route": "acquisition:hybrid-study:conflux",
         "stage": "code-linked"
@@ -5107,6 +5132,11 @@
         "sourceId": "class-features:Hfaa7TuLn3nE8lr3",
         "route": "acquisition:class-rank:spellcasting",
         "stage": "integrated"
+      },
+      {
+        "sourceId": "class-features:hfn5w8ZuI22vfimn",
+        "route": "combat:scoped-ikon:divine-spark:gaze-sharp-as-steel",
+        "stage": "code-linked"
       },
       {
         "sourceId": "class-features:HkN5OePNW60bce77",
@@ -5359,6 +5389,11 @@
         "stage": "integrated"
       },
       {
+        "sourceId": "class-features:NRQOorKeZ310FXuk",
+        "route": "combat:origin-trait-defense",
+        "stage": "integrated"
+      },
+      {
         "sourceId": "class-features:nTI9tKJ2yriFFL3h",
         "route": "acquisition:class-action:actions:gP5oTU1Mh6GkuseX",
         "stage": "code-linked"
@@ -5481,6 +5516,11 @@
       {
         "sourceId": "class-features:q8NjjXLLhKq9Sub7",
         "route": "acquisition:class-rank:runesmith",
+        "stage": "integrated"
+      },
+      {
+        "sourceId": "class-features:qbTwR81TKsv4fOHk",
+        "route": "combat:class-armor-resistance",
         "stage": "integrated"
       },
       {
@@ -7554,6 +7594,21 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "familiar:darkvision",
+        "route": "companion:stat:vision",
+        "stage": "integrated"
+      },
+      {
+        "sourceId": "familiar:fast movement",
+        "route": "companion:stat:speed",
+        "stage": "integrated"
+      },
+      {
+        "sourceId": "familiar:tough",
+        "route": "companion:stat:hp",
+        "stage": "integrated"
+      },
+      {
         "sourceId": "feats:0198lXWmDdrVWolN",
         "route": "acquisition:bonus-feat:powerful leap",
         "stage": "integrated"
@@ -7566,6 +7621,11 @@
       {
         "sourceId": "feats:0bHLavDPj7KOAGEu",
         "route": "acquisition:skill-training:nature",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "feats:0Bm4WMi9u0EOHbkp",
+        "route": "combat:class-passive:resilientMind",
         "stage": "code-linked"
       },
       {
@@ -7602,6 +7662,11 @@
         "sourceId": "feats:0lieFKdwgNVXep7u",
         "route": "catalog:runtime-resistance-feat-rules",
         "stage": "catalogued"
+      },
+      {
+        "sourceId": "feats:0lieFKdwgNVXep7u",
+        "route": "combat:class-passive:poisonResistance",
+        "stage": "code-linked"
       },
       {
         "sourceId": "feats:0N8TtGSk5enoLBZ8",
@@ -7864,6 +7929,11 @@
         "stage": "code-linked"
       },
       {
+        "sourceId": "feats:3SiZ4hrNi8aWjP8J",
+        "route": "combat:class-passive:shieldEyes",
+        "stage": "code-linked"
+      },
+      {
         "sourceId": "feats:3zr5Gt5LgHsMNpSO",
         "route": "acquisition:weapon-familiarity",
         "stage": "integrated"
@@ -7874,9 +7944,24 @@
         "stage": "code-linked"
       },
       {
+        "sourceId": "feats:49eBpqKw5Qod3XRY",
+        "route": "combat:class-passive:undeadSpotter",
+        "stage": "code-linked"
+      },
+      {
         "sourceId": "feats:49u5KaKLi0v1WkEh",
         "route": "acquisition:weapon-familiarity",
         "stage": "integrated"
+      },
+      {
+        "sourceId": "feats:4jaCuX2JSjTSJ3wp",
+        "route": "combat:class-passive:phalanx",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "feats:4L5pj2W7Zyf8B3kg",
+        "route": "combat:class-passive:divingArmor",
+        "stage": "code-linked"
       },
       {
         "sourceId": "feats:4M36jGbeSDfZFM38",
@@ -8144,9 +8229,19 @@
         "stage": "code-linked"
       },
       {
+        "sourceId": "feats:7qBuzHY8kEG8SdEP",
+        "route": "combat:ancestry-reaction:catLuck",
+        "stage": "code-linked"
+      },
+      {
         "sourceId": "feats:7w8O3g3KM1HCDBSL",
         "route": "catalog:runtime-contextual-feat-rules",
         "stage": "catalogued"
+      },
+      {
+        "sourceId": "feats:7ycF0fgSw1ovUPit",
+        "route": "acquisition:archetype-spell-slots:basic",
+        "stage": "code-linked"
       },
       {
         "sourceId": "feats:8DDwqrYHie33cf6d",
@@ -8251,6 +8346,11 @@
       {
         "sourceId": "feats:9Orkgjgfx8AILuqD",
         "route": "acquisition:skill-training:survival",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "feats:9PlSJSFVDP0RajZC",
+        "route": "combat:class-passive:hiddenGlyphs",
         "stage": "code-linked"
       },
       {
@@ -8430,7 +8530,27 @@
       },
       {
         "sourceId": "feats:AuIE19F9rY3YvXf6",
+        "route": "acquisition:archetype-innate:spells:gpzpAAAJ1Lza2JVl",
+        "stage": "integrated"
+      },
+      {
+        "sourceId": "feats:AuIE19F9rY3YvXf6",
+        "route": "acquisition:archetype-innate:spells:izcxFQFwf3woCnFs",
+        "stage": "integrated"
+      },
+      {
+        "sourceId": "feats:AuIE19F9rY3YvXf6",
+        "route": "acquisition:archetype-innate:spells:OhD2Z6rIGGD5ocZA",
+        "stage": "integrated"
+      },
+      {
+        "sourceId": "feats:AuIE19F9rY3YvXf6",
         "route": "ownership:archetype-grant:magicalScholastics",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "feats:AvfswILmh3BwNbyR",
+        "route": "acquisition:archetype-spell-slots:basic",
         "stage": "code-linked"
       },
       {
@@ -8512,6 +8632,11 @@
         "sourceId": "feats:bCWieNDC1CD35tin",
         "route": "acquisition:dedication:skills",
         "stage": "code-linked"
+      },
+      {
+        "sourceId": "feats:bcxIg7wi8ZAhvhOD",
+        "route": "acquisition:familiar-companion",
+        "stage": "integrated"
       },
       {
         "sourceId": "feats:bdo2ubH7XAs7eG9m",
@@ -8650,6 +8775,21 @@
       },
       {
         "sourceId": "feats:chmQgMamyaZX90Tc",
+        "route": "acquisition:archetype-innate:spells:AUctDF2fqPZN2w4W",
+        "stage": "integrated"
+      },
+      {
+        "sourceId": "feats:chmQgMamyaZX90Tc",
+        "route": "acquisition:archetype-innate:spells:izcxFQFwf3woCnFs",
+        "stage": "integrated"
+      },
+      {
+        "sourceId": "feats:chmQgMamyaZX90Tc",
+        "route": "acquisition:archetype-innate:spells:vLzFcIaSXs7YTIqJ",
+        "stage": "integrated"
+      },
+      {
+        "sourceId": "feats:chmQgMamyaZX90Tc",
         "route": "ownership:archetype-grant:magicalEdification",
         "stage": "code-linked"
       },
@@ -8694,6 +8834,11 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "feats:corjPSTUKB02gkqN",
+        "route": "combat:class-passive:defensiveArmaments",
+        "stage": "code-linked"
+      },
+      {
         "sourceId": "feats:CR23F2O59fc70RXM",
         "route": "exploration:decipher-writing-numerical:statistic-substitution:occultism",
         "stage": "integrated"
@@ -8722,6 +8867,11 @@
         "sourceId": "feats:cT18roxM5P5MWDRT",
         "route": "catalog:runtime-check-feat-rules",
         "stage": "catalogued"
+      },
+      {
+        "sourceId": "feats:cT18roxM5P5MWDRT",
+        "route": "combat:class-passive:reliableSquire",
+        "stage": "code-linked"
       },
       {
         "sourceId": "feats:cTR67ZKDD1EKntXw",
@@ -8955,6 +9105,11 @@
       },
       {
         "sourceId": "feats:eBdajOzs8kiJDic2",
+        "route": "acquisition:archetype-focus:spells:zNN9212H2FGfM7VS",
+        "stage": "integrated"
+      },
+      {
+        "sourceId": "feats:eBdajOzs8kiJDic2",
         "route": "acquisition:dedication:focusSpells",
         "stage": "code-linked"
       },
@@ -8987,6 +9142,11 @@
         "sourceId": "feats:eeXyNpzNvPcuOflc",
         "route": "acquisition:innate-cantrip-choice",
         "stage": "integrated"
+      },
+      {
+        "sourceId": "feats:EFhh3AenX7wtAmrs",
+        "route": "combat:ancestry-reaction:orcSuperstition",
+        "stage": "code-linked"
       },
       {
         "sourceId": "feats:eHjqNXgylSuvA887",
@@ -9049,6 +9209,16 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "feats:epBOnfEDOd4V9mQ0",
+        "route": "combat:class-passive:swimmer",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "feats:ePKe13FzKWaQqLo6",
+        "route": "acquisition:archetype-spell-slots:basic",
+        "stage": "code-linked"
+      },
+      {
         "sourceId": "feats:eqBWab1J5Be24YAl",
         "route": "acquisition:lore:catfolk lore",
         "stage": "code-linked"
@@ -9089,6 +9259,11 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "feats:EwXyc7vjIDpIDtc2",
+        "route": "acquisition:archetype-spell-slots:basic",
+        "stage": "code-linked"
+      },
+      {
         "sourceId": "feats:EXVHePH8alsTZ5TB",
         "route": "acquisition:bonus-feat:lie to me",
         "stage": "code-linked"
@@ -9106,6 +9281,11 @@
       {
         "sourceId": "feats:f0faBEUPtspdutKx",
         "route": "exploration:perform:statistic-substitution:acrobatics",
+        "stage": "integrated"
+      },
+      {
+        "sourceId": "feats:FCzfh8QHMo7QJpAM",
+        "route": "acquisition:class-feat-grant:feats:v7Bt6hjmzYnLFLeG",
         "stage": "integrated"
       },
       {
@@ -9159,6 +9339,11 @@
         "stage": "code-linked"
       },
       {
+        "sourceId": "feats:fO1vRDEfl9pysfLU",
+        "route": "combat:class-passive:guardedMovement",
+        "stage": "code-linked"
+      },
+      {
         "sourceId": "feats:fT37dtsByEIc3glC",
         "route": "ownership:archetype-grant:scales",
         "stage": "code-linked"
@@ -9171,6 +9356,11 @@
       {
         "sourceId": "feats:FVDozRTuCQQzD97D",
         "route": "ownership:archetype-grant:eyeOfOzem",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "feats:fYVFBnv9aVHv1UNg",
+        "route": "combat:ancestry-reaction:leshySuperstition",
         "stage": "code-linked"
       },
       {
@@ -9196,6 +9386,11 @@
       {
         "sourceId": "feats:GByIIkeHN3JWkZIZ",
         "route": "ownership:archetype-grant:maskFamiliar",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "feats:gc24C5CyWgqn1Lbl",
+        "route": "acquisition:archetype-spell-slots:basic",
         "stage": "code-linked"
       },
       {
@@ -9254,6 +9449,11 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "feats:GNMy7NYfF3AQwHpN",
+        "route": "combat:class-passive:divineHealth",
+        "stage": "code-linked"
+      },
+      {
         "sourceId": "feats:GPsYtPdkAkk710F3",
         "route": "acquisition:bonus-feat:forager",
         "stage": "integrated"
@@ -9299,6 +9499,11 @@
         "stage": "integrated"
       },
       {
+        "sourceId": "feats:GTKzA1rfUtQwxvgz",
+        "route": "acquisition:archetype-focus:spells:wgAsL86ji5hulh7x",
+        "stage": "integrated"
+      },
+      {
         "sourceId": "feats:gtUU8CmyUMzsU5eX",
         "route": "acquisition:weapon-familiarity",
         "stage": "integrated"
@@ -9329,9 +9534,19 @@
         "stage": "integrated"
       },
       {
+        "sourceId": "feats:H2GlPobLyqgBYbd9",
+        "route": "acquisition:archetype-focus-choice",
+        "stage": "integrated"
+      },
+      {
         "sourceId": "feats:H3I2X0f7v4EzwxuN",
         "route": "name-gate:skillTrainingFeatNames:automaticKnowledge",
         "stage": "code-linked"
+      },
+      {
+        "sourceId": "feats:H8w717IWBRyg8ugO",
+        "route": "acquisition:archetype-focus:spells:Yph1UqZU8vMc9bJG",
+        "stage": "integrated"
       },
       {
         "sourceId": "feats:H8w717IWBRyg8ugO",
@@ -9374,6 +9589,11 @@
         "stage": "code-linked"
       },
       {
+        "sourceId": "feats:HdhnAm9SNfDqxRSN",
+        "route": "acquisition:archetype-focus-choice",
+        "stage": "integrated"
+      },
+      {
         "sourceId": "feats:hENWnoZNljeJnZBR",
         "route": "action:feat:elbow-breaker:effect:strike.resolve",
         "stage": "code-linked"
@@ -9392,6 +9612,11 @@
         "sourceId": "feats:Hf57bgbPJMkPqsfq",
         "route": "catalog:runtime-contextual-feat-rules",
         "stage": "catalogued"
+      },
+      {
+        "sourceId": "feats:hGjmbTNBUiJqYvsE",
+        "route": "combat:class-passive:crushingGrab",
+        "stage": "code-linked"
       },
       {
         "sourceId": "feats:HhgIofEsA7HwjO6U",
@@ -9485,8 +9710,18 @@
       },
       {
         "sourceId": "feats:i86JRWsFRpfEJnZP",
+        "route": "combat:archetype-weapon-proficiency",
+        "stage": "integrated"
+      },
+      {
+        "sourceId": "feats:i86JRWsFRpfEJnZP",
         "route": "ownership:archetype-grant:pirateWeapons",
         "stage": "code-linked"
+      },
+      {
+        "sourceId": "feats:I9m5XxKzazrqDKu6",
+        "route": "acquisition:class-feat-grant:feats:LQw0yIMDUJJkq1nD",
+        "stage": "integrated"
       },
       {
         "sourceId": "feats:IAXWdFXwjFChojeb",
@@ -9574,6 +9809,11 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "feats:iX5HEqRImhKzfPR2",
+        "route": "combat:class-passive:wellVersed",
+        "stage": "code-linked"
+      },
+      {
         "sourceId": "feats:IyJyZ1VQxS58Nk6V",
         "route": "exploration:track-settlement:statistic-substitution:diplomacy",
         "stage": "integrated"
@@ -9597,6 +9837,11 @@
         "sourceId": "feats:J7BtszszVxpETMD7",
         "route": "catalog:ancestry-fixed-strikes",
         "stage": "catalogued"
+      },
+      {
+        "sourceId": "feats:j9Rp4fOZIxizyvYy",
+        "route": "combat:archetype-weapon-proficiency",
+        "stage": "integrated"
       },
       {
         "sourceId": "feats:j9Rp4fOZIxizyvYy",
@@ -9714,6 +9959,11 @@
         "stage": "integrated"
       },
       {
+        "sourceId": "feats:k4QU2edqSoB23foo",
+        "route": "combat:class-passive:harderFall",
+        "stage": "code-linked"
+      },
+      {
         "sourceId": "feats:k5C1WNuYQ4u7nSHt",
         "route": "ownership:archetype-grant:nonlethalTakedown",
         "stage": "code-linked"
@@ -9764,6 +10014,11 @@
         "stage": "integrated"
       },
       {
+        "sourceId": "feats:kS4wxSKrZxcOvSNK",
+        "route": "combat:class-passive:shore",
+        "stage": "code-linked"
+      },
+      {
         "sourceId": "feats:KuD4Yplwcdolhjsu",
         "route": "acquisition:skill-training:deception",
         "stage": "code-linked"
@@ -9786,6 +10041,11 @@
       {
         "sourceId": "feats:l1eCHNahsBb7rUkT",
         "route": "acquisition:dedication:lores",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "feats:l64p70oQ6a3AtMq9",
+        "route": "acquisition:archetype-spell-slots:basic",
         "stage": "code-linked"
       },
       {
@@ -9814,6 +10074,16 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "feats:lFVqejlf52cdYrZy",
+        "route": "acquisition:class-feat-grant:feats:is3Oz9wt11lNq62K",
+        "stage": "integrated"
+      },
+      {
+        "sourceId": "feats:lFVqejlf52cdYrZy",
+        "route": "acquisition:class-feat-skill-floor:crafting",
+        "stage": "integrated"
+      },
+      {
         "sourceId": "feats:lkcM4V3VDAtjlR9P",
         "route": "action:feat:intimidating-strike:effect:strike.resolve",
         "stage": "code-linked"
@@ -9821,6 +10091,11 @@
       {
         "sourceId": "feats:lkcM4V3VDAtjlR9P",
         "route": "action:feat:intimidating-strike",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "feats:lKgpe2JKaeLjgnYF",
+        "route": "combat:class-passive:forest",
         "stage": "code-linked"
       },
       {
@@ -9959,6 +10234,11 @@
         "stage": "code-linked"
       },
       {
+        "sourceId": "feats:MpydlJhlBYYXq50r",
+        "route": "combat:class-passive:raiseHaft",
+        "stage": "code-linked"
+      },
+      {
         "sourceId": "feats:Mq6wjHaaqBnfScYe",
         "route": "catalog:runtime-strike-rider-rules",
         "stage": "catalogued"
@@ -9991,6 +10271,16 @@
       {
         "sourceId": "feats:MSqgBffcAXTg700A",
         "route": "action:skill:preventative-treatment",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "feats:MuhskZsUcN6g8QK6",
+        "route": "acquisition:class-feat-grant:feats:HEBXaS656MZTiWFu",
+        "stage": "integrated"
+      },
+      {
+        "sourceId": "feats:MuhskZsUcN6g8QK6",
+        "route": "combat:class-passive:deceptiveTactics",
         "stage": "code-linked"
       },
       {
@@ -10115,7 +10405,22 @@
       },
       {
         "sourceId": "feats:NrCloSukzSUCprsM",
+        "route": "acquisition:archetype-focus:spells:rQYob0QMJ0I1U2sU",
+        "stage": "integrated"
+      },
+      {
+        "sourceId": "feats:NrCloSukzSUCprsM",
         "route": "ownership:archetype-grant:blessedSacrifice",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "feats:NSyzjkDdQU2A75mX",
+        "route": "acquisition:archetype-spell-slots:basic",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "feats:nU5Pow4HMzoDHa8Z",
+        "route": "acquisition:archetype-spell-slots:basic",
         "stage": "code-linked"
       },
       {
@@ -10179,6 +10484,11 @@
         "stage": "code-linked"
       },
       {
+        "sourceId": "feats:oA866uVEFu1OrAX0",
+        "route": "combat:class-passive:trapFinder",
+        "stage": "code-linked"
+      },
+      {
         "sourceId": "feats:oaqkhZ6c0Dbk78wi",
         "route": "catalog:runtime-strike-rider-rules",
         "stage": "catalogued"
@@ -10197,6 +10507,11 @@
         "sourceId": "feats:ojp39fVYqFBGAw38",
         "route": "acquisition:skill-training:performance",
         "stage": "code-linked"
+      },
+      {
+        "sourceId": "feats:OJxEF5FONTtEdbpP",
+        "route": "acquisition:archetype-focus:spells:Zmh4ynfnCtwKeAYl",
+        "stage": "integrated"
       },
       {
         "sourceId": "feats:ojykhaQkT8IU7ouc",
@@ -10294,6 +10609,11 @@
         "stage": "code-linked"
       },
       {
+        "sourceId": "feats:OWhTAowdMvBZnCrT",
+        "route": "combat:class-passive:dancingLeaf",
+        "stage": "code-linked"
+      },
+      {
         "sourceId": "feats:OYjzfTeWU7RJBT7v",
         "route": "acquisition:weapon-familiarity",
         "stage": "integrated"
@@ -10331,6 +10651,11 @@
       {
         "sourceId": "feats:P1dk0LTWkQ1LT1ai",
         "route": "acquisition:skill-training:diplomacy",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "feats:P3eKgdsIVYhsFbYs",
+        "route": "combat:class-passive:tides",
         "stage": "code-linked"
       },
       {
@@ -10384,6 +10709,16 @@
         "stage": "code-linked"
       },
       {
+        "sourceId": "feats:PlhPpdwIV0rIAJ8K",
+        "route": "combat:ancestry-reaction:ferocity",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "feats:PNG7e39mEhq1MorG",
+        "route": "acquisition:archetype-spell-slots:basic",
+        "stage": "code-linked"
+      },
+      {
         "sourceId": "feats:pr7e8xzrl8OLp6U9",
         "route": "catalog:runtime-strike-rider-rules",
         "stage": "catalogued"
@@ -10434,6 +10769,16 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "feats:qbH9ns3HMYBxIvEQ",
+        "route": "combat:class-passive:fireResistance",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "feats:QEOe9AhQzdqIx1ei",
+        "route": "combat:class-passive:steadyingStone",
+        "stage": "code-linked"
+      },
+      {
         "sourceId": "feats:qkxXfUDn5MSQoibU",
         "route": "acquisition:chosen-natural-strike",
         "stage": "integrated"
@@ -10477,6 +10822,11 @@
         "sourceId": "feats:qQh8wnslOagixxD1",
         "route": "ownership:archetype-grant:carefulExplorer",
         "stage": "code-linked"
+      },
+      {
+        "sourceId": "feats:QrShJGrvmWPBj4oN",
+        "route": "acquisition:archetype-focus-choice",
+        "stage": "integrated"
       },
       {
         "sourceId": "feats:QsPvKvt4S1PR7kr7",
@@ -10644,6 +10994,21 @@
         "stage": "code-linked"
       },
       {
+        "sourceId": "feats:rPbh7sOhhL7i3j1z",
+        "route": "acquisition:class-feat-grant:feats:tGIXuk0XeWmG04CX",
+        "stage": "integrated"
+      },
+      {
+        "sourceId": "feats:rPbh7sOhhL7i3j1z",
+        "route": "acquisition:class-feat-grant:feats:urQZwmzg2kS53vd5",
+        "stage": "integrated"
+      },
+      {
+        "sourceId": "feats:rPbh7sOhhL7i3j1z",
+        "route": "acquisition:class-feat-skill-floor:survival",
+        "stage": "integrated"
+      },
+      {
         "sourceId": "feats:Rr7GdUjXhGhV04Pe",
         "route": "acquisition:innate-spell:spells:vLA0q0WOK2YPuJs6",
         "stage": "integrated"
@@ -10704,8 +11069,18 @@
         "stage": "integrated"
       },
       {
+        "sourceId": "feats:sEWYOllJ6rYoXK4K",
+        "route": "combat:class-passive:athleteRage",
+        "stage": "code-linked"
+      },
+      {
         "sourceId": "feats:SHpVHkPxtQggD9Cf",
         "route": "ownership:archetype-grant:swordmaster",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "feats:SHUfHzElHZPXJFiP",
+        "route": "acquisition:archetype-spell-slots:basic",
         "stage": "code-linked"
       },
       {
@@ -10754,6 +11129,16 @@
         "stage": "integrated"
       },
       {
+        "sourceId": "feats:so4v9xjBFaoJ8EQs",
+        "route": "combat:class-passive:senses",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "feats:SOG0yVNtiDsaNbIO",
+        "route": "combat:archetype-weapon-proficiency",
+        "stage": "integrated"
+      },
+      {
         "sourceId": "feats:SOG0yVNtiDsaNbIO",
         "route": "ownership:archetype-grant:performativeWeapons",
         "stage": "code-linked"
@@ -10779,9 +11164,19 @@
         "stage": "code-linked"
       },
       {
+        "sourceId": "feats:TaoV7ArAuZjxpeQB",
+        "route": "acquisition:archetype-focus-choice",
+        "stage": "integrated"
+      },
+      {
         "sourceId": "feats:tGIXuk0XeWmG04CX",
         "route": "exploration:survey-wildlife:permission",
         "stage": "integrated"
+      },
+      {
+        "sourceId": "feats:tHqlcgcxHXzqLHPZ",
+        "route": "combat:class-passive:shieldStride",
+        "stage": "code-linked"
       },
       {
         "sourceId": "feats:ThqMksZRxNB18ivs",
@@ -10812,6 +11207,11 @@
         "sourceId": "feats:TmaxLWraJrvSQOkY",
         "route": "acquisition:innate-cantrip:ignition",
         "stage": "integrated"
+      },
+      {
+        "sourceId": "feats:tmGsnUkPv8SIhBgn",
+        "route": "combat:class-passive:athletePanache",
+        "stage": "code-linked"
       },
       {
         "sourceId": "feats:tn7K5lbnF87rZ659",
@@ -11114,6 +11514,11 @@
         "stage": "integrated"
       },
       {
+        "sourceId": "feats:vqSLlUdEvkAPJIQM",
+        "route": "acquisition:archetype-spell-slots:basic",
+        "stage": "code-linked"
+      },
+      {
         "sourceId": "feats:VT94b8incDrn91ga",
         "route": "check:archetype:recall-knowledge",
         "stage": "integrated"
@@ -11199,6 +11604,11 @@
         "stage": "code-linked"
       },
       {
+        "sourceId": "feats:wBqQsXzqObrZM9Va",
+        "route": "acquisition:archetype-focus-choice",
+        "stage": "integrated"
+      },
+      {
         "sourceId": "feats:WC4xLBGmBsdOdHWu",
         "route": "name-gate:medicineFeatNames:naturalMedicine",
         "stage": "code-linked"
@@ -11247,6 +11657,16 @@
         "sourceId": "feats:weYZzyMmlCIC2TZt",
         "route": "action:feat:grasping-reach",
         "stage": "code-linked"
+      },
+      {
+        "sourceId": "feats:WHplmUTHN8L6q1b2",
+        "route": "acquisition:class-feat-grant:feats:iOY6YfGBaOvMNAor",
+        "stage": "integrated"
+      },
+      {
+        "sourceId": "feats:WHplmUTHN8L6q1b2",
+        "route": "acquisition:class-feat-grant:feats:MTO0spetPKyIa4sT",
+        "stage": "integrated"
       },
       {
         "sourceId": "feats:wpqKltAoJjRQgWow",
@@ -11419,6 +11839,11 @@
         "stage": "integrated"
       },
       {
+        "sourceId": "feats:XseJI9XhKNtZN8pv",
+        "route": "acquisition:class-feat-grant:feats:xQMz6eDgX75WX2ce",
+        "stage": "integrated"
+      },
+      {
         "sourceId": "feats:xTe8lNBp76jsrhYh",
         "route": "acquisition:ancestry-strike:slag-may-claw",
         "stage": "code-linked"
@@ -11462,6 +11887,11 @@
         "sourceId": "feats:y0vdu6DGhKKElmE6",
         "route": "acquisition:dedication:spellcasting",
         "stage": "code-linked"
+      },
+      {
+        "sourceId": "feats:Y4gYfrxjSir2Enui",
+        "route": "acquisition:archetype-focus:spells:GQopUYTuhmtb7WMG",
+        "stage": "integrated"
       },
       {
         "sourceId": "feats:Y4gYfrxjSir2Enui",
@@ -11521,6 +11951,21 @@
       {
         "sourceId": "feats:yEbXxbD317IZgtsN",
         "route": "acquisition:skill-training:survival",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "feats:YgVl3kHqhavaqcEw",
+        "route": "acquisition:class-feat-grant:feats:wYerMk6F1RZb0Fwt",
+        "stage": "integrated"
+      },
+      {
+        "sourceId": "feats:YgVl3kHqhavaqcEw",
+        "route": "acquisition:class-feat-skill-floor:medicine",
+        "stage": "integrated"
+      },
+      {
+        "sourceId": "feats:YgVl3kHqhavaqcEw",
+        "route": "combat:class-passive:officerMedicine",
         "stage": "code-linked"
       },
       {
@@ -11616,6 +12061,11 @@
       {
         "sourceId": "feats:zb7F0M3H8PN3XsdX",
         "route": "combat:weapon-critical-specialization",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "feats:ZbRVqf14RTJJIZXG",
+        "route": "combat:ancestry-reaction:halflingLuck",
         "stage": "code-linked"
       },
       {
@@ -25798,15 +26248,15 @@
       {
         "group": "Archive / All",
         "total": 998,
-        "integrated": 151,
-        "codeLinked": 121,
+        "integrated": 154,
+        "codeLinked": 124,
         "catalogued": 1,
-        "undiscovered": 725,
+        "undiscovered": 719,
         "wholeReviewed": 0,
         "previouslyCredited": 0,
-        "anyEvidence": 273,
-        "newlyDiscovered": 273,
-        "bindings": 605
+        "anyEvidence": 279,
+        "newlyDiscovered": 279,
+        "bindings": 612
       },
       {
         "group": "Archive / ancestries",
@@ -26877,15 +27327,15 @@
       {
         "group": "Archive / class-features",
         "total": 531,
-        "integrated": 21,
-        "codeLinked": 43,
+        "integrated": 24,
+        "codeLinked": 46,
         "catalogued": 1,
-        "undiscovered": 466,
+        "undiscovered": 460,
         "wholeReviewed": 0,
         "previouslyCredited": 0,
-        "anyEvidence": 65,
-        "newlyDiscovered": 65,
-        "bindings": 98
+        "anyEvidence": 71,
+        "newlyDiscovered": 71,
+        "bindings": 105
       },
       {
         "group": "Archive / class-features / group alchemist",
@@ -26903,15 +27353,15 @@
       {
         "group": "Archive / class-features / group animist",
         "total": 23,
-        "integrated": 2,
+        "integrated": 3,
         "codeLinked": 0,
         "catalogued": 0,
-        "undiscovered": 21,
+        "undiscovered": 20,
         "wholeReviewed": 0,
         "previouslyCredited": 0,
-        "anyEvidence": 2,
-        "newlyDiscovered": 2,
-        "bindings": 2
+        "anyEvidence": 3,
+        "newlyDiscovered": 3,
+        "bindings": 3
       },
       {
         "group": "Archive / class-features / group barbarian",
@@ -27020,15 +27470,15 @@
       {
         "group": "Archive / class-features / group guardian",
         "total": 8,
-        "integrated": 3,
+        "integrated": 4,
         "codeLinked": 4,
         "catalogued": 0,
-        "undiscovered": 1,
+        "undiscovered": 0,
         "wholeReviewed": 0,
         "previouslyCredited": 0,
-        "anyEvidence": 7,
-        "newlyDiscovered": 7,
-        "bindings": 13
+        "anyEvidence": 8,
+        "newlyDiscovered": 8,
+        "bindings": 14
       },
       {
         "group": "Archive / class-features / group gunslinger",
@@ -27119,7 +27569,7 @@
         "previouslyCredited": 0,
         "anyEvidence": 4,
         "newlyDiscovered": 4,
-        "bindings": 7
+        "bindings": 8
       },
       {
         "group": "Archive / class-features / group oracle",
@@ -27280,15 +27730,15 @@
       {
         "group": "Archive / class-features / level 1",
         "total": 438,
-        "integrated": 0,
-        "codeLinked": 30,
+        "integrated": 3,
+        "codeLinked": 33,
         "catalogued": 1,
-        "undiscovered": 407,
+        "undiscovered": 401,
         "wholeReviewed": 0,
         "previouslyCredited": 0,
-        "anyEvidence": 31,
-        "newlyDiscovered": 31,
-        "bindings": 40
+        "anyEvidence": 37,
+        "newlyDiscovered": 37,
+        "bindings": 46
       },
       {
         "group": "Archive / class-features / level 2",
@@ -27314,7 +27764,7 @@
         "previouslyCredited": 0,
         "anyEvidence": 21,
         "newlyDiscovered": 21,
-        "bindings": 21
+        "bindings": 22
       },
       {
         "group": "Archive / class-features / level 5",
@@ -28281,28 +28731,28 @@
       {
         "group": "Playable / All",
         "total": 3548,
-        "integrated": 153,
-        "codeLinked": 269,
-        "catalogued": 222,
-        "undiscovered": 2904,
+        "integrated": 179,
+        "codeLinked": 304,
+        "catalogued": 217,
+        "undiscovered": 2848,
         "wholeReviewed": 3,
         "previouslyCredited": 228,
-        "anyEvidence": 677,
-        "newlyDiscovered": 449,
-        "bindings": 2095
+        "anyEvidence": 730,
+        "newlyDiscovered": 502,
+        "bindings": 2176
       },
       {
         "group": "Playable / ancestry",
         "total": 964,
         "integrated": 105,
-        "codeLinked": 85,
+        "codeLinked": 90,
         "catalogued": 84,
-        "undiscovered": 690,
+        "undiscovered": 685,
         "wholeReviewed": 0,
         "previouslyCredited": 62,
-        "anyEvidence": 297,
-        "newlyDiscovered": 235,
-        "bindings": 363
+        "anyEvidence": 299,
+        "newlyDiscovered": 237,
+        "bindings": 368
       },
       {
         "group": "Playable / ancestry / group aiuvarin",
@@ -28438,14 +28888,14 @@
         "group": "Playable / ancestry / group catfolk",
         "total": 16,
         "integrated": 1,
-        "codeLinked": 4,
+        "codeLinked": 5,
         "catalogued": 0,
-        "undiscovered": 11,
+        "undiscovered": 10,
         "wholeReviewed": 0,
         "previouslyCredited": 6,
         "anyEvidence": 6,
         "newlyDiscovered": 0,
-        "bindings": 10
+        "bindings": 11
       },
       {
         "group": "Playable / ancestry / group centaur",
@@ -28698,14 +29148,14 @@
         "group": "Playable / ancestry / group halfling",
         "total": 19,
         "integrated": 0,
-        "codeLinked": 5,
+        "codeLinked": 6,
         "catalogued": 2,
-        "undiscovered": 12,
+        "undiscovered": 11,
         "wholeReviewed": 0,
         "previouslyCredited": 6,
         "anyEvidence": 10,
         "newlyDiscovered": 4,
-        "bindings": 9
+        "bindings": 10
       },
       {
         "group": "Playable / ancestry / group hobgoblin",
@@ -28815,14 +29265,14 @@
         "group": "Playable / ancestry / group leshy",
         "total": 18,
         "integrated": 0,
-        "codeLinked": 5,
+        "codeLinked": 6,
         "catalogued": 1,
-        "undiscovered": 12,
+        "undiscovered": 11,
         "wholeReviewed": 0,
         "previouslyCredited": 6,
-        "anyEvidence": 6,
-        "newlyDiscovered": 0,
-        "bindings": 9
+        "anyEvidence": 7,
+        "newlyDiscovered": 1,
+        "bindings": 10
       },
       {
         "group": "Playable / ancestry / group lizardfolk",
@@ -28919,14 +29369,14 @@
         "group": "Playable / ancestry / group orc",
         "total": 18,
         "integrated": 1,
-        "codeLinked": 4,
+        "codeLinked": 6,
         "catalogued": 1,
-        "undiscovered": 12,
+        "undiscovered": 10,
         "wholeReviewed": 0,
         "previouslyCredited": 5,
-        "anyEvidence": 8,
-        "newlyDiscovered": 3,
-        "bindings": 8
+        "anyEvidence": 9,
+        "newlyDiscovered": 4,
+        "bindings": 10
       },
       {
         "group": "Playable / ancestry / group oread",
@@ -29244,14 +29694,14 @@
         "group": "Playable / ancestry / level 1",
         "total": 590,
         "integrated": 85,
-        "codeLinked": 85,
+        "codeLinked": 90,
         "catalogued": 76,
-        "undiscovered": 344,
+        "undiscovered": 339,
         "wholeReviewed": 0,
         "previouslyCredited": 62,
-        "anyEvidence": 269,
-        "newlyDiscovered": 207,
-        "bindings": 335
+        "anyEvidence": 271,
+        "newlyDiscovered": 209,
+        "bindings": 340
       },
       {
         "group": "Playable / ancestry / level 5",
@@ -29269,28 +29719,28 @@
       {
         "group": "Playable / archetype",
         "total": 664,
-        "integrated": 9,
-        "codeLinked": 128,
+        "integrated": 24,
+        "codeLinked": 131,
         "catalogued": 0,
-        "undiscovered": 527,
+        "undiscovered": 509,
         "wholeReviewed": 0,
         "previouslyCredited": 75,
-        "anyEvidence": 140,
-        "newlyDiscovered": 65,
-        "bindings": 274
+        "anyEvidence": 158,
+        "newlyDiscovered": 83,
+        "bindings": 304
       },
       {
         "group": "Playable / archetype / level 2",
         "total": 212,
-        "integrated": 3,
-        "codeLinked": 69,
+        "integrated": 5,
+        "codeLinked": 67,
         "catalogued": 0,
         "undiscovered": 140,
         "wholeReviewed": 0,
         "previouslyCredited": 73,
         "anyEvidence": 75,
         "newlyDiscovered": 2,
-        "bindings": 175
+        "bindings": 177
       },
       {
         "group": "Playable / archetype / level 3",
@@ -29308,15 +29758,15 @@
       {
         "group": "Playable / archetype / level 4",
         "total": 448,
-        "integrated": 6,
-        "codeLinked": 59,
+        "integrated": 19,
+        "codeLinked": 64,
         "catalogued": 0,
-        "undiscovered": 383,
+        "undiscovered": 365,
         "wholeReviewed": 0,
         "previouslyCredited": 2,
-        "anyEvidence": 65,
-        "newlyDiscovered": 63,
-        "bindings": 99
+        "anyEvidence": 83,
+        "newlyDiscovered": 81,
+        "bindings": 127
       },
       {
         "group": "Playable / archetype / level 5",
@@ -29412,28 +29862,28 @@
       {
         "group": "Playable / class",
         "total": 667,
-        "integrated": 18,
-        "codeLinked": 28,
-        "catalogued": 12,
-        "undiscovered": 609,
+        "integrated": 26,
+        "codeLinked": 55,
+        "catalogued": 7,
+        "undiscovered": 579,
         "wholeReviewed": 3,
         "previouslyCredited": 13,
-        "anyEvidence": 59,
-        "newlyDiscovered": 46,
-        "bindings": 87
+        "anyEvidence": 89,
+        "newlyDiscovered": 76,
+        "bindings": 130
       },
       {
         "group": "Playable / class / group alchemist",
         "total": 25,
         "integrated": 0,
-        "codeLinked": 0,
-        "catalogued": 1,
+        "codeLinked": 1,
+        "catalogued": 0,
         "undiscovered": 24,
         "wholeReviewed": 0,
         "previouslyCredited": 0,
         "anyEvidence": 1,
         "newlyDiscovered": 1,
-        "bindings": 2
+        "bindings": 3
       },
       {
         "group": "Playable / class / group animist",
@@ -29451,6 +29901,45 @@
       {
         "group": "Playable / class / group barbarian",
         "total": 29,
+        "integrated": 1,
+        "codeLinked": 3,
+        "catalogued": 0,
+        "undiscovered": 25,
+        "wholeReviewed": 0,
+        "previouslyCredited": 0,
+        "anyEvidence": 4,
+        "newlyDiscovered": 4,
+        "bindings": 5
+      },
+      {
+        "group": "Playable / class / group bard",
+        "total": 31,
+        "integrated": 7,
+        "codeLinked": 2,
+        "catalogued": 0,
+        "undiscovered": 22,
+        "wholeReviewed": 0,
+        "previouslyCredited": 0,
+        "anyEvidence": 9,
+        "newlyDiscovered": 9,
+        "bindings": 11
+      },
+      {
+        "group": "Playable / class / group champion",
+        "total": 36,
+        "integrated": 2,
+        "codeLinked": 6,
+        "catalogued": 0,
+        "undiscovered": 28,
+        "wholeReviewed": 0,
+        "previouslyCredited": 0,
+        "anyEvidence": 8,
+        "newlyDiscovered": 8,
+        "bindings": 13
+      },
+      {
+        "group": "Playable / class / group cleric",
+        "total": 29,
         "integrated": 0,
         "codeLinked": 1,
         "catalogued": 0,
@@ -29459,72 +29948,33 @@
         "previouslyCredited": 0,
         "anyEvidence": 1,
         "newlyDiscovered": 1,
-        "bindings": 2
-      },
-      {
-        "group": "Playable / class / group bard",
-        "total": 31,
-        "integrated": 7,
-        "codeLinked": 0,
-        "catalogued": 2,
-        "undiscovered": 22,
-        "wholeReviewed": 0,
-        "previouslyCredited": 0,
-        "anyEvidence": 9,
-        "newlyDiscovered": 9,
-        "bindings": 9
-      },
-      {
-        "group": "Playable / class / group champion",
-        "total": 36,
-        "integrated": 2,
-        "codeLinked": 3,
-        "catalogued": 2,
-        "undiscovered": 29,
-        "wholeReviewed": 0,
-        "previouslyCredited": 0,
-        "anyEvidence": 7,
-        "newlyDiscovered": 7,
-        "bindings": 10
-      },
-      {
-        "group": "Playable / class / group cleric",
-        "total": 29,
-        "integrated": 0,
-        "codeLinked": 0,
-        "catalogued": 0,
-        "undiscovered": 29,
-        "wholeReviewed": 0,
-        "previouslyCredited": 0,
-        "anyEvidence": 0,
-        "newlyDiscovered": 0,
-        "bindings": 0
+        "bindings": 1
       },
       {
         "group": "Playable / class / group commander",
         "total": 17,
-        "integrated": 0,
+        "integrated": 2,
         "codeLinked": 1,
         "catalogued": 0,
-        "undiscovered": 16,
+        "undiscovered": 14,
         "wholeReviewed": 0,
         "previouslyCredited": 0,
-        "anyEvidence": 1,
-        "newlyDiscovered": 1,
-        "bindings": 2
+        "anyEvidence": 3,
+        "newlyDiscovered": 3,
+        "bindings": 7
       },
       {
         "group": "Playable / class / group druid",
         "total": 29,
         "integrated": 0,
-        "codeLinked": 0,
-        "catalogued": 2,
-        "undiscovered": 27,
+        "codeLinked": 6,
+        "catalogued": 0,
+        "undiscovered": 23,
         "wholeReviewed": 0,
         "previouslyCredited": 0,
-        "anyEvidence": 2,
-        "newlyDiscovered": 2,
-        "bindings": 4
+        "anyEvidence": 6,
+        "newlyDiscovered": 6,
+        "bindings": 10
       },
       {
         "group": "Playable / class / group exemplar",
@@ -29543,66 +29993,66 @@
         "group": "Playable / class / group fighter",
         "total": 40,
         "integrated": 0,
-        "codeLinked": 18,
+        "codeLinked": 19,
         "catalogued": 1,
-        "undiscovered": 21,
+        "undiscovered": 20,
         "wholeReviewed": 1,
         "previouslyCredited": 5,
-        "anyEvidence": 19,
-        "newlyDiscovered": 14,
-        "bindings": 37
+        "anyEvidence": 20,
+        "newlyDiscovered": 15,
+        "bindings": 38
       },
       {
         "group": "Playable / class / group guardian",
         "total": 23,
         "integrated": 0,
-        "codeLinked": 0,
-        "catalogued": 0,
-        "undiscovered": 23,
-        "wholeReviewed": 0,
-        "previouslyCredited": 0,
-        "anyEvidence": 0,
-        "newlyDiscovered": 0,
-        "bindings": 0
-      },
-      {
-        "group": "Playable / class / group gunslinger",
-        "total": 21,
-        "integrated": 0,
-        "codeLinked": 1,
+        "codeLinked": 3,
         "catalogued": 0,
         "undiscovered": 20,
         "wholeReviewed": 0,
         "previouslyCredited": 0,
-        "anyEvidence": 1,
-        "newlyDiscovered": 1,
-        "bindings": 1
+        "anyEvidence": 3,
+        "newlyDiscovered": 3,
+        "bindings": 3
+      },
+      {
+        "group": "Playable / class / group gunslinger",
+        "total": 21,
+        "integrated": 2,
+        "codeLinked": 2,
+        "catalogued": 0,
+        "undiscovered": 17,
+        "wholeReviewed": 0,
+        "previouslyCredited": 0,
+        "anyEvidence": 4,
+        "newlyDiscovered": 4,
+        "bindings": 7
       },
       {
         "group": "Playable / class / group inventor",
         "total": 19,
         "integrated": 0,
-        "codeLinked": 1,
+        "codeLinked": 2,
         "catalogued": 0,
-        "undiscovered": 18,
+        "undiscovered": 17,
         "wholeReviewed": 0,
         "previouslyCredited": 0,
-        "anyEvidence": 1,
-        "newlyDiscovered": 1,
-        "bindings": 2
+        "anyEvidence": 2,
+        "newlyDiscovered": 2,
+        "bindings": 3
       },
       {
         "group": "Playable / class / group investigator",
         "total": 22,
-        "integrated": 0,
-        "codeLinked": 0,
+        "integrated": 1,
+        "codeLinked": 2,
         "catalogued": 1,
-        "undiscovered": 21,
+        "undiscovered": 18,
         "wholeReviewed": 0,
         "previouslyCredited": 0,
-        "anyEvidence": 1,
-        "newlyDiscovered": 1,
-        "bindings": 1
+        "anyEvidence": 4,
+        "newlyDiscovered": 4,
+        "bindings": 6
       },
       {
         "group": "Playable / class / group kineticist",
@@ -29620,28 +30070,28 @@
       {
         "group": "Playable / class / group magus",
         "total": 25,
-        "integrated": 1,
-        "codeLinked": 0,
+        "integrated": 2,
+        "codeLinked": 1,
         "catalogued": 0,
-        "undiscovered": 24,
+        "undiscovered": 22,
         "wholeReviewed": 0,
         "previouslyCredited": 0,
-        "anyEvidence": 1,
-        "newlyDiscovered": 1,
-        "bindings": 1
+        "anyEvidence": 3,
+        "newlyDiscovered": 3,
+        "bindings": 3
       },
       {
         "group": "Playable / class / group monk",
         "total": 35,
-        "integrated": 1,
-        "codeLinked": 6,
+        "integrated": 2,
+        "codeLinked": 9,
         "catalogued": 0,
-        "undiscovered": 28,
+        "undiscovered": 24,
         "wholeReviewed": 0,
         "previouslyCredited": 6,
-        "anyEvidence": 7,
-        "newlyDiscovered": 1,
-        "bindings": 13
+        "anyEvidence": 11,
+        "newlyDiscovered": 5,
+        "bindings": 18
       },
       {
         "group": "Playable / class / group necromancer",
@@ -29685,54 +30135,54 @@
       {
         "group": "Playable / class / group ranger",
         "total": 32,
-        "integrated": 2,
+        "integrated": 3,
         "codeLinked": 3,
         "catalogued": 2,
-        "undiscovered": 25,
+        "undiscovered": 24,
         "wholeReviewed": 2,
         "previouslyCredited": 2,
-        "anyEvidence": 8,
-        "newlyDiscovered": 6,
-        "bindings": 10
+        "anyEvidence": 9,
+        "newlyDiscovered": 7,
+        "bindings": 13
       },
       {
         "group": "Playable / class / group rogue",
         "total": 33,
         "integrated": 0,
-        "codeLinked": 0,
+        "codeLinked": 2,
         "catalogued": 2,
-        "undiscovered": 31,
+        "undiscovered": 29,
         "wholeReviewed": 1,
         "previouslyCredited": 1,
-        "anyEvidence": 2,
-        "newlyDiscovered": 1,
-        "bindings": 2
+        "anyEvidence": 4,
+        "newlyDiscovered": 3,
+        "bindings": 4
       },
       {
         "group": "Playable / class / group runesmith",
         "total": 19,
         "integrated": 0,
-        "codeLinked": 0,
+        "codeLinked": 1,
         "catalogued": 0,
-        "undiscovered": 19,
+        "undiscovered": 18,
         "wholeReviewed": 0,
         "previouslyCredited": 0,
-        "anyEvidence": 0,
-        "newlyDiscovered": 0,
-        "bindings": 0
+        "anyEvidence": 1,
+        "newlyDiscovered": 1,
+        "bindings": 1
       },
       {
         "group": "Playable / class / group sorcerer",
         "total": 21,
-        "integrated": 0,
+        "integrated": 1,
         "codeLinked": 0,
         "catalogued": 0,
-        "undiscovered": 21,
+        "undiscovered": 20,
         "wholeReviewed": 0,
         "previouslyCredited": 0,
-        "anyEvidence": 0,
-        "newlyDiscovered": 0,
-        "bindings": 0
+        "anyEvidence": 1,
+        "newlyDiscovered": 1,
+        "bindings": 1
       },
       {
         "group": "Playable / class / group summoner",
@@ -29750,28 +30200,28 @@
       {
         "group": "Playable / class / group swashbuckler",
         "total": 31,
-        "integrated": 0,
-        "codeLinked": 0,
+        "integrated": 1,
+        "codeLinked": 1,
         "catalogued": 0,
-        "undiscovered": 31,
+        "undiscovered": 29,
         "wholeReviewed": 0,
         "previouslyCredited": 0,
-        "anyEvidence": 0,
-        "newlyDiscovered": 0,
-        "bindings": 0
+        "anyEvidence": 2,
+        "newlyDiscovered": 2,
+        "bindings": 2
       },
       {
         "group": "Playable / class / group thaumaturge",
         "total": 16,
-        "integrated": 0,
+        "integrated": 1,
         "codeLinked": 0,
         "catalogued": 0,
-        "undiscovered": 16,
+        "undiscovered": 15,
         "wholeReviewed": 0,
         "previouslyCredited": 0,
-        "anyEvidence": 0,
-        "newlyDiscovered": 0,
-        "bindings": 0
+        "anyEvidence": 1,
+        "newlyDiscovered": 1,
+        "bindings": 1
       },
       {
         "group": "Playable / class / group witch",
@@ -29789,80 +30239,80 @@
       {
         "group": "Playable / class / group wizard",
         "total": 17,
-        "integrated": 1,
+        "integrated": 2,
         "codeLinked": 0,
         "catalogued": 0,
-        "undiscovered": 16,
+        "undiscovered": 15,
         "wholeReviewed": 0,
         "previouslyCredited": 0,
-        "anyEvidence": 1,
-        "newlyDiscovered": 1,
-        "bindings": 1
+        "anyEvidence": 2,
+        "newlyDiscovered": 2,
+        "bindings": 3
       },
       {
         "group": "Playable / class / level 1",
         "total": 221,
-        "integrated": 6,
-        "codeLinked": 14,
-        "catalogued": 6,
-        "undiscovered": 195,
+        "integrated": 12,
+        "codeLinked": 20,
+        "catalogued": 5,
+        "undiscovered": 184,
         "wholeReviewed": 0,
         "previouslyCredited": 5,
-        "anyEvidence": 26,
-        "newlyDiscovered": 21,
-        "bindings": 39
+        "anyEvidence": 37,
+        "newlyDiscovered": 32,
+        "bindings": 56
       },
       {
         "group": "Playable / class / level 2",
         "total": 193,
-        "integrated": 6,
-        "codeLinked": 11,
-        "catalogued": 3,
-        "undiscovered": 173,
+        "integrated": 7,
+        "codeLinked": 22,
+        "catalogued": 0,
+        "undiscovered": 164,
         "wholeReviewed": 0,
         "previouslyCredited": 4,
-        "anyEvidence": 20,
-        "newlyDiscovered": 16,
-        "bindings": 32
+        "anyEvidence": 29,
+        "newlyDiscovered": 25,
+        "bindings": 45
       },
       {
         "group": "Playable / class / level 4",
         "total": 253,
-        "integrated": 6,
-        "codeLinked": 3,
-        "catalogued": 3,
-        "undiscovered": 241,
+        "integrated": 7,
+        "codeLinked": 13,
+        "catalogued": 2,
+        "undiscovered": 231,
         "wholeReviewed": 3,
         "previouslyCredited": 4,
-        "anyEvidence": 13,
-        "newlyDiscovered": 9,
-        "bindings": 16
+        "anyEvidence": 23,
+        "newlyDiscovered": 19,
+        "bindings": 29
       },
       {
         "group": "Playable / familiar",
         "total": 78,
-        "integrated": 0,
+        "integrated": 3,
         "codeLinked": 0,
         "catalogued": 0,
-        "undiscovered": 78,
+        "undiscovered": 75,
         "wholeReviewed": 0,
         "previouslyCredited": 0,
-        "anyEvidence": 0,
-        "newlyDiscovered": 0,
-        "bindings": 0
+        "anyEvidence": 3,
+        "newlyDiscovered": 3,
+        "bindings": 3
       },
       {
         "group": "Playable / familiar / level unlevelled",
         "total": 78,
-        "integrated": 0,
+        "integrated": 3,
         "codeLinked": 0,
         "catalogued": 0,
-        "undiscovered": 78,
+        "undiscovered": 75,
         "wholeReviewed": 0,
         "previouslyCredited": 0,
-        "anyEvidence": 0,
-        "newlyDiscovered": 0,
-        "bindings": 0
+        "anyEvidence": 3,
+        "newlyDiscovered": 3,
+        "bindings": 3
       },
       {
         "group": "Playable / focus",
@@ -77247,11 +77697,11 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "8d9e7e7fea04f0140a59d8e183bbe7ea04ce8c2dc82805e7084ec1b32156c4e2",
-        "direct": "fd21085193252b2598ec26451c72bb1a31ed9ed9d459738e5f8a2e0c2864f15b",
-        "shared": "1bc9e424d85aec3d5b40e83a6cfcf8b6d392e9f3a0342df740fdfa2a15eee456",
+        "direct": "dbf758cbe5d092fcbcb4e2e92dca97b3dbca336b26480006e4c9f094b45d9866",
+        "shared": "ed134dcaaab2fe4c19db9cb62caf739ac7c5d840a4467a7fb320e366383fe02a",
         "day": "2026-12-12",
         "outcome": "baseline-pass-needs-case",
         "checks": [
@@ -81883,11 +82333,11 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "b45af4106cb2b0367411c149b034301ec4be82cb3e6b32e13d69cc3f207683b9",
-        "direct": "81c5c5b1f84a379b9f3508d0b2e0c4994edbb0772cfd262c08308ca6462e2910",
-        "shared": "82f39f6ec5f3f6a6b489e1d2e11403e1791e8a4f252fb77602ba0aba13b5f4e5",
+        "direct": "589112a3f746c8c13417b8dfe2beddb7558a6c52d57075f16ac08c6c99b25f3e",
+        "shared": "ed134dcaaab2fe4c19db9cb62caf739ac7c5d840a4467a7fb320e366383fe02a",
         "day": "2026-12-12",
         "outcome": "scoped-pass-needs-case",
         "checks": [
@@ -101123,11 +101573,11 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "603dd3281fce223b087b8fba63d1f5374eadb4c1ff148a9068624ac8bcca1957",
-        "direct": "9d9ab122b3d7e6d7ebd2735cdc452fe0daac071976528805cd5dc3dce799c09f",
-        "shared": "1bc9e424d85aec3d5b40e83a6cfcf8b6d392e9f3a0342df740fdfa2a15eee456",
+        "direct": "2ab89da7f914e628fa8578e5d8d165ad4fa2d24a712e6d2e87e6240c779765db",
+        "shared": "ed134dcaaab2fe4c19db9cb62caf739ac7c5d840a4467a7fb320e366383fe02a",
         "day": "2026-12-12",
         "outcome": "baseline-pass-needs-case",
         "checks": [
@@ -117752,11 +118202,11 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "043f9fcf15dca30a13734a181517f1a258c311071fd83ecfb3187aa553222a31",
-        "direct": "9ad050e49fd07b6395f706383957c2612b80550eea6eb1eb20fb853aa3fdd56b",
-        "shared": "1bc9e424d85aec3d5b40e83a6cfcf8b6d392e9f3a0342df740fdfa2a15eee456",
+        "direct": "b5c7089436f029a974cf039e15b096dbee7e79355155cc704970299d70b66465",
+        "shared": "ed134dcaaab2fe4c19db9cb62caf739ac7c5d840a4467a7fb320e366383fe02a",
         "day": "2026-12-12",
         "outcome": "failed",
         "checks": [
@@ -192648,14 +193098,18 @@
     }
   ],
   "verification": {
-    "sharedFingerprint": "26f4cbc8155e0eba6522f032774b27c8f2354ad9a038260de48e0a48a114a2f9",
+    "sharedFingerprint": "ed134dcaaab2fe4c19db9cb62caf739ac7c5d840a4467a7fb320e366383fe02a",
     "counts": {
       "never": 840,
-      "stale": 3706
+      "stale": 3702,
+      "fresh": 4
     },
     "outcomes": {
       "never": 840,
-      "stale": 3706
+      "stale": 3702,
+      "baseline-pass-needs-case": 2,
+      "scoped-pass-needs-case": 1,
+      "failed": 1
     },
     "byScope": {
       "archive": {
@@ -192664,11 +193118,16 @@
       },
       "playable": {
         "never": 84,
-        "stale": 3464
+        "stale": 3460,
+        "baseline-pass-needs-case": 2,
+        "scoped-pass-needs-case": 1,
+        "failed": 1
       }
     },
-    "selected": 0,
-    "suites": [],
+    "selected": 4,
+    "suites": [
+      "tests/player-verification/cringe.test.ts"
+    ],
     "pendingDirect": 0
   }
 }
