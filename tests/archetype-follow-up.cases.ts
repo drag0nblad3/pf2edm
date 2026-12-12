@@ -1,3 +1,4 @@
+import {runLastwallArchetypeCases} from './archetype-lastwall.cases';
 import {runNecromancerArchetypeCases} from './archetype-necromancer.cases';
 import assert from 'node:assert/strict';
 import {runArchetypeFocusGrantCases} from './archetype-focus-grants.cases';
@@ -30,6 +31,7 @@ export function runArchetypeFollowUps(build:Build,archive:ReadonlyMap<string,unk
  runNecromancerArchetypeCases(build('Fighter',2,{}));
  runArchetypeFocusGrantCases(build('Fighter',2,{}),build('Fighter',4,{}));
  runArchetypeWeaponLoreCases(build);
+ runLastwallArchetypeCases();
 // Source-owned follow-up slot grants: two more archetypes use the same
 // progression, acquisition choices, and cast resource transaction.
 {

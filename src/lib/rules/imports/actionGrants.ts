@@ -66,7 +66,7 @@ export function collectActionGrants(actor:GrantOwner):ActionGrant[]{
      sourceRecords(f,catalog,{requireCompendiumId:true}).some(r=>r.id===scopedId)):
      actor.feats?.find(f=>binding.names.some(n=>canonical(n)===canonical(f.name)));
    const archetypeKey=archetypeActions[binding.id];
-   const archetype=archetypeKey?ownedArchetypeGrant(actor,archetypeKey):undefined;
+   const archetype=(archetypeKey?ownedArchetypeGrant(actor,archetypeKey):undefined)??(binding.id==='reaction:reactive-shield'?ownedArchetypeGrant(actor,'lastwall'):undefined);
    const flag=!scopedId&&'flag' in binding&&actor[binding.flag]===true;
    const inherited=expanded.find(g=>g.sourceId===classTargets[binding.id]);
    if(!feat&&!flag&&!inherited&&!archetype)continue;

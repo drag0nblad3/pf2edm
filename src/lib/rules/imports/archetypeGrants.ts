@@ -11,7 +11,16 @@ type Root={id:string;name:string;level:number};
 const loremaster={id:'feats:lyD6eXl4wc7Pq61q',name:'Loremaster Dedication',level:2};
 const fanDancer={id:'feats:KXPPwGmoKsMa6Ytg',name:'Fan Dancer Dedication',level:2};
 const pathfinderAgent={id:'feats:QnB5ArlO4wlRXQ2E',name:'Pathfinder Agent Dedication',level:2};
+const lastwall={id:'feats:bWYnjNa2RknMoibg',name:'Lastwall Sentry Dedication',level:2};
+const undeadSlayer={id:'feats:pPA2YF6Dal0PClWA',name:'Undead Slayer Dedication',level:2};
 const grants={
+ lastwall:{feat:lastwall},
+ nonlethalTakedown:{root:lastwall,feat:{id:'feats:k5C1WNuYQ4u7nSHt',name:'Nonlethal Takedown',level:4}},
+ familiarFoe:{root:lastwall,feat:{id:'feats:0UzxiSrTfVs0jvBa',name:'Familiar Foe',level:4}},
+ eyeOfOzem:{root:lastwall,feat:{id:'feats:FVDozRTuCQQzD97D',name:'Eye of Ozem',level:4}},
+ lastwallNecromantic:{root:lastwall,feat:{id:'feats:MnqDDUekqd40HTZc',name:'Necromantic Resistance',level:4}},
+ slayerNecromantic:{root:undeadSlayer,feat:{id:'feats:MkLujXEplJUt6Arv',name:'Necromantic Resistance (Undead Slayer)',level:4}},
+ aldoriParry:{root:{id:'feats:pI97a5xSg4LbBY1g',name:'Aldori Duelist Dedication',level:2},feat:{id:'feats:NZgjqVV2HYzLCvvA',name:'Aldori Parry',level:4}},
  tricksterbane:{root:{id:'feats:lxfVXvlOK8id3MqA',name:'Spirit Warrior Dedication',level:2},feat:{id:'feats:VT94b8incDrn91ga',name:'Tricksterbane Oath',level:4}},
  swordmaster:{feat:{id:'feats:SHpVHkPxtQggD9Cf',name:'Swordmaster Dedication',level:6}},
  carefulExplorer:{root:pathfinderAgent,feat:{id:'feats:qQh8wnslOagixxD1',name:'Careful Explorer',level:4}},
@@ -108,8 +117,11 @@ type CheckRules={ [K in keyof CheckEvidence]:readonly {
  type:NumericModifier['type'];value:number;
 }[] };
 const checkRules:CheckRules={
- 'effect-save':[{grant:'dragonDisciple',any:{effect:['sleep','paralysis'],inflicts:['paralyzed']},type:'circumstance',value:1}],
- 'recall-knowledge':[{grant:'tricksterbane',any:{target:['shapechanger']},type:'circumstance',value:2}],
+ 'effect-save':[{grant:'dragonDisciple',any:{effect:['sleep','paralysis'],inflicts:['paralyzed']},type:'circumstance',value:1},
+ {grant:'lastwallNecromantic',any:{effect:['necromancy']},type:'circumstance',value:1},
+ {grant:'slayerNecromantic',any:{effect:['necromancy']},type:'circumstance',value:1}],
+ 'recall-knowledge':[{grant:'tricksterbane',any:{target:['shapechanger']},type:'circumstance',value:2},
+ {grant:'familiarFoe',any:{target:['undead']},type:'circumstance',value:1}],
 };
 export function archetypeCheckModifiers<K extends keyof CheckEvidence>(owner:GrantOwner,selector:K,evidence:CheckEvidence[K]):NumericModifier[]{
  const result:NumericModifier[]=[];
@@ -147,4 +159,13 @@ export function ownsScoutDedication(owner:GrantOwner){
  * to the persisted base Speed and no granting a new movement mode. */
 export function scoutSpeedStatus(owner:GrantOwner,travel=false):number{
  return ownedArchetypeGrant(owner,'scoutSpeed')?(travel?20:10):0;
+}
+
+/** Explicit target taxonomy, not display name, controls the degree adjustment. */
+export function archetypeRecallDegreeAdjustments(owner:GrantOwner,traits:readonly string[]|undefined){
+ return traits?.some(t=>t.trim().toLowerCase()==='undead')&&ownedArchetypeGrant(owner,'familiarFoe')?
+  [{source:'feats:0UzxiSrTfVs0jvBa',from:'criticalFailure' as const,to:'failure' as const}]:[];
+}
+export function archetypeVoidResistance(owner:GrantOwner):number{
+ return ownedArchetypeGrant(owner,'lastwallNecromantic')||ownedArchetypeGrant(owner,'slayerNecromantic')?Math.floor(owner.level!/2):0;
 }

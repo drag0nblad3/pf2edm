@@ -37,6 +37,19 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
    const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
    if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'bullyingStaff'))return;
  }
+ const lastwallFollowups={
+  'feats:k5C1WNuYQ4u7nSHt':'nonlethalTakedown',
+  'feats:0UzxiSrTfVs0jvBa':'familiarFoe',
+  'feats:FVDozRTuCQQzD97D':'eyeOfOzem',
+  'feats:MnqDDUekqd40HTZc':'lastwallNecromantic',
+  'feats:MkLujXEplJUt6Arv':'slayerNecromantic',
+  'feats:NZgjqVV2HYzLCvvA':'aldoriParry',
+ } as const;
+ const followup=feat.sourceId&&lastwallFollowups[feat.sourceId as keyof typeof lastwallFollowups];
+ if(followup){
+   const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
+   if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},followup))return;
+ }
  if(feat.sourceId==='feats:zfTmb78yGZzNpgU3'){
    const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
    if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'dualThrower'))return;

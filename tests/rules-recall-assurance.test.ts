@@ -72,3 +72,18 @@ assert.equal(automaticRecallOptions(spent,target,clock).length,0);
 assert.equal(automaticRecallOptions(spent,target,{...clock,round:2}).length,1);
 assert.equal(automaticRecallOption({...automaticActor,skillRanks:{...automaticActor.skillRanks,society:2}},auto[0],clock),false);
 assert.equal(automaticRecallOptions({...automaticActor,feats:[automaticActor.feats[1]]},target,clock).length,0);
+
+// Familiar Foe's bonus and degree upgrade apply only to an actual undead target.
+{
+ const root=classifyImportedFeat('Lastwall Sentry Dedication','Archetype',2);
+ const feat=classifyImportedFeat('Familiar Foe','Archetype',4);
+ const pc={...actor,level:4,feats:[root,feat],huntedPreyId:undefined,rangerEdge:undefined};
+ const undead={...target,traits:['undead'],recallKnowledgeDC:150};
+ const ordinary={...pc,feats:[]};
+ const option=(a:Combatant,t:Combatant)=>getRecallSkillOptions(a,t).find(o=>o.id==='skill:arcana')!;
+ assert.equal(option(pc,undead).modifier,option(ordinary,undead).modifier+1);
+ assert.equal(option(pc,target).modifier,option(ordinary,target).modifier);
+ assert.equal(attempt(pc,undead,'skill:arcana',1).settledDegree,'failure');
+ assert.equal(attempt({...pc,feats:[feat]},undead,'skill:arcana',1).settledDegree,'criticalFailure');
+ assert.equal(attempt(pc,{...undead,traits:['humanoid']},'skill:arcana',1).settledDegree,'criticalFailure');
+}
