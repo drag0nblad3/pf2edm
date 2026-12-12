@@ -96,7 +96,7 @@ import {SCUTTLE_STEP,applyScuttleChange} from './publishedScuttle';
 import {skillFreeActionAvailable} from '../combat/skillActionContributions';
 import { registry, KIP_UP, kipUpSource, DEVOTED_GUARDIAN, devotedGuardianReady, RAISE_SHIELD, STAND, source, DUELING_PARRY, parrySource, TWIN_PARRY, twinParrySource, standSource } from './basicCombatRegistry';
 
-// Pilot owns combatant state, not legacy windows, geometry or persistence.
+// Combatant state only; geometry and persistence are separate.
 export type CombatantSnapshot = RuleSnapshot<Combatant[]>;
 const issue = (code: string, message: string): RuleIssue => ({ code, ruleId: RAISE_SHIELD, message, source });
 export const actorFor = (state: readonly Combatant[], id: string) => state.find(c => c.id === id);
