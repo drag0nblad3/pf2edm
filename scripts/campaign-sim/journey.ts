@@ -236,7 +236,8 @@ export function simulateRoute(state:CampaignState,session:SessionModule,native?:
       }else{
       if(payload.completedObjectiveFlags?.length)flags.push(...payload.completedObjectiveFlags);
       const loot=combatLoot(session.id,id,node.encounter,payload,party);lootFound.push(...loot.drops);lootCoinGp+=loot.coinGp;
-      if(node.encounter.objectives?.length)fixtures.push({nodeId:id,kind:'secondary-objectives-not-exercised'});
+      const done=result.completedObjectiveIds??[],missed=(node.encounter.objectives??[]).filter(o=>!done.includes(o.id));
+      if(missed.length)fixtures.push({nodeId:id,kind:'secondary-objectives-incomplete',detail:missed.map(o=>o.id).join(' ')});
       }
       }
      }else fixtures.push({nodeId:id,kind:'combat-victory'});
