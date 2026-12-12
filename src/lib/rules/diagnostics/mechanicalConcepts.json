@@ -803,7 +803,8 @@
       "src/lib/rules/integration/nativePrimitiveDamage.ts: signed target-scoped single-type damage before outcome scaling; existing typed bonus retained",
       "src/lib/rules/integration/encounterCheckpointState.ts: validate actual originating class choice and duration",
       "src/lib/rules/integration/magusHybridDefenses.ts: live raised shield circumstance modifier for explicitly magical saves",
-      "src/lib/rules/exploration/untrainedImprovisation.ts: shared Keen Recollection check-only proficiency for actual Recall Knowledge"
+      "src/lib/rules/exploration/untrainedImprovisation.ts: shared Keen Recollection check-only proficiency for actual Recall Knowledge",
+      "src/lib/rules/integration/kineticistJunctions.ts: Earth Gate paid impulse grants a source-bound circumstance AC modifier until next turn"
     ],
     "testCandidate": "tests/rules-effects.test.ts"
   },
