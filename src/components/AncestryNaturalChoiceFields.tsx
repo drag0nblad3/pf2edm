@@ -1,0 +1,46 @@
+import {ownedNaturalAttackChoices} from '../lib/ancestryAcquisition';
+import {allowedExemplars,draconicResistanceOptions,VERSATILE_ATTACKS,ELF_ATAVISM_OPTIONS} from '../lib/versatileHeritageChoices';
+import {hasNativeAncestryFeat} from '../lib/ancestryFeatEffects';
+import type {CharacterBuilderViewContext} from './CharacterBuilder';
+
+/** Ancestry and versatile heritage choices share the builder's persisted choice projection. */
+export function AncestryNaturalChoiceFields({context}:{context:CharacterBuilderViewContext}){
+ const {draft,setDraft,livePreview}=context;
+ return <>
+                {hasNativeAncestryFeat(livePreview.feats,'Elf Atavism')&&<label className="block text-xs text-[#B4BAC6]">Elf Atavism — GM-approved inherited heritage
+                  <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.versatileChoices?.elfAtavism??''} onChange={e=>setDraft(prev=>({...prev,versatileChoices:{...prev.versatileChoices,elfAtavism:e.target.value}}))}>
+                    <option value="">Choose elf heritage</option>{ELF_ATAVISM_OPTIONS.map(h=><option key={h}>{h}</option>)}<option value="manual">Other elf heritage (manual)</option>
+                  </select>
+                </label>}
+                {draft.heritageName==='Beastkin'&&<label className="block text-xs text-[#B4BAC6]">Inherent animal (GM-approved species)
+                  <input className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" maxLength={80} value={draft.versatileChoices?.inherentAnimal??''} onChange={e=>setDraft(prev=>({...prev,versatileChoices:{...prev.versatileChoices,inherentAnimal:e.target.value}}))} placeholder="e.g. wolf, eagle, spider"/>
+                </label>}
+                {draft.heritageName==='Dragonblood'&&<div className="space-y-2">
+                  <label className="block text-xs text-[#B4BAC6]">Draconic exemplar
+                    <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.versatileChoices?.exemplar??''} onChange={e=>setDraft(prev=>({...prev,versatileChoices:{...prev.versatileChoices,exemplar:e.target.value||undefined,resistance:undefined}}))}>
+                      <option value="">No exemplar selected</option>{allowedExemplars(livePreview.feats).map(x=><option key={x.dragon} value={x.dragon}>{x.dragon} — {x.damageType}, {x.tradition}</option>)}
+                    </select>
+                  </label>
+                  {hasNativeAncestryFeat(livePreview.feats,'Draconic Resistance')&&<label className="block text-xs text-[#B4BAC6]">Resistance damage type
+                    <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.versatileChoices?.resistance??(draconicResistanceOptions(draft.versatileChoices?.exemplar).length===1?draconicResistanceOptions(draft.versatileChoices?.exemplar)[0]:'')} onChange={e=>setDraft(prev=>({...prev,versatileChoices:{...prev.versatileChoices,resistance:e.target.value}}))}>
+                      <option value="">Choose resistance</option>{draconicResistanceOptions(draft.versatileChoices?.exemplar).map(x=><option key={x}>{x}</option>)}
+                    </select>
+                  </label>}
+                </div>}
+                {([['Draconic Aspect','draconicAspect'],['Bestial Manifestation','bestialManifestation']] as const).filter(([n])=>hasNativeAncestryFeat(livePreview.feats,n)).map(([name,key])=><label key={name} className="block text-xs text-[#B4BAC6]">{name} — natural attack
+                  <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.versatileChoices?.[key]??''} onChange={e=>setDraft(prev=>({...prev,versatileChoices:{...prev.versatileChoices,[key]:e.target.value}}))}>
+                    <option value="">Choose attack</option>{VERSATILE_ATTACKS[name].map(a=><option key={a.name} value={a.name}>{a.name} — 1d{a.die} {a.type}</option>)}
+                  </select>
+                </label>)}
+                {ownedNaturalAttackChoices(livePreview.feats,draft.level).map(row=><label key={row.key} className="block text-xs text-[#B4BAC6]">{row.feat} — natural attack
+                  <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.versatileChoices?.[row.key]??''} onChange={e=>setDraft(prev=>({...prev,versatileChoices:{...prev.versatileChoices,[row.key]:e.target.value}}))}>
+                    <option value="">Choose attack</option>{row.options.map(o=><option key={o.name} value={o.name}>{o.name} — 1d{o.die} {o.type}</option>)}
+                  </select>
+                </label>)}
+                {draft.heritageName==='Born of Item'&&hasNativeAncestryFeat(livePreview.feats,'Morphic Strike')&&<label className="block text-xs text-[#B4BAC6]">Morphic Strike — damage type
+                  <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.versatileChoices?.morphicDamage??''} onChange={e=>setDraft(prev=>({...prev,versatileChoices:{...prev.versatileChoices,morphicDamage:e.target.value}}))}>
+                    <option value="">Choose damage type</option><option value="bludgeoning">Bludgeoning</option><option value="slashing">Slashing</option>
+                  </select>
+                </label>}
+ </>;
+}
