@@ -1,3 +1,4 @@
+import {applyRecallResult} from './recallKnowledge';
 import type { Combatant, CombatEncounterData, CharacterSheet, ConditionInstance, ConditionName, EnemyStatblock, GridTile } from '../../../types/pf2e';
 import {standaloneThrownRecord} from '../integration/standaloneThrownProfiles';
 import {DOCKHAND_BOTTLE_ID} from '../integration/dockhandBottle';
@@ -48,6 +49,7 @@ export function spawnEncounterEnemies(
       size,spaceSquares:enemy.spaceSquares,
       id: `comb-en-${enemy.id}-${idx}`,
       sourceEnemyId: rawEnemy.id,
+      ...(rawEnemy.compendiumId?{recallCreatureId:rawEnemy.compendiumId}:{}),
       monsterHunterCreatureKey:JSON.stringify(rawEnemy.campaignCreatureId?.trim()?['campaign',rawEnemy.campaignCreatureId.trim()]:['encounter',encounter.id,rawEnemy.id,idx]),
       monsterSaveRoot: monsterSaveRoots.get(`comb-en-${enemy.id}-${idx}`),
       name: enemy.name,
@@ -186,7 +188,7 @@ export function applyPostSpawnExploration(
         'weaknesses',
         bestOpt,false,random&&d20?{roll:d20,next:()=>random.next(),factId:(index)=>JSON.stringify(['encounter-recall',encounter.id,pcComb.id,targetComb.id,index])}:undefined
       );
-      combatants = updateCombatantsWithEnemyIntel(combatants, targetComb.id, rkResult.applyToIntel);
+      combatants = applyRecallResult(combatants,pcComb.id,targetComb,rkResult);
       explorationLogs.push({
         actorName: pc.name,
         summary: `Exploration · Investigate (Free Recall Knowledge · ${bestOpt.label})`,

@@ -36,6 +36,8 @@ export interface Combatant {
   beastkinForm?:'hybrid'|'humanoid';
   versatileChoices?: import('../../lib/versatileHeritageChoices').VersatileChoices;
   heritageDiehard?: import('../../lib/rules/integration/ancestryAuthority').HeritageDiehardAcquisition;
+  recallCreatureId?:string;
+  priorCreatureReports?:string[];
   sourceEnemyId?: string;
   /** Stable encounter instance or explicitly authored campaign creature identity. */
   monsterHunterCreatureKey?: string;
