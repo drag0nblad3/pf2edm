@@ -33,6 +33,9 @@ function historyBonus(actor:(Pick<Combatant,'level'|'feats'|'skillRanks'>&Partia
  if(!actor||!rule||actor.level<rule.minimumLevel||!actor.feats?.some(f=>f.level>=rule.minimumLevel&&f.level<=actor.level&&
   (f.sourceLink?f.sourceLink.revision===links.revision&&f.sourceLink.documentId===rule.sourceId&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===rule.sourceId):(f.publishedFeatSourceId??f.id)===rule.sourceId)))return history.dcBonus;
  const rank=effectiveCombatSkillRank(actor,rule.skill)??0;
+ // Warfare Lore can satisfy the acquisition prerequisite; master and
+ // legendary scaling still require the stated Deception rank.
+ if(history.condition==='Diversion Alert'&&rule.sourceId==='feats:6Z4e3B9vePYpibcy'&&deceptiveTacticsFeatRank(actor as Combatant,'create-a-diversion',rank)>=4&&rank<4)return 2;
  return [...rule.rankValues].sort((a,b)=>b.rank-a.rank).find(row=>rank>=row.rank)?.bonus??history.dcBonus;
 }
 /** Both native opposed checks and existing composed activities use the same
