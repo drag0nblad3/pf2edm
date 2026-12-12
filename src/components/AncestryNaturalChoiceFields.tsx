@@ -32,6 +32,11 @@ export function AncestryNaturalChoiceFields({context}:{context:CharacterBuilderV
                     <option value="">Choose attack</option>{VERSATILE_ATTACKS[name].map(a=><option key={a.name} value={a.name}>{a.name} — 1d{a.die} {a.type}</option>)}
                   </select>
                 </label>)}
+                {draft.heritageName==='Nephilim'&&hasNativeAncestryFeat(livePreview.feats,'Sublime Mobility')&&<label className="block text-xs text-[#B4BAC6]">Sublime Mobility — movement mode
+                  <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.versatileChoices?.sublimeMobility??''} onChange={e=>{const value=e.target.value;setDraft(prev=>({...prev,versatileChoices:{...prev.versatileChoices,sublimeMobility:value==='climb'||value==='swim'?value:undefined}}));}}>
+                    <option value="">Choose speed</option><option value="climb">Climb 10 ft</option><option value="swim">Swim 10 ft</option>
+                  </select>
+                </label>}
                 {ownedNaturalAttackChoices(livePreview.feats,draft.level).map(row=><label key={row.key} className="block text-xs text-[#B4BAC6]">{row.feat} — natural attack
                   <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.versatileChoices?.[row.key]??''} onChange={e=>setDraft(prev=>({...prev,versatileChoices:{...prev.versatileChoices,[row.key]:e.target.value}}))}>
                     <option value="">Choose attack</option>{row.options.map(o=><option key={o.name} value={o.name}>{o.name} — 1d{o.die} {o.type}</option>)}
