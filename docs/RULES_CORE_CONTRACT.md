@@ -101,7 +101,7 @@ The optional third ActionResolver constructor argument identifies the ruleset ve
 
 ### Actual cross-agent interface fixture
 
-The separate workflow `.github/workflows/rules-core-integration.yml` overlays **only in a temporary CI checkout** the following exact source commits. It neither merges nor vendors other workstreams in A's branch.
+The `rules-core-integration` step group in `.github/workflows/ci.yml` overlays **only in a temporary CI checkout** the following exact source commits. It neither merges nor vendors other workstreams in A's branch.
 
 | Agent | Pinned commit | Interface exercised |
 | --- | --- | --- |
