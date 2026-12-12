@@ -179,7 +179,9 @@ console.log('Fixed skill specialties, duplicate training and Appraiser’s Eye a
 
 import {fixedAncestryBonusGrants} from '../src/lib/ancestryAcquisition';
 for(const row of fixedAncestryBonusGrants){
- const feat={...classifyImportedFeat(row.feat,'Ancestry',1),slot:'Ancestry Feat 1'};
+ const level=row.minimumLevel??1;
+ const feat={...classifyImportedFeat(row.feat,'Ancestry',level),slot:'Ancestry Feat '+level};
+ if(level>1)assert.equal(ancestryFeatBonusGrants([{...feat,level:1}]).length,0,row.feat+' no premature grant');
  assert.equal(feat.publishedFeatSourceId,row.sourceId,row.feat+' pinned identity');
  assert.deepEqual(ancestryFeatBonusGrants([feat,feat]),[{name:row.grant,category:row.category,sourceFeat:row.feat,...(row.extra?{extra:row.extra}:{})}]);
  assert.equal(ancestryTrainingPlan([],[],[feat]).locked.size,0,row.feat+' no invented training');
