@@ -311,3 +311,15 @@ for(const [ancestry,feat,id,die,trait] of [
  assert.equal(sheet.weapons.find(w=>w.id===id)?.damageDie,die);
 }
 
+
+const tinkeringRoot={...classifyImportedFeat('Tinkering Fingers','Ancestry',1),slot:'Ancestry Feat 1'};
+assert.equal(ancestryTrainingPlan([],[],[tinkeringRoot]).locked.has('crafting'),true);
+assert.equal(ancestryTrainingPlan(['crafting'],[],[tinkeringRoot]).replacements,1);
+const pelagicRoot={...classifyImportedFeat('Pelagic Aptitude','Ancestry',1),slot:'Ancestry Feat 1'};
+assert.equal(ancestryTrainingPlan([],[],[pelagicRoot]).locked.has('survival'),true);
+assert.equal(ancestryTrainingPlan(['survival'],[],[pelagicRoot]).replacements,0);
+const dogfangRoot={...classifyImportedFeat('Dogfang Bite','Ancestry',5),slot:'Ancestry Feat 5'};
+const nativeBeak=heritageNaturalWeapons('Tengu','Other',5,mods,2,0).find(w=>w.name==='Beak')!;
+const sharpBeak=projectAncestryNaturalUpgrade(nativeBeak,'Tengu',[dogfangRoot],5);
+assert.deepEqual(sharpBeak,{...nativeBeak,traits:[...nativeBeak.traits,'versatile s']});
+assert.deepEqual(projectAncestryNaturalUpgrade(nativeBeak,'Tengu',[dogfangRoot],4),nativeBeak);

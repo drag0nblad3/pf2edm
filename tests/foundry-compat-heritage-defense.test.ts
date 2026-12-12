@@ -238,3 +238,11 @@ for(const [ancestry,heritage,feat,level,traits,condition,bonus] of [
  assert.equal(resolveRolledEffectSave({...actor,feats:[]},'will',10,15,traits,[],undefined,context).total,5,feat+' unowned');
  assert.equal(resolveRolledEffectSave(actor,'will',10,15,['fire']).total,5,feat+' unrelated');
 }
+
+import {heritageRecoveryCheckDC} from '../src/lib/ancestryHeritageRules';
+const orcRecovery={...pc('Orc','Other'),level:5,feats:[acquired('Scar-Thick Skin',5),acquired('Defy Death',5)]};
+assert.equal(heritagePersistentRecoveryDC(orcRecovery,'bleed'),10);
+assert.equal(heritagePersistentRecoveryDC(orcRecovery,'fire'),15);
+assert.equal(heritageRecoveryCheckDC(orcRecovery,2,false),11);
+assert.equal(heritageRecoveryCheckDC(orcRecovery,2,true),10);
+assert.equal(heritageRecoveryCheckDC({...orcRecovery,level:4},2,true),11);
