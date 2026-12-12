@@ -1,3 +1,4 @@
+import {archetypeApparitionOptions,projectArchetypeApparitionSpells} from './archetypeAnimist';
 import {standardPsiChoices} from './archetypePsychic';
 import type {AttributeKey,SpellEntry,CharacterSheet,ImportedFeat,ProficiencyRank,SkillKey,SpellcasterProfile} from '../../../types/pf2e';
 import {findDedication,CLERIC_DEDICATION_DEITIES,type DedicationOption,type SpellTradition} from '../../../data/archetypes/dedications';
@@ -13,6 +14,7 @@ const roots:Readonly<Record<string,string>>={
  'Magus Dedication':'feats:TxKWgxor49xntDlU','Sorcerer Dedication':'feats:5UQagWB13Z8xR5Z6',
  'Wizard Dedication':'feats:oQ6EZRFXbHWCx08C',
  'Cleric Dedication':'feats:smCDaPlpRDA47xjK','Oracle Dedication':'feats:OUNj8nXTHwGcEdlh',
+ 'Animist Dedication':'feats:5hFFM5TmhKYSQwtG',
  'Witch Dedication':'feats:y0vdu6DGhKKElmE6','Psychic Dedication':'feats:OW3W2vMARiojda7e',
 };
 export function reviewedCastingDedication(feat:CompendiumFeat){
@@ -31,6 +33,7 @@ function choices(pc:CharacterSheet,feat:CompendiumFeat,settling=false):Choice[]{
  const options:readonly (DedicationOption|undefined)[]=def.option?.choices??[undefined];
  const result:Choice[]=[];
  for(const option of options){
+  if(feat.n==='Animist Dedication'&&!archetypeApparitionOptions().some(a=>a.name===option?.name))continue;
   if(feat.n==='Oracle Dedication'&&(!option||!Object.hasOwn(ORACLE_MYSTERIES,option.name)))continue;
   const deity=feat.n==='Cleric Dedication'?CLERIC_DEDICATION_DEITIES.find(d=>d.name===option?.name):undefined;
   if(feat.n==='Cleric Dedication'&&!deity)continue;
@@ -84,9 +87,9 @@ export function acquireCastingDedication(pc:CharacterSheet,feat:CompendiumFeat,r
  if(!applied||applied.blocked||!casting||applied.skillPicks.length!==picked.skills.length||applied.skillPicks.some(p=>p.defaulted)||casting.tradition!==picked.tradition)return;
  const rank=Math.max(2,...pc.spellcasters.map(s=>s.proficiencyRank??0)) as ProficiencyRank;
  const stat=(s:SpellcasterProfile):SpellcasterProfile=>({...s,proficiencyRank:rank,attackBonus:pc.attributes[s.ability]+pc.level+rank,spellDC:10+pc.attributes[s.ability]+pc.level+rank});
- const caster=stat({name:def.name+' ('+casting.tradition[0].toUpperCase()+casting.tradition.slice(1)+')',castingSource:'archetype',archetypeDedicationSourceId:feat.sourceId,...(picked.psi?{}:{archetypeCantripAcquisition:true as const}),
+ const caster=stat({name:def.name+' ('+casting.tradition[0].toUpperCase()+casting.tradition.slice(1)+')',castingSource:'archetype',archetypeDedicationSourceId:feat.sourceId,...(picked.psi||feat.n==='Animist Dedication'?{}:{archetypeCantripAcquisition:true as const}),
   tradition:casting.tradition,castingType:casting.castingType,ability:casting.ability,proficiencyRank:rank,attackBonus:0,spellDC:0,slotsMax:{},slotsUsed:{},spells:picked.psi?[picked.psi]:[],
-  ...(casting.castingType==='prepared'?{preparationAccess:'known' as const,preparedCantrips:[]}: {})});
+  ...(casting.castingType==='prepared'?{preparationAccess:feat.n==='Animist Dedication'?'tradition' as const:'known' as const,preparedCantrips:[]}: {})});
  const skills={...pc.skills};
  for(const key of Object.keys(skills) as SkillKey[]){
   const prior=skills[key],next=resolved.skillRanks[key];
@@ -94,7 +97,7 @@ export function acquireCastingDedication(pc:CharacterSheet,feat:CompendiumFeat,r
  }
  const companions=feat.n==='Witch Dedication'?[...(pc.companions??[]),{...createFamiliar(pc.level,pc.ac,'Familiar'),id:pc.id+':'+feat.sourceId+':familiar'}]:pc.companions;
  const deity=picked.sanctification?CLERIC_DEDICATION_DEITIES.find(d=>d.name===picked.option?.name):undefined;
- return {...pc,skills,languages:[...new Set([...pc.languages,...resolved.languages])],spellcasters:[...pc.spellcasters.map(stat),caster],
+ return {...pc,skills,languages:[...new Set([...pc.languages,...resolved.languages])],spellcasters:[...pc.spellcasters.map(stat),projectArchetypeApparitionSpells(pc,caster)],
   ...(companions?{companions}:{}),
   ...(picked.sanctification&&picked.sanctification!=='None'?{sanctification:picked.sanctification}:{}),
   ...(deity?{specials:[...pc.specials,'Deity: '+deity.name]}:{})};
