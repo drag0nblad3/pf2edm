@@ -90285,6 +90285,19 @@
                 ]
               }
             }
+          },
+          {
+            "primitive": "movement.base-speed",
+            "input": {
+              "recipient": "origin",
+              "mode": "fly",
+              "feet": 15,
+              "duration": {
+                "boundary": "end",
+                "owner": "origin",
+                "turn": "next"
+              }
+            }
           }
         ],
         "2": [
@@ -90337,6 +90350,19 @@
                     }
                   }
                 ]
+              }
+            }
+          },
+          {
+            "primitive": "movement.base-speed",
+            "input": {
+              "recipient": "origin",
+              "mode": "fly",
+              "feet": 15,
+              "duration": {
+                "boundary": "end",
+                "owner": "origin",
+                "turn": "next"
               }
             }
           }
@@ -90393,6 +90419,19 @@
                 ]
               }
             }
+          },
+          {
+            "primitive": "movement.base-speed",
+            "input": {
+              "recipient": "origin",
+              "mode": "fly",
+              "feet": 15,
+              "duration": {
+                "boundary": "end",
+                "owner": "origin",
+                "turn": "next"
+              }
+            }
           }
         ],
         "4": [
@@ -90445,6 +90484,19 @@
                     }
                   }
                 ]
+              }
+            }
+          },
+          {
+            "primitive": "movement.base-speed",
+            "input": {
+              "recipient": "origin",
+              "mode": "fly",
+              "feet": 15,
+              "duration": {
+                "boundary": "end",
+                "owner": "origin",
+                "turn": "next"
               }
             }
           }
@@ -90501,6 +90553,19 @@
                 ]
               }
             }
+          },
+          {
+            "primitive": "movement.base-speed",
+            "input": {
+              "recipient": "origin",
+              "mode": "fly",
+              "feet": 15,
+              "duration": {
+                "boundary": "end",
+                "owner": "origin",
+                "turn": "next"
+              }
+            }
           }
         ],
         "6": [
@@ -90553,6 +90618,19 @@
                     }
                   }
                 ]
+              }
+            }
+          },
+          {
+            "primitive": "movement.base-speed",
+            "input": {
+              "recipient": "origin",
+              "mode": "fly",
+              "feet": 15,
+              "duration": {
+                "boundary": "end",
+                "owner": "origin",
+                "turn": "next"
               }
             }
           }
@@ -90609,6 +90687,19 @@
                 ]
               }
             }
+          },
+          {
+            "primitive": "movement.base-speed",
+            "input": {
+              "recipient": "origin",
+              "mode": "fly",
+              "feet": 15,
+              "duration": {
+                "boundary": "end",
+                "owner": "origin",
+                "turn": "next"
+              }
+            }
           }
         ],
         "8": [
@@ -90661,6 +90752,19 @@
                     }
                   }
                 ]
+              }
+            }
+          },
+          {
+            "primitive": "movement.base-speed",
+            "input": {
+              "recipient": "origin",
+              "mode": "fly",
+              "feet": 15,
+              "duration": {
+                "boundary": "end",
+                "owner": "origin",
+                "turn": "next"
               }
             }
           }
@@ -90717,6 +90821,19 @@
                 ]
               }
             }
+          },
+          {
+            "primitive": "movement.base-speed",
+            "input": {
+              "recipient": "origin",
+              "mode": "fly",
+              "feet": 15,
+              "duration": {
+                "boundary": "end",
+                "owner": "origin",
+                "turn": "next"
+              }
+            }
           }
         ],
         "10": [
@@ -90771,12 +90888,22 @@
                 ]
               }
             }
+          },
+          {
+            "primitive": "movement.base-speed",
+            "input": {
+              "recipient": "origin",
+              "mode": "fly",
+              "feet": 15,
+              "duration": {
+                "boundary": "end",
+                "owner": "origin",
+                "turn": "next"
+              }
+            }
           }
         ]
-      },
-      "manualFollowups": [
-        "The caster's 15-foot fly Speed until the end of their next turn, regardless of attack outcome, is not automated."
-      ]
+      }
     },
     {
       "sourceId": "spells:NWIDE4XKtL3Nb4pO",
