@@ -8,10 +8,10 @@ The sections overlap and must not be summed. A registration or implementation is
 
 | Evidence | Count |
 | --- | ---: |
-| Canonical mechanical concepts | 224 |
+| Canonical mechanical concepts | 225 |
 | defined | 66 |
 | implemented | 78 |
-| integrated | 80 |
+| integrated | 81 |
 | exclusive | 0 |
 | verified | 0 |
 | Native spell operation IDs | 19 |
@@ -19,8 +19,8 @@ The sections overlap and must not be summed. A registration or implementation is
 | Native primitive factory modules | 22 |
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
-| Basic combat factory registration names | 49 |
-| Rules modules indexed for reuse review | 723 |
+| Basic combat factory registration names | 50 |
+| Rules modules indexed for reuse review | 741 |
 
 ## Native spell operation bindings
 
@@ -83,6 +83,7 @@ Sources: [src/lib/rules/core/primitiveCompositionCompiler.mjs](../src/lib/rules/
 
 Source-located modules; review callers and authority before promoting integration status.
 
+- [src/lib/rules/integration/initialCombatantSnapshot.ts](../src/lib/rules/integration/initialCombatantSnapshot.ts)
 - [src/lib/rules/integration/nativePrimitiveArmedCheckBonus.ts](../src/lib/rules/integration/nativePrimitiveArmedCheckBonus.ts)
 - [src/lib/rules/integration/nativePrimitiveCondition.ts](../src/lib/rules/integration/nativePrimitiveCondition.ts)
 - [src/lib/rules/integration/nativePrimitiveDamage.ts](../src/lib/rules/integration/nativePrimitiveDamage.ts)
@@ -167,6 +168,7 @@ Basic combat factory registrations from [src/lib/rules/integration/basicCombatRe
 - `createRunUpJumpHandler`
 - `createRunningReloadHandler`
 - `createScamperHandler`
+- `createScoutsChargeHandler`
 - `createSkillDefenseHandler`
 - `createStanceEnterHandler`
 - `createStrikeFollowupHandler`
@@ -363,6 +365,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `modifier.typed-stacking` | implemented | [src/lib/rules/resolution/modifiers.ts](../src/lib/rules/resolution/modifiers.ts) · `stackModifiers` | [tests/rules-numerics.test.ts](../tests/rules-numerics.test.ts) |
 | `movement.burrow` | defined | — | — |
 | `movement.climb` | integrated | [src/lib/campaigns/infiltrationSkillChecks.ts](../src/lib/campaigns/infiltrationSkillChecks.ts) · `rollChaseApproach` | [tests/campaign-rope-climb.cases.ts](../tests/campaign-rope-climb.cases.ts) |
+| `movement.completion-reaction` | integrated | [src/lib/rules/integration/movementWindows.ts](../src/lib/rules/integration/movementWindows.ts) · `createMovementWindowHandler` | [tests/rules-movement-windows.test.ts](../tests/rules-movement-windows.test.ts) |
 | `movement.consecutive-strides` | integrated | [src/lib/rules/integration/consecutiveStrideActivity.ts](../src/lib/rules/integration/consecutiveStrideActivity.ts) · `createConsecutiveStrideHandler` | [tests/rules-native-mutagen-drakeheart-staged.cases.ts](../tests/rules-native-mutagen-drakeheart-staged.cases.ts) |
 | `movement.diagonal-distance` | implemented | [src/lib/rules/combat/gridGeometry.ts](../src/lib/rules/combat/gridGeometry.ts) · `getPf2eDistanceFt` | [tests/rules-jumping.test.ts](../tests/rules-jumping.test.ts) |
 | `movement.difficult-terrain` | defined | — | — |
@@ -638,6 +641,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/ancestryEquipmentModes.ts](../src/lib/rules/integration/ancestryEquipmentModes.ts)
 - [src/lib/rules/integration/animistAttunementAuthority.ts](../src/lib/rules/integration/animistAttunementAuthority.ts)
 - [src/lib/rules/integration/animistCircle.ts](../src/lib/rules/integration/animistCircle.ts)
+- [src/lib/rules/integration/archetypeThrallAuthority.ts](../src/lib/rules/integration/archetypeThrallAuthority.ts)
 - [src/lib/rules/integration/astralBlink.ts](../src/lib/rules/integration/astralBlink.ts)
 - [src/lib/rules/integration/astralPounce.ts](../src/lib/rules/integration/astralPounce.ts)
 - [src/lib/rules/integration/atomicEffectAction.ts](../src/lib/rules/integration/atomicEffectAction.ts)
@@ -949,6 +953,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/publishedReloadStock.ts](../src/lib/rules/integration/publishedReloadStock.ts)
 - [src/lib/rules/integration/publishedRestraintObject.ts](../src/lib/rules/integration/publishedRestraintObject.ts)
 - [src/lib/rules/integration/publishedScamper.ts](../src/lib/rules/integration/publishedScamper.ts)
+- [src/lib/rules/integration/publishedScuttle.ts](../src/lib/rules/integration/publishedScuttle.ts)
 - [src/lib/rules/integration/publishedSenseSource.ts](../src/lib/rules/integration/publishedSenseSource.ts)
 - [src/lib/rules/integration/publishedSimpleHazardCompilation.ts](../src/lib/rules/integration/publishedSimpleHazardCompilation.ts)
 - [src/lib/rules/integration/publishedSlopeHazardComposition.ts](../src/lib/rules/integration/publishedSlopeHazardComposition.ts)
@@ -1024,6 +1029,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/runningReload.ts](../src/lib/rules/integration/runningReload.ts)
 - [src/lib/rules/integration/saveOutcomeBatch.ts](../src/lib/rules/integration/saveOutcomeBatch.ts)
 - [src/lib/rules/integration/saveOutcomeSettlement.ts](../src/lib/rules/integration/saveOutcomeSettlement.ts)
+- [src/lib/rules/integration/scoutsCharge.ts](../src/lib/rules/integration/scoutsCharge.ts)
 - [src/lib/rules/integration/sedacthy.ts](../src/lib/rules/integration/sedacthy.ts)
 - [src/lib/rules/integration/selfConditionSpell.ts](../src/lib/rules/integration/selfConditionSpell.ts)
 - [src/lib/rules/integration/sequentialActivity.ts](../src/lib/rules/integration/sequentialActivity.ts)
@@ -1054,7 +1060,9 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/spellTargetSelection.ts](../src/lib/rules/integration/spellTargetSelection.ts)
 - [src/lib/rules/integration/spellTargeting.ts](../src/lib/rules/integration/spellTargeting.ts)
 - [src/lib/rules/integration/spellbookGreenlight.ts](../src/lib/rules/integration/spellbookGreenlight.ts)
+- [src/lib/rules/integration/staffAcrobat.ts](../src/lib/rules/integration/staffAcrobat.ts)
 - [src/lib/rules/integration/stagedEquipmentModifiers.ts](../src/lib/rules/integration/stagedEquipmentModifiers.ts)
+- [src/lib/rules/integration/staggeringFire.ts](../src/lib/rules/integration/staggeringFire.ts)
 - [src/lib/rules/integration/standaloneThrownProfiles.ts](../src/lib/rules/integration/standaloneThrownProfiles.ts)
 - [src/lib/rules/integration/strikeAffliction.ts](../src/lib/rules/integration/strikeAffliction.ts)
 - [src/lib/rules/integration/strikeChanges.ts](../src/lib/rules/integration/strikeChanges.ts)
@@ -1065,6 +1073,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/strikeDamageSource.ts](../src/lib/rules/integration/strikeDamageSource.ts)
 - [src/lib/rules/integration/strikeDamageWindows.ts](../src/lib/rules/integration/strikeDamageWindows.ts)
 - [src/lib/rules/integration/strikeDefensiveReactions.ts](../src/lib/rules/integration/strikeDefensiveReactions.ts)
+- [src/lib/rules/integration/strikeFeatEligibility.ts](../src/lib/rules/integration/strikeFeatEligibility.ts)
 - [src/lib/rules/integration/strikeFollowup.ts](../src/lib/rules/integration/strikeFollowup.ts)
 - [src/lib/rules/integration/strikeFollowupDefinitions.ts](../src/lib/rules/integration/strikeFollowupDefinitions.ts)
 - [src/lib/rules/integration/strikeGreenlight.ts](../src/lib/rules/integration/strikeGreenlight.ts)
@@ -1102,6 +1111,8 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/witchHexEffects.ts](../src/lib/rules/integration/witchHexEffects.ts)
 - [src/lib/rules/integration/witchPatronEffects.ts](../src/lib/rules/integration/witchPatronEffects.ts)
 - [src/lib/rules/integration/witchPatrons.ts](../src/lib/rules/integration/witchPatrons.ts)
+- [src/lib/rules/integration/wrestlerElbowBreaker.ts](../src/lib/rules/integration/wrestlerElbowBreaker.ts)
+- [src/lib/rules/integration/wrestlerSuplex.ts](../src/lib/rules/integration/wrestlerSuplex.ts)
 
 ### progression
 
@@ -1133,7 +1144,15 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 ### spellcasting
 
 - [src/lib/rules/spellcasting/animistAttunement.ts](../src/lib/rules/spellcasting/animistAttunement.ts)
+- [src/lib/rules/spellcasting/archetypeAnimist.ts](../src/lib/rules/spellcasting/archetypeAnimist.ts)
+- [src/lib/rules/spellcasting/archetypeApparitionAuthority.ts](../src/lib/rules/spellcasting/archetypeApparitionAuthority.ts)
+- [src/lib/rules/spellcasting/archetypeChosenFocus.ts](../src/lib/rules/spellcasting/archetypeChosenFocus.ts)
+- [src/lib/rules/spellcasting/archetypeDedicationAcquisition.ts](../src/lib/rules/spellcasting/archetypeDedicationAcquisition.ts)
+- [src/lib/rules/spellcasting/archetypeFocusGrants.ts](../src/lib/rules/spellcasting/archetypeFocusGrants.ts)
+- [src/lib/rules/spellcasting/archetypeGraveGrants.ts](../src/lib/rules/spellcasting/archetypeGraveGrants.ts)
 - [src/lib/rules/spellcasting/archetypeInnateCantrips.ts](../src/lib/rules/spellcasting/archetypeInnateCantrips.ts)
+- [src/lib/rules/spellcasting/archetypePsychic.ts](../src/lib/rules/spellcasting/archetypePsychic.ts)
+- [src/lib/rules/spellcasting/archetypeRankOneGrants.ts](../src/lib/rules/spellcasting/archetypeRankOneGrants.ts)
 - [src/lib/rules/spellcasting/archetypeSlots.ts](../src/lib/rules/spellcasting/archetypeSlots.ts)
 - [src/lib/rules/spellcasting/bardAcquisition.ts](../src/lib/rules/spellcasting/bardAcquisition.ts)
 - [src/lib/rules/spellcasting/bardPolymath.ts](../src/lib/rules/spellcasting/bardPolymath.ts)
@@ -1150,6 +1169,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/spellcasting/scrollCasting.ts](../src/lib/rules/spellcasting/scrollCasting.ts)
 - [src/lib/rules/spellcasting/sorcererAcquisition.ts](../src/lib/rules/spellcasting/sorcererAcquisition.ts)
 - [src/lib/rules/spellcasting/wizardArcaneBond.ts](../src/lib/rules/spellcasting/wizardArcaneBond.ts)
+- [src/lib/rules/spellcasting/wizardSchoolFocus.ts](../src/lib/rules/spellcasting/wizardSchoolFocus.ts)
 - [src/lib/rules/spellcasting/wizardSpellbook.ts](../src/lib/rules/spellcasting/wizardSpellbook.ts)
 - [src/lib/rules/spellcasting/wizardSpellshape.ts](../src/lib/rules/spellcasting/wizardSpellshape.ts)
 - [src/lib/rules/spellcasting/wizardSubstitution.ts](../src/lib/rules/spellcasting/wizardSubstitution.ts)
