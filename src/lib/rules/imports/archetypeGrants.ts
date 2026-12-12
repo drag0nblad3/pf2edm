@@ -105,7 +105,6 @@ const grants={
  reactiveShield:{feat:{id:'feats:s6wXcQYmHbew14gC',name:'Bastion Dedication',level:2}},
  flurryOfBlows:{root:{id:'feats:renUpSO6MJXPSXow',name:'Monk Dedication',level:2},feat:{id:'feats:bBORql3kKsSyXllk',name:"Monk's Flurry",level:10},recharge:{kind:'recharge',clock:'round',delay:{kind:'die',sides:4}}},
  doubleSlice:{feat:{id:'feats:YhnCjiHNlS3nCeoC',name:'Dual-Weapon Warrior Dedication',level:2}},
- dualThrower:{root:{id:'feats:YhnCjiHNlS3nCeoC',name:'Dual-Weapon Warrior Dedication',level:2},feat:{id:'feats:zfTmb78yGZzNpgU3',name:'Dual Thrower',level:4}},
  quickDraw:{feat:{id:'feats:r72qcTupGzyRDiGe',name:'Duelist Dedication',level:2}},
  reactiveStrike:{root:{id:'feats:mvNa9KfQooHYEXoA',name:'Fighter Dedication',level:2},feat:{id:'feats:OqU6QXkMrZqToEEi',name:'Reactive Striker',level:4}},
  vikingWeapons:{root:{id:'feats:JuEUNrvsxOYdXeYL',name:'Viking Dedication',level:2},feat:{id:'feats:j9Rp4fOZIxizyvYy',name:'Viking Weapon Familiarity',level:4}},
@@ -193,14 +192,17 @@ export function scoutSpeedStatus(owner:GrantOwner,travel=false):number{
 export function archetypeRecallDegreeAdjustments(owner:GrantOwner,traits:readonly string[]|undefined){
  return traits?.some(t=>t.trim().toLowerCase()==='undead')&&ownedArchetypeGrant(owner,'familiarFoe')?
   [{source:'feats:0UzxiSrTfVs0jvBa',from:'criticalFailure' as const,to:'failure' as const}]:[];
+}
 export function archetypeVoidResistance(owner:GrantOwner):number{
  return ownedArchetypeGrant(owner,'lastwallNecromantic')||ownedArchetypeGrant(owner,'slayerNecromantic')?Math.floor(owner.level!/2):0;
+}
 export function cooperationModifiers(a:Combatant,targetId?:string,action?:string,skill?:SkillKey):NumericModifier[]{
  if(!targetId||!a.conditions.some(c=>c.name==='Deft Cooperation'&&c.vsId===targetId&&c.sourceId===a.id&&
    c.durationRounds===1&&c.expiresAt==='end'&&c.expiresOnId===a.id&&
    (c.cooperationTask?!c.cooperationTask.waiting&&c.cooperationTask.action===action&&c.cooperationTask.skill===skill:!action&&!skill)))return [];
  const source=ownedArchetypeGrant(a,'deftCooperation');
  return source?[{source:source.feat.name,type:'circumstance',value:1}]:[];
+}
 export {grants as archetypeGrantBindings,checkRules as archetypeCheckBindings};
 
 /** Owned focus reroll bindings. The Strike outcome window owns the roll,
