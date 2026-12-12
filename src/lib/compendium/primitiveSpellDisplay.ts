@@ -30,7 +30,7 @@ function projectedMovement(leaf:unknown):{direction:'away'|'toward';feet:number}
 export function primitiveGroupedAttackDisplay(spell:SpellEntry,hit:CompendiumSpell,rank:number):SpellEntry{
  const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===spell.name&&r.publication===hit.src);
  const steps=row&&(row.profiles as Record<string,unknown>)[String(rank)];
- if(!row||spell.isInnate||spell.ruleStatus==='custom'||!hit.atk||!isPrimitiveGroupedAttack(steps)||hit.a!==String(row.cost)||hit.rng!==row.rangeFt+' feet'||hit.tg!==row.targetText)return spell;
+ if(!row||spell.isInnate||spell.ruleStatus==='custom'||!hit.atk||!isPrimitiveGroupedAttack(steps)||hit.a!==String(row.cost)||hit.rng!==('rangeText' in row?row.rangeText:row.rangeFt+' feet')||hit.tg!==row.targetText)return spell;
  return {...spell,manualOnly:false,isSpellAttack:true,targetType:'singleEnemy',rangeFt:row.rangeFt,...(row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
 }
 export function primitiveAreaEnemiesOnly(spell:SpellEntry):boolean{
