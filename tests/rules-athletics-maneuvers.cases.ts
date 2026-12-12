@@ -90,3 +90,24 @@ for(const [degree,skill,id] of [['success','athletics',target.id],['failure','ac
  assert.equal(feintAttackOffGuard(target,settleEscapeConditions(acrobat,grabbed,degree,{skill,creatureId:id}),true),false);
 }
 assert.equal(feintAttackOffGuard(target,settleEscapeConditions({...acrobat,feats:[contortionist]},grabbed,'success',{skill:'acrobatics',creatureId:target.id}),true),false);
+
+// Staff Acrobat's hand waiver is not a weapon trait, and Bullying Staff
+// extends only the two specified maneuvers.
+{
+ const root=classifyImportedFeat('Staff Acrobat Dedication','Archetype',2);
+ const follow=classifyImportedFeat('Bullying Staff','Archetype',4);
+ const staff={id:'staff',name:'Staff',group:'club',equipmentSourceId:'equipment:FVjTuBCIefAgloUU',weaponCategory:'simple',handsRequired:1,attackHands:1,isRanged:false,traits:[],reachFt:5,potency:0} as import('../src/types/pf2e').WeaponAttack;
+ const pc:Combatant={...player,level:4,feats:[root,follow],weapons:[staff],heldWeaponHands:{staff:2},shieldHeld:false,freeHands:0};
+ assert.equal(athleticsTargetSizeAllowed(pc,{size:'Huge'},'trip'),true);
+ assert.equal(athleticsTargetSizeAllowed(pc,{size:'Huge'},'shove'),true);
+ assert.equal(athleticsTargetSizeAllowed(pc,{size:'Huge'},'grapple'),false);
+ assert.equal(athleticsTargetSizeAllowed({...pc,feats:[follow]},{size:'Huge'},'trip'),false);
+ assert.equal(athleticsTargetSizeAllowed({...pc,heldWeaponHands:{}},{size:'Huge'},'trip'),false);
+ const run=dispatchCombatAction(initialCombatantSnapshot([pc,enemy]),ordinaryAthleticsRequest('staff-trip',pc.id,enemy.id,'trip'),0,geom,{next:()=>.45}).snapshot;
+ assert.equal(run.state[0].actionsRemaining,2);
+ assert.equal(run.state[0].attacksThisTurn,1);
+ assert.ok(run.state[1].conditions.some(c=>c.name==='Prone'));
+ assert.deepEqual(run.state[0].heldWeaponHands,pc.heldWeaponHands);
+ const denied=dispatchCombatAction(initialCombatantSnapshot([{...pc,feats:[]},enemy]),ordinaryAthleticsRequest('staff-trip-denied',pc.id,enemy.id,'trip'),0,geom,{next:()=>.45}).snapshot;
+ assert.equal(denied.revision,0);
+}
