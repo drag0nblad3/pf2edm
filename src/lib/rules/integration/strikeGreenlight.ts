@@ -60,7 +60,14 @@ export function strikeGreenlightIssues(actor:Combatant,weaponId:string,encounter
     readinessCost++;
     initial=draw.snapshot;
    }
-   const {route,snapshot}=dispatchCombatAction(initial,strikeRequest('greenlight:'+seed,attacker.id,target.id,weapon.id),initial.revision,geometry as never,random);
+   let {route,snapshot}=dispatchCombatAction(initial,strikeRequest('greenlight:'+seed,attacker.id,target.id,weapon.id),initial.revision,geometry as never,random);
+   // A weapon needing every hand (a bow held in 1+ hands) is readied over
+   // several turns: paid Stows of every other held item, a paid Draw, then
+   // the Strike on a fresh turn. Each step settles natively with its cost.
+   if(requiresDraw&&!needsNpcDraw&&route.route==='resolver'&&route.result.status!=='completed'){
+    const ready=readyAllHands(attacker,target,weaponId,geometry,random,seed);
+    if(ready){readinessCost=0;({route,snapshot}=dispatchCombatAction(ready,strikeRequest('greenlight:ready:'+seed,attacker.id,target.id,weapon.id),ready.revision,geometry as never,random));}
+   }
    if(route.route!=='resolver')issues.add('Strike routed to '+route.route);
    else if(route.result.status!=='completed')issues.add('Native Strike '+route.result.status+((route.result as {issues?:{message?:string}[]}).issues?.[0]?.message?': '+(route.result as {issues?:{message?:string}[]}).issues![0].message:''));
    else if(snapshot.state.find(c=>c.id===attacker.id)?.actionsRemaining!==2-readinessCost)issues.add('Native Strike did not debit one action');
@@ -68,4 +75,28 @@ export function strikeGreenlightIssues(actor:Combatant,weaponId:string,encounter
   }catch(e){issues.add('Native Strike threw: '+(e instanceof Error?e.message:String(e)).slice(0,120));}
  }
  return [...issues];
+}
+
+type Snapshot=ReturnType<typeof initialCombatantSnapshot>;
+/** Stow the shield and every other held weapon, then Draw the weapon, all as
+ * paid native actions; a new turn starts when the owner runs out of actions.
+ * Returns the snapshot at the start of a fresh turn with the weapon ready. */
+function readyAllHands(attacker:Combatant,target:Combatant,weaponId:string,geometry:unknown,random:SeededRandom,seed:number):Snapshot|undefined{
+ const actor=(snap:Snapshot)=>snap.state.find(c=>c.id===attacker.id)!;
+ const freshTurn=(snap:Snapshot)=>initialCombatantSnapshot([{...actor(snap),actionsRemaining:3,attacksThisTurn:0},...snap.state.filter(c=>c.id!==attacker.id)]);
+ let snap=initialCombatantSnapshot([attacker,target]);
+ for(let i=0;i<6;i++){
+  const owner=actor(snap);
+  if(owner.weapons.some(w=>w.id===weaponId&&weaponHeld(owner,w)))return freshTurn(snap);
+  // A shield carries its attachments (shield boss) with it, so it goes first.
+  const other=owner.weapons.find(w=>w.id!==weaponId&&weaponHeld(owner,w));
+  const step=owner.shieldHeld&&owner.shield?{action:'basic:stow' as const,selection:{kind:'shield' as const}}:
+   other?{action:'basic:stow' as const,selection:{kind:'weapon' as const,weaponId:other.id}}:{action:'basic:draw' as const,selection:{kind:'weapon' as const,weaponId}};
+  if(owner.actionsRemaining<1)snap=freshTurn(snap);
+  const before=actor(snap).actionsRemaining;
+  const run=dispatchCombatAction(snap,equipmentRequest('greenlight:ready:'+seed+':'+i,attacker.id,step.action,step.selection),snap.revision,geometry as never,random);
+  if(run.route.route!=='resolver'||run.route.result.status!=='completed'||actor(run.snapshot).actionsRemaining!==before-1)return undefined;
+  snap=run.snapshot;
+ }
+ return undefined;
 }

@@ -45,7 +45,7 @@ const definition:ActionDefinition={id:source.id,source,automation:'automated',tr
 const registry=new RuleRegistry();
 registry.registerAction(definition);
 
-import {isOrdinaryHealingConsumable,isNativeDrinkConsumable,chirurgeonDiscoveryTempHp,healingDoseReadiness,publishedHealingActivationBound,itemFor} from './healingConsumableAdmission';
+import {isOrdinaryHealingConsumable,isNativeDrinkConsumable,chirurgeonDiscoveryTempHp,healingDoseReadiness,publishedHealingActivationBound,itemFor,isVoidHealingOilSource} from './healingConsumableAdmission';
 export {isOrdinaryHealingConsumable,isNativeDrinkConsumable,chirurgeonDiscoveryTempHp,healingDoseReadiness,publishedHealingActivationBound} from './healingConsumableAdmission';
 
 export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,itemId:string,g:StrikeGeometry,random:RandomSource,decision?:ReactionDecision,recipientId=actorId,mutagenSkill?:string){
@@ -58,10 +58,11 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   if(!a||a.side!=='pc'||a.id!==g.turnOwnerId||a.masterCombatantId||new Set(state.map(c=>c.id)).size!==state.length)return 'Invalid healing consumable owner or turn';
   const recipient=state.find(c=>c.id===recipientId);
   if(!recipient||recipient.defeated||recipient.side==='enemy')return 'Invalid allied drink recipient';
-  if(hasCondition(recipient,'Sickened'))return 'Recipient cannot willingly ingest a consumable';
   if(recipient.id!==a.id&&(!withinCreatureReach(a,recipient,5)||checkCreatureLine(a,recipient,g.tileMap,5,true).blocked))return 'Healing recipient must be adjacent and reachable';
   const item=itemFor(a,itemId);
   if(!item)return 'Drink consumable unavailable or unsupported';
+  const oil=isVoidHealingOilSource(item);
+  if(!oil&&hasCondition(recipient,'Sickened'))return 'Recipient cannot willingly ingest a consumable';
   const choiceRule=item.equipmentSourceId&&Object.hasOwn(temporaryMutagenSkillRules,item.equipmentSourceId)?temporaryMutagenSkillRules[item.equipmentSourceId]:undefined;
   if(choiceRule){
    const choice=prepareTemporaryMutagenGrant(item,recipient,mutagenSkill);
@@ -79,10 +80,10 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   if(reviewedMutagen(item.equipmentSourceId)?.family==='quicksilver'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||sharedHpPartner(state,recipient)||!Number.isSafeInteger(recipient.level)||recipient.level!<1||recipient.level!>20||recipient.currentHp<=0||hasCondition(recipient,'Confused')))return 'Quicksilver requires a trusted clock, living recipient and independent HP pool';
   if(reviewedMutagen(item.equipmentSourceId)?.family==='juggernaut'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||sharedHpPartner(state,recipient)))return 'Juggernaut requires a trusted elapsed clock and independent HP pool';
   if(reviewedMutagen(item.equipmentSourceId)&&(recipient.compiledEffects?.groups.length||recipient.conditions.some(c=>c.sizeChange)||hasUnreviewedEquipmentPolymorph(recipient.conditions)||activeReviewedMutagens(recipient.conditions).length>1||recipient.className==='Alchemist'))return 'Mutagen recipient requires reviewed polymorph authority';
-  if(item.healFormula&&recipient.voidHealing)return 'Invalid living allied healing recipient';
+  if(item.healFormula&&(oil?recipient.voidHealing!==true:recipient.voidHealing===true))return 'Invalid healing recipient for this dose';
   if(!healingDoseReadiness(a,item).held)return 'Draw the owned healing consumable before drinking it';
   if(cannotAct(a)||['Restrained','Confused','Fleeing','Controlled'].some(n=>hasCondition(a,n as Parameters<typeof hasCondition>[1]))||
-   combatActionRestrictions(a,{id:source.id,traits:['manipulate'],willinglyIngests:recipientId===actorId}).length||!paid&&!planCombatActionDebit(state,a.id,1))return 'Cannot drink healing consumable';
+   combatActionRestrictions(a,{id:source.id,traits:['manipulate'],willinglyIngests:!oil&&recipientId===actorId}).length||!paid&&!planCombatActionDebit(state,a.id,1))return 'Cannot drink healing consumable';
   if(g.regeneration?.grants.some(grant=>grant.recipientId===recipientId||grant.recipientId===sharedHpPartner(state,recipient)?.id))return 'Healing consumable regeneration scope not migrated';
   if(!paid&&manipulateThreats(state,a,geometry).some(({reactor,weapon})=>strikePilotIssues(state,reactor.id,a.id,weapon.id,g,'reaction',0).length))return 'Unsupported Manipulate reaction';
  };
@@ -111,7 +112,7 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
    const heldItemHands={...c.heldItemHands};delete heldItemHands[link.id];
    return {...next,heldItemHands,freeHands:availableHands({...next,heldItemHands}),...(link.packedDoseStack?{unpackedItemIds:(c.unpackedItemIds??[]).filter(id=>id!==link.id)}:{})};
   });
-  const healed=item.healFormula?applyCombatHealing(paid,recipientId,amount,{magical:item.category==='potion'}):{state:paid,restored:0};
+  const healed=item.healFormula?applyCombatHealing(paid,recipientId,amount,{magical:item.category==='potion'||isVoidHealingOilSource(item)}):{state:paid,restored:0};
   const incoming=timedConsumableGrant(item,g.nowSeconds,recipientId,prepareTemporaryMutagenGrant(item,recipient,mutagenSkill));
   const replacement=mutagen&&incoming?planReviewedMutagenReplacement(recipient.conditions,incoming,natural):undefined;
   const grant=replacement&&!replacement.apply?undefined:incoming;

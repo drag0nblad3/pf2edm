@@ -4,9 +4,10 @@ import {combinedVitalityDefenseRow,actionTargetHealingRow} from './primitive-spe
 import {recurringHealingSpellRow} from './primitive-spell-recurring.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {areaRiders,groupedDamageProgram,receiptHpProgram,linkedDefenseProgram,stabilizeProgramRow,fixedGroundAreaRow,illuminationProgramRow,armedCheckBonusProgramRow} from './primitive-spell-grouped.mjs';
+import {areaRiders,groupedDamageProgram,receiptHpProgram,linkedDefenseProgram,stabilizeProgramRow,fixedGroundAreaRow,illuminationProgramRow,armedCheckBonusProgramRow,nextAttackFortuneProgramRow} from './primitive-spell-grouped.mjs';
 import {compileSelectedDefenseSpell,selectedDefenseProgramRow} from './foundry-selected-defense.mjs';
 import {compilePrimitiveSteps} from '../src/lib/rules/core/primitiveCompositionCompiler.mjs';
+import {variantAttackRow} from './primitive-spell-variants.mjs';
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
 const archive=p=>read(p).trim().split('\n').map(JSON.parse);
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
@@ -45,10 +46,12 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
    requireThat(row,'Uncompilable selected defense source');
    rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt:plan.rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles:row.profiles,rangeText:plan.rangeText,castChoice:row.castChoice,targetRanks:row.targetRanks});continue;
   }
+  if(review.variants){rows.push(variantAttackRow(s,review,{cantrip,focus,traits,cost,baseRank,attack},requireThat,formulaParts,degrees,checkProgram));continue;}
   if(review.actionTargetHealing){rows.push(actionTargetHealingRow(s,review,checkProgram,requireThat,formulaParts));continue;}
   if(review.combinedVitalityDefense){rows.push(combinedVitalityDefenseRow(s,effects,review,checkProgram,requireThat));continue;}
   if(review.recurringHealing){rows.push(recurringHealingSpellRow(s,effects,review,checkProgram,requireThat));continue;}
   if(typeof review.armedBonus==='string'){rows.push(armedCheckBonusProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram));continue;}
+  if(typeof review.nextAttackFortune==='string'){rows.push(nextAttackFortuneProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram));continue;}
   if(review.illumination===true){rows.push(illuminationProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram));continue;}
   if(review.stabilize===true){rows.push(stabilizeProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram));continue;}
   if(review.linkedDefense){
@@ -70,6 +73,7 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   if(review.areaTerrain&&!review.areaTerrain.initialDamage){rows.push(fixedGroundAreaRow(s,review,checkProgram,requireThat));continue;}
   if(review.target==='area'){
    const area=sys.area,save=sys.defense?.save,ps=Object.entries(sys.damage??{}).filter(([id])=>id!==review.areaFlatPersistent),[id,p]=ps[0]??[],height=sys.heightening,t=review.areaTerrain;
+   requireThat(!review.areaRecipients||review.areaRecipients==='enemies'&&/\ball enemies in the area\b/.test(sys.description.value),'Unsupported area recipient policy');
    if(t)requireThat(t.initialDamage===true&&t.difficult===true&&t.dismissible===true&&Object.keys(t).length===3&&area?.type==='burst'&&sys.duration?.value==='1 minute'&&save?.basic===true&&!sys.rules.length&&!sys.counteraction,'Unsupported mixed area terrain source');
    requireThat(area&&['burst','cone','line','emanation'].includes(area.type)&&Number.isSafeInteger(area.value)&&area.value>0&&!area.details&&sys.target.value===''&&[1,2,3].includes(cost)&&(area.type==='burst'?rangeFt>0&&sys.range.value===rangeFt+' feet':sys.range.value==='')&&!attack&&save&&(save.basic===true||save.basic===false&&review.explicitDamageDegrees===true)&&['fortitude','reflex','will'].includes(save.statistic)&&(!sys.duration?.value||t)&&!sys.duration?.sustained&&!sys.requirements&&ps.length===1&&p.kinds.length===1&&p.kinds[0]==='damage'&&!p.category&&!p.applyMod&&!p.materials?.length&&height?.type==='interval'&&Number.isSafeInteger(height.interval)&&height.interval>0&&!height.area&&!Object.keys(sys.overlays??{}).length,'Unsupported ordinary shared area source');
    const [n,die,flat]=formulaParts(p.formula),[dn,dd,df]=formulaParts(height.damage[id]);requireThat(die===dd,'Unsupported shared area heightening');
@@ -80,7 +84,7 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
     if(t)steps.unshift({primitive:'effect.terrain-zone',input:{anchor:'cast-area',difficult:true,duration:{value:10,unit:'round'}}});
     checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
    }
-   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt:area.type==='burst'?rangeFt:area.value,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,area:{type:area.type,value:area.value},...(t?{areaTerrain:true,areaTerrainDamage:true,manualFollowups:['Dismiss the terrain early at the caster’s choice.']}: {})});
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt:area.type==='burst'?rangeFt:area.value,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,area:{type:area.type,value:area.value},...(review.areaRecipients?{areaRecipients:review.areaRecipients}:{}),...(t?{areaTerrain:true,areaTerrainDamage:true,manualFollowups:['Dismiss the terrain early at the caster’s choice.']}: {})});
    continue;
   }
   if(review.sharedTargets){

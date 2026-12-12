@@ -177,7 +177,12 @@ export function levelOneIconic(original:CharacterSheet):CharacterSheet {
     const rank=trained.has(s.key)?2:0;
     return [s.key,{modifier:attributes[s.ability]+(rank?3:0),profRank:rank}];
   })) as CharacterSheet['skills'];
-  const feats=p.feats.map(([category,name,extra])=>classifyImportedFeat(name,category,1,extra));
+  // A level-one General feat on these pregens is the Versatile Human heritage
+  // feat; record that slot so slot-gated grants (Armor Proficiency) apply.
+  const feats=p.feats.map(([category,name,extra])=>{
+    const feat=classifyImportedFeat(name,category,1,extra);
+    return category==='General'&&p.heritage==='Versatile Human'&&p.feats.filter(([c])=>c==='General').length===1?{...feat,slot:'Versatile Human'}:feat;
+  });
   const sc=original.spellcasters[0];
   const spellcasters=p.spells&&sc?[{...sc,attackBonus:7,spellDC:17,slotsMax:{1:p.spells[2]},slotsUsed:{1:0},preparedSlots:undefined,preparedCantrips:undefined,
     spells:[...p.spells[0].map(n=>resolveSpellEntry(n,0,sc.tradition,1)),...p.spells[1].map(n=>resolveSpellEntry(n,1,sc.tradition,1))]}]:[];

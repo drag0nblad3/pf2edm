@@ -22,10 +22,9 @@ import {paidAuraReview,probePaidAuraCast} from './paidAuraGreenlight';
 import {tickConditionDurations} from '../combat/conditionState';
 import {directSaveSpellRequest,areaSaveSpellRequest,canRouteDirectSaveSpell,executeDirectSaveSpell} from './atomicSpellSave';
 import type {StrikeGeometry} from './atomicStrike';
+import {grantedUseIssue} from './spellGreenlightGrants';
 
-/** Automatic spell greenlight: execute each castable option's native route
- * (compiled effect, direct or area save) from the real caster for several
- * seeds, or name the missing route. No per-spell review. */
+/** Spell greenlight: run each castable option's native route for several seeds, or name the missing route. */
 export const SPELL_GREENLIGHT_SEEDS=[3,11,42,2024] as const;
 export interface SpellProbe {key:string;name:string;sourceId?:string;rank:number;casterIndex?:number;kind?:CastOption['kind'];testedModes?:{rank:number;cost:1|2|3;route?:'compiled-effect'|'direct-save'|'area-save';issues:string[]}[];route?:'compiled-effect'|'direct-save'|'area-save';issues:string[]}
 
@@ -54,7 +53,7 @@ export function missingRoute(spell:SpellEntry):string{
 }
 /** Probe every castable option of one caster. The caster must be a real
  * combatant projected from its sheet (resources and spellcasters included). */
-export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
+export function probeCasterSpells(casterIn:Combatant,programChoice?:string):SpellProbe[]{
  const caster={...casterIn,x:0,y:0,zFt:0,actionsRemaining:3,conditions:[],heroPoints:0,reactionAvailable:false} as Combatant;
  const foe=probe('greenlight-foe','enemy',2,caster.level),ally=probe('greenlight-ally','pc',1,caster.level);
  const encounter=arena();
@@ -76,7 +75,7 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
    if(!costs.length){issues.add('bind:no-supported-action-cost');continue;}
    for(const cost of costs){
     const secondary=requiresPrimitiveSecondaryRecipient(resources.spell);
-    const selection={actorId:caster.id,optionKey:option.key,rank:actualRank,actionCost:cost,...(secondary?{programChoice:ally.id}:{})};
+    const selection={actorId:caster.id,optionKey:option.key,rank:actualRank,actionCost:cost,...(secondary?{programChoice:ally.id}:programChoice?{programChoice}:{})};
     const plan=planCastExecution(caster,selection);
     const modeIssues=new Set<string>();let route:SpellProbe['route'];
     if(!plan.ok)modeIssues.add('bind:'+plan.reason);
@@ -142,33 +141,30 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
        const vitalAlly={...ally,voidHealing:vital?.energy==='void',currentHp:10};
        const vitalFoe={...foe,voidHealing:vital?.energy==='vitality'};
        const closeArea=primitiveProfile?.area?.type==='emanation'&&primitiveProfile.area.value===5;
-       // An activated item that affects only its bearer targets the caster.
+       // Bearer-only activations target the caster.
        const bearer=resolved.itemActivation?.recipient==='bearer';
        const illuminates=!!primitiveProfile&&(primitiveProfile.steps as {primitive?:unknown}[]).some(step=>step?.primitive==='effect.illumination');
-       const arms=(primitiveProfile?.steps as {primitive?:unknown;input?:{grant?:unknown}}[]|undefined)?.find(step=>step?.primitive==='effect.armed-check-bonus')?.input?.grant;
        const stabilizes=!!primitiveProfile&&(primitiveProfile.steps as {primitive?:unknown}[]).some(step=>step?.primitive==='vitality.stabilize');
        const dyingAlly={...ally,currentHp:0,conditions:[{name:'Dying',value:2},{name:'Unconscious'}]} as Combatant;
-       const primitiveSnapshot=stabilizes?initialCombatantSnapshot([caster,dyingAlly,foe]):actionTargets?initialCombatantSnapshot([caster,...selectedAllies,foe]):closeArea?initialCombatantSnapshot([caster,{...foe,x:1},{...ally,x:0,y:1}]):vital?initialCombatantSnapshot([caster,vitalAlly,vitalFoe]):multi?initialCombatantSnapshot([caster,ally,foe,second]):primitiveProfile?.row.targetText==='1 creature that is undead or otherwise has void healing'?initialCombatantSnapshot([caster,ally,{...foe,voidHealing:true}]):snapshot;
+       const primitiveSnapshot=stabilizes?initialCombatantSnapshot([caster,dyingAlly,foe]):actionTargets?initialCombatantSnapshot([caster,...selectedAllies,foe]):closeArea?initialCombatantSnapshot([caster,{...foe,x:1},{...ally,x:0,y:1}]):vital?initialCombatantSnapshot([caster,vitalAlly,vitalFoe]):multi?initialCombatantSnapshot([caster,ally,foe,second]):primitiveProfile?.rangeFt===5?initialCombatantSnapshot([caster,ally,{...foe,x:0,y:1}]):primitiveProfile?.row.targetText==='1 creature that is undead or otherwise has void healing'?initialCombatantSnapshot([caster,ally,{...foe,voidHealing:true}]):snapshot;
        const areaIds=primitiveProfile?.emanation?primitiveEmanationTargets(primitiveSnapshot.state,caster,primitiveProfile,geometry):undefined;
        const primitiveRequest=primitiveProfile?.area?compiledAreaSpellRequest('greenlight:primitive:'+seed,selection,primitiveProfile.area.type==='emanation'?undefined:{x:foe.x,y:foe.y},primitiveSnapshot.state,resolved,geometry):primitiveProfile?.allocation?compiledAllocatedSpellRequest('greenlight:primitive:'+seed,selection,Array.from({length:primitiveProfile.allocation.count},(_,i)=>i%2?second.id:foe.id)):primitiveProfile?compiledEffectSpellRequest('greenlight:primitive:'+seed,selection,areaIds??(actionTargets?selectedAllies.map(a=>a.id):(bearer||primitiveProfile.row.target==='self')?caster.id:multi?[foe.id,second.id]:vital||primitiveProfile.row.target==='ally'?ally.id:foe.id)):undefined;
        if(primitiveRequest&&previewCompiledEffectSpell(primitiveSnapshot,primitiveRequest,geometry,resolved).allowed){
         route='compiled-effect';
         const result=executeCompiledEffectSpell(primitiveSnapshot,primitiveRequest,primitiveSnapshot.revision,geometry,random,resolved);
+        // One-use grants (Guidance, Sure Strike) must leave the grant and its immunity.
+        const granted=grantedUseIssue(primitiveProfile!.steps,result.snapshot.state,caster.id,ally.id);
         if(result.status!=='completed')modeIssues.add('probe:primitive-'+result.status+(('issues' in result&&result.issues?.[0])?': '+result.issues[0].message:''));
         else if(result.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:incorrect-action-debit');
         else if(illuminates){
-         // The bearer carries the source-owned emitter, projected at its live position.
+         // The bearer carries the emitter at its live position.
          const bearerActor=bearer?caster:ally;
          const lights=carriedIlluminationLights(result.snapshot.state).filter(l=>l.attachedToCombatantId===bearerActor.id);
          if(lights.length!==1||lights[0].x!==bearerActor.x||lights[0].y!==bearerActor.y||!lights[0].magical)modeIssues.add('probe:illumination-not-projected');
          // A bearer-only activation never lights another creature.
          if(bearer&&previewCompiledEffectSpell(primitiveSnapshot,compiledEffectSpellRequest('greenlight:bearer-only:'+seed,selection,ally.id),geometry,resolved).allowed)modeIssues.add('probe:item-activation-recipient-not-bearer');
         }
-        else if(arms){
-         // The recipient holds the one-use bonus and its immunity; arming and consumption are the shared check paths.
-         const after=result.snapshot.state.find(c=>c.id===ally.id)?.conditions??[];
-         if(!after.some(c=>c.name===arms&&c.expiresOnId===caster.id&&c.expiresAt==='start')||!after.some(c=>c.name===arms+' Immunity'))modeIssues.add('probe:armed-bonus-not-granted');
-        }
+        else if(granted!==undefined){if(granted)modeIssues.add(granted);}
         else if(actionTargets){
          for(const before of selectedAllies){
           const after=result.snapshot.state.find(c=>c.id===before.id);

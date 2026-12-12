@@ -52,8 +52,18 @@ for(const level of [1,4,5,8]){
 }
 
 const TARGET_LEVEL=8;
-const names=allClassSourceNames();
-assert.equal(new Set(names).size,names.length);
+const allNames=allClassSourceNames();
+assert.equal(new Set(allNames).size,allNames.length);
+assert.deepEqual([...BUILDER_CLASSES.map(c=>c.name)].sort(),[...allNames].sort(),'Every published class has a native builder');
+// Every class-specific assertion below remains in the focused run. Fighter
+// supplies the shared martial transaction, Sorcerer spontaneous casting,
+// and Alchemist its different resource model. The full census remains
+// available locally, on explicit dispatch and on progression-source changes.
+const focusedNames=['Fighter','Wizard','Gunslinger','Guardian','Commander','Thaumaturge','Magus','Monk','Sorcerer','Alchemist','Rogue'];
+const scope=process.env.CHARACTER_ADVANCEMENT_SCOPE??'full';
+assert.ok(scope==='full'||scope==='focused','Invalid advancement scope');
+for(const name of focusedNames)assert.ok(allNames.includes(name),name);
+const names=scope==='full'?allNames:allNames.filter(name=>focusedNames.includes(name));
 const results:{className:string;reached:number;verified:number;blockedAt:number|null;reason:string}[]=[];
 const timestamp='2026-12-09T00:00:00.000Z';
 for(const className of names){
@@ -237,10 +247,10 @@ assert.equal(supported.length,names.length,'Every published class must have a na
 const verifiedTransitions=results.reduce((sum,r)=>sum+r.verified,0);
 const nativePossibleTransitions=supported.length*(TARGET_LEVEL-1);
 const nativeVerifiedThroughTarget=supported.filter(r=>r.reached===TARGET_LEVEL).length;
-console.log('Native consecutive advancement census (recommended level-one builds; levels 2–8)');
+console.log('Native consecutive advancement '+scope+' coverage (recommended level-one builds; levels 2–8)');
 console.table(results);
 for(const row of supported)assert.equal(row.reached,TARGET_LEVEL,row.className+' level-eight progression failed: '+row.reason);
-console.log(JSON.stringify({kind:'native-advancement-readiness',classes:results,targetLevel:TARGET_LEVEL,verifiedTransitions,possibleTransitions:names.length*(TARGET_LEVEL-1),nativePossibleTransitions,nativeVerifiedThroughTarget}));
+console.log(JSON.stringify({kind:'native-advancement-readiness',scope,totalPublishedClasses:allNames.length,classes:results,targetLevel:TARGET_LEVEL,verifiedTransitions,possibleTransitions:names.length*(TARGET_LEVEL-1),nativePossibleTransitions,nativeVerifiedThroughTarget}));
 
 // Source-bound passive runtime fixtures, independent of builder readiness.
 {
