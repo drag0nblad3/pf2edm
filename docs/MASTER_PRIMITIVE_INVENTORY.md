@@ -20,7 +20,7 @@ The sections overlap and must not be summed. A registration or implementation is
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
 | Basic combat factory registration names | 50 |
-| Rules modules indexed for reuse review | 728 |
+| Rules modules indexed for reuse review | 743 |
 
 ## Native spell operation bindings
 
@@ -83,6 +83,8 @@ Sources: [src/lib/rules/core/primitiveCompositionCompiler.mjs](../src/lib/rules/
 
 Source-located modules; review callers and authority before promoting integration status.
 
+- [src/lib/rules/integration/basicCombatPayment.ts](../src/lib/rules/integration/basicCombatPayment.ts)
+- [src/lib/rules/integration/initialCombatantSnapshot.ts](../src/lib/rules/integration/initialCombatantSnapshot.ts)
 - [src/lib/rules/integration/nativePrimitiveArmedCheckBonus.ts](../src/lib/rules/integration/nativePrimitiveArmedCheckBonus.ts)
 - [src/lib/rules/integration/nativePrimitiveCondition.ts](../src/lib/rules/integration/nativePrimitiveCondition.ts)
 - [src/lib/rules/integration/nativePrimitiveDamage.ts](../src/lib/rules/integration/nativePrimitiveDamage.ts)
@@ -431,6 +433,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/combat/encounterEnemies.ts](../src/lib/rules/combat/encounterEnemies.ts)
 - [src/lib/rules/combat/encounterExplorationSetup.ts](../src/lib/rules/combat/encounterExplorationSetup.ts)
 - [src/lib/rules/combat/encounterInitialization.ts](../src/lib/rules/combat/encounterInitialization.ts)
+- [src/lib/rules/combat/encounterInitResult.ts](../src/lib/rules/combat/encounterInitResult.ts)
 - [src/lib/rules/combat/encounterPartyFacts.ts](../src/lib/rules/combat/encounterPartyFacts.ts)
 - [src/lib/rules/combat/enemyAI.ts](../src/lib/rules/combat/enemyAI.ts)
 - [src/lib/rules/combat/enemyAbilityLimits.ts](../src/lib/rules/combat/enemyAbilityLimits.ts)
@@ -446,6 +449,8 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/combat/reachability.ts](../src/lib/rules/combat/reachability.ts)
 - [src/lib/rules/combat/recallAnswers.ts](../src/lib/rules/combat/recallAnswers.ts)
 - [src/lib/rules/combat/recallKnowledge.ts](../src/lib/rules/combat/recallKnowledge.ts)
+- [src/lib/rules/combat/recallLoreIdentity.ts](../src/lib/rules/combat/recallLoreIdentity.ts)
+- [src/lib/rules/combat/recallQuestions.ts](../src/lib/rules/combat/recallQuestions.ts)
 - [src/lib/rules/combat/reposition.ts](../src/lib/rules/combat/reposition.ts)
 - [src/lib/rules/combat/sizeEffects.ts](../src/lib/rules/combat/sizeEffects.ts)
 - [src/lib/rules/combat/skillActionContributions.ts](../src/lib/rules/combat/skillActionContributions.ts)
@@ -641,6 +646,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/ancestryEquipmentModes.ts](../src/lib/rules/integration/ancestryEquipmentModes.ts)
 - [src/lib/rules/integration/animistAttunementAuthority.ts](../src/lib/rules/integration/animistAttunementAuthority.ts)
 - [src/lib/rules/integration/animistCircle.ts](../src/lib/rules/integration/animistCircle.ts)
+- [src/lib/rules/integration/archetypeThrallAuthority.ts](../src/lib/rules/integration/archetypeThrallAuthority.ts)
 - [src/lib/rules/integration/armedDefense.ts](../src/lib/rules/integration/armedDefense.ts)
 - [src/lib/rules/integration/astralBlink.ts](../src/lib/rules/integration/astralBlink.ts)
 - [src/lib/rules/integration/astralPounce.ts](../src/lib/rules/integration/astralPounce.ts)
@@ -1140,7 +1146,15 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 ### spellcasting
 
 - [src/lib/rules/spellcasting/animistAttunement.ts](../src/lib/rules/spellcasting/animistAttunement.ts)
+- [src/lib/rules/spellcasting/archetypeAnimist.ts](../src/lib/rules/spellcasting/archetypeAnimist.ts)
+- [src/lib/rules/spellcasting/archetypeApparitionAuthority.ts](../src/lib/rules/spellcasting/archetypeApparitionAuthority.ts)
+- [src/lib/rules/spellcasting/archetypeChosenFocus.ts](../src/lib/rules/spellcasting/archetypeChosenFocus.ts)
+- [src/lib/rules/spellcasting/archetypeDedicationAcquisition.ts](../src/lib/rules/spellcasting/archetypeDedicationAcquisition.ts)
+- [src/lib/rules/spellcasting/archetypeFocusGrants.ts](../src/lib/rules/spellcasting/archetypeFocusGrants.ts)
+- [src/lib/rules/spellcasting/archetypeGraveGrants.ts](../src/lib/rules/spellcasting/archetypeGraveGrants.ts)
 - [src/lib/rules/spellcasting/archetypeInnateCantrips.ts](../src/lib/rules/spellcasting/archetypeInnateCantrips.ts)
+- [src/lib/rules/spellcasting/archetypePsychic.ts](../src/lib/rules/spellcasting/archetypePsychic.ts)
+- [src/lib/rules/spellcasting/archetypeRankOneGrants.ts](../src/lib/rules/spellcasting/archetypeRankOneGrants.ts)
 - [src/lib/rules/spellcasting/archetypeSlots.ts](../src/lib/rules/spellcasting/archetypeSlots.ts)
 - [src/lib/rules/spellcasting/bardAcquisition.ts](../src/lib/rules/spellcasting/bardAcquisition.ts)
 - [src/lib/rules/spellcasting/bardPolymath.ts](../src/lib/rules/spellcasting/bardPolymath.ts)
@@ -1157,6 +1171,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/spellcasting/scrollCasting.ts](../src/lib/rules/spellcasting/scrollCasting.ts)
 - [src/lib/rules/spellcasting/sorcererAcquisition.ts](../src/lib/rules/spellcasting/sorcererAcquisition.ts)
 - [src/lib/rules/spellcasting/wizardArcaneBond.ts](../src/lib/rules/spellcasting/wizardArcaneBond.ts)
+- [src/lib/rules/spellcasting/wizardSchoolFocus.ts](../src/lib/rules/spellcasting/wizardSchoolFocus.ts)
 - [src/lib/rules/spellcasting/wizardSpellbook.ts](../src/lib/rules/spellcasting/wizardSpellbook.ts)
 - [src/lib/rules/spellcasting/wizardSpellshape.ts](../src/lib/rules/spellcasting/wizardSpellshape.ts)
 - [src/lib/rules/spellcasting/wizardSubstitution.ts](../src/lib/rules/spellcasting/wizardSubstitution.ts)
