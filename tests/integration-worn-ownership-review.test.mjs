@@ -1,10 +1,10 @@
-// Run against a disposable merge of the proposed worn-save ownership fix.
+// Check worn-save ownership at the encounter checkpoint boundary.
 // A real sheet is the independent authority; saved actor claims are not.
 import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 import {loadArchive} from '../scripts/foundry-content-automation.mjs';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
-import {initializeCombatants,resolveRolledEffectSave,resolveEffectiveSave,getEffectiveSave} from '../src/lib/combatEngine';
+import {initializeCombatants,resolveRolledEffectSave,resolveEffectiveSave} from '../src/lib/combatEngine';
 import {setWornItemRule,expectedWornSaveAcquisitions,expectedEncounterWornSkills} from '../src/lib/rules/imports/wornItemModifiers';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {decodeEncounterCheckpoint,encounterCheckpointIdentity} from '../src/lib/rules/integration/encounterCheckpoint';
@@ -20,12 +20,20 @@ const positiveTags=p=>typeof p==='string'?[p.replace(/^item:trait:/,'')]:p.and?p
 const tags=p=>p.flatMap(positiveTags);
 const contextual=['item:magical','forced-movement','inflicts:prone','inflicts:dazzled'];
 const facts=options=>({magical:options.includes('item:magical'),forcedMovement:options.includes('forced-movement'),inflictsProne:options.includes('inflicts:prone'),inflictedConditions:options.includes('inflicts:dazzled')?['Dazzled']:[]});
-let positive=0,negative=0;
+// The separate rules-worn-save-ownership suite covers per-item rune mechanics.
+// Check every source here and exercise tier authentication on a general save bonus.
+const tierExample=catalog.records.find(item=>item.saveModifiers[0].selectors.includes('saving-throw') &&
+ item.saveModifiers[0].predicate.length===0);
+assert.ok(tierExample,'Need an unconditional save modifier for rune checkpoint coverage');
+const exhaustive=process.argv.includes('--all-tiers');
+let positive=0,negative=0,cases=0;
 for(const item of catalog.records){
  const raw=records.get(item.id);
  assert.ok(raw);
  assert.equal(raw.name,item.name);assert.equal(raw.file,item.file);
- for(const tier of [0,1,2,3]){
+ const tiers=exhaustive||item===tierExample?[0,1,2,3]:[0];
+ for(const tier of tiers){
+  cases++;
   const plain={...base,id:'owner:'+item.id+':'+tier,equipment:[item.name],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:tier,saves:Object.fromEntries(keys.map(k=>[k,base.saves[k]+tier])),wornItemRules:[]};
   const sheet=setWornItemRule(plain,item.id,true);
   const actor=spawn(sheet);
@@ -66,8 +74,9 @@ for(const item of catalog.records){
   assert.throws(()=>decode(rewritten,foreignAuthority,foreignSheet),/differs from character sheet/);negative++;
   const removed=setWornItemRule(sheet,item.id,false);
   assert.throws(()=>decode(actor,expectedWornSaveAcquisitions([removed]),removed),/differs from character sheet/);negative++;
-  assert.equal(expectedWornSaveAcquisitions([sheet,sheet]).size,0);negative++;
-  assert.throws(()=>decode(actor,expectedWornSaveAcquisitions([sheet,sheet])),/differs from character sheet/);negative++;
+  const duplicateOwners=expectedWornSaveAcquisitions([sheet,sheet]);
+  assert.equal(duplicateOwners.size,0);negative++;
+  assert.throws(()=>decode(actor,duplicateOwners),/differs from character sheet/);negative++;
  }
 }
-console.log('Independent #121 candidate census: '+catalog.records.length+' sources across four rune tiers; '+positive+' positive checks; '+negative+' negative ownership and checkpoint checks. No RAW certification or merge.');
+console.log('Worn-save ownership: '+catalog.records.length+' sources, '+cases+' source/tier cases, '+positive+' positive and '+negative+' negative checks.');
