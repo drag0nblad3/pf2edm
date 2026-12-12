@@ -275,8 +275,13 @@ export function ancestrySourceCheckModifiers(actor:AncestryActor,originTraits?:r
  return candidates;
 }
 export function ancestryIllusionModifiers(actor:AncestryActor,statistic:'perception'|'will'|'fortitude'|'reflex',effectTraits?:readonly string[]):NumericModifier[]{
- return (statistic==='perception'||statistic==='will')&&ownsAncestryFeat(actor,'gnome','Illusion Sense')&&hasTrait(effectTraits,'illusion')
+ const candidates:NumericModifier[]=(statistic==='perception'||statistic==='will')&&ownsAncestryFeat(actor,'gnome','Illusion Sense')&&hasTrait(effectTraits,'illusion')
    ?[{source:'Illusion Sense',type:'circumstance',value:1}]:[];
+ // Hard to Fool's Will clause is collected by the scoped save resolver.
+ if(statistic==='perception'&&hasTrait(effectTraits,'illusion')&&actor.side==='pc'&&!actor.masterCombatantId&&actor.sourceCharacterId&&actor.playerAncestry&&actor.playerHeritage&&
+    matchesAncestryFeat(['fetchling'],actor.playerAncestry,actor.playerHeritage)&&ownedFixedAncestrySource(actor.feats??[],actor.level??0,{feat:'Hard to Fool',sourceId:'feats:7lXCPeGMB3RrDVdS'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'))
+   candidates.push({source:'feats:7lXCPeGMB3RrDVdS',type:'circumstance',value:1});
+ return candidates;
 }
 export function dragonsPresenceDemoralizeModifier(actor:AncestryActor,target:Pick<Combatant,'level'>):NumericModifier|undefined{
  return ownsAncestryFeat(actor,'kobold',"Dragon's Presence")&&ancestryIdentity(actor.playerHeritage??'')==='dragonscaled kobold'&&target.level<=(actor.level??0)
