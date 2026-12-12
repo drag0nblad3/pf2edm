@@ -10,8 +10,8 @@ The sections overlap and must not be summed. A registration or implementation is
 | --- | ---: |
 | Canonical mechanical concepts | 214 |
 | defined | 67 |
-| implemented | 80 |
-| integrated | 67 |
+| implemented | 79 |
+| integrated | 68 |
 | exclusive | 0 |
 | verified | 0 |
 | Native spell operation IDs | 17 |
@@ -221,7 +221,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `action.turn-budget` | integrated | [src/lib/rules/resolution/resources.ts](../src/lib/rules/resolution/resources.ts) · `recoverActions` | [tests/rules-effects-lifecycle.test.ts](../tests/rules-effects-lifecycle.test.ts) |
 | `affliction.exposure` | implemented | [src/lib/rules/effects/afflictions.ts](../src/lib/rules/effects/afflictions.ts) · `exposeAffliction` | [tests/rules-effects-lifecycle.test.ts](../tests/rules-effects-lifecycle.test.ts) |
 | `affliction.repeat-poison` | implemented | [src/lib/rules/effects/afflictions.ts](../src/lib/rules/effects/afflictions.ts) · `repeatPoisonExposure` | [tests/rules-effects-lifecycle.test.ts](../tests/rules-effects-lifecycle.test.ts) |
-| `affliction.stage` | implemented | [src/lib/rules/effects/afflictions.ts](../src/lib/rules/effects/afflictions.ts) · `advanceAffliction` | [tests/rules-effects-lifecycle.test.ts](../tests/rules-effects-lifecycle.test.ts) |
+| `affliction.stage` | integrated | [src/lib/rules/effects/afflictions.ts](../src/lib/rules/effects/afflictions.ts) · `advanceAffliction` | [tests/foundry-compat-heritage-poison.test.ts](../tests/foundry-compat-heritage-poison.test.ts) |
 | `affliction.stage-damage` | integrated | [src/lib/rules/integration/afflictionComposition.ts](../src/lib/rules/integration/afflictionComposition.ts) · `rollAfflictionStageDamage` | [tests/rules-effects-venom-damage.cases.ts](../tests/rules-effects-venom-damage.cases.ts) |
 | `attack.map` | implemented | [src/lib/rules/resolution/checks.ts](../src/lib/rules/resolution/checks.ts) · `multipleAttackPenalty` | [tests/rules-numerics.test.ts](../tests/rules-numerics.test.ts) |
 | `check.class-dc-save` | implemented | [src/lib/rules/integration/nativePrimitiveSave.ts](../src/lib/rules/integration/nativePrimitiveSave.ts) · `nativePrimitiveSave` | [tests/rules-primitive-class-save.cases.ts](../tests/rules-primitive-class-save.cases.ts) |

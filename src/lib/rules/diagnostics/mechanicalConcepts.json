@@ -284,12 +284,17 @@
   },
   {
     "id": "affliction.stage",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/effects/afflictions.ts",
       "symbol": "advanceAffliction"
     },
-    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+    "testCandidate": "tests/foundry-compat-heritage-poison.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/afflictionComposition.ts: planAfflictionBoundary uses recipient-owned recovery rule",
+      "src/lib/rules/integration/nativeTurnBoundary.ts: advancePersistentAfflictions at combat poison boundary",
+      "src/lib/campaigns/campaignAfflictions.ts: planCampaignAfflictionAdvance advances persistent afflictions with party authority"
+    ]
   },
   {
     "id": "attack.map",
