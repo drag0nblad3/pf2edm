@@ -96,7 +96,7 @@ export function resolveCombatSkillCheck(
   const result=stackModifiers(applicable);
   const normal={base,total:base+result.total,trace:result.trace,issues:[]};
   const alternative=skill==='deception'&&action?deceptiveTacticsCheck(c,actionScope,extra):undefined;
-  return alternative&&alternative.total>normal.total?alternative:normal;
+  return alternative&&(alternative.total>normal.total||(actionScope==='feint'||actionScope==='basic:feint')&&rank===0)?alternative:normal;
 }
 
 /** Compatibility numeric accessor; the same conditions feed actual checks. */
