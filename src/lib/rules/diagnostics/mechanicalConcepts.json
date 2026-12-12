@@ -1836,7 +1836,8 @@
     "integrationEvidence": [
       "src/lib/rules/integration/strikeAffliction.ts: settleExposure delegates stage packets to applyCombatDamage",
       "src/lib/rules/integration/afflictionConditions.ts: caller-owned stage damage port",
-      "src/lib/campaigns/campaignAfflictions.ts: planCampaignAfflictionAdvance delegates mitigation and vitality"
+      "src/lib/campaigns/campaignAfflictions.ts: planCampaignAfflictionAdvance delegates mitigation and vitality",
+      "src/lib/rules/integration/reviewedSaveAbility.ts: occupied-space failed saves use shared settleExposure inside save batch recovery tape"
     ],
     "testCandidate": "tests/rules-effects-venom-damage.cases.ts"
   },
@@ -2091,6 +2092,34 @@
       "src/lib/rules/integration/publishedScuttle.ts: source-owned Goblin Scuttle composes reaction debit and native Step geometry"
     ],
     "testCandidate": "tests/rules-movement-windows.test.ts"
+  },
+  {
+    "id": "affliction.area-exposure",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/reviewedSaveAbilitySettlement.ts",
+      "symbol": "settleReviewedSaveAbilityOutcome"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/publishedMonsterSaveAbilities.ts: bindSwarmSave routes pinned swarm abilities through native save transaction",
+      "src/lib/rules/integration/reviewedSaveAbility.ts: planReviewedSaveAbilityTargets selects overlapping hostile footprints",
+      "src/lib/rules/integration/reviewedSaveAbilitySettlement.ts: settleReviewedSaveAbilityOutcome composes secondary Fortitude exposure and replay dice"
+    ],
+    "testCandidate": "tests/rules-effects-venom-damage.cases.ts"
+  },
+  {
+    "id": "affliction.poison-reservoir",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/strikeAffliction.ts",
+      "symbol": "reservoirWeapon"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDamageCompletion.ts: completed injury damage gates single reservoir dose consumption",
+      "src/lib/rules/integration/basicCombatRegistry.ts: register paid refill using existing weapon.ready handler",
+      "src/lib/rules/combat/enemyAI.ts: consider refill before another bite"
+    ],
+    "testCandidate": "tests/rules-effects-venom-damage.cases.ts"
   },
   {
     "id": "resource.focus-point-restriction",
