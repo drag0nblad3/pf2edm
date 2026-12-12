@@ -4,6 +4,7 @@ import {findDedication} from '../../../data/archetypes/dedications';
 import {lookupCompendiumFeat,lookupCompendiumSpell,normalizeRulesName,type CompendiumFeat} from '../../pf2eRulesCompendium';
 import {resolveSpellEntry} from '../../pf2eCompendium';
 import {isDniCompendiumFeat,isDniCompendiumSpell} from '../../compendium/contentDni';
+import {projectArchetypeApparitionSpells} from './archetypeAnimist';
 import {reviewedCastingDedication} from './archetypeDedicationAcquisition';
 import {getArchetypeSlotsForRankAtLevel} from '../../pf2eClassProgression';
 
@@ -189,5 +190,5 @@ export function applyBasicLevelFourSpellcasting(before:CharacterSheet,after:Char
   !nextEntitlement.slotsMax[1]||Object.values(sc.slotsUsed).some(n=>n!==0))return;
  const next=advanceArchetypeSlotCapacity(sc,oldEntitlement,nextEntitlement,[]);
  if(next===sc)return;
- return {...after,spellcasters:after.spellcasters.map(pool=>pool===sc?next:pool)};
+ return {...after,spellcasters:after.spellcasters.map(pool=>pool===sc?projectArchetypeApparitionSpells(after,next):pool)};
 }
