@@ -107,6 +107,14 @@ for(const item of catalog.records){
     }else if(id==='equipment:KJoSUpK6kqLXi4K6/rule:0'){
      assert.deepEqual(sourceActions,['balance','climb','swim'],id);
      expected=selector==='athletics'?['climb','swim']:['balance'];
+    }else if(id==='equipment:l3oTBn5sVpkVhrWB/rule:0'){
+     assert.deepEqual(sourceActions,['bon-mot','perform'],id);
+     assert.ok(raw.system.description.value.includes('acting, orating, or performing comedy'),id);
+     expected=selector==='diplomacy'?['bon-mot']:['perform:acting','perform:comedy','perform:orating'];
+    }else if(id==='equipment:V8cYi1Gawe71d0rE/rule:0'){
+     assert.deepEqual(sourceActions,['perform:acting','perform:oratory','perform:singing'],id);
+     assert.ok(raw.system.description.value.includes('acting, orating, or singing'),id);
+     expected=['perform:acting','perform:orating','perform:singing'];
     }else if(id==='equipment:XlmoKh60WMF9ou3J/rule:0'){
      assert.deepEqual(sourceActions,['lie','sense-motive'],id);
      // Sense Motive is an opponent check against the wearer's Deception DC,
@@ -115,7 +123,12 @@ for(const item of catalog.records){
     }
     assert.deepEqual([...m.actions].sort(),expected,id+' contextual action source');
    }else if(m.auditory)assert.deepEqual(published,['auditory'],id);
-   else if(m.visual){assert.ok(['visual','item:trait:visual'].includes(published[0])&&published.length===1,id+' visual scope');}
+   else if(m.visual){
+    if(id==='equipment:H51pp5uZGykILFyw/rule:0'){
+     assert.deepEqual(published,[],id);
+     assert.ok(raw.system.description.value.includes('+2 item bonus to visual Perception checks'),id+' printed visual scope');
+    }else assert.ok(['visual','item:trait:visual'].includes(published[0])&&published.length===1,id+' visual scope');
+   }
    else assert.deepEqual(published,[],id);
    ruleIds.add(id);
    const previous=evidence.get(id)??{id,compiled:['src/data/compendium/runtime-worn-item-rules.json#'+id],runtimeBound:[],executable:[]};
