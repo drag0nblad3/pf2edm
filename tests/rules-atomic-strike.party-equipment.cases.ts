@@ -21,6 +21,22 @@ for(const owner of initializeCombatants(party(['iconic-valeros','iconic-merisiel
 }
 console.log('Campaign Shortbow: Stow held items, Draw and Strike on a fresh turn, each paid natively.');
 
+// A player's published reload weapon (Kyra's sling: propulsive, reload 1):
+// Strike unloads it, an unloaded Strike is refused, Reload needs a free hand
+// and one action, and the reloaded sling Strikes again. A sling whose traits
+// differ from its pinned source is not admitted.
+{
+ const {ownedPublishedRangedAuthority}=await import('../src/lib/rules/integration/strikeTraitAdmission');
+ const [kyra]=initializeCombatants(party(['iconic-kyra'],2),arena,[]).filter(c=>c.side==='pc');
+ const sling=kyra.weapons.find(w=>w.equipmentSourceId==='equipment:UCH4myuFnokGv0vF')!;
+ const proof=probePartyWeapons(kyra,arena).find(p=>p.weaponId===sling.id)!;
+ assert.deepEqual(proof.issues,[],JSON.stringify(proof));
+ assert.deepEqual(proof.verifiedModes,['reload']);
+ assert.equal(ownedPublishedRangedAuthority(kyra,{...sling,traits:['Propulsive','Deadly d8']}),false);
+ assert.equal(ownedPublishedRangedAuthority(kyra,{...sling,reload:0}),false);
+ console.log('Sling: native Strike, unload, refused dry Strike, Reload and reloaded Strike.');
+}
+
 // Passive feat probe: Cantrip Expansion raises Kyra's prepared cantrip
 // capacity by two over the same sheet without it, and all of them are castable.
 {
