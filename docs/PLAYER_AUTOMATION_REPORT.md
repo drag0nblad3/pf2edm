@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`a94ed0d8d1`](https://github.com/drag0nblad3/pf2edm/commit/a94ed0d8d1348f2d884e371e7168d37010c7996f). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`ffe244aa87`](https://github.com/drag0nblad3/pf2edm/commit/ffe244aa87f75d01439e398d3d0aed29afebad86). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -220,18 +220,18 @@ DNI excluded from implementation groups: 307 exact source IDs, 0 additional rows
 | Archive / heritages / group Yaksha | 6 | 2 | 1 | 0 | 3 | 0 | 0 | 3 | 3 | 4 |
 | Archive / heritages / group Yaoguai | 5 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
 | Archive / heritages / level unlevelled | 357 | 122 | 24 | 0 | 211 | 0 | 0 | 146 | 146 | 175 |
-| Playable / All | 3548 | 115 | 220 | 184 | 3029 | 3 | 211 | 552 | 341 | 1577 |
-| Playable / ancestry | 964 | 72 | 67 | 79 | 746 | 0 | 62 | 241 | 179 | 294 |
-| Playable / ancestry / group aiuvarin | 6 | 0 | 3 | 0 | 3 | 0 | 0 | 3 | 3 | 5 |
+| Playable / All | 3548 | 137 | 245 | 189 | 2977 | 3 | 211 | 604 | 393 | 1633 |
+| Playable / ancestry | 964 | 94 | 92 | 84 | 694 | 0 | 62 | 293 | 231 | 350 |
+| Playable / ancestry / group aiuvarin | 6 | 1 | 3 | 0 | 2 | 0 | 0 | 4 | 4 | 6 |
 | Playable / ancestry / group anadi | 8 | 2 | 0 | 1 | 5 | 0 | 0 | 3 | 3 | 3 |
 | Playable / ancestry / group android | 12 | 1 | 0 | 3 | 8 | 0 | 0 | 4 | 4 | 4 |
 | Playable / ancestry / group ardande | 13 | 3 | 0 | 2 | 8 | 0 | 0 | 5 | 5 | 6 |
 | Playable / ancestry / group athamaru | 16 | 1 | 0 | 2 | 13 | 0 | 0 | 3 | 3 | 4 |
-| Playable / ancestry / group automaton | 17 | 3 | 0 | 1 | 13 | 0 | 0 | 4 | 4 | 5 |
-| Playable / ancestry / group awakened-animal | 17 | 2 | 0 | 1 | 14 | 0 | 0 | 3 | 3 | 4 |
-| Playable / ancestry / group azarketi | 15 | 1 | 0 | 1 | 13 | 0 | 0 | 2 | 2 | 2 |
+| Playable / ancestry / group automaton | 17 | 4 | 0 | 2 | 11 | 0 | 0 | 6 | 6 | 7 |
+| Playable / ancestry / group awakened-animal | 17 | 2 | 1 | 1 | 13 | 0 | 0 | 4 | 4 | 5 |
+| Playable / ancestry / group azarketi | 15 | 2 | 1 | 1 | 11 | 0 | 0 | 4 | 4 | 4 |
 | Playable / ancestry / group beastkin | 5 | 0 | 0 | 1 | 4 | 0 | 0 | 1 | 1 | 1 |
-| Playable / ancestry / group bugbear | 14 | 2 | 0 | 1 | 11 | 0 | 0 | 3 | 3 | 4 |
+| Playable / ancestry / group bugbear | 14 | 4 | 0 | 1 | 9 | 0 | 0 | 5 | 5 | 6 |
 | Playable / ancestry / group catfolk | 16 | 0 | 5 | 0 | 11 | 0 | 6 | 6 | 0 | 9 |
 | Playable / ancestry / group centaur | 9 | 1 | 0 | 2 | 6 | 0 | 0 | 3 | 3 | 4 |
 | Playable / ancestry / group changeling | 16 | 0 | 5 | 0 | 11 | 0 | 0 | 5 | 5 | 7 |
@@ -240,51 +240,51 @@ DNI excluded from implementation groups: 307 exact source IDs, 0 additional rows
 | Playable / ancestry / group dragonblood | 21 | 0 | 6 | 0 | 15 | 0 | 0 | 6 | 6 | 11 |
 | Playable / ancestry / group dragonet | 11 | 1 | 0 | 1 | 9 | 0 | 0 | 2 | 2 | 2 |
 | Playable / ancestry / group dromaar | 4 | 0 | 2 | 0 | 2 | 0 | 1 | 3 | 2 | 2 |
-| Playable / ancestry / group duskwalker | 12 | 0 | 3 | 0 | 9 | 0 | 0 | 3 | 3 | 6 |
-| Playable / ancestry / group dwarf | 28 | 0 | 4 | 1 | 23 | 0 | 8 | 8 | 0 | 8 |
-| Playable / ancestry / group elf | 31 | 1 | 2 | 3 | 25 | 0 | 6 | 8 | 2 | 8 |
-| Playable / ancestry / group fadrim | 7 | 1 | 0 | 0 | 6 | 0 | 0 | 1 | 1 | 1 |
+| Playable / ancestry / group duskwalker | 12 | 1 | 3 | 0 | 8 | 0 | 0 | 4 | 4 | 7 |
+| Playable / ancestry / group dwarf | 28 | 0 | 5 | 1 | 22 | 0 | 8 | 9 | 1 | 9 |
+| Playable / ancestry / group elf | 31 | 2 | 2 | 3 | 24 | 0 | 6 | 9 | 3 | 9 |
+| Playable / ancestry / group fadrim | 7 | 1 | 1 | 0 | 5 | 0 | 0 | 2 | 2 | 3 |
 | Playable / ancestry / group faun | 10 | 1 | 0 | 1 | 8 | 0 | 0 | 2 | 2 | 2 |
-| Playable / ancestry / group fetchling | 10 | 2 | 0 | 1 | 7 | 0 | 0 | 3 | 3 | 4 |
-| Playable / ancestry / group fleshwarp | 12 | 1 | 0 | 0 | 11 | 0 | 0 | 1 | 1 | 2 |
-| Playable / ancestry / group ghoran | 9 | 2 | 0 | 2 | 5 | 0 | 0 | 4 | 4 | 4 |
-| Playable / ancestry / group gnome | 24 | 0 | 1 | 1 | 22 | 0 | 5 | 6 | 1 | 2 |
+| Playable / ancestry / group fetchling | 10 | 3 | 0 | 1 | 6 | 0 | 0 | 4 | 4 | 5 |
+| Playable / ancestry / group fleshwarp | 12 | 2 | 0 | 1 | 9 | 0 | 0 | 3 | 3 | 4 |
+| Playable / ancestry / group ghoran | 9 | 2 | 1 | 2 | 4 | 0 | 0 | 5 | 5 | 5 |
+| Playable / ancestry / group gnome | 24 | 0 | 2 | 1 | 21 | 0 | 5 | 7 | 2 | 3 |
 | Playable / ancestry / group goblin | 27 | 1 | 6 | 1 | 19 | 0 | 8 | 10 | 2 | 13 |
 | Playable / ancestry / group goloma | 7 | 1 | 0 | 2 | 4 | 0 | 0 | 3 | 3 | 4 |
 | Playable / ancestry / group gremlin | 12 | 1 | 0 | 1 | 10 | 0 | 0 | 2 | 2 | 2 |
-| Playable / ancestry / group halfling | 19 | 0 | 3 | 2 | 14 | 0 | 6 | 8 | 2 | 7 |
+| Playable / ancestry / group halfling | 19 | 0 | 5 | 2 | 12 | 0 | 6 | 10 | 4 | 9 |
 | Playable / ancestry / group hobgoblin | 14 | 1 | 0 | 2 | 11 | 0 | 0 | 3 | 3 | 4 |
-| Playable / ancestry / group human | 25 | 1 | 0 | 1 | 23 | 0 | 3 | 4 | 1 | 2 |
-| Playable / ancestry / group hungerseed | 6 | 1 | 0 | 0 | 5 | 0 | 0 | 1 | 1 | 2 |
-| Playable / ancestry / group jotunborn | 12 | 2 | 0 | 1 | 9 | 0 | 0 | 3 | 3 | 4 |
+| Playable / ancestry / group human | 25 | 2 | 0 | 1 | 22 | 0 | 3 | 5 | 2 | 3 |
+| Playable / ancestry / group hungerseed | 6 | 2 | 0 | 0 | 4 | 0 | 0 | 2 | 2 | 3 |
+| Playable / ancestry / group jotunborn | 12 | 2 | 1 | 1 | 8 | 0 | 0 | 4 | 4 | 5 |
 | Playable / ancestry / group kashrishi | 13 | 1 | 0 | 2 | 10 | 0 | 0 | 3 | 3 | 3 |
-| Playable / ancestry / group kholo | 14 | 1 | 0 | 1 | 12 | 0 | 0 | 2 | 2 | 3 |
+| Playable / ancestry / group kholo | 14 | 2 | 0 | 1 | 11 | 0 | 0 | 3 | 3 | 4 |
 | Playable / ancestry / group kitsune | 13 | 1 | 0 | 2 | 10 | 0 | 0 | 3 | 3 | 3 |
-| Playable / ancestry / group kobold | 22 | 0 | 5 | 0 | 17 | 0 | 8 | 8 | 0 | 9 |
+| Playable / ancestry / group kobold | 22 | 0 | 5 | 1 | 16 | 0 | 8 | 9 | 1 | 10 |
 | Playable / ancestry / group leshy | 18 | 0 | 5 | 1 | 12 | 0 | 6 | 6 | 0 | 9 |
-| Playable / ancestry / group lizardfolk | 18 | 3 | 0 | 0 | 15 | 0 | 0 | 3 | 3 | 3 |
+| Playable / ancestry / group lizardfolk | 18 | 3 | 1 | 0 | 14 | 0 | 0 | 4 | 4 | 4 |
 | Playable / ancestry / group merfolk | 12 | 3 | 0 | 2 | 7 | 0 | 0 | 5 | 5 | 8 |
-| Playable / ancestry / group minotaur | 13 | 2 | 0 | 1 | 10 | 0 | 0 | 3 | 3 | 4 |
+| Playable / ancestry / group minotaur | 13 | 3 | 1 | 1 | 8 | 0 | 0 | 5 | 5 | 6 |
 | Playable / ancestry / group naari | 15 | 3 | 0 | 1 | 11 | 0 | 0 | 4 | 4 | 5 |
-| Playable / ancestry / group nagaji | 14 | 1 | 0 | 2 | 11 | 0 | 0 | 3 | 3 | 3 |
-| Playable / ancestry / group nephilim | 47 | 3 | 10 | 6 | 28 | 0 | 0 | 19 | 19 | 27 |
+| Playable / ancestry / group nagaji | 14 | 1 | 1 | 2 | 10 | 0 | 0 | 4 | 4 | 5 |
+| Playable / ancestry / group nephilim | 47 | 4 | 12 | 6 | 25 | 0 | 0 | 22 | 22 | 30 |
 | Playable / ancestry / group nymph | 11 | 1 | 0 | 1 | 9 | 0 | 0 | 2 | 2 | 2 |
-| Playable / ancestry / group orc | 18 | 0 | 3 | 1 | 14 | 0 | 5 | 6 | 1 | 6 |
-| Playable / ancestry / group oread | 14 | 4 | 0 | 1 | 9 | 0 | 0 | 5 | 5 | 8 |
-| Playable / ancestry / group poppet | 16 | 0 | 0 | 1 | 15 | 0 | 0 | 1 | 1 | 1 |
-| Playable / ancestry / group ratfolk | 16 | 1 | 0 | 1 | 14 | 0 | 0 | 2 | 2 | 3 |
-| Playable / ancestry / group reflection | 9 | 0 | 0 | 0 | 9 | 0 | 0 | 0 | 0 | 0 |
+| Playable / ancestry / group orc | 18 | 1 | 4 | 1 | 12 | 0 | 5 | 8 | 3 | 8 |
+| Playable / ancestry / group oread | 14 | 4 | 2 | 1 | 7 | 0 | 0 | 7 | 7 | 10 |
+| Playable / ancestry / group poppet | 16 | 4 | 1 | 1 | 10 | 0 | 0 | 6 | 6 | 6 |
+| Playable / ancestry / group ratfolk | 16 | 1 | 2 | 1 | 12 | 0 | 0 | 4 | 4 | 5 |
+| Playable / ancestry / group reflection | 9 | 0 | 1 | 0 | 8 | 0 | 0 | 1 | 1 | 2 |
 | Playable / ancestry / group samsaran | 10 | 0 | 0 | 1 | 9 | 0 | 0 | 1 | 1 | 1 |
-| Playable / ancestry / group sarangay | 10 | 0 | 0 | 1 | 9 | 0 | 0 | 1 | 1 | 1 |
-| Playable / ancestry / group shisk | 7 | 1 | 0 | 1 | 5 | 0 | 0 | 2 | 2 | 2 |
+| Playable / ancestry / group sarangay | 10 | 0 | 2 | 1 | 7 | 0 | 0 | 3 | 3 | 4 |
+| Playable / ancestry / group shisk | 7 | 1 | 0 | 2 | 4 | 0 | 0 | 3 | 3 | 3 |
 | Playable / ancestry / group shoony | 9 | 0 | 0 | 1 | 8 | 0 | 0 | 1 | 1 | 1 |
 | Playable / ancestry / group skeleton | 6 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
-| Playable / ancestry / group sprite | 15 | 0 | 0 | 1 | 14 | 0 | 0 | 1 | 1 | 1 |
-| Playable / ancestry / group strix | 8 | 1 | 0 | 2 | 5 | 0 | 0 | 3 | 3 | 4 |
-| Playable / ancestry / group suli | 12 | 3 | 0 | 1 | 8 | 0 | 0 | 4 | 4 | 6 |
-| Playable / ancestry / group surki | 7 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 |
-| Playable / ancestry / group sylph | 14 | 1 | 0 | 2 | 11 | 0 | 0 | 3 | 3 | 3 |
-| Playable / ancestry / group talos | 12 | 1 | 0 | 1 | 10 | 0 | 0 | 2 | 2 | 2 |
+| Playable / ancestry / group sprite | 15 | 1 | 0 | 1 | 13 | 0 | 0 | 2 | 2 | 2 |
+| Playable / ancestry / group strix | 8 | 2 | 0 | 2 | 4 | 0 | 0 | 4 | 4 | 5 |
+| Playable / ancestry / group suli | 12 | 3 | 1 | 1 | 7 | 0 | 0 | 5 | 5 | 7 |
+| Playable / ancestry / group surki | 7 | 0 | 0 | 1 | 6 | 0 | 0 | 1 | 1 | 1 |
+| Playable / ancestry / group sylph | 14 | 2 | 0 | 2 | 10 | 0 | 0 | 4 | 4 | 4 |
+| Playable / ancestry / group talos | 12 | 1 | 1 | 1 | 9 | 0 | 0 | 3 | 3 | 3 |
 | Playable / ancestry / group tanuki | 10 | 0 | 0 | 2 | 8 | 0 | 0 | 2 | 2 | 2 |
 | Playable / ancestry / group tengu | 15 | 3 | 0 | 2 | 10 | 0 | 0 | 5 | 5 | 5 |
 | Playable / ancestry / group tripkee | 15 | 1 | 0 | 1 | 13 | 0 | 0 | 2 | 2 | 3 |
@@ -294,8 +294,8 @@ DNI excluded from implementation groups: 307 exact source IDs, 0 additional rows
 | Playable / ancestry / group wayang | 8 | 1 | 0 | 2 | 5 | 0 | 0 | 3 | 3 | 4 |
 | Playable / ancestry / group yaksha | 12 | 2 | 0 | 2 | 8 | 0 | 0 | 4 | 4 | 4 |
 | Playable / ancestry / group yaoguai | 12 | 0 | 0 | 1 | 11 | 0 | 0 | 1 | 1 | 1 |
-| Playable / ancestry / level 1 | 590 | 65 | 67 | 71 | 387 | 0 | 62 | 226 | 164 | 279 |
-| Playable / ancestry / level 5 | 374 | 7 | 0 | 8 | 359 | 0 | 0 | 15 | 15 | 15 |
+| Playable / ancestry / level 1 | 590 | 74 | 92 | 76 | 348 | 0 | 62 | 265 | 203 | 322 |
+| Playable / ancestry / level 5 | 374 | 20 | 0 | 8 | 346 | 0 | 0 | 28 | 28 | 28 |
 | Playable / archetype | 664 | 6 | 98 | 1 | 559 | 0 | 75 | 108 | 33 | 220 |
 | Playable / archetype / level 2 | 212 | 3 | 67 | 0 | 142 | 0 | 73 | 73 | 0 | 169 |
 | Playable / archetype / level 3 | 3 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
@@ -390,7 +390,7 @@ Mechanical concept ledger (exclusive stages; not content counts): defined 65, im
 | runtime-spell-save-rules | 33 | 33 | 0 | 0 |
 | runtime-class-grants | 17 | 17 | 0 | 0 |
 | ancestry-fixed-strikes | 10 | 10 | 0 | 0 |
-| ancestry-fixed-lore-grants | 35 | 35 | 0 | 0 |
+| ancestry-fixed-lore-grants | 40 | 40 | 0 | 0 |
 
 ## Per-class and ancestry/heritage groups (non-additive)
 | Group | Total | Engine | Legacy | Partial | Manual | Unimplemented | Unverified |
