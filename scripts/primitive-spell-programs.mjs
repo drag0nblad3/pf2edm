@@ -6,7 +6,7 @@ import {combinedVitalityDefenseRow,actionTargetHealingRow} from './primitive-spe
 import {recurringHealingSpellRow} from './primitive-spell-recurring.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {areaRiders,groupedDamageProgram,receiptHpProgram,linkedDefenseProgram,stabilizeProgramRow,fixedGroundAreaRow,illuminationProgramRow,armedCheckBonusProgramRow,nextAttackFortuneProgramRow,weaponRuneProgramRow} from './primitive-spell-grouped.mjs';
+import {areaRiders,groupedDamageProgram,appendGroupedRiders,receiptHpProgram,linkedDefenseProgram,stabilizeProgramRow,fixedGroundAreaRow,illuminationProgramRow,armedCheckBonusProgramRow,nextAttackFortuneProgramRow,weaponRuneProgramRow} from './primitive-spell-grouped.mjs';
 import {compileSelectedDefenseSpell,selectedDefenseProgramRow} from './foundry-selected-defense.mjs';
 import {compilePrimitiveSteps} from '../src/lib/rules/core/primitiveCompositionCompiler.mjs';
 import {variantAttackRow} from './primitive-spell-variants.mjs';
@@ -116,7 +116,7 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   if(th){
    requireThat(save&&!save.basic&&!packets.length&&Number.isSafeInteger(th.rank)&&th.rank>baseRank&&th.rank<=end&&Number.isSafeInteger(th.max)&&th.max>1&&th.max<=10,'Independent condition fanout only');
    requireThat(fixed.every(r=>r===th.rank&&JSON.stringify(sys.heightening.levels[r])===JSON.stringify({target:{value:th.max+' creatures'}})),'Unsupported fixed-rank change');
-   requireThat(fixed.length>0||sys.description.value.includes('Heightened ('+th.rank+'th)')&&sys.description.value.includes('up to '+th.max+' creatures'),'Uncorroborated target heightening');
+   requireThat(fixed.length||sys.description.value.includes('Heightened ('+th.rank+(['th','st','nd','rd'][th.rank]??'th')+')')&&(sys.description.value.includes('up to '+th.max+' creatures')||th.max===5&&sys.description.value.includes('up to five creatures')),'Uncorroborated target heightening: '+s.id);
   }
   requireThat(!fixed.some(r=>r<=end&&r!==th?.rank)&&!Object.keys(sys.overlays??{}).length,'Unbound source rank/overlay patch');
   if(review.damageBranches){
@@ -125,7 +125,7 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
    const check=attack?review.check:{primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:save.statistic,actor:'recipient',basic:false}};
    const profiles={};
    for(let rank=baseRank;rank<=end;rank++){
-    const steps=groupedDamageProgram(review,sys,rank,check,requireThat,formulaParts,degrees);if(review.lightCounteraction==='ray')steps.push({primitive:'effect.counteract-light',input:{geometry:'ray'}});checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
+    const steps=groupedDamageProgram(review,sys,rank,check,requireThat,formulaParts,degrees);appendGroupedRiders(steps,review,sys,effects,requireThat);checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
    }
    rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...rangeMeta,...(review.lightCounteraction?{lightCounteraction:review.lightCounteraction}:{}),...(review.conditionalDice?{conditionalDice:true}:{}),...(review.groupedTimedModifiers?{groupedTimedModifiers:true}:{}),...(review.manualConditionRemoval?{manualConditionRemoval:true}:{}),...(review.manualFollowups?{manualFollowups:review.manualFollowups}:{})});
    continue;

@@ -7,6 +7,7 @@ import {wornArmorInnovationId} from '../integration/inventorArmorInnovation';
 
 type Grant={id:string;name:string;classes:readonly string[];level:number;feature?:boolean};
 const rows={
+ deceptiveTactics:{id:'feats:MuhskZsUcN6g8QK6',name:'Deceptive Tactics',classes:['commander'],level:1},
  officerMedicine:{id:'feats:YgVl3kHqhavaqcEw',name:"Officer's Medical Training",classes:['commander'],level:1},
  undeadSpotter:{id:'feats:49eBpqKw5Qod3XRY',name:'Undead Spotter',classes:['investigator'],level:1},
  trapFinder:{id:'feats:oA866uVEFu1OrAX0',name:'Trap Finder',classes:['investigator','rogue'],level:1},
@@ -193,3 +194,5 @@ export function classFeatMedicineAttributeDelta(actor:FeatOwner,base:number,rank
  if(!owns(actor,rows.officerMedicine)||typeof level!=='number'||!Number.isSafeInteger(level)||typeof int!=='number'||typeof wis!=='number'||!Number.isSafeInteger(int)||!Number.isSafeInteger(wis)||rank===undefined||![0,2,4,6,8].includes(rank)||base!==wis+(rank>0?level+rank:0))return 0;
  return Math.max(0,int-wis);
 }
+
+export function ownsDeceptiveTactics(actor:FeatOwner):boolean{return owns(actor,rows.deceptiveTactics);}
