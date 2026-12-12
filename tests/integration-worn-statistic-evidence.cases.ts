@@ -68,7 +68,7 @@ for(const item of catalog.records){
     // The published multi-selector rule covers different actions on each skill.
     const selectorActions:Record<string,string[]>={acrobatics:['balance'],athletics:['high-jump','long-jump']};
     let expected=sourceActions;
-    if(id==='equipment:0T7JuFupBTfDBiHv/rule:0'){
+    if(['equipment:0T7JuFupBTfDBiHv/rule:0','equipment:kcRQT67sLes1cC72/rule:0','equipment:NQGVqxIWaa2fize3/rule:0'].includes(id)){
      assert.deepEqual(sourceActions,['balance','high-jump','long-jump'],id);
      expected=selectorActions[selector];
     }else if(['equipment:Pa7wOKJfdSgMCtMg/rule:0','equipment:hXcKRAMkiaZSUvEh/rule:0'].includes(id)){
