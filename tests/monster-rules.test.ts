@@ -49,3 +49,33 @@ for(const ab of authoredAbilities){
 console.log('Authored enemy native save activities and scoped resources passed.');
 
 import './monster-rules.standalone-throws.cases';
+
+import {S6_FOGFEN_AMBUSH_ENCOUNTER} from '../src/data/campaigns/starstone/sessionSixEncounters';
+import {settleTurnBoundary} from '../src/lib/rules/integration/turnBoundary';
+import {executeEndTurn,endTurnRequest} from '../src/lib/rules/integration/nativeTurnBoundary';
+import type {DarknessZone} from '../src/types/pf2e';
+const fogfenActors=initializeCombatants([],S6_FOGFEN_AMBUSH_ENCOUNTER,[]).filter(c=>c.sourceEnemyId?.startsWith('s6-marsh-mandragora'));
+assert.equal(fogfenActors.length,2);
+const [fogfenFirst,fogfenSecond]=fogfenActors;
+assert.ok(fogfenSecond.monsterSaveRoot);
+const fogfenDark:DarknessZone={id:'magical-darkness',x:fogfenSecond.x,y:fogfenSecond.y,radiusFt:5,level:'dark'};
+const fogfenTurn=(zones:DarknessZone[],target:Combatant=fogfenSecond)=>{
+ const auraGeometry={encounter:{...S6_FOGFEN_AMBUSH_ENCOUNTER,ambientLight:'dark' as const},lightSources:[],darknessZones:zones};
+ return settleTurnBoundary([fogfenFirst,target],fogfenFirst.id,1,new Set([fogfenFirst.id]),{auraGeometry}).state.find(c=>c.id===target.id)!;
+};
+const fogfenSlowed=fogfenTurn([fogfenDark]);
+assert.equal(fogfenSlowed.actionsRemaining,2);
+assert.ok(fogfenSlowed.reactionAvailable);
+assert.ok(fogfenSlowed.conditions.some(c=>c.name==='Slowed'&&c.value===1&&c.expiresOnId===fogfenSecond.id&&c.expiresAt==='end'));
+assert.equal(fogfenTurn([]).actionsRemaining,3,'ordinary darkness is not supernatural');
+assert.equal(fogfenTurn([{...fogfenDark,level:'dim'}]).actionsRemaining,3);
+assert.equal(fogfenTurn([{...fogfenDark,x:fogfenDark.x+10}]).actionsRemaining,3);
+assert.equal(fogfenTurn([fogfenDark],{...fogfenSecond,abilities:[]}).actionsRemaining,3);
+assert.equal(fogfenTurn([fogfenDark],{...fogfenSecond,conditions:[...fogfenSecond.conditions,{name:'Slowed',value:2,sourceId:'other'}]}).actionsRemaining,1);
+const darkAura={encounter:S6_FOGFEN_AMBUSH_ENCOUNTER,lightSources:[],darknessZones:[fogfenDark]};
+const nativeFogfen=executeEndTurn(initialCombatantSnapshot([fogfenFirst,fogfenSecond]),endTurnRequest('fogfen-darkness',fogfenFirst.id),{turnOwnerId:fogfenFirst.id,round:1,auraGeometry:darkAura},0,{next:()=>0.5});
+assert.equal(nativeFogfen.status,'completed');
+assert.equal(nativeFogfen.snapshot.state.find(c=>c.id===fogfenSecond.id)?.actionsRemaining,2);
+const afterFogfen=settleTurnBoundary([fogfenFirst,fogfenSlowed],fogfenSecond.id,1,new Set([fogfenSecond.id]),{auraGeometry:darkAura});
+assert.ok(!afterFogfen.state.find(c=>c.id===fogfenSecond.id)?.conditions.some(c=>c.applicationId==='pathfinder-monster-core-2:V96EY8vLy7alnun9/item:uQFiXxjHXOCxLHe8'));
+console.log('Campaign Mandragora supernatural darkness: live turn recovery and expiration passed.');
