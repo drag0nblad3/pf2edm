@@ -8,9 +8,9 @@ The sections overlap and must not be summed. A registration or implementation is
 
 | Evidence | Count |
 | --- | ---: |
-| Canonical mechanical concepts | 224 |
+| Canonical mechanical concepts | 225 |
 | defined | 67 |
-| implemented | 79 |
+| implemented | 80 |
 | integrated | 78 |
 | exclusive | 0 |
 | verified | 0 |
@@ -19,8 +19,8 @@ The sections overlap and must not be summed. A registration or implementation is
 | Native primitive factory modules | 22 |
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
-| Basic combat factory registration names | 49 |
-| Rules modules indexed for reuse review | 723 |
+| Basic combat factory registration names | 50 |
+| Rules modules indexed for reuse review | 724 |
 
 ## Native spell operation bindings
 
@@ -153,6 +153,7 @@ Basic combat factory registrations from [src/lib/rules/integration/basicCombatRe
 - `createManipulateSequenceHandler`
 - `createMinionCommandHandler`
 - `createMoveThenActionHandler`
+- `createNativeThrallHandler`
 - `createObjectItemHandler`
 - `createOrdinaryAthleticsHandler`
 - `createOverdriveHandler`
@@ -378,6 +379,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `reaction.manipulate-ranged-window` | integrated | [src/lib/rules/integration/manipulateReactionDriver.ts](../src/lib/rules/integration/manipulateReactionDriver.ts) · `createManipulateReactionDriver` | [tests/rules-atomic-strike.enemy-greenlight.cases.ts](../tests/rules-atomic-strike.enemy-greenlight.cases.ts) |
 | `resource.cost` | implemented | [src/lib/rules/resolution/resources.ts](../src/lib/rules/resolution/resources.ts) · `spendResources` | [tests/rules-effects-lifecycle.test.ts](../tests/rules-effects-lifecycle.test.ts) |
 | `resource.daily-owned-pools` | implemented | [src/lib/rules/integration/dailyOwnedResources.ts](../src/lib/rules/integration/dailyOwnedResources.ts) · `reconcileDailyOwnedResources` | [tests/additional-class-construction.test.ts](../tests/additional-class-construction.test.ts) |
+| `resource.focus-point-restriction` | implemented | [src/lib/rules/spellcasting/castOptions.ts](../src/lib/rules/spellcasting/castOptions.ts) · `focusPointsAvailableForSpell` | [tests/character-advancement-necromancer.cases.ts](../tests/character-advancement-necromancer.cases.ts) |
 | `resource.frequency` | implemented | [src/lib/rules/resolution/resources.ts](../src/lib/rules/resolution/resources.ts) · `recordUse` | [tests/rules-effects-lifecycle.test.ts](../tests/rules-effects-lifecycle.test.ts) |
 | `resource.recovery` | implemented | [src/lib/rules/resolution/resources.ts](../src/lib/rules/resolution/resources.ts) · `recoverResourcePools` | [tests/rules-effects-lifecycle.test.ts](../tests/rules-effects-lifecycle.test.ts) |
 | `sense.consequences` | implemented | [src/lib/rules/effects/conditionChecks.ts](../src/lib/rules/effects/conditionChecks.ts) · `sensoryConsequences` | [tests/rules-effects-checks.test.ts](../tests/rules-effects-checks.test.ts) |
@@ -1086,6 +1088,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/thaumaturgeActions.ts](../src/lib/rules/integration/thaumaturgeActions.ts)
 - [src/lib/rules/integration/thrallCommands.ts](../src/lib/rules/integration/thrallCommands.ts)
 - [src/lib/rules/integration/thrallLifecycle.ts](../src/lib/rules/integration/thrallLifecycle.ts)
+- [src/lib/rules/integration/thrallSaveActivities.ts](../src/lib/rules/integration/thrallSaveActivities.ts)
 - [src/lib/rules/integration/timedConsumableDefinitions.ts](../src/lib/rules/integration/timedConsumableDefinitions.ts)
 - [src/lib/rules/integration/timedConsumableEffects.ts](../src/lib/rules/integration/timedConsumableEffects.ts)
 - [src/lib/rules/integration/transformedObjectItems.ts](../src/lib/rules/integration/transformedObjectItems.ts)

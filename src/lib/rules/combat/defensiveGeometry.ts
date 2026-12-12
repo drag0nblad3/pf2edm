@@ -15,6 +15,7 @@ import {ownedOffGuardProtectionLevel,ownedGangUp} from '../imports/ownedActorVal
 import {effectiveConditions} from '../effects/conditions';
 import {projectCombatConditions} from '../integration/combatConditionProjection';
 import {feintAttackOffGuard} from '../integration/feintAttackEffects';
+import {liveThrallFlankers} from '../integration/thrallLifecycle';
 
 /**
  * PF2e Flanking: Opposite sides / reach flanking + Rogue Gang Up support!
@@ -60,7 +61,7 @@ export function isFlankedBy(
       return false;
     }
     return attackerGangsUp||oppositeSides(attacker,ally,target)||ownedGangUp(ally);
-  });
+  })||liveThrallFlankers(allCombatants,attacker.side).some(t=>t.id!==attacker.id&&withinCreatureReach(t,target,5)&&(attackerGangsUp||oppositeSides(attacker,t,target)));
 }
 
 /** Cover by intervening creatures uses the center-to-center line through

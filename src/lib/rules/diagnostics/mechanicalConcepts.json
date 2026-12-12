@@ -2044,5 +2044,14 @@
       "src/lib/rules/combat/encounterInitialization.ts: a lit torch carries into the encounter and occupies a hand",
       "src/lib/rules/integration/partyTorchGreenlight.ts: probeTorchIllumination is the census evidence for the Torch"
     ]
+  },
+  {
+    "id": "resource.focus-point-restriction",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/spellcasting/castOptions.ts",
+      "symbol": "focusPointsAvailableForSpell"
+    },
+    "testCandidate": "tests/character-advancement-necromancer.cases.ts"
   }
 ]
