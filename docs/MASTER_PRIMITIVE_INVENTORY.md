@@ -8,19 +8,19 @@ The sections overlap and must not be summed. A registration or implementation is
 
 | Evidence | Count |
 | --- | ---: |
-| Canonical mechanical concepts | 214 |
+| Canonical mechanical concepts | 218 |
 | defined | 67 |
 | implemented | 80 |
-| integrated | 67 |
+| integrated | 71 |
 | exclusive | 0 |
 | verified | 0 |
-| Native spell operation IDs | 17 |
-| Compiler output IDs | 24 |
-| Native primitive factory modules | 20 |
+| Native spell operation IDs | 18 |
+| Compiler output IDs | 25 |
+| Native primitive factory modules | 21 |
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
 | Basic combat factory registration names | 49 |
-| Rules modules indexed for reuse review | 715 |
+| Rules modules indexed for reuse review | 718 |
 
 ## Native spell operation bindings
 
@@ -35,6 +35,7 @@ Source: [src/lib/rules/integration/primitiveSpellBinding.ts](../src/lib/rules/in
 - `defense.timed`
 - `effect.armed-check-bonus`
 - `effect.illumination`
+- `effect.next-attack-fortune`
 - `healing.recurring`
 - `modifier.timed`
 - `movement.forced`
@@ -64,6 +65,7 @@ Sources: [src/lib/rules/core/primitiveCompositionCompiler.mjs](../src/lib/rules/
 | `effect.armed-check-bonus` | Registered |
 | `effect.illumination` | Registered |
 | `effect.immunity-window` | No literal match at this site |
+| `effect.next-attack-fortune` | Registered |
 | `effect.remove-owning` | No literal match at this site |
 | `healing.recurring` | Registered |
 | `modifier.timed` | Registered |
@@ -89,6 +91,7 @@ Source-located modules; review callers and authority before promoting integratio
 - [src/lib/rules/integration/nativePrimitiveHealing.ts](../src/lib/rules/integration/nativePrimitiveHealing.ts)
 - [src/lib/rules/integration/nativePrimitiveIllumination.ts](../src/lib/rules/integration/nativePrimitiveIllumination.ts)
 - [src/lib/rules/integration/nativePrimitiveLightCounteract.ts](../src/lib/rules/integration/nativePrimitiveLightCounteract.ts)
+- [src/lib/rules/integration/nativePrimitiveNextAttackFortune.ts](../src/lib/rules/integration/nativePrimitiveNextAttackFortune.ts)
 - [src/lib/rules/integration/nativePrimitivePredicate.ts](../src/lib/rules/integration/nativePrimitivePredicate.ts)
 - [src/lib/rules/integration/nativePrimitiveRecurringHealing.ts](../src/lib/rules/integration/nativePrimitiveRecurringHealing.ts)
 - [src/lib/rules/integration/nativePrimitiveSave.ts](../src/lib/rules/integration/nativePrimitiveSave.ts)
@@ -234,6 +237,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `check.movement-outcome-save-context` | integrated | [src/lib/rules/integration/deadweightMutagenRules.ts](../src/lib/rules/integration/deadweightMutagenRules.ts) · `movementSaveContext` | [tests/rules-native-mutagen-deadweight-energy.cases.ts](../tests/rules-native-mutagen-deadweight-energy.cases.ts) |
 | `check.roll` | implemented | [src/lib/rules/resolution/checks.ts](../src/lib/rules/resolution/checks.ts) · `resolveCheck` | [tests/rules-numerics.test.ts](../tests/rules-numerics.test.ts) |
 | `check.secret` | integrated | [src/lib/pf2eRules.ts](../src/lib/pf2eRules.ts) · `rollSecretCheck` | [tests/rules-numerics.test.ts](../tests/rules-numerics.test.ts) |
+| `check.spell-attack` | integrated | [src/lib/rules/integration/nativePrimitiveSpellAttack.ts](../src/lib/rules/integration/nativePrimitiveSpellAttack.ts) · `nativePrimitiveSpellAttack` | [tests/rules-atomic-strike.spell-greenlight.cases.ts](../tests/rules-atomic-strike.spell-greenlight.cases.ts) |
 | `composition.action-restriction` | defined | — | — |
 | `composition.attitude` | defined | — | — |
 | `composition.branch` | implemented | [src/lib/rules/core/effectRegistry.ts](../src/lib/rules/core/effectRegistry.ts) · `EffectRegistry` | [tests/rules-primitive-native-binding.test.ts](../tests/rules-primitive-native-binding.test.ts) |
@@ -292,6 +296,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `damage.nonlethal` | integrated | [src/lib/rules/integration/combatDamage.ts](../src/lib/rules/integration/combatDamage.ts) · `applyCombatDamage` | [tests/rules-combat-damage.test.ts](../tests/rules-combat-damage.test.ts) |
 | `damage.persistent-apply` | implemented | [src/lib/rules/effects/persistentDamage.ts](../src/lib/rules/effects/persistentDamage.ts) · `applyPersistentDamage` | [tests/rules-effects-lifecycle.test.ts](../tests/rules-effects-lifecycle.test.ts) |
 | `damage.persistent-assistance` | implemented | [src/lib/rules/effects/persistentDamage.ts](../src/lib/rules/effects/persistentDamage.ts) · `assistPersistentDamage` | [tests/rules-effects-lifecycle.test.ts](../tests/rules-effects-lifecycle.test.ts) |
+| `damage.persistent-rank-amount` | integrated | [scripts/primitive-spell-grouped.mjs](../scripts/primitive-spell-grouped.mjs) · `groupedDamageProgram` | [tests/rules-atomic-strike.spell-greenlight.cases.ts](../tests/rules-atomic-strike.spell-greenlight.cases.ts) |
 | `damage.persistent-recovery` | integrated | [src/lib/rules/effects/persistentDamage.ts](../src/lib/rules/effects/persistentDamage.ts) · `rollPersistentRecovery` | [tests/rules-combat-damage.test.ts](../tests/rules-combat-damage.test.ts) |
 | `damage.persistent-tick` | integrated | [src/lib/rules/effects/persistentDamage.ts](../src/lib/rules/effects/persistentDamage.ts) · `rollPersistentDamage` | [tests/rules-combat-damage.test.ts](../tests/rules-combat-damage.test.ts) |
 | `damage.persistent-tick-resistance` | integrated | [src/lib/rules/integration/timedConsumableEffects.ts](../src/lib/rules/integration/timedConsumableEffects.ts) · `timedPersistentDamageResistance` | [tests/rules-native-mutagen-deadweight-energy.cases.ts](../tests/rules-native-mutagen-deadweight-energy.cases.ts) |
@@ -320,6 +325,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `effect.hostile-action-expiry` | implemented | [src/lib/rules/integration/hostileConditionExpiry.ts](../src/lib/rules/integration/hostileConditionExpiry.ts) · `planHostileConditionExpiry` | [tests/rules-atomic-strike.redirect.cases.ts](../tests/rules-atomic-strike.redirect.cases.ts) |
 | `effect.inactive-owner-duration` | integrated | [src/lib/rules/integration/combatTurnSettlement.ts](../src/lib/rules/integration/combatTurnSettlement.ts) · `advanceInactiveTurnDurations` | [tests/integration-early-witch.test.ts](../tests/integration-early-witch.test.ts) |
 | `effect.lifecycle-subscription` | implemented | [src/lib/rules/core/lifecycleDispatch.ts](../src/lib/rules/core/lifecycleDispatch.ts) · `LifecycleDispatch` | [tests/rules-lifecycle-dispatch.test.ts](../tests/rules-lifecycle-dispatch.test.ts) |
+| `effect.next-attack-fortune` | integrated | [src/lib/rules/integration/nativePrimitiveNextAttackFortune.ts](../src/lib/rules/integration/nativePrimitiveNextAttackFortune.ts) · `nativePrimitiveNextAttackFortune` | [tests/rules-atomic-strike.spell-greenlight.cases.ts](../tests/rules-atomic-strike.spell-greenlight.cases.ts) |
 | `effect.recipient-eligibility-gate` | implemented | [src/lib/rules/integration/compiledRecipientEffect.ts](../src/lib/rules/integration/compiledRecipientEffect.ts) · `registerCompiledRecipientPrimitives` | [tests/rules-reviewed-effect-aura.test.ts](../tests/rules-reviewed-effect-aura.test.ts) |
 | `effect.summon-sustain` | integrated | [src/lib/rules/integration/combatSustain.ts](../src/lib/rules/integration/combatSustain.ts) · `planSustainSummon` | [tests/integration-early-witch.test.ts](../tests/integration-early-witch.test.ts) |
 | `effect.sustain-application` | integrated | [src/lib/rules/integration/combatSustain.ts](../src/lib/rules/integration/combatSustain.ts) · `refreshSustainApplication` | [tests/integration-early-witch.test.ts](../tests/integration-early-witch.test.ts) |
@@ -370,6 +376,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `sense.consequences` | implemented | [src/lib/rules/effects/conditionChecks.ts](../src/lib/rules/effects/conditionChecks.ts) · `sensoryConsequences` | [tests/rules-effects-checks.test.ts](../tests/rules-effects-checks.test.ts) |
 | `sense.illumination` | defined | — | — |
 | `sense.precise-imprecise` | defined | — | — |
+| `spell.attack-variant-choice` | integrated | [scripts/primitive-spell-variants.mjs](../scripts/primitive-spell-variants.mjs) · `variantAttackRow` | [tests/rules-atomic-strike.spell-greenlight.cases.ts](../tests/rules-atomic-strike.spell-greenlight.cases.ts) |
 | `spell.cast` | defined | — | — |
 | `spell.disruption` | implemented | [src/lib/rules/integration/spellDisruption.ts](../src/lib/rules/integration/spellDisruption.ts) · `spellDisruptionRequirement` | [tests/rules-effects-checks.test.ts](../tests/rules-effects-checks.test.ts) |
 | `spell.incapacitation` | defined | — | — |
@@ -859,6 +866,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/nativePrimitiveHealing.ts](../src/lib/rules/integration/nativePrimitiveHealing.ts)
 - [src/lib/rules/integration/nativePrimitiveIllumination.ts](../src/lib/rules/integration/nativePrimitiveIllumination.ts)
 - [src/lib/rules/integration/nativePrimitiveLightCounteract.ts](../src/lib/rules/integration/nativePrimitiveLightCounteract.ts)
+- [src/lib/rules/integration/nativePrimitiveNextAttackFortune.ts](../src/lib/rules/integration/nativePrimitiveNextAttackFortune.ts)
 - [src/lib/rules/integration/nativePrimitivePredicate.ts](../src/lib/rules/integration/nativePrimitivePredicate.ts)
 - [src/lib/rules/integration/nativePrimitiveRecurringHealing.ts](../src/lib/rules/integration/nativePrimitiveRecurringHealing.ts)
 - [src/lib/rules/integration/nativePrimitiveSave.ts](../src/lib/rules/integration/nativePrimitiveSave.ts)
@@ -1024,11 +1032,13 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/spellChecks.ts](../src/lib/rules/integration/spellChecks.ts)
 - [src/lib/rules/integration/spellDisruption.ts](../src/lib/rules/integration/spellDisruption.ts)
 - [src/lib/rules/integration/spellGreenlight.ts](../src/lib/rules/integration/spellGreenlight.ts)
+- [src/lib/rules/integration/spellGreenlightGrants.ts](../src/lib/rules/integration/spellGreenlightGrants.ts)
 - [src/lib/rules/integration/spellImmunity.ts](../src/lib/rules/integration/spellImmunity.ts)
 - [src/lib/rules/integration/spellRankProfiles.ts](../src/lib/rules/integration/spellRankProfiles.ts)
 - [src/lib/rules/integration/spellSaveOutcomes.ts](../src/lib/rules/integration/spellSaveOutcomes.ts)
 - [src/lib/rules/integration/spellTargetSelection.ts](../src/lib/rules/integration/spellTargetSelection.ts)
 - [src/lib/rules/integration/spellTargeting.ts](../src/lib/rules/integration/spellTargeting.ts)
+- [src/lib/rules/integration/spellbookGreenlight.ts](../src/lib/rules/integration/spellbookGreenlight.ts)
 - [src/lib/rules/integration/stagedEquipmentModifiers.ts](../src/lib/rules/integration/stagedEquipmentModifiers.ts)
 - [src/lib/rules/integration/standaloneThrownProfiles.ts](../src/lib/rules/integration/standaloneThrownProfiles.ts)
 - [src/lib/rules/integration/strikeAffliction.ts](../src/lib/rules/integration/strikeAffliction.ts)

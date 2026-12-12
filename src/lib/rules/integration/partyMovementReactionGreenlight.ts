@@ -18,7 +18,7 @@ export function probeMovementReaction(actorIn:Combatant,encounter:CombatEncounte
  const grant=collectActionGrants(actorIn).find(g=>g.actionId===REACTION);
  if(!grant)return [];
  const issues:string[]=[];
- const result={sourceId:grant.source.id,route:REACTION,issues,verified:false};
+ const result={sourceId:grant.source.id,...(grant.grantPath?{grantPath:grant.grantPath}:{}),route:REACTION,issues,verified:false};
  if(grant.provenance==='legacy-capability'||grant.provenance==='acquired-feat'&&!actorIn.feats?.some(f=>sourceRecords(f,catalog,{requireCompendiumId:true}).some(r=>r.id===grant.source.id)&&f.level<=actorIn.level)){
   issues.push('bind:reactive-strike-exact-source-not-owned');return [result];
  }
