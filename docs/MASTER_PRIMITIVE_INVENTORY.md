@@ -8,10 +8,10 @@ The sections overlap and must not be summed. A registration or implementation is
 
 | Evidence | Count |
 | --- | ---: |
-| Canonical mechanical concepts | 221 |
+| Canonical mechanical concepts | 222 |
 | defined | 67 |
-| implemented | 81 |
-| integrated | 73 |
+| implemented | 80 |
+| integrated | 75 |
 | exclusive | 0 |
 | verified | 0 |
 | Native spell operation IDs | 19 |
@@ -20,7 +20,7 @@ The sections overlap and must not be summed. A registration or implementation is
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
 | Basic combat factory registration names | 50 |
-| Rules modules indexed for reuse review | 719 |
+| Rules modules indexed for reuse review | 720 |
 
 ## Native spell operation bindings
 
@@ -352,7 +352,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `equipment.immutable-creation-energy` | integrated | [src/lib/rules/integration/energyMutagenProfiles.ts](../src/lib/rules/integration/energyMutagenProfiles.ts) · `createdEnergyChoice` | [tests/rules-native-mutagen-deadweight-energy.cases.ts](../tests/rules-native-mutagen-deadweight-energy.cases.ts) |
 | `equipment.investment` | defined | — | — |
 | `equipment.physical-instance-binding` | implemented | [src/lib/rules/integration/actorSourceInventory.ts](../src/lib/rules/integration/actorSourceInventory.ts) · `bindPhysicalWeaponSource` | [tests/additional-class-construction.test.ts](../tests/additional-class-construction.test.ts) |
-| `equipment.reload` | implemented | [src/lib/rules/integration/equipmentActionPlan.ts](../src/lib/rules/integration/equipmentActionPlan.ts) · `planEquipmentAction` | [tests/rules-basic-combat-actions.test.ts](../tests/rules-basic-combat-actions.test.ts) |
+| `equipment.reload` | integrated | [src/lib/rules/integration/equipmentActionPlan.ts](../src/lib/rules/integration/equipmentActionPlan.ts) · `planEquipmentAction` | [tests/rules-basic-combat-actions.test.ts](../tests/rules-basic-combat-actions.test.ts) |
 | `equipment.rune-transfer` | defined | — | — |
 | `equipment.spell-activation` | integrated | [src/lib/rules/spellcasting/itemSpellActivation.ts](../src/lib/rules/spellcasting/itemSpellActivation.ts) · `itemActivationCastOptions` | [tests/rules-item-spell-activation.cases.ts](../tests/rules-item-spell-activation.cases.ts) |
 | `equipment.transform-into-object` | integrated | [src/lib/rules/integration/transformedObjectItems.ts](../src/lib/rules/integration/transformedObjectItems.ts) · `createObjectItemHandler` | [tests/rules-object-items.cases.ts](../tests/rules-object-items.cases.ts) |
@@ -387,6 +387,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `spell.disruption` | implemented | [src/lib/rules/integration/spellDisruption.ts](../src/lib/rules/integration/spellDisruption.ts) · `spellDisruptionRequirement` | [tests/rules-effects-checks.test.ts](../tests/rules-effects-checks.test.ts) |
 | `spell.incapacitation` | defined | — | — |
 | `spell.weapon-cast-choice` | integrated | [src/lib/compendium/primitiveSpellDisplay.ts](../src/lib/compendium/primitiveSpellDisplay.ts) · `requiresPrimitiveWeaponChoice` | [tests/rules-atomic-strike.spell-greenlight.cases.ts](../tests/rules-atomic-strike.spell-greenlight.cases.ts) |
+| `strike.published-ranged-admission` | integrated | [src/lib/rules/integration/strikeTraitAdmission.ts](../src/lib/rules/integration/strikeTraitAdmission.ts) · `ownedPublishedRangedAuthority` | [tests/rules-atomic-strike.party-equipment.cases.ts](../tests/rules-atomic-strike.party-equipment.cases.ts) |
 | `target.area` | defined | — | — |
 | `target.cover` | defined | — | — |
 | `target.flanking` | defined | — | — |
@@ -915,6 +916,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/partyPairedGreenlight.ts](../src/lib/rules/integration/partyPairedGreenlight.ts)
 - [src/lib/rules/integration/partyWeaponGreenlight.ts](../src/lib/rules/integration/partyWeaponGreenlight.ts)
 - [src/lib/rules/integration/partyWeaponGripGreenlight.ts](../src/lib/rules/integration/partyWeaponGripGreenlight.ts)
+- [src/lib/rules/integration/partyWeaponReloadGreenlight.ts](../src/lib/rules/integration/partyWeaponReloadGreenlight.ts)
 - [src/lib/rules/integration/passiveVitalityGreenlight.ts](../src/lib/rules/integration/passiveVitalityGreenlight.ts)
 - [src/lib/rules/integration/persistedFeatSources.ts](../src/lib/rules/integration/persistedFeatSources.ts)
 - [src/lib/rules/integration/persistentDamage.ts](../src/lib/rules/integration/persistentDamage.ts)
