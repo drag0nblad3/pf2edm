@@ -128,7 +128,12 @@ import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/s
  assert.equal(treated.state.find(c=>c.id===p.id)?.conditions.find(c=>c.applicationId==='cast2')?.value,2);
  const preventiveMedic={...healer,level:8,feats:[...healer.feats,classifyImportedFeat('Preventative Treatment','Archetype',8)]};
  const preventative=preventativeTreatmentRequest('prevent-clumsy',preventiveMedic.id,p.id,'Clumsy');
- const prepared=dispatchCombatAction(initialCombatantSnapshot([preventiveMedic,p]),preventative,0,geometry,{next:()=>0.45}).snapshot;
+ const preventiveStart=initialCombatantSnapshot([preventiveMedic,p]);
+ const preventivePreview=previewBasicAction(preventiveStart,preventative,geometry);
+ assert.ok(preventivePreview.route==='resolver'&&preventivePreview.result.allowed,JSON.stringify(preventivePreview));
+ const preparation=dispatchCombatAction(preventiveStart,preventative,0,geometry,{next:()=>0.45});
+ const prepared=preparation.snapshot;
+ assert.ok(prepared.receipts.length,JSON.stringify(preparation));
  assert.equal(prepared.receipts[0]?.status,'completed');
  assert.equal(prepared.state[0].actionsRemaining,1);
  assert.ok(!prepared.receipts[0].events.some(e=>e.type==='check.degree'));
