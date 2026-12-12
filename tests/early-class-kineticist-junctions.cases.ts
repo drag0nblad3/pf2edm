@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
+import {availableBlastJunction,blastJunctionDie,settleBlastJunction,earthJunctionAC,junctionCheckpointIssue,IMPULSE_JUNCTION} from '../src/lib/rules/integration/kineticistJunctions';
+import {advanceCombatTemporaryHp} from '../src/lib/rules/integration/combatTemporaryHp';
+import {advanceScopedEffects} from '../src/lib/rules/effects/sourceScopedEffects';
+import {roundUseIssue} from '../src/lib/rules/integration/abilityResources';
+import {getEffectiveAC,initializeCombatants} from '../src/lib/combatEngine';
+import type {CombatEncounterData} from '../src/types/pf2e';
+const encounter:CombatEncounterData={id:'gate',title:'Gate',subtitle:'',description:'',severity:'Low',xpReward:0,gridWidth:8,gridHeight:8,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
+const clock={encounterId:encounter.id,round:1};
+for(const element of ['fire','earth','wood'] as const){
+ const gate=element[0].toUpperCase()+element.slice(1)+' Gate';
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',3),subclassName:gate});
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true};
+ const type=element==='fire'?'fire':'bludgeoning';
+ assert.equal(availableBlastJunction(actor,element,type,1,clock),undefined);
+ assert.equal(availableBlastJunction({...actor,kineticAuraActive:false},element,type,2,clock),undefined);
+ assert.equal(availableBlastJunction({...actor,playerSubclass:'Dual Gate (Earth, Fire)'},element,type,2,clock),undefined);
+ assert.equal(availableBlastJunction({...actor,className:'Fighter'},element,type,2,clock),undefined);
+ const junction=availableBlastJunction(actor,element,type,2,clock);
+ assert.equal(junction,element);
+ const settled=settleBlastJunction(actor,junction,clock);
+ assert.ok(roundUseIssue(settled,IMPULSE_JUNCTION,clock));
+ assert.equal(availableBlastJunction(settled,element,type,2,clock),undefined);
+ assert.equal(availableBlastJunction(settled,element,type,2,{...clock,round:2}),element);
+ assert.equal(junctionCheckpointIssue(settled),undefined);
+ if(element==='fire'){
+   assert.equal(blastJunctionDie(6,junction),8);
+   assert.equal(blastJunctionDie(6,undefined),6);
+   assert.equal(availableBlastJunction(actor,element,'cold',2,clock),undefined);
+ }
+ if(element==='earth'){
+   assert.equal(earthJunctionAC(settled)[0]?.value,1);
+   assert.equal(getEffectiveAC(settled,null,[settled],new Map()).ac,getEffectiveAC(actor,null,[actor],new Map()).ac+1);
+   const expired={...settled,sourceScopedEffects:advanceScopedEffects(settled.sourceScopedEffects??[],{kind:'turn',actorId:actor.id,boundary:'start'})};
+   assert.equal(earthJunctionAC(expired).length,0);
+ }
+ if(element==='wood'){
+   assert.equal(settled.tempHp,actor.level);
+   assert.equal(advanceCombatTemporaryHp(settled,new Set([actor.id]),'start').tempHp,0);
+   const larger={...actor,tempHp:8,temporaryHpSource:'existing'};
+   const kept=settleBlastJunction(larger,junction,clock);
+   assert.equal(kept.tempHp,8);
+   assert.equal(kept.temporaryHpSource,'existing');
+ }
+}
