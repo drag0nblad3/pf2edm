@@ -1,5 +1,5 @@
 import type {Combatant,DamagePacket,SaveKey,SpellEntry} from '../../../types/pf2e';
-import {DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR,LIFE_TAP,selectedFascination,thrallProfile,thrallCombatProjection,liveThrallSnapshot,liveThrallCheckpointIssue,planThrallSacrifice,settleThrallDestruction,storeThrallSnapshot,type ThrallSaveChoice} from './thrallLifecycle';
+import {DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR,LIFE_TAP,selectedFascination,ownsLifeDeathMastery,thrallProfile,thrallCombatProjection,liveThrallSnapshot,liveThrallCheckpointIssue,planThrallSacrifice,settleThrallDestruction,storeThrallSnapshot,type ThrallSaveChoice} from './thrallLifecycle';
 import {creatureDistanceFt,occupiedSquareKeys} from '../combat/gridGeometry';
 import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
 import {getAreaCoverBonus} from '../../combatEngine';
@@ -77,6 +77,9 @@ export function planThrallSave(state:readonly Combatant[],actorId:string,actionI
   if(hit.some(t=>(t.zFt??0)!==origin.zFt))return;
   targets=hit.map(t=>({id:t.id,cover:recipe.save==='reflex'?getAreaCoverBonus(t,origin.x,origin.y,g.tileMap):0}));
  }
+ const switched='vitalityTargetIds' in choice?choice.vitalityTargetIds:undefined;
+ if(switched!==undefined&&(actionId!==NECROTIC_BOMB||!ownsLifeDeathMastery(owner)||!Array.isArray(switched)||new Set(switched).size!==switched.length||switched.some(id=>!targets.some(t=>t.id===id))))return;
+ const vitalityTargets=new Set(switched??[]);
  for(const row of targets){
   const t=state.find(c=>c.id===row.id)!;
   if(t.masterCombatantId||t.companionKind||t.mountedOnId||t.mountedRiderId||state.some(c=>c.masterCombatantId===t.id)||!Number.isSafeInteger(t.saves[recipe.save])||
@@ -85,7 +88,7 @@ export function planThrallSave(state:readonly Combatant[],actorId:string,actionI
  const debit=planCastResources(owner,{actorId,optionKey:'f-'+spell.id,rank:Math.ceil(owner.level/2)});
  if(!debit.ok||debit.option.kind!=='focus'||debit.spell.publishedSpellSourceId!==actionId)return;
  const dc=resolveSpellDC(owner,caster[0].spellDC,'int',[],true).total;
- return {owner,targets,spell:debit.spell,dc,resources:debit.resources,snapshot,recipe,healingTargetId};
+ return {owner,targets,spell:debit.spell,dc,resources:debit.resources,snapshot,recipe,healingTargetId,vitalityTargets};
 }
 
 export function settleThrallSave(state:readonly Combatant[],actorId:string,actionId:string,choice:ThrallSaveChoice,occurrenceId:string,random:RandomSource,g?:GroundGeometry){
@@ -100,10 +103,12 @@ export function settleThrallSave(state:readonly Combatant[],actorId:string,actio
  // Area damage is rolled ONCE, with per-creature basic save scaling.
  const amount=recipe.dice?Array.from({length:recipe.dice*rank},()=>checkedDie(roll,recipe.sides)).reduce((a,b)=>a+b,0):0;
  const packets:DamagePacket[]=recipe.dice?[{amount,type:recipe.type}]:[];
- const spell:SpellEntry=recipe.dice?{...p.spell,damageFormula:String(recipe.dice*rank)+'d'+recipe.sides,damageType:recipe.type}:p.spell;
- const checks:{targetId:string;save:SaveKey;check:ReturnType<typeof resolveSpellSave>;damage:number;hpDamage:number}[]=[];
+ const baseSpell:SpellEntry=recipe.dice?{...p.spell,damageFormula:String(recipe.dice*rank)+'d'+recipe.sides,damageType:recipe.type}:p.spell;
+ const checks:{targetId:string;save:SaveKey;check:ReturnType<typeof resolveSpellSave>;damage:number;hpDamage:number;damageType:string}[]=[];
  for(const row of p.targets){
   const target=combatants.find(c=>c.id===row.id)!;
+  const damageType=p.vitalityTargets.has(row.id)?'vitality':recipe.type;
+  const spell=damageType===recipe.type?baseSpell:{...baseSpell,damageType};
   if(target.defeated||spellEffectImmunity(target,spell).length||isImmuneToSpell(target,spell,actorId,g.encounter.id))continue;
   const check=resolveSpellSave(p.owner,target,spell,recipe.save,checkedDie(roll,20),p.dc,row.cover?[{source:'area:cover',type:'circumstance',value:row.cover}]:[]);
   if(actionId===LIFE_TAP){
@@ -122,13 +127,15 @@ export function settleThrallSave(state:readonly Combatant[],actorId:string,actio
      if(healed.restored>0)combatants=settleCombatConditionGrants(combatants,recipient.id,[{name:'Life Tap Immunity',sourceId:LIFE_TAP,applicationId:occurrenceId,expiresAtSeconds:now+600}]);
     }
    }
-   checks.push({targetId:row.id,save:recipe.save,check,damage:0,hpDamage:0});continue;
+   checks.push({targetId:row.id,save:recipe.save,check,damage:0,hpDamage:0,damageType});continue;
   }
-  const outcome=resolveExplicitSaveOutcome(recipe.dice?basic:weight,check.degree,packets,{originId:actorId,targetId:row.id,rank});
+  // Vitality damage affects undead and creatures with void healing, not ordinary living targets.
+  const targetPackets=damageType==='vitality'&&!target.voidHealing&&!target.traits?.includes('undead')?[]:packets.map(packet=>({...packet,type:damageType}));
+  const outcome=resolveExplicitSaveOutcome(recipe.dice?basic:weight,check.degree,targetPackets,{originId:actorId,targetId:row.id,rank});
   const consumed=combatants.map(c=>c.id===row.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',actorId)}:c);
-  const result=settleSaveOutcome(consumed,outcome,{originId:actorId,targetId:row.id,applicationId:occurrenceId,turnOwnerId:g.strike?.turnOwnerId,fallbackDamageType:recipe.type,criticalDamage:check.degree==='criticalFailure',magical:true,spell:true,damageSource:{magical:true,ghostTouch:false},tileMap:g.tileMap},roll);
+  const result=settleSaveOutcome(consumed,outcome,{originId:actorId,targetId:row.id,applicationId:occurrenceId,turnOwnerId:g.strike?.turnOwnerId,fallbackDamageType:damageType,criticalDamage:check.degree==='criticalFailure',magical:true,spell:true,damageSource:{magical:true,ghostTouch:false},tileMap:g.tileMap},roll);
   combatants=result.state;
-  checks.push({targetId:row.id,save:recipe.save,check,damage:result.damage,hpDamage:result.hpDamage});
+  checks.push({targetId:row.id,save:recipe.save,check,damage:result.damage,hpDamage:result.hpDamage,damageType});
  }
  return {combatants,checks,damageType:recipe.type};
 }
