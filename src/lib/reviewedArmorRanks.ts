@@ -1,5 +1,8 @@
 import type {ImportedFeat,ProficiencyRank} from '../types/pf2e';
 import {classFeatureAcquisitionLevel} from './characterSourceFacts';
+import {sourceClassRankFloor,acquiredClassChoiceRanks} from './sourceClassProgression';
+import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
+import {findDedication} from '../data/archetypes/dedications';
 
 export type ReviewedArmorCategory='unarmored'|'light'|'medium'|'heavy';
 type Ranks=Record<ReviewedArmorCategory,ProficiencyRank>;
@@ -41,4 +44,43 @@ export function reviewedClassArmorRanks(className:string,subclass:string|undefin
   if(next)ranks[next]=level>=13?4:2;
  }
  return ranks;
+}
+
+const armorCategories=['light','medium','heavy'] as const;
+/** Class features only: a general feat's own rank increase is not a
+ * class armor upgrade. Reviewed subclass paths override generic floors. */
+function sentinelClassRanks(className:string,subclass:string|undefined,level:number,feats:readonly ImportedFeat[]):Ranks|undefined{
+ const reviewed=reviewedClassArmorRanks(className,subclass,level,[]);
+ if(reviewed)return reviewed;
+ const floor=sourceClassRankFloor(className,level,subclass);
+ if(!floor)return;
+ const choice=acquiredClassChoiceRanks(className,level,feats);
+ const ranks={} as Ranks;
+ for(const category of ['unarmored',...armorCategories] as const){
+  const rank=Math.max(floor[category]??-1,choice[category]??0);
+  if(![0,2,4,6,8].includes(rank)||floor[category]===undefined)return;
+  ranks[category]=rank as ProficiencyRank;
+ }
+ return ranks;
+}
+/** Fixed armor types are determined at acquisition, never from the current
+ * armor or from the ranks after this dedication has already been applied.
+ * Mixed prior armor training is admitted only where its existing native
+ * projection is reproducible. */
+export function sentinelArmorRanks(className:string,subclass:string|undefined,level:number,feats:readonly ImportedFeat[]):Partial<Ranks>|undefined{
+ const grant=ownedArchetypeGrant({side:'pc',level,feats},'sentinel');
+ if(!grant?.feat.slot)return;
+ const acquired=grant.feat.level;
+ const prior=feats.filter(f=>f!==grant.feat&&f.level<=acquired);
+ if(prior.some(f=>f.category==='Archetype'&&!!findDedication(f.name)?.armor))return;
+ const armorFeats=prior.filter(f=>f.publishedFeatSourceId==='feats:BStw1cANwx5baL6d'||f.name==='Armor Proficiency');
+ if(armorFeats.some(f=>f.level===acquired||f.publishedFeatSourceId!=='feats:BStw1cANwx5baL6d'||!f.slot))return;
+ const atAcquisition=reviewedClassArmorRanks(className,subclass,acquired,prior)??(!armorFeats.length?sentinelClassRanks(className,subclass,acquired,prior):undefined);
+ const current=sentinelClassRanks(className,subclass,level,feats);
+ if(!atAcquisition||!current)return;
+ const targets=atAcquisition.light>=2&&atAcquisition.medium>=2?(['heavy'] as const):(['light','medium'] as const);
+ const rank=Math.max(2,current.light,current.medium,current.heavy,level>=13&&current.unarmored>=4?4:0) as ProficiencyRank;
+ const result:Partial<Ranks>={};
+ for(const category of targets)if(atAcquisition[category]===0)result[category]=rank;
+ return result;
 }

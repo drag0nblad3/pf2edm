@@ -1,3 +1,5 @@
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {effectiveExplorationSkillRank} from '../integration/temporaryMutagenSkills';
 import {conditionModifiers,conditionRestrictions} from '../effects/conditions';
 import {projectCombatConditions} from '../integration/combatConditionProjection';
 import {stackModifiers} from '../resolution/modifiers';
@@ -39,9 +41,15 @@ export function resolveSqueeze(actor:CharacterSheet,passage:SqueezePassage,previ
   if(previous?.stuck)return {ok:true,crossed:false,stuck:degree==='criticalFailure',minutes:1,degree,total};
   const crossed=degree==='success'||degree==='criticalSuccess';
   if(!crossed)return {ok:true,crossed:false,stuck:degree==='criticalFailure',minutes:1,degree,total};
-  const rank=rankedSkillSourceRank(actor,'acrobatics','feats:3G8xUlgCjRmRJNfP');
+  const contortionist=!!ownedArchetypeGrant({...actor,side:'pc'},'contortionist');
+  // A fixed granted child does not survive loss of its parent. A separately
+  // acquired Quick Squeeze feat remains valid.
+  const independent={...actor,feats:actor.feats?.filter(f=>f.slot!=='Granted by Contortionist')??[]};
+  const rank=contortionist?effectiveExplorationSkillRank(actor,'acrobatics'):rankedSkillSourceRank(independent,'acrobatics','feats:3G8xUlgCjRmRJNfP');
+  const quick=rank!==undefined&&rank>=2;
+  const fullSpeed=quick&&(rank===8||contortionist&&rank>=6);
   const ordinary=degree==='criticalSuccess'?10:5;
-  if(rank===8&&(!Number.isFinite(actor.speedFt)||actor.speedFt<=0))return {ok:false,reason:'Legendary Squeeze requires a positive recorded land Speed'};
-  const time=distanceActivityTime(passage.distanceFt,rank===8?actor.speedFt:ordinary,rank===undefined?10:1);
-  return {ok:true,crossed:true,stuck:false,minutes:time.minutes,...(rank!==undefined?{rounds:time.intervals}:{}),degree,total};
+  if(fullSpeed&&(!Number.isFinite(actor.speedFt)||actor.speedFt<=0))return {ok:false,reason:'Full-Speed Squeeze requires a positive recorded land Speed'};
+  const time=distanceActivityTime(passage.distanceFt,fullSpeed?actor.speedFt:ordinary,quick?1:10);
+  return {ok:true,crossed:true,stuck:false,minutes:time.minutes,...(quick?{rounds:time.intervals}:{}),degree,total};
 }

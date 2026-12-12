@@ -2,7 +2,7 @@ import {resolveAfflictionTreatment,afflictionTreatmentModifiers,type AfflictionT
 import type {NumericModifier} from '../resolution/modifiers';
 import type {ConditionInstance,Combatant} from '../../../types/pf2e';
 import {publishedAfflictionByItem} from '../imports/publishedAfflictions';
-import {afflictionBoundaryRequiresSave,planAfflictionStageOperations,type AfflictionOccurrence,type AfflictionBoundary} from './afflictionComposition';
+import {afflictionBoundaryRequiresSave,planAfflictionStageOperations,rollAfflictionStageDamage,type AfflictionOccurrence,type AfflictionBoundary} from './afflictionComposition';
 import type {EffectGroup} from '../effects/effectGroups';
 import type {SaveDegree} from '../effects/afflictions';
 import type {DieRoller} from '../resolution/checks';
@@ -96,7 +96,9 @@ const requireState=(conditions:readonly ConditionInstance[],recipientId:string)=
  const issue=persistentAfflictionIssue(conditions,recipientId);if(issue)throw Error(issue);
 };
 type Plan=ReturnType<typeof planAfflictionStageOperations>;
-function settle(conditions:readonly ConditionInstance[],sourceItemId:string,b:Binding,command:AfflictionBoundary,plan:Plan){
+export type AfflictionStageDamage={sourceItemId:string;ownerId:string;recipientId:string;nowSeconds:number;packets:ReturnType<typeof rollAfflictionStageDamage>};
+export type AfflictionDamagePort=(damage:AfflictionStageDamage,conditions:ConditionInstance[])=>{conditions:ConditionInstance[];dead:boolean};
+function settle(conditions:readonly ConditionInstance[],sourceItemId:string,b:Binding,command:AfflictionBoundary,plan:Plan,roll:DieRoller,damagePort?:AfflictionDamagePort){
  const old=command.kind==='expose'?undefined:command.occurrence;
  const instanceId=command.kind==='expose'?command.instanceId:command.occurrence.lifecycle.instanceId;
  const groups=new Set([...(plan.removeGroup?[plan.removeGroup.groupId]:[]),...(plan.removeAfflictionGroups??[]).map(g=>g.groupId)]);
@@ -105,7 +107,7 @@ function settle(conditions:readonly ConditionInstance[],sourceItemId:string,b:Bi
  let dead=false;
  for(const op of plan.operations){
   if(op.kind==='death'){dead=true;continue;}
-  if(op.kind!=='condition')throw Error('Persistent condition adapter cannot settle stage damage');
+  if(op.kind==='damage')continue;
   const locked=plan.afflictionGroups?.find(g=>g.effectId===op.effectId);
   const groupId=locked?.groupId??plan.stageGroupId;
   if(!groupId)throw Error('Missing affliction grant group');
@@ -117,13 +119,20 @@ function settle(conditions:readonly ConditionInstance[],sourceItemId:string,b:Bi
   next.push({name:'Affliction',sourceId:b.review.definition.id,applicationId:instanceId,affliction:{sourceItemId,occurrence:plan.next,...(prior?{treatment:prior}:{})}});
  }
  requireState(next,command.kind==='expose'?command.recipientId:old!.recipientId);
+ const packets=rollAfflictionStageDamage(plan.operations,roll);
+ if(packets.length){
+  if(!damagePort)throw Error('Missing affliction stage damage authority');
+  const applied=damagePort({sourceItemId,ownerId:command.kind==='expose'?command.ownerId:old!.ownerId,recipientId:command.kind==='expose'?command.recipientId:old!.recipientId,nowSeconds:command.nowSeconds,packets},next);
+  requireState(applied.conditions,command.kind==='expose'?command.recipientId:old!.recipientId);
+  return {conditions:applied.conditions,dead:dead||applied.dead,reason:plan.reason};
+ }
  return {conditions:next,dead,reason:plan.reason};
 }
 
 /** Caller already established a legal exposure and disease immunity.
  * Repeated disease exposures do not worsen an existing infection. The
  * source-bound transaction caller owns the save and interval dice tape. */
-export function settlePersistentAfflictionExposure(conditions:readonly ConditionInstance[],sourceItemId:string,command:Extract<AfflictionBoundary,{kind:'expose'}>,degree:SaveDegree,roll:DieRoller){
+export function settlePersistentAfflictionExposure(conditions:readonly ConditionInstance[],sourceItemId:string,command:Extract<AfflictionBoundary,{kind:'expose'}>,degree:SaveDegree,roll:DieRoller,damagePort?:AfflictionDamagePort){
  requireState(conditions,command.recipientId);
  const b=publishedAfflictionByItem(sourceItemId);
  if(!b||!['disease','poison'].includes(b.review.definition.kind))throw Error('Unsupported persistent exposure');
@@ -131,10 +140,10 @@ export function settlePersistentAfflictionExposure(conditions:readonly Condition
  if(existing){
   if(b.review.definition.kind==='disease')return {conditions:[...conditions],dead:false,reason:'unchanged' as const};
   const repeat:AfflictionBoundary={kind:'repeat-poison',occurrence:existing.affliction.occurrence,nowSeconds:command.nowSeconds};
-  return settle(conditions,existing.affliction.sourceItemId,b,repeat,planAfflictionStageOperations(b.review,repeat,groupsFor(conditions,existing,b),degree,[],roll));
+  return settle(conditions,existing.affliction.sourceItemId,b,repeat,planAfflictionStageOperations(b.review,repeat,groupsFor(conditions,existing,b),degree,[],roll),roll,damagePort);
  }
  const plan=planAfflictionStageOperations(b.review,command,[],degree,[],roll);
- return settle(conditions,sourceItemId,b,command,plan);
+ return settle(conditions,sourceItemId,b,command,plan,roll,damagePort);
 }
 /** The activity owner independently proves legal targeting, toolkit and full
  * time debit. Store the resolved attempt on the one persistent carrier. */
@@ -165,7 +174,7 @@ type SaveAtBoundary=(input:{sourceLevel:number;conditions:readonly ConditionInst
 /** Settle each due boundary against the CURRENT conditions, in chronological
  * order. The enclosing campaign or encounter transaction commits the result
  * atomically, including the returned terminal vitality intent. */
-export function advancePersistentAfflictions(conditions:readonly ConditionInstance[],recipientId:string,nowSeconds:number,save:SaveAtBoundary,roll:DieRoller,kind?:'poison'|'disease'){
+export function advancePersistentAfflictions(conditions:readonly ConditionInstance[],recipientId:string,nowSeconds:number,save:SaveAtBoundary,roll:DieRoller,kind?:'poison'|'disease',damagePort?:AfflictionDamagePort){
  requireState(conditions,recipientId);
  if(!time(nowSeconds))throw Error('Invalid affliction campaign clock');
  let next=[...conditions],dead=false,settled=0;
@@ -181,7 +190,7 @@ export function advancePersistentAfflictions(conditions:readonly ConditionInstan
   const stage=b.review.definition.stages[occurrence.lifecycle.stage-1];
   const degree=needsSave?save({conditions:next,save:b.save,dc:b.dc,traits:b.traits,sourceLevel:b.sourceLevel,nowSeconds:command.nowSeconds,modifiers,affliction:{kind:'stage',intervalSeconds:stage.intervalSeconds*(stage.intervalDie??1)}}):undefined;
   const plan=planAfflictionStageOperations(b.review,command,groups,degree,[],roll);
-  const result=settle(next,carrier.affliction.sourceItemId,b,command,plan);
+  const result=settle(next,carrier.affliction.sourceItemId,b,command,plan,roll,damagePort);
   next=result.conditions;dead=result.dead;settled++;
  }
  return {conditions:next,dead,settled};

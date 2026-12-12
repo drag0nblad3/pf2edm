@@ -64,7 +64,7 @@ export interface Combatant {
   perception: number;
   initiative: number;
   /** Actual initiative statistic and encounter-local first-round lifecycle. Missing on old snapshots means unknown. */
-  initiativeStatistic?: 'perception' | 'stealth' | 'deception' | 'other';
+  initiativeStatistic?: 'perception' | 'stealth' | 'deception' | 'performance' | 'other';
   firstRoundActive?: boolean;
   firstTurnStarted?: boolean;
   saves: Record<SaveKey, number>;
@@ -146,6 +146,8 @@ export interface Combatant {
   wearingArmor?: boolean;
   /** Encounter-start published armor check facts; skills retain their unpenalized baselines. */
   armorCheck?: import('../../lib/armorCheckRules').ArmorCheckProfile;
+  /** Independently verified, encounter-start ordinary AC decomposition. */
+  armorClassBasis?: import('../../lib/rules/resolution/armorClass').ArmorClassBasis;
   /** Single verified worn armor category projected from encounter inventory. */
   wornArmorCategory?: 'unarmored'|'light'|'medium'|'heavy';
   /** Native builder Speed excludes class status modifiers. Imported or opaque totals do not authorize this adjustment. */

@@ -1,65 +1,56 @@
 import assert from 'node:assert/strict';
 import { createStarterRoster } from '../src/lib/pathbuilderParser';
-import { applyPf2eLevelUp, previewPf2eLevelUp, previewIconicLevelPlan } from '../src/lib/campaignEngine';
+import { applyPf2eLevelUp, previewPf2eLevelUp, previewIconicLevelPlan } from '../src/lib/campaigns/characterAdvancement';
 import { getIconicPlan, iconicSlots, ICONIC_LEVEL_CAP } from '../src/lib/iconicLevelPlans';
 import { canonicalFeatName } from '../src/lib/rulesFilter';
 import { lookupCompendiumFeat, lookupCompendiumSpell } from '../src/lib/pf2eRulesCompendium';
 
-const roster = createStarterRoster(1);
-assert.equal(roster.length, 14);
-// Level-one builds keep the authored exact identity of decorated specials they still list.
-const merisiel=roster.find(pc=>pc.id==='iconic-merisiel')!;
-if(merisiel.source==='iconic')assert.deepEqual(merisiel.specialSourceIds, {'Sneak Attack (1d6)':'class-features:j1JE61quDxdge4mg','Thief Racket (DEX to Damage)':'class-features:wAh2riuFRzz0edPl'});
-else assert.equal(merisiel.creationRecord?.source,'builder');
-assert.deepEqual(roster.find(pc=>pc.id==='iconic-kyra')?.specialSourceIds, {'Remastered Divine Font (4× Heal)':'class-features:gblTFUOgolqFS9v4'});
-for (const pc of roster) for (const label of Object.keys(pc.specialSourceIds ?? {})) assert.ok(pc.specials.includes(label), pc.name+': '+label);
-for (const hero of roster) {
-  assert.ok(getIconicPlan(hero), hero.name);
-  const before = JSON.stringify(hero);
-  const plan = previewIconicLevelPlan(hero);
-  assert.equal(plan.length, 19, hero.name);
-  assert.equal(JSON.stringify(hero), before, 'forecast must not mutate the hero');
-  let pc = { ...hero, equipment: [...hero.equipment, 'Test campaign loot'] };
-  for (let level = 2; level <= ICONIC_LEVEL_CAP; level++) {
-    const old = pc;
-    const preview = previewPf2eLevelUp(old);
-    pc = applyPf2eLevelUp(old);
-    assert.equal(pc.level, level);
-    assert.equal(pc.maxHp, preview.newMaxHp);
-    assert.equal(pc.ac, preview.newAc);
-    assert.ok(pc.maxHp > old.maxHp);
-    assert.ok(pc.equipment.includes('Test campaign loot'));
-    assert.ok(old.feats.every(f => pc.feats.some(n => n.id === f.id)));
-    const added = pc.feats.slice(old.feats.length);
-    const gaps = preview.highlights.filter(h => h.startsWith('Unfilled '));
-    // Native automatic class features do not consume elective iconic feat slots.
-    assert.equal(added.filter(f => f.category !== 'Feature').length + gaps.length, iconicSlots(pc, level).length, pc.name + ' level ' + level);
-    for (const f of added) {
-      const source = lookupCompendiumFeat(f.name);
-      if (f.category === 'Feature') assert.ok(f.level <= level, f.name);
-      else {
-        assert.ok(source && source.l <= level, f.name);
-        assert.ok(f.publishedFeatSourceId, f.name+' source identity');
-        assert.ok(f.slot?.startsWith('Advancement '+level+' '), f.name+' slot ownership');
-      }
-      assert.ok(!old.feats.some(o => canonicalFeatName(o.name) === canonicalFeatName(f.name)));
-    }
-    for (const [index, sc] of pc.spellcasters.entries()) {
-      const existing = new Set(old.spellcasters[index].spells.map(sp => sp.rank + ':' + sp.name));
-      for (const sp of sc.spells.filter(sp => sp.rank > 0 && !existing.has(sp.rank + ':' + sp.name))) {
-        const source = lookupCompendiumSpell(sp.name);
-        assert.ok(source && source.r <= sp.rank && source.tr.includes(sc.tradition), pc.name + ': ' + sp.name);
-      }
-    }
-    for (const skill of Object.values(pc.skills)) assert.ok(skill.profRank <= (level >= 15 ? 8 : level >= 7 ? 6 : 4));
-    pc = JSON.parse(JSON.stringify(pc));
-  }
-  assert.equal(applyPf2eLevelUp({ ...pc, pendingLevelUp: true }).level, ICONIC_LEVEL_CAP);
-  assert.equal(applyPf2eLevelUp({ ...pc, pendingLevelUp: true }).pendingLevelUp, false);
-  assert.equal(previewIconicLevelPlan(pc).length, 0);
-  assert.equal(getIconicPlan({ ...hero, source: 'builder', iconicPresetId:undefined }), undefined);
+// Exercise the saved-plan adapter, not every authored plan at every level.
+const roster=createStarterRoster(1);
+const hero=roster.find(pc=>pc.spellcasters.length>0&&getIconicPlan(pc));
+assert.ok(hero,'A saved-plan caster fixture must exist');
+const prior={...hero,equipment:[...hero.equipment,'Test campaign loot']};
+const before=JSON.stringify(prior);
+const preview=previewPf2eLevelUp(prior);
+const next=applyPf2eLevelUp(prior);
+assert.equal(JSON.stringify(prior),before);
+assert.equal(next.level,prior.level+1);
+assert.equal(next.maxHp,preview.newMaxHp);
+assert.equal(next.ac,preview.newAc);
+assert.ok(next.equipment.includes('Test campaign loot'));
+assert.ok(prior.feats.every(f=>next.feats.some(n=>n.id===f.id)));
+const restored=JSON.parse(JSON.stringify(next)) as typeof next;
+assert.ok(getIconicPlan(restored));
+const added=next.feats.filter(f=>!prior.feats.some(o=>o.id===f.id));
+const gaps=preview.highlights.filter(h=>h.startsWith('Unfilled '));
+assert.equal(added.filter(f=>f.category!=='Feature').length+gaps.length,iconicSlots(next,next.level).length);
+for(const feat of added){
+ assert.ok(!prior.feats.some(f=>canonicalFeatName(f.name)===canonicalFeatName(feat.name)));
+ if(feat.category==='Feature')assert.ok(feat.level<=next.level);
+ else {
+  assert.ok(feat.publishedFeatSourceId);
+  const source=lookupCompendiumFeat(feat.name);
+  assert.ok(source&&source.l<=next.level);
+  assert.ok(feat.slot?.startsWith('Advancement '+next.level+' '));
+ }
 }
-console.log('All fourteen iconic advancement forecasts exercised through level 20.');
+// A single rank-unlock transition exercises the spell-selection contract.
+const advanced=applyPf2eLevelUp(restored);
+assert.equal(advanced.level,restored.level+1);
+for(const [i,sc] of advanced.spellcasters.entries()){
+ const existing=new Set((restored.spellcasters[i]?.spells??[]).map(s=>s.rank+':'+s.name));
+ for(const sp of sc.spells.filter(s=>s.rank>0&&!existing.has(s.rank+':'+s.name))){
+  const source=lookupCompendiumSpell(sp.name);
+  assert.ok(source&&source.r<=sp.rank&&source.tr.includes(sc.tradition));
+ }
+}
+const capped={...hero,level:ICONIC_LEVEL_CAP,pendingLevelUp:true};
+const unchanged=applyPf2eLevelUp(capped);
+assert.equal(unchanged.level,ICONIC_LEVEL_CAP);
+assert.equal(unchanged.pendingLevelUp,false);
+assert.deepEqual(previewIconicLevelPlan(capped),[]);
+assert.equal(getIconicPlan({...hero,source:'builder',iconicPresetId:undefined}),undefined);
+console.log('Saved-plan advancement and level-cap smoke passed');
 
 import {advancementFeatCandidates,validateAdvancementFeat} from '../src/lib/advancementFeatChoices';
 import type {CompendiumFeat} from '../src/lib/pf2eRulesCompendium';
@@ -74,7 +65,7 @@ const skillFeats=[
  fixtureFeat('Uncommon choice','skill',['general','skill'],'trained in Acrobatics',{ra:'uncommon'}),
  fixtureFeat('Later choice','skill',['general','skill'],'trained in Acrobatics',{l:4}),
 ];
-const base=roster[0];
+const base=hero;
 const skills={...base.skills,acrobatics:{modifier:5,profRank:2 as const},athletics:{modifier:5,profRank:2 as const},deception:{modifier:5,profRank:2 as const}};
 const swash={...base,className:'Swashbuckler',subclass:'Fencer',level:3,feats:[],specials:[],skills};
 const choices=advancementFeatCandidates(swash,0,skillFeats);

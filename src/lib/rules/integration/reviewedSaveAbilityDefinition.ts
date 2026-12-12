@@ -34,7 +34,8 @@ export interface ReviewedSaveAbility {
  timedPenalty?:{definition:CompiledEffectDefinition;degrees:readonly DegreeOfSuccess[]};
 }
 /** Trusted player-derived definition; only a native ownership binder may supply one. */
-export type OwnedSaveAbility=Omit<ReviewedSaveAbility,'revision'|'fingerprint'|'creatureId'|'nativeAbility'|'review'|'authoredIndex'>&{owner:'player'};
+export type OwnedDoseConsumption={sourceId:string;applicationId:string;expiresAtSeconds:number};
+export type OwnedSaveAbility=Omit<ReviewedSaveAbility,'revision'|'fingerprint'|'creatureId'|'nativeAbility'|'review'|'authoredIndex'>&{owner:'player';consumeDose?:OwnedDoseConsumption};
 export type SaveAbility=ReviewedSaveAbility|OwnedSaveAbility;
 export const isEnemySaveSpell=(d:SaveAbility):d is ReviewedSaveAbility & {nativeAbility:EnemyAbility & {type:'spell';spell:SpellEntry}}=>'nativeAbility' in d&&!!d.nativeAbility&&d.nativeAbility.type==='spell'&&!!d.nativeAbility.spell;
 export const isOwnedSaveAbility=(d:SaveAbility):d is OwnedSaveAbility=>Object.hasOwn(d,'owner');
@@ -53,9 +54,10 @@ export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
  const raw:unknown=d;
  if(!record(raw))return 'Incomplete or unknown ability fields';
  const common=['id','source','frequency','actions','traits','save','dc','magical','target','damage','outcomes',...(Object.hasOwn(raw,'timedPenalty')?['timedPenalty']:[])];
- if(!exact(raw,isOwnedSaveAbility(d)?[...common,'owner']:[...common,'revision','fingerprint','creatureId','nativeAbility','review',...(Object.hasOwn(d,'authoredIndex')?['authoredIndex']:[])]))return 'Incomplete or unknown ability fields';
+ if(!exact(raw,isOwnedSaveAbility(d)?[...common,'owner',...(Object.hasOwn(raw,'consumeDose')?['consumeDose']:[])]:[...common,'revision','fingerprint','creatureId','nativeAbility','review',...(Object.hasOwn(d,'authoredIndex')?['authoredIndex']:[])]))return 'Incomplete or unknown ability fields';
  if(!str(d.id)||!d.source||!str(d.source.id)||!str(d.source.name)||d.id!==d.source.id)return 'Missing source provenance';
- if(isOwnedSaveAbility(d)?d.owner!=='player'||d.source.kind!=='feat':!str(d.revision)||!str(d.fingerprint)||!str(d.creatureId)||d.source.kind!=='creature'||!str(d.source.origin)||d.review!=='complete')return 'Missing source provenance';
+ if(isOwnedSaveAbility(d)?d.owner!=='player'||(d.consumeDose?d.source.kind!=='item':d.source.kind!=='feat'):!str(d.revision)||!str(d.fingerprint)||!str(d.creatureId)||d.source.kind!=='creature'||!str(d.source.origin)||d.review!=='complete')return 'Missing source provenance';
+ if(isOwnedSaveAbility(d)&&d.consumeDose){const p=d.consumeDose;if(!record(p)||!exact(p,['sourceId','applicationId','expiresAtSeconds'])||!str(p.sourceId)||!str(p.applicationId)||!Number.isSafeInteger(p.expiresAtSeconds)||p.expiresAtSeconds<0||d.frequency!=='unlimited')return 'Invalid source-owned dose consumption';}
  if(!validAbilityFrequency(d.frequency)||![1,2,3].includes(d.actions)||!['fortitude','reflex','will'].includes(d.save)||!positive(d.dc)||typeof d.magical!=='boolean')return 'Unsupported resource, check or review policy';
  if(!Array.isArray(d.traits)||!d.traits.every(t=>traits.has(t)||isEnemySaveSpell(d)&&t==='cantrip')||new Set(d.traits).size!==d.traits.length)return 'Unsupported ability traits';
  if(!(isOwnedSaveAbility(d))&&(!record(d.nativeAbility)||d.nativeAbility.actions!==d.actions||(!isEnemySaveSpell(d)&&(d.nativeAbility.spell!==undefined||d.nativeAbility.type==='spell'))||d.nativeAbility.type==='passive'||d.nativeAbility.saveType!==undefined&&d.nativeAbility.saveType!==d.save||d.nativeAbility.dc!==undefined&&d.nativeAbility.dc!==d.dc))return 'Native ability binding mismatch';

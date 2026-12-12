@@ -92,7 +92,7 @@ export interface SpellEntry {
   /** Exact reviewed published spell root, not the caster-local option ID. */
   publishedSpellSourceId?: string;
   /** Fixed-rank spell produced by a reviewed item activation (not Cast a Spell). */
-  itemActivation?: {equipmentId:string;carriedItemId:string;activationName:string;rank:number;cost:1|2|3;traits:string[];recipient:'bearer'};
+  itemActivation?: {equipmentId:string;carriedItemId:string;activationName:string;rank:number;cost:1|2|3;traits:string[];recipient:'bearer'|'ally';mode?:'innate-cantrip'};
   /** Exclusive reviewed effect-only casting path; never execute as a legacy buff. */
   compiledEffect?: CompiledEffectDefinition;
   id: string;

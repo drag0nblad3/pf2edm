@@ -55,7 +55,7 @@ function buildCausewayFlipMatTiles(): GridTile[] {
     [14, 0], [15, 0], [15, 1], [15, 2], [14, 3], [15, 3], [14, 4], [15, 4],
     [13, 10], [14, 10], [13, 11], [14, 11], [13, 12], [14, 12], [13, 13], [14, 13], [13, 14],
   ] as Array<[number, number]>) {
-    add({ x: wx, y: wy, terrain: 'water', elevationFt: -2.5, label: 'Cairnlands Stream Gully' });
+    add({ x: wx, y: wy, terrain: 'water', shallowWater: true, elevationFt: -2.5, label: 'Cairnlands Stream Gully' });
   }
 
   // Bridge low stone parapets (Low Cover +2 AC)

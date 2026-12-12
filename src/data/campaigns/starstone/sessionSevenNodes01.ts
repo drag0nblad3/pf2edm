@@ -222,8 +222,10 @@ export const nodes: Record<string, SessionNode> = {
       },
       {
         id: 'hs-s7-aroden-stele',
-        label: 'Invoke the First Age Navigator’s Stele on the Outer Pier (Religion)',
-        description: 'Clear salt-crust from an ancient Arodenite storm-ward plaque and speak its traditional mariner’s invocation.',
+        label: 'Recall the First Age Navigator’s invocation at the Outer Pier (Religion)',
+        description: 'Clear salt-crust from an ancient Arodenite storm-ward plaque, recall the historical mariner’s invocation, and speak it aloud.',
+        checkAction:'recall-knowledge-ancient-history',
+        isSecret:true,
         skill: 'religion',
         dc: 21,
         alternateLore: { names: ['Aroden', 'Azlanti', 'Gozreh'], dc: 19 },

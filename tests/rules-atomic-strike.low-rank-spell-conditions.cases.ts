@@ -16,14 +16,16 @@ for(const name of ['Scramble Body','Ancestral Touch'] as const)for(const rank of
  const foe={...saveEnemy,x:1,y:0,currentHp:100,maxHp:100,tempHp:0,conditions:[],traits:['human','humanoid'],immunities:[],resistances:[],weaknesses:[]};
  const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
  assert.ok(option,name);
- const row=primitiveSpellRow(option.spell,caster,2);assert.equal(row?.rank,rank,name);assert.ok(row?.nativeOnly,name);
- const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2 as const};
+ const cost=name==='Scramble Body'?2:1;
+ const row=primitiveSpellRow(option.spell,caster,cost);assert.equal(row?.rank,rank,name);
+ if(name==='Scramble Body')assert.ok(row?.nativeOnly,name);
+ const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:cost as 1|2};
  const request=compiledEffectSpellRequest('low-rank-focus:'+name+':'+rank,selection,foe.id);
  const preview=previewCompiledEffectSpell(initial,request,spellGeometry);assert.ok(preview.allowed,name+': '+JSON.stringify(preview));
  const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});
  assert.equal(result.status,'completed',name+': '+JSON.stringify(result));
  const after=result.snapshot.state.find(c=>c.id===foe.id)!,paid=result.snapshot.state.find(c=>c.id===caster.id)!;
- assert.equal(paid.actionsRemaining,1);assert.equal(paid.focusPointsCurrent,0);assert.deepEqual(paid.spellcasters?.[0].slotsUsed,{});
+ assert.equal(paid.actionsRemaining,3-cost);assert.equal(paid.focusPointsCurrent,0);assert.deepEqual(paid.spellcasters?.[0].slotsUsed,{});
  if(name==='Scramble Body'){
   assert.equal(after.currentHp,100);
   const nausea=after.conditions.find(c=>c.name==='Sickened');assert.equal(nausea?.value,2);assert.equal(nausea?.spellDC,30);

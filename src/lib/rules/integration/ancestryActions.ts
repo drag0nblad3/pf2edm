@@ -1,3 +1,4 @@
+import {MONSTER_SCAMPER,monsterScamperSource,ownsMonsterScamper} from './publishedScamper';
 import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import {runSequentialActivity} from './sequentialActivity';
 import {createActivity} from '../resolution/activities.mjs';
@@ -79,6 +80,16 @@ export const scamperDefinition: ActionDefinition = {
   target: { min: 0, max: 0, kind: 'self' },
   effects: [{ id: SCAMPER + ':effect', type: SCAMPER, data: {} }],
 };
+
+export const monsterScamperDefinition:ActionDefinition={
+ ...scamperDefinition,id:MONSTER_SCAMPER,source:monsterScamperSource,
+ costs:[{id:MONSTER_SCAMPER+':action',resource:'actions',amount:1}],
+ effects:[{id:MONSTER_SCAMPER+':effect',type:MONSTER_SCAMPER,data:{}}],
+};
+export function monsterScamperRequest(id:string,actorId:string,x:number,y:number):ActionRequest{
+ return {id,actorId,actionId:MONSTER_SCAMPER,targetIds:[],choices:{x,y}};
+}
+const ownsScamper=(actor:Combatant,monster:boolean)=>monster?ownsMonsterScamper(actor):ownsAncestryFeat(actor,'kobold','Scamper');
 
 export function goblinSongRequest(id: string, actorId: string, targetIds: readonly string[]): ActionRequest {
   return { id, actorId, actionId: GOBLIN_SONG, targetIds: [...targetIds] };
@@ -165,9 +176,10 @@ export function scamperReachableCells(
   encounter: CombatEncounterData,
   tileMap: Map<string, GridTile>,
   state: readonly Combatant[],
+  monster=false,
 ): Map<string, ReachableCell> {
   const out = new Map<string, ReachableCell>();
-  if (!ownsAncestryFeat(actor, 'kobold', 'Scamper')) return out;
+  if (!ownsScamper(actor,monster)) return out;
   const enemies = state.filter((c) => isEnemyOf(actor, c));
   if (!enemies.some((e) => creatureDistanceFt(actor, e) <= 5)) return out;
   const boosted: Combatant = { ...actor, conditions: addOrUpdateCondition(actor.conditions, { name: 'Scamper', value: 5 }) };
@@ -184,9 +196,9 @@ export function scamperReachableCells(
 }
 
 type ResolvedMove = Extract<GroundPlan, { route: 'resolver' }>;
-function planScamperMove(state: readonly Combatant[], actorId: string, x: number, y: number, geometry?: GroundGeometry): { issue?: string; move?: ResolvedMove } {
+export function planScamperMove(state: readonly Combatant[], actorId: string, x: number, y: number, geometry?: GroundGeometry,monster=false): { issue?: string; move?: ResolvedMove } {
   const actor = find(state, actorId);
-  if (!actor || !geometry?.strike || geometry.strike.turnOwnerId !== actor.id || !ownsAncestryFeat(actor, 'kobold', 'Scamper'))
+  if (!actor || !geometry?.strike || geometry.strike.turnOwnerId !== actor.id || !ownsScamper(actor,monster))
     return { issue: 'Scamper requires an eligible Kobold actor on their own turn' };
   if (!Number.isInteger(x) || !Number.isInteger(y)) return { issue: 'Invalid Scamper destination' };
   const enemies = state.filter((c) => isEnemyOf(actor, c));
@@ -202,12 +214,13 @@ function planScamperMove(state: readonly Combatant[], actorId: string, x: number
 type SavedScamper={kind:'scamper-v2';regenerationKey?:string;activity:ReturnType<typeof createActivity>;move:ResolvedMove;child?:{id:string;continuation:Json}};
 
 export function createScamperHandler(geometry:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>,
- movement:EffectHandler<Combatant[]>,stride:ActionDefinition):EffectHandler<Combatant[]>{
+ movement:EffectHandler<Combatant[]>,stride:ActionDefinition,monster=false):EffectHandler<Combatant[]>{
+ const actionId=monster?MONSTER_SCAMPER:SCAMPER,source=monster?monsterScamperSource:scamperSource;
  const coords=(i:EffectInvocation)=>({x:Number(i.action.context.facts['scamper.x']??NaN),y:Number(i.action.context.facts['scamper.y']??NaN)});
  const plan={id:'scamper',mapTiming:'sequential' as const,steps:[{actionId:stride.id,binding:{intent:'move'}}]};
  const validate=(state:readonly Combatant[],i:EffectInvocation):RuleIssue[]=>{
-  const {x,y}=coords(i),{issue}=planScamperMove(state,i.action.context.actorId,x,y,geometry);
-  return issue?[{code:'scamper-unavailable',ruleId:SCAMPER,message:issue,source:scamperSource}]:[];
+  const {x,y}=coords(i),{issue}=planScamperMove(state,i.action.context.actorId,x,y,geometry,monster);
+  return issue?[{code:'scamper-unavailable',ruleId:actionId,message:issue,source}]:[];
  };
  function run(state:readonly Combatant[],i:EffectInvocation,saved:SavedScamper,random:RandomSource,response?:ReactionDecision):EventResolution{
   const parent=i.action.context.instance,{x,y}=coords(i);
@@ -216,7 +229,7 @@ export function createScamperHandler(geometry:GroundGeometry|undefined,mutate:Mu
    throw Error('Invalid Scamper continuation');
   const child=(id:string)=>activityChildInvocation(parent,id,stride,movementChildFacts(saved.move));
   const marker=(phase:'start'|'end'):StateChange=>({id:i.occurrenceId+':scamper-'+phase,
-   type:'ancestry.scamper-'+phase,entityId:parent.actorId,source:scamperSource,data:{}});
+   type:'ancestry.scamper-'+phase,entityId:parent.actorId,source,data:{}});
   return runSequentialActivity(state,saved,{
    mutate,
    initialize(){return {changes:[marker('start')]};},
@@ -226,8 +239,8 @@ export function createScamperHandler(geometry:GroundGeometry|undefined,mutate:Mu
    finalize(){return {changes:[marker('end')]};}
   },random,response);
  }
- return {type:SCAMPER,validate,begin(state,i,random){
-  const parent=i.action.context.instance,{x,y}=coords(i),{issue,move}=planScamperMove(state,i.action.context.actorId,x,y,geometry);
+ return {type:actionId,validate,begin(state,i,random){
+  const parent=i.action.context.instance,{x,y}=coords(i),{issue,move}=planScamperMove(state,i.action.context.actorId,x,y,geometry,monster);
   if(issue||!move||!parent)throw Error(issue??'Scamper unavailable');
   return run(state,i,{kind:'scamper-v2',activity:createActivity(plan,parent.id),move,regenerationKey:staticRegenerationAuthorityKey(geometry?.strike?.regeneration)},random);
  },resume(state,i,value,decision,random){
@@ -250,6 +263,10 @@ export function applyAncestryActionChange(state: readonly Combatant[], change: S
     const condition = d.condition as unknown as ConditionInstance;
     if (!condition?.name) throw Error('Missing ancestry condition');
     return state.map((c) => (c.id === change.entityId ? { ...c, conditions: addOrUpdateCondition(c.conditions, condition, c.hasBravery) } : c));
+  }
+  if (change.type === 'ancestry.scamper-start' || change.type === 'ancestry.scamper-end') {
+    const actor=state.find(c=>c.id===change.entityId);
+    if(change.source.id===monsterScamperSource.id&&(!actor||!ownsMonsterScamper(actor)))throw Error('Unbound monster Scamper mutation');
   }
   if (change.type === 'ancestry.scamper-start') {
     return state.map((c) =>

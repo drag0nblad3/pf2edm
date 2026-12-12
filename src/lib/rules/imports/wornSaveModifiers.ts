@@ -8,7 +8,7 @@ import {explicitRuneTier} from './equipmentProvenance';
 import type {WornSaveModifier} from './wornItemModifiers';
 import raw from '../../../data/compendium/runtime-worn-save-rules.json';
 
-const domain=['fear','emotion','mental','light','visual','detection','revelation','scrying','illusion'];
+const domain=['fear','emotion','mental','light','visual','detection','revelation','scrying','illusion','auditory','olfactory','inhaled','disease','poison'];
 const byId=new Map(raw.records.map(r=>[r.id,r]));
 
 type WornSaveOwner=Pick<Combatant,'id'|'side'|'sourceCharacterId'|'companionKind'|'masterCombatantId'|'wornSaveState'|'wornSaveAcquisition'>;
@@ -42,7 +42,8 @@ export function wornSaveOwnershipIssue(actor:WornSaveOwner,expected?:ReadonlyMap
 /** Reintroduce an explicitly included resilient bonus as a typed candidate,
  * so worn items and situational modifiers compete rather than double-count.
  * Old encounter saves without proven provenance retain their existing total. */
-export function wornSaveModifiers(actor:WornSaveOwner,save:SaveKey,traits?:readonly string[]){
+export interface WornDefenseContext {forcedMovement?:boolean;inflictsProne?:boolean;inflictedConditions?:readonly string[];magical?:boolean;defenseDC?:boolean}
+export function wornSaveModifiers(actor:WornSaveOwner,save:SaveKey,traits?:readonly string[],context?:WornDefenseContext){
  const state=actor.wornSaveState;
  const candidates:NumericModifier[]=[],issues:RuleIssue[]=[];
  if(!actor.wornSaveAcquisition)return {included:0,candidates,issues};
@@ -51,16 +52,22 @@ export function wornSaveModifiers(actor:WornSaveOwner,save:SaveKey,traits?:reado
  const included=explicitRuneTier(state?.resilient);
  if(included===undefined||!Array.isArray(state?.sourceIds))return {included:0,candidates,issues};
  if(included)candidates.push({source:'armor:resilient',type:'item',value:included});
- const scope=effectTraitScope(traits,domain);
+ const scope=effectTraitScope(context?traits??[]:traits,domain);
+ // Outcome and origin facts are separate from effect traits. Never authorize
+ // these predicates from a user-supplied trait label or a damage type.
+ for(const [key,present] of [['forced-movement',context?.forcedMovement],['inflicts:prone',context?.inflictsProne],['item:magical',context?.magical],['inflicts:dazzled',context?.inflictedConditions?.includes('Dazzled')]] as const){
+  const option='defense:context:'+key;scope.options.set(key,option);
+  if(present===true)scope.activeOptions.push(option);
+ }
  for(const id of new Set(state.sourceIds)){
   const record=byId.get(id);
   if(!record){issues.push({code:'unknown-worn-save-source',ruleId:id,message:'Unverified worn save source'});continue;}
   const source:RuleSource={id:record.id,kind:'item',name:record.name,origin:'foundryvtt/pf2e@'+raw.revision+':'+record.file};
   for(const modifier of record.saveModifiers as WornSaveModifier[]){
-   if(!modifier.selectors.includes(save)&&!modifier.selectors.includes('saving-throw'))continue;
+   if(!modifier.selectors.includes(save)&&!modifier.selectors.includes('saving-throw')&&!(context?.defenseDC===true&&modifier.selectors.includes(save+'-dc')))continue;
    const occurrence=record.id+'/rule:'+modifier.index+(modifier.variant?'/'+modifier.variant:'');
    if(modifier.predicate.length){
-    if(traits===undefined)continue; // static DC or unbound effect context
+    if(traits===undefined&&!context)continue; // static DC or unbound effect context
     const translated=translatePredicate(modifier.predicate,scope.options);
     if(translated.status!=='candidate'||!isPredicate(translated.predicate)){
      issues.push({code:'unbound-worn-save-predicate',ruleId:occurrence,message:'Unsupported effect trait predicate'});continue;

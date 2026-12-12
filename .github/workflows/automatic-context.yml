@@ -59,7 +59,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
-      - run: bun run lint
+      # Main PRs and pushes already typecheck in the unconditional PWA workflow.
+      - name: Typecheck standalone pilot runs
+        if: ${{ !((github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
+        run: bun run lint
       - run: bun tests/rules-runtime-ownership.test.ts
       - run: bun tests/rules-automatic-context-adapters.test.ts
       - run: bun tests/rules-contextual-source-binding.test.ts
