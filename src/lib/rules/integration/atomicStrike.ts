@@ -223,11 +223,12 @@ export interface PendingStrikeCheck {
  attacker:Combatant;target:Combatant;weaponId:string;map:number;bonus:number;ac:number;natural:number;useInt:boolean;offGuard:boolean;dodge:boolean;fortune:boolean;heroPoints:number;
  /** Serializable action-local degree directives, reused after AC changes or rerolls. */
  degreeAdjustments?:readonly DegreeAdjustment[];
+ combination?:boolean;
  damageContributions?:StrikeDamageContributions;
  nonlethal?:boolean;
  damageTypeChoice?:string;
 }
-export function resolvePilotStrike(state:readonly Combatant[],instance:ActionInstance,targetId:string,weaponId:string,geometry:StrikeGeometry,random:RandomSource,options:{dodge?:boolean;individualDamageWindow?:boolean;nonlethal?:boolean;damageTypeChoice?:string;deferDamage?:boolean;reactionPaid?:boolean;deferCheck?:boolean;mapOverride?:number;attackBonusMod?:number;deferMap?:boolean;activityOffGuard?:boolean;beforeRoll?:StrikeBeforeRollInput;checkContributions?:StrikeCheckContributions;damageContributions?:StrikeDamageContributions;ephemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]};defensiveEphemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]}}={}){
+export function resolvePilotStrike(state:readonly Combatant[],instance:ActionInstance,targetId:string,weaponId:string,geometry:StrikeGeometry,random:RandomSource,options:{combination?:boolean;dodge?:boolean;individualDamageWindow?:boolean;nonlethal?:boolean;damageTypeChoice?:string;deferDamage?:boolean;reactionPaid?:boolean;deferCheck?:boolean;mapOverride?:number;attackBonusMod?:number;deferMap?:boolean;activityOffGuard?:boolean;beforeRoll?:StrikeBeforeRollInput;checkContributions?:StrikeCheckContributions;damageContributions?:StrikeDamageContributions;ephemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]};defensiveEphemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]}}={}){
 
  const mode=instance.mode;
  if(options.nonlethal!==undefined&&(typeof options.nonlethal!=='boolean'||mode!=='ordinary'||instance.actionId!==STRIKE))throw Error('Invalid Strike lethality choice');
@@ -312,7 +313,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  const check=rollStrikeCheck(attacker,targetId,weapon,bonus,ac,roll,{fortune,misfortune,substitution,degreeAdjustments});
  if(defended)append('strike.consume-defense',targetId,{});
   if(assistance.length)append('strike.assisting-shot-consume',targetId,{actorId:attacker.id});
- const plan:PendingStrikeCheck={attacker,target,weaponId,map,bonus,ac,natural:check.nat,useInt,offGuard:acInfo.isOffGuard,dodge:!!options.dodge,fortune:check.mode!=='normal'||check.fortuneCancelled,heroPoints:attacker.heroPoints,...(options.nonlethal===undefined?{}:{nonlethal:options.nonlethal}),...(options.damageTypeChoice===undefined?{}:{damageTypeChoice:options.damageTypeChoice}),degreeAdjustments:degreeAdjustments?.map(d=>({...d})),damageContributions};
+ const plan:PendingStrikeCheck={...(mode==='subordinate'&&options.combination?{combination:true}:{}),attacker,target,weaponId,map,bonus,ac,natural:check.nat,useInt,offGuard:acInfo.isOffGuard,dodge:!!options.dodge,fortune:check.mode!=='normal'||check.fortuneCancelled,heroPoints:attacker.heroPoints,...(options.nonlethal===undefined?{}:{nonlethal:options.nonlethal}),...(options.damageTypeChoice===undefined?{}:{damageTypeChoice:options.damageTypeChoice}),degreeAdjustments:degreeAdjustments?.map(d=>({...d})),damageContributions};
  if(options.deferCheck)return {status:'continue' as const,changes,events,trace:[],state:working,checkPlan:plan};
  const finished=finishStrikeCheck(working,instance,plan,geometry,random,!!options.deferDamage);
  return {...finished,changes:[...changes,...finished.changes],events:[...events,...finished.events]};
@@ -371,7 +372,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
   }
   if(hit){
    const critical=check.degree==='criticalSuccess';
-   const damage=planStrikeDamage(attacker,target,weapon,state,geometry.round,critical,plan.offGuard,useInt,{...plan.damageContributions,mapOverride:map,weaponHistoryTurnId:historyTurn,tileMap:geometry.tileMap,unitedAssault:instance.actionId===UNITED_ASSAULT,...(instance.actionId===VICIOUS_SWING?{extraDice:attacker.level>=18?3:attacker.level>=10?2:1}:{})},roll);
+   const damage=planStrikeDamage(attacker,target,weapon,state,geometry.round,critical,plan.offGuard,useInt,{...plan.damageContributions,combination:plan.combination,mapOverride:map,weaponHistoryTurnId:historyTurn,tileMap:geometry.tileMap,unitedAssault:instance.actionId===UNITED_ASSAULT,...(instance.actionId===VICIOUS_SWING?{extraDice:attacker.level>=18?3:attacker.level>=10?2:1}:{})},roll);
    if(damage.hunterUpdate)append('strike.hunter',attacker.id,{round:damage.hunterUpdate.hunterHitRound,hits:damage.hunterUpdate.hunterHits});
    const specialization=critical?planCriticalSpecialization(attacker,target,weapon,roll,plan.offGuard):undefined;
    if(specialization?.save){

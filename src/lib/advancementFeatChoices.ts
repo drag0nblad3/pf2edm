@@ -15,7 +15,7 @@ import {applyRankedAncestryInnateAcquisition} from './ancestryFeatMagic';
 import {projectOwnedAncestryVision} from './ancestryFeatSlots';
 import { ownedMaximumHpDelta } from './rules/imports/ownedVitalityRuntime';
 import { advancementParameterKind, advancementParameterOptions, validateAdvancementParameter, applyAdvancementParameter } from './advancementFeatParameters';
-import { checkFeatEligibility, contextFromCharacter, featKind, canonicalFeatName } from './rulesFilter';
+import { additionalArchetypeFeat, checkFeatEligibility, contextFromCharacter, featKind, canonicalFeatName } from './rulesFilter';
 import {knownKineticElements,blastElements} from './playerRules';
 
 export type AdvancementFeatEntitlement=ClassAdvancementEntitlements['featSlots'][number]|{kind:'free-archetype';restriction?:undefined};
@@ -109,7 +109,8 @@ export function advancementFeatCandidates(
   const ownedNames=new Set(pc.feats.map(f=>canonicalFeatName(f.name)));
   const identities=new Map<string,number>();
   for(const f of pool)if(f.sourceId)identities.set(f.sourceId,(identities.get(f.sourceId)??0)+1);
-  return pool.flatMap(feat=>{
+  return pool.flatMap(raw=>{
+    const feat=slot.kind==='free-archetype'||pc.className!=='Gunslinger'?additionalArchetypeFeat(raw):raw;
     const offered=advancementParameterOptions(pc,feat);
     const parameter=offered?{options:offered.options.filter(extra=>fitsSlot(pc,slot,feat,extra)),
       allowNewLore:offered.allowNewLore&&fitsSlot(pc,slot,feat,'Specific Lore')}:undefined;

@@ -45,7 +45,7 @@ import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium'
 import { wizardThesisChoice, wizardThesisFeatGrant } from './rules/spellcasting/wizardTheses';
 
 import { resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
-import { canonicalFeatName, featKind } from './rulesFilter';
+import { additionalArchetypeFeat, canonicalFeatName, featKind } from './rulesFilter';
 import {higherAncestryBonusRecords} from './higherAncestryBonusGrants';
 import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, ancestryFeatBonusGrants, resolveAncestrySkillChoices, mergeAncestryLores, ownedFixedAncestryLore, resolveGeneralTraining, resolveGnomeObsession, versatileFeatLanguages } from './ancestryFeatEffects';
 import { fixedHeritageFeats, fixedHeritageSkills, replaceableHeritageSkills, heritageAncestryHp, heritageNaturalWeapons } from './ancestryHeritageRules';
@@ -194,7 +194,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   for (const [index,name] of draft.selectedFeats.entries()) {
     const hit = lookupCompendiumFeat(name);
     if (!hit) { addFeat(name, 'Class', lvl); continue; }
-    const kind = featKind(hit);
+    const kind = featKind(cls.name==='Gunslinger'?hit:additionalArchetypeFeat(hit));
     // Until the draft records actual per-slot choices, preserve the published
     // minimum level, never an invented level 1 or 2 for a higher-level feat.
     if (hit.l > lvl || kind === 'class' && !hit.t.includes(cls.name.toLowerCase()) && hit.t.some(t => BUILDER_CLASSES.some(c => c.name.toLowerCase() === t))) continue;

@@ -1,3 +1,5 @@
+import {combinationWeapons} from '../lib/rules/integration/pairedHandOwnership';
+import {pairedActivityRequest} from '../lib/rules/integration/basicCombatActions';
 import {TUNNEL_WALL,tunnelWallAvailable,TENACIOUS,tenaciousActive,tenaciousRequirements} from '../lib/rules/integration/fighterStances';
 import {tranceActions,tranceAvailable} from '../lib/rules/integration/spiritTrance';
 import {ambientDartModes} from '../lib/rules/integration/playerSaveAbilities';
@@ -59,6 +61,12 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                             <CommanderTacticActions context={context}/>
                             <AnimistCircleActions context={context}/>
                             <FinalSurgeControls context={context}/>
+                            {combinationWeapons(activeCombatant).map(([first,second])=>
+                              <button type="button" className="rounded border p-2 text-xs" key={JSON.stringify([first.id,second.id])}
+                                disabled={!canPay(activeCombatant,1)||activeCombatant.flourishUsed||!selectedTarget||selectedTarget.side!=='enemy'}
+                                onClick={()=>selectedTarget&&dispatchBoardTransaction(pairedActivityRequest('board:combo:'+(++pilotSequence.current),'overwhelming-combination',activeCombatant.id,selectedTarget.id,[first.id,second.id]),boardStrikeGeometry())}>
+                                Overwhelming Combination (1◆) · {first.name} → {second.name}
+                              </button>)}
                             {tunnelWallAvailable(activeCombatant)&&
                               <button type="button" className="rounded border p-2 text-xs" disabled={!canPay(activeCombatant,1)||!activeCombatant.shield||activeCombatant.shieldHeld===false}
                                 onClick={()=>dispatchBoardTransaction({id:'board:wall:'+(++pilotSequence.current),actorId:activeCombatant.id,actionId:TUNNEL_WALL,targetIds:[]},boardStrikeGeometry())}>

@@ -39,6 +39,9 @@ export function buildBaselineActivityPlan(id,resolveActionId,options={}) {
       p=profile('deferred',[grouped('first-melee','selected'),grouped('second-distinct-melee','same-as-first',{nonAgilePenalty:-2})],
         {requirements:['two-melee-weapons-in-distinct-hands'],combine:{...combine,precision:'once-on-chosen-hit-if-both-hit'}});
       break;
+    case 'overwhelming-combination':
+      p=profile('sequential',[grouped('weapon-or-fist','selected'),grouped('remaining-weapon-or-fist','same-as-first')],{combine});
+      break;
     case 'flurry-of-blows':
       p=profile('sequential',[grouped('unarmed','selected'),grouped('unarmed','selected')],{combine});
       break;

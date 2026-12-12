@@ -18,6 +18,8 @@ Tenacious Stance uses the shared stance slot, armor penalties and typed maneuver
 
 Tunnel Wall raises a held shield and anchors the Tumble Through DC for one round. Stalwart Song competes with other reactions in the native pre-save window for fear and revalidates payment on replay.
 
+Overwhelming Combination uses the native fist and held weapon in either order with sequential attack penalties, grouped mitigation and Kaiju Defense Oath size damage. Kaiju hazard predicates remain open. Dual Thrower admits held one-handed ranged profiles for Double Slice. Dual-Weapon Reload uses the level 4 archetype route or the original Gunslinger class feat. Alternate melee-to-thrown profiles and unsupported paired critical specializations remain open.
+
 Remember Your Training is a once-daily option on rolled Recall Knowledge checks with verified sight. Thorough Reports retains successful identifications from combat, Investigate and Thoughtful Reload. It snapshots prior compendium creature IDs at encounter start for the circumstance bonus and extra fact. Unlinked custom creatures still need stable type IDs.
 
 The shared archetype check modifier collector now binds Dragon Disciple to sleep and paralysis effect traits or explicit Paralyzed outcomes, and Tricksterbane Oath to Recall Knowledge against a shapechanger trait. Both feed the existing circumstance stack. Quick Study uses the same temporary Lore projection in combat and exploration. Subject eligibility still requires player confirmation. Disguise detection and polymorph counteraction remain separate tasks.

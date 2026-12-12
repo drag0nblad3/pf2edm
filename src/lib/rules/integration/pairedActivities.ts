@@ -1,6 +1,6 @@
 import {bindPublishedStrikeSeries,publishedStrikeSeriesIssues,publishedSeriesTargets} from './publishedStrikeSeries';
 import {planBoneArmor} from './ruggedTravel';
-import {pairedMeleeHands} from './pairedHandOwnership';
+import {pairedMeleeHands,doubleSliceHands,combinationWeapons} from './pairedHandOwnership';
 import { hasActionGrant } from '../imports/actionGrants';
 import {PAIRED_RECHARGE,pairedRechargeIssue,planPairedRecharge} from './pairedActivityRecharge';
 import {reviewedBosunPike,bosunPikeShift,reviewedBosunFist,FORCED_STEP_EFFECT} from './bosunPike';
@@ -18,7 +18,7 @@ import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRe
 import { createStrikeWindows,type StrikeWindowResult } from './strikeWindows';
 import {archetypeWeaponCritical} from '../imports/archetypeWeaponRules';
 
-export const pairedActivityIds=['double-slice','flurry-of-blows','hunted-shot','twin-takedown','twin-feint','pike-and-strike','published-strike-series'] as const;
+export const pairedActivityIds=['overwhelming-combination','double-slice','flurry-of-blows','hunted-shot','twin-takedown','twin-feint','pike-and-strike','published-strike-series'] as const;
 export type PairedActivityId=typeof pairedActivityIds[number];
 export const pairedActionId=(id:PairedActivityId)=>'activity:'+id;
 const title=(id:PairedActivityId)=>id.split('-').map(p=>p[0].toUpperCase()+p.slice(1)).join(' ');
@@ -44,7 +44,9 @@ export function pairedActivityIssues(state:readonly Combatant[],id:PairedActivit
    return weaponIds.flatMap(w=>strikePilotIssues(state,a.id,t.id,w,geometry,'subordinate',0,false,STRIKE,true));
  }
  if(!a||a.side!=='pc'||!t||t.side!=='enemy'||t.defeated||geometry.turnOwnerId!==a.id)return ['Requires an active PC and hostile target'];
- if(!hasActionGrant(a,pairedActionId(id)))return ['Required feat or class feature unavailable'];
+ if(id==='overwhelming-combination'){
+   if(!combinationWeapons(a).some(pair=>pair.every((w,i)=>w.id===weaponIds[i])))return ['Requires Spirit Warrior, a held qualifying melee weapon and the owned fist'];
+ }else if(!hasActionGrant(a,pairedActionId(id)))return ['Required feat or class feature unavailable'];
  const rechargeIssue=pairedRechargeIssue(a,pairedActionId(id),{encounterId:geometry.encounter.id,round:geometry.round});
  if(rechargeIssue)return [rechargeIssue];
  if(a.finisherUsed||cannotAct(a)||hasCondition(a,'Stunned'))return ['Actor cannot use this attack activity'];
@@ -53,7 +55,7 @@ export function pairedActivityIssues(state:readonly Combatant[],id:PairedActivit
  const first=a.weapons.find(w=>w.id===weaponIds[0]),second=a.weapons.find(w=>w.id===weaponIds[1]);
  if(!first||!second||!weaponReady(a,first)||!weaponReady(a,second))return ['Selected weapons not ready'];
  if(id==='double-slice'||id==='twin-takedown'||id==='twin-feint'){
-   if(!pairedMeleeHands(a,first,second))return ['Requires a distinct melee weapon in each hand'];
+   if(!(id==='double-slice'?doubleSliceHands(a,first,second):pairedMeleeHands(a,first,second)))return ['Requires a qualifying weapon in each hand'];
  }
  if(id==='flurry-of-blows'&&(!monkFlurryWeaponEligible(a,first)||!monkFlurryWeaponEligible(a,second)))return ['Flurry requires unarmed attacks or eligible Monastic Weaponry'];
  if(id==='hunted-shot'&&(!first.isRanged||first.reload!==0||first.id!==second.id))return ['Hunted Shot requires one reload-0 ranged weapon'];
@@ -153,6 +155,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      const started=startActivityStep(saved.activity,saved.activity.revision);saved.activity=started.activity;
      const child:ActionInstance={id:started.child.instanceId,rootId:parent.rootId,parentId:parent.id,actionId:STRIKE,actorId:actor.id,mode:'subordinate'};
      const r=windows.begin(working,invocation.action,{instance:child,targetId:target.id,weaponId:weapon.id,activity:{
+       combination:saved.id==='overwhelming-combination',
        map:saved.activity.plan.mapTiming==='deferred'?saved.initialMap:actor.attacksThisTurn,deferMap:true,penalty:series?.penalty??(saved.id==='double-slice'&&index===1?scopedModifierValue(actor,'double-slice-second',weapon):0),collectDamage:!series&&saved.id!=='pike-and-strike'&&saved.id!=='twin-feint',combinedDamageWindow:true,offGuard:saved.id==='twin-feint'&&index===1}},random);
      const pending=settleChild(r,child.id);
      if(pending)return pending;

@@ -1,3 +1,5 @@
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {creatureSizeRank} from '../combat/gridGeometry';
 import {inSpiritTrance} from './spiritTrance';
 import {commonerMobModifiers,elementalResonanceModifiers,maulerDamageModifiers} from './lowLevelMonsterPassives';
 import {monsterDamageHistoryModifiers} from './monsterDamageHistory';
@@ -38,7 +40,15 @@ import {resolveWeaponDice,type WeaponDiceOverride} from '../resolution/weaponDam
 import { checkedDie, type DieRoller } from '../resolution/checks';
 import { countFormulaDice } from '../combat/attackVfx';
 
+function kaijuOathDamage(actor:Combatant,target:Combatant,weapon:WeaponAttack){
+ if(!actor.size||!target.size||creatureSizeRank(target.size)-creatureSizeRank(actor.size)<2||
+    !ownedArchetypeGrant(actor,'kaijuOath'))return [];
+ const ability=weapon.attackAttribute&&actor.playerAttributes?.[weapon.attackAttribute];
+ const rank=ability===undefined?0:weapon.attackBonus-actor.level-ability-(weapon.potency??0);
+ return [{source:'Kaiju Defense Oath',type:'circumstance' as const,value:rank===6||rank===8?6:4}];
+}
 export interface StrikeDamageOptions {
+ combination?:boolean;
  tileMap?:Map<string,GridTile>;
  /** Trusted, action-local, exact rider-term changes only; never stored on an actor. */
  riderAlterations?:readonly DamageDiceAlteration[];
@@ -92,6 +102,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const inherited=inheritedStrikeDamage(attacker,target,weapon);
     const overdrive=overdriveStrikeDamage(attacker,combatants);
     const damageModifiers=stackModifiers([
+      ...(options?.combination?kaijuOathDamage(attacker,target,weapon):[]),
       {source:'Overdrive',type:'untyped',value:overdrive.base},
       ...publishedKickbackModifiers(attacker,weapon).damage,
       ...monsterDamageHistoryModifiers(attacker,target),

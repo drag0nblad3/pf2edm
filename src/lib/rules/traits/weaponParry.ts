@@ -1,3 +1,4 @@
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import {normalizeTraits} from './traitRegistry';
 import {replaceExclusiveScopedEffect,scopedInventoryIssue,type SourceScopedEffect} from '../effects/sourceScopedEffects';
@@ -5,17 +6,21 @@ import {bindDurationTemplate} from '../effects/durationBinding';
 import type {NumericModifier} from '../resolution/modifiers';
 
 export const WEAPON_PARRY='basic:weapon-parry';
-type Owner=Pick<Combatant,'id'|'weapons'|'heldWeaponHands'|'conditions'|'sourceScopedEffects'|'defeated'>;
+type Owner=Pick<Combatant,'id'|'weapons'|'heldWeaponHands'|'conditions'|'sourceScopedEffects'|'defeated'>&Partial<Pick<Combatant,'side'|'level'|'feats'>>;
+export function spiritWarriorFist(a:Owner,w:WeaponAttack){
+ return w.id==='wpn-b-fist'&&w.weaponCategory==='unarmed'&&w.group==='brawling'&&!w.isRanged&&
+  w.traits.some(t=>t.toLowerCase()==='unarmed')&&!!ownedArchetypeGrant(a,'spiritWarrior');
+}
 /** The Strike trait grants a separate one-action defense, not a passive AC
  * bonus. The selected weapon must be explicitly wielded; no inference from
  * the weapon list, shield state, name, or availability of a spare hand. */
 export function wieldedParryWeapon(a:Owner,id:string):WeaponAttack|undefined{
  if(a.defeated||!a.heldWeaponHands||a.conditions.some(c=>c.name==='Disarmed'&&(c.value??1)>=2))return;
  const rows=a.weapons.filter(w=>w.id===id),hands=a.heldWeaponHands[id];
- if(rows.length!==1||(hands!==1&&hands!==2))return;
+ if(rows.length!==1)return;
  const w=rows[0],traits=normalizeTraits(w.traits,'weapon');
  if(traits.conflicts.length||!traits.inputs.some(t=>t.id==='parry'&&t.status==='recognized')||
-    traits.active.some(t=>t.id==='unarmed')||hands<(w.handsRequired??1))return;
+    !spiritWarriorFist(a,w)&&((hands!==1&&hands!==2)||traits.active.some(t=>t.id==='unarmed')||hands<(w.handsRequired??1)))return;
  return w;
 }
 function parryRows(a:Owner):SourceScopedEffect[]{
