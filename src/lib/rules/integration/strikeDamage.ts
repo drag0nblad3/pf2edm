@@ -1,4 +1,4 @@
-import {commonerMobModifiers,elementalResonanceModifiers,maulerDamageModifiers} from './lowLevelMonsterPassives';
+import {commonerMobModifiers,elementalResonanceModifiers,maulerDamageModifiers,publishedEnemyStrikeDamage} from './lowLevelMonsterPassives';
 import {monsterDamageHistoryModifiers} from './monsterDamageHistory';
 import {sereneSpellDamageFormula} from './sereneMutagenRules';
 import {energyWeaponDamage} from './energyMutagenRules';
@@ -20,7 +20,7 @@ import { collectStrikeDamageRiders,settleStrikeDamageRiders,ownedWeaponGroupPrec
 import { inheritedStrikeDamage } from '../imports/strikeFeatModifiers';
 import { stackModifiers } from '../resolution/modifiers';
 import {publishedKickbackModifiers} from '../imports/publishedKickback';
-import {dockhandSwigModifiers} from './combatConditionModifiers';
+import {dockhandSwigModifiers,targetScopedRollModifiers} from './combatConditionModifiers';
 import type { Combatant, WeaponAttack, DamagePacket, DamageComponent, ConditionName, GridTile } from '../../../types/pf2e';
 import { hasCondition, statusBonus, statusPenalty } from '../../combatEngine';
 import { countAlliesWithMeleeReach } from './meleeReach';
@@ -98,6 +98,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       ...commonerMobModifiers(attacker,combatants,'damage'),
       ...elementalResonanceModifiers(attacker,combatants,weapon.traits,options?.tileMap),
       ...timedConsumableStrikeDamageModifiers(attacker.conditions,weapon.damageDice),
+      ...targetScopedRollModifiers(attacker,'damage',target.id),
       {source:'damage:status-bonus',type:'status',value:dmgStatusBonus},
        ...(options?.statusDamageBonus?[{source:'activity:damage-status-bonus',type:'status' as const,value:options.statusDamageBonus}]:[]),
       {source:'Gravity Weapon',type:'status',value:gravityWeaponDamage(attacker,weapon,round)},
@@ -124,6 +125,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     // Precision damage (doubled on a crit; ignored by precision-immune targets).
     const groupPrecision=ownedWeaponGroupPrecision(attacker,weapon,roll);
     let precisionDmg=groupPrecision.amount;
+    const enemyRider=publishedEnemyStrikeDamage(attacker,weapon,target,isCrit);
+    if(enemyRider?.category==='precision'){baseDiceCount+=countFormulaDice(enemyRider.formula);precisionDmg+=formula(enemyRider.formula).total;}
     baseDiceCount+=groupPrecision.dice;
     const sneakWeaponOk = rogueSneakAttackWeaponEligible(attacker,weapon,profile.normalDie);
     const sneak=sneakAttackProfile(attacker);
@@ -181,6 +184,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
      if(energy)extraPackets.push({amount:formula(energy.formula).total*immediateMultiplier,type:energy.type});
     if(overdrive.fire)extraPackets.push({amount:overdrive.fire*immediateMultiplier,type:'fire'});
     const persistentOnHit: DamageComponent[] = [];
+    if(enemyRider?.category==='persistent')persistentOnHit.push({formula:enemyRider.formula,type:enemyRider.type,category:'persistent'});
+    if(enemyRider?.category==='packet'){baseDiceCount+=countFormulaDice(enemyRider.formula);extraPackets.push({amount:formula(enemyRider.formula).total*immediateMultiplier,type:enemyRider.type});}
     if(rageProfile?.damageType&&rageProfile.damage)extraPackets.push({amount:rageProfile.damage*immediateMultiplier,type:rageProfile.damageType});
     const cascade=arcaneCascadeStrikeDamage(attacker,weapon,isOffGuard);
     if(cascade)extraPackets.push({amount:cascade.amount*immediateMultiplier,type:cascade.type});

@@ -131,6 +131,8 @@ export function chooseEnemyMovementDestination(enemy:Combatant,nearestPc:Combata
   if (reachable.size > 0) {
     let bestCell: { x: number; y: number; score: number } | null = null;
     const reach = meleeReachFt(enemy,meleeWeapon);
+    // Weaponless swarms must reach an overlapping footprint to use their attacks.
+    const swarm=enemy.traits?.includes('swarm')&&!meleeWeapon&&!rangedWeapon;
 
     for (const [k] of reachable.entries()) {
       const [cx, cy] = k.split(',').map(Number);
@@ -141,7 +143,7 @@ export function chooseEnemyMovementDestination(enemy:Combatant,nearestPc:Combata
       if (enemy.tactics === 'ranged_skirmisher' && rangedWeapon) {
         const hasLos = !checkCreatureLine({...enemy,x:cx,y:cy,zFt:cz},nearestPc,tileMap).blocked;
         score = (hasLos ? 40 : -30) + cz * 2 - Math.abs(d - preferredSpacingFt);
-      } else {
+      } else if(!swarm) {
         if (withinCreatureReach({...enemy,x:cx,y:cy,zFt:cz},nearestPc,reach)) {
           score += 50;
           const virtualEnemy = { ...enemy, x: cx, y: cy, zFt: cz };
@@ -161,7 +163,7 @@ export function chooseEnemyMovementDestination(enemy:Combatant,nearestPc:Combata
       const currentScore =
         enemy.tactics === 'ranged_skirmisher' && rangedWeapon
           ? (currentHasLos ? 40 : -30) + enemy.zFt * 2 - Math.abs(distToNearest - preferredSpacingFt)
-          : -distToNearest + (withinCreatureReach(enemy,nearestPc,reach) ? 50 : 0);
+          : -distToNearest + (!swarm&&withinCreatureReach(enemy,nearestPc,reach) ? 50 : 0);
       if (bestCell.score > currentScore + 2) {
         return {x:bestCell.x,y:bestCell.y};
       }

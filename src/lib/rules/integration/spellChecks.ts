@@ -21,7 +21,7 @@ import {overextendingFeintPenalty} from './feintAttackEffects';
 import {guidanceBonus,barbarianEffectSaveBonus} from '../../playerRules';
 import {monsterHunterCandidates} from './monsterHunter';
 import {liveCompiledModifiers} from './liveCompiledEffects';
-import {combatConditionCandidates,combatStatusCandidates} from './combatConditionModifiers';
+import {combatConditionCandidates,combatStatusCandidates,targetScopedRollModifiers} from './combatConditionModifiers';
 import {combatConditionOptions} from './combatConditionProjection';
 import {canonicalDamageType} from '../../damagePackets';
 import {nominalDamageMean} from '../resolution/damageFormula';
@@ -170,7 +170,7 @@ export function resolveSpellAttackRoll(caster:Combatant,target:Pick<Combatant,'l
  const projected=projectSpellEphemeral(context.ephemeral,caster.id,target.id,'attack','attack');
  const compiled=projectSpellBeforeRoll(context.beforeRoll,caster.id,target.id,spell,'attack','attack');
  const penalty=target.id&&target.conditions&&target.feats?overextendingFeintPenalty(caster,target as Combatant):0;
- const result=resolveSpellAttackModifier(caster,base,{...context,extra:[...compiled,...projected.modifiers,...(context.extra??[]),{source:'Overextending Feint',type:'circumstance',value:penalty},...monsterHunterCandidates(caster,'Monster Hunter',target.id)]});
+ const result=resolveSpellAttackModifier(caster,base,{...context,extra:[...compiled,...projected.modifiers,...(context.extra??[]),{source:'Overextending Feint',type:'circumstance',value:penalty},...monsterHunterCandidates(caster,'Monster Hunter',target.id),...targetScopedRollModifiers(caster,'attack',target.id)]});
  const rollTotal=natural+result.total;
  const rawDegree=evaluateCheckDegree(natural,rollTotal,ac);
  const scoped=applyDegreeAdjustments(rawDegree,context.degreeAdjustments);

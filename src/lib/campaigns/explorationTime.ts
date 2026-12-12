@@ -4,6 +4,8 @@ import {rankedActivityTime} from '../rules/exploration/skillActivityTime';
 import type {CharacterSheet,SessionNode,ExplorationMapConfig,ExplorationHotspot,SkillKey,SessionModule,SpellEntry} from '../../types/pf2e';
 import {gameTimeTicks,advanceMinutes,newRestClock,formatDuration,type RestClock} from '../restTracking';
 
+export const explorationTimeSources={"trackFullSpeed":"feats:urQZwmzg2kS53vd5","forensic":"feats:Ws9JlysHcFoz6WAQ","disguise":"feats:e4KB4pSkx2lDBNw3"} as const;
+
 /** Authorable estimates, never wall-clock UI timing. Six-second resolution. */
 export const EXPLORATION_TIME={
   inspect:1, search:10, recall:0.1, disable:1, negotiate:1,
@@ -36,15 +38,15 @@ const rankTimeRules=[{
 }] as const;
 function skillActivityMinutes(context:TimedSkillAction['checkAction'],minutes:number,actor?:CharacterSheet,actualSkill?:SkillKey){
  const action=baseAuthoredSkillAction(context);
- if(context==='track-full-speed'&&actor&&actualSkill==='survival'&&(effectiveExplorationSkillRank(actor,'survival')??0)>=2&&ownsActionSource(actor,'feats:urQZwmzg2kS53vd5'))
+ if(context==='track-full-speed'&&actor&&actualSkill==='survival'&&(effectiveExplorationSkillRank(actor,'survival')??0)>=2&&ownsActionSource(actor,explorationTimeSources.trackFullSpeed))
   return Math.ceil(gameTimeTicks(minutes)/2)/10;
- if(action==='recall-knowledge-forensic'&&actor&&actualSkill==='medicine'&&(effectiveExplorationSkillRank(actor,'medicine')??0)>=2&&ownsActionSource(actor,'feats:Ws9JlysHcFoz6WAQ'))
+ if(action==='recall-knowledge-forensic'&&actor&&actualSkill==='medicine'&&(effectiveExplorationSkillRank(actor,'medicine')??0)>=2&&ownsActionSource(actor,explorationTimeSources.forensic))
   return Math.min(minutes,Math.max(5,Math.ceil(gameTimeTicks(minutes)/2)/10));
  if(action==='lie')return Math.max(.1,minutes);
  // These explicit simple disguise activities include the preparation time;
  // a Lore alternative is not a disguise check and receives no feat reduction.
  if((action==='impersonate-simple'||action==='impersonate-noble-simple')&&actor&&(actualSkill==='deception'||actualSkill==='society')&&
-  (actor.skills?.deception?.profRank??0)>=4&&ownsActionSource(actor,'feats:e4KB4pSkx2lDBNw3',2))
+  (actor.skills?.deception?.profRank??0)>=4&&ownsActionSource(actor,explorationTimeSources.disguise,2))
   return Math.max(.1,(actor.skills.deception.profRank>=6?0.1:Math.ceil(gameTimeTicks(minutes)*.1)/10));
  if(actor&&actualSkill&&action){
   for(const row of rankTimeRules){
@@ -113,3 +115,5 @@ export function mapTravelMinutes(from:Point,to:Point,config:Pick<ExplorationMapC
  const speed=Number.isFinite(partySpeed)&&partySpeed>0?partySpeed:EXPLORATION_TIME.defaultSpeedFt;
  return distance===0?0:Math.ceil(distance/(speed/2))/10;
 }
+
+export {timeRules as skillActivityTimeBindings,rankTimeRules as rankedSkillActivityTimeBindings};
