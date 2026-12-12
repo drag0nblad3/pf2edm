@@ -1,3 +1,4 @@
+import {classFeatSkillGrantRecords,classFeatSkillRankFloors} from '../src/lib/classFeatSkillGrants';
 import {classFeatSpellAttackDefense,classFeatOpposedAttackDegree} from '../src/lib/rules/combat/classFeatPassives';
 import {swimCheckDegree} from '../src/lib/rules/combat/skillActionContributions';
 import assert from 'node:assert/strict';
@@ -241,5 +242,30 @@ assert.equal(classFeatGroundDefense(stone,'trip')[0]?.value,2);
 assert.deepEqual(classFeatGroundDefense(stone,'reposition'),[]);
 assert.deepEqual(classFeatGroundDefense({...stone,conditions:[{name:'Flying'}]},'trip'),[]);
 assert.equal(classFeatGroundDefense({...stone,playerAncestry:'Dwarf',playerHeritage:'Rock Dwarf'},'prone-save')[0]?.value,3);
+
+const grantSkills={acrobatics:{profRank:2 as const},arcana:{profRank:2 as const},athletics:{profRank:2 as const},intimidation:{profRank:2 as const}};
+for(const [cls,name,level,expected] of [
+ ['Wizard','Spellbook Prodigy',1,['Magical Shorthand']],
+ ['Swashbuckler','Plummeting Roll',1,['Cat Fall']],
+ ['Commander','Deceptive Tactics',1,['Lengthy Diversion']],
+ ['Monk','Student of Water',2,['Underwater Marauder']],
+ ['Commander',"Officer's Medical Training",1,['Battle Medicine']],
+ ['Gunslinger','Munitions Crafter',1,['Alchemical Crafting']],
+ ['Ranger','Greenwatch Initiate',4,['Experienced Tracker','Survey Wildlife']],
+ ['Barbarian','Raging Intimidation',1,['Intimidating Glare']],
+] as const){
+ const owned=[{...classifyImportedFeat(name,'Class',level),slot:'Class Feat '+level}];
+ const children=classFeatSkillGrantRecords(cls,level,owned,grantSkills);
+ assert.deepEqual(children.map(f=>f.name),[...expected],name);
+ assert.deepEqual(classFeatSkillGrantRecords(cls,level,[...owned,...children],grantSkills),[]);
+ assert.deepEqual(classFeatSkillGrantRecords('Fighter',level,owned,grantSkills),[]);
+ assert.deepEqual(classFeatSkillGrantRecords(cls,level,[{...owned[0],publishedFeatSourceId:'feats:forged'}],grantSkills),[]);
+}
+const waterStudent=[{...classifyImportedFeat('Student of Water','Class',2),slot:'Class Feat 2'}];
+assert.deepEqual(classFeatSkillGrantRecords('Monk',2,waterStudent,{}),[]);
+assert.deepEqual(classFeatSkillGrantRecords('Monk',7,waterStudent,{athletics:{profRank:6}}).map(f=>f.name),['Underwater Marauder','Water Sprint']);
+const greenwatch=[{...classifyImportedFeat('Greenwatch Initiate','Class',4),slot:'Class Feat 4'}];
+assert.deepEqual(classFeatSkillRankFloors('Ranger',4,greenwatch),{survival:4});
+assert.deepEqual(classFeatSkillRankFloors('Ranger',3,greenwatch),{});
 
 }

@@ -1,3 +1,5 @@
+import {reconcileClassFeatSkillGrants} from './classFeatSkillGrants';
+import {projectClassSkillFloors} from './classSkillFloors';
 import {applyOwnedDedicationSkillFloors} from './ownedDedicationSkillFloors';
 import {applyArchetypeGraveGrant,isArchetypeGraveGrant} from './rules/spellcasting/archetypeGraveGrants';
 import {applyChosenArchetypeFocusGrant,isChosenArchetypeFocusGrant} from './rules/spellcasting/archetypeChosenFocus';
@@ -237,6 +239,7 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
         acquiredCharacter={...acquiredCharacter,feats:[...acquiredCharacter.feats,{...child,slot:'Granted by '+feat.n}]};
     }
     acquiredCharacter=applyHigherAncestryBonusAcquisition(acquiredCharacter,record);
+    acquiredCharacter=reconcileClassFeatSkillGrants(projectClassSkillFloors(acquiredCharacter,character.level));
     const initial=parameter?applyAdvancementParameter(acquiredCharacter,feat,record):applyOwnedDedicationSkillFloors(acquiredCharacter);
     const weaponProjected=initial&&applyArchetypeWeaponAcquisition(character,initial,feat);
     const fistProjected=weaponProjected&&applyMartialArtistAcquisition(character,weaponProjected,feat);
