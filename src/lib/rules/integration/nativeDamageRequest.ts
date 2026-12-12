@@ -1,3 +1,4 @@
+import {EXTRACT_ELEMENT} from './kineticistExtractElement';
 import {DRAGON_BREATH,DRAGON_EIDOLON} from './eidolonBreathChoice';
 import {ENEMY_MODIFIER_PREFIX,routeEnemyModifier} from './enemyModifierActivity';
 import {STRIKE_SAVE_PREFIX,routeStrikeSave} from './strikeSaveActivity';
@@ -56,6 +57,9 @@ export function routeNativeDamageRequest(snapshot:RuleSnapshot<Combatant[]>,requ
    const c=choices?.blast as unknown as BlastActionChoice;
    if(!c)throw Error('Invalid pending blast choice');
    route=routeNativeBlast(snapshot,id,actorId,targetId,c,g,random,decision);
+ }else if(actionId===EXTRACT_ELEMENT){
+   if(targetIds.length!==1||Object.keys(choices??{}).length)throw Error('Invalid Extract Element request');
+   route=routePlayerSaveAbility(snapshot,id,actorId,{kind:'extract',targetId},g,random,decision);
  }else if(actionId===DRAGONBLOOD_BREATH_KEY||actionId===DRAGON_BREATH){
    if((snapshot.state.find(a=>a.id===actorId)?.eidolonFeatureSourceId===DRAGON_EIDOLON)!==(actionId===DRAGON_BREATH))throw Error('Invalid breath source');
    if(typeof choices?.aimX!=='number'||typeof choices?.aimY!=='number')throw Error('Invalid pending breath aim');
