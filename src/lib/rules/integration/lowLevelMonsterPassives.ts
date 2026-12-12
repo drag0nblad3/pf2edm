@@ -1,6 +1,7 @@
 import {creatureDistanceFt} from '../combat/gridGeometry';
+import {checkCreatureLine} from '../combat/visibility';
 import type {NumericModifier} from '../resolution/modifiers';
-import type {Combatant,MapLightSource} from '../../../types/pf2e';
+import type {Combatant,MapLightSource,GridTile} from '../../../types/pf2e';
 import catalog from '../../../data/compendium/runtime-creature-action-rules.json';
 
 const prefix='Published rule (manual unless separately automated): ';
@@ -55,4 +56,38 @@ export function commonerMobModifiers(actor:Combatant,state:readonly Combatant[],
  const adjacent=state.filter(a=>a.id!==actor.id&&a.side===actor.side&&ownsMob(a)&&state.filter(b=>b.id===a.id).length===1&&creatureDistanceFt(actor,a)<=5);
  if(!adjacent.some((a,i)=>adjacent.slice(i+1).some(b=>creatureDistanceFt(a,b)<=5)))return [];
  return [{source:mobId+(selector==='athletics'?'/rule:1':'/rule:2'),type:'circumstance',value:1}];
+}
+
+// Pinned Monster Core 2 Aura occurrences; linked effect bestiary-effects:1dwMVgBHfT4qO4OS.
+// The selected element is fixed by the aura's source trait, not a user choice.
+const resonanceSources=[
+ {root:'pathfinder-monster-core-2:5YmEdbkqk1IYWL7B',item:'MmTDNtUzktFJqpsO',element:'earth'},
+ {root:'pathfinder-monster-core-2:micllXbcz1eBcAoz',item:'F4EVIzNsRZf5yXqZ',element:'fire'},
+ {root:'pathfinder-monster-core-2:PV8ex8ivTfD7bzEP',item:'NBlrUeuztwcpel2z',element:'water'},
+] as const;
+export const isElementalResonanceRoot=(id:string)=>resonanceSources.some(s=>s.root===id);
+function ownedResonance(a:Combatant){
+ const row=resonanceSources.find(s=>s.root===a.monsterSaveRoot?.parentId);
+ if(!row||!owns(a,row.root)||a.defeated||a.currentHp<=0)return;
+ const abilities=a.abilities?.filter(v=>v.name==='Resonance'||v.ruleSlug==='resonance')??[];
+ const text=`30 feet. All wisps vibrate at a frequency attuned to their element, resonating with and empowering all creatures and effects sharing that trait.\n\nA creature in the area gains a +1 status bonus to attack and damage rolls for effects with the ${row.element} trait; a creature with the elemental and ${row.element} traits gains this bonus to all attack and damage rolls.`;
+ if(abilities.length!==1||abilities[0].name!=='Resonance'||abilities[0].type!=='passive'||abilities[0].actions!=='free'||abilities[0].description!==prefix+text||JSON.stringify([...(abilities[0].traits??[])].sort())!==JSON.stringify(['aura',row.element].sort()))return;
+ return row;
+}
+/** Live linked-aura modifier: compute membership from current footprints and
+ * line of effect, then use the normal status stack. Both sides qualify; an
+ * elemental matching the aura does not need the element on its Strike.
+ * The effect's conditional spell branches can reuse this contribution when
+ * those callers supply their exact cast traits and battlefield geometry. */
+export function elementalResonanceModifiers(recipient:Combatant,state:readonly Combatant[],effectTraits:readonly string[],tileMap:Map<string,GridTile>|undefined):NumericModifier[]{
+ if(!tileMap||recipient.defeated||recipient.currentHp<=0||state.filter(a=>a.id===recipient.id).length!==1)return [];
+ const traits=new Set((recipient.traits??[]).map(t=>t.toLowerCase()));
+ const actionTraits=new Set(effectTraits.map(t=>t.toLowerCase()));
+ const result:NumericModifier[]=[];
+ for(const a of state){
+  const row=ownedResonance(a);
+  if(!row||state.filter(x=>x.id===a.id).length!==1||(!actionTraits.has(row.element)&&!(traits.has('elemental')&&traits.has(row.element)))||creatureDistanceFt(a,recipient)>30||a.id!==recipient.id&&checkCreatureLine(a,recipient,tileMap,30).blocked)continue;
+  result.push({source:row.root+'/item:'+row.item+':'+a.id,type:'status',value:1});
+ }
+ return result;
 }

@@ -2463,6 +2463,12 @@
       "sourceFingerprint": "7bd6905555c7d208d68d5769228edf54b9b420385824015b6d80ae19b7449bdf",
       "target": "self",
       "nextAttackFortune": "Sure Strike"
+    },
+    {
+      "sourceId": "spells:TFitdEOpQC4SzKQQ",
+      "sourceFingerprint": "e87e3a9a330e367c0f474ad1a8fe2f1ca0b33229e3b3359b9101c683f4c24d5f",
+      "target": "ally",
+      "weaponRunes": true
     }
   ]
 }
