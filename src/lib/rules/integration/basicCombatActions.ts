@@ -1,3 +1,4 @@
+import {deathPlacementPendingIssue} from './ownedDeathReaction';
 import {FINAL_SURGE} from './ownedDoseActivity';
 export {finalSurgeRequest} from './ownedDoseActivity';
 import {MONSTER_SCAMPER} from './publishedScamper';
@@ -181,7 +182,7 @@ export function dispatchCombatAction(snapshot:CombatantSnapshot,request:ActionRe
 export function resumeCombatAction(snapshot:CombatantSnapshot,decision:ReactionDecision,expectedRevision:number,geometry:GroundGeometry,random:RandomSource){
  // Enforce the same pending splash authority on live resume as on checkpoint import.
  if(snapshot.pending?.request.id===decision.transactionId&&snapshot.pending.request.actionId===STRIKE){
-  const issue=strikeSplashHistoryIssue(snapshot,geometry.encounter,geometry.strike?.round??0,true);
+  const issue=deathPlacementPendingIssue(snapshot)??strikeSplashHistoryIssue(snapshot,geometry.encounter,geometry.strike?.round??0,true);
   if(issue)return {route:{route:'resolver' as const,result:{status:'rejected' as const,snapshot,issues:[{code:'invalid-splash-continuation',ruleId:STRIKE,message:issue}],trace:[]}},snapshot};
  }
  const store=new MemoryRuleSnapshotStore(snapshot);
