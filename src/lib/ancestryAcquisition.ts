@@ -116,11 +116,6 @@ export function ownedFixedAncestrySkillGrants(feats:readonly ImportedFeat[]){
 
 /** Fixed bonus feats that do not confer skill training. */
 export const fixedAncestryBonusGrants:readonly {feat:string;sourceId:string;grant:string;category:'Skill'|'General';extra?:string;minimumLevel?:number}[]=[
- {feat:'Anchoring Roots',sourceId:'feats:1miLVRtvsnZU6TTk',grant:'Steady Balance',category:'Skill',minimumLevel:5},
- {feat:'Ceremony of Knowledge',sourceId:'feats:73JyUrJnH3nOQJM5',grant:'Untrained Improvisation',category:'General',minimumLevel:5},
- {feat:'Clever Improviser',sourceId:'feats:KcbSxOPYC5CUqbZQ',grant:'Untrained Improvisation',category:'General',minimumLevel:5},
- {feat:'Healing Flame',sourceId:'feats:L5CFLpFYR5DfaZFG',grant:'Natural Medicine',category:'Skill',minimumLevel:5},
- {feat:'Embodied Dreadnought Subjectivity',sourceId:'feats:4RUTJC42ZaENYh9T',grant:'Hefty Hauler',category:'Skill',minimumLevel:5},
  {feat:'Viking Shieldbearer',sourceId:'feats:BoqMvGy1jXpsaBbo',grant:'Shield Block',category:'General'},
  {feat:'Orc Warmask',sourceId:'feats:1HsH8hE79MDsi8kK',grant:'Dubious Knowledge',category:'Skill'},
  {feat:'Meticulous Restorer',sourceId:'feats:kw1N7RxV1TYywkuV',grant:'Quick Repair',category:'Skill'},

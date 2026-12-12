@@ -107,8 +107,13 @@ export function ancestryFeatInnateCasters(feats:readonly ImportedFeat[],ancestry
 
 /** Exact published fixed daily spell grants; the normal innate cast resource
  * ledger owns spending and rest recovery. A named grant may cross traditions. */
-type RankedGrant={feat:string;sourceId:string;spell:string;spellId:string;tradition:Tradition;heightenEvery?:number;maxRank?:number};
+type RankedGrant={feat:string;sourceId:string;spell:string;spellId:string;tradition:Tradition;heightenEvery?:number;heightenStart?:number;maxRank?:number};
 export const rankedAncestryGrants:readonly RankedGrant[]=[
+ {feat:"Water Conjuration",sourceId:'feats:ab7xlmUzPUOFnAl2',spell:'Create Water',spellId:'spells:WzLKjSw6hsBhuklC',tradition:'primal'},
+ {feat:"Shadowy Disguise",sourceId:'feats:oSA1Ii6gTRGobeSO',spell:'Illusory Disguise',spellId:'spells:i35dpZFI7jZcRoBo',tradition:'occult'},
+ {feat:"Oni's Mask",sourceId:'feats:YrawssRNHsyqYuHi',spell:'Illusory Disguise',spellId:'spells:i35dpZFI7jZcRoBo',tradition:'primal'},
+ {feat:"Thrown Voice",sourceId:'feats:oEvcWFvBnsZ03OGW',spell:'Ventriloquism',spellId:'spells:yV7Ouzaoe7DHLESI',tradition:'primal'},
+ {feat:"Cunning Tinker",sourceId:'feats:m64PtRsaiOkylVVk',spell:'Mending',spellId:'spells:dINQzhqGmIsqGMUY',tradition:'arcane',heightenEvery:3,heightenStart:7},
  {feat:'Advanced Targeting System',sourceId:'feats:ThqMksZRxNB18ivs',spell:'Sure Strike',spellId:'spells:Gb7SeieEvd0pL2Eh',tradition:'arcane'},
  {feat:'Offensive Analysis',sourceId:'feats:HCxmS8QGHL5O7LUf',spell:'Sure Strike',spellId:'spells:Gb7SeieEvd0pL2Eh',tradition:'divine'},
  {feat:"Tree's Ward",sourceId:'feats:KeE8Ky38dCX8XaTg',spell:'Protector Tree',spellId:'spells:K9gI08enGtmih5X1',tradition:'primal'},
@@ -128,7 +133,8 @@ export function rankedAncestryInnateCasters(feats:readonly ImportedFeat[],level:
   if(!root||root.level<5||(newRootId!==undefined&&root.id!==newRootId)||isDniFeat(row.feat,row.sourceId))return [];
   const source=lookupCompendiumSpell(row.spell);
   if(!source||source.sourceId!==row.spellId||source.r!==1||source.fo||isDniCompendiumSpell(source))return [];
-  const spellRank=row.heightenEvery?Math.min(row.maxRank??10,1+Math.floor((level-5)/row.heightenEvery)):1;
+  const heightenStart=row.heightenStart??7;
+  const spellRank=row.heightenEvery&&level>=heightenStart?Math.min(row.maxRank??10,2+Math.floor((level-heightenStart)/row.heightenEvery)):1;
   const spell=resolveSpellEntry(row.spell,spellRank,row.tradition,level,false,true);
   if(spell.publishedSpellSourceId!==row.spellId||!spell.isInnate||spell.isCantrip)return [];
   return [{name:row.feat+' (Innate)',tradition:row.tradition,castingSource:'innate',castingType:'innate',ability:'cha',proficiencyRank:rank,

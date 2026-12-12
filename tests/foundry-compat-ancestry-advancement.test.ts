@@ -92,6 +92,11 @@ for(const [feat,at7,at11] of [['Labyrinthine Echoes',2,2],['Fey Disguise',2,4]] 
  assert.equal(rankedAncestryInnateCasters([root],11,2,2)[0]?.spells[0].rank,at11,feat);
 }
 
+const tinker={...classifyImportedFeat('Cunning Tinker','Ancestry',5),slot:'Ancestry Feat 5'};
+for(const [level,rank] of [[5,1],[6,1],[7,2],[9,2],[10,3],[13,4]] as const){
+ assert.equal(rankedAncestryInnateCasters([tinker],level,2,2)[0]?.spells[0].rank,rank,'Cunning Tinker heightening');
+}
+
 import {ancestryFeatWeapons} from '../src/lib/ancestryFeatEffects';
 import type {Combatant} from '../src/types/pf2e';
 import {criticalSpecializationActive} from '../src/lib/rules/integration/criticalSpecialization';

@@ -250,6 +250,8 @@ assert.equal(heritageRecoveryCheckDC({...orcRecovery,level:4},2,true),11);
 for(const [ancestry,heritage,name,level,type,value] of [
  ['Shisk','Other','Inured to the Heat',5,'fire',4],
  ['Human','Sylph','Stormsoul',1,'electricity',1],
+ ['Human','Sylph','Fumesoul',1,'poison',1],
+ ['Human','Sylph','Fumesoul',5,'poison',2],
  ['Human','Undine','Rimesoul',1,'cold',1],
  ['Poppet','Other','Nothing but Fluff',5,'precision',2],
 ] as const){
