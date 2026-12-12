@@ -1,14 +1,15 @@
 import {useState} from 'react';
 import type {TacticalBoardViewContext} from './TacticalCombatBoard';
 import {CREATE_THRALL,thrallProfile,liveThrallSnapshot,type ThrallPlacement} from '../lib/rules/integration/thrallLifecycle';
-import {COMMAND_THRALL,THRALL_CHARGE,CONSUME_THRALL,DEAD_WEIGHT,nativeThrallAvailable,thrallActionRequest,thrallStrideOptions,createThrallStrideOptions} from '../lib/rules/integration/thrallCommands';
+import {COMMAND_THRALL,THRALL_CHARGE,CONSUME_THRALL,DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR,nativeThrallAvailable,thrallActionRequest,thrallStrideOptions,createThrallStrideOptions} from '../lib/rules/integration/thrallCommands';
 import {creatureDistanceFt,footprintsOverlap,footprintFits,getTileElevationFt} from '../lib/rules/combat/gridGeometry';
 import {checkCreatureLine} from '../lib/rules/combat/visibility';
+import {planThrallSave} from '../lib/rules/integration/thrallSaveActivities';
 
 export function NecromancerThrallActions({context}:{context:TacticalBoardViewContext}){
  const {activeCombatant:a,storedCombatants,boardStrikeGeometry,dispatchBoardTransaction,pilotSequence,canPay}=context;
  const [createMode,setCreateMode]=useState<'two'|'stride'|'strike'>('two'),[createDestination,setCreateDestination]=useState(''),[createTarget,setCreateTarget]=useState('');
- const [chargeTarget,setChargeTarget]=useState(''),[sacrifice,setSacrifice]=useState(false),[saveTarget,setSaveTarget]=useState('');
+ const [chargeTarget,setChargeTarget]=useState(''),[sacrifice,setSacrifice]=useState(false),[saveTarget,setSaveTarget]=useState(''),[lineDirection,setLineDirection]=useState('');
  const [first,setFirst]=useState(''),[second,setSecond]=useState(''),[third,setThird]=useState(''),[size,setSize]=useState<'Small'|'Medium'>('Medium'),[thrallId,setThrallId]=useState(''),[destination,setDestination]=useState('');
  const [strikeTarget,setStrikeTarget]=useState(''),[damageType,setDamageType]=useState('bludgeoning');
  if(!a||!thrallProfile(a))return null;
@@ -38,6 +39,16 @@ export function NecromancerThrallActions({context}:{context:TacticalBoardViewCon
  const chargeChoice=chosen&&route&&chargeVictim?{thrallId:chosen.id,strikeTargetId:chargeVictim.id,damageType:selectedDamage,destination:route,sacrifice}:undefined;
  const saveTargets=chosen?storedCombatants.filter(c=>nativeThrallAvailable(storedCombatants,a.id,DEAD_WEIGHT,{sacrificeThrallId:chosen.id,saveTargetId:c.id},g)):[];
  const selectedSaveTarget=saveTargets.find(c=>c.id===saveTarget);
+ const bombChoice=chosen?{sacrificeThrallId:chosen.id}:undefined;
+ const bombPlan=bombChoice?planThrallSave(storedCombatants,a.id,NECROTIC_BOMB,bombChoice,g):undefined;
+ const directions=chosen?[[1,0,'East'],[1,1,'Southeast'],[0,1,'South'],[-1,1,'Southwest'],[-1,0,'West'],[-1,-1,'Northwest'],[0,-1,'North'],[1,-1,'Northeast']].flatMap(([dx,dy,label])=>{
+  const aim={x:chosen.x+Number(dx),y:chosen.y+Number(dy)};
+  return aim.x>=0&&aim.y>=0&&aim.x<g.encounter.gridWidth&&aim.y<g.encounter.gridHeight?[{label:String(label),aim}]:[];
+ }):[];
+ const aim=directions.find(d=>d.label===lineDirection)?.aim;
+ const spearChoice=chosen&&aim?{sacrificeThrallId:chosen.id,aim}:undefined;
+ const spearPlan=spearChoice?planThrallSave(storedCombatants,a.id,BONE_SPEAR,spearChoice,g):undefined;
+ const names=(p:typeof bombPlan)=>p?p.targets.map(t=>storedCombatants.find(c=>c.id===t.id)?.name??t.id).join(', ')||'No creatures':'Unsupported or unavailable';
  const run=(id:string,choice:Parameters<typeof thrallActionRequest>[3])=>dispatchBoardTransaction(thrallActionRequest('board:thrall:'+(++pilotSequence.current),a.id,id,choice),boardStrikeGeometry());
  const select=(label:string,value:string,change:(v:string)=>void)=><label className="block">{label}<select className="block w-full bg-[#11141B] border rounded p-1" value={value} onChange={e=>change(e.target.value)}><option value="">Choose square</option>{squares.map(p=><option key={p.key} value={p.key}>{p.x+1}, {p.y+1}</option>)}</select></label>;
  return <div className="rounded border border-violet-400/50 p-2 space-y-2 text-xs">
@@ -62,6 +73,8 @@ export function NecromancerThrallActions({context}:{context:TacticalBoardViewCon
   <label className="block"><input type="checkbox" checked={sacrifice} onChange={e=>setSacrifice(e.target.checked)}/> Destroy thrall for damage bonus (no optional Flesh terrain)</label>
   <button type="button" className="border rounded p-2 disabled:opacity-40" disabled={!chargeChoice||!canPay(a,2)} onClick={()=>chargeChoice&&run(THRALL_CHARGE,chargeChoice)}>Cast Thrall Charge</button>
   {a.focusSpells?.some(s=>s.publishedSpellSourceId===DEAD_WEIGHT)&&<><p className="font-semibold">Dead Weight (2◆, 1 Focus)</p><label className="block">Target within 15 ft of thrall<select className="block w-full bg-[#11141B] rounded border" value={selectedSaveTarget?.id??''} onChange={e=>setSaveTarget(e.target.value)}><option value="">Choose creature</option>{saveTargets.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><button type="button" className="border rounded p-2 disabled:opacity-40" disabled={!selectedSaveTarget||!canPay(a,2)} onClick={()=>selectedSaveTarget&&run(DEAD_WEIGHT,{sacrificeThrallId:chosen.id,saveTargetId:selectedSaveTarget.id})}>Cast Dead Weight (destroy thrall)</button></>}
+  <p className="font-semibold">Necrotic Bomb (2◆, 1 Focus)</p><p>10-ft emanation: {names(bombPlan)}</p><button type="button" className="border rounded p-2 disabled:opacity-40" disabled={!bombChoice||!bombPlan||!canPay(a,2)} onClick={()=>bombChoice&&run(NECROTIC_BOMB,bombChoice)}>Cast Necrotic Bomb</button>
+  {a.focusSpells?.some(s=>s.publishedSpellSourceId===BONE_SPEAR)&&<><p className="font-semibold">Bone Spear (2◆, 1 Focus)</p><label>15-ft line direction<select className="block w-full bg-[#11141B] rounded border" value={lineDirection} onChange={e=>setLineDirection(e.target.value)}><option value="">Choose direction</option>{directions.map(d=><option key={d.label}>{d.label}</option>)}</select></label><p>Affected creatures: {names(spearPlan)}</p><button type="button" className="border rounded p-2 disabled:opacity-40" disabled={!spearChoice||!spearPlan||!canPay(a,2)} onClick={()=>spearChoice&&run(BONE_SPEAR,spearChoice)}>Cast Bone Spear</button></>}
   </>:<p>No active thralls.</p>}
   {a.daily?.graveFocusRestricted&&<p>1 Focus Point is reserved for a grave spell.</p>}
   <p>Other commands, enemy targeting and destruction effects requiring a choice remain manual.</p>

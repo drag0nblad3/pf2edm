@@ -1050,6 +1050,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/thaumaturge.ts](../src/lib/rules/integration/thaumaturge.ts)
 - [src/lib/rules/integration/thaumaturgeActions.ts](../src/lib/rules/integration/thaumaturgeActions.ts)
 - [src/lib/rules/integration/thrallCommands.ts](../src/lib/rules/integration/thrallCommands.ts)
+- [src/lib/rules/integration/thrallSaveActivities.ts](../src/lib/rules/integration/thrallSaveActivities.ts)
 - [src/lib/rules/integration/thrallLifecycle.ts](../src/lib/rules/integration/thrallLifecycle.ts)
 - [src/lib/rules/integration/timedConsumableEffects.ts](../src/lib/rules/integration/timedConsumableEffects.ts)
 - [src/lib/rules/integration/transformedObjectItems.ts](../src/lib/rules/integration/transformedObjectItems.ts)
