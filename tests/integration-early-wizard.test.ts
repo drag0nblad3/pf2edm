@@ -141,7 +141,11 @@ assert.equal(experimental.feats.find(f=>f.name==='Reach Spell')?.slot,'Thesis gr
 const forged=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',1),wizardThesis:'Experimental Spellshaping',wizardExperimentalFeat:'Cantrip Expansion',selectedFeats:[]});
 assert.equal(forged.feats.some(f=>f.name==='Cantrip Expansion'),false);
 const prodigy=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',1),subclassName:'School of Unified Magical Theory',selectedFeats:['Spellbook Prodigy']});
-assert.equal(prodigy.feats.find(f=>f.name==='Magical Shorthand')?.slot,'Spellbook Prodigy grant');
+const prodigyParent=prodigy.feats.find(f=>f.name==='Spellbook Prodigy')!;
+const prodigyChild=prodigy.feats.filter(f=>f.publishedFeatSourceId==='feats:v7Bt6hjmzYnLFLeG');
+assert.equal(prodigyChild.length,1);
+assert.equal(prodigyChild[0].id,prodigyParent.id+':grant:feats:v7Bt6hjmzYnLFLeG');
+assert.equal(prodigyChild[0].category,'Skill');
 const invalidLevel1=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',1),selectedFeats:['Familiar'],attachCompanion:true,companionKind:'familiar'});
 assert.equal(invalidLevel1.feats.some(f=>f.name==='Familiar'),false);
 assert.equal(invalidLevel1.companions?.length??0,0);
