@@ -183,3 +183,25 @@ assert.equal(settlement.state[0].currentHp,shadow.currentHp-10);
 const restoredDelta=JSON.parse(JSON.stringify(settlement.changes[0]));
 assert.deepEqual(applyStrikeChange(strikeState,restoredDelta),settlement.state,'replayed Strike retains contextual mitigation');
 console.log('Weapon source facts, actual native builder inventory, unknown/mixed source gates and deterministic Strike replay passed.');
+
+import {resolveCombatPerceptionCheck,resolveCombatSkillCheck,resolveAthleticsDefenseDC,maneuverDefenseDC,resolveEffectiveSave} from '../src/lib/rules/combat/statistics';
+import {monsterContextCheckModifiers} from '../src/lib/rules/integration/monsterContextChecks';
+for(const [name,value] of [['Kobold Trapper',2],['Saboteur',2],['Burglar',1]] as const){
+ const npc=defenseActor(name);
+ assert.ok(npc.monsterSaveRoot,name);
+ assert.equal(resolveCombatPerceptionCheck(npc,{findingTrap:true}).total-resolveCombatPerceptionCheck(npc).total,value,name);
+ assert.equal(resolveCombatPerceptionCheck(npc,{findingTrap:true,initiative:true}).total-resolveCombatPerceptionCheck(npc,{initiative:true}).total,0,name);
+ assert.equal(monsterContextCheckModifiers({...npc,monsterSaveRoot:undefined},'trap').length,0);
+}
+const palaceGuardCheck=defenseActor('Palace Guard');
+assert.equal(resolveCombatPerceptionCheck(palaceGuardCheck,{initiative:true}).total-resolveCombatPerceptionCheck(palaceGuardCheck).total,2);
+const slurkCheck=defenseActor('Slurk');
+assert.equal(resolveAthleticsDefenseDC(slurkCheck,'fortitude','grapple')-resolveAthleticsDefenseDC(slurkCheck,'fortitude'),2);
+assert.equal(maneuverDefenseDC(slurkCheck,'fortitude','shove')-10-resolveEffectiveSave(slurkCheck,'fortitude').total,2);
+assert.equal(maneuverDefenseDC(slurkCheck,'fortitude','reposition')-10-resolveEffectiveSave(slurkCheck,'fortitude').total,2);
+assert.equal(maneuverDefenseDC(slurkCheck,'reflex','trip')-10-resolveEffectiveSave(slurkCheck,'reflex').total,0);
+const flexibleCheck=defenseActor('Vishkanya Infiltrator');
+for(const skill of ['athletics','acrobatics'] as const){
+ assert.equal(resolveCombatSkillCheck(flexibleCheck,skill,[],'rolled-skill','escape').total-resolveCombatSkillCheck(flexibleCheck,skill,[],'rolled-skill').total,1);
+ assert.equal(resolveCombatSkillCheck(flexibleCheck,skill,[{source:'other',type:'circumstance',value:2}],'rolled-skill','escape').total-resolveCombatSkillCheck(flexibleCheck,skill,[{source:'other',type:'circumstance',value:2}],'rolled-skill').total,0);
+}
