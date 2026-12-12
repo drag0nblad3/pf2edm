@@ -139,3 +139,26 @@ assert.equal(aquaticAttackModifiers(student,landFoe,meleeSlash,tileMap,'piercing
 assert.equal(aquaticAttackModifiers(student,landFoe,meleeSlash,shallow).length,0);
 assert.equal(aquaticRangeIncrement(landFoe,trainedStudent,30,tileMap),15);
 assert.equal(aquaticRangeIncrement(student,landFoe,30,shallow),30);
+
+import {waterSprintSurfaceStep,waterSprintRank} from '../src/lib/rules/combat/waterSprint';
+const sprintGrant=studentGrants(7,6)[1];
+const sprinter:Combatant={...student,level:7,x:0,y:1,speedFt:30,skillRanks:{athletics:6},feats:[studentParent,sprintGrant]};
+const sprintEncounter={...encounter,gridWidth:10,gridHeight:3};
+const sprintTiles=new Map<string,GridTile>([['3,1',{x:3,y:1,terrain:'water'}],['4,1',{x:4,y:1,terrain:'water'}],['4,2',{x:4,y:2,terrain:'water'}]]);
+const straight=['0,1','1,1','2,1','3,1','4,1','5,1'];
+// Three dry squares after departure are needed at Speed 30.
+const longTiles=new Map(sprintTiles);longTiles.delete('3,1');longTiles.set('5,1',{x:5,y:1,terrain:'water'});
+const run=['0,1','1,1','2,1','3,1','4,1','5,1','6,1'];
+assert.equal(waterSprintRank(sprinter),6);
+assert.equal(waterSprintSurfaceStep(sprinter,sprintTiles,straight,3,30,0),false);
+assert.equal(waterSprintSurfaceStep(sprinter,longTiles,run,4,30,0),true);
+assert.equal(waterSprintSurfaceStep(sprinter,longTiles,['0,1','1,1','2,1','3,1','4,1','4,2'],4,30,0),false);
+assert.equal(waterSprintSurfaceStep({...sprinter,level:15,skillRanks:{athletics:8}},sprintTiles,['0,1','1,1','2,1','3,1','4,2'],4,30,0),true);
+assert.equal(waterSprintRank({...sprinter,feats:[studentParent]}),0);
+assert.equal(computeReachableCells(sprinter,sprintEncounter,longTiles,[sprinter],'stride').get('6,1')?.cost,30);
+assert.equal(computeReachableCells(sprinter,sprintEncounter,longTiles,[sprinter],'stride',undefined,false,run).get('6,1')?.cost,30);
+assert.equal(computeReachableCells({...sprinter,feats:[]},sprintEncounter,longTiles,[sprinter],'stride',undefined,false,run).has('6,1'),false);
+const sprintGeometry={...g,encounter:sprintEncounter,tileMap:longTiles,strike:{...g.strike,encounter:sprintEncounter,tileMap:longTiles,turnOwnerId:sprinter.id},movementConsequences:{encounterLevel:7,hazardsDisabled:false,turnOwnerId:sprinter.id}};
+const sprintDone=dispatchCombatAction(initialCombatantSnapshot([sprinter]),moveRequest('water-sprint',sprinter.id,'stride',6,1),0,sprintGeometry,{next:()=>0.5});
+assert.equal(sprintDone.snapshot.state[0].x,6);
+assert.equal(sprintDone.snapshot.state[0].actionsRemaining,2);
