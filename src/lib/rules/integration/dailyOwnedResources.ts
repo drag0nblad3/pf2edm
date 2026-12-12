@@ -7,16 +7,27 @@ import {ownedResourceId,reconcileOwnedResources,spendOwnedResources,recoverOwned
  * and recovery rule are admitted here; effect execution remains separate. */
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 const grants=[{className:'Guardian',level:3,sourceId:'class-features:U9t3cmF4eXFiF7oI',slug:'tough-to-kill',maximum:1}] as const;
+export const CONSUME_THRALL='actions:HW8FAK8Gp9GBrFUo';
+function consumeThrallDefinition(sheet:Pick<CharacterSheet,'id'|'className'|'level'|'feats'>):OwnedResourceDefinition[]{
+ if(sheet.className!=='Necromancer')return [];
+ const edge=classLevelFeatureRequirements('Necromancer',1)?.find(e=>e.identityResolved&&e.sourceId==='class-features:lM2qUPIKrxDGp5HQ');
+ if(!edge)return [];
+ const parent='class-edge:'+edge.classId+':'+edge.edge;
+ const owns=(id:string,sourceId:string,actions:import('../../../types/pf2e').ImportedFeat['actions'])=>sheet.feats.filter(f=>f.id===id&&f.publishedFeatSourceId===sourceId&&f.level===1&&f.category==='Feature'&&f.actions===actions&&!f.isFreeArchetype&&!f.dailyChoice&&(!f.sourceLink||f.sourceLink.documentId===sourceId&&f.sourceLink.revision===revision)).length===1;
+ const instanceId=parent+':grant:'+CONSUME_THRALL;
+ if(!owns(parent,'class-features:lM2qUPIKrxDGp5HQ','passive')||!owns(parent+':grant:class-features:vt0idZAV9EDD1UN1','class-features:vt0idZAV9EDD1UN1','passive')||!owns(instanceId,CONSUME_THRALL,'free'))return [];
+ return [{ownerId:sheet.id,instanceId,sourceId:CONSUME_THRALL,slug:'consume-thrall',maximum:1,recovery:'daily-preparations'}];
+}
 function definitions(sheet:Pick<CharacterSheet,'id'|'className'|'level'|'feats'>):OwnedResourceDefinition[]{
  if(characterSourceRevision!==revision||!sheet.id||!Number.isSafeInteger(sheet.level)||sheet.level<1||sheet.level>20)return [];
- return grants.flatMap(g=>{
+ return [...consumeThrallDefinition(sheet),...grants.flatMap(g=>{
   if(sheet.className!==g.className||sheet.level<g.level)return [];
   const edge=classLevelFeatureRequirements(g.className,g.level)?.find(e=>e.sourceId===g.sourceId);
   if(!edge)return [];
   const instanceId='class-edge:'+edge.classId+':'+edge.edge;
   const matches=sheet.feats.filter(f=>f.id===instanceId&&f.publishedFeatSourceId===g.sourceId&&f.level===g.level&&f.category==='Feature'&&f.actions==='passive'&&!f.isFreeArchetype&&!f.dailyChoice&&(!f.sourceLink||f.sourceLink.documentId===g.sourceId&&f.sourceLink.revision===revision));
   return matches.length===1?[{ownerId:sheet.id,instanceId,sourceId:g.sourceId,slug:g.slug,maximum:g.maximum,recovery:'daily-preparations' as const}]:[];
- });
+ })];
 }
 export function dailyOwnedResourceDefinitions(sheet:CharacterSheet):OwnedResourceDefinition[]{
  return sheet.source==='builder'?definitions(sheet):[];

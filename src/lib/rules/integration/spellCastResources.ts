@@ -1,5 +1,7 @@
 import {MAGUS_CONFLUX_SPELLS} from '../../earlyClassFeatures';
 import {witchHex} from './witchPatrons';
+import {focusPointsAvailableForSpell} from '../spellcasting/castOptions';
+import {isGraveSpell} from '../../necromancerGraveSpells';
 import type {SpellEntry} from '../../../types/pf2e';
 import {buildCastOptions,expendSlot,heightenSpell,type CastOption,type CasterLike} from '../../spellcasting';
 import {spendStaffCharges} from '../../dailyResources';
@@ -45,8 +47,11 @@ export function planCastResources(actor:Actor,selection:CastSelection):CastResou
    resources.spellcasters=next;
  }else if(option.kind==='focus'||option.psiAmp){
    const points=actor.focusPointsCurrent??0;
-   if(!Number.isSafeInteger(points)||points<=0)return {ok:false,reason:'resource-mismatch'};
+   if(!Number.isSafeInteger(points)||points<=0||focusPointsAvailableForSpell(actor,spell)<=0)return {ok:false,reason:'resource-mismatch'};
    resources.focusPointsCurrent=points-1;
+   if(actor.daily?.graveFocusRestricted&&actor.className==='Necromancer'&&isGraveSpell(spell)&&option.kind==='focus'){
+    const daily={...actor.daily};delete daily.graveFocusRestricted;resources.daily=daily;
+   }
    // Casting a conflux spell recharges Spellstrike (actions:QDW9H8XLIjuW2fE4).
    if(MAGUS_CONFLUX_SPELLS.has(spell.name.toLowerCase()))resources.spellstrikeSpent=false;
    if(actor.className?.toLowerCase()==='psychic'&&!option.psiAmp)resources.daily={...actor.daily,psychicNonClassFocusSpent:true};
