@@ -16,21 +16,23 @@ const initial=createCampaignState();
 const sessions=[...initial.sessions].sort((a,b)=>a.sessionNumber-b.sessionNumber);
 const through=integer('--through',sessions.at(-1)?.sessionNumber??0,0,1000);
 const from=integer('--from',0,0,through),maxRounds=integer('--rounds',12,1,100),seed=integer('--seed',42,0,0xffffffff);
-const seedCount=integer('--seeds',1,1,10),routeOnly=args.includes('--route-only');
-const report:{scope:{from:number;through:number;routeOnly:boolean;maxRounds:number;seeds:number[]};sessions:unknown[];summary:Record<string,number>}={
- scope:{from,through,routeOnly,maxRounds,seeds:Array.from({length:seedCount},(_,i)=>(seed+i)>>>0)},
- sessions:[],summary:{authored:0,routeSettled:0,routeBlocked:0,routeNotReached:0,encounters:0,runs:0,victory:0,defeat:0,blocked:0,limit:0,notRun:0,skillChecks:0,skillBlocked:0,hazardSearches:0,hazardSearchBlocked:0}
+const seedCount=integer('--seeds',1,1,10),routeOnly=args.includes('--route-only'),nativeJourney=args.includes('--native-journey');
+if(nativeJourney&&routeOnly)throw Error('Choose either --native-journey or --route-only');
+const report:{scope:{from:number;through:number;routeOnly:boolean;nativeJourney:boolean;maxRounds:number;seeds:number[]};sessions:unknown[];summary:Record<string,number>}={
+ scope:{from,through,routeOnly,nativeJourney,maxRounds,seeds:Array.from({length:seedCount},(_,i)=>(seed+i)>>>0)},
+ sessions:[],summary:{authored:0,routeSettled:0,routeFixtures:0,nativeRouteVictories:0,nativeRouteCombatFailures:0,routeBlocked:0,routeNotReached:0,encounters:0,runs:0,victory:0,defeat:0,blocked:0,limit:0,notRun:0,skillChecks:0,skillBlocked:0,hazardSearches:0,hazardSearchBlocked:0}
 };
 let state=initial,isolated=initial,journeyBlock:string|undefined;
 for(const session of sessions.filter(s=>s.sessionNumber<=through)){
  const selected=session.sessionNumber>=from;
  const original=state;
- const route=journeyBlock?undefined:simulateRoute(state,session);
+ const route=journeyBlock?undefined:simulateRoute(state,session,nativeJourney?{seed:(seed+session.sessionNumber*1000)>>>0,maxRounds}:undefined);
  if(route){state=route.state;if(route.status==='blocked')journeyBlock='Session '+session.sessionNumber+': '+route.reason;}
  if(!selected)continue;
  const s=report.summary;s.authored++;
+ if(route){s.routeFixtures+=route.fixtures.length;s.nativeRouteVictories+=route.combatRuns?.filter(r=>r.run.status==='victory').length??0;s.nativeRouteCombatFailures+=route.combatRuns?.filter(r=>r.run.status!=='victory').length??0;}
  if(route?.status==='settled')s.routeSettled++;else if(route)s.routeBlocked++;else s.routeNotReached++;
- const routeReport=route?{status:route.status,reason:route.reason,scenes:route.scenes,actualChecks:route.actualChecks,fixtures:route.fixtures,endingLevels:activeParty(state).map(pc=>({id:pc.id,level:pc.level}))}:{status:'not-reached',reason:journeyBlock};
+ const routeReport=route?{status:route.status,reason:route.reason,scenes:route.scenes,actualChecks:route.actualChecks,fixtures:route.fixtures,combatRuns:route.combatRuns,endingLevels:activeParty(state).map(pc=>({id:pc.id,level:pc.level}))}:{status:'not-reached',reason:journeyBlock};
  // Use pre-expedition characters when the continuous journey reached this
  // chapter. Otherwise independently advance the same real saved plans.
  const partyAtEntry=activeParty(original);
