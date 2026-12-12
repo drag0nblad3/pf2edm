@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {RAW_WAREHOUSE_BREACH_ENCOUNTER} from '../src/data/campaigns/starstone/sessionThreeEncounterPart02';
 import type {Combatant,CombatEncounterData,ConditionInstance} from '../src/types/pf2e';
 import {bindPublishedMonsterSave,routePublishedMonsterSave} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
 import {publishedAffliction} from '../src/lib/rules/imports/publishedAfflictions';
@@ -125,7 +126,11 @@ console.log('Low-level venom: exact profiles, hit exposure, stage damage, expiry
 
 for(const [root,damage,dc] of [['pathfinder-monster-core:NcYbJS5PWBGdNDqh','1d4',14],['pathfinder-monster-core:6wPW2dvpt86Ou6bL','1d6',17]] as const){
  const b=publishedAffliction(root)!;assert.ok(b&&'abilityItemId' in b.source);
- const placed=instantiateCreature({compendiumId:root,id:'swarm-test',spawnX:1,spawnY:1});
+ const imported=instantiateCreature({compendiumId:root,id:'swarm-test',spawnX:1,spawnY:1});
+ // Exercise the actual Session 3 ability projection, not just a freshly imported actor.
+ const campaign=RAW_WAREHOUSE_BREACH_ENCOUNTER.enemies.find(e=>e.id==='s3-warehouse-rat-swarm');
+ assert.ok(campaign);
+ const placed=root===campaign.compendiumId?{...campaign,spawnX:1,spawnY:1}:imported;
  const encounter={id:'swarm-native',title:'Swarm',gridWidth:8,gridHeight:8,ambientLight:'bright',enemies:[placed],terrainTiles:[],pcSpawns:[],subtitle:'Test',description:'Swarm fixture',severity:'Low',xpReward:10} satisfies CombatEncounterData;
  const a={...initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!,actionsRemaining:3};
  const t={id:'comb-pc-swarm-victim',name:'Victim',side:'pc',level:1,size:'Medium',x:1,y:1,zFt:0,currentHp:100,maxHp:100,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,actionsRemaining:3,sneakAttackDice:0,reactionAvailable:false,defeated:false,heroPoints:0,ac:12,saves:{fortitude:-20,reflex:-20,will:0},speedFt:25,vision:'normal',initiative:1} as unknown as Combatant;

@@ -6,6 +6,7 @@ import {
   FULLBODY_TOKEN_ASSETS,
   FUTURE_SESSION_BATTLEMAPS,
 } from '../../tokenAssets';
+import { publishedCreatureAbilities } from '../../../lib/bestiary';
 import { puddlesTransferMap, buildPuddlesTransferFlipMatTiles } from './sessionThreeEncounterPart01';
 
 const alkenstarLedgerVaultMap = FUTURE_SESSION_BATTLEMAPS.alkenstarLedgerVaultMap;
@@ -266,41 +267,8 @@ export const RAW_WAREHOUSE_BREACH_ENCOUNTER: CombatEncounterData = {
         'Special abilities are reference-only; manual adjudication required.',
       ],
       weapons: [],
-      abilities: [
-        {
-          name: 'Swarm Mind',
-          ruleSlug: 'swarm-mind',
-          actions: 'free',
-          traits: [],
-          type: 'passive',
-          description: 'Published rule (manual unless separately automated): [Reference: SwarmMind]',
-        },
-        {
-          name: 'Putrid Plague',
-          ruleSlug: 'putrid-plague',
-          actions: 'free',
-          traits: ['disease'],
-          type: 'passive',
-          description:
-            'Published rule (manual unless separately automated): Fortitude DC 14 disease; Sickened and Unconscious from putrid plague do not improve until cured (Stage 1 carrier 1d4 hours; Stage 2 Sickened 1 for 1 day; Stage 3 Sickened 1 and Slowed 1 for 1 day; Stage 4 Unconscious for 1 day; Stage 5 dead).',
-        },
-        {
-          name: 'Swarming Bites',
-          ruleSlug: 'swarming-bites',
-          actions: 1,
-          traits: [],
-          type: 'aoe',
-          areaShape: 'burst',
-          rangeFt: 5,
-          areaRadiusFt: 5,
-          saveType: 'reflex',
-          dc: 17,
-          damageFormula: '1d6',
-          damageType: 'piercing',
-          description:
-            'Each enemy in the swarm’s space takes 1d6 piercing damage (DC 17 basic Reflex save) and is exposed to putrid plague on a failed save (swarm space-sharing and disease progression remain manual until swarm combat mechanics are automated).',
-        },
-      ],
+      // Retain the authored encounter statistics and use the pinned action/affliction source.
+      abilities: publishedCreatureAbilities('pathfinder-monster-core:6wPW2dvpt86Ou6bL'),
       recallKnowledgeDC: 15,
       recallKnowledgeSkills: ['nature'],
       recallLoreSubjects: { specific: ['Rat Swarm'] },
