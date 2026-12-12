@@ -225,7 +225,10 @@ assert.equal(fireFeat.publishedFeatSourceId,'feats:qbH9ns3HMYBxIvEQ');
 assert.equal(druidFireResistance(fireActor),2);
 assert.equal(resolveDamagePackets(fireActor,[{type:'fire',amount:9}]).total,7);
 assert.equal(druidFireResistance({...fireActor,feats:[{...fireFeat,name:'Renamed'}]}),2);
-assert.equal(druidFireResistance({...fireActor,feats:[{...fireFeat,publishedFeatSourceId:undefined}]}),0);
+// Campaign-first policy: missing provenance alone does not invalidate an acquired, unambiguous class feat.
+assert.equal(druidFireResistance({...fireActor,feats:[{...fireFeat,publishedFeatSourceId:undefined}]}),2);
+assert.equal(druidFireResistance({...fireActor,feats:[]}),0);
+assert.equal(druidFireResistance({...fireActor,className:'Fighter'}),0);
 assert.equal(druidFireResistance({...fireActor,feats:[{...fireFeat,publishedFeatSourceId:'feats:wrong'}]}),0);
 assert.equal(druidFireResistance({...fireActor,feats:[fireFeat,{...fireFeat,id:'duplicate'}]}),2);
 const mentalFeat=classifyImportedFeat('Mental Buffer','Class',1);

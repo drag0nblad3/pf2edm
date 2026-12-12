@@ -21,6 +21,7 @@ export function nativeBuilderSpeedCandidates(characterId:string,feats:readonly I
  if(feats.some(f=>f.name.toLowerCase()==='fleet'))candidates.push({source:JSON.stringify([characterId,'builder:land-speed','fleet']),type:'untyped',value:5});
  if(feats.some(f=>f.name.toLowerCase()==='nimble elf'&&f.category==='Ancestry'&&!!f.slot))candidates.push({source:JSON.stringify([characterId,'builder:land-speed','nimble elf']),type:'untyped',value:5});
  else if(feats.some(f=>f.name.toLowerCase()==='nimble hooves'&&f.category==='Ancestry'&&!!f.slot))candidates.push({source:JSON.stringify([characterId,'builder:land-speed','nimble hooves']),type:'untyped',value:5});
+ else if(feats.some(f=>f.name==='Swift'&&f.category==='Ancestry'&&!!f.slot&&f.publishedFeatSourceId==='feats:l0VBbymCVT1Qz9t9'))candidates.push({source:JSON.stringify([characterId,'builder:land-speed','swift']),type:'untyped',value:5});
  return candidates;
 }
 export function nativeBuilderSpeedBonus(feats:readonly ImportedFeat[]):number{

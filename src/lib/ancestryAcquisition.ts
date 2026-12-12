@@ -1,4 +1,4 @@
-import type {ImportedFeat,SkillKey,ProficiencyRank} from '../types/pf2e';
+import type {ImportedFeat,SkillKey,ProficiencyRank,WeaponGroup} from '../types/pf2e';
 import {ALL_SKILLS} from './pf2eRules';
 import {normalizeRulesName} from './pf2eRulesCompendium';
 import fixedLoreCatalog from '../data/compendium/ancestry-fixed-lore-grants.json';
@@ -115,7 +115,9 @@ export function ownedFixedAncestrySkillGrants(feats:readonly ImportedFeat[]){
 }
 
 /** Fixed bonus feats that do not confer skill training. */
-export const fixedAncestryBonusGrants:readonly {feat:string;sourceId:string;grant:string;category:'Skill'|'General';extra?:string}[]=[
+export const fixedAncestryBonusGrants:readonly {feat:string;sourceId:string;grant:string;category:'Skill'|'General';extra?:string;minimumLevel?:number}[]=[
+ {feat:'Viking Shieldbearer',sourceId:'feats:BoqMvGy1jXpsaBbo',grant:'Shield Block',category:'General'},
+ {feat:'Orc Warmask',sourceId:'feats:1HsH8hE79MDsi8kK',grant:'Dubious Knowledge',category:'Skill'},
  {feat:'Meticulous Restorer',sourceId:'feats:kw1N7RxV1TYywkuV',grant:'Quick Repair',category:'Skill'},
  {feat:'Appraiser’s Eye',sourceId:'feats:NgPNbMSlcuYOXZRW',grant:'Quick Identification',category:'Skill'},
  {"feat":"Covet Hoard","sourceId":"feats:zoZRiXMyAuULzChA","grant":"Hefty Hauler","category":"Skill"},
@@ -127,9 +129,11 @@ export const fixedAncestryBonusGrants:readonly {feat:string;sourceId:string;gran
  {"feat":"Water Nagaji","sourceId":"feats:U09VfgU7alL0acWv","grant":"Breath Control","category":"General"},
  {"feat":"Eidetic Ear","sourceId":"feats:5lZBacKOZOgIx4Pi","grant":"Assurance","category":"Skill","extra":"Performance"},
  {feat:"Web Weaver",sourceId:"feats:CUrxG9CzT1hSfuhP",grant:"Specialty Crafting",category:"Skill",extra:"Weaving"},
+ {feat:'Wind Pillow',sourceId:'feats:0198lXWmDdrVWolN',grant:'Powerful Leap',category:'Skill'},
+ {feat:'Shiny Button Eyes',sourceId:'feats:eZsMl6rx8Bv6Ccnp',grant:'Canny Acumen',category:'General',extra:'Perception'},
 ];
 export function ownedFixedAncestryBonusGrants(feats:readonly ImportedFeat[]){
- return fixedAncestryBonusGrants.filter(row=>ownedFixedAncestrySource(feats,20,row,skillGrantRevision)&&!isDniFeat(row.grant));
+ return fixedAncestryBonusGrants.filter(row=>(ownedFixedAncestrySource(feats,20,row,skillGrantRevision)?.level??0)>=(row.minimumLevel??1)&&!isDniFeat(row.grant));
 }
 
 /** Fixed heritage branches of Morphic Strike. The item and elemental branches
@@ -147,18 +151,21 @@ export function fixedMorphicStrike(feats:readonly ImportedFeat[],level:number,he
 
 /** Published, single-acquisition natural attack choices. The existing builder
  * stores the selected label, never a synthesized default or arbitrary weapon. */
-export type NaturalChoiceKey='automatonArmament'|'firstWorldArmaments'|'iruxiArmaments';
+export type NaturalChoiceKey='automatonArmament'|'firstWorldArmaments'|'iruxiArmaments'|'livingWeapon'|'madeForCombat';
 const claw={name:'Claw',die:4,type:'slashing',traits:['agile','finesse','unarmed']};
-const attack=(name:string,die:number,type:string,traits:string[])=>({name,die,type,traits});
-export const naturalAttackChoices:readonly {key:NaturalChoiceKey;feat:string;sourceId:string;ancestry:string;options:readonly ReturnType<typeof attack>[]}[]=[
+const attack=(name:string,die:number,type:string,traits:string[],group:WeaponGroup='brawling')=>({name,die,type,traits,group});
+export const naturalAttackChoices:readonly {key:NaturalChoiceKey;feat:string;sourceId:string;ancestry:string;heritage?:string;options:readonly (Omit<ReturnType<typeof attack>,'group'>&{group?:WeaponGroup})[]}[]=[
  {key:'automatonArmament',feat:'Automaton Armament',sourceId:'feats:0DSCucjk9WZAw4xT',ancestry:'automaton',options:[claw,attack('Pincer',6,'piercing',['grapple','unarmed'])]},
  {key:'firstWorldArmaments',feat:'First World Armaments',sourceId:'feats:qkxXfUDn5MSQoibU',ancestry:'fadrim',options:[claw,attack('Hoof',6,'bludgeoning',['finesse','unarmed']),attack('Horn',6,'piercing',['finesse','unarmed']),attack('Jaws',6,'piercing',['finesse','unarmed'])]},
  {key:'iruxiArmaments',feat:'Iruxi Armaments',sourceId:'feats:VatkAzfBYjA6z6OP',ancestry:'lizardfolk',options:[attack('Claw',6,'slashing',['agile','finesse','unarmed','versatile p']),attack('Fangs',8,'piercing',['unarmed']),attack('Tail',6,'bludgeoning',['sweep','unarmed'])]},
+ // First acquisition. Repeatable feat slots need separate acquisition IDs.
+ {key:'livingWeapon',feat:'Living Weapon',sourceId:'feats:zi84Xt4dTsLeJ3uD',ancestry:'fleshwarp',options:[claw,...['Horn','Jaws','Tusk'].map(n=>attack(n,6,'piercing',['versatile s','unarmed'])),attack('Tail',6,'bludgeoning',['backswing','unarmed'])]},
+ {key:'madeForCombat',feat:'Made for Combat',sourceId:'feats:jcxbTUl0gaPMkmPv',ancestry:'poppet',heritage:'tsukumogami poppet',options:[attack('Blade',6,'slashing',['versatile p','unarmed'],'sword'),attack('Spoke',4,'piercing',['agile','finesse','unarmed'],'knife'),attack('Wrap',4,'bludgeoning',['grapple','nonlethal','trip','unarmed'],'flail')]},
 ];
 export const ownedNaturalAttackChoices=(feats:readonly ImportedFeat[],level:number)=>naturalAttackChoices.filter(r=>ownedFixedAncestrySource(feats,level,r,skillGrantRevision));
-export function chosenNaturalStrikes(feats:readonly ImportedFeat[],level:number,ancestry:string,choices?:Partial<Record<NaturalChoiceKey,string>>){
+export function chosenNaturalStrikes(feats:readonly ImportedFeat[],level:number,ancestry:string,choices?:Partial<Record<NaturalChoiceKey,string>>,heritage=''){
  return ownedNaturalAttackChoices(feats,level).flatMap(row=>{
-  const pick=row.ancestry===ancestry&&row.options.find(o=>o.name===choices?.[row.key]);
+  const pick=row.ancestry===ancestry&&(!row.heritage||row.heritage===heritage)&&row.options.find(o=>o.name===choices?.[row.key]);
   if(!pick||row.key==='iruxiArmaments'&&pick.name==='Claw')return [];
   return [{strike:{...pick,id:row.sourceId.slice(6)+'-'+pick.name.toLowerCase()}}];
  });
@@ -166,3 +173,62 @@ export function chosenNaturalStrikes(feats:readonly ImportedFeat[],level:number,
 export function iruxiClawUpgrade(feats:readonly ImportedFeat[],level:number,ancestry:string,choice?:string){
  return ancestry==='lizardfolk'&&choice==='Claw'&&ownedNaturalAttackChoices(feats,level).some(r=>r.key==='iruxiArmaments');
 }
+
+export {loreRows as legacyAncestryLoreRows};
+
+export const ancestryTrainingRows:readonly {feat:string;skill:SkillKey;sourceId?:string;replaceDuplicate?:boolean}[]=[
+ {feat:"Fascinated by Society",sourceId:'feats:NB8AiwWXLbOsKhOE',skill:'society'},
+ {feat:"Knowledge of the Realm Before",sourceId:'feats:O8ZMCPp7jgDCN71m',skill:'nature'},
+ {feat:"Knowledge of the Realm Before",sourceId:'feats:O8ZMCPp7jgDCN71m',skill:'stealth'},
+ {feat:"Nagaji Lore",sourceId:'feats:E5TRKeB63rC910PC',skill:'crafting'},
+ {feat:"Nagaji Lore",sourceId:'feats:E5TRKeB63rC910PC',skill:'occultism'},
+ {feat:"Folk Healer",sourceId:'feats:ua0O6tQ3D5099mmH',skill:'medicine'},
+ {feat:"Folk Healer",sourceId:'feats:ua0O6tQ3D5099mmH',skill:'occultism'},
+ {feat:"Traveler's Counsel",sourceId:'feats:9Mmp4Pc2iBRsAbUl',skill:'diplomacy'},
+ {feat:"Progenitor Lore",sourceId:'feats:NYcgVwO4xLerJ9lO',skill:'deception'},
+ {feat:"Progenitor Lore",sourceId:'feats:NYcgVwO4xLerJ9lO',skill:'occultism'},
+ {feat:"Lizardfolk Lore",sourceId:'feats:FhCsnHjdIUyKteCM',skill:'survival'},
+ {feat:'Warren Navigator',sourceId:'feats:9Orkgjgfx8AILuqD',skill:'survival'},
+ {feat:'Silent Stone',sourceId:'feats:1Doigqr1vBzg0tWU',skill:'stealth'},
+ {feat:'Artisanal Crafter',sourceId:'feats:5myj1WCLzifR2ev6',skill:'crafting'},
+ {feat:'Innocuous',sourceId:'feats:E1sjYRb4zsZVrzrN',skill:'deception'},
+ {feat:'Harmless Doll',sourceId:'feats:IAXWdFXwjFChojeb',skill:'deception'},
+ {feat:'Beast Trainer',sourceId:'feats:wtTye8OrC9cuK7YP',skill:'nature',replaceDuplicate:false},
+ {feat:'Pitborn',sourceId:'feats:gxQheZ4xuDWwyzy4',skill:'athletics'},
+ {feat:'Surface Culture',sourceId:'feats:hkMQGiTJCLVAWHy0',skill:'society'},
+ {feat:'Natural Performer',sourceId:'feats:ojp39fVYqFBGAw38',skill:'performance',replaceDuplicate:false},
+ {feat:'Flexible Form',sourceId:'feats:u7FPgOjbSOmCTSD9',skill:'acrobatics'},
+ {feat:'Intuitive Crafting',sourceId:'feats:XKDFgBEtFdEzCz8X',skill:'crafting',replaceDuplicate:false},
+ {feat:'Tinkering Fingers',sourceId:'feats:wTT8ieLvfWsZZaWT',skill:'crafting'},
+ {feat:'Dustsoul',sourceId:'feats:yEbXxbD317IZgtsN',skill:'survival'},
+ {feat:'Elemental Embellish',sourceId:'feats:VZDJgGm5LGb1Pdck',skill:'intimidation'},
+ {feat:'Adroit Manipulation',sourceId:'feats:Ugw1zZStQhg6iz8h',skill:'thievery'},
+ {feat:"Caretaker's Intuition",sourceId:'feats:ZFDb4EsYReQUdBPG',skill:'nature'},
+ {feat:'Quicksoul',sourceId:'feats:2piYyNIoMJAZeOOW',skill:'acrobatics'},
+ {feat:'Pelagic Aptitude',sourceId:'feats:Y8c8hAyjNAiqgxAO',skill:'survival',replaceDuplicate:false},
+ {feat:'Well-Met Traveler',skill:'diplomacy'},
+ {feat:'Snare Setter',skill:'crafting'},
+ {feat:"Stonemason's Eye",skill:'crafting'},
+ {feat:'Childlike Plant',skill:'deception'},
+ {feat:'Prairie Rider',skill:'nature'},
+ {feat:'Bouncy Goblin',skill:'acrobatics'},
+ {feat:'Extra Squishy',skill:'acrobatics'},
+ {feat:'Eye for Treasure',skill:'crafting'},
+ {feat:'Earned Glory',skill:'performance'},
+ {feat:'Round Ears',skill:'deception'},
+ {feat:'Sociable',skill:'diplomacy'},
+ {feat:'Overlooked Mastermind',skill:'deception'},
+ {feat:'Ru-shi',skill:'society'},
+ {feat:'Svetocher',skill:'diplomacy'},
+ {feat:'Angelkin',skill:'society'},
+ {feat:'Battleblooded',skill:'intimidation'},
+ {feat:'Beastbrood',skill:'society'},
+ {feat:'Hellspawn',skill:'deception'},
+ {feat:'Idyllkin',skill:'nature'},
+ {feat:'Riftmarked',skill:'occultism'},
+ {feat:'Arcane Dragonblood',skill:'arcana'},
+ {feat:'Divine Dragonblood',skill:'religion'},
+ {feat:'Occult Dragonblood',skill:'occultism'},
+ {feat:'Primal Dragonblood',skill:'nature'},
+ {feat:"Nosoi's Mask",skill:'intimidation'},
+];

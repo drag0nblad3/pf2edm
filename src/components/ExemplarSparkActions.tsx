@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {ownedTranscendenceEpithet,RADIANT,BRAVE,CUNNING} from '../lib/rules/imports/exemplarEpithet';
+import {ownedTranscendenceEpithet,RADIANT,BRAVE,CUNNING,PROUD} from '../lib/rules/imports/exemplarEpithet';
 import type {TacticalBoardViewContext} from './TacticalCombatBoard';
 import {SHIFT_IMMANENCE,NO_SCAR,MOMENT_UNENDING,CAPTIVATING_CHARM,CRASH_AGAINST_ME,type ExemplarSparkAction,ownedBodyIkons,empoweredBodyIkon,exemplarSparkIssue,exemplarSparkRequest,exemplarEpithetTargets,braveEpithetRoutes} from '../lib/rules/integration/exemplarSpark';
 
@@ -7,19 +7,22 @@ export function ExemplarSparkActions({context}:{context:TacticalBoardViewContext
  const {activeCombatant:a,selectedTarget,canPay,boardStrikeGeometry,dispatchBoardTransaction,pilotSequence,storedCombatants}=context;
  const [epithetSelection,setEpithetSelection]=useState<{actorId:string;targetId:string}|undefined>(undefined);
  const [destination,setDestination]=useState('');
+ const [cunningMode,setCunningMode]=useState<'diversion'|'feint'>('diversion');
  if(!a)return null;
  const ikons=ownedBodyIkons(a);
  if(!ikons.length)return null;
  const current=empoweredBodyIkon(a),geometry=boardStrikeGeometry(),strike=geometry.strike;
- const epithet=ownedTranscendenceEpithet(a),epithetTargets=exemplarEpithetTargets(storedCombatants,a,strike);
+ const epithet=ownedTranscendenceEpithet(a),mode=epithet===CUNNING&&cunningMode==='feint'?'feint':undefined;
+ const epithetTargets=exemplarEpithetTargets(storedCombatants,a,strike,mode);
  const epithetTargetId=epithetSelection?.actorId===a.id&&epithetTargets.some(t=>t.id===epithetSelection.targetId)?epithetSelection.targetId:undefined;
  const routes=epithet===BRAVE&&epithetTargetId?braveEpithetRoutes(storedCombatants,a,epithetTargetId,strike):[];
  const selectedDestination=routes.some(p=>p.x+','+p.y===destination)?destination:undefined;
  const choices=[...ikons.map(f=>({id:f.publishedFeatSourceId!,name:f.name})),{id:'soul',name:'Soul'}];
  const available=(action:ExemplarSparkAction,id:string)=>!!strike&&canPay(a,action===CAPTIVATING_CHARM?2:1)&&(action===SHIFT_IMMANENCE||epithet!==BRAVE||!epithetTargetId||!!selectedDestination)&&(action!==CAPTIVATING_CHARM||!!selectedTarget)&&!exemplarSparkIssue(a,action,id,{encounterId:strike.encounter.id,round:strike.round},strike.turnOwnerId);
- const run=(action:ExemplarSparkAction,id:string)=>dispatchBoardTransaction(exemplarSparkRequest('board:exemplar-spark:'+(++pilotSequence.current),a.id,action,id,action===CAPTIVATING_CHARM?selectedTarget?.id:undefined,action!==SHIFT_IMMANENCE?epithetTargetId:undefined,action!==SHIFT_IMMANENCE&&epithet===BRAVE?selectedDestination:undefined),boardStrikeGeometry());
+ const run=(action:ExemplarSparkAction,id:string)=>dispatchBoardTransaction(exemplarSparkRequest('board:exemplar-spark:'+(++pilotSequence.current),a.id,action,id,action===CAPTIVATING_CHARM?selectedTarget?.id:undefined,action!==SHIFT_IMMANENCE?epithetTargetId:undefined,action!==SHIFT_IMMANENCE&&epithet===BRAVE?selectedDestination:undefined,action!==SHIFT_IMMANENCE&&epithetTargetId?mode:undefined),boardStrikeGeometry());
  return <div className="rounded-lg border border-[#D4A24C]/40 p-2 space-y-2 text-xs">
-  {epithet&&<label className="block">After transcendence — {epithet===RADIANT?'The Radiant (heal ally)':epithet===BRAVE?'The Brave (half-Speed Stride)':epithet===CUNNING?'The Cunning (spoken diversion)':'The Mournful (dazzle witness)'}
+  {epithet===CUNNING&&<label className="block">Cunning free action<select aria-label="Cunning free action" className="block w-full rounded border p-1 bg-[#11141B]" value={cunningMode} onChange={e=>{setCunningMode(e.target.value==='feint'?'feint':'diversion');setEpithetSelection(undefined);}}><option value="diversion">Create a Diversion (words)</option><option value="feint">Feint</option></select></label>}
+  {epithet&&<label className="block">After transcendence — {epithet===RADIANT?'The Radiant (heal ally)':epithet===BRAVE?'The Brave (half-Speed Stride)':epithet===CUNNING?'The Cunning ('+(mode==='feint'?'Feint':'spoken diversion')+')':epithet===PROUD?'The Proud (boast to enemy)':'The Mournful (dazzle witness)'}
    <select aria-label="Root epithet recipient" className="block w-full rounded border p-1 bg-[#11141B]" value={epithetTargetId??''} onChange={e=>{setDestination('');setEpithetSelection(e.target.value?{actorId:a.id,targetId:e.target.value}:undefined);}}>
     <option value="">Skip optional epithet</option>{epithetTargets.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}
    </select>

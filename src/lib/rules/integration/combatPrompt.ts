@@ -2,6 +2,7 @@ import type { Combatant } from '../../../types/pf2e';
 import type { RuleSnapshot } from '../core/transactions';
 import type { ReactionDecision } from '../core/contracts';
 const labels:Record<string,string>={
+ 'actions:9KkkDjNz5HMtutwA':'Inevitable Return — create a thrall in the fallen enemy’s space',
  'reaction:intercept-attack':'Intercept Attack — take damage for ally',
  'reaction:reactive-strike':'Reactive Strike',
  'reaction:nimble-dodge':'Nimble Dodge',

@@ -52,3 +52,6 @@ export function ropeRunnerDegreeAdjustments(owner:SkillOwner,action:string,skill
   ownedArchetypeGrant({...owner,side:owner.side??'pc'},'ropeRunner')?
   [{source:'feats:wpqKltAoJjRQgWow',from:'success',to:'criticalSuccess'}]:[];
 }
+
+// Read-only reporting view of the same rules consumed by skillOutcomeContributions.
+export {rules as skillOutcomeRuleBindings};

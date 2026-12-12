@@ -1,3 +1,5 @@
+import {heritageAthleticsDegree} from '../lib/ancestryHeritageRules';
+import {ancestryEscapeDegree} from '../lib/ancestryCombatPassives';
 import {staffAcrobatWaivesHand} from '../lib/rules/integration/staffAcrobat';
 import {elbowGripCondition} from '../lib/rules/integration/enemyEquipmentRecovery';
 import {effectiveCombatSkillRank,temporaryMutagenRolledDegree} from '../lib/rules/integration/temporaryMutagenSkills';
@@ -183,8 +185,11 @@ export function executeLegacyBoardSkill(ports:Ports,
 
       spendActions(activeCombatant.id, 1, 1);
       const escapee = activeCombatant;
-      const escapeDegreeOf = (n: number) =>
-        inheritedActionCheckDegree(escapee,'escape',escapeSkill,fixed?.degree??evaluateDegreeOfSuccess(n,n + mod,escapeDc)).degree;
+      const escapeDegreeOf = (n: number) => {
+        const raw=fixed?.degree??evaluateDegreeOfSuccess(n,n + mod,escapeDc);
+        const inherited=inheritedActionCheckDegree(escapee,'escape',escapeSkill,raw).degree;
+        return inherited!==raw||fixed?inherited:ancestryEscapeDegree(escapee,raw);
+      };
       if(fixed)finishEscape(10);
       else runChecksWithHeroPoints([{pc:escapee,luckContext:{kind:'skill',skill:escapeSkill},label:'Escape',dc:escapeDc,nat:rollD20(),totalOf:n=>n+mod,degreeOf:escapeDegreeOf,apply:finishEscape}]);
       function finishEscape(nat:number){
@@ -400,7 +405,11 @@ export function executeLegacyBoardSkill(ports:Ports,
     if(!fixed)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:isAttackManeuver?consumeMonsterHunterReward(consumeGuidance(c.conditions),'Monster Hunter',target.id):consumeGuidance(c.conditions)}:c));
     // Hero Point: a failed maneuver can be rerolled before its outcome is applied.
     const maneuverActor = activeCombatant;
-    const rolledDegreeOf=(n:number)=>temporaryMutagenRolledDegree(maneuverActor.conditions,maneuverSkill,kind,evaluateDegreeOfSuccess(n,n+effectiveMod,skillMap.dc));
+    const rolledDegreeOf=(n:number)=>{
+      const raw=evaluateDegreeOfSuccess(n,n+effectiveMod,skillMap.dc);
+      const degree=temporaryMutagenRolledDegree(maneuverActor.conditions,maneuverSkill,kind,raw);
+      return kind==='shove'&&raw==='success'?heritageAthleticsDegree(maneuverActor,kind,degree):degree;
+    };
     if(fixed)finishManeuver(10);
     else runChecksWithHeroPoints([{
       pc: maneuverActor,

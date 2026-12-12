@@ -168,7 +168,7 @@ export function advanceCombatTerrain(state:Combatant[],board:Board,events:readon
  * turn receipts may only retain, decrement or expire those applications.
  * Pending damage windows cannot publish a terrain change. */
 export function validateCombatTerrainHistory(state:readonly Combatant[],receipts:readonly TransactionReceipt[],board:Board|undefined,pending?:readonly Combatant[]){
- const relevant=state.some(a=>a.temporaryTerrain!==undefined)||pending?.some(a=>a.temporaryTerrain!==undefined)||receipts.some(r=>r.changes.some(c=>c.type==='primitive.native-terrain'||Object.hasOwn(c.data,'terrainAfter')));
+ const relevant=state.some(a=>a.temporaryTerrain!==undefined)||pending?.some(a=>a.temporaryTerrain!==undefined)||receipts.some(r=>r.changes.some(c=>c.type==='primitive.native-terrain'||Object.hasOwn(c.data,'terrainAfter')||Object.hasOwn(c.data,'terrainGrant')));
  if(!relevant)return;
  if(!board)throw Error('Terrain checkpoint requires authoritative battlefield');
  let active:TemporaryTerrainGrant[]=[];
@@ -181,6 +181,15 @@ export function validateCombatTerrainHistory(state:readonly Combatant[],receipts
     grant.originId!==d.originId||grant.sourceId!==change.source.id||change.source.kind!=='spell'||
     (area?change.entityId!==d.originId||!isRecord(aim)||!int(aim.x)||!int(aim.y)||!inside({x:aim.x,y:aim.y},board):d.anchor!==undefined||!receipt.request.targetIds.includes(change.entityId))||
     grant.id!==JSON.stringify(area?[d.transactionId,d.effectId]:[d.transactionId,d.effectId,change.entityId])||change.id!==grant.id+':terrain')throw Error('Invalid terrain cast history');
+   active=[...active,grant];validateRoster(active,board);
+  }else if(Object.hasOwn(change.data,'terrainGrant')){
+   const d=change.data,grant=d.terrainGrant as unknown as TemporaryTerrainGrant,choice=receipt.request.choices?.thrall;
+   if(change.type!=='entity.owned-thrall'||receipt.status!=='completed'||!isRecord(grant)||!isRecord(choice)||choice.leaveTerrain!==true||!same(d.choice,choice)||
+    change.entityId!==receipt.request.actorId||change.source.id!==receipt.request.actionId||grant.originId!==change.entityId||grant.sourceId!=='class-features:nJLKij2UY2nxVmb9'||
+    !grant.difficult||grant.damage!==undefined||grant.saveDC!==undefined||grant.sourceTraits!==undefined||grant.cells.length!==1||grant.duration.actorId!==grant.originId||grant.duration.boundary!=='start'||grant.duration.remaining!==100||
+    typeof d.occurrenceId!=='string'||change.id!==d.occurrenceId+':thrall')throw Error('Invalid destruction terrain history');
+   const tokenId=choice.sacrificeThrallId??choice.consumeThrallId??(choice.sacrifice===true?choice.thrallId:undefined);
+   if(typeof tokenId!=='string'||grant.id!==JSON.stringify([d.occurrenceId,tokenId,'destruction-terrain'])||choice.sacrifice===true&&(!isRecord(choice.destination)||grant.cells[0].x!==choice.destination.x||grant.cells[0].y!==choice.destination.y))throw Error('Invalid destruction terrain occurrence');
    active=[...active,grant];validateRoster(active,board);
   }else if(change.type==='lifecycle.turn-boundary'&&(active.length||Object.hasOwn(change.data,'terrainAfter'))){
    const after=change.data.terrainAfter as unknown as TemporaryTerrainGrant[];

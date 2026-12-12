@@ -8,6 +8,12 @@ import {ALL_SKILLS} from '../../pf2eRules';
 import {lookupCompendiumFeat} from '../../pf2eRulesCompendium';
 import {ownedUntrainedProficiency} from '../imports/ownedGrantRuntime';
 type Owner={id?:string;level:number;feats?:readonly ImportedFeat[]};
+/** Investigator level-three check-only proficiency, shared across combat and
+ * authored Recall Knowledge. Unknown or already modified bases fail closed. */
+export function keenRecollectionProficiency(owner:Owner&{className?:string},skill:SkillKey,rank:number|undefined,base:number,attributes:Partial<Record<AttributeKey,number>>|undefined):number{
+ const ability=ALL_SKILLS.find(s=>s.key===skill)?.ability;
+ return owner.className?.trim().toLowerCase()==='investigator'&&Number.isSafeInteger(owner.level)&&owner.level>=3&&owner.level<=20&&rank===0&&ability&&Number.isSafeInteger(base)&&base===attributes?.[ability]?owner.level:0;
+}
 /** Native check-only proficiency; require the exact source and a decomposed
  * attribute-only base. Never changes rank, passive DC or trained-action access. */
 export function untrainedCheckBonus(owner:Owner,skill:SkillKey,rank:number|undefined,base:number,attributes:Partial<Record<AttributeKey,number>>|undefined):number{
@@ -31,7 +37,10 @@ export function explorationSkillModifier(actor:CharacterSheet,skill:SkillKey,act
  const stat=actor.skills?.[skill];
  if(!stat)return 0;
  const projection=projectExplorationTemporarySkill(actor,skill),raw=projection?.base??stat.modifier;
- const base=raw+untrainedCheckBonus(actor,skill,projection?.rank??stat.profRank,raw,actor.attributes);
+ const rank=projection?.rank??stat.profRank;
+ const ordinary=untrainedCheckBonus(actor,skill,rank,raw,actor.attributes);
+ const keen=action==='recall-knowledge'||action?.startsWith('recall-knowledge-')?keenRecollectionProficiency(actor,skill,rank,raw,actor.attributes):0;
+ const base=raw+Math.max(ordinary,keen);
  // Source-native sheets expose an unprojected item base for correct stacking.
  // Actual authored Track/Lie/etc. provide the scope, not the hotspot prose.
  const mods=timedConsumableSkillModifiers(actor.persistentConditions??[],skill,action);

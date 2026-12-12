@@ -1,3 +1,4 @@
+import {classFeatSwimSpeed} from './classFeatPassives';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {commanderTrainingSpeed,NAVAL_TRAINING} from '../integration/commanderTacticAuthority';
 import {timedConsumableSwimSpeed,timedConsumableSwimEqualsLand} from '../integration/timedConsumableEffects';
@@ -8,6 +9,7 @@ import {occupiedSquareKeys,getTileElevationFt} from './gridGeometry';
 import {isSedacthyRoot} from '../integration/sedacthy';
 import {ancestryIdentity,ancestrySourceFacts,heritageSourceFacts} from '../../characterSourceFacts';
 import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
+import {matchesAncestryFeat} from '../../ancestryFeatSlots';
 import {versatileHeritageAllowed} from '../../../data/characterBuilder/versatileHeritages';
 
 // Exact unconditional BaseSpeed rows from the pinned ancestry/heritage archive.
@@ -58,6 +60,20 @@ export function ancestrySwimSpeed(actor:SwimOwner):number|undefined{
     row.feat==='Waterweave Tripkee'&&heritage==='heritages:87Eej7uEvTxXeli7'?20:row.speed;
   speeds.push(speed);
  }
+ const owns=(feat:string,sourceId:string,min=1)=> (ownedFixedAncestrySource(actor.feats??[],actor.level,{feat,sourceId},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=min;
+ if(ancestryIdentity(actor.playerAncestry)==='gremlin'&&owns('Sea Gremlin','feats:Xr4JQO9vPvTcyR1X',5)){
+  if(heritage==='heritages:xuKHmsjBfSl5dTee')speeds.push(15);
+  if(heritage==='heritages:ow5YNtdQIzErexl6')speeds.push(25);
+ }
+ if(ancestryIdentity(actor.playerAncestry)==='nymph'&&owns('Swift Waters','feats:nJN7s4uwRuttpp9Y',5)){
+  if(heritage==='heritages:kwfp0qcjMoUvGFS5')speeds.push(15);
+  if(heritage==='heritages:bPasaOY4Sx8Yr25Q')speeds.push(Math.max(25,actor.speedFt));
+ }
+ if(matchesAncestryFeat(['dragonblood'],actor.playerAncestry,actor.playerHeritage)&&owns('Aqueous Dragonblood','feats:P4qFFAjB4UnecVNH')){
+  const intrinsic=Math.max(base,heritage?heritageSwim[heritage]??0:0);
+  speeds.push(intrinsic>0?intrinsic+5:15);
+ }
+ if(matchesAncestryFeat(['nephilim'],actor.playerAncestry,actor.playerHeritage)&&actor.versatileChoices?.sublimeMobility==='swim'&&owns('Sublime Mobility','feats:95DHxSO4TOP8W7qM'))speeds.push(10);
  const speed=Math.max(...speeds);
  return speed>0?speed:undefined;
 }
@@ -65,7 +81,7 @@ export function ancestrySwimSpeed(actor:SwimOwner):number|undefined{
 /** Permanent alternate speed, not a land speed bonus. Temporary swimming
  * effects do not establish the permanent baseline for Fast Swimmer. */
 export function permanentPcSwimSpeed(actor:SwimOwner):number|undefined{
- const ancestry=ancestrySwimSpeed(actor)??0;
+ const ancestry=Math.max(ancestrySwimSpeed(actor)??0,classFeatSwimSpeed(actor)??0);
  if(actor.side!=='pc'||actor.masterCombatantId)return ancestry||undefined;
  const trained=ownedArchetypeGrant(actor,'trainedSwimmer');
  const fast=ownedArchetypeGrant(actor,'fastSwimmer');

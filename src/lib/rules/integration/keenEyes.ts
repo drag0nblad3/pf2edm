@@ -1,3 +1,4 @@
+import {supernaturalSensesActive} from '../combat/classFeatPassives';
 import type {Combatant} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
 import {whisperElfHears} from '../../ancestryHeritageRules';
@@ -13,7 +14,7 @@ export function hasReviewedKeenEyes(actor:Combatant):boolean{
 }
 export type TargetingFlatDC=0|3|5|9|11;
 export function keenEyesTargetDC(actor:Combatant,dc:0|5|11):TargetingFlatDC{
- return hasReviewedKeenEyes(actor)||whisperElfHears(actor)?dc===5?3:dc===11?9:0:dc;
+ return hasReviewedKeenEyes(actor)||whisperElfHears(actor)||supernaturalSensesActive(actor)?dc===5?3:dc===11?9:0:dc;
 }
 /** Seek consumes this typed candidate only for a target
  * which is actually Hidden/Undetected and within the printed distance. */

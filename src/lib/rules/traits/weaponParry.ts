@@ -5,9 +5,11 @@ import {normalizeTraits} from './traitRegistry';
 import {replaceExclusiveScopedEffect,scopedInventoryIssue,type SourceScopedEffect} from '../effects/sourceScopedEffects';
 import {bindDurationTemplate} from '../effects/durationBinding';
 import type {NumericModifier} from '../resolution/modifiers';
+import {classFeatWeaponParryBonus} from '../combat/classFeatPassives';
 
-export const WEAPON_PARRY='basic:weapon-parry';
-type Owner=Pick<Combatant,'id'|'weapons'|'heldWeaponHands'|'conditions'|'sourceScopedEffects'|'defeated'>&Partial<Pick<Combatant,'side'|'level'|'feats'|'shieldHeld'|'heldItemHands'|'combatGrabHands'|'freeHands'|'stanceState'>>;
+import {WEAPON_PARRY} from './weaponParryId';
+export {WEAPON_PARRY} from './weaponParryId';
+type Owner=Pick<Combatant,'id'|'weapons'|'heldWeaponHands'|'conditions'|'sourceScopedEffects'|'defeated'>&Partial<Pick<Combatant,'side'|'masterCombatantId'|'level'|'className'|'feats'|'shieldHeld'|'heldItemHands'|'combatGrabHands'|'freeHands'|'stanceState'>>;
 /** The specific published sword, not a name or all sword-group weapons. */
 function aldoriParry(a:Owner,w:WeaponAttack):boolean{
  return !!ownedArchetypeGrant(a,'aldoriParry')&&w.equipmentSourceId==='equipment:iSceAVMkVv1uKK7t'&&w.group==='sword'&&w.weaponCategory==='advanced'&&!w.isRanged&&
@@ -15,7 +17,8 @@ function aldoriParry(a:Owner,w:WeaponAttack):boolean{
 }
 export function weaponParryBonus(a:Owner,id:string):number{
  const w=wieldedParryWeapon(a,id);if(!w)return 0;
- return aldoriParry(a,w)&&availableHands(a)>=1?2:1;
+ const intrinsic=normalizeTraits(w.traits,'weapon').inputs.some(t=>t.id==='parry'&&t.status==='recognized');
+ return Math.max(aldoriParry(a,w)&&availableHands(a)>=1?2:1,classFeatWeaponParryBonus(a,w,intrinsic)??0);
 }
 /** The Strike trait grants a separate one-action defense, not a passive AC
  * bonus. The selected weapon must be explicitly wielded; no inference from
@@ -25,7 +28,8 @@ export function wieldedParryWeapon(a:Owner,id:string):WeaponAttack|undefined{
  const rows=a.weapons.filter(w=>w.id===id),hands=a.heldWeaponHands[id];
  if(rows.length!==1||(hands!==1&&hands!==2))return;
  const w=rows[0],traits=normalizeTraits(w.traits,'weapon');
- if(traits.conflicts.length||!aldoriParry(a,w)&&!traits.inputs.some(t=>t.id==='parry'&&t.status==='recognized')||
+ const intrinsic=traits.inputs.some(t=>t.id==='parry'&&t.status==='recognized');
+ if(traits.conflicts.length||(!aldoriParry(a,w)&&!intrinsic&&classFeatWeaponParryBonus(a,w,false)===undefined)||
     traits.active.some(t=>t.id==='unarmed')||hands<(w.handsRequired??1))return;
  return w;
 }

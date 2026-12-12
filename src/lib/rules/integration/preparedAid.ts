@@ -2,6 +2,7 @@ import type {Combatant,SkillKey} from '../../../types/pf2e';
 import {cannotAct,hasCondition,resolveCombatSkillCheck,statusPenalty} from '../../combatEngine';
 import {degreeLabel,evaluateDegreeOfSuccess} from '../../pf2eRules';
 import {resolveContextualFeatCheck} from '../imports/runtimeModifiers';
+import {classFeatAidModifiers,classFeatAidDegree} from '../combat/classFeatPassives';
 import {receivedAidBonus,inheritedActionCheckDegree,waivesAidFailurePenalty} from '../imports/inheritedCheckEffects';
 import {resolveSkillAssurance} from '../exploration/medicineFeats';
 import {recallsTeachings} from './psychicActions';
@@ -33,7 +34,7 @@ export function planPreparedAid(state:readonly Combatant[],helped:Combatant,roll
  if(!aider)return;
  const overture=overtureForSkill(aider,helped.id,skill);
  const aidSkill=overture?'performance':recallsTeachings(aider,helped)?'occultism':skill;
- const cooperation=[{source:'recipient:cooperation',type:'circumstance' as const,value:receivedAidBonus(helped)}];
+ const cooperation=[{source:'recipient:cooperation',type:'circumstance' as const,value:receivedAidBonus(helped)},...classFeatAidModifiers(aider)];
  const fixed=aidSkill===skill?preparedAidAssurance(aider,skill):undefined;
  const mod=fixed?0:aidSkill?resolveCombatSkillCheck(aider,aidSkill,cooperation,'aid').total:
    resolveContextualFeatCheck(aider,'aid','attack',Math.max(0,...aider.weapons.map(w=>w.attackBonus))-statusPenalty(aider,'attack-melee'),cooperation).total;
@@ -41,7 +42,8 @@ export function planPreparedAid(state:readonly Combatant[],helped:Combatant,roll
  const natural=fixed||overture&&rank>=8?null:roll();
  const raw=fixed?inheritedActionCheckDegree(aider,'aid',aidSkill??'attack',fixed.degree).degree:
    natural===null?'criticalSuccess':inheritedActionCheckDegree(aider,'aid',aidSkill??'attack',evaluateDegreeOfSuccess(natural,natural+mod,15)).degree;
- const degree=overture?overtureAidDegree(raw,rank):raw;
+ const adjusted=classFeatAidDegree(aider,raw);
+ const degree=overture?overtureAidDegree(adjusted,rank):adjusted;
  const value=degree==='criticalSuccess'?(rank>=8?4:rank>=6?3:2):degree==='success'?1:degree==='criticalFailure'&&!waivesAidFailurePenalty(aider)?-1:0;
  const detail='Aids '+helped.name+': '+(fixed?'Assurance '+fixed.total+' vs DC 15':natural===null?'Legendary Performance':(natural+mod)+' vs DC 15')+' → '+degreeLabel(degree)+' ('+(value>=0?'+':'')+value+' circumstance).';
  return {aider,degree,value,natural,detail,label:overture?'Uplifting Overture · Aid ↺':'Aid ↺'};
