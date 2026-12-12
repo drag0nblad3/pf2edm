@@ -5,6 +5,7 @@ import {reconcileConsumableInventory} from '../../src/lib/inventorySynthesis';
 import type {DieRoller} from '../../src/lib/rules/resolution/checks';
 
 const dying=(pc:CharacterSheet)=>pc.persistentConditions?.some(c=>c.name==='Dying')&&!pc.persistentConditions.some(c=>c.name==='Dead');
+const down=(pc:CharacterSheet)=>pc.currentHp<=0&&!pc.persistentConditions?.some(c=>c.name==='Dead');
 const preference:Record<EmergencyAction['kind'],number>={heal:0,stabilize:1,dose:2,'first-aid':3};
 
 /** The same post-encounter recovery the live Session Vitality gate requires
@@ -15,13 +16,16 @@ const preference:Record<EmergencyAction['kind'],number>={heal:0,stabilize:1,dose
 export function settleEmergencyRecovery(party:CharacterSheet[],roll:DieRoller,maxRounds=60){
  const used:Record<string,string[]>={},messages:string[]=[];
  let rounds=0;
- for(;rounds<maxRounds&&party.some(dying)&&!party.every(pc=>pc.currentHp<=0);rounds++){
+ // Also revive a stable hero still at 0 HP (Heal or a held dose), as players
+ // would before moving on; stop once no aid is available.
+ for(;rounds<maxRounds&&party.some(down)&&!party.every(pc=>pc.currentHp<=0);rounds++){
   const state={party,hp:Object.fromEntries(party.map(pc=>[pc.id,pc.currentHp])),conditions:Object.fromEntries(party.map(pc=>[pc.id,pc.persistentConditions??[]])),
    heroPoints:Object.fromEntries(party.map(pc=>[pc.id,pc.heroPoints??0])),used:{},casters:Object.fromEntries(party.map(pc=>[pc.id,pc.spellcasters])),
    daily:Object.fromEntries(party.filter(pc=>pc.daily).map(pc=>[pc.id,pc.daily!]))};
   const actions:EmergencyAction[]=[];
   for(const {action} of emergencyOptions(state).sort((a,b)=>preference[a.action.kind]-preference[b.action.kind]))
-   if(!actions.some(a=>a.actorId===action.actorId||a.targetId===action.targetId)&&dying(party.find(p=>p.id===action.targetId)!))actions.push(action);
+   if(!actions.some(a=>a.actorId===action.actorId||a.targetId===action.targetId)&&down(party.find(p=>p.id===action.targetId)!))actions.push(action);
+  if(!actions.length&&!party.some(dying))break;
   const result=planEmergencyRound(state,actions,[],roll);
   if(!result)return {party,rounds,messages,used,reason:'Emergency recovery round rejected'};
   messages.push(...result.messages);

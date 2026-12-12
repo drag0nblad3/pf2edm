@@ -31,8 +31,10 @@ import {reconcileConsumableInventory} from '../../src/lib/inventorySynthesis';
 import type {XpLedgerEntry} from '../../src/lib/campaigns/sessionProgress';
 import {combatLoot,hotspotLoot,forgeVaultRunes,type SimDrop} from './loot';
 
+/** Attempts at a fight or challenge before the journey auto-wins it. */
+export const FIGHT_ATTEMPTS=3;
 export const activeParty=(state:CampaignState)=>state.roster.filter(pc=>state.activePartyIds.includes(pc.id));
-export type RouteRun={status:'settled'|'blocked';scenes:string[];actualChecks:number;fixtures:{nodeId:string;kind:string}[];reason?:string;state:CampaignState;combatRuns?:{nodeId:string;run:EncounterRun}[];challengeRuns?:ChallengeRun[];runeTransfers?:string[]};
+export type RouteRun={status:'settled'|'blocked';scenes:string[];actualChecks:number;fixtures:{nodeId:string;kind:string;detail?:string}[];reason?:string;state:CampaignState;combatRuns?:{nodeId:string;run:EncounterRun}[];challengeRuns?:ChallengeRun[];runeTransfers?:string[]};
 /** Actual milestone transactions, never force level or edit ability scores. */
 export function advanceEarned(state:CampaignState):{state:CampaignState;reason?:string}{
  const level=milestoneLevel(state);
@@ -168,9 +170,19 @@ export function simulateRoute(state:CampaignState,session:SessionModule,native?:
       // encounter resources are carried in the actual deployed party.
       const startSeconds=campaignElapsedSeconds(active,{sessionId:session.id,clock});
       if(startSeconds===undefined)return blocked('Missing elapsed campaign clock for '+id);
-      const result=simulateEncounter(active,party,node.encounter,flags,(native.seed+combatRuns.length)>>>0,native.maxRounds,startSeconds);
-      combatRuns.push({nodeId:id,run:result});
-      if(result.status!=='victory'||!result.settlement)return blocked(id+': '+result.status+' '+(result.reason??''));
+      // Like a player reloading: replay a lost or stuck fight from the same
+      // start, then auto-win it (a labelled fixture) so the journey reaches
+      // every later chapter. The party keeps its pre-fight state.
+      let result:EncounterRun|undefined;
+      for(let attempt=0;attempt<FIGHT_ATTEMPTS&&result?.status!=='victory';attempt++){
+       result=simulateEncounter(active,party,node.encounter,flags,(native.seed+combatRuns.length)>>>0,native.maxRounds,startSeconds);
+       combatRuns.push({nodeId:id,run:result});
+      }
+      if(result?.status!=='victory'||!result.settlement){
+       fixtures.push({nodeId:id,kind:'combat-auto-win',detail:FIGHT_ATTEMPTS+' attempts; last '+result?.status+(result?.reason?': '+result.reason.slice(0,200):'')});
+       const loot=combatLoot(session.id,id,node.encounter,{} as Parameters<typeof combatLoot>[3],party);lootFound.push(...loot.drops);lootCoinGp+=loot.coinGp;
+       clock=advanceMinutes(clock,encounterMinutes(result?.round??1),'Simulated encounter (auto-win)');
+      }else{
       const payload=result.settlement;
       const nextImmunity=payload.battleMedicineImmunity??immunity;
       clock=recordForensicMedicine(clock,immunity,nextImmunity,party,clock.totalMinutes);
@@ -197,7 +209,7 @@ export function simulateRoute(state:CampaignState,session:SessionModule,native?:
       });
       // Live play cannot leave the encounter until Dying is resolved
       // (Session Vitality gate); use the same production recovery owner.
-      if(party.some(pc=>pc.persistentConditions?.some(c=>c.name==='Dying'))){
+      if(party.some(pc=>pc.currentHp<=0||pc.persistentConditions?.some(c=>c.name==='Dying'))){
        const recovered=settleEmergencyRecovery(party,dieRollerFromRandom(new SeededRandom((native.seed+7919*combatRuns.length)>>>0)));
        party=recovered.party;
        for(const [owner,entries] of Object.entries(recovered.used))(consumablesUsedByPc[owner]??=[]).push(...entries);
@@ -207,15 +219,24 @@ export function simulateRoute(state:CampaignState,session:SessionModule,native?:
       if(payload.completedObjectiveFlags?.length)flags.push(...payload.completedObjectiveFlags);
       const loot=combatLoot(session.id,id,node.encounter,payload,party);lootFound.push(...loot.drops);lootCoinGp+=loot.coinGp;
       if(node.encounter.objectives?.length)fixtures.push({nodeId:id,kind:'secondary-objectives-not-exercised'});
+      }
      }else fixtures.push({nodeId:id,kind:'combat-victory'});
      flags.push(combatCompletionFlag(session.id,id),node.victoryFlag);
      ledger.push({id:'xp-combat-'+id,label:node.title,xp:node.encounter.xpReward??0,category:'combat'});
     }else if(node.type==='influence'||node.type==='chase'||node.type==='infiltration'){
      let clean=true;
      if(native){
-      const run=simulateChallenge(node,party,(native.seed+100+challengeRuns.length)>>>0);
-      challengeRuns.push(run);
-      if(run.status!=='completed')return blocked(id+': '+run.outcome+' '+(run.reason??''));
+      let run:ChallengeRun|undefined;
+      for(let attempt=0;attempt<FIGHT_ATTEMPTS&&run?.status!=='completed';attempt++){
+       run=simulateChallenge(node,party,(native.seed+100+challengeRuns.length)>>>0);
+       challengeRuns.push(run);
+      }
+      if(!run)return blocked(id+': challenge not attempted');
+      if(run.status!=='completed'){
+       // Same reload-then-auto-complete rule as fights, on the clean path.
+       fixtures.push({nodeId:id,kind:node.type+'-auto-complete',detail:FIGHT_ATTEMPTS+' attempts; last '+run.outcome+(run.reason?': '+run.reason.slice(0,200):'')});
+       run={...run,status:'completed',outcome:node.type==='infiltration'?'clean':node.type==='chase'?'won':run.outcome};
+      }
       clean=node.type==='infiltration'?run.outcome==='clean':node.type==='chase'?run.outcome==='won':true;
       if(node.type==='infiltration')target=clean?node.cleanNextNodeId:node.blownNextNodeId;
       flags.push(...run.flags);noticedSeeds.push(...run.noticedSeeds);actualChecks+=run.checks;
