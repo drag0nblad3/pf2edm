@@ -11,7 +11,8 @@ function conditionalDicePackets(sys,review,rank,requireThat){
  });
 }
 export function groupedDamageProgram(review,sys,rank,check,requireThat,formulaParts,degrees){
- const branches=review.damageBranches,base=sys.level.value,interval=sys.heightening?.interval,source=sys.damage??{},height=sys.heightening?.damage??{};
+ const branches=review.damageBranches,base=sys.level.value,interval=sys.heightening?.interval??(review.fixedPersistentOnly===true?1:undefined),source=sys.damage??{},height=sys.heightening?.damage??{};
+ if(review.fixedPersistentOnly)requireThat(review.fixedPersistentOnly===true&&check.input.kind==='save'&&!sys.heightening&&!Object.keys(source).length&&Object.values(branches).every(b=>b===null||b.packets.length===0&&b.multiplier===1&&b.persistent?.length===1&&b.persistent.every(p=>p.incrementDice===0&&p.interval===1&&sys.description.value.includes('@Damage['+p.baseDice+'d'+p.die+'[persistent,'+p.type+']]'))),'Invalid fixed persistent-only source review');
  requireThat(Object.keys(branches).length===4&&degrees.every(d=>Object.hasOwn(branches,d))&&Number.isSafeInteger(interval)&&interval>0,'Invalid grouped attack review');
  const material=review.materialDamage;
  if(material!==undefined)requireThat(material==='silver'&&Object.keys(source).length===1&&!review.conditionalDice&&Object.values(source).every(p=>p.category===null&&JSON.stringify(p.materials)===JSON.stringify([material])),'Unsupported homogeneous material source');

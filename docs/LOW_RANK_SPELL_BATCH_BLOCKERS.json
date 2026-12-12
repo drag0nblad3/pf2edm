@@ -244,6 +244,105 @@
       "blockedBy": "Explicit degree-duration area branches and duration Stunned binding implemented; exact-head generator and transaction verification pending.",
       "status": "compiled-runtime-binding-pending-verification",
       "dni": false
+    },
+    {
+      "sourceId": "spells:MmQiEc7aM9PDLO2J",
+      "sourceFingerprint": "5686004255c04058a4fedc21f7bbea2ae47cee3f993b35ab56a6857b831eaff0",
+      "name": "Touch of Obedience",
+      "rank": 1,
+      "blockedBy": "Exact-head compilation and native transaction verification pending; no census promotion.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:Stjb9wvLn146TfW6",
+      "sourceFingerprint": "ce6021b7cc2fe47ed2434d9f9de5bd8b3fa53869b46b2a06c6074a8830bed9b2",
+      "name": "Reblooded",
+      "rank": 3,
+      "blockedBy": "Exact-head compilation and native transaction verification pending; no census promotion.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:3GXU3ugrwLv0P7AH",
+      "sourceFingerprint": "03dd5f567896ca72c5bd0312cf09a8d425d223dfcb099ddeaf6310fb8d1a6968",
+      "name": "Ignite Fireworks",
+      "rank": 2,
+      "blockedBy": "Shared typed damage rolls, persistent fire rider and degree-specific dazzled duration.",
+      "status": "deferred",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:LFSwMtQVP05EzlZe",
+      "sourceFingerprint": "38b2ecb6028e20a258323a5b8e21ae6aab943480877143ea99ee014436d6e2a1",
+      "name": "Thunderburst",
+      "rank": 3,
+      "blockedBy": "Shared multi-type area damage, heightened area geometry and hour-long deafened duration.",
+      "status": "deferred",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:Ru9v8U9IRk3LtWx8",
+      "sourceFingerprint": "8f53eae560c4046ae9b25218acc40f92b366bbcecb3dbdf9688f2b30bbc4a2f0",
+      "name": "Feral Shades",
+      "rank": 2,
+      "blockedBy": "Shared multi-type area damage and prone/bleeding conditional save penalty.",
+      "status": "deferred",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:EzB9i7R6aBRAtJCh",
+      "sourceFingerprint": "719e5e65a5c3f4dcfb54a92b0cec3f40b910ccbae63cf6e321a9a00b3f41dae1",
+      "name": "Tempest Touch",
+      "rank": 1,
+      "blockedBy": "Grouped damage and exact caster-next-turn-end circumstance speed penalties.",
+      "status": "deferred",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:hoR6w8BqX2F35Tdx",
+      "sourceFingerprint": "21902e1b6bb00d1d74e3f2ba2bb4d08b68e849469a81a0992615defe9773a609",
+      "name": "Blistering Invective",
+      "rank": 2,
+      "blockedBy": "Language-dependent save modifier, persistent damage scaling and additional heightened recipients.",
+      "status": "deferred",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:NIXXJoGuzvctynBt",
+      "sourceFingerprint": "ece5ed65b7cede3ffa1f532890b995cb79fe49c3a3060dc7d418a54c0256df6b",
+      "name": "Iron Rain",
+      "rank": 3,
+      "blockedBy": "Non-dismissible terrain, dagger pickup and shared persistent bleed damage.",
+      "status": "deferred",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:z8bHh8KVttslQIU9",
+      "sourceFingerprint": "5cf124b7524bf8120e6b58212449b9faa917f1036da96824307b100db88f67e6",
+      "name": "Distracting Decoy",
+      "rank": 1,
+      "blockedBy": "Off-Guard-linked attack-roll modifier lifecycle; confirm linked condition and duration.",
+      "status": "deferred",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:g1eY1vN44mgluE33",
+      "sourceFingerprint": "928b5ee381942045d369d57b5f0c97cdcdd477836c2904b723826439b88ce966",
+      "name": "Charged Javelin",
+      "rank": 1,
+      "blockedBy": "Persistent-electricity-linked offensive and defensive modifiers.",
+      "status": "deferred",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:ECApRjIIxD0JogOa",
+      "sourceFingerprint": "0825456c786425747292821684bf89f129fbb20e77b5726942216dff14882ea5",
+      "name": "Stone Lance",
+      "rank": 3,
+      "blockedBy": "Impaled speed penalty, grounded critical immobilization and escape-triggered bleed.",
+      "status": "deferred",
+      "dni": false
     }
   ]
 }

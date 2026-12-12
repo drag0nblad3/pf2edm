@@ -3040,6 +3040,153 @@
         ],
         "criticalSuccess": []
       }
+    },
+    {
+      "sourceId": "spells:MmQiEc7aM9PDLO2J",
+      "sourceFingerprint": "5686004255c04058a4fedc21f7bbea2ae47cee3f993b35ab56a6857b831eaff0",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+              "name": "Stupefied",
+              "value": 2,
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              }
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:j91X7x0XSomq8d60",
+              "name": "Prone",
+              "value": null
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+              "name": "Stupefied",
+              "value": 2,
+              "duration": {
+                "boundary": "end",
+                "owner": "origin",
+                "turn": "next"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+              "name": "Stupefied",
+              "value": 1,
+              "duration": {
+                "boundary": "end",
+                "owner": "origin",
+                "turn": "next"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "allDegreeImmunity": true,
+      "immunityDuration": {
+        "value": 1,
+        "unit": "hour"
+      }
+    },
+    {
+      "sourceId": "spells:Stjb9wvLn146TfW6",
+      "sourceFingerprint": "ce6021b7cc2fe47ed2434d9f9de5bd8b3fa53869b46b2a06c6074a8830bed9b2",
+      "target": "enemy",
+      "fixedPersistentOnly": true,
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "baseDice": 3,
+              "die": 6,
+              "incrementDice": 0,
+              "interval": 1,
+              "type": "acid"
+            }
+          ],
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                "name": "Clumsy",
+                "value": 2,
+                "duration": {
+                  "value": 1,
+                  "unit": "minute"
+                }
+              }
+            }
+          ]
+        },
+        "failure": {
+          "packets": [],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "baseDice": 2,
+              "die": 6,
+              "incrementDice": 0,
+              "interval": 1,
+              "type": "acid"
+            }
+          ],
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                "name": "Clumsy",
+                "value": 1,
+                "duration": {
+                  "value": 1,
+                  "unit": "minute"
+                }
+              }
+            }
+          ]
+        },
+        "success": {
+          "packets": [],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "baseDice": 1,
+              "die": 6,
+              "incrementDice": 0,
+              "interval": 1,
+              "type": "acid"
+            }
+          ]
+        },
+        "criticalSuccess": null
+      }
     }
   ]
 }
