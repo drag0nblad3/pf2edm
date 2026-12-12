@@ -8,10 +8,10 @@ The sections overlap and must not be summed. A registration or implementation is
 
 | Evidence | Count |
 | --- | ---: |
-| Canonical mechanical concepts | 224 |
+| Canonical mechanical concepts | 225 |
 | defined | 67 |
 | implemented | 79 |
-| integrated | 78 |
+| integrated | 79 |
 | exclusive | 0 |
 | verified | 0 |
 | Native spell operation IDs | 19 |
@@ -20,7 +20,7 @@ The sections overlap and must not be summed. A registration or implementation is
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
 | Basic combat factory registration names | 49 |
-| Rules modules indexed for reuse review | 723 |
+| Rules modules indexed for reuse review | 724 |
 
 ## Native spell operation bindings
 
@@ -363,6 +363,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `modifier.typed-stacking` | implemented | [src/lib/rules/resolution/modifiers.ts](../src/lib/rules/resolution/modifiers.ts) · `stackModifiers` | [tests/rules-numerics.test.ts](../tests/rules-numerics.test.ts) |
 | `movement.burrow` | defined | — | — |
 | `movement.climb` | integrated | [src/lib/campaigns/infiltrationSkillChecks.ts](../src/lib/campaigns/infiltrationSkillChecks.ts) · `rollChaseApproach` | [tests/campaign-rope-climb.cases.ts](../tests/campaign-rope-climb.cases.ts) |
+| `movement.completion-reaction` | integrated | [src/lib/rules/integration/movementWindows.ts](../src/lib/rules/integration/movementWindows.ts) · `createMovementWindowHandler` | [tests/rules-movement-windows.test.ts](../tests/rules-movement-windows.test.ts) |
 | `movement.consecutive-strides` | integrated | [src/lib/rules/integration/consecutiveStrideActivity.ts](../src/lib/rules/integration/consecutiveStrideActivity.ts) · `createConsecutiveStrideHandler` | [tests/rules-native-mutagen-drakeheart-staged.cases.ts](../tests/rules-native-mutagen-drakeheart-staged.cases.ts) |
 | `movement.diagonal-distance` | implemented | [src/lib/rules/combat/gridGeometry.ts](../src/lib/rules/combat/gridGeometry.ts) · `getPf2eDistanceFt` | [tests/rules-jumping.test.ts](../tests/rules-jumping.test.ts) |
 | `movement.difficult-terrain` | defined | — | — |
@@ -949,6 +950,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/publishedReloadStock.ts](../src/lib/rules/integration/publishedReloadStock.ts)
 - [src/lib/rules/integration/publishedRestraintObject.ts](../src/lib/rules/integration/publishedRestraintObject.ts)
 - [src/lib/rules/integration/publishedScamper.ts](../src/lib/rules/integration/publishedScamper.ts)
+- [src/lib/rules/integration/publishedScuttle.ts](../src/lib/rules/integration/publishedScuttle.ts)
 - [src/lib/rules/integration/publishedSenseSource.ts](../src/lib/rules/integration/publishedSenseSource.ts)
 - [src/lib/rules/integration/publishedSimpleHazardCompilation.ts](../src/lib/rules/integration/publishedSimpleHazardCompilation.ts)
 - [src/lib/rules/integration/publishedSlopeHazardComposition.ts](../src/lib/rules/integration/publishedSlopeHazardComposition.ts)

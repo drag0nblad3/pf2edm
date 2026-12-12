@@ -2044,5 +2044,18 @@
       "src/lib/rules/combat/encounterInitialization.ts: a lit torch carries into the encounter and occupies a hand",
       "src/lib/rules/integration/partyTorchGreenlight.ts: probeTorchIllumination is the census evidence for the Torch"
     ]
+  },
+  {
+    "id": "movement.completion-reaction",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/movementWindows.ts",
+      "symbol": "createMovementWindowHandler"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/boardMovementHandler.ts: opens completed voluntary move reaction window independently of departure reactions",
+      "src/lib/rules/integration/publishedScuttle.ts: source-owned Goblin Scuttle composes reaction debit and native Step geometry"
+    ],
+    "testCandidate": "tests/rules-movement-windows.test.ts"
   }
 ]
