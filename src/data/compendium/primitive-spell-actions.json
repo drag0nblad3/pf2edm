@@ -62378,8 +62378,8 @@
                     "name": "Stupefied",
                     "value": 2,
                     "duration": {
-                      "value": 1,
-                      "unit": "minute"
+                      "value": 10,
+                      "unit": "round"
                     }
                   }
                 },
@@ -62485,8 +62485,8 @@
                     "name": "Stupefied",
                     "value": 2,
                     "duration": {
-                      "value": 1,
-                      "unit": "minute"
+                      "value": 10,
+                      "unit": "round"
                     }
                   }
                 },
@@ -62592,8 +62592,8 @@
                     "name": "Stupefied",
                     "value": 2,
                     "duration": {
-                      "value": 1,
-                      "unit": "minute"
+                      "value": 10,
+                      "unit": "round"
                     }
                   }
                 },
@@ -62699,8 +62699,8 @@
                     "name": "Stupefied",
                     "value": 2,
                     "duration": {
-                      "value": 1,
-                      "unit": "minute"
+                      "value": 10,
+                      "unit": "round"
                     }
                   }
                 },
@@ -62806,8 +62806,8 @@
                     "name": "Stupefied",
                     "value": 2,
                     "duration": {
-                      "value": 1,
-                      "unit": "minute"
+                      "value": 10,
+                      "unit": "round"
                     }
                   }
                 },
@@ -62913,8 +62913,8 @@
                     "name": "Stupefied",
                     "value": 2,
                     "duration": {
-                      "value": 1,
-                      "unit": "minute"
+                      "value": 10,
+                      "unit": "round"
                     }
                   }
                 },
@@ -63020,8 +63020,8 @@
                     "name": "Stupefied",
                     "value": 2,
                     "duration": {
-                      "value": 1,
-                      "unit": "minute"
+                      "value": 10,
+                      "unit": "round"
                     }
                   }
                 },
@@ -63127,8 +63127,8 @@
                     "name": "Stupefied",
                     "value": 2,
                     "duration": {
-                      "value": 1,
-                      "unit": "minute"
+                      "value": 10,
+                      "unit": "round"
                     }
                   }
                 },
@@ -63234,8 +63234,8 @@
                     "name": "Stupefied",
                     "value": 2,
                     "duration": {
-                      "value": 1,
-                      "unit": "minute"
+                      "value": 10,
+                      "unit": "round"
                     }
                   }
                 },
@@ -63341,8 +63341,8 @@
                     "name": "Stupefied",
                     "value": 2,
                     "duration": {
-                      "value": 1,
-                      "unit": "minute"
+                      "value": 10,
+                      "unit": "round"
                     }
                   }
                 },
@@ -63487,8 +63487,8 @@
                       "name": "Clumsy",
                       "value": 2,
                       "duration": {
-                        "value": 1,
-                        "unit": "minute"
+                        "value": 10,
+                        "unit": "round"
                       }
                     }
                   }
@@ -63517,8 +63517,8 @@
                       "name": "Clumsy",
                       "value": 1,
                       "duration": {
-                        "value": 1,
-                        "unit": "minute"
+                        "value": 10,
+                        "unit": "round"
                       }
                     }
                   }
@@ -63585,8 +63585,8 @@
                       "name": "Clumsy",
                       "value": 2,
                       "duration": {
-                        "value": 1,
-                        "unit": "minute"
+                        "value": 10,
+                        "unit": "round"
                       }
                     }
                   }
@@ -63615,8 +63615,8 @@
                       "name": "Clumsy",
                       "value": 1,
                       "duration": {
-                        "value": 1,
-                        "unit": "minute"
+                        "value": 10,
+                        "unit": "round"
                       }
                     }
                   }
@@ -63683,8 +63683,8 @@
                       "name": "Clumsy",
                       "value": 2,
                       "duration": {
-                        "value": 1,
-                        "unit": "minute"
+                        "value": 10,
+                        "unit": "round"
                       }
                     }
                   }
@@ -63713,8 +63713,8 @@
                       "name": "Clumsy",
                       "value": 1,
                       "duration": {
-                        "value": 1,
-                        "unit": "minute"
+                        "value": 10,
+                        "unit": "round"
                       }
                     }
                   }
@@ -63781,8 +63781,8 @@
                       "name": "Clumsy",
                       "value": 2,
                       "duration": {
-                        "value": 1,
-                        "unit": "minute"
+                        "value": 10,
+                        "unit": "round"
                       }
                     }
                   }
@@ -63811,8 +63811,8 @@
                       "name": "Clumsy",
                       "value": 1,
                       "duration": {
-                        "value": 1,
-                        "unit": "minute"
+                        "value": 10,
+                        "unit": "round"
                       }
                     }
                   }
@@ -63879,8 +63879,8 @@
                       "name": "Clumsy",
                       "value": 2,
                       "duration": {
-                        "value": 1,
-                        "unit": "minute"
+                        "value": 10,
+                        "unit": "round"
                       }
                     }
                   }
@@ -63909,8 +63909,8 @@
                       "name": "Clumsy",
                       "value": 1,
                       "duration": {
-                        "value": 1,
-                        "unit": "minute"
+                        "value": 10,
+                        "unit": "round"
                       }
                     }
                   }
@@ -63977,8 +63977,8 @@
                       "name": "Clumsy",
                       "value": 2,
                       "duration": {
-                        "value": 1,
-                        "unit": "minute"
+                        "value": 10,
+                        "unit": "round"
                       }
                     }
                   }
@@ -64007,8 +64007,8 @@
                       "name": "Clumsy",
                       "value": 1,
                       "duration": {
-                        "value": 1,
-                        "unit": "minute"
+                        "value": 10,
+                        "unit": "round"
                       }
                     }
                   }
@@ -64075,8 +64075,8 @@
                       "name": "Clumsy",
                       "value": 2,
                       "duration": {
-                        "value": 1,
-                        "unit": "minute"
+                        "value": 10,
+                        "unit": "round"
                       }
                     }
                   }
@@ -64105,8 +64105,8 @@
                       "name": "Clumsy",
                       "value": 1,
                       "duration": {
-                        "value": 1,
-                        "unit": "minute"
+                        "value": 10,
+                        "unit": "round"
                       }
                     }
                   }
@@ -64173,8 +64173,8 @@
                       "name": "Clumsy",
                       "value": 2,
                       "duration": {
-                        "value": 1,
-                        "unit": "minute"
+                        "value": 10,
+                        "unit": "round"
                       }
                     }
                   }
@@ -64203,8 +64203,8 @@
                       "name": "Clumsy",
                       "value": 1,
                       "duration": {
-                        "value": 1,
-                        "unit": "minute"
+                        "value": 10,
+                        "unit": "round"
                       }
                     }
                   }

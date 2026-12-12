@@ -85,3 +85,5 @@ import './rules-atomic-strike.low-rank-sensory-vitality.cases';
 import './rules-atomic-strike.condition-interact.cases';
 
 import './rules-atomic-strike.touch-material-spells.cases';
+
+import './rules-atomic-strike.touch-immunity-persistent.cases';
