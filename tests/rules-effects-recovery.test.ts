@@ -303,3 +303,14 @@ assert.equal(chosenSustain[1].tempHp,3);
 assert.equal(chosenSustain[1].conditions[0].sustainClock?.remainingEnds,2);
 assert.equal(planNativeEffectLifecycle(choiceState,'giver','giver','recipient','Clumsy','cast-a','sustain','completed',new Map()),null);
 assert.equal(planNativeEffectLifecycle(choiceState,'giver','giver','recipient','Clumsy','cast-a','sustain','completed',new Map([['recipient',{...poolChoice,expectedAmount:6}]])),null);
+
+// Owned Stifle Flames affects the live persistent-fire recovery boundary.
+import {settlePersistentRecovery,persistentRecoveryDC} from '../src/lib/rules/integration/persistentDamage';
+import {classifyImportedFeat as recoveryFeat} from '../src/lib/pf2eCompendium';
+const persistentFire={name:'Persistent Damage' as const,damageType:'fire',damageFormula:'2'};
+const fireRecoveryActor={...turnActor,level:1,skillRanks:{nature:2 as const},feats:[recoveryFeat('Stifle Flames','Skill',1)],conditions:[persistentFire]};
+assert.equal(persistentRecoveryDC(fireRecoveryActor,'fire'),10);
+assert.equal(persistentRecoveryDC({...fireRecoveryActor,feats:[]},'fire'),15);
+assert.equal(persistentRecoveryDC(fireRecoveryActor,'bleed'),15);
+assert.equal(settlePersistentRecovery(fireRecoveryActor,[persistentFire],()=>10).actor.conditions.length,0);
+assert.equal(settlePersistentRecovery({...fireRecoveryActor,feats:[]},[persistentFire],()=>10).actor.conditions.length,1);

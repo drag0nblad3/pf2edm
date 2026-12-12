@@ -1,3 +1,4 @@
+import {verifyNumericalWritingAndNegotiation} from './campaign-authored-negotiation.cases';
 import assert from 'node:assert/strict';
 import type {ExplorationHotspot,DialogueOption} from '../src/types/pf2e';
 import {resolveExplorationCheck,resolveExplorationAssurance,resolveExplorationAttempt,resolveDialogueCheck,resolveDialogueAttempt} from '../src/lib/campaignExploration';
@@ -133,3 +134,95 @@ for(const feats of [[{...archaeology.feats[0],publishedFeatSourceId:'feats:forge
 }
 assert.equal(resolveExplorationAttempt(ancient,resolveExplorationCheck(ancient,[archaeology],'auto'),()=>10)?.succeeded,true);
 assert.equal(resolveExplorationAttempt(ancient,resolveExplorationCheck(ancient,[noArchaeology],'auto'),()=>10)?.succeeded,false);
+
+// Authored religious and secret-society contexts use the same exploration/dialogue
+// resolver, secret checks, skill ownership and activity time as ordinary actions.
+const occultSpeaker={...lockActor,skills:{...lockActor.skills,occultism:{profRank:2 as const,modifier:9},deception:{profRank:0 as const,modifier:1},diplomacy:{profRank:0 as const,modifier:1}},feats:[classifyImportedFeat('Deceptive Worship','Skill',1),classifyImportedFeat('Schooled in Secrets','Skill',1)]};
+const faithCover:DialogueOption={id:'faith-cover',label:'Pose as a typical worshipper',skill:'deception',checkAction:'impersonate-faith',isSecret:true,dc:15,outcomes:{success:'Accepted',failure:'Suspicious'}};
+assert.equal(resolveDialogueCheck(faithCover,[occultSpeaker],'auto')?.actionSkill,'occultism');
+assert.equal(resolveDialogueAttempt(faithCover,[occultSpeaker],'auto',()=>10)?.succeeded,true);
+assert.equal(resolveDialogueCheck({...faithCover,isSecret:false},[occultSpeaker],'auto'),undefined);
+assert.equal(resolveDialogueCheck({...faithCover,checkAction:'impersonate-simple'},[occultSpeaker],'auto')?.actionSkill,'deception');
+assert.equal(resolveDialogueCheck({...faithCover,checkAction:'lie-faith-membership'},[occultSpeaker],'auto')?.actionSkill,'occultism');
+assert.equal(resolveDialogueCheck({...faithCover,checkAction:'lie'},[occultSpeaker],'auto')?.actionSkill,'deception');
+assert.equal(dialogueMinutes({...faithCover,checkAction:'lie-faith-membership'},occultSpeaker,'occultism'),.1);
+const cultInquiry:DialogueOption={...faithCover,id:'cult-inquiry',label:'Ask about the secret society',skill:'diplomacy',checkAction:'gather-information-secret-society',isSecret:false};
+assert.equal(resolveDialogueCheck(cultInquiry,[occultSpeaker],'auto')?.actionSkill,'occultism');
+assert.equal(resolveDialogueCheck({...cultInquiry,checkAction:'gather-information'},[occultSpeaker],'auto')?.actionSkill,'diplomacy');
+assert.equal(dialogueMinutes(cultInquiry,occultSpeaker,'occultism'),120);
+assert.equal(resolveDialogueCheck({...faithCover,checkAction:'impersonate-secret-society'},[occultSpeaker],'auto')?.actionSkill,'occultism');
+assert.equal(resolveDialogueCheck(faithCover,[{...occultSpeaker,feats:[]}],'auto')?.actionSkill,'deception');
+const canonStudent={...lockActor,skills:{...lockActor.skills,religion:{profRank:2 as const,modifier:5}},feats:[classifyImportedFeat('Student of the Canon','Skill',1)]};
+const scripture:ExplorationHotspot={id:'scripture',label:'Read the scripture',description:'Religious writing',skill:'religion',checkAction:'decipher-writing-religious',dc:20,isSecret:true,outcomes:{success:'Understood',failure:'Unclear',criticalFailure:'Misread'}};
+assert.equal(resolveExplorationAttempt(scripture,resolveExplorationCheck(scripture,[canonStudent],'auto'),()=>1)?.check?.degree,'failure');
+assert.equal(resolveExplorationAttempt(scripture,resolveExplorationCheck(scripture,[{...canonStudent,feats:[]}],'auto'),()=>1)?.check?.degree,'criticalFailure');
+const secularWriting={...scripture,checkAction:'decipher-writing' as const};
+assert.equal(resolveExplorationAttempt(secularWriting,resolveExplorationCheck(secularWriting,[canonStudent],'auto'),()=>1)?.check?.degree,'criticalFailure');
+const tenets={...scripture,checkAction:'recall-knowledge-faith-tenets' as const};
+assert.equal(resolveExplorationAttempt(tenets,resolveExplorationCheck(tenets,[canonStudent],'auto'),()=>1)?.check?.degree,'failure');
+assert.equal(resolveExplorationCheck({...tenets,isSecret:false},[canonStudent],'auto'),undefined);
+
+// Explicitly authored contexts for four more level-one skill feats.
+const fireFighter={...lockActor,skills:{...lockActor.skills,nature:{profRank:2 as const,modifier:7},survival:{profRank:2 as const,modifier:7}},feats:[classifyImportedFeat('Stifle Flames','Skill',1)]};
+const wildfire:ExplorationHotspot={id:'wildfire',label:'Extinguish flames',description:'Ordinary burning brush',skill:'survival',checkAction:'extinguish-nonmagical-fire',dc:19,outcomes:{success:'Extinguished',failure:'Burning'}};
+assert.equal(resolveExplorationCheck(wildfire,[fireFighter],'auto')?.modifier,resolveExplorationCheck(wildfire,[{...fireFighter,feats:[]}],'auto')!.modifier+2);
+assert.equal(resolveExplorationCheck({...wildfire,checkAction:undefined},[fireFighter],'auto')?.modifier,resolveExplorationCheck({...wildfire,checkAction:undefined},[{...fireFighter,feats:[]}],'auto')?.modifier);
+const oddity={...occultSpeaker,skills:{...occultSpeaker.skills,arcana:{profRank:2 as const,modifier:4}},feats:[classifyImportedFeat('Oddity Identification','Skill',1)]};
+const fortuneEffect={...identify,checkAction:'identify-magic-oddity' as const};
+assert.equal(resolveExplorationCheck(fortuneEffect,[oddity],'auto')?.actionSkill,'occultism');
+assert.equal(resolveExplorationCheck(fortuneEffect,[oddity],'auto')?.modifier,11);
+assert.equal(resolveExplorationCheck({...fortuneEffect,checkAction:'identify-magic'},[oddity],'auto')?.actionSkill,'arcana');
+const glimpsed={...scripture,skill:'society' as const,checkAction:'decipher-writing-glimpsed' as const,outcomes:{success:'Read the message',failure:'Unclear',criticalFailure:'Owner notices the attempt'}};
+const glanceReader={...lockActor,skills:{...lockActor.skills,society:{profRank:2 as const,modifier:7}},feats:[classifyImportedFeat('Glean Contents','Skill',1)]};
+assert.equal(resolveExplorationCheck(glimpsed,[glanceReader],'auto')?.modifier,8);
+assert.equal(resolveExplorationCheck(glimpsed,[{...glanceReader,feats:[]}],'auto'),undefined);
+assert.equal(resolveExplorationAttempt(glimpsed,resolveExplorationCheck(glimpsed,[glanceReader],'auto'),()=>1)?.narrative,'Owner notices the attempt');
+const examiner={...lockActor,skills:{...lockActor.skills,medicine:{profRank:2 as const,modifier:7}},feats:[classifyImportedFeat('Forensic Acumen','Skill',1)]};
+const body={...scripture,skill:'medicine' as const,checkAction:'recall-knowledge-forensic' as const};
+assert.equal(hotspotMinutes(body,examiner,'medicine'),5);
+assert.equal(hotspotMinutes(body,{...examiner,feats:[]},'medicine'),10);
+assert.equal(hotspotMinutes({...body,timeMinutes:40},examiner,'medicine'),20);
+
+// Additional permission and speed variants use existing resolution and activity clock.
+const streetScholar={...lockActor,skills:{...lockActor.skills,society:{profRank:2 as const,modifier:8}},feats:[classifyImportedFeat('Streetwise','Skill',1)]};
+const localRumor={...rumor,skill:'society' as const,checkAction:'recall-knowledge-local-rumor' as const,isSecret:true,dc:20};
+assert.ok(resolveExplorationCheck(localRumor,[streetScholar],'auto'));
+assert.equal(resolveExplorationCheck(localRumor,[{...streetScholar,feats:[]}],'auto'),undefined);
+assert.equal(hotspotMinutes(localRumor,streetScholar,'society'),.1);
+assert.equal(hotspotMinutes(rumor,streetScholar,'society'),120);
+const scout={...lockActor,skills:{...lockActor.skills,survival:{profRank:2 as const,modifier:9}},feats:[classifyImportedFeat('Experienced Tracker','Skill',1)]};
+const trail={...wildfire,checkAction:'track-full-speed' as const,skill:'survival' as const,timeMinutes:60};
+assert.equal(resolveExplorationCheck(trail,[scout],'auto')?.modifier,resolveExplorationCheck({...trail,checkAction:'track'},[scout],'auto')!.modifier-5);
+assert.equal(hotspotMinutes(trail,scout,'survival'),30);
+assert.equal(resolveExplorationCheck(trail,[{...scout,feats:[]}],'auto'),undefined);
+const masterScout={...scout,level:7,skills:{...scout.skills,survival:{profRank:6 as const,modifier:15}}};
+assert.equal(resolveExplorationCheck(trail,[masterScout],'auto')?.modifier,resolveExplorationCheck({...trail,checkAction:'track'},[masterScout],'auto')?.modifier);
+const oddityKnowledge={...fortuneEffect,checkAction:'recall-knowledge-oddity' as const};
+assert.equal(resolveExplorationCheck(oddityKnowledge,[oddity],'auto')?.actionSkill,'occultism');
+assert.equal(hotspotMinutes(oddityKnowledge,oddity,'occultism'),.1);
+const sealed={...glimpsed,checkAction:'decipher-writing-sealed' as const};
+assert.ok(resolveExplorationCheck(sealed,[glanceReader],'auto'));
+assert.equal(resolveExplorationCheck(sealed,[{...glanceReader,feats:[]}],'auto'),undefined);
+assert.equal(resolveExplorationCheck(sealed,[glanceReader],'auto')?.modifier,resolveExplorationCheck(glimpsed,[glanceReader],'auto')!.modifier-1);
+
+// Terrain expertise is an acquired specific choice, never a global bonus.
+import {terrainExpertiseChoice} from '../src/lib/rules/exploration/skillTrainingFeats';
+import {advancementParameterOptions,validateAdvancementParameter} from '../src/lib/advancementFeatParameters';
+import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
+const terrainFeat=lookupCompendiumFeat('Terrain Expertise')!;
+const plainsScout={...scout,feats:[classifyImportedFeat('Terrain Expertise','Skill',1,'Plains')]};
+assert.equal(terrainExpertiseChoice(plainsScout.feats[0].name,plainsScout.feats[0].extra),'plains');
+assert.ok(advancementParameterOptions(plainsScout,terrainFeat)?.options.includes('swamp'));
+assert.equal(advancementParameterOptions(plainsScout,terrainFeat)?.options.includes('plains'),false);
+assert.equal(validateAdvancementParameter(plainsScout,terrainFeat,'plains').ok,false);
+assert.equal(validateAdvancementParameter(plainsScout,terrainFeat,'swamp').ok,true);
+const plainsTrail={...trail,checkAction:'track' as const,terrain:'plains' as const};
+assert.equal(resolveExplorationCheck(plainsTrail,[plainsScout],'auto')?.modifier,resolveExplorationCheck(plainsTrail,[{...plainsScout,feats:[]}],'auto')!.modifier+1);
+assert.equal(resolveExplorationCheck({...plainsTrail,terrain:'swamp'},[plainsScout],'auto')?.modifier,resolveExplorationCheck({...plainsTrail,terrain:'swamp'},[{...plainsScout,feats:[]}],'auto')!.modifier);
+const wildlife={...plainsTrail,checkAction:'survey-wildlife' as const,timeMinutes:undefined,isSecret:true};
+const naturalist={...plainsScout,feats:[...plainsScout.feats,classifyImportedFeat('Survey Wildlife','Skill',1)]};
+assert.ok(resolveExplorationCheck(wildlife,[naturalist],'auto'));
+assert.equal(resolveExplorationCheck(wildlife,[plainsScout],'auto'),undefined);
+assert.equal(hotspotMinutes(wildlife,naturalist,'survival'),10);
+
+verifyNumericalWritingAndNegotiation(lockActor,decipher,impression);

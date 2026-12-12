@@ -2,6 +2,8 @@ import type {Combatant} from '../../../types/pf2e';
 import type {AfflictionDefinition,AfflictionState,SaveDegree} from './afflictions';
 import type {NumericModifier} from '../resolution/modifiers';
 import {evaluateCheckDegree} from '../resolution/checks';
+import {ownsActionSource} from '../exploration/authoredSkillActions';
+import {effectiveCombatSkillRank} from '../integration/temporaryMutagenSkills';
 import {canAttemptSkillAction} from '../exploration/skillActionAccess';
 import {resolveCombatSkillCheck} from '../combat/statistics';
 import {cannotAct,hasCondition} from '../combat/conditionState';
@@ -21,10 +23,15 @@ export interface TreatmentWork {
 export interface AfflictionTreatment {
  kind:TreatmentKind;definitionId:string;instanceId:string;recipientId:string;originId:string;nextSaveAt:number;
  practitionerId:string;startedAt:number;completedAt:number;degree:SaveDegree;total:number;natural?:number;value:-2|0|2|4;
+ /** Exact treatment-bound benefit; present only after a successful owned treatment. */
+ robustRecoveryOwner?:string;
 }
 const validTime=(n:number)=>Number.isSafeInteger(n)&&n>=0;
 const toolkitSources=new Map([['equipment:s1vB3HdXjMigYAnY',0],['equipment:SGkOHFyBbzWdBk8D',1]]);
-export const treatmentValue=(d:SaveDegree):AfflictionTreatment['value']=>d==='criticalSuccess'?4:d==='success'?2:d==='criticalFailure'?-2:0;
+const robustSource='feats:3ZerjLH8ls3JT6cD';
+const successfulTreatment=(degree:SaveDegree)=>degree==='success'||degree==='criticalSuccess';
+const robustOwner=(actor:Combatant|undefined)=>!!actor&&actor.side==='pc'&&(effectiveCombatSkillRank(actor,'medicine')??0)>=4&&ownsActionSource(actor,robustSource,2);
+export const treatmentValue=(d:SaveDegree,robust=false):AfflictionTreatment['value']=>d==='criticalSuccess'||d==='success'&&robust?4:d==='success'?2:d==='criticalFailure'?-2:0;
 export function matchesTreatmentBoundary(t:AfflictionTreatment,target:Target){
  return t.kind===target.definition.kind&&t.definitionId===target.definition.id&&t.instanceId===target.state.instanceId&&
  t.recipientId===target.recipientId&&t.originId===target.originId&&t.nextSaveAt===target.state.nextSaveAt;
@@ -32,7 +39,7 @@ export function matchesTreatmentBoundary(t:AfflictionTreatment,target:Target){
 /** One completed attempt per exact continuing instance/save. A failure is
  * still an attempt. This conservative single attempt is shared by medics. */
 export function resolveAfflictionTreatment(target:Target,practitioner:Combatant,work:TreatmentWork,
- previous:readonly AfflictionTreatment[]=[]):AfflictionTreatment|undefined{
+ previous:readonly AfflictionTreatment[]=[],recipient?:Combatant):AfflictionTreatment|undefined{
  const kind=target.definition.kind;
  if(kind!=='poison'&&kind!=='disease')return;
  const policy=treatmentPolicy[kind],state=target.state;
@@ -58,9 +65,10 @@ export function resolveAfflictionTreatment(target:Target,practitioner:Combatant,
  const total=assured?fixed!:work.natural!+mod.total;
  if(!Number.isSafeInteger(total)||mod.issues.length)return;
  const degree=evaluateCheckDegree(assured?10:work.natural!,total,target.dc);
+ const robustRecoveryOwner=successfulTreatment(degree)?robustOwner(practitioner)?practitioner.id:recipient?.id===target.recipientId&&robustOwner(recipient)?recipient.id:undefined:undefined;
  return {kind,definitionId:target.definition.id,instanceId:state.instanceId,recipientId:target.recipientId,originId:target.originId,
  nextSaveAt:state.nextSaveAt,practitionerId:practitioner.id,startedAt:work.startedAt,completedAt:work.completedAt,
- degree,total,...(assured?{}:{natural:work.natural}),value:treatmentValue(degree)};
+ degree,total,...(assured?{}:{natural:work.natural}),...(robustRecoveryOwner?{robustRecoveryOwner}:{}),value:treatmentValue(degree,!!robustRecoveryOwner)};
 }
 import {assuranceResult as medicineAssurance} from '../exploration/medicineFeats';
 /** Only the identified scheduled save consumes this contribution. It is never
@@ -71,6 +79,15 @@ export function afflictionTreatmentModifiers(target:Target,treatment:AfflictionT
  if(!matchesTreatmentBoundary(treatment,target)||!validTime(treatment.startedAt)||!validTime(treatment.completedAt)||
   treatment.completedAt>=target.state.nextSaveAt||treatment.completedAt<treatment.startedAt||
   !['criticalSuccess','success','failure','criticalFailure'].includes(treatment.degree)||
-  treatment.value!==treatmentValue(treatment.degree))throw Error('Invalid affliction treatment contribution');
+  treatment.robustRecoveryOwner!==undefined&&(!successfulTreatment(treatment.degree)||![treatment.practitionerId,target.recipientId].includes(treatment.robustRecoveryOwner))||
+  treatment.value!==treatmentValue(treatment.degree,treatment.robustRecoveryOwner!==undefined))throw Error('Invalid affliction treatment contribution');
  return treatment.value?[{source:treatmentPolicy[treatment.kind].actionId,type:'circumstance',value:treatment.value}]:[];
+}
+
+/** The same validated receipt upgrades only its own next scheduled save. */
+export function afflictionTreatmentDegree(target:Target,treatment:AfflictionTreatment|undefined,degree:SaveDegree):SaveDegree;
+export function afflictionTreatmentDegree(target:Target,treatment:AfflictionTreatment|undefined,degree:SaveDegree|undefined):SaveDegree|undefined;
+export function afflictionTreatmentDegree(target:Target,treatment:AfflictionTreatment|undefined,degree:SaveDegree|undefined):SaveDegree|undefined{
+ if(treatment)afflictionTreatmentModifiers(target,treatment);
+ return degree==='success'&&treatment?.robustRecoveryOwner!==undefined?'criticalSuccess':degree;
 }

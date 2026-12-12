@@ -119,3 +119,85 @@ for(const [specialtyName,sourceId] of additionalSpecialtyCases){
 const mixed=craftingChoices(leatherworker).find(g=>g.id==='equipment:5fu6dCtqhdBnHNqh')!;
 assert.ok(mixed);
 assert.equal(craftProjectModifier({...leatherworker,feats:[classifyImportedFeat('Specialty Crafting','Skill',1,'woodworking')]},mixed),4);
+
+// Common consumables use real Craft checks, treasury and vault ownership.
+import {claimCampaignVaultItem} from '../src/lib/campaignMerchantTransactions';
+import {reviewedCraftConsumable} from '../src/lib/campaigns/craftConsumables';
+import {lookupEquipment} from '../src/lib/equipmentCompendium';
+const alchemical=classifyImportedFeat('Alchemical Crafting','Skill',1);
+const magical=classifyImportedFeat('Magical Crafting','Skill',2);
+const seasoned=classifyImportedFeat('Seasoned','Skill',1);
+const doseCrafter={...crafter,consumables:[],feats:[alchemical,magical,seasoned]};
+const potion=lookupEquipment('equipment:2RuepCemJhrpKKao')!;
+const life=lookupEquipment('equipment:hDLbR56Id2OtU318')!;
+const bomb=lookupEquipment('equipment:yd3kEK21YknZLlcT')!;
+const unaquired=new Set(craftingChoices({...doseCrafter,feats:[]}).map(x=>x.id));
+for(const item of [potion,life,bomb])assert.equal(unaquired.has(item.id),false);
+assert.equal(craftingChoices({...doseCrafter,skills:{...doseCrafter.skills,crafting:{profRank:2,modifier:12}}} as CharacterSheet).some(x=>x.id===potion.id),false);
+assert.equal(craftingChoices({...doseCrafter,level:1,feats:[alchemical]}).some(x=>x.id==='equipment:TZUskLT7yvP7N2co'),false);
+assert.equal(craftProjectModifier(doseCrafter,life),13);
+assert.equal(craftProjectModifier(doseCrafter,potion),13);
+assert.equal(craftProjectModifier(doseCrafter,bomb),12);
+const doseChoices=craftingChoices(doseCrafter).filter(x=>!!reviewedCraftConsumable(x,'probe'));
+assert.ok(doseChoices.length>=35);
+for(const item of doseChoices){
+ const c={...craftCampaign,roster:[doseCrafter]};
+ const plan=prepareCraftingProject(c,doseCrafter.id,item.id,2,()=>20,'2026-12-11');
+ assert.ok(plan,item.id);
+ const settled=settleCraftingProject(c,plan);
+ const lot=settled.vaultItems?.[0];assert.ok(lot,item.id);
+ assert.equal(lot.equipmentSourceId,item.id);assert.equal(lot.isConsumable,true);
+ assert.equal(settled.treasuryGp,1000-item.priceGp!);
+ const claimed=claimCampaignVaultItem(settled,lot.id,doseCrafter.id);
+ assert.ok(claimed.ok,item.id);if(!claimed.ok)continue;
+ const acquired=claimed.campaign.roster[0].consumables[0];
+ assert.equal(acquired.equipmentSourceId,item.id);assert.equal(acquired.quantity,1);
+ assert.equal(acquired.infused,undefined);
+ assert.equal(claimCampaignVaultItem(claimed.campaign,lot.id,doseCrafter.id).ok,false);
+}
+
+// Batch crafting: one check, full batch price, exact quantity and one claim.
+const batchCampaign={...craftCampaign,roster:[doseCrafter]};
+const batchPlan=prepareCraftingProject(batchCampaign,doseCrafter.id,life.id,2,()=>20,'2026-12-11',4)!;
+assert.ok(batchPlan);
+const batchDone=settleCraftingProject(batchCampaign,batchPlan);
+const batchLot=batchDone.vaultItems![0];
+assert.equal(batchLot.quantity,4);
+assert.equal(batchLot.gpValue,life.priceGp!*4);
+assert.equal(batchDone.treasuryGp,1000-life.priceGp!*4);
+assert.equal(getDowntimeBudget(batchDone,batchDone.roster[0]).remaining,10);
+const batchClaim=claimCampaignVaultItem(batchDone,batchLot.id,doseCrafter.id);
+assert.ok(batchClaim.ok);
+if(batchClaim.ok)assert.equal(batchClaim.campaign.roster[0].consumables[0].quantity,4);
+for(const quantity of [0,5,1.5,NaN])assert.equal(prepareCraftingProject(batchCampaign,doseCrafter.id,life.id,2,()=>{throw Error('invalid quantity rolled');},'2026-12-11',quantity),undefined);
+assert.equal(prepareCraftingProject(batchCampaign,doseCrafter.id,rope.id,2,()=>20,'2026-12-11',2),undefined);
+assert.equal(prepareCraftingProject({...batchCampaign,treasuryGp:life.priceGp!},doseCrafter.id,life.id,2,()=>{throw Error('unfunded batch rolled');},'2026-12-11',4),undefined);
+
+// Specialty Crafting (alchemy) now covers admitted alchemical projects and stacks normally with Seasoned.
+const alchemySpecialist={...doseCrafter,feats:[alchemical,magical,classifyImportedFeat('Specialty Crafting','Skill',1,'Alchemy')]};
+assert.equal(craftProjectModifier(alchemySpecialist,life),craftProjectModifier({...alchemySpecialist,feats:[alchemical,magical]},life)+1);
+assert.equal(craftProjectModifier(alchemySpecialist,potion),craftProjectModifier({...alchemySpecialist,feats:[alchemical,magical]},potion));
+assert.equal(craftProjectModifier({...alchemySpecialist,feats:[...alchemySpecialist.feats,seasoned]},life),craftProjectModifier(alchemySpecialist,life));
+assert.equal(craftProjectModifier(alchemySpecialist,bomb),craftProjectModifier({...alchemySpecialist,feats:[alchemical,magical]},bomb)+1);
+
+// Medical Researcher substitutes the actual Medicine statistic only for admitted medical supplies.
+import {craftProjectStatistic} from '../src/lib/campaigns/crafting';
+const researcherFeat=classifyImportedFeat('Medical Researcher','Skill',1);
+assert.equal(researcherFeat.publishedFeatSourceId,'feats:6GO3dtFJnsNnSwWz');
+const researcher={...doseCrafter,skills:{...doseCrafter.skills,medicine:{profRank:4 as const,modifier:15}},feats:[alchemical,magical,researcherFeat]};
+assert.deepEqual(craftProjectStatistic(researcher,life),{skill:'medicine',rank:4,modifier:15});
+assert.equal(craftProjectStatistic(researcher,bomb).skill,'crafting');
+assert.equal(craftProjectStatistic(researcher,potion).skill,'crafting');
+assert.equal(craftProjectStatistic({...researcher,feats:[alchemical]},life).skill,'crafting');
+const medicineOnly={...researcher,skills:{...researcher.skills,crafting:{profRank:0 as const,modifier:0}},feats:[researcherFeat]};
+const healerKit=craftingChoices(medicineOnly).find(x=>x.id==='equipment:s1vB3HdXjMigYAnY')!;
+assert.ok(healerKit);
+assert.equal(craftingChoices(medicineOnly).some(x=>x.id===life.id),false); // Alchemical Crafting remains required.
+const medicineCampaign={...craftCampaign,roster:[medicineOnly]};
+const medPlan=prepareCraftingProject(medicineCampaign,medicineOnly.id,healerKit.id,2,()=>10,'2026-12-11')!;
+assert.ok(medPlan);
+const medDone=settleCraftingProject(medicineCampaign,medPlan);
+assert.equal(medDone.vaultItems?.[0].equipmentSourceId,healerKit.id);
+assert.equal(medDone.treasuryGp,1000-healerKit.priceGp!);
+assert.match(medDone.downtimeLog![0].summary,/Medicine/);
+assert.equal(craftingChoices({...medicineOnly,feats:[]}).some(x=>x.id===healerKit.id),false);
