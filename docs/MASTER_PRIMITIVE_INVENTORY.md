@@ -8,10 +8,10 @@ The sections overlap and must not be summed. A registration or implementation is
 
 | Evidence | Count |
 | --- | ---: |
-| Canonical mechanical concepts | 218 |
+| Canonical mechanical concepts | 219 |
 | defined | 67 |
 | implemented | 80 |
-| integrated | 71 |
+| integrated | 72 |
 | exclusive | 0 |
 | verified | 0 |
 | Native spell operation IDs | 18 |
@@ -20,7 +20,7 @@ The sections overlap and must not be summed. A registration or implementation is
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
 | Basic combat factory registration names | 49 |
-| Rules modules indexed for reuse review | 716 |
+| Rules modules indexed for reuse review | 717 |
 
 ## Native spell operation bindings
 
@@ -353,6 +353,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `equipment.transform-into-object` | integrated | [src/lib/rules/integration/transformedObjectItems.ts](../src/lib/rules/integration/transformedObjectItems.ts) · `createObjectItemHandler` | [tests/rules-object-items.cases.ts](../tests/rules-object-items.cases.ts) |
 | `exploration.activity` | integrated | [src/lib/campaignExploration.ts](../src/lib/campaignExploration.ts) · `resolveExplorationAttempt` | [tests/campaign-exploration.test.ts](../tests/campaign-exploration.test.ts) |
 | `exploration.transition` | defined | — | — |
+| `feat.passive-capacity-probe` | integrated | [src/lib/rules/integration/partyPassiveFeatGreenlight.ts](../src/lib/rules/integration/partyPassiveFeatGreenlight.ts) · `probePassiveFeats` | [tests/rules-atomic-strike.party-equipment.cases.ts](../tests/rules-atomic-strike.party-equipment.cases.ts) |
 | `modifier.proficiency` | implemented | [src/lib/rules/resolution/modifiers.ts](../src/lib/rules/resolution/modifiers.ts) · `proficiencyBonus` | [tests/rules-numerics.test.ts](../tests/rules-numerics.test.ts) |
 | `modifier.typed-stacking` | implemented | [src/lib/rules/resolution/modifiers.ts](../src/lib/rules/resolution/modifiers.ts) · `stackModifiers` | [tests/rules-numerics.test.ts](../tests/rules-numerics.test.ts) |
 | `movement.burrow` | defined | — | — |
@@ -905,6 +906,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/partyMovementReactionGreenlight.ts](../src/lib/rules/integration/partyMovementReactionGreenlight.ts)
 - [src/lib/rules/integration/partyObjectItemGreenlight.ts](../src/lib/rules/integration/partyObjectItemGreenlight.ts)
 - [src/lib/rules/integration/partyPairedGreenlight.ts](../src/lib/rules/integration/partyPairedGreenlight.ts)
+- [src/lib/rules/integration/partyPassiveFeatGreenlight.ts](../src/lib/rules/integration/partyPassiveFeatGreenlight.ts)
 - [src/lib/rules/integration/partyWeaponGreenlight.ts](../src/lib/rules/integration/partyWeaponGreenlight.ts)
 - [src/lib/rules/integration/partyWeaponGripGreenlight.ts](../src/lib/rules/integration/partyWeaponGripGreenlight.ts)
 - [src/lib/rules/integration/passiveVitalityGreenlight.ts](../src/lib/rules/integration/passiveVitalityGreenlight.ts)
