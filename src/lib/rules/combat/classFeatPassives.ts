@@ -64,7 +64,7 @@ export function ignoresClassFeatTerrain(actor:Combatant,tile:GridTile|undefined)
  return tile.terrain==='difficult'&&tile.ancestryTerrainCause==='foliage'&&owns(actor,rows.forest)||
  tile.terrain==='water'&&(owns(actor,rows.shore)&&tile.shallowWater===true||owns(actor,rows.tides)&&activeClassStance(actor)==='Arcane Cascade');
 }
-export function classFeatSwimSpeed(actor:Combatant):number|undefined{
+export function classFeatSwimSpeed(actor:FeatOwner):number|undefined{
  return owns(actor,rows.swimmer)?15:undefined;
 }
 /** A land-derived alternate Speed uses the same live land budget as other

@@ -1,6 +1,10 @@
 import {classFeatAthleteSpeedFraction,classFeatSwimEqualsLand} from './classFeatPassives';
+import {ancestryFlight} from './ancestryFlight';
+import {tenaciousActive} from '../integration/fighterStances';
+import {hasDwarfFeat} from '../../ancestryFeatEffects';
 import {thrallOccupants} from '../integration/thrallLifecycle';
-import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {staggeringFireSpeedModifiers} from '../integration/staggeringFire';
+import {ownedArchetypeGrant,scoutSpeedStatus} from '../imports/archetypeGrants';
 import {timedConsumableSpeedModifiers,timedConsumableSwimEqualsLand,timedConsumableAllSpeedModifiers} from '../integration/timedConsumableEffects';
 import {constructFlySpeed} from '../integration/constructCompanion';
 import {innovationArmorModifiers} from '../integration/inventorArmorInnovation';
@@ -27,7 +31,7 @@ import { hasReviewedWispImmunity } from '../integration/wispSpellImmunity';
 /** Exact pinned Monster Core actor KgJq51AeYrENo3Db has land Speed 0
  * and fly Speed 50. Only acquired, source-verified actors receive it. */
 export function reviewedFlySpeed(actor:Combatant):number|undefined{
-  const base=hasReviewedWispImmunity(actor)?50:constructFlySpeed(actor);
+  const base=hasReviewedWispImmunity(actor)?50:constructFlySpeed(actor)??ancestryFlight(actor)?.speed;
   const granted=liveCompiledModifiers(actor,'base-fly-speed').filter(m=>m.applicable!==false&&m.value>0).map(m=>m.value);
   const best=Math.max(base??0,...granted);
   return best>0?best:undefined;
@@ -38,7 +42,13 @@ export function reviewedHorizontalFlightCells(actor:Combatant,encounter:CombatEn
   const speed=reviewedFlySpeed(actor);
   if(speed===undefined||actor.zFt!==getTileElevationFt(actor.x,actor.y,tileMap)||
     actor.mountedOnId||actor.mountedRiderId||['Flying','Blinded','Confused','Fleeing','Controlled'].some(n=>actor.conditions.some(c=>c.name===n)))return new Map();
-  return computeReachableCells(actor,encounter,tileMap,[...state],'fly',speed,false,exactPath);
+  const burst=ancestryFlight(actor);
+  const cells=computeReachableCells(actor,encounter,tileMap,[...state],'fly',speed,!!burst,exactPath);
+  if(burst)for(const key of cells.keys()){
+    const [x,y]=key.split(',').map(Number);
+    if(occupiedSquareKeys({...actor,x,y}).some(k=>tileMap.get(k)?.terrain==='water'))cells.delete(key);
+  }
+  return cells;
 }
 
 /** Crawl keeps the normal Prone requirement and uses the same adjusted land
@@ -92,7 +102,12 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   const fraction=mode==='swim'&&(timedConsumableSwimEqualsLand(actor.conditions)||classFeatSwimEqualsLand(actor))?1:athlete;
   const derivedSpeed=fraction===undefined?undefined:Math.floor(movementAllowanceFt(actor,allCombatants,'stride')*fraction);
   if(derivedSpeed!==undefined&&alternate===undefined)return derivedSpeed;
-  const baseSpeed = alternate ?? actor.speedFt;
+  // Encounter speed already includes the Strength reduction. Restore only
+  // that relief, preserving independent armor exceptions and alternate speeds.
+  const profile=actor.armorCheck;
+  const relief=profile&&tenaciousActive(actor)&&actor.playerAttributes!.str>=profile.strength&&!hasDwarfFeat(actor,'Unburdened Iron')
+    ?Math.min(5,-profile.speedPenalty):0;
+  const baseSpeed = alternate ?? Math.max(0,actor.speedFt-relief);
   const conditionPenalties=conditionSpeedModifiers(effects).map(m=>-Math.min(0,m.value));
   const speedMembers=[...liveCompiledModifiers(actor,'all-speeds'),...(alternate===undefined&&!isFlying?[...liveCompiledModifiers(actor,'land-speed'),...innovationArmorModifiers(actor,'land-speed',hasSuccessfulOverdrive(actor))]:[])];
   const compiled=[...new Map(speedMembers.map(m=>[m.source,m])).values()];
@@ -100,7 +115,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
     alternate===undefined&&!isFlying?nativeClassLandSpeedBonus(actor):0,
     alternate===undefined&&!isFlying?blessedSwiftnessSpeed(actor,allCombatants):0,
     alternate===undefined?Math.max(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0);
-  const stacked=stackModifiers([...compiled,...timedConsumableAllSpeedModifiers(actor.conditions),...(alternate===undefined&&!isFlying?timedConsumableSpeedModifiers(actor.conditions):[]),{source:'legacy:status-speed',type:'status',value:legacyStatusBonus},...(actor.side==='enemy'&&mode==='stride'&&hasCondition(actor,'Scamper')?[{source:'creature:scamper',type:'untyped' as const,value:5}]:[])]);
+  const stacked=stackModifiers([...compiled,...staggeringFireSpeedModifiers(actor),...timedConsumableAllSpeedModifiers(actor.conditions),...(alternate===undefined&&!isFlying?timedConsumableSpeedModifiers(actor.conditions):[]),{source:'legacy:status-speed',type:'status',value:legacyStatusBonus},{source:'feats:elbj75qsUerbM725',type:'status',value:actor.nativeArchetypeSpeedBaseline?scoutSpeedStatus(actor):0},...(actor.side==='enemy'&&mode==='stride'&&hasCondition(actor,'Scamper')?[{source:'creature:scamper',type:'untyped' as const,value:5}]:[])]);
   const speedBonuses=stacked.trace.filter(t=>t.applied&&t.modifier.value>0).reduce((n,t)=>n+t.modifier.value,0);
   const speedPenalties=stacked.trace.filter(t=>t.applied&&t.modifier.value<0).map(t=>-t.modifier.value);
   const speed=adjustedSpeed(baseSpeed,speedBonuses

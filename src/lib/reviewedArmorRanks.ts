@@ -49,7 +49,7 @@ export function reviewedClassArmorRanks(className:string,subclass:string|undefin
 const armorCategories=['light','medium','heavy'] as const;
 /** Class features only: a general feat's own rank increase is not a
  * class armor upgrade. Reviewed subclass paths override generic floors. */
-function sentinelClassRanks(className:string,subclass:string|undefined,level:number,feats:readonly ImportedFeat[]):Ranks|undefined{
+function classFeatureArmorRanks(className:string,subclass:string|undefined,level:number,feats:readonly ImportedFeat[]):Ranks|undefined{
  const reviewed=reviewedClassArmorRanks(className,subclass,level,[]);
  if(reviewed)return reviewed;
  const floor=sourceClassRankFloor(className,level,subclass);
@@ -75,12 +75,23 @@ export function sentinelArmorRanks(className:string,subclass:string|undefined,le
  if(prior.some(f=>f.category==='Archetype'&&!!findDedication(f.name)?.armor))return;
  const armorFeats=prior.filter(f=>f.publishedFeatSourceId==='feats:BStw1cANwx5baL6d'||f.name==='Armor Proficiency');
  if(armorFeats.some(f=>f.level===acquired||f.publishedFeatSourceId!=='feats:BStw1cANwx5baL6d'||!f.slot))return;
- const atAcquisition=reviewedClassArmorRanks(className,subclass,acquired,prior)??(!armorFeats.length?sentinelClassRanks(className,subclass,acquired,prior):undefined);
- const current=sentinelClassRanks(className,subclass,level,feats);
+ const atAcquisition=reviewedClassArmorRanks(className,subclass,acquired,prior)??(!armorFeats.length?classFeatureArmorRanks(className,subclass,acquired,prior):undefined);
+ const current=classFeatureArmorRanks(className,subclass,level,feats);
  if(!atAcquisition||!current)return;
  const targets=atAcquisition.light>=2&&atAcquisition.medium>=2?(['heavy'] as const):(['light','medium'] as const);
  const rank=Math.max(2,current.light,current.medium,current.heavy,level>=13&&current.unarmored>=4?4:0) as ProficiencyRank;
  const result:Partial<Ranks>={};
  for(const category of targets)if(atAcquisition[category]===0)result[category]=rank;
  return result;
+}
+
+/** Mountain Skin follows class armor features only. Unlike Sentinel,
+ * it never inherits an unarmored defense increase. */
+export function archetypeArmorRanks(className:string,subclass:string|undefined,level:number,feats:readonly ImportedFeat[]):Partial<Ranks>|undefined{
+ const sentinel=sentinelArmorRanks(className,subclass,level,feats);
+ if(!ownedArchetypeGrant({side:'pc',level,feats},'mountainSkin'))return sentinel;
+ const armor=classFeatureArmorRanks(className,subclass,level,feats);
+ const rank=armor?Math.max(2,armor.light,armor.medium,armor.heavy):2;
+ return {...sentinel,medium:Math.max(rank,sentinel?.medium??0) as ProficiencyRank,
+  heavy:Math.max(rank,sentinel?.heavy??0) as ProficiencyRank};
 }

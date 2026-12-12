@@ -89,6 +89,12 @@ export function contextFromCharacter(pc: CharacterSheet, extraOwned: string[] = 
 
 export type FeatKind = 'class' | 'ancestry' | 'skill' | 'general' | 'archetype' | 'bonus';
 
+// The pinned class record and its additional archetype route share identity.
+// Project the alternate slot level and prerequisite without changing Gunslinger.
+export function additionalArchetypeFeat(f:CompendiumFeat):CompendiumFeat{
+ if(f.sourceId!=='feats:sjChYEuEWPqndCSK'||f.n!=='Dual-Weapon Reload')return f;
+ return {...f,l:4,t:['archetype'],pre:'Dual-Weapon Warrior Dedication'};
+}
 export function featKind(f: CompendiumFeat): FeatKind {
   if (f.t.includes('archetype')) return 'archetype';
   if (f.c === 'ancestry') return 'ancestry';
@@ -237,7 +243,7 @@ function titleCase(s: string) {
 const LOCK_CACHE = new WeakMap<CharacterFilterContext, string | null>();
 let ARCHETYPE_FEATS_CACHE: CompendiumFeat[] | null = null;
 function allArchetypeFeats() {
-  if (!ARCHETYPE_FEATS_CACHE) ARCHETYPE_FEATS_CACHE = listCompendiumFeats((f) => f.t.includes('archetype'));
+  if (!ARCHETYPE_FEATS_CACHE) ARCHETYPE_FEATS_CACHE = listCompendiumFeats().map(additionalArchetypeFeat).filter(f=>f.t.includes('archetype'));
   return ARCHETYPE_FEATS_CACHE;
 }
 
@@ -364,7 +370,9 @@ export function filterFeats(
   const tokens = tokenizeSearch(query.text);
   const pool = opts.pool ?? listCompendiumFeats();
   const out: FeatResult[] = [];
-  for (const f of pool) {
+  for (const raw of pool) {
+    const f=query.archetype!=='any'||query.kinds.includes('archetype')&&!query.kinds.includes('class')||
+      ctx&&ctx.className!=='Gunslinger'&&ctx.owned.has('dual-weapon warrior dedication')?additionalArchetypeFeat(raw):raw;
     if (f.l < query.levelMin || f.l > query.levelMax) continue;
     const kind = featKind(f);
     if (query.kinds.length && !query.kinds.includes(kind)) continue;

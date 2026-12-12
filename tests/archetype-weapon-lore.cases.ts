@@ -1,3 +1,9 @@
+import {backstabberPrecision,bountyHunterPrecision} from '../src/lib/rules/integration/archetypePrecision';
+import {strikeLethality} from '../src/lib/rules/combat/statistics';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {archetypeWeaponCategory,archetypeWeaponCritical} from '../src/lib/rules/imports/archetypeWeaponRules';
+import {skillOutcomeContributions} from '../src/lib/rules/exploration/skillOutcomeRules';
+import {applyDegreeAdjustments} from '../src/lib/rules/resolution/checks';
 import assert from 'node:assert/strict';
 import type {Combatant,ImportedFeat} from '../src/types/pf2e';
 import type {CharacterBuilderDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
@@ -9,6 +15,57 @@ import {acquireAdvancementFeat,advancementFeatSlots,advancementFeatCandidates,su
 
 type Build=(cls:string,level:number,patch:Partial<CharacterBuilderDraft>)=>ReturnType<typeof buildCharacterSheetFromDraft>;
 export function runArchetypeWeaponLoreCases(build:Build){
+ {
+   const root=classifyImportedFeat('Assassin Dedication','Archetype',2),expert=classifyImportedFeat('Expert Backstabber','Archetype',4);
+   const sheet=build('Fighter',4,{primaryWeaponId:'rapier'});
+   const base={...sheet,side:'pc',conditions:[],feats:[root,expert]} as unknown as Combatant;
+   const weapon={...sheet.weapons[0],traits:['backstabber'],potency:1,damageDice:3};
+   assert.equal(backstabberPrecision(base,weapon,true),2);
+   assert.equal(backstabberPrecision(base,{...weapon,potency:3,damageDice:1},true),4);
+   assert.equal(backstabberPrecision(base,weapon,false),0);
+   assert.equal(backstabberPrecision({...base,feats:[expert]},weapon,true),1);
+   assert.equal(backstabberPrecision({...base,feats:[root,expert,expert]},weapon,true),1);
+   const bountyRoot=classifyImportedFeat('Bounty Hunter Dedication','Archetype',2),tools=classifyImportedFeat('Tools of the Trade','Archetype',4);
+   const hunter={...base,feats:[bountyRoot,tools,classifyImportedFeat('Hunt Prey','Class',2)],huntedPreyId:'prey'};
+   const prey={...base,id:'prey',side:'enemy' as const};
+   const sap={...weapon,name:'Sap',equipmentSourceId:'equipment:TLQErnOpM9Luy7rL',weaponCategory:'martial' as const,group:'club' as const,traits:['nonlethal']};
+   assert.equal(archetypeWeaponCategory(hunter,{name:'Sap',category:'martial',group:'club'}),'simple');
+   assert.equal(strikeLethality({traits:[]},true,hunter).penalty,0);
+   assert.equal(strikeLethality(sap,false,hunter).penalty,-2);
+   assert.equal(bountyHunterPrecision(hunter,prey,sap,true),1);
+   assert.equal(bountyHunterPrecision(hunter,prey,sap,true,false),0);
+   assert.equal(bountyHunterPrecision(hunter,prey,sap,false),0);
+   assert.equal(bountyHunterPrecision(hunter,{...prey,id:'other'},sap,true),0);
+   assert.equal(bountyHunterPrecision(hunter,prey,{...sap,equipmentSourceId:'equipment:forged'},true),0);
+   assert.equal(bountyHunterPrecision({...hunter,feats:[tools]},prey,sap,true),0);
+ }
+
+ {
+   const root=classifyImportedFeat('Pirate Dedication','Archetype',2);
+   const training=classifyImportedFeat('Pirate Combat Training','Archetype',4);
+   const runner=classifyImportedFeat('Rope Runner','Archetype',4);
+   const owner={side:'pc' as const,level:4,feats:[root,training,runner]};
+   const weapon={name:'Rapier',category:'martial',group:'sword'};
+   assert.equal(archetypeWeaponCategory(owner,weapon),'simple');
+   assert.equal(archetypeWeaponCategory(owner,{name:'Longsword',category:'martial',group:'sword'}),undefined);
+   assert.equal(archetypeWeaponCategory({...owner,feats:[training]},weapon),undefined);
+   const sheet=build('Wizard',5,{primaryWeaponId:'rapier'});
+   const rapier=sheet.weapons.find(w=>w.id==='wpn-b-rapier')!;
+   assert.ok(rapier);
+   const actor={...sheet,...owner,level:5,conditions:[]} as unknown as Combatant;
+   assert.equal(archetypeWeaponCritical(actor,rapier),true);
+   assert.equal(archetypeWeaponCritical({...actor,level:4},rapier),false);
+   assert.equal(archetypeWeaponCritical({...actor,feats:[root]},rapier),false);
+   const degree=(a:typeof owner,action:string,skill:string,d:'success'|'failure'|'criticalSuccess')=>
+     applyDegreeAdjustments(d,skillOutcomeContributions(a,action,skill,2).degreeAdjustments).degree;
+   assert.equal(degree(owner,'climb','athletics','success'),'criticalSuccess');
+   assert.equal(degree(owner,'balance','acrobatics','success'),'criticalSuccess');
+   assert.equal(degree(owner,'climb','athletics','failure'),'failure');
+   assert.equal(degree(owner,'swim','athletics','success'),'success');
+   assert.equal(degree({...owner,feats:[runner]},'climb','athletics','success'),'success');
+   assert.equal(degree({...owner,feats:[root,runner,runner]},'balance','acrobatics','success'),'success');
+ }
+
  // Archer's familiarity must be settled during native level-up, not just
  // initial creation, and the expert predicate follows the actual group.
  {
