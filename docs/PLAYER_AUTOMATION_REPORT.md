@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`06d0d81b2f`](https://github.com/drag0nblad3/pf2edm/commit/06d0d81b2ff673f311aab41becbd2061ee32b84c). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`699b907fec`](https://github.com/drag0nblad3/pf2edm/commit/699b907fec4032ae28c44cd6a3da120f26b8e9f0). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -9,11 +9,11 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 ## Playable catalog by category
 | Group | Total | Engine | Legacy | Partial | Manual | Unimplemented | Unverified |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| All playable | 3548 | 3 | 0 | 188 | 3 | 3 | 3351 |
+| All playable | 3548 | 3 | 0 | 203 | 3 | 3 | 3336 |
 | familiar/familiar | 78 | 0 | 0 | 0 | 0 | 0 | 78 |
 | familiar/master | 6 | 0 | 0 | 0 | 0 | 0 | 6 |
 | feat/ancestry | 964 | 0 | 0 | 62 | 0 | 0 | 902 |
-| feat/archetype | 664 | 0 | 0 | 60 | 0 | 0 | 604 |
+| feat/archetype | 664 | 0 | 0 | 75 | 0 | 0 | 589 |
 | feat/class | 667 | 3 | 0 | 10 | 0 | 3 | 651 |
 | feat/general | 27 | 0 | 0 | 1 | 0 | 0 | 26 |
 | feat/skill | 156 | 0 | 0 | 0 | 0 | 0 | 156 |
@@ -185,7 +185,7 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 - action:united_assault: 1
 - action:vicious_swing: 1
 - action:widen_spell: 1
-- dedication-reminder: 23
+- dedication-reminder: 28
 - import:automated: 46
 - import:resolved: 2432
 - manual-fallback: 1380
@@ -206,7 +206,7 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 - rank-3:save-outcomes: 53
 - registered-stance: 6
 - scoped-spell-evidence: 53
-- structured-dedication: 60
+- structured-dedication: 75
 
 ## Catalog-wide rule registry structural readiness (not coverage)
 
