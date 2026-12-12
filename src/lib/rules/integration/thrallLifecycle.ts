@@ -1,3 +1,4 @@
+import {archetypeThrallCaster,CREATE_ARCHETYPE_THRALL} from './archetypeThrallAuthority';
 import type {Combatant,GridTile,ImportedFeat,WeaponAttack} from '../../../types/pf2e';
 import {characterSourceRevision,classLevelFeatureRequirements} from '../../characterSourceFacts';
 import {creatureDistanceFt,footprintFits,footprintsOverlap,getTileElevationFt,type OccupancyActor} from '../combat/gridGeometry';
@@ -33,7 +34,7 @@ const fascinationIds={
  flesh:'class-features:nJLKij2UY2nxVmb9',spirit:'class-features:qle7hjEReQK0nByC',
 } as const;
 type Fascination=keyof typeof fascinationIds;
-type Owner=Pick<Combatant,'id'|'side'|'className'|'level'|'feats'|'focusSpells'>;
+type Owner=Pick<Combatant,'id'|'side'|'className'|'level'|'feats'|'focusSpells'|'spellcasters'>;
 function exact(f:ImportedFeat,id:string){
  return f.level===1&&f.publishedFeatSourceId===id&&(!f.sourceLink||f.sourceLink.documentId===id&&f.sourceLink.revision===revision);
 }
@@ -41,15 +42,16 @@ function ownedChoice(owner:Owner,parentId:string,childId:string){
  const p=classLevelFeatureRequirements('Necromancer',1)?.find(g=>g.sourceId===parentId);
  return !!p&&!!owner.feats?.some(f=>exact(f,childId)&&f.id==='class-edge:'+p.classId+':'+p.edge+':grant:'+childId);
 }
-function validOwner(owner:Owner){
+function validClassOwner(owner:Owner){
  return characterSourceRevision===revision&&owner.side==='pc'&&owner.className==='Necromancer'&&Number.isInteger(owner.level)&&owner.level>=1&&
   !!classLevelFeatureRequirements('Necromancer',1)?.some(edge=>edge.sourceId===grave&&owner.feats?.some(f=>exact(f,grave)&&f.actions==='passive'&&f.id==='class-edge:'+edge.classId+':'+edge.edge))&&!!owner.focusSpells?.some(s=>s.publishedSpellSourceId===create&&s.isCantrip&&s.isFocus);
 }
+function validOwner(owner:Owner){return validClassOwner(owner)||owner.side==='pc'&&!!archetypeThrallCaster(owner);}
 /** Exact acquired level-one class edge, not a class-name-only or archetype benefit. */
 export function ownsLifeDeathMastery(owner:Owner){
  const id='class-features:P6jOiGkQYSmalYNB';
  const edge=classLevelFeatureRequirements('Necromancer',1)?.find(g=>g.sourceId===id);
- return validOwner(owner)&&!!edge&&!!owner.feats?.some(f=>exact(f,id)&&f.actions==='passive'&&f.id==='class-edge:'+edge.classId+':'+edge.edge);
+ return validClassOwner(owner)&&!!edge&&!!owner.feats?.some(f=>exact(f,id)&&f.actions==='passive'&&f.id==='class-edge:'+edge.classId+':'+edge.edge);
 }
 export function selectedFascination(owner:Owner):Fascination|undefined{
  const matches=(Object.keys(fascinationIds) as Fascination[]).filter(k=>ownedChoice(owner,fascination,fascinationIds[k]));
@@ -67,8 +69,9 @@ export interface ThrallEntity extends ThrallPlacement {
  prone?:true;
 }
 export function thrallProfile(owner:Owner){
- const f=selectedFascination(owner);
- if(!validOwner(owner)||!f)return;
+ const archetype=owner.side==='pc'&&!!archetypeThrallCaster(owner);
+ const f=archetype?undefined:selectedFascination(owner);
+ if(!validOwner(owner)||!archetype&&!f)return;
  return {level:-1,hp:1,traits:['mindless','undead'],immunities:['bleed','death','disease','mental','poison'],
   speedFt:f==='bone'?20:15,damageDice:1+Math.floor((owner.level-1)/4),dieSides:6,
   damageTypes:f==='spirit'?['bludgeoning','piercing','slashing','spirit','void']:['bludgeoning','piercing','slashing'],
@@ -88,13 +91,22 @@ export type CreateThrallRequest={ownerId:string;turnOwnerId:string;occurrenceId:
 export function planCreateThralls(state:ThrallSnapshot,g:ThrallGeometry,r:CreateThrallRequest){
  return createThrallPlacement(state,g,r,2);
 }
+/** A dedication owner creates exactly one thrall, without a free Command. */
+export function planCreateArchetypeThrall(state:ThrallSnapshot,g:ThrallGeometry,r:CreateThrallRequest){
+ const owner=state.combatants.find(c=>c.id===r.ownerId);
+ return owner&&archetypeThrallCaster(owner)?createThrallPlacement(state,g,r,1):undefined;
+}
 /** Internal placement primitive; the one-plus-Command route must validate
  * the entire subordinate activity before exposing the paid result. */
 export function createThrallPlacement(state:ThrallSnapshot,g:ThrallGeometry,r:CreateThrallRequest,baseCount:1|2,alreadyPaid=false){
  const owner=state.combatants.find(c=>c.id===r.ownerId);
  if(!owner||r.ownerId!==r.turnOwnerId||cannotAct(owner)||!thrallProfile(owner)||!r.occurrenceId||
   !r.clock.encounterId||!Number.isSafeInteger(r.clock.round)||r.clock.round<1)return;
- const spell=owner.focusSpells!.find(s=>s.publishedSpellSourceId===create)!;
+ const archetype=!!archetypeThrallCaster(owner);
+ // The dedication grants a one-action activity, not the class Create Thrall cantrip.
+ // Normal encounter scheduling has one owner turn per round; use the existing ledger.
+ if(archetype&&(baseCount!==1||r.placements.length!==1||roundUseIssue(owner,CREATE_ARCHETYPE_THRALL,r.clock)))return;
+ const spell=archetype?{id:CREATE_ARCHETYPE_THRALL,traits:['concentrate','manipulate','necromancer','occult','thrall'],isSpellAttack:false}:owner.focusSpells!.find(s=>s.publishedSpellSourceId===create)!;
  if(spellCastingIssue(owner,spell)||spellDisruptionRequirement(owner,spell))return;
  if(state.thralls.some(t=>!validThrall(t,r.clock.encounterId))||new Set(state.thralls.map(t=>t.id)).size!==state.thralls.length)return;
  if(r.placements.length!==baseCount&&r.placements.length!==baseCount+1)return;
@@ -105,7 +117,7 @@ export function createThrallPlacement(state:ThrallSnapshot,g:ThrallGeometry,r:Cr
  const created=planOwnedEncounterEntities(state.combatants,state.thralls,g,{ownerId:owner.id,encounterId:r.clock.encounterId,occurrenceId:r.occurrenceId,sourceId:create,placements:r.placements,rangeFt:30,allowedSizes:['Small','Medium'] as const,duration:{kind:'turns',actorId:owner.id,boundary:'start',remaining:10} as const});
  if(!created)return;
  const paid=debit?applyCombatActionDebit(state.combatants,debit):[...state.combatants];
- return {combatants:extra?paid.map(c=>c.id===owner.id?spendRoundUse(c,proliferation,r.clock):c):paid,thralls:[...state.thralls,...created],created};
+ return {combatants:archetype||extra?paid.map(c=>c.id===owner.id?spendRoundUse(c,archetype?CREATE_ARCHETYPE_THRALL:proliferation,r.clock):c):paid,thralls:[...state.thralls,...created],created};
 }
 /** Existing duration primitive returns destruction occurrences to the caller.
  * Encounter cleanup is separate from destruction and never triggers healing. */
@@ -199,7 +211,7 @@ export function advanceLiveThralls(state:Combatant[],ownerId:string,encounterId:
 
 export function ownsCommandThrall(owner:Owner){
  const edge=classLevelFeatureRequirements('Necromancer',1)?.find(g=>g.sourceId===grave);
- return !!edge&&validOwner(owner)&&owner.feats?.filter(f=>exact(f,'actions:Gja1hFvwLUVkcQC9')&&f.actions===1&&f.id==='class-edge:'+edge.classId+':'+edge.edge+':grant:actions:Gja1hFvwLUVkcQC9').length===1;
+ return !!archetypeThrallCaster(owner)||!!edge&&validClassOwner(owner)&&owner.feats?.filter(f=>exact(f,'actions:Gja1hFvwLUVkcQC9')&&f.actions===1&&f.id==='class-edge:'+edge.classId+':'+edge.edge+':grant:actions:Gja1hFvwLUVkcQC9').length===1;
 }
 
 /** A temporary geometry/check projection, never an independent initiative
