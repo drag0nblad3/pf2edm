@@ -40,3 +40,37 @@ if(result.ok){
  assert.equal(canAttemptSkillAction(result.character,0,4),false);
 }
 console.log('Level-five ancestry child grants: acquisition level, exact ownership, duplicate suppression and normal advancement passed');
+
+import {rankedAncestryGrants,rankedAncestryInnateCasters} from '../src/lib/ancestryFeatMagic';
+import {buildCastOptions,innateResourceKey} from '../src/lib/rules/spellcasting/castOptions';
+for(const row of rankedAncestryGrants){
+ const root={...classifyImportedFeat(row.feat,'Ancestry',5),slot:'Ancestry Feat 5'};
+ assert.equal(root.publishedFeatSourceId,row.sourceId);
+ const [pool]=rankedAncestryInnateCasters([root],5,2,2);
+ assert.ok(pool,row.feat);
+ assert.equal(pool.tradition,row.tradition);
+ assert.equal(pool.spellDC,19);
+ assert.equal(pool.spells[0].publishedSpellSourceId,row.spellId);
+ assert.equal(pool.spells[0].rank,1);
+ assert.equal(pool.spells[0].innateUsesPerDay,1);
+ assert.equal(rankedAncestryInnateCasters([root],4,2,2).length,0);
+ assert.equal(rankedAncestryInnateCasters([{...root,publishedFeatSourceId:undefined}],5,2,2).length,0);
+}
+const android={...buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Android',heritageName:'Artisan Android',attachCompanion:false}),level:5};
+const androidSlot=advancementFeatSlots(android.className,5)!.findIndex(s=>s.kind==='ancestry');
+const targeting=acquireAdvancementFeat(android,{slotIndex:androidSlot,sourceId:'feats:ThqMksZRxNB18ivs'});
+assert.ok(targeting.ok,targeting.ok?'':targeting.reason);
+if(targeting.ok){
+ const pc=targeting.character;
+ const index=pc.spellcasters.findIndex(sc=>sc.name==='Advanced Targeting System (Innate)');
+ assert.ok(index>=0);
+ const spell=pc.spellcasters[index].spells[0];
+ const key=innateResourceKey(index,spell.id);
+ const option=buildCastOptions(pc).find(o=>o.key===key);
+ assert.ok(option?.usable);
+ assert.equal(option.remaining,1);
+ const exhausted=buildCastOptions({...pc,daily:{...pc.daily,innateUsed:{[key]:1}}}).find(o=>o.key===key);
+ assert.equal(exhausted?.remaining,0);
+ assert.equal(exhausted?.usable,false);
+}
+console.log('Ranked ancestry innate acquisition and daily resource admission passed');
