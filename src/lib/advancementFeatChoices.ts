@@ -19,6 +19,7 @@ import { classifyImportedFeat } from './pf2eCompendium';
 import {applyHigherAncestryBonusAcquisition} from './higherAncestryBonusGrants';
 import {applyRankedAncestryInnateAcquisition} from './ancestryFeatMagic';
 import {projectOwnedAncestryVision} from './ancestryFeatSlots';
+import {projectAncestryNaturalUpgrade} from './ancestryHeritageRules';
 import { ownedMaximumHpDelta } from './rules/imports/ownedVitalityRuntime';
 import { advancementParameterKind, advancementParameterOptions, validateAdvancementParameter, applyAdvancementParameter } from './advancementFeatParameters';
 import { checkFeatEligibility, contextFromCharacter, featKind, canonicalFeatName } from './rulesFilter';
@@ -251,7 +252,7 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
       feat.sourceId==='feats:chmQgMamyaZX90Tc'?acquireArchetypeInnate(ancestryProjected,'magicalEdification'):ancestryProjected);
     if(!next)return {ok:false,reason:'Feat acquisition effect unresolved'};
     const hp=ownedMaximumHpDelta(character,next,true);
-    const projected={...next,...(record.category==='Ancestry'?{vision:projectOwnedAncestryVision(next.ancestry,next.heritage,next.feats,next.level,next.vision??'normal')}:{}),maxHp:next.maxHp+hp,currentHp:next.currentHp<=0?0:Math.min(next.maxHp+hp,next.currentHp+hp)};
+    const projected={...next,...(record.category==='Ancestry'?{vision:projectOwnedAncestryVision(next.ancestry,next.heritage,next.feats,next.level,next.vision??'normal'),weapons:next.weapons.map(w=>projectAncestryNaturalUpgrade(w,next.ancestry,[record],next.level))}:{}),maxHp:next.maxHp+hp,currentHp:next.currentHp<=0?0:Math.min(next.maxHp+hp,next.currentHp+hp)};
     return {ok:true,character:projected,record,highlight:slot.kind+' feat: '+record.name};
 }
 
