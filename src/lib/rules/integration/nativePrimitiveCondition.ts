@@ -22,6 +22,8 @@ export interface NativeConditionReview {
  /** Independently reviewed native recovery semantics; arbitrary elapsed or
   * effect-owned durations and Sickened recovery DC need other bindings. */
  readonly lifetime?:'native-recovery';
+ /** Explicit null duration on independently reviewed permanent grants only. */
+ readonly permanentConditions?:readonly string[];
  readonly environmentalCondition?:true;
  /** Actual bound original save DC, when the action owner has it. */
  readonly recoveryDC?:number;
@@ -97,7 +99,8 @@ export function bindReviewedConditionOperation(op:PrimitiveOperation,authority:N
    }else if(timing)return {ok:false,reason:'Unexpected explicit duration review'};
    if(duration&&!hasClock)return {ok:false,reason:'Native condition clock provider not installed'};
    if(lifetime&&(duration||timing))return {ok:false,reason:'Conflicting condition lifetime'};
-   if(!duration&&!lifetime&&!intrinsicRecovery.has(d.name)&&authority.lifetime!=='native-recovery')
+   const permanent=d.duration===null&&authority.permanentConditions?.includes(op.id)===true;
+   if(!duration&&!lifetime&&!permanent&&!intrinsicRecovery.has(d.name)&&authority.lifetime!=='native-recovery')
     return {ok:false,reason:'Condition requires owning effect lifetime'};
    if(d.name==='Sickened'&&!validDC(authority.recoveryDC))
     return {ok:false,reason:'Sickened requires original save DC'};
