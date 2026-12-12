@@ -3,7 +3,7 @@ import type {CharacterSheet} from '../src/types/pf2e';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 import {acquireAdvancementFeat,advancementFeatSlots,advancementFeatCandidates} from '../src/lib/advancementFeatChoices';
-import {archetypeFocusCasterIndex} from '../src/lib/rules/spellcasting/archetypeFocusGrants';
+import {archetypeFocusCasterIndex,fixedArchetypeFocusRootId} from '../src/lib/rules/spellcasting/archetypeFocusGrants';
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {planCastResources} from '../src/lib/rules/integration/spellCastResources';
 
@@ -61,4 +61,23 @@ export function runArchetypeFocusGrantCases(levelTwo:CharacterSheet,levelFour:Ch
   assert.equal(result.character.focusPointsMax,1);
   assert.equal(advancementFeatCandidates({...owner,feats:levelFour.feats},index,[feat],true).length,0);
  }
+ // Perfect Strike is an occult Wisdom focus spell, not a Charisma focus spell.
+ const student={...classifyImportedFeat('Student of Perfection Dedication','Archetype',2),slot:'Free Archetype 2'};
+ const perfect=lookupCompendiumFeat('Perfect Strike')!;
+ const studentPool={...existing.spellcasters[0],name:'Student of Perfection Dedication (Focus)',archetypeDedicationSourceId:'feats:eHjqNXgylSuvA887',tradition:'occult' as const,ability:'wis' as const,attackBonus:levelFour.level+2+levelFour.attributes.wis,spellDC:12+levelFour.level+levelFour.attributes.wis};
+ const studentOwner={...owner,feats:[...levelFour.feats,student],spellcasters:[studentPool],focusPointsMax:1,focusPointsCurrent:0};
+ const result=acquireAdvancementFeat(studentOwner,{slotIndex:slot(studentOwner,'free-archetype'),sourceId:perfect.sourceId!},true);
+ assert.ok(result.ok,JSON.stringify(result));
+ const learned=result.character;
+ assert.equal(learned.focusSpells[0]?.publishedSpellSourceId,'spells:GQopUYTuhmtb7WMG');
+ assert.equal(learned.focusSpells[0]?.rank,2);
+ assert.equal(learned.focusPointsMax,2);
+ assert.equal(learned.focusPointsCurrent,1);
+ assert.equal(learned.spellcasters.length,1);
+ assert.equal(archetypeFocusCasterIndex(learned,learned.focusSpells[0]),0);
+ assert.equal(archetypeFocusCasterIndex({...learned,spellcasters:[{...studentPool,ability:'cha'}]},learned.focusSpells[0]),undefined);
+ assert.equal(advancementFeatCandidates({...studentOwner,feats:levelFour.feats},slot(studentOwner,'free-archetype'),[perfect],true).length,0);
+ assert.equal(fixedArchetypeFocusRootId(student.name,'occult','wis'),student.publishedFeatSourceId);
+ assert.equal(fixedArchetypeFocusRootId(student.name,'occult','cha'),undefined);
+
 }

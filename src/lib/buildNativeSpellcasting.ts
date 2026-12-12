@@ -1,3 +1,4 @@
+import {fixedArchetypeFocusRootId} from './rules/spellcasting/archetypeFocusGrants';
 import {wizardSchoolSpells} from './rules/spellcasting/wizardSchoolFocus';
 import {appendClassFeatFocusGrants} from './rules/spellcasting/classFeatFocusGrants';
 import {archetypeInnateCaster} from './rules/spellcasting/archetypeInnateCantrips';
@@ -224,8 +225,9 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
     spellcasters.push(entitlement?{...pool,slotsMax:entitlement.slotsMax,proficiencyRank:entitlement.rank,...(entitlement.fullList?{preparationAccess:'tradition' as const}:{})}:pool);
   }
   for (const fs of dedications.focusSpells) {
-    if(!spellcasters.some(sc=>sc.castingSource==='focus'&&sc.tradition===fs.tradition&&sc.ability===fs.ability)){
-      spellcasters.push({castingSource:'focus',name:fs.dedication+' (Focus)',tradition:fs.tradition,castingType:'prepared',ability:fs.ability,
+    const rootId=fixedArchetypeFocusRootId(fs.dedication,fs.tradition,fs.ability);
+    if(!spellcasters.some(sc=>sc.castingSource==='focus'&&sc.tradition===fs.tradition&&sc.ability===fs.ability&&sc.archetypeDedicationSourceId===rootId)){
+      spellcasters.push({castingSource:'focus',...(rootId?{archetypeDedicationSourceId:rootId,preparationAccess:'known' as const}:{}),name:fs.dedication+' (Focus)',tradition:fs.tradition,castingType:'prepared',ability:fs.ability,
         proficiencyRank:2,attackBonus:mods[fs.ability]+lvl+2,spellDC:mods[fs.ability]+lvl+12,slotsMax:{},slotsUsed:{},spells:[],preparedCantrips:[]});
     }
     if (focusSpells.some((f) => f.name.toLowerCase() === fs.name.toLowerCase())) continue;
