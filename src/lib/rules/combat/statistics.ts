@@ -78,9 +78,9 @@ export function skillPenaltyTag(skill: SkillKey): PenaltyTag {
 export function resolveCombatSkillCheck(
   c: Combatant, skill: SkillKey,
   extra: readonly NumericModifier[] = [], action?: ContextualFeatAction|'rolled-skill'|'identify-magic'|'decipher-writing'|'recall-knowledge',
-  actionScope?:string,
+  actionScope?:string,target?:WornCheckContext['target'],
 ) {
-  const {base:rawBase,candidates}=combatStatisticCandidates(c,skill,[...combatConditionCandidates(c,skillPenaltyTag(skill)),...timedConsumableSkillModifiers(c.conditions,skill,actionScope??action)],[...extra,...(action?armorSkillCandidates(c.armorCheck,c.playerAttributes?.str,skill):[]),...(skill==='athletics'?heritageAthleticsModifiers(c,action):[]),...(['arcana','nature','occultism','religion'].includes(skill)?heritageMagicSkillModifiers(c,action):[]),...liveCompiledModifiers(c,skill),...(skill==='athletics'?songOfStrengthModifiers(c):[]),{source:'feat:adrenaline-rush',type:'status',value:adrenalineRushBonus(c,skill,action)},...(['deception','diplomacy','intimidation'].includes(skill)?[{source:'Regalia implement',type:'circumstance' as const,value:heldImplementBonus(c,'regalia')}]:[])],{action:actionScope??action});
+  const {base:rawBase,candidates}=combatStatisticCandidates(c,skill,[...combatConditionCandidates(c,skillPenaltyTag(skill)),...timedConsumableSkillModifiers(c.conditions,skill,actionScope??action)],[...extra,...(action?armorSkillCandidates(c.armorCheck,c.playerAttributes?.str,skill):[]),...(skill==='athletics'?heritageAthleticsModifiers(c,action):[]),...(['arcana','nature','occultism','religion'].includes(skill)?heritageMagicSkillModifiers(c,action):[]),...liveCompiledModifiers(c,skill),...(skill==='athletics'?songOfStrengthModifiers(c):[]),{source:'feat:adrenaline-rush',type:'status',value:adrenalineRushBonus(c,skill,action)},...(['deception','diplomacy','intimidation'].includes(skill)?[{source:'Regalia implement',type:'circumstance' as const,value:heldImplementBonus(c,'regalia')}]:[])],{action:actionScope??action,target:action||actionScope?target:undefined});
   const projected=projectCombatTemporarySkill(c,skill,rawBase),base=projected?.base??rawBase,rank=projected?.rank??c.skillRanks?.[skill];
   // Explicit rolled skill checks only; the compatibility accessor also feeds DCs.
   const proficiency=action&&action!=='recall-knowledge'&&c.side==='pc'&&c.skills[skill]!==undefined?
@@ -363,9 +363,9 @@ export function strikeLethality(weapon:Pick<WeaponAttack,'traits'>,requested?:bo
  * rolled Intimidation Demoralize check receives the ancestry modifier. Fixed
  * Assurance totals are settled separately by the caller. */
 export function resolveTargetedCombatSkillCheck(
- actor:Combatant,skill:SkillKey,target:Pick<Combatant,'level'>,kind:string,
+ actor:Combatant,skill:SkillKey,target:Pick<Combatant,'level'>&Partial<Pick<Combatant,'traits'>>,kind:string,
  extra:readonly NumericModifier[]=[]
 ){
  const bonus=kind==='demoralize'&&skill==='intimidation'?dragonsPresenceDemoralizeModifier(actor,target):undefined;
- return resolveCombatSkillCheck(actor,skill,[...extra,...(bonus?[bonus]:[])],'rolled-skill',kind);
+ return resolveCombatSkillCheck(actor,skill,[...extra,...(bonus?[bonus]:[])],'rolled-skill',kind,{traits:target.traits});
 }

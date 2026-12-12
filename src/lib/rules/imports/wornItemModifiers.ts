@@ -18,7 +18,7 @@ function matchesWornTarget(scope:WornTargetScope|undefined,target:WornCheckTarge
  return !!target&&typeof target.distanceFt==='number'&&Number.isFinite(target.distanceFt)&&target.distanceFt>=0&&target.distanceFt<=scope.maxDistanceFt&&
   typeof target.state==='string'&&scope.states.includes(target.state)&&scope.traits.every(t=>target.traits?.some(v=>v.trim().toLowerCase()===t));
 }
-interface WornCheckModifier {index:number;selector:string;value:number;type?:'item'|'status'|'circumstance';actions?:string[];auditory?:boolean;visual?:boolean;target?:WornTargetScope}
+interface WornCheckModifier {index:number;selector:string;value:number;type?:'item'|'status'|'circumstance';actions?:string[];auditory?:boolean;visual?:boolean;target?:WornTargetScope;targetTraitsAny?:string[]}
 interface WornCatalogItem {id:string;name:string;usage:string;invested:boolean;publication:string;file:string;modifiers:WornCheckModifier[];saveModifiers?:WornSaveModifier[];unhandled:number}
 const norm=(name:string)=>name.trim().toLowerCase().replace(/[’‘]/g,"'").replace(/\s*\(×\d+\)$/,'').replace(/\s+/g,' ');
 const catalogById=new Map<string,WornCatalogItem>(raw.records.map(item=>[item.id,{...item,modifiers:item.modifiers as WornCheckModifier[]}]));
@@ -93,7 +93,7 @@ export function setEidolonInvestment(pc:CharacterSheet,kind:'weapon'|'handwraps'
  return recordInvestmentSpend(pc,next,Number(changed));
 }
 function wornCandidates(items:readonly WornCatalogItem[],selector:Selector,context:WornCheckContext={}):NumericModifier[]{
- return items.flatMap(item=>item.modifiers.filter(m=>m.selector===selector&&(!m.actions||!!context.action&&m.actions.includes(context.action))&&(!m.auditory||context.auditory===true)&&(!m.visual||context.visual===true)&&matchesWornTarget(m.target,context.target)).map(m=>({source:item.id+'/rule:'+m.index,type:m.type??'item',value:m.value})));
+ return items.flatMap(item=>item.modifiers.filter(m=>m.selector===selector&&(!m.actions||!!context.action&&m.actions.includes(context.action))&&(!m.auditory||context.auditory===true)&&(!m.visual||context.visual===true)&&matchesWornTarget(m.target,context.target)&&(!m.targetTraitsAny||m.targetTraitsAny.some(t=>context.target?.traits?.some(v=>v.trim().toLowerCase()===t)))).map(m=>({source:item.id+'/rule:'+m.index,type:m.type??'item',value:m.value})));
 }
 export function resolveWornItemModifier(pc:WornOwner,selector:Selector,base:number,existing:readonly NumericModifier[]=[],context:WornCheckContext={}){
  if(pc.passiveItemBase!=='pathbuilder-skill-perception-v1')return {total:base,trace:[],issues:['Unknown item bonus provenance']};

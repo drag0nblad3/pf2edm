@@ -1,22 +1,8 @@
-// Exact reviewed passive clauses whose source representation is an array
-// or has a display/identity slug. No new runtime selector or effect lifecycle.
-export const reviewed={
-  "equipment:0BpLj6rmLsC8LMbd": {"key":"FlatModifier","selector":["thievery"],"type":"item","value":2},
-  "equipment:64mxKuxc9k98FkUi": {"key":"FlatModifier","selector":["athletics"],"type":"item","value":2},
-  "equipment:DdxmBp8ULtLESATE": {"key":"FlatModifier","selector":["thievery"],"type":"item","value":1},
-  "equipment:GWaTch1J0tPjoi8s": {"key":"FlatModifier","selector":"religion","type":"item","value":2,"slug":"culstist-cowl-religion"},
-  "equipment:RgftC5CQWI57S2RD": {"key":"FlatModifier","selector":["diplomacy"],"type":"item","value":1},
-  "equipment:Rr7dAVnfpnnQPAWh": {"key":"FlatModifier","selector":["athletics","acrobatics"],"type":"item","value":2},
-  "equipment:Ysc1veyg9sluzVfe": {"key":"FlatModifier","selector":["deception"],"type":"item","value":1},
-  "equipment:bqUAjBYBI3Avb1hf": {"key":"FlatModifier","selector":"religion","type":"item","value":1,"slug":"culstist-cowl-religion"},
-  "equipment:38O6OrDAFq8K6buR": {"key":"FlatModifier","selector":["intimidation"],"type":"item","value":2},
-  "equipment:7TnsMvO8tbvKjzzg": {"key":"FlatModifier","selector":["diplomacy"],"type":"item","value":2},
-  "equipment:W4BRklZIp5c3Nv77": {"key":"FlatModifier","selector":["diplomacy"],"type":"item","value":3},
-  "equipment:uKB9FBAoAsj46UgA": {"key":"FlatModifier","selector":"religion","type":"item","value":3,"slug":"culstist-cowl-religion"},
-  "equipment:uj09q6x8wPAZcMs9": {"key":"FlatModifier","selector":["athletics","acrobatics"],"type":"item","value":3},
-};
+import {targetReviewed} from './runtime-worn-item-reviewed-targets.mjs';
+export {reviewed} from './runtime-worn-item-reviewed-targets.mjs';
 // Exact contextual clauses. Scope is a reviewed runtime action/sense token, not a general skill bonus.
 export const scopedReviewed={
+  ...targetReviewed,
   "equipment:SoafdwQVWhs26qsk": [{"index":0,"selectors":["society"],"partial":true,"source":{"key":"FlatModifier","selector":["society","warfare-lore"],"type":"item","value":1}}],
   "equipment:KpXVjLp5JroHDz4v": [{"index":0,"selectors":["survival"],"partial":true,"source":{"key":"FlatModifier","selector":["sailing-lore","survival"],"type":"item","value":1}}],
   "equipment:kcPeStVvCJDa29XD": [{"index":0,"selectors":["survival"],"partial":true,"source":{"key":"FlatModifier","selector":["sailing-lore","survival"],"type":"item","value":2}}],
