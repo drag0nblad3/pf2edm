@@ -50239,6 +50239,570 @@
       ]
     },
     {
+      "sourceId": "spells:BqJAOPimCq5uCcEJ",
+      "sourceFingerprint": "e7065d2336dd104c2d17068310afa74ea46876e8764e33dea06318009b0d19d3",
+      "name": "Shatter Mind",
+      "publication": "Pathfinder Dark Archive (Remastered)",
+      "baseRank": 0,
+      "cost": 2,
+      "rangeFt": 15,
+      "cantrip": true,
+      "focus": false,
+      "traits": [
+        "cantrip",
+        "concentrate",
+        "manipulate",
+        "mental",
+        "psychic"
+      ],
+      "traditions": [],
+      "target": "area",
+      "targetText": "",
+      "profiles": {
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "3d4",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "mental",
+                      "multiplier": 2,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "mental",
+                      "multiplier": 1,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "mental",
+                      "multiplier": 0.5,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "4d4",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "mental",
+                      "multiplier": 2,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "mental",
+                      "multiplier": 1,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "mental",
+                      "multiplier": 0.5,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "5d4",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "mental",
+                      "multiplier": 2,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "mental",
+                      "multiplier": 1,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "mental",
+                      "multiplier": 0.5,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "6d4",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "mental",
+                      "multiplier": 2,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "mental",
+                      "multiplier": 1,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "mental",
+                      "multiplier": 0.5,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "7d4",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "mental",
+                      "multiplier": 2,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "mental",
+                      "multiplier": 1,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "mental",
+                      "multiplier": 0.5,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "8d4",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "mental",
+                      "multiplier": 2,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "mental",
+                      "multiplier": 1,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "mental",
+                      "multiplier": 0.5,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "9d4",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "mental",
+                      "multiplier": 2,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "mental",
+                      "multiplier": 1,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "mental",
+                      "multiplier": 0.5,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "10d4",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "mental",
+                      "multiplier": 2,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "mental",
+                      "multiplier": 1,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "mental",
+                      "multiplier": 0.5,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ]
+      },
+      "area": {
+        "type": "cone",
+        "value": 15
+      },
+      "areaRecipients": "enemies"
+    },
+    {
       "sourceId": "spells:60sgbuMWN0268dB7",
       "sourceFingerprint": "c463fa785f39653208769fabd79807ed46b42711c89d0319fb3061d893f7bfcd",
       "name": "Telekinetic Projectile",
