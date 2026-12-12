@@ -171,3 +171,5 @@ export function chosenNaturalStrikes(feats:readonly ImportedFeat[],level:number,
 export function iruxiClawUpgrade(feats:readonly ImportedFeat[],level:number,ancestry:string,choice?:string){
  return ancestry==='lizardfolk'&&choice==='Claw'&&ownedNaturalAttackChoices(feats,level).some(r=>r.key==='iruxiArmaments');
 }
+
+export {loreRows as legacyAncestryLoreRows};

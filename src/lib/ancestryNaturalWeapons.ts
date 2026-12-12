@@ -34,3 +34,5 @@ export function heritageNaturalWeapons(ancestry:string,heritage:string,level:num
   });
 }
 
+
+export {naturalRows as heritageNaturalStrikeBindings};

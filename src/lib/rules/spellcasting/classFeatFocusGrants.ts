@@ -68,3 +68,5 @@ export function reconcileClassFeatFocusGrants(pc:CharacterSheet):CharacterSheet{
  }
  return {...pc,focusSpells,spellcasters,focusPointsMax,focusPointsCurrent:Math.min(pc.focusPointsCurrent,focusPointsMax)};
 }
+
+export {grants as classFeatFocusGrantBindings};

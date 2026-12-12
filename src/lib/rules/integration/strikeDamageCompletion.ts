@@ -43,6 +43,6 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
  }
  const crash=crashHitChange(state,input,plan.crashStrike?.targetId===plan.targetId?plan.crashStrike.weaponId:undefined,preview.mitigation?.total,instance.id);
  const changes=crash?[change,crash]:[change],settled=crash?applyStrikeChange(preview.state,crash):preview.state;
- if(plan.affliction){const affliction=settleStrikeAffliction(settled,instance,plan.targetId,plan.affliction,random);return {changes:[...changes,...affliction.changes],events:[...events,...affliction.events],state:affliction.state,trace:[]};}
+ if(plan.affliction){const affliction=settleStrikeAffliction(settled,instance,plan.targetId,plan.affliction,random,preview.damage);return {changes:[...changes,...affliction.changes],events:[...events,...affliction.events],state:affliction.state,trace:[]};}
  return {changes,events,state:settled,trace:[]};
 }
