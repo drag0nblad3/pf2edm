@@ -350,7 +350,6 @@ function useSessionRunnerController({
   const [showHubLeadCards, setShowHubLeadCards] = useState(true);
   const [showSceneProse, setShowSceneProse] = useState(true);
 
-  // Debrief Copy feedback
   const [copiedHandoff, setCopiedHandoff] = useState(false);
   const [inlineDialogueResults,setInlineDialogueResults]=useState<NonNullable<SavedSessionProgress['inlineDialogueResults']>>(()=>savedProgress?.inlineDialogueResults??{});
 
@@ -565,7 +564,7 @@ function useSessionRunnerController({
     return true;
   };
 
-  /** Choices made this session plus every earlier one, for gating and "already decided" checks. */
+  /** Current and prior choices used for gating. */
   const allKnownChoices: StoryChoiceRecord[] = [...(campaign.choiceLog ?? []), ...storyChoices];
 
   const recordStoryChoice = (
