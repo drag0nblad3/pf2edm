@@ -1,3 +1,4 @@
+import {classFeatCrushingGrabDamage} from '../lib/rules/combat/classFeatPassives';
 import {CombatBoardConsumables} from './CombatBoardConsumables';
 import {energyBurstPlan,storedEnergyChoice} from '../lib/rules/integration/energyMutagenRules';
 import {energyProfile} from '../lib/rules/integration/energyMutagenProfiles';
@@ -56,6 +57,7 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                             <CommanderTacticActions context={context}/>
                             <AnimistCircleActions context={context}/>
                             <FinalSurgeControls context={context}/>
+                            {classFeatCrushingGrabDamage(activeCombatant,'success','lethal')>0&&<div className="rounded border p-2 space-y-1 text-xs"><p className="font-semibold">Crushing Grab (1◆)</p><p>Grapple with {classFeatCrushingGrabDamage(activeCombatant,'success','lethal')} bludgeoning damage on success. Use ordinary Grapple to omit damage.</p><div className="grid grid-cols-2 gap-1">{(['lethal','nonlethal'] as const).map(mode=><button key={mode} type="button" className="rounded border p-2 disabled:opacity-40" disabled={!selectedTarget||selectedTarget.side!=='enemy'||selectedTarget.defeated||!canPay(activeCombatant,1)} onClick={()=>handleTacticalSkill('grapple',undefined,false,false,undefined,mode)}>{mode==='lethal'?'Crush':'Nonlethal crush'}</button>)}</div></div>}
                             {energyBurst&&<div className="rounded border border-[#62C38E]/40 p-2 text-xs space-y-1"><p className="font-semibold">Energy Mutagen Burst (2◆)</p><p>{energyBurst.dice}d6 {energyBurst.type} · 30 ft cone · basic Reflex DC {energyBurst.dc}. Ends the dose.</p><p>Select a direction on the board. Allies in the cone are affected.</p><button type="button" disabled={!energyAim||!canPay(activeCombatant,2)} className="w-full rounded border p-2 disabled:opacity-40" onClick={()=>{if(energyAim)tryNativeAbility({kind:'energy-mutagen',aim:{x:energyAim.x,y:energyAim.y}});}}>Release energy</button></div>}
                             <div className="grid grid-cols-2 gap-1.5">
                               {(
