@@ -2016,5 +2016,18 @@
       "src/lib/rules/integration/spellCastReaction.ts: primitive spell casts open it for Manipulate spells and ranged spell attacks; a critical hit disrupts a Manipulate cast",
       "src/lib/rules/integration/partyCastReactionGreenlight.ts: census probe of the casting trigger"
     ]
+  },
+  {
+    "id": "feat.passive-capacity-probe",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/partyPassiveFeatGreenlight.ts",
+      "symbol": "probePassiveFeats"
+    },
+    "testCandidate": "tests/rules-atomic-strike.party-equipment.cases.ts",
+    "integrationEvidence": [
+      "scripts/run-session-enemy-audit.mjs: passive feat probes join the owned-action probes the census credits",
+      "src/lib/rules/spellcasting/preparation.ts: cantripLimit (Cantrip Expansion) is the capacity daily preparations read"
+    ]
   }
 ]
