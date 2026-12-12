@@ -1,3 +1,4 @@
+import {primitiveSpellRow} from '../src/lib/rules/integration/primitiveSpellBinding';
 import assert from 'node:assert/strict';
 import {createStarterRoster} from '../src/lib/pathbuilderParser';
 import {applyPf2eLevelUp} from '../src/lib/campaigns/characterAdvancement';
@@ -65,8 +66,13 @@ console.log('Spell greenlight: real level-5 campaign casters execute native comp
  ] as const){
   const spell=resolveSpellEntry(name,rank,'arcane',level);
   assert.equal(spell.damageFormula,formula,name);
-  assert.equal(reviewedAtomicDirectSaveSource(spell,level),id,name);
   const caster:Combatant={...spellHero,level,spellcasters:[{...directCaster,slotsMax:rank?{[rank]:1}:{},slotsUsed:{},spells:[spell]}]};
+  if(name==='Chilling Spray'){
+   const profile=primitiveSpellRow(spell,caster,2);
+   assert.equal(profile?.row.sourceId,id,name);
+   assert.equal(profile?.nativeOnly,true,name);
+   assert.equal(reviewedAtomicDirectSaveSource(spell,level),undefined,'Native timed penalties must not fall back to damage-only settlement');
+  }else assert.equal(reviewedAtomicDirectSaveSource(spell,level),id,name);
   const row=probeCasterSpells(caster).find(p=>p.name===name);
   assert.ok(row,name+' missing cast option');
   assert.equal(row.route,route,JSON.stringify(row));assert.deepEqual(row.issues,[],JSON.stringify(row));
