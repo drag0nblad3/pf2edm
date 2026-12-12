@@ -1099,6 +1099,7 @@
       "src/components/ChaseSubsystem.tsx: settles public climb or revealed anchor failure via ordinary chase points, preserving the secured anchor for a public Hero Point reroll",
       "src/lib/rules/combat/movementTraversal.ts: reviewedClimbSpeed combines owned speed sources for tactical reachability and traversal",
       "src/lib/rules/integration/specialMovementChecks.ts: acquired Climb Speed uses the same native movement budget without a check",
+      "src/lib/rules/integration/commanderWarfareLore.ts: optional owned prepared tactic Warfare Lore replaces the rolled statistic, never the movement result",
       "src/lib/rules/integration/movementEntryConsequences.ts: controlled descent bypasses fall damage",
       "Scope: authored rope climbs and tactical fixed-speed Climb; taller rope falls and terrain-dependent alternative speeds remain limited"
     ]
