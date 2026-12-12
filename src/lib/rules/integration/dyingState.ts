@@ -5,6 +5,7 @@ import {characterSourceRevision,classLevelFeatureRequirements} from '../../chara
 import {scopedClassDyingMaximum} from '../imports/scopedClassRules';
 import {compiledRegenerationPreventsDeath} from './compiledRegeneration';
 import {TOUGH_TO_KILL,guardianDiehardGrant,toughToKillProtection} from './guardianVitality';
+import {timedConsumableRecoveryDCDecrease} from './timedConsumableEffects';
 import {reviewedRecoveryLock} from './reviewedMutagenLifecycle';
 import {ownedRecoveryDcReduction} from '../imports/ownedVitalityRuntime';
 import {heritageRecoveryCheckDC} from '../../ancestryHeritageRules';
@@ -240,7 +241,7 @@ export function settleCombatHpLoss(state:readonly Combatant[],targetId:string,am
 
 /** Native and compatibility rolls share this calculation; heritage owns the dying addend. */
 export function ownedRecoveryCheckDC(actor:Combatant,dying:number):number{
- return Math.max(1,heritageRecoveryCheckDC(actor,dying,false)-ownedRecoveryDcReduction(actor));
+ return Math.max(1,heritageRecoveryCheckDC(actor,dying,false)-ownedRecoveryDcReduction(actor)-timedConsumableRecoveryDCDecrease(actor.conditions));
 }
 
 /** Record only observed lethal Dying transitions on primary PCs. A generic
