@@ -1,3 +1,4 @@
+import {sparklingTargeSaveModifiers} from '../integration/magusHybridDefenses';
 import {classFeatSaveModifiers,classFeatSaveDegree,classFeatGroundDefense} from './classFeatPassives';
 import {constructHeartSaveModifiers,hallowedStrike} from '../integration/eidolonFeatures';
 import {archetypeCheckModifiers,ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -294,6 +295,7 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
  const resolved=stackModifiers([
    ...owned.candidates,
    ...classFeatSaveModifiers(c,effectTraits,originTraits),...constructHeartSaveModifiers(c,effectTraits,wornContext),
+   ...sparklingTargeSaveModifiers(c,wornContext?.magical),
    ...worn.candidates,
    ...scopedClassModifiers(c,save,{originTraits}),
    ...combatConditionCandidates(c,save,undefined,undefined,effectTraits),

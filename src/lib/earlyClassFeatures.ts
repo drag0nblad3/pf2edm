@@ -160,7 +160,7 @@ export function kineticGateElements(subclass: string): string[] {
 
 // ---------------------------------------------------------------- Combat helpers
 
-type StanceActor = Pick<Combatant, 'conditions' | 'level' | 'playerSubclass' | 'className' | 'side'> & Partial<Pick<Combatant, 'feats' | 'playerAttributes' | 'heldWeaponHands' | 'shieldHeld' | 'freeHands' | 'stanceState'>>;
+type StanceActor = Pick<Combatant, 'conditions' | 'level' | 'playerSubclass' | 'className' | 'side'> & Partial<Pick<Combatant, 'feats' | 'playerAttributes' | 'heldWeaponHands' | 'heldItemHands' | 'combatGrabHands' | 'shieldHeld' | 'freeHands' | 'stanceState'>>;
 type HasStance = Partial<Pick<Combatant, 'stanceState'>>;
 
 /** Class stances share the engine's single stance slot (src/lib/rules/effects/stances.ts)
@@ -244,8 +244,8 @@ export function arcaneCascadeStrikeDamage(actor: StanceActor, weapon: WeaponAtta
 }
 function hasCompletelyFreeHand(actor: StanceActor, weapon: WeaponAttack): boolean {
   if (!actor.heldWeaponHands) return false;
-  const used = Object.values(actor.heldWeaponHands).reduce((sum, h) => sum + h, 0) + (actor.shieldHeld ? 1 : 0);
-  return used <= 1 && (actor.heldWeaponHands[weapon.id] ?? 0) <= 1;
+  const used = Object.values(actor.heldWeaponHands).reduce((sum, h) => sum + h, 0) + Object.values(actor.heldItemHands??{}).reduce((sum,h)=>sum+h,0) + (actor.combatGrabHands??0) + (actor.shieldHeld ? 1 : 0);
+  return used === 1 && actor.heldWeaponHands[weapon.id] === 1 && (actor.freeHands===undefined||actor.freeHands>=1);
 }
 
 /** Arcane Cascade resistance to damage from spells. */
