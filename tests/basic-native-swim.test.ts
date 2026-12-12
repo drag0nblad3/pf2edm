@@ -80,3 +80,32 @@ import {reviewedClimbSpeed} from '../src/lib/rules/combat/movementTraversal';
  assert.equal(reviewedClimbSpeed({...climber,feats:[clinging]}),undefined);
  assert.equal(reviewedClimbSpeed({...climber,level:3}),undefined);
 }
+
+
+// Student of Water contributes standard cover through the ordinary AC and
+// area-save cover owners. Geometry remains observer-relative and nonstacking.
+import {getEffectiveAC,getAreaCoverBonus} from '../src/lib/rules/combat/statistics';
+import {studentWaterCover,submergedWaterFootprint} from '../src/lib/rules/combat/waterMovement';
+const studentFeat=classifyImportedFeat('Student of Water','Class',2);
+assert.equal(studentFeat.publishedFeatSourceId,'feats:WHplmUTHN8L6q1b2');
+const student={...actor,id:'student',side:'pc' as const,className:'Monk',level:2,x:1,y:0,monsterSaveRoot:undefined,feats:[studentFeat],conditions:[]};
+const landFoe={...actor,id:'shore',x:1,y:1};
+const waterFoe={...actor,id:'water-foe',x:2,y:0};
+const shallow=new Map(tileMap);shallow.set('1,0',{x:1,y:0,terrain:'water',shallowWater:true});
+assert.equal(submergedWaterFootprint(student,tileMap),true);
+assert.equal(submergedWaterFootprint(student,shallow),false);
+assert.equal(studentWaterCover(student,landFoe,tileMap),2);
+assert.equal(studentWaterCover(student,waterFoe,tileMap),0);
+assert.equal(studentWaterCover(student,landFoe,shallow),0);
+assert.equal(studentWaterCover({...student,feats:[]},landFoe,tileMap),0);
+assert.equal(studentWaterCover({...student,className:'Fighter'},landFoe,tileMap),0);
+assert.equal(studentWaterCover({...student,level:1},landFoe,tileMap),0);
+assert.equal(studentWaterCover({...student,conditions:[{name:'Flying'}]},landFoe,tileMap),0);
+assert.equal(studentWaterCover({...student,size:'Large'},landFoe,tileMap),0);
+assert.equal(studentWaterCover(student,{...waterFoe,conditions:[{name:'Flying'}]},tileMap),2);
+assert.equal(getEffectiveAC(student,landFoe,[student,landFoe],tileMap,{ranged:true}).coverBonus,2);
+assert.equal(getEffectiveAC(student,waterFoe,[student,waterFoe],tileMap,{ranged:true}).coverBonus,0);
+assert.equal(getEffectiveAC({...student,conditions:[{name:'Taking Cover'}]},landFoe,[student,landFoe],tileMap,{ranged:true}).coverBonus,4);
+assert.equal(getAreaCoverBonus(student,1,1,tileMap),2);
+assert.equal(getAreaCoverBonus(student,2,0,tileMap),0);
+assert.equal(getAreaCoverBonus(student,1,1,shallow),0);
