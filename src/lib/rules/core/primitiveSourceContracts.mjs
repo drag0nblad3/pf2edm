@@ -12,6 +12,7 @@ const duration=v=>v===null||exact(v,['value','unit'])&&pos(v.value)&&unit(v.unit
 const declaration=(kind,data,requires)=>({declaration:kind,data,requires});
 const incrementFormula=v=>typeof v==='string'&&/^(?:[1-9][0-9]{0,2}d(?:4|6|8|10|12|20)(?:\+[0-9]{1,4})?|[1-9][0-9]{0,3})$/.test(v);
 export const sourceContracts={
+ 'movement.base-speed':i=>exact(i,['recipient','mode','feet','duration'])&&i.recipient==='origin'&&i.mode==='fly'&&pos(i.feet)&&i.feet>=5&&i.feet<=120&&i.feet%5===0&&exact(i.duration,['boundary','owner','turn'])&&i.duration.boundary==='end'&&i.duration.owner==='origin'&&i.duration.turn==='next'?{scope:'action',operation:'modifier.timed',data:{recipient:'origin',selectors:['base-fly-speed'],value:i.feet,type:'untyped',nextOriginEnd:true,effectTrait:null},requires:['movement-speed-floor','duration-policy','owning-application']}:issue('Expected bounded origin fly Speed and finite next-turn clock'),
  'attack.environmental-strike':i=>{
   if(!exact(i,['recipient','strikeId','bonus','formula','damageType'],['deadlyDie'])||i.recipient!=='recipient'||!text(i.strikeId)||!Number.isSafeInteger(i.bonus)||typeof i.formula!=='string'||!/^([1-9][0-9]?)d(4|6|8|10|12|20)(\+[0-9]{1,4})?$/.test(i.formula)||!['bludgeoning','piercing','slashing'].includes(i.damageType)||i.deadlyDie!==undefined&&![4,6,8,10,12].includes(i.deadlyDie))return issue('Expected reviewed fixed environmental Strike');
   return {scope:'target',operation:'attack.environmental-strike',data:i,requires:['environmental-action-owner','strike-profile-authority','response-window-authority'],output:{kind:'degree',values:['criticalFailure','failure','success','criticalSuccess'],aliases:[]}};
@@ -30,10 +31,10 @@ export const sourceContracts={
   const d=i.damage,clock=i.duration;
   const next=exact(clock,['boundary','owner','turn'])&&['start','end'].includes(clock.boundary)&&['origin','recipient'].includes(clock.owner)&&clock.turn==='next'&&(i.anchor==='target-space'||clock.owner==='origin');
   const rounds=exact(clock,['value','unit'])&&clock.unit==='round'&&pos(clock.value)&&clock.value<=600;
-  if(!exact(i,['anchor','difficult','duration'],['damage'])||!['target-space','cast-area'].includes(i.anchor)||typeof i.difficult!=='boolean'||!i.difficult&&!d||!(next||rounds)||
-    d!==undefined&&(!exact(d,['formula','type','trigger'],['save'])||!incrementFormula(d.formula)||!['acid','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void'].includes(d.type)||!['enter-square','enter-area','start-turn','end-turn'].includes(d.trigger)||
+  if(!exact(i,['anchor','difficult','duration'],['damage'])||!['target-space','target-and-adjacent','cast-area'].includes(i.anchor)||typeof i.difficult!=='boolean'||!i.difficult&&!d||!(next||rounds)||
+    d!==undefined&&(!exact(d,['formula','type','trigger'],['save'])||!incrementFormula(d.formula)||!['acid','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void'].includes(d.type)||!['enter-square','enter-area','start-turn','end-turn','enter-area-or-start-turn'].includes(d.trigger)||
     d.save!==undefined&&(!exact(d.save,['statistic','basic'])||!['fortitude','reflex','will'].includes(d.save.statistic)||d.save.basic!==true)))return issue('Expected bounded ground terrain, explicit trigger and finite turn duration');
-  return {scope:i.anchor==='target-space'?'target':'action',operation:'terrain.zone',data:i,requires:['owning-application','authoritative-area-cells','duration-policy','terrain-contact-authority',...(d?.save?['original-save-dc']:[])]};
+  return {scope:i.anchor==='cast-area'?'action':'target',operation:'terrain.zone',data:i,requires:['owning-application','authoritative-area-cells','duration-policy','terrain-contact-authority',...(d?.save?['original-save-dc']:[])]};
  },
  'effect.recurring-healing':i=>{
   const rounds=i.duration?.value;

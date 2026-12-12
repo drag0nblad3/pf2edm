@@ -26,7 +26,10 @@ import { hasReviewedWispImmunity } from '../integration/wispSpellImmunity';
 /** Exact pinned Monster Core actor KgJq51AeYrENo3Db has land Speed 0
  * and fly Speed 50. Only acquired, source-verified actors receive it. */
 export function reviewedFlySpeed(actor:Combatant):number|undefined{
-  return hasReviewedWispImmunity(actor)?50:constructFlySpeed(actor);
+  const base=hasReviewedWispImmunity(actor)?50:constructFlySpeed(actor);
+  const granted=liveCompiledModifiers(actor,'base-fly-speed').filter(m=>m.applicable!==false&&m.value>0).map(m=>m.value);
+  const best=Math.max(base??0,...granted);
+  return best>0?best:undefined;
 }
 /** Binary airborne movement: terrain reference follows the map, without an altitude field.
  * The reviewed fly-only source ignores ground hazards and terrain penalties. */

@@ -4587,6 +4587,481 @@
       "sourceFingerprint": "53217dd0479ac4ae14dd8a943c6dedfc54ed4c991c243c321290378414b069ea",
       "target": "area",
       "areaUndeadOnly": true
+    },
+    {
+      "sourceId": "spells:zK0e9d9DSnxC4eAD",
+      "sourceFingerprint": "aba9975454eb77817d74a362297b7b1e68af79624b6bb36524318d7dc9b80127",
+      "target": "enemy",
+      "legacy": true,
+      "creatureOnly": true,
+      "saveBranches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "Object targeting and damage are not implemented by the creature-target program."
+      ]
+    },
+    {
+      "sourceId": "spells:gC3oEJ4WByq1LRO8",
+      "sourceFingerprint": "6330bb13731848fdad159f9ca8f07b809aa2eb8a9290d3f1501f35023c15bc2d",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:j91X7x0XSomq8d60",
+              "name": "Prone",
+              "value": null
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:D5mg6Tc7Jzrj6ro7",
+              "name": "Encumbered",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:j91X7x0XSomq8d60",
+              "name": "Prone",
+              "value": null
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:D5mg6Tc7Jzrj6ro7",
+              "name": "Encumbered",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:D5mg6Tc7Jzrj6ro7",
+              "name": "Encumbered",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "targetHeightening": {
+        "rank": 4,
+        "max": 5
+      },
+      "manualFollowups": [
+        "If the effect causes a fall, resolve Arrest a Fall at the spell DC on failure; on critical failure no Arrest a Fall is allowed and falling damage is doubled. These fall-specific effects are not automated."
+      ]
+    },
+    {
+      "sourceId": "spells:DCQHaLrYXMI37dvW",
+      "sourceFingerprint": "a73a3ed91391278506593c4f4e6167ad40c03013598f002b12027c965c923d75",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:6uEgoh53GbXuHpTF",
+              "name": "Paralyzed",
+              "value": null,
+              "duration": {
+                "value": 4,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:6uEgoh53GbXuHpTF",
+              "name": "Paralyzed",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:dfCMdR4wnpbYNTix",
+              "name": "Stunned",
+              "value": 1
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "targetHeightening": {
+        "rank": 7,
+        "max": 10
+      },
+      "manualFollowups": [
+        "On a critical failure, at the end of each of the target's turns it can attempt a Will save against the original spell DC: success reduces remaining duration by 1 round; critical success ends the effect. These repeat saves are not automated."
+      ]
+    },
+    {
+      "sourceId": "spells:JHntYF0SbaWKq7wR",
+      "sourceFingerprint": "c022255be463407e80bdf59224dd003aeb5871d9cd8ac618e1981fcd6fb5b374",
+      "target": "enemy",
+      "legacy": true,
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:AJh5ex99aV6VTggg",
+              "name": "Off-Guard",
+              "value": null,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:AJh5ex99aV6VTggg",
+              "name": "Off-Guard",
+              "value": null,
+              "duration": {
+                "value": 3,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:AJh5ex99aV6VTggg",
+              "name": "Off-Guard",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "targetHeightening": {
+        "rank": 7,
+        "max": 5
+      },
+      "manualFollowups": [
+        "While affected, apply the -2 status penalty to purely auditory Perception checks and DC 5 flat checks for the target's auditory abilities/verbal casting and incoming auditory effects manually."
+      ]
+    },
+    {
+      "sourceId": "spells:pRKaEXnjGJXbPHPC",
+      "sourceFingerprint": "77e98155970d0bd8aa24cd94be37a6165cbee70628215c4b83f5d65b214860f7",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2
+        }
+      },
+      "manualFollowups": [
+        "On a hit the caster can choose to push the target up to 5 feet, or 10 feet on a critical hit. Optional displacement is not yet automated."
+      ]
+    },
+    {
+      "sourceId": "spells:DU5daB09xwfE1y38",
+      "sourceFingerprint": "1f6fdf7476431601e1a78277c639f486543e0bb2895ddb47512b9fbc4637b2b4",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TBSHQspnbcqxsmjL",
+              "name": "Frightened",
+              "value": 3
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TBSHQspnbcqxsmjL",
+              "name": "Frightened",
+              "value": 2
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TBSHQspnbcqxsmjL",
+              "name": "Frightened",
+              "value": 1
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "The extra mental damage when a creature frightened by this spell is hit by a Strike (equal to cast rank) is not automated. On failure or critical failure, wake sleeping targets and apply Paralyzed for 1 round manually."
+      ]
+    },
+    {
+      "sourceId": "spells:sUr5KCpeE6AXfvPp",
+      "sourceFingerprint": "6818bcb6e3fcb67a9674fc87feb0d24e705e8f9d63e92cfc7f263777c720e6c7",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "melee"
+        }
+      },
+      "manualFollowups": [
+        "Choose whether to detonate before the attack roll; the published choice is after a critical hit. The psychic amp is not covered by the ordinary cantrip program."
+      ],
+      "variants": [
+        {
+          "key": "no-push",
+          "label": "No push on critical hit",
+          "rangeMode": "melee",
+          "overlay": null,
+          "damageBranches": {
+            "criticalFailure": null,
+            "failure": null,
+            "success": {
+              "packets": [
+                "ky50hzqhwvdu8luq"
+              ],
+              "multiplier": 1
+            },
+            "criticalSuccess": {
+              "packets": [
+                "ky50hzqhwvdu8luq"
+              ],
+              "multiplier": 2
+            }
+          }
+        },
+        {
+          "key": "push",
+          "label": "Push 10 feet on critical hit",
+          "rangeMode": "melee",
+          "overlay": null,
+          "groupedOptionalMovement": true,
+          "damageBranches": {
+            "criticalFailure": null,
+            "failure": null,
+            "success": {
+              "packets": [
+                "ky50hzqhwvdu8luq"
+              ],
+              "multiplier": 1
+            },
+            "criticalSuccess": {
+              "packets": [
+                "ky50hzqhwvdu8luq"
+              ],
+              "multiplier": 2,
+              "after": [
+                {
+                  "primitive": "movement.forced",
+                  "input": {
+                    "recipient": "recipient",
+                    "direction": "away",
+                    "feet": 10
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "sourceId": "spells:0qDJm5z3QVtkb3aD",
+      "sourceFingerprint": "03d03283f2b9f123b7694accc20f1e83a6266747eec68b3349ce3d5b195eb5d9",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "7xiXgQPtWQYXZmq7"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": {
+          "packets": [
+            "7xiXgQPtWQYXZmq7"
+          ],
+          "multiplier": 2
+        }
+      },
+      "linkedBaseSpeed": true,
+      "dependencies": [
+        {
+          "id": "spell-effects:ogI0byzw4v5a13eW",
+          "fingerprint": "2e407123b58d4812a8274fd1b69df4376c8527762a25260d40254f96cc3cc8f0"
+        }
+      ]
+    },
+    {
+      "sourceId": "spells:NWIDE4XKtL3Nb4pO",
+      "sourceFingerprint": "2f49ba6d7110a93d83d081b417a2c413cb98464e15794438e91fa244b30102f6",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "MqujRKf1o6UgvAiT"
+          ],
+          "multiplier": 1,
+          "adjacentTerrain": {
+            "type": "acid",
+            "die": 4
+          }
+        },
+        "criticalSuccess": {
+          "packets": [
+            "MqujRKf1o6UgvAiT"
+          ],
+          "multiplier": 2,
+          "adjacentTerrain": {
+            "type": "acid",
+            "die": 4
+          }
+        }
+      }
+    },
+    {
+      "sourceId": "spells:Y89dDWlECxG2vIeH",
+      "sourceFingerprint": "6e58a13a4401400e6ad609aa12760c66f4118d7b38e0ea6a002cbef7bbdca6b7",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "melee"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "jOmBhyBa0Xkq1onc"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": {
+          "packets": [
+            "jOmBhyBa0Xkq1onc"
+          ],
+          "multiplier": 2
+        }
+      },
+      "manualFollowups": [
+        "The subsequent force damage when the target Casts a Spell, its critical doubling, and expiration on a turn without casting are not automated."
+      ]
     }
   ]
 }
