@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {S6_FOGFEN_AMBUSH_ENCOUNTER} from '../src/data/campaigns/starstone/sessionSixEncounters';
 import {RAW_WAREHOUSE_BREACH_ENCOUNTER} from '../src/data/campaigns/starstone/sessionThreeEncounterPart02';
 import type {Combatant,CombatEncounterData,ConditionInstance} from '../src/types/pf2e';
 import {bindPublishedMonsterSave,routePublishedMonsterSave} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
@@ -26,6 +27,7 @@ const fixtures=[
  ["pathfinder-monster-core:nFhAJSpbJz1w71EU",4,4,36],
  ["pathfinder-monster-core-2:cneF8jYlvluvLkZM",6,6,36],
  ["pathfinder-monster-core:Rr1u6WvZEdPw1s6v",6,6,24],
+ ["pathfinder-monster-core-2:V96EY8vLy7alnun9",6,6,36],
 ] as const;
 for(const [root,first,second,max] of fixtures){
  const b=publishedAffliction(root)!;
@@ -51,6 +53,19 @@ for(const [root,first,second,max] of fixtures){
   assert.ok(third.conditions.some(c=>c.name===(root.includes('A4Vg')?'Clumsy':'Stupefied')&&c.value===2));
   assert.ok(!third.conditions.some(c=>c.name===(root.includes('A4Vg')?'Clumsy':'Stupefied')&&c.value===1&&c.afflictionGrant));
  }
+ if(root.includes('V96EY8')){
+  assert.equal(b.dc,21);
+  assert.ok(initial.conditions.some(c=>c.name==='Stupefied'&&c.value===1));
+  assert.ok(!initial.conditions.some(c=>c.name==='Confused'));
+  assert.ok(next.conditions.some(c=>c.name==='Confused'&&c.afflictionGrant));
+  const third=advancePersistentAfflictions(next.conditions,'victim',12,()=> 'failure',s=>s,'poison',port);
+  assert.deepEqual(hits,[6,6,12]);
+  assert.ok(third.conditions.some(c=>c.name==='Confused'&&c.afflictionGrant));
+  assert.ok(third.conditions.some(c=>c.name==='Stupefied'&&c.value===1));
+  const recovered=advancePersistentAfflictions(next.conditions,'victim',12,()=> 'success',s=>s,'poison',port);
+  assert.ok(!recovered.conditions.some(c=>c.name==='Confused'));
+  assert.ok(recovered.conditions.some(c=>c.name==='Stupefied'&&c.value===1));
+ }
  if(root.includes('NRBg')){
   assert.ok(next.conditions.some(c=>c.name==='Off-Guard'&&c.afflictionGrant));
   const third=advancePersistentAfflictions(next.conditions,'victim',12,()=> 'failure',s=>s,'poison',port);
@@ -73,7 +88,9 @@ for(const [root,first,second,max] of fixtures){
  assert.equal(dead.settled,1);
  assert.equal(dead.dead,true);
  // Real published encounter Strike, including reach-zero tiny creatures.
- const placed=instantiateCreature({compendiumId:root,id:'venom-'+root.split(':')[1],spawnX:1,spawnY:1});
+ const campaignMandragora=root.includes('V96EY8')?S6_FOGFEN_AMBUSH_ENCOUNTER.enemies.find(e=>e.id==='s6-marsh-mandragora-1'):undefined;
+ if(root.includes('V96EY8'))assert.ok(campaignMandragora);
+ const placed=campaignMandragora?{...campaignMandragora,spawnX:1,spawnY:1}:instantiateCreature({compendiumId:root,id:'venom-'+root.split(':')[1],spawnX:1,spawnY:1});
  const encounter={id:'venom-native',title:'Venom',gridWidth:8,gridHeight:8,ambientLight:'bright',enemies:[placed],terrainTiles:[],pcSpawns:[],subtitle:'Test',description:'Venom fixture',severity:'Low',xpReward:10} satisfies CombatEncounterData;
  const attacker=initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!;
  const weapon=attacker.weapons.find(w=>'strikeId' in b.source&&w.id===b.source.strikeId)!;
