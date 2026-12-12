@@ -214,3 +214,6 @@ const tigerDefinition=classStanceDefinitions.find(d=>d.source.name==='Tiger Stan
 const pointBlankDefinition=combatRegistry.action(POINT_BLANK_STANCE)!;
 assert.throws(()=>applyStanceEnterChange(engineMonk,{id:'bad-stance',entityId:engineMonk.id,type:STANCE_ENTER_EFFECT,
  source:pointBlankDefinition.source,data:{stanceId:tigerDefinition.id}}));
+
+import {runEarlyClassFeatGrantCases} from './early-class-feat-grants.cases';
+runEarlyClassFeatGrantCases({base,magusC,weapon,target,engineEncounter,engineGeometry});

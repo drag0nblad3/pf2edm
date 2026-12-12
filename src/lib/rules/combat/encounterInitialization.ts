@@ -1,3 +1,5 @@
+import { encounterFlagEffects } from './encounterFlagEffects';
+import {nativeEidolonEvolutionStats} from '../../pf2eCompanions';
 import {encounterScoutFacts,applyRepeatSpellPartyBuffs,applyEncounterOracularWarning} from './encounterExplorationSetup';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {grantCombatTemporaryHp} from '../integration/combatTemporaryHp';
@@ -85,18 +87,7 @@ export function initializeEncounterWithExploration(
   const initiativeObservations: NativeInitiativeObservation[] = [];
   const initiativeSettlements: EncounterInitResult['initiativeSettlements'] = [];
 
-  const bonusInit = encounter.flagEffects?.some(
-    (f) => f.effectType === 'pc_bonus_initiative' && flagSet.has(f.flag)
-  );
-  const startBlessed = encounter.flagEffects?.some(
-    (f) => f.effectType === 'pc_start_blessed' && flagSet.has(f.flag)
-  );
-  const enemiesOffGuard = encounter.flagEffects?.some(
-    (f) => f.effectType === 'enemies_off_guard_round1' && flagSet.has(f.flag)
-  );
-  const removeConstructRes = encounter.flagEffects?.some(
-    (f) => f.effectType === 'remove_construct_resistance' && flagSet.has(f.flag)
-  );
+  const { bonusInit, startBlessed, enemiesOffGuard, removeConstructRes } = encounterFlagEffects(encounter, flagSet);
 
   const {mobileParty,dedicationScouts,hasPartyScout,improvedScoutIds,avoidNoticeExpert}=encounterScoutFacts(party,explorationLogs);
 
@@ -422,6 +413,7 @@ export function initializeEncounterWithExploration(
       for (const comp of pc.companions) {
         const pos = findOpenTileNear(spawn.x, spawn.y, encounter, tileMap, combatants, Math.max(encounter.gridWidth,encounter.gridHeight), comp.size);
         const isEidolon = comp.kind === 'eidolon';
+        const evolution=nativeEidolonEvolutionStats(pc,comp);
         const familiarStats=comp.kind==='familiar'?familiarOwnerStatistics(comp,pc):undefined;
         const sharedSaveProof=wornSaveAcquisitions.get(`comb-comp-${comp.id}`);
         const sharedResilient=sharedSaveProof?.resilient??0;
@@ -431,7 +423,7 @@ export function initializeEncounterWithExploration(
           name: comp.name,
           side: 'pc',
           level: pc.level,
-          vision: comp.vision,
+          vision: evolution.vision,
           size: comp.size,
           x: pos.x,
           y: pos.y,
@@ -441,7 +433,7 @@ export function initializeEncounterWithExploration(
           tempHp: 0,
           // Familiar defenses and skills derive from the owner.
           ac: familiarStats?.ac ?? (eidolonArmor.get(`comb-comp-${comp.id}`)?.ac??comp.ac),
-          speedFt: comp.speedFt,
+          speedFt: evolution.speedFt,
           perception: familiarStats?.perception ?? comp.perception+(sharedSkills?.included.perception??0),
           wornSkillState:sharedSkills,
           eidolonWeaponLink:eidolonWeaponLinks.get(`comb-comp-${comp.id}`),

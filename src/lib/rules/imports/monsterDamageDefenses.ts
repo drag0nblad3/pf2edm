@@ -1,3 +1,4 @@
+import {projectDamageImmunities} from '../effects/damageImmunitySuppression';
 import {compiledDamageDefenses} from '../effects/compiledDamageDefenses';
 import type {Combatant,DamagePacket} from '../../../types/pf2e';
 import {mitigateSourceDamage,type DamageDefenses,type DamageComponent,type ValuedDefense,type ResistanceIgnore} from '../resolution/damage';
@@ -78,7 +79,7 @@ export function resolveReviewedMonsterDamage(target:Target,packets:readonly Dama
   const id=defenseId(kind,i);labels.set(id,d.type);
   return {id,value:d.value,require:[materialTokens.has(d.type)?sourceTag(d.type):selector(d.type)]};
  });
- const immuneTypes=[...new Set([...(target.immunities??[]).map(canonical).filter(t=>supportedSelector(t)),...(target.hasPrecisionImmunity?['precision']:[]),...(target.voidHealing?['void']:[])])];
+ const immuneTypes=projectDamageImmunities([...new Set([...(target.immunities??[]).map(canonical).filter(t=>supportedSelector(t)),...(target.hasPrecisionImmunity?['precision']:[]),...(target.voidHealing?['void']:[])])],target.conditions);
  const immunities=immuneTypes.map((t,i)=>{const id=defenseId('immune',i);labels.set(id,t);return {id,require:[materialTokens.has(t)?sourceTag(t):selector(t)]};});
  const psychic=temporaryPsychicDefenses(target.conditions,target);
  const timed=compiledDamageDefenses(target.compiledEffects,target.id);
