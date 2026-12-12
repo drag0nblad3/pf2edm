@@ -2,6 +2,7 @@ import type {Combatant,ConsumableItem} from '../../../types/pf2e';
 import type {CasterLike,CastOption} from './castOptions';
 import {lookupEquipment} from '../../equipmentCompendium';
 import {lookupCompendiumSpell,normalizeRulesName} from '../../pf2eRulesCompendium';
+import {isDniCompendiumSpell} from '../../compendium/contentDni';
 import {resolveSpellEntry} from '../../pf2eCompendium';
 import {availableHands} from '../../playerEquipmentRules';
 
@@ -11,7 +12,7 @@ export type ScrollHands=Partial<Pick<Combatant,'consumables'|'carriedItems'|'hel
 export function scrollAcquisition(name:string,rank:number){
  const id=scrollRankIds[rank],equipment=id&&lookupEquipment(id),spell=lookupCompendiumSpell(name);
  if(!equipment||equipment.category!=='scroll'||equipment.l!==2*rank-1||!spell?.sourceId||
-    normalizeRulesName(spell.n)!==normalizeRulesName(name)||spell.r<1||rank<spell.r||spell.fo||spell.t.includes('cantrip')||/\blocus\b/i.test(spell.d))return undefined;
+    isDniCompendiumSpell(spell)||normalizeRulesName(spell.n)!==normalizeRulesName(name)||spell.r<1||rank<spell.r||spell.fo||spell.t.includes('cantrip')||/\blocus\b/i.test(spell.d))return undefined;
  return {equipmentSourceId:id,scrollSpell:{sourceId:spell.sourceId,name:spell.n,rank}};
 }
 /** Authored catalog entries have an explicit spell and rank. Remove obsolete

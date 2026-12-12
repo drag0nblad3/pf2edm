@@ -1,3 +1,4 @@
+import {classFeatSpellAttackDefense,classFeatOpposedAttackDegree} from '../combat/classFeatPassives';
 import {sereneOffensiveSpellDCModifiers} from './sereneMutagenRules';
 import {timedConsumableDexAttackModifiers} from './timedConsumableEffects';
 import {innovationArmorSpellDefense} from './inventorArmorInnovation';
@@ -15,12 +16,12 @@ import {oracleCurseSaveModifiers} from '../../oracleClass';
 import type {AttributeKey,Combatant,DegreeOfSuccess,SaveKey,SpellEntry} from '../../../types/pf2e';
 import {outcomeInflictsPersistentPoison} from './timedConsumableEffects';
 import {movementSaveContext} from './deadweightMutagenRules';
-import {resolveRolledEffectSave} from '../../combatEngine';
+import {resolveRolledEffectSave,getEffectiveAC} from '../../combatEngine';
 import {overextendingFeintPenalty} from './feintAttackEffects';
 import {guidanceBonus,barbarianEffectSaveBonus} from '../../playerRules';
 import {monsterHunterCandidates} from './monsterHunter';
 import {liveCompiledModifiers} from './liveCompiledEffects';
-import {combatConditionCandidates,combatStatusCandidates} from './combatConditionModifiers';
+import {combatConditionCandidates,combatStatusCandidates,targetScopedRollModifiers} from './combatConditionModifiers';
 import {combatConditionOptions} from './combatConditionProjection';
 import {canonicalDamageType} from '../../damagePackets';
 import {nominalDamageMean} from '../resolution/damageFormula';
@@ -161,16 +162,21 @@ export function resolveSpellAttackModifier(caster:Combatant,base:number,context:
    'Sure Strike ignores circumstance penalties'),...(context.modifierAdjustments??[])]);
  return {base,total:base+result.total,mapPenalty,trace:result.trace,adjustmentTrace:result.adjustmentTrace};
 }
+/** Feed the target's contextual typed defensive modifier into the existing AC stack. */
+export function spellAttackAC(target:Combatant,origin:Combatant,state:Combatant[],tiles:Parameters<typeof getEffectiveAC>[3],spell:SpellRankSource,effectClock?:CompiledEffectClockContext,ranged=true,extra:readonly NumericModifier[]=[]){
+ return getEffectiveAC(target,origin,state,tiles,{ranged,spell:true,effectClock,extraModifiers:[...classFeatSpellAttackDefense(target,spell.traits),...extra]});
+}
 export function resolveSpellAttackRoll(caster:Combatant,target:Pick<Combatant,'level'>&Partial<Combatant>,spell:SpellRankSource,base:number,natural:number,ac:number,context:SpellAttackContext){
  const projected=projectSpellEphemeral(context.ephemeral,caster.id,target.id,'attack','attack');
  const compiled=projectSpellBeforeRoll(context.beforeRoll,caster.id,target.id,spell,'attack','attack');
  const penalty=target.id&&target.conditions&&target.feats?overextendingFeintPenalty(caster,target as Combatant):0;
- const result=resolveSpellAttackModifier(caster,base,{...context,extra:[...compiled,...projected.modifiers,...(context.extra??[]),{source:'Overextending Feint',type:'circumstance',value:penalty},...monsterHunterCandidates(caster,'Monster Hunter',target.id)]});
+ const result=resolveSpellAttackModifier(caster,base,{...context,extra:[...compiled,...projected.modifiers,...(context.extra??[]),{source:'Overextending Feint',type:'circumstance',value:penalty},...monsterHunterCandidates(caster,'Monster Hunter',target.id),...targetScopedRollModifiers(caster,'attack',target.id)]});
  const rollTotal=natural+result.total;
  const rawDegree=evaluateCheckDegree(natural,rollTotal,ac);
  const scoped=applyDegreeAdjustments(rawDegree,context.degreeAdjustments);
- const adjusted=applySpellIncapacitation(spell,caster.level,target.level,'attack',scoped.degree);
- return {...result,natural,rollTotal,dc:ac,rawDegree,preIncapacitationDegree:scoped.degree,...adjusted,scopedDegreeAdjustmentTrace:scoped.adjustmentTrace,ephemeralModifierIds:projected.appliedIds};
+ const defended=classFeatOpposedAttackDegree(target,scoped.degree,spell.traits);
+ const adjusted=applySpellIncapacitation(spell,caster.level,target.level,'attack',defended);
+ return {...result,natural,rollTotal,dc:ac,rawDegree,preIncapacitationDegree:defended,...adjusted,scopedDegreeAdjustmentTrace:scoped.adjustmentTrace,ephemeralModifierIds:projected.appliedIds};
 }
 
 /** Roll ownership stays with the action transaction. These entry points select

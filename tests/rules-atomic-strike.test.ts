@@ -1,7 +1,10 @@
 // Ordered regression suite. Keep this entry point for existing workflows.
 import './rules-atomic-strike.core-reactions-checkpoints.cases';
 import './rules-atomic-strike.outcome-and-paired-actions.cases';
+import './rules-atomic-strike.dual-thrower.cases';
+import './rules-atomic-strike.scouts-charge.cases';
 import './rules-atomic-strike.sequential-and-equipment-actions.cases';
+import './rules-atomic-strike.carried-gear.cases';
 import './rules-atomic-strike.spell-transactions.cases';
 import './rules-atomic-strike.primitive-spell-transactions.cases';
 import './rules-basic-modifier-spells.cases';
@@ -10,6 +13,7 @@ import './rules-item-spell-activation.cases';
 import './rules-atomic-strike.save-batches-and-resources.cases';
 import './rules-atomic-strike.published-spells-and-effect-lifecycle.cases';
 import './rules-atomic-strike.monster-and-press-actions.cases';
+import './rules-atomic-strike.wrestler-and-staggering-fire.cases';
 import './rules-atomic-strike.fighter-strikes.cases';
 import './rules-atomic-strike.fighter-activities.cases';
 import './rules-atomic-strike.ranger-and-sustain.cases';
@@ -35,6 +39,8 @@ import './rules-atomic-strike.party-equipment.cases';
 import './rules-atomic-strike.player-ammunition.cases';
 import './rules-atomic-strike.ability-greenlight.cases';
 import './rules-atomic-strike.enemy-greenlight.cases';
+import './rules-atomic-strike.hidden-attacker.cases';
+import './rules-atomic-strike.heightened-monster-cantrips.cases';
 import './rules-atomic-strike.creature-default-on.cases';
 
 import './rules-native-healing-consumables.cases';
@@ -94,3 +100,5 @@ import './rules-atomic-strike.touch-immunity-persistent.cases';
 import './rules-atomic-strike.tempest-touch.cases';
 import './rules-atomic-strike.commoner-mob.cases';
 import './rules-atomic-strike.kobold-scamper.cases';
+
+import './rules-atomic-strike.inevitable-return.cases';

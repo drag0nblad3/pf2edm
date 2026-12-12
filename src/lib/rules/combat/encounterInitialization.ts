@@ -1,3 +1,5 @@
+import { encounterFlagEffects } from './encounterFlagEffects';
+import {nativeEidolonEvolutionStats} from '../../pf2eCompanions';
 import {encounterScoutFacts,applyRepeatSpellPartyBuffs,applyEncounterOracularWarning} from './encounterExplorationSetup';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {grantCombatTemporaryHp} from '../integration/combatTemporaryHp';
@@ -49,13 +51,8 @@ import { findOpenTileNear } from './areaGeometry';
 import { advancedAlchemyConsumables } from '../../alchemistClass';
 import { buildChronicleBoonCondition } from '../../../data/campaigns/starstone/chronicleBoon';
 
-export interface EncounterInitResult {
-  combatants: Combatant[];
-  initiativeObservations: NativeInitiativeObservation[];
-  initiativeSettlements: Array<{characterId:string;combatantId:string;selection:InitiativeSelection}>;
-  explorationLogs: Array<{ actorName: string; summary: string; detail: string }>;
-  extraLightSources: MapLightSource[];
-}
+import type {EncounterInitResult} from './encounterInitResult';
+export type {EncounterInitResult} from './encounterInitResult';
 
 export { attackProfRankFor, hasCritSpecializationFor } from './encounterPartyFacts';
 
@@ -85,18 +82,7 @@ export function initializeEncounterWithExploration(
   const initiativeObservations: NativeInitiativeObservation[] = [];
   const initiativeSettlements: EncounterInitResult['initiativeSettlements'] = [];
 
-  const bonusInit = encounter.flagEffects?.some(
-    (f) => f.effectType === 'pc_bonus_initiative' && flagSet.has(f.flag)
-  );
-  const startBlessed = encounter.flagEffects?.some(
-    (f) => f.effectType === 'pc_start_blessed' && flagSet.has(f.flag)
-  );
-  const enemiesOffGuard = encounter.flagEffects?.some(
-    (f) => f.effectType === 'enemies_off_guard_round1' && flagSet.has(f.flag)
-  );
-  const removeConstructRes = encounter.flagEffects?.some(
-    (f) => f.effectType === 'remove_construct_resistance' && flagSet.has(f.flag)
-  );
+  const { bonusInit, startBlessed, enemiesOffGuard, removeConstructRes } = encounterFlagEffects(encounter, flagSet);
 
   const {mobileParty,dedicationScouts,hasPartyScout,improvedScoutIds,avoidNoticeExpert}=encounterScoutFacts(party,explorationLogs);
 
@@ -166,8 +152,7 @@ export function initializeEncounterWithExploration(
       });
     } else if (activity === 'Follow the Expert') {
       if (avoidNoticeExpert && avoidNoticeExpert.id !== pc.id) {
-        // Follow the Expert (RAW): the leader must be at least expert. An untrained follower adds their level,
-        // and the follower gets a circumstance bonus of +2 (expert), +3 (master) or +4 (legendary).
+        // Follow the Expert: untrained adds level; expert/master/legendary leader grants +2/+3/+4 circumstance.
         const expertRank = avoidNoticeExpert.skills?.stealth?.profRank ?? 4;
         const followCirc = expertRank >= 8 ? 4 : expertRank >= 6 ? 3 : 2;
         const ownStealth = pc.skills?.stealth;
@@ -200,7 +185,7 @@ export function initializeEncounterWithExploration(
       rolledInitTotal = initiative(initBaseMod,initCircBonus);
     }
 
-    // Defend: start with Shield Raised (or Taking Cover if adjacent to cover without shield)
+    // Defend: Shield Raised or Taking Cover.
     if (activity === 'Defend') {
       if (pc.shield&&availableEncounterShield(pc)) {
         conditions.push({ name: 'Shield Raised', durationRounds: 1, expiresAt: 'start' });
@@ -350,6 +335,7 @@ export function initializeEncounterWithExploration(
       focusPointsMax: pc.focusPointsMax,
       focusPointsCurrent: pc.focusPointsCurrent,
       focusSpells: [...pc.focusSpells],
+      ...(pc.daily?.reportedCreatureIds?.length?{priorCreatureReports:[...pc.daily.reportedCreatureIds]}:{}),
       daily: pc.daily ? { ...pc.daily } : undefined,
       ...classEquipmentFacts(pc),
       feats: [...pc.feats,...playerClassFeatures(pc.className).filter(name=>!pc.feats.some(f=>f.name.toLowerCase()===name.toLowerCase())).map(name=>classifyNativeClassFeature(pc.className,pc.level,name))],
@@ -382,7 +368,7 @@ export function initializeEncounterWithExploration(
       classDC: pc.classDC,
       conMod: pc.attributes?.con ?? 0,
       className: pc.className,
-      playerAttributes:{...pc.attributes},playerSpecials:encounterPlayerSpecials(pc),playerSubclass:pc.subclass,...armor,nativeClassLandSpeed,quickTemperAvailable,
+      playerAttributes:{...pc.attributes},playerSpecials:encounterPlayerSpecials(pc),playerSubclass:pc.subclass,...armor,nativeClassLandSpeed,...(pc.source==='builder'?{nativeArchetypeSpeedBaseline:true as const}:{}),quickTemperAvailable,
       languages: pc.languages,
       championBlessing: pc.source==='builder'&&pc.className==='Champion'&&pc.level>=3?pc.championBlessing:undefined,
       championCause: pc.hasChampionsReaction ? resolveChampionCause(pc.subclass, [...pc.specials, ...pc.feats.map(f => f.name)]) : undefined,
@@ -416,12 +402,12 @@ export function initializeEncounterWithExploration(
       actor.defeated=actor.conditions.some(c=>c.name==='Dead'||c.name==='Dying'&&(c.value??0)>=deathThreshold(actor));
     }
 
-    // Spawn companions next to their owner.
     if (pc.companions && pc.companions.length > 0) {
       const masterId = `comb-pc-${pc.id}`;
       for (const comp of pc.companions) {
         const pos = findOpenTileNear(spawn.x, spawn.y, encounter, tileMap, combatants, Math.max(encounter.gridWidth,encounter.gridHeight), comp.size);
         const isEidolon = comp.kind === 'eidolon';
+        const evolution=nativeEidolonEvolutionStats(pc,comp);
         const familiarStats=comp.kind==='familiar'?familiarOwnerStatistics(comp,pc):undefined;
         const sharedSaveProof=wornSaveAcquisitions.get(`comb-comp-${comp.id}`);
         const sharedResilient=sharedSaveProof?.resilient??0;
@@ -431,7 +417,7 @@ export function initializeEncounterWithExploration(
           name: comp.name,
           side: 'pc',
           level: pc.level,
-          vision: comp.vision,
+          vision: evolution.vision,
           size: comp.size,
           x: pos.x,
           y: pos.y,
@@ -439,12 +425,13 @@ export function initializeEncounterWithExploration(
           maxHp: isEidolon ? pc.maxHp : comp.maxHp,
           currentHp: isEidolon ? (downed?0:Math.max(1,pc.currentHp)) : companionHp(comp),
           tempHp: 0,
-          // Familiar defenses and skills derive from the owner.
           ac: familiarStats?.ac ?? (eidolonArmor.get(`comb-comp-${comp.id}`)?.ac??comp.ac),
-          speedFt: comp.speedFt,
+          speedFt: evolution.speedFt,
           perception: familiarStats?.perception ?? comp.perception+(sharedSkills?.included.perception??0),
           wornSkillState:sharedSkills,
           eidolonWeaponLink:eidolonWeaponLinks.get(`comb-comp-${comp.id}`),
+          eidolonFeatureSourceId:eidolonArmor.get(`comb-comp-${comp.id}`)?.featureSourceId,
+          dragonBreathChoice:eidolonArmor.get(`comb-comp-${comp.id}`)?.dragonBreathChoice,
           initiative: combatants[combatants.length - 1].initiative,
           saves: familiarStats?.saves ?? {fortitude:comp.saves.fortitude+sharedResilient,reflex:comp.saves.reflex+sharedResilient,will:comp.saves.will+sharedResilient},
           wornSaveState:sharedSaveProof?{resilient:sharedResilient,sourceIds:[]}:undefined,
@@ -490,7 +477,7 @@ export function initializeEncounterWithExploration(
 
   spawnEncounterEnemies(combatants, encounter, worldFlags, flagSet, tileMap, subtierTemplate, enemiesOffGuard, removeConstructRes,d20);
   combatants = restoreMonsterHunterRewards(combatants).map(reconcileMutagenWeapons);
-  combatants = applyPostSpawnExploration(combatants, mobileParty, encounter, avoidNoticeRolls, explorationLogs,random);
+  combatants = applyPostSpawnExploration(combatants, mobileParty, encounter, avoidNoticeRolls, explorationLogs,random,tileMap,[...(encounter.lightSources??[]),...extraLightSources]);
 
   combatants=applyEncounterOracularWarning(combatants,party,explorationLogs);
 

@@ -5,7 +5,7 @@ import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {athleticsTargetSizeAllowed,settleOrdinaryGrapple,heldByGrappler,tripOutcome} from '../src/lib/rules/combat/athleticsManeuvers';
 import {reconcileReachBoundConditions} from '../src/lib/rules/combat/conditionState';
 import {holdPolicy,pronePolicy} from '../src/lib/rules/integration/strikeFollowupDefinitions';
-const base={id:'grappler',name:'Grappler',side:'pc',level:5,size:'Medium',x:1,y:1,zFt:0,currentHp:30,maxHp:30,freeHands:2,conditions:[],weapons:[],skillRanks:{athletics:4},feats:[]} as unknown as Combatant;
+const base={id:'grappler',name:'Grappler',side:'pc',level:5,size:'Medium',x:1,y:1,zFt:0,currentHp:30,maxHp:30,tempHp:0,freeHands:2,conditions:[],weapons:[],skillRanks:{athletics:4},feats:[]} as unknown as Combatant;
 const target={...base,id:'target',side:'enemy' as const,size:'Large' as const,x:2};
 assert.equal(athleticsTargetSizeAllowed(base,target),true);
 assert.equal(athleticsTargetSizeAllowed(base,{size:'Huge'}),false);
@@ -47,6 +47,7 @@ const lost=reconcileReachBoundConditions(settleOrdinaryGrapple(reconciled,base.i
 assert.equal(lost[0].combatGrabHands,0);
 assert.equal(lost[0].freeHands,2);
 
+import {classFeatCrushingGrabDamage} from '../src/lib/rules/combat/classFeatPassives';
 import {ordinaryAthleticsRequest} from '../src/lib/rules/integration/ordinaryAthleticsActions';
 import {dispatchCombatAction,initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import type {CombatEncounterData} from '../src/types/pf2e';
@@ -63,6 +64,20 @@ assert.equal(native.route.route,'resolver');
 assert.equal(native.snapshot.state[0].actionsRemaining,2);
 assert.equal(native.snapshot.state[0].attacksThisTurn,1);
 assert.equal(heldByGrappler(native.snapshot.state[1],player.id)[0]?.name,'Grabbed');
+const monk={...player,className:'Monk',playerAttributes:{str:3,dex:0,con:0,int:0,wis:0,cha:0},feats:[classifyImportedFeat('Crushing Grab','Class',2)]};
+for(const crush of ['lethal','nonlethal'] as const){
+ const crushed=dispatchCombatAction(initialCombatantSnapshot([monk,enemy]),ordinaryAthleticsRequest('crush:'+crush,monk.id,enemy.id,'grapple',false,undefined,crush),0,geom,{next:()=>.45});
+ assert.equal(crushed.snapshot.state[0].actionsRemaining,2,JSON.stringify(crushed.route));
+ assert.equal(crushed.snapshot.state[0].attacksThisTurn,1);
+ assert.equal(crushed.snapshot.state[1].currentHp,enemy.currentHp-3);
+ assert.equal(heldByGrappler(crushed.snapshot.state[1],monk.id)[0]?.name,'Grabbed');
+}
+assert.equal(classFeatCrushingGrabDamage(monk,'criticalSuccess','lethal'),3);
+assert.equal(classFeatCrushingGrabDamage(monk,'failure','lethal'),0);
+assert.equal(classFeatCrushingGrabDamage(monk,'success'),0);
+assert.equal(classFeatCrushingGrabDamage({...monk,feats:[]},'success','lethal'),0);
+const rejected=dispatchCombatAction(initial,ordinaryAthleticsRequest('unowned-crush',player.id,enemy.id,'grapple',false,undefined,'lethal'),0,geom,{next:()=>.45});
+assert.equal(rejected.snapshot.state[0].actionsRemaining,3);
 const retry=dispatchCombatAction(native.snapshot,ordinaryAthleticsRequest('native-grapple-retry',player.id,enemy.id,'grapple'),native.snapshot.revision,geom,{next:()=>0});
 assert.equal(retry.snapshot.state[0].attacksThisTurn,2);
 assert.equal(heldByGrappler(retry.snapshot.state[1],player.id).length,0);
@@ -90,3 +105,31 @@ for(const [degree,skill,id] of [['success','athletics',target.id],['failure','ac
  assert.equal(feintAttackOffGuard(target,settleEscapeConditions(acrobat,grabbed,degree,{skill,creatureId:id}),true),false);
 }
 assert.equal(feintAttackOffGuard(target,settleEscapeConditions({...acrobat,feats:[contortionist]},grabbed,'success',{skill:'acrobatics',creatureId:target.id}),true),false);
+
+// Staff Acrobat's hand waiver is not a weapon trait, and Bullying Staff
+// extends only the two specified maneuvers.
+{
+ const root=classifyImportedFeat('Staff Acrobat Dedication','Archetype',2);
+ const follow=classifyImportedFeat('Bullying Staff','Archetype',4);
+ const staff:import('../src/types/pf2e').WeaponAttack={id:'staff',name:'Staff',group:'club',equipmentSourceId:'equipment:FVjTuBCIefAgloUU',weaponCategory:'simple',handsRequired:1,attackHands:1,isRanged:false,traits:[],reachFt:5,reload:0,potency:0,attackBonus:8,damageDice:1,damageDie:4,damageBonus:2,damageType:'bludgeoning',propertyRunes:[]};
+ const pc:Combatant={...player,level:4,feats:[root,follow],weapons:[staff],heldWeaponHands:{staff:2},shieldHeld:false,freeHands:0};
+ assert.equal(athleticsTargetSizeAllowed(pc,{size:'Huge'},'trip'),true);
+ assert.equal(athleticsTargetSizeAllowed(pc,{size:'Huge'},'shove'),true);
+ assert.equal(athleticsTargetSizeAllowed(pc,{size:'Huge'},'grapple'),false);
+ const master:Combatant={...pc,level:5,className:'Fighter',playerFighterWeaponGroup:'club'};
+ assert.equal(athleticsTargetSizeAllowed(master,{size:'Gargantuan'},'trip'),true);
+ assert.equal(athleticsTargetSizeAllowed(master,{size:'Gargantuan'},'shove'),true);
+ assert.equal(athleticsTargetSizeAllowed(master,{size:'Gargantuan'},'grapple'),false);
+ assert.equal(athleticsTargetSizeAllowed({...master,playerFighterWeaponGroup:'sword'},{size:'Gargantuan'},'trip'),false);
+ assert.equal(athleticsTargetSizeAllowed({...pc,attackProfRank:6},{size:'Gargantuan'},'trip'),false);
+ assert.equal(athleticsTargetSizeAllowed({...master,heldWeaponHands:{}},{size:'Gargantuan'},'trip'),false);
+ assert.equal(athleticsTargetSizeAllowed({...pc,feats:[follow]},{size:'Huge'},'trip'),false);
+ assert.equal(athleticsTargetSizeAllowed({...pc,heldWeaponHands:{}},{size:'Huge'},'trip'),false);
+ const run=dispatchCombatAction(initialCombatantSnapshot([pc,enemy]),ordinaryAthleticsRequest('staff-trip',pc.id,enemy.id,'trip'),0,geom,{next:()=>.45}).snapshot;
+ assert.equal(run.state[0].actionsRemaining,2);
+ assert.equal(run.state[0].attacksThisTurn,1);
+ assert.ok(run.state[1].conditions.some(c=>c.name==='Prone'));
+ assert.deepEqual(run.state[0].heldWeaponHands,pc.heldWeaponHands);
+ const denied=dispatchCombatAction(initialCombatantSnapshot([{...pc,feats:[]},enemy]),ordinaryAthleticsRequest('staff-trip-denied',pc.id,enemy.id,'trip'),0,geom,{next:()=>.45}).snapshot;
+ assert.equal(denied.revision,0);
+}

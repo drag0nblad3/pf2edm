@@ -1,3 +1,5 @@
+import {reconcileClassFeatSkillGrants} from './classFeatSkillGrants';
+import {projectClassSkillFloors} from './classSkillFloors';
 import {applyOwnedDedicationSkillFloors} from './ownedDedicationSkillFloors';
 import {applyArchetypeGraveGrant,isArchetypeGraveGrant} from './rules/spellcasting/archetypeGraveGrants';
 import {applyChosenArchetypeFocusGrant,isChosenArchetypeFocusGrant} from './rules/spellcasting/archetypeChosenFocus';
@@ -10,7 +12,7 @@ import featLinks from '../data/compendium/feats-source-links.json';
 import {isDniFeat} from './compendium/contentDni';
 import {reviewedActionDedication,reviewedScoutDedication,reviewedMartialArtist,reviewedSentinelDedication} from './rules/imports/archetypeGrants';
 import {reviewedRecoveryDedication,ownsMedicDedication} from './rules/imports/archetypeRecovery';
-import {actionDedicationContext,applyArchetypeWeaponAcquisition,reviewedWeaponDedication,reviewedLoreDedication,applyArchetypeLoreAcquisition,applyMartialArtistAcquisition,applySentinelAcquisition} from './archetypeAdvancement';
+import {actionDedicationContext,applyArchetypeWeaponAcquisition,reviewedWeaponDedication,reviewedLoreDedication,applyArchetypeLoreAcquisition,applyMartialArtistAcquisition,applyArchetypeArmorAcquisition,applyArchetypeFamiliarAcquisition} from './archetypeAdvancement';
 import type { CharacterSheet, ImportedFeat, ProficiencyRank } from '../types/pf2e';
 import { classAdvancementEntitlements, type ClassAdvancementEntitlements } from './characterSourceFacts';
 import { fitsRestrictedSkill, isSkillSlotFeat, skillFeatSlots } from './generalFeatSlots';
@@ -19,9 +21,10 @@ import { classifyImportedFeat } from './pf2eCompendium';
 import {applyHigherAncestryBonusAcquisition} from './higherAncestryBonusGrants';
 import {applyRankedAncestryInnateAcquisition} from './ancestryFeatMagic';
 import {projectOwnedAncestryVision} from './ancestryFeatSlots';
+import {projectAncestryNaturalUpgrade} from './ancestryHeritageRules';
 import { ownedMaximumHpDelta } from './rules/imports/ownedVitalityRuntime';
 import { advancementParameterKind, advancementParameterOptions, validateAdvancementParameter, applyAdvancementParameter } from './advancementFeatParameters';
-import { checkFeatEligibility, contextFromCharacter, featKind, canonicalFeatName } from './rulesFilter';
+import { additionalArchetypeFeat, checkFeatEligibility, contextFromCharacter, featKind, canonicalFeatName } from './rulesFilter';
 import {knownKineticElements,blastElements} from './playerRules';
 
 export type AdvancementFeatEntitlement=ClassAdvancementEntitlements['featSlots'][number]|{kind:'free-archetype';restriction?:undefined};
@@ -98,7 +101,8 @@ export function advancementFeatCandidates(
   const ownedNames=new Set(pc.feats.map(f=>canonicalFeatName(f.name)));
   const identities=new Map<string,number>();
   for(const f of pool)if(f.sourceId)identities.set(f.sourceId,(identities.get(f.sourceId)??0)+1);
-  return pool.flatMap(feat=>{
+  return pool.flatMap(raw=>{
+    const feat=slot.kind==='free-archetype'||pc.className!=='Gunslinger'?additionalArchetypeFeat(raw):raw;
     const offered=advancementParameterOptions(pc,feat);
     const parameter=offered?{options:offered.options.filter(extra=>fitsSlot(pc,slot,feat,extra)),
       allowNewLore:offered.allowNewLore&&fitsSlot(pc,slot,feat,'Specific Lore')}:undefined;
@@ -125,6 +129,10 @@ export function advancementFeatCandidates(
     if(chosenFocus&&!parameter){
       const preview={...classifyImportedFeat(feat.n,'Archetype',pc.level),slot:advancementSlotLabel(pc.level,slotIndex,slot)};
       if(!applyChosenArchetypeFocusGrant(pc,{...pc,feats:[...pc.feats,preview]},feat))return [];
+    }
+    if(feat.sourceId==='feats:GByIIkeHN3JWkZIZ'||feat.sourceId==='feats:GIMHF8VV1KKjuQRE'){
+      const preview={...classifyImportedFeat(feat.n,'Archetype',pc.level),slot:advancementSlotLabel(pc.level,slotIndex,slot)};
+      if(!applyArchetypeFamiliarAcquisition(pc,{...pc,feats:[...pc.feats,preview]},feat))return [];
     }
     const eligibilityContext=actionDedicationContext(pc,feat,ctx);
     if(!eligibilityContext)return [];
@@ -237,12 +245,14 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
         acquiredCharacter={...acquiredCharacter,feats:[...acquiredCharacter.feats,{...child,slot:'Granted by '+feat.n}]};
     }
     acquiredCharacter=applyHigherAncestryBonusAcquisition(acquiredCharacter,record);
+    acquiredCharacter=reconcileClassFeatSkillGrants(projectClassSkillFloors(acquiredCharacter,character.level));
     const initial=parameter?applyAdvancementParameter(acquiredCharacter,feat,record):applyOwnedDedicationSkillFloors(acquiredCharacter);
     const weaponProjected=initial&&applyArchetypeWeaponAcquisition(character,initial,feat);
     const fistProjected=weaponProjected&&applyMartialArtistAcquisition(character,weaponProjected,feat);
-    const armorProjected=fistProjected&&applySentinelAcquisition(character,fistProjected,feat);
+    const armorProjected=fistProjected&&applyArchetypeArmorAcquisition(character,fistProjected,feat);
     const loreProjected=armorProjected&&applyArchetypeLoreAcquisition(character,armorProjected,feat);
-    const castingProjected=loreProjected&&applyBasicLevelFourSpellcasting(character,loreProjected,feat);
+    const familiarProjected=loreProjected&&applyArchetypeFamiliarAcquisition(character,loreProjected,feat);
+    const castingProjected=familiarProjected&&applyBasicLevelFourSpellcasting(character,familiarProjected,feat);
     const focusProjected=castingProjected&&applyFixedArchetypeFocusGrant(character,castingProjected,feat);
     const chosenFocusProjected=focusProjected&&applyChosenArchetypeFocusGrant(character,focusProjected,feat);
     const graveProjected=chosenFocusProjected&&applyArchetypeGraveGrant(character,chosenFocusProjected,feat);
@@ -251,7 +261,7 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
       feat.sourceId==='feats:chmQgMamyaZX90Tc'?acquireArchetypeInnate(ancestryProjected,'magicalEdification'):ancestryProjected);
     if(!next)return {ok:false,reason:'Feat acquisition effect unresolved'};
     const hp=ownedMaximumHpDelta(character,next,true);
-    const projected={...next,...(record.category==='Ancestry'?{vision:projectOwnedAncestryVision(next.ancestry,next.heritage,next.feats,next.level,next.vision??'normal')}:{}),maxHp:next.maxHp+hp,currentHp:next.currentHp<=0?0:Math.min(next.maxHp+hp,next.currentHp+hp)};
+    const projected={...next,...(record.category==='Ancestry'?{vision:projectOwnedAncestryVision(next.ancestry,next.heritage,next.feats,next.level,next.vision??'normal'),weapons:next.weapons.map(w=>projectAncestryNaturalUpgrade(w,next.ancestry,[record],next.level))}:{}),maxHp:next.maxHp+hp,currentHp:next.currentHp<=0?0:Math.min(next.maxHp+hp,next.currentHp+hp)};
     return {ok:true,character:projected,record,highlight:slot.kind+' feat: '+record.name};
 }
 
@@ -307,15 +317,4 @@ export function nextAdvancementFeatOptions(staged:CharacterSheet,prefix:readonly
 
 /** Fill only the independently authorized bonus slot on an already projected
  * saved iconic plan. Ordinary iconic acquisitions remain owned by that plan. */
-export function acquireSavedPlanFreeArchetype(staged:CharacterSheet):AdvancementFeatSettlement{
- const slots=advancementFeatSlots(staged.className,staged.level,true);
- const index=slots?.findIndex(s=>s.kind==='free-archetype')??-1;
- if(index<0||staged.feats.some(f=>f.isFreeArchetype&&f.level===staged.level))
-  return {ok:false,reason:'Missing or already occupied Free Archetype entitlement'};
- for(const candidate of advancementFeatCandidates(staged,index,undefined,true)){
-  if(candidate.status!=='eligible'||!candidate.feat.sourceId)continue;
-  const result=acquireAdvancementFeat(staged,{slotIndex:index,sourceId:candidate.feat.sourceId},true);
-  if(result.ok)return {ok:true,character:result.character,acquired:[result.record],highlights:[result.highlight]};
- }
- return {ok:false,reason:'No validated Free Archetype acquisition for this saved plan'};
-}
+export {acquireSavedPlanFreeArchetype} from './advancementSavedFreeArchetype';

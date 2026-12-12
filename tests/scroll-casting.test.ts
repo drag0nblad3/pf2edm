@@ -28,3 +28,35 @@ describe('owned scroll casting',()=>{
   assert.equal(planCastResources({...caster,...plan.resources},selection).ok,false);
  });
 });
+
+import {matchLootToConsumable} from '../src/data/outfitterCatalog';
+import {publishedHealingActivationBound} from '../src/lib/rules/integration/healingConsumableAdmission';
+
+test('explicit campaign reward scrolls acquire their published inscriptions',()=>{
+ for(const [label,name] of [
+  ['Spell Scroll (2nd-Rank Sound Body)','Sound Body'],
+  ['Scroll of 2nd-Rank Resist Energy','Resist Energy'],
+  ['Scroll of 2nd-Rank Heal','Heal'],
+ ] as const){
+  const item=matchLootToConsumable(label,'reward');
+  assert.ok(item,label);
+  assert.equal(item.name,'Scroll of '+name+' (Rank 2)');
+  assert.equal(item.scrollSpell?.name,name);
+  assert.equal(item.scrollSpell?.rank,2);
+  assert.equal(item.equipmentSourceId,scrollAcquisition(name,2)?.equipmentSourceId);
+  assert.equal(item.healFormula,undefined);
+ }
+ assert.equal(matchLootToConsumable('Scroll of Resist Energy','reward'),null);
+ assert.equal(matchLootToConsumable('Scroll of 1st-Rank Resist Energy','reward'),null);
+ assert.equal(matchLootToConsumable('Scroll of 2nd-Rank Not a Real Spell','reward'),null);
+ assert.equal(matchLootToConsumable('Scroll of 2nd-Rank Heal','reward','unknown-supply'),null);
+});
+
+test('session six restorative reward uses native healing and its published rider',()=>{
+ const item=matchLootToConsumable('Lesser Elixir of Life ×2','reward');
+ assert.ok(item);
+ assert.equal(item.quantity,2);
+ assert.equal(item.healFormula,'3d6+6');
+ assert.equal(item.equipmentSourceId,'equipment:TZUskLT7yvP7N2co');
+ assert.ok(publishedHealingActivationBound(item));
+});

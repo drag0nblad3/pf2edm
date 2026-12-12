@@ -1,5 +1,6 @@
+import {isPublishedContextCheckRoot} from '../integration/monsterContextChecks';
 import {isLowVenomRoot} from './publishedAfflictions';
-import {isCommonerMobRoot,isFlashBeetleRoot,isLowLevelPrecisionRoot,isElementalResonanceRoot,isPublishedMaulerRoot,isPublishedOriginDefenseRoot} from '../integration/lowLevelMonsterPassives';
+import {isCommonerMobRoot,isFlashBeetleRoot,isLowLevelPrecisionRoot,isElementalResonanceRoot,isPublishedMaulerRoot,isPublishedOriginDefenseRoot,isPublishedEnemyStrikeRiderRoot} from '../integration/lowLevelMonsterPassives';
 import {isPublishedMonsterTerrainRoot} from '../integration/monsterTerrain';
 import {isPublishedRadialFollowupRoot} from '../integration/radialStrikeFollowup';
 import {isPublishedEnemyEphemeralRoot} from './enemyEphemeralOffGuard';
@@ -15,7 +16,7 @@ import {isReviewedGrabRoot} from '../integration/monsterGrab';
 import {isPublishedManeuverRoot} from '../integration/publishedManeuverSources';
 import {isReviewedScentRoot} from '../integration/packAnimals';
 import {bosunRootId} from '../integration/bosunPike';
-import {streetWatcherRootId} from '../integration/keenEyes';
+import {isPublishedKeenEyesRoot} from '../integration/keenEyes';
 import {guardRootId} from '../integration/guardWeapons';
 import {dockhandRootId} from '../integration/dockhandSwig';
 import {wispRootId} from '../integration/wispSpellImmunity';
@@ -47,7 +48,7 @@ if(actionCatalog.revision===catalog.revision)for(const r of actionCatalog.record
   actionByParent.set(r.parentId,list);
  });
 }
-const savedParent=(id:string)=>isPublishedOriginDefenseRoot(id)||isPublishedMaulerRoot(id)||isElementalResonanceRoot(id)||isLowVenomRoot(id)||isCommonerMobRoot(id)||isFlashBeetleRoot(id)||isLowLevelPrecisionRoot(id)||byParent.has(id)||actionByParent.has(id)||isPublishedRadialFollowupRoot(id)||isPublishedMonsterTerrainRoot(id);
+const savedParent=(id:string)=>isPublishedEnemyStrikeRiderRoot(id)||isPublishedOriginDefenseRoot(id)||isPublishedMaulerRoot(id)||isElementalResonanceRoot(id)||isLowVenomRoot(id)||isCommonerMobRoot(id)||isFlashBeetleRoot(id)||isLowLevelPrecisionRoot(id)||byParent.has(id)||actionByParent.has(id)||isPublishedRadialFollowupRoot(id)||isPublishedMonsterTerrainRoot(id)||isPublishedContextCheckRoot(id);
 
 export const orcScrapperRootId='pathfinder-monster-core:YReM6QbqwUz3UTP7';
 const byId=new Map(catalog.records.map(r=>[r.id,r]));
@@ -63,7 +64,7 @@ export function expectedMonsterSaveRoots(enemies:readonly EnemyStatblock[],world
  const flags=new Set(worldFlags);
  enemies.forEach((enemy,index)=>{
   if(enemy.conditionalFlag&&Boolean(enemy.spawnOnlyIfFlag)!==flags.has(enemy.conditionalFlag))return;
-  if(!enemy.compendiumId||(!savedParent(enemy.compendiumId)&&!hasReviewedMonsterDamageDefense(enemy.compendiumId)&&enemy.compendiumId!==bosunRootId&&enemy.compendiumId!==dockhandRootId&&enemy.compendiumId!==guardRootId&&enemy.compendiumId!==streetWatcherRootId&&enemy.compendiumId!==wispRootId&&enemy.compendiumId!==boneScavengerRootId&&enemy.compendiumId!==orcScrapperRootId&&!isReviewedScentRoot(enemy.compendiumId)&&!isReviewedGrabRoot(enemy.compendiumId)&&!isPublishedManeuverRoot(enemy.compendiumId)&&!isPublishedReloadRoot(enemy.compendiumId)&&!isPublishedKickbackRoot(enemy.compendiumId)&&enemy.compendiumId!==kroothRoot&&!isSedacthyRoot(enemy.compendiumId)&&!isPublishedWaterSenseRoot(enemy.compendiumId)&&!isPublishedRangedPrecisionRoot(enemy.compendiumId)&&!isPublishedEnemyEphemeralRoot(enemy.compendiumId))||!enemy.id)return;
+  if(!enemy.compendiumId||(!savedParent(enemy.compendiumId)&&!hasReviewedMonsterDamageDefense(enemy.compendiumId)&&enemy.compendiumId!==bosunRootId&&enemy.compendiumId!==dockhandRootId&&enemy.compendiumId!==guardRootId&&!isPublishedKeenEyesRoot(enemy.compendiumId)&&enemy.compendiumId!==wispRootId&&enemy.compendiumId!==boneScavengerRootId&&enemy.compendiumId!==orcScrapperRootId&&!isReviewedScentRoot(enemy.compendiumId)&&!isReviewedGrabRoot(enemy.compendiumId)&&!isPublishedManeuverRoot(enemy.compendiumId)&&!isPublishedReloadRoot(enemy.compendiumId)&&!isPublishedKickbackRoot(enemy.compendiumId)&&enemy.compendiumId!==kroothRoot&&!isSedacthyRoot(enemy.compendiumId)&&!isPublishedWaterSenseRoot(enemy.compendiumId)&&!isPublishedRangedPrecisionRoot(enemy.compendiumId)&&!isPublishedEnemyEphemeralRoot(enemy.compendiumId))||!enemy.id)return;
   const actorId=`comb-en-${enemy.id}-${index}`;
   const suppressed=hasReviewedMonsterDamageDefense(enemy.compendiumId)&&enemy.traits.some(t=>t.toLowerCase()==='construct')&&flagEffects?.some(f=>f.effectType==='remove_construct_resistance'&&flags.has(f.flag));
   roots.set(actorId,{parentId:enemy.compendiumId,revision:catalog.revision,placementId:enemy.id,actorId,...(suppressed?{resistanceSuppressed:true as const}:{})});
@@ -74,7 +75,7 @@ type MonsterOwner=Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'
 function currentRoot(actor:MonsterOwner):MonsterSaveRoot|undefined{
  const root=actor.monsterSaveRoot;
  if(actor.side!=='enemy'||!root||root.revision!==catalog.revision||root.actorId!==actor.id||
-   root.placementId!==actor.sourceEnemyId||!root.placementId||(!savedParent(root.parentId)&&!hasReviewedMonsterDamageDefense(root.parentId)&&root.parentId!==bosunRootId&&root.parentId!==dockhandRootId&&root.parentId!==guardRootId&&root.parentId!==streetWatcherRootId&&root.parentId!==wispRootId&&root.parentId!==boneScavengerRootId&&root.parentId!==orcScrapperRootId&&!isReviewedScentRoot(root.parentId)&&!isReviewedGrabRoot(root.parentId)&&!isPublishedManeuverRoot(root.parentId)&&!isPublishedReloadRoot(root.parentId)&&!isPublishedKickbackRoot(root.parentId)&&root.parentId!==kroothRoot&&!isSedacthyRoot(root.parentId)&&!isPublishedWaterSenseRoot(root.parentId)&&!isPublishedRangedPrecisionRoot(root.parentId)&&!isPublishedEnemyEphemeralRoot(root.parentId))||
+   root.placementId!==actor.sourceEnemyId||!root.placementId||(!savedParent(root.parentId)&&!hasReviewedMonsterDamageDefense(root.parentId)&&root.parentId!==bosunRootId&&root.parentId!==dockhandRootId&&root.parentId!==guardRootId&&!isPublishedKeenEyesRoot(root.parentId)&&root.parentId!==wispRootId&&root.parentId!==boneScavengerRootId&&root.parentId!==orcScrapperRootId&&!isReviewedScentRoot(root.parentId)&&!isReviewedGrabRoot(root.parentId)&&!isPublishedManeuverRoot(root.parentId)&&!isPublishedReloadRoot(root.parentId)&&!isPublishedKickbackRoot(root.parentId)&&root.parentId!==kroothRoot&&!isSedacthyRoot(root.parentId)&&!isPublishedWaterSenseRoot(root.parentId)&&!isPublishedRangedPrecisionRoot(root.parentId)&&!isPublishedEnemyEphemeralRoot(root.parentId))||
    (root.resistanceSuppressed!==undefined&&(root.resistanceSuppressed!==true||!hasReviewedMonsterDamageDefense(root.parentId))))return;
  return root;
 }

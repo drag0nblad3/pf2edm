@@ -27,6 +27,15 @@ assert.equal(breath.mechanics?.magical,true);
 const rider=readMonsterSaveAbility(item(`<p>The dragon deals @Damage[9d6[force]|options:area-damage] damage in a @Template[cone|distance:30] (@Check[reflex|dc:30|basic] save). Creatures that fail become ${cond('Stupefied','Stupefied 1')} (${cond('Stupefied','Stupefied 2')} on a critical failure) for 1 minute.</p>`));
 assert.deepEqual(rider.mechanics?.outcomes.failure?.conditions,[{name:'Stupefied',value:1,durationRounds:10,expiresOn:'caster',expiresAt:'start'}]);
 assert.deepEqual(rider.mechanics?.outcomes.criticalFailure?.conditions,[{name:'Stupefied',value:2,durationRounds:10,expiresOn:'caster',expiresAt:'start'}]);
+// Persistent damage is a separate outcome component, not immediate damage.
+const persistent=readMonsterSaveAbility(item('<p>The scamp breathes in a @Template[cone|distance:15] that deals @Damage[2d4[fire]] damage (@Check[reflex|dc:17|basic] save). Creatures that fail the save also take @Damage[1d4[persistent,fire]] damage.</p>'));
+assert.deepEqual(persistent.mechanics?.outcomes.failure?.persistent,[{formula:'1d4',type:'fire'}]);
+assert.deepEqual(persistent.mechanics?.outcomes.criticalFailure?.persistent,[{formula:'1d4',type:'fire'}]);
+assert.equal(persistent.mechanics?.outcomes.success?.persistent,undefined);
+const egg=readMonsterSaveAbility(item('<p>The creature throws an egg at a creature within 30 feet. The target must succeed a @Check[reflex|dc:17] saving throw or become '+cond('Dazzled')+' for 1 round (or 1 minute on a critical failure).</p>'));
+assert.deepEqual(egg.mechanics?.target,{kind:'single-hostile',rangeFt:30});
+assert.equal(egg.mechanics?.outcomes.failure?.conditions[0].durationRounds,1);
+assert.equal(egg.mechanics?.outcomes.criticalFailure?.conditions[0].durationRounds,10);
 // Explicit degree paragraphs (non-basic), conditions only.
 const shriek=readMonsterSaveAbility(item(`<p>Each creature within @Template[emanation|distance:30] must attempt a @Check[will|dc:23] save.</p><p><strong>Critical Success</strong> The creature is unaffected.</p><p><strong>Success</strong> The creature is ${cond('Sickened','Sickened 1')}.</p><p><strong>Failure</strong> The creature is ${cond('Sickened','Sickened 2')}.</p><p><strong>Critical Failure</strong> The creature is ${cond('Sickened','Sickened 2')} and ${cond('Slowed','Slowed 1')} for 1 round.</p>`,{traits:{value:['auditory','mental']}}));
 assert.equal(shriek.mechanics?.magical,false);

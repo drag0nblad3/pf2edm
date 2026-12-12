@@ -1,3 +1,5 @@
+import {administerRequest} from './recoveryActions';
+import {repelRequest} from './armedDefense';
 import {handleAdditionalClassAction} from './boardAdditionalClassActions';
 import {ownsSpellshape,type SpellshapeMode} from '../spellcasting/wizardSpellshape';
 import {battleMedicineRequest,ownsNativeBattleMedicine} from './nativeBattleMedicine';
@@ -24,7 +26,7 @@ import { resolveScopedModifier } from '../imports/scopedModifiers';
 import { SUDDEN_CHARGE } from './suddenCharge';
 import { recordedDragonRageType, hasMomentOfClarity, canQuickTemper, elementalRageChoices, hasBarbarianFeat, canSecondWind, applyRageFatigue, shakeItOffReduction, lowerFrightened, superstitionRageHealing } from '../../playerRules';
 import { rageInstinctText, hasDedicationBlast } from './dedicationCombatEffects';
-import {heldMeleePair} from './pairedHandOwnership';
+import {heldMeleePair,heldSlicePair} from './pairedHandOwnership';
 import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
 import { pairedActivityRequest, duelingParryRequest, twinParryRequest, exactingStrikeRequest, fighterShieldGripRequest, devotedGuardianRequest, unitedAssaultRequest, combatAssessmentRequest, fighterManeuverStrikeRequest, combatGrabRequest, assistingShotRequest, viciousSwingRequest, intimidatingStrikeRequest, snaggingStrikeRequest, lungeStrikeRequest, pointBlankStanceRequest, huntersAimRequest, goblinSongRequest, catfolkDanceRequest, graspingReachRequest, scamperRequest } from './basicCombatActions';
 import {bonMotRequest,fascinatingPerformanceRequest} from './socialSkillActions';
@@ -105,7 +107,7 @@ export interface BoardClassContext {
   pilotSequence: {current:number};
   executeStrike: (attacker:Combatant,target:Combatant,weapon:WeaponAttack,options?:StrikeOptions) => boolean;
   round: number;
-  /** Campaign elapsed time at the current round, when available. */
+  /** Campaign elapsed time, when available. */
   nowSeconds?:number;
   setSpellstrikeTarget: (target: SpellstrikeTarget | null) => void;
   setActionQuery: (query: ActionListQuery) => void;
@@ -116,7 +118,7 @@ export interface BoardClassContext {
 
 /** Existing active class features; prefer resolver transactions when supported. */
 export function createBoardClassActions({ activeCombatant, blastChoice, tryNativeBlast, tryNativeDamageFeat, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, spellshapeActive, setSpellshapeActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, nowSeconds, setSpellstrikeTarget, setActionQuery, setActionTab, openHuntRecall, spawnVfx }: BoardClassContext) {
-  const castElementalBlast=createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,canPay,combatants,tileMap,setAdjNote,setShowAdjudicate,spendActions,setCombatants,setBlastChoice,encounter,lightSources,darknessZones,applyDamageToCombatant,pushLog,spawnVfx});
+  const castElementalBlast=createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,canPay,combatants,tileMap,setAdjNote,setShowAdjudicate,spendActions,setCombatants,setBlastChoice,encounter,lightSources,darknessZones,applyDamageToCombatant,pushLog,spawnVfx,round});
   const startRage=(mode:'normal'|'spirit'|'dragon'|'giant'|'elemental'='normal',damageType?:string,free=false,secondWind=false)=>{
     const actor=activeCombatant;if(!actor||cannotAct(actor)||hasCondition(actor,'Raging')||hasCondition(actor,'Fatigued')||free&&(!actor.quickTemperAvailable||!canQuickTemper(actor.heavyArmor,actor.conditions))||!free&&!canPay(actor,1))return;
     const instinct=rageInstinctText(actor);
@@ -183,6 +185,14 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
     }
     if(key==='twin_parry'){
       if(canPay(activeCombatant,1))dispatchBoardTransaction(twinParryRequest('board:twin-parry:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
+      return;
+    }
+    if(key==='administer_ambient_magic'){
+      if(canPay(activeCombatant,1))dispatchBoardTransaction(administerRequest('board:pulse:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
+      return;
+    }
+    if(key==='repel_ambient_magic'){
+      if(canPay(activeCombatant,1))dispatchBoardTransaction(repelRequest('board:repel:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
       return;
     }
     if(key==='dueling_parry'){
@@ -424,11 +434,10 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
       const issues=geometry.strike?pairedActivityIssues(storedCombatants,'twin-feint',activeCombatant.id,target.id,weapons.map(w=>w.id),geometry.strike):['Missing Strike geometry'];
       if(issues.length){pushLog({actorName:activeCombatant.name,side:'pc',action:'Twin Feint unavailable',detail:issues.join('; ')});return;}
       dispatchBoardTransaction(pairedActivityRequest('board:twin-feint:'+(++pilotSequence.current),'twin-feint',activeCombatant.id,target.id,weapons.map(w=>w.id)),geometry);
-    } else if (key === 'double_slice' && activeActionsRemaining >= 2 && meleeWpn) {
-      // Double Slice: one Strike with each of two melee weapons, both at the current MAP; -2 on the second unless it is agile.
-      const melee = heldMeleePair(activeCombatant);
+    } else if (key === 'double_slice' && activeActionsRemaining >= 2) {
+      const melee = heldSlicePair(activeCombatant);
       if (melee.length < 2) {
-        pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Double Slice', detail: 'Requires a melee weapon in each hand.' });
+        pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Double Slice', detail: 'Requires a qualifying weapon in each hand.' });
         return;
       }
       combined('Double Slice',melee.slice(0,2),2,true,true);

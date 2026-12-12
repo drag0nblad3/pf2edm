@@ -1,30 +1,12 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
-// Reviewed higher-level dragon maneuvers; never broaden the original level-6 census implicitly.
-const dragonCohort=new Set([
-  "pathfinder-monster-core-2:5upnh1nfYmbEjAGK|grab",
-  "pathfinder-monster-core-2:wjcBIL5AuLGaYYXV|grab",
-  "pathfinder-monster-core-2:wjcBIL5AuLGaYYXV|knockdown",
-  "pathfinder-monster-core:CXoAvRxBt3bJ5IZQ|grab",
-  "pathfinder-monster-core:CXoAvRxBt3bJ5IZQ|knockdown",
-  "pathfinder-monster-core:hybmXlTxljL9L1dW|grab",
-  "pathfinder-monster-core:hybmXlTxljL9L1dW|knockdown",
-  "pathfinder-monster-core:KdUMMd6ol83JpP62|improved-grab",
-  "pathfinder-monster-core:KdUMMd6ol83JpP62|knockdown"
-]);
-const dragonRoots=new Set([
-  "pathfinder-monster-core-2:5upnh1nfYmbEjAGK",
-  "pathfinder-monster-core-2:wjcBIL5AuLGaYYXV",
-  "pathfinder-monster-core:CXoAvRxBt3bJ5IZQ",
-  "pathfinder-monster-core:hybmXlTxljL9L1dW",
-  "pathfinder-monster-core:KdUMMd6ol83JpP62"
-]);
+// Grab, Improved Grab and Knockdown work the same at every creature level,
+// so the cohort is not level-capped; every other source check still applies.
 function collectManeuvers(rows){
  const result=[];
  for(const root of rows){
-  if(root.type!=='npc'||root.license!=='ORC'||root.publication?.remaster!==true||!Number.isInteger(root.system?.details?.level?.value)||(root.system.details.level.value>6&&!dragonRoots.has(root.id))||!Number.isFinite(root.system?.skills?.athletics?.base))continue;
+  if(root.type!=='npc'||root.license!=='ORC'||root.publication?.remaster!==true||!Number.isInteger(root.system?.details?.level?.value)||!Number.isFinite(root.system?.skills?.athletics?.base))continue;
   for(const effect of ['grab','knockdown','improved-grab']){
-   if(root.system.details.level.value>6&&!dragonCohort.has(root.id+'|'+effect))continue;
    const improved=effect==='improved-grab',name=improved?'Improved Grab':effect==='grab'?'Grab':'Knockdown',glossary=improved?'ImprovedGrab':name;
    const abilities=(root.items??[]).filter(i=>i.name===name||i.system?.slug===effect);
    if(abilities.length!==1)continue;
@@ -43,13 +25,11 @@ function collectManeuvers(rows){
    const m=/^(\d+)d(\d+)([+-]\d+)?$/i.exec(String(parts[0].damage).replace(/\s+/g,''));
    if(!m||!['bludgeoning','piercing','slashing'].includes(parts[0].damageType))continue;
    const traits=[...s.traits.value];
-   // Existing native IWR supports whole-source magical/sanctification only for
-   // a single packet. Ordinary extra damage is already resolved by Strike;
-   // preserve its ordered exact formulas rather than discarding those packets.
-   const context=traits.some(t=>['magical','holy','unholy'].includes(t));
-   if((traits.includes('holy')&&traits.includes('unholy'))||(context&&parts.length!==1))continue;
+   // Whole-source magical/sanctification covers every plain printed packet
+   // (meleeDamageContextSupported). Preserve the ordered exact formulas.
+   if(traits.includes('holy')&&traits.includes('unholy'))continue;
    if(parts.slice(1).some(p=>!/^\d+d\d+(?:[+-]\d+)?$/i.test(String(p.damage).replace(/\s+/g,''))||!['acid','cold','electricity','fire','sonic','force','bludgeoning','piercing','slashing','spirit','void','vitality','poison','mental'].includes(p.damageType)))continue;
-   if(traits.some(t=>!(/^(agile|finesse|unarmed|monk|nonlethal|forceful|sweep|backswing|backstabber|reach(?:-\d+)?|trip|shove|disarm|grapple|magical|holy|unholy)$/.test(t))))continue;
+   if(traits.some(t=>!(/^(agile|finesse|unarmed|monk|nonlethal|forceful|sweep|backswing|backstabber|reach(?:-\d+)?|deadly-d\d+|trip|shove|disarm|grapple|magical|holy|unholy)$/.test(t))))continue;
    const reach=traits.find(t=>/^reach-\d+$/.test(t));
    result.push({parentId:root.id,weaponId:weapon.sourceId,abilityId:a.id,effect,level:root.system.details.level.value,name:weapon.name,reachFt:reach?Number(reach.split('-').at(-1)):traits.includes('reach')?10:5,attackBonus:s.bonus.value,damageDice:Number(m[1]),damageDie:Number(m[2]),damageBonus:Number(m[3]??0),damageType:parts[0].damageType,formula:parts[0].damage,traits,packets:parts.map(p=>({formula:p.damage,type:p.damageType})),...(mixed?{attackEffects:s.attackEffects.value}:{})});
    }

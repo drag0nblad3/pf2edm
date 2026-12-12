@@ -2,16 +2,20 @@ import type { Combatant } from '../../../types/pf2e';
 import type { RuleSnapshot } from '../core/transactions';
 import type { ReactionDecision } from '../core/contracts';
 const labels:Record<string,string>={
+ 'actions:9KkkDjNz5HMtutwA':'Inevitable Return — create a thrall in the fallen enemy’s space',
  'reaction:intercept-attack':'Intercept Attack — take damage for ally',
  'reaction:reactive-strike':'Reactive Strike',
  'reaction:nimble-dodge':'Nimble Dodge',
  'reaction:shield-block':'Shield Block',
  'reaction:magic-shield-block':'Shield spell — Block',
  'reaction:phase-familiar':'Phase Familiar',
+ 'spells:rQYob0QMJ0I1U2sU':"Protector's Sacrifice — spend 1 Focus Point and reaction",
  'actions:vhO1f7oTD2s3Ncg9':'Intercept Attack — take physical damage instead',
  'reaction:orc-ferocity':'Orc Ferocity (once per day)',
  'reaction:reactive-shield':'Reactive Shield',
  'fortune:hero-point':'Spend Hero Point — reroll',
+ 'spells:GQopUYTuhmtb7WMG':'Perfect Strike — spend 1 Focus Point and reaction to reroll',
+ 'reaction:stalwart-song':'Stalwart Song',
  'reaction:ancestry-save:Call on Ancient Blood':'Call on Ancient Blood',
  'reaction:ancestry-save:Orc Superstition':'Orc Superstition',
  'reaction:ancestry-save:Leshy Superstition':'Leshy Superstition',

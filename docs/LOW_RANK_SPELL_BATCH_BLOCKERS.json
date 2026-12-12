@@ -397,6 +397,24 @@
       "blockedBy": "Exact-head compiler and native transaction verification pending; legacy source explicitly reviewed without substituting any remaster source.",
       "status": "compiled-runtime-binding-pending-verification",
       "dni": false
+    },
+    {
+      "sourceId": "spells:W6QlRwQLPoBSw6PZ",
+      "sourceFingerprint": "a29b2f33e9ba6da08fe9f25224313b99e9b5c5b10bcbd135a35a2183d86a29f3",
+      "name": "Snowball",
+      "rank": 1,
+      "blockedBy": "Exact-head generator, native transaction, typed Speed stacking and expiry verification pending; source-pinned one-round status penalties.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:gYjPm7YwGtEa1oxh",
+      "sourceFingerprint": "7ea1566b2e733e320cde968edcc156f1e12db911b89ec7a743a566d25854d7ef",
+      "name": "Ray of Frost",
+      "rank": 0,
+      "blockedBy": "Exact-head generator, native transaction, typed Speed stacking and expiry verification pending; source-pinned one-round status penalties.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
     }
   ]
 }

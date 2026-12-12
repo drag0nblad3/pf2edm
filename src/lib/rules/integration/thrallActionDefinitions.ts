@@ -1,8 +1,9 @@
 import type {ActionDefinition,ActionRequest,Json} from '../core/contracts';
-import {CREATE_THRALL,COMMAND_THRALL,THRALL_CHARGE,DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR,LIFE_TAP,type ThrallChoice} from './thrallLifecycle';
+import {CREATE_THRALL,COMMAND_THRALL,THRALL_CHARGE,DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR,LIFE_TAP,BLOOD_INFUSION,type ThrallChoice} from './thrallLifecycle';
 import {CONSUME_THRALL} from './dailyOwnedResources';
 export const THRALL_EFFECT='entity.owned-thrall';
 export const thrallActionDefinitions:ActionDefinition[]=[
+ {id:BLOOD_INFUSION,source:{id:BLOOD_INFUSION,kind:'spell',name:'Blood Infusion'},automation:'automated',traits:{action:['concentrate','focus','manipulate','necromancer'].map(id=>({id}))},costs:[{id:BLOOD_INFUSION+':cost',resource:'actions',amount:2}],target:{kind:'self',min:0,max:0},effects:[{id:BLOOD_INFUSION+':save',type:THRALL_EFFECT,data:{}}]},
  {id:LIFE_TAP,source:{id:LIFE_TAP,kind:'spell',name:'Life Tap'},automation:'automated',traits:{action:['concentrate','focus','manipulate','necromancer'].map(id=>({id}))},costs:[{id:LIFE_TAP+':cost',resource:'actions',amount:2}],target:{kind:'self',min:0,max:0},effects:[{id:LIFE_TAP+':save',type:THRALL_EFFECT,data:{}}]},
  {id:NECROTIC_BOMB,source:{id:NECROTIC_BOMB,kind:'spell',name:'Necrotic Bomb'},automation:'automated',traits:{action:['concentrate','focus','manipulate','necromancer','void'].map(id=>({id}))},costs:[{id:NECROTIC_BOMB+':cost',resource:'actions',amount:2}],target:{kind:'self',min:0,max:0},effects:[{id:NECROTIC_BOMB+':save',type:THRALL_EFFECT,data:{}}]},
  {id:BONE_SPEAR,source:{id:BONE_SPEAR,kind:'spell',name:'Bone Spear'},automation:'automated',traits:{action:['concentrate','focus','manipulate','necromancer'].map(id=>({id}))},costs:[{id:BONE_SPEAR+':cost',resource:'actions',amount:2}],target:{kind:'self',min:0,max:0},effects:[{id:BONE_SPEAR+':save',type:THRALL_EFFECT,data:{}}]},

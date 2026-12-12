@@ -1,4 +1,9 @@
-import {commonerMobModifiers,elementalResonanceModifiers,maulerDamageModifiers} from './lowLevelMonsterPassives';
+import {hallowedSpiritDamage} from './eidolonFeatures';
+import {backstabberPrecision,bountyHunterPrecision} from './archetypePrecision';
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {creatureSizeRank} from '../combat/gridGeometry';
+import {inSpiritTrance} from './spiritTrance';
+import {commonerMobModifiers,elementalResonanceModifiers,maulerDamageModifiers,publishedEnemyStrikeDamage} from './lowLevelMonsterPassives';
 import {monsterDamageHistoryModifiers} from './monsterDamageHistory';
 import {sereneSpellDamageFormula} from './sereneMutagenRules';
 import {energyWeaponDamage} from './energyMutagenRules';
@@ -16,11 +21,13 @@ import { creatureDistanceFt } from '../combat/gridGeometry';
 import { liveWeaponTraitProfile,gravityWeaponDamage } from './weaponHistory';
 import { burnItAlchemicalFireBonus, applyBurnItPersistentFire } from '../../ancestryFeatEffects';
 import {collectOwnedWeaponSteps} from './weaponStepRules';
+import {ancestryCriticalPersistent} from '../../ancestryRangedStrikes';
+import {ancestryTargetDamage,ancestryMeleeCriticalPersistent} from '../../ancestryCombatPassives';
 import { collectStrikeDamageRiders,settleStrikeDamageRiders,ownedWeaponGroupPrecision } from '../imports/strikeDamageRiders';
 import { inheritedStrikeDamage } from '../imports/strikeFeatModifiers';
 import { stackModifiers } from '../resolution/modifiers';
 import {publishedKickbackModifiers} from '../imports/publishedKickback';
-import {dockhandSwigModifiers} from './combatConditionModifiers';
+import {dockhandSwigModifiers,targetScopedRollModifiers} from './combatConditionModifiers';
 import type { Combatant, WeaponAttack, DamagePacket, DamageComponent, ConditionName, GridTile } from '../../../types/pf2e';
 import { hasCondition, statusBonus, statusPenalty } from '../../combatEngine';
 import { countAlliesWithMeleeReach } from './meleeReach';
@@ -37,7 +44,15 @@ import {resolveWeaponDice,type WeaponDiceOverride} from '../resolution/weaponDam
 import { checkedDie, type DieRoller } from '../resolution/checks';
 import { countFormulaDice } from '../combat/attackVfx';
 
+function kaijuOathDamage(actor:Combatant,target:Combatant,weapon:WeaponAttack){
+ if(!actor.size||!target.size||creatureSizeRank(target.size)-creatureSizeRank(actor.size)<2||
+    !ownedArchetypeGrant(actor,'kaijuOath'))return [];
+ const ability=weapon.attackAttribute&&actor.playerAttributes?.[weapon.attackAttribute];
+ const rank=ability===undefined?0:weapon.attackBonus-actor.level-ability-(weapon.potency??0);
+ return [{source:'Kaiju Defense Oath',type:'circumstance' as const,value:rank===6||rank===8?6:4}];
+}
 export interface StrikeDamageOptions {
+ combination?:boolean;
  tileMap?:Map<string,GridTile>;
  /** Trusted, action-local, exact rider-term changes only; never stored on an actor. */
  riderAlterations?:readonly DamageDiceAlteration[];
@@ -46,6 +61,8 @@ export interface StrikeDamageOptions {
  furiousFinish?:boolean;
  extraDice?:number; statusDamageBonus?:number; unitedAssault?:boolean; mapOverride?:number; bonusPrecisionDice?:number; weaponHistoryTurnId?:string;
  extraSpellDamage?:{formula:string;type:string;persistent?:DamageComponent};
+ /** Actual action-local lethality; default is the weapon's published trait. */
+ nonlethal?:boolean;
 }
 /** Preserve the board's damage rules, returning a plan rather than mutating
  * combatants or applying damage. Critical specialization and defensive
@@ -91,6 +108,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const inherited=inheritedStrikeDamage(attacker,target,weapon);
     const overdrive=overdriveStrikeDamage(attacker,combatants);
     const damageModifiers=stackModifiers([
+      ...(options?.combination?kaijuOathDamage(attacker,target,weapon):[]),
       {source:'Overdrive',type:'untyped',value:overdrive.base},
       ...publishedKickbackModifiers(attacker,weapon).damage,
       ...monsterDamageHistoryModifiers(attacker,target),
@@ -98,6 +116,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       ...commonerMobModifiers(attacker,combatants,'damage'),
       ...elementalResonanceModifiers(attacker,combatants,weapon.traits,options?.tileMap),
       ...timedConsumableStrikeDamageModifiers(attacker.conditions,weapon.damageDice),
+      ...targetScopedRollModifiers(attacker,'damage',target.id),
       {source:'damage:status-bonus',type:'status',value:dmgStatusBonus},
        ...(options?.statusDamageBonus?[{source:'activity:damage-status-bonus',type:'status' as const,value:options.statusDamageBonus}]:[]),
       {source:'Gravity Weapon',type:'status',value:gravityWeaponDamage(attacker,weapon,round)},
@@ -108,6 +127,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       {source:'feat:point-blank-stance',type:'circumstance',value:pointBlankDamage(attacker,target,weapon)},
       {source:'feat:united-assault',type:'circumstance',value:options?.unitedAssault?unitedAssaultBonus(attacker,target):0},
       ...inherited.candidates,
+      ...ancestryTargetDamage(attacker,target,baseProfile.count),
       ...(!weapon.isRanged?dockhandSwigModifiers(attacker,'melee-damage'):[]),
     ]);
     baseDmg += damageModifiers.total;
@@ -124,6 +144,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     // Precision damage (doubled on a crit; ignored by precision-immune targets).
     const groupPrecision=ownedWeaponGroupPrecision(attacker,weapon,roll);
     let precisionDmg=groupPrecision.amount;
+    const enemyRider=publishedEnemyStrikeDamage(attacker,weapon,target,isCrit);
+    if(enemyRider?.category==='precision'){baseDiceCount+=countFormulaDice(enemyRider.formula);precisionDmg+=formula(enemyRider.formula).total;}
     baseDiceCount+=groupPrecision.dice;
     const sneakWeaponOk = rogueSneakAttackWeaponEligible(attacker,weapon,profile.normalDie);
     const sneak=sneakAttackProfile(attacker);
@@ -146,8 +168,9 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       baseDiceCount += options.bonusPrecisionDice;
       precisionDmg += formula(`${options.bonusPrecisionDice}d6`).total;
     }
-    // Backstabber: +1 precision against off-guard targets (+2 with greater striking).
-    if (traitsLower.includes('backstabber') && isOffGuard) precisionDmg += weapon.damageDice >= 3 ? 2 : 1;
+    precisionDmg+=backstabberPrecision(attacker,weapon,isOffGuard);
+    const bounty=bountyHunterPrecision(attacker,target,weapon,isOffGuard,options?.nonlethal);
+    if(bounty){baseDiceCount+=bounty;precisionDmg+=formula('1d4').total;}
     for(const rider of monsterStrikeRiders(attacker)){
       if(!monsterStrikeRiderApplies(rider,weapon))continue;
       if(rider.predicate==='pack'&&(weapon.id===DIRE_WOLF_JAWS_ID||attacker.monsterSaveRoot&&isPackAnimalRoot(attacker.monsterSaveRoot.parentId))&&!reviewedPackAttack(attacker))continue;
@@ -177,14 +200,21 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     // Property Runes + Boost Eidolon + Animal Companion Support Benefits
     let runeBonus = 0;
     const extraPackets: DamagePacket[] = [];
+    // Packets printed on the weapon itself share the Strike's whole-event
+    // traits (magical, holy, unholy); other extra packets have their own source.
+    let weaponComponentPackets=0;
      const energy=energyWeaponDamage(attacker,weapon);
      if(energy)extraPackets.push({amount:formula(energy.formula).total*immediateMultiplier,type:energy.type});
     if(overdrive.fire)extraPackets.push({amount:overdrive.fire*immediateMultiplier,type:'fire'});
     const persistentOnHit: DamageComponent[] = [];
+    if(enemyRider?.category==='persistent')persistentOnHit.push({formula:enemyRider.formula,type:enemyRider.type,category:'persistent'});
+    if(enemyRider?.category==='packet'){baseDiceCount+=countFormulaDice(enemyRider.formula);extraPackets.push({amount:formula(enemyRider.formula).total*immediateMultiplier,type:enemyRider.type});}
     if(rageProfile?.damageType&&rageProfile.damage)extraPackets.push({amount:rageProfile.damage*immediateMultiplier,type:rageProfile.damageType});
     const cascade=arcaneCascadeStrikeDamage(attacker,weapon,isOffGuard);
     if(cascade)extraPackets.push({amount:cascade.amount*immediateMultiplier,type:cascade.type});
-    if(isCrit&&weapon.critPersistentDamage)persistentOnHit.push({...weapon.critPersistentDamage,category:'persistent'});
+    const intrinsicPersistent=isCrit?ancestryCriticalPersistent(attacker,weapon,baseProfile.count)??weapon.critPersistentDamage:undefined;
+    if(intrinsicPersistent)persistentOnHit.push({...intrinsicPersistent,category:'persistent'});
+    if(isCrit)persistentOnHit.push(...ancestryMeleeCriticalPersistent(attacker,weapon,baseProfile.count,!(options?.nonlethal??traitsLower.includes('nonlethal'))));
     const inheritedRiders=collectStrikeDamageRiders(attacker,target,weapon,combatants,{critical:isCrit,offGuard:isOffGuard,tileMap:options?.tileMap});
     const riders=settleStrikeDamageRiders(inheritedRiders.riders,isCrit,roll,weapon.damageType,criticalImmune,options?.riderAlterations);
     baseDmg+=riders.precision;
@@ -199,7 +229,11 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     }
     if(empowerment)runeNotes.push(`+${empowerment} Implements’ Empowerment${immediateMultiplier===2?' (doubled on critical hit)':''}`);
     if(cascade)runeNotes.push(`+${cascade.amount*immediateMultiplier} ${cascade.type} (Arcane Cascade)`);
-    if(isCrit&&weapon.critPersistentDamage)runeNotes.push(`${weapon.critPersistentDamage.formula} persistent ${weapon.critPersistentDamage.type}`);
+    if(intrinsicPersistent)runeNotes.push(`${intrinsicPersistent.formula} persistent ${intrinsicPersistent.type}`);
+    if(!weapon.isRanged&&inSpiritTrance(attacker)){
+      extraPackets.push({amount:immediateMultiplier,type:'spirit'});
+      runeNotes.push('Spirit Trance');
+    }
     const championSpirit=championStrikeSpiritDamage(attacker,target.id);
     if(championSpirit){extraPackets.push({amount:championSpirit*immediateMultiplier,type:'spirit'});runeNotes.push('Champion reaction spirit damage');}
     for(const d of supportedAdditionalDamage(weapon.damageComponents??[])) {
@@ -211,6 +245,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       baseDiceCount += countFormulaDice(d.formula);
       const amount=formula(d.formula).total*immediateMultiplier;
       extraPackets.push({amount,type:d.type,precision:d.category==='precision'?amount:0});
+      if(!d.category)weaponComponentPackets++;
       runeNotes.push(`+${amount} ${d.type}${d.category==='precision'?' precision':''}`);
     }
     if(boost)runeNotes.push(`Boost Eidolon status bonus ${boost}`);
@@ -277,6 +312,10 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
 
     const rolledDiceCount = Math.max(1, baseDiceCount * immediateMultiplier + critExtraDiceCount);
 
+ // Only this same-Strike rider may share parent Strike sanctification and lethality.
+ const hallowed=hallowedSpiritDamage(attacker,weapon,target)*immediateMultiplier;
+ const hallowedOnly=hallowed>0&&extraPackets.length===0&&!runeBonus&&!persistentOnHit.length&&!supportConditionsToApply.length;
+ if(hallowed){extraPackets.push({type:'spirit',amount:hallowed});runeNotes.push('+'+hallowed+' spirit (Hallowed Strikes)');}
  const persistentWithAncestry=applyBurnItPersistentFire(attacker,persistentOnHit);
- return {baseDmg,precisionDmg,diceRolled,rolledDiceCount,criticalImmune,runeBonus,extraPackets,persistentOnHit:persistentWithAncestry,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,weaponDiceOverrideIds:baseProfile.appliedIds,damageAlterationTrace:riders.alterationTrace,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
+ return {baseDmg,precisionDmg,diceRolled,rolledDiceCount,criticalImmune,runeBonus,extraPackets,weaponComponentPackets,hallowedOnly,persistentOnHit:persistentWithAncestry,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,weaponDiceOverrideIds:baseProfile.appliedIds,damageAlterationTrace:riders.alterationTrace,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
 }
