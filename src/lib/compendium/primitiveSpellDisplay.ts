@@ -154,7 +154,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
   }
   return {...spell,rangeFt:row.rangeFt,areaRadiusFt:area.value,manualOnly:false,saveType:hit.sv,saveOutcomes:table,...(row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
  }
- if(spell.saveOutcomes&&!hasPrimitiveForcedMovement(steps)&&!row.areaConditionOnly&&!row.allDegreeImmunity)return row.manualFollowups?.length?{...spell,description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:spell;
+ if(spell.saveOutcomes&&!hasPrimitiveForcedMovement(steps)&&!row.areaConditionOnly&&!row.allDegreeImmunity&&!row.conditionTimedModifiers)return row.manualFollowups?.length?{...spell,description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:spell;
  if('sharedTargets' in row&&row.sharedTargets&&hit.b&&hit.sv){
   return {...spell,manualOnly:false,saveType:hit.sv,saveOutcomes:{criticalFailure:{damageMultiplier:2,conditions:[]},failure:{damageMultiplier:1,conditions:[]},success:{damageMultiplier:.5,conditions:[]},criticalSuccess:{damageMultiplier:0,conditions:[]}}};
  }
@@ -177,6 +177,8 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
   const conditionResults=new Map<string,{id:unknown;name:ConditionName}>();
   for(const leaf of input.then){
    const move=projectedMovement(leaf);if(move){outcome.forcedMovement=move;continue;}
+   // Native-only modifiers are not flattened into a legacy condition table.
+   if(row.conditionTimedModifiers&&isRecord(leaf)&&leaf.primitive==='effect.check-modifier'&&isRecord(leaf.input)&&leaf.input.recipient==='recipient'&&isRecord(leaf.input.duration)&&leaf.input.duration.unit==='round'&&((leaf.input.selector==='Speed'&&leaf.input.value===-10&&leaf.input.type==='status'&&[1,10].includes(Number(leaf.input.duration.value)))||(leaf.input.selector==='attack rolls'&&leaf.input.value===-2&&leaf.input.type==='circumstance'&&leaf.input.duration.value===1)))continue;
    if(!isRecord(leaf)||leaf.primitive!=='condition.apply'||!isRecord(leaf.input)||leaf.input.recipient!=='recipient'||typeof leaf.input.name!=='string'||!(leaf.input.value===null||typeof leaf.input.value==='number'&&Number.isSafeInteger(leaf.input.value)))return spell;
    const c=leaf.input,d=c.duration;
    const timing=row.allDegreeImmunity&&d===null?{}:projectConditionTiming(d);if(!timing)return spell;

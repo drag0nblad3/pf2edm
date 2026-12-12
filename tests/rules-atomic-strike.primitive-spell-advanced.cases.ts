@@ -146,3 +146,19 @@ import speedSpellCatalog from '../src/data/compendium/primitive-spell-actions.js
  assert.deepEqual(fetters[3].input.then[1].input.duration,{value:1,unit:'round'});
  assert.deepEqual(get('spells:2ZPqcM9wNoVnpwkK',10),fetters);
 }
+
+// Independent condition riders and native-only condition/typed-modifier displays.
+{
+ const u=resolvePrimitiveSpell('Unraveling Blast',1,'focus',1,true);
+ assert.equal(u.manualOnly,false);assert.equal(u.saveOutcomes?.failure.conditions[0]?.expiresOn,'target');
+ assert.equal(u.saveOutcomes?.criticalFailure.conditions[0]?.name,'Stunned');
+ assert.equal(u.saveOutcomes?.criticalFailure.conditions[1]?.expiresOn,'caster');
+ const p=resolvePrimitiveSpell('Painful Vibrations',4,'divine',7);
+ assert.equal(p.manualOnly,false);assert.equal(p.saveOutcomes?.failure.conditions[0]?.value,1);
+ assert.equal(p.saveOutcomes?.criticalFailure.conditions[1]?.durationRounds,10);
+ const d=resolvePrimitiveSpell('Distracting Decoy',1,'focus',1,true);
+ assert.equal(d.manualOnly,false);assert.equal(d.saveOutcomes?.failure.conditions[0]?.name,'Off-Guard');
+ const f=resolvePrimitiveSpell('Magical Fetters',3,'arcane',5);
+ assert.equal(f.manualOnly,false);assert.equal(f.saveOutcomes?.criticalFailure.conditions[0]?.value,3);
+ assert.equal(f.saveOutcomes?.criticalFailure.conditions[1]?.name,'Slowed');
+}

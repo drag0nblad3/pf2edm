@@ -3972,6 +3972,208 @@
           }
         ],
         "criticalSuccess": []
+      },
+      "conditionTimedModifiers": true
+    },
+    {
+      "sourceId": "spells:PaHxcqXihXkkXPsB",
+      "sourceFingerprint": "4cebdbc4e951f0f3457206117c77e04ba89cc0197986bdda65a6fe089e5908be",
+      "target": "enemy",
+      "legacy": true,
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "hI7EFjOWaaWklCOZ"
+          ],
+          "multiplier": 2,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:dfCMdR4wnpbYNTix",
+                "name": "Stunned",
+                "value": 1
+              }
+            },
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:AJh5ex99aV6VTggg",
+                "name": "Off-Guard",
+                "value": null,
+                "duration": {
+                  "boundary": "start",
+                  "owner": "origin",
+                  "turn": "next"
+                }
+              }
+            }
+          ]
+        },
+        "failure": {
+          "packets": [
+            "hI7EFjOWaaWklCOZ"
+          ],
+          "multiplier": 1,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:AJh5ex99aV6VTggg",
+                "name": "Off-Guard",
+                "value": null,
+                "duration": {
+                  "boundary": "start",
+                  "owner": "recipient",
+                  "turn": "next"
+                }
+              }
+            }
+          ]
+        },
+        "success": {
+          "packets": [
+            "hI7EFjOWaaWklCOZ"
+          ],
+          "multiplier": 0.5
+        },
+        "criticalSuccess": null
+      }
+    },
+    {
+      "sourceId": "spells:qTzvVnAMWL05VitC",
+      "sourceFingerprint": "4cfa8660b72725b4710fe8d7943c7b1c4ac6d1a36199596d166a61793bc256ad",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:fesd1n5eVhpCSS18",
+                "name": "Sickened",
+                "value": 2
+              }
+            },
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+                "name": "Deafened",
+                "value": null,
+                "duration": {
+                  "value": 10,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
+        },
+        "failure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:fesd1n5eVhpCSS18",
+                "name": "Sickened",
+                "value": 1
+              }
+            },
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+                "name": "Deafened",
+                "value": null,
+                "duration": {
+                  "value": 1,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
+        },
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 0.5
+        },
+        "criticalSuccess": null
+      }
+    },
+    {
+      "sourceId": "spells:z8bHh8KVttslQIU9",
+      "sourceFingerprint": "5cf124b7524bf8120e6b58212449b9faa917f1036da96824307b100db88f67e6",
+      "target": "enemy",
+      "dependencies": [
+        {
+          "id": "spell-effects:iwzKtzNV5t1op2xs",
+          "fingerprint": "70359f081deee201e7291db061747d72c144988dd1af5d175d72938dcdaa2455"
+        }
+      ],
+      "conditionTimedModifiers": true,
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:AJh5ex99aV6VTggg",
+              "name": "Off-Guard",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "selector": "attack rolls",
+              "value": -2,
+              "type": "circumstance",
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:AJh5ex99aV6VTggg",
+              "name": "Off-Guard",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [],
+        "criticalSuccess": []
       }
     }
   ]
