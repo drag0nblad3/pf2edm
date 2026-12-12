@@ -268,11 +268,12 @@ import {resolveVersatileChoices} from '../src/lib/versatileHeritageChoices';
 for(const row of naturalAttackChoices){
  const feat={...classifyImportedFeat(row.feat,'Ancestry',1),slot:'Ancestry Feat 1'};
  assert.equal(feat.publishedFeatSourceId,row.sourceId);
- assert.ok(resolveVersatileChoices('',[feat],{}).issues.length);
+ const heritage=row.heritage??'';
+ assert.ok(resolveVersatileChoices(heritage,[feat],{}).issues.length);
  for(const option of row.options){
   const choice={[row.key]:option.name};
-  assert.equal(resolveVersatileChoices('',[feat],choice).choices[row.key],option.name);
-  const weapons=ancestryFeatWeapons([feat],1,mods,2,0,false,row.ancestry,'',choice);
+  assert.equal(resolveVersatileChoices(heritage,[feat],choice).choices[row.key],option.name);
+  const weapons=ancestryFeatWeapons([feat],1,mods,2,0,false,row.ancestry,heritage,choice);
   if(row.key==='iruxiArmaments'&&option.name==='Claw'){assert.equal(weapons.length,0);continue;}
   assert.equal(weapons.length,1);assert.equal(weapons[0].damageDie,option.die);
   assert.equal(weapons[0].damageType,option.type);
