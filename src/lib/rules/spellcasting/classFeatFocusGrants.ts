@@ -1,4 +1,4 @@
-import type {ImportedFeat,SpellEntry} from '../../../types/pf2e';
+import type {CharacterSheet,ImportedFeat,SpellEntry,SpellcasterProfile} from '../../../types/pf2e';
 import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
 import {resolveSpellEntry} from '../../pf2eCompendium';
 import {isDniFeat,isDniSpell} from '../../compendium/contentDni';
@@ -39,4 +39,22 @@ export function appendClassFeatFocusGrants(className:string,level:number,feats:r
   if(spell.publishedSpellSourceId!==g.spellId||!spell.isFocus||Boolean(spell.isCantrip)!==Boolean(g.cantrip)||spell.ruleStatus==='custom')continue;
   spells.push(spell);
  }
+}
+
+/** Apply the same acquired feat grants after native campaign advancement.
+ * Preserve already-spent points; this is not daily preparation. */
+export function reconcileClassFeatFocusGrants(pc:CharacterSheet):CharacterSheet{
+ if(pc.source!=='builder')return pc;
+ const focusSpells=[...pc.focusSpells];
+ appendClassFeatFocusGrants(pc.className,pc.level,pc.feats,focusSpells,{rangerCompanion:pc.companions?.some(c=>c.kind==='animal_companion')});
+ if(focusSpells.length===pc.focusSpells.length)return pc;
+ const additional=focusSpells.slice(pc.focusSpells.length).filter(s=>!s.isCantrip).length;
+ const focusPointsMax=Math.min(3,pc.focusPointsMax+additional);
+ const spellcasters=[...pc.spellcasters];
+ if(pc.className==='Ranger'&&focusSpells.some(s=>['Gravity Weapon','Heal Companion','Magic Hide'].includes(s.name))&&!spellcasters.some(s=>s.castingSource==='focus'&&s.tradition==='primal')){
+  const rank=2,attack=pc.attributes.wis+pc.level+rank;
+  const caster:SpellcasterProfile={castingSource:'focus',name:'Warden Spells (Primal)',tradition:'primal',castingType:'prepared',ability:'wis',proficiencyRank:rank,attackBonus:attack,spellDC:10+attack,slotsMax:{},slotsUsed:{},spells:[],preparedCantrips:[]};
+  spellcasters.push(caster);
+ }
+ return {...pc,focusSpells,spellcasters,focusPointsMax,focusPointsCurrent:Math.min(pc.focusPointsCurrent,focusPointsMax)};
 }
