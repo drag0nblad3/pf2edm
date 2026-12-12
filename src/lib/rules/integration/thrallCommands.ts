@@ -1,3 +1,4 @@
+import {archetypeThrallCaster} from './archetypeThrallAuthority';
 import type {Combatant,CombatEncounterData,GridTile,WeaponAttack} from '../../../types/pf2e';
 import {createThrallPlacement,thrallProfile,validThrall,type ThrallSnapshot,type ThrallEntity,type CreateThrallRequest} from './thrallLifecycle';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
@@ -26,7 +27,7 @@ export function thrallCombatProjection(t:ThrallEntity,owner:Combatant):Combatant
 function commandContext(state:ThrallSnapshot,r:CommandRequest){
  const owner=state.combatants.find(c=>c.id===r.ownerId),selected=state.thralls.filter(t=>t.id===r.thrallId);
  if(!owner||owner.id!==r.turnOwnerId||cannotAct(owner)||selected.length!==1||selected[0].ownerId!==owner.id||
-  !owner.feats?.some(f=>f.publishedFeatSourceId===command&&f.actions===1)||
+  (!archetypeThrallCaster(owner)&&!owner.feats?.some(f=>f.publishedFeatSourceId===command&&f.actions===1))||
   combatActionRestrictions(owner,{id:command,traits:['concentrate','necromancer','thrall']}).length||
   state.thralls.some(t=>!validThrall(t,r.encounterId)))return;
  const actor=thrallCombatProjection(selected[0],owner);
@@ -55,7 +56,7 @@ export function planCommandThrallStride(state:ThrallSnapshot,g:Geometry,r:Stride
 /** Create one thrall and immediately Command it to Stride as one activity.
  * A Puppeteer may optionally add a second uncommanded thrall. */
 export function planCreateAndStrideThrall(state:ThrallSnapshot,g:Geometry,r:CreateThrallRequest,destination:{x:number;y:number;path?:readonly string[]}){
- if(g.encounter.id!==r.clock.encounterId)return;
+ if(g.encounter.id!==r.clock.encounterId||state.combatants.some(c=>c.id===r.ownerId&&archetypeThrallCaster(c)))return;
  const placed=createThrallPlacement(state,{gridWidth:g.encounter.gridWidth,gridHeight:g.encounter.gridHeight,tiles:g.tileMap},r,1);
  if(!placed)return;
  return stride(placed,g,{ownerId:r.ownerId,turnOwnerId:r.turnOwnerId,thrallId:placed.created[0].id,encounterId:r.clock.encounterId,...destination},false);
@@ -67,7 +68,8 @@ export function planCommandThrallStrike(state:ThrallSnapshot,g:Geometry,r:Comman
  if(g.encounter.id!==r.encounterId)return;
  const ctx=commandContext(state,r);if(!ctx)return;
  const target=state.combatants.find(c=>c.id===r.targetId&&!c.defeated);
- const pools=ctx.owner.spellcasters?.filter(s=>s.castingSource==='class'&&s.tradition==='occult'&&s.ability==='int')??[];
+ const archetype=archetypeThrallCaster(ctx.owner);
+ const pools=archetype?[archetype]:ctx.owner.spellcasters?.filter(s=>s.castingSource==='class'&&s.tradition==='occult'&&s.ability==='int')??[];
  const profile=thrallProfile(ctx.owner)!;
  if(!target||(target.side==='enemy')===(ctx.owner.side==='enemy')||pools.length!==1||!Number.isFinite(pools[0].attackBonus)||
   !profile.damageTypes.includes(r.damageType)||!withinCreatureReach(ctx.actor,target,5)||checkCreatureLine(ctx.actor,target,g.tileMap,5,true).blocked||
