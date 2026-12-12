@@ -210,7 +210,7 @@ import {spawnEncounterEnemies} from '../src/lib/rules/combat/encounterEnemies';
 const palaceEncounter=defenseEncounter('Palace Guard');
 const spawnPalace=(ambush:boolean,strip=false)=>{
  const placement=palaceEncounter.enemies[0];
- const encounter={...palaceEncounter,isAmbush:ambush,enemies:[{...placement,skills:{...placement.skills,stealth:7},...(strip?{abilities:placement.abilities?.filter(a=>a.name!=='+2 to Perception to Initiative')}:{})}]};
+ const encounter={...palaceEncounter,isAmbush:ambush,enemies:[{...placement,skills:{...placement.skills,stealth:7},...(strip?{abilities:placement.abilities.filter(a=>a.name!=='+2 to Perception to Initiative')}:{})}]};
  const actors:Combatant[]=[];
  let rolls=0;
  spawnEncounterEnemies(actors,encounter,[],new Set(),buildTileMap([]),'none',false,false,()=>{rolls++;return 10;});
@@ -221,3 +221,15 @@ const rolledPalace=spawnPalace(false);
 assert.equal(rolledPalace.initiative,10+rolledPalace.perception+2);
 assert.equal(spawnPalace(false,true).initiative,10+rolledPalace.perception);
 assert.equal(spawnPalace(true).initiative,17,'Stealth ambush does not receive Perception initiative bonus');
+
+import {applyEnemyEscapeChange,nativeEnemyEscapeChoice,ENEMY_ESCAPE} from '../src/lib/rules/integration/enemyEscape';
+import {evaluateDegreeOfSuccess} from '../src/lib/pf2eRules';
+const restrainedInfiltrator:Combatant={...flexibleCheck,conditions:[{name:'Grabbed',spellDC:15}],attacksThisTurn:0};
+const flexibleEscape=nativeEnemyEscapeChoice([restrainedInfiltrator],restrainedInfiltrator.id);
+assert.ok(flexibleEscape);
+const escapeNatural=15;
+const escapeTotal=escapeNatural+Math.max(...(['athletics','acrobatics'] as const).map(skill=>resolveCombatSkillCheck(restrainedInfiltrator,skill,[],'rolled-skill').total))+1;
+const escapeDegree=evaluateDegreeOfSuccess(escapeNatural,escapeTotal,flexibleEscape.choice.dc);
+const escaped=applyEnemyEscapeChange([restrainedInfiltrator],{id:'flexible-escape',type:'enemy.escape',entityId:restrainedInfiltrator.id,source:{id:ENEMY_ESCAPE,kind:'basic',name:'Escape'},data:{condition:JSON.stringify(flexibleEscape.choice.condition),dc:flexibleEscape.choice.dc,natural:escapeNatural,total:escapeTotal,degree:escapeDegree}});
+assert.equal(escaped[0].attacksThisTurn,1);
+assert.equal(escaped[0].conditions.some(c=>c.name==='Grabbed'),false);
