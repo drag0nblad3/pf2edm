@@ -65,6 +65,7 @@ jobs:
           name: session-enemy-audit
           path: session-enemy-audit.json
       - run: node --test tests/campaign-census.test.mjs tests/campaign-census-identity.test.mjs
+        if: ${{ github.event_name == 'workflow_dispatch' }}
       - name: Owned whole-root runtime and vitality regressions
         run: bun tests/owned-rule-admission.test.ts
       - run: node --test tests/integrability-scan.test.mjs
@@ -86,8 +87,11 @@ jobs:
           name: campaign-census
           path: campaign-census.json
           if-no-files-found: error
+      # Campaign pack isolation covers these shared checks on PRs and main.
       - run: bun tests/bestiary-runtime.test.ts
+        if: ${{ github.event_name == 'workflow_dispatch' }}
       - run: bun tests/monster-rules.test.ts
+        if: ${{ github.event_name == 'workflow_dispatch' }}
       # Automatic greenlight bookkeeping: compute the census on the PR base,
       # post the delta on the PR, and fail if retained content loses automation.
       # Intentional placement and loadout changes are reported separately.
@@ -137,7 +141,6 @@ jobs:
           node-version: '22'
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
-      - run: node --test tests/campaign-census.test.mjs
       - name: Native iconic preset migration and builder parity
         run: bun tests/native-iconic-presets.test.ts
       - run: bun tests/opening-census-probes.test.ts

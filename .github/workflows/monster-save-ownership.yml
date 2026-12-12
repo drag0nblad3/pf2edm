@@ -28,7 +28,9 @@ jobs:
       - run: bun run lint
       - run: bun tests/bestiary-runtime.test.ts
       - run: bun tests/rules-worn-save-ownership.test.ts
+      # This pilot also runs on focused drafts, where the shared suite defers.
       - run: bun tests/rules-atomic-strike.test.ts
+        if: ${{ github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref)) }}
       - run: bun tests/rules-runtime-modifiers.test.ts
       - run: bun tests/integration-monster-ownership-review.test.mjs
       - run: bun tests/integration-worn-ownership-review.test.mjs
