@@ -1,3 +1,4 @@
+import {archetypeRankOneGrants} from '../src/lib/rules/spellcasting/archetypeRankOneGrants';
 import assert from 'node:assert/strict';
 import type {CharacterSheet} from '../src/types/pf2e';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
@@ -44,6 +45,40 @@ export function runCastingDedicationCases(base:CharacterSheet){
   assert.ok(next.ok,JSON.stringify(next));
   assert.equal(next.character.spellcasters[0].slotsMax[1],1);
   assert.deepEqual(next.character.spellcasters[0].spells,sc.spells);
+ }
+ // Rank-one access is chosen from the recorded conscious mind or deity,
+ // without giving a bonus slot, bonus spell, or another deity's grant.
+ for(const [rootName,choice,followName,expected,rejected] of [
+  ['Psychic Dedication','Conscious mind: The Oscillating Wave','Basic Psychic Spellcasting','Breathe Fire','Fleet Step'],
+  ['Cleric Dedication','Deity: Nethys','Basic Cleric Spellcasting','Force Barrage','Fleet Step'],
+ ] as const){
+  const root=lookupCompendiumFeat(rootName)!,follow=lookupCompendiumFeat(followName)!;
+  const index=slots.findIndex(s=>s.kind==='class');
+  const option=advancementFeatCandidates(actor,index,[root],true)[0]?.parameterChoices?.options.find(o=>o.startsWith(choice));
+  assert.ok(option,rootName);
+  const got=acquireAdvancementFeat(actor,{slotIndex:index,sourceId:root.sourceId!,extra:option},true);
+  assert.ok(got.ok,JSON.stringify(got));
+  const pc=got.character,sc=pc.spellcasters[0];
+  assert.deepEqual(archetypeRankOneGrants(pc,sc),[]);
+  const advanced={...pc,level:4,spellcasters:[{...sc,attackBonus:sc.attackBonus+2,spellDC:sc.spellDC+2}]};
+  const nextIndex=advancementFeatSlots(pc.className,4,true)!.findIndex(s=>s.kind==='free-archetype');
+  const next=acquireAdvancementFeat(advanced,{slotIndex:nextIndex,sourceId:follow.sourceId!},true);
+  assert.ok(next.ok,JSON.stringify(next));
+  const owner=next.character,pool=next.character.spellcasters[0];
+  assert.equal(pool.slotsMax[1],1);
+  assert.deepEqual(archetypeRankOneGrants(owner,pool).map(s=>s.name),[expected]);
+  assert.deepEqual(archetypeRankOneGrants({...owner,feats:owner.feats.filter(f=>f.publishedFeatSourceId!==follow.sourceId)},pool),[]);
+  let ready=pool;
+  if(pool.castingType==='spontaneous'){
+   assert.equal(acquireArchetypeSpell(pool,owner.feats,4,{},1,rejected),pool);
+   ready=acquireArchetypeSpell(pool,owner.feats,4,{},1,expected);
+   assert.equal(ready.spells.filter(s=>s.rank===1).length,1);
+   assert.equal(acquireArchetypeSpell(ready,owner.feats,4,{},1,'Force Barrage'),ready);
+  }else ready={...ensurePreparedSlots(pool),preparedSlots:{1:[{spellName:expected,expended:false}]}};
+  const cast=buildCastOptions({...owner,spellcasters:[ready]}).find(o=>o.spell.name===expected);
+  assert.ok(cast?.spell.publishedSpellSourceId);
+  assert.equal(cast?.spell.tradition,pool.tradition);
+  assert.equal(cast?.remaining,1);
  }
  // Animist: explicit bonded apparition, temporary daily Lores, off-list access.
  for(const kind of ['class','free-archetype'] as const){
