@@ -183,3 +183,53 @@ assert.equal(settlement.state[0].currentHp,shadow.currentHp-10);
 const restoredDelta=JSON.parse(JSON.stringify(settlement.changes[0]));
 assert.deepEqual(applyStrikeChange(strikeState,restoredDelta),settlement.state,'replayed Strike retains contextual mitigation');
 console.log('Weapon source facts, actual native builder inventory, unknown/mixed source gates and deterministic Strike replay passed.');
+
+import {resolveCombatPerceptionCheck,resolveCombatSkillCheck,resolveAthleticsDefenseDC,maneuverDefenseDC,resolveEffectiveSave} from '../src/lib/rules/combat/statistics';
+import {monsterContextCheckModifiers} from '../src/lib/rules/integration/monsterContextChecks';
+for(const [name,value] of [['Kobold Trapper',2],['Saboteur',2],['Burglar',1]] as const){
+ const npc=defenseActor(name);
+ assert.ok(npc.monsterSaveRoot,name);
+ assert.equal(resolveCombatPerceptionCheck(npc,{findingTrap:true}).total-resolveCombatPerceptionCheck(npc).total,value,name);
+ assert.equal(resolveCombatPerceptionCheck(npc,{findingTrap:true,initiative:true}).total-resolveCombatPerceptionCheck(npc,{initiative:true}).total,0,name);
+ assert.equal(monsterContextCheckModifiers({...npc,monsterSaveRoot:undefined},'trap').length,0);
+}
+const palaceGuardCheck=defenseActor('Palace Guard');
+assert.equal(resolveCombatPerceptionCheck(palaceGuardCheck,{initiative:true}).total-resolveCombatPerceptionCheck(palaceGuardCheck).total,2);
+const slurkCheck=defenseActor('Slurk');
+assert.equal(resolveAthleticsDefenseDC(slurkCheck,'fortitude','grapple')-resolveAthleticsDefenseDC(slurkCheck,'fortitude'),2);
+assert.equal(maneuverDefenseDC(slurkCheck,'fortitude','shove')-10-resolveEffectiveSave(slurkCheck,'fortitude').total,2);
+assert.equal(maneuverDefenseDC(slurkCheck,'fortitude','reposition')-10-resolveEffectiveSave(slurkCheck,'fortitude').total,2);
+assert.equal(maneuverDefenseDC(slurkCheck,'reflex','trip')-10-resolveEffectiveSave(slurkCheck,'reflex').total,0);
+const flexibleCheck=defenseActor('Vishkanya Infiltrator');
+for(const skill of ['athletics','acrobatics'] as const){
+ assert.equal(resolveCombatSkillCheck(flexibleCheck,skill,[],'rolled-skill','escape').total-resolveCombatSkillCheck(flexibleCheck,skill,[],'rolled-skill').total,1);
+ assert.equal(resolveCombatSkillCheck(flexibleCheck,skill,[{source:'other',type:'circumstance',value:2}],'rolled-skill','escape').total-resolveCombatSkillCheck(flexibleCheck,skill,[{source:'other',type:'circumstance',value:2}],'rolled-skill').total,0);
+}
+
+import {spawnEncounterEnemies} from '../src/lib/rules/combat/encounterEnemies';
+const palaceEncounter=defenseEncounter('Palace Guard');
+const spawnPalace=(ambush:boolean,strip=false)=>{
+ const placement=palaceEncounter.enemies[0];
+ const encounter={...palaceEncounter,isAmbush:ambush,enemies:[{...placement,skills:{...placement.skills,stealth:7},...(strip?{abilities:placement.abilities.filter(a=>a.name!=='+2 to Perception to Initiative')}:{})}]};
+ const actors:Combatant[]=[];
+ let rolls=0;
+ spawnEncounterEnemies(actors,encounter,[],new Set(),buildTileMap([]),'none',false,false,()=>{rolls++;return 10;});
+ assert.equal(rolls,1);
+ return actors[0];
+};
+const rolledPalace=spawnPalace(false);
+assert.equal(rolledPalace.initiative,10+rolledPalace.perception+2);
+assert.equal(spawnPalace(false,true).initiative,10+rolledPalace.perception);
+assert.equal(spawnPalace(true).initiative,17,'Stealth ambush does not receive Perception initiative bonus');
+
+import {applyEnemyEscapeChange,nativeEnemyEscapeChoice,ENEMY_ESCAPE} from '../src/lib/rules/integration/enemyEscape';
+import {evaluateDegreeOfSuccess} from '../src/lib/pf2eRules';
+const restrainedInfiltrator:Combatant={...flexibleCheck,conditions:[{name:'Grabbed',spellDC:15}],attacksThisTurn:0};
+const flexibleEscape=nativeEnemyEscapeChoice([restrainedInfiltrator],restrainedInfiltrator.id);
+assert.ok(flexibleEscape);
+const escapeNatural=15;
+const escapeTotal=escapeNatural+Math.max(...(['athletics','acrobatics'] as const).map(skill=>resolveCombatSkillCheck(restrainedInfiltrator,skill,[],'rolled-skill').total))+1;
+const escapeDegree=evaluateDegreeOfSuccess(escapeNatural,escapeTotal,flexibleEscape.choice.dc);
+const escaped=applyEnemyEscapeChange([restrainedInfiltrator],{id:'flexible-escape',type:'enemy.escape',entityId:restrainedInfiltrator.id,source:{id:ENEMY_ESCAPE,kind:'basic',name:'Escape'},data:{condition:JSON.stringify(flexibleEscape.choice.condition),dc:flexibleEscape.choice.dc,natural:escapeNatural,total:escapeTotal,degree:escapeDegree}});
+assert.equal(escaped[0].attacksThisTurn,1);
+assert.equal(escaped[0].conditions.some(c=>c.name==='Grabbed'),false);

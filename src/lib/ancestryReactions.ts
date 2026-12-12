@@ -7,6 +7,7 @@ import {hasNativeAncestryFeat,ownsAncestryFeat} from './ancestryFeatEffects';
 import {hasActorHeritage} from './ancestryHeritageRules';
 import {dyingAfterDamage} from './rules/integration/dyingState';
 import {matchesAncestryFeat} from './ancestryFeatSlots';
+import {ownedFixedAncestrySource} from './ancestryAcquisition';
 import type {NumericModifier} from './rules/resolution/modifiers';
 export type AncestryLuckName='Halfling Luck'|"Cat's Luck";
 export type AncestryDailyUse=AncestryLuckName|'Orc Ferocity';
@@ -26,7 +27,8 @@ export function ancestryLuckOptions(actor:Combatant,context:LuckContext|undefine
  const ready=(n:AncestryLuckName)=>ownsAncestryAbility(actor,n)&&!(actor.daily?.ancestryUses??[]).includes(n);
  const out:AncestryLuckName[]=[];
  if(ready('Halfling Luck'))out.push('Halfling Luck');
- if(ready("Cat's Luck")&&context.kind==='save'&&context.save==='reflex')out.push("Cat's Luck");
+ const luckyBreak=(ownedFixedAncestrySource(actor.feats??[],actor.level,{feat:'Lucky Break',sourceId:'feats:lF5B49zbDG61sxXa'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=5;
+ if(ready("Cat's Luck")&&(context.kind==='save'&&(context.save==='reflex'||luckyBreak)||context.kind==='skill'&&luckyBreak&&['acrobatics','athletics'].includes(context.skill)))out.push("Cat's Luck");
  return out;
 }
 export function spendAncestryDailyUse(daily:DailyResources|undefined,name:AncestryDailyUse):DailyResources{

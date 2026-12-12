@@ -1,7 +1,7 @@
 import {STRIKE_FOLLOWUP} from '../src/lib/rules/integration/strikeFollowupDefinitions';
 import {applyStrikeFollowup} from '../src/lib/rules/integration/strikeFollowup';
 import assert from 'node:assert/strict';
-import {elementalResonanceModifiers,maulerDamageModifiers,monsterOriginDefenseModifiers} from '../src/lib/rules/integration/lowLevelMonsterPassives';
+import {elementalResonanceModifiers,maulerDamageModifiers,monsterOriginDefenseModifiers,publishedEnemyStrikeDamage,publishedEnemyStrikeAttachment} from '../src/lib/rules/integration/lowLevelMonsterPassives';
 import {BONDED_YARD_ENCOUNTER} from '../src/data/campaigns/starstone/sessionThreeEncounterPart03';
 import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
 import {instantiateCreature} from '../src/lib/bestiary';
@@ -251,3 +251,31 @@ assert.ok(vishkanya.monsterSaveRoot);
 assert.equal(resolveEffectSave(vishkanya,'fortitude',['poison']).total-resolveEffectSave(vishkanya,'fortitude',[]).total,2);
 assert.equal(resolveEffectSave(vishkanya,'will',['poison']).total-resolveEffectSave(vishkanya,'will',[]).total,0);
 assert.equal(resolveEffectSave(vishkanya,'fortitude',[],[],['poison']).total-resolveEffectSave(vishkanya,'fortitude',[]).total,0);
+
+for(const [name,weaponName,hit,crit,type] of [
+ ['Terror Bird','Beak','1','1d4','bleed'],['Terror Shrike','Beak','1','1d8','bleed'],
+ ['Pusk','Claw',null,'1d6','bleed'],['Flaming Skull','Forehead',null,'1d4','fire'],
+] as const){
+ const actor=defenseActor(name),weapon=actor.weapons.find(w=>w.name===weaponName)!;
+ const target={...guardTarget,currentHp:100,maxHp:100};
+ const plan=(critical:boolean)=>planStrikeDamage(actor,target,weapon,[actor,target],1,critical,false,false,{tileMap:packTiles},()=>1);
+ assert.ok(actor.monsterSaveRoot,name);
+ assert.equal(plan(false).persistentOnHit.find(d=>d.type===type)?.formula,hit??undefined,name);
+ assert.equal(plan(true).persistentOnHit.find(d=>d.type===type)?.formula,crit,name);
+ assert.equal(publishedEnemyStrikeDamage({...actor,monsterSaveRoot:undefined},weapon,target,true),undefined);
+ if(weaponName==='Beak')assert.equal(publishedEnemyStrikeAttachment(actor,weapon),true);
+ if(name!=='Flaming Skull')assert.equal(publishedEnemyStrikeDamage(actor,actor.weapons.find(w=>w.id!==weapon.id)!,target,true),undefined);
+}
+for(const [name,type] of [['Scarecrow','mental'],['Herexen','spirit']] as const){
+ const actor=defenseActor(name),weapon=actor.weapons[0],target={...guardTarget,traits:[],conditions:[]};
+ const eligible:Combatant=name==='Scarecrow'?{...target,conditions:[{name:'Frightened',value:1}]}:{...target,traits:['holy']};
+ const plan=(t:Combatant,critical=false)=>planStrikeDamage(actor,t,weapon,[actor,t],1,critical,false,false,{tileMap:packTiles},()=>1);
+ assert.equal(publishedEnemyStrikeAttachment(actor,weapon),true,name);
+ assert.equal(plan(target).extraPackets.some(p=>p.type===type),false,name);
+ assert.equal(plan(eligible).extraPackets.find(p=>p.type===type)?.amount,1,name);
+ assert.equal(plan(eligible,true).extraPackets.find(p=>p.type===type)?.amount,2,name);
+}
+const rigger={...defenseActor('Rigger'),zFt:5},riggerTarget={...guardTarget,zFt:0};
+const riggerWeapon=rigger.weapons[0];
+assert.equal(planStrikeDamage(rigger,riggerTarget,riggerWeapon,[rigger,riggerTarget],1,false,false,false,{tileMap:packTiles},()=>1).precisionDmg,1);
+assert.equal(planStrikeDamage(rigger,{...riggerTarget,zFt:5},riggerWeapon,[rigger,riggerTarget],1,false,false,false,{tileMap:packTiles},()=>1).precisionDmg,0);
