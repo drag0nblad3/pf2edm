@@ -337,4 +337,18 @@ export const scopedReviewed={
       }
     }
   ]
+  "equipment:7CCGLWYzsRuodCMM": [{"index":0,"visual":true,"source":{"key":"FlatModifier","predicate":["item:trait:visual"],"selector":"perception","type":"item","value":2}}],
+  "equipment:HY6ZJpn5t0FDMTKM": [{"index":0,"actions":["decipher-writing"],"source":{"key":"FlatModifier","predicate":["action:decipher-writing"],"selector":["arcana","occultism","religion","society"],"type":"item","value":2}}],
+  "equipment:NFFgDfLBkCjkj0dc": [{"index":0,"actions":["make-an-impression"],"source":{"key":"FlatModifier","label":"Cloak of Repute (Make an Impression)","predicate":["action:make-an-impression"],"selector":"diplomacy","type":"item","value":3}}],
+  "equipment:NQGVqxIWaa2fize3": [{"index":0,"actionsBySelector":{"acrobatics":["balance"],"athletics":["high-jump","long-jump"]},"source":{"key":"FlatModifier","predicate":[{"or":["action:long-jump","action:high-jump","action:balance"]}],"selector":["acrobatics","athletics"],"type":"item","value":3}}],
+  "equipment:S4w9D1naKennNO5T": [{"index":0,"visual":true,"source":{"key":"FlatModifier","predicate":["item:trait:visual"],"selector":"perception","type":"item","value":1}}],
+  "equipment:SOZ7pMEzjVKbwxqe": [{"index":0,"actions":["perform:dance"],"source":{"key":"FlatModifier","predicate":["action:perform:dance"],"selector":"performance","type":"item","value":2}},{"index":1,"actions":["escape"],"source":{"key":"FlatModifier","predicate":["action:escape"],"selector":"acrobatics","type":"item","value":2}}],
+  "equipment:dipcMOtBFxtmsjkS": [{"index":0,"actions":["maneuver-in-flight"],"source":{"key":"FlatModifier","predicate":["action:maneuver-in-flight"],"selector":"acrobatics","type":"item","value":2}}],
+  "equipment:fuDYKpDN9RmCX7do": [{"index":1,"actions":["lie","impersonate"],"source":{"key":"FlatModifier","predicate":[{"or":["action:lie","action:impersonate"]}],"selector":"deception","type":"item","value":1}}],
+  "equipment:fw1lODFkJJk3umz0": [{"index":0,"actions":["lie"],"source":{"key":"FlatModifier","predicate":["action:lie"],"selector":"deception","type":"item","value":3}},{"index":1,"actions":["make-an-impression"],"source":{"key":"FlatModifier","predicate":["action:make-an-impression"],"selector":"diplomacy","type":"item","value":3}}],
+  "equipment:ifAp8wHKBZltgHG0": [{"index":0,"actions":["maneuver-in-flight"],"source":{"key":"FlatModifier","predicate":["action:maneuver-in-flight"],"selector":"acrobatics","type":"item","value":3}}],
+  "equipment:kcRQT67sLes1cC72": [{"index":0,"actionsBySelector":{"acrobatics":["balance"],"athletics":["high-jump","long-jump"]},"source":{"key":"FlatModifier","predicate":[{"or":["action:long-jump","action:high-jump","action:balance"]}],"selector":["acrobatics","athletics"],"type":"item","value":2}}],
+  "equipment:q3Eyp5ncO6lzvGnI": [{"index":0,"actions":["lie"],"source":{"key":"FlatModifier","label":"Secret-Keeper's Mask","predicate":["action:lie"],"selector":"deception","type":"item","value":1}}],
+  "equipment:uHUQnRGSKy655bTt": [{"index":0,"visual":true,"source":{"key":"FlatModifier","predicate":["visual"],"selector":"perception","type":"item","value":3}}],
+  "equipment:xzN8mFG2Z70SaXLa": [{"index":0,"actions":["make-an-impression"],"source":{"key":"FlatModifier","label":"Cloak of Repute (Make an Impression)","predicate":["action:make-an-impression"],"selector":"diplomacy","type":"item","value":2}}],
 };
