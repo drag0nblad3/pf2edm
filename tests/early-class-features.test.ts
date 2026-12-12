@@ -231,3 +231,27 @@ for(const className of ['Magus','Sorcerer','Thaumaturge','Wizard']){
  assert.equal(improved.companions?.filter(c=>c.kind==='familiar').length,1);
  assert.equal(familiarAbilityCountFor(improved),4);
 }
+
+// Exact feat-granted focus acquisitions use the ordinary native focus list.
+// Test representative normal builder routes; individual spell effects are
+// owned and verified separately by their spell runtime workstreams.
+for(const name of ['Triple Time','Rallying Anthem']){
+ const draft=createRecommendedDraft('Bard',4);
+ const sheet=buildCharacterSheetFromDraft({...draft,selectedFeats:[name]});
+ const option=buildCastOptions(sheet).find(o=>o.spell.name===name);
+ assert.ok(option&&option.kind==='cantrip'&&option.remaining===Infinity,name);
+ const without=buildCharacterSheetFromDraft({...draft,selectedFeats:[]});
+ assert.equal(sheet.focusPointsMax,without.focusPointsMax);
+}
+const summonerFeatDraft=createRecommendedDraft('Summoner',4);
+const summonerGrants=buildCharacterSheetFromDraft({...summonerFeatDraft,selectedFeats:['Reinforce Eidolon','Lifelink Surge']});
+assert.ok(summonerGrants.focusSpells.some(s=>s.name==='Reinforce Eidolon'&&s.isCantrip));
+assert.ok(summonerGrants.focusSpells.some(s=>s.name==='Lifelink Surge'&&!s.isCantrip));
+assert.equal(summonerGrants.focusPointsMax,2);
+const rangerFeatDraft=createRecommendedDraft('Ranger',4);
+const rangerGrants=buildCharacterSheetFromDraft({...rangerFeatDraft,rangerWardenSpells:[],selectedFeats:['Animal Companion (Ranger)','Heal Companion','Magic Hide']});
+assert.ok(rangerGrants.focusSpells.some(s=>s.name==='Heal Companion'));
+assert.ok(rangerGrants.focusSpells.some(s=>s.name==='Magic Hide'));
+assert.equal(rangerGrants.focusPointsMax,2);
+const noCompanion=buildCharacterSheetFromDraft({...rangerFeatDraft,attachCompanion:false,rangerWardenSpells:[],selectedFeats:['Heal Companion','Magic Hide']});
+assert.ok(!noCompanion.focusSpells.some(s=>['Heal Companion','Magic Hide'].includes(s.name)));

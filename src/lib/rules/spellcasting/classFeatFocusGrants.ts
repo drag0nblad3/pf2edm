@@ -1,0 +1,42 @@
+import type {ImportedFeat,SpellEntry} from '../../../types/pf2e';
+import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
+import {resolveSpellEntry} from '../../pf2eCompendium';
+import {isDniFeat,isDniSpell} from '../../compendium/contentDni';
+
+// Exact published feat-to-spell acquisition edges from the pinned Foundry
+// archive. This table does not implement spell effects or authorize casting
+// a spell outside its existing native runtime/targeting restrictions.
+type Grant={className:string;featId:string;name:string;level:number;spellId:string;cantrip?:boolean;needs?:'focus'|'qi'|'companion'|'warden'};
+const grants:readonly Grant[]=[
+ {className:'Magus',featId:'feats:mzpLIuRQ81DCYdKU',name:'Force Fang',level:2,spellId:'spells:9mPEoOPN0AMuixIv',needs:'focus'},
+ {className:'Monk',featId:'feats:UWG1USE0L2ZxEPiO',name:'Harmonize Self',level:4,spellId:'spells:qJZZdYBdNaWRJFER',needs:'qi'},
+ {className:'Summoner',featId:'feats:2bCbfQ0KCSSYpg2q',name:'Unfetter Eidolon',level:1,spellId:'spells:hW9pgce6vTme61g1'},
+ {className:'Summoner',featId:'feats:u5cPwhuCd3xTAlWl',name:'Extend Boost',level:1,spellId:'spells:CR8OKDbeFJoZbOCu'},
+ {className:'Summoner',featId:'feats:DxcjEcxTbjlOA2C0',name:'Reinforce Eidolon',level:2,spellId:'spells:TYbCj4dgXDOZou9k',cantrip:true},
+ {className:'Summoner',featId:'feats:YYTZFBT2WZMU14om',name:'Lifelink Surge',level:4,spellId:'spells:lOZhcvtej10TqlQm'},
+ {className:'Bard',featId:'feats:B0T6p3kcrOfSvLqQ',name:'Triple Time',level:4,spellId:'spells:c8R2fpk88fBwJ1ie',cantrip:true},
+ {className:'Bard',featId:'feats:sahJHnojXO9eEXVE',name:'Rallying Anthem',level:4,spellId:'spells:bH0kPuf7UKxRvi2P',cantrip:true},
+ {className:'Champion',featId:'feats:jQ8JntOdBFHPw5S4',name:'Light of Revelation',level:4,spellId:'spells:ou56ShiFH7GWF8hX'},
+ {className:'Ranger',featId:'feats:FhxkU6OftQeecpQW',name:'Heal Companion',level:1,spellId:'spells:KIV2LqzS5KtqOItV',needs:'companion'},
+ {className:'Ranger',featId:'feats:y8VecqdECqyH1h6o',name:'Magic Hide',level:2,spellId:'spells:u2uSeH6YSbK1ajTy',needs:'warden'},
+];
+
+/** Reuse the existing focus list and spell resolver. The allocated class
+ * slot, exact root ID, minimum level and published spell identity are all
+ * required. Focus cantrips must never add a Focus Point. */
+export function appendClassFeatFocusGrants(className:string,level:number,feats:readonly ImportedFeat[],spells:SpellEntry[],context:{rangerCompanion?:boolean}={}):void{
+ for(const g of grants){
+  if(g.className!==className||level<g.level||isDniFeat(g.name,g.featId)||isDniSpell(g.name,g.spellId))continue;
+  if(!feats.some(f=>f.category==='Class'&&!!f.slot&&f.publishedFeatSourceId===g.featId&&f.name===g.name&&f.level>=g.level&&f.level<=level))continue;
+  if(spells.some(s=>s.name.toLowerCase()===g.name.toLowerCase()))continue;
+  if(g.needs==='focus'&&!spells.some(s=>s.isFocus&&!s.isCantrip))continue;
+  if(g.needs==='qi'&&!spells.some(s=>s.isFocus&&['Qi Rush','Inner Upheaval'].includes(s.name)))continue;
+  if((g.needs==='companion'||g.needs==='warden')&&!context.rangerCompanion)continue;
+  if(g.needs==='warden'&&!spells.some(s=>s.isFocus&&['Gravity Weapon','Heal Companion'].includes(s.name)))continue;
+  const hit=lookupCompendiumSpell(g.name);
+  if(hit?.sourceId!==g.spellId||hit.n!==g.name||Boolean(hit.t.includes('cantrip'))!==Boolean(g.cantrip))continue;
+  const spell=resolveSpellEntry(g.name,g.cantrip?0:Math.max(1,hit.r),'focus',level,true);
+  if(spell.publishedSpellSourceId!==g.spellId||!spell.isFocus||Boolean(spell.isCantrip)!==Boolean(g.cantrip)||spell.ruleStatus==='custom')continue;
+  spells.push(spell);
+ }
+}
