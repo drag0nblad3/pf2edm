@@ -45,7 +45,7 @@ function rollPhase(state:readonly Combatant[],input:StrikeInput,geometry:StrikeG
 function outcomePhase(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeCheck,geometry:StrikeGeometry,random:RandomSource,allowHero:boolean):PhaseResult{
  const degree=settlePendingStrikeRoll(plan).degree;
  if(allowHero&&!plan.fortune&&(degree==='failure'||degree==='criticalFailure')){
-   const trigger=event(input,'check.degree',{window:'hero',natural:plan.natural,total:plan.natural+plan.bonus,fortune:plan.fortune,degree});
+   const trigger=event(input,'check.degree',{window:'hero',natural:plan.natural,total:plan.natural+plan.bonus,fortune:plan.fortune,degree,weaponId:plan.weaponId});
    if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'hero',input,plan}),changes:[],events:[],trace:[]};
  }
  if(degree==='success'||degree==='criticalSuccess'){
@@ -124,7 +124,9 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
    if(!actor)throw Error('Missing Hero Point actor');
    const spent=actor.heroPoints===phase.plan.heroPoints-1;
    if(!spent&&actor.heroPoints!==phase.plan.heroPoints)throw Error('Hero Point count changed unexpectedly');
-   const plan=spent?{...phase.plan,natural:dieRollerFromRandom(random)(20),fortune:true}:phase.plan;
+   const focus=reactionChanges.filter(c=>c.type==='strike.focus-reroll');
+   if(focus.length>1||focus.length&&(spent||focus[0].entityId!==actor.id||focus[0].data.eventId!==trigger.id||focus[0].data.weaponId!==phase.plan.weaponId))throw Error('Invalid Strike focus reroll receipt');
+   const plan=spent||focus.length===1?{...phase.plan,natural:dieRollerFromRandom(random)(20),fortune:true}:phase.plan;
    return outcomePhase(state,phase.input,plan,geometry,random,false);
  }
  if(phase.kind==='reactive-shield'&&trigger.data.window==='reactive-shield'){
