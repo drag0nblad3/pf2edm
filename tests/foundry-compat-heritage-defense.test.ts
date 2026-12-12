@@ -277,3 +277,12 @@ assert.equal(resolveRolledEffectSave(boundActor,'will',10,15,['mental'],[],['fie
 assert.equal(resolveRolledEffectSave(boundActor,'will',10,15,['mental'],[],['alghollthu'],boundContext).total,3);
 assert.equal(applySaveFeatures(boundActor,'will','success',{traits:['mental'],originTraits:['alghollthu'],inflictedConditions:['Controlled']}),'success');
 assert.equal(resolveRolledEffectSave(boundActor,'will',10,15,['mental'],[],undefined,boundContext).total,5);
+
+import {ancestryTargetDamage,ancestryEscapeModifiers} from '../src/lib/ancestryCombatPassives';
+const retributionActor={...pc('Azarketi','Other'),feats:[acquired('Striking Retribution',1)]};
+assert.equal(ancestryTargetDamage(retributionActor,{traits:['alghollthu']},2)[0]?.value,2);
+assert.equal(ancestryTargetDamage(retributionActor,{traits:['aberration']},2).length,0);
+const scaleActor={...pc('Kobold','Other'),level:5,feats:[acquired('Tip the Scales',5)]};
+assert.equal(ancestryEscapeModifiers(scaleActor,'escape')[0]?.value,1);
+assert.equal(ancestryEscapeModifiers(scaleActor,'trip').length,0);
+assert.equal(ancestryEscapeModifiers({...scaleActor,level:4},'escape').length,0);
