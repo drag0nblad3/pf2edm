@@ -34,7 +34,7 @@ import { getClassFistDie, getClassProgressionProfile, getReviewedEarlyClericRank
 import { auditClassFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant, druidOrder, druidExploration, DRUID_ORDERS } from './classFeatSlots';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import { classGrantsShieldBlock } from './rules/imports/actionGrants';
-import { auditGeneralFeatSlots, generalSkillFeatIdentity, isSkillSlotFeat } from './generalFeatSlots';
+import { auditGeneralFeatSlots, generalSkillFeatIdentity, ancestryGrantedFeatIdentity, isSkillSlotFeat } from './generalFeatSlots';
 import {builderAdditionalLores,skillTrainingChoice} from './rules/exploration/skillTrainingFeats';
 import { nativeBuilderSpeedBonus, observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from './rules/integration/reviewedDerivedSpeed';
 import { applyClassSpellRules, ensurePreparedSlots } from './spellcasting';
@@ -45,9 +45,10 @@ import { wizardThesisChoice, wizardThesisFeatGrant } from './rules/spellcasting/
 
 import { resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
 import { canonicalFeatName, featKind } from './rulesFilter';
+import {higherAncestryBonusRecords} from './higherAncestryBonusGrants';
 import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, ancestryFeatBonusGrants, resolveAncestrySkillChoices, mergeAncestryLores, ownedFixedAncestryLore, resolveGeneralTraining, resolveGnomeObsession, versatileFeatLanguages } from './ancestryFeatEffects';
 import { fixedHeritageFeats, fixedHeritageSkills, replaceableHeritageSkills, heritageAncestryHp, heritageNaturalWeapons } from './ancestryHeritageRules';
-import { auditAncestryFeatSlots, ancestryLanguagePlan, multilingualAllowance, resolveAncestryVision } from './ancestryFeatSlots';
+import { auditAncestryFeatSlots, ancestryLanguagePlan, multilingualAllowance, resolveAncestryVision, projectOwnedAncestryVision } from './ancestryFeatSlots';
 import { defaultAncestrySize } from './rules/combat/gridGeometry';
 import {validRangerTerrain} from './rules/integration/rangerTerrain';
 import { classArmorCategories, dedicationExtra, familiarCategory, resolveDedications, type DedicationResult } from './archetypeDedications';
@@ -255,11 +256,16 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   // The witch patron skill is part of builderLockedSkills.
   const training=ancestryTrainingPlan(builderLockedSkills(draft),fixedHeritageSkills(anc.name,heritage.name),feats,replaceableHeritageSkills(anc.name,heritage.name));
   for(const grant of ancestryFeatBonusGrants(feats,training.fallbackFeats)){
-    const key=canonicalFeatName(grant.name);
-    if(seen.has(key))continue;
+    const key=ancestryGrantedFeatIdentity(grant.name,grant.extra);
+    if(seen.has(key)||feats.some(f=>ancestryGrantedFeatIdentity(f.name,f.extra)===key))continue;
     seen.add(key);
-    const classified=classifyImportedFeat(grant.name,grant.category,1,grant.extra);
-    feats.push({...classified,slot:`${grant.sourceFeat} grant`});
+    const acquisitionLevel=feats.find(f=>f.category==='Ancestry'&&f.slot&&f.name===grant.sourceFeat)?.level??1;
+    const classified=classifyImportedFeat(grant.name,grant.category,acquisitionLevel,grant.extra);
+    feats.push({...classified,...(grant.extra?{id:`${classified.id}:${key}`}:{ }),slot:`${grant.sourceFeat} grant`});
+  }
+  for(const child of higherAncestryBonusRecords(feats,lvl,heritage.name)){
+    feats.push(child);
+    seen.add(generalSkillFeatIdentity(child.name));
   }
   const ancestrySkills=resolveAncestrySkillChoices(anc.name,heritage.name,training.locked,feats,draft);
   const baseTrained = new Set<SkillKey>([...ancestrySkills.locked,...draft.trainedSkills]);
@@ -555,7 +561,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     level: lvl,
     xp: 0,
     faction: draft.faction,
-    vision: atavism==='Cavern Elf'?'darkvision':resolveAncestryVision(anc.name,heritage.name,feats.map(f=>f.name),anc.vision),
+    vision: projectOwnedAncestryVision(anc.name,heritage.name,feats,lvl,atavism==='Cavern Elf'?'darkvision':resolveAncestryVision(anc.name,heritage.name,feats.map(f=>f.name),anc.vision)),
     keyAbility: builderKeyAbility(draft),
     attributes: mods,
     maxHp,
