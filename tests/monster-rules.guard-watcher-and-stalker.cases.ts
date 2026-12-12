@@ -1,3 +1,4 @@
+import {instantiateCreature,searchCreatures,publishedCreatureAbilities} from '../src/lib/bestiary';
 import assert from 'node:assert/strict';
 import type {Combatant} from '../src/types/pf2e';
 import {decideEnemyAction,buildTileMap} from '../src/lib/combatEngine';
@@ -91,7 +92,16 @@ assert.deepEqual(keenEyesSeekModifiers(watcher,35,'hidden'),[]);
 assert.deepEqual(keenEyesSeekModifiers(watcher,5,'concealed'),[]);
 assert.deepEqual(keenEyesSeekModifiers({...watcher,monsterSaveRoot:undefined},5,'hidden'),[]);
 for(const name of ['Halfling Troublemaker','Halfling Head Chef','Bill-Band','Halfling Smuggler','Halfling Yarnspinner']){
- const actor={...defenseActor(name),x:0,y:0,zFt:0};
+ // Bill-Band is a troop with no supported offensive action. Test the passive
+ // on a source-linked authored placement, not an unsupported imported encounter.
+ const actor=name==='Bill-Band'?(()=>{
+  const row=searchCreatures({query:name}).find(c=>c.name===name)!;
+  assert.throws(()=>instantiateCreature({compendiumId:row.id,id:'bill-band',spawnX:0,spawnY:0}),/no supported combat action/);
+  const placed={...watcherEncounter.enemies[0],id:'bill-band',name,compendiumId:row.id,traits:row.traits,weapons:[],abilities:publishedCreatureAbilities(row.id)};
+  const root=expectedMonsterSaveRoots([placed]).get('comb-en-bill-band-0')!;
+  assert.ok(root);
+  return {...watcher,id:root.actorId,sourceEnemyId:placed.id,monsterSaveRoot:root,abilities:placed.abilities};
+ })():{...defenseActor(name),x:0,y:0,zFt:0};
  assert.ok(hasReviewedKeenEyes(actor),name);
  assert.equal(keenEyesTargetDC(actor,5),3,name);
  assert.equal(keenEyesTargetDC(actor,11),9,name);

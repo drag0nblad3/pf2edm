@@ -1,3 +1,4 @@
+import {bestCommanderWarfareCheck} from './commanderWarfareLore';
 import {classFeatAthleteSpeedFraction} from '../combat/classFeatPassives';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {constructClimbSpeed} from './constructCompanion';
@@ -62,7 +63,9 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  if(assured&&!fixed)return result([],[],true);
  const swash=!!tumble&&actor.side==='pc'&&hasPanache(actor);
  const action=tumble?'tumble-through':'climb';
- const selected=fixed?{skill,total:0}:bestCombatSkillStatistic(actor,action,skill,s=>resolveCombatSkillCheck(actor,s,[{source:'guidance',type:'status',value:guidanceBonus(actor.conditions)},{source:'stylish',type:'circumstance',value:swash?stylishCombatantBonus(actor,stylishBonus):0}],action).total);
+ const extras=[{source:'guidance',type:'status' as const,value:guidanceBonus(actor.conditions)},{source:'stylish',type:'circumstance' as const,value:swash?stylishCombatantBonus(actor,stylishBonus):0}];
+ const normal=fixed?{skill,total:0}:bestCombatSkillStatistic(actor,action,skill,s=>resolveCombatSkillCheck(actor,s,extras,action).total);
+ const selected=climb&&!fixed?bestCommanderWarfareCheck(actor,'climb',normal,extras):normal;
  const natural=fixed?10:dieRollerFromRandom(random)(20);
  const total=fixed?.total??natural+selected.total;
  const rolled=fixed?.degree??evaluateCheckDegree(natural,total,dc);
@@ -111,7 +114,9 @@ export function finishSpecialMovement(state:readonly Combatant[],i:EffectInvocat
  const rows=unseen.map(foe=>{
    const shelter={cover:getEffectiveAC(seen,foe,[...state],geometry.tileMap,{ranged:true}).coverBonus,concealed:getTargetVisibilityState(foe,seen,geometry.encounter,geometry.tileMap,geometry.strike!.lightSources,geometry.strike!.darknessZones,false,true).state!=='observed'};
    const dc=resolveCombatPerceptionDC(foe,actor.id).dc;
-   const total=fixed??natural+resolveCombatSkillCheck(actor,'stealth',[{source:'Cover',type:'circumstance',value:coverStealthBonus(shelter)},{source:'Petal Step',type:'circumstance',value:ownedArchetypeGrant(actor,'petalStep')?1:0}],'rolled-skill').total;
+   const extra=[{source:'Cover',type:'circumstance' as const,value:coverStealthBonus(shelter)},{source:'Petal Step',type:'circumstance' as const,value:ownedArchetypeGrant(actor,'petalStep')?1:0}];
+   const selected=fixed===undefined?bestCommanderWarfareCheck(actor,'sneak',{skill:'stealth',total:resolveCombatSkillCheck(actor,'stealth',extra,'rolled-skill').total},extra):{skill:'stealth',total:0};
+   const total=fixed??natural+selected.total;
    const degree=evaluateCheckDegree(natural,total,dc);
    return {observerId:foe.id,next:sneakOutcome(detectionFor(actor.conditions,foe.id),degree,sheltered(shelter)),total,dc,degree};
  });

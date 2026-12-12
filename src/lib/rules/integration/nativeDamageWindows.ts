@@ -1,5 +1,4 @@
-import {INEVITABLE_RETURN,deathPlacementOwners,settleDeathPlacement} from './ownedDeathReaction';
-import type {StrikeGeometry} from './atomicStrike';
+import {INEVITABLE_RETURN,deathPlacementOwners,settleDeathPlacement,type DeathPlacementGeometry} from './ownedDeathReaction';
 import type {Combatant,DamagePacket,DegreeOfSuccess} from '../../../types/pf2e';
 import type {ActionRequest,ReactionChoice,ReactionDecision,RuleEvent,Json,RandomSource,ResolutionOutput,EventResolution} from '../core/contracts';
 import type {DieRoller} from '../resolution/checks';
@@ -79,7 +78,7 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
   },
   /** Post-mitigation death uses this same ordered decision tape, including
    * multiple eligible reactors. A declined offer consumes no reaction. */
-  afterDeath(before:readonly Combatant[],after:Combatant[],targetId:string,g:StrikeGeometry){
+  afterDeath(before:readonly Combatant[],after:Combatant[],targetId:string,g:DeathPlacementGeometry){
    for(const owner of after){
     const eventId=request.id+':damage-window:'+(offset+index);
     if(!deathPlacementOwners(before,after,targetId,eventId,g).includes(owner.id))continue;

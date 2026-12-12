@@ -1,11 +1,17 @@
-import type {Combatant,GridTile,DegreeOfSuccess,WeaponAttack} from '../../../types/pf2e';
+import type {Combatant,GridTile,DegreeOfSuccess,WeaponAttack,ProficiencyRank} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
 import {activeClassStance} from '../../earlyClassFeatures';
 import {isDniFeat} from '../../compendium/contentDni';
 import {isAirborne} from './groundContact';
+import {wornArmorInnovationId} from '../integration/inventorArmorInnovation';
 
 type Grant={id:string;name:string;classes:readonly string[];level:number;feature?:boolean};
 const rows={
+ deceptiveTactics:{id:'feats:MuhskZsUcN6g8QK6',name:'Deceptive Tactics',classes:['commander'],level:1},
+ officerMedicine:{id:'feats:YgVl3kHqhavaqcEw',name:"Officer's Medical Training",classes:['commander'],level:1},
+ undeadSpotter:{id:'feats:49eBpqKw5Qod3XRY',name:'Undead Spotter',classes:['investigator'],level:1},
+ trapFinder:{id:'feats:oA866uVEFu1OrAX0',name:'Trap Finder',classes:['investigator','rogue'],level:1},
+ hiddenGlyphs:{id:'feats:9PlSJSFVDP0RajZC',name:'Seek the Hidden Glyphs',classes:['runesmith'],level:1},
  resilientMind:{id:'feats:0Bm4WMi9u0EOHbkp',name:'Resilient Mind',classes:['champion','cleric'],level:2},
  phalanx:{id:'feats:4jaCuX2JSjTSJ3wp',name:'Phalanx Formation',classes:['guardian'],level:2},
  forest:{id:'feats:lKgpe2JKaeLjgnYF',name:'Forest Passage',classes:['druid'],level:4},
@@ -25,6 +31,11 @@ const rows={
  defensiveArmaments:{id:'feats:corjPSTUKB02gkqN',name:'Defensive Armaments',classes:['gunslinger'],level:2},
  steadyingStone:{id:'feats:QEOe9AhQzdqIx1ei',name:'Steadying Stone',classes:['druid'],level:1,feature:true},
  shieldStride:{id:'feats:tHqlcgcxHXzqLHPZ',name:'Shielded Stride',classes:['fighter'],level:4},
+ dancingLeaf:{id:'feats:OWhTAowdMvBZnCrT',name:'Dancing Leaf',classes:['monk'],level:2},
+ guardedMovement:{id:'feats:fO1vRDEfl9pysfLU',name:'Guarded Movement',classes:['monk'],level:4},
+ crushingGrab:{id:'feats:hGjmbTNBUiJqYvsE',name:'Crushing Grab',classes:['monk'],level:2},
+ harderFall:{id:'feats:k4QU2edqSoB23foo',name:'The Harder They Fall',classes:['rogue'],level:4},
+ divingArmor:{id:'feats:4L5pj2W7Zyf8B3kg',name:'Diving Armor',classes:['inventor'],level:4},
 } satisfies Record<string,Grant>;
 const norm=(s:string)=>s.trim().toLowerCase();
 /** Existing character ownership is sufficient in ordinary play; do not
@@ -36,6 +47,7 @@ function owns(actor:FeatOwner,g:Grant):boolean{
 }
 export function classFeatSaveModifiers(actor:Combatant,traits?:readonly string[],originTraits?:readonly string[]):NumericModifier[]{
  const tags=new Set(traits?.map(norm)??[]),out:NumericModifier[]=[];
+ out.push(...classFeatTrapDefense(actor,originTraits??traits,actor.skillRanks?.thievery));
  if(owns(actor,rows.resilientMind)&&tags.has('mental'))out.push({source:'Resilient Mind',type:'circumstance',value:originTraits?.some(t=>norm(t)==='undead')?2:1});
  // Exact-source registry candidates and these legacy-sheet contributions use
  // the same typed stack, so an admitted source cannot add its bonus twice.
@@ -55,6 +67,17 @@ export function ignoresClassFeatTerrain(actor:Combatant,tile:GridTile|undefined)
 export function classFeatSwimSpeed(actor:Combatant):number|undefined{
  return owns(actor,rows.swimmer)?15:undefined;
 }
+/** A land-derived alternate Speed uses the same live land budget as other
+ * derived speeds, and requires the actual worn armor innovation. */
+export function classFeatSwimEqualsLand(actor:Combatant):boolean{
+ return owns(actor,rows.divingArmor)&&!!wornArmorInnovationId(actor);
+}
+export function classFeatJumpDistanceBonus(actor:Combatant):number{
+ return owns(actor,rows.dancingLeaf)?5:0;
+}
+export function classFeatMovementReactionDefense(actor:Combatant,movementReaction:boolean):NumericModifier[]{
+ return movementReaction&&owns(actor,rows.guardedMovement)?[{source:'Guarded Movement',type:'circumstance',value:4}]:[];
+}
 export function supernaturalSensesActive(actor:Combatant):boolean{
  return owns(actor,rows.senses)&&actor.conditions.some(c=>c.name==='Raging');
 }
@@ -73,11 +96,20 @@ export function classFeatAthleteSpeedFraction(actor:Combatant):number|undefined{
 function divineHealthApplies(actor:Combatant,tags:ReadonlySet<string>):boolean{
  return owns(actor,rows.divineHealth)&&(tags.has('disease')||tags.has('poison'));
 }
-function shieldEyesApplies(actor:Combatant,tags:ReadonlySet<string>):boolean{
+function shieldEyesApplies(actor:FeatOwner&Partial<Pick<Combatant,'shield'|'shieldHeld'|'conditions'>>,tags:ReadonlySet<string>):boolean{
  const shield=actor.shield;
  return owns(actor,rows.shieldEyes)&&(tags.has('visual')||tags.has('light'))&&
   !!shield&&actor.shieldHeld!==false&&shield.currentHp>(shield.brokenThreshold??Math.floor(shield.maxHp/2))&&
-  actor.conditions.some(c=>c.name==='Shield Raised');
+  actor.conditions?.some(c=>c.name==='Shield Raised')===true;
+}
+export function classFeatSpellAttackDefense(actor:Combatant,traits?:readonly string[]):NumericModifier[]{
+ return shieldEyesApplies(actor,new Set(traits?.map(norm)??[]))?[{source:'Shield Your Eyes',type:'circumstance',value:2}]:[];
+}
+export function classFeatOpposedAttackDegree(actor:Partial<Combatant>,degree:DegreeOfSuccess,traits?:readonly string[]):DegreeOfSuccess{
+ return degree==='criticalSuccess'&&shieldEyesApplies(actor,new Set(traits?.map(norm)??[]))?'success':degree;
+}
+export function classFeatSwimCheckDegree(actor:FeatOwner,degree:DegreeOfSuccess):DegreeOfSuccess{
+ return degree==='success'&&owns(actor,rows.shore)?'criticalSuccess':degree;
 }
 /** Published prose governs Shield Your Eyes: critical failure becomes
  * failure, not the inconsistent success upgrade in the pinned rule element. */
@@ -97,11 +129,16 @@ export function classFeatAidDegree(actor:Combatant,degree:DegreeOfSuccess):Degre
  return degree==='criticalFailure'&&owns(actor,rows.reliableSquire)?'failure':degree;
 }
 
+/** Defensive Armaments applies only to qualifying two-handed firearms and crossbows. */
+export function classFeatDefensiveArmamentsWeapon(actor:FeatOwner,weapon:WeaponAttack):boolean{
+ return owns(actor,rows.defensiveArmaments)&&weapon.handsRequired===2&&weapon.isRanged&&
+  !weapon.traits.some(t=>norm(t)==='unarmed')&&['firearm','crossbow'].includes(norm(weapon.group??''));
+}
 /** A two-handed weapon's intrinsic grip, not an optional two-hand stance,
  * qualifies. A granted Parry trait provides +1; an original trait is +2. */
 export function classFeatWeaponParryBonus(actor:FeatOwner,weapon:WeaponAttack,intrinsicParry:boolean):number|undefined{
  if(weapon.handsRequired!==2||weapon.traits.some(t=>norm(t)==='unarmed'))return;
- const eligible=owns(actor,rows.raiseHaft)||owns(actor,rows.defensiveArmaments)&&weapon.isRanged&&['firearm','crossbow'].includes(norm(weapon.group??''));
+ const eligible=owns(actor,rows.raiseHaft)||classFeatDefensiveArmamentsWeapon(actor,weapon);
  return eligible?(intrinsicParry?2:1):undefined;
 }
 /** The board has binary airborne state. Do not grant the grounded defense
@@ -112,3 +149,50 @@ export function classFeatGroundDefense(actor:Combatant,action:'shove'|'trip'|'re
   isAirborne(actor)||actor.mountedOnId||actor.conditions.some(c=>c.name==='Climbing'))return [];
  return [{source:'Steadying Stone',type:'circumstance',value:norm(actor.playerHeritage??'')==='rock dwarf'&&norm(actor.playerAncestry??'')==='dwarf'?3:2}];
 }
+
+/** The target must already be off-guard before the Trip; becoming prone
+ * because of this check cannot qualify the same check retroactively. */
+export function classFeatHarderFall(actor:Combatant,offGuardBefore:boolean):boolean{
+ return offGuardBefore&&owns(actor,rows.harderFall);
+}
+
+/** Optional damage rider on an ordinary successful Grapple, with no extra attack. */
+export type GrappleDamageChoice='lethal'|'nonlethal';
+export function classFeatCrushingGrabDamage(actor:Combatant,degree:DegreeOfSuccess|'flatFailure',choice?:GrappleDamageChoice):number{
+ const str=actor.playerAttributes?.str;
+ return (choice==='lethal'||choice==='nonlethal')&&(degree==='success'||degree==='criticalSuccess')&&owns(actor,rows.crushingGrab)&&typeof str==='number'&&Number.isSafeInteger(str)?Math.max(0,str):0;
+}
+
+/** Target-trait predicate for the ordinary Recall Knowledge check. */
+export function classFeatRecallModifiers(actor:FeatOwner,targetTraits?:readonly string[]):NumericModifier[]{
+ return owns(actor,rows.undeadSpotter)&&targetTraits?.some(t=>norm(t)==='undead')?[{source:rows.undeadSpotter.id,type:'circumstance',value:1}]:[];
+}
+/** An authored trap search is distinct from generic Perception and other hazards. */
+export function classFeatHazardSearch(actor:FeatOwner,traits?:readonly string[],thieveryRank=0):{automatic:boolean;modifiers:NumericModifier[]}{
+ const tags=new Set(traits?.map(norm)??[]),modifiers:NumericModifier[]=[];
+ if(tags.has('trap')){
+  if(owns(actor,rows.trapFinder))modifiers.push({source:rows.trapFinder.id,type:'circumstance',value:thieveryRank>=6?2:1});
+  if(['magical','arcane','divine','occult','primal'].some(t=>tags.has(t))&&owns(actor,rows.hiddenGlyphs))modifiers.push({source:rows.hiddenGlyphs.id,type:'circumstance',value:1});
+ }
+ return {automatic:modifiers.length>0,modifiers};
+}
+
+/** Actual source hazard traits, not the action's damage or spell traits. */
+export function classFeatTrapDefense(actor:FeatOwner,sourceTraits?:readonly string[],thieveryRank=0):NumericModifier[]{
+ return sourceTraits?.some(t=>norm(t)==='trap')&&owns(actor,rows.trapFinder)?[{source:'Trap Finder',type:'circumstance',value:thieveryRank>=6?2:1}]:[];
+}
+/** Master Trap Finder meets a legendary trap's disable requirement without
+ * increasing the actual Thievery statistic or granting legendary skill rank. */
+export function classFeatTrapDisableRank(actor:FeatOwner,sourceTraits:readonly string[]|undefined,rank:ProficiencyRank):ProficiencyRank{
+ return rank===6&&sourceTraits?.some(t=>norm(t)==='trap')&&owns(actor,rows.trapFinder)?8:rank;
+}
+
+/** Choose the better legal Medicine attribute on a decomposed rolled check.
+ * Do not alter the stored rank/base, fixed Assurance totals or opaque imports. */
+export function classFeatMedicineAttributeDelta(actor:FeatOwner,base:number,rank:number|undefined,attributes:Partial<{int:number;wis:number}>|undefined):number{
+ const int=attributes?.int,wis=attributes?.wis,level=actor.level;
+ if(!owns(actor,rows.officerMedicine)||typeof level!=='number'||!Number.isSafeInteger(level)||typeof int!=='number'||typeof wis!=='number'||!Number.isSafeInteger(int)||!Number.isSafeInteger(wis)||rank===undefined||![0,2,4,6,8].includes(rank)||base!==wis+(rank>0?level+rank:0))return 0;
+ return Math.max(0,int-wis);
+}
+
+export function ownsDeceptiveTactics(actor:FeatOwner):boolean{return owns(actor,rows.deceptiveTactics);}

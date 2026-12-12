@@ -3,7 +3,7 @@ import {normalizeTraits} from './traitRegistry';
 import {replaceExclusiveScopedEffect,scopedInventoryIssue,type SourceScopedEffect} from '../effects/sourceScopedEffects';
 import {bindDurationTemplate} from '../effects/durationBinding';
 import type {NumericModifier} from '../resolution/modifiers';
-import {classFeatWeaponParryBonus} from '../combat/classFeatPassives';
+import {classFeatWeaponParryBonus,classFeatDefensiveArmamentsWeapon} from '../combat/classFeatPassives';
 
 import {WEAPON_PARRY} from './weaponParryId';
 export {WEAPON_PARRY} from './weaponParryId';
@@ -42,6 +42,13 @@ export function weaponParryAC(a:Owner):NumericModifier[]{
  if(!weapon)return [];
  const intrinsic=normalizeTraits(weapon.traits,'weapon').inputs.some(t=>t.id==='parry'&&t.status==='recognized');
  return [{source:'weapon:parry',type:'circumstance',value:classFeatWeaponParryBonus(a,weapon,intrinsic)??1}];
+}
+/** Immunity is scoped to an active Parry with the qualifying weapon. */
+export function weaponParrySplashImmune(a:Owner):boolean{
+ const rows=parryRows(a);
+ if(rows.length!==1||weaponParryIssue(a))return false;
+ const w=wieldedParryWeapon(a,rows[0].option);
+ return !!w&&classFeatDefensiveArmamentsWeapon(a,w);
 }
 /** Effect settlement only. The enclosing native action owns eligibility,
  * action debit, turn identity, and transaction/replay; this function never
