@@ -1,3 +1,4 @@
+import {classFeatSkillGrantRecords} from './classFeatSkillGrants';
 import {applyNativeChampionDeity} from './rules/progression/championDeity';
 import {linkNewAuthoredEquipment} from './compendium/authoredEquipmentIdentity';
 import {selectArcaneBond} from './rules/spellcasting/wizardArcaneBond';
@@ -27,7 +28,7 @@ import { CharacterSheet, ChampionBlessing, ConsumableItem, ImportedFeat, Profici
 import { witchPatron, witchBasicLesson, witchFocusCapacity, witchArmamentAttack, WITCH_ARMAMENTS } from './rules/integration/witchPatrons';
 import { ALL_SKILLS } from './pf2eRules';
 import { blessedShieldFromNativeBase, blessedArmamentFromNativeBase } from './rules/progression/champion';
-import { ragingIntimidationGrantsGlare, elementalEvolutionOptions, swashbucklerStyle } from './playerRules';
+import { elementalEvolutionOptions, swashbucklerStyle } from './playerRules';
 import { classifyImportedFeat } from './pf2eCompendium';
 import { findClassFeatureEdge, linkAuthoredClassFeature } from './compendium/classFeatureIdentity';
 
@@ -216,8 +217,6 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     }
     addFeat(name, category, assigned?.level ?? hit.l, assigned?.label);
   }
-  if(cls.name==='Wizard'&&feats.some(f=>f.name==='Spellbook Prodigy'&&f.slot))
-    addFeat('Magical Shorthand','Skill',1,'Spellbook Prodigy grant');
   const trainingGrant=resolveGeneralTraining(feats,draft.generalTrainingChoice);
   if(trainingGrant)addFeat(trainingGrant.n,trainingGrant.c==='skill'?'Skill':'General',1,'General Training grant');
   const obsessionLore=resolveGnomeObsession(feats,draft.gnomeObsessionLore,[bg.loreName]);
@@ -506,10 +505,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   if (cls.name==='Alchemist'&&alchemistResearchField(draft.subclassName)==='Chirurgeon'&&skills.crafting.modifier>=skills.medicine.modifier)
     skills.medicine={...skills.crafting};
 
-  // Raging Intimidation grants a skill feat outside the selectable skill
-  // budget when the character actually meets its training prerequisite.
-  if(ragingIntimidationGrantsGlare({className:cls.name,level:lvl,feats:feats.filter(f=>f.slot!==undefined),skillRanks:{intimidation:skills.intimidation.profRank}}))
-    addFeat('Intimidating Glare','Feature',1,'Class feat grant: Raging Intimidation');
+  feats.push(...classFeatSkillGrantRecords(cls.name,lvl,feats,skills));
 
   const {spellcasters,focusSpells,focusPool,atavism}=buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,mods,feats,patron,basicLesson,patronSpell,mystery,bloodline,versatile,additionalMuse,dedications,order,exploration});
 
