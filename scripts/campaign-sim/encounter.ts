@@ -6,19 +6,26 @@ import {buildTileMap,getPf2eDistanceFt} from '../../src/lib/rules/combat/gridGeo
 import {computeReachableCells} from '../../src/lib/rules/combat/reachability';
 import {cannotAct,hasCondition} from '../../src/lib/rules/combat/conditionState';
 import {decideEnemyAction} from '../../src/lib/rules/combat/enemyAI';
-import {initialCombatantSnapshot,dispatchCombatAction,resumeCombatAction,moveRequest,strikeRequest,standRequest,type CombatantSnapshot} from '../../src/lib/rules/integration/basicCombatActions';
+import {initialCombatantSnapshot,dispatchCombatAction,resumeCombatAction,moveRequest,strikeRequest,standRequest,previewBasicAction,equipmentRequest,shieldRequest,type CombatantSnapshot} from '../../src/lib/rules/integration/basicCombatActions';
 import {planGroundMovement,type GroundGeometry} from '../../src/lib/rules/integration/groundMovement';
 import {strikePilotIssues} from '../../src/lib/rules/integration/atomicStrike';
 import {nativeEnemyDecisionRequest} from '../../src/lib/rules/integration/enemyDecisionRequest';
 import {enemyPickupGeometry} from '../../src/lib/rules/integration/enemyPhysicalPickup';
 import {executeEndTurn,resumeEndTurn,endTurnRequest} from '../../src/lib/rules/integration/nativeTurnBoundary';
 import {restrictedSpellSessionAuthority} from '../../src/lib/rules/integration/restrictedSpellSession';
-import {settleEncounter} from '../../src/lib/rules/integration/encounterSettlement';
-import {publishedMonsterSaveCandidates,routePublishedMonsterSave,AUTHORED_MONSTER_SAVE_PREFIX} from '../../src/lib/rules/integration/publishedMonsterSaveAbilities';
-import {ENEMY_SAVE_CANTRIP_PREFIX} from '../../src/lib/rules/integration/publishedEnemySaveSpells';
+import {settleEncounter,type CombatCompletionPayload} from '../../src/lib/rules/integration/encounterSettlement';
 import {chooseOffensiveSpell,executeOffensiveSpell} from './spells';
+import {isOrdinaryHealingConsumable,healingDoseReadiness,routeNativeHealingConsumable} from '../../src/lib/rules/integration/nativeHealingConsumable';
+import {battleMedicineRequest} from '../../src/lib/rules/integration/nativeBattleMedicine';
+import {previewBattleMedicine} from '../../src/lib/rules/integration/battleMedicinePlan';
+import {chooseAuthoredEnemyHealing} from '../../src/lib/rules/integration/authoredEnemyHealing';
+import {chooseEnemyModifier} from '../../src/lib/rules/integration/enemyModifierActivity';
+import {chooseStrikeSave} from '../../src/lib/rules/integration/strikeSaveActivity';
+import {chooseAllyReactionStrike} from '../../src/lib/rules/integration/allyReactionStrike';
+import {choosePublishedMonsterSave} from '../../src/lib/rules/integration/publishedMonsterSaveAbilities';
+import {routeNativeDamageRequest} from '../../src/lib/rules/integration/nativeDamageRequest';
 
-export type EncounterRun={status:'victory'|'defeat'|'blocked'|'limit';seed:number;round:number;actions:number;spellCasts:Record<string,number>;reason?:string;actor?:string;hp:Record<string,number>;enemyHp:Record<string,number>};
+export type EncounterRun={status:'victory'|'defeat'|'blocked'|'limit';seed:number;round:number;actions:number;spellCasts:Record<string,number>;itemUses:Record<string,string[]>;settlement?:CombatCompletionPayload;reason?:string;actor?:string;hp:Record<string,number>;enemyHp:Record<string,number>};
 const live=(a:Combatant)=>!a.defeated&&a.currentHp>0;
 const player=(a:Combatant)=>a.side==='pc'&&!a.masterCombatantId;
 const decision=(s:CombatantSnapshot,n:number):ReactionDecision=>({id:s.pending!.request.id+':decline:'+n,transactionId:s.pending!.request.id,windowId:s.pending!.windowId,choiceId:null});
@@ -48,8 +55,8 @@ function pcRequest(s:CombatantSnapshot,a:Combatant,g:GroundGeometry,id:string):A
 export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],encounter:CombatEncounterData,flags:string[],seed:number,maxRounds=12):EncounterRun{
  const rng=new SeededRandom(seed);
  let snapshot:CombatantSnapshot=initialCombatantSnapshot([]),round=1,actions=0,sequence=0,ownerId='';
- const spellCasts:Record<string,number>={};
- const report=(status:EncounterRun['status'],reason?:string):EncounterRun=>({status,seed,round,actions,spellCasts:{...spellCasts},...(reason?{reason}:{}),...(ownerId?{actor:ownerId}:{}),hp:Object.fromEntries(snapshot.state.filter(player).map(a=>[a.sourceCharacterId??a.id,a.currentHp])),enemyHp:Object.fromEntries(snapshot.state.filter(a=>a.side==='enemy').map(a=>[a.id,a.currentHp]))});
+ const spellCasts:Record<string,number>={},itemUses:Record<string,string[]>={};
+ const report=(status:EncounterRun['status'],reason?:string):EncounterRun=>({status,seed,round,actions,spellCasts:{...spellCasts},itemUses:structuredClone(itemUses),...(reason?{reason}:{}),...(ownerId?{actor:ownerId}:{}),hp:Object.fromEntries(snapshot.state.filter(player).map(a=>[a.sourceCharacterId??a.id,a.currentHp])),enemyHp:Object.fromEntries(snapshot.state.filter(a=>a.side==='enemy').map(a=>[a.id,a.currentHp]))});
  try{
   const authority=restrictedSpellSessionAuthority(campaign,party);
   if(!authority.ok)return report('blocked','Restricted caster authority: '+authority.reason);
@@ -61,8 +68,8 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
   ownerId=first.id;
   const id=()=>encounter.id+':'+seed+':'+(++sequence);
   const settle=(outcome:'victory'|'defeat')=>{
-   const result=settleEncounter({party,combatants:snapshot.state,initialRestrictedAuthority:authority.authority,encounter,completedObjectiveIds:[],battleOutcome:outcome,round,encounterStartSeconds:0,consumablesUsedByPc:{},adjudicationNotes:[]});
-   return result.ok?report(outcome):report('blocked','Encounter settlement: '+result.reason);
+   const result=settleEncounter({party,combatants:snapshot.state,initialRestrictedAuthority:authority.authority,encounter,completedObjectiveIds:[],battleOutcome:outcome,round,encounterStartSeconds:0,consumablesUsedByPc:itemUses,adjudicationNotes:[]});
+   return result.ok?{...report(outcome),settlement:result.payload}:report('blocked','Encounter settlement: '+result.reason);
   };
   while(round<=maxRounds&&sequence<maxRounds* Math.max(1,snapshot.state.length)*12){
    if(!snapshot.state.some(a=>a.side==='enemy'&&!a.defeated))return settle('victory');
@@ -74,10 +81,15 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
    let request:ActionRequest|undefined;
    if(live(actor)&&!cannotAct(actor)&&actor.actionsRemaining>0){
     if(actor.side==='enemy'){
-     const candidate=publishedMonsterSaveCandidates(snapshot,actor.id,id(),geometry.strike!).find(r=>r.actionId.startsWith(AUTHORED_MONSTER_SAVE_PREFIX)||r.actionId.startsWith(ENEMY_SAVE_CANTRIP_PREFIX));
+     const activityId=id(),g=geometry.strike!;
+     const candidate=chooseAuthoredEnemyHealing(snapshot,actor.id,activityId,g)??chooseEnemyModifier(snapshot,actor.id,activityId,g)??choosePublishedMonsterSave(snapshot,actor.id,activityId,g)??chooseAllyReactionStrike(snapshot,actor.id,activityId,g)??chooseStrikeSave(snapshot,actor.id,activityId,g);
      if(candidate){
-      const routed=routePublishedMonsterSave(snapshot,candidate,geometry.strike!,rng);
-      if(routed.kind!=='native'||routed.result.status!=='completed')return report('blocked','Published monster save '+(routed.kind==='native'?routed.result.status:routed.reason));
+      let routed=routeNativeDamageRequest(snapshot,candidate,g,rng)?.route;
+      for(let n=0;routed?.kind==='native'&&routed.result.snapshot.pending&&n<12;n++){
+       const pending=routed.result.snapshot;
+       routed=routeNativeDamageRequest(pending,candidate,g,rng,decision(pending,n))?.route;
+      }
+      if(routed?.kind!=='native'||!['completed','disrupted'].includes(routed.result.status)||routed.result.snapshot.pending)return report('blocked','Enemy activity '+candidate.actionId+': '+(routed?.kind==='native'?routed.result.status:routed?.reason??'unsupported'));
       snapshot=routed.result.snapshot;actions++;continue;
      }
      const d=decideEnemyAction(actor,snapshot.state,encounter,tileMap,round,lightSources,darknessZones,geometry,()=>rng.next());
@@ -92,7 +104,43 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
       if(!request)return report('blocked','Enemy decision lacks native request: '+d.type);
      }
     }else{
-     const cast=chooseOffensiveSpell(snapshot,actor,geometry.strike!,id());
+     const g=geometry.strike!;
+     // Only use actual inventory instances. Draw is a native action; the
+     // next turn iteration rechecks readiness before drinking.
+     if(actor.currentHp<actor.maxHp*.55){
+      const item=actor.consumables?.find(i=>isOrdinaryHealingConsumable(i)&&i.usedThisSession<i.quantity);
+      if(item){
+       const readiness=healingDoseReadiness(actor,item);
+       if(readiness.held){
+        const tx=id();
+        let route=routeNativeHealingConsumable(snapshot,tx,actor.id,item.id,g,rng);
+        if(route.kind==='native'){
+         for(let n=0;route.kind==='native'&&route.result.snapshot.pending&&n<12;n++){
+          const pending=route.result.snapshot;
+          route=routeNativeHealingConsumable(pending,tx,actor.id,item.id,g,rng,decision(pending,n));
+         }
+         if(route.kind!=='native'||!['completed','disrupted'].includes(route.result.status)||route.result.snapshot.pending)return report('blocked','Healing item '+item.name+' did not settle');
+         const after=route.result.snapshot.state.find(a=>a.id===actor.id)?.consumables?.find(i=>i.id===item.id);
+         if(after&&after.usedThisSession>item.usedThisSession&&actor.sourceCharacterId&&!item.infused)(itemUses[actor.sourceCharacterId]??=[]).push(item.name);
+         snapshot=route.result.snapshot;actions++;continue;
+        }
+       }else if(readiness.link&&readiness.link.drawAllowed){
+        const draw=equipmentRequest(id(),actor.id,'basic:draw',{kind:'item',itemId:readiness.link.id});
+        const pre=previewBasicAction(snapshot,draw,geometry);
+        if(pre.route==='resolver'&&pre.result.allowed)request=draw;
+       }
+      }
+     }
+     if(!request){
+      for(const target of snapshot.state.filter(a=>a.side==='pc'&&!a.defeated&&a.currentHp<a.maxHp*.55)){
+       const medicine=previewBattleMedicine(actor,target,tileMap,round,g.nowSeconds);
+       if(!medicine.ok)continue;
+       const req=battleMedicineRequest(id(),actor.id,target.id,medicine.tiers[0].dc);
+       const pre=previewBasicAction(snapshot,req,geometry);
+       if(pre.route==='resolver'&&pre.result.allowed){request=req;break;}
+      }
+     }
+     const cast=request?undefined:chooseOffensiveSpell(snapshot,actor,geometry.strike!,id());
      if(cast){
       const resolved=executeOffensiveSpell(snapshot,cast,geometry.strike!,rng);
       if(resolved.status!=='completed'&&resolved.status!=='disrupted')return report('blocked','Spell '+cast.name+': '+JSON.stringify('issues' in resolved?resolved.issues:resolved.status).slice(0,500));
@@ -101,7 +149,8 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
       const key=cast.name+' (rank '+cast.rank+', '+cast.kind+')';spellCasts[key]=(spellCasts[key]??0)+1;
       continue;
      }
-     request=pcRequest(snapshot,actor,geometry,id());
+     request??=pcRequest(snapshot,actor,geometry,id());
+     if(!request&&actor.shield){const raise=shieldRequest(id(),actor.id);const pre=previewBasicAction(snapshot,raise,geometry);if(pre.route==='resolver'&&pre.result.allowed)request=raise;}
     }
    }
    if(request){
