@@ -1,3 +1,4 @@
+import {CONSUME_THRALL} from './dailyOwnedResources';
 import type {Combatant} from '../../../types/pf2e';
 import type {PreparedAction} from '../core/actionResolver';
 import type {StateChange} from '../core/contracts';
@@ -15,7 +16,7 @@ export function payment(state: readonly Combatant[], actor: Combatant,actionId:s
   return paid&&owner?{ownerId:owner.id,regular:owner.actionsRemaining-paid.regularCost,tandem:paid.useTandem,quickened:paid.useQuickened}:null;
 }
 export function payBasicAction(state:Readonly<Combatant[]>,action:PreparedAction):readonly StateChange[]{
-    if((openingMoveProfile(action.definition.id)||action.definition.id===AUTONOMOUS_CONSTRUCT||action.definition.id==='basic:release-grip'||isFreeStrikeFollowup(action.definition.id))&&action.costs.length===0)return [];
+    if((openingMoveProfile(action.definition.id)||action.definition.id===AUTONOMOUS_CONSTRUCT||action.definition.id===CONSUME_THRALL||action.definition.id==='basic:release-grip'||isFreeStrikeFollowup(action.definition.id))&&action.costs.length===0)return [];
     const actor = actorFor(state, action.context.actorId);
     if(action.definition.id===KIP_UP&&action.costs.length===0&&actor&&skillFreeActionAvailable(actor,KIP_UP)){
       const id=action.context.instance!.id,source=action.definition.source;
