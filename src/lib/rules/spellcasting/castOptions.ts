@@ -1,9 +1,14 @@
+import {archetypeGraveCasterIndex,refreshOwnedArchetypeGraveSpell} from './archetypeGraveGrants';
+import {archetypeRankOneGrants} from './archetypeRankOneGrants';
+import {apparitionAccessSpells,bondedApparition} from './archetypeAnimist';
+import {chosenArchetypeFocusCasterIndex} from './archetypeChosenFocus';
+import {archetypeFocusCasterIndex} from './archetypeFocusGrants';
 import {scrollCastOptions,type ScrollHands} from './scrollCasting';
 import {itemActivationCastOptions} from './itemSpellActivation';
 import {isGraveSpell,refreshGraveSpell} from '../../necromancerGraveSpells';
 import { arcaneBondAvailable } from './wizardArcaneBond';
 import {witchHex} from '../integration/witchPatrons';
-import { ownsPsiCantrip, psiBaseSpell, psiAmpSpell } from './psychicCantrips';
+import { isPsychicMainCaster,ownsPsiCantrip, psiBaseSpell, psiAmpSpell } from './psychicCantrips';
 import { fontChoiceShapeValid } from '../integration/fontChoice';
 import { curriculumShapeValid, curriculumProgressionValid, isCurriculumChoice } from '../integration/curriculumResources';
 import { projectPolymathSpell } from './bardPolymath';
@@ -86,18 +91,33 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
     if (!curriculumShapeValid(rawSc) || !fontChoiceShapeValid(rawSc) ||
         (rawSc.curriculum && (rawSc.curriculum.ownerId!==owner || !curriculumProgressionValid(rawSc,pc.level))) ||
         (rawSc.fontAcquisition && rawSc.fontAcquisition.ownerId!==owner)) return;
+    const apparitionGrants=apparitionAccessSpells(pc,rawSc);
+    const rankedGrants=archetypeRankOneGrants(pc,rawSc);
+    // These source-bound pools must not turn an arbitrary off-list entry
+    // into an executable granted spell. Keep legacy on-list access intact.
+    const reviewedRankedPool=rawSc.castingSource==='archetype'&&['feats:smCDaPlpRDA47xjK','feats:OW3W2vMARiojda7e'].includes(rawSc.archetypeDedicationSourceId??'');
+    const rankedAccess=(name:string,rank:number)=>{
+      const hit=lookupCompendiumSpell(name);
+      return !reviewedRankedPool||!!hit&&hit.r>0&&hit.r<=rank&&!hit.fo&&
+        (hit.tr.includes(rawSc.tradition)||rankedGrants.some(g=>g.name===hit.n&&g.publishedSpellSourceId===hit.sourceId&&g.rank<=rank));
+    };
+    const animistArchetype=rawSc.archetypeDedicationSourceId==='feats:5hFFM5TmhKYSQwtG'&&!!bondedApparition(pc);
+    const apparitionSpell=(name:string)=>apparitionGrants.find(s=>normalizeRulesName(s.name)===normalizeRulesName(name));
+    const allowedAnimist=(name:string,rank:number)=>{const s=lookupCompendiumSpell(name),g=apparitionSpell(name);return !!(g&&g.rank<=rank||s&&s.sourceId&&!s.fo&&s.tr.includes('divine')&&(!s.ra||s.ra==='common')&&(rank===0?s.r===0:s.r>0&&s.r<=rank));};
     const seenCantrips = new Set<string>();
     const sc = projectPolymathSpell(pc,ensurePreparedSlots(rawSc));
     const castableCantrips =
       isPreparedCaster(sc) && sc.preparedCantrips
         ? [...sc.preparedCantrips, ...(sc.curriculum?.cantripName && isCurriculumChoice(sc,0,sc.curriculum.cantripName) ? [sc.curriculum.cantripName] : [])].map((n) => findOrResolveSpell(sc, n, pc.level))
         : cantrips(sc);
-    for (const sp of castableCantrips) {
+    for (const ordinary of castableCantrips) {
+      if(animistArchetype&&!allowedAnimist(ordinary.name,0))continue;
+      const sp=apparitionSpell(ordinary.name)??ordinary;
       const k = normalizeRulesName(sp.name);
       if (seenCantrips.has(k)) continue;
       seenCantrips.add(k);
       const psi=ownsPsiCantrip(pc,sc,sp);
-      const refreshedBase=refreshCantrip(sp,pc.level);
+      const refreshedBase=apparitionSpell(sp.name)??refreshCantrip(sp,pc.level);
       // Traditionless psi grants deliberately bypass ordinary spell-list
       // acquisition. Preserve only the exact already-owned grant through
       // refresh, after the conscious-mind schedule has authorized it.
@@ -117,7 +137,8 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
         remaining: Infinity,
         usable: true,
       });
-      if(psi){
+      // Psychic Dedication does not permit amps until Psi Development (level 6).
+      if(psi&&isPsychicMainCaster(pc,sc)){
         const fp=pc.focusPointsCurrent??0;
         out.push({key:`c${ci}-${sp.id}:amp`,kind:'cantrip',casterIndex:ci,spell:psiAmpSpell(refreshed,pc.level),ranks:[],defaultRank:null,remaining:fp,usable:fp>0,psiAmp:true});
       }
@@ -138,7 +159,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
       const groups = new Map<string, { name: string; rank: number; total: number; free: number; pool: 'ordinary' | 'divine-font' | 'curriculum' }>();
       for (const r of slotRanks(sc)) {
         for (const slot of sc.preparedSlots?.[r] ?? []) {
-          if (!slot.spellName) continue;
+          if (!slot.spellName||animistArchetype&&!allowedAnimist(slot.spellName,r)||!rankedAccess(slot.spellName,r)) continue;
           if(slot.curriculum&&!isCurriculumChoice(sc,r,slot.spellName))continue;
           const pool = slot.curriculum ? 'curriculum' : slot.font ? 'divine-font' : 'ordinary';
           const k = `${normalizeRulesName(slot.spellName)}@${r}@${pool}`;
@@ -149,7 +170,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
         }
       }
       for (const g of groups.values()) {
-        const base = findOrResolveSpell(sc, g.name, pc.level);
+        const base = apparitionSpell(g.name)??rankedGrants.find(s=>normalizeRulesName(s.name)===normalizeRulesName(g.name)&&s.rank<=g.rank)??findOrResolveSpell(sc, g.name, pc.level);
         out.push({
           key: `p${ci}-${normalizeRulesName(g.name)}-${g.rank}${g.pool === 'divine-font' ? '-font' : g.pool === 'curriculum' ? '-curriculum' : ''}`,
           kind: 'prepared',
@@ -186,6 +207,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
     const allRanks = slotRanks(sc);
     const seenSignatures=new Set<string>();
     for (const sp of rankedSpells(sc)) {
+      if(!rankedAccess(sp.name,sp.rank))continue;
       const name=normalizeRulesName(sp.name),isSig=sp.rank<10&&signatures.has(name);
       if(isSig&&seenSignatures.has(name))continue;
       if(isSig)seenSignatures.add(name);
@@ -200,7 +222,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
         key: `s${ci}-${sp.id}`,
         kind: 'spontaneous',
         casterIndex: ci,
-        spell: heightenSpell(refreshPublishedRanked(sp,pc.level), defaultRank),
+        spell: heightenSpell(rankedGrants.find(s=>s.publishedSpellSourceId===sp.publishedSpellSourceId&&s.name===sp.name)??refreshPublishedRanked(sp,pc.level), defaultRank),
         ranks,
         defaultRank,
         remaining,
@@ -244,13 +266,15 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
   const fp = pc.focusPointsCurrent ?? 0;
   const focusRank = Math.max(1, Math.ceil(pc.level / 2));
   for (const sp of pc.focusSpells ?? []) {
+    const graveCaster=archetypeGraveCasterIndex(pc,sp);
+    if(isGraveSpell(sp)&&pc.className!=='Necromancer'&&graveCaster===undefined)continue;
     const isFocusCantrip = Boolean(sp.isCantrip||lookupCompendiumSpell(sp.name)?.t.includes('cantrip'));
-    const resolved = isGraveSpell(sp)?(pc.className==='Necromancer'?refreshGraveSpell(sp,pc.level):undefined)??{...sp,manualOnly:true}:isFocusCantrip ? refreshCantrip({...sp,isFocus:true,isCantrip:true,rank:0}, pc.level) : heightenSpell(refreshPublishedRanked(sp,pc.level), Math.max(sp.rank, focusRank));
+    const resolved = isGraveSpell(sp)?(pc.className==='Necromancer'?refreshGraveSpell(sp,pc.level):refreshOwnedArchetypeGraveSpell(pc,sp))??{...sp,manualOnly:true}:isFocusCantrip ? refreshCantrip({...sp,isFocus:true,isCantrip:true,rank:0}, pc.level) : heightenSpell(refreshPublishedRanked(sp,pc.level), Math.max(sp.rank, focusRank));
     const focusSpell = resolveElementalToss(resolved, pc.className ?? '', pc.playerSubclass ?? pc.subclass ?? '', pc.level);
     out.push({
       key: `f-${sp.id}`,
       kind: isFocusCantrip ? 'cantrip' : 'focus',
-      casterIndex: -1,
+      casterIndex: graveCaster??archetypeFocusCasterIndex(pc,sp)??chosenArchetypeFocusCasterIndex(pc,sp)??-1,
       spell: focusSpell,
       ranks: [],
       defaultRank: null,

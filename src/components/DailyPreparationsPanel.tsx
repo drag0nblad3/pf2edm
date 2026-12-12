@@ -1,6 +1,8 @@
+import {archetypeRankOneGrants} from '../lib/rules/spellcasting/archetypeRankOneGrants';
 import {commanderSquadmates as legacyCommanderSquadmates,toggleCommanderSquadmate} from '../lib/commanderTactics';
 import {offensiveBoostDailyWeapons} from '../lib/rules/integration/inventorOffensiveBoost';
 import {ownsSkinIkon} from '../lib/rules/imports/scopedClassRules';
+import {apparitionAccessSpells} from '../lib/rules/spellcasting/archetypeAnimist';
 import {archetypeCasterEntitlement,toggleArchetypeSignature,toggleArchetypePreparedCantrip} from '../lib/rules/spellcasting/archetypeSlots';
 import {ArchetypeSpellAcquisitionPanel} from './ArchetypeSpellAcquisitionPanel';
 import {DailyPreparationResources} from './DailyPreparationResources';
@@ -479,6 +481,12 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                 {editingSlot && editingSlot.pcId === pc.id && editingSlot.casterIndex === ci && editingSlot.rank === rank && (
                   fullList ? (
                     <div className="space-y-2">
+                      {archetypeRankOneGrants({...pc,feats:draft.feats},sc).filter(g=>g.rank<=rank).map(g=>
+                        <button type="button" key={g.id} className="rounded border border-[#D4A24C]/40 px-2 py-1 text-xs text-[#E5B85C]"
+                          onClick={()=>{setSlot(editingSlot,g.name);setEditingSlot(null);}}>Deity · {g.name} (rank {g.rank})</button>)}
+                      {apparitionAccessSpells({...pc,feats:draft.feats},sc).filter(g=>g.rank>0&&g.rank<=rank).map(g=>
+                        <button type="button" key={g.id} className="rounded border border-[#D4A24C]/40 px-2 py-1 text-xs text-[#E5B85C]"
+                          onClick={()=>{setSlot(editingSlot,g.name);setEditingSlot(null);}}>Apparition · {g.name} (rank {g.rank})</button>)}
                       {sc.fontAcquisition&&<div className="flex flex-wrap gap-1">
                         {clericDeitySpells(sc.fontAcquisition.deityId).filter(g=>g.rank<=rank&&approvedClericPreparation(sc,g.name,rank)).map(g=>
                           <button type="button" key={g.name} className="rounded border border-[#D4A24C]/40 px-2 py-1 text-xs text-[#E5B85C]"
