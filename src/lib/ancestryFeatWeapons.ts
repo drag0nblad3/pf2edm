@@ -37,3 +37,5 @@ export function ancestryFeatWeapons(feats:readonly ImportedFeat[],level:number,m
  });
 }
 
+
+export {strikeRows as legacyAncestryStrikeRows};

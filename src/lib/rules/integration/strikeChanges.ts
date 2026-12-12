@@ -1,3 +1,4 @@
+import {DEATH_PLACEMENT_CHANGE,applyDeathPlacementChange} from './ownedDeathReaction';
 import {PLAYER_AMMUNITION_CHANGE,applyPlayerAmmunitionChange} from './playerAmmunition';
 import {STRIKE_CRITICAL_RECHARGE,applyPublishedCriticalRecharge} from './publishedCriticalRecharge';
 import {applyCrashReverberation} from './exemplarCrash';
@@ -6,7 +7,7 @@ import {applyHostileConditionExpiry,HOSTILE_CONDITION_EXPIRY} from './hostileCon
 import type {StrikeGeometry} from './atomicStrike';
 import {settleTauntedHostileAction,applyGuardianRedirectChange} from './guardianActions';
 import {consumeSuccessfulStrikeRiders} from '../imports/strikeDamageRiders';
-import {STRIKE_AFFLICTION,applyStrikeAfflictionChange} from './strikeAffliction';
+import {STRIKE_AFFLICTION,applyStrikeAfflictionChange,RESERVOIR_SPEND,applyReservoirSpend} from './strikeAffliction';
 import {PAIRED_RECHARGE,applyPairedRecharge} from './pairedActivityRecharge';
 import {settlePreparedAid} from './preparedAid';
 import {applyPhaseFamiliarReactionChange} from './witchHexEffects';
@@ -50,6 +51,8 @@ export function applyStrikeChange(state:readonly Combatant[],change:StateChange,
  return next;
 }
 function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority,encounterId?:string,geometry?:StrikeGeometry):Combatant[]{
+ if(change.type===DEATH_PLACEMENT_CHANGE)return applyDeathPlacementChange(state,change,geometry);
+ if(change.type===RESERVOIR_SPEND)return applyReservoirSpend(state,change);
  if(change.type===STRIKE_AFFLICTION)return applyStrikeAfflictionChange(state,change);
  if(change.type===PAIRED_RECHARGE)return applyPairedRecharge(state,change);
  if(change.type===STRIKE_CRITICAL_RECHARGE)return applyPublishedCriticalRecharge(state,change);

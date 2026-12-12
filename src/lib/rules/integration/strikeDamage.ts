@@ -22,7 +22,7 @@ import { collectStrikeDamageRiders,settleStrikeDamageRiders,ownedWeaponGroupPrec
 import { inheritedStrikeDamage } from '../imports/strikeFeatModifiers';
 import { stackModifiers } from '../resolution/modifiers';
 import {publishedKickbackModifiers} from '../imports/publishedKickback';
-import {dockhandSwigModifiers} from './combatConditionModifiers';
+import {dockhandSwigModifiers,targetScopedRollModifiers} from './combatConditionModifiers';
 import type { Combatant, WeaponAttack, DamagePacket, DamageComponent, ConditionName, GridTile } from '../../../types/pf2e';
 import { hasCondition, statusBonus, statusPenalty } from '../../combatEngine';
 import { countAlliesWithMeleeReach } from './meleeReach';
@@ -102,6 +102,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       ...commonerMobModifiers(attacker,combatants,'damage'),
       ...elementalResonanceModifiers(attacker,combatants,weapon.traits,options?.tileMap),
       ...timedConsumableStrikeDamageModifiers(attacker.conditions,weapon.damageDice),
+      ...targetScopedRollModifiers(attacker,'damage',target.id),
       {source:'damage:status-bonus',type:'status',value:dmgStatusBonus},
        ...(options?.statusDamageBonus?[{source:'activity:damage-status-bonus',type:'status' as const,value:options.statusDamageBonus}]:[]),
       {source:'Gravity Weapon',type:'status',value:gravityWeaponDamage(attacker,weapon,round)},
