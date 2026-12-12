@@ -35,6 +35,7 @@ concurrency:
 
 jobs:
   review:
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -50,6 +51,7 @@ jobs:
       - run: bun tests/automatic-integration-derived-acquisition-routes.test.mjs "$RUNNER_TEMP/derived-acquisition-review.json"
 
   pilot-packet:
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:

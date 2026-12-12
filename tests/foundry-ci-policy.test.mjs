@@ -14,19 +14,21 @@ const wf=n=>path.join(root,'.github/workflows',n+'.yml');
 const migrated=n=>!fs.existsSync(wf(n));
 const get=n=>fs.readFileSync(migrated(n)?wf('ci'):wf(n),'utf8');
 const gateLine=n=>get('ci').split('\n').find(l=>l.trimStart().startsWith('run_'+n.replace(/[^a-z0-9]/g,'_')+':'))||'';
-const draft="github.event_name == 'pull_request' && github.event.pull_request.draft && contains(fromJSON('"+JSON.stringify(workers)+"'), github.head_ref)";
+// Every draft PR defers the heavy suites (2026-12-12); worker drafts keep their focused runner.
+const draft="github.event_name == 'pull_request' && github.event.pull_request.draft";
+const workerDraft=draft+" && contains(fromJSON('"+JSON.stringify(workers)+"'), github.head_ref)";
 const ready='types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]';
 
-test('deferred jobs are limited to the exact seven draft branches; review events and PR-only cancellation are enabled',()=>{
+test('heavy jobs are deferred on drafts, worker drafts keep focused runs; review events and PR-only cancellation are enabled',()=>{
  for(const name of [...deferred,'compiler-runtime-baseline','content-fidelity','source-size']){
   const yaml=get(name);
   assert.ok(yaml.includes(ready),name+' must react to review transitions');
   assert.ok(yaml.includes("cancel-in-progress: ${{ github.event_name == 'pull_request' }}"),name+' must not cancel main/manual/scheduled evidence');
-  if(deferred.includes(name))assert.ok(migrated(name)?gateLine(name).includes('(!('+draft+'))'):yaml.includes('    if: ${{ !('+draft+') }}'),name+' must gate only worker drafts');
+  if(deferred.includes(name))assert.ok(migrated(name)?gateLine(name).includes('(!('+draft+'))'):yaml.includes('    if: ${{ !('+draft+') }}'),name+' must defer on drafts');
  }
  for(const name of ['content-fidelity','source-size'])assert.ok(migrated(name)?!gateLine(name).includes(draft):!get(name).includes(draft),name+' must not defer draft source/size checks');
  const full=get('compiler-runtime-baseline');
- assert.ok(migrated('compiler-runtime-baseline')?full.includes('('+draft+')'):full.includes('if: ${{ '+draft+' }}'));
+ assert.ok(migrated('compiler-runtime-baseline')?full.includes('('+workerDraft+')'):full.includes('if: ${{ '+workerDraft+' }}'));
  assert.ok(full.includes('FOUNDRY_FULL_ARCHIVE=1'));
  assert.ok(full.includes('bun run build'));
  assert.ok(full.includes('node scripts/audit-source-size.mjs --check'));
