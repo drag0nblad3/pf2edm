@@ -346,7 +346,7 @@ export function nativeNonlethal(weapon:Pick<WeaponAttack,'traits'>):boolean{
 export function strikeLethality(weapon:Pick<WeaponAttack,'traits'>,requested?:boolean,actor?:Pick<Combatant,'side'|'level'|'feats'>):{nonlethal:boolean;penalty:number}{
   const natural=nativeNonlethal(weapon),nonlethal=requested??natural;
   // Stage Fighting waives the penalty only for choosing nonlethal.
-  const stageFighting=nonlethal&&!natural&&actor&&(ownedArchetypeGrant(actor,'stageFighting')||ownedArchetypeGrant(actor,'nonlethalTakedown'));
+  const stageFighting=nonlethal&&!natural&&actor&&(ownedArchetypeGrant(actor,'stageFighting')||ownedArchetypeGrant(actor,'nonlethalTakedown')||ownedArchetypeGrant(actor,'toolsOfTheTrade'));
   const lethalUnarmed=natural&&!nonlethal&&weapon.traits.some(t=>t.trim().toLowerCase()==='unarmed')&&actor&&
     (ownedArchetypeGrant(actor,'wrestler')||ownedArchetypeGrant(actor,'martialArtist')||ownedArchetypeGrant(actor,'spiritWarrior'));
   return {nonlethal,penalty:nonlethal===natural||stageFighting||lethalUnarmed?0:-2};

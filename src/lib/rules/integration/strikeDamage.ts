@@ -1,3 +1,4 @@
+import {backstabberPrecision,bountyHunterPrecision} from './archetypePrecision';
 import {commonerMobModifiers,elementalResonanceModifiers,maulerDamageModifiers} from './lowLevelMonsterPassives';
 import {monsterDamageHistoryModifiers} from './monsterDamageHistory';
 import {sereneSpellDamageFormula} from './sereneMutagenRules';
@@ -43,6 +44,7 @@ export interface StrikeDamageOptions {
  riderAlterations?:readonly DamageDiceAlteration[];
  /** Trusted action-local base weapon dice overrides; never mutate equipment. */
  diceOverrides?:readonly WeaponDiceOverride[];
+ nonlethal?:boolean;
  furiousFinish?:boolean;
  extraDice?:number; statusDamageBonus?:number; unitedAssault?:boolean; mapOverride?:number; bonusPrecisionDice?:number; weaponHistoryTurnId?:string;
  extraSpellDamage?:{formula:string;type:string;persistent?:DamageComponent};
@@ -146,8 +148,9 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       baseDiceCount += options.bonusPrecisionDice;
       precisionDmg += formula(`${options.bonusPrecisionDice}d6`).total;
     }
-    // Backstabber: +1 precision against off-guard targets (+2 with greater striking).
-    if (traitsLower.includes('backstabber') && isOffGuard) precisionDmg += weapon.damageDice >= 3 ? 2 : 1;
+    precisionDmg+=backstabberPrecision(attacker,weapon,isOffGuard);
+    const bounty=bountyHunterPrecision(attacker,target,weapon,isOffGuard,options?.nonlethal);
+    if(bounty){baseDiceCount+=bounty;precisionDmg+=formula('1d4').total;}
     for(const rider of monsterStrikeRiders(attacker)){
       if(!monsterStrikeRiderApplies(rider,weapon))continue;
       if(rider.predicate==='pack'&&(weapon.id===DIRE_WOLF_JAWS_ID||attacker.monsterSaveRoot&&isPackAnimalRoot(attacker.monsterSaveRoot.parentId))&&!reviewedPackAttack(attacker))continue;
