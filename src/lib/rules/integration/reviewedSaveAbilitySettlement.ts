@@ -1,3 +1,4 @@
+import {EXTRACT_ELEMENT,settleExtractElement} from './kineticistExtractElement';
 import type {Combatant,DamagePacket,DegreeOfSuccess} from '../../../types/pf2e';
 import type {ActionRequest} from '../core/contracts';
 import type {DieRoller} from '../resolution/checks';
@@ -21,6 +22,7 @@ export function settleReviewedSaveAbilityOutcome(state:readonly Combatant[],d:Sa
  let next=p&&p.degrees.includes(degree)&&recipient&&!recipient.defeated?applyLiveCompiledEffect(transition.state,p.definition,{
    id:JSON.stringify([r.id,p.definition.source.id,targetId]),originId:r.actorId,recipientId:targetId,encounterId:g.encounter.id,turnOwnerId:r.actorId
  }):transition.state;
+ if(d.id===EXTRACT_ELEMENT)next=settleExtractElement(next,r.actorId,targetId,degree);
  const exposure=d.occupiedAffliction&&publishedAfflictionByItem(d.occupiedAffliction.sourceItemId);
  let affliction:undefined|{natural:number;degree:DegreeOfSuccess;dc:number;sourceItemId:string;hits:{amount:number;hpLost:number}[]};
  if(exposure&&(degree==='failure'||degree==='criticalFailure')){
