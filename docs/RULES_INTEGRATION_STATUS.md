@@ -68,7 +68,7 @@ All eight foundational PRs are merged into main: A #34, B #38, C #36, D #33, E #
 
 A's latest branch failed typechecking because a heterogeneous fixture array inferred an optional undefined property that was not valid JSON. Explicit ActionDefinition typing fixed it; the subsequent branch build, core checks, and pinned integration passed. After merging, main failed on import.meta.glob in Bun tests. The headless asset guard in 3f4f832595f9658ed45af227a6c450f419ddd373 preserved the Vite macro, and the main PWA run 46998087851 passed.
 
-The actual merged checkout gate is .github/workflows/rules-integrated.yml. It runs subsystem tests, A and G cross-agent fixtures without pinned overlays, and offline inventories. Pinned/synthetic fixture success does not certify live player, AI, or simulator behavior.
+The actual merged checkout gate is the `rules-integrated` step group in .github/workflows/ci.yml. It runs subsystem tests, A and G cross-agent fixtures without pinned overlays, and offline inventories. Pinned/synthetic fixture success does not certify live player, AI, or simulator behavior.
 
 ## Outstanding audit merge queue
 

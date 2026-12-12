@@ -1,3 +1,4 @@
+import {ammunitionTracked,playerAmmunitionIssue} from './playerAmmunition';
 import { changeOrdinaryHeldItem } from '../../combatCarriedItems';
 import {CLEAR_PATH,hasClearPath,clearPathEligible} from './gunslingerClearPath';
 export {CLEAR_PATH,hasClearPath} from './gunslingerClearPath';
@@ -132,6 +133,7 @@ export function planEquipmentAction(state:readonly Combatant[],actorId:string,id
    if(!weapon||!weapon.isRanged||weapon.loaded!==false||!canReloadWeapon(actor,weapon)||weapon.reload<1)
      return {route:'rejected',reason:'Requires a held unloaded weapon and available hands'};
    if(weapon.reload!==reloadCost(id))return {route:'legacy',reason:'Multi-action reload not migrated'};
+   {const ammo=playerAmmunitionIssue(actor,weapon,ammunitionTracked(geometry?.strike?.encounter??geometry?.encounter));if(ammo)return {route:'rejected',reason:ammo};}
  }else if(id!==PICKUP_PHYSICAL&&!(selection.kind==='item'?changeOrdinaryHeldItem(actor,selection.itemId,id==='basic:draw'):selection.kind==='implement'?equipImplement(actor,id==='basic:draw'):weapon?equipWeapon(actor,weapon,id==='basic:draw'):equipShield(actor,id==='basic:draw')))
    return {route:'rejected',reason:'Equipment cannot be drawn or stowed with current hands'};
  if(!geometry)return {route:'rejected',reason:'Encounter geometry is required'};

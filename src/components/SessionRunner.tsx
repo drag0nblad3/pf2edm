@@ -271,7 +271,7 @@ function useSessionRunnerController({
     if(!canAccessOutfitter)return;
     const stock=merchantStock(campaign.id,session.sessionNumber,Math.max(1,...party.map(p=>p.level)));
     const id='expedition-purchase-'+Date.now()+'-'+Math.random().toString(36).slice(2,9);
-    const next=buyExpeditionSupply(commerce.current.current,stock,offer.id,party,targetPcId,id);
+    const next=buyExpeditionSupply(commerce.current.current,stock,offer.id,party,targetPcId,id,!!campaign.variantRules?.ammunitionTracking);
     if(!next)return;
     commerce.publish(next);
     advanceExplorationTime(EXPLORATION_TIME.purchase,'Purchase equipment or supplies');
@@ -322,7 +322,6 @@ function useSessionRunnerController({
   const [showHubLeadCards, setShowHubLeadCards] = useState(true);
   const [showSceneProse, setShowSceneProse] = useState(true);
 
-  // Debrief Copy feedback
   const [copiedHandoff, setCopiedHandoff] = useState(false);
   const [inlineDialogueResults,setInlineDialogueResults]=useState<NonNullable<SavedSessionProgress['inlineDialogueResults']>>(()=>savedProgress?.inlineDialogueResults??{});
 
@@ -537,7 +536,7 @@ function useSessionRunnerController({
     return true;
   };
 
-  /** Choices made this session plus every earlier one, for gating and "already decided" checks. */
+  /** Current and prior choices used for gating. */
   const allKnownChoices: StoryChoiceRecord[] = [...(campaign.choiceLog ?? []), ...storyChoices];
 
   const recordStoryChoice = (
