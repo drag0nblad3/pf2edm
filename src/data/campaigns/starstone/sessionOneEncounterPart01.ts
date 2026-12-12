@@ -391,7 +391,7 @@ const RAW_SPARRING_YARD_ENCOUNTER: CombatEncounterData = {
       falseRecallFact: 'The archer’s arrows are alchemically tipped with blinding flash powder.',
       tactics: 'ranged_skirmisher',
       spawnX: 12,
-      spawnY: 6,
+      spawnY: 3,
       spawnElevationFt: 5,
       tokenColor: '#607D9E',
     },
