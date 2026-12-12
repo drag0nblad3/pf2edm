@@ -116,3 +116,35 @@ assert.deepEqual(lance?.issues,[],JSON.stringify(lance));
  assert.equal(new Set(book.map(p=>p.casterIndex+':'+p.name)).size,new Set(book.map(p=>p.casterIndex+':'+p.name)).size);
  console.log('Spellbook greenlight: '+extra.map(p=>p.name+(p.issues.length?'(blocked)':'')).join(', '));
 }
+
+// Sure Strike: the self-only next-attack fortune leaf grants the fortune until
+// the end of the caster's turn plus 10 minutes of immunity, and the native spell
+// attack leaf reads it (roll twice, no Hero Point reroll on top) and consumes it.
+{
+ const {probeCasterSpellbook}=await import('../src/lib/rules/integration/spellbookGreenlight');
+ const {resolveSpellEntry}=await import('../src/lib/compendium/spellRules');
+ const ezren=initializeCombatants(createStarterRoster(2).filter(pc=>pc.id==='iconic-ezren'),arena,[]).filter(c=>c.side==='pc')
+  .map(c=>({...c,spellcasters:c.spellcasters!.map(sc=>sc.castingType==='prepared'?{...sc,spells:[...sc.spells,resolveSpellEntry('Sure Strike',1,'arcane',2)]}:sc)}));
+ const sure=ezren.flatMap(c=>probeCasterSpellbook(c)).find(p=>p.name==='Sure Strike');
+ assert.equal(sure?.route,'compiled-effect',JSON.stringify(sure));
+ assert.deepEqual(sure?.issues,[],JSON.stringify(sure));
+ const {buildCastOptions}=await import('../src/lib/rules/spellcasting/castOptions');
+ const {initialCombatantSnapshot}=await import('../src/lib/rules/integration/basicCombatActions');
+ const {compiledEffectSpellRequest,executeCompiledEffectSpell}=await import('../src/lib/rules/integration/atomicSpellEffect');
+ const {SeededRandom}=await import('../src/lib/rules/core/transactionSupport');
+ const {planCastExecution}=await import('../src/lib/rules/integration/spellCastResources');
+ const kyra={...levelOneKyra[0],x:0,y:0,zFt:0,actionsRemaining:3,heroPoints:1,reactionAvailable:false};
+ const option=buildCastOptions(kyra).find(o=>o.usable&&(o.spell as SpellEntry).name==='Divine Lance')!;
+ const foe={...kyra,id:'sure-foe',name:'sure-foe',side:'enemy',x:2,heroPoints:0,currentHp:999,maxHp:999,conditions:[],feats:[],spellcasters:[],ac:12} as typeof kyra;
+ const geometry={encounter:{...arena,enemies:[]},tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:kyra.id,defensiveWindows:true,outcomeWindows:true} as unknown as Parameters<typeof executeCompiledEffectSpell>[3];
+ const cast=(caster:typeof kyra)=>{
+  const snapshot=initialCombatantSnapshot([caster,foe]),selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??(option.spell as SpellEntry).rank,actionCost:2 as const};
+  const plan=planCastExecution(caster,selection);assert.ok(plan.ok,JSON.stringify(plan));
+  return executeCompiledEffectSpell(snapshot,compiledEffectSpellRequest('sure-strike-test',selection,foe.id),snapshot.revision,geometry,new SeededRandom(7),plan.spell);
+ };
+ {const plain=cast(kyra);assert.equal(plain.status,'pending',JSON.stringify((plain as {issues?:unknown}).issues));}
+ const fortunate=cast({...kyra,conditions:[{name:'Sure Strike',durationRounds:1,expiresOnId:kyra.id,expiresAt:'end'}]});
+ assert.equal(fortunate.status,'completed',JSON.stringify(fortunate).slice(0,400));
+ assert.ok(!fortunate.snapshot.state.find(c=>c.id===kyra.id)!.conditions.some(c=>c.name==='Sure Strike'),'the attack roll consumes Sure Strike');
+ console.log('Sure Strike: native self fortune; spell attack rolls twice and consumes it.');
+}
