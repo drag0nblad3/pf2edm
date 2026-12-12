@@ -18,7 +18,7 @@ for(const actor of state){
  assert.deepEqual(commonerMobModifiers(actor,state,'athletics','trip'),[]);
 }
 assert.deepEqual(commonerMobModifiers(a,[a,b],'attack'),[]);
-assert.deepEqual(commonerMobModifiers(a,[a,b,{...c,x:1,y:3}],'attack'),[]);
+assert.deepEqual(commonerMobModifiers(a,[a,b,{...c,x:Math.max(a.x,b.x)+3,y:a.y}],'attack'),[]);
 assert.deepEqual(commonerMobModifiers(a,[a,b,{...c,defeated:true}],'attack'),[]);
 assert.deepEqual(commonerMobModifiers(a,[a,b,{...c,monsterSaveRoot:undefined}],'attack'),[]);
 assert.deepEqual(commonerMobModifiers(a,[a,b,c,c],'attack'),[]);

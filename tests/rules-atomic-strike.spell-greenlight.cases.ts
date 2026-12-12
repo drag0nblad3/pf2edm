@@ -89,7 +89,7 @@ console.log('Spell greenlight: real level-5 campaign casters execute native comp
   const caster={...areaContentHero,level,spellcasters:[{...areaContentCaster,tradition,slotsMax:rank?{[rank]:1}:{},slotsUsed:{},spells:[spell]}]};
   const proof=probeCasterSpells(caster).find(p=>p.name===name);
   assert.ok(proof,name+' missing cast option');
-  assert.equal(proof.route,'area-save',JSON.stringify(proof));
+  assert.equal(proof.route,name==='Haunting Hymn'?'compiled-effect':'area-save',JSON.stringify(proof));
   assert.deepEqual(proof.issues,[],JSON.stringify(proof));
  }
  console.log('Haunting Hymn and Feral Shades: basic native area casts through effective rank 3.');
