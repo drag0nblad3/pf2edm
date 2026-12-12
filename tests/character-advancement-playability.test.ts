@@ -116,10 +116,13 @@ for(const className of names){
   const saved=persistCampaignLevelDraft(campaign,actor.id,review.draft);
   assert.equal(saved.roster[0].level,actor.level);
   const restored=JSON.parse(JSON.stringify(saved)) as typeof campaign;
-  const settlement=settleCampaignLevelUp(restored,restored.roster[0]);
-  assert.ok(settlement.ok,className+' L'+target+' after reload: '+(!settlement.ok?settlement.reason:''));
+  // Commit already invokes the same settlement. Only replay the expensive
+  // standalone settlement for diagnostics if the actual commit fails.
   const upgraded=commitCampaignLevelUp(restored,actor.id,undefined,undefined,timestamp);
-  assert.notEqual(upgraded,restored,className+' reviewed choices failed after reload');
+  if(upgraded===restored){
+   const settlement=settleCampaignLevelUp(restored,restored.roster[0]);
+   assert.fail(className+' L'+target+' commit after reload: '+(!settlement.ok?settlement.reason:'settled without committing'));
+  }
   const next=upgraded.roster[0];
   assert.equal(next.id,actor.id);
   assert.equal(next.className,className);
