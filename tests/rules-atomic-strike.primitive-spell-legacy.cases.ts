@@ -52,3 +52,24 @@ import boltGravityCatalog from '../src/data/compendium/primitive-spell-actions.j
  assert.equal(gravity.profiles['2'][3].input.then[0].input.duration.value,1);
  assert.ok(gravity.manualFollowups?.length);
 }
+
+// Source-reviewed condition and attack profiles; partial clauses are explicit.
+import {validSpellOutcomeCondition} from '../src/lib/rules/integration/spellSaveOutcomes';
+{
+ const rows=boltGravityCatalog.records as unknown as {sourceId:string;profiles:Record<string,any[]>;targetHeightening?:{rank:number;max:number};manualFollowups?:string[]}[];
+ const paralyze=rows.find(r=>r.sourceId==='spells:DCQHaLrYXMI37dvW')!;
+ assert.deepEqual(paralyze.targetHeightening,{rank:7,max:10});
+ assert.equal(paralyze.profiles['3'][1].input.then[0].input.duration.value,4);
+ assert.equal(paralyze.profiles['3'][2].input.then[0].input.duration.value,1);
+ assert.equal(paralyze.profiles['3'][3].input.then[0].input.name,'Stunned');
+ assert.ok(validSpellOutcomeCondition({name:'Paralyzed',durationRounds:4,expiresOn:'caster',expiresAt:'start'}));
+ const chatter=rows.find(r=>r.sourceId==='spells:JHntYF0SbaWKq7wR')!;
+ assert.deepEqual(chatter.targetHeightening,{rank:7,max:5});
+ assert.deepEqual(chatter.profiles['3'].slice(1).map((s:any)=>s.input.then[0].input.duration.value),[10,3,1]);
+ const stone=rows.find(r=>r.sourceId==='spells:pRKaEXnjGJXbPHPC')!;
+ const branches=stone.profiles['3'][1].input.branches;
+ assert.deepEqual(branches.failure,[]);
+ assert.equal(branches.success[0].input.packets[0].formula,'4d6');
+ assert.equal(branches.criticalSuccess[0].input.multiplier,2);
+ for(const row of [paralyze,chatter,stone])assert.ok(row.manualFollowups?.length);
+}

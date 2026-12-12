@@ -4681,6 +4681,157 @@
       "manualFollowups": [
         "If the effect causes a fall, resolve Arrest a Fall at the spell DC on failure; on critical failure no Arrest a Fall is allowed and falling damage is doubled. These fall-specific effects are not automated."
       ]
+    },
+    {
+      "sourceId": "spells:DCQHaLrYXMI37dvW",
+      "sourceFingerprint": "a73a3ed91391278506593c4f4e6167ad40c03013598f002b12027c965c923d75",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:6uEgoh53GbXuHpTF",
+              "name": "Paralyzed",
+              "value": null,
+              "duration": {
+                "value": 4,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:6uEgoh53GbXuHpTF",
+              "name": "Paralyzed",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:dfCMdR4wnpbYNTix",
+              "name": "Stunned",
+              "value": 1
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "targetHeightening": {
+        "rank": 7,
+        "max": 10
+      },
+      "manualFollowups": [
+        "On a critical failure, at the end of each of the target's turns it can attempt a Will save against the original spell DC: success reduces remaining duration by 1 round; critical success ends the effect. These repeat saves are not automated."
+      ]
+    },
+    {
+      "sourceId": "spells:JHntYF0SbaWKq7wR",
+      "sourceFingerprint": "c022255be463407e80bdf59224dd003aeb5871d9cd8ac618e1981fcd6fb5b374",
+      "target": "enemy",
+      "legacy": true,
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:AJh5ex99aV6VTggg",
+              "name": "Off-Guard",
+              "value": null,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:AJh5ex99aV6VTggg",
+              "name": "Off-Guard",
+              "value": null,
+              "duration": {
+                "value": 3,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:AJh5ex99aV6VTggg",
+              "name": "Off-Guard",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "targetHeightening": {
+        "rank": 7,
+        "max": 5
+      },
+      "manualFollowups": [
+        "While affected, apply the -2 status penalty to purely auditory Perception checks and DC 5 flat checks for the target's auditory abilities/verbal casting and incoming auditory effects manually."
+      ]
+    },
+    {
+      "sourceId": "spells:pRKaEXnjGJXbPHPC",
+      "sourceFingerprint": "77e98155970d0bd8aa24cd94be37a6165cbee70628215c4b83f5d65b214860f7",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2
+        }
+      },
+      "manualFollowups": [
+        "On a hit the caster can choose to push the target up to 5 feet, or 10 feet on a critical hit. Optional displacement is not yet automated."
+      ]
     }
   ]
 }
