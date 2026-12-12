@@ -47,6 +47,7 @@ const lost=reconcileReachBoundConditions(settleOrdinaryGrapple(reconciled,base.i
 assert.equal(lost[0].combatGrabHands,0);
 assert.equal(lost[0].freeHands,2);
 
+import {classFeatCrushingGrabDamage} from '../src/lib/rules/combat/classFeatPassives';
 import {ordinaryAthleticsRequest} from '../src/lib/rules/integration/ordinaryAthleticsActions';
 import {dispatchCombatAction,initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import type {CombatEncounterData} from '../src/types/pf2e';
@@ -63,6 +64,20 @@ assert.equal(native.route.route,'resolver');
 assert.equal(native.snapshot.state[0].actionsRemaining,2);
 assert.equal(native.snapshot.state[0].attacksThisTurn,1);
 assert.equal(heldByGrappler(native.snapshot.state[1],player.id)[0]?.name,'Grabbed');
+const monk={...player,className:'Monk',playerAttributes:{str:3,dex:0,con:0,int:0,wis:0,cha:0},feats:[classifyImportedFeat('Crushing Grab','Class',2)]};
+for(const crush of ['lethal','nonlethal'] as const){
+ const crushed=dispatchCombatAction(initialCombatantSnapshot([monk,enemy]),ordinaryAthleticsRequest('crush:'+crush,monk.id,enemy.id,'grapple',false,undefined,crush),0,geom,{next:()=>.45});
+ assert.equal(crushed.snapshot.state[0].actionsRemaining,2);
+ assert.equal(crushed.snapshot.state[0].attacksThisTurn,1);
+ assert.equal(crushed.snapshot.state[1].currentHp,enemy.currentHp-3);
+ assert.equal(heldByGrappler(crushed.snapshot.state[1],monk.id)[0]?.name,'Grabbed');
+}
+assert.equal(classFeatCrushingGrabDamage(monk,'criticalSuccess','lethal'),3);
+assert.equal(classFeatCrushingGrabDamage(monk,'failure','lethal'),0);
+assert.equal(classFeatCrushingGrabDamage(monk,'success'),0);
+assert.equal(classFeatCrushingGrabDamage({...monk,feats:[]},'success','lethal'),0);
+const rejected=dispatchCombatAction(initial,ordinaryAthleticsRequest('unowned-crush',player.id,enemy.id,'grapple',false,undefined,'lethal'),0,geom,{next:()=>.45});
+assert.equal(rejected.snapshot.state[0].actionsRemaining,3);
 const retry=dispatchCombatAction(native.snapshot,ordinaryAthleticsRequest('native-grapple-retry',player.id,enemy.id,'grapple'),native.snapshot.revision,geom,{next:()=>0});
 assert.equal(retry.snapshot.state[0].attacksThisTurn,2);
 assert.equal(heldByGrappler(retry.snapshot.state[1],player.id).length,0);

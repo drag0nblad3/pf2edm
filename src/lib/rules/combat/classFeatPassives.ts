@@ -28,6 +28,7 @@ const rows={
  shieldStride:{id:'feats:tHqlcgcxHXzqLHPZ',name:'Shielded Stride',classes:['fighter'],level:4},
  dancingLeaf:{id:'feats:OWhTAowdMvBZnCrT',name:'Dancing Leaf',classes:['monk'],level:2},
  guardedMovement:{id:'feats:fO1vRDEfl9pysfLU',name:'Guarded Movement',classes:['monk'],level:4},
+ crushingGrab:{id:'feats:hGjmbTNBUiJqYvsE',name:'Crushing Grab',classes:['monk'],level:2},
  harderFall:{id:'feats:k4QU2edqSoB23foo',name:'The Harder They Fall',classes:['rogue'],level:4},
  divingArmor:{id:'feats:4L5pj2W7Zyf8B3kg',name:'Diving Armor',classes:['inventor'],level:4},
 } satisfies Record<string,Grant>;
@@ -147,4 +148,11 @@ export function classFeatGroundDefense(actor:Combatant,action:'shove'|'trip'|'re
  * because of this check cannot qualify the same check retroactively. */
 export function classFeatHarderFall(actor:Combatant,offGuardBefore:boolean):boolean{
  return offGuardBefore&&owns(actor,rows.harderFall);
+}
+
+/** Optional damage rider on an ordinary successful Grapple, with no extra attack. */
+export type GrappleDamageChoice='lethal'|'nonlethal';
+export function classFeatCrushingGrabDamage(actor:Combatant,degree:DegreeOfSuccess|'flatFailure',choice?:GrappleDamageChoice):number{
+ const str=actor.playerAttributes?.str;
+ return (choice==='lethal'||choice==='nonlethal')&&(degree==='success'||degree==='criticalSuccess')&&owns(actor,rows.crushingGrab)&&typeof str==='number'&&Number.isSafeInteger(str)?Math.max(0,str):0;
 }
