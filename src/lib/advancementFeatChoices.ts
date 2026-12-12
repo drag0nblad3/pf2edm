@@ -10,7 +10,7 @@ import featLinks from '../data/compendium/feats-source-links.json';
 import {isDniFeat} from './compendium/contentDni';
 import {reviewedActionDedication,reviewedScoutDedication,reviewedMartialArtist,reviewedSentinelDedication} from './rules/imports/archetypeGrants';
 import {reviewedRecoveryDedication,ownsMedicDedication} from './rules/imports/archetypeRecovery';
-import {actionDedicationContext,applyArchetypeWeaponAcquisition,reviewedWeaponDedication,reviewedLoreDedication,applyArchetypeLoreAcquisition,applyMartialArtistAcquisition,applyArchetypeArmorAcquisition} from './archetypeAdvancement';
+import {actionDedicationContext,applyArchetypeWeaponAcquisition,reviewedWeaponDedication,reviewedLoreDedication,applyArchetypeLoreAcquisition,applyMartialArtistAcquisition,applyArchetypeArmorAcquisition,applyArchetypeFamiliarAcquisition} from './archetypeAdvancement';
 import type { CharacterSheet, ImportedFeat, ProficiencyRank } from '../types/pf2e';
 import { classAdvancementEntitlements, type ClassAdvancementEntitlements } from './characterSourceFacts';
 import { fitsRestrictedSkill, isSkillSlotFeat, skillFeatSlots } from './generalFeatSlots';
@@ -126,6 +126,10 @@ export function advancementFeatCandidates(
     if(chosenFocus&&!parameter){
       const preview={...classifyImportedFeat(feat.n,'Archetype',pc.level),slot:advancementSlotLabel(pc.level,slotIndex,slot)};
       if(!applyChosenArchetypeFocusGrant(pc,{...pc,feats:[...pc.feats,preview]},feat))return [];
+    }
+    if(feat.sourceId==='feats:GByIIkeHN3JWkZIZ'||feat.sourceId==='feats:GIMHF8VV1KKjuQRE'){
+      const preview={...classifyImportedFeat(feat.n,'Archetype',pc.level),slot:advancementSlotLabel(pc.level,slotIndex,slot)};
+      if(!applyArchetypeFamiliarAcquisition(pc,{...pc,feats:[...pc.feats,preview]},feat))return [];
     }
     const eligibilityContext=actionDedicationContext(pc,feat,ctx);
     if(!eligibilityContext)return [];
@@ -243,7 +247,8 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
     const fistProjected=weaponProjected&&applyMartialArtistAcquisition(character,weaponProjected,feat);
     const armorProjected=fistProjected&&applyArchetypeArmorAcquisition(character,fistProjected,feat);
     const loreProjected=armorProjected&&applyArchetypeLoreAcquisition(character,armorProjected,feat);
-    const castingProjected=loreProjected&&applyBasicLevelFourSpellcasting(character,loreProjected,feat);
+    const familiarProjected=loreProjected&&applyArchetypeFamiliarAcquisition(character,loreProjected,feat);
+    const castingProjected=familiarProjected&&applyBasicLevelFourSpellcasting(character,familiarProjected,feat);
     const focusProjected=castingProjected&&applyFixedArchetypeFocusGrant(character,castingProjected,feat);
     const chosenFocusProjected=focusProjected&&applyChosenArchetypeFocusGrant(character,focusProjected,feat);
     const graveProjected=chosenFocusProjected&&applyArchetypeGraveGrant(character,chosenFocusProjected,feat);

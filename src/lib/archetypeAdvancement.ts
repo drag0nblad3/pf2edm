@@ -12,6 +12,7 @@ import {fighterWeaponRankInput} from './campaigns/classAdvancementChoices';
 import {getWeaponSpecializationBonus} from './pf2eClassProgression';
 import {isDniFeat} from './compendium/contentDni';
 import {classifyImportedFeat} from './pf2eCompendium';
+import {createFamiliar} from './pf2eCompanions';
 import {reviewedRecoveryDedication,ownsBattleMedicinePrerequisite} from './rules/imports/archetypeRecovery';
 
 /** Only for the complete, source-bound action-grant roots. Use explicit
@@ -157,4 +158,30 @@ export function applyArchetypeLoreAcquisition(before:CharacterSheet,after:Charac
  const ids=viking?['sailing','warfare']:['gladiatorial'];
  if(!ids.every(id=>lores.some(l=>loreIdentity(l.name)===id&&l.profRank>=additionalLoreRank(after.level))))return;
  return {...after,lores};
+}
+
+/** Fixed level-four familiar grants use the ordinary native companion profile.
+ * Mask transformation and spirit-bond activity remain separate mechanics. */
+function familiarFollowUp(feat:CompendiumFeat){
+ if(feat.n==='Mask Familiar'&&feat.sourceId==='feats:GByIIkeHN3JWkZIZ')return 'maskFamiliar' as const;
+ if(feat.n==='Emissary Familiar'&&feat.sourceId==='feats:GIMHF8VV1KKjuQRE')return 'emissaryFamiliar' as const;
+}
+export function applyArchetypeFamiliarAcquisition(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
+ const key=familiarFollowUp(feat);
+ if(!key)return after;
+ if(before.source!=='builder'||after.source!=='builder'||feat.l!==4||before.level!==after.level||
+   before.feats.some(f=>f.publishedFeatSourceId===feat.sourceId)||!ownedArchetypeGrant({...after,side:'pc'},key))return;
+ const familiars=(after.companions??[]).filter(c=>c.kind==='familiar');
+ if(familiars.length>1)return;
+ if(familiars.length===1){
+   if(key==='maskFamiliar')return after; // existing familiar; mask form is not yet implemented
+   const child=classifyImportedFeat('Enhanced Familiar','Feature',after.level);
+   if(child.ruleStatus==='custom'||!child.publishedFeatSourceId||isDniFeat(child.name,child.publishedFeatSourceId))return;
+   const existing=after.feats.filter(f=>f.name.trim().toLowerCase()==='enhanced familiar');
+   if(existing.length)return existing.length===1&&(!existing[0].publishedFeatSourceId||existing[0].publishedFeatSourceId===child.publishedFeatSourceId)?after:undefined;
+   return {...after,feats:[...after.feats,{...child,slot:'Granted by Emissary Familiar'}]};
+ }
+ const id=after.id+':'+feat.sourceId+':familiar';
+ if(after.companions?.some(c=>c.id===id))return;
+ return {...after,companions:[...(after.companions??[]),{...createFamiliar(after.level,after.ac),id}]};
 }
