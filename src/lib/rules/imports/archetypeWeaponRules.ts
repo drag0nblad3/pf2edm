@@ -51,3 +51,5 @@ export function archetypeWeaponCritical(actor:Combatant,weapon:WeaponAttack):boo
  }
  return matches(actor,source.baseItem).some(r=>actor.level>=r.criticalLevel);
 }
+
+export {weaponRules as archetypeWeaponBindings};

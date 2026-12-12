@@ -71,3 +71,5 @@ export function applyFixedArchetypeFocusGrant(before:CharacterSheet,after:Charac
  const nextMax=Math.min(3,max+1);
  return {...after,spellcasters:pools,focusSpells:[...after.focusSpells,spell],focusPointsMax:nextMax,focusPointsCurrent:current+nextMax-max};
 }
+
+export {grants as fixedArchetypeFocusBindings};

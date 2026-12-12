@@ -196,3 +196,5 @@ export function classFeatMedicineAttributeDelta(actor:FeatOwner,base:number,rank
 }
 
 export function ownsDeceptiveTactics(actor:FeatOwner):boolean{return owns(actor,rows.deceptiveTactics);}
+
+export {rows as classFeatPassiveBindings};
