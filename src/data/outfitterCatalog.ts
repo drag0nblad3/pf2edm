@@ -1,6 +1,8 @@
 import {publishedBombItem} from '../lib/alchemistClass';
 import {resolveConsumableReference} from '../lib/equipmentCompendium';
-import {bindAuthoredScroll} from '../lib/rules/spellcasting/scrollCasting';
+import {bindAuthoredScroll,scrollAcquisition} from '../lib/rules/spellcasting/scrollCasting';
+import {reviewedOrdinaryDoseStock} from '../lib/rules/integration/healingConsumableAdmission';
+import {lookupEquipment} from '../lib/equipmentCompendium';
 import { ConsumableItem } from '../types/pf2e';
 
 export interface OutfitterSupplyItem {
@@ -343,17 +345,38 @@ export function matchLootToConsumable(lootName:string,idPrefix:string,supplyCata
   const suffix=lootName.match(/\s*\(?[×x]\s*(\d+)\)?\s*$/i);
   const prefix=lootName.match(/^\s*(\d+)\s*[×x]\s+/i);
   const quantity=Math.max(1,Number(suffix?.[1]??prefix?.[1]??1));
-  const label=normalize(lootName.replace(/\s*\(?[×x]\s*\d+\)?\s*$/i,'').replace(/^\s*\d+\s*[×x]\s+/i,''));
+  if(!Number.isSafeInteger(quantity))return null;
+  const rawLabel=lootName.replace(/\s*\(?[×x]\s*\d+\)?\s*$/i,'').replace(/^\s*\d+\s*[×x]\s+/i,'').trim();
+  const label=normalize(rawLabel);
   const matches=supplyCatalogId
     ? ABSALOM_OUTFITTER_CATALOG.filter(e=>e.catalogId===supplyCatalogId)
     : ABSALOM_OUTFITTER_CATALOG.filter(e=>[e.name,e.template.name].some(n=>normalize(n)===label));
   // A bare or ambiguous name must not silently choose a scroll rank or potion tier.
-  if(matches.length!==1)return null;
+  if(matches.length!==1){
+    if(matches.length||supplyCatalogId)return null;
+    // The authored inscription must name a published spell and explicit rank.
+    const canonical=/^Scroll of (.+) \(Rank ([1-3])\)$/i.exec(rawLabel);
+    const alternate=/^(?:Scroll of (1st|2nd|3rd)-Rank (.+)|Spell Scroll \((1st|2nd|3rd)-Rank (.+)\))$/i.exec(rawLabel);
+    const name=canonical?.[1]??alternate?.[2]??alternate?.[4];
+    const rank=Number(canonical?.[2]??(alternate?.[1]??alternate?.[3])?.[0]);
+    if(name&&Number.isSafeInteger(rank)){
+      const acquisition=scrollAcquisition(name,rank);
+      if(!acquisition)return null;
+      const source=lookupEquipment(acquisition.equipmentSourceId);
+      return bindAuthoredScroll({id:idPrefix+'-inscribed-scroll',name:'Scroll of '+acquisition.scrollSpell.name+' (Rank '+rank+')',category:'scroll',quantity,usedThisSession:0,priceGp:source?.priceGp},acquisition.scrollSpell.name,rank);
+    }
+    // Reuse native single-use stock authority for rewards beyond the starter catalog.
+    const source=resolveConsumableReference(undefined,rawLabel);
+    const dose=reviewedOrdinaryDoseStock(source,idPrefix+'-published-dose',quantity);
+    return dose?{...dose,priceGp:source?.priceGp}:null;
+  }
   const entry=matches[0];
   const item:ConsumableItem={id:`${idPrefix}-${entry.catalogId}`,quantity,usedThisSession:0,...entry.template};
   const inscription=entry.name.match(/^Scroll of (.+) \(Rank ([1-3])\)$/i);
   if(inscription)return bindAuthoredScroll(item,inscription[1],Number(inscription[2]));
-  const source=entry.category==='bomb'?resolveConsumableReference(undefined,entry.name):undefined;
-  const bomb=source&&publishedBombItem(source);
+  const source=resolveConsumableReference(item.equipmentSourceId,entry.name);
+  const dose=reviewedOrdinaryDoseStock(source,item.id,quantity);
+  if(dose&&dose.category===item.category)return {...dose,priceGp:item.priceGp};
+  const bomb=entry.category==='bomb'&&source?publishedBombItem(source):undefined;
   return bomb&&!bomb.riderManual?{...item,...bomb,name:item.name}:item;
 }
