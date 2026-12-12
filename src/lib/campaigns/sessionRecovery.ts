@@ -6,7 +6,7 @@ import {partyRecoveryToolkit,repairPractitionerEligible} from './recoveryToolkit
 import {toolkitCheckModifier} from '../equipmentToolkits';
 import {recoverOwnedCompanion} from '../pf2eCompanions';
 import {companionVitality,resizeCompanionVitality,projectCompanionVitality,type CompanionHpByOwner} from './companionVitality';
-import {canParticipate,projectSessionParty} from './challengeChecks';
+import {canParticipate,projectSessionParty,sessionSkillModifiers} from './challengeChecks';
 import {nightlyArmorOption} from '../inventoryArmor';
 import {resolveEquipmentReference} from '../equipmentCompendium';
 import {restClearsWounded,settleNightlyVitality,settleTreatmentVitality,sessionDeathMaximum} from '../rules/integration/sessionVitality';
@@ -24,7 +24,7 @@ import { refocusCursebound } from '../oracleClass';
 import { familiarFocusAvailable, isAlchemist, refreshDailyResources, regainVials } from '../dailyResources';
 import { refreshSlots } from '../spellcasting';
 import { playSfx } from '../sfx';
-import { assuranceResult, canUseRiskySurgery, medicineHealingBonus, treatWoundsDegree, type TreatWoundsMode } from '../rules/exploration/medicineFeats';
+import { naturalMedicineIngredientDelta, assuranceResult, canUseRiskySurgery, medicineHealingBonus, treatWoundsDegree, type TreatWoundsMode } from '../rules/exploration/medicineFeats';
 
 import {canAttemptSkillAction} from '../rules/exploration/skillActionAccess';
 import {repairMinutes,repairCheck,repairHpDelta} from '../rules/exploration/repairFeats';
@@ -166,7 +166,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     const assured=mode==='assurance'||mode==='nature-assurance';
     if(!canTreatWoundsTargets(restClock,practitioner,targets.map(p=>p.id),skill))return;
     const rank = effectiveExplorationSkillRank(practitioner,skill)??0;
-    const mod=toolkitCheckModifier(practitioner,skill,toolkit);
+    const mod=toolkitCheckModifier(practitioner,skill,toolkit)+naturalMedicineIngredientDelta(practitioner,rank,mode,'freshMedicineIngredients' in currentNode&&currentNode.freshMedicineIngredients===true,sessionSkillModifiers(practitioner,skill));
     const fixed=assuranceResult(practitioner,skill,practitioner.level,rank);
     if(assured&&fixed===undefined)return;
     if(mode==='risky-surgery'&&(targets.length!==1||!canUseRiskySurgery(practitioner,rank,partyHp[targets[0].id]??targets[0].maxHp)))return;

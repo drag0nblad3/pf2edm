@@ -303,3 +303,6 @@ assert.equal(chosenSustain[1].tempHp,3);
 assert.equal(chosenSustain[1].conditions[0].sustainClock?.remainingEnds,2);
 assert.equal(planNativeEffectLifecycle(choiceState,'giver','giver','recipient','Clumsy','cast-a','sustain','completed',new Map()),null);
 assert.equal(planNativeEffectLifecycle(choiceState,'giver','giver','recipient','Clumsy','cast-a','sustain','completed',new Map([['recipient',{...poolChoice,expectedAmount:6}]])),null);
+
+import {runFireRecoveryCases} from './rules-effects-fire-recovery.cases';
+runFireRecoveryCases(turnActor);

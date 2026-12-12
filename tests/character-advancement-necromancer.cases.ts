@@ -1,3 +1,4 @@
+import './character-advancement-necromancer-grave-spells.cases';
 import {buildCastOptions} from '../src/lib/rules/spellcasting/castOptions';
 import assert from 'node:assert/strict';
 import {validDirgeDraft} from '../src/lib/reducedPreparedCasting';
@@ -56,4 +57,178 @@ import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf
  const blood=buildCharacterSheetFromDraft(withNecromancerChoices(draft,'Puppeteer','Blood'));
  assert.ok(blood.focusSpells.some(s=>s.name==='Blood Infusion'));
  assert.ok(!blood.focusSpells.some(s=>s.name==='Bone Spear'));
+}
+
+
+import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
+import {CREATE_THRALL,advanceLiveThralls,liveThrallCheckpointIssue,thrallProfile,ownsCommandThrall} from '../src/lib/rules/integration/thrallLifecycle';
+import {COMMAND_THRALL,THRALL_CHARGE,CONSUME_THRALL,DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR,LIFE_TAP,thrallActionRequest,thrallCombatProjection} from '../src/lib/rules/integration/thrallCommands';
+import {initialCombatantSnapshot,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {computeReachableCells} from '../src/lib/rules/combat/reachability';
+import {normalizeTraits} from '../src/lib/rules/traits/traitRegistry';
+import {resolveRolledEffectSave,getEffectiveAC,isFlankedBy} from '../src/lib/rules/combat/statistics';
+import {inheritedEffectSaveDegree} from '../src/lib/rules/imports/inheritedCheckEffects';
+import {ensureDailyResources,refreshDailyResources} from '../src/lib/dailyResources';
+import {planCastResources} from '../src/lib/rules/integration/spellCastResources';
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {advanceElapsedConditions} from '../src/lib/rules/integration/elapsedConditions';
+import {settledEncounterVitality} from '../src/lib/rules/integration/sessionVitality';
+
+{
+ const draft=createRecommendedDraft('Necromancer',1);
+ const pc=buildCharacterSheetFromDraft(withNecromancerChoices(draft,'Puppeteer','Blood'));
+ const owner:Combatant={ac:17,perception:5,saves:{fortitude:5,reflex:5,will:7},hasReactiveStrike:false,hasShieldBlock:false,hasNimbleDodge:false,hasChampionsReaction:false,hasBattleMedicine:false,hasGangUp:false,hasCatFall:false,hasBravery:false,battleMedicineUsedOn:[],sneakAttackDice:0,tokenColor:'#fff',subtitle:'Necromancer',id:'necromancer',name:'Necromancer',side:'pc',className:'Necromancer',level:1,x:0,y:0,zFt:0,size:'Medium',currentHp:10,maxHp:20,tempHp:0,conditions:[],feats:pc.feats,focusSpells:pc.focusSpells,focusPointsCurrent:2,spellcasters:pc.spellcasters,weapons:[],skills:{},vision:'normal',initiative:20,speedFt:25,actionsRemaining:3,attacksThisTurn:0,reactionAvailable:true,heroPoints:0,defeated:false};
+ assert.ok(thrallProfile(owner));assert.ok(ownsCommandThrall(owner));
+ // Level 3–4 Mental Wards: ordinary Will saves against actual undead/haunt
+ // mental or possession effects improve exactly one degree, never by label alone.
+ for(const level of [1,2,3,4]){
+  const built=buildCharacterSheetFromDraft(createRecommendedDraft('Necromancer',level));
+  const actor:Combatant={...owner,level,feats:built.feats,saves:built.saves};
+  const expected=level>=3?'criticalSuccess':'success';
+  assert.equal(inheritedEffectSaveDegree(actor,'will','success',['mental'],['undead']).degree,expected);
+  assert.equal(inheritedEffectSaveDegree(actor,'will','success',['possession'],['haunt']).degree,expected);
+  for(const origin of [undefined,['humanoid'],['mental']])assert.equal(inheritedEffectSaveDegree(actor,'will','success',['mental'],origin).degree,'success');
+  assert.equal(inheritedEffectSaveDegree(actor,'will','success',['fire'],['undead']).degree,'success');
+  assert.equal(inheritedEffectSaveDegree(actor,'fortitude','success',['mental'],['undead']).degree,'success');
+  assert.equal(inheritedEffectSaveDegree(actor,'will','failure',['mental'],['undead']).degree,'failure');
+  assert.equal(inheritedEffectSaveDegree({...actor,feats:[]},'will','success',['mental'],['undead']).degree,'success');
+  const dc=10+actor.saves.will;
+  const check=resolveRolledEffectSave(actor,'will',10,dc,['mental'],[],['undead']);
+  assert.equal(check.rawDegree,'success');assert.equal(check.degree,expected);
+ }
+ const encounter={id:'live-thralls',gridWidth:8,gridHeight:8,ambientLight:'bright'} as CombatEncounterData;
+ const tileMap=new Map(),strike={encounter,tileMap,turnOwnerId:owner.id,round:1,lightSources:[],darknessZones:[]},g={encounter,tileMap,strike};
+
+ const initial=initialCombatantSnapshot([owner]);
+ const request=thrallActionRequest('create-two',owner.id,CREATE_THRALL,{placements:[{x:1,y:0,size:'Small'},{x:0,y:1,size:'Medium'}]});
+ assert.equal(normalizeTraits(['thrall'],'action').inputs[0]?.status,'recognized');
+ const creation=dispatchCombatAction(initial,request,0,g,{next:()=>{throw Error('Create does not roll');}});
+ const created=creation.snapshot;
+ assert.equal(created.receipts[0]?.status,'completed',JSON.stringify(creation.route));
+ assert.equal(created.state.length,1,'No additional initiative entry');
+ assert.equal(created.state[0].actionsRemaining,2);
+ assert.equal(created.state[0].focusPointsCurrent,2);
+ const puppet:Combatant={...owner,id:'comb-pc-'+pc.id,sourceCharacterId:pc.id,focusPointsMax:pc.focusPointsMax,focusPointsCurrent:0,daily:ensureDailyResources(pc)};
+ const consumeG={...g,strike:{...strike,turnOwnerId:puppet.id}};
+ const spawn=thrallActionRequest('consume-create',puppet.id,CREATE_THRALL,{placements:[{x:1,y:0,size:'Small'},{x:0,y:1,size:'Medium'}]});
+ const spawned=dispatchCombatAction(initialCombatantSnapshot([puppet]),spawn,0,consumeG,{next:()=>{throw Error('Placement must not roll');}}).snapshot;
+ assert.equal(spawned.receipts.at(-1)?.status,'completed');
+ const consume=thrallActionRequest('consume-thrall',puppet.id,CONSUME_THRALL,{consumeThrallId:spawned.state[0].thralls![0].id});
+ const consumedResult=dispatchCombatAction(spawned,consume,spawned.revision,consumeG,{next:()=>{throw Error('Consume must not roll');}});
+ const consumed=consumedResult.snapshot;
+ assert.equal(consumed.receipts.at(-1)?.status,'completed',JSON.stringify(consumedResult.route));
+ const caster=consumed.state[0];assert.equal(caster.actionsRemaining,2);assert.equal(caster.attacksThisTurn,0);assert.equal(caster.focusPointsCurrent,1);assert.equal(caster.currentHp,11);assert.equal(caster.thralls?.length,1);assert.equal(caster.daily?.graveFocusRestricted,true);
+ assert.equal(caster.daily?.ownedPools?.find(p=>p.sourceId===CONSUME_THRALL)?.current,0);
+ const foreign=resolveSpellEntry('Lay on Hands',1,'focus',1,true);
+ const withForeign={...caster,focusSpells:[...caster.focusSpells!,foreign]};
+ const choices=buildCastOptions(withForeign);
+ const graveOption=choices.find(o=>o.spell.publishedSpellSourceId==='spells:cg1l2AxBenLU6JFE')!;
+ const foreignOption=choices.find(o=>o.key==='f-'+foreign.id)!;
+ assert.ok(graveOption.usable);assert.equal(foreignOption.usable,false);
+ const graveDebit=planCastResources(withForeign,{actorId:caster.id,optionKey:graveOption.key,rank:graveOption.spell.rank});
+ assert.ok(graveDebit.ok);if(graveDebit.ok){assert.equal(graveDebit.resources.focusPointsCurrent,0);assert.equal(graveDebit.resources.daily?.graveFocusRestricted,undefined);}
+ assert.equal(planCastResources(withForeign,{actorId:caster.id,optionKey:foreignOption.key,rank:foreignOption.spell.rank}).ok,false);
+ const ordinaryDebit=planCastResources({...withForeign,focusPointsCurrent:2},{actorId:caster.id,optionKey:foreignOption.key,rank:foreignOption.spell.rank});
+ assert.ok(ordinaryDebit.ok);if(ordinaryDebit.ok){assert.equal(ordinaryDebit.resources.focusPointsCurrent,1);assert.equal(ordinaryDebit.resources.daily,undefined);}
+ const spent=initialCombatantSnapshot([{...caster,focusPointsCurrent:0,daily:graveDebit.ok?graveDebit.resources.daily:caster.daily}]);
+ const repeat=thrallActionRequest('consume-repeat',puppet.id,CONSUME_THRALL,{consumeThrallId:caster.thralls![0].id});
+ assert.equal(dispatchCombatAction(spent,repeat,0,consumeG,{next:()=>{throw Error('Rejected action must not roll');}}).snapshot.revision,0);
+ const renewed=refreshDailyResources(pc,caster.daily);assert.equal(renewed.graveFocusRestricted,undefined);assert.equal(renewed.ownedPools?.find(p=>p.sourceId===CONSUME_THRALL)?.current,1);
+ assert.equal(created.state[0].thralls?.length,2);
+ assert.equal(liveThrallCheckpointIssue(created.state,encounter,tileMap),undefined);
+ assert.equal(computeReachableCells(created.state[0],encounter,tileMap,created.state,'stride').has('1,0'),false);
+ const t=created.state[0].thralls![0];
+ // Ordinary party melee attacks receive a flank from a stored thrall;
+ // the thrall does not become an extra turn actor or grant ranged Off-Guard.
+ const flankOwner:Combatant={...created.state[0],x:0,y:3,thralls:[{...t,x:1,y:3}]};
+ const ally:Combatant={...owner,id:'flank-ally',className:'Fighter',feats:[],focusSpells:[],x:3,y:3,weapons:thrallCombatProjection(t,owner)!.weapons};
+ const defender:Combatant={...owner,id:'flank-target',side:'enemy',className:undefined,feats:[],focusSpells:[],x:2,y:3,weapons:[],ac:16};
+ const flanking=[flankOwner,ally,defender];
+ assert.equal(isFlankedBy(defender,ally,flanking),true);
+ assert.equal(getEffectiveAC(defender,ally,flanking,tileMap,{ranged:false}).isOffGuard,true);
+ assert.equal(getEffectiveAC(defender,ally,flanking,tileMap,{ranged:true}).isOffGuard,false);
+ assert.equal(isFlankedBy(defender,ally,[{...flankOwner,thralls:[]},ally,defender]),false);
+ assert.equal(isFlankedBy(defender,ally,[{...flankOwner,thralls:[{...t,x:3,y:4}]},ally,defender]),false);
+ const move=thrallActionRequest('command-stride',owner.id,COMMAND_THRALL,{thrallId:t.id,destination:{x:3,y:0}});
+ const moved=dispatchCombatAction(created,move,created.revision,g,{next:()=>0.5}).snapshot;
+ assert.equal(moved.receipts.at(-1)?.status,'completed');
+ assert.equal(moved.state[0].actionsRemaining,1);
+ assert.equal(moved.state[0].thralls?.find(t=>t.id===created.state[0].thralls![0].id)?.x,3);
+ assert.equal(moved.state[0].attacksThisTurn,0);
+ // The owner's paid action changes only the selected token's posture.
+ const down=thrallActionRequest('drop-prone',owner.id,COMMAND_THRALL,{thrallId:t.id,posture:'drop-prone'});
+ const prone=dispatchCombatAction(created,down,created.revision,g,{next:()=>{throw Error('Posture does not roll');}}).snapshot;
+ assert.equal(prone.receipts.at(-1)?.status,'completed');
+ assert.equal(prone.state[0].actionsRemaining,1);
+ assert.equal(prone.state[0].thralls?.[0].prone,true);
+ assert.equal(prone.state[0].thralls?.[1].prone,undefined);
+ assert.equal(liveThrallCheckpointIssue(prone.state,encounter,tileMap),undefined);
+ assert.equal(dispatchCombatAction(prone,move,prone.revision,g,{next:()=>0.5}).snapshot.revision,prone.revision);
+ const tooFar=thrallActionRequest('crawl-too-far',owner.id,COMMAND_THRALL,{thrallId:t.id,destination:{x:3,y:0},mode:'crawl'});
+ assert.equal(dispatchCombatAction(prone,tooFar,prone.revision,g,{next:()=>0.5}).snapshot.revision,prone.revision);
+ const crawl=thrallActionRequest('crawl',owner.id,COMMAND_THRALL,{thrallId:t.id,destination:{x:2,y:0},mode:'crawl'});
+ const crawled=dispatchCombatAction(prone,crawl,prone.revision,g,{next:()=>0.5}).snapshot;
+ assert.equal(crawled.receipts.at(-1)?.status,'completed');
+ assert.equal(crawled.state[0].actionsRemaining,0);
+ assert.equal(crawled.state[0].thralls?.[0].x,2);
+ assert.equal(crawled.state[0].thralls?.[0].prone,true);
+ assert.equal(crawled.state[0].attacksThisTurn,0);
+ const stand=thrallActionRequest('stand',owner.id,COMMAND_THRALL,{thrallId:t.id,posture:'stand'});
+ assert.equal(dispatchCombatAction(created,stand,created.revision,g,{next:()=>0.5}).snapshot.revision,created.revision);
+ const stood=dispatchCombatAction(prone,stand,prone.revision,g,{next:()=>0.5}).snapshot;
+ assert.equal(stood.receipts.at(-1)?.status,'completed');
+ assert.equal(stood.state[0].actionsRemaining,0);
+ assert.equal(stood.state[0].thralls?.[0].prone,undefined);
+ assert.equal(stood.state[0].thralls?.[0].x,1);
+ // Commanded melee Strike uses the real target and the owner's spell attack
+ // and MAP; the temporary actor is never inserted into persisted initiative.
+ const attackBonus=owner.spellcasters![0].attackBonus;
+ const victim:Combatant={...thrallCombatProjection(t,owner)!,id:'thrall-target',name:'Target',side:'enemy',x:2,y:0,ac:attackBonus+10,currentHp:20,maxHp:20,masterCombatantId:undefined,traits:[],immunities:[],weapons:[],conditions:[]};
+ const fight=dispatchCombatAction(initialCombatantSnapshot([owner,victim]),request,0,g,{next:()=>{throw Error('Placement does not roll');}}).snapshot;
+ assert.equal(fight.receipts.at(-1)?.status,'completed');
+ const live=fight.state[0].thralls![0];
+ const attackChoice={thrallId:live.id,strikeTargetId:victim.id,damageType:'slashing'};
+ const attack=thrallActionRequest('thrall-strike',owner.id,COMMAND_THRALL,attackChoice);
+ const hit=dispatchCombatAction(fight,attack,fight.revision,g,{next:()=>0.55}).snapshot;
+ assert.equal(hit.receipts.at(-1)?.status,'completed');
+ assert.equal(hit.state.length,2);
+ assert.equal(hit.state[0].actionsRemaining,1);
+ assert.equal(hit.state[0].attacksThisTurn,1);
+ assert.equal(hit.state[1].currentHp,16);
+ const again=thrallActionRequest('thrall-strike-map',owner.id,COMMAND_THRALL,attackChoice);
+ const miss=dispatchCombatAction(hit,again,hit.revision,g,{next:()=>0.55}).snapshot;
+ assert.equal(miss.receipts.at(-1)?.status,'completed');
+ assert.equal(miss.state[0].actionsRemaining,0);
+ assert.equal(miss.state[0].attacksThisTurn,2);
+ assert.equal(miss.state[1].currentHp,16);
+ const invalid=thrallActionRequest('thrall-strike-invalid',owner.id,COMMAND_THRALL,{...attackChoice,damageType:'fire'});
+ assert.equal(dispatchCombatAction(fight,invalid,fight.revision,g,{next:()=>{throw Error('Invalid Strike must not roll');}}).snapshot.revision,fight.revision);
+ const immediate=thrallActionRequest('create-and-strike',owner.id,CREATE_THRALL,{placements:[{x:1,y:0,size:'Small'}],immediateStrike:{strikeTargetId:victim.id,damageType:'slashing'}});
+ const instant=dispatchCombatAction(initialCombatantSnapshot([owner,victim]),immediate,0,g,{next:()=>0.55}).snapshot;
+ assert.equal(instant.receipts.at(-1)?.status,'completed');assert.equal(instant.state[0].actionsRemaining,2);assert.equal(instant.state[0].attacksThisTurn,1);assert.equal(instant.state[0].thralls?.length,1);assert.equal(instant.state[1].currentHp,16);
+ const chargeVictim={...victim,x:3};
+ const chargeStart=dispatchCombatAction(initialCombatantSnapshot([owner,chargeVictim]),request,0,g,{next:()=>{throw Error('Placement does not roll');}}).snapshot;
+ const chargeChoice={thrallId:chargeStart.state[0].thralls![0].id,strikeTargetId:victim.id,damageType:'slashing',destination:{x:2,y:0},sacrifice:false};
+ const charge=thrallActionRequest('charge',owner.id,THRALL_CHARGE,chargeChoice);
+ const charged=dispatchCombatAction(chargeStart,charge,chargeStart.revision,g,{next:()=>0.55}).snapshot;
+ assert.equal(charged.receipts.at(-1)?.status,'completed');assert.equal(charged.state[0].actionsRemaining,0);assert.equal(charged.state[0].attacksThisTurn,1);assert.equal(charged.state[0].focusPointsCurrent,2);assert.equal(charged.state[0].thralls?.[0].x,2);assert.equal(charged.state[1].currentHp,12);
+ const sacrificed=dispatchCombatAction(chargeStart,thrallActionRequest('charge-sacrifice',owner.id,THRALL_CHARGE,{...chargeChoice,sacrifice:true}),chargeStart.revision,g,{next:()=>0.55}).snapshot;
+ assert.equal(sacrificed.receipts.at(-1)?.status,'completed');assert.equal(sacrificed.state[0].thralls?.length,1);assert.equal(sacrificed.state[0].currentHp,11);assert.equal(sacrificed.state[1].currentHp,11);
+ const badCharge=thrallActionRequest('charge-invalid',owner.id,THRALL_CHARGE,{...chargeChoice,destination:{x:7,y:7}});
+ assert.equal(dispatchCombatAction(chargeStart,badCharge,chargeStart.revision,g,{next:()=>{throw Error('Rejected charge must not roll');}}).snapshot.revision,chargeStart.revision);
+ const overlap=thrallActionRequest('occupied',owner.id,CREATE_THRALL,{placements:[{x:3,y:0,size:'Small'},{x:3,y:0,size:'Small'}]});
+ assert.equal(dispatchCombatAction(moved,overlap,moved.revision,g,{next:()=>0.5}).snapshot.revision,moved.revision);
+ let expired=moved.state;
+ for(let i=0;i<9;i++)expired=advanceLiveThralls(expired,owner.id,encounter.id);
+ assert.equal(expired[0].thralls?.length,2);
+ expired=advanceLiveThralls(expired,owner.id,encounter.id);
+ assert.equal(expired[0].thralls?.length,0);
+ assert.equal(expired[0].currentHp,12);
+ assert.equal(liveThrallCheckpointIssue([{...created.state[0],thralls:[{...t,ownerId:'forged'}]}],encounter,tileMap),'Invalid owned thrall placement or authority');
+ const combined=thrallActionRequest('create-and-stride',owner.id,CREATE_THRALL,{placements:[{x:1,y:0,size:'Small'}],destination:{x:3,y:0}});
+ const together=dispatchCombatAction(initial,combined,0,g,{next:()=>0.5}).snapshot;
+ assert.equal(together.receipts[0]?.status,'completed');
+ assert.equal(together.state[0].actionsRemaining,2);
+ assert.equal(together.state[0].thralls?.[0].x,3);
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([{...owner,feats:[]}]),request,0,g,{next:()=>0.5}).snapshot.revision,0);
 }
