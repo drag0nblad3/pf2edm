@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {resolveAfflictionTreatment,afflictionTreatmentModifiers} from '../src/lib/rules/effects/afflictionTreatment.ts';
+import {resolveAfflictionTreatment,afflictionTreatmentModifiers,afflictionTreatmentDegree} from '../src/lib/rules/effects/afflictionTreatment.ts';
 import {exposeAffliction,advanceAffliction} from '../src/lib/rules/effects/afflictions.ts';
 import {readReviewedAfflictionProfiles} from '../scripts/primitive-reviewed-affliction-stages.mjs';
 import {prepareReviewedAfflictionExposure,deriveReviewedAfflictionApplication} from '../src/lib/rules/integration/reviewedAfflictionCheckpoint.ts';
@@ -41,3 +41,23 @@ assert.equal(result.value.application,null);
 const history={profile:p,exposure,boundaries:[{before:snapshot,boundary:b,clock,authorize,natural:10}]};
 assert.equal(deriveReviewedAfflictionApplication(result.value.snapshot,history),null);
 assert.equal(commitReviewedAfflictionBoundary({snapshot,application},snapshot.revision,p,b,clock,()=>({ordinaryRollAuthorized:true,originTraits:[],treatment:{practitioner,work:{...work,completedAt:60}}}),{next:()=>{throw Error('Invalid activity must not roll');}}).status,'rejected');
+
+// The treating character or the patient can own Robust Recovery; the benefit
+// belongs to the exact next save, not to exposure or unrelated afflictions.
+const robustFeat={id:'feats:3ZerjLH8ls3JT6cD',publishedFeatSourceId:'feats:3ZerjLH8ls3JT6cD',name:'Robust Recovery',level:2};
+const robustMedic={...medic,feats:[robustFeat]};
+const robustPatient={...medic,id:'patient',feats:[robustFeat]};
+for(const enhanced of [resolveAfflictionTreatment(target,robustMedic,work),resolveAfflictionTreatment(target,medic,work,[],robustPatient)]){
+ assert.equal(enhanced.value,4);
+ assert.equal(afflictionTreatmentModifiers(target,enhanced)[0].value,4);
+ assert.equal(afflictionTreatmentDegree(target,enhanced,'success'),'criticalSuccess');
+ assert.equal(afflictionTreatmentDegree(target,enhanced,'failure'),'failure');
+ assert.throws(()=>afflictionTreatmentDegree({...target,state:next},enhanced,'success'));
+}
+assert.equal(resolveAfflictionTreatment(target,robustMedic,{...work,natural:5}).value,0);
+assert.equal(afflictionTreatmentDegree(target,attempt,'success'),'success');
+assert.equal(resolveAfflictionTreatment(target,medic,work,[],{...robustPatient,id:'unrelated'}).value,2);
+const robustAuthority=()=>({ordinaryRollAuthorized:true,originTraits:[],treatment:{practitioner:{...practitioner,feats:[robustFeat]},work:{...work,completedAt:28800,natural:10}}});
+const robustResult=commitReviewedAfflictionBoundary({snapshot,application},snapshot.revision,p,b,clock,robustAuthority,{next:()=>.49});
+assert.equal(robustResult.status,'completed');
+assert.equal(robustResult.value.snapshot.receipts.at(-1).events[0].data.degree,'criticalSuccess');
