@@ -4,7 +4,7 @@ import {ownedNaturalAttackChoices,ownedFixedAncestrySource} from './ancestryAcqu
 import type {ImportedFeat,Combatant} from '../types/pf2e';
 // Source: heritages:cbbXIV4QBred4lM5 / rule:0. Exact selected values only.
 export const DRACONIC_EXEMPLARS=exemplars;
-export interface VersatileChoices {exemplar?:string;resistance?:string;draconicAspect?:string;bestialManifestation?:string;inherentAnimal?:string;elfAtavism?:string;morphicDamage?:string;automatonArmament?:string;firstWorldArmaments?:string;iruxiArmaments?:string;sublimeMobility?:'climb'|'swim';foxfireDamage?:'fire'|'electricity'}
+export interface VersatileChoices {exemplar?:string;resistance?:string;draconicAspect?:string;bestialManifestation?:string;inherentAnimal?:string;elfAtavism?:string;morphicDamage?:string;automatonArmament?:string;firstWorldArmaments?:string;iruxiArmaments?:string;sublimeMobility?:'climb'|'swim';foxfireDamage?:'fire'|'electricity';livingWeapon?:string;madeForCombat?:string}
 export const ELF_ATAVISM_OPTIONS=['Cavern Elf','Arctic Elf','Desert Elf','Seer Elf','Whisper Elf'] as const;
 export const VERSATILE_ATTACKS={
  'Draconic Aspect':[{name:'Claw',die:4,type:'slashing',traits:['agile','finesse','unarmed']},{name:'Jaws',die:6,type:'piercing',traits:['forceful','unarmed']},{name:'Tail',die:6,type:'bludgeoning',traits:['sweep','trip','unarmed']}],
@@ -48,6 +48,7 @@ export function resolveVersatileChoices(heritage:string,feats:readonly ImportedF
   if(animal&&animal.length<=80)out.inherentAnimal=animal;else issues.push('Choose the Beastkin inherent animal.');
  }
  for(const row of ownedNaturalAttackChoices(feats,20)){
+  if(row.heritage&&row.heritage!==h)continue;
   const pick=row.options.find(o=>o.name===choices?.[row.key]);
   if(pick)out[row.key]=pick.name;else issues.push('Choose the '+row.feat+' attack.');
  }
