@@ -1,5 +1,5 @@
 import type {Combatant,DamagePacket,SaveKey,SpellEntry} from '../../../types/pf2e';
-import {DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR,LIFE_TAP,selectedFascination,ownsLifeDeathMastery,thrallProfile,thrallCombatProjection,liveThrallSnapshot,liveThrallCheckpointIssue,planThrallSacrifice,settleThrallDestruction,storeThrallSnapshot,type ThrallSaveChoice} from './thrallLifecycle';
+import {DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR,LIFE_TAP,BLOOD_INFUSION,selectedFascination,ownsLifeDeathMastery,thrallProfile,thrallCombatProjection,liveThrallSnapshot,liveThrallCheckpointIssue,planThrallSacrifice,settleThrallDestruction,storeThrallSnapshot,type ThrallSaveChoice} from './thrallLifecycle';
 import {creatureDistanceFt,occupiedSquareKeys} from '../combat/gridGeometry';
 import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
 import {getAreaCoverBonus} from '../../combatEngine';
@@ -26,12 +26,13 @@ import type {RandomSource} from '../core/contracts';
  * specifies only its geometry, save, damage dice and degree table; ordinary
  * check, spell resources, IWR, HP and condition owners do the settlement. */
 const recipes={
+ [BLOOD_INFUSION]:{fascination:'blood',save:'fortitude',shape:'single',distance:15,dice:0,sides:6,type:'bleed'},
  [LIFE_TAP]:{fascination:'spirit',save:'fortitude',shape:'single',distance:30,dice:0,sides:6,type:'untyped'},
  [DEAD_WEIGHT]:{fascination:'flesh',save:'fortitude',shape:'single',distance:15,dice:0,sides:6,type:'untyped'},
  [NECROTIC_BOMB]:{save:'fortitude',shape:'emanation',distance:10,dice:1,sides:12,type:'void'},
  [BONE_SPEAR]:{fascination:'bone',save:'reflex',shape:'aoeLine',distance:15,dice:2,sides:6,type:'piercing'}
 } as const;
-type Recipe={fascination?:'flesh'|'bone'|'spirit';save:SaveKey;shape:'single'|'emanation'|'aoeLine';distance:number;dice:number;sides:number;type:string};
+type Recipe={fascination?:'flesh'|'bone'|'spirit'|'blood';save:SaveKey;shape:'single'|'emanation'|'aoeLine';distance:number;dice:number;sides:number;type:string};
 const recipeFor=(id:string):Recipe|undefined=>recipes[id as keyof typeof recipes];
 const basic={criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:.5,conditions:[]},failure:{damageMultiplier:1,conditions:[]},criticalFailure:{damageMultiplier:2,conditions:[]}};
 const off={name:'Off-Guard',durationRounds:1,expiresOn:'caster',expiresAt:'start'};
@@ -51,6 +52,7 @@ export function planThrallSave(state:readonly Combatant[],actorId:string,actionI
  const origin=sacrifice.destroyed;
  let targets:{id:string;cover:number}[];
  let healingTargetId:string|undefined;
+ if(actionId===BLOOD_INFUSION&&(!Number.isSafeInteger(strike.nowSeconds)||strike.nowSeconds!<0||strike.nowSeconds!>Number.MAX_SAFE_INTEGER-60))return;
  if(actionId===LIFE_TAP){
   if(!('saveTargetId' in choice)||typeof choice.healTargetId!=='string'||!Number.isSafeInteger(strike.nowSeconds)||strike.nowSeconds!<0||strike.nowSeconds!>Number.MAX_SAFE_INTEGER-600)return;
   const heal=state.find(c=>c.id===choice.healTargetId&&!c.defeated);
@@ -128,6 +130,17 @@ export function settleThrallSave(state:readonly Combatant[],actorId:string,actio
     }
    }
    checks.push({targetId:row.id,save:recipe.save,check,damage:0,hpDamage:0,damageType});continue;
+  }
+  if(actionId===BLOOD_INFUSION){
+   combatants=combatants.map(c=>c.id===row.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',actorId)}:c);
+   if(check.degree!=='criticalSuccess'){
+    // Grant the recipient-owned suppression BEFORE the existing persistent
+    // damage admission checks immunity. No immediate damage or dice roll.
+    combatants=settleCombatConditionGrants(combatants,row.id,[{name:'Blood Infusion',sourceId:BLOOD_INFUSION,applicationId:occurrenceId,expiresAtSeconds:g.strike!.nowSeconds!+60}]);
+    const formula=check.degree==='success'?String(rank):String(rank*(check.degree==='criticalFailure'?2:1))+'d6';
+    combatants=settleSaveOutcome(combatants,{packets:[],conditions:[],persistent:[{formula,type:'bleed'}]},{originId:actorId,targetId:row.id,applicationId:occurrenceId,turnOwnerId:g.strike?.turnOwnerId,fallbackDamageType:'bleed',criticalDamage:false,magical:true,spell:true,damageSource:{magical:true,ghostTouch:false,materials:[]},tileMap:g.tileMap},roll).state;
+   }
+   checks.push({targetId:row.id,save:recipe.save,check,damage:0,hpDamage:0,damageType:'untyped'});continue;
   }
   // Vitality damage affects undead and creatures with void healing, not ordinary living targets.
   const targetPackets=damageType==='vitality'&&!target.voidHealing&&!target.traits?.includes('undead')?[]:packets.map(packet=>({...packet,type:damageType}));

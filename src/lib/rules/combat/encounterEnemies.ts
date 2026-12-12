@@ -20,6 +20,7 @@ import { hasCondition } from './conditionState';
 import type {RandomSource} from '../core/contracts';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {projectEnemyAttributes} from './actorAttributes';
+import {resolveCombatPerceptionCheck} from './statistics';
 
 export function spawnEncounterEnemies(
   combatants: Combatant[], encounter: CombatEncounterData, worldFlags: string[],
@@ -120,6 +121,11 @@ export function spawnEncounterEnemies(
       subtitle: `Lvl ${enemy.level} ${enemy.traits.slice(0, 2).join(' ')}`,
       defeated: false,
     };
+    // The printed Perception is the base, not an initiative-specific total.
+    // Preserve the existing Stealth ambush route and its single d20 roll.
+    if (!(encounter.isAmbush && typeof enemy.skills?.stealth === 'number')) {
+      actor.initiative += resolveCombatPerceptionCheck(actor,{initiative:true}).total - actor.perception;
+    }
     const grip=projectPublishedReloadGrip(actor,encounter);
     combatants.push(grip?{...actor,...grip}:actor);
   });

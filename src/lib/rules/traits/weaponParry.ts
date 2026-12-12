@@ -4,9 +4,11 @@ import {normalizeTraits} from './traitRegistry';
 import {replaceExclusiveScopedEffect,scopedInventoryIssue,type SourceScopedEffect} from '../effects/sourceScopedEffects';
 import {bindDurationTemplate} from '../effects/durationBinding';
 import type {NumericModifier} from '../resolution/modifiers';
+import {classFeatWeaponParryBonus} from '../combat/classFeatPassives';
 
-export const WEAPON_PARRY='basic:weapon-parry';
-type Owner=Pick<Combatant,'id'|'weapons'|'heldWeaponHands'|'conditions'|'sourceScopedEffects'|'defeated'>&Partial<Pick<Combatant,'side'|'level'|'feats'>>;
+import {WEAPON_PARRY} from './weaponParryId';
+export {WEAPON_PARRY} from './weaponParryId';
+type Owner=Pick<Combatant,'id'|'weapons'|'heldWeaponHands'|'conditions'|'sourceScopedEffects'|'defeated'>&Partial<Pick<Combatant,'side'|'masterCombatantId'|'level'|'className'|'feats'>>;
 export function spiritWarriorFist(a:Owner,w:WeaponAttack){
  return w.id==='wpn-b-fist'&&w.weaponCategory==='unarmed'&&w.group==='brawling'&&!w.isRanged&&
   w.traits.some(t=>t.toLowerCase()==='unarmed')&&!!ownedArchetypeGrant(a,'spiritWarrior');
@@ -19,7 +21,8 @@ export function wieldedParryWeapon(a:Owner,id:string):WeaponAttack|undefined{
  const rows=a.weapons.filter(w=>w.id===id),hands=a.heldWeaponHands[id];
  if(rows.length!==1)return;
  const w=rows[0],traits=normalizeTraits(w.traits,'weapon');
- if(traits.conflicts.length||!traits.inputs.some(t=>t.id==='parry'&&t.status==='recognized')||
+ const intrinsic=traits.inputs.some(t=>t.id==='parry'&&t.status==='recognized');
+ if(traits.conflicts.length||(!intrinsic&&classFeatWeaponParryBonus(a,w,false)===undefined)||
     !spiritWarriorFist(a,w)&&((hands!==1&&hands!==2)||traits.active.some(t=>t.id==='unarmed')||hands<(w.handsRequired??1)))return;
  return w;
 }
@@ -38,7 +41,12 @@ export function weaponParryIssue(a:Owner):string|undefined{
  if(!wieldedParryWeapon(a,row.option))return 'Parry weapon no longer wielded';
 }
 export function weaponParryAC(a:Owner):NumericModifier[]{
- return parryRows(a).length===1&&!weaponParryIssue(a)?[{source:'weapon:parry',type:'circumstance',value:1}]:[];
+ const rows=parryRows(a);
+ if(rows.length!==1||weaponParryIssue(a))return [];
+ const weapon=wieldedParryWeapon(a,rows[0].option);
+ if(!weapon)return [];
+ const intrinsic=normalizeTraits(weapon.traits,'weapon').inputs.some(t=>t.id==='parry'&&t.status==='recognized');
+ return [{source:'weapon:parry',type:'circumstance',value:classFeatWeaponParryBonus(a,weapon,intrinsic)??1}];
 }
 /** Effect settlement only. The enclosing native action owns eligibility,
  * action debit, turn identity, and transaction/replay; this function never
