@@ -256,6 +256,8 @@ export function ancestrySourceCheckModifiers(actor:AncestryActor,originTraits?:r
  const candidates=feyFellowshipModifiers(actor,originTraits);
  if(ownsAncestryFeat(actor,'kobold','Draconic Sycophant')&&hasTrait(originTraits,'dragon'))
    candidates.push({source:'Draconic Sycophant',type:'circumstance',value:2});
+ if(hasTrait(originTraits,'devil')&&actor.side==='pc'&&!actor.masterCombatantId&&actor.sourceCharacterId&&actor.playerAncestry&&actor.playerHeritage&&matchesAncestryFeat(['human'],actor.playerAncestry,actor.playerHeritage)&&ownedFixedAncestrySource(actor.feats??[],actor.level??0,{feat:"Devil's Advocate",sourceId:'feats:8nF3r3NHW2uSRgwb'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'))
+   candidates.push({source:'feats:8nF3r3NHW2uSRgwb',type:'circumstance',value:2});
  return candidates;
 }
 export function ancestryIllusionModifiers(actor:AncestryActor,statistic:'perception'|'will'|'fortitude'|'reflex',effectTraits?:readonly string[]):NumericModifier[]{

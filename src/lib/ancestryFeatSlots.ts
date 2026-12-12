@@ -137,12 +137,27 @@ const visionGrants:readonly {feat:string;sourceId:string;traits:readonly string[
  {feat:'Nephilim Eyes',sourceId:'feats:akCO62yBCJLjjCZJ',traits:['nephilim'],minimumLevel:1,vision:'darkvision',requiresLowLight:true},
  {feat:'Alabaster Eyes',sourceId:'feats:e0Gz3tjd55A5ggYK',traits:['vishkanya'],minimumLevel:1,vision:'darkvision'},
 ];
+const progressiveVisionGrants=[
+ {feat:'Aquatic Eyes',sourceId:'feats:Kz4MLcrfXFrdKhyS',trait:'undine'},
+ {feat:"Ember's Eyes",sourceId:'feats:yQZ6naE8AP6JYTSH',trait:'naari'},
+ {feat:'Twilight Dweller',sourceId:'feats:xk2gh29knxrZwFFR',trait:'yaoguai'},
+ {feat:'Hungry Eyes',sourceId:'feats:iW62jmvNlR5Y9cv3',trait:'hungerseed'},
+] as const;
 export function projectOwnedAncestryVision(ancestry:string,heritage:string,feats:readonly ImportedFeat[],level:number,baseline:VisionType):VisionType{
  if(baseline==='darkvision')return baseline;
  const owned=visionGrants.filter(r=>matchesAncestryFeat(r.traits,ancestry,heritage)&&
   (ownedFixedAncestrySource(feats,level,r,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=r.minimumLevel);
  const lowLight=baseline==='low-light'||owned.some(r=>r.vision==='low-light');
  if(owned.some(r=>r.vision==='darkvision'&&(!r.requiresLowLight||lowLight)&&(!r.requiresFeat||owned.some(prerequisite=>prerequisite.sourceId===r.requiresFeat))))return 'darkvision';
+ const progressive=progressiveVisionGrants.filter(r=>matchesAncestryFeat([r.trait],ancestry,heritage)&&ownedFixedAncestrySource(feats,level,r,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'));
+ if(progressive.length){
+  // Recompute the initial vision rather than promote an already-projected low-light
+  // baseline again on every unrelated advancement.
+  const initial=resolveAncestryVision(ancestry,heritage,[], 'normal');
+  if(initial==='darkvision'||initial==='low-light')return 'darkvision';
+  if(progressive.some(r=>new Set(feats.filter(f=>ownedFixedAncestrySource([f],level,r,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')).map(f=>f.id)).size>=2))return 'darkvision';
+  return 'low-light';
+ }
  return lowLight?'low-light':baseline;
 }
 const attributes=new Set<AttributeKey>(['str','dex','con','int','wis','cha']);

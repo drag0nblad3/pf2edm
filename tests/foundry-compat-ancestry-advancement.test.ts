@@ -177,3 +177,9 @@ const orc=ancestryActor('Orc','Rainfall Orc','Bloody Blows',5);
 assert.deepEqual(ancestryMeleeCriticalPersistent(orc,razor,2,true),[{type:'bleed',formula:'1d4',category:'persistent'}]);
 assert.equal(ancestryMeleeCriticalPersistent(orc,razor,2,false).length,0);
 assert.equal(ancestryMeleeCriticalPersistent(orc,{...razor,traits:[]},2,true).length,0);
+
+const aquaticEye={...classifyImportedFeat('Aquatic Eyes','Ancestry',1),slot:'Ancestry Feat 1'};
+assert.equal(projectOwnedAncestryVision('Human','Undine',[aquaticEye],1,'normal'),'low-light');
+assert.equal(projectOwnedAncestryVision('Human','Undine',[aquaticEye],5,'low-light'),'low-light');
+assert.equal(projectOwnedAncestryVision('Human','Undine',[aquaticEye,{...aquaticEye,id:aquaticEye.id+'-second',slot:'Ancestry Feat 5',level:5}],5,'low-light'),'darkvision');
+assert.equal(projectOwnedAncestryVision('Human','Undine',[aquaticEye,aquaticEye],5,'low-light'),'low-light');

@@ -39,9 +39,16 @@ export function shinyButtonEyes(actor:Owner,effectTraits?:readonly string[]):Num
  const tags=effectTraits?.map(t=>t.trim().toLowerCase())??[];
  return tags.includes('illusion')&&tags.includes('visual')&&owns(actor,roots.button)?[modifier(roots.button,1)]:[];
 }
+const passiveResistances=[
+ {feat:'Inured to the Heat',sourceId:'feats:qKNo7Sr1dtVqhhAa',trait:'shisk',minimumLevel:5,type:'fire',fixed:4},
+ {feat:'Stormsoul',sourceId:'feats:qm1lIMLVdsQtVFT0',trait:'sylph',minimumLevel:1,type:'electricity'},
+ {feat:'Rimesoul',sourceId:'feats:rswkPvZvEBXISH96',trait:'undine',minimumLevel:1,type:'cold'},
+ {feat:'Nothing but Fluff',sourceId:'feats:a5H6dJSQgWfviUHU',trait:'poppet',minimumLevel:5,type:'precision'},
+] as const;
 export function blastResistance(pc:Pick<CharacterSheet,'ancestry'|'heritage'|'level'|'feats'>):NonNullable<Combatant['resistances']>{
- return matchesAncestryFeat(['dwarf'],pc.ancestry,pc.heritage)&&(ownedFixedAncestrySource(pc.feats,pc.level,roots.blast,revision)?.level??0)>=5?
+ const blast=matchesAncestryFeat(['dwarf'],pc.ancestry,pc.heritage)&&(ownedFixedAncestrySource(pc.feats,pc.level,roots.blast,revision)?.level??0)>=5?
  [{type:'fire',value:3},{type:'sonic',value:3}]:[];
+ return [...blast,...passiveResistances.filter(r=>matchesAncestryFeat([r.trait],pc.ancestry,pc.heritage)&&(ownedFixedAncestrySource(pc.feats,pc.level,r,revision)?.level??0)>=r.minimumLevel).map(r=>({type:r.type,value:'fixed' in r?r.fixed:Math.max(1,Math.floor(pc.level/2))}))];
 }
 /** Only the explicit target trait establishes the published base damage clause.
  * Bonuses are passed to the normal typed stack, not added after doubling. */

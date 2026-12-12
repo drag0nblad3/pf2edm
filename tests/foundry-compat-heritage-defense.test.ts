@@ -246,3 +246,17 @@ assert.equal(heritagePersistentRecoveryDC(orcRecovery,'fire'),15);
 assert.equal(heritageRecoveryCheckDC(orcRecovery,2,false),11);
 assert.equal(heritageRecoveryCheckDC(orcRecovery,2,true),10);
 assert.equal(heritageRecoveryCheckDC({...orcRecovery,level:4},2,true),11);
+
+for(const [ancestry,heritage,name,level,type,value] of [
+ ['Shisk','Other','Inured to the Heat',5,'fire',4],
+ ['Human','Sylph','Stormsoul',1,'electricity',1],
+ ['Human','Undine','Rimesoul',1,'cold',1],
+ ['Poppet','Other','Nothing but Fluff',5,'precision',2],
+] as const){
+ const sheet={ancestry,heritage,level,feats:[acquired(name,level)],versatileChoices:undefined};
+ assert.ok(characterAncestryResistances(sheet).some(r=>r.type===type&&r.value===value),name);
+ assert.equal(characterAncestryResistances({...sheet,feats:[]}).some(r=>r.type===type&&r.value===value),false);
+}
+const advocate={...pc('Human','Other'),feats:[acquired("Devil's Advocate",1)]};
+assert.equal(resolveEffectSave(advocate,'will',[],['devil']).total,7);
+assert.equal(resolveEffectSave(advocate,'will',['devil'],[]).total,5);
