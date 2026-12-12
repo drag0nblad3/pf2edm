@@ -80874,6 +80874,2064 @@
         ]
       },
       "legacy": true
+    },
+    {
+      "sourceId": "spells:Q56HLIHVKY6bC5W3",
+      "sourceFingerprint": "bf0b2873888b6d2bab3e34ccfcee131f28710dc33366b6b879a5ab53d13326f1",
+      "name": "Blinding Beauty",
+      "publication": "Pathfinder Advanced Player's Guide",
+      "baseRank": 3,
+      "cost": 1,
+      "rangeFt": 30,
+      "cantrip": false,
+      "focus": true,
+      "traits": [
+        "emotion",
+        "focus",
+        "incapacitation",
+        "manipulate",
+        "sorcerer",
+        "visual"
+      ],
+      "traditions": [],
+      "target": "area",
+      "targetText": "",
+      "profiles": {
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "boundary": "start",
+                      "owner": "recipient",
+                      "turn": "next"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "boundary": "start",
+                      "owner": "recipient",
+                      "turn": "next"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "boundary": "start",
+                      "owner": "recipient",
+                      "turn": "next"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "boundary": "start",
+                      "owner": "recipient",
+                      "turn": "next"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "boundary": "start",
+                      "owner": "recipient",
+                      "turn": "next"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "boundary": "start",
+                      "owner": "recipient",
+                      "turn": "next"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "boundary": "start",
+                      "owner": "recipient",
+                      "turn": "next"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "boundary": "start",
+                      "owner": "recipient",
+                      "turn": "next"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "boundary": "start",
+                      "owner": "recipient",
+                      "turn": "next"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "boundary": "start",
+                      "owner": "recipient",
+                      "turn": "next"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "boundary": "start",
+                      "owner": "recipient",
+                      "turn": "next"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "boundary": "start",
+                      "owner": "recipient",
+                      "turn": "next"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "boundary": "start",
+                      "owner": "recipient",
+                      "turn": "next"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "boundary": "start",
+                      "owner": "recipient",
+                      "turn": "next"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "boundary": "start",
+                      "owner": "recipient",
+                      "turn": "next"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+                    "name": "Dazzled",
+                    "value": null,
+                    "duration": {
+                      "boundary": "start",
+                      "owner": "recipient",
+                      "turn": "next"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "area": {
+        "type": "cone",
+        "value": 30
+      },
+      "areaConditionOnly": true,
+      "areaRecipients": "enemies",
+      "legacy": true
+    },
+    {
+      "sourceId": "spells:Y3G6Y6EDgCY0s3fq",
+      "sourceFingerprint": "9ad94f36d8533432da63e5a0e8891299bd2d195e101c34952067b74c7d475f06",
+      "name": "Hydraulic Torrent",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 4,
+      "cost": 2,
+      "rangeFt": 60,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "concentrate",
+        "manipulate",
+        "water"
+      ],
+      "traditions": [
+        "primal"
+      ],
+      "target": "area",
+      "targetText": "",
+      "profiles": {
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "8d6",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "bludgeoning",
+                      "multiplier": 2,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 10
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "bludgeoning",
+                      "multiplier": 1,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 5
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "bludgeoning",
+                      "multiplier": 0.5,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "10d6",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "bludgeoning",
+                      "multiplier": 2,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 10
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "bludgeoning",
+                      "multiplier": 1,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 5
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "bludgeoning",
+                      "multiplier": 0.5,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "12d6",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "bludgeoning",
+                      "multiplier": 2,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 10
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "bludgeoning",
+                      "multiplier": 1,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 5
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "bludgeoning",
+                      "multiplier": 0.5,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "14d6",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "bludgeoning",
+                      "multiplier": 2,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 10
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "bludgeoning",
+                      "multiplier": 1,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 5
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "bludgeoning",
+                      "multiplier": 0.5,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "16d6",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "bludgeoning",
+                      "multiplier": 2,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 10
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "bludgeoning",
+                      "multiplier": 1,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 5
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "bludgeoning",
+                      "multiplier": 0.5,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "18d6",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "bludgeoning",
+                      "multiplier": 2,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 10
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "bludgeoning",
+                      "multiplier": 1,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 5
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "bludgeoning",
+                      "multiplier": 0.5,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "20d6",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "bludgeoning",
+                      "multiplier": 2,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 10
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "bludgeoning",
+                      "multiplier": 1,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 5
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "bludgeoning",
+                      "multiplier": 0.5,
+                      "valueBinding": "prior-shared-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ]
+      },
+      "area": {
+        "type": "line",
+        "value": 60
+      },
+      "manualFollowups": [
+        "Unattended object damage and displacement are not implemented by the creature-target program."
+      ]
+    },
+    {
+      "sourceId": "spells:jfVCuOpzC6mUrf6f",
+      "sourceFingerprint": "f4d3018a3b4e45716941d9ce010e4c232dce02b39fda4faa3c15650daf86a870",
+      "name": "Hydraulic Push",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 1,
+      "cost": 2,
+      "rangeFt": 60,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "attack",
+        "concentrate",
+        "manipulate",
+        "water"
+      ],
+      "traditions": [
+        "arcane",
+        "primal"
+      ],
+      "target": "enemy",
+      "targetText": "1 creature or unattended object",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 5
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 10
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "5d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 5
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "5d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 10
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "7d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 5
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "7d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 10
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "9d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 5
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "9d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 10
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "11d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 5
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "11d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 10
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "13d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 5
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "13d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 10
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "15d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 5
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "15d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 10
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "17d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 5
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "17d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 10
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "19d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 5
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "19d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 10
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "21d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 5
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "21d6",
+                          "type": "bludgeoning"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "away",
+                      "feet": 10
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "manualFollowups": [
+        "Unattended object targeting is not implemented by the creature-target program."
+      ]
     }
   ]
 }

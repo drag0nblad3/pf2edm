@@ -181,3 +181,37 @@ import speedSpellCatalog from '../src/data/compendium/primitive-spell-actions.js
  assert.deepEqual(bloom.failure[1].input.duration,{value:4,unit:'round'});
  assert.equal(bloom.success[0].input.persistent,undefined);
 }
+
+// Source-owned area conditions and radial forced movement on saves and attacks.
+{
+ const catalog=speedSpellCatalog.records as unknown as {sourceId:string;areaRecipients?:string;profiles:Record<string,any[]>}[];
+ const beauty=catalog.find(r=>r.sourceId==='spells:Q56HLIHVKY6bC5W3')!;
+ assert.equal(beauty.areaRecipients,'enemies');
+ assert.equal(beauty.profiles['3'][1].input.then[0].input.name,'Blinded');
+ assert.deepEqual(beauty.profiles['3'][2].input.then[0].input.duration,{boundary:'start',owner:'recipient',turn:'next'});
+ assert.equal(beauty.profiles['3'][3].input.then[0].input.name,'Dazzled');
+ const torrent=catalog.find(r=>r.sourceId==='spells:Y3G6Y6EDgCY0s3fq')!.profiles['5'];
+ assert.equal(torrent[0].input.formula,'10d6');
+ assert.equal(torrent[2].input.branches.failure[1].input.feet,5);
+ assert.equal(torrent[2].input.branches.criticalFailure[1].input.feet,10);
+ assert.equal(torrent[2].input.branches.success.length,1);
+ const push=catalog.find(r=>r.sourceId==='spells:jfVCuOpzC6mUrf6f')!.profiles['3'][1].input.branches;
+ assert.equal(push.success[0].input.packets[0].formula,'7d6');
+ assert.equal(push.success[1].input.feet,5);
+ assert.equal(push.criticalSuccess[1].input.feet,10);
+ assert.deepEqual(push.failure,[]);
+}
+// Ordinary two-action Hydraulic Push uses the same native displacement authority.
+{
+ const spell=resolvePrimitiveSpell('Hydraulic Push',1,'arcane',1);
+ const caster={...spellHero,level:1,heroPoints:0,spellcasters:[{...directCaster,tradition:'arcane' as const,attackBonus:25,slotsMax:{1:1},slotsUsed:{},spells:[spell]}]};
+ const foe={...saveEnemy,x:1,y:0,ac:15,currentHp:100,maxHp:100,tempHp:0,conditions:[],immunities:[],resistances:[],weaknesses:[]};
+ const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly);
+ const request=compiledEffectSpellRequest('hydraulic-push-native',{actorId:caster.id,optionKey:option.key,rank:1,actionCost:2},foe.id);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+ let draws=0;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>draws++===0?.975:.01});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ assert.equal(result.snapshot.state[1].x,3);assert.equal(result.snapshot.state[1].currentHp,94);
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[1],1);
+}
