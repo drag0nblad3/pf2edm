@@ -10,3 +10,7 @@ Base: d21dc4550890b702ed295486f9c1872baad3d6f9 (PR #717). All four roots and the
 | Dazzling Flash | Independent Fortitude checks, rank 3 cone heightening, 1-round/1-minute/1-hour condition timing | Source-specific early Interact removal on failure |
 
 Existing Chilling Spray area modifier settlement now skips a target already defeated by its paid damage packet. Overlapping recasts remain unresolved. All exact-head execution and regeneration checks are pending. Do not treat these partial implementations as complete automation.
+
+## Follow-up: source-owned Interact recovery
+
+Briny Bolt's Blinded grants, Slime Spit's success and critical-failure Dazzled grants, and Dazzling Flash's failure Blinded grant now carry an explicit reviewed self-Interact policy. Native action debit, Manipulate reaction sequence, flat disruption and exact application removal use the existing transaction path. The tactics tab exposes one choice per live grant; automated enemies prioritize blindness or long-lived dazzling. No unrelated grants are removed. False Vitality campaign persistence and Chilling Spray overlapping recasts remain open. Exact-head CI remains required.
