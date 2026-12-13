@@ -1,7 +1,9 @@
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
+import {activeClassStance} from '../../earlyClassFeatures';
 import {lookupEquipment} from '../../equipmentCompendium';
 import {isDniFeat} from '../../compendium/contentDni';
 
+export const TWISTING_TREE_REGRIP='class:twisting-tree-regrip';
 export const TWISTING_TREE='class-features:6YJ8KFl7THkVy6Gm';
 type Owner=Partial<Pick<Combatant,'side'|'className'|'playerSubclass'|'level'|'masterCombatantId'|'heldWeaponHands'|'weapons'>>;
 type Staff=Partial<Pick<WeaponAttack,'id'|'equipmentSourceId'|'isRanged'|'group'|'weaponCategory'|'traits'|'damageDie'|'reachFt'>>;
@@ -18,6 +20,9 @@ export function twistingTreeGrip(actor:Owner,w:Staff):1|2|undefined{
  if(rows.length!==1||rows[0].equipmentSourceId!==w.equipmentSourceId)return;
  const hands=actor.heldWeaponHands?.[w.id];
  return hands===1||hands===2?hands:undefined;
+}
+export function twistingTreeRegripOwner(actor:Combatant):boolean{
+ return activeClassStance(actor)==='Arcane Cascade'&&actor.weapons.some(w=>twistingTreeGrip(actor,w)===1);
 }
 export function twistingTreeReach(actor:Owner,w:Staff):number|undefined{
  return twistingTreeGrip(actor,w)===2?10:undefined;
