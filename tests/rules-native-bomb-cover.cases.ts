@@ -109,3 +109,50 @@ for(const [id,value] of [['equipment:7JVgLiNTAs4clEW8',1],['equipment:8XZqdeZStF
  assert.deepEqual(replay.result.snapshot.state,after);
 }
 console.log('Alchemist Goggles: published bomb lesser cover and primary-only failure splash, native consumption/replay');
+
+
+// Native Quick Vial and Quick Bomber share the published Versatile Vial
+// attack context without changing physical stock or its expiry semantics.
+import {bombStrikeEquipmentSource,planQuickAlchemy,planQuickBomber} from '../src/lib/rules/integration/alchemistActions';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+{
+ const id='equipment:7JVgLiNTAs4clEW8',vialSource='equipment:ljT5pe8D7rudJqus';
+ const sheet={...buildCharacterSheetFromDraft({...createRecommendedDraft('Alchemist',4),name:'Quick vial goggles'}),equipment:[lookupEquipment(id)!.n],passiveItemBase:'pathbuilder-skill-perception-v1' as const,wornItemRules:[]};
+ const active=setWornItemRule(sheet,id,true);
+ const a:Combatant={...hero,id:'comb-pc-'+sheet.id,sourceCharacterId:sheet.id,level:4,className:'Alchemist',playerSubclass:'Bomber',playerAttributes:{...sheet.attributes},feats:[classifyImportedFeat('Quick Bomber','Class',1)],size:'Medium',x:0,y:0,conditions:[],consumables:[],freeHands:2,heldWeaponHands:{},heldItemHands:{},carriedItems:[],wornSkillState:projectWornSkillState(active)};
+ const t:Combatant={...enemy,x:2,y:0,size:'Medium',conditions:[],feats:[],shield:undefined};
+ const b:Combatant={...enemy,id:'vial-cover',x:1,y:0,size:'Medium',conditions:[],feats:[],shield:undefined};
+ const tiles=new Map();
+ const qa=planQuickAlchemy([a,t,b],a.id,a.id,{mode:'quick-vial',damageType:'cold'},1,'goggle-quick-vial');
+ assert.ok(qa.ok,JSON.stringify(qa));
+ const owner=qa.state.find(c=>c.id===a.id)!;
+ const item=owner.consumables!.find(c=>c.id===qa.item.id)!;
+ assert.equal(item.equipmentSourceId,undefined);
+ assert.equal(bombStrikeEquipmentSource(owner,item),vialSource);
+ assert.equal(bombStrikeEquipmentSource(owner,{...item}),undefined);
+ for(const invalid of [{...item,quickAlchemyExpiry:undefined},{...item,damageFormula:'99d6'},{...item,versatileVial:false},{...item,quantity:2},{...item,usedThisSession:1}]){
+  assert.equal(bombStrikeEquipmentSource({...owner,consumables:[invalid]},invalid),undefined);
+ }
+ const attack=getEffectiveAttackBonus(owner,bombWeaponProfile(owner,item),t).bonus;
+ const target={...t,ac:attack+15};
+ const g={...defensiveGeometry.strike!,turnOwnerId:a.id,tileMap:tiles};
+ const failed=planBombStrike([owner,target,b],a.id,a.id,t.id,item.id,{next:()=>0.45},tiles,{selectiveSplash:false});
+ assert.ok(failed.ok&&failed.plan.degree==='failure',JSON.stringify(failed));
+ assert.equal(failed.plan.ac,target.ac);
+ assert.equal(failed.plan.damage.find(d=>d.targetId===t.id)?.amount,3);
+ assert.equal(failed.plan.damage.find(d=>d.targetId===b.id)?.amount,2);
+ const without={...owner,wornSkillState:projectWornSkillState(sheet)};
+ const normal=planBombStrike([without,target,b],a.id,a.id,t.id,item.id,{next:()=>0.45},tiles,{selectiveSplash:false});
+ assert.ok(normal.ok&&normal.plan.degree==='failure');
+ assert.equal(normal.plan.ac,target.ac+1);
+ assert.equal(normal.plan.damage.find(d=>d.targetId===t.id)?.amount,2);
+ const quick=planQuickBomber([a,target,b],a.id,a.id,t.id,{mode:'quick-vial',damageType:'cold'},1,{next:()=>0.45},tiles,{selectiveSplash:false,stableItemId:'goggle-quick-bomber'});
+ assert.ok(quick.ok&&quick.plan.degree==='failure',JSON.stringify(quick));
+ assert.equal(quick.plan.damage.find(d=>d.targetId===t.id)?.amount,3);
+ assert.equal(quick.state.find(c=>c.id===a.id)?.actionsRemaining,2);
+ const native=routeNativeBomb(initialCombatantSnapshot([a,target,b]),'goggle-native-quick',a.id,t.id,{kind:'quick',choice:{mode:'quick-vial',damageType:'cold'}},g,{next:()=>0.45});
+ assert.ok(native.kind==='native'&&native.result.status==='completed',JSON.stringify(native));
+ assert.equal(native.result.snapshot.state.find(c=>c.id===t.id)?.currentHp,target.currentHp-3);
+ assert.equal(native.result.snapshot.state.find(c=>c.id===b.id)?.currentHp,b.currentHp); // Bomber selects primary only
+}
+console.log('Alchemist Goggles: native generated Quick Vial source, ordinary throw and Quick Bomber');
