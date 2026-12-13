@@ -1,3 +1,4 @@
+import {FORCE_FLING,isForceFling,forceFlingChoices} from './magusForceFling';
 import {THUNDEROUS_STRIKE,isThunderousStrike,thunderousStrikeChoices} from './magusThunderousStrike';
 import {isSpinningStaff,spinningStaffChoices,spinningStaffRequest} from './magusSpinningStaff';
 import type {ActionRequest} from '../core/contracts';
@@ -39,6 +40,7 @@ interface BoardSpellEntryContext {
   activeCombatant: Combatant | null | undefined;
   selectedTarget: Combatant | null | undefined;
   strikeGeometry?:()=>StrikeGeometry|undefined;
+  tryNativeForceFling?:(request:ActionRequest)=>boolean;
   tryNativeThunderousStrike?:(request:ActionRequest)=>boolean;
   dispatchSpinningStaff?:(request:ActionRequest)=>boolean;
   nextSpinningStaffId?:()=>string;
@@ -69,7 +71,7 @@ interface BoardSpellEntryContext {
 }
 
 /** Resolve the selected casting option before entering target selection or execution. */
-export function initiateBoardSpellCast({ activeCombatant, selectedTarget, strikeGeometry, tryNativeThunderousStrike, dispatchSpinningStaff, nextSpinningStaffId, tryNativeForceFang, encounter, tileMap, spendActions, combatants, spellstrikeTarget, activeActionsRemaining, executeStrike, setCombatants, setSpellstrikeTarget, pushLog, canPay, castChoiceRef, executeSpellCast, setAdjNote, setShowAdjudicate, setPendingSpellCast, setSpellHoverTile, setMoveMode, setRunicTargetId, setMultiSpellTargetIds, focusActionAndReturn }: BoardSpellEntryContext,
+export function initiateBoardSpellCast({ activeCombatant, selectedTarget, strikeGeometry, tryNativeForceFling, tryNativeThunderousStrike, dispatchSpinningStaff, nextSpinningStaffId, tryNativeForceFang, encounter, tileMap, spendActions, combatants, spellstrikeTarget, activeActionsRemaining, executeStrike, setCombatants, setSpellstrikeTarget, pushLog, canPay, castChoiceRef, executeSpellCast, setAdjNote, setShowAdjudicate, setPendingSpellCast, setSpellHoverTile, setMoveMode, setRunicTargetId, setMultiSpellTargetIds, focusActionAndReturn }: BoardSpellEntryContext,
     spellOrOption: SpellEntry | CastOption,
     actionOverride?: 1 | 2 | 3,
     slotRank?: number,
@@ -90,6 +92,13 @@ export function initiateBoardSpellCast({ activeCombatant, selectedTarget, strike
     if(activeCombatant.daily?.graveFocusRestricted&&!selection&&spell.isFocus&&!spell.isCantrip)return;
     // Thrall cantrips use dedicated native owned-token controls.
     if(spell.publishedSpellSourceId==='spells:1JaRoJvlf8EPvnnD'||spell.publishedSpellSourceId==='spells:NWDTNTpfPEc821pu'||spell.publishedSpellSourceId==='spells:4kQMFyRKj5Gv13zl'||spell.publishedSpellSourceId==='spells:cg1l2AxBenLU6JFE'||spell.publishedSpellSourceId==='spells:4JXxqBXigKECcpTm'||spell.publishedSpellSourceId==='spells:fgmxDC2PH2TEYGKG'||spell.publishedSpellSourceId==='spells:tFWa3ouvMC5Zz3P0')return;
+    if(isForceFling(spell)){
+      if(spellstrikeTarget||!selection||!selectedTarget||!tryNativeForceFling||!nextSpinningStaffId||actionOverride!==undefined&&actionOverride!==1||!canPay(activeCombatant,1))return;
+      const g=strikeGeometry?.(),choice=g&&forceFlingChoices(activeCombatant,selectedTarget,g).find(c=>c.key===selection.programChoice);
+      if(!choice){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Choose an eligible one-handed melee weapon and enemy within 15 feet.'});return;}
+      tryNativeForceFling({id:nextSpinningStaffId().replace('spinning-staff','force-fling'),actorId:activeCombatant.id,actionId:FORCE_FLING,targetIds:[selectedTarget.id],choices:{optionKey:selection.optionKey,rank:selection.rank,weaponId:choice.key}});
+      return;
+    }
     if(isThunderousStrike(spell)){
       if(spellstrikeTarget||!selection||!selectedTarget||!tryNativeThunderousStrike||!nextSpinningStaffId||actionOverride!==undefined&&actionOverride!==1||!canPay(activeCombatant,1))return;
       const g=strikeGeometry?.(),choice=g&&thunderousStrikeChoices(activeCombatant,selectedTarget,combatants,g).find(c=>c.key===selection.programChoice);
