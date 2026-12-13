@@ -38,12 +38,15 @@ import type {Combatant} from '../src/types/pf2e';
 }
 
 import {searchEquipment} from '../src/lib/equipmentCompendium';
-import {projectTwistingTreeStaff} from '../src/lib/rules/integration/magusTwistingTree';
+import {TWISTING_TREE_REGRIP,TWISTING_TREE,projectTwistingTreeStaff} from '../src/lib/rules/integration/magusTwistingTree';
 import {liveWeaponTraitProfile} from '../src/lib/rules/integration/weaponHistory';
 import {getEffectiveAttackBonus} from '../src/lib/rules/combat/statistics';
 import {meleeReachFt} from '../src/lib/rules/combat/sizeEffects';
 import {wieldedParryWeapon,settleWeaponParry,weaponParryAC,reconcileWeaponParry} from '../src/lib/rules/traits/weaponParry';
 import {ordinaryAthleticsAvailable} from '../src/lib/rules/integration/ordinaryAthleticsActions';
+import {equipmentRequest,dispatchCombatAction,initialCombatantSnapshot,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
+import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
+import {roundUseIssue} from '../src/lib/rules/integration/abilityResources';
 import {enemy,geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 {
  const source=searchEquipment({type:'weapon',query:'staff'}).find(e=>e.rm&&e.baseItem==='staff'&&e.n==='Staff'&&e.category==='simple'&&e.usage==='held-in-one-hand');
@@ -72,6 +75,28 @@ import {enemy,geometry} from './rules-atomic-strike.core-reactions-checkpoints.c
  }
  const forged={...staff,equipmentSourceId:undefined};
  assert.equal(projectTwistingTreeStaff(magus,forged),forged);
+ const g={...geometry,encounter:{...geometry.encounter,id:'staff-test'},strike:{...geometry.strike,encounter:{...geometry.strike.encounter,id:'staff-test'}}};
+ const inCascade={...magus,stanceState:classStanceState('Arcane Cascade'),actionsRemaining:0};
+ const req=equipmentRequest('free-grip-1',magus.id,TWISTING_TREE_REGRIP,{kind:'weapon',weaponId:staff.id});
+ const snapshot=initialCombatantSnapshot([inCascade,target]);
+ const available=previewBasicAction(snapshot,req,g);
+ assert.ok(available.route==='resolver'&&available.result.allowed);
+ const paid=dispatchCombatAction(snapshot,req,0,g,new SeededRandom(42));
+ assert.ok(paid.route.route==='resolver'&&paid.route.result.status==='completed',JSON.stringify(paid.route));
+ const regripped=paid.snapshot.state.find(a=>a.id===magus.id)!;
+ assert.equal(regripped.heldWeaponHands?.staff,2);
+ assert.equal(regripped.actionsRemaining,0);
+ assert.ok(roundUseIssue(regripped,TWISTING_TREE+':regrip',{encounterId:'staff-test',round:1}));
+ const release=equipmentRequest('release-grip',magus.id,'basic:release-grip',{kind:'weapon',weaponId:staff.id});
+ const releasedAgain=dispatchCombatAction(paid.snapshot,release,paid.snapshot.revision,g,new SeededRandom(42));
+ assert.equal(releasedAgain.snapshot.state.find(a=>a.id===magus.id)?.heldWeaponHands?.staff,1);
+ const second=equipmentRequest('free-grip-2',magus.id,TWISTING_TREE_REGRIP,{kind:'weapon',weaponId:staff.id});
+ const denied=previewBasicAction(releasedAgain.snapshot,second,g);
+ assert.ok(denied.route==='resolver'&&!denied.result.allowed);
+ const next=previewBasicAction(releasedAgain.snapshot,second,{...g,strike:{...g.strike,round:2}});
+ assert.ok(next.route==='resolver'&&next.result.allowed);
+ const noStance=previewBasicAction(initialCombatantSnapshot([magus,target]),req,g);
+ assert.ok(noStance.route==='resolver'&&!noStance.result.allowed);
  assert.equal(staff.damageDie,4);
  assert.deepEqual(staff.traits,['Two-Hand d8']);
 }
