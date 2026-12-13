@@ -1,5 +1,6 @@
 import {ownsDeceptiveTactics} from '../combat/classFeatPassives';
-import type {Combatant} from '../../../types/pf2e';
+import {characterSourceRevision,classLevelFeatureRequirements} from '../../characterSourceFacts';
+import type {Combatant,RecallQuestionKey} from '../../../types/pf2e';
 import {preparedCommanderLoreSource} from './commanderTacticAuthority';
 import {combatTemporaryLores} from './temporaryMutagenSkills';
 import {combatConditionCandidates} from './combatConditionModifiers';
@@ -35,4 +36,15 @@ export function deceptiveTacticsCheck(actor:Combatant,action:string|undefined,ex
  * do not increase Deception's stored rank or its fixed check totals. */
 export function deceptiveTacticsFeatRank(actor:Combatant,action:string,normal:number):number{
  return deceptiveAction(action)&&ownsDeceptiveTactics(actor)?Math.max(normal,warfareStatistic(actor)?.profRank??0):normal;
+}
+
+/** Broad Warfare Lore is deliberately limited to the modeled questions in
+ * the published feature. Ordinary subject-specific Lore remains unchanged. */
+export function warfareExpertiseRecallQuestions(actor:Combatant):readonly RecallQuestionKey[]|undefined{
+ const sourceId='class-features:WXATTZWhe3QpyrYR';
+ if(actor.side!=='pc'||actor.masterCombatantId||actor.className!=='Commander'||actor.level<3||!warfareStatistic(actor))return;
+ const edge=classLevelFeatureRequirements('Commander',3)?.find(e=>e.sourceId===sourceId);
+ if(!edge||!actor.feats?.some(f=>f.publishedFeatSourceId===sourceId&&f.level===3&&f.actions==='passive'&&
+  (!f.sourceLink||f.sourceLink.documentId===sourceId&&f.sourceLink.revision===characterSourceRevision)))return;
+ return ['lowest_save','special_abilities','attacks_tactics'];
 }
