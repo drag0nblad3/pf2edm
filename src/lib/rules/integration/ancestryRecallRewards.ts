@@ -1,6 +1,7 @@
 import type {Combatant,ConditionInstance,DegreeOfSuccess,SkillKey} from '../../../types/pf2e';
 import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
 import {matchesAncestryFeat} from '../../ancestryFeatSlots';
+import {heritageSourceFacts} from '../../characterSourceFacts';
 import {effectiveCombatSkillRank,combatTemporaryLores} from './temporaryMutagenSkills';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {AbilityClock} from './abilityResources';
@@ -12,6 +13,27 @@ function owns(actor:Combatant,row:typeof puzzle){
  return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&!!actor.playerAncestry&&!!actor.playerHeritage&&
  matchesAncestryFeat([row.trait],actor.playerAncestry,actor.playerHeritage)&&
  (ownedFixedAncestrySource(actor.feats??[],actor.level,row,revision)?.level??0)>=5;
+}
+const avowed={feat:'Avowed Insight',sourceId:'feats:G0Iw8ltK3Dfav8B8'};
+/** Only published vows with a creature-type confrontation edict qualify.
+ * The two-type vow needs an explicit Lore choice, never a guessed default. */
+export function avowedInsightSubject(actor:Combatant):string|undefined{
+ if(actor.side!=='pc'||actor.masterCombatantId||!actor.sourceCharacterId||!actor.playerAncestry||!actor.playerHeritage||!matchesAncestryFeat(['yaksha'],actor.playerAncestry,actor.playerHeritage))return;
+ const root=ownedFixedAncestrySource(actor.feats??[],actor.level,avowed,revision);
+ if(!root)return;
+ const vow=heritageSourceFacts(actor.playerAncestry,actor.playerHeritage)?.id;
+ const selected=root.extra?.trim().toLowerCase().replace(/\s+lore$/,'');
+ if(vow==='heritages:AWLcCe69nzxZzWQc')return !selected||selected==='fey'?'fey':undefined;
+ if(vow==='heritages:YoDvQ5fvpbgcoG3V'&&(selected==='asura'||selected==='rakshasa'))return selected;
+}
+type RecallOrigin=Partial<Pick<Combatant,'id'|'traits'|'recallCreatureId'>>;
+const hasSubjectTrait=(origin:RecallOrigin,trait:string)=>origin.traits?.some(t=>t.trim().toLowerCase()===trait)===true;
+/** An individual, one-round defensive benefit. Do not generalize a successful
+ * check about one fey to every fey or turn the reward into an unconditional AC. */
+export function avowedInsightDefenseModifiers(actor:Combatant,origin:RecallOrigin|undefined):NumericModifier[]{
+ const subject=avowedInsightSubject(actor);
+ return subject&&origin?.id&&hasSubjectTrait(origin,subject)&&actor.conditions.some(c=>c.name==='Avowed Insight'&&c.sourceId===actor.id&&c.vsId===origin.id&&c.expiresOnId===actor.id&&c.expiresAt==='start'&&c.durationRounds===1)?
+ [{source:avowed.sourceId,type:'circumstance',value:1}]:[];
 }
 /** Read a subject-bound next-check benefit without consuming it during preview.
  * Only an actual individual target matches; creature names are never keys. */
@@ -45,6 +67,11 @@ export function settleAncestryRecallRewards(actor:Combatant,target:Combatant,opt
   const grant:ConditionInstance={name:'Kin Hunter',sourceId:actor.id,applicationId:target.recallCreatureId,durationRounds:10,expiresAt:'start',expiresOnId:actor.id};
   conditions=[...conditions.filter(c=>!(c.name==='Kin Hunter'&&c.sourceId===actor.id&&c.applicationId===target.recallCreatureId)),grant];
  }
+ const vowSubject=avowedInsightSubject(actor);
+ if(vowSubject&&['success','criticalSuccess'].includes(degree)&&hasSubjectTrait(target,vowSubject)){
+  const grant:ConditionInstance={name:'Avowed Insight',sourceId:actor.id,vsId:target.id,durationRounds:1,expiresAt:'start',expiresOnId:actor.id};
+  conditions=[...conditions.filter(c=>!(c.name==='Avowed Insight'&&c.sourceId===actor.id&&c.vsId===target.id)),grant];
+ }
  return conditions===actor.conditions&&daily===actor.daily?actor:{...actor,conditions,daily};
 }
 /** Source identity is the exact published creature type, not shared traits.
@@ -54,6 +81,9 @@ function kinHunterActive(actor:Combatant,origin:Pick<Combatant,'recallCreatureId
 }
 export function kinHunterSaveModifiers(actor:Combatant,origin:Pick<Combatant,'recallCreatureId'>|undefined):NumericModifier[]{
  return kinHunterActive(actor,origin)?[{source:kin.sourceId,type:'circumstance',value:1}]:[];
+}
+export function ancestryRecallSaveModifiers(actor:Combatant,origin:RecallOrigin|undefined):NumericModifier[]{
+ return [...kinHunterSaveModifiers(actor,origin),...avowedInsightDefenseModifiers(actor,origin)];
 }
 /** Same exact published creature type, not broad traits, for Kin Hunter. */
 export function kinHunterDamageModifiers(actor:Combatant,target:Combatant,weaponDice:number):NumericModifier[]{
