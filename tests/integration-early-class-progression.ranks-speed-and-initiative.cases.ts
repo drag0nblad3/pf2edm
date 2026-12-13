@@ -216,3 +216,20 @@ console.log('Surprise Attack: initiative provenance, first-turn window and Deny 
  for(const candidate of [{...scout,level:5},{...scout,nativeArchetypeSpeedBaseline:undefined},{...scout,feats:[speed]},{...scout,feats:[root,speed,speed]},{...scout,feats:[root,{...speed,publishedFeatSourceId:'feats:forged',sourceLink:undefined}]}])
   assert.equal(movementAllowanceFt(candidate,[candidate],'stride'),base);
 }
+
+import {encounterScoutFacts} from '../src/lib/rules/combat/encounterExplorationSetup';
+{
+ const guideFeat={...scoutFeat('Unwavering Guide','Ancestry',1),slot:'Ancestry Feat 1'};
+ const guide:CharacterSheet={...scoutSheet,ancestry:'Yaksha',heritage:'Respite of Loam and Leaf',explorationActivity:'Scout',feats:[guideFeat]};
+ const ally:CharacterSheet={...scoutSheet,id:'guide-ally'};
+ const logs:Parameters<typeof encounterScoutFacts>[1]=[];
+ const facts=encounterScoutFacts([guide,ally],logs);
+ assert.equal(guideFeat.publishedFeatSourceId,'feats:lroRguweCwS6hosD');
+ assert.equal(facts.partyScoutBonus(guide.id),2);
+ assert.equal(facts.partyScoutBonus(ally.id),2);
+ assert.ok(logs.some(l=>l.summary.includes('Unwavering Guide')));
+ assert.equal(encounterScoutFacts([{...guide,feats:[]}],[]).partyScoutBonus(guide.id),1);
+ assert.equal(encounterScoutFacts([{...guide,ancestry:'Human',heritage:'Versatile Human'}],[]).partyScoutBonus(guide.id),1);
+ assert.equal(encounterScoutFacts([{...guide,explorationActivity:'Avoid Notice'}],[]).partyScoutBonus(guide.id),0);
+ assert.equal(encounterScoutFacts([{...guide,feats:[{...guideFeat,slot:undefined}]}],[]).partyScoutBonus(guide.id),1);
+}

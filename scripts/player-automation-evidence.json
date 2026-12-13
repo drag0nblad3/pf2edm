@@ -1511,5 +1511,38 @@
     "note": "Level-scaled hardness bypass for admitted melee Strikes against published restraint objects, through shared object durability arithmetic. Other object strike routes not newly verified.",
     "test": "tests/ancestry-resistance-choices.cases.ts",
     "testMarker": "Break Things!"
+  },
+  {
+    "kind": "feat",
+    "name": "Unwavering Guide",
+    "source": "Pathfinder Lost Omens Tian Xia Character Guide",
+    "status": "partial",
+    "path": "src/lib/rules/combat/encounterExplorationSetup.ts",
+    "marker": "feats:lroRguweCwS6hosD",
+    "note": "Owned Yaksha Scout grants every party member +2 circumstance initiative, nonstacking with other scouting; group Hustle clause not modeled.",
+    "test": "tests/integration-early-class-progression.ranks-speed-and-initiative.cases.ts",
+    "testMarker": "Unwavering Guide"
+  },
+  {
+    "kind": "feat",
+    "name": "Waterweave Tripkee",
+    "source": "Pathfinder Lost Omens High Seas",
+    "status": "partial",
+    "path": "src/lib/rules/combat/aquaticPhysiology.ts",
+    "marker": "feats:aaXHUQxSHgnkBZvS",
+    "note": "Source-owned amphibious breathing and trait projected at encounter setup, in addition to the existing Riverside swim speed. Sheet display and retraining not verified.",
+    "test": "tests/ancestry-resistance-choices.cases.ts",
+    "testMarker": "Waterweave Tripkee"
+  },
+  {
+    "kind": "feat",
+    "name": "Vandal",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/ancestryCombatPassives.ts",
+    "marker": "feats:7ZwXUlnqjj9zEYbO",
+    "note": "Ignore first five Hardness for existing published restraint trap melee strike adapter; training and other unattended-object/Strike routes not yet wired.",
+    "test": "tests/ancestry-resistance-choices.cases.ts",
+    "testMarker": "Vandal"
   }
 ]

@@ -1,4 +1,6 @@
 import type {CharacterSheet,Combatant} from '../../../types/pf2e';
+import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
+import {matchesAncestryFeat} from '../../ancestryFeatSlots';
 import {ownsScoutDedication} from '../imports/archetypeGrants';
 import {hasImprovedScout} from '../imports/runtimeModifiers';
 import {explicitlyDowned} from './encounterPartyFacts';
@@ -10,14 +12,15 @@ export function encounterScoutFacts(party:CharacterSheet[],explorationLogs:Explo
   // Scout grants the party a +1 circumstance initiative bonus.
   const mobileParty=party.filter(p=>!explicitlyDowned(p));
   const dedicationScouts=mobileParty.filter(p=>ownsScoutDedication(p)&&(p.explorationActivity==='Scout'||p.explorationActivity==='Avoid Notice'));
-  const scoutPc = dedicationScouts[0]??mobileParty.find((p) => p.explorationActivity === 'Scout');
+  const guides=mobileParty.filter(p=>p.explorationActivity==='Scout'&&matchesAncestryFeat(['yaksha'],p.ancestry,p.heritage)&&ownedFixedAncestrySource(p.feats,p.level,{feat:'Unwavering Guide',sourceId:'feats:lroRguweCwS6hosD'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'));
+  const scoutPc = dedicationScouts[0]??guides[0]??mobileParty.find((p) => p.explorationActivity === 'Scout');
   const hasPartyScout = Boolean(scoutPc);
   const improvedScoutIds = new Set(mobileParty.filter(p=>p.explorationActivity==='Scout'&&hasImprovedScout(p)).map(p=>p.id));
   if (scoutPc) {
     explorationLogs.push({
       actorName: scoutPc.name,
-      summary: dedicationScouts.length?'Exploration · Scout Dedication (+2 Party Initiative)':improvedScoutIds.size ? 'Exploration · Scout (Eye of Ozem)' : 'Exploration · Scout (+1 Party Initiative)',
-      detail: dedicationScouts.length?'Scout Dedication grants a +2 circumstance bonus to party initiative; Avoid Notice may continue alongside scouting.':improvedScoutIds.size ? 'Scouting grants +1 circumstance to initiative, or +2 to allies of an Eye of Ozem scout.' : `${scoutPc.name} scouts ahead, granting every Pathfinder ally a +1 circumstance bonus to Initiative.`,
+      summary: dedicationScouts.length?'Exploration · Scout Dedication (+2 Party Initiative)':guides.length?'Exploration · Unwavering Guide (+2 Party Initiative)':improvedScoutIds.size ? 'Exploration · Scout (Eye of Ozem)' : 'Exploration · Scout (+1 Party Initiative)',
+      detail: dedicationScouts.length?'Scout Dedication grants a +2 circumstance bonus to party initiative; Avoid Notice may continue alongside scouting.':guides.length?'Unwavering Guide grants the entire party a +2 circumstance bonus to initiative.':improvedScoutIds.size ? 'Scouting grants +1 circumstance to initiative, or +2 to allies of an Eye of Ozem scout.' : `${scoutPc.name} scouts ahead, granting every Pathfinder ally a +1 circumstance bonus to Initiative.`,
     });
   }
 
@@ -26,7 +29,7 @@ export function encounterScoutFacts(party:CharacterSheet[],explorationLogs:Explo
     .filter((p) => p.explorationActivity === 'Avoid Notice' && (p.skills?.stealth?.profRank ?? 0) >= 4)
     .sort((a, b) => (b.skills?.stealth?.modifier ?? 0) - (a.skills?.stealth?.modifier ?? 0))[0];
 
-  return {mobileParty,dedicationScouts,hasPartyScout,improvedScoutIds,avoidNoticeExpert};
+  return {mobileParty,dedicationScouts,hasPartyScout,improvedScoutIds,avoidNoticeExpert,partyScoutBonus:(id:string)=>dedicationScouts.length||guides.length||[...improvedScoutIds].some(s=>s!==id)?2:hasPartyScout?1:0};
 }
 
 export function applyRepeatSpellPartyBuffs(combatants:Combatant[],repeatSpellPartyBuffs:readonly {name:'Courageous'|'Blessed';casterName:string}[]){

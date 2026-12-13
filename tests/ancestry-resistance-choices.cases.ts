@@ -2,6 +2,7 @@ import {ancestryScentRange,ancestryFrightenedGrantReduction,ancestryObjectHardne
 import {impreciseArchetypeSense} from '../src/lib/rules/combat/visibility';
 import {applyCombatConditionGrants} from '../src/lib/rules/integration/combatConditionGrants';
 import {resolveObjectDamage} from '../src/lib/rules/resolution/objectDurability';
+import {characterAquaticPhysiology} from '../src/lib/rules/combat/aquaticPhysiology';
 import {effectiveRageVision} from '../src/lib/playerBarbarianRules';
 import {heritagePersistentRecoveryDC,heritageAssistedPersistentRecoveryDC} from '../src/lib/ancestryHeritageRules';
 import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
@@ -216,4 +217,16 @@ const struck=resolveObjectDamage(durable,10,{hardnessReduction:ancestryObjectHar
 assert.equal(struck.prevented,2);
 assert.equal(struck.object.hp,12);
 assert.equal(struck.object.hardness,6);
+
+const waterweave={ancestry:'Tripkee',heritage:'Riverside Tripkee',level:1,feats:[acquired('Waterweave Tripkee',1)]};
+assert.equal(characterAquaticPhysiology(waterweave),'amphibious');
+assert.notEqual(characterAquaticPhysiology({...waterweave,feats:[]}), 'amphibious');
+assert.notEqual(characterAquaticPhysiology({...waterweave,ancestry:'Human',heritage:'Versatile Human'}),'amphibious');
+assert.notEqual(characterAquaticPhysiology({...waterweave,feats:[{...waterweave.feats[0],slot:undefined}]}),'amphibious');
+assert.equal(characterAquaticPhysiology(waterweave,['construct']),'none');
+const vandal=owner('Goblin','Other','Vandal',5);
+assert.equal(ancestryObjectHardnessReduction(vandal),5);
+assert.equal(ancestryObjectHardnessReduction({...vandal,level:4}),0);
+assert.equal(ancestryObjectHardnessReduction({...vandal,feats:[]}),0);
+assert.equal(resolveObjectDamage(durable,10,{hardnessReduction:ancestryObjectHardnessReduction(vandal)}).object.hp,11);
 }

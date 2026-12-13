@@ -9,6 +9,7 @@ const roots={
  fearsense:{feat:'Fearsense',sourceId:'feats:m4m5udXiXFS2pCPG',trait:'bugbear',minimumLevel:1},
  fearFriend:{feat:'Friend of Fear',sourceId:'feats:FK9BiN067ornWyLR',trait:'bugbear',minimumLevel:5},
  breakThings:{feat:'Break Things!',sourceId:'feats:XB15h2pxopjfjkmq',trait:'gremlin',minimumLevel:5},
+ vandal:{feat:'Vandal',sourceId:'feats:7ZwXUlnqjj9zEYbO',trait:'goblin',minimumLevel:5},
  bloodsoaked:{feat:'Bloodsoaked Dash',sourceId:'feats:EW6uZKpD0axk3VTg',trait:'hungerseed',minimumLevel:5},
  undeadSlayer:{feat:'Undead Slayer',sourceId:'feats:ZOJsLNziWQ7Ri3x9',trait:'dhampir',minimumLevel:5},
  amorphous:{feat:'Amorphous Aspect',sourceId:'feats:aZIdjtIYlLtJJP3g',trait:'nephilim',minimumLevel:5},
@@ -47,9 +48,9 @@ export function ancestryScentRange(actor:Owner,target:Pick<Combatant,'conditions
 }
 /** Apply only to a newly granted Frightened value, never turn-end decay. */
 export function ancestryFrightenedGrantReduction(actor:Owner):number{return owns(actor,roots.fearFriend)?1:0;}
-/** Melee-object Strike admission is established by the object resolver. */
+/** This adapter is for melee Strikes against published restraint traps. The object resolver owns target and weapon admission. */
 export function ancestryObjectHardnessReduction(actor:Owner):number{
- return owns(actor,roots.breakThings)?actor.level!>=17?12:actor.level!>=13?8:actor.level!>=9?6:4:0;
+ return Math.max(owns(actor,roots.breakThings)?actor.level!>=17?12:actor.level!>=13?8:actor.level!>=9?6:4:0,owns(actor,roots.vandal)?5:0);
 }
 export function earthbondSaveModifiers(actor:Owner,forcedMovement?:boolean):NumericModifier[]{
  return forcedMovement===true&&owns(actor,roots.earthbond)?[modifier(roots.earthbond,2)]:[];
