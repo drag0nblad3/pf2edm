@@ -1140,6 +1140,7 @@
       "src/lib/rules/integration/ownedDestructionTerrain.ts: fixed destroyed token cell bound to existing temporary terrain grant",
       "src/lib/rules/integration/thrallCommands.ts: explicit sacrifice choice and deterministic receipt replay",
       "src/lib/rules/combat/reachability.ts: shared terrain movement projection",
+      "src/lib/rules/combat/movementTraversal.ts: source-owned connected-water aura contributes shared difficult terrain costs",
       "src/lib/rules/integration/turnBoundary.ts: terrain duration lifecycle"
     ]
   },
