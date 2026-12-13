@@ -1,3 +1,4 @@
+import {certainStratagemDice} from '../lib/rules/combat/classFeatPassives';
 import {getStrikeVisibilityState} from '../lib/rules/combat/visibility';
 import {isPrototypeConstruct} from '../lib/rules/integration/constructCompanion';
 import {guardianTauntContributions,settleTauntedHostileAction} from '../lib/rules/integration/guardianActions';
@@ -295,6 +296,16 @@ export function executeLegacyBoardStrike(ports:Ports,
     }
     if(attacker.side==='enemy'&&actionCost>0)setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,lastStrikeHit:degree==='success'||degree==='criticalSuccess'?{targetId:target.id,weaponId:weapon.id}:undefined}:c));
     if (degree === 'failure' || degree === 'criticalFailure') {
+      const certainDice=certainStratagemDice(attacker,useInt,degree);
+      if(certainDice){
+        const amount=Math.floor(rollFormula(certainDice+'d6').total/2);
+        if(amount>0){
+          if(options?.collectDamage)options.collectDamage([{type:weapon.damageType,amount,precision:amount}],[],false);
+          else applyDamageToCombatant(target.id,amount,weapon.damageType,false,attacker.name,{precision:amount,attackerId:attacker.id,strike:true,nonlethal:strikeLethality(weapon,options?.nonlethal,attacker).nonlethal});
+        }
+        pushLog({actorName:attacker.name,side:attacker.side,action:'Certain Stratagem',detail:rollBreakdown+' — '+amount+' precision damage on miss.',degree});
+        return true;
+      }
       if (degree==='failure' && options?.halfPrecisionOnFail && options.bonusPrecisionDice) {
         const halfDmg = Math.max(1, Math.floor(rollFormula(`${options.bonusPrecisionDice}d6`).total / 2));
         spawnVfx(
