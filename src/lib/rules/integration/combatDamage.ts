@@ -1,3 +1,4 @@
+import {triggerPyrophobia} from './monsterPyrophobia';
 import {lifelinkOwner} from './damageReactionEligibility';
 import {reconcileTrance} from './spiritTrance';
 import {isPrototypeConstruct} from './constructCompanion';
@@ -293,6 +294,10 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
    updatedList=updatedList.map(c=>c.id===targetId?recordMountainRetaliation(c,source,dmg,true):c);
  }
  if(isCrit&&extra?.criticalAttack===true&&dmg>0)updatedList=updatedList.map(c=>c.id===targetId?triggerPainFrenzy(c,turnOwnerId):c);
+ // A positive fire packet must survive actual defenses and damage transfers.
+ const fireDamage=result.mitigatedPackets.filter(p=>p.type.toLowerCase()==='fire').reduce((n,p)=>n+p.amount,0);
+ const firePrevention=(magicHardness!==undefined?(blocked?.prevented??0):0)+(sacrifice?.amount??0);
+ if(dmg>0&&!link&&!transferred&&fireDamage>firePrevention)updatedList=updatedList.map(c=>c.id===targetId?triggerPyrophobia(c):c);
  if(source&&isCrit&&extra?.strike===true&&extra.criticalAttack===true&&dmg>0){
    updatedList=updatedList.map(c=>c.id===source.id?recordUnbalancingBlow(c,targetId):c);
  }
