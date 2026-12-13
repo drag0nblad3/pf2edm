@@ -1,3 +1,4 @@
+import {createSwimTogetherHandler} from './swimTogether';
 import {mountHandler} from './mountAction';
 import {createEntreatHandler} from './entreatSpirit';
 import {familiarInteract} from './familiarItemIds';
@@ -258,6 +259,7 @@ localEffects.register({
 const movementHandler=createBoardMovementHandler(geometry);
 localEffects.register(createStanceEnterHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(movementHandler);
+localEffects.register(createSwimTogetherHandler(geometry,mutate,registry.action('basic:swim')!));
 if(geometry?.strike)localEffects.register(createEnemyEscapeActivity(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createRunningReloadHandler(geometry,mutate,movementHandler,{step:registry.action(STEP)!,stride:registry.action(STRIDE)!}));
 localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
