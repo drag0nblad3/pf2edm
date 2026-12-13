@@ -102,6 +102,38 @@ assert.equal(bloodSeek(bloodTarget)[0]?.precise,true);
 assert.equal(bloodSeek(ordinaryBlood)[0]?.precise,false);
 assert.equal(bloodSeek({...bloodTarget,traits:['construct']}).length,0);
 console.log('Campaign Mandragora blood scent: target acuity, visibility and Seek passed.');
+
+import {bloodDrainRequest,chooseBloodDrain} from '../src/lib/rules/integration/monsterConstrict';
+import {dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {applyCombatHealing} from '../src/lib/rules/integration/combatHealing';
+import {BLOOD_DRAIN_APPLICATION} from '../src/lib/rules/integration/heldDamageDefinitions';
+const drainActor={...fogfenFirst,x:1,y:1,zFt:0,actionsRemaining:3,conditions:[]};
+const drainVictim={id:'drain-victim',name:'Sorcerer',side:'pc',className:'Sorcerer',traits:['humanoid'],x:2,y:1,zFt:0,size:'Medium',level:4,currentHp:100,maxHp:100,tempHp:0,conditions:[{name:'Grabbed',sourceId:drainActor.id,expiresOnId:drainActor.id,expiresAt:'end',durationRounds:2}],weapons:[],actionsRemaining:3,attacksThisTurn:0,reactionAvailable:false,defeated:false,heroPoints:0,ac:15,speedFt:25,vision:'normal',initiative:1,saves:{fortitude:10,reflex:10,will:10},skills:{}} as unknown as Combatant;
+const drainArena={...S6_FOGFEN_AMBUSH_ENCOUNTER,gridWidth:8,gridHeight:8,terrainTiles:[]};
+const drainTiles=buildTileMap([]),drainStrike={encounter:drainArena,tileMap:drainTiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:drainActor.id,defensiveWindows:true,outcomeWindows:true};
+const drainG={encounter:drainArena,tileMap:drainTiles,strike:drainStrike};
+assert.equal(chooseBloodDrain(drainActor,[drainActor,drainVictim],drainStrike),drainVictim.id);
+assert.equal(chooseBloodDrain(drainActor,[drainActor,{...drainVictim,conditions:[]}],drainStrike),undefined);
+const drain=dispatchCombatAction(initialCombatantSnapshot([drainActor,drainVictim]),bloodDrainRequest('native-blood-drain',drainActor.id,drainVictim.id),0,drainG,{next:()=>0.45});
+assert.ok(drain.route.route==='resolver'&&drain.route.result.status==='completed',JSON.stringify(drain.route));
+const drainAfter=drain.snapshot.state.find(c=>c.id===drainVictim.id)!;
+const drainOrigin=drain.snapshot.state.find(c=>c.id===drainActor.id)!;
+assert.equal(drainOrigin.actionsRemaining,2);
+assert.equal(drainOrigin.attacksThisTurn,drainActor.attacksThisTurn);
+assert.equal(drainOrigin.tempHp,6);
+assert.equal(drainOrigin.temporaryHpTurnDuration?.remaining,10);
+assert.equal(drainAfter.currentHp,90);
+assert.ok(drainAfter.conditions.some(c=>c.name==='Drained'&&c.applicationId===BLOOD_DRAIN_APPLICATION));
+const drainHealed=applyCombatHealing(drain.snapshot.state,drainVictim.id,1).state.find(c=>c.id===drainVictim.id)!;
+assert.equal(drainHealed.currentHp,91);
+assert.ok(!drainHealed.conditions.some(c=>c.name==='Drained'));
+console.log('Campaign Mandragora Blood Drain: held target, basic save, temporary HP and healing removal passed.');
 import './monster-rules.enemy-strike-riders.cases';
 
 import './monster-rules.mandragora-shriek.cases';
+
+import './monster-rules.clinging-attachment.cases';
+
+import './monster-rules.grindylow-reaction.cases';
+
+import './monster-rules.pyrophobia.cases';

@@ -1,3 +1,4 @@
+import {pirateTrainingGrant,pirateTrainingChildOptions,projectPirateTrainingChoice} from '../lib/pirateTraining';
 import {AncestryNaturalChoiceFields} from './AncestryNaturalChoiceFields';
 import { Check, Plus, X } from 'lucide-react';
 import type { SkillKey } from '../types/pf2e';
@@ -320,6 +321,22 @@ export function CharacterBuilderSkillsStep({context}: {context:CharacterBuilderV
                 </div>
               )}
 
+              {pirateTrainingGrant(livePreview) && (
+                <label className="block text-xs text-[#E5B85C]">
+                  Pirate Combat Training — bonus skill feat
+                  <select className="w-full px-3 py-2 mt-1 rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
+                    value={pirateTrainingGrant(livePreview)?.feat.extra ?? ''}
+                    onChange={e=>{const feat=e.target.value||undefined;setDraft(prev=>({...prev,dedicationChoices:{...prev.dedicationChoices,'Pirate Combat Training':{feat}}}));}}>
+                    <option value="">Choose a bonus skill feat</option>
+                    {pirateTrainingChildOptions(livePreview).filter(choice=>{
+                      // The preview already contains the previous granted child;
+                      // remove only that generated record when testing a replacement.
+                      const owner={...livePreview,feats:livePreview.feats.filter(f=>f.slot!=='Granted by Pirate Combat Training')};
+                      return !!projectPirateTrainingChoice(owner,choice);
+                    }).map(choice=><option key={choice} value={choice}>{choice}</option>)}
+                  </select>
+                </label>
+              )}
               {dedicationPreview && dedicationPreview.applied.length > 0 && (
                 <DedicationChoicesPanel
                   result={dedicationPreview}
