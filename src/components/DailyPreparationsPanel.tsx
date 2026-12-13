@@ -30,7 +30,7 @@ import { listFamiliarAbilities, listStaves, normalizeRulesName } from '../lib/pf
 import {commanderDrillAvailable,commanderSquadmates,validCommanderDrill} from '../lib/commanderDrill';
 import { applyFamiliarAbilities, ensureDailyResources, isCommander, ownedStaves, prepareStaff, staffChargesFor } from '../lib/dailyResources';
 import { contextFromCharacter } from '../lib/rulesFilter';
-import { removeFamiliarChoice } from '../lib/characterCompanionStats';
+import { canPrepareMaskFreeze, removeFamiliarChoice } from '../lib/characterCompanionStats';
 import { advancedAlchemyCapacity, advancedAlchemyPicks } from '../lib/alchemistClass';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
 
@@ -146,6 +146,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
       const fam = comps[famIndex];
       if (!fam) return prev;
       const list = fam.dailyAbilities ?? [];
+      if(name==='Mask Freeze'&&!list.includes(name)&&!canPrepareMaskFreeze({...pc,feats:prev[pc.id].feats}))return prev;
       const next = list.includes(name) ? removeFamiliarChoice(list,name) : list.length >= limit ? list : [...list, name];
       comps[famIndex] = { ...fam, dailyAbilities: next };
       // Apply what the abilities do (Spell Battery slot, Tough, Fast Movement, Darkvision) right away.
