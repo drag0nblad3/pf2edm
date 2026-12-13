@@ -119,7 +119,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     if (!name) return;
     // Assurance, Additional Lore and Skill Training are distinct per chosen skill.
     const canonical = generalSkillFeatIdentity(name);
-    const key = cls.name==='Ranger' && canonical==='initiate warden' && slot ? `${canonical}:${slot}` : canonical;
+    const key = slot&&(cls.name==='Ranger'&&canonical==='initiate warden'||canonical==='armor proficiency') ? `${canonical}:${slot}` : canonical;
     if (seen.has(key)) return;
     seen.add(key);
     const evolution=key==='elemental evolution'&&draft.className==='Barbarian'&&elementalEvolutionOptions(draft.subclassName).includes(draft.elementalEvolutionDamage??'')?draft.elementalEvolutionDamage:undefined;
@@ -386,7 +386,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const archetypeRanks=archetypeArmorRanks(cls.name,draft.subclassName,lvl,feats);
   const armorRankFor = (category: typeof armor.category): ProficiencyRank => {
     const dedicationRank=Math.max(dedications.armor[category as 'light'|'medium'|'heavy']??0,archetypeRanks?.[category]??0) as ProficiencyRank;
-    if(additionalRanks)return Math.max(sourceRank(category,0),dedicationRank,acquiredClassChoiceRanks(cls.name,lvl,feats)[category]??0) as ProficiencyRank;
+    if(additionalRanks)return Math.max(sourceRank(category,0),dedicationRank,reviewedArmor?.[category]??0,acquiredClassChoiceRanks(cls.name,lvl,feats)[category]??0) as ProficiencyRank;
     if(reviewedArmor)return Math.max(reviewedArmor[category],dedicationRank) as ProficiencyRank;
     const classTrainsArmor=category==='unarmored'||!classArmorCats||classArmorCats.includes(category);
     return classTrainsArmor?rankAt(cls.armorProfLvl1 as ProficiencyRank,prog.armorBumpLevels):dedicationRank;

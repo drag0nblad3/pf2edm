@@ -145,3 +145,11 @@ assert.equal(cannyRankDelta(rankSheet.feats,4,5,'reflex',2,4,2),0);
 const choiceRecord=rankSheet.feats.find(f=>f.publishedFeatSourceId===generalRankSources.canny)!;
 assert.ok(choiceRecord.slot);
 assert.equal(applyCannyAcumen({...baseRankSheet,feats:[...baseRankSheet.feats,choiceRecord]},'reflex')?.saves.reflex,rankSheet.saves.reflex);
+
+import {reviewedClassArmorRanks} from '../src/lib/reviewedArmorRanks';
+const repeated=buildCharacterSheetFromDraft({...rankDraft,ancestryName:'Human',selectedFeats:['Armor Proficiency','Armor Proficiency']});
+assert.equal(repeated.feats.filter(f=>f.publishedFeatSourceId===generalRankSources.armor).length,2);
+assert.equal(reviewedClassArmorRanks('Wizard',undefined,3,repeated.feats)?.medium,2);
+assert.equal(repeated.sheetDetails?.proficiencies?.armor?.light,2);
+assert.equal(repeated.sheetDetails?.proficiencies?.armor?.medium,2);
+assert.equal(reviewedClassArmorRanks('Wizard',undefined,13,repeated.feats)?.medium,4);
