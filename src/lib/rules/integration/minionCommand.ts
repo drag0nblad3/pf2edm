@@ -2,7 +2,6 @@ import {CHARGE} from './mountedActions';
 import {ridingFeat} from './mountedCombat';
 import {buck} from './buck';
 import {trainedRider,commandAnimal} from './mountCommand';
-import {dieRollerFromRandom} from '../resolution/checks';
 import {VALET,TAKE,SURGE,ADMINISTER,familiarItemIds,familiarFree,familiarInteract} from './familiarItemIds';
 import {itemPlan} from './familiarItems';
 import {dieRollerFromRandom} from '../resolution/checks';
