@@ -8,6 +8,7 @@ import { goblinSongMaxTargets } from '../../src/lib/rules/integration/ancestryAc
 import { resolveEffectiveSave, resolveCombatPerceptionCheck } from '../../src/lib/rules/combat/statistics';
 import { tickConditionDurations } from '../../src/lib/rules/combat/conditionState';
 import { ancestryOpposedSkillDefenseModifiers } from '../../src/lib/ancestrySaveRules';
+import { bonMotRequest } from '../../src/lib/rules/integration/socialSkillActions';
 import { diversionAlertDC } from '../../src/lib/rules/integration/createDiversion';
 
 const encounter = { id: 'enc-gs', title: 'Arena', gridWidth: 10, gridHeight: 10, ambientLight: 'bright', enemies: [], tiles: [] } as unknown as CombatEncounterData;
@@ -70,6 +71,19 @@ test('Goblin Song: source-pinned acquisition, target scaling, degrees, stacking,
   assert.ok(!defended.snapshot.state.find(c=>c.id==='e1')?.conditions.some(c=>c.name==='Goblin Song'));
   const unowned=dispatchCombatAction(initialCombatantSnapshot([actor,{...ocean,feats:[]}]),goblinSongRequest('gs-ocean-unowned',actor.id,['e1']),0,geo(actor.id),rng(7));
   assert.ok(unowned.snapshot.state.find(c=>c.id==='e1')?.conditions.some(c=>c.name==='Goblin Song'));
+
+  // Actual opposed Diplomacy: Strix Defender penalizes only human targets.
+  const strix={...actor,playerAncestry:'Strix',playerHeritage:'Other',skills:{...actor.skills,diplomacy:9},skillRanks:{...actor.skillRanks,diplomacy:2 as const},
+    feats:[classifyImportedFeat('Bon Mot','Skill',1),{...classifyImportedFeat('Strix Defender','Ancestry',1),slot:'Ancestry Feat 1'}]};
+  const human={...enemy,traits:['humanoid','human'],languages:['common']};
+  for(const [id,caster,victim,expected] of [
+   ['human',strix,human,false],['nonhuman',strix,{...human,traits:['humanoid','elf']},true],
+   ['unowned',{...strix,feats:strix.feats.slice(0,1)},human,true],
+  ] as const){
+   const out=dispatchCombatAction(initialCombatantSnapshot([caster,victim]),bonMotRequest('strix-'+id,caster.id,victim.id),0,geo(caster.id),rng(7));
+   assert.equal(out.route.route==='resolver'&&out.route.result.status,'completed');
+   assert.equal(out.snapshot.state.find(c=>c.id===victim.id)?.conditions.some(c=>c.name==='Bon Mot'),expected,id);
+  }
 
   // One shared check, independent target eligibility, and idempotent replay.
   const immune={...enemy,id:'e2',x:6,immunities:['auditory']};
