@@ -220,3 +220,13 @@ export function ownedStrikeFocusReroll(actor:Combatant,weaponId:string,sourceId?
    if(spells.length===1)return {sourceId:binding.spellId,spell:spells[0]};
  }
 }
+
+
+/** Solo Dancer is a published archetype skill feat; either acquisition slot
+ * representation must preserve the same exact source and duplicate checks. */
+export function soloDancerAvailable(owner:GrantOwner,performanceRank:number|undefined):boolean{
+ if(![4,6,8].includes(performanceRank??0))return false;
+ const feats=owner.feats?.map(f=>f.category==='Skill'&&f.name===grants.soloDancer.feat.name
+  ?{...f,category:'Archetype' as const}:f);
+ return !!ownedArchetypeGrant({...owner,feats},'soloDancer');
+}
