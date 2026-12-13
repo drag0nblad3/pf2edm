@@ -14,7 +14,7 @@ import { wispUnseenFor } from '../integration/wispVisibility';
 import { mergePersistentCondition } from '../integration/persistentDamage';
 import {reconcileConditionDependencies} from '../integration/conditionDependencies';
 import { tickCombatOwnedEffects } from '../integration/liveCompiledEffects';
-import { reduceCondition,type ConditionEffect } from '../effects/conditions';
+import { combinedConditionValue,reduceCondition,type ConditionEffect } from '../effects/conditions';
 import { recoverActions } from '../resolution/resources';
 import { advanceDuration,advanceTurnSustainClock,conditionSustainClock,writeConditionSustainClock,hasConditionSustainClock } from '../effects/durations';
 import { restoreExpiredSize, meleeReachFt, type SizeGeometry } from './sizeEffects';
@@ -33,7 +33,9 @@ export function unseenStateFor(c: Combatant, observer: Combatant): 'undetected' 
 }
 
 export function getConditionValue(c: Combatant, name: ConditionName): number {
-  return Math.max(name==='Encumbered'&&activeDeadweight(c.conditions)?1:0,...c.conditions.filter(cond=>cond.name===name).map(cond=>cond.value??1));
+  const matching=c.conditions.filter(cond=>cond.name===name);
+  if(name==='Clumsy'&&matching.some(k=>k.conditionValueMode==='additive'))return combinedConditionValue(matching,hasCondition(c,'Encumbered')?1:0);
+  return Math.max(name==='Encumbered'&&activeDeadweight(c.conditions)?1:0,...matching.map(cond=>cond.value??1));
 }
 
 export function addOrUpdateCondition(
