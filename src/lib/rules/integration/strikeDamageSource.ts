@@ -13,6 +13,7 @@ import {isReviewedWispShock} from './wispAbilities';
 import {monsterDamageRevision} from '../imports/monsterDamageDefenses';
 import {spiritRageGhostTouch} from '../../playerRules';
 import {activeClassStance} from '../../earlyClassFeatures';
+import {publishedEnemyGhostTouch} from './lowLevelMonsterPassives';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 
 const runeKey=(name:string)=>name.trim().toLowerCase().replace(/\s+/g,'-');
@@ -80,7 +81,7 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial
  const sanctification=meleeDamageContextSupported(weapon)?traitSet.includes('holy')||hallowedStrike(attacker,weapon)?'holy' as const:traitSet.includes('unholy')?'unholy' as const:undefined:undefined;
  const inventory=weapon.damageSourceInventory;
  const runes=weapon.propertyRunes.map(r=>runeKey(r.name));
- const ghostTouch=runes.includes('ghost-touch')||spiritRageGhostTouch(attacker,weapon)?true:inventory?.propertyRunesKnown===true?false:undefined;
+ const ghostTouch=runes.includes('ghost-touch')||spiritRageGhostTouch(attacker,weapon)||attacker.side==='enemy'&&!!attacker.weapons&&publishedEnemyGhostTouch(attacker as Combatant,weapon)?true:inventory?.propertyRunesKnown===true?false:undefined;
  const runic=attacker.conditions.some(c=>c.name==='Runic Weapon'&&c.weaponId===weapon.id);
  // Arcane Cascade: melee Strikes gain the arcane trait, making them magical.
  const cascade=attacker.side==='pc'&&activeClassStance(attacker)==='Arcane Cascade';

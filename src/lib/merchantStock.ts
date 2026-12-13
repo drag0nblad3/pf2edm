@@ -41,6 +41,7 @@ export function nextMerchantSession(c:Pick<CampaignState,'activeSessionId'|'sess
 }
 function hash(s:string){let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);h^=h>>>16;h=Math.imul(h,0x85ebca6b);h^=h>>>13;h=Math.imul(h,0xc2b2ae35);return(h^(h>>>16))>>>0;}
 /** Draw per category, then independently accept uncommon draws with probability 1/2. No replacement draw. */
+const FORMULA_BOOKS=['equipment:qCEOZ6109Yo34tRx','equipment:w4Hd6nunVVqw3GWj'];
 const BASIC_AMMUNITION=['Arrows','Bolts','Sling Bullets','Blowgun Darts'];
 export function selectMerchantStock(pool:readonly MerchantOffer[],campaignId:string,sessionNumber:number,partyLevel:number,merchantId='grand-lodge-quartermaster'){
  const seed=JSON.stringify([campaignId,sessionNumber,merchantId]),cap=merchantLevelCap(partyLevel),groups=new Map<string,MerchantOffer[]>();
@@ -57,6 +58,8 @@ export function selectMerchantStock(pool:readonly MerchantOffer[],campaignId:str
  if(staple&&!selected.some(i=>i.id===staple.id))selected.push(staple);
  // Basic ammunition is always on the shelf so a ranged character can restock mid-expedition.
  for(const name of BASIC_AMMUNITION){const ammo=pool.find(i=>i.kind==='equipment'&&i.name===name&&i.equipment.type==='ammo'&&i.rarity==='common'&&i.level<=cap);if(ammo&&!selected.some(i=>i.id===ammo.id))selected.push(ammo);}
+ // Formula books are always on the shelf so any character can record formulas.
+ for(const id of FORMULA_BOOKS){const book=pool.find(i=>i.kind==='equipment'&&i.equipment.id===id);if(book&&!selected.some(i=>i.id===book.id))selected.push(book);}
  return selected.sort((a,b)=>a.level-b.level||a.name.localeCompare(b.name)||a.id.localeCompare(b.id));
 }
 export const merchantStock=(campaignId:string,sessionNumber:number,partyLevel:number)=>selectMerchantStock(merchantCatalog(),campaignId,sessionNumber,partyLevel);
