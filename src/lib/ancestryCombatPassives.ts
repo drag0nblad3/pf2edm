@@ -115,7 +115,7 @@ export function ancestryTargetDamage(actor:Owner,target:Pick<Combatant,'traits'>
  ...(owns(actor,roots.mountain)&&['giant','goblin','hryngar','orc'].some(t=>tags.includes(t))?[modifier(roots.mountain,weaponDice)]:[]),
  ...(owns(actor,roots.demon)&&tags.includes('demon')?[modifier(roots.demon,weaponDice)]:[]),
  ...(owns(actor,roots.retribution)&&tags.includes('alghollthu')?[modifier(roots.retribution,2)]:[]),
- ...(owns(actor,roots.undeadSlayer)&&(tags.includes('undead')||tags.includes('vampire'))?[modifier(roots.undeadSlayer,weaponDice*(tags.includes('vampire')?2:1))]:[]),
+ ...(owns(actor,roots.undeadSlayer)&&tags.includes('undead')?[modifier(roots.undeadSlayer,weaponDice*(tags.includes('vampire')?2:1))]:[]),
  ];
 }
 export function ancestryMeleeCriticalPersistent(actor:Owner,weapon:WeaponAttack,weaponDice:number,lethal:boolean):DamageComponent[]{
