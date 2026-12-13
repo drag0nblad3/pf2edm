@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "381c655ffb54a1ef7f1a645407184b2e6353fa8d",
+  "sourceCommit": "a58444218861965f0697f3e9e3e3d939b0e2f8e0",
   "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "registryReadiness": {
     "rootCount": 4651,
@@ -88460,7 +88460,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "08395cd7761acc8eda54fcb8bae2ccfe3c881da8e12c105fe3fe27b0c0d52f44",
         "direct": "fe71fd8280af1e4d9c4c16970ba4b56305baa10bd89ffafd6046fadefbf3c494",
@@ -95001,7 +95001,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "bacfe2d84659302a8e09a75399e0ca3f85e46934efcc3e47c274eace900e0789",
         "direct": "a84cae53d444d13bd834e9983ffa590519502567cfe1dc47fd5dc1311dc5cff5",
@@ -107406,7 +107406,7 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "6d6499dbf4a418b60b2040683d9ecefe978ff4a0ff8332984f0cc8ea768e33e1",
         "direct": "c22afc35e411c99de23ea7698d565ec71cc6314e5db0c366eb8ef65b65897205",
@@ -193753,17 +193753,14 @@
     }
   ],
   "verification": {
-    "sharedFingerprint": "370da0d4ecbe99ecd399aad60ae1a5feeed9366d75fe8eea9d62b29086d2492e",
+    "sharedFingerprint": "e8652ca65004dcdcf60759f6327ae6e81473aa0db006b5fff150e5b358666b75",
     "counts": {
       "never": 808,
-      "stale": 3735,
-      "fresh": 3
+      "stale": 3738
     },
     "outcomes": {
       "never": 808,
-      "stale": 3735,
-      "dedicated-scoped-pass-needs-case": 2,
-      "baseline-pass-needs-case": 1
+      "stale": 3738
     },
     "byScope": {
       "archive": {
@@ -193772,17 +193769,11 @@
       },
       "playable": {
         "never": 84,
-        "stale": 3461,
-        "dedicated-scoped-pass-needs-case": 2,
-        "baseline-pass-needs-case": 1
+        "stale": 3464
       }
     },
-    "selected": 3,
-    "suites": [
-      "tests/level4-class-feats.test.ts",
-      "tests/player-verification/dread-striker.test.ts",
-      "tests/player-verification/far-shot.test.ts"
-    ],
+    "selected": 0,
+    "suites": [],
     "pendingDirect": 0
   }
 }
