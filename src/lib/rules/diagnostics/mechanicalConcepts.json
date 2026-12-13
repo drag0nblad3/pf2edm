@@ -2331,5 +2331,17 @@
       "src/lib/inventoryState.ts: protects attached stock from independent carry and packing changes",
       "src/lib/inventorySynthesis.ts: preserves physical single-dose attachment across saved sheet reconstruction"
     ]
+  },
+  {
+    "id": "damage.settled-type-evidence",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatDamage.ts",
+      "symbol": "definiteSettledDamageTypes"
+    },
+    "testCandidate": "tests/rules-combat-damage.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatDamage.ts: ordinary settlement exposes guaranteed positive damage types after IWR, blocking and transfers; Pyrophobia consumes the same evidence"
+    ]
   }
 ]
