@@ -178,6 +178,7 @@ import {resolveCombatDamageMitigation} from '../src/lib/rules/integration/combat
  assert.equal(ongoingSelfishnessResistance({...marked,feats:[]},attacker.id),0);
 }
 
+import {settleTurnBoundary} from '../src/lib/rules/integration/turnBoundary';
 import {despairAuraReaches,classFeatSpatialSaveModifiers} from '../src/lib/rules/combat/classFeatPassives';
 {
  const feat={id:'feats:wjnfdh6WzN7HbmeE',name:'Aura of Despair',publishedFeatSourceId:'feats:wjnfdh6WzN7HbmeE',category:'Class' as const,level:4,summary:'',ruleStatus:'custom' as const};
@@ -190,4 +191,15 @@ import {despairAuraReaches,classFeatSpatialSaveModifiers} from '../src/lib/rules
  assert.equal(despairAuraReaches({...owner,feats:[]},foe,()=>true),false);
  assert.equal(classFeatSpatialSaveModifiers([owner],foe,'will',['fear'],false,()=>true)[0]?.value,-1);
  assert.deepEqual(classFeatSpatialSaveModifiers([owner],foe,'will',['mental'],false,()=>true),[]);
+ const end=(value:number,x:number,enabled=true)=>{
+  const ending={...foe,x,conditions:value?[{name:'Frightened' as const,value}]:[]};
+  const result=settleTurnBoundary([{...owner,championAuraSuppressed:!enabled},ending],ending.id,1,new Set([ending.id]),{sizeGeometry:{encounter,tileMap:new Map()}});
+  return result.state.find(a=>a.id===ending.id)!.conditions.find(k=>k.name==='Frightened')?.value??0;
+ };
+ assert.equal(end(1,1),1);
+ assert.equal(end(2,1),1);
+ assert.equal(end(0,1),0);
+ assert.equal(end(1,4),0);
+ assert.equal(end(1,1,false),0);
 }
+
