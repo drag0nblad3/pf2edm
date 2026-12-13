@@ -1,0 +1,35 @@
+import type {DamagePacket,PersistentDamageComponent,ConditionInstance} from '../../../types/pf2e';
+import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
+import type {BoneArmorPlan} from './ruggedTravel';
+
+export interface CombatDamageInput {
+ targetId:string;
+ rawDamage:number;
+ damageType:string;
+ isCrit?:boolean;
+ extra?:{
+  /** Damage from a spell (Arcane Cascade and similar resistances). */spell?:boolean;
+  precision?:number;
+  attackerId?:string;
+  physicalAttack?:boolean;
+  strike?:boolean;
+  packets?:DamagePacket[];
+  persistent?:PersistentDamageComponent[];
+  persistentOrigin?:{sourceId:string;applicationId:string};
+  persistentRecovery?:readonly ConditionInstance[];
+  falling?:boolean;
+  magical?:boolean;
+  blockHardness?:number;
+  magicShieldHardness?:number;
+  criticalAttack?:boolean;
+  nonlethal?:boolean;
+  orcFerocity?:boolean;
+  damageSource?:DamageSourceContext;
+  boneArmor?:BoneArmorPlan;
+  reactionResistance?:number;
+  reactionDamageIncrease?:number;
+  phaseFamiliarResistance?:number;
+  lifelinkOwnerId?:string;
+  sacrifice?:{casterId:string;amount:number};
+ };
+}
