@@ -60,6 +60,7 @@ export function ancestrySwimSpeed(actor:SwimOwner):number|undefined{
  for(const row of swimFeatGrants){
   if(ancestryIdentity(actor.playerAncestry)!==row.ancestry||
     (ownedFixedAncestrySource(actor.feats??[],actor.level,row,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)<row.minimumLevel)continue;
+  if(row.feat==='Practiced Paddler'&&(!h||h.ancestry===null||ancestryIdentity(h.name)!=='paddler shoony'))continue;
   const speed=row.feat==='Swift Swimmer'&&heritage==='heritages:dJeiekfqGQ8dkwsO'?25:
     row.feat==='Waterweave Tripkee'&&heritage==='heritages:87Eej7uEvTxXeli7'?20:row.speed;
   speeds.push(speed);
