@@ -73,6 +73,7 @@ export function setInventoryItemCarryState(
   const items = ensureCharacterInventory(sheet);
   const target = items.find((i) => i.id === itemId);
   if (!target) return { ok: false, reason: 'Item not found in character inventory.' };
+  if(target.affixedToWeaponId)return {ok:false,reason:'Remove the talisman from its weapon before moving it independently.'};
 
   if(nextState==='dropped'&&items.some(i=>i.containerId===itemId))return {ok:false,reason:'Empty this container before dropping it.'};
   const drink=ownedDrinkStack(sheet,target);
@@ -359,7 +360,7 @@ export function adjustInventoryQuantity(sheet: CharacterSheet, itemId: string, d
   const indices = new Map<string, number>();
   const items = ensureCharacterInventory(sheet, indices);
   const target = items.find((i) => i.id === itemId);
-  if (!target || target.linkedWeaponId || target.linkedShield) return sheet;
+  if (!target || target.linkedWeaponId || target.linkedShield || target.affixedToWeaponId) return sheet;
   const nextQty = Math.max(0, target.quantity + delta);
   if(items.some(i=>i.containerId===itemId)&&nextQty!==1)return sheet;
   if(target.containerId&&nextQty>target.quantity&&containerReservedCapacityIssue(items.map(i=>i.id===itemId?{...i,quantity:nextQty}:i),target.containerId))return sheet;
@@ -382,6 +383,7 @@ export function adjustInventoryQuantity(sheet: CharacterSheet, itemId: string, d
 export function setInventoryContainer(sheet:CharacterSheet,itemId:string,containerId?:string):InventoryMutationResult {
  const items=ensureCharacterInventory(sheet),item=items.find(i=>i.id===itemId);
  if(!item)return {ok:false,reason:'Item not found.'};
+ if(item.affixedToWeaponId)return {ok:false,reason:'Remove the talisman before packing it.'};
  if(containerId){
   const container=items.find(i=>i.id===containerId);
   if(!container||container.id===itemId||container.category!=='container'||container.quantity!==1||container.carryState==='dropped'||container.containerId)return {ok:false,reason:'Choose a single carried container.'};
