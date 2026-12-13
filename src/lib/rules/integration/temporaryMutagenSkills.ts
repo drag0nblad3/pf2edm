@@ -10,15 +10,8 @@ import {preparedSkillProjection} from '../../ancestryPreparedChoices';
 type Rank=0|2|4|6|8;
 type ChoicePhase='creation'|'activation';
 export type TemporarySkillKey=SkillKey|`lore:${string}`;
-type Rule={phase:ChoicePhase;mode:'at-least-trained'|'untrained';value:number;seconds:number;intOnly?:true};
-export const temporaryMutagenSkillRules:Readonly<Record<string,Rule>>={
- 'equipment:ZGojRKG1yYiVWemR':{phase:'creation',mode:'at-least-trained',value:3,seconds:3600,intOnly:true},
- 'equipment:VBK9i74dry8yf8f0':{phase:'creation',mode:'at-least-trained',value:4,seconds:3600},
- 'equipment:YwRAHWW8yUI07sy9':{phase:'activation',mode:'untrained',value:1,seconds:60},
- 'equipment:lIExlUFBKvBue8hb':{phase:'activation',mode:'untrained',value:2,seconds:600},
- 'equipment:uggpIk6vguWFXVli':{phase:'activation',mode:'untrained',value:3,seconds:3600},
- 'equipment:uD5vRYVOXNJ53sEE':{phase:'activation',mode:'untrained',value:4,seconds:3600},
-};
+import {temporaryMutagenSkillRules,type TemporaryMutagenSkillRule as Rule} from './temporaryMutagenSkillRules';
+export {temporaryMutagenSkillRules} from './temporaryMutagenSkillRules';
 export interface TemporaryMutagenSkillChoice{
  sourceId:string;itemId:string;skill:TemporarySkillKey;selectedAt:ChoicePhase;
 }
@@ -96,7 +89,7 @@ export function projectTemporarySkill(conditions:readonly ConditionInstance[],ba
  const delta=temporarySkillProficiency(basis.level,effective)-old;
  return {rank:effective,base:basis.base+delta,sourceId:g.sourceId,proficiencyDelta:delta};
 }
-export function projectCombatTemporarySkill(actor:Pick<Combatant,'id'|'level'|'conditions'|'skills'|'playerAttributes'|'sourceCharacterId'>&{skillRanks?:Partial<Record<SkillKey,number>>}&Partial<Pick<Combatant,'side'|'masterCombatantId'|'playerAncestry'|'playerHeritage'|'feats'|'daily'>>,skill:SkillKey,base=actor.skills?.[skill]??0){
+export function projectCombatTemporarySkill(actor:Pick<Combatant,'id'|'level'|'conditions'|'skills'|'playerAttributes'|'sourceCharacterId'>&{skillRanks?:Partial<Record<SkillKey,number>>}&Partial<Pick<Combatant,'masterCombatantId'|'playerAncestry'|'playerHeritage'|'daily'>> & {side?:string;feats?:readonly import('../../../types/pf2e').ImportedFeat[]},skill:SkillKey,base=actor.skills?.[skill]??0){
  const row=skillRow(skill);
  if(!row)return;
  const attribute=actor.playerAttributes?.[row.ability],original=actor.skillRanks?.[skill];
@@ -194,7 +187,7 @@ export function effectiveExplorationSkillRank(actor:ExplorationRankOwner,skill:S
  if(!stat||!row||!actor.id||!Number.isSafeInteger(actor.level)||!actor.attributes)return stat?.profRank;
  return projectTemporarySkill(actor.persistentConditions??[],{recipientId:actor.id,level:actor.level!,skill,rank:stat.profRank,base:stat.modifier,attribute:actor.attributes[row.ability]})?.rank??preparedSkillProjection({...actor,daily:actor.daily},skill,stat.profRank,stat.modifier,actor.attributes[row.ability])?.rank??stat.profRank;
 }
-type CombatRankOwner={skillRanks?:Partial<Record<string,number>>}&Partial<Pick<Combatant,'id'|'level'|'conditions'|'skills'|'playerAttributes'|'sourceCharacterId'|'side'|'masterCombatantId'|'playerAncestry'|'playerHeritage'|'feats'|'daily'>>;
+type CombatRankOwner={skillRanks?:Partial<Record<string,number>>}&Partial<Pick<Combatant,'id'|'level'|'conditions'|'skills'|'playerAttributes'|'sourceCharacterId'|'masterCombatantId'|'playerAncestry'|'playerHeritage'|'daily'>> & {side?:string;feats?:readonly import('../../../types/pf2e').ImportedFeat[]};
 export function effectiveCombatSkillRank(actor:CombatRankOwner,skill:SkillKey){
  const original=actor.skillRanks?.[skill];
  if(!actor.id||!actor.skills||!Number.isSafeInteger(actor.level)||!actor.playerAttributes)return original;
