@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`8fdad14e71`](https://github.com/drag0nblad3/pf2edm/commit/8fdad14e7136ccd228c157c660b20dce03a657f3). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`a3e51016e5`](https://github.com/drag0nblad3/pf2edm/commit/a3e51016e5e0116c7c1b17f4d73e351e73594773). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -372,7 +372,7 @@ Mechanical concept ledger (exclusive stages; not content counts): defined 65, im
 |---|---:|---:|---:|---:|
 | primitive-spell-actions | 139 | 139 | 0 | 1255 |
 | runtime-worn-item-rules | 277 | 277 | 0 | 0 |
-| runtime-worn-save-rules | 29 | 29 | 0 | 0 |
+| runtime-worn-save-rules | 31 | 31 | 0 | 0 |
 | runtime-creature-action-rules | 835 | 835 | 608 | 0 |
 | runtime-monster-save-abilities | 53 | 53 | 53 | 0 |
 | runtime-monster-save-rules | 83 | 83 | 83 | 0 |
