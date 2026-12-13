@@ -23,7 +23,7 @@ import {arcaneCascadeSpellResistance,withSpellResistance,stancePoisonResistance}
 import {releaseDefeatedMonsterHolds} from './monsterGrab';
 import {triggerPainFrenzy} from './krooth';
 import {applyRageFatigue} from '../../playerRules';
-import {recordScreech} from '../combat/mountSupport';
+import {recordCompanionSupport,companionFear} from '../combat/mountSupport';
 import {brutalBeatingAvailable,recordUnbalancingBlow} from '../../playerRules';
 import {explicitConditionImmunity,explicitEffectTraitImmunities} from './creatureImmunity';
 import {temporaryPsychicDefenses} from './psychicDefenses';
@@ -155,7 +155,8 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
     if (c.id !== targetId && c.id !== sharedPartnerId) return c;
     let nextConditions = [...c.conditions];
     if(anyFerocity&&c.id===targetId)nextConditions=addOrUpdateCondition(nextConditions,{name:'Wounded',value:getConditionValue(c,'Wounded')+1});
-    if(c.id===targetId&&source&&source.id!==targetId&&isCrit&&extra?.strike===true&&extra.criticalAttack===true&&dmg>0&&brutalBeatingAvailable(source)){
+    if(c.id===targetId&&source&&source.id!==targetId&&extra?.strike===true&&dmg>0&&
+      (companionFear(prev,source.id,c)||isCrit&&extra.criticalAttack===true&&brutalBeatingAvailable(source))){
       const fear={name:'Frightened' as const,value:1};
       const emotionImmune=c.immunities?.some(i=>i.trim().toLowerCase()==='emotion');
       if(!emotionImmune&&!explicitEffectTraitImmunities(c,['mental','fear']).length&&!explicitConditionImmunity(c,fear))
@@ -298,7 +299,7 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
  }
  if(source&&extra?.strike===true&&dmg>0){
    updatedList=extendMartialPerformance(updatedList,source.id,targetId,dmg);
-   updatedList=recordScreech(updatedList,source.id,target);
+   updatedList=recordCompanionSupport(updatedList,source.id,target);
  }
  const armor=extra?.boneArmor,reactor=updatedList.find(c=>c.id===targetId);
  const bludgeoning=result.mitigatedPackets.filter(p=>p.type.toLowerCase()==='bludgeoning').reduce((n,p)=>n+p.amount,0);

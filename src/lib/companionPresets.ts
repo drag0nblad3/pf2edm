@@ -1,5 +1,6 @@
 import type {CompanionProfile,SupportEffectKey,VisionType} from '../types/pf2e';
 
+import {additionalCompanions} from './additionalCompanions';
 import {mountPresets} from './mountPresets';
 
 export interface AnimalPresetDef {
@@ -7,6 +8,8 @@ export interface AnimalPresetDef {
   minLevel?: number;
   scentFt?: number;
   intimidation?: boolean;
+  chaMod?: number;
+  primaryBonus?: {formula:string;type:string};
   note?: string;
   subtype: string;
   defaultName: string;
@@ -151,11 +154,13 @@ export const ANIMAL_COMPANION_PRESETS: AnimalPresetDef[] = [
     color: '#C75D38',
   },
   ...mountPresets,
+  ...additionalCompanions,
 ];
 
 export function companionOptionLabel(p:AnimalPresetDef|EidolonPresetDef){
-  if(!('isMount' in p) || !p.isMount)return p.subtype;
-  return [p.subtype,'Mount',p.size,p.speedFt+' ft',
+  if(!('isMount' in p))return p.subtype;
+  return [p.subtype,p.isMount && 'Mount',p.size,p.speedFt && p.speedFt+' ft',
+    p.mountSpeeds?.climb && 'Climb '+p.mountSpeeds.climb+' ft',
     p.mountSpeeds?.swim && 'Swim '+p.mountSpeeds.swim+' ft',
     p.mountSpeeds?.fly && 'Fly '+p.mountSpeeds.fly+' ft',
     p.minLevel && 'Level '+p.minLevel,p.supportEffectKey==='generic_support' && 'Manual Support',

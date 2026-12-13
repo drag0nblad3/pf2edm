@@ -84,6 +84,9 @@ export function createAnimalCompanion(
       damageDie: w.die,
       damageBonus: str + (isMature ? 2 : 0),
       damageType: w.damageType,
+      ...(w===preset.primaryWeapon && preset.primaryBonus ? {damageComponents:[
+        {formula:dmgDice+'d'+w.die,type:w.damageType},preset.primaryBonus,
+      ]}:{}),
       propertyRunes: [],
       isRanged: false,
       reachFt: 5,
@@ -129,7 +132,7 @@ export function createAnimalCompanion(
       athletics: str + prof,
       stealth: dex + prof,
       survival: wis + prof,
-      ...(preset.intimidation?{intimidation:prof}:{}),
+      ...(preset.intimidation?{intimidation:prof+(preset.chaMod??0)+matureBump}:{}),
     },
     weapons,
     specialAbilities: [

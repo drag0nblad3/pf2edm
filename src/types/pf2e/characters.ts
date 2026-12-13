@@ -207,6 +207,11 @@ export type SupportEffectKey =
   | 'badger_rage_damage'
   | 'terror_bird_screech'
   | 'legchair_cover'
+  | 'rhino_clumsy'
+  | 'triceratops_gore'
+  | 'draft_assist'
+  | 'companion_fear'
+  | 'scorpion_poison'
   | 'antelope_bleed'
   | 'generic_support';
 
@@ -255,7 +260,7 @@ export interface CompanionProfile {
   stabled?:boolean;
   barding?:{owned:string[];equipped?:string};
   purchasedMount?:{source:string;level:number;war:boolean};
-  mountSpeeds?:Partial<Record<'fly'|'swim',number>>;
+  mountSpeeds?:Partial<Record<'fly'|'swim'|'climb',number>>;
   subtype: string;
   size: 'Tiny' | 'Small' | 'Medium' | 'Large' | 'Huge' | 'Gargantuan';
   isMature?: boolean;

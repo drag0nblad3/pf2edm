@@ -1,3 +1,4 @@
+import {draftAssist} from '../combat/mountSupport';
 import {grindylowExtraReactionEligible,grindylowReactionDebit} from './grindylowReaction';
 import {classFeatMovementReactionDefense} from '../combat/classFeatPassives';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -158,7 +159,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(phaseFamiliarCandidate(state,t.id)&&!damageWindows)return ['Phase Familiar reaction window not migrated'];
  if(t.side==='pc'&&canOfferReaction(t)&&((hasCondition(t,'Magic Shield')&&(!damageWindows||magicShieldHardnessFor(t)===undefined))||(!geometry.defensiveWindows&&(hasActionGrant(t,'reaction:nimble-dodge')||hasActionGrant(t,'reaction:shield-block')||ownsAncestryFeat(t,'kobold','Cringe')))))return ['Defensive reaction window not migrated'];
  if(t.side==='pc'&&state.some(c=>c.side==='pc'&&championHitTargetEligible(c,t.id)&&canOfferReaction(c)))return ['Champion reaction window not migrated'];
- if(state.some(c=>c.masterCombatantId===a.id&&c.supportBenefitActive&&!['horse_charge_bonus','antelope_bleed','terror_bird_screech','legchair_cover','generic_support'].includes(c.supportEffectKey??'')))return ['Companion support effects not migrated'];
+ if(state.some(c=>c.masterCombatantId===a.id&&c.supportBenefitActive&&!['horse_charge_bonus','antelope_bleed','terror_bird_screech','legchair_cover','draft_assist','triceratops_gore','rhino_clumsy','generic_support','companion_fear','scorpion_poison'].includes(c.supportEffectKey??'')))return ['Companion support effects not migrated'];
  return [];
 }
 const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
@@ -256,8 +257,9 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  }
  const map=mode==='reaction'&&geometry.turnOwnerId!==attacker.id?0:options.mapOverride??attacker.attacksThisTurn;
  const useInt=attacker.className?.toLowerCase()==='investigator'&&!!attacker.playerAttributes&&attacker.stratagemUseInt!==false&&devisedForStrike(attacker,targetId,weapon)!==undefined&&investigatorWeapon(weapon,attacker);
+ const lizard=draftAssist(readState,attacker.id,target);
  const assistance=target.conditions.filter(c=>c.name==='Assisting Shot'&&!!c.sourceId&&c.sourceId!==attacker.id);
-  const bonus=getEffectiveAttackBonus(attacker,weapon,target,map,{effectClock,ignoreCircumstancePenalties:sure,includeGuidance:true,weaponHistoryTurnId:historyTurn,nonlethal:options.nonlethal,...(useInt?{baseStatistic:{sourceId:'devise-a-stratagem',total:weapon.attackBonus+stratagemAttributeDelta(attacker,weapon),attribute:'int' as const}}:{}),modifierAdjustments:options.checkContributions?.modifierAdjustments,extraModifiers:[...commonerMobModifiers(attacker,readState,'attack'),...elementalResonanceModifiers(attacker,readState,weapon.traits,geometry.tileMap),...scopedIncomingAttackModifiers(attacker,target,weapon.isRanged,vis.state!=='hidden'),...taunt.modifiers,...compiledCandidates,...projected.modifiers,...(options.checkContributions?.modifiers??[]),{source:'Prepared Aid',type:'circumstance',value:aid?.value??0},{source:'Activity attack modifier',type:'untyped',value:options.attackBonusMod??0},{source:"Hunter's Aim",type:'circumstance',value:aim?2:0},...assistance.map(c=>({source:'Assisting Shot',type:'circumstance' as const,value:c.value===2?2:1}))]}).bonus;
+  const bonus=getEffectiveAttackBonus(attacker,weapon,target,map,{effectClock,ignoreCircumstancePenalties:sure,includeGuidance:true,weaponHistoryTurnId:historyTurn,nonlethal:options.nonlethal,...(useInt?{baseStatistic:{sourceId:'devise-a-stratagem',total:weapon.attackBonus+stratagemAttributeDelta(attacker,weapon),attribute:'int' as const}}:{}),modifierAdjustments:options.checkContributions?.modifierAdjustments,extraModifiers:[...commonerMobModifiers(attacker,readState,'attack'),...elementalResonanceModifiers(attacker,readState,weapon.traits,geometry.tileMap),...scopedIncomingAttackModifiers(attacker,target,weapon.isRanged,vis.state!=='hidden'),...taunt.modifiers,...compiledCandidates,...projected.modifiers,...(options.checkContributions?.modifiers??[]),{source:'Prepared Aid',type:'circumstance',value:aid?.value??0},{source:'Activity attack modifier',type:'untyped',value:options.attackBonusMod??0},{source:"Hunter's Aim",type:'circumstance',value:aim?2:0},{source:'Draft Lizard Support',type:'circumstance',value:lizard?1:0},...assistance.map(c=>({source:'Assisting Shot',type:'circumstance' as const,value:c.value===2?2:1}))]}).bonus;
  const armedBonuses=armedDefenseModifiers(target,'magical-attack');
  const defended=armedBonuses.length>0&&strikeDamageSource(attacker,weapon)?.magical===true;
  const acInfo=getEffectiveAC(target,attacker,[...readState],geometry.tileMap,{effectClock,ranged:weapon.isRanged,ignoreLesserCover:aim,activityOffGuard:mode==='subordinate'&&options.activityOffGuard===true,extraCircumstanceAC:options.dodge?scopedModifierValue(target,'nimble-dodge'):0,extraModifiers:[...defensiveProjected.modifiers,...(defended?armedBonuses:[]),...classFeatMovementReactionDefense(target,mode==='reaction'&&options.movementReaction===true)]});
@@ -265,6 +267,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  events.push(event(instance,'check.before',targetId,{kind:'attack',weaponId,map,bonus,ac,ephemeralModifierIds:json(projected.appliedIds),defensiveEphemeralModifierIds:json(defensiveProjected.appliedIds)}));
  const {fortune,misfortune,substitution,degreeAdjustments}=options.checkContributions??{};
  const check=rollStrikeCheck(attacker,targetId,weapon,bonus,ac,roll,{fortune,misfortune,substitution,degreeAdjustments});
+ if(lizard)append('strike.consume-draft-assist',lizard.id,{});
  if(defended)append('strike.consume-defense',targetId,{});
   if(assistance.length)append('strike.assisting-shot-consume',targetId,{actorId:attacker.id});
  const plan:PendingStrikeCheck={...(mode==='subordinate'&&options.combination?{combination:true}:{}),attacker,target,weaponId,map,bonus,ac,natural:check.nat,useInt,offGuard:acInfo.isOffGuard,dodge:!!options.dodge,fortune:check.mode!=='normal'||check.fortuneCancelled,heroPoints:attacker.heroPoints,...(options.nonlethal===undefined?{}:{nonlethal:options.nonlethal}),...(options.damageTypeChoice===undefined?{}:{damageTypeChoice:options.damageTypeChoice}),degreeAdjustments:degreeAdjustments?.map(d=>({...d})),damageContributions};

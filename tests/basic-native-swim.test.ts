@@ -294,3 +294,4 @@ for(const preset of mountPresets){
  assert.equal(moved.snapshot.state[1].x,3,JSON.stringify(moved.route).slice(0,300));
  assert.equal(moved.snapshot.state[0].x,3);
 }
+import './animal-companion-roster.cases';
