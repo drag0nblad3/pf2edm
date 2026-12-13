@@ -26,7 +26,7 @@ function points(i:EffectInvocation):StridePoint[]{
  return ['first','second'].map(key=>({x:typeof f['activity.'+key+'X']==='number'?Number(f['activity.'+key+'X']):NaN,
  y:typeof f['activity.'+key+'Y']==='number'?Number(f['activity.'+key+'Y']):NaN}));
 }
-/** Generic paid parent, two subordinate Strides. Existing movement handlers
+/** Generic paid parent, two ordered subordinate movements. Existing movement handlers
  * own all step legality, reaction windows and hazards; the existing sequential
  * driver owns persistence and child identity. The bound source owns cleanup. */
 export function createConsecutiveStrideHandler<G>(geometry:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>,movement:EffectHandler<Combatant[]>,stride:ActionDefinition,binding:ConsecutiveStrideBinding<G>,swim?:ActionDefinition):EffectHandler<Combatant[]>{
@@ -74,7 +74,7 @@ export function createConsecutiveStrideHandler<G>(geometry:GroundGeometry|undefi
    finalize(working){return {changes:binding.finish(working,actor.id,saved.grant,parent.id)};}
   },random,response);
  }
- return {type:definition.effects[0].type,validate(state,i){return preflight(state,i)?[]:[{code:'consecutive-strides-unavailable',ruleId:i.effect.id,message:'Owned active grant and two reachable Strides required'}];},
+ return {type:definition.effects[0].type,validate(state,i){return preflight(state,i)?[]:[{code:'consecutive-strides-unavailable',ruleId:i.effect.id,message:'Owned active grant and two legal movement steps required'}];},
   begin(state,i,random){const p=preflight(state,i);if(!p)throw Error('Consecutive Strides unavailable');
    return run(state,i,{kind:'consecutive-strides-v1',points:p.selected,grant:p.grant,activity:createActivity(planFor(p.order),i.action.context.instance!.id)},random);},
   resume(state,i,value:Json,decision,random){return run(state,i,structuredClone(value) as unknown as Saved<G>,random,decision);}
