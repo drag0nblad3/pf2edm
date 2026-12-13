@@ -1,3 +1,4 @@
+import {prepareInvention,settleInvention} from './inventFormula';
 import {ownedPrototype} from '../rules/integration/constructCompanion';
 import {canParticipate} from './challengeChecks';
 import {getDowntimeBudget} from '../campaignDowntime';
@@ -26,6 +27,10 @@ export function planDowntimeProject(campaign:CampaignState,pcId:string,kind:Down
   if(days<1)return;
   const plan=prepareLearnSpell(campaign,pcId,description,roll,timestamp);
   return plan?current=>settleLearnSpell(current,plan):undefined;
+ }
+ if(kind==='Invent Formula'){
+  const plan=prepareInvention(campaign,pcId,description,days,roll,timestamp);
+  return plan?current=>settleInvention(current,plan):undefined;
  }
  if(kind==='Crafting'){
   let sourceId=description,quantity=1;
