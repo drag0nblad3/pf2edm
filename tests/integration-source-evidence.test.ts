@@ -186,7 +186,7 @@ for(const item of wornSaves.records){
   assert.equal(rule.key,'FlatModifier',id);assert.notEqual(rule.ignored,true,id);
   // Ordinary save projections intentionally exclude unbound DC modifiers.
   // The two explicit prose-reviewed exceptions have separate source contracts.
-  const greaves=item.id==='equipment:jroRwrcUuYg9m1YU',everair=item.id==='equipment:cw3onzGfq0Ori5Mn';
+  const greaves=item.id==='equipment:jroRwrcUuYg9m1YU',everair=item.id==='equipment:cw3onzGfq0Ori5Mn',helmet=item.id==='equipment:YBKhjWqFuvgkArba';
   assert.equal(m.type,everair?'item':rule.type,id);
   assert.deepEqual(m.selectors,[rule.selector].flat().filter(s=>['saving-throw',...saveKeys,...(greaves?['fortitude-dc','reflex-dc']:[])].includes(s)),id);
   if('variant' in m&&m.variant){
@@ -201,6 +201,11 @@ for(const item of wornSaves.records){
    assert.deepEqual(rule.predicate,['inhaled'],id);
    assert.deepEqual(m.predicate,['inhaled','item:trait:poison'],id);
    assert.match(raw.system.description.value,/\+1 item bonus to Fortitude saving throws against inhaled poisons/);
+   assert.equal(m.value,rule.value,id);
+  }else if(helmet){
+   assert.deepEqual(rule.predicate,['origin:trait:unholy'],id);
+   assert.deepEqual(m.predicate,[{or:['origin:trait:unholy','item:trait:unholy']}],id);
+   assert.match(raw.system.description.value,/\+1 status bonus to AC and saves against unholy creatures and effects/);
    assert.equal(m.value,rule.value,id);
   }else{assert.equal(rule.value,m.value,id);assert.deepEqual(rule.predicate??[],m.predicate,id);}
   ids.add(id);
@@ -219,8 +224,8 @@ for(const item of wornSaves.records){
     wornSaveContexts++;
     const expected=item.saveModifiers.filter(m=>(m.selectors.includes(save)||m.selectors.includes('saving-throw')||defenseDC&&m.selectors.includes(save+'-dc'))&&matchesAll(m.predicate as Positive[],traits));
     const context={magical:traits.includes('item:magical'),forcedMovement:traits.includes('forced-movement'),inflictsProne:traits.includes('inflicts:prone'),inflictedConditions:traits.includes('inflicts:dazzled')?['Dazzled']:[]};
-    const effectTraits=traits.filter(t=>!['item:magical','forced-movement','inflicts:prone','inflicts:dazzled'].includes(t));
-    const resolve=(subject:Combatant,extra:Parameters<typeof resolveRolledEffectSave>[5]=[])=>defenseDC?resolveEffectiveSave(subject,save,extra,effectTraits,undefined,undefined,{...context,defenseDC:true}):resolveRolledEffectSave(subject,save,10,baseStat+10,effectTraits,extra,[],{magical:context.magical,movement:context});
+    const effectTraits=traits.filter(t=>!['item:magical','forced-movement','inflicts:prone','inflicts:dazzled','origin:trait:unholy'].includes(t));
+    const resolve=(subject:Combatant,extra:Parameters<typeof resolveRolledEffectSave>[5]=[])=>defenseDC?resolveEffectiveSave(subject,save,extra,effectTraits,undefined,undefined,{...context,defenseDC:true}):resolveRolledEffectSave(subject,save,10,baseStat+10,effectTraits,extra,traits.includes('origin:trait:unholy')?['unholy']:[],{magical:context.magical,movement:context});
     const roll=resolve(actor);
     assert.equal(roll.total,baseStat+typedSubtotal([rune,...expected]),item.id+' '+save+' '+tier+' '+traits);
     for(const m of item.saveModifiers){
