@@ -1,3 +1,4 @@
+import {createAreaFireExtinguishHandler} from './areaFireExtinguish';
 import {mountHandler} from './mountAction';
 import {createEntreatHandler} from './entreatSpirit';
 import {familiarInteract} from './familiarItemIds';
@@ -207,6 +208,7 @@ if(geometry?.strike){
  localEffects.register(createObjectItemHandler(geometry.strike));
  localEffects.register(createTeleportHandler(geometry.strike));
  localEffects.register(createJetHandler(geometry.strike));
+ localEffects.register(createAreaFireExtinguishHandler(geometry.strike));
  localEffects.register(createWispGoDarkHandler(geometry.strike));
  localEffects.register(createSkillDefenseHandler(geometry.strike));
 }
