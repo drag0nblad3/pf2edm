@@ -91,6 +91,8 @@ export function mergeAncestryLores(base:readonly {name:string;modifier:number;pr
  * pinned source. All use the existing native builder training/slot contract. */
 const skillGrantRevision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 export const fixedAncestrySkillGrants:readonly {feat:string;sourceId:string;skill:SkillKey;grant:string;extra?:string;secondExtra?:string;replaceDuplicate?:boolean}[]=[
+ {feat:'Creative Prodigy',sourceId:'feats:3J0NxeHcA1h9eToK',skill:'performance',grant:'Impressive Performance'},
+ {feat:"You're So Cute!",sourceId:'feats:z5meCd4ZidBAPtUt',skill:'performance',grant:'Impressive Performance'},
  {feat:'Expressive Face',sourceId:'feats:EMHqmGu7ySkMrSoI',skill:'diplomacy',grant:'Glad-Hand'},
  {feat:'Miresoul',sourceId:'feats:xruboxaTF6nw8l7M',skill:'acrobatics',grant:'Quick Squeeze'},
  {feat:'Tangle of Limbs',sourceId:'feats:lXa8w9W4BIFkuagU',skill:'athletics',grant:'Titan Wrestler'},
@@ -130,6 +132,7 @@ export const fixedAncestryBonusGrants:readonly {feat:string;sourceId:string;gran
  {"feat":"Eidetic Ear","sourceId":"feats:5lZBacKOZOgIx4Pi","grant":"Assurance","category":"Skill","extra":"Performance"},
  {feat:"Web Weaver",sourceId:"feats:CUrxG9CzT1hSfuhP",grant:"Specialty Crafting",category:"Skill",extra:"Weaving"},
  {feat:'Wind Pillow',sourceId:'feats:0198lXWmDdrVWolN',grant:'Powerful Leap',category:'Skill'},
+ {feat:"Gecko's Grip",sourceId:'feats:kGed3uQbZ7x5SBB8',grant:'Combat Climber',category:'Skill',minimumLevel:5},
  {feat:'Anchoring Roots',sourceId:'feats:1miLVRtvsnZU6TTk',grant:'Steady Balance',category:'Skill',minimumLevel:5},
  {feat:'Healing Flame',sourceId:'feats:L5CFLpFYR5DfaZFG',grant:'Natural Medicine',category:'Skill',minimumLevel:5},
  {feat:'Plan the Hunt',sourceId:'feats:YLSkjQB0o4o3Gs1N',grant:'Prescient Planner',category:'General',minimumLevel:5},
