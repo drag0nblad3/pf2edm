@@ -415,6 +415,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     }else if(draft.championBlessingChoice==='swiftness'){
       championBlessing={kind:'swiftness'};
       addFeat('Blessed Swiftness','Feature',3,'Blessing of the Devoted');
+      // The class-feature child is not an ordinary feat compendium entry.
+      // Stamp the same exact choice source as the advancement transaction.
+      const swiftGrant=feats.find(f=>f.name==='Blessed Swiftness'&&f.category==='Feature'&&f.level===3);
+      if(swiftGrant){swiftGrant.publishedFeatSourceId='class-features:Z6E1O8X7CFcyczB1';swiftGrant.actions='passive';}
     }
   }
 
