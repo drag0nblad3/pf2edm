@@ -361,3 +361,28 @@ import {projectWeaponInnovation,DYNAMIC_WEIGHTING,ENTANGLING_FORM} from '../src/
  const failed=failure(c);assert.deepEqual(failed.roster[0].weapons,sheet.weapons);assert.deepEqual(failed.roster[0].weaponInnovation,binding);
  assert.equal(getDowntimeBudget(failed,failed.roster[0]).remaining,11);
 }
+
+// Construct Reconfigure retains independent vitality and owner identity while
+// rebuilding the modification-dependent profile from the same native factory.
+import {CONSTRUCT_INNOVATION,ownedPrototype,constructChoiceOptions} from '../src/lib/rules/integration/constructCompanion';
+{
+ const old=constructChoiceOptions.find(o=>o.extra==='Medium:piercing:accelerated-mobility')!;
+ const projectile=constructChoiceOptions.find(o=>o.extra==='Medium:piercing:projectile-launcher-b')!;
+ const draft=createRecommendedDraft('Inventor',3);
+ const built=buildCharacterSheetFromDraft({...draft,taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='innovation'?{...c,value:old.label}:c)});
+ const prototype=built.companions?.find(comp=>ownedPrototype(built,comp));assert.ok(prototype);
+ const damaged={...prototype,currentHp:prototype.maxHp-7,portraitUrl:'custom-construct-art',companionSpriteOverride:true,constructBreakage:{sparking:0,breakRounds:[4]},constructVitalityAtSeconds:0};
+ const sheet={...built,companions:built.companions?.map(comp=>comp.id===prototype.id?damaged:comp)};
+ const choices=innovationReconfigureChoices(sheet);assert.equal(choices.length,6);
+ const key=JSON.stringify([CONSTRUCT_INNOVATION,projectile.extra]);assert.ok(choices.some(o=>o.sourceId===key));
+ assert.ok(!choices.some(o=>o.sourceId===JSON.stringify([CONSTRUCT_INNOVATION,'Small:piercing:projectile-launcher-b'])));
+ const c={...craftCampaign,roster:[sheet],activePartyIds:[sheet.id]};
+ const apply=planDowntimeProject(c,sheet.id,'Reconfigure Innovation',1,key,()=>20,'2026-12-13');assert.ok(apply);
+ const next=apply(c),owner=next.roster[0],comp=owner.companions?.find(x=>x.id===prototype.id);assert.ok(comp);
+ assert.ok(ownedPrototype(owner,comp));assert.equal(comp.speedFt,25);assert.equal(comp.weapons.length,3);assert.equal(comp.weapons[2].damageType,'bludgeoning');
+ assert.equal(comp.maxHp,damaged.maxHp);assert.equal(comp.currentHp,damaged.currentHp);assert.equal(comp.portraitUrl,damaged.portraitUrl);assert.deepEqual(comp.constructBreakage,damaged.constructBreakage);assert.equal(comp.constructVitalityAtSeconds,0);
+ assert.equal(getDowntimeBudget(next,owner).remaining,11);assert.equal(apply(next),next);
+ const failed=planDowntimeProject(c,sheet.id,'Reconfigure Innovation',1,key,()=>1,'2026-12-13');assert.ok(failed);
+ const failure=failed(c);assert.deepEqual(failure.roster[0].companions,sheet.companions);assert.deepEqual(failure.roster[0].feats,sheet.feats);assert.equal(getDowntimeBudget(failure,failure.roster[0]).remaining,11);
+ const destroyed={...sheet,companions:sheet.companions?.map(x=>x.id===prototype.id?{...x,currentHp:0,constructDestroyed:true}:x)};assert.deepEqual(innovationReconfigureChoices(destroyed),[]);
+}
