@@ -157,3 +157,19 @@ import {executeBoardShove} from '../src/components/executeBoardShove';
  assert.match(result.extraNote,/Blocked from moving/);
  assert.deepEqual(packets,[[enemy.id,3,'bludgeoning',false,'Punishing Shove',{attackerId:guardian.id}]]);
 }
+
+// Heavy armor changes only the effective size comparison for maneuvers.
+import {maneuverSizeRank} from '../src/lib/rules/combat/athleticsManeuvers';
+{
+ const feat={id:'feats:BrBDJxzIUFpmCG1V',name:'Larger Than Life (Guardian)',category:'Class' as const,level:1,publishedFeatSourceId:'feats:BrBDJxzIUFpmCG1V'};
+ const guardian:Combatant={...player,className:'Guardian',wornArmorCategory:'heavy',feats:[feat]};
+ for(const action of ['trip','grapple','shove','disarm','reposition']){
+  assert.equal(athleticsTargetSizeAllowed(guardian,{size:'Huge'},action),true);
+  assert.equal(athleticsTargetSizeAllowed({...player,size:'Small'},guardian,action),false);
+  assert.equal(athleticsTargetSizeAllowed({...guardian,wornArmorCategory:'medium'},{size:'Huge'},action),false);
+ }
+ assert.equal(maneuverSizeRank(guardian,'escape'),2);
+ assert.equal(guardian.size,'Medium');
+ assert.equal(athleticsTargetSizeAllowed({...guardian,feats:[]},{size:'Huge'},'trip'),false);
+ assert.equal(athleticsTargetSizeAllowed({...guardian,feats:[{...feat,publishedFeatSourceId:'feats:wrong'}]},{size:'Huge'},'trip'),false);
+}
