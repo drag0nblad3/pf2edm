@@ -39,6 +39,24 @@ const before=resolveSqueeze(squeezeBase,passage,undefined,1),after=resolveSqueez
 assert.ok(before.ok&&before.stuck&&before.degree==='criticalFailure');
 assert.ok(after.ok&&!after.stuck&&after.degree==='failure');
 assert.equal(after.total,before.total!+1);
+for(const [name,ancestry,heritage,level,improves,protects] of [
+ ['Lightless Litheness','Fetchling','Other',5,false,true],
+ ['Flexible Form','Ghoran','Other',1,true,false],
+ ['Extra Squishy','Goblin','Other',1,true,false],
+ ['Slither','Kobold','Other',1,true,false],
+ ['Fluid Contortionist','Human','Undine',5,true,true],
+] as const){
+ const feat={...classifyImportedFeat(name,'Ancestry',level),slot:'Ancestry Feat '+level};
+ const pc={...squeezeBase,ancestry,heritage,level,feats:[feat]};
+ const normal=resolveSqueeze(pc,passage,undefined,15);
+ assert.ok(normal.ok&&normal.degree===(improves?'criticalSuccess':'success')&&normal.crossed,name);
+ const bad=resolveSqueeze(pc,passage,undefined,1);
+ assert.ok(bad.ok&&bad.degree===(protects?'failure':'criticalFailure')&&bad.stuck===!protects,name);
+ for(const other of [{...pc,feats:[]},{...pc,ancestry:'Human',heritage:'Versatile Human'},{...pc,feats:[{...feat,publishedFeatSourceId:'feats:wrong',sourceLink:undefined}]}]){
+  const result=resolveSqueeze(other,passage,undefined,15);
+  assert.ok(result.ok&&result.degree==='success',name);
+ }
+}
 const innateSqueeze={...innateLock,skills:{...innateLock.skills,acrobatics:{profRank:0 as const,modifier:2}}};
 const permitted=squeezeEligibility(innateSqueeze,passage);
 assert.ok(permitted.ok&&permitted.requiresCheck&&permitted.modifier>=4);
