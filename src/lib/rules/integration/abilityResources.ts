@@ -5,10 +5,10 @@ import {equalJson,isJson} from '../core/predicates';
 import {recordUse,advanceRecharge,rechargeReady,commitRecharge,type UseRecord,type RechargeTimer} from '../resolution/resources';
 import type {DieRoller} from '../resolution/checks';
 
-/** Only explicitly reviewed encounter-local policies. No minute/day
- * approximation and no inferred mapping from a creature description. */
-export type AbilityFrequency='unlimited'|{kind:'scope';scope:'round'|'encounter';limit:number}|{kind:'recharge';clock?:'round';delay:{kind:'fixed';rounds:number}|{kind:'die';sides:4|6|8|10|12}};
-export interface AbilityClock {encounterId:string;round:number;actorTurnIndex?:number}
+/** Explicit scoped and recharge policies. Daily use requires the game-time
+ * clock; no conversion to encounters, rounds or the real-world calendar. */
+export type AbilityFrequency='unlimited'|{kind:'scope';scope:'round'|'encounter'|'day';limit:number}|{kind:'recharge';clock?:'round';delay:{kind:'fixed';rounds:number}|{kind:'die';sides:4|6|8|10|12}};
+export interface AbilityClock {encounterId:string;round:number;actorTurnIndex?:number;nowSeconds?:number}
 export interface AbilityResourceEntry {key:string;policy:Exclude<AbilityFrequency,'unlimited'>;uses:UseRecord[];timers:RechargeTimer[];lastRound:number;lastActorTurn?:number;readyRound?:number;reset?:{round:number;actorTurnIndex?:number}}
 export interface AbilityResourceState {ownerId:string;encounterId:string;entries:AbilityResourceEntry[]}
 const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -19,12 +19,16 @@ const id=(v:unknown):v is string=>typeof v==='string'&&v.trim()===v&&v.length>0;
 export function validAbilityFrequency(v:unknown):v is AbilityFrequency {
  if(v==='unlimited')return true;
  if(!object(v))return false;
- if(v.kind==='scope')return exact(v,['kind','scope','limit'])&&(v.scope==='round'||v.scope==='encounter')&&positive(v.limit)&&v.limit<=100;
+ if(v.kind==='scope')return exact(v,['kind','scope','limit'])&&(v.scope==='round'||v.scope==='encounter'||v.scope==='day')&&positive(v.limit)&&v.limit<=100;
  if(v.kind!=='recharge'||!exact(v,v.clock==='round'?['kind','clock','delay']:['kind','delay'])||!object(v.delay))return false;
  return v.delay.kind==='fixed'?exact(v.delay,['kind','rounds'])&&positive(v.delay.rounds)&&v.delay.rounds<=100:
   v.delay.kind==='die'&&exact(v.delay,['kind','sides'])&&[4,6,8,10,12].includes(Number(v.delay.sides))&&typeof v.delay.sides==='number';
 }
 const scopeId=(encounterId:string,scope:'round'|'encounter',round:number)=>JSON.stringify(scope==='round'?[encounterId,scope,round]:[encounterId,scope]);
+const DAY_SECONDS=86400;
+/** Reuse the core rolling-period ledger for once-per-day monster abilities.
+ * The encounter ledger preserves the same creature across saved/resumed turns. */
+const dayPolicy=(limit:number)=>({kind:'period' as const,limit,seconds:DAY_SECONDS});
 const samePolicy=(a:AbilityFrequency,b:AbilityFrequency)=>a==='unlimited'||b==='unlimited'?a===b:a.kind==='scope'?b.kind==='scope'&&a.scope===b.scope&&a.limit===b.limit:b.kind==='recharge'&&a.clock===b.clock&&(a.delay.kind==='fixed'?b.delay.kind==='fixed'&&a.delay.rounds===b.delay.rounds:b.delay.kind==='die'&&a.delay.sides===b.delay.sides);
 export function validateAbilityResourceState(v:unknown,ownerId:string):string|undefined{
  if(!object(v)||!exact(v,['ownerId','encounterId','entries'])||v.ownerId!==ownerId||!id(ownerId)||!id(v.encounterId)||!Array.isArray(v.entries))return 'Malformed ability resources';
@@ -34,8 +38,14 @@ export function validateAbilityResourceState(v:unknown,ownerId:string):string|un
    seen.add(e.key);
    if(e.policy.kind==='scope'){
      if(!exact(e,['key','policy','uses','timers','lastRound'])||e.timers.length||!e.uses.length||e.uses.length>e.policy.limit)return 'Invalid scoped resource state';
-     const token=scopeId(v.encounterId,e.policy.scope,e.lastRound);
-     if(e.uses.some(u=>!object(u)||!exact(u,['key','timeSeconds','scopeId'])||u.key!==e.key||u.timeSeconds!==0||u.scopeId!==token))return 'Invalid scope use record';
+     if(e.policy.scope==='day'){
+       let previous=-1;
+       for(const u of e.uses){if(!object(u)||!exact(u,['key','timeSeconds'])||u.key!==e.key||!nonnegative(u.timeSeconds)||u.timeSeconds<previous)return 'Invalid daily use record';previous=u.timeSeconds;}
+       if(e.uses[0].timeSeconds<=previous-DAY_SECONDS)return 'Expired daily use record';
+     }else{
+       const token=scopeId(v.encounterId,e.policy.scope,e.lastRound);
+       if(e.uses.some(u=>!object(u)||!exact(u,['key','timeSeconds','scopeId'])||u.key!==e.key||u.timeSeconds!==0||u.scopeId!==token))return 'Invalid scope use record';
+     }
    }else if(e.policy.clock==='round'){
      const reset=e.reset;
      if(reset!==undefined&&(!object(reset)||!exact(reset,['round'])||!positive(reset.round)||reset.round<e.lastRound||!positive(e.readyRound)||reset.round>=e.readyRound))return 'Invalid round recharge reset';
@@ -64,9 +74,15 @@ function checkedEntry(state:AbilityResourceState|undefined,ownerId:string,key:st
  if(entry&&(!samePolicy(entry.policy,policy)||clock.round<entry.lastRound))return {issue:'Changed policy or reversed encounter clock'};
  if(policy==='unlimited')return {};
  if(policy.kind==='scope'){
-   const token=scopeId(clock.encounterId,policy.scope,clock.round);
-   const result=recordUse(entry?.uses??[],key,{kind:'scope',limit:policy.limit,scopeId:token},0);
-   if(!result.ok)return {issue:result.reason};
+   if(policy.scope==='day'){
+     if(!nonnegative(clock.nowSeconds)||entry?.uses.some(u=>u.timeSeconds>clock.nowSeconds!))return {issue:'Authoritative non-reversed game-time clock required for daily ability'};
+     const result=recordUse(entry?.uses??[],key,dayPolicy(policy.limit),clock.nowSeconds);
+     if(!result.ok)return {issue:result.reason};
+   }else{
+     const token=scopeId(clock.encounterId,policy.scope,clock.round);
+     const result=recordUse(entry?.uses??[],key,{kind:'scope',limit:policy.limit,scopeId:token},0);
+     if(!result.ok)return {issue:result.reason};
+   }
  }else if(policy.clock==='round'){
    if(clock.round>Number.MAX_SAFE_INTEGER-100)return {issue:'Invalid recharge round'};
    if(!entry?.reset&&entry?.readyRound!==undefined&&clock.round<entry.readyRound)return {issue:'Ability is recharging'};
@@ -96,11 +112,19 @@ export function spendAbilityResource(state:AbilityResourceState|undefined,ownerI
  let next:AbilityResourceEntry;
  if(policy.kind==='scope'){
    if(delay!==undefined)throw Error('Unexpected delay');
-   const token=scopeId(clock.encounterId,policy.scope,clock.round);
-   const history=(checked.entry?.uses??[]).filter(u=>u.scopeId===token);
-   const result=recordUse(history,key,{kind:'scope',limit:policy.limit,scopeId:token},0);
-   if(!result.ok)throw Error(result.reason);
-   next={key,policy:structuredClone(policy),uses:result.history,timers:[],lastRound:clock.round};
+   if(policy.scope==='day'){
+     const now=clock.nowSeconds!;
+     const history=(checked.entry?.uses??[]).filter(u=>u.timeSeconds>now-DAY_SECONDS);
+     const result=recordUse(history,key,dayPolicy(policy.limit),now);
+     if(!result.ok)throw Error(result.reason);
+     next={key,policy:structuredClone(policy),uses:result.history,timers:[],lastRound:clock.round};
+   }else{
+     const token=scopeId(clock.encounterId,policy.scope,clock.round);
+     const history=(checked.entry?.uses??[]).filter(u=>u.scopeId===token);
+     const result=recordUse(history,key,{kind:'scope',limit:policy.limit,scopeId:token},0);
+     if(!result.ok)throw Error(result.reason);
+     next={key,policy:structuredClone(policy),uses:result.history,timers:[],lastRound:clock.round};
+   }
  }else{
    const max=policy.delay.kind==='fixed'?policy.delay.rounds:policy.delay.sides;
    if(!positive(delay)||delay>max||policy.delay.kind==='fixed'&&delay!==max)throw Error('Invalid recorded recharge delay');
@@ -137,15 +161,15 @@ export const ABILITY_SPEND_EFFECT='resource.spend-ability';
 type ResourceLookup=(actionId:string)=>ActionDefinition|undefined;
 type ResourceEligible=(actor:Combatant,source:RuleSource)=>boolean;
 export function abilitySpendEffect(id:string,key:string,policy:AbilityFrequency):EffectDefinition{
- if(!id||!key||!validAbilityFrequency(policy)||policy==='unlimited'||policy.kind!=='scope')
-  throw Error('Expected a reviewed scoped expenditure');
+ if(!id||!key||!validAbilityFrequency(policy)||policy==='unlimited'||(policy.kind!=='scope'||policy.scope==='day'))
+  throw Error('Expected a reviewed round or encounter expenditure');
  return {id,type:ABILITY_SPEND_EFFECT,data:{key,policy}};
 }
 function spendBinding(lookup:ResourceLookup,actionId:string,effectId:string,source:RuleSource){
  const action=lookup(actionId),effect=action?.effects.find(e=>e.id===effectId&&e.type===ABILITY_SPEND_EFFECT);
  if(!action||!effect||!isJson(action.source)||!isJson(source)||!equalJson(action.source,source)||
     effect.scope==='target'||!exact(effect.data,['key','policy'])||!id(effect.data.key)||
-    !validAbilityFrequency(effect.data.policy)||effect.data.policy==='unlimited'||effect.data.policy.kind!=='scope')
+    !validAbilityFrequency(effect.data.policy)||effect.data.policy==='unlimited'||(effect.data.policy.kind!=='scope'||effect.data.policy.scope==='day'))
   throw Error('Unbound ability expenditure');
  return {key:effect.data.key,policy:effect.data.policy};
 }
