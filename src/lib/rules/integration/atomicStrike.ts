@@ -44,7 +44,7 @@ import {isReviewedThrownWeaponId,reviewedCarriedThrow,carriedThrowStockIssue,car
 import {strikeDamageSource,shadowStrikeLight} from './strikeDamageSource';
 import {bindStrikePhysicalDefense,concussiveContextIssue} from './strikePhysicalDefense';
 import {combatLightsForState} from './wispAbilities';
-import {creatureSizeRank,withinCreatureReach} from '../combat/gridGeometry';
+import {creatureSizeRank,creatureDistanceFt,withinCreatureReach} from '../combat/gridGeometry';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import { weaponTurnId, countsAsWeaponStrike, strikeDamageType } from './weaponHistory';
 import { hasActionGrant } from '../imports/actionGrants';
