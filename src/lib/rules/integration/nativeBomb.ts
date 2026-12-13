@@ -1,3 +1,4 @@
+import {shootingStarIgnoresConcealment} from './magusShootingStar';
 import {heldConsumableLink} from '../../combatCarriedItems';
 import {routeNativePlannedAttack,attackJson} from './nativePlannedAttack';
 import type {Combatant,ConsumableItem} from '../../../types/pf2e';
@@ -35,7 +36,7 @@ function issue(state:readonly Combatant[],r:ActionRequest,c:BombChoice,g:StrikeG
  if(c.kind==='held'&&item.equipmentSourceId&&!item.infused&&!item.quickAlchemyExpiry&&(item.riderManual||!heldConsumableLink(actor,item)))return item.riderManual??'Draw the owned bomb before throwing it.';
  if(creatureDistanceFt(actor,target)>6*(bombWeaponProfile(actor,item).rangeIncrementFt??20)||checkLineAndCover(actor.x,actor.y,target.x,target.y,g.tileMap).blocked)return 'Bomb target out of reach';
  const visibility=getTargetVisibilityState(actor,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
- if(visibility.state==='hidden'||visibility.flatCheckDC)return 'Bomb targeting flat check not migrated';
+ if(visibility.state==='hidden'||visibility.flatCheckDC&&!shootingStarIgnoresConcealment(state,target.id,visibility))return 'Bomb targeting flat check not migrated';
  if((['manipulate','ranged'] as const).some(trigger=>reactiveStrikeCandidates(actor,actor,state,trigger,(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).length))return 'Bomb manipulate reaction not migrated';
  if(state.some(a=>a.conditions.some(k=>['Bless Aura','Bane Aura','Runic Weapon'].includes(k.name))))return 'Dynamic effect authority not available';
  // Preview the superset of possible damage recipients before the attack roll.
