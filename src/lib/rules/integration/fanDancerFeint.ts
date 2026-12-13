@@ -25,7 +25,9 @@ export const FAN_FEINT_CHANGE='fan-dancer.feint-result';
 const source={id:'feats:KXPPwGmoKsMa6Ytg',kind:'feat' as const,name:'Fan Dancer Dedication',edition:'remaster' as const};
 const fanWeapons=new Set(['equipment:76AqNZB5xuFWxgJI','equipment:SNF8g7u8JYzqvsU1']);
 export function holdsReviewedFan(a:Combatant){
- return a.weapons.some(w=>a.heldWeaponHands?.[w.id]===1&&fanWeapons.has(weaponEquipmentSource(w)?.id??''));
+ return a.weapons.some(w=>a.heldWeaponHands?.[w.id]===1&&fanWeapons.has(weaponEquipmentSource(w)?.id??''))||
+  !!a.carriedItems?.some(i=>!i.borrowed&&i.hands===1&&a.heldItemHands?.[i.id]===1&&(!i.initialContainerId||a.unpackedItemIds?.includes(i.id))&&
+   a.carriedItems?.filter(j=>j.id===i.id).length===1&&['equipment:Rn0Mk8dB3AjdK1Lt','equipment:KekfZ6eRzoZVRemw','equipment:MoXTxoH7IHgDGtXM'].includes(i.fanSourceId??''));
 }
 export const fanFeintDefinition:ActionDefinition={id:FAN_FEINT,source,automation:'automated',traits:{action:[{id:'air'},{id:'mental'}]},costs:[{id:FAN_FEINT+':cost',resource:'actions',amount:1}],target:{kind:'creature',min:1,max:1},effects:[{id:FAN_FEINT+':effect',type:'activity.fan-dancer-feint',data:{}}]};
 export type FanFeintSelection={actorId:string;targetId:string;order:'before'|'after'|'none';x:number;y:number};
