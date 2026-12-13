@@ -1,3 +1,4 @@
+import {reviewedRetaliationPotion} from './retaliationPotions';
 import {lookupEquipment} from '../../equipmentCompendium';
 import {bindEnergyGrant,storedEnergyChoice,validEnergyGrant} from './energyMutagenRules';
 import {deadweightManeuverModifiers} from './deadweightMutagenRules';
@@ -21,7 +22,7 @@ export function healingDoseEffect(item:ConsumableItem){
 export function preventiveDoseEffect(item:ConsumableItem){
  const id=item.equipmentSourceId,def=id&&Object.hasOwn(definitions,id)?definitions[id]:undefined;
  // A preventive source must be available in the admitted equipment catalog.
- return def&&id&&lookupEquipment(id)&&(!def.energy||!!storedEnergyChoice(item))&&(!def.choice||(id&&temporaryMutagenSkillRules[id]?.phase==='creation'?!!storedMutagenChoice(item):item.mutagenSkillChoice===undefined))&&!def.formula&&item.category===(def.category??(def.resistanceType||def.swimEqualsLand||def.gecko||def.antivenom?'potion':'elixir'))&&item.healFormula===undefined&&!item.infused&&!item.quickAlchemyExpiry?def:undefined;
+ return def&&id&&lookupEquipment(id)&&(!def.retaliation||!!reviewedRetaliationPotion(id))&&(!def.energy||!!storedEnergyChoice(item))&&(!def.choice||(id&&temporaryMutagenSkillRules[id]?.phase==='creation'?!!storedMutagenChoice(item):item.mutagenSkillChoice===undefined))&&!def.formula&&item.category===(def.category??(def.resistanceType||def.swimEqualsLand||def.gecko||def.antivenom?'potion':'elixir'))&&item.healFormula===undefined&&!item.infused&&!item.quickAlchemyExpiry?def:undefined;
 }
 export function isPreventiveDoseSource(item:ConsumableItem){
  const id=item.equipmentSourceId;
@@ -36,7 +37,7 @@ export function timedConsumableGrant(item:ConsumableItem,nowSeconds:number|undef
  const def=healingDoseEffect(item)??preventiveDoseEffect(item);
  if(!def)return;
  const clock=typeof nowSeconds==='number'&&Number.isSafeInteger(nowSeconds)&&nowSeconds>=0&&Number.isSafeInteger(nowSeconds+def.seconds);
- if((def.drakeheart||def.deadweight||def.energy)&&!clock)return;
+ if((def.drakeheart||def.deadweight||def.energy||def.retaliation)&&!clock)return;
  if(def.choice&&(!clock||!choice||choice.sourceId!==item.equipmentSourceId||choice.itemId!==item.id)||!def.choice&&choice)return;
  const energy=def.energy?bindEnergyGrant(item,recipientId):undefined;
  if(def.energy&&!energy)return;
@@ -49,11 +50,12 @@ function reviewedGrant(c:ConditionInstance){
  const def=definitions[c.sourceId];
  if(c.name!==(def.quickenedActions?'Quickened':'Consumable Effect')||def.quickenedActions&&JSON.stringify(c.extraActions)!==JSON.stringify(def.quickenedActions))return;
  if(!def.formula&&!lookupEquipment(c.sourceId))return;
+ if(def.retaliation&&!reviewedRetaliationPotion(c.sourceId))return;
  if(def.choice&&!validTemporaryMutagenGrant(c)||def.energy&&!validEnergyGrant(c))return;
  if(c.value!==def.bonus||c.applicationId!==(def.formula?'activation:healing-dose':'activation:preventive-dose'))return;
  const absolute=Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds!>=0&&c.durationRounds===undefined&&c.expiresAt===undefined&&c.expiresOnId===undefined;
  const rounds=c.expiresAtSeconds===undefined&&Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&c.durationRounds!<=def.seconds/6&&c.expiresAt==='start'&&!!c.expiresOnId;
- if(absolute||rounds&&!def.drakeheart&&!def.deadweight&&!def.energy)return def;
+ if(absolute||rounds&&!def.drakeheart&&!def.deadweight&&!def.energy&&!def.retaliation)return def;
 }
 /** An independently proven elapsed interval can exhaust a reviewed dose
  * even when the absolute campaign clock is unavailable. For long absolute
