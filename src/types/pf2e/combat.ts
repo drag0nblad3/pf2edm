@@ -7,6 +7,7 @@ export type { Combatant } from './combatant';
 // ---------- Tactical Combat & 24x30 Flip-Mat Types ----------
 
 export type ConditionName =
+  | 'Impaled'
   | 'Preventative Treatment'
   | 'Resuscitate Immunity'
   | 'Affliction'
@@ -209,6 +210,8 @@ export interface ConditionInstance {
   holdingWeaponId?: string;
   /** Native Combat Grab occupies one of the source's hands while this record exists. */
   combatGrabHold?: boolean;
+  /** Reviewed lodged-object occurrence, independently removable by Escape. */
+  impalement?: import('../../lib/rules/integration/impalement').ImpalementIdentity;
   /** Source-owned non-creature hold; fixed DC and damage use its pinned source. */
   environmentalRestraint?: import('../../lib/rules/integration/environmentalRestraint').EnvironmentalRestraintIdentity;
   /** Separate one-turn global Off-Guard from Fighter Press failure/hit effects. */
