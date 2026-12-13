@@ -4,6 +4,10 @@ import {matchesAncestryFeat} from './ancestryFeatSlots';
 import type {NumericModifier} from './rules/resolution/modifiers';
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 const bindings=[
+ {"feat":"Voice of the Night","sourceId":"feats:5VkVWZq7ZqH6RaAW","trait":"dhampir","minimumLevel":1,"skill":"diplomacy","actions":["make-impression"],"targets":["bat","rat","wolf"],"requireTargets":["animal"],"value":1},
+ {"feat":"Speak with Bats","sourceId":"feats:AFXY5eM4IQuo5Ygj","trait":"sprite","minimumLevel":1,"skill":"diplomacy","actions":["make-impression","request"],"targets":["bat"],"requireTargets":["animal"],"value":2},
+ {"feat":"Monstrous Peacemaker","sourceId":"feats:ZZzgqFTOtUgnzSLZ","trait":"dromaar","minimumLevel":1,"skill":"diplomacy","actions":["make-impression","request","gather-information"],"targets":["giant","goblin","kobold","orc"],"value":1},
+ {"feat":"Monstrous Peacemaker","sourceId":"feats:ZZzgqFTOtUgnzSLZ","trait":"dromaar","minimumLevel":1,"skill":"perception","actions":["sense-motive"],"targets":["giant","goblin","kobold","orc"],"value":1},
  {
   "feat": "Voice of the Elements",
   "sourceId": "feats:2m94GSxJIkQZ5Xnt",
@@ -108,6 +112,7 @@ export function ancestrySocialModifiers(actor:Owner,skill:string,action:string|u
  if(!action)return [];
  const target=new Set(traits?.map(t=>t.trim().toLowerCase())??[]);
  return bindings.flatMap(row=>{
+  if('requireTargets' in row&&!row.requireTargets.every(t=>target.has(t)))return [];
   if(row.skill!==skill||!(row.actions as readonly string[]).includes(action)||
      row.targets.length&&!(row.targets as readonly string[]).some(t=>target.has(t))||
      !matchesAncestryFeat([row.trait],actor.ancestry,actor.heritage)||
