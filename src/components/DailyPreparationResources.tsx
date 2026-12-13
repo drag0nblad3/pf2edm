@@ -12,7 +12,7 @@ import {listFamiliarAbilities,listStaves,lookupStaff} from '../lib/pf2eRulesComp
 import {highestSlotRank,ALL_TACTICS,ownedStaves,folioSize,preparedTacticLimit,setPreparedInWilderness} from '../lib/dailyResources';
 import {advancedAlchemyOptions,bestItemForFormula} from '../lib/alchemistClass';
 import {hasQuickAlchemy} from '../lib/rules/integration/alchemistActions';
-import { speedChoices, elementalChoices, avoidanceChoices, familiarAbilityAvailable, familiarSkillChoices, resistanceChoices } from '../lib/characterCompanionStats';
+import { canPrepareMaskFreeze, speedChoices, elementalChoices, avoidanceChoices, familiarAbilityAvailable, familiarSkillChoices, resistanceChoices } from '../lib/characterCompanionStats';
 
 const FAMILIAR_ABILITIES = listFamiliarAbilities().flatMap(a =>
   a.n === 'Fast Movement' ? speedChoices.map(n=>({...a,n})) :
@@ -84,6 +84,7 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
             </p>
             <div className="flex flex-wrap gap-1 max-h-48 overflow-y-auto">
               {FAMILIAR_ABILITIES.filter((a) => (!['Elemental','Skilled','Resistance','Damage Avoidance'].includes(a.n) || chosen.includes(a.n)) &&
+                (a.n!=='Mask Freeze'||canPrepareMaskFreeze({...pc,feats:draft.feats})||chosen.includes(a.n))&&
                 (!q || a.n.toLowerCase().includes(q) || chosen.includes(a.n))).map((a) => {
                 const on = chosen.includes(a.n);
                 return (
@@ -91,7 +92,7 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
                     key={a.n}
                     type="button"
                     title={a.d}
-                    disabled={!on && ((a.n==='Medic'&&highestSlotRank(pc)<3)||(a.n==='Lab Assistant'&&!hasQuickAlchemy({...pc,feats:draft.feats}))||(a.n==='Extra Alchemy'&&pc.className.toLowerCase()!=='alchemist')||
+                    disabled={!on && ((a.n==='Mask Freeze'&&!canPrepareMaskFreeze({...pc,feats:draft.feats}))||(a.n==='Medic'&&highestSlotRank(pc)<3)||(a.n==='Lab Assistant'&&!hasQuickAlchemy({...pc,feats:draft.feats}))||(a.n==='Extra Alchemy'&&pc.className.toLowerCase()!=='alchemist')||
                       (a.n==='Extra Vial'&&!daily.vials)||(a.n==='Familiar Focus' && !(pc.focusPointsMax>0)) || chosen.length >= opts.familiarAbilityCount || !familiarAbilityAvailable(a.n,chosen,pc.level))}
                     onClick={() => toggleFamiliarAbility(opts.familiarIndex, a.n, opts.familiarAbilityCount)}
                     className={`px-2 py-1 min-h-[30px] rounded-full border text-[11px] disabled:opacity-40 ${
