@@ -1,7 +1,7 @@
 import {classFeatAthleteSpeedFraction,classFeatJumpDistanceBonus} from './classFeatPassives';
 import {staffAcrobatLeapBonus} from '../integration/staffAcrobat';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
-import {timedConsumableJumpActivity} from '../integration/timedConsumableEffects';
+import {timedConsumableJumpActivity,timedConsumableLeapDistance} from '../integration/timedConsumableEffects';
 import type {Combatant,CombatEncounterData,GridTile,DegreeOfSuccess} from '../../../types/pf2e';
 import {movementAllowanceFt} from './reachability';
 import {combatActionRestrictions} from '../integration/combatConditionProjection';
@@ -29,9 +29,10 @@ const ragingLongJumpBonus=(actor:Combatant)=>classFeatAthleteSpeedFraction(actor
 export function horizontalLeapDistance(actor:Combatant):number{
  if(actor.leapDistanceFt!==undefined)return actor.leapDistanceFt;
  const speed=jumpLandSpeed(actor);
- if(speed<15)return 0;
+ const magical=timedConsumableLeapDistance(actor.conditions);
+ if(speed<15)return magical;
  const distance=(speed>=30?15:10)+(classFeatAthleteSpeedFraction(actor)!==undefined?5:0)+powerfulLeapBonus(actor)+classFeatJumpDistanceBonus(actor)+staffAcrobatLeapBonus(actor);
- return ownedArchetypeGrant(actor,'wingedWarrior')?Math.min(speed,distance+10):distance;
+ return Math.max(magical,ownedArchetypeGrant(actor,'wingedWarrior')?Math.min(speed,distance+10):distance);
 }
 export function longJumpDistance(actor:Combatant,total:number,degree:DegreeOfSuccess):number{
  return degree==='success'||degree==='criticalSuccess'?Math.max(0,Math.min(jumpLandSpeed(actor),Math.floor(total/5)*5)+powerfulLeapBonus(actor)+ragingLongJumpBonus(actor)+classFeatJumpDistanceBonus(actor)+staffAcrobatLeapBonus(actor)):horizontalLeapDistance(actor);

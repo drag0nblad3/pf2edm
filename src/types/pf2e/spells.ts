@@ -20,6 +20,8 @@ export interface SpellSaveOutcomeCondition {
   expiresWithPersistentType?:string;
   /** Display-only metadata for native condition-dependent lifetime. */
   expiresWhileCondition?:ConditionName;
+  /** Independent irreducible value until the effective parent ends. */
+  conditionFloor?:true;
   expiresWithConditionName?:ConditionName;
   durationRounds?: number;
   expiresOn?: 'caster' | 'target';
