@@ -18,6 +18,10 @@ for(const checkAction of ['sense-direction','reorient'] as const){
  for(const other of [{...surki,ancestry:'Human'},{...surki,feats:[]},{...surki,feats:[{...trailFeat,level:1}]}])assert.ok(!authoredSkillModifiers(navigation,other,'survival').some(m=>m.source==='feats:QHmODlkNgCvcXqPz'));
  assert.ok(!authoredSkillModifiers({...navigation,checkAction:'track'},surki,'survival').some(m=>m.source==='feats:QHmODlkNgCvcXqPz'));
 }
+const brawn={...lockActor,ancestry:'Centaur',feats:[{...classifyImportedFeat('Practiced Brawn','Ancestry',1),slot:'Ancestry Feat 1'}]};
+const pry={...lock,skill:'athletics' as const,checkAction:'force-open-pry' as const};
+assert.equal(resolveExplorationCheck(pry,[brawn],'auto')!.modifier,resolveExplorationCheck(pry,[{...brawn,feats:[]}],'auto')!.modifier+1);
+assert.equal(authoredSkillModifiers({...pry,checkAction:'climb'},brawn,'athletics').some(m=>m.source==='feats:jABl7ROkV1tsX87g'),false);
 const cleverLock={...noviceLock,level:5,attributes:{...noviceLock.attributes,dex:2},feats:[classifyImportedFeat('Clever Improviser','Ancestry',5)]};
 assert.ok(resolveExplorationCheck(lock,[cleverLock],'auto'));
 assert.equal(resolveExplorationAssurance(lock,[cleverLock],'auto'),undefined);
