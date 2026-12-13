@@ -28,7 +28,7 @@ export function holdsReviewedFan(a:Combatant){
  return a.weapons.some(w=>a.heldWeaponHands?.[w.id]===1&&fanWeapons.has(weaponEquipmentSource(w)?.id??''));
 }
 export const fanFeintDefinition:ActionDefinition={id:FAN_FEINT,source,automation:'automated',traits:{action:[{id:'air'},{id:'mental'}]},costs:[{id:FAN_FEINT+':cost',resource:'actions',amount:1}],target:{kind:'creature',min:1,max:1},effects:[{id:FAN_FEINT+':effect',type:'activity.fan-dancer-feint',data:{}}]};
-export type FanFeintSelection={actorId:string;targetId:string;order:'before'|'after';x:number;y:number};
+export type FanFeintSelection={actorId:string;targetId:string;order:'before'|'after'|'none';x:number;y:number};
 export function fanFeintRequest(id:string,s:FanFeintSelection):ActionRequest{return {id,actorId:s.actorId,actionId:FAN_FEINT,targetIds:[s.targetId],choices:{order:s.order,x:s.x,y:s.y}};}
 function ownerIssue(a:Combatant|undefined,g:Pick<StrikeGeometry,'turnOwnerId'>){
  return !a||!ownedArchetypeGrant(a,'fanDancer')||!holdsReviewedFan(a)||g.turnOwnerId!==a.id||!canAttemptSkillAction(a,effectiveCombatSkillRank(a,'deception'),2)||hasCondition(a,'Confused')||hasCondition(a,'Fleeing')||combatActionRestrictions(a,{id:'feint',traits:['mental','air']}).length?'Requires owned Fan Dancer, a held fan, and an available Feint':undefined;
@@ -56,25 +56,26 @@ function boundedMove(state:readonly Combatant[],s:FanFeintSelection,g:GroundGeom
  const p=planGroundMovement(state,s.actorId,'stride',s.x,s.y,g);
  return p.route==='resolver'&&p.path.length>1&&p.cost<=10?p:undefined;
 }
-export function planFanFeint(state:readonly Combatant[],s:FanFeintSelection,g?:GroundGeometry):{ok:true;move:Move}|{ok:false;reason:string}{
- if(!g?.strike||!['before','after'].includes(s.order))return {ok:false,reason:'Choose movement order and encounter authority'};
+export function planFanFeint(state:readonly Combatant[],s:FanFeintSelection,g?:GroundGeometry):{ok:true;move?:Move}|{ok:false;reason:string}{
+ if(!g?.strike||!['before','after','none'].includes(s.order))return {ok:false,reason:'Choose movement order and encounter authority'};
  const a=state.find(c=>c.id===s.actorId),issue=ownerIssue(a,g.strike);
  if(issue)return {ok:false,reason:issue};
+ if(s.order==='none'){const check=feintIssue(state,s,g.strike);return check?{ok:false,reason:check}:{ok:true};}
  const move=boundedMove(state,s,g);
  if(!move)return {ok:false,reason:'Choose a legal Stride costing at most 10 feet'};
  const check=feintIssue(s.order==='before'?projectGroundMove(state,s.actorId,move,g):state,s,g.strike);
  return check?{ok:false,reason:check}:{ok:true,move};
 }
-type Saved=SequentialContinuation&{kind:'fan-feint-v1';selection:FanFeintSelection;move:Move};
+type Saved=SequentialContinuation&{kind:'fan-feint-v1';selection:FanFeintSelection;move?:Move};
 export function createFanFeintHandler(g:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>,movement:EffectHandler<Combatant[]>,stride:ActionDefinition):EffectHandler<Combatant[]>{
  const select=(i:EffectInvocation):FanFeintSelection=>({actorId:i.action.context.actorId,targetId:i.action.context.targetIds[0],order:i.action.context.facts['activity.order'] as FanFeintSelection['order'],x:Number(i.action.context.facts['activity.x']??NaN),y:Number(i.action.context.facts['activity.y']??NaN)});
- const program=(s:FanFeintSelection)=>({id:FAN_FEINT,mapTiming:'sequential' as const,steps:s.order==='before'?[{actionId:stride.id},{actionId:childId}]:[{actionId:childId},{actionId:stride.id,optional:true}]});
+ const program=(s:FanFeintSelection)=>({id:FAN_FEINT,mapTiming:'sequential' as const,steps:s.order==='none'?[{actionId:childId}]:s.order==='before'?[{actionId:stride.id},{actionId:childId}]:[{actionId:childId},{actionId:stride.id,optional:true}]});
  const validate=(state:readonly Combatant[],i:EffectInvocation)=>{const p=planFanFeint(state,select(i),g);return p.ok?[]:[{code:'fan-feint-unavailable',ruleId:FAN_FEINT,message:p.reason,source}];};
  function run(state:readonly Combatant[],i:EffectInvocation,saved:Saved,random:RandomSource,response?:ReactionDecision):EventResolution{
   const parent=i.action.context.instance,s=select(i);
   if(!parent||!g?.strike||saved.kind!=='fan-feint-v1'||saved.activity.instanceId!==parent.id||JSON.stringify(saved.activity.plan)!==JSON.stringify(program(s))||JSON.stringify(saved.selection)!==JSON.stringify(s))throw Error('Invalid Fan Feint continuation');
-  const strike=g.strike,moveIndex=s.order==='before'?0:1;
-  const child=(id:string)=>activityChildInvocation(parent,id,stride,movementChildFacts(saved.move));
+  const strike=g.strike,moveIndex=s.order==='none'?-1:s.order==='before'?0:1;
+  const child=(id:string)=>{if(!saved.move)throw Error('Missing planned Stride');return activityChildInvocation(parent,id,stride,movementChildFacts(saved.move));};
   return runSequentialActivity(state,saved,{
    mutate,
    prepare(working,_saved,index){
@@ -87,5 +88,5 @@ export function createFanFeintHandler(g:GroundGeometry|undefined,mutate:Mutation
    resume(working,_saved,index,id,value,decision,rng){if(index!==moveIndex)throw Error('Feint has no pending child');return movement.resume!(working,child(id),value,decision,rng);}
   },random,response);
  }
- return {type:'activity.fan-dancer-feint',validate,begin(state,i,random){const s=select(i),p=planFanFeint(state,s,g);if(!p.ok)throw Error(p.reason);return run(state,i,{kind:'fan-feint-v1',selection:s,move:p.move,activity:createActivity(program(s),i.action.context.instance!.id)},random);},resume(state,i,value,decision,random){return run(state,i,structuredClone(value) as unknown as Saved,random,decision);}};
+ return {type:'activity.fan-dancer-feint',validate,begin(state,i,random){const s=select(i),p=planFanFeint(state,s,g);if(!p.ok)throw Error(p.reason);return run(state,i,{kind:'fan-feint-v1',selection:s,...(p.move?{move:p.move}:{}),activity:createActivity(program(s),i.action.context.instance!.id)},random);},resume(state,i,value,decision,random){return run(state,i,structuredClone(value) as unknown as Saved,random,decision);}};
 }
