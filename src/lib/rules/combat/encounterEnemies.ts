@@ -1,3 +1,4 @@
+import {ambushAwarenessTiePriority} from '../../ancestryFeatEffects';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {buildTileMap,creatureDistanceFt} from './gridGeometry';
 import {impreciseArchetypeSense,preciseSightPossible} from './visibility';
@@ -311,6 +312,10 @@ export function finalizeEncounterInitiative(combatants:Combatant[]):Combatant[]{
     if (b.initiative !== a.initiative) return b.initiative - a.initiative;
     if (Boolean(a.masterCombatantId) !== Boolean(b.masterCombatantId)) {
       return a.masterCombatantId ? 1 : -1;
+    }
+    if(a.side!==b.side){
+      if(ambushAwarenessTiePriority(a))return -1;
+      if(ambushAwarenessTiePriority(b))return 1;
     }
     return a.side === 'enemy' ? -1 : 1;
   });
