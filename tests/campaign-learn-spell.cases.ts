@@ -109,3 +109,25 @@ const cast=buildCastOptions({...dragonWitch,spellcasters:[prepared]}).find(o=>o.
 assert.ok(cast?.usable);
 assert.equal(expendSlot([prepared],cast,2)[0].preparedSlots?.[2][0].expended,true);
 assert.deepEqual(prepared.slotsMax,fullPool.slotsMax);
+
+import {filterDragonArcanaDraftChoices} from '../src/lib/rules/spellcasting/dragonArcana';
+import {buildNecromancerDirge} from '../src/lib/reducedPreparedCasting';
+import {buildAnimistPrepared} from '../src/lib/animistApparitions';
+import type {CharacterBuilderDraft} from '../src/lib/characterBuilderDraft';
+const primalPool={...occultBook,tradition:'primal' as const};
+const sure=lookupCompendiumSpell('Sure Strike')!;
+assert.equal(sure.sourceId,'spells:Gb7SeieEvd0pL2Eh');
+assert.ok(!sure.tr.includes('primal'));
+assert.ok(dragonArcanaChoices(dragonWitch,primalPool,1,true).some(s=>s.sourceId===sure.sourceId));
+assert.deepEqual(filterDragonArcanaDraftChoices(['Sure Strike'],1,dragonWitch,primalPool),['Sure Strike']);
+assert.deepEqual(filterDragonArcanaDraftChoices(['Sure Strike'],1,{...dragonWitch,feats:[disciple]},primalPool),[]);
+assert.deepEqual(filterDragonArcanaDraftChoices(['Sure Strike'],0,dragonWitch,primalPool),[]);
+const draft={selectedCantrips:[],selectedRank1Spells:['Sure Strike'],selectedRank2Spells:['Resist Energy'],selectedRank3Spells:[]} as CharacterBuilderDraft;
+const divine=buildAnimistPrepared(draft,4,3,2,[disciple,arcana]);
+assert.ok(divine.spells.some(s=>s.publishedSpellSourceId===sure.sourceId));
+assert.ok(!buildAnimistPrepared(draft,4,3,2,[]).spells.some(s=>s.publishedSpellSourceId===sure.sourceId));
+assert.deepEqual(divine.slotsMax,buildAnimistPrepared(draft,4,3,2,[]).slotsMax);
+// Necromancer shares ordinary learning limits and keeps its separate Harm grant.
+const dirge=buildNecromancerDirge(draft,4,3,2,5,[disciple,arcana]);
+assert.ok(dirge.spells.some(s=>s.publishedSpellSourceId===resist.sourceId));
+assert.ok(dirge.spells.some(s=>s.name==='Harm'));
