@@ -264,7 +264,7 @@ for(const rank of [3,5]){
 for(const [name,rank,tradition,dice] of [['Noxious Metals',3,'arcane',4],['Sudden Blight',2,'primal',2]] as const){
  const spell=resolvePrimitiveSpell(name,rank,tradition,2*rank-1);
  const caster={...spellHero,x:0,y:0,zFt:0,level:2*rank-1,heroPoints:0,currentHp:100,maxHp:100,spellcasters:[{...directCaster,tradition,spellDC:30,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]}]};
- const living={...saveEnemy,x:6,y:6,zFt:0,currentHp:100,maxHp:100,tempHp:0,conditions:[],immunities:[],resistances:[],weaknesses:[]};
+ const living={...saveEnemy,x:6,y:6,zFt:0,currentHp:100,maxHp:100,tempHp:0,traits:['humanoid'],conditions:[],immunities:[],resistances:[],weaknesses:[]};
  const undead={...living,id:'living-area-undead',x:7,traits:['undead','mindless'],voidHealing:true};
  const geometry={...spellGeometry,encounter:{...spellGeometry.encounter,gridWidth:10,gridHeight:10,ambientLight:'bright' as const},tileMap:new Map()};
  const initial=initialCombatantSnapshot([caster,living,undead]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
@@ -272,7 +272,7 @@ for(const [name,rank,tradition,dice] of [['Noxious Metals',3,'arcane',4],['Sudde
  const profile=primitiveSpellRow(option.spell,caster,2);assert.ok(profile?.nativeOnly&&profile.shared&&profile.area?.type==='burst',name);
  const request=compiledAreaSpellRequest('living-area:'+name,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},{x:living.x,y:living.y},initial.state,option.spell,geometry)!;
  assert.deepEqual([...request.targetIds].sort(),[living.id,undead.id].sort(),name);
- assert.ok(previewCompiledEffectSpell(initial,request,geometry).allowed,name);
+ const availability=previewCompiledEffectSpell(initial,request,geometry);assert.ok(availability.allowed,name+': '+JSON.stringify(availability));
  const result=executeCompiledEffectSpell(initial,request,0,geometry,{next:()=>.01});
  assert.equal(result.status,'completed',name+': '+JSON.stringify(result));
  assert.equal(result.snapshot.state.find(c=>c.id===living.id)?.currentHp,100-2*dice,name);
@@ -296,7 +296,7 @@ for(const [name,rank,matchingTrait,damage,diceFormula] of [['Spray of Salt',2,'w
  assert.equal(option.spell.saveOutcomes?.criticalFailure.persistent,undefined,name);
  const request=compiledAreaSpellRequest('trait-area:'+name,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},{x:matching.x,y:matching.y},initial.state,option.spell,geometry)!;
  assert.ok(request.targetIds.includes(matching.id)&&request.targetIds.includes(ordinary.id),name);
- assert.ok(previewCompiledEffectSpell(initial,request,geometry).allowed,name);
+ const availability=previewCompiledEffectSpell(initial,request,geometry);assert.ok(availability.allowed,name+': '+JSON.stringify(availability));
  const result=executeCompiledEffectSpell(initial,request,0,geometry,{next:()=>.01});
  assert.equal(result.status,'completed',name+': '+JSON.stringify(result));
  if(result.status!=='completed')throw Error('Missing trait area receipt');
@@ -327,7 +327,7 @@ for(const [name,rank,matchingTrait,damage,diceFormula] of [['Spray of Salt',2,'w
  const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??3,actionCost:2 as const};
  const request=compiledAreaSpellRequest('breathing-gate',selection,{x:2,y:0},initial.state,option.spell,geometry)!;
  assert.deepEqual([...request.targetIds].sort(),[breathing.id,exempt.id].sort());
- assert.ok(previewCompiledEffectSpell(initial,request,geometry).allowed);
+ const availability=previewCompiledEffectSpell(initial,request,geometry);assert.ok(availability.allowed,JSON.stringify(availability));
  let draws=0;const result=executeCompiledEffectSpell(initial,request,0,geometry,{next:()=>{draws++;return .01;}});
  assert.equal(result.status,'completed',JSON.stringify(result));
  if(result.status!=='completed')throw Error('Missing breathing area receipt');
