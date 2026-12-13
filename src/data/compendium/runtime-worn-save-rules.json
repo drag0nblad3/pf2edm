@@ -335,6 +335,60 @@
       "unhandled": 1
     },
     {
+      "id": "equipment:WrGXBxdGeLQlvE19",
+      "name": "Magical Medal (Griffon's Heart)",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder Battlecry!",
+      "file": "equipment/magical-medal-griffons-heart.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "item",
+          "value": 1,
+          "predicate": [
+            {
+              "or": [
+                "item:trait:fear",
+                "item:trait:mental"
+              ]
+            }
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
+      "id": "equipment:YBKhjWqFuvgkArba",
+      "name": "Cassisian Helmet",
+      "usage": "wornheadwear",
+      "invested": true,
+      "publication": "Pathfinder Treasure Vault (Remastered)",
+      "file": "equipment/cassisian-helmet.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "status",
+          "value": 1,
+          "predicate": [
+            {
+              "or": [
+                "origin:trait:unholy",
+                "item:trait:unholy"
+              ]
+            }
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
       "id": "equipment:YafmTpwzMsKiAg5b",
       "name": "Mirror Goggles (Lesser)",
       "usage": "worneyepiece",

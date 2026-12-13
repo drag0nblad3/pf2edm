@@ -8,7 +8,7 @@ import type {StrikeGeometry} from './atomicStrike';
 import {hasReviewedPackScent,publishedScentRange} from './packAnimals';
 import {hasReviewedWavesense,publishedWavesenseRange,waterSenseReaches} from './impreciseWaterSense';
 import {keenEyesSeekModifiers} from './keenEyes';
-import {publishedMotionSenseRange} from './publishedSenseSource';
+import {publishedMotionSenseRange,publishedBloodScentRange,publishedBloodScentAcuity} from './publishedSenseSource';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {cannotAct,hasCondition,unseenStateFor} from '../combat/conditionState';
 import {getPf2eDistanceFt3D,footprintCells,creatureDistanceFt} from '../combat/gridGeometry';
@@ -41,7 +41,7 @@ type Candidate={target:Combatant;previous:Detection;precise:boolean;nonvisual:bo
 export function packSeekCandidates(actor:Combatant,state:readonly Combatant[],g:StrikeGeometry):Candidate[]{
  if(packSeekIssue(actor,g,state))return [];
  const lights=combatLightsForState(g.lightSources,state),out:Candidate[]=[];
- const motion=publishedMotionSenseRange(actor);
+ const motion=publishedMotionSenseRange(actor),blood=publishedBloodScentRange(actor);
  const senses=actor.senseRanges;
  const echo=hasCondition(actor,'Deafened')?undefined:senses?.echolocation;
  const wavesense=senses?.wavesense??publishedWavesenseRange(actor),scent=senses?.scent??publishedScentRange(actor),tremor=senses?.tremorsense??publishedTremorsenseRange(actor)??constructTremorsenseRange(actor,state);
@@ -53,15 +53,16 @@ export function packSeekCandidates(actor:Combatant,state:readonly Combatant[],g:
   const paths=footprintCells(actor).flatMap(from=>footprintCells(t).map(to=>({from,to}))).filter(({from,to})=>getPf2eDistanceFt3D(from.x,from.y,actor.zFt,to.x,to.y,t.zFt)<=15&&!checkLineAndCover(from.x,from.y,to.x,to.y,g.tileMap).blocked);
   if(!paths.length)continue;
   const visualOrMotion=motion!==undefined?paths.some(({from,to})=>getPf2eDistanceFt3D(from.x,from.y,actor.zFt,to.x,to.y,t.zFt)<=motion):!hasCondition(actor,'Blinded')&&!t.conditions.some(c=>String(c.name)==='Invisible'||c.name==='Wisp Go Dark')&&paths.some(({from,to})=>!checkLineAndCover(from.x,from.y,to.x,to.y,g.tileMap,true).blocked&&(actor.vision==='darkvision'||computeSquareLightLevel(to.x,to.y,g.encounter,g.tileMap,lights,g.darknessZones)!=='dark'));
-  const precise=visualOrMotion || (echo!==undefined && creatureDistanceFt(actor,t)<=echo);
+  const bloodAcuity=blood!==undefined&&creatureDistanceFt(actor,t)<=blood?publishedBloodScentAcuity(actor,t):undefined;
+  const precise=visualOrMotion||bloodAcuity==='precise'||(echo!==undefined&&creatureDistanceFt(actor,t)<=echo);
   const previous=rows[0].name==='Undetected'?'undetected':'hidden';
   // Scent is imprecise and ordinary living prey only; its source radius
   // does not restrict a different precise or water-based sense.
   const scentTarget=!t.traits?.some(v=>['construct','undead','spirit','incorporeal','elemental'].includes(v.toLowerCase()));
   const life=senses?.lifesense!==undefined&&!t.traits?.includes('construct')&&creatureDistanceFt(actor,t)<=senses.lifesense;
-  const imprecise=life||scent!==undefined&&scentTarget&&creatureDistanceFt(actor,t)<=scent||wavesense!==undefined&&waterSenseReaches(actor,t,g.tileMap,wavesense)||tremor!==undefined&&groundSenseReaches(actor,t,g.tileMap,tremor);
+  const imprecise=bloodAcuity==='imprecise'||life||scent!==undefined&&scentTarget&&creatureDistanceFt(actor,t)<=scent||wavesense!==undefined&&waterSenseReaches(actor,t,g.tileMap,wavesense)||tremor!==undefined&&groundSenseReaches(actor,t,g.tileMap,tremor);
   if(!precise&&(previous==='hidden'||!imprecise))continue;
-  out.push({target:t,previous,precise,nonvisual:imprecise||!visualOrMotion,hearingOnly:precise&&!visualOrMotion&&!imprecise});
+  out.push({target:t,previous,precise,nonvisual:imprecise||bloodAcuity==='precise'||!visualOrMotion,hearingOnly:precise&&!visualOrMotion&&!imprecise&&bloodAcuity!=='precise'});
  }
  return out;
 }

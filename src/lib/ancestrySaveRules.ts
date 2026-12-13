@@ -46,6 +46,7 @@ const grants:readonly ScopedSaveGrant[]=[
  {feat:'Blast Resistance',sourceId:'feats:3fLfHrJbMy2ayLMQ',trait:'dwarf',minimumLevel:5,traits:[],upgrade:true,upgradeInflicts:['dazzled','deafened']},
  {feat:'Ancestral Suspicion',sourceId:'feats:scNrNhnGTgPIzoj7',trait:'elf',minimumLevel:5,traits:[],inflicts:['controlled'],bonus:2,upgrade:true,upgradeInflicts:['controlled']},
  {feat:'Unfettered Halfling',sourceId:'feats:uuD8Z9jUG61GmenX',trait:'halfling',minimumLevel:1,traits:[],upgrade:true,upgradeInflicts:['grabbed','immobilized','restrained']},
+ {feat:'Ocean Wariness',sourceId:'feats:OuUQDwoQaubig5VL',trait:'athamaru',minimumLevel:1,traits:[]},
  {feat:'Stone Face',sourceId:'feats:Nn80wBZYJZxcuKsJ',trait:'hobgoblin',minimumLevel:1,traits:['fear'],bonus:1},
  {feat:'Animalistic Resistance',sourceId:'feats:CnKc1kBejFV5gWtN',trait:'beastkin',minimumLevel:5,traits:['disease','poison'],bonus:2},
  {feat:'Everflowing Revelry',sourceId:'feats:GfxeOGzljLUZWOZh',trait:'faun',minimumLevel:1,traits:[],inflicts:['sickened'],bonus:2},
@@ -90,5 +91,9 @@ export function reviewedAncestrySaveDegree(actor:Combatant,save:SaveKey,degree:D
  return degree;
 }
 export function ancestryWillDefenseModifiers(actor:Combatant,action:string):NumericModifier[]{
- return action==='demoralize'?owned(actor).filter(({row})=>['feats:Hey5rucsel7apOOi','feats:Nn80wBZYJZxcuKsJ'].includes(row.sourceId)).map(({row})=>({source:row.sourceId,type:'circumstance' as const,value:2})):[];
+ return owned(actor).flatMap(({row})=>{
+  const value=row.feat==='Ocean Wariness'&&['coerce','demoralize','make-an-impression','request'].includes(action)?1:
+    row.feat==='Stone Face'&&['coerce','demoralize'].includes(action)||row.feat==='Goloma Courage'&&action==='demoralize'?2:0;
+  return value?[{source:row.sourceId,type:'circumstance' as const,value}]:[];
+ });
 }
