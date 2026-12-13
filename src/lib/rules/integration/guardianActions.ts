@@ -1,3 +1,4 @@
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import type {Combatant,CombatEncounterData,GridTile,MapLightSource,DarknessZone,DamagePacket} from '../../../types/pf2e';
 import {ownsLiteralClassAction} from '../imports/classChoiceAuthority';
 import {exclusiveScopedEffect,replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
@@ -31,10 +32,15 @@ export type TauntMode='auditory'|'visual'|'both';
 export const tauntModes:readonly TauntMode[]=['auditory','visual','both'];
 export const tauntTraits=(mode:TauntMode)=>['concentrate','guardian',...(mode==='both'?['auditory','visual']:[mode])];
 export function tauntMode(value:unknown):value is TauntMode{return tauntModes.some(m=>m===value);}
+/** Range is a property of the existing Taunt action, never an extra action. */
+export function guardianTauntRange(actor:Combatant):number{
+ return ownsReviewedClassFeat(actor,{source:'feats:BcrBeAtl1sVyGmy1',name:'Long-Distance Taunt',className:'guardian',level:1},true)?120:30;
+}
 /** Mindless foes are eligible. Use actual observer senses and live attached light. */
 export function tauntIssue(state:readonly Combatant[],actorId:string,targetId:string,turnOwnerId:string|undefined,g:Geometry|undefined,mode:unknown){
  const actor=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
- if(!g||!actor||!target||actor.id!==turnOwnerId||!ownsTaunt(actor)||target.defeated||target.side!=='enemy'||!tauntMode(mode)||creatureDistanceFt(actor,target)>30||checkCreatureLine(actor,target,g.tileMap,30).blocked)return 'Choose an eligible enemy within 30 feet';
+ const range=actor?guardianTauntRange(actor):30;
+ if(!g||!actor||!target||actor.id!==turnOwnerId||!ownsTaunt(actor)||target.defeated||target.side!=='enemy'||!tauntMode(mode)||creatureDistanceFt(actor,target)>range||checkCreatureLine(actor,target,g.tileMap,range).blocked)return 'Choose an eligible enemy within '+range+' feet';
  if(actor.masterCombatantId||actor.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name))||combatActionRestrictions(actor,{id:TAUNT,traits:tauntTraits(mode)}).length)return 'Taunt is restricted';
  const immune=(trait:string)=>target.immunities?.some(t=>t.trim().toLowerCase()===trait);
  const hearing=mode!=='visual'&&!hasCondition(target,'Deafened')&&!hasCondition(target,'Unconscious')&&!immune('auditory');
