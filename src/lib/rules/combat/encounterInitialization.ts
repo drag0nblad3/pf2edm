@@ -1,3 +1,5 @@
+import {highestSlotRank} from '../../dailyResources';
+import {encounterFamiliarFacts} from './encounterFamiliarFacts';
 import { encounterFlagEffects } from './encounterFlagEffects';
 import {nativeEidolonEvolutionStats} from '../../pf2eCompanions';
 import {encounterScoutFacts,applyRepeatSpellPartyBuffs,applyEncounterOracularWarning} from './encounterExplorationSetup';
@@ -459,6 +461,7 @@ export function initializeEncounterWithExploration(
           subtitle:comp.kind==='eidolon'?`${comp.subtype} (Shared HP)`:comp.kind==='familiar'?'Familiar Minion':`${comp.subtype}${comp.constructPrototype?'':' Companion'}${comp.isMature?' · Mature':''}`,
           defeated: isEidolon?downed:comp.constructPrototype?comp.constructDestroyed===true:companionHp(comp)===0,
           ...constructCombatFacts(pc,comp),
+          ...encounterFamiliarFacts(familiarStats,highestSlotRank(pc)),
           companionKind: comp.kind,
           masterCombatantId: masterId,
           isMature: comp.isMature,

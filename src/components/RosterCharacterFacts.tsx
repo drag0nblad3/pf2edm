@@ -171,6 +171,17 @@ export function CompanionSheetFields({companion: comp, owner}: {companion: Compa
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
       {Object.entries(stats.skills ?? {}).map(([skill, modifier]) => <Fact key={skill} label={skill} value={modifier === undefined ? undefined : formatMod(modifier)}/>)}
     </div>
+    {familiar && <Fact label="Traits" value={familiar.traits.join(', ')}/>}
+    {familiar?.immunities && <Fact label="Immunities" value={familiar.immunities.join(', ')}/>}
+    {familiar?.voidHealing && <Fact label="Healing" value="Void"/>}
+    {familiar?.damageAvoidance && <Fact label="Damage Avoidance" value={familiar.damageAvoidance}/>}
+    {familiar && Object.entries(familiar.senseRanges).map(([sense,ft]) =>
+      ft !== undefined && <Fact key={sense} label={sense} value={`${ft} ft`}/>
+    )}
+    {familiar?.resistances?.map(r => <Fact key={r.type} label={`Resistance to ${r.type}`} value={r.value}/>)}
+    {familiar && Object.entries(familiar.alternateSpeeds).map(([mode,ft]) =>
+      ft !== undefined && <Fact key={mode} label={mode === 'climb' ? 'Climb' : mode === 'fly' ? 'Fly' : 'Swim'} value={`${ft} ft`}/>
+    )}
     <ActorSheetFields details={comp.sheetDetails} landSpeed={comp.speedFt} vision={comp.vision}/>
   </details>;
 }

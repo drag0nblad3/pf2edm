@@ -27,6 +27,7 @@ export function jumpLandSpeed(actor:Combatant):number{
 export function longJumpDC(actor:Combatant):number{return classFeatAthleteSpeedFraction(actor)!==undefined?5:15;}
 const ragingLongJumpBonus=(actor:Combatant)=>classFeatAthleteSpeedFraction(actor)===1?10:0;
 export function horizontalLeapDistance(actor:Combatant):number{
+ if(actor.leapDistanceFt!==undefined)return actor.leapDistanceFt;
  const speed=jumpLandSpeed(actor);
  if(speed<15)return 0;
  const distance=(speed>=30?15:10)+(classFeatAthleteSpeedFraction(actor)!==undefined?5:0)+powerfulLeapBonus(actor)+classFeatJumpDistanceBonus(actor)+staffAcrobatLeapBonus(actor);
@@ -41,6 +42,7 @@ export function longJumpDistance(actor:Combatant,total:number,degree:DegreeOfSuc
  * does not charge Stride costs. Hazard landing uses the existing board path. */
 export function jumpCells(actor:Combatant,mode:JumpMode,encounter:CombatEncounterData,tiles:Map<string,GridTile>,actors:readonly Combatant[],assured=false):Map<string,ReachableCell>{
  const result=new Map<string,ReachableCell>();
+ if(mode==='leap'&&actor.leapDistanceFt&&tiles.get(tileKey(actor.x,actor.y))?.terrain==='water')return result;
  if(footprintWidth(actor)!==1||actor.mountedOnId||actor.mountedRiderId||actor.zFt!==getTileElevationFt(actor.x,actor.y,tiles)||
   ['Prone','Flying','Blinded','Confused','Fleeing'].some(c=>actor.conditions.some(e=>e.name===c))||
   combatActionRestrictions(actor,{id:mode,traits:['move']}).length||mode==='quick_jump'&&!quickJumpAvailable(actor))return result;
