@@ -260,3 +260,34 @@ for(const [sourceId,amount] of [['equipment:o1zKhvYUUc1hE2AE',19],['equipment:0G
  assert.equal(wornDailyOptions(unworn).length,0);
 }
 console.log('Healer’s Touch: both physical invested tiers, ordinary native healing, daily preparation recovery and invalid targets.');
+
+{
+ const source=lookupEquipment('equipment:BKdzb8hu3kZtKH3Z')!;
+ const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter'));
+ const acquired=addInventoryItem(pc,{name:source.n,equipmentSourceId:source.id,carryState:'worn'});assert.ok(acquired.ok);
+ const entry=ensureCharacterInventory(acquired.sheet).find(i=>i.equipmentSourceId===source.id)!;
+ const equipped=setInventoryItemInvested(acquired.sheet,entry.id,true);assert.ok(equipped.ok);
+ const bearer={...hero,speedFt:25,conditions:[],carriedItems:ordinaryCombatItems(equipped.sheet),heldWeaponHands:{},heldItemHands:{},actionsRemaining:3,daily:equipped.sheet.daily};
+ const option=wornDailyOptions(bearer).find(o=>o.sourceId===source.id)!;assert.ok(option?.ready&&option.selfOnly);
+ const g={...defensiveGeometry,strike:{...defensiveGeometry.strike!,turnOwnerId:bearer.id}};
+ const snapshot=initialCombatantSnapshot([bearer]);
+ const request=wornDailyRequest('bracelet-dash',bearer.id,bearer.id,option.id);
+ const random={next:()=>{throw Error('Jangling Dash unexpectedly rolled');}};
+ const run=dispatchCombatAction(snapshot,request,snapshot.revision,g,random);
+ assert.ok(run.route.route==='resolver'&&run.route.result.status==='completed',JSON.stringify(run.route));
+ const spent=run.snapshot.state[0];
+ assert.equal(spent.actionsRemaining,2);
+ assert.equal(wornDailyOptions(spent).find(o=>o.sourceId===source.id)?.ready,false);
+ assert.equal(movementAllowanceFt(spent,[spent],'stride'),movementAllowanceFt(bearer,[bearer],'stride')+10);
+ assert.equal(spent.speedFt,bearer.speedFt);
+ const retry=initialCombatantSnapshot([{...spent,actionsRemaining:3}]);
+ const second=dispatchCombatAction(retry,{...request,id:'bracelet-retry'},retry.revision,g,random);
+ assert.ok(second.route.route!=='resolver'||second.route.result.status!=='completed');
+ assert.equal(wornDailyOptions({...spent,daily:refreshDailyResources(equipped.sheet,spent.daily)}).find(o=>o.sourceId===source.id)?.ready,true);
+ const invalid=initialCombatantSnapshot([bearer,enemy]);
+ const wrong=dispatchCombatAction(invalid,wornDailyRequest('bracelet-wrong',bearer.id,enemy.id,option.id),invalid.revision,g,random);
+ assert.ok(wrong.route.route!=='resolver'||wrong.route.result.status!=='completed');
+ assert.equal(wrong.snapshot.state[0].actionsRemaining,3);
+ assert.equal(wornDailyOptions({...bearer,carriedItems:ordinaryCombatItems(acquired.sheet)}).some(o=>o.sourceId===source.id),false);
+}
+console.log('Bracelet of Dashing: one paid native timed land-Speed grant, physical daily use and self-only target.');
