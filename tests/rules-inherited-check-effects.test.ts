@@ -418,6 +418,28 @@ const atWillOption=buildCastOptions(atWillActor)[0];
 const atWillPlan=planCastResources(atWillActor,{actorId:'caster',optionKey:atWillOption.key,rank:0});
 assert.ok(atWillPlan.ok);
 if(atWillPlan.ok)assert.deepEqual(atWillPlan.resources,{});
+// Staff of Air (level 3): normal spell list access, rank and charges.
+const staffActor={id:'staff-user',level:3,spellcasters:[
+ {...repertoire,tradition:'divine' as const,spellDC:21,spells:[]},
+ {...repertoire,tradition:'primal' as const,spellDC:17,spells:[]}
+],daily:{staff:{name:'Staff of Air',charges:2,maxCharges:2}}};
+const staffOptions=buildCastOptions(staffActor).filter(o=>o.kind==='staff');
+const staffGust=staffOptions.find(o=>o.spell.name==='Gust of Wind')!;
+const staffGale=staffOptions.find(o=>o.spell.name==='Gale Blast')!;
+assert.ok(staffGust && staffGale);
+assert.equal(staffGust.casterIndex,1);
+assert.equal(staffGale.casterIndex,1);
+const gustPlan=planCastResources(staffActor,{actorId:staffActor.id,optionKey:staffGust.key,rank:1});
+assert.ok(gustPlan.ok);
+if(gustPlan.ok)assert.equal(gustPlan.resources.daily?.staff?.charges,1);
+const galePlan=planCastResources(staffActor,{actorId:staffActor.id,optionKey:staffGale.key,rank:staffGale.spell.rank});
+assert.ok(galePlan.ok);
+if(galePlan.ok)assert.equal(galePlan.resources.daily,undefined);
+assert.ok(!buildCastOptions({...staffActor,spellcasters:[staffActor.spellcasters[0]]}).some(o=>o.kind==='staff'&&o.spell.name==='Gust of Wind'));
+assert.ok(!buildCastOptions({...staffActor,spellcasters:[]}).some(o=>o.kind==='staff'));
+assert.ok(!buildCastOptions({...staffActor,spellcasters:[{...staffActor.spellcasters[1],slotsMax:{}}]}).some(o=>o.kind==='staff'&&o.spell.name==='Gust of Wind'));
+assert.equal(planCastResources({...staffActor,daily:{staff:{name:'Staff of Air',charges:0,maxCharges:2}}},{actorId:staffActor.id,optionKey:staffGust.key,rank:1}).ok,false);
+console.log('Staff of Air: eligible tradition, caster selection, rank and charge expenditure.');
 console.log('Cast resource planning: authoritative options, rank, signature, prepared copies, focus, innate use, at-will and stale selection passed.');
 
 
