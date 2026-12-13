@@ -1,3 +1,4 @@
+import {ancestrySocialCheckDC} from './ancestrySocialPassives';
 import {familiarSkillSupport} from './rules/exploration/familiarSkillSupport';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import {effectiveExplorationSkillRank,explorationTemporaryLores} from './rules/integration/temporaryMutagenSkills';
@@ -65,7 +66,7 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
         :kit?toolkitCheckModifier(actor,skill,kit,[...support,...authored]):base+stackModifiers(modifiers).total;
       const tool=action==='force-open-pry'?ownedPryingTool(actor):undefined;
       const label=authoredSkillLabel(hotspot,skill)+(action==='force-open-pry'?(tool?(tool.bonus?' · Levered crowbar':' · Crowbar'):' · No crowbar'):'');
-      checks.push({actor,label,modifier,dc:hotspot.dc,...(hotspot.checkAction?{actionSkill:skill}:{})});
+      checks.push({actor,label,modifier,dc:ancestrySocialCheckDC(actor,skill,action,hotspot.dc),...(hotspot.checkAction?{actionSkill:skill}:{})});
     }
     if(validDc(hotspot.dc)&&(hotspot.checkAction==='recall-knowledge-ancient-history'||hotspot.checkAction==='decipher-writing')){
       const grant=hotspot.checkAction==='decipher-writing'?'orthographicMastery':'loremaster';
@@ -101,7 +102,7 @@ export function resolveExplorationAssurance(hotspot:ExplorationHotspot,party:Cha
    if(selectedPcId!=='auto'&&actor.id!==selectedPcId||actor.currentHp<=0||hasIncapacitatingCondition(actor)||hotspot.checkAction==='force-open-pry'&&!canPryOpen(actor))continue;
    if(validDc(hotspot.dc))for(const skill of authoredSkillChoices(hotspot,actor,kit)){
      const fixedTotal=assuranceResult(actor,skill,actor.level,effectiveExplorationSkillRank(actor,skill)??0);
-     if(fixedTotal!==undefined)checks.push({actor,label:authoredSkillLabel(hotspot,skill),modifier:0,dc:hotspot.dc,fixedTotal,...(hotspot.checkAction?{actionSkill:skill}:{})});
+     if(fixedTotal!==undefined)checks.push({actor,label:authoredSkillLabel(hotspot,skill),modifier:0,dc:ancestrySocialCheckDC(actor,skill,baseAuthoredSkillAction(hotspot.checkAction),hotspot.dc),fixedTotal,...(hotspot.checkAction?{actionSkill:skill}:{})});
    }
    const substitution=authoredLoreSubstitution(hotspot,actor);
    if(substitution&&validDc(hotspot.dc)){
