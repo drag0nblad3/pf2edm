@@ -65,13 +65,15 @@ export function persistentRecoveryDC(actor:Combatant|undefined,type:string){
 }
 /** Recovery belongs to the actual damage settlement, not its preview. Do not
  * remove an unrelated replacement applied while a damage window was pending. */
-export function settlePersistentRecovery(actor:Combatant,selected:readonly ConditionInstance[],roll:DieRoller){
+export function settlePersistentRecovery(actor:Combatant,selected:readonly ConditionInstance[],roll:DieRoller,automaticRecovery:ReadonlySet<string>=new Set()){
  const checks: {type:string;recovery:ReturnType<typeof rollPersistentRecovery>}[]=[];
  let conditions=actor.conditions;
  for(const c of selected){
   const type=persistentDamageType(c);
   const active=strongestPersistentConditions(conditions).find(k=>persistentDamageType(k)===type);
   if(!active||active.damageFormula!==c.damageFormula||active.persistentMultiplier!==c.persistentMultiplier||active.sourceId!==c.sourceId||active.applicationId!==c.applicationId)continue;
+  // A source-backed automatic recovery is not a rolled flat check.
+  if(automaticRecovery.has(type)){conditions=removePersistentDamageType(conditions,type);continue;}
   const recovery=rollPersistentRecovery(persistentRecoveryDC(actor,type),roll);
   checks.push({type,recovery});
   if(recovery.success)conditions=removePersistentDamageType(conditions,type);
