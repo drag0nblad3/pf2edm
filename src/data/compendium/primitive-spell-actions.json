@@ -103618,7 +103618,7 @@
       },
       "rangeText": "touch",
       "manualFollowups": [
-        "The initial attack and persistent bleed are automated. For one minute after a hit, manually heal the caster for the greater of 2 or cast rank each time the recipient takes bleed damage."
+        "Damage-triggered healing uses the caster-owned ten-round mark. Adjudicate healing manually only if mixed-type damage prevention leaves actual bleed damage ambiguous; elapsed-time and cross-encounter mark behavior remain unverified."
       ]
     },
     {
