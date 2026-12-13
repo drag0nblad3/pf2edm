@@ -452,3 +452,5 @@ import {isNativeDrinkConsumable} from '../src/lib/rules/integration/healingConsu
  const result=addInventoryItem(base,{name:unbound.n,equipmentSourceId:unbound.id});
  assert.ok(result.ok);assert.equal(result.sheet.consumables.length,base.consumables.length);
 }
+
+import './character-inventory-aeon-stone.cases';

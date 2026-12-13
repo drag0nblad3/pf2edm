@@ -103,6 +103,8 @@ export interface InventoryItemEntry {
   /** Exact container instance containing this stowed item. For a held linked
    * drink stack, one dose is in hand and the remainder is in this container. */
   containerId?:string;
+  /** Physical Wayfinder instance containing this aeon stone. */
+  aeonSocketId?:string;
   /** Explicit Bulk observation, rather than a legacy display fallback. */
   bulkVerified?:boolean;
   /** True when this entry represents CharacterSheet.shield. */
