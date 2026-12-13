@@ -3,7 +3,7 @@ import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {explorationTemporaryLores,mutagenLoreSubject,projectExplorationTemporarySkill} from '../integration/temporaryMutagenSkills';
 import {timedConsumableSkillModifiers} from '../integration/timedConsumableEffects';
 import {resolveWornItemModifier} from '../imports/wornItemModifiers';
-import {stackModifiers} from '../resolution/modifiers';
+import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
 import type {AttributeKey,CharacterSheet,ImportedFeat,SkillKey} from '../../../types/pf2e';
 import {ALL_SKILLS} from '../../pf2eRules';
 import {lookupCompendiumFeat} from '../../pf2eRulesCompendium';
@@ -34,7 +34,7 @@ function untrainedAttributeBonus(owner:Owner,rank:number|undefined,base:number,a
  if(!owner.feats?.some(f=>!f.sourceLink&&!f.publishedFeatSourceId&&!f.id?.startsWith('feats:')&&f.name.trim().toLowerCase()==='untrained improvisation'&&f.sourceBook===source.src&&f.actions==='passive'&&f.level>=3&&f.level<=owner.level))return projected;
  return Math.max(projected,owner.level>=7?owner.level:owner.level>=5?owner.level-1:owner.level-2);
 }
-export function explorationSkillModifier(actor:CharacterSheet,skill:SkillKey,action?:string):number{
+export function explorationSkillModifier(actor:CharacterSheet,skill:SkillKey,action?:string,context?:{itemTraits?:readonly string[];extra?:readonly NumericModifier[]}):number{
  const stat=actor.skills?.[skill];
  if(!stat)return 0;
  const projection=projectExplorationTemporarySkill(actor,skill),raw=projection?.base??stat.modifier;
@@ -44,8 +44,8 @@ export function explorationSkillModifier(actor:CharacterSheet,skill:SkillKey,act
  const base=raw+Math.max(ordinary,keen)+(skill==='medicine'?classFeatMedicineAttributeDelta({...actor,side:'pc'},raw,rank,actor.attributes):0);
  // Source-native sheets expose an unprojected item base for correct stacking.
  // Actual authored Track/Lie/etc. provide the scope, not the hotspot prose.
- const mods=timedConsumableSkillModifiers(actor.persistentConditions??[],skill,action);
- if(actor.passiveItemBase==='pathbuilder-skill-perception-v1')return resolveWornItemModifier(actor,skill,base,mods,{action:action==='track-settlement'?'track':action}).total;
+ const mods=[...timedConsumableSkillModifiers(actor.persistentConditions??[],skill,action),...(context?.extra??[])];
+ if(actor.passiveItemBase==='pathbuilder-skill-perception-v1')return resolveWornItemModifier(actor,skill,base,mods,{action:action==='track-settlement'?'track':action,itemTraits:context?.itemTraits}).total;
  if(!mods.length)return base;
  return base+stackModifiers(mods).total;
 }

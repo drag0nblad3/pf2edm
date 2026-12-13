@@ -10,6 +10,9 @@ import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {cannotAct,hasCondition,removeLiveConditionSource} from '../combat/conditionState';
 import {settleCombatConditionList} from './combatConditionGrants';
 import {isElapsedRecoveryLocked} from '../effects/elapsedRecoveryLock';
+import {resolveCombatSkillCheck} from '../../combatEngine';
+import {evaluateDegreeOfSuccess} from '../../pf2eRules';
+import {lodgedProjectileGrantValid,settleLodgedProjectileRemoval} from './lodgedProjectile';
 
 export const RECOVER_CONDITION_INTERACT='basic:recover-condition-interact';
 export const CONDITION_INTERACT_EFFECT='condition.recover-interact';
@@ -20,9 +23,22 @@ export const conditionInteractDefinition:ActionDefinition={
  effects:[manipulateSequenceEffect(RECOVER_CONDITION_INTERACT+':interact',['recover-penalty']),{id:RECOVER_CONDITION_INTERACT+':recover',type:CONDITION_INTERACT_EFFECT,data:{}}]
 };
 export function conditionInteractGrantValid(c:ConditionInstance):boolean{
- return c.interactRecovery==='self'&&['Blinded','Dazzled'].includes(c.name)&&
+ const unconditional=c.interactRecovery==='self'&&['Blinded','Dazzled'].includes(c.name);
+ const checked=c.interactRecovery==='self-athletics'&&c.name==='Clumsy'&&Number.isSafeInteger(c.value)&&c.value!>0&&
+ Number.isSafeInteger(c.spellDC)&&c.spellDC!>0;
+ return (unconditional||checked||lodgedProjectileGrantValid(c))&&
  typeof c.sourceId==='string'&&!!c.sourceId&&typeof c.applicationId==='string'&&!!c.applicationId&&
  !c.affliction&&!c.afflictionGrant&&!isElapsedRecoveryLocked(c);
+}
+/** The source's original DC is retained; removal is not an attack and does not use MAP. */
+function athleticsRemoval(actor:Combatant,condition:ConditionInstance,natural:number){
+ if(condition.interactRecovery!=='self-athletics'||!conditionInteractGrantValid(condition)||!Number.isInteger(natural)||natural<1||natural>20)throw Error('Invalid Athletics recovery check');
+ const dc=condition.spellDC!,total=natural+resolveCombatSkillCheck(actor,'athletics',[]).total;
+ return {natural,total,dc,degree:evaluateDegreeOfSuccess(natural,total,dc)};
+}
+export function conditionInteractLabel(c:ConditionInstance):string{
+ const action=c.name==='Lodged Projectile'?'Remove lodged bolt':c.interactRecovery==='self-athletics'?'Remove (Athletics)':'Wipe eyes';
+ return action+': '+c.name+(c.lodgedProjectile?' ('+c.lodgedProjectile.remainingInteracts+' left)':'');
 }
 export function conditionInteractChoices(actor:Combatant):ConditionInstance[]{
  return actor.conditions.filter(c=>conditionInteractGrantValid(c)&&actor.conditions.filter(k=>k.applicationId===c.applicationId).length===1);
@@ -53,14 +69,25 @@ export function createConditionInteractHandler(g:GroundGeometry|undefined):Effec
    const check=disruption?resolveFlatCheck(disruption.dc,dieRollerFromRandom(random)):undefined;
    const events=check?[{id:i.occurrenceId+':flat',type:'check.after' as const,transactionId:c.instance!.rootId,actorId:c.actorId,actionId:RECOVER_CONDITION_INTERACT,targetIds:[c.actorId],instance:c.instance,data:{kind:'flat',natural:check.natural,dc:check.dc,success:check.success}}]:[];
    if(check&&!check.success)return {status:'disrupted',changes:[],events,trace:[]};
-   return {status:'continue',changes:[{id:i.occurrenceId,type:CONDITION_INTERACT_EFFECT,entityId:c.actorId,source,data:{applicationId:p.condition.applicationId!,sourceId:p.condition.sourceId!,name:p.condition.name}}],events,trace:[]};
+   const recovery=p.condition.interactRecovery==='self-athletics'?athleticsRemoval(p.actor,p.condition,dieRollerFromRandom(random)(20)):undefined;
+   const outcomeEvents=recovery?[...events,{id:i.occurrenceId+':athletics',type:'check.degree' as const,transactionId:c.instance!.rootId,actorId:c.actorId,actionId:RECOVER_CONDITION_INTERACT,targetIds:[c.actorId],data:{...recovery}}]:events;
+   return {status:'continue',changes:[{id:i.occurrenceId,type:CONDITION_INTERACT_EFFECT,entityId:c.actorId,source,data:{applicationId:p.condition.applicationId!,sourceId:p.condition.sourceId!,name:p.condition.name,...(p.condition.lodgedProjectile?{remainingInteracts:p.condition.lodgedProjectile.remainingInteracts}:{}),...(recovery??{})}}],events:outcomeEvents,trace:[]};
   }
  };
 }
 export function applyConditionInteractChange(state:readonly Combatant[],change:StateChange,g:StrikeGeometry|undefined):Combatant[]{
  const {applicationId,sourceId,name}=change.data;
- if(change.type!==CONDITION_INTERACT_EFFECT||Object.keys(change.data).length!==3||JSON.stringify(change.source)!==JSON.stringify(source))throw Error('Invalid Interact recovery receipt');
+ if(change.type!==CONDITION_INTERACT_EFFECT||JSON.stringify(change.source)!==JSON.stringify(source))throw Error('Invalid Interact recovery receipt');
  const p=plan(state,change.entityId,applicationId,g);
  if(!p||p.condition.sourceId!==sourceId||p.condition.name!==name)throw Error('Stale or unbound Interact recovery');
- return state.map(a=>a.id===p.actor.id?settleCombatConditionList(a,removeLiveConditionSource(a.conditions,p.condition.name,p.condition.sourceId!,p.condition.applicationId)):a);
+ if(p.condition.interactRecovery==='self-athletics'){
+  const {natural,total,dc,degree}=change.data;
+  if(Object.keys(change.data).length!==7||typeof natural!=='number')throw Error('Invalid Athletics recovery receipt');
+  const expected=athleticsRemoval(p.actor,p.condition,natural);
+  if(total!==expected.total||dc!==expected.dc||degree!==expected.degree)throw Error('Athletics recovery outcome differs from live check');
+  if(degree!=='success'&&degree!=='criticalSuccess')return [...state];
+ }else if(p.condition.lodgedProjectile){
+  if(Object.keys(change.data).length!==4||change.data.remainingInteracts!==p.condition.lodgedProjectile.remainingInteracts)throw Error('Stale lodged projectile removal receipt');
+ }else if(Object.keys(change.data).length!==3)throw Error('Unexpected Interact check receipt');
+ return state.map(a=>a.id===p.actor.id?settleCombatConditionList(a,p.condition.name==='Lodged Projectile'?settleLodgedProjectileRemoval(a.conditions,p.condition):removeLiveConditionSource(a.conditions,p.condition.name,p.condition.sourceId!,p.condition.applicationId)):a);
 }

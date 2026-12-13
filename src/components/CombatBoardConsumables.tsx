@@ -1,5 +1,6 @@
 import type {Dispatch,SetStateAction} from 'react';
 import {Heart} from 'lucide-react';
+import {requiresPotencyCrystalTrigger} from '../lib/equipmentCompendium';
 import type {TacticalBoardViewContext} from './TacticalCombatBoard';
 import {energyProfile} from '../lib/rules/integration/energyMutagenProfiles';
 import {storedEnergyChoice} from '../lib/rules/integration/energyMutagenRules';
@@ -36,6 +37,7 @@ export function CombatBoardConsumables({context,mutagenSelections,setMutagenSele
                                 {activeCombatant.consumables
                                   .filter(usable)
                                   .map((item) => {
+                                    const pendingAffix=requiresPotencyCrystalTrigger(item);
                                     const healing=isNativeDrinkConsumable(item),objectItem=!!objectItemReview(item.equipmentSourceId),ready=healing?healingDoseReadiness(activeCombatant,item):objectItem?{held:!!heldObjectItem(activeCombatant,item.id),link:activeCombatant.carriedItems?.find(i=>i.consumableId===item.id)}:undefined;
                                     const link=ready?.link,selection=link?{kind:'item' as const,itemId:link.id}:undefined;
                                     const drawAllowed=!!selection&&canPay(activeCombatant,1)&&planEquipmentAction(storedCombatants,activeCombatant.id,'basic:draw',selection,boardStrikeGeometry()).route==='resolver';
@@ -54,7 +56,7 @@ export function CombatBoardConsumables({context,mutagenSelections,setMutagenSele
                                       key={item.id}
                                       type="button"
                                       {...longPressProps(() => buildConsumableInspect(item))}
-                                      disabled={!!energyProfile(item.equipmentSourceId)&&!healing||!!choiceRule&&(!healing||!prepareTemporaryMutagenGrant(item,recipient,choiceRule.phase==='activation'?selectedSkill||undefined:undefined))||activeActionsRemaining < 1||!!healing&&(!ready?.held||!availableRecipient)||objectItem&&!ready?.held}
+                                      disabled={pendingAffix||!!energyProfile(item.equipmentSourceId)&&!healing||!!choiceRule&&(!healing||!prepareTemporaryMutagenGrant(item,recipient,choiceRule.phase==='activation'?selectedSkill||undefined:undefined))||activeActionsRemaining < 1||!!healing&&(!ready?.held||!availableRecipient)||objectItem&&!ready?.held}
                                       onClick={() => handleUseConsumable(item.id,choiceRule?.phase==='activation'?selectedSkill:undefined)}
                                       className="w-full px-2.5 py-1.5 min-h-[38px] rounded-lg bg-[#62C38E]/15 border border-[#62C38E]/35 text-xs text-[#62C38E] flex items-center justify-between gap-2 disabled:opacity-40 cursor-pointer"
                                     >
@@ -64,6 +66,7 @@ export function CombatBoardConsumables({context,mutagenSelections,setMutagenSele
                                       </span>
                                       <span className="font-mono shrink-0">×{item.quantity - item.usedThisSession}</span>
                                     </button>
+                                    {pendingAffix&&<div className="text-[11px] text-amber-300">Requires affixed weapon and pre-attack activation (not implemented).</div>}
                                     {(healing||objectItem)&&<div className="flex items-center justify-between gap-2 text-[11px] text-[#9CA3AF]">
                                       <span>{ready?.held?(objectItem?'Ready · tap an adjacent square first':'Ready · '+recipient.name):link?(link.initialContainerId?'Packed':'Stowed')+' · draw one dose first':'No accessible carried dose'}{healing&&ready?.held&&!availableRecipient?' · invalid recipient':''}</span>
                                       {link&&!ready?.held&&selection&&<button type="button" disabled={!drawAllowed} className="border border-white/15 rounded px-2 py-1 min-h-[32px] disabled:opacity-40" onClick={()=>dispatchEquipment(activeCombatant,'basic:draw',selection)}>Draw 1◆</button>}
