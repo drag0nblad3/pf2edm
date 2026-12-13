@@ -14,6 +14,8 @@ import {tickConditionDurations as clockworkTick} from '../src/lib/rules/combat/c
 import {giantMorayRootId} from '../src/lib/rules/integration/packAnimals';
 import {monsterGrabRequest,monsterGrabIssue} from '../src/lib/rules/integration/monsterGrab';
 import {mistConstrictRequest,chooseMistConstrict,applyHeldTargetDamage} from '../src/lib/rules/integration/monsterConstrict';
+import {publishedConstrictProfile} from '../src/lib/rules/integration/publishedConstrict';
+import {footprintWidth} from '../src/lib/rules/combat/gridGeometry';
 import {kroothRoot,KROOTH_TAIL,painFrenzyActive,reviewedKroothTail} from '../src/lib/rules/integration/krooth';
 import {reactiveStrikeCandidates as kroothReactions} from '../src/lib/rules/integration/legacyReactiveStrike';
 import {canOfferReaction as kroothCanReact} from '../src/lib/playerRules';
@@ -210,3 +212,45 @@ for(const template of ['none','elite','weak'] as const){
 }
 console.log('Giant Moray Eel Pharyngeal Jaws: exact source, damage/templates, no MAP, AI, Escape bonus, renewal, release and replay passed.');
 
+
+/** Standard Constrict is a shared native action across pinned low-level
+ * creatures. The exact campaign Sargassum Heap gets its two dice, not the
+ * historical Mist Stalker damage. */
+for(const [root,die,dice,bonus,dc,type] of [
+ ['pathfinder-monster-core:Yadztw8CmYuWfA7k',8,1,0,17,'bludgeoning'],
+ ['pathfinder-monster-core:Rr1u6WvZEdPw1s6v',6,1,0,17,'bludgeoning'],
+ ['pathfinder-monster-core-2:Lb11NsmTJpd4YS1p',6,1,3,18,'bludgeoning'],
+ ['pathfinder-monster-core-2:XyEQrWOQU59qCwRo',8,1,3,20,'bludgeoning'],
+ ['pathfinder-monster-core:BWm17BRQYGMLqtNe',6,1,4,20,'bludgeoning'],
+ ['pathfinder-monster-core-2:Bz8Sexx3bGFhE1Lq',4,2,3,21,'bludgeoning'],
+ ['pathfinder-monster-core-2:36A1ktSN13zcg76g',8,2,2,24,'piercing'],
+ ['pathfinder-monster-core:bsrQp0pLgvjJr6mC',6,2,5,24,'bludgeoning'],
+ ['pathfinder-monster-core:2A7jnl9tpmeTBkQy',8,2,3,23,'bludgeoning'],
+ ['pathfinder-monster-core-2:JumkQRD1Cn4TF5XS',8,1,8,22,'bludgeoning'],
+ ['pathfinder-monster-core:dfshMY9yEEXOUoMo',12,1,6,25,'bludgeoning'],
+ ['pathfinder-monster-core:k5p4mRDT26DrDXPA',8,1,9,26,'bludgeoning'],
+ ['pathfinder-monster-core-2:Eqyg78faM4mqIoh5',8,2,6,24,'bludgeoning'],
+ ['pathfinder-monster-core:9qlccWxGFcQmgL3h',12,1,10,28,'bludgeoning'],
+] as const){
+ const enc={...mistFight,gridWidth:16,gridHeight:16,enemies:[instantiateCreature({compendiumId:root,id:'constrict-cohort',spawnX:1,spawnY:1})]};
+ const a={...initializeCombatants([],enc,[]).find(c=>c.side==='enemy')!,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:1,conditions:[]};
+ const profile=publishedConstrictProfile(a);
+ assert.ok(profile,root);
+ assert.deepEqual([profile.die,profile.dice,profile.bonus,profile.dc,profile.damageType],[die,dice,bonus,dc,type],root);
+ assert.equal(publishedConstrictProfile({...a,monsterSaveRoot:undefined}),undefined);
+ assert.equal(publishedConstrictProfile({...a,abilities:a.abilities!.filter(v=>v.name!=='Constrict')}),undefined);
+ const t:Combatant={...mistPrey,id:'constrict-cohort-target',size:'Small',x:a.x+footprintWidth(a),y:a.y,zFt:0,saves:{fortitude:dc-11,reflex:0,will:0},conditions:[{name:'Grabbed',sourceId:a.id,durationRounds:2,expiresOnId:a.id,expiresAt:'end'}],immunities:[],weaknesses:[],resistances:[]};
+ const g={...mistG,encounter:enc,strike:{...mistG.strike,encounter:enc,turnOwnerId:a.id}};
+ assert.equal(chooseMistConstrict(a,[a,t],g.strike),t.id,root);
+ assert.equal(chooseMistConstrict(a,[a,{...t,conditions:[]}],g.strike),undefined);
+ const snap=initialCombatantSnapshot([a,t]),req=mistConstrictRequest('cohort-constrict-'+root,a.id,t.id);
+ const tape=[...Array(dice).fill(0),(10-0.5)/20];
+ const result=dispatchCombatAction(snap,req,0,g,{next:()=>{const n=tape.shift();if(n===undefined)throw Error('Extra Constrict roll');return n;}});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',root+' '+JSON.stringify(result.route));
+ assert.equal(tape.length,0);
+ assert.equal(result.snapshot.state.find(c=>c.id===t.id)?.currentHp,t.currentHp-dice-bonus);
+ assert.equal(result.snapshot.state.find(c=>c.id===a.id)?.actionsRemaining,2);
+ assert.equal(result.snapshot.state.find(c=>c.id===a.id)?.attacksThisTurn,1);
+ assert.deepEqual(dispatchCombatAction(result.snapshot,req,0,g,{next:()=>{throw Error('Duplicate Constrict rolled');}}).snapshot,result.snapshot);
+}
+console.log('Published Constrict cohort: exact source, dice/DC, native hold damage, action cost and replay passed.');

@@ -1,6 +1,7 @@
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
 import {ownedSenseSource} from './publishedSenseSource';
+import {publishedConstrictProfile} from './publishedConstrict';
 import type {RegenerationDamageAuthority} from './combatDamage';
 import {directRegenerationDamageAuthority} from './nativeRegenerationAuthority';
 import type {Combatant} from '../../../types/pf2e';
@@ -30,8 +31,8 @@ const bloodSource={id:BLOOD_DRAIN,kind:'creature' as const,name:'Blood Drain'};
 const worrySource={id:WOLF_WORRY,kind:'creature' as const,name:'Worry'};
 const worryText='Published rule (manual unless separately automated): Requirements The dire wolf has a creature @UUID[Compendium.pf2e.conditionitems.Item.Grabbed] or @UUID[Compendium.pf2e.conditionitems.Item.Restrained] in its jaws Effect The dire wolf fiercely shakes the creature with its teeth, dealing @Damage[(1d10+2)[piercing]] damage with a @Check[fortitude|dc:20|basic] save.';
 const source={id:MIST_CONSTRICT,kind:'creature' as const,name:'Constrict'};
-const text='Published rule (manual unless separately automated): @Damage[(1d8+4)[bludgeoning]] damage, @Check[fortitude|dc:21|basic] [Reference: Constrict]';
-/** Pinned Mist Stalker action zvR7MSF9WZcsx83r and its Tentacle. */
+/** The historical mist-constrict action key remains stable for existing saves;
+ * the live policy for standard Constrict comes from the acquired source. */
 function profile(a:Combatant,kind=MIST_CONSTRICT):(HeldDamagePolicy&{delta:number;weaponId:string})|undefined{
  if(kind===BLOOD_DRAIN){
   const source=ownedSenseSource(a),w=a.weapons?.find(w=>w.id==='Ar58HUSjCtqUCBWd');
@@ -46,15 +47,11 @@ function profile(a:Combatant,kind=MIST_CONSTRICT):(HeldDamagePolicy&{delta:numbe
   if(!w||!reviewedGrabWeapon(a,w)||a.abilities?.filter(v=>v.name==='Worry').length!==1||!a.abilities.some(v=>v.name==='Worry'&&v.type==='manual'&&v.actions===1&&v.traits?.length===1&&v.traits[0]==='attack'&&v.description.replace(/\s+/g,' ')===worryText))return;
   return {delta:w.attackBonus-12,weaponId:w.id,...heldPolicies[WOLF_WORRY]};
  }
- const w=a.weapons?.find(w=>w.id==='XUM2GwLpvy7pxzQZ');
- if(!w||!reviewedGrabWeapon(a,w)||a.abilities?.filter(v=>v.name==='Constrict').length!==1||
- !a.abilities.some(v=>v.name==='Constrict'&&v.type==='manual'&&v.actions===1&&v.traits?.length===0&&v.description.replace(/\s+/g,' ')===text))return;
- if(kind!==MIST_CONSTRICT)return;
- return {delta:w.attackBonus-14,weaponId:w.id,...heldPolicies[MIST_CONSTRICT]};
+ if(kind===MIST_CONSTRICT)return publishedConstrictProfile(a);
 }
 function plan(state:readonly Combatant[],actorId:string,targetId:string,g:StrikeGeometry,kind=MIST_CONSTRICT){
  const hold=kind===MORAY_PHARYNGEAL_JAWS?planMorayHeldDamage(state,actorId,targetId,g):reviewedHeldTarget(state,actorId,targetId,g),p=hold&&profile(hold.a,kind);
- if(!hold||!p||(p.attack&&hold.a.finisherUsed)||combatActionRestrictions(hold.a,{id:kind,traits:p.attack?['attack']:[]}).length)return;
+ if(!hold||!p||(kind===MIST_CONSTRICT&&hold.w.id!==p.weaponId)||(p.attack&&hold.a.finisherUsed)||combatActionRestrictions(hold.a,{id:kind,traits:p.attack?['attack']:[]}).length)return;
  // Constrict is a non-attack basic save; do not route it through Strike/MAP.
  // Unsupported Champion damage-redirection windows remain manual.
  if(state.some(c=>c.side==='pc'&&c.hasChampionsReaction&&canOfferReaction(c)))return;

@@ -16,7 +16,7 @@ export const morayHoldModifiers:readonly HoldModifierGrant[]=[
 ];
 export interface HeldDamagePolicy {
  save:'fortitude'|null;
- die:6|8|10;
+ die:4|6|8|10|12;
  dice?:number;
  bonus:number;
  dc:number;
