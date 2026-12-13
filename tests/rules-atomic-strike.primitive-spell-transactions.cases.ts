@@ -275,3 +275,45 @@ for(const rank of [3,4])for(const holy of [false,true])for(const critical of [fa
 
 import './rules-atomic-strike.spell-delivery.cases';
 import './rules-atomic-strike.primitive-spell-legacy.cases';
+
+
+import {classifyImportedFeat as wingFeat} from '../src/lib/pf2eCompendium';
+import {gustingSpellRequest,planGustingFlight,GUSTING_PAYMENT} from '../src/lib/rules/integration/gustingSpell';
+{
+ const root=wingFeat('Winged Warrior Dedication','Archetype',2),feat=wingFeat('Gusting Spell','Archetype',4);
+ const spell=resolvePrimitiveSpell('Tempest Surge',1,'focus',4,true);
+ const caster={...spellHero,level:4,feats:[root,feat],heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],
+  spellcasters:[{...directCaster,tradition:'primal' as const,slotsMax:{},slotsUsed:{},spells:[]}]};
+ const foe={...saveEnemy,x:3,currentHp:100,maxHp:100};
+ const option=buildCastOptions(caster).find(o=>o.spell.name==='Tempest Surge')!;
+ const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2 as const};
+ const base=compiledEffectSpellRequest('gusting:tempest',selection,foe.id);
+ const request=gustingSpellRequest(base,{x:0,y:2});
+ const g={...spellGeometry,defensiveWindows:true,outcomeWindows:true};
+ const ground={encounter:g.encounter,tileMap:g.tileMap,strike:g};
+ const initial=initialCombatantSnapshot([caster,foe]);
+ assert.ok(planGustingFlight(initial.state,caster.id,{x:0,y:2},ground));
+ assert.equal(planGustingFlight(initial.state,caster.id,{x:0,y:3},ground),undefined);
+ const preview=previewCompiledEffectSpell(initial,request,g);
+ assert.ok(preview.allowed,JSON.stringify(preview.issues));
+ const done=executeCompiledEffectSpell(initial,request,0,g,{next:()=>.05});
+ assert.equal(done.status,'completed',JSON.stringify(done).slice(0,2500));
+ assert.equal(done.snapshot.state[0].actionsRemaining,0);
+ assert.equal(done.snapshot.state[0].focusPointsCurrent,0);
+ assert.equal(done.snapshot.state[0].y,2);
+ assert.equal(done.snapshot.state[0].alternateSpeeds?.fly,caster.alternateSpeeds?.fly);
+ assert.ok(done.snapshot.state[1].currentHp<100);
+ const changes=done.snapshot.receipts.at(-1)!.changes;
+ assert.equal(changes.filter(c=>c.type===GUSTING_PAYMENT).length,1);
+ assert.equal(changes.filter(c=>c.type==='spell.debit').length,1);
+ assert.ok(changes.findIndex(c=>c.type==='primitive.native-damage')<changes.findIndex(c=>c.type==='ground.move'));
+ for(const denied of [{...caster,actionsRemaining:2},{...caster,feats:[feat]},{...caster,level:3},{...caster,feats:[root,feat,feat]}]){
+  const s=initialCombatantSnapshot([denied,foe]);
+  assert.equal(previewCompiledEffectSpell(s,request,g).allowed,false);
+ }
+ assert.equal(previewCompiledEffectSpell(initial,gustingSpellRequest(base,{x:0,y:3}),g).allowed,false);
+ const ordinary=executeCompiledEffectSpell(initial,base,0,g,{next:()=>.05});
+ assert.equal(ordinary.status,'completed');
+ assert.equal(ordinary.snapshot.state[0].actionsRemaining,1);
+ assert.equal(ordinary.snapshot.state[0].y,0);
+}
