@@ -1,3 +1,5 @@
+import {WOLF_DRAG,TIGER_SLASH,ONE_INCH_PUNCH,ONE_INCH_PUNCH_THREE,monkStrikeRequest,monkStrikeAvailable,monkStrikeExtraDice,monkStrikeDamageWeapon} from '../src/lib/rules/integration/monkStrikeActions';
+import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
 import assert from 'node:assert/strict';
 import type {Combatant,CombatEncounterData,GridTile,WeaponAttack} from '../src/types/pf2e';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
@@ -48,6 +50,47 @@ export function runMonkFollowupCases(f:{base:Combatant;target:Combatant;weapon:W
  assert.equal(monkManeuverWeapon(wolf,jaw,enemy,[wolf,enemy],'trip'),jaw);
  assert.equal(monkManeuverWeapon(wolf,jaw,enemy,[wolf,enemy,ally],'grapple'),jaw);
  assert.ok(!jaw.traits.includes('Trip'));
+ // A two/three-action Strike is still exactly one attack for MAP.
+ const punch={...a,feats:[feat('One-Inch Punch',6)],weapons:[{...brawling,attackBonus:25,damageDice:1,damageDie:8 as const}]};
+ const fist=punch.weapons[0];
+ const durable={...enemy,currentHp:200,maxHp:200,ac:20};
+ assert.equal(monkStrikeAvailable(punch,fist,ONE_INCH_PUNCH),true);
+ assert.equal(monkStrikeAvailable({...punch,level:5},fist,ONE_INCH_PUNCH),false);
+ assert.equal(monkStrikeAvailable(punch,{...fist,traits:[]},ONE_INCH_PUNCH),false);
+ assert.equal(monkStrikeExtraDice(punch,ONE_INCH_PUNCH),1);
+ assert.equal(monkStrikeExtraDice(punch,ONE_INCH_PUNCH_THREE),2);
+ assert.equal(monkStrikeExtraDice({...punch,level:10},ONE_INCH_PUNCH_THREE),4);
+ assert.equal(monkStrikeExtraDice({...punch,level:18},ONE_INCH_PUNCH_THREE),6);
+ for(const [id,cost] of [[ONE_INCH_PUNCH,2],[ONE_INCH_PUNCH_THREE,3]] as const){
+  const req=monkStrikeRequest('punch:'+cost,punch.id,durable.id,fist.id,id);
+  const outcome=dispatchCombatAction(initialCombatantSnapshot([punch,durable]),req,0,g,{next:()=>0.5});
+  assert.ok(outcome.route.route==='resolver'&&outcome.route.result.status==='completed','native One-Inch Punch '+cost);
+  assert.equal(outcome.snapshot.state[0].actionsRemaining,3-cost);
+  assert.equal(outcome.snapshot.state[0].attacksThisTurn,punch.attacksThisTurn+1);
+  assert.ok(outcome.snapshot.state[1].currentHp<durable.currentHp);
+ }
+ const dragJaw:WeaponAttack={...fist,id:'wolf-jaw',requiresStance:'Wolf Stance',damageType:'piercing'};
+ const drag={...wolf,feats:[feat('Wolf Drag',6)],weapons:[dragJaw]};
+ assert.equal(monkStrikeAvailable(drag,dragJaw,WOLF_DRAG),true);
+ assert.equal(monkStrikeAvailable({...drag,stanceState:undefined},dragJaw,WOLF_DRAG),false);
+ const fatalJaw=monkStrikeDamageWeapon(drag,dragJaw,WOLF_DRAG);
+ assert.ok(fatalJaw.traits.includes('Fatal d12'));
+ assert.ok(!dragJaw.traits.includes('Fatal d12'));
+ const crit=planStrikeDamage(drag,durable,fatalJaw,[drag,durable],1,true,false,false,undefined,s=>s);
+ const ordinaryCrit=planStrikeDamage(drag,durable,dragJaw,[drag,durable],1,true,false,false,undefined,s=>s);
+ assert.ok(crit.baseDmg>ordinaryCrit.baseDmg);
+ const dragResult=dispatchCombatAction(initialCombatantSnapshot([drag,durable]),monkStrikeRequest('wolf-drag',drag.id,durable.id,dragJaw.id,WOLF_DRAG),0,g,{next:()=>0.5});
+ assert.ok(dragResult.route.route==='resolver'&&dragResult.route.result.status==='completed');
+ assert.equal(dragResult.snapshot.state[0].actionsRemaining,1);
+ assert.ok(dragResult.snapshot.state[1].conditions.some(k=>k.name==='Prone'));
+ assert.ok(!dragResult.snapshot.state[0].weapons[0].traits.includes('Fatal d12'));
+ const claw:WeaponAttack={...fist,requiresStance:'Tiger Stance',damageType:'slashing',critPersistentDamage:{formula:'1d4',type:'bleed'}};
+ const slash={...tiger,feats:[feat('Tiger Slash',6)],weapons:[claw]};
+ assert.equal(monkStrikeAvailable(slash,claw,TIGER_SLASH),true);
+ assert.equal(monkStrikeExtraDice(slash,TIGER_SLASH),2);
+ assert.equal(monkStrikeExtraDice({...slash,level:14},TIGER_SLASH),3);
+ assert.equal(monkStrikeDamageWeapon(slash,claw,TIGER_SLASH).critPersistentDamage?.formula,'1d4+2');
+ assert.equal(claw.critPersistentDamage?.formula,'1d4');
  const focus={...a,feats:[feat('Brawling Focus',2)]};
  assert.equal(brawlingFocusCritical(focus,brawling),true);
  assert.equal(criticalSpecializationActive(focus,brawling),true);
