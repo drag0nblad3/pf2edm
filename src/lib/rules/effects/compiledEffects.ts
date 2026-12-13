@@ -26,7 +26,9 @@ export interface CompiledEffectClockContext extends DurationClockContext {auraGr
 export interface CompiledEffectState {groups:CompiledEffectGroup[];modifiers:AppliedModifier[];conditions:AppliedCondition[];damageDefenses?:AppliedDefense[];recurringHealing?:AppliedRecurringHealing[]}
 export const emptyCompiledEffects=():CompiledEffectState=>({groups:[],modifiers:[],conditions:[]});
 const validId=(x:unknown):x is string=>typeof x==='string'&&x.trim().length>0;
-const concrete=new Set(['base-fly-speed','ac','perception','initiative','fortitude','reflex','will','attack','damage','land-speed','all-speeds','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
+export const BLUR_SOURCE='spells:3JG1t3T4mWn6vTke';
+export const TARGETING_CONCEALMENT_DC='targeting-concealment-dc';
+const concrete=new Set([TARGETING_CONCEALMENT_DC,'base-fly-speed','ac','perception','initiative','fortitude','reflex','will','attack','damage','land-speed','all-speeds','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
 const simpleConditions=new Set(['dazzled','blinded','deafened','fatigued','immobilized','fleeing']);
 const effectTraits=new Set(['emotion','fear','mental','poison','plant','wood','air','electricity','inhaled','light','visual','detection','revelation','scrying','illusion']);
 function boundPredicate(p:Predicate):boolean{
@@ -41,6 +43,10 @@ export function isCompiledSpeedPenaltyMember(m:CompiledMember):boolean{
 /** A base Speed is a floor, not an additive bonus. Only the movement owner reads this selector. */
 export function isCompiledBaseSpeedMember(m:CompiledMember):boolean{
  return m?.kind==='modifier'&&m.type==='untyped'&&Number.isSafeInteger(m.value)&&m.value>=5&&m.value<=120&&m.value%5===0&&Array.isArray(m.selectors)&&m.selectors.length===1&&m.selectors[0]==='base-fly-speed'&&m.requiresEffectTraits===false&&'all' in m.predicate&&m.predicate.all.length===0;
+}
+/** A concealment DC floor is a targeting fact, never an additive check bonus. */
+export function isCompiledTargetingConcealmentMember(m:CompiledMember):boolean{
+ return m?.kind==='modifier'&&m.id===BLUR_SOURCE+'/rule:targeting-concealment'&&m.type==='untyped'&&m.value===5&&Array.isArray(m.selectors)&&m.selectors.length===1&&m.selectors[0]===TARGETING_CONCEALMENT_DC&&!m.requiresEffectTraits&&'all' in m.predicate&&m.predicate.all.length===0;
 }
 export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefined{
  if(!d||!validId(d.source?.id)||!validId(d.source?.name)||!['spell','creature'].includes(d.source.kind)||!validId(d.source.origin)||
@@ -63,6 +69,7 @@ export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefi
    if(!Array.isArray(m.selectors)||!m.selectors.length||new Set(m.selectors).size!==m.selectors.length||!m.selectors.every((s:unknown)=>typeof s==='string'&&concrete.has(s))||
     !['status','circumstance','item','untyped'].includes(m.type)||!Number.isSafeInteger(m.value)||!m.value||
     !isPredicate(m.predicate)||!boundPredicate(m.predicate)||typeof m.requiresEffectTraits!=='boolean')return 'Invalid modifier member';
+   if(m.selectors.includes(TARGETING_CONCEALMENT_DC)&&(!isCompiledTargetingConcealmentMember(m)||d.source.id!==BLUR_SOURCE||d.source.kind!=='spell'||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>10||d.duration.seconds!==d.duration.rounds*6))return 'Invalid targeting concealment grant';
    if(m.selectors.includes('base-fly-speed')&&(!isCompiledBaseSpeedMember(m)||d.source.kind!=='spell'||d.duration.kind!=='next-turn-boundary'||d.duration.subject!=='origin'||d.duration.boundary!=='end'))return 'Invalid base Speed grant';
    if(m.requiresEffectTraits?!m.selectors.every((s:unknown)=>typeof s==='string'&&['fortitude','reflex','will'].includes(s)):!('all' in m.predicate&&m.predicate.all.length===0))return 'Unbound effect predicate';
   }else if(m.kind==='damage-defense'){
@@ -207,6 +214,12 @@ export function compiledEffectModifiers(state:CompiledEffectState,recipientId:st
   const context:RuleContext={actorId:recipientId,targetIds:[],actionId:'check:'+selector,source:m.source,traits:{},options,facts:{}};
   return {source:m.id,type:m.member.type,value:m.member.value,applicable:(!m.member.requiresEffectTraits||traits!==undefined)&&matchesPredicate(m.member.predicate,context)};
  });
+}
+/** Only a live, validated source-owned targeting concealment floor can affect visibility. */
+export function hasCompiledTargetingConcealment(state:CompiledEffectState|undefined,recipientId:string):boolean{
+ if(!state)return false;
+ const active=compiledEffectModifiers(state,recipientId,TARGETING_CONCEALMENT_DC).filter(m=>m.applicable!==false&&m.value===5);
+ return state.modifiers.some(m=>m.source.id===BLUR_SOURCE&&m.source.kind==='spell'&&isCompiledTargetingConcealmentMember(m.member)&&active.some(a=>a.source===m.id));
 }
 export function resolveCompiledEffectModifier(state:CompiledEffectState,recipientId:string,selector:string,existing:readonly NumericModifier[]=[],traits?:readonly string[],clock?:CompiledEffectClockContext){
  return stackModifiers([...existing,...compiledEffectModifiers(state,recipientId,selector,traits,clock)]);

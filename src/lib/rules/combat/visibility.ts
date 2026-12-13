@@ -1,3 +1,4 @@
+import {hasCompiledTargetingConcealment} from '../effects/compiledEffects';
 import {nocturnalScentRange} from './levelSixClassFeats';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {detectionFor} from './stealthDetection';
@@ -208,7 +209,7 @@ export function getTargetVisibilityState(
 
   // Evaluate independent concealment (lighting, conditions, observer senses)
   // first; restricted concealment never removes a valid stealth shelter.
-  if(!forStealthShelter&&timedConsumableTargetingConcealment(target.conditions)){
+  if(!forStealthShelter&&(timedConsumableTargetingConcealment(target.conditions)||hasCompiledTargetingConcealment(target.compiledEffects,target.id))){
     return {state:'concealed',flatCheckDC:concealedDC,reason:'Targeting-only concealment'};
   }
   return { state: 'observed', flatCheckDC: 0 };

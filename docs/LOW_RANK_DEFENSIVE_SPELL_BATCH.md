@@ -6,3 +6,9 @@ Pinned archive: 7d3884d3ef447afbb4434ec4d0802cceaa615ac7. Both roots are absent 
 - Strength of Mind (rank 3 divine/occult/primal, spells:aMvjaIuPIWN7pbc3): paid one-action touch cast; ten-minute +1 status saves against mental effects and +2 against fear. Non-mental movement-hindering save eligibility remains unbound; do not infer it from generic physical or magical traits.
 
 No new resolver or primitive. Both remain partial for census purposes. Existing basic modifier cast regression covers payment, scoped predicates, expiry, condition consumption and rank-4 scaling. Local execution unavailable; exact-head CI required.
+
+## Continuation: Blur and Athletic Rush
+
+- Blur (rank 2 occult/arcane, spells:3JG1t3T4mWn6vTke): native paid touch cast, one-minute targeting concealment. Source-owned concealment DC floor is validated and read by shared visibility after other sources; the stealth-shelter caller excludes it, preserving independent cover/lighting. Recast follows existing timed-buff replacement, and the group expires normally. Campaign-clock carryover and complete live targeting-route regression pending.
+- Athletic Rush (rank 1 cleric focus, spells:UGJzJRJDoonfWqqI): paid one-action self cast, +10 status to land Speed and +2 status to Athletics for one round. Casting without the optional embedded movement is supported. Its optional free Stride/Leap/Climb/Swim composite remains unavailable; no banked or extra action is granted. Keep partial.
+- Both sources checked against DNI. Extended native cast tests for slot/focus payment, scope, targeting flat check, independent concealment, checkpoint member validation and expiry. Corrected prior defensive tests to distinguish inapplicable numeric candidates from absent candidates and use typed stacking. Prior draft CI passed, but local runtime is unavailable and new exact-head checks remain required.
