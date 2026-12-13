@@ -56,7 +56,7 @@ const probeTarget=(actor:Combatant,x:number,offGuard:boolean):Combatant=>({
 function arena(encounter:CombatEncounterData){
  const a={...encounter,gridWidth:Math.max(encounter.gridWidth??0,8),gridHeight:Math.max(encounter.gridHeight??0,8),ambientLight:'bright'} as CombatEncounterData;
  const tileMap=new Map();
- return {encounter:a,tileMap,strike:{encounter:a,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:'',defensiveWindows:true,outcomeWindows:true}};
+ return {encounter:a,tileMap,strike:{encounter:a,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:'',defensiveWindows:true,outcomeWindows:true,nowSeconds:0}};
 }
 
 /** Damage dealt by one native Strike, or an issue string. */

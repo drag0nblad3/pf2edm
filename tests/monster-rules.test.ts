@@ -79,6 +79,31 @@ assert.equal(nativeFogfen.snapshot.state.find(c=>c.id===fogfenSecond.id)?.action
 const afterFogfen=settleTurnBoundary([fogfenFirst,fogfenSlowed],fogfenSecond.id,1,new Set([fogfenSecond.id]),{auraGeometry:darkAura});
 assert.ok(!afterFogfen.state.find(c=>c.id===fogfenSecond.id)?.conditions.some(c=>c.applicationId==='pathfinder-monster-core-2:V96EY8vLy7alnun9/item:uQFiXxjHXOCxLHe8'));
 console.log('Campaign Mandragora supernatural darkness: live turn recovery and expiration passed.');
+
+import {publishedBloodScentAcuity,publishedBloodScentRange} from '../src/lib/rules/integration/publishedSenseSource';
+import {packSeekCandidates} from '../src/lib/rules/integration/packAnimalSeek';
+import {getTargetVisibilityState} from '../src/lib/rules/combat/visibility';
+const bloodObserver={...fogfenFirst,x:1,y:1,zFt:0,conditions:[{name:'Blinded' as const}],actionsRemaining:3};
+const bloodTarget={...fogfenSecond,id:'blood-target',side:'pc' as const,x:2,y:1,zFt:0,traits:['humanoid'],className:'Sorcerer',conditions:[],skills:{stealth:0}};
+const bloodGeometry={encounter:{...S6_FOGFEN_AMBUSH_ENCOUNTER,ambientLight:'dark' as const},tileMap:buildTileMap([]),lightSources:[],darknessZones:[],round:1,turnOwnerId:bloodObserver.id,defensiveWindows:true,outcomeWindows:true};
+assert.equal(publishedBloodScentRange(bloodObserver),30);
+assert.equal(publishedBloodScentAcuity(bloodObserver,bloodTarget),'precise');
+const ordinaryBlood={...bloodTarget,className:'Fighter'};
+assert.equal(publishedBloodScentAcuity(bloodObserver,ordinaryBlood),'imprecise');
+assert.equal(publishedBloodScentAcuity(bloodObserver,{...ordinaryBlood,traits:['fey']}),'precise');
+assert.equal(publishedBloodScentAcuity(bloodObserver,{...bloodTarget,traits:['construct']}),undefined);
+assert.equal(publishedBloodScentRange({...bloodObserver,abilities:[]}),undefined);
+const bloodVisibility=(t:Combatant)=>getTargetVisibilityState(bloodObserver,t,bloodGeometry.encounter,bloodGeometry.tileMap,[],[]).state;
+assert.equal(bloodVisibility(bloodTarget),'observed');
+assert.equal(bloodVisibility(ordinaryBlood),'hidden');
+assert.equal(bloodVisibility({...bloodTarget,x:9}),'hidden');
+const bloodSeek=(t:Combatant)=>{const hidden={...t,conditions:[{name:'Undetected' as const,vsId:bloodObserver.id}]};return packSeekCandidates(bloodObserver,[bloodObserver,hidden],bloodGeometry);};
+assert.equal(bloodSeek(bloodTarget)[0]?.precise,true);
+assert.equal(bloodSeek(ordinaryBlood)[0]?.precise,false);
+assert.equal(bloodSeek({...bloodTarget,traits:['construct']}).length,0);
+console.log('Campaign Mandragora blood scent: target acuity, visibility and Seek passed.');
 import './monster-rules.enemy-strike-riders.cases';
+
+import './monster-rules.mandragora-shriek.cases';
 
 import './monster-rules.pyrophobia.cases';
