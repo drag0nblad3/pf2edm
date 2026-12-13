@@ -31,7 +31,7 @@ export function affixedWeaponDose(actor:Combatant,weaponId:string){
 export function affixedWeaponChoices(state:readonly Combatant[],trigger:RuleEvent,g:StrikeGeometry):ReactionChoice[]{
  const instance=trigger.instance,actor=state.find(c=>c.id===trigger.actorId),weaponId=trigger.data.weaponId;
  if(!g.defensiveWindows||trigger.type!=='check.before'||trigger.data.window!==AFFIXED_WEAPON_WINDOW||
-    !instance||instance.mode!=='ordinary'||instance.actionId!=='basic:strike'||instance.actorId!==actor?.id||
+    !actor||!instance||instance.mode!=='ordinary'||instance.actionId!=='basic:strike'||instance.actorId!==actor?.id||
     g.turnOwnerId!==actor.id||typeof weaponId!=='string'||trigger.id!==instance.id+':window:check.before:'+AFFIXED_WEAPON_WINDOW||
     !state.some(c=>c.id===trigger.targetIds[0]&&!c.defeated))return [];
  const dose=affixedWeaponDose(actor,weaponId);
