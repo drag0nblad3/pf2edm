@@ -1,3 +1,4 @@
+import {THUNDEROUS_STRIKE,routeThunderousStrike} from './magusThunderousStrike';
 import {FORCE_FANG,routeForceFang} from './magusForceFang';
 import {EXTRACT_ELEMENT} from './kineticistExtractElement';
 import {DRAGON_BREATH,DRAGON_EIDOLON} from './eidolonBreathChoice';
@@ -54,6 +55,8 @@ export function routeNativeDamageRequest(snapshot:RuleSnapshot<Combatant[]>,requ
    const featId=choices?.featId;
    if(typeof featId!=='string'||actionId!=='custom-feat:'+featId)throw Error('Invalid custom feat source');
    route=routeNativeAuthoredDamageFeat(snapshot,id,actorId,targetId,featId,g,random,decision);
+ }else if(actionId===THUNDEROUS_STRIKE){
+   route=routeThunderousStrike(snapshot,request,g,random,decision);
  }else if(actionId===FORCE_FANG){
    if(targetIds.length!==1||typeof choices?.optionKey!=='string'||typeof choices?.rank!=='number'||Object.keys(choices).length!==2)throw Error('Invalid Force Fang request');
    route=routeForceFang(snapshot,id,actorId,targetId,{actorId,optionKey:choices.optionKey,rank:choices.rank},g,random,decision);
