@@ -133,6 +133,12 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     feats.push(...shamanEnhancedFamiliar(cls.name,lvl,feats));
     for(const f of additionalFeatures.records)seen.add(generalSkillFeatIdentity(f.name));
   }
+  // Preserve the distinct mandatory parent and action-child source identities.
+  if(cls.name==='Kineticist'&&lvl>=3){
+    const extract=directClassFeatureRecords(cls.name,lvl,draft.taggedClassChoices).records.filter(f=>
+      f.publishedFeatSourceId==='class-features:jyCEC3eC4B6YaGoy'||f.publishedFeatSourceId==='actions:low5ORd87QeA9Oug');
+    if(extract.length===2){feats.push(...extract);seen.add(generalSkillFeatIdentity('Extract Element'));}
+  }
   const directShieldGrant = classGrantsShieldBlock(cls.name,lvl);
   const doctrineShieldGrant = reviewedDoctrineShieldGrant(draft.className,draft.subclassName,lvl);
   for (const name of cls.autoFeats) {

@@ -9,7 +9,7 @@ import {indexPacketResistanceIgnores} from './rules/resolution/damageResistance'
 import {druidFireResistance} from './rules/imports/inheritedResistance';
 import {ownedDamageDefenses} from './rules/imports/ownedDamageDefenses';
 import {oracleCurseDefenses} from './oracleClass';
-import {mitigateSourceDamage,type DamageComponent as RolledComponent,type DamageDefenses,type ValuedDefense} from './rules/resolution/damage';
+import {mitigateSourceDamage,replaceHomogeneousResistance,type DamageComponent as RolledComponent,type DamageDefenses,type ValuedDefense} from './rules/resolution/damage';
 import {damageSourceTraitTags,materialTokens,hasReviewedMonsterDamageDefense,resolveReviewedMonsterDamage,type DamageSourceContext} from './rules/imports/monsterDamageDefenses';
 import type { Combatant, DamageComponent, DamagePacket } from '../types/pf2e';
 import {druidPoisonResistance} from './playerRules';
@@ -105,7 +105,7 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
   const id='ancestry:hardened-chassis';labels.set(id,chassis.type+' (except adamantine)');
   resistances.push({id,value:chassis.value,require:[chassis.type],except:['material:adamantine']});
  }
- const defenses:DamageDefenses={immunities,weaknesses,resistances};
+ const defenses:DamageDefenses=replaceHomogeneousResistance({immunities,weaknesses,resistances},components,context?.replaceDamageResistance);
  const resistanceIgnores=context?.resistanceIgnores;
  const tags=damageSourceTraitTags(context);
  let result=mitigateSourceDamage({components,tags,resistanceIgnores},defenses,context?.physicalDefenseAlternative);
