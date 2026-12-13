@@ -1,3 +1,4 @@
+import {poisonToothDefinition} from './poisonTooth';
 import {mountDefinition} from './mountAction';
 import {entreatDefinitions} from './entreatSpirit';
 import {utilityDefinitions} from './minionCommand';
@@ -268,3 +269,5 @@ registry.registerAction(catfolkDanceDefinition);
 registry.registerAction(graspingReachDefinition);
 registry.registerAction(scamperDefinition);
 registry.registerAction(monsterScamperDefinition);
+
+registry.registerAction(poisonToothDefinition);
