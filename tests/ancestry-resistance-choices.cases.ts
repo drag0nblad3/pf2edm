@@ -1,3 +1,4 @@
+import {heritagePersistentRecoveryDC} from '../src/lib/ancestryHeritageRules';
 import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
 import assert from 'node:assert/strict';
 import type {Combatant,ImportedFeat} from '../src/types/pf2e';
@@ -163,4 +164,11 @@ for(const mode of ['stride','fly'] as const){
  assert.equal(movementAllowanceFt(blood,[blood],mode,speed),movementAllowanceFt({...blood,currentHp:21},[blood],mode,speed)+10);
 }
 
+
+const watery=owner('Samsaran','Other','Blood Like Water',5);
+assert.equal(heritagePersistentRecoveryDC(watery,'bleed'),10);
+assert.equal(heritagePersistentRecoveryDC(watery,'poison'),15);
+assert.equal(heritagePersistentRecoveryDC({...watery,level:4},'bleed'),15);
+assert.equal(heritagePersistentRecoveryDC({...watery,feats:[]},'bleed'),15);
+assert.equal(heritagePersistentRecoveryDC({...watery,playerAncestry:'Human'},'bleed'),15);
 }
