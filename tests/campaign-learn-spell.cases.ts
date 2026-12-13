@@ -91,3 +91,30 @@ const retryLearned=settleLearnSpell(week,retry);
 assert.ok(retryLearned.roster[0].spellcasters[0].spells.some(s=>s.publishedSpellSourceId===option.sourceId));
 assert.equal(retryLearned.roster[0].failedSpellLearningAtSeconds?.[option.sourceId],undefined);
 assert.equal(settleLearnSpell(retryLearned,retry),retryLearned);
+
+
+// Magical Shorthand discount uses Earn Income at the learner's level, not the
+// spell DC or normal critical-success half-price rule.
+import {planDowntimeProject} from '../src/lib/campaigns/downtimeProjects';
+const discountPlan=planDowntimeProject(clockedCampaign,expert.id,'Learn a Spell',2,JSON.stringify([option.sourceId,'shorthand']),()=>20,'2026-12-13')!;
+assert.ok(discountPlan);
+const discounted=discountPlan(clockedCampaign);
+assert.equal(discounted.treasuryGp,99);
+assert.equal(getDowntimeBudget(discounted,discounted.roster[0]).used,2);
+assert.ok(discounted.roster[0].spellcasters[0].spells.some(s=>s.publishedSpellSourceId===option.sourceId));
+assert.equal(discountPlan(discounted),discounted);
+const broke={...clockedCampaign,treasuryGp:0};
+const freePlan=prepareLearnSpell(broke,expert.id,option.sourceId,()=>20,'2026-12-13',10)!;
+assert.ok(freePlan);
+const free=settleLearnSpell(broke,freePlan);
+assert.equal(free.treasuryGp,0);
+assert.equal(getDowntimeBudget(free,free.roster[0]).used,4);
+assert.ok(free.roster[0].spellcasters[0].spells.some(s=>s.publishedSpellSourceId===option.sourceId));
+const poorPlan=prepareLearnSpell(broke,expert.id,option.sourceId,()=>1,'2026-12-13',10)!;
+const poor=settleLearnSpell(broke,poorPlan);
+assert.equal(getDowntimeBudget(poor,poor.roster[0]).used,1);
+assert.equal(poor.treasuryGp,0);
+assert.equal(poor.roster[0].spellcasters[0].spells.length,0);
+assert.equal(prepareLearnSpell(broke,expert.id,option.sourceId,()=>{throw Error('unaffordable');},'2026-12-13',1),undefined);
+assert.equal(prepareLearnSpell({...clockedCampaign,roster:[{...expert,feats:[]}]},expert.id,option.sourceId,()=>{throw Error('unowned');},'2026-12-13',2),undefined);
+assert.equal(prepareLearnSpell(clockedCampaign,expert.id,option.sourceId,()=>{throw Error('over budget');},'2026-12-13',15),undefined);
