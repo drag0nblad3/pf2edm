@@ -10,7 +10,7 @@ import {canEidolonDragonBreath} from '../lib/rules/integration/eidolonDragonBrea
 import {spiritCompanionBlessed,spiritCompanionRequest} from '../lib/rules/integration/spiritCompanion';
 import {ownedArchetypeGrant} from '../lib/rules/imports/archetypeGrants';
 import {TURRET_ACTION,turretEligible,turretActive} from '../lib/rules/integration/constructCompanion';
-import {packSeekRequest} from '../lib/rules/integration/packAnimalSeek';
+import {packSeekRequest,eidolonSenseObserver} from '../lib/rules/integration/packAnimalSeek';
 import {constructTremorsenseRange} from '../lib/rules/integration/impreciseGroundSense';
 import {explodeRequest} from '../lib/rules/integration/inventorExplode';
 import {constructFirstAidRequest} from '../lib/rules/integration/constructFirstAid';
@@ -166,7 +166,7 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                       onClick={()=>{if(dispatchBoardTransaction({...request,id:'board:turret:'+(++pilotSequence.current)},boardStrikeGeometry()))setMoveMode('none');}}
                       className="px-2 py-1 rounded border border-white/20 text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">{turretActive(comp)?'Retract turret':'Deploy turret'} (1◆)</button>;
                   })}
-                  {linkedCompanions.filter(comp=>!comp.mergedFamiliar&&(comp.commandedThisTurn||independentActionActive(comp))&&(comp.companionKind==='familiar'||constructTremorsenseRange(comp,combatants)!==undefined)).map(comp=>{
+                  {linkedCompanions.filter(comp=>!comp.mergedFamiliar&&(eidolonSenseObserver(comp,combatants)||(comp.commandedThisTurn||independentActionActive(comp))&&(comp.companionKind==='familiar'||constructTremorsenseRange(comp,combatants)!==undefined))).map(comp=>{
                     const geometry=boardStrikeGeometry();
                     const preview=geometry.strike&&previewBasicAction(combatantSnapshot,packSeekRequest('preview:construct-seek:'+comp.id,comp.id),geometry);
                     return <button key={'seek-'+comp.id} type="button" disabled={!preview||preview.route!=='resolver'||!preview.result.allowed}
