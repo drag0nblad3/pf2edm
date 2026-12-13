@@ -4,9 +4,10 @@ import React, { useMemo, useState } from 'react';
 import { Shield } from 'lucide-react';
 import type { CharacterSheet, InventoryItemCategory, ItemCarryState } from '../types/pf2e';
 import { COIN_VALUES, purchaseInventoryItem, readRecordedWallet, walletCopper } from '../lib/characterWallet';
-import { recordedCompendiumBulk } from '../lib/inventorySynthesis';
+import { recordedCompendiumBulk, ensureCharacterInventory, inferCategoryFromRecord } from '../lib/inventorySynthesis';
+import { inventoryStorageOptions } from '../lib/inventoryContainers';
 import { addInventoryItem, setInventoryWornSource } from '../lib/inventoryState';
-import { searchEquipment } from '../lib/equipmentCompendium';
+import { searchEquipment, lookupEquipment, lookupEquipmentByName } from '../lib/equipmentCompendium';
 import { formatMod } from '../lib/pf2eRules';
 import { eligibleEidolonWeapon, ownedEidolonHandwraps } from '../lib/rules/imports/eidolonWeaponLink';
 import {
@@ -40,6 +41,7 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
   const wallet=readRecordedWallet(selected.sheetDetails?.currency);
   const [newQty, setNewQty] = useState(1);
   const [newCarryState, setNewCarryState] = useState<ItemCarryState>('stowed');
+  const [destination, setDestination] = useState('');
   const [newHands, setNewHands] = useState<1 | 2>(1);
   const [newCategory, setNewCategory] = useState<InventoryItemCategory | 'auto'>('auto');
   const [newWornSlot, setNewWornSlot] = useState('');
@@ -50,6 +52,10 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
     const q = newName.trim();
     return q.length < 2 ? [] : searchEquipment({ query: q }).slice(0, 6);
   }, [newName]);
+
+  const storageOptions=useMemo(()=>inventoryStorageOptions(ensureCharacterInventory(selected)),[selected]);
+  const effectiveCategory=newCategory==='auto'?inferCategoryFromRecord(newName,sourceId?lookupEquipment(sourceId):lookupEquipmentByName(newName)):newCategory;
+  const canPack=newCarryState==='stowed'&&effectiveCategory!=='container'&&storageOptions.length>0;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,6 +70,7 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
       quantity: newQty,
       category: newCategory === 'auto' ? undefined : newCategory,
       carryState: newCarryState,
+      containerId: canPack&&destination ? destination : undefined,
       hands: newCarryState === 'held' ? newHands : undefined,
       wornSlot: newWornSlot.trim() || undefined,
       bulk: parsedBulk,
@@ -127,7 +134,7 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
             onChange={(e) => setNewCarryState(e.target.value as ItemCarryState)}
             className="w-full px-2.5 py-1.5 rounded bg-[#1A1F2B] border border-white/15 text-[#F3F4F6]"
           >
-            <option value="stowed">Stowed (Pack)</option>
+            <option value="stowed">Stowed</option>
             <option value="worn">Worn</option>
             <option value="held">Held in Hand</option>
           </select>
@@ -153,6 +160,12 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
         </div>
       </div>
 
+      {canPack&&<label className="block text-[#B4BAC6]">Store in
+        <select value={destination} onChange={e=>setDestination(e.target.value)} className="block w-full px-2.5 py-1.5 rounded bg-[#1A1F2B] border border-white/15 text-[#F3F4F6]">
+          <option value="">Unpacked (carried)</option>
+          {storageOptions.map(option=><option key={option.id} value={option.id}>{option.label}</option>)}
+        </select>
+      </label>}
       {energy&&<label className="block text-[#E5B85C]">Energy fixed at creation<select required value={mutagenEnergy} onChange={e=>setMutagenEnergy(e.target.value)} className="block w-full bg-[#1A1F2B] p-2 rounded"><option value="">Select energy</option>{ENERGY_TYPES.map(t=><option key={t} value={t}>{t}</option>)}</select></label>}
       {creationChoices&&<div className="rounded border border-[#D4A24C]/40 p-2 space-y-1">
         <label className="block text-[#E5B85C]">Skill selected at creation (fixed for these doses)</label>
