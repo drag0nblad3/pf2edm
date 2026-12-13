@@ -54,7 +54,7 @@ export function ordinaryCombatItems(pc:CharacterSheet):CombatCarriedItem[]{
   return containers.length===1&&parent.carryState!=='dropped'&&!parent.containerId&&!!containerRule(parent)&&!containerCapacityIssue(inventory.map(x=>x.id===i.id?{...x,carryState:'stowed' as const}:x),parent.id);
  };
  const drawable=(i:InventoryItemEntry)=>ordinaryItemDrawable(i)||drinkDoseDrawable(pc,i)&&packedDrinkAccessible(i);
- const physical:CombatCarriedItem[]=inventory.filter(i=>!i.linkedWeaponId&&!i.linkedShield&&i.quantity>0&&(i.carryState==='held'||i.carryState==='stowed'&&drawable(i))).map(i=>({id:i.id,name:i.name,hands:i.hands===2?2:1,drawAllowed:drawable(i),...(i.containerId?{initialContainerId:i.containerId}:{}),...(i.linkedConsumableId?{consumableId:i.linkedConsumableId}:{}),...(i.containerId&&drinkDoseDrawable(pc,i)&&packedDrinkAccessible(i)&&(i.quantity>1||i.carryState==='held')?{packedDoseStack:true as const}:{})}));
+ const physical:CombatCarriedItem[]=inventory.filter(i=>!i.affixedToWeaponId&&!i.linkedWeaponId&&!i.linkedShield&&i.quantity>0&&(i.carryState==='held'||i.carryState==='stowed'&&drawable(i))).map(i=>({id:i.id,name:i.name,hands:i.hands===2?2:1,drawAllowed:drawable(i),...(i.containerId?{initialContainerId:i.containerId}:{}),...(i.linkedConsumableId?{consumableId:i.linkedConsumableId}:{}),...(i.containerId&&drinkDoseDrawable(pc,i)&&packedDrinkAccessible(i)&&(i.quantity>1||i.carryState==='held')?{packedDoseStack:true as const}:{})}));
  for(const link of physical){const item=inventory.find(i=>i.id===link.id),staff=item&&ordinaryStaffSource(item);if(staff)link.staffSourceId=staff.id;}
  // Worn kits remain worn; held/stowed kits use the ordinary equipment link.
  for(const item of inventory){

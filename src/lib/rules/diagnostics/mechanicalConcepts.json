@@ -2284,5 +2284,19 @@
       "src/lib/rules/integration/strikeDamageCompletion.ts: direct ordinary successful Strike dispatches contact settlement",
       "src/lib/rules/integration/strikeChanges.ts: replay contact damage using shared mitigation and receipt dice"
     ]
+  },
+  {
+    "id": "equipment.talisman-affix",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/talismanAffix.ts",
+      "symbol": "recordCompletedTalismanAffix"
+    },
+    "testCandidate": "tests/character-inventory-talisman.cases.ts",
+    "integrationEvidence": [
+      "src/components/RosterInventoryPanel.tsx: records player-confirmed completed exploration Affix/removal; elapsed time remains manual",
+      "src/lib/inventoryState.ts: protects attached stock from independent carry and packing changes",
+      "src/lib/inventorySynthesis.ts: preserves physical single-dose attachment across saved sheet reconstruction"
+    ]
   }
 ]
