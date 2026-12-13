@@ -142,7 +142,7 @@
       "sourceFingerprint": "d16d470be6177a25351781150d92ef536d8f1fc6bfef31918ac2f415b8086c85",
       "name": "Barbed Spear",
       "rank": 1,
-      "blockedBy": "The initial piercing attack is automated. On a hit, manually track the lodged spear: apply or increase Clumsy by 1 for up to 1 minute, and remove the spear with an Interact action and successful Athletics check against the caster's spell DC. Existing Clumsy must not be overwritten or removed indiscriminately. Exact-head generator and native cast verification pending; partial implementation only.",
+      "blockedBy": "Native damage, one-minute additive Clumsy and checked Athletics Interact removal bound; exact-head cast/removal/expiry, save restore and elapsed exploration/cross-encounter persistence verification pending.",
       "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     },
