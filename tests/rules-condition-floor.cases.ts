@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import type {Combatant,ConditionInstance,SpellSaveOutcomes} from '../src/types/pf2e';
+import type {ConditionInstance,SpellSaveOutcomes} from '../src/types/pf2e';
 import {removeCondition,removeLiveConditionSource,reduceLiveCondition,recoverLiveTurnActions} from '../src/lib/rules/combat/conditionState';
 import {resolveExplicitSaveOutcome,validateExplicitSaveOutcomes} from '../src/lib/rules/integration/spellSaveOutcomes';
 import {preserveConditionFloors} from '../src/lib/rules/integration/conditionDependencies';
@@ -7,13 +7,13 @@ const parent:ConditionInstance={name:'Sickened',value:2,sourceId:'monster',appli
 const floor:ConditionInstance={name:'Slowed',value:1,sourceId:'monster',applicationId:'shriek',expiresWhileCondition:'Sickened',conditionFloor:true};
 const other:ConditionInstance={name:'Slowed',value:2,sourceId:'other'};
 const grants=[parent,floor,other];
-assert.equal(recoverLiveTurnActions(grants).pool.regular,1);
+assert.equal(recoverLiveTurnActions(grants).regular,1);
 const reduced=reduceLiveCondition(grants,'Slowed',2);
 assert.deepEqual(reduced,[parent,floor]);
 assert.deepEqual(removeCondition(grants,'Slowed'),[parent,floor]);
 assert.deepEqual(removeLiveConditionSource([parent,floor],'Slowed','monster','shriek'),[parent,floor]);
 assert.deepEqual(preserveConditionFloors(grants,[parent,other]),[parent,other,floor]);
-assert.equal(recoverLiveTurnActions(reduced).pool.regular,2);
+assert.equal(recoverLiveTurnActions(reduced).regular,2);
 assert.deepEqual(reduceLiveCondition(reduced,'Sickened',1),[{...parent,value:1},floor]);
 assert.deepEqual(removeCondition(reduced,'Sickened'),[]);
 assert.deepEqual(preserveConditionFloors(grants,[other]),[other]);
