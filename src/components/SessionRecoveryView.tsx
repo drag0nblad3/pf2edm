@@ -2,7 +2,7 @@ import {SessionRecoveryClock} from './SessionRecoveryClock';
 import {SessionRecoveredLoot} from './SessionRecoveredLoot';
 import {useState} from 'react';
 import {nightlyArmorOption} from '../lib/inventoryArmor';
-import {restorativeFamiliarDice} from '../lib/dailyResources';
+import {restorativeFamiliarDice,familiarMedicDice} from '../lib/dailyResources';
 import {projectCompanionVitality,companionVitalityEntry,constructVitalityValid} from '../lib/campaigns/companionVitality';
 import {CommanderDrillPanel} from './CommanderDrillPanel';
 import {animistApparitions,validApparitions} from '../lib/animistApparitions';
@@ -112,7 +112,9 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
             {party.map((pc) => {
               const hp = partyHp[pc.id] ?? pc.maxHp;
               const master=eligible.find(p=>p.id===pc.id);
-              const restorativeDice=master?restorativeFamiliarDice(projectCompanionVitality(master,partyCompanionHp[pc.id]),partyDaily[pc.id]):0;
+              const live=master&&projectCompanionVitality(master,partyCompanionHp[pc.id]);
+              const restorativeDice=live?restorativeFamiliarDice(live,partyDaily[pc.id]):0;
+              const medicDice=live?familiarMedicDice(live,partyDaily[pc.id]):0;
               if(partyConditions[pc.id]?.some(c=>c.name==='Dead'))return <div key={pc.id} className="text-xs text-red-400">{pc.name} — Dead</div>;
               const {bestMedic,assuranceMedic,natureMedic,natureAssuranceMedic,surgeryMedic,continualMedic,wardMedic,bestCrafter,quickCrafter,assuranceCrafter}=recoveryCandidates(medics,crafters,hp,healingKit,repairKit);
               const wardOthers = wardMedic ? party.filter(p=>!(partyConditions[p.id]??[]).some(c=>c.name==='Dead')&&p.id!==pc.id&&treatWoundsCooldown(restClock,p.id)===0&&
@@ -159,6 +161,10 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
                       {entry.destroyed&&<div>Requires one day of downtime to reconstruct.</div>}
                     </div>;
                   })}
+                  {medicDice>0&&<button type="button" onClick={()=>handleRestorativeFamiliar(pc.id,true)}
+                    className="w-full py-2 rounded bg-[#62C38E]/15 text-[#62C38E] font-medium">
+                    Familiar Medic · Heal ({medicDice}d8 HP, once daily)
+                  </button>}
                   {restorativeDice>0&&<button type="button" onClick={()=>handleRestorativeFamiliar(pc.id)}
                     className="w-full py-2 rounded bg-[#62C38E]/15 text-[#62C38E] font-medium">
                     Call familiar into your space · Restorative Familiar ({restorativeDice}d8 HP, once daily)

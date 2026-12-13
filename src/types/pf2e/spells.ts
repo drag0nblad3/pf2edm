@@ -272,6 +272,7 @@ export interface DailyResources {
   /** Rest-clock day on which the familiar last used Familiar Focus. */
   familiarFocusDay?: number;
   familiarFocusSpent?: boolean;
+  familiarMedicUsed?: boolean;
   restorativeFamiliarUsed?: boolean;
   recallFamiliarUsed?: boolean;
   extraVialUsed?: boolean;

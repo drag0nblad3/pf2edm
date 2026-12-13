@@ -1,3 +1,4 @@
+import {accompanist,threatDisplay} from '../lib/rules/integration/familiarSupport';
 import {classFeatCrushingGrabDamage,type GrappleDamageChoice} from '../lib/rules/combat/classFeatPassives';
 import {heritageAthleticsDegree} from '../lib/ancestryHeritageRules';
 import {ancestryEscapeDegree} from '../lib/ancestryCombatPassives';
@@ -354,7 +355,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     const intimidation=kind==='demoralize'?skillActionContributions(activeCombatant,intimidationContext):undefined;
     // Demoralize without a shared language: -4 circumstance penalty (RAW).
     const noSharedLanguage =
-      !intimidation?.ignoreLanguagePenalty&&!demoralizeHasIntimidatingGlare(activeCombatant)&&kind === 'demoralize' && Array.isArray(target.languages) && target.languages.length > 0 &&
+      !intimidation?.ignoreLanguagePenalty&&!demoralizeHasIntimidatingGlare(activeCombatant)&&kind === 'demoralize' && !threatDisplay(combatants,activeCombatant,target)&&Array.isArray(target.languages) && target.languages.length > 0 &&
       !target.languages.some((l) => (activeCombatant.languages ?? ['Common']).map((x) => x.toLowerCase()).includes(l.toLowerCase()));
     // A creature already Disarmed (weakened grip) is easier to Disarm again: +2 circumstance.
     const disarmBonus = kind === 'disarm' && getConditionValue(target, 'Disarmed') === 1 ? 2 : 0;
@@ -394,6 +395,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     const fixed=assuranceSkill?resolveSkillAssurance(activeCombatant,maneuverSkill,skillMap.dc):undefined;
     const effectiveMod = fixed?0:resolveTargetedCombatSkillCheck(activeCombatant,maneuverSkill,target,kind,[
       ...(weaponItem?[weaponItem]:[]),
+      ...accompanist(combatants,activeCombatant,maneuverSkill),
       ...(intimidation?.modifiers??[]),
       {source:'multiple-attack-penalty',type:'untyped',value:mapPenalty},
       {source:'language',type:'circumstance',value:noSharedLanguage?-4:0},

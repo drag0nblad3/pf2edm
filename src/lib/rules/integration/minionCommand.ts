@@ -8,6 +8,7 @@ import {cannotAct,hasCondition} from '../combat/conditionState';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {equalJson,isJson} from '../core/predicates';
 
+export const MEDIC='familiar-abilities:ReIgBsaM95BTvHpN';
 export const RESTORATIVE_FAMILIAR='familiar-abilities:Q42nrq9LwDdbeZM5';
 export const restorativeDefinition:ActionDefinition={
  id:RESTORATIVE_FAMILIAR,source:{id:RESTORATIVE_FAMILIAR,kind:'creature',name:'Restorative Familiar'},
@@ -105,7 +106,7 @@ function commandIssue(state:readonly Combatant[],actorId:string,targetId:string,
  if(!owner||!target||owner.side!=='pc'||target.side!=='pc'||owner.masterCombatantId||owner.id!==turnOwnerId||owner.defeated||target.defeated||cannotAct(owner)||cannotAct(target))return 'Requires a conscious owner on their turn and an available companion';
  if(target.masterCombatantId!==owner.id||!target.companionKind||target.companionKind==='eidolon'||target.isSummoned||target.commandedThisTurn||target.matureFreeActionUsed||target.actionsRemaining!==0)return 'Requires an uncommanded owned non-summoned minion';
  if(actionId===INDEPENDENT_FAMILIAR){
-  if(target.mergedFamiliar||target.companionKind!=='familiar'||!target.independentFamiliar||target.isMount||target.mountedRiderId||
+  if(target.mergedFamiliar&&!target.medicRank&&!target.labAssistant||target.companionKind!=='familiar'||!target.independentFamiliar||target.isMount||target.mountedRiderId||
     target.currentHp<=0||target.quickenedAction||target.tandemBonusAction)return 'Requires an available Independent familiar';
   return;
  }
@@ -162,6 +163,24 @@ import type {StrikeGeometry} from './atomicStrike';
 import {manipulateSequenceEffect} from './manipulateSequenceDefinitions';
 
 export const RECALL_FAMILIAR='familiar-abilities:REJfFezELjc5Gzsy';
+export const medicDefinition:ActionDefinition={
+ id:MEDIC,source:{id:MEDIC,kind:'creature',name:'Medic'},
+ automation:'automated',traits:{action:['manipulate','healing','vitality'].map(id=>({id}))},
+ costs:[{id:MEDIC+':cost',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
+ effects:[manipulateSequenceEffect(MEDIC+':cast',['cast-heal']),
+  {id:MEDIC+':heal',type:'primitive.native-healing',scope:'target',data:{recipient:'recipient',formula:'1d8',magical:true,healingPolarity:'vitality'}}]
+};
+export function medicRequest(id:string,actorId:string,masterId:string):ActionRequest{
+ return {id,actorId,actionId:MEDIC,targetIds:[masterId]};
+}
+export function medicEligible(state:readonly Combatant[],actorId:string,masterId:string){
+ const f=state.find(c=>c.id===actorId),owner=state.find(c=>c.id===masterId);
+ return !!(f?.medicRank&&owner&&f.side==='pc'&&owner.side==='pc'&&f.companionKind==='familiar'&&f.masterCombatantId===owner.id&&
+   !f.defeated&&f.currentHp>0&&!cannotAct(f)&&(f.commandedThisTurn||independentActionActive(f))&&
+   !combatActionRestrictions(f,{id:MEDIC,traits:['manipulate','healing','vitality']}).length&&
+   !owner.defeated&&!owner.daily?.familiarMedicUsed&&owner.currentHp<owner.maxHp&&
+   (f.mergedFamiliar||withinCreatureReach(f,owner,5)));
+}
 export const LUMINOUS='familiar-abilities:ou91pzf9TlOnIjYn';
 export const EXTRA_VIAL='familiar-abilities:ZtKb89o1PPhwJ3Lx';
 export const FAMILIAR_UTILITY='familiar.utility';
