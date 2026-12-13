@@ -44,6 +44,7 @@ import { recordMountainRetaliation } from '../imports/strikeFeatModifiers';
 import { absorbTemporaryHP, resolveShieldBlock } from '../resolution/damage';
 import { type DieRoller } from '../resolution/checks';
 
+import {settleDamageTriggeredHealing} from './damageTriggeredHealing';
 import type {CombatDamageInput} from './combatDamageInput';
 export type {CombatDamageInput} from './combatDamageInput';
 /** Supplied by the trusted action owner, never by a user damage request. */
@@ -355,5 +356,6 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
    updatedList=transfer.state;
    if(transfer.initiativeShift)initiativeShift=transfer.initiativeShift;
  }
+ updatedList=settleDamageTriggeredHealing(updatedList,targetId,settledDamageTypes);
  return {state:releaseDefeatedMonsterHolds(expireRestoreMind(updatedList.map(c=>reconcileFullHealthTemporaryHp(reconcileCombatTemporaryHp(reconcileTrance(c,reconcilePsychicUnconscious(c))))))),damage:dmg,hpDamage:remDmg,target,mitigation:result,settledDamageTypes,initiativeShift,boneArmor,persistentRecovery,...(regenerationSuppressions?{regenerationSuppressions}:{})};
 }
