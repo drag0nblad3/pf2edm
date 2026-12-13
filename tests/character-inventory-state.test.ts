@@ -477,5 +477,10 @@ import './character-inventory-aeon-stone.cases';
  const wornAtPurchase=addInventoryItem(wounded,{name:'Belt of Good Health',equipmentSourceId:id,carryState:'worn'});assert.ok(wornAtPurchase.ok);
  assert.equal(wornAtPurchase.sheet.maxHp,base.maxHp+4);
  assert.equal(clearDailyInvestments(worn.sheet).maxHp,worn.sheet.maxHp);
+ const rebuilt=preserveCampaignCharacterState(worn.sheet,base);
+ assert.equal(rebuilt.maxHp,base.maxHp+4);assert.equal(rebuilt.currentHp,wounded.currentHp+4);
+ assert.equal(rebuilt.wornEquipmentHpBonus,4);
  assert.equal(setInventoryItemCarryState({...worn.sheet,currentHp:3},belt.id,'stowed').ok,false);
 }
+
+import {preserveCampaignCharacterState} from '../src/lib/characterSync';
