@@ -65,3 +65,23 @@ import {reconcileConditionDependencies} from '../src/lib/rules/integration/condi
   assert.equal(immune.conditions.some(c=>c.name==='Persistent Damage'),false);
  }
 }
+
+import {impalementGrounded,nativePrimitiveImpalement} from '../src/lib/rules/integration/nativePrimitiveImpalement';
+import type {ActionDefinition} from '../src/lib/rules/core/contracts';
+import type {StrikeGeometry} from '../src/lib/rules/integration/atomicStrike';
+{
+ const grounded={...onGround,zFt:0};
+ const air={...grounded,zFt:5};
+ const g={tileMap:new Map<string,GridTile>()} as StrikeGeometry;
+ assert.equal(impalementGrounded(grounded,g),true);
+ assert.equal(impalementGrounded(air,g),false);
+ const action:Omit<ActionDefinition,'effects'|'automation'>={id:'stone-lance',source:{id:STONE_LANCE_SOURCE,kind:'spell',name:'Stone Lance'},traits:{},target:{kind:'creature',min:1,max:1},costs:[]};
+ const review={sourceId:STONE_LANCE_SOURCE,sourceFingerprint:'0'.repeat(64),fullActionReview:'approved' as const,steps:[],action};
+ const op={id:'hit-impale',type:'condition.impalement',scope:'target' as const,requirements:[],data:{recipient:'recipient',degree:'success',grounding:'board-at-hit',duration:{value:10,unit:'round'}},when:{effectId:'attack',outcomes:['success']}};
+ const binding=nativePrimitiveImpalement(()=>undefined,()=>true,g).contract;
+ assert.deepEqual(binding.bind(op,review,{castRank:5,recoveryDC:24}),{ok:true,data:{recipient:'recipient',degree:'success',castRank:5,dc:24}});
+ assert.equal(binding.bind({...op,when:undefined},review,{castRank:5,recoveryDC:24}).ok,false);
+ assert.equal(binding.bind({...op,when:{effectId:'attack',outcomes:['criticalSuccess']}},review,{castRank:5,recoveryDC:24}).ok,false);
+ assert.equal(binding.bind(op,review,{castRank:2,recoveryDC:24}).ok,false);
+ assert.equal(binding.bind(op,review,{castRank:5}).ok,false);
+}
