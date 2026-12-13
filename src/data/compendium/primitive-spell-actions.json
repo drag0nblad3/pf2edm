@@ -95628,6 +95628,18 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "condition.impalement",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "grounding": "board-at-hit",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "criticalSuccess": [
@@ -95643,6 +95655,18 @@
                       ],
                       "multiplier": 2,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.impalement",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "grounding": "board-at-hit",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
                     }
                   }
                 ]
@@ -95682,6 +95706,18 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "condition.impalement",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "grounding": "board-at-hit",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "criticalSuccess": [
@@ -95697,6 +95733,18 @@
                       ],
                       "multiplier": 2,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.impalement",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "grounding": "board-at-hit",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
                     }
                   }
                 ]
@@ -95736,6 +95784,18 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "condition.impalement",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "grounding": "board-at-hit",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "criticalSuccess": [
@@ -95751,6 +95811,18 @@
                       ],
                       "multiplier": 2,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.impalement",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "grounding": "board-at-hit",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
                     }
                   }
                 ]
@@ -95790,6 +95862,18 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "condition.impalement",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "grounding": "board-at-hit",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "criticalSuccess": [
@@ -95805,6 +95889,18 @@
                       ],
                       "multiplier": 2,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.impalement",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "grounding": "board-at-hit",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
                     }
                   }
                 ]
@@ -95844,6 +95940,18 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "condition.impalement",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "grounding": "board-at-hit",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "criticalSuccess": [
@@ -95859,6 +95967,18 @@
                       ],
                       "multiplier": 2,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.impalement",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "grounding": "board-at-hit",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
                     }
                   }
                 ]
@@ -95898,6 +96018,18 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "condition.impalement",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "grounding": "board-at-hit",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "criticalSuccess": [
@@ -95913,6 +96045,18 @@
                       ],
                       "multiplier": 2,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.impalement",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "grounding": "board-at-hit",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
                     }
                   }
                 ]
@@ -95952,6 +96096,18 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "condition.impalement",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "grounding": "board-at-hit",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "criticalSuccess": [
@@ -95967,6 +96123,18 @@
                       ],
                       "multiplier": 2,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.impalement",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "grounding": "board-at-hit",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
                     }
                   }
                 ]
@@ -96006,6 +96174,18 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "condition.impalement",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "grounding": "board-at-hit",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "criticalSuccess": [
@@ -96022,6 +96202,18 @@
                       "multiplier": 2,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "condition.impalement",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "grounding": "board-at-hit",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ]
               }
@@ -96030,7 +96222,7 @@
         ]
       },
       "manualFollowups": [
-        "The initial piercing attack is automated. On a hit, manually track the impaled target's -10-foot circumstance penalty to its Speeds, grounded critical-hit immobilization, Escape against the caster's spell DC and persistent bleed on successful Escape (cast rank), ending the impalement after 1 minute."
+        "Native encounter clock handles the one-minute duration; cross-encounter expiration and player Escape control remain unverified."
       ]
     }
   ]
