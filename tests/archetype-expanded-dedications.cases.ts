@@ -149,6 +149,9 @@ export function runExpandedDedicationCases(build:Build){
  const warrior=pair('Spirit Warrior','Sacred Wilds Oath');
  const scene={outcomes:{success:'Welcomed'},id:'court',label:'Court',description:'',checkAction:'make-impression' as const,targetTraits:['Fey']};
  assert.equal(authoredSkillModifiers(scene,warrior,'diplomacy')[0]?.value,2);
+ assert.equal(authoredSkillModifiers({...scene,checkAction:'make-impression-negotiation'},warrior,'diplomacy')[0]?.value,2);
+ assert.deepEqual(authoredSkillModifiers({...scene,checkAction:'make-impression-negotiation',targetTraits:['humanoid']},warrior,'diplomacy'),[]);
+ assert.deepEqual(authoredSkillModifiers({...scene,checkAction:'request-negotiation'},warrior,'diplomacy'),[]);
  assert.deepEqual(authoredSkillModifiers({...scene,targetTraits:['animal']},warrior,'diplomacy'),[]);
  assert.deepEqual(authoredSkillModifiers({...scene,checkAction:'request'},warrior,'diplomacy'),[]);
  assert.deepEqual(authoredSkillModifiers(scene,winged,'diplomacy'),[]);
