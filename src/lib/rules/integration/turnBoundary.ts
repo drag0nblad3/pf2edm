@@ -114,6 +114,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
             quickenedAction:false,
             reactionAvailable:false,
             attacksThisTurn: 0,
+            aquaticCastThisTurn:false,
             diagonalStepsThisTurn:0,
             weaponAttemptsThisTurn: [],
             flourishUsed:false,

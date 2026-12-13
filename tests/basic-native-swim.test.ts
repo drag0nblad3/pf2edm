@@ -208,3 +208,26 @@ const tickTurn=executeEndTurn(initialCombatantSnapshot([burning,landFoe]),endTur
 assert.equal(tickTurn.status,'completed');
 assert.equal(tickTurn.snapshot.state.find(c=>c.id===burning.id)?.currentHp,burning.currentHp-3);
 assert.equal(tickTurn.snapshot.state.find(c=>c.id===burning.id)?.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='fire'),false);
+
+import {reconcileAquaticBreath,settleAquaticBreathTurn,applyAquaticAirLoss} from '../src/lib/rules/integration/aquaticBreath';
+const airStudent:Combatant={...student,aquaticBreathing:'air',playerAttributes:{str:0,dex:0,con:2,int:0,wis:0,cha:0}};
+const breathStart=reconcileAquaticBreath(airStudent,tileMap);
+assert.equal(breathStart.aquaticBreath?.remaining,7);
+assert.equal(reconcileAquaticBreath({...airStudent,aquaticBreathing:'amphibious'},tileMap).aquaticBreath,undefined);
+assert.equal(reconcileAquaticBreath({...airStudent,aquaticBreathing:undefined},tileMap).aquaticBreath,undefined);
+assert.equal(reconcileAquaticBreath({...airStudent,playerAttributes:undefined},tileMap).aquaticBreath,undefined);
+assert.equal(reconcileAquaticBreath(airStudent,shallow).aquaticBreath,undefined);
+const one=settleAquaticBreathTurn({...breathStart,attacksThisTurn:1},tileMap,()=>{throw Error('No suffocation save yet')});
+assert.equal(one.actor.aquaticBreath?.remaining,5);
+const two=settleAquaticBreathTurn({...one.actor,attacksThisTurn:0,aquaticCastThisTurn:true},tileMap,()=>{throw Error('No suffocation save yet')});
+assert.equal(two.actor.aquaticBreath?.remaining,3);
+const spoken=applyAquaticAirLoss(two.actor,tileMap,'test-speech','speech');
+assert.equal(spoken.aquaticBreath?.remaining,0);
+assert.equal(spoken.conditions.some(c=>c.name==='Unconscious'&&c.sourceId==='aquatic:breath:'+spoken.id),true);
+const failed=settleAquaticBreathTurn({...spoken,saves:{...spoken.saves,fortitude:10}},tileMap,sides=>sides===20?5:4);
+assert.equal(failed.check?.dc,20);assert.equal(failed.damage,4);
+const rescued=reconcileAquaticBreath({...spoken,y:1,conditions:[...spoken.conditions,{name:'Unconscious',sourceId:'sleep'}]},tileMap);
+assert.equal(rescued.aquaticBreath,undefined);
+assert.deepEqual(rescued.conditions.filter(c=>c.name==='Unconscious').map(c=>c.sourceId),['sleep']);
+const realBoundary=executeEndTurn(initialCombatantSnapshot([airStudent,landFoe]),endTurnRequest('breath-tick',airStudent.id),{turnOwnerId:airStudent.id,round:1,sizeGeometry:{encounter,tileMap}},0,{next:()=>0.5});
+assert.equal(realBoundary.snapshot.state.find(a=>a.id===airStudent.id)?.aquaticBreath?.remaining,6);
