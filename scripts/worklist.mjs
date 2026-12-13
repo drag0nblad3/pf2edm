@@ -42,11 +42,13 @@ const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/
 
 export function buildWorklist(census,{audit,claims=[]}={}){
   const groups=new Map();
+  const discovery=new Map((census.implementation?.entries??[]).map(r=>[r.id,r.stage]));
   for(const e of census.entries){
     if(e.status==='automated'||e.suitability?.status==='DNI'||e.blockers.includes('integrability:DNI'))continue;
     for(const b of e.blockers){
       const c=classifyBlocker(b);
-      const g=groups.get(c.slug)??{...c,blockers:new Set(),occurrences:0,sole:0,sources:new Set(),samples:new Map(),sessions:new Set()};
+      const g=groups.get(c.slug)??{...c,blockers:new Set(),occurrences:0,sole:0,sources:new Set(),samples:new Map(),sessions:new Set(),implementation:{integrated:0,codeLinked:0,catalogued:0,undiscovered:0,unmeasured:0}};
+      const stage=discovery.get(e.id);g.implementation[stage==='code-linked'?'codeLinked':stage&&stage!=='dni'?stage:'unmeasured']++;
       g.blockers.add(b);g.occurrences++;if(e.blockers.length===1)g.sole++;
       g.sources.add(e.sourceId??e.kind+':'+e.name);g.sessions.add(e.session);
       g.samples.set(e.kind+': '+e.name,(g.samples.get(e.kind+': '+e.name)??0)+1);
@@ -61,7 +63,7 @@ export function buildWorklist(census,{audit,claims=[]}={}){
   }
   const items=[...groups.values()].map(g=>({
     slug:g.slug,type:g.type,detail:g.detail,blockers:[...g.blockers].sort(),
-    occurrences:g.occurrences,soleOccurrences:g.sole,uniqueSources:g.sources.size,firstSession:Math.min(...g.sessions),
+    occurrences:g.occurrences,soleOccurrences:g.sole,...(census.implementation?{implementation:g.implementation}:{}),uniqueSources:g.sources.size,firstSession:Math.min(...g.sessions),
     catalogSoleUnlocks:catalog.get(g.slug)??0,
     samples:[...g.samples].sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,c])=>c>1?n+' ×'+c:n),
     claimedBy:claims.find(c=>c.text.includes(g.slug))?.ref??null,
@@ -69,7 +71,7 @@ export function buildWorklist(census,{audit,claims=[]}={}){
   // Direct unlocks first, then total exposure, then catalog reach.
   const score=i=>i.soleOccurrences*3+i.occurrences+i.catalogSoleUnlocks/10;
   items.sort((a,b)=>score(b)-score(a)||a.slug.localeCompare(b.slug));
-  return {revision:census.revision,generated:new Date(0).toISOString(),counts:census.counts,items};
+  return {revision:census.revision,generated:new Date(0).toISOString(),counts:census.counts,...(census.implementation?{implementation:{total:census.implementation.total,prioritySources:census.implementation.worklist}}:{}),items};
 }
 
 export function openClaims(repo='drag0nblad3/pf2edm'){
