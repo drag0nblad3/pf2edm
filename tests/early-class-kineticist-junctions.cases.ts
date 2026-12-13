@@ -65,3 +65,26 @@ import {kineticistThresholdOptions,settleKineticistFork,THRESHOLD_PARENT} from '
  assert.equal(earthJunctionAC(active)[0]?.value,1);
  assert.equal(junctionCheckpointIssue(active),undefined);
 }
+
+// A creature's actual elemental trait can grant resistance to a different
+// damage type. The normal IWR stack still selects the strongest resistance.
+import {resolveCombatDamageMitigation} from '../src/lib/rules/integration/combatDamageMitigation';
+{
+ const before=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',4),subclassName:'Dual Gate (Earth, Fire)'});
+ const choice=kineticistThresholdOptions(before).find(x=>x.startsWith('Expand: Earth resistance — '));
+ assert.ok(choice);
+ const settled=settleKineticistFork(before,{...before,level:5},choice)!;
+ assert.ok(settled);
+ const parent={...settled.children[0],id:'threshold-resistance-parent',name:"Gate's Threshold",publishedFeatSourceId:THRESHOLD_PARENT,extra:choice};
+ const pc={...settled.character,feats:[...settled.character.feats,parent,...settled.children]};
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,resistances:[],weaknesses:[],immunities:[]};
+ const foe={...actor,id:'earth-foe',side:'enemy' as const,traits:['earth']};
+ const ordinary={...foe,traits:[]};
+ const damage={targetId:actor.id,rawDamage:12,damageType:'slashing',extra:{attackerId:foe.id,strike:true}};
+ assert.equal(resolveCombatDamageMitigation([actor,foe],actor,damage).total,7);
+ assert.equal(resolveCombatDamageMitigation([actor,ordinary],actor,damage).total,12);
+ assert.equal(resolveCombatDamageMitigation([actor,foe],{...actor,kineticAuraActive:false},damage).total,12);
+ assert.equal(resolveCombatDamageMitigation([actor,foe],{...actor,resistances:[{type:'slashing',value:7}]},damage).total,5);
+ assert.equal(resolveCombatDamageMitigation([actor,foe],actor,{...damage,damageType:'poison'}).total,7);
+ assert.equal(resolveCombatDamageMitigation([actor,foe],actor,{...damage,extra:{falling:true,attackerId:foe.id}}).total,12);
+}

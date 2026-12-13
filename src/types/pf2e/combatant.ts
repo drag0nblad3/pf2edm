@@ -207,6 +207,7 @@ export interface Combatant {
   lifelink?:boolean;
   leapDistanceFt?:number;
   mergedFamiliar?:boolean;
+  maskFreeze?:boolean;
   familiarLight?:'lit'|'suppressed';
   extraVial?:boolean;
   recallFamiliar?:boolean;
