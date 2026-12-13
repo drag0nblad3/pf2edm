@@ -116,8 +116,9 @@ export function finishSpecialMovement(state:readonly Combatant[],i:EffectInvocat
  const rows=unseen.map(foe=>{
    const shelter={cover:getEffectiveAC(seen,foe,[...state],geometry.tileMap,{ranged:true}).coverBonus,concealed:getTargetVisibilityState(foe,seen,geometry.encounter,geometry.tileMap,geometry.strike!.lightSources,geometry.strike!.darknessZones,false,true).state!=='observed'};
    const dc=resolveCombatPerceptionDC(foe,actor.id).dc;
-   const extra=[{source:'Cover',type:'circumstance' as const,value:coverStealthBonus(shelter)},{source:'Petal Step',type:'circumstance' as const,value:ownedArchetypeGrant(actor,'petalStep')?1:0}];
-   const selected=fixed===undefined?bestCommanderWarfareCheck(actor,'sneak',{skill:'stealth',total:resolveCombatSkillCheck(actor,'stealth',extra,'rolled-skill').total},extra):{skill:'stealth',total:0};
+   const extra=[{source:'Cover',type:'circumstance' as const,value:coverStealthBonus(shelter)}];
+   const stealthExtra=[...extra,...(ownedArchetypeGrant(actor,'petalStep')?[{source:'Petal Step',type:'circumstance' as const,value:1}]:[])];
+   const selected=fixed===undefined?bestCommanderWarfareCheck(actor,'sneak',{skill:'stealth',total:resolveCombatSkillCheck(actor,'stealth',stealthExtra,'rolled-skill','sneak').total},extra):{skill:'stealth',total:0};
    const total=fixed??natural+selected.total;
    const degree=evaluateCheckDegree(natural,total,dc);
    return {observerId:foe.id,next:sneakOutcome(detectionFor(actor.conditions,foe.id),degree,sheltered(shelter)),total,dc,degree};
