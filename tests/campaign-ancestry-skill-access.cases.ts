@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import type {CharacterSheet,ExplorationHotspot} from '../src/types/pf2e';
 import {resolveExplorationCheck,resolveExplorationAssurance,resolveExplorationAttempt} from '../src/lib/campaignExploration';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {ancestralLongevity,ancestryPreparedSkillOptions,validAncestryPreparationChoices,preparedAncestryResistances} from '../src/lib/ancestryPreparedChoices';
+import {effectiveExplorationSkillRank,projectExplorationTemporarySkill} from '../src/lib/rules/integration/temporaryMutagenSkills';
 import {resolveSqueeze,squeezeEligibility} from '../src/lib/rules/exploration/squeeze';
 export function verifyAncestrySkillAccess(lock:ExplorationHotspot,lockActor:CharacterSheet,noviceLock:CharacterSheet){
 assert.equal(resolveExplorationCheck(lock,[noviceLock],'auto'),undefined);
@@ -30,4 +32,18 @@ const innateSqueeze={...innateLock,skills:{...innateLock.skills,acrobatics:{prof
 const permitted=squeezeEligibility(innateSqueeze,passage);
 assert.ok(permitted.ok&&permitted.requiresCheck&&permitted.modifier>=4);
 assert.equal(squeezeEligibility(innateSqueeze,{...passage,minimumRank:6}).ok,false);
+const longevityFeat={...classifyImportedFeat('Ancestral Longevity','Ancestry',1),slot:'Ancestry 1'};
+const elf={...noviceLock,ancestry:'Elf',heritage:'Woodland Elf',level:1,attributes:{...noviceLock.attributes,dex:2},feats:[longevityFeat],daily:undefined};
+const key=ancestralLongevity.sourceId;
+assert.ok(ancestryPreparedSkillOptions(elf).some(s=>s.key==='thievery'));
+const prepared={...elf,daily:{ancestryPreparationChoices:{[key]:'thievery'}}};
+assert.equal(projectExplorationTemporarySkill(prepared,'thievery')?.base,5);
+assert.equal(effectiveExplorationSkillRank(prepared,'thievery'),2);
+assert.equal(prepared.skills.thievery.profRank,0);
+assert.equal(resolveExplorationAttempt(lock,resolveExplorationCheck(lock,[prepared],'auto'),()=>10)?.succeeded,true);
+assert.equal(resolveExplorationCheck(lock,[elf],'auto'),undefined);
+assert.equal(resolveExplorationCheck(lock,[{...prepared,feats:[]}],'auto'),undefined);
+assert.deepEqual(preparedAncestryResistances(prepared),[]);
+assert.deepEqual(validAncestryPreparationChoices({...prepared,skills:{...prepared.skills,thievery:{profRank:2 as const,modifier:5}}},prepared.daily.ancestryPreparationChoices),{});
+assert.equal(projectExplorationTemporarySkill({...prepared,skills:{...prepared.skills,thievery:{profRank:0 as const,modifier:99}}},'thievery'),undefined);
 }
