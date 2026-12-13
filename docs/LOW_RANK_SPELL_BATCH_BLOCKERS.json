@@ -484,7 +484,7 @@
       "sourceFingerprint": "b1eda175cee738937343e1593bef67d4c49ec633921ab8519f6c2653fbe70124",
       "name": "Draw Blood",
       "rank": 2,
-      "blockedBy": "The initial attack and persistent bleed are automated. For one minute after a hit, manually heal the caster for the greater of 2 or cast rank each time the recipient takes bleed damage. Exact-head compiler and native transaction verification pending.",
+      "blockedBy": "Native hit branches grant caster-owned ten-round marks; actual settled bleed damage heals the original caster by max(2, rank). Ambiguous mixed prevention, elapsed-time/cross-encounter expiry and exact-head cast/replay verification remain pending.",
       "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     }
