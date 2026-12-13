@@ -89,11 +89,13 @@ export function decideEnemyAction(
 ): EnemyDecision {
   const freeGrab=nativeGeometry?.strike&&chooseImprovedGrab(enemy,allCombatants,nativeGeometry.strike);
   if(freeGrab)return {type:'improved-grab',targetId:freeGrab};
-  // Respect hard condition restrictions.
   if (enemy.actionsRemaining <= 0 || cannotAct(enemy) ||
       combatActionRestrictions(enemy,{id:'enemy-turn',traits:[]}).length) return { type: 'end' };
 
   if(canNativeEnemyRetch(enemy,nativeGeometry?.strike,allCombatants))return {type:'retch'};
+
+  // Escape from a lodged-object effect even when it only reduces Speed.
+  if(hasCondition(enemy,'Impaled')&&!enemy.escapeLockedThisTurn)return {type:'escape',escapeStride:true};
 
   // Restrained creatures must Escape.
   if (hasCondition(enemy, 'Restrained')) {
@@ -134,7 +136,6 @@ export function decideEnemyAction(
     }
   }
 
-  // its remaining actions on a long retreat every turn. Use the same
   if(nativeGeometry?.strike&&enemy.attacksThisTurn>0&&enemy.currentHp*2<=enemy.maxHp&&ownsMonsterScamper(enemy)){
     const cells=scamperReachableCells(enemy,encounter,tileMap,allCombatants,true);
     const routes=[...cells.entries()].sort((a,b)=>a[1].cost-b[1].cost);
@@ -151,7 +152,7 @@ export function decideEnemyAction(
   );
   const nearestPc = sortedByDist[0];
   const distToNearest = creatureDistanceFt(enemy,nearestPc);
-  // Cognition guides attacks and targets, not hidden PC statistics.
+  // Do not inspect hidden PC statistics.
   const profile=enemyAIProfile(enemy,encounter.enemyDifficulty);
   const parry=chooseEnemyWeaponParry(enemy,distToNearest,nativeGeometry,profile.sentience==='mindless');
   if(parry)return {type:'parry',weapon:parry};
@@ -274,7 +275,6 @@ export function decideEnemyAction(
 
   const bleedingJaws=enemy.weapons.find(w=>reviewedSedacthyJaws(enemy,w));
   if(bleedingJaws&&enemy.attacksThisTurn===0){const prey=sortedByDist.find(pc=>creatureDistanceFt(enemy,pc)<=meleeReachFt(enemy,bleedingJaws)&&!checkCreatureLine(enemy,pc,tileMap).blocked&&!pc.immunities?.some(i=>i.toLowerCase()==='bleed')&&!pc.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='bleed'));if(prey)return {type:'strike',targetId:prey.id,weapon:bleedingJaws};}
-  // Melee strike if within reach
   for (const meleeWeapon of meleeWeapons) {
     const inReach = sortedByDist.filter(
       (pc) =>
@@ -335,7 +335,6 @@ export function decideEnemyAction(
     return { type: 'reload', weapon: rangedWeapon };
   }
 
-  // Close distance or flank.
   const {flight,reachable,swimDestinations}=enemyMovementCells(enemy,encounter,tileMap,allCombatants);
   const jet=nativeGeometry?.strike&&chooseJet(enemy,allCombatants,nativeGeometry.strike,nearestPc,reachable);
   if(jet)return {type:'jet',destX:jet.x,destY:jet.y};
