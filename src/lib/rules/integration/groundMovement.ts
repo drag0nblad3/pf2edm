@@ -109,7 +109,7 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
     for(const key of jumping?cell.path.slice(0,1):cell.path.slice(0,-1)){
       const [px,py]=key.split(',').map(Number);
       const p={x:px,y:py,zFt:getTileElevationFt(px,py,tileMap)};
-      const candidates=reactiveStrikeCandidates(actor,p,state,'departure',(r,point)=>!checkCreatureLine(r,{...actor,...point},tileMap).blocked);
+      const candidates=reactiveStrikeCandidates(actor,p,state,'departure',(r,point)=>!checkCreatureLine(r,{...actor,...point},tileMap).blocked,geometry.strike);
       if(candidates.length){
         if(!geometry.strike)return {route:attached||mode==='fly'||mode==='swim'||groundConsequences||terrainCost||special||!!rider?'rejected':'legacy',reason:'Path requires reaction handling'};
         const atDeparture=state.map(c=>c.id===actor.id?{...c,...p,conditions:mode==='sneak'||mode==='step'?c.conditions:c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')}:c.id===rider?.id?{...c,...p}:c);
