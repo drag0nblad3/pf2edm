@@ -83,7 +83,7 @@ export function quietAlliesGroupModifier(leader:Owner&{skillRanks?:Partial<Recor
 
 /** Tactical Acumen makes actual expert Warfare Lore applicable to troops.
  * The ordinary Lore DC adjustment and check pipeline still own settlement. */
-export function tacticalAcumenLore(owner:Owner,lore:{name:string;profRank:number},traits:readonly string[]|undefined):boolean{
- return lore.name.trim().toLowerCase().replace(/\s+lore$/,'')==='warfare'&&[4,6,8].includes(lore.profRank)&&
+export function tacticalAcumenLore(owner:Owner,lore:{name:string;profRank?:number},traits:readonly string[]|undefined):boolean{
+ return lore.name.trim().toLowerCase().replace(/\s+lore$/,'')==='warfare'&&[4,6,8].includes(lore.profRank??0)&&
     !!traits?.some(t=>t.trim().toLowerCase()==='troop')&&ownsLowLevelSource(owner,lowLevelSkillSources.tacticalAcumen,2,'Skill');
 }
