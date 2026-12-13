@@ -226,3 +226,29 @@ assert.equal(hotspotMinutes(wildlife,naturalist,'survival'),10);
 
 verifyNumericalWritingAndNegotiation(lockActor,decipher,impression);
 verifyFamiliarSupport({impression,rumor,lock,ancient,hobnobber,expertHobnobber,performer,investigator,lockActor,noKit});
+
+
+// Loremaster's permanent Lore is an alternative statistic, not a permission
+// to read hidden writing or an automatic success on every secret check.
+{
+ const root=classifyImportedFeat('Loremaster Dedication','Archetype',2);
+ const mastery=classifyImportedFeat('Orthographic Mastery','Skill',4);
+ const lore={name:'Loremaster Lore',profRank:2 as const,modifier:14};
+ const reader={...lockActor,level:4,lores:[lore],feats:[root,mastery],skills:{...lockActor.skills,religion:{profRank:0 as const,modifier:0},society:{profRank:0 as const,modifier:0},arcana:{profRank:0 as const,modifier:0}}};
+ const numerical={...scripture,skill:'society' as const,checkAction:'decipher-writing-numerical' as const};
+ for(const h of [scripture,secularWriting,numerical]){
+   assert.equal(resolveExplorationCheck(h,[reader],'auto')?.label,lore.name);
+   assert.equal(resolveExplorationAttempt(h,resolveExplorationCheck(h,[reader],'auto'),()=>10)?.succeeded,true);
+   assert.equal(resolveExplorationAssurance(h,[reader],'auto'),undefined);
+   const assured={...reader,feats:[root,mastery,{...classifyImportedFeat('Assurance','Skill',1),name:'Assurance (Loremaster Lore)'}]};
+   assert.equal(resolveExplorationAssurance(h,[assured],'auto')?.fixedTotal,16);
+   assert.notEqual(resolveExplorationCheck(h,[{...reader,feats:[mastery]}],'auto')?.label,lore.name);
+   assert.notEqual(resolveExplorationCheck(h,[{...reader,level:3}],'auto')?.label,lore.name);
+   assert.notEqual(resolveExplorationCheck(h,[{...reader,lores:[lore,lore]}],'auto')?.label,lore.name);
+   assert.notEqual(resolveExplorationCheck(h,[{...reader,feats:[root,{...mastery,publishedFeatSourceId:'feats:forged',sourceLink:undefined}]}],'auto')?.label,lore.name);
+ }
+ assert.equal(resolveExplorationCheck(glimpsed,[reader],'auto'),undefined);
+ assert.equal(resolveExplorationCheck(sealed,[reader],'auto'),undefined);
+ assert.equal(resolveExplorationCheck({...numerical,isSecret:false},[reader],'auto'),undefined);
+ assert.notEqual(resolveExplorationCheck({...scripture,checkAction:undefined},[reader],'auto')?.label,lore.name);
+}
