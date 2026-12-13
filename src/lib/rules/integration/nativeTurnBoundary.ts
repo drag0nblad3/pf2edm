@@ -11,6 +11,7 @@ import {planPersistentDamageBatch} from './persistentDamage';
 import {isAirborne} from '../combat/groundContact';
 import {combatTerrainRoster,planTemporaryTerrainDamage} from './temporaryBattlefieldTerrain';
 import {planEnvironmentalRestraintDamage} from './environmentalRestraint';
+import {planLodgedProjectileBursts,consumeLodgedProjectileBurst,lodgedProjectileGrantValid} from './lodgedProjectile';
 import {nativeRegenerationIssue,createNativeRegenerationLifecycle,staticRegenerationAuthorityKey} from './nativeRegenerationAuthority';
 import {applyCombatDamage,resolveCombatDamageMitigation,type CombatDamageInput,type RegenerationDamageAuthority} from './combatDamage';
 import {oracleCurseFireDamage} from '../../oracleClass';
@@ -40,6 +41,10 @@ function capabilityIssue(state:readonly Combatant[],r:ActionRequest,g:NativeTurn
     !actor||actor.masterCombatantId||!Number.isSafeInteger(g.round)||g.round<1||new Set(state.map(c=>c.id)).size!==state.length)return 'Invalid turn boundary';
  const recovery=r.choices?.recovery;
  if(recovery!==undefined&&(!['check','heroic'].includes(String(recovery))||actor.defeated||!hasCondition(actor,'Dying')))return 'Invalid dying recovery choice';
+ if(state.some(a=>a.conditions.some(c=>c.name==='Lodged Projectile'||c.lodgedProjectile!==undefined))){
+  if(!g.sizeGeometry)return 'Lodged projectile requires authoritative battlefield geometry';
+  if(state.some(a=>a.conditions.some(c=>(c.name==='Lodged Projectile'||c.lodgedProjectile!==undefined)&&!lodgedProjectileGrantValid(c))))return 'Invalid lodged projectile';
+ }
  if(state.some(a=>a.temporaryTerrain?.length)){
   if(!g.auraGeometry||!g.sizeGeometry)return 'Temporary terrain requires authoritative battlefield geometry';
   try{combatTerrainRoster(state,g.auraGeometry.encounter);}catch(e){return String(e);}
@@ -77,15 +82,15 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
   const magical=input.extra?.magical===true;
   if(magical&&unresolvedDamageReaction(working,targetId,true,true))throw Error('Unresolved terrain damage response');
   const packets=input.extra?.packets??[{type:input.damageType,amount:input.rawDamage}];
-  const protection=windows.protect(working,targetId,magical,packets,label,roll,magical?resolveCombatDamageMitigation(working,target,input).total:undefined);
+  const protection=windows.protect(working,targetId,magical,packets,label,roll,magical||target.lifelink?resolveCombatDamageMitigation(working,target,input).total:undefined);
   working=protection.state;
   const boneArmor=planDamageTriggeredRetaliation(working,targetId,input.extra?.packets??[{type:input.damageType,amount:input.rawDamage}],g.sizeGeometry?.tileMap);
-  const result=applyCombatDamage(working,{...input,extra:{...input.extra,boneArmor,phaseFamiliarResistance:protection.phaseFamiliarResistance,...(protection.magicShieldHardness!==undefined?{magicShieldHardness:protection.magicShieldHardness}:{})}},turnOwnerId,roll,regeneration.damageAuthority(targetId,!!boneArmor));
+  const result=applyCombatDamage(working,{...input,extra:{...input.extra,boneArmor,lifelinkOwnerId:protection.lifelinkOwnerId,phaseFamiliarResistance:protection.phaseFamiliarResistance,...(protection.magicShieldHardness!==undefined?{magicShieldHardness:protection.magicShieldHardness}:{})}},turnOwnerId,roll,regeneration.damageAuthority(targetId,!!boneArmor));
   const before=working;
   working=result.state;
   const board=g.auraGeometry?.encounter??(g.sizeGeometry&&g.encounterId?{...g.sizeGeometry.encounter,id:g.encounterId}:undefined);
   if(board&&g.sizeGeometry&&result.hpDamage>0&&!input.extra?.nonlethal&&!boneArmor&&!g.regeneration?.grants.length&&!before.some(a=>a.compiledEffects?.groups.some(k=>k.auraParent)))working=windows.afterDeath(before,working,targetId,{encounter:board,tileMap:g.sizeGeometry.tileMap});
-  event('damage.after',targetId,{label,amount:result.damage,hpLost:result.hpDamage,damageType:input.damageType,packets:json(input.extra?.packets??[{type:input.damageType,amount:input.rawDamage}])});
+  event('damage.after',protection.lifelinkOwnerId??targetId,{label,amount:result.damage,hpLost:result.hpDamage,damageType:input.damageType,packets:json(input.extra?.packets??[{type:input.damageType,amount:input.rawDamage}])});
   for(const check of result.persistentRecovery??[])event('check.after',targetId,{label:'Persistent '+check.type+' recovery',natural:check.recovery.natural,dc:check.recovery.dc,success:check.recovery.success});
   if(result.initiativeShift)event('creature.dying',result.initiativeShift.actorId,{label:'Initiative Shift (Dying)',detail:result.initiativeShift.detail});
   for(const hit of result.boneArmor?.hits??[]){
@@ -118,6 +123,15 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
    const current=working.find(c=>c.id===unit.id);
    if(!current||current.defeated)continue;
    for(const tick of planEnvironmentalRestraintDamage(current,roll))damage(current.id,{targetId:current.id,rawDamage:tick.amount,damageType:tick.type},'Environmental restraint');
+ }
+ // Resolve at the recipient's turn end, using current positions and one roll per burst.
+ for(const unit of units){
+  const current=working.find(a=>a.id===unit.id);
+  if(!current||current.defeated||!g.sizeGeometry)continue;
+  for(const burst of planLodgedProjectileBursts(working,current.id,g.sizeGeometry.tileMap,roll)){
+   working=consumeLodgedProjectileBurst(working,burst);
+   for(const id of burst.targetIds)damage(id,{targetId:id,rawDamage:burst.amount,damageType:'cold',extra:{spell:true,magical:true,attackerId:burst.originId,criticalAttack:false}},'Winter Bolt explosion');
+  }
  }
  const owner=working.find(c=>c.id===r.actorId)!;
  const curse=oracleCurseFireDamage(owner);

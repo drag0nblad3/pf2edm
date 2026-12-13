@@ -66,7 +66,7 @@ export function initiateBoardSpellCast({ activeCombatant, combatants, spellstrik
     if(spell.publishedSpellSourceId==='spells:1JaRoJvlf8EPvnnD'||spell.publishedSpellSourceId==='spells:NWDTNTpfPEc821pu'||spell.publishedSpellSourceId==='spells:4kQMFyRKj5Gv13zl'||spell.publishedSpellSourceId==='spells:cg1l2AxBenLU6JFE'||spell.publishedSpellSourceId==='spells:4JXxqBXigKECcpTm'||spell.publishedSpellSourceId==='spells:fgmxDC2PH2TEYGKG'||spell.publishedSpellSourceId==='spells:tFWa3ouvMC5Zz3P0')return;
     if(requiresPrimitiveCastChoice(spell)?!selection||!primitiveCastChoices(spell)?.some(c=>c.key===programChoice):requiresPrimitiveSecondaryRecipient(spell)?!selection||!programChoice:programChoice!==undefined)return;
     if(spellstrikeTarget?.actorId===activeCombatant.id){
-      const target=combatants.find(c=>c.id===spellstrikeTarget.targetId&&!c.defeated);
+      const target=combatants.find(c=>c.id===spellstrikeTarget.targetId&&!c.mergedFamiliar&&!c.defeated);
       const weapon=activeCombatant.weapons.find(w=>w.id===spellstrikeTarget.weaponId);
       if(!option||!eligibleSpellstrike(option)||!target||!weapon||activeCombatant.spellstrikeSpent||activeActionsRemaining<2)return;
       const rankUsed=rank??spell.rank;
@@ -136,7 +136,7 @@ export function initiateBoardSpellCast({ activeCombatant, combatants, spellstrik
       spell.targetType !== 'aoeLine' &&
       spell.targetType !== 'aoeCone' &&
       (lower === 'heal' || Boolean(spell.healFormula) || spell.targetType === 'singleAlly');
-    const cands = combatants.filter((c) => !c.defeated && (isAlly ? (c.side==='enemy')===(activeCombatant.side==='enemy') : (c.side==='enemy')!==(activeCombatant.side==='enemy')));
+    const cands = combatants.filter((c) => !c.mergedFamiliar&&!c.defeated && (isAlly ? (c.side==='enemy')===(activeCombatant.side==='enemy') : (c.side==='enemy')!==(activeCombatant.side==='enemy')));
     if (cands.length > 0) {
       focusActionAndReturn(
         [{ x: activeCombatant.x, y: activeCombatant.y }, ...cands.slice(0, 3).map((c) => ({ x: c.x, y: c.y }))],
@@ -159,7 +159,7 @@ interface BoardAuraContext {
 /** Preserve legacy aura save and sustain behavior in a shared action adapter. */
 export function createBoardAuraActions({ combatants, turnOwnerId, tileMap, pushLog, round, setCombatants }: BoardAuraContext) {
   const rollBaneSaves=(caster:Combatant,radius:number,dc:number,previous:string[])=>{
-    const results=combatants.filter(c=>(c.side==='enemy')!==(caster.side==='enemy')&&!c.defeated&&!previous.includes(c.id)&&!hasReviewedWispImmunity(c)&&!c.immunities?.includes('mental')&&withinSpellAura(radius,getPf2eDistanceFt3D(caster.x,caster.y,caster.zFt,c.x,c.y,c.zFt),checkLineAndCover(caster.x,caster.y,c.x,c.y,tileMap).blocked)).map(c=>{
+    const results=combatants.filter(c=>(c.side==='enemy')!==(caster.side==='enemy')&&!c.mergedFamiliar&&!c.defeated&&!previous.includes(c.id)&&!hasReviewedWispImmunity(c)&&!c.immunities?.includes('mental')&&withinSpellAura(radius,getPf2eDistanceFt3D(caster.x,caster.y,caster.zFt,c.x,c.y,c.zFt),checkLineAndCover(caster.x,caster.y,c.x,c.y,tileMap).blocked)).map(c=>{
       const nat=rollD20(),deg=evaluateDegreeOfSuccess(nat,nat+getEffectiveSave(c,'will'),dc);
       pushLog({actorName:caster.name,side:'pc',action:'Bane',detail:c.name+' — '+degreeLabel(deg),degree:deg});return {id:c.id,failed:deg==='failure'||deg==='criticalFailure'};
     });return baneAffected(previous,results);

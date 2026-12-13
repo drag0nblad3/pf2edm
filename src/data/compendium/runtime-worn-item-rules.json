@@ -536,6 +536,29 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:7JVgLiNTAs4clEW8",
+      "name": "Alchemist Goggles",
+      "usage": "worneyepiece",
+      "invested": true,
+      "publication": "Pathfinder Player Core 2",
+      "file": "equipment/alchemist-goggles.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "crafting",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "craft"
+          ],
+          "itemTraits": [
+            "alchemical"
+          ]
+        }
+      ],
+      "unhandled": 3
+    },
+    {
       "id": "equipment:7MTjAlCVVLsNFo7w",
       "name": "Third Eye",
       "usage": "worn",
@@ -675,6 +698,29 @@
         }
       ],
       "unhandled": 0
+    },
+    {
+      "id": "equipment:8XZqdeZStFAM4XnH",
+      "name": "Alchemist Goggles (Greater)",
+      "usage": "worneyepiece",
+      "invested": true,
+      "publication": "Pathfinder Player Core 2",
+      "file": "equipment/alchemist-goggles-greater.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "crafting",
+          "value": 2,
+          "type": "item",
+          "actions": [
+            "craft"
+          ],
+          "itemTraits": [
+            "alchemical"
+          ]
+        }
+      ],
+      "unhandled": 3
     },
     {
       "id": "equipment:8jPsriZqWY1hAgob",
@@ -3086,6 +3132,29 @@
         }
       ],
       "unhandled": 0
+    },
+    {
+      "id": "equipment:bnmfBLXOBd3ah6GK",
+      "name": "Alchemist Goggles (Major)",
+      "usage": "worneyepiece",
+      "invested": true,
+      "publication": "Pathfinder Player Core 2",
+      "file": "equipment/alchemist-goggles-major.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "crafting",
+          "value": 3,
+          "type": "item",
+          "actions": [
+            "craft"
+          ],
+          "itemTraits": [
+            "alchemical"
+          ]
+        }
+      ],
+      "unhandled": 3
     },
     {
       "id": "equipment:boQHr2Z0W6TQCJo3",

@@ -7,6 +7,8 @@ export type { Combatant } from './combatant';
 // ---------- Tactical Combat & 24x30 Flip-Mat Types ----------
 
 export type ConditionName =
+  | 'Lodged Projectile'
+  | 'Impaled'
   | 'Preventative Treatment'
   | 'Resuscitate Immunity'
   | 'Affliction'
@@ -187,8 +189,11 @@ export interface ConditionInstance {
   sourceId?: string;
   /** Stable grant identity within the source actor; distinct grants never overwrite each other. */
   applicationId?: string;
-  /** Source-reviewed grant removable by its recipient's one-action Interact. */
-  interactRecovery?: 'self';
+  /** Source-reviewed grant removable by its recipient's one-action Interact.
+   * Checked removal uses the original spellDC and a normal Athletics check (not an attack). */
+  interactRecovery?: 'self'|'self-athletics';
+  /** Source-reviewed increase to Clumsy, independent of ordinary maximum-value grants. */
+  conditionValueMode?: 'additive';
   /** Reviewed source-owned expiry when the source uses a hostile action against this recipient (optionally its allies). */
   sourceHostilityExpiry?: 'recipient'|'recipient-or-allies';
   /** Exact same-recipient condition occurrence that owns this grant's lifetime.
@@ -196,6 +201,8 @@ export interface ConditionInstance {
   expiresWithCondition?: {name:ConditionName;sourceId:string;applicationId:string;damageType?:string};
   /** End permanently when no effective instance of the named condition remains. */
   expiresWhileCondition?: ConditionName;
+  /** The valued grant is irreducible until its effective parent ends. */
+  conditionFloor?: true;
   /** Explicit refresh policy for a repeated application; default keeps the higher value. */
   refreshValue?: 'replace' | 'maximum';
   /** Source-scoped reach condition (Snagging Strike); ends permanently outside the source's hand reach. */
@@ -206,6 +213,10 @@ export interface ConditionInstance {
   holdingWeaponId?: string;
   /** Native Combat Grab occupies one of the source's hands while this record exists. */
   combatGrabHold?: boolean;
+  /** Reviewed delayed burst attached to a recipient; paid Interacts remove it. */
+  lodgedProjectile?: import('../../lib/rules/integration/lodgedProjectile').LodgedProjectileIdentity;
+  /** Reviewed lodged-object occurrence, independently removable by Escape. */
+  impalement?: import('../../lib/rules/integration/impalement').ImpalementIdentity;
   /** Source-owned non-creature hold; fixed DC and damage use its pinned source. */
   environmentalRestraint?: import('../../lib/rules/integration/environmentalRestraint').EnvironmentalRestraintIdentity;
   /** Separate one-turn global Off-Guard from Fighter Press failure/hit effects. */

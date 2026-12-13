@@ -1,3 +1,4 @@
+import {independentActionActive} from './minionCommand';
 import {actsOnOwnerTurn} from './constructCompanion';
 import {publishedTremorsenseRange,groundSenseReaches,constructTremorsenseRange} from './impreciseGroundSense';
 import type {Combatant} from '../../../types/pf2e';
@@ -7,7 +8,7 @@ import type {StrikeGeometry} from './atomicStrike';
 import {hasReviewedPackScent,publishedScentRange} from './packAnimals';
 import {hasReviewedWavesense,publishedWavesenseRange,waterSenseReaches} from './impreciseWaterSense';
 import {keenEyesSeekModifiers} from './keenEyes';
-import {publishedMotionSenseRange} from './publishedSenseSource';
+import {publishedMotionSenseRange,publishedBloodScentRange,publishedBloodScentAcuity} from './publishedSenseSource';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {cannotAct,hasCondition,unseenStateFor} from '../combat/conditionState';
 import {getPf2eDistanceFt3D,footprintCells,creatureDistanceFt} from '../combat/gridGeometry';
@@ -23,12 +24,14 @@ export function packSeekRequest(id:string,actorId:string):ActionRequest{return {
 /** Seek is a basic action, not an acquired monster ability. Special senses
  * contribute to recipient detection, never gate the ordinary sight route. */
 export const hasReviewedEnemySeek=(a:Combatant)=>a.side==='enemy'&&Number.isFinite(a.perception);
-const reviewedSeekActor=(actor:Combatant,state:readonly Combatant[])=>hasReviewedEnemySeek(actor)||Number.isFinite(actor.perception)&&constructTremorsenseRange(actor,state)!==undefined;
+const familiarObserver=(actor:Combatant,state:readonly Combatant[])=>actor.side==='pc'&&actor.companionKind==='familiar'&&
+ state.some(owner=>owner.id===actor.masterCombatantId&&owner.side===actor.side&&!owner.defeated&&owner.currentHp>0);
+const reviewedSeekActor=(actor:Combatant,state:readonly Combatant[])=>hasReviewedEnemySeek(actor)||Number.isFinite(actor.perception)&&(familiarObserver(actor,state)||constructTremorsenseRange(actor,state)!==undefined);
 export function packSeekIssue(actor:Combatant,g:StrikeGeometry,state:readonly Combatant[]=[actor]):string|undefined{
- if(!reviewedSeekActor(actor,state)||!actsOnOwnerTurn(actor,g.turnOwnerId)||actor.side==='pc'&&!actor.commandedThisTurn||cannotAct(actor)||combatActionRestrictions(actor,{id:PACK_SEEK,traits:['concentrate']}).length||actor.conditions.some(c=>['Raging','Confused','Fleeing','Controlled'].includes(c.name)))return 'Actor cannot Seek';
+ if(actor.mergedFamiliar||!reviewedSeekActor(actor,state)||!(familiarObserver(actor,state)?actor.masterCombatantId===g.turnOwnerId:actsOnOwnerTurn(actor,g.turnOwnerId))||actor.side==='pc'&&!actor.commandedThisTurn&&!independentActionActive(actor)||cannotAct(actor)||combatActionRestrictions(actor,{id:PACK_SEEK,traits:['concentrate']}).length||actor.conditions.some(c=>['Raging','Confused','Fleeing','Controlled'].includes(c.name)))return 'Actor cannot Seek';
 }
 type Detection='undetected'|'hidden';
-type Candidate={target:Combatant;previous:Detection;precise:boolean};
+type Candidate={target:Combatant;previous:Detection;precise:boolean;nonvisual:boolean;hearingOnly:boolean};
 /** Use a GM-selected self-centered search area, 30 ft across. No choice of
  * center based on unknown target coordinates. Ordinary vision and acquired
  * imprecise senses share this action. Scent can detect living PCs in
@@ -38,8 +41,10 @@ type Candidate={target:Combatant;previous:Detection;precise:boolean};
 export function packSeekCandidates(actor:Combatant,state:readonly Combatant[],g:StrikeGeometry):Candidate[]{
  if(packSeekIssue(actor,g,state))return [];
  const lights=combatLightsForState(g.lightSources,state),out:Candidate[]=[];
- const motion=publishedMotionSenseRange(actor);
- const wavesense=publishedWavesenseRange(actor),scent=publishedScentRange(actor),tremor=publishedTremorsenseRange(actor)??constructTremorsenseRange(actor,state);
+ const motion=publishedMotionSenseRange(actor),blood=publishedBloodScentRange(actor);
+ const senses=actor.senseRanges;
+ const echo=hasCondition(actor,'Deafened')?undefined:senses?.echolocation;
+ const wavesense=senses?.wavesense??publishedWavesenseRange(actor),scent=senses?.scent??publishedScentRange(actor),tremor=senses?.tremorsense??publishedTremorsenseRange(actor)??constructTremorsenseRange(actor,state);
  for(const t of state){
   if(t.side===actor.side||t.defeated||t.currentHp<=0||t.companionKind||t.masterCombatantId||t.zFt!==actor.zFt||!Number.isFinite(t.skills.stealth))continue;
   const rows=t.conditions.filter(c=>(c.name==='Hidden'||c.name==='Undetected')&&(!c.vsId||c.vsId===actor.id));
@@ -47,14 +52,17 @@ export function packSeekCandidates(actor:Combatant,state:readonly Combatant[],g:
   // Use occupied squares, not the top-left anchor of a Large creature.
   const paths=footprintCells(actor).flatMap(from=>footprintCells(t).map(to=>({from,to}))).filter(({from,to})=>getPf2eDistanceFt3D(from.x,from.y,actor.zFt,to.x,to.y,t.zFt)<=15&&!checkLineAndCover(from.x,from.y,to.x,to.y,g.tileMap).blocked);
   if(!paths.length)continue;
-  const precise=motion!==undefined?paths.some(({from,to})=>getPf2eDistanceFt3D(from.x,from.y,actor.zFt,to.x,to.y,t.zFt)<=motion):!hasCondition(actor,'Blinded')&&!t.conditions.some(c=>String(c.name)==='Invisible'||c.name==='Wisp Go Dark')&&paths.some(({from,to})=>!checkLineAndCover(from.x,from.y,to.x,to.y,g.tileMap,true).blocked&&(actor.vision==='darkvision'||computeSquareLightLevel(to.x,to.y,g.encounter,g.tileMap,lights,g.darknessZones)!=='dark'));
+  const visualOrMotion=motion!==undefined?paths.some(({from,to})=>getPf2eDistanceFt3D(from.x,from.y,actor.zFt,to.x,to.y,t.zFt)<=motion):!hasCondition(actor,'Blinded')&&!t.conditions.some(c=>String(c.name)==='Invisible'||c.name==='Wisp Go Dark')&&paths.some(({from,to})=>!checkLineAndCover(from.x,from.y,to.x,to.y,g.tileMap,true).blocked&&(actor.vision==='darkvision'||computeSquareLightLevel(to.x,to.y,g.encounter,g.tileMap,lights,g.darknessZones)!=='dark'));
+  const bloodAcuity=blood!==undefined&&creatureDistanceFt(actor,t)<=blood?publishedBloodScentAcuity(actor,t):undefined;
+  const precise=visualOrMotion||bloodAcuity==='precise'||(echo!==undefined&&creatureDistanceFt(actor,t)<=echo);
   const previous=rows[0].name==='Undetected'?'undetected':'hidden';
   // Scent is imprecise and ordinary living prey only; its source radius
   // does not restrict a different precise or water-based sense.
   const scentTarget=!t.traits?.some(v=>['construct','undead','spirit','incorporeal','elemental'].includes(v.toLowerCase()));
-  const imprecise=scent!==undefined&&scentTarget&&creatureDistanceFt(actor,t)<=scent||wavesense!==undefined&&waterSenseReaches(actor,t,g.tileMap,wavesense)||tremor!==undefined&&groundSenseReaches(actor,t,g.tileMap,tremor);
+  const life=senses?.lifesense!==undefined&&!t.traits?.includes('construct')&&creatureDistanceFt(actor,t)<=senses.lifesense;
+  const imprecise=bloodAcuity==='imprecise'||life||scent!==undefined&&scentTarget&&creatureDistanceFt(actor,t)<=scent||wavesense!==undefined&&waterSenseReaches(actor,t,g.tileMap,wavesense)||tremor!==undefined&&groundSenseReaches(actor,t,g.tileMap,tremor);
   if(!precise&&(previous==='hidden'||!imprecise))continue;
-  out.push({target:t,previous,precise});
+  out.push({target:t,previous,precise,nonvisual:imprecise||bloodAcuity==='precise'||!visualOrMotion,hearingOnly:precise&&!visualOrMotion&&!imprecise&&bloodAcuity!=='precise'});
  }
  return out;
 }
@@ -75,7 +83,7 @@ export function createPackSeekHandler(g:StrikeGeometry):EffectHandler<Combatant[
   const roll=dieRollerFromRandom(random),natural=roll(20),changes:StateChange[]=[],events:RuleEvent[]=[];
   for(const c of packSeekCandidates(a,state,g)){
    const dc=10+getEffectiveSkill(c.target,'stealth');
-   const check=resolveRolledPerceptionCheck(a,natural,dc,{againstActorId:c.target.id,hearingBased:false,visionOnlyPrecise:publishedMotionSenseRange(a)===undefined&&!hasReviewedPackScent(a)&&!hasReviewedWavesense(a)&&publishedTremorsenseRange(a)===undefined&&constructTremorsenseRange(a,state)===undefined},keenEyesSeekModifiers(a,creatureDistanceFt(a,c.target),c.previous));
+   const check=resolveRolledPerceptionCheck(a,natural,dc,{againstActorId:c.target.id,hearingBased:c.hearingOnly,visionOnlyPrecise:!c.nonvisual&&publishedMotionSenseRange(a)===undefined&&!hasReviewedPackScent(a)&&!hasReviewedWavesense(a)&&publishedTremorsenseRange(a)===undefined&&constructTremorsenseRange(a,state)===undefined},keenEyesSeekModifiers(a,creatureDistanceFt(a,c.target),c.previous));
    const next=check.degree==='criticalSuccess'&&c.precise||check.degree==='success'&&c.previous==='hidden'&&c.precise?'observed':(check.degree==='criticalSuccess'||check.degree==='success')&&c.previous==='undetected'?'hidden':undefined;
    if(next)changes.push({id:i.occurrenceId+':detect:'+c.target.id,type:'pack.seek',entityId:c.target.id,source,data:{observerId:a.id,previous:c.previous,next}});
    events.push({id:i.occurrenceId+':check:'+c.target.id,type:'check.degree',transactionId:i.action.context.instance!.rootId,actorId:a.id,actionId:PACK_SEEK,targetIds:[c.target.id],data:{degree:check.degree,secret:true}});
