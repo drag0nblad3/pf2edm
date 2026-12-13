@@ -76,7 +76,7 @@ for(const [element,...ids] of families){
   const effect=after.conditions.find(c=>c.sourceId===source.id)!;
   assert.equal(effect.expiresAtSeconds,160);
   assert.ok(persistentElapsedCondition(effect));
-  const unarmed={...sword,traits:['unarmed'],weaponCategory:'unarmed' as const,group:'brawling',damageType:'bludgeoning' as const};
+  const unarmed={...sword,traits:['unarmed'],weaponCategory:'unarmed' as const,group:'brawling' as const,damageType:'bludgeoning' as const};
   const foe:Combatant={...enemy,currentHp:100,maxHp:100,weapons:[unarmed]};
   const run=(attacker:Combatant,nowSeconds:number,tag:string)=>{
     const ground={...geometry,strike:{...geometry.strike,turnOwnerId:attacker.id,nowSeconds}};
