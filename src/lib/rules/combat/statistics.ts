@@ -96,7 +96,7 @@ export function resolveCombatSkillCheck(
   return alternative&&(alternative.total>normal.total||(actionScope==='feint'||actionScope==='basic:feint')&&rank===0)?alternative:normal;
 }
 
-/** Compatibility numeric accessor. */
+/** Numeric accessor. */
 export function getEffectiveSkill(c: Combatant, skill: SkillKey): number {
   return resolveCombatSkillCheck(c, skill).total;
 }
