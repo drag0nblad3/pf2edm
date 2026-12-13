@@ -282,3 +282,38 @@ console.log('Three Mistform tiers: targeting-only concealment, independent shelt
 
 
 import './rules-native-scoped-consumables.cases';
+
+import {reviewedOrdinaryDoseStock} from '../src/lib/rules/integration/healingConsumableAdmission';
+import {horizontalLeapDistance,jumpCells} from '../src/lib/rules/combat/jumping';
+import type {GridTile} from '../src/types/pf2e';
+
+// Archive-only OGL records must not become executable through a forged dose.
+for(const id of ['JAOWw2GhupaYoYg9','ieVRS2BjiWqauly6','6odVabL0WL2H89Ic','m99u0zXVbyPdK8Mf']){
+ const sourceId='equipment:'+id;
+ assert.equal(lookupEquipment(sourceId),undefined);
+ assert.equal(isNativeDrinkConsumable({...item,equipmentSourceId:sourceId,category:id==='m99u0zXVbyPdK8Mf'?'potion':'elixir',healFormula:undefined}),false);
+}
+{
+ const source=lookupEquipment('equipment:rzEQvcWfhR3T4FNd')!;
+ const dose=reviewedOrdinaryDoseStock(source,item.id,1);
+ assert.ok(dose);
+ const owner:Combatant={...actor,x:1,y:1,zFt:0,size:'Medium',speedFt:25,feats:[],className:undefined,conditions:[],consumables:[dose],carriedItems:actor.carriedItems!.map(i=>({...i,name:dose.name}))};
+ const g={...geometry,nowSeconds:120};
+ const result=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'leaping:drink',owner.id,dose.id,g,{next:()=>{throw Error('Leaping potion does not roll healing');}});
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('Leaping potion activation failed');
+ const after=result.result.snapshot.state[0];
+ assert.equal(after.actionsRemaining,2);
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+ assert.equal(after.currentHp,owner.currentHp);
+ assert.equal(after.conditions.find(c=>c.sourceId===source.id)?.expiresAtSeconds,180);
+ assert.equal(horizontalLeapDistance(owner),10);
+ assert.equal(horizontalLeapDistance(after),30);
+ const encounter={...geometry.encounter,gridWidth:10,gridHeight:10};
+ const cells=(a:Combatant,tiles=new Map<string,GridTile>())=>jumpCells(a,'leap',encounter,tiles,[a]);
+ assert.equal(cells(after).get('7,1')?.cost,30);
+ assert.equal(cells(after).has('8,1'),false);
+ assert.equal(cells(after,new Map([['3,1',{x:3,y:1,terrain:'wall'} as GridTile]])).has('7,1'),false);
+ assert.equal(cells({...after,conditions:advanceElapsedConditions(after.conditions,180)}).has('7,1'),false);
+ assert.equal(routeNativeHealingConsumable(result.result.snapshot,'leaping:spent',owner.id,dose.id,g,{next:()=>0.5}).kind,'unsupported');
+}
+console.log('Potion of Leaping: source-bound stock, one-action dose, horizontal Leap and expiry passed.');
