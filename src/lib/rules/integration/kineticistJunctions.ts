@@ -48,10 +48,11 @@ const WOOD_JUNCTION=IMPULSE_JUNCTION+':wood';
 export const METAL_JUNCTION=IMPULSE_JUNCTION+':metal';
 export type MetalJunctionType='acid'|'electricity'|'piercing';
 export const metalJunctionTypes:readonly MetalJunctionType[]=['acid','electricity','piercing'];
-type SupportedJunction='earth'|'fire'|'wood'|'metal';
+type SupportedJunction='earth'|'fire'|'wood'|'metal'|'air'|'water';
 function ownsImpulseJunction(actor:Combatant,element:SupportedJunction){
  if(actor.side!=='pc'||actor.masterCombatantId||actor.className!=='Kineticist'||
  !Number.isSafeInteger(actor.level)||actor.level<1||actor.level>20)return false;
+ if(element==='air'&&isDniFeat('Air Gate','class-features:X11Y3T1IzmtNqGMV')||element==='water'&&isDniFeat('Water Gate','class-features:MvunDFH8Karxee0t'))return false;
  if(element==='metal'&&isDniFeat('Metal Gate','class-features:21JjdNW0RQ2LfaH3'))return false;
  const label=element[0].toUpperCase()+element.slice(1);
  if(actor.playerSubclass===label+' Gate')return true;
@@ -61,8 +62,8 @@ function ownsImpulseJunction(actor:Combatant,element:SupportedJunction){
  return parents.length===1&&children.length===1&&children[0].extra==='impulse:'+element&&
  !!parents[0].extra?.startsWith('Expand: '+label+' impulse — ');
 }
-export function availableBlastJunction(actor:Combatant,element:BlastElement,damageType:string,cost:1|2,clock:AbilityClock,metalType?:MetalJunctionType):SupportedJunction|undefined{
- if(cost!==2||!actor.kineticAuraActive||!['earth','fire','wood','metal'].includes(element)||element==='metal'&&!metalJunctionTypes.includes(metalType as MetalJunctionType)||element==='fire'&&damageType!=='fire')return;
+export function availableBlastJunction(actor:Combatant,element:BlastElement,damageType:string,cost:1|2,clock:AbilityClock,metalType?:MetalJunctionType,movementKind?:'air'|'water'):SupportedJunction|undefined{
+ if(cost!==2||!actor.kineticAuraActive||!['earth','fire','wood','metal','air','water'].includes(element)||((element==='air'||element==='water')&&movementKind!==element)||element==='metal'&&!metalJunctionTypes.includes(metalType as MetalJunctionType)||element==='fire'&&damageType!=='fire')return;
  const junction=element as SupportedJunction;
  if(ownsImpulseJunction(actor,junction)&&!roundUseIssue(actor,IMPULSE_JUNCTION,clock))return junction;
 }
