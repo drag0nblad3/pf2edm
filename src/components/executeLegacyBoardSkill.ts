@@ -187,7 +187,8 @@ export function executeLegacyBoardSkill(ports:Ports,
       const fixed=assuranceSkill?resolveSkillAssurance(activeCombatant,assuranceSkill,escapeDc):undefined;
       if(assuranceSkill&&!fixed)return;
       // Escape remains an attack, including when Slippery Prey changes its own MAP.
-      const mod = escapeSkill==='athletics'?ath+athMap:acr+acrMap;
+      const mapPen=escapeSkill==='athletics'?athMap:acrMap;
+      const mod = (escapeSkill==='athletics'?ath:acr)+mapPen;
 
       spendActions(activeCombatant.id, 1, 1);
       const escapee = activeCombatant;
