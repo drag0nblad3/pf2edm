@@ -1,3 +1,4 @@
+import {FAN_FEINT} from './fanDancerFeint';
 import {MOUNT} from './mountAction';
 import {familiarItemIds} from './familiarItemIds';
 import {RECOVER_CONDITION_INTERACT} from './conditionInteractRecovery';
@@ -164,6 +165,10 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
     }
     if(d.id===LONG_JUMP){for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['jump.'+key]=v;}}
+    if(d.id===FAN_FEINT){
+      for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
+      if(r.choices?.order==='before'||r.choices?.order==='after')facts['activity.order']=r.choices.order;
+    }
     if(d.id===SCOUTS_CHARGE){
       for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
       if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
