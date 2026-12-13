@@ -1,4 +1,3 @@
-import {mediumAwareness} from './levelSixClassFeats';
 import {highestSlotRank} from '../../dailyResources';
 import {encounterFamiliarFacts} from './encounterFamiliarFacts';
 import { encounterFlagEffects } from './encounterFlagEffects';
@@ -126,7 +125,7 @@ export function initializeEncounterWithExploration(
       const cute=harmlesslyCuteInitiativeModifier({id:`comb-pc-${pc.id}`,sourceCharacterId:pc.id,side:'pc',playerAncestry:pc.ancestry,playerHeritage:pc.heritage,level:pc.level,feats:pc.feats},statistic);
       const dose=statistic==='perception'?stagedEquipmentModifiers(conditions,'perception'):[];
       const included=dose.length?(wornSkillStates.get(pc.id)?.included.perception??0):0;
-      const result=resolveInitiativeModifier(pc,base-included,[...dose,...mediumAwareness({...pc,side:'pc'},statistic==='perception'),...(included?[{source:'worn:perception',type:'item' as const,value:included}]:[]),{source:'encounter:initiative',type:'circumstance',value:circ},...(cute?[cute]:[]),...(statistic==='stealth'?armorSkillCandidates(armorCheck,pc.attributes.str,'stealth'):[])],statistic);
+      const result=resolveInitiativeModifier(pc,base-included,[...dose,...(included?[{source:'worn:perception',type:'item' as const,value:included}]:[]),{source:'encounter:initiative',type:'circumstance',value:circ},...(cute?[cute]:[]),...(statistic==='stealth'?armorSkillCandidates(armorCheck,pc.attributes.str,'stealth'):[])],statistic);
       const total=die+result.total;
       const observation={characterId:pc.id,combatantId:`comb-pc-${pc.id}`,statistic,die,total,result};
       initiativeObservations.push(observation);
