@@ -1,3 +1,4 @@
+import {clingingHoldEligible} from './clingingAttachment';
 import type {Combatant,WeaponAttack,ConditionInstance} from '../../../types/pf2e';
 import type {ActionDefinition,RuleEvent,StateChange} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
@@ -65,7 +66,7 @@ export function applyStrikeFollowup(state:readonly Combatant[],change:StateChang
    if(name!=='Grabbed'&&name!=='Restrained')throw Error('Invalid hold outcome');
    const grants=old?validatedHoldModifiers(a,t,old):[];
    if(!grants)throw Error('Invalid renewed hold grants');
-   const condition:ConditionInstance={name,sourceId:a.id,holdingReachFt:meleeReachFt(a,w),...(hasReviewedMultipleGrabLimbs(a)?{holdingWeaponId:w.id}:{}),durationRounds:p.holdRounds,expiresOnId:a.id,expiresAt:'end',...(grants.length?{holdModifiers:grants.map(m=>({...m}))}:{})};
+   const condition:ConditionInstance={name,sourceId:a.id,holdingReachFt:meleeReachFt(a,w),...(name==='Grabbed'&&clingingHoldEligible(a,t,w)?{attachment:'clinging-suckers' as const}:{}),...(hasReviewedMultipleGrabLimbs(a)?{holdingWeaponId:w.id}:{}),durationRounds:p.holdRounds,expiresOnId:a.id,expiresAt:'end',...(grants.length?{holdModifiers:grants.map(m=>({...m}))}:{})};
    return {...c,conditions:[...c.conditions.filter(v=>v!==old),condition]};
   }
   return {...c,conditions:addOrUpdateCondition(c.conditions,{name:outcome})};
