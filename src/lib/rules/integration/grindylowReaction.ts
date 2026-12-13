@@ -1,3 +1,4 @@
+import type {StateChange} from '../core/contracts';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import {grantRestrictedReaction,restrictedReactionEligible,spendRestrictedReaction,combatReactionEligible,type RestrictedReactionPolicy} from './combatReactionDebit';
 import {publishedManeuverWeapon} from './publishedManeuverSources';
@@ -30,6 +31,6 @@ export function spendGrindylowExtraReaction(actor:Combatant,weaponId:string,enco
 }
 /** Ordinary pool first. Native Strike callers bind the exact weapon and
  * encounter when the extra pool is required; legacy callers remain unchanged. */
-export function grindylowReactionDebit(actor:Combatant,weapon:WeaponAttack,encounterId:string):{weaponId?:string;encounterId?:string}{
+export function grindylowReactionDebit(actor:Combatant,weapon:WeaponAttack,encounterId:string):StateChange['data']{
  return !combatReactionEligible(actor,{id:'strike',traits:['attack']})&&grindylowExtraReactionEligible(actor,weapon,encounterId)?{weaponId:weapon.id,encounterId}:{};
 }
