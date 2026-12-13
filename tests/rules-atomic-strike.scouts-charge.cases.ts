@@ -37,7 +37,7 @@ import {fanFeintRequest,planFanFeint} from '../src/lib/rules/integration/fanDanc
  const dancer:Combatant={...hero,level:2,feats:[root],weapons:[fan],heldWeaponHands:{fan:1},freeHands:1,skills:{deception:10},skillRanks:{deception:2},actionsRemaining:1,attacksThisTurn:1};
  for(const timing of ['before','after'] as const){
   const target={...enemy,x:timing==='before'?3:1,perception:5};
-  const selection={actorId:dancer.id,targetId:target.id,timing,x:2,y:0};
+  const selection={actorId:dancer.id,targetId:target.id,timing,x:timing==='before'?2:0,y:timing==='before'?0:2};
   assert.ok(planFanFeint([dancer,target],selection,equipmentGeometry).ok);
   assert.ok(!planFanFeint([{...dancer,feats:[]},target],selection,equipmentGeometry).ok);
   assert.ok(!planFanFeint([{...dancer,heldWeaponHands:{}},target],selection,equipmentGeometry).ok);
@@ -48,7 +48,8 @@ import {fanFeintRequest,planFanFeint} from '../src/lib/rules/integration/fanDanc
   const done=dispatchCombatAction(initialCombatantSnapshot([dancer,target]),req,0,equipmentGeometry,new SeededRandom(42)).snapshot;
   assert.equal(done.receipts[0]?.status,'completed');
   assert.equal(done.state[0].actionsRemaining,0);
-  assert.equal(done.state[0].x,2);
+  assert.equal(done.state[0].x,selection.x);
+  assert.equal(done.state[0].y,selection.y);
   assert.equal(done.state[0].attacksThisTurn,1);
   assert.ok(done.receipts[0].events.some(e=>e.type==='check.after'&&e.data.skill==='deception'&&e.instance?.mode==='subordinate'));
   assert.ok(done.receipts[0].changes.some(c=>c.type==='fan-dancer.feint-result'));
