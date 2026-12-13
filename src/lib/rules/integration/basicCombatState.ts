@@ -1,3 +1,6 @@
+import {ENTREAT_EFFECT,applyEntreatChange} from './entreatSpirit';
+import {MASK_TRANSFORM_EFFECT,applyMaskTransformChange} from './maskFamiliarAction';
+import {FAMILIAR_UTILITY,applyUtility} from './minionCommand';
 import {REFILL_RESERVOIR,reservoirWeapon,reservoirRefillIssue} from './strikeAffliction';
 import {TUNNEL_WALL} from './fighterStances';
 import {tranceActions,bindTranceAction} from './spiritTrance';
@@ -9,9 +12,8 @@ export {shieldIssues,standIssues,parryIssues,twinParryIssues,conditionTransition
 import {conditionTransitionWeapon} from './basicCombatActionIssues';
 import {isPrototypeConstruct,constructDebitAllowed,actsOnOwnerTurn} from './constructCompanion';
 import {isConstructFirstAidChange,applyConstructFirstAidChange} from './constructFirstAid';
-import {MINION_ACTION_GRANT,applyMinionCommandChange,AUTONOMOUS_CONSTRUCT} from './minionCommand';
+import {MEDIC,medicEligible,FOCUS_GRANT,applyFocusGrant,RESTORATIVE_FAMILIAR,restorativeEligible,MINION_ACTION_GRANT,applyMinionCommandChange,AUTONOMOUS_CONSTRUCT,INDEPENDENT_FAMILIAR} from './minionCommand';
 import {SPIRIT_COMPANION_EFFECT,applySpiritCompanionChange} from './spiritCompanion';
-import {ENTREAT_EFFECT,applyEntreatChange} from './entreatSpirit';
 import {EXPLODE} from './inventorInnovation';
 import {explodeIssue} from './inventorExplode';
 import {applyOverdriveChange,OVERDRIVE_EFFECT} from './inventorOverdriveAction';
@@ -102,12 +104,11 @@ import {ancestryFlight} from '../combat/ancestryFlight';
 import {spendRoundUse} from './abilityResources';
 import { registry, FLY, KIP_UP, kipUpSource, DEVOTED_GUARDIAN, devotedGuardianReady, RAISE_SHIELD, STAND, source, DUELING_PARRY, parrySource, TWIN_PARRY, twinParrySource, standSource } from './basicCombatRegistry';
 
-// Combatant state only; geometry and persistence are separate.
+// Pilot owns combatant state, not legacy windows, geometry or persistence.
 export {initialCombatantSnapshot,updateLegacyCombatants,type CombatantSnapshot} from './basicCombatSnapshots';
 const issue = (code: string, message: string): RuleIssue => ({ code, ruleId: RAISE_SHIELD, message, source });
-import {actorFor,payment} from './basicCombatPayment';
-export {actorFor,payment,payBasicAction} from './basicCombatPayment';
-
+import {actorFor} from './basicCombatPayment';
+export {actorFor,payment,validateBasicAction,payBasicAction} from './basicCombatPayment';
 
 import {reconcileCombatMutation} from './combatMutationReconciliation';
 export {reconcileCombatMutation} from './combatMutationReconciliation';
@@ -128,22 +129,35 @@ export function resourceSpendEligible(actor:Combatant,source:RuleSource):boolean
 }
 // Reuse the compiler's native healing port, not a second dice/HP implementation.
 export const reviewedOrdinaryHealing=nativePrimitiveHealing(id=>registry.action(id),
- (state,origin,recipient,source)=>origin===recipient&&state.some(a=>a.id===origin&&
+ (state,origin,recipient,source)=>source.id===MEDIC?medicEligible(state,origin,recipient):source.id===RESTORATIVE_FAMILIAR?restorativeEligible(state,origin,recipient):origin===recipient&&state.some(a=>a.id===origin&&
    (source.id===ADMINISTER_AMBIENT?ownsRecovery(a):source.id===WISP_FEED&&resourceSpendEligible(a,source))),
- undefined,undefined,(state,origin,_recipient,source,formula)=>source.id===ADMINISTER_AMBIENT?
+ undefined,undefined,(state,origin,_recipient,source,formula)=>source.id===MEDIC?state.find(a=>a.id===origin)!.medicRank+'d8':
+ source.id===RESTORATIVE_FAMILIAR?state.find(a=>a.id===origin)!.restorativeFamiliarDice+'d8':source.id===ADMINISTER_AMBIENT?
    recoveryFormula(state.find(c=>c.id===origin)!):formula);
 import {applyScoutFeintChange,SCOUT_FEINT_CHANGE} from './scoutsCharge';
 function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap,board:import('../../../types/pf2e').CombatEncounterData|undefined=geometry?.encounter): Combatant[] {
   if(change.type===SCOUT_FEINT_CHANGE)return applyScoutFeintChange(state,change,geometry);
   if(change.type===INTERCEPT_CHANGE||change.type===INTERCEPT_CLEAR){if(!geometry)throw Error('Missing intercept geometry');return applyInterceptChange(state,change,geometry);}
   if(isConstructFirstAidChange(change))return applyConstructFirstAidChange(state,change,geometry);
+  if(change.type===FAMILIAR_UTILITY)return applyUtility(state,change,geometry);
+  if(change.type===MASK_TRANSFORM_EFFECT)return applyMaskTransformChange(state,change,geometry);
+  if(change.type===FOCUS_GRANT)return applyFocusGrant(state,change,geometry?.turnOwnerId);
   if(change.type===MINION_ACTION_GRANT)return applyMinionCommandChange(state,change,geometry?.turnOwnerId);
   if(change.type===SPIRIT_COMPANION_EFFECT)return applySpiritCompanionChange(state,change,geometry?.turnOwnerId);
   if(change.type===ENTREAT_EFFECT)return applyEntreatChange(state,change,geometry);
   if(change.type===WEAPON_PARRY)return applyWeaponParryChange(state,change);
   if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
   if(change.type===USE_INTERVAL||change.type===RECOVERY_CHECK)return applyRecoveryChange(state,change,id=>registry.action(id),geometry);
-  if(change.type===reviewedOrdinaryHealing.contract.handler.type)return reviewedOrdinaryHealing.mutate([...state],change);
+  if(change.type===reviewedOrdinaryHealing.contract.handler.type){
+    const healed=reviewedOrdinaryHealing.mutate([...state],change);
+    if(change.source.id===MEDIC){
+      if(geometry?.turnOwnerId!==change.entityId)throw Error('Medic requires the master’s turn');
+      return healed.map(c=>c.id===change.entityId?{...c,daily:{...c.daily,familiarMedicUsed:true}}:c);
+    }
+    if(change.source.id!==RESTORATIVE_FAMILIAR)return healed;
+    if(geometry?.turnOwnerId!==change.entityId)throw Error('Restorative Familiar requires the master’s turn');
+    return healed.map(c=>c.id===change.entityId?{...c,daily:{...c.daily,restorativeFamiliarUsed:true}}:c);
+  }
   if(change.type===ABILITY_SPEND_EFFECT)return applyAbilitySpendChange(state,change,id=>registry.action(id),resourceSpendEligible);
   if (!actorFor(state, change.entityId)) throw Error('Missing mutation entity');
   if(change.type===EQUIPMENT_MODE_EFFECT)return applyEquipmentModeChange(state,change,id=>registry.action(id));
@@ -240,21 +254,4 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
       default: throw Error('Unsupported pilot mutation ' + change.type);
     }
   });
-}
-
-export function validateBasicAction(state:Readonly<Combatant[]>,action:PreparedAction,geometry?:GroundGeometry):RuleIssue[]{
-    const actor = actorFor(state, action.context.actorId);
-    const errors = actionIssues(state, action.definition.id, action.context.actorId);
-    if((action.definition.id===TUNNEL_WALL||action.definition.id===repelSource.id||tranceActions.some(d=>d.id===action.definition.id))&&geometry?.strike?.turnOwnerId!==action.context.actorId)
-      errors.push({code:'wrong-turn',ruleId:action.definition.id,message:'This action requires your turn'});
-    if(actor&&isPrototypeConstruct(actor)&&(!actsOnOwnerTurn(actor,geometry?.strike?.turnOwnerId)||!constructDebitAllowed(state,actor,action.costs[0]?.amount??0,action.definition.id)))errors.push({code:'construct-action-restricted',ruleId:action.definition.id,message:'Construct must be commanded or spend its autonomous Stride/Strike allowance on its owner’s turn'});
-    if(action.definition.id===EXPLODE){const issue=explodeIssue(state,action.context.actorId,action.context.targetIds,geometry?.strike);if(issue)errors.push({code:'explode-unavailable',ruleId:EXPLODE,message:issue});}
-    const regen=geometry?.strike?.regeneration;
-    const issue=nativeRegenerationIssue(state,geometry?.encounter.id,regen);
-    if(issue||regen?.grants.length&&(!regenerationBasicActionSupported(action.definition)||action.context.actorId!==geometry?.strike?.turnOwnerId))errors.push({code:'regeneration-authority',ruleId:action.definition.id,message:issue??'Action has not been bound to regeneration settlement'});
-    if(geometry?.strike?.legacyDynamicStrike&&action.definition.id!==STRIKE)errors.push({code:'dynamic-strike-only',ruleId:action.definition.id,source:action.definition.source,message:'Dynamic projection authority only admits ordinary Strike'});
-    if(action.definition.id===KIP_UP&&(geometry?.strike?.turnOwnerId??geometry?.movementConsequences?.turnOwnerId)!==action.context.actorId)errors.push({code:'not-turn-owner',ruleId:KIP_UP,source:kipUpSource,message:'Kip Up requires your turn'});
-    if(openingMoveProfile(action.definition.id)&&(!actor||!openingMoveReady(actor,action.definition.id,geometry?.strike)||action.context.facts['movement.route']!=='resolver'))errors.push({code:'opening-move-unavailable',ruleId:action.definition.id,message:'Requires legal first-action movement from your initiative deed'});
-    if (actor && !openingMoveProfile(action.definition.id)&&action.definition.id!==KIP_UP && action.definition.id!==AUTONOMOUS_CONSTRUCT && action.definition.id!==CONSUME_THRALL && action.definition.id!=='basic:release-grip' && !isFreeStrikeFollowup(action.definition.id) && !payment(state, actor,action.definition.id,action.costs[0]?.amount)) errors.push({code:'no-actions',ruleId:action.definition.id,source:action.definition.source,message:'Insufficient eligible actions'});
-    return errors;
 }

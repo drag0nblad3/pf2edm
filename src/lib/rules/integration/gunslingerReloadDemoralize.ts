@@ -1,3 +1,4 @@
+import {threatDisplay} from './familiarSupport';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import type {StateChange} from '../core/contracts';
 import {ownsClassChoice} from '../imports/classChoiceAuthority';
@@ -34,9 +35,9 @@ function canDemoralize(state:readonly Combatant[],actor:Combatant,target:Combata
 export function raconteurTargetEligible(state:readonly Combatant[],actor:Combatant,target:Combatant|undefined,tiles:Map<string,GridTile>){
  return !!target&&canDemoralize(state,actor,target)&&creatureDistanceFt(actor,target)<=30&&!checkCreatureLine(actor,target,tiles,30).blocked;
 }
-function checkFor(actor:Combatant,target:Combatant,roll:DieRoller){
+function checkFor(state:readonly Combatant[],actor:Combatant,target:Combatant,roll:DieRoller){
  const shared=!!actor.languages?.some(l=>target.languages?.some(t=>t.toLowerCase()===l.toLowerCase()));
- const languagePenalty=demoralizeHasIntimidatingGlare(actor)||shared?0:-4;
+ const languagePenalty=demoralizeHasIntimidatingGlare(actor)||shared||threatDisplay(state,actor,target)?0:-4;
  const check=resolveCheck({baseModifier:resolveCombatSkillCheck(actor,'intimidation',[{source:'No shared language',type:'circumstance',value:languagePenalty}],'rolled-skill').total,dc:resolveWillDefenseDC(target,'demoralize')},roll);
  return {...check,degree:temporaryMutagenRolledDegree(actor.conditions,'intimidation','demoralize',check.degree)};
 }
@@ -45,7 +46,7 @@ function checkFor(actor:Combatant,target:Combatant,roll:DieRoller){
 export function raconteurDemoralizeChange(state:readonly Combatant[],actorId:string,targetId:string,tiles:Map<string,GridTile>,id:string,roll:DieRoller){
  const actor=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
  if(!actor||!target||!raconteurTargetEligible(state,actor,target,tiles))return;
- const natural=checkedDie(roll,20),check=checkFor(actor,target,()=>natural);
+ const natural=checkedDie(roll,20),check=checkFor(state,actor,target,()=>natural);
  const change:StateChange={id,type:'equipment.raconteur-demoralize',entityId:actorId,source,data:{targetId,natural}};
  return {change,check};
 }
@@ -53,7 +54,7 @@ export function applyRaconteurDemoralizeChange(state:readonly Combatant[],change
  const actor=state.find(c=>c.id===change.entityId),target=state.find(c=>c.id===change.data.targetId);
  const natural=change.data.natural;
  if(change.source.id!==source.id||!actor||!target||typeof natural!=='number'||!canDemoralize(state,actor,target))throw Error('Invalid Raconteur Demoralize receipt');
- const check=checkFor(actor,target,()=>natural);
+ const check=checkFor(state,actor,target,()=>natural);
  const value=check.degree==='criticalSuccess'?2:check.degree==='success'?1:0;
  const next=state.map(c=>c.id===actor.id?{...c,demoralizedTargetIds:[...new Set([...(c.demoralizedTargetIds??[]),target.id])]}:c);
  const condition={name:'Frightened' as const,value};

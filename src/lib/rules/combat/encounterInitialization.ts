@@ -1,3 +1,5 @@
+import {highestSlotRank} from '../../dailyResources';
+import {encounterFamiliarFacts} from './encounterFamiliarFacts';
 import { encounterFlagEffects } from './encounterFlagEffects';
 import {nativeEidolonEvolutionStats} from '../../pf2eCompanions';
 import {encounterScoutFacts,applyRepeatSpellPartyBuffs,applyEncounterOracularWarning} from './encounterExplorationSetup';
@@ -48,7 +50,7 @@ import { resolveCompanionSpriteUri } from '../../../data/companionSpriteMetadata
 import { buildTileMap, getTileElevationFt, nearestLegalAnchor, defaultAncestrySize } from './gridGeometry';
 import { addOrUpdateCondition } from './conditionState';
 import { findOpenTileNear } from './areaGeometry';
-import { advancedAlchemyConsumables } from '../../alchemistClass';
+import { advancedAlchemyConsumables, knownAlchemicalFormulas } from '../../alchemistClass';
 import { buildChronicleBoonCondition } from '../../../data/campaigns/starstone/chronicleBoon';
 
 import type {EncounterInitResult} from './encounterInitResult';
@@ -340,7 +342,7 @@ export function initializeEncounterWithExploration(
       ...classEquipmentFacts(pc),
       feats: [...pc.feats,...playerClassFeatures(pc.className).filter(name=>!pc.feats.some(f=>f.name.toLowerCase()===name.toLowerCase())).map(name=>classifyNativeClassFeature(pc.className,pc.level,name))],
       consumables: [...pc.consumables.map((c) => ({ ...c })), ...advancedAlchemyConsumables(pc)],
-      formulaBook: pc.formulaBook ? [...pc.formulaBook] : undefined,
+      formulaBook: pc.formulaBook ? knownAlchemicalFormulas(pc) : undefined,
       hasReactiveStrike: pc.hasReactiveStrike,
       hasShieldBlock: pc.hasShieldBlock,
       hasNimbleDodge: pc.hasNimbleDodge,
@@ -459,6 +461,7 @@ export function initializeEncounterWithExploration(
           subtitle:comp.kind==='eidolon'?`${comp.subtype} (Shared HP)`:comp.kind==='familiar'?'Familiar Minion':`${comp.subtype}${comp.constructPrototype?'':' Companion'}${comp.isMature?' · Mature':''}`,
           defeated: isEidolon?downed:comp.constructPrototype?comp.constructDestroyed===true:companionHp(comp)===0,
           ...constructCombatFacts(pc,comp),
+          ...encounterFamiliarFacts(familiarStats,highestSlotRank(pc)),
           companionKind: comp.kind,
           masterCombatantId: masterId,
           isMature: comp.isMature,

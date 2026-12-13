@@ -215,3 +215,90 @@ for(const [name,weaponName] of [['Gnome Weapon Familiarity','Kukri'],['Elven Wea
  const mace=lookupEquipmentByName('Mace')!;
  assert.equal(followupCritical(actor,{name:mace.n,equipmentSourceId:mace.id,group:mace.group,weaponCategory:mace.category} as WeaponAttack),false,name);
 }
+
+import {advancementFeatCandidates} from '../src/lib/advancementFeatChoices';
+import {chosenAncestryResistances} from '../src/lib/ancestryCombatPassives';
+for(const [ancestry,heritage,sourceId,options] of [
+ ['Human','Nephilim','feats:8CSewrCVEmL8sjnk',['acid','cold','electricity','fire','sonic']],
+ ['Automaton','Mage Automaton','feats:xoB4RDYkdAALt0U4',['cold','electricity','sonic']],
+] as const){
+ const staged={...buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:ancestry,heritageName:heritage,attachCompanion:false}),level:5};
+ const slotIndex=advancementFeatSlots(staged.className,5)!.findIndex(s=>s.kind==='ancestry');
+ const candidate=advancementFeatCandidates(staged,slotIndex).find(c=>c.feat.sourceId===sourceId);
+ assert.equal(candidate?.status,'choice-required');
+ assert.deepEqual(candidate?.parameterChoices?.options,[...options]);
+ assert.equal(acquireAdvancementFeat(staged,{slotIndex,sourceId}).ok,false);
+ assert.equal(acquireAdvancementFeat(staged,{slotIndex,sourceId,extra:'physical'}).ok,false);
+ for(const extra of options){
+  const result=acquireAdvancementFeat(staged,{slotIndex,sourceId,extra});
+  assert.ok(result.ok,result.ok?'':result.reason);
+  if(result.ok){
+   assert.equal(result.record.extra,extra);
+   assert.deepEqual(chosenAncestryResistances(result.character),[{type:extra,value:5}]);
+   assert.equal(acquireAdvancementFeat(result.character,{slotIndex,sourceId,extra}).ok,false);
+  }
+ }
+}
+
+import {resolveDamagePackets} from '../src/lib/damagePackets';
+import {hardenedChassisResistance} from '../src/lib/ancestryCombatPassives';
+const chassisSheet={...buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Automaton',heritageName:'Mage Automaton',attachCompanion:false}),level:5};
+const chassisSlot=advancementFeatSlots(chassisSheet.className,5)!.findIndex(s=>s.kind==='ancestry');
+const chassisSource='feats:MKVwxBdeUicZ7daZ';
+const chassisCandidate=advancementFeatCandidates(chassisSheet,chassisSlot).find(c=>c.feat.sourceId===chassisSource);
+assert.equal(chassisCandidate?.status,'choice-required');
+assert.deepEqual(chassisCandidate?.parameterChoices?.options,['bludgeoning','piercing','slashing']);
+assert.equal(acquireAdvancementFeat(chassisSheet,{slotIndex:chassisSlot,sourceId:chassisSource}).ok,false);
+assert.equal(acquireAdvancementFeat(chassisSheet,{slotIndex:chassisSlot,sourceId:chassisSource,extra:'fire'}).ok,false);
+for(const type of ['bludgeoning','piercing','slashing']){
+ const got=acquireAdvancementFeat(chassisSheet,{slotIndex:chassisSlot,sourceId:chassisSource,extra:type});
+ assert.ok(got.ok,got.ok?'':got.reason);
+ if(!got.ok)continue;
+ const a={side:'pc',id:'chassis',sourceCharacterId:'chassis',playerAncestry:'Automaton',playerHeritage:'Mage Automaton',level:5,feats:got.character.feats,conditions:[],resistances:[],weaknesses:[],immunities:[]} as unknown as Combatant;
+ const packets=[{type,amount:10},{type:'fire',amount:4}];
+ assert.deepEqual(hardenedChassisResistance(a),{type,value:3});
+ assert.deepEqual(chosenAncestryResistances(got.character),[]);
+ assert.equal(resolveDamagePackets(a,packets,undefined,{materials:[]}).total,11);
+ assert.equal(resolveDamagePackets(a,packets,undefined,{materials:['cold-iron']}).total,11);
+ assert.equal(resolveDamagePackets(a,packets,undefined,{materials:['adamantine']}).total,14);
+ assert.equal(resolveDamagePackets(a,packets).total,14);
+ assert.equal(resolveDamagePackets({...a,resistances:[{type,value:2}]},packets,undefined,{materials:['adamantine']}).total,12);
+ assert.equal(resolveDamagePackets({...a,resistances:[{type,value:2}]},packets,undefined,{materials:[]}).total,11);
+ assert.equal(resolveDamagePackets({...a,feats:[]},packets,undefined,{materials:[]}).total,14);
+ assert.equal(resolveDamagePackets({...a,level:4},packets,undefined,{materials:[]}).total,14);
+ assert.equal(resolveDamagePackets(a,[{type:'fire',amount:10}],undefined,{materials:[]}).total,10);
+ assert.equal(resolveDamagePackets(a,packets,{mode:'personal',type:'untyped',amount:2},{materials:['adamantine']}).total,16);
+}
+
+import {ownedCrownOfBone,projectDraconicNaturalUpgrade} from '../src/lib/ancestryNaturalWeapons';
+import {concussiveAdmissionTraits,bindStrikePhysicalDefense} from '../src/lib/rules/integration/strikePhysicalDefense';
+const crownRoot=sourceFeat('Crown of Bone');
+assert.equal(crownRoot.publishedFeatSourceId,'feats:pC9sGxKBOGWQLOuw');
+const [plainHorns]=heritageNaturalWeapons('Sarangay','Other',1,rangedMods,2,0);
+const [boneHorns]=heritageNaturalWeapons('Sarangay','Other',1,rangedMods,2,0,false,[crownRoot]);
+assert.equal(plainHorns.damageDie,6);
+assert.deepEqual(boneHorns,{...plainHorns,damageDie:8,traits:[...plainHorns.traits,'concussive']});
+const crownActor={...ancestryActor('Sarangay','Other','Crown of Bone'),weapons:[boneHorns]};
+assert.equal(ownedCrownOfBone(crownActor,boneHorns),true);
+assert.equal(ownedCrownOfBone({...crownActor,feats:[]},boneHorns),false);
+assert.equal(concussiveAdmissionTraits(crownActor,boneHorns).includes('concussive'),false);
+assert.equal(concussiveAdmissionTraits({...crownActor,feats:[]},boneHorns).includes('concussive'),true);
+assert.equal(bindStrikePhysicalDefense(crownActor,boneHorns,[],undefined,'ordinary','basic:strike')?.physicalDefenseAlternative,'bludgeoning');
+const draconicParent=sourceFeat('Draconic Aspect'),deadlyRoot=sourceFeat('Deadly Aspect',5),tenaciousRoot=sourceFeat('Tenacious Jaws',5);
+assert.equal(deadlyRoot.publishedFeatSourceId,'feats:7EbfPEq1Hd2s2wAh');
+assert.equal(tenaciousRoot.publishedFeatSourceId,'feats:1KtlTS3dWcqRWwb8');
+for(const pick of ['Claw','Jaws','Tail']){
+ const [base]=ancestryFeatWeapons([draconicParent],5,rangedMods,2,0,false,'Human','Dragonblood',{draconicAspect:pick});
+ const [enhanced]=ancestryFeatWeapons([draconicParent,deadlyRoot,tenaciousRoot],5,rangedMods,2,0,false,'Human','Dragonblood',{draconicAspect:pick});
+ assert.ok(base&&enhanced,pick);
+ assert.deepEqual(enhanced,{...base,traits:[...base.traits,'deadly d8',...(pick==='Jaws'?['grapple']:[])]},pick);
+ assert.deepEqual(projectDraconicNaturalUpgrade(base,'Dragonblood',[deadlyRoot,tenaciousRoot],5,pick),base);
+ assert.deepEqual(projectDraconicNaturalUpgrade(base,'Dragonblood',[draconicParent,deadlyRoot,tenaciousRoot],4,pick),base);
+ const unrelated={...base,id:'unrelated-natural-strike'};
+ assert.deepEqual(projectDraconicNaturalUpgrade(unrelated,'Dragonblood',[draconicParent,deadlyRoot,tenaciousRoot],5,pick),unrelated);
+}
+const dragonAspectSheet={...buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Human',heritageName:'Dragonblood',selectedFeats:['Draconic Aspect'],versatileChoices:{draconicAspect:'Jaws'},attachCompanion:false}),level:5};
+const dragonAspectSlot=advancementFeatSlots(dragonAspectSheet.className,5)!.findIndex(s=>s.kind==='ancestry');
+const deadlyAcquisition=acquireAdvancementFeat(dragonAspectSheet,{slotIndex:dragonAspectSlot,sourceId:'feats:7EbfPEq1Hd2s2wAh'});
+assert.ok(deadlyAcquisition.ok,deadlyAcquisition.ok?'':deadlyAcquisition.reason);
+if(deadlyAcquisition.ok)assert.ok(deadlyAcquisition.character.weapons.find(w=>w.id==='ancestry-feat-draconic-aspect-jaws')?.traits.includes('deadly d8'));

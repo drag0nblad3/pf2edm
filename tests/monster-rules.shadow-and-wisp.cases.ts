@@ -1,3 +1,5 @@
+import {elementalWispAidDegree} from '../src/lib/rules/integration/lowLevelMonsterPassives';
+import {planPreparedAid,settlePreparedAid} from '../src/lib/rules/integration/preparedAid';
 import {previewMovementRoute} from '../src/lib/rules/integration/boardActionPlanning';
 import assert from 'node:assert/strict';
 import type {Combatant} from '../src/types/pf2e';
@@ -197,3 +199,29 @@ const shockTarget:Combatant={...victim,x:1,y:0,zFt:0,conditions:[],currentHp:100
 const shockState=[flyingWisp,shockTarget];
 assert.deepEqual(strikePilotIssues(shockState,flyingWisp.id,shockTarget.id,shock.id,flightGeometry.strike,'ordinary',1),[]);
 console.log('Wisp working-state illumination and reviewed magical Shock preflight passed.');
+
+ // The real elemental wisp's owned passive affects ordinary prepared Aid,
+ // not its other checks or the aided creature's degree.
+ for(const name of ['Earth Wisp','Fire Wisp','Water Wisp']){
+  const wisp=defenseActor(name);
+  assert.equal(elementalWispAidDegree(wisp,'criticalFailure'),'failure');
+  assert.equal(elementalWispAidDegree(wisp,'failure'),'failure');
+  assert.equal(elementalWispAidDegree(wisp,'success'),'criticalSuccess');
+  assert.equal(elementalWispAidDegree(wisp,'criticalSuccess'),'criticalSuccess');
+  const ally={...defenseActor('Guard'),id:'aid-recipient'};
+  const prepared={...wisp,preparedAidForId:ally.id,reactionAvailable:true};
+  const without={...prepared,abilities:prepared.abilities?.filter(v=>v.name!=='In Concert')};
+  const expected={criticalFailure:'failure',failure:'failure',success:'criticalSuccess',criticalSuccess:'criticalSuccess'};
+  for(const natural of [1,10,20]){
+   const normal=planPreparedAid([without,ally],ally,()=>natural);
+   const concert=planPreparedAid([prepared,ally],ally,()=>natural);
+   assert.ok(normal&&concert);
+   assert.equal(concert.degree,expected[normal.degree]);
+   assert.ok(concert.value>=normal.value);
+  }
+  const settled=settlePreparedAid([prepared,ally],ally.id,prepared.id)!;
+  assert.equal(settled.find(c=>c.id===prepared.id)?.reactionAvailable,false);
+  assert.equal(settled.find(c=>c.id===prepared.id)?.preparedAidForId,undefined);
+  assert.equal(elementalWispAidDegree({...wisp,monsterSaveRoot:undefined},'success'),'success');
+ }
+ console.log('Elemental wisp In Concert and ordinary Aid reaction settlement passed.');

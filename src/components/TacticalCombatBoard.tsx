@@ -1,3 +1,4 @@
+import {accompanist} from '../lib/rules/integration/familiarSupport';
 import type {GrappleDamageChoice} from '../lib/rules/combat/classFeatPassives';
 import { tryBoardObjectItem } from './boardObjectItems';
 import {createNativeDamageRoutes,resumeNativeBoardDamage} from './createNativeDamageRoutes';
@@ -182,7 +183,7 @@ function useTacticalBoardController({
   );
   const activeCombatant = useMemo(() => {
     if (turnOwner && turnOwner.side === 'pc' && controlledUnitId) {
-      const match = linkedCompanions.find((c) => c.id === controlledUnitId);
+      const match = linkedCompanions.find((c) => !c.mergedFamiliar && c.id === controlledUnitId);
       if (match) return match;
     }
     return turnOwner;
@@ -340,7 +341,8 @@ function useTacticalBoardController({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turnIndex]);
 
-  const spellTargetingInfo = useMemo(() => buildSpellTargetingPreview({ pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, widenSpellActive, spellHoverTile }), [pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, widenSpellActive, spellHoverTile]);
+  // Spell target and area previews.
+  const spellTargetingInfo = useMemo(() => buildSpellTargetingPreview({ programChoice:castChoiceRef.current?.programChoice,pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, widenSpellActive, spellHoverTile }), [pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, widenSpellActive, spellHoverTile]);
 
   const handleAttemptObjective=useTacticalObjectives({encounter,combatants,battleOutcome,setBattleOutcome,completedObjectiveIds,setCompletedObjectiveIds,round,pushLog,setCombatants,activeCombatant,objectiveProgress,setObjectiveProgress,setHazardsDisabled});
 
@@ -415,7 +417,7 @@ function useTacticalBoardController({
           return disrupted?next:clearBardComposition(next,caster.id);
         });
         if(!disrupted){
-          const natural=rollD20(),total=natural+resolveCombatSkillCheck(caster,'performance').total;
+          const natural=rollD20(),total=natural+resolveCombatSkillCheck(caster,'performance',accompanist(combatants,caster,'performance')).total;
           for(const id of plan.recipientIds)results.set(id,{natural,total});
           pushLog({actorName:caster.name,side:'pc',action:'Counter Performance',detail:'Performance '+total+'; eligible allies use the better saving throw result.'});
         }else pushLog({actorName:caster.name,side:'pc',action:'Counter Performance',detail:'Composition disrupted; reaction and focus point spent.'});
@@ -455,9 +457,7 @@ function useTacticalBoardController({
     }
   ): boolean => executeLegacyBoardStrike({ encounter, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, resolverPending, combatants, round, lightSources, darknessZones, focusActionAndReturn, pendingReaction, setPendingReaction, pendingHeroReroll, setPendingHeroReroll, turnOwner, pushLog, boardStrikeGeometry, dispatchBoardTransaction, spawnFloat, spawnVfx, showResultBanner, recordEnemyAcDeduction, recordEnemySaveOrPercDeduction, isWallTile, forcedMoveAway, applyDamageToCombatant, spendActions, resolvePreparedAid, triggerReactiveStrikes, executeStrike },attacker, target, weapon, options);
 
-  /**
-   * Handle Tile Click (Movement, Tumble Through, Climb, Fly, Sudden Charge, or Selecting Token)
-   */
+  /** Handle tile clicks for movement or token selection. */
   const lastMoveTap=useRef<{key:string;time:number}|null>(null);
   const [drawnPath,setDrawnPath]=useState<readonly string[]|null>(null);
   const [movementAim,setMovementAim]=useState<{x:number;y:number}|null>(null);
@@ -522,7 +522,7 @@ function useTacticalBoardController({
   const spellDraft:BoardActionDraft|undefined=activeCombatant&&pendingSpellCast?{actorId:activeCombatant.id,kind:'spell',label:pendingSpellCast.spell.name,actionCost:pendingSpellCast.actionCost,aim:boardAim,targetIds:spellTargetingInfo.previewTargetIds.length?spellTargetingInfo.previewTargetIds:multiSpellTargetIds.length?multiSpellTargetIds:spellAimTarget?[spellAimTarget.id]:[],ready:spellAimReady&&castResourcesReady,resource:castResourceLabel(castPreview),issue:aimIssue??(castPreview&&!castPreview.ok?'Casting option no longer available':undefined)}:undefined;
   const confirmSpellAim=()=>{
     if(!spellDraft?.ready||!pendingSpellCast)return;
-    executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,spellAimTarget??null,spellAimTarget?{x:spellAimTarget.x,y:spellAimTarget.y}:boardAim);
+    executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,spellAimTarget??null,spellAimTarget?{x:spellAimTarget.x,y:spellAimTarget.y}:boardAim,pendingSpellCast.deliveryId?{deliveryId:pendingSpellCast.deliveryId}:undefined);
   };
   const previewMovementAim=(x:number,y:number)=>{
     if(interactionBlocked()||!reachableCells.has(tileKey(x,y)))return;
@@ -581,7 +581,7 @@ function useTacticalBoardController({
     cost: 1 | 2 | 3,
     chosenTarget?: Combatant | null,
     chosenTile?: { x: number; y: number } | null,
-    selection?: {weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge';lingering?:boolean}
+    selection?: {deliveryId?:string;weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge';lingering?:boolean}
   ): void => executeLegacyBoardSpell({ reviewedAuras, setReviewedAuras, setConsumablesUsedByPc, encounter, restored, combatantSnapshot, setCombatantSnapshot, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, setPilotError, resolverPending, combatants, round, spellshapeActive, reachSpellActive, widenSpellActive, setReachSpellActive, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, setLightSources, lightSources, darknessZones, setDarknessZones, focusActionAndReturn, overtureSkill, setPendingSpellCast, bloodMagicSelection, castChoiceRef, setSpellHoverTile, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, setControlledUnitId, battleOutcome, turnOwner, checkpointBlocked, activeCombatant, canPay, pushLog, boardStrikeGeometry, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, recordEnemyAcDeduction, forcedMoveAway, applyDamageToCombatant, healCombatant, spendActions, runChecksWithHeroPoints, triggerReactiveStrikes, rollBaneSaves },spell, cost, chosenTarget, chosenTile, selection);
 
   /**
@@ -652,10 +652,10 @@ function useTacticalBoardController({
     setReachSpellActive(false);
     return first as Extract<R,{ok:true}>;
   };
-  const handleQuickAlchemy=(choice:QuickAlchemyChoice)=>{
+  const handleQuickAlchemy=(choice:QuickAlchemyChoice,assistantId?:string)=>{
     if(!activeCombatant||!turnOwner)return;
-    const r=runEnginePlan('Quick Alchemy (1◆)',s=>planQuickAlchemy(s,activeCombatant.id,turnOwner.id,choice,round));
-    if(r)pushLog({actorName:activeCombatant.name,side:activeCombatant.side,action:'Quick Alchemy (1◆)',detail:r.detail+' '+(r.item.effectNote??'')});
+    const r=runEnginePlan('Quick Alchemy (1◆)',s=>planQuickAlchemy(s,activeCombatant.id,turnOwner.id,choice,round,assistantId));
+    if(r)pushLog({actorName:activeCombatant.name,side:activeCombatant.side,action:assistantId?'Lab Assistant (1◆)':'Quick Alchemy (1◆)',detail:r.detail+' '+(r.item.effectNote??'')});
   };
   const handleQuickBomber=(choice:QuickAlchemyChoice)=>{
     if(!activeCombatant||!turnOwner||!selectedTarget)return;
@@ -764,7 +764,7 @@ function useTacticalBoardController({
       publishTurnBoundary(result);
       return;
     }
-    if(nativeRegeneration||combatants.some(a=>a.temporaryTerrain?.length)){setPilotError('Native turn boundary unavailable; legacy advancement refused.');return;}
+    if(nativeRegeneration||combatants.some(a=>a.temporaryTerrain?.length||a.conditions.some(c=>c.name==='Lodged Projectile'))){setPilotError('Native turn boundary unavailable; legacy advancement refused.');return;}
     if(recovery&&!legacyRecovery){
       executeBoardDyingRecovery({activeCombatant,setCombatants,pushLog,handleEndTurn:()=>finishTurn(undefined,true)},recovery==='heroic');return;
     }

@@ -43,7 +43,7 @@ export function planAtomicSaveTargets(state:readonly Combatant[],casterId:string
  }
  if(spell.targetType!=='singleEnemy'||choice.targetIds.length!==1)return fail('Single hostile target required');
  const target=state.find(c=>c.id===choice.targetIds[0]);
- if(!target||target.defeated||target.id===caster.id||(target.side==='enemy')===(caster.side==='enemy'))return fail('Invalid hostile target');
+ if(!target||target.mergedFamiliar||target.defeated||target.id===caster.id||(target.side==='enemy')===(caster.side==='enemy'))return fail('Invalid hostile target');
  const result=validateSpellPoint(caster,target,spell.rangeFt,encounter,tileMap);
  return result.ok?{ok:true,plan:{targets:[{id:target.id,coverBonus:0}]}}:fail(result.reason);
 }
