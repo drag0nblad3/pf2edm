@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`3e7c54accc`](https://github.com/drag0nblad3/pf2edm/commit/3e7c54acccd46610636a0862b64c24bc6e250864). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`e77b4175b2`](https://github.com/drag0nblad3/pf2edm/commit/e77b4175b21968eabb6d0508d2ce6519cf776ecc). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -220,7 +220,7 @@ DNI excluded from implementation groups: 307 exact source IDs, 0 additional rows
 | Archive / heritages / group Yaksha | 6 | 2 | 1 | 0 | 3 | 0 | 0 | 3 | 3 | 4 |
 | Archive / heritages / group Yaoguai | 5 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
 | Archive / heritages / level unlevelled | 357 | 122 | 24 | 0 | 211 | 0 | 0 | 146 | 146 | 175 |
-| Playable / All | 3548 | 179 | 304 | 217 | 2848 | 3 | 228 | 730 | 502 | 2176 |
+| Playable / All | 3548 | 179 | 304 | 217 | 2848 | 3 | 228 | 730 | 502 | 2178 |
 | Playable / ancestry | 964 | 105 | 90 | 84 | 685 | 0 | 62 | 299 | 237 | 368 |
 | Playable / ancestry / group aiuvarin | 6 | 1 | 3 | 0 | 2 | 0 | 0 | 4 | 4 | 6 |
 | Playable / ancestry / group anadi | 8 | 2 | 0 | 1 | 5 | 0 | 0 | 3 | 3 | 3 |
@@ -296,10 +296,10 @@ DNI excluded from implementation groups: 307 exact source IDs, 0 additional rows
 | Playable / ancestry / group yaoguai | 12 | 0 | 0 | 1 | 11 | 0 | 0 | 1 | 1 | 1 |
 | Playable / ancestry / level 1 | 590 | 85 | 90 | 76 | 339 | 0 | 62 | 271 | 209 | 340 |
 | Playable / ancestry / level 5 | 374 | 20 | 0 | 8 | 346 | 0 | 0 | 28 | 28 | 28 |
-| Playable / archetype | 664 | 24 | 131 | 0 | 509 | 0 | 75 | 158 | 83 | 304 |
+| Playable / archetype | 664 | 24 | 131 | 0 | 509 | 0 | 75 | 158 | 83 | 306 |
 | Playable / archetype / level 2 | 212 | 5 | 67 | 0 | 140 | 0 | 73 | 75 | 2 | 177 |
 | Playable / archetype / level 3 | 3 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
-| Playable / archetype / level 4 | 448 | 19 | 64 | 0 | 365 | 0 | 2 | 83 | 81 | 127 |
+| Playable / archetype / level 4 | 448 | 19 | 64 | 0 | 365 | 0 | 2 | 83 | 81 | 129 |
 | Playable / archetype / level 5 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | Playable / cantrip | 117 | 0 | 2 | 24 | 91 | 0 | 10 | 26 | 16 | 273 |
 | Playable / cantrip / group arcane | 55 | 0 | 0 | 15 | 40 | 0 | 8 | 15 | 7 | 171 |
