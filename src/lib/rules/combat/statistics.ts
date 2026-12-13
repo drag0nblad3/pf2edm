@@ -73,9 +73,7 @@ export function statusBonus(c:Combatant,tag:'attack'|'damage'|'save-fear'):numbe
 
 export {skillPenaltyTag} from '../integration/combatConditionModifiers';
 
-/** Recover verified projected item contributions before adding contextual
- * item bonuses. For unknown legacy bases keep baked totals and suppress new
- * item candidates rather than risk double counting. */
+/** Keep opaque item totals; contextual candidates need verified provenance. */
 export function resolveCombatSkillCheck(
   c: Combatant, skill: SkillKey,
   extra: readonly NumericModifier[] = [], action?: ContextualFeatAction|'rolled-skill'|'identify-magic'|'decipher-writing'|'recall-knowledge',
@@ -173,8 +171,7 @@ export function resolveCombatPerceptionDC(c:Combatant,againstActorId?:string,ext
  const result=stackModifiers(candidates);
  return {base,total:base+result.total,dc:10+base+result.total,trace:result.trace};
 }
-/** Historical numeric accessor retains mixed-sense check semantics for
- * unmigrated callers. DC consumers must use resolveCombatPerceptionDC. */
+/** Legacy mixed-sense check; DC consumers use resolveCombatPerceptionDC. */
 export function getEffectivePerception(c: Combatant): number {
   return resolveCombatPerceptionCheck(c,{hearingBased:true}).total;
 }
