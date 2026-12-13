@@ -22,6 +22,7 @@ const grants={
  toolsOfTheTrade:{root:bountyHunter,feat:{id:'feats:mRHkGMLecd5aaj2R',name:'Tools of the Trade',level:4}},
  pirateWeapons:{root:pirate,feat:{id:'feats:i86JRWsFRpfEJnZP',name:'Pirate Combat Training',level:4}},
  ropeRunner:{root:pirate,feat:{id:'feats:wpqKltAoJjRQgWow',name:'Rope Runner',level:4}},
+ twirlThrough:{root:fanDancer,feat:{id:'feats:B2sX3irC8DEH7JyY',name:'Twirl Through',level:4}},
  trainedSwimmer:{root:privateer,feat:{id:'feats:w7qyBwVzAAL1ORDd',name:'Trained Swimmer',level:4}},
  fastSwimmer:{root:privateer,feat:{id:'feats:JyXNe9gV7LVHIjxz',name:'Fast Swimmer',level:4}},
  clingingClimber:{root:{id:'feats:I5hzE0XT2BsjatS3',name:'Vampire Dedication',level:2},feat:{id:'feats:RL4GrJ2vTrdJuzW1',name:'Clinging Climber',level:4}},
@@ -117,8 +118,10 @@ export function reviewedActionDedication(feat:{n:string;sourceId?:string}){
 }
 export function ownedArchetypeGrant(owner:GrantOwner,key:keyof typeof grants){
  if(owner.side!=='pc'||!Number.isSafeInteger(owner.level))return;
+ // These published archetype skill feats may occupy a normal skill slot.
+ const skillSources=new Set(['feats:wpqKltAoJjRQgWow','feats:B2sX3irC8DEH7JyY']);
  const owned=(spec:Root)=>{
-  const rows=(owner.feats??[]).filter(f=>f.name===spec.name&&f.category==='Archetype'&&
+  const rows=(owner.feats??[]).filter(f=>f.name===spec.name&&(f.category==='Archetype'||f.category==='Skill'&&skillSources.has(spec.id))&&
    Number.isSafeInteger(f.level)&&f.level>=spec.level&&f.level<=owner.level!&&
    (f.sourceLink?f.sourceLink.documentId===spec.id&&f.sourceLink.revision===links.revision&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===spec.id):f.publishedFeatSourceId===spec.id)&&
    !isDniFeat(f.name,spec.id));
