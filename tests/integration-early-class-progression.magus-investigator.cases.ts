@@ -36,3 +36,35 @@ import type {Combatant} from '../src/types/pf2e';
  const actor:Combatant={...hero,className:'Investigator',level:3,playerAttributes:pc.attributes,skillRanks:{arcana:0},skills:{...hero.skills,arcana:pc.attributes.int}};
  assert.equal(keenRecollectionBonus(actor,'arcana'),3);
 }
+
+import {searchEquipment} from '../src/lib/equipmentCompendium';
+import {activeClassStance} from '../src/lib/earlyClassFeatures';
+import {RELOADING_CASCADE,volatileSparkFirearm} from '../src/lib/rules/integration/magusVolatileSpark';
+import {equipmentRequest,initialCombatantSnapshot,dispatchCombatAction,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
+import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
+import {enemy,geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+{
+ const source=searchEquipment({type:'weapon',query:'pistol'}).find(e=>e.group==='firearm'&&e.usage==='held-in-one-hand');
+ assert.ok(source);
+ const pistol={...sword,id:'pistol',name:source.n,equipmentSourceId:source.id,group:'firearm' as const,isRanged:true,rangeIncrementFt:30,traits:[],loaded:false,reload:1,handsRequired:1 as const,attackHands:1 as const};
+ const magus:Combatant={...hero,className:'Magus',playerSubclass:'Volatile Spark',feats:[classifyImportedFeat('Arcane Cascade','Feature',1)],weapons:[pistol],heldWeaponHands:{pistol:1},freeHands:1,shieldHeld:false,stanceTurnSequence:1};
+ const g={...geometry,encounter:{...geometry.encounter,ammunitionTracking:false},strike:{...geometry.strike,encounter:{...geometry.strike.encounter,ammunitionTracking:false}}};
+ assert.equal(volatileSparkFirearm(magus,pistol),true);
+ const req=equipmentRequest('reloading-cascade',magus.id,RELOADING_CASCADE,{kind:'weapon',weaponId:pistol.id});
+ const init=initialCombatantSnapshot([magus,enemy]);
+ const preview=previewBasicAction(init,req,g);
+ assert.ok(preview.route==='resolver'&&preview.result.allowed,JSON.stringify(preview));
+ const action=dispatchCombatAction(init,req,0,g,new SeededRandom(42));
+ assert.ok(action.route.route==='resolver'&&action.route.result.status==='completed',JSON.stringify(action.route));
+ const owner=action.snapshot.state.find(a=>a.id===magus.id)!;
+ assert.equal(activeClassStance(owner),'Arcane Cascade');
+ assert.equal(owner.weapons[0].loaded,true);
+ assert.equal(owner.actionsRemaining,magus.actionsRemaining-1);
+ assert.equal(owner.attacksThisTurn,magus.attacksThisTurn);
+ for(const invalid of [{...magus,playerSubclass:'Starlit Span'},{...magus,heldWeaponHands:{}},{...magus,weapons:[{...pistol,group:'crossbow' as const}]},{...magus,weapons:[{...pistol,loaded:true}]},{...magus,weapons:[{...pistol,reload:2}]},{...magus,stanceState:{lastEnteredTurn:1}},{...magus,actionsRemaining:0}]){
+  const before=initialCombatantSnapshot([invalid,enemy]);
+  const rejected=dispatchCombatAction(before,req,0,g,new SeededRandom(42));
+  assert.equal(rejected.snapshot.revision,0);
+ }
+}
