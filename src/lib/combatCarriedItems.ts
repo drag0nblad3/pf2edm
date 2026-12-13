@@ -1,3 +1,4 @@
+import {activeAffixedRuneMarker,isAffixedRuneMarker} from './rules/integration/affixedWeaponActivation';
 import {affixedTalismanForWeapon} from './rules/integration/talismanAffix';
 import {projectFamiliarGear,deliveryIssue,loanLinks} from './familiarGear';
 import {wayfinderInterference} from './aeonStoneSockets';
@@ -123,6 +124,7 @@ export function expectedCarriedItems(party:readonly CharacterSheet[]):CarriedIte
 export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:CarriedItemAuthority):string|undefined{
  for(const actor of state){
   const issue=deliveryIssue(actor,state);if(issue)return issue;
+  if(actor.conditions.some(c=>isAffixedRuneMarker(c)&&!activeAffixedRuneMarker(actor,c)))return 'Affixed rune upgrade lacks spent physical talisman authority.';
   const trusted=authority.get(actor.id),items=actor.carriedItems,held=actor.heldItemHands;
   if(JSON.stringify(actor.weaponInnovation)!==JSON.stringify(trusted?.weaponInnovation)||actor.daily?.unstableInnovationItemId!==undefined&&actor.daily.unstableInnovationItemId!==trusted?.weaponInnovation?.itemId&&actor.daily.unstableInnovationItemId!==trusted?.armorInnovationItemId)return 'Innovation differs from encounter-start physical item';
   const pincerIssue=pincerCheckpointIssue(state,actor,trusted?.pincerSquad,true);if(pincerIssue)return pincerIssue;
