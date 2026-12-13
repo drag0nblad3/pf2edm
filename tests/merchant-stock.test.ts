@@ -91,3 +91,15 @@ import {ownedAdventurersKit} from '../src/lib/rules/exploration/adventurersKit';
  assert.equal(walletCopper(readRecordedWallet(purchased.campaign.roster[0].sheetDetails?.currency)!),800);
  assert.ok(ownedAdventurersKit(purchased.campaign.roster[0]));
 }
+
+import {consolidateStartingGear,ADVENTURERS_KIT_NAME,isReplacedAdventuringGear} from '../src/data/campaigns/adventurersKit';
+import {searchEquipment} from '../src/lib/equipmentCompendium';
+import {addInventoryItem} from '../src/lib/inventoryState';
+{
+ assert.deepEqual(consolidateStartingGear(["Adventurer's Pack",'Chalk (×10)','Rope','Healer’s Toolkit','Torch (×5)']),['Healer’s Toolkit','Torch (×5)',ADVENTURERS_KIT_NAME,'Backpack']);
+ assert.deepEqual(consolidateStartingGear(['Backpack',ADVENTURERS_KIT_NAME,'Rope']),['Backpack',ADVENTURERS_KIT_NAME]);
+ assert.deepEqual(consolidateStartingGear(['Backpack','Crowbar (Levered)']),['Backpack','Crowbar (Levered)']);
+ assert.ok(!searchEquipment().some(e=>isReplacedAdventuringGear(e.n)));
+ const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter'));
+ for(const name of ['Rope','Grappling Hook','Crowbar','Chalk',"Adventurer's Pack"])assert.equal(addInventoryItem(pc,{name}).ok,false);
+}

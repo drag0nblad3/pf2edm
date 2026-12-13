@@ -12,8 +12,24 @@ const componentNames=new Set(['rope','grappling hook','crowbar','piton','pitons'
 /** Exact ordinary names only; do not replace magical variants, specialist tools,
  * consumables, weapons or any container. Authored starting labels may carry a count. */
 export function isKitComponentLabel(label:string){
- return componentNames.has(label.toLowerCase().trim().replace(/\s*\(×\d+\)\s*$/,''));
+ return componentNames.has(gearLabel(label));
 }
 export function isKitComponentRecord(record:EquipmentRecord){
- return record.type==='equipment'&&record.l===0&&record.ra==='common'&&!record.t.some(t=>['magical','invested','consumable'].includes(t))&&isKitComponentLabel(record.n);
+ return record.type==='equipment'&&record.l===0&&record.ra==='common'&&!record.t.some(t=>['magical','invested','consumable'].includes(t))&&isReplacedAdventuringGear(record.n);
+}
+
+function gearLabel(label:string){return label.toLowerCase().trim().replace(/[’‘]/g,"'").replace(/\s*\(×\d+\)\s*$/,'');}
+export function isReplacedAdventuringGear(label:string){
+ return isKitComponentLabel(label)||gearLabel(label)==="adventurer's pack";
+}
+/** Normalize external or authored starting selections at acquisition only.
+ * An imported published pack includes a backpack; retain that container.
+ * One kit replaces the whole bundle, never one kit per component. */
+export function consolidateStartingGear(labels:readonly string[]):string[]{
+ const hasPack=labels.some(label=>gearLabel(label)==="adventurer's pack");
+ const hasComponents=labels.some(isReplacedAdventuringGear);
+ const result=labels.filter(label=>!isReplacedAdventuringGear(label));
+ if(hasComponents&&!result.some(label=>gearLabel(label)===gearLabel(ADVENTURERS_KIT_NAME)))result.push(ADVENTURERS_KIT_NAME);
+ if(hasPack&&!result.some(label=>gearLabel(label)==='backpack'))result.push('Backpack');
+ return result;
 }

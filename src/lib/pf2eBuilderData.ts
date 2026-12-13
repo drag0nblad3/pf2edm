@@ -10,7 +10,7 @@ import {classSkillRankFloors} from './classSkillFloors';
 import {classLoreFloors} from './animistApparitions';
 import {authoredTorchStock} from './torchStock';
 import {TORCH_SOURCE} from './rules/integration/illumination';
-import {ADVENTURERS_KIT_NAME} from '../data/campaigns/adventurersKit';
+import {ADVENTURERS_KIT_NAME,consolidateStartingGear} from '../data/campaigns/adventurersKit';
 import { withStartingGearWallet } from './startingGearBudget';
 import {ownedMaximumHpBonus} from './rules/imports/ownedVitalityRuntime';
 import {buildNativeSpellcasting} from './buildNativeSpellcasting';
@@ -646,7 +646,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     specials,
     ...(cls.name === 'Alchemist' || featLower.has('alchemist dedication') ? { formulaBook: alchemistFormulaBook(draft, cls.name !== 'Alchemist') } : {}),
     languages: ancestryLanguagePlan(anc.name,heritage.name,mods.int,draft.additionalLanguages,{access:draft.languageAccess,multilingual:multilingualAllowance(feats,skills.society.profRank,lvl),granted:[...versatileFeatLanguages(feats,heritage.name),...(order?['Wildsong']:[]),...dedications.languages]}).languages,
-    equipment: draft.startingKit?[...draft.startingKit.equipment]:equipment,
+    equipment: draft.startingKit?consolidateStartingGear(draft.startingKit.equipment):equipment,
     consumables: draft.startingKit?draft.startingKit.consumables.map(i=>({...i})):consumables,
     ...(innovationArmor?{equipmentSourceIds:{[innovationArmor.name]:innovationArmor.id}}:{}),
     companions,

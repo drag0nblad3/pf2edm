@@ -1,26 +1,13 @@
 import {ownedAdventurersKit} from './adventurersKit';
 import type {CharacterSheet,ChaseObstacle} from '../../../types/pf2e';
-import {lookupEquipment} from '../../equipmentCompendium';
-import {ensureCharacterInventory,normItemName} from '../../inventorySynthesis';
-import {accessibleInventoryItem} from '../../equipmentToolkits';
 import {conditionModifiers,conditionRestrictions,effectiveConditions} from '../effects/conditions';
 import {projectCombatConditions} from '../integration/combatConditionProjection';
 import {resolveCheck,type DieRoller} from '../resolution/checks';
 import {getClassWeaponRank} from '../../pf2eClassProgression';
 
-export const ropeSource='equipment:fyYnQf1NAx9fWFaS';
-export const grapplingHookSource='equipment:6DCy7tEF1cxaIJMy';
 type Route=NonNullable<ChaseObstacle['approaches'][number]['ropeClimb']>;
-function ownsAccessible(pc:CharacterSheet,id:string,usage:string){
- const source=lookupEquipment(id);
- if(source?.type!=='equipment'||source.usage!==usage||!Array.isArray(pc.equipment)||!Array.isArray(pc.weapons)||!Array.isArray(pc.consumables))return false;
- const inventory=ensureCharacterInventory(pc);
- if((id===ropeSource||id===grapplingHookSource)&&ownedAdventurersKit(pc))return true;
- return inventory.some(i=>i.equipmentSourceId===id&&normItemName(i.name)===normItemName(source.n)&&
-  inventory.filter(j=>j.id===i.id).length===1&&accessibleInventoryItem(inventory,i));
-}
-/** Bounded authored terrain: one printed 50-ft length, one real accessible
- * hook when needed, setup includes retrieving and stowing held equipment.
+/** Bounded authored terrain: an accessible kit supplies one 50-ft rope
+ * and hook. Setup includes retrieving and stowing held equipment.
  * No general rope bonus, arbitrary joining lengths, or unmodeled tall falls. */
 export function ropeClimbPlan(pc:CharacterSheet,route:Route){
  const effects=projectCombatConditions({conditions:pc.persistentConditions??[]}),active=effectiveConditions(effects);
@@ -29,11 +16,10 @@ export function ropeClimbPlan(pc:CharacterSheet,route:Route){
   ['dead','dying','unconscious','paralyzed','petrified','restrained','grabbed','immobilized'].some(c=>active.has(c))||
   conditionRestrictions(effects,{id:'climb',traits:['move']}).length||
   conditionRestrictions(effects,{id:'prepare-rope',traits:['manipulate']}).length||
-  !ownsAccessible(pc,ropeSource,'held-in-two-hands'))return;
+  !ownedAdventurersKit(pc))return;
  if(route.anchor.kind==='fixed')return {kind:'fixed' as const};
  if(route.anchor.kind!=='thrown-hook'||!Number.isSafeInteger(route.anchor.dc)||route.anchor.dc<1||
-    active.has('blinded')||conditionRestrictions(effects,{id:'anchor-grappling-hook',traits:['attack','manipulate']}).length||
-    !ownsAccessible(pc,grapplingHookSource,'held-in-one-hand'))return;
+    active.has('blinded')||conditionRestrictions(effects,{id:'anchor-grappling-hook',traits:['attack','manipulate']}).length)return;
  const rank=pc.source==='builder'
   ?getClassWeaponRank(pc.className,pc.level,'simple','other',pc.fighterWeaponGroup,pc.subclass)
   :pc.sheetDetails?.proficiencies?.weapons?.simple,dex=pc.attributes?.dex;

@@ -86,7 +86,7 @@ export const nodes: Record<string, SessionNode> = {
           id: 'hs-wall-dead-drop',
           label: 'Pry Open the Hollowed Marble Urn',
           description:
-            'A weathered memorial urn tucked into the ivy-shadowed alcove behind the far western edge of the Wall of Names. Its small lid has no easy grip; use the crowbar in your Adventurer’s Kit to pry at the weakened mortar seam (a separately owned crowbar works too).',
+            'A weathered memorial urn tucked into the ivy-shadowed alcove behind the far western edge of the Wall of Names. Its small lid has no easy grip; use the crowbar in your Adventurer’s Kit to pry at the weakened mortar seam.',
           checkAction: 'force-open-pry',
           skill: 'athletics',
           dc: 14,

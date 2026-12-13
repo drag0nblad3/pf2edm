@@ -11,7 +11,7 @@ import {resolveContextualFeatCheck} from './rules/imports/runtimeModifiers';
 import {loreAssuranceResult} from './rules/exploration/skillTrainingFeats';
 import {actionRequirements,authoredSkillChoices,authoredSkillLabel,authoredDegreeAdjustments,authoredSkillModifiers,authoredLoreSubstitution,baseAuthoredSkillAction} from './rules/exploration/authoredSkillActions';
 import {ownedToolkit,toolkitCheckModifier} from './equipmentToolkits';
-import {ADVENTURERS_KIT_ID,ADVENTURERS_KIT_NAME} from '../data/campaigns/adventurersKit';
+import {ADVENTURERS_KIT_NAME} from '../data/campaigns/adventurersKit';
 import {canPryOpen,ownedPryingTool,pryingCheckModifier} from './rules/exploration/pryingTools';
 import type { SqueezeProgress } from './rules/exploration/squeeze';
 import type { CharacterSheet, ExplorationHotspot, ExplorationScene, OptionalPuzzle, DialogueOption, SkillKey } from '../types/pf2e';
@@ -64,7 +64,7 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
         ?resolveContextualFeatCheck(actor,action,skill,base,modifiers).total
         :kit?toolkitCheckModifier(actor,skill,kit,support):base+stackModifiers(modifiers).total;
       const tool=action==='force-open-pry'?ownedPryingTool(actor):undefined;
-      const label=authoredSkillLabel(hotspot,skill)+(action==='force-open-pry'?(tool?(tool.bonus?' · Levered crowbar':tool.sourceId===ADVENTURERS_KIT_ID?' · '+ADVENTURERS_KIT_NAME:' · Crowbar'):' · No kit or crowbar'):'');
+      const label=authoredSkillLabel(hotspot,skill)+(action==='force-open-pry'?(tool?(tool.bonus?' · Levered crowbar':' · '+ADVENTURERS_KIT_NAME):' · No kit or levered crowbar'):'');
       checks.push({actor,label,modifier,dc:hotspot.dc,...(hotspot.checkAction?{actionSkill:skill}:{})});
     }
     if(validDc(hotspot.dc)&&(hotspot.checkAction==='recall-knowledge-ancient-history'||hotspot.checkAction==='decipher-writing')){

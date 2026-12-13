@@ -5,6 +5,7 @@ import {reviewedOrdinaryDoseStock} from './rules/integration/healingConsumableAd
 import {energyProfile,createdEnergyChoice} from './rules/integration/energyMutagenProfiles';
 import {createdMutagenChoice,temporaryMutagenSkillRules} from './rules/integration/temporaryMutagenSkills';
 import type {ConsumableItem} from '../types/pf2e';
+import {isReplacedAdventuringGear} from '../data/campaigns/adventurersKit';
 import {torchStock} from './torchStock';
 import {TORCH_SOURCE} from './rules/integration/illumination';
 import {mundaneArmorRecord} from './equipmentCompendium';
@@ -257,6 +258,7 @@ export interface AddInventoryItemInput {
 export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemInput): InventoryMutationResult {
   const cleanName = input.name.trim();
   if (!cleanName) return { ok: false, reason: 'Item name is required.' };
+  if(isReplacedAdventuringGear(cleanName))return {ok:false,reason:"Ordinary adventuring supplies are represented by the Adventurer's Kit."};
   if(input.bulk!==undefined&&(!Number.isFinite(input.bulk)||input.bulk<0||!Number.isSafeInteger(input.bulk*10)))return {ok:false,reason:'Physical Bulk must be nonnegative and recorded in tenths.'};
   const quantity = input.quantity ?? 1;
   if (!Number.isSafeInteger(quantity) || quantity < 1) return { ok: false, reason: 'Quantity must be a positive integer.' };

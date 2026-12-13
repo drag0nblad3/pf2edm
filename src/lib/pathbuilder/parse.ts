@@ -1,3 +1,4 @@
+import {ADVENTURERS_KIT_NAME,consolidateStartingGear} from '../../data/campaigns/adventurersKit';
 import { archiveHeritageSize } from '../../data/characterBuilder/ancestryArchive';
 import { esotericLore, selectedImplement, resolveImplementWeapon } from '../rules/integration/thaumaturge';
 import { ancestryStartingLanguages } from '../ancestryFeatSlots';
@@ -382,7 +383,7 @@ export function parsePathbuilderJson(
       consumables = [];
       equipment = [
         'Wayfinder',
-        'Mundane Adventurer’s Kit',
+        'Backpack', ADVENTURERS_KIT_NAME,
         `${expectedGp.toLocaleString()} gp Starting Cash Stipend (credited to Treasury)`,
       ];
     }
@@ -481,7 +482,7 @@ export function parsePathbuilderJson(
     feats: importedFeats,
     specials,
     languages,
-    equipment,
+    equipment:consolidateStartingGear(equipment),
     passiveItemBase:'pathbuilder-skill-perception-v1',
     passiveSaveBase:importedArmor.ambiguous||importedArmor.invalid?undefined:'pathbuilder-resilient-v1',
     consumables,
