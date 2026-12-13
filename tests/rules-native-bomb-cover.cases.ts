@@ -176,7 +176,7 @@ for(const [id,kind,level] of extraBombRows){
  else assert.equal(mechanic?.material,kind);
  if(level>4)continue; // Higher tiers share the same published contract.
  const item:ConsumableItem={...bound,id:'new-bomb',quantity:1,usedThisSession:0};
- const owner:Combatant={...hero,x:0,y:0,size:'Medium',level:4,playerAttributes:{dex:2},className:undefined,conditions:[],feats:[],consumables:[item],heldWeaponHands:{},heldItemHands:{'held-bomb':1},carriedItems:[{id:'held-bomb',name:item.name,hands:1,drawAllowed:true,consumableId:item.id}],freeHands:1};
+ const owner:Combatant={...hero,x:0,y:0,size:'Medium',level:4,playerAttributes:{str:0,dex:2,con:0,int:0,wis:0,cha:0},className:undefined,conditions:[],feats:[],consumables:[item],heldWeaponHands:{},heldItemHands:{'held-bomb':1},carriedItems:[{id:'held-bomb',name:item.name,hands:1,drawAllowed:true,consumableId:item.id}],freeHands:1};
  const target:Combatant={...enemy,x:2,y:0,size:'Medium',conditions:[],feats:[],shield:undefined,reactionAvailable:false,currentHp:100,maxHp:100,immunities:[],resistances:[],weaknesses:kind==='fear'?[]:[{type:kind,value:5}]};
  const near:Combatant={...target,id:'near-bomb',x:2,y:1,weaknesses:kind==='fear'?[]:[{type:kind,value:5}]};
  const attack=getEffectiveAttackBonus(owner,bombWeaponProfile(owner,item),target).bonus;
