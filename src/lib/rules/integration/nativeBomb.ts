@@ -1,5 +1,6 @@
+import {bombAreaSaveProfile} from './bombAreaSaveProfiles';
 import {heldConsumableLink} from '../../combatCarriedItems';
-import {routeNativePlannedAttack,attackJson} from './nativePlannedAttack';
+import {routeNativePlannedAttack,attackJson,type PlannedAttackSaveRider} from './nativePlannedAttack';
 import type {Combatant,ConsumableItem} from '../../../types/pf2e';
 import type {ActionRequest,RandomSource,ReactionDecision} from '../core/contracts';
 import type {RuleSnapshot} from '../core/transactions';
@@ -46,10 +47,14 @@ function run(state:readonly Combatant[],r:ActionRequest,c:BombChoice,g:StrikeGeo
  const reason=issue(state,r,c,g);if(reason)throw Error(reason);
  const actor=state.find(a=>a.id===r.actorId)!,target=state.find(a=>a.id===r.targetIds[0])!,item=itemFor(actor,c,r,g)!;
  const selectiveSplash=combatResearchField(actor)==='Bomber';
- const p=c.kind==='held'?planBombStrike([...state],actor.id,g.turnOwnerId,target.id,item.id,random,g.tileMap,{selectiveSplash,extraDamageBonus:burnItSpellBonus(actor,(item.itemLevel??0)/2,[{type:item.damageType??'acid',amount:1}])}):
-  planQuickBomber([...state],actor.id,g.turnOwnerId,target.id,c.choice,g.round,random,g.tileMap,{selectiveSplash,damageType:c.choice.mode==='quick-vial'?c.choice.damageType:undefined,stableItemId:createdId(r)});
+ const p=c.kind==='held'?planBombStrike([...state],actor.id,g.turnOwnerId,target.id,item.id,random,g.tileMap,{selectiveSplash,nativeSaveRiders:true,extraDamageBonus:burnItSpellBonus(actor,(item.itemLevel??0)/2,[{type:item.damageType??'acid',amount:1}])}):
+  planQuickBomber([...state],actor.id,g.turnOwnerId,target.id,c.choice,g.round,random,g.tileMap,{selectiveSplash,nativeSaveRiders:true,damageType:c.choice.mode==='quick-vial'?c.choice.damageType:undefined,stableItemId:createdId(r)});
  if(!p.ok)throw Error((p as {reason:string}).reason);
- return {state:p.state,label:item.name,check:p.plan,damage:p.plan.damage,condition:p.plan.condition};
+ const profile=bombAreaSaveProfile(item.equipmentSourceId);
+ const saveRiders:PlannedAttackSaveRider[]=profile?splashRecipients(state,target,p.plan.degree,profile.kind==='nauseating'&&selectiveSplash,g.tileMap,profile.kind==='deafening'?10:5)
+   .map(recipient=>({targetId:recipient.id,save:'fortitude',dc:profile.dc,traits:profile.traits,outcomes:profile.outcomes,
+     ...(profile.kind==='nauseating'&&(recipient.id!==target.id||p.plan.degree==='failure')?{upgrade:true as const}:{})})):[];
+ return {state:p.state,label:item.name,check:p.plan,damage:p.plan.damage,condition:p.plan.condition,saveRiders};
 }
 export function routeNativeBomb(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,targetId:string,c:BombChoice,g:StrikeGeometry,random:RandomSource,decision?:ReactionDecision){
  const r:ActionRequest={id,actorId,targetIds:[targetId],actionId:sourceFor(c).id,choices:{bomb:attackJson(c)}};

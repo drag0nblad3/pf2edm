@@ -13,6 +13,7 @@
  * Pure data and helpers only; combat actions that spend vials live in
  * rules/integration/alchemistActions.ts.
  */
+import {bombAreaSaveProfile} from './rules/integration/bombAreaSaveProfiles';
 import type { CompanionProfile, AttributeKey, ConsumableItem, DailyResources, ProficiencyRank } from '../types/pf2e';
 import { lookupEquipment, lookupEquipmentByName, searchEquipment, isPublishedBomb, equipmentUnitPrice, equipmentWeaponRange, type EquipmentRecord } from './equipmentCompendium';
 
@@ -126,6 +127,7 @@ function bombRider(fam: string, r: EquipmentRecord): Partial<AlchemicalItem> {
       return { appliesConditionToTarget: { name: 'Enfeebled', value: v, durationRounds: 1 }, riderUntilThrowerTurn: true, riderVitalityOnly: true };
     }
   }
+  if(bombAreaSaveProfile(r.id))return {};
   return /saving throw|@Check\[/i.test(text) ? { riderManual: 'Save effect after the hit is resolved by the GM.' } : {};
 }
 const family = (name: string) => name.replace(/\s*\((Minor|Lesser|Moderate|Greater|Major|True)\)\s*$/i, '').trim();
@@ -212,7 +214,7 @@ export function publishedBombItem(r:EquipmentRecord):AlchemicalItem|undefined{
  const item=alchemicalItemFromRecord(r);
  if(!item||item.category!=='bomb')return;
  const reviewed=['Acid Flask',"Alchemist's Fire",'Blight Bomb','Bottled Lightning','Frost Vial'];
- const riderManual=item.riderManual??(!reviewed.includes(family(r.n))&&!publishedBombExtraMechanics(r.id)?'Published bomb effect not fully bound.':undefined);
+ const riderManual=item.riderManual??(!reviewed.includes(family(r.n))&&!publishedBombExtraMechanics(r.id)&&!bombAreaSaveProfile(r.id)?'Published bomb effect not fully bound.':undefined);
  return {...item,equipmentSourceId:r.id,priceGp:equipmentUnitPrice(r),...(riderManual?{riderManual}: {})};
 }
 export function alchemicalItemByName(name: string): AlchemicalItem | undefined {

@@ -262,3 +262,45 @@ for(const [id,kind,level,riderValue] of [
  }
 }
 console.log('Ghost Charge and Atrophy Bomb: source tiers, eligible vitality/void recipients, damage-gated rider and persistent-only hit');
+
+// Secondary save riders reuse the native attack transaction and source-owned
+// recovery. Only the low-level tiers need an end-to-end fixture.
+import {bombAreaSaveProfile} from '../src/lib/rules/integration/bombAreaSaveProfiles';
+for(const [id,kind,level,dc] of [
+ ['equipment:Xnqglykl3Cif8rN9','deafening',1,17],['equipment:JOaELkzLWTywhn5Z','deafening',3,20],
+ ['equipment:dsMkvuLgpOOGLWDy','deafening',11,28],['equipment:IuGydh0En8LbfnWo','deafening',17,36],
+ ['equipment:3Sij5RwC6Z1ZVuFp','nauseating',1,15],['equipment:m091zbWD9EoH6kWC','nauseating',3,17],
+ ['equipment:7WwKI53IcXVIHbkh','nauseating',11,28],['equipment:Dv1bozSbR39McpWd','nauseating',17,37],
+] as const){
+ const bound=publishedBombItem(lookupEquipment(id)!);
+ assert.ok(bound&&!bound.riderManual,id);
+ assert.equal(bombAreaSaveProfile(id)?.dc,dc);
+ if(level>3)continue;
+ const item:ConsumableItem={...bound,id:'save-bomb',quantity:1,usedThisSession:0};
+ const owner:Combatant={...hero,x:0,y:0,size:'Medium',level:3,playerAttributes:{str:0,dex:2,con:0,int:0,wis:0,cha:0},className:undefined,conditions:[],feats:[],consumables:[item],heldWeaponHands:{},heldItemHands:{dose:1},carriedItems:[{id:'dose',name:item.name,hands:1,drawAllowed:true,consumableId:item.id}],freeHands:1};
+ const t:Combatant={...enemy,x:3,y:0,size:'Medium',conditions:[],feats:[],shield:undefined,reactionAvailable:false,currentHp:100,maxHp:100,immunities:[],resistances:[],weaknesses:[],traits:['humanoid'],saves:{fortitude:-20,reflex:0,will:0}};
+ const target={...t,ac:getEffectiveAttackBonus(owner,bombWeaponProfile(owner,item),t).bonus+5};
+ const near={...target,id:'save-near',x:3,y:1},far={...target,id:'save-far',x:3,y:2};
+ const tiles=new Map(),g={...defensiveGeometry.strike!,turnOwnerId:owner.id,tileMap:tiles};
+ const used=routeNativeBomb(initialCombatantSnapshot([owner,target,near,far]),'save-bomb:'+id,owner.id,target.id,{kind:'held',itemId:item.id},g,{next:()=>0.45});
+ assert.ok(used.kind==='native'&&used.result.status==='completed',JSON.stringify(used));
+ const state=used.result.snapshot.state,get=(id:string)=>state.find(c=>c.id===id)!;
+ assert.equal(get(owner.id).consumables?.[0].usedThisSession,1);
+ assert.equal(get(owner.id).actionsRemaining,2);
+ if(kind==='deafening'){
+   assert.ok(get(target.id).conditions.some(c=>c.name==='Deafened'));
+   assert.ok(get(far.id).conditions.some(c=>c.name==='Deafened'));
+   assert.equal(get(far.id).currentHp,100);
+ }else{
+   assert.equal(get(target.id).conditions.find(c=>c.name==='Sickened')?.value,2);
+   assert.equal(get(target.id).conditions.find(c=>c.name==='Sickened')?.spellDC,dc);
+   assert.ok(get(target.id).conditions.some(c=>c.name==='Slowed'&&c.expiresWhileCondition==='Sickened'));
+   assert.equal(get(near.id).conditions.find(c=>c.name==='Sickened')?.value,1);
+   assert.ok(!get(near.id).conditions.some(c=>c.name==='Blinded'));
+   assert.ok(!get(far.id).conditions.some(c=>c.name==='Sickened'));
+ }
+ const replay=routeNativeBomb(used.result.snapshot,'save-bomb:'+id,owner.id,target.id,{kind:'held',itemId:item.id},g,{next:()=>{throw Error('replay rolled');}});
+ assert.ok(replay.kind==='native'&&replay.result.status==='replayed');
+ assert.deepEqual(replay.result.snapshot.state,state);
+}
+console.log('Blasting Stone and Skunk Bomb: source tiers, area saves, recovery DC and replay');

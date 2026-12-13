@@ -3,6 +3,8 @@ import type {ActionDefinition,ActionRequest,Json,RandomSource,RuleEvent,RuleSour
 import {sameRequest,type RuleSnapshot} from '../core/transactions';
 import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
 import {RuleRegistry} from '../core/ruleRegistry';
+import {resolveRolledEffectSave} from '../combat/statistics';
+import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {applyCombatDamage,resolveCombatDamageMitigation} from './combatDamage';
 import {nativeRegenerationIssue,directRegenerationDamageAuthority,regenerationPhaseKind,assertRegenerationMutation,settleRegenerationConditionOutcome} from './nativeRegenerationAuthority';
@@ -19,10 +21,14 @@ export const attackJson=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 export interface PlannedAttackDamage {
  targetId:string;amount:number;type:string;isCrit:boolean;splash?:boolean;magical?:boolean;damageSource?:import('../imports/monsterDamageDefenses').DamageSourceContext;persistent?:{formula:string;type:string};
 }
+export interface PlannedAttackSaveRider {
+ targetId:string;save:'fortitude'|'reflex'|'will';dc:number;traits:readonly string[];
+ upgrade?:true;outcomes:Partial<Record<DegreeOfSuccess,readonly ConditionInstance[]>>;
+}
 export interface PlannedAttackOutcome {
  state:Combatant[];label:string;
  check?:{natural:number;total:number;ac:number;degree:DegreeOfSuccess};
- skipped?:string;damage:readonly PlannedAttackDamage[];
+ skipped?:string;damage:readonly PlannedAttackDamage[];saveRiders?:readonly PlannedAttackSaveRider[];
  condition?:{targetId:string;condition:ConditionInstance;requiresDamage?:true};
 }
 /** A trusted internal binder derives the plan from authoritative owned state.
@@ -75,6 +81,20 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:StrikeGeometry,b:Na
    const next=settleRegenerationConditionOutcome(working,row.targetId,g.turnOwnerId,g.regeneration,protectedByRegeneration=>settleCombatConditionGrants(working,row.targetId,[row.condition],{sourceId:actor.id,applicationId:r.id},protectedByRegeneration));
    working=next;
    event('condition.apply',{condition:row.condition.name},row.targetId);
+ }
+ for(const rider of plan.saveRiders??[]){
+   const recipient=working.find(c=>c.id===rider.targetId);
+   if(!recipient||recipient.defeated||recipient.mergedFamiliar||explicitEffectTraitImmunities(recipient,rider.traits,'area').length||
+     rider.traits.includes('olfactory')&&recipient.immunities?.some(t=>t.trim().toLowerCase()==='olfactory'))continue;
+   const result=resolveRolledEffectSave(recipient,rider.save,roll(20),rider.dc,rider.traits,[],actor.traits,{magical:false});
+   const degrees:readonly DegreeOfSuccess[]=['criticalFailure','failure','success','criticalSuccess'];
+   const degree=rider.upgrade?degrees[Math.min(3,degrees.indexOf(result.degree)+1)]:result.degree;
+   event('check.degree',{degree,natural:result.natural,total:result.rollTotal,dc:rider.dc,save:rider.save,itemName:plan.label},recipient.id);
+   const grants=rider.outcomes[degree]??[];
+   if(grants.length){
+     working=settleRegenerationConditionOutcome(working,recipient.id,g.turnOwnerId,g.regeneration,protectedByRegeneration=>settleCombatConditionGrants(working,recipient.id,grants,{sourceId:actor.id,applicationId:r.id},protectedByRegeneration));
+     for(const grant of grants)event('condition.apply',{condition:grant.name},recipient.id);
+   }
  }
  windows.finish();
  const final=reconcileCombatMutation(state,working);

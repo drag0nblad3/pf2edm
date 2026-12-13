@@ -15,6 +15,7 @@
  *   (drink, or Interact to throw at a willing creature within 20 feet).
  * - Improvise Admixture (feats:H6SL2F11nlMfqCQC): once a day, Crafting vs your level's DC.
  */
+import {bombAreaSaveProfile} from './bombAreaSaveProfiles';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {damageTypeImmunity} from '../../damagePackets';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
@@ -190,12 +191,13 @@ export function bombStrikeEquipmentSource(actor:Combatant,item:ConsumableItem):s
  * target and creatures within 5 feet on a hit or a failure; selective splash (Bomber)
  * keeps it to the target. Pass `skipCost` only for Quick Bomber's combined action. */
 export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId: string, targetId: string, itemId: string, random: RandomSource,
-  tiles: Map<string, GridTile>, opts: { damageType?: string; selectiveSplash?: boolean; skipCost?: boolean; extraDamageBonus?: number } = {}): AlchemyResult<{ plan: BombStrikePlan }> {
+  tiles: Map<string, GridTile>, opts: { damageType?: string; selectiveSplash?: boolean; skipCost?: boolean; extraDamageBonus?: number; nativeSaveRiders?:true } = {}): AlchemyResult<{ plan: BombStrikePlan }> {
   const a = state.find(c => c.id === actorId), t = state.find(c => c.id === targetId);
   if (!a || a.id !== turnOwnerId || cannotAct(a)) return { ok: false, reason: 'Not your turn' };
   if (!t || t.defeated) return { ok: false, reason: 'Choose a target' };
   const item = a.consumables?.find(i => i.id === itemId && i.quantity > i.usedThisSession);
   if (!item?.damageFormula || item.category !== 'bomb') return { ok: false, reason: 'No bomb in hand' };
+  if(bombAreaSaveProfile(item.equipmentSourceId)&&!opts.nativeSaveRiders)return {ok:false,reason:'Bomb save rider requires the native attack route.'};
   const owned=!!item.equipmentSourceId&&!item.infused&&!item.quickAlchemyExpiry;
   if(owned&&(item.riderManual||!heldConsumableLink(a,item)))return {ok:false,reason:item.riderManual??'Draw the owned bomb before throwing it.'};
   if (combatActionRestrictions(a, { id: 'strike', traits: ['attack', 'manipulate'] }).length) return { ok: false, reason: "You can't Strike now" };
@@ -269,7 +271,7 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
 
 /** Quick Bomber: Quick Vial (or a bomb from Quick Alchemy) and Strike with it, 1 action total. */
 export function planQuickBomber(state: Combatant[], actorId: string, turnOwnerId: string, targetId: string, choice: QuickAlchemyChoice, round: number,
-  random: RandomSource, tiles: Map<string, GridTile>, opts: { damageType?: string; selectiveSplash?: boolean; stableItemId?:string } = {}): AlchemyResult<{ plan: BombStrikePlan; item: ConsumableItem }> {
+  random: RandomSource, tiles: Map<string, GridTile>, opts: { damageType?: string; selectiveSplash?: boolean; stableItemId?:string; nativeSaveRiders?:true } = {}): AlchemyResult<{ plan: BombStrikePlan; item: ConsumableItem }> {
   const a = state.find(c => c.id === actorId);
   if (!a || !hasFeat(a, 'Quick Bomber')) return { ok: false, reason: 'Quick Bomber unavailable' };
   const problem = quickAlchemyProblem(a, turnOwnerId);
