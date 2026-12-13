@@ -1,6 +1,6 @@
 import {retaliationPotionSourceIds} from './retaliationPotions';
 import {reviewedMutagens} from './reviewedMutagenLifecycle';
-import {temporaryMutagenSkillRules} from './temporaryMutagenSkills';
+import {temporaryMutagenSkillRules} from './temporaryMutagenSkillRules';
 
 // Reviewed archive activation rows. The native healing primitive owns the
 // HP change, the elapsed clock owns expiry, and the numeric stack owns bonuses.
