@@ -34,7 +34,7 @@ export function reconcileConditionDependencies(conditions:ConditionInstance[]):C
 /** A floor is an independent valued grant which remains irreducible while its
  * effective parent exists. Other contributions can still be reduced normally. */
 export function isConditionFloor(c:ConditionInstance):boolean{
- return c.conditionFloor===true&&!!c.expiresWhileCondition&&c.expiresWhileCondition!==c.name&&Number.isSafeInteger(c.value)&&c.value!>0&&!!c.sourceId&&!!c.applicationId;
+ return c.name==='Slowed'&&c.conditionFloor===true&&!!c.expiresWhileCondition&&c.expiresWhileCondition!==c.name&&Number.isSafeInteger(c.value)&&c.value!>0&&!!c.sourceId&&!!c.applicationId;
 }
 export function preserveConditionFloors(previous:readonly ConditionInstance[],next:ConditionInstance[]):ConditionInstance[]{
  const floors=previous.filter(isConditionFloor);
