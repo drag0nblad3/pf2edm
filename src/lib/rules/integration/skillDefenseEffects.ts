@@ -1,3 +1,4 @@
+import {recallSubjectCheckModifiers} from './ancestryRecallRewards';
 import {familiarAid} from './familiarAid';
 import {ancestryOpposedSkillDefenseModifiers} from '../../ancestrySaveRules';
 import {accompanist} from './familiarSupport';
@@ -118,10 +119,11 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
       if(support)changes.push({id:i.occurrenceId+':familiar-aid',type:'familiar.spend-aid',entityId:actor.id,source,
         data:{skill:policy.skill,aider:support.aider.id,ability:support.ability.id}});
       if(gBonus>0)changes.push({id:i.occurrenceId+':guidance',type:'ancestry.consume-guidance',entityId:actor.id,source,data:{}});
+      if(c.targetIds.some(tid=>recallSubjectCheckModifiers(actor,tid).length))changes.push({id:i.occurrenceId+':recall-reward',type:'ancestry.remove-self-condition',entityId:actor.id,source,data:{name:'Puzzle Solver'}});
       let lastDc=0,lastDegree:DegreeOfSuccess='failure';
       for(const tid of c.targetIds){
         const target=find(state,tid)!;
-        const check=resolveCombatSkillCheck(actor,policy.skill,[...(support?[support.modifier]:[]),...accompanist(state,actor,policy.skill),...(gBonus?[{source:'guidance',type:'status' as const,value:gBonus}]:[]),...targetScopedRollModifiers(actor,'skill',tid)],'rolled-skill',definition.id==='basic:feint'||definition.id==='basic:create-a-diversion'?definition.id:undefined);
+        const check=resolveCombatSkillCheck(actor,policy.skill,[...(support?[support.modifier]:[]),...accompanist(state,actor,policy.skill),...(gBonus?[{source:'guidance',type:'status' as const,value:gBonus}]:[]),...targetScopedRollModifiers(actor,'skill',tid),...recallSubjectCheckModifiers(actor,tid)],'rolled-skill',definition.id==='basic:feint'||definition.id==='basic:create-a-diversion'?definition.id:undefined);
         const total=natural+check.total;totals.push(total);
         const auditoryBlocked=policy.auditory&&(
           sensoryConsequences(projectCombatConditions(target),{visionOnlyPrecise:false,incomingTraits:['auditory']}).auditoryImmune||
