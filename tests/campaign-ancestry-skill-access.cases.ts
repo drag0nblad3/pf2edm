@@ -204,4 +204,10 @@ assert.equal(resolveExplorationCheck({...undead,undeadEmpathy:undefined},[skelet
 assert.equal(resolveExplorationCheck({...undead,undeadEmpathy:{willingToListen:true}},[skeleton],'auto'),undefined);
 assert.equal(resolveExplorationCheck({...undead,targetTraits:['undead']},[skeleton],'auto'),undefined);
 assert.equal(resolveExplorationAttempt(undead,{...undeadCheck,actor:animalSpeaker},()=>20),undefined);
+const assuranceFeat={...classifyImportedFeat('Assurance','Skill',1,'diplomacy'),slot:'Skill Feat 1'};
+const assuredSkeleton={...skeleton,feats:[...skeleton.feats,assuranceFeat]};
+const assuredUndead=resolveExplorationAssurance(undead,[assuredSkeleton],'auto');assert.ok(assuredUndead);
+assert.equal(resolveExplorationAssurance(undead,[{...assuredSkeleton,feats:[assuranceFeat]}],'auto'),undefined);
+assert.equal(resolveExplorationAttempt(undead,assuredUndead,()=>{throw Error('Assurance must not roll')},assuredUndead.fixedTotal)?.succeeded,false);
+
 }
