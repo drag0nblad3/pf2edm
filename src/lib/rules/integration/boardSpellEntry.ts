@@ -1,3 +1,4 @@
+import {isForceFang} from './magusForceFang';
 import {isShootingStar,shootingStarWeapon} from './magusShootingStar';
 import {validateStrike} from './strikeCheck';
 import {ammunitionTracked,playerAmmunitionIssue} from './playerAmmunition';
@@ -31,6 +32,7 @@ type SpellstrikeTarget = { actorId: string; targetId: string; weaponId: string }
 interface BoardSpellEntryContext {
   activeCombatant: Combatant | null | undefined;
   selectedTarget: Combatant | null | undefined;
+  tryNativeForceFang?: (selection:CastSelection,targetId:string)=>boolean;
   encounter:CombatEncounterData;
   tileMap:Map<string,GridTile>;
   spendActions:SpendActions;
@@ -57,7 +59,7 @@ interface BoardSpellEntryContext {
 }
 
 /** Resolve the selected casting option before entering target selection or execution. */
-export function initiateBoardSpellCast({ activeCombatant, selectedTarget, encounter, tileMap, spendActions, combatants, spellstrikeTarget, activeActionsRemaining, executeStrike, setCombatants, setSpellstrikeTarget, pushLog, canPay, castChoiceRef, executeSpellCast, setAdjNote, setShowAdjudicate, setPendingSpellCast, setSpellHoverTile, setMoveMode, setRunicTargetId, setMultiSpellTargetIds, focusActionAndReturn }: BoardSpellEntryContext,
+export function initiateBoardSpellCast({ activeCombatant, selectedTarget, tryNativeForceFang, encounter, tileMap, spendActions, combatants, spellstrikeTarget, activeActionsRemaining, executeStrike, setCombatants, setSpellstrikeTarget, pushLog, canPay, castChoiceRef, executeSpellCast, setAdjNote, setShowAdjudicate, setPendingSpellCast, setSpellHoverTile, setMoveMode, setRunicTargetId, setMultiSpellTargetIds, focusActionAndReturn }: BoardSpellEntryContext,
     spellOrOption: SpellEntry | CastOption,
     actionOverride?: 1 | 2 | 3,
     slotRank?: number,
@@ -78,6 +80,11 @@ export function initiateBoardSpellCast({ activeCombatant, selectedTarget, encoun
     if(activeCombatant.daily?.graveFocusRestricted&&!selection&&spell.isFocus&&!spell.isCantrip)return;
     // Thrall cantrips use dedicated native owned-token controls.
     if(spell.publishedSpellSourceId==='spells:1JaRoJvlf8EPvnnD'||spell.publishedSpellSourceId==='spells:NWDTNTpfPEc821pu'||spell.publishedSpellSourceId==='spells:4kQMFyRKj5Gv13zl'||spell.publishedSpellSourceId==='spells:cg1l2AxBenLU6JFE'||spell.publishedSpellSourceId==='spells:4JXxqBXigKECcpTm'||spell.publishedSpellSourceId==='spells:fgmxDC2PH2TEYGKG'||spell.publishedSpellSourceId==='spells:tFWa3ouvMC5Zz3P0')return;
+    if(isForceFang(spell)){
+      if(spellstrikeTarget||!selection||!selectedTarget||actionOverride!==undefined&&actionOverride!==1)return;
+      if(!tryNativeForceFang?.(selection,selectedTarget.id))pushLog({actorName:activeCombatant.name,side:'pc',action:'Force Fang',detail:'Requires an eligible target and native cast authority.'});
+      return;
+    }
     if(isShootingStar(spell)){
       if(spellstrikeTarget||!plan?.ok||plan.option.kind!=='focus'||!selectedTarget||selectedTarget.defeated||selectedTarget.mergedFamiliar||selectedTarget.side===activeCombatant.side||actionOverride!==undefined&&actionOverride!==1||!canPay(activeCombatant,1))return;
       const cast={...spell,traits:['concentrate','focus','magus'],actions:1 as const};
