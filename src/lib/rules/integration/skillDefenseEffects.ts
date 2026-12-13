@@ -1,4 +1,5 @@
 import {familiarAid} from './familiarAid';
+import {ancestryOpposedSkillDefenseModifiers} from '../../ancestrySaveRules';
 import {accompanist} from './familiarSupport';
 import {deceptiveTacticsFeatRank} from './commanderWarfareLore';
 import {targetScopedRollModifiers} from './combatConditionModifiers';
@@ -127,7 +128,8 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
           explicitEffectTraitImmunities(target,['auditory']).length>0||
           target.immunities?.some(t=>t.trim().toLowerCase()==='auditory'));
         const history=policy.interactionHistory;
-        const dc=policy.defense==='perception'?resolveCombatPerceptionDC(target,actor.id,history?interactionHistoryModifiers(target,actor.id,history,definition.source.id+':interaction-history',actor):[]).dc:10+resolveEffectiveSave(target,policy.defense,commanderBannerFearModifiers(state,target,policy.defense,definition.traits.action?.map(t=>t.id),geometry)).total;
+        const skillDefense=ancestryOpposedSkillDefenseModifiers(target,policy.skill);
+        const dc=policy.defense==='perception'?resolveCombatPerceptionDC(target,actor.id,[...skillDefense,...(history?interactionHistoryModifiers(target,actor.id,history,definition.source.id+':interaction-history',actor):[])]).dc:10+resolveEffectiveSave(target,policy.defense,[...skillDefense,...commanderBannerFearModifiers(state,target,policy.defense,definition.traits.action?.map(t=>t.id),geometry)]).total;
         const rolledDegree=evaluateCheckDegree(natural,total,dc);
         const initialDegree:DegreeOfSuccess=policy.totalThreshold?(total>=dc?(rolledDegree==='criticalSuccess'?'criticalSuccess':'success'):'failure'):rolledDegree;
         const traitDegree=policy.incapacitation&&target.level>actor.level?applyDegreeAdjustments(initialDegree,[{source:'trait:incapacitation',shift:-1}]).degree:initialDegree;
