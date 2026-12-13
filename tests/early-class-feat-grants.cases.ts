@@ -341,3 +341,27 @@ import {certainStratagemDice} from '../src/lib/rules/combat/classFeatPassives';
  assert.equal(certainStratagemDice({...investigator,feats:[]},true,'failure'),0);
  assert.equal(certainStratagemDice({...investigator,feats:[{...feat,publishedFeatSourceId:'feats:wrong'}]},true,'failure'),0);
 }
+
+import {courageAuraReaches,classFeatSpatialSaveModifiers,ownsAuraOfCourage} from '../src/lib/rules/combat/classFeatPassives';
+import {applyCombatConditionGrants} from '../src/lib/rules/integration/combatConditionGrants';
+{
+ const grant=(name:string,id:string,level:number)=>({id,name,publishedFeatSourceId:id,category:'Class' as const,level,summary:'',ruleStatus:'custom' as const});
+ const courage=grant('Aura of Courage','feats:TIwk07T0OxSbcOpJ',4);
+ const divine=grant('Divine Health','feats:GNMy7NYfF3AQwHpN',2);
+ const area=grant('Area Armor','feats:hzJl9iJzKvPcvZcI',4);
+ const champ={id:'champion-aura',name:'Champion',side:'pc',level:4,className:'Champion',hasChampionsReaction:true,feats:[courage,divine],conditions:[],x:0,y:0,zFt:0,size:'Medium',currentHp:20,maxHp:20} as Combatant;
+ const ally={...champ,id:'aura-ally',x:1,feats:[],hasChampionsReaction:false};
+ const guard={...champ,id:'area-guard',className:'Guardian',feats:[area],wornArmorCategory:'heavy' as const,hasChampionsReaction:false};
+ const state=[champ,ally,guard];
+ assert.equal(ownsAuraOfCourage(champ),true);
+ assert.equal(courageAuraReaches(champ,ally,()=>true),true);
+ assert.equal(courageAuraReaches({...champ,championAuraSuppressed:true},ally,()=>true),false);
+ assert.equal(courageAuraReaches(champ,{...ally,x:4},()=>true),false);
+ assert.equal(courageAuraReaches(champ,ally,()=>false),false);
+ assert.equal(applyCombatConditionGrants(champ,[{name:'Frightened',value:1}]).conditions.some(c=>c.name==='Frightened'),false);
+ assert.equal(classFeatSpatialSaveModifiers(state,ally,'reflex',['poison'],true,()=>true).length,2);
+ assert.equal(classFeatSpatialSaveModifiers(state,ally,'reflex',[],false,()=>true).length,0);
+ assert.equal(classFeatSpatialSaveModifiers(state,ally,'will',[],true,()=>true).length,0);
+ assert.equal(classFeatSpatialSaveModifiers([guard],ally,'reflex',[],true,()=>true)[0]?.value,1);
+ assert.equal(classFeatSpatialSaveModifiers([{...guard,wornArmorCategory:'light'}],ally,'reflex',[],true,()=>true).length,0);
+}
