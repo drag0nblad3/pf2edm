@@ -70,4 +70,25 @@ const animalSpeaker={...elf,ancestry:'Gnome',heritage:'Other',skills:{...elf.ski
 const impression:ExplorationHotspot={...lock,skill:'diplomacy',checkAction:'make-impression',targetTraits:['animal'],dc:15};
 assert.equal(resolveExplorationCheck(impression,[animalSpeaker],'auto')?.modifier,(resolveExplorationCheck(impression,[{...animalSpeaker,feats:[]}],'auto')?.modifier??0)+1);
 
+
+const nightVoice={...elf,ancestry:'Human',heritage:'Dhampir',feats:[{...classifyImportedFeat('Voice of the Night','Ancestry',1),slot:'Ancestry Feat 1'}]};
+assert.equal(ancestrySocialModifiers(nightVoice,'diplomacy','make-impression',['animal','wolf'])[0]?.value,1);
+assert.deepEqual(ancestrySocialModifiers(nightVoice,'diplomacy','make-impression',['animal']),[]);
+assert.deepEqual(ancestrySocialModifiers(nightVoice,'diplomacy','make-impression',['wolf']),[]);
+assert.deepEqual(ancestrySocialModifiers(nightVoice,'diplomacy','request',['animal','wolf']),[]);
+const bats={...elf,ancestry:'Sprite',heritage:'Other',feats:[{...classifyImportedFeat('Speak with Bats','Ancestry',1),slot:'Ancestry Feat 1'}]};
+for(const action of ['make-impression','request']){
+ assert.equal(ancestrySocialModifiers(bats,'diplomacy',action,['animal','bat'])[0]?.value,2);
+ assert.deepEqual(ancestrySocialModifiers(bats,'diplomacy',action,['animal','rat']),[]);
+}
+const peace={...elf,ancestry:'Human',heritage:'Dromaar',skills:{...elf.skills,diplomacy:{profRank:2 as const,modifier:4}},feats:[{...classifyImportedFeat('Monstrous Peacemaker','Ancestry',1),slot:'Ancestry Feat 1'}]};
+for(const target of ['giant','goblin','kobold','orc']){
+ assert.equal(ancestrySocialModifiers(peace,'diplomacy','request',[target])[0]?.value,1);
+ assert.equal(ancestrySocialModifiers(peace,'perception','sense-motive',[target])[0]?.value,1);
+}
+assert.deepEqual(ancestrySocialModifiers(peace,'diplomacy','request',['humanoid']),[]);
+assert.deepEqual(ancestrySocialModifiers({...peace,feats:[]},'diplomacy','request',['orc']),[]);
+const orcImpression={...impression,targetTraits:['orc']};
+assert.equal(resolveExplorationCheck(orcImpression,[peace],'auto')?.modifier,(resolveExplorationCheck(orcImpression,[{...peace,feats:[]}],'auto')?.modifier??0)+1);
+
 }
