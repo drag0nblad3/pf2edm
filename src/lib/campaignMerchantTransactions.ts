@@ -1,3 +1,4 @@
+import {resolveBargainPurchase} from './campaigns/bargainHunter';
 import type { CampaignState, CharacterSheet, DowntimeActivityRecord } from '../types/pf2e';
 import { merchantStock, nextMerchantSession, merchantEquipmentLoot } from './merchantStock';
 import { addInventoryItem } from './inventoryState';
@@ -12,6 +13,11 @@ type Result={ok:true;campaign:CampaignState;summary:string}|{ok:false;reason:str
 function recipient(c:CampaignState,id:string){return c.activePartyIds.includes(id)?c.roster.find(p=>p.id===id):undefined;}
 /** Check live session stock and current funds in one campaign transaction. */
 export function buyCampaignMerchantItem(c:CampaignState,offerId:string,pcId:string,funding:MerchantFunding,purchaseId:string,timestamp:string):Result{
+ return purchaseMerchantItem(c,offerId,pcId,funding,purchaseId,timestamp);
+}
+/** Discount is private to the native bargain settlement, never a public
+ * client-supplied price. List price remains the actual item value. */
+function purchaseMerchantItem(c:CampaignState,offerId:string,pcId:string,funding:MerchantFunding,purchaseId:string,timestamp:string,discountCopper=0):Result{
  if(c.activeSessionId)return {ok:false,reason:'Finish the active expedition before using the Lodge merchant.'};
  if(!validMerchantPurchaseId(purchaseId)||!['personal','treasury'].includes(funding)||c.merchantPurchaseIds!==undefined&&!validMerchantPurchaseIds(c.merchantPurchaseIds))return {ok:false,reason:'Invalid merchant transaction.'};
  const pc=recipient(c,pcId);
@@ -22,12 +28,13 @@ export function buyCampaignMerchantItem(c:CampaignState,offerId:string,pcId:stri
  if(c.merchantPurchaseIds?.includes(purchaseId)||c.downtimeLog?.some(l=>l.id===purchaseId)||c.vaultItems?.some(v=>v.id===purchaseId)||c.roster.some(p=>p.consumables.some(s=>s.id===purchaseId)))return {ok:false,reason:'Purchase already recorded.'};
  const treasury=c.treasuryGp??24;
  const treasuryCopper=merchantCopper(treasury);
- const cost=merchantCopper(item.priceGp);
+ const listCost=merchantCopper(item.priceGp);
  // Purchased and recovered supplies share the same native acquisition path.
  const supply=item.kind==='supply'?matchLootToConsumable(item.name,purchaseId,item.supply.catalogId):null;
  if(item.kind==='supply'&&!supply)return {ok:false,reason:'Supply acquisition unavailable.'};
  const purchasedSupply=supply?{...supply,id:purchaseId,priceGp:item.priceGp}:null;
- if(cost===undefined||cost<=0)return {ok:false,reason:'Invalid merchant price.'};
+ if(listCost===undefined||listCost<=0||!Number.isSafeInteger(discountCopper)||discountCopper<0||discountCopper>listCost||funding==='personal'&&discountCopper!==0)return {ok:false,reason:'Invalid merchant price.'};
+ const cost=listCost-discountCopper;
  let updated:CharacterSheet=pc;
  let vault=c.vaultItems;
  if(funding==='personal'){
@@ -46,9 +53,18 @@ export function buyCampaignMerchantItem(c:CampaignState,offerId:string,pcId:stri
    if(item.kind==='supply')updated={...pc,consumables:[...pc.consumables,purchasedSupply!]};
    else vault=[...(vault??[]),{...merchantEquipmentLoot(item,purchaseId,pcId),originSession:c.completedSessions.length,isConsumable:false}];
  }
- const summary=(funding==='personal'?'Purchased with personal funds: ':'Requisitioned from treasury: ')+item.name+' for '+pc.name+'.';
- const entry:DowntimeActivityRecord={id:purchaseId,timestamp,afterSessionNumber:c.completedSessions.length,characterId:pc.id,characterName:pc.name,activityType:'lodge_purchase',summary,goldDeltaGp:funding==='treasury'?-item.priceGp:0,personalGoldDeltaGp:funding==='personal'?-item.priceGp:undefined};
+ const summary=(funding==='personal'?'Purchased with personal funds: ':'Requisitioned from treasury: ')+item.name+' for '+pc.name+'.'+(discountCopper?' Bargain Hunter discount '+discountCopper/100+' gp.':'');
+ const entry:DowntimeActivityRecord={id:purchaseId,timestamp,afterSessionNumber:c.completedSessions.length,characterId:pc.id,characterName:pc.name,activityType:'lodge_purchase',summary,goldDeltaGp:funding==='treasury'?-cost/100:0,personalGoldDeltaGp:funding==='personal'?-item.priceGp:undefined};
  return {ok:true,summary,campaign:{...c,roster:c.roster.map(p=>p.id===pcId?updated:p),treasuryGp:funding==='treasury'?(treasuryCopper!-cost)/100:c.treasuryGp,vaultItems:vault,merchantPurchaseIds:[...(c.merchantPurchaseIds??[]),purchaseId],downtimeLog:[entry,...(c.downtimeLog??[])].slice(0,40)}};
+}
+export {prepareBargainPurchase,settleBargainPurchase,bargainPurchaseContext} from './campaigns/bargainHunter';
+/** Internal settlement receives the actual Earn Income outcome, not a price from the UI. */
+export function settleBargainMerchantPurchase(c:CampaignState,plan:import('./campaigns/bargainHunter').BargainPurchasePlan):CampaignState{
+ const settled=resolveBargainPurchase(c,plan);
+ if(!settled)return c;
+ if(!settled.affordable)return settled.campaign;
+ const bought=purchaseMerchantItem(settled.campaign,plan.offerId,plan.actorId,'treasury',plan.purchaseId,plan.timestamp,settled.discountCopper);
+ return bought.ok?bought.campaign:c;
 }
 /** Claim a source-pinned vault lot once; do not turn rune carriers into mundane duplicates. */
 export function claimCampaignVaultItem(c:CampaignState,id:string,pcId:string):Result{
