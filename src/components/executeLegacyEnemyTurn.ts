@@ -1,3 +1,4 @@
+import {immediateNativeFollowupHit} from '../lib/rules/integration/basicCombatActions';
 import {cavalryMount} from '../lib/rules/combat/enemyCavalry';
 import {conditionInteractChoices,conditionInteractRequest} from '../lib/rules/integration/conditionInteractRecovery';
 import {commanderBannerFearModifiers} from '../lib/rules/integration/commanderBannerAura';
@@ -103,7 +104,8 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     const wipe=conditionInteractChoices(activeCombatant).find(c=>c.name==='Lodged Projectile'&&c.lodgedProjectile!.remainingInteracts<=activeCombatant.actionsRemaining)??conditionInteractChoices(activeCombatant).find(c=>c.name==='Blinded')??conditionInteractChoices(activeCombatant).find(c=>c.name!=='Lodged Projectile'&&(c.durationRounds===undefined||c.durationRounds>1));
     if(wipe&&dispatchBoardTransaction(conditionInteractRequest('board:enemy-wipe:'+(++pilotSequence.current),activeCombatant.id,wipe.applicationId!),freeGeometry))return;
     if(ports.tryNativeMonsterAbility())return;
-    const decision = decideEnemyAction(activeCombatant, combatants, encounter, tileMap,round,lightSources,darknessZones,enemyPickupGeometry(combatantSnapshot,activeCombatant,boardStrikeGeometry()));
+    const enemyGeometry=enemyPickupGeometry(combatantSnapshot,activeCombatant,boardStrikeGeometry());
+    const decision = decideEnemyAction(activeCombatant, combatants, encounter, tileMap,round,lightSources,darknessZones,{...enemyGeometry,strike:enemyGeometry.strike&&{...enemyGeometry.strike,immediateFollowupHit:immediateNativeFollowupHit(combatantSnapshot)}});
     const dispatchDecision=(label:string,geometry=boardStrikeGeometry())=>{
       const request=nativeEnemyDecisionRequest('board:'+label+':'+(++pilotSequence.current),activeCombatant,decision);
       return !!request&&dispatchBoardTransaction(request,geometry);
