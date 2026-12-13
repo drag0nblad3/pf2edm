@@ -63,7 +63,7 @@ function ownedSpellStatistic(actor:Combatant,plan:Debit){
  return devotion??actor.spellcasters?.[plan.casterIndex>=0?plan.casterIndex:plan.castKind==='focus'||plan.castKind==='cantrip'&&plan.spell.isFocus?0:-1];
 }
 /** Unknown respiration is not equivalent to breathing or not breathing. */
-function recipientBreathing(actor:Combatant):boolean|undefined{
+export function recipientBreathing(actor:Combatant):boolean|undefined{
  const physiology=actor.aquaticBreathing??creatureAquaticPhysiology(actor);
  return physiology===undefined?undefined:physiology!=='none';
 }
