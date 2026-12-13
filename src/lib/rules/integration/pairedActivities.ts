@@ -1,3 +1,4 @@
+import {brawlingFocusCritical} from '../combat/monkFeatRules';
 import {bindPublishedStrikeSeries,publishedStrikeSeriesIssues,publishedSeriesTargets} from './publishedStrikeSeries';
 import {planBoneArmor} from './ruggedTravel';
 import {pairedMeleeHands,pairedDoubleSliceHands,combinationWeapons} from './pairedHandOwnership';
@@ -66,7 +67,8 @@ export function pairedActivityIssues(state:readonly Combatant[],id:PairedActivit
  }
  // Some critical specializations have immediate or choice-dependent effects
  // whose timing relative to combined damage must be authored separately.
- if((a.hasCritSpecialization||archetypeWeaponCritical(a,first)||archetypeWeaponCritical(a,second))&&id!=='twin-feint')return ['Paired critical specialization timing not migrated'];
+ const scopedBrawlingFlurry=id==='flurry-of-blows'&&[first,second].every(w=>w.group==='brawling'&&brawlingFocusCritical(a,w));
+ if((a.hasCritSpecialization||archetypeWeaponCritical(a,first)||archetypeWeaponCritical(a,second)||brawlingFocusCritical(a,first)||brawlingFocusCritical(a,second))&&id!=='twin-feint'&&!scopedBrawlingFlurry)return ['Paired critical specialization timing not migrated'];
  return [];
 }
 type ActivityState=ReturnType<typeof createActivity>;

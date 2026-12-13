@@ -362,6 +362,8 @@ assert.throws(()=>applyStanceEnterChange(engineMonk,{id:'bad-stance',entityId:en
 
 import {runEarlyClassFeatGrantCases} from './early-class-feat-grants.cases';
 runEarlyClassFeatGrantCases({base,magusC,weapon,target,engineEncounter,engineGeometry});
+import {runMonkFollowupCases} from './monk-followup-feats.cases';
+runMonkFollowupCases({base,target,weapon,engineEncounter});
 
 import './early-class-kineticist-junctions.cases';
 
