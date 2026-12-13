@@ -1,4 +1,5 @@
 import {reconcileMounts} from '../combat/mountedPair';
+import {reconcileExtractElement} from './kineticistExtractElement';
 import {syncFamiliarSpace} from './familiarSpace';
 import type {Combatant} from '../../../types/pf2e';
 import {reconcileReachBoundConditions} from '../combat/conditionState';
@@ -13,5 +14,5 @@ import {reconcileWeaponParry} from '../traits/weaponParry';
 
 export function reconcileCombatMutation(state:readonly Combatant[],updated:Combatant[],nowSeconds?:number):Combatant[]{
   updated=syncFamiliarSpace(reconcileMounts(updated,state),state);
-  return reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,recordOrdinaryCombatDeaths(state,updated,nowSeconds)))).map(reconcileCombatTemporaryHp).map(reconcileFullHealthTemporaryHp).map(reconcileExhaustedHeldItems).map(reconcilePackedEquipment).map(reconcileCombatInventoryBulk).map(reconcileMutagenWeapons).map(reconcileWeaponParry);
+  return reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,recordOrdinaryCombatDeaths(state,updated,nowSeconds)))).map(reconcileCombatTemporaryHp).map(reconcileFullHealthTemporaryHp).map(reconcileExhaustedHeldItems).map(reconcilePackedEquipment).map(reconcileCombatInventoryBulk).map(reconcileMutagenWeapons).map(reconcileWeaponParry).map(reconcileExtractElement);
 }

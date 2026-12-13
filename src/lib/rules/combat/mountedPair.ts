@@ -42,17 +42,17 @@ export function reconcileMounts(state:Combatant[],before:readonly Combatant[]){
   const m=state.find(c=>c.id===r.mountedOnId);
   const old=before.find(c=>c.id===r.id);
   const displaced=old?.mountedOnId===r.mountedOnId&&(old.x!==r.x||old.y!==r.y||old.zFt!==r.zFt);
-  const separated=!m||m.mountedRiderId!==r.id||m.sourceCharacterId||m.companionKind!=='animal_companion'||m.masterCombatantId!==r.id||
+  const separated=!m||m.mountedRiderId!==r.id||m.sourceCharacterId||(m.side!==r.side||m.side==='pc'&&m.companionKind!=='animal_companion'||m.side==='enemy'&&(!r.sourceEnemyId||!m.sourceEnemyId))||m.masterCombatantId!==r.id||
    creatureSizeRank(m.size)<=creatureSizeRank(r.size)||displaced&&(r.x!==m.x||r.y!==m.y||r.zFt!==m.zFt);
   const fallen=!separated&&[r,m!].some(c=>c.defeated||c.currentHp<=0||c.conditions.some(k=>k.name==='Prone'||k.name==='Unconscious'));
   if(separated||fallen){
-   changed.set(r.id,{...r,mountedOnId:undefined,mountedWidth:undefined,
+   changed.set(r.id,{...r,chargeStrike:undefined,mountedOnId:undefined,mountedWidth:undefined,
     conditions:fallen&&!r.conditions.some(k=>k.name==='Prone')?[...r.conditions,{name:'Prone'}]:r.conditions});
   }else if(m)changed.set(r.id,{...r,x:m.x,y:m.y,zFt:m.zFt,mountedWidth:footprintWidth(m)});
  }
  return state.map(c=>{
   const rider=c.mountedRiderId&&state.find(r=>r.id===c.mountedRiderId);
-  if(c.mountedRiderId&&(!rider||(changed.get(rider.id)??rider).mountedOnId!==c.id))return {...c,mountedRiderId:undefined};
+  if(c.mountedRiderId&&(!rider||(changed.get(rider.id)??rider).mountedOnId!==c.id))return {...c,mountedRiderId:undefined,...(c.side==='enemy'?{masterCombatantId:undefined}:{})};
   return changed.get(c.id)??c;
  });
 }

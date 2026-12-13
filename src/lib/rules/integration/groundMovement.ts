@@ -60,7 +60,8 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   if(isPrototypeConstruct(actor)&&(!actsOnOwnerTurn(actor,geometry.strike?.turnOwnerId)||!constructDebitAllowed(state,actor,paidResolution?0:mode==='long_jump'?2:1,mode,paidResolution)))return {route:'rejected',reason:'Construct has no eligible movement action'};
   const restrictions=combatActionRestrictions(actor,{id:mode,traits:['move']});
   if(restrictions.length)return {route:'rejected',reason:restrictions.map(r=>r.reason).join('; ')};
-  if(actor.galloping&&mode!=='stride')return {route:'rejected',reason:'Gallop only grants Strides'};
+  if(actor.side==='enemy'&&actor.mountedRiderId&&actor.mountedRiderId!==(geometry.strike?.turnOwnerId??geometry.movementConsequences?.turnOwnerId))return {route:'rejected',reason:'Requires the enemy rider’s turn'};
+  if((actor.galloping||actor.chargeStrides)&&mode!=='stride')return {route:'rejected',reason:'This activity only grants Strides'};
   if(actor.mountedOnId)return {route:'rejected',reason:'Mounted rider cannot move independently'};
   const attached=clingingFollowers(actor,state).length>0;
   if(attached&&(!geometry.strike||!['stride','step','crawl','sneak'].includes(mode)||state.some(c=>c.temporaryTerrain?.length)))return {route:'rejected',reason:'Attachment requires native level-ground movement'};

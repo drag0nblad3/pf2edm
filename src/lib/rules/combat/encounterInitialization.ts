@@ -1,4 +1,5 @@
 import {bardedProfile} from "../../barding";
+import {deployCavalry} from './enemyCavalry';
 import {mountedDeployment} from './mountedPair';
 import {grantGrindylowTurnReaction} from '../integration/grindylowReaction';
 import {highestSlotRank} from '../../dailyResources';
@@ -157,7 +158,7 @@ export function initializeEncounterWithExploration(
       });
     } else if (activity === 'Follow the Expert') {
       if (avoidNoticeExpert && avoidNoticeExpert.id !== pc.id) {
-        // Follow the Expert: untrained adds level; expert/master/legendary grant +2/+3/+4.
+        // Follow the Expert grants level if untrained and a rank bonus.
         const expertRank = avoidNoticeExpert.skills?.stealth?.profRank ?? 4;
         const followCirc = expertRank >= 8 ? 4 : expertRank >= 6 ? 3 : 2;
         const ownStealth = pc.skills?.stealth;
@@ -450,7 +451,7 @@ export function initializeEncounterWithExploration(
           demoralizedTargetIds: [],
           sneakAttackDice: 0,
           actionsRemaining: 0,
-          reactionAvailable: false,
+          reactionAvailable: !!comp.purchasedMount,
           attacksThisTurn: 0,
           conditions: [],
           heroPoints: 0,
@@ -482,7 +483,7 @@ export function initializeEncounterWithExploration(
 
   combatants=applyEncounterOracularWarning(combatants,party,explorationLogs);
 
-  combatants=settleClassInitiative(finalizeEncounterInitiative(combatants),{encounter,tileMap},explorationLogs).map(c=>c.firstTurnStarted&&!c.masterCombatantId?grantGrindylowTurnReaction(c,encounter.id):c);
+  combatants=settleClassInitiative(finalizeEncounterInitiative(deployCavalry(combatants,encounter,tileMap)),{encounter,tileMap},explorationLogs).map(c=>c.firstTurnStarted&&!c.masterCombatantId?grantGrindylowTurnReaction(c,encounter.id):c);
   return { combatants:refreshEidolonWeaponLinks(mountedDeployment(combatants,party,encounter,tileMap)), explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };
 }
 

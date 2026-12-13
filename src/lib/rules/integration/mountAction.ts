@@ -1,10 +1,15 @@
+import {jumpCells} from '../combat/jumping';
+import {buck} from './buck';
+import {commandAnimal,trainedRider} from './mountCommand';
+import {dieRollerFromRandom} from '../resolution/checks';
+import {landingSquare,ridingFeat} from './mountedCombat';
 import {joinPair,rideable} from '../combat/mountedPair';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import type {StrikeGeometry} from './atomicStrike';
 import {cannotAct,hasCondition} from '../combat/conditionState';
-import {canPlaceFootprint,creatureDistanceFt,creatureSizeRank,footprintWidth,getTileElevationFt,footprintsOverlap} from '../combat/gridGeometry';
+import {creatureDistanceFt,creatureSizeRank} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {combatActionRestrictions} from './combatConditionProjection';
 
@@ -16,6 +21,16 @@ export const mountDefinition:ActionDefinition={id:MOUNT,source,automation:'autom
 export function mountRequest(id:string,actorId:string,mount:string,down:boolean):ActionRequest{
  return {id,actorId,actionId:MOUNT,targetIds:[mount],choices:{down}};
 }
+function withinMountRange(a:Combatant,m:Combatant,state:readonly Combatant[],g:StrikeGeometry){
+ const distance=creatureDistanceFt(a,m);
+ if(distance<=5)return true;
+ if(distance>10||!ridingFeat(a,'Mounting Leap'))return false;
+ for(const key of jumpCells(a,'leap',g.encounter,g.tileMap,state).keys()){
+  const [x,y]=key.split(',').map(Number);
+  if(creatureDistanceFt({...a,x,y},m)<=5&&g.tileMap.get(key)?.terrain!=='hazard')return true;
+ }
+ return false;
+}
 export function mountPlan(state:readonly Combatant[],actor:string,target:string,down:unknown,g?:StrikeGeometry){
  const a=state.find(c=>c.id===actor),m=state.find(c=>c.id===target);
  if(!g||!a||!m||a===m||a.id!==g.turnOwnerId||a.side!=='pc'||m.side!==a.side||a.masterCombatantId||a.companionKind||
@@ -24,20 +39,18 @@ export function mountPlan(state:readonly Combatant[],actor:string,target:string,
     hasCondition(a,'Controlled')||hasCondition(a,'Prone')||combatActionRestrictions(a,{id:MOUNT,traits:['move']}).length)return;
  if(down===true){
   if(a.mountedOnId!==target||m.mountedRiderId!==actor||a.x!==m.x||a.y!==m.y)return;
-  const w=footprintWidth(m),r=footprintWidth({...a,mountedOnId:undefined});
-  for(let y=m.y-r;y<m.y+w+1;y++)for(let x=m.x-r;x<m.x+w+1;x++){
-   const pos={...a,x,y,zFt:getTileElevationFt(x,y,g.tileMap),mountedOnId:undefined,mountedWidth:undefined};
-   if(footprintsOverlap(pos,m)||!canPlaceFootprint(pos,g.encounter,g.tileMap,state)||creatureDistanceFt(pos,m)>5||
-    Math.abs(pos.zFt-m.zFt)>5||checkCreatureLine(m,pos,g.tileMap,5,true).blocked)continue;
-   return state.map(c=>c===a?pos:c===m?{...m,mountedRiderId:undefined}:c);
-  }
-  return;
+  const pos=landingSquare(a,m,state,g.encounter,g.tileMap);
+  return pos?state.map(c=>c===a?pos:c===m?{...m,mountedRiderId:undefined}:c):undefined;
  }
  if(down!==false||a.mountedOnId||m.mountedRiderId||m.defeated||m.currentHp<=0||cannotAct(m)||hasCondition(m,'Prone')||
-    !rideable(a,m)||creatureSizeRank(m.size)<=creatureSizeRank(a.size)||creatureDistanceFt(a,m)>5||
-    Math.abs(a.zFt-m.zFt)>5||checkCreatureLine(a,m,g.tileMap,5,true).blocked||
+    !rideable(a,m)||creatureSizeRank(m.size)<=creatureSizeRank(a.size)||!withinMountRange(a,m,state,g)||
+    Math.abs(a.zFt-m.zFt)>5||checkCreatureLine(a,m,g.tileMap,10,true).blocked||
     state.some(c=>c.mountedOnId===target||c.mountedRiderId===actor))return;
  return joinPair(state,a,m);
+}
+export function quickMount(a:Combatant,m:Combatant){
+ return ridingFeat(a,'Quick Mount')&&a.level>=4&&m.actionsRemaining===0&&!m.matureFreeActionUsed&&
+  (!m.commandedThisTurn||!!m.purchasedMount)&&!hasCondition(a,'Fleeing')&&!combatActionRestrictions(a,{id:'basic:command-minion',traits:['concentrate']}).length;
 }
 export function mountHandler(g?:StrikeGeometry):EffectHandler<Combatant[]>{
  function valid(state:readonly Combatant[],i:EffectInvocation){
@@ -45,15 +58,21 @@ export function mountHandler(g?:StrikeGeometry):EffectHandler<Combatant[]>{
   return c.instance?.mode==='ordinary'&&c.actionId===MOUNT&&c.targetIds.length===1&&mountPlan(state,c.actorId,c.targetIds[0],c.facts.down,g);
  }
  return {type:MOUNT_EFFECT,validate:(s,i)=>valid(s,i)?[]:[{code:'mount-unavailable',ruleId:MOUNT,message:'Requires an adjacent eligible mount or a legal dismount square.'}],
- begin(s,i){
-  if(!valid(s,i))throw Error('Mount unavailable');
+ begin(s,i,random){
+  const pair=valid(s,i);
+  if(!pair)throw Error('Mount unavailable');
   const c=i.action.context;
-  return {status:'continue',events:[],trace:[],changes:[{id:i.occurrenceId,type:MOUNT_EFFECT,entityId:c.actorId,source,data:{target:c.targetIds[0],down:c.facts.down,instance:c.instance!.id}}]};
+  const r=pair.find(a=>a.id===c.actorId)!,m=pair.find(a=>a.id===c.targetIds[0])!;
+  const reaction=buck(pair,i,random);
+  const die=!c.facts.down&&creatureDistanceFt(s.find(a=>a.id===r.id)!,m)<=5&&quickMount(r,m)&&m.purchasedMount&&!trainedRider(r,m)?dieRollerFromRandom(random)(20):0;
+  return {status:'continue',events:reaction.events,trace:[],changes:[{id:i.occurrenceId,type:MOUNT_EFFECT,entityId:c.actorId,source,data:{target:m.id,down:c.facts.down,instance:c.instance!.id,die}},...reaction.changes]};
  }};
 }
 export function applyMount(state:readonly Combatant[],change:StateChange,g?:StrikeGeometry){
  const {target,down,instance}=change.data;
  const next=typeof target==='string'&&typeof instance==='string'&&change.source.id===MOUNT&&change.id===JSON.stringify([instance,MOUNT+':apply'])&&mountPlan(state,change.entityId,target,down,g);
  if(!next)throw Error('Invalid mounted transition');
+ const r=next.find(c=>c.id===change.entityId)!,m=next.find(c=>c.id===target)!;
+ if(!down&&creatureDistanceFt(state.find(a=>a.id===r.id)!,m)<=5&&quickMount(r,m))return next.map(c=>c!==m?c:m.purchasedMount?commandAnimal(r,m,change.data.die):{...m,commandedThisTurn:true,actionsRemaining:2});
  return next;
 }

@@ -1,3 +1,4 @@
+import {EXTRACT_ELEMENT} from './kineticistExtractElement';
 import type {Combatant,EnemyAbility,SaveKey,SpellSaveOutcomes,SpellEntry} from '../../../types/pf2e';
 import type {Json,RuleSource} from '../core/contracts';
 import {equalJson} from '../core/predicates';
@@ -51,7 +52,7 @@ const positive=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeIntege
 const str=(s:unknown):s is string=>typeof s==='string'&&s.trim()===s&&s.length>0;
 const traits=new Set(['auditory','visual','mental','fear','concentrate','manipulate','incapacitation','magical','arcane','divine','occult','primal','emotion','fire','cold','electricity','acid','sonic','poison','air','water','earth','wood','metal','light','darkness','force','spirit','vitality','void','mindshift','psyche','psychic',
  // Settled by the shared save outcome's nonlethal knockout (Daze).
- 'nonlethal']);
+ 'nonlethal','impulse','kineticist']);
 const types=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
 // A final signed flat adjustment is also used for acquired Weak/Elite
 // offensive abilities. The same rollFormula parser settles it before DoS.
@@ -77,7 +78,7 @@ export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
  else if(d.target.kind==='area'){
    if(!exact(d.target,['kind','shape','rangeFt','sizeFt','includeOrigin'])||!['burst','cone','line','emanation'].includes(d.target.shape)||!positive(d.target.sizeFt)||typeof d.target.includeOrigin!=='boolean'||d.target.shape!=='burst'&&d.target.rangeFt!==d.target.sizeFt||['cone','line'].includes(d.target.shape)&&d.target.includeOrigin)return 'Unsupported area geometry';
  }else return 'Unsupported target kind';
- if(!Array.isArray(d.damage)||d.damage.length>8||d.damage.some(x=>!record(x)||!exact(x,['formula','type'])||!formula(x.formula)||!types.has(x.type))||new Set(d.damage.map(x=>x.type)).size!==d.damage.length)return 'Unsupported damage component';
+ if(!Array.isArray(d.damage)||d.damage.length>8||d.damage.some(x=>!record(x)||!exact(x,['formula','type'])||!formula(x.formula)||!(types.has(x.type)||isOwnedSaveAbility(d)&&d.id===EXTRACT_ELEMENT&&x.type==='untyped'))||new Set(d.damage.map(x=>x.type)).size!==d.damage.length)return 'Unsupported damage component';
  if(Object.hasOwn(raw,'timedPenalty')){
    const p=d.timedPenalty;
    if(isOwnedSaveAbility(d)||!p||!record(p)||!exact(p,['definition','degrees'])||!Array.isArray(p.degrees)||!p.degrees.length||

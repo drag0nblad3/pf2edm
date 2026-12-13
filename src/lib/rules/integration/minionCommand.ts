@@ -1,3 +1,6 @@
+import {CHARGE} from './mountedActions';
+import {ridingFeat} from './mountedCombat';
+import {buck} from './buck';
 import {trainedRider,commandAnimal} from './mountCommand';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {footprintsOverlap} from '../combat/gridGeometry';
@@ -87,7 +90,7 @@ export const AUTONOMOUS_CONSTRUCT='class:autonomous-construct';
 export const INDEPENDENT_FAMILIAR='familiar:independent';
 export const MINION_ACTION_GRANT='minion.grant-actions';
 const definition=(id:string,cost:1|2,granted:2|3):ActionDefinition=>({
- id,source:id===GALLOP?{id,kind:'basic',name:'Command Gallop'}:{id:id===COMMAND_MINION?id:CONSTRUCT_INNOVATION,kind:id===COMMAND_MINION?'basic':'class',name:cost===1?'Command a Minion':'Extended Construct Command'},
+ id,source:id===CHARGE?{id,kind:'feat',name:"Cavalier's Charge"}:id===GALLOP?{id,kind:'basic',name:'Command Gallop'}:{id:id===COMMAND_MINION?id:CONSTRUCT_INNOVATION,kind:id===COMMAND_MINION?'basic':'class',name:cost===1?'Command a Minion':'Extended Construct Command'},
  automation:'automated',traits:{action:[{id:'concentrate'}]},costs:[{id:id+':cost',resource:'actions',amount:cost}],
  target:{min:1,max:1,kind:'creature'},effects:[{id:id+':grant',type:MINION_ACTION_GRANT,data:{granted}}]
 });
@@ -103,7 +106,7 @@ export function independentFamiliarRequest(id:string,actorId:string,targetId:str
 export function independentActionActive(actor:Combatant){
  return actor.companionKind==='familiar'&&actor.independentFamiliar===true&&actor.matureFreeActionUsed===true&&!actor.commandedThisTurn;
 }
-export const minionCommandDefinitions=[definition(GALLOP,2,2),definition(COMMAND_MINION,1,2),definition(COMMAND_CONSTRUCT_EXTENDED,2,3),autonomousDefinition,independentDefinition];
+export const minionCommandDefinitions=[definition(CHARGE,2,2),definition(GALLOP,2,2),definition(COMMAND_MINION,1,2),definition(COMMAND_CONSTRUCT_EXTENDED,2,3),autonomousDefinition,independentDefinition];
 function commandIssue(state:readonly Combatant[],actorId:string,targetId:string,actionId:string,turnOwnerId:string|undefined){
  const owner=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
  if(!owner||!target||owner.side!=='pc'||target.side!=='pc'||owner.masterCombatantId||owner.id!==turnOwnerId||owner.defeated||target.defeated||cannotAct(owner)||cannotAct(target))return 'Requires a conscious owner on their turn and an available companion';
@@ -118,6 +121,8 @@ function commandIssue(state:readonly Combatant[],actorId:string,targetId:string,
   return;
  }
  if(hasCondition(owner,'Confused')||hasCondition(owner,'Fleeing')||hasCondition(owner,'Controlled')||combatActionRestrictions(owner,{id:actionId,traits:['concentrate']}).length)return 'Command restricted';
+ if(actionId===CHARGE&&(target.companionKind!=='animal_companion'||target.sourceCharacterId||target.mountedRiderId!==owner.id||
+    owner.mountedOnId!==target.id||!ridingFeat(owner,"Cavalier's Charge")))return 'Requires Cavalier’s Charge while riding your mount';
  if(actionId===GALLOP&&(!target.purchasedMount||target.companionKind!=='animal_companion'||target.sourceCharacterId))return 'Gallop requires a purchased horse or pony';
  if(actionId===COMMAND_CONSTRUCT_EXTENDED&&!isOwnedConstructInnovation(state,owner,target))return 'Extended command requires the acquired Construct Innovation';
  if(!minionCommandDefinitions.some(d=>d.id===actionId))return 'Unbound command';
@@ -146,8 +151,9 @@ export function createMinionCommandHandler(turnOwnerId:string|undefined):EffectH
  begin(state,i,random){
   const {context,d,e,instance}=check(state,i);
   const animal=state.find(c=>c.id===context.targetIds[0])!;
+  const reaction=buck(state,i,random);
   const roll:Record<string,number>=animal.purchasedMount?{die:trainedRider(state.find(c=>c.id===context.actorId)!,animal)?0:dieRollerFromRandom(random)(20)}:{};
-  return {status:'continue',changes:[{id:i.occurrenceId,type:MINION_ACTION_GRANT,entityId:context.targetIds[0],source:d.source,data:{...roll,actorId:context.actorId,actionId:d.id,effectId:e.id,instanceId:instance.id}}],events:[],trace:[]};
+  return {status:'continue',changes:[{id:i.occurrenceId,type:MINION_ACTION_GRANT,entityId:context.targetIds[0],source:d.source,data:{...roll,actorId:context.actorId,actionId:d.id,effectId:e.id,instanceId:instance.id}},...reaction.changes],events:reaction.events,trace:[]};
  }};
 }
 export function applyMinionCommandChange(state:readonly Combatant[],change:StateChange,turnOwnerId:string|undefined):Combatant[]{
@@ -157,6 +163,12 @@ export function applyMinionCommandChange(state:readonly Combatant[],change:State
  const issue=commandIssue(state,actorId,change.entityId,actionId,turnOwnerId);
  if(issue||!same(change.source,d.source))throw Error(issue??'Unbound minion grant source');
  const owner=state.find(c=>c.id===actorId)!;
+ if(actionId===CHARGE){
+  const mount=state.find(c=>c.id===change.entityId)!;
+  const granted=mount.purchasedMount?commandAnimal(owner,mount,change.data.die):{...mount,commandedThisTurn:true};
+  const ok=!!granted.commandedThisTurn;
+  return state.map(c=>c===owner?{...owner,chargeStrike:ok?mount.id:undefined}:c===mount?{...granted,chargeStrides:ok,actionsRemaining:ok?2:0}:c);
+ }
  if(state.some(c=>c.id===change.entityId&&c.purchasedMount))
   return state.map(c=>c.id===change.entityId?commandAnimal(owner,c,change.data.die,actionId===GALLOP):c);
  const granted=e.data.granted;
@@ -249,4 +261,11 @@ export function applyUtility(state:readonly Combatant[],change:StateChange,g?:St
   const vials=c.daily!.vials!;
   return {...c,daily:{...c.daily,extraVialUsed:true,vials:{...vials,current:vials.current+1}}};
  });
+}
+
+export function mountedOrders(owner:Combatant,c:Combatant):string[][]{
+ if(c.defeated||c.actionsRemaining||c.matureFreeActionUsed||c.masterCombatantId!==owner.id)return [];
+ const orders=c.purchasedMount?[[GALLOP,'Gallop']]:[];
+ if(owner.mountedOnId===c.id&&(!c.commandedThisTurn||c.purchasedMount)&&ridingFeat(owner,"Cavalier's Charge"))orders.push([CHARGE,'Charge']);
+ return orders;
 }

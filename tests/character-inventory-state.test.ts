@@ -1,3 +1,4 @@
+import './character-inventory-talisman.cases';
 import './character-inventory-rune.cases';
 import './character-inventory-combat.cases';
 import { containerCapacityIssue } from '../src/lib/inventoryContainers';

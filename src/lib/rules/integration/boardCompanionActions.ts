@@ -113,7 +113,7 @@ export function createBoardCompanionActions({ turnOwner, ownerActionsRemaining, 
   };
 
   const handleCompanionSupport = (comp: Combatant) => {
-    if (comp.purchasedMount || comp.companionKind !== 'animal_companion' || comp.actionsRemaining < 1 || comp.supportBenefitActive || comp.carriedDistanceFt&&!comp.isMount) return;
+    if (comp.chargeStrides || comp.purchasedMount || comp.companionKind !== 'animal_companion' || comp.actionsRemaining < 1 || comp.supportBenefitActive || comp.carriedDistanceFt&&!comp.isMount) return;
     spendActions(comp.id, 1);
     setCombatants((prev) =>
       prev.map((c) => (c.id === comp.id ? { ...c, supportBenefitActive: true } : c))

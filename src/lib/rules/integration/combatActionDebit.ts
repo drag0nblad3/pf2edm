@@ -15,9 +15,13 @@ export interface CombatActionDebit {
 export function planCombatActionDebit(state:readonly Combatant[],actorId:string,cost:number,addAttacks=0,kind:PlayerActionKind='ordinary'):CombatActionDebit|null{
  const actor=state.find(c=>c.id===actorId);
  if(!actor||hasDurationStun(actor)||!constructDebitAllowed(state,actor,cost,kind)||!Number.isSafeInteger(addAttacks)||addAttacks<0)return null;
- const ownerId=actor.companionKind==='eidolon'?actor.masterCombatantId:actor.id;
+ const linked=actor.side==='enemy'&&actor.mountedRiderId&&actor.masterCombatantId===actor.mountedRiderId;
+ if(linked&&!state.some(c=>c.id===actor.masterCombatantId&&c.side==='enemy'&&c.mountedOnId===actor.id&&!c.defeated))return null;
+ const ownerId=linked||actor.companionKind==='eidolon'?actor.masterCombatantId:actor.id;
  const owner=state.find(c=>c.id===ownerId);
  if(!owner)return null;
+ if(cost===1&&(kind==='strike'||kind==='basic:strike')&&actor.chargeStrike&&actor.chargeStrike===actor.mountedOnId&&
+    state.some(c=>c.id===actor.chargeStrike&&c.mountedRiderId===actor.id&&c.chargeStrides))cost=0;
  const paid=playerActionPayment(owner.actionsRemaining,!!actor.quickenedAction,actor.side==='pc'&&!!actor.tandemBonusAction,cost,kind,liveQuickenedActions(actor.conditions));
  if(!paid)return null;
  const mapIds=new Set([actor.id]);
@@ -31,7 +35,7 @@ export function applyCombatActionDebit(state:readonly Combatant[],debit:CombatAc
  const actor=state.find(c=>c.id===debit.actorId);
  const owner=state.find(c=>c.id===debit.ownerId);
  if(!actor||!owner||hasDurationStun(actor)||!constructDebitAllowed(state,actor,debit.cost,debit.kind)||owner.actionsRemaining<debit.regularCost)throw Error('Insufficient action resources');
- if((actor.companionKind==='eidolon'?actor.masterCombatantId:actor.id)!==debit.ownerId)throw Error('Action owner changed');
+ if((actor.companionKind==='eidolon'||actor.side==='enemy'&&actor.mountedRiderId&&actor.masterCombatantId===actor.mountedRiderId?actor.masterCombatantId:actor.id)!==debit.ownerId)throw Error('Action owner changed');
  if(debit.useQuickened&&!playerActionPayment(0,!!actor.quickenedAction,false,debit.cost,debit.kind,liveQuickenedActions(actor.conditions))?.useQuickened)throw Error('Quickened permission changed');
  return state.map(c=>{
   let next=c;
