@@ -5,6 +5,7 @@ import type {NumericModifier} from '../resolution/modifiers';
 import {applyDegreeAdjustments,type DegreeAdjustment} from '../resolution/checks';
 import type {DegreeOfSuccess} from '../../../types/pf2e';
 import {ALL_SKILLS} from '../../pf2eRules';
+import {preparedSkillProjection} from '../../ancestryPreparedChoices';
 
 type Rank=0|2|4|6|8;
 type ChoicePhase='creation'|'activation';
@@ -95,13 +96,15 @@ export function projectTemporarySkill(conditions:readonly ConditionInstance[],ba
  const delta=temporarySkillProficiency(basis.level,effective)-old;
  return {rank:effective,base:basis.base+delta,sourceId:g.sourceId,proficiencyDelta:delta};
 }
-export function projectCombatTemporarySkill(actor:Pick<Combatant,'id'|'level'|'conditions'|'skills'|'playerAttributes'|'sourceCharacterId'>&{skillRanks?:Partial<Record<SkillKey,number>>},skill:SkillKey,base=actor.skills?.[skill]??0){
+export function projectCombatTemporarySkill(actor:Pick<Combatant,'id'|'level'|'conditions'|'skills'|'playerAttributes'|'sourceCharacterId'>&{skillRanks?:Partial<Record<SkillKey,number>>}&Partial<Pick<Combatant,'side'|'masterCombatantId'|'playerAncestry'|'playerHeritage'|'feats'|'daily'>>,skill:SkillKey,base=actor.skills?.[skill]??0){
  const row=skillRow(skill);
- return row?projectTemporarySkill(actor.conditions??[],{recipientId:actor.sourceCharacterId??actor.id,level:actor.level,skill,rank:actor.skillRanks?.[skill],base,attribute:actor.playerAttributes?.[row.ability]}):undefined;
+ if(!row)return;
+ const attribute=actor.playerAttributes?.[row.ability],original=actor.skillRanks?.[skill];
+ return projectTemporarySkill(actor.conditions??[],{recipientId:actor.sourceCharacterId??actor.id,level:actor.level,skill,rank:original,base,attribute})??(actor.side==='pc'&&!actor.masterCombatantId&&actor.sourceCharacterId?preparedSkillProjection({ancestry:actor.playerAncestry,heritage:actor.playerHeritage,feats:actor.feats,level:actor.level,daily:actor.daily},skill,original,base,attribute):undefined);
 }
 export function projectExplorationTemporarySkill(actor:CharacterSheet,skill:SkillKey){
  const row=skillRow(skill),stat=actor.skills?.[skill];
- return row&&stat?projectTemporarySkill(actor.persistentConditions??[],{recipientId:actor.id,level:actor.level,skill,rank:stat.profRank,base:stat.modifier,attribute:actor.attributes?.[row.ability]}):undefined;
+ return row&&stat?(projectTemporarySkill(actor.persistentConditions??[],{recipientId:actor.id,level:actor.level,skill,rank:stat.profRank,base:stat.modifier,attribute:actor.attributes?.[row.ability]})??preparedSkillProjection(actor,skill,stat.profRank,stat.modifier,actor.attributes?.[row.ability])):undefined;
 }
 
 /** Check-scope contributions for the same structurally verified staged grant.
@@ -185,18 +188,18 @@ export function explorationTemporaryLores(actor:CharacterSheet){
 /** Read effective ranks only at action/statistic consumers, never builder
  * prerequisites or advancement. Partial legacy owners retain their recorded
  * rank until a complete, independently decomposed temporary basis exists. */
-type ExplorationRankOwner=Pick<CharacterSheet,'skills'>&Partial<Pick<CharacterSheet,'id'|'level'|'attributes'|'persistentConditions'>>;
+type ExplorationRankOwner=Pick<CharacterSheet,'skills'>&Partial<Pick<CharacterSheet,'id'|'level'|'attributes'|'persistentConditions'|'ancestry'|'heritage'|'feats'|'daily'>>;
 export function effectiveExplorationSkillRank(actor:ExplorationRankOwner,skill:SkillKey){
  const stat=actor.skills?.[skill],row=skillRow(skill);
  if(!stat||!row||!actor.id||!Number.isSafeInteger(actor.level)||!actor.attributes)return stat?.profRank;
- return projectTemporarySkill(actor.persistentConditions??[],{recipientId:actor.id,level:actor.level!,skill,rank:stat.profRank,base:stat.modifier,attribute:actor.attributes[row.ability]})?.rank??stat.profRank;
+ return projectTemporarySkill(actor.persistentConditions??[],{recipientId:actor.id,level:actor.level!,skill,rank:stat.profRank,base:stat.modifier,attribute:actor.attributes[row.ability]})?.rank??preparedSkillProjection({...actor,daily:actor.daily},skill,stat.profRank,stat.modifier,actor.attributes[row.ability])?.rank??stat.profRank;
 }
-type CombatRankOwner={skillRanks?:Partial<Record<string,number>>}&Partial<Pick<Combatant,'id'|'level'|'conditions'|'skills'|'playerAttributes'|'sourceCharacterId'>>;
+type CombatRankOwner={skillRanks?:Partial<Record<string,number>>}&Partial<Pick<Combatant,'id'|'level'|'conditions'|'skills'|'playerAttributes'|'sourceCharacterId'|'side'|'masterCombatantId'|'playerAncestry'|'playerHeritage'|'feats'|'daily'>>;
 export function effectiveCombatSkillRank(actor:CombatRankOwner,skill:SkillKey){
  const original=actor.skillRanks?.[skill];
  if(!actor.id||!actor.skills||!Number.isSafeInteger(actor.level)||!actor.playerAttributes)return original;
  const row=skillRow(skill);
- return row?projectTemporarySkill(actor.conditions??[],{recipientId:actor.sourceCharacterId??actor.id,level:actor.level!,skill,rank:original,base:actor.skills[skill]??0,attribute:actor.playerAttributes[row.ability]})?.rank??original:original;
+ return projectCombatTemporarySkill({...actor,id:actor.id,level:actor.level!,conditions:actor.conditions??[],skills:actor.skills,playerAttributes:actor.playerAttributes,sourceCharacterId:actor.sourceCharacterId,skillRanks:actor.skillRanks},skill)?.rank??original;
 }
 
 export function validTemporaryMutagenGrant(condition:ConditionInstance):boolean{
