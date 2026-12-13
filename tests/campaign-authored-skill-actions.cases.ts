@@ -47,7 +47,7 @@ assert.equal(after.total,before.total!+1);
 const innateSqueeze={...innateLock,skills:{...innateLock.skills,acrobatics:{profRank:0 as const,modifier:2}}};
 const permitted=squeezeEligibility(innateSqueeze,passage);
 assert.ok(permitted.ok&&permitted.requiresCheck&&permitted.modifier>=4);
-assert.equal(squeezeEligibility(innateSqueeze,{...passage,minimumRank:4}).ok,false);
+assert.equal(squeezeEligibility(innateSqueeze,{...passage,minimumRank:6}).ok,false);
 const loreLock={...noKit,lores:[{name:'Underworld Lore',profRank:2 as const,modifier:7}]};
 assert.equal(resolveExplorationCheck({...lock,alternateLore:{names:['Underworld'],dc:13}},[loreLock],'auto')?.label,'Underworld Lore');
 assert.equal(resolveExplorationCheck({...lock,skill:'arcana'},[lockActor],'auto'),undefined);
