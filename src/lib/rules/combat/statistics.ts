@@ -184,7 +184,7 @@ export function applySaveFeatures(
   c: Combatant,
   save: 'fortitude' | 'reflex' | 'will',
   degree: DegreeOfSuccess,
-  opts?: { fear?: boolean; traits?: readonly string[]; originTraits?:readonly string[]; inflictedConditions?:readonly string[] }
+  opts?: { fear?: boolean; traits?: readonly string[]; originTraits?:readonly string[]; inflictedConditions?:readonly string[]; hostileEffect?:boolean }
 ): DegreeOfSuccess {
   const serene=sereneSaveDegree(c.conditions,save,degree,opts?.traits);if(serene!==degree)return serene;
   if(save==='fortitude'){const upgraded=timedConsumableFortitudeDegree(c.conditions,degree);if(upgraded!==degree)return upgraded;}
@@ -199,7 +199,7 @@ export function applySaveFeatures(
   if(heritage!==degree)return heritage;
   const ancestry=ancestryFeatSaveDegree(c,degree,opts?.traits);
   if(ancestry!==degree)return ancestry;
-  return reviewedAncestrySaveDegree(c,save,degree,opts?.traits,other=>applySaveFeatures(other,save,'success',opts)==='criticalSuccess',opts?.inflictedConditions,opts?.originTraits);
+  return reviewedAncestrySaveDegree(c,save,degree,opts?.traits,other=>applySaveFeatures(other,save,'success',opts)==='criticalSuccess',opts?.inflictedConditions,opts?.originTraits,opts?.hostileEffect===true);
 }
 
 
@@ -336,7 +336,7 @@ export function resolveEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',t
 
 
 /** Apply degree features once using explicit traits and the original roll degree. */
-export function resolveRolledEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',natural:number,dc:number,traits?:readonly string[],extra:readonly NumericModifier[]=[],originTraits?:readonly string[],contributions: {modifierAdjustments?:readonly NumericModifierAdjustment[];degreeAdjustments?:readonly DegreeAdjustment[];effectClock?:CompiledEffectClockContext;damaging?:boolean;affliction?:AfflictionSaveContext;movement?:MovementSaveContext;inflictsPersistentPoison?:boolean;magical?:boolean}={}){
+export function resolveRolledEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',natural:number,dc:number,traits?:readonly string[],extra:readonly NumericModifier[]=[],originTraits?:readonly string[],contributions: {modifierAdjustments?:readonly NumericModifierAdjustment[];degreeAdjustments?:readonly DegreeAdjustment[];effectClock?:CompiledEffectClockContext;damaging?:boolean;affliction?:AfflictionSaveContext;movement?:MovementSaveContext;inflictsPersistentPoison?:boolean;magical?:boolean;hostileEffect?:boolean}={}){
  const normalized=traits?.map(t=>t.trim().toLowerCase());
  const fear=normalized?.includes('fear')??false;
  const mental=normalized?.includes('mental')??false;
@@ -346,7 +346,7 @@ export function resolveRolledEffectSave(c:Combatant,save:'fortitude'|'reflex'|'w
  ],originTraits,contributions.modifierAdjustments,contributions.effectClock,contributions.affliction,{...contributions.movement,magical:contributions.magical});
  const rollTotal=natural+result.total;
  const rawDegree=evaluateDegreeOfSuccess(natural,rollTotal,dc);
- const degree=applySaveFeatures(c,save,rawDegree,{fear,traits:normalized,originTraits,inflictedConditions:contributions.movement?.inflictedConditions});
+ const degree=applySaveFeatures(c,save,rawDegree,{fear,traits:normalized,originTraits,inflictedConditions:contributions.movement?.inflictedConditions,hostileEffect:contributions.hostileEffect});
  return {...result,natural,rollTotal,dc,rawDegree,preAdjustmentDegree:degree,...applyDegreeAdjustments(degree,contributions.degreeAdjustments)};
 }
 

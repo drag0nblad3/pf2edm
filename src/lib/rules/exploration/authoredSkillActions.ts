@@ -42,6 +42,8 @@ const performer={skill:'performance',minimumRank:2,source:'feats:xqAdXRd2gSQcqp5
 export const actionRequirements:Record<NonNullable<ExplorationHotspot['checkAction']>,ActionRule>={
  'recall-knowledge-ancient-history':{skills:['arcana','nature','occultism','religion','society'],minimumRank:0,label:'Recall Knowledge (ancient history)',allowAlternateLore:true},
  climb:{skills:['athletics'],minimumRank:0,label:'Climb'},
+ 'sense-direction':{skills:['survival'],minimumRank:0,label:'Sense Direction'},
+ reorient:{skills:['survival'],minimumRank:0,label:'Reorient'},
  // Explicit context: object without an easy grip.
  'force-open-pry':{skills:['athletics'],minimumRank:0,label:'Force Open (pry)'},
  'disable-a-device':{skills:['thievery'],minimumRank:2,label:'Disable a Device',toolkit:'thievery',substitutions:[reverseEngineer,{skill:'crafting',minimumRank:6,source:'feats:TkCy7jZUjhD8IypE',minimumLevel:7}]},
@@ -135,6 +137,7 @@ function baseAuthoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,sk
  const rank=effectiveExplorationSkillRank(actor,skill)??0;
  if(h.checkAction==='decipher-writing-numerical'&&h.isSecret===true&&(effectiveExplorationSkillRank(actor,'society')??0)>=2&&ownsActionSource(actor,authoredSkillSources.numericalWriting))
   return [{source:authoredSkillSources.numericalWriting,type:'circumstance',value:2}];
+ const trail:NumericModifier[]=skill==='survival'&&['sense-direction','reorient'].includes(h.checkAction??'')&&matchesAncestryFeat(['surki'],actor.ancestry,actor.heritage)&&(ownedFixedAncestrySource(actor.feats,actor.level,{feat:'Chemical Trail',sourceId:'feats:QHmODlkNgCvcXqPz'},links.revision)?.level??0)>=5?[{source:'feats:QHmODlkNgCvcXqPz',type:'circumstance',value:1}]:[];
  const terrain:NumericModifier[]=skill==='survival'&&rank>=2&&h.terrain&&actor.feats?.some(f=>ownsActionSource({...actor,feats:[f]},authoredSkillSources.terrainExpertise)&&terrainExpertiseChoice(f.name,f.extra)===h.terrain)?[{source:authoredSkillSources.terrainExpertise,type:'circumstance',value:1}]:[];
  if(h.checkAction==='track-full-speed'&&skill==='survival'&&rank>=2&&rank<6&&ownsActionSource(actor,authoredSkillSources.trackFullSpeed))
   return [...terrain,{source:authoredSkillSources.trackFullSpeed,type:'untyped',value:-5}];
@@ -153,7 +156,7 @@ function baseAuthoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,sk
  }
  const normal=h.checkAction==='make-impression-noble'?'diplomacy':h.checkAction==='impersonate-noble-simple'?'deception':undefined;
  return skill===normal&&(actor.skills?.society?.profRank??0)>=2&&ownsActionSource(actor,courtly.source)
-  ?[...terrain,{source:courtly.source,type:'circumstance',value:1}]:terrain;
+  ?[...terrain,{source:courtly.source,type:'circumstance',value:1},...trail]:[...terrain,...trail];
 }
 export function authoredSkillLabel(h:ExplorationHotspot,skill:SkillKey){
  return h.checkAction?skill.charAt(0).toUpperCase()+skill.slice(1)+' · '+actionRequirements[h.checkAction].label:skill;

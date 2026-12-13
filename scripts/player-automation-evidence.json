@@ -1588,5 +1588,27 @@
     "note": "Typed +1 Crafting for exact source-owned nonmagical shield on native Quick Repair path. Junk-backed kit exemption and ordinary recovery repair pending.",
     "test": "tests/ancestry-resistance-choices.cases.ts",
     "testMarker": "Handy with your Paws"
+  },
+  {
+    "kind": "feat",
+    "name": "Morph-Risen",
+    "source": "Pathfinder Dark Archive (Remastered)",
+    "status": "partial",
+    "path": "src/lib/ancestrySaveRules.ts",
+    "marker": "feats:znX4u20IFE7TPi9Y",
+    "note": "Existing +1 circumstance against morph/polymorph plus success upgrade on explicitly enemy-origin spell saves. Other hostile effect routes and ambiguous allegiance not inferred.",
+    "test": "tests/ancestry-resistance-choices.cases.ts",
+    "testMarker": "Morph-Risen"
+  },
+  {
+    "kind": "feat",
+    "name": "Chemical Trail",
+    "source": "Pathfinder Howl of the Wild",
+    "status": "partial",
+    "path": "src/lib/rules/exploration/authoredSkillActions.ts",
+    "marker": "feats:QHmODlkNgCvcXqPz",
+    "note": "Explicit authored Survival Sense Direction and Reorient checks receive typed +1 circumstance. Navigation saves and campaign hotspot adoption remain unverified.",
+    "test": "tests/campaign-ancestry-skill-access.cases.ts",
+    "testMarker": "Chemical Trail"
   }
 ]

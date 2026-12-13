@@ -78,10 +78,11 @@ export function reviewedAncestrySaveModifiers(actor:Combatant,save:SaveKey,trait
    return [{source:row.sourceId,type:'circumstance' as const,value:effectMatch&&originMatch?(row.combinedBonus??row.bonus):row.bonus}];
  });
 }
-export function reviewedAncestrySaveDegree(actor:Combatant,save:SaveKey,degree:DegreeOfSuccess,traits:readonly string[]|undefined,otherSuccessUpgrade:(actor:Combatant)=>boolean,inflictedConditions?:readonly string[],originTraits?:readonly string[]):DegreeOfSuccess{
+export function reviewedAncestrySaveDegree(actor:Combatant,save:SaveKey,degree:DegreeOfSuccess,traits:readonly string[]|undefined,otherSuccessUpgrade:(actor:Combatant)=>boolean,inflictedConditions?:readonly string[],originTraits?:readonly string[],hostileEffect=false):DegreeOfSuccess{
  const options=observed(traits),conditions=observed(inflictedConditions),origins=observed(originTraits);
  if(!options.size&&!conditions.size)return degree;
  if(degree==='success'&&actor.side==='pc'&&!actor.masterCombatantId&&actor.sourceCharacterId&&actor.playerAncestry&&ancestrySourceFacts(actor.playerAncestry)?.id==='ancestries:FUqZRllwn6kmFA8K'&&options.has('water'))return 'criticalSuccess';
+ if(degree==='success'&&hostileEffect&&(options.has('morph')||options.has('polymorph'))&&owned(actor).some(({row})=>row.sourceId==='feats:znX4u20IFE7TPi9Y'))return 'criticalSuccess';
  if(degree!=='success'&&degree!=='criticalFailure')return degree;
  const matches=owned(actor).filter(({row})=>row.upgrade&&(!row.upgradeSave||row.upgradeSave===save)&&requiredScope(row,options,conditions,origins,originTraits!==undefined)&&(!row.requireMental||options.has('mental'))&&((row.upgradeTraits??row.traits).some(t=>options.has(t))||row.upgradeInflicts?.some(t=>conditions.has(t))));
  if(degree==='success'&&matches.length)return 'criticalSuccess';

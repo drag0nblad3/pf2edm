@@ -65,6 +65,15 @@ for(const [roll,type] of [[0,'acid'],[0.5,'electricity'],[0.999,'sonic']] as con
 assert.deepEqual(refreshAncestryPreparationChoices({...chaos,feats:[]},{[chaosKey]:'acid'},()=>{throw Error('Unowned random draw')}),{});
 assert.deepEqual(refreshAncestryPreparationChoices(prepared,{[key]:'cold'},()=>{throw Error('Manual resistance must not roll')}),{[key]:'cold'});
 const owner=(ancestry:string,heritage:string,name:string,level=1):Combatant=>({...earth,side:'pc',playerAncestry:ancestry,playerHeritage:heritage,level,feats:[acquired(name,level)],perception:5});
+const morph={...owner('Human','Reflection','Morph-Risen'),conditions:[],saves:{fortitude:5,reflex:5,will:5}};
+const morphSpell={rank:1,isCantrip:false,isFocus:false,traits:['polymorph']};
+const hostileMorph=resolveSpellSave({level:1,side:'enemy'},morph,morphSpell,'fortitude',10,15);
+assert.equal(hostileMorph.rawDegree,'success');
+assert.equal(hostileMorph.degree,'criticalSuccess');
+assert.equal(resolveSpellSave({level:1,side:'pc'},morph,morphSpell,'fortitude',10,15).degree,'success');
+assert.equal(resolveSpellSave({level:1},morph,morphSpell,'fortitude',10,15).degree,'success');
+assert.equal(resolveSpellSave({level:1,side:'enemy'},{...morph,feats:[]},morphSpell,'fortitude',10,15).degree,'success');
+assert.equal(resolveSpellSave({level:1,side:'enemy'},morph,{...morphSpell,traits:['mental']},'fortitude',10,15).degree,'success');
 const paws=owner('Shoony','Other','Handy with your Paws');
 const mundane={id:'equipment:test-mundane',t:[]};
 assert.equal(handyPawsRepairModifiers(paws,mundane,mundane.id)[0]?.value,1);

@@ -1,3 +1,4 @@
+import {authoredSkillModifiers,authoredSkillChoices} from '../src/lib/rules/exploration/authoredSkillActions';
 import assert from 'node:assert/strict';
 import type {CharacterSheet,ExplorationHotspot} from '../src/types/pf2e';
 import {resolveExplorationCheck,resolveExplorationAssurance,resolveExplorationAttempt} from '../src/lib/campaignExploration';
@@ -8,6 +9,15 @@ import {effectiveExplorationSkillRank,projectExplorationTemporarySkill} from '..
 import {resolveSqueeze,squeezeEligibility} from '../src/lib/rules/exploration/squeeze';
 export function verifyAncestrySkillAccess(lock:ExplorationHotspot,lockActor:CharacterSheet,noviceLock:CharacterSheet){
 assert.equal(resolveExplorationCheck(lock,[noviceLock],'auto'),undefined);
+const trailFeat={...classifyImportedFeat('Chemical Trail','Ancestry',5),slot:'Ancestry Feat 5'};
+const surki:CharacterSheet={...lockActor,ancestry:'Surki',level:5,feats:[trailFeat],skills:{...lockActor.skills,survival:{modifier:7,profRank:2}}};
+for(const checkAction of ['sense-direction','reorient'] as const){
+ const navigation:ExplorationHotspot={...lock,checkAction,skill:'survival'};
+ assert.ok(authoredSkillChoices(navigation,surki,undefined).includes('survival'));
+ assert.equal(authoredSkillModifiers(navigation,surki,'survival').find(m=>m.source==='feats:QHmODlkNgCvcXqPz')?.value,1);
+ for(const other of [{...surki,ancestry:'Human'},{...surki,feats:[]},{...surki,feats:[{...trailFeat,level:1}]}])assert.ok(!authoredSkillModifiers(navigation,other,'survival').some(m=>m.source==='feats:QHmODlkNgCvcXqPz'));
+ assert.ok(!authoredSkillModifiers({...navigation,checkAction:'track'},surki,'survival').some(m=>m.source==='feats:QHmODlkNgCvcXqPz'));
+}
 const cleverLock={...noviceLock,level:5,attributes:{...noviceLock.attributes,dex:2},feats:[classifyImportedFeat('Clever Improviser','Ancestry',5)]};
 assert.ok(resolveExplorationCheck(lock,[cleverLock],'auto'));
 assert.equal(resolveExplorationAssurance(lock,[cleverLock],'auto'),undefined);
