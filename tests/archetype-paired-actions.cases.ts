@@ -139,4 +139,17 @@ import {fanFeintRequest,holdsReviewedFan,planFanFeint} from '../src/lib/rules/in
  assert.equal(result.snapshot.state[0].x,0);
  assert.equal(result.snapshot.state[0].actionsRemaining,2);
  assert.ok(!planFanFeint([adjacent,target],{...after,x:4,y:2},g).ok);
+ const stationary={...after,order:'none' as const,x:adjacent.x,y:adjacent.y};
+ const stationaryResult=dispatchCombatAction(initialCombatantSnapshot([adjacent,target]),fanFeintRequest('fan-stationary',stationary),0,g,{next:()=>0.5});
+ assert.equal(stationaryResult.snapshot.state[0].x,adjacent.x);
+ assert.equal(stationaryResult.snapshot.state[0].actionsRemaining,2);
+ assert.equal(stationaryResult.snapshot.state[0].attacksThisTurn,0);
+ assert.ok(stationaryResult.snapshot.receipts[0]?.events.some(e=>e.type==='check.after'&&e.data.kind==='skill'&&e.data.skill==='deception'));
+ const magicFan:Combatant={...adjacent,weapons:[],heldWeaponHands:{},carriedItems:[{id:'held-fan',name:'Tengu Feather Fan',hands:1,drawAllowed:true,fanSourceId:'equipment:KekfZ6eRzoZVRemw'}],heldItemHands:{'held-fan':1}};
+ assert.ok(holdsReviewedFan(magicFan));
+ assert.ok(!holdsReviewedFan({...magicFan,heldItemHands:{}}));
+ assert.ok(!holdsReviewedFan({...magicFan,carriedItems:magicFan.carriedItems!.map(i=>({...i,initialContainerId:'pack'}))}));
+ assert.ok(!holdsReviewedFan({...magicFan,carriedItems:magicFan.carriedItems!.map(i=>({...i,fanSourceId:undefined}))}));
+ assert.ok(planFanFeint([magicFan,target],stationary,g).ok);
+
 }
