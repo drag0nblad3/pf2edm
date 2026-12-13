@@ -59,7 +59,8 @@ export function contextualLowLevelSkillModifiers(owner:CharacterSheet,hotspot:Ex
 export function escapeMapPenalty(owner:Owner&{skillRanks?:Partial<Record<SkillKey,number>>},skill:'athletics'|'acrobatics',attacks:number,ordinary:number):number{
  const rank=owner.skillRanks?.[skill]??0;
  if(rank<2||!ownsLowLevelSource(owner,lowLevelSkillSources.slipperyPrey,2,'Skill'))return ordinary;
- return -Math.min(2,Math.max(0,attacks))*(rank>=8?0:rank>=6?3:4);
+ if(rank>=8||attacks<=0)return 0;
+ return -Math.min(2,attacks)*(rank>=6?3:4);
 }
 export function nimbleCrawlRank(owner:Owner&{skillRanks?:Partial<Record<SkillKey,number>>}):number{
  const rank=owner.skillRanks?.acrobatics??0;
