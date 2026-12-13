@@ -131,6 +131,8 @@ export const fixedAncestryBonusGrants:readonly {feat:string;sourceId:string;gran
  {feat:"Web Weaver",sourceId:"feats:CUrxG9CzT1hSfuhP",grant:"Specialty Crafting",category:"Skill",extra:"Weaving"},
  {feat:'Wind Pillow',sourceId:'feats:0198lXWmDdrVWolN',grant:'Powerful Leap',category:'Skill'},
  {feat:'Anchoring Roots',sourceId:'feats:1miLVRtvsnZU6TTk',grant:'Steady Balance',category:'Skill',minimumLevel:5},
+ {feat:'Healing Flame',sourceId:'feats:L5CFLpFYR5DfaZFG',grant:'Natural Medicine',category:'Skill',minimumLevel:5},
+ {feat:'Plan the Hunt',sourceId:'feats:YLSkjQB0o4o3Gs1N',grant:'Prescient Planner',category:'General',minimumLevel:5},
  {feat:'Shiny Button Eyes',sourceId:'feats:eZsMl6rx8Bv6Ccnp',grant:'Canny Acumen',category:'General',extra:'Perception'},
 ];
 export function ownedFixedAncestryBonusGrants(feats:readonly ImportedFeat[]){
