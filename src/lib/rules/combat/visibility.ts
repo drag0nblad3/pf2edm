@@ -100,7 +100,7 @@ export function computeSquareLightLevel(
     if (dist > src.dimRadiusFt) continue;
     const ray = checkLineAndCover(src.x, src.y, x, y, tileMap, true);
     if (ray.blocked && !(src.unoccludedBright && dist <= src.brightRadiusFt)) continue;
-    if (dist <= src.brightRadiusFt) {
+    if (src.brightRadiusFt > 0 && dist <= src.brightRadiusFt) {
       level = 'bright';
     } else if (level === 'dark') {
       level = 'dim';
