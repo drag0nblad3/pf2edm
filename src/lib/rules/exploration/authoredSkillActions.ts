@@ -1,3 +1,5 @@
+import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
+import {matchesAncestryFeat} from '../../ancestryFeatSlots';
 import {ancestrySocialModifiers} from '../../ancestrySocialPassives';
 import {authoredCreatureModifiers} from '../combat/creatureContextClassFeats';
 import {socialClassFeatModifiers} from './classFeatSocialChecks';
@@ -17,17 +19,19 @@ import {skillOutcomeContributions} from './skillOutcomeRules';
 export const authoredSkillSources={"numericalWriting":"feats:0N8TtGSk5enoLBZ8","terrainExpertise":"feats:4tTkRyOQ0VuRBac3","trackFullSpeed":"feats:urQZwmzg2kS53vd5","faithTenets":"feats:x7EMZNMavris2aHY","identifyDegree":"feats:XmF4q4rzKWg55vG4"} as const;
 
 type Rank=0|2|4|6|8;
-type Choice={skill:SkillKey;minimumRank:Rank;source?:string;minimumLevel?:number;requiresRanks?:readonly {skill:SkillKey;rank:Rank}[]};
+type Choice={ancestry?:{trait:string;feat:string};skill:SkillKey;minimumRank:Rank;source?:string;minimumLevel?:number;requiresRanks?:readonly {skill:SkillKey;rank:Rank}[]};
 type LoreSubstitution={name:string;source:string;bonusRankSkill?:SkillKey};
 type ActionRule={loreSubstitution?:LoreSubstitution;skills:readonly SkillKey[];minimumRank:0|2;label:string;toolkit?:ToolkitKind;allowAlternateLore?:boolean;requiresSource?:string;substitutions?:readonly Choice[]};
 const traditions=['arcana','nature','occultism','religion'] as const;
 const reverseEngineerSource='feats:Na1qfHd6AFAXoN1A';
 const reverseEngineer={skill:'crafting',minimumRank:2,source:reverseEngineerSource,minimumLevel:2} as const;
 function classChoiceAllowed(actor:CharacterSheet,choice:Choice):boolean{
+ if(choice.ancestry&&(!choice.source||!matchesAncestryFeat([choice.ancestry.trait],actor.ancestry,actor.heritage)||!ownedFixedAncestrySource(actor.feats,actor.level,{feat:choice.ancestry.feat,sourceId:choice.source},links.revision)))return false;
  if(choice.source!==reverseEngineerSource)return true;
  return actor.className.trim().toLowerCase()==='inventor'&&!isDniFeat('Reverse Engineer',reverseEngineerSource)&&
   actor.feats.some(f=>f.category==='Class'&&ownsActionSource({...actor,feats:[f]},reverseEngineerSource,2));
 }
+const tricksterRequest={skill:'deception',minimumRank:0,source:'feats:b3IZNsY9nQR8u3Y5',ancestry:{trait:'fadrim',feat:'Trickster Fadrim'}} as const;
 const courtly={skill:'society',minimumRank:2,source:'feats:JtjnFsOToBLnSRO9'} as const;
 const unified={skill:'arcana',minimumRank:8,source:'feats:hrq3NOpS6148aVY1',minimumLevel:15} as const;
 const deceptiveWorship={skill:'occultism',minimumRank:2,source:'feats:r7cgrrHh75R8UEqN'} as const;
@@ -44,7 +48,7 @@ export const actionRequirements:Record<NonNullable<ExplorationHotspot['checkActi
  'pick-a-lock':{skills:['thievery'],minimumRank:2,label:'Pick a Lock',toolkit:'thievery',allowAlternateLore:true,substitutions:[reverseEngineer,{skill:'crafting',minimumRank:6,source:'feats:TkCy7jZUjhD8IypE',minimumLevel:7}]},
  'make-impression':{skills:['diplomacy'],minimumRank:0,label:'Make an Impression',substitutions:[performer]},
  'make-impression-negotiation':{skills:['diplomacy'],minimumRank:0,label:'Make an Impression (negotiation)',substitutions:[performer],loreSubstitution:contractLore},
- 'request-negotiation':{skills:['diplomacy'],minimumRank:0,label:'Request (negotiation)',loreSubstitution:contractLore,substitutions:[{skill:'deception',minimumRank:4,source:'feats:bmtf49jRKBCfdC5W',minimumLevel:2,requiresRanks:[{skill:'diplomacy',rank:4}]}]},
+ 'request-negotiation':{skills:['diplomacy'],minimumRank:0,label:'Request (negotiation)',loreSubstitution:contractLore,substitutions:[tricksterRequest,{skill:'deception',minimumRank:4,source:'feats:bmtf49jRKBCfdC5W',minimumLevel:2,requiresRanks:[{skill:'diplomacy',rank:4}]}]},
  'make-impression-noble':{skills:['diplomacy'],minimumRank:0,label:'Make an Impression',substitutions:[performer,courtly]},
  'impersonate-simple':{skills:['deception'],minimumRank:0,label:'Impersonate',allowAlternateLore:true},
  'impersonate-noble-simple':{skills:['deception'],minimumRank:0,label:'Impersonate',substitutions:[courtly]},
@@ -69,7 +73,7 @@ export const actionRequirements:Record<NonNullable<ExplorationHotspot['checkActi
  'decipher-writing-sealed':{skills:['society'],minimumRank:2,label:'Decipher Writing (sealed letter)',requiresSource:gleanSource},
  'survey-wildlife':{skills:['survival'],minimumRank:2,label:'Survey Wildlife',requiresSource:'feats:tGIXuk0XeWmG04CX'},
  'gather-information':{skills:['diplomacy'],minimumRank:0,label:'Gather Information',substitutions:[{skill:'society',minimumRank:2,source:'feats:X2jGFfLU5qI5XVot'}]},
- request:{skills:['diplomacy'],minimumRank:0,label:'Request',substitutions:[{skill:'deception',minimumRank:4,source:'feats:bmtf49jRKBCfdC5W',minimumLevel:2,requiresRanks:[{skill:'diplomacy',rank:4}]}]},
+ request:{skills:['diplomacy'],minimumRank:0,label:'Request',substitutions:[tricksterRequest,{skill:'deception',minimumRank:4,source:'feats:bmtf49jRKBCfdC5W',minimumLevel:2,requiresRanks:[{skill:'diplomacy',rank:4}]}]},
  coerce:{skills:['intimidation'],minimumRank:0,label:'Coerce'},
  'sense-motive':{skills:[],minimumRank:0,label:'Sense Motive'},
  lie:{skills:['deception'],minimumRank:0,label:'Lie',substitutions:[{skill:'diplomacy',minimumRank:4,source:'feats:bmtf49jRKBCfdC5W',minimumLevel:2,requiresRanks:[{skill:'deception',rank:4}]}]},
@@ -158,6 +162,9 @@ export function authoredDegreeAdjustments(h:ExplorationHotspot,actor:CharacterSh
  if(!h.checkAction||!skill)return [];
  const rank=effectiveExplorationSkillRank(actor,skill);
  const shared=skillOutcomeContributions(actor,baseAuthoredSkillAction(h.checkAction)!,skill,rank).degreeAdjustments;
+ const orienteering={feat:'Natural Orienteering',sourceId:'feats:JC5mUJssZQKslLct'};
+ if(baseAuthoredSkillAction(h.checkAction)==='track'&&skill==='survival'&&matchesAncestryFeat(['minotaur'],actor.ancestry,actor.heritage)&&(ownedFixedAncestrySource(actor.feats,actor.level,orienteering,links.revision)?.level??0)>=5)
+  shared.push({source:orienteering.sourceId,from:'success',to:'criticalSuccess'});
  // The religious subject is explicitly authored, never inferred from text or from a skill alone.
  if((h.checkAction==='decipher-writing-religious'||h.checkAction==='recall-knowledge-faith-tenets')&&skill==='religion'&&(rank??0)>=2&&ownsActionSource(actor,authoredSkillSources.faithTenets))
   return [...shared,{source:authoredSkillSources.faithTenets,from:'criticalFailure',to:'failure'}];
