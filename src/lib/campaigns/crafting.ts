@@ -9,6 +9,7 @@ import {specialtyCraftingChoice,loreIdentity} from '../rules/exploration/skillTr
 import {ownsActionSource} from '../rules/exploration/authoredSkillActions';
 import {reviewedCraftConsumable} from './craftConsumables';
 import {resolveCraftTask} from '../rules/exploration/craft';
+import {knowsFormula} from './formulas';
 import {stackModifiers} from '../rules/resolution/modifiers';
 import type {DieRoller} from '../rules/resolution/checks';
 
@@ -56,7 +57,7 @@ const improvisedFormulaSources=new Set([
  'equipment:wrpI5z7iWB8XvflQ','equipment:Zr4PwTEuBLE30kkn','equipment:8Jdw4yAzWYylGePS',
 ]);
 export function craftSetupDays(pc:CharacterSheet,item:EquipmentRecord):1|2{
- return craftable(item,pc)&&improvisedFormulaSources.has(item.id)&&ownsActionSource(pc,'feats:3HChkcD1IRqv4DbA')?1:2;
+ return craftable(item,pc)&&(knowsFormula(pc,item)||improvisedFormulaSources.has(item.id)&&ownsActionSource(pc,'feats:3HChkcD1IRqv4DbA'))?1:2;
 }
 // Reviewed unambiguous material/specialty pairs from the pinned equipment
 // descriptions. Mixed-material and unreviewed goods remain undecided by GM.
