@@ -37,6 +37,14 @@ for(const [name,base,tradition] of [['Agonizing Despair',3,'occult'],['Acid Arro
 
 // Exact legacy creature-only basic save, and independent condition fanout.
 import boltGravityCatalog from '../src/data/compendium/primitive-spell-actions.json';
+import {primitiveRankTargetMaximum} from '../src/lib/rules/core/primitiveSpellProgramChoice.mjs';
+{
+ const row=boltGravityCatalog.records.find(r=>r.sourceId==='spells:PVXqMko4yGgw90uo')!;
+ assert.deepEqual([3,4,5,6,7,8,9,10].map(rank=>primitiveRankTargetMaximum(row,rank)),[1,1,2,2,3,3,4,4]);
+ const spell=resolvePrimitiveSpell("Heart's Desire",5,'focus',9,true);
+ assert.deepEqual(spell.targetCount,{min:1,max:2});
+}
+
 {
  const rows=boltGravityCatalog.records as unknown as {sourceId:string;profiles:Record<string,any[]>;targetHeightening?:{rank:number;max:number};manualFollowups?:string[]}[];
  const bolt=rows.find(r=>r.sourceId==='spells:zK0e9d9DSnxC4eAD')!;
