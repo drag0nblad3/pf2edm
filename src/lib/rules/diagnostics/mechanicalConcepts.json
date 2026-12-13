@@ -137,7 +137,8 @@
     "integrationEvidence": [
       "src/lib/rules/integration/atomicStrike.ts: strike.reaction mutation",
       "src/lib/ancestryReactions.ts: magic save reactions",
-      "src/lib/rules/integration/combatDamage.ts: bone armor reaction"
+      "src/lib/rules/integration/combatDamage.ts: bone armor reaction",
+      "src/lib/rules/integration/wornDailyActivations.ts: physical worn daily reaction spends the common reaction and daily ledger"
     ]
   },
   {
@@ -1564,7 +1565,8 @@
     "testCandidate": "tests/rules-native-mutagen-drakeheart-staged.cases.ts",
     "integrationEvidence": [
       "src/lib/inventoryArmor.ts: knownArmorAC and verifiedWornArmorClassBasis",
-      "src/lib/rules/combat/statistics.ts: getEffectiveAC delegates typed armor composition"
+      "src/lib/rules/combat/statistics.ts: getEffectiveAC delegates typed armor composition",
+      "src/lib/rules/integration/strikeWindows.ts: Missile Deflection uses the frozen AC circumstance stack for the triggering attack only"
     ]
   },
   {
