@@ -1,3 +1,4 @@
+import {ANIMAL_SHIELD,animalShieldRecipient} from './animalShield';
 import {mountHandler} from './mountAction';
 import {createEntreatHandler} from './entreatSpirit';
 import {familiarInteract} from './familiarItemIds';
@@ -172,6 +173,7 @@ localEffects.register(createConditionTransitionHandler(id=>registry.action(id),(
    const g=geometry?.strike,target=targetId?actorFor(state,targetId):undefined;
    return g?.turnOwnerId===actorId&&guardianTauntReady(actor,target,g.tileMap)?[]:[{code:'taunt-unavailable',ruleId:actionId,message:'Owned Taunt and enemy within 30 feet required'}];
   }
+  if(actionId===ANIMAL_SHIELD){const g=geometry?.strike;return g&&targetId&&animalShieldRecipient(state,actorId,targetId,g)?[]:[{code:'animal-shield-unavailable',ruleId:actionId,message:'Adjacent Large or larger animal ally required'}];}
   if(actionId===DEVOTED_GUARDIAN||actionId===ACTIVATE_DEFENSES){
    const g=geometry?.strike,target=targetId&&actorFor(state,targetId);
    const valid=!!g&&!!actor&&g.turnOwnerId===actorId&&!!target&&
