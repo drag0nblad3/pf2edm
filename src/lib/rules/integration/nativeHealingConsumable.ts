@@ -61,6 +61,7 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   if(recipient.id!==a.id&&(!withinCreatureReach(a,recipient,5)||checkCreatureLine(a,recipient,g.tileMap,5,true).blocked))return 'Healing recipient must be adjacent and reachable';
   const item=itemFor(a,itemId);
   if(!item)return 'Drink consumable unavailable or unsupported';
+  if(preventiveDoseEffect(item)?.retaliation&&!timedConsumableGrant(item,g.nowSeconds,recipientId))return 'Retaliation potion requires a trusted elapsed clock';
   const oil=isVoidHealingOilSource(item);
   if(!oil&&hasCondition(recipient,'Sickened'))return 'Recipient cannot willingly ingest a consumable';
   const choiceRule=item.equipmentSourceId&&Object.hasOwn(temporaryMutagenSkillRules,item.equipmentSourceId)?temporaryMutagenSkillRules[item.equipmentSourceId]:undefined;

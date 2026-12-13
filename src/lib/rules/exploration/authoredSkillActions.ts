@@ -1,3 +1,4 @@
+import {authoredCreatureModifiers} from '../combat/creatureContextClassFeats';
 import {socialClassFeatModifiers} from './classFeatSocialChecks';
 import {isDniFeat} from '../../compendium/contentDni';
 import {preparedCommanderLoreSource} from '../integration/commanderTacticAuthority';
@@ -119,7 +120,7 @@ export function authoredLoreSubstitution(h:ExplorationHotspot,actor:CharacterShe
 /** Explicit noble context, never inferred from narrative. Normal skill bonuses
  * participate in the same typed stack as other circumstance modifiers. */
 export function authoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
- return [...baseAuthoredSkillModifiers(h,actor,skill),...socialClassFeatModifiers(actor,h,skill)];
+ return [...baseAuthoredSkillModifiers(h,actor,skill),...socialClassFeatModifiers(actor,h,skill),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits)];
 }
 function baseAuthoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
  if((h.checkAction==='identify-magic'||h.checkAction==='identify-magic-item')&&(actor.skills[skill]?.profRank??0)>=2&&ownedArchetypeGrant({...actor,side:'pc'},'spellmaster'))
@@ -138,7 +139,7 @@ function baseAuthoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,sk
   return [{source:gleanSource,type:'circumstance',value:1}];
  if(h.checkAction==='recall-knowledge-ancient-history'&&h.isSecret===true&&actionRequirements[h.checkAction].skills.includes(skill)&&ownedArchetypeGrant({...actor,side:'pc'},'archaeologist'))
   return [{source:'feats:PRKe5rWYZMZgEpFU',type:'circumstance',value:1}];
- if(skill==='diplomacy'&&(h.checkAction==='make-impression'||h.checkAction==='make-impression-noble')&&
+ if(skill==='diplomacy'&&(baseAuthoredSkillAction(h.checkAction)==='make-impression'||h.checkAction==='make-impression-noble')&&
     h.targetTraits?.some(t=>['beast','fey','kami'].includes(t.trim().toLowerCase()))){
   const oath=ownedArchetypeGrant({...actor,side:'pc'},'sacredWilds');
   if(oath)return [...terrain,{source:oath.sourceId,type:'circumstance',value:2}];
