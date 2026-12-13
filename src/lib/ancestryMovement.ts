@@ -1,4 +1,5 @@
-import type {Combatant} from '../types/pf2e';
+import {archiveAncestry,archiveHeritageLandSpeed} from '../data/characterBuilder/ancestryArchive';
+import type {CharacterSheet,Combatant,ImportedFeat} from '../types/pf2e';
 import {ancestryIdentity,ancestrySourceFacts,heritageSourceFacts} from './characterSourceFacts';
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
 import {matchesAncestryFeat} from './ancestryFeatSlots';
@@ -36,4 +37,16 @@ export function ancestryClimbSpeed(actor:Combatant):number|undefined{
   speeds.push(10);
  const speed=Math.max(...speeds);
  return speed>0?speed:undefined;
+}
+
+/** Native sheets retain their existing Fleet, class and armor contributions.
+ * Only the reviewed ancestry base increases; do not reinterpret imported totals. */
+export function applyStrongTailAcquisition(pc:CharacterSheet,record:ImportedFeat):CharacterSheet{
+ if(pc.source!=='builder'||ancestryIdentity(pc.ancestry)!=='merfolk'||record.level<5||
+  !ownedFixedAncestrySource([record],pc.level,{feat:'Strong Tail',sourceId:'feats:aSS0d0elPm9hDP7d'},revision)||
+  pc.feats.filter(f=>f.publishedFeatSourceId==='feats:aSS0d0elPm9hDP7d'||f.sourceLink?.documentId==='feats:aSS0d0elPm9hDP7d').length!==1)return pc;
+ const base=archiveAncestry(pc.ancestry);
+ if(!base)return pc;
+ const old=archiveHeritageLandSpeed(pc.ancestry,pc.heritage,base.speedFt);
+ return {...pc,speedFt:pc.speedFt+Math.max(0,15-old)};
 }
