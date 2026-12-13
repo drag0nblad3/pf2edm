@@ -95,18 +95,23 @@ function projectFixedAdditionalLores(lores:readonly Lore[],feats:readonly Import
  }
  return result;
 }
+export const KNOW_THE_BEAT_LORES=['guild','legal','mercantile','underworld'] as const;
+export function knowTheBeatChoice(name:string,extra?:string){
+ const selected=choice(name,'know the beat',extra);
+ const id=selected?loreIdentity(selected):undefined;
+ return KNOW_THE_BEAT_LORES.find(l=>l===id);
+}
 /** Know the Beat grants trained (not automatically scaling) Lore from an explicit recorded choice. */
 export function projectKnowTheBeatLore(lores:readonly Lore[],feats:readonly ImportedFeat[],level:number,intelligence:number):Lore[]{
  const result=[...lores],source='feats:9lyFxaoZjF1ZjVN9',dedication='feats:UyyrFtPWOo0qvXOv';
  const owns=(f:ImportedFeat,id:string,minimum:number,category:ImportedFeat['category'])=>
-  f.category===category&&Number.isSafeInteger(f.level)&&f.level>=minimum&&f.level<=level&&
+  (f.category===category||id===source&&f.category==='Archetype')&&Number.isSafeInteger(f.level)&&f.level>=minimum&&f.level<=level&&
   (f.sourceLink?f.sourceLink.documentId===id&&f.sourceLink.revision===featLinks.revision&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===id):f.publishedFeatSourceId===id)&&!isDniFeat(f.name,id);
  if(!feats.some(f=>owns(f,dedication,2,'Archetype')))return result;
  const rows=feats.filter(f=>owns(f,source,3,'Skill')&&!!f.slot);
  if(rows.length!==1)return result;
- const selected=choice(rows[0].name,'know the beat',rows[0].extra);
- const id=selected?loreIdentity(selected):undefined;
- if(!id||!['guild','legal','mercantile','underworld'].includes(id))return result;
+ const id=knowTheBeatChoice(rows[0].name,rows[0].extra);
+ if(!id)return result;
  const indices=result.flatMap((l,i)=>loreIdentity(l.name)===id?[i]:[]);
  if(indices.length>1)return result;
  if(!indices.length)result.push({name:id[0].toUpperCase()+id.slice(1)+' Lore',profRank:2,modifier:intelligence+level+2});
