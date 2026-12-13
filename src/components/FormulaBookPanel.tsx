@@ -1,6 +1,6 @@
 import {useMemo,useState} from 'react';
 import type {CharacterSheet} from '../types/pf2e';
-import {formulaBookCapacity,formulaChoices,formulaGrantPools,grantedFormulaOptions} from '../lib/campaigns/formulas';
+import {formulaBookCapacity,formulaChoices,formulaGrantPools,grantedFormulaOptions,runicCrafterAutomaticFormulas} from '../lib/campaigns/formulas';
 import {lookupEquipment} from '../lib/equipmentCompendium';
 
 /** Buy a common formula and copy it into the selected character's formula book. */
@@ -10,7 +10,7 @@ export function FormulaBookPanel({pc,partyLevel,treasuryGp,onLearn}:{pc?:Charact
  const pools=useMemo(()=>pc?formulaGrantPools(pc).filter(p=>p.chosen.length<p.count).map(p=>({...p,options:grantedFormulaOptions(pc,p)})):[],[pc]);
  if(!pc)return null;
  const words=query.trim().toLowerCase(),visible=offers.filter(o=>!words||o.name.toLowerCase().includes(words)).slice(0,40);
- const known=pc.knownFormulas??[],granted=Object.values(pc.grantedFormulas??{}).flat(),capacity=formulaBookCapacity(pc);
+ const known=pc.knownFormulas??[],granted=[...new Set([...Object.values(pc.grantedFormulas??{}).flat(),...runicCrafterAutomaticFormulas(pc)])],capacity=formulaBookCapacity(pc);
  const field='min-w-0 w-full min-h-[36px] rounded-md bg-[#11141B] border border-white/15 px-2 text-xs text-[#F3F4F6]';
  return <div className="space-y-2 rounded-lg bg-[#11141B] border border-white/10 p-3 text-xs">
   <h4 className="font-semibold text-[#F3F4F6]">Formulas · {pc.name}</h4>

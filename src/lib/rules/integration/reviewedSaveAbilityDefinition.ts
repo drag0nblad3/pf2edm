@@ -36,6 +36,8 @@ export interface ReviewedSaveAbility {
  timedPenalty?:{definition:CompiledEffectDefinition;degrees:readonly DegreeOfSuccess[]};
  /** Exact secondary exposure after a failed primary save in the origin footprint. */
  occupiedAffliction?:{sourceItemId:string};
+ /** Explicit species exclusion in a reviewed area effect, keyed to the pinned creature root. */
+ excludeSourceRoot?:string;
 }
 /** Trusted player-derived definition; only a native ownership binder may supply one. */
 export type OwnedDoseConsumption={sourceId:string;applicationId:string;expiresAtSeconds:number};
@@ -59,7 +61,7 @@ const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
  const raw:unknown=d;
  if(!record(raw))return 'Incomplete or unknown ability fields';
- const common=['id','source','frequency','actions','traits','save','dc','magical','target','damage','outcomes',...(Object.hasOwn(raw,'timedPenalty')?['timedPenalty']:[]),...(Object.hasOwn(raw,'occupiedAffliction')?['occupiedAffliction']:[])];
+ const common=['id','source','frequency','actions','traits','save','dc','magical','target','damage','outcomes',...(Object.hasOwn(raw,'timedPenalty')?['timedPenalty']:[]),...(Object.hasOwn(raw,'occupiedAffliction')?['occupiedAffliction']:[]),...(Object.hasOwn(raw,'excludeSourceRoot')?['excludeSourceRoot']:[])];
  if(!exact(raw,isOwnedSaveAbility(d)?[...common,'owner',...(Object.hasOwn(raw,'consumeDose')?['consumeDose']:[])]:[...common,'revision','fingerprint','creatureId','nativeAbility','review',...(Object.hasOwn(d,'authoredIndex')?['authoredIndex']:[])]))return 'Incomplete or unknown ability fields';
  if(!str(d.id)||!d.source||!str(d.source.id)||!str(d.source.name)||d.id!==d.source.id)return 'Missing source provenance';
  if(isOwnedSaveAbility(d)?d.owner!=='player'||(d.consumeDose?d.source.kind!=='item':d.source.kind!=='feat'):!str(d.revision)||!str(d.fingerprint)||!str(d.creatureId)||d.source.kind!=='creature'||!str(d.source.origin)||d.review!=='complete')return 'Missing source provenance';
@@ -89,6 +91,7 @@ export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
   if(isOwnedSaveAbility(d)||!p||!record(p)||!exact(p,['sourceItemId'])||!b||!('abilityItemId' in b.source)||b.source.rootId!==d.source.origin||
     d.target.kind!=='area'||d.target.shape!=='emanation'||d.target.includeOrigin||d.target.sizeFt!==5||d.save!=='reflex'||d.magical||d.actions!==1||d.frequency!=='unlimited')return 'Unbound occupied-space affliction';
  }
+ if(Object.hasOwn(raw,'excludeSourceRoot')&&(isOwnedSaveAbility(d)||d.target.kind!=='area'||!str(d.excludeSourceRoot)||d.excludeSourceRoot!==d.source.origin))return 'Unbound species exclusion';
  const outcomeIssue=validateExplicitSaveOutcomes(d.outcomes);
  if(outcomeIssue)return outcomeIssue;
  if(!d.damage.length&&Object.values(d.outcomes).some(o=>o.damageMultiplier!==0))return 'Missing outcome damage';
