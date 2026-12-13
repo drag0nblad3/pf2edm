@@ -1,3 +1,4 @@
+import {fanFeintDefinition} from './fanDancerFeint';
 import {mountDefinition} from './mountAction';
 import {entreatDefinitions} from './entreatSpirit';
 import {utilityDefinitions} from './minionCommand';
@@ -223,6 +224,7 @@ for(const definition of commanderTacticDefinitions)registry.registerAction(defin
 registry.registerAction(runningReloadDefinition);
 registry.registerAction(suddenChargeDefinition);
 registry.registerAction(scoutsChargeDefinition);
+registry.registerAction(fanFeintDefinition);
 registry.registerAction(suplexDefinition);
 registry.registerAction(elbowBreakerDefinition);
 registry.registerAction(staggeringFireDefinition);
