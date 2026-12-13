@@ -145,3 +145,25 @@ assert.equal(cacheCipher.checkAction,'decipher-writing');assert.equal(cacheCiphe
 const cipherReader={...base,skills:{...base.skills,society:{profRank:2 as const,modifier:8}}};
 assert.equal(resolveInlineDialogue(cacheCipher,[cipherReader],'auto',()=>15)?.secret,true);
 assert.equal(inlineDialogueActor(cacheCipher,[{...cipherReader,skills:{...cipherReader.skills,society:{profRank:0 as const,modifier:8}}}],'auto'),undefined);
+
+{
+ // Reverse Engineer is a level-two Inventor feat; it substitutes the
+ // Crafting statistic, not an extra modifier or a permanent Thievery rank.
+ const feat={...classifyImportedFeat('Reverse Engineer','Class',2),publishedFeatSourceId:'feats:Na1qfHd6AFAXoN1A'};
+ const inventor={...mechanic,className:'Inventor',level:2,skills:{...mechanic.skills,crafting:{profRank:2 as const,modifier:8},thievery:{profRank:0 as const,modifier:2}},feats:[feat]};
+ const picked=resolveExplorationCheck(lock,[inventor],'auto');
+ assert.equal(picked?.label,'Crafting · Pick a Lock');
+ assert.equal(picked?.modifier,8);
+ const device={...lock,checkAction:'disable-a-device' as const};
+ const disabled=resolveExplorationCheck(device,[inventor],'auto');
+ assert.equal(disabled?.label,'Crafting · Disable a Device');
+ assert.equal(resolveExplorationAttempt({...device,dc:18},resolveExplorationCheck({...device,dc:18},[inventor],'auto'),()=>10)?.succeeded,true);
+ assert.equal(resolveExplorationCheck(lock,[{...inventor,className:'Rogue'}],'auto'),undefined);
+ assert.equal(resolveExplorationCheck(lock,[{...inventor,level:1}],'auto'),undefined);
+ assert.equal(resolveExplorationCheck(lock,[{...inventor,feats:[{...feat,publishedFeatSourceId:'feats:wrong',sourceLink:undefined}]}],'auto'),undefined);
+ assert.equal(resolveExplorationCheck(lock,[{...inventor,skills:{...inventor.skills,crafting:{profRank:0,modifier:2}}}],'auto'),undefined);
+ const tools=ownedToolkit([inventor],'thievery');assert.ok(tools);
+ const noTools={...inventor,inventory:ensureCharacterInventory(inventor).map(i=>i.id===tools.itemId?{...i,carryState:'dropped' as const}:i)};
+ assert.equal(resolveExplorationCheck(lock,[noTools],'auto'),undefined);
+ assert.equal(resolveExplorationCheck({...lock,checkAction:undefined},[inventor],'auto')?.label,'thievery');
+}
