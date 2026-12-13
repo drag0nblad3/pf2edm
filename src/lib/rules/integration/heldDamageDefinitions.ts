@@ -21,6 +21,8 @@ export interface HeldDamagePolicy {
  bonus:number;
  dc:number;
  damageType:'piercing'|'bludgeoning';
+ /** Additional typed component of the same damage roll, never a separate save. */
+ secondary?:{type:'acid';dice:number;die:4|6|8|10|12;bonus:number};
  attack:boolean;
  require:'grabbed'|'hold';
  holdModifiers:readonly HoldModifierGrant[];

@@ -53,3 +53,34 @@ for(const [root,die,dice,bonus,dc,type] of [
  assert.deepEqual(dispatchCombatAction(result.snapshot,req,0,g,{next:()=>{throw Error('Duplicate Constrict rolled');}}).snapshot,result.snapshot);
 }
 console.log('Published Constrict cohort: exact source, dice/DC, native hold damage, action cost and replay passed.');
+
+// Mixed damage is one Constrict action and one save; independent damage types
+// still settle through the ordinary immunity/resistance pipeline.
+for(const [root,dice,die,acidDice,dc] of [
+ ['pathfinder-monster-core-2:GOQPbXk8HZDypZzd',2,6,1,24],
+ ['pathfinder-monster-core-2:d8ePlvZTcfKCa6Fm',2,12,2,33],
+] as const){
+ const enc={...mistFight,gridWidth:16,gridHeight:16,enemies:[instantiateCreature({compendiumId:root,id:'mixed-constrict',spawnX:1,spawnY:1})]};
+ const a={...initializeCombatants([],enc,[]).find(c=>c.side==='enemy')!,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:1,conditions:[]};
+ const profile=publishedConstrictProfile(a);
+ assert.ok(profile,root);
+ assert.deepEqual([profile.dice,profile.die,profile.bonus,profile.dc,profile.secondary],[dice,die,0,dc,{type:'acid',dice:acidDice,die:6,bonus:0}]);
+ const t:Combatant={...mistPrey,id:'mixed-constrict-target',size:'Small',x:a.x+footprintWidth(a),y:a.y,zFt:0,currentHp:100,maxHp:100,saves:{fortitude:dc-11,reflex:0,will:0},conditions:[{name:'Grabbed',sourceId:a.id,durationRounds:2,expiresOnId:a.id,expiresAt:'end'}],immunities:[],weaknesses:[],resistances:[]};
+ const g={...mistG,encounter:enc,strike:{...mistG.strike,encounter:enc,turnOwnerId:a.id}};
+ assert.equal(chooseMistConstrict(a,[a,t],g.strike),t.id);
+ for(const [natural,loss] of [[10,dice+acidDice],[11,Math.floor((dice+acidDice)/2)],[20,0]] as const){
+  const tape=[...Array(dice+acidDice).fill(0),(natural-0.5)/20];
+  const result=dispatchCombatAction(initialCombatantSnapshot([a,t]),mistConstrictRequest('mixed-'+root+'-'+natural,a.id,t.id),0,g,{next:()=>{const n=tape.shift();if(n===undefined)throw Error('Extra mixed Constrict roll');return n;}});
+  assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',root+' '+JSON.stringify(result.route));
+  assert.equal(tape.length,0);
+  assert.equal(result.snapshot.state.find(c=>c.id===t.id)?.currentHp,100-loss);
+  assert.equal(result.snapshot.state.find(c=>c.id===a.id)?.actionsRemaining,2);
+  assert.equal(result.snapshot.state.find(c=>c.id===a.id)?.attacksThisTurn,1);
+ }
+ const resistant={...t,immunities:['acid']};
+ const tape=[...Array(dice+acidDice).fill(0),(10-0.5)/20];
+ const hit=dispatchCombatAction(initialCombatantSnapshot([a,resistant]),mistConstrictRequest('mixed-immune-'+root,a.id,t.id),0,g,{next:()=>{const n=tape.shift();if(n===undefined)throw Error('Extra mixed Constrict roll');return n;}});
+ assert.ok(hit.route.route==='resolver'&&hit.route.result.status==='completed');
+ assert.equal(hit.snapshot.state.find(c=>c.id===t.id)?.currentHp,100-dice);
+}
+console.log('Mixed Constrict: one save, typed packets, rounded half damage, acid immunity and action cost.');
