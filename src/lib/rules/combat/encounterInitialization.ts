@@ -8,7 +8,7 @@ import {encounterFamiliarFacts} from './encounterFamiliarFacts';
 import { encounterFlagEffects } from './encounterFlagEffects';
 import {nativeEidolonEvolutionStats} from '../../pf2eCompanions';
 import {applyAurochsOpeningInitiative,followExpertStealth,encounterScoutFacts,applyRepeatSpellPartyBuffs,applyEncounterOracularWarning} from './encounterExplorationSetup';
-import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {ownedArchetypeGrant,soloDancerAvailable} from '../imports/archetypeGrants';
 import {grantCombatTemporaryHp} from '../integration/combatTemporaryHp';
 import {stagedEquipmentModifiers} from '../integration/stagedEquipmentModifiers';
 import {lightHandCount,illuminationGrant} from '../integration/illumination';
@@ -141,7 +141,7 @@ export function initializeEncounterWithExploration(
     let initBaseMod = pc.perception;
     let rolledInitTotal: number;
 
-    if(activity==='Solo Dancer Initiative'&&!downed&&ownedArchetypeGrant({...pc,side:'pc'},'soloDancer')&&Number.isFinite(pc.skills?.performance?.modifier)){
+    if(activity==='Solo Dancer Initiative'&&!downed&&soloDancerAvailable({...pc,side:'pc'},pc.skills?.performance?.profRank)&&Number.isFinite(pc.skills?.performance?.modifier)){
       rolledInitTotal=initiative(pc.skills.performance.modifier,initCircBonus,'performance');
     }else if(activity==='Gladiator Performance Initiative'&&gladiator&&Number.isFinite(pc.skills?.performance?.modifier)){
       rolledInitTotal=initiative(pc.skills.performance.modifier,initCircBonus,'performance');
