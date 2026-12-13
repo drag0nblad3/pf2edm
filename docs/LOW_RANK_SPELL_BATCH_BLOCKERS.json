@@ -313,8 +313,8 @@
       "sourceFingerprint": "ece5ed65b7cede3ffa1f532890b995cb79fe49c3a3060dc7d418a54c0256df6b",
       "name": "Iron Rain",
       "rank": 3,
-      "blockedBy": "Non-dismissible terrain, dagger pickup and shared persistent bleed damage.",
-      "status": "deferred",
+      "blockedBy": "Creatures may Interact to pick up mundane daggers from the terrain; that item grant remains manual. Exact-head compiler and native transaction verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     },
     {
@@ -331,8 +331,8 @@
       "sourceFingerprint": "928b5ee381942045d369d57b5f0c97cdcdd477836c2904b723826439b88ce966",
       "name": "Charged Javelin",
       "rank": 1,
-      "blockedBy": "Persistent-electricity-linked offensive and defensive modifiers.",
-      "status": "deferred",
+      "blockedBy": "While the recipient takes this spell's persistent electricity damage, manually apply the +1 status attack bonus with metal weapons or electricity effects against it and the –1 status penalty to its saves against electricity effects. Exact-head compiler and native transaction verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     },
     {
@@ -440,6 +440,51 @@
       "name": "Sudden Blight",
       "rank": 2,
       "blockedBy": "Disease-related save penalty, optional plant destruction, terrain changes and plant counteract are not automated.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:0qaqksrGGDj74HXE",
+      "sourceFingerprint": "4540429cf4bbd7a904b7657a14dd864649458f5e0cc198c9162948c3885d5879",
+      "name": "Revealing Light",
+      "rank": 2,
+      "blockedBy": "Apply the source's visibility override manually: invisible targets become concealed instead; other concealment is suppressed for the same duration. The native grant only handles Dazzled. Exact-head compiler and native transaction verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:1meVElIu1CEVYWkv",
+      "sourceFingerprint": "14046d0be1982c6494a2817f88e82f93001046bccfcab8933919c7fdb5f89c89",
+      "name": "Noxious Vapors",
+      "rank": 1,
+      "blockedBy": "Manually maintain the one-round smoke volume, directional concealment across its boundary and dispersal by strong wind. The initial emanation damage excludes the caster. Exact-head compiler and native transaction verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:NIAHICPpNILGzTd0",
+      "sourceFingerprint": "3bd9b23bc435142ebeba91dc4bf0f9467420d5bbdbe0276c1847cbca49f82c2e",
+      "name": "The Night is Mine",
+      "rank": 1,
+      "blockedBy": "The normal one-action cast is automated; reaction casting when a creature attempts Hide remains manual. Exact-head compiler and native transaction verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:3cq9RTbyIFJaVLNa",
+      "sourceFingerprint": "6ec39f77870248749f2c40e3024c0dcc381baa02cce546ad513590193b0b36a0",
+      "name": "Piercing Jet",
+      "rank": 2,
+      "blockedBy": "Creature-target damage is automated. Manually account for Hardness bypass up to twice the cast rank; unattended object targeting remains manual. Exact-head compiler and native transaction verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:NVeN6RrFu12HnTne",
+      "sourceFingerprint": "b1eda175cee738937343e1593bef67d4c49ec633921ab8519f6c2653fbe70124",
+      "name": "Draw Blood",
+      "rank": 2,
+      "blockedBy": "The initial attack and persistent bleed are automated. For one minute after a hit, manually heal the caster for the greater of 2 or cast rank each time the recipient takes bleed damage. Exact-head compiler and native transaction verification pending.",
       "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     }

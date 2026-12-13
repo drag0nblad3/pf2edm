@@ -5494,6 +5494,244 @@
       "manualFollowups": [
         "Disease-related save penalty, optional plant destruction, terrain changes and plant counteract are not automated."
       ]
+    },
+    {
+      "sourceId": "spells:0qaqksrGGDj74HXE",
+      "sourceFingerprint": "4540429cf4bbd7a904b7657a14dd864649458f5e0cc198c9162948c3885d5879",
+      "target": "area",
+      "areaConditionOnly": true,
+      "variableAreaDuration": true,
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 100,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 2,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "Apply the source's visibility override manually: invisible targets become concealed instead; other concealment is suppressed for the same duration. The native grant only handles Dazzled."
+      ]
+    },
+    {
+      "sourceId": "spells:1meVElIu1CEVYWkv",
+      "sourceFingerprint": "14046d0be1982c6494a2817f88e82f93001046bccfcab8933919c7fdb5f89c89",
+      "target": "area",
+      "immediateAreaOnly": true,
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 1
+            }
+          }
+        ],
+        "failure": [],
+        "success": [],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "Manually maintain the one-round smoke volume, directional concealment across its boundary and dispersal by strong wind. The initial emanation damage excludes the caster."
+      ]
+    },
+    {
+      "sourceId": "spells:NIXXJoGuzvctynBt",
+      "sourceFingerprint": "ece5ed65b7cede3ffa1f532890b995cb79fe49c3a3060dc7d418a54c0256df6b",
+      "target": "area",
+      "areaFlatPersistent": "7iOenKFOx2yZyMO1",
+      "areaTerrain": {
+        "difficult": true,
+        "initialDamage": true,
+        "dismissible": false
+      },
+      "manualFollowups": [
+        "Creatures may Interact to pick up mundane daggers from the terrain; that item grant remains manual."
+      ]
+    },
+    {
+      "sourceId": "spells:NIAHICPpNILGzTd0",
+      "sourceFingerprint": "3bd9b23bc435142ebeba91dc4bf0f9467420d5bbdbe0276c1847cbca49f82c2e",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "The normal one-action cast is automated; reaction casting when a creature attempts Hide remains manual."
+      ]
+    },
+    {
+      "sourceId": "spells:3cq9RTbyIFJaVLNa",
+      "sourceFingerprint": "6ec39f77870248749f2c40e3024c0dcc381baa02cce546ad513590193b0b36a0",
+      "target": "enemy",
+      "creatureOnly": true,
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "qxUkvJx9OIBCE7zz"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": {
+          "packets": [
+            "qxUkvJx9OIBCE7zz"
+          ],
+          "multiplier": 2
+        }
+      },
+      "manualFollowups": [
+        "Creature-target damage is automated. Manually account for Hardness bypass up to twice the cast rank; unattended object targeting remains manual."
+      ]
+    },
+    {
+      "sourceId": "spells:NVeN6RrFu12HnTne",
+      "sourceFingerprint": "b1eda175cee738937343e1593bef67d4c49ec633921ab8519f6c2653fbe70124",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "melee"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "RboI4C1ypWp5LNoj"
+          ],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "sourceId": "T7E6tu5BZxKb26m8",
+              "multiplier": 1
+            }
+          ]
+        },
+        "criticalSuccess": {
+          "packets": [
+            "RboI4C1ypWp5LNoj"
+          ],
+          "multiplier": 2,
+          "persistent": [
+            {
+              "sourceId": "T7E6tu5BZxKb26m8",
+              "multiplier": 2
+            }
+          ]
+        }
+      },
+      "manualFollowups": [
+        "The initial attack and persistent bleed are automated. For one minute after a hit, manually heal the caster for the greater of 2 or cast rank each time the recipient takes bleed damage."
+      ]
+    },
+    {
+      "sourceId": "spells:g1eY1vN44mgluE33",
+      "sourceFingerprint": "928b5ee381942045d369d57b5f0c97cdcdd477836c2904b723826439b88ce966",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "sourceId": "1",
+              "multiplier": 1
+            }
+          ]
+        },
+        "criticalSuccess": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2,
+          "persistent": [
+            {
+              "sourceId": "1",
+              "multiplier": 2
+            }
+          ]
+        }
+      },
+      "manualFollowups": [
+        "While the recipient takes this spell's persistent electricity damage, manually apply the +1 status attack bonus with metal weapons or electricity effects against it and the –1 status penalty to its saves against electricity effects."
+      ]
     }
   ]
 }
