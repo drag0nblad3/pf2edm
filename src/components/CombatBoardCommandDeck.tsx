@@ -1,4 +1,5 @@
 import {NativeAuraSustainBar} from './NativeAuraSustainBar';
+import {EntreatSpiritControl} from './EntreatSpiritControl';
 import {autonomousConstructAction} from '../lib/rules/integration/constructCompanion';
 import React from 'react';
 import { Eye, Flame, Footprints, ScrollText, Sparkles, Swords, Zap, CheckCircle2, AlertTriangle } from 'lucide-react';
@@ -48,6 +49,7 @@ export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewCont
             <div className="rounded-xl bg-[#1A1F2B] border border-white/10 flex flex-col flex-1 min-h-0 overflow-hidden">
               <CombatBoardActiveHeader context={context}/>
               <NativeAuraSustainBar context={context}/>
+              <EntreatSpiritControl context={context}/>
 
               <CombatBoardCompanionStrip context={context}/>
 

@@ -1,3 +1,7 @@
+import {BUCK,applyBuck} from './buck';
+import {placeSeparated} from './mountedCombat';
+import {MOUNT_EFFECT,applyMount} from './mountAction';
+import {ENTREAT_EFFECT,applyEntreatChange} from './entreatSpirit';
 import {MASK_TRANSFORM_EFFECT,applyMaskTransformChange} from './maskFamiliarAction';
 import {FAMILIAR_UTILITY,applyUtility} from './minionCommand';
 import {reconcileAquaticBreath} from './aquaticBreath';
@@ -116,7 +120,7 @@ export {actorFor,payment,validateBasicAction,payBasicAction} from './basicCombat
 import {reconcileCombatMutation} from './combatMutationReconciliation';
 export {reconcileCombatMutation} from './combatMutationReconciliation';
 export function mutate(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap,board:import('../../../types/pf2e').CombatEncounterData|undefined=geometry?.encounter): Combatant[] {
-  const next=reconcileCombatMutation(state,mutateRaw(state,change,regeneration,geometry,tiles,board),geometry?.nowSeconds);
+  const next=placeSeparated(state,reconcileCombatMutation(state,mutateRaw(state,change,regeneration,geometry,tiles,board),geometry?.nowSeconds),board,tiles);
   assertRegenerationMutation(state,next,change,regeneration);
   return next;
 }
@@ -143,10 +147,13 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===INTERCEPT_CHANGE||change.type===INTERCEPT_CLEAR){if(!geometry)throw Error('Missing intercept geometry');return applyInterceptChange(state,change,geometry);}
   if(isConstructFirstAidChange(change))return applyConstructFirstAidChange(state,change,geometry);
   if(change.type===FAMILIAR_UTILITY)return applyUtility(state,change,geometry);
+  if(change.type===BUCK)return applyBuck(state,change);
+  if(change.type===MOUNT_EFFECT)return applyMount(state,change,geometry);
   if(change.type===MASK_TRANSFORM_EFFECT)return applyMaskTransformChange(state,change,geometry);
   if(change.type===FOCUS_GRANT)return applyFocusGrant(state,change,geometry?.turnOwnerId);
   if(change.type===MINION_ACTION_GRANT)return applyMinionCommandChange(state,change,geometry?.turnOwnerId);
   if(change.type===SPIRIT_COMPANION_EFFECT)return applySpiritCompanionChange(state,change,geometry?.turnOwnerId);
+  if(change.type===ENTREAT_EFFECT)return applyEntreatChange(state,change,geometry);
   if(change.type===WEAPON_PARRY)return applyWeaponParryChange(state,change);
   if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
   if(change.type===USE_INTERVAL||change.type===RECOVERY_CHECK)return applyRecoveryChange(state,change,id=>registry.action(id),geometry);
@@ -231,6 +238,8 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
     return updateCombatantsWithEnemyIntel(moved,actor.id,intel=>({...intel,observedSpeedFt:Math.max(intel.observedSpeedFt??0,distance)}));
   }
   return state.map(c => {
+    if(c.chargeStrike&&change.type==='action.spent'&&c.id===change.entityId&&change.source.id!=='basic:strike')c={...c,chargeStrike:undefined};
+    if(change.type==='action.spent'&&c.lastRideFt&&(c.mountedOnId===change.entityId||c.id===change.entityId&&change.source.id!=='basic:strike'))c={...c,lastRideFt:0};
     if (c.id !== change.entityId) return c;
     switch (change.type) {
       case 'actions.set': {

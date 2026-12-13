@@ -33,10 +33,16 @@ const candidatesFor=(state:readonly Combatant[],actorId:string,event:RuleEvent)=
   if(!actor||!geometry||cannotAct(actor))return [];
   const candidates=reactiveStrikeCandidates(actor,actor,state,'departure',(r,p)=>!checkCreatureLine(r,{...actor,...p},geometry.tileMap).blocked,geometry.strike);
   if(candidates.length&&!geometry.strike)throw Error('Reactive Strike execution not migrated');
-  return candidates.map(({reactor,weapon})=>{
+  const rider=state.find(c=>c.id===actor.mountedRiderId&&c.mountedOnId===actor.id&&!c.defeated);
+  return candidates.flatMap(({reactor,weapon})=>{
     if(strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length)throw Error('Unsupported Reactive Strike');
     const choice:ReactionChoice={id:JSON.stringify([event.id,reactor.id,weapon.id]),eventId:event.id,reactorId:reactor.id,actionId:'reaction:reactive-strike'};
-    return {choice,weapon};
+    if(!rider)return [{choice,weapon,targetId:actor.id}];
+    const option=(targetId:string)=>({choice:{...choice,id:JSON.stringify([event.id,reactor.id,weapon.id,targetId])},weapon,targetId});
+    const choices=[option(actor.id)];
+    if(!strikePilotIssues(state,reactor.id,rider.id,weapon.id,geometry.strike!,'reaction',0).length&&
+       !checkCreatureLine(reactor,rider,geometry.tileMap).blocked)choices.push(option(rider.id));
+    return choices;
   });
 };
 return createMovementWindowHandler<Combatant[]>({
@@ -60,9 +66,9 @@ return createMovementWindowHandler<Combatant[]>({
     const actor=actorFor(state,invocation.action.context.actorId);
     if(!actor||!geometry||combatActionRestrictions(actor,{id:movementMode(invocation.action.definition.id),traits:['move']}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return false;
     if(invocation.action.definition.id===FLY&&(reviewedFlySpeed(actor)===undefined||!movementTurnAllowed(state,actor,geometry,'fly')||
-      actor.mountedOnId||actor.mountedRiderId||
+      actor.mountedOnId||actor.mountedRiderId&&!actor.isMount||
       actor.conditions.some(c=>['Flying','Blinded','Controlled'].includes(c.name))))return false;
-    if(invocation.action.definition.id===SWIM&&(!movementTurnAllowed(state,actor,geometry,'swim')||actor.mountedOnId||actor.mountedRiderId||hasCondition(actor,'Flying')))return false;
+    if(invocation.action.definition.id===SWIM&&(!movementTurnAllowed(state,actor,geometry,'swim')||actor.mountedOnId||actor.mountedRiderId&&!actor.isMount||hasCondition(actor,'Flying')))return false;
     const mode=movementMode(invocation.action.definition.id);
     if(mode==='climb'&&constructClimbSpeed(actor)!==undefined&&!ownedConstructClimb(state,actor,geometry.strike?.turnOwnerId))return false;
     if(mode==='leap'||mode==='quick_jump'||mode==='long_jump')return jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,invocation.action.context.facts['movement.assured']===true).has(tileKey(next.x,next.y));
@@ -148,7 +154,7 @@ return createMovementWindowHandler<Combatant[]>({
     const parent=action.context.instance;
     if(!selected||!parent||!geometry?.strike)throw Error('Invalid reaction choice');
     const child={id:choice.id,rootId:parent.rootId,parentId:parent.id,actionId:STRIKE,actorId:choice.reactorId,mode:'reaction' as const};
-    return beginStrikePhase(state,{instance:child,targetId:action.context.actorId,weaponId:selected.weapon.id,parentEventId:event.id,movementReaction:event.type==='movement.leave'},geometry.strike,random);
+    return beginStrikePhase(state,{instance:child,targetId:selected.targetId,weaponId:selected.weapon.id,parentEventId:event.id,movementReaction:event.type==='movement.leave'},geometry.strike,random);
   },
   resumeReaction:(state,_action,_choice,continuation,outcome,random)=>{
     if(!geometry?.strike)throw Error('Nested Strike geometry unavailable');

@@ -1,3 +1,4 @@
+import {cavalryMount} from '../lib/rules/combat/enemyCavalry';
 import {conditionInteractChoices,conditionInteractRequest} from '../lib/rules/integration/conditionInteractRecovery';
 import {commanderBannerFearModifiers} from '../lib/rules/integration/commanderBannerAura';
 import {nativeEnemyDecisionRequest} from '../lib/rules/integration/enemyDecisionRequest';
@@ -166,7 +167,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       return;
     }
     if (decision.type === 'move' && decision.destX !== undefined && decision.destY !== undefined) {
-      if(dispatchGroundMove(activeCombatant,decision.moveMode??'stride',decision.destX,decision.destY))return;
+      if(dispatchGroundMove(cavalryMount(activeCombatant,combatants)??activeCombatant,decision.moveMode??'stride',decision.destX,decision.destY))return;
       if(decision.moveMode==='swim'){handleEndTurn();return;}
       const route=computeReachableCells(activeCombatant,encounter,tileMap,combatants,decision.moveMode??'stride').get(tileKey(decision.destX,decision.destY));
       if(!route){handleEndTurn();return;}

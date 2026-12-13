@@ -48,7 +48,7 @@ export function createNativeDamageRoutes({activeCombatant,turnOwner,combatantSna
   };
   const tryNativeAbility=(choice:PlayerSaveChoice)=>{
     const g=boardStrikeGeometry().strike;
-    if(!g||!activeCombatant)return false;
+    if(!g||!activeCombatant||blocked())return false;
     const route=routePlayerSaveAbility(combatantSnapshot,'board:ability:'+(++pilotSequence.current),activeCombatant.id,choice,g,new SeededRandom(Math.floor(Math.random()*0x100000000)));
     if(route.kind==='unsupported')return false;
     const result=route.result;

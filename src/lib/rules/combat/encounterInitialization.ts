@@ -1,3 +1,6 @@
+import {bardedProfile} from "../../barding";
+import {deployCavalry} from './enemyCavalry';
+import {mountedDeployment} from './mountedPair';
 import {grantGrindylowTurnReaction} from '../integration/grindylowReaction';
 import {projectEncounterAquaticPhysiology} from './aquaticPhysiology';
 import {highestSlotRank} from '../../dailyResources';
@@ -156,7 +159,7 @@ export function initializeEncounterWithExploration(
       });
     } else if (activity === 'Follow the Expert') {
       if (avoidNoticeExpert && avoidNoticeExpert.id !== pc.id) {
-        // Follow the Expert: untrained adds level; expert/master/legendary grant +2/+3/+4.
+        // Follow the Expert grants level if untrained and a rank bonus.
         const expertRank = avoidNoticeExpert.skills?.stealth?.profRank ?? 4;
         const followCirc = expertRank >= 8 ? 4 : expertRank >= 6 ? 3 : 2;
         const ownStealth = pc.skills?.stealth;
@@ -177,7 +180,6 @@ export function initializeEncounterWithExploration(
           detail: `${pc.name} shadows ${avoidNoticeExpert.name}’s lead, rolling Stealth (${rolledInitTotal}, +${totalCirc} circ) for Initiative.`,
         });
       } else {
-        // No expert Avoid Notice ally: no Follow the Expert benefit.
         rolledInitTotal = initiative(pc.perception,initCircBonus);
         explorationLogs.push({
           actorName: pc.name,
@@ -189,7 +191,6 @@ export function initializeEncounterWithExploration(
       rolledInitTotal = initiative(initBaseMod,initCircBonus);
     }
 
-    // Defend: Shield Raised or Taking Cover.
     if (activity === 'Defend') {
       if (pc.shield&&availableEncounterShield(pc)) {
         conditions.push({ name: 'Shield Raised', durationRounds: 1, expiresAt: 'start' });
@@ -215,7 +216,6 @@ export function initializeEncounterWithExploration(
       const hasSpell = (key: string) =>
         allKnownSpells.some((s) => s.rank === 0 && s.name.toLowerCase().trim() === key);
 
-      // Only still-active effects carry into combat.
       if (hasSpell('shield')) {
         conditions.push({ name: 'Shield Raised', durationRounds: 1, expiresAt: 'start' });
         explorationLogs.push({
@@ -249,6 +249,7 @@ export function initializeEncounterWithExploration(
     }
 
     const armor=encounterArmorFacts(pc),{heavyArmor,wearingArmor:armored}=armor;
+    // Native Speed excludes class bonuses; opaque imported totals may include them.
     const nativeClassLandSpeed=pc.source==='builder'
       ? pc.className==='Monk'&&!armored?'unarmored-monk' as const
         : pc.className==='Barbarian'?'barbarian' as const
@@ -267,7 +268,6 @@ export function initializeEncounterWithExploration(
     const thaumaturgeImplementWeaponId=thaumaturgeImplement==='weapon'?resolveImplementWeapon(playerWeapons,pc.thaumaturgeImplementWeaponId):undefined;
     const held=initHeld(pc,playerWeapons);
     const occupied=Object.values(held.heldItemHands??{}).reduce((n,h)=>n+h,0);
-    // Preserve explicit nonweapon occupancy.
     if(thaumaturgeImplement&&thaumaturgeImplement!=='weapon'){
       held.shieldHeld=false;
       const first=playerWeapons.find(w=>held.heldWeaponHands[w.id]===1);
@@ -403,9 +403,10 @@ export function initializeEncounterWithExploration(
       actor.defeated=actor.conditions.some(c=>c.name==='Dead'||c.name==='Dying'&&(c.value??0)>=deathThreshold(actor));
     }
 
-    if (pc.companions && pc.companions.length > 0) {
+    if (pc.companions?.length) {
       const masterId = `comb-pc-${pc.id}`;
-      for (const comp of pc.companions) {
+      for (const comp of pc.companions.map(bardedProfile)) {
+        if(comp.stabled&&comp.kind==='animal_companion')continue;
         const pos = findOpenTileNear(spawn.x, spawn.y, encounter, tileMap, combatants, Math.max(encounter.gridWidth,encounter.gridHeight), comp.size);
         const isEidolon = comp.kind === 'eidolon';
         const evolution=nativeEidolonEvolutionStats(pc,comp);
@@ -417,7 +418,7 @@ export function initializeEncounterWithExploration(
           id: `comb-comp-${comp.id}`,
           name: comp.name,
           side: 'pc',
-          level: pc.level,
+          level: comp.purchasedMount?.level??pc.level,
           vision: evolution.vision,
           size: comp.size,
           x: pos.x,
@@ -451,7 +452,7 @@ export function initializeEncounterWithExploration(
           demoralizedTargetIds: [],
           sneakAttackDice: 0,
           actionsRemaining: 0,
-          reactionAvailable: false,
+          reactionAvailable: !!comp.purchasedMount,
           attacksThisTurn: 0,
           conditions: [],
           heroPoints: 0,
@@ -460,7 +461,7 @@ export function initializeEncounterWithExploration(
           subtitle:comp.kind==='eidolon'?`${comp.subtype} (Shared HP)`:comp.kind==='familiar'?'Familiar Minion':`${comp.subtype}${comp.constructPrototype?'':' Companion'}${comp.isMature?' · Mature':''}`,
           defeated: isEidolon?downed:comp.constructPrototype?comp.constructDestroyed===true:companionHp(comp)===0,
           ...constructCombatFacts(pc,comp),
-          ...encounterFamiliarFacts(familiarStats,highestSlotRank(pc)),
+          ...encounterFamiliarFacts(familiarStats,highestSlotRank(pc),comp),
           companionKind: comp.kind,
           masterCombatantId: masterId,
           isMature: comp.isMature,
@@ -483,8 +484,8 @@ export function initializeEncounterWithExploration(
 
   combatants=applyEncounterOracularWarning(combatants,party,explorationLogs);
 
-  combatants=settleClassInitiative(finalizeEncounterInitiative(combatants),{encounter,tileMap},explorationLogs).map(c=>c.firstTurnStarted&&!c.masterCombatantId?grantGrindylowTurnReaction(c,encounter.id):c);
-  return { combatants:projectEncounterAquaticPhysiology(refreshEidolonWeaponLinks(combatants),party,tileMap), explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };
+  combatants=settleClassInitiative(finalizeEncounterInitiative(deployCavalry(combatants,encounter,tileMap)),{encounter,tileMap},explorationLogs).map(c=>c.firstTurnStarted&&!c.masterCombatantId?grantGrindylowTurnReaction(c,encounter.id):c);
+  return { combatants:projectEncounterAquaticPhysiology(refreshEidolonWeaponLinks(mountedDeployment(combatants,party,encounter,tileMap)),party,tileMap), explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };
 }
 
 export function initializeCombatants(

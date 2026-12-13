@@ -1,3 +1,4 @@
+import {ridingFeat} from '../integration/mountedCombat';
 import {studentWaterCover,aquaticOffGuard} from './waterMovement';
 import {earthJunctionAC} from '../integration/kineticistJunctions';
 import type {Combatant,GridTile} from '../../../types/pf2e';
@@ -67,6 +68,9 @@ export function getEffectiveAC(
     {source:'Stance (item AC, Dex cap)',type:'untyped',value:target.side==='pc'?stanceAcModifiers(target).item:0},
     {source:'Stance',type:'circumstance',value:target.side==='pc'?stanceAcModifiers(target).circumstance:0},
   ];
+  const rider=allCombatants.find(c=>c.id===target.mountedRiderId&&c.mountedOnId===target.id);
+  if(rider&&ridingFeat(rider,'Mounted Shield')&&rider.shield&&rider.shieldHeld!==false&&!isShieldBroken(rider.shield)&&hasCondition(rider,'Shield Raised'))
+    candidates.push({source:'Mounted Shield',type:'circumstance',value:raisedShieldACBonus(rider)});
   const shield=target.shield;
   if(hasCondition(target,'Shield Raised')&&shield&&target.shieldHeld!==false&&!isShieldBroken(shield))
     candidates.push({source:'Raised shield',type:'circumstance',value:raisedShieldACBonus(target)});

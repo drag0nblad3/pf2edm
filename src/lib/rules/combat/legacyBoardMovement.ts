@@ -20,7 +20,7 @@ export function applyLegacyMovementPlacement(combatants: Combatant[], activeComb
         if(followers.has(c.id))return {...c,x:c.x+x-activeCombatant.x,y:c.y+y-activeCombatant.y,zFt:c.zFt+nextZ-activeCombatant.zFt,conditions:removeCondition(c.conditions,'Taking Cover')};
         if (c.id === activeCombatant.id || (riderId && c.id === riderId)) {
           // Moving ends Take Cover.
-          return { ...c, x, y, zFt: nextZ, ...(c.id===activeCombatant.id&&voluntaryPath?{diagonalStepsThisTurn:diagonalSteps(c)+countPathDiagonals(voluntaryPath)}:{}), conditions: removeCondition(c.conditions, 'Taking Cover') };
+          return { ...c, x, y, zFt: nextZ, ...(c.id===riderId?{lastRideFt:voluntaryPath?(c.lastRideFt??0)+5*Math.max(0,voluntaryPath.length-1):0}:{}), ...(riderId&&voluntaryPath&&c.id===activeCombatant.id?{carriedDistanceFt:(c.carriedDistanceFt??0)+5*Math.max(0,voluntaryPath.length-1)}:{}), ...(c.id===activeCombatant.id&&voluntaryPath?{diagonalStepsThisTurn:diagonalSteps(c)+countPathDiagonals(voluntaryPath)}:{}), conditions: removeCondition(c.conditions, 'Taking Cover') };
         }
         // A grappler that moves away releases its hold (Grabbed/Restrained end).
         if (c.conditions.some((k) => (k.name === 'Grabbed' || k.name === 'Restrained') && k.sourceId === activeCombatant.id)) {
@@ -52,7 +52,8 @@ export interface ForcedMovementOptions {
  * Other sources of immobilization require their own movement policy. */
 export function forcedMovementPermission(state:readonly Combatant[],target:Combatant,check?:ForceCheck){
  if(clingingFollowers(target,state).length)return {status:'manual' as const,reason:'Resolve attached creature displacement together'};
- if(target.mountedOnId||target.mountedRiderId||target.companionKind==='eidolon'||target.conditions.some(c=>c.name==='Flying'||c.name==='Climbing'))
+ const rider=target.mountedRiderId&&state.find(c=>c.id===target.mountedRiderId&&c.mountedOnId===target.id);
+ if(target.mountedOnId||target.mountedRiderId&&(!rider||rider.conditions.some(k=>['Grabbed','Restrained','Immobilized'].includes(k.name)))||target.companionKind==='eidolon'||target.conditions.some(c=>c.name==='Flying'||c.name==='Climbing'))
   return {status:'manual' as const,reason:'Resolve mounted/linked or non-ground movement'};
  const restraints=[];
  for(const [i,c] of target.conditions.entries()){
@@ -93,7 +94,7 @@ export function levelForcedStepOptions(state:readonly Combatant[],target:Combata
   if(!dx&&!dy)continue;
   const x=target.x+dx,y=target.y+dy,zFt=getTileElevationFt(x,y,tiles),next={...target,x,y,zFt};
   if(zFt!==target.zFt||getPf2eDistanceFt3D(target.x,target.y,target.zFt,x,y,zFt)!==5||
-     !footprintStepFits(target,next,encounter,tiles)||state.some(c=>c.id!==target.id&&!c.defeated&&footprintsOverlap(c,next))||
+     !footprintStepFits(target,next,encounter,tiles)||state.some(c=>c.id!==target.id&&c.id!==target.mountedRiderId&&!c.defeated&&footprintsOverlap(c,next))||
      occupiedSquareKeys(next).some(k=>{const tile=tiles.get(k);return (tile?.elevationFt??0)!==target.zFt||!!tile&&tile.terrain!=='open';}))continue;
   options.push({x,y,zFt,cost:5});
  }

@@ -248,6 +248,11 @@ export interface CompanionProfile {
   id: string;
   name: string;
   kind: CompanionKind;
+  startMounted?:boolean;
+  stabled?:boolean;
+  barding?:{owned:string[];equipped?:string};
+  purchasedMount?:{source:string;level:number;war:boolean};
+  mountSpeeds?:Partial<Record<'fly'|'swim',number>>;
   subtype: string;
   size: 'Tiny' | 'Small' | 'Medium' | 'Large' | 'Huge' | 'Gargantuan';
   isMature?: boolean;

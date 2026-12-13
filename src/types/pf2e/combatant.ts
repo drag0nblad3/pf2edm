@@ -233,6 +233,14 @@ export interface Combatant {
   spaceSquares?: number;
   isMature?: boolean;
   isMount?: boolean;
+  mountedWidth?:number;
+  galloping?:boolean;
+  chargeStrides?:boolean;
+  chargeStrike?:string;
+  purchasedMount?:import('./characters').CompanionProfile['purchasedMount'];
+  commandOutcome?:string;
+  carriedDistanceFt?:number;
+  lastRideFt?:number;
   mountedOnId?: string;
   mountedRiderId?: string;
   commandedThisTurn?: boolean;
