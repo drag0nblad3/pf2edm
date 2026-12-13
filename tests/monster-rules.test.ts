@@ -102,3 +102,6 @@ assert.equal(bloodSeek(bloodTarget)[0]?.precise,true);
 assert.equal(bloodSeek(ordinaryBlood)[0]?.precise,false);
 assert.equal(bloodSeek({...bloodTarget,traits:['construct']}).length,0);
 console.log('Campaign Mandragora blood scent: target acuity, visibility and Seek passed.');
+import './monster-rules.enemy-strike-riders.cases';
+
+import './monster-rules.mandragora-shriek.cases';

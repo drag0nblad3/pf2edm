@@ -35,7 +35,7 @@ interface BoardCompanionContext {
 /** Legacy companion control, tandem actions, support and mounting. */
 export function createBoardCompanionActions({ turnOwner, ownerActionsRemaining, linkedCompanions, activeCombatant, encounter, tileMap, combatants, spendActions, setCombatants, setControlledUnitId, setMoveMode, centerCameraOn, pushLog, boardStrikeGeometry, dispatchBoardTransaction, nextCommandId }: BoardCompanionContext) {
   const handleCommandOrSustainMinion = (comp: Combatant,extended=false) => {
-    if (!turnOwner || comp.commandedThisTurn||comp.defeated||comp.masterCombatantId!==turnOwner.id) return;
+    if (!turnOwner || comp.commandedThisTurn||comp.matureFreeActionUsed||comp.defeated||comp.masterCombatantId!==turnOwner.id) return;
     const geometry=boardStrikeGeometry();
     if(extended&&(comp.isSummoned||!geometry.strike))return;
     if(!comp.isSummoned&&geometry.strike){

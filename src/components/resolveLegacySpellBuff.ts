@@ -1,3 +1,4 @@
+import {accompanist} from '../lib/rules/integration/familiarSupport';
 import { Combatant, SpellEntry } from '../types/pf2e';
 import { addOrUpdateCondition, resolveCombatSkillCheck, getEmanationCells, getTargetVisibilityState, occupiedSquareKeys, creatureDistanceFt, checkCreatureLine } from '../lib/combatEngine';
 import { degreeLabel, rollD20 } from '../lib/pf2eRules';
@@ -42,7 +43,7 @@ export function resolveLegacySpellBuff(ports:Ports,activeCombatant:Combatant,spe
         const targetIds = new Set(targets.map((t) => t.id));
         let appliedCondition=spell.conditionApplied;
         if(lingeringReady){
-          const natural=rollD20(),modifier=resolveCombatSkillCheck(activeCombatant,'performance').total;
+          const natural=rollD20(),modifier=resolveCombatSkillCheck(activeCombatant,'performance',accompanist(combatants,activeCombatant,'performance')).total;
           const result=lingeringCompositionOutcome(natural,modifier,targets.map(t=>t.level),activeCombatant.level);
           appliedCondition={...appliedCondition,durationRounds:result.rounds};
           if(result.refund)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,focusPointsCurrent:Math.min(c.focusPointsMax??1,(c.focusPointsCurrent??0)+1)}:c));

@@ -1,12 +1,33 @@
+import {sessionSkillModifiers} from './challengeChecks';
+import {ownedFixedAncestrySource} from '../ancestryAcquisition';
+import {stackModifiers} from '../rules/resolution/modifiers';
 import {skillActionCandidates} from '../rules/exploration/skillActionAccess';
-import {assuranceResult,canUseNaturalMedicine,canUseRiskySurgery} from '../rules/exploration/medicineFeats';
-import {repairMinutes,repairAssurance,canImproviseRepair} from '../rules/exploration/repairFeats';
+import {assuranceResult,canUseNaturalMedicine,canUseRiskySurgery,naturalMedicineIngredientDelta,type TreatWoundsMode} from '../rules/exploration/medicineFeats';
+import {repairMinutes,repairAssurance,canImproviseRepair,hasTinkeringFingers} from '../rules/exploration/repairFeats';
 import {treatWoundsImmunityMinutes,wardMedicCapacity} from '../restTracking';
 import type {CharacterSheet} from '../../types/pf2e';
 import {ownedToolkit,toolkitCheckModifier,type OwnedToolkit} from '../equipmentToolkits';
 
 export type RecoveryToolkit='healing'|'repair';
 export const partyRecoveryToolkit=(party:readonly CharacterSheet[],kind:RecoveryToolkit)=>ownedToolkit(party,kind);
+
+/** Add only the incremental typed circumstance bonus to the existing roll. */
+function recoveryCircumstanceDelta(pc:CharacterSheet,skill:'medicine'|'crafting',source:string){
+ const existing=sessionSkillModifiers(pc,skill);
+ return stackModifiers([...existing,{source,type:'circumstance',value:1}]).total-stackModifiers(existing).total;
+}
+export function folkHealer(pc:CharacterSheet):boolean{
+ return pc.ancestry?.trim().toLowerCase()==='sarangay'&&!!ownedFixedAncestrySource(pc.feats,pc.level,{feat:'Folk Healer',sourceId:'feats:ua0O6tQ3D5099mmH'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7');
+}
+export function recoveryMedicineModifier(pc:CharacterSheet,kit:OwnedToolkit|undefined,mode:TreatWoundsMode='normal',rank=pc.skills?.medicine?.profRank??0,fresh=false){
+ const skill=mode==='nature'||mode==='nature-assurance'?'nature':'medicine';
+ return toolkitCheckModifier(pc,skill,kit)+naturalMedicineIngredientDelta(pc,rank,mode,fresh,sessionSkillModifiers(pc,skill))+
+ // Risky Surgery already grants +2 circumstance; Assurance ignores modifiers.
+ (mode==='normal'&&folkHealer(pc)?recoveryCircumstanceDelta(pc,'medicine','feats:ua0O6tQ3D5099mmH'):0);
+}
+export function recoveryRepairModifier(pc:CharacterSheet,kit:OwnedToolkit|undefined){
+ return toolkitCheckModifier(pc,'crafting',kit)+(kit&&['equipment:vLGDUFrg4yGzpTQX','equipment:aDsdYMPpVc8hOnM5'].includes(kit.sourceId)&&hasTinkeringFingers(pc)?recoveryCircumstanceDelta(pc,'crafting','feats:wTT8ieLvfWsZZaWT'):0);
+}
 
 /** Ordinary repair permission is shared by selection and actual settlement. */
 export function repairPractitionerEligible(actor:CharacterSheet,kit?:OwnedToolkit):boolean{
@@ -15,7 +36,7 @@ export function repairPractitionerEligible(actor:CharacterSheet,kit?:OwnedToolki
 
 /** Shared ordinary recovery candidate selection using the same available kits as settlement. */
 export function recoveryCandidates(medics:CharacterSheet[],crafters:CharacterSheet[],hp:number,healingKit?:OwnedToolkit,repairKit?:OwnedToolkit){
-const mod=(actor:CharacterSheet,skill:'medicine'|'nature'|'crafting')=>toolkitCheckModifier(actor,skill,skill==='crafting'?repairKit:healingKit);
+const mod=(actor:CharacterSheet,skill:'medicine'|'nature'|'crafting')=>skill==='crafting'?recoveryRepairModifier(actor,repairKit):recoveryMedicineModifier(actor,healingKit,skill==='nature'?'nature':'normal');
 const bestMedic = skillActionCandidates(medics,'medicine',2).sort((a,b)=>mod(b,'medicine')-mod(a,'medicine'))[0];
 const assuranceMedic=medics.filter(a=>assuranceResult(a,'medicine',a.level,a.skills?.medicine?.profRank??0)!==undefined)
 .sort((a,b)=>(assuranceResult(b,'medicine',b.level,b.skills?.medicine?.profRank??0)??0)-(assuranceResult(a,'medicine',a.level,a.skills?.medicine?.profRank??0)??0))[0];
@@ -24,7 +45,7 @@ const natureMedic=medics.filter(a=>canUseNaturalMedicine(a,a.skills?.nature?.pro
 const natureAssuranceMedic=medics.filter(a=>canUseNaturalMedicine(a,a.skills?.nature?.profRank??0)&&assuranceResult(a,'nature',a.level,a.skills?.nature?.profRank??0)!==undefined)
 .sort((a,b)=>(assuranceResult(b,'nature',b.level,b.skills?.nature?.profRank??0)??0)-(assuranceResult(a,'nature',a.level,a.skills?.nature?.profRank??0)??0))[0];
 const surgeryMedic=medics.filter(a=>canUseRiskySurgery(a,a.skills?.medicine?.profRank??0,hp))
-.sort((a,b)=>mod(b,'medicine')-mod(a,'medicine'))[0];
+.sort((a,b)=>recoveryMedicineModifier(b,healingKit,'risky-surgery')-recoveryMedicineModifier(a,healingKit,'risky-surgery'))[0];
 const continualMedic=medics.filter(a=>treatWoundsImmunityMinutes(a)===10)
 .sort((a,b)=>mod(b,'medicine')-mod(a,'medicine'))[0];
 const wardMedic=medics.filter(a=>wardMedicCapacity(a)>1)
