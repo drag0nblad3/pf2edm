@@ -36,6 +36,10 @@ function athleticsRemoval(actor:Combatant,condition:ConditionInstance,natural:nu
  const dc=condition.spellDC!,total=natural+resolveCombatSkillCheck(actor,'athletics',[]).total;
  return {natural,total,dc,degree:evaluateDegreeOfSuccess(natural,total,dc)};
 }
+export function conditionInteractLabel(c:ConditionInstance):string{
+ const action=c.name==='Lodged Projectile'?'Remove lodged bolt':c.interactRecovery==='self-athletics'?'Remove (Athletics)':'Wipe eyes';
+ return action+': '+c.name+(c.lodgedProjectile?' ('+c.lodgedProjectile.remainingInteracts+' left)':'');
+}
 export function conditionInteractChoices(actor:Combatant):ConditionInstance[]{
  return actor.conditions.filter(c=>conditionInteractGrantValid(c)&&actor.conditions.filter(k=>k.applicationId===c.applicationId).length===1);
 }

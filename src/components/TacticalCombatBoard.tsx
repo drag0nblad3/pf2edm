@@ -457,9 +457,7 @@ function useTacticalBoardController({
     }
   ): boolean => executeLegacyBoardStrike({ encounter, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, resolverPending, combatants, round, lightSources, darknessZones, focusActionAndReturn, pendingReaction, setPendingReaction, pendingHeroReroll, setPendingHeroReroll, turnOwner, pushLog, boardStrikeGeometry, dispatchBoardTransaction, spawnFloat, spawnVfx, showResultBanner, recordEnemyAcDeduction, recordEnemySaveOrPercDeduction, isWallTile, forcedMoveAway, applyDamageToCombatant, spendActions, resolvePreparedAid, triggerReactiveStrikes, executeStrike },attacker, target, weapon, options);
 
-  /**
-   * Handle Tile Click (Movement, Tumble Through, Climb, Fly, Sudden Charge, or Selecting Token)
-   */
+  /** Handle tile clicks for movement or token selection. */
   const lastMoveTap=useRef<{key:string;time:number}|null>(null);
   const [drawnPath,setDrawnPath]=useState<readonly string[]|null>(null);
   const [movementAim,setMovementAim]=useState<{x:number;y:number}|null>(null);
