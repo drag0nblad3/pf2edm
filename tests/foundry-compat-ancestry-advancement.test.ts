@@ -302,3 +302,8 @@ const dragonAspectSlot=advancementFeatSlots(dragonAspectSheet.className,5)!.find
 const deadlyAcquisition=acquireAdvancementFeat(dragonAspectSheet,{slotIndex:dragonAspectSlot,sourceId:'feats:7EbfPEq1Hd2s2wAh'});
 assert.ok(deadlyAcquisition.ok,deadlyAcquisition.ok?'':deadlyAcquisition.reason);
 if(deadlyAcquisition.ok)assert.ok(deadlyAcquisition.character.weapons.find(w=>w.id==='ancestry-feat-draconic-aspect-jaws')?.traits.includes('deadly d8'));
+const merfolk={...buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Merfolk',heritageName:'Reef Merfolk',attachCompanion:false}),level:5};
+const tailSlot=advancementFeatSlots(merfolk.className,5)!.findIndex(s=>s.kind==='ancestry');
+const tail=acquireAdvancementFeat(merfolk,{slotIndex:tailSlot,sourceId:'feats:aSS0d0elPm9hDP7d'});
+assert.ok(tail.ok,tail.ok?'':tail.reason);
+if(tail.ok)assert.equal(tail.character.speedFt,merfolk.speedFt+10);
