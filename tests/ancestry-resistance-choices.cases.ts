@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import type {Combatant,ImportedFeat} from '../src/types/pf2e';
 import {ancestryAidCheckModifiers,ancestryEscapeModifiers,ancestryTargetDamage,chosenAncestryResistances} from '../src/lib/ancestryCombatPassives';
 import {characterAncestryResistances} from '../src/lib/ancestryHeritageRules';
-import {preparedAncestryResistances,validAncestryPreparationChoices} from '../src/lib/ancestryPreparedChoices';
-import {settleAncestryRecallRewards,recallSubjectCheckModifiers,kinHunterDamageModifiers} from '../src/lib/rules/integration/ancestryRecallRewards';
+import {preparedAncestryResistances,validAncestryPreparationChoices,refreshAncestryPreparationChoices} from '../src/lib/ancestryPreparedChoices';
+import {settleAncestryRecallRewards,recallSubjectCheckModifiers,kinHunterDamageModifiers,kinHunterSaveModifiers} from '../src/lib/rules/integration/ancestryRecallRewards';
 import {resolveCombatPerceptionCheck,resolveRolledEffectSave} from '../src/lib/rules/combat/statistics';
 export function runChosenAncestryResistanceCases(acquired:(name:string,level:number)=>ImportedFeat,earth:Combatant){
 for(const [ancestry,heritage,name,options] of [
@@ -41,6 +41,16 @@ assert.deepEqual(preparedAncestryResistances({...fire,level:4}),[]);
 assert.deepEqual(preparedAncestryResistances({...fire,feats:[]}),[]);
 assert.deepEqual(preparedAncestryResistances(prepared),[]);
 assert.deepEqual(validAncestryPreparationChoices(prepared,{[key]:'acid',unknown:'fire'}),{});
+const chaos={...prepared,ancestry:'Human',heritage:'Nephilim',level:1,feats:[acquired('Proteankin',1)]};
+const chaosKey='feats:gNFPwTHDygxdf9pw';
+for(const [roll,type] of [[0,'acid'],[0.5,'electricity'],[0.999,'sonic']] as const){
+ const choices=refreshAncestryPreparationChoices(chaos,undefined,()=>roll);
+ assert.equal(choices[chaosKey],type);
+ assert.deepEqual(preparedAncestryResistances({...chaos,daily:{ancestryPreparationChoices:choices}}),[{type,value:1}]);
+ assert.deepEqual(validAncestryPreparationChoices(chaos,choices),choices);
+}
+assert.deepEqual(refreshAncestryPreparationChoices({...chaos,feats:[]},{[chaosKey]:'acid'},()=>{throw Error('Unowned random draw')}),{});
+assert.deepEqual(refreshAncestryPreparationChoices(prepared,{[key]:'cold'},()=>{throw Error('Manual resistance must not roll')}),{[key]:'cold'});
 const owner=(ancestry:string,heritage:string,name:string,level=1):Combatant=>({...earth,side:'pc',playerAncestry:ancestry,playerHeritage:heritage,level,feats:[acquired(name,level)],perception:5});
 const slayer=owner('Human','Dhampir','Undead Slayer',5);
 assert.equal(ancestryTargetDamage(slayer,{traits:['undead']},2)[0]?.value,2);
@@ -82,5 +92,10 @@ assert.equal(kinHunterDamageModifiers(studied,subject,2)[0]?.value,2);
 assert.equal(kinHunterDamageModifiers(studied,peer,3)[0]?.value,3);
 assert.equal(kinHunterDamageModifiers(studied,stranger,2).length,0);
 assert.equal(kinHunterDamageModifiers({...studied,conditions:[]},subject,2).length,0);
+assert.equal(kinHunterSaveModifiers(studied,subject)[0]?.value,1);
+assert.equal(kinHunterSaveModifiers(studied,peer)[0]?.value,1);
+assert.equal(kinHunterSaveModifiers(studied,stranger).length,0);
+assert.equal(kinHunterSaveModifiers(studied,undefined).length,0);
+assert.equal(kinHunterSaveModifiers({...studied,conditions:[]},subject).length,0);
 
 }
