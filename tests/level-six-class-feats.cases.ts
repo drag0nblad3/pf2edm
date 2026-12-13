@@ -61,3 +61,18 @@ assert.equal(nocturnalScentRange(acuteActor,undefined),30);
 assert.equal(nocturnalScentRange({...acuteActor,conditions:[]},undefined),undefined);
 assert.equal(nocturnalScentRange({...rage,feats:[...rage.feats!,acute]},undefined),60);
 assert.equal(farThrowPenalty(rogue,{...thrown,traits:['Thrown 20 ft.']},3),-3);
+
+import {appendClassFeatFocusGrants} from '../src/lib/rules/spellcasting/classFeatFocusGrants';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import type {SpellEntry} from '../src/types/pf2e';
+for(const [name,source] of [['Dirge of Doom','spells:1xLVcA8Y1onw7toT'],['Song of Marching','spells:LTUaK3smfm5eDiFK']]){
+ const feat={...classifyImportedFeat(name,'Class',6),slot:'Class Feat 6'};
+ const spells:SpellEntry[]=[];
+ appendClassFeatFocusGrants('Bard',5,[feat],spells);
+ assert.equal(spells.length,0);
+ appendClassFeatFocusGrants('Bard',6,[feat],spells);
+ appendClassFeatFocusGrants('Bard',6,[feat],spells);
+ assert.equal(spells.length,1,name);
+ assert.equal(spells[0].publishedSpellSourceId,source);
+ assert.equal(spells[0].isCantrip,true);
+}

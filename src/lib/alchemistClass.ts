@@ -155,6 +155,36 @@ export function alchemicalItemFromRecord(r: EquipmentRecord): AlchemicalItem | u
   return undefined;
 }
 
+// The pinned archive encodes the damage dice but not the material provenance
+// of these shrapnel bombs. Exact reviewed prose supplies that missing fact.
+const reviewedBombClauses:Readonly<Record<string,'fear'|'cold-iron'|'silver'>>={
+ 'equipment:ds0OdA989ZZw9km1':'fear',
+ 'equipment:IvFEJqp2MUew65nQ':'fear',
+ 'equipment:kpJmjm843vaMZjIu':'fear',
+ 'equipment:MCHYtxP8E7njLC3s':'fear',
+ 'equipment:2zDOPJy5goJjRREN':'cold-iron',
+ 'equipment:19njoGhqVm3UYsn1':'cold-iron',
+ 'equipment:YZ8WY378H1WFaD6s':'cold-iron',
+ 'equipment:qmFVrqzvkGU9g5lt':'cold-iron',
+ 'equipment:QvfHp3lgIQqqiCQF':'silver',
+ 'equipment:WCA8vovbzZuoHzu9':'silver',
+ 'equipment:ECqOpC2J3dc6kNjM':'silver',
+};
+export function publishedBombExtraMechanics(sourceId:string|undefined):{material?:'cold-iron'|'silver';effectTraits?:readonly string[]}|undefined{
+ if(!sourceId||!Object.hasOwn(reviewedBombClauses,sourceId))return;
+ const source=lookupEquipment(sourceId);
+ if(!source||!isPublishedBomb(source)||!['ORC','OGL'].includes(source.license))return;
+ const clause=reviewedBombClauses[sourceId];
+ if(clause==='fear'){
+  if(!source.d.includes('On a hit, the target becomes Frightened 1, or Frightened 2 on a critical hit.')||
+     !['mental','fear','emotion','poison'].every(t=>source.t.includes(t)))return;
+  return {effectTraits:source.t};
+ }
+ const evidence=clause==='cold-iron'?'from a cold iron source':'All damage from the bomb is treated as silver';
+ if(!source.d.includes(evidence)||source.stats.damage===undefined)return;
+ return {material:clause};
+}
+
 /** Purchased/imported source ownership is separate from temporary formula stock.
  * Reuse the existing alchemy projection; unknown riders remain unbound. */
 export function publishedBombItem(r:EquipmentRecord):AlchemicalItem|undefined{
@@ -162,7 +192,7 @@ export function publishedBombItem(r:EquipmentRecord):AlchemicalItem|undefined{
  const item=alchemicalItemFromRecord(r);
  if(!item||item.category!=='bomb')return;
  const reviewed=['Acid Flask',"Alchemist's Fire",'Blight Bomb','Bottled Lightning','Frost Vial'];
- const riderManual=item.riderManual??(!reviewed.includes(family(r.n))?'Published bomb effect not fully bound.':undefined);
+ const riderManual=item.riderManual??(!reviewed.includes(family(r.n))&&!publishedBombExtraMechanics(r.id)?'Published bomb effect not fully bound.':undefined);
  return {...item,equipmentSourceId:r.id,priceGp:equipmentUnitPrice(r),...(riderManual?{riderManual}: {})};
 }
 export function alchemicalItemByName(name: string): AlchemicalItem | undefined {

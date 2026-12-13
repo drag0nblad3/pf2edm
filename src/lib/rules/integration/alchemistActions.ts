@@ -15,6 +15,8 @@
  *   (drink, or Interact to throw at a willing creature within 20 feet).
  * - Improvise Admixture (feats:H6SL2F11nlMfqCQC): once a day, Crafting vs your level's DC.
  */
+import {explicitEffectTraitImmunities} from './creatureImmunity';
+import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import {timedConsumableStrikeDamageModifiers} from './timedConsumableEffects';
 import {alchemistGogglesBombBonus} from './alchemistGoggles';
 import {stackModifiers} from '../resolution/modifiers';
@@ -37,7 +39,7 @@ import { levelDc } from '../../campaigns/generatedEncounter';
 import { consumeWhispersOfWeakness } from '../../oracleClass';
 import {
   ALCHEMIST_RESEARCH_FIELDS, alchemicalBombAttackBonus, alchemistResearchField, bestItemForFormula, bombRangeIncrementFt,
-  formulaFamily, versatileVialItem, versatileVialTier, type ResearchFieldName,
+  formulaFamily, publishedBombExtraMechanics, versatileVialItem, versatileVialTier, type ResearchFieldName,
 } from '../../alchemistClass';
 
 const norm = (s: string | undefined) => (s ?? '').trim().toLowerCase();
@@ -139,7 +141,7 @@ export function expireQuickAlchemy(c: Combatant, phase: 'start' | 'end', round: 
 
 // ---------------------------------------------------------------- Bomb Strikes
 
-export interface BombDamage { targetId: string; amount: number; type: string; isCrit: boolean; splash: boolean; persistent?: { formula: string; type: string } }
+export interface BombDamage { targetId: string; amount: number; type: string; isCrit: boolean; splash: boolean; damageSource?:DamageSourceContext; persistent?: { formula: string; type: string } }
 export interface BombStrikePlan {
   natural: number; total: number; ac: number; degree: DegreeOfSuccess; targetName: string;
   damage: BombDamage[]; condition?: { targetId: string; condition: ConditionInstance };
@@ -209,6 +211,7 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
   const attacker = state.find(c => c.id === actorId)!;
   const atk = getEffectiveAttackBonus(attacker, weapon, t);
   const bombSourceId=bombStrikeEquipmentSource(attacker,item);
+  const reviewed=publishedBombExtraMechanics(bombSourceId);
   const ac = getEffectiveAC(t, attacker, state, tiles, { ranged: true, bombSourceId }).ac;
   const natural = roll(20), total = natural + atk.bonus, degree = evaluateDegreeOfSuccess(natural, total, ac);
   // Field vials: Bomber's energy choice; Toxicologist poison (acid against poison-immune foes).
@@ -242,12 +245,18 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
   if(owned)next=next.map(c=>c.id===actorId?releaseHeldConsumable(c,item):c);
   const harmed = !item.riderVitalityOnly || Boolean(t.voidHealing || t.traits?.some(x => norm(x) === 'undead'));
   const rider = item.appliesConditionToTarget;
-  const condition = hit && rider && harmed ? { targetId, condition: {
+  const condition = hit && rider && harmed && !explicitEffectTraitImmunities(t,reviewed?.effectTraits,'limited').length ? { targetId, condition: {
     ...rider,
     ...(crit && item.criticalConditionValue ? { value: item.criticalConditionValue } : {}),
     ...(item.riderUntilThrowerTurn || rider?.name === 'Off-Guard' ? { expiresAt: 'start' as const, expiresOnId: actorId } : {}),
   } as ConditionInstance } : undefined;
-  return { ok: true, state: next, plan: { natural, total, ac, degree, targetName: t.name, damage, condition },
+  // Material equivalence applies to every packet, including failure splash.
+  // Whole-effect immunities apply per recipient, not to the throw or its cost.
+  const settledDamage=damage.filter(d=>{
+    const recipient=state.find(c=>c.id===d.targetId);
+    return !recipient||!explicitEffectTraitImmunities(recipient,reviewed?.effectTraits,'area').length;
+  }).map(d=>reviewed?.material?{...d,damageSource:{magical:false,ghostTouch:false,materials:[reviewed.material]}}:d);
+  return { ok: true, state: next, plan: { natural, total, ac, degree, targetName: t.name, damage:settledDamage, condition },
     detail: `${item.name} vs ${t.name}: ${natural}+${atk.bonus}=${total} vs AC ${ac} (${degree}).` };
 }
 
