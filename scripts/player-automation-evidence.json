@@ -1401,5 +1401,38 @@
       ],
       "reviewed": false
     }
+  },
+  {
+    "kind": "feat",
+    "name": "Blood Like Water",
+    "source": "Pathfinder Lost Omens Tian Xia Character Guide",
+    "status": "partial",
+    "path": "src/lib/ancestryHeritageRules.ts",
+    "marker": "feats:UzYLSiDBFCGewhFi",
+    "note": "Owned Samsaran level-five feat sets ordinary persistent bleed recovery DC to 10. Special assisted DC 5 route not newly verified.",
+    "test": "tests/ancestry-resistance-choices.cases.ts",
+    "testMarker": "Blood Like Water"
+  },
+  {
+    "kind": "feat",
+    "name": "Fantastic Leaps",
+    "source": "Pathfinder Player Core 2",
+    "status": "partial",
+    "path": "src/lib/rules/combat/jumping.ts",
+    "marker": "feats:lbcsniPkdSKIOnU2",
+    "note": "Horizontal Leap distance and legal landing preview use owned source bonus. Vertical Leap clause not implemented.",
+    "test": "tests/rules-jumping.test.ts",
+    "testMarker": "Fantastic Leaps"
+  },
+  {
+    "kind": "feat",
+    "name": "Strong Tail",
+    "source": "Pathfinder Howl of the Wild",
+    "status": "partial",
+    "path": "src/lib/ancestryMovement.ts",
+    "marker": "feats:aSS0d0elPm9hDP7d",
+    "note": "Native builder advancement raises Merfolk ancestry land Speed base to 15 while preserving existing modifiers; imported and independently staged character routes not newly verified.",
+    "test": "tests/foundry-compat-ancestry-advancement.test.ts",
+    "testMarker": "feats:aSS0d0elPm9hDP7d"
   }
 ]
