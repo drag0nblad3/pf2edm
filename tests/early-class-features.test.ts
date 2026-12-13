@@ -12,7 +12,7 @@ import { classifyImportedFeat } from '../src/lib/pf2eCompendium';
 import {
   MONK_STANCES, MAGUS_HYBRID_STUDIES, KINETIC_GATES, MONK_FIRST_LEVEL_FEATS, classStanceState, stanceFortitudeBonus, stancePoisonResistance, activeClassStance, stanceStrikeProblem, stanceAcModifiers,
   stanceSpeedModifierFt, arcaneCascadeStrikeDamage, arcaneCascadeSpellResistance, inexorableIronTempHp, withSpellResistance,
-  arcaneCascadeAmount, kineticGateElements,
+  arcaneCascadeAmount, kineticGateElements, stanceAthleticsModifiers, stanceManeuverDefense, stanceClimbDegree,
 } from '../src/lib/earlyClassFeatures';
 import { validateStrike } from '../src/lib/rules/integration/strikeCheck';
 import { planStrikeDamage } from '../src/lib/rules/integration/strikeDamage';
@@ -131,6 +131,33 @@ const armored = previewBasicAction(initialCombatantSnapshot([{ ...engineMonk, we
 assert.ok(armored.route === 'resolver' && !armored.result.allowed, 'monk stances need no armor');
 const outOfTurn = previewBasicAction(initialCombatantSnapshot([engineMonk, target]), classStanceRequest('tiger-3', 'hero', 'Tiger Stance'), { ...engineGeometry, strike: { ...engineGeometry.strike, turnOwnerId: 'enemy' } });
 assert.ok(outOfTurn.route === 'resolver' && !outOfTurn.result.allowed, 'stances need your encounter turn');
+
+// New stance attacks are built from normal feat ownership and use the shared entry action.
+for(const name of ['Gorilla Stance','Reflective Ripple Stance'] as const){
+  const sheet=build('Monk',1,{subclassName:name});
+  assert.ok(sheet.weapons.some(w=>w.requiresStance===name),name+' attack acquisition');
+  assert.ok(sheet.feats.some(f=>f.name===name&&f.combatActionKey==='class_stance'),name+' action acquisition');
+  const feat=classifyImportedFeat(name,'Class',1);
+  const actor={...engineMonk,feats:[feat]};
+  const entered=dispatchCombatAction(initialCombatantSnapshot([actor,target]),classStanceRequest('new-stance-'+name,'hero',name),0,engineGeometry,{next:()=>0.5});
+  assert.ok(entered.route.route==='resolver'&&entered.route.result.status==='completed',name+' stance entry');
+  assert.equal(entered.snapshot.state[0].actionsRemaining,2);
+  assert.equal(activeClassStance(entered.snapshot.state[0]),name);
+}
+const gorilla={...engineMonk,stanceState:classStanceState('Gorilla Stance')};
+const ripple={...engineMonk,stanceState:classStanceState('Reflective Ripple Stance')};
+assert.equal(stanceAthleticsModifiers(gorilla,'climb')[0]?.value,2);
+assert.deepEqual(stanceAthleticsModifiers(gorilla,'trip'),[]);
+assert.equal(stanceClimbDegree(gorilla,'success'),'criticalSuccess');
+assert.equal(stanceClimbDegree(gorilla,'failure'),'failure');
+assert.equal(stanceClimbDegree(engineMonk,'success'),'success');
+for(const action of ['trip','disarm','swim'])assert.equal(stanceAthleticsModifiers(ripple,action)[0]?.value,1);
+assert.deepEqual(stanceAthleticsModifiers(ripple,'grapple'),[]);
+assert.deepEqual(stanceAthleticsModifiers(engineMonk,'trip'),[]);
+for(const action of ['trip','disarm'])assert.equal(stanceManeuverDefense(ripple,'reflex',action)[0]?.value,2);
+assert.deepEqual(stanceManeuverDefense(ripple,'reflex','shove'),[]);
+assert.deepEqual(stanceManeuverDefense(ripple,'fortitude','trip'),[]);
+assert.deepEqual(stanceManeuverDefense(engineMonk,'reflex','trip'),[]);
 
 // Cobra Stance: +1 circumstance to Fortitude, poison resistance half level.
 const cobra = { ...base, level: 4, stanceState: classStanceState('Cobra Stance') };
