@@ -1,3 +1,4 @@
+import {settleInnerFireStrike} from './innerFireContact';
 import {settleTigerPush} from './tigerSlashPush';
 import {applySubmergedAirLoss} from './aquaticBreath';
 import type {Combatant,DamagePacket,DamageComponent,ConditionInstance} from '../../../types/pf2e';
@@ -45,6 +46,10 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
  // Only a direct, ordinary Strike carries the hit-history authority used by this port.
  const complete=(changes:StateChange[],events:RuleEvent[],settled:Combatant[])=>{
    if(plan.tigerPushWeaponId&&geometry){const pushed=settleTigerPush(settled,instance,plan.targetId,plan.tigerPushWeaponId,geometry);changes=[...changes,...pushed.changes];events=[...events,...pushed.events];settled=pushed.state;}
+   if(instance.mode==='ordinary'&&instance.actionId===STRIKE&&plan.crashStrike?.targetId===plan.targetId&&geometry){
+     const inner=settleInnerFireStrike(settled,instance,plan.targetId,plan.crashStrike.weaponId,geometry,random);
+     changes=[...changes,...inner.changes];events=[...events,...inner.events];settled=inner.state;
+   }
    const contact=instance.mode==='ordinary'&&instance.actionId===STRIKE&&plan.crashStrike?.targetId===plan.targetId&&geometry?
       settleStrikeContactRetaliation(settled,instance,plan.targetId,plan.crashStrike.weaponId,geometry,random):undefined;
    return contact?{changes:[...changes,...contact.changes],events:[...events,...contact.events],state:contact.state,trace:[]}:{changes,events,state:settled,trace:[]};
