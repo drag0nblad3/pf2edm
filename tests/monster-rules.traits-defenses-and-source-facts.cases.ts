@@ -1,3 +1,5 @@
+import {publishedAllAroundVision} from '../src/lib/rules/integration/monsterAllAroundVision';
+import {isFlankedBy,isOffGuardAgainst} from '../src/lib/rules/combat/defensiveGeometry';
 import assert from 'node:assert/strict';
 import {publishedMonsterFeatures,followupAbility} from '../src/lib/monsterRules';
 import {instantiateCreature,searchCreatures} from '../src/lib/bestiary';
@@ -100,6 +102,24 @@ export const defenseEncounter=(name:string,flag=false):CombatEncounterData=>({
 });
 export const defenseActor=(name:string,flags:string[]=[],flag=false)=>initializeCombatants([],defenseEncounter(name,flag),flags).find(a=>a.side==='enemy')!;
 export const shadow=defenseActor('Shadow'),automaton=defenseActor('Stalker Automaton'),soldier=defenseActor('Clockwork Soldier');
+ // The actual campaign Aqudel's passive must prevent ordinary flanking,
+ // while an independently acquired Off-Guard condition still applies.
+ const aqudel={...defenseActor('Aqudel'),x:2,y:2,zFt:0};
+ const leftFlanker={...defenseActor('Guard'),id:'vision-left',side:'pc' as const,x:1,y:2,zFt:0};
+ const rightFlanker={...leftFlanker,id:'vision-right',x:4};
+ const flankers=[aqudel,leftFlanker,rightFlanker];
+ assert.equal(publishedAllAroundVision(aqudel),true);
+ assert.equal(publishedAllAroundVision(defenseActor('Zoaem')),true);
+ assert.equal(publishedAllAroundVision(defenseActor('Giant Chameleon')),true);
+ assert.equal(isFlankedBy(aqudel,leftFlanker,flankers),false);
+ assert.deepEqual(isOffGuardAgainst(aqudel,leftFlanker,flankers,true),{offGuard:false,flanked:false});
+ const noVision={...aqudel,abilities:aqudel.abilities?.filter(a=>a.name!=='All-Around Vision')};
+ assert.equal(isFlankedBy(noVision,leftFlanker,[noVision,leftFlanker,rightFlanker]),true);
+ const exposed={...aqudel,conditions:[{name:'Off-Guard' as const}]};
+ assert.deepEqual(isOffGuardAgainst(exposed,leftFlanker,[exposed,leftFlanker,rightFlanker],true),{offGuard:true,flanked:false});
+ assert.equal(publishedAllAroundVision({...aqudel,monsterSaveRoot:undefined}),false);
+ assert.equal(publishedAllAroundVision({...aqudel,sourceEnemyId:'wrong'}),false);
+
 const mundane={magical:false,ghostTouch:false,materials:[]};
 const magic={magical:true,ghostTouch:false,materials:[]};
 export const one=(type:string,amount=15)=>[{type,amount}];
