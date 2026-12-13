@@ -130,6 +130,7 @@ export const fixedAncestryBonusGrants:readonly {feat:string;sourceId:string;gran
  {"feat":"Eidetic Ear","sourceId":"feats:5lZBacKOZOgIx4Pi","grant":"Assurance","category":"Skill","extra":"Performance"},
  {feat:"Web Weaver",sourceId:"feats:CUrxG9CzT1hSfuhP",grant:"Specialty Crafting",category:"Skill",extra:"Weaving"},
  {feat:'Wind Pillow',sourceId:'feats:0198lXWmDdrVWolN',grant:'Powerful Leap',category:'Skill'},
+ {feat:'Slither',sourceId:'feats:TW5TY7kSf50uaX71',grant:'Quick Squeeze',category:'Skill'},
  {feat:"Gecko's Grip",sourceId:'feats:kGed3uQbZ7x5SBB8',grant:'Combat Climber',category:'Skill',minimumLevel:5},
  {feat:'Anchoring Roots',sourceId:'feats:1miLVRtvsnZU6TTk',grant:'Steady Balance',category:'Skill',minimumLevel:5},
  {feat:'Healing Flame',sourceId:'feats:L5CFLpFYR5DfaZFG',grant:'Natural Medicine',category:'Skill',minimumLevel:5},
