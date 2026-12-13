@@ -10,7 +10,7 @@ import {grantCompiledSustainTemporaryHp,reconcileCompiledSustainTemporaryHp} fro
 import {isBasicTimedBuffSource,THICKET_SOURCE} from '../../compendium/basicTimedBuffSpells';
 import {advanceElapsedConditions} from './elapsedConditions';
 import type {Combatant} from '../../../types/pf2e';
-import {removeCompiledEffect,activateCompiledEffect,advanceCompiledEffects,compiledEffectModifiers,isCompiledSpellEventValueMember,BIT_OF_LUCK_SOURCE,SAVE_FORTUNE_GRANT,SOUND_SUPPRESSION,HEALERS_BLESSING_SOURCE,VEIL_OF_CONFIDENCE_SOURCE,VITALITY_HEALING_INCREMENT,FRIGHTENED_ACQUISITION_REDUCTION,isCompiledTargetingConcealmentMember,TARGETING_CONCEALMENT_DC,isCompiledBaseSpeedMember,isCompiledSpeedPenaltyMember,independentSpeedPenaltyGroup,emptyCompiledEffects,validateCompiledEffect,settleCompiledEffectAction,type CompiledEffectDefinition,type CompiledEffectState,type CompiledEffectClockContext} from '../effects/compiledEffects';
+import {removeCompiledEffect,activateCompiledEffect,advanceCompiledEffects,compiledEffectModifiers,isCompiledSpellEventValueMember,INVISIBILITY_SIGHT,NONSILVER_PHYSICAL_RESISTANCE,MAGIC_HIDE_SOURCE,BIT_OF_LUCK_SOURCE,SAVE_FORTUNE_GRANT,SOUND_SUPPRESSION,HEALERS_BLESSING_SOURCE,VEIL_OF_CONFIDENCE_SOURCE,VITALITY_HEALING_INCREMENT,FRIGHTENED_ACQUISITION_REDUCTION,isCompiledTargetingConcealmentMember,TARGETING_CONCEALMENT_DC,isCompiledBaseSpeedMember,isCompiledSpeedPenaltyMember,independentSpeedPenaltyGroup,emptyCompiledEffects,validateCompiledEffect,settleCompiledEffectAction,type CompiledEffectDefinition,type CompiledEffectState,type CompiledEffectClockContext} from '../effects/compiledEffects';
 import {validCompiledRegenerationSuppression} from '../effects/compiledRecurringHealing';
 import {validateEffectGroups} from '../effects/effectGroups';
 import {advanceScopedEffects} from '../effects/sourceScopedEffects';
@@ -18,7 +18,7 @@ import {isValidDurationEvent,type DurationEvent} from '../effects/durations';
 import type {EffectActionBinding,EffectActionRequest} from '../effects/effectActions';
 import type {NumericModifier} from '../resolution/modifiers';
 
-const liveSelectors=new Set([SAVE_FORTUNE_GRANT,SOUND_SUPPRESSION,VITALITY_HEALING_INCREMENT,FRIGHTENED_ACQUISITION_REDUCTION,TARGETING_CONCEALMENT_DC,'base-fly-speed','land-speed','all-speeds','ac','attack','damage','fortitude','reflex','will','perception','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
+const liveSelectors=new Set([INVISIBILITY_SIGHT,NONSILVER_PHYSICAL_RESISTANCE,SAVE_FORTUNE_GRANT,SOUND_SUPPRESSION,VITALITY_HEALING_INCREMENT,FRIGHTENED_ACQUISITION_REDUCTION,TARGETING_CONCEALMENT_DC,'base-fly-speed','land-speed','all-speeds','ac','attack','damage','fortitude','reflex','will','perception','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
 /** No item or proficiency changes until base provenance is known; bounded untyped Speed penalties are supported;
  * no conditions until legacy condition ownership is unified. */
 export function liveCompiledEffectIssue(def:CompiledEffectDefinition):string|undefined{
@@ -73,7 +73,8 @@ export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:C
  if(ids.size!==actors.length||!ids.has(application.originId)||!ids.has(application.recipientId))throw Error('Invalid actor identity');
  const origin=actors.find(a=>a.id===application.originId)!,recipient=actors.find(a=>a.id===application.recipientId)!;
  const ownedEidolon=recipient.masterCombatantId===origin.id&&recipient.companionKind==='eidolon'&&definition.members.every(m=>m.kind==='recurring-healing');
- if(origin.defeated||recipient.defeated||origin.masterCombatantId||recipient.masterCombatantId&&!ownedEidolon)throw Error('Unsupported activation recipient or origin');
+ const ownAnimal=definition.source.id===MAGIC_HIDE_SOURCE&&recipient.masterCombatantId===origin.id&&recipient.companionKind==='animal_companion'&&recipient.side===origin.side;
+ if(origin.defeated||recipient.defeated||origin.masterCombatantId||recipient.masterCombatantId&&!ownedEidolon&&!ownAnimal||definition.source.id===MAGIC_HIDE_SOURCE&&!ownAnimal)throw Error('Unsupported activation recipient or origin');
  if(definition.source.id===HEALERS_BLESSING_SOURCE&&!isLiving(recipient))throw Error('Healer’s Blessing requires a living recipient');
  if(definition.source.id===VEIL_OF_CONFIDENCE_SOURCE&&origin.id!==recipient.id)throw Error('Veil of Confidence requires self');
  const bitOfLuck=definition.source.id===BIT_OF_LUCK_SOURCE;
