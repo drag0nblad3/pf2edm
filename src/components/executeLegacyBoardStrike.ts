@@ -1,3 +1,4 @@
+import {getStrikeVisibilityState} from '../lib/rules/combat/visibility';
 import {isPrototypeConstruct} from '../lib/rules/integration/constructCompanion';
 import {guardianTauntContributions,settleTauntedHostileAction} from '../lib/rules/integration/guardianActions';
 import {scopedIncomingAttackModifiers} from '../lib/rules/imports/scopedClassRules';
@@ -39,7 +40,6 @@ import {
   getEffectiveAC,
   getEffectiveAttackBonus,
   getEffectiveSave,
-  getTargetVisibilityState,
   hasCondition,
   removeCondition,
   creatureDistanceFt, withinCreatureReach, checkCreatureLine,
@@ -159,7 +159,7 @@ export function executeLegacyBoardStrike(ports:Ports,
     focusActionAndReturn([{ x: attacker.x, y: attacker.y }, { x: target.x, y: target.y }], 900);
     const wpnVfxColors = vfxColorForDamageType(weapon.damageType);
     const hasSureStrike = hasCondition(attacker, 'Sure Strike');
-    const vis = getTargetVisibilityState(attacker, target, encounter, tileMap, lightSources, darknessZones,weapon.isRanged);
+    const vis = getStrikeVisibilityState(attacker, target, encounter, tileMap, lightSources, darknessZones,weapon.isRanged);
     if (vis.flatCheckDC > 0 && !hasSureStrike) {
       const flatRoll = rollD20();
       if (flatRoll < vis.flatCheckDC) {
