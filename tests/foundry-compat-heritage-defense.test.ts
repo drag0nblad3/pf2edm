@@ -287,7 +287,7 @@ assert.equal(ancestryEscapeModifiers(scaleActor,'escape')[0]?.value,1);
 assert.equal(ancestryEscapeModifiers(scaleActor,'trip').length,0);
 assert.equal(ancestryEscapeModifiers({...scaleActor,level:4},'escape').length,0);
 
-import {resolveCombatSkillCheck,resolveCombatPerceptionCheck,resolveWillDefenseDC} from '../src/lib/rules/combat/statistics';
+import {resolveCombatPerceptionCheck} from '../src/lib/rules/combat/statistics';
 const strix={...pc('Strix','Other'),feats:[acquired('Strix Defender',1)],perception:5,skills:{intimidation:5,diplomacy:5,survival:5} } as Combatant;
 for(const [skill,value] of [['intimidation',6],['survival',6],['diplomacy',3]] as const){
  assert.equal(resolveCombatSkillCheck(strix,skill,[],'rolled-skill',undefined,{traits:['human']}).total,value);
