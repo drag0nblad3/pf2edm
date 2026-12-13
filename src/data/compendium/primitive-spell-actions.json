@@ -105111,6 +105111,693 @@
         "value": 15
       },
       "areaBreathingOnly": true
+    },
+    {
+      "sourceId": "spells:1INVZLR5tMzSPZVZ",
+      "sourceFingerprint": "4df52b751a1ac12f1879799ef88c35acb8e2504af93e41fe2064dce1e3648446",
+      "name": "Begone",
+      "publication": "Pathfinder Impossible Magic",
+      "baseRank": 3,
+      "cost": 1,
+      "rangeFt": 5,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "concentrate"
+      ],
+      "traditions": [
+        "divine",
+        "occult"
+      ],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "movement.forced",
+                  "input": {
+                    "recipient": "recipient",
+                    "direction": "away",
+                    "feet": 30
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "movement.forced",
+                  "input": {
+                    "recipient": "recipient",
+                    "direction": "away",
+                    "feet": 15
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "movement.forced",
+                  "input": {
+                    "recipient": "recipient",
+                    "direction": "away",
+                    "feet": 5
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "movement.forced",
+                  "input": {
+                    "recipient": "recipient",
+                    "direction": "away",
+                    "feet": 30
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "movement.forced",
+                  "input": {
+                    "recipient": "recipient",
+                    "direction": "away",
+                    "feet": 15
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "movement.forced",
+                  "input": {
+                    "recipient": "recipient",
+                    "direction": "away",
+                    "feet": 5
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "movement.forced",
+                  "input": {
+                    "recipient": "recipient",
+                    "direction": "away",
+                    "feet": 30
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "movement.forced",
+                  "input": {
+                    "recipient": "recipient",
+                    "direction": "away",
+                    "feet": 15
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "movement.forced",
+                  "input": {
+                    "recipient": "recipient",
+                    "direction": "away",
+                    "feet": 5
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "movement.forced",
+                  "input": {
+                    "recipient": "recipient",
+                    "direction": "away",
+                    "feet": 30
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "movement.forced",
+                  "input": {
+                    "recipient": "recipient",
+                    "direction": "away",
+                    "feet": 15
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "movement.forced",
+                  "input": {
+                    "recipient": "recipient",
+                    "direction": "away",
+                    "feet": 5
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "movement.forced",
+                  "input": {
+                    "recipient": "recipient",
+                    "direction": "away",
+                    "feet": 30
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "movement.forced",
+                  "input": {
+                    "recipient": "recipient",
+                    "direction": "away",
+                    "feet": 15
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "movement.forced",
+                  "input": {
+                    "recipient": "recipient",
+                    "direction": "away",
+                    "feet": 5
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "movement.forced",
+                  "input": {
+                    "recipient": "recipient",
+                    "direction": "away",
+                    "feet": 30
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "movement.forced",
+                  "input": {
+                    "recipient": "recipient",
+                    "direction": "away",
+                    "feet": 15
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "movement.forced",
+                  "input": {
+                    "recipient": "recipient",
+                    "direction": "away",
+                    "feet": 5
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "movement.forced",
+                  "input": {
+                    "recipient": "recipient",
+                    "direction": "away",
+                    "feet": 30
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "movement.forced",
+                  "input": {
+                    "recipient": "recipient",
+                    "direction": "away",
+                    "feet": 15
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "movement.forced",
+                  "input": {
+                    "recipient": "recipient",
+                    "direction": "away",
+                    "feet": 5
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "movement.forced",
+                  "input": {
+                    "recipient": "recipient",
+                    "direction": "away",
+                    "feet": 30
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "movement.forced",
+                  "input": {
+                    "recipient": "recipient",
+                    "direction": "away",
+                    "feet": 15
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "movement.forced",
+                  "input": {
+                    "recipient": "recipient",
+                    "direction": "away",
+                    "feet": 5
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "rangeText": "touch",
+      "manualFollowups": [
+        "Adjudicate impact with a firm surface: 5 × ceil((cast rank − 2) / 2) bludgeoning damage, and Grab an Edge when applicable. Forced movement itself is automated."
+      ]
+    },
+    {
+      "sourceId": "spells:qJZZdYBdNaWRJFER",
+      "sourceFingerprint": "64ffa8a1d9b77ddba0a5695775d6353b5a822b0012604e391571953362fc66b3",
+      "name": "Harmonize Self",
+      "publication": "Pathfinder Player Core 2",
+      "baseRank": 2,
+      "cost": 1,
+      "rangeFt": 0,
+      "cantrip": false,
+      "focus": true,
+      "traits": [
+        "concentrate",
+        "focus",
+        "healing",
+        "monk",
+        "vitality"
+      ],
+      "traditions": [],
+      "target": "self",
+      "targetText": "",
+      "profiles": {
+        "2": [
+          {
+            "primitive": "vitality.healing",
+            "input": {
+              "recipient": "recipient",
+              "formula": "8"
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "vitality.healing",
+            "input": {
+              "recipient": "recipient",
+              "formula": "16"
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "vitality.healing",
+            "input": {
+              "recipient": "recipient",
+              "formula": "24"
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "vitality.healing",
+            "input": {
+              "recipient": "recipient",
+              "formula": "32"
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "vitality.healing",
+            "input": {
+              "recipient": "recipient",
+              "formula": "40"
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "vitality.healing",
+            "input": {
+              "recipient": "recipient",
+              "formula": "48"
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "vitality.healing",
+            "input": {
+              "recipient": "recipient",
+              "formula": "56"
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "vitality.healing",
+            "input": {
+              "recipient": "recipient",
+              "formula": "64"
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "vitality.healing",
+            "input": {
+              "recipient": "recipient",
+              "formula": "72"
+            }
+          }
+        ]
+      },
+      "rangeText": "",
+      "selfHealing": true,
+      "manualFollowups": [
+        "This cast executes the Hit Point healing alternative only. To choose poison or disease counteraction instead, resolve that alternative manually without executing the healing cast."
+      ]
     }
   ]
 }
