@@ -4,6 +4,7 @@ import type { ReactionDecision } from '../core/contracts';
 const labels:Record<string,string>={
  'actions:9KkkDjNz5HMtutwA':'Inevitable Return — create a thrall in the fallen enemy’s space',
  'reaction:intercept-attack':'Intercept Attack — take damage for ally',
+ 'reaction:defend-mount':'Defend Mount — take the attack instead',
  'reaction:reactive-strike':'Reactive Strike',
  'reaction:nimble-dodge':'Nimble Dodge',
  'reaction:shield-block':'Shield Block',
@@ -27,6 +28,13 @@ const labels:Record<string,string>={
  * authoritative reaction window still validates the opaque ID on resume. */
 function reactionLabel(choice:{id:string;actionId:string;reactorId:string},state:readonly Combatant[]){
  const base=labels[choice.actionId]??choice.actionId;
+ if(choice.actionId==='reaction:reactive-strike'){
+  try{
+   const parts=JSON.parse(choice.id);
+   const target=Array.isArray(parts)&&parts.length===4&&state.find(c=>c.id===parts[3]);
+   if(target)return base+' — '+target.name;
+  }catch{}
+ }
  if(choice.actionId!=='actions:vhO1f7oTD2s3Ncg9')return base;
  const name=state.find(a=>a.id===choice.reactorId)?.name??'Guardian';
  try{

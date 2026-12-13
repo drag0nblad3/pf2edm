@@ -26,7 +26,7 @@ import { STRIKE,HUNTERS_AIM,strikeSource,resolvePilotStrike,settlePendingStrikeR
 
 export type StrikeInput={instance:ActionInstance;targetId:string;weaponId:string;nonlethal?:boolean;damageTypeChoice?:string;parentEventId?:string;movementReaction?:boolean;activity?:{combination?:boolean;map:number;deferMap:boolean;penalty:number;collectDamage:boolean;combinedDamageWindow?:boolean;offGuard?:boolean;damageContributions?:import('./strikeContributions').StrikeDamageContributions}};
 type SplashPhase={input:StrikeInput;followup:StrikeSplashFollowup;reactorId:string};
-type Phase={kind:'death-placement';input:StrikeInput}|(SplashPhase&{kind:'splash-familiar'})|(SplashPhase&{kind:'splash-ferocity'})|{kind:'targeting';input:StrikeInput;reactionPaid:boolean}|{kind:'intercept'|'redirect'|'cringe'|'protectors-sacrifice';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
+type Phase={kind:'death-placement';input:StrikeInput}|(SplashPhase&{kind:'splash-familiar'})|(SplashPhase&{kind:'splash-ferocity'})|{kind:'targeting';input:StrikeInput;reactionPaid:boolean;defender?:string}|{kind:'intercept'|'redirect'|'cringe'|'protectors-sacrifice';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
 export type PhaseResult={status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly [];collected?:PendingStrikeDamage}|{status:'window';event:RuleEvent;continuation:Json;changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []};
 import {target,json,event} from './strikeWindowEvents';
 const mutateStrike=(s:readonly Combatant[],c:StateChange,geometry?:StrikeGeometry)=>{
@@ -83,9 +83,10 @@ export function beginStrikePhase(state:readonly Combatant[],input:StrikeInput,ge
  const expiry=planHostileConditionExpiry(state,input.instance.id,input.instance.actorId,[input.targetId],strikeSource);
  const working=expiry.length?apply(state,expiry,geometry):state;
  const trigger=event(input,'check.before',{window:'targeting',weaponId:input.weaponId});
- if(defensiveCandidates(working,trigger,geometry).length){
+ const options=defensiveCandidates(working,trigger,geometry);
+ if(options.length){
    const changes=[...expiry,...(reaction&&!alreadyPaidReaction?[change(input.instance.id+':strike.reaction','strike.reaction',input.instance.actorId,grindylowReactionDebit(working.find(a=>a.id===input.instance.actorId)!,working.find(a=>a.id===input.instance.actorId)!.weapons.find(w=>w.id===input.weaponId)!,geometry.encounter.id))]:[])];
-   return {status:'window',event:trigger,continuation:json({kind:'targeting',input,reactionPaid:reaction}),changes,events:[],trace:[]};
+   return {status:'window',event:trigger,continuation:json({kind:'targeting',input,reactionPaid:reaction,...(options[0].actionId==='reaction:defend-mount'?{defender:options[0].reactorId}:{})}),changes,events:[],trace:[]};
  }
  const result=rollPhase(working,input,geometry,random,false,alreadyPaidReaction);
  return {...result,changes:[...expiry,...result.changes]};
@@ -147,7 +148,12 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
    const after=getEffectiveAC(t,plan.attacker,[...state],geometry.tileMap,options).ac;
    return settleCheck(state,phase.input,{...plan,ac:plan.ac+(accepted?after-before:0)},geometry,random);
  }
- if(phase.kind==='targeting'&&trigger.data.window==='targeting')return rollPhase(state,phase.input,geometry,random,accepted,phase.reactionPaid);
+ if(phase.kind==='targeting'&&trigger.data.window==='targeting'){
+   const rider=phase.defender?target(state,phase.defender):undefined;
+   if(rider&&rider.mountedOnId===t.id&&t.mountedRiderId===rider.id&&!rider.reactionAvailable)
+     return rollPhase(state,{...phase.input,targetId:rider.id},geometry,random,false,phase.reactionPaid);
+   return rollPhase(state,phase.input,geometry,random,!phase.defender&&accepted,phase.reactionPaid);
+ }
  if(phase.kind==='cringe'&&trigger.data.window==='cringe'){
    const penalty=t.cringePenaltyAmount??0;
    const clear=penalty>0?[change(phase.input.instance.id+':cringe-clear','strike.cringe-clear',t.id,{})]:[];
@@ -175,7 +181,9 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  const link=reactionChanges.find(c=>c.type==='strike.lifelink'&&c.data.targetId===plan.targetId);
  if(link)return finishDamageAndSplash(state,phase.input,{...plan,lifelinkOwnerId:link.entityId},geometry,random);
  // An already-spent ordinary reaction is not proof of accepting a new shield window.
- const damageAccepted=reactionChanges.some(c=>c.entityId===t.id&&(c.type==='strike.shield'||c.type==='strike.magic-shield'));
+ const protector=t.mountedRiderId?target(state,t.mountedRiderId):undefined;
+ const protectedMount=protector?.mountedOnId===t.id&&reactionChanges.some(c=>c.entityId===protector.id&&c.type==='strike.shield');
+ const damageAccepted=protectedMount||reactionChanges.some(c=>c.entityId===t.id&&(c.type==='strike.shield'||c.type==='strike.magic-shield'));
  // Keep original packets: settle IWR once, then apply hardness.
  if(!damageAccepted){const mitigated=resolveCombatDamageMitigation(state,t,{targetId:plan.targetId,rawDamage:0,damageType:plan.damageType,isCrit:plan.critical,extra:{packets:plan.packets,attackerId:plan.attackerId,physicalAttack:true,strike:true,criticalAttack:plan.criticalAttack??plan.critical,damageSource:plan.damageSource}});
    const next=event(phase.input,'damage.before',{window:'ferocity',amount:mitigated.total,critical:plan.critical,nonlethal:plan.nonlethal===true});
@@ -184,7 +192,7 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  const magicPaid=reactionChanges.find(c=>c.type==='strike.magic-shield'&&c.entityId===t.id);
  const magicBlocked=damageAccepted&&phase.magicShieldHardness!==undefined&&magicPaid?.data.hardness===phase.magicShieldHardness&&!hasCondition(t,'Magic Shield');
  if(magicPaid&&!magicBlocked)throw Error('Invalid magical Shield Block response');
- const hardness=damageAccepted?(magicBlocked?phase.magicShieldHardness:phase.blockHardness??effectiveShieldHardness(t)):undefined;
+ const hardness=protectedMount?effectiveShieldHardness(protector!):damageAccepted?(magicBlocked?phase.magicShieldHardness:phase.blockHardness??effectiveShieldHardness(t)):undefined;
  const block=magicBlocked&&plan.damageSource?.magical===true?{magicShieldHardness:hardness}:{blockHardness:hardness};
  return finishDamageAndSplash(state,phase.input,{...plan,...block},geometry,random);
 }

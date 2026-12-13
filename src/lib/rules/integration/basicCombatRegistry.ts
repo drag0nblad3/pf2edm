@@ -1,3 +1,4 @@
+import {mountDefinition} from './mountAction';
 import {entreatDefinitions} from './entreatSpirit';
 import {utilityDefinitions} from './minionCommand';
 import {maskTransformDefinition} from './maskFamiliarAction';
@@ -251,6 +252,7 @@ registry.registerAction(packSeekDefinition);
 registry.registerAction(medicDefinition);
 registry.registerAction(restorativeDefinition);
 for(const def of utilityDefinitions)registry.registerAction(def);
+registry.registerAction(mountDefinition);
 registry.registerAction(maskTransformDefinition);
 registry.registerAction(focusDefinition);
 registry.registerAction(enemyEscapeDefinition);

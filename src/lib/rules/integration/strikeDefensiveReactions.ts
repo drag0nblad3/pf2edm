@@ -4,6 +4,7 @@ import {INTERCEPT_ATTACK as LEGACY_INTERCEPT_ATTACK,interceptCandidates,intercep
 import {guardianRestrictedReactionEligible} from './guardianReactionTime';
 import {guardianRedirectCandidates,guardianRedirectChange,INTERCEPT_ATTACK} from './guardianActions';
 import {phaseFamiliarCandidate,phaseFamiliarReactionChange} from './witchHexEffects';
+import {ridingFeat} from './mountedCombat';
 import {magicShieldHardnessFor} from './magicShieldBlock';
 import {unseenStateFor} from '../combat/conditionState';
 import {combatLightsForState} from './wispAbilities';
@@ -50,6 +51,19 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
  if(trigger.data.window==='damage'&&t.lifelink&&!geometry.regeneration?.grants.length){
   const owner=lifelinkOwner(state,t.id,Number(trigger.data.amount));
   if(owner)return [{id:JSON.stringify([trigger.id,owner.id,'lifelink']),eventId:trigger.id,reactorId:owner.id,actionId:'reaction:lifelink'}];
+ }
+ if(trigger.data.window==='targeting'&&a.side==='enemy'&&t.mountedRiderId){
+  const rider=target(state,t.mountedRiderId);
+  if(rider?.side==='pc'&&rider.mountedOnId===t.id&&ridingFeat(rider,'Defend Mount')&&canOfferReaction(rider)&&!cannotAct(rider)&&!hasCondition(rider,'Confused'))
+   return [{id:JSON.stringify([trigger.id,rider.id,'defend-mount']),eventId:trigger.id,reactorId:rider.id,actionId:'reaction:defend-mount'}];
+ }
+ if(trigger.data.window==='damage'&&t.mountedRiderId&&Array.isArray(trigger.data.packets)){
+  const rider=target(state,t.mountedRiderId);
+  if(rider?.side==='pc'&&rider.mountedOnId===t.id&&ridingFeat(rider,'Mounted Shield')&&canOfferReaction(rider)&&
+   !cannotAct(rider)&&!hasCondition(rider,'Confused')&&hasActionGrant(rider,'reaction:shield-block')&&hasCondition(rider,'Shield Raised')&&
+   rider.shield&&rider.shieldHeld!==false&&!isShieldBroken(rider.shield)&&
+   (trigger.data.packets as unknown as PendingStrikeDamage['packets']).some(p=>p.amount>0&&physicalDamage(p.type)))
+   return [{id:JSON.stringify([trigger.id,rider.id,'mounted-shield']),eventId:trigger.id,reactorId:rider.id,actionId:'reaction:shield-block'}];
  }
  const regular=canOfferReaction(t),restrictedShield=trigger.data.window==='damage'&&guardianRestrictedReactionEligible(t,{id:'reaction:shield-block',traits:[]},geometry.encounter.id);
  if((!regular&&!restrictedShield)||cannotAct(t)||hasCondition(t,'Confused')||t.side!=='pc')return [];

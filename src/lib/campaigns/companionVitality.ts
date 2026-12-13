@@ -103,6 +103,7 @@ export function collectCompanionVitality(party:readonly CharacterSheet[],actors:
  const issue=companionVitalityIssue(party,value);if(issue)return {ok:false,reason:issue};
  for(const pc of party)for(const c of (pc.companions??[]).filter(independentCompanion)){
   const matches=actors.filter(a=>a.id==='comb-comp-'+c.id);
+  if(c.stabled&&!matches.length)continue;
   if(matches.length!==1)return {ok:false,reason:'Missing or duplicate companion actor: '+c.id};
   const actor=matches[0];
   if(actor.side!=='pc'||actor.isSummoned||actor.masterCombatantId!=='comb-pc-'+pc.id||actor.companionKind!==c.kind||actor.maxHp!==c.maxHp||!validHp(actor.currentHp,c.maxHp))return {ok:false,reason:'Companion actor mismatch: '+c.id};
