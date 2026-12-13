@@ -1,3 +1,4 @@
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {forebearModifiers} from './creatureContextClassFeats';
 import type {Combatant,GridTile,DegreeOfSuccess,WeaponAttack,ProficiencyRank} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
@@ -215,3 +216,14 @@ export function deceptiveTacticsPermanentRank(actor:FeatOwner&Partial<Pick<Comba
 export {rows as classFeatPassiveBindings};
 
 export function ownsStudentOfWater(actor:FeatOwner):boolean{return owns(actor,rows.studentWater);}
+
+/** Fixed damage on a successful ordinary Shove; permanent Athletics rank
+ * determines the published progression. Critical success doubles this
+ * packet, not the separate fall or hazard damage from displacement. */
+export function classFeatPunishingShoveDamage(actor:Combatant,degree:DegreeOfSuccess|'flatFailure'):number{
+ if(degree!=='success'&&degree!=='criticalSuccess'||!ownsReviewedClassFeat(actor,{source:'feats:3cE56QOhylFdM8UD',name:'Punishing Shove',className:'guardian',level:1},true))return 0;
+ const rank=actor.skillRanks?.athletics,str=actor.playerAttributes?.str;
+ if(rank===undefined||![2,4,6,8].includes(rank)||typeof str!=='number'||!Number.isSafeInteger(str))return 0;
+ const printedRank=rank/2;
+ return Math.max(0,str+printedRank*(printedRank-1))*(degree==='criticalSuccess'?2:1);
+}
