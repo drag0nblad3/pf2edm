@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { championCauseGrant, resolveChampionCause, supportedAllyChampionReaction } from '../src/lib/rules/progression/champion';
 import { createRecommendedDraft, buildCharacterSheetFromDraft } from '../src/lib/pf2eBuilderData';
 import { initializeCombatants } from '../src/lib/combatEngine';
-import type { CombatEncounterData } from '../src/types/pf2e';
+import type { Combatant, CombatEncounterData } from '../src/types/pf2e';
 
 const encounter: CombatEncounterData = {
   id:'champion-cause', title:'Champion cause', subtitle:'Fixture', description:'Cause acquisition',
@@ -152,7 +152,7 @@ import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
  const origin={...swift,x:1,y:1,conditions:[],reactionAvailable:false};
  const ally={...protectedActor,x:4,y:1};
  const foe={...enemy,x:4,y:2};
- const bonus=(owner=origin,recipient=ally,attacker=foe,movement=true)=>blessedSwiftnessReactionDefense(recipient,attacker,[owner,recipient,attacker],movement,encounter,new Map());
+ const bonus=(owner:Combatant=origin,recipient:Combatant=ally,attacker:Combatant=foe,movement=true)=>blessedSwiftnessReactionDefense(recipient,attacker,[owner,recipient,attacker],movement,encounter,new Map());
  assert.equal(stackModifiers(bonus()).total,2);
  assert.equal(stackModifiers([...bonus(),{source:'other status',type:'status',value:3}]).total,3);
  assert.deepEqual(bonus(origin,ally,foe,false),[]);
