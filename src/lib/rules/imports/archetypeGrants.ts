@@ -75,6 +75,7 @@ const grants={
  quickStudy:{root:loremaster,feat:{id:'feats:aLJsBBZzlUK3G8MW',name:'Quick Study',level:4}},
  orthographicMastery:{root:loremaster,feat:{id:'feats:5qXw5Gl9TxbPMZLB',name:'Orthographic Mastery',level:4}},
  magicalEdification:{root:loremaster,feat:{id:'feats:chmQgMamyaZX90Tc',name:'Magical Edification',level:4}},
+ fanDancer:{feat:fanDancer},
  soloDancer:{root:fanDancer,feat:{id:'feats:0Rr1uS9pmYa5j9f9',name:'Solo Dancer',level:4}},
  petalStep:{root:fanDancer,feat:{id:'feats:2cygD6uy4AxJ7XCj',name:'Petal Step',level:4}},
  viking:{feat:{id:'feats:JuEUNrvsxOYdXeYL',name:'Viking Dedication',level:2}},
