@@ -135,5 +135,6 @@ import './monster-rules.mandragora-shriek.cases';
 import './monster-rules.clinging-attachment.cases';
 
 import './monster-rules.grindylow-reaction.cases';
+import './monster-rules.grindylow-jet.cases';
 
 import './monster-rules.pyrophobia.cases';
