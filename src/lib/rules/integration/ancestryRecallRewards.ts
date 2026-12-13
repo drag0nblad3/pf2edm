@@ -47,9 +47,17 @@ export function settleAncestryRecallRewards(actor:Combatant,target:Combatant,opt
  }
  return conditions===actor.conditions&&daily===actor.daily?actor:{...actor,conditions,daily};
 }
+/** Source identity is the exact published creature type, not shared traits.
+ * A live grant supplies both damage and saves; source-less saves get neither. */
+function kinHunterActive(actor:Combatant,origin:Pick<Combatant,'recallCreatureId'>|undefined){
+ return !!origin?.recallCreatureId&&owns(actor,kin)&&actor.conditions.some(c=>c.name==='Kin Hunter'&&c.sourceId===actor.id&&c.applicationId===origin.recallCreatureId&&c.expiresOnId===actor.id&&c.expiresAt==='start'&&Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&c.durationRounds!<=10);
+}
+export function kinHunterSaveModifiers(actor:Combatant,origin:Pick<Combatant,'recallCreatureId'>|undefined):NumericModifier[]{
+ return kinHunterActive(actor,origin)?[{source:kin.sourceId,type:'circumstance',value:1}]:[];
+}
 /** Same exact published creature type, not broad traits, for Kin Hunter. */
 export function kinHunterDamageModifiers(actor:Combatant,target:Combatant,weaponDice:number):NumericModifier[]{
- if(!owns(actor,kin)||!target.recallCreatureId||!Number.isSafeInteger(weaponDice)||weaponDice<1)return [];
- return actor.conditions.some(c=>c.name==='Kin Hunter'&&c.sourceId===actor.id&&c.applicationId===target.recallCreatureId&&c.expiresOnId===actor.id&&c.expiresAt==='start'&&Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&c.durationRounds!<=10)?
+ if(!Number.isSafeInteger(weaponDice)||weaponDice<1)return [];
+ return kinHunterActive(actor,target)?
  [{source:kin.sourceId,type:'circumstance',value:weaponDice}]:[];
 }
