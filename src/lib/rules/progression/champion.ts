@@ -1,5 +1,7 @@
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
-import type { Combatant, ShieldProfile, WeaponAttack } from '../../../types/pf2e';
+import {validateSpellPoint} from '../integration/spellTargeting';
+import type {NumericModifier} from '../resolution/modifiers';
+import type { Combatant, ShieldProfile, WeaponAttack, CombatEncounterData, GridTile } from '../../../types/pf2e';
 import { hasScopedEffect,refreshScopedEffect } from '../effects/sourceScopedEffects';
 /** Native Champion cause selection. An explicit subclass wins over stale legacy
  * grants; imported labels must identify exactly one cause. No Justice default. */
@@ -139,6 +141,18 @@ export function blessedSwiftnessSpeed(actor:Combatant,actors:readonly Combatant[
  if(eligible(actor)&&!actor.mountedOnId)return 5;
  if(actor.mountedRiderId&&actors.some(c=>c.id===actor.mountedRiderId&&c.mountedOnId===actor.id&&eligible(c)))return 5;
  return 0;
+}
+
+/** class-features:Z6E1O8X7CFcyczB1 — the default 15-foot aura grants
+ * a status bonus against enemy reactions triggered by an ally's movement.
+ * Evaluate at the actual trigger square; never persist a global AC bonus. */
+export function blessedSwiftnessReactionDefense(target:Combatant,enemy:Combatant,state:readonly Combatant[],movementReaction:boolean,encounter:CombatEncounterData,tileMap:Map<string,GridTile>):NumericModifier[]{
+ if(!movementReaction||enemy.side!=='enemy'||target.side==='enemy'||target.defeated)return [];
+ return state.flatMap(champion=>{
+  if(champion.id===target.id||champion.side!=='pc'||champion.className!=='Champion'||champion.level<3||champion.championBlessing?.kind!=='swiftness'||!championAuraActive(champion))return [];
+  if(!champion.feats?.some(f=>f.publishedFeatSourceId==='class-features:Z6E1O8X7CFcyczB1'&&f.level===3&&f.actions==='passive'))return [];
+  return validateSpellPoint(champion,target,15,encounter,tileMap).ok?[{source:'class-features:Z6E1O8X7CFcyczB1:'+champion.id,type:'status' as const,value:2}]:[];
+ });
 }
 
 /** actions:ITWUi1r8Z7EtChkB. Apply the revealing effect directly with
