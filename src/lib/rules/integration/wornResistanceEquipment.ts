@@ -1,10 +1,13 @@
 import type {Combatant,InventoryItemEntry} from '../../../types/pf2e';
 import {lookupEquipment} from '../../equipmentCompendium';
 import {resonantStone} from '../../aeonStoneSockets';
+import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
 
 /** Worn passive equipment effects use the same physical link and source
  * validation. Triggered activations are intentionally separate. */
-const profiles:Readonly<Record<string,{type?:string;value?:number;healingAmplification?:true;evidence:string}>>={
+const profiles:Readonly<Record<string,{type?:string;value?:number;healingAmplification?:true;impulseAttack?:number;evidence:string}>>={
+ 'equipment:ioiMUDqv85BI4shY':{impulseAttack:1,evidence:'+1 item bonus to your impulse attack modifier (but not to your impulse DC)'},
+ 'equipment:RC3axCXEWwiSEEUl':{impulseAttack:2,evidence:'+2 item bonus to your impulse attack modifier (but not to your impulse DC)'},
  'equipment:99B5wzvBZ8jZ4Ie7':{type:'fire',value:5,evidence:'While wearing this cloak, you have resistance 5 to fire.'},
  'equipment:azZNewz2sEWwZwtZ':{type:'mental',value:5,evidence:'The resolute mind wrap grants you mental resistance 5.'},
  'equipment:vQxQStEySU3IcjE7':{type:'fire',value:5,evidence:'When wearing these gloves, you gain fire resistance 5.'},
@@ -42,4 +45,11 @@ export function wornEquipmentResistances(actor:Owner){
  * recipient's healing cap. Repeated copies do not multiply the same effect. */
 export function wornHealingAmplification(actor:Owner,restored:number):number{
  return Number.isSafeInteger(restored)&&restored>0&&activePassives(actor).some(p=>p.row.healingAmplification)?Math.max(1,Math.floor(restored/10)):0;
+}
+
+/** Only the actual impulse attack consumer calls this; class DC and other
+ * attacks do not inherit it. Item bonuses compete rather than adding. */
+export function wornImpulseAttackBonus(actor:Owner,existing:readonly NumericModifier[]=[]):number{
+ const candidates:NumericModifier[]=activePassives(actor).flatMap(({row,source})=>row.impulseAttack?[{source:source.id,type:'item',value:row.impulseAttack}]:[]);
+ return stackModifiers([...existing,...candidates]).total;
 }
