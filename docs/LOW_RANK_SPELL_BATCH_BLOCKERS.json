@@ -88,8 +88,8 @@
       "sourceFingerprint": "231677051c804ab8d0358a9d72bc456913bd04c1fc6fb15a1e32482526213e85",
       "name": "Winter Bolt",
       "rank": 1,
-      "blockedBy": "Delayed area effect and Interact-based removal.",
-      "status": "deferred",
+      "blockedBy": "On a hit, manually track the lodged bolt, its one- or two-Interact removal cost, and the end-of-target-next-turn adjacent cold explosion (cast rank d12, doubled on a critical hit). The initial piercing damage is not doubled on a critical hit. Exact-head native transaction and CI verification pending; partial implementation only.",
+      "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     },
     {
@@ -97,8 +97,8 @@
       "sourceFingerprint": "594f30005c803380d1d7ea68bb07f38b98ee59f360c884136527073261c8faae",
       "name": "Holy Light",
       "rank": 3,
-      "blockedBy": "Conditional spirit damage against unholy targets and darkness counteraction.",
-      "status": "deferred",
+      "blockedBy": "The ray's counteraction of intersected or target-affecting magical darkness must be adjudicated manually; the existing light-counteract owner removes magical light, not darkness. Exact-head native transaction and CI verification pending; partial implementation only.",
+      "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     },
     {
@@ -413,6 +413,24 @@
       "name": "Ray of Frost",
       "rank": 0,
       "blockedBy": "Exact-head generator, native transaction, typed Speed stacking and expiry verification pending; source-pinned one-round status penalties.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:yafsV0ni7rFgqJBj",
+      "sourceFingerprint": "be94d9f5f011a4621be61a3a3dd327f13cc65498b057196fa4d2767b1f87a47e",
+      "name": "Biting Words",
+      "rank": 1,
+      "blockedBy": "The initial ranged attack is automated. Manually track the spell's one-minute duration and up to two subsequent one-action linguistic attacks on later turns, including new target choice and normal multiple attack penalty; do not spend another spell slot. Exact-head native transaction and CI verification pending; partial implementation only.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:Yrek2Yd4k3DPC2zV",
+      "sourceFingerprint": "53af5d4df421c6b59da63b1dfa6453c3165ee6fdf255fc402c4215c135d4d0e1",
+      "name": "Zenith Star",
+      "rank": 1,
+      "blockedBy": "The immediate vision condition is automated. The night-sky tracking mark, Sustain, Wisdom-based mark limit and dismissal, day-scale heightening, and rank-4 concealment exception remain manual. Exact-head native transaction and CI verification pending; partial implementation only.",
       "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     }
