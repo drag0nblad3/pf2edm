@@ -1,6 +1,6 @@
 import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
 import {matchesAncestryFeat} from '../../ancestryFeatSlots';
-import {ancestrySocialModifiers} from '../../ancestrySocialPassives';
+import {ancestrySocialModifiers,ownsEmpathyIncarnate} from '../../ancestrySocialPassives';
 import {authoredCreatureModifiers} from '../combat/creatureContextClassFeats';
 import {socialClassFeatModifiers} from './classFeatSocialChecks';
 import {isDniFeat} from '../../compendium/contentDni';
@@ -165,6 +165,12 @@ export function authoredDegreeAdjustments(h:ExplorationHotspot,actor:CharacterSh
  if(!h.checkAction||!skill)return [];
  const rank=effectiveExplorationSkillRank(actor,skill);
  const shared=skillOutcomeContributions(actor,baseAuthoredSkillAction(h.checkAction)!,skill,rank).degreeAdjustments;
+ const woodcraft={feat:'Woodcraft',sourceId:'feats:Y1bEisU8jVCsIYk3'};
+ if(h.checkAction==='sense-direction'&&skill==='survival'&&h.terrain==='forest'&&matchesAncestryFeat(['elf'],actor.ancestry,actor.heritage)&&ownedFixedAncestrySource(actor.feats,actor.level,woodcraft,links.revision)){
+  shared.push({source:woodcraft.sourceId,from:'criticalFailure',to:'failure'},{source:woodcraft.sourceId,from:'success',to:'criticalSuccess'});
+ }
+ if(baseAuthoredSkillAction(h.checkAction)==='gather-information'&&skill==='diplomacy'&&ownsEmpathyIncarnate(actor))
+  shared.push({source:'feats:9USZSLGG4zmdZquw',from:'criticalFailure',to:'failure'});
  const orienteering={feat:'Natural Orienteering',sourceId:'feats:JC5mUJssZQKslLct'};
  if(baseAuthoredSkillAction(h.checkAction)==='track'&&skill==='survival'&&matchesAncestryFeat(['minotaur'],actor.ancestry,actor.heritage)&&(ownedFixedAncestrySource(actor.feats,actor.level,orienteering,links.revision)?.level??0)>=5)
   shared.push({source:orienteering.sourceId,from:'success',to:'criticalSuccess'});
