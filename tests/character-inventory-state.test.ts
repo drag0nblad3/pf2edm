@@ -1,7 +1,7 @@
 import './character-inventory-rune.cases';
 import './character-inventory-combat.cases';
 import { containerCapacityIssue } from '../src/lib/inventoryContainers';
-import { setInventoryContainer } from '../src/lib/inventoryState';
+import { setInventoryContainer,setAeonStoneSocket } from '../src/lib/inventoryState';
 import { bindImportedArmorRunes, bindTransferredArmorRunes, verifiedWornRuneCarrier } from '../src/lib/inventoryArmor';
 import { reconcileConsumableInventory } from '../src/lib/inventorySynthesis';
 import { applyPf2eLevelUp } from '../src/lib/campaigns/characterAdvancement';
@@ -450,4 +450,30 @@ import {isNativeDrinkConsumable} from '../src/lib/rules/integration/healingConsu
  const unbound=lookupEquipment('equipment:1TWHN8RbimPVXM0U')!;
  const result=addInventoryItem(base,{name:unbound.n,equipmentSourceId:unbound.id});
  assert.ok(result.ok);assert.equal(result.sheet.consumables.length,base.consumables.length);
+}
+
+// Aeon stone socket shares the daily investment, and survives inventory reconciliation.
+{
+  let pc:CharacterSheet={...buildCharacterSheetFromDraft(createRecommendedDraft('Rogue')),passiveItemBase:'pathbuilder-skill-perception-v1',wornItemRules:[]};
+  for(const [name,equipmentSourceId] of [['Wayfinder','equipment:gbwr57aT9ou8yKWT'],['Aeon Stone (Western Star)','equipment:V5kv7e1r2qV2k3lf'],['Wayfinder','equipment:gbwr57aT9ou8yKWT'],['Aeon Stone (Eastern Star)','equipment:WvZkoHotuLzcoxrL']]){
+    const add=addInventoryItem(pc,{name,equipmentSourceId});assert.ok(add.ok);pc=add.sheet;
+  }
+  const items=ensureCharacterInventory(pc),hosts=items.filter(i=>i.equipmentSourceId==='equipment:gbwr57aT9ou8yKWT'),west=items.find(i=>i.equipmentSourceId==='equipment:V5kv7e1r2qV2k3lf')!,east=items.find(i=>i.equipmentSourceId==='equipment:WvZkoHotuLzcoxrL')!;
+  const initial=computeInventorySummary(pc).investmentsUsed;
+  const socket=setAeonStoneSocket(pc,west.id,hosts[0].id);assert.ok(socket.ok);pc=socket.sheet;
+  assert.equal(setAeonStoneSocket(pc,east.id,hosts[0].id).ok,false);
+  const invest=setInventoryItemInvested(pc,west.id,true);assert.ok(invest.ok);pc=invest.sheet;
+  assert.equal(computeInventorySummary(pc).investmentsUsed,initial+1);
+  assert.equal(ensureCharacterInventory(pc).find(i=>i.id===west.id)?.aeonSocketId,hosts[0].id);
+  assert.equal(resolveWornItemModifier(pc,'deception',5).total,6);
+  const second=setAeonStoneSocket(pc,east.id,hosts[1].id);assert.ok(second.ok);pc=second.sheet;
+  const invest2=setInventoryItemInvested(pc,hosts[1].id,true);assert.ok(invest2.ok);pc=invest2.sheet;
+  assert.equal(computeInventorySummary(pc).investmentsUsed,initial+2);
+  assert.equal(resolveWornItemModifier(pc,'deception',5).total,5);
+  assert.equal(resolveWornItemModifier(pc,'diplomacy',5).total,5);
+  const uninvest=setInventoryItemInvested(pc,east.id,false);assert.ok(uninvest.ok);pc=uninvest.sheet;
+  assert.equal(resolveWornItemModifier(pc,'deception',5).total,6);
+  assert.equal(computeInventorySummary(pc).investmentsUsed,initial+2);
+  const restored=JSON.parse(JSON.stringify(pc));assert.equal(resolveWornItemModifier(restored,'deception',5).total,6);
+  assert.equal(resolveWornItemModifier(clearDailyInvestments(pc),'deception',5).total,5);
 }
