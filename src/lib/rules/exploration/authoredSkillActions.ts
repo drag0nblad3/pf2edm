@@ -1,4 +1,4 @@
-import {contextualLowLevelSkillModifiers} from './lowLevelSkillFeats';
+import {contextualLowLevelSkillModifiers,exhortFaithfulEligible} from './lowLevelSkillFeats';
 import {authoredCreatureModifiers} from '../combat/creatureContextClassFeats';
 import {socialClassFeatModifiers} from './classFeatSocialChecks';
 import {isDniFeat} from '../../compendium/contentDni';
@@ -102,7 +102,7 @@ export function authoredSkillChoices(h:ExplorationHotspot,actor:CharacterSheet,k
  if(!h.checkAction)return actor.skills?.[h.skill]?[h.skill]:[];
  const rule=actionRequirements[h.checkAction];
  if(!rule||rule.toolkit&&!kit||rule.requiresSource&&(!ownsActionSource(actor,rule.requiresSource)||(h.checkAction!=='track-full-speed'&&!h.isSecret)||(effectiveExplorationSkillRank(actor,h.skill)??0)<rule.minimumRank))return [];
- const choices:Choice[]=[{skill:h.skill,minimumRank:rule.minimumRank},...(rule.substitutions??[])];
+ const choices:Choice[]=[{skill:h.skill,minimumRank:rule.minimumRank},...(rule.substitutions??[]),...(exhortFaithfulEligible(actor,h)?[{skill:'religion',minimumRank:4} as const]:[])];
  return [...new Set(choices.filter(c=>actor.skills?.[c.skill]&&classChoiceAllowed(actor,c)&&
   (c.requiresRanks??[]).every(r=>(effectiveExplorationSkillRank(actor,r.skill)??0)>=r.rank)&&
   (c.source?((effectiveExplorationSkillRank(actor,c.skill)??0)>=c.minimumRank&&ownsActionSource(actor,c.source,c.minimumLevel)):!c.minimumRank||canAttemptSkillAction(actor,effectiveExplorationSkillRank(actor,c.skill),c.minimumRank))).map(c=>c.skill))];
