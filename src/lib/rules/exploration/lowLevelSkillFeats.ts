@@ -17,6 +17,9 @@ export const lowLevelSkillSources={
  quietAllies:'feats:pekKtubQTkG9m1xK',
  tacticalAcumen:'feats:d2opppdcH19LrAgy',
  knowBeat:'feats:9lyFxaoZjF1ZjVN9',
+ exhortFaithful:'feats:QvBIYW6aAqoiyim3',
+ virtuosicPerformer:'feats:lFwfUvH2708rl6i3',
+ intimidatingProwess:'feats:XFJiGllNZp8Xebda',
  zephyrGuard:'feats:UyyrFtPWOo0qvXOv',
  familiarOddities:'feats:5f8gQxVdioUcgsTD',
  curseMaelstrom:'feats:LJzk4Xxxs9IlbWz6',
@@ -47,14 +50,40 @@ export function followerCircumstance(owner:Owner,rank:number):number{
 /** Exact authored target/action context, not a global skill bonus. */
 export function contextualLowLevelSkillModifiers(owner:CharacterSheet,hotspot:ExplorationHotspot,skill:SkillKey):NumericModifier[]{
  const result:NumericModifier[]=[];
- if(hotspot.checkAction==='gather-information'&&skill==='diplomacy'&&ownsLowLevelSource(owner,lowLevelSkillSources.knowBeat,3,'Skill')&&ownsLowLevelSource(owner,lowLevelSkillSources.zephyrGuard,2,'Archetype'))
+ if(((hotspot.checkAction==='gather-information'||hotspot.checkAction==='gather-information-secret-society')&&skill==='diplomacy'||hotspot.crimeInvestigation===true)&&ownsLowLevelSource(owner,lowLevelSkillSources.knowBeat,3,'Skill')&&ownsLowLevelSource(owner,lowLevelSkillSources.zephyrGuard,2,'Archetype'))
  result.push(circumstance(lowLevelSkillSources.knowBeat,1));
  if(['identify-magic','identify-magic-item'].includes(hotspot.checkAction??'')&&['arcana','nature','occultism','religion','crafting'].includes(skill)&&
  hotspot.targetTraits?.some(t=>t.trim().toLowerCase()==='curse')&&
  ownsLowLevelSource(owner,lowLevelSkillSources.familiarOddities,2,'Skill')&&ownsLowLevelSource(owner,lowLevelSkillSources.curseMaelstrom,2,'Archetype')&&
  ((effectiveExplorationSkillRank(owner,'occultism')??0)>=2||hasLore(owner,'curse')))
  result.push(circumstance(lowLevelSkillSources.familiarOddities,2));
+ const action=hotspot.checkAction;
+ if(exhortFaithfulEligible(owner,hotspot)&&((action==='coerce'&&skill==='intimidation')||((action==='request'||action==='request-negotiation')&&skill==='diplomacy')||skill==='religion'))
+ result.push(circumstance(lowLevelSkillSources.exhortFaithful,2));
+ const performanceRank=effectiveExplorationSkillRank(owner,'performance')??0;
+ if(action==='perform'&&skill==='performance'&&performanceRank>=2&&hotspot.performanceSpecialty&&
+ owner.feats.some(f=>ownsLowLevelSource({...owner,feats:[f]},lowLevelSkillSources.virtuosicPerformer,1,'Skill')&&performanceChoice(f)===hotspot.performanceSpecialty))
+ result.push(circumstance(lowLevelSkillSources.virtuosicPerformer,performanceRank>=6?2:1));
+ const intimidationRank=effectiveExplorationSkillRank(owner,'intimidation')??0;
+ if(action==='coerce'&&skill==='intimidation'&&hotspot.physicallyMenacingActorIds?.includes(owner.id)&&owner.attributes.str>=3&&intimidationRank>=4&&
+ ownsLowLevelSource(owner,lowLevelSkillSources.intimidatingProwess,2,'Skill'))
+ result.push(circumstance(lowLevelSkillSources.intimidatingProwess,owner.attributes.str>=5&&intimidationRank>=6?2:1));
  return result;
+}
+
+/** The author establishes shared faith for the particular speaker/target,
+ * not a global bonus against everyone with a religious trait. */
+export function exhortFaithfulEligible(owner:CharacterSheet,hotspot:ExplorationHotspot):boolean{
+ return ['request','request-negotiation','coerce'].includes(hotspot.checkAction??'')&&
+ !!hotspot.sameFaithActorIds?.includes(owner.id)&&(effectiveExplorationSkillRank(owner,'religion')??0)>=4&&
+ ownsLowLevelSource(owner,lowLevelSkillSources.exhortFaithful,2,'Skill');
+}
+const performanceSpecialties=['acting','comedy','dance','keyboards','oratory','percussion','singing','strings','winds'];
+function performanceChoice(feat:ImportedFeat):string|undefined{
+ const name=feat.name.trim().toLowerCase(),extra=feat.extra?.trim().toLowerCase();
+ const embedded=/^virtuosic performer\s*(?:\(([^)]+)\)|:\s*(.+)|-\s*(.+))$/.exec(name);
+ const chosen=embedded?(embedded[1]??embedded[2]??embedded[3]).trim():name==='virtuosic performer'?extra:undefined;
+ return chosen&&(!extra||extra===chosen)&&performanceSpecialties.includes(chosen)?chosen:undefined;
 }
 
 /** Escape remains an attack: only its own MAP changes, not the attack counter. */
