@@ -224,6 +224,7 @@ const guard={...base,level:3,feats:[skillSource('Zephyr Guard Dedication',lowLev
 const gather:DialogueOption={...request,checkAction:'gather-information'};
 assert.equal(resolveDialogueCheck(gather,[guard],'auto')?.modifier,(resolveDialogueCheck(gather,[{...guard,feats:[]}],'auto')?.modifier??NaN)+1);
 const curseReader={...base,level:2,skills:{...base.skills,occultism:{profRank:2 as const,modifier:8}},feats:[skillSource('Curse Maelstrom Dedication',lowLevelSkillSources.curseMaelstrom,2,'Archetype'),skillSource('Familiar Oddities',lowLevelSkillSources.familiarOddities,2)]};
-const cursedItem:ExplorationHotspot={id:'curse-id',label:'Identify curse',description:'Identify cursed item',checkAction:'identify-magic-item',skill:'occultism',targetTraits:['curse'],dc:20};
+const cursedItem:ExplorationHotspot={id:'curse-id',label:'Identify curse',description:'Identify cursed item',checkAction:'identify-magic-item',skill:'occultism',targetTraits:['curse'],dc:20,outcomes:{success:'Identified'}};
 assert.equal(contextualLowLevelSkillModifiers(curseReader,cursedItem,'occultism')[0]?.value,2);
+assert.equal(resolveExplorationCheck(cursedItem,[curseReader],'auto')?.modifier,(resolveExplorationCheck({...cursedItem,targetTraits:[]},[curseReader],'auto')?.modifier??NaN)+2);
 assert.deepEqual(contextualLowLevelSkillModifiers(curseReader,{...cursedItem,targetTraits:[]},'occultism'),[]);
