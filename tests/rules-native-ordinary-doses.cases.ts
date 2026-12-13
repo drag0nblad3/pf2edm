@@ -214,3 +214,49 @@ for(const [suffix,seconds,kind] of [
  }
  assert.equal(timedConsumableGrant(dose,undefined,owner.id),undefined);
 }
+
+import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
+import {addInventoryItem,setInventoryItemInvested,ensureCharacterInventory} from '../src/lib/inventoryState';
+import {ordinaryCombatItems} from '../src/lib/combatCarriedItems';
+import {refreshDailyResources} from '../src/lib/dailyResources';
+import {wornDailyOptions,wornDailyRequest} from '../src/lib/rules/integration/wornDailyActivations';
+
+for(const [sourceId,amount] of [['equipment:o1zKhvYUUc1hE2AE',19],['equipment:0GOHTXBxs6H6ARBz',39]] as const){
+ const source=lookupEquipment(sourceId)!;
+ const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter'));
+ const acquired=addInventoryItem(pc,{name:source.n,equipmentSourceId:sourceId,carryState:'worn'});
+ assert.ok(acquired.ok);
+ const physical=ensureCharacterInventory(acquired.sheet).find(i=>i.equipmentSourceId===sourceId)!;
+ assert.ok(physical);
+ const equipped=setInventoryItemInvested(acquired.sheet,physical.id,true);
+ assert.ok(equipped.ok);
+ const bearer={...hero,carriedItems:ordinaryCombatItems(equipped.sheet),heldWeaponHands:{},heldItemHands:{},actionsRemaining:3,daily:equipped.sheet.daily};
+ const recipient={...hero,id:'healing-ally',x:1,y:0,currentHp:1,maxHp:100};
+ const option=wornDailyOptions(bearer)[0];
+ assert.ok(option?.ready);
+ const g={...defensiveGeometry,strike:{...defensiveGeometry.strike!,turnOwnerId:bearer.id}};
+ const random={next:()=>0.999999};
+ const snapshot=initialCombatantSnapshot([bearer,recipient]);
+ const request=wornDailyRequest('glove-use:'+sourceId,bearer.id,recipient.id,option.id);
+ const run=dispatchCombatAction(snapshot,request,snapshot.revision,g,random);
+ assert.ok(run.route.route==='resolver'&&run.route.result.status==='completed',JSON.stringify(run.route));
+ const spent=run.snapshot.state.find(c=>c.id===bearer.id)!;
+ assert.equal(spent.actionsRemaining,2);
+ assert.equal(run.snapshot.state.find(c=>c.id===recipient.id)?.currentHp,1+amount);
+ assert.equal(wornDailyOptions(spent)[0].ready,false);
+ // A new encounter with the same daily state does not refresh a physical use.
+ const retry=initialCombatantSnapshot([{...spent,actionsRemaining:3},recipient]);
+ const second=dispatchCombatAction(retry,{...request,id:request.id+':again'},retry.revision,g,random);
+ assert.ok(second.route.route!=='resolver'||second.route.result.status!=='completed');
+ const rested={...spent,daily:refreshDailyResources(equipped.sheet,spent.daily)};
+ assert.equal(wornDailyOptions(rested)[0].ready,true);
+ for(const target of [{...recipient,x:4},{...recipient,voidHealing:true},{...recipient,side:'enemy' as const}]){
+  const start=initialCombatantSnapshot([bearer,target]);
+  const rejected=dispatchCombatAction(start,{...request,id:request.id+':invalid'},start.revision,g,random);
+  assert.ok(rejected.route.route!=='resolver'||rejected.route.result.status!=='completed');
+  assert.equal(rejected.snapshot.state[0].actionsRemaining,3);
+ }
+ const unworn={...bearer,carriedItems:ordinaryCombatItems(acquired.sheet)};
+ assert.equal(wornDailyOptions(unworn).length,0);
+}
+console.log('Healer’s Touch: both physical invested tiers, ordinary native healing, daily preparation recovery and invalid targets.');
