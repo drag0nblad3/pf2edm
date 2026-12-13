@@ -310,3 +310,15 @@ assert.deepEqual(classFeatRecallModifiers(spotter,['beast']),[]);
 assert.deepEqual(classFeatRecallModifiers({...spotter,feats:[]},['undead']),[]);
 
 }
+
+import {certainStratagemDice} from '../src/lib/rules/combat/classFeatPassives';
+{
+ const feat={id:'feats:gyrIwJN0CTPp08em',name:'Certain Stratagem',category:'Class' as const,level:2,summary:'',ruleStatus:'custom' as const,publishedFeatSourceId:'feats:gyrIwJN0CTPp08em'};
+ const investigator={side:'pc' as const,className:'Investigator',level:2,feats:[feat]} as import('../src/types/pf2e').Combatant;
+ assert.equal(certainStratagemDice(investigator,true,'failure'),1);
+ assert.equal(certainStratagemDice({...investigator,level:5},true,'criticalFailure'),2);
+ assert.equal(certainStratagemDice(investigator,false,'failure'),0);
+ assert.equal(certainStratagemDice(investigator,true,'success'),0);
+ assert.equal(certainStratagemDice({...investigator,feats:[]},true,'failure'),0);
+ assert.equal(certainStratagemDice({...investigator,feats:[{...feat,publishedFeatSourceId:'feats:wrong'}]},true,'failure'),0);
+}
