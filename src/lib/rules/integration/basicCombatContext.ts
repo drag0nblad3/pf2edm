@@ -154,6 +154,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     const paired=pairedActivityIds.find(id=>pairedActionId(id)===d.id);
     if(paired){
       if(Array.isArray(r.choices?.weaponIds))facts['activity.weapons']=r.choices.weaponIds;
+      if(paired==='spinning-staff'){if(typeof r.choices?.optionKey==='string')facts['activity.optionKey']=r.choices.optionKey;if(typeof r.choices?.rank==='number')facts['activity.rank']=r.choices.rank;}
       if(paired==='published-strike-series'&&r.choices?.stepTargetIds!==undefined)facts['activity.stepTargets']=r.choices.stepTargetIds;
       facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
       facts['trait.inEncounter']=true;
