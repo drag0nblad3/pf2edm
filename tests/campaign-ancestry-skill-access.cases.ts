@@ -129,4 +129,34 @@ for(const traits of [['animal'],['beast'],['dragon']]){
 for(const traits of [[],['fey'],['humanoid'],['humanoid','beast'],['unknown']])assert.deepEqual(ancestrySocialModifiers(friend,'diplomacy','request',traits),[]);
 assert.equal(resolveExplorationCheck(impression,[friend],'auto')?.modifier,(resolveExplorationCheck(impression,[{...friend,feats:[]}],'auto')?.modifier??0)+2);
 assert.deepEqual(ancestrySocialModifiers({...friend,feats:[]},'diplomacy','request',['animal']),[]);
+
+const waterTalk={...animalSpeaker,ancestry:'Azarketi',level:5,feats:[{...classifyImportedFeat('Aquatic Conversationalist','Ancestry',5),slot:'Ancestry Feat 5'}]};
+for(const tag of ['aquatic','amphibious']){
+ assert.equal(ancestrySocialModifiers(waterTalk,'diplomacy','make-impression',['animal',tag])[0]?.value,1);
+ assert.deepEqual(ancestrySocialModifiers(waterTalk,'diplomacy','make-impression',[tag]),[]);
+}
+assert.deepEqual(ancestrySocialModifiers(waterTalk,'diplomacy','make-impression',['animal']),[]);
+assert.deepEqual(ancestrySocialModifiers({...waterTalk,feats:[]},'diplomacy','make-impression',['animal','aquatic']),[]);
+const waterImpression={...impression,targetTraits:['animal','aquatic']};
+assert.equal(resolveExplorationCheck(waterImpression,[waterTalk],'auto')?.modifier,(resolveExplorationCheck(waterImpression,[{...waterTalk,feats:[]}],'auto')?.modifier??0)+1);
+const nocturnal={...animalSpeaker,ancestry:'Human',heritage:'Dhampir',feats:[{...classifyImportedFeat('Nocturnal Charm','Ancestry',1),slot:'Ancestry Feat 1'}]};
+assert.equal(ancestrySocialModifiers(nocturnal,'deception','lie',['humanoid'])[0]?.value,1);
+assert.equal(ancestrySocialModifiers(nocturnal,'diplomacy','gather-information',['humanoid'])[0]?.value,1);
+assert.deepEqual(ancestrySocialModifiers(nocturnal,'diplomacy','request',['humanoid']),[]);
+assert.deepEqual(ancestrySocialModifiers(nocturnal,'deception','lie',['animal']),[]);
+assert.deepEqual(ancestrySocialModifiers({...nocturnal,heritage:'Versatile Human'},'deception','lie',['humanoid']),[]);
+const woodcraft={...tracker,ancestry:'Elf',heritage:'Woodland Elf',feats:[{...classifyImportedFeat('Woodcraft','Ancestry',1),slot:'Ancestry Feat 1'}]};
+const direction:ExplorationHotspot={...track,checkAction:'sense-direction',terrain:'forest',dc:17};
+for(const [h,pc,expected] of [[direction,woodcraft,'criticalSuccess'],[{...direction,terrain:'plains'},woodcraft,'success'],[direction,{...woodcraft,feats:[]},'success']] as const){
+ const check=resolveExplorationCheck(h,[pc],'auto');assert.ok(check);
+ assert.equal(resolveExplorationAttempt(h,check,()=>17-check.modifier)?.check?.degree,expected);
+}
+const empath={...animalSpeaker,ancestry:'Human',heritage:'Reincarnated',level:5,feats:[{...classifyImportedFeat('Empathy Incarnate','Ancestry',5),slot:'Ancestry Feat 5'}]};
+assert.equal(resolveExplorationCheck(impression,[empath],'auto')?.dc,13);
+assert.equal(resolveExplorationCheck(request,[empath],'auto')?.dc,13);
+assert.equal(resolveExplorationCheck(impression,[{...empath,feats:[]}],'auto')?.dc,15);
+const gathering:ExplorationHotspot={...impression,checkAction:'gather-information',dc:30};
+const gatherCheck=resolveExplorationCheck(gathering,[empath],'auto');
+assert.ok(gatherCheck);assert.equal(gatherCheck.dc,30);
+assert.equal(resolveExplorationAttempt(gathering,gatherCheck,()=>2)?.check?.degree,'failure');
 }
