@@ -27,3 +27,11 @@ export function externalRecoveryGrant(c:ConditionInstance){
 export function recoveryTreatmentModifiers(actor:Pick<Combatant,'conditions'>,condition:'Sickened'):NumericModifier[]{
  return actor.conditions.flatMap(c=>{const r=externalRecoveryGrant(c);return r?.condition===condition?[{source:c.sourceId!,type:'item' as const,value:r.bonus}]:[];});
 }
+
+/** Elapsed immunity is carried by the existing persistent condition list so
+ * it survives expedition/encounter transitions as well as checkpoint reloads. */
+export function externalRemedyImmunity(c:ConditionInstance){
+ const r=externalRemedySource(c.sourceId);
+ return r?.kind==='reduce'&&r.immunitySeconds&&c.name==='Consumable Effect'&&c.applicationId==='activation:external-immunity'&&c.value===1&&
+  Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds!>=0&&c.durationRounds===undefined&&c.expiresAt===undefined&&c.expiresOnId===undefined?r:undefined;
+}
