@@ -1,5 +1,5 @@
-import {hallowedSpiritDamage} from './eidolonFeatures';
 import {aquaticPredatorDamage} from './publishedDamagePassives';
+import {hallowedSpiritDamage} from './eidolonFeatures';
 import {backstabberPrecision,bountyHunterPrecision} from './archetypePrecision';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {creatureSizeRank} from '../combat/gridGeometry';
