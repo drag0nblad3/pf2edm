@@ -11,6 +11,7 @@ import {timedConsumableStrikeDamageModifiers} from './timedConsumableEffects';
 import {innovationWeaponDieStep} from './inventorInnovation';
 import {overdriveStrikeDamage} from './inventorOverdrive';
 import {collectClassStrikeFlats} from '../imports/weaponGroupPrecision';
+import {twofoldTineIntensified} from './magusTwofoldTine';
 import { arcaneCascadeStrikeDamage } from '../../earlyClassFeatures';
 import {pointBlankDamage} from './fighterStances';
 import { championStrikeSpiritDamage } from '../progression/champion';
@@ -220,7 +221,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     if(enemyRider?.category==='persistent')persistentOnHit.push({formula:enemyRider.formula,type:enemyRider.type,category:'persistent'});
     if(enemyRider?.category==='packet'){baseDiceCount+=countFormulaDice(enemyRider.formula);extraPackets.push({amount:formula(enemyRider.formula).total*immediateMultiplier,type:enemyRider.type});}
     if(rageProfile?.damageType&&rageProfile.damage)extraPackets.push({amount:rageProfile.damage*immediateMultiplier,type:rageProfile.damageType});
-    const cascade=arcaneCascadeStrikeDamage(attacker,weapon,isOffGuard);
+    const ordinaryCascade=arcaneCascadeStrikeDamage(attacker,weapon,isOffGuard);
+    const cascade=ordinaryCascade&&twofoldTineIntensified(attacker,weapon,options?.weaponHistoryTurnId)?{...ordinaryCascade,amount:ordinaryCascade.amount*2}:ordinaryCascade;
     if(cascade)extraPackets.push({amount:cascade.amount*immediateMultiplier,type:cascade.type});
     const intrinsicPersistent=isCrit?ancestryCriticalPersistent(attacker,weapon,baseProfile.count)??weapon.critPersistentDamage:undefined;
     if(intrinsicPersistent)persistentOnHit.push({...intrinsicPersistent,category:'persistent'});
