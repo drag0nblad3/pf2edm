@@ -487,6 +487,24 @@
       "blockedBy": "Native hit branches grant caster-owned ten-round marks; actual settled bleed damage heals the original caster by max(2, rank). Ambiguous mixed prevention, elapsed-time/cross-encounter expiry and exact-head cast/replay verification remain pending.",
       "status": "compiled-runtime-binding-pending-verification",
       "dni": false
+    },
+    {
+      "sourceId": "spells:1INVZLR5tMzSPZVZ",
+      "sourceFingerprint": "4df52b751a1ac12f1879799ef88c35acb8e2504af93e41fe2064dce1e3648446",
+      "name": "Begone",
+      "rank": 3,
+      "blockedBy": "Touch Fortitude save and 5/15/30-foot forced displacement bound through existing primitive. Collision-dependent bludgeoning and Grab an Edge remain manual; native verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:qJZZdYBdNaWRJFER",
+      "sourceFingerprint": "64ffa8a1d9b77ddba0a5695775d6353b5a822b0012604e391571953362fc66b3",
+      "name": "Harmonize Self",
+      "rank": 2,
+      "blockedBy": "Fixed self-healing alternative compiled; poison/disease counteraction alternative requires explicit affliction selection and counteraction authority. Native verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
     }
   ]
 }
