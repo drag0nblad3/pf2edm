@@ -57,7 +57,7 @@ export function checkFamiliarUtilities(encounter:CombatEncounterData,sightGeomet
  assert.equal(command({...ranger,feats:[]},animal).revision,0);
  assert.equal(command({...ranger,actionsRemaining:1},animal).revision,0);
  assert.equal(command(ranger,{...animal,companionKind:'familiar'}).revision,0);
- assert.equal(command(ranger,{...animal,purchasedMount:true}).revision,0);
+ assert.equal(command(ranger,{...animal,purchasedMount:{source:'fixture',level:1,war:false}}).revision,0);
  const maskOwner={...owner,level:4,feats:[...owner.feats??[],{...classifyImportedFeat('Magaambyan Attendant Dedication','Archetype',2),slot:'Free Archetype 2'},{...classifyImportedFeat('Mask Familiar','Archetype',4),slot:'Free Archetype 4'}]};
  const maskPair=[maskOwner,near];
  assert.equal(toggleFamiliarSpace(maskPair,maskOwner.id,near.id,board,g.tileMap),maskPair,'free table toggle must not bypass the mask action cost');
