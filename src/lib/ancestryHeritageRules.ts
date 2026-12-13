@@ -12,6 +12,7 @@ import type { NumericModifier } from './rules/resolution/modifiers';
 import { ancestryIdentity, matchesAncestryFeat } from './ancestryFeatSlots';
 import {ownsAncestryFeat} from './ancestryFeatEffects';
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
+import {preparedAncestryResistances} from './ancestryPreparedChoices';
 import {fireSavvyRecovery,practicedBrawn,practicedBrawnShove,blastResistance,ancestryClimbSwimUpgrade} from './ancestryCombatPassives';
 import { heritageSourceFacts } from './characterSourceFacts';
 import type { CharacterSheet, Combatant, SkillKey, ProficiencyRank, SpellcasterProfile, DegreeOfSuccess } from '../types/pf2e';
@@ -251,13 +252,13 @@ export function heritageSeekModifiers(actor:HeritageActor&Partial<Pick<Combatant
 }
 
 /** Source-owned ancestry and heritage resistances, shared by roster and encounter. */
-export function characterAncestryResistances(pc:Pick<CharacterSheet,'ancestry'|'heritage'|'level'|'feats'|'versatileChoices'>):NonNullable<Combatant['resistances']>{
+export function characterAncestryResistances(pc:Pick<CharacterSheet,'ancestry'|'heritage'|'level'|'feats'|'versatileChoices'|'daily'>):NonNullable<Combatant['resistances']>{
  const dragon=draconicResistance(pc.heritage,pc.feats,pc.versatileChoices,pc.level);
  const owner={...pc,side:'pc'};
  const choice=ownedArchetypeGrant(owner,'dragonDisciple')?.feat.extra?.match(/^Dragon: ([A-Za-z]+)$/)?.[1];
  const type=choice&&Object.hasOwn(DRAGON_RESISTANCES,choice)?DRAGON_RESISTANCES[choice]:undefined;
  const value=Math.floor(pc.level/2)+(ownedArchetypeGrant(owner,'scales')?3:0);
- return [...ancestryHeritageResistances(pc),...blastResistance(pc),...(dragon?[dragon]:[]),...(type?[{type,value}]:[])];
+ return [...ancestryHeritageResistances(pc),...blastResistance(pc),...preparedAncestryResistances(pc),...(dragon?[dragon]:[]),...(type?[{type,value}]:[])];
 }
 
 export {heritageNaturalStrikeBindings} from './ancestryNaturalWeapons';
