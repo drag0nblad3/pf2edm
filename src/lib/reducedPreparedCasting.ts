@@ -1,5 +1,6 @@
+import {dragonArcanaAccess} from './rules/spellcasting/dragonArcana';
 import type {CharacterBuilderDraft} from './characterBuilderDraft';
-import type {SpellcasterProfile,SpellEntry,ProficiencyRank} from '../types/pf2e';
+import type {SpellcasterProfile,SpellEntry,ProficiencyRank,ImportedFeat} from '../types/pf2e';
 import {listCompendiumSpells,lookupCompendiumSpell,normalizeRulesName} from './pf2eRulesCompendium';
 import {resolveSpellEntry} from './pf2eCompendium';
 import {ensurePreparedSlots} from './rules/spellcasting/preparation';
@@ -26,9 +27,9 @@ export function dirgePresetChoiceCount(level:number,rank:number){
  return level<unlock?0:level===unlock?2:4;
 }
 const norm=normalizeRulesName;
-const eligible=(rank:number)=>listCompendiumSpells(s=>!!s.sourceId&&s.r===rank&&!s.fo&&s.tr.includes('occult')&&!s.t.includes('ritual')&&(!s.ra||s.ra==='common')&&norm(s.n)!=='harm');
-function dirgeChoices(names:readonly string[],rank:number,level:number){
- const byName=new Map(eligible(rank).map(s=>[norm(s.n),s]));
+const eligible=(rank:number,level=1,feats:readonly ImportedFeat[]=[])=>listCompendiumSpells(s=>!!s.sourceId&&s.r===rank&&!s.fo&&(s.tr.includes('occult')||dragonArcanaAccess({level,feats},{castingType:'prepared',tradition:'occult',slotsMax:reducedPreparedCapacity(level)},s))&&!s.t.includes('ritual')&&(!s.ra||s.ra==='common')&&norm(s.n)!=='harm');
+function dirgeChoices(names:readonly string[],rank:number,level:number,feats:readonly ImportedFeat[]=[]){
+ const byName=new Map(eligible(rank,level,feats).map(s=>[norm(s.n),s]));
  const unique=new Map<string,SpellEntry>();
  for(const name of names){
   const hit=byName.get(norm(name));if(!hit||unique.has(hit.sourceId!))continue;
@@ -44,11 +45,11 @@ export function recommendedDirge(level:number){
  });
  return result;
 }
-export function validDirgeDraft(draft:CharacterBuilderDraft){
+export function validDirgeDraft(draft:CharacterBuilderDraft,feats:readonly ImportedFeat[]=[]){
  if(draft.className!=='Necromancer')return true;
  return fields.every((field,rank)=>{
   const picks=draft[field]??[];
-  return picks.length===dirgePresetChoiceCount(draft.level,rank)&&dirgeChoices(picks,rank,draft.level).length===picks.length;
+  return picks.length===dirgePresetChoiceCount(draft.level,rank)&&dirgeChoices(picks,rank,draft.level,feats).length===picks.length;
  });
 }
 /** Harm is explicitly granted as occult by Necromancer Spellcasting.
@@ -59,10 +60,10 @@ export function necromancerHarm(level:number){
  const harm=resolveSpellEntry('Harm',1,'divine',level);
  return hit?.sourceId&&harm.publishedSpellSourceId===hit.sourceId?{...harm,tradition:'occult' as const}:undefined;
 }
-export function buildNecromancerDirge(draft:CharacterBuilderDraft,level:number,int:number,rank:ProficiencyRank,cantripCapacity:number):SpellcasterProfile{
+export function buildNecromancerDirge(draft:CharacterBuilderDraft,level:number,int:number,rank:ProficiencyRank,cantripCapacity:number,feats:readonly ImportedFeat[]=[]):SpellcasterProfile{
  const slotsMax=reducedPreparedCapacity(level);
  const harm=necromancerHarm(level);
- const spells=fields.flatMap((field,r)=>dirgeChoices(draft[field]??[],r,level));
+ const spells=fields.flatMap((field,r)=>dirgeChoices(draft[field]??[],r,level,feats));
  if(harm)spells.push(harm);
  return ensurePreparedSlots({
   castingSource:'class',name:'Necromancer (Occult)',tradition:'occult',castingType:'prepared',preparationAccess:'known',
