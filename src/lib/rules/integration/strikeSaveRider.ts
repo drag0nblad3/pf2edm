@@ -4,6 +4,7 @@ import type {StrikeGeometry} from './atomicStrike';
 import {publishedStrikeSaveRiderRow,type StrikeSaveRiderRow} from './strikeSaveRiderSources';
 import {monsterSaveOwnershipIssue} from '../imports/monsterSaveModifiers';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
+import {kinHunterSaveModifiers} from './ancestryRecallRewards';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {applyIncapacitation,dieRollerFromRandom} from '../resolution/checks';
 import {resolveExplicitSaveOutcome} from './spellSaveOutcomes';
@@ -34,7 +35,7 @@ export function planStrikeSaveRider(a:Combatant,w:WeaponAttack,g:StrikeGeometry)
  return {sourceItemId:row.item,weaponId:w.id,dc:row.dc+shift};
 }
 function saveFor(t:Combatant,a:Combatant,row:StrikeSaveRiderRow,dc:number,natural:number){
- const result=resolveRolledEffectSave(t,row.save,natural,dc,row.traits,[],a.traits);
+ const result=resolveRolledEffectSave(t,row.save,natural,dc,row.traits,kinHunterSaveModifiers(t,a),a.traits);
  const degree=row.traits.includes('incapacitation')?applyIncapacitation({source:{kind:'non-spell',generatingLevel:a.level},targetLevel:t.level,checkRole:'target-resisting',traits:row.traits},result.degree).degree:result.degree;
  return {total:result.rollTotal,degree};
 }
