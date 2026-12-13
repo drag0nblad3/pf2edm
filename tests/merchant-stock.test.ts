@@ -76,3 +76,18 @@ import type { CampaignState } from '../src/types/pf2e';
  assert.equal(sellCampaignVaultItem(duplicate,'vault'),duplicate);
  assert.equal(claimCampaignVaultItem(duplicate,'vault',pc.id).ok,false);
 }
+
+// The campaign kit is a staple and a real priced acquisition, not free virtual tools.
+import {ADVENTURERS_KIT_ID,isKitComponentRecord} from '../src/data/campaigns/adventurersKit';
+import {ownedAdventurersKit} from '../src/lib/rules/exploration/adventurersKit';
+{
+ assert.ok(!merchantCatalog().some(o=>o.kind==='equipment'&&isKitComponentRecord(o.equipment)));
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter'));
+ assert.ok(ownedAdventurersKit(base));
+ const pc={...base,equipment:[],inventory:[],sheetDetails:{...base.sheetDetails,currency:copperToWallet(1000)}};
+ const campaign={id:'kit-market',roster:[pc],activePartyIds:[pc.id],sessions:[],completedSessions:[],treasuryGp:10,vaultItems:[],downtimeLog:[]} as unknown as CampaignState;
+ assert.ok(merchantStock(campaign.id,1,1).some(i=>i.id===ADVENTURERS_KIT_ID));
+ const purchased=buyCampaignMerchantItem(campaign,ADVENTURERS_KIT_ID,pc.id,'personal','kit-buy','2026-01-01');assert.ok(purchased.ok);
+ assert.equal(walletCopper(readRecordedWallet(purchased.campaign.roster[0].sheetDetails?.currency)!),800);
+ assert.ok(ownedAdventurersKit(purchased.campaign.roster[0]));
+}
