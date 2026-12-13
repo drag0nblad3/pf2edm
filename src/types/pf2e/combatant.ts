@@ -248,6 +248,7 @@ export interface Combatant {
   actTogetherUsedThisTurn?: boolean;
   tandemBonusAction?: boolean;
   supportBenefitActive?: boolean;
+  screechTargetIds?: string[];
   supportEffectKey?: SupportEffectKey;
   supportBenefitText?: string;
   isSummoned?: boolean;

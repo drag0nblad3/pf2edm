@@ -212,6 +212,11 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
      if(energy)extraPackets.push({amount:formula(energy.formula).total*immediateMultiplier,type:energy.type});
     if(overdrive.fire)extraPackets.push({amount:overdrive.fire*immediateMultiplier,type:'fire'});
     const persistentOnHit: DamageComponent[] = [];
+    if(attacker.mountedOnId && combatants.some(c=>c.id===attacker.mountedOnId &&
+      c.mountedRiderId===attacker.id && c.supportBenefitActive && c.supportEffectKey==='antelope_bleed' &&
+      !c.defeated && creatureDistanceFt(c,target)<=5)){
+      persistentOnHit.push({formula:'1d6',type:'bleed',category:'persistent'});
+    }
     if(enemyRider?.category==='persistent')persistentOnHit.push({formula:enemyRider.formula,type:enemyRider.type,category:'persistent'});
     if(enemyRider?.category==='packet'){baseDiceCount+=countFormulaDice(enemyRider.formula);extraPackets.push({amount:formula(enemyRider.formula).total*immediateMultiplier,type:enemyRider.type});}
     if(rageProfile?.damageType&&rageProfile.damage)extraPackets.push({amount:rageProfile.damage*immediateMultiplier,type:rageProfile.damageType});
