@@ -1294,7 +1294,16 @@
   },
   {
     "id": "sense.precise-imprecise",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/impreciseWaterSense.ts",
+      "symbol": "preciseWaterSenseReaches"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/combat/visibility.ts: precise nonvisual water targeting",
+      "src/lib/rules/integration/packAnimalSeek.ts: precise water detection through Seek"
+    ],
+    "testCandidate": "tests/monster-rules.pack-animals-and-orc.cases.ts"
   },
   {
     "id": "spell.cast",
