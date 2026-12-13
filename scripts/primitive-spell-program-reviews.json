@@ -5907,8 +5907,12 @@
         "criticalSuccess": []
       },
       "manualFollowups": [
-        "On success apply the -2 status penalty to checks determining reaction effects; on failure or critical failure prohibit reactions for 1 minute; on critical failure treat every space as difficult terrain. At each +2 heightened ranks, manually resolve one additional target without spending another focus point."
-      ]
+        "On success apply the -2 status penalty to checks determining reaction effects; on failure or critical failure prohibit reactions for 1 minute; on critical failure treat every space as difficult terrain."
+      ],
+      "targetIncrement": {
+        "interval": 2,
+        "increment": 1
+      }
     },
     {
       "sourceId": "spells:jsWthW1Qy6tg3SwD",
