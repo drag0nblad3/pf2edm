@@ -1,6 +1,6 @@
 import {bloodInfusionCondition} from '../effects/damageImmunitySuppression';
 import {isElapsedRecoveryLocked,isRevivalImmunity} from '../effects/elapsedRecoveryLock';
-import {illuminationGrant} from './illumination';
+import {illuminationGrant,advanceIlluminationRadius} from './illumination';
 import {isPersistentTimedConsumable} from './timedConsumableEffects';
 import type {ConditionInstance} from '../../../types/pf2e';
 import {advanceDuration} from '../effects/durations';
@@ -22,7 +22,7 @@ export function lifeTapElapsedCondition(c:ConditionInstance):boolean{
 export function advanceElapsedConditions(conditions:ConditionInstance[],nowSeconds:number|undefined):ConditionInstance[]{
  if(nowSeconds===undefined)return conditions;
  if(!Number.isSafeInteger(nowSeconds)||nowSeconds<0)throw Error('Invalid elapsed condition clock');
- return conditions.flatMap(c=>recoverDailyPenalty(c,nowSeconds)??[]).filter(c=>{
+ return conditions.flatMap(c=>recoverDailyPenalty(advanceIlluminationRadius(c,nowSeconds),nowSeconds)??[]).filter(c=>{
   if(c.expiresAtSeconds===undefined)return true;
   if(!Number.isSafeInteger(c.expiresAtSeconds)||c.expiresAtSeconds<0||c.durationRounds!==undefined||c.expiresAt!==undefined||c.expiresOnId!==undefined)return true;
   return advanceDuration({kind:'elapsed',expiresAtSeconds:c.expiresAtSeconds},{kind:'time',nowSeconds})!==null;

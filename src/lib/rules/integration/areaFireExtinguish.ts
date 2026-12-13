@@ -8,6 +8,8 @@ import {activeIllumination,illuminationGrant,TORCH_SOURCE} from './illumination'
 import {settleCombatConditionList} from './combatConditionGrants';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {lookupCreature} from '../../bestiary';
+import {consumableLightProfile} from './consumableLightDefinitions';
+import {lookupEquipment} from '../../equipmentCompendium';
 import type {StrikeGeometry} from './atomicStrike';
 
 export const DRENCH='creature:living-waterfall-drench';
@@ -26,16 +28,25 @@ function ownsDrench(a:Combatant){
  return source.length===1&&owned.length===1&&owned[0].type==='manual'&&owned[0].actions===1&&owned[0].description==='Published rule (manual unless separately automated): '+text&&owned[0].traits?.length===2&&traits.every(t=>owned[0].traits?.includes(t));
 }
 type Flame={bearerId:string;applicationId:string};
-/** Only an actual source-owned, unexpired torch is an ordinary flame.
- * Illumination, a fire damage packet, or a map light label is not fire
- * provenance. No inference about magical fires is made here. */
+/** The source must describe combustion, not merely illumination. Candle is
+ * lit with fire; the pinned Sparkler explicitly burns and ignites objects.
+ * Glow Rod, magical Light and One-Hour Flower do not establish fire. */
+function ordinaryFlame(c:Combatant['conditions'][number],ownerId:string):boolean{
+ const v=illuminationGrant(c);
+ if(!v||v.ownerId!==ownerId||v.magical||c.sourceId!==v.sourceId||!c.applicationId)return false;
+ if(v.sourceId===TORCH_SOURCE)return true;
+ const p=consumableLightProfile(v.sourceId);
+ if(!p||p.magical)return false;
+ return p.ignition==='fire'||v.sourceId==='equipment:hd8D1Dm6aVhMYpEL'&&p.name==='Sparkler'&&!!lookupEquipment(v.sourceId)?.d.includes('burning for 1 minute');
+}
+/** Project exact source-owned, unexpired ordinary flames only.
+ * A fire damage packet or map light label is not fire provenance. */
 export function ordinaryFlamesInEmanation(state:readonly Combatant[],origin:Combatant,radiusFt:number,g:StrikeGeometry):Flame[]{
  if(g.nowSeconds===undefined)return [];
  return state.flatMap(a=>{
   if(a.mergedFamiliar||a.defeated||a.currentHp<=0||a.conditions.some(c=>c.name==='Unconscious')||creatureDistanceFt(origin,a)>radiusFt||a.id!==origin.id&&checkCreatureLine(origin,a,g.tileMap).blocked)return [];
   return activeIllumination(a.conditions,g.nowSeconds).flatMap(c=>{
-   const v=illuminationGrant(c);
-   return c.sourceId===TORCH_SOURCE&&v?.sourceId===TORCH_SOURCE&&v.ownerId===a.id&&c.applicationId&&!v.magical?[{bearerId:a.id,applicationId:c.applicationId}]:[];
+   return ordinaryFlame(c,a.id)?[{bearerId:a.id,applicationId:c.applicationId!}]:[];
   });
  }).sort((a,b)=>a.bearerId.localeCompare(b.bearerId)||a.applicationId.localeCompare(b.applicationId));
 }
@@ -68,6 +79,6 @@ export function applyAreaFireExtinguish(state:readonly Combatant[],change:StateC
  if(!flames||change.type!==AREA_FIRE_EXTINGUISH||!same(change.source,drenchDefinition.source)||Object.keys(d).length!==2||typeof d.instanceId!=='string'||change.id!==JSON.stringify([d.instanceId,drenchDefinition.effects[0].id])||!same(flames,d.flames))throw Error('Stale ordinary flame removal receipt');
  return state.map(a=>{
   const selected=flames.filter(f=>f.bearerId===a.id);
-  return selected.length?settleCombatConditionList(a,a.conditions.filter(c=>!selected.some(f=>c.applicationId===f.applicationId&&illuminationGrant(c)?.sourceId===TORCH_SOURCE))):a;
+  return selected.length?settleCombatConditionList(a,a.conditions.filter(c=>!selected.some(f=>c.applicationId===f.applicationId&&ordinaryFlame(c,a.id)))):a;
  });
 }
