@@ -57,7 +57,7 @@ function purchaseMerchantItem(c:CampaignState,offerId:string,pcId:string,funding
  const entry:DowntimeActivityRecord={id:purchaseId,timestamp,afterSessionNumber:c.completedSessions.length,characterId:pc.id,characterName:pc.name,activityType:'lodge_purchase',summary,goldDeltaGp:funding==='treasury'?-cost/100:0,personalGoldDeltaGp:funding==='personal'?-item.priceGp:undefined};
  return {ok:true,summary,campaign:{...c,roster:c.roster.map(p=>p.id===pcId?updated:p),treasuryGp:funding==='treasury'?(treasuryCopper!-cost)/100:c.treasuryGp,vaultItems:vault,merchantPurchaseIds:[...(c.merchantPurchaseIds??[]),purchaseId],downtimeLog:[entry,...(c.downtimeLog??[])].slice(0,40)}};
 }
-export {prepareBargainPurchase,settleBargainPurchase,bargainPurchaseContext} from './campaigns/bargainHunter';
+export {prepareBargainPurchase,bargainPurchaseContext} from './campaigns/bargainHunter';
 /** Internal settlement receives the actual Earn Income outcome, not a price from the UI. */
 export function settleBargainMerchantPurchase(c:CampaignState,plan:import('./campaigns/bargainHunter').BargainPurchasePlan):CampaignState{
  const settled=resolveBargainPurchase(c,plan);
