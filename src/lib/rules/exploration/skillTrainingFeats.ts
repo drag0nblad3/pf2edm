@@ -1,3 +1,4 @@
+import {ownsBamboozlingPerformance} from '../integration/bardFeatures';
 import {deceptiveTacticsPermanentRank} from '../combat/classFeatPassives';
 import {effectiveCombatSkillRank} from '../integration/temporaryMutagenSkills';
 import {thicketUntrainedDeception} from '../integration/liveCompiledEffects';
@@ -140,9 +141,9 @@ export function loreAssuranceResult(owner:{level:number;lores?:readonly {name:st
 /** Player Core trained-only encounter skill actions used on the tactical
  * board: Feint (Deception) and Disarm (Athletics). Untrained Improvisation
  * does not let you use trained actions. */
-export function tacticalSkillTrainingAllows(actor:SkillActionOwner&{compiledEffects?:CompiledEffectState;skillRanks?:Partial<Record<string,number>>}&Partial<Pick<Combatant,'conditions'|'skills'|'playerAttributes'|'sourceCharacterId'|'className'|'lores'|'masterCombatantId'>>,kind:string):boolean{
+export function tacticalSkillTrainingAllows(actor:SkillActionOwner&{compiledEffects?:CompiledEffectState;skillRanks?:Partial<Record<string,number>>}&Partial<Pick<Combatant,'conditions'|'skills'|'playerAttributes'|'sourceCharacterId'|'className'|'lores'|'masterCombatantId'|'playerSubclass'|'playerSpecials'>>,kind:string):boolean{
  const skill=kind==='feint'?'deception':kind==='disarm'?'athletics':undefined;
- return !skill||canAttemptSkillAction(actor,effectiveCombatSkillRank(actor,skill),2)||kind==='feint'&&(effectiveCombatSkillRank(actor,'deception')===0&&thicketUntrainedDeception(actor)||(deceptiveTacticsPermanentRank({...actor,side:actor.side==='pc'?'pc':undefined})??0)>=2);
+ return !skill||canAttemptSkillAction(actor,effectiveCombatSkillRank(actor,skill),2)||kind==='feint'&&(ownsBamboozlingPerformance({...actor,skillRanks:undefined})&&(effectiveCombatSkillRank(actor,'performance')??0)>=2||effectiveCombatSkillRank(actor,'deception')===0&&thicketUntrainedDeception(actor)||(deceptiveTacticsPermanentRank({...actor,side:actor.side==='pc'?'pc':undefined})??0)>=2);
 }
 
 export {fixedAdditionalLoreGrants};
