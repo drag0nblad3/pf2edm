@@ -23,9 +23,9 @@ assert.equal(stale.snapshot.revision,result.snapshot.revision);
  // Checked removal reuses the same paid Interact and source ownership.
  // These are synthetic grants; native spell authoring is a separate binding.
  for(const successful of [true,false]){
-  const spear:ConditionInstance={name:'Clumsy',value:2,sourceId:'caster',applicationId:'spear-one',interactRecovery:'self-athletics',spellDC:successful?1:99,durationRounds:10};
+  const spear:ConditionInstance={name:'Clumsy',value:2,sourceId:'caster',applicationId:'spear-one',interactRecovery:'self-athletics',spellDC:15,durationRounds:10};
   const other:ConditionInstance={name:'Clumsy',value:1,sourceId:'other',applicationId:'clumsy-other',durationRounds:10};
-  const subject={...hero,conditions:[spear,other],actionsRemaining:3,attacksThisTurn:1};
+  const subject={...hero,skills:{athletics:5},conditions:[spear,other],actionsRemaining:3,attacksThisTurn:1};
   const geometryForSubject={...geometry,strike:{...geometry.strike,turnOwnerId:subject.id}};
   const snapshot=initialCombatantSnapshot([subject]);
   assert.deepEqual(conditionInteractChoices(subject),[spear]);
@@ -35,6 +35,10 @@ assert.equal(stale.snapshot.revision,result.snapshot.revision);
   assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
   assert.equal(result.snapshot.state[0].actionsRemaining,2);
   assert.equal(result.snapshot.state[0].attacksThisTurn,1);
+  const check=result.snapshot.receipts.at(-1)?.events.find(e=>e.type==='check.degree'&&e.id.endsWith(':athletics'));
+  assert.equal(check?.data.total,successful?25:6);
+  assert.equal(check?.data.dc,15);
+  assert.equal(check?.data.degree,successful?'criticalSuccess':'criticalFailure');
   assert.deepEqual(result.snapshot.state[0].conditions,successful?[other]:[spear,other]);
  }
 
@@ -44,7 +48,7 @@ import {conditionValue,conditionModifiers} from '../src/lib/rules/effects/condit
 {
  const base:ConditionInstance={name:'Clumsy',value:2,sourceId:'other',applicationId:'base'};
  const spear:ConditionInstance={name:'Clumsy',value:1,conditionValueMode:'additive',interactRecovery:'self-athletics',spellDC:1,sourceId:'caster',applicationId:'additive',durationRounds:10};
- const subject={...hero,conditions:[base,spear],actionsRemaining:3};
+ const subject={...hero,skills:{athletics:5},conditions:[base,spear],actionsRemaining:3};
  const projected=projectCombatConditions(subject);
  assert.equal(getConditionValue(subject,'Clumsy'),3);
  assert.equal(conditionValue(projected,'clumsy'),3);
