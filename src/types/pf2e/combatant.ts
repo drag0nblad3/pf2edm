@@ -211,6 +211,9 @@ export interface Combatant {
   lifelink?:boolean;
   leapDistanceFt?:number;
   mergedFamiliar?:boolean;
+  familiarFireLight?:boolean;
+  familiarEarthResistance?:number;
+  familiarMetalResistance?:number;
   familiarLight?:'lit'|'suppressed';
   extraVial?:boolean;
   recallFamiliar?:boolean;

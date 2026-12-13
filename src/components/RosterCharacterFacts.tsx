@@ -176,6 +176,9 @@ export function CompanionSheetFields({companion: comp, owner}: {companion: Compa
     {familiar && Object.entries(familiar.senseRanges).map(([sense,ft]) =>
       ft !== undefined && <Fact key={sense} label={sense} value={`${ft} ft`}/>
     )}
+    {familiar?.familiarFireLight && <Fact label="Fire light" value="20 ft bright, 40 ft dim"/>}
+    {familiar?.familiarEarthResistance && <Fact label="Physical resistance except adamantine" value={familiar.familiarEarthResistance}/>}
+    {familiar?.familiarMetalResistance && <Fact label="Physical resistance to metal weapons" value={familiar.familiarMetalResistance}/>}
     {familiar?.resistances?.map(r => <Fact key={r.type} label={`Resistance to ${r.type}`} value={r.value}/>)}
     {familiar && Object.entries(familiar.alternateSpeeds).map(([mode,ft]) =>
       ft !== undefined && <Fact key={mode} label={mode === 'climb' ? 'Climb' : mode === 'fly' ? 'Fly' : 'Swim'} value={`${ft} ft`}/>

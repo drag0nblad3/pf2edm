@@ -82,6 +82,14 @@ export function familiarOwnerStatistics(fam:CompanionProfile,owner:Pick<Characte
  const undead=form==='Undead';
  const traits=element?['elemental',element.trait]:[construct?'construct':undead?'undead':
    form&&['Dragon','Plant','Fungus'].includes(form)?form.toLowerCase():'animal'];
+ // The Rage of Elements abilities add a trait independently of Elemental's
+ // type replacement. They do not grant that ability's immunity package.
+ const elementalGift=(trait:string)=>prepared.has(normalizeRulesName('Elemental Familiar ('+trait+')'));
+ for(const trait of ['earth','fire','metal']){
+   if(elementalGift(trait)&&!traits.includes(trait))traits.push(trait);
+ }
+ const resistances=pair?.types.map(type=>({type,value}))??[];
+ if(prepared.has('radiant')&&half>0)resistances.push({type:'void',value:half},{type:'evil',value:half});
  if(amphibious)traits.push('amphibious');
  const immunities=element?['bleed','paralyzed','poison','sleep',element.trait]:
    construct?['death-effects','disease','doomed','drained','fatigued','healing','nonlethal-attacks','paralyzed','poison','sickened','spirit','unconscious','vitality','void']:
@@ -112,7 +120,10 @@ export function familiarOwnerStatistics(fam:CompanionProfile,owner:Pick<Characte
      lifesense: prepared.has('soul sight') ? 30 : undefined,
      echolocation: prepared.has('echolocation') ? 20 : undefined,
    },
-   resistances: pair?.types.map(type => ({type,value})),
+   resistances:resistances.length?resistances:undefined,
+   familiarFireLight:elementalGift('fire'),
+   familiarEarthResistance:elementalGift('earth')&&half>0?half:undefined,
+   familiarMetalResistance:elementalGift('metal')&&half>0?half:undefined,
    traits, immunities, voidHealing:undead,
    alternateSpeeds: {
      fly: prepared.has('flier') ? (fast===speedChoices[1]?40:25) : undefined,

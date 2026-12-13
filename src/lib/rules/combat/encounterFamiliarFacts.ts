@@ -5,6 +5,9 @@ export function encounterFamiliarFacts(familiarStats:ReturnType<typeof familiarO
             familiarAid:aidAbilities.filter(a=>familiarStats.aidChoices.includes(a.name)&&(a.skills.length||familiarStats.familiarSkilled.length)).map(a=>a.id),
             familiarSkilled:familiarStats.familiarSkilled,medicRank:familiarStats.medic&&highestRank>=3?highestRank-2:undefined,
             threatDisplay:familiarStats.threatDisplay, accompanist:familiarStats.accompanist,freeHands:familiarStats.freeHands, labAssistant:familiarStats.labAssistant, recallFamiliar:familiarStats.recallFamiliar,
+            familiarFireLight:familiarStats.familiarFireLight,
+            familiarEarthResistance:familiarStats.familiarEarthResistance,
+            familiarMetalResistance:familiarStats.familiarMetalResistance,
             leapDistanceFt:familiarStats.leapDistanceFt, familiarLight:familiarStats.familiarLight,
             extraVial:familiarStats.extraVial, spellDelivery:familiarStats.spellDelivery, lifelink:familiarStats.lifelink, familiarFocus:familiarStats.familiarFocus, restorativeFamiliarDice:familiarStats.restorativeFamiliarDice, independentFamiliar:familiarStats.independentFamiliar, senseRanges:familiarStats.senseRanges, damageAvoidance:familiarStats.damageAvoidance, resistances:familiarStats.resistances, traits:familiarStats.traits, immunities:familiarStats.immunities, voidHealing:familiarStats.voidHealing, alternateSpeeds:familiarStats.alternateSpeeds}:{};
 }
