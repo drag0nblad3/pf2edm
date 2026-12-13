@@ -16,7 +16,7 @@ export function GustingSpellControls({context}:{context:TacticalBoardViewContext
   return (opt.ranks.length?opt.ranks.filter(r=>r.free>0).map(r=>r.rank):[opt.defaultRank??opt.spell.rank]).flatMap(rank=>
    availableCastCosts(opt.spell,a.level).filter((cost):cost is 1|2=>cost===1||cost===2).flatMap(cost=>{
     const selection={actorId:a.id,optionKey:opt.key,rank,actionCost:cost},plan=planCastExecution(a,selection);
-    return plan.ok&&plan.spell.targetType==='singleEnemy'&&!!plan.spell.saveType&&gustingEligible(a,plan.spell)?[{id:JSON.stringify([opt.key,rank,cost]),selection,spell:plan.spell}]:[];
+    return plan.ok&&['singleEnemy','multiEnemy'].includes(plan.spell.targetType)&&!!plan.spell.saveType&&gustingEligible(a,plan.spell)?[{id:JSON.stringify([opt.key,rank,cost]),selection,spell:plan.spell}]:[];
    }));
  });
  const choice=choices.find(c=>c.id===selected);
