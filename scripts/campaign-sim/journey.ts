@@ -1,4 +1,4 @@
-import type {CampaignState,CharacterSheet,ExplorationHotspot,SessionModule,SessionNode,SessionCompletionExtras} from '../../src/types/pf2e';
+import type {CampaignState,CharacterSheet,ExplorationHotspot,SessionModule,SessionNode,SessionCompletionExtras,StoryChoiceRecord} from '../../src/types/pf2e';
 import {resolveExplorationCheck,resolveExplorationAttempt,requiresExplorationCheck,explorationLock} from '../../src/lib/campaignExploration';
 import {reserveExplorationResult} from '../../src/lib/campaigns/explorationAttempts';
 import {resolveSceneRoute,sceneExitIssue,combatCompletionFlag} from '../../src/lib/campaigns/sceneRoutes';
@@ -15,6 +15,7 @@ import {simulateChallenge,type ChallengeRun} from './challenges';
 import {hotspotMinutes,sceneTravel} from '../../src/lib/campaigns/explorationTime';
 import {simulateEncounter,type EncounterRun} from './encounter';
 import {settleEmergencyRecovery,wakeStableHeroes,downtimeRecovery} from './recovery';
+import {playConversation,playDowntime,type NarrativePlay} from './narrative';
 import {SeededRandom} from '../../src/lib/rules/core/transactionSupport';
 import {dieRollerFromRandom} from '../../src/lib/rules/resolution/checks';
 import {applyCombatCarrySettlement} from '../../src/lib/combatCarriedItems';
@@ -81,6 +82,7 @@ export function simulateRoute(state:CampaignState,session:SessionModule,native?:
  }
  const restedScenes=new Set<string>();
  const lootFound:SimDrop[]=[];let lootCoinGp=0;
+ const storyChoices:StoryChoiceRecord[]=[];
  const scenes:string[]=[],fixtures:RouteRun['fixtures']=[],flags=[...state.worldFlags],leads:string[]=[],ledger:XpLedgerEntry[]=[];
  let actualChecks=0,id=session.startNodeId;
  const blocked=(reason:string):RouteRun=>({status:'blocked',scenes,actualChecks,fixtures,reason,state,combatRuns,challengeRuns});
@@ -93,7 +95,7 @@ export function simulateRoute(state:CampaignState,session:SessionModule,native?:
    if(!node)return blocked('Unknown scene '+id);
    scenes.push(id);
    if(node.type==='debrief'){
-    let record=buildCompletedSessionRecord({campaign:active,session,party,visitedLeadIds:leads,noticedSeeds,totalEarnedXp:ledger.reduce((n,x)=>n+x.xp,0),lootFound,purchasedConsumablesByPc:{},consumablesUsedByPc,sessionFlags:flags,trialActiveMs:0,trialTimingPartial:false,xpLedger:ledger,visitedNodes:scenes,adjudicationNotes:[],storyChoices:[],reflection:{id:'simulation-fixture',question:'What happened?',reason:'diagnostic'}},node);
+    let record=buildCompletedSessionRecord({campaign:active,session,party,visitedLeadIds:leads,noticedSeeds,totalEarnedXp:ledger.reduce((n,x)=>n+x.xp,0),lootFound,purchasedConsumablesByPc:{},consumablesUsedByPc,sessionFlags:flags,trialActiveMs:0,trialTimingPartial:false,xpLedger:ledger,visitedNodes:scenes,adjudicationNotes:[],storyChoices,reflection:{id:'simulation-fixture',question:'What happened?',reason:'diagnostic'}},node);
     if(native){
      const gameTime=completeSessionGameTime(clock);
      if(!gameTime)return blocked('Invalid simulated elapsed time');
@@ -137,8 +139,10 @@ export function simulateRoute(state:CampaignState,session:SessionModule,native?:
    const exitState=()=>({flags,visitedLeadIds:leads,discoveredMarkerIds:[],hotspotResults:ref.current,xpLedger:ledger});
    let target:string|undefined,authorizedLeadId:string|undefined;
    if(node.type==='hub'){
-    if(hubSegmentsSpent(node,leads)<(node.minTimeSegmentsRequired??0)){
-     const lead=node.leads.find(l=>!leads.includes(l.id)&&hubLeadAvailable(node,l,leads,flags));
+    // Native journeys visit every lead the hub's time budget allows, not
+    // just the minimum, so optional scenes are played too.
+    const lead=node.leads.find(l=>!leads.includes(l.id)&&hubLeadAvailable(node,l,leads,flags));
+    if(hubSegmentsSpent(node,leads)<(node.minTimeSegmentsRequired??0)||native&&lead){
      if(!lead)return blocked(id+': no legal remaining lead');
      target=lead.targetNodeId;authorizedLeadId=lead.id;
     }else target=node.climaxNodeId;
@@ -232,7 +236,8 @@ export function simulateRoute(state:CampaignState,session:SessionModule,native?:
       }else{
       if(payload.completedObjectiveFlags?.length)flags.push(...payload.completedObjectiveFlags);
       const loot=combatLoot(session.id,id,node.encounter,payload,party);lootFound.push(...loot.drops);lootCoinGp+=loot.coinGp;
-      if(node.encounter.objectives?.length)fixtures.push({nodeId:id,kind:'secondary-objectives-not-exercised'});
+      const done=result.completedObjectiveIds??[],missed=(node.encounter.objectives??[]).filter(o=>!done.includes(o.id));
+      if(missed.length)fixtures.push({nodeId:id,kind:'secondary-objectives-incomplete',detail:missed.map(o=>o.id).join(' ')});
       }
       }
      }else fixtures.push({nodeId:id,kind:'combat-victory'});
@@ -261,6 +266,13 @@ export function simulateRoute(state:CampaignState,session:SessionModule,native?:
      const receipt=reserveChallengeCompletion(node,id,flags,clean);
      if(!receipt)return blocked(id+': challenge completion gate');
      flags.push(...receipt);ledger.push(challengeReward(state,node,clean));
+    }else if(native&&(node.type==='conversation'||node.type==='downtime')){
+     const known=[...(state.choiceLog??[]),...storyChoices];
+     const play:NarrativePlay=node.type==='conversation'?playConversation(session,node,party,flags,known,dieRollerFromRandom(new SeededRandom((native.seed+31*scenes.length)>>>0))):playDowntime(session,node,party,flags,known);
+     for(const f of play.flags)if(!flags.includes(f))flags.push(f);
+     noticedSeeds.push(...play.seeds.filter(x=>!noticedSeeds.includes(x)));storyChoices.push(...play.choices);actualChecks+=play.checks;
+     clock=advanceMinutes(clock,play.minutes,'Simulated '+node.type);
+     if(!play.options)fixtures.push({nodeId:id,kind:node.type+'-no-open-option'});
     }else fixtures.push({nodeId:id,kind:node.type+'-not-executed'});
    }
    const issue=sceneExitIssue(session,id,target,exitState(),authorizedLeadId);
