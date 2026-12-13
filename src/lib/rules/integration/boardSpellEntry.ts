@@ -1,3 +1,4 @@
+import {isShieldingStrike,planShieldingStrike} from './magusShieldingStrike';
 import {isForceFang} from './magusForceFang';
 import {isShootingStar,shootingStarWeapon} from './magusShootingStar';
 import {validateStrike} from './strikeCheck';
@@ -40,7 +41,7 @@ interface BoardSpellEntryContext {
   spellstrikeTarget: SpellstrikeTarget | null;
   activeActionsRemaining: number;
   executeStrike: (attacker: Combatant, target: Combatant, weapon: WeaponAttack, options: {
-    actionCost: number; mapIncrement: number; firearmSpellstrike?:boolean; rangedSpellstrike?:boolean; boomingBlast?:boolean; shootingStar?:boolean; extraSpellDamage?: { formula: string; type: string; persistent?: DamageComponent }; labelOverride: string;
+    actionCost: number; mapIncrement: number; firearmSpellstrike?:boolean; rangedSpellstrike?:boolean; boomingBlast?:boolean; shootingStar?:boolean; shieldingStrike?:CastSelection; extraSpellDamage?: { formula: string; type: string; persistent?: DamageComponent }; labelOverride: string;
   }) => boolean;
   setCombatants: CombatantUpdater;
   setSpellstrikeTarget: (target: SpellstrikeTarget | null) => void;
@@ -80,6 +81,13 @@ export function initiateBoardSpellCast({ activeCombatant, selectedTarget, tryNat
     if(activeCombatant.daily?.graveFocusRestricted&&!selection&&spell.isFocus&&!spell.isCantrip)return;
     // Thrall cantrips use dedicated native owned-token controls.
     if(spell.publishedSpellSourceId==='spells:1JaRoJvlf8EPvnnD'||spell.publishedSpellSourceId==='spells:NWDTNTpfPEc821pu'||spell.publishedSpellSourceId==='spells:4kQMFyRKj5Gv13zl'||spell.publishedSpellSourceId==='spells:cg1l2AxBenLU6JFE'||spell.publishedSpellSourceId==='spells:4JXxqBXigKECcpTm'||spell.publishedSpellSourceId==='spells:fgmxDC2PH2TEYGKG'||spell.publishedSpellSourceId==='spells:tFWa3ouvMC5Zz3P0')return;
+    if(isShieldingStrike(spell)){
+      if(spellstrikeTarget||!selection||!selectedTarget||actionOverride!==undefined&&actionOverride!==1||!canPay(activeCombatant,1))return;
+      const shield=planShieldingStrike(activeCombatant,selectedTarget,selection,combatants,tileMap);
+      if(!shield){pushLog({actorName:activeCombatant.name,side:'pc',action:'Shielding Strike',detail:'Choose an available shield and a legal melee target.'});return;}
+      executeStrike(activeCombatant,selectedTarget,shield.weapon,{actionCost:1,mapIncrement:1,shieldingStrike:selection,labelOverride:'Shielding Strike'});
+      return;
+    }
     if(isForceFang(spell)){
       if(spellstrikeTarget||!selection||!selectedTarget||actionOverride!==undefined&&actionOverride!==1)return;
       if(!tryNativeForceFang?.(selection,selectedTarget.id))pushLog({actorName:activeCombatant.name,side:'pc',action:'Force Fang',detail:'Requires an eligible target and native cast authority.'});
