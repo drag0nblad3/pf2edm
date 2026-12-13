@@ -1,5 +1,6 @@
 import {EXTRACT_ELEMENT,ownsExtractElement,canExtractElement} from '../lib/rules/integration/kineticistExtractElement';
 import {DualThrowerControls} from './DualThrowerControls';
+import {FanDancerFeintControls} from './FanDancerFeintControls';
 import {ScoutsChargeControls} from './ScoutsChargeControls';
 import {RevivalControls} from './RevivalControls';
 import {MedicVisitControls} from './MedicVisitControls';
@@ -29,6 +30,7 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                             <RevivalControls key={'revival:'+activeCombatant.id} context={context}/>
                             <ExemplarSparkActions context={context}/>
                             <ScoutsChargeControls key={activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
+                            <FanDancerFeintControls key={'fan-feint:'+activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
                             <DualThrowerControls context={context}/>
                             {ownsExtractElement(activeCombatant)&&<button type="button" className="w-full rounded border border-white/20 px-2 py-2 text-left text-xs disabled:opacity-40" disabled={!selectedTarget||activeActionsRemaining<1||!canExtractElement(activeCombatant,selectedTarget)} onClick={()=>{if(selectedTarget&&!context.tryNativeAbility({kind:'extract',targetId:selectedTarget.id}))pushLog({actorName:activeCombatant.name,side:'pc',action:'Extract Element',detail:'Unsupported target, range or reaction context; no actions spent.'});}}>Extract Element · 1 action</button>}
                             {activeFeats.some(ft=>ft.publishedFeatSourceId===TAUNT)&&<div className="rounded border border-white/15 p-2 space-y-1">
