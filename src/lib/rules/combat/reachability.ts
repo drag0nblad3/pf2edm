@@ -44,7 +44,7 @@ export function reviewedFlySpeed(actor:Combatant):number|undefined{
 export function reviewedHorizontalFlightCells(actor:Combatant,encounter:CombatEncounterData,tileMap:Map<string,GridTile>,state:readonly Combatant[],exactPath?:readonly string[]):Map<string,ReachableCell>{
   const speed=reviewedFlySpeed(actor);
   if(speed===undefined||actor.zFt!==getTileElevationFt(actor.x,actor.y,tileMap)||
-    actor.mountedOnId||actor.mountedRiderId||['Flying','Blinded','Confused','Fleeing','Controlled'].some(n=>actor.conditions.some(c=>c.name===n)))return new Map();
+    actor.mountedOnId||actor.mountedRiderId&&!actor.isMount||['Flying','Blinded','Confused','Fleeing','Controlled'].some(n=>actor.conditions.some(c=>c.name===n)))return new Map();
   const burst=ancestryFlight(actor);
   const cells=computeReachableCells(actor,encounter,tileMap,[...state],'fly',speed,!!burst,exactPath);
   if(burst)for(const key of cells.keys()){
@@ -118,7 +118,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
     alternate===undefined&&!isFlying?nativeClassLandSpeedBonus(actor):0,
     alternate===undefined&&!isFlying?blessedSwiftnessSpeed(actor,allCombatants):0,
     alternate===undefined?Math.max(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0);
-  const stacked=stackModifiers([...compiled,...clingingSpeedModifiers(actor,allCombatants),...impalementSpeedModifiers(actor.conditions),...staggeringFireSpeedModifiers(actor),...timedConsumableAllSpeedModifiers(actor.conditions),...(alternate===undefined&&!isFlying?timedConsumableSpeedModifiers(actor.conditions):[]),{source:'legacy:status-speed',type:'status',value:legacyStatusBonus},{source:'feats:elbj75qsUerbM725',type:'status',value:actor.nativeArchetypeSpeedBaseline?scoutSpeedStatus(actor):0},...(actor.side==='enemy'&&mode==='stride'&&hasCondition(actor,'Scamper')?[{source:'creature:scamper',type:'untyped' as const,value:5}]:[])]);
+  const stacked=stackModifiers([{source:'mount:gallop',type:'circumstance',value:actor.galloping&&mode==='stride'?10:0},...compiled,...clingingSpeedModifiers(actor,allCombatants),...impalementSpeedModifiers(actor.conditions),...staggeringFireSpeedModifiers(actor),...timedConsumableAllSpeedModifiers(actor.conditions),...(alternate===undefined&&!isFlying?timedConsumableSpeedModifiers(actor.conditions):[]),{source:'legacy:status-speed',type:'status',value:legacyStatusBonus},{source:'feats:elbj75qsUerbM725',type:'status',value:actor.nativeArchetypeSpeedBaseline?scoutSpeedStatus(actor):0},...(actor.side==='enemy'&&mode==='stride'&&hasCondition(actor,'Scamper')?[{source:'creature:scamper',type:'untyped' as const,value:5}]:[])]);
   const speedBonuses=stacked.trace.filter(t=>t.applied&&t.modifier.value>0).reduce((n,t)=>n+t.modifier.value,0);
   const speedPenalties=stacked.trace.filter(t=>t.applied&&t.modifier.value<0).map(t=>-t.modifier.value);
   const speed=adjustedSpeed(baseSpeed,speedBonuses
@@ -151,10 +151,10 @@ export function computeReachableCells(
   stepDistanceFt=5
 ): Map<string, ReachableCell> {
   // Use the same inherited movement permission as the transactional planner.
-  if(combatActionRestrictions(actor,{id:mode,traits:['move']}).length)return new Map();
+  if(actor.mountedOnId||combatActionRestrictions(actor,{id:mode,traits:['move']}).length)return new Map();
 
   if(hasReviewedWispImmunity(actor)&&mode!=='fly')return new Map();
-  if(mode==='swim'&&(!waterFootprint(actor,tileMap)||actor.mountedOnId||actor.mountedRiderId||hasCondition(actor,'Flying')))return new Map();
+  if(mode==='swim'&&(!waterFootprint(actor,tileMap)||actor.mountedOnId||actor.mountedRiderId&&!actor.isMount||hasCondition(actor,'Flying')))return new Map();
   if(mode==='crawl'&&!hasCondition(actor,'Prone'))return new Map();
   const profile=movementTraversalProfile(actor,mode,allCombatants,encounter,tileMap);
   const optimisticTumble=mode==='tumble'&&!!ownedArchetypeGrant(actor,'acrobat');

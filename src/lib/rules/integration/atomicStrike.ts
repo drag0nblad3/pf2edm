@@ -159,7 +159,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(phaseFamiliarCandidate(state,t.id)&&!damageWindows)return ['Phase Familiar reaction window not migrated'];
  if(t.side==='pc'&&canOfferReaction(t)&&((hasCondition(t,'Magic Shield')&&(!damageWindows||magicShieldHardnessFor(t)===undefined))||(!geometry.defensiveWindows&&(hasActionGrant(t,'reaction:nimble-dodge')||hasActionGrant(t,'reaction:shield-block')||ownsAncestryFeat(t,'kobold','Cringe')))))return ['Defensive reaction window not migrated'];
  if(t.side==='pc'&&state.some(c=>c.side==='pc'&&championHitTargetEligible(c,t.id)&&canOfferReaction(c)))return ['Champion reaction window not migrated'];
- if(state.some(c=>c.masterCombatantId===a.id&&c.supportBenefitActive))return ['Companion support effects not migrated'];
+ if(state.some(c=>c.masterCombatantId===a.id&&c.supportBenefitActive&&c.supportEffectKey!=='horse_charge_bonus'))return ['Companion support effects not migrated'];
  return [];
 }
 const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;

@@ -17,7 +17,7 @@ import type {StrikeGeometry} from './atomicStrike';
 
 export const attackJson=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 export interface PlannedAttackDamage {
- targetId:string;amount:number;type:string;isCrit:boolean;splash?:boolean;magical?:boolean;persistent?:{formula:string;type:string};
+ targetId:string;amount:number;type:string;isCrit:boolean;splash?:boolean;magical?:boolean;damageSource?:import('../imports/monsterDamageDefenses').DamageSourceContext;persistent?:{formula:string;type:string};
 }
 export interface PlannedAttackOutcome {
  state:Combatant[];label:string;
@@ -57,13 +57,13 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:StrikeGeometry,b:Na
    const victim=working.find(a=>a.id===d.targetId);
    if(!victim)throw Error('Missing attack recipient');
    if(!b.damageWindows&&damageReactionCandidate(working,victim.id,!!d.magical,d.amount))throw Error('Damage reaction became eligible');
-   const mitigated=victim.lifelink&&b.damageWindows?resolveCombatDamageMitigation(working,victim,{targetId:victim.id,rawDamage:d.amount,damageType:d.type,isCrit:d.isCrit,extra:{attackerId:actor.id,criticalAttack:d.isCrit,magical:d.magical}}).total:undefined;
+   const mitigated=victim.lifelink&&b.damageWindows?resolveCombatDamageMitigation(working,victim,{targetId:victim.id,rawDamage:d.amount,damageType:d.type,isCrit:d.isCrit,extra:{attackerId:actor.id,criticalAttack:d.isCrit,magical:d.magical,damageSource:d.damageSource}}).total:undefined;
    const protectedDamage=windows.protect(working,victim.id,!!d.magical,[{amount:d.amount,type:d.type}],plan.label,roll,mitigated);
    assertRegenerationMutation(working,protectedDamage.state,undefined,g.regeneration);
    working=protectedDamage.state;
    const amount=protectedDamage.packets.reduce((n,p)=>n+p.amount,0);
    const boneArmor=planDamageTriggeredRetaliation(working,d.targetId,[{type:d.type,amount}],g.tileMap);
-   const result=applyCombatDamage(working,{targetId:d.targetId,rawDamage:amount,damageType:d.type,isCrit:d.isCrit,extra:{lifelinkOwnerId:protectedDamage.lifelinkOwnerId,phaseFamiliarResistance:protectedDamage.phaseFamiliarResistance,attackerId:actor.id,criticalAttack:d.isCrit,magical:d.magical,...(d.persistent?{persistent:[d.persistent],persistentOrigin:{sourceId:actor.id,applicationId:r.id}}:{}),boneArmor}},g.turnOwnerId,roll,directRegenerationDamageAuthority(g.regeneration,d.targetId,!!boneArmor));
+   const result=applyCombatDamage(working,{targetId:d.targetId,rawDamage:amount,damageType:d.type,isCrit:d.isCrit,extra:{lifelinkOwnerId:protectedDamage.lifelinkOwnerId,phaseFamiliarResistance:protectedDamage.phaseFamiliarResistance,attackerId:actor.id,criticalAttack:d.isCrit,magical:d.magical,damageSource:d.damageSource,...(d.persistent?{persistent:[d.persistent],persistentOrigin:{sourceId:actor.id,applicationId:r.id}}:{}),boneArmor}},g.turnOwnerId,roll,directRegenerationDamageAuthority(g.regeneration,d.targetId,!!boneArmor));
    working=result.state;
    event('damage.after',{amount:result.damage,hpLost:result.hpDamage,damageType:d.type,splash:!!d.splash,itemName:plan.label},protectedDamage.lifelinkOwnerId??d.targetId);
    for(const hit of result.boneArmor?.hits??[])event('damage.after',{amount:hit.amount,hpLost:hit.hpLost,damageType:'piercing'},hit.targetId,d.targetId,'creature:bone-armor');

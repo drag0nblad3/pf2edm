@@ -357,6 +357,8 @@ export interface EnemyAbility {
 }
 
 export interface EnemyStatblock {
+  /** Encounter placement ID of an explicitly assigned enemy mount. */
+  mountEnemyId?:string;
   /** Optional stable identity of the same individual across encounters; not a creature type or compendium id. */
   campaignCreatureId?: string;
   size?: 'Tiny'|'Small'|'Medium'|'Large'|'Huge'|'Gargantuan';

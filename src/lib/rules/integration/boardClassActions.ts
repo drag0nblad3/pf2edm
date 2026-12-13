@@ -87,7 +87,7 @@ export interface BoardClassContext {
   encounter: CombatEncounterData;
   lightSources: MapLightSource[];
   darknessZones: DarknessZone[];
-  applyDamageToCombatant: (id: string, damage: number, type: string, crit?: boolean, source?: string, extra?: {magical?:boolean;attackerId?:string;criticalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];physicalAttack?:boolean;strike?:boolean}) => number;
+  applyDamageToCombatant: (id: string, damage: number, type: string, crit?: boolean, source?: string, extra?: {magical?:boolean;attackerId?:string;criticalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];physicalAttack?:boolean;strike?:boolean;damageSource?:import('../imports/monsterDamageDefenses').DamageSourceContext}) => number;
   pushLog: PushLog;
   setRageChoice: (choice: RageChoice | null) => void;
   pendingHeroReroll: PendingHeroReroll | null;

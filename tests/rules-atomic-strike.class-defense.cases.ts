@@ -285,3 +285,5 @@ import './archetype-paired-actions.cases';
 }
 
 import './rules-atomic-strike.protectors-sacrifice.cases';
+
+import './rules-atomic-strike.entreat-spirit.cases';

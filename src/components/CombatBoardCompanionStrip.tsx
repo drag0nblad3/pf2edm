@@ -1,3 +1,6 @@
+import {mountedOrders} from '../lib/rules/integration/minionCommand';
+import {rideable} from '../lib/rules/combat/mountedPair';
+import {mountRequest,quickMount} from '../lib/rules/integration/mountAction';
 import {toggleFamiliarSpace,maskFamiliarOwned} from '../lib/rules/integration/familiarSpace';
 import {maskTransformRequest} from '../lib/rules/integration/maskFamiliarAction';
 import {maskInspectionProfile} from '../lib/rules/integration/maskFamiliarStudy';
@@ -41,6 +44,21 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                   >
                     {turnOwner.name.split(' ')[0]} ({ownerActionsRemaining}◆)
                   </button>
+                  {linkedCompanions.filter(c=>c.companionKind==='animal_companion'&&(turnOwner.mountedOnId===c.id||rideable(turnOwner,c))).map(m=>{
+                    const down=turnOwner.mountedOnId===m.id;
+                    const request=(id:string)=>mountRequest(id,turnOwner.id,m.id,down);
+                    const preview=previewBasicAction(combatantSnapshot,request('preview:mount:'+m.id),boardStrikeGeometry());
+                    const disabled=!!pendingSpellCast||battleOutcome!=='active'||!!pendingReaction||!!pendingHeroReroll||!!resolverPending||preview.route!=='resolver'||!preview.result.allowed;
+                    return <button key={'mount-'+m.id} type="button" disabled={disabled}
+                      title={down?'Dismount into an open adjacent square':'Move next to a larger mount to ride it'}
+                      className="px-2 py-1 rounded border border-[#62C38E]/50 text-xs whitespace-nowrap disabled:opacity-40"
+                      onClick={()=>{
+                        if(disabled||pilotBusyRef.current)return;
+                        if(dispatchBoardTransaction(request('board:mount:'+(++pilotSequence.current)),boardStrikeGeometry())){
+                          setControlledUnitId(null);setSelectedTargetId(null);setMoveMode('none');
+                        }
+                      }}>{down?'Dismount':quickMount(turnOwner,m)?'Quick Mount':'Mount'} {m.name} (1◆)</button>;
+                  })}
                   {linkedCompanions.filter(c=>c.companionKind==='familiar').map(comp=>{
                     if(maskFamiliarOwned(turnOwner)){
                       const geometry=boardStrikeGeometry();
@@ -108,7 +126,7 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                     </button>
                   )}
                   {linkedCompanions
-                    .filter((c) => c.companionKind !== 'eidolon' && !c.commandedThisTurn && !c.matureFreeActionUsed)
+                    .filter((c) => c.companionKind !== 'eidolon' && (!c.commandedThisTurn||c.purchasedMount&&c.actionsRemaining===0) && !c.matureFreeActionUsed)
                     .map((comp) => (
                       <button
                         key={`cmd-${comp.id}`}
@@ -117,9 +135,10 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                         onClick={() => handleCommandOrSustainMinion(comp)}
                         className="px-2 py-1 rounded bg-[#62C38E]/20 text-[#62C38E] text-[10px] font-semibold border border-[#62C38E]/40 whitespace-nowrap shrink-0 disabled:opacity-40 cursor-pointer"
                       >
-                        {comp.isSummoned ? 'Sustain' : 'Command'} {comp.name.split(' ')[0]}
+                        {comp.commandOutcome&&comp.commandOutcome+' · '}{comp.isSummoned ? 'Sustain' : 'Command'} {comp.name.split(' ')[0]}
                       </button>
                     ))}
+                  {linkedCompanions.flatMap(c=>mountedOrders(turnOwner,c).map(([id,label])=><button key={id+c.id} type="button" disabled={ownerActionsRemaining<2} className="px-2 text-xs text-amber-300 disabled:opacity-40" onClick={()=>{if(dispatchBoardTransaction({id:id+(++pilotSequence.current),actorId:turnOwner.id,targetIds:[c.id],actionId:id},boardStrikeGeometry()))setControlledUnitId(c.id)}}>{label} {c.name} (2◆)</button>))}
                   {ownedArchetypeGrant(turnOwner,'spiritCompanion')&&linkedCompanions.filter(comp=>comp.companionKind==='animal_companion'&&!comp.defeated).map(comp=>{
                     const geometry=boardStrikeGeometry();
                     const active=spiritCompanionBlessed(combatants,comp);
