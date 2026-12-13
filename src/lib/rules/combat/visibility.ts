@@ -1,3 +1,4 @@
+import {nocturnalScentRange} from './levelSixClassFeats';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {detectionFor} from './stealthDetection';
 import {timedConsumableTargetingDC,timedConsumableTargetingConcealment} from '../integration/timedConsumableEffects';
@@ -126,9 +127,10 @@ export function impreciseArchetypeSense(observer:Combatant,target:Combatant,tile
  if(ownedArchetypeGrant(observer,'tactileFeedback')&&
     (target.hasPublishedSpells||target.spellcasters?.some(c=>c.spells.length)||target.focusSpells?.length||
      target.abilities?.some(a=>a.type==='spell'&&a.spell))&&!checkCreatureLine(observer,target,tiles,60).blocked)return 'spellsense';
- if(ownedArchetypeGrant(observer,'draconicScent')&&
+ const scent=nocturnalScentRange(observer,ownedArchetypeGrant(observer,'draconicScent')?30:undefined);
+ if(scent!==undefined&&
     !target.traits?.some(t=>['construct','undead','spirit','incorporeal','elemental'].includes(t.toLowerCase()))&&
-    !checkCreatureLine(observer,target,tiles,30).blocked)return 'scent';
+    !checkCreatureLine(observer,target,tiles,scent).blocked)return 'scent';
 }
 export function spellsenseDetects(observer:Combatant,target:Combatant,tiles:Map<string,GridTile>){
  return detectionFor(target.conditions,observer.id)!=='undetected'&&wispUnseenFor(target,observer)!=='undetected'&&

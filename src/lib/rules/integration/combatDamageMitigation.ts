@@ -1,3 +1,4 @@
+import {levelSixResistances} from '../combat/levelSixClassFeats';
 import {timedPersistentDamageResistance} from './timedConsumableEffects';
 import {energyDefenses} from './energyMutagenRules';
 import {hasSuccessfulOverdrive} from './inventorOverdriveState';
@@ -35,7 +36,7 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const reacted={...target,
     ...(curse.suppressed.length?{immunities:(target.immunities??[]).filter(i=>!curse.suppressed.includes(i.toLowerCase()))}:{}),
     weaknesses:[...(target.weaknesses??[]),...curseWeak,...energy.weaknesses],
-    resistances:[...kept(target.resistances),...kept(energy.resistances),...kept(persistentResistances),...kept(innovationArmorResistances(target,hasSuccessfulOverdrive(target))),
+    resistances:[...kept(target.resistances),...kept(levelSixResistances(target)),...kept(energy.resistances),...kept(persistentResistances),...kept(innovationArmorResistances(target,hasSuccessfulOverdrive(target))),
     ...(skin?[skin]:[]),
     ...(dragonResistance?[dragonResistance]:[]),
     ...(Number.isSafeInteger(reactionResistance)&&reactionResistance!>0?[{type:'all',value:reactionResistance!}]:[]),
