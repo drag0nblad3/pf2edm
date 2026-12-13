@@ -1618,7 +1618,7 @@
     "status": "partial",
     "path": "src/lib/ancestrySocialPassives.ts",
     "marker": "feats:ZOOP2RzRJnpVqnCr",
-    "note": "Typed impression bonus for explicit aquatic or amphibious animal target; special communication permission not implemented.",
+    "note": "Source-owned communication and typed +1 impression on explicitly aquatic/amphibious animals using existing authored animal opportunity. Campaign authoring and CI pending.",
     "test": "tests/campaign-ancestry-skill-access.cases.ts",
     "testMarker": "Aquatic Conversationalist"
   },
@@ -1687,5 +1687,60 @@
     "note": "Existing 15-foot Swim Speed now requires Paddler Shoony heritage and exact level-five feat ownership. CI pending.",
     "test": "tests/ancestry-resistance-choices.cases.ts",
     "testMarker": "Practiced Paddler"
+  },
+  {
+    "kind": "feat",
+    "name": "Undead Empathy",
+    "source": "Pathfinder Book of the Dead",
+    "status": "partial",
+    "path": "src/lib/ancestrySocialPassives.ts",
+    "marker": "feats:2abNd2shBjF2kz2S",
+    "note": "Explicit willing mindless undead context, simple request gate, higher-level controller requires critical success on actual outcome. Campaign authoring and CI pending.",
+    "test": "tests/campaign-ancestry-skill-access.cases.ts",
+    "testMarker": "Undead Empathy"
+  },
+  {
+    "kind": "feat",
+    "name": "Animal Elocutionist",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/ancestrySocialPassives.ts",
+    "marker": "feats:evwCimenReYvcruj",
+    "note": "Source-owned animal communication in authored animal opportunities plus existing impression modifier. Campaign authoring and CI pending.",
+    "test": "tests/campaign-ancestry-skill-access.cases.ts",
+    "testMarker": "Animal Elocutionist"
+  },
+  {
+    "kind": "feat",
+    "name": "Voice of the Night",
+    "source": "Pathfinder Player Core 2",
+    "status": "partial",
+    "path": "src/lib/ancestrySocialPassives.ts",
+    "marker": "feats:5VkVWZq7ZqH6RaAW",
+    "note": "Authored animal conversation permission for explicitly identified bats, rats and wolves, plus existing impression bonus. CI pending.",
+    "test": "tests/campaign-ancestry-skill-access.cases.ts",
+    "testMarker": "Voice of the Night"
+  },
+  {
+    "kind": "feat",
+    "name": "Speak with Bats",
+    "source": "Pathfinder Feybound",
+    "status": "partial",
+    "path": "src/lib/ancestrySocialPassives.ts",
+    "marker": "feats:AFXY5eM4IQuo5Ygj",
+    "note": "Authored bat conversation, +2 typed impression/request gated by Nyktera heritage. CI pending.",
+    "test": "tests/campaign-ancestry-skill-access.cases.ts",
+    "testMarker": "Speak with Bats"
+  },
+  {
+    "kind": "feat",
+    "name": "Animal Speaker",
+    "source": "Pathfinder Feybound",
+    "status": "partial",
+    "path": "src/lib/ancestrySocialPassives.ts",
+    "marker": "feats:z0Bwy7lxU3DIugpo",
+    "note": "Owned level-five feat permits authored animal conversation; typed impression bonus stacks normally with existing specializations. Acquisition prerequisite and campaign adoption unverified.",
+    "test": "tests/campaign-ancestry-skill-access.cases.ts",
+    "testMarker": "Animal Speaker"
   }
 ]
