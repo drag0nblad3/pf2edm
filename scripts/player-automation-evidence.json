@@ -1563,7 +1563,7 @@
     "status": "partial",
     "path": "src/lib/ancestryMovement.ts",
     "marker": "feats:tBfrd9zThNw9lkTI",
-    "note": "Native Step allowance and difficult-ground cost. Exact-head CI pending.",
+    "note": "Native Step allowance and difficult-ground cost gated by New Moon Sarangay heritage and exact level-five acquisition. Exact-head CI pending.",
     "test": "tests/rules-ground-movement-consequences.cases.ts",
     "testMarker": "Smoke Through Bamboo"
   },
@@ -1651,8 +1651,41 @@
     "status": "partial",
     "path": "src/lib/ancestrySocialPassives.ts",
     "marker": "feats:9USZSLGG4zmdZquw",
-    "note": "Actual DC reduction on authored Diplomacy impression/request including Assurance; rolled Gather Information critical failure upgrade. Lower-level target outcome and fixed Gather Information degree not implemented.",
+    "note": "Actual DC reduction on authored Diplomacy impression/request including Assurance; rolled Gather Information critical failure upgrade and rolled success upgrade against explicit lower-level target. Fixed-result degree handling and campaign context adoption remain pending.",
     "test": "tests/campaign-ancestry-skill-access.cases.ts",
     "testMarker": "Empathy Incarnate"
+  },
+  {
+    "kind": "feat",
+    "name": "Mighty Dragonet",
+    "source": "Pathfinder Lost Omens Draconic Codex",
+    "status": "partial",
+    "path": "src/lib/ancestryMovement.ts",
+    "marker": "feats:txVv3rZuYyp0miFz",
+    "note": "Permanent Tiny-to-Small upgrade through native sheet creation, ancestry advancement and initial tactical placement. No retraining implementation; exact-head verification pending.",
+    "test": "tests/ancestry-resistance-choices.cases.ts",
+    "testMarker": "Mighty Dragonet"
+  },
+  {
+    "kind": "feat",
+    "name": "Esteemed Visitor",
+    "source": "Pathfinder #153: Life's Long Shadows",
+    "status": "partial",
+    "path": "src/lib/rules/exploration/authoredSkillActions.ts",
+    "marker": "feats:gC5EnlP38t1vTlWt",
+    "note": "Critical failure to failure on rolled Diplomacy Gather Information and Make an Impression in explicitly authored settlement context. Dialogue shares context. Existing hotspot adoption and CI pending.",
+    "test": "tests/campaign-ancestry-skill-access.cases.ts",
+    "testMarker": "Esteemed Visitor"
+  },
+  {
+    "kind": "feat",
+    "name": "Practiced Paddler",
+    "source": "Pathfinder #153: Life's Long Shadows",
+    "status": "partial",
+    "path": "src/lib/rules/combat/waterMovement.ts",
+    "marker": "feats:I3EMC4pqkEWrodpq",
+    "note": "Existing 15-foot Swim Speed now requires Paddler Shoony heritage and exact level-five feat ownership. CI pending.",
+    "test": "tests/ancestry-resistance-choices.cases.ts",
+    "testMarker": "Practiced Paddler"
   }
 ]
