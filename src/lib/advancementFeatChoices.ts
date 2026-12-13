@@ -1,3 +1,4 @@
+import {applyStrongTailAcquisition} from './ancestryMovement';
 import {reconcileClassFeatSkillGrants} from './classFeatSkillGrants';
 import {projectClassSkillFloors} from './classSkillFloors';
 import {applyOwnedDedicationSkillFloors} from './ownedDedicationSkillFloors';
@@ -244,7 +245,7 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
       if(!character.feats.some(f=>f.publishedFeatSourceId===childGrant.id))
         acquiredCharacter={...acquiredCharacter,feats:[...acquiredCharacter.feats,{...child,slot:'Granted by '+feat.n}]};
     }
-    acquiredCharacter=applyHigherAncestryBonusAcquisition(acquiredCharacter,record);
+    acquiredCharacter=applyStrongTailAcquisition(applyHigherAncestryBonusAcquisition(acquiredCharacter,record),record);
     acquiredCharacter=reconcileClassFeatSkillGrants(projectClassSkillFloors(acquiredCharacter,character.level));
     const initial=parameter?applyAdvancementParameter(acquiredCharacter,feat,record):applyOwnedDedicationSkillFloors(acquiredCharacter);
     const weaponProjected=initial&&applyArchetypeWeaponAcquisition(character,initial,feat);
