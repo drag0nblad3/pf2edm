@@ -100,9 +100,9 @@ function classifyFeatDisplay(
     return {id,name,category,level,extra,actions:2,summary:'Ranged Strike against hunted prey; +2 circumstance to hit; ignores concealment and lesser cover.',
       combatActionKey:'hunters_aim',ruleStatus:'automated',rulesText:hit?.d,traits:hit?.t,prerequisites:hit?.pre,sourceBook:hit?.src};
   }
-  if(category==='Class'&&['wolf drag','one-inch punch','tiger slash'].includes(norm)){
+  if(category==='Class'&&['wolf drag','one-inch punch','tiger slash','gorilla pound'].includes(norm)){
     const source=lookupCompendiumFeat(name);
-    return {id,name,category,level,extra,actions:2,summary:norm==='wolf drag'?'Wolf jaw Strike gains fatal d12 and knocks target prone on hit.':norm==='one-inch punch'?'Two or three actions for a single Strike with scaling extra weapon damage dice.':'Tiger claw Strike gains extra weapon dice and adds Strength to critical bleed. Optional push requires manual adjudication.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'monk_strike',ruleStatus:'resolved'};
+    return {id,name,category,level,extra,actions:norm==='gorilla pound'?1:2,summary:norm==='gorilla pound'?'Demoralize, then gorilla slam Strike with circumstance damage equal to triple the target’s Frightened value.':norm==='wolf drag'?'Wolf jaw Strike gains fatal d12 and knocks target prone on hit.':norm==='one-inch punch'?'Two or three actions for a single Strike with scaling extra weapon damage dice.':'Tiger claw Strike gains extra weapon dice and adds Strength to critical bleed. Optional push requires manual adjudication.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'monk_strike',ruleStatus:'resolved'};
   }
   if(category==='Class'&&(norm==='mountain stronghold'||norm==='tributary circulation')){
     const source=lookupCompendiumFeat(name);

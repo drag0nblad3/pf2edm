@@ -211,8 +211,8 @@ export function resumeCombatAction(snapshot:CombatantSnapshot,decision:ReactionD
  return {route,snapshot:store.read()};
 }
 
-export function pairedActivityRequest(id:string,activity:PairedActivityId,actorId:string,targetId:string,weaponIds:readonly string[],stunningBlows=false):ActionRequest{
- return {id,actorId,actionId:pairedActionId(activity),targetIds:[targetId],choices:{weaponIds:[...weaponIds],...(stunningBlows?{stunningBlows:true}:{})}};
+export function pairedActivityRequest(id:string,activity:PairedActivityId,actorId:string,targetId:string,weaponIds:readonly string[],stunningBlows=false,stumblingFeint=false):ActionRequest{
+ return {id,actorId,actionId:pairedActionId(activity),targetIds:[targetId],choices:{weaponIds:[...weaponIds],...(stunningBlows?{stunningBlows:true}:{}),...(stumblingFeint?{stumblingFeint:true}:{})}};
 }
 
 export function equipmentRequest(id:string,actorId:string,actionId:EquipmentActionId,selection:EquipmentSelection):ActionRequest{

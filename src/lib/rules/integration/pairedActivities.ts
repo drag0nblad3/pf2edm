@@ -1,3 +1,4 @@
+import {stumblingFeintAvailable,settleMonkPrelude} from './monkSkillPrelude';
 import {stunningBlowsAvailable,stunningBlowsRider} from './stunningBlows';
 import {brawlingFocusCritical} from '../combat/monkFeatRules';
 import {bindPublishedStrikeSeries,publishedStrikeSeriesIssues,publishedSeriesTargets} from './publishedStrikeSeries';
@@ -73,17 +74,18 @@ export function pairedActivityIssues(state:readonly Combatant[],id:PairedActivit
  return [];
 }
 type ActivityState=ReturnType<typeof createActivity>;
-type Saved={kind:'paired-activity-v1';activity:ActivityState;id:PairedActivityId;actorId:string;targetId:string;targetIds?:string[];stepTargets?:Json;weapons:string[];initialMap:number;hits:PendingStrikeDamage[];stunningBlows?:boolean;regenerationKey?:string;pikeHit?:boolean;child?:{id:string;continuation:Json};combined?:Json};
+type Saved={kind:'paired-activity-v1';activity:ActivityState;id:PairedActivityId;actorId:string;targetId:string;targetIds?:string[];stepTargets?:Json;weapons:string[];initialMap:number;hits:PendingStrikeDamage[];stunningBlows?:boolean;stumblingFeint?:boolean;feintOffGuard?:boolean;regenerationKey?:string;pikeHit?:boolean;child?:{id:string;continuation:Json};combined?:Json};
 export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandler<Combatant[]>{
  const windows=createStrikeWindows(geometry);
  const regenerationKey=staticRegenerationAuthorityKey(geometry.regeneration);
  const selections=(invocation:EffectInvocation)=>{
    const id=invocation.effect.data.activity as PairedActivityId,f=invocation.action.context.facts;
-   return {id,actorId:invocation.action.context.actorId,targetId:invocation.action.context.targetIds[0],targetIds:[...invocation.action.context.targetIds],...(f['activity.stepTargets']===undefined?{}:{stepTargets:f['activity.stepTargets']}),weapons:Array.isArray(f['activity.weapons'])?f['activity.weapons'].map(String):[],stunningBlows:f['activity.stunningBlows']===true};
+   return {id,actorId:invocation.action.context.actorId,targetId:invocation.action.context.targetIds[0],targetIds:[...invocation.action.context.targetIds],...(f['activity.stepTargets']===undefined?{}:{stepTargets:f['activity.stepTargets']}),weapons:Array.isArray(f['activity.weapons'])?f['activity.weapons'].map(String):[],stunningBlows:f['activity.stunningBlows']===true,stumblingFeint:f['activity.stumblingFeint']===true};
  };
  const validate=(state:readonly Combatant[],invocation:EffectInvocation):RuleIssue[]=>{
    const s=selections(invocation);
    if(!pairedActivityIds.includes(s.id))return [{code:'unsupported-activity',ruleId:invocation.action.definition.id,message:'Unsupported paired activity'}];
+   if(s.stumblingFeint&&(s.id!=='flurry-of-blows'||!state.some(a=>a.id===s.actorId&&stumblingFeintAvailable(a))))return [{code:'stumbling-feint-unavailable',ruleId:invocation.action.definition.id,message:'Acquired Stumbling Feint, trained Deception and active stance required'}];
    if(s.stunningBlows&&(s.id!=='flurry-of-blows'||!state.some(a=>a.id===s.actorId&&stunningBlowsAvailable(a))))return [{code:'stunning-blows-unavailable',ruleId:invocation.action.definition.id,message:'Acquired Stunning Blows and valid class DC required'}];
    return (s.id==='published-strike-series'?publishedStrikeSeriesIssues(state,s.actorId,s.targetIds,s.weapons,geometry,s.stepTargets):pairedActivityIssues(state,s.id,s.actorId,s.targetId,s.weapons,geometry)).map(message=>({code:'unsupported-activity',ruleId:invocation.action.definition.id,source:invocation.action.definition.source,message}));
  };
@@ -91,7 +93,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
    const parent=invocation.action.context.instance!;
    const issue=nativeRegenerationIssue(state,geometry.encounter.id,geometry.regeneration);
    if(issue||saved.regenerationKey!==regenerationKey)throw Error(issue??'Paired activity regeneration authority changed');
-   if(saved.activity.instanceId!==parent.id||saved.actorId!==parent.actorId||saved.id!==invocation.effect.data.activity||!!saved.stunningBlows!==selections(invocation).stunningBlows)throw Error('Activity continuation identity mismatch');
+   if(saved.activity.instanceId!==parent.id||saved.actorId!==parent.actorId||saved.id!==invocation.effect.data.activity||!!saved.stunningBlows!==selections(invocation).stunningBlows||!!saved.stumblingFeint!==selections(invocation).stumblingFeint)throw Error('Activity continuation identity mismatch');
    const series=saved.id==='published-strike-series'?bindPublishedStrikeSeries(find(state,saved.actorId)!,geometry):undefined;
    const stepTargets=series&&publishedSeriesTargets(series,saved.targetIds??[],saved.weapons,saved.stepTargets);
    if(saved.id==='published-strike-series'&&(!series||!stepTargets||saved.activity.plan.mapTiming!==series.mapTiming||JSON.stringify(saved.targetIds)!==JSON.stringify(invocation.action.context.targetIds)||JSON.stringify(saved.weapons)!==JSON.stringify(selections(invocation).weapons)||JSON.stringify(saved.stepTargets)!==JSON.stringify(selections(invocation).stepTargets)))throw Error('Invalid published Strike series continuation');
@@ -146,6 +148,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      const recharge=planPairedRecharge(actor,parent.actionId,{encounterId:geometry.encounter.id,round:geometry.round},random);
      if(recharge)delta(parent.id+':recharge',PAIRED_RECHARGE,recharge);
      if(pairedActivityFlourish(saved.id))delta(parent.id+':flourish','strike.flourish',{});
+     if(saved.stumblingFeint){const prelude=settleMonkPrelude(working,parent,saved.targetId,'feint',random);append(prelude);saved.feintOffGuard=prelude.offGuard;}
    }
    while(saved.activity.status==='running'){
      const index=saved.activity.index,actor=find(working,saved.actorId),target=find(working,series?stepTargets![index]:saved.targetId);
@@ -163,7 +166,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      const child:ActionInstance={id:started.child.instanceId,rootId:parent.rootId,parentId:parent.id,actionId:STRIKE,actorId:actor.id,mode:'subordinate'};
      const r=windows.begin(working,invocation.action,{instance:child,targetId:target.id,weaponId:weapon.id,activity:{
        combination:saved.id==='overwhelming-combination',
-       map:saved.activity.plan.mapTiming==='deferred'?saved.initialMap:actor.attacksThisTurn,deferMap:true,penalty:series?.penalty??(saved.id==='double-slice'&&index===1?scopedModifierValue(actor,'double-slice-second',weapon):0),collectDamage:!series&&saved.id!=='pike-and-strike'&&saved.id!=='twin-feint',combinedDamageWindow:true,offGuard:saved.id==='twin-feint'&&index===1}},random);
+       map:saved.activity.plan.mapTiming==='deferred'?saved.initialMap:actor.attacksThisTurn,deferMap:true,penalty:series?.penalty??(saved.id==='double-slice'&&index===1?scopedModifierValue(actor,'double-slice-second',weapon):0),collectDamage:!series&&saved.id!=='pike-and-strike'&&saved.id!=='twin-feint',combinedDamageWindow:true,offGuard:saved.id==='twin-feint'&&index===1||saved.stumblingFeint===true&&saved.feintOffGuard===true}},random);
      const pending=settleChild(r,child.id);
      if(pending)return pending;
    }

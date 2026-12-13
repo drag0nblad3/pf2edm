@@ -1,3 +1,4 @@
+import {GORILLA_POUND,settleMonkPrelude} from './monkSkillPrelude';
 import {monkStrikeIds,monkStrikeAvailable,monkStrikeExtraDice,monkStrikeDamageWeapon,WOLF_DRAG} from './monkStrikeActions';
 import {stumblingSwingOffGuard} from './stumblingStance';
 import {draftAssist} from '../combat/mountSupport';
@@ -198,6 +199,8 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  if(mode==='subordinate'&&(instance.parentId===undefined||options.mapOverride===undefined))throw Error('Subordinate Strike requires an authorized activity plan');
  const issues=strikePilotIssues(state,instance.actorId,targetId,weaponId,geometry,mode,0,!!options.reactionPaid,instance.actionId,options.individualDamageWindow===true);
  if(issues.length)throw Error(issues.join('; '));
+ const prelude=instance.actionId===GORILLA_POUND?settleMonkPrelude(state,instance,targetId,'demoralize',random):undefined;
+ if(prelude)for(const change of prelude.changes)state=applyStrikeChange(state,change);
  const readState=geometry.legacyDynamicStrike?projectCombatReadState(state,geometry.tileMap):state;
  const attacker=readState.find(c=>c.id===instance.actorId)!,target=readState.find(c=>c.id===targetId)!,weapon=attacker.weapons.find(w=>w.id===weaponId)!;
  if(options.damageTypeChoice!==undefined&&(mode!=='ordinary'||instance.actionId!==STRIKE||attacker.side!=='pc'||!versatileStrikeDamageType(weapon,options.damageTypeChoice)))throw Error('Invalid Strike damage type choice');
@@ -211,7 +214,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  if(instance.actionId===INTIMIDATING_STRIKE&&(mode!=='ordinary'||!intimidatingStrikeAvailable(attacker,weapon)||geometry.turnOwnerId!==attacker.id))throw Error('Intimidating Strike requires an acquired feat and melee Strike on own turn');
  if(vicious&&(mode!=='ordinary'||!viciousSwingAvailable(attacker,weapon)||geometry.turnOwnerId!==attacker.id))throw Error('Vicious Swing requires an acquired feat, melee Strike and unused Flourish');
  const roll=dieRollerFromRandom(random);
- const changes:StateChange[]=[],events:RuleEvent[]=[];
+ const changes:StateChange[]=[...(prelude?.changes??[])],events:RuleEvent[]=[...(prelude?.events??[])];
  let working=[...state];
  const append=(type:string,entityId:string,data:StateChange['data'])=>{
    const change={id:instance.id+':'+type,type,entityId,source:strikeSource,data};
@@ -219,7 +222,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  };
  if(mode==='reaction'&&!options.reactionPaid)append('strike.reaction',attacker.id,grindylowReactionDebit(attacker,weapon,geometry.encounter.id));
  if((mode!=='reaction'||geometry.turnOwnerId===attacker.id)&&!options.deferMap&&!exacting)append('strike.debit',attacker.id,{cost:0,map:vicious?2:1,kind:'strike'});
- if(vicious||instance.actionId===UNITED_ASSAULT)append('strike.flourish',attacker.id,{});
+ if(vicious||instance.actionId===UNITED_ASSAULT||instance.actionId===GORILLA_POUND)append('strike.flourish',attacker.id,{});
  if(weaponId===GUARD_CROSSBOW_ID)append('strike.guard-bolt',attacker.id,{encounterId:geometry.encounter.id,round:geometry.round});
  if(publishedReloadBinding(attacker,weaponId))append('strike.carried-ammo',attacker.id,{weaponId,encounterId:geometry.encounter.id,round:geometry.round});
  {const ammo=playerAmmunitionReceipt(attacker,weapon,ammunitionTracked(geometry.encounter));if(ammo)append(PLAYER_AMMUNITION_CHANGE,attacker.id,ammo);}
@@ -356,7 +359,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
   }
   if(hit){
    const critical=check.degree==='criticalSuccess';
-   const damage=planStrikeDamage(attacker,target,monkStrikeDamageWeapon(attacker,weapon,instance.actionId),state,geometry.round,critical,plan.offGuard,useInt,{...plan.damageContributions,previousMovementEvidence:plan.previousMovementEvidence,combination:plan.combination,nonlethal:strikeLethality(weapon,plan.nonlethal,attacker).nonlethal,mapOverride:map,weaponHistoryTurnId:historyTurn,tileMap:geometry.tileMap,unitedAssault:instance.actionId===UNITED_ASSAULT,...(instance.actionId===VICIOUS_SWING?{extraDice:attacker.level>=18?3:attacker.level>=10?2:1}:monkStrikeIds.includes(instance.actionId)?{extraDice:monkStrikeExtraDice(attacker,instance.actionId)}:{})},roll);
+   const damage=planStrikeDamage(attacker,target,monkStrikeDamageWeapon(attacker,weapon,instance.actionId),state,geometry.round,critical,plan.offGuard,useInt,{...plan.damageContributions,previousMovementEvidence:plan.previousMovementEvidence,combination:plan.combination,nonlethal:strikeLethality(weapon,plan.nonlethal,attacker).nonlethal,mapOverride:map,weaponHistoryTurnId:historyTurn,tileMap:geometry.tileMap,unitedAssault:instance.actionId===UNITED_ASSAULT,gorillaPound:instance.actionId===GORILLA_POUND,...(instance.actionId===VICIOUS_SWING?{extraDice:attacker.level>=18?3:attacker.level>=10?2:1}:monkStrikeIds.includes(instance.actionId)?{extraDice:monkStrikeExtraDice(attacker,instance.actionId)}:{})},roll);
    if(instance.actionId===WOLF_DRAG&&!explicitConditionImmunity(target,{name:'Prone'})){
      const rider:StateChange={id:instance.id+':wolf-drag-prone',type:'strike.condition',entityId:targetId,source:{id:WOLF_DRAG,kind:'feat',name:'Wolf Drag'},data:{condition:json({name:'Prone'})}};
      working=applyStrikeChange(working,rider);changes.push(rider);

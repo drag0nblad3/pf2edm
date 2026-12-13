@@ -62,7 +62,7 @@ export interface StrikeDamageOptions {
  /** Trusted action-local base weapon dice overrides; never mutate equipment. */
  diceOverrides?:readonly WeaponDiceOverride[];
  furiousFinish?:boolean;
- extraDice?:number; statusDamageBonus?:number; unitedAssault?:boolean; mapOverride?:number; bonusPrecisionDice?:number; weaponHistoryTurnId?:string;
+ extraDice?:number; gorillaPound?:boolean; statusDamageBonus?:number; unitedAssault?:boolean; mapOverride?:number; bonusPrecisionDice?:number; weaponHistoryTurnId?:string;
  extraSpellDamage?:{formula:string;type:string;persistent?:DamageComponent};
  /** Actual action-local lethality; default is the weapon's published trait. */
  nonlethal?:boolean;
@@ -137,6 +137,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       {source:'feat:furious-finish',type:'circumstance',value:options?.furiousFinish?furiousFinishBonus(attacker):0},
       {source:'weapon:forceful',type:'circumstance',value:history.forceful?Math.min(2,history.sameWeaponAttempts)*weapon.damageDice:0},
       ...rushingGoatDamage(attacker,weapon,options?.previousMovementEvidence),
+      {source:'feats:nRjyyDulHnP5OewA',type:'circumstance',value:options?.gorillaPound?3*Math.max(0,...target.conditions.filter(c=>c.name==='Frightened').map(c=>c.value??1)):0},
       {source:'feat:point-blank-stance',type:'circumstance',value:pointBlankDamage(attacker,target,weapon)},
       {source:'feat:united-assault',type:'circumstance',value:options?.unitedAssault?unitedAssaultBonus(attacker,target):0},
       ...inherited.candidates,

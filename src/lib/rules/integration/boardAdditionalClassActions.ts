@@ -1,4 +1,4 @@
-import {WOLF_DRAG,TIGER_SLASH,ONE_INCH_PUNCH,ONE_INCH_PUNCH_THREE,monkStrikeIds,monkStrikeRequest,monkStrikeAvailable} from './monkStrikeActions';
+import {GORILLA_POUND,WOLF_DRAG,TIGER_SLASH,ONE_INCH_PUNCH,ONE_INCH_PUNCH_THREE,monkStrikeIds,monkStrikeRequest,monkStrikeAvailable} from './monkStrikeActions';
 import {weaponReady} from '../../playerEquipmentRules';
 import {MOUNTAIN_STRONGHOLD} from '../combat/monkFeatRules';
 import {TRIBUTARY_CIRCULATION,TRIBUTARY_RECOVERY,monkDefenseRequest,tributaryRecoveryAvailable} from './monkDefenseActions';
@@ -16,7 +16,7 @@ export function handleAdditionalClassAction(feat:ImportedFeat,activeCombatant:Co
     if(feat.combatActionKey==='monk_strike'||monkStrikeIds.includes(feat.publishedFeatSourceId??'')){
       if(!selectedTarget)return true;
       const name=feat.name.trim().toLowerCase();
-      let id=name==='wolf drag'?WOLF_DRAG:name==='tiger slash'?TIGER_SLASH:ONE_INCH_PUNCH;
+      let id=name==='gorilla pound'?GORILLA_POUND:name==='wolf drag'?WOLF_DRAG:name==='tiger slash'?TIGER_SLASH:ONE_INCH_PUNCH;
       if(id===ONE_INCH_PUNCH&&activeCombatant.actionsRemaining>=3&&window.confirm('Use three actions for twice the extra damage dice? Cancel to use two.'))id=ONE_INCH_PUNCH_THREE;
       const eligible=activeCombatant.weapons.filter(w=>weaponReady(activeCombatant,w)&&monkStrikeAvailable(activeCombatant,w,id));
       if(!eligible.length)return true;
