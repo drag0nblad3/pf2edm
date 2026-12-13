@@ -243,3 +243,42 @@ import {strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
  const outcome=dispatchCombatAction(initialCombatantSnapshot(active),request,0,g,new SeededRandom(42));
  assert.ok(outcome.route.route==='resolver'&&outcome.route.result.status==='completed',JSON.stringify(outcome.route));
 }
+
+import {FORCE_FANG,isForceFang,forceFangDice,forceFangReach,routeForceFang} from '../src/lib/rules/integration/magusForceFang';
+import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamageRequest';
+{
+ const focus=resolveSpellEntry('Force Fang',1,'arcane',1,true);
+ assert.ok(isForceFang(focus));
+ const caster:Combatant={...hero,className:'Magus',playerSubclass:'Inexorable Iron',level:1,focusSpells:[focus],focusPointsCurrent:1,spellstrikeSpent:true,weapons:[sword],heldWeaponHands:{[sword.id]:1},shieldHeld:false,freeHands:1,actionsRemaining:3,attacksThisTurn:2,x:0,y:0};
+ const target={...enemy,x:1,y:0,currentHp:100,maxHp:100,conditions:[],immunities:[],weaknesses:[],resistances:[],reactionAvailable:false};
+ const g={...geometry.strike,turnOwnerId:caster.id};
+ const option=buildCastOptions(caster).find(o=>isForceFang(o.spell));
+ assert.ok(option);
+ const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank};
+ assert.deepEqual([1,2,3,4,5,10].map(forceFangDice),[1,1,2,2,3,5]);
+ assert.ok(forceFangReach(caster,target,g));
+ assert.equal(forceFangReach(caster,{...target,x:7},g),false);
+ const init=initialCombatantSnapshot([caster,target]);
+ const outcome=routeForceFang(init,'force-fang',caster.id,target.id,selection,g,{next:()=>0.5});
+ if(outcome.kind!=='native')throw Error(outcome.reason);
+ assert.equal(outcome.result.status,'completed');
+ const after=outcome.result.snapshot.state.find(c=>c.id===caster.id)!;
+ assert.equal(after.focusPointsCurrent,0);
+ assert.equal(after.spellstrikeSpent,false);
+ assert.equal(after.actionsRemaining,2);
+ assert.equal(after.attacksThisTurn,2);
+ assert.equal(outcome.result.snapshot.state.find(c=>c.id===target.id)?.currentHp,96);
+ const replay=routeNativeDamageRequest(init,{id:'force-fang',actorId:caster.id,targetIds:[target.id],actionId:FORCE_FANG,choices:{optionKey:selection.optionKey,rank:selection.rank}},g,{next:()=>0.5});
+ assert.equal(replay?.route.kind,'native');
+ for(const invalid of [{...caster,focusPointsCurrent:0},{...caster,focusSpells:[]},{...caster,className:'Fighter'}]){
+  const result=routeForceFang(initialCombatantSnapshot([invalid,target]),'invalid-fang',invalid.id,target.id,selection,g,{next:()=>0.5});
+  assert.equal(result.kind,'unsupported');
+ }
+ const rangedSource=searchEquipment({type:'weapon',query:'shortbow'}).find(e=>e.n.toLowerCase()==='shortbow');
+ assert.ok(rangedSource);
+ const bow={...sword,id:'fang-bow',equipmentSourceId:rangedSource.id,group:'bow' as const,isRanged:true,rangeIncrementFt:60,traits:[],reload:0,handsRequired:1 as const,attackHands:2 as const};
+ const ranged={...caster,playerSubclass:'Starlit Span',weapons:[bow],heldWeaponHands:{[bow.id]:1}};
+ assert.ok(forceFangReach(ranged,{...target,x:12},g));
+ assert.equal(forceFangReach(ranged,{...target,x:13},g),false);
+ assert.equal(forceFangReach({...ranged,playerSubclass:'Inexorable Iron'},{...target,x:12},g),false);
+}
