@@ -58,6 +58,8 @@ import {
   rollFormula,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
+import {planDimensionalAssault} from '../lib/rules/integration/magusDimensionalAssault';
+import {applyNonTraversalPlacement} from '../lib/rules/combat/legacyBoardMovement';
 import {planShieldingStrike,settleShieldingStrikeDefense} from '../lib/rules/integration/magusShieldingStrike';
 import type {CastSelection} from '../lib/rules/integration/spellCastResources';
 import {rollSpellDisruption} from '../lib/rules/integration/spellDisruption';
@@ -92,6 +94,7 @@ export function executeLegacyBoardStrike(ports:Ports,
       boomingBlast?:boolean;
       shootingStar?:boolean;
       shieldingStrike?:CastSelection;
+      dimensionalAssault?:CastSelection;
       extraSpellDamage?: { formula: string; type: string; persistent?:DamageComponent };
       /** Flat modifier to this attack roll (e.g. Double Slice's -2 on a non-agile second weapon). */
       attackBonusMod?: number;
@@ -107,8 +110,9 @@ export function executeLegacyBoardStrike(ports:Ports,
       nonlethal?: boolean;
     }
   ): boolean {
-  const { encounter, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, resolverPending, combatants, round, lightSources, darknessZones, focusActionAndReturn, pendingReaction, setPendingReaction, pendingHeroReroll, setPendingHeroReroll, turnOwner, pushLog, boardStrikeGeometry, dispatchBoardTransaction, spawnFloat, spawnVfx, showResultBanner, recordEnemyAcDeduction, recordEnemySaveOrPercDeduction, isWallTile, forcedMoveAway, applyDamageToCombatant, spendActions, resolvePreparedAid, triggerReactiveStrikes, executeStrike } = ports;
+  const { encounter, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, resolverPending, combatants:initialCombatants, round, lightSources, darknessZones, focusActionAndReturn, pendingReaction, setPendingReaction, pendingHeroReroll, setPendingHeroReroll, turnOwner, pushLog, boardStrikeGeometry, dispatchBoardTransaction, spawnFloat, spawnVfx, showResultBanner, recordEnemyAcDeduction, recordEnemySaveOrPercDeduction, isWallTile, forcedMoveAway, applyDamageToCombatant, spendActions, resolvePreparedAid, triggerReactiveStrikes, executeStrike } = ports;
     if(resolverPending||pilotBusyRef.current)return false;
+    let combatants=initialCombatants;
     const actionCost = options?.actionCost ?? 1;
     const mapInc = options?.mapIncrement ?? 1;
     const lethalityOnly=!!options&&Object.keys(options).every(k=>k==='nonlethal');
@@ -124,6 +128,12 @@ export function executeLegacyBoardStrike(ports:Ports,
     const shielding=options?.shieldingStrike;
     const shieldPlan=shielding&&actionCost===1?planShieldingStrike(attacker,target,shielding,combatants,tileMap,weapon.id):undefined;
     if(shielding&&(weapon.isRanged||firearmSpellstrike||rangedSpellstrike||boomingBlast||shootingStar||actionCost===1&&!shieldPlan||actionCost!==1&&!(actionCost===0&&options?.historyAttemptId)))return false;
+    const dimensional=options?.dimensionalAssault;
+    const origin=attacker;
+    const geometry=dimensional&&actionCost===1?boardStrikeGeometry().strike:undefined;
+    const assault=dimensional&&geometry?planDimensionalAssault(origin,target,dimensional,combatants,geometry,weapon.id):undefined;
+    if(dimensional&&(weapon.isRanged||shielding||firearmSpellstrike||rangedSpellstrike||boomingBlast||shootingStar||actionCost===1&&!assault||actionCost!==1&&!(actionCost===0&&options?.historyAttemptId)))return false;
+    if(assault){attacker=assault.actor;weapon=assault.weapon;combatants=assault.moved;}
     const ammoTracking=ammunitionTracked(encounter);
     if((firearmSpellstrike||boomingBlast||rangedSpellstrike||shootingStar)&&actionCost>0){const issue=playerAmmunitionIssue(attacker,weapon,ammoTracking);if(issue){pushLog({actorName:attacker.name,side:'pc',action:'Spellstrike',detail:issue});return false;}}
     const legality=validateStrike(attacker,target,weapon,combatants,tileMap,actionCost,basic);
@@ -157,6 +167,15 @@ export function executeLegacyBoardStrike(ports:Ports,
       options?.onWeaponAttempt?.(entry);
       setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,weaponAttemptsThisTurn:recordWeaponAttempt(c,entry)}:c));
     };
+    if(assault){
+      if(!rollSpellDisruption(origin,assault.spell,()=>rollD20()).success){
+        spendActions(origin.id,1,0,'ordinary');
+        setCombatants(prev=>prev.map(c=>c.id===origin.id?{...c,...assault.resources,spellstrikeSpent:origin.spellstrikeSpent}:c));
+        pushLog({actorName:origin.name,side:'pc',action:'Dimensional Assault',detail:'Cast disrupted.'});return true;
+      }
+      setCombatants(prev=>applyNonTraversalPlacement(prev,origin.id,assault.point).map(c=>c.id===origin.id?{...c,...assault.resources}:c));
+      pushLog({actorName:origin.name,side:'pc',action:'Dimensional Assault',detail:'Teleported to square '+assault.point.x+', '+assault.point.y+'.'});
+    }
     if(shieldPlan){
       const disruption=rollSpellDisruption(attacker,shieldPlan.spell,()=>rollD20());
       if(!disruption.success){
@@ -171,7 +190,7 @@ export function executeLegacyBoardStrike(ports:Ports,
       });
       if(!childSuccess)pushLog({actorName:attacker.name,side:'pc',action:'Shielding Strike',detail:'Shield cantrip disrupted; melee Strike continues.'});
     }
-    const taunt=guardianTauntContributions(storedCombatants,attacker.id,[target.id],true);
+    const taunt=guardianTauntContributions(assault?combatants:storedCombatants,attacker.id,[target.id],true);
     const ammo=(firearmSpellstrike||boomingBlast||rangedSpellstrike||shootingStar)&&actionCost>0?playerAmmunitionReceipt(attacker,weapon,ammoTracking):undefined;
     spendActions(attacker.id, actionCost, mapInc,basic?'strike':'ordinary');
     if(ammo)setCombatants(prev=>applyPlayerAmmunitionChange(prev,{id:attemptId+':ammunition',type:PLAYER_AMMUNITION_CHANGE,entityId:attacker.id,source:{id:'basic:strike',kind:'basic',name:'Strike'},data:ammo}));
