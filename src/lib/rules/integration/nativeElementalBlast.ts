@@ -1,3 +1,4 @@
+import {shootingStarIgnoresConcealment} from './magusShootingStar';
 import {extractedImpulseDefense,extractedBlastDamageSource,reconcileExtractElement} from './kineticistExtractElement';
 import {availableBlastJunction,blastJunctionDie,settleBlastJunction} from './kineticistJunctions';
 import type {Combatant} from '../../../types/pf2e';
@@ -35,7 +36,7 @@ function plan(state:readonly Combatant[],r:ActionRequest,c:BlastActionChoice,g:S
  let working=applyCombatActionDebit(state,debit).map(x=>x.id===a.id?settleBlastJunction({...reconcileExtractElement(x),kineticAuraActive:true,conditions:consumeGuidance(x.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'))},junction,clock):x);
  const label='Elemental Blast ('+c.element+', '+c.mode+')',roll=dieRollerFromRandom(random);
  const visibility=getTargetVisibilityState(a,t,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
- if(visibility.flatCheckDC&&roll(20)<visibility.flatCheckDC)return {state:working,label,damage:[],skipped:'Failed targeting flat check'};
+ if(visibility.flatCheckDC&&!shootingStarIgnoresConcealment(state,t.id,visibility)&&roll(20)<visibility.flatCheckDC)return {state:working,label,damage:[],skipped:'Failed targeting flat check'};
  const natural=roll(20),mod=impulseAttackModifier(a)!+computeMAP(a.attacksThisTurn,[])-statusPenalty(a,'attack-spell')+statusBonus(a,'attack')+guidanceBonus(a.conditions,statusBonus(a,'attack'))+(monsterHunterCandidates(a,'Monster Hunter',t.id)[0]?.value??0);
  const ac=getEffectiveAC(t,a,[...state],g.tileMap,{ranged:c.mode==='ranged',extraModifiers:extractedImpulseDefense(a,t)}).ac,total=natural+mod,degree=evaluateDegreeOfSuccess(natural,total,ac);
  working=working.map(x=>x.id===a.id?{...x,conditions:consumeMonsterHunterReward(x.conditions,'Monster Hunter',t.id)}:x.id===t.id?{...x,conditions:consumeMonsterHunterReward(x.conditions,'Monster Warden',a.id)}:x);
