@@ -1,10 +1,11 @@
 import raw from '../data/compendium/equipment.json';
+import {ADVENTURERS_KIT} from '../data/campaigns/adventurersKit';
 export interface EquipmentRecord {
  id:string;n:string;type:string;l:number;t:string[];ra:string;src:string;rm:boolean;license:string;
  price:Record<string,number>;priceGp?:number;pricePer:number;bulk?:number|string;usage?:string;category?:string;group?:string;baseItem?:string;
  d:string;stats:Record<string,unknown>;manual:boolean;
 }
-const all=raw as unknown as EquipmentRecord[];
+const all:EquipmentRecord[]=[...(raw as unknown as EquipmentRecord[]),ADVENTURERS_KIT];
 const byId=new Map(all.map(e=>[e.id,e]));
 const normalize=(s:string)=>s.toLowerCase().trim().replace(/[’‘]/g,"'").replace(/\s+/g,' ');
 export function lookupEquipment(id:string){return byId.get(id);}

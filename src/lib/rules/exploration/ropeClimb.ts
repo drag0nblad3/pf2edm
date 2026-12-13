@@ -1,3 +1,4 @@
+import {ownedAdventurersKit} from './adventurersKit';
 import type {CharacterSheet,ChaseObstacle} from '../../../types/pf2e';
 import {lookupEquipment} from '../../equipmentCompendium';
 import {ensureCharacterInventory,normItemName} from '../../inventorySynthesis';
@@ -14,6 +15,7 @@ function ownsAccessible(pc:CharacterSheet,id:string,usage:string){
  const source=lookupEquipment(id);
  if(source?.type!=='equipment'||source.usage!==usage||!Array.isArray(pc.equipment)||!Array.isArray(pc.weapons)||!Array.isArray(pc.consumables))return false;
  const inventory=ensureCharacterInventory(pc);
+ if((id===ropeSource||id===grapplingHookSource)&&ownedAdventurersKit(pc))return true;
  return inventory.some(i=>i.equipmentSourceId===id&&normItemName(i.name)===normItemName(source.n)&&
   inventory.filter(j=>j.id===i.id).length===1&&accessibleInventoryItem(inventory,i));
 }

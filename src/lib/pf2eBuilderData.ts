@@ -8,6 +8,7 @@ import {initialArmorInnovation,innovationArmorCatalog} from './rules/integration
 import {initialWeaponInnovation,innovationWeaponTraits} from './rules/integration/inventorInnovation';
 import {classSkillRankFloors} from './classSkillFloors';
 import {classLoreFloors} from './animistApparitions';
+import {ADVENTURERS_KIT_NAME} from '../data/campaigns/adventurersKit';
 import { withStartingGearWallet } from './startingGearBudget';
 import {ownedMaximumHpBonus} from './rules/imports/ownedVitalityRuntime';
 import {buildNativeSpellcasting} from './buildNativeSpellcasting';
@@ -559,7 +560,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     ...(armor && armor.name !== 'Unarmored' ? [armor.name] : []),
     ...(shield ? [shield.name] : []),
     'Wayfinder',
-    "Adventurer's Pack",
+    'Backpack', ADVENTURERS_KIT_NAME, 'Torch (×5)',
     // Alchemist: toolkit (Quick Alchemy requirement) and the free standard formula book.
     ...(cls.name === 'Alchemist' ? ["Alchemist's Toolkit", 'Formula Book'] : []),
     ...(featLower.has('battle medicine') ? ["Healer's Toolkit"] : []),

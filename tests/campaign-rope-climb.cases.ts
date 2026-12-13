@@ -29,3 +29,15 @@ assert.equal(reroll.kind,'skill');assert.equal(count,1);
 assert.equal(rollInfiltrationApproach(hook,[pc],[pc.id],pc.id,()=>{throw Error('Cannot bypass anchor');}),undefined);
 assert.equal(rollChaseApproach(fixed,[pc],[pc.id],pc.id,()=>10)?.degree,'success');
 console.log('Early chase: accessible 50-ft rope, fixed and secret thrown anchor, native Climb, revealed failure and public reroll without rerolling anchor.');
+
+// A single accessible kit grants both ordinary components without separate inventory rows.
+{
+ const kit={...pc,equipment:["Adventurer's Kit"],inventory:undefined};
+ assert.ok(ropeClimbPlan(kit,fixed.ropeClimb!));assert.ok(ropeClimbPlan(kit,hook.ropeClimb!));
+ const entries=ensureCharacterInventory(kit);const entry=entries.find(i=>i.equipmentSourceId==='equipment:campaign-adventurers-kit')!;
+ assert.equal(entry.category,'adventuring');assert.equal(entry.carryState,'stowed');assert.equal(entry.bulk,2);
+ assert.ok(!entries.some(i=>i.equipmentSourceId===ropeSource||i.equipmentSourceId===grapplingHookSource));
+ const unavailable={...kit,inventory:entries.map(i=>i.id===entry.id?{...i,carryState:'dropped' as const}:i)};
+ assert.equal(ropeClimbPlan(unavailable,fixed.ropeClimb!),undefined);assert.equal(ropeClimbPlan(unavailable,hook.ropeClimb!),undefined);
+ assert.equal(ropeClimbPlan(kit,{...hook.ropeClimb!,requiredRopeFt:51}),undefined);
+}

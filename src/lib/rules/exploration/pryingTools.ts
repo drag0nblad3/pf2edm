@@ -1,3 +1,4 @@
+import {ownedAdventurersKit} from './adventurersKit';
 import type {CharacterSheet} from '../../../types/pf2e';
 import {lookupEquipment} from '../../equipmentCompendium';
 import {ensureCharacterInventory,normItemName} from '../../inventorySynthesis';
@@ -23,7 +24,7 @@ export function ownedPryingTool(pc:CharacterSheet){
   if(source?.type!=='equipment'||source.usage!=='held-in-two-hands'||normItemName(source.n)!==normItemName(item.name)||
    !accessibleInventoryItem(inventory,item)||inventory.filter(x=>x.id===item.id).length!==1)return [];
   return [{sourceId:id,itemId:item.id,bonus:id===levered?1:0}];
- }).sort((a,b)=>b.bonus-a.bonus)[0];
+ }).sort((a,b)=>b.bonus-a.bonus)[0]??(()=>{const kit=ownedAdventurersKit(pc);return kit?{sourceId:kit.equipmentSourceId!,itemId:kit.id,bonus:0}:undefined;})();
 }
 export function canPryOpen(pc:CharacterSheet){
  // A bounded authored activity includes stowing ordinary held equipment
