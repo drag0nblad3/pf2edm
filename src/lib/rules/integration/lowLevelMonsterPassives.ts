@@ -71,6 +71,19 @@ const resonanceSources=[
  {root:'pathfinder-monster-core-2:PV8ex8ivTfD7bzEP',item:'NBlrUeuztwcpel2z',element:'water'},
 ] as const;
 export const isElementalResonanceRoot=(id:string)=>resonanceSources.some(s=>s.root===id);
+/** In Concert is independent of Resonance membership. The same published
+ * Aid degree improvement is owned by each of the three elemental wisps. */
+export function elementalWispAidDegree(actor:Combatant,degree:import('../../../types/pf2e').DegreeOfSuccess):import('../../../types/pf2e').DegreeOfSuccess{
+ const row=resonanceSources.find(s=>s.root===actor.monsterSaveRoot?.parentId);
+ if(!row||!owns(actor,row.root)||actor.defeated||actor.currentHp<=0)return degree;
+ const abilities=actor.abilities?.filter(v=>v.name==='In Concert'||v.ruleSlug==='in-concert')??[];
+ const article=row.element==='earth'?'an':'a';
+ const text=`When ${article} ${row.element} wisp rolls a critical failure on a check to @UUID[Compendium.pf2e.actionspf2e.Item.Aid], they get a failure instead, and when they roll a success, they get a critical success instead.`;
+ const a=abilities[0];
+ if(abilities.length!==1||a.name!=='In Concert'||a.ruleSlug!=='in-concert'||a.type!=='passive'||a.actions!=='free'||a.description!==prefix+text||a.traits?.length!==0)return degree;
+ return degree==='criticalFailure'?'failure':degree==='success'?'criticalSuccess':degree;
+}
+
 function ownedResonance(a:Combatant){
  const row=resonanceSources.find(s=>s.root===a.monsterSaveRoot?.parentId);
  if(!row||!owns(a,row.root)||a.defeated||a.currentHp<=0)return;

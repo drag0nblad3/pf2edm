@@ -34,3 +34,11 @@ test('unknown dimensions remain explicit and HTML escapes labels',()=>{
  assert.match(render([s]),/&lt;script&gt;/);
  assert.doesNotMatch(render([s]),/<script>/);
 });
+
+test('campaign discovery appears separately from automation and historical snapshots remain readable',()=>{
+ const totals={nonAutomated:2,integrated:1,codeLinked:0,catalogued:0,undiscovered:1,candidateOnly:0,missingIdentity:1,conflictingIdentity:0};
+ const c={...census,implementation:{note:'Scoped discovery only',total:totals,byKind:{item:totals},bySession:{1:totals},worklist:[{firstSession:1,name:'<item>',occurrences:1,integrated:1,codeLinked:0,catalogued:0,undiscovered:0,sourceId:'equipment:a'}]}};
+ const s=summarize(c,player,dni,'2026-12-12');assert.equal(s.campaign.total.automated,2);assert.equal(s.campaignImplementation.total.integrated,1);
+ const html=render([s]);assert.match(html,/Campaign implementation discovery/);assert.match(html,/&lt;item&gt;/);
+ assert.doesNotMatch(render([summarize(census,player,dni,'2026-12-12')]),/Campaign implementation discovery/);
+});
