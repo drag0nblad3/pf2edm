@@ -196,6 +196,8 @@ export interface ConditionInstance {
   expiresWithCondition?: {name:ConditionName;sourceId:string;applicationId:string;damageType?:string};
   /** End permanently when no effective instance of the named condition remains. */
   expiresWhileCondition?: ConditionName;
+  /** The valued grant is irreducible until its effective parent ends. */
+  conditionFloor?: true;
   /** Explicit refresh policy for a repeated application; default keeps the higher value. */
   refreshValue?: 'replace' | 'maximum';
   /** Source-scoped reach condition (Snagging Strike); ends permanently outside the source's hand reach. */
