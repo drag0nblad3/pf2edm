@@ -17,6 +17,8 @@ const rows:Readonly<Record<string,Row>>={
  'equipment:oDfucsKeWpJmmWN1':{element:'electricity',tier:'Moderate',level:6,formula:'2d4'},
  'equipment:AgBIZtwciSsCZeNN':{element:'fire',tier:'Moderate',level:6,formula:'2d4'},
 };
+export const retaliationPotionSourceIds=Object.keys(rows);
+export const isRetaliationPotionSource=(id:string|undefined)=>!!id&&Object.hasOwn(rows,id);
 const cap=(s:string)=>s[0].toUpperCase()+s.slice(1);
 export function reviewedRetaliationPotion(sourceId:string):Row|undefined{
  if(!Object.hasOwn(rows,sourceId))return;
