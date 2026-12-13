@@ -418,6 +418,7 @@ const atWillOption=buildCastOptions(atWillActor)[0];
 const atWillPlan=planCastResources(atWillActor,{actorId:'caster',optionKey:atWillOption.key,rank:0});
 assert.ok(atWillPlan.ok);
 if(atWillPlan.ok)assert.deepEqual(atWillPlan.resources,{});
+import './rules-staff-casting.cases';
 console.log('Cast resource planning: authoritative options, rank, signature, prepared copies, focus, innate use, at-will and stale selection passed.');
 
 

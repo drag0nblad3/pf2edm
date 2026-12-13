@@ -10,8 +10,11 @@ export const repairSourceBindings={"improvisedRepair":"feats:3HChkcD1IRqv4DbA"} 
 
 type Crafter=Pick<CharacterSheet,'skills'|'feats'|'level'>&Partial<Pick<CharacterSheet,'id'|'attributes'>>;
 /** Improvise Tool permits Repair without a kit, not an item bonus or a free kit. */
+export function hasTinkeringFingers(crafter:CharacterSheet):boolean{
+ return crafter.ancestry?.trim().toLowerCase()==='ratfolk'&&!!ownedFixedAncestrySource(crafter.feats,crafter.level,{feat:'Tinkering Fingers',sourceId:'feats:wTT8ieLvfWsZZaWT'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7');
+}
 export function canImproviseRepair(crafter:CharacterSheet):boolean{
- return (crafter.skills?.crafting?.profRank??0)>=2&&ownsActionSource(crafter,repairSourceBindings.improvisedRepair);
+ return (crafter.skills?.crafting?.profRank??0)>=2&&(ownsActionSource(crafter,repairSourceBindings.improvisedRepair)||hasTinkeringFingers(crafter));
 }
 // Player Core Quick Repair: 1 minute at trained/expert, 3 actions at master,
 // 1 action at legendary. Between encounters both action costs fit one clock tick.
