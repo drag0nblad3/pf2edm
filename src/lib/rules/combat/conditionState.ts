@@ -1,3 +1,4 @@
+import {animalShieldReach} from '../integration/animalShield';
 import {reconcileTrance} from '../integration/spiritTrance';
 import {activeDeadweight} from '../integration/deadweightMutagenRules';
 import {isElapsedRecoveryLocked} from '../effects/elapsedRecoveryLock';
@@ -85,6 +86,7 @@ export function addOrUpdateCondition(
 /** Source-bound conditions expire permanently at the first movement that
  * breaks reach; keep unrelated applications of the same condition intact. */
 export function conditionWithinSourceReach(owner:Combatant,condition:ConditionInstance,state:readonly Combatant[]):boolean{
+ if(condition.name==='Animal Shield')return animalShieldReach(owner,condition,state);
  if(condition.name==='Devoted Guardian'){
    const source=state.find(c=>c.id===condition.sourceId),shield=source?.shield;
    return !!source&&!cannotAct(source)&&!owner.defeated&&source.shieldHeld===true&&!!shield&&shield.currentHp>(shield.brokenThreshold??Math.floor(shield.maxHp/2))&&hasCondition(source,'Shield Raised')&&creatureDistanceFt(source,owner)<=5;
