@@ -1,4 +1,4 @@
-import {GORILLA_POUND,WOLF_DRAG,TIGER_SLASH,ONE_INCH_PUNCH,ONE_INCH_PUNCH_THREE,monkStrikeIds,monkStrikeRequest,monkStrikeAvailable} from './monkStrikeActions';
+import {GORILLA_POUND,WOLF_DRAG,TIGER_SLASH,TIGER_SLASH_PUSH,ONE_INCH_PUNCH,ONE_INCH_PUNCH_THREE,monkStrikeIds,monkStrikeRequest,monkStrikeAvailable} from './monkStrikeActions';
 import {weaponReady} from '../../playerEquipmentRules';
 import {MOUNTAIN_STRONGHOLD} from '../combat/monkFeatRules';
 import {TRIBUTARY_CIRCULATION,TRIBUTARY_RECOVERY,monkDefenseRequest,tributaryRecoveryAvailable} from './monkDefenseActions';
@@ -26,7 +26,7 @@ export function handleAdditionalClassAction(feat:ImportedFeat,activeCombatant:Co
         const index=Number(choice)-1;if(choice===null||!Number.isInteger(index)||!eligible[index])return true;
         weapon=eligible[index];
       }
-      if(id===TIGER_SLASH)pushLog({actorName:activeCombatant.name,side:'pc',action:'Tiger Slash',detail:'Optional 5-ft Shove on hit requires manual adjudication.'});
+      if(id===TIGER_SLASH&&window.confirm('Push the target 5 feet directly away on a hit, if the destination is legal?'))id=TIGER_SLASH_PUSH;
       dispatchBoardTransaction(monkStrikeRequest('board:monk-strike:'+(++pilotSequence.current),activeCombatant.id,selectedTarget.id,weapon.id,id),boardStrikeGeometry());
       return true;
     }

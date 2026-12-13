@@ -25,7 +25,7 @@ export const MONK_FIRST_LEVEL_FEATS = [
   'Gorilla Stance', 'Reflective Ripple Stance', 'Flood Stance', 'Rain of Embers Stance', 'Rushing Goat Stance', 'Twisting Petal Stance',
 ] as const;
 
-export type MonkStanceName = 'Mountain Stance' | 'Tiger Stance' | 'Crane Stance' | 'Dragon Stance' | 'Wolf Stance' | 'Cobra Stance' | 'Stoked Flame Stance' | 'Gorilla Stance' | 'Reflective Ripple Stance' | 'Flood Stance' | 'Stumbling Stance' | 'Rain of Embers Stance' | 'Rushing Goat Stance' | 'Twisting Petal Stance';
+export type MonkStanceName = 'Mountain Stance' | 'Tiger Stance' | 'Crane Stance' | 'Dragon Stance' | 'Wolf Stance' | 'Cobra Stance' | 'Stoked Flame Stance' | 'Gorilla Stance' | 'Reflective Ripple Stance' | 'Flood Stance' | 'Stumbling Stance' | 'Rain of Embers Stance' | 'Rushing Goat Stance' | 'Twisting Petal Stance' | 'Jellyfish Stance';
 export type ClassStanceName = MonkStanceName | 'Arcane Cascade';
 
 export interface MonkStanceDefinition {
@@ -106,6 +106,10 @@ export const MONK_STANCES: Record<MonkStanceName, MonkStanceDefinition> = {
     sourceId: 'feats:knZUN4sYExIyRC4F',
     attack: { name: 'Flowing Wave', die: 6, damageType: 'bludgeoning', traits: ['Agile', 'Disarm', 'Finesse', 'Nonlethal', 'Trip', 'Unarmed', 'Water'] },
   },
+  'Jellyfish Stance': {
+    sourceId:'feats:Jwq5o13uZF3ooln1',
+    attack:{name:'Stinging Lash',die:6,damageType:'slashing',traits:['Finesse','Nonlethal','Reach','Unarmed']},
+  },
   'Stoked Flame Stance': {
     sourceId:'feats:GuEdTz1VMEptQnOd',
     attack:{name:'Flashing Spark',die:8,damageType:'slashing',traits:['Forceful','Nonlethal','Sweep','Unarmed']},
@@ -147,6 +151,7 @@ export function monkStanceAttack(stance: MonkStanceName, unarmed: WeaponAttack, 
     group: 'brawling',
     traits: def.attack.traits.filter(t => t !== 'Nonlethal'),
     requiresStance: stance,
+    ...(def.attack.traits.includes('Reach')?{reachFt:(unarmed.reachFt??5)+5}:{}),
     ...(def.critPersistentBleed ? { critPersistentDamage: { formula: def.critPersistentBleed, type: 'bleed' } } : {}),
   };
 }
@@ -264,7 +269,7 @@ export function classStanceState(stance: ClassStanceName): NonNullable<Combatant
  * stances need the monk to be unarmored (and Mountain Stance on the ground). */
 export function stanceEntryProblem(actor: StanceActor & { armored?: boolean }, stance: ClassStanceName): string | undefined {
   const owned = !!actor.feats?.some(f => f.name.trim().toLowerCase() === stance.toLowerCase() && f.level <= actor.level);
-  if (actor.side !== 'pc' || !owned) return `${stance} is not one of your abilities.`;
+  if (actor.side !== 'pc' || !owned || stance==='Jellyfish Stance'&&actor.level<8) return `${stance} is not one of your abilities.`;
   if (actor.conditions.some(c => ['Dying', 'Unconscious', 'Paralyzed', 'Petrified'].includes(c.name))) return `You can't enter ${stance} now.`;
   if(stance==='Flood Stance'&&activeClassStance(actor)==='Flood Stance')return 'Already holding your Flood Stance breath.';
   if((stance==='Stumbling Stance'||stance==='Twisting Petal Stance')&&(actor.skillRanks?.deception??0)<2)return stance+' requires trained Deception.';
