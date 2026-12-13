@@ -2,6 +2,7 @@ import type {Combatant} from '../../../types/pf2e';
 import type {HeldDamagePolicy} from './heldDamageDefinitions';
 import {ownedSenseSource} from './publishedSenseSource';
 import {reviewedGrabWeapon} from './monsterGrab';
+import {publishedManeuverRecords} from './publishedManeuverSources';
 import catalog from '../../../data/compendium/runtime-monster-maneuvers.json';
 import dni from '../../../data/compendium/content-dni.json';
 
@@ -28,7 +29,7 @@ export function publishedConstrictProfile(a:Combatant):(HeldDamagePolicy&{delta:
  const primary=packet(m[1]),secondary=m[2]?packet(m[2]):undefined;
  if(!primary||m[2]&&!secondary)return;
 
- const grabs=catalog.records.filter(v=>v.parentId===root.id&&(v.effect==='grab'||v.effect==='improved-grab'));
+ const grabs=publishedManeuverRecords(root.id).filter(v=>v.effect==='grab'||v.effect==='improved-grab');
  if(grabs.length!==1||grabs[0].effect!=='grab')return;
  const grab=grabs[0],w=a.weapons.find(v=>v.id===grab.weaponId);
  if(!w||!reviewedGrabWeapon(a,w))return;

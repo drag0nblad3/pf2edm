@@ -1,12 +1,53 @@
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import catalog from '../../../data/compendium/runtime-monster-maneuvers.json';
+import raw from '../../../data/compendium/creatures.json';
+import dni from '../../../data/compendium/content-dni.json';
 type Effect='grab'|'knockdown'|'improved-grab';
+type ManeuverSource={
+ parentId:string;weaponId:string;effect:string;name:string;reachFt:number;attackBonus:number;
+ damageDice:number;damageDie:number;damageBonus:number;damageType:string;traits:readonly string[];
+ packets:readonly {formula:string;type:string}[];attackEffects?:readonly string[];
+};
+type CompactSource={id:string;level:number;abilities:readonly {name:string;slug?:string;action:string;actions:number|null;traits:readonly string[];text:string}[];
+ strikes:readonly (Pick<WeaponAttack,'id'|'name'|'isRanged'|'reload'|'reachFt'|'attackBonus'|'damageDice'|'damageDie'|'damageBonus'|'damageType'|'traits'|'attackEffects'|'damageComponents'>)[]};
+/** Complete ordinary Grab references absent from the older maneuver catalog
+ * because the carrying Strike is magical or acid-primary. Compile these
+ * directly from the same pinned compact source; no creature-name dispatch.
+ * Extra attachments, material-dependent acid, exotic traits and nonstandard
+ * damage remain outside this bounded admission. */
+function supplementalGrabSources():ManeuverSource[]{
+ if(dni.archiveRevision!==catalog.revision)return [];
+ const result:ManeuverSource[]=[];
+ for(const c of raw as unknown as readonly CompactSource[]){
+  if(c.level>9||catalog.records.some(r=>r.parentId===c.id&&['grab','improved-grab'].includes(r.effect))||
+   dni.entries.some(e=>e.status==='DNI'&&(e.id===c.id||('root' in e&&e.root===c.id&&'ability' in e&&e.ability==='Grab'))))continue;
+  const ability=c.abilities.filter(a=>a.name==='Grab'||a.slug==='grab');
+  if(ability.length!==1||ability[0].name!=='Grab'||ability[0].slug!=='grab'||ability[0].action!=='action'||ability[0].actions!==1||ability[0].traits.length||ability[0].text!=='[Reference: Grab]')continue;
+  const strikes=c.strikes.filter(w=>w.attackEffects?.includes('grab'));
+  if(strikes.length!==1)continue;
+  const w=strikes[0],packets=w.damageComponents;
+  if(w.isRanged||w.reload!==0||!w.reachFt||w.attackEffects?.length!==1||
+   !w.traits.every(t=>/^(unarmed|magical|reach-[1-9]\d*)$/.test(t))||!packets?.length||
+   packets.some(p=>p.category||!/^[1-9]\d?d(?:4|6|8|10|12)(?:\+[1-9]\d?)?$/.test(p.formula)||!['acid','bludgeoning','piercing','slashing'].includes(p.type)))continue;
+  const primary=packets[0],formula=w.damageDice+'d'+w.damageDie+(w.damageBonus?'+'+w.damageBonus:'');
+  if(primary.formula!==formula||primary.type!==w.damageType)continue;
+  const magical=w.traits.includes('magical')&&packets.length===1&&['bludgeoning','piercing','slashing'].includes(w.damageType);
+  const acid=w.damageType==='acid'&&packets.length===2&&packets[1].type==='bludgeoning'&&!w.traits.includes('magical')&&
+   !c.abilities.some(a=>a.name==='Weak Acid');
+  if(!magical&&!acid)continue;
+  result.push({parentId:c.id,weaponId:w.id,effect:'grab',name:w.name,reachFt:w.reachFt,attackBonus:w.attackBonus,
+   damageDice:w.damageDice,damageDie:w.damageDie,damageBonus:w.damageBonus,damageType:w.damageType,traits:w.traits,packets});
+ }
+ return result;
+}
+const records:readonly ManeuverSource[]=[...catalog.records,...supplementalGrabSources()];
+export const publishedManeuverRecords=(id:string)=>records.filter(r=>r.parentId===id);
 const key=(parent:string,weapon:string,effect:Effect)=>JSON.stringify([parent,weapon,effect]);
-const byKey=new Map(catalog.records.map(r=>[key(r.parentId,r.weaponId,r.effect as Effect),r]));
-const parents=new Set(catalog.records.map(r=>r.parentId));
-export const isPublishedMultiGrabRoot=(id:string)=>catalog.records.filter(r=>r.parentId===id&&r.effect==='grab').length>1;
+const byKey=new Map(records.map(r=>[key(r.parentId,r.weaponId,r.effect as Effect),r]));
+const parents=new Set(records.map(r=>r.parentId));
+export const isPublishedMultiGrabRoot=(id:string)=>records.filter(r=>r.parentId===id&&r.effect==='grab').length>1;
 export const isPublishedManeuverRoot=(id:string)=>parents.has(id);
-export const isPublishedManeuverWeapon=(id:string,effect:Effect)=>catalog.records.some(r=>r.weaponId===id&&r.effect===effect);
+export const isPublishedManeuverWeapon=(id:string,effect:Effect)=>records.some(r=>r.weaponId===id&&r.effect===effect);
 /** Exact pinned published source and acquisition root, independently checked
  * by encounter checkpoint ownership. The existing maneuver handler owns
  * all action payment, checks, MAP exception, conditions and expiry. */
@@ -18,12 +59,12 @@ export function publishedManeuverWeapon(a:Combatant,w:WeaponAttack,effect:Effect
  if(ability.length!==1||ability[0].name!==name||ability[0].type!=='manual'||ability[0].actions!==(improved?'free':1)||ability[0].traits?.length!==0||
     ability[0].description!=='Published rule (manual unless separately automated): [Reference: '+(improved?'ImprovedGrab':name)+']')return false;
  const delta=w.attackBonus-p.attackBonus,packets=w.damageComponents;
- const cohort=catalog.records.filter(r=>r.parentId===root.parentId&&r.effect===effect),owned=a.weapons.filter(v=>v.attackEffects?.includes(effect));
+ const cohort=records.filter(r=>r.parentId===root.parentId&&r.effect===effect),owned=a.weapons.filter(v=>v.attackEffects?.includes(effect));
  return a.weapons.filter(v=>v.id===w.id).length===1&&owned.length===cohort.length&&cohort.every(r=>owned.filter(v=>v.id===r.weaponId).length===1)&&
   w.name===p.name&&!w.isRanged&&w.reload===0&&w.reachFt===p.reachFt&&[-2,0,2].includes(delta)&&
   w.damageDice===p.damageDice&&w.damageDie===p.damageDie&&w.damageBonus===p.damageBonus+delta&&w.damageType===p.damageType&&
   w.traits.length===p.traits.length&&new Set(w.traits).size===p.traits.length&&p.traits.every(t=>w.traits.includes(t))&&
-  JSON.stringify(w.attackEffects)===JSON.stringify('attackEffects' in p?p.attackEffects:[effect])&&!w.propertyRunes.length&&
+  JSON.stringify(w.attackEffects)===JSON.stringify(p.attackEffects??[effect])&&!w.propertyRunes.length&&
   packets?.length===p.packets.length&&p.packets.every((part,i)=>packets[i].formula===part.formula&&packets[i].type===part.type&&!packets[i].category);
 }
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {instantiateCreature} from '../src/lib/bestiary';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import type {Combatant} from '../src/types/pf2e';
-import {initialCombatantSnapshot,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {mistConstrictRequest,chooseMistConstrict} from '../src/lib/rules/integration/monsterConstrict';
 import {publishedConstrictProfile} from '../src/lib/rules/integration/publishedConstrict';
 import {footprintWidth} from '../src/lib/rules/combat/gridGeometry';
@@ -84,3 +84,40 @@ for(const [root,dice,die,acidDice,dc] of [
  assert.equal(hit.snapshot.state.find(c=>c.id===t.id)?.currentHp,100-dice);
 }
 console.log('Mixed Constrict: one save, typed packets, rounded half damage, acid immunity and action cost.');
+
+import {reviewedGrabWeapon,monsterGrabRequest} from '../src/lib/rules/integration/monsterGrab';
+import {publishedManeuverRecords} from '../src/lib/rules/integration/publishedManeuverSources';
+// The source compiler admits ordinary magic or acid-primary Strikes without
+// altering their damage, and the existing handler settles Strike -> Grab.
+for(const [root,dc,damage] of [
+ ['pathfinder-monster-core:EWYXtfIQYhUbWK4R',26,9],
+ ['pathfinder-monster-core:cRBVKMNukkRgELMs',21,6],
+ ['pathfinder-monster-core-2:Of7WVNrWgvkwctfE',0,0],
+] as const){
+ const enc={...mistFight,gridWidth:16,gridHeight:16,enemies:[instantiateCreature({compendiumId:root,id:'extra-grab',spawnX:1,spawnY:1})]};
+ const a={...initializeCombatants([],enc,[]).find(c=>c.side==='enemy')!,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
+ const w=a.weapons.find(v=>v.attackEffects?.includes('grab'))!;
+ assert.ok(reviewedGrabWeapon(a,w),root);
+ assert.equal(reviewedGrabWeapon({...a,monsterSaveRoot:undefined},w),false);
+ const t:Combatant={...mistPrey,id:'extra-grab-target',size:'Small',x:a.x+footprintWidth(a),y:a.y,zFt:0,currentHp:500,maxHp:500,ac:10,saves:{fortitude:0,reflex:0,will:0},conditions:[],immunities:[],weaknesses:[],resistances:[]};
+ const g={...mistG,encounter:enc,strike:{...mistG.strike,encounter:enc,turnOwnerId:a.id}};
+ const hit=dispatchCombatAction(initialCombatantSnapshot([a,t]),strikeRequest('extra-hit-'+root,a.id,t.id,w.id),0,g,{next:()=>0.99});
+ assert.ok(hit.route.route==='resolver'&&hit.route.result.status==='completed',root+' '+JSON.stringify(hit.route));
+ const grab=dispatchCombatAction(hit.snapshot,monsterGrabRequest('extra-grab-'+root,a.id,t.id),hit.snapshot.revision,g,{next:()=>0.99});
+ assert.ok(grab.route.route==='resolver'&&grab.route.result.status==='completed',root+' '+JSON.stringify(grab.route));
+ const held=grab.snapshot.state.find(c=>c.id===t.id)!;
+ assert.ok(held.conditions.some(c=>c.name==='Restrained'&&c.sourceId===a.id),root);
+ if(!dc)continue;
+ const profile=publishedConstrictProfile(a);
+ assert.equal(profile?.dc,dc);
+ assert.equal(chooseMistConstrict(grab.snapshot.state.find(c=>c.id===a.id)!,grab.snapshot.state,g.strike),t.id);
+ const snap=initialCombatantSnapshot(grab.snapshot.state.map(c=>c.id===t.id?{...c,saves:{fortitude:dc-11,reflex:0,will:0}}:c));
+ const tape=[...Array((profile?.dice??1)+(profile?.secondary?.dice??0)).fill(0),0.475];
+ const result=dispatchCombatAction(snap,mistConstrictRequest('extra-constrict-'+root,a.id,t.id),0,g,{next:()=>{const n=tape.shift();if(n===undefined)throw Error('Extra roll');return n;}});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',root+' '+JSON.stringify(result.route));
+ assert.equal(result.snapshot.state.find(c=>c.id===t.id)?.currentHp,held.currentHp-damage);
+ assert.equal(result.snapshot.state.find(c=>c.id===a.id)?.actionsRemaining,0);
+ assert.equal(result.snapshot.state.find(c=>c.id===a.id)?.attacksThisTurn,1);
+}
+assert.equal(publishedManeuverRecords('pathfinder-monster-core-2:37VjWGXq40eLfrl6').some(r=>r.effect==='grab'),false,'Giant Amoeba requires material-dependent acid');
+console.log('Supplemental published Grab sources: native Strike, Grab and Constrict.');
