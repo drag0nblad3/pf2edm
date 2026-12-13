@@ -1,5 +1,6 @@
 import {junctionCheckpointIssue} from './kineticistJunctions';
 import {conditionInteractGrantValid} from './conditionInteractRecovery';
+import {lodgedProjectileGrantValid} from './lodgedProjectile';
 import {impalementGrantValid,linkedImpalementParent} from './impalement';
 import {stagedEquipmentProfile} from './stagedEquipmentModifiers';
 import {checkMedicineExpiry} from './encounterCheckpointIdentity';
@@ -55,6 +56,7 @@ export function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<strin
    if(c.battleMedicineUntilRound!==undefined&&(!object(c.battleMedicineUntilRound)||Object.entries(c.battleMedicineUntilRound).some(([id,expiry])=>!string(id)||!integer(expiry,2))))throw Error('Malformed Battle Medicine immunity');
    if(c.conditions.some(k=>(k.name==='Impaled'||k.impalement!==undefined)&&(!impalementGrantValid(k)||c.conditions.filter(j=>j.applicationId===k.applicationId).length!==1)))throw Error('Invalid source-owned impalement grant');
    if(c.conditions.some(k=>k.expiresWithCondition?.name==='Impaled'&&(!linkedImpalementParent(k,c.conditions)||k.applicationId!==k.expiresWithCondition.applicationId+':grounded'||k.sourceId!==k.expiresWithCondition.sourceId||k.spellDC!==linkedImpalementParent(k,c.conditions)?.spellDC)))throw Error('Invalid linked impalement restraint');
+   if(c.conditions.some(k=>(k.name==='Lodged Projectile'||k.lodgedProjectile!==undefined)&&(!lodgedProjectileGrantValid(k)||c.conditions.filter(j=>j.applicationId===k.applicationId).length!==1)))throw Error('Invalid lodged projectile grant');
    if(c.conditions.some(k=>k.interactRecovery!==undefined&&!conditionInteractGrantValid(k)))throw Error('Invalid source-owned Interact condition grant');
    if(c.conditions.some(k=>k.conditionValueMode!==undefined&&(k.conditionValueMode!=='additive'||k.name!=='Clumsy'||k.value!==1||k.interactRecovery!=='self-athletics'||!conditionInteractGrantValid(k))))throw Error('Invalid additive condition grant');
    const afflictionIssue=persistentAfflictionIssue(c.conditions,c.id);if(afflictionIssue)throw Error(afflictionIssue);
