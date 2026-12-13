@@ -15,8 +15,11 @@ import {compiledAreaSpellRequest,compiledEffectSpellRequest} from '../src/lib/ru
 // Shared area programs derive all recipients, including allies, from geometry.
 for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false,3],['Acidic Burst',1,'arcane',false,2],['Lightning Bolt',3,'arcane',false,4],['Pulverizing Cascade',3,'focus',true,5],['Incendiary Ashes',3,'focus',true,4],['Incendiary Ashes',4,'focus',true,6],['Breathe Fire',1,'arcane',false,2],['Fireball',3,'arcane',false,6],['Vomit Swarm',2,'arcane',false,2],['Vomit Swarm',3,'arcane',false,3],["Eagle's Cry",3,'arcane',false,4],["Eagle's Cry",5,'arcane',false,7],['Arrow Salvo',6,'arcane',false,8]] as const){
  const spell=resolvePrimitiveSpell(name,rank,tradition,2*rank-1,focus);
- const caster={...spellHero,level:2*rank-1,heroPoints:0,saves:{fortitude:0,reflex:0,will:0},currentHp:500,maxHp:500,focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:focus?'primal' as const:tradition,spellDC:30,slotsMax:focus?{}:{[rank]:1},slotsUsed:{},spells:focus?[]:[spell]}]};
- const foe={...saveEnemy,currentHp:500,maxHp:500,tempHp:0,immunities:[],resistances:[],weaknesses:[]},ally={...foe,id:'area-ally',side:'pc' as const,x:1,y:1};
+ // Natural 1 on an otherwise critical success is success, exercising the
+ // recipient-next-start clock without changing the shared damage roll.
+ const recipientStart=name==='Incendiary Ashes'&&rank===4,saveBonus=recipientStart?39:0;
+ const caster={...spellHero,level:2*rank-1,heroPoints:0,saves:{fortitude:saveBonus,reflex:0,will:0},currentHp:500,maxHp:500,focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:focus?'primal' as const:tradition,spellDC:30,slotsMax:focus?{}:{[rank]:1},slotsUsed:{},spells:focus?[]:[spell]}]};
+ const foe={...saveEnemy,saves:{...saveEnemy.saves,fortitude:saveBonus},currentHp:500,maxHp:500,tempHp:0,immunities:[],resistances:[],weaknesses:[]},ally={...foe,id:'area-ally',side:'pc' as const,x:1,y:1};
  const initial=initialCombatantSnapshot([caster,foe,ally]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
  const profile=primitiveSpellRow(option.spell,caster,2);assert.ok(profile?.area,name);
  const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2 as const};
@@ -26,13 +29,17 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
  let rolls=0;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{rolls++;return .01;}});
  assert.equal(result.status,'completed',name+': '+JSON.stringify(result));
  assert.equal(rolls,dice+request.targetIds.length,name);
- for(const before of initial.state)assert.equal(result.snapshot.state.find(c=>c.id===before.id)?.currentHp,before.currentHp-(request.targetIds.includes(before.id)?2*dice:0),name);
+ for(const before of initial.state)assert.equal(result.snapshot.state.find(c=>c.id===before.id)?.currentHp,before.currentHp-(request.targetIds.includes(before.id)?recipientStart?Math.floor(dice/2):2*dice:0),name);
  assert.equal(result.snapshot.state[0].actionsRemaining,1);
  assert.equal(result.snapshot.receipts.at(-1)?.changes.filter(c=>c.type==='primitive.shared-amount-roll').length,1);
  if(name==='Incendiary Ashes')for(const id of request.targetIds){
   const target=result.snapshot.state.find(c=>c.id===id)!;
   assert.deepEqual(compiledDamageDefenses(target.compiledEffects,id).weaknesses,[{type:'fire',value:rank}]);
-  let expired=target;for(let turn=0;turn<10;turn++)expired=tickLiveCompiledEffects(expired,[caster.id],'start');
+  let expired=target;
+  if(recipientStart){
+   if(id!==caster.id){expired=tickLiveCompiledEffects(expired,[caster.id],'start');assert.deepEqual(compiledDamageDefenses(expired.compiledEffects,id).weaknesses,[{type:'fire',value:rank}]);}
+   expired=tickLiveCompiledEffects(expired,[id],'start');
+  }else for(let turn=0;turn<10;turn++)expired=tickLiveCompiledEffects(expired,[caster.id],'start');
   assert.deepEqual(compiledDamageDefenses(expired.compiledEffects,id).weaknesses,[]);
  }
  if(name==='Vomit Swarm'){
