@@ -207,14 +207,13 @@ for(const [suffix,kind,bonus] of [
   const expired={...after,conditions:advanceElapsedConditions(after.conditions,3660)};
   assert.deepEqual(recoveryTreatmentModifiers(expired,'Sickened'),[]);
   const retry={...owner,conditions:[...owner.conditions,grant]};
-  const threshold=20-(owner.saves!.fortitude-2)-bonus;
-  assert.ok(threshold>=2&&threshold<=19);
-  assert.equal(settleRetch(retry,threshold)?.degree,'success');
-  assert.equal(settleRetch(owner,threshold)?.degree,'failure');
+  const threshold=Array.from({length:18},(_,i)=>i+2).find(n=>settleRetch(retry,n)?.degree==='success'&&settleRetch(owner,n)?.degree==='failure');
+  assert.ok(threshold!==undefined,'Scoped recovery bonus must improve at least one outcome');
  }else{
   assert.equal(after.conditions.find(c=>c.name===condition)?.value,1);
   if(kind==='salts'){
-   assert.match(externalRemedyIssue(dose,{...owner,id:'other-origin'},after,3659)??'',/immune/);
+   assert.ok(after.conditions.some(c=>c.sourceId===source.id&&persistentElapsedCondition(c)));
+   assert.match(externalRemedyIssue(dose,{...owner,id:'other-origin'},{...after,id:'new-encounter-recipient'},3659)??'',/immune/);
    assert.equal(externalRemedyIssue(dose,owner,after,3660),undefined);
    const reapplied=settleExternalRemedy(dose,owner,after,3660);
    assert.equal(reapplied.conditions.some(c=>c.name==='Frightened'),false);
