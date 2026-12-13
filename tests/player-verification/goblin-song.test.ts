@@ -77,7 +77,7 @@ test('Goblin Song: source-pinned acquisition, target scaling, degrees, stacking,
     feats:[classifyImportedFeat('Bon Mot','Skill',1),{...classifyImportedFeat('Strix Defender','Ancestry',1),slot:'Ancestry Feat 1'}]};
   const human={...enemy,traits:['humanoid','human'],languages:['common']};
   for(const [id,caster,victim,expected] of [
-   ['human',strix,human,false],['nonhuman',strix,{...human,traits:['humanoid','elf']},true],
+   ['human',strix,human,false],['nonhuman',strix,{...human,traits:['humanoid','elf'] as string[]},true],
    ['unowned',{...strix,feats:strix.feats.slice(0,1)},human,true],
   ] as const){
    const out=dispatchCombatAction(initialCombatantSnapshot([caster,victim]),bonMotRequest('strix-'+id,caster.id,victim.id),0,geo(caster.id),rng(7));
