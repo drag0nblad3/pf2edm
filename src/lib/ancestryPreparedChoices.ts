@@ -4,7 +4,7 @@ import {matchesAncestryFeat} from './ancestryFeatSlots';
 import {ALL_SKILLS} from './pf2eRules';
 
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
-type Owner=Pick<CharacterSheet,'ancestry'|'heritage'|'level'|'feats'>;
+type Owner=Pick<CharacterSheet,'ancestry'|'heritage'|'level'>&{feats:readonly CharacterSheet['feats'][number][]};
 type PreparedResistance={feat:string;sourceId:string;trait:string;minimumLevel:number;options:readonly string[];randomDaily?:true};
 const resistanceChoices:readonly PreparedResistance[]=[
  {feat:'Planar Resilience',sourceId:'feats:29lo48f8TrU5kdwh',trait:'jotunborn',minimumLevel:5,options:['cold','fire']},
