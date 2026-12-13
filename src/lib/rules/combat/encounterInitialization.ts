@@ -2,11 +2,12 @@ import {bardedProfile} from "../../barding";
 import {deployCavalry} from './enemyCavalry';
 import {mountedDeployment} from './mountedPair';
 import {grantGrindylowTurnReaction} from '../integration/grindylowReaction';
+import {projectEncounterAquaticPhysiology} from './aquaticPhysiology';
 import {highestSlotRank} from '../../dailyResources';
 import {encounterFamiliarFacts} from './encounterFamiliarFacts';
 import { encounterFlagEffects } from './encounterFlagEffects';
 import {nativeEidolonEvolutionStats} from '../../pf2eCompanions';
-import {encounterScoutFacts,applyRepeatSpellPartyBuffs,applyEncounterOracularWarning} from './encounterExplorationSetup';
+import {followExpertStealth,encounterScoutFacts,applyRepeatSpellPartyBuffs,applyEncounterOracularWarning} from './encounterExplorationSetup';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {grantCombatTemporaryHp} from '../integration/combatTemporaryHp';
 import {stagedEquipmentModifiers} from '../integration/stagedEquipmentModifiers';
@@ -158,15 +159,7 @@ export function initializeEncounterWithExploration(
       });
     } else if (activity === 'Follow the Expert') {
       if (avoidNoticeExpert && avoidNoticeExpert.id !== pc.id) {
-        // Follow the Expert grants level if untrained and a rank bonus.
-        const expertRank = avoidNoticeExpert.skills?.stealth?.profRank ?? 4;
-        const followCirc = expertRank >= 8 ? 4 : expertRank >= 6 ? 3 : 2;
-        const ownStealth = pc.skills?.stealth;
-        const effectiveStealth =
-          ownStealth && ownStealth.profRank > 0
-            ? ownStealth.modifier
-            : (ownStealth?.modifier ?? 0) + pc.level;
-        const totalCirc = Math.max(initCircBonus, followCirc);
+        const {effectiveStealth,totalCirc}=followExpertStealth(pc,avoidNoticeExpert,initCircBonus);
         rolledInitTotal = initiative(effectiveStealth,totalCirc,'stealth');
         avoidNoticeRolls.push({
           combatantId: `comb-pc-${pc.id}`,
@@ -484,7 +477,7 @@ export function initializeEncounterWithExploration(
   combatants=applyEncounterOracularWarning(combatants,party,explorationLogs);
 
   combatants=settleClassInitiative(finalizeEncounterInitiative(deployCavalry(combatants,encounter,tileMap)),{encounter,tileMap},explorationLogs).map(c=>c.firstTurnStarted&&!c.masterCombatantId?grantGrindylowTurnReaction(c,encounter.id):c);
-  return { combatants:refreshEidolonWeaponLinks(mountedDeployment(combatants,party,encounter,tileMap)), explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };
+  return { combatants:projectEncounterAquaticPhysiology(refreshEidolonWeaponLinks(mountedDeployment(combatants,party,encounter,tileMap)),party,tileMap), explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };
 }
 
 export function initializeCombatants(

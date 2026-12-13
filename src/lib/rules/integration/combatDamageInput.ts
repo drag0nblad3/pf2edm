@@ -8,6 +8,8 @@ export interface CombatDamageInput {
  damageType:string;
  isCrit?:boolean;
  extra?:{
+  /** Trusted recipient-specific aquatic context from encounter geometry. */
+  aquaticResistance?:boolean;
   /** Damage from a spell (Arcane Cascade and similar resistances). */spell?:boolean;
   precision?:number;
   attackerId?:string;

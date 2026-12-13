@@ -8,6 +8,7 @@ import {wornArmorInnovationId} from '../integration/inventorArmorInnovation';
 
 type Grant={id:string;name:string;classes:readonly string[];level:number;feature?:boolean};
 const rows={
+ studentWater:{id:'feats:WHplmUTHN8L6q1b2',name:'Student of Water',classes:['monk'],level:2},
  deceptiveTactics:{id:'feats:MuhskZsUcN6g8QK6',name:'Deceptive Tactics',classes:['commander'],level:1},
  officerMedicine:{id:'feats:YgVl3kHqhavaqcEw',name:"Officer's Medical Training",classes:['commander'],level:1},
  undeadSpotter:{id:'feats:49eBpqKw5Qod3XRY',name:'Undead Spotter',classes:['investigator'],level:1},
@@ -212,3 +213,5 @@ export function deceptiveTacticsPermanentRank(actor:FeatOwner&Partial<Pick<Comba
 }
 
 export {rows as classFeatPassiveBindings};
+
+export function ownsStudentOfWater(actor:FeatOwner):boolean{return owns(actor,rows.studentWater);}
