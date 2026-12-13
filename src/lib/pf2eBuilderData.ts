@@ -1,3 +1,4 @@
+import {cannyAcumenChoice,cannyRankFloor,type CannyStatistic} from './generalProficiencyFeats';
 import {projectPirateTrainingChoice} from './pirateTraining';
 import {shamanEnhancedFamiliar} from './animistShaman';
 import {classFeatSkillGrantRecords} from './classFeatSkillGrants';
@@ -122,7 +123,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     if (seen.has(key)) return;
     seen.add(key);
     const evolution=key==='elemental evolution'&&draft.className==='Barbarian'&&elementalEvolutionOptions(draft.subclassName).includes(draft.elementalEvolutionDamage??'')?draft.elementalEvolutionDamage:undefined;
-    const display=classifyImportedFeat(name, category, level);
+    const canny=cannyAcumenChoice(name);
+    const display=canny?classifyImportedFeat('Canny Acumen',category,level,canny):classifyImportedFeat(name, category, level);
     const edge=category==='Feature'&&!slot?findClassFeatureEdge(cls.name,name):undefined;
     const classified=edge?.level===level?linkAuthoredClassFeature(cls.name,display):display;
     feats.push({...classified, ...(key!==canonical ? {id: `${classified.id}:${slot}`} : {}), ...(slot ? {slot} : {}), ...(evolution?{extra:evolution}:{})});
@@ -365,13 +367,14 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const fighterWeaponGroup = cls.name === 'Fighter' && isFighterWeaponGroup(draft.fighterWeaponGroup)
     ? draft.fighterWeaponGroup : undefined;
   const doctrineRanks = getReviewedEarlyClericRanks(draft.className,lvl,draft.subclassName);
-  const percProf = sourceRank('perception',rankAt(cls.perceptionRank as ProficiencyRank, prog.perceptionBumpLevels));
+  const defensiveRank=(key:CannyStatistic,base:ProficiencyRank)=>Math.max(sourceRank(key,base),cannyRankFloor(feats,lvl,key)) as ProficiencyRank;
+  const percProf = defensiveRank('perception',rankAt(cls.perceptionRank as ProficiencyRank, prog.perceptionBumpLevels));
   const perception = mods.wis + lvl + percProf;
 
   const saves: Record<SaveKey, number> = {
-    fortitude: mods.con + lvl + sourceRank('fortitude',doctrineRanks?.fortitude ?? rankAt(cls.saves.fortitude as ProficiencyRank, prog.fortBumpLevels)),
-    reflex: mods.dex + lvl + sourceRank('reflex',rankAt(cls.saves.reflex as ProficiencyRank, prog.refBumpLevels)),
-    will: mods.wis + lvl + sourceRank('will',rankAt(cls.saves.will as ProficiencyRank, prog.willBumpLevels)),
+    fortitude: mods.con + lvl + defensiveRank('fortitude',doctrineRanks?.fortitude ?? rankAt(cls.saves.fortitude as ProficiencyRank, prog.fortBumpLevels)),
+    reflex: mods.dex + lvl + defensiveRank('reflex',rankAt(cls.saves.reflex as ProficiencyRank, prog.refBumpLevels)),
+    will: mods.wis + lvl + defensiveRank('will',rankAt(cls.saves.will as ProficiencyRank, prog.willBumpLevels)),
   };
 
   // Armor & AC
@@ -624,7 +627,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     saves,
     sheetDetails: { proficiencies: {
       perception: percProf, classDC: classDCProf,
-      saves: { fortitude: sourceRank('fortitude',doctrineRanks?.fortitude ?? rankAt(cls.saves.fortitude as ProficiencyRank, prog.fortBumpLevels)), reflex: sourceRank('reflex',rankAt(cls.saves.reflex as ProficiencyRank, prog.refBumpLevels)), will: sourceRank('will',rankAt(cls.saves.will as ProficiencyRank, prog.willBumpLevels)) },
+      saves: { fortitude: defensiveRank('fortitude',doctrineRanks?.fortitude ?? rankAt(cls.saves.fortitude as ProficiencyRank, prog.fortBumpLevels)), reflex: defensiveRank('reflex',rankAt(cls.saves.reflex as ProficiencyRank, prog.refBumpLevels)), will: defensiveRank('will',rankAt(cls.saves.will as ProficiencyRank, prog.willBumpLevels)) },
       armor: armorRanks,
     } },
     skills,

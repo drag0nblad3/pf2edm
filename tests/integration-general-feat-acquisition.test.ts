@@ -131,3 +131,17 @@ assert.equal(validateAdvancementParameter(unownedCrafter,specialtyFeat,'tailorin
 assert.equal(validateAdvancementParameter(craftSheet,specialtyFeat,'leatherworking').ok,false);
 assert.equal(validateAdvancementParameter(craftSheet,specialtyFeat,'unknown').ok,false);
 assert.equal(validateAdvancementParameter({...unownedCrafter,skills:{...craftSheet.skills,crafting:{profRank:0,modifier:0}}},specialtyFeat,'tailoring').ok,false);
+
+import {cannyAcumenChoice,cannyRankFloor,cannyRankDelta,applyCannyAcumen,generalRankSources} from '../src/lib/generalProficiencyFeats';
+assert.equal(cannyAcumenChoice('Canny Acumen (Will)'), 'will');
+assert.equal(cannyAcumenChoice('Canny Acumen (Will)','reflex'),undefined);
+const rankDraft={...createRecommendedDraft('Wizard',3),heritageName:'Versatile Human',selectedFeats:['Canny Acumen (Reflex)'],reviewedGeneralChoices:[]};
+const rankSheet=buildCharacterSheetFromDraft(rankDraft);
+const baseRankSheet=buildCharacterSheetFromDraft({...rankDraft,selectedFeats:[]});
+assert.equal(rankSheet.sheetDetails?.proficiencies?.saves?.reflex,4);
+assert.equal(rankSheet.saves.reflex-baseRankSheet.saves.reflex,2);
+assert.equal(cannyRankFloor(rankSheet.feats,17,'reflex'),6);
+assert.equal(cannyRankDelta(rankSheet.feats,4,5,'reflex',2,4,2),0);
+const choiceRecord=rankSheet.feats.find(f=>f.publishedFeatSourceId===generalRankSources.canny)!;
+assert.ok(choiceRecord.slot);
+assert.equal(applyCannyAcumen({...baseRankSheet,feats:[...baseRankSheet.feats,choiceRecord]},'reflex')?.saves.reflex,rankSheet.saves.reflex);

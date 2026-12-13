@@ -1,3 +1,4 @@
+import {cannyAcumenChoice,cannyStatistics,cannyRecordedRank,applyCannyAcumen,generalRankSources} from './generalProficiencyFeats';
 import {classifyImportedFeat} from './pf2eCompendium';
 import {isDniFeat} from './compendium/contentDni';
 import {pirateTrainingId,pirateTrainingChildOptions,projectPirateTrainingChoice} from './pirateTraining';
@@ -28,10 +29,11 @@ function acquirePirateTraining(pc:CharacterSheet,feat:CompendiumFeat,record:Impo
  return feats?{...pc,feats}:undefined;
 }
 
-type ParameterKind='pirate-training'|'ancestry-resistance'|'spirit-companion'|'hybrid-focus'|'casting-dedication'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise'|'virtuosic-performer'|'know-the-beat';
+type ParameterKind='canny-acumen'|'pirate-training'|'ancestry-resistance'|'spirit-companion'|'hybrid-focus'|'casting-dedication'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise'|'virtuosic-performer'|'know-the-beat';
 /** Exact pinned published identities; a same-name legacy record is not
  * sufficient to grant training. Other ChoiceSets remain unresolved. */
 const supported:Readonly<Record<string,ParameterKind>>={
+ [generalRankSources.canny]:'canny-acumen',
  'feats:W6Gl9ePmItfDHji0':'assurance',
  'feats:BocFD2KV0qgUC76x':'additional-lore',
  'feats:P6icK2DbRoZ3H6kc':'skill-training',
@@ -59,6 +61,7 @@ function chosenIdentity(kind:ParameterKind,name:string,extra?:string):string|und
    const chosen=automaticKnowledgeChoice(name,extra);
    return chosen?('skill' in chosen?'skill:'+chosen.skill:'lore:'+chosen.lore):undefined;
  }
+ if(kind==='canny-acumen')return cannyAcumenChoice(name,extra);
  if(kind==='virtuosic-performer')return performanceChoice({name,extra});
  if(kind==='know-the-beat')return knowTheBeatChoice(name,extra);
  if(kind==='specialty-crafting')return specialtyCraftingChoice(name,extra);
@@ -69,6 +72,7 @@ function chosenIdentity(kind:ParameterKind,name:string,extra?:string):string|und
 export function advancementParameterOptions(pc:CharacterSheet,feat:CompendiumFeat):{options:string[];allowNewLore:boolean}|undefined{
  const kind=advancementParameterKind(feat);
  if(!kind)return undefined;
+ if(kind==='canny-acumen')return {options:pc.source==='builder'&&!pc.feats.some(f=>f.publishedFeatSourceId===feat.sourceId||!!cannyAcumenChoice(f.name,f.extra))?cannyStatistics.filter(k=>{const rank=cannyRecordedRank(pc,k);return rank!==undefined&&rank<(pc.level>=17?6:4);}):[],allowNewLore:false};
  if(kind==='pirate-training')return {options:pirateTrainingOptions(pc,feat),allowNewLore:false};
  if(kind==='ancestry-resistance')return {options:ancestryResistanceOptions(pc,feat),allowNewLore:false};
  if(kind==='spirit-companion')return {options:spiritCompanionOptions(pc,feat),allowNewLore:false};
@@ -113,6 +117,10 @@ export function validateAdvancementParameter(pc:CharacterSheet,feat:CompendiumFe
  * resolution and automatic Additional Lore progression. */
 export function applyAdvancementParameter(pc:CharacterSheet,feat:CompendiumFeat,record:ImportedFeat):CharacterSheet|undefined{
  const kind=advancementParameterKind(feat);
+ if(kind==='canny-acumen'){
+  const key=cannyAcumenChoice(record.name,record.extra);
+  return key&&record.publishedFeatSourceId===generalRankSources.canny?applyCannyAcumen(pc,key):undefined;
+ }
  if(kind==='pirate-training')return acquirePirateTraining(pc,feat,record);
  if(kind==='ancestry-resistance')return pc; // The source-owned feat record supplies the live resistance.
  if(kind==='spirit-companion')return applySpiritCompanionAcquisition(pc,feat,record);

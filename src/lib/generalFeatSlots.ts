@@ -1,3 +1,4 @@
+import {cannyAcumenChoice} from './generalProficiencyFeats';
 import type {SkillKey,ProficiencyRank} from '../types/pf2e';
 import {ALL_SKILLS} from './pf2eRules';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
@@ -121,7 +122,7 @@ export function auditGeneralFeatSlots(d:GeneralFeatSelection,alreadyOwned:readon
     const feat=lookupCompendiumFeat(name);
     if(!feat||featKind(feat)!=='general')continue;
     const key=canonicalFeatName(feat.n);
-    if(seen.has(key)){unmatched.push(name);continue;}
+    if(seen.has(key)||key==='canny acumen'&&!cannyAcumenChoice(name)){unmatched.push(name);continue;}
     const slot=slots.find(s=>!used.has(s.label)&&feat.l<=s.level);
     if(!slot){unmatched.push(name);continue;}
     used.add(slot.label);seen.add(key);assigned.set(index,slot);
