@@ -1,6 +1,6 @@
 import type {CompendiumSpell} from '../pf2eRulesCompendium';
 import type {SpellEntry,SpellRankProfile,SpellCastVariant} from '../../types/pf2e';
-import type {CompiledEffectDefinition} from '../rules/effects/compiledEffects';
+import {BLUR_SOURCE,TARGETING_CONCEALMENT_DC,type CompiledEffectDefinition} from '../rules/effects/compiledEffects';
 import {GUIDED_INTROSPECTION_SOURCE} from '../rules/effects/guidedIntrospection';
 import {resolveSpellRankProfile} from '../rules/integration/spellRankProfiles';
 
@@ -14,7 +14,10 @@ const HEROISM_SOURCE='spells:KqvqNAfGIE5a9wSv';
 const FLEET_SOURCE='spells:aEM2cttJ2eYcLssW';
 const MUSICAL_SOURCE='spells:mnhuvqTIELcpJOFX';
 const STRENGTH_OF_MIND_SOURCE='spells:aMvjaIuPIWN7pbc3';
+const ATHLETIC_RUSH_SOURCE='spells:UGJzJRJDoonfWqqI';
 const rows:Readonly<Record<string,Row>>={
+ [BLUR_SOURCE]:{name:'Blur',book:'Pathfinder Player Core',base:2,seconds:60,target:'singleAlly',selectors:[],value:5,traits:['concentrate','illusion','manipulate','visual'],targetText:'1 creature',duration:'1 minute'},
+ [ATHLETIC_RUSH_SOURCE]:{name:'Athletic Rush',book:'Pathfinder Player Core',base:1,seconds:6,target:'self',selectors:['land-speed'],value:10,traits:['cleric','focus','manipulate'],duration:'1 round',actions:1,focus:true},
  [GUIDED_INTROSPECTION_SOURCE]:{name:'Guided Introspection',book:'Pathfinder Lost Omens Divine Mysteries',base:1,seconds:60,target:'singleAlly',selectors:saves,value:1,traits:['cleric','concentrate','focus','manipulate','mental'],targetText:'1 willing creature',duration:'1 minute',range:'30 feet',focus:true},
  [STRENGTH_OF_MIND_SOURCE]:{name:'Strength of Mind',book:"Pathfinder #209: Destroyer's Doom",base:3,seconds:600,target:'singleAlly',selectors:saves,value:1,traits:['concentrate','mental'],targetText:'1 willing creature',duration:'10 minutes',actions:1},
  [PROTECTION_SOURCE]:{name:'Protection',book:'Pathfinder Player Core',base:1,seconds:60,target:'singleAlly',selectors:['ac',...saves],value:1,traits:['concentrate','manipulate'],targetText:'1 willing creature',duration:'1 minute'},
@@ -38,7 +41,7 @@ export function basicTimedBuffSpell(hit:CompendiumSpell|null,rawName:string,rank
   const scoped=sourceId===GUIDED_INTROSPECTION_SOURCE||sourceId===STRENGTH_OF_MIND_SOURCE;
   const scopedModifier=(id:string,value:number,traits:string[]):CompiledEffectDefinition['members'][number]=>({id:sourceId+'/rule:'+id,kind:'modifier',selectors:saves,type:'status',value,predicate:{any:traits.map(t=>({option:'effect:trait:'+t}))},requiresEffectTraits:true});
   const compiledEffect:CompiledEffectDefinition={source:{id:sourceId,kind:'spell',name:row.name,origin:row.book},duration:{kind:'origin-start-or-elapsed',seconds,rounds:seconds/6},
-   members:scoped?(sourceId===GUIDED_INTROSPECTION_SOURCE?[scopedModifier('emotion-fear',r>=4?2:1,['emotion','fear'])]:[scopedModifier('mental',1,['mental']),scopedModifier('fear',2,['fear'])]):[{id:sourceId+'/rule:timed-status',kind:'modifier',selectors:row.selectors,type:'status',value,predicate:{all:[]},requiresEffectTraits:false},...(sourceId===MUSICAL_SOURCE?[{id:sourceId+'/rule:audible-stealth',kind:'modifier' as const,selectors:['stealth'],type:'circumstance' as const,value:-4,predicate:{all:[]},requiresEffectTraits:false}]:[])]};
+   members:sourceId===BLUR_SOURCE?[{id:sourceId+'/rule:targeting-concealment',kind:'modifier',selectors:[TARGETING_CONCEALMENT_DC],type:'untyped',value:5,predicate:{all:[]},requiresEffectTraits:false}]:scoped?(sourceId===GUIDED_INTROSPECTION_SOURCE?[scopedModifier('emotion-fear',r>=4?2:1,['emotion','fear'])]:[scopedModifier('mental',1,['mental']),scopedModifier('fear',2,['fear'])]):[{id:sourceId+'/rule:timed-status',kind:'modifier',selectors:row.selectors,type:'status',value,predicate:{all:[]},requiresEffectTraits:false},...(sourceId===ATHLETIC_RUSH_SOURCE?[{id:sourceId+'/rule:athletics',kind:'modifier' as const,selectors:['athletics'],type:'status' as const,value:2,predicate:{all:[]},requiresEffectTraits:false}]:[]),...(sourceId===MUSICAL_SOURCE?[{id:sourceId+'/rule:audible-stealth',kind:'modifier' as const,selectors:['stealth'],type:'circumstance' as const,value:-4,predicate:{all:[]},requiresEffectTraits:false}]:[])]};
   const variant:SpellCastVariant={actions,targetType:row.target,rangeFt,compiledEffect};
   return {rank:r,mode:'fixed',variants:[variant]};
  });
@@ -49,5 +52,5 @@ export function basicTimedBuffSpell(hit:CompendiumSpell|null,rawName:string,rank
 /** Keep full census admission distinct from a successful ordinary combat cast. */
 export function basicTimedBuffCoverageIssues(spell:SpellEntry,rank:number):string[]{
  if(!isBasicTimedBuffSource(spell.publishedSpellSourceId))return [];
- return ['bind:timed-buff-campaign-duration-unverified',...(spell.publishedSpellSourceId===PROTECTION_SOURCE&&rank>=3?['bind:protection-heightened-area-unavailable']:[]),...(spell.publishedSpellSourceId===MUSICAL_SOURCE?['bind:musical-accompaniment-gm-discretion-and-dismiss-unverified']:[]),...(spell.publishedSpellSourceId===THICKET_SOURCE?['bind:thicket-untrained-deception-exploration-unverified']:[]),...(spell.publishedSpellSourceId===STRENGTH_OF_MIND_SOURCE?['bind:strength-of-mind-movement-effect-admission-unverified']:[]),...(spell.publishedSpellSourceId===GUIDED_INTROSPECTION_SOURCE?['bind:guided-introspection-non-native-grants-and-overlapping-condition-lifetimes-unverified']:[])];
+ return ['bind:timed-buff-campaign-duration-unverified',...(spell.publishedSpellSourceId===PROTECTION_SOURCE&&rank>=3?['bind:protection-heightened-area-unavailable']:[]),...(spell.publishedSpellSourceId===MUSICAL_SOURCE?['bind:musical-accompaniment-gm-discretion-and-dismiss-unverified']:[]),...(spell.publishedSpellSourceId===THICKET_SOURCE?['bind:thicket-untrained-deception-exploration-unverified']:[]),...(spell.publishedSpellSourceId===ATHLETIC_RUSH_SOURCE?['bind:athletic-rush-optional-composed-movement-unavailable']:[]),...(spell.publishedSpellSourceId===STRENGTH_OF_MIND_SOURCE?['bind:strength-of-mind-movement-effect-admission-unverified']:[]),...(spell.publishedSpellSourceId===GUIDED_INTROSPECTION_SOURCE?['bind:guided-introspection-non-native-grants-and-overlapping-condition-lifetimes-unverified']:[])];
 }

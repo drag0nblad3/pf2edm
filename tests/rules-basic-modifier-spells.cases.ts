@@ -1,3 +1,6 @@
+import {getTargetVisibilityState} from '../src/lib/rules/combat/visibility';
+import {validateLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
 import {applyCombatConditionGrants} from '../src/lib/rules/integration/combatConditionGrants';
 import {resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
 import {tacticalSkillTrainingAllows} from '../src/lib/rules/exploration/skillTrainingFeats';
@@ -117,12 +120,12 @@ for(const [name,rank,focus,cost] of [['Guided Introspection',1,true,2],['Guided 
  assert.equal(paid.focusPointsCurrent,0);
  assert.equal(paid.spellcasters?.[0].slotsUsed[rank]??0,focus?0:1);
  const fear=focus?(rank>=4?2:1):2;
- assert.equal(Math.max(...liveCompiledModifiers(after,'will',['fear']).map(m=>m.value)),fear);
- assert.equal(liveCompiledModifiers(after,'will',['fire']).length,0);
+ assert.equal(stackModifiers(liveCompiledModifiers(after,'will',['fear'])).total,fear);
+ assert.equal(liveCompiledModifiers(after,'will',['fire']).filter(m=>m.applicable!==false).length,0);
  assert.equal(liveCompiledModifiers(after,'attack',['fear']).length,0);
  if(focus){
   assert.equal(liveCompiledModifiers(after,'fortitude',['emotion'])[0]?.value,fear);
-  assert.equal(liveCompiledModifiers(after,'will',['mental']).length,0);
+  assert.equal(liveCompiledModifiers(after,'will',['mental']).filter(m=>m.applicable!==false).length,0);
   const unrelated=applyCombatConditionGrants(after,[{name:'Clumsy',value:2}]);
   assert.equal(unrelated.compiledEffects?.groups.length,1);
   for(const name of ['Frightened','Stupefied'] as const){
@@ -138,8 +141,49 @@ for(const [name,rank,focus,cost] of [['Guided Introspection',1,true,2],['Guided 
   assert.equal(min.conditions.find(c=>c.name==='Frightened')?.value,1);
  }else{
   assert.equal(liveCompiledModifiers(after,'reflex',['mental'])[0]?.value,1);
-  assert.equal(liveCompiledModifiers(after,'will',['emotion']).length,0);
+  assert.equal(liveCompiledModifiers(after,'will',['emotion']).filter(m=>m.applicable!==false).length,0);
  }
  let expired=after;for(let i=0;i<(focus?10:100);i++)expired=tickLiveCompiledEffects(expired,[caster.id],'start');
  assert.equal(liveCompiledModifiers(expired,'will',['fear']).length,0);
+}
+
+for(const [name,rank,focus,cost] of [['Blur',2,false,2],['Athletic Rush',1,true,1]] as const){
+ const tradition=focus?'divine':'occult',level=rank*2-1;
+ const spell=resolveSpellEntry(name,rank,focus?'focus':tradition,level,focus);
+ assert.ok(spell.compiledEffect,name);
+ const sc:SpellcasterProfile={name:'Test',tradition,castingType:'spontaneous',ability:'wis',attackBonus:10,spellDC:20,slotsMax:focus?{}:{[rank]:1},slotsUsed:{},spells:focus?[]:[spell]};
+ const caster:Combatant={...hero,level,spellcasters:[sc],focusPointsCurrent:focus?1:0,focusPointsMax:focus?1:0,focusSpells:focus?[spell]:[],conditions:[],reactionAvailable:false};
+ const ally:Combatant={...hero,id:'blur-ally',x:1,conditions:[],reactionAvailable:false};
+ const target=focus?caster:ally;
+ const option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ assert.ok(option?.usable,name);
+ const snap=initialCombatantSnapshot([caster,ally]);
+ const geom={encounter:{...encounter,id:'blur-rush-test'},tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id,defensiveWindows:true,outcomeWindows:true};
+ const req=compiledEffectSpellRequest('buff:'+name,{actorId:caster.id,optionKey:option.key,rank,actionCost:cost},target.id);
+ const result=executeCompiledEffectSpell(snap,req,snap.revision,geom,{next:()=>0.9},option.spell);
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ const paid=result.snapshot.state.find(c=>c.id===caster.id)!,after=result.snapshot.state.find(c=>c.id===target.id)!;
+ assert.equal(paid.actionsRemaining,3-cost);
+ assert.equal(paid.focusPointsCurrent,0);
+ assert.equal(paid.spellcasters?.[0].slotsUsed[rank]??0,focus?0:1);
+ assert.ok(after.compiledEffects);
+ assert.equal(validateLiveCompiledEffects(after.compiledEffects!,after.id,new Set([caster.id,ally.id])),undefined);
+ const observer={...hero,id:'observer',side:'enemy' as const,x:2,conditions:[]};
+ const visible=(a:Combatant,shelter=false,ambientLight:'bright'|'dim'='bright')=>getTargetVisibilityState(observer,a,{...encounter,ambientLight},tileMap,[],[],false,shelter);
+ if(focus){
+  assert.equal(movementAllowanceFt(after,result.snapshot.state,'stride'),caster.speedFt+10);
+  assert.equal(liveCompiledModifiers(after,'athletics')[0]?.value,2);
+  assert.equal(after.x,caster.x); // optional embedded movement not chosen
+ }else{
+  assert.equal(visible(after).state,'concealed');
+  assert.equal(visible(after).flatCheckDC,5);
+  assert.equal(visible(after,true).state,'observed');
+  assert.equal(visible(after,true,'dim').state,'concealed');
+  assert.equal(visible({...after,conditions:[{name:'Concealed'}]},true).state,'concealed');
+  assert.equal(visible({...after,conditions:[{name:'Hidden'}]}).state,'hidden');
+ }
+ let expired=after;
+ for(let i=0;i<(focus?1:10);i++)expired=tickLiveCompiledEffects(expired,[caster.id],'start');
+ if(focus){assert.equal(liveCompiledModifiers(expired,'athletics').length,0);assert.equal(movementAllowanceFt(expired,[expired,ally],'stride'),caster.speedFt);}
+ else assert.equal(visible(expired).state,'observed');
 }
