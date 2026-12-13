@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`6558030b38`](https://github.com/drag0nblad3/pf2edm/commit/6558030b38f8ce5f7eae13c1600e94190ffe077b). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`a17a89b903`](https://github.com/drag0nblad3/pf2edm/commit/a17a89b90343488bdefb394c6125331f12f7bb00). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -365,7 +365,7 @@ DNI excluded from implementation groups: 307 exact source IDs, 0 additional rows
 | Playable / skill / level 3 | 2 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Playable / skill / level 4 | 5 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
 
-Mechanical concept ledger (exclusive stages; not content counts): defined 65, implemented 79, integrated 93, exclusive 0, verified 0.
+Mechanical concept ledger (exclusive stages; not content counts): defined 65, implemented 79, integrated 94, exclusive 0, verified 0.
 
 ### Generated runtime catalogs (overlapping; do not sum)
 | Catalog | Records | Exact source IDs | Parent sources | Rank profiles |
