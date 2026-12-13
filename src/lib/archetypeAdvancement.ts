@@ -141,6 +141,14 @@ function canAcquireArchetypeWeapon(pc:CharacterSheet,feat:CompendiumFeat){
 /** Apply the new proficiency baseline only; never rebuild owned equipment
  * or infer a different archetype's training. */
 export function applyArchetypeWeaponAcquisition(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
+ const naturalKey=feat.sourceId==='feats:uMjczqcXuteoP7lf'?'claws':feat.sourceId==='feats:cJNRNyZbwVofYiUS'?'wings':undefined;
+ if(naturalKey){
+  if(before.source!=='builder'||!ownedArchetypeGrant({...after,side:'pc'},naturalKey))return;
+  const attacks=archetypeNaturalWeapons(after.feats,after.className,after.level,after.attributes,after.fighterWeaponGroup,after.subclass,after.className==='Rogue'&&rogueRacketName(after.subclass??'')==='thief');
+  const newAttack=attacks.find(w=>w.id==='wpn-b-'+feat.sourceId);
+  if(!newAttack||after.weapons.some(w=>w.id===newAttack.id))return;
+  return {...after,weapons:[...after.weapons,newAttack]};
+ }
  const dedication=weaponDedicationGrant(feat);
  if(feat.sourceId!=='feats:j9Rp4fOZIxizyvYy'&&!dedication)return after;
  const grant=dedication??'vikingWeapons';
@@ -178,6 +186,10 @@ function sentinelPreview(pc:CharacterSheet,feat:CompendiumFeat){
  return ranks&&reprojectVerifiedArmorRanks(pc,ranks);
 }
 export function applyArchetypeArmorAcquisition(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
+ if(feat.sourceId==='feats:fT37dtsByEIc3glC'){
+  if(before.source!=='builder'||!ownedArchetypeGrant({...after,side:'pc'},'scales'))return;
+  return reprojectVerifiedDefensiveProfile(before,after);
+ }
  if(feat.sourceId==='feats:6sbuDCFHt89Uqykn'){
   if(before.source!=='builder'||!ownedArchetypeGrant({...after,side:'pc'},'mountainSkin'))return;
   const grants=archetypeArmorRanks(after.className,after.subclass,after.level,after.feats);
