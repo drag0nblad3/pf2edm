@@ -1,3 +1,6 @@
+import {archetypeNaturalWeapons} from './archetypeNaturalWeapons';
+import {reprojectVerifiedDefensiveProfile} from './inventoryArmor';
+import {rogueRacketName} from './rules/integration/sneakAttack';
 import {permanentPcSwimSpeed} from './rules/combat/waterMovement';
 import {builderAdditionalLores,loreIdentity,additionalLoreRank} from './rules/exploration/skillTrainingFeats';
 import type {CharacterSheet,ProficiencyRank} from '../types/pf2e';
@@ -51,6 +54,9 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
   'feats:MnqDDUekqd40HTZc':'lastwallNecromantic',
   'feats:MkLujXEplJUt6Arv':'slayerNecromantic',
   'feats:NZgjqVV2HYzLCvvA':'aldoriParry',
+  'feats:uMjczqcXuteoP7lf':'claws',
+  'feats:cJNRNyZbwVofYiUS':'wings',
+  'feats:fT37dtsByEIc3glC':'scales',
  } as const;
  const followup=feat.sourceId&&sourceBoundFollowups[feat.sourceId as keyof typeof sourceBoundFollowups];
  if(followup){
