@@ -2084,6 +2084,30 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:OXZHwDQVxDXxEYTv",
+      "name": "Token of Salt and Earth",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder #222: Hellbreakers",
+      "file": "equipment/token-of-salt-and-earth.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "stealth",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "hide",
+            "sneak"
+          ],
+          "targetTraitsAny": [
+            "unholy"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
       "id": "equipment:OYeYYJ4i66VtGY3O",
       "name": "Tracker's Goggles (Greater)",
       "usage": "worneyepiece",
@@ -2119,6 +2143,26 @@
         }
       ],
       "unhandled": 2
+    },
+    {
+      "id": "equipment:Oudcra1CGDmUq0BH",
+      "name": "Unmemorable Mantle",
+      "usage": "worncloak",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens Character Guide",
+      "file": "equipment/unmemorable-mantle.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "deception",
+          "value": 1,
+          "type": "item",
+          "actions": [
+            "impersonate"
+          ]
+        }
+      ],
+      "unhandled": 1
     },
     {
       "id": "equipment:Ouou5j07pm2MysXI",
