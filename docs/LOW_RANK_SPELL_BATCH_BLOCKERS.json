@@ -577,6 +577,24 @@
       "blockedBy": "Initial Clumsy is bound for the one-minute cap. Manually handle Interact scraping, escalating Clumsy at turn start, Paralyzed at Clumsy 4, and early termination or recovery differences between save degrees. Native verification pending.",
       "status": "compiled-runtime-binding-pending-verification",
       "dni": false
+    },
+    {
+      "sourceId": "spells:cnRltZAjU9aCklqz",
+      "sourceFingerprint": "6c4836a8147d28db2a6ee74724580cc2159b7a1d920360e22fefb0ad7c8520f2",
+      "name": "Frog Tongue",
+      "rank": 2,
+      "blockedBy": "Only the initial basic Reflex bludgeoning damage is automated. The tongue tether, Off-Guard while tethered, range constraint, Escape, severing Strike, caster auditory penalty and early termination require a source-owned linked tether. Exact-head CI and runtime verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:v4QHuVOhFD1JMAqu",
+      "sourceFingerprint": "5502052ae5fe0d945d2b1f7e49db9cebb5a4d2ee549a504715d2a7e9e14411d1",
+      "name": "Powerful Inhalation",
+      "rank": 3,
+      "blockedBy": "Only initial basic Fortitude damage is automated. Failure and critical failure speech/breath restrictions and the one-degree-worse save adjustment for creatures made of air require shared trait-aware action restriction and save-degree support. Exact-head CI and runtime verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
     }
   ]
 }
