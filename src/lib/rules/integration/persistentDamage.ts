@@ -1,3 +1,5 @@
+import {submergedWaterFootprint} from '../combat/waterMovement';
+import type {GridTile} from '../../../types/pf2e';
 import {constructHeartRecoveryDC} from './eidolonFeatures';
 import type {ConditionInstance,Combatant} from '../../../types/pf2e';
 import {reconcileConditionDependencies} from './conditionDependencies';
@@ -88,3 +90,10 @@ export function planPersistentDamageTicks(conditions:readonly ConditionInstance[
  });
 }
 
+
+/** Complete immersion is appropriate automatic assisted recovery for ordinary
+ * persistent fire. Preserve other persistent damage and unrelated conditions. */
+export function extinguishSubmergedFire(actor:Combatant,tiles:Map<string,GridTile>|undefined):Combatant{
+ if(!tiles||!submergedWaterFootprint(actor,tiles)||!actor.conditions.some(c=>c.name==='Persistent Damage'&&persistentDamageType(c)==='fire'))return actor;
+ return {...actor,conditions:removePersistentDamageType(actor.conditions,'fire')};
+}

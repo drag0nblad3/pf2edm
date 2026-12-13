@@ -27,6 +27,7 @@ export interface MovementTraversalProfile {
  flying:boolean;
  blind:boolean;
  rugged:boolean;
+ waterSprintSurface?:boolean;
  temporaryDifficult?:ReadonlySet<string>;
 }
 export function movementTraversalProfile(actor:Combatant,mode:ReachableMovementMode,state?:readonly Combatant[],encounter?:CombatEncounterData,tiles?:Map<string,GridTile>):MovementTraversalProfile{
@@ -65,7 +66,7 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
    if(tiles.some(t=>t?.terrain==='greater_difficult')){
      if(mode==='step'){if(!difficultStep)return;}
      else cost+=10;
-   }else if(entered.some(k=>profile.temporaryDifficult?.has(k))||tiles.some(t=>(t?.terrain==='difficult'&&!ignoresRangerTerrain(actor,t)&&!ignoresAncestryTerrain(actor,t)&&!ignoresMonsterTerrain(actor,t)&&!ignoresClassFeatTerrain(actor,t))||t?.terrain==='water'&&mode!=='swim'&&!(wades&&t.shallowWater===true)&&!ignoresClassFeatTerrain(actor,t))||blind){
+   }else if(entered.some(k=>profile.temporaryDifficult?.has(k))||tiles.some(t=>(t?.terrain==='difficult'&&!ignoresRangerTerrain(actor,t)&&!ignoresAncestryTerrain(actor,t)&&!ignoresMonsterTerrain(actor,t)&&!ignoresClassFeatTerrain(actor,t))||t?.terrain==='water'&&mode!=='swim'&&!profile.waterSprintSurface&&!(wades&&t.shallowWater===true)&&!ignoresClassFeatTerrain(actor,t))||blind){
      if(rugged&&!ruggedUsed&&!entered.some(k=>profile.temporaryDifficult?.has(k))&&tiles.length===1&&tiles[0]?.terrain==='difficult'&&up===0&&down===0)ruggedUsed=true;
      else if(mode==='step'){if(!difficultStep)return;}
      else cost+=5;

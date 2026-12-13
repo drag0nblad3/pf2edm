@@ -107,7 +107,12 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const dmgStatusPen = !weapon.isRanged || isThrown || traitsLower.includes('propulsive') ? statusPenalty(attacker, 'damage-str') : 0;
     const inherited=inheritedStrikeDamage(attacker,target,weapon);
     const overdrive=overdriveStrikeDamage(attacker,combatants);
+    const mount=attacker.mountedOnId&&!weapon.isRanged&&(attacker.lastRideFt??0)>=10?
+      combatants.find(c=>c.id===attacker.mountedOnId&&c.mountedRiderId===attacker.id&&!c.defeated):undefined;
+    const joust=mount&&traitsLower.some(t=>/^jousting(?:[- ]|$)/.test(t))?1:0;
+    const support=mount?.supportBenefitActive&&mount.supportEffectKey==='horse_charge_bonus'?2:0;
     const damageModifiers=stackModifiers([
+      ...((joust+support)?[{source:support?'Horse Support':'Jousting',type:'circumstance' as const,value:(joust+support)*baseProfile.count}]:[]),
       ...(options?.combination?kaijuOathDamage(attacker,target,weapon):[]),
       {source:'Overdrive',type:'untyped',value:overdrive.base},
       ...publishedKickbackModifiers(attacker,weapon).damage,
@@ -207,6 +212,11 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
      if(energy)extraPackets.push({amount:formula(energy.formula).total*immediateMultiplier,type:energy.type});
     if(overdrive.fire)extraPackets.push({amount:overdrive.fire*immediateMultiplier,type:'fire'});
     const persistentOnHit: DamageComponent[] = [];
+    if(attacker.mountedOnId && combatants.some(c=>c.id===attacker.mountedOnId &&
+      c.mountedRiderId===attacker.id && c.supportBenefitActive && c.supportEffectKey==='antelope_bleed' &&
+      !c.defeated && creatureDistanceFt(c,target)<=5)){
+      persistentOnHit.push({formula:'1d6',type:'bleed',category:'persistent'});
+    }
     if(enemyRider?.category==='persistent')persistentOnHit.push({formula:enemyRider.formula,type:enemyRider.type,category:'persistent'});
     if(enemyRider?.category==='packet'){baseDiceCount+=countFormulaDice(enemyRider.formula);extraPackets.push({amount:formula(enemyRider.formula).total*immediateMultiplier,type:enemyRider.type});}
     if(rageProfile?.damageType&&rageProfile.damage)extraPackets.push({amount:rageProfile.damage*immediateMultiplier,type:rageProfile.damageType});
@@ -283,10 +293,6 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
         const supDmg = formula('1d4').total * immediateMultiplier;
         extraPackets.push({amount:supDmg,type:'piercing'});
         runeNotes.push(`+${supDmg} piercing (${sup.name} Support)`);
-      } else if (key === 'horse_charge_bonus') {
-        const supDmg = 2 * totalDice * immediateMultiplier;
-        runeBonus += supDmg;
-        runeNotes.push(`+${supDmg} charge (${sup.name} Support)`);
       } else if (key === 'wolf_offguard' || key === 'cat_offguard') {
         supportConditionsToApply.push({ name: 'Off-Guard', durationRounds: 1, label: `${sup.name} Support → Off-Guard` });
       } else if (key === 'bird_dazzle_bleed') {

@@ -74,7 +74,7 @@ export function creatureCoverBonus(attacker:Combatant,target:Combatant,all:reado
   const a=footprintCenter(attacker),b=footprintCenter(target);
   let cover=0;
   for(const c of all){
-    if(c.id===attacker.id||c.id===target.id||c.defeated||c.mountedOnId)continue;
+    if(c.id===attacker.mountedOnId||c.id===attacker.id||c.id===target.id||c.defeated||c.mountedOnId)continue;
     if(c.zFt!==attacker.zFt||c.zFt!==target.zFt)continue; // only same-level interveners; 3D volumes remain unsupported
     const n=footprintWidth(c);
     let lo=0,hi=1;
@@ -85,7 +85,7 @@ export function creatureCoverBonus(attacker:Combatant,target:Combatant,all:reado
     }
     if(hi-lo<=1e-9||hi<=0||lo>=1)continue;
     const rank=creatureSizeRank(c.size),largest=Math.max(creatureSizeRank(attacker.size),creatureSizeRank(target.size));
-    const contribution=rank-largest>=2?2:1;
+    const contribution=c.id===target.mountedOnId?1:rank-largest>=2?2:1;
     if(contribution===1&&(c.side==='enemy')===(attacker.side==='enemy')&&(target.side==='enemy')!==(attacker.side==='enemy')&&ignoresAlliedLesserCover(c))continue;
     cover=Math.max(cover,contribution);
   }
@@ -117,7 +117,8 @@ export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null,
   const flanked = attacker&&meleeAttack ? !denies&&isFlankedBy(target, attacker, allCombatants) : false;
   const hidden=!!attacker&&!denies&&unseenStateFor(attacker,target)!==null;
   const surprise=!!attacker&&!denies&&!hasLinkedSurpriseAttack(attacker)&&surpriseAttackApplies(attacker,target);
-  const offGuard=clingingHolderOffGuard(target,allCombatants)||flanked||hidden||surprise||!!attacker&&meleeAttack&&pincerAttackOffGuard(target,attacker,allCombatants)||!!attacker&&publishedEnemyOffGuard(attacker,target,allCombatants,names,denies)||!!attacker&&callowMayOffGuard(attacker,target)||!!attacker&&(mastermindOffGuard(attacker,target.id)||unbalancingBlowOffGuard(attacker,target.id))||!!attacker&&meleeAttack&&scoundrelFeintOffGuard(target.id,attacker,allCombatants)||!!attacker&&feintAttackOffGuard(target,attacker,meleeAttack)||!!attacker&&ownedAttackTargetOffGuard(attacker,target.id,names,undefined,{owner:attacker,target,initiativeOrder:allCombatants,deniesSurprise:denies})||names.has('off-guard')||names.has('climbing')&&!ownsSureFeet(target);
+  const screech=allCombatants.some(c=>c.supportBenefitActive && c.screechTargetIds?.includes(target.id));
+  const offGuard=screech||clingingHolderOffGuard(target,allCombatants)||flanked||hidden||surprise||!!attacker&&meleeAttack&&pincerAttackOffGuard(target,attacker,allCombatants)||!!attacker&&publishedEnemyOffGuard(attacker,target,allCombatants,names,denies)||!!attacker&&callowMayOffGuard(attacker,target)||!!attacker&&(mastermindOffGuard(attacker,target.id)||unbalancingBlowOffGuard(attacker,target.id))||!!attacker&&meleeAttack&&scoundrelFeintOffGuard(target.id,attacker,allCombatants)||!!attacker&&feintAttackOffGuard(target,attacker,meleeAttack)||!!attacker&&ownedAttackTargetOffGuard(attacker,target.id,names,undefined,{owner:attacker,target,initiativeOrder:allCombatants,deniesSurprise:denies})||names.has('off-guard')||names.has('climbing')&&!ownsSureFeet(target);
   return { offGuard, flanked };
 }
 

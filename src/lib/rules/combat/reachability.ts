@@ -1,4 +1,5 @@
 import {clingingFollowers,clingingStepFits,clingingSpeedModifiers} from '../integration/clingingAttachment';
+import {waterSprintRank,waterSprintSurfaceStep} from './waterSprint';
 import {classFeatAthleteSpeedFraction,classFeatSwimEqualsLand} from './classFeatPassives';
 import {ancestryFlight} from './ancestryFlight';
 import {tenaciousActive} from '../integration/fighterStances';
@@ -43,7 +44,7 @@ export function reviewedFlySpeed(actor:Combatant):number|undefined{
 export function reviewedHorizontalFlightCells(actor:Combatant,encounter:CombatEncounterData,tileMap:Map<string,GridTile>,state:readonly Combatant[],exactPath?:readonly string[]):Map<string,ReachableCell>{
   const speed=reviewedFlySpeed(actor);
   if(speed===undefined||actor.zFt!==getTileElevationFt(actor.x,actor.y,tileMap)||
-    actor.mountedOnId||actor.mountedRiderId||['Flying','Blinded','Confused','Fleeing','Controlled'].some(n=>actor.conditions.some(c=>c.name===n)))return new Map();
+    actor.mountedOnId||actor.mountedRiderId&&!actor.isMount||['Flying','Blinded','Confused','Fleeing','Controlled'].some(n=>actor.conditions.some(c=>c.name===n)))return new Map();
   const burst=ancestryFlight(actor);
   const cells=computeReachableCells(actor,encounter,tileMap,[...state],'fly',speed,!!burst,exactPath);
   if(burst)for(const key of cells.keys()){
@@ -117,7 +118,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
     alternate===undefined&&!isFlying?nativeClassLandSpeedBonus(actor):0,
     alternate===undefined&&!isFlying?blessedSwiftnessSpeed(actor,allCombatants):0,
     alternate===undefined?Math.max(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0);
-  const stacked=stackModifiers([...compiled,...clingingSpeedModifiers(actor,allCombatants),...impalementSpeedModifiers(actor.conditions),...staggeringFireSpeedModifiers(actor),...timedConsumableAllSpeedModifiers(actor.conditions),...(alternate===undefined&&!isFlying?timedConsumableSpeedModifiers(actor.conditions):[]),{source:'legacy:status-speed',type:'status',value:legacyStatusBonus},{source:'feats:elbj75qsUerbM725',type:'status',value:actor.nativeArchetypeSpeedBaseline?scoutSpeedStatus(actor):0},...(actor.side==='enemy'&&mode==='stride'&&hasCondition(actor,'Scamper')?[{source:'creature:scamper',type:'untyped' as const,value:5}]:[])]);
+  const stacked=stackModifiers([{source:'mount:gallop',type:'circumstance',value:actor.galloping&&mode==='stride'?10:0},...compiled,...clingingSpeedModifiers(actor,allCombatants),...impalementSpeedModifiers(actor.conditions),...staggeringFireSpeedModifiers(actor),...timedConsumableAllSpeedModifiers(actor.conditions),...(alternate===undefined&&!isFlying?timedConsumableSpeedModifiers(actor.conditions):[]),{source:'legacy:status-speed',type:'status',value:legacyStatusBonus},{source:'feats:elbj75qsUerbM725',type:'status',value:actor.nativeArchetypeSpeedBaseline?scoutSpeedStatus(actor):0},...(actor.side==='enemy'&&mode==='stride'&&hasCondition(actor,'Scamper')?[{source:'creature:scamper',type:'untyped' as const,value:5}]:[])]);
   const speedBonuses=stacked.trace.filter(t=>t.applied&&t.modifier.value>0).reduce((n,t)=>n+t.modifier.value,0);
   const speedPenalties=stacked.trace.filter(t=>t.applied&&t.modifier.value<0).map(t=>-t.modifier.value);
   const speed=adjustedSpeed(baseSpeed,speedBonuses
@@ -150,10 +151,10 @@ export function computeReachableCells(
   stepDistanceFt=5
 ): Map<string, ReachableCell> {
   // Use the same inherited movement permission as the transactional planner.
-  if(combatActionRestrictions(actor,{id:mode,traits:['move']}).length)return new Map();
+  if(actor.mountedOnId||combatActionRestrictions(actor,{id:mode,traits:['move']}).length)return new Map();
 
   if(hasReviewedWispImmunity(actor)&&mode!=='fly')return new Map();
-  if(mode==='swim'&&(!waterFootprint(actor,tileMap)||actor.mountedOnId||actor.mountedRiderId||hasCondition(actor,'Flying')))return new Map();
+  if(mode==='swim'&&(!waterFootprint(actor,tileMap)||actor.mountedOnId||actor.mountedRiderId&&!actor.isMount||hasCondition(actor,'Flying')))return new Map();
   if(mode==='crawl'&&!hasCondition(actor,'Prone'))return new Map();
   const profile=movementTraversalProfile(actor,mode,allCombatants,encounter,tileMap);
   const optimisticTumble=mode==='tumble'&&!!ownedArchetypeGrant(actor,'acrobat');
@@ -184,6 +185,7 @@ export function computeReachableCells(
   const startKey = tileKey(actor.x, actor.y);
   if(exactPath&&(exactPath.length<2||exactPath[0]!==startKey||new Set(exactPath).size!==exactPath.length))return new Map();
   const initialDiagonalCount=diagonalSteps(actor);
+  const sprintRank=mode==='stride'?waterSprintRank(actor):0;
   visited.set(stateKey(startKey,initialDiagonalCount),0);
   bestCost.set(startKey, 0);
 
@@ -214,7 +216,8 @@ export function computeReachableCells(
       const nextElev=getTileElevationFt(nx,ny,tileMap);
       if(followerIds.size&&!clingingStepFits(actor,{x:curr.x,y:curr.y,zFt:getTileElevationFt(curr.x,curr.y,tileMap)},{x:nx,y:ny,zFt:nextElev},allCombatants,encounter,tileMap))continue;
       if(horizontalFlightOnly&&(mode!=='fly'||nextElev!==actor.zFt||keys.some(k=>{const t=tileMap.get(k);return (t?.elevationFt??0)!==actor.zFt||t?.terrain==='hazard';})))continue;
-      const step=movementTraversalStep(actor,curr,next,tileMap,profile,curr.diagCount,curr.ruggedUsed,!!enemyIdAtNext&&!optimisticTumble);
+      const sprintSurface=sprintRank>=6&&(sprintRank===8||!!exactPath)&&waterSprintSurfaceStep(actor,tileMap,exactPath??[...curr.path,nk],curr.path.length,maxCost,initialDiagonalCount);
+      const step=movementTraversalStep(actor,curr,next,tileMap,sprintSurface?{...profile,waterSprintSurface:true}:profile,curr.diagCount,curr.ruggedUsed,!!enemyIdAtNext&&!optimisticTumble);
       if(!step)continue;
       const {cost:moveCost,diagonalCount:nextDiagCount,ruggedUsed}=step;
       const nextCost = curr.cost + moveCost;
@@ -244,6 +247,23 @@ export function computeReachableCells(
     const ep = passedEnemy.get(k);
     if (mode === 'tumble' && !ep) continue; // Tumble Through highlights destinations that actually cross an enemy!
     result.set(k, { cost, passedEnemyId: ep, dropFt: maxDropMap.get(k),path:paths.get(k)! });
+  }
+  // Master Water Sprint has a straight-line path constraint. Evaluate the
+  // eight rays independently so ordinary shortest-path pruning cannot lose
+  // a valid runup. Exact-path replay shares the very same cost primitive.
+  if(sprintRank===6&&!exactPath){
+    for(const [dx,dy] of dirs){
+      const route=[startKey];
+      for(let n=1;n<=Math.floor(maxCost/5);n++){
+        const x=actor.x+n*dx,y=actor.y+n*dy;
+        if(x<0||y<0||x>=encounter.gridWidth||y>=encounter.gridHeight)break;
+        route.push(tileKey(x,y));
+      }
+      if(route.length<2)continue;
+      for(const [key,cell] of computeReachableCells(actor,encounter,tileMap,allCombatants,mode,customSpeedFt,horizontalFlightOnly,route,stepDistanceFt)){
+        if(cell.cost<(result.get(key)?.cost??Infinity))result.set(key,cell);
+      }
+    }
   }
   return result;
 }

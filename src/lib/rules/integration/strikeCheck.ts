@@ -1,3 +1,4 @@
+import {aquaticRangeIncrement} from '../combat/waterMovement';
 import {planCombatActionDebit} from './combatActionDebit';
 import { stanceStrikeProblem } from '../../earlyClassFeatures';
 import {isReviewedThrownWeaponId,reviewedCarriedThrow,carriedMeleeReady} from './dockhandBottle';
@@ -33,7 +34,8 @@ export function validateStrike(attacker:Combatant,target:Combatant,weapon:Weapon
  const unarmed=weapon.traits.some(t=>t.toLowerCase()==='unarmed')||weapon.group==='brawling';
  if(!unarmed&&attacker.conditions.some(c=>c.name==='Disarmed'&&(c.value??1)>=2))return reject('disarmed',weapon.name+' was knocked to the ground. Pick it up (Interact 1◆) first.');
  const distance=creatureDistanceFt(attacker,target);
- const range=weapon.isRanged?rangedStrikeLimit(weapon,strikeRangeIncrement(attacker,weapon)):fixedStrikeRange(weapon);
+ if(basic&&attacker.chargeStrike&&(target.side!=='enemy'||weapon.isRanged&&distance>(strikeRangeIncrement(attacker,weapon)??0)))return reject('charge-range','Charge requires an enemy within reach or the first range increment.');
+ const range=weapon.isRanged?rangedStrikeLimit(weapon,aquaticRangeIncrement(attacker,target,strikeRangeIncrement(attacker,weapon),tileMap)):fixedStrikeRange(weapon);
  if(range&&'issue' in range)return reject('range-profile',range.issue);
  const max=range?.limitFt??meleeReachFt(attacker,weapon)+meleeReachBonusFt;
  if(weapon.isRanged?distance>max:!withinCreatureReach(attacker,target,max))return reject('range',target.name+' is out of reach/range ('+distance+' ft vs '+max+' ft).');

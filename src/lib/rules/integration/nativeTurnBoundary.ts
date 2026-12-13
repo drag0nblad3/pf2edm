@@ -1,3 +1,4 @@
+import {settleAquaticBreathTurn} from './aquaticBreath';
 import {constructSparking,settleConstructRecovery} from './constructVitality';
 import {resolveTerrainContact} from './terrainContactResolution';
 import {unresolvedDamageReaction} from './damageReactionEligibility';
@@ -7,7 +8,8 @@ import type {RuleSnapshot} from '../core/transactions';
 import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
 import {RuleRegistry} from '../core/ruleRegistry';
 import {applyIncapacitation,dieRollerFromRandom,type DieRoller} from '../resolution/checks';
-import {planPersistentDamageBatch} from './persistentDamage';
+import {submergedWaterFootprint} from '../combat/waterMovement';
+import {planPersistentDamageBatch,extinguishSubmergedFire} from './persistentDamage';
 import {isAirborne} from '../combat/groundContact';
 import {combatTerrainRoster,planTemporaryTerrainDamage} from './temporaryBattlefieldTerrain';
 import {planEnvironmentalRestraintDamage} from './environmentalRestraint';
@@ -79,6 +81,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
  const damage=(targetId:string,input:CombatDamageInput,label:string,turnOwnerId=r.actorId)=>{
   const target=working.find(c=>c.id===targetId);
   if(!target||target.defeated)return;
+  input={...input,extra:{...input.extra,aquaticResistance:!!g.sizeGeometry&&submergedWaterFootprint(target,g.sizeGeometry.tileMap)}};
   const magical=input.extra?.magical===true;
   if(magical&&unresolvedDamageReaction(working,targetId,true,true))throw Error('Unresolved terrain damage response');
   const packets=input.extra?.packets??[{type:input.damageType,amount:input.rawDamage}];
@@ -116,13 +119,23 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
    terrain(current.id,'turn-end',r.actorId);
    const survivor=working.find(a=>a.id===current.id);
    if(!survivor||survivor.defeated)continue;
-   const ticks=planPersistentDamageBatch(survivor.conditions,roll);
+   const immersed=extinguishSubmergedFire(survivor,g.sizeGeometry?.tileMap);
+   if(immersed!==survivor)working=working.map(a=>a.id===immersed.id?immersed:a);
+   const ticks=planPersistentDamageBatch(immersed.conditions,roll);
    if(ticks.length)damage(current.id,{targetId:current.id,rawDamage:ticks.reduce((sum,t)=>sum+t.rawDamage,0),damageType:ticks[0].type,extra:{packets:ticks.map(t=>({type:t.type,amount:t.rawDamage})),persistentRecovery:ticks.map(t=>t.condition)}},'Persistent Damage');
  }
  for(const unit of units){
    const current=working.find(c=>c.id===unit.id);
    if(!current||current.defeated)continue;
    for(const tick of planEnvironmentalRestraintDamage(current,roll))damage(current.id,{targetId:current.id,rawDamage:tick.amount,damageType:tick.type},'Environmental restraint');
+ }
+ for(const unit of units){
+   const current=working.find(c=>c.id===unit.id);
+   if(!current||current.defeated)continue;
+   const breath=settleAquaticBreathTurn(current,g.sizeGeometry?.tileMap,roll);
+   if(breath.actor!==current)working=working.map(c=>c.id===current.id?breath.actor:c);
+   if(breath.check)event('check.degree',current.id,{label:'Suffocation',dc:breath.check.dc,natural:breath.check.natural,degree:breath.check.degree,saveType:'fortitude'});
+   if(breath.damage)damage(current.id,{targetId:current.id,rawDamage:breath.damage,damageType:'untyped'},'Suffocation');
  }
  // Resolve at the recipient's turn end, using current positions and one roll per burst.
  for(const unit of units){

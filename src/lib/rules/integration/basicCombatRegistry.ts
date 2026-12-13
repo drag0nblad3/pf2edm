@@ -1,3 +1,5 @@
+import {mountDefinition} from './mountAction';
+import {entreatDefinitions} from './entreatSpirit';
 import {utilityDefinitions} from './minionCommand';
 import {maskTransformDefinition} from './maskFamiliarAction';
 import {reservoirRefillDefinition} from './strikeAffliction';
@@ -105,6 +107,7 @@ registry.registerAction({...definition,id:TUNNEL_WALL,source:{kind:'feat',id:TUN
 registry.registerAction(constructFirstAidDefinition);
 for(const command of minionCommandDefinitions)registry.registerAction(command);
 registry.registerAction(spiritCompanionDefinition);
+for(const definition of entreatDefinitions)registry.registerAction(definition);
 registry.registerAction(weaponParryDefinition);
 for(const action of ordinaryAthleticsDefinitions)registry.registerAction(action);
 registry.registerAction(cleanPenaltyDefinition);
@@ -249,6 +252,7 @@ registry.registerAction(packSeekDefinition);
 registry.registerAction(medicDefinition);
 registry.registerAction(restorativeDefinition);
 for(const def of utilityDefinitions)registry.registerAction(def);
+registry.registerAction(mountDefinition);
 registry.registerAction(maskTransformDefinition);
 registry.registerAction(focusDefinition);
 registry.registerAction(enemyEscapeDefinition);

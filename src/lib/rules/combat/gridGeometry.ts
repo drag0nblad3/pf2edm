@@ -52,7 +52,7 @@ export function getPf2eDistanceFt3D(
 
 /** Creature position is the top-left anchor of its occupied space. */
 export type CreatureSize='Tiny'|'Small'|'Medium'|'Large'|'Huge'|'Gargantuan';
-export interface Footprint { mergedFamiliar?:boolean; x:number; y:number; zFt?:number; size?:string; spaceSquares?:number }
+export interface Footprint { mountedOnId?:string; mountedWidth?:number; mergedFamiliar?:boolean; x:number; y:number; zFt?:number; size?:string; spaceSquares?:number }
 export function normalizeCreatureSize(size?:string):CreatureSize|undefined {
   switch((size??'').trim().toLowerCase()){
     case 'tiny':return 'Tiny';case 'small':case 'sm':return 'Small';case 'medium':case 'med':return 'Medium';case 'large':case 'lg':return 'Large';case 'huge':return 'Huge';case 'gargantuan':case 'grg':return 'Gargantuan';default:return undefined;
@@ -62,6 +62,7 @@ export function sizeSquares(size?:string):number {
   switch(normalizeCreatureSize(size)){case 'Large':return 2;case 'Huge':return 3;case 'Gargantuan':return 4;default:return 1;}
 }
 export function footprintWidth(c:Footprint):number {
+  if(c.mountedOnId&&c.mountedWidth&&Number.isInteger(c.mountedWidth)&&c.mountedWidth<=4&&c.mountedWidth>0)return c.mountedWidth;
   return normalizeCreatureSize(c.size)==='Gargantuan'&&Number.isSafeInteger(c.spaceSquares)&&c.spaceSquares!>=4?c.spaceSquares!:sizeSquares(c.size);
 }
 export function footprintCells(c:Footprint):{x:number;y:number}[] {
@@ -95,6 +96,7 @@ export function creatureDistanceFt(a:Footprint,b:Footprint):number {
 }
 /** Melee reach (not ranged distance or movement): 10 feet also reaches two diagonal squares. */
 export function withinCreatureReach(a:Footprint,b:Footprint,reachFt:number):boolean {
+  if(a.mountedOnId&&(a.mountedWidth===2||a.mountedWidth===3)&&reachFt>=5)reachFt=Math.max(5,reachFt-5);
   if(creatureDistanceFt(a,b)<=reachFt)return true;
   if(reachFt!==10||Math.abs((a.zFt??0)-(b.zFt??0))>2.5)return false;
   const na=footprintWidth(a),nb=footprintWidth(b);

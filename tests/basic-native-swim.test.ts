@@ -1,3 +1,8 @@
+import {getEffectiveAC} from '../src/lib/rules/combat/armorClass';
+import {changeBarding,bardedProfile} from '../src/lib/barding';
+import {GALLOP} from '../src/lib/rules/integration/minionCommand';
+import {buyMount} from '../src/lib/stable';
+import {minionCommandRequest} from '../src/lib/rules/integration/minionCommand';
 import {combatLightsForState} from '../src/lib/rules/integration/wispAbilities';
 import {strikeDamageSource} from '../src/lib/rules/integration/strikeDamageSource';
 import assert from 'node:assert/strict';
@@ -185,3 +190,154 @@ import {reviewedClimbSpeed} from '../src/lib/rules/combat/movementTraversal';
  assert.equal(reviewedClimbSpeed({...climber,feats:[clinging]}),undefined);
  assert.equal(reviewedClimbSpeed({...climber,level:3}),undefined);
 }
+
+import './basic-native-student-water.cases';
+
+import {creatureCoverBonus} from '../src/lib/rules/combat/defensiveGeometry';
+import {reconcileMounts} from '../src/lib/rules/combat/mountedPair';
+import {withinCreatureReach,occupiedSquareKeys} from '../src/lib/rules/combat/gridGeometry';
+import {createAnimalCompanion} from '../src/lib/pf2eCompanions';
+import {mountRequest} from '../src/lib/rules/integration/mountAction';
+import {getEffectiveSave} from '../src/lib/rules/combat/statistics';
+import {footprintsOverlap} from '../src/lib/rules/combat/gridGeometry';
+{
+ const [hero]=initializeCombatants([buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',1))],{...encounter,pcSpawns:[{x:0,y:0}],terrainTiles:[]},[]);
+ const rider={...hero,x:0,y:0,actionsRemaining:3,attacksThisTurn:1};
+ const horse={...rider,id:'horse',name:'Horse',sourceCharacterId:undefined,companionKind:'animal_companion' as const,
+  masterCombatantId:rider.id,isMount:true,size:'Large' as const,x:1,attacksThisTurn:0,actionsRemaining:0};
+ const ground=new Map<string,GridTile>();
+ const geom={encounter,tileMap:ground,strike:{...g.strike,tileMap:ground,turnOwnerId:rider.id}};
+ function ride(pair:Combatant[],down=false){
+  return dispatchCombatAction(initialCombatantSnapshot(pair),mountRequest('ride',rider.id,horse.id,down),0,geom,{next:()=>0.5}).snapshot.state;
+ }
+ const mounted=ride([rider,horse]);
+ assert.equal(computeReachableCells(mounted[0],encounter,ground,mounted,"stride").size,0);
+ assert.equal(mounted[0].mountedOnId,horse.id);
+ const foe={...rider,id:'foe',side:'enemy' as const,x:4,y:1};
+ assert.deepEqual(occupiedSquareKeys(mounted[0]),occupiedSquareKeys(mounted[1]));
+ assert.equal(withinCreatureReach(mounted[0],foe,10),false);
+ assert.equal(withinCreatureReach(mounted[0],foe,15),true);
+ assert.equal(withinCreatureReach({...foe,x:3},mounted[0],5),true);
+ assert.equal(creatureCoverBonus(foe,mounted[0],mounted),1);
+ assert.equal(creatureCoverBonus(mounted[0],foe,mounted),0);
+ const fall=reconcileMounts([mounted[0],{...mounted[1],currentHp:0}],mounted);
+ assert.equal(fall[0].mountedOnId,undefined);
+ assert.ok(fall[0].conditions.some(c=>c.name==='Prone'));
+ assert.equal(fall[1].mountedRiderId,undefined);
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',1));
+ const cavalier={...rider,level:6,feats:[classifyImportedFeat('Quick Mount','Archetype',4),classifyImportedFeat('Mounted Shield','Archetype',6)]};
+ const quick=ride([cavalier,horse]);
+ assert.equal(quick[1].actionsRemaining,2);
+ assert.equal(quick[0].actionsRemaining,2);
+ const leaper={...cavalier,feats:[classifyImportedFeat('Mounting Leap','Archetype',4)]};
+ assert.equal(ride([leaper,{...horse,x:2}])[0].mountedOnId,horse.id);
+ assert.equal(ride([leaper,{...horse,x:3}])[0].mountedOnId,undefined);
+ const born={...quick[0],feats:[classifyImportedFeat('Born in the Saddle','Archetype',4)]};
+ assert.equal(getEffectiveSave(born,'reflex'),getEffectiveSave(quick[0],'reflex')+1);
+ const raised:Combatant={...quick[0],shield:{name:'Steel Shield',acBonus:2,currentHp:20,maxHp:20,hardness:5,brokenThreshold:10},shieldHeld:true,conditions:[{name:'Shield Raised'}]};
+ const shieldAC=(owner:Combatant)=>getEffectiveAC(quick[1],null,[owner,quick[1]],ground).ac;
+ assert.equal(shieldAC(raised),shieldAC({...raised,feats:[]})+2);
+ const spooked:Combatant={...horse,reactionAvailable:true,purchasedMount:{source:'pathfinder-monster-core:CLf9k9A9ApTAkZeL',level:1,war:false},conditions:[{name:'Frightened',value:2}]};
+ const bucked=dispatchCombatAction(initialCombatantSnapshot([rider,spooked]),mountRequest('buck',rider.id,horse.id,false),0,geom,{next:()=>0}).snapshot;
+ assert.equal(bucked.state[0].currentHp,rider.currentHp-1);
+ assert.equal(bucked.state[1].reactionAvailable,false);
+ assert.ok(bucked.state[0].conditions.some(k=>k.name==='Prone'));
+ assert.equal(bucked.state[0].mountedOnId,undefined);
+ assert.ok(!footprintsOverlap(bucked.state[0],bucked.state[1]));
+ const held=dispatchCombatAction(initialCombatantSnapshot([rider,spooked]),mountRequest('hold',rider.id,horse.id,false),0,geom,{next:()=>0.99}).snapshot;
+ assert.equal(held.state[0].mountedOnId,horse.id);
+ assert.equal(held.state[1].reactionAvailable,false);
+ const steed={...createAnimalCompanion('Horse',1),startMounted:true};
+ const start=initializeCombatants([{...sheet,companions:[steed]}],{...encounter,pcSpawns:[{x:0,y:0}],terrainTiles:[]},[]);
+ assert.equal(start[0].mountedOnId,start[1].id);
+ const wallet={...sheet,sheetDetails:{...sheet.sheetDetails,currency:{pp:0,gp:30,sp:0,cp:0}}};
+ const bought=buyMount(wallet,'ExVmw8bSvUd2wYkI','Ember')!;
+ assert.equal(buyMount(bought,'ExVmw8bSvUd2wYkI',''),undefined);
+ const field={...encounter,pcSpawns:[{x:0,y:0}],terrainTiles:[]};
+ const party=initializeCombatants([{...bought,companions:bought.companions!.map(c=>({...c,startMounted:true}))}],field,[]);
+ assert.equal(party[0].mountedOnId,party[1].id);
+ assert.equal(party[1].maxHp,36);
+ assert.equal(party[1].purchasedMount?.war,true);
+ const command=(n:number)=>dispatchCombatAction(initialCombatantSnapshot(party),minionCommandRequest('command',party[0].id,party[1].id),0,
+  {...geom,strike:{...geom.strike,turnOwnerId:party[0].id}},{next:()=>n}).snapshot.state;
+ assert.equal(command(0.99)[1].actionsRemaining,1);
+ assert.equal(command(0)[1].actionsRemaining,0);
+ assert.equal(command(0)[0].actionsRemaining,2);
+ assert.equal(initializeCombatants([{...bought,companions:bought.companions!.map(c=>({...c,stabled:true}))}],field,[]).length,1);
+ assert.equal(start[0].actionsRemaining,3);
+ const petId=bought.companions![0].id;
+ assert.equal(changeBarding(bought,petId,'Heavy-large'),undefined);
+ const rich={...bought,sheetDetails:{...bought.sheetDetails,currency:{gp:50,pp:0,sp:0,cp:0}}};
+ assert.equal(changeBarding(rich,petId,'Heavy-standard'),undefined);
+ const armored=changeBarding(rich,petId,'Heavy-large')!;
+ const armoredHorse=initializeCombatants([armored],field,[])[1];
+ assert.equal(armoredHorse.ac,20);
+ assert.equal(armoredHorse.speedFt,35);
+ const bare=changeBarding(armored,petId,'Heavy-large')!;
+ assert.equal(bardedProfile(bare.companions![0]).ac,17);
+ assert.equal(bardedProfile(changeBarding(bare,petId,'Heavy-large')!.companions![0]).ac,20);
+ const track={...geom,movementConsequences:{encounterLevel:1,hazardsDisabled:false,turnOwnerId:party[0].id},encounter:{...field,gridWidth:26},strike:{...geom.strike,turnOwnerId:party[0].id}};
+ const run=dispatchCombatAction(initialCombatantSnapshot(party),{id:'run',actorId:party[0].id,actionId:GALLOP,targetIds:[party[1].id]},0,track,{next:()=>0.99}).snapshot;
+ assert.equal(run.state[0].actionsRemaining,1);
+ assert.equal(run.state[1].actionsRemaining,2);
+ const pony=run.state[1];
+ const step=dispatchCombatAction(run,moveRequest('step',pony.id,'step',pony.x+1,0),run.revision,track,{next:()=>0.99}).snapshot;
+ assert.equal(step.revision,run.revision);
+ const first=dispatchCombatAction(run,moveRequest('first',pony.id,'stride',pony.x+10,0),run.revision,track,{next:()=>0.99}).snapshot;
+ assert.equal(first.state[1].x,pony.x+10);
+ const second=dispatchCombatAction(first,moveRequest('second',pony.id,'stride',pony.x+20,0),first.revision,track,{next:()=>0.99}).snapshot;
+ assert.equal(second.state[1].x,pony.x+20);
+ assert.equal(second.state[0].x,second.state[1].x);
+ assert.equal(second.state[0].mountedOnId,pony.id);
+ assert.equal(second.state[1].actionsRemaining,0);
+ const riding=buyMount(wallet,'CLf9k9A9ApTAkZeL','Storm')!;
+ const nervous=initializeCombatants([riding],field,[]);
+ assert.ok(nervous[1].conditions.some(k=>k.name==='Fleeing'));
+ const calm=dispatchCombatAction(initialCombatantSnapshot(nervous),minionCommandRequest('calm',nervous[0].id,nervous[1].id),0,
+  {...geom,strike:{...geom.strike,turnOwnerId:nervous[0].id}},{next:()=>0.99}).snapshot.state;
+ assert.equal(calm[1].actionsRemaining,1);
+ assert.ok(!calm[1].conditions.some(k=>k.name==='Fleeing'));
+ const hurt=reconcileMounts([calm[0],{...calm[1],currentHp:calm[1].currentHp-1}],calm);
+ assert.ok(hurt[1].conditions.some(k=>k.name==='Fleeing'));
+ assert.equal(mounted[1].mountedRiderId,rider.id);
+ assert.equal(mounted[1].attacksThisTurn,1);
+ assert.equal(mounted[0].actionsRemaining,2);
+ assert.equal(getEffectiveSave(mounted[0],'reflex'),getEffectiveSave(rider,'reflex')-2);
+ assert.equal(getEffectiveSave(mounted[0],'will'),getEffectiveSave(rider,'will'));
+ const blocked=ride([...mounted,...[0,3].flatMap(x=>[0,1].map(y=>({...rider,id:"block"+x+y,x,y})))],true);
+ assert.equal(blocked[0].mountedOnId,horse.id);
+ assert.equal(blocked[0].actionsRemaining,2);
+ const apart=ride(mounted,true);
+ assert.equal(apart[0].actionsRemaining,1);
+ assert.equal(apart[0].mountedOnId,undefined);
+ assert.equal(apart[1].mountedRiderId,undefined);
+ assert.equal(footprintsOverlap(apart[0],apart[1]),false);
+ for(const invalid of [{sourceCharacterId:'player'},{size:rider.size},{x:5},{masterCombatantId:'other'},{defeated:true}]){
+  assert.equal(ride([rider,{...horse,...invalid}])[0].actionsRemaining,3);
+ }
+}
+
+import {mountPresets} from '../src/lib/mountPresets';
+for(const preset of mountPresets){
+ const level=preset.minLevel??1;
+ const companion=createAnimalCompanion(preset.subtype,level);
+ assert.equal(companion.subtype,preset.subtype);
+ assert.equal(companion.isMount,true);
+ assert.equal(companion.size,preset.size);
+ if(!preset.mountSpeeds)continue;
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',level));
+ const field={...encounter,pcSpawns:[{x:0,y:0}],terrainTiles:[]};
+ const [owner,mount]=initializeCombatants([{...sheet,companions:[{...companion,startMounted:true}]}],field,[]);
+ assert.equal(owner.mountedOnId,mount.id);
+ const mode=preset.mountSpeeds.fly?'fly':'swim';
+ assert.equal(mount.alternateSpeeds?.[mode],preset.mountSpeeds[mode]);
+ const water=new Map(tileMap);
+ for(let x=0;x<9;x++)water.set(x+',1',{x,y:1,terrain:'water'} as GridTile);
+ const geometry={encounter:field,tileMap:water,strike:{...g.strike,tileMap:water,turnOwnerId:owner.id},
+   movementConsequences:{encounterLevel:level,hazardsDisabled:false,turnOwnerId:owner.id}};
+ const pair=[owner,{...mount,commandedThisTurn:true,actionsRemaining:2}];
+ const moved=dispatchCombatAction(initialCombatantSnapshot(pair),moveRequest(mode,mount.id,mode,3,0),0,geometry,{next:()=>0.5});
+ assert.equal(moved.snapshot.state[1].x,3,JSON.stringify(moved.route).slice(0,300));
+ assert.equal(moved.snapshot.state[0].x,3);
+}
+import './animal-companion-roster.cases';

@@ -2,17 +2,7 @@ name: Player automation report
 on:
   workflow_dispatch:
   schedule:
-    - cron: '13,43 * * * *'
-  push:
-    branches: [main]
-    paths:
-      - 'src/**'
-      - 'data/pf2e-source/**'
-      - 'scripts/**'
-      - 'tests/**'
-      - 'package.json'
-      - 'bun.lock'
-      - '.github/workflows/player-automation-report.yml'
+    - cron: '43 7 * * *'
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     branches: [main]
@@ -41,6 +31,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - name: Load the last published verification state
+        if: github.event_name != 'pull_request'
         run: |
           if git fetch -q --no-tags origin automation-reports; then
             git show FETCH_HEAD:docs/player-verification-state.json > docs/player-verification-state.json || rm -f docs/player-verification-state.json
@@ -54,12 +45,14 @@ jobs:
           bun tests/player-automation-report.test.ts
           bun tests/player-verification-policy.test.ts
       - name: Generate report twice to check determinism
+        if: github.event_name != 'pull_request'
         run: |
           bun scripts/player-automation-report.ts /tmp/player-report > /tmp/player-report-summary.md
           bun scripts/player-automation-report.ts /tmp/player-report-repeat > /dev/null
           diff -r /tmp/player-report /tmp/player-report-repeat
           head -n 100 /tmp/player-report-summary.md >> "$GITHUB_STEP_SUMMARY"
       - name: Verify changed or scheduled batch
+        if: github.event_name != 'pull_request'
         env:
           EVENT_NAME: ${{ github.event_name }}
         run: |
@@ -68,6 +61,7 @@ jobs:
           bun scripts/player-verification-queue.ts /tmp/player-report "$mode"
           cat /tmp/player-report/PLAYER_VERIFICATION.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
         with:
           name: player-automation-report
           path: /tmp/player-report/

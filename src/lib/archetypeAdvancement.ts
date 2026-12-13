@@ -257,7 +257,7 @@ export function spiritCompanionOptions(pc:CharacterSheet,feat:CompendiumFeat):st
  if(!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,preview]},'spiritCompanion'))return [];
  const animals=(pc.companions??[]).filter(c=>c.kind==='animal_companion');
  if(animals.length>1)return [];
- return animals.length===1?['Existing animal companion']:ANIMAL_COMPANION_PRESETS.map(p=>p.subtype);
+ return animals.length===1?['Existing animal companion']:ANIMAL_COMPANION_PRESETS.filter(p=>(p.minLevel??1)<=pc.level).map(p=>p.subtype);
 }
 export function applySpiritCompanionAcquisition(pc:CharacterSheet,feat:CompendiumFeat,record:CharacterSheet['feats'][number]):CharacterSheet|undefined{
  if(!isSpiritCompanionChoice(feat)||pc.source!=='builder'||record.publishedFeatSourceId!==feat.sourceId||

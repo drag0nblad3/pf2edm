@@ -1,7 +1,7 @@
 import {projectDamageImmunities} from '../effects/damageImmunitySuppression';
 import {compiledDamageDefenses} from '../effects/compiledDamageDefenses';
 import type {Combatant,DamagePacket} from '../../../types/pf2e';
-import {mitigateSourceDamage,type DamageDefenses,type DamageComponent,type ValuedDefense,type ResistanceIgnore} from '../resolution/damage';
+import {mitigateSourceDamage,replaceHomogeneousResistance,type DamageDefenses,type DamageComponent,type ValuedDefense,type ResistanceIgnore} from '../resolution/damage';
 
 import {indexPacketResistanceIgnores,type PacketResistanceIgnores} from '../resolution/damageResistance';
 
@@ -18,7 +18,7 @@ export const hasReviewedMonsterDamageDefense=(id:string):id is ParentId=>Object.
  * Whole-event context must not be used for a mixed-source activity unless all
  * components share these facts. The direct spell adapter supplies only facts
  * actually inherent in a direct spell effect. */
-export interface DamageSourceContext {metalWeapon?:true;physicalDefenseAlternative?:'piercing'|'bludgeoning';physicalDefenseWeaponId?:string;magical?:boolean;sanctification?:'holy'|'unholy';ghostTouch?:boolean;materials?:readonly string[];explicitMaterialDamage?:true;resistanceIgnores?:readonly ResistanceIgnore[];packetResistanceIgnores?:readonly PacketResistanceIgnores[]}
+export interface DamageSourceContext {metalWeapon?:true;replaceDamageResistance?:{type:string;immunityValue:number};physicalDefenseAlternative?:'piercing'|'bludgeoning';physicalDefenseWeaponId?:string;magical?:boolean;sanctification?:'holy'|'unholy';ghostTouch?:boolean;materials?:readonly string[];explicitMaterialDamage?:true;resistanceIgnores?:readonly ResistanceIgnore[];packetResistanceIgnores?:readonly PacketResistanceIgnores[]}
 type Target=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} &
  Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'|'psychicPsyche'|'compiledEffects'>>;
 const canonical=(s:string)=>{const t=s.trim().toLowerCase();return t==='negative'?'void':t==='positive'?'vitality':t;};
@@ -93,7 +93,7 @@ export function resolveReviewedMonsterDamage(target:Target,packets:readonly Dama
   const id=root.parentId+':attributes:resistance:0';labels.set(id,row.type);
   resistances.push({id,require:[row.type],value:row.value,except:row.except.map(t=>materialTokens.has(t)?sourceTag(t):t),doubleIf:row.doubleIf});
  }
- const defenses:DamageDefenses={immunities,weaknesses,resistances};
+ const defenses:DamageDefenses=replaceHomogeneousResistance({immunities,weaknesses,resistances},components,context?.replaceDamageResistance);
  const resistanceIgnores=context?.resistanceIgnores;
  let result=mitigateSourceDamage({components,tags,resistanceIgnores},defenses,context?.physicalDefenseAlternative);
  // A forced weakness must not fabricate the damage type or material for IWR,

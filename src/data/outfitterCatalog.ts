@@ -1,6 +1,7 @@
 import {publishedBombItem} from '../lib/alchemistClass';
 import {resolveConsumableReference} from '../lib/equipmentCompendium';
 import {bindAuthoredScroll,scrollAcquisition} from '../lib/rules/spellcasting/scrollCasting';
+import {POTENCY_CRYSTAL_SOURCE,potencyCrystalStock} from '../lib/rules/integration/talismanStock';
 import {reviewedOrdinaryDoseStock} from '../lib/rules/integration/healingConsumableAdmission';
 import {lookupEquipment} from '../lib/equipmentCompendium';
 import { ConsumableItem } from '../types/pf2e';
@@ -129,15 +130,16 @@ export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
     name: 'Potency Crystal (Talisman)',
     priceGp: 4,
     category: 'talisman',
-    shortTag: 'Buff · +1 Atk & Surge',
-    description: 'Activate (1◆) to infuse your weapon with +1 status attack (Blessed) for 2 rounds and +5 temporary HP.',
-    tacticalTip: 'Great opener for martial strikers before closing in.',
+    shortTag: 'Talisman · +1 striking',
+    description: 'Affix to a weapon. Free activation before its attack roll makes the weapon +1 striking until the end of the turn. Activation pending engine support.',
+    tacticalTip: 'Prepare an eligible weapon in exploration before combat.',
     template: {
       name: 'Potency Crystal',
       category: 'talisman',
+      equipmentSourceId:POTENCY_CRYSTAL_SOURCE,
+      itemLevel:1,
       priceGp: 4,
-      appliesConditionToSelf: { name: 'Blessed', durationRounds: 2 },
-      effectNote: 'Grants Blessed (+1 attack) for 2 rounds & sharpens strikes (1◆).',
+      effectNote: 'Affix to a weapon; free activation before its attack roll. +1 striking until end of turn. Activation not yet automated.',
     },
   },
   {
@@ -372,6 +374,7 @@ export function matchLootToConsumable(lootName:string,idPrefix:string,supplyCata
   }
   const entry=matches[0];
   const item:ConsumableItem={id:`${idPrefix}-${entry.catalogId}`,quantity,usedThisSession:0,...entry.template};
+  if(entry.catalogId==='shop-potency-crystal')return potencyCrystalStock(lookupEquipment(POTENCY_CRYSTAL_SOURCE),item.id,quantity)??null;
   const inscription=entry.name.match(/^Scroll of (.+) \(Rank ([1-3])\)$/i);
   if(inscription)return bindAuthoredScroll(item,inscription[1],Number(inscription[2]));
   const source=resolveConsumableReference(item.equipmentSourceId,entry.name);

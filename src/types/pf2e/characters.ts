@@ -205,6 +205,14 @@ export type SupportEffectKey =
   | 'bird_dazzle_bleed'
   | 'horse_charge_bonus'
   | 'badger_rage_damage'
+  | 'terror_bird_screech'
+  | 'legchair_cover'
+  | 'rhino_clumsy'
+  | 'triceratops_gore'
+  | 'draft_assist'
+  | 'companion_fear'
+  | 'scorpion_poison'
+  | 'antelope_bleed'
   | 'generic_support';
 
 /** Optional sheet projection contract. Missing means unknown, not zero or untrained.
@@ -248,6 +256,11 @@ export interface CompanionProfile {
   id: string;
   name: string;
   kind: CompanionKind;
+  startMounted?:boolean;
+  stabled?:boolean;
+  barding?:{owned:string[];equipped?:string};
+  purchasedMount?:{source:string;level:number;war:boolean};
+  mountSpeeds?:Partial<Record<'fly'|'swim'|'climb',number>>;
   subtype: string;
   size: 'Tiny' | 'Small' | 'Medium' | 'Large' | 'Huge' | 'Gargantuan';
   isMature?: boolean;

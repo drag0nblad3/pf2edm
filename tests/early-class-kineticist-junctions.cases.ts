@@ -88,3 +88,34 @@ import {resolveCombatDamageMitigation} from '../src/lib/rules/integration/combat
  assert.equal(resolveCombatDamageMitigation([actor,foe],actor,{...damage,damageType:'poison'}).total,7);
  assert.equal(resolveCombatDamageMitigation([actor,foe],actor,{...damage,extra:{falling:true,attackerId:foe.id}}).total,12);
 }
+
+import {EXTRACT_ELEMENT,ownsExtractElement,canExtractElement,extractedElementActive,extractedImpulseDefense,extractedBlastDamageSource,reconcileExtractElement,extractElementCheckpointIssue} from '../src/lib/rules/integration/kineticistExtractElement';
+import {routePlayerSaveAbility} from '../src/lib/rules/integration/playerSaveAbilities';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
+import {resolveDamagePackets} from '../src/lib/damagePackets';
+{
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',3),subclassName:'Fire Gate'});
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,x:1,y:1,actionsRemaining:3,heroPoints:0};
+ const foe={...actor,id:'fire-foe',side:'enemy' as const,x:3,y:1,traits:['fire'],level:3,currentHp:50,maxHp:50,heroPoints:0,conditions:[],reactionAvailable:false,saves:{fortitude:-10,reflex:0,will:0},resistances:[],weaknesses:[],immunities:['fire']};
+ assert.ok(ownsExtractElement(actor));assert.ok(canExtractElement(actor,foe));
+ assert.equal(canExtractElement({...actor,feats:actor.feats?.filter(f=>f.publishedFeatSourceId!==EXTRACT_ELEMENT)},foe),false);
+ assert.equal(canExtractElement(actor,{...foe,traits:[]}),false);
+ const g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
+ const result=routePlayerSaveAbility(initialCombatantSnapshot([actor,foe]),'extract-test',actor.id,{kind:'extract',targetId:foe.id},g,{next:()=>0.5});
+ assert.equal(result.kind,'native');
+ if(result.kind!=='native')throw Error('Extract Element unavailable');
+ assert.equal(result.result.status,'completed');
+ const state=result.result.snapshot.state,marked=state.find(c=>c.id===actor.id)!,victim=state.find(c=>c.id===foe.id)!;
+ assert.equal(marked.actionsRemaining,2);assert.ok(victim.currentHp<50);
+ assert.equal(extractElementCheckpointIssue(state,marked),undefined);
+ assert.ok(extractedElementActive(marked,foe.id));assert.equal(canExtractElement(marked,victim),false);
+ assert.equal(extractedImpulseDefense(marked,victim)[0]?.value,-1);
+ const source=extractedBlastDamageSource(marked,victim,'fire');assert.ok(source);
+ assert.equal(resolveDamagePackets(victim,[{type:'fire',amount:12}],undefined,source).total,9);
+ assert.equal(resolveDamagePackets({...victim,immunities:[],resistances:[{type:'fire',value:8}]},[{type:'fire',amount:12}],undefined,source).total,12);
+ assert.equal(resolveDamagePackets(victim,[{type:'fire',amount:12}]).total,0);
+ assert.equal(extractedElementActive(reconcileExtractElement({...marked,kineticAuraActive:false}),foe.id),false);
+ let scoped=marked.sourceScopedEffects??[];
+ for(let i=0;i<50;i++)scoped=advanceScopedEffects(scoped,{kind:'turn',actorId:actor.id,boundary:'start'}).active;
+ assert.equal(scoped.some(e=>e.sourceId===EXTRACT_ELEMENT),false);
+}
