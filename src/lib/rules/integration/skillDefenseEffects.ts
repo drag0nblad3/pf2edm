@@ -55,6 +55,8 @@ export type SkillDefensePolicy={
   observerGrant?:{state:'hidden';rounds:number;recipient?:'chosen-ally';criticalExtension?:{sourceId:string;minimumLevel:number;skill:SkillKey;minimumRank:number;extraRounds:number}};
   totalThreshold?:boolean;
   auditory:boolean; grants:readonly DefenseGrant[]; criticalFailureImmunity:boolean;
+  /** Canonical skill action for source-reviewed subordinate Feints. */
+  actionScope?:'basic:feint';
   incapacitation?:boolean;singleTargetSuccessSource?:string;
   actorCriticalFailure?:{condition:DefenseGrant['condition'];rounds:number;clearOnSuccess:boolean};
 };
@@ -120,7 +122,7 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
       let lastDc=0,lastDegree:DegreeOfSuccess='failure';
       for(const tid of c.targetIds){
         const target=find(state,tid)!;
-        const check=resolveCombatSkillCheck(actor,policy.skill,[...(support?[support.modifier]:[]),...accompanist(state,actor,policy.skill),...(gBonus?[{source:'guidance',type:'status' as const,value:gBonus}]:[]),...targetScopedRollModifiers(actor,'skill',tid)],'rolled-skill',definition.id==='basic:feint'||definition.id==='basic:create-a-diversion'?definition.id:undefined);
+        const check=resolveCombatSkillCheck(actor,policy.skill,[...(support?[support.modifier]:[]),...accompanist(state,actor,policy.skill),...(gBonus?[{source:'guidance',type:'status' as const,value:gBonus}]:[]),...targetScopedRollModifiers(actor,'skill',tid)],'rolled-skill',policy.actionScope??(definition.id==='basic:feint'||definition.id==='basic:create-a-diversion'?definition.id:undefined));
         const total=natural+check.total;totals.push(total);
         const auditoryBlocked=policy.auditory&&(
           sensoryConsequences(projectCombatConditions(target),{visionOnlyPrecise:false,incomingTraits:['auditory']}).auditoryImmune||
