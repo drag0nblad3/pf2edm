@@ -104307,6 +104307,810 @@
       "manualFollowups": [
         "While the recipient takes this spell's persistent electricity damage, manually apply the +1 status attack bonus with metal weapons or electricity effects against it and the –1 status penalty to its saves against electricity effects."
       ]
+    },
+    {
+      "sourceId": "spells:H481wmQUtEUhxHzi",
+      "sourceFingerprint": "26d9e8e2427f7b26ceeab3830290093566adcba857a399c926d6630ce0150790",
+      "name": "Fungal Exhalation",
+      "publication": "Pathfinder #202: Severed at the Root",
+      "baseRank": 3,
+      "cost": 2,
+      "rangeFt": 15,
+      "cantrip": false,
+      "focus": true,
+      "traits": [
+        "concentrate",
+        "druid",
+        "focus",
+        "fungus",
+        "manipulate"
+      ],
+      "traditions": [],
+      "target": "area",
+      "targetText": "",
+      "profiles": {
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "6d4",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "breathes"
+                }
+              },
+              "then": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "reflex",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "composition.branch",
+                  "input": {
+                    "on": "save-degree",
+                    "branches": {
+                      "criticalFailure": [
+                        {
+                          "primitive": "damage.combat-application",
+                          "using": "shared-amount",
+                          "input": {
+                            "recipient": "recipient",
+                            "type": "poison",
+                            "multiplier": 2,
+                            "valueBinding": "prior-shared-roll"
+                          }
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 2
+                          }
+                        }
+                      ],
+                      "failure": [
+                        {
+                          "primitive": "damage.combat-application",
+                          "using": "shared-amount",
+                          "input": {
+                            "recipient": "recipient",
+                            "type": "poison",
+                            "multiplier": 1,
+                            "valueBinding": "prior-shared-roll"
+                          }
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 1
+                          }
+                        }
+                      ],
+                      "success": [
+                        {
+                          "primitive": "damage.combat-application",
+                          "using": "shared-amount",
+                          "input": {
+                            "recipient": "recipient",
+                            "type": "poison",
+                            "multiplier": 0.5,
+                            "valueBinding": "prior-shared-roll"
+                          }
+                        }
+                      ],
+                      "criticalSuccess": []
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "8d4",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "breathes"
+                }
+              },
+              "then": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "reflex",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "composition.branch",
+                  "input": {
+                    "on": "save-degree",
+                    "branches": {
+                      "criticalFailure": [
+                        {
+                          "primitive": "damage.combat-application",
+                          "using": "shared-amount",
+                          "input": {
+                            "recipient": "recipient",
+                            "type": "poison",
+                            "multiplier": 2,
+                            "valueBinding": "prior-shared-roll"
+                          }
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 2
+                          }
+                        }
+                      ],
+                      "failure": [
+                        {
+                          "primitive": "damage.combat-application",
+                          "using": "shared-amount",
+                          "input": {
+                            "recipient": "recipient",
+                            "type": "poison",
+                            "multiplier": 1,
+                            "valueBinding": "prior-shared-roll"
+                          }
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 1
+                          }
+                        }
+                      ],
+                      "success": [
+                        {
+                          "primitive": "damage.combat-application",
+                          "using": "shared-amount",
+                          "input": {
+                            "recipient": "recipient",
+                            "type": "poison",
+                            "multiplier": 0.5,
+                            "valueBinding": "prior-shared-roll"
+                          }
+                        }
+                      ],
+                      "criticalSuccess": []
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "10d4",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "breathes"
+                }
+              },
+              "then": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "reflex",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "composition.branch",
+                  "input": {
+                    "on": "save-degree",
+                    "branches": {
+                      "criticalFailure": [
+                        {
+                          "primitive": "damage.combat-application",
+                          "using": "shared-amount",
+                          "input": {
+                            "recipient": "recipient",
+                            "type": "poison",
+                            "multiplier": 2,
+                            "valueBinding": "prior-shared-roll"
+                          }
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 2
+                          }
+                        }
+                      ],
+                      "failure": [
+                        {
+                          "primitive": "damage.combat-application",
+                          "using": "shared-amount",
+                          "input": {
+                            "recipient": "recipient",
+                            "type": "poison",
+                            "multiplier": 1,
+                            "valueBinding": "prior-shared-roll"
+                          }
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 1
+                          }
+                        }
+                      ],
+                      "success": [
+                        {
+                          "primitive": "damage.combat-application",
+                          "using": "shared-amount",
+                          "input": {
+                            "recipient": "recipient",
+                            "type": "poison",
+                            "multiplier": 0.5,
+                            "valueBinding": "prior-shared-roll"
+                          }
+                        }
+                      ],
+                      "criticalSuccess": []
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "12d4",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "breathes"
+                }
+              },
+              "then": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "reflex",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "composition.branch",
+                  "input": {
+                    "on": "save-degree",
+                    "branches": {
+                      "criticalFailure": [
+                        {
+                          "primitive": "damage.combat-application",
+                          "using": "shared-amount",
+                          "input": {
+                            "recipient": "recipient",
+                            "type": "poison",
+                            "multiplier": 2,
+                            "valueBinding": "prior-shared-roll"
+                          }
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 2
+                          }
+                        }
+                      ],
+                      "failure": [
+                        {
+                          "primitive": "damage.combat-application",
+                          "using": "shared-amount",
+                          "input": {
+                            "recipient": "recipient",
+                            "type": "poison",
+                            "multiplier": 1,
+                            "valueBinding": "prior-shared-roll"
+                          }
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 1
+                          }
+                        }
+                      ],
+                      "success": [
+                        {
+                          "primitive": "damage.combat-application",
+                          "using": "shared-amount",
+                          "input": {
+                            "recipient": "recipient",
+                            "type": "poison",
+                            "multiplier": 0.5,
+                            "valueBinding": "prior-shared-roll"
+                          }
+                        }
+                      ],
+                      "criticalSuccess": []
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "14d4",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "breathes"
+                }
+              },
+              "then": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "reflex",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "composition.branch",
+                  "input": {
+                    "on": "save-degree",
+                    "branches": {
+                      "criticalFailure": [
+                        {
+                          "primitive": "damage.combat-application",
+                          "using": "shared-amount",
+                          "input": {
+                            "recipient": "recipient",
+                            "type": "poison",
+                            "multiplier": 2,
+                            "valueBinding": "prior-shared-roll"
+                          }
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 2
+                          }
+                        }
+                      ],
+                      "failure": [
+                        {
+                          "primitive": "damage.combat-application",
+                          "using": "shared-amount",
+                          "input": {
+                            "recipient": "recipient",
+                            "type": "poison",
+                            "multiplier": 1,
+                            "valueBinding": "prior-shared-roll"
+                          }
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 1
+                          }
+                        }
+                      ],
+                      "success": [
+                        {
+                          "primitive": "damage.combat-application",
+                          "using": "shared-amount",
+                          "input": {
+                            "recipient": "recipient",
+                            "type": "poison",
+                            "multiplier": 0.5,
+                            "valueBinding": "prior-shared-roll"
+                          }
+                        }
+                      ],
+                      "criticalSuccess": []
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "16d4",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "breathes"
+                }
+              },
+              "then": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "reflex",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "composition.branch",
+                  "input": {
+                    "on": "save-degree",
+                    "branches": {
+                      "criticalFailure": [
+                        {
+                          "primitive": "damage.combat-application",
+                          "using": "shared-amount",
+                          "input": {
+                            "recipient": "recipient",
+                            "type": "poison",
+                            "multiplier": 2,
+                            "valueBinding": "prior-shared-roll"
+                          }
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 2
+                          }
+                        }
+                      ],
+                      "failure": [
+                        {
+                          "primitive": "damage.combat-application",
+                          "using": "shared-amount",
+                          "input": {
+                            "recipient": "recipient",
+                            "type": "poison",
+                            "multiplier": 1,
+                            "valueBinding": "prior-shared-roll"
+                          }
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 1
+                          }
+                        }
+                      ],
+                      "success": [
+                        {
+                          "primitive": "damage.combat-application",
+                          "using": "shared-amount",
+                          "input": {
+                            "recipient": "recipient",
+                            "type": "poison",
+                            "multiplier": 0.5,
+                            "valueBinding": "prior-shared-roll"
+                          }
+                        }
+                      ],
+                      "criticalSuccess": []
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "18d4",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "breathes"
+                }
+              },
+              "then": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "reflex",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "composition.branch",
+                  "input": {
+                    "on": "save-degree",
+                    "branches": {
+                      "criticalFailure": [
+                        {
+                          "primitive": "damage.combat-application",
+                          "using": "shared-amount",
+                          "input": {
+                            "recipient": "recipient",
+                            "type": "poison",
+                            "multiplier": 2,
+                            "valueBinding": "prior-shared-roll"
+                          }
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 2
+                          }
+                        }
+                      ],
+                      "failure": [
+                        {
+                          "primitive": "damage.combat-application",
+                          "using": "shared-amount",
+                          "input": {
+                            "recipient": "recipient",
+                            "type": "poison",
+                            "multiplier": 1,
+                            "valueBinding": "prior-shared-roll"
+                          }
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 1
+                          }
+                        }
+                      ],
+                      "success": [
+                        {
+                          "primitive": "damage.combat-application",
+                          "using": "shared-amount",
+                          "input": {
+                            "recipient": "recipient",
+                            "type": "poison",
+                            "multiplier": 0.5,
+                            "valueBinding": "prior-shared-roll"
+                          }
+                        }
+                      ],
+                      "criticalSuccess": []
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "20d4",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "breathes"
+                }
+              },
+              "then": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "reflex",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "composition.branch",
+                  "input": {
+                    "on": "save-degree",
+                    "branches": {
+                      "criticalFailure": [
+                        {
+                          "primitive": "damage.combat-application",
+                          "using": "shared-amount",
+                          "input": {
+                            "recipient": "recipient",
+                            "type": "poison",
+                            "multiplier": 2,
+                            "valueBinding": "prior-shared-roll"
+                          }
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 2
+                          }
+                        }
+                      ],
+                      "failure": [
+                        {
+                          "primitive": "damage.combat-application",
+                          "using": "shared-amount",
+                          "input": {
+                            "recipient": "recipient",
+                            "type": "poison",
+                            "multiplier": 1,
+                            "valueBinding": "prior-shared-roll"
+                          }
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 1
+                          }
+                        }
+                      ],
+                      "success": [
+                        {
+                          "primitive": "damage.combat-application",
+                          "using": "shared-amount",
+                          "input": {
+                            "recipient": "recipient",
+                            "type": "poison",
+                            "multiplier": 0.5,
+                            "valueBinding": "prior-shared-roll"
+                          }
+                        }
+                      ],
+                      "criticalSuccess": []
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "area": {
+        "type": "cone",
+        "value": 15
+      },
+      "areaBreathingOnly": true
     }
   ]
 }

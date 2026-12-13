@@ -106,8 +106,8 @@
       "sourceFingerprint": "26d9e8e2427f7b26ceeab3830290093566adcba857a399c926d6630ce0150790",
       "name": "Fungal Exhalation",
       "rank": 3,
-      "blockedBy": "Exclude creatures that do not breathe.",
-      "status": "deferred",
+      "blockedBy": "Breathing-only native predicate, shared poison damage and degree-specific sickened bound. Unknown respiration fails closed; exact-head generator, native cast and actor physiology coverage verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     },
     {

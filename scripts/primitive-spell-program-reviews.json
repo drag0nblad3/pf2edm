@@ -5732,6 +5732,38 @@
       "manualFollowups": [
         "While the recipient takes this spell's persistent electricity damage, manually apply the +1 status attack bonus with metal weapons or electricity effects against it and the –1 status penalty to its saves against electricity effects."
       ]
+    },
+    {
+      "sourceId": "spells:H481wmQUtEUhxHzi",
+      "sourceFingerprint": "26d9e8e2427f7b26ceeab3830290093566adcba857a399c926d6630ce0150790",
+      "target": "area",
+      "areaBreathingOnly": true,
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 2
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 1
+            }
+          }
+        ],
+        "success": [],
+        "criticalSuccess": []
+      }
     }
   ]
 }

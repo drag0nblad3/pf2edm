@@ -34,6 +34,10 @@ function traitPersistentRiders(review,sys,rank,requireThat,steps){
 
 export function areaRiders(review,sys,rank,requireThat,steps){
  steps=traitPersistentRiders(review,sys,rank,requireThat,steps);
+ if(review.areaBreathingOnly){
+  requireThat(review.areaBreathingOnly===true&&!review.areaLivingOnly&&!review.areaUndeadOnly&&!review.areaTraitPersistent&&!review.persistentRider&&!review.areaFlatPersistent&&!review.fixedAreaPersistent&&sys.defense?.save?.basic===true&&sys.description.value.includes("A creature that doesn't breathe is immune to this effect."),'Unsupported breathing-only area review');
+  return [steps[0],{primitive:'composition.branch',input:{when:{recipient:{trait:'breathes'}},then:steps.slice(1)}}];
+ }
  if(review.areaLivingOnly){
   requireThat(review.areaLivingOnly===true&&!review.areaUndeadOnly&&!review.persistentRider&&!review.areaFlatPersistent&&!review.fixedAreaPersistent&&/\b(?:all living creatures|Each living creature) in the area\b/.test(sys.description.value)&&sys.defense?.save?.basic===true,'Unsupported living-only area review');
   return [steps[0],{primitive:'composition.branch',input:{when:{recipient:{trait:'living'}},then:steps.slice(1)}}];
