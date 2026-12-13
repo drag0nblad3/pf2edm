@@ -14,7 +14,7 @@
  * rules/integration/alchemistActions.ts.
  */
 import type { CompanionProfile, AttributeKey, ConsumableItem, DailyResources, ProficiencyRank } from '../types/pf2e';
-import { lookupEquipmentByName, searchEquipment, isPublishedBomb, equipmentUnitPrice, equipmentWeaponRange, type EquipmentRecord } from './equipmentCompendium';
+import { lookupEquipment, lookupEquipmentByName, searchEquipment, isPublishedBomb, equipmentUnitPrice, equipmentWeaponRange, type EquipmentRecord } from './equipmentCompendium';
 
 export type ResearchFieldName = 'Bomber' | 'Chirurgeon' | 'Mutagenist' | 'Toxicologist';
 /** What the field's two free formulas must be (the "Formulas" line of the field). */
@@ -182,6 +182,15 @@ export function commonFormulas(kind: FieldFormulaKind | 'any', maxLevel: number)
  * (Formula Book, class-features:XPPG7nN9pxt0sjMg). */
 export const formulaFamily = family;
 
+/** Every alchemical formula the character knows, as families: the class formula
+ * book plus alchemical formulas bought or granted by feats (one shared known list). */
+export function knownAlchemicalFormulas(pc: { formulaBook?: string[]; knownFormulas?: string[]; grantedFormulas?: Record<string, string[]> }): string[] {
+  const learned = [...Object.values(pc.grantedFormulas ?? {}).flat(), ...(pc.knownFormulas ?? [])]
+    .map(id => lookupEquipment(id)).filter(r => r?.t.includes('alchemical')).map(r => family(r!.n));
+  const seen = new Set<string>();
+  return [...(pc.formulaBook ?? []), ...learned].filter(f => { const k = norm(family(f)); return !seen.has(k) && !!seen.add(k); });
+}
+
 /** Formula book size: 2 field formulas + 2 class choices + 4 from Alchemical
  * Crafting at 1st level, then 2 more per level. */
 export function formulaBookBudget(level: number): { field: number; chosen: number } {
@@ -225,11 +234,11 @@ export function versatileVialItem(level: number, field: ResearchFieldName | unde
 
 // ---------------------------------------------------------------- Advanced Alchemy
 
-type AlchemistLike = { companions?:readonly CompanionProfile[]; id?:string; level: number; attributes?: Partial<Record<AttributeKey, number>>; feats?: { name: string }[]; formulaBook?: string[]; daily?: DailyResources; className?: string };
+type AlchemistLike = { companions?:readonly CompanionProfile[]; id?:string; level: number; attributes?: Partial<Record<AttributeKey, number>>; feats?: { name: string }[]; formulaBook?: string[]; knownFormulas?: string[]; grantedFormulas?: Record<string, string[]>; daily?: DailyResources; className?: string };
 
 /** Formulas in the book that Advanced Alchemy can make into automated items. */
 export function advancedAlchemyOptions(pc: AlchemistLike): string[] {
-  return (pc.formulaBook ?? []).filter(f => bestItemForFormula(f, pc.level));
+  return knownAlchemicalFormulas(pc).filter(f => bestItemForFormula(f, pc.level));
 }
 
 export function advancedAlchemyCapacity(pc:AlchemistLike):number {
