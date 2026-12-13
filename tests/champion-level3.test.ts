@@ -143,3 +143,23 @@ import {viciousVengeanceBonus} from '../src/lib/rules/progression/champion';
  assert.equal(viciousVengeanceBonus({...champion,side:'enemy'}),0);
  assert.equal(championStrikeSpiritDamage(recordChampionSelfReaction(champion,'foe',false),'foe'),2);
 }
+
+// Blessed Swiftness is an ally-only status bonus against movement-triggered
+// enemy reactions at the live aura position, not a permanent defense boost.
+import {blessedSwiftnessReactionDefense} from '../src/lib/rules/progression/champion';
+import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
+{
+ const origin={...swift,x:1,y:1,conditions:[],reactionAvailable:false};
+ const ally={...protectedActor,x:4,y:1};
+ const foe={...enemy,x:4,y:2};
+ const bonus=(owner=origin,recipient=ally,attacker=foe,movement=true)=>blessedSwiftnessReactionDefense(recipient,attacker,[owner,recipient,attacker],movement,encounter,new Map());
+ assert.equal(stackModifiers(bonus()).total,2);
+ assert.equal(stackModifiers([...bonus(),{source:'other status',type:'status',value:3}]).total,3);
+ assert.deepEqual(bonus(origin,ally,foe,false),[]);
+ assert.deepEqual(bonus({...origin,championAuraSuppressed:true}),[]);
+ assert.deepEqual(bonus({...origin,conditions:[{name:'Unconscious'}]}),[]);
+ assert.deepEqual(bonus({...origin,feats:[]}),[]);
+ assert.deepEqual(bonus(origin,{...ally,x:5}),[]);
+ assert.deepEqual(bonus(origin,origin),[]);
+ assert.deepEqual(bonus(origin,ally,{...foe,side:'pc'}),[]);
+}
