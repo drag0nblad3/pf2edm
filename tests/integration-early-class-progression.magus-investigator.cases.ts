@@ -68,3 +68,44 @@ import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
   assert.equal(rejected.snapshot.revision,0);
  }
 }
+
+import {volatileSparkSpellstrike,volatileSparkSpellDefense} from '../src/lib/rules/integration/magusVolatileSpark';
+import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
+import {groupDamage,resolveDamagePackets} from '../src/lib/damagePackets';
+import {mitigateDamage} from '../src/lib/rules/resolution/damage';
+{
+ const source=searchEquipment({type:'weapon',query:'pistol'}).find(e=>e.group==='firearm'&&e.usage==='held-in-one-hand'&&e.t.some(t=>t.toLowerCase()==='concussive'));
+ assert.ok(source);
+ const pistol={...sword,id:'spark-pistol',name:source.n,equipmentSourceId:source.id,group:'firearm' as const,isRanged:true,rangeIncrementFt:30,damageType:'piercing',traits:['Concussive'],loaded:true,reload:1,handsRequired:1 as const,attackHands:1 as const};
+ const magus:Combatant={...hero,className:'Magus',playerSubclass:'Volatile Spark',weapons:[pistol],heldWeaponHands:{[pistol.id]:1},freeHands:1,shieldHeld:false};
+ const target={...enemy,x:6,y:0};
+ assert.equal(volatileSparkSpellstrike(magus,target,pistol),true);
+ assert.equal(volatileSparkSpellstrike(magus,{...target,x:7},pistol),false);
+ assert.equal(volatileSparkSpellstrike({...magus,playerSubclass:'Twofold Tine'},target,pistol),false);
+ assert.equal(volatileSparkSpellstrike(magus,target,{...pistol,loaded:false}),false);
+ assert.equal(volatileSparkSpellstrike({...magus,heldWeaponHands:{}},target,pistol),false);
+ assert.equal(volatileSparkSpellstrike(magus,target,{...pistol,equipmentSourceId:undefined}),false);
+ const alt=volatileSparkSpellDefense(magus,target,pistol)!;
+ assert.deepEqual(alt,{types:['piercing','bludgeoning']});
+ assert.equal(volatileSparkSpellDefense(magus,target,{...pistol,traits:[]}),undefined);
+ const plan=planStrikeDamage(magus,target,pistol,[magus,target],1,false,false,false,{firearmSpellstrike:true,extraSpellDamage:{formula:'1d6',type:'fire'}},()=>6);
+ const spell=plan.extraPackets.find(p=>p.type==='fire')!;
+ assert.equal(spell.amount,6);assert.deepEqual(spell.defenseAlternative,alt);
+ const weaponPacket={type:'piercing',amount:10,defenseAlternative:{...alt,includesImmunity:true as const}};
+ const spellPacket={type:'fire',amount:10,defenseAlternative:alt};
+ const defenses={resistances:[{type:'piercing',value:5},{type:'bludgeoning',value:2},{type:'fire',value:8}]};
+ assert.equal(resolveDamagePackets(defenses,[spellPacket]).total,8);
+ assert.equal(resolveDamagePackets({resistances:[{type:'fire',value:8},{type:'piercing',value:5}]},[spellPacket]).total,10);
+ assert.equal(resolveDamagePackets({...defenses,immunities:['fire']},[spellPacket]).total,0);
+ assert.equal(resolveDamagePackets({...defenses,immunities:['bludgeoning']},[spellPacket]).total,8);
+ assert.equal(resolveDamagePackets({...defenses,weaknesses:[{type:'fire',value:4},{type:'bludgeoning',value:10}]},[spellPacket]).total,12);
+ assert.equal(resolveDamagePackets({...defenses,immunities:['piercing']},[weaponPacket]).total,8);
+ // Distinct source policies survive same-type grouping, with one ordinary
+ // IWR pass; the spell bypass never extends to the unrelated fire packet.
+ const same=groupDamage([spellPacket,{type:'fire',amount:10}]);
+ assert.equal(same.length,2);
+ assert.equal(resolveDamagePackets({resistances:[{type:'fire',value:8}]},same).total,12);
+ const resolved=mitigateDamage({components:[{source:'spell',type:'fire',amount:10,defenseAlternative:alt}]},{resistances:[{id:'all',require:['all-damage'],value:3},{id:'fire',require:['fire'],value:8},{id:'physical',require:['physical'],value:5}]});
+ assert.equal(resolved.total,5);
+ assert.equal(resolved.byType[0].type,'fire');
+}
