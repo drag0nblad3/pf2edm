@@ -4,6 +4,10 @@ import {resolveExplorationCheck,resolveExplorationAssurance,resolveExplorationAt
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {resolveSqueeze,squeezeEligibility} from '../src/lib/rules/exploration/squeeze';
 export function verifyAncestrySkillAccess(lock:ExplorationHotspot,lockActor:CharacterSheet,noviceLock:CharacterSheet){
+assert.equal(resolveExplorationCheck(lock,[noviceLock],'auto'),undefined);
+const cleverLock={...noviceLock,level:5,attributes:{...noviceLock.attributes,dex:2},feats:[classifyImportedFeat('Clever Improviser','Ancestry',5)]};
+assert.ok(resolveExplorationCheck(lock,[cleverLock],'auto'));
+assert.equal(resolveExplorationAssurance(lock,[cleverLock],'auto'),undefined);
 const innateFeat=classifyImportedFeat('Innate Understanding','Ancestry',1);
 const innateLock={...noviceLock,ancestry:'Samsaran',feats:[innateFeat]};
 assert.equal(innateFeat.publishedFeatSourceId,'feats:GhBZU3qjq4JnVKjB');
