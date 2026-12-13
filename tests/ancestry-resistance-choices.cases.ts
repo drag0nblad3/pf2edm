@@ -4,6 +4,9 @@ import {ancestryAidCheckModifiers,ancestryEscapeModifiers,ancestryTargetDamage,c
 import {characterAncestryResistances} from '../src/lib/ancestryHeritageRules';
 import {preparedAncestryResistances,validAncestryPreparationChoices,refreshAncestryPreparationChoices} from '../src/lib/ancestryPreparedChoices';
 import {settleAncestryRecallRewards,recallSubjectCheckModifiers,kinHunterDamageModifiers,kinHunterSaveModifiers,avowedInsightSubject,avowedInsightDefenseModifiers} from '../src/lib/rules/integration/ancestryRecallRewards';
+import {RESILIENT_CHASSIS,resilientChassisAmount,resilientChassisEligible,payResilientChassis} from '../src/lib/rules/integration/ancestryDamageReactions';
+import {createDamageWindows,NativeDamageWindow} from '../src/lib/rules/integration/nativeDamageWindows';
+import {advanceCombatTemporaryHp} from '../src/lib/rules/integration/combatTemporaryHp';
 import {resolveSpellSave} from '../src/lib/rules/integration/spellChecks';
 import {resolveCombatPerceptionCheck,resolveRolledEffectSave} from '../src/lib/rules/combat/statistics';
 export function runChosenAncestryResistanceCases(acquired:(name:string,level:number)=>ImportedFeat,earth:Combatant){
@@ -119,5 +122,33 @@ assert.equal(matched.total,raw.total+1);
 assert.equal(resolveSpellSave({level:5},studied,testSpell,'reflex',10,15).total,raw.total);
 const controlled=owner('Human','Nephilim','Proteankin');
 assert.equal(resolveRolledEffectSave(controlled,'will',10,15,[],[],undefined).total,resolveRolledEffectSave({...controlled,feats:[]},'will',10,15,[],[],undefined,{movement:{}}).total);
+
+const chassis={...owner('Automaton','Defensive Automaton','Resilient Chassis',5),conditions:[],daily:undefined,reactionAvailable:true,defeated:false,currentHp:20,tempHp:0,temporaryHpSource:undefined,temporaryHpTurnDuration:undefined};
+assert.equal(resilientChassisAmount(chassis),4);
+assert.equal(resilientChassisAmount({...chassis,level:8}),8);
+assert.equal(resilientChassisAmount({...chassis,level:12}),12);
+assert.equal(resilientChassisAmount({...chassis,playerHeritage:'Mage Automaton'}),0);
+assert.equal(resilientChassisEligible(chassis,0),false);
+assert.equal(resilientChassisEligible({...chassis,tempHp:5},6),false);
+assert.equal(resilientChassisEligible({...chassis,reactionAvailable:false},6),false);
+const paid=payResilientChassis(chassis,6);
+assert.equal(paid.tempHp,4);
+assert.equal(paid.reactionAvailable,false);
+assert.equal(resilientChassisEligible({...paid,reactionAvailable:true,tempHp:0},6),false);
+assert.equal(advanceCombatTemporaryHp(paid,new Set([chassis.id]),'start').tempHp,0);
+const damageRequest={id:'chassis-damage',actionId:'test-damage',actorId:subject.id,targetIds:[chassis.id]};
+const packets=[{type:'fire',amount:6}];
+let offer:NativeDamageWindow|undefined;
+try{createDamageWindows(damageRequest,[]).protect([chassis,subject],chassis.id,false,packets,'Test',()=>1,6);}catch(e){if(!(e instanceof NativeDamageWindow))throw e;offer=e;}
+assert.equal(offer?.choice.actionId,RESILIENT_CHASSIS);
+assert.ok(offer);
+const accepted=createDamageWindows(damageRequest,[{windowId:offer.event.id,choiceId:offer.choice.id}]);
+const protectedState=accepted.protect([chassis,subject],chassis.id,false,packets,'Test',()=>1,6);
+accepted.finish();
+assert.equal(protectedState.state.find(c=>c.id===chassis.id)?.tempHp,4);
+const declined=createDamageWindows(damageRequest,[{windowId:offer.event.id,choiceId:null}]);
+assert.equal(declined.protect([chassis,subject],chassis.id,false,packets,'Test',()=>1,6).state.find(c=>c.id===chassis.id)?.reactionAvailable,true);
+declined.finish();
+assert.equal(createDamageWindows(damageRequest,[]).protect([chassis,subject],chassis.id,false,packets,'Test',()=>1,0).state.find(c=>c.id===chassis.id)?.tempHp,0);
 
 }
