@@ -1,3 +1,5 @@
+import {FORCE_FLING} from './magusForceFling';
+import {routeForceFling} from './nativeForceFling';
 import {THUNDEROUS_STRIKE,routeThunderousStrike} from './magusThunderousStrike';
 import {FORCE_FANG,routeForceFang} from './magusForceFang';
 import {EXTRACT_ELEMENT} from './kineticistExtractElement';
@@ -55,6 +57,8 @@ export function routeNativeDamageRequest(snapshot:RuleSnapshot<Combatant[]>,requ
    const featId=choices?.featId;
    if(typeof featId!=='string'||actionId!=='custom-feat:'+featId)throw Error('Invalid custom feat source');
    route=routeNativeAuthoredDamageFeat(snapshot,id,actorId,targetId,featId,g,random,decision);
+ }else if(actionId===FORCE_FLING){
+   route=routeForceFling(snapshot,request,g,random,decision);
  }else if(actionId===THUNDEROUS_STRIKE){
    route=routeThunderousStrike(snapshot,request,g,random,decision);
  }else if(actionId===FORCE_FANG){
