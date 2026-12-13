@@ -153,7 +153,8 @@ export function ancestryAnimalCommunication(actor:Owner,traits?:readonly string[
  if(!target.has('animal'))return false;
  const owns=(feat:string,sourceId:string,trait:string,minimumLevel=1)=>
   matchesAncestryFeat([trait],actor.ancestry,actor.heritage)&&(ownedFixedAncestrySource(actor.feats,actor.level,{feat,sourceId},revision)?.level??0)>=minimumLevel;
- return owns('Animal Elocutionist','feats:evwCimenReYvcruj','gnome')||
+ return owns('Natural Ambassador','feats:SEvwIS22R92vDDMk','awakened-animal',5)||
+  owns('Animal Elocutionist','feats:evwCimenReYvcruj','gnome')||
   owns('Animal Speaker','feats:z0Bwy7lxU3DIugpo','sprite',5)||
   (owns('Aquatic Conversationalist','feats:ZOOP2RzRJnpVqnCr','azarketi',5)&&(target.has('aquatic')||target.has('amphibious')))||
   (owns('Voice of the Night','feats:5VkVWZq7ZqH6RaAW','dhampir')&&['bat','rat','wolf'].some(t=>target.has(t)))||
