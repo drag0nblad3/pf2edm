@@ -145,6 +145,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
      continue;
     }
     if(row.areaTraitPersistent===true&&isRecord(leaf)&&leaf.primitive==='condition.apply'&&isRecord(leaf.input)&&isRecord(leaf.input.lifetimeBinding)&&leaf.input.lifetimeBinding.kind==='prior-persistent')continue;
+    if('areaSaveWeakness' in row&&row.areaSaveWeakness===true&&isRecord(leaf)&&leaf.primitive==='effect.damage-defense')continue;
     const move=projectedMovement(leaf);if(move){table[degree].forcedMovement=move;continue;}
     // The full timed modifier is settled only by the native program, never by the display save table.
     if(row.areaTimedModifiers&&isRecord(leaf)&&leaf.primitive==='effect.check-modifier'&&isRecord(leaf.input)&&leaf.input.recipient==='recipient'&&leaf.input.selector==='all Speeds'&&leaf.input.type==='status'&&typeof leaf.input.value==='number'&&leaf.input.value<0&&isRecord(leaf.input.duration)&&leaf.input.duration.unit==='round'&&Number.isSafeInteger(leaf.input.duration.value))continue;
