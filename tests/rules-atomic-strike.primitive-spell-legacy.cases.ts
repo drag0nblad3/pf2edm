@@ -258,3 +258,14 @@ import {tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiled
    assert.deepEqual(row.profiles['10'][1].input.branches.success[0].input.packets,[{formula:high,type:'piercing'}]);
   }
  }
+
+ // Barbed Spear attaches one exact additive grant on either hit degree.
+ {
+  const row=(boltGravityCatalog.records as unknown as {sourceId:string;profiles:Record<string,any[]>}[]).find(r=>r.sourceId==='spells:dQ7LrD2HxJoCzi2M')!;
+  for(const steps of Object.values(row.profiles)){
+   const branches=steps[1].input.branches;
+   for(const degree of ['success','criticalSuccess'])assert.deepEqual(branches[degree][1].input,{recipient:'recipient',conditionId:'conditions:i3OJZU2nk64Df3xm',name:'Clumsy',value:1,duration:{value:10,unit:'round'},interactRecovery:'self-athletics',conditionValueMode:'additive'});
+   assert.deepEqual(branches.failure,[]);
+   assert.deepEqual(branches.criticalFailure,[]);
+  }
+ }
