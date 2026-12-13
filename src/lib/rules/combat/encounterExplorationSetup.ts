@@ -56,3 +56,16 @@ export function applyEncounterOracularWarning(combatants:Combatant[],party:Chara
 
   return combatants;
 }
+
+export function followExpertStealth(pc:CharacterSheet,avoidNoticeExpert:CharacterSheet,initCircBonus:number){
+  // Follow the Expert grants level if untrained and a rank bonus.
+  const expertRank = avoidNoticeExpert.skills?.stealth?.profRank ?? 4;
+  const followCirc = expertRank >= 8 ? 4 : expertRank >= 6 ? 3 : 2;
+  const ownStealth = pc.skills?.stealth;
+  const effectiveStealth =
+    ownStealth && ownStealth.profRank > 0
+      ? ownStealth.modifier
+      : (ownStealth?.modifier ?? 0) + pc.level;
+  const totalCirc = Math.max(initCircBonus, followCirc);
+  return {effectiveStealth,totalCirc};
+}
