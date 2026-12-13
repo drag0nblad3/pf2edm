@@ -313,3 +313,43 @@ import {isShieldingStrike,shieldingStrikeChoices,planShieldingStrike,settleShiel
  assert.equal(planShieldingStrike({...caster,focusPointsCurrent:0},target,selection,state,tiles),undefined);
  assert.equal(planShieldingStrike(caster,target,{...selection,programChoice:'invalid'},state,tiles),undefined);
 }
+
+import {isDimensionalAssault,dimensionalAssaultRange,dimensionalAssaultDestinations,planDimensionalAssault} from '../src/lib/rules/integration/magusDimensionalAssault';
+import type {GridTile} from '../src/types/pf2e';
+{
+ const focus=resolveSpellEntry('Dimensional Assault',1,'arcane',1,true);
+ assert.ok(isDimensionalAssault(focus));
+ const caster:Combatant={...hero,className:'Magus',playerSubclass:'Laughing Shadow',focusSpells:[focus],focusPointsCurrent:1,spellstrikeSpent:true,weapons:[sword],heldWeaponHands:{[sword.id]:1},freeHands:1,shieldHeld:false,conditions:[{name:'Taking Cover'}],attacksThisTurn:1};
+ const foe={...enemy,x:3,y:0};
+ const state=[caster,foe],g={...geometry.strike,turnOwnerId:caster.id};
+ const cast=buildCastOptions(caster).find(o=>isDimensionalAssault(o.spell));
+ assert.ok(cast);
+ const selection={actorId:caster.id,optionKey:cast.key,rank:cast.defaultRank??cast.spell.rank,programChoice:'2,0'};
+ assert.equal(dimensionalAssaultRange(caster,state,focus),12);
+ assert.equal(dimensionalAssaultRange({...caster,level:9},state,focus),25);
+ const choices=dimensionalAssaultDestinations(caster,foe,focus,state,g);
+ assert.ok(choices.some(c=>c.key==='2,0'));
+ assert.ok(!choices.some(c=>c.key==='3,0'||c.key==='1,0'));
+ const plan=planDimensionalAssault(caster,foe,selection,state,g);
+ assert.ok(plan);
+ assert.equal(plan.actor.x,2);
+ assert.equal(plan.actor.y,0);
+ assert.equal(plan.actor.attacksThisTurn,1);
+ assert.equal(plan.actor.actionsRemaining,3);
+ assert.ok(!plan.actor.conditions.some(c=>c.name==='Taking Cover'));
+ assert.equal(plan.resources.focusPointsCurrent,0);
+ assert.equal(plan.resources.spellstrikeSpent,false);
+ assert.equal(caster.x,0);
+ assert.equal(planDimensionalAssault(caster,foe,{...selection,programChoice:'7,7'},state,g),undefined);
+ assert.equal(planDimensionalAssault(caster,foe,selection,[caster,foe,{...hero,id:'occupant',x:2}],g),undefined);
+ const wall=new Map<string,GridTile>([['1,0',{x:1,y:0,terrain:'wall',elevationFt:0} as GridTile]]);
+ assert.equal(planDimensionalAssault(caster,foe,selection,state,{...g,tileMap:wall}),undefined);
+ const dark={...g,encounter:{...g.encounter,ambientLight:'dark' as const}};
+ assert.equal(planDimensionalAssault(caster,foe,selection,state,dark),undefined);
+ const darkvision={...caster,vision:'darkvision' as const};
+ assert.ok(planDimensionalAssault(darkvision,foe,selection,[darkvision,foe],dark));
+ const rider={...caster,mountedOnId:'mount'};
+ assert.equal(planDimensionalAssault(rider,foe,selection,[rider,foe],g),undefined);
+ const noFocus={...caster,focusPointsCurrent:0};
+ assert.equal(planDimensionalAssault(noFocus,foe,selection,[noFocus,foe],g),undefined);
+}
