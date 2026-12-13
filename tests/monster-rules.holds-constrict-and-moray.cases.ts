@@ -1,6 +1,8 @@
 import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
 import {HELD_TARGET_DAMAGE} from '../src/lib/rules/integration/heldDamageDefinitions';
 import assert from 'node:assert/strict';
+import {bloodNourishmentRequest,bloodNourishmentEligible,chooseBloodNourishment} from '../src/lib/rules/integration/bloodNourishment';
+import {nativeEnemyDecisionRequest} from '../src/lib/rules/integration/enemyDecisionRequest';
 import {instantiateCreature} from '../src/lib/bestiary';
 import type {Combatant} from '../src/types/pf2e';
 import {decideEnemyAction} from '../src/lib/combatEngine';
@@ -210,3 +212,39 @@ for(const template of ['none','elite','weak'] as const){
 }
 console.log('Giant Moray Eel Pharyngeal Jaws: exact source, damage/templates, no MAP, AI, Escape bonus, renewal, release and replay passed.');
 
+
+
+{
+ const encounter={...packEncounter,ambientLight:'bright' as const,enemies:[instantiateCreature({compendiumId:'pathfinder-monster-core:fRjJkktWp7s8NBN7',id:'ugothol-nourish',spawnX:1,spawnY:1})]};
+ const a={...initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:1};
+ const t:Combatant={...guardTarget,id:'ugothol-target',x:2,y:1,zFt:0,currentHp:100,maxHp:100,conditions:[{name:'Restrained'}],reactionAvailable:false};
+ const tileMap=new Map(),strike={...direG.strike,encounter,tileMap,turnOwnerId:a.id,lightSources:[],darknessZones:[]};
+ const g={encounter,tileMap,strike};
+ const req=bloodNourishmentRequest('blood-nourishment-test',a.id,t.id);
+ assert.ok(bloodNourishmentEligible([a,t],a.id,t.id,strike));
+ assert.equal(chooseBloodNourishment(a,[a,t],strike),t.id);
+ const choice=decideEnemyAction(a,[a,t],encounter,tileMap,1,[],[],g);
+ assert.equal(choice.type,'blood-nourishment');
+ assert.equal(nativeEnemyDecisionRequest(req.id,a,choice)?.actionId,req.actionId);
+ for(const conditions of [[{name:'Restrained'}],[{name:'Unconscious'}]] as const){
+  const target:Combatant={...t,conditions:conditions.map(c=>({...c}))};
+  const initial=initialCombatantSnapshot([a,target]);
+  const result=dispatchCombatAction(initial,req,0,g,{next:()=>{throw Error('Blood Nourishment does not roll');}});
+  assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+  const after=result.snapshot.state.find(c=>c.id===t.id)!;
+  assert.equal(after.conditions.find(c=>c.name==='Drained')?.value,1);
+  assert.equal(after.maxHp,100);
+  assert.equal(after.currentHp,100-Math.max(1,t.level));
+  assert.equal(result.snapshot.state.find(c=>c.id===a.id)?.actionsRemaining,2);
+  assert.equal(result.snapshot.state.find(c=>c.id===a.id)?.attacksThisTurn,1);
+  assert.equal(chooseBloodNourishment(a,result.snapshot.state,strike),undefined);
+  assert.deepEqual(dispatchCombatAction(result.snapshot,req,0,g,{next:()=>0}).snapshot,result.snapshot);
+ }
+ for(const target of [{...t,conditions:[]},{...t,x:4},{...t,conditions:[{name:'Grabbed' as const}]}]){
+  assert.equal(bloodNourishmentEligible([a,target],a.id,target.id,strike),false);
+  assert.equal(dispatchCombatAction(initialCombatantSnapshot([a,target]),req,0,g,{next:()=>0}).snapshot.revision,0);
+ }
+ assert.equal(bloodNourishmentEligible([{...a,abilities:[]},t],a.id,t.id,strike),false);
+ assert.equal(bloodNourishmentEligible([a,t],a.id,t.id,{...strike,turnOwnerId:t.id}),false);
+}
+console.log('Ugothol native Blood Nourishment condition, debit, AI and replay passed.');
