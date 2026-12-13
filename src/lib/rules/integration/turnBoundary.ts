@@ -150,6 +150,8 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
             quickenedAction:false,
             preparedAidForId:undefined,
             preparedAidAssuranceSkill:undefined,
+            valetThisTurn:undefined,
+            preparedFamiliarAid:undefined,spentFamiliarAid:undefined,
             commandedThisTurn: false,
             matureFreeActionUsed: false,
             chargeStrides:false,galloping:false,commandOutcome:undefined,carriedDistanceFt:0,

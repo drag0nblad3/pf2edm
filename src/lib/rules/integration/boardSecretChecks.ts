@@ -1,3 +1,4 @@
+import {settleRecallAid} from './familiarAid';
 import {impreciseArchetypeSense,checkCreatureLine} from '../combat/visibility';
 import {applyRecallResult,trainingAvailable,spendTraining} from '../combat/recallKnowledge';
 import type { Combatant, CombatLogEntry, PendingHeroReroll, RecallQuestionKey, GridTile } from '../../../types/pf2e';
@@ -99,7 +100,7 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
     );
 
     setCombatants((prev) =>
-      offer&&!prev.some(c=>c.id===activeCombatant.id&&c.combatAssessmentOffer?.id===offer.id)?prev:grantMonsterHunterRewards(applyRecallResult(prev,activeCombatant.id,target,res).map(c=>c.id===activeCombatant.id?recordMastermindIdentification((()=>{const next=res.settledDegree?consumeSkillStratagem(c,target.id):c;const spent=training?spendTraining(next):automatic?spendAutomaticRecall(next,currentSkill,encounterClock!):next;return offer?{...spent,combatAssessmentOffer:undefined}:spent})(),target.id,res.settledDegree):c),activeCombatant.id,target.id,res.settledDegree,toldIds)
+      offer&&!prev.some(c=>c.id===activeCombatant.id&&c.combatAssessmentOffer?.id===offer.id)?prev:grantMonsterHunterRewards(applyRecallResult(settleRecallAid(prev,activeCombatant.id,currentSkill.id,!!res.settledDegree),activeCombatant.id,target,res).map(c=>c.id===activeCombatant.id?recordMastermindIdentification((()=>{const next=res.settledDegree?consumeSkillStratagem(c,target.id):c;const spent=training?spendTraining(next):automatic?spendAutomaticRecall(next,currentSkill,encounterClock!):next;return offer?{...spent,combatAssessmentOffer:undefined}:spent})(),target.id,res.settledDegree):c),activeCombatant.id,target.id,res.settledDegree,toldIds)
     );
 
     const eligible=res.settledDegree==='criticalSuccess'&&hasRangerMonsterHunter(activeCombatant)&&rangerPreyActive(activeCombatant,target.id)&&!alreadyGrantedMonsterHunter(activeCombatant,target);

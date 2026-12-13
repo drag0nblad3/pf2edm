@@ -93,11 +93,17 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial
   (typeof weapon.potency==='number'&&weapon.potency>0)||(typeof weapon.striking==='number'&&weapon.striking>0)
   ?true:options.magicalLight===false&&inventory?.propertyRunesKnown===true&&weapon.potency===0&&weapon.striking===0&&runes.length===0?false:undefined;
  const closed=inventory?.materials;
- const knownMaterials=Array.isArray(closed)&&closed.every(m=>typeof m==='string'&&materials.has(m))?[...new Set([...closed,...grantedMaterials])]:grantedMaterials.length?[...new Set(grantedMaterials)]:undefined;
+ const validInventory=Array.isArray(closed)&&closed.every(m=>typeof m==='string'&&materials.has(m));
+ const knownMaterials=validInventory?[...new Set([...closed,...grantedMaterials])]:grantedMaterials.length?[...new Set(grantedMaterials)]:undefined;
+ // Only the actual melee weapon establishes metal construction. Material
+ // equivalents granted for overcoming resistance do not change construction.
+ const metal=weapon.weaponCategory!=='unarmed'&&!traitSet.includes('unarmed')&&
+  (traitSet.includes('metal')||validInventory&&closed.some(m=>m!=='peachwood'));
+ const metalSource=metal?{metalWeapon:true as const}:{};
  const hunter=options.targetTraits?.includes('incorporeal')&&ownsAncestryFeat(attacker,'duskwalker','Ghost Hunter');
- if(hunter)return {magical:true,...(sanctification?{sanctification}:{}),...(magical===true?{ghostTouch:true}:ghostTouch===undefined?{}:{ghostTouch}),...(knownMaterials===undefined?{}:{materials:knownMaterials})};
- if(magical===undefined&&ghostTouch===undefined&&knownMaterials===undefined&&!sanctification)return;
- return {...(sanctification?{sanctification}:{}),...(magical===undefined?{}:{magical}),...(ghostTouch===undefined?{}:{ghostTouch}),...(knownMaterials===undefined?{}:{materials:knownMaterials})};
+ if(hunter)return {...metalSource,magical:true,...(sanctification?{sanctification}:{}),...(magical===true?{ghostTouch:true}:ghostTouch===undefined?{}:{ghostTouch}),...(knownMaterials===undefined?{}:{materials:knownMaterials})};
+ if(magical===undefined&&ghostTouch===undefined&&knownMaterials===undefined&&!sanctification&&!metal)return;
+ return {...metalSource,...(sanctification?{sanctification}:{}),...(magical===undefined?{}:{magical}),...(ghostTouch===undefined?{}:{ghostTouch}),...(knownMaterials===undefined?{}:{materials:knownMaterials})};
 }
 
 /** Monster Core Shadow: a melee attack made by a creature in magical

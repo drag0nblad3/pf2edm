@@ -1,4 +1,5 @@
 import {MOUNT} from './mountAction';
+import {familiarItemIds} from './familiarItemIds';
 import {RECOVER_CONDITION_INTERACT} from './conditionInteractRecovery';
 import {FINAL_SURGE} from './ownedDoseActivity';
 import {MONSTER_SCAMPER} from './publishedScamper';
@@ -63,6 +64,7 @@ import type {GroundGeometry} from './groundMovement';
 /** Derive native action facts without paying or mutating the encounter. */
 export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinition,r:ActionRequest,geometry:GroundGeometry|undefined,phase?:'validation'|'resolution'):RuleContext{
     const facts:Record<string,import('../core/contracts').Json>={};
+    if(familiarItemIds.includes(d.id)&&typeof r.choices?.itemKey==='string')facts.itemKey=r.choices.itemKey;
     if(d.id===MOUNT&&typeof r.choices?.down==='boolean')facts.down=r.choices.down;
     if(d.id===RECOVER_CONDITION_INTERACT&&typeof r.choices?.applicationId==='string')facts['condition.interactApplicationId']=r.choices.applicationId;
     if(r.choices?.thrall!==undefined)facts['thrall.choice']=r.choices.thrall;

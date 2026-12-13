@@ -90,7 +90,7 @@ export function executeBoardConsumable({ tryObjectItem, pendingHeroReroll, tryNa
     if(pendingHeroReroll)return;
     if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
     const item = activeCombatant.consumables?.find((i) => i.id === itemId && i.quantity > i.usedThisSession);
-    if (!item||item.equipmentSourceId===TORCH_SOURCE) return;
+    if (!item||activeCombatant.reservedDose===itemId||item.equipmentSourceId===TORCH_SOURCE) return;
     if(requiresPotencyCrystalTrigger(item)){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Activation unavailable',detail:'Requires an affixed weapon and a free activation before its attack roll. That trigger is not implemented yet.',tone:'info'});return;}
     // A malformed reviewed timed drink must never reach a legacy damage route.
     if((isPreventiveDoseSource(item)||isVoidHealingOilSource(item))&&item.damageFormula){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Activation unavailable',detail:'This timed dose has an unsupported damage payload.',tone:'info'});return;}

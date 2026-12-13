@@ -101,7 +101,7 @@ export function createEquipmentHandler(geometry:GroundGeometry|undefined,mutate:
      const actor=state.find(c=>c.id===context.actorId)!;
      const target=state.find(c=>plan.selection.kind==='weapon'&&c.id===plan.selection.diversionTargetId);
      if(!geometry||!spokenDiversionEligible(actor,target,geometry.tileMap))throw Error('Diversion target unavailable');
-     const result=rollSpokenDiversion(actor,target,dieRollerFromRandom(random));
+     const result=rollSpokenDiversion(actor,target,dieRollerFromRandom(random),state);
      const event:RuleEvent={id:invocation.occurrenceId+':diversion-check',type:'check.after',transactionId:context.instance.rootId,actorId:actor.id,actionId:context.actionId,targetIds:[target.id],instance:context.instance,data:result.disrupted?{kind:'diversion',disrupted:true}:{kind:'diversion',natural:result.natural,total:result.total,dc:result.dc,success:result.success}};
      const alert:StateChange={id:invocation.occurrenceId+':diversion-alert',type:'equipment.diversion',entityId:target.id,source:context.source,data:{sourceId:actor.id}};
      const prefix=result.disrupted?[]:[alert],working=result.disrupted?state:applyEquipmentChange(state,alert);

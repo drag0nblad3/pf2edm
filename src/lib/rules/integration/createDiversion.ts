@@ -1,4 +1,5 @@
 import {feyTrackerModifiers} from '../combat/creatureContextClassFeats';
+import {familiarAid} from './familiarAid';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {checkCreatureLine} from '../combat/visibility';
 import {resolveCombatPerceptionDC,resolveCombatSkillCheck} from '../combat/statistics';
@@ -26,10 +27,11 @@ export function spokenDiversionEligible(actor:Combatant,target:Combatant|undefin
 export function diversionAlertDC(target:Combatant,actorId:string,actor?:Combatant):number{
  return resolveCombatPerceptionDC(target,actorId,[...interactionHistoryModifiers(target,actorId,diversionHistory,'create-a-diversion:alert',actor),...feyTrackerModifiers(target,actor?.id===actorId?actor.traits:undefined,'diversion')]).dc;
 }
-export function rollSpokenDiversion(actor:Combatant,target:Combatant,die:DieRoller){
+export function rollSpokenDiversion(actor:Combatant,target:Combatant,die:DieRoller,state:readonly Combatant[]=[]){
  const requirement=actionDisruption(projectCombatConditions(actor),{id:'create-a-diversion',traits:spokenTraits});
  if(requirement&&!resolveFlatCheck(requirement.dc,die).success)return {disrupted:true as const};
- const natural=die(20),total=natural+resolveCombatSkillCheck(actor,'deception',[],'rolled-skill','create-a-diversion').total,dc=diversionAlertDC(target,actor.id,actor);
+ const aid=familiarAid(state,actor,'deception');
+ const natural=die(20),total=natural+resolveCombatSkillCheck(actor,'deception',aid?[aid.modifier]:[],'rolled-skill','create-a-diversion').total,dc=diversionAlertDC(target,actor.id,actor);
  return {disrupted:false as const,natural,total,dc,success:total>=dc};
 }
 

@@ -1,3 +1,4 @@
+import {familiarAid} from './familiarAid';
 import {accompanist} from './familiarSupport';
 import {deceptiveTacticsFeatRank} from './commanderWarfareLore';
 import {targetScopedRollModifiers} from './combatConditionModifiers';
@@ -112,11 +113,14 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
       const gBonus=guidanceBonus(actor.conditions);
       const natural=roll(20),totals:number[]=[];
       const changes:StateChange[]=[],events:RuleEvent[]=[],immunities:StateChange[]=[];
+      const support=familiarAid(state,actor,policy.skill);
+      if(support)changes.push({id:i.occurrenceId+':familiar-aid',type:'familiar.spend-aid',entityId:actor.id,source,
+        data:{skill:policy.skill,aider:support.aider.id,ability:support.ability.id}});
       if(gBonus>0)changes.push({id:i.occurrenceId+':guidance',type:'ancestry.consume-guidance',entityId:actor.id,source,data:{}});
       let lastDc=0,lastDegree:DegreeOfSuccess='failure';
       for(const tid of c.targetIds){
         const target=find(state,tid)!;
-        const check=resolveCombatSkillCheck(actor,policy.skill,[...accompanist(state,actor,policy.skill),...(gBonus?[{source:'guidance',type:'status' as const,value:gBonus}]:[]),...targetScopedRollModifiers(actor,'skill',tid)],'rolled-skill',definition.id==='basic:feint'||definition.id==='basic:create-a-diversion'?definition.id:undefined);
+        const check=resolveCombatSkillCheck(actor,policy.skill,[...(support?[support.modifier]:[]),...accompanist(state,actor,policy.skill),...(gBonus?[{source:'guidance',type:'status' as const,value:gBonus}]:[]),...targetScopedRollModifiers(actor,'skill',tid)],'rolled-skill',definition.id==='basic:feint'||definition.id==='basic:create-a-diversion'?definition.id:undefined);
         const total=natural+check.total;totals.push(total);
         const auditoryBlocked=policy.auditory&&(
           sensoryConsequences(projectCombatConditions(target),{visionOnlyPrecise:false,incomingTraits:['auditory']}).auditoryImmune||

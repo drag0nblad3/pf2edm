@@ -1,3 +1,4 @@
+import {familiarAid,spendFamiliarAid} from './familiarAid';
 import {ammunitionTracked,playerAmmunitionIssue} from './playerAmmunition';
 import { changeOrdinaryHeldItem } from '../../combatCarriedItems';
 import {CLEAR_PATH,hasClearPath,clearPathEligible} from './gunslingerClearPath';
@@ -164,7 +165,9 @@ export function applyEquipmentChange(state:readonly Combatant[],change:StateChan
  if(change.type==='equipment.diversion'){
    const sourceId=change.data.sourceId;
    if(typeof sourceId!=='string'||!state.some(c=>c.id===sourceId))throw Error('Invalid diversion source');
-   return state.map(c=>c.id===actor.id?{...c,conditions:addOrUpdateCondition(c.conditions,diversionHistoryCondition(sourceId))}:c);
+   const aid=familiarAid(state,state.find(c=>c.id===sourceId)!,'deception');
+   const paid=aid?spendFamiliarAid(state,aid.aider.id,aid.ability.id):state;
+   return paid.map(c=>c.id===actor.id?{...c,conditions:addOrUpdateCondition(c.conditions,diversionHistoryCondition(sourceId))}:c);
  }
  if(change.type==='equipment.cover')return state.map(c=>c.id===actor.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Taking Cover'})}:c);
  const id=change.data.actionId as EquipmentActionId;
