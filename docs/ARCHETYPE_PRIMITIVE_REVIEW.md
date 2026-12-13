@@ -16,6 +16,8 @@ Ostilli Host now uses native combat actions for Spit Ambient Magic (including ph
 
 Mountain Skin now follows class armor proficiency through construction, feat acquisition and advancement. Unarmored defense increases do not transfer.
 
+Dragon Arcana now extends normal slot-caster list access for its ten exact published spell identities (Sure Strike replaces True Strike). The same ownership predicate is used in downtime Learn a Spell, prepared-book advancement, ordinary and bounded repertoire advancement, and reviewed scroll casting. No free spells or slots; rank, rarity, learning cost, DNI and source checks still apply. Full-list daily preparation, initial character builder spell selection, staff casting and archetype spell-pool acquisition menus still need separate bindings.
+
 Enter Spirit Trance, Dismiss and Invoke Offense are on the tactics tab. Shared conditions own the pool and temporary attack. Recovery uses ten owner turns in combat. Cross-encounter recovery is unverified.
 
 Tenacious Stance uses the shared stance slot, armor penalties and typed maneuver DCs. Losing armor or switching stance removes its pool and starts ten turns of immunity to that grant alone. Entry requires verified armor data.
