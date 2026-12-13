@@ -21,6 +21,7 @@ import type {RuleSnapshot} from '../core/transactions';
 import type {StrikeGeometry} from './atomicStrike';
 import {planSpellCastDebit} from './spellCastDebit';
 import type {CastExecutionSelection} from './spellCastResources';
+import {MAGIC_HIDE_SOURCE} from '../effects/compiledEffects';
 import {applyLiveCompiledEffect,liveCompiledEffectIssue} from './liveCompiledEffects';
 import {spellActionTraits,spellEffectImmunity,rollSpellDisruption,spellCastingIssue} from './spellDisruption';
 import {planProjectileAllocation} from './spellAllocation';
@@ -94,7 +95,8 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   if(aim!==undefined&&!profile?.area)return 'Unexpected area aim';
   if(request.targetIds.length<(primitive&&profile?.areaTerrain?0:1)||request.targetIds.length>(primitive&&profile?profile.maxTargets:1)||new Set(request.targetIds).size!==request.targetIds.length||new Set(state.map(c=>c.id)).size!==state.length)return 'Invalid target identity';
   const {caster,target}=getActors(state);
-  if(!caster||!target||target.mergedFamiliar||caster.side!=='pc'||(!primitive&&target.side!=='pc')||target.defeated||caster.defeated||caster.id!==g.turnOwnerId||caster.masterCombatantId||caster.companionKind||(!profile?.linkedRecipient&&(target.masterCombatantId||target.companionKind)))return 'Unsupported recipient or caster';
+  const ownAnimal=definition?.source.id===MAGIC_HIDE_SOURCE&&target?.companionKind==='animal_companion'&&target.masterCombatantId===caster?.id;
+  if(!caster||!target||target.mergedFamiliar||caster.side!=='pc'||(!primitive&&target.side!=='pc')||target.defeated||caster.defeated||caster.id!==g.turnOwnerId||caster.masterCombatantId||caster.companionKind||(!profile?.linkedRecipient&&!ownAnimal&&(target.masterCombatantId||target.companionKind)))return 'Unsupported recipient or caster';
   if(deliveryId!==undefined&&(!primitive||!courier||deliveryId!==courier.id||request.targetIds.length!==1||
      !deliveryRoute(state,caster,courier,target,g.encounter,g.tileMap)))return 'Spell Delivery requires an unused familiar in your space and a clear Stride to the target';
   if(!marker&&!primitive&&(spell.manualOnly||spell.ruleStatus==='resolved'||!spell.rankProfiles||spell.castVariants||!Array.isArray(spell.traits)||spell.saveType||spell.isSpellAttack||spell.damageFormula||spell.damageComponents||spell.damageType||spell.healFormula||spell.persistentDamage||spell.conditionApplied||spell.saveOutcomes||spell.saveImmunity||spell.targetCount||spell.areaRadiusFt||spell.lightEffect||spell.summonSubtype))return 'Only explicit rank-profile effect-only casts supported';

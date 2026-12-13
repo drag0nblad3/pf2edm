@@ -1,7 +1,7 @@
 import {combatActionRestrictions} from '../src/lib/rules/integration/combatConditionProjection';
 import {spellCastingIssue} from '../src/lib/rules/integration/spellDisruption';
 import {validateStrike} from '../src/lib/rules/integration/strikeCheck';
-import {compiledBitOfLuckAvailable,compiledSoundSuppressed,compiledSpellEventValue,HEALERS_BLESSING_SOURCE,VITALITY_HEALING_INCREMENT} from '../src/lib/rules/effects/compiledEffects';
+import {compiledSeeUnseen,compiledBitOfLuckAvailable,compiledSoundSuppressed,compiledSpellEventValue,HEALERS_BLESSING_SOURCE,VITALITY_HEALING_INCREMENT} from '../src/lib/rules/effects/compiledEffects';
 import {applyCombatHealing} from '../src/lib/rules/integration/combatHealing';
 import {getTargetVisibilityState} from '../src/lib/rules/combat/visibility';
 import {validateLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
@@ -325,4 +325,53 @@ import {resolveNativeSaveResponses,applyNativeSaveResponses,saveResponseData} fr
  const normal=resolveNativeSaveResponses(noHero,context,resolve,()=>3,declined,true);
  declined.finish();assert.equal(normal.natural,3);assert.equal(normal.bitOfLuckSpent,undefined);
  assert.equal(compiledBitOfLuckAvailable(noHero),true);
+}
+
+import {resolveDamagePackets as resolveBatchDamagePackets} from '../src/lib/damagePackets';
+for(const [name,rank,tradition,focus,cost] of [
+ ['Soothing Words',1,'divine',true,1],['Soothing Words',5,'divine',true,1],
+ ['Magic Hide',1,'primal',true,1],['Embrace the Pit',3,'divine',true,1],['Embrace the Pit',5,'divine',true,1],
+ ['See the Unseen',2,'occult',false,2],['See the Unseen',5,'divine',false,2]
+] as const){
+ const level=rank*2-1,spell=resolveSpellEntry(name,rank,focus?'focus':tradition,level,focus);
+ assert.ok(spell.compiledEffect,name);
+ const sc:SpellcasterProfile={name:'Test',tradition,castingType:'spontaneous',ability:'wis',attackBonus:10,spellDC:20,slotsMax:focus?{}:{[rank]:1},slotsUsed:{},spells:focus?[]:[spell]};
+ const caster:Combatant={...hero,level,spellcasters:[sc],focusPointsCurrent:focus?1:0,focusPointsMax:focus?1:0,focusSpells:focus?[spell]:[],conditions:[],reactionAvailable:false};
+ const animal=name==='Magic Hide';
+ const ally:Combatant={...hero,id:'expanded-ally',x:caster.x+1,y:caster.y,conditions:[],reactionAvailable:false,...(animal?{companionKind:'animal_companion' as const,masterCombatantId:caster.id}:{})};
+ const target=name==='Soothing Words'||animal?ally:caster;
+ const geom={encounter:{...encounter,id:'expanded-defensive-batch'},tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id,nowSeconds:100,defensiveWindows:true,outcomeWindows:true};
+ const opt=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ assert.ok(opt,name);
+ const req=compiledEffectSpellRequest('expanded:'+name+rank,{actorId:caster.id,optionKey:opt.key,rank,actionCost:cost},target.id);
+ if(animal){
+  const wrong=initialCombatantSnapshot([caster,{...ally,masterCombatantId:'other'}]);
+  assert.notEqual(executeCompiledEffectSpell(wrong,req,0,geom,{next:()=>.5},opt.spell).status,'completed');
+ }
+ const initial=initialCombatantSnapshot([caster,ally]);
+ const cast=executeCompiledEffectSpell(initial,req,0,geom,{next:()=>.5},opt.spell);
+ assert.equal(cast.status,'completed',name+': '+JSON.stringify(cast));
+ const paid=cast.snapshot.state[0],after=cast.snapshot.state.find(c=>c.id===target.id)!;
+ assert.equal(paid.actionsRemaining,3-cost);
+ if(focus)assert.equal(paid.focusPointsCurrent,0);else assert.equal(paid.spellcasters?.[0].slotsUsed[rank],1);
+ assert.equal(validateLiveCompiledEffects(after.compiledEffects!,after.id,new Set([caster.id,ally.id])),undefined);
+ if(name==='Soothing Words'){
+  assert.equal(stackModifiers(liveCompiledModifiers(after,'will',[])).total,rank>=5?2:1);
+  assert.equal(stackModifiers(liveCompiledModifiers(after,'will',['emotion'])).total,rank>=5?3:2);
+  assert.equal(liveCompiledModifiers(after,'fortitude',['emotion']).length,0);
+ }else if(animal){
+  assert.equal(stackModifiers(liveCompiledModifiers(after,'ac')).total,1);
+ }else if(name==='Embrace the Pit'){
+  const defensive={...after,resistances:[],immunities:[],weaknesses:[]};
+  assert.equal(resolveBatchDamagePackets(defensive,[{type:'fire',amount:20}]).total,rank===5?10:15);
+  assert.equal(resolveBatchDamagePackets(defensive,[{type:'poison',amount:20}]).total,rank===5?10:15);
+  assert.equal(resolveBatchDamagePackets(defensive,[{type:'slashing',amount:20}],undefined,{materials:['silver']}).total,20);
+  assert.equal(resolveBatchDamagePackets(defensive,[{type:'slashing',amount:20}],undefined,{materials:[]}).total,rank===5?17:19);
+ }else{
+  assert.equal(compiledSeeUnseen(after),true);
+  assert.equal(spell.compiledEffect?.duration.kind==='origin-start-or-elapsed'&&spell.compiledEffect.duration.seconds,rank>=5?28800:600);
+ }
+ const rounds=spell.compiledEffect!.duration.kind==='origin-start-or-elapsed'?spell.compiledEffect!.duration.rounds:10;
+ let expired=after;for(let i=0;i<rounds;i++)expired=tickLiveCompiledEffects(expired,[caster.id],'start');
+ assert.equal(expired.compiledEffects,undefined,name);
 }
