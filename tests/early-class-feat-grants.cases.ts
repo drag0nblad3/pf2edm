@@ -169,6 +169,25 @@ const eidolon=evolved.companions?.find(c=>c.kind==='eidolon');
 assert.ok(eidolon);
 assert.equal(nativeEidolonEvolutionStats(evolved,eidolon!).speedFt,eidolon!.speedFt+10);
 assert.equal(nativeEidolonEvolutionStats(evolved,eidolon!).vision,'darkvision');
+assert.equal(nativeEidolonEvolutionStats(evolved,eidolon!).senseRanges?.scent,30);
+{
+ const feat=(name:string,id:string,level:number)=>({id,name,category:'Class' as const,level,summary:'',ruleStatus:'custom' as const,publishedFeatSourceId:id,slot:'Class Feat '+level});
+ const amphibious=feat('Amphibious Form','feats:U6lS758rtYGR6aw9',2);
+ const vibration=feat('Vibration Sense','feats:TgYs2m9scSyEJwdr',4);
+ const owner={...evolved,level:4,feats:[...evolved.feats,amphibious,vibration]};
+ const stats=nativeEidolonEvolutionStats(owner,eidolon!);
+ assert.equal(stats.alternateSpeeds?.swim,Math.min(stats.speedFt,25));
+ assert.equal(stats.aquaticBreathing,'amphibious');
+ assert.ok(stats.traits?.includes('amphibious'));
+ assert.equal(stats.senseRanges?.tremorsense,30);
+ assert.equal(stats.senseRanges?.wavesense,30);
+ const land=nativeEidolonEvolutionStats({...owner,feats:[vibration]},eidolon!);
+ assert.equal(land.senseRanges?.tremorsense,30);
+ assert.equal(land.senseRanges?.wavesense,undefined);
+ assert.equal(land.alternateSpeeds?.swim,undefined);
+ assert.equal(nativeEidolonEvolutionStats({...owner,feats:[{...amphibious,publishedFeatSourceId:'feats:wrong'}]},eidolon!).alternateSpeeds?.swim,undefined);
+ assert.equal(nativeEidolonEvolutionStats({...owner,level:2},eidolon!).senseRanges?.tremorsense,undefined);
+}
 assert.equal(nativeEidolonEvolutionStats({...evolved,feats:[]},eidolon!).speedFt,eidolon!.speedFt);
 
 // Existing Bard feat spell grants must also work when acquired in campaign
