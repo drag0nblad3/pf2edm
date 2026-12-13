@@ -93,13 +93,13 @@ export function permanentPcSwimSpeed(actor:SwimOwner):number|undefined{
  const fastEligible=fast&&(ancestry>0||trained&&trained.feat.level<=fast.feat.level&&(!trained.feat.slot||trained.feat.slot!==fast.feat.slot));
  return base?base+(fastEligible?5:0):undefined;
 }
-/** Native Swim speed acquisition for the two pinned campaign Sedacthy
- * roots (Monster Core, Speed 20 feet, swim 40 feet). No invented speed
+/** Native Swim speed acquisition for pinned campaign Sedacthy and Grindylow
+ * roots (Monster Core, swim 40 and 25 feet respectively). No invented speed
  * for other creatures or for old saves without source authority. */
 export function reviewedSwimSpeed(actor:Combatant):number|undefined{
  const construct=actor.side==='pc'&&isPrototypeConstruct(actor)&&hasModification(actor,'amphibious-construction')?25:undefined;
  const r=actor.monsterSaveRoot;
- const native=actor.side==='enemy'&&r&&isSedacthyRoot(r.parentId)&&r.revision==='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'&&r.actorId===actor.id&&r.placementId===actor.sourceEnemyId&&!!r.placementId?40:undefined;
+ const native=actor.side==='enemy'&&r&&(isSedacthyRoot(r.parentId)||r.parentId==='pathfinder-monster-core:sC4B1pjGrKFXhjOQ')&&r.revision==='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'&&r.actorId===actor.id&&r.placementId===actor.sourceEnemyId&&!!r.placementId?(isSedacthyRoot(r.parentId)?40:25):undefined;
  const speeds=[actor.alternateSpeeds?.swim,permanentPcSwimSpeed(actor),timedConsumableSwimSpeed(actor.conditions),commanderTrainingSpeed(actor,NAVAL_TRAINING)].filter((n):n is number=>n!==undefined);
  const granted=speeds.length?Math.max(...speeds):undefined;
  const intrinsic=construct??native;
