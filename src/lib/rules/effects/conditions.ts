@@ -133,6 +133,7 @@ export function conditionModifiers(effects: readonly ConditionEffect[], check: C
     if (check.attribute === 'dex' || check.selector === 'ac' || check.selector === 'reflex') {
       add('clumsy', combinedConditionValue(conditionSources(effects,'clumsy',check.againstActorId),names.has('encumbered')?1:0));
     }
+    if (check.kind==='check' && check.attribute==='cha') add('loathsome-bite',v('loathsome-bite'));
     if (check.attribute === 'con') add('drained', v('drained'));
     if (check.attribute && ['int','wis','cha'].includes(check.attribute)) add('stupefied', v('stupefied'));
     if (names.has('fatigued') && ['ac','save','reflex'].includes(check.selector ?? '')) add('fatigued', 1);
