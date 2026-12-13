@@ -1,7 +1,7 @@
 import {combatActionRestrictions} from '../src/lib/rules/integration/combatConditionProjection';
 import {spellCastingIssue} from '../src/lib/rules/integration/spellDisruption';
 import {validateStrike} from '../src/lib/rules/integration/strikeCheck';
-import {compiledSoundSuppressed,compiledSpellEventValue,HEALERS_BLESSING_SOURCE,VITALITY_HEALING_INCREMENT} from '../src/lib/rules/effects/compiledEffects';
+import {compiledBitOfLuckAvailable,compiledSoundSuppressed,compiledSpellEventValue,HEALERS_BLESSING_SOURCE,VITALITY_HEALING_INCREMENT} from '../src/lib/rules/effects/compiledEffects';
 import {applyCombatHealing} from '../src/lib/rules/integration/combatHealing';
 import {getTargetVisibilityState} from '../src/lib/rules/combat/visibility';
 import {validateLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
@@ -278,3 +278,51 @@ for(const [name,rank] of [['Silence',2],['Silence',3],['Infernal Supervision',2]
  }
 }
 assert.equal(resolveSpellEntry('Silence',4,'occult',7).manualOnly,true);
+
+import {applyLiveCompiledEffect} from '../src/lib/rules/integration/liveCompiledEffects';
+import {createDamageWindows,NativeDamageWindow} from '../src/lib/rules/integration/nativeDamageWindows';
+import {resolveNativeSaveResponses,applyNativeSaveResponses,saveResponseData} from '../src/lib/rules/integration/nativeSaveResponses';
+{
+ const spell=resolveSpellEntry('Bit of Luck',1,'focus',1,true);
+ assert.ok(spell.compiledEffect);
+ const sc:SpellcasterProfile={name:'Test',tradition:'divine',castingType:'spontaneous',ability:'wis',attackBonus:10,spellDC:20,slotsMax:{},slotsUsed:{},spells:[]};
+ const caster:Combatant={...hero,heroPoints:0,level:1,spellcasters:[sc],focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],conditions:[],reactionAvailable:false};
+ const ally:Combatant={...hero,id:'lucky-ally',x:1,heroPoints:1,conditions:[],reactionAvailable:false};
+ const other:Combatant={...ally,id:'other-ally',x:2};
+ const geom={encounter:{...encounter,id:'luck-test'},tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id,nowSeconds:120,defensiveWindows:true,outcomeWindows:true};
+ const opt=buildCastOptions(caster).find(o=>o.spell.name==='Bit of Luck')!;
+ const initial=initialCombatantSnapshot([caster,ally,other]);
+ const req=compiledEffectSpellRequest('bit-luck',{actorId:caster.id,optionKey:opt.key,rank:1,actionCost:2},ally.id);
+ const cast=executeCompiledEffectSpell(initial,req,0,geom,{next:()=>0.5},opt.spell);
+ assert.equal(cast.status,'completed',JSON.stringify(cast));
+ const paid=cast.snapshot.state[0],blessed=cast.snapshot.state[1];
+ assert.equal(paid.focusPointsCurrent,0);assert.equal(paid.actionsRemaining,1);
+ assert.ok(compiledBitOfLuckAvailable(blessed));
+ assert.deepEqual(blessed.sourceScopedEffects?.[0]?.duration,{kind:'elapsed',expiresAtSeconds:86520});
+ const app={id:'second',originId:caster.id,recipientId:ally.id,encounterId:geom.encounter.id,turnOwnerId:caster.id,nowSeconds:120};
+ assert.throws(()=>applyLiveCompiledEffect(cast.snapshot.state,spell.compiledEffect!,app),/nonimmune/);
+ const replacement=applyLiveCompiledEffect(cast.snapshot.state,spell.compiledEffect!,{...app,recipientId:other.id});
+ assert.equal(compiledBitOfLuckAvailable(replacement[1]),false);
+ assert.equal(compiledBitOfLuckAvailable(replacement[2]),true);
+ assert.deepEqual(replacement[1].sourceScopedEffects,blessed.sourceScopedEffects);
+ const saveRequest={id:'lucky-save',actorId:caster.id,actionId:'test:save',targetIds:[ally.id]};
+ const context={save:'will' as const,traits:[],magical:true};
+ const resolve=(_a:Combatant,natural:number)=>({natural,rollTotal:natural,dc:10,degree:natural>=10?'success' as const:'failure' as const});
+ let offered:NativeDamageWindow|undefined;
+ try{resolveNativeSaveResponses(blessed,context,resolve,()=>{throw Error('Rolled before choosing');},createDamageWindows(saveRequest,[]),true);}
+ catch(e){if(e instanceof NativeDamageWindow)offered=e;else throw e;}
+ assert.ok(offered);assert.equal(offered.choice.actionId,'fortune:bit-of-luck');
+ const chosen=createDamageWindows(saveRequest,[{windowId:offered.event.id,choiceId:offered.choice.id}]);
+ let dice=[3,17];
+ const result=resolveNativeSaveResponses(blessed,context,resolve,()=>dice.shift()!,chosen,true);
+ chosen.finish();assert.equal(dice.length,0);assert.equal(result.natural,17);assert.equal(result.bitOfLuckSpent,true);assert.equal(result.heroPointSpent,false);
+ const spent=applyNativeSaveResponses(cast.snapshot.state,ally.id,context,saveResponseData(result),true)[1];
+ assert.equal(compiledBitOfLuckAvailable(spent),false);assert.equal(spent.heroPoints,1);
+ assert.deepEqual(spent.sourceScopedEffects,blessed.sourceScopedEffects);
+ assert.throws(()=>applyNativeSaveResponses([paid,spent],ally.id,context,saveResponseData(result),true),/no longer available/);
+ const noHero={...blessed,heroPoints:0};
+ const declined=createDamageWindows(saveRequest,[{windowId:offered.event.id,choiceId:null}]);
+ const normal=resolveNativeSaveResponses(noHero,context,resolve,()=>3,declined,true);
+ declined.finish();assert.equal(normal.natural,3);assert.equal(normal.bitOfLuckSpent,undefined);
+ assert.equal(compiledBitOfLuckAvailable(noHero),true);
+}

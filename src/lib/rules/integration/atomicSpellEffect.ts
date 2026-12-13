@@ -83,7 +83,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const registry=profile?new RuleRegistry():marker?conditionRegistry:compiledRegistry;
  const primitive=profile&&plan?.ok&&owner?bindPrimitiveSpellAction(registry,request.actionId,profile,plan,owner,g,allocatedCounts,areaCover,areaCells,courier?.id):undefined;
  const actualSource:RuleSource=primitive?registry.action(request.actionId)!.source:spell?{id:spell.id,kind:'spell',name:spell.name,...(spell.sourceBook?{origin:spell.sourceBook}:{})}:source;
- const application={id:request.id+':effect',originId:request.actorId,recipientId:profile?.areaTerrain?request.actorId:request.targetIds[0],encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId};
+ const application={id:request.id+':effect',originId:request.actorId,recipientId:profile?.areaTerrain?request.actorId:request.targetIds[0],encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds};
  const ground={encounter:g.encounter,tileMap:g.tileMap,strike:g};
  // A ranged spell attack is a ranged attack for Reactive Strike's trigger.
  const rangedAttackCast=!!profile&&JSON.stringify(profile.steps).includes('"rangeMode":"ranged"');
@@ -138,7 +138,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const event=(suffix:string,data:RuleEvent['data'],recipientId?:string):RuleEvent=>({id:request.id+':'+suffix+(recipientId?':'+recipientId:''),type:'check.after',transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:recipientId?[recipientId]:request.targetIds,data});
  const bind=():CompiledRecipientBinding=>{
   if(!definition)throw Error('Effect definition unavailable');
-  return {definition,encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,changeType:'spell.compiled-effect'};
+  return {definition,encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds,changeType:'spell.compiled-effect'};
  };
  // The shared primitive owns the change payload. Retain the exact legacy
  // application and receipt identity; mutation revalidates the same invocation.
