@@ -603,7 +603,8 @@
     "integrationEvidence": [
       "src/lib/damagePackets.ts: resolveDamagePackets delegates ordinary damage to mitigateDamage",
       "src/lib/rules/imports/monsterDamageDefenses.ts: reviewed conditional defenses delegate to mitigateDamage",
-      "src/lib/rules/integration/timedConsumableEffects.ts: live dose resistances and weaknesses projected by damagePackets.ts"
+      "src/lib/rules/integration/timedConsumableEffects.ts: live dose resistances and weaknesses projected by damagePackets.ts",
+      "src/lib/rules/integration/combatDamageMitigation.ts: acquired kineticist resistance junction projects direct originating creature traits into ordinary typed IWR"
     ]
   },
   {
@@ -1199,7 +1200,11 @@
       "path": "src/lib/rules/combat/jumping.ts",
       "symbol": "horizontalLeapDistance"
     },
-    "testCandidate": "tests/rules-jumping.test.ts"
+    "testCandidate": "tests/rules-jumping.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/jumping.ts: horizontalLeapDistance reads source-bound timedConsumableLeapDistance for Potion of Leaping",
+      "tests/rules-native-timed-consumables.cases.ts: native dose activation, horizontal landing and expiry"
+    ]
   },
   {
     "id": "movement.long-jump",
