@@ -24,7 +24,8 @@ export function applyCombatConditionGrants(actor:Combatant,grants:readonly Condi
  for(const grant of grants){
    if(explicitConditionImmunity(actor,grant))continue;
    const owned=origin?{...grant,sourceId:grant.sourceId??origin.sourceId,applicationId:grant.applicationId??origin.applicationId}:grant;
-   const reduced=owned.name==='Frightened'?Math.max(0,(owned.value??1)-ancestryFrightenedGrantReduction(actor)):undefined;
+   const reduction=owned.name==='Frightened'?ancestryFrightenedGrantReduction(actor):0;
+   const reduced=reduction>0?Math.max(0,(owned.value??1)-reduction):undefined;
    if(reduced===0)continue;
    const treatment=applyPreparedConditionTreatment(conditions,reduced===undefined?owned:{...owned,value:reduced});
    conditions=addOrUpdateCondition(treatment.conditions,treatment.incoming,actor.hasBravery);
