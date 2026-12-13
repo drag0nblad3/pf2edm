@@ -7,6 +7,8 @@ import { initialCombatantSnapshot, dispatchCombatAction, goblinSongRequest } fro
 import { goblinSongMaxTargets } from '../../src/lib/rules/integration/ancestryActions';
 import { resolveEffectiveSave, resolveCombatPerceptionCheck } from '../../src/lib/rules/combat/statistics';
 import { tickConditionDurations } from '../../src/lib/rules/combat/conditionState';
+import { ancestryOpposedSkillDefenseModifiers } from '../../src/lib/ancestrySaveRules';
+import { diversionAlertDC } from '../../src/lib/rules/integration/createDiversion';
 
 const encounter = { id: 'enc-gs', title: 'Arena', gridWidth: 10, gridHeight: 10, ambientLight: 'bright', enemies: [], tiles: [] } as unknown as CombatEncounterData;
 const tileMap = new Map<string, GridTile>(Array.from({ length: 100 }, (_, i) => [`${i % 10},${Math.floor(i / 10)}`, { x: i % 10, y: Math.floor(i / 10), terrain: 'open', elevation: 0, cover: 'none' } as GridTile]));
@@ -50,6 +52,24 @@ test('Goblin Song: source-pinned acquisition, target scaling, degrees, stacking,
   assert.equal(resolveEffectiveSave({ ...sEnemy, conditions: [...sEnemy.conditions, { name: 'Frightened', value: 2 }] }, 'will').total, 4);
   // Expiry on actor next turn start.
   assert.ok(!tickConditionDurations(s.snapshot.state, [actor.id], 'start').combatants.find((c) => c.id === 'e1')!.conditions.some((c) => c.name === 'Goblin Song'));
+
+  // Opposed skill defense: Ocean Wariness protects against Performance even
+  // when the action is a Will DC rather than a Perception DC.
+  const ocean = { ...enemy, side: 'pc', sourceCharacterId:'athamaru1', playerAncestry:'Athamaru', playerHeritage:'Other',
+    feats:[{...classifyImportedFeat('Ocean Wariness','Ancestry',1),slot:'Ancestry Feat 1'}] } as Combatant;
+  for (const skill of ['deception','diplomacy','intimidation','performance'] as const)
+    assert.equal(ancestryOpposedSkillDefenseModifiers(ocean,skill)[0]?.value,1);
+  assert.equal(ancestryOpposedSkillDefenseModifiers(ocean,'acrobatics').length,0);
+  assert.equal(ancestryOpposedSkillDefenseModifiers({...ocean,feats:[]},'performance').length,0);
+  assert.equal(resolveEffectiveSave(ocean,'will').total,6);
+  assert.equal(resolveCombatPerceptionCheck(ocean).total,7);
+  assert.equal(diversionAlertDC(ocean,actor.id,actor),18);
+  const defended=dispatchCombatAction(initialCombatantSnapshot([actor,ocean]),goblinSongRequest('gs-ocean',actor.id,['e1']),0,geo(actor.id),rng(7));
+  assert.equal(defended.route.route==='resolver'&&defended.route.result.status,'completed');
+  assert.equal(defended.snapshot.state.find(c=>c.id===actor.id)?.actionsRemaining,2);
+  assert.ok(!defended.snapshot.state.find(c=>c.id==='e1')?.conditions.some(c=>c.name==='Goblin Song'));
+  const unowned=dispatchCombatAction(initialCombatantSnapshot([actor,{...ocean,feats:[]}]),goblinSongRequest('gs-ocean-unowned',actor.id,['e1']),0,geo(actor.id),rng(7));
+  assert.ok(unowned.snapshot.state.find(c=>c.id==='e1')?.conditions.some(c=>c.name==='Goblin Song'));
 
   // One shared check, independent target eligibility, and idempotent replay.
   const immune={...enemy,id:'e2',x:6,immunities:['auditory']};
