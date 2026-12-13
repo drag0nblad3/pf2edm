@@ -199,3 +199,42 @@ import {tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiled
   assert.equal(reviewedFlySpeed(tickLiveCompiledEffects(first,[caster.id],'end')),undefined);
  }
 }
+
+ // Source-reviewed partial low-rank casts. Incomplete secondary mechanics are
+ // surfaced explicitly rather than replacing the native initial effect.
+ {
+  const rows=boltGravityCatalog.records as unknown as {sourceId:string;profiles:Record<string,any[]>;manualFollowups?:string[];conditionalDice?:boolean}[];
+  const row=(id:string)=>rows.find(r=>r.sourceId===id)!;
+  const packets=(id:string,rank:number,degree:string)=>row(id).profiles[String(rank)][1].input.branches[degree][0].input;
+  const holy='spells:DyiD239dNS7RIxZE',winter='spells:DeNz6eAUlE0IE9U3',words='spells:yafsV0ni7rFgqJBj',zenith='spells:Yrek2Yd4k3DPC2zV';
+  assert.equal(row(holy).conditionalDice,true);
+  assert.deepEqual(packets(holy,3,'success').packets,[{formula:'5d6',type:'fire'},{formula:'5d6',type:'spirit',recipientTrait:'unholy'}]);
+  assert.deepEqual(packets(holy,5,'criticalSuccess').packets,[{formula:'9d6',type:'fire'},{formula:'9d6',type:'spirit',recipientTrait:'unholy'}]);
+  assert.equal(packets(holy,3,'criticalSuccess').multiplier,2);
+  assert.equal(packets(winter,1,'criticalSuccess').multiplier,1);
+  assert.deepEqual(packets(winter,3,'criticalSuccess').packets,[{formula:'3d8',type:'piercing'}]);
+  assert.deepEqual(packets(words,3,'criticalSuccess').packets,[{formula:'6d6',type:'sonic'}]);
+  assert.equal(packets(words,3,'criticalSuccess').multiplier,2);
+  assert.equal(row(zenith).profiles['1'][0].input.statistic,'fortitude');
+  assert.deepEqual(row(zenith).profiles['1'].slice(1).map(s=>[s.input.when.degree,s.input.then[0].input.name,s.input.then[0].input.duration.value]),[['criticalFailure','Blinded',1],['failure','Dazzled',1],['success','Dazzled',1]]);
+  for(const id of [holy,winter,words,zenith])assert.ok(row(id).manualFollowups?.length);
+ }
+ // Conditional spirit packet uses exact unholy taxonomy, not alignment or
+ // void healing. Verify actual acquired cast and action/slot settlement.
+ for(const unholy of [false,true])for(const critical of [false,true]){
+  const spell=resolvePrimitiveSpell('Holy Light',3,'divine',5);
+  const caster={...spellHero,level:5,heroPoints:0,spellcasters:[{...directCaster,tradition:'divine' as const,attackBonus:10,slotsMax:{3:1},slotsUsed:{},spells:[spell]}]};
+  const target={...saveEnemy,ac:20,currentHp:100,maxHp:100,tempHp:0,conditions:[],traits:unholy?['unholy']:[],resistances:[],weaknesses:[],immunities:[]};
+  const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+  assert.ok(option?.usable);
+  assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly);
+  const request=compiledEffectSpellRequest('holy-light:'+unholy+':'+critical,{actorId:caster.id,optionKey:option.key,rank:3,actionCost:2},target.id);
+  const geometry={...spellGeometry,lightSources:[]};
+  assert.ok(previewCompiledEffectSpell(initial,request,geometry).allowed);
+  let draws=0;
+  const result=executeCompiledEffectSpell(initial,request,0,geometry,{next:()=>draws++===0?(critical?.99:.725):.01});
+  assert.equal(result.status,'completed',JSON.stringify(result));
+  assert.equal(result.snapshot.state[0].actionsRemaining,1);
+  assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[3],1);
+  assert.equal(result.snapshot.state[1].currentHp,100-5*(unholy?2:1)*(critical?2:1));
+ }

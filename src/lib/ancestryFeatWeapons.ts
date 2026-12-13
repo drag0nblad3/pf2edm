@@ -3,6 +3,7 @@ import {ancestryIdentity,matchesAncestryFeat} from './ancestryFeatSlots';
 import type {ImportedFeat,ProficiencyRank,AttributeKey,WeaponAttack,WeaponGroup} from '../types/pf2e';
 import {hasNativeAncestryFeat,ownedFixedAncestrySource,fixedMorphicStrike,chosenNaturalStrikes} from './ancestryAcquisition';
 import fixedStrikeCatalog from '../data/compendium/ancestry-fixed-strikes.json';
+import {projectDraconicNaturalUpgrade} from './ancestryNaturalWeapons';
 import {rangedAncestryStrikeSpecs} from './ancestryRangedStrikes';
 
 type StrikeSpec={id:string;name:string;die:number;type:string;traits:string[];range?:number;reach?:number;materials?:string[];group?:WeaponGroup};
@@ -28,13 +29,13 @@ export function ancestryFeatWeapons(feats:readonly ImportedFeat[],level:number,m
    ownedFixedAncestrySource(feats,level,row,fixedStrikeCatalog.revision)&&
    (row.strike.group==='brawling'||row.strike.group==='knife')
     ?[{strike:{...row.strike,die:row.heritageDie?.heritages.includes(ancestryIdentity(heritage))?row.heritageDie.die:row.strike.die,group:row.strike.group as WeaponGroup,...(row.heritageMaterials?.heritages.includes(ancestryIdentity(heritage))?{materials:row.heritageMaterials.materials}: {})}}]:[]);
- return [...strikeRows.filter(r=>(!r.heritageTrait||matchesAncestryFeat([r.heritageTrait],ancestry,heritage))&&r.feats.some(n=>hasNativeAncestryFeat(feats,n))),...chosen,...fixed,...rangedAncestryStrikeSpecs(feats,level,ancestry,heritage,selected).map((strike):{strike:StrikeSpec}=>({strike}))].map(({strike:s})=>{
+ return [...strikeRows.filter(r=>(!r.heritageTrait||matchesAncestryFeat([r.heritageTrait],ancestry,heritage))&&r.feats.some(n=>hasNativeAncestryFeat(feats,n))),...chosen,...fixed,...rangedAncestryStrikeSpecs(feats,level,ancestry,heritage,selected).map((strike):{strike:StrikeSpec}=>({strike}))].map(({strike:s}):WeaponAttack=>{
   const finesse=s.traits.includes('finesse'),attribute=s.range||finesse&&mods.dex>mods.str?'dex':'str';
   return {id:'ancestry-feat-'+s.id,name:s.name,group:s.group??(s.range?'other':'brawling'),weaponCategory:'unarmed',attackBonus:mods[attribute]+(rank?level+rank:0),attackAttribute:attribute,
    potency:0,striking:0,damageSourceInventory:{materials:s.materials??[],propertyRunesKnown:true},handsRequired:0,attackHands:0,
    damageDice:1,damageDie:s.die,damageBonus:(s.range?0:thief&&finesse?mods.dex:mods.str)+spec,damageType:s.type,
    propertyRunes:[],isRanged:!!s.range,rangeIncrementFt:s.range,reachFt:s.reach??5,reload:0,loaded:true,traits:[...s.traits]};
- });
+ }).map(w=>projectDraconicNaturalUpgrade(w,heritage,feats,level,selected.draconicAspect));
 }
 
 
