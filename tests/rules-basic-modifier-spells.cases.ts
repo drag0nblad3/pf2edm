@@ -1,3 +1,5 @@
+import {compiledSpellEventValue,HEALERS_BLESSING_SOURCE,VITALITY_HEALING_INCREMENT} from '../src/lib/rules/effects/compiledEffects';
+import {applyCombatHealing} from '../src/lib/rules/integration/combatHealing';
 import {getTargetVisibilityState} from '../src/lib/rules/combat/visibility';
 import {validateLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
 import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
@@ -186,4 +188,51 @@ for(const [name,rank,focus,cost] of [['Blur',2,false,2],['Athletic Rush',1,true,
  for(let i=0;i<(focus?1:10);i++)expired=tickLiveCompiledEffects(expired,[caster.id],'start');
  if(focus){assert.equal(liveCompiledModifiers(expired,'athletics').length,0);assert.equal(movementAllowanceFt(expired,[expired,ally],'stride'),caster.speedFt);}
  else assert.equal(visible(expired).state,'observed');
+}
+
+/** Source-owned event values use ordinary paid spell casts, not check modifiers. */
+for(const [name,rank] of [["Healer's Blessing",1],["Healer's Blessing",3],['Veil of Confidence',1]] as const){
+ const veil=name==='Veil of Confidence',level=2*rank-1;
+ const spell=resolveSpellEntry(name,rank,'focus',level,true);
+ assert.ok(spell.compiledEffect,name);
+ const heal=resolveSpellEntry('Heal',1,'divine',level);
+ const sc:SpellcasterProfile={name:'Test',tradition:'divine',castingType:'spontaneous',ability:'wis',attackBonus:10,spellDC:20,slotsMax:{1:2},slotsUsed:{},spells:[heal]};
+ const caster:Combatant={...hero,level,spellcasters:[sc],focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],conditions:veil?[{name:'Frightened',value:2}]:[],reactionAvailable:false};
+ const ally:Combatant={...hero,id:'blessing-ally',x:1,currentHp:10,maxHp:100,traits:['human'],conditions:[],reactionAvailable:false};
+ const target=veil?caster:ally;
+ const geom={encounter:{...encounter,id:'focus-event-buff'},tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id,defensiveWindows:true,outcomeWindows:true};
+ const option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ assert.ok(option?.usable,name);
+ const snap=initialCombatantSnapshot([caster,ally]);
+ const request=compiledEffectSpellRequest('focus-event:'+name+rank,{actorId:caster.id,optionKey:option.key,rank,actionCost:1},target.id);
+ if(!veil){
+  const undead=initialCombatantSnapshot([caster,{...ally,traits:['undead'],voidHealing:true}]);
+  const rejected=executeCompiledEffectSpell(undead,request,0,geom,{next:()=>0.5},option.spell);
+  assert.equal(rejected.snapshot.revision,0);
+ }
+ const result=executeCompiledEffectSpell(snap,request,0,geom,{next:()=>0.5},option.spell);
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ const paid=result.snapshot.state.find(c=>c.id===caster.id)!,after=result.snapshot.state.find(c=>c.id===target.id)!;
+ assert.equal(paid.actionsRemaining,2);assert.equal(paid.focusPointsCurrent,0);
+ assert.ok(after.compiledEffects);
+ assert.equal(validateLiveCompiledEffects(after.compiledEffects!,after.id,new Set([caster.id,ally.id])),undefined);
+ let expired=after;for(let i=0;i<10;i++)expired=tickLiveCompiledEffects(expired,[caster.id],'start');
+ if(veil){
+  assert.equal(after.conditions.find(c=>c.name==='Frightened')?.value,1);
+  assert.equal(applyCombatConditionGrants(after,[{name:'Frightened',value:3,sourceId:'fear:test'}]).conditions.find(c=>c.sourceId==='fear:test')?.value,2);
+  assert.equal(applyCombatConditionGrants({...after,conditions:[]},[{name:'Frightened',value:1}]).conditions.length,0);
+  assert.equal(applyCombatConditionGrants({...expired,conditions:[]},[{name:'Frightened',value:2}]).conditions[0]?.value,2);
+ }else{
+  assert.equal(compiledSpellEventValue(after.compiledEffects,after.id,HEALERS_BLESSING_SOURCE,VITALITY_HEALING_INCREMENT),2*rank);
+  assert.equal(compiledSpellEventValue(expired.compiledEffects,expired.id,HEALERS_BLESSING_SOURCE,VITALITY_HEALING_INCREMENT),0);
+  assert.equal(applyCombatHealing([paid,after],after.id,3).restored,3); // nonspell healing excluded
+  const healOption=buildCastOptions(paid).find(o=>o.spell.name==='Heal')!;
+  assert.ok(healOption);
+  const healSnap=initialCombatantSnapshot([paid,after]);
+  const healReq=compiledEffectSpellRequest('blessed-heal:'+rank,{actorId:paid.id,optionKey:healOption.key,rank:1,actionCost:1},after.id);
+  const actual=executeCompiledEffectSpell(healSnap,healReq,0,geom,{next:()=>0.01},healOption.spell);
+  assert.equal(actual.status,'completed',JSON.stringify(actual));
+  assert.equal(actual.snapshot.state.find(c=>c.id===after.id)?.currentHp,11+2*rank);
+  assert.equal(actual.snapshot.state.find(c=>c.id===paid.id)?.spellcasters?.[0].slotsUsed[1],1);
+ }
 }

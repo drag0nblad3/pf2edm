@@ -1,3 +1,4 @@
+import {compiledSpellEventValue,VEIL_OF_CONFIDENCE_SOURCE,FRIGHTENED_ACQUISITION_REDUCTION} from '../effects/compiledEffects';
 import {guidedIntrospectionTreatment} from '../effects/guidedIntrospection';
 import {reconcileTrance} from './spiritTrance';
 import type {Combatant,ConditionInstance,ConditionName} from '../../../types/pf2e';
@@ -24,7 +25,10 @@ export function applyCombatConditionGrants(actor:Combatant,grants:readonly Condi
  for(const grant of grants){
    if(explicitConditionImmunity(actor,grant))continue;
    const owned=origin?{...grant,sourceId:grant.sourceId??origin.sourceId,applicationId:grant.applicationId??origin.applicationId}:grant;
-   const treatment=applyPreparedConditionTreatment(conditions,owned);
+   const reduction=owned.name==='Frightened'?compiledSpellEventValue(actor.compiledEffects,actor.id,VEIL_OF_CONFIDENCE_SOURCE,FRIGHTENED_ACQUISITION_REDUCTION):0;
+   const reduced=reduction?{...owned,value:Math.max(0,(owned.value??1)-reduction)}:owned;
+   if(reduction&&reduced.value===0)continue;
+   const treatment=applyPreparedConditionTreatment(conditions,reduced);
    const introspection=guidedIntrospectionTreatment(actor,treatment.conditions,treatment.incoming);
    actor=introspection.actor;
    conditions=addOrUpdateCondition(treatment.conditions,introspection.incoming,actor.hasBravery);
