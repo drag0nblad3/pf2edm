@@ -71,8 +71,7 @@ export function RosterInventoryFacts({character: pc}: {character: CharacterSheet
     </div>
     {pc.shield && <Fact label="Shield durability" value={pc.shield.name + ' · HP ' + pc.shield.currentHp + '/' + pc.shield.maxHp + ' · Hardness ' + pc.shield.hardness}/>}
     {(pc.armorPotency !== undefined || pc.armorResilient !== undefined) && <div className="grid grid-cols-2 gap-1.5"><Fact label="Armor potency tier" value={pc.armorPotency}/><Fact label="Armor resilient tier" value={pc.armorResilient}/></div>}
-    {pc.formulaBook !== undefined && <Fact label="Formula book" value={pc.formulaBook.join(', ') || 'No formulas recorded'}/>}
-    <Fact label="Known formulas" value={[...Object.values(pc.grantedFormulas ?? {}).flat(), ...(pc.knownFormulas ?? [])].map(id => lookupEquipment(id)?.n ?? id).join(', ') || 'None yet'}/>
+    <Fact label="Known formulas" value={[...new Set([...(pc.formulaBook ?? []), ...[...Object.values(pc.grantedFormulas ?? {}).flat(), ...(pc.knownFormulas ?? [])].map(id => lookupEquipment(id)?.n ?? id)])].join(', ') || 'None yet'}/>
   </section>;
 }
 
