@@ -1,3 +1,4 @@
+import {isDniFeat} from '../src/lib/compendium/contentDni';
 import assert from 'node:assert/strict';
 import type {Combatant,ImportedFeat,DialogueOption,ExplorationHotspot} from '../src/types/pf2e';
 import {creatureContextFeatBindings as b,forebearModifiers,creatureSkillModifiers,feyTrackerModifiers,authoredCreatureModifiers} from '../src/lib/rules/combat/creatureContextClassFeats';
@@ -28,8 +29,10 @@ assert.equal(creatureSkillModifiers(kin,'intimidation',['elemental','fire'])[0]?
 assert.deepEqual(creatureSkillModifiers(kin,'intimidation',['elemental','water']),[]);
 assert.deepEqual(creatureSkillModifiers({...kin,kineticAuraActive:false},'intimidation',['elemental','fire']),[]);
 assert.deepEqual(creatureSkillModifiers(kin,'athletics',['elemental','fire']),[]);
+assert.equal(isDniFeat(b.green.name,b.green.id),true);
 const druid={...base,className:'Druid',subclass:'Leaf Order',level:6,feats:[feat(b.green)]};
-assert.equal(authoredCreatureModifiers(druid,'diplomacy','request',['fungus'])[0]?.value,2);
+// Green Empathy is still DNI: narrative communication with non-authored creatures is not supported.
+assert.deepEqual(authoredCreatureModifiers(druid,'diplomacy','request',['fungus']),[]);
 assert.deepEqual(authoredCreatureModifiers(druid,'diplomacy','make-impression',['plant']),[]);
 assert.deepEqual(authoredCreatureModifiers({...druid,subclass:'Storm Order'},'diplomacy','request',['plant']),[]);
 const tracker={...neutral,className:'Ranger',level:6,feats:[feat(b.tracker),feat(b.greenwatch)]};
