@@ -3,7 +3,7 @@ import {forcedMovementGate} from '../effects/movement';
 import {getEffectiveSave} from './statistics';
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
 import { tileKey, getTileElevationFt, canPlaceFootprint, footprintCenter, footprintStepFits, countPathDiagonals, diagonalSteps, occupiedSquareKeys, footprintsOverlap, getPf2eDistanceFt3D } from './gridGeometry';
-import { removeCondition,reconcileReachBoundConditions } from './conditionState';
+import { removeCondition,reconcileReachBoundConditions,conditionWithinSourceReach } from './conditionState';
 import { heritageForcedMovementDistance } from '../../ancestryHeritageRules';
 import type { SpellForcedMovement } from '../../../types/pf2e';
 
@@ -32,7 +32,7 @@ export function applyLegacyMovementPlacement(combatants: Combatant[], activeComb
           };
         }
         return c;
-  });
+  }).map((c,_,state)=>{const conditions=c.conditions.filter(k=>k.name!=='Animal Shield'||conditionWithinSourceReach(c,k,state));return conditions.length===c.conditions.length?c:{...c,conditions};});
 }
 
 /** Shared reviewed displacement on level ground. Geometry/occupancy uses the
