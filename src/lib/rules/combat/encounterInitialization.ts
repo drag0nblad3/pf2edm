@@ -1,3 +1,4 @@
+import {grantGrindylowTurnReaction} from '../integration/grindylowReaction';
 import {highestSlotRank} from '../../dailyResources';
 import {encounterFamiliarFacts} from './encounterFamiliarFacts';
 import { encounterFlagEffects } from './encounterFlagEffects';
@@ -484,7 +485,7 @@ export function initializeEncounterWithExploration(
 
   combatants=applyEncounterOracularWarning(combatants,party,explorationLogs);
 
-  combatants=settleClassInitiative(finalizeEncounterInitiative(combatants),{encounter,tileMap},explorationLogs);
+  combatants=settleClassInitiative(finalizeEncounterInitiative(combatants),{encounter,tileMap},explorationLogs).map(c=>c.firstTurnStarted&&!c.masterCombatantId?grantGrindylowTurnReaction(c,encounter.id):c);
   return { combatants:refreshEidolonWeaponLinks(combatants), explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };
 }
 
