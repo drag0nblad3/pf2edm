@@ -1,3 +1,4 @@
+import './campaign-wary-disarmament.cases';
 import assert from 'node:assert/strict';
 import {createCampaignState} from '../src/data/campaigns/factory';
 import {hazardSearchChoices,attemptHazardSearch,prepareHazardDisable} from '../src/lib/campaigns/hazardSearch';
