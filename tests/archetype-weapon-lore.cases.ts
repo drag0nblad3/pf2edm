@@ -1,3 +1,4 @@
+import {pirateTrainingGrant,projectPirateTrainingChoice} from '../src/lib/pirateTraining';
 import {backstabberPrecision,bountyHunterPrecision} from '../src/lib/rules/integration/archetypePrecision';
 import {strikeLethality} from '../src/lib/rules/combat/statistics';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
@@ -92,6 +93,25 @@ export function runArchetypeWeaponLoreCases(build:Build){
      assert.ok(duplicate.ok,JSON.stringify(duplicate));
      assert.equal(duplicate.character.feats.filter(f=>f.publishedFeatSourceId===id).length,1);
    }
+ }
+
+ // Direct builds and advancement use the same source-owned bonus grant.
+ {
+   const patch={freeArchetypeFeats:['Pirate Dedication','Pirate Combat Training']};
+   const missing=build('Fighter',4,patch);
+   assert.ok(pirateTrainingGrant(missing));
+   assert.equal(pirateTrainingGrant(missing)?.feat.extra,undefined);
+   for(const [name,id] of [['Combat Climber','feats:09PurtIanNUPfNRq'],['Underwater Marauder','feats:iOY6YfGBaOvMNAor']] as const){
+     const chosen=build('Fighter',4,{...patch,dedicationChoices:{'Pirate Combat Training':{feat:name}}});
+     assert.equal(pirateTrainingGrant(chosen)?.feat.extra,name);
+     assert.equal(chosen.feats.filter(f=>f.publishedFeatSourceId===id).length,1);
+     assert.equal(chosen.feats.find(f=>f.publishedFeatSourceId===id)?.slot,'Granted by Pirate Combat Training');
+     assert.deepEqual(projectPirateTrainingChoice(chosen,name),chosen.feats);
+   }
+   const invalid=build('Fighter',4,{...patch,dedicationChoices:{'Pirate Combat Training':{feat:'Titan Wrestler'}}});
+   assert.equal(pirateTrainingGrant(invalid)?.feat.extra,undefined);
+   const orphan=build('Fighter',4,{freeArchetypeFeats:[],dedicationChoices:{'Pirate Combat Training':{feat:'Combat Climber'}}});
+   assert.equal(orphan.feats.some(f=>f.slot==='Granted by Pirate Combat Training'),false);
  }
 
  // Archer's familiarity must be settled during native level-up, not just
