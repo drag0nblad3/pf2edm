@@ -1,3 +1,5 @@
+import {ownsReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
+import {nocturnalDarkvision} from './rules/combat/levelSixClassFeats';
 import {timedConsumableDarkvision,timedConsumableAllAroundVision} from './rules/integration/timedConsumableEffects';
 import type {Combatant, ConditionInstance, WeaponAttack, DegreeOfSuccess} from '../types/pf2e';
 import {resistanceActorOptions} from './rules/imports/inheritedResistance';
@@ -77,7 +79,7 @@ export function elementalRageConceals(actor:Pick<Combatant,'conditions'|'side'|'
  return actor.side==='pc'&&actor.className?.toLowerCase()==='barbarian'&&actor.rageDamageMode==='elemental'&&actor.conditions.some(c=>c.name==='Raging');
 }
 export function effectiveRageVision(actor:ClassFeatActor&Pick<Combatant,'conditions'|'vision'>):Combatant['vision']{
- return timedConsumableDarkvision(actor.conditions)||actor.conditions.some(c=>c.name==='Raging')&&hasBarbarianFeat(actor,'acute vision')?'darkvision':timedConsumableAllAroundVision(actor.conditions)&&actor.vision!=='darkvision'?'low-light':actor.vision;
+ return nocturnalDarkvision(actor)||timedConsumableDarkvision(actor.conditions)||actor.conditions.some(c=>c.name==='Raging')&&hasBarbarianFeat(actor,'acute vision')?'darkvision':timedConsumableAllAroundVision(actor.conditions)&&actor.vision!=='darkvision'?'low-light':actor.vision;
 }
 export function furiousFinishBonus(actor:ClassFeatActor&Pick<Combatant,'conditions'>):number{
  const rage=actor.conditions.find(c=>c.name==='Raging');
@@ -116,9 +118,15 @@ export function barbarianEffectSaveBonus(actor:ClassFeatActor&Pick<Combatant,'co
  if(hasBarbarianFeat(actor,'draconic arrogance')&&/dragon instinct/i.test([actor.playerSubclass,...(actor.playerSpecials??[])].join(' '))&&known.includes('emotion'))return 2;
  return 0;
 }
+const adrenalineRushSource={source:'feats:BBj6jrdyff7QOgjH',name:'Adrenaline Rush',className:'barbarian',level:1};
+export function ownsAdrenalineRush(actor:ClassFeatActor):boolean{
+ return ownsReviewedClassFeat(actor,adrenalineRushSource,true);
+}
+export function adrenalineRushCapacity(actor:ClassFeatActor&Pick<Combatant,'conditions'>):number{
+ return ownsAdrenalineRush(actor)&&actor.conditions.some(c=>c.name==='Raging')?2:0;
+}
 export function adrenalineRushBonus(actor:ClassFeatActor&Pick<Combatant,'conditions'>,skill:string,action:string|undefined):number{
- return skill==='athletics'&&['escape','force-open','lift-heavy-object'].includes(action??'')&&
-  actor.conditions.some(c=>c.name==='Raging')&&hasBarbarianFeat(actor,'adrenaline rush')?1:0;
+ return skill==='athletics'&&['escape','force-open','force-open-pry','lift-heavy-object'].includes(action??'')&&adrenalineRushCapacity(actor)>0?1:0;
 }
 export function shakeItOffReduction(degree:DegreeOfSuccess):number{
  return degree==='criticalSuccess'?3:degree==='success'?2:degree==='failure'?1:0;
