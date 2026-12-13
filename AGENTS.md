@@ -66,6 +66,8 @@ Before building or extending a mechanic, consult the master primitive inventory 
 ## Regression budget (user-directed, 2026-12-11)
 Aggressively consolidate bloated test and regression work under the [Stage 1 regression budget](VERIFICATION.md#stage-1-regression-budget-user-directed-2026-12-11). Retire historical entry checks and pinned candidate audits; no new per-content test matrix or workflow for an already-covered primitive. Keep essential behavioral, build, census, source and persistence safeguards. Reuse exact-revision evidence rather than recomputing it.
 
+**CI anti-bloat policy (user-directed, 2026-12-13):** [VERIFICATION.md — CI growth control](VERIFICATION.md#ci-growth-control-user-directed-2026-12-13) is mandatory for every agent and reviewer. Prefer adding cases to an existing reusable regression; never introduce a new workflow, duplicate command, broader trigger, additional install, whole-archive sweep or merge-blocking report merely because a new content family was implemented. Every increase in automatic work requires a distinct failure mode, a narrow trigger, an existing-check overlap review and measured or estimated runtime cost in the PR description. Keep full verification on appropriate source/compiler changes and scheduled/manual runs; ordinary runtime PRs use targeted checks. Do not remove genuine regression protection to satisfy a time target.
+
 ## Recoverable development
 - Start from actual main HEAD and inspect open PRs touching your paths. A chat summary or old checkpoint is not proof of current state.
 - Work one bounded vertical slice at a time (scope, implementation, focused tests, commit, handoff). Aim for 2–5 coherent files per slice where sensible, without splitting an atomic contract. Large requests authorize multiple slices, not one huge uncommitted change.
@@ -87,9 +89,9 @@ Aggressively consolidate bloated test and regression work under the [Stage 1 reg
 
 ## Merging and CI (user-approved 2026-12-12)
 - `main` is protected: it requires the `ci-passed` check, which waits for every other check on the PR head. The user merges; use auto-merge so a PR lands when green. Nothing pushes to `main` directly, bots included.
-- Add new regression commands as a step group in `.github/workflows/ci.yml`, not as a new workflow file (see [VERIFICATION.md](VERIFICATION.md#ci-consolidation-policy)).
-- Drafts run only quick checks (typecheck, source-size, content fidelity). Commit and push drafts often; mark ready once the slice works, which runs everything.
-- Don't commit generated reports or indexes. The master primitive inventory is generated locally, and reports publish to the `automation-reports` branch. Before a PR is ready, merge current `main` into it and rerun its focused tests.
+- Add a necessary regression to its existing suite and shared CI owner; create a new step group in `.github/workflows/ci.yml` only when no existing group fits. Never add a separate workflow for ordinary mechanic/content work (see [VERIFICATION.md](VERIFICATION.md#ci-growth-control-user-directed-2026-12-13)).
+- Drafts get quick checks (typecheck, source-size, content fidelity; documented worker exceptions). Mark ready when the slice works to run all applicable checks, not every expensive audit regardless of scope.
+- Don't commit generated reports or indexes. The master primitive inventory is generated locally, and reports publish to the `automation-reports` branch. Before a PR is ready, reconcile with current `main` as needed and rerun focused tests. Group workstreams touching the same integration files; repair overlapping PRs sequentially, and avoid restarting CI on waiting branches. Independent PRs can proceed in parallel.
 
 ## Project invariants
 - **Enemy ammunition (user-directed, 2026-12-08/09):** enemy ranged attacks never consume ammunition; NPC bombs and thrown weapons are unlimited unless the stat block records a finite quantity. Reload costs, loaded state, weapon ownership and legal targeting still apply. Player ammunition, player consumables and other finite NPC consumables are unchanged. Never invent a quantity.
