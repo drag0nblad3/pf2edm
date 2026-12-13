@@ -1,4 +1,5 @@
 import {utilityDefinitions} from './minionCommand';
+import {maskTransformDefinition} from './maskFamiliarAction';
 import {reservoirRefillDefinition} from './strikeAffliction';
 import {TUNNEL_WALL} from './fighterStances';
 import {tranceActions} from './spiritTrance';
@@ -244,6 +245,7 @@ registry.registerAction(morayJawsDefinition);
 registry.registerAction(packSeekDefinition);
 registry.registerAction(restorativeDefinition);
 for(const def of utilityDefinitions)registry.registerAction(def);
+registry.registerAction(maskTransformDefinition);
 registry.registerAction(focusDefinition);
 registry.registerAction(enemyEscapeDefinition);
 registry.registerAction(enemyRetchDefinition);
