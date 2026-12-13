@@ -62,6 +62,9 @@ function hasSupportedCombatAction(c:CreatureRecord):boolean{
  const affliction=c.traits.includes('swarm')?publishedAffliction(c.id):undefined;
  return !!affliction&&'abilityItemId' in affliction.source;
 }
+export function ruinousAcidStrike(root:string|undefined,weaponId:string){
+ return root==='pathfinder-monster-core-2:AfubOmkdmPRctnLX'&&['UrsnNeUf9Oz45ALB','XwhnLemfNYhbo7V3'].includes(weaponId);
+}
 export function instantiateCreature(ref:CreatureReference):EnemyStatblock{
  const c=lookupCreature(ref.compendiumId);
  if(!c)throw Error('Unknown creature compendium ID: '+ref.compendiumId);
@@ -69,6 +72,15 @@ export function instantiateCreature(ref:CreatureReference):EnemyStatblock{
  if(!ref.id||!Number.isInteger(ref.spawnX)||!Number.isInteger(ref.spawnY))throw Error('Creature references require ID and integer spawn coordinates.');
  if(ref.template!==undefined&&!['none','elite','weak'].includes(ref.template))throw Error('Invalid creature template.');
  const weapons:WeaponAttack[]=c.strikes.map(({damageComponents,attackEffects,...w})=>({...w,damageComponents:damageComponents.map(d=>({...d})),attackEffects:[...attackEffects],traits:[...w.traits],group:'other',propertyRunes:[],loaded:w.isRanged||isHomunculusReservoir(c.id,w.id)?true:undefined}));
+ // Ruinous Weapons already contributes the printed attack bonus and
+ // striking dice. Project only the missing acid packet into ordinary damage.
+ if(c.abilities.some(a=>a.slug==='graveknight-ruinous-weapons')){
+  for(const w of weapons){
+   if(!ruinousAcidStrike(c.id,w.id)||w.damageComponents?.length!==1||
+      w.damageComponents[0].type!=='bludgeoning'||!w.traits.includes('acid'))continue;
+   w.damageComponents.push({formula:'1d6',type:'acid'});
+  }
+ }
  if(c.id===dockhandRootId&&!weapons.some(w=>w.id===DOCKHAND_BOTTLE_ID))weapons.push(makeDockhandBottle());
  if(c.id===orcScrapperRootId&&!weapons.some(w=>w.id===ORC_JAVELIN_ID))weapons.push(makeOrcJavelin());
  if(c.id===SCAVENGER_ROOT&&!weapons.some(w=>w.id===SCAVENGER_DAGGER_ID))weapons.push(makeScavengerDagger());

@@ -53,7 +53,7 @@ const strikeWith=(name:string,weaponName:string,target:Combatant,saveRoll:number
  const encounter=defenseEncounter(name),a={...defenseActor(name),x:3,y:0,zFt:0},w=a.weapons.find(v=>v.name===weaponName)!;
  if(!['Morrigna','Yamaraj'].includes(name))assert.ok(ownedStrikeSaveRider(a,w),name);
  assert.equal(strikeWeaponEffectIssue(a,w),undefined,name);
- const g={encounter,tileMap:tiles,strike:{...bottleGeometry.strike,encounter,tileMap:tiles,round:1,turnOwnerId:a.id}};
+ const g={encounter,tileMap:tiles,strike:{...bottleGeometry.strike,encounter,tileMap:tiles,round:1,nowSeconds:120,turnOwnerId:a.id}};
  let n=0;
  const r=dispatchCombatAction(initialCombatantSnapshot([a,target]),strikeRequest('rider-'+name,a.id,target.id,w.id),0,g,{next:()=>n++===0?0.99:saveRoll});
  assert.ok(r.route.route==="resolver"&&r.route.result.status==="completed",JSON.stringify((r.route as {result?:{issues?:unknown}}).result?.issues));
@@ -69,3 +69,37 @@ assert.equal(drained.conditions.find(c=>c.name==='Doomed')?.value,1);
 // Magical Strikes keep one damage source with the rider packet (native dispatch).
 for(const [name,weaponName] of [['Yamaraj','Claw'],['Yamaraj','Tail']] as const)assert.ok(strikeWith(name,weaponName,victim,0.5).currentHp<victim.currentHp,name);
 console.log('Reviewed enemy Strike riders (Heretic\'s Smite, Shepherd\'s Touch, Blinding Sulfur, Vitality Drain) passed.');
+
+import {advanceElapsedConditions} from '../src/lib/rules/integration/elapsedConditions';
+import {settledEncounterVitality} from '../src/lib/rules/integration/sessionVitality';
+import {combatConditionCandidates,skillPenaltyTag} from '../src/lib/rules/integration/combatConditionModifiers';
+import {campaignAfflictionDue,planCampaignAfflictionAdvance} from '../src/lib/campaigns/campaignAfflictions';
+import type {CharacterSheet} from '../src/types/pf2e';
+
+{
+ const bite=(target:Combatant,roll=0)=>strikeWith('Abrikandilu','Jaws',target,roll);
+ const value=(actor:Combatant)=>actor.conditions.find(c=>c.name==='Loathsome Bite')?.value;
+ assert.equal(value(bite(victim,0.99)),undefined);
+ assert.equal(value(bite({...victim,immunities:['mental']})),undefined);
+ let target=victim;
+ for(const expected of [1,2,3,3]){
+  target=bite({...target,currentHp:300});
+  assert.equal(value(target),expected);
+ }
+ for(const skill of ['deception','diplomacy','intimidation','performance'] as const)assert.equal(combatConditionCandidates(target,skillPenaltyTag(skill)).find(c=>c.source==='loathsome-bite')?.value,-3);
+ assert.ok(!combatConditionCandidates(target,skillPenaltyTag('medicine')).some(c=>c.source==='loathsome-bite'));
+ const candidates=combatConditionCandidates(target,'attack-spell','cha');
+ assert.equal(candidates.find(c=>c.source==='loathsome-bite')?.value,-3);
+ assert.ok(!combatConditionCandidates(target,'spell-dc','cha').some(c=>c.source==='loathsome-bite'));
+ assert.ok(!combatConditionCandidates(target,'attack-spell','wis').some(c=>c.source==='loathsome-bite'));
+ const rows=settledEncounterVitality(target).conditions;
+ for(const days of [0,1,2,3]){
+  const live=advanceElapsedConditions(rows,120+days*86400);
+  assert.equal(value({...target,conditions:live}),days===3?undefined:3-days);
+ }
+ assert.equal(campaignAfflictionDue({pc:rows},86519),false);
+ assert.ok(campaignAfflictionDue({pc:rows},86520));
+ const result=planCampaignAfflictionAdvance({completedSessions:[],activeSessionId:'test'},
+  {sessionId:'test',clock:{totalMinutes:1442}},0,[{id:'pc'} as CharacterSheet],{pc:300},{pc:rows},()=>{throw Error('No daily roll');});
+ assert.equal(result?.conditions.pc.find(c=>c.name==='Loathsome Bite')?.value,2);
+}
