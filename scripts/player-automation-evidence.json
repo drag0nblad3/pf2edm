@@ -1742,5 +1742,16 @@
     "note": "Owned level-five feat permits authored animal conversation; typed impression bonus stacks normally with existing specializations. Acquisition prerequisite and campaign adoption unverified.",
     "test": "tests/campaign-ancestry-skill-access.cases.ts",
     "testMarker": "Animal Speaker"
+  },
+  {
+    "kind": "feat",
+    "name": "Past Life",
+    "source": "Pathfinder Book of the Dead",
+    "status": "partial",
+    "path": "src/lib/advancementFeatParameters.ts",
+    "marker": "feats:Z30nSkai5UmZCyKu",
+    "note": "Manual native advancement requires explicit untrained skill and new specific Lore in existing custom choice field. Grants trained proficiency and actual Additional Lore child with progression. Initial high-level builder choice and UI discoverability pending.",
+    "test": "tests/foundry-compat-ancestry-advancement.test.ts",
+    "testMarker": "Past Life grant"
   }
 ]
