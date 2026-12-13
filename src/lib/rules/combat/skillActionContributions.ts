@@ -94,14 +94,14 @@ export function swimMovementAllowance(actor:Owner,speed:number,degree:DegreeOfSu
 
 /** Source-owned statistic alternatives for rolled skill actions. The calling
  * action provides its existing contextual modifier calculation. */
-type SkillSubstitution={source:string;minimumLevel:number;action:string;from:SkillKey;to:SkillKey};
+type SkillSubstitution={source:string;minimumLevel:number;action:string;from:SkillKey;to:SkillKey;grant:Parameters<typeof ownedArchetypeGrant>[1]};
 const substitutions:readonly SkillSubstitution[]=[
- {source:'feats:B2sX3irC8DEH7JyY',minimumLevel:4,action:'tumble-through',from:'acrobatics',to:'performance'},
+ {source:'feats:B2sX3irC8DEH7JyY',minimumLevel:4,action:'tumble-through',from:'acrobatics',to:'performance',grant:'twirlThrough'},
 ];
 export function bestCombatSkillStatistic(actor:Combatant,action:string,defaultSkill:SkillKey,modifier:(skill:SkillKey)=>number){
  let skill=defaultSkill,total=modifier(defaultSkill);
  for(const rule of substitutions){
-  if(rule.action!==action||rule.from!==defaultSkill||!ownedArchetypeGrant(actor,'twirlThrough')||!Number.isFinite(actor.skills?.[rule.to]))continue;
+  if(rule.action!==action||rule.from!==defaultSkill||!ownedArchetypeGrant(actor,rule.grant)||!Number.isFinite(actor.skills?.[rule.to]))continue;
   const candidate=modifier(rule.to);
   if(Number.isFinite(candidate)&&candidate>total){skill=rule.to;total=candidate;}
  }
