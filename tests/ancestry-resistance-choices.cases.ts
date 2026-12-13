@@ -3,6 +3,7 @@ import type {Combatant,ImportedFeat} from '../src/types/pf2e';
 import {ancestryAidCheckModifiers,ancestryEscapeModifiers,ancestryTargetDamage,chosenAncestryResistances} from '../src/lib/ancestryCombatPassives';
 import {characterAncestryResistances} from '../src/lib/ancestryHeritageRules';
 import {preparedAncestryResistances,validAncestryPreparationChoices} from '../src/lib/ancestryPreparedChoices';
+import {settleAncestryRecallRewards,recallSubjectCheckModifiers,kinHunterDamageModifiers} from '../src/lib/rules/integration/ancestryRecallRewards';
 import {resolveCombatPerceptionCheck,resolveRolledEffectSave} from '../src/lib/rules/combat/statistics';
 export function runChosenAncestryResistanceCases(acquired:(name:string,level:number)=>ImportedFeat,earth:Combatant){
 for(const [ancestry,heritage,name,options] of [
@@ -61,5 +62,25 @@ for(const actor of [owner('Human','Dhampir','Straveika'),owner('Athamaru','Other
  assert.equal(resolveCombatPerceptionCheck(actor,{action:'sense-motive',initiative:true}).total,5);
  assert.equal(resolveCombatPerceptionCheck({...actor,feats:[]},{action:'sense-motive'}).total,5);
 }
+
+const subject={...earth,id:'subject-a',recallCreatureId:'creature:example',side:'enemy' as const};
+const peer={...subject,id:'subject-b'};
+const stranger={...subject,id:'subject-c',recallCreatureId:'creature:different'};
+const solver={...owner('Minotaur','Other','Puzzle Solver',5),skills:{occultism:10},skillRanks:{occultism:6 as const},conditions:[],daily:undefined};
+const clock={encounterId:'test',round:1,nowSeconds:100};
+const learned=settleAncestryRecallRewards(solver,subject,'skill:occultism','failure',clock);
+assert.equal(recallSubjectCheckModifiers(learned,subject.id)[0]?.value,2);
+assert.equal(recallSubjectCheckModifiers(learned,peer.id).length,0);
+assert.equal(recallSubjectCheckModifiers({...learned,feats:[]},subject.id).length,0);
+assert.equal(recallSubjectCheckModifiers(settleAncestryRecallRewards(learned,subject,'skill:occultism','success',{...clock,nowSeconds:101}),subject.id).length,0);
+assert.equal(recallSubjectCheckModifiers(settleAncestryRecallRewards(solver,subject,'skill:occultism','failure',undefined),subject.id).length,0);
+assert.equal(recallSubjectCheckModifiers(settleAncestryRecallRewards(learned,peer,'skill:occultism','failure',{...clock,nowSeconds:3700}),peer.id)[0]?.value,2);
+const kin={...owner('Yaoguai','Other','Kin Hunter',5),conditions:[],daily:undefined};
+assert.equal(kinHunterDamageModifiers(settleAncestryRecallRewards(kin,subject,'skill:occultism','failure',clock),subject,2).length,0);
+const studied=settleAncestryRecallRewards(kin,subject,'skill:occultism','success',clock);
+assert.equal(kinHunterDamageModifiers(studied,subject,2)[0]?.value,2);
+assert.equal(kinHunterDamageModifiers(studied,peer,3)[0]?.value,3);
+assert.equal(kinHunterDamageModifiers(studied,stranger,2).length,0);
+assert.equal(kinHunterDamageModifiers({...studied,conditions:[]},subject,2).length,0);
 
 }
