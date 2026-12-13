@@ -1,5 +1,5 @@
 import type {ImportedFeat,SpellcasterProfile} from '../../../types/pf2e';
-import type {CompendiumSpell} from '../../pf2eRulesCompendium';
+import {listCompendiumSpells,lookupCompendiumSpell,type CompendiumSpell} from '../../pf2eRulesCompendium';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {isDniSpell} from '../../compendium/contentDni';
 
@@ -21,4 +21,15 @@ export function dragonArcanaAccess(pc:{level:number;feats?:readonly ImportedFeat
  return !!ownedArchetypeGrant({...pc,side:'pc'},'dragonArcana')&&dragonArcanaSlotCaster(pool)&&
   !!spell.sourceId&&Object.prototype.hasOwnProperty.call(grants,spell.sourceId)&&grants[spell.sourceId]===spell.r&&
   !spell.fo&&!spell.t.includes('ritual')&&!isDniSpell(spell.n,spell.sourceId);
+}
+
+// Off-tradition options only; existing native spell-list access stays unchanged.
+export function dragonArcanaChoices(pc:{level:number;feats?:readonly ImportedFeat[]},pool:SpellcasterProfile,rank:number,exact=false){
+ return listCompendiumSpells(s=>dragonArcanaAccess(pc,pool,s)&&!s.tr.includes(pool.tradition)&&(!s.ra||s.ra==='common')&&
+  (rank===0?s.r===0:s.r>0&&(exact?s.r===rank:s.r<=rank)));
+}
+export function dragonArcanaPreparation(pc:{level:number;feats?:readonly ImportedFeat[]},pool:SpellcasterProfile,name:string,rank:number){
+ const spell=lookupCompendiumSpell(name);
+ return pool.castingType==='prepared'&&pool.preparationAccess==='tradition'&&!!spell&&dragonArcanaAccess(pc,pool,spell)&&
+  (!spell.ra||spell.ra==='common')&&(rank===0?spell.r===0:spell.r>0&&spell.r<=rank&&pool.slotsMax[rank]>0);
 }
