@@ -20,7 +20,10 @@ const slug=(s:{name:string;slug?:string|null})=>s.slug??s.name.trim().toLowerCas
 export const PUBLISHED_MONSTER_SAVE_PREFIX='monster-save:';
 export const AUTHORED_MONSTER_SAVE_PREFIX=PUBLISHED_MONSTER_SAVE_PREFIX+'authored:';
 type CatalogRecord={id:string;parentId:string;name:string;slug:string|null;level:number;mechanics:Omit<ReviewedSaveAbility,'id'|'source'|'revision'|'fingerprint'|'creatureId'|'nativeAbility'|'review'>};
-const records=catalog.records as unknown as CatalogRecord[];
+// Source-reviewed supplemental profile; the generated catalog remains untouched.
+const shriekRoot='pathfinder-monster-core-2:V96EY8vLy7alnun9';
+const shriekRow:CatalogRecord={id:shriekRoot+'/item:w0XMZ6GmkzJcCRyO',parentId:shriekRoot,name:'Piercing Shriek',slug:null,level:4,mechanics:{actions:1,traits:['auditory','mental','primal'],save:'will',dc:23,magical:true,target:{kind:'area',shape:'emanation',rangeFt:30,sizeFt:30,includeOrigin:false},excludeSourceRoot:shriekRoot,damage:[],frequency:{kind:'scope',scope:'day',limit:1},outcomes:{criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[{name:'Sickened',value:1}]},failure:{damageMultiplier:0,conditions:[{name:'Sickened',value:2}]},criticalFailure:{damageMultiplier:0,conditions:[{name:'Sickened',value:2},{name:'Slowed',value:1,expiresWhileCondition:'Sickened',conditionFloor:true}]}}}};
+const records=[...(catalog.records as unknown as CatalogRecord[]),shriekRow];
 const actionId=(r:CatalogRecord)=>PUBLISHED_MONSTER_SAVE_PREFIX+r.parentId+'/'+slug(r);
 const byAction=new Map(records.map(r=>[actionId(r),r]));
 const swarmRows=[{root:'pathfinder-monster-core:NcYbJS5PWBGdNDqh',level:0,dc:14,formula:'1d4'},{root:'pathfinder-monster-core:6wPW2dvpt86Ou6bL',level:1,dc:17,formula:'1d6'}] as const;
@@ -91,7 +94,7 @@ export function bindPublishedMonsterSave(actor:Combatant,id:string,g:SaveAbility
  const dc=m.dc+delta;
  return {id,source:{id,kind:'creature',name:row.name,origin:row.parentId},revision:catalog.revision,fingerprint:JSON.stringify(delta?[row.id,m,template,dc,damage]:[row.id,m]),creatureId:placed.id,nativeAbility:a,review:'complete',
   actions:m.actions,traits:[...m.traits],save:m.save,dc,magical:m.magical,
-  target:structuredClone(m.target),damage,frequency:structuredClone(m.frequency),outcomes:structuredClone(m.outcomes)};
+  target:structuredClone(m.target),damage,frequency:structuredClone(m.frequency),outcomes:structuredClone(m.outcomes),...(m.excludeSourceRoot?{excludeSourceRoot:m.excludeSourceRoot}:{})};
 }
 
 /** Lower structured campaign ability data to the shared native save profile.
