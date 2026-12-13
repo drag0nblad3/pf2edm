@@ -505,6 +505,24 @@
       "blockedBy": "Fixed self-healing alternative compiled; poison/disease counteraction alternative requires explicit affliction selection and counteraction authority. Native verification pending.",
       "status": "compiled-runtime-binding-pending-verification",
       "dni": false
+    },
+    {
+      "sourceId": "spells:GYI4xloAgkm6tTrT",
+      "sourceFingerprint": "a3866442e74ffae7ad5122e21a1e2866d870e5b664569a137ef79d4352e0c21b",
+      "name": "Touch of Undeath",
+      "rank": 1,
+      "blockedBy": "On failure, halve vitality healing for 1 round; on critical failure, halve it for 1 minute. Requires a source-owned typed healing modifier. Native verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:AiWtiVmyasyL42J8",
+      "sourceFingerprint": "fe592a9cf3d17162da7055aeb4aa13fc51089182fb914f59568507cabf4e6416",
+      "name": "Crushing Ground",
+      "rank": 1,
+      "blockedBy": "Failure: apply the -10-foot circumstance Speed penalty for 1 round. Critical failure: apply Escape-capable immobilization against the spell DC, ending the restraint on successful Escape, and deal additional rank-scaled damage at expiry only if the target did not Escape. These linked riders are not automated. Native verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
     }
   ]
 }

@@ -429,3 +429,26 @@ for(const rank of [2,3]){
  assert.equal(result.snapshot.state[0].focusPointsCurrent,0);
  assert.equal(result.snapshot.state[0].actionsRemaining,2);
 }
+
+// Two rank-one focus roots: explicit damage degrees and paid focus casts.
+// Unimplemented healing/escape riders remain recorded in manualFollowups.
+for(const [name,rank,cost,dice,natural,mult] of [
+ ['Touch of Undeath',1,1,1,.01,2],['Touch of Undeath',2,1,2,.76,.5],
+ ['Crushing Ground',1,2,2,.51,1],['Crushing Ground',2,2,4,.01,2],
+ ['Crushing Ground',1,2,2,.99,0],
+] as const){
+ const spell=resolvePrimitiveSpell(name,rank,'focus',rank*2-1,true);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:rank*2-1,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],spellcasters:[{...directCaster,tradition:'primal' as const,spellDC:15,slotsMax:{},slotsUsed:{},spells:[]}]};
+ const foe={...saveEnemy,x:1,y:0,zFt:0,traits:['humanoid'],saves:{fortitude:0,reflex:0,will:0},currentHp:100,maxHp:100,tempHp:0,conditions:[],immunities:[]};
+ const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,cost)?.nativeOnly);
+ const request=compiledEffectSpellRequest(name+':'+rank+':'+natural,{actorId:caster.id,optionKey:option.key,rank:option.defaultRank??rank,actionCost:cost},foe.id);
+ let first=true;
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{if(first){first=false;return natural;}return .01;}});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ if(result.status!=='completed')throw Error(name+' did not complete');
+ const paid=result.snapshot.state[0],target=result.snapshot.state.find(c=>c.id===foe.id)!;
+ assert.equal(target.currentHp,100-Math.floor(dice*mult));
+ assert.equal(paid.focusPointsCurrent,0);assert.equal(paid.actionsRemaining,3-cost);
+ if(name==='Crushing Ground')assert.equal(target.conditions.some(c=>c.name==='Off-Guard'),mult>=1);
+}
