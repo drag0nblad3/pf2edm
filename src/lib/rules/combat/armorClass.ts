@@ -1,3 +1,4 @@
+import {legchairCover} from './mountSupport';
 import {ridingFeat} from '../integration/mountedCombat';
 import {studentWaterCover,aquaticOffGuard} from './waterMovement';
 import {earthJunctionAC} from '../integration/kineticistJunctions';
@@ -84,6 +85,9 @@ export function getEffectiveAC(
     const los = checkCreatureLine(attacker,target,tileMap);
     coverBonus = los.coverBonus;
     coverBonus=Math.max(coverBonus,creatureCoverBonus(attacker,target,allCombatants),studentWaterCover(target,attacker,tileMap));
+  }
+  if(attacker && !opts?.area && legchairCover(allCombatants,target.id)){
+    coverBonus=Math.max(coverBonus,1);
   }
   if (hasCondition(target, 'Taking Cover')) {
     if (coverBonus >= 2) coverBonus = 4;
