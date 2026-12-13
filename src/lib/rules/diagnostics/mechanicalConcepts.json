@@ -2255,5 +2255,18 @@
       "src/lib/campaigns/formulas.ts: owned Runic Crafter progression grants fundamental rune formulas and bounded property rune choices without formula book or treasury debit"
     ],
     "testCandidate": "tests/campaign-crafting.cases.ts"
+  },
+  {
+    "id": "resource.familiar-daily-capacity",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/restTracking.ts",
+      "symbol": "familiarAbilityCountFor"
+    },
+    "integrationEvidence": [
+      "src/lib/animistShaman.ts: exact Shaman level-2 Enhanced Familiar grant feeds existing daily capacity",
+      "src/lib/buildNativeCompanions.ts: source-owned familiar creation"
+    ],
+    "testCandidate": "tests/early-class-features.test.ts"
   }
 ]

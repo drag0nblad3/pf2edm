@@ -92761,6 +92761,15 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
+                    }
                   }
                 ],
                 "criticalSuccess": [
@@ -92776,6 +92785,15 @@
                       ],
                       "multiplier": 1,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
                     }
                   }
                 ]
@@ -92815,6 +92833,15 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
+                    }
                   }
                 ],
                 "criticalSuccess": [
@@ -92830,6 +92857,15 @@
                       ],
                       "multiplier": 1,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
                     }
                   }
                 ]
@@ -92869,6 +92905,15 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
+                    }
                   }
                 ],
                 "criticalSuccess": [
@@ -92884,6 +92929,15 @@
                       ],
                       "multiplier": 1,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
                     }
                   }
                 ]
@@ -92923,6 +92977,15 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
+                    }
                   }
                 ],
                 "criticalSuccess": [
@@ -92938,6 +93001,15 @@
                       ],
                       "multiplier": 1,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
                     }
                   }
                 ]
@@ -92977,6 +93049,15 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
+                    }
                   }
                 ],
                 "criticalSuccess": [
@@ -92992,6 +93073,15 @@
                       ],
                       "multiplier": 1,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
                     }
                   }
                 ]
@@ -93031,6 +93121,15 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
+                    }
                   }
                 ],
                 "criticalSuccess": [
@@ -93046,6 +93145,15 @@
                       ],
                       "multiplier": 1,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
                     }
                   }
                 ]
@@ -93085,6 +93193,15 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
+                    }
                   }
                 ],
                 "criticalSuccess": [
@@ -93100,6 +93217,15 @@
                       ],
                       "multiplier": 1,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
                     }
                   }
                 ]
@@ -93139,6 +93265,15 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
+                    }
                   }
                 ],
                 "criticalSuccess": [
@@ -93154,6 +93289,15 @@
                       ],
                       "multiplier": 1,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
                     }
                   }
                 ]
@@ -93193,6 +93337,15 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
+                    }
                   }
                 ],
                 "criticalSuccess": [
@@ -93208,6 +93361,15 @@
                       ],
                       "multiplier": 1,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
                     }
                   }
                 ]
@@ -93247,6 +93409,15 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
+                    }
                   }
                 ],
                 "criticalSuccess": [
@@ -93263,6 +93434,15 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
+                    }
                   }
                 ]
               }
@@ -93271,7 +93451,7 @@
         ]
       },
       "manualFollowups": [
-        "On a hit, manually track the lodged bolt, its one- or two-Interact removal cost, and the end-of-target-next-turn adjacent cold explosion (cast rank d12, doubled on a critical hit). The initial piercing damage is not doubled on a critical hit."
+        "Ordinary native hit, self-removal and recipient-end-turn explosion wired; ally-assisted removal and defeated/skipped recipient behavior remain unverified."
       ]
     },
     {
@@ -94707,6 +94887,1522 @@
       },
       "manualFollowups": [
         "The immediate vision condition is automated. The night-sky tracking mark, Sustain, Wisdom-based mark limit and dismissal, day-scale heightening, and rank-4 concealment exception remain manual."
+      ]
+    },
+    {
+      "sourceId": "spells:dQ7LrD2HxJoCzi2M",
+      "sourceFingerprint": "d16d470be6177a25351781150d92ef536d8f1fc6bfef31918ac2f415b8086c85",
+      "name": "Barbed Spear",
+      "publication": "Pathfinder Battlecry!",
+      "baseRank": 1,
+      "cost": 2,
+      "rangeFt": 30,
+      "cantrip": false,
+      "focus": true,
+      "traits": [
+        "attack",
+        "concentrate",
+        "focus",
+        "manipulate",
+        "sorcerer"
+      ],
+      "traditions": [],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "1d8",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                      "name": "Clumsy",
+                      "value": 1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self-athletics",
+                      "conditionValueMode": "additive"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "1d8",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                      "name": "Clumsy",
+                      "value": 1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self-athletics",
+                      "conditionValueMode": "additive"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d8",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                      "name": "Clumsy",
+                      "value": 1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self-athletics",
+                      "conditionValueMode": "additive"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d8",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                      "name": "Clumsy",
+                      "value": 1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self-athletics",
+                      "conditionValueMode": "additive"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d8",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                      "name": "Clumsy",
+                      "value": 1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self-athletics",
+                      "conditionValueMode": "additive"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d8",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                      "name": "Clumsy",
+                      "value": 1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self-athletics",
+                      "conditionValueMode": "additive"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d8",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                      "name": "Clumsy",
+                      "value": 1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self-athletics",
+                      "conditionValueMode": "additive"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d8",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                      "name": "Clumsy",
+                      "value": 1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self-athletics",
+                      "conditionValueMode": "additive"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "5d8",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                      "name": "Clumsy",
+                      "value": 1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self-athletics",
+                      "conditionValueMode": "additive"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "5d8",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                      "name": "Clumsy",
+                      "value": 1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self-athletics",
+                      "conditionValueMode": "additive"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d8",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                      "name": "Clumsy",
+                      "value": 1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self-athletics",
+                      "conditionValueMode": "additive"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d8",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                      "name": "Clumsy",
+                      "value": 1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self-athletics",
+                      "conditionValueMode": "additive"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "7d8",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                      "name": "Clumsy",
+                      "value": 1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self-athletics",
+                      "conditionValueMode": "additive"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "7d8",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                      "name": "Clumsy",
+                      "value": 1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self-athletics",
+                      "conditionValueMode": "additive"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d8",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                      "name": "Clumsy",
+                      "value": 1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self-athletics",
+                      "conditionValueMode": "additive"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d8",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                      "name": "Clumsy",
+                      "value": 1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self-athletics",
+                      "conditionValueMode": "additive"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "9d8",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                      "name": "Clumsy",
+                      "value": 1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self-athletics",
+                      "conditionValueMode": "additive"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "9d8",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                      "name": "Clumsy",
+                      "value": 1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self-athletics",
+                      "conditionValueMode": "additive"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d8",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                      "name": "Clumsy",
+                      "value": 1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self-athletics",
+                      "conditionValueMode": "additive"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d8",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                      "name": "Clumsy",
+                      "value": 1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      },
+                      "interactRecovery": "self-athletics",
+                      "conditionValueMode": "additive"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "manualFollowups": [
+        "Native encounter clock handles the one-minute duration; elapsed exploration or cross-encounter persistence of a lodged spear remains unverified."
+      ]
+    },
+    {
+      "sourceId": "spells:ECApRjIIxD0JogOa",
+      "sourceFingerprint": "0825456c786425747292821684bf89f129fbb20e77b5726942216dff14882ea5",
+      "name": "Stone Lance",
+      "publication": "Pathfinder Rage of Elements",
+      "baseRank": 3,
+      "cost": 2,
+      "rangeFt": 120,
+      "cantrip": false,
+      "focus": true,
+      "traits": [
+        "attack",
+        "concentrate",
+        "earth",
+        "focus",
+        "manipulate"
+      ],
+      "traditions": [],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d6",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.impalement",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "grounding": "board-at-hit",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d6",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.impalement",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "grounding": "board-at-hit",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d6",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.impalement",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "grounding": "board-at-hit",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d6",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.impalement",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "grounding": "board-at-hit",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d6",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.impalement",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "grounding": "board-at-hit",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d6",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.impalement",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "grounding": "board-at-hit",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "12d6",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.impalement",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "grounding": "board-at-hit",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "12d6",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.impalement",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "grounding": "board-at-hit",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "14d6",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.impalement",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "grounding": "board-at-hit",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "14d6",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.impalement",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "grounding": "board-at-hit",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "16d6",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.impalement",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "grounding": "board-at-hit",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "16d6",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.impalement",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "grounding": "board-at-hit",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "18d6",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.impalement",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "grounding": "board-at-hit",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "18d6",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.impalement",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "grounding": "board-at-hit",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "20d6",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.impalement",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "grounding": "board-at-hit",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "20d6",
+                          "type": "piercing"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.impalement",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "grounding": "board-at-hit",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "manualFollowups": [
+        "Native encounter clock handles the one-minute duration; cross-encounter expiration and player Escape control remain unverified."
       ]
     }
   ]
