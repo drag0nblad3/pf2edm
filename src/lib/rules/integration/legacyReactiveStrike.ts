@@ -1,3 +1,4 @@
+import {grindylowExtraReactionEligible} from './grindylowReaction';
 import {shieldedStrideActive} from '../combat/classFeatPassives';
 import {springTrapActive} from './gunslingerInitiativeDeeds';
 import {kroothTailRestricted,reviewedKroothTail} from './krooth';
@@ -16,7 +17,7 @@ type Point = Pick<Combatant,'x'|'y'|'zFt'>;
  * This only discovers eligible reactions; the legacy Strike executor still
  * owns their execution and no new reaction resources are created. */
 export function reactiveStrikeCandidates(actor:Combatant, from:Point, combatants:readonly Combatant[], phase:LegacyTriggerPhase,
-  clearLine:(reactor:Combatant,point:Point)=>boolean,clock?:{turnOwnerId:string|undefined;round:number|undefined}):{reactor:Combatant;weapon:WeaponAttack}[]{
+  clearLine:(reactor:Combatant,point:Point)=>boolean,clock?:{turnOwnerId:string|undefined;round:number|undefined;encounter?:{id:string}}):{reactor:Combatant;weapon:WeaponAttack}[]{
   if(phase!=='manipulate'&&springTrapActive(actor,clock?.turnOwnerId,clock?.round))return [];
   const traits:TraitRef[]=phase==='manipulate'?[{id:'manipulate'}]:phase==='departure'||phase==='stationary'?[{id:'move'}]:[];
   const event:RuleEvent={id:'legacy:trigger',transactionId:'legacy:trigger',actorId:actor.id,actionId:'legacy:'+phase,
@@ -24,9 +25,9 @@ export function reactiveStrikeCandidates(actor:Combatant, from:Point, combatants
   const found:{reactor:Combatant;weapon:WeaponAttack}[]=[];
   for(const reactor of combatants){
     // PC and ally belong to the same faction.
-    if((reactor.side==='enemy')===(actor.side==='enemy')||!hasActionGrant(reactor,'reaction:reactive-strike')||!combatReactionEligible(reactor,{id:'strike',traits:['attack']})||
+    if((reactor.side==='enemy')===(actor.side==='enemy')||!hasActionGrant(reactor,'reaction:reactive-strike')||
       reactor.side==='pc'&&reactor.reserveReactiveStrike||!clearLine(reactor,from))continue;
-    const weapon=reactor.weapons.filter(w=>!w.isRanged&&weaponReady(reactor,w)&&(!kroothTailRestricted(reactor)||reviewedKroothTail(reactor,w))&&
+    const weapon=reactor.weapons.filter(w=>!w.isRanged&&weaponReady(reactor,w)&&(combatReactionEligible(reactor,{id:'strike',traits:['attack']})||grindylowExtraReactionEligible(reactor,w,clock?.encounter?.id))&&(!kroothTailRestricted(reactor)||reviewedKroothTail(reactor,w))&&
       withinCreatureReach(reactor,{...actor,...from},meleeReachFt(reactor,w)))
       .sort((a,b)=>b.attackBonus-a.attackBonus)[0];
     if(!weapon)continue;
