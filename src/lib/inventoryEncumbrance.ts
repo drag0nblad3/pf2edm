@@ -1,7 +1,7 @@
 import {ownsAdrenalineRush,adrenalineRushCapacity} from './playerBarbarianRules';
 import type { CharacterSheet, Combatant, ConditionInstance, InventoryItemEntry } from '../types/pf2e';
 import {reviewedMutagenBulkReduction} from './rules/integration/reviewedMutagenLifecycle';
-import { computeBulkTotals,ensureCharacterInventory,normItemName,recordedCompendiumBulk } from './inventorySynthesis';
+import { computeBulkTotals,ensureCharacterInventory,normItemName,recordedCompendiumBulk,wornCapacityIssue } from './inventorySynthesis';
 import {containerRule,containerCapacityIssue,ordinaryItemDrawable,packedDrinkItem} from './inventoryContainers';
 import { ownsWarpriestArmor } from './reviewedArmorRanks';
 import { lookupEquipment } from './equipmentCompendium';
@@ -30,7 +30,7 @@ export function characterBulkProjection(pc:CharacterSheet,items:readonly Invento
  else if(size!=='Small'&&size!=='Medium'&&present.some(i=>i.category==='container'||i.containerId))issue='Size-specific container capacity and relief are not verified.';
  else if(heft.length&&!owned)issue='Hefty Hauler acquisition is not verified.';
  else if(pc.feats.some(f=>f.name.toLowerCase()==="warpriest's armor")&&!warpriest)issue='Warpriest armor Bulk adjustment is not verified.';
- else if(pc.feats.some(f=>f.name.trim().toLowerCase()!=='hefty hauler'&&/bulk|hardy traveler|adrenaline rush|dreadnought subjectivity/i.test(f.name)&&!(f.name.trim().toLowerCase()==='adrenaline rush'&&ownsAdrenalineRush({...rageOwner,feats:[f]})))||pc.specials.some(s=>/bulk|carrying capacity/i.test(s))||present.some(i=>i.carryState==='worn'&&/lifting belt/i.test(i.name)))issue='Additional carrying-capacity effects are not verified.';
+ else if(pc.feats.some(f=>f.name.trim().toLowerCase()!=='hefty hauler'&&/bulk|hardy traveler|adrenaline rush|dreadnought subjectivity/i.test(f.name)&&!(f.name.trim().toLowerCase()==='adrenaline rush'&&ownsAdrenalineRush({...rageOwner,feats:[f]})))||pc.specials.some(s=>/bulk|carrying capacity/i.test(s))||wornCapacityIssue(present))issue='Additional carrying-capacity effects are not verified.';
  else if(carried.some(i=>!Number.isSafeInteger(i.quantity)||i.quantity<0||i.quantity===0&&!i.linkedConsumableId))issue='Invalid carried quantity.';
  else if(present.some(i=>i.bulk===undefined||!Number.isFinite(i.bulk)||i.bulk<0))issue='Bulk is missing or invalid.';
  else if(!present.every(i=>{
