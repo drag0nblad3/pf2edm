@@ -1,3 +1,6 @@
+import {timedConsumableWaterBreathing,timedConsumableFlySpeed,timedConsumableStoneFist} from '../src/lib/rules/integration/timedConsumableEffects';
+import {reviewedFlySpeed} from '../src/lib/rules/combat/reachability';
+import {strikeLethality} from '../src/lib/rules/combat/strikeLethality';
 import assert from 'node:assert/strict';
 import type {Combatant,ConsumableItem} from '../src/types/pf2e';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
@@ -169,3 +172,45 @@ for(const [id,seconds] of [['kORpovlPYicysr2g',60],['zC7LipQPHRYw2RXx',600]] as 
  }
 }
 console.log('Quickness and Oak potions: paid source-bound spell-effect grants, action scope, IWR and expiry.');
+
+
+// Source-bound locomotion and fist drinks: ordinary stock, one action,
+// trusted elapsed time, independent effect readers, and expiry.
+for(const [suffix,seconds,kind] of [
+ ['WQhnfj1LbrEzvh8z',3600,'breath'],
+ ['YcvSw7Zn3oyqlJaw',3600,'fist'],
+ ['KlJSw919hpN6V9oK',60,'fly'],
+ ['E999hL7XlAlfZhjK',3600,'fly'],
+] as const){
+ const source=lookupEquipment('equipment:'+suffix)!;
+ const dose=reviewedOrdinaryDoseStock(source,'mobility-dose:'+suffix,1);
+ assert.ok(dose,source.n);
+ const owner:Combatant={...actor,conditions:[],consumables:[dose],carriedItems:[{id:'mobility-dose',name:dose.name,hands:1,drawAllowed:true,consumableId:dose.id}],heldItemHands:{'mobility-dose':1},heldWeaponHands:{},freeHands:1};
+ const start=initialCombatantSnapshot([owner]);
+ const result=routeNativeHealingConsumable(start,'mobility-activate:'+suffix,owner.id,dose.id,{...geometry,nowSeconds:120},{next:()=>{throw Error('Timed dose unexpectedly rolled');}});
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('Timed mobility dose failed: '+suffix);
+ const after=result.result.snapshot.state[0];
+ assert.equal(after.actionsRemaining,owner.actionsRemaining-1);
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+ assert.equal(after.currentHp,owner.currentHp);
+ assert.equal(after.conditions.find(c=>c.sourceId===source.id)?.expiresAtSeconds,120+seconds);
+ assert.equal(after.heldItemHands?.['mobility-dose'],undefined);
+ const expired={...after,conditions:advanceElapsedConditions(after.conditions,120+seconds)};
+ const fist={name:'Fist',weaponCategory:'unarmed',group:'brawling',damageType:'bludgeoning',isRanged:false,traits:['unarmed','nonlethal']} as const;
+ const ordinaryFist={...fist,traits:[...fist.traits]};
+ if(kind==='breath'){
+  assert.ok(timedConsumableWaterBreathing(after.conditions));
+  assert.equal(timedConsumableWaterBreathing(expired.conditions),false);
+ }else if(kind==='fly'){
+  assert.equal(timedConsumableFlySpeed(after.conditions),40);
+  assert.equal(reviewedFlySpeed(after),40);
+  assert.equal(timedConsumableFlySpeed(expired.conditions),undefined);
+ }else{
+  assert.ok(timedConsumableStoneFist(after.conditions,ordinaryFist));
+  assert.equal(timedConsumableStoneFist(after.conditions,{...ordinaryFist,name:'Jaws'}),false);
+  assert.equal(strikeLethality(ordinaryFist,undefined,after).nonlethal,false);
+  assert.equal(strikeLethality(ordinaryFist,true,after).penalty,-2);
+  assert.equal(strikeLethality(ordinaryFist,undefined,expired).nonlethal,true);
+ }
+ assert.equal(timedConsumableGrant(dose,undefined,owner.id),undefined);
+}
