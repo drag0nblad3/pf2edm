@@ -143,7 +143,7 @@ export function loreAssuranceResult(owner:{level:number;lores?:readonly {name:st
  * does not let you use trained actions. */
 export function tacticalSkillTrainingAllows(actor:SkillActionOwner&{compiledEffects?:CompiledEffectState;skillRanks?:Partial<Record<string,number>>}&Partial<Pick<Combatant,'conditions'|'skills'|'playerAttributes'|'sourceCharacterId'|'className'|'lores'|'masterCombatantId'|'playerSubclass'|'playerSpecials'>>,kind:string):boolean{
  const skill=kind==='feint'?'deception':kind==='disarm'?'athletics':undefined;
- return !skill||canAttemptSkillAction(actor,effectiveCombatSkillRank(actor,skill),2)||kind==='feint'&&(ownsBamboozlingPerformance({...actor,skillRanks:undefined})&&(effectiveCombatSkillRank(actor,'performance')??0)>=2||effectiveCombatSkillRank(actor,'deception')===0&&thicketUntrainedDeception(actor)||(deceptiveTacticsPermanentRank({...actor,side:actor.side==='pc'?'pc':undefined})??0)>=2);
+ return !skill||canAttemptSkillAction(actor,effectiveCombatSkillRank(actor,skill),2)||kind==='feint'&&(ownsBamboozlingPerformance({...actor,side:actor.side==='pc'?'pc':undefined,skillRanks:undefined})&&(effectiveCombatSkillRank(actor,'performance')??0)>=2||effectiveCombatSkillRank(actor,'deception')===0&&thicketUntrainedDeception(actor)||(deceptiveTacticsPermanentRank({...actor,side:actor.side==='pc'?'pc':undefined})??0)>=2);
 }
 
 export {fixedAdditionalLoreGrants};
