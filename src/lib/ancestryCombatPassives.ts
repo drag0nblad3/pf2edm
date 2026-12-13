@@ -6,6 +6,7 @@ import {matchesAncestryFeat} from './ancestryFeatSlots';
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 type Root={feat:string;sourceId:string;trait:string;minimumLevel:number};
 const roots={
+ bloodsoaked:{feat:'Bloodsoaked Dash',sourceId:'feats:EW6uZKpD0axk3VTg',trait:'hungerseed',minimumLevel:5},
  undeadSlayer:{feat:'Undead Slayer',sourceId:'feats:ZOJsLNziWQ7Ri3x9',trait:'dhampir',minimumLevel:5},
  amorphous:{feat:'Amorphous Aspect',sourceId:'feats:aZIdjtIYlLtJJP3g',trait:'nephilim',minimumLevel:5},
  village:{feat:'It Takes a Village',sourceId:'feats:Hf57bgbPJMkPqsfq',trait:'nagaji',minimumLevel:1},
@@ -155,4 +156,9 @@ export function ancestryHauntBenefit(pc:Partial<Pick<CharacterSheet,'ancestry'|'
   traits?.some(t=>t.trim().toLowerCase()==='haunt')===true&&
   (ownedFixedAncestrySource(pc.feats??[],pc.level??0,spiritSoother,revision)?.level??0)>=spiritSoother.minimumLevel;
  return {automatic:active,disableModifiers:active?[modifier(spiritSoother,1)]:[]};
+}
+
+/** Live HP, not a permanently raised ancestry Speed. */
+export function ancestryAllSpeedModifiers(actor:Combatant):NumericModifier[]{
+ return owns(actor,roots.bloodsoaked)&&actor.maxHp>0&&actor.currentHp>0&&actor.currentHp*2<=actor.maxHp?[{source:roots.bloodsoaked.sourceId,type:'status',value:10}]:[];
 }
