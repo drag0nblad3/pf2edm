@@ -7,6 +7,7 @@ export type { Combatant } from './combatant';
 // ---------- Tactical Combat & 24x30 Flip-Mat Types ----------
 
 export type ConditionName =
+  | 'Lodged Projectile'
   | 'Impaled'
   | 'Preventative Treatment'
   | 'Resuscitate Immunity'
@@ -210,6 +211,8 @@ export interface ConditionInstance {
   holdingWeaponId?: string;
   /** Native Combat Grab occupies one of the source's hands while this record exists. */
   combatGrabHold?: boolean;
+  /** Reviewed delayed burst attached to a recipient; paid Interacts remove it. */
+  lodgedProjectile?: import('../../lib/rules/integration/lodgedProjectile').LodgedProjectileIdentity;
   /** Reviewed lodged-object occurrence, independently removable by Escape. */
   impalement?: import('../../lib/rules/integration/impalement').ImpalementIdentity;
   /** Source-owned non-creature hold; fixed DC and damage use its pinned source. */
