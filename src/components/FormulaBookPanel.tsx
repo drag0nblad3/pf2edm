@@ -14,7 +14,7 @@ export function FormulaBookPanel({pc,partyLevel,treasuryGp,onLearn}:{pc?:Charact
  const field='min-w-0 w-full min-h-[36px] rounded-md bg-[#11141B] border border-white/15 px-2 text-xs text-[#F3F4F6]';
  return <div className="space-y-2 rounded-lg bg-[#11141B] border border-white/10 p-3 text-xs">
   <h4 className="font-semibold text-[#F3F4F6]">Formulas · {pc.name}</h4>
-  <p className="text-[#9CA3AF]">Known: {[...granted,...known].map(id=>lookupEquipment(id)?.n??id).join(', ')||'none'}. Formula book space: {known.length}/{capacity}{capacity?'':' (buy a Formula Book (Blank) to your inventory first)'}. A known formula cuts Craft setup from 2 days to 1. A carried Basic Crafter's Book covers level-0 Player Core gear.</p>
+  <p className="text-[#9CA3AF]">Known: {[...(pc.formulaBook??[]),...[...granted,...known].map(id=>lookupEquipment(id)?.n??id)].join(', ')||'none'}. Formula book space: {known.length}/{capacity}{capacity?'':' (buy a Formula Book (Blank) to your inventory first)'}. A known formula cuts Craft setup from 2 days to 1. A carried Basic Crafter's Book covers level-0 Player Core gear.</p>
   {pools.map(p=><label key={p.key} className="block text-[#D1D5DB]">{p.source}: choose {p.count-p.chosen.length} more formula(s)
    <select className={field} value="" onChange={e=>{if(!e.target.value)return;const error=onLearn(pc.id,e.target.value,p.key);setNotice(error??'Added a formula from '+p.source+'.');}}>
     <option value="">Choose a formula</option>{p.options.map(i=><option key={i.id} value={i.id}>{i.n} (level {i.l})</option>)}</select></label>)}

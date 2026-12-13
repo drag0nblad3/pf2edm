@@ -6,6 +6,7 @@ import {merchantCopper} from './merchantAccounting';
 import {merchantLevelCap} from '../merchantStock';
 import {reviewedCraftConsumable} from './craftConsumables';
 import {ownsActionSource} from '../rules/exploration/authoredSkillActions';
+import {formulaFamily} from '../alchemistClass';
 import grantData from '../../data/compendium/reviewed-formula-grants.json';
 
 /** Player Core Formulas. Nobody knows a formula by default: a character learns
@@ -23,12 +24,12 @@ function ownedCopies(pc:CharacterSheet,sourceId:string){
  return items.filter(i=>i.equipmentSourceId===sourceId&&normItemName(i.name)===name&&accessibleInventoryItem(items,i))
   .reduce((n,i)=>n+i.quantity,0);
 }
-/** Each blank formula book holds up to 100 formulas. */
-export const formulaBookCapacity=(pc:CharacterSheet)=>ownedCopies(pc,FORMULA_BOOK_ID)*FORMULA_BOOK_CAPACITY;
+/** Each blank formula book holds up to 100 formulas; an alchemist's class formula book counts as one. */
+export const formulaBookCapacity=(pc:CharacterSheet)=>(ownedCopies(pc,FORMULA_BOOK_ID)+(pc.formulaBook?1:0))*FORMULA_BOOK_CAPACITY;
 /** The Basic Crafter's Book holds the formulas for the level-0 common items of Player Core chapter 6. */
 const basicCrafterFormula=(item:EquipmentRecord)=>item.l===0&&item.ra==='common'&&item.src==='Pathfinder Player Core'&&item.id!==BASIC_CRAFTERS_BOOK_ID;
 export function knowsFormula(pc:CharacterSheet,item:EquipmentRecord):boolean{
- return !!pc.knownFormulas?.includes(item.id)||Object.values(pc.grantedFormulas??{}).some(ids=>ids.includes(item.id))||
+ return !!pc.knownFormulas?.includes(item.id)||item.t.includes('alchemical')&&!!pc.formulaBook?.some(f=>formulaFamily(f).toLowerCase()===formulaFamily(item.n).toLowerCase())||Object.values(pc.grantedFormulas??{}).some(ids=>ids.includes(item.id))||
   automaticFormula(pc,item)||basicCrafterFormula(item)&&ownedCopies(pc,BASIC_CRAFTERS_BOOK_ID)>0;
 }
 // Feat-granted formulas (reviewed-formula-grants.json). A pool is a choice the

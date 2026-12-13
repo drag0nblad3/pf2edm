@@ -231,7 +231,6 @@ assert.equal(knowsFormula(apprentice,bedrollItem),bedrollItem.src==='Pathfinder 
 
 // Feat-granted formulas: chosen once per pool, free, no formula book; automatic grants need no choice.
 import {chooseGrantedFormula,formulaGrantPools,grantedFormulaOptions} from '../src/lib/campaigns/formulas';
-import {lookupEquipment} from '../src/lib/equipmentCompendium';
 const feat=(id:string,name:string,level=1)=>({id,name,level,publishedFeatSourceId:id});
 assert.equal(formulaGrantPools(crafter).length,0);
 const alchemist={...crafter,feats:[feat('feats:is3Oz9wt11lNq62K','Alchemical Crafting')]} as CharacterSheet;
@@ -254,3 +253,15 @@ const dabbler={...crafter,feats:[feat('feats:1t5479E6bdvFs4E7','Talisman Dabbler
 const talisman=grantedFormulaOptions(alchemist,{key:'t',source:'t',count:1,chosen:[],eligible:i=>i.t.includes('talisman')&&i.l===1})[0];
 assert.ok(talisman);assert.equal(knowsFormula(dabbler,talisman),true);assert.equal(knowsFormula(crafter,talisman),false);
 assert.equal(knowsFormula({...crafter,level:20,feats:[feat('feats:zOK6IFSz3DIBRjEw','Craft Philosopher\'s Stone',20)]} as CharacterSheet,lookupEquipment('equipment:Fv97oB3iEIFAyzTu')!),true);
+
+// One known list: class formula book, bought and feat-granted alchemical formulas all feed Quick/Advanced Alchemy and Craft.
+import {knownAlchemicalFormulas,advancedAlchemyOptions} from '../src/lib/alchemistClass';
+const fireLesser=searchEquipmentForTest('Alchemist\'s Fire (Lesser)'),frost=searchEquipmentForTest('Frost Vial (Lesser)');
+function searchEquipmentForTest(n:string){const r=lookupEquipmentByNameForTest(n);assert.ok(r,n);return r!;}
+function lookupEquipmentByNameForTest(n:string){return craftingChoicesPool().find(r=>r.n===n);}
+function craftingChoicesPool(){return grantedFormulaOptions(alchemist,{key:'x',source:'x',count:1,chosen:[],eligible:i=>i.t.includes('alchemical')});}
+const unified={...crafter,className:'Alchemist',attributes:{int:4},formulaBook:['Acid Flask'],knownFormulas:[fireLesser.id],grantedFormulas:{'feats:is3Oz9wt11lNq62K#base':[frost.id]}} as unknown as CharacterSheet;
+assert.deepEqual(knownAlchemicalFormulas(unified),['Acid Flask','Frost Vial','Alchemist\'s Fire']);
+assert.ok(advancedAlchemyOptions(unified).includes('Alchemist\'s Fire'));
+const acid=grantedFormulaOptions(crafter,{key:'x',source:'x',count:1,chosen:[],eligible:i=>i.n==='Acid Flask (Lesser)'})[0];
+assert.ok(acid);assert.equal(knowsFormula(unified,acid),true);
