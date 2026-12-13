@@ -50,7 +50,7 @@ import { resolveCompanionSpriteUri } from '../../../data/companionSpriteMetadata
 import { buildTileMap, getTileElevationFt, nearestLegalAnchor, defaultAncestrySize } from './gridGeometry';
 import { addOrUpdateCondition } from './conditionState';
 import { findOpenTileNear } from './areaGeometry';
-import { advancedAlchemyConsumables } from '../../alchemistClass';
+import { advancedAlchemyConsumables, knownAlchemicalFormulas } from '../../alchemistClass';
 import { buildChronicleBoonCondition } from '../../../data/campaigns/starstone/chronicleBoon';
 
 import type {EncounterInitResult} from './encounterInitResult';
@@ -342,7 +342,7 @@ export function initializeEncounterWithExploration(
       ...classEquipmentFacts(pc),
       feats: [...pc.feats,...playerClassFeatures(pc.className).filter(name=>!pc.feats.some(f=>f.name.toLowerCase()===name.toLowerCase())).map(name=>classifyNativeClassFeature(pc.className,pc.level,name))],
       consumables: [...pc.consumables.map((c) => ({ ...c })), ...advancedAlchemyConsumables(pc)],
-      formulaBook: pc.formulaBook ? [...pc.formulaBook] : undefined,
+      formulaBook: pc.formulaBook ? knownAlchemicalFormulas(pc) : undefined,
       hasReactiveStrike: pc.hasReactiveStrike,
       hasShieldBlock: pc.hasShieldBlock,
       hasNimbleDodge: pc.hasNimbleDodge,

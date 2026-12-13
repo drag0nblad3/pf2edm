@@ -12,7 +12,7 @@ import {reconcileFighterStance} from '../integration/fighterStances';
 import type { Combatant, ConditionInstance, ConditionName } from '../../../types/pf2e';
 import { wispUnseenFor } from '../integration/wispVisibility';
 import { mergePersistentCondition } from '../integration/persistentDamage';
-import {reconcileConditionDependencies} from '../integration/conditionDependencies';
+import {reconcileConditionDependencies,isConditionFloor} from '../integration/conditionDependencies';
 import { tickCombatOwnedEffects } from '../integration/liveCompiledEffects';
 import { combinedConditionValue,reduceCondition,type ConditionEffect } from '../effects/conditions';
 import { recoverActions } from '../resolution/resources';
@@ -119,12 +119,12 @@ export function reconcileReachBoundConditions(state:Combatant[]):Combatant[]{
 }
 export function removeCondition(conditions: ConditionInstance[], name: ConditionName): ConditionInstance[] {
   // Affliction-owned conditions end at their source lifecycle boundary.
-  return reconcileConditionDependencies(conditions.filter((c) => c.name !== name || !!c.afflictionGrant || !!c.affliction || isElapsedRecoveryLocked(c)));
+  return reconcileConditionDependencies(conditions.filter((c) => c.name !== name || !!c.afflictionGrant || !!c.affliction || isElapsedRecoveryLocked(c)||isConditionFloor(c)));
 }
 
 /** Remove a single declared grant without deleting another actor's contribution. */
 export function removeLiveConditionSource(conditions:readonly ConditionInstance[], name:ConditionName, sourceId:string, applicationId?:string):ConditionInstance[]{
- return reconcileConditionDependencies(conditions.filter(c=>isElapsedRecoveryLocked(c)||!(c.name===name&&c.sourceId===sourceId&&(applicationId===undefined||c.applicationId===applicationId))));
+ return reconcileConditionDependencies(conditions.filter(c=>isElapsedRecoveryLocked(c)||isConditionFloor(c)||!(c.name===name&&c.sourceId===sourceId&&(applicationId===undefined||c.applicationId===applicationId))));
 }
 
 /**
@@ -214,9 +214,9 @@ export function cannotAct(c: Combatant): boolean {
  * original live records and clocks when applying the shared result. */
 export function reduceLiveCondition(conditions:readonly ConditionInstance[],name:ConditionName,amount:number):ConditionInstance[]{
  const canonical=name.toLowerCase().replace(/\s+/g,'-');
- const effects:ConditionEffect[]=conditions.flatMap((c,i)=>c.name===name&&!isElapsedRecoveryLocked(c)?[{id:String(i),name:canonical,sourceId:c.sourceId??'unattributed',value:c.value??1,duration:{kind:'until-removed' as const}}]:[]);
+ const effects:ConditionEffect[]=conditions.flatMap((c,i)=>c.name===name&&!isElapsedRecoveryLocked(c)&&!isConditionFloor(c)?[{id:String(i),name:canonical,sourceId:c.sourceId??'unattributed',value:c.value??1,duration:{kind:'until-removed' as const}}]:[]);
  const values=new Map(reduceCondition(effects,canonical,amount).map(e=>[e.id,e.value]));
- return reconcileConditionDependencies(conditions.flatMap((c,i)=>c.name!==name||isElapsedRecoveryLocked(c)?[c]:values.has(String(i))?[{...c,value:values.get(String(i))}]:[]));
+ return reconcileConditionDependencies(conditions.flatMap((c,i)=>c.name!==name||isElapsedRecoveryLocked(c)||isConditionFloor(c)?[c]:values.has(String(i))?[{...c,value:values.get(String(i))}]:[]));
 }
 /** One action budget for every combatant. Permissions belong to each grant. */
 export function recoverLiveTurnActions(conditions:readonly ConditionInstance[],helpless=false){

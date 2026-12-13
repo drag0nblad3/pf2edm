@@ -254,6 +254,9 @@ export interface HubScene extends NodeRestRules {
 }
 
 export interface DialogueOption extends FlagGate {
+  /** Explicit authored target facts for contextual social checks. */
+  targetTraits?:string[];
+  claimedTerritoryOwnerIds?:string[];
   timeMinutes?:number;
   checkAction?: ExplorationHotspot['checkAction'];
   id: string;
@@ -314,6 +317,8 @@ export interface SqueezePassage {
   largestSqueezableSize?:'Tiny'|'Small'|'Medium'|'Large'|'Huge'|'Gargantuan';
 }
 export interface ExplorationHotspot {
+  /** Exact actor IDs whose claimed territory contains this interaction. */
+  claimedTerritoryOwnerIds?:string[];
   /** Published traits of the specific creature receiving this check. */
   targetTraits?:string[];
   /** Explicit environment for terrain-specific Survival contributions. */

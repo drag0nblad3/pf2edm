@@ -83,7 +83,7 @@ export function settleKineticistFork(before:CharacterSheet,staged:CharacterSheet
  if(!pick)return;
  const sourceId=expand?JUNCTION_ID:gateSources[pick.element];
  const gate:ImportedFeat={id:'threshold:'+sourceId,name:expand?'Gate Junction':title(pick.element)+' Gate',category:'Feature',level:5,
-  actions:'passive',ruleStatus:'resolved',publishedFeatSourceId:sourceId,...(expand?{extra:pick.junction+':'+pick.element}:{}),summary:expand?(pick.junction==='impulse'?'Impulse junction for two-action Elemental Blast; other impulses remain partial.':'Elemental resistance junction; source-trait and voluntary immunity handling remain manual.'):'New kinetic element from Fork the Path'};
+  actions:'passive',ruleStatus:'resolved',publishedFeatSourceId:sourceId,...(expand?{extra:pick.junction+':'+pick.element}:{}),summary:expand?(pick.junction==='impulse'?'Impulse junction for two-action Elemental Blast; other impulses remain partial.':'Elemental resistance junction; damage types and direct creature traits supported. Effect traits and voluntary immunity handling remain partial.'):'New kinetic element from Fork the Path'};
  const impulse={...classifyImportedFeat(pick.feat.n,'Class',5),slot:"Gate's Threshold 5",ruleStatus:'resolved' as const,
   summary:'Bonus impulse from '+(expand?'Expand the Portal':'Fork the Path')+'; resolve unbound impulse mechanics manually.'};
  if(staged.feats.some(f=>f.id===gate.id||f.id===impulse.id||f.publishedFeatSourceId===sourceId))return;
