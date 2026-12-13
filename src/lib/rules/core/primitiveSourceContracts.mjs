@@ -100,13 +100,17 @@ export const sourceContracts={
    !(units.includes(i.period)||exact(i.period,['value','unit'])&&pos(i.period.value)&&unit(i.period.unit)))return issue('Expected simple frequency declaration');
   return declaration('frequency',i,['frequency-policy','owned-use-history','clock-authority']);
  },
+ 'condition.lodged-projectile':i=>exact(i,['recipient','degree','trigger','removal'])&&i.recipient==='recipient'&&['success','criticalSuccess'].includes(i.degree)&&i.trigger==='recipient-next-turn-end'&&i.removal==='paid-interact'?{scope:'target',operation:'condition.lodged-projectile',data:i,requires:['owning-application','cast-rank','recipient-turn-boundary','interact-recovery','shared-area-damage'],requiresGate:true}:issue('Expected reviewed hit-gated lodged projectile'),
+ 'condition.impalement':i=>exact(i,['recipient','degree','grounding','duration'])&&i.recipient==='recipient'&&['success','criticalSuccess'].includes(i.degree)&&i.grounding==='board-at-hit'&&exact(i.duration,['value','unit'])&&i.duration.value===10&&i.duration.unit==='round'?{scope:'target',operation:'condition.impalement',data:i,requires:['owning-application','original-spell-dc','cast-rank','grounding-authority','escape-recovery'],requiresGate:true}:issue('Expected reviewed hit-gated impalement'),
  'condition.apply':i=>{
-  if(!exact(i,['recipient','conditionId','name','value'],['reference','referenceStatus','duration','durationBinding','lifetimeBinding','valueBinding','interactRecovery'])||!actor(i.recipient)||
+  if(!exact(i,['recipient','conditionId','name','value'],['reference','referenceStatus','duration','durationBinding','lifetimeBinding','valueBinding','interactRecovery','conditionValueMode'])||!actor(i.recipient)||
    ![i.conditionId,i.name].every(text)||!(i.value===null||pos(i.value))||
    (i.reference!==undefined&&!text(i.reference))||(i.referenceStatus!==undefined&&!['exact-source','name-review'].includes(i.referenceStatus))||
    Object.hasOwn(i,'reference')!==Object.hasOwn(i,'referenceStatus')||i.duration!==undefined&&!duration(i.duration)||i.durationBinding!==undefined&&(i.durationBinding!=='owning-effect'||i.duration!=null))
    return issue('Expected source-linked condition and reviewed duration');
-  if(i.interactRecovery!==undefined&&(i.interactRecovery!=='self'||i.recipient!=='recipient'||!['Blinded','Dazzled'].includes(i.name)||i.value!==null||i.duration===undefined||i.durationBinding!==undefined||i.lifetimeBinding!==undefined||i.valueBinding!==undefined))return issue('Expected reviewed self Interact condition recovery');
+  const checkedRemoval=i.interactRecovery==='self-athletics'&&i.name==='Clumsy'&&i.value===1&&i.conditionValueMode==='additive'&&exact(i.duration,['value','unit'])&&i.duration.unit==='round'&&i.duration.value===10;
+  if(i.conditionValueMode!==undefined&&!checkedRemoval)return issue('Expected source-reviewed additive condition increase');
+  if(i.interactRecovery!==undefined&&(!(checkedRemoval||i.interactRecovery==='self'&&['Blinded','Dazzled'].includes(i.name)&&i.value===null)||i.recipient!=='recipient'||i.duration===undefined||i.durationBinding!==undefined||i.lifetimeBinding!==undefined||i.valueBinding!==undefined))return issue('Expected reviewed self Interact condition recovery');
   const link=i.lifetimeBinding;
   const priorCondition=exact(link,['kind','conditionId','name'])&&['prior-condition','effective-condition'].includes(link.kind)&&text(link.conditionId)&&text(link.name)&&link.name!=='Persistent Damage'&&link.conditionId!==i.conditionId&&link.name!==i.name;
   const priorPersistent=exact(link,['kind','damageType'])&&link.kind==='prior-persistent'&&text(link.damageType);
