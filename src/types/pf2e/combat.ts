@@ -86,6 +86,7 @@ export type ConditionName =
   | 'Lay on Hands AC'
   | 'Lay on Hands Penalty'
   | 'Soothe'
+  | 'Loathsome Bite'
   | 'Frostbite Weakness'
   | 'Fling Magic (Cold)'
   | 'Chilling Spray'

@@ -25,6 +25,7 @@ const profiles = {
  'damage-str':{kind:'damage',attribute:'str'},
  'skill-str':{kind:'check',selector:'skill',attribute:'str'},
  'skill-dex':{kind:'check',selector:'skill',attribute:'dex'},
+ 'skill-cha':{kind:'check',selector:'skill',attribute:'cha'},
  'skill-mental':{kind:'check',selector:'skill',attribute:'wis'},
  skill:{kind:'check',selector:'skill'},
 } as const satisfies Record<string,ConditionCheck>;
@@ -32,7 +33,8 @@ export type CombatPenaltyTag=keyof typeof profiles;
 export function skillPenaltyTag(skill: SkillKey): CombatPenaltyTag {
   if (skill === 'athletics') return 'skill-str';
   if (skill === 'acrobatics' || skill === 'stealth' || skill === 'thievery') return 'skill-dex';
-  if (['arcana', 'crafting', 'occultism', 'society', 'medicine', 'nature', 'religion', 'survival', 'deception', 'diplomacy', 'intimidation', 'performance'].includes(skill)) return 'skill-mental';
+  if (['deception','diplomacy','intimidation','performance'].includes(skill)) return 'skill-cha';
+  if (['arcana', 'crafting', 'occultism', 'society', 'medicine', 'nature', 'religion', 'survival'].includes(skill)) return 'skill-mental';
   return 'skill';
 }
 type Owner=Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'compiledEffects'|'sourceScopedEffects'>>;
