@@ -18,7 +18,7 @@ import {
 import { playSfx } from '../lib/sfx';
 import { physicalDamage, reduceDamagePackets, resolveDamagePackets } from '../lib/damagePackets';
 import type { DefensiveReactionChoice } from '../types/pf2e';
-import { CHAMPION_REACTIONS, championHitTargetEligible, championSelfishResistance, recordChampionSelfReaction, championReprisalDice, ironCommandEligible, ironCommandDecision, grandeurReveal, championAllyResistance, redemptionDecision } from '../lib/rules/progression/champion';
+import { CHAMPION_REACTIONS, championHitTargetEligible, championSelfishResistance, recordChampionSelfReaction, championReprisalDice, viciousVengeanceBonus, ironCommandEligible, ironCommandDecision, grandeurReveal, championAllyResistance, redemptionDecision } from '../lib/rules/progression/champion';
 import {canOfferReaction,championReactionInRange,weaponReady} from '../lib/playerRules';
 import {
   vfxColorForDamageType,
@@ -118,7 +118,7 @@ export function executeLegacyBoardReaction(ports:Ports,accept: boolean,choice?:D
             detail=name+': '+foe.name+(kneelFoe?' kneels (Prone).':' refuses and takes '+counterDamage!.amount+' mental damage.')+' Your Strikes against it gain extra spirit damage through your next turn.';
           }else{
             reactionDamageIncrease=rollFormula(dice+'d6').total;
-            counterDamage={amount:rollFormula(dice+'d6').total,type:'spirit',targetId:foe.id,name,sourceId:reactor.id};
+            counterDamage={amount:rollFormula(dice+'d6').total+viciousVengeanceBonus(reactor),type:'spirit',targetId:foe.id,name,sourceId:reactor.id};
             detail=name+': take '+reactionDamageIncrease+' additional triggering damage; '+foe.name+' takes '+counterDamage.amount+' spirit damage. Your Strikes against it gain extra spirit damage through your next turn.';
           }
         } else {

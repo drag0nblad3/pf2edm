@@ -52,7 +52,7 @@ export function getPf2eDistanceFt3D(
 
 /** Creature position is the top-left anchor of its occupied space. */
 export type CreatureSize='Tiny'|'Small'|'Medium'|'Large'|'Huge'|'Gargantuan';
-export interface Footprint { x:number; y:number; zFt?:number; size?:string; spaceSquares?:number }
+export interface Footprint { mergedFamiliar?:boolean; x:number; y:number; zFt?:number; size?:string; spaceSquares?:number }
 export function normalizeCreatureSize(size?:string):CreatureSize|undefined {
   switch((size??'').trim().toLowerCase()){
     case 'tiny':return 'Tiny';case 'small':case 'sm':return 'Small';case 'medium':case 'med':return 'Medium';case 'large':case 'lg':return 'Large';case 'huge':return 'Huge';case 'gargantuan':case 'grg':return 'Gargantuan';default:return undefined;
@@ -65,15 +65,18 @@ export function footprintWidth(c:Footprint):number {
   return normalizeCreatureSize(c.size)==='Gargantuan'&&Number.isSafeInteger(c.spaceSquares)&&c.spaceSquares!>=4?c.spaceSquares!:sizeSquares(c.size);
 }
 export function footprintCells(c:Footprint):{x:number;y:number}[] {
+  if(c.mergedFamiliar)return [];
   const n=footprintWidth(c),out:{x:number;y:number}[]=[];
   for(let dy=0;dy<n;dy++)for(let dx=0;dx<n;dx++)out.push({x:c.x+dx,y:c.y+dy});
   return out;
 }
 export function occupiedSquareKeys(c:Footprint):string[]{return footprintCells(c).map(p=>tileKey(p.x,p.y));}
 export function occupiesSquare(c:Footprint,x:number,y:number):boolean {
+  if(c.mergedFamiliar)return false;
   const n=footprintWidth(c);return x>=c.x&&x<c.x+n&&y>=c.y&&y<c.y+n;
 }
 export function footprintsOverlap(a:Footprint,b:Footprint):boolean {
+  if(a.mergedFamiliar||b.mergedFamiliar)return false;
   const na=footprintWidth(a),nb=footprintWidth(b);return a.x<b.x+nb&&b.x<a.x+na&&a.y<b.y+nb&&b.y<a.y+na;
 }
 export function footprintFits(c:Footprint,grid:{gridWidth:number;gridHeight:number},tiles:Map<string,GridTile>):boolean {

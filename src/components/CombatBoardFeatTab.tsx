@@ -39,6 +39,7 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                               })}</div>
                             </div>}
                             <AlchemistOracleActions
+                              assistant={context.nativeRegeneration?undefined:context.linkedCompanions.find(c=>c.labAssistant)}
                               actor={activeCombatant}
                               actionsRemaining={activeActionsRemaining}
                               hasTarget={Boolean(selectedTarget && !selectedTarget.defeated)}

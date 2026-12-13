@@ -1,3 +1,4 @@
+import {footprintsOverlap} from '../combat/gridGeometry';
 import {CONSTRUCT_INNOVATION,isOwnedConstructInnovation,ADVANCED_CONSTRUCT_COMPANION,ownsAdvancedConstruct} from './constructCompanion';
 export {CONSTRUCT_INNOVATION,isOwnedConstructInnovation,ownsConstructInnovation} from './constructCompanion';
 import type {Combatant} from '../../../types/pf2e';
@@ -7,9 +8,80 @@ import {cannotAct,hasCondition} from '../combat/conditionState';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {equalJson,isJson} from '../core/predicates';
 
+export const MEDIC='familiar-abilities:ReIgBsaM95BTvHpN';
+export const RESTORATIVE_FAMILIAR='familiar-abilities:Q42nrq9LwDdbeZM5';
+export const restorativeDefinition:ActionDefinition={
+ id:RESTORATIVE_FAMILIAR,source:{id:RESTORATIVE_FAMILIAR,kind:'creature',name:'Restorative Familiar'},
+ automation:'automated',traits:{action:[{id:'concentrate'}]},
+ costs:[{id:RESTORATIVE_FAMILIAR+':cost',resource:'actions',amount:2}],
+ target:{min:1,max:1,kind:'creature'},
+ effects:[{id:RESTORATIVE_FAMILIAR+':heal',type:'primitive.native-healing',scope:'target',data:{recipient:'recipient',formula:'1d8',magical:false}}]
+};
+export function restorativeRequest(id:string,actorId:string,masterId:string):ActionRequest{
+ return {id,actorId,actionId:RESTORATIVE_FAMILIAR,targetIds:[masterId]};
+}
+function familiarSupportPair(state:readonly Combatant[],actorId:string,masterId:string,actionId:string){
+ const fam=state.find(c=>c.id===actorId),owner=state.find(c=>c.id===masterId);
+ if(fam?.side!=='pc'||owner?.side!=='pc'||fam.companionKind!=='familiar'||fam.masterCombatantId!==owner.id||
+   !fam.commandedThisTurn||fam.defeated||fam.currentHp<=0||cannotAct(fam)||owner.defeated||
+   combatActionRestrictions(fam,{id:actionId,traits:['concentrate']}).length)return;
+ return {fam,owner};
+}
+export function restorativeEligible(state:readonly Combatant[],actorId:string,masterId:string){
+ const pair=familiarSupportPair(state,actorId,masterId,RESTORATIVE_FAMILIAR);
+ if(!pair)return false;
+ const {fam,owner}=pair;
+ return !!fam.restorativeFamiliarDice&&!owner.daily?.restorativeFamiliarUsed&&owner.currentHp<owner.maxHp&&
+   fam.zFt===owner.zFt&&(!!fam.mergedFamiliar||footprintsOverlap(fam,owner));
+}
+
+export const FAMILIAR_FOCUS='familiar-abilities:jdlefpPcSCIe27vO';
+export const FOCUS_GRANT='resource.restore-focus';
+export const focusDefinition:ActionDefinition={
+ id:FAMILIAR_FOCUS,source:{id:FAMILIAR_FOCUS,kind:'creature',name:'Familiar Focus'},
+ automation:'automated',traits:{action:[{id:'concentrate'}]},
+ costs:[{id:FAMILIAR_FOCUS+':cost',resource:'actions',amount:2}],
+ target:{min:1,max:1,kind:'creature'},
+ effects:[{id:FAMILIAR_FOCUS+':focus',type:FOCUS_GRANT,data:{amount:1}}]
+};
+export function familiarFocusRequest(id:string,actorId:string,masterId:string):ActionRequest{
+ return {id,actorId,actionId:FAMILIAR_FOCUS,targetIds:[masterId]};
+}
+function focusRecipient(state:readonly Combatant[],actorId:string,masterId:string,turn?:string){
+ const pair=familiarSupportPair(state,actorId,masterId,FAMILIAR_FOCUS);
+ if(!pair||!pair.fam.familiarFocus||masterId!==turn)return;
+ const {owner}=pair;
+ if(owner.daily?.familiarFocusSpent||owner.daily?.familiarFocusDay!==undefined||
+   !(typeof owner.focusPointsCurrent==='number'&&owner.focusPointsCurrent>=0&&owner.focusPointsCurrent<(owner.focusPointsMax??0)))return;
+ return owner;
+}
+export function createFocusGrantHandler(turn?:string):EffectHandler<Combatant[]>{
+ const valid=(state:readonly Combatant[],i:EffectInvocation)=>{
+  const {definition,context}=i.action;
+  return same(definition,focusDefinition)&&same(i.effect,focusDefinition.effects[0])&&context.instance?.mode==='ordinary'&&
+    context.targetIds.length===1&&!!focusRecipient(state,context.actorId,context.targetIds[0],turn);
+ };
+ return {type:FOCUS_GRANT,validate(state,i){return valid(state,i)?[]:[{code:'focus-unavailable',ruleId:FAMILIAR_FOCUS,message:'Requires a commanded familiar and an unfilled focus pool'}];},
+ begin(state,i){
+  if(!valid(state,i))throw Error('Focus restoration unavailable');
+  const {context}=i.action;
+  return {status:'continue',changes:[{type:FOCUS_GRANT,id:i.occurrenceId,entityId:context.targetIds[0],source:focusDefinition.source,
+   data:{origin:context.actorId,instance:context.instance!.id}}],events:[],trace:[]};
+ }};
+}
+export function applyFocusGrant(state:readonly Combatant[],change:StateChange,turn?:string){
+ const {origin,instance}=change.data;
+ const effect=focusDefinition.effects[0];
+ if(typeof origin!=='string'||typeof instance!=='string'||change.id!==JSON.stringify([instance,effect.id])||
+    !same(change.source,focusDefinition.source)||!focusRecipient(state,origin,change.entityId,turn))throw Error('Invalid Focus grant');
+ return state.map(c=>c.id===change.entityId?{...c,focusPointsCurrent:c.focusPointsCurrent!+Number(effect.data.amount),
+   daily:{...c.daily,familiarFocusSpent:true}}:c);
+}
+
 export const COMMAND_MINION='basic:command-minion';
 export const COMMAND_CONSTRUCT_EXTENDED='class:command-construct-extended';
 export const AUTONOMOUS_CONSTRUCT='class:autonomous-construct';
+export const INDEPENDENT_FAMILIAR='familiar:independent';
 export const MINION_ACTION_GRANT='minion.grant-actions';
 const definition=(id:string,cost:1|2,granted:2|3):ActionDefinition=>({
  id,source:{id:id===COMMAND_MINION?id:CONSTRUCT_INNOVATION,kind:id===COMMAND_MINION?'basic':'class',name:cost===1?'Command a Minion':'Extended Construct Command'},
@@ -17,11 +89,27 @@ const definition=(id:string,cost:1|2,granted:2|3):ActionDefinition=>({
  target:{min:1,max:1,kind:'creature'},effects:[{id:id+':grant',type:MINION_ACTION_GRANT,data:{granted}}]
 });
 const autonomousDefinition:ActionDefinition={id:AUTONOMOUS_CONSTRUCT,source:{id:ADVANCED_CONSTRUCT_COMPANION,kind:'feat',name:'Advanced Construct Companion'},automation:'automated',traits:{},costs:[],target:{min:1,max:1,kind:'creature'},effects:[{id:AUTONOMOUS_CONSTRUCT+':grant',type:MINION_ACTION_GRANT,data:{granted:1}}]};
-export const minionCommandDefinitions=[definition(COMMAND_MINION,1,2),definition(COMMAND_CONSTRUCT_EXTENDED,2,3),autonomousDefinition];
+const independentDefinition:ActionDefinition={
+ ...autonomousDefinition,id:INDEPENDENT_FAMILIAR,
+ source:{id:'familiar-abilities:2fiQzoEKu6YUnrU9',kind:'creature',name:'Independent'},
+ effects:[{id:INDEPENDENT_FAMILIAR+':grant',type:MINION_ACTION_GRANT,data:{granted:1}}]
+};
+export function independentFamiliarRequest(id:string,actorId:string,targetId:string):ActionRequest{
+ return {id,actorId,actionId:INDEPENDENT_FAMILIAR,targetIds:[targetId]};
+}
+export function independentActionActive(actor:Combatant){
+ return actor.companionKind==='familiar'&&actor.independentFamiliar===true&&actor.matureFreeActionUsed===true&&!actor.commandedThisTurn;
+}
+export const minionCommandDefinitions=[definition(COMMAND_MINION,1,2),definition(COMMAND_CONSTRUCT_EXTENDED,2,3),autonomousDefinition,independentDefinition];
 function commandIssue(state:readonly Combatant[],actorId:string,targetId:string,actionId:string,turnOwnerId:string|undefined){
  const owner=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
  if(!owner||!target||owner.side!=='pc'||target.side!=='pc'||owner.masterCombatantId||owner.id!==turnOwnerId||owner.defeated||target.defeated||cannotAct(owner)||cannotAct(target))return 'Requires a conscious owner on their turn and an available companion';
  if(target.masterCombatantId!==owner.id||!target.companionKind||target.companionKind==='eidolon'||target.isSummoned||target.commandedThisTurn||target.matureFreeActionUsed||target.actionsRemaining!==0)return 'Requires an uncommanded owned non-summoned minion';
+ if(actionId===INDEPENDENT_FAMILIAR){
+  if(target.mergedFamiliar&&!target.medicRank&&!target.labAssistant||target.companionKind!=='familiar'||!target.independentFamiliar||target.isMount||target.mountedRiderId||
+    target.currentHp<=0||target.quickenedAction||target.tandemBonusAction)return 'Requires an available Independent familiar';
+  return;
+ }
  if(actionId===AUTONOMOUS_CONSTRUCT){
   if(!ownsAdvancedConstruct(owner)||!isOwnedConstructInnovation(state,owner,target)||target.currentHp<=0||target.quickenedAction||target.tandemBonusAction)return 'Requires an acquired advanced construct and its unused autonomous allowance';
   return;
@@ -65,4 +153,91 @@ export function applyMinionCommandChange(state:readonly Combatant[],change:State
  const granted=e.data.granted;
  if(granted!==1&&granted!==2&&granted!==3)throw Error('Invalid action grant');
  return state.map(c=>c.id===change.entityId?{...c,actionsRemaining:granted,commandedThisTurn:granted!==1,...(granted===1?{matureFreeActionUsed:true}:{})}:c);
+}
+
+import {applyNonTraversalPlacement} from '../combat/legacyBoardMovement';
+import {canPlaceFootprint,creatureDistanceFt,withinCreatureReach} from '../combat/gridGeometry';
+import {checkCreatureLine} from '../combat/visibility';
+import {availableHands} from '../../playerRules';
+import type {StrikeGeometry} from './atomicStrike';
+import {manipulateSequenceEffect} from './manipulateSequenceDefinitions';
+
+export const RECALL_FAMILIAR='familiar-abilities:REJfFezELjc5Gzsy';
+export const medicDefinition:ActionDefinition={
+ id:MEDIC,source:{id:MEDIC,kind:'creature',name:'Medic'},
+ automation:'automated',traits:{action:['manipulate','healing','vitality'].map(id=>({id}))},
+ costs:[{id:MEDIC+':cost',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
+ effects:[manipulateSequenceEffect(MEDIC+':cast',['cast-heal']),
+  {id:MEDIC+':heal',type:'primitive.native-healing',scope:'target',data:{recipient:'recipient',formula:'1d8',magical:true,healingPolarity:'vitality'}}]
+};
+export function medicRequest(id:string,actorId:string,masterId:string):ActionRequest{
+ return {id,actorId,actionId:MEDIC,targetIds:[masterId]};
+}
+export function medicEligible(state:readonly Combatant[],actorId:string,masterId:string){
+ const f=state.find(c=>c.id===actorId),owner=state.find(c=>c.id===masterId);
+ return !!(f?.medicRank&&owner&&f.side==='pc'&&owner.side==='pc'&&f.companionKind==='familiar'&&f.masterCombatantId===owner.id&&
+   !f.defeated&&f.currentHp>0&&!cannotAct(f)&&(f.commandedThisTurn||independentActionActive(f))&&
+   !combatActionRestrictions(f,{id:MEDIC,traits:['manipulate','healing','vitality']}).length&&
+   !owner.defeated&&!owner.daily?.familiarMedicUsed&&owner.currentHp<owner.maxHp&&
+   (f.mergedFamiliar||withinCreatureReach(f,owner,5)));
+}
+export const LUMINOUS='familiar-abilities:ou91pzf9TlOnIjYn';
+export const EXTRA_VIAL='familiar-abilities:ZtKb89o1PPhwJ3Lx';
+export const FAMILIAR_UTILITY='familiar.utility';
+export const utilityDefinitions:ActionDefinition[]=[LUMINOUS,EXTRA_VIAL,RECALL_FAMILIAR].map(id=>{
+ const vial=id===EXTRA_VIAL,recall=id===RECALL_FAMILIAR;
+ return {id,source:{id,kind:'creature',name:recall?'Recall Familiar':vial?'Extra Vial':'Luminous'},
+  automation:'automated',traits:{action:[{id:vial?'manipulate':'concentrate'},...(recall?[{id:'teleportation'}]:[])]},
+  costs:[{id:id+':cost',resource:'actions',amount:recall?3:1}],target:{min:1,max:1,kind:'creature'},
+  effects:[...(vial?[manipulateSequenceEffect(id+':interact',['interact'])]:[]),{id:id+':apply',type:FAMILIAR_UTILITY,data:{}}]};
+});
+export function utilityRequest(id:string,actionId:string,owner:string,fam:string):ActionRequest{
+ return {id,actionId,actorId:actionId===LUMINOUS?fam:owner,targetIds:[actionId===LUMINOUS?owner:fam]};
+}
+export function utilityEligible(state:readonly Combatant[],id:string,actorId:string,target:string,g?:StrikeGeometry){
+ const actor=state.find(c=>c.id===actorId),other=state.find(c=>c.id===target);
+ if(!g||actor?.side!=='pc'||other?.side!=='pc'||actor.defeated||other.defeated||actor.currentHp<=0||other.currentHp<=0||
+    cannotAct(actor)||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return false;
+ const [owner,fam]=id===LUMINOUS?[other,actor]:[actor,other];
+ if(owner.id!==g.turnOwnerId||fam.companionKind!=='familiar'||fam.masterCombatantId!==owner.id)return false;
+ if(id===LUMINOUS)return !fam.mergedFamiliar&&!!fam.familiarLight&&!!(fam.commandedThisTurn||independentActionActive(fam))&&
+   !combatActionRestrictions(actor,{id,traits:['concentrate']}).length;
+ if(id===RECALL_FAMILIAR)return !!fam.recallFamiliar&&!fam.mergedFamiliar&&!owner.daily?.recallFamiliarUsed&&
+   !fam.mountedOnId&&!fam.mountedRiderId&&creatureDistanceFt(owner,fam)<=5280&&
+   !combatActionRestrictions(owner,{id,traits:['concentrate','teleportation']}).length&&
+   canPlaceFootprint({...fam,x:owner.x,y:owner.y,zFt:owner.zFt},g.encounter,g.tileMap,state);
+ const pool=owner.daily?.vials;
+ return id===EXTRA_VIAL&&!!fam.extraVial&&!!pool&&pool.current<pool.max&&!owner.daily?.extraVialUsed&&
+  availableHands(owner)>0&&!combatActionRestrictions(owner,{id:'interact',traits:['manipulate']}).length&&
+  (!!fam.mergedFamiliar||withinCreatureReach(owner,fam,5)&&!checkCreatureLine(owner,fam,g.tileMap,5,true).blocked);
+}
+export function createUtilityHandler(g?:StrikeGeometry):EffectHandler<Combatant[]>{
+ function valid(state:readonly Combatant[],i:EffectInvocation){
+  const {context,definition}=i.action;
+  return utilityDefinitions.some(d=>same(d,definition)&&same(d.effects.at(-1),i.effect))&&context.instance?.mode==='ordinary'&&
+   context.targetIds.length===1&&utilityEligible(state,definition.id,context.actorId,context.targetIds[0],g);
+ }
+ return {type:FAMILIAR_UTILITY,validate(state,i){return valid(state,i)?[]:[{code:'familiar-unavailable',ruleId:i.action.definition.id,message:'Familiar ability unavailable'}];},
+ begin(state,i){
+  if(!valid(state,i))throw Error('Familiar ability unavailable');
+  const {context,definition}=i.action;
+  return {status:'continue',changes:[{type:FAMILIAR_UTILITY,id:i.occurrenceId,entityId:context.actorId,source:definition.source,
+   data:{target:context.targetIds[0],instance:context.instance!.id}}],events:[],trace:[]};
+ }};
+}
+export function applyUtility(state:readonly Combatant[],change:StateChange,g?:StrikeGeometry):Combatant[]{
+ const {instance,target}=change.data;
+ const def=utilityDefinitions.find(d=>same(d.source,change.source));
+ if(!def||typeof instance!=='string'||typeof target!=='string'||change.id!==JSON.stringify([instance,def.id+':apply'])||
+    !utilityEligible(state,def.id,change.entityId,target,g))throw Error('Invalid familiar ability');
+ if(def.id===RECALL_FAMILIAR){
+  const owner=state.find(c=>c.id===change.entityId)!;
+  return applyNonTraversalPlacement(state,target,owner).map(c=>c.id===owner.id?{...c,daily:{...c.daily,recallFamiliarUsed:true}}:c);
+ }
+ return state.map(c=>{
+  if(c.id!==change.entityId)return c;
+  if(def.id===LUMINOUS)return {...c,familiarLight:c.familiarLight==='lit'?'suppressed':'lit'};
+  const vials=c.daily!.vials!;
+  return {...c,daily:{...c.daily,extraVialUsed:true,vials:{...vials,current:vials.current+1}}};
+ });
 }

@@ -105,3 +105,6 @@ const drainHealed=applyCombatHealing(drain.snapshot.state,drainVictim.id,1).stat
 assert.equal(drainHealed.currentHp,91);
 assert.ok(!drainHealed.conditions.some(c=>c.name==='Drained'));
 console.log('Campaign Mandragora Blood Drain: held target, basic save, temporary HP and healing removal passed.');
+import './monster-rules.enemy-strike-riders.cases';
+
+import './monster-rules.mandragora-shriek.cases';
