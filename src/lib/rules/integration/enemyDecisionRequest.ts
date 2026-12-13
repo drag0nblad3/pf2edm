@@ -1,3 +1,4 @@
+import {poisonToothRequest} from './poisonTooth';
 import {monsterScamperRequest} from './ancestryActions';
 import {publishedStrikeSeriesRequest} from './publishedStrikeSeries';
 import {radialFollowupRequest} from './radialStrikeFollowup';
@@ -44,6 +45,7 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   case 'regrip':{const w=enemyRegripWeapon(actor);return w?equipmentRequest(id,actor.id,ENEMY_REGRIP,{kind:'weapon',weaponId:w.id}):undefined;}
   case 'stow':case 'draw':return d.weapon||d.shield?equipmentRequest(id,actor.id,d.type==='stow'?'basic:stow':'basic:draw',d.shield?{kind:'shield'}:{kind:'weapon',weaponId:d.weapon!.id}):undefined;
   case 'reload':return d.weapon?enemyReloadRequest(id,actor,d.weapon):undefined;
+  case 'poison-tooth':return t?poisonToothRequest(id,actor.id,t):undefined;
   case 'clockwork-defense':return clockworkDefenseRequest(id,actor.id,t);
   case 'pack-seek':return packSeekRequest(id,actor.id);
   case 'heft-crate':return d.crateThrow?heftCrateRequest(id,actor.id,d.crateThrow):undefined;
