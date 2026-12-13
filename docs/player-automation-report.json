@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "399eab39ae3a3d8557a7de66725fff9794b1d4db",
+  "sourceCommit": "930556e97ee2b40403fe301e1c4c824d795f4573",
   "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "registryReadiness": {
     "rootCount": 4651,
@@ -731,10 +731,10 @@
         "counts": {
           "engine": 3,
           "legacy": 0,
-          "partial": 225,
+          "partial": 226,
           "manual": 3,
           "unimplemented": 3,
-          "unverified": 3314
+          "unverified": 3313
         }
       },
       {
@@ -839,10 +839,10 @@
         "counts": {
           "engine": 0,
           "legacy": 0,
-          "partial": 25,
+          "partial": 26,
           "manual": 3,
           "unimplemented": 0,
-          "unverified": 264
+          "unverified": 263
         }
       },
       {
@@ -2233,7 +2233,7 @@
     "signals": {
       "import:resolved": 2432,
       "action:custom_active": 635,
-      "manual-fallback": 1356,
+      "manual-fallback": 1355,
       "structured-dedication": 75,
       "action:agile_shield_grip": 1,
       "dedication-reminder": 28,
@@ -2279,21 +2279,21 @@
       "action:vicious_swing": 1,
       "action:widen_spell": 1,
       "rank-1:resolved": 464,
-      "rank-1:manual-fallback": 354,
+      "rank-1:manual-fallback": 353,
       "rank-2:resolved": 693,
-      "rank-2:manual-fallback": 541,
+      "rank-2:manual-fallback": 540,
       "rank-3:resolved": 937,
-      "rank-3:manual-fallback": 721,
+      "rank-3:manual-fallback": 720,
       "rank-1:automated": 43,
       "rank-2:automated": 47,
       "rank-3:automated": 49,
       "rank-1:reviewed-atomic-direct-save": 4,
-      "rank-1:save-outcomes": 42,
+      "rank-1:save-outcomes": 43,
       "rank-2:reviewed-atomic-direct-save": 10,
-      "rank-2:save-outcomes": 54,
+      "rank-2:save-outcomes": 55,
       "rank-3:reviewed-atomic-direct-save": 16,
-      "rank-3:save-outcomes": 75,
-      "scoped-spell-evidence": 75
+      "rank-3:save-outcomes": 76,
+      "scoped-spell-evidence": 76
     }
   },
   "implementation": {
@@ -21179,6 +21179,61 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "spells:DeNz6eAUlE0IE9U3",
+        "route": "catalog:primitive-spell-actions:rank:1",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:DeNz6eAUlE0IE9U3",
+        "route": "catalog:primitive-spell-actions:rank:10",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:DeNz6eAUlE0IE9U3",
+        "route": "catalog:primitive-spell-actions:rank:2",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:DeNz6eAUlE0IE9U3",
+        "route": "catalog:primitive-spell-actions:rank:3",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:DeNz6eAUlE0IE9U3",
+        "route": "catalog:primitive-spell-actions:rank:4",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:DeNz6eAUlE0IE9U3",
+        "route": "catalog:primitive-spell-actions:rank:5",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:DeNz6eAUlE0IE9U3",
+        "route": "catalog:primitive-spell-actions:rank:6",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:DeNz6eAUlE0IE9U3",
+        "route": "catalog:primitive-spell-actions:rank:7",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:DeNz6eAUlE0IE9U3",
+        "route": "catalog:primitive-spell-actions:rank:8",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:DeNz6eAUlE0IE9U3",
+        "route": "catalog:primitive-spell-actions:rank:9",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:DeNz6eAUlE0IE9U3",
+        "route": "catalog:primitive-spell-actions",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "spells:dgMauNKWeRIu8pMN",
         "route": "catalog:primitive-spell-actions:rank:10",
         "stage": "catalogued"
@@ -21390,6 +21445,51 @@
       },
       {
         "sourceId": "spells:DU5daB09xwfE1y38",
+        "route": "catalog:primitive-spell-actions",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:DyiD239dNS7RIxZE",
+        "route": "catalog:primitive-spell-actions:rank:10",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:DyiD239dNS7RIxZE",
+        "route": "catalog:primitive-spell-actions:rank:3",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:DyiD239dNS7RIxZE",
+        "route": "catalog:primitive-spell-actions:rank:4",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:DyiD239dNS7RIxZE",
+        "route": "catalog:primitive-spell-actions:rank:5",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:DyiD239dNS7RIxZE",
+        "route": "catalog:primitive-spell-actions:rank:6",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:DyiD239dNS7RIxZE",
+        "route": "catalog:primitive-spell-actions:rank:7",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:DyiD239dNS7RIxZE",
+        "route": "catalog:primitive-spell-actions:rank:8",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:DyiD239dNS7RIxZE",
+        "route": "catalog:primitive-spell-actions:rank:9",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:DyiD239dNS7RIxZE",
         "route": "catalog:primitive-spell-actions",
         "stage": "catalogued"
       },
@@ -25944,6 +26044,61 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "spells:yafsV0ni7rFgqJBj",
+        "route": "catalog:primitive-spell-actions:rank:1",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:yafsV0ni7rFgqJBj",
+        "route": "catalog:primitive-spell-actions:rank:10",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:yafsV0ni7rFgqJBj",
+        "route": "catalog:primitive-spell-actions:rank:2",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:yafsV0ni7rFgqJBj",
+        "route": "catalog:primitive-spell-actions:rank:3",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:yafsV0ni7rFgqJBj",
+        "route": "catalog:primitive-spell-actions:rank:4",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:yafsV0ni7rFgqJBj",
+        "route": "catalog:primitive-spell-actions:rank:5",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:yafsV0ni7rFgqJBj",
+        "route": "catalog:primitive-spell-actions:rank:6",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:yafsV0ni7rFgqJBj",
+        "route": "catalog:primitive-spell-actions:rank:7",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:yafsV0ni7rFgqJBj",
+        "route": "catalog:primitive-spell-actions:rank:8",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:yafsV0ni7rFgqJBj",
+        "route": "catalog:primitive-spell-actions:rank:9",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:yafsV0ni7rFgqJBj",
+        "route": "catalog:primitive-spell-actions",
+        "stage": "catalogued"
+      },
+      {
         "sourceId": "spells:yAiSNmz39qXOIlco",
         "route": "catalog:primitive-spell-actions:rank:1",
         "stage": "catalogued"
@@ -25995,6 +26150,61 @@
       },
       {
         "sourceId": "spells:yAiSNmz39qXOIlco",
+        "route": "catalog:primitive-spell-actions",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:Yrek2Yd4k3DPC2zV",
+        "route": "catalog:primitive-spell-actions:rank:1",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:Yrek2Yd4k3DPC2zV",
+        "route": "catalog:primitive-spell-actions:rank:10",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:Yrek2Yd4k3DPC2zV",
+        "route": "catalog:primitive-spell-actions:rank:2",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:Yrek2Yd4k3DPC2zV",
+        "route": "catalog:primitive-spell-actions:rank:3",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:Yrek2Yd4k3DPC2zV",
+        "route": "catalog:primitive-spell-actions:rank:4",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:Yrek2Yd4k3DPC2zV",
+        "route": "catalog:primitive-spell-actions:rank:5",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:Yrek2Yd4k3DPC2zV",
+        "route": "catalog:primitive-spell-actions:rank:6",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:Yrek2Yd4k3DPC2zV",
+        "route": "catalog:primitive-spell-actions:rank:7",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:Yrek2Yd4k3DPC2zV",
+        "route": "catalog:primitive-spell-actions:rank:8",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:Yrek2Yd4k3DPC2zV",
+        "route": "catalog:primitive-spell-actions:rank:9",
+        "stage": "catalogued"
+      },
+      {
+        "sourceId": "spells:Yrek2Yd4k3DPC2zV",
         "route": "catalog:primitive-spell-actions",
         "stage": "catalogued"
       },
@@ -28743,13 +28953,13 @@
         "total": 3548,
         "integrated": 179,
         "codeLinked": 304,
-        "catalogued": 217,
-        "undiscovered": 2848,
+        "catalogued": 221,
+        "undiscovered": 2844,
         "wholeReviewed": 3,
-        "previouslyCredited": 228,
-        "anyEvidence": 730,
-        "newlyDiscovered": 502,
-        "bindings": 2178
+        "previouslyCredited": 229,
+        "anyEvidence": 734,
+        "newlyDiscovered": 505,
+        "bindings": 2220
       },
       {
         "group": "Playable / ancestry",
@@ -30329,26 +30539,26 @@
         "total": 292,
         "integrated": 0,
         "codeLinked": 5,
-        "catalogued": 34,
-        "undiscovered": 253,
+        "catalogued": 36,
+        "undiscovered": 251,
         "wholeReviewed": 0,
-        "previouslyCredited": 25,
-        "anyEvidence": 41,
-        "newlyDiscovered": 16,
-        "bindings": 376
+        "previouslyCredited": 26,
+        "anyEvidence": 43,
+        "newlyDiscovered": 17,
+        "bindings": 398
       },
       {
         "group": "Playable / focus / level 1",
         "total": 205,
         "integrated": 0,
         "codeLinked": 5,
-        "catalogued": 26,
-        "undiscovered": 174,
+        "catalogued": 28,
+        "undiscovered": 172,
         "wholeReviewed": 0,
-        "previouslyCredited": 20,
-        "anyEvidence": 33,
-        "newlyDiscovered": 13,
-        "bindings": 302
+        "previouslyCredited": 21,
+        "anyEvidence": 35,
+        "newlyDiscovered": 14,
+        "bindings": 324
       },
       {
         "group": "Playable / focus / level 2",
@@ -30446,13 +30656,13 @@
         "total": 577,
         "integrated": 0,
         "codeLinked": 0,
-        "catalogued": 64,
-        "undiscovered": 513,
+        "catalogued": 66,
+        "undiscovered": 511,
         "wholeReviewed": 0,
         "previouslyCredited": 42,
-        "anyEvidence": 67,
-        "newlyDiscovered": 25,
-        "bindings": 641
+        "anyEvidence": 69,
+        "newlyDiscovered": 27,
+        "bindings": 661
       },
       {
         "group": "Playable / ranked / group arcane",
@@ -30472,52 +30682,52 @@
         "total": 215,
         "integrated": 0,
         "codeLinked": 0,
-        "catalogued": 17,
-        "undiscovered": 198,
+        "catalogued": 18,
+        "undiscovered": 197,
         "wholeReviewed": 0,
         "previouslyCredited": 11,
-        "anyEvidence": 18,
-        "newlyDiscovered": 7,
-        "bindings": 177
+        "anyEvidence": 19,
+        "newlyDiscovered": 8,
+        "bindings": 186
       },
       {
         "group": "Playable / ranked / group occult",
         "total": 329,
         "integrated": 0,
         "codeLinked": 0,
-        "catalogued": 34,
-        "undiscovered": 295,
+        "catalogued": 35,
+        "undiscovered": 294,
         "wholeReviewed": 0,
         "previouslyCredited": 28,
-        "anyEvidence": 37,
-        "newlyDiscovered": 9,
-        "bindings": 337
+        "anyEvidence": 38,
+        "newlyDiscovered": 10,
+        "bindings": 348
       },
       {
         "group": "Playable / ranked / group primal",
         "total": 340,
         "integrated": 0,
         "codeLinked": 0,
-        "catalogued": 36,
-        "undiscovered": 304,
+        "catalogued": 37,
+        "undiscovered": 303,
         "wholeReviewed": 0,
         "previouslyCredited": 21,
-        "anyEvidence": 36,
-        "newlyDiscovered": 15,
-        "bindings": 352
+        "anyEvidence": 37,
+        "newlyDiscovered": 16,
+        "bindings": 361
       },
       {
         "group": "Playable / ranked / level 1",
         "total": 185,
         "integrated": 0,
         "codeLinked": 0,
-        "catalogued": 26,
-        "undiscovered": 159,
+        "catalogued": 27,
+        "undiscovered": 158,
         "wholeReviewed": 0,
         "previouslyCredited": 14,
-        "anyEvidence": 29,
-        "newlyDiscovered": 15,
-        "bindings": 293
+        "anyEvidence": 30,
+        "newlyDiscovered": 16,
+        "bindings": 304
       },
       {
         "group": "Playable / ranked / level 2",
@@ -30537,13 +30747,13 @@
         "total": 180,
         "integrated": 0,
         "codeLinked": 0,
-        "catalogued": 19,
-        "undiscovered": 161,
+        "catalogued": 20,
+        "undiscovered": 160,
         "wholeReviewed": 0,
         "previouslyCredited": 16,
-        "anyEvidence": 19,
-        "newlyDiscovered": 3,
-        "bindings": 172
+        "anyEvidence": 20,
+        "newlyDiscovered": 4,
+        "bindings": 181
       },
       {
         "group": "Playable / skill",
@@ -30614,10 +30824,10 @@
     "runtimeCatalogs": [
       {
         "name": "primitive-spell-actions",
-        "records": 133,
-        "sourceIds": 133,
+        "records": 137,
+        "sourceIds": 137,
         "parentSources": 0,
-        "rankProfiles": 1199
+        "rankProfiles": 1237
       },
       {
         "name": "runtime-worn-item-rules",
@@ -193334,28 +193544,40 @@
       "groups": [],
       "signals": [
         "rank-1:resolved",
-        "rank-1:manual-fallback",
+        "rank-1:save-outcomes",
         "rank-2:resolved",
-        "rank-2:manual-fallback",
+        "rank-2:save-outcomes",
         "rank-3:resolved",
-        "rank-3:manual-fallback",
-        "manual-fallback"
+        "rank-3:save-outcomes",
+        "scoped-spell-evidence"
       ],
-      "status": "unverified",
+      "status": "partial",
       "verification": "unverified",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "7625f0a6a336cf9385b8405f543332eca457e418d50869ab6d2a0cc6ea9f6b6c",
-        "direct": "859c79508f7489a92e3ff451db20d3b88ed85fc4ce992daa074d276dd2725ab6",
-        "shared": "842e3d5f1c61f5c25878dc22ffbf2eed960591aa578a95debed7420fe44cbcd1",
-        "day": "2026-12-07",
+        "direct": "ea75d4887d9e78e03e09ef6d8ae08eff6f9c89158426873b4d75709fa07fe524",
+        "shared": "212cb30005ef7b919558f9f4e5e44751dc825f2e093cfd535c8964b83b67068f",
+        "day": "2026-12-13",
         "outcome": "baseline-pass-needs-case",
         "checks": [
           "catalog-exact-archive-identity",
           "catalog-projection-fingerprint",
           "cast-materialization-rank-1",
+          "explicit-outcome-rank-1-criticalSuccess",
+          "explicit-outcome-rank-1-success",
+          "explicit-outcome-rank-1-failure",
+          "explicit-outcome-rank-1-criticalFailure",
           "cast-materialization-rank-2",
-          "cast-materialization-rank-3"
+          "explicit-outcome-rank-2-criticalSuccess",
+          "explicit-outcome-rank-2-success",
+          "explicit-outcome-rank-2-failure",
+          "explicit-outcome-rank-2-criticalFailure",
+          "cast-materialization-rank-3",
+          "explicit-outcome-rank-3-criticalSuccess",
+          "explicit-outcome-rank-3-success",
+          "explicit-outcome-rank-3-failure",
+          "explicit-outcome-rank-3-criticalFailure"
         ]
       }
     },
@@ -193396,14 +193618,16 @@
     }
   ],
   "verification": {
-    "sharedFingerprint": "bb5ccb34c5f8234601dcb863b36dc5cc6a97722073a93744aa36d655e68cd88b",
+    "sharedFingerprint": "212cb30005ef7b919558f9f4e5e44751dc825f2e093cfd535c8964b83b67068f",
     "counts": {
       "never": 808,
-      "stale": 3738
+      "stale": 3737,
+      "fresh": 1
     },
     "outcomes": {
       "never": 808,
-      "stale": 3738
+      "stale": 3737,
+      "baseline-pass-needs-case": 1
     },
     "byScope": {
       "archive": {
@@ -193412,10 +193636,11 @@
       },
       "playable": {
         "never": 84,
-        "stale": 3464
+        "stale": 3463,
+        "baseline-pass-needs-case": 1
       }
     },
-    "selected": 0,
+    "selected": 1,
     "suites": [],
     "pendingDirect": 0
   }

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "shared": "bb5ccb34c5f8234601dcb863b36dc5cc6a97722073a93744aa36d655e68cd88b",
+  "shared": "212cb30005ef7b919558f9f4e5e44751dc825f2e093cfd535c8964b83b67068f",
   "inventory": {
     "archive:ancestries:0Ifanej7hXhwNDEg": {
       "source": "8194a620e70839a3c3f9121aa33e43a6cf25d3e99ec0b10ec0e63ca8379d4dd4",
@@ -18180,7 +18180,7 @@
     },
     "spell:zenith star": {
       "source": "7625f0a6a336cf9385b8405f543332eca457e418d50869ab6d2a0cc6ea9f6b6c",
-      "direct": "859c79508f7489a92e3ff451db20d3b88ed85fc4ce992daa074d276dd2725ab6"
+      "direct": "ea75d4887d9e78e03e09ef6d8ae08eff6f9c89158426873b4d75709fa07fe524"
     },
     "spell:zombie horde": {
       "source": "044e968287a31f76a8be55c9aa8e329a7b88e0a3fa69516ab7f303fd2f7e4f30",
@@ -64423,16 +64423,28 @@
     },
     "spell:zenith star": {
       "source": "7625f0a6a336cf9385b8405f543332eca457e418d50869ab6d2a0cc6ea9f6b6c",
-      "direct": "859c79508f7489a92e3ff451db20d3b88ed85fc4ce992daa074d276dd2725ab6",
-      "shared": "842e3d5f1c61f5c25878dc22ffbf2eed960591aa578a95debed7420fe44cbcd1",
-      "day": "2026-12-07",
+      "direct": "ea75d4887d9e78e03e09ef6d8ae08eff6f9c89158426873b4d75709fa07fe524",
+      "shared": "212cb30005ef7b919558f9f4e5e44751dc825f2e093cfd535c8964b83b67068f",
+      "day": "2026-12-13",
       "outcome": "baseline-pass-needs-case",
       "checks": [
         "catalog-exact-archive-identity",
         "catalog-projection-fingerprint",
         "cast-materialization-rank-1",
+        "explicit-outcome-rank-1-criticalSuccess",
+        "explicit-outcome-rank-1-success",
+        "explicit-outcome-rank-1-failure",
+        "explicit-outcome-rank-1-criticalFailure",
         "cast-materialization-rank-2",
-        "cast-materialization-rank-3"
+        "explicit-outcome-rank-2-criticalSuccess",
+        "explicit-outcome-rank-2-success",
+        "explicit-outcome-rank-2-failure",
+        "explicit-outcome-rank-2-criticalFailure",
+        "cast-materialization-rank-3",
+        "explicit-outcome-rank-3-criticalSuccess",
+        "explicit-outcome-rank-3-success",
+        "explicit-outcome-rank-3-failure",
+        "explicit-outcome-rank-3-criticalFailure"
       ]
     },
     "spell:zombie horde": {
