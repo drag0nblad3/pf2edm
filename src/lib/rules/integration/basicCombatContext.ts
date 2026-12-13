@@ -167,7 +167,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     if(d.id===LONG_JUMP){for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['jump.'+key]=v;}}
     if(d.id===FAN_FEINT){
       for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
-      if(r.choices?.order==='before'||r.choices?.order==='after')facts['activity.order']=r.choices.order;
+      if(r.choices?.order==='before'||r.choices?.order==='after'||r.choices?.order==='none')facts['activity.order']=r.choices.order;
     }
     if(d.id===SCOUTS_CHARGE){
       for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
