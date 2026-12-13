@@ -1,3 +1,4 @@
+import {everflowingRevelry} from '../../ancestrySaveRules';
 import {storedEnergyChoice} from './energyMutagenRules';
 import {actorVerifiedArmorClassBasis} from './stagedEquipmentModifiers';
 import {strongestPersistentConditions,persistentDamageType,removePersistentDamageType} from './persistentDamage';
@@ -63,7 +64,8 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   if(!item)return 'Drink consumable unavailable or unsupported';
   if(preventiveDoseEffect(item)?.retaliation&&!timedConsumableGrant(item,g.nowSeconds,recipientId))return 'Retaliation potion requires a trusted elapsed clock';
   const oil=isVoidHealingOilSource(item);
-  if(!oil&&hasCondition(recipient,'Sickened'))return 'Recipient cannot willingly ingest a consumable';
+  const permittedDrink=(item.category==='potion'||item.category==='elixir')&&everflowingRevelry(recipient);
+  if(!oil&&!permittedDrink&&hasCondition(recipient,'Sickened'))return 'Recipient cannot willingly ingest a consumable';
   const choiceRule=item.equipmentSourceId&&Object.hasOwn(temporaryMutagenSkillRules,item.equipmentSourceId)?temporaryMutagenSkillRules[item.equipmentSourceId]:undefined;
   if(choiceRule){
    const choice=prepareTemporaryMutagenGrant(item,recipient,mutagenSkill);
@@ -85,7 +87,7 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   if(item.healFormula&&(oil?recipient.voidHealing!==true:recipient.voidHealing===true))return 'Invalid healing recipient for this dose';
   if(!healingDoseReadiness(a,item).held)return 'Draw the owned healing consumable before drinking it';
   if(cannotAct(a)||['Restrained','Confused','Fleeing','Controlled'].some(n=>hasCondition(a,n as Parameters<typeof hasCondition>[1]))||
-   combatActionRestrictions(a,{id:source.id,traits:['manipulate'],willinglyIngests:!oil&&recipientId===actorId}).length||!paid&&!planCombatActionDebit(state,a.id,1))return 'Cannot drink healing consumable';
+   combatActionRestrictions(a,{id:source.id,traits:['manipulate'],willinglyIngests:!oil&&!permittedDrink&&recipientId===actorId}).length||!paid&&!planCombatActionDebit(state,a.id,1))return 'Cannot drink healing consumable';
   if(g.regeneration?.grants.some(grant=>grant.recipientId===recipientId||grant.recipientId===sharedHpPartner(state,recipient)?.id))return 'Healing consumable regeneration scope not migrated';
   if(!paid&&manipulateThreats(state,a,geometry).some(({reactor,weapon})=>strikePilotIssues(state,reactor.id,a.id,weapon.id,g,'reaction',0).length))return 'Unsupported Manipulate reaction';
  };

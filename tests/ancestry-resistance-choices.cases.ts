@@ -1,3 +1,4 @@
+import {handyPawsRepairModifiers} from '../src/lib/rules/exploration/repairFeats';
 import {ancestryScentRange,ancestryFrightenedGrantReduction,ancestryObjectHardnessReduction} from '../src/lib/ancestryCombatPassives';
 import {impreciseArchetypeSense} from '../src/lib/rules/combat/visibility';
 import {applyCombatConditionGrants} from '../src/lib/rules/integration/combatConditionGrants';
@@ -64,6 +65,13 @@ for(const [roll,type] of [[0,'acid'],[0.5,'electricity'],[0.999,'sonic']] as con
 assert.deepEqual(refreshAncestryPreparationChoices({...chaos,feats:[]},{[chaosKey]:'acid'},()=>{throw Error('Unowned random draw')}),{});
 assert.deepEqual(refreshAncestryPreparationChoices(prepared,{[key]:'cold'},()=>{throw Error('Manual resistance must not roll')}),{[key]:'cold'});
 const owner=(ancestry:string,heritage:string,name:string,level=1):Combatant=>({...earth,side:'pc',playerAncestry:ancestry,playerHeritage:heritage,level,feats:[acquired(name,level)],perception:5});
+const paws=owner('Shoony','Other','Handy with your Paws');
+const mundane={id:'equipment:test-mundane',t:[]};
+assert.equal(handyPawsRepairModifiers(paws,mundane,mundane.id)[0]?.value,1);
+assert.deepEqual(handyPawsRepairModifiers(paws,{...mundane,t:['magical']},mundane.id),[]);
+assert.deepEqual(handyPawsRepairModifiers(paws,mundane,undefined),[]);
+assert.deepEqual(handyPawsRepairModifiers({...paws,feats:[]},mundane,mundane.id),[]);
+assert.deepEqual(handyPawsRepairModifiers({...paws,playerAncestry:'Human'},mundane,mundane.id),[]);
 const slayer=owner('Human','Dhampir','Undead Slayer',5);
 assert.equal(ancestryTargetDamage(slayer,{traits:['undead']},2)[0]?.value,2);
 assert.equal(ancestryTargetDamage(slayer,{traits:['undead','vampire']},2)[0]?.value,4);

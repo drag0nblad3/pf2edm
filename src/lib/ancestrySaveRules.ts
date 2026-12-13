@@ -106,3 +106,12 @@ export function ancestryWillDefenseModifiers(actor:Combatant,action:string):Nume
   return value?[{source:row.sourceId,type:'circumstance' as const,value}]:[];
  })];
 }
+
+/** Everflowing Revelry: a recipient-specific exception for potions and elixirs,
+ * not a general waiver of Sickened or an immunity to its check penalty. */
+export function everflowingRevelry(actor:Combatant):boolean{
+ return owned(actor).some(({row})=>row.sourceId==='feats:GfxeOGzljLUZWOZh');
+}
+export function ancestrySickenedRecoveryModifiers(actor:Combatant):NumericModifier[]{
+ return everflowingRevelry(actor)?[{source:'feats:GfxeOGzljLUZWOZh',type:'circumstance',value:2}]:[];
+}

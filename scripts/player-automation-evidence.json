@@ -1544,5 +1544,49 @@
     "note": "Ignore first five Hardness for existing published restraint trap melee strike adapter; training and other unattended-object/Strike routes not yet wired.",
     "test": "tests/ancestry-resistance-choices.cases.ts",
     "testMarker": "Vandal"
+  },
+  {
+    "kind": "feat",
+    "name": "Scamper Underfoot",
+    "source": "Pathfinder #153: Life's Long Shadows",
+    "status": "partial",
+    "path": "src/lib/ancestryMovement.ts",
+    "marker": "feats:viFTJfZusRPx0G2q",
+    "note": "Scoped Acrobatics bonus and enemy-space surcharge relief in native Tumble Through; exact-head CI pending.",
+    "test": "tests/rules-ground-movement-consequences.cases.ts",
+    "testMarker": "Scamper Underfoot"
+  },
+  {
+    "kind": "feat",
+    "name": "Smoke Through Bamboo",
+    "source": "Pathfinder Lost Omens Tian Xia Character Guide",
+    "status": "partial",
+    "path": "src/lib/ancestryMovement.ts",
+    "marker": "feats:tBfrd9zThNw9lkTI",
+    "note": "Native Step allowance and difficult-ground cost. Exact-head CI pending.",
+    "test": "tests/rules-ground-movement-consequences.cases.ts",
+    "testMarker": "Smoke Through Bamboo"
+  },
+  {
+    "kind": "feat",
+    "name": "Everflowing Revelry",
+    "source": "Pathfinder Feybound",
+    "status": "partial",
+    "path": "src/lib/ancestrySaveRules.ts",
+    "marker": "feats:GfxeOGzljLUZWOZh",
+    "note": "Existing inflicted-Sickened save modifier plus native potion/elixir exception and Retch recovery modifier. Other consumption routes and exact-head CI unverified.",
+    "test": "tests/ancestry-faun-drink.cases.ts",
+    "testMarker": "Everflowing Revelry"
+  },
+  {
+    "kind": "feat",
+    "name": "Handy with your Paws",
+    "source": "Pathfinder #153: Life's Long Shadows",
+    "status": "partial",
+    "path": "src/lib/rules/exploration/repairFeats.ts",
+    "marker": "feats:1newzNV5nkLvZ9KE",
+    "note": "Typed +1 Crafting for exact source-owned nonmagical shield on native Quick Repair path. Junk-backed kit exemption and ordinary recovery repair pending.",
+    "test": "tests/ancestry-resistance-choices.cases.ts",
+    "testMarker": "Handy with your Paws"
   }
 ]
