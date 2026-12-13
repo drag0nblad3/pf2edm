@@ -1,3 +1,4 @@
+import {spendGrindylowExtraReaction} from './grindylowReaction';
 import {payLifelink} from './damageReactionEligibility';
 import {ELBOW_BREAKER_SETTLE,applyElbowBreakerSettlement} from './wrestlerElbowBreaker';
 import {SUPLEX_SETTLE,applySuplexSettlement} from './wrestlerSuplex';
@@ -105,6 +106,10 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type==='strike.reaction'){
    const a=state.find(c=>c.id===change.entityId);
    if(!a)throw Error('Reaction unavailable');
+   if(d.weaponId!==undefined||d.encounterId!==undefined){
+    if(change.source.id!=='basic:strike'||typeof d.weaponId!=='string'||typeof d.encounterId!=='string'||encounterId!==undefined&&d.encounterId!==encounterId||Object.keys(d).length!==2)throw Error('Invalid restricted Strike debit');
+    return state.map(c=>c.id===a.id?spendGrindylowExtraReaction(c,d.weaponId as string,d.encounterId as string):c);
+   }
    return state.map(c=>c.id===a.id?spendCombatReaction(c,{id:'strike',traits:['attack']}):c);
  }
  if(change.type==='strike.flourish'){
