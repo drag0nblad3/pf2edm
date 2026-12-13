@@ -307,3 +307,26 @@ const tailSlot=advancementFeatSlots(merfolk.className,5)!.findIndex(s=>s.kind===
 const tail=acquireAdvancementFeat(merfolk,{slotIndex:tailSlot,sourceId:'feats:aSS0d0elPm9hDP7d'});
 assert.ok(tail.ok,tail.ok?'':tail.reason);
 if(tail.ok)assert.equal(tail.character.speedFt,merfolk.speedFt+10);
+
+import {advanceAdditionalLores} from '../src/lib/rules/exploration/skillTrainingFeats';
+const skeletonPast={...buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Skeleton',heritageName:'Sturdy Skeleton',attachCompanion:false}),level:5};
+const pastSlot=advancementFeatSlots(skeletonPast.className,5)!.findIndex(s=>s.kind==='ancestry');
+const pastSource='feats:Z30nSkai5UmZCyKu';
+const untrainedSkill=(Object.keys(skeletonPast.skills) as (keyof typeof skeletonPast.skills)[]).find(s=>skeletonPast.skills[s].profRank===0)!;
+assert.ok(untrainedSkill);
+const pastCandidate=advancementFeatCandidates(skeletonPast,pastSlot).find(c=>c.feat.sourceId===pastSource);
+assert.equal(pastCandidate?.status,'choice-required');
+assert.equal(pastCandidate?.parameterChoices?.allowNewLore,true);
+for(const extra of [undefined,'sailing',untrainedSkill+' | lore',untrainedSkill+' | acrobatics']){
+ assert.equal(acquireAdvancementFeat(skeletonPast,{slotIndex:pastSlot,sourceId:pastSource,extra}).ok,false);
+}
+const past=acquireAdvancementFeat(skeletonPast,{slotIndex:pastSlot,sourceId:pastSource,extra:untrainedSkill+' | Sailing Lore'});
+assert.ok(past.ok,past.ok?'':past.reason);
+if(past.ok){
+ assert.equal(past.character.skills[untrainedSkill].profRank,2);
+ assert.equal(past.character.skills[untrainedSkill].modifier,skeletonPast.skills[untrainedSkill].modifier+7);
+ assert.equal(past.character.feats.filter(f=>f.slot==='Past Life grant'&&f.publishedFeatSourceId==='feats:BocFD2KV0qgUC76x').length,1);
+ assert.equal(past.character.lores.find(l=>l.name==='Sailing Lore')?.profRank,4);
+ assert.equal(advanceAdditionalLores(past.character,7,0).find(l=>l.name==='Sailing Lore')?.profRank,6);
+ assert.equal(acquireAdvancementFeat(past.character,{slotIndex:pastSlot,sourceId:pastSource,extra:untrainedSkill+' | Warfare Lore'}).ok,false);
+}
