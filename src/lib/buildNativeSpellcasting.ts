@@ -49,10 +49,10 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
   const spellMod = mods[spellAbility];
 
   if(cls.name==='Necromancer'){
-    spellcasters.push(buildNecromancerDirge(draft,lvl,spellMod,spellProf,5+cantripExpansionBonus({className:cls.name,level:lvl,feats:feats.filter(f=>f.slot!==undefined)})));
+    spellcasters.push(buildNecromancerDirge(draft,lvl,spellMod,spellProf,5+cantripExpansionBonus({className:cls.name,level:lvl,feats:feats.filter(f=>f.slot!==undefined)}),feats));
     focusSpells.push(...necromancerGraveSpells(lvl,feats));
   }else if(cls.name==='Animist'){
-    spellcasters.push(buildAnimistPrepared(draft,lvl,spellMod,spellProf));
+    spellcasters.push(buildAnimistPrepared(draft,lvl,spellMod,spellProf,feats));
     const ids=draft.animistApparitions??[];
     const pool=apparitionSpellPool(ids,lvl,spellMod,spellProf),vessel=primaryVessel(ids,lvl);
     if(pool&&vessel){spellcasters.push(pool);focusSpells.push(vessel);}
