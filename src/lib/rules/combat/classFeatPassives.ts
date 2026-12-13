@@ -248,6 +248,7 @@ export function certainStratagemDice(actor:Combatant,useInt:boolean,degree:Degre
 }
 
 const courage={source:'feats:TIwk07T0OxSbcOpJ',name:'Aura of Courage',className:'champion',level:4};
+const despair={source:'feats:wjnfdh6WzN7HbmeE',name:'Aura of Despair',className:'champion',level:4};
 const areaArmor={source:'feats:hzJl9iJzKvPcvZcI',name:'Area Armor',className:'guardian',level:4};
 /** Own frightened reduction is independent of suppression of the aura.
  * Feat acquisition is the authority for the holy prerequisite. */
@@ -260,11 +261,18 @@ function liveChampionAura(actor:Combatant):boolean{
 export function courageAuraReaches(owner:Combatant,ally:Combatant,unblocked:(a:Combatant,b:Combatant)=>boolean):boolean{
  return owner.id!==ally.id&&owner.side===ally.side&&!ally.defeated&&liveChampionAura(owner)&&ownsAuraOfCourage(owner)&&creatureDistanceFt(owner,ally)<=15&&unblocked(owner,ally);
 }
+/** Aura of Despair uses the same live champion aura and line-of-effect as
+ * the beneficial aura contributions. Never create Frightened on an unaffected enemy. */
+export function despairAuraReaches(owner:Combatant,enemy:Combatant,unblocked:(a:Combatant,b:Combatant)=>boolean):boolean{
+ return owner.id!==enemy.id&&owner.side!==enemy.side&&!enemy.defeated&&liveChampionAura(owner)&&ownsReviewedClassFeat(owner,despair,true)&&creatureDistanceFt(owner,enemy)<=15&&unblocked(owner,enemy);
+}
 /** The save caller must establish actual area targeting. Spatial bonuses
  * enter the ordinary typed stack, so overlapping guardians do not stack. */
 export function classFeatSpatialSaveModifiers(state:readonly Combatant[],recipient:Combatant,save:string,traits:readonly string[]|undefined,area:boolean,unblocked:(a:Combatant,b:Combatant)=>boolean):NumericModifier[]{
  const tags=new Set(traits?.map(norm)??[]),out:NumericModifier[]=[];
  for(const owner of state){
+  if(tags.has('fear')&&despairAuraReaches(owner,recipient,unblocked))
+   out.push({source:despair.source+':'+owner.id,type:'circumstance',value:-1});
   if(owner.id===recipient.id||owner.side!==recipient.side||owner.defeated||recipient.defeated||!unblocked(owner,recipient))continue;
   const distance=creatureDistanceFt(owner,recipient);
   if(area&&save==='reflex'&&distance<=5&&['medium','heavy'].includes(owner.wornArmorCategory??'')&&ownsReviewedClassFeat(owner,areaArmor,true)){
