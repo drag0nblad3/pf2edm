@@ -1456,5 +1456,60 @@
     "note": "Exact level-one Tripkee acquisition supplies darkvision to the live vision resolver. First-level-only acquisition and retraining prohibition not newly verified.",
     "test": "tests/ancestry-resistance-choices.cases.ts",
     "testMarker": "Nocturnal Tripkee"
+  },
+  {
+    "kind": "feat",
+    "name": "Jotun's Eyes",
+    "source": "Pathfinder Battlecry!",
+    "status": "partial",
+    "path": "src/lib/playerBarbarianRules.ts",
+    "marker": "feats:RDRNtaFEq9p6KzEO",
+    "note": "Source-owned Jotunborn feat projects darkvision in existing visibility resolver; sheet display and other sight routes not newly verified.",
+    "test": "tests/ancestry-resistance-choices.cases.ts",
+    "testMarker": "Jotun's Eyes"
+  },
+  {
+    "kind": "feat",
+    "name": "Fearsense",
+    "source": "Pathfinder Lost Omens Cheliax, Infernal Inheritance",
+    "status": "partial",
+    "path": "src/lib/ancestryCombatPassives.ts",
+    "marker": "feats:m4m5udXiXFS2pCPG",
+    "note": "Live imprecise scent route supports 30 feet normally and 60 against Frightened targets; uses existing scent geometry, no automatic observed state.",
+    "test": "tests/ancestry-resistance-choices.cases.ts",
+    "testMarker": "Fearsense"
+  },
+  {
+    "kind": "feat",
+    "name": "Friend of Fear",
+    "source": "Pathfinder Lost Omens Cheliax, Infernal Inheritance",
+    "status": "partial",
+    "path": "src/lib/ancestryCombatPassives.ts",
+    "marker": "feats:FK9BiN067ornWyLR",
+    "note": "New Frightened applications through shared recipient condition grants reduce value by one, independent of turn-end reduction; bypassing legacy grant paths not newly verified.",
+    "test": "tests/ancestry-resistance-choices.cases.ts",
+    "testMarker": "Friend of Fear"
+  },
+  {
+    "kind": "feat",
+    "name": "Friend to All",
+    "source": "Pathfinder Feybound",
+    "status": "partial",
+    "path": "src/lib/ancestrySocialPassives.ts",
+    "marker": "feats:J3e8PbJOzb3K9Enj",
+    "note": "Typed +2 circumstance modifier to modeled target-scoped Diplomacy activities with explicit non-fey/non-humanoid creature type. Unknown type and contradictory excluded traits receive no bonus.",
+    "test": "tests/campaign-ancestry-skill-access.cases.ts",
+    "testMarker": "Friend to All"
+  },
+  {
+    "kind": "feat",
+    "name": "Break Things!",
+    "source": "Pathfinder Feybound",
+    "status": "partial",
+    "path": "src/lib/ancestryCombatPassives.ts",
+    "marker": "feats:XB15h2pxopjfjkmq",
+    "note": "Level-scaled hardness bypass for admitted melee Strikes against published restraint objects, through shared object durability arithmetic. Other object strike routes not newly verified.",
+    "test": "tests/ancestry-resistance-choices.cases.ts",
+    "testMarker": "Break Things!"
   }
 ]

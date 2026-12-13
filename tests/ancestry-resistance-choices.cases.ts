@@ -1,3 +1,7 @@
+import {ancestryScentRange,ancestryFrightenedGrantReduction,ancestryObjectHardnessReduction} from '../src/lib/ancestryCombatPassives';
+import {impreciseArchetypeSense} from '../src/lib/rules/combat/visibility';
+import {applyCombatConditionGrants} from '../src/lib/rules/integration/combatConditionGrants';
+import {resolveObjectDamage} from '../src/lib/rules/resolution/objectDurability';
 import {effectiveRageVision} from '../src/lib/playerBarbarianRules';
 import {heritagePersistentRecoveryDC,heritageAssistedPersistentRecoveryDC} from '../src/lib/ancestryHeritageRules';
 import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
@@ -177,13 +181,39 @@ assert.equal(heritageAssistedPersistentRecoveryDC(watery,'fire'),10);
 assert.equal(heritageAssistedPersistentRecoveryDC({...watery,level:4},'bleed'),10);
 assert.equal(heritageAssistedPersistentRecoveryDC({...watery,feats:[]},'bleed'),10);
 assert.equal(heritageAssistedPersistentRecoveryDC({...watery,playerAncestry:'Human'},'bleed'),10);
-for(const [ancestry,name] of [['Samsaran','Elucidating Vision'],['Tripkee','Nocturnal Tripkee']] as const){
+for(const [ancestry,name] of [['Samsaran','Elucidating Vision'],['Tripkee','Nocturnal Tripkee'],['Jotunborn',"Jotun's Eyes"]] as const){
  const dark={...owner(ancestry,'Other',name),vision:'normal' as const,conditions:[]};
  assert.equal(effectiveRageVision(dark),'darkvision');
  assert.equal(effectiveRageVision({...dark,level:5}),'darkvision');
- assert.equal(effectiveRageVision({...dark,level:5,feats:[{...dark.feats![0],level:5,slot:'Ancestry Feat 5'}]}),ancestry==='Samsaran'?'darkvision':'normal');
+ assert.equal(effectiveRageVision({...dark,level:5,feats:[{...dark.feats![0],level:5,slot:'Ancestry Feat 5'}]}),ancestry==='Tripkee'?'normal':'darkvision');
  assert.equal(effectiveRageVision({...dark,feats:[]}), 'normal');
  assert.equal(effectiveRageVision({...dark,playerAncestry:'Human'}),'normal');
  assert.equal(effectiveRageVision({...dark,feats:[{...dark.feats![0],publishedFeatSourceId:undefined,sourceLink:undefined}]}),'normal');
 }
+
+const fear={...owner('Bugbear','Other','Friend of Fear',5),conditions:[],defeated:false};
+assert.equal(ancestryFrightenedGrantReduction(fear),1);
+assert.equal(applyCombatConditionGrants(fear,[{name:'Frightened',value:2}]).conditions.find(c=>c.name==='Frightened')?.value,1);
+assert.equal(applyCombatConditionGrants(fear,[{name:'Frightened'}]).conditions.some(c=>c.name==='Frightened'),false);
+assert.equal(applyCombatConditionGrants({...fear,feats:[]},[{name:'Frightened',value:2}]).conditions.find(c=>c.name==='Frightened')?.value,2);
+assert.equal(ancestryFrightenedGrantReduction({...fear,level:4}),0);
+assert.equal(ancestryFrightenedGrantReduction({...fear,playerAncestry:'Human'}),0);
+const sniffer={...owner('Bugbear','Other','Fearsense'),id:'sniffer',x:0,y:0,zFt:0,size:'Medium' as const,conditions:[],defeated:false};
+const prey={...sniffer,id:'prey',side:'enemy' as const,x:8,traits:['animal'],conditions:[]};
+const frightened={...prey,conditions:[{name:'Frightened' as const,value:1}]};
+assert.equal(ancestryScentRange(sniffer,prey),30);
+assert.equal(ancestryScentRange(sniffer,frightened),60);
+assert.equal(impreciseArchetypeSense(sniffer,prey,new Map()),undefined);
+assert.equal(impreciseArchetypeSense(sniffer,frightened,new Map()),'scent');
+assert.equal(impreciseArchetypeSense({...sniffer,feats:[]},frightened,new Map()),undefined);
+assert.equal(impreciseArchetypeSense(sniffer,{...frightened,traits:['construct']},new Map()),undefined);
+const breaker=owner('Gremlin','Other','Break Things!',5);
+for(const [level,value] of [[5,4],[9,6],[13,8],[17,12]] as const)assert.equal(ancestryObjectHardnessReduction({...breaker,level}),value);
+assert.equal(ancestryObjectHardnessReduction({...breaker,level:4}),0);
+assert.equal(ancestryObjectHardnessReduction({...breaker,feats:[]}),0);
+const durable={hp:20,maxHp:20,hardness:6,brokenThreshold:10};
+const struck=resolveObjectDamage(durable,10,{hardnessReduction:ancestryObjectHardnessReduction(breaker)});
+assert.equal(struck.prevented,2);
+assert.equal(struck.object.hp,12);
+assert.equal(struck.object.hardness,6);
 }

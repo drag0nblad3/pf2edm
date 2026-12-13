@@ -1,3 +1,4 @@
+import {ancestryFrightenedGrantReduction} from '../../ancestryCombatPassives';
 import {reconcileTrance} from './spiritTrance';
 import type {Combatant,ConditionInstance,ConditionName} from '../../../types/pf2e';
 import {addOrUpdateCondition,removeCondition} from '../combat/conditionState';
@@ -23,7 +24,9 @@ export function applyCombatConditionGrants(actor:Combatant,grants:readonly Condi
  for(const grant of grants){
    if(explicitConditionImmunity(actor,grant))continue;
    const owned=origin?{...grant,sourceId:grant.sourceId??origin.sourceId,applicationId:grant.applicationId??origin.applicationId}:grant;
-   const treatment=applyPreparedConditionTreatment(conditions,owned);
+   const reduced=owned.name==='Frightened'?Math.max(0,(owned.value??1)-ancestryFrightenedGrantReduction(actor)):undefined;
+   if(reduced===0)continue;
+   const treatment=applyPreparedConditionTreatment(conditions,reduced===undefined?owned:{...owned,value:reduced});
    conditions=addOrUpdateCondition(treatment.conditions,treatment.incoming,actor.hasBravery);
  }
  return conditions===actor.conditions?actor:settleCombatConditionList(actor,conditions,peer,regenerating);

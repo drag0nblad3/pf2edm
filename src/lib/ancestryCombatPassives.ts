@@ -6,6 +6,9 @@ import {matchesAncestryFeat} from './ancestryFeatSlots';
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 type Root={feat:string;sourceId:string;trait:string;minimumLevel:number};
 const roots={
+ fearsense:{feat:'Fearsense',sourceId:'feats:m4m5udXiXFS2pCPG',trait:'bugbear',minimumLevel:1},
+ fearFriend:{feat:'Friend of Fear',sourceId:'feats:FK9BiN067ornWyLR',trait:'bugbear',minimumLevel:5},
+ breakThings:{feat:'Break Things!',sourceId:'feats:XB15h2pxopjfjkmq',trait:'gremlin',minimumLevel:5},
  bloodsoaked:{feat:'Bloodsoaked Dash',sourceId:'feats:EW6uZKpD0axk3VTg',trait:'hungerseed',minimumLevel:5},
  undeadSlayer:{feat:'Undead Slayer',sourceId:'feats:ZOJsLNziWQ7Ri3x9',trait:'dhampir',minimumLevel:5},
  amorphous:{feat:'Amorphous Aspect',sourceId:'feats:aZIdjtIYlLtJJP3g',trait:'nephilim',minimumLevel:5},
@@ -38,6 +41,16 @@ function owns(actor:Owner,root:Root){
  matchesAncestryFeat([root.trait],actor.playerAncestry,actor.playerHeritage)&&(ownedFixedAncestrySource(actor.feats??[],actor.level??0,root,revision)?.level??0)>=root.minimumLevel;
 }
 const modifier=(root:Root,value:number):NumericModifier=>({source:root.sourceId,type:'circumstance',value});
+/** Scent is imprecise, and the increased range depends on the live target. */
+export function ancestryScentRange(actor:Owner,target:Pick<Combatant,'conditions'>):number|undefined{
+ return owns(actor,roots.fearsense)?(target.conditions.some(c=>c.name==='Frightened'&&(c.value??1)>0)?60:30):undefined;
+}
+/** Apply only to a newly granted Frightened value, never turn-end decay. */
+export function ancestryFrightenedGrantReduction(actor:Owner):number{return owns(actor,roots.fearFriend)?1:0;}
+/** Melee-object Strike admission is established by the object resolver. */
+export function ancestryObjectHardnessReduction(actor:Owner):number{
+ return owns(actor,roots.breakThings)?actor.level!>=17?12:actor.level!>=13?8:actor.level!>=9?6:4:0;
+}
 export function earthbondSaveModifiers(actor:Owner,forcedMovement?:boolean):NumericModifier[]{
  return forcedMovement===true&&owns(actor,roots.earthbond)?[modifier(roots.earthbond,2)]:[];
 }

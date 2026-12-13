@@ -83,7 +83,7 @@ type VisionOwner=ClassFeatActor&Pick<Combatant,'conditions'|'vision'>&Partial<Pi
 /** Permanent, source-owned ancestry vision is independent of Rage and temporary effects. */
 function ownedAncestryDarkvision(actor:VisionOwner):boolean{
  if(actor.side!=='pc'||actor.masterCombatantId||!actor.sourceCharacterId||!actor.playerHeritage)return false;
- const rows=[{ancestry:'samsaran',feat:'Elucidating Vision',sourceId:'feats:mAhmb9CkYe0J2bCD'},{ancestry:'tripkee',feat:'Nocturnal Tripkee',sourceId:'feats:BNIAfaJPNCWKs3FN'}];
+ const rows=[{ancestry:'samsaran',feat:'Elucidating Vision',sourceId:'feats:mAhmb9CkYe0J2bCD'},{ancestry:'tripkee',feat:'Nocturnal Tripkee',sourceId:'feats:BNIAfaJPNCWKs3FN'},{ancestry:'jotunborn',feat:"Jotun's Eyes",sourceId:'feats:RDRNtaFEq9p6KzEO'}];
  return rows.some(row=>{
   if(actor.playerAncestry?.trim().toLowerCase()!==row.ancestry)return false;
   const root=ownedFixedAncestrySource(actor.feats??[],actor.level,row,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7');

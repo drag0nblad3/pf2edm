@@ -111,4 +111,12 @@ assert.equal(ancestrySocialModifiers(ambassador,'diplomacy','request',['animal']
 assert.deepEqual(ancestrySocialModifiers(ambassador,'diplomacy','request',['humanoid']),[]);
 assert.deepEqual(ancestrySocialModifiers({...ambassador,feats:[]},'diplomacy','request',['animal']),[]);
 
+
+const friend={...animalSpeaker,ancestry:'Faun',feats:[{...classifyImportedFeat('Friend to All','Ancestry',1),slot:'Ancestry Feat 1'}]};
+for(const traits of [['animal'],['beast'],['dragon']]){
+ assert.equal(ancestrySocialModifiers(friend,'diplomacy','request',traits)[0]?.value,2);
+}
+for(const traits of [[],['fey'],['humanoid'],['humanoid','beast'],['unknown']])assert.deepEqual(ancestrySocialModifiers(friend,'diplomacy','request',traits),[]);
+assert.equal(resolveExplorationCheck(impression,[friend],'auto')?.modifier,(resolveExplorationCheck(impression,[{...friend,feats:[]}],'auto')?.modifier??0)+2);
+assert.deepEqual(ancestrySocialModifiers({...friend,feats:[]},'diplomacy','request',['animal']),[]);
 }
