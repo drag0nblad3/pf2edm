@@ -139,13 +139,14 @@ export function alchemicalItemFromRecord(r: EquipmentRecord): AlchemicalItem | u
   if (r.t.includes('bomb') && s.damage?.damageType) {
     const dmg = s.damage;
     const formula = dmg.die ? `${dmg.dice}${dmg.die}` : String(dmg.dice ?? 0);
-    if (formula === '0') return undefined; // Glue bombs etc. have no damage to automate.
+    if (formula === '0' && !publishedBombExtraMechanics(r.id)?.persistentOnly) return undefined; // No implicit admission for zero-damage bombs.
     const persistent = dmg.persistent ? { formula: dmg.persistent.faces ? `${dmg.persistent.number}d${dmg.persistent.faces}` : String(dmg.persistent.number), type: dmg.persistent.type } : undefined;
     return {
       equipmentSourceId:r.id, name: r.n, category: 'bomb', itemLevel: r.l, damageFormula: formula, damageType: dmg.damageType,
       splashDamage: s.splashDamage?.value ?? 0, ...(persistent ? { persistentDamage: persistent } : {}),
       attackItemBonus: itemAttackBonus(r), rangeIncrementFt: equipmentWeaponRange(r)??20, traits: r.t,
       ...bombRider(family(r.n), r),
+      ...(publishedBombExtraMechanics(r.id)?.persistentOnly?{appliesConditionToTarget:{name:'Enfeebled' as const,value:r.l>=11?2:1,durationRounds:1},riderUntilThrowerTurn:true}:{}),
       effectNote: `${formula} ${dmg.damageType}${persistent ? ` + ${persistent.formula} persistent ${persistent.type}` : ''}${s.splashDamage?.value ? ` + ${s.splashDamage.value} splash` : ''} (Strike).`,
     };
   }
@@ -157,7 +158,15 @@ export function alchemicalItemFromRecord(r: EquipmentRecord): AlchemicalItem | u
 
 // The pinned archive encodes the damage dice but not the material provenance
 // of these shrapnel bombs. Exact reviewed prose supplies that missing fact.
-const reviewedBombClauses:Readonly<Record<string,'fear'|'cold-iron'|'silver'>>={
+const reviewedBombClauses:Readonly<Record<string,'fear'|'cold-iron'|'silver'|'vitality'|'void'>>={
+ 'equipment:LNd5u19GqC51ngby':'vitality',
+ 'equipment:Wf94e8YNhZdIvWc9':'vitality',
+ 'equipment:28osNZINXLWzqzUL':'vitality',
+ 'equipment:i7bJcib5TUJKOd4Z':'vitality',
+ 'equipment:Ey9g17eK5KxeuOIR':'void',
+ 'equipment:Jgi6iWyH9ihgXC7w':'void',
+ 'equipment:Nqy9whrqYrChgkHh':'void',
+ 'equipment:HuVDfEm6U7Quq9Y4':'void',
  'equipment:ds0OdA989ZZw9km1':'fear',
  'equipment:IvFEJqp2MUew65nQ':'fear',
  'equipment:kpJmjm843vaMZjIu':'fear',
@@ -170,7 +179,7 @@ const reviewedBombClauses:Readonly<Record<string,'fear'|'cold-iron'|'silver'>>={
  'equipment:WCA8vovbzZuoHzu9':'silver',
  'equipment:ECqOpC2J3dc6kNjM':'silver',
 };
-export function publishedBombExtraMechanics(sourceId:string|undefined):{material?:'cold-iron'|'silver';effectTraits?:readonly string[]}|undefined{
+export function publishedBombExtraMechanics(sourceId:string|undefined):{material?:'cold-iron'|'silver';effectTraits?:readonly string[];recipient?:'vitality'|'void';damageRider?:true;persistentOnly?:true}|undefined{
  if(!sourceId||!Object.hasOwn(reviewedBombClauses,sourceId))return;
  const source=lookupEquipment(sourceId);
  if(!source||!isPublishedBomb(source)||!['ORC','OGL'].includes(source.license))return;
@@ -179,6 +188,17 @@ export function publishedBombExtraMechanics(sourceId:string|undefined):{material
   if(!source.d.includes('On a hit, the target becomes Frightened 1, or Frightened 2 on a critical hit.')||
      !['mental','fear','emotion','poison'].every(t=>source.t.includes(t)))return;
   return {effectTraits:source.t};
+ }
+ if(clause==='vitality'){
+  if(!source.t.includes('vitality')||!source.d.includes('this damage harms only undead and creatures with void healing')||
+     !source.d.includes('A primary target that takes damage from a ghost charge becomes Enfeebled'))return;
+  return {recipient:'vitality',damageRider:true};
+ }
+ if(clause==='void'){
+  const damage=(source.stats as Stats).damage;
+  if(!source.t.includes('void')||damage?.damageType!=='void'||damage.dice!==0||damage.persistent?.type!=='void'||
+     !source.d.includes("the target is Enfeebled")||!source.d.includes("sap a living creature's strength"))return;
+  return {recipient:'void',persistentOnly:true};
  }
  const evidence=clause==='cold-iron'?'from a cold iron source':'All damage from the bomb is treated as silver';
  if(!source.d.includes(evidence)||source.stats.damage===undefined)return;
