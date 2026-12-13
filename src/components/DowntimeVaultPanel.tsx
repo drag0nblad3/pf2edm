@@ -12,6 +12,7 @@ import { ArrowUpCircle, Briefcase, Coins, Hammer, Package, ShoppingBag, Sparkles
 import { AttributeKey, CampaignState, CampaignVaultItem, CharacterSheet } from '../types/pf2e';
 import { nextMerchantSession, type MerchantOffer } from '../lib/merchantStock';
 import { MerchantShop } from './MerchantShop';
+import {FormulaBookPanel} from './FormulaBookPanel';
 import { requiresLevelBoostChoices } from '../lib/campaigns/characterAdvancement';
 import {hasSavedLevelPlan,reviewCampaignLevelUp,type CampaignLevelReview} from '../lib/campaigns/campaignLevelUp';
 import type {LevelAdvancementDraft} from '../lib/campaigns/levelAdvancementDraft';
@@ -34,6 +35,7 @@ interface DowntimeVaultPanelProps {
   onAssignVaultItem: (itemId: string, pcId: string) => void;
   onPackVaultConsumable: (itemId: string, pcId: string) => void;
   onTransferRune: (req: RuneTransferRequest) => RuneTransferResult;
+  onLearnFormula?: (pcId: string, sourceId: string, grantKey?: string) => string | undefined;
 }
 
 export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
@@ -48,6 +50,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
   onAssignVaultItem,
   onPackVaultConsumable,
   onTransferRune,
+  onLearnFormula,
 }) => {
   const { longPressProps } = useInspect();
   const [boostChoices,setBoostChoices]=useState<Record<string,AttributeKey[]>>({});
@@ -431,6 +434,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
           <MerchantShop campaignId={campaign.id} sessionNumber={nextMerchantSession(campaign)} partyLevel={highestPartyLevel}
             gold={shopGold} personal={funding==='personal'} recipient={activeParty.find(p=>p.id===shopPcId)?.id??activeParty[0]?.id??''}
             onBuy={(item)=>handleBuyClick(item)} />
+          {onLearnFormula&&<FormulaBookPanel pc={activeParty.find(p=>p.id===shopPcId)??activeParty[0]} partyLevel={highestPartyLevel} treasuryGp={treasuryGp} onLearn={onLearnFormula}/>}
         </section>
 
         {/* Right 5 Cols: Shared Party Expedition Vault */}
