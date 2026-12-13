@@ -1,0 +1,15 @@
+{
+  "_note": "Published feats that grant formulas. pools: chosen formulas (count, required traits, any-of traits, level bounds, minimum Crafting rank or character level). perEvenLevelFrom/perLevelFrom add one pool per qualifying character level, capped at that level. automatic: formulas known without a choice.",
+  "grants": [
+    {"feat": "feats:is3Oz9wt11lNq62K", "name": "Alchemical Crafting", "pools": [{"id": "base", "count": 4, "traits": ["alchemical"], "level": 1}]},
+    {"feat": "feats:DMetdzt1VJL2Y62i", "name": "Snare Crafting", "pools": [{"id": "base", "count": 4, "traits": ["snare"], "level": 1}]},
+    {"feat": "feats:eMmdBpbMrpIuGowo", "name": "Snare Setter", "grantsFeat": "feats:DMetdzt1VJL2Y62i"},
+    {"feat": "feats:xWY5omyIcILNR7y1", "name": "Magical Crafting", "pools": [{"id": "base", "count": 4, "traits": ["magical"], "maxLevel": 2}]},
+    {"feat": "feats:z0HX5L7bOOrKi0dD", "name": "Tattoo Artist", "pools": [{"id": "base", "count": 4, "traits": ["tattoo", "magical"], "maxLevel": 2}, {"id": "master", "count": 4, "traits": ["tattoo", "magical"], "maxLevel": 7, "craftingRank": 6}]},
+    {"feat": "feats:9OaF7Lkrtvusg5AA", "name": "Graft Technician", "pools": [{"id": "base", "count": 4, "traits": ["graft"], "maxLevel": 3}]},
+    {"feat": "feats:zUtdBd3IbM7UX0AD", "name": "Cauldron", "pools": [{"id": "base", "count": 4, "anyTraits": ["oil", "potion"], "level": 1}, {"id": "level", "count": 1, "anyTraits": ["oil", "potion"], "perEvenLevelFrom": 4}]},
+    {"feat": "feats:nyNsIePvpovlDAws", "name": "Alchemical Scholar", "grantsFeat": "feats:is3Oz9wt11lNq62K", "pools": [{"id": "base", "count": 1, "traits": ["alchemical"], "level": 1}, {"id": "level", "count": 1, "traits": ["alchemical"], "perLevelFrom": 2, "exactLevel": true}]},
+    {"feat": "feats:1t5479E6bdvFs4E7", "name": "Talisman Dabbler Dedication", "automatic": {"traits": ["talisman"], "maxLevelIsCharacterLevel": true}},
+    {"feat": "feats:zOK6IFSz3DIBRjEw", "name": "Craft Philosopher's Stone", "automatic": {"items": ["equipment:Fv97oB3iEIFAyzTu"]}}
+  ]
+}
