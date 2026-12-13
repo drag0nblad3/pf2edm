@@ -5903,6 +5903,257 @@
       "manualFollowups": [
         "Failure: apply the -10-foot circumstance Speed penalty for 1 round. Critical failure: apply Escape-capable immobilization against the spell DC, ending the restraint on successful Escape, and deal additional rank-scaled damage at expiry only if the target did not Escape. These linked riders are not automated."
       ]
+    },
+    {
+      "sourceId": "spells:jsWthW1Qy6tg3SwD",
+      "sourceFingerprint": "67086253a268144c59fcf3c3bdd314a2a07d2069d0ce186bcba3f48ec677d14e",
+      "target": "enemy",
+      "legacy": true,
+      "manualFollowups": [
+        "Apply the source-relative attack penalty against creatures other than the caster (-1 on success/failure, -2 on critical failure) for the published outcome duration; the current program settles only mental damage."
+      ],
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2
+        },
+        "failure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1
+        },
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 0.5
+        },
+        "criticalSuccess": null
+      }
+    },
+    {
+      "sourceId": "spells:g90j3T60ScfWQZaf",
+      "sourceFingerprint": "a1dc621a497ca5441456e60d4861db775ade276510f5dcba3ecf514faf9d31a9",
+      "target": "enemy",
+      "manualFollowups": [
+        "Manually apply the degree- and rank-dependent cold damage each time the living target uses an auditory action or Casts a Spell during the one-minute effect; early Dismiss is also not bound."
+      ],
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "dDUIlJLv7lX3DIdA"
+          ],
+          "multiplier": 2
+        },
+        "failure": {
+          "packets": [
+            "dDUIlJLv7lX3DIdA"
+          ],
+          "multiplier": 1
+        },
+        "success": {
+          "packets": [
+            "dDUIlJLv7lX3DIdA"
+          ],
+          "multiplier": 0.5
+        },
+        "criticalSuccess": null
+      }
+    },
+    {
+      "sourceId": "spells:wJi0lq4yA5Mlj0MY",
+      "sourceFingerprint": "7f4f81f059a9629579595737636c12584fc0e8e58069542230948dd37c98d397",
+      "target": "enemy",
+      "manualFollowups": [
+        "If this spell reduces its living target to 0 HP, resolve the published death effect and grant the caster one minute of temporary HP equal to damage dealt; this lethal-receipt trigger is not automated."
+      ],
+      "saveBranches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:hoR6w8BqX2F35Tdx",
+      "sourceFingerprint": "21902e1b6bb00d1d74e3f2ba2bb4d08b68e849469a81a0992615defe9773a609",
+      "target": "enemy",
+      "lastRank": 3,
+      "manualFollowups": [
+        "Apply the +4 circumstance bonus to the Will save when the target cannot understand the caster's language or the caster uses no language. Rank 4+ multi-target heightening is unbound; only ranks 2 and 3 are admitted."
+      ],
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "sourceId": "0",
+              "multiplier": 2
+            }
+          ],
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                "name": "Frightened",
+                "value": 2
+              }
+            }
+          ]
+        },
+        "failure": {
+          "packets": [],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "sourceId": "0",
+              "multiplier": 1
+            }
+          ],
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                "name": "Frightened",
+                "value": 1
+              }
+            }
+          ]
+        },
+        "success": {
+          "packets": [],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "sourceId": "0",
+              "multiplier": 0.5
+            }
+          ]
+        },
+        "criticalSuccess": null
+      }
+    },
+    {
+      "sourceId": "spells:PVXqMko4yGgw90uo",
+      "sourceFingerprint": "7567bfc77966ab0a2c7c9580f6b1d1c65986bfdd5f37f0abaa204efff453f73b",
+      "target": "enemy",
+      "legacy": true,
+      "lastRank": 4,
+      "manualFollowups": [
+        "Manually apply the reaction check penalty on success, reaction denial on failure and critical failure, and difficult terrain on critical failure. Rank 5+ additional targets are unbound."
+      ],
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+              "name": "Stupefied",
+              "value": 2,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+              "name": "Stupefied",
+              "value": 2,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+              "name": "Stupefied",
+              "value": 2,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:ZIk1EYbG6l4JuUkO",
+      "sourceFingerprint": "aaa5ddd3b55ec884eb055a7566825e2d94d5fa23e187da882e640033d011f171",
+      "target": "enemy",
+      "manualFollowups": [
+        "Initial Clumsy is bound for the one-minute cap. Manually handle Interact scraping, escalating Clumsy at turn start, Paralyzed at Clumsy 4, and early termination or recovery differences between save degrees."
+      ],
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:i3OJZU2nk64Df3xm",
+              "name": "Clumsy",
+              "value": 2,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:i3OJZU2nk64Df3xm",
+              "name": "Clumsy",
+              "value": 2,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:i3OJZU2nk64Df3xm",
+              "name": "Clumsy",
+              "value": 1,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      }
     }
   ]
 }
