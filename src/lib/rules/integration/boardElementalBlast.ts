@@ -34,7 +34,7 @@ export function createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,can
     if(damage){
       const blastCol=vfxColorForDamageType(type);
       spawnVfx({kind:'damage_icons',fromX:a.x,fromY:a.y,toX:target.x,toY:target.y,color:blastCol.primary,secondaryColor:blastCol.secondary,damageType:type,affectedCells:cellsForCombatant(target),isCrit:deg==='criticalSuccess',diceCount:effectiveVfxDiceCount(blastDice,deg==='criticalSuccess')},deg==='criticalSuccess'?860:760);
-      applyDamageToCombatant(target.id,damage,type,deg==='criticalSuccess','Elemental Blast',{magical:true,attackerId:a.id,criticalAttack:deg==='criticalSuccess',damageSource:extractedBlastDamageSource(a,target,type)});
+      applyDamageToCombatant(target.id,damage,type,deg==='criticalSuccess','Elemental Blast',{magical:true,attackerId:a.id,criticalAttack:deg==='criticalSuccess',damageSource:{...extractedBlastDamageSource(a,target,type),directEffectTraits:[element,'impulse']}});
     }
     pushLog({actorName:a.name,side:'pc',action:'Elemental Blast ('+element+', '+mode+')',detail:degreeLabel(deg)+(damage?' — '+damage+' '+type:'')+(blastChoice.channel?' · Channel Elements activated.':''),degree:deg});
   };
