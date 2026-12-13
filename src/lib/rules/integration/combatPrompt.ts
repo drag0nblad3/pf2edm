@@ -8,6 +8,7 @@ const labels:Record<string,string>={
  'reaction:nimble-dodge':'Nimble Dodge',
  'reaction:shield-block':'Shield Block',
  'reaction:magic-shield-block':'Shield spell — Block',
+ 'reaction:lifelink':'Lifelink (take all damage)',
  'reaction:phase-familiar':'Phase Familiar',
  'spells:rQYob0QMJ0I1U2sU':"Protector's Sacrifice — spend 1 Focus Point and reaction",
  'actions:vhO1f7oTD2s3Ncg9':'Intercept Attack — take physical damage instead',
