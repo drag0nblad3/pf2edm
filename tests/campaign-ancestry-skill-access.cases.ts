@@ -140,7 +140,7 @@ assert.equal(resolveExplorationCheck(request,[{...trickster,heritage:'Versatile 
 assert.equal(resolveExplorationCheck(impression,[trickster],'auto')?.actionSkill,'diplomacy');
 const tracker={...elf,ancestry:'Minotaur',heritage:'Other',level:5,feats:[{...classifyImportedFeat('Natural Orienteering','Ancestry',5),slot:'Ancestry Feat 5'}],skills:{...elf.skills,survival:{profRank:2 as const,modifier:7}}};
 const track:ExplorationHotspot={...lock,skill:'survival',checkAction:'track',dc:17};
-for(const checkAction of ['track','sense-direction'] as const){
+for(const checkAction of ['track','track-settlement','sense-direction'] as const){
  const h={...track,checkAction};
  for(const [pc,expected] of [[tracker,'criticalSuccess'],[{...tracker,feats:[]},'success'],[{...tracker,ancestry:'Human'},'success'],[{...tracker,level:4},'success']] as const){
   const check=resolveExplorationCheck(h,[pc],'auto');assert.ok(check);
