@@ -53,6 +53,7 @@ export function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<strin
       !Array.isArray(c.conditions)||!Array.isArray(c.weapons)||typeof c.reactionAvailable!=='boolean')throw Error('Malformed combatant');
    if(c.battleMedicineUntilRound!==undefined&&(!object(c.battleMedicineUntilRound)||Object.entries(c.battleMedicineUntilRound).some(([id,expiry])=>!string(id)||!integer(expiry,2))))throw Error('Malformed Battle Medicine immunity');
    if(c.conditions.some(k=>k.interactRecovery!==undefined&&!conditionInteractGrantValid(k)))throw Error('Invalid source-owned Interact condition grant');
+   if(c.conditions.some(k=>k.conditionValueMode!==undefined&&(k.conditionValueMode!=='additive'||k.name!=='Clumsy'||k.value!==1||k.interactRecovery!=='self-athletics'||!conditionInteractGrantValid(k))))throw Error('Invalid additive condition grant');
    const afflictionIssue=persistentAfflictionIssue(c.conditions,c.id);if(afflictionIssue)throw Error(afflictionIssue);
    ids.add(c.id);
  }
