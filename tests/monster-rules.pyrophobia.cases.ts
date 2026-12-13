@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import {defenseActor,defenseEncounter} from './monster-rules.traits-defenses-and-source-facts.cases';
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+import {settleTurnBoundary} from '../src/lib/rules/integration/turnBoundary';
+import {illuminationCondition,TORCH_SOURCE,LIGHT_SOURCE} from '../src/lib/rules/integration/illumination';
+import {ownedPyrophobia} from '../src/lib/rules/integration/monsterPyrophobia';
+import {getConditionValue} from '../src/lib/rules/combat/conditionState';
+import type {Combatant} from '../src/types/pf2e';
+
+const shriezyx={...defenseActor('Shriezyx'),x:1,y:1,zFt:0};
+assert.ok(ownedPyrophobia(shriezyx));
+const damage=(target:Combatant,type:string,amount=1)=>applyCombatDamage([target],{targetId:target.id,rawDamage:amount,damageType:type},undefined,()=>1).state[0];
+assert.equal(getConditionValue(damage(shriezyx,'fire'),'Frightened'),1);
+assert.equal(getConditionValue(damage(shriezyx,'cold'),'Frightened'),0);
+assert.equal(getConditionValue(damage({...shriezyx,immunities:['fire']},'fire'),'Frightened'),0);
+assert.equal(getConditionValue(damage({...shriezyx,abilities:[]},'fire'),'Frightened'),0);
+assert.equal(getConditionValue(damage({...shriezyx,conditions:[{name:'Frightened',value:2}]},'fire'),'Frightened'),2);
+const bearer={...defenseActor('Guard'),id:'torch-bearer',side:'pc' as const,x:7,y:1,zFt:0};
+const torch=illuminationCondition({sourceId:TORCH_SOURCE,ownerId:bearer.id,brightRadiusFt:20,dimRadiusFt:40,magical:false,heldHands:1},'pyrophobia-torch',3600);
+const spell=illuminationCondition({sourceId:LIGHT_SOURCE,ownerId:bearer.id,brightRadiusFt:20,dimRadiusFt:40,magical:true,untilDailyPreparations:true},'pyrophobia-light');
+const turn=(b:Combatant,seconds=0)=>settleTurnBoundary([b,shriezyx],b.id,1,new Set([b.id]),{encounterStartSeconds:seconds,auraGeometry:{encounter:defenseEncounter('Shriezyx'),lightSources:[],darknessZones:[]}}).state.find(c=>c.id===shriezyx.id)!;
+assert.equal(getConditionValue(turn({...bearer,conditions:[torch]}),'Frightened'),1);
+assert.equal(getConditionValue(turn({...bearer,x:8,conditions:[torch]}),'Frightened'),0);
+assert.equal(getConditionValue(turn({...bearer,conditions:[spell]}),'Frightened'),0);
+assert.equal(getConditionValue(turn({...bearer,conditions:[torch]},3600),'Frightened'),0);
+assert.equal(getConditionValue(turn({...bearer,conditions:[]}),'Frightened'),0);
+console.log('Shriezyx Pyrophobia: fire damage and active torch turn boundary passed.');

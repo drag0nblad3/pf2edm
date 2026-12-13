@@ -12,6 +12,8 @@ import {dieRollerFromRandom} from '../resolution/checks';
 import {mitigationEventFields} from '../combat/attackVfx';
 import {explicitConditionImmunity,explicitEffectTraitImmunities} from './creatureImmunity';
 import {applyStrikeChange} from './strikeChanges';
+import {settleStrikeContactRetaliation} from './strikeContactRetaliation';
+import type {StrikeGeometry} from './atomicStrike';
 import {strikeSource,INTIMIDATING_STRIKE,STRIKE} from './atomicStrike';
 
 const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
@@ -19,7 +21,7 @@ function event(instance:ActionInstance,phase:RuleEvent['type'],targetId:string,d
  return {id:instance.id+':'+phase,type:phase,transactionId:instance.rootId,actorId:instance.actorId,actionId:STRIKE,targetIds:[targetId],instance,data};
 }
 export interface PendingStrikeDamage { lifelinkOwnerId?:string; saveRider?:StrikeSaveRiderPlan; crashStrike?:{weaponId:string;targetId:string}; targetId:string; damageType:string; packets:DamagePacket[]; persistent:DamageComponent[]; critical:boolean; attackerId:string; turnOwnerId:string; blockHardness?:number; magicShieldHardness?:number; phaseFamiliarResistance?:number; criticalAttack?:boolean; nonlethal?:boolean; orcFerocity?:boolean; damageSource?:DamageSourceContext; boneArmor?:BoneArmorPlan; splashFollowup?:StrikeSplashFollowup; affliction?:StrikeAfflictionPlan; sacrifice?:{casterId:string;amount:number} }
-export function finishStrikeDamage(state:readonly Combatant[],instance:ActionInstance,plan:PendingStrikeDamage,random:RandomSource,regeneration?:RegenerationDamageAuthority){
+export function finishStrikeDamage(state:readonly Combatant[],instance:ActionInstance,plan:PendingStrikeDamage,random:RandomSource,regeneration?:RegenerationDamageAuthority,geometry?:StrikeGeometry){
  const amount=plan.packets.reduce((n,p)=>n+p.amount,0),recoveryDice:number[]=[];
  const roll=dieRollerFromRandom(random);
  const input={targetId:plan.targetId,rawDamage:amount,damageType:plan.damageType,isCrit:plan.critical,extra:{lifelinkOwnerId:plan.lifelinkOwnerId,packets:plan.packets,persistent:plan.persistent,attackerId:plan.attackerId,physicalAttack:true,strike:true,criticalAttack:plan.criticalAttack??plan.critical,blockHardness:plan.blockHardness,magicShieldHardness:plan.magicShieldHardness,phaseFamiliarResistance:plan.phaseFamiliarResistance,nonlethal:plan.nonlethal,orcFerocity:plan.orcFerocity,damageSource:plan.damageSource,boneArmor:plan.boneArmor,sacrifice:plan.sacrifice}};
@@ -37,6 +39,12 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
    const react=(phase:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({...event(instance,phase,h.targetId,data),id:instance.id+':bone-armor:'+phase+':'+h.targetId,actorId:plan.targetId,actionId:'creature:bone-armor'});
    events.push(react('check.degree',{degree:h.degree,saveType:'reflex'}),react('damage.after',{amount:h.amount,hpLost:h.hpLost}));
  }
+ // Only a direct, ordinary Strike carries the hit-history authority used by this port.
+ const complete=(changes:StateChange[],events:RuleEvent[],settled:Combatant[])=>{
+   const contact=instance.mode==='ordinary'&&instance.actionId===STRIKE&&plan.crashStrike?.targetId===plan.targetId&&geometry?
+      settleStrikeContactRetaliation(settled,instance,plan.targetId,plan.crashStrike.weaponId,geometry,random):undefined;
+   return contact?{changes:[...changes,...contact.changes],events:[...events,...contact.events],state:contact.state,trace:[]}:{changes,events,state:settled,trace:[]};
+ };
  const defender=preview.state.find(c=>c.id===plan.targetId);
  if(instance.actionId===INTIMIDATING_STRIKE&&preview.damage>0&&defender&&!defender.defeated){
    const condition:ConditionInstance={name:'Frightened',value:plan.critical?2:1};
@@ -44,12 +52,12 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
      const rider:StateChange={id:instance.id+':intimidating-strike:fear',type:'strike.condition',entityId:plan.targetId,source:{id:'feats:lkcM4V3VDAtjlR9P',kind:'feat',name:'Intimidating Strike'},data:{condition:json(condition)}};
      const settled=applyStrikeChange(preview.state,rider);
      events.push({...event(instance,'condition.apply',plan.targetId,{condition:'Frightened',value:condition.value??1}),id:rider.id,actionId:INTIMIDATING_STRIKE});
-     return {changes:[change,rider],events,state:settled,trace:[]};
+     return complete([change,rider],events,settled);
    }
  }
  const crash=crashHitChange(state,input,plan.crashStrike?.targetId===plan.targetId?plan.crashStrike.weaponId:undefined,preview.mitigation?.total,instance.id);
  const changes=crash?[change,crash]:[change],settled=crash?applyStrikeChange(preview.state,crash):preview.state;
- if(plan.saveRider){const rider=settleStrikeSaveRider(settled,instance,plan.targetId,plan.saveRider,random,plan.turnOwnerId);return {changes:[...changes,...rider.changes],events:[...events,...rider.events],state:rider.state,trace:[]};}
- if(plan.affliction){const affliction=settleStrikeAffliction(settled,instance,plan.targetId,plan.affliction,random,preview.damage);return {changes:[...changes,...affliction.changes],events:[...events,...affliction.events],state:affliction.state,trace:[]};}
- return {changes,events,state:settled,trace:[]};
+ if(plan.saveRider){const rider=settleStrikeSaveRider(settled,instance,plan.targetId,plan.saveRider,random,plan.turnOwnerId);return complete([...changes,...rider.changes],[...events,...rider.events],rider.state);}
+ if(plan.affliction){const affliction=settleStrikeAffliction(settled,instance,plan.targetId,plan.affliction,random,preview.damage);return complete([...changes,...affliction.changes],[...events,...affliction.events],affliction.state);}
+ return complete(changes,events,settled);
 }

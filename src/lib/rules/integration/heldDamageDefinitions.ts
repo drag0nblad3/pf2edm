@@ -17,6 +17,7 @@ export const morayHoldModifiers:readonly HoldModifierGrant[]=[
 export interface HeldDamagePolicy {
  save:'fortitude'|null;
  die:6|8|10;
+ dice?:number;
  bonus:number;
  dc:number;
  damageType:'piercing'|'bludgeoning';
@@ -27,3 +28,6 @@ export interface HeldDamagePolicy {
 export function heldDamageEffect(id:string,policy:HeldDamagePolicy):EffectDefinition{
  return {id,type:HELD_TARGET_DAMAGE,data:{...policy,holdModifiers:policy.holdModifiers.map(m=>({...m}))}};
 }
+
+export const BLOOD_DRAIN='creature:mandragora-blood-drain';
+export const BLOOD_DRAIN_APPLICATION='pathfinder-monster-core-2:V96EY8vLy7alnun9/item:sfWdhP3dRBdtmiol';
