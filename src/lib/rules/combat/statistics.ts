@@ -307,6 +307,7 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
  const resolved=stackModifiers([
    ...(save==='reflex'&&c.mountedOnId?[{source:'Mounted',type:'circumstance' as const,value:ridingFeat(c,'Born in the Saddle')?-1:-2}]:[]),
    ...owned.candidates,
+   {source:'Tributary Circulation',type:'circumstance',value:!wornContext?.defenseDC&&hasCondition(c,'Tributary Circulation')&&(save==='will'||effectTraits?.some(t=>t.trim().toLowerCase()==='poison'))?2:0},
    ...classFeatSaveModifiers(c,effectTraits,originTraits),...constructHeartSaveModifiers(c,effectTraits,wornContext),
    ...sparklingTargeSaveModifiers(c,wornContext?.magical),
    ...worn.candidates,

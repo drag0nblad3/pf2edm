@@ -7,6 +7,7 @@ const rows={
  advancedWeaponry:{source:'feats:Sebm8u9jyKPRguNf',name:'Advanced Monastic Weaponry',level:6},
  mountainStronghold:{source:'feats:n2hawNmzW7DBn1Lm',name:'Mountain Stronghold',level:6},
  gorillaPound:{source:'feats:nRjyyDulHnP5OewA',name:'Gorilla Pound',level:6},
+ tributary:{source:'feats:0HgfWQMIo2UEAlAm',name:'Tributary Circulation',level:4},
  innerFire:{source:'feats:PdQAAKtCW5dS9IYj',name:'Inner Fire (Monk)',level:6},
 } as const;
 export type MonkFeatKey=keyof typeof rows;

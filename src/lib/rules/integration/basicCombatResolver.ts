@@ -1,3 +1,4 @@
+import {createMonkPoisonRecoveryHandler} from './monkDefenseActions';
 import {mountHandler} from './mountAction';
 import {createEntreatHandler} from './entreatSpirit';
 import {familiarInteract} from './familiarItemIds';
@@ -147,6 +148,7 @@ localEffects.register(createFirstAidHandler(geometry));
 localEffects.register(createPoisonTreatmentHandler(geometry));
 localEffects.register(createResuscitateHandler(geometry));
 localEffects.register(createPenaltyRecoveryHandler(geometry));
+ localEffects.register(createMonkPoisonRecoveryHandler(geometry?.strike));
 localEffects.register(createConditionInteractHandler(geometry));
 localEffects.register(createExploitHandler(geometry,mutate));
 localEffects.register(createWandHandler(geometry,mutate));

@@ -100,6 +100,10 @@ function classifyFeatDisplay(
     return {id,name,category,level,extra,actions:2,summary:'Ranged Strike against hunted prey; +2 circumstance to hit; ignores concealment and lesser cover.',
       combatActionKey:'hunters_aim',ruleStatus:'automated',rulesText:hit?.d,traits:hit?.t,prerequisites:hit?.pre,sourceBook:hit?.src};
   }
+  if(category==='Class'&&(norm==='mountain stronghold'||norm==='tributary circulation')){
+    const source=lookupCompendiumFeat(name);
+    return {id,name,category,level,extra,actions:1,summary:norm==='mountain stronghold'?'+2 circumstance AC until your next turn; Mountain Stance Dex cap becomes +1.':'Spend 1 action for +2 circumstance to Will and poison saves; 2 actions also attempt DC 10 persistent poison recovery.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'monk_defense',ruleStatus:'resolved'};
+  }
   const cache = loadResolvedRulesCache();
   const cached = cache.feats[norm];
 

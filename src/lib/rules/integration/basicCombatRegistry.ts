@@ -1,3 +1,4 @@
+import {monkDefenseDefinitions} from './monkDefenseActions';
 import {mountDefinition} from './mountAction';
 import {entreatDefinitions} from './entreatSpirit';
 import {utilityDefinitions} from './minionCommand';
@@ -140,6 +141,7 @@ for(const action of tranceActions)registry.registerAction(action);
 registry.registerAction({id:repelSource.id,source:repelSource,automation:'automated',traits:{action:[{id:'concentrate'}]},
  costs:[{id:repelSource.id+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},
  effects:[conditionTransition(repelSource.id+':benefit',{operation:'apply',name:repelSource.name,rounds:1})]});
+for(const definition of monkDefenseDefinitions)registry.registerAction(definition);
 export const DUELING_PARRY='feat:dueling-parry';
 export const parrySource={id:DUELING_PARRY,kind:'feat',name:'Dueling Parry'} as const;
 registry.registerAction({id:DUELING_PARRY,source:parrySource,automation:'automated',traits:{action:[]},
