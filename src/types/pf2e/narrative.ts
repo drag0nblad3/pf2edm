@@ -259,6 +259,8 @@ export interface DialogueOption extends FlagGate {
   /** Explicit scene facts; omission never implies a settlement or target level. */
   inSettlement?:true;
   targetLevel?:number;
+  /** Authored permission: the mindless undead will hear this attempt. A request must be simple. */
+  undeadEmpathy?:{willingToListen:true;simpleRequest?:true;controllerLevel?:number};
   claimedTerritoryOwnerIds?:string[];
   timeMinutes?:number;
   checkAction?: ExplorationHotspot['checkAction'];
@@ -327,6 +329,8 @@ export interface ExplorationHotspot {
   /** Explicit scene facts; omission never implies a settlement or target level. */
   inSettlement?:true;
   targetLevel?:number;
+  /** Authored permission: the mindless undead will hear this attempt. A request must be simple. */
+  undeadEmpathy?:{willingToListen:true;simpleRequest?:true;controllerLevel?:number};
   /** Explicit environment for terrain-specific Survival contributions. */
   terrain?:'aquatic'|'arctic'|'desert'|'forest'|'mountain'|'plains'|'sky'|'swamp'|'underground';
   timeMinutes?:number;
