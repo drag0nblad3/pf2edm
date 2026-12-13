@@ -13,8 +13,8 @@
  * Pure data and helpers only; combat actions that spend vials live in
  * rules/integration/alchemistActions.ts.
  */
-import type { AttributeKey, ConsumableItem, DailyResources, ProficiencyRank } from '../types/pf2e';
-import { lookupEquipmentByName, searchEquipment, isPublishedBomb, equipmentUnitPrice, equipmentWeaponRange, type EquipmentRecord } from './equipmentCompendium';
+import type { CompanionProfile, AttributeKey, ConsumableItem, DailyResources, ProficiencyRank } from '../types/pf2e';
+import { lookupEquipment, lookupEquipmentByName, searchEquipment, isPublishedBomb, equipmentUnitPrice, equipmentWeaponRange, type EquipmentRecord } from './equipmentCompendium';
 
 export type ResearchFieldName = 'Bomber' | 'Chirurgeon' | 'Mutagenist' | 'Toxicologist';
 /** What the field's two free formulas must be (the "Formulas" line of the field). */
@@ -182,6 +182,15 @@ export function commonFormulas(kind: FieldFormulaKind | 'any', maxLevel: number)
  * (Formula Book, class-features:XPPG7nN9pxt0sjMg). */
 export const formulaFamily = family;
 
+/** Every alchemical formula the character knows, as families: the class formula
+ * book plus alchemical formulas bought or granted by feats (one shared known list). */
+export function knownAlchemicalFormulas(pc: { formulaBook?: string[]; knownFormulas?: string[]; grantedFormulas?: Record<string, string[]> }): string[] {
+  const learned = [...Object.values(pc.grantedFormulas ?? {}).flat(), ...(pc.knownFormulas ?? [])]
+    .map(id => lookupEquipment(id)).filter(r => r?.t.includes('alchemical')).map(r => family(r!.n));
+  const seen = new Set<string>();
+  return [...(pc.formulaBook ?? []), ...learned].filter(f => { const k = norm(family(f)); return !seen.has(k) && !!seen.add(k); });
+}
+
 /** Formula book size: 2 field formulas + 2 class choices + 4 from Alchemical
  * Crafting at 1st level, then 2 more per level. */
 export function formulaBookBudget(level: number): { field: number; chosen: number } {
@@ -225,17 +234,24 @@ export function versatileVialItem(level: number, field: ResearchFieldName | unde
 
 // ---------------------------------------------------------------- Advanced Alchemy
 
-type AlchemistLike = { id?:string; level: number; attributes?: Partial<Record<AttributeKey, number>>; feats?: { name: string }[]; formulaBook?: string[]; daily?: DailyResources; className?: string };
+type AlchemistLike = { companions?:readonly CompanionProfile[]; id?:string; level: number; attributes?: Partial<Record<AttributeKey, number>>; feats?: { name: string }[]; formulaBook?: string[]; knownFormulas?: string[]; grantedFormulas?: Record<string, string[]>; daily?: DailyResources; className?: string };
 
 /** Formulas in the book that Advanced Alchemy can make into automated items. */
 export function advancedAlchemyOptions(pc: AlchemistLike): string[] {
-  return (pc.formulaBook ?? []).filter(f => bestItemForFormula(f, pc.level));
+  return knownAlchemicalFormulas(pc).filter(f => bestItemForFormula(f, pc.level));
 }
 
-/** Clamp a set of picks to the formula book and 4 (or 6) + Int items. */
+export function advancedAlchemyCapacity(pc:AlchemistLike):number {
+  if(norm(pc.className)!=='alchemist')return 0;
+  const helper=pc.companions?.find(c=>c.kind==='familiar');
+  const extra=helper&&(helper.currentHp??helper.maxHp)>0&&helper.dailyAbilities?.some(a=>norm(a)==='extra alchemy');
+  return advancedAlchemyLimit(pc.attributes?.int??0,(pc.feats??[]).map(f=>f.name))+(extra?1:0);
+}
+
+/** Clamp picks to the formula book and the prepared daily allowance. */
 export function advancedAlchemyPicks(pc: AlchemistLike, picks: readonly { formula: string; count: number }[]): { formula: string; count: number }[] {
   if (norm(pc.className) !== 'alchemist') return [];
-  let left = advancedAlchemyLimit(pc.attributes?.int ?? 0, (pc.feats ?? []).map(f => f.name));
+  let left = advancedAlchemyCapacity(pc);
   const allowed = new Set(advancedAlchemyOptions(pc).map(f => norm(family(f))));
   const out: { formula: string; count: number }[] = [];
   for (const p of picks) {
@@ -251,7 +267,7 @@ export function advancedAlchemyPicks(pc: AlchemistLike, picks: readonly { formul
 /** Default daily batch: spread the limit across the first automatable formulas. */
 export function defaultAdvancedAlchemy(pc: AlchemistLike): { formula: string; count: number }[] {
   const options = advancedAlchemyOptions(pc).slice(0, 2);
-  const limit = advancedAlchemyLimit(pc.attributes?.int ?? 0, (pc.feats ?? []).map(f => f.name));
+  const limit = advancedAlchemyCapacity(pc);
   if (!options.length) return [];
   return advancedAlchemyPicks(pc, options.map((formula, i) => ({ formula, count: Math.ceil((limit - i) / options.length) })));
 }

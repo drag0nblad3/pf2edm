@@ -1,5 +1,8 @@
-import type {CharacterSheet,ConversationScene,OptionalPuzzle} from '../../src/types/pf2e';
-import {resolveDialogueAttempt,resolvePuzzleBypass} from '../../src/lib/campaignExploration';
+import type {CharacterSheet,ConversationScene,ExplorationHotspot,OptionalPuzzle} from '../../src/types/pf2e';
+import {squeezeEligibility,resolveSqueeze} from '../../src/lib/rules/exploration/squeeze';
+import {buildCastOptions} from '../../src/lib/spellcasting';
+import {planCastResources} from '../../src/lib/rules/integration/spellCastResources';
+import {resolveDialogueAttempt,resolvePuzzleBypass,resolveExplorationCheck,resolveExplorationAttempt} from '../../src/lib/campaignExploration';
 import {melodySolved,transferPressure,pressureSolved,triangulationSolved,decodeCipher,cipherSolved,routeProgress,routeSolved,puzzleAttemptBudget,bypassOutcome} from '../../src/lib/optionalPuzzleMechanics';
 import {SeededRandom} from '../../src/lib/rules/core/transactionSupport';
 import {dieRollerFromRandom} from '../../src/lib/rules/resolution/checks';
@@ -55,4 +58,34 @@ export function probePuzzle(puzzle:OptionalPuzzle,party:CharacterSheet[],seed:nu
   bypass=check?{actor:check.actor.id,degree:check.check.degree,...bypassOutcome(check.check.degree,puzzle.failureHint)}:{status:'not available'};
  }catch(e){bypass={status:'blocked',reason:String(e)};}
  return {puzzleId:puzzle.id,kind:m?.kind??'dials',status:solved?'solvable':'blocked',steps,reason,bypass,attemptsRemaining:budget.remaining,attemptFlag:budget.nextFlag};
+}
+
+/** Special exploration approaches through their production rules: a squeeze
+ * passage (Acrobatics), a utility spell cast from a hero's real resources,
+ * or Ranger Animal Empathy. "unavailable" means no hero can legally try it. */
+export function probeSpecialHotspot(h:ExplorationHotspot,party:CharacterSheet[]):{status:'resolved'|'unavailable'|'blocked';detail?:string}{
+ try{
+  if(h.squeeze){
+   const pc=party.find(p=>squeezeEligibility(p,h.squeeze!).ok);
+   if(!pc)return {status:'unavailable',detail:'no hero fits'};
+   const e=squeezeEligibility(pc,h.squeeze);
+   const r=resolveSqueeze(pc,h.squeeze,undefined,e.ok&&e.requiresCheck?10:undefined);
+   return r.ok?{status:'resolved',detail:pc.id+(r.crossed?' crossed':r.stuck?' stuck':' no progress')}:{status:'blocked',detail:r.reason};
+  }
+  if(h.utilitySpell){
+   const spec=h.utilitySpell;
+   if(spec.maxTargets!==undefined&&party.length>spec.maxTargets)return {status:'unavailable',detail:'party exceeds targets'};
+   for(const pc of party)for(const option of buildCastOptions(pc)){
+    const rank=option.defaultRank??option.spell.rank;
+    if(!option.usable||rank<spec.minRank||!spec.names.some(n=>n.toLowerCase()===option.spell.name.toLowerCase())||option.kind==='innate'&&option.spell.innateUsesPerDay===undefined)continue;
+    const plan=planCastResources(pc,{actorId:pc.id,optionKey:option.key,rank});
+    return plan.ok?{status:'resolved',detail:pc.id+' casts '+plan.spell.name}:{status:'blocked',detail:plan.reason};
+   }
+   return {status:'unavailable',detail:'no hero has '+spec.names.join('/')};
+  }
+  const check=resolveExplorationCheck(h,party,'auto');
+  if(!check)return {status:'unavailable',detail:'no Animal Empathy'};
+  const result=resolveExplorationAttempt(h,check,()=>10);
+  return result?{status:'resolved',detail:check.actor.id+' '+(result.check?.degree??'no-roll')}:{status:'blocked'};
+ }catch(e){return {status:'blocked',detail:String(e)};}
 }

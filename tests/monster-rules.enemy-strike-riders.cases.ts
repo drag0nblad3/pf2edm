@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import type {Combatant} from '../src/types/pf2e';
+import {publishedEnemyStrikeAttachment,publishedEnemyGhostTouch} from '../src/lib/rules/integration/lowLevelMonsterPassives';
+import {strikeWeaponEffectIssue} from '../src/lib/rules/integration/strikeWeaponCapability';
+import {strikeDamageSource} from '../src/lib/rules/integration/strikeDamageSource';
+import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
+import {buildTileMap} from '../src/lib/combatEngine';
+import {defenseActor,defenseEncounter} from './monster-rules.traits-defenses-and-source-facts.cases';
+import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {ownedStrikeSaveRider} from '../src/lib/rules/integration/strikeSaveRider';
+import {bottleGeometry} from './monster-rules.wisp-and-dockhand.cases';
+import {guardTarget} from './monster-rules.guard-watcher-and-stalker.cases';
+
+// Reviewed source rider rows outside the default-on catalog (Monster Core).
+const tiles=buildTileMap([]);
+const plan=(a:Combatant,t:Combatant,weaponName:string,critical=false)=>{
+ const w=a.weapons.find(v=>v.name===weaponName)!;
+ return planStrikeDamage(a,t,w,[a,t],1,critical,false,false,{tileMap:tiles},()=>1).extraPackets;
+};
+const living={...guardTarget,traits:['humanoid'],conditions:[]} as Combatant;
+const undead={...living,traits:['undead']} as Combatant,construct={...living,traits:['construct']} as Combatant;
+
+// Greater Herexen: Heretic's Smite adds 2d6 spirit to holy creatures only.
+const herexen=defenseActor('Greater Herexen'),dagger=herexen.weapons.find(w=>w.name==='Dagger')!;
+assert.ok(herexen.monsterSaveRoot);
+assert.equal(publishedEnemyStrikeAttachment(herexen,dagger),true);
+assert.equal(strikeWeaponEffectIssue(herexen,dagger),undefined);
+assert.equal(plan(herexen,living,'Dagger').some(p=>p.type==='spirit'),false);
+assert.equal(plan(herexen,{...living,traits:['holy']} as Combatant,'Dagger').find(p=>p.type==='spirit')?.amount,2);
+assert.equal(plan(herexen,{...living,traits:['holy']} as Combatant,'Dagger',true).find(p=>p.type==='spirit')?.amount,4);
+
+// Shepherd's Touch: void to living, vitality to undead, nothing to neither; ghost touch.
+for(const [name,weapons,dice] of [['Morrigna',['Bo Staff'],4],['Yamaraj',['Claw','Tail'],3]] as const){
+ const a=defenseActor(name);
+ assert.ok(a.monsterSaveRoot,name);
+ for(const weaponName of weapons){
+  const w=a.weapons.find(v=>v.name===weaponName)!;
+  assert.equal(strikeWeaponEffectIssue(a,w),undefined,name+' '+weaponName);
+  assert.equal(publishedEnemyGhostTouch(a,w),true);
+  assert.equal(strikeDamageSource(a,w)?.ghostTouch,true);
+  assert.deepEqual(plan(a,living,weaponName).filter(p=>p.type==='void'||p.type==='vitality'),[{type:'void',amount:dice}]);
+  assert.deepEqual(plan(a,undead,weaponName).filter(p=>p.type==='void'||p.type==='vitality'),[{type:'vitality',amount:dice}]);
+  assert.deepEqual(plan(a,construct,weaponName).filter(p=>p.type==='void'||p.type==='vitality'),[]);
+ }
+ // A weapon that also lists a maneuver or venom is not covered by the rider alone.
+ for(const w of a.weapons.filter(v=>!(weapons as readonly string[]).includes(v.name)&&v.attackEffects?.includes('spirit-touch')))
+  assert.ok(strikeWeaponEffectIssue(a,w),name+' '+w.name+' stays refused');
+ assert.equal(publishedEnemyGhostTouch({...a,monsterSaveRoot:undefined},a.weapons.find(v=>v.name===weapons[0])!),false);
+}
+
+// Save riders on hit: Blinding Sulfur (incapacitation) and Vitality Drain.
+const strikeWith=(name:string,weaponName:string,target:Combatant,saveRoll:number)=>{
+ const encounter=defenseEncounter(name),a={...defenseActor(name),x:3,y:0,zFt:0},w=a.weapons.find(v=>v.name===weaponName)!;
+ if(!['Morrigna','Yamaraj'].includes(name))assert.ok(ownedStrikeSaveRider(a,w),name);
+ assert.equal(strikeWeaponEffectIssue(a,w),undefined,name);
+ const g={encounter,tileMap:tiles,strike:{...bottleGeometry.strike,encounter,tileMap:tiles,round:1,turnOwnerId:a.id}};
+ let n=0;
+ const r=dispatchCombatAction(initialCombatantSnapshot([a,target]),strikeRequest('rider-'+name,a.id,target.id,w.id),0,g,{next:()=>n++===0?0.99:saveRoll});
+ assert.ok(r.route.route==="resolver"&&r.route.result.status==="completed",JSON.stringify((r.route as {result?:{issues?:unknown}}).result?.issues));
+ return r.snapshot.state.find(c=>c.id===target.id)!;
+};
+const victim={...living,x:4,y:0,zFt:0,level:5,heroPoints:0,reactionAvailable:false,currentHp:300,maxHp:300} as Combatant;
+const blinded=strikeWith('Sulfur Zombie','Fist',victim,0);
+assert.equal(blinded.conditions.find(c=>c.name==='Blinded')?.durationRounds,10,'critical failure blinds for 1 minute');
+assert.equal(strikeWith('Sulfur Zombie','Fist',victim,0.99).conditions.some(c=>c.name==='Blinded'),false,'critical success');
+const drained=strikeWith('Skulltaker','Claw',{...victim,level:18},0);
+assert.equal(drained.conditions.find(c=>c.name==='Drained')?.value,2);
+assert.equal(drained.conditions.find(c=>c.name==='Doomed')?.value,1);
+// Magical Strikes keep one damage source with the rider packet (native dispatch).
+for(const [name,weaponName] of [['Yamaraj','Claw'],['Yamaraj','Tail']] as const)assert.ok(strikeWith(name,weaponName,victim,0.5).currentHp<victim.currentHp,name);
+console.log('Reviewed enemy Strike riders (Heretic\'s Smite, Shepherd\'s Touch, Blinding Sulfur, Vitality Drain) passed.');
