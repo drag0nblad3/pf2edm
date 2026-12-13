@@ -30,6 +30,7 @@ import {finalSurgeDefinition} from './ownedDoseActivity';
 import {staggeringFireDefinition} from './staggeringFire';
 import {elbowBreakerDefinition} from './wrestlerElbowBreaker';
 import {suplexDefinition} from './wrestlerSuplex';
+import {fanFeintDefinition} from './fanDancerFeint';
 import {scoutsChargeDefinition} from './scoutsCharge';
 import { suddenChargeDefinition } from './suddenCharge';
 import { runningReloadDefinition } from './runningReload';
@@ -223,6 +224,7 @@ for(const definition of commanderTacticDefinitions)registry.registerAction(defin
 registry.registerAction(runningReloadDefinition);
 registry.registerAction(suddenChargeDefinition);
 registry.registerAction(scoutsChargeDefinition);
+registry.registerAction(fanFeintDefinition);
 registry.registerAction(suplexDefinition);
 registry.registerAction(elbowBreakerDefinition);
 registry.registerAction(staggeringFireDefinition);
