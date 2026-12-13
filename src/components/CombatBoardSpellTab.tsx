@@ -1,5 +1,6 @@
 import {NecromancerThrallActions} from './NecromancerThrallActions';
 import {useState} from 'react';
+import {isShieldingStrike,shieldingStrikeChoices} from '../lib/rules/integration/magusShieldingStrike';
 import {primitiveCastChoices,requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient} from '../lib/compendium/primitiveSpellDisplay';
 import { supportsLingeringComposition } from '../lib/rules/integration/bardComposition';
 import {eligibleSpellstrike} from '../lib/playerRules';
@@ -65,9 +66,10 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                 const chosenRank = castRankChoice[opt.key] ?? opt.defaultRank ?? undefined;
                                 const sp=chosenRank!==undefined&&chosenRank!==opt.spell.rank?heightenSpell(opt.spell,chosenRank):opt.spell;
                                 const secondary=requiresPrimitiveSecondaryRecipient(sp);
-                                const choiceOptions=secondary?combatants.filter(c=>c.side===activeCombatant.side&&!c.defeated&&!c.masterCombatantId).map(c=>({key:c.id,sourceLabel:c.name})):primitiveCastChoices(sp),choiceKey=JSON.stringify([activeCombatant.id,opt.key,sp.rank]);
+                                const shielding=isShieldingStrike(sp);
+                                const choiceOptions=shielding?shieldingStrikeChoices(activeCombatant,combatants):secondary?combatants.filter(c=>c.side===activeCombatant.side&&!c.defeated&&!c.masterCombatantId).map(c=>({key:c.id,sourceLabel:c.name})):primitiveCastChoices(sp),choiceKey=JSON.stringify([activeCombatant.id,opt.key,sp.rank]);
                                 const programChoice=programChoices[choiceKey];
-                                const choiceReady=(!requiresPrimitiveCastChoice(sp)&&!secondary)||!!choiceOptions?.some(c=>c.key===programChoice);
+                                const choiceReady=(!shielding&&!requiresPrimitiveCastChoice(sp)&&!secondary)||!!choiceOptions?.some(c=>c.key===programChoice);
                                 const isVar=sp.actions==='variable';
                                 const castCosts=availableCastCosts(sp,activeCombatant.level);
                                 const spLp = longPressProps(() => buildSpellInspect(sp));
@@ -128,7 +130,7 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                       <button type="button" disabled={!canCast||!canPay(activeCombatant,1)||activeCombatant.compositionUsedThisTurn||reachSpellActive} className="px-2 py-1 text-[10px] rounded border border-[#E5B85C] text-[#E5B85C] disabled:opacity-35" onClick={()=>{castChoiceRef.current={actorId:activeCombatant.id,optionKey:opt.key,rank:opt.spell.rank};executeSpellCast(opt.spell,1,null,null,{lingering:true});}}>Lingering + Cast</button>
                                     )}
                                     {choiceOptions&&<select aria-label={secondary?"Healing recipient":"Spell effect choice"} value={programChoice??''} onChange={e=>setProgramChoices(prev=>({...prev,[choiceKey]:e.target.value}))} className="min-h-[34px] rounded bg-[#1A1F2B] border border-white/15 text-[11px] text-[#F3F4F6]">
-                                      <option value="">{secondary?"Choose healing recipient":"Choose type"}</option>{choiceOptions.map(c=><option key={c.key} value={c.key}>{secondary?c.sourceLabel:c.key[0].toUpperCase()+c.key.slice(1)}</option>)}
+                                      <option value="">{shielding?"Choose shield":secondary?"Choose healing recipient":"Choose type"}</option>{choiceOptions.map(c=><option key={c.key} value={c.key}>{shielding||secondary?c.sourceLabel:c.key[0].toUpperCase()+c.key.slice(1)}</option>)}
                                     </select>}
                                     {isVar ? (
                                       <div className="flex items-center gap-1 shrink-0">
