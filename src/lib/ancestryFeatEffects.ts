@@ -1,3 +1,4 @@
+import {generalRankSources,ownsGeneralRankFeat} from './generalProficiencyFeats';
 import { ancestryIdentity, matchesAncestryFeat } from './ancestryFeatSlots';
 import { ALL_SKILLS } from './pf2eRules';
 import {acquiredClassChoiceRanks} from './sourceClassProgression';
@@ -75,8 +76,7 @@ export function nativeAncestryWeaponRank(className:string,level:number,weapon:Fa
  const archetype=archetypeWeaponCategory({level,feats},weapon);
  const archetypeRank=archetype?getClassWeaponRank(className,level,archetype,weapon.group,selectedGroup,subclass):0;
  const choice=acquiredClassChoiceRanks(className,level,feats);
- const proficiency=lookupCompendiumFeat('Weapon Proficiency');
- const martial=weapon.category==='martial'&&proficiency?.sourceId&&feats.some(f=>f.category==='General'&&!!f.slot&&f.level<=level&&f.publishedFeatSourceId===proficiency.sourceId)?(level>=11?4:2):0;
+ const martial=weapon.category==='martial'&&feats.some(f=>ownsGeneralRankFeat(f,level,generalRankSources.weapon))?(level>=11?4:2):0;
  return Math.max(base,familiar,rankFloor,archetypeRank,martial,choice[weapon.category]??0,choice[category]??0) as ProficiencyRank;
 }
 

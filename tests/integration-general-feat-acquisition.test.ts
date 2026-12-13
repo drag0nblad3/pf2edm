@@ -135,7 +135,7 @@ assert.equal(validateAdvancementParameter({...unownedCrafter,skills:{...craftShe
 import {cannyAcumenChoice,cannyRankFloor,cannyRankDelta,applyCannyAcumen,generalRankSources} from '../src/lib/generalProficiencyFeats';
 assert.equal(cannyAcumenChoice('Canny Acumen (Will)'), 'will');
 assert.equal(cannyAcumenChoice('Canny Acumen (Will)','reflex'),undefined);
-const rankDraft={...createRecommendedDraft('Wizard',3),heritageName:'Versatile Human',selectedFeats:['Canny Acumen (Reflex)'],reviewedGeneralChoices:[]};
+const rankDraft={...createRecommendedDraft('Wizard',3),ancestryName:'Human',heritageName:'Versatile Human',selectedFeats:['Canny Acumen (Reflex)'],reviewedGeneralChoices:[]};
 const rankSheet=buildCharacterSheetFromDraft(rankDraft);
 const baseRankSheet=buildCharacterSheetFromDraft({...rankDraft,selectedFeats:[]});
 assert.equal(rankSheet.sheetDetails?.proficiencies?.saves?.reflex,4);
@@ -153,3 +153,12 @@ assert.equal(reviewedClassArmorRanks('Wizard',undefined,3,repeated.feats)?.mediu
 assert.equal(repeated.sheetDetails?.proficiencies?.armor?.light,2);
 assert.equal(repeated.sheetDetails?.proficiencies?.armor?.medium,2);
 assert.equal(reviewedClassArmorRanks('Wizard',undefined,13,repeated.feats)?.medium,4);
+
+import {canAcquireGeneralMartialTraining,applyArchetypeWeaponAcquisition} from '../src/lib/archetypeAdvancement';
+import {nativeAncestryWeaponRank} from '../src/lib/ancestryFeatEffects';
+import {classifyImportedFeat as generalRankFeat} from '../src/lib/pf2eCompendium';
+const weaponFeat=lookupCompendiumFeat('Weapon Proficiency')!;
+const weaponGrant={...generalRankFeat('Weapon Proficiency','General',3),slot:'General Feat 3'};
+assert.equal(canAcquireGeneralMartialTraining(baseRankSheet),true);
+assert.equal(canAcquireGeneralMartialTraining({...baseRankSheet,feats:[...baseRankSheet.feats,weaponGrant]}),false);
+assert.ok(applyArchetypeWeaponAcquisition(baseRankSheet,{...baseRankSheet,feats:[...baseRankSheet.feats,weaponGrant]},weaponFeat));

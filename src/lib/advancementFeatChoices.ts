@@ -1,4 +1,5 @@
 import {generalRankSources} from './generalProficiencyFeats';
+import {canAcquireGeneralMartialTraining} from './archetypeAdvancement';
 import {reprojectVerifiedArmorRanks} from './inventoryArmor';
 import {reconcileClassFeatSkillGrants} from './classFeatSkillGrants';
 import {projectClassSkillFloors} from './classSkillFloors';
@@ -111,6 +112,7 @@ export function advancementFeatCandidates(
     const fits=parameter?parameter.options.length>0||parameter.allowNewLore:fitsSlot(pc,slot,feat);
     if(!fits||feat.l>pc.level||!parameter&&ownedNames.has(canonicalFeatName(feat.n))&&feat.sourceId!==generalRankSources.armor)return [];
     if(feat.sourceId===generalRankSources.armor&&(pc.source!=='builder'||!(['light','medium','heavy'] as const).some(k=>pc.sheetDetails?.proficiencies?.armor?.[k]===0)))return [];
+    if(feat.sourceId===generalRankSources.weapon&&!canAcquireGeneralMartialTraining(pc))return [];
     // The exact published Automatic Knowledge prerequisite is resolved by the
     // parameter options above (actual expert rank plus the same Assurance).
     const parameterPre=advancementParameterKind(feat)==='automatic-knowledge'&&parameter?.options.length&&feat.pre?.toLowerCase()==='expert in a skill with the recall knowledge action; assurance in that skill';
