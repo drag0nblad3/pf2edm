@@ -256,6 +256,9 @@ export interface HubScene extends NodeRestRules {
 export interface DialogueOption extends FlagGate {
   /** Explicit authored target facts for contextual social checks. */
   targetTraits?:string[];
+  /** Explicit scene facts; omission never implies a settlement or target level. */
+  inSettlement?:true;
+  targetLevel?:number;
   claimedTerritoryOwnerIds?:string[];
   timeMinutes?:number;
   checkAction?: ExplorationHotspot['checkAction'];
@@ -321,6 +324,9 @@ export interface ExplorationHotspot {
   claimedTerritoryOwnerIds?:string[];
   /** Published traits of the specific creature receiving this check. */
   targetTraits?:string[];
+  /** Explicit scene facts; omission never implies a settlement or target level. */
+  inSettlement?:true;
+  targetLevel?:number;
   /** Explicit environment for terrain-specific Survival contributions. */
   terrain?:'aquatic'|'arctic'|'desert'|'forest'|'mountain'|'plains'|'sky'|'swamp'|'underground';
   timeMinutes?:number;
