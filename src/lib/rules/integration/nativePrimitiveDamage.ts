@@ -1,3 +1,4 @@
+import {grantDamageHealingMark,type DamageHealingMarkReview} from './damageTriggeredHealing';
 import {avoidsSaveDamage} from '../resolution/damage';
 import {withPrimitiveDeathResponse} from './primitiveDeathResponse';
 import type {DeathPlacementGeometry} from './ownedDeathReaction';
@@ -39,6 +40,8 @@ export interface NativeDamageAuthority {
  /** Native action provider has checked targeting, immunity, all before-damage
   * reaction windows, shared pools and event observers. */
  readonly ordinarySettlementAuthorized:true;
+ /** Independently reviewed hit-branch grant supplied by the spell owner. */
+ readonly damageHealingMark?:DamageHealingMarkReview;
  readonly turnOwnerId:string;
  readonly spellDamageBonus?:{amount:number;rank:number};
  /** Original cast statistic captured by the authoritative spell owner. */
@@ -165,7 +168,8 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   if(!after)throw Error('Missing native damage recipient after settlement');
   const hpLost=Math.max(0,recipient.currentHp-after.currentHp);
   const cappedDamage=Math.min(result.damage,recipient.currentHp);
-  return {...result,raw,scaled,hpLost,cappedDamage,dice,damageTypes};
+  const marked=authority.damageHealingMark?grantDamageHealingMark(result.state,originId,recipientId,authority.damageHealingMark,authority.turnOwnerId):result.state;
+  return {...result,state:marked,raw,scaled,hpLost,cappedDamage,dice,damageTypes};
  }
  const binding:{contract:PrimitiveNativeContract<Combatant[],NativeDamageReview>;mutate:MutationPort<Combatant[]>}={contract:{
   maxPlanOccurrences:1,fanout:'independent',lifetimeInput:{producerType:'condition.apply'},degreeInput:{producerType:'check.save',outcomes:degrees},
