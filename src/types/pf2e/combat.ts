@@ -187,8 +187,9 @@ export interface ConditionInstance {
   sourceId?: string;
   /** Stable grant identity within the source actor; distinct grants never overwrite each other. */
   applicationId?: string;
-  /** Source-reviewed grant removable by its recipient's one-action Interact. */
-  interactRecovery?: 'self';
+  /** Source-reviewed grant removable by its recipient's one-action Interact.
+   * Checked removal uses the original spellDC and a normal Athletics check (not an attack). */
+  interactRecovery?: 'self'|'self-athletics';
   /** Reviewed source-owned expiry when the source uses a hostile action against this recipient (optionally its allies). */
   sourceHostilityExpiry?: 'recipient'|'recipient-or-allies';
   /** Exact same-recipient condition occurrence that owns this grant's lifetime.
