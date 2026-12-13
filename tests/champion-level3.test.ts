@@ -156,3 +156,24 @@ import {viciousVengeanceBonus} from '../src/lib/rules/progression/champion';
  assert.equal(hasCondition(expired,'Off-Guard'),false);
  assert.equal(hasCondition(expired,'Champion Revealing Light'),true);
 }
+
+import {recordOngoingSelfishness,ongoingSelfishnessResistance} from '../src/lib/rules/progression/champion';
+import {resolveCombatDamageMitigation} from '../src/lib/rules/integration/combatDamageMitigation';
+{
+ const feat={id:'feats:MRMW0EiuOO20pzG2',name:'Ongoing Selfishness',summary:'',ruleStatus:'custom' as const,category:'Class' as const,level:1,publishedFeatSourceId:'feats:MRMW0EiuOO20pzG2'};
+ const self={...champion,className:'Champion',level:8,feats:[feat],resistances:[]};
+ const attacker={...enemy,id:'selfish-foe'};
+ const unrelated={...enemy,id:'other-foe'};
+ const marked=recordOngoingSelfishness(self,attacker.id,unrelated.id);
+ assert.equal(ongoingSelfishnessResistance(marked,attacker.id),3);
+ assert.equal(ongoingSelfishnessResistance(marked,unrelated.id),0);
+ const incoming={targetId:self.id,rawDamage:10,damageType:'fire',extra:{attackerId:attacker.id}};
+ assert.equal(resolveCombatDamageMitigation([marked,attacker,unrelated],marked,incoming).total,7);
+ assert.equal(resolveCombatDamageMitigation([marked,attacker,unrelated],marked,{...incoming,extra:{attackerId:unrelated.id}}).total,10);
+ assert.equal(resolveCombatDamageMitigation([marked,attacker],marked,{...incoming,extra:{...incoming.extra,reactionResistance:6}}).total,4);
+ const wrongEnd=advanceScopedEffects(marked.sourceScopedEffects??[],{kind:'turn',actorId:attacker.id,boundary:'end'}).active;
+ assert.equal(ongoingSelfishnessResistance({...marked,sourceScopedEffects:wrongEnd},attacker.id),3);
+ const ended=advanceScopedEffects(wrongEnd,{kind:'turn',actorId:unrelated.id,boundary:'end'}).active;
+ assert.equal(ongoingSelfishnessResistance({...marked,sourceScopedEffects:ended},attacker.id),0);
+ assert.equal(ongoingSelfishnessResistance({...marked,feats:[]},attacker.id),0);
+}
