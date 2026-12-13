@@ -204,6 +204,8 @@ export interface ConditionInstance {
   endsOutsideSourceHandReach?: boolean;
   /** Physical holding grant: range of the specific hand/weapon application. */
   holdingReachFt?: number;
+  /** Acquired non-immobilizing physical attachment; lifetime is the parent Grab. */
+  attachment?: 'clinging-suckers';
   /** Exact source-owned physical attack occurrence for a separately allocated hold. */
   holdingWeaponId?: string;
   /** Native Combat Grab occupies one of the source's hands while this record exists. */
