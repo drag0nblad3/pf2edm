@@ -2249,5 +2249,14 @@
       "src/lib/campaigns/formulas.ts: chooseGrantedFormula records formulas from reviewed feat grants (reviewed-formula-grants.json)"
     ],
     "testCandidate": "tests/campaign-crafting.cases.ts"
+  },
+  {
+    "id": "damage.contact-retaliation",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/retaliationPotions.ts",
+      "symbol": "planRetaliationDamage"
+    },
+    "testCandidate": "tests/rules-retaliation-potions.cases.ts"
   }
 ]
