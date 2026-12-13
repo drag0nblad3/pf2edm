@@ -43,6 +43,7 @@ for(const [sourceId,bright,dim,seconds,magical] of [
  ['equipment:Ti4gWILk69LPxKuU',0,10,28800,false],
  ['equipment:y4WJY8rCbY6d1MET',20,60,21600,false],
  ['equipment:25Otz4JdRm7Dus6N',30,30,3600,true],
+ ['equipment:hd8D1Dm6aVhMYpEL',10,20,60,false],
 ] as const){
  const source=lookupEquipment(sourceId)!;
  const loot=matchLootToConsumable(source.n,'light-loot');
@@ -80,4 +81,4 @@ for(const [sourceId,bright,dim,seconds,magical] of [
   }
  }
 }
-console.log('Candle, glow rod and flower: acquisition, ignition, source-bound illumination, exact stock, moving radius and elapsed expiry.');
+console.log('Candle, glow rod, flower and sparkler: acquisition, ignition, source-bound illumination, exact stock, moving radius and elapsed expiry.');
