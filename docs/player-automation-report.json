@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "6cc8a59d002e229ddb45f31407cdf7e728ee6ce3",
+  "sourceCommit": "3e7c54acccd46610636a0862b64c24bc6e250864",
   "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "registryReadiness": {
     "rootCount": 4651,
@@ -56132,7 +56132,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "57963f35e630792b278f5960d90366771db1c9528f5424da22de92c8c62b9bba",
         "direct": "d5fd9d17d862bf18017f904af7a05e368cd8461a42dde2c303b5906a5dc8c2f0",
@@ -56165,7 +56165,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "6350642b49498591a5ef8b465ed2e72ebe7c4c73fe12dfb46d1d0721d62432a9",
         "direct": "0c0ffce5c37f8bad6456e60f72ee84fdcd314e921203e7afc50d296741cd8d8f",
@@ -56270,7 +56270,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "5c25fb89349c7a5707f5ba1c7b77d93b1cbd0a2a1bd9c718f18c4107a959deba",
         "direct": "af8763c7831043a584167fe3589417de886063d4af0f05c9572cecd5e8a0a894",
@@ -56303,7 +56303,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "36e36c350ccd02b47913695f0bb09d36162d5aeaf74fab9f90801ef38b6da547",
         "direct": "30bb7a3b789ff1fda6995cad049830660a4d012c88c4d5b239ea2d0c42b614d8",
@@ -56336,7 +56336,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "486bcb8d67822440a3d738e6f048e8b79ce578d049aa2fcff6c80efbb64ba320",
         "direct": "4969e50a5daab0ab38f4a0cdbf4c995220c66fb1897f20d17484be98b38fe8b4",
@@ -56511,7 +56511,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "be2e4fbc1bc08389a414391081824dae3e47127c12840834467014247e5b3d4e",
         "direct": "f5d6e263d7b071c1b136521a0cdfff8841043b32d5e2de6cbe76e17345c82718",
@@ -56688,7 +56688,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "21004af7f56f0b6861d4f5bdb8eb9cc424687522e098fcd6494970728e09cb15",
         "direct": "d4b41a03614c25c3ae67eaa8dcd5cb5bc2e3457971b1b815fc4d3a2d4c50c33b",
@@ -56913,7 +56913,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "9cf31dfdb91a7b24ea9dc2860c7cdfbf745ec8df4c7c4f40ee2e6ae297b8d099",
         "direct": "7d46dba7670f3b90d25288926bc48703dac54834809f5b24dc131c760807ff1f",
@@ -56946,7 +56946,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "d28299e187f2bfd351679fd53f73b4013fb480f92750021465bca54ea2ed134a",
         "direct": "5fb753e3a0f6669a045a11f6edf2ac625d6d3c8a1a3a86d607bc1d774a5d9b13",
@@ -57075,7 +57075,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "44eec3eddab60e5997b7ebba03c63ded04b2a17d1218dd2954c4f8ca919aa5c7",
         "direct": "e89e46074141a891ff79ca3e43bf83e6571bbafe4ebc88835086bd4708f17a32",
@@ -57132,7 +57132,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "f8315794e3de1c64aae6d179519e09aff71a9d2e4a8a314ae44ca20a81a5c5cc",
         "direct": "20123b4e71a7b784723cd80b85812a913b37cb05ba2be155bf135f1f6fa35744",
@@ -57453,7 +57453,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "a6811a947510d5b6a982660635e8216881656d4a77c6d3ccfac39b02e728a18a",
         "direct": "29f3e2dbd34bb65c6c5fa539a925a1b0761c5ba680428672e6f21f44ae1ef2c4",
@@ -57486,7 +57486,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "2043667f786fda37d2028fc8a26767468480c782d8aa49b7628469af7e3412fb",
         "direct": "49ba139bc0fbeda3994bcde268cad0ca799020399db44ec502fdb859994b9614",
@@ -57519,7 +57519,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "e0f357466766c1c0419edacc898c2c3d0209277c1f82be65de26deefa1d2102f",
         "direct": "5af8b3a0b37dd23500046aa79cf4f192c6fbe45f961cd95f4ea7554109efd795",
@@ -57552,7 +57552,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "23a3591903e8fb627bd890d758a0274cd417c22492f13f15c0f21200b0a98c02",
         "direct": "fbe274e3b1b5ea3781768be7dd069f16f7da6619a689c527232f663c0437e427",
@@ -57633,7 +57633,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "d3baa2a29cfe7657fdc1d464788b6f9ba6906bd5962693ea586254453b6b5f3d",
         "direct": "afd3cbb3682b349320930ba38ef1394a7748c6cf34204582139b99c4d8540393",
@@ -57690,7 +57690,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "4f20f8a88927afb0a3609d3def11b7306c92561c4ee277973ad4ce52a1fe0fdb",
         "direct": "c5b86ae5be2c8e38168c2dd23ea0cd74e74314ba9b71b5c0ddffa9a9ef4bda85",
@@ -57747,7 +57747,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "ecd12ec39228734af4813f9418429eca6ac1bb9352e53fe14ba937a5e1296f42",
         "direct": "adff679adadb5fff392da4b5b214f269c7a4eb948838f8619442f94e0c9bff53",
@@ -57804,7 +57804,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "0ecaf6f4f7dba26aae2bb8ae989940cfae35ee4c5d301fed49f8cc767f4794eb",
         "direct": "bdac1b7d7a402c68429abfe3995d462f807ad307640a8c6d592aa5751cb74fd6",
@@ -57909,7 +57909,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "f1117e72721c723b783a339c384954dea9c9aaa4c0458c68d0e28fa3ec615ee0",
         "direct": "85ae0ce3ecfad7eee3959d5b85a1c57c6a6d657c629cb5b4d20df927da1ae0ca",
@@ -57990,7 +57990,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "f9624bf69704e21248244d3b09ebcb6b2bc39c0e01f7e649d3fc76f6e54553b3",
         "direct": "4a727f2bd92b83639ecd7dd2a2035f75ee035f92c74a90d0a4209a19bd7df701",
@@ -58071,7 +58071,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "5687143db38ca28441c3c7636aeb79d08c480e44d6bd7be5baeb318dc1520021",
         "direct": "9cb2efef078bd34fd282ccacbfb586549759536d7261d735481cbdfbe0af958f",
@@ -58152,7 +58152,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "76df389d27b83769938eff5a2e63dfdca6f4ac34356e09d783735cc5534d9e40",
         "direct": "2b1e9829067e4af5a6dd610bbe2ee3ec6301709b6c92bb00f8642e92b527cc6e",
@@ -58185,7 +58185,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "7e24bfca9ea7ca4822feb2bc1319ae9c0aad97f7e0c08e991856469149fd7383",
         "direct": "268ac16a91a57bf68d0070590d93f6583895a32a8f47f0986b334a036d3a3b3a",
@@ -58386,7 +58386,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "2b03293103f4beef22eb94d1071fd0a4a2a64fa759ff222e4ac7ef1e4b2ee843",
         "direct": "1ce73b06976a412c85edddbae63b2b42607c9594c97404b0cef7ed3b75941e8f",
@@ -58443,7 +58443,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "8f778565fa8ddc9265e54c1d8d4598462396c4cddab272c77608d67dc0611283",
         "direct": "190a0d76f01f11e590cce3cbe51b4553123f0feba6d0cb49a8431de20b80ce6a",
@@ -58548,7 +58548,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "26c6d2af47cf4f1fe96d97fe56b6b1c0f879ac6d1dca1e4f9ef7200c1abb4108",
         "direct": "5da8be9ab2cff59dcc70802605b9861119ac944e095f052be15daf6848691700",
@@ -58797,7 +58797,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "75858b51a7148e685ca7afdb4635d95029a845dd21aa19153b47cfe726a258ad",
         "direct": "3c89c6aca7083cef07e294d7596009543cc210c576fa2fb4534eff1976925917",
@@ -58854,7 +58854,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "c939db1eac5f2c0ae8312d8f551ac3333194fdc65919b748be4571dd85498ccd",
         "direct": "8e81a4ca5d2da606daba0f18f3586c56fe4a1315aec8f425088960472574ab9a",
@@ -58983,7 +58983,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "8edf9a753374ae591aa8f579fad75e23a8a19a3ec1abf35f2be298623ad75a88",
         "direct": "9631b5a6d0fec2e944c0b620261ee763ddbf4a25e8db8adb013c2bf16159b009",
@@ -59040,7 +59040,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "46548976286ee05a2d4e226d8c2da5fb9b0b2d517d5ae4d1d2ff35c1ce3e6d65",
         "direct": "4baaba51d47a9e734bb3f42369e7cf1f89319800927be298ca59cd8c4103bf85",
@@ -59073,7 +59073,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "1fe547a6a486879909e9172bc0a600d1c8dc4a735b2c1be7edc27a98211eef18",
         "direct": "6c0a6df925e875368f3ac8b07efa866bae8d765f7699df7932eb0737059a3ba9",
@@ -80380,11 +80380,11 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "dc7dac0e118d4f8ac190d57f54c73024d1754b3c2065a6d1583e6d29699db041",
-        "direct": "290672420e7721685410b46a51423e120cf2c8517f919960ed8381e47b01154d",
-        "shared": "52138f5476e1aff1f20f66068888e07fc67a2b79432cccc622681e0bcf1f2093",
+        "direct": "ed985e5d09beb4aac6aae4c30570d182d72024b8aacd5f967e32d313abbcbec3",
+        "shared": "d887715dcdcb04df05dad272fde61a9baf5f76b0e265957a62cdbbc6a33631aa",
         "day": "2026-12-13",
         "outcome": "scoped-pass-needs-case",
         "checks": [
@@ -84911,11 +84911,11 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "8c55553e06f422f7bfdcd85692a5bbaba8c4a08d933ae6cabf2430865a79c4d0",
-        "direct": "011083e04a23ba8d5ed9cf978b65f63cbd4207620940279801f10ee3637a4f38",
-        "shared": "52138f5476e1aff1f20f66068888e07fc67a2b79432cccc622681e0bcf1f2093",
+        "direct": "c9a58c461cea0a90069e714ebc592235aa77e0ba5025aef6fd399d699165794c",
+        "shared": "d887715dcdcb04df05dad272fde61a9baf5f76b0e265957a62cdbbc6a33631aa",
         "day": "2026-12-13",
         "outcome": "scoped-pass-needs-case",
         "checks": [
@@ -95923,7 +95923,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "136c1f9046cef15eee42dac3bda94b8f20287cc7cbd78b981e4a9e136d089267",
         "direct": "b61934fde00f158af62cf764957e0a4f080ee30995652357c501e349104d309a",
@@ -95956,7 +95956,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "c399dc1cf81465e5170af2f0c643297e36aa65cedb9c08cf1f105fdc5004beeb",
         "direct": "47acc79d7229241c9a1a8bac431f9063904509ef53fe3da6bd0afa09cef7c313",
@@ -96265,7 +96265,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "8b488c0ea0bfc10ea0d265151066f0ada0d0ac3b31e2d303452df35efab65a35",
         "direct": "da6170027f1176affca699bc940c0f6f46308707723e10cf248249fde8d17759",
@@ -96449,7 +96449,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "8988b4c9af9e695001728c75101162c18c0e710baa14319ea9f9a9855ba4099c",
         "direct": "1d64f436d16339b1500fd9961a2a80b9931125b45f95e39cbd28095cc371f6c7",
@@ -96523,7 +96523,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "3c34779f64e2d5a3570b835406e1b3dfa7d8867293830111f45572f455b2e2a6",
         "direct": "4dac5fb271b95d837a8860dda6b3b2c4562dda7f2a8702bebcacc40f2e8e5859",
@@ -96626,7 +96626,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "01a0d3f06c931bde3c09340ebaf7034358e9be4432f7d827d27be56a0e9161dc",
         "direct": "ee24967cc01a2a2683e66b4572caf341f209a6cdbdb2334e961179f6e6b7be74",
@@ -96764,7 +96764,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "19eb4542b3ceb171d3024687602ea4be0074e23e89d555403b9fed93ba456c61",
         "direct": "2cdac424ebc1a8ea7e1640a6eb797a9989e3baaf31c131038d5ee9caa77a40da",
@@ -96799,7 +96799,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "99c755a7cb1236b7b1d5eec9eb78da4f45454cac8fdaf33efeddf01bfa4bd84e",
         "direct": "4431a563bc924d733270fb4800a085e252e2f364a53bce7880f1b72b3e58994b",
@@ -96906,7 +96906,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "c33ce0d025a1c26ca249c1e228a49abea49dc56e4a0c5687774bd62f38f282a3",
         "direct": "df15e9f43b8c65283b5d5d0a395a5f5fcafd2a6b7b1a7da4211ba284d5afcb5a",
@@ -96974,7 +96974,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "5faae623e5e216736064e38b7d0a888adba7c46a80e86ae9b635211ba4809cbe",
         "direct": "48bfc97416a73c6045373d0954bd5dd68f8f73ae24c89910ae74ff160ac923c4",
@@ -97048,7 +97048,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "fb928219f913669f5b0235d9c4b81dd57de802b59fc22d90ea085e6f1d2ede5b",
         "direct": "c5312a1b418f0cb0a65a85857562a8954bab28f95f5e2d3c89148e604ca05acc",
@@ -97155,7 +97155,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "05bd106592368fa7a26f7adb6f3d8768b1ec1fe16f7cabe46554fa41ddb31cab",
         "direct": "35b6c0fadc31150ad5db68bfca2243c24408990abd4c0d2be4a6b9a282d6014a",
@@ -97328,7 +97328,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "3ba1ca988c2dbeb0ce2837c7242c5b23f1bc0f7f01461678db9575727d87c3aa",
         "direct": "4ed2d4c6299df0bc664925164316a8783fd8e1ad6e1c68bfe8bdc00702c1bcb5",
@@ -97464,7 +97464,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "5e78cc696224f42c405e60c80ce65a91b4b75f31e0813733306e48776f2dc341",
         "direct": "2473faf6ac9a0c59ce4512207574fa91fc8a5928a7c6c924d259f00bf7abffe6",
@@ -97565,7 +97565,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "bff4de144f2a7aa5bf6416739dc2cbac858a7275414db8e26e1f99e7027d4179",
         "direct": "3f0401011b15031ab4a9589fe04ec37173a2082c4a2169a6d6c5378ac38bfb8e",
@@ -97600,7 +97600,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "d2b391caf8a7c8ec153b4481fa5675b9d714dae30fe6cad1597ac4fbef206401",
         "direct": "9e4993c287885f254c0e373af1063276ff494e91a8d230960c47b02977965cfe",
@@ -97674,7 +97674,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "41d4d26b860c82db42f0babcc49a9a4f2c7361b682b6c2c88912be85a91629fc",
         "direct": "eb213551155da9b60e4efd180de44e9012d7f66265384c9c8230f3eb0dfa19f5",
@@ -97800,7 +97800,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "9ca3197d4f950c199322e937fecc6f0c68bc7fe0ce25836ba1a20c4c76e4d6c1",
         "direct": "3259700130e0fd37455b205a6a7ed1ea00daae0ff84c129ecda260d83f65e489",
@@ -98084,7 +98084,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "5df200197338b7ba8f8092068a06a9054aff446190ac81de2a6cf82a5f43f00d",
         "direct": "fa96d4ccbb05efe4f8a77facd5dcbd4faf9722d8b766422dd00c7b272d4a2868",
@@ -98511,7 +98511,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "bc0d282fbed57518e2a4ba31243368b76e1f879c896e521d34854571c2b2a208",
         "direct": "c349ff14eb1a6607d4bce03704ee518c769a45bf03ae73473b136b60911faef2",
@@ -98756,7 +98756,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "551ddf47e5a895622802ee7fa6bf2b18459f2a1a49752fb6bb1f689e3b769965",
         "direct": "3d2cf05f5952beac9307d960fe1561df6308abded1083853120dfdee14fe4aff",
@@ -99231,7 +99231,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "502403a8d68926b5fc260d910a0081164b421bb33d56733585418eaf057cdc04",
         "direct": "8a9a014b13190139d13b522ac6add522b3ed09d4c232250f11757df82b07077e",
@@ -99577,7 +99577,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "0a3864d67404d5820c8eb15e0562bd96a9d2d4ea6f295101c664d35e948c76bc",
         "direct": "f7fda238cfe793e2d0bc7c5faf82be8fa07502e89b6c92c8028392f627d65c86",
@@ -99612,7 +99612,7 @@
       ],
       "status": "partial",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "29df1983dd24e7d08cea58eb4d46b9c4765498eb0f799094dc8c4a11a3dc9543",
         "direct": "a456f94e5fccbbc5ddfef8d36c5caba0d31a116f93a3841c830bbe632b545f68",
@@ -99645,7 +99645,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "c1411839a00dd760a718288c889b2b360a73d63128ba24d113a45f4fccc7ec9b",
         "direct": "d4e285eb9d0ad20862c3049ecfd7b12026e38ff8d4eea1432109051a67758d4d",
@@ -99996,7 +99996,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "79165a4a69019cfc05d4867e83fe761f070dab369acb5defb8b540fd8ea6517e",
         "direct": "fbe0115e8a2e0235aa78637208dbaec7826dee13a12904172da5a8e5d7262128",
@@ -100086,7 +100086,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "4f876bb62a670c65e2476e8f134a1e3d7f23671bc717ca34ab9322ecb0022710",
         "direct": "176cf42dfd591df19c21ea532bbaf91ed7e9e4ebf31d69bf9214da2aef804fa2",
@@ -100473,7 +100473,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "d8a62beedc2bdc24af7bf4a4b26a8985779a5f5afd996a2a0c252b8eb31be36a",
         "direct": "9b4f8d52bfa76b51a57e44b2b297fe7958a3db20963d0a33d23928db94790c92",
@@ -100508,7 +100508,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "11ef0ec1817a69cceae5e822e84252a3eafdc0d8f4bfb76ed593ab1805c3253f",
         "direct": "f82faec3d0b09ef86779d81a1d07d32fd91b09d7fda055f3050350890e39d56b",
@@ -100703,7 +100703,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "6503dc5716da06a770dd740475bbeb002951c1706064beef25c942832ce6fd24",
         "direct": "460c4da41c847cae170dd4f2be8580c932e48dd79aaf896c515aa0ad3512eada",
@@ -100952,7 +100952,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "9ccf1d47fe92fac9ebfe90d5afb05310fa6c61579558026ac1ceee65d958eaf3",
         "direct": "2d8ad3f5e6db8a8a3074d69072ad6d6119df1e7a18235cebf1e68b7ddffe3980",
@@ -100985,7 +100985,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "3ccee6284479ec68013e7f1bf415b53ddcb914a7d6c55f7c9e0b1793e5ac2b88",
         "direct": "0df63fc9dc0f7f54a8b3589a6a9a0998d6e8ee6b98fa431ed8fad92d5a6648f0",
@@ -193386,31 +193386,33 @@
     }
   ],
   "verification": {
-    "sharedFingerprint": "2383820e737ce3f66189d6768713b83e17ccabc45dcca1dc63cb04e096749aff",
+    "sharedFingerprint": "d887715dcdcb04df05dad272fde61a9baf5f76b0e265957a62cdbbc6a33631aa",
     "counts": {
       "never": 808,
-      "stale": 3674,
-      "fresh": 64
+      "stale": 3736,
+      "fresh": 2
     },
     "outcomes": {
       "never": 808,
-      "stale": 3674,
-      "baseline-pass-needs-case": 64
+      "stale": 3736,
+      "scoped-pass-needs-case": 2
     },
     "byScope": {
       "archive": {
         "never": 724,
-        "stale": 242,
-        "baseline-pass-needs-case": 32
+        "stale": 274
       },
       "playable": {
         "never": 84,
-        "stale": 3432,
-        "baseline-pass-needs-case": 32
+        "stale": 3462,
+        "scoped-pass-needs-case": 2
       }
     },
-    "selected": 64,
-    "suites": [],
+    "selected": 2,
+    "suites": [
+      "tests/level4-class-feats.test.ts",
+      "tests/level1-ancestry-rules.test.ts"
+    ],
     "pendingDirect": 0
   }
 }
