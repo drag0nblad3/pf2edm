@@ -19,7 +19,7 @@ function checkpoint(actor:Combatant):EncounterCheckpoint{
 const decode=(actor:Combatant,sheet:CharacterSheet)=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(actor)),identity,new Map(),expectedWornSaveAcquisitions([sheet]),expectedEncounterWornSkills([sheet])).snapshot.state[0];
 type Term=string|{or:Term[]}|{and:Term[]};
 const tags=(p:Term):string[]=>typeof p==='string'?[p.replace(/^item:trait:/,'')]:('or'in p?p.or:p.and).flatMap(tags);
-const outcomeOptions=new Set(["forced-movement","inflicts:prone","item:magical","inflicts:dazzled","origin:trait:unholy","initial-disease-exposure"]);
+const outcomeOptions=new Set(["forced-movement","inflicts:prone","item:magical","inflicts:dazzled","origin:trait:unholy","initial-disease-exposure","origin:trait:fiend","inflicts:confused","inflicts:controlled","inflicts:frightened","inflicts:stupefied"]);
 const match=(p:Term,traits:readonly string[]):boolean=>typeof p==='string'?!outcomeOptions.has(p)&&traits.includes(tags(p)[0]):'or'in p?p.or.some(t=>match(t,traits)):p.and.every(t=>match(t,traits));
 let contexts=0,foreign=0;
 for(const item of catalog.records){
