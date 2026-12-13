@@ -53,8 +53,8 @@ console.log('Native level-one Taunt: sensory selection, source ownership, paymen
 // The existing native Taunt request and UI use one source-owned range.
 import {guardianTauntRange} from '../src/lib/rules/integration/guardianActions';
 {
- const feat={id:'feats:BcrBeAtl1sVyGmy1',publishedFeatSourceId:'feats:BcrBeAtl1sVyGmy1',name:'Long-Distance Taunt',summary:'',level:1,category:'Class' as const};
- const distant={...guardian,feats:[...guardian.feats,feat]};
+ const feat={id:'feats:BcrBeAtl1sVyGmy1',publishedFeatSourceId:'feats:BcrBeAtl1sVyGmy1',name:'Long-Distance Taunt',summary:'',ruleStatus:'custom' as const,level:1,category:'Class' as const};
+ const distant={...guardian,feats:[...(guardian.feats??[]),feat]};
  const wide={...encounter,gridWidth:40,gridHeight:40};
  const wideGeometry={...g,encounter:wide,tileMap:new Map(),strike:{...g.strike,encounter:wide,tileMap:new Map()}};
  const far={...mindless,x:distant.x+10,y:distant.y};
@@ -65,5 +65,5 @@ import {guardianTauntRange} from '../src/lib/rules/integration/guardianActions';
  assert.equal(done.snapshot.state[0].actionsRemaining,2);
  assert.equal(tauntedEnemy(done.snapshot.state[0]),far.id);
  assert.ok(tauntIssue([distant,{...far,x:distant.x+25}],distant.id,far.id,distant.id,wideGeometry.strike,'auditory'));
- assert.equal(guardianTauntRange({...distant,feats:[...guardian.feats,{...feat,publishedFeatSourceId:'feats:wrong'}]}),30);
+ assert.equal(guardianTauntRange({...distant,feats:[...(guardian.feats??[]),{...feat,publishedFeatSourceId:'feats:wrong'}]}),30);
 }
