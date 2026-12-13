@@ -28,3 +28,29 @@ import {equipmentGeometry} from './rules-atomic-strike.outcome-and-paired-action
   assert.ok(done.receipts[0].events.some(e=>e.type==='check.after'&&e.data.skill===skill&&e.instance?.mode==='subordinate'));
  }
 }
+
+
+import {fanFeintRequest,planFanFeint} from '../src/lib/rules/integration/fanDancerFeint';
+{
+ const root=classifyImportedFeat('Fan Dancer Dedication','Archetype',2);
+ const fan={...sword,id:'fan',name:'Fighting Fan',equipmentSourceId:'equipment:76AqNZB5xuFWxgJI',handsRequired:1 as const};
+ const dancer:Combatant={...hero,level:2,feats:[root],weapons:[fan],heldWeaponHands:{fan:1},freeHands:1,skills:{deception:10},skillRanks:{deception:2},actionsRemaining:1,attacksThisTurn:1};
+ for(const timing of ['before','after'] as const){
+  const target={...enemy,x:timing==='before'?3:1,perception:5};
+  const selection={actorId:dancer.id,targetId:target.id,timing,x:2,y:0};
+  assert.ok(planFanFeint([dancer,target],selection,equipmentGeometry).ok);
+  assert.ok(!planFanFeint([{...dancer,feats:[]},target],selection,equipmentGeometry).ok);
+  assert.ok(!planFanFeint([{...dancer,heldWeaponHands:{}},target],selection,equipmentGeometry).ok);
+  assert.ok(!planFanFeint([{...dancer,weapons:[{...fan,equipmentSourceId:'equipment:forged'}]},target],selection,equipmentGeometry).ok);
+  assert.ok(!planFanFeint([dancer,target],{...selection,x:4},equipmentGeometry).ok);
+  assert.ok(!planFanFeint([{...dancer,skillRanks:{deception:0}},target],selection,equipmentGeometry).ok);
+  const req=fanFeintRequest('fan-feint-'+timing,selection);
+  const done=dispatchCombatAction(initialCombatantSnapshot([dancer,target]),req,0,equipmentGeometry,new SeededRandom(42)).snapshot;
+  assert.equal(done.receipts[0]?.status,'completed');
+  assert.equal(done.state[0].actionsRemaining,0);
+  assert.equal(done.state[0].x,2);
+  assert.equal(done.state[0].attacksThisTurn,1);
+  assert.ok(done.receipts[0].events.some(e=>e.type==='check.after'&&e.data.skill==='deception'&&e.instance?.mode==='subordinate'));
+  assert.ok(done.receipts[0].changes.some(c=>c.type==='fan-dancer.feint-result'));
+ }
+}
