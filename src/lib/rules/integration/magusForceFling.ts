@@ -5,6 +5,7 @@ import {weaponReady} from '../../playerEquipmentRules';
 import {pairedMeleeHands} from './pairedHandOwnership';
 import {planCastResources,type CastSelection} from './spellCastResources';
 import {spellCastingIssue} from './spellDisruption';
+import {hasTrait,normalizeTraits} from '../traits/traitRegistry';
 import {weaponTurnId} from './weaponHistory';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
@@ -34,6 +35,9 @@ export function forceFlingMapRelief(a:Combatant,t:Combatant,w:WeaponAttack,g:Str
  // a new target from missing evidence.
  if(!turn||history.length<attacks||history.some(h=>h.targetId===t.id))return 0;
  return Math.min(2,attacks);
+}
+export function forceFlingMapCandidate(a:Combatant,t:Combatant,w:WeaponAttack,g:StrikeGeometry){
+ return forceFlingMapRelief(a,t,w,g)>0?[{sourceId:FORCE_FLING,penalty:hasTrait(normalizeTraits(w.traits,'weapon'),'agile')?-3:-4}]:undefined;
 }
 export function forceFlingDamageType(type:string){return ['bludgeoning','piercing','slashing'].includes(type.toLowerCase())?'force':type;}
 export function forceFlingPacket(p:DamagePacket):DamagePacket{
