@@ -58,6 +58,9 @@ import {
   rollFormula,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
+import {planShieldingStrike,settleShieldingStrikeDefense} from '../lib/rules/integration/magusShieldingStrike';
+import type {CastSelection} from '../lib/rules/integration/spellCastResources';
+import {rollSpellDisruption} from '../lib/rules/integration/spellDisruption';
 import {shootingStarWeapon,shootingStarIgnoresConcealment,grantShootingStarTrail} from '../lib/rules/integration/magusShootingStar';
 import {volatileSparkSpellstrike,volatileSparkSpellDefense,volatileSparkLoadedFirearm,volatileSparkFirearmDefense,starlitSpanSpellstrike,starlitSpanWeaponDefense,concussiveWeaponDefense} from '../lib/rules/integration/magusVolatileSpark';
 import {ammunitionTracked,playerAmmunitionIssue,playerAmmunitionReceipt,applyPlayerAmmunitionChange,PLAYER_AMMUNITION_CHANGE} from '../lib/rules/integration/playerAmmunition';
@@ -88,6 +91,7 @@ export function executeLegacyBoardStrike(ports:Ports,
       rangedSpellstrike?:boolean;
       boomingBlast?:boolean;
       shootingStar?:boolean;
+      shieldingStrike?:CastSelection;
       extraSpellDamage?: { formula: string; type: string; persistent?:DamageComponent };
       /** Flat modifier to this attack roll (e.g. Double Slice's -2 on a non-agile second weapon). */
       attackBonusMod?: number;
@@ -117,6 +121,9 @@ export function executeLegacyBoardStrike(ports:Ports,
     if(boomingBlast&&(!volatileSparkLoadedFirearm(attacker,weapon)||firearmSpellstrike||rangedSpellstrike))return false;
     const shootingStar=options?.shootingStar===true;
     if(shootingStar&&(boomingBlast||firearmSpellstrike||rangedSpellstrike||!shootingStarWeapon(attacker,weapon)||actionCost!==1&&!(actionCost===0&&options?.historyAttemptId)))return false;
+    const shielding=options?.shieldingStrike;
+    const shieldPlan=shielding&&actionCost===1?planShieldingStrike(attacker,target,shielding,combatants,tileMap,weapon.id):undefined;
+    if(shielding&&(weapon.isRanged||firearmSpellstrike||rangedSpellstrike||boomingBlast||shootingStar||actionCost===1&&!shieldPlan||actionCost!==1&&!(actionCost===0&&options?.historyAttemptId)))return false;
     const ammoTracking=ammunitionTracked(encounter);
     if((firearmSpellstrike||boomingBlast||rangedSpellstrike||shootingStar)&&actionCost>0){const issue=playerAmmunitionIssue(attacker,weapon,ammoTracking);if(issue){pushLog({actorName:attacker.name,side:'pc',action:'Spellstrike',detail:issue});return false;}}
     const legality=validateStrike(attacker,target,weapon,combatants,tileMap,actionCost,basic);
@@ -150,6 +157,20 @@ export function executeLegacyBoardStrike(ports:Ports,
       options?.onWeaponAttempt?.(entry);
       setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,weaponAttemptsThisTurn:recordWeaponAttempt(c,entry)}:c));
     };
+    if(shieldPlan){
+      const disruption=rollSpellDisruption(attacker,shieldPlan.spell,()=>rollD20());
+      if(!disruption.success){
+        spendActions(attacker.id,1,0,'ordinary');
+        setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,...shieldPlan.resources,spellstrikeSpent:attacker.spellstrikeSpent}:c));
+        pushLog({actorName:attacker.name,side:'pc',action:'Shielding Strike',detail:'Cast disrupted.'});return true;
+      }
+      const childSuccess=!shieldPlan.magic||rollSpellDisruption(attacker,shieldPlan.magic.spell,()=>rollD20()).success;
+      setCombatants(prev=>{
+        const paid=prev.map(c=>c.id===attacker.id?{...c,...shieldPlan.resources}:c);
+        return childSuccess?settleShieldingStrikeDefense(paid,attacker.id,shieldPlan,attemptId+':shield'):paid;
+      });
+      if(!childSuccess)pushLog({actorName:attacker.name,side:'pc',action:'Shielding Strike',detail:'Shield cantrip disrupted; melee Strike continues.'});
+    }
     const taunt=guardianTauntContributions(storedCombatants,attacker.id,[target.id],true);
     const ammo=(firearmSpellstrike||boomingBlast||rangedSpellstrike||shootingStar)&&actionCost>0?playerAmmunitionReceipt(attacker,weapon,ammoTracking):undefined;
     spendActions(attacker.id, actionCost, mapInc,basic?'strike':'ordinary');
