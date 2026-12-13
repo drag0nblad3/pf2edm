@@ -1,3 +1,4 @@
+import {ownsAdrenalineRush,adrenalineRushCapacity} from './playerBarbarianRules';
 import type { CharacterSheet, Combatant, ConditionInstance, InventoryItemEntry } from '../types/pf2e';
 import {reviewedMutagenBulkReduction} from './rules/integration/reviewedMutagenLifecycle';
 import { computeBulkTotals,ensureCharacterInventory,normItemName,recordedCompendiumBulk } from './inventorySynthesis';
@@ -20,14 +21,16 @@ export function characterBulkProjection(pc:CharacterSheet,items:readonly Invento
  const present=carried.filter(i=>i.quantity>0);
  const warpriest=ownsWarpriestArmor(pc.className,pc.subclass,pc.level,pc.feats);
  const bulkItems=warpriest?present.map(i=>i.category==='armor'&&i.carryState==='worn'&&i.bulk!==undefined&&i.bulk>=2?{...i,bulk:i.bulk-1}:i):present;
- const bulk=computeBulkTotals(bulkItems,Number.isFinite(pc.attributes.str)?pc.attributes.str:0,owned?2:0,size,reviewedMutagenBulkReduction(pc.persistentConditions??[]));
+ const rageOwner={...pc,side:'pc' as const,conditions:pc.persistentConditions??[]};
+ const rageCapacity=adrenalineRushCapacity(rageOwner);
+ const bulk=computeBulkTotals(bulkItems,Number.isFinite(pc.attributes.str)?pc.attributes.str:0,(owned?2:0)+rageCapacity,size,reviewedMutagenBulkReduction(pc.persistentConditions??[]));
  let issue:string|undefined;
  if(!pc.inventory||!Number.isFinite(pc.attributes.str))issue='Structured inventory or Strength not recorded.';
  else if(pc.size&&!normalizeCreatureSize(pc.size))issue='Creature size is invalid.';
  else if(size!=='Small'&&size!=='Medium'&&present.some(i=>i.category==='container'||i.containerId))issue='Size-specific container capacity and relief are not verified.';
  else if(heft.length&&!owned)issue='Hefty Hauler acquisition is not verified.';
  else if(pc.feats.some(f=>f.name.toLowerCase()==="warpriest's armor")&&!warpriest)issue='Warpriest armor Bulk adjustment is not verified.';
- else if(pc.feats.some(f=>f.name.trim().toLowerCase()!=='hefty hauler'&&/bulk|hardy traveler|adrenaline rush|dreadnought subjectivity/i.test(f.name))||pc.specials.some(s=>/bulk|carrying capacity/i.test(s))||present.some(i=>i.carryState==='worn'&&/lifting belt/i.test(i.name)))issue='Additional carrying-capacity effects are not verified.';
+ else if(pc.feats.some(f=>f.name.trim().toLowerCase()!=='hefty hauler'&&/bulk|hardy traveler|adrenaline rush|dreadnought subjectivity/i.test(f.name)&&!(f.name.trim().toLowerCase()==='adrenaline rush'&&ownsAdrenalineRush({...rageOwner,feats:[f]})))||pc.specials.some(s=>/bulk|carrying capacity/i.test(s))||present.some(i=>i.carryState==='worn'&&/lifting belt/i.test(i.name)))issue='Additional carrying-capacity effects are not verified.';
  else if(carried.some(i=>!Number.isSafeInteger(i.quantity)||i.quantity<0||i.quantity===0&&!i.linkedConsumableId))issue='Invalid carried quantity.';
  else if(present.some(i=>i.bulk===undefined||!Number.isFinite(i.bulk)||i.bulk<0))issue='Bulk is missing or invalid.';
  else if(!present.every(i=>{
@@ -57,7 +60,7 @@ export function combatBulkBasis(pc:CharacterSheet):CombatBulkBasis|undefined{
  const packed=bulkItems.filter(i=>i.containerId);
  if(packed.some(i=>{const c=bulkItems.find(b=>b.id===i.containerId);return !c||!containerRule(c)||c.containerId||containerCapacityIssue(bulkItems,c.id);}))return;
  const ids=bulkItems.flatMap(i=>i.linkedConsumableId?[i.linkedConsumableId]:[]);
- if(!ids.length&&!packed.some(i=>ordinaryItemDrawable(i)||i.linkedWeaponId||i.linkedShield)||new Set(ids).size!==ids.length)return;
+ if(!ids.length&&!packed.some(i=>ordinaryItemDrawable(i)||i.linkedWeaponId||i.linkedShield)&&!ownsAdrenalineRush({...pc,side:'pc'})||new Set(ids).size!==ids.length)return;
  const stock=ids.map(id=>pc.consumables.filter(c=>c.id===id));
  if(stock.some(matches=>matches.length!==1))return;
  const records=stock.map(([c])=>({id:c.id,name:c.name,quantity:c.quantity,used:c.usedThisSession}));
@@ -84,8 +87,11 @@ export function liveCombatBulk(actor:Combatant,basis=actor.combatBulkBasis){
   if(stack&&packedDrinkItem(i))return {...i,quantity,carryState:actor.heldItemHands?.[i.id]?'held' as const:'stowed' as const};
   return {...i,quantity,...(unpacked.includes(i.id)?{containerId:undefined,carryState:(i.linkedWeaponId?actor.heldWeaponHands?.[i.linkedWeaponId]:i.linkedShield?actor.shieldHeld:actor.heldItemHands?.[i.id])?'held' as const:'stowed' as const}:{})};
  }).filter(i=>i.quantity>0);
- return computeBulkTotals(items,basis.strength,basis.capacityBonus,basis.size,reviewedMutagenBulkReduction(actor.conditions));
+ return computeBulkTotals(items,basis.strength,basis.capacityBonus+adrenalineRushCapacity(actor),basis.size,reviewedMutagenBulkReduction(actor.conditions));
 }
+/** Crossing the ordinary encumbrance threshold only changes the owned
+ * Encumbered condition. Never drop, destroy, transfer, or unhold items.
+ * Above-maximum admission is a separate inventory-capacity policy. */
 export function reconcileCombatInventoryBulk(actor:Combatant):Combatant{
  const bulk=liveCombatBulk(actor);
  if(!bulk)return actor;
@@ -96,9 +102,9 @@ export function reconcileCombatInventoryBulk(actor:Combatant):Combatant{
  return {...actor,conditions};
 }
 
-/** Until forced dropping and overloaded inventory settlement are modeled,
- * accept only a verified Small/Medium load that remains legal even if all
- * containers are unpacked. No guessed capacity or free item disposal. */
+/** Require a verified Small/Medium load that stays within maximum capacity
+ * even if unpacked. Ordinary encumbrance remains legal and never forces item
+ * disposal. Above-maximum loads require separate capacity review. */
 export function canApplyCognitiveMutagen(actor:Combatant):boolean{
  const basis=actor.combatBulkBasis;
  if(!basis||!liveCombatBulk(actor)||!['Small','Medium'].includes(basis.size))return false;

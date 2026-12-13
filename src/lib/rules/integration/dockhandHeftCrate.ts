@@ -99,7 +99,7 @@ export function createHeftCrateHandler(g:StrikeGeometry):EffectHandler<Combatant
   for(const target of p.targets){
    const cover=getAreaCoverBonus(target,p.choice.x,p.choice.y,p.impactTiles);
    const check=resolveRolledEffectSave(target,'reflex',roll(20),p.dc,['manipulate'],cover?[{source:'Area cover',type:'circumstance',value:cover}]:[]);
-   const amount=scaleDamage(base,basicSaveMultiplier(check.degree)),recoveryDice:number[]=[];
+   const amount=scaleDamage(base,basicSaveMultiplier(check.degree,target,'reflex')),recoveryDice:number[]=[];
    const current=working.find(c=>c.id===target.id)!;
    const armor=amount>0?planBoneArmor(current,working,p.impactTiles):undefined;
    const result=damageState(working,target.id,actorId,amount,check.degree==='criticalFailure',sides=>{const n=roll(sides);recoveryDice.push(n);return n;},armor);

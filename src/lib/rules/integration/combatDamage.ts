@@ -1,3 +1,4 @@
+import {lifelinkOwner} from './damageReactionEligibility';
 import {reconcileTrance} from './spiritTrance';
 import {isPrototypeConstruct} from './constructCompanion';
 import {settleConstructZeroHp} from './constructVitality';
@@ -27,13 +28,12 @@ import {temporaryPsychicDefenses} from './psychicDefenses';
 import {expireRestoreMind} from './psychicActions';
 import {reconcilePsychicUnconscious} from './psychicPsyche';
 import {hasReviewedOrcFerocity} from '../imports/monsterSaveModifiers';
-import {boneArmorPlanCurrent,type BoneArmorPlan} from './ruggedTravel';
+import {boneArmorPlanCurrent} from './ruggedTravel';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {basicSaveMultiplier,scaleDamage} from '../resolution/damage';
 import {orcFerocityEligible,spendAncestryDailyUse} from '../../ancestryReactions';
 import {dyingAfterDamage,sharedHpPartner,sharedEffectiveMaxHp,sharedCurrentHp,shiftKnockedOutInitiative} from './dyingState';
-import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
-import type { Combatant, DamagePacket, PersistentDamageComponent, ConditionInstance } from '../../../types/pf2e';
+import type { Combatant, DamagePacket, ConditionInstance } from '../../../types/pf2e';
 import { addOrUpdateCondition, removeCondition, getConditionValue, hasCondition } from '../../combatEngine';
 import { damageTypeImmunity, physicalDamage, resolveDamagePackets } from '../../damagePackets';
 import { mergeBound, updateCombatantsWithEnemyIntel } from '../../enemyIntel';
@@ -42,10 +42,8 @@ import { recordMountainRetaliation } from '../imports/strikeFeatModifiers';
 import { absorbTemporaryHP, resolveShieldBlock } from '../resolution/damage';
 import { type DieRoller } from '../resolution/checks';
 
-export interface CombatDamageInput {
- targetId:string;rawDamage:number;damageType:string;isCrit?:boolean;
- extra?:{/** Trusted recipient-specific aquatic context, derived from encounter geometry. */ aquaticResistance?:boolean; /** Damage from a spell (Arcane Cascade and similar resistances). */spell?:boolean;precision?:number;attackerId?:string;physicalAttack?:boolean;strike?:boolean;packets?:DamagePacket[];persistent?:PersistentDamageComponent[];persistentOrigin?:{sourceId:string;applicationId:string};persistentRecovery?:readonly ConditionInstance[];falling?:boolean;magical?:boolean;blockHardness?:number;magicShieldHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;orcFerocity?:boolean;damageSource?:DamageSourceContext;boneArmor?:BoneArmorPlan;reactionResistance?:number;reactionDamageIncrease?:number;phaseFamiliarResistance?:number; sacrifice?:{casterId:string;amount:number} };
-}
+import type {CombatDamageInput} from './combatDamageInput';
+export type {CombatDamageInput} from './combatDamageInput';
 /** Supplied by the trusted action owner, never by a user damage request. */
 export interface RegenerationDamageAuthority {
  grants:readonly RegenerationGrant[];
@@ -65,11 +63,15 @@ export interface DamageTransition {
  * owner and explicit dice. Preserve existing packet mitigation and linked HP
  * semantics; this is not yet the new IWR or reaction executor. */
 export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:string|undefined,roll:DieRoller,regeneration?:RegenerationDamageAuthority,unmitigatedTransfer=false):DamageTransition{
+ return settleDamage(prev,input,turnOwnerId,roll,regeneration,undefined,unmitigatedTransfer);
+}
+// A transferred amount already includes the original recipient's defenses.
+function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:string|undefined,roll:DieRoller,regeneration?:RegenerationDamageAuthority,transferred?:ReturnType<typeof resolveCombatDamageMitigation>,unmitigatedTransfer=false):DamageTransition{
  const {targetId,rawDamage,damageType,isCrit=false,extra}=input;
  const origin=extra?.persistentOrigin;
  if(origin&&(!origin.sourceId||!origin.applicationId||origin.sourceId!==extra?.attackerId||!prev.some(a=>a.id===origin.sourceId)))throw Error('Invalid persistent damage origin');
  const target=prev.find(c=>c.id===targetId);
- if(!target)return {state:prev,damage:0,hpDamage:0};
+ if(!target||target.mergedFamiliar)return {state:prev,damage:0,hpDamage:0};
   // Identify Summoner <-> Eidolon Shared HP Pool partner
   const peer=sharedHpPartner(prev,target);
   const sharedPartnerId=peer&&!peer.defeated?peer.id:undefined;
@@ -81,9 +83,9 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   const source=extra?.attackerId?prev.find(c=>c.id===extra.attackerId):undefined;
  // Explicit single-source nonlethal damage; never infer it from damage type.
  const nonlethal=extra?.nonlethal===true;
- if(nonlethal&&target.immunities?.some(i=>i.toLowerCase()==='nonlethal'||i.toLowerCase()==='nonlethal-attacks'))return {state:prev,damage:0,hpDamage:0,target};
+ if(!transferred&&nonlethal&&target.immunities?.some(i=>i.toLowerCase()==='nonlethal'||i.toLowerCase()==='nonlethal-attacks'))return {state:prev,damage:0,hpDamage:0,target};
   if(unmitigatedTransfer&&(extra||regeneration||!Number.isSafeInteger(rawDamage)||rawDamage<1||damageType!=='untyped'||isCrit))throw Error('Invalid unmitigated transfer');
-  const result=unmitigatedTransfer?resolveDamagePackets({},[{amount:rawDamage,type:damageType}]):resolveCombatDamageMitigation(prev,target,input);
+  const result=transferred??(unmitigatedTransfer?resolveDamagePackets({},[{amount:rawDamage,type:damageType}]):resolveCombatDamageMitigation(prev,target,input));
   // Only the trusted Strike settlement sets blockHardness after a selected
   // Shield Block. Resolve IWR once, then apply Hardness to eligible damage.
   const physical=result.mitigatedPackets.filter(p=>physicalDamage(p.type)).reduce((n,p)=>n+p.amount,0);
@@ -131,11 +133,15 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   const triggeredResistances = result.resistances.filter(r=>!psychicDefenses.resistances.some(d=>d.type===r.type&&d.value>=r.value));
   const triggeredImmunities = result.immunities;
 
-  const absorbed=absorbTemporaryHP(dmg,sharedCurrentHp(target,peer),target.tempHp);
-  const remDmg=absorbed.hpDamage;
+  // Keep the hit and its riders on the familiar. Only HP loss moves to the master.
+  const link=extra?.lifelinkOwnerId?lifelinkOwner(prev,targetId,dmg,true):undefined;
+  if(extra?.lifelinkOwnerId&&(!link||link.id!==extra.lifelinkOwnerId||link.reactionAvailable||blocked||transferred))
+    throw Error('Invalid Lifelink transfer');
+  const absorbed=absorbTemporaryHP(link?0:dmg,sharedCurrentHp(target,peer),target.tempHp);
+  let remDmg=absorbed.hpDamage;
   const newTemp=absorbed.temporaryHP;
   const wouldDrop=absorbed.hp;
-  const massive=isMassiveDamage(dmg,sharedEffectiveMaxHp(target,peer));
+  const massive=!link&&isMassiveDamage(dmg,sharedEffectiveMaxHp(target,peer));
   if(massive&&protectedByRegeneration)throw Error('Massive damage with active regeneration requires reviewed death policy');
   const ferocity=!massive&&target.side==='enemy'&&wouldDrop===0&&target.currentHp>0&&(target.hasFerocity||hasReviewedOrcFerocity(target))&&combatReactionEligible(target)&&getConditionValue(target,'Wounded')<3;
   const pcFerocity=!massive&&extra?.orcFerocity===true&&orcFerocityEligible(target,dmg,isCrit,nonlethal);
@@ -304,7 +310,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
    for(const row of armor.targets){
      const victim=updatedList.find(c=>c.id===row.id)!;
      const check=resolveRolledEffectSave(victim,'reflex',roll(20),dc,[],row.cover?[{source:'Area cover',type:'circumstance',value:row.cover}]:[]);
-     const amount=scaleDamage(base,basicSaveMultiplier(check.degree));
+     const amount=scaleDamage(base,basicSaveMultiplier(check.degree,victim,'reflex'));
      const before=victim.currentHp;
      const hit=applyCombatDamage(updatedList,{targetId:victim.id,rawDamage:amount,damageType:'piercing',isCrit:check.degree==='criticalFailure',extra:{attackerId:targetId,criticalAttack:false,damageSource:{magical:false,ghostTouch:false,materials:[]}}},turnOwnerId,roll,regeneration);
      updatedList=hit.state;
@@ -316,6 +322,13 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
  let persistentRecovery:DamageTransition['persistentRecovery'];
  if(extra?.persistentRecovery?.length){
    updatedList=updatedList.map(c=>{if(c.id!==targetId||c.defeated)return c;const settled=settlePersistentRecovery(c,extra.persistentRecovery!,roll);persistentRecovery=settled.checks;return settled.actor;});
+ }
+ if(link){
+   const paid=settleDamage(updatedList,{targetId:link.id,rawDamage:dmg,damageType,isCrit,
+     extra:{nonlethal,attackerId:extra?.attackerId,criticalAttack:false}},turnOwnerId,roll,undefined,result);
+   updatedList=paid.state;
+   remDmg=paid.hpDamage;
+   initiativeShift=paid.initiativeShift;
  }
  if(sacrifice){
    const transfer=applyCombatDamage(updatedList,{targetId:sacrifice.casterId,rawDamage:sacrifice.amount,damageType:'untyped'},turnOwnerId,roll,undefined,true);

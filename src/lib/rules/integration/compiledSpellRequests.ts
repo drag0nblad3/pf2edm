@@ -1,0 +1,36 @@
+import type {Combatant,SpellEntry} from '../../../types/pf2e';
+import type {ActionRequest} from '../core/contracts';
+import type {CastExecutionSelection} from './spellCastResources';
+import type {StrikeGeometry} from './atomicStrike';
+import {primitiveSpellRow} from './primitiveSpellBinding';
+import {resolveSpellArea} from './spellTargeting';
+import {planAtomicSaveTargets} from './atomicSpellTargetPlan';
+export const costs=[1,2,3] as const;
+export const actionId=(cost:number)=>'spell:compiled-effect:'+cost;
+export function compiledEffectSpellRequest(id:string,selection:CastExecutionSelection,targetId:string|readonly string[]):ActionRequest{
+ return {id,actorId:selection.actorId,actionId:actionId(selection.actionCost),targetIds:typeof targetId==='string'?[targetId]:[...targetId],choices:{optionKey:selection.optionKey,rank:selection.rank,...(selection.programChoice!==undefined?{programChoice:selection.programChoice}:{})}};
+}
+export function compiledAllocatedSpellRequest(id:string,selection:CastExecutionSelection,projectileTargets:readonly string[]):ActionRequest{
+ const request=compiledEffectSpellRequest(id,selection,[...new Set(projectileTargets)]);
+ return {...request,choices:{...request.choices,projectileTargets:[...projectileTargets]}};
+}
+/** Area selections use the same authoritative geometry plan as native area
+ * saves. Client coordinates are a choice, never a supplied recipient list. */
+export function compiledAreaSpellRequest(id:string,selection:CastExecutionSelection,aim:{x:number;y:number}|undefined,state:readonly Combatant[],spell:SpellEntry,g:StrikeGeometry):ActionRequest|undefined{
+ const caster=state.find(a=>a.id===selection.actorId);
+ const profile=caster&&primitiveSpellRow(spell,caster,selection.actionCost,selection.programChoice);
+ if(caster&&profile?.terrainOnly){
+  if(!aim||!resolveSpellArea(spell,caster,aim,profile.rangeFt,g.encounter,g.tileMap))return;
+  const request=compiledEffectSpellRequest(id,selection,[]);
+  return {...request,choices:{...request.choices,areaAim:{x:aim.x,y:aim.y}}};
+ }
+ const plan=planAtomicSaveTargets(state,selection.actorId,spell,{kind:'area',aim},g.encounter,g.tileMap);
+ if(!plan.ok||!plan.plan.targets.length&&!profile?.areaTerrain)return;
+ const request=compiledEffectSpellRequest(id,selection,plan.plan.targets.map(t=>t.id));
+ return {...request,choices:{...request.choices,areaAim:aim?{x:aim.x,y:aim.y}:null}};
+}
+export function selectionFor(request:ActionRequest):CastExecutionSelection|undefined{
+ const cost=costs.find(c=>actionId(c)===request.actionId),key=request.choices?.optionKey,rank=request.choices?.rank,programChoice=request.choices?.programChoice;
+ if(!cost||typeof key!=='string'||typeof rank!=='number'||Object.keys(request.choices??{}).some(k=>k!=='optionKey'&&k!=='rank'&&k!=='projectileTargets'&&k!=='areaAim'&&k!=='deliveryId'&&k!=='programChoice')||programChoice!==undefined&&typeof programChoice!=='string')return;
+ return {actorId:request.actorId,optionKey:key,rank,actionCost:cost,...(typeof programChoice==='string'?{programChoice}:{})};
+}

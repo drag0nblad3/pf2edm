@@ -3,6 +3,7 @@ import {earthJunctionAC} from '../integration/kineticistJunctions';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {stagedEquipmentArmorClass} from '../integration/stagedEquipmentModifiers';
 import {timedConsumableBombCoverReduction} from '../integration/timedConsumableEffects';
+import {alchemistGogglesBombBonus} from '../integration/alchemistGoggles';
 import {lookupEquipment,isPublishedBomb} from '../../equipmentCompendium';
 import {constructSpellDefense} from '../integration/constructCompanion';
 import {innovationArmorSpellDefense} from '../integration/inventorArmorInnovation';
@@ -88,7 +89,12 @@ export function getEffectiveAC(
   if(opts?.ignoreLesserCover&&coverBonus===1)coverBonus=0;
   if(attacker&&opts?.ranged&&!opts.area&&opts.bombSourceId){
     const bomb=lookupEquipment(opts.bombSourceId);
-    if(isPublishedBomb(bomb)&&bomb.t.includes('alchemical'))coverBonus=Math.max(0,coverBonus-timedConsumableBombCoverReduction(attacker.conditions));
+    if(isPublishedBomb(bomb)&&bomb.t.includes('alchemical')){
+      // Evaluate lesser cover before any separate Bomber's Eye reduction.
+      // Standard/greater cover is not reclassified as lesser by that elixir.
+      if(coverBonus===1&&alchemistGogglesBombBonus(attacker,opts.bombSourceId)>0)coverBonus=0;
+      coverBonus=Math.max(0,coverBonus-timedConsumableBombCoverReduction(attacker.conditions));
+    }
   }
   if(coverBonus>0)candidates.push({source:'Cover',type:'circumstance',value:coverBonus});
   const composed=stagedEquipmentArmorClass(target,[...candidates,...(opts?.extraModifiers??[])],opts?.modifierAdjustments);

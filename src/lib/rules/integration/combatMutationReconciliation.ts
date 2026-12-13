@@ -1,3 +1,4 @@
+import {syncFamiliarSpace} from './familiarSpace';
 import {ensureAquaticUnconscious} from './aquaticBreath';
 import type {Combatant} from '../../../types/pf2e';
 import {reconcileReachBoundConditions} from '../combat/conditionState';
@@ -11,5 +12,6 @@ import {reconcileMutagenWeapons} from './mutagenWeapons';
 import {reconcileWeaponParry} from '../traits/weaponParry';
 
 export function reconcileCombatMutation(state:readonly Combatant[],updated:Combatant[],nowSeconds?:number):Combatant[]{
+  updated=syncFamiliarSpace(updated,state);
   return reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,recordOrdinaryCombatDeaths(state,updated,nowSeconds)))).map(reconcileCombatTemporaryHp).map(reconcileFullHealthTemporaryHp).map(reconcileExhaustedHeldItems).map(reconcilePackedEquipment).map(reconcileCombatInventoryBulk).map(reconcileMutagenWeapons).map(reconcileWeaponParry).map(ensureAquaticUnconscious);
 }
