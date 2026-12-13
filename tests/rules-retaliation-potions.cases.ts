@@ -49,3 +49,58 @@ assert.equal(planRetaliationDamage(mixed,{...contact,kind:'unarmed-hit'}).length
 assert.equal(retaliationGrant('equipment:unknown','drinker','x',100),undefined);
 assert.equal(retaliationGrant('equipment:'+families[0][1],'drinker','x',-1),undefined);
 console.log('Retaliation potion source and contact plans passed (no live activation).');
+
+import type {Combatant} from '../src/types/pf2e';
+import {hero,enemy,sword,geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {lookupEquipment} from '../src/lib/equipmentCompendium';
+import {reviewedOrdinaryDoseStock} from '../src/lib/rules/integration/healingConsumableAdmission';
+import {routeNativeHealingConsumable} from '../src/lib/rules/integration/nativeHealingConsumable';
+import {persistentElapsedCondition} from '../src/lib/rules/integration/elapsedConditions';
+
+for(const [element,...ids] of families){
+ for(const [i,id] of ids.entries()){
+  const source=lookupEquipment('equipment:'+id)!;
+  const dose=reviewedOrdinaryDoseStock(source,'retaliation-dose',1);
+  assert.ok(dose,source.n);
+  const owner:Combatant={...hero,currentHp:100,maxHp:100,consumables:[dose],heldWeaponHands:{},heldItemHands:{'held-dose':1},freeHands:1,
+   carriedItems:[{id:'held-dose',name:dose.name,hands:1,drawAllowed:true,consumableId:dose.id}]};
+  const init=initialCombatantSnapshot([owner]);
+  const drink=routeNativeHealingConsumable(init,'drink:'+id,owner.id,dose.id,{...geometry.strike,nowSeconds:100},{next:()=>{throw Error('Retaliation drink should not roll');}});
+  if(drink.kind!=='native'||drink.result.status!=='completed')throw Error('Retaliation drink failed: '+id);
+  const after=drink.result.snapshot.state[0];
+  assert.equal(after.actionsRemaining,2);
+  assert.equal(after.currentHp,100);
+  assert.equal(after.consumables?.[0].usedThisSession,1);
+  assert.equal(after.heldItemHands?.['held-dose'],undefined);
+  const effect=after.conditions.find(c=>c.sourceId===source.id)!;
+  assert.equal(effect.expiresAtSeconds,160);
+  assert.ok(persistentElapsedCondition(effect));
+  const unarmed={...sword,traits:['unarmed'],weaponCategory:'unarmed' as const,group:'brawling',damageType:'bludgeoning' as const};
+  const foe:Combatant={...enemy,currentHp:100,maxHp:100,weapons:[unarmed]};
+  const run=(attacker:Combatant,nowSeconds:number,tag:string)=>{
+    const ground={...geometry,strike:{...geometry.strike,turnOwnerId:attacker.id,nowSeconds}};
+    const initial=initialCombatantSnapshot([attacker,after]);
+    const request=strikeRequest('retaliation:'+id+':'+tag,attacker.id,after.id,attacker.weapons[0].id);
+    const done=dispatchCombatAction(initial,request,0,ground,{next:()=>.5});
+    assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route));
+    const changes=done.snapshot.receipts[0].changes.filter(c=>c.type==='strike.contact-retaliation');
+    const hp=done.snapshot.state.find(c=>c.id===attacker.id)!.currentHp;
+    const repeated=dispatchCombatAction(done.snapshot,request,0,ground,{next:()=>{throw Error('Replayed retaliation rolled');}});
+    assert.deepEqual(repeated.snapshot,done.snapshot);
+    return {hp,changes};
+  };
+  const amount=[1,3,6][i];
+  const touch=run(foe,101,'touch');
+  assert.equal(touch.hp,100-amount,source.n);
+  assert.equal(touch.changes.length,1);
+  assert.equal(touch.changes[0].source.id,source.id);
+  assert.equal(touch.changes[0].data.damageType,element);
+  const immune=run({...foe,immunities:[element]},101,'immune');
+  assert.equal(immune.hp,100);
+  const weapon=run({...foe,weapons:[sword]},101,'weapon');
+  assert.equal(weapon.hp,100-(i===2?amount:0));
+  assert.equal(run(foe,160,'expired').hp,100);
+ }
+}
+console.log('Retaliation potions: native drink, ordinary Strike contact, immunity, expiry and replay.');
