@@ -9,7 +9,7 @@ import { tileKey, getPf2eDistanceFt, getPf2eDistanceFt3D, withinCreatureReach, f
 import { hasCondition, unseenStateFor } from './conditionState';
 import {effectiveRageVision,elementalRageConceals} from '../../playerRules';
 import {keenEyesTargetDC,type TargetingFlatDC} from '../integration/keenEyes';
-import {publishedMotionSenseRange} from '../integration/publishedSenseSource';
+import {publishedMotionSenseRange,publishedBloodScentRange,publishedBloodScentAcuity} from '../integration/publishedSenseSource';
 
 export function isWall(x: number, y: number, tileMap: Map<string, GridTile>): boolean {
   return tileMap.get(tileKey(x, y))?.terrain === 'wall';
@@ -164,25 +164,28 @@ export function getTargetVisibilityState(
   const vision=effectiveRageVision(attacker);
   const motionRange=publishedMotionSenseRange(attacker);
   const motionReaches=motionRange!==undefined&&!checkCreatureLine(attacker,target,tileMap,motionRange).blocked;
+  const bloodRange=publishedBloodScentRange(attacker);
+  const preciseBlood=bloodRange!==undefined&&publishedBloodScentAcuity(attacker,target)==='precise'&&!checkCreatureLine(attacker,target,tileMap,bloodRange).blocked;
+  const nonvisualPrecise=motionReaches||preciseBlood;
   const unseen = unseenStateFor(target, attacker);
   if (unseen === 'undetected') {
     return { state: 'hidden', flatCheckDC: hiddenDC, reason: `Target is Undetected (guess its square; DC ${hiddenDC} flat check)` };
   }
-  if (hasCondition(attacker, 'Blinded')&&!motionReaches) {
+  if (hasCondition(attacker, 'Blinded')&&!nonvisualPrecise) {
     return { state: 'hidden', flatCheckDC: hiddenDC, reason: `Attacker is Blinded (everything is hidden; DC ${hiddenDC} flat check)` };
   }
   if (unseen === 'hidden') {
     return { state: 'hidden', flatCheckDC: hiddenDC, reason: `Target is Hidden (DC ${hiddenDC} flat check)` };
   }
 
-  if(motionRange!==undefined&&!motionReaches)return {state:'hidden',flatCheckDC:hiddenDC,reason:'Outside accessible precise motion sense'};
+  if(motionRange!==undefined&&!nonvisualPrecise)return {state:'hidden',flatCheckDC:hiddenDC,reason:'Outside accessible precise motion sense'};
 
   const lights=footprintCells(target).filter(p=>!checkCreatureLine(attacker,p,tileMap).blocked).map(p=>computeSquareLightLevel(p.x,p.y,encounter,tileMap,lightSources,darknessZones));
   const sqLight=lights.includes('bright')?'bright':lights.includes('dim')?'dim':lights.length?'dark':computeSquareLightLevel(target.x,target.y,encounter,tileMap,lightSources,darknessZones);
 
   const revealed=hasCondition(target,'Champion Revealing Light');
   if(revealed&&wispDarkState(target))return {state:'concealed',flatCheckDC:concealedDC,reason:'Revealing light makes the invisible creature concealed.'};
-  if (!motionReaches&&sqLight === 'dark' && vision !== 'darkvision') {
+  if (!nonvisualPrecise&&sqLight === 'dark' && vision !== 'darkvision') {
     return {
       state: 'hidden',
       flatCheckDC: hiddenDC,
@@ -192,10 +195,10 @@ export function getTargetVisibilityState(
   if ((!revealed&&(hasCondition(target, 'Concealed')||hasCondition(target,'Fade Into Daydreams')))||rangedAttack&&elementalRageConceals(target)) {
     return { state: 'concealed', flatCheckDC: concealedDC, reason: `Target is Concealed (DC ${concealedDC} flat check)` };
   }
-  if (!motionReaches&&hasCondition(attacker, 'Dazzled')) {
+  if (!nonvisualPrecise&&hasCondition(attacker, 'Dazzled')) {
     return { state: 'concealed', flatCheckDC: concealedDC, reason: `Attacker is Dazzled (everything is concealed; DC ${concealedDC} flat check)` };
   }
-  if (!motionReaches&&!revealed&&sqLight === 'dim' && vision === 'normal') {
+  if (!nonvisualPrecise&&!revealed&&sqLight === 'dim' && vision === 'normal') {
     return {
       state: 'concealed',
       flatCheckDC: concealedDC,
