@@ -23,6 +23,7 @@ import {arcaneCascadeSpellResistance,withSpellResistance,stancePoisonResistance}
 import {releaseDefeatedMonsterHolds} from './monsterGrab';
 import {triggerPainFrenzy} from './krooth';
 import {applyRageFatigue} from '../../playerRules';
+import {recordScreech} from '../combat/mountSupport';
 import {brutalBeatingAvailable,recordUnbalancingBlow} from '../../playerRules';
 import {explicitConditionImmunity,explicitEffectTraitImmunities} from './creatureImmunity';
 import {temporaryPsychicDefenses} from './psychicDefenses';
@@ -295,7 +296,10 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
  if(source&&isCrit&&extra?.strike===true&&extra.criticalAttack===true&&dmg>0){
    updatedList=updatedList.map(c=>c.id===source.id?recordUnbalancingBlow(c,targetId):c);
  }
- if(source&&extra?.strike===true&&dmg>0)updatedList=extendMartialPerformance(updatedList,source.id,targetId,dmg);
+ if(source&&extra?.strike===true&&dmg>0){
+   updatedList=extendMartialPerformance(updatedList,source.id,targetId,dmg);
+   updatedList=recordScreech(updatedList,source.id,target);
+ }
  const armor=extra?.boneArmor,reactor=updatedList.find(c=>c.id===targetId);
  const bludgeoning=result.mitigatedPackets.filter(p=>p.type.toLowerCase()==='bludgeoning').reduce((n,p)=>n+p.amount,0);
  // Require a definite positive bludgeoning remainder even under the worst

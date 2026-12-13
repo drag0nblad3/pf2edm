@@ -392,3 +392,25 @@ assert.equal(canTellMonsterHunter({...identifying,languages:['Common']},{...ally
  assert.deepEqual(bleed(1,false),[]);
  assert.deepEqual(bleed(1,true,false),[]);
 }
+
+{
+ const foe={...target,x:1,y:0};
+ const bird:Combatant={...actor,id:'bird',x:0,y:0,masterCombatantId:actor.id,
+   companionKind:'animal_companion',supportEffectKey:'terror_bird_screech',supportBenefitActive:true};
+ const mark=(x:number,rawDamage=4,strike=true)=>applyCombatDamage([actor,foe,{...bird,x}],
+   {targetId:foe.id,rawDamage,damageType:'slashing',isCrit:false,extra:{attackerId:actor.id,strike}},
+   actor.id,()=>4).state[2];
+ const marked=mark(0);
+ assert.deepEqual(marked.screechTargetIds,[foe.id]);
+ assert.equal(mark(7).screechTargetIds,undefined);
+ assert.equal(mark(0,0).screechTargetIds,undefined);
+ assert.equal(mark(0,4,false).screechTargetIds,undefined);
+ const ac=(c:Combatant)=>getEffectiveAC(foe,actor,[actor,foe,c],tiles).ac;
+ assert.equal(ac(marked),ac(bird)-2);
+ assert.equal(ac({...marked,supportBenefitActive:false}),ac(bird));
+ const chair:Combatant={...bird,x:8,supportEffectKey:'legchair_cover'};
+ const party=[actor,foe,chair];
+ const normal=getEffectiveAC(actor,foe,party,tiles,{ignoreLesserCover:true}).ac;
+ assert.equal(getEffectiveAC(actor,foe,party,tiles).ac,normal+1);
+ assert.equal(getEffectiveAC(actor,foe,party,tiles,{area:true}).ac,normal);
+}

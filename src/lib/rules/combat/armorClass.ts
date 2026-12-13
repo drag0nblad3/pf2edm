@@ -1,3 +1,4 @@
+import {legchairCover} from './mountSupport';
 import {ridingFeat} from '../integration/mountedCombat';
 import {earthJunctionAC} from '../integration/kineticistJunctions';
 import type {Combatant,GridTile} from '../../../types/pf2e';
@@ -83,6 +84,9 @@ export function getEffectiveAC(
     const los = checkCreatureLine(attacker,target,tileMap);
     coverBonus = los.coverBonus;
     coverBonus=Math.max(coverBonus,creatureCoverBonus(attacker,target,allCombatants));
+  }
+  if(attacker && !opts?.area && legchairCover(allCombatants,target.id)){
+    coverBonus=Math.max(coverBonus,1);
   }
   if (hasCondition(target, 'Taking Cover')) {
     if (coverBonus >= 2) coverBonus = 4;

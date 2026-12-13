@@ -205,6 +205,8 @@ export type SupportEffectKey =
   | 'bird_dazzle_bleed'
   | 'horse_charge_bonus'
   | 'badger_rage_damage'
+  | 'terror_bird_screech'
+  | 'legchair_cover'
   | 'antelope_bleed'
   | 'generic_support';
 
