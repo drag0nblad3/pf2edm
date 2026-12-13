@@ -1,4 +1,5 @@
 import {spellConditionIdentities} from './spellConditionIdentities';
+import {nativePrimitiveImpalement,NATIVE_IMPALEMENT_CHANGE,type NativeImpalementReview} from './nativePrimitiveImpalement';
 import {spellConditionIdentities as ids} from './spellConditionIdentities';
 import {armedDefenseModifiers} from './armedDefense';
 import {nativePrimitiveSpellImmunity,type NativeSpellImmunityReview} from './nativePrimitiveSpellImmunity';
@@ -49,7 +50,7 @@ import {saveResponsePossible} from './nativeSaveResponses';
 import {reviewedAuraCheckClock} from './reviewedAuraBoundary';
 import {nativePrimitiveTerrain,NATIVE_TERRAIN_CHANGE,type NativeTerrainReview,type NativeTerrainArea} from './nativePrimitiveTerrain';
 
-type Review=NativeSpellAttackReview&NativeDamageReview&NativeHealingReview&NativeConditionReview&NativeSaveReview&NativeTimedModifierReview&NativeTimedDefenseReview&NativeRecurringHealingReview&NativePredicateReview&NativeSharedRollReview&NativeForcedMovementReview&NativeTemporaryHpReview&NativeTerrainReview&NativeStabilizeReview&NativeLightCounteractReview&NativeIlluminationReview&NativeArmedCheckBonusReview&NativeNextAttackFortuneReview&NativeWeaponRuneUpgradeReview&NativeSpellImmunityReview;
+type Review=NativeImpalementReview&NativeSpellAttackReview&NativeDamageReview&NativeHealingReview&NativeConditionReview&NativeSaveReview&NativeTimedModifierReview&NativeTimedDefenseReview&NativeRecurringHealingReview&NativePredicateReview&NativeSharedRollReview&NativeForcedMovementReview&NativeTemporaryHpReview&NativeTerrainReview&NativeStabilizeReview&NativeLightCounteractReview&NativeIlluminationReview&NativeArmedCheckBonusReview&NativeNextAttackFortuneReview&NativeWeaponRuneUpgradeReview&NativeSpellImmunityReview;
 type BoundPlan=NonNullable<ReturnType<typeof primitiveSpellRow>>;
 type Debit=Extract<SpellCastDebitResult,{ok:true}>;
 /** Focus options have no slot-caster index. Reuse the primary casting
@@ -158,6 +159,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const modifier=nativePrimitiveTimedModifier(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId},!!profile.area||row.groupedTimedModifiers===true);
  const recurring=nativePrimitiveRecurringHealing(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
  const defense=nativePrimitiveTimedDefense(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
+ const impalement=nativePrimitiveImpalement(lookup,eligible,g);
  const condition=nativePrimitiveCondition(lookup,eligible,()=>({kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',turnCapOnly:true}),!!profile.area||isPrimitiveGroupedAttack(steps));
  const save=nativePrimitiveSave(lookup,(state,origin,target)=>{
   if(!eligible(state,origin.id,target.id))return;
@@ -172,6 +174,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  native.register('damage.apply',damage.contract);
  native.register('vitality.healing',healing.contract);
  native.register('condition.apply',condition.contract);
+ native.register('condition.impalement',impalement.contract);
  native.register('check.save',save);
  native.register('context.predicate',predicate);
  native.register('modifier.timed',modifier.contract);
@@ -206,6 +209,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
    case 'primitive.native-damage':return damage.mutate(state,change);
    case 'primitive.native-healing':return healing.mutate(state,change);
    case 'primitive.native-condition':return condition.mutate(state,change);
+   case NATIVE_IMPALEMENT_CHANGE:return impalement.mutate(state,change);
    case 'primitive.native-forced-movement':return movement.mutate(state,change);
    case 'primitive.native-temporary-hp':return temporaryHp.mutate(state,change);
    case 'primitive.native-stabilize':return stabilize.mutate(state,change);
