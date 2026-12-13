@@ -17,29 +17,36 @@ export function ancestryPreparedResistanceOptions(pc:Owner){
   (ownedFixedAncestrySource(pc.feats,pc.level,row,revision)?.level??0)>=row.minimumLevel);
 }
 export const ancestralLongevity={feat:'Ancestral Longevity',sourceId:'feats:WoLh16gyDp8y9WOZ'};
-function ownsLongevity(pc:Partial<Owner>):boolean{
- return !!pc.ancestry&&!!pc.heritage&&!!pc.feats&&Number.isSafeInteger(pc.level)&&pc.level!>=1&&
- matchesAncestryFeat(['elf'],pc.ancestry,pc.heritage)&&!!ownedFixedAncestrySource(pc.feats,pc.level!,ancestralLongevity,revision);
+export const agelessSpirit={feat:'Ageless Spirit',sourceId:'feats:wylnETwIz32Au46y'};
+const skillChoices=[{...ancestralLongevity,trait:'elf'},{...agelessSpirit,trait:'leshy'}] as const;
+export function ancestryPreparedSkillSources(pc:Partial<Owner>){
+ if(!pc.ancestry||!pc.heritage||!pc.feats||!Number.isSafeInteger(pc.level)||pc.level!<1||pc.level!>20)return [];
+ return skillChoices.filter(row=>matchesAncestryFeat([row.trait],pc.ancestry!,pc.heritage!)&&
+  (ownedFixedAncestrySource(pc.feats!,pc.level!,row,revision)?.level??0)>=1);
 }
 export function ancestryPreparedSkillOptions(pc:Owner&Partial<Pick<CharacterSheet,'skills'>>){
- return ownsLongevity(pc)?ALL_SKILLS.filter(s=>pc.skills?.[s.key]?.profRank===0):[];
+ return ancestryPreparedSkillSources(pc).length?ALL_SKILLS.filter(s=>pc.skills?.[s.key]?.profRank===0):[];
 }
 /** Project a temporary trained rank on a verified untrained basis. The
  * character's stored proficiency never changes; builder prerequisites continue
  * reading their ordinary permanent rank. */
 export function preparedSkillProjection(pc:Partial<Owner>&Pick<CharacterSheet,'daily'>,skill:SkillKey,rank:number|undefined,base:number,attribute:number|undefined){
- if(!ownsLongevity(pc)||rank!==0||!Number.isSafeInteger(attribute)||base!==attribute||pc.level!>20||
-    pc.daily?.ancestryPreparationChoices?.[ancestralLongevity.sourceId]!==skill||!ALL_SKILLS.some(s=>s.key===skill))return;
+ if(rank!==0||!Number.isSafeInteger(attribute)||base!==attribute||!ALL_SKILLS.some(s=>s.key===skill))return;
+ const source=ancestryPreparedSkillSources(pc).find(row=>pc.daily?.ancestryPreparationChoices?.[row.sourceId]===skill);
+ if(!source)return;
  const proficiencyDelta=pc.level!+2;
- return {rank:2 as const,base:base+proficiencyDelta,sourceId:ancestralLongevity.sourceId,proficiencyDelta};
+ return {rank:2 as const,base:base+proficiencyDelta,sourceId:source.sourceId,proficiencyDelta};
 }
 export function validAncestryPreparationChoices(pc:Owner&Partial<Pick<CharacterSheet,'skills'>>,choices:DailyResources['ancestryPreparationChoices']):Record<string,string>{
  const result=Object.fromEntries(ancestryPreparedResistanceOptions(pc).flatMap(row=>{
   const selected=choices?.[row.sourceId];
   return selected&&row.options.includes(selected)?[[row.sourceId,selected] as const]:[];
  }));
- const selected=choices?.[ancestralLongevity.sourceId];
- if(selected&&ancestryPreparedSkillOptions(pc).some(s=>s.key===selected))result[ancestralLongevity.sourceId]=selected;
+ const skills=ancestryPreparedSkillOptions(pc);
+ for(const row of ancestryPreparedSkillSources(pc)){
+  const selected=choices?.[row.sourceId];
+  if(selected&&skills.some(s=>s.key===selected))result[row.sourceId]=selected;
+ }
  return result;
 }
 /** Resolve random daily choices only at the actual daily refresh boundary.

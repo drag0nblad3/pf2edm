@@ -4,7 +4,7 @@ import type {CharacterSheet,ExplorationHotspot} from '../src/types/pf2e';
 import {resolveExplorationCheck,resolveExplorationAssurance,resolveExplorationAttempt,resolveDialogueAttempt} from '../src/lib/campaignExploration';
 import {ancestrySocialModifiers} from '../src/lib/ancestrySocialPassives';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
-import {ancestralLongevity,ancestryPreparedSkillOptions,validAncestryPreparationChoices,preparedAncestryResistances} from '../src/lib/ancestryPreparedChoices';
+import {ancestralLongevity,agelessSpirit,ancestryPreparedSkillOptions,validAncestryPreparationChoices,preparedAncestryResistances} from '../src/lib/ancestryPreparedChoices';
 import {effectiveExplorationSkillRank,projectExplorationTemporarySkill} from '../src/lib/rules/integration/temporaryMutagenSkills';
 import {resolveSqueeze,squeezeEligibility} from '../src/lib/rules/exploration/squeeze';
 export function verifyAncestrySkillAccess(lock:ExplorationHotspot,lockActor:CharacterSheet,noviceLock:CharacterSheet){
@@ -57,6 +57,18 @@ assert.equal(resolveExplorationCheck(lock,[{...prepared,feats:[]}],'auto'),undef
 assert.deepEqual(preparedAncestryResistances(prepared),[]);
 assert.deepEqual(validAncestryPreparationChoices({...prepared,skills:{...prepared.skills,thievery:{profRank:2 as const,modifier:5}}},prepared.daily.ancestryPreparationChoices),{});
 assert.equal(projectExplorationTemporarySkill({...prepared,skills:{...prepared.skills,thievery:{profRank:0 as const,modifier:99}}},'thievery'),undefined);
+// Ageless Spirit uses the same daily choice, rank and real authored check route.
+const leshy={...elf,ancestry:'Leshy',heritage:'Other',feats:[{...classifyImportedFeat('Ageless Spirit','Ancestry',1),slot:'Ancestry Feat 1'}]};
+const spiritKey=agelessSpirit.sourceId;
+const spirit={...leshy,daily:{ancestryPreparationChoices:{[spiritKey]:'thievery'}}};
+assert.ok(ancestryPreparedSkillOptions(leshy).some(s=>s.key==='thievery'));
+assert.deepEqual(validAncestryPreparationChoices(spirit,spirit.daily.ancestryPreparationChoices),{[spiritKey]:'thievery'});
+assert.equal(projectExplorationTemporarySkill(spirit,'thievery')?.sourceId,spiritKey);
+assert.equal(resolveExplorationAttempt(lock,resolveExplorationCheck(lock,[spirit],'auto'),()=>10)?.succeeded,true);
+assert.equal(spirit.skills.thievery.profRank,0);
+assert.equal(resolveExplorationCheck(lock,[{...spirit,feats:[]}],'auto'),undefined);
+assert.deepEqual(validAncestryPreparationChoices({...spirit,ancestry:'Elf'},spirit.daily.ancestryPreparationChoices),{});
+assert.deepEqual(validAncestryPreparationChoices(spirit,{[key]:'thievery'}),{});
 const socialRows=[
  ['Voice of the Elements','Human','Dragonblood',5,'diplomacy','make-impression','elemental',1],
  ['Animal Elocutionist','Gnome','Other',1,'diplomacy','make-impression','animal',1],

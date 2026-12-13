@@ -1764,5 +1764,16 @@
     "note": "Actual equal-initiative encounter tie priority over opponents regardless of initiative statistic; existing imported FlatModifier handles Perception initiative. Exact-head verification pending.",
     "test": "tests/ancestry-resistance-choices.cases.ts",
     "testMarker": "Ambush Awareness"
+  },
+  {
+    "kind": "feat",
+    "name": "Ageless Spirit",
+    "source": "Pathfinder Lost Omens Ancestry Guide",
+    "status": "partial",
+    "path": "src/lib/ancestryPreparedChoices.ts",
+    "marker": "feats:wylnETwIz32Au46y",
+    "note": "Owned daily untrained ordinary skill choice uses shared temporary trained proficiency and actual authored check settlement; permanent rank unchanged. Exact-head verification and fixed-check coverage pending.",
+    "test": "tests/campaign-ancestry-skill-access.cases.ts",
+    "testMarker": "Ageless Spirit"
   }
 ]
