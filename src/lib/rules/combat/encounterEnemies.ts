@@ -313,11 +313,10 @@ export function finalizeEncounterInitiative(combatants:Combatant[]):Combatant[]{
     if (Boolean(a.masterCombatantId) !== Boolean(b.masterCombatantId)) {
       return a.masterCombatantId ? 1 : -1;
     }
-    if(a.side!==b.side){
-      if(ambushAwarenessTiePriority(a))return -1;
-      if(ambushAwarenessTiePriority(b))return 1;
-    }
-    return a.side === 'enemy' ? -1 : 1;
+    // Rank tied groups consistently; stable order within a group avoids
+    // comparator cycles with a third tied combatant.
+    const priority=(c:Combatant)=>ambushAwarenessTiePriority(c)?0:c.side==='enemy'?1:2;
+    return priority(a)-priority(b);
   });
 
   const first= combatants.find(c=>!c.defeated&&!c.masterCombatantId);
