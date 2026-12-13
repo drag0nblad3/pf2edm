@@ -167,3 +167,26 @@ assert.equal(inlineDialogueActor(cacheCipher,[{...cipherReader,skills:{...cipher
  assert.equal(resolveExplorationCheck(lock,[noTools],'auto'),undefined);
  assert.equal(resolveExplorationCheck({...lock,checkAction:undefined},[inventor],'auto')?.label,'thievery');
 }
+
+import {socialClassFeatModifiers,senseMotiveClassFeatModifiers} from '../src/lib/rules/exploration/classFeatSocialChecks';
+import {challengePerceptionModifier} from '../src/lib/campaigns/challengeChecks';
+const necro={...base,className:'Necromancer',level:1,feats:[{...classifyImportedFeat('Death Speaker','Class',1),publishedFeatSourceId:'feats:Olqa9St9mtKsRKN6'}]};
+const undeadRequest={...request,targetTraits:['Undead'],checkAction:'request' as const};
+assert.equal(socialClassFeatModifiers(necro,undeadRequest,'diplomacy')[0]?.value,1);
+assert.equal(resolveDialogueCheck(undeadRequest,[necro],'auto')?.modifier,(resolveDialogueCheck({...undeadRequest,targetTraits:['humanoid']},[necro],'auto')?.modifier??NaN)+1);
+assert.deepEqual(socialClassFeatModifiers(necro,{...undeadRequest,checkAction:'coerce'},'diplomacy'),[]);
+assert.deepEqual(socialClassFeatModifiers(necro,undeadRequest,'deception'),[]);
+assert.deepEqual(socialClassFeatModifiers({...necro,className:'Wizard'},undeadRequest,'diplomacy'),[]);
+const detective={...base,className:'Investigator',level:4,subclass:'Empiricism',feats:[{...classifyImportedFeat('Lie Detector','Class',4),publishedFeatSourceId:'feats:I10dkdvL6kAnqZWA'}]};
+const motive:DialogueOption={id:'motive-lie-detector',label:'Sense Motive',checkAction:'sense-motive',dc:20,isSecret:true,outcomes:{success:'Understood'}};
+assert.equal(resolveDialogueCheck(motive,[detective],'auto')?.modifier,challengePerceptionModifier(detective)+1);
+assert.deepEqual(senseMotiveClassFeatModifiers(detective,'seek'),[]);
+assert.deepEqual(senseMotiveClassFeatModifiers({...detective,level:3},'sense-motive'),[]);
+assert.deepEqual(senseMotiveClassFeatModifiers({...detective,feats:[]},'sense-motive'),[]);
+const lord={...base,className:'Champion',level:4,feats:[{...classifyImportedFeat('Sacral Lord','Class',4),publishedFeatSourceId:'feats:wbS8f7R7KqHkwOzM'}]};
+const territorial={...request,checkAction:'make-impression' as const,targetTraits:['fey'],claimedTerritoryOwnerIds:[lord.id]};
+assert.equal(socialClassFeatModifiers(lord,territorial,'diplomacy')[0]?.value,1);
+assert.deepEqual(socialClassFeatModifiers(lord,{...territorial,claimedTerritoryOwnerIds:['someone-else']},'diplomacy'),[]);
+assert.deepEqual(socialClassFeatModifiers(lord,{...territorial,targetTraits:['human']},'diplomacy'),[]);
+assert.deepEqual(socialClassFeatModifiers(lord,{...territorial,checkAction:'request'},'diplomacy'),[]);
+assert.equal(resolveDialogueCheck(territorial,[lord],'auto')?.modifier,(resolveDialogueCheck({...territorial,claimedTerritoryOwnerIds:[]},[lord],'auto')?.modifier??NaN)+1);

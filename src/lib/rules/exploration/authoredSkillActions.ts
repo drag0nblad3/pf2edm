@@ -1,3 +1,4 @@
+import {socialClassFeatModifiers} from './classFeatSocialChecks';
 import {isDniFeat} from '../../compendium/contentDni';
 import {preparedCommanderLoreSource} from '../integration/commanderTacticAuthority';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -118,6 +119,9 @@ export function authoredLoreSubstitution(h:ExplorationHotspot,actor:CharacterShe
 /** Explicit noble context, never inferred from narrative. Normal skill bonuses
  * participate in the same typed stack as other circumstance modifiers. */
 export function authoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
+ return [...baseAuthoredSkillModifiers(h,actor,skill),...socialClassFeatModifiers(actor,h,skill)];
+}
+function baseAuthoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
  if((h.checkAction==='identify-magic'||h.checkAction==='identify-magic-item')&&(actor.skills[skill]?.profRank??0)>=2&&ownedArchetypeGrant({...actor,side:'pc'},'spellmaster'))
   return [{source:'feats:vuApM8xHOZs4o6oS',type:'circumstance',value:2}];
  const rank=effectiveExplorationSkillRank(actor,skill)??0;

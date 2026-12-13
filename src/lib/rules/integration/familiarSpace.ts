@@ -2,10 +2,18 @@ import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
 import {canPlaceFootprint,withinCreatureReach} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {cannotAct,hasCondition} from '../combat/conditionState';
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 
 // A table option, not a movement action or a remote summon. Keep the minion
 // record so daily resources, HP, grants and its place in initiative survive.
+export function maskFamiliarOwned(owner:Combatant){return !!ownedArchetypeGrant(owner,'maskFamiliar');}
+/** The free table toggle is for ordinary familiars. Mask owners use the same
+ * state transition through their paid native transformation. */
 export function toggleFamiliarSpace(state:Combatant[],ownerId:string,id:string,board:CombatEncounterData,tiles:Map<string,GridTile>){
+ if(state.some(c=>c.id===ownerId&&maskFamiliarOwned(c)))return state;
+ return transitionFamiliarSpace(state,ownerId,id,board,tiles);
+}
+export function transitionFamiliarSpace(state:Combatant[],ownerId:string,id:string,board:CombatEncounterData,tiles:Map<string,GridTile>){
  const owner=state.find(c=>c.id===ownerId),fam=state.find(c=>c.id===id);
  if(owner?.side!=='pc'||owner.masterCombatantId||fam?.side!=='pc'||fam.masterCombatantId!==ownerId||
     fam.companionKind!=='familiar'||fam.isSummoned||fam.mountedRiderId||fam.mountedOnId||

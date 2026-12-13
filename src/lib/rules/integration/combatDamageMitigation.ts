@@ -1,4 +1,5 @@
 import {timedPersistentDamageResistance} from './timedConsumableEffects';
+import {kineticistOriginResistances} from './kineticistJunctions';
 import {energyDefenses} from './energyMutagenRules';
 import {hasSuccessfulOverdrive} from './inventorOverdriveState';
 import {innovationArmorResistances} from './inventorArmorInnovation';
@@ -32,10 +33,13 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const energy=energyDefenses(target);
   const persistentTypes=new Set(extra?.persistentRecovery?.filter(c=>c.name==='Persistent Damage'&&target.conditions.some(k=>k.name===c.name&&k.sourceId===c.sourceId&&k.applicationId===c.applicationId&&k.damageType===c.damageType&&k.damageFormula===c.damageFormula)).map(c=>(c.damageType??'bleed').trim().toLowerCase())??[]);
   const persistentResistances=[...persistentTypes].flatMap(type=>{const value=timedPersistentDamageResistance(target.conditions,type);return value?[{type,value}]:[];});
+  // A live originating creature is authoritative for direct damage only.
+  const originResistances=source&&source.id!==target.id&&!extra?.falling&&!extra?.persistentRecovery?.length&&!extra?.persistentOrigin?
+    kineticistOriginResistances(target,source.traits,extra?.packets?.map(p=>p.type)??[damageType]):[];
   const reacted={...target,
     ...(curse.suppressed.length?{immunities:(target.immunities??[]).filter(i=>!curse.suppressed.includes(i.toLowerCase()))}:{}),
     weaknesses:[...(target.weaknesses??[]),...curseWeak,...energy.weaknesses],
-    resistances:[...kept(target.resistances),...kept(energy.resistances),...kept(persistentResistances),...kept(innovationArmorResistances(target,hasSuccessfulOverdrive(target))),
+    resistances:[...kept(target.resistances),...kept(energy.resistances),...kept(persistentResistances),...kept(innovationArmorResistances(target,hasSuccessfulOverdrive(target))),...kept(originResistances),
     ...(skin?[skin]:[]),
     ...(dragonResistance?[dragonResistance]:[]),
     ...(Number.isSafeInteger(reactionResistance)&&reactionResistance!>0?[{type:'all',value:reactionResistance!}]:[]),
