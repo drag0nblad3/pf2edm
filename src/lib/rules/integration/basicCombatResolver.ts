@@ -1,3 +1,5 @@
+import {familiarInteract} from './familiarItemIds';
+import {itemPlan} from './familiarItems';
 import {MEDIC,medicEligible} from './minionCommand';
 import {checkCreatureLine as medicLine} from '../combat/visibility';
 import {createMaskTransformHandler} from './maskFamiliarAction';
@@ -123,6 +125,7 @@ localEffects.register(createManipulateSequenceHandler(geometry,mutate,id=>regist
   return !!actor&&!!owner&&owner.id===g?.turnOwnerId&&medicEligible(state,actor.id,owner.id)&&
     (!!actor.mergedFamiliar||!medicLine(actor,owner,g.tileMap,5,true).blocked);
  }
+ if(familiarInteract.includes(i.action.definition.id))return !!g&&!!itemPlan(state,i.action.definition.id,i.action.context.actorId,i.action.context.targetIds[0],g,i.action.context.facts.itemKey);
  if(i.action.definition.id===EXTRA_VIAL)return utilityEligible(state,EXTRA_VIAL,i.action.context.actorId,i.action.context.targetIds[0],g);
  if(i.action.definition.id===CLEAN_PENALTY)return cleanPenaltyEligible(state,i.action.context.actorId,i.action.context.targetIds[0],g);
  if(i.action.definition.id===RECOVER_CONDITION_INTERACT)return conditionInteractEligible(state,i,g);

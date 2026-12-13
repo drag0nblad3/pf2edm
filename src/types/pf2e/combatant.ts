@@ -203,6 +203,14 @@ export interface Combatant {
   medicRank?:number;
   threatDisplay?:boolean;
   accompanist?:boolean;
+  valet?:boolean;
+  valetThisTurn?:boolean;
+  valetRetrieved?:string[];
+  itemDelivery?:boolean;
+  deliveringItem?:string;
+  gearLoans?:{item:string;to:string}[];
+  reservedDose?:string;
+  innateSurge?:boolean;
   familiarAid?:string[];
   familiarSkilled?:SkillKey[];
   preparedFamiliarAid?:string;
