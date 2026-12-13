@@ -1,4 +1,6 @@
-import type { Combatant, CombatLogEntry, ConditionName, DamageComponent, GridTile, SpellEntry, WeaponAttack } from '../../../types/pf2e';
+import {isBoomingBlast,planBoomingBlast,boomingBlastSaves,applyBoomingBlastFear} from './magusBoomingBlast';
+import {rollSpellDisruption} from './spellDisruption';
+import type { CombatEncounterData, Combatant, CombatLogEntry, ConditionName, DamageComponent, GridTile, SpellEntry, WeaponAttack } from '../../../types/pf2e';
 import type { PlayerActionKind } from '../../playerRules';
 import {volatileSparkSpellstrike} from './magusVolatileSpark';
 import { eligibleSpellstrike, withinSpellAura, baneAffected } from '../../playerRules';
@@ -24,11 +26,15 @@ type SpellstrikeTarget = { actorId: string; targetId: string; weaponId: string }
 
 interface BoardSpellEntryContext {
   activeCombatant: Combatant | null | undefined;
+  selectedTarget: Combatant | null | undefined;
+  encounter:CombatEncounterData;
+  tileMap:Map<string,GridTile>;
+  spendActions:SpendActions;
   combatants: Combatant[];
   spellstrikeTarget: SpellstrikeTarget | null;
   activeActionsRemaining: number;
   executeStrike: (attacker: Combatant, target: Combatant, weapon: WeaponAttack, options: {
-    actionCost: number; mapIncrement: number; firearmSpellstrike?:boolean; extraSpellDamage?: { formula: string; type: string; persistent?: DamageComponent }; labelOverride: string;
+    actionCost: number; mapIncrement: number; firearmSpellstrike?:boolean; boomingBlast?:boolean; extraSpellDamage?: { formula: string; type: string; persistent?: DamageComponent }; labelOverride: string;
   }) => boolean;
   setCombatants: CombatantUpdater;
   setSpellstrikeTarget: (target: SpellstrikeTarget | null) => void;
@@ -47,7 +53,7 @@ interface BoardSpellEntryContext {
 }
 
 /** Resolve the selected casting option before entering target selection or execution. */
-export function initiateBoardSpellCast({ activeCombatant, combatants, spellstrikeTarget, activeActionsRemaining, executeStrike, setCombatants, setSpellstrikeTarget, pushLog, canPay, castChoiceRef, executeSpellCast, setAdjNote, setShowAdjudicate, setPendingSpellCast, setSpellHoverTile, setMoveMode, setRunicTargetId, setMultiSpellTargetIds, focusActionAndReturn }: BoardSpellEntryContext,
+export function initiateBoardSpellCast({ activeCombatant, selectedTarget, encounter, tileMap, spendActions, combatants, spellstrikeTarget, activeActionsRemaining, executeStrike, setCombatants, setSpellstrikeTarget, pushLog, canPay, castChoiceRef, executeSpellCast, setAdjNote, setShowAdjudicate, setPendingSpellCast, setSpellHoverTile, setMoveMode, setRunicTargetId, setMultiSpellTargetIds, focusActionAndReturn }: BoardSpellEntryContext,
     spellOrOption: SpellEntry | CastOption,
     actionOverride?: 1 | 2 | 3,
     slotRank?: number,
@@ -68,6 +74,22 @@ export function initiateBoardSpellCast({ activeCombatant, combatants, spellstrik
     if(activeCombatant.daily?.graveFocusRestricted&&!selection&&spell.isFocus&&!spell.isCantrip)return;
     // Thrall cantrips use dedicated native owned-token controls.
     if(spell.publishedSpellSourceId==='spells:1JaRoJvlf8EPvnnD'||spell.publishedSpellSourceId==='spells:NWDTNTpfPEc821pu'||spell.publishedSpellSourceId==='spells:4kQMFyRKj5Gv13zl'||spell.publishedSpellSourceId==='spells:cg1l2AxBenLU6JFE'||spell.publishedSpellSourceId==='spells:4JXxqBXigKECcpTm'||spell.publishedSpellSourceId==='spells:fgmxDC2PH2TEYGKG'||spell.publishedSpellSourceId==='spells:tFWa3ouvMC5Zz3P0')return;
+    if(isBoomingBlast(spell)){
+      if(spellstrikeTarget||!selection||!selectedTarget)return;
+      const blast=planBoomingBlast(activeCombatant,selectedTarget,selection,combatants,encounter,tileMap,actionOverride);
+      if(!blast){pushLog({actorName:activeCombatant.name,side:'pc',action:'Booming Blast',detail:'Requires a legal firearm target, loaded firearm and available focus and actions.'});return;}
+      const disruption=rollSpellDisruption(activeCombatant,blast.spell,()=>rollD20());
+      if(!disruption.success){
+        spendActions(activeCombatant.id,blast.cost);
+        setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,...blast.resources,spellstrikeSpent:activeCombatant.spellstrikeSpent}:c));
+        pushLog({actorName:activeCombatant.name,side:'pc',action:'Booming Blast',detail:'Cast disrupted.'});return;
+      }
+      if(!executeStrike(activeCombatant,selectedTarget,blast.weapon,{actionCost:blast.cost,mapIncrement:1,boomingBlast:true,labelOverride:'Booming Blast'}))return;
+      const results=boomingBlastSaves(activeCombatant,blast.spell,blast.dc,combatants,encounter,tileMap,()=>rollD20());
+      setCombatants(prev=>applyBoomingBlastFear(prev.map(c=>c.id===activeCombatant.id?{...c,...blast.resources}:c),activeCombatant.id,results));
+      for(const result of results)pushLog({actorName:activeCombatant.name,side:'pc',action:'Booming Blast',detail:result.name+' — '+(result.degree?degreeLabel(result.degree):'Immune')+(result.value?' (Frightened '+result.value+')':''),degree:result.degree});
+      return;
+    }
     if(requiresPrimitiveCastChoice(spell)?!selection||!primitiveCastChoices(spell)?.some(c=>c.key===programChoice):requiresPrimitiveSecondaryRecipient(spell)?!selection||!programChoice:programChoice!==undefined)return;
     if(spellstrikeTarget?.actorId===activeCombatant.id){
       const target=combatants.find(c=>c.id===spellstrikeTarget.targetId&&!c.mergedFamiliar&&!c.defeated);
