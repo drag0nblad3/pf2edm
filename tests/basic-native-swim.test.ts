@@ -56,6 +56,67 @@ for(const level of [1,7,15] as const){
  }
 }
 
+import {applyCombatHealing} from '../src/lib/rules/integration/combatHealing';
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+import {applyCombatConditionGrants} from '../src/lib/rules/integration/combatConditionGrants';
+import {createFamiliar} from '../src/lib/pf2eCompanions';
+import {initializeCombatants} from '../src/lib/rules/combat/encounterInitialization';
+import {resolveDamagePackets} from '../src/lib/damagePackets';
+import {removeFamiliarChoice,familiarOwnerStatistics, familiarAbilityAvailable} from '../src/lib/characterCompanionStats';
+{
+ const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Wizard',2));
+ const pair='Resistance (Cold, Fire)';
+ const familiar={...createFamiliar(pc.level,pc.ac),dailyAbilities:[pair,'Greater Resistance']};
+ const party=initializeCombatants([{...pc,companions:[familiar]}],{...encounter,pcSpawns:[{x:0,y:0}],terrainTiles:[]},[]);
+ const protectedActor=party.find(a=>a.companionKind==='familiar')!;
+ assert.equal(resolveDamagePackets(protectedActor,[{type:'fire',amount:9}]).total,5);
+ assert.equal(resolveDamagePackets(protectedActor,[{type:'acid',amount:9}]).total,9);
+ assert.equal(familiarAbilityAvailable('Major Resistance',[pair],7),false);
+ assert.equal(familiarAbilityAvailable('Greater Resistance',[],8),false);
+ assert.equal(familiarAbilityAvailable('Resistance (Acid, Cold)',[pair],8),false);
+ const form=(...dailyAbilities:string[])=>initializeCombatants([{...pc,companions:[{...familiar,dailyAbilities}]}],
+   {...encounter,pcSpawns:[{x:0,y:0}],terrainTiles:[]},[]).find(a=>a.companionKind==='familiar')!;
+ for(const name of ['Dragon','Fungus','Plant']){
+   assert.deepEqual(form(name,'Amphibious').traits,[name.toLowerCase(),'amphibious']);
+   assert.equal(familiarAbilityAvailable('Construct',[name,'Tough'],2),false);
+ }
+ assert.deepEqual(form('Construct').traits,['animal']);
+ assert.deepEqual(form('Dragon','Plant').traits,['animal']);
+ assert.deepEqual(removeFamiliarChoice(['Tough','Construct'],'Tough'),[]);
+ assert.deepEqual(removeFamiliarChoice([pair,'Elemental (Fire)','Greater Resistance'],pair),[]);
+ assert.equal(familiarAbilityAvailable('Elemental (Fire)',[],2),false);
+ assert.equal(form('Flier','Fast Movement (Fly)').alternateSpeeds?.fly,40);
+ assert.equal(form('Climber','Fast Movement (Climb)').alternateSpeeds?.climb,40);
+ assert.equal(familiarAbilityAvailable('Fast Movement (Fly)',['Flier','Fast Movement'],2),false);
+ assert.deepEqual(removeFamiliarChoice(['Flier','Fast Movement (Fly)'],'Flier'),[]);
+ const fire=form(pair,'Elemental (Fire)');
+ assert.deepEqual(fire.traits,['elemental','fire']);
+ assert.equal(resolveDamagePackets(fire,[{type:'fire',amount:9},{type:'cold',amount:9}]).total,8);
+ assert.equal(resolveDamagePackets(form('Tough','Construct'),[{type:'spirit',amount:5},{type:'void',amount:6}]).total,0);
+ const undead=form('Undead');
+ assert.equal(undead.voidHealing,true);
+ const mechanical={...form('Tough','Construct'),currentHp:1};
+ assert.equal(applyCombatHealing([mechanical],mechanical.id,5).restored,0);
+ const destroyed=applyCombatDamage([{...undead,currentHp:1}],{targetId:undead.id,rawDamage:2,damageType:'fire'},undefined,()=>1).state[0];
+ assert.equal(destroyed.defeated,true);
+ assert.equal(applyCombatHealing([destroyed],destroyed.id,3).restored,0);
+ const drained=applyCombatConditionGrants({...undead,currentHp:1},[{name:'Drained',value:1}]);
+ assert.equal(drained.defeated,true);
+ assert.equal(drained.conditions.some(c=>c.name==='Unconscious'),false);
+ assert.equal(resolveDamagePackets(undead,[{type:'void',amount:6},{type:'poison',amount:3}]).total,0);
+ const major=familiarOwnerStatistics({...familiar,dailyAbilities:[pair,'Major Resistance']},{...pc,level:8});
+ assert.equal(major.resistances?.[0].value,8);
+ const movers=initializeCombatants([{...pc,companions:[{...familiar,dailyAbilities:['Flier','Amphibious']}]}],{...encounter,pcSpawns:[{x:0,y:0}],terrainTiles:[]},[]);
+ const master={...movers[0],x:0,y:1};
+ const pet={...movers.find(a=>a.companionKind==='familiar')!,x:0,y:0,commandedThisTurn:true,actionsRemaining:2};
+ for(const mode of ['fly','swim'] as const){
+   const geometry={...g,strike:{...g.strike,turnOwnerId:master.id}};
+   assert.equal(planGroundMovement([master,{...pet,commandedThisTurn:false}],pet.id,mode,5,0,geometry).route,'rejected');
+   const result=dispatchCombatAction(initialCombatantSnapshot([master,pet]),moveRequest(mode,pet.id,mode,5,0),0,geometry,{next:()=>0.5});
+   assert.equal(result.snapshot.state[1].x,5,JSON.stringify(result.route).slice(0,300));
+   assert.equal(result.snapshot.state[1].actionsRemaining,1);
+ }
+}
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
 import {reviewedClimbSpeed} from '../src/lib/rules/combat/movementTraversal';

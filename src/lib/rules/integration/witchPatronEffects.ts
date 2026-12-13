@@ -36,10 +36,10 @@ export function witchPatronChoices(state:readonly Combatant[],casterId:string,ro
  const live=livePatron(state,casterId);
  if(!live||live.caster.witchPatronUsedRound===round||live.caster.witchPatronTriggerRound!==round)return [];
  const {patron,familiar}=live;
- const nearby=state.filter(c=>!c.defeated&&creatureDistanceFt(familiar,c)<=15);
+ const nearby=state.filter(c=>!c.defeated&&!c.mergedFamiliar&&(familiar.mergedFamiliar?c.id===casterId:creatureDistanceFt(familiar,c)<=15));
  const choice=(c:Combatant,benefit:PatronBenefit)=>({targetId:c.id,targetName:c.name,benefit});
  if(patron.name==='Spinner of Threads')return nearby.flatMap(c=>[choice(c,'luck-bonus'),choice(c,'luck-penalty')]);
- if(patron.name==='The Inscribed One')return [choice(familiar,'flowing-script')];
+ if(patron.name==='The Inscribed One')return familiar.mergedFamiliar?[]:[choice(familiar,'flowing-script')];
  if(patron.name==='Faith’s Flamekeeper')return nearby.filter(c=>c.side===live.caster.side).map(c=>choice(c,'restored-spirit'));
  if(patron.name==='Starless Shadow')return nearby.filter(c=>c.side==='enemy'&&creatureDistanceFt(familiar,c)<=5&&visibility?.concealedToEnemy(familiar,c)&&!c.immunities?.some(i=>['fear','mental','frightened'].includes(i.toLowerCase()))).map(c=>choice(c,'stalking-night'));
  // Paizo Player Core spring 2026 errata: choose one timed negative
