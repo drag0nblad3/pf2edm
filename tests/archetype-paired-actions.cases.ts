@@ -1,3 +1,4 @@
+import {consumeCriticalCooperation} from '../src/lib/rules/imports/archetypeGrants';
 import {classifyImportedFeat} from '../src/lib/compendium/characterRules';
 import {reviewedFlySpeed} from '../src/lib/rules/combat/reachability';
 import {moveRequest} from '../src/lib/rules/integration/basicCombatActions';
@@ -90,6 +91,33 @@ import {tickConditionDurations} from '../src/lib/rules/combat/conditionState';
  assert.equal(check(ready,'shove'),8);
  assert.equal(check(tick(ready,'end')),8);
  assert.equal(check(tick(skillAid('failure'),'start')),8);
+ // Swordmaster's first matching rolled check gets +2, then the normal +1.
+ const swordmaster=classifyImportedFeat('Swordmaster Dedication','Archetype',6);
+ assert.equal(swordmaster.publishedFeatSourceId,'feats:SHpVHkPxtQggD9Cf');
+ const master:Combatant={...aider,level:6,feats:[...feats,swordmaster]};
+ const reward=(degree:string,skill?:'athletics')=>settlePreparedAid([hero,target,master],hero.id,master.id,skill,
+   {degree,task:{targetId:target.id,action:skill?'trip':'strike'}})![2];
+ const critical=reward('criticalSuccess');
+ const normal=reward('success');
+ assert.equal(bonus(critical,target.id),bonus(master,target.id)+2);
+ assert.equal(bonus(normal,target.id),bonus(master,target.id)+1);
+ assert.equal(bonus(critical,'other'),bonus(master,'other'));
+ assert.equal(bonus({...critical,conditions:consumeCriticalCooperation(critical,'other')},target.id),bonus(master,target.id)+2);
+ assert.equal(bonus({...critical,conditions:consumeCriticalCooperation(critical,target.id)},target.id),bonus(master,target.id)+1);
+ const attacker={...critical,x:hero.x,y:hero.y,actionsRemaining:3,attacksThisTurn:0};
+ const ownBoard={...board,strike:{...board.strike,turnOwnerId:attacker.id}};
+ const spent=dispatchCombatAction(initialCombatantSnapshot([attacker,target]),strikeRequest('swordmaster-first',attacker.id,target.id,sword.id),0,ownBoard,{next:()=>0.5});
+ assert.ok(spent.route.route==='resolver'&&spent.route.result.status==='completed');
+ assert.equal(bonus(spent.snapshot.state[0],target.id),bonus(master,target.id)+1);
+ const pending=reward('criticalSuccess','athletics'),active=tick(pending,'start');
+ assert.equal(check(pending),8);
+ assert.equal(check(active),10);
+ assert.equal(check(active,'shove'),8);
+ assert.equal(check({...active,conditions:consumeCriticalCooperation(active,target.id,'shove','athletics')}),10);
+ assert.equal(check({...active,conditions:consumeCriticalCooperation(active,target.id,'trip','athletics')}),9);
+ assert.equal(check(tick(active,'end')),8);
+ assert.equal(check(tick(reward('success','athletics'),'start')),9);
+ assert.equal(check({...active,feats:feats}),9);
  const observer:Combatant={...aider,feats:build('Pathfinder Agent Dedication','Watch and Learn').feats,
   playerAttributes:{str:2,dex:3,int:0,cha:0,wis:1,con:2},skills:{...aider.skills,athletics:2},skillRanks:{athletics:0}};
  assert.equal(resolveCombatSkillCheck(observer,'athletics',[],'rolled-skill').total,6);
