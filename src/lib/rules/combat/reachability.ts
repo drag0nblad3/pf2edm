@@ -1,3 +1,4 @@
+import {clingingFollowers,clingingStepFits,clingingSpeedModifiers} from '../integration/clingingAttachment';
 import {classFeatAthleteSpeedFraction,classFeatSwimEqualsLand} from './classFeatPassives';
 import {ancestryFlight} from './ancestryFlight';
 import {tenaciousActive} from '../integration/fighterStances';
@@ -116,7 +117,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
     alternate===undefined&&!isFlying?nativeClassLandSpeedBonus(actor):0,
     alternate===undefined&&!isFlying?blessedSwiftnessSpeed(actor,allCombatants):0,
     alternate===undefined?Math.max(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0);
-  const stacked=stackModifiers([...compiled,...impalementSpeedModifiers(actor.conditions),...staggeringFireSpeedModifiers(actor),...timedConsumableAllSpeedModifiers(actor.conditions),...(alternate===undefined&&!isFlying?timedConsumableSpeedModifiers(actor.conditions):[]),{source:'legacy:status-speed',type:'status',value:legacyStatusBonus},{source:'feats:elbj75qsUerbM725',type:'status',value:actor.nativeArchetypeSpeedBaseline?scoutSpeedStatus(actor):0},...(actor.side==='enemy'&&mode==='stride'&&hasCondition(actor,'Scamper')?[{source:'creature:scamper',type:'untyped' as const,value:5}]:[])]);
+  const stacked=stackModifiers([...compiled,...clingingSpeedModifiers(actor,allCombatants),...impalementSpeedModifiers(actor.conditions),...staggeringFireSpeedModifiers(actor),...timedConsumableAllSpeedModifiers(actor.conditions),...(alternate===undefined&&!isFlying?timedConsumableSpeedModifiers(actor.conditions):[]),{source:'legacy:status-speed',type:'status',value:legacyStatusBonus},{source:'feats:elbj75qsUerbM725',type:'status',value:actor.nativeArchetypeSpeedBaseline?scoutSpeedStatus(actor):0},...(actor.side==='enemy'&&mode==='stride'&&hasCondition(actor,'Scamper')?[{source:'creature:scamper',type:'untyped' as const,value:5}]:[])]);
   const speedBonuses=stacked.trace.filter(t=>t.applied&&t.modifier.value>0).reduce((n,t)=>n+t.modifier.value,0);
   const speedPenalties=stacked.trace.filter(t=>t.applied&&t.modifier.value<0).map(t=>-t.modifier.value);
   const speed=adjustedSpeed(baseSpeed,speedBonuses
@@ -161,7 +162,9 @@ export function computeReachableCells(
 
   const occupiedByEnemy = new Map<string, Set<string>>();
 
-  const occupants=[...allCombatants,...thrallOccupants(allCombatants).filter(t=>!allCombatants.some(c=>c.id===t.id))];
+  const followerIds=new Set(clingingFollowers(actor,allCombatants).map(a=>a.id));
+  if(followerIds.size&&!['stride','step','crawl','sneak'].includes(mode))return new Map();
+  const occupants=[...allCombatants,...thrallOccupants(allCombatants).filter(t=>!allCombatants.some(c=>c.id===t.id))].filter(c=>!followerIds.has(c.id));
   for (const c of occupants) {
     if (c.id === actor.id || c.defeated || c.mountedOnId) continue;
     for(const k of occupiedSquareKeys(c)){
@@ -209,6 +212,7 @@ export function computeReachableCells(
       if(enemyIds.length&&(mode!=='tumble'||enemyIds.length>1||(curr.enemyPassed&&curr.enemyPassed!==enemyIds[0])))continue;
       const enemyIdAtNext=enemyIds[0];
       const nextElev=getTileElevationFt(nx,ny,tileMap);
+      if(followerIds.size&&!clingingStepFits(actor,{x:curr.x,y:curr.y,zFt:getTileElevationFt(curr.x,curr.y,tileMap)},{x:nx,y:ny,zFt:nextElev},allCombatants,encounter,tileMap))continue;
       if(horizontalFlightOnly&&(mode!=='fly'||nextElev!==actor.zFt||keys.some(k=>{const t=tileMap.get(k);return (t?.elevationFt??0)!==actor.zFt||t?.terrain==='hazard';})))continue;
       const step=movementTraversalStep(actor,curr,next,tileMap,profile,curr.diagCount,curr.ruggedUsed,!!enemyIdAtNext&&!optimisticTumble);
       if(!step)continue;

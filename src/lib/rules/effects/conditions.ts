@@ -4,6 +4,8 @@ import type { EffectDuration } from './durations';
  * IDs identify individual applications. Sources remain separate even if their
  * effective values overlap; expire/remove them independently. */
 export interface ConditionEffect {
+  /** A source-owned Grab may explicitly omit inherited Immobilized. */
+  nonImmobilizingGrab?: true;
   id: string;
   name: string; // canonical lower-case hyphenated condition identifier
   sourceId: string;
@@ -78,7 +80,7 @@ export function decayFrightened(effects: readonly ConditionEffect[]): ConditionE
 export function effectiveConditions(effects: readonly ConditionEffect[], againstActorId?: string): Set<string> {
   const names = new Set(effects.filter(e => e.againstActorId === undefined || e.againstActorId === againstActorId).map(e => e.name));
   if (names.has('restrained')) { names.delete('grabbed'); names.add('immobilized'); names.add('off-guard'); }
-  if (names.has('grabbed')) { names.add('immobilized'); names.add('off-guard'); }
+  if (names.has('grabbed')) { if(effects.some(e=>e.name==='grabbed'&&!e.nonImmobilizingGrab&&(e.againstActorId===undefined||e.againstActorId===againstActorId)))names.add('immobilized'); names.add('off-guard'); }
   if (names.has('dying')) names.add('unconscious');
   if (names.has('encumbered')) names.add('clumsy');
   if (names.has('confused')) names.add('off-guard');

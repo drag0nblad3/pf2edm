@@ -72,6 +72,7 @@ import {RECOVER_PENALTY,applyPenaltyRecoveryChange} from './compiledPenaltyInter
 import {CONDITION_INTERACT_EFFECT,applyConditionInteractChange} from './conditionInteractRecovery';
 import {ORDINARY_ATHLETICS,applyOrdinaryAthleticsChange} from './ordinaryAthleticsActions';
 import { WOLF_KNOCKDOWN } from './packAnimals';
+import {JET_EFFECT,applyJetChange} from './grindylowJet';
 import { TELEPORT_EFFECT, applyTeleportChange } from './astralBlink';
 import { CRATE_TERRAIN_CHANGE } from './battlefieldObjects';
 import { applyHeftCrateChange } from './dockhandHeftCrate';
@@ -177,6 +178,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===CONDITION_INTERACT_EFFECT)return applyConditionInteractChange(state,change,geometry);
   if(change.type===ORDINARY_ATHLETICS)return applyOrdinaryAthleticsChange(state,change,geometry as import('./atomicStrike').StrikeGeometry|undefined);
   if(change.type===RADIAL_FOLLOWUP)return applyRadialFollowup(state,change,geometry);
+  if(change.type===JET_EFFECT)return applyJetChange(state,change,geometry);
   if(change.type===TELEPORT_EFFECT)return applyTeleportChange(state,change);
   if(change.type==='wisp.dark')return applyWispGoDarkChange(state,change);
   if(change.type===CRATE_TERRAIN_CHANGE||change.type==='dockhand.crate-damage')return applyHeftCrateChange(state,change);
@@ -216,7 +218,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
     const {x,y,zFt}=change.data;
     if(typeof x!=='number'||typeof y!=='number'||typeof zFt!=='number')throw Error('Invalid movement delta');
     const jumpDiagonals=change.data.diagonalTranslations;
-    const moved=applyLegacyMovementPlacement([...state],actor,x,y,zFt,typeof jumpDiagonals==='number'?undefined:[actor.x+','+actor.y,x+','+y]).map(c=>c.id===actor.id?{...c,...(typeof jumpDiagonals==='number'?{diagonalStepsThisTurn:diagonalSteps(actor)+jumpDiagonals}:{}),conditions:afterWispMove(c,c.conditions)}:c);
+    const moved=applyLegacyMovementPlacement([...state],actor,x,y,zFt,typeof jumpDiagonals==='number'?undefined:[actor.x+','+actor.y,x+','+y],board&&tiles?{encounter:board,tileMap:tiles}:undefined).map(c=>c.id===actor.id?{...c,...(typeof jumpDiagonals==='number'?{diagonalStepsThisTurn:diagonalSteps(actor)+jumpDiagonals}:{}),conditions:afterWispMove(c,c.conditions)}:c);
     if(actor.side!=='enemy')return moved;
     const distance=getPf2eDistanceFt3D(Number(change.data.originX??actor.x),Number(change.data.originY??actor.y),Number(change.data.originZ??actor.zFt),x,y,zFt);
     return updateCombatantsWithEnemyIntel(moved,actor.id,intel=>({...intel,observedSpeedFt:Math.max(intel.observedSpeedFt??0,distance)}));

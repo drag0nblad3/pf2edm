@@ -1,3 +1,4 @@
+import {pirateTrainingGrant,projectPirateTrainingChoice} from '../lib/pirateTraining';
 import {validTaggedConstructionChoices} from '../lib/taggedClassChoices';
 import {innovationConstructionIssue} from '../lib/rules/integration/inventorInnovation';
 import {validDirgeDraft} from '../lib/reducedPreparedCasting';
@@ -384,6 +385,8 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     const versatile=resolveVersatileChoices(draft.heritageName,livePreview.feats,draft.versatileChoices);
     if(versatile.issues.length){setFeatError(versatile.issues.join(' '));setStep(3);return;}
     if(draft.className==='Barbarian'&&draft.selectedFeats.some(f=>canonicalFeatName(f)==='elemental evolution')&&!elementalEvolutionOptions(draft.subclassName).includes(draft.elementalEvolutionDamage??'')){setFeatError('Select the additional damage type for Elemental Evolution.');setStep(3);return;}
+    const pirate=pirateTrainingGrant(livePreview);
+    if(pirate&&!projectPirateTrainingChoice(livePreview,pirate.feat.extra)){setFeatError('Choose a Pirate Combat Training feat.');setStep(3);return;}
     if(!languagePlan.complete){setFeatError('Choose additional starting languages.');setStep(1);return;}
     if(!ancestrySkills.complete){setFeatError('Choose all distinct ancestry-granted skills.');setStep(3);return;}
     if(obsessionActive&&!livePreview.feats.some(f=>f.slot==='Gnome Obsession grant')){setFeatError('Choose a new Lore subcategory for Gnome Obsession.');setStep(3);return;}

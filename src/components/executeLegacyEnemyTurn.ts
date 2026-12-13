@@ -108,8 +108,8 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       return !!request&&dispatchBoardTransaction(request,geometry);
     };
     const strict=!!boardStrikeGeometry().strike?.regeneration?.grants.length;
-     if(decision.type==='scamper'||decision.type==='radial-followup'||decision.type==='strike-series'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
-    if(strict&&!['end','stand','move','fly','strike','moray-jaws','wolf-worry','mist-constrict','monster-grab','improved-grab','followup','feed','swig','pike','go-dark','clockwork-defense','pack-seek','astral-pounce','astral-blink','draw-bottle','reload','command','stow','draw','retch','escape','regrip','pickup'].includes(decision.type)){handleEndTurn();return;}
+     if(decision.type==='scamper'||decision.type==='radial-followup'||decision.type==='strike-series'||decision.type==='jet'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
+    if(strict&&!['end','stand','move','fly','strike','moray-jaws','wolf-worry','blood-drain','mist-constrict','monster-grab','improved-grab','followup','feed','swig','pike','go-dark','clockwork-defense','pack-seek','astral-pounce','astral-blink','draw-bottle','reload','command','stow','draw','retch','escape','regrip','pickup'].includes(decision.type)){handleEndTurn();return;}
     if(decision.type==='retch'||decision.type==='pickup'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
     if (decision.type === 'end') {
       handleEndTurn();
@@ -206,6 +206,9 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
         detail: `Moved ${movedDistFt} ft to (${decision.destX}, ${decision.destY}) at ${nz >= 0 ? `+${nz}` : nz} ft.`,
       });
       return;
+    }
+    if(decision.type==='blood-drain'&&decision.targetId){
+      if(!dispatchDecision('blood-drain'))handleEndTurn();return;
     }
     if(decision.type==='moray-jaws'&&decision.targetId){
       if(!dispatchDecision('moray-jaws'))handleEndTurn();return;

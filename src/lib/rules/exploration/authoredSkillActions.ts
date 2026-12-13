@@ -139,7 +139,7 @@ function baseAuthoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,sk
   return [{source:gleanSource,type:'circumstance',value:1}];
  if(h.checkAction==='recall-knowledge-ancient-history'&&h.isSecret===true&&actionRequirements[h.checkAction].skills.includes(skill)&&ownedArchetypeGrant({...actor,side:'pc'},'archaeologist'))
   return [{source:'feats:PRKe5rWYZMZgEpFU',type:'circumstance',value:1}];
- if(skill==='diplomacy'&&(h.checkAction==='make-impression'||h.checkAction==='make-impression-noble')&&
+ if(skill==='diplomacy'&&(baseAuthoredSkillAction(h.checkAction)==='make-impression'||h.checkAction==='make-impression-noble')&&
     h.targetTraits?.some(t=>['beast','fey','kami'].includes(t.trim().toLowerCase()))){
   const oath=ownedArchetypeGrant({...actor,side:'pc'},'sacredWilds');
   if(oath)return [...terrain,{source:oath.sourceId,type:'circumstance',value:2}];
