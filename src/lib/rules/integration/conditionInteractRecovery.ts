@@ -12,6 +12,7 @@ import {settleCombatConditionList} from './combatConditionGrants';
 import {isElapsedRecoveryLocked} from '../effects/elapsedRecoveryLock';
 import {resolveCombatSkillCheck} from '../../combatEngine';
 import {evaluateDegreeOfSuccess} from '../../pf2eRules';
+import {lodgedProjectileGrantValid,settleLodgedProjectileRemoval} from './lodgedProjectile';
 
 export const RECOVER_CONDITION_INTERACT='basic:recover-condition-interact';
 export const CONDITION_INTERACT_EFFECT='condition.recover-interact';
@@ -25,7 +26,7 @@ export function conditionInteractGrantValid(c:ConditionInstance):boolean{
  const unconditional=c.interactRecovery==='self'&&['Blinded','Dazzled'].includes(c.name);
  const checked=c.interactRecovery==='self-athletics'&&c.name==='Clumsy'&&Number.isSafeInteger(c.value)&&c.value!>0&&
  Number.isSafeInteger(c.spellDC)&&c.spellDC!>0;
- return (unconditional||checked)&&
+ return (unconditional||checked||lodgedProjectileGrantValid(c))&&
  typeof c.sourceId==='string'&&!!c.sourceId&&typeof c.applicationId==='string'&&!!c.applicationId&&
  !c.affliction&&!c.afflictionGrant&&!isElapsedRecoveryLocked(c);
 }
@@ -82,5 +83,5 @@ export function applyConditionInteractChange(state:readonly Combatant[],change:S
   if(total!==expected.total||dc!==expected.dc||degree!==expected.degree)throw Error('Athletics recovery outcome differs from live check');
   if(degree!=='success'&&degree!=='criticalSuccess')return [...state];
  }else if(Object.keys(change.data).length!==3)throw Error('Unexpected Interact check receipt');
- return state.map(a=>a.id===p.actor.id?settleCombatConditionList(a,removeLiveConditionSource(a.conditions,p.condition.name,p.condition.sourceId!,p.condition.applicationId)):a);
+ return state.map(a=>a.id===p.actor.id?settleCombatConditionList(a,p.condition.name==='Lodged Projectile'?settleLodgedProjectileRemoval(a.conditions,p.condition):removeLiveConditionSource(a.conditions,p.condition.name,p.condition.sourceId!,p.condition.applicationId)):a);
 }
