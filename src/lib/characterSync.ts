@@ -188,7 +188,7 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
   const hpDelta=preservedWornHpBonus(old,next);
   if(hpDelta===undefined)return old;
   const maxHp=next.maxHp+hpDelta;
-  return syncSharedEquipmentHp({
+  const merged:CharacterSheet={
     ...next,
     xp: old.xp, pendingLevelUp: old.pendingLevelUp,
     maxHp,
@@ -232,5 +232,6 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
     intrinsicGrantChoices: carryIntrinsicChoiceHints(old,next),
     ...mergePreservedBuildRecords(old, next),
     companions: mergedCompanions ?? old.companions,
-  });
+  };
+  return old.wornEquipmentHpBonus||hpDelta?syncSharedEquipmentHp(merged):merged;
 }
