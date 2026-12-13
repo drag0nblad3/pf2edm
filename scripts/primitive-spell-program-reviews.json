@@ -6154,6 +6154,28 @@
         ],
         "criticalSuccess": []
       }
+    },
+    {
+      "sourceId": "spells:cnRltZAjU9aCklqz",
+      "sourceFingerprint": "6c4836a8147d28db2a6ee74724580cc2159b7a1d920360e22fefb0ad7c8520f2",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "Only the initial basic Reflex bludgeoning damage is automated. The tongue tether, Off-Guard while tethered, range constraint, Escape, severing Strike, caster auditory penalty and early termination require a source-owned linked tether."
+      ]
+    },
+    {
+      "sourceId": "spells:v4QHuVOhFD1JMAqu",
+      "sourceFingerprint": "5502052ae5fe0d945d2b1f7e49db9cebb5a4d2ee549a504715d2a7e9e14411d1",
+      "target": "area",
+      "manualFollowups": [
+        "Only initial basic Fortitude damage is automated. Failure and critical failure speech/breath restrictions and the one-degree-worse save adjustment for creatures made of air require shared trait-aware action restriction and save-degree support."
+      ]
     }
   ]
 }
