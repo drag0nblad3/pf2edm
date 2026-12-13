@@ -1,3 +1,5 @@
+import {previousMovementEvidence,rushingGoatDamage} from '../src/lib/rules/integration/previousActionEvidence';
+import {moveRequest,strikeRequest,updateLegacyCombatants} from '../src/lib/rules/integration/basicCombatActions';
 import {grantStumblingOpening,stumblingSwingOffGuard,consumeStumblingOpening,expireStumblingOpenings} from '../src/lib/rules/integration/stumblingStance';
 import {resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
 import {reconcileAquaticBreath,applyAquaticAirLoss,settleAquaticBreathTurn,FLOOD_BREATH_SOURCE} from '../src/lib/rules/integration/aquaticBreath';
@@ -139,7 +141,7 @@ const outOfTurn = previewBasicAction(initialCombatantSnapshot([engineMonk, targe
 assert.ok(outOfTurn.route === 'resolver' && !outOfTurn.result.allowed, 'stances need your encounter turn');
 
 // New stance attacks are built from normal feat ownership and use the shared entry action.
-for(const name of ['Gorilla Stance','Reflective Ripple Stance','Flood Stance','Rain of Embers Stance','Stumbling Stance'] as const){
+for(const name of ['Gorilla Stance','Reflective Ripple Stance','Flood Stance','Rain of Embers Stance','Stumbling Stance','Rushing Goat Stance'] as const){
   const sheet=build('Monk',1,{subclassName:name});
   assert.ok(sheet.weapons.some(w=>w.requiresStance===name),name+' attack acquisition');
   assert.ok(sheet.feats.some(f=>f.name===name&&f.combatActionKey==='class_stance'),name+' action acquisition');
@@ -230,6 +232,30 @@ assert.equal(stumblingSwingOffGuard(expireStumblingOpenings(opening),target.id,s
 assert.equal(stumblingSwingOffGuard({...opening,stanceTurnSequence:4},target.id,swingWeapon),true);
 assert.equal(stumblingSwingOffGuard(expireStumblingOpenings({...opening,stanceTurnSequence:4}),target.id,swingWeapon),false);
 assert.equal(stumblingSwingOffGuard(consumeStumblingOpening(opening,target.id,swingWeapon),target.id,swingWeapon),false);
+
+// Rushing Goat uses only the immediately previous completed root movement.
+const horn:WeaponAttack={...weapon,id:'ramming-horn',name:'Ramming Horn',group:'brawling',damageType:'bludgeoning',traits:['Forceful','Shove','Unarmed'],requiresStance:'Rushing Goat Stance'};
+const goat:Combatant={...engineMonk,stanceState:classStanceState('Rushing Goat Stance'),feats:[classifyImportedFeat('Rushing Goat Stance','Class',1)],weapons:[horn],speedFt:25,heroPoints:0,saves:{fortitude:5,reflex:5,will:5},skills:{}};
+const goatEnemy:Combatant={...target,x:2,speedFt:25,heroPoints:0,saves:{fortitude:5,reflex:5,will:5},skills:{}};
+const goatInitial=initialCombatantSnapshot([goat,goatEnemy]);
+const goatMove=dispatchCombatAction(goatInitial,moveRequest('goat-stride','hero','stride',1,0),0,engineGeometry,{next:()=>0.5});
+assert.ok(goatMove.route.route==='resolver'&&goatMove.route.result.status==='completed','ordinary native Stride');
+const moveEvidence=previousMovementEvidence(goatMove.snapshot);
+assert.equal(moveEvidence?.actorId,goat.id);
+assert.equal(moveEvidence?.actionId,'basic:stride');
+assert.equal(previousMovementEvidence(updateLegacyCombatants(goatMove.snapshot,state=>state.map(a=>({...a})))),undefined,'legacy mutation invalidates evidence');
+assert.equal(rushingGoatDamage(goat,horn,moveEvidence)[0]?.value,1);
+assert.equal(rushingGoatDamage(goat,{...horn,damageDice:2},moveEvidence)[0]?.value,2);
+assert.deepEqual(rushingGoatDamage(goat,weapon,moveEvidence),[]);
+assert.deepEqual(rushingGoatDamage({...goat,stanceState:undefined},horn,moveEvidence),[]);
+assert.deepEqual(rushingGoatDamage(goat,horn,{actorId:goatEnemy.id,actionId:'basic:stride',receiptId:'other'}),[]);
+const charged=planStrikeDamage(goat,goatEnemy,horn,[goat,goatEnemy],1,false,false,false,{previousMovementEvidence:moveEvidence},()=>4);
+const uncharged=planStrikeDamage(goat,goatEnemy,horn,[goat,goatEnemy],1,false,false,false,{},()=>4);
+assert.equal(charged.baseDmg,uncharged.baseDmg+1);
+const goatHistory={...goat,weaponAttemptsThisTurn:[{id:'previous',turnId:'goat-turn',weaponId:horn.id,targetId:goatEnemy.id,outcome:'success' as const}]};
+assert.equal(planStrikeDamage(goatHistory,goatEnemy,horn,[goatHistory,goatEnemy],1,false,false,false,{previousMovementEvidence:moveEvidence,weaponHistoryTurnId:'goat-turn'},()=>4).baseDmg,uncharged.baseDmg+1,'Forceful and movement bonus do not stack');
+const climber:Combatant={...goat,x:1,conditions:[{name:'Climbing'}],heldWeaponHands:{},freeHands:0};
+assert.equal(validateStrike(climber,goatEnemy,horn,[climber,goatEnemy],tiles,1,true).allowed,true,'Ramming Horn needs no free hand while climbing');
 
 // Cobra Stance: +1 circumstance to Fortitude, poison resistance half level.
 const cobra = { ...base, level: 4, stanceState: classStanceState('Cobra Stance') };

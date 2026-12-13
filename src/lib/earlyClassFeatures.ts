@@ -21,10 +21,10 @@ import {leaveStance} from './rules/effects/stances';
 export const MONK_FIRST_LEVEL_FEATS = [
   'Mountain Stance', 'Tiger Stance', 'Crane Stance', 'Dragon Stance', 'Wolf Stance',
   'Stumbling Stance', 'Monastic Archer Stance', 'Monastic Weaponry', 'Qi Spells',
-  'Gorilla Stance', 'Reflective Ripple Stance', 'Flood Stance', 'Rain of Embers Stance',
+  'Gorilla Stance', 'Reflective Ripple Stance', 'Flood Stance', 'Rain of Embers Stance', 'Rushing Goat Stance',
 ] as const;
 
-export type MonkStanceName = 'Mountain Stance' | 'Tiger Stance' | 'Crane Stance' | 'Dragon Stance' | 'Wolf Stance' | 'Cobra Stance' | 'Stoked Flame Stance' | 'Gorilla Stance' | 'Reflective Ripple Stance' | 'Flood Stance' | 'Stumbling Stance' | 'Rain of Embers Stance';
+export type MonkStanceName = 'Mountain Stance' | 'Tiger Stance' | 'Crane Stance' | 'Dragon Stance' | 'Wolf Stance' | 'Cobra Stance' | 'Stoked Flame Stance' | 'Gorilla Stance' | 'Reflective Ripple Stance' | 'Flood Stance' | 'Stumbling Stance' | 'Rain of Embers Stance' | 'Rushing Goat Stance';
 export type ClassStanceName = MonkStanceName | 'Arcane Cascade';
 
 export interface MonkStanceDefinition {
@@ -76,6 +76,11 @@ export const MONK_STANCES: Record<MonkStanceName, MonkStanceDefinition> = {
     sourceId: 'feats:DqD7htz8Sd1dh3BT',
     attack: { name: 'Gorilla Slam', die: 8, damageType: 'bludgeoning', traits: ['Backswing', 'Forceful', 'Grapple', 'Nonlethal', 'Unarmed'] },
     exclusiveAttack: true,
+  },
+  'Rushing Goat Stance': {
+    sourceId:'feats:BQWGOK0lVmljCunm',
+    attack:{name:'Ramming Horn',die:8,damageType:'bludgeoning',traits:['Forceful','Nonlethal','Shove','Unarmed']},
+    exclusiveAttack:true,
   },
   'Stumbling Stance': {
     sourceId:'feats:7FRYyKXDKjGoANYj',

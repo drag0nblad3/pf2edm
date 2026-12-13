@@ -1,3 +1,4 @@
+import {previousMovementEvidence} from './previousActionEvidence';
 import {CHARGE} from './mountedActions';
 import {MOUNT} from './mountAction';
 import {entreatDefinitions} from './entreatSpirit';
@@ -143,7 +144,7 @@ function previousAttackEvidence(snapshot:CombatantSnapshot){
 function geometryForSnapshot(snapshot:CombatantSnapshot,g:GroundGeometry,actionId?:string):GroundGeometry{
  const tileMap=projectBattlefieldTiles(g.encounter,snapshot.receipts,snapshot.state,g.tileMap);
  const physicalGroundCopies=actionId===PICKUP_PHYSICAL&&g.strike?projectExpendedPhysicalCopies(snapshot,g.encounter,g.strike.round):undefined;
- return {...g,tileMap,physicalGroundCopies,...(g.strike?{strike:{...g.strike,tileMap,previousAttackEvidence:previousAttackEvidence(snapshot),immediateFollowupHit:actionId===IMPROVED_GRAB?immediateNativeFollowupHit(snapshot):undefined}}:{})};
+ return {...g,tileMap,physicalGroundCopies,...(g.strike?{strike:{...g.strike,tileMap,previousAttackEvidence:previousAttackEvidence(snapshot),previousMovementEvidence:previousMovementEvidence(snapshot),immediateFollowupHit:actionId===IMPROVED_GRAB?immediateNativeFollowupHit(snapshot):undefined}}:{})};
 }
 export function previewBasicAction(snapshot: CombatantSnapshot, request: ActionRequest,geometry?:GroundGeometry) {
   return createLegacyAdapter(new MemoryRuleSnapshotStore(snapshot), geometry?createResolver(geometryForSnapshot(snapshot,geometry,request.actionId)):resolver, ownership).preview(request);

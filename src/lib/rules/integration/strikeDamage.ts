@@ -1,3 +1,4 @@
+import {rushingGoatDamage,type PreviousMovementEvidence} from './previousActionEvidence';
 import {hallowedSpiritDamage} from './eidolonFeatures';
 import {backstabberPrecision,bountyHunterPrecision} from './archetypePrecision';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -54,6 +55,7 @@ function kaijuOathDamage(actor:Combatant,target:Combatant,weapon:WeaponAttack){
 }
 export interface StrikeDamageOptions {
  combination?:boolean;
+ previousMovementEvidence?:PreviousMovementEvidence;
  tileMap?:Map<string,GridTile>;
  /** Trusted, action-local, exact rider-term changes only; never stored on an actor. */
  riderAlterations?:readonly DamageDiceAlteration[];
@@ -134,6 +136,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       {source:'damage:status-penalty',type:'status',value:-dmgStatusPen},
       {source:'feat:furious-finish',type:'circumstance',value:options?.furiousFinish?furiousFinishBonus(attacker):0},
       {source:'weapon:forceful',type:'circumstance',value:history.forceful?Math.min(2,history.sameWeaponAttempts)*weapon.damageDice:0},
+      ...rushingGoatDamage(attacker,weapon,options?.previousMovementEvidence),
       {source:'feat:point-blank-stance',type:'circumstance',value:pointBlankDamage(attacker,target,weapon)},
       {source:'feat:united-assault',type:'circumstance',value:options?.unitedAssault?unitedAssaultBonus(attacker,target):0},
       ...inherited.candidates,
