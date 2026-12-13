@@ -96,9 +96,11 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   if(rider&&!geometry.movementConsequences)return fallback('Mounted movement requires encounter authority');
   if(hasCondition(actor,'Fleeing')||hasCondition(actor,'Confused')||hasCondition(actor,'Flying')&&mode!=='fly')return fallback('Special movement requires legacy handling');
   if(groundConsequences){
-    if(rider&&(cell.dropFt||points.slice(1).some((to,i)=>points[i].zFt-to.zFt>=5)))
-      return {route:'rejected',reason:'Mounted falls require separate rider settlement'};
     if(mode==='fly'||!geometry.movementConsequences)return {route:'rejected',reason:'Path requires native falling or hazard handling'};
+    if(rider&&(cell.dropFt||points.slice(1).some((to,i)=>points[i].zFt-to.zFt>=5))){
+      const riderIssue=movementConsequenceIssue(rider,cell.path,tileMap,geometry.movementConsequences,state,geometry.strike?.regeneration);
+      if(riderIssue)return {route:'rejected',reason:riderIssue};
+    }
     const issue=movementConsequenceIssue(actor,cell.path,tileMap,geometry.movementConsequences,state,geometry.strike?.regeneration);
     if(issue)return {route:'rejected',reason:issue};
   }

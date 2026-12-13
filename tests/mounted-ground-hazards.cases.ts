@@ -31,4 +31,21 @@ const geometry={encounter:{gridWidth:8,gridHeight:8} as CombatEncounterData,tile
  const wide=dispatchCombatAction(initialCombatantSnapshot([large,{...rider,mountedWidth:2}]),mountedPath,0,
   {...hazardBoard,tileMap:buildTileMap([{x:2,y:1,terrain:'hazard',hazardDC:15,hazardDamage:'3',hazardKind:'trap'}])},{next:()=>0.5}).snapshot;
  assert.deepEqual(wide.state.map(c=>[c.x,c.currentHp]),[[3,17],[3,20]]);
+ const descend=(protectedRider=false,protectedMount=false)=>{
+  const climbers:Combatant[]=[{...mount,zFt:10,hasCatFall:protectedMount,skillRanks:{acrobatics:2}},{...rider,zFt:10,hasCatFall:protectedRider,skillRanks:{acrobatics:2}}];
+  return dispatchCombatAction(initialCombatantSnapshot(climbers),mountedPath,0,{...hazardBoard,
+   tileMap:buildTileMap([{x:0,y:0,terrain:'open',elevationFt:10}])},{next:()=>0.5}).snapshot;
+ };
+ const fallen=descend();
+ assert.deepEqual(fallen.state.map(c=>[c.x,c.zFt,c.currentHp]),[[1,0,15],[1,0,15]]);
+ assert.equal(fallen.state[0].mountedRiderId,undefined);
+ assert.equal(fallen.state[1].mountedOnId,undefined);
+ assert.ok(fallen.state.every(c=>c.conditions.some(k=>k.name==='Prone')));
+ assert.deepEqual(fallen.receipts[0].events.filter(e=>e.type==='damage.after').map(e=>e.targetIds),[[mount.id],[rider.id]]);
+ assert.deepEqual(descend(true).state.map(c=>c.currentHp),[15,20]);
+ const thrown=descend(false,true);
+ assert.deepEqual(thrown.state.map(c=>[c.x,c.currentHp]),[[1,20],[1,15]]);
+ assert.equal(thrown.state[0].mountedRiderId,undefined);
+ assert.equal(thrown.state[1].mountedOnId,undefined);
+ assert.deepEqual(descend(true,true).state.map(c=>[c.x,c.currentHp]),[[3,20],[3,20]]);
 }
