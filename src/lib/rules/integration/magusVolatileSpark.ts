@@ -24,15 +24,23 @@ export function volatileSparkFirearm(actor:Combatant,w:WeaponAttack):boolean{
  const source=lookupEquipment(w.equipmentSourceId);
  return source?.type==='weapon'&&source.group==='firearm';
 }
+export function volatileSparkLoadedFirearm(actor:Combatant,w:WeaponAttack):boolean{
+ return volatileSparkFirearm(actor,w)&&weaponReady(actor,w)&&w.loaded===true;
+}
 export function volatileSparkSpellstrike(actor:Combatant,target:Combatant,w:WeaponAttack,tiles?:Map<string,GridTile>):boolean{
- if(!volatileSparkFirearm(actor,w)||!weaponReady(actor,w)||w.reload>0&&w.loaded!==true)return false;
+ if(!volatileSparkLoadedFirearm(actor,w))return false;
  const increment=strikeRangeIncrement(actor,w);
  const range=tiles?aquaticRangeIncrement(actor,target,increment,tiles):increment;
  return typeof range==='number'&&Number.isFinite(range)&&range>0&&creatureDistanceFt(actor,target)<=range;
 }
 /** This changes only the spell resistance selector; spell immunity and weakness remain original. */
 export function volatileSparkSpellDefense(actor:Combatant,target:Combatant,w:WeaponAttack,tiles?:Map<string,GridTile>):ComponentDefenseAlternative|undefined{
- if(!volatileSparkSpellstrike(actor,target,w,tiles)||!['piercing','bludgeoning'].includes(w.damageType))return;
+ if(!volatileSparkSpellstrike(actor,target,w,tiles))return;
+ return volatileSparkFirearmDefense(actor,w);
+}
+/** Ordinary concussive firearm component, without Spellstrike's range restriction. */
+export function volatileSparkFirearmDefense(actor:Combatant,w:WeaponAttack):ComponentDefenseAlternative|undefined{
+ if(!volatileSparkLoadedFirearm(actor,w)||!['piercing','bludgeoning'].includes(w.damageType))return;
  const source=lookupEquipment(w.equipmentSourceId!);
  const concussive=(traits:readonly string[])=>{const set=normalizeTraits(traits,'weapon');return !set.conflicts.length&&set.inputs.some(t=>t.id==='concussive'&&t.status==='recognized');};
  if(!source||!concussive(source.t)||!concussive(w.traits))return;
