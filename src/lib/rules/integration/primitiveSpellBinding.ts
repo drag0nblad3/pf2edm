@@ -41,7 +41,9 @@ import type {SpellCastDebitResult} from './spellCastDebit';
 import type {StrikeGeometry} from './atomicStrike';
 import {getTargetVisibilityState} from '../../combatEngine';
 import {combatLightsForState} from './wispAbilities';
-import {validateSpellPoint,resolveSpellArea,spellAreaTargets} from './spellTargeting';
+import {validateSpellPoint} from './spellTargeting';
+import {primitiveLinkedRecipient} from './primitiveSpellRecipients';
+export {primitiveEmanationTargets,primitiveLinkedRecipient} from './primitiveSpellRecipients';
 import {hasLegacyDynamicEffects} from './combatReadProjection';
 import {unresolvedDamageReaction} from './damageReactionEligibility';
 import {sorcerousPotency,vitalityRecipientMode,isLiving,receivesVoidHealing,vitalSpellDice} from '../../spellEffects';
@@ -54,29 +56,10 @@ import {nativePrimitiveTerrain,NATIVE_TERRAIN_CHANGE,type NativeTerrainReview,ty
 type Review=NativeLodgedProjectileReview&NativeImpalementReview&NativeSpellAttackReview&NativeDamageReview&NativeHealingReview&NativeConditionReview&NativeSaveReview&NativeTimedModifierReview&NativeTimedDefenseReview&NativeRecurringHealingReview&NativePredicateReview&NativeSharedRollReview&NativeForcedMovementReview&NativeTemporaryHpReview&NativeTerrainReview&NativeStabilizeReview&NativeLightCounteractReview&NativeIlluminationReview&NativeArmedCheckBonusReview&NativeNextAttackFortuneReview&NativeWeaponRuneUpgradeReview&NativeSpellImmunityReview;
 type BoundPlan=NonNullable<ReturnType<typeof primitiveSpellRow>>;
 type Debit=Extract<SpellCastDebitResult,{ok:true}>;
-/** Focus options have no slot-caster index. Reuse the primary casting
- * statistic (or the existing class-owned devotion statistic), never a
- * fabricated DC for an actor without casting authority. */
+/** Focus casts use the primary or class-owned devotion statistic; never fabricate a DC. */
 function ownedSpellStatistic(actor:Combatant,plan:Debit){
  const devotion=championDevotionStatistic(actor.className,plan.spell.name,plan.spell.isFocus===true,actor.level,actor.playerAttributes?.cha);
  return devotion??actor.spellcasters?.[plan.casterIndex>=0?plan.casterIndex:plan.castKind==='focus'||plan.castKind==='cantrip'&&plan.spell.isFocus?0:-1];
-}
-/** Geometry owns recipients, not request choices. Include the origin by
- * default, consistent with the board's ordinary Heal/Harm emanation mode.
- * Resolve the origin last within each effect group. Simultaneous settlement
- * can finish other groups even if self-damage defeats the origin. */
-export function primitiveEmanationTargets(state:readonly Combatant[],caster:Combatant,profile:BoundPlan,g:StrikeGeometry):string[]|undefined{
- if(!profile.emanation||!profile.vitality)return;
- const area=resolveSpellArea({targetType:'emanation',rangeFt:profile.rangeFt,areaRadiusFt:profile.rangeFt},caster,undefined,profile.rangeFt,g.encounter,g.tileMap,true);
- if(!area)return;
- const energy=profile.vitality.energy;
- const ids=spellAreaTargets(area,state,caster.id,true).filter(target=>vitalityRecipientMode(energy,target,target.side===caster.side,true)!=='none').map(target=>target.id);
- return [...ids.filter(id=>id!==caster.id),...ids.filter(id=>id===caster.id)];
-}
-/** Exact owned linked recipient; a cast cannot nominate a different creature. */
-export function primitiveLinkedRecipient(state:readonly Combatant[],casterId:string,profile:Pick<BoundPlan,'linkedRecipient'>):Combatant|undefined{
- const matches=profile.linkedRecipient?state.filter(a=>a.masterCombatantId===casterId&&a.companionKind===profile.linkedRecipient&&!a.mergedFamiliar&&!a.defeated&&a.side==='pc'):[];
- return matches.length===1?matches[0]:undefined;
 }
 export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,target:Combatant,spell:SpellEntry,plan:Debit,profile:BoundPlan,g:StrikeGeometry,deliveryId?:string){
  if('conditionalDice' in profile.row&&!Array.isArray(target.traits))return 'Unknown recipient traits';

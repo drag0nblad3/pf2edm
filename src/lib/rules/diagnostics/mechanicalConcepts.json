@@ -603,7 +603,8 @@
     "integrationEvidence": [
       "src/lib/damagePackets.ts: resolveDamagePackets delegates ordinary damage to mitigateDamage",
       "src/lib/rules/imports/monsterDamageDefenses.ts: reviewed conditional defenses delegate to mitigateDamage",
-      "src/lib/rules/integration/timedConsumableEffects.ts: live dose resistances and weaknesses projected by damagePackets.ts"
+      "src/lib/rules/integration/timedConsumableEffects.ts: live dose resistances and weaknesses projected by damagePackets.ts",
+      "src/lib/rules/integration/combatDamageMitigation.ts: acquired kineticist resistance junction projects direct originating creature traits into ordinary typed IWR"
     ]
   },
   {
@@ -1199,7 +1200,11 @@
       "path": "src/lib/rules/combat/jumping.ts",
       "symbol": "horizontalLeapDistance"
     },
-    "testCandidate": "tests/rules-jumping.test.ts"
+    "testCandidate": "tests/rules-jumping.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/jumping.ts: horizontalLeapDistance reads source-bound timedConsumableLeapDistance for Potion of Leaping",
+      "tests/rules-native-timed-consumables.cases.ts: native dose activation, horizontal landing and expiry"
+    ]
   },
   {
     "id": "movement.long-jump",
@@ -2208,5 +2213,47 @@
       "src/lib/rules/integration/skillDefenseEffects.ts: createSkillDefenseHandler supplies fixed single-target action limit"
     ],
     "testCandidate": "tests/rules-effects-venom-damage.cases.ts"
+  },
+  {
+    "id": "damage.enemy-strike-rider",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/lowLevelMonsterPassives.ts",
+      "symbol": "publishedEnemyStrikeDamage"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDamage.ts: planStrikeDamage adds the reviewed precision, typed packet or persistent rider (void to living, vitality to undead for Shepherd's Touch)",
+      "src/lib/rules/integration/strikeDamageSource.ts: strikeDamageSource treats a reviewed ghost-touch rider as a ghost touch rune"
+    ],
+    "testCandidate": "tests/monster-rules.enemy-strike-riders.cases.ts"
+  },
+  {
+    "id": "save.strike-hit-rider",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/strikeSaveRider.ts",
+      "symbol": "settleStrikeSaveRider"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDamageCompletion.ts: finishStrikeDamage rolls the reviewed save after a hit and settles its four-degree outcome table",
+      "src/lib/rules/integration/strikeChanges.ts: applyStrikeChange replays the save receipt against the live check"
+    ],
+    "testCandidate": "tests/monster-rules.enemy-strike-riders.cases.ts"
+  },
+  {
+    "id": "downtime.known-formulas",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/campaigns/formulas.ts",
+      "symbol": "buyFormula"
+    },
+    "integrationEvidence": [
+      "src/lib/campaigns/crafting.ts: craftSetupDays gives a 1-day setup for a known formula (knowsFormula)",
+      "src/components/FormulaBookPanel.tsx: lodge panel buys a Table 6-13 formula into an owned formula book",
+      "src/lib/merchantStock.ts: selectMerchantStock always stocks Formula Book (Blank) and Basic Crafter's Book",
+      "src/lib/campaigns/formulas.ts: chooseGrantedFormula records formulas from reviewed feat grants (reviewed-formula-grants.json)",
+      "src/lib/campaigns/formulas.ts: owned Runic Crafter progression grants fundamental rune formulas and bounded property rune choices without formula book or treasury debit"
+    ],
+    "testCandidate": "tests/campaign-crafting.cases.ts"
   }
 ]
