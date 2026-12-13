@@ -313,3 +313,28 @@ import {ownsRunicCrafter,runicCrafterAutomaticFormulas} from '../src/lib/campaig
   }
  }
 }
+
+// Reconfigure uses one day even on a failed check, retains the armor item,
+// and replaces the actual owned modification only on success.
+import {armorReconfigureChoices} from '../src/lib/campaigns/inventorReconfigure';
+import {planDowntimeProject} from '../src/lib/campaigns/downtimeProjects';
+import {ownedArmorInnovation} from '../src/lib/rules/integration/inventorArmorInnovation';
+{
+ const draft=createRecommendedDraft('Inventor',3);
+ const sheet=buildCharacterSheetFromDraft({...draft,taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='innovation'?{...c,value:'Armor Innovation — Power Suit (Harmonic Oscillator; replaces starting armor)'}:c)});
+ const original=ownedArmorInnovation(sheet);assert.ok(original);
+ const choice=armorReconfigureChoices(sheet).find(m=>m.name==='Speed Boosters');assert.ok(choice);
+ assert.ok(!armorReconfigureChoices(sheet).some(m=>m.name==='Subtle Dampeners'));
+ const c={...craftCampaign,roster:[sheet],activePartyIds:[sheet.id]};
+ const apply=planDowntimeProject(c,sheet.id,'Reconfigure Innovation',1,choice.sourceId,()=>20,'2026-12-13');assert.ok(apply);
+ const next=apply(c);assert.notEqual(next,c);
+ assert.equal(getDowntimeBudget(next,next.roster[0]).remaining,11);
+ assert.equal(ownedArmorInnovation(next.roster[0])?.id,original.id);
+ assert.ok(next.roster[0].feats.some(f=>f.publishedFeatSourceId===choice.sourceId));
+ assert.ok(!next.roster[0].feats.some(f=>f.name==='Harmonic Oscillator'));
+ assert.equal(apply(next),next);
+ const fail=planDowntimeProject(c,sheet.id,'Reconfigure Innovation',1,choice.sourceId,()=>1,'2026-12-13');assert.ok(fail);
+ const failed=fail(c);assert.equal(getDowntimeBudget(failed,failed.roster[0]).remaining,11);
+ assert.deepEqual(failed.roster[0].feats,sheet.feats);
+ assert.equal(planDowntimeProject(c,sheet.id,'Reconfigure Innovation',1,'invalid',()=>{throw Error('illegal selection rolled');},'2026-12-13'),undefined);
+}
