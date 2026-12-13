@@ -1,6 +1,7 @@
+import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
 import assert from 'node:assert/strict';
 import type {Combatant,ImportedFeat} from '../src/types/pf2e';
-import {ancestryAidCheckModifiers,ancestryEscapeModifiers,ancestryTargetDamage,chosenAncestryResistances} from '../src/lib/ancestryCombatPassives';
+import {ancestryAllSpeedModifiers,ancestryAidCheckModifiers,ancestryEscapeModifiers,ancestryTargetDamage,chosenAncestryResistances} from '../src/lib/ancestryCombatPassives';
 import {characterAncestryResistances} from '../src/lib/ancestryHeritageRules';
 import {preparedAncestryResistances,validAncestryPreparationChoices,refreshAncestryPreparationChoices} from '../src/lib/ancestryPreparedChoices';
 import {settleAncestryRecallRewards,recallSubjectCheckModifiers,kinHunterDamageModifiers,kinHunterSaveModifiers,avowedInsightSubject,avowedInsightDefenseModifiers} from '../src/lib/rules/integration/ancestryRecallRewards';
@@ -150,5 +151,16 @@ const declined=createDamageWindows(damageRequest,[{windowId:offer.event.id,choic
 assert.equal(declined.protect([chassis,subject],chassis.id,false,packets,'Test',()=>1,6).state.find(c=>c.id===chassis.id)?.reactionAvailable,true);
 declined.finish();
 assert.equal(createDamageWindows(damageRequest,[]).protect([chassis,subject],chassis.id,false,packets,'Test',()=>1,0).state.find(c=>c.id===chassis.id)?.tempHp,0);
+
+
+const blood={...owner('Human','Hungerseed','Bloodsoaked Dash',5),maxHp:40,currentHp:20,speedFt:25,conditions:[],alternateSpeeds:{fly:20}};
+assert.equal(ancestryAllSpeedModifiers(blood)[0]?.value,10);
+assert.equal(ancestryAllSpeedModifiers({...blood,currentHp:21}).length,0);
+assert.equal(ancestryAllSpeedModifiers({...blood,feats:[]}).length,0);
+assert.equal(ancestryAllSpeedModifiers({...blood,playerHeritage:'Versatile Human'}).length,0);
+for(const mode of ['stride','fly'] as const){
+ const speed=mode==='fly'?20:undefined;
+ assert.equal(movementAllowanceFt(blood,[blood],mode,speed),movementAllowanceFt({...blood,currentHp:21},[blood],mode,speed)+10);
+}
 
 }
