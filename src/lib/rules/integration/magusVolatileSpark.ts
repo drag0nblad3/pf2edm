@@ -1,4 +1,10 @@
-import type {Combatant,WeaponAttack} from '../../../types/pf2e';
+import {creatureDistanceFt} from '../combat/gridGeometry';
+import {aquaticRangeIncrement} from '../combat/waterMovement';
+import {normalizeTraits} from '../traits/traitRegistry';
+import {strikeRangeIncrement} from '../../playerRules';
+import {weaponReady} from '../../playerEquipmentRules';
+import type {ComponentDefenseAlternative} from '../resolution/damage';
+import type {Combatant,WeaponAttack,GridTile} from '../../../types/pf2e';
 import {isDniFeat} from '../../compendium/contentDni';
 import {lookupEquipment} from '../../equipmentCompendium';
 
@@ -17,4 +23,18 @@ export function volatileSparkFirearm(actor:Combatant,w:WeaponAttack):boolean{
  !actor.heldWeaponHands?.[w.id])return false;
  const source=lookupEquipment(w.equipmentSourceId);
  return source?.type==='weapon'&&source.group==='firearm';
+}
+export function volatileSparkSpellstrike(actor:Combatant,target:Combatant,w:WeaponAttack,tiles?:Map<string,GridTile>):boolean{
+ if(!volatileSparkFirearm(actor,w)||!weaponReady(actor,w)||w.reload>0&&w.loaded!==true)return false;
+ const increment=strikeRangeIncrement(actor,w);
+ const range=tiles?aquaticRangeIncrement(actor,target,increment,tiles):increment;
+ return typeof range==='number'&&Number.isFinite(range)&&range>0&&creatureDistanceFt(actor,target)<=range;
+}
+/** This changes only the spell resistance selector; spell immunity and weakness remain original. */
+export function volatileSparkSpellDefense(actor:Combatant,target:Combatant,w:WeaponAttack,tiles?:Map<string,GridTile>):ComponentDefenseAlternative|undefined{
+ if(!volatileSparkSpellstrike(actor,target,w,tiles)||!['piercing','bludgeoning'].includes(w.damageType))return;
+ const source=lookupEquipment(w.equipmentSourceId!);
+ const concussive=(traits:readonly string[])=>{const set=normalizeTraits(traits,'weapon');return !set.conflicts.length&&set.inputs.some(t=>t.id==='concussive'&&t.status==='recognized');};
+ if(!source||!concussive(source.t)||!concussive(w.traits))return;
+ return {types:['piercing','bludgeoning']};
 }
