@@ -163,6 +163,26 @@ export function bombWeaponProfile(a: Combatant, item: ConsumableItem): WeaponAtt
   } as WeaponAttack;
 }
 
+/** Resolve only the actual native-generated Quick Vial profile to the pinned
+ * Versatile Vial source. Do not assign a permanent purchased-stock identity:
+ * tier scaling, free creation and end-turn expiry stay owned by Quick Alchemy.
+ * A display name or versatileVial flag alone cannot supply this context. */
+export function bombStrikeEquipmentSource(actor:Combatant,item:ConsumableItem):string|undefined{
+ if(item.equipmentSourceId)return item.equipmentSourceId;
+ if(!hasQuickAlchemy(actor)||item.category!=='bomb'||item.versatileVial!==true||
+    item.quickAlchemyExpiry!=='end-turn'||!Number.isSafeInteger(item.quickAlchemyRound)||
+    item.quantity!==1||item.usedThisSession!==0||item.autoHit||
+    actor.consumables?.filter(i=>i.id===item.id).length!==1||
+    !actor.consumables?.includes(item))return;
+ const expected=versatileVialItem(actor.level,combatResearchField(actor),item.damageType,true);
+ if(item.name!==expected.name||item.itemLevel!==expected.itemLevel||
+    item.damageFormula!==expected.damageFormula||item.damageType!==expected.damageType||
+    item.splashDamage!==expected.splashDamage||item.attackItemBonus!==expected.attackItemBonus||
+    item.rangeIncrementFt!==expected.rangeIncrementFt||item.persistentDamage||item.appliesConditionToTarget||
+    JSON.stringify([...(item.traits??[])].sort())!==JSON.stringify([...(expected.traits??[])].sort()))return;
+ return 'equipment:ljT5pe8D7rudJqus';
+}
+
 /** Throw a bomb you're holding: 1 action Strike (attack trait, MAP). Splash hits the
  * target and creatures within 5 feet on a hit or a failure; selective splash (Bomber)
  * keeps it to the target. Pass `skipCost` only for Quick Bomber's combined action. */
@@ -188,7 +208,8 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
   const roll: DieRoller = dieRollerFromRandom(random);
   const attacker = state.find(c => c.id === actorId)!;
   const atk = getEffectiveAttackBonus(attacker, weapon, t);
-  const ac = getEffectiveAC(t, attacker, state, tiles, { ranged: true, bombSourceId:item.equipmentSourceId }).ac;
+  const bombSourceId=bombStrikeEquipmentSource(attacker,item);
+  const ac = getEffectiveAC(t, attacker, state, tiles, { ranged: true, bombSourceId }).ac;
   const natural = roll(20), total = natural + atk.bonus, degree = evaluateDegreeOfSuccess(natural, total, ac);
   // Field vials: Bomber's energy choice; Toxicologist poison (acid against poison-immune foes).
   const field = combatResearchField(a);
@@ -210,7 +231,7 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
   } else if (degree === 'failure' && splash > 0) {
     // Only the original target receives this item bonus, on a failure (not a
     // critical failure). Adjacent creatures keep the ordinary splash amount.
-    const bonus=alchemistGogglesBombBonus(attacker,item.equipmentSourceId);
+    const bonus=alchemistGogglesBombBonus(attacker,bombSourceId);
     damage.push({ targetId, amount: splash+bonus, type: typeFor(t), isCrit: false, splash: true });
   }
   if (splash > 0)
