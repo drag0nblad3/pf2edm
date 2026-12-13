@@ -214,6 +214,7 @@ export interface Combatant {
   familiarFireLight?:boolean;
   familiarEarthResistance?:number;
   familiarMetalResistance?:number;
+  maskFreeze?:boolean;
   familiarLight?:'lit'|'suppressed';
   extraVial?:boolean;
   recallFamiliar?:boolean;

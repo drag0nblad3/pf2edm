@@ -13,6 +13,7 @@ import {isReviewedWispShock} from './wispAbilities';
 import {monsterDamageRevision} from '../imports/monsterDamageDefenses';
 import {spiritRageGhostTouch} from '../../playerRules';
 import {activeClassStance} from '../../earlyClassFeatures';
+import {publishedEnemyGhostTouch} from './lowLevelMonsterPassives';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 
 const runeKey=(name:string)=>name.trim().toLowerCase().replace(/\s+/g,'-');
@@ -72,7 +73,11 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial
    return {magical:true,...(magical?{ghostTouch:true}:{})};
   }
   const source=exploit?{magical:true}:alchemicalBombDamageSource(attacker,weapon);
-  return grantedMaterials.length?{...source,materials:[...new Set(grantedMaterials)]}:source;
+  // Light Vulnerability changes this attack against the reviewed Shadow,
+  // not the weapon or its ammunition. Preserve closed source facts and
+  // do not invent ghost touch or material authority for an unknown shot.
+  const lit=options.magicalLight===true?{...source,magical:true}:source;
+  return grantedMaterials.length?{...lit,materials:[...new Set(grantedMaterials)]}:lit;
  }
  if(reviewedSedacthyTrident(attacker,weapon)||reviewedClockworkHalberd(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
  if(isReviewedWispShock(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
@@ -80,7 +85,7 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial
  const sanctification=meleeDamageContextSupported(weapon)?traitSet.includes('holy')||hallowedStrike(attacker,weapon)?'holy' as const:traitSet.includes('unholy')?'unholy' as const:undefined:undefined;
  const inventory=weapon.damageSourceInventory;
  const runes=weapon.propertyRunes.map(r=>runeKey(r.name));
- const ghostTouch=runes.includes('ghost-touch')||spiritRageGhostTouch(attacker,weapon)?true:inventory?.propertyRunesKnown===true?false:undefined;
+ const ghostTouch=runes.includes('ghost-touch')||spiritRageGhostTouch(attacker,weapon)||attacker.side==='enemy'&&!!attacker.weapons&&publishedEnemyGhostTouch(attacker as Combatant,weapon)?true:inventory?.propertyRunesKnown===true?false:undefined;
  const runic=attacker.conditions.some(c=>c.name==='Runic Weapon'&&c.weaponId===weapon.id);
  // Arcane Cascade: melee Strikes gain the arcane trait, making them magical.
  const cascade=attacker.side==='pc'&&activeClassStance(attacker)==='Arcane Cascade';
@@ -115,7 +120,7 @@ export function shadowStrikeLight(
 ):boolean|undefined{
  const root=target.monsterSaveRoot;
  if(target.side!=='enemy'||root?.parentId!=='pathfinder-monster-core:VotlWUsFKdOrHWF6'||root.revision!==monsterDamageRevision||
-    root.actorId!==target.id||root.placementId!==target.sourceEnemyId)return;
+    root.actorId!==target.id||!root.placementId||root.placementId!==target.sourceEnemyId)return;
  // The existing darkness-zone renderer suppresses all localized illumination.
  // Do not assert magical/nonmagical status when effects overlap.
  if(darknessZones.some(d=>getPf2eDistanceFt(d.x,d.y,attacker.x,attacker.y)<=d.radiusFt))return;
@@ -124,8 +129,9 @@ export function shadowStrikeLight(
   const bearer=light.attachedToCombatantId?combatants.find(c=>c.id===light.attachedToCombatantId):undefined;
   if(light.attachedToCombatantId&&!bearer)continue;
   const origin=bearer??light;
-  if(getPf2eDistanceFt(origin.x,origin.y,attacker.x,attacker.y)<=light.dimRadiusFt&&
-     !checkLineAndCover(origin.x,origin.y,attacker.x,attacker.y,tileMap,true).blocked)return true;
+  const dist=getPf2eDistanceFt(origin.x,origin.y,attacker.x,attacker.y);
+  if(dist<=light.dimRadiusFt&&(!checkLineAndCover(origin.x,origin.y,attacker.x,attacker.y,tileMap,true).blocked||
+     light.unoccludedBright&&dist<=light.brightRadiusFt))return true;
  }
  // Only a closed dark map with no localized sources establishes a definite
  // negative for a modeled held melee weapon. Never infer from labels/brightness.
