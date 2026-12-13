@@ -1,3 +1,4 @@
+import {ownsFastRecovery} from '../exploration/generalFeatRecovery';
 import {exposeAffliction,advanceAffliction,repeatPoisonExposure,type AfflictionDefinition,type AfflictionState,type AfflictionTransition,type SaveDegree} from '../effects/afflictions';
 import {validateEffectGroups,type EffectGroup} from '../effects/effectGroups';
 import type {CharacterSheet} from '../../../types/pf2e';
@@ -129,6 +130,7 @@ function enhancedRecoveryRecipient(recipientId:string,party:readonly AfflictionP
  if(matches.length!==1||!(kind==='poison'||kind==='disease'))return;
  const p=matches[0];
  if(!Number.isSafeInteger(p.level)||p.level<1||p.level>20)return;
+ if(ownsFastRecovery(p))return kind==='poison'?'enhanced-poison':'enhanced-disease';
  if(kind==='poison'&&enhancedPoisonRecoveryHeritages.has(heritageSourceFacts(p.ancestry,p.heritage)?.id??''))return 'enhanced-poison';
  const acquired=recoveryFeats.some(r=>r.kind===kind&&ancestryIdentity(p.ancestry)===r.ancestry&&
    (ownedFixedAncestrySource(p.feats??[],p.level,r,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=r.minimumLevel);

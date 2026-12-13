@@ -139,4 +139,6 @@ import './monster-rules.grindylow-jet.cases';
 
 import './monster-rules.pyrophobia.cases';
 
+import './monster-rules.water-vortex.cases';
+
 import './monster-rules.steal-shadow.cases';
