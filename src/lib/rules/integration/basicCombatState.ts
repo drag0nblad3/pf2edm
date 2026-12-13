@@ -1,3 +1,4 @@
+import {ENTREAT_EFFECT,applyEntreatChange} from './entreatSpirit';
 import {MASK_TRANSFORM_EFFECT,applyMaskTransformChange} from './maskFamiliarAction';
 import {FAMILIAR_UTILITY,applyUtility} from './minionCommand';
 import {REFILL_RESERVOIR,reservoirWeapon,reservoirRefillIssue} from './strikeAffliction';
@@ -144,6 +145,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===FOCUS_GRANT)return applyFocusGrant(state,change,geometry?.turnOwnerId);
   if(change.type===MINION_ACTION_GRANT)return applyMinionCommandChange(state,change,geometry?.turnOwnerId);
   if(change.type===SPIRIT_COMPANION_EFFECT)return applySpiritCompanionChange(state,change,geometry?.turnOwnerId);
+  if(change.type===ENTREAT_EFFECT)return applyEntreatChange(state,change,geometry);
   if(change.type===WEAPON_PARRY)return applyWeaponParryChange(state,change);
   if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
   if(change.type===USE_INTERVAL||change.type===RECOVERY_CHECK)return applyRecoveryChange(state,change,id=>registry.action(id),geometry);
