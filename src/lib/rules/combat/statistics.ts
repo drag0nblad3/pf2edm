@@ -72,9 +72,7 @@ export function statusBonus(c:Combatant,tag:'attack'|'damage'|'save-fear'):numbe
 
 export {skillPenaltyTag} from '../integration/combatConditionModifiers';
 
-/** Recover verified projected item contributions before adding contextual
- * item bonuses. For unknown legacy bases keep baked totals and suppress new
- * item candidates rather than risk double counting. */
+/** Keep opaque legacy item totals; add contextual candidates only with verified provenance. */
 export function resolveCombatSkillCheck(
   c: Combatant, skill: SkillKey,
   extra: readonly NumericModifier[] = [], action?: ContextualFeatAction|'rolled-skill'|'identify-magic'|'decipher-writing'|'recall-knowledge',
