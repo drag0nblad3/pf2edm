@@ -1,3 +1,4 @@
+import {reconcileWaterbound,waterboundReactionBlocked} from '../integration/monsterWaterbound';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {buildTileMap,creatureDistanceFt} from './gridGeometry';
 import {impreciseArchetypeSense,preciseSightPossible} from './visibility';
@@ -128,7 +129,8 @@ export function spawnEncounterEnemies(
       actor.initiative += resolveCombatPerceptionCheck(actor,{initiative:true}).total - actor.perception;
     }
     const grip=projectPublishedReloadGrip(actor,encounter);
-    combatants.push(grip?{...actor,...grip}:actor);
+    const placed=reconcileWaterbound(grip?{...actor,...grip}:actor,tileMap);
+    combatants.push(waterboundReactionBlocked(placed)?{...placed,actionsRemaining:Math.min(2,placed.actionsRemaining)}:placed);
   });
 }
 
