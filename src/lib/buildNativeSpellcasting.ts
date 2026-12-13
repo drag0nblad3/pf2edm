@@ -1,3 +1,4 @@
+import {filterDragonArcanaDraftChoices} from './rules/spellcasting/dragonArcana';
 import {fixedArchetypeFocusRootId} from './rules/spellcasting/archetypeFocusGrants';
 import {wizardSchoolSpells} from './rules/spellcasting/wizardSchoolFocus';
 import {appendClassFeatFocusGrants} from './rules/spellcasting/classFeatFocusGrants';
@@ -73,6 +74,11 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
       }
     }
 
+    // Validate explicitly selected Dragon Arcana spells before any class
+    // grant/repertoire budget is applied. Class gifts are added independently.
+    const owner={level:lvl,feats},pool={castingType:cls.castingType,tradition,slotsMax};
+    const pickFields=['selectedCantrips','selectedRank1Spells','selectedRank2Spells','selectedRank3Spells','selectedRank4Spells','selectedRank5Spells'] as const;
+    draft={...draft,...Object.fromEntries(pickFields.map((field,rank)=>[field,filterDragonArcanaDraftChoices(draft[field]??[],rank,owner,pool)]))};
     const mind=cls.name === 'Psychic' ? psychicMind(draft.subclassName) : undefined;
     const mindSchedule=mind?psychicAcquisitionSchedule(draft.subclassName):undefined;
     const psiNames=mind?psychicPsiNames(draft.subclassName,lvl):[];
