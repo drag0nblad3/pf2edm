@@ -352,9 +352,7 @@ export function resolveRolledEffectSave(c:Combatant,save:'fortitude'|'reflex'|'w
  return {...result,natural,rollTotal,dc,rawDegree,preAdjustmentDegree:degree,...applyDegreeAdjustments(degree,contributions.degreeAdjustments)};
 }
 
-/** Player Core: a weapon with the nonlethal trait deals nonlethal damage.
- * Attacking nonlethally with a lethal weapon, or lethally with a nonlethal
- * one, takes a -2 circumstance penalty. Ported from stale PR #205. */
+/** Player Core: changing a weapon's native lethality costs a -2 circumstance penalty. */
 export function nativeNonlethal(weapon:Pick<WeaponAttack,'traits'>):boolean{
   return weapon.traits.some(t=>t.trim().toLowerCase()==='nonlethal');
 }
