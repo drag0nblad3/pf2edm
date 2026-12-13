@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import type {CharacterSheet,ExplorationHotspot} from '../src/types/pf2e';
 import {resolveExplorationCheck,resolveExplorationAssurance,resolveExplorationAttempt} from '../src/lib/campaignExploration';
+import {ancestrySocialModifiers} from '../src/lib/ancestrySocialPassives';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {ancestralLongevity,ancestryPreparedSkillOptions,validAncestryPreparationChoices,preparedAncestryResistances} from '../src/lib/ancestryPreparedChoices';
 import {effectiveExplorationSkillRank,projectExplorationTemporarySkill} from '../src/lib/rules/integration/temporaryMutagenSkills';
@@ -46,4 +47,27 @@ assert.equal(resolveExplorationCheck(lock,[{...prepared,feats:[]}],'auto'),undef
 assert.deepEqual(preparedAncestryResistances(prepared),[]);
 assert.deepEqual(validAncestryPreparationChoices({...prepared,skills:{...prepared.skills,thievery:{profRank:2 as const,modifier:5}}},prepared.daily.ancestryPreparationChoices),{});
 assert.equal(projectExplorationTemporarySkill({...prepared,skills:{...prepared.skills,thievery:{profRank:0 as const,modifier:99}}},'thievery'),undefined);
+const socialRows=[
+ ['Voice of the Elements','Human','Dragonblood',5,'diplomacy','make-impression','elemental',1],
+ ['Animal Elocutionist','Gnome','Other',1,'diplomacy','make-impression','animal',1],
+ ['Animal Speaker','Sprite','Other',5,'diplomacy','make-impression','animal',1],
+ ['Animal Soul Siblings','Human','Reincarnated',5,'diplomacy','gather-information','animal',1],
+ ["You're So Cute!",'Awakened Animal','Other',1,'performance','make-impression','humanoid',1],
+ ['Political Acumen','Elf','Woodland Elf',1,'perception','sense-motive','elf',2]
+] as const;
+for(const [name,ancestry,heritage,level,skill,action,target,value] of socialRows){
+ const feat={...classifyImportedFeat(name,'Ancestry',level),slot:'Ancestry Feat '+level};
+ const actor={...elf,ancestry,heritage,level,feats:[feat]};
+ assert.equal(ancestrySocialModifiers(actor,skill,action,[target])[0]?.value,value,name);
+ assert.deepEqual(ancestrySocialModifiers(actor,skill,action,['construct']),[],name);
+ assert.deepEqual(ancestrySocialModifiers(actor,skill,'climb',[target]),[],name);
+ assert.deepEqual(ancestrySocialModifiers({...actor,feats:[]},skill,action,[target]),[],name);
+}
+const creative={...elf,ancestry:'Human',heritage:'Nephilim',feats:[{...classifyImportedFeat('Creative Prodigy','Ancestry',1),slot:'Ancestry Feat 1'}]};
+assert.deepEqual(ancestrySocialModifiers(creative,'performance','make-impression'),[]);
+assert.equal(ancestrySocialModifiers({...creative,feats:[...creative.feats,{...classifyImportedFeat('Proteankin','Ancestry',1),slot:'Ancestry Feat 1'}]},'performance','make-impression')[0]?.value,1);
+const animalSpeaker={...elf,ancestry:'Gnome',heritage:'Other',skills:{...elf.skills,diplomacy:{profRank:2 as const,modifier:4}},feats:[{...classifyImportedFeat('Animal Elocutionist','Ancestry',1),slot:'Ancestry Feat 1'}]};
+const impression:ExplorationHotspot={...lock,skill:'diplomacy',checkAction:'make-impression',targetTraits:['animal'],dc:15};
+assert.equal(resolveExplorationCheck(impression,[animalSpeaker],'auto')?.modifier,(resolveExplorationCheck(impression,[{...animalSpeaker,feats:[]}],'auto')?.modifier??0)+1);
+
 }
