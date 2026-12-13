@@ -392,3 +392,44 @@ import {isSpinningStaff,spinningStaffChoices,spinningStaffRequest} from '../src/
   assert.equal(dispatchCombatAction(initialCombatantSnapshot([invalid,first,second,distant]),request,0,g,new SeededRandom(42)).snapshot.revision,0);
  }
 }
+
+import {THUNDEROUS_STRIKE,isThunderousStrike,thunderousStrikeChoices,thunderousOutcome,routeThunderousStrike} from '../src/lib/rules/integration/magusThunderousStrike';
+{
+ const source=searchEquipment({type:'weapon',query:'staff'}).find(e=>e.n.toLowerCase()==='staff');
+ assert.ok(source);
+ const staff={...sword,id:'thunder-staff',name:source.n,equipmentSourceId:source.id,group:'club' as const,traits:[],handsRequired:1 as const,attackHands:2 as const};
+ const focus=resolveSpellEntry('Thunderous Strike',1,'arcane',1,true);
+ assert.ok(isThunderousStrike(focus));
+ const caster:Combatant={...hero,className:'Magus',playerSubclass:'Inexorable Iron',focusSpells:[focus],focusPointsCurrent:1,spellstrikeSpent:true,weapons:[staff],heldWeaponHands:{[staff.id]:2},freeHands:0,shieldHeld:false,spellcasters:[{name:'Magus',castingSource:'class',tradition:'arcane',castingType:'prepared',ability:'int',spellDC:17,attackBonus:7,slotsMax:{},slotsUsed:{},spells:[]}],saves:{fortitude:0,reflex:0,will:0}};
+ const foe={...enemy,id:'thunder-first',x:1,y:0,ac:100,currentHp:100,maxHp:100,saves:{fortitude:0,reflex:0,will:0}};
+ const ally={...hero,id:'thunder-ally',x:2,y:0,currentHp:100,maxHp:100,saves:{fortitude:0,reflex:0,will:0}};
+ const far={...enemy,id:'thunder-far',x:7,y:7,saves:{fortitude:0,reflex:0,will:0}};
+ const state=[caster,foe,ally,far],g={...geometry.strike,turnOwnerId:caster.id};
+ const option=buildCastOptions(caster).find(o=>isThunderousStrike(o.spell));
+ assert.ok(option);
+ const choices=thunderousStrikeChoices(caster,foe,state,g);
+ const choice=choices.find(c=>c.sourceLabel.includes(ally.name));
+ assert.ok(choice);
+ assert.deepEqual(['criticalSuccess','success','failure','criticalFailure'].map(d=>thunderousOutcome(1,d).packets[0].amount),[0,1,2,4]);
+ assert.equal(thunderousOutcome(3,'criticalFailure').packets[0].amount,8);
+ assert.equal(thunderousOutcome(3,'criticalFailure').conditions[0].name,'Prone');
+ assert.equal(thunderousOutcome(3,'failure').conditions.length,0);
+ const request={id:'thunder-test',actorId:caster.id,actionId:THUNDEROUS_STRIKE,targetIds:[foe.id],choices:{optionKey:option.key,rank:option.defaultRank??option.spell.rank,weaponId:staff.id,aimX:choice.x,aimY:choice.y}};
+ const snapshot=initialCombatantSnapshot(state);
+ const outcome=routeThunderousStrike(snapshot,request,g,{next:()=>0.05});
+ if(outcome.kind!=='native')throw Error(outcome.reason);
+ assert.equal(outcome.result.status,'completed');
+ const after=outcome.result.snapshot.state;
+ assert.equal(after[0].actionsRemaining,2);
+ assert.equal(after[0].attacksThisTurn,1);
+ assert.equal(after[0].focusPointsCurrent,0);
+ assert.equal(after[0].spellstrikeSpent,false);
+ assert.equal(after[1].currentHp,96);
+ assert.equal(after[2].currentHp,96);
+ assert.ok(after[1].conditions.some(c=>c.name==='Prone'));
+ assert.ok(after[2].conditions.some(c=>c.name==='Prone'));
+ assert.equal(after[3].currentHp,far.currentHp);
+ const invalid={...caster,heldWeaponHands:{[staff.id]:1},freeHands:1};
+ assert.equal(routeThunderousStrike(initialCombatantSnapshot([invalid,foe,ally,far]),request,g,new SeededRandom(42)).kind,'unsupported');
+ assert.equal(routeThunderousStrike(snapshot,{...request,choices:{...request.choices,aimX:caster.x,aimY:caster.y}},g,new SeededRandom(42)).kind,'unsupported');
+}
