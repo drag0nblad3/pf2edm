@@ -1,4 +1,5 @@
 import {applySubmergedAirLoss} from './aquaticBreath';
+import {payLifelink} from './damageReactionEligibility';
 import {ELBOW_BREAKER_SETTLE,applyElbowBreakerSettlement} from './wrestlerElbowBreaker';
 import {SUPLEX_SETTLE,applySuplexSettlement} from './wrestlerSuplex';
 import {DEATH_PLACEMENT_CHANGE,applyDeathPlacementChange} from './ownedDeathReaction';
@@ -12,6 +13,7 @@ import type {StrikeGeometry} from './atomicStrike';
 import {settleTauntedHostileAction,applyGuardianRedirectChange} from './guardianActions';
 import {consumeSuccessfulStrikeRiders} from '../imports/strikeDamageRiders';
 import {STRIKE_AFFLICTION,applyStrikeAfflictionChange,RESERVOIR_SPEND,applyReservoirSpend} from './strikeAffliction';
+import {STRIKE_SAVE_RIDER,applyStrikeSaveRiderChange} from './strikeSaveRider';
 import {PAIRED_RECHARGE,applyPairedRecharge} from './pairedActivityRecharge';
 import {planPreparedAid,settlePreparedAid} from './preparedAid';
 import {applyPhaseFamiliarReactionChange} from './witchHexEffects';
@@ -60,6 +62,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===DEATH_PLACEMENT_CHANGE)return applyDeathPlacementChange(state,change,geometry);
  if(change.type===RESERVOIR_SPEND)return applyReservoirSpend(state,change);
  if(change.type===STRIKE_AFFLICTION)return applyStrikeAfflictionChange(state,change);
+ if(change.type===STRIKE_SAVE_RIDER)return applyStrikeSaveRiderChange(state,change);
  if(change.type===PAIRED_RECHARGE)return applyPairedRecharge(state,change);
  if(change.type===STRIKE_CRITICAL_RECHARGE)return applyPublishedCriticalRecharge(state,change);
  const d=change.data;
@@ -99,6 +102,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    if(!a||d.actionId!=='reaction:shield-block'||!encounterId||d.encounterId!==encounterId||!hasActionGrant(a,'reaction:shield-block'))throw Error('Invalid restricted Shield Block debit');
    return state.map(c=>c.id===a.id?spendGuardianRestrictedReaction(c,{id:'reaction:shield-block',traits:[]},encounterId):c);
  }
+ if(change.type==='strike.lifelink')return payLifelink(state,String(d.targetId),Number(d.amount),change.entityId);
  if(change.type==='strike.reaction'){
    const a=state.find(c=>c.id===change.entityId);
    if(!a)throw Error('Reaction unavailable');
@@ -249,7 +253,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    if((d.regenerationBound===true)!==!!authority)throw Error('Strike regeneration receipt authority mismatch');
    const tape=[...(d.recoveryDice as readonly number[])];
    const result=applyCombatDamage([...state],{targetId:change.entityId,rawDamage:Number(d.amount),damageType:String(d.damageType),isCrit:d.critical===true,
-     extra:{aquaticResistance:d.aquaticResistance===true,packets:d.packets as unknown as DamagePacket[],persistent:d.persistent as unknown as DamageComponent[],attackerId:String(d.attackerId),physicalAttack:true,strike:true,criticalAttack:d.criticalAttack===true,nonlethal:d.nonlethal===true,orcFerocity:d.orcFerocity===true,...(d.boneArmor===undefined?{}:{boneArmor:d.boneArmor as unknown as BoneArmorPlan}),...(d.damageSource===undefined?{}:{damageSource:d.damageSource as unknown as DamageSourceContext}),...(typeof d.blockHardness==='number'?{blockHardness:d.blockHardness}:{}),...(typeof d.magicShieldHardness==='number'?{magicShieldHardness:d.magicShieldHardness}:{}),...(typeof d.phaseFamiliarResistance==='number'?{phaseFamiliarResistance:d.phaseFamiliarResistance}:{}),...(d.sacrifice===undefined?{}:{sacrifice:d.sacrifice as unknown as {casterId:string;amount:number}})}},
+     extra:{aquaticResistance:d.aquaticResistance===true,lifelinkOwnerId:typeof d.lifelinkOwnerId==='string'?d.lifelinkOwnerId:undefined,packets:d.packets as unknown as DamagePacket[],persistent:d.persistent as unknown as DamageComponent[],attackerId:String(d.attackerId),physicalAttack:true,strike:true,criticalAttack:d.criticalAttack===true,nonlethal:d.nonlethal===true,orcFerocity:d.orcFerocity===true,...(d.boneArmor===undefined?{}:{boneArmor:d.boneArmor as unknown as BoneArmorPlan}),...(d.damageSource===undefined?{}:{damageSource:d.damageSource as unknown as DamageSourceContext}),...(typeof d.blockHardness==='number'?{blockHardness:d.blockHardness}:{}),...(typeof d.magicShieldHardness==='number'?{magicShieldHardness:d.magicShieldHardness}:{}),...(typeof d.phaseFamiliarResistance==='number'?{phaseFamiliarResistance:d.phaseFamiliarResistance}:{}),...(d.sacrifice===undefined?{}:{sacrifice:d.sacrifice as unknown as {casterId:string;amount:number}})}},
      String(d.turnOwnerId),sides=>{const n=tape.shift();if(n===undefined||n<1||n>sides)throw Error('Invalid recovery die');return n;},authority);
    if(tape.length)throw Error('Unused recovery die');
    return d.criticalAttack===true&&d.aquaticResistance===true?result.state.map(a=>a.id===change.entityId?applySubmergedAirLoss(a,true,change.id,'critical-hit'):a):result.state;

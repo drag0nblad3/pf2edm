@@ -1,12 +1,12 @@
+import {createFamiliarRecoveryActions} from './familiarRecoveryActions';
 import {effectiveExplorationSkillRank} from '../rules/integration/temporaryMutagenSkills';
 import {repairConstructVitality} from './constructMaintenance';
 import {constructVitalityValid,companionVitalityEntry} from './companionVitality';
 import {planInnovationRetuning} from '../rules/integration/inventorInnovation';
-import {partyRecoveryToolkit,repairPractitionerEligible} from './recoveryToolkits';
-import {toolkitCheckModifier} from '../equipmentToolkits';
+import {partyRecoveryToolkit,repairPractitionerEligible,recoveryMedicineModifier,recoveryRepairModifier} from './recoveryToolkits';
 import {recoverOwnedCompanion} from '../pf2eCompanions';
 import {companionVitality,resizeCompanionVitality,projectCompanionVitality,type CompanionHpByOwner} from './companionVitality';
-import {canParticipate,projectSessionParty,sessionSkillModifiers} from './challengeChecks';
+import {canParticipate,projectSessionParty} from './challengeChecks';
 import {nightlyArmorOption} from '../inventoryArmor';
 import {resolveEquipmentReference} from '../equipmentCompendium';
 import {restClearsWounded,settleNightlyVitality,settleTreatmentVitality,sessionDeathMaximum} from '../rules/integration/sessionVitality';
@@ -21,10 +21,10 @@ import {recoverRageFatigue} from '../playerRules';
 import { advanceMinutes, canTakeDailyRestNow, canTakeShortRestNow, isFatiguedFromAwakeTime, logTreatWounds, nightlyRestHp, nightlyConditionReduction, hillockTreatWoundsBonus, resolveNodeRestRules, takeDailyRest, takeShortRest, canTreatWoundsTargets, treatWoundsImmunityMinutes, type RestClock } from '../restTracking';
 import { chooseMedicineTier, degreeLabel, getLevelDC, rollD20, rollFormula } from '../pf2eRules';
 import { refocusCursebound } from '../oracleClass';
-import { familiarFocusAvailable, isAlchemist, refreshDailyResources, regainVials } from '../dailyResources';
+import { restorativeFamiliarDice, hasFamiliarAbility, familiarFocusAvailable, isAlchemist, refreshDailyResources, regainVials } from '../dailyResources';
 import { refreshSlots } from '../spellcasting';
 import { playSfx } from '../sfx';
-import { naturalMedicineIngredientDelta, assuranceResult, canUseRiskySurgery, medicineHealingBonus, treatWoundsDegree, type TreatWoundsMode } from '../rules/exploration/medicineFeats';
+import { assuranceResult, canUseRiskySurgery, medicineHealingBonus, treatWoundsDegree, type TreatWoundsMode } from '../rules/exploration/medicineFeats';
 
 import {canAttemptSkillAction} from '../rules/exploration/skillActionAccess';
 import {repairMinutes,repairCheck,repairHpDelta} from '../rules/exploration/repairFeats';
@@ -108,6 +108,22 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
       }
       return next;
     });
+    // Refocus is available even at full Focus. Other ten-minute activities occupy this window.
+    if(setPartyCompanionHp){
+      for(const pc of eligible){
+        if(pc.id===busyPcId||retuning.ids.has(pc.id)||!(pc.focusPointsMax>0)||!hasFamiliarAbility(pc,'Focused Rejuvenation'))continue;
+        const fam=pc.companions?.find(c=>c.kind==='familiar');
+        if(!fam)continue;
+        const hp=partyCompanionHp?.[pc.id]?.[fam.id]??companionVitalityEntry(fam);
+        if(typeof hp!=='number'||hp<=0||hp>=fam.maxHp)continue;
+        setPartyCompanionHp(prev=>{
+          const live=prev[pc.id]?.[fam.id]??hp;
+          if(typeof live!=='number'||live<=0||live>=fam.maxHp)return prev;
+          return {...prev,[pc.id]:{...prev[pc.id],[fam.id]:Math.min(fam.maxHp,live+pc.level)}};
+        });
+        notes.push(`${fam.name} recovers ${Math.min(fam.maxHp-hp,pc.level)} HP from Focused Rejuvenation`);
+      }
+    }
     const psychics=eligible.filter(p=>p.id!==busyPcId&&p.className.toLowerCase()==='psychic'&&p.focusPointsMax>0);
     if(psychics.length)setPartyDaily(prev=>{const next={...prev};for(const p of psychics)next[p.id]={...prev[p.id],psychicNonClassFocusSpent:false};return next;});
     const vialers = eligible.filter((p) => {
@@ -166,7 +182,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     const assured=mode==='assurance'||mode==='nature-assurance';
     if(!canTreatWoundsTargets(restClock,practitioner,targets.map(p=>p.id),skill))return;
     const rank = effectiveExplorationSkillRank(practitioner,skill)??0;
-    const mod=toolkitCheckModifier(practitioner,skill,toolkit)+naturalMedicineIngredientDelta(practitioner,rank,mode,'freshMedicineIngredients' in currentNode&&currentNode.freshMedicineIngredients===true,sessionSkillModifiers(practitioner,skill));
+    const mod=recoveryMedicineModifier(practitioner,toolkit,mode,rank,'freshMedicineIngredients' in currentNode&&currentNode.freshMedicineIngredients===true);
     const fixed=assuranceResult(practitioner,skill,practitioner.level,rank);
     if(assured&&fixed===undefined)return;
     if(mode==='risky-surgery'&&(targets.length!==1||!canUseRiskySurgery(practitioner,rank,partyHp[targets[0].id]??targets[0].maxHp)))return;
@@ -225,7 +241,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     const source=resolveEquipmentReference(shield.equipmentSourceId,[shield.name],'shield');
     if(shield.equipmentSourceId&&!source)return;
     const dc=getLevelDC(source?.l??0);
-    const check=repairCheck(practitioner,dc,fixed,fixed?undefined:rollD20(),toolkitCheckModifier(practitioner,'crafting',toolkit));
+    const check=repairCheck(practitioner,dc,fixed,fixed?undefined:rollD20(),recoveryRepairModifier(practitioner,toolkit));
     if(!check)return;
     const delta=repairHpDelta(check.rank,check.degree,shield.hardness,check.degree==='criticalFailure'?rollFormula('2d6').total:0);
     const next=Math.max(0,Math.min(shield.maxHp,cur+delta));
@@ -255,7 +271,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     const entry=partyCompanionHp?.[patient.id]?.[comp.id]??companionVitalityEntry(comp);
     if(!constructVitalityValid(entry,comp.maxHp)||entry.destroyed||entry.breakage.sparking||entry.hp>=comp.maxHp)return;
     const dc=getLevelDC(patient.level),minutes=repairMinutes(practitioner);
-    const check=repairCheck(practitioner,dc,fixed,fixed?undefined:rollD20(),toolkitCheckModifier(practitioner,'crafting',kit));
+    const check=repairCheck(practitioner,dc,fixed,fixed?undefined:rollD20(),recoveryRepairModifier(practitioner,kit));
     if(!check)return;
     const criticalDamage=check.degree==='criticalFailure'?rollFormula('2d6').total:0;
     const result=repairConstructVitality(patient,comp,entry,check.rank,check.degree,criticalDamage,minutes,campaignNowSeconds);
@@ -325,16 +341,8 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     setRecoveryLog(prev=>[line,...prev.slice(0,12)]);
   };
 
-  /** Familiar Focus: once per day the familiar restores 1 Focus Point. */
-  const handleFamiliarFocus = (pc: CharacterSheet) => {
-    if(!eligible.some(p=>p.id===pc.id)||!familiarFocusAvailable(projectCompanionVitality(pc,partyCompanionHp?.[pc.id]),partyDaily[pc.id],restClock.day)||(partyFocus[pc.id]??pc.focusPointsMax)>=pc.focusPointsMax)return;
-    setPartyFocus((prev) => ({ ...prev, [pc.id]: Math.min(pc.focusPointsMax, (prev[pc.id] ?? pc.focusPointsMax) + 1) }));
-    setPartyDaily((prev) => ({ ...prev, [pc.id]: { ...prev[pc.id], familiarFocusDay: restClock.day } }));
-    const line = `${pc.name}'s familiar uses Familiar Focus: +1 Focus Point.`;
-    setRestClock((c) => ({ ...c, log: [{ at: c.totalMinutes, day: c.day, kind: 'note' as const, text: line }, ...c.log].slice(0, 40) }));
-    setRecoveryLog((prev) => [line, ...prev.slice(0, 12)]);
-  };
+  const {handleRestorativeFamiliar,handleFamiliarFocus}=createFamiliarRecoveryActions({eligible,partyCompanionHp,partyDaily,partyFocus,restClock,setPartyHp,setPartyDaily,setPartyFocus,setRecoveryLog,setRestClock});
 
   const {handleDailyRest,handleSaveDailyPrep}=createDailyRecoveryActions({party,partyHp,partyConditions,partyCasters,partyDaily,restClock,setPartyHp,setPartyConditions,setPartyCompanionHp,setBattleMedicineImmunity,setPartyFocus,setPartyCasters,setPartyDaily,setRestClock,setRecoveryLog,setConfirmDailyRest,setDailyPrep,onUpdateCharacter,eligible,dailyRestCheck});
-  return { currentRestRules, shortRestsHere, shortRestCheck, dailyRestCheck, clockNow:()=>clockCursor.totalMinutes, advanceClockWithFatigue, handleTreatWounds, handleRepairShield, handleRepairConstruct, handleShortRest, handleFamiliarFocus, handleDailyRest, handleSaveDailyPrep, handleWizardSubstitution, handleAnimistRefocus, handleCommanderDrill };
+  return { currentRestRules, shortRestsHere, shortRestCheck, dailyRestCheck, clockNow:()=>clockCursor.totalMinutes, advanceClockWithFatigue, handleTreatWounds, handleRepairShield, handleRepairConstruct, handleShortRest, handleRestorativeFamiliar, handleFamiliarFocus, handleDailyRest, handleSaveDailyPrep, handleWizardSubstitution, handleAnimistRefocus, handleCommanderDrill };
 }

@@ -56,6 +56,67 @@ for(const level of [1,7,15] as const){
  }
 }
 
+import {applyCombatHealing} from '../src/lib/rules/integration/combatHealing';
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+import {applyCombatConditionGrants} from '../src/lib/rules/integration/combatConditionGrants';
+import {createFamiliar} from '../src/lib/pf2eCompanions';
+import {initializeCombatants} from '../src/lib/rules/combat/encounterInitialization';
+import {resolveDamagePackets} from '../src/lib/damagePackets';
+import {removeFamiliarChoice,familiarOwnerStatistics, familiarAbilityAvailable} from '../src/lib/characterCompanionStats';
+{
+ const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Wizard',2));
+ const pair='Resistance (Cold, Fire)';
+ const familiar={...createFamiliar(pc.level,pc.ac),dailyAbilities:[pair,'Greater Resistance']};
+ const party=initializeCombatants([{...pc,companions:[familiar]}],{...encounter,pcSpawns:[{x:0,y:0}],terrainTiles:[]},[]);
+ const protectedActor=party.find(a=>a.companionKind==='familiar')!;
+ assert.equal(resolveDamagePackets(protectedActor,[{type:'fire',amount:9}]).total,5);
+ assert.equal(resolveDamagePackets(protectedActor,[{type:'acid',amount:9}]).total,9);
+ assert.equal(familiarAbilityAvailable('Major Resistance',[pair],7),false);
+ assert.equal(familiarAbilityAvailable('Greater Resistance',[],8),false);
+ assert.equal(familiarAbilityAvailable('Resistance (Acid, Cold)',[pair],8),false);
+ const form=(...dailyAbilities:string[])=>initializeCombatants([{...pc,companions:[{...familiar,dailyAbilities}]}],
+   {...encounter,pcSpawns:[{x:0,y:0}],terrainTiles:[]},[]).find(a=>a.companionKind==='familiar')!;
+ for(const name of ['Dragon','Fungus','Plant']){
+   assert.deepEqual(form(name,'Amphibious').traits,[name.toLowerCase(),'amphibious']);
+   assert.equal(familiarAbilityAvailable('Construct',[name,'Tough'],2),false);
+ }
+ assert.deepEqual(form('Construct').traits,['animal']);
+ assert.deepEqual(form('Dragon','Plant').traits,['animal']);
+ assert.deepEqual(removeFamiliarChoice(['Tough','Construct'],'Tough'),[]);
+ assert.deepEqual(removeFamiliarChoice([pair,'Elemental (Fire)','Greater Resistance'],pair),[]);
+ assert.equal(familiarAbilityAvailable('Elemental (Fire)',[],2),false);
+ assert.equal(form('Flier','Fast Movement (Fly)').alternateSpeeds?.fly,40);
+ assert.equal(form('Climber','Fast Movement (Climb)').alternateSpeeds?.climb,40);
+ assert.equal(familiarAbilityAvailable('Fast Movement (Fly)',['Flier','Fast Movement'],2),false);
+ assert.deepEqual(removeFamiliarChoice(['Flier','Fast Movement (Fly)'],'Flier'),[]);
+ const fire=form(pair,'Elemental (Fire)');
+ assert.deepEqual(fire.traits,['elemental','fire']);
+ assert.equal(resolveDamagePackets(fire,[{type:'fire',amount:9},{type:'cold',amount:9}]).total,8);
+ assert.equal(resolveDamagePackets(form('Tough','Construct'),[{type:'spirit',amount:5},{type:'void',amount:6}]).total,0);
+ const undead=form('Undead');
+ assert.equal(undead.voidHealing,true);
+ const mechanical={...form('Tough','Construct'),currentHp:1};
+ assert.equal(applyCombatHealing([mechanical],mechanical.id,5).restored,0);
+ const destroyed=applyCombatDamage([{...undead,currentHp:1}],{targetId:undead.id,rawDamage:2,damageType:'fire'},undefined,()=>1).state[0];
+ assert.equal(destroyed.defeated,true);
+ assert.equal(applyCombatHealing([destroyed],destroyed.id,3).restored,0);
+ const drained=applyCombatConditionGrants({...undead,currentHp:1},[{name:'Drained',value:1}]);
+ assert.equal(drained.defeated,true);
+ assert.equal(drained.conditions.some(c=>c.name==='Unconscious'),false);
+ assert.equal(resolveDamagePackets(undead,[{type:'void',amount:6},{type:'poison',amount:3}]).total,0);
+ const major=familiarOwnerStatistics({...familiar,dailyAbilities:[pair,'Major Resistance']},{...pc,level:8});
+ assert.equal(major.resistances?.[0].value,8);
+ const movers=initializeCombatants([{...pc,companions:[{...familiar,dailyAbilities:['Flier','Amphibious']}]}],{...encounter,pcSpawns:[{x:0,y:0}],terrainTiles:[]},[]);
+ const master={...movers[0],x:0,y:1};
+ const pet={...movers.find(a=>a.companionKind==='familiar')!,x:0,y:0,commandedThisTurn:true,actionsRemaining:2};
+ for(const mode of ['fly','swim'] as const){
+   const geometry={...g,strike:{...g.strike,turnOwnerId:master.id}};
+   assert.equal(planGroundMovement([master,{...pet,commandedThisTurn:false}],pet.id,mode,5,0,geometry).route,'rejected');
+   const result=dispatchCombatAction(initialCombatantSnapshot([master,pet]),moveRequest(mode,pet.id,mode,5,0),0,geometry,{next:()=>0.5});
+   assert.equal(result.snapshot.state[1].x,5,JSON.stringify(result.route).slice(0,300));
+   assert.equal(result.snapshot.state[1].actionsRemaining,1);
+ }
+}
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
 import {reviewedClimbSpeed} from '../src/lib/rules/combat/movementTraversal';
@@ -81,170 +142,4 @@ import {reviewedClimbSpeed} from '../src/lib/rules/combat/movementTraversal';
  assert.equal(reviewedClimbSpeed({...climber,level:3}),undefined);
 }
 
-
-// Student of Water contributes standard cover through the ordinary AC and
-// area-save cover owners. Geometry remains observer-relative and nonstacking.
-import {getEffectiveAC,getAreaCoverBonus} from '../src/lib/rules/combat/statistics';
-import {studentWaterCover,submergedWaterFootprint} from '../src/lib/rules/combat/waterMovement';
-const studentFeat=classifyImportedFeat('Student of Water','Class',2);
-assert.equal(studentFeat.publishedFeatSourceId,'feats:WHplmUTHN8L6q1b2');
-const student={...actor,id:'student',side:'pc' as const,className:'Monk',level:2,x:1,y:0,monsterSaveRoot:undefined,feats:[studentFeat],conditions:[]};
-const landFoe={...actor,id:'shore',x:1,y:1};
-const waterFoe={...actor,id:'water-foe',x:2,y:0};
-const shallow=new Map(tileMap);shallow.set('1,0',{x:1,y:0,terrain:'water',shallowWater:true});
-assert.equal(submergedWaterFootprint(student,tileMap),true);
-assert.equal(submergedWaterFootprint(student,shallow),false);
-assert.equal(studentWaterCover(student,landFoe,tileMap),2);
-assert.equal(studentWaterCover(student,waterFoe,tileMap),0);
-assert.equal(studentWaterCover(student,landFoe,shallow),0);
-assert.equal(studentWaterCover({...student,feats:[]},landFoe,tileMap),0);
-assert.equal(studentWaterCover({...student,className:'Fighter'},landFoe,tileMap),0);
-assert.equal(studentWaterCover({...student,level:1},landFoe,tileMap),0);
-assert.equal(studentWaterCover({...student,conditions:[{name:'Flying'}]},landFoe,tileMap),0);
-assert.equal(studentWaterCover({...student,size:'Large'},landFoe,tileMap),0);
-assert.equal(studentWaterCover(student,{...waterFoe,conditions:[{name:'Flying'}]},tileMap),2);
-assert.equal(getEffectiveAC(student,landFoe,[student,landFoe],tileMap,{ranged:true}).coverBonus,2);
-assert.equal(getEffectiveAC(student,waterFoe,[student,waterFoe],tileMap,{ranged:true}).coverBonus,0);
-assert.equal(getEffectiveAC({...student,conditions:[{name:'Taking Cover'}]},landFoe,[student,landFoe],tileMap,{ranged:true}).coverBonus,4);
-assert.equal(getAreaCoverBonus(student,1,1,tileMap),2);
-assert.equal(getAreaCoverBonus(student,2,0,tileMap),0);
-assert.equal(getAreaCoverBonus(student,1,1,shallow),0);
-
-import {classFeatSkillGrantRecords} from '../src/lib/classFeatSkillGrants';
-const studentParent={...studentFeat,slot:'Class Feat 2'};
-const studentGrants=(level:number,rank:0|2|4|6|8)=>classFeatSkillGrantRecords('Monk',level,[studentParent],{athletics:{profRank:rank}});
-assert.equal(studentGrants(2,0).length,0);
-assert.deepEqual(studentGrants(2,2).map(f=>f.publishedFeatSourceId),['feats:iOY6YfGBaOvMNAor']);
-assert.deepEqual(studentGrants(6,6).map(f=>f.publishedFeatSourceId),['feats:iOY6YfGBaOvMNAor']);
-assert.deepEqual(studentGrants(7,4).map(f=>f.publishedFeatSourceId),['feats:iOY6YfGBaOvMNAor']);
-assert.deepEqual(studentGrants(7,6).map(f=>[f.publishedFeatSourceId,f.level]),[['feats:iOY6YfGBaOvMNAor',2],['feats:MTO0spetPKyIa4sT',7]]);
-
-import {aquaticOffGuard,aquaticAttackModifiers,aquaticRangeIncrement,ownsUnderwaterMarauder} from '../src/lib/rules/combat/waterMovement';
-const marauderFeat=studentGrants(2,2)[0];
-const trainedStudent:Combatant={...student,feats:[studentParent,marauderFeat],skillRanks:{athletics:2}};
-const meleeSlash={isRanged:false,damageType:'slashing' as const};
-assert.equal(ownsUnderwaterMarauder(trainedStudent),true);
-assert.equal(aquaticOffGuard(student,tileMap),true);
-assert.equal(aquaticOffGuard(trainedStudent,tileMap),false);
-assert.equal(aquaticOffGuard(actor,tileMap),false,'reviewed native swim Speed');
-assert.equal(aquaticOffGuard(student,shallow),false);
-assert.equal(getEffectiveAC(student,landFoe,[student,landFoe],tileMap,{ranged:true}).isOffGuard,true);
-assert.equal(getEffectiveAC(trainedStudent,landFoe,[trainedStudent,landFoe],tileMap,{ranged:true}).isOffGuard,false);
-assert.equal(getEffectiveAC({...trainedStudent,conditions:[{name:'Prone'}]},landFoe,[trainedStudent,landFoe],tileMap,{ranged:true}).isOffGuard,true);
-assert.equal(aquaticAttackModifiers(student,landFoe,meleeSlash,tileMap)[0]?.value,-2);
-assert.equal(aquaticAttackModifiers(trainedStudent,landFoe,meleeSlash,tileMap).length,0);
-assert.equal(aquaticAttackModifiers(trainedStudent,landFoe,{...meleeSlash,isRanged:true},tileMap)[0]?.value,-2);
-assert.equal(aquaticAttackModifiers(landFoe,trainedStudent,meleeSlash,tileMap)[0]?.value,-2);
-assert.equal(aquaticAttackModifiers(student,landFoe,meleeSlash,tileMap,'piercing').length,0);
-assert.equal(aquaticAttackModifiers(student,landFoe,meleeSlash,shallow).length,0);
-assert.equal(aquaticRangeIncrement(landFoe,trainedStudent,30,tileMap),15);
-assert.equal(aquaticRangeIncrement(student,landFoe,30,shallow),30);
-
-import {waterSprintSurfaceStep,waterSprintRank} from '../src/lib/rules/combat/waterSprint';
-const sprintGrant=studentGrants(7,6)[1];
-const sprinter:Combatant={...student,level:7,x:0,y:1,speedFt:30,skillRanks:{athletics:6},feats:[studentParent,sprintGrant]};
-const sprintEncounter={...encounter,gridWidth:10,gridHeight:3};
-const sprintTiles=new Map<string,GridTile>([['3,1',{x:3,y:1,terrain:'water'}],['4,1',{x:4,y:1,terrain:'water'}],['4,2',{x:4,y:2,terrain:'water'}]]);
-const straight=['0,1','1,1','2,1','3,1','4,1','5,1'];
-// Three dry squares after departure are needed at Speed 30.
-const longTiles=new Map(sprintTiles);longTiles.delete('3,1');longTiles.set('5,1',{x:5,y:1,terrain:'water'});
-const run=['0,1','1,1','2,1','3,1','4,1','5,1','6,1'];
-assert.equal(waterSprintRank(sprinter),6);
-assert.equal(waterSprintSurfaceStep(sprinter,sprintTiles,straight,3,30,0),false);
-assert.equal(waterSprintSurfaceStep(sprinter,longTiles,run,4,30,0),true);
-assert.equal(waterSprintSurfaceStep(sprinter,longTiles,['0,1','1,1','2,1','3,1','4,1','4,2'],4,30,0),false);
-assert.equal(waterSprintSurfaceStep({...sprinter,level:15,skillRanks:{athletics:8}},sprintTiles,['0,1','1,1','2,1','3,1','4,2'],4,30,0),true);
-assert.equal(waterSprintRank({...sprinter,feats:[studentParent]}),0);
-assert.equal(computeReachableCells(sprinter,sprintEncounter,longTiles,[sprinter],'stride').get('6,1')?.cost,30);
-assert.equal(computeReachableCells(sprinter,sprintEncounter,longTiles,[sprinter],'stride',undefined,false,run).get('6,1')?.cost,30);
-assert.equal(computeReachableCells({...sprinter,feats:[]},sprintEncounter,longTiles,[sprinter],'stride',undefined,false,run).has('6,1'),false);
-const sprintGeometry={...g,encounter:sprintEncounter,tileMap:longTiles,strike:{...g.strike,encounter:sprintEncounter,tileMap:longTiles,turnOwnerId:sprinter.id},movementConsequences:{encounterLevel:7,hazardsDisabled:false,turnOwnerId:sprinter.id}};
-const sprintDone=dispatchCombatAction(initialCombatantSnapshot([sprinter]),moveRequest('water-sprint',sprinter.id,'stride',6,1),0,sprintGeometry,{next:()=>0.5});
-assert.equal(sprintDone.snapshot.state[0].x,6);
-assert.equal(sprintDone.snapshot.state[0].actionsRemaining,2);
-
-import {resolveCombatDamageMitigation} from '../src/lib/rules/integration/combatDamage';
-import {settleSaveOutcome} from '../src/lib/rules/integration/saveOutcomeSettlement';
-import {spellCastingIssue} from '../src/lib/rules/integration/spellDisruption';
-const mixedEnergy=[{amount:8,type:'acid'},{amount:9,type:'fire'},{amount:7,type:'cold'}];
-const aquaticDamage={targetId:student.id,rawDamage:24,damageType:'acid',extra:{packets:mixedEnergy,aquaticResistance:true}};
-assert.equal(resolveCombatDamageMitigation([student,landFoe],student,aquaticDamage).total,14);
-assert.equal(resolveCombatDamageMitigation([student,landFoe],{...student,resistances:[{type:'fire',value:8}]},aquaticDamage).total,11);
-assert.equal(resolveCombatDamageMitigation([student,landFoe],student,{...aquaticDamage,extra:{packets:mixedEnergy}}).total,24);
-const mixedOutcome={packets:mixedEnergy,conditions:[],persistent:[]};
-const outcomeContext={originId:landFoe.id,targetId:student.id,turnOwnerId:landFoe.id,fallbackDamageType:'acid',criticalDamage:false,magical:true,spell:true};
-assert.equal(settleSaveOutcome([student,landFoe],mixedOutcome,{...outcomeContext,tileMap},()=>10).damage,14);
-assert.equal(settleSaveOutcome([student,landFoe],mixedOutcome,{...outcomeContext,tileMap:shallow},()=>10).damage,24);
-const fireCast={id:'fire-probe',traits:['fire'],isSpellAttack:false};
-assert.equal(spellCastingIssue(student,fireCast,tileMap),'Fire spells cannot be cast underwater');
-assert.equal(spellCastingIssue(student,fireCast,shallow),undefined);
-assert.equal(spellCastingIssue(landFoe,fireCast,tileMap),undefined);
-assert.equal(spellCastingIssue(student,{...fireCast,traits:['cold']},tileMap),undefined);
-assert.equal(spellCastingIssue({...student,conditions:[{name:'Flying'}]},fireCast,tileMap),undefined);
-
-import {aquaticNonFireComponents} from '../src/lib/rules/combat/waterMovement';
-assert.deepEqual(aquaticNonFireComponents(student,tileMap,mixedEnergy),[mixedEnergy[0],mixedEnergy[2]]);
-assert.deepEqual(aquaticNonFireComponents(landFoe,tileMap,mixedEnergy),mixedEnergy);
-assert.deepEqual(aquaticNonFireComponents(student,shallow,mixedEnergy),mixedEnergy);
-const acidTick={name:'Persistent Damage' as const,damageType:'acid',damageFormula:'8',sourceId:'acid-probe'};
-const ticking={...student,conditions:[acidTick]};
-const tickInput={targetId:ticking.id,rawDamage:8,damageType:'acid',extra:{aquaticResistance:true,persistentRecovery:[acidTick]}};
-assert.equal(resolveCombatDamageMitigation([ticking],ticking,tickInput).total,3);
-assert.equal(resolveCombatDamageMitigation([ticking],ticking,{...tickInput,extra:{...tickInput.extra,aquaticResistance:false}}).total,8);
-
-import {extinguishSubmergedFire} from '../src/lib/rules/integration/persistentDamage';
-import {endTurnRequest,executeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
-const fireTick={...acidTick,damageType:'fire',sourceId:'fire-probe'};
-const burning={...ticking,conditions:[acidTick,fireTick]};
-assert.deepEqual(extinguishSubmergedFire(burning,tileMap).conditions,[acidTick]);
-assert.equal(extinguishSubmergedFire(burning,shallow),burning);
-assert.equal(extinguishSubmergedFire({...burning,conditions:[fireTick,{name:'Flying'}]},tileMap).conditions.length,2);
-const burnStart={...student,x:1,y:1,conditions:[fireTick]};
-const burnGeometry={...g,strike:{...g.strike,turnOwnerId:burnStart.id},movementConsequences:{encounterLevel:2,hazardsDisabled:false,turnOwnerId:burnStart.id}};
-const immersedMove=dispatchCombatAction(initialCombatantSnapshot([burnStart]),moveRequest('immerse-fire',burnStart.id,'stride',1,0),0,burnGeometry,{next:()=>0.5});
-assert.equal(immersedMove.snapshot.state[0].y,0);
-assert.equal(immersedMove.snapshot.state[0].conditions.some(c=>c.name==='Persistent Damage'),false);
-const tickTurn=executeEndTurn(initialCombatantSnapshot([burning,landFoe]),endTurnRequest('aquatic-tick',burning.id),{turnOwnerId:burning.id,round:1,sizeGeometry:{encounter,tileMap}},0,{next:()=>0});
-assert.equal(tickTurn.status,'completed');
-assert.equal(tickTurn.snapshot.state.find(c=>c.id===burning.id)?.currentHp,burning.currentHp-3);
-assert.equal(tickTurn.snapshot.state.find(c=>c.id===burning.id)?.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='fire'),false);
-
-import {reconcileAquaticBreath,settleAquaticBreathTurn,applyAquaticAirLoss} from '../src/lib/rules/integration/aquaticBreath';
-const airStudent:Combatant={...student,aquaticBreathing:'air',playerAttributes:{str:0,dex:0,con:2,int:0,wis:0,cha:0}};
-const breathStart=reconcileAquaticBreath(airStudent,tileMap);
-assert.equal(breathStart.aquaticBreath?.remaining,7);
-assert.equal(reconcileAquaticBreath({...airStudent,aquaticBreathing:'amphibious'},tileMap).aquaticBreath,undefined);
-assert.equal(reconcileAquaticBreath({...airStudent,aquaticBreathing:undefined},tileMap).aquaticBreath,undefined);
-assert.equal(reconcileAquaticBreath({...airStudent,playerAttributes:undefined},tileMap).aquaticBreath,undefined);
-assert.equal(reconcileAquaticBreath(airStudent,shallow).aquaticBreath,undefined);
-const one=settleAquaticBreathTurn({...breathStart,attacksThisTurn:1},tileMap,()=>{throw Error('No suffocation save yet')});
-assert.equal(one.actor.aquaticBreath?.remaining,5);
-const two=settleAquaticBreathTurn({...one.actor,attacksThisTurn:0,aquaticCastThisTurn:true},tileMap,()=>{throw Error('No suffocation save yet')});
-assert.equal(two.actor.aquaticBreath?.remaining,3);
-const spoken=applyAquaticAirLoss(two.actor,tileMap,'test-speech','speech');
-assert.equal(spoken.aquaticBreath?.remaining,0);
-assert.equal(spoken.conditions.some(c=>c.name==='Unconscious'&&c.sourceId==='aquatic:breath:'+spoken.id),true);
-const failed=settleAquaticBreathTurn({...spoken,saves:{...spoken.saves,fortitude:10}},tileMap,sides=>sides===20?5:4);
-assert.equal(failed.check?.dc,20);assert.equal(failed.damage,4);
-const rescued=reconcileAquaticBreath({...spoken,y:1,conditions:[...spoken.conditions,{name:'Unconscious',sourceId:'sleep'}]},tileMap);
-assert.equal(rescued.aquaticBreath,undefined);
-assert.deepEqual(rescued.conditions.filter(c=>c.name==='Unconscious').map(c=>c.sourceId),['sleep']);
-const realBoundary=executeEndTurn(initialCombatantSnapshot([airStudent,landFoe]),endTurnRequest('breath-tick',airStudent.id),{turnOwnerId:airStudent.id,round:1,sizeGeometry:{encounter,tileMap}},0,{next:()=>0.5});
-assert.equal(realBoundary.snapshot.state.find(a=>a.id===airStudent.id)?.aquaticBreath?.remaining,6);
-
-import {characterAquaticPhysiology,traitBreathing} from '../src/lib/rules/combat/aquaticPhysiology';
-import {applySubmergedAirLoss} from '../src/lib/rules/integration/aquaticBreath';
-assert.equal(characterAquaticPhysiology({ancestry:'Human',heritage:'Versatile Human'}),'air');
-assert.equal(characterAquaticPhysiology({ancestry:'Elf',heritage:'Aquatic Elf'}),'amphibious');
-assert.equal(characterAquaticPhysiology({ancestry:'Human',heritage:'Undine'}),'amphibious');
-assert.equal(characterAquaticPhysiology({ancestry:'Leshy',heritage:'Seaweed Leshy'}),'amphibious');
-assert.equal(characterAquaticPhysiology({ancestry:'Human',heritage:'Unknown'}),undefined);
-assert.equal(traitBreathing(['aquatic']),'water');
-assert.equal(traitBreathing(['undead']),'none');
-assert.equal(traitBreathing(['amphibious']),'amphibious');
-const criticalLoss=applySubmergedAirLoss(breathStart,true,'strike-probe','critical-hit');
-assert.equal(criticalLoss.aquaticBreath?.remaining,6);
-assert.equal(applySubmergedAirLoss(criticalLoss,true,'strike-probe','critical-hit'),criticalLoss);
-assert.equal(applySubmergedAirLoss(breathStart,false,'dry-strike','critical-hit'),breathStart);
-const saveLoss=settleSaveOutcome([airStudent,landFoe],{packets:[{type:'cold',amount:1}],conditions:[],persistent:[]},{...outcomeContext,criticalDamage:true,criticalDamagingSave:true,applicationId:'critical-save-probe',tileMap},()=>10);
-assert.equal(saveLoss.state.find(a=>a.id===airStudent.id)?.aquaticBreath?.remaining,6);
+import './basic-native-student-water.cases';

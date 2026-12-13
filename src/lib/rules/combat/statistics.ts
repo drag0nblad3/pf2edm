@@ -43,7 +43,7 @@ import { heritageSaveModifiers, heritageSaveDegree, heritageManeuverDefense, her
 import { ancestryFeatSaveDegree, ancestrySourceCheckModifiers, ancestryIllusionModifiers, dragonsPresenceDemoralizeModifier, versatileFeatSaveModifiers } from '../../ancestryFeatEffects';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from '../imports/inheritedCheckEffects';
 import {reviewedAncestrySaveModifiers,reviewedAncestrySaveDegree,ancestryWillDefenseModifiers} from '../../ancestrySaveRules';
-import {ancestryEscapeModifiers} from '../../ancestryCombatPassives';
+import {earthbondSaveModifiers,ancestryEscapeModifiers,strixDefenderCheckModifiers} from '../../ancestryCombatPassives';
 import { monsterEffectSaveModifiers, monsterWillDefenseModifiers, type MonsterWillDefenseAction } from '../imports/monsterSaveModifiers';
 import { wornSaveModifiers,type WornDefenseContext } from '../imports/wornSaveModifiers';
 import {wornSkillModifiers,type WornCheckContext} from '../imports/wornItemModifiers';
@@ -83,7 +83,7 @@ export function resolveCombatSkillCheck(
   extra: readonly NumericModifier[] = [], action?: ContextualFeatAction|'rolled-skill'|'identify-magic'|'decipher-writing'|'recall-knowledge',
   actionScope?:string,target?:WornCheckContext['target'],
 ) {
-  const {base:rawBase,candidates}=combatStatisticCandidates(c,skill,[...combatConditionCandidates(c,skillPenaltyTag(skill)),...timedConsumableSkillModifiers(c.conditions,skill,actionScope??action),...((skill==='athletics'||skill==='acrobatics')&&(actionScope??action)==='escape'?monsterContextCheckModifiers(c,'escape'):[])],[...extra,...(action?armorSkillCandidates(c.armorCheck,c.playerAttributes?.str,skill,tenaciousActive(c)):[]),...(skill==='athletics'?heritageAthleticsModifiers(c,actionScope??action):[]),...(['athletics','acrobatics'].includes(skill)?ancestryEscapeModifiers(c,actionScope??action):[]),...(['arcana','nature','occultism','religion'].includes(skill)?heritageMagicSkillModifiers(c,action):[]),...liveCompiledModifiers(c,skill),...(skill==='athletics'?songOfStrengthModifiers(c):[]),{source:'feat:adrenaline-rush',type:'status',value:adrenalineRushBonus(c,skill,action)},...(['deception','diplomacy','intimidation'].includes(skill)?[{source:'Regalia implement',type:'circumstance' as const,value:heldImplementBonus(c,'regalia')}]:[])],{action:actionScope??action,target:action||actionScope?target:undefined});
+  const {base:rawBase,candidates}=combatStatisticCandidates(c,skill,[...combatConditionCandidates(c,skillPenaltyTag(skill)),...timedConsumableSkillModifiers(c.conditions,skill,actionScope??action),...((skill==='athletics'||skill==='acrobatics')&&(actionScope??action)==='escape'?monsterContextCheckModifiers(c,'escape'):[])],[...extra,...(action?strixDefenderCheckModifiers(c,skill,target?.traits):[]),...(action?armorSkillCandidates(c.armorCheck,c.playerAttributes?.str,skill,tenaciousActive(c)):[]),...(skill==='athletics'?heritageAthleticsModifiers(c,actionScope??action):[]),...(['athletics','acrobatics'].includes(skill)?ancestryEscapeModifiers(c,actionScope??action):[]),...(['arcana','nature','occultism','religion'].includes(skill)?heritageMagicSkillModifiers(c,action):[]),...liveCompiledModifiers(c,skill),...(skill==='athletics'?songOfStrengthModifiers(c):[]),{source:'feat:adrenaline-rush',type:'status',value:adrenalineRushBonus(c,skill,actionScope??action)},...(['deception','diplomacy','intimidation'].includes(skill)?[{source:'Regalia implement',type:'circumstance' as const,value:heldImplementBonus(c,'regalia')}]:[])],{action:actionScope??action,target:action||actionScope?target:undefined});
   const projected=projectCombatTemporarySkill(c,skill,rawBase),rank=projected?.rank??c.skillRanks?.[skill],unmodifiedBase=projected?.base??rawBase;
   const base=unmodifiedBase+(skill==='medicine'?classFeatMedicineAttributeDelta(c,unmodifiedBase,rank,c.playerAttributes):0);
   // Rolled checks only.
@@ -99,7 +99,6 @@ export function resolveCombatSkillCheck(
   return alternative&&(alternative.total>normal.total||(actionScope==='feint'||actionScope==='basic:feint')&&rank===0)?alternative:normal;
 }
 
-/** Compatibility numeric accessor. */
 export function getEffectiveSkill(c: Combatant, skill: SkillKey): number {
   return resolveCombatSkillCheck(c, skill).total;
 }
@@ -146,7 +145,7 @@ export function resolveCombatPerceptionCheck(c:Combatant,context:PerceptionCheck
    initiative:context.initiative,hearingBased:context.hearingBased,visionOnlyPrecise:context.visionOnlyPrecise,againstActorId:context.againstActorId});
  const timed=timedConsumablePerceptionModifiers(c.conditions,!context.initiative&&(context.findingTrap===true||context.findingSecretDoor===true),context.requiresVision===true);
  // Validated live grants are condition contributions, not unproven baked equipment.
- const {base,candidates}=combatStatisticCandidates(c,'perception',[...conditions,...timed],[...extra,...liveCompiledModifiers(c,'perception'),...trapFinderModifiers(c,context.findingTrap&&!context.initiative),...(context.initiative?monsterContextCheckModifiers(c,'initiative'):context.findingTrap?monsterContextCheckModifiers(c,'trap'):[]),...ancestrySourceCheckModifiers(c,context.targetTraits),...ancestryIllusionModifiers(c,'perception',context.effectTraits)],{action:context.initiative?undefined:context.action,target:!context.initiative&&context.action==='seek'?context.seekTarget:undefined,auditory:context.hearingBased===true||context.requiresHearing===true,visual:!context.initiative&&context.requiresVision===true});
+ const {base,candidates}=combatStatisticCandidates(c,'perception',[...conditions,...timed],[...extra,...liveCompiledModifiers(c,'perception'),...trapFinderModifiers(c,context.findingTrap&&!context.initiative),...(context.initiative?monsterContextCheckModifiers(c,'initiative'):context.findingTrap?monsterContextCheckModifiers(c,'trap'):[]),...ancestrySourceCheckModifiers(c,context.targetTraits),...(!context.initiative?strixDefenderCheckModifiers(c,'perception',context.targetTraits):[]),...ancestryIllusionModifiers(c,'perception',context.effectTraits)],{action:context.initiative?undefined:context.action,target:!context.initiative&&context.action==='seek'?context.seekTarget:undefined,auditory:context.hearingBased===true||context.requiresHearing===true,visual:!context.initiative&&context.requiresVision===true});
  const result=stackModifiers(candidates);
  const sensory=sensoryConsequences(effects.filter(e=>e.againstActorId===undefined||e.againstActorId===context.againstActorId),{
    visionOnlyPrecise:context.visionOnlyPrecise===true,requiresHearing:context.requiresHearing,requiresVision:context.requiresVision});
@@ -158,7 +157,7 @@ export function resolveRolledPerceptionCheck(c:Combatant,natural:number,dc:numbe
  const degree:DegreeOfSuccess=result.automaticCriticalFailure?'criticalFailure':evaluateDegreeOfSuccess(natural,rollTotal,dc);
  return {...result,natural,rollTotal,dc,degree};
 }
-/** Hunt Prey: target-scoped circumstance bonus for Seek only, not initiative or passive DC. */
+/** Hunt Prey: Seek only. */
 export function resolveSeekPerception(c:Combatant,targetId:string,sought?:{distanceFt:number;state:'observed'|'hidden'|'undetected';traits?:readonly string[]},nonAuditory=false){
  const hunting=rangerPreyActive(c,targetId);
  return resolveCombatPerceptionCheck(c,{action:'seek',seekTarget:sought,hearingBased:!nonAuditory,againstActorId:targetId},[
@@ -305,7 +304,7 @@ export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'w
 /** The base save already includes sheet/item/proficiency statistics; add only
  * current encounter effects and explicitly provided situational candidates. */
 export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will',extra:readonly NumericModifier[]=[],effectTraits?:readonly string[],adjustments?:readonly NumericModifierAdjustment[],originTraits?:readonly string[],wornContext?:WornDefenseContext){
- const worn=wornSaveModifiers(c,save,effectTraits,wornContext);
+ const worn=wornSaveModifiers(c,save,effectTraits,wornContext,originTraits);
  const owned=effectTraits===undefined?{candidates:[],issues:[]}:inheritedEffectSaveModifiers(c,save,effectTraits);
  const resolved=stackModifiers([
    ...owned.candidates,
@@ -347,7 +346,7 @@ export function resolveRolledEffectSave(c:Combatant,save:'fortitude'|'reflex'|'w
  const normalized=traits?.map(t=>t.trim().toLowerCase());
  const fear=normalized?.includes('fear')??false;
  const mental=normalized?.includes('mental')??false;
- const result=resolveEffectSave(c,save,normalized,[...extra,...deadweightSaveModifiers(c.conditions,contributions.movement),...(contributions.movement?.inflictsProne?classFeatGroundDefense(c,'prone-save'):[]),...timedPersistentPoisonSaveModifiers(c.conditions,save,contributions.inflictsPersistentPoison===true),...armorSaveCandidates(c.armorCheck,c.playerAttributes?.dex,save,contributions.damaging===true),
+ const result=resolveEffectSave(c,save,normalized,[...extra,...deadweightSaveModifiers(c.conditions,contributions.movement),...earthbondSaveModifiers(c,contributions.movement?.forcedMovement),...(contributions.movement?.inflictsProne?classFeatGroundDefense(c,'prone-save'):[]),...timedPersistentPoisonSaveModifiers(c.conditions,save,contributions.inflictsPersistentPoison===true),...armorSaveCandidates(c.armorCheck,c.playerAttributes?.dex,save,contributions.damaging===true),
    {source:'effect:save-fear',type:'status',value:fear?Math.max(statusBonus(c,'save-fear'),heldImplementBonus(c,'regalia')):0},
    {source:'effect:soothe',type:'status',value:mental?getConditionValue(c,'Soothe'):0},
  ],originTraits,contributions.modifierAdjustments,contributions.effectClock,contributions.affliction,{...contributions.movement,magical:contributions.magical});

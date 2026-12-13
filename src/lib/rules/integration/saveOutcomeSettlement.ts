@@ -27,7 +27,7 @@ export interface SaveOutcomeSettlementContext {
  turnOwnerId:string|undefined;
  fallbackDamageType:string;
  criticalDamage:boolean;
- /** Actual critical failure on a damaging save, not generic doubled damage. */
+ /** Actual critical failure on a damaging save. */
  criticalDamagingSave?:boolean;
  /** Explicit source trait; preserve ordinary nonlethal knockout semantics. */
  nonlethal?:boolean;
@@ -36,7 +36,7 @@ export interface SaveOutcomeSettlementContext {
  spell?:boolean;
  damageSource?:DamageSourceContext;
  /** The owning transaction may suspend immediately before actual damage. */
- protectDamage?:(state:readonly Combatant[],packets:DamagePacket[],roll:DieRoller,mitigatedAmount?:number)=>{state:Combatant[];packets:DamagePacket[];phaseFamiliarResistance?:number;magicShieldHardness?:number};
+ protectDamage?:(state:readonly Combatant[],packets:DamagePacket[],roll:DieRoller,mitigatedAmount?:number)=>{state:Combatant[];packets:DamagePacket[];lifelinkOwnerId?:string;phaseFamiliarResistance?:number;magicShieldHardness?:number};
  /** Authoritative geometry for damage-triggered creature reactions. */
  tileMap?:Map<string,GridTile>;
  regeneration?:RegenerationDamageAuthority;
@@ -59,7 +59,7 @@ export function settleSaveOutcome(state:readonly Combatant[],outcome:SaveOutcome
  const incoming=outcome.packets.reduce((sum,p)=>sum+p.amount,0);
  // Actual IWR, including spell resistance and source context, determines
  // whether there is any magical damage to block. No dice or state changes.
- const mitigated=context.protectDamage&&context.magical?resolveCombatDamageMitigation(state,initialTarget,{
+ const mitigated=context.protectDamage&&(context.magical||initialTarget.lifelink)?resolveCombatDamageMitigation(state,initialTarget,{
    targetId:context.targetId,rawDamage:incoming,damageType:context.fallbackDamageType,
    extra:{aquaticResistance:!!context.tileMap&&submergedWaterFootprint(initialTarget,context.tileMap),spell:context.spell,packets:outcome.packets,attackerId,magical:context.magical,damageSource:context.damageSource}
  }).total:undefined;
@@ -70,7 +70,7 @@ export function settleSaveOutcome(state:readonly Combatant[],outcome:SaveOutcome
  const boneArmor=planDamageTriggeredRetaliation(state,context.targetId,packets,context.tileMap);
  const result=amount||outcome.persistent.length?applyCombatDamage([...state],{
    targetId:context.targetId,rawDamage:amount,damageType:context.fallbackDamageType,isCrit:context.criticalDamage,
-   extra:{aquaticResistance:!!context.tileMap&&submergedWaterFootprint(state.find(c=>c.id===context.targetId)!,context.tileMap),nonlethal:context.nonlethal,phaseFamiliarResistance:protection?.phaseFamiliarResistance,magicShieldHardness:protection?.magicShieldHardness,spell:context.spell,packets,persistent:outcome.persistent,persistentOrigin:environmental?undefined:origin,attackerId,magical:context.magical,damageSource:context.damageSource,boneArmor}
+   extra:{aquaticResistance:!!context.tileMap&&submergedWaterFootprint(state.find(c=>c.id===context.targetId)!,context.tileMap),nonlethal:context.nonlethal,lifelinkOwnerId:protection?.lifelinkOwnerId,phaseFamiliarResistance:protection?.phaseFamiliarResistance,magicShieldHardness:protection?.magicShieldHardness,spell:context.spell,packets,persistent:outcome.persistent,persistentOrigin:environmental?undefined:origin,attackerId,magical:context.magical,damageSource:context.damageSource,boneArmor}
  },context.turnOwnerId,roll,directRegenerationDamageAuthority(context.regeneration,context.targetId,!!boneArmor)):{state:[...state],damage:0,hpDamage:0};
  const recipient=result.state.find(a=>a.id===context.targetId)!;
  const totals=new Map<ConditionInstance['name'],number>();
@@ -78,5 +78,5 @@ export function settleSaveOutcome(state:readonly Combatant[],outcome:SaveOutcome
  const grants=[...split.after,...[...totals].map(([name,value])=>({name,value}))];
  const final=settleRegenerationConditionOutcome(result.state,context.targetId,context.turnOwnerId,context.regeneration,protectedByRegeneration=>settleSpellOutcomeConditions(result.state,context.targetId,grants,origin,protectedByRegeneration));
  const afterBreath=context.criticalDamagingSave===true&&incoming>0&&context.applicationId&&context.tileMap?final.map(a=>a.id===context.targetId?applyAquaticAirLoss(a,context.tileMap,context.applicationId+':save:'+a.id,'critical-damaging-save'):a):final;
- return {...result,state:afterBreath};
+ return {...result,state:afterBreath,damageRecipientId:protection?.lifelinkOwnerId??context.targetId};
 }

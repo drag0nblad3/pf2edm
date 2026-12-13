@@ -1,7 +1,9 @@
+import {SessionRecoveryClock} from './SessionRecoveryClock';
 import {SessionRecoveredLoot} from './SessionRecoveredLoot';
 import {useState} from 'react';
 import {nightlyArmorOption} from '../lib/inventoryArmor';
-import {companionVitalityEntry,constructVitalityValid} from '../lib/campaigns/companionVitality';
+import {restorativeFamiliarDice,familiarMedicDice} from '../lib/dailyResources';
+import {projectCompanionVitality,companionVitalityEntry,constructVitalityValid} from '../lib/campaigns/companionVitality';
 import {CommanderDrillPanel} from './CommanderDrillPanel';
 import {animistApparitions,validApparitions} from '../lib/animistApparitions';
 import {partyRecoveryToolkit,recoveryCandidates,repairPractitionerEligible} from '../lib/campaigns/recoveryToolkits';
@@ -21,7 +23,7 @@ import { buildCharacterInspect } from './InspectOverlay';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionRecoveryView({context}: {context:SessionRunnerViewContext}) {
-  const { party, liveParty, consumablesUsedByPc, purchasedConsumablesByPc, longPressProps, lootFound, setLootFound, partyHp, partyCompanionHp, partyFocus, partyCasters, partyDaily, partyConditions, partyShieldHp, restClock, dailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, currentNode, currentRestRules, shortRestCheck, dailyRestCheck, handleTreatWounds, handleRepairShield, handleRepairConstruct, handleShortRest, handleFamiliarFocus, handleDailyRest, handleWizardSubstitution, handleAnimistRefocus,handleCommanderDrill } = context;
+  const { party, liveParty, consumablesUsedByPc, purchasedConsumablesByPc, longPressProps, lootFound, setLootFound, partyHp, partyCompanionHp, partyFocus, partyCasters, partyDaily, partyConditions, partyShieldHp, restClock, dailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, currentNode, currentRestRules, shortRestCheck, dailyRestCheck, handleTreatWounds, handleRepairShield, handleRepairConstruct, handleShortRest, handleRestorativeFamiliar, handleFamiliarFocus, handleDailyRest, handleWizardSubstitution, handleAnimistRefocus,handleCommanderDrill } = context;
   const eligible=liveParty.filter(canParticipate);
   const [armoredSleepIds,setArmoredSleepIds]=useState<string[]>([]);
   const sleepOptions=eligible.flatMap(pc=>{const option=nightlyArmorOption(pc);return option?[{id:pc.id,pcName:pc.name,...option}]:[];});
@@ -40,24 +42,7 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
                 10-minute rests run in parallel: while one medic Treats Wounds or Repairs a shield, allies Refocus (+1 Focus) and gather vials.
               </p>
               {(!hasHealingTools||!hasRepairTools)&&<p className="text-[11px] text-[#E5B85C]">{!hasHealingTools?"Treat Wounds requires a carried healer’s toolkit. ":""}{!hasRepairTools?"Repair requires a carried repair toolkit or an eligible character with Improvise Tool.":""}</p>}
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#9DB4FF]">
-                <span className="inline-flex items-center gap-1">
-                  <Clock className="w-3 h-3" /> {formatClock(restClock)}
-                  {restClock.shortRestsToday > 0 && ` · ${restClock.shortRestsToday} short rest${restClock.shortRestsToday === 1 ? '' : 's'} today`}
-                </span>
-                {currentRestRules.maxShortRests !== null && currentRestRules.availability !== 'none' && (
-                  <span className="text-[#E5B85C] font-semibold">
-                    Window here: {shortRestCheck.remaining ?? 0}/{currentRestRules.maxShortRests} short rests ({(shortRestCheck.remaining ?? 0) * 10} min left)
-                  </span>
-                )}
-                {restClock.minutesSinceDailyPrep >= FATIGUE_WARNING_MINUTES && (
-                  <span className="text-[#F87171] font-semibold">
-                    {isFatiguedFromAwakeTime(restClock)
-                      ? 'Fatigued (16h+ awake — needs 8-hour rest)'
-                      : 'Approaching 16-hour Fatigue — plan an overnight rest'}
-                  </span>
-                )}
-              </div>
+              <SessionRecoveryClock context={context}/>
               <p className="text-[11px] text-[#B4BAC6]">
                 {currentRestRules.reason}
               </p>
@@ -126,6 +111,10 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
             {party.map((pc) => {
               const hp = partyHp[pc.id] ?? pc.maxHp;
+              const master=eligible.find(p=>p.id===pc.id);
+              const live=master&&projectCompanionVitality(master,partyCompanionHp[pc.id]);
+              const restorativeDice=live?restorativeFamiliarDice(live,partyDaily[pc.id]):0;
+              const medicDice=live?familiarMedicDice(live,partyDaily[pc.id]):0;
               if(partyConditions[pc.id]?.some(c=>c.name==='Dead'))return <div key={pc.id} className="text-xs text-red-400">{pc.name} — Dead</div>;
               const {bestMedic,assuranceMedic,natureMedic,natureAssuranceMedic,surgeryMedic,continualMedic,wardMedic,bestCrafter,quickCrafter,assuranceCrafter}=recoveryCandidates(medics,crafters,hp,healingKit,repairKit);
               const wardOthers = wardMedic ? party.filter(p=>!(partyConditions[p.id]??[]).some(c=>c.name==='Dead')&&p.id!==pc.id&&treatWoundsCooldown(restClock,p.id)===0&&
@@ -172,6 +161,14 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
                       {entry.destroyed&&<div>Requires one day of downtime to reconstruct.</div>}
                     </div>;
                   })}
+                  {medicDice>0&&<button type="button" onClick={()=>handleRestorativeFamiliar(pc.id,true)}
+                    className="w-full py-2 rounded bg-[#62C38E]/15 text-[#62C38E] font-medium">
+                    Familiar Medic · Heal ({medicDice}d8 HP, once daily)
+                  </button>}
+                  {restorativeDice>0&&<button type="button" onClick={()=>handleRestorativeFamiliar(pc.id)}
+                    className="w-full py-2 rounded bg-[#62C38E]/15 text-[#62C38E] font-medium">
+                    Call familiar into your space · Restorative Familiar ({restorativeDice}d8 HP, once daily)
+                  </button>}
                   <FamiliarFocusControl pc={pc} hp={partyCompanionHp[pc.id]} daily={partyDaily[pc.id]} day={restClock.day} focus={partyFocus[pc.id]??pc.focusPointsMax} onUse={()=>handleFamiliarFocus(pc)}/>
                   {casters.map((sc, i) => {
                     const slots = slotSummary(sc);

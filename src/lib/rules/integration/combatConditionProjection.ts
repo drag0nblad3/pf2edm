@@ -20,6 +20,7 @@ export function projectCombatConditions(actor:ProjectedOwner):ConditionEffect[]{
    name:c.name.trim().toLowerCase().replace(/\s+/g,'-'),
    duration:{kind:'until-removed'},
    ...(c.value===undefined?{}:{value:c.value}),
+   ...(c.name==='Clumsy'&&c.conditionValueMode==='additive'?{conditionValueMode:'additive' as const}:{}),
    ...(c.vsId===undefined?{}:{againstActorId:c.vsId}),
    ...(c.name==='Consumable Effect'?{checkModifiers:timedConsumableCheckModifiers(c)}:c.checkModifiers?{checkModifiers:c.checkModifiers}:{}),
    ...(c.allowedActionIds!==undefined?{allowedActionIds:c.allowedActionIds}:{}),

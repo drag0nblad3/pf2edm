@@ -1,3 +1,4 @@
+import {wayfinderInterference} from './aeonStoneSockets';
 import {lightHandCount} from './rules/integration/illumination';
 import {ownedArmorInnovation} from './rules/integration/inventorArmorInnovation';
 import {projectWeaponInnovation,type WeaponInnovation} from './rules/integration/inventorInnovation';
@@ -16,8 +17,9 @@ import {advancedAlchemyConsumables} from './alchemistClass';
 import { ensureCharacterInventory } from './inventorySynthesis';
 import {projectCombatToolkit} from './rules/integration/combatToolkits';
 import {reviewedItemSpellActivation} from './rules/spellcasting/itemSpellActivation';
+import {ordinaryStaffSource} from './rules/spellcasting/staffEquipment';
 import { availableHands, weaponHands, weaponGripTraits } from './playerEquipmentRules';
-export interface CombatCarriedItem {id:string;name:string;hands:1|2;drawAllowed:boolean;initialContainerId?:string;consumableId?:string;packedDoseStack?:true;preparedDoseQuantity?:number;quickHealingDose?:true;toolkit?:import('./rules/integration/combatToolkits').CombatToolkitFacts;spellActivation?:{equipmentId:string}}
+export interface CombatCarriedItem {id:string;name:string;hands:1|2;drawAllowed:boolean;initialContainerId?:string;consumableId?:string;packedDoseStack?:true;preparedDoseQuantity?:number;quickHealingDose?:true;toolkit?:import('./rules/integration/combatToolkits').CombatToolkitFacts;spellActivation?:{equipmentId:string};staffSourceId?:string}
 /** Temporary healing doses are created in combat, never acquired from inventory.
  * Their links are derived from the live transient stock and removed on expiry. */
 export function quickHealingDoseLink(item:ConsumableItem):CombatCarriedItem|undefined{
@@ -53,6 +55,7 @@ export function ordinaryCombatItems(pc:CharacterSheet):CombatCarriedItem[]{
  };
  const drawable=(i:InventoryItemEntry)=>ordinaryItemDrawable(i)||drinkDoseDrawable(pc,i)&&packedDrinkAccessible(i);
  const physical:CombatCarriedItem[]=inventory.filter(i=>!i.linkedWeaponId&&!i.linkedShield&&i.quantity>0&&(i.carryState==='held'||i.carryState==='stowed'&&drawable(i))).map(i=>({id:i.id,name:i.name,hands:i.hands===2?2:1,drawAllowed:drawable(i),...(i.containerId?{initialContainerId:i.containerId}:{}),...(i.linkedConsumableId?{consumableId:i.linkedConsumableId}:{}),...(i.containerId&&drinkDoseDrawable(pc,i)&&packedDrinkAccessible(i)&&(i.quantity>1||i.carryState==='held')?{packedDoseStack:true as const}:{})}));
+ for(const link of physical){const item=inventory.find(i=>i.id===link.id),staff=item&&ordinaryStaffSource(item);if(staff)link.staffSourceId=staff.id;}
  // Worn kits remain worn; held/stowed kits use the ordinary equipment link.
  for(const item of inventory){
   const toolkit=projectCombatToolkit(pc,item);
@@ -65,7 +68,7 @@ export function ordinaryCombatItems(pc:CharacterSheet):CombatCarriedItem[]{
  // the encounter, but only while invested when its source requires it.
  for(const item of inventory){
   const review=reviewedItemSpellActivation(item.equipmentSourceId);
-  if(!review||item.quantity!==1||item.carryState!=='worn'||review.invested&&!item.invested||item.linkedWeaponId||item.linkedShield)continue;
+  if(!review||wayfinderInterference(inventory,item.id)||item.quantity!==1||item.carryState!=='worn'||review.invested&&!item.invested||item.linkedWeaponId||item.linkedShield)continue;
   const existing=physical.find(i=>i.id===item.id);
   if(existing)existing.spellActivation={equipmentId:review.equipmentId};
   else physical.push({id:item.id,name:item.name,hands:1,drawAllowed:false,spellActivation:{equipmentId:review.equipmentId}});
