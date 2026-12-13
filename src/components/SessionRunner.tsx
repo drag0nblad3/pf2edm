@@ -1,5 +1,5 @@
 import {campaignElapsedSeconds} from '../lib/campaigns/campaignElapsedTime';
-import {planCampaignSpiritBond,planCampaignSpiritSeverance,spiritBondSceneAllowed,type CampaignSpiritSelection} from '../lib/campaigns/spiritBondActivity';
+import {createSessionSpiritActions} from './sessionSpiritActions';
 import {useSessionAfflictionBoundary} from './useSessionAfflictionBoundary';
 import {dialogueAttemptKey,dialogueOptionAsked,availableDialogueSpeakers} from '../lib/storyChoices';
 import {companionVitality,type CompanionHpByOwner} from '../lib/campaigns/companionVitality';
@@ -584,22 +584,7 @@ function useSessionRunnerController({
   const advanceExplorationTime=(minutes:number,label:string)=>{
     if(minutes>0)advanceClockWithFatigue(minutes,`${label} (+${formatDuration(minutes)}).`);
   };
-  const handleSpiritBond=(ownerId:string,selection:CampaignSpiritSelection)=>{
-    if(nodeNow.current!==currentNodeId||clockNow()!==restClock.totalMinutes||settling||hazard.hazardBusy||pendingHazardIssue(simpleHazardStates)||!restrictedAuthority.ok||afflictionBoundary.pending||afflictionBoundary.error)return false;
-    const plan=planCampaignSpiritBond({party:liveParty,ownerId,selection,sessionId:session.id,scene:currentNode,availability:currentRestRules.availability,clock:restClock,nowSeconds:campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock})});
-    if(!plan)return false;
-    advanceClockWithFatigue(10,plan.note);
-    setPartyDaily(prev=>({...prev,[ownerId]:{...(prev[ownerId]??liveParty.find(p=>p.id===ownerId)?.daily),rivethunSpiritBond:plan.daily.rivethunSpiritBond}}));
-    return true;
-  };
-  const handleSpiritSeverance=(ownerId:string,mode:'voluntary'|'separated')=>{
-    if(nodeNow.current!==currentNodeId||!spiritBondSceneAllowed(currentNode,currentRestRules.availability)||settling||hazard.hazardBusy||pendingHazardIssue(simpleHazardStates)||!restrictedAuthority.ok||afflictionBoundary.pending||afflictionBoundary.error)return false;
-    const owner=liveParty.find(p=>p.id===ownerId);
-    const next=owner&&planCampaignSpiritSeverance(owner,mode,restClock,campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock}));
-    if(!next)return false;
-    setPartyDaily(prev=>{const daily={...(prev[ownerId]??owner?.daily)};delete daily.rivethunSpiritBond;return {...prev,[ownerId]:daily};});
-    return true;
-  };
+  const {handleSpiritBond,handleSpiritSeverance}=createSessionSpiritActions({party:liveParty,sessionId:session.id,scene:currentNode,availability:currentRestRules.availability,clock:restClock,nowSeconds:()=>campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock}),blocked:()=>nodeNow.current!==currentNodeId||settling||hazard.hazardBusy||!!pendingHazardIssue(simpleHazardStates)||!restrictedAuthority.ok||!!afflictionBoundary.pending||!!afflictionBoundary.error,clockNow,advanceClockWithFatigue,setPartyDaily});
   const previewTravel=(targetId:string)=>{
     const target=session.nodes[routeFor(targetId)?.targetNodeId??targetId];
     return target?sceneTravel(currentNode,target,visitedNodes.includes(target.id)):undefined;
