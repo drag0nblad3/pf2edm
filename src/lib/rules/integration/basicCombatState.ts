@@ -9,7 +9,8 @@ import {reconcileAquaticBreath} from './aquaticBreath';
 import {extinguishSubmergedFire} from './persistentDamage';
 import {waterSprintRank} from '../combat/waterSprint';
 import {REFILL_RESERVOIR,reservoirWeapon,reservoirRefillIssue} from './strikeAffliction';
-import {wornDailyDefinitions,wornDailyHealingEligible,applyWornDailySpend,WORN_DAILY_SPEND} from './wornDailyActivations';
+import {nativePrimitiveTimedModifier} from './nativePrimitiveTimedModifier';
+import {wornDailyDefinitions,wornDailyHealingEligible,wornDailyTimedEligible,applyWornDailySpend,WORN_DAILY_SPEND} from './wornDailyActivations';
 import {TUNNEL_WALL} from './fighterStances';
 import {tranceActions,bindTranceAction} from './spiritTrance';
 import {repelSource} from './armedDefense';
@@ -144,8 +145,15 @@ export const reviewedOrdinaryHealing=nativePrimitiveHealing(id=>registry.action(
  source.id===RESTORATIVE_FAMILIAR?state.find(a=>a.id===origin)!.restorativeFamiliarDice+'d8':source.id===ADMINISTER_AMBIENT?
    recoveryFormula(state.find(c=>c.id===origin)!):formula);
 import {applyScoutFeintChange,SCOUT_FEINT_CHANGE} from './scoutsCharge';
+export function reviewedWornTimedModifier(g:RetchGeometry){
+ return nativePrimitiveTimedModifier(id=>registry.action(id),(state,origin,recipient,source)=>wornDailyTimedEligible(state,origin,recipient,source.id,g),{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
+}
 function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap,board:import('../../../types/pf2e').CombatEncounterData|undefined=geometry?.encounter): Combatant[] {
   if(change.type===WORN_DAILY_SPEND)return applyWornDailySpend(state,change,geometry);
+  if(change.type==='primitive.native-timed-modifier'){
+   if(!geometry)throw Error('Missing worn modifier clock');
+   return reviewedWornTimedModifier(geometry).mutate([...state],change);
+  }
   if(change.type===SCOUT_FEINT_CHANGE)return applyScoutFeintChange(state,change,geometry);
   if(change.type===INTERCEPT_CHANGE||change.type===INTERCEPT_CLEAR){if(!geometry)throw Error('Missing intercept geometry');return applyInterceptChange(state,change,geometry);}
   if(isConstructFirstAidChange(change))return applyConstructFirstAidChange(state,change,geometry);
