@@ -21,16 +21,16 @@ import {leaveStance} from './rules/effects/stances';
 export const MONK_FIRST_LEVEL_FEATS = [
   'Mountain Stance', 'Tiger Stance', 'Crane Stance', 'Dragon Stance', 'Wolf Stance',
   'Stumbling Stance', 'Monastic Archer Stance', 'Monastic Weaponry', 'Qi Spells',
-  'Gorilla Stance', 'Reflective Ripple Stance', 'Flood Stance',
+  'Gorilla Stance', 'Reflective Ripple Stance', 'Flood Stance', 'Rain of Embers Stance',
 ] as const;
 
-export type MonkStanceName = 'Mountain Stance' | 'Tiger Stance' | 'Crane Stance' | 'Dragon Stance' | 'Wolf Stance' | 'Cobra Stance' | 'Stoked Flame Stance' | 'Gorilla Stance' | 'Reflective Ripple Stance' | 'Flood Stance';
+export type MonkStanceName = 'Mountain Stance' | 'Tiger Stance' | 'Crane Stance' | 'Dragon Stance' | 'Wolf Stance' | 'Cobra Stance' | 'Stoked Flame Stance' | 'Gorilla Stance' | 'Reflective Ripple Stance' | 'Flood Stance' | 'Stumbling Stance' | 'Rain of Embers Stance';
 export type ClassStanceName = MonkStanceName | 'Arcane Cascade';
 
 export interface MonkStanceDefinition {
   /** feats:<id> in the pinned archive. */
   sourceId: string;
-  attack: { name: string; die: 4 | 6 | 8 | 10; damageType: 'bludgeoning' | 'slashing' | 'piercing'; traits: string[] };
+  attack: { name: string; die: 4 | 6 | 8 | 10; damageType: 'bludgeoning' | 'slashing' | 'piercing' | 'fire'; traits: string[] };
   /** "The only Strikes you can make are ..." */
   exclusiveAttack?: boolean;
   /** Mountain Stance: +4 item bonus to AC with a Dex cap of +0. */
@@ -76,6 +76,16 @@ export const MONK_STANCES: Record<MonkStanceName, MonkStanceDefinition> = {
     sourceId: 'feats:DqD7htz8Sd1dh3BT',
     attack: { name: 'Gorilla Slam', die: 8, damageType: 'bludgeoning', traits: ['Backswing', 'Forceful', 'Grapple', 'Nonlethal', 'Unarmed'] },
     exclusiveAttack: true,
+  },
+  'Stumbling Stance': {
+    sourceId:'feats:7FRYyKXDKjGoANYj',
+    attack:{name:'Stumbling Swing',die:8,damageType:'bludgeoning',traits:['Agile','Backstabber','Finesse','Nonlethal','Unarmed']},
+    exclusiveAttack:true,
+  },
+  'Rain of Embers Stance': {
+    sourceId:'feats:rbiMK71SvGZGRLJ1',
+    attack:{name:'Fire Talon',die:4,damageType:'fire',traits:['Agile','Finesse','Fire','Nonlethal','Unarmed']},
+    exclusiveAttack:true,
   },
   'Flood Stance': {
     sourceId:'feats:lqStZou2d2WMLJxz',
@@ -181,7 +191,7 @@ export function kineticGateElements(subclass: string): string[] {
 
 // ---------------------------------------------------------------- Combat helpers
 
-type StanceActor = Pick<Combatant, 'conditions' | 'level' | 'playerSubclass' | 'className' | 'side'> & Partial<Pick<Combatant, 'feats' | 'playerAttributes' | 'heldWeaponHands' | 'heldItemHands' | 'combatGrabHands' | 'shieldHeld' | 'freeHands' | 'stanceState'>>;
+type StanceActor = Pick<Combatant, 'conditions' | 'level' | 'playerSubclass' | 'className' | 'side'> & Partial<Pick<Combatant, 'feats' | 'playerAttributes' | 'heldWeaponHands' | 'heldItemHands' | 'combatGrabHands' | 'shieldHeld' | 'freeHands' | 'stanceState' | 'skillRanks'>>;
 type HasStance = Partial<Pick<Combatant, 'stanceState'>>;
 
 /** Class stances share the engine's single stance slot (src/lib/rules/effects/stances.ts)
@@ -243,7 +253,8 @@ export function stanceEntryProblem(actor: StanceActor & { armored?: boolean }, s
   if (actor.side !== 'pc' || !owned) return `${stance} is not one of your abilities.`;
   if (actor.conditions.some(c => ['Dying', 'Unconscious', 'Paralyzed', 'Petrified'].includes(c.name))) return `You can't enter ${stance} now.`;
   if(stance==='Flood Stance'&&activeClassStance(actor)==='Flood Stance')return 'Already holding your Flood Stance breath.';
-  if (isMonkStance(stance) && stance !== 'Gorilla Stance' && stance !== 'Flood Stance' && actor.armored) return `${stance} requires you to be unarmored.`;
+  if(stance==='Stumbling Stance'&&(actor.skillRanks?.deception??0)<2)return 'Stumbling Stance requires trained Deception.';
+  if (isMonkStance(stance) && stance !== 'Gorilla Stance' && stance !== 'Flood Stance' && stance !== 'Stumbling Stance' && actor.armored) return `${stance} requires you to be unarmored.`;
   if (isMonkStance(stance) && MONK_STANCES[stance].requiresGround && actor.conditions.some(c => c.name === 'Flying')) return `${stance} requires you to touch the ground.`;
   return undefined;
 }
@@ -252,6 +263,16 @@ export function stanceEntryProblem(actor: StanceActor & { armored?: boolean }, s
 export function stanceFortitudeBonus(actor: HasStance): number {
   const stance = activeClassStance(actor);
   return stance && isMonkStance(stance) ? MONK_STANCES[stance].fortitudeCircumstance ?? 0 : 0;
+}
+export function stanceStatusAC(actor:HasStance):number{
+  return activeClassStance(actor)==='Rain of Embers Stance'?1:0;
+}
+export function stanceFireResistance(actor:HasStance&Pick<Combatant,'level'>):number{
+  return activeClassStance(actor)==='Rain of Embers Stance'?Math.max(1,Math.floor(actor.level/2)):0;
+}
+export function stanceDeceptionModifiers(actor:HasStance,action?:string):NumericModifier[]{
+  return activeClassStance(actor)==='Stumbling Stance'&&action?.replace(/^basic:/,'')==='feint'
+    ?[{source:MONK_STANCES['Stumbling Stance'].sourceId,type:'circumstance',value:1}]:[];
 }
 /** Cobra Stance: poison resistance equal to half level. */
 export function stancePoisonResistance(actor: HasStance & Pick<Combatant, 'level'>): number {

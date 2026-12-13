@@ -10,7 +10,7 @@ import type {CombatDamageInput} from './combatDamage';
 import {oracleCurseDefenses} from '../../oracleClass';
 import {actorDraconicResistance} from '../../versatileHeritageChoices';
 import { strikeExploit } from './thaumaturge';
-import {arcaneCascadeSpellResistance,withSpellResistance,stancePoisonResistance} from '../../earlyClassFeatures';
+import {arcaneCascadeSpellResistance,withSpellResistance,stancePoisonResistance,stanceFireResistance} from '../../earlyClassFeatures';
 import { damageTypeImmunity, physicalDamage, resolveDamagePackets } from '../../damagePackets';
 /** Pure shared IWR projection, also used to authorize a damage response.
  * No HP, reaction, resource, or condition mutation occurs here. */
@@ -22,7 +22,7 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   // defenses before IWR rather than reducing raw damage and stacking twice.
   const reactionResistance=extra?.reactionResistance;
   // Cobra Stance: poison resistance equal to half level.
-  const poisonResistance=stancePoisonResistance(target);
+  const poisonResistance=stancePoisonResistance(target),fireResistance=stanceFireResistance(target);
   const dragonResistance=source?.traits?.includes('dragon')?actorDraconicResistance(target,source):undefined;
   // Oracular curse: weaknesses while cursebound; matching resistances and immunities are suppressed.
   const curse=oracleCurseDefenses(target);
@@ -44,7 +44,7 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
     ...(skin?[skin]:[]),
     ...(dragonResistance?[dragonResistance]:[]),
     ...(Number.isSafeInteger(reactionResistance)&&reactionResistance!>0?[{type:'all',value:reactionResistance!}]:[]),
-    ...(poisonResistance>0?[{type:'poison',value:poisonResistance}]:[])]};
+    ...(poisonResistance>0?[{type:'poison',value:poisonResistance}]:[]),...kept(fireResistance>0?[{type:'fire',value:fireResistance}]:[])]};
   // Phase Familiar: resistance to all damage and immunity to precision for this event.
   const phase=extra?.phaseFamiliarResistance??0;
   const defenseTarget=phase>0&&target.companionKind==='familiar'?{...reacted,hasPrecisionImmunity:true,resistances:[...(reacted.resistances??[]),{type:'all',value:phase}]}:reacted;
