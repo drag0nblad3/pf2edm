@@ -640,7 +640,10 @@
       "path": "src/lib/rules/effects/persistentDamage.ts",
       "symbol": "applyPersistentDamage"
     },
-    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/core/primitiveNativeBinding.ts: shared damage registers exact persistent-grant producer for native condition lifetime"
+    ]
   },
   {
     "id": "damage.persistent-assistance",
@@ -1140,6 +1143,7 @@
       "src/lib/rules/integration/ownedDestructionTerrain.ts: fixed destroyed token cell bound to existing temporary terrain grant",
       "src/lib/rules/integration/thrallCommands.ts: explicit sacrifice choice and deterministic receipt replay",
       "src/lib/rules/combat/reachability.ts: shared terrain movement projection",
+      "src/lib/rules/combat/movementTraversal.ts: source-owned connected-water aura contributes shared difficult terrain costs",
       "src/lib/rules/integration/turnBoundary.ts: terrain duration lifecycle"
     ]
   },
@@ -1575,6 +1579,20 @@
     "testCandidate": "tests/rules-primitive-interface.cases.ts"
   },
   {
+    "id": "composition.recipient-breathing-eligibility",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/primitiveSpellBinding.ts",
+      "symbol": "recipientBreathing"
+    },
+    "testCandidate": "tests/rules-atomic-strike.primitive-spell-area.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/aquaticPhysiology.ts: authoritative projected respiration and narrow source-backed fallback",
+      "src/lib/rules/integration/reviewedConditionalEffects.ts: reviewed recipient-breathes boolean fact",
+      "scripts/primitive-spell-area-programs.mjs: source-pinned breathing-only area gate"
+    ]
+  },
+  {
     "id": "composition.event-trigger",
     "stage": "implemented",
     "implementation": {
@@ -1969,6 +1987,7 @@
       "src/lib/rules/combat/statistics.ts: actual skill and auditory Perception scopes use verified worn subtotal",
       "src/lib/rules/integration/boardSecretChecks.ts: actual Seek target traits, observer-relative detection and distance scope worn modifiers",
       "src/lib/rules/exploration/untrainedImprovisation.ts: authored action context passed to worn item resolver",
+      "src/lib/rules/exploration/untrainedImprovisation.ts: source-bound invested named Lore bonuses use shared item stacking; tests/campaign-exploration.test.ts",
       "src/lib/rules/imports/wornSaveModifiers.ts: explicit auditory save trait scope",
       "src/lib/rules/imports/wornSaveModifiers.ts: explicit outcome and magic facts, scoped defense DC selectors",
       "src/lib/rules/combat/statistics.ts: real maneuver defense and rolled effect save context",
@@ -2015,6 +2034,20 @@
     "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
     "integrationEvidence": [
       "src/data/compendium/primitive-spell-actions.json: Needle Darts critical bleed equal to spell rank"
+    ]
+  },
+  {
+    "id": "damage.persistent-recipient-traits",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveDamage.ts",
+      "symbol": "activePersistent"
+    },
+    "testCandidate": "tests/rules-atomic-strike.primitive-spell-area.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/core/primitiveCompositionCompiler.mjs: validated shared persistent recipientAnyTraits packet",
+      "src/lib/rules/integration/primitiveSpellBinding.ts: native spell eligibility and damage registry",
+      "scripts/primitive-spell-area-programs.mjs: shared degree branch persistent rider"
     ]
   },
   {

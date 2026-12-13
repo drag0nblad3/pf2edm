@@ -8,7 +8,40 @@ export function sharedSaveSteps(formula,type,statistic,riders,basic,requireThat)
  * inline persistent rider (`@Damage[(@item.level)[type]]`) is carried by each
  * recipient's shared damage leaf on the reviewed degrees with the reviewed
  * multiplier; `living` wraps the save so only living recipients are affected. */
+/** A reviewed trait disjunction on a shared persistent packet; no extra roll. */
+function traitPersistentRiders(review,sys,rank,requireThat,steps){
+ const rider=review.areaTraitPersistent;
+ if(!rider)return steps;
+ const prose=String(sys.description.value),traits=rider.traits;
+ requireThat(!review.persistentRider&&!review.areaFlatPersistent&&!review.fixedAreaPersistent&&Array.isArray(traits)&&traits.length>=1&&traits.length<=8&&traits.every(t=>typeof t==='string'&&/^[a-z][a-z0-9-]*$/.test(t))&&new Set(traits).size===traits.length&&
+ (traits.every(t=>prose.includes(t+' trait'))||prose.includes(traits.slice(0,-1).join(', ')+', or '+traits.at(-1)+' trait'))&&['poison','spirit'].includes(rider.type)&&rider.branches&&Object.keys(rider.branches).length>0&&Object.keys(rider.branches).every(d=>['success','failure','criticalFailure'].includes(d)),'Unreviewed trait-dependent persistent rider');
+ const [amount,save,table]=steps,branches={...table.input.branches};
+ for(const [degree,rule] of Object.entries(rider.branches)){
+  let formula;
+  if(rule.formula!==undefined){
+   requireThat(typeof rule.formula==='string'&&/^(?:[1-9][0-9]{0,3}|[1-9][0-9]{0,2}d(?:4|6|8|10|12))$/.test(rule.formula)&&prose.includes('@Damage['+rule.formula+'[persistent,'+rider.type+']]'),'Uncorroborated fixed persistent amount');
+   formula=rule.formula;
+  }else{
+   requireThat([4,6,8,10,12].includes(rule.rankDie)&&[1,2].includes(rule.multiplier)&&prose.includes('@Damage[(@item.level)d'+rule.rankDie+'[persistent,'+rider.type+']]')&&(rule.multiplier===1||degree==='criticalFailure'&&prose.includes('double persistent damage')),'Uncorroborated ranked persistent amount');
+   formula=rank*rule.multiplier+'d'+rule.rankDie;
+  }
+  const linked=rule.condition;
+  if(linked)requireThat(linked.name==='Sickened'&&linked.conditionId==='conditions:fesd1n5eVhpCSS18'&&[1,2,3].includes(linked.value)&&prose.includes('Sickened '+linked.value)&&prose.includes('as long as it takes this persistent damage'),'Unsupported persistent-linked condition review');
+  branches[degree]=branches[degree].flatMap(leaf=>leaf.using==='shared-amount'?[{...leaf,...(linked?{result:'persistent-grant'}:{}),input:{...leaf.input,persistent:[{formula,type:rider.type,recipientAnyTraits:traits}]}},...(linked?[{primitive:'condition.apply',using:'persistent-grant',input:{recipient:'recipient',...linked,lifetimeBinding:{kind:'prior-persistent',damageType:rider.type}}}]:[])]:[leaf]);
+ }
+ return [amount,save,{...table,input:{...table.input,branches}}];
+}
+
 export function areaRiders(review,sys,rank,requireThat,steps){
+ steps=traitPersistentRiders(review,sys,rank,requireThat,steps);
+ if(review.areaBreathingOnly){
+  requireThat(review.areaBreathingOnly===true&&!review.areaLivingOnly&&!review.areaUndeadOnly&&!review.areaTraitPersistent&&!review.persistentRider&&!review.areaFlatPersistent&&!review.fixedAreaPersistent&&sys.defense?.save?.basic===true&&sys.description.value.includes("A creature that doesn't breathe is immune to this effect."),'Unsupported breathing-only area review');
+  return [steps[0],{primitive:'composition.branch',input:{when:{recipient:{trait:'breathes'}},then:steps.slice(1)}}];
+ }
+ if(review.areaLivingOnly){
+  requireThat(review.areaLivingOnly===true&&!review.areaUndeadOnly&&!review.persistentRider&&!review.areaFlatPersistent&&!review.fixedAreaPersistent&&/\b(?:all living creatures|Each living creature) in the area\b/.test(sys.description.value)&&sys.defense?.save?.basic===true,'Unsupported living-only area review');
+  return [steps[0],{primitive:'composition.branch',input:{when:{recipient:{trait:'living'}},then:steps.slice(1)}}];
+ }
  if(review.areaUndeadOnly){
   requireThat(review.areaUndeadOnly===true&&sys.defense?.save?.basic===true&&sys.description.value.includes('Each undead creature in the area takes')&&Object.values(sys.damage??{}).length===1&&Object.values(sys.damage)[0].type==='vitality'&&!review.saveBranches&&!review.persistentRider&&!review.areaFlatPersistent,'Unsupported undead-only area review');
   return [steps[0],{primitive:'composition.branch',input:{when:{recipient:{trait:'undead-trait'}},then:steps.slice(1)}}];
