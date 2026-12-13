@@ -70,7 +70,7 @@ export function isFlankedBy(
 /** Cover by intervening creatures uses the center-to-center line through
  * their spaces. A creature two or more size categories larger than both
  * participants grants standard cover instead of lesser cover. */
-export function creatureCoverBonus(attacker:Combatant,target:Combatant,all:readonly Combatant[]):number {
+export function creatureCoverBonus(attacker:Combatant,target:Combatant,all:readonly Combatant[],ignoreAlliedLesserCover=false):number {
   const a=footprintCenter(attacker),b=footprintCenter(target);
   let cover=0;
   for(const c of all){
@@ -86,7 +86,7 @@ export function creatureCoverBonus(attacker:Combatant,target:Combatant,all:reado
     if(hi-lo<=1e-9||hi<=0||lo>=1)continue;
     const rank=creatureSizeRank(c.size),largest=Math.max(creatureSizeRank(attacker.size),creatureSizeRank(target.size));
     const contribution=c.id===target.mountedOnId?1:rank-largest>=2?2:1;
-    if(contribution===1&&(c.side==='enemy')===(attacker.side==='enemy')&&(target.side==='enemy')!==(attacker.side==='enemy')&&ignoresAlliedLesserCover(c))continue;
+    if(contribution===1&&(c.side==='enemy')===(attacker.side==='enemy')&&(target.side==='enemy')!==(attacker.side==='enemy')&&(ignoreAlliedLesserCover||ignoresAlliedLesserCover(c)))continue;
     cover=Math.max(cover,contribution);
   }
   return cover;
