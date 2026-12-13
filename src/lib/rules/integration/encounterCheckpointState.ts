@@ -53,11 +53,12 @@ export function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<strin
       ![c.x,c.y,c.zFt,c.currentHp,c.maxHp,c.tempHp,c.actionsRemaining,c.attacksThisTurn].every(n=>typeof n==='number'&&Number.isFinite(n))||
       !Array.isArray(c.conditions)||!Array.isArray(c.weapons)||typeof c.reactionAvailable!=='boolean')throw Error('Malformed combatant');
    if(c.battleMedicineUntilRound!==undefined&&(!object(c.battleMedicineUntilRound)||Object.entries(c.battleMedicineUntilRound).some(([id,expiry])=>!string(id)||!integer(expiry,2))))throw Error('Malformed Battle Medicine immunity');
-   if(c.conditions.some(k=>(k.name==='Impaled'||k.impalement!==undefined)&&(!impalementGrantValid(k)||c.conditions.filter(j=>j.applicationId===k.applicationId).length!==1)))throw Error('Invalid source-owned impalement grant');
-   if(c.conditions.some(k=>k.expiresWithCondition?.name==='Impaled'&&(!linkedImpalementParent(k,c.conditions)||k.applicationId!==k.expiresWithCondition.applicationId+':grounded'||k.sourceId!==k.expiresWithCondition.sourceId||k.spellDC!==linkedImpalementParent(k,c.conditions)?.spellDC)))throw Error('Invalid linked impalement restraint');
-   if(c.conditions.some(k=>k.interactRecovery!==undefined&&!conditionInteractGrantValid(k)))throw Error('Invalid source-owned Interact condition grant');
-   if(c.conditions.some(k=>k.conditionValueMode!==undefined&&(k.conditionValueMode!=='additive'||k.name!=='Clumsy'||k.value!==1||k.interactRecovery!=='self-athletics'||!conditionInteractGrantValid(k))))throw Error('Invalid additive condition grant');
-   const afflictionIssue=persistentAfflictionIssue(c.conditions,c.id);if(afflictionIssue)throw Error(afflictionIssue);
+   const conditions=c.conditions;
+   if(conditions.some(k=>(k.name==='Impaled'||k.impalement!==undefined)&&(!impalementGrantValid(k)||conditions.filter(j=>j.applicationId===k.applicationId).length!==1)))throw Error('Invalid source-owned impalement grant');
+   if(conditions.some(k=>k.expiresWithCondition?.name==='Impaled'&&(!linkedImpalementParent(k,conditions)||k.applicationId!==k.expiresWithCondition.applicationId+':grounded'||k.sourceId!==k.expiresWithCondition.sourceId||k.spellDC!==linkedImpalementParent(k,conditions)?.spellDC)))throw Error('Invalid linked impalement restraint');
+   if(conditions.some(k=>k.interactRecovery!==undefined&&!conditionInteractGrantValid(k)))throw Error('Invalid source-owned Interact condition grant');
+   if(conditions.some(k=>k.conditionValueMode!==undefined&&(k.conditionValueMode!=='additive'||k.name!=='Clumsy'||k.value!==1||k.interactRecovery!=='self-athletics'||!conditionInteractGrantValid(k))))throw Error('Invalid additive condition grant');
+   const afflictionIssue=persistentAfflictionIssue(conditions,c.id);if(afflictionIssue)throw Error(afflictionIssue);
    ids.add(c.id);
  }
  for(const [id,profiles] of expectedRestrictedSpells??[]){
