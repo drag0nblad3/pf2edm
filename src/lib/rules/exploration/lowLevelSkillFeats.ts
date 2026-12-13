@@ -14,6 +14,8 @@ export const lowLevelSkillSources={
  fresh:'feats:cmuvvPJvt2R16vGe',
  herbalist:'feats:5CRt5Dy9eLv5LpRF',
  keenFollower:'feats:fD9xjrnPfJ8aQxYA',
+ quietAllies:'feats:pekKtubQTkG9m1xK',
+ tacticalAcumen:'feats:d2opppdcH19LrAgy',
  knowBeat:'feats:9lyFxaoZjF1ZjVN9',
  zephyrGuard:'feats:UyyrFtPWOo0qvXOv',
  familiarOddities:'feats:5f8gQxVdioUcgsTD',
@@ -65,4 +67,23 @@ export function escapeMapPenalty(owner:Owner&{skillRanks?:Partial<Record<SkillKe
 export function nimbleCrawlRank(owner:Owner&{skillRanks?:Partial<Record<SkillKey,number>>}):number{
  const rank=owner.skillRanks?.acrobatics??0;
  return rank>=4&&ownsLowLevelSource(owner,lowLevelSkillSources.nimbleCrawl,2,'Skill')?rank:0;
+}
+
+/** Quiet Allies replaces the detection check only, never initiative. The
+ * caller supplies the resolved ordinary Stealth modifiers of the actual
+ * Avoid Notice leader and their Follow the Expert participants. */
+export function quietAlliesGroupModifier(leader:Owner&{skillRanks?:Partial<Record<SkillKey,number>>},members:readonly {owner:Owner;modifier:number}[]):number|undefined{
+ if((leader.skillRanks?.stealth??0)<4||members.length<2||
+    !ownsLowLevelSource(leader,lowLevelSkillSources.quietAllies,2,'Skill')||
+    members.some(m=>!Number.isSafeInteger(m.modifier)))return;
+ const lowest=Math.min(...members.map(m=>m.modifier));
+ // The leader may instead use the modifier of a Keen Follower.
+ return Math.max(lowest,...members.slice(1).filter(m=>ownsLowLevelSource(m.owner,lowLevelSkillSources.keenFollower,3,'General')).map(m=>m.modifier));
+}
+
+/** Tactical Acumen makes actual expert Warfare Lore applicable to troops.
+ * The ordinary Lore DC adjustment and check pipeline still own settlement. */
+export function tacticalAcumenLore(owner:Owner,lore:{name:string;profRank:number},traits:readonly string[]|undefined):boolean{
+ return lore.name.trim().toLowerCase().replace(/\s+lore$/,'')==='warfare'&&[4,6,8].includes(lore.profRank)&&
+    !!traits?.some(t=>t.trim().toLowerCase()==='troop')&&ownsLowLevelSource(owner,lowLevelSkillSources.tacticalAcumen,2,'Skill');
 }
