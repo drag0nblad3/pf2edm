@@ -1,3 +1,5 @@
+import {RELOADING_CASCADE,reloadingCascadeSource,volatileSparkFirearm} from './magusVolatileSpark';
+import {activeClassStance} from '../../earlyClassFeatures';
 import {familiarAid,spendFamiliarAid} from './familiarAid';
 import {ammunitionTracked,playerAmmunitionIssue} from './playerAmmunition';
 import { changeOrdinaryHeldItem } from '../../combatCarriedItems';
@@ -35,9 +37,9 @@ export const CROSSBOW_ACE_COVER='activity:crossbow-ace-cover' as const;
 export const CROSSBOW_ACE_DIVERSION='activity:crossbow-ace-diversion' as const;
 const isCrossbowAce=(id:string)=>id===CROSSBOW_ACE_COVER||id===CROSSBOW_ACE_DIVERSION;
 export const isCoverReload=(id:string)=>id===CROSSBOW_ACE_COVER||id===COVERED_RELOAD;
-const isReloadAction=(id:string)=>id==='basic:reload'||id===ENEMY_RELOAD_TWO||isCrossbowAce(id)||id===COVERED_RELOAD||id===RACONTEUR_DEMORALIZE||id===THOUGHTFUL_RELOAD||id===CLEAR_PATH;
+const isReloadAction=(id:string)=>id===RELOADING_CASCADE||id==='basic:reload'||id===ENEMY_RELOAD_TWO||isCrossbowAce(id)||id===COVERED_RELOAD||id===RACONTEUR_DEMORALIZE||id===THOUGHTFUL_RELOAD||id===CLEAR_PATH;
 const reloadCost=(id:string)=>id===ENEMY_RELOAD_TWO?2:1;
-export const equipmentActionIds=[CLEAR_PATH,THOUGHTFUL_RELOAD,RACONTEUR_DEMORALIZE,COVERED_RELOAD,CROSSBOW_ACE_COVER,CROSSBOW_ACE_DIVERSION,'basic:draw','basic:stow','basic:reload',ENEMY_RELOAD_TWO,ENEMY_REGRIP,'basic:grip-two','basic:grip-one','basic:release-grip',PICKUP_PHYSICAL] as const;
+export const equipmentActionIds=[RELOADING_CASCADE,CLEAR_PATH,THOUGHTFUL_RELOAD,RACONTEUR_DEMORALIZE,COVERED_RELOAD,CROSSBOW_ACE_COVER,CROSSBOW_ACE_DIVERSION,'basic:draw','basic:stow','basic:reload',ENEMY_RELOAD_TWO,ENEMY_REGRIP,'basic:grip-two','basic:grip-one','basic:release-grip',PICKUP_PHYSICAL] as const;
 export type EquipmentActionId=typeof equipmentActionIds[number];
 /** AI planning shares the native admission gate, rather than repeatedly
  * proposing an unloaded weapon that cannot be legally readied. */
@@ -54,7 +56,7 @@ export function raconteurObservers(selection:Extract<EquipmentSelection,{kind:'w
  if(selection.diversionTargetIds!==undefined)return selection.diversionTargetId===undefined&&Array.isArray(selection.diversionTargetIds)&&selection.diversionTargetIds.every(id=>typeof id==='string'&&id.length>0)?selection.diversionTargetIds:[];
  return selection.diversionTargetId?[selection.diversionTargetId]:[];
 }
-const label=(id:EquipmentActionId)=>id===CLEAR_PATH?'Clear a Path':id===THOUGHTFUL_RELOAD?'Thoughtful Reload':id===RACONTEUR_DEMORALIZE?"Raconteur's Reload":id===COVERED_RELOAD?'Covered Reload':id===CROSSBOW_ACE_DIVERSION?'Crossbow Ace (Spoken Diversion)':id===CROSSBOW_ACE_COVER?'Crossbow Ace (Take Cover)':id===PICKUP_PHYSICAL||id===ENEMY_REGRIP?'Pick Up':id==='basic:draw'?'Draw':id==='basic:stow'?'Stow':isReloadAction(id)?'Reload':id==='basic:grip-two'?'Grip with two hands':id==='basic:grip-one'?'Grip with one hand':'Release one hand';
+const label=(id:EquipmentActionId)=>id===RELOADING_CASCADE?'Reloading Cascade':id===CLEAR_PATH?'Clear a Path':id===THOUGHTFUL_RELOAD?'Thoughtful Reload':id===RACONTEUR_DEMORALIZE?"Raconteur's Reload":id===COVERED_RELOAD?'Covered Reload':id===CROSSBOW_ACE_DIVERSION?'Crossbow Ace (Spoken Diversion)':id===CROSSBOW_ACE_COVER?'Crossbow Ace (Take Cover)':id===PICKUP_PHYSICAL||id===ENEMY_REGRIP?'Pick Up':id==='basic:draw'?'Draw':id==='basic:stow'?'Stow':isReloadAction(id)?'Reload':id==='basic:grip-two'?'Grip with two hands':id==='basic:grip-one'?'Grip with one hand':'Release one hand';
 export const isGripAction=(id:EquipmentActionId)=>id==='basic:grip-two'||id==='basic:grip-one'||id==='basic:release-grip';
 export const isRelease=(id:EquipmentActionId)=>id==='basic:release-grip';
 function gripChange(actor:Combatant,weapon:Combatant['weapons'][number]|undefined,id:EquipmentActionId){
@@ -63,11 +65,11 @@ function gripChange(actor:Combatant,weapon:Combatant['weapons'][number]|undefine
  if(id==='basic:grip-one'&&!fatal||id==='basic:release-grip'&&fatal)return null;
  return changeWeaponGrip(actor,weapon,id==='basic:grip-two'?2:1);
 }
-const source=(id:EquipmentActionId)=>({id,kind:id===THOUGHTFUL_RELOAD||id===CLEAR_PATH?'class' as const:isCrossbowAce(id)||id===COVERED_RELOAD||id===RACONTEUR_DEMORALIZE?'feat' as const:'basic' as const,name:label(id)});
+const source=(id:EquipmentActionId)=>id===RELOADING_CASCADE?reloadingCascadeSource:({id,kind:id===THOUGHTFUL_RELOAD||id===CLEAR_PATH?'class' as const:isCrossbowAce(id)||id===COVERED_RELOAD||id===RACONTEUR_DEMORALIZE?'feat' as const:'basic' as const,name:label(id)});
 const definition=(id:EquipmentActionId):ActionDefinition=>({
- id,source:source(id),automation:'automated',traits:{action:[{id:'manipulate'}]},
+ id,source:source(id),automation:'automated',traits:{action:[{id:'manipulate'},...(id===RELOADING_CASCADE?[{id:'stance'}]:[])]},
  costs:isRelease(id)?[]:[{id:id+':action',resource:'actions',amount:reloadCost(id)}],target:{min:0,max:0,kind:'self'},
- effects:[{id:id+':effect',type:'equipment.interact',data:{}}]
+ effects:[...(id===RELOADING_CASCADE?[{id:id+':stance',type:'stance.enter',data:{stanceId:id}}]:[]),{id:id+':effect',type:'equipment.interact',data:{}}]
 });
 import {LIGHTNING_SWAP,lightningSwapLoadout,lightningSwapAcquired} from './lightningSwapEquipment';
 export {LIGHTNING_SWAP,lightningSwapLoadout,lightningSwapAcquired,planLightningSwap,lightningSwapChoices,lightningSwapRequest,type LightningSwapSelection} from './lightningSwapEquipment';
@@ -117,6 +119,7 @@ export function planEquipmentAction(state:readonly Combatant[],actorId:string,id
  if(requested.kind==='weapon'&&requested.shoveTargetId!==undefined&&id!==CLEAR_PATH)return {route:'rejected',reason:'Unexpected Shove target'};
  if(id===THOUGHTFUL_RELOAD&&(!weapon||!weapon.isRanged||weapon.reload!==1||!['firearm','crossbow'].includes(weapon.group)||requested.kind!=='weapon'||!requested.recall||!thoughtfulRecallEligible(state,actor.id,requested.recall,geometry?.strike)))return {route:'rejected',reason:'Requires owned Thoughtful Reload and eligible Recall Knowledge selection'};
  if(requested.kind==='weapon'&&requested.recall!==undefined&&id!==THOUGHTFUL_RELOAD)return {route:'rejected',reason:'Unexpected Recall Knowledge selection'};
+ if(id===RELOADING_CASCADE&&(!geometry?.strike||geometry.strike.turnOwnerId!==actor.id||!weapon||!volatileSparkFirearm(actor,weapon)||weapon.reload!==1||weapon.loaded!==false))return {route:'rejected',reason:'Requires Volatile Spark and an unloaded held reload-1 firearm on your turn'};
  if(id===COVERED_RELOAD&&(!geometry||geometry.strike?.turnOwnerId!==actor.id||!hasCoveredReload(actor)||!weapon||!['firearm','crossbow'].includes(weapon.group)||weapon.reload!==1||weapon.loaded!==false||!actor.heldWeaponHands||!canReloadWeapon(actor,weapon)))return {route:'rejected',reason:'Requires Sniper Covered Reload and held unloaded reload-1 firearm or crossbow'};
  const hide=id===COVERED_RELOAD&&requested.kind==='weapon'&&requested.coverMode==='hide';
  if(requested.kind==='weapon'&&requested.coverMode!==undefined&&(id!==COVERED_RELOAD||!['cover','hide'].includes(requested.coverMode)))return {route:'rejected',reason:'Invalid Covered Reload option'};
@@ -140,7 +143,7 @@ export function planEquipmentAction(state:readonly Combatant[],actorId:string,id
  if(!geometry)return {route:'rejected',reason:'Encounter geometry is required'};
  const threats=isRelease(id)?[]:manipulateThreats(state,actor,geometry);
  if(threats.length&&(!geometry.strike||threats.some(({reactor,weapon})=>strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length)))
-   return {route:selection.kind==='item'||isCrossbowAce(id)||id===COVERED_RELOAD||id===RACONTEUR_DEMORALIZE||id===THOUGHTFUL_RELOAD||id===CLEAR_PATH||id===PICKUP_PHYSICAL?'rejected':'legacy',reason:'Unsupported Manipulate reaction'};
+   return {route:selection.kind==='item'||isCrossbowAce(id)||id===COVERED_RELOAD||id===RACONTEUR_DEMORALIZE||id===THOUGHTFUL_RELOAD||id===CLEAR_PATH||id===PICKUP_PHYSICAL||id===RELOADING_CASCADE?'rejected':'legacy',reason:'Unsupported Manipulate reaction'};
  return {route:'resolver',selection,name:selection.kind==='item'?actor.carriedItems!.find(i=>i.id===selection.itemId)!.name:selection.kind==='implement'?actor.thaumaturgeImplement+' implement':weapon?.name??actor.shield!.name};
 }
 export function applyEquipmentChange(state:readonly Combatant[],change:StateChange):Combatant[]{
@@ -183,6 +186,7 @@ export function applyEquipmentChange(state:readonly Combatant[],change:StateChan
  if(id===ENEMY_RELOAD_TWO&&actor.side!=='enemy'||actor.side==='enemy'&&isReloadAction(id)&&weapon&&(!ordinaryEnemyReload(weapon)||weapon.reload!==reloadCost(id)))throw Error('Reload cost or weapon mode does not match');
  if(publishedReloadEquipmentOwner(actor)&&(selection.kind==='shield'?!publishedPhysicalShield(actor):!weapon||publishedPhysicalWeaponHands(actor,weapon.id)!==weaponHands(weapon)))throw Error('Unbound physical NPC equipment');
  if(isReloadAction(id)){
+   if(id===RELOADING_CASCADE&&(!weapon||!volatileSparkFirearm(actor,weapon)||activeClassStance(actor)!=='Arcane Cascade'||change.source.id!==RELOADING_CASCADE))throw Error('Reloading Cascade requires owned firearm and entered stance');
    if(id===CLEAR_PATH&&(!hasClearPath(actor)||!weapon||weaponHands(weapon)!==2||!['firearm','crossbow'].includes(weapon.group)))throw Error('Unowned Clear a Path');
    if(id===THOUGHTFUL_RELOAD&&(!hasThoughtfulReload(actor)||!weapon||!['firearm','crossbow'].includes(weapon.group)))throw Error('Unowned Thoughtful Reload');
    if(id===RACONTEUR_DEMORALIZE&&(!hasRaconteurReload(actor)||!weapon||!['firearm','crossbow'].includes(weapon.group)))throw Error('Unowned Raconteur Reload');
