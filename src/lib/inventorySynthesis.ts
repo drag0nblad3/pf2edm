@@ -7,6 +7,7 @@ import { containerBulkAdjustment } from './inventoryContainers';
 import { ARMOR_CATALOG } from '../data/characterBuilder/equipment';
 import {
   equipmentUnitPrice,
+  lookupEquipment,
   lookupEquipmentByName,
   resolveEquipmentReference,
   resolveConsumableReference,
@@ -311,6 +312,29 @@ export interface InventoryBulkSummary {
   isOverloaded: boolean;
 }
 
+// Source-owned additive capacity adjustments. Both limits are increased
+// by the same amount; distinct future effects can use the existing reduction contract.
+const wornCapacitySources:Readonly<Record<string,number>>={'equipment:g2oaOGSpttfH1q6W':1};
+function capacitySource(item:InventoryItemEntry){
+ const id=item.equipmentSourceId,source=id&&lookupEquipment(id);
+ return source&&id&&source.type==='equipment'&&source.usage==='wornbelt'&&source.t.includes('invested')&&normItemName(source.n)===normItemName(item.name)&&item.category==='worn'&&!item.linkedWeaponId&&!item.linkedShield&&!item.linkedConsumableId?wornCapacitySources[id]:undefined;
+}
+export function wornCapacityIssue(items:readonly InventoryItemEntry[]):boolean{
+ const belts=items.filter(i=>i.carryState==='worn'&&i.quantity>0&&(i.equipmentSourceId==='equipment:g2oaOGSpttfH1q6W'||normItemName(i.name)==='lifting belt'));
+ return belts.some(i=>capacitySource(i)===undefined||i.quantity!==1||!!i.containerId)||belts.filter(i=>i.invested).length>1;
+}
+export function wornCapacityBonus(items:readonly InventoryItemEntry[]):number{
+ if(wornCapacityIssue(items))return 0;
+ const sourceIds=new Set<string>();
+ let total=0;
+ for(const item of items){
+  const value=capacitySource(item);
+  if(value===undefined||item.carryState!=='worn'||item.invested!==true||item.quantity!==1||item.containerId||sourceIds.has(item.equipmentSourceId!))continue;
+  sourceIds.add(item.equipmentSourceId!);total+=value;
+ }
+ return total;
+}
+
 export function computeBulkTotals(items: readonly InventoryItemEntry[], strMod: number, capacityBonus=0,size:CreatureSize='Medium',reduction:{encumbered:number;maximum:number}={encumbered:0,maximum:0}): InventoryBulkSummary {
   let whole = 0;
   let light = 0;
@@ -328,8 +352,9 @@ export function computeBulkTotals(items: readonly InventoryItemEntry[], strMod: 
   // combinations remain unverified rather than subtracting unlike units.
   if(size==='Small'||size==='Medium')light=Math.max(-whole*10,light+containerBulkAdjustment(items));
   const totalBulk = whole + Math.floor(light / 10);
-  const encumberedLimit = sizeBulkLimit(5 + strMod + capacityBonus-reduction.encumbered,size);
-  const maxBulk = sizeBulkLimit(10 + strMod + capacityBonus-reduction.maximum,size);
+  const capacity=capacityBonus+wornCapacityBonus(items);
+  const encumberedLimit = sizeBulkLimit(5 + strMod + capacity-reduction.encumbered,size);
+  const maxBulk = sizeBulkLimit(10 + strMod + capacity-reduction.maximum,size);
   return {
     totalBulk,
     remainderLight: ((light % 10)+10)%10,
