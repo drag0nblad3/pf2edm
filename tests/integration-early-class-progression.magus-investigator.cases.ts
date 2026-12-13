@@ -433,3 +433,46 @@ import {THUNDEROUS_STRIKE,isThunderousStrike,thunderousStrikeChoices,thunderousO
  assert.equal(routeThunderousStrike(initialCombatantSnapshot([invalid,foe,ally,far]),request,g,new SeededRandom(42)).kind,'unsupported');
  assert.equal(routeThunderousStrike(snapshot,{...request,choices:{...request.choices,aimX:caster.x,aimY:caster.y}},g,new SeededRandom(42)).kind,'unsupported');
 }
+
+import {FORCE_FLING,isForceFling,forceFlingWeapon,forceFlingChoices,forceFlingMapRelief,forceFlingPacket} from '../src/lib/rules/integration/magusForceFling';
+import {routeForceFling} from '../src/lib/rules/integration/nativeForceFling';
+{
+ const source=searchEquipment({type:'weapon',query:'staff'}).find(e=>e.n.toLowerCase()==='staff');
+ assert.ok(source);
+ const staff={...sword,id:'fling-staff',name:source.n,equipmentSourceId:source.id,group:'club' as const,traits:[],handsRequired:1 as const,attackHands:1 as const,damageType:'bludgeoning'};
+ const focus=resolveSpellEntry('Force Fling',1,'arcane',1,true);
+ assert.ok(isForceFling(focus));
+ const caster:Combatant={...hero,className:'Magus',playerSubclass:'Twofold Tine',focusSpells:[focus],focusPointsCurrent:1,spellstrikeSpent:true,weapons:[staff],heldWeaponHands:{[staff.id]:1},freeHands:1,shieldHeld:false};
+ const target={...enemy,id:'fling-target',x:3,y:0,ac:5,currentHp:100,maxHp:100,resistances:[{type:'physical',value:100}],weaknesses:[],immunities:[]};
+ const state=[caster,target],g={...geometry.strike,turnOwnerId:caster.id};
+ const option=buildCastOptions(caster).find(o=>isForceFling(o.spell));
+ assert.ok(option);
+ assert.ok(forceFlingWeapon(caster,staff));
+ assert.equal(forceFlingWeapon({...caster,freeHands:0,heldItemHands:{potion:1}},staff),false);
+ assert.equal(forceFlingWeapon({...caster,heldWeaponHands:{[staff.id]:2}},staff),false);
+ assert.deepEqual(forceFlingChoices(caster,target,g).map(c=>c.key),[staff.id]);
+ assert.equal(forceFlingChoices(caster,{...target,x:4},g).length,0);
+ const turnId=JSON.stringify([g.round,caster.id]);
+ const attempt={id:'prior',turnId,weaponId:staff.id,targetId:'other',outcome:'failure' as const};
+ const prior={...caster,attacksThisTurn:1,weaponAttemptsThisTurn:[attempt]};
+ assert.equal(forceFlingMapRelief(prior,target,staff,g),1);
+ assert.equal(forceFlingMapRelief({...prior,attacksThisTurn:2,weaponAttemptsThisTurn:[attempt,{...attempt,id:'prior2'}]},target,staff,g),2);
+ assert.equal(forceFlingMapRelief({...prior,weaponAttemptsThisTurn:[{...attempt,targetId:target.id}]},target,staff,g),0);
+ assert.equal(forceFlingMapRelief({...prior,weaponAttemptsThisTurn:[]},target,staff,g),0);
+ assert.equal(forceFlingPacket({type:'slashing',amount:7}).type,'force');
+ assert.equal(forceFlingPacket({type:'fire',amount:7}).type,'fire');
+ const request={id:'fling-test',actorId:caster.id,actionId:FORCE_FLING,targetIds:[target.id],choices:{optionKey:option.key,rank:option.defaultRank??option.spell.rank,weaponId:staff.id}};
+ const outcome=routeForceFling(initialCombatantSnapshot(state),request,g,{next:()=>0.5});
+ if(outcome.kind!=='native')throw Error(outcome.reason);
+ assert.equal(outcome.result.status,'completed');
+ const after=outcome.result.snapshot.state;
+ assert.equal(after[0].focusPointsCurrent,0);
+ assert.equal(after[0].spellstrikeSpent,false);
+ assert.equal(after[0].actionsRemaining,2);
+ assert.equal(after[0].attacksThisTurn,1);
+ assert.equal(after[0].weapons[0].damageType,'bludgeoning');
+ assert.ok(after[1].currentHp<100);
+ const damage=outcome.result.snapshot.receipts[0].events.find(e=>e.type==='damage.before');
+ assert.ok(damage&&JSON.stringify(damage.data.packets).includes('"force"'));
+ assert.equal(routeForceFling(initialCombatantSnapshot([caster,{...target,x:4}]),request,g,new SeededRandom(42)).kind,'unsupported');
+}
