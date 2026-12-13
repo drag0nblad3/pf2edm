@@ -165,3 +165,46 @@ import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombat
   assert.equal(canEidolonDragonBreath(next,next.find(a=>a.id===dragon.id)!,master.id,1,encounter.id),false);
  }
 }
+
+import {BEAST_EIDOLON,ownsBeastCharge,beastChargeBonus,planSuddenCharge} from '../src/lib/rules/integration/suddenCharge';
+import {suddenChargeRequest,dispatchCombatAction,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
+import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
+{
+ const source=record('class-features-001.jsonl',BEAST_EIDOLON);
+ assert.match(source.system.description.value,/Beast.s Charge/i);
+ assert.equal(beastChargeBonus([['1,2','2,2','3,2'],['3,2','4,2','5,2']]),1);
+ assert.equal(beastChargeBonus([['1,2','2,2'],['2,2','3,2','4,2']]),0);
+ assert.equal(beastChargeBonus([['1,2','2,2','3,2'],['3,2','3,3','3,4','3,5']]),0);
+ assert.equal(beastChargeBonus([['1,2','2,2','3,2'],['3,2','2,2','1,2']]),0);
+ assert.equal(beastChargeBonus([['1,2','2,3','3,4'],['3,4','4,5']]),1);
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Summoner',1),subclassName:'Beast Eidolon',attachCompanion:true,companionKind:'eidolon',companionSubtype:'Beast Eidolon',selectedFeats:[]});
+ const live=initializeCombatants([pc],encounter,[]);
+ const beast={...live.find(c=>c.companionKind==='eidolon')!,x:1,y:2,zFt:0,heroPoints:0,flourishUsed:true};
+ const master={...live.find(c=>c.id===beast.masterCombatantId)!,x:1,y:8,zFt:0,actionsRemaining:3,heroPoints:0};
+ const foe={...master,id:'beast-test-enemy',side:'enemy' as const,x:6,y:2,currentHp:100,maxHp:100,conditions:[],ac:10,reactionAvailable:false,weaknesses:[],resistances:[],immunities:[]};
+ const state=[master,beast,foe];
+ const tileMap=new Map(),g={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:master.id}};
+ const choice={actorId:beast.id,first:{x:3,y:2},second:{x:5,y:2},strike:{targetId:foe.id,weaponId:beast.weapons[1].id}};
+ assert.equal(ownsBeastCharge(beast),true);
+ assert.equal(ownsBeastCharge(master),false);
+ const plan=planSuddenCharge(state,choice,g,true);
+ assert.ok(plan.ok,JSON.stringify(plan));
+ if(plan.ok)assert.equal(beastChargeBonus([plan.first.path,plan.second.path]),1);
+ assert.equal(planSuddenCharge(state,choice,g,false).ok,false);
+ const init=initialCombatantSnapshot(state),req=suddenChargeRequest('beast-charge-test',choice,true);
+ const preview=previewBasicAction(init,req,g);
+ assert.ok(preview.route==='resolver'&&preview.result.allowed,JSON.stringify(preview));
+ const done=dispatchCombatAction(init,req,0,g,new SeededRandom(42));
+ assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route));
+ const after=done.snapshot.state.find(c=>c.id===beast.id)!;
+ const owner=done.snapshot.state.find(c=>c.id===master.id)!;
+ assert.equal(after.x,5);
+ assert.equal(owner.actionsRemaining,1);
+ assert.equal(after.attacksThisTurn,1);
+ assert.equal(owner.attacksThisTurn,1);
+ assert.equal(after.flourishUsed,true);
+ assert.equal(planSuddenCharge([master,{...beast,eidolonFeatureSourceId:undefined},foe],choice,g,true).ok,false);
+ const noTarget=suddenChargeRequest('beast-no-target',{actorId:beast.id,first:choice.first,second:choice.second},true);
+ const rejected=dispatchCombatAction(init,noTarget,0,g,new SeededRandom(42));
+ assert.equal(rejected.snapshot.revision,0);
+}
