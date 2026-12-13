@@ -1,3 +1,5 @@
+import {isDimensionalAssault,planDimensionalAssault} from './magusDimensionalAssault';
+import type {StrikeGeometry} from './atomicStrike';
 import {isShieldingStrike,planShieldingStrike} from './magusShieldingStrike';
 import {isForceFang} from './magusForceFang';
 import {isShootingStar,shootingStarWeapon} from './magusShootingStar';
@@ -33,6 +35,7 @@ type SpellstrikeTarget = { actorId: string; targetId: string; weaponId: string }
 interface BoardSpellEntryContext {
   activeCombatant: Combatant | null | undefined;
   selectedTarget: Combatant | null | undefined;
+  strikeGeometry?:()=>StrikeGeometry|undefined;
   tryNativeForceFang?: (selection:CastSelection,targetId:string)=>boolean;
   encounter:CombatEncounterData;
   tileMap:Map<string,GridTile>;
@@ -41,7 +44,7 @@ interface BoardSpellEntryContext {
   spellstrikeTarget: SpellstrikeTarget | null;
   activeActionsRemaining: number;
   executeStrike: (attacker: Combatant, target: Combatant, weapon: WeaponAttack, options: {
-    actionCost: number; mapIncrement: number; firearmSpellstrike?:boolean; rangedSpellstrike?:boolean; boomingBlast?:boolean; shootingStar?:boolean; shieldingStrike?:CastSelection; extraSpellDamage?: { formula: string; type: string; persistent?: DamageComponent }; labelOverride: string;
+    actionCost: number; mapIncrement: number; firearmSpellstrike?:boolean; rangedSpellstrike?:boolean; boomingBlast?:boolean; shootingStar?:boolean; shieldingStrike?:CastSelection; dimensionalAssault?:CastSelection; extraSpellDamage?: { formula: string; type: string; persistent?: DamageComponent }; labelOverride: string;
   }) => boolean;
   setCombatants: CombatantUpdater;
   setSpellstrikeTarget: (target: SpellstrikeTarget | null) => void;
@@ -60,7 +63,7 @@ interface BoardSpellEntryContext {
 }
 
 /** Resolve the selected casting option before entering target selection or execution. */
-export function initiateBoardSpellCast({ activeCombatant, selectedTarget, tryNativeForceFang, encounter, tileMap, spendActions, combatants, spellstrikeTarget, activeActionsRemaining, executeStrike, setCombatants, setSpellstrikeTarget, pushLog, canPay, castChoiceRef, executeSpellCast, setAdjNote, setShowAdjudicate, setPendingSpellCast, setSpellHoverTile, setMoveMode, setRunicTargetId, setMultiSpellTargetIds, focusActionAndReturn }: BoardSpellEntryContext,
+export function initiateBoardSpellCast({ activeCombatant, selectedTarget, strikeGeometry, tryNativeForceFang, encounter, tileMap, spendActions, combatants, spellstrikeTarget, activeActionsRemaining, executeStrike, setCombatants, setSpellstrikeTarget, pushLog, canPay, castChoiceRef, executeSpellCast, setAdjNote, setShowAdjudicate, setPendingSpellCast, setSpellHoverTile, setMoveMode, setRunicTargetId, setMultiSpellTargetIds, focusActionAndReturn }: BoardSpellEntryContext,
     spellOrOption: SpellEntry | CastOption,
     actionOverride?: 1 | 2 | 3,
     slotRank?: number,
@@ -81,6 +84,13 @@ export function initiateBoardSpellCast({ activeCombatant, selectedTarget, tryNat
     if(activeCombatant.daily?.graveFocusRestricted&&!selection&&spell.isFocus&&!spell.isCantrip)return;
     // Thrall cantrips use dedicated native owned-token controls.
     if(spell.publishedSpellSourceId==='spells:1JaRoJvlf8EPvnnD'||spell.publishedSpellSourceId==='spells:NWDTNTpfPEc821pu'||spell.publishedSpellSourceId==='spells:4kQMFyRKj5Gv13zl'||spell.publishedSpellSourceId==='spells:cg1l2AxBenLU6JFE'||spell.publishedSpellSourceId==='spells:4JXxqBXigKECcpTm'||spell.publishedSpellSourceId==='spells:fgmxDC2PH2TEYGKG'||spell.publishedSpellSourceId==='spells:tFWa3ouvMC5Zz3P0')return;
+    if(isDimensionalAssault(spell)){
+      if(spellstrikeTarget||!selection||!selectedTarget||actionOverride!==undefined&&actionOverride!==1||!canPay(activeCombatant,1))return;
+      const g=strikeGeometry?.(),assault=g&&planDimensionalAssault(activeCombatant,selectedTarget,selection,combatants,g);
+      if(!assault){pushLog({actorName:activeCombatant.name,side:'pc',action:'Dimensional Assault',detail:'Choose a visible, legal arrival square within melee reach of your selected foe.'});return;}
+      executeStrike(activeCombatant,selectedTarget,assault.weapon,{actionCost:1,mapIncrement:1,dimensionalAssault:selection,labelOverride:'Dimensional Assault'});
+      return;
+    }
     if(isShieldingStrike(spell)){
       if(spellstrikeTarget||!selection||!selectedTarget||actionOverride!==undefined&&actionOverride!==1||!canPay(activeCombatant,1))return;
       const shield=planShieldingStrike(activeCombatant,selectedTarget,selection,combatants,tileMap);
