@@ -76,6 +76,7 @@ const grants={
  orthographicMastery:{root:loremaster,feat:{id:'feats:5qXw5Gl9TxbPMZLB',name:'Orthographic Mastery',level:4}},
  magicalEdification:{root:loremaster,feat:{id:'feats:chmQgMamyaZX90Tc',name:'Magical Edification',level:4}},
  fanDancer:{feat:fanDancer},
+ flutteringMisdirection:{root:fanDancer,feat:{id:'feats:Rgx0AJoX6k6HcC7Q',name:'Fluttering Misdirection',level:6}},
  soloDancer:{root:fanDancer,feat:{id:'feats:0Rr1uS9pmYa5j9f9',name:'Solo Dancer',level:4}},
  petalStep:{root:fanDancer,feat:{id:'feats:2cygD6uy4AxJ7XCj',name:'Petal Step',level:4}},
  viking:{feat:{id:'feats:JuEUNrvsxOYdXeYL',name:'Viking Dedication',level:2}},
@@ -119,7 +120,7 @@ export function reviewedActionDedication(feat:{n:string;sourceId?:string}){
 export function ownedArchetypeGrant(owner:GrantOwner,key:keyof typeof grants){
  if(owner.side!=='pc'||!Number.isSafeInteger(owner.level))return;
  const owned=(spec:Root)=>{
-  const rows=(owner.feats??[]).filter(f=>f.name===spec.name&&f.category==='Archetype'&&
+  const rows=(owner.feats??[]).filter(f=>f.name===spec.name&&(f.category==='Archetype'||spec.id==='feats:Rgx0AJoX6k6HcC7Q'&&f.category==='Skill')&&
    Number.isSafeInteger(f.level)&&f.level>=spec.level&&f.level<=owner.level!&&
    (f.sourceLink?f.sourceLink.documentId===spec.id&&f.sourceLink.revision===links.revision&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===spec.id):f.publishedFeatSourceId===spec.id)&&
    !isDniFeat(f.name,spec.id));
