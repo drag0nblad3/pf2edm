@@ -19,6 +19,28 @@ Assign explicit path ownership per PR. Cross-cutting changes need one coordinate
 - Content definitions compile to ordered primitive effects with explicit target/outcome dependencies, costs and triggers; the existing RuleRegistry, EffectRegistry and ActionResolver own execution. Persistent effects subscribe to authoritative events; ownership and checkpoint validation are shared. Content-specific review data is not a second engine.
 - New mechanic combinations reuse existing primitives. Transitional specialized adapters are migration targets, not templates.
 
+## Extensible module conventions (user-directed, 2026-12-13)
+
+Apply these to new and substantially extended implementations without a bulk migration. Confirm the actual existing directory and nearest contract first; the following boundaries are responsibilities, not mandatory new directory names.
+
+| Content or code | Natural module boundary |
+| --- | --- |
+| Class feats and features | Class; split by cohesive feature family when helpful |
+| Ancestry feats and features | Ancestry or versatile heritage |
+| Archetypes | Individual archetype |
+| Spells | Mechanical family or cohesive declarative content group |
+| Magic items | Item family |
+| Enemy abilities | Mechanical family; creature-specific parameters stay in data |
+| Native primitives | Reusable mechanical responsibility |
+| Campaign content | Session, encounter or authored area |
+| Tests | Shared behavioral contract, not individual content entry |
+
+- Add a small cohesive module rather than append unrelated mechanics to a central switch, component or registry. Do not fragment a coherent file just for line count.
+- Keep registration, IDs, exports and public contracts stable and narrow. Reuse the existing registry/compiler mechanism; where a shared index is unavoidable, minimize its changes and coordinate its ownership. Automatic discovery/generated registration is a future improvement, not a requirement to build a second registry now.
+- Separate content declarations from executable rules. All content composes the existing native primitives through the existing resolver and effect/ownership contracts. Never introduce a class-, spell- or item-specific executor merely to make a file smaller.
+- Prefer local dependencies and explicit typed interfaces; avoid circular imports, duplicated rules, cross-domain reach-through and moving unrelated code. Preserve source identity, legal targeting, ownership and normal production execution.
+- Refactor a genuine hotspot in a dedicated coordinated maintenance PR; ordinary feature work may extend existing files. The [source-size policy](VERIFICATION.md#source-size-policy-user-directed-2026-12-13) is advisory, not a reason to churn integration points.
+
 ## Boundaries
 - UI collects choices and displays state; rules own legality, effects and transactions. AI and simulator use the same rules.
 - Content declarations, imported compendium data and runtime execution are distinct. Never mark anything complete from generated data or descriptions alone.
