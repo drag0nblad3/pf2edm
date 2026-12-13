@@ -96470,7 +96470,32 @@
                             "recipient": "recipient",
                             "type": "poison",
                             "multiplier": 2,
-                            "valueBinding": "prior-shared-roll"
+                            "valueBinding": "prior-shared-roll",
+                            "persistent": [
+                              {
+                                "formula": "1d8",
+                                "type": "poison",
+                                "recipientAnyTraits": [
+                                  "plant",
+                                  "wood"
+                                ]
+                              }
+                            ]
+                          },
+                          "result": "persistent-grant"
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "using": "persistent-grant",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 3,
+                            "lifetimeBinding": {
+                              "kind": "prior-persistent",
+                              "damageType": "poison"
+                            }
                           }
                         }
                       ],
@@ -96482,7 +96507,32 @@
                             "recipient": "recipient",
                             "type": "poison",
                             "multiplier": 1,
-                            "valueBinding": "prior-shared-roll"
+                            "valueBinding": "prior-shared-roll",
+                            "persistent": [
+                              {
+                                "formula": "1d4",
+                                "type": "poison",
+                                "recipientAnyTraits": [
+                                  "plant",
+                                  "wood"
+                                ]
+                              }
+                            ]
+                          },
+                          "result": "persistent-grant"
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "using": "persistent-grant",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 2,
+                            "lifetimeBinding": {
+                              "kind": "prior-persistent",
+                              "damageType": "poison"
+                            }
                           }
                         }
                       ],
@@ -96494,7 +96544,32 @@
                             "recipient": "recipient",
                             "type": "poison",
                             "multiplier": 0.5,
-                            "valueBinding": "prior-shared-roll"
+                            "valueBinding": "prior-shared-roll",
+                            "persistent": [
+                              {
+                                "formula": "1",
+                                "type": "poison",
+                                "recipientAnyTraits": [
+                                  "plant",
+                                  "wood"
+                                ]
+                              }
+                            ]
+                          },
+                          "result": "persistent-grant"
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "using": "persistent-grant",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 1,
+                            "lifetimeBinding": {
+                              "kind": "prior-persistent",
+                              "damageType": "poison"
+                            }
                           }
                         }
                       ],
@@ -96549,7 +96624,32 @@
                             "recipient": "recipient",
                             "type": "poison",
                             "multiplier": 2,
-                            "valueBinding": "prior-shared-roll"
+                            "valueBinding": "prior-shared-roll",
+                            "persistent": [
+                              {
+                                "formula": "1d8",
+                                "type": "poison",
+                                "recipientAnyTraits": [
+                                  "plant",
+                                  "wood"
+                                ]
+                              }
+                            ]
+                          },
+                          "result": "persistent-grant"
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "using": "persistent-grant",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 3,
+                            "lifetimeBinding": {
+                              "kind": "prior-persistent",
+                              "damageType": "poison"
+                            }
                           }
                         }
                       ],
@@ -96561,7 +96661,32 @@
                             "recipient": "recipient",
                             "type": "poison",
                             "multiplier": 1,
-                            "valueBinding": "prior-shared-roll"
+                            "valueBinding": "prior-shared-roll",
+                            "persistent": [
+                              {
+                                "formula": "1d4",
+                                "type": "poison",
+                                "recipientAnyTraits": [
+                                  "plant",
+                                  "wood"
+                                ]
+                              }
+                            ]
+                          },
+                          "result": "persistent-grant"
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "using": "persistent-grant",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 2,
+                            "lifetimeBinding": {
+                              "kind": "prior-persistent",
+                              "damageType": "poison"
+                            }
                           }
                         }
                       ],
@@ -96573,7 +96698,32 @@
                             "recipient": "recipient",
                             "type": "poison",
                             "multiplier": 0.5,
-                            "valueBinding": "prior-shared-roll"
+                            "valueBinding": "prior-shared-roll",
+                            "persistent": [
+                              {
+                                "formula": "1",
+                                "type": "poison",
+                                "recipientAnyTraits": [
+                                  "plant",
+                                  "wood"
+                                ]
+                              }
+                            ]
+                          },
+                          "result": "persistent-grant"
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "using": "persistent-grant",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 1,
+                            "lifetimeBinding": {
+                              "kind": "prior-persistent",
+                              "damageType": "poison"
+                            }
                           }
                         }
                       ],
@@ -96628,7 +96778,32 @@
                             "recipient": "recipient",
                             "type": "poison",
                             "multiplier": 2,
-                            "valueBinding": "prior-shared-roll"
+                            "valueBinding": "prior-shared-roll",
+                            "persistent": [
+                              {
+                                "formula": "1d8",
+                                "type": "poison",
+                                "recipientAnyTraits": [
+                                  "plant",
+                                  "wood"
+                                ]
+                              }
+                            ]
+                          },
+                          "result": "persistent-grant"
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "using": "persistent-grant",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 3,
+                            "lifetimeBinding": {
+                              "kind": "prior-persistent",
+                              "damageType": "poison"
+                            }
                           }
                         }
                       ],
@@ -96640,7 +96815,32 @@
                             "recipient": "recipient",
                             "type": "poison",
                             "multiplier": 1,
-                            "valueBinding": "prior-shared-roll"
+                            "valueBinding": "prior-shared-roll",
+                            "persistent": [
+                              {
+                                "formula": "1d4",
+                                "type": "poison",
+                                "recipientAnyTraits": [
+                                  "plant",
+                                  "wood"
+                                ]
+                              }
+                            ]
+                          },
+                          "result": "persistent-grant"
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "using": "persistent-grant",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 2,
+                            "lifetimeBinding": {
+                              "kind": "prior-persistent",
+                              "damageType": "poison"
+                            }
                           }
                         }
                       ],
@@ -96652,7 +96852,32 @@
                             "recipient": "recipient",
                             "type": "poison",
                             "multiplier": 0.5,
-                            "valueBinding": "prior-shared-roll"
+                            "valueBinding": "prior-shared-roll",
+                            "persistent": [
+                              {
+                                "formula": "1",
+                                "type": "poison",
+                                "recipientAnyTraits": [
+                                  "plant",
+                                  "wood"
+                                ]
+                              }
+                            ]
+                          },
+                          "result": "persistent-grant"
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "using": "persistent-grant",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 1,
+                            "lifetimeBinding": {
+                              "kind": "prior-persistent",
+                              "damageType": "poison"
+                            }
                           }
                         }
                       ],
@@ -96707,7 +96932,32 @@
                             "recipient": "recipient",
                             "type": "poison",
                             "multiplier": 2,
-                            "valueBinding": "prior-shared-roll"
+                            "valueBinding": "prior-shared-roll",
+                            "persistent": [
+                              {
+                                "formula": "1d8",
+                                "type": "poison",
+                                "recipientAnyTraits": [
+                                  "plant",
+                                  "wood"
+                                ]
+                              }
+                            ]
+                          },
+                          "result": "persistent-grant"
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "using": "persistent-grant",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 3,
+                            "lifetimeBinding": {
+                              "kind": "prior-persistent",
+                              "damageType": "poison"
+                            }
                           }
                         }
                       ],
@@ -96719,7 +96969,32 @@
                             "recipient": "recipient",
                             "type": "poison",
                             "multiplier": 1,
-                            "valueBinding": "prior-shared-roll"
+                            "valueBinding": "prior-shared-roll",
+                            "persistent": [
+                              {
+                                "formula": "1d4",
+                                "type": "poison",
+                                "recipientAnyTraits": [
+                                  "plant",
+                                  "wood"
+                                ]
+                              }
+                            ]
+                          },
+                          "result": "persistent-grant"
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "using": "persistent-grant",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 2,
+                            "lifetimeBinding": {
+                              "kind": "prior-persistent",
+                              "damageType": "poison"
+                            }
                           }
                         }
                       ],
@@ -96731,7 +97006,32 @@
                             "recipient": "recipient",
                             "type": "poison",
                             "multiplier": 0.5,
-                            "valueBinding": "prior-shared-roll"
+                            "valueBinding": "prior-shared-roll",
+                            "persistent": [
+                              {
+                                "formula": "1",
+                                "type": "poison",
+                                "recipientAnyTraits": [
+                                  "plant",
+                                  "wood"
+                                ]
+                              }
+                            ]
+                          },
+                          "result": "persistent-grant"
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "using": "persistent-grant",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 1,
+                            "lifetimeBinding": {
+                              "kind": "prior-persistent",
+                              "damageType": "poison"
+                            }
                           }
                         }
                       ],
@@ -96786,7 +97086,32 @@
                             "recipient": "recipient",
                             "type": "poison",
                             "multiplier": 2,
-                            "valueBinding": "prior-shared-roll"
+                            "valueBinding": "prior-shared-roll",
+                            "persistent": [
+                              {
+                                "formula": "1d8",
+                                "type": "poison",
+                                "recipientAnyTraits": [
+                                  "plant",
+                                  "wood"
+                                ]
+                              }
+                            ]
+                          },
+                          "result": "persistent-grant"
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "using": "persistent-grant",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 3,
+                            "lifetimeBinding": {
+                              "kind": "prior-persistent",
+                              "damageType": "poison"
+                            }
                           }
                         }
                       ],
@@ -96798,7 +97123,32 @@
                             "recipient": "recipient",
                             "type": "poison",
                             "multiplier": 1,
-                            "valueBinding": "prior-shared-roll"
+                            "valueBinding": "prior-shared-roll",
+                            "persistent": [
+                              {
+                                "formula": "1d4",
+                                "type": "poison",
+                                "recipientAnyTraits": [
+                                  "plant",
+                                  "wood"
+                                ]
+                              }
+                            ]
+                          },
+                          "result": "persistent-grant"
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "using": "persistent-grant",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 2,
+                            "lifetimeBinding": {
+                              "kind": "prior-persistent",
+                              "damageType": "poison"
+                            }
                           }
                         }
                       ],
@@ -96810,7 +97160,32 @@
                             "recipient": "recipient",
                             "type": "poison",
                             "multiplier": 0.5,
-                            "valueBinding": "prior-shared-roll"
+                            "valueBinding": "prior-shared-roll",
+                            "persistent": [
+                              {
+                                "formula": "1",
+                                "type": "poison",
+                                "recipientAnyTraits": [
+                                  "plant",
+                                  "wood"
+                                ]
+                              }
+                            ]
+                          },
+                          "result": "persistent-grant"
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "using": "persistent-grant",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 1,
+                            "lifetimeBinding": {
+                              "kind": "prior-persistent",
+                              "damageType": "poison"
+                            }
                           }
                         }
                       ],
@@ -96865,7 +97240,32 @@
                             "recipient": "recipient",
                             "type": "poison",
                             "multiplier": 2,
-                            "valueBinding": "prior-shared-roll"
+                            "valueBinding": "prior-shared-roll",
+                            "persistent": [
+                              {
+                                "formula": "1d8",
+                                "type": "poison",
+                                "recipientAnyTraits": [
+                                  "plant",
+                                  "wood"
+                                ]
+                              }
+                            ]
+                          },
+                          "result": "persistent-grant"
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "using": "persistent-grant",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 3,
+                            "lifetimeBinding": {
+                              "kind": "prior-persistent",
+                              "damageType": "poison"
+                            }
                           }
                         }
                       ],
@@ -96877,7 +97277,32 @@
                             "recipient": "recipient",
                             "type": "poison",
                             "multiplier": 1,
-                            "valueBinding": "prior-shared-roll"
+                            "valueBinding": "prior-shared-roll",
+                            "persistent": [
+                              {
+                                "formula": "1d4",
+                                "type": "poison",
+                                "recipientAnyTraits": [
+                                  "plant",
+                                  "wood"
+                                ]
+                              }
+                            ]
+                          },
+                          "result": "persistent-grant"
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "using": "persistent-grant",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 2,
+                            "lifetimeBinding": {
+                              "kind": "prior-persistent",
+                              "damageType": "poison"
+                            }
                           }
                         }
                       ],
@@ -96889,7 +97314,32 @@
                             "recipient": "recipient",
                             "type": "poison",
                             "multiplier": 0.5,
-                            "valueBinding": "prior-shared-roll"
+                            "valueBinding": "prior-shared-roll",
+                            "persistent": [
+                              {
+                                "formula": "1",
+                                "type": "poison",
+                                "recipientAnyTraits": [
+                                  "plant",
+                                  "wood"
+                                ]
+                              }
+                            ]
+                          },
+                          "result": "persistent-grant"
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "using": "persistent-grant",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 1,
+                            "lifetimeBinding": {
+                              "kind": "prior-persistent",
+                              "damageType": "poison"
+                            }
                           }
                         }
                       ],
@@ -96944,7 +97394,32 @@
                             "recipient": "recipient",
                             "type": "poison",
                             "multiplier": 2,
-                            "valueBinding": "prior-shared-roll"
+                            "valueBinding": "prior-shared-roll",
+                            "persistent": [
+                              {
+                                "formula": "1d8",
+                                "type": "poison",
+                                "recipientAnyTraits": [
+                                  "plant",
+                                  "wood"
+                                ]
+                              }
+                            ]
+                          },
+                          "result": "persistent-grant"
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "using": "persistent-grant",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 3,
+                            "lifetimeBinding": {
+                              "kind": "prior-persistent",
+                              "damageType": "poison"
+                            }
                           }
                         }
                       ],
@@ -96956,7 +97431,32 @@
                             "recipient": "recipient",
                             "type": "poison",
                             "multiplier": 1,
-                            "valueBinding": "prior-shared-roll"
+                            "valueBinding": "prior-shared-roll",
+                            "persistent": [
+                              {
+                                "formula": "1d4",
+                                "type": "poison",
+                                "recipientAnyTraits": [
+                                  "plant",
+                                  "wood"
+                                ]
+                              }
+                            ]
+                          },
+                          "result": "persistent-grant"
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "using": "persistent-grant",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 2,
+                            "lifetimeBinding": {
+                              "kind": "prior-persistent",
+                              "damageType": "poison"
+                            }
                           }
                         }
                       ],
@@ -96968,7 +97468,32 @@
                             "recipient": "recipient",
                             "type": "poison",
                             "multiplier": 0.5,
-                            "valueBinding": "prior-shared-roll"
+                            "valueBinding": "prior-shared-roll",
+                            "persistent": [
+                              {
+                                "formula": "1",
+                                "type": "poison",
+                                "recipientAnyTraits": [
+                                  "plant",
+                                  "wood"
+                                ]
+                              }
+                            ]
+                          },
+                          "result": "persistent-grant"
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "using": "persistent-grant",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 1,
+                            "lifetimeBinding": {
+                              "kind": "prior-persistent",
+                              "damageType": "poison"
+                            }
                           }
                         }
                       ],
@@ -97023,7 +97548,32 @@
                             "recipient": "recipient",
                             "type": "poison",
                             "multiplier": 2,
-                            "valueBinding": "prior-shared-roll"
+                            "valueBinding": "prior-shared-roll",
+                            "persistent": [
+                              {
+                                "formula": "1d8",
+                                "type": "poison",
+                                "recipientAnyTraits": [
+                                  "plant",
+                                  "wood"
+                                ]
+                              }
+                            ]
+                          },
+                          "result": "persistent-grant"
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "using": "persistent-grant",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 3,
+                            "lifetimeBinding": {
+                              "kind": "prior-persistent",
+                              "damageType": "poison"
+                            }
                           }
                         }
                       ],
@@ -97035,7 +97585,32 @@
                             "recipient": "recipient",
                             "type": "poison",
                             "multiplier": 1,
-                            "valueBinding": "prior-shared-roll"
+                            "valueBinding": "prior-shared-roll",
+                            "persistent": [
+                              {
+                                "formula": "1d4",
+                                "type": "poison",
+                                "recipientAnyTraits": [
+                                  "plant",
+                                  "wood"
+                                ]
+                              }
+                            ]
+                          },
+                          "result": "persistent-grant"
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "using": "persistent-grant",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 2,
+                            "lifetimeBinding": {
+                              "kind": "prior-persistent",
+                              "damageType": "poison"
+                            }
                           }
                         }
                       ],
@@ -97047,7 +97622,32 @@
                             "recipient": "recipient",
                             "type": "poison",
                             "multiplier": 0.5,
-                            "valueBinding": "prior-shared-roll"
+                            "valueBinding": "prior-shared-roll",
+                            "persistent": [
+                              {
+                                "formula": "1",
+                                "type": "poison",
+                                "recipientAnyTraits": [
+                                  "plant",
+                                  "wood"
+                                ]
+                              }
+                            ]
+                          },
+                          "result": "persistent-grant"
+                        },
+                        {
+                          "primitive": "condition.apply",
+                          "using": "persistent-grant",
+                          "input": {
+                            "recipient": "recipient",
+                            "conditionId": "conditions:fesd1n5eVhpCSS18",
+                            "name": "Sickened",
+                            "value": 1,
+                            "lifetimeBinding": {
+                              "kind": "prior-persistent",
+                              "damageType": "poison"
+                            }
                           }
                         }
                       ],
@@ -97065,9 +97665,10 @@
         "value": 20
       },
       "manualFollowups": [
-        "Trait- or anathema-gated persistent poison and linked sickened are not automated."
+        "Metal anathema without a plant or wood trait is not represented in authoritative actor facts. The trait-based poison and persistent-linked Sickened are implemented; reduction/recovery interaction still requires verification."
       ],
-      "areaLivingOnly": true
+      "areaLivingOnly": true,
+      "areaTraitPersistent": true
     },
     {
       "sourceId": "spells:nb7qD4UXemhQJrSd",
@@ -97126,7 +97727,18 @@
                       "recipient": "recipient",
                       "type": "acid",
                       "multiplier": 2,
-                      "valueBinding": "prior-shared-roll"
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "formula": "4d4",
+                          "type": "spirit",
+                          "recipientAnyTraits": [
+                            "ooze",
+                            "unholy",
+                            "water"
+                          ]
+                        }
+                      ]
                     }
                   }
                 ],
@@ -97138,7 +97750,18 @@
                       "recipient": "recipient",
                       "type": "acid",
                       "multiplier": 1,
-                      "valueBinding": "prior-shared-roll"
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "formula": "2d4",
+                          "type": "spirit",
+                          "recipientAnyTraits": [
+                            "ooze",
+                            "unholy",
+                            "water"
+                          ]
+                        }
+                      ]
                     }
                   }
                 ],
@@ -97193,7 +97816,18 @@
                       "recipient": "recipient",
                       "type": "acid",
                       "multiplier": 2,
-                      "valueBinding": "prior-shared-roll"
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "formula": "6d4",
+                          "type": "spirit",
+                          "recipientAnyTraits": [
+                            "ooze",
+                            "unholy",
+                            "water"
+                          ]
+                        }
+                      ]
                     }
                   }
                 ],
@@ -97205,7 +97839,18 @@
                       "recipient": "recipient",
                       "type": "acid",
                       "multiplier": 1,
-                      "valueBinding": "prior-shared-roll"
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "formula": "3d4",
+                          "type": "spirit",
+                          "recipientAnyTraits": [
+                            "ooze",
+                            "unholy",
+                            "water"
+                          ]
+                        }
+                      ]
                     }
                   }
                 ],
@@ -97260,7 +97905,18 @@
                       "recipient": "recipient",
                       "type": "acid",
                       "multiplier": 2,
-                      "valueBinding": "prior-shared-roll"
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "formula": "8d4",
+                          "type": "spirit",
+                          "recipientAnyTraits": [
+                            "ooze",
+                            "unholy",
+                            "water"
+                          ]
+                        }
+                      ]
                     }
                   }
                 ],
@@ -97272,7 +97928,18 @@
                       "recipient": "recipient",
                       "type": "acid",
                       "multiplier": 1,
-                      "valueBinding": "prior-shared-roll"
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "formula": "4d4",
+                          "type": "spirit",
+                          "recipientAnyTraits": [
+                            "ooze",
+                            "unholy",
+                            "water"
+                          ]
+                        }
+                      ]
                     }
                   }
                 ],
@@ -97327,7 +97994,18 @@
                       "recipient": "recipient",
                       "type": "acid",
                       "multiplier": 2,
-                      "valueBinding": "prior-shared-roll"
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "formula": "10d4",
+                          "type": "spirit",
+                          "recipientAnyTraits": [
+                            "ooze",
+                            "unholy",
+                            "water"
+                          ]
+                        }
+                      ]
                     }
                   }
                 ],
@@ -97339,7 +98017,18 @@
                       "recipient": "recipient",
                       "type": "acid",
                       "multiplier": 1,
-                      "valueBinding": "prior-shared-roll"
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "formula": "5d4",
+                          "type": "spirit",
+                          "recipientAnyTraits": [
+                            "ooze",
+                            "unholy",
+                            "water"
+                          ]
+                        }
+                      ]
                     }
                   }
                 ],
@@ -97394,7 +98083,18 @@
                       "recipient": "recipient",
                       "type": "acid",
                       "multiplier": 2,
-                      "valueBinding": "prior-shared-roll"
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "formula": "12d4",
+                          "type": "spirit",
+                          "recipientAnyTraits": [
+                            "ooze",
+                            "unholy",
+                            "water"
+                          ]
+                        }
+                      ]
                     }
                   }
                 ],
@@ -97406,7 +98106,18 @@
                       "recipient": "recipient",
                       "type": "acid",
                       "multiplier": 1,
-                      "valueBinding": "prior-shared-roll"
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "formula": "6d4",
+                          "type": "spirit",
+                          "recipientAnyTraits": [
+                            "ooze",
+                            "unholy",
+                            "water"
+                          ]
+                        }
+                      ]
                     }
                   }
                 ],
@@ -97461,7 +98172,18 @@
                       "recipient": "recipient",
                       "type": "acid",
                       "multiplier": 2,
-                      "valueBinding": "prior-shared-roll"
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "formula": "14d4",
+                          "type": "spirit",
+                          "recipientAnyTraits": [
+                            "ooze",
+                            "unholy",
+                            "water"
+                          ]
+                        }
+                      ]
                     }
                   }
                 ],
@@ -97473,7 +98195,18 @@
                       "recipient": "recipient",
                       "type": "acid",
                       "multiplier": 1,
-                      "valueBinding": "prior-shared-roll"
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "formula": "7d4",
+                          "type": "spirit",
+                          "recipientAnyTraits": [
+                            "ooze",
+                            "unholy",
+                            "water"
+                          ]
+                        }
+                      ]
                     }
                   }
                 ],
@@ -97528,7 +98261,18 @@
                       "recipient": "recipient",
                       "type": "acid",
                       "multiplier": 2,
-                      "valueBinding": "prior-shared-roll"
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "formula": "16d4",
+                          "type": "spirit",
+                          "recipientAnyTraits": [
+                            "ooze",
+                            "unholy",
+                            "water"
+                          ]
+                        }
+                      ]
                     }
                   }
                 ],
@@ -97540,7 +98284,18 @@
                       "recipient": "recipient",
                       "type": "acid",
                       "multiplier": 1,
-                      "valueBinding": "prior-shared-roll"
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "formula": "8d4",
+                          "type": "spirit",
+                          "recipientAnyTraits": [
+                            "ooze",
+                            "unholy",
+                            "water"
+                          ]
+                        }
+                      ]
                     }
                   }
                 ],
@@ -97595,7 +98350,18 @@
                       "recipient": "recipient",
                       "type": "acid",
                       "multiplier": 2,
-                      "valueBinding": "prior-shared-roll"
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "formula": "18d4",
+                          "type": "spirit",
+                          "recipientAnyTraits": [
+                            "ooze",
+                            "unholy",
+                            "water"
+                          ]
+                        }
+                      ]
                     }
                   }
                 ],
@@ -97607,7 +98373,18 @@
                       "recipient": "recipient",
                       "type": "acid",
                       "multiplier": 1,
-                      "valueBinding": "prior-shared-roll"
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "formula": "9d4",
+                          "type": "spirit",
+                          "recipientAnyTraits": [
+                            "ooze",
+                            "unholy",
+                            "water"
+                          ]
+                        }
+                      ]
                     }
                   }
                 ],
@@ -97662,7 +98439,18 @@
                       "recipient": "recipient",
                       "type": "acid",
                       "multiplier": 2,
-                      "valueBinding": "prior-shared-roll"
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "formula": "20d4",
+                          "type": "spirit",
+                          "recipientAnyTraits": [
+                            "ooze",
+                            "unholy",
+                            "water"
+                          ]
+                        }
+                      ]
                     }
                   }
                 ],
@@ -97674,7 +98462,18 @@
                       "recipient": "recipient",
                       "type": "acid",
                       "multiplier": 1,
-                      "valueBinding": "prior-shared-roll"
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "formula": "10d4",
+                          "type": "spirit",
+                          "recipientAnyTraits": [
+                            "ooze",
+                            "unholy",
+                            "water"
+                          ]
+                        }
+                      ]
                     }
                   }
                 ],
@@ -97700,9 +98499,7 @@
         "type": "cone",
         "value": 15
       },
-      "manualFollowups": [
-        "Persistent spirit damage against ooze, unholy or water targets is not automated."
-      ]
+      "areaTraitPersistent": true
     },
     {
       "sourceId": "spells:s0i3S4fg2XDQX4a7",

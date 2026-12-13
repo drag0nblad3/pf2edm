@@ -5380,17 +5380,65 @@
       "target": "area",
       "areaLivingOnly": true,
       "manualFollowups": [
-        "Trait- or anathema-gated persistent poison and linked sickened are not automated."
-      ]
+        "Metal anathema without a plant or wood trait is not represented in authoritative actor facts. The trait-based poison and persistent-linked Sickened are implemented; reduction/recovery interaction still requires verification."
+      ],
+      "areaTraitPersistent": {
+        "traits": [
+          "plant",
+          "wood"
+        ],
+        "type": "poison",
+        "branches": {
+          "success": {
+            "formula": "1",
+            "condition": {
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 1
+            }
+          },
+          "failure": {
+            "formula": "1d4",
+            "condition": {
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 2
+            }
+          },
+          "criticalFailure": {
+            "formula": "1d8",
+            "condition": {
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 3
+            }
+          }
+        }
+      }
     },
     {
       "sourceId": "spells:nb7qD4UXemhQJrSd",
       "sourceFingerprint": "b1a2634cb53b66506db62a59396c52efc2b856ac6e01b4a0aad88633183aece1",
       "target": "area",
       "explicitDamageDegrees": true,
-      "manualFollowups": [
-        "Persistent spirit damage against ooze, unholy or water targets is not automated."
-      ]
+      "areaTraitPersistent": {
+        "traits": [
+          "ooze",
+          "unholy",
+          "water"
+        ],
+        "type": "spirit",
+        "branches": {
+          "failure": {
+            "rankDie": 4,
+            "multiplier": 1
+          },
+          "criticalFailure": {
+            "rankDie": 4,
+            "multiplier": 2
+          }
+        }
+      }
     },
     {
       "sourceId": "spells:s0i3S4fg2XDQX4a7",

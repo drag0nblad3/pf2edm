@@ -137,10 +137,14 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
      const rider=leaf.input.persistent;
      if(rider!==undefined){
       if(!Array.isArray(rider)||!rider.length||!rider.every(p=>isRecord(p)&&typeof p.formula==='string'&&typeof p.type==='string'))return spell;
-      table[degree].persistent=rider.map(p=>({formula:String((p as {formula:string}).formula),type:String((p as {type:string}).type)}));
+      // Do not project a conditional rider as unconditional legacy damage.
+      if(rider.some(p=>isRecord(p)&&p.recipientAnyTraits!==undefined)){
+       if(row.areaTraitPersistent!==true)return spell;
+      }else table[degree].persistent=rider.map(p=>({formula:String((p as {formula:string}).formula),type:String((p as {type:string}).type)}));
      }
      continue;
     }
+    if(row.areaTraitPersistent===true&&isRecord(leaf)&&leaf.primitive==='condition.apply'&&isRecord(leaf.input)&&isRecord(leaf.input.lifetimeBinding)&&leaf.input.lifetimeBinding.kind==='prior-persistent')continue;
     const move=projectedMovement(leaf);if(move){table[degree].forcedMovement=move;continue;}
     // The full timed modifier is settled only by the native program, never by the display save table.
     if(row.areaTimedModifiers&&isRecord(leaf)&&leaf.primitive==='effect.check-modifier'&&isRecord(leaf.input)&&leaf.input.recipient==='recipient'&&leaf.input.selector==='all Speeds'&&leaf.input.type==='status'&&typeof leaf.input.value==='number'&&leaf.input.value<0&&isRecord(leaf.input.duration)&&leaf.input.duration.unit==='round'&&Number.isSafeInteger(leaf.input.duration.value))continue;
