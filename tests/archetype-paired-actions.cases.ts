@@ -114,3 +114,29 @@ assert.equal(landed.x,4,JSON.stringify(airborne.route).slice(-600));
 assert.equal(landed.actionsRemaining,2);
 assert.equal(fly(landed,6,1).snapshot.revision,0);
 assert.equal(fly(landed,6,2).snapshot.state[0].x,6);
+
+import {fanFeintRequest,holdsReviewedFan,planFanFeint} from '../src/lib/rules/integration/fanDancerFeint';
+{
+ const fan:WeaponAttack={...sword,id:'fan',name:'Fighting Fan',equipmentSourceId:'equipment:76AqNZB5xuFWxgJI',handsRequired:1,attackHands:1};
+ const dancer:Combatant={...actor,x:0,y:0,zFt:0,actionsRemaining:3,attacksThisTurn:0,feats:build('Fan Dancer Dedication','Solo Dancer').feats,weapons:[fan],heldWeaponHands:{fan:1},skillRanks:{deception:2},skills:{...actor.skills,deception:12}};
+ const target:Combatant={...enemy,x:2,y:0,zFt:0,size:'Medium',reactionAvailable:false};
+ const arena={...geometry.encounter,id:'fan-feint-test',gridWidth:6,gridHeight:3};
+ const g={encounter:arena,tileMap:new Map(),strike:{...geometry.strike,encounter:arena,tileMap:new Map(),turnOwnerId:dancer.id}};
+ const before={actorId:dancer.id,targetId:target.id,order:'before' as const,x:1,y:0};
+ assert.ok(holdsReviewedFan(dancer));
+ assert.ok(planFanFeint([dancer,target],before,g).ok);
+ assert.ok(!planFanFeint([{...dancer,heldWeaponHands:{}},target],before,g).ok);
+ assert.ok(!planFanFeint([{...dancer,feats:[]},target],before,g).ok);
+ assert.ok(!planFanFeint([dancer,target],{...before,order:'after'},g).ok);
+ const resolved=dispatchCombatAction(initialCombatantSnapshot([dancer,target]),fanFeintRequest('fan-before',before),0,g,{next:()=>0.5});
+ assert.equal(resolved.snapshot.state[0].x,1);
+ assert.equal(resolved.snapshot.state[0].actionsRemaining,2);
+ assert.equal(resolved.snapshot.state[0].attacksThisTurn,0);
+ const adjacent={...dancer,x:1};
+ const after={...before,order:'after' as const,x:0};
+ assert.ok(planFanFeint([adjacent,target],after,g).ok);
+ const result=dispatchCombatAction(initialCombatantSnapshot([adjacent,target]),fanFeintRequest('fan-after',after),0,g,{next:()=>0.5});
+ assert.equal(result.snapshot.state[0].x,0);
+ assert.equal(result.snapshot.state[0].actionsRemaining,2);
+ assert.ok(!planFanFeint([adjacent,target],{...after,x:4,y:2},g).ok);
+}
