@@ -316,15 +316,15 @@ import {ownsRunicCrafter,runicCrafterAutomaticFormulas} from '../src/lib/campaig
 
 // Reconfigure uses one day even on a failed check, retains the armor item,
 // and replaces the actual owned modification only on success.
-import {armorReconfigureChoices} from '../src/lib/campaigns/inventorReconfigure';
+import {innovationReconfigureChoices} from '../src/lib/campaigns/inventorReconfigure';
 import {planDowntimeProject} from '../src/lib/campaigns/downtimeProjects';
 import {ownedArmorInnovation} from '../src/lib/rules/integration/inventorArmorInnovation';
 {
  const draft=createRecommendedDraft('Inventor',3);
  const sheet=buildCharacterSheetFromDraft({...draft,taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='innovation'?{...c,value:'Armor Innovation — Power Suit (Harmonic Oscillator; replaces starting armor)'}:c)});
  const original=ownedArmorInnovation(sheet);assert.ok(original);
- const choice=armorReconfigureChoices(sheet).find(m=>m.name==='Speed Boosters');assert.ok(choice);
- assert.ok(!armorReconfigureChoices(sheet).some(m=>m.name==='Subtle Dampeners'));
+ const choice=innovationReconfigureChoices(sheet).find(m=>m.name==='Speed Boosters');assert.ok(choice);
+ assert.ok(!innovationReconfigureChoices(sheet).some(m=>m.name==='Subtle Dampeners'));
  const c={...craftCampaign,roster:[sheet],activePartyIds:[sheet.id]};
  const apply=planDowntimeProject(c,sheet.id,'Reconfigure Innovation',1,choice.sourceId,()=>20,'2026-12-13');assert.ok(apply);
  const next=apply(c);assert.notEqual(next,c);
@@ -337,4 +337,27 @@ import {ownedArmorInnovation} from '../src/lib/rules/integration/inventorArmorIn
  const failed=fail(c);assert.equal(getDowntimeBudget(failed,failed.roster[0]).remaining,11);
  assert.deepEqual(failed.roster[0].feats,sheet.feats);
  assert.equal(planDowntimeProject(c,sheet.id,'Reconfigure Innovation',1,'invalid',()=>{throw Error('illegal selection rolled');},'2026-12-13'),undefined);
+}
+
+// Weapon Reconfigure removes only the old projected traits and retains the
+// exact physical weapon, attack statistics, rune state and inventory.
+import {projectWeaponInnovation,DYNAMIC_WEIGHTING,ENTANGLING_FORM} from '../src/lib/rules/integration/inventorInnovation';
+{
+ const draft=createRecommendedDraft('Inventor',3);
+ const sheet=buildCharacterSheetFromDraft({...draft,primaryWeaponId:'longsword',secondaryWeaponId:'mace',taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='innovation'?{...c,value:'Weapon Innovation — primary melee weapon (Entangling Form)'}:c)});
+ const binding=projectWeaponInnovation(sheet);assert.ok(binding);assert.equal(binding.modification,ENTANGLING_FORM);
+ const choice=innovationReconfigureChoices(sheet).find(m=>m.sourceId===JSON.stringify([DYNAMIC_WEIGHTING,'bludgeoning']));assert.ok(choice);
+ const c={...craftCampaign,roster:[sheet],activePartyIds:[sheet.id]};
+ const apply=planDowntimeProject(c,sheet.id,'Reconfigure Innovation',1,choice.sourceId,()=>20,'2026-12-13');assert.ok(apply);
+ const next=apply(c),reconfigured=next.roster[0],newBinding=projectWeaponInnovation(reconfigured);assert.ok(newBinding);
+ assert.equal(newBinding.itemId,binding.itemId);assert.equal(newBinding.weaponId,binding.weaponId);assert.equal(newBinding.modification,DYNAMIC_WEIGHTING);
+ const old=sheet.weapons.find(w=>w.id===binding.weaponId)!,weapon=reconfigured.weapons.find(w=>w.id===binding.weaponId)!;
+ assert.deepEqual(weapon.traits,['Versatile P','Versatile B','Two-Hand d10']);
+ assert.deepEqual({...weapon,traits:old.traits},old);
+ assert.deepEqual(reconfigured.inventory,sheet.inventory);
+ assert.equal(getDowntimeBudget(next,reconfigured).remaining,11);
+ assert.equal(apply(next),next);
+ const failure=planDowntimeProject(c,sheet.id,'Reconfigure Innovation',1,choice.sourceId,()=>1,'2026-12-13');assert.ok(failure);
+ const failed=failure(c);assert.deepEqual(failed.roster[0].weapons,sheet.weapons);assert.deepEqual(failed.roster[0].weaponInnovation,binding);
+ assert.equal(getDowntimeBudget(failed,failed.roster[0]).remaining,11);
 }
