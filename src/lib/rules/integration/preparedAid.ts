@@ -69,7 +69,8 @@ function reward(a:Combatant,skill?:SkillKey,outcome?:AidOutcome):Combatant{
  const applicationId=JSON.stringify(['deft',targetId,action,skill]);
  const conditions=a.conditions.filter(c=>c.name!=='Deft Cooperation'||c.applicationId!==applicationId);
  conditions.push({name:'Deft Cooperation',vsId:targetId,sourceId:a.id,applicationId,expiresOnId:a.id,expiresAt:'end',durationRounds:1,
-   ...(skill?{cooperationTask:{action,skill,waiting:true}}:{})});
+   ...(skill?{cooperationTask:{action,skill,waiting:true}}:{}),
+   ...(outcome.degree==='criticalSuccess'&&ownedArchetypeGrant(a,'swordmaster')?{cooperationCritical:true as const}:{})});
  return {...a,conditions};
 }
 /** One reaction payment and preparation consumption, independent of UI or RNG. */
