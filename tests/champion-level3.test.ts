@@ -177,3 +177,17 @@ import {resolveCombatDamageMitigation} from '../src/lib/rules/integration/combat
  assert.equal(ongoingSelfishnessResistance({...marked,sourceScopedEffects:ended},attacker.id),0);
  assert.equal(ongoingSelfishnessResistance({...marked,feats:[]},attacker.id),0);
 }
+
+import {despairAuraReaches,classFeatSpatialSaveModifiers} from '../src/lib/rules/combat/classFeatPassives';
+{
+ const feat={id:'feats:wjnfdh6WzN7HbmeE',name:'Aura of Despair',publishedFeatSourceId:'feats:wjnfdh6WzN7HbmeE',category:'Class' as const,level:4,summary:'',ruleStatus:'custom' as const};
+ const owner={...champion,className:'Champion',level:4,feats:[feat],x:0,y:0};
+ const foe={...enemy,x:1,y:0,conditions:[]};
+ assert.equal(despairAuraReaches(owner,foe,()=>true),true);
+ assert.equal(despairAuraReaches(owner,{...foe,x:4},()=>true),false);
+ assert.equal(despairAuraReaches({...owner,championAuraSuppressed:true},foe,()=>true),false);
+ assert.equal(despairAuraReaches(owner,foe,()=>false),false);
+ assert.equal(despairAuraReaches({...owner,feats:[]},foe,()=>true),false);
+ assert.equal(classFeatSpatialSaveModifiers([owner],foe,'will',['fear'],false,()=>true)[0]?.value,-1);
+ assert.deepEqual(classFeatSpatialSaveModifiers([owner],foe,'will',['mental'],false,()=>true),[]);
+}
