@@ -5,7 +5,8 @@ import type {MutationPort} from '../core/transactions';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {hasCondition} from '../combat/conditionState';
 import {ancestryFlight} from '../combat/ancestryFlight';
-import {reviewedFlySpeed} from '../combat/reachability';
+import {reviewedFlySpeed,reviewedHorizontalFlightCells} from '../combat/reachability';
+import {jumpCells} from '../combat/jumping';
 import {createActivity} from '../resolution/activities.mjs';
 import {runSequentialActivity,type SequentialContinuation} from './sequentialActivity';
 import {activityChildInvocation,movementChildFacts} from './activityChild';
@@ -31,6 +32,12 @@ function movePlan(state:readonly Combatant[],id:string,p:Point,g:GroundGeometry)
  const move=planGroundMovement(state,id,p.mode,p.x,p.y,g);
  return move.route==='resolver'&&move.path.length>1?move:undefined;
 }
+/** Same live admission used by the board selector; no roll or mutation. */
+export function wingBounceLandings(state:readonly Combatant[],actorId:string,mode:Mode,g:GroundGeometry):Point[]{
+ const actor=state.find(c=>c.id===actorId);if(!actor||!ownedArchetypeGrant(actor,'wingBounce')||g.strike?.turnOwnerId!==actor.id)return [];
+ const cells=mode==='leap'?jumpCells(actor,'leap',g.encounter,g.tileMap,state):mode==='fly'&&!ancestryFlight(actor)?reviewedHorizontalFlightCells(actor,g.encounter,g.tileMap,state):new Map();
+ return Array.from(cells.keys()).flatMap(key=>{const [x,y]=key.split(',').map(Number),point={x,y,mode};return movePlan(state,actorId,point,g)?[point]:[];});
+}
 export function planWingBounce(state:readonly Combatant[],s:WingBounceSelection,g?:GroundGeometry){
  if(!g?.strike||s.second&&!s.targetId)return;
  const first=movePlan(state,s.actorId,s.first,g);if(!first)return;
@@ -47,7 +54,7 @@ export function createWingBounceHandler(g:GroundGeometry|undefined,mutate:Mutati
   const f=i.action.context.facts,p=(prefix:string):Point=>({x:Number(f['activity.'+prefix+'X']??NaN),y:Number(f['activity.'+prefix+'Y']??NaN),mode:f['activity.'+prefix+'Mode'] as Mode});
   return {actorId:i.action.context.actorId,...(i.action.context.targetIds[0]?{targetId:i.action.context.targetIds[0]}:{}),first:p('first'),...(f['activity.secondMode']!==undefined||f['activity.secondX']!==undefined||f['activity.secondY']!==undefined?{second:p('second')}:{})};
  };
- const program=(s:WingBounceSelection)=>({id:WING_BOUNCE,mapTiming:'sequential' as const,steps:[{actionId:definitions[s.first.mode].id},...(s.targetId?[{actionId:tripDefinition.id}]:[]),...(s.second?[{actionId:definitions[s.second.mode].id}]:[])]});
+ const program=(s:WingBounceSelection)=>({id:WING_BOUNCE,mapTiming:'sequential' as const,steps:[{actionId:definitions[s.first.mode].id},...(s.targetId?[{actionId:tripDefinition.id,optional:true}]:[]),...(s.second?[{actionId:definitions[s.second.mode].id,optional:true}]:[])]});
  const validate=(state:readonly Combatant[],i:EffectInvocation)=>planWingBounce(state,select(i),g)?[]:[{code:'wing-bounce-unavailable',ruleId:WING_BOUNCE,source,message:'Requires owned Wing Bounce, legal landing and any selected Trip/second landing'}];
  function run(state:readonly Combatant[],i:EffectInvocation,saved:Saved,random:RandomSource,response?:ReactionDecision):EventResolution{
   const s=select(i),parent=i.action.context.instance;
