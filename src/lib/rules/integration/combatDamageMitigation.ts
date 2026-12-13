@@ -1,5 +1,5 @@
 import {levelSixResistances} from '../combat/levelSixClassFeats';
-import {wornPersistentResistance} from './wornResistanceEquipment';
+import {wornContextualResistances,wornPersistentResistance} from './wornResistanceEquipment';
 import {timedPersistentDamageResistance} from './timedConsumableEffects';
 import {kineticistOriginResistances} from './kineticistJunctions';
 import {energyDefenses} from './energyMutagenRules';
@@ -38,10 +38,11 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   // A live originating creature is authoritative for direct damage only.
   const originResistances=source&&source.id!==target.id&&!extra?.falling&&!extra?.persistentRecovery?.length&&!extra?.persistentOrigin?
     kineticistOriginResistances(target,source.traits,extra?.packets?.map(p=>p.type)??[damageType]):[];
+  const wornContext=wornContextualResistances(target,source,{alchemicalSplash:extra?.alchemicalSplash,direct:!extra?.falling&&!extra?.persistentRecovery?.length&&!extra?.persistentOrigin,damageType:firstType});
   const reacted={...target,
     ...(curse.suppressed.length?{immunities:(target.immunities??[]).filter(i=>!curse.suppressed.includes(i.toLowerCase()))}:{}),
     weaknesses:[...(target.weaknesses??[]),...curseWeak,...energy.weaknesses],
-    resistances:[...kept(extra?.aquaticResistance===true?[{type:'acid',value:5},{type:'fire',value:5}]:[]),...kept(target.resistances),...kept(levelSixResistances(target)),...kept(energy.resistances),...kept(persistentResistances),...kept(innovationArmorResistances(target,hasSuccessfulOverdrive(target))),...kept(originResistances),
+    resistances:[...kept(extra?.aquaticResistance===true?[{type:'acid',value:5},{type:'fire',value:5}]:[]),...kept(target.resistances),...kept(levelSixResistances(target)),...kept(energy.resistances),...kept(persistentResistances),...kept(innovationArmorResistances(target,hasSuccessfulOverdrive(target))),...kept(originResistances),...kept(wornContext),
     ...(skin?[skin]:[]),
     ...(dragonResistance?[dragonResistance]:[]),
     ...(Number.isSafeInteger(reactionResistance)&&reactionResistance!>0?[{type:'all',value:reactionResistance!}]:[]),
