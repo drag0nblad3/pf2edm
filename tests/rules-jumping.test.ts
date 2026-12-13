@@ -82,3 +82,9 @@ for(const wrong of [{...acrobat,heldWeaponHands:{}},{...acrobat,feats:[staffRoot
  assert.equal(horizontalLeapDistance(wrong),10);
  assert.deepEqual(staffAcrobatJumpModifiers(wrong),[]);
 }
+const tripkee={...actor,level:5,sourceCharacterId:'tripkee',playerAncestry:'Tripkee',playerHeritage:'Windweb Tripkee',feats:[{...classifyImportedFeat('Fantastic Leaps','Ancestry',5),slot:'Ancestry Feat 5'}]};
+assert.equal(horizontalLeapDistance(tripkee),20);
+assert.equal(horizontalLeapDistance({...tripkee,level:4}),10);
+assert.equal(horizontalLeapDistance({...tripkee,playerAncestry:'Human'}),10);
+assert.equal(horizontalLeapDistance({...tripkee,feats:[]}),10);
+assert.equal(jumpCells(tripkee,'leap',enc,tiles,[tripkee]).get('5,1')?.cost,20);
