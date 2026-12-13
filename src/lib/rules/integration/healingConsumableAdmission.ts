@@ -83,7 +83,7 @@ export function publishedHealingActivationBound(item:ConsumableItem|undefined):b
  if(!published||!sameFormula(published.formula,item.healFormula))return false;
  const {source}=published,uses=(source.stats as {uses?:{max?:unknown}}).uses;
  if(source.category!==item.category||uses?.max!==1||(!source.t.includes('healing')&&!reviewedProseHealing(source))||!source.t.includes('consumable'))return false;
- if(!/^Activate (?:A|◆|1) \(manipulate\)\n/.test(source.d))return false;
+ if(!/^(?:Activate|Activation) (?:A|◆|1) (?:\(manipulate\)|Interact)(?:\n|$)/.test(source.d))return false;
  const links=source.d.match(/@(?:UUID|Check|Template)\[[^\]]*\]/g)??[];
  const damages=source.d.match(/@Damage\[[^\]]*\]/g)??[];
  return damages.length===1&&(!links.length||links.length===1&&/^@UUID\[Compendium\.pf2e\.equipment-effects\./.test(links[0])&&!!healingDoseEffect(item));
