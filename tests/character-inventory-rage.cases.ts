@@ -31,3 +31,23 @@ import {adrenalineRushCapacity,adrenalineRushBonus} from '../src/lib/playerBarba
  assert.equal(adrenalineRushCapacity({...actor,feats:[{...feat,publishedFeatSourceId:'feats:wrong',sourceLink:undefined}]}),0);
  assert.equal(adrenalineRushCapacity({...actor,className:'Fighter'}),0);
 }
+
+ // Worn, invested, physically owned source increases both carrying thresholds.
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',1));
+ const pc:CharacterSheet={...base,attributes:{...base.attributes,str:3},size:'Medium',inventory:[
+  {id:'cargo',name:'Cargo',category:'other',quantity:1,carryState:'stowed',bulk:9,bulkVerified:true},
+  {id:'belt',name:'Lifting Belt',category:'worn',quantity:1,carryState:'worn',bulk:0.1,bulkVerified:true,equipmentSourceId:'equipment:g2oaOGSpttfH1q6W',invested:true,investable:true}
+ ],equipment:[],weapons:[],shield:undefined,consumables:[],feats:[],specials:[],persistentConditions:[]};
+ const active=characterBulkProjection(pc);assert.equal(active.issue,undefined);assert.equal(active.bulk.encumberedLimit,9);assert.equal(active.bulk.maxBulk,14);assert.equal(active.bulk.isEncumbered,false);
+ const withBelt=(patch:Partial<NonNullable<CharacterSheet['inventory']>[number]>)=>({...pc,inventory:pc.inventory!.map(i=>i.id==='belt'?{...i,...patch}:i)});
+ for(const patch of [{invested:false},{carryState:'stowed' as const,invested:false},{carryState:'dropped' as const,invested:false}]){
+  const inactive=characterBulkProjection(withBelt(patch));assert.equal(inactive.issue,undefined);assert.equal(inactive.bulk.encumberedLimit,8);assert.equal(inactive.bulk.maxBulk,13);assert.equal(inactive.bulk.isEncumbered,true);
+ }
+ const forged=characterBulkProjection(withBelt({equipmentSourceId:'equipment:wrong'}));assert.ok(forged.issue);assert.equal(forged.bulk.encumberedLimit,8);
+ const encounter:CombatEncounterData={id:'belt-bulk',title:'Bulk',subtitle:'Fixture',description:'Test',severity:'Low',xpReward:0,gridWidth:8,gridHeight:8,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
+ const actor=initializeCombatants([pc],encounter,[]).find(c=>c.sourceCharacterId===pc.id)!;
+ const inactive=initializeCombatants([withBelt({invested:false})],encounter,[]).find(c=>c.sourceCharacterId===pc.id)!;
+ assert.equal(actor.conditions.some(c=>c.sourceId===INVENTORY_BULK_SOURCE),false);
+ assert.equal(inactive.conditions.some(c=>c.sourceId===INVENTORY_BULK_SOURCE),true);
+}
