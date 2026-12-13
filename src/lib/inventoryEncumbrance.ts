@@ -89,6 +89,9 @@ export function liveCombatBulk(actor:Combatant,basis=actor.combatBulkBasis){
  }).filter(i=>i.quantity>0);
  return computeBulkTotals(items,basis.strength,basis.capacityBonus+adrenalineRushCapacity(actor),basis.size,reviewedMutagenBulkReduction(actor.conditions));
 }
+/** Crossing the ordinary encumbrance threshold only changes the owned
+ * Encumbered condition. Never drop, destroy, transfer, or unhold items.
+ * Above-maximum admission is a separate inventory-capacity policy. */
 export function reconcileCombatInventoryBulk(actor:Combatant):Combatant{
  const bulk=liveCombatBulk(actor);
  if(!bulk)return actor;
@@ -99,9 +102,9 @@ export function reconcileCombatInventoryBulk(actor:Combatant):Combatant{
  return {...actor,conditions};
 }
 
-/** Until forced dropping and overloaded inventory settlement are modeled,
- * accept only a verified Small/Medium load that remains legal even if all
- * containers are unpacked. No guessed capacity or free item disposal. */
+/** Require a verified Small/Medium load that stays within maximum capacity
+ * even if unpacked. Ordinary encumbrance remains legal and never forces item
+ * disposal. Above-maximum loads require separate capacity review. */
 export function canApplyCognitiveMutagen(actor:Combatant):boolean{
  const basis=actor.combatBulkBasis;
  if(!basis||!liveCombatBulk(actor)||!['Small','Medium'].includes(basis.size))return false;
