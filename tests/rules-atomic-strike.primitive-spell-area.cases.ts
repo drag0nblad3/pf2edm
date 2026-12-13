@@ -397,3 +397,35 @@ for(const [rank,natural] of [[2,.99],[3,.99],[3,.01]] as const){
  const expired=state.map(c=>c.id===owner.id?{...c,sourceScopedEffects:marks}:c);
  assert.equal(damage(expired,foe.id,'bleed').find(c=>c.id===caster.id)?.currentHp,10);
 }
+
+// Low-coverage divine/occult touch displacement, with an open straight lane.
+for(const [natural,feet] of [[.01,30],[.51,15],[.76,5],[.99,0]] as const){
+ const spell=resolvePrimitiveSpell('Begone',3,'divine',5);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:5,heroPoints:0,spellcasters:[{...directCaster,tradition:'divine' as const,spellDC:15,slotsMax:{3:1},slotsUsed:{},spells:[spell]}]};
+ const foe={...saveEnemy,x:1,y:0,zFt:0,saves:{fortitude:0,reflex:0,will:0},currentHp:100,maxHp:100,tempHp:0,conditions:[],immunities:[]};
+ const g={...spellGeometry,encounter:{...spellGeometry.encounter,gridWidth:12,gridHeight:12,ambientLight:'bright' as const},tileMap:new Map()};
+ const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,1)?.nativeOnly);
+ const request=compiledEffectSpellRequest('begone:'+natural,{actorId:caster.id,optionKey:option.key,rank:3,actionCost:1},foe.id);
+ const result=executeCompiledEffectSpell(initial,request,0,g,{next:()=>natural});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ if(result.status!=='completed')throw Error('Begone did not complete');
+ assert.equal(result.snapshot.state.find(c=>c.id===foe.id)?.x,1+feet/5);
+ assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[3],1);
+ assert.equal(result.snapshot.state[0].actionsRemaining,2);
+}
+// Monk's fixed self-healing alternative consumes its normal focus/action
+// debit, not a free healing shortcut. The affliction alternative is manual.
+for(const rank of [2,3]){
+ const spell=resolvePrimitiveSpell('Harmonize Self',rank,'focus',rank*2-1,true);
+ const caster={...spellHero,level:rank*2-1,traits:['humanoid'],currentHp:10,maxHp:50,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],spellcasters:[{...directCaster,slotsMax:{},slotsUsed:{},spells:[]}]};
+ const initial=initialCombatantSnapshot([caster]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option);assert.equal(option.spell.targetType,'self');assert.ok(primitiveSpellRow(option.spell,caster,1)?.nativeOnly);
+ const request=compiledEffectSpellRequest('harmonize:'+rank,{actorId:caster.id,optionKey:option.key,rank:option.defaultRank??rank,actionCost:1},caster.id);
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{throw Error('Unexpected healing die');}});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ if(result.status!=='completed')throw Error('Harmonize Self did not complete');
+ assert.equal(result.snapshot.state[0].currentHp,10+8*(rank-1));
+ assert.equal(result.snapshot.state[0].focusPointsCurrent,0);
+ assert.equal(result.snapshot.state[0].actionsRemaining,2);
+}
