@@ -42,7 +42,7 @@ assert.equal(resolveExplorationAttempt(urn,resolveExplorationCheck(urn,[firstLev
 assert.equal(urn.setFlagOnSuccess,'lodge_dead_drop_found');
 
 {
- const kit=tool("Adventurer's Kit");assert.equal(ownedPryingTool(kit)?.sourceId,'equipment:campaign-adventurers-kit');assert.equal(check(kit)?.modifier,8);
+ const kit=tool("Adventurer's Kit");assert.equal(ownedPryingTool(kit)?.sourceId,'equipment:campaign-adventurers-kit');assert.equal(check(kit)?.modifier,8);assert.ok(check(kit)?.label.includes("Adventurer's Kit"));
  assert.equal(check({...kit,equipment:["Adventurer's Kit",'Crowbar (Levered)']})?.modifier,9);
  const droppedKit={...kit,inventory:ensureCharacterInventory(kit).map(i=>({...i,carryState:'dropped' as const}))};assert.equal(check(droppedKit)?.modifier,6);
 }
