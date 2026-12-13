@@ -16,8 +16,8 @@
       "sourceFingerprint": "af634604238675880e427baf11788e901a8626c128dc9c9ba70e101dc8dc7b84",
       "name": "Noxious Metals",
       "rank": 3,
-      "blockedBy": "Living recipient filter and trait-gated persistent poison and sickened.",
-      "status": "deferred",
+      "blockedBy": "Trait- or anathema-gated persistent poison and linked sickened are not automated.",
+      "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     },
     {
@@ -196,8 +196,8 @@
       "sourceFingerprint": "b1a2634cb53b66506db62a59396c52efc2b856ac6e01b4a0aad88633183aece1",
       "name": "Spray of Salt",
       "rank": 2,
-      "blockedBy": "Trait-gated heightened persistent spirit damage.",
-      "status": "deferred",
+      "blockedBy": "Persistent spirit damage against ooze, unholy or water targets is not automated.",
+      "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     },
     {
@@ -214,8 +214,8 @@
       "sourceFingerprint": "37e9bbafbb64caed82ed223c8037ef63dffcbf5ea99d37fde545a1c5c0a49377",
       "name": "Threatening Mimicry",
       "rank": 3,
-      "blockedBy": "Frightened recovery depends on damage dealt to caster.",
-      "status": "deferred",
+      "blockedBy": "Frightened does not yet preserve its value when the affected creature damages the caster during its turn.",
+      "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     },
     {
@@ -431,6 +431,15 @@
       "name": "Zenith Star",
       "rank": 1,
       "blockedBy": "The immediate vision condition is automated. The night-sky tracking mark, Sustain, Wisdom-based mark limit and dismissal, day-scale heightening, and rank-4 concealment exception remain manual. Exact-head native transaction and CI verification pending; partial implementation only.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:XFtO4BBI22Uox2QP",
+      "sourceFingerprint": "59c9017c4f29804b3fc6bfd49091f09cafdf951c85510f4eb1cc6bca5291f89f",
+      "name": "Sudden Blight",
+      "rank": 2,
+      "blockedBy": "Disease-related save penalty, optional plant destruction, terrain changes and plant counteract are not automated.",
       "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     }

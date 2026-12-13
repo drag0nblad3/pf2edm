@@ -5373,6 +5373,79 @@
       "manualFollowups": [
         "Native encounter clock handles the one-minute duration; cross-encounter expiration and player Escape control remain unverified."
       ]
+    },
+    {
+      "sourceId": "spells:3A3ueS9Q0s3U8KXE",
+      "sourceFingerprint": "af634604238675880e427baf11788e901a8626c128dc9c9ba70e101dc8dc7b84",
+      "target": "area",
+      "areaLivingOnly": true,
+      "manualFollowups": [
+        "Trait- or anathema-gated persistent poison and linked sickened are not automated."
+      ]
+    },
+    {
+      "sourceId": "spells:nb7qD4UXemhQJrSd",
+      "sourceFingerprint": "b1a2634cb53b66506db62a59396c52efc2b856ac6e01b4a0aad88633183aece1",
+      "target": "area",
+      "explicitDamageDegrees": true,
+      "manualFollowups": [
+        "Persistent spirit damage against ooze, unholy or water targets is not automated."
+      ]
+    },
+    {
+      "sourceId": "spells:s0i3S4fg2XDQX4a7",
+      "sourceFingerprint": "37e9bbafbb64caed82ed223c8037ef63dffcbf5ea99d37fde545a1c5c0a49377",
+      "target": "area",
+      "areaConditionOnly": true,
+      "areaRecipients": "enemies",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TBSHQspnbcqxsmjL",
+              "name": "Frightened",
+              "value": 3
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TBSHQspnbcqxsmjL",
+              "name": "Frightened",
+              "value": 2
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TBSHQspnbcqxsmjL",
+              "name": "Frightened",
+              "value": 1
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "Frightened does not yet preserve its value when the affected creature damages the caster during its turn."
+      ]
+    },
+    {
+      "sourceId": "spells:XFtO4BBI22Uox2QP",
+      "sourceFingerprint": "59c9017c4f29804b3fc6bfd49091f09cafdf951c85510f4eb1cc6bca5291f89f",
+      "target": "area",
+      "areaLivingOnly": true,
+      "manualFollowups": [
+        "Disease-related save penalty, optional plant destruction, terrain changes and plant counteract are not automated."
+      ]
     }
   ]
 }

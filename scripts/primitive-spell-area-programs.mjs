@@ -9,6 +9,10 @@ export function sharedSaveSteps(formula,type,statistic,riders,basic,requireThat)
  * recipient's shared damage leaf on the reviewed degrees with the reviewed
  * multiplier; `living` wraps the save so only living recipients are affected. */
 export function areaRiders(review,sys,rank,requireThat,steps){
+ if(review.areaLivingOnly){
+  requireThat(review.areaLivingOnly===true&&!review.areaUndeadOnly&&!review.persistentRider&&!review.areaFlatPersistent&&!review.fixedAreaPersistent&&/\b(?:all living creatures|Each living creature) in the area\b/.test(sys.description.value)&&sys.defense?.save?.basic===true,'Unsupported living-only area review');
+  return [steps[0],{primitive:'composition.branch',input:{when:{recipient:{trait:'living'}},then:steps.slice(1)}}];
+ }
  if(review.areaUndeadOnly){
   requireThat(review.areaUndeadOnly===true&&sys.defense?.save?.basic===true&&sys.description.value.includes('Each undead creature in the area takes')&&Object.values(sys.damage??{}).length===1&&Object.values(sys.damage)[0].type==='vitality'&&!review.saveBranches&&!review.persistentRider&&!review.areaFlatPersistent,'Unsupported undead-only area review');
   return [steps[0],{primitive:'composition.branch',input:{when:{recipient:{trait:'undead-trait'}},then:steps.slice(1)}}];
