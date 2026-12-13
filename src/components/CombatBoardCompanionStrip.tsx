@@ -1,5 +1,6 @@
 import {toggleFamiliarSpace,maskFamiliarOwned} from '../lib/rules/integration/familiarSpace';
 import {maskTransformRequest} from '../lib/rules/integration/maskFamiliarAction';
+import {maskInspectionProfile} from '../lib/rules/integration/maskFamiliarStudy';
 import {DRAGON_EIDOLON} from '../lib/rules/integration/eidolonBreathChoice';
 import {canEidolonDragonBreath} from '../lib/rules/integration/eidolonDragonBreath';
 import {spiritCompanionBlessed,spiritCompanionRequest} from '../lib/rules/integration/spiritCompanion';
@@ -10,7 +11,7 @@ import {constructTremorsenseRange} from '../lib/rules/integration/impreciseGroun
 import {explodeRequest} from '../lib/rules/integration/inventorExplode';
 import {constructFirstAidRequest} from '../lib/rules/integration/constructFirstAid';
 import {constructSparking} from '../lib/rules/integration/constructVitality';
-import {RECALL_FAMILIAR,LUMINOUS,EXTRA_VIAL,utilityRequest,familiarFocusRequest,restorativeRequest,isOwnedConstructInnovation,minionCommandRequest,autonomousConstructRequest,independentFamiliarRequest,independentActionActive} from '../lib/rules/integration/minionCommand';
+import {medicRequest,RECALL_FAMILIAR,LUMINOUS,EXTRA_VIAL,utilityRequest,familiarFocusRequest,restorativeRequest,isOwnedConstructInnovation,minionCommandRequest,autonomousConstructRequest,independentFamiliarRequest,independentActionActive} from '../lib/rules/integration/minionCommand';
 import {previewBasicAction} from '../lib/rules/integration/basicCombatActions';
 import { hasCondition } from '../lib/combatEngine';
 import { planSustainSummon, summonSustainReady } from '../lib/rules/integration/combatSustain';
@@ -45,7 +46,8 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                       const geometry=boardStrikeGeometry();
                       const preview=geometry.strike&&previewBasicAction(combatantSnapshot,maskTransformRequest('preview:mask-transform',turnOwner.id),geometry);
                       const disabled=!!pendingSpellCast||nativeRegeneration||battleOutcome!=='active'||!!pendingReaction||!!pendingHeroReroll||!!resolverPending||!preview||preview.route!=='resolver'||!preview.result.allowed;
-                      return <button key={'mask-'+comp.id} type="button" aria-pressed={!!comp.mergedFamiliar} disabled={disabled}
+                      const inspection=maskInspectionProfile(combatants,turnOwner.id);
+                      return <span key={'mask-'+comp.id} className="flex items-center gap-1 shrink-0"><button type="button" aria-pressed={!!comp.mergedFamiliar} disabled={disabled}
                         title="Mask form uses the same protected shared space as a merged familiar. Transformation costs two actions."
                         onClick={()=>{if(pilotBusyRef.current||disabled)return;
                           if(dispatchBoardTransaction(maskTransformRequest('board:mask-transform:'+(++pilotSequence.current),turnOwner.id),boardStrikeGeometry())){
@@ -53,7 +55,7 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                           }
                         }} className="px-2 py-1 rounded border border-[#62C38E]/50 text-[10px] whitespace-nowrap shrink-0 disabled:opacity-50 aria-pressed:bg-[#245544]">
                         {comp.mergedFamiliar?'Detach mask (2◆)':'Wear mask (2◆)'}
-                      </button>;
+                      </button>{inspection&&<span className="text-[10px] text-[#B4BAC6] whitespace-nowrap" title={inspection.passingGlance?'Passes a casual glance without Impersonate; active observer studies against the familiar’s Deception DC.':'Recognizably supernatural unless it successfully Impersonates a mask.'}>{inspection.passingGlance?'Mask Freeze · study DC '+inspection.dc:'Mask · study DC '+inspection.dc}</span>}</span>;
                     }
                     const toggle=(state:typeof combatants)=>toggleFamiliarSpace(state,turnOwner.id,comp.id,encounter,tileMap);
                     const unavailable=!!pendingSpellCast||nativeRegeneration||battleOutcome!=='active'||!!pendingReaction||!!pendingHeroReroll||!!resolverPending||toggle(combatants)===combatants;
@@ -126,7 +128,7 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                       onClick={()=>dispatchBoardTransaction(spiritCompanionRequest('board:spirit-companion:'+(++pilotSequence.current),turnOwner.id,comp.id),boardStrikeGeometry())}
                       className="px-2 py-1 rounded border border-[#E5B85C]/40 text-[#E5B85C] text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">{active?'Spirit blessing active':'Sustain Spirit Companion (1◆)'}</button>;
                   })}
-                  {linkedCompanions.filter(comp=>(comp.constructAdvanced||comp.independentFamiliar&&!comp.mergedFamiliar)&&!comp.commandedThisTurn&&!comp.matureFreeActionUsed).map(comp=>{
+                  {linkedCompanions.filter(comp=>(comp.constructAdvanced||comp.independentFamiliar&&(!comp.mergedFamiliar||comp.medicRank||comp.labAssistant))&&!comp.commandedThisTurn&&!comp.matureFreeActionUsed).map(comp=>{
                     const geometry=boardStrikeGeometry();
                     const request=comp.independentFamiliar?independentFamiliarRequest:autonomousConstructRequest;
                     const preview=geometry.strike&&previewBasicAction(combatantSnapshot,request('preview:autonomous:'+comp.id,turnOwner.id,comp.id),geometry);
@@ -154,6 +156,15 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                       onClick={()=>dispatchBoardTransaction(familiarFocusRequest('board:focus:'+(++pilotSequence.current),comp.id,turnOwner.id),boardStrikeGeometry())}
                       className="px-2 py-1 rounded border border-white/20 text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">
                       Familiar Focus · +1 Focus (2◆)
+                    </button>;
+                  })}
+                  {linkedCompanions.filter(c=>c.medicRank&&(c.commandedThisTurn||independentActionActive(c))&&!turnOwner.daily?.familiarMedicUsed).map(c=>{
+                    const request=(id:string)=>medicRequest(id,c.id,turnOwner.id);
+                    const preview=previewBasicAction(combatantSnapshot,request('preview:medic:'+c.id),boardStrikeGeometry());
+                    return <button key={'medic-'+c.id} type="button" disabled={preview.route!=='resolver'||!preview.result.allowed}
+                      onClick={()=>dispatchBoardTransaction(request('board:medic:'+(++pilotSequence.current)),boardStrikeGeometry())}
+                      className="px-2 py-1 rounded border border-[#62C38E]/40 text-[#62C38E] text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">
+                      Medic · Heal {c.medicRank}d8 (1◆)
                     </button>;
                   })}
                   {linkedCompanions.filter(comp=>comp.restorativeFamiliarDice&&comp.commandedThisTurn&&!turnOwner.daily?.restorativeFamiliarUsed).map(comp=>{
