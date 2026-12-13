@@ -63,7 +63,7 @@ export function nativePrimitiveHealing(lookup:(actionId:string)=>ActionDefinitio
  }
  function target(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource,polarity?:VitalityPolarity){
   const origin=state.find(a=>a.id===originId),recipient=state.find(a=>a.id===recipientId);
-  if(new Set(state.map(a=>a.id)).size!==state.length||!origin||!recipient||origin.defeated||recipient.defeated||!eligible(state,originId,recipientId,source))
+  if(new Set(state.map(a=>a.id)).size!==state.length||!origin||!recipient||origin.defeated||recipient.mergedFamiliar||recipient.immunities?.includes('healing')||recipient.defeated||!eligible(state,originId,recipientId,source))
    throw Error('Unbound native healing recipient');
   if(polarity&&vitalityEffectMode(polarity,recipient,true)!=='heal')throw Error('Recipient physiology incompatible with reviewed healing polarity');
   return recipient;

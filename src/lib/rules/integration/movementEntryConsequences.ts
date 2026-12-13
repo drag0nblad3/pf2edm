@@ -126,7 +126,7 @@ export function resolveMovementEntry(state:readonly Combatant[],invocation:Effec
      const natural=roll(20),save=resolveRolledEffectSave(actor,saveType,natural,dc,tile.hazardKind==='trap'?['trap']:[]);
      const total=save.rollTotal,degree=save.degree,label=tile.label??'Hazard';
      emit(id+':save','check.degree',{degree,natural,total,dc,saveType,label,square:key,x:to.x,y:to.y,zFt:to.zFt});
-     const amount=scaleDamage(Math.max(0,rollFormula(formula,roll).total),basicSaveMultiplier(degree));
+     const amount=scaleDamage(Math.max(0,rollFormula(formula,roll).total),basicSaveMultiplier(degree,actor,saveType));
      damage(id,amount,damageType,degree==='criticalFailure',false,label,key);
      if(get()!.defeated||get()!.currentHp<=0)break;
    }
@@ -139,7 +139,7 @@ export function resolveMovementEntry(state:readonly Combatant[],invocation:Effec
    let multiplier:0|0.5|1|2=1,critical=false;
    if(hit.save){
     const natural=roll(20),save=resolveRolledEffectSave(get()!,hit.save.statistic,natural,hit.save.dc,[]);
-    multiplier=basicSaveMultiplier(save.degree);critical=save.degree==='criticalFailure';
+    multiplier=basicSaveMultiplier(save.degree,get(),hit.save.statistic);critical=save.degree==='criticalFailure';
     emit(id+':save','check.degree',{degree:save.degree,natural,total:save.rollTotal,dc:hit.save.dc,saveType:hit.save.statistic,label,square:key,x:to.x,y:to.y,zFt:to.zFt});
    }
    const raw=scaleDamage(rollReviewedFormula(hit.formula,roll),multiplier);

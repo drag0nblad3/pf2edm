@@ -1,6 +1,7 @@
 import {companionHp} from '../lib/campaigns/companionVitality';
 import { familiarOwnerStatistics } from '../lib/characterCompanionStats';
 import React from 'react';
+import { lookupEquipment } from '../lib/equipmentCompendium';
 import type { CharacterSheet, CompanionProfile } from '../types/pf2e';
 import type { ActorSheetDetails } from '../types/pf2e/characters';
 import { characterAncestryResistances } from '../lib/ancestryHeritageRules';
@@ -70,7 +71,7 @@ export function RosterInventoryFacts({character: pc}: {character: CharacterSheet
     </div>
     {pc.shield && <Fact label="Shield durability" value={pc.shield.name + ' · HP ' + pc.shield.currentHp + '/' + pc.shield.maxHp + ' · Hardness ' + pc.shield.hardness}/>}
     {(pc.armorPotency !== undefined || pc.armorResilient !== undefined) && <div className="grid grid-cols-2 gap-1.5"><Fact label="Armor potency tier" value={pc.armorPotency}/><Fact label="Armor resilient tier" value={pc.armorResilient}/></div>}
-    {pc.formulaBook !== undefined && <Fact label="Formula book" value={pc.formulaBook.join(', ') || 'No formulas recorded'}/>}
+    <Fact label="Known formulas" value={[...new Set([...(pc.formulaBook ?? []), ...[...Object.values(pc.grantedFormulas ?? {}).flat(), ...(pc.knownFormulas ?? [])].map(id => lookupEquipment(id)?.n ?? id)])].join(', ') || 'None yet'}/>
   </section>;
 }
 
@@ -169,6 +170,17 @@ export function CompanionSheetFields({companion: comp, owner}: {companion: Compa
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
       {Object.entries(stats.skills ?? {}).map(([skill, modifier]) => <Fact key={skill} label={skill} value={modifier === undefined ? undefined : formatMod(modifier)}/>)}
     </div>
+    {familiar && <Fact label="Traits" value={familiar.traits.join(', ')}/>}
+    {familiar?.immunities && <Fact label="Immunities" value={familiar.immunities.join(', ')}/>}
+    {familiar?.voidHealing && <Fact label="Healing" value="Void"/>}
+    {familiar?.damageAvoidance && <Fact label="Damage Avoidance" value={familiar.damageAvoidance}/>}
+    {familiar && Object.entries(familiar.senseRanges).map(([sense,ft]) =>
+      ft !== undefined && <Fact key={sense} label={sense} value={`${ft} ft`}/>
+    )}
+    {familiar?.resistances?.map(r => <Fact key={r.type} label={`Resistance to ${r.type}`} value={r.value}/>)}
+    {familiar && Object.entries(familiar.alternateSpeeds).map(([mode,ft]) =>
+      ft !== undefined && <Fact key={mode} label={mode === 'climb' ? 'Climb' : mode === 'fly' ? 'Fly' : 'Swim'} value={`${ft} ft`}/>
+    )}
     <ActorSheetFields details={comp.sheetDetails} landSpeed={comp.speedFt} vision={comp.vision}/>
   </details>;
 }
