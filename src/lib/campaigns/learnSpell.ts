@@ -1,3 +1,4 @@
+import {dragonArcanaAccess} from '../rules/spellcasting/dragonArcana';
 import type {CampaignState,CharacterSheet,DowntimeActivityRecord,SkillKey,SpellcasterProfile} from '../../types/pf2e';
 import {listCompendiumSpells,normalizeRulesName} from '../pf2eRulesCompendium';
 import {resolveSpellEntry} from '../pf2eCompendium';
@@ -28,7 +29,7 @@ function book(pc:CharacterSheet){
 export type LearningOption={sourceId:string;name:string;rank:number;priceCopper:number;dc:number};
 function choicesFor(pc:CharacterSheet,b:NonNullable<ReturnType<typeof book>>):LearningOption[]{
  const known=new Set(b.caster.spells.map(s=>normalizeRulesName(s.name)));
- return listCompendiumSpells(s=>s.rm===1&&!!s.sourceId?.startsWith('spells:')&&s.tr.includes(b.caster.tradition)&&!s.fo&&!s.t.includes('focus')&&(!s.ra||s.ra==='common')&&s.r>=0&&s.r<=Math.min(b.highest,4)&&!known.has(normalizeRulesName(s.n))&&(pc.failedSpellLearning?.[s.sourceId!]??0)<pc.level)
+ return listCompendiumSpells(s=>s.rm===1&&!!s.sourceId?.startsWith('spells:')&&(s.tr.includes(b.caster.tradition)||dragonArcanaAccess(pc,b.caster,s))&&!s.fo&&!s.t.includes('focus')&&(!s.ra||s.ra==='common')&&s.r>=0&&s.r<=Math.min(b.highest,4)&&!known.has(normalizeRulesName(s.n))&&(pc.failedSpellLearning?.[s.sourceId!]??0)<pc.level)
  .flatMap(s=>{const material=learnSpellMaterials(s.r);return material?[{sourceId:s.sourceId!,name:s.n,rank:s.r,...material}]:[];})
  .sort((a,b)=>a.rank-b.rank||a.name.localeCompare(b.name));
 }
