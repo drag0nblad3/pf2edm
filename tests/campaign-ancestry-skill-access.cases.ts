@@ -176,4 +176,32 @@ for(const [targetLevel,degree] of [[3,'criticalSuccess'],[5,'success'],[6,'succe
 const lowerRequest={...request,targetLevel:4};
 const lowerCheck=resolveExplorationCheck(lowerRequest,[empath],'auto');assert.ok(lowerCheck);
 assert.equal(resolveExplorationAttempt(lowerRequest,lowerCheck,()=>lowerCheck.dc-lowerCheck.modifier)?.check?.degree,'criticalSuccess');
+
+const animalScene:ExplorationHotspot={id:'animal-talk',label:'Animal conversation',description:'A willing animal',skill:'diplomacy',targetTraits:['animal'],animalEmpathy:{action:'make-impression',minutes:1},dc:15,outcomes:{success:'Understands',failure:'Refuses'}};
+assert.equal(resolveExplorationCheck(animalScene,[animalSpeaker],'auto')?.modifier,5);
+assert.equal(resolveExplorationCheck(animalScene,[{...animalSpeaker,feats:[]}],'auto'),undefined);
+assert.equal(resolveExplorationCheck(animalScene,[waterTalk],'auto'),undefined);
+assert.equal(resolveExplorationCheck({...animalScene,targetTraits:['animal','aquatic']},[waterTalk],'auto')?.modifier,5);
+const batSpeaker={...animalSpeaker,ancestry:'Sprite',heritage:'Nyktera Sprite',feats:[{...classifyImportedFeat('Speak with Bats','Ancestry',1),slot:'Ancestry Feat 1'}]};
+const nightSpeaker={...nocturnal,feats:[{...classifyImportedFeat('Voice of the Night','Ancestry',1),slot:'Ancestry Feat 1'}]};
+const batScene={...animalScene,targetTraits:['animal','bat']};
+assert.equal(resolveExplorationCheck(batScene,[batSpeaker],'auto')?.modifier,6);
+assert.equal(resolveExplorationCheck(batScene,[nightSpeaker],'auto')?.modifier,5);
+assert.equal(resolveExplorationCheck({...batScene,targetTraits:['bat']},[batSpeaker],'auto'),undefined);
+assert.equal(resolveExplorationCheck(batScene,[{...batSpeaker,heritage:'Draxie Sprite'}],'auto'),undefined);
+const allSpeaker={...batSpeaker,level:5,feats:[...batSpeaker.feats,{...classifyImportedFeat('Animal Speaker','Ancestry',5),slot:'Ancestry Feat 5'}]};
+assert.equal(resolveExplorationCheck(animalScene,[allSpeaker],'auto')?.modifier,5);
+assert.equal(resolveExplorationCheck(batScene,[allSpeaker],'auto')?.modifier,6);
+const skeleton={...animalSpeaker,ancestry:'Skeleton',heritage:'Sturdy Skeleton',feats:[{...classifyImportedFeat('Undead Empathy','Ancestry',1),slot:'Ancestry Feat 1'}]};
+const undead:ExplorationHotspot={id:'undead-talk',label:'Undead conversation',description:'A willing mindless undead',skill:'diplomacy',checkAction:'request',targetTraits:['undead','mindless'],undeadEmpathy:{willingToListen:true,simpleRequest:true,controllerLevel:3},dc:15,outcomes:{success:'Agrees',failure:'Refuses'}};
+const undeadCheck=resolveExplorationCheck(undead,[skeleton],'auto');assert.ok(undeadCheck);
+const ordinary=resolveExplorationAttempt(undead,undeadCheck,()=>15-undeadCheck.modifier);
+assert.equal(ordinary?.check?.degree,'success');assert.equal(ordinary?.succeeded,false);assert.equal(ordinary?.narrative,'Refuses');
+assert.equal(resolveExplorationAttempt(undead,undeadCheck,()=>20)?.succeeded,true);
+assert.equal(resolveExplorationAttempt({...undead,undeadEmpathy:{willingToListen:true,simpleRequest:true,controllerLevel:1}},undeadCheck,()=>15-undeadCheck.modifier)?.succeeded,true);
+assert.equal(resolveExplorationCheck(undead,[animalSpeaker],'auto'),undefined);
+assert.equal(resolveExplorationCheck({...undead,undeadEmpathy:undefined},[skeleton],'auto'),undefined);
+assert.equal(resolveExplorationCheck({...undead,undeadEmpathy:{willingToListen:true}},[skeleton],'auto'),undefined);
+assert.equal(resolveExplorationCheck({...undead,targetTraits:['undead']},[skeleton],'auto'),undefined);
+assert.equal(resolveExplorationAttempt(undead,{...undeadCheck,actor:animalSpeaker},()=>20),undefined);
 }
