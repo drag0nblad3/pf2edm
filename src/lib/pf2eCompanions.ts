@@ -116,6 +116,7 @@ export function createAnimalCompanion(
     maxHp,
     ac,
     speedFt: preset.speedFt,
+    mountSpeeds: preset.mountSpeeds,
     perception: wis + prof,
     vision: preset.vision,
     saves: {
@@ -128,9 +129,12 @@ export function createAnimalCompanion(
       athletics: str + prof,
       stealth: dex + prof,
       survival: wis + prof,
+      ...(preset.intimidation?{intimidation:prof}:{}),
     },
     weapons,
     specialAbilities: [
+      ...(preset.note?[preset.note]:[]),
+      ...(preset.scentFt?['Scent (imprecise) '+preset.scentFt+' ft']:[]),
       isMature ? 'Mature Companion (1 free Stride/Strike if not Commanded)' : 'Young Companion (2 actions when Commanded)',
       `Support: ${preset.supportBenefit}`,
     ],
@@ -306,7 +310,7 @@ export function rescaleCompanionToLevel(
       : comp.portraitUrl;
   return {
     ...projected,
-    barding:comp.barding,startMounted:comp.startMounted,mountSpeeds:comp.mountSpeeds,
+    barding:comp.barding,startMounted:comp.startMounted,mountSpeeds:comp.mountSpeeds??projected.mountSpeeds,
     id: comp.id,
     currentHp:rescaledCompanionHp(comp,projected.maxHp),
     ...(validConstructChoice(comp.constructPrototype)?{constructDestroyed:comp.constructDestroyed,constructBreakage:comp.constructBreakage,constructVitalityAtSeconds:comp.constructVitalityAtSeconds}:{}),

@@ -205,6 +205,7 @@ export type SupportEffectKey =
   | 'bird_dazzle_bleed'
   | 'horse_charge_bonus'
   | 'badger_rage_damage'
+  | 'antelope_bleed'
   | 'generic_support';
 
 /** Optional sheet projection contract. Missing means unknown, not zero or untrained.

@@ -1,6 +1,13 @@
 import type {CompanionProfile,SupportEffectKey,VisionType} from '../types/pf2e';
 
+import {mountPresets} from './mountPresets';
+
 export interface AnimalPresetDef {
+  mountSpeeds?: CompanionProfile['mountSpeeds'];
+  minLevel?: number;
+  scentFt?: number;
+  intimidation?: boolean;
+  note?: string;
   subtype: string;
   defaultName: string;
   size: CompanionProfile['size'];
@@ -143,7 +150,17 @@ export const ANIMAL_COMPANION_PRESETS: AnimalPresetDef[] = [
     primaryWeapon: { name: 'Jaws', die: 8, damageType: 'piercing', traits: [] },
     color: '#C75D38',
   },
+  ...mountPresets,
 ];
+
+export function companionOptionLabel(p:AnimalPresetDef|EidolonPresetDef){
+  if(!('isMount' in p) || !p.isMount)return p.subtype;
+  return [p.subtype,'Mount',p.size,p.speedFt+' ft',
+    p.mountSpeeds?.swim && 'Swim '+p.mountSpeeds.swim+' ft',
+    p.mountSpeeds?.fly && 'Fly '+p.mountSpeeds.fly+' ft',
+    p.minLevel && 'Level '+p.minLevel,p.supportEffectKey==='generic_support' && 'Manual Support',
+  ].filter(Boolean).join(' · ');
+}
 
 export interface EidolonPresetDef {
   subtype: string;

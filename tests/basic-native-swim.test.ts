@@ -270,3 +270,27 @@ import {footprintsOverlap} from '../src/lib/rules/combat/gridGeometry';
   assert.equal(ride([rider,{...horse,...invalid}])[0].actionsRemaining,3);
  }
 }
+
+import {mountPresets} from '../src/lib/mountPresets';
+for(const preset of mountPresets){
+ const level=preset.minLevel??1;
+ const companion=createAnimalCompanion(preset.subtype,level);
+ assert.equal(companion.subtype,preset.subtype);
+ assert.equal(companion.isMount,true);
+ assert.equal(companion.size,preset.size);
+ if(!preset.mountSpeeds)continue;
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',level));
+ const field={...encounter,pcSpawns:[{x:0,y:0}],terrainTiles:[]};
+ const [owner,mount]=initializeCombatants([{...sheet,companions:[{...companion,startMounted:true}]}],field,[]);
+ assert.equal(owner.mountedOnId,mount.id);
+ const mode=preset.mountSpeeds.fly?'fly':'swim';
+ assert.equal(mount.alternateSpeeds?.[mode],preset.mountSpeeds[mode]);
+ const water=new Map(tileMap);
+ for(let x=0;x<9;x++)water.set(x+',1',{x,y:1,terrain:'water'} as GridTile);
+ const geometry={encounter:field,tileMap:water,strike:{...g.strike,tileMap:water,turnOwnerId:owner.id},
+   movementConsequences:{encounterLevel:level,hazardsDisabled:false,turnOwnerId:owner.id}};
+ const pair=[owner,{...mount,commandedThisTurn:true,actionsRemaining:2}];
+ const moved=dispatchCombatAction(initialCombatantSnapshot(pair),moveRequest(mode,mount.id,mode,3,0),0,geometry,{next:()=>0.5});
+ assert.equal(moved.snapshot.state[1].x,3,JSON.stringify(moved.route).slice(0,300));
+ assert.equal(moved.snapshot.state[0].x,3);
+}

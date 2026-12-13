@@ -1,4 +1,4 @@
-import {mountedOrders} from '../lib/rules/integration/minionCommand';
+import {MountOrders} from './MountOrders';
 import {rideable} from '../lib/rules/combat/mountedPair';
 import {mountRequest,quickMount} from '../lib/rules/integration/mountAction';
 import {toggleFamiliarSpace,maskFamiliarOwned} from '../lib/rules/integration/familiarSpace';
@@ -138,7 +138,7 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                         {comp.commandOutcome&&comp.commandOutcome+' · '}{comp.isSummoned ? 'Sustain' : 'Command'} {comp.name.split(' ')[0]}
                       </button>
                     ))}
-                  {linkedCompanions.flatMap(c=>mountedOrders(turnOwner,c).map(([id,label])=><button key={id+c.id} type="button" disabled={ownerActionsRemaining<2} className="px-2 text-xs text-amber-300 disabled:opacity-40" onClick={()=>{if(dispatchBoardTransaction({id:id+(++pilotSequence.current),actorId:turnOwner.id,targetIds:[c.id],actionId:id},boardStrikeGeometry()))setControlledUnitId(c.id)}}>{label} {c.name} (2◆)</button>))}
+                  <MountOrders context={context}/>
                   {ownedArchetypeGrant(turnOwner,'spiritCompanion')&&linkedCompanions.filter(comp=>comp.companionKind==='animal_companion'&&!comp.defeated).map(comp=>{
                     const geometry=boardStrikeGeometry();
                     const active=spiritCompanionBlessed(combatants,comp);

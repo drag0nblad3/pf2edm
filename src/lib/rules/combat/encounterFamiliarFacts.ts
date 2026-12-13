@@ -1,7 +1,12 @@
+import {ANIMAL_COMPANION_PRESETS} from '../../companionPresets';
 import type {familiarOwnerStatistics} from '../../characterCompanionStats';
 export function encounterFamiliarFacts(familiarStats:ReturnType<typeof familiarOwnerStatistics>|undefined,highestRank:number,comp?:import('../../../types/pf2e').CompanionProfile){
  if(comp?.purchasedMount)return {purchasedMount:comp.purchasedMount};
- if(comp?.kind==='animal_companion'&&comp.isMount&&comp.mountSpeeds)return {alternateSpeeds:comp.mountSpeeds};
+ if(comp?.kind==='animal_companion'){
+   const preset=ANIMAL_COMPANION_PRESETS.find(p=>p.subtype===comp.subtype);
+   return {...(comp.mountSpeeds?{alternateSpeeds:comp.mountSpeeds}:{}),
+     ...(preset?.scentFt?{senseRanges:{scent:preset.scentFt}}:{})};
+ }
  return familiarStats?{maskFreeze:familiarStats.maskFreeze,medicRank:familiarStats.medic&&highestRank>=3?highestRank-2:undefined,
             threatDisplay:familiarStats.threatDisplay, accompanist:familiarStats.accompanist,freeHands:familiarStats.freeHands, labAssistant:familiarStats.labAssistant, recallFamiliar:familiarStats.recallFamiliar,
             leapDistanceFt:familiarStats.leapDistanceFt, familiarLight:familiarStats.familiarLight,

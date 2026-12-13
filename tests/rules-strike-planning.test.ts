@@ -378,3 +378,17 @@ assert.equal(monsterHunterCandidates(restoredRoster[1],'Monster Warden',newTarge
 assert.equal(monsterHunterCandidates(restoreMonsterHunterRewards([{...ally,daily:allyDaily},newTarget,{...newTarget,id:'duplicate'}])[0],'Monster Warden',newTarget.id).length,0);
 assert.equal(canTellMonsterHunter(identifying,{...ally,conditions:[{name:'Deafened'}]}),false);
 assert.equal(canTellMonsterHunter({...identifying,languages:['Common']},{...ally,languages:['Draconic']}),false);
+
+{
+ const pet={...actor,id:'antelope',masterCombatantId:actor.id,mountedRiderId:actor.id,
+   companionKind:'animal_companion' as const,supportEffectKey:'antelope_bleed' as const,
+   supportBenefitActive:true,x:0,y:0};
+ const bleed=(x:number,mounted:boolean,active=true)=>planStrikeDamage(
+   {...actor,mountedOnId:mounted?pet.id:undefined},{...target,x,y:0},weapon,
+   [{...pet,supportBenefitActive:active}],1,false,false,false,undefined,die
+ ).persistentOnHit.filter(c=>c.type==='bleed').map(c=>c.formula);
+ assert.deepEqual(bleed(1,true),['1d6']);
+ assert.deepEqual(bleed(6,true),[]);
+ assert.deepEqual(bleed(1,false),[]);
+ assert.deepEqual(bleed(1,true,false),[]);
+}
