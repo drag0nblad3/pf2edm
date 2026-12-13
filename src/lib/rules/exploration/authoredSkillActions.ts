@@ -179,7 +179,7 @@ export function authoredDegreeAdjustments(h:ExplorationHotspot,actor:CharacterSh
    shared.push({source:'feats:9USZSLGG4zmdZquw',from:'success',to:'criticalSuccess'});
  }
  const orienteering={feat:'Natural Orienteering',sourceId:'feats:JC5mUJssZQKslLct'};
- if(['track','sense-direction'].includes(baseAuthoredSkillAction(h.checkAction)??'')&&skill==='survival'&&matchesAncestryFeat(['minotaur'],actor.ancestry,actor.heritage)&&(ownedFixedAncestrySource(actor.feats,actor.level,orienteering,links.revision)?.level??0)>=5)
+ if(['track','track-settlement','sense-direction'].includes(baseAuthoredSkillAction(h.checkAction)??'')&&skill==='survival'&&matchesAncestryFeat(['minotaur'],actor.ancestry,actor.heritage)&&(ownedFixedAncestrySource(actor.feats,actor.level,orienteering,links.revision)?.level??0)>=5)
   shared.push({source:orienteering.sourceId,from:'success',to:'criticalSuccess'});
  // The religious subject is explicitly authored, never inferred from text or from a skill alone.
  if((h.checkAction==='decipher-writing-religious'||h.checkAction==='recall-knowledge-faith-tenets')&&skill==='religion'&&(rank??0)>=2&&ownsActionSource(actor,authoredSkillSources.faithTenets))
