@@ -11,6 +11,7 @@ import {reviewedCraftConsumable} from './craftConsumables';
 import {resolveCraftTask} from '../rules/exploration/craft';
 import {knowsFormula} from './formulas';
 import {stackModifiers} from '../rules/resolution/modifiers';
+import {explorationSkillModifier} from '../rules/exploration/untrainedImprovisation';
 import type {DieRoller} from '../rules/resolution/checks';
 
 // Ordinary mundane equipment plus reviewed consumable stock. Kits/bundles,
@@ -104,7 +105,8 @@ const specialties:Readonly<Record<string,string>>={
 /** Only a recorded choice on the same exact acquired feat qualifies. No
  * material guesses from names, and no bonus to Repair or Earn Income. */
 function ordinaryCraftProjectModifier(pc:CharacterSheet,item:EquipmentRecord){
- const ordinary=toolkitCheckModifier(pc,'crafting',ownedToolkit([pc],'craft'));
+ const kit=ownedToolkit([pc],'craft');
+ const ordinary=toolkitCheckModifier(pc,'crafting',kit);
  const rank=pc.skills?.crafting?.profRank??0,specialty=reviewedCraftConsumable(item,'craft-preview')&&item.t.includes('alchemical')?'alchemy':specialties[item.id];
  if(!craftable(item,pc))return ordinary;
  const candidates=sessionSkillModifiers(pc,'crafting'),extra:import('../rules/resolution/modifiers').NumericModifier[]=[];
@@ -115,6 +117,10 @@ function ordinaryCraftProjectModifier(pc:CharacterSheet,item:EquipmentRecord){
   const relevantRank=Math.max(rank,...(pc.lores??[]).filter(l=>['alcohol','cooking'].includes(loreIdentity(l.name))).map(l=>l.profRank));
   if(relevantRank>=2)extra.push({source:'feats:1Eceqc6zbMj2x0q9',type:'circumstance',value:relevantRank>=6?2:1});
  }
+ // The actual admitted project supplies its item traits. Rebuild a single
+ // stack from the unprojected skill base; do not add the goggles to an
+ // already projected toolkit/item subtotal.
+ if(pc.passiveItemBase==='pathbuilder-skill-perception-v1')return explorationSkillModifier(pc,'crafting','craft',{itemTraits:item.t,extra:[...candidates,...extra,...(kit?.bonus?[{source:kit.sourceId,type:'item' as const,value:kit.bonus}]:[])]});
  return ordinary+stackModifiers([...candidates,...extra]).total-stackModifiers(candidates).total;
 }
 /** Choose the legal statistic for the same Craft transaction, without mixing skill-specific bonuses.

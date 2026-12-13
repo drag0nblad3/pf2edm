@@ -28,3 +28,23 @@ import type {Combatant} from '../src/types/pf2e';
  assert.ok(circleIssue(changed,authority.ids[0],clock,actor.id));
  assert.equal(circleIssue(changed,authority.ids[0],{...clock,round:2},actor.id),undefined);
 }
+
+import {ownsShamanPractice,SPIRIT_FAMILIAR,shamanEnhancedFamiliar} from '../src/lib/animistShaman';
+import {familiarAbilityCountFor} from '../src/lib/restTracking';
+import {familiarOwnerStatistics} from '../src/lib/characterCompanionStats';
+import {reconcileClassFamiliarGrant} from '../src/lib/pf2eCompanions';
+for(const level of [1,2,5]){
+ const draft=createRecommendedDraft('Animist',level);
+ const pc=buildCharacterSheetFromDraft({...draft,attachCompanion:false,taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='animisticPractice'?{...c,value:'Shaman'}:c)});
+ assert.ok(ownsShamanPractice(pc.className,pc.level,pc.feats));
+ assert.equal(pc.companions?.filter(c=>c.kind==='familiar').length,1);
+ const fam=pc.companions!.find(c=>c.kind==='familiar')!;
+ assert.ok(familiarOwnerStatistics(fam,pc).traits.includes('spirit'));
+ assert.equal(familiarAbilityCountFor(pc),level===1?2:4);
+ assert.equal(shamanEnhancedFamiliar(pc.className,level,pc.feats).length,0);
+ assert.equal(ownsShamanPractice(pc.className,level,pc.feats.filter(f=>f.publishedFeatSourceId!==SPIRIT_FAMILIAR)),false);
+ assert.equal(familiarOwnerStatistics(fam,{...pc,feats:[]}).traits.includes('spirit'),false);
+ if(level===1){const advanced=reconcileClassFamiliarGrant({...pc,level:2});
+ assert.equal(familiarAbilityCountFor(advanced),4);
+ assert.equal(advanced.companions?.length,pc.companions?.length);}
+}

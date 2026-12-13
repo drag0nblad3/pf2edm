@@ -5,6 +5,7 @@ import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit'
 import {combatActionRestrictions} from './combatConditionProjection';
 import {reconcileCombatTemporaryHp} from './combatTemporaryHp';
 import {reconcileConditionDependencies} from './conditionDependencies';
+import {impalementGrantValid,linkedImpalementParent,releaseImpalement} from './impalement';
 import {sickenedRecovery,resolveRetch,resolveStand,resolveEscape} from '../effects/recovery';
 import type {ConditionEffect} from '../effects/conditions';
 
@@ -59,7 +60,8 @@ export function settleRetch(actor:Combatant,natural:number,floor=0){
 export function escapeChoices(actor:Pick<Combatant,'conditions'>,state:readonly Combatant[],
   sourceDC:(source:Combatant,target:Pick<Combatant,'conditions'>)=>number){
  return actor.conditions.flatMap((c,index)=>{
-   if(!['Grabbed','Restrained','Immobilized'].includes(c.name))return [];
+   if(c.name==='Impaled'){return impalementGrantValid(c)?[{condition:c,index,dc:c.spellDC!}]:[];}
+   if(!['Grabbed','Restrained','Immobilized'].includes(c.name)||linkedImpalementParent(c,actor.conditions))return [];
    const source=state.find(x=>x.id===c.sourceId&&!x.defeated);
    const dc=c.spellDC??(source?sourceDC(source,actor):undefined);
    if(dc===undefined||!Number.isSafeInteger(dc)||dc<=0)return [];
@@ -72,6 +74,10 @@ export function settleEscapeConditions(actor:Combatant,selected:ConditionInstanc
  const matches=actor.conditions.flatMap((c,i)=>c===selected||JSON.stringify(c)===JSON.stringify(selected)?[i]:[]);
  const chosen=index>=0?index:matches.length===1?matches[0]:-1;
  if(chosen<0)return actor;
+ const selectedGrant=actor.conditions[chosen];
+ if(selectedGrant.name==='Impaled')return releaseImpalement(actor,selectedGrant,degree);
+ // A linked immobilization is not a second Escape choice.
+ if(linkedImpalementParent(selectedGrant,actor.conditions))return actor;
  const effects:ConditionEffect[]=actor.conditions.map((c,i)=>({id:String(i),sourceId:c.sourceId??'unattributed',name:c.name.toLowerCase().replace(/\s+/g,'-'),duration:{kind:'until-removed'}}));
  const result=resolveEscape(effects,[String(chosen)],degree);
  const remaining=new Set(result.effects.map(c=>c.id));

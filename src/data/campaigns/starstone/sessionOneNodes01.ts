@@ -94,7 +94,7 @@ export const nodes: Record<string, SessionNode> = {
           lootFound: {
             name: 'Potency Crystal (Talisman)',
             gpValue: 4,
-            description: 'Affix to a weapon (Free Action): turn a Strike into a +1 Striking blow for one attack.',
+            description: 'Affix to a weapon before combat. Free-action activation before an attack roll makes that weapon +1 striking through the end of the turn.',
           },
           outcomes: {
             criticalSuccess:
