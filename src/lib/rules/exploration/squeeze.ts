@@ -67,10 +67,14 @@ export function resolveSqueeze(actor:CharacterSheet,passage:SqueezePassage,previ
   const contortionist=!!ownedArchetypeGrant({...actor,side:'pc'},'contortionist');
   // A fixed granted child does not survive loss of its parent. A separately
   // acquired Quick Squeeze feat remains valid.
-  const independent={...actor,feats:actor.feats?.filter(f=>f.slot!=='Granted by Contortionist')??[]};
-  const rank=contortionist?effectiveExplorationSkillRank(actor,'acrobatics'):rankedSkillSourceRank(independent,'acrobatics','feats:3G8xUlgCjRmRJNfP');
-  const quick=rank!==undefined&&rank>=2;
-  const fullSpeed=quick&&(rank===8||contortionist&&rank>=6);
+  const ancestryQuick=[
+    {feat:'Slither',sourceId:'feats:TW5TY7kSf50uaX71',trait:'kobold'},
+    {feat:'Miresoul',sourceId:'feats:xruboxaTF6nw8l7M',trait:'oread'},
+  ].some(row=>matchesAncestryFeat([row.trait],actor.ancestry,actor.heritage)&&!!ownedFixedAncestrySource(actor.feats,actor.level,row,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'));
+  const independent={...actor,feats:actor.feats?.filter(f=>!['Granted by Contortionist','Granted by Slither','Slither grant','Granted by Miresoul','Miresoul grant'].includes(f.slot??''))??[]};
+  const rank=contortionist||ancestryQuick?effectiveExplorationSkillRank(actor,'acrobatics'):rankedSkillSourceRank(independent,'acrobatics','feats:3G8xUlgCjRmRJNfP');
+  const quick=ancestryQuick||rank!==undefined&&rank>=2;
+  const fullSpeed=quick&&(rank===8||contortionist&&(rank??0)>=6);
   const ordinary=degree==='criticalSuccess'?10:5;
   if(fullSpeed&&(!Number.isFinite(actor.speedFt)||actor.speedFt<=0))return {ok:false,reason:'Full-Speed Squeeze requires a positive recorded land Speed'};
   const time=distanceActivityTime(passage.distanceFt,fullSpeed?actor.speedFt:ordinary,quick?1:10);
