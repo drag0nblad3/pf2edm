@@ -2334,5 +2334,18 @@
       "src/lib/inventoryState.ts: protects attached stock from independent carry and packing changes",
       "src/lib/inventorySynthesis.ts: preserves physical single-dose attachment across saved sheet reconstruction"
     ]
+  },
+  {
+    "id": "equipment.worn-hp",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/inventoryVitality.ts",
+      "symbol": "reconcileWornVitality"
+    },
+    "integrationEvidence": [
+      "src/lib/inventoryState.ts: actual add, carry, removal and quantity mutation",
+      "src/lib/characterSync.ts: preserve known equipment HP across reimport"
+    ],
+    "testCandidate": "tests/character-inventory-state.test.ts"
   }
 ]
