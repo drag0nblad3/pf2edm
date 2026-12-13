@@ -977,7 +977,15 @@
   },
   {
     "id": "equipment.bulk",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/inventorySynthesis.ts",
+      "symbol": "computeBulkTotals"
+    },
+    "integrationEvidence": [
+      "src/lib/inventoryEncumbrance.ts: characterBulkProjection / liveCombatBulk"
+    ],
+    "testCandidate": "tests/character-inventory-rage.cases.ts"
   },
   {
     "id": "equipment.draw-stow",
