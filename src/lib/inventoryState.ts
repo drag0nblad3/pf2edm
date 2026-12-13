@@ -1,4 +1,5 @@
 import {reviewedMutagen} from './rules/integration/reviewedMutagenLifecycle';
+import {potencyCrystalStock} from './rules/integration/talismanStock';
 import {reviewedOrdinaryDoseStock} from './rules/integration/healingConsumableAdmission';
 import {energyProfile,createdEnergyChoice} from './rules/integration/energyMutagenProfiles';
 import {createdMutagenChoice,temporaryMutagenSkillRules} from './rules/integration/temporaryMutagenSkills';
@@ -253,7 +254,9 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
   const mutagenDose=!!choiceRule||!!reviewedMutagen(exact?.id)||!!energy;
   const entryId=`inv-custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   const ordinaryDose=mutagenDose?undefined:reviewedOrdinaryDoseStock(exact,'dose-'+entryId,quantity);
-  const nativeDose=mutagenDose||!!ordinaryDose;
+  const crystal=potencyCrystalStock(exact,'talisman-'+entryId,quantity);
+  if(crystal&&(input.category&&input.category!=='consumable'||input.carryState==='worn'||input.investable))return {ok:false,reason:'A talisman must be affixed to equipment, not worn or invested independently.'};
+  const nativeDose=mutagenDose||!!ordinaryDose||!!crystal;
   if(nativeDose&&(input.category&&input.category!=='consumable'||input.carryState==='worn'||input.hands!==undefined&&input.hands!==1||input.investable))return {ok:false,reason:'Single-use doses require consumable stock and one hand, not investment.'};
   if(input.mutagenCreationSkill!==undefined&&choiceRule?.phase!=='creation')return {ok:false,reason:'Creation choice is not authorized for this exact item.'};
   if(choiceRule?.phase==='creation'&&!input.mutagenCreationSkill)return {ok:false,reason:'Choose the skill fixed when this Cognitive dose was created.'};
@@ -307,7 +310,7 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
   const energyChoice=energy?createdEnergyChoice(exact!.id,'mutagen-'+newEntry.id,input.mutagenCreationEnergy):undefined;
   if(energy&&!energyChoice)return {ok:false,reason:'Invalid source-bound Energy creation choice.'};
   const mutagen:ConsumableItem|undefined=mutagenDose?{id:'mutagen-'+newEntry.id,name:exact!.n,equipmentSourceId:exact!.id,category:'elixir',quantity,usedThisSession:0,itemLevel:exact!.l,traits:exact!.t,...(creationChoice?{mutagenSkillChoice:creationChoice}:{}),...(energyChoice?{mutagenEnergyChoice:energyChoice}:{})}:undefined;
-  const dose=mutagen??ordinaryDose;
+  const dose=mutagen??ordinaryDose??crystal;
   if(dose){newEntry.linkedConsumableId=dose.id;newEntry.category='consumable';newEntry.hands=1;}
   const fuel=exact?.id===TORCH_SOURCE&&carryState==='stowed'?torchStock('fuel-'+newEntry.id,quantity):undefined;
   if(fuel){newEntry.linkedConsumableId=fuel.id;newEntry.category='consumable';newEntry.hands=1;}
