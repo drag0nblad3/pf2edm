@@ -1,5 +1,5 @@
 import type {TacticalBoardViewContext} from './TacticalCombatBoard';
-import {getPf2eDistanceFt3D} from '../lib/combatEngine';
+import {enemyHpPercent,objectiveAttemptIssue,objectiveInRange} from '../lib/combatObjectives';
 
 /** Keep secondary objectives out of the aiming and decision surfaces. */
 export function CombatBoardObjectives({context}:{context:TacticalBoardViewContext}){
@@ -18,26 +18,9 @@ export function CombatBoardObjectives({context}:{context:TacticalBoardViewContex
                     const prog = obj.kind === 'survive_rounds' ? Math.min(round, obj.requiredSuccesses ?? 3) : objectiveProgress[obj.id] ?? 0;
                     const req = obj.requiredSuccesses ?? (obj.kind === 'morale_surrender' ? 1 : obj.kind === 'survive_rounds' ? 3 : 2);
                     const cost = obj.actions ?? 1;
-                    const isPcTurn = activeCombatant?.side === 'pc' && !activeCombatant.defeated;
-                    const inRange =
-                      typeof obj.x !== 'number' ||
-                      typeof obj.y !== 'number' ||
-                      (activeCombatant
-                        ? getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, obj.x, obj.y, 0) <= (obj.rangeFt ?? 10)
-                        : false);
-                    const totalEnemyMax = combatants.filter((c) => c.side === 'enemy').reduce((s, e) => s + e.maxHp, 0);
-                    const totalEnemyCur = combatants.filter((c) => c.side === 'enemy' && !c.defeated).reduce((s, e) => s + Math.max(0, e.currentHp), 0);
-                    const enemyHpPct = totalEnemyMax > 0 ? Math.round((totalEnemyCur / totalEnemyMax) * 100) : 100;
-                    const moraleUnlocked =
-                      obj.kind !== 'morale_surrender' || enemyHpPct <= (obj.unlockWhenEnemyHpPctBelow ?? 55);
-                    const canTry =
-                      !done &&
-                      !expired &&
-                      obj.kind !== 'survive_rounds' &&
-                      isPcTurn &&
-                      (activeCombatant?.actionsRemaining ?? 0) >= cost &&
-                      inRange &&
-                      moraleUnlocked;
+                    const inRange = objectiveInRange(obj, activeCombatant);
+                    const moraleUnlocked = obj.kind !== 'morale_surrender' || enemyHpPercent(combatants) <= (obj.unlockWhenEnemyHpPctBelow ?? 55);
+                    const canTry = battleOutcome === 'active' && !objectiveAttemptIssue(obj, activeCombatant, combatants, round, completedObjectiveIds);
 
                     return (
                       <div

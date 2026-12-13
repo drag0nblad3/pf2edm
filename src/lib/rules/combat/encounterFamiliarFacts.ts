@@ -1,9 +1,8 @@
 import {aidAbilities} from '../integration/familiarAidDefinitions';
 import type {familiarOwnerStatistics} from '../../characterCompanionStats';
 export function encounterFamiliarFacts(familiarStats:ReturnType<typeof familiarOwnerStatistics>|undefined,highestRank:number){
- return familiarStats?{
-            familiarAid:aidAbilities.filter(a=>familiarStats.aidChoices.includes(a.name)&&(a.skills.length||familiarStats.familiarSkilled.length)).map(a=>a.id),
-            familiarSkilled:familiarStats.familiarSkilled,medicRank:familiarStats.medic&&highestRank>=3?highestRank-2:undefined,
+ return familiarStats?{familiarAid:aidAbilities.filter(a=>familiarStats.aidChoices.includes(a.name)&&(a.skills.length||familiarStats.familiarSkilled.length)).map(a=>a.id),
+            familiarSkilled:familiarStats.familiarSkilled,maskFreeze:familiarStats.maskFreeze,medicRank:familiarStats.medic&&highestRank>=3?highestRank-2:undefined,
             threatDisplay:familiarStats.threatDisplay, accompanist:familiarStats.accompanist,freeHands:familiarStats.freeHands, labAssistant:familiarStats.labAssistant, recallFamiliar:familiarStats.recallFamiliar,
             familiarFireLight:familiarStats.familiarFireLight,
             familiarEarthResistance:familiarStats.familiarEarthResistance,
