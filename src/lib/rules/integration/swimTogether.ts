@@ -6,7 +6,7 @@ import {createActivity} from '../resolution/activities.mjs';
 import {runSequentialActivity,type SequentialContinuation} from './sequentialActivity';
 import {activityChildInvocation,movementChildFacts} from './activityChild';
 import {planGroundMovement,projectGroundMove,type GroundGeometry,type GroundPlan} from './groundMovement';
-import {createBoardMovementHandler} from './boardMovementHandler';
+
 import {computeReachableCells} from '../combat/reachability';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
@@ -59,7 +59,7 @@ function selection(i:EffectInvocation):SwimTogetherSelection|undefined{
  return {allyId:c.targetIds[0],firstX:Number(f['activity.firstX']),firstY:Number(f['activity.firstY']),secondX:Number(f['activity.secondX']),secondY:Number(f['activity.secondY'])};
 }
 type Saved=SequentialContinuation&{kind:'allied-swim-v1';selection:SwimTogetherSelection;move?:Move};
-export function createSwimTogetherHandler(g:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>,swim:ActionDefinition):EffectHandler<Combatant[]>{
+export function createSwimTogetherHandler(g:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>,swim:ActionDefinition,createBoardMovementHandler:(geometry:GroundGeometry)=>EffectHandler<Combatant[]>):EffectHandler<Combatant[]>{
  const activityPlan={id:EFFECT,mapTiming:'sequential' as const,steps:[{actionId:swim.id},{actionId:swim.id}]};
  const canonical=(i:EffectInvocation)=>i.action.context.instance?.mode==='ordinary'&&i.targetId===undefined&&json(i.action.definition)===json(swimTogetherDefinition)&&json(i.effect)===json(swimTogetherDefinition.effects[0]);
  const preflight=(s:readonly Combatant[],i:EffectInvocation)=>{const q=selection(i);return g&&q&&canonical(i)&&plan(s,i.action.context.actorId,q,g)?q:undefined;};
