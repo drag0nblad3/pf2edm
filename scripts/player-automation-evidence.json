@@ -1801,7 +1801,7 @@
   {
     "kind": "feat",
     "name": "Fire Savvy",
-    "source": "Pathfinder Lost Omens Impossible Lands",
+    "source": "Pathfinder Guns & Gears",
     "status": "partial",
     "path": "src/lib/ancestryHeritageRules.ts",
     "marker": "feats:W5hgaJvaCrTKfYbC",
