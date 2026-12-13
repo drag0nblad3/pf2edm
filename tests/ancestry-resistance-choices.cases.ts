@@ -1,3 +1,5 @@
+import {finalizeEncounterInitiative} from '../src/lib/rules/combat/encounterEnemies';
+import {ambushAwarenessTiePriority} from '../src/lib/ancestryFeatEffects';
 import {ancestrySwimSpeed} from '../src/lib/rules/combat/waterMovement';
 import {projectOwnedAncestrySize} from '../src/lib/ancestryMovement';
 import {handyPawsRepairModifiers} from '../src/lib/rules/exploration/repairFeats';
@@ -264,4 +266,14 @@ assert.equal(ancestrySwimSpeed(paddler),15);
 assert.notEqual(ancestrySwimSpeed({...paddler,playerHeritage:'Other'}),15);
 assert.notEqual(ancestrySwimSpeed({...paddler,feats:[]}),15);
 assert.notEqual(ancestrySwimSpeed({...paddler,level:4}),15);
+
+const ambush={...owner('Goloma','Other','Ambush Awareness',5),id:'goloma',initiative:15,initiativeStatistic:'stealth' as const,defeated:false,masterCombatantId:undefined,focusSpells:[]};
+const rival={...ambush,id:'rival',side:'enemy' as const,feats:[]};
+assert.equal(ambushAwarenessTiePriority(ambush),true);
+assert.equal(finalizeEncounterInitiative([rival,ambush])[0].id,'goloma');
+assert.equal(finalizeEncounterInitiative([ambush,rival])[0].id,'goloma');
+assert.equal(finalizeEncounterInitiative([rival,{...ambush,initiativeStatistic:'perception'}])[0].id,'goloma');
+assert.equal(finalizeEncounterInitiative([rival,{...ambush,feats:[]}])[0].id,'rival');
+assert.equal(finalizeEncounterInitiative([rival,{...ambush,level:4}])[0].id,'rival');
+assert.equal(finalizeEncounterInitiative([{...rival,initiative:16},ambush])[0].id,'rival');
 }
