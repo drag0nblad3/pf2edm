@@ -50,7 +50,7 @@ assert.equal(again.status,'completed');
 assert.equal(carriedIlluminationLights(again.snapshot.state).length,1);
 console.log('Wayfinder Light activation: investment required, bearer only, fixed rank, one action, replacement passed');
 
-import {addInventoryItem,setInventoryItemCarryState} from '../src/lib/inventoryState';
+import {addInventoryItem,setInventoryItemCarryState,setAeonStoneSocket} from '../src/lib/inventoryState';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {ordinaryCarrySettlement,applyOrdinaryCarrySettlement,carriedItemCheckpointIssue,expectedCarriedItems} from '../src/lib/combatCarriedItems';
 import {primitiveSpellRow} from '../src/lib/rules/integration/primitiveSpellProfile';
@@ -97,7 +97,7 @@ import {primitiveSpellRow} from '../src/lib/rules/integration/primitiveSpellProf
 }
 console.log('Pendant of the Occult: invested source grants heightened Guidance through the ordinary native cast, with ally eligibility and immunity');
 
-import {setAeonStoneSocket} from '../src/lib/inventoryState';
+
 // Socket authority, not ordinary wear, admits a resonant spell.
 for(const [name,sourceId,spellName,cost] of [
  ['Aeon Stone (Preserving)','equipment:xwX93cp1GiTwgtBj','Stabilize',2],
@@ -121,4 +121,15 @@ for(const [name,sourceId,spellName,cost] of [
  assert.ok(primitiveSpellRow(option.spell,wearer,cost));
  const uninvested=setInventoryItemInvested(invested.sheet,host.id,false);assert.ok(uninvested.ok);
  assert.equal(findOption(uninvested.sheet),undefined);
+}
+
+{
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',9),name:'Greater pendant wearer'});
+ const added=addInventoryItem(pc,{name:'Pendant of the Occult (Greater)',equipmentSourceId:'equipment:1bvH8zFQvDYky9tr',carryState:'worn'});assert.ok(added.ok);
+ const item=computeInventorySummary(added.sheet).items.find(i=>i.equipmentSourceId==='equipment:1bvH8zFQvDYky9tr')!;
+ const invested=setInventoryItemInvested(added.sheet,item.id,true);assert.ok(invested.ok);
+ const wearer=initializeCombatants([invested.sheet],arena,[]).find(c=>c.side==='pc')!;
+ const option=buildCastOptions(wearer).find(o=>o.activationItemId===item.id)!;
+ assert.equal(option.spell.name,'Guidance');assert.equal(option.defaultRank,5);
+ assert.ok(primitiveSpellRow(option.spell,wearer,1));
 }
