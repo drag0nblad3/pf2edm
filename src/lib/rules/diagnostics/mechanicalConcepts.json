@@ -1739,7 +1739,9 @@
     "testCandidate": "tests/character-inventory-worn-resistance.cases.ts",
     "integrationEvidence": [
       "src/lib/combatCarriedItems.ts: exact worn invested physical link",
-      "src/lib/damagePackets.ts: ordinary IWR stacking, including suppression"
+      "src/lib/damagePackets.ts: ordinary IWR stacking, including suppression",
+      "src/lib/rules/integration/combatHealing.ts: positive actual restored HP amplification through the ordinary HP cap",
+      "src/lib/aeonStoneSockets.ts: valid invested sole socket authorizes void resistance"
     ]
   },
   {
