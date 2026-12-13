@@ -15,6 +15,7 @@ import {buildNativeCompanions} from './buildNativeCompanions';
 import {ownsClassFamiliarGrant} from './pf2eCompanions';
 import {beastkinJaws} from './rules/integration/beastkinShape';
 import {iruxiClawUpgrade} from './ancestryAcquisition';
+import {projectOwnedAncestrySize} from './ancestryMovement';
 import { resolveVersatileChoices } from './versatileHeritageChoices';
 import {versatileActorTraits} from '../data/characterBuilder/versatileHeritages';
 import { archiveHeritageSize, archiveHeritageLandSpeed } from '../data/characterBuilder/ancestryArchive';
@@ -595,7 +596,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     versatileChoices: versatile.choices,
     ancestryTraits: versatileActorTraits(anc.name,heritage.name,ancestrySourceFacts(anc.name)?.traits??[]),
     ancestryManualReview: [...(versatile.choices.elfAtavism==='manual'?['Elf Atavism: GM-adjudicated heritage']:[]),...(anc.manualReview??[]),...(heritage.manualReview?['Review heritage: '+heritage.name]:[])],
-    size: archiveHeritageSize(anc.name,heritage.name)??defaultAncestrySize(anc.name),
+    size: projectOwnedAncestrySize(anc.name,feats,lvl,archiveHeritageSize(anc.name,heritage.name)??defaultAncestrySize(anc.name)),
     heritage: heritage.name,
     background: bg.name,
     className: cls.name,
