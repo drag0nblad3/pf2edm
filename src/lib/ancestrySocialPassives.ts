@@ -1,9 +1,13 @@
 import type {CharacterSheet,Combatant} from '../types/pf2e';
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
 import {matchesAncestryFeat} from './ancestryFeatSlots';
+import {ancestrySourceFacts} from './characterSourceFacts';
 import type {NumericModifier} from './rules/resolution/modifiers';
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 const bindings=[
+ {feat:'Aquatic Conversationalist',sourceId:'feats:ZOOP2RzRJnpVqnCr',trait:'azarketi',minimumLevel:5,skill:'diplomacy',actions:['make-impression','make-impression-noble'],targets:['aquatic','amphibious'],requireTargets:['animal'],value:1},
+ {feat:'Nocturnal Charm',sourceId:'feats:kJfLBPtiVi5LQu0v',trait:'dhampir',minimumLevel:1,skill:'deception',actions:['lie'],targets:['humanoid'],ownerHumanoid:true,value:1},
+ {feat:'Nocturnal Charm',sourceId:'feats:kJfLBPtiVi5LQu0v',trait:'dhampir',minimumLevel:1,skill:'diplomacy',actions:['gather-information','make-impression','make-impression-noble'],targets:['humanoid'],ownerHumanoid:true,value:1},
  {feat:'Friend to All',sourceId:'feats:J3e8PbJOzb3K9Enj',trait:'faun',minimumLevel:1,skill:'diplomacy',actions:['make-impression','request','gather-information'],targets:['aberration','animal','beast','celestial','construct','dragon','elemental','fiend','fungus','monitor','ooze','plant','spirit','undead'],excludeTargets:['fey','humanoid'],value:2},
  {feat:'Natural Ambassador',sourceId:'feats:SEvwIS22R92vDDMk',trait:'awakened-animal',minimumLevel:5,skill:'diplomacy',actions:['make-impression','request','gather-information','coerce'],targets:['animal'],value:1},
  {"feat":"Voice of the Night","sourceId":"feats:5VkVWZq7ZqH6RaAW","trait":"dhampir","minimumLevel":1,"skill":"diplomacy","actions":["make-impression"],"targets":["bat","rat","wolf"],"requireTargets":["animal"],"value":1},
@@ -114,6 +118,7 @@ export function ancestrySocialModifiers(actor:Owner,skill:string,action:string|u
  if(!action)return [];
  const target=new Set(traits?.map(t=>t.trim().toLowerCase())??[]);
  return bindings.flatMap(row=>{
+  if('ownerHumanoid' in row&&!ancestrySourceFacts(actor.ancestry)?.traits.includes('humanoid'))return [];
   if('requireTargets' in row&&!row.requireTargets.every(t=>target.has(t)))return [];
   if('excludeTargets' in row&&row.excludeTargets.some(t=>target.has(t)))return [];
   if(row.skill!==skill||!(row.actions as readonly string[]).includes(action)||
@@ -127,4 +132,14 @@ export function ancestrySocialModifiers(actor:Owner,skill:string,action:string|u
 export function combatAncestrySocialModifiers(actor:Combatant,skill:string,action:string|undefined,traits?:readonly string[]){
  if(actor.side!=='pc'||actor.masterCombatantId||!actor.sourceCharacterId||!actor.playerAncestry||!actor.playerHeritage)return [];
  return ancestrySocialModifiers({ancestry:actor.playerAncestry,heritage:actor.playerHeritage,level:actor.level,feats:actor.feats??[]},skill,action,traits);
+}
+
+/** A DC change is not a typed roll bonus (including for Assurance). */
+const empathyIncarnate={feat:'Empathy Incarnate',sourceId:'feats:9USZSLGG4zmdZquw'};
+export function ownsEmpathyIncarnate(actor:Owner):boolean{
+ return matchesAncestryFeat(['reincarnated'],actor.ancestry,actor.heritage)&&
+ (ownedFixedAncestrySource(actor.feats,actor.level,empathyIncarnate,revision)?.level??0)>=5;
+}
+export function ancestrySocialCheckDC(actor:Owner,skill:string,action:string|undefined,dc:number):number{
+ return skill==='diplomacy'&&['make-impression','make-impression-noble','request'].includes(action??'')&&ownsEmpathyIncarnate(actor)?Math.max(1,dc-2):dc;
 }
