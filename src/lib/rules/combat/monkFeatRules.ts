@@ -2,6 +2,9 @@ import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import {isDniFeat} from '../../compendium/contentDni';
 
 const rows={
+ wolfDrag:{source:'feats:uJpghjJtNbqKUxRd',name:'Wolf Drag',level:6},
+ oneInchPunch:{source:'feats:jaAnxfXVmUQy0IKU',name:'One-Inch Punch',level:6},
+ tigerSlash:{source:'feats:6J2ZSGNsXPKPcJGV',name:'Tiger Slash',level:6},
  brawlingFocus:{source:'feats:VeVHWTrzE3aDm3rx',name:'Brawling Focus',level:2},
  monasticWeaponry:{source:'feats:YW4FdWgzTwRFneFF',name:'Monastic Weaponry',level:1},
  advancedWeaponry:{source:'feats:Sebm8u9jyKPRguNf',name:'Advanced Monastic Weaponry',level:6},

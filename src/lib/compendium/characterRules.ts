@@ -100,6 +100,10 @@ function classifyFeatDisplay(
     return {id,name,category,level,extra,actions:2,summary:'Ranged Strike against hunted prey; +2 circumstance to hit; ignores concealment and lesser cover.',
       combatActionKey:'hunters_aim',ruleStatus:'automated',rulesText:hit?.d,traits:hit?.t,prerequisites:hit?.pre,sourceBook:hit?.src};
   }
+  if(category==='Class'&&['wolf drag','one-inch punch','tiger slash'].includes(norm)){
+    const source=lookupCompendiumFeat(name);
+    return {id,name,category,level,extra,actions:2,summary:norm==='wolf drag'?'Wolf jaw Strike gains fatal d12 and knocks target prone on hit.':norm==='one-inch punch'?'Two or three actions for a single Strike with scaling extra weapon damage dice.':'Tiger claw Strike gains extra weapon dice and adds Strength to critical bleed. Optional push requires manual adjudication.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'monk_strike',ruleStatus:'resolved'};
+  }
   if(category==='Class'&&(norm==='mountain stronghold'||norm==='tributary circulation')){
     const source=lookupCompendiumFeat(name);
     return {id,name,category,level,extra,actions:1,summary:norm==='mountain stronghold'?'+2 circumstance AC until your next turn; Mountain Stance Dex cap becomes +1.':'Spend 1 action for +2 circumstance to Will and poison saves; 2 actions also attempt DC 10 persistent poison recovery.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'monk_defense',ruleStatus:'resolved'};

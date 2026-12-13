@@ -102,6 +102,7 @@ export interface ImportedFeat {
     | 'reach_spell'
     | 'widen_spell'
     | 'conceal_spell'
+    | 'monk_strike'
     | 'monk_defense'
     | 'class_stance'
     | 'fascinating_performance'
