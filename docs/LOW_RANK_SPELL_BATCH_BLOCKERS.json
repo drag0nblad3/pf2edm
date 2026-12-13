@@ -538,7 +538,7 @@
       "sourceFingerprint": "3a303b82ba38e056f01499e609a9a3784e3e4bcd169c77991a8a6f43666d6677",
       "name": "Incendiary Ashes",
       "rank": 3,
-      "blockedBy": "Apply weakness to fire equal to the cast rank on success until the start of the recipient's next turn, or on failure or critical failure for 1 minute. On failure or critical failure, a creature killed by fire while affected is reduced to ashes, leaving its gear; resolve that manually. Exact-head generator and acquired native cast verification pending.",
+      "blockedBy": "On failure or critical failure, a creature killed by fire while affected is reduced to ashes, leaving its gear; resolve that manually. Exact-head compiler, native cast and expiry verification pending.",
       "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     }
