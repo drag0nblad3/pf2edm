@@ -1,3 +1,4 @@
+import {practicedBrawn,strixDefenderCheckModifiers} from '../../ancestryCombatPassives';
 import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
 import {matchesAncestryFeat} from '../../ancestryFeatSlots';
 import {ancestrySocialModifiers,ownsEmpathyIncarnate} from '../../ancestrySocialPassives';
@@ -129,7 +130,8 @@ export function authoredLoreSubstitution(h:ExplorationHotspot,actor:CharacterShe
 export function authoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
  const requirement=h.checkAction?actionRequirements[h.checkAction]:undefined;
  const access=skill===h.skill&&requirement&&!requirement.requiresSource?trainedActionAccessModifiers(actor,effectiveExplorationSkillRank(actor,skill),requirement.minimumRank):[];
- return [...baseAuthoredSkillModifiers(h,actor,skill),...socialClassFeatModifiers(actor,h,skill),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits),...ancestrySocialModifiers(actor,skill,baseAuthoredSkillAction(h.checkAction),h.targetTraits),...access];
+ const owner={side:'pc' as const,sourceCharacterId:actor.id,playerAncestry:actor.ancestry,playerHeritage:actor.heritage,level:actor.level,feats:actor.feats};
+ return [...(skill==='athletics'?practicedBrawn(owner,h.checkAction):[]),...(h.checkAction?strixDefenderCheckModifiers(owner,skill,h.targetTraits):[]),...baseAuthoredSkillModifiers(h,actor,skill),...socialClassFeatModifiers(actor,h,skill),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits),...ancestrySocialModifiers(actor,skill,baseAuthoredSkillAction(h.checkAction),h.targetTraits),...access];
 }
 function baseAuthoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
  if((h.checkAction==='identify-magic'||h.checkAction==='identify-magic-item')&&(actor.skills[skill]?.profRank??0)>=2&&ownedArchetypeGrant({...actor,side:'pc'},'spellmaster'))
