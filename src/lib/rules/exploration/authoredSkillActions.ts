@@ -1,3 +1,4 @@
+import {ancestrySocialModifiers} from '../../ancestrySocialPassives';
 import {authoredCreatureModifiers} from '../combat/creatureContextClassFeats';
 import {socialClassFeatModifiers} from './classFeatSocialChecks';
 import {isDniFeat} from '../../compendium/contentDni';
@@ -122,7 +123,7 @@ export function authoredLoreSubstitution(h:ExplorationHotspot,actor:CharacterShe
 export function authoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
  const requirement=h.checkAction?actionRequirements[h.checkAction]:undefined;
  const access=skill===h.skill&&requirement&&!requirement.requiresSource?trainedActionAccessModifiers(actor,effectiveExplorationSkillRank(actor,skill),requirement.minimumRank):[];
- return [...baseAuthoredSkillModifiers(h,actor,skill),...socialClassFeatModifiers(actor,h,skill),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits),...access];
+ return [...baseAuthoredSkillModifiers(h,actor,skill),...socialClassFeatModifiers(actor,h,skill),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits),...ancestrySocialModifiers(actor,skill,baseAuthoredSkillAction(h.checkAction),h.targetTraits),...access];
 }
 function baseAuthoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
  if((h.checkAction==='identify-magic'||h.checkAction==='identify-magic-item')&&(actor.skills[skill]?.profRank??0)>=2&&ownedArchetypeGrant({...actor,side:'pc'},'spellmaster'))
