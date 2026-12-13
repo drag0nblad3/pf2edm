@@ -1,3 +1,4 @@
+import {wrigglingRushDefinition} from './wrigglingRush';
 import {mountDefinition} from './mountAction';
 import {entreatDefinitions} from './entreatSpirit';
 import {utilityDefinitions} from './minionCommand';
@@ -227,6 +228,7 @@ registry.registerAction(suplexDefinition);
 registry.registerAction(elbowBreakerDefinition);
 registry.registerAction(staggeringFireDefinition);
 registry.registerAction(finalSurgeDefinition);
+registry.registerAction(wrigglingRushDefinition);
 registry.registerAction(longJumpDefinition);
 registry.registerAction(bosunCommandDefinition);
 registry.registerAction(clockworkDefenseDefinition);
