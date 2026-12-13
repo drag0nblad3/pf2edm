@@ -1,3 +1,4 @@
+import {RELOADING_CASCADE,reloadingCascadeSource,ownsVolatileSpark} from './magusVolatileSpark';
 import {TENACIOUS,tenaciousSource,tenaciousRequirements,exitTenacious} from './fighterStances';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
 import {clearAgileShieldMode} from './equipmentModeState';
@@ -61,6 +62,7 @@ type StanceBinding={
  * owns stance entry, exclusion, lockout and the replayable state change.
  * Entry benefits are trusted binding data, never request choices. */
 const stanceBindings=new Map<string,StanceBinding>([
+ [RELOADING_CASCADE,{source:reloadingCascadeSource,plan:(actor,inEncounter)=>ownsVolatileSpark(actor)?classStancePlan(actor,'Arcane Cascade',inEncounter):{ok:false as const,reason:'Volatile Spark is not acquired'}}],
  [TENACIOUS,{source:tenaciousSource,entry:{temporaryHp:'tenacious'},plan:(a,encounter)=>
    enterStance(a.stanceState??{},TENACIOUS,[TENACIOUS],a.stanceTurnSequence??0,encounter,
      a.stanceState?.active?.id!==TENACIOUS&&tenaciousRequirements(a)&&
