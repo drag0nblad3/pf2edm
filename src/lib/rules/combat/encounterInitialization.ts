@@ -1,3 +1,4 @@
+import {projectOwnedAncestrySize} from '../../ancestryMovement';
 import {bardedProfile} from "../../barding";
 import {deployCavalry} from './enemyCavalry';
 import {mountedDeployment} from './mountedPair';
@@ -102,7 +103,7 @@ export function initializeEncounterWithExploration(
       y: encounter.gridHeight - 3,
     };
 
-    const size=pc.size??defaultAncestrySize(pc.ancestry);
+    const size=projectOwnedAncestrySize(pc.ancestry,pc.feats,pc.level,pc.size??defaultAncestrySize(pc.ancestry));
     const spawn=nearestLegalAnchor({...intended,size},encounter,tileMap,combatants);
     if(!spawn)throw new Error('No legal spawn space for '+pc.name);
     const downed=explicitlyDowned(pc),activity=downed?undefined:pc.explorationActivity;
